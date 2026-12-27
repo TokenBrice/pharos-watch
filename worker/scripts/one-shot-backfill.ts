@@ -102,6 +102,7 @@ Offline command: prepare-depeg-ledger-manifest --sqlite <standalone-export> --at
 --body-json <JSON> supplies the optional request body. --method GET|POST (default POST).
 --idempotency-key <intent> supplies a run identity (required by staged capture and live price repair).
 --execute acknowledges writes; otherwise an explicit dry-run=true or dryRun=true query is required.
+--plan-digest <sha256> binds historical blacklist USD writes to the reviewed preview.
 --allow-atomic-import explicitly accepts temporary live D1 unavailability for atomic jobs.
 --database <name> (default stablecoin-db), --local (default remote), -h/--help.
 Credentials: Wrangler authentication plus COINGECKO_API_KEY, ALCHEMY_API_KEY, DRPC_API_KEY as needed.
@@ -123,7 +124,7 @@ export async function runOneShotBackfillCli(argv: readonly string[], dependencie
   const { values, positionals } = parseStrictCliArgs(argv, { allowPositionals: true, options: {
     query: { type: "string" }, "body-json": { type: "string" }, method: { type: "string" },
     "idempotency-key": { type: "string" }, execute: { type: "boolean" }, database: { type: "string" }, local: { type: "boolean" },
-    "allow-atomic-import": { type: "boolean" },
+    "allow-atomic-import": { type: "boolean" }, "plan-digest": { type: "string" },
   } });
   const write = dependencies.write ?? ((text: string) => { process.stdout.write(text); });
   if (values.help) { write(USAGE); return; }
@@ -143,6 +144,14 @@ export async function runOneShotBackfillCli(argv: readonly string[], dependencie
   if (values["allow-atomic-import"] && (!needsAtomicImport || dryRun)) {
     throw new CliUsageError("--allow-atomic-import is only supported for write-enabled atomic jobs");
   }
+  const planDigest = values["plan-digest"];
+  if (job === "backfill-blacklist-historical-usd" && !dryRun) {
+    if (typeof planDigest !== "string" || !/^[a-f0-9]{64}$/.test(planDigest)) {
+      throw new CliUsageError("Supply --plan-digest from the reviewed historical USD preview");
+    }
+  } else if (planDigest !== undefined) {
+    throw new CliUsageError("--plan-digest is only supported for historical blacklist USD writes");
+  }
   if (operation.stagedCapture && (url.search || values["body-json"] !== undefined || !values["idempotency-key"])) {
     throw new CliUsageError("Staged capture requires --idempotency-key and accepts no query/body overrides");
   }
@@ -151,13 +160,15 @@ export async function runOneShotBackfillCli(argv: readonly string[], dependencie
     ...(values["body-json"] ? { "Content-Type": "application/json" } : {}),
   }, ...(values["body-json"] !== undefined ? { body: String(values["body-json"]) } : {}) });
   const env = dependencies.env ?? process.env;
-  const client = dependencies.client ?? createWorkerD1Client(typeof values.database === "string" ? values.database : "stablecoin-db", values.local === true ? "local" : "remote");
+  const database = typeof values.database === "string" ? values.database : "stablecoin-db";
+  const location = values.local === true ? "local" : "remote";
+  const client = dependencies.client ?? createWorkerD1Client(database, location);
   const handler = await operation.load();
   const uncertainReceipts: string[] = [];
   const response = await handler({ db: createBackfillDatabase(client, {
     atomicImports: needsAtomicImport && !dryRun,
     onUncertainAtomicOutcome: (receipt) => uncertainReceipts.push(receipt),
-  }), url, request, trustedAdmin: true,
+  }), url, request, trustedAdmin: true, planDigest, target: { database, location },
     coingeckoApiKey: normalizeCgApiKey(env.COINGECKO_API_KEY), alchemyApiKey: env.ALCHEMY_API_KEY ?? null,
     chainRpcs: buildChainRpcs(env.ALCHEMY_API_KEY, env.DRPC_API_KEY),
   });

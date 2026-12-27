@@ -74,7 +74,15 @@ Preview the oldest unsuppressed events with known native amounts and missing eve
 npx tsx worker/scripts/one-shot-backfill.ts backfill-blacklist-historical-usd --query 'dryRun=true&stablecoin=XAUT&limit=50'
 ```
 
-Review each disposition, price clock and source. Supply history takes precedence over CoinGecko and DefiLlama charts. Leave retryable and irreducible gaps unpriced. In an approved maintenance window follow [transport safety](#transport-safety), repeat the reviewed scope with `dryRun=false` and add `--execute --allow-atomic-import`. The job rereads evidence and updates only unchanged, still-unpriced events. Reconcile `updated` against `recovered` and verify cache invalidation. To continue, keep the symbol scope and pass the last reviewed event ID as URL-encoded `afterId` to both commands. Unknown IDs fail. Revisit deferred rows separately.
+Review the ordered events, native and USD amounts, dispositions, sources and observation clocks. Supply history takes precedence over CoinGecko and DefiLlama charts. Contract charts apply only on the event's chain. Chart observations after `assessedAtSec` are excluded. Retryable and irreducible gaps stay unpriced.
+
+In an approved [maintenance window](#transport-safety), set `PLAN_DIGEST` to the reviewed preview's `planDigest` and repeat the same target and scope.
+
+```bash
+npx tsx worker/scripts/one-shot-backfill.ts backfill-blacklist-historical-usd --query 'dryRun=false&stablecoin=XAUT&limit=50' --execute --allow-atomic-import --plan-digest "$PLAN_DIGEST"
+```
+
+The job recomputes the digest before writing. A changed database target, symbol filter, limit, cursor, event list or valuation evidence requires a new preview. Each update guards the reviewed event and requires it to remain unpriced and unsuppressed. A missed guard stops later batches. Confirmed updates trigger cache invalidation and generation rotation even if a later batch fails. [Reconcile interrupted runs](#interruption-and-cleanup), verify cache rotation and compare `updated` with `recovered` before continuing. Preview each page separately using the last reviewed event ID as URL-encoded `afterId` on both commands. Unknown IDs fail. Revisit deferred rows separately.
 
 ## backfill-blacklist-current-balances
 
