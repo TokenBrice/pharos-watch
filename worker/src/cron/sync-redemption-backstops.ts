@@ -422,14 +422,19 @@ export async function syncRedemptionBackstops(
     exitExecutionMs,
   };
   const coverageOutcomeCounts: Record<string, number> = {};
+  const capacityRejectionReasonCounts: Record<string, number> = {};
   const sourceFailures: Record<string, number> = {};
   const exitExecutionFailures: Record<string, number> = {};
   const exitExecutionFailureReasons: Record<string, number> = {};
   for (const { failureReason } of results) {
     if (failureReason) sourceFailures[failureReason.code] = (sourceFailures[failureReason.code] ?? 0) + 1;
   }
-  for (const { resolutionState, executionRouteFailures } of snapshots) {
+  for (const { resolutionState, capacityRejectionReason, executionRouteFailures } of snapshots) {
     coverageOutcomeCounts[resolutionState] = (coverageOutcomeCounts[resolutionState] ?? 0) + 1;
+    // Even a resolved fallback can have lost its live observation.
+    if (capacityRejectionReason) {
+      capacityRejectionReasonCounts[capacityRejectionReason] = (capacityRejectionReasonCounts[capacityRejectionReason] ?? 0) + 1;
+    }
     for (const { responsibility, reason } of executionRouteFailures ?? []) {
       exitExecutionFailures[responsibility] = (exitExecutionFailures[responsibility] ?? 0) + 1;
       const label = reason.slice(0, 80);
@@ -547,6 +552,7 @@ export async function syncRedemptionBackstops(
     routeStatusProducerFetches: directObserverAttemptedCount > 0,
     latencySummary,
     coverageOutcomeCounts,
+    capacityTelemetry: { capacityRejectionReasonCounts },
     sourceFailures,
     ...(Object.keys(exitExecutionFailures).length > 0
       ? { exitExecutionFailures, exitExecutionFailureReasons: byCountDescending(exitExecutionFailureReasons) } : {}),

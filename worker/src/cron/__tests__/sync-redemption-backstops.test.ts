@@ -750,14 +750,19 @@ describe("syncRedemptionBackstops", () => {
     mockStablecoins(configuredIdsMock.map((id) => makeAsset({ id, symbol: id.toUpperCase(), circulating: { peggedUSD: 1_000_000 } })), now);
     loadDexLiquidityScoresMock.mockResolvedValue({ map: {}, latestUpdatedAt: now });
     resolveEntryMock.mockImplementation((_db: unknown, asset: { id: string }) =>
-      Promise.resolve(unresolvedIds.has(asset.id) ? makeMissingCapacitySnapshot(asset.id, now) : makeResolvedSnapshot(asset.id, now)),
+      Promise.resolve(unresolvedIds.has(asset.id)
+        ? makeMissingCapacitySnapshot(asset.id, now, { capacityRejectionReason: "redeemable-capacity-unobserved" })
+        : makeResolvedSnapshot(asset.id, now)),
     );
     const meta = await runWithStatus("ok");
     expect(meta).toMatchObject({
       resolved: 98, unresolved: 3, unresolvedMissingCapacity: 3, unresolvedCritical: 0, missingCapacityOkThreshold: 2,
+      capacityTelemetry: { capacityRejectionReasonCounts: { "redeemable-capacity-unobserved": 3 } },
       familyMissingCapacityBy: { "basket-redeem": 3 }, providerMissingCapacityBy: { "reserve-sync-metadata": 3 },
       quality: { reason: "capacity-coverage-floor", unresolvedMissingCapacity: 3, structuralMissingCapacity: 0, runtimeMissingCapacity: 3, missingCapacityOkThreshold: 2 },
     });
+    const compact = compactCronMetadataForPersistence(JSON.stringify({ ...meta, extra: "x".repeat(10_000) }));
+    expect(JSON.parse(compact.metadata!).capacityTelemetry).toEqual(meta.capacityTelemetry);
   });
 
   it("excludes structural missing capacity from the coverage floor while publishing its census", async () => {

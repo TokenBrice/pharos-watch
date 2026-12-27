@@ -70,6 +70,7 @@ export type CronSentinelRuleSource =
  *   successes whose snapshots never reach scoring) and
  *   `reserve-source-clock-stalled` (successful verified attempts whose source
  *   clock is not advancing inside its source-age budget),
+ *   `reserve-redemption-unobserved` (previously resolved reserve-backed capacity lost),
  *   plus `reserve-composition-census-drift` (a fresh composition's slice census
  *   or share vector changed beyond its budget). The adapter rules are
  *   transition-only; none of these findings sends Telegram: they stay on
@@ -148,6 +149,7 @@ export const CRON_SENTINEL_RULE_IDS: Record<CronSentinelRuleSource, readonly str
     "reserve-adapter-failure-sustained",
     "reserve-score-ineligible-sustained",
     "reserve-source-clock-stalled",
+    "reserve-redemption-unobserved",
     "reserve-composition-census-drift",
   ],
   growth: ["mint-burn-row-growth", "mint-burn-activity-collapse"],
