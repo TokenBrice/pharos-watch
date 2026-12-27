@@ -118,6 +118,8 @@ interface CorroborationObservation {
   price: number;
   observedAt: number | null;
   observedAtMode: PeggedAsset["priceObservedAtMode"];
+  chain?: string;
+  target?: string;
 }
 
 function fallbackObservation(asset: PeggedAsset | undefined): CorroborationObservation | null {
@@ -134,6 +136,8 @@ function addressObservations(quotes: readonly AddressPriceQuote[] | undefined): 
   return (quotes ?? []).map((quote) => ({
     source: quote.source,
     price: quote.priceUsd,
+    chain: quote.chain,
+    target: quote.address,
     observedAt: quote.observedAt,
     observedAtMode: quote.observedAtMode,
   }));

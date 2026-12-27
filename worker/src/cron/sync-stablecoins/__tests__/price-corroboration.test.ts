@@ -146,7 +146,10 @@ describe("hourly price corroboration", () => {
       const receipts = (await runPriceDexRefresh({ db, syncStartSec: slot })).sharedRefreshReceipts!;
       expect([receipts.coveredContractIds?.has(missing.id), receipts.coveredContractIds?.has(cmcFallback.id)]).toEqual([true, false]);
       expect([receipts.coveredDexScreenerIds?.has(missing.id), receipts.coveredDexScreenerIds?.has(cmcFallback.id)]).toEqual([undefined, undefined]);
-      await runPriceCorroboration({ db, syncStartSec: slot, sharedDexRefresh: receipts });
+      const quote = { id: missing.id, source: "coingecko-onchain-address", price: 1, chain: "ethereum", target: "0xabc",
+        observedAt: slot, observedAtMode: "local_fetch" as const };
+      await runPriceCorroboration({ db, syncStartSec: slot, sharedDexRefresh: { ...receipts, observations: [quote] } });
+      expect((await loadPriceCorroborationObservations(db, slot)).byId.get(missing.id)).toEqual([quote]);
       expect([dlSpy, jupSpy].map((s) => s.mock.calls[0]?.[0].map((a) => a.id))).toEqual([[cmcFallback.id], [cmcFallback.id]]);
       expect(dexSpy.mock.calls[1]?.[0].map((a) => a.id)).toEqual([cmcFallback.id, missing.id]);
       expect([cmcSpy, jupSpy, cgSpy].every((s) => s.mock.calls.length === 1)).toBe(true);

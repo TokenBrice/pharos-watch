@@ -1,3 +1,4 @@
+import { COINGECKO_MICRO_VOLUME_OUTLIER_REASON } from "@shared/lib/pricing-source-policy";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
@@ -463,26 +464,27 @@ describe("runPostEnrichmentPricePipeline", () => {
   });
 
   it.each([
-    [1.13, null],
-    [0.96, 0.96],
-  ] as const)("applies HBD Hive veto to cached/staged CoinGecko fallbacks ($%s -> %s)", async (cgPrice, expected) => {
+    ["hbd-hive", 1.13, null, undefined], ["hbd-hive", 0.96, 0.96, undefined],
+    ...["frnt-wyoming", "hbd-hive"].flatMap(id => [true, false].map(first => [id, 0.4, null, first] as const)),
+  ] as const)("checks cached and staged CG evidence for %s at %s (expected %s, CG first %s)", async (id, price, expected, first) => {
     const now = 1_800_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const { sqlite, db } = makeCacheDb();
-    await writePriceCorroborationObservations(db, [{
-      id: "hbd-hive", source: "coingecko-low-volume", price: cgPrice, observedAt: now - 60, observedAtMode: "upstream",
-    }], now);
-    const asset = makeAsset({ id: "hbd-hive", symbol: "HBD", geckoId: "hive_dollar", pegType: "peggedUSD",
-      circulating: { peggedUSD: 9_800_000 }, price: null, priceSource: undefined, priceConfidence: null, priceObservedAt: null, priceObservedAtMode: null });
+    const quote = { price, observedAt: now - 60, observedAtMode: "upstream" as const };
+    const rows = [{ id, source: "coingecko-low-volume", ...quote }];
+    if (first != null) rows.push({ id, source: "jupiter", ...quote });
+    await writePriceCorroborationObservations(db, first === false ? rows.reverse() : rows, now);
+    const asset = makeAsset({ id, pegType: "peggedUSD", price: null, priceSource: undefined, priceConfidence: null });
     try {
       const result = await runPostEnrichmentPricePipeline({
         ...pipelineInput(asset, db), syncStartSec: now, hiveVetoPrice: 0.93, validationReferences: undefined,
-        priceCache: new Map([["hbd-hive", { price: cgPrice, updatedAt: now - 60, source: "coingecko", confidence: "single-source",
-          observedAt: now - 60, observedAtMode: "upstream", syncedAt: now - 60, agreeSources: ["coingecko"], consensusSources: ["coingecko"] }]]),
+        rejectedCgReasons: id === "hbd-hive" ? undefined : new Map([[id, COINGECKO_MICRO_VOLUME_OUTLIER_REASON]]),
+        priceCache: new Map([[id, { ...quote, updatedAt: quote.observedAt, source: "coingecko", confidence: "single-source",
+          syncedAt: quote.observedAt, agreeSources: ["coingecko"], consensusSources: ["coingecko"] }]]),
       }, "");
       if (isAbortResult(result)) throw new Error("unexpected abort");
       expect(asset.price ?? null).toBe(expected);
-      if (expected == null) expect(result.priceObservationEffectiveness?.publication.policyRejected).toBe(1);
+      if (expected == null) expect(result.priceObservationEffectiveness?.publication.policyRejected).toBe(rows.length);
     } finally {
       clock.mockRestore();
       sqlite.close();

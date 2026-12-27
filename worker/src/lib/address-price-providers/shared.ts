@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../abort";
 export { isRecord } from "@shared/lib/type-guards";
 import { coerceNonNegativeNumber } from "@shared/lib/type-guards";
 import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
@@ -144,6 +145,7 @@ export async function fetchProviderJson(params: {
     },
   );
   if (!response) {
+    throwIfAborted(params.signal);
     return {
       json: null,
       diagnostic: buildPricingProviderDiagnostic(baseDiagnostic, {
@@ -179,6 +181,7 @@ export async function fetchProviderJson(params: {
   try {
     return { json: JSON.parse(await readProviderResponseText(response, params.signal)) as unknown, diagnostic };
   } catch (error) {
+    throwIfAborted(params.signal);
     return {
       json: null,
       diagnostic: applyJsonParseFailureDiagnostic(diagnostic, error),

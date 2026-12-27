@@ -44,6 +44,12 @@ describe("address-price provider shared contracts", () => {
     expect(result.diagnostic.errorClass).toBe("ResponseBodyTooLargeError");
   });
 
+  it("propagates cancellation during body intake", async () => {
+    vi.mocked(fetchWithRetry).mockResolvedValueOnce(new Response("{}"));
+    await expect(fetchProviderJson({ url: "https://example.test", candidateCount: 1,
+      signal: AbortSignal.abort(new Error("stop")) })).rejects.toThrow("stop");
+  });
+
   it("normalizes live-provider scalar inputs and batches", () => {
     expect(hasValue(" cg ")).toBe(true);
     expect(hasValue(" ")).toBe(false);
