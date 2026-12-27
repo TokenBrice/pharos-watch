@@ -8,19 +8,31 @@
     "governance": "centralized-dependent"
   },
   "collateral": "USDT in the initial peg stability module; DOT-collateral vaults are planned for a later phase.",
-  "pegMechanism": "Capped 1:1 minting and redemption against USDT through an on-chain peg stability module; a treasury-seeded DOT/dotUSD pool supports swaps on Asset Hub.",
+  "pegMechanism": "Capped 1:1 minting and redemption against USDT through an on-chain peg stability module. The Treasury-seeded DOT/dotUSD pool on Asset Hub was left with minimal liquidity after the October 2026 XCM incident; referendum 1975 proposes to refill it.",
   "geckoId": "dotusd",
   "links": [
-    { "label": "Website", "url": "https://polkadot.com/" },
-    { "label": "Launch announcement", "url": "https://pcf.network/news/dotusd-approved/" },
-    { "label": "Governance", "url": "https://polkadot.subsquare.io/referenda/1944" },
-    { "label": "Asset Hub asset", "url": "https://assethub-polkadot.subscan.io/assets/7873" }
+    {
+      "label": "Website",
+      "url": "https://polkadot.com/"
+    },
+    {
+      "label": "Launch announcement",
+      "url": "https://pcf.network/news/dotusd-approved/"
+    },
+    {
+      "label": "Governance",
+      "url": "https://polkadot.subsquare.io/referenda/1944"
+    },
+    {
+      "label": "Asset Hub asset",
+      "url": "https://assethub-polkadot.subscan.io/assets/7873"
+    }
   ],
   "status": "pre-launch",
   "announcedDate": "2026-09-07",
   "launchDate": "2026-10-08",
   "launchPhase": "launched",
-  "launchPhaseDetail": "Polkadot OpenGov referendum 1944 created dotUSD as Asset Hub asset 7873, with 6 decimals, and took effect on October 8 2026. Its first phase allows only capped one-to-one minting and redemption against USDT through a peg stability module, alongside a Treasury-funded DOT/dotUSD pool. DOT-collateral vaults are left to a later phase. On October 26 the Technical Fellowship disclosed an XCM bug that had removed about 4.06 million dotUSD from the recorded supply while the tokens stayed in the pool, and arbitrage against the imbalance cost the Treasury's liquidity position an estimated $1.3 million. Referendum 1961 restored the recorded supply on October 30 without changing any balance. Asset Hub showed 4,212,640.59 dotUSD across 60 accounts on November 1 2026. Pharos tracks dotUSD pre-launch because no admitted source prices it: CoinGecko's dotusd preview has a null price and DefiLlama has no listing. In Parity's November 2 2026 incident review, bkchr estimated the Treasury loss at about $1.381 million in DOT and described dotUSD as fully backed, with no account balance changes.",
+  "launchPhaseDetail": "Polkadot OpenGov referendum 1944 created dotUSD as Asset Hub asset 7873, with 6 decimals, and took effect on October 8 2026. Its first phase allows only capped one-to-one minting and redemption against USDT through a peg stability module, alongside a Treasury-funded DOT/dotUSD pool. DOT-collateral vaults are left to a later phase. On October 26 the Technical Fellowship disclosed an XCM bug that had removed about 4.06 million dotUSD from the recorded supply while the tokens stayed in the pool, and arbitrage against the imbalance cost the Treasury's liquidity position an estimated $1.3 million. Referendum 1961 restored the recorded supply on October 30 without changing any balance. On December 27 2026 (Asset Hub block 24940098) recorded supply was 4,207,487.72 dotUSD across 104 accounts, equal to the peg stability module's recorded USDT-backed debt, under a 10 million dotUSD debt ceiling and with minting enabled. Pharos tracks dotUSD pre-launch because no admitted source prices it: on December 27 CoinGecko's dotusd preview has a null price and zero supply, and DefiLlama has no listing. In Parity's November 2 2026 incident review, bkchr estimated the Treasury loss at about $1.381 million in DOT and described dotUSD as fully backed, with no account balance changes. On November 9 bkchr said about $280,000 had been recovered from cooperating arbitrage operators, reducing the estimated loss to $1.1 million. Referendum 1975, submitted on December 1 2026 and still in its deciding period on December 27, would return up to 2 million dotUSD and up to 2,093,418 DOT to the DOT/dotUSD pool in small slices.",
   "featuredContent": [
     {
       "type": "article",

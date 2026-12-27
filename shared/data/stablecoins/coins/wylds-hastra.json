@@ -5,7 +5,7 @@
   "brand": "Hastra",
   "status": "pre-launch",
   "geckoId": "hastra-wrapped-ylds",
-  "oneLiner": "Hastra wYLDS is a fixed-dollar yield-bearing token on Ethereum and Solana backed by Figure YLDS and Prime (formerly Democratized Prime) lending reserves.",
+  "oneLiner": "Hastra wYLDS is a fixed-dollar yield-bearing token on five chains, backed by Figure YLDS and Prime (formerly Democratized Prime) lending reserves.",
   "mechanismArchetypeReview": {
     "disposition": "unresolved",
     "reviewedAt": "2026-11-27",
@@ -48,6 +48,21 @@
       "chain": "solana",
       "address": "8fr7WGTVFszfyNWRMXj6fRjZZAnDwmXwEpCrtzmUkdih",
       "decimals": 6
+    },
+    {
+      "chain": "base",
+      "address": "0x85adb3fdc2b052cd178089df87b79fbfdafe3cf4",
+      "decimals": 6
+    },
+    {
+      "chain": "ink",
+      "address": "0xda962f7a0308e9d4f2f60c5aab94f173c26d1a1d",
+      "decimals": 6
+    },
+    {
+      "chain": "avalanche",
+      "address": "0xda962f7a0308e9d4f2f60c5aab94f173c26d1a1d",
+      "decimals": 6
     }
   ],
   "links": [
@@ -79,7 +94,7 @@
   "custodyModel": "institutional-unregulated",
   "launchDate": "2025-11-20",
   "launchPhase": "launched",
-  "launchPhaseDetail": "Hastra wYLDS is publicly issued and open-loop transferable on Ethereum ($307.11M at block 26507604) and Solana ($233.69M at slot 474607859 as of 2026-11-27). Active admission remains blocked by stale and illiquid market pricing (CoinGecko stale since 2026-10-30 with empty tickers; $737 Solana DEX liquidity) and unresolved reserve deduplication and classification scope between Provenance YLDS ($301.34M total supply) and Prime (formerly Democratized Prime) credit-pool claims ($527.08M reported by Hastra Pulse).",
+  "launchPhaseDetail": "Hastra wYLDS is publicly issued and transferable on five chains. Supply on December 27, 2026 was 411.66M: 210.27M on Solana (slot 486569778), 177.76M on Ethereum (block 26721173), 20.12M on Base, 2.51M on Avalanche and 1.00M on Ink, down from 540.80M on Ethereum and Solana on November 27. Hastra's reserve endpoint reports the same total with a timestamp. Hastra's integration guide describes wYLDS as always 1:1 with USDC and redemption as a two-step process that an administrator completes after compliance checks. CoinGecko's price updated on December 26, 2026 on $283 of 24-hour volume with its only ticker marked stale, and the wYLDS pools listed on GeckoTerminal hold under $2,000 in total. Active admission remains blocked by that thin market pricing and by unresolved reserve deduplication and classification scope between YLDS (251.70M supply on Provenance) and Prime credit-pool claims (391.98M YLDS reported by Hastra).",
   "milestones": [
     {
       "date": "2025-11-20",
@@ -101,12 +116,19 @@
       "title": "Hastra deploys wYLDS UUPS YieldVault proxy on Ethereum",
       "description": "Hastra deploys the Ethereum wYLDS ERC-4626 UUPS proxy (0x6ad038ca6c04e885630851278ca0a856ad9a66cc) at block 24901860, expanding wYLDS issuance beyond Solana.",
       "sourceUrl": "https://eth.blockscout.com/tx/0x04f894c85b6b235015d5fd61e9f85e9d3d333f4973449ca257b7659e945983cc"
+    },
+    {
+      "date": "2026-12-08",
+      "type": "milestone",
+      "title": "Hastra completes wYLDS deployments on Base, Ink and Avalanche",
+      "description": "Hastra's deployment records date the wYLDS YieldVault proxies to November 24 2026 on Base (0x85ADB3Fdc2b052Cd178089DF87B79FBfdafe3cf4), December 2 on Ink and December 8 on Avalanche (both 0xDA962f7a0308e9D4F2F60c5Aab94f173C26d1A1D). The records were merged into the public repository on December 21 2026, which states no changes to the production contracts.",
+      "sourceUrl": "https://github.com/provenance-io/hastra-eth-vault/pull/44"
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-27",
-    "reason": "No admitted price lane (CoinGecko stale since 2026-10-30; $737 Solana DEX liquidity) and unresolved reserve deduplication and classification scope between Provenance YLDS ($301.34M total supply) and Prime credit pools ($527.08M reported).",
-    "reviewBy": "2027-01-26",
+    "changedAt": "2026-12-27",
+    "reason": "No admitted price lane ($283 CoinGecko volume, stale ticker, pools under $2,000 on 2026-12-27) and unresolved scope: 251.70M YLDS supply on Provenance against 391.98M YLDS reported by Hastra. Redemption completes only by administrator action.",
+    "reviewBy": "2027-02-25",
     "source": {
       "label": "Hastra Proof of Reserves",
       "url": "https://hastra.io/proof-of-reserves"

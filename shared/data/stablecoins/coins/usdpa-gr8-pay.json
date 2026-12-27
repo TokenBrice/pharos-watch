@@ -28,6 +28,7 @@
   },
   "status": "pre-launch",
   "announcedDate": "2026-04-21",
+  "launchPhase": "announced",
   "launchPhaseDetail": "The white paper published on 21 April 2026 states that GR8 Pay SIA has not yet issued USD.PA. Ethereum ERC-20 issuance is planned, with no published contract address or verified decimals. The offer-start date in the paper does not establish an actual launch.",
   "milestones": [
     {

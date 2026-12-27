@@ -52,7 +52,7 @@
   "launchDate": "2026-01-15",
   "announcedDate": "2026-01-15",
   "launchPhase": "launched",
-  "launchPhaseDetail": "Publicly issued on Etherlink; awaiting an admitted price lane.",
+  "launchPhaseDetail": "Publicly issued on Etherlink only, with 172,776.29 EURSM total supply on December 27, 2026. Stable Mint lists Ethereum, Base and Arbitrum as on the roadmap. Its page says EURSM is live on Curve, but Curve's API listed no EURSM pool on Etherlink that day. No admitted price lane is available.",
   "milestones": [
     {
       "date": "2026-01-15",
@@ -63,9 +63,9 @@
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-16",
-    "reason": "No admitted price lane: exact-contract DefiLlama quote is empty and no verified CoinGecko listing was found. Positive Etherlink supply is verified.",
-    "reviewBy": "2027-01-15",
+    "changedAt": "2026-12-27",
+    "reason": "Missing lane: price. On 2026-12-27 coins.llama.fi had no quote for the Etherlink contract, CoinGecko search returned no EURSM entry, DexScreener listed no pool and Curve's API listed no EURSM pool on Etherlink. Supply is observable on Etherlink: 172,776.29 EURSM.",
+    "reviewBy": "2027-02-25",
     "source": {
       "label": "Issuer token and deployment roster",
       "url": "https://stablemint.io/stablecoins/"

@@ -8,7 +8,7 @@
     "pegCurrency": "AED",
     "governance": "centralized"
   },
-  "collateral": "Zand Trust reports AEDZ as fully backed by AED cash and cash equivalents held separately from its own funds for the benefit of holders, with its parent Zand Bank as banking and custody provider. AJMS LG's ISAE 3000 attestation as of October 1 2026 reported AED 806.33M of eligible reserves against 806.30M AEDZ: AED 690M term deposits, AED 104.55M CBUAE Monetary Bills and AED 11.78M cash. The issuer's daily feed showed AED 1.01B of reserves against 1.01B AEDZ on October 30 2026.",
+  "collateral": "Zand Trust reports AEDZ as fully backed by AED cash and cash equivalents held separately from its own funds for the benefit of holders, with its parent Zand Bank as banking and custody provider. AJMS LG's ISAE 3000 attestation as of December 1 2026 reported AED 956.94M of eligible reserves against 956.30M AEDZ: AED 791M term deposits, AED 165.54M CBUAE Monetary Bills and AED 0.41M cash.",
   "pegMechanism": "CBUAE-licensed Dirham Payment Token issued by Zand Trust L.L.C S.O.C, a wholly owned Zand Bank subsidiary, as a CMTAT v3 ERC-20 on Ethereum and a Token-2022 mint on Solana. Onboarded government, financial, corporate, VASP and market-maker clients mint at no fee and redeem 1:1 through Zand Bank's corporate banking platform for 10 bps or AED 200, whichever is higher. The issuer says AEDZ is also available on partner exchanges.",
   "mechanismArchetype": "fiat-cash",
   "geckoId": "zand-aed",
@@ -42,19 +42,19 @@
       "url": "https://www.zand.ae/en/news/zand-launches-uaes-first-aed-backed-stablecoin-on-public-blockchain"
     },
     {
-      "label": "Reserve attestation (September 2026)",
-      "url": "https://zandtrust.com/pdf/audit/september-2026.pdf"
+      "label": "Reserve attestation (November 2026)",
+      "url": "https://zandtrust.com/pdf/audit/november-2026.pdf"
     }
   ],
   "jurisdiction": {
     "country": "United Arab Emirates",
     "regulator": "Central Bank of the UAE (CBUAE)",
-    "license": "Payment token issuer licence under the Payment Token Services Regulation (Circular No. 2/2024)"
+    "license": "Dirham Payment Token Issuance licence 09.01.01.002.2025.02 under the Payment Token Services Regulation (Circular No. 2/2024)"
   },
   "status": "pre-launch",
   "announcedDate": "2025-11-17",
   "launchPhase": "launched",
-  "launchPhaseDetail": "AEDZ is publicly issued on Ethereum and Solana. Pharos tracks it pre-launch because no source returns a price and no admitted supply path covers both deployments. Zand Bank announced on November 17 2025 that the Central Bank of the UAE had approved it to launch Zand AED, issued by its wholly owned subsidiary Zand Trust L.L.C S.O.C. Zand Trust states that it is licensed under the Payment Token Services Regulation, and Taurus says it supplies the issuance and wallet technology. The Ethereum contract, a CMTAT v3 token behind an upgradeable proxy, was deployed on November 26 2025 and first minted on December 9 2025, and the Solana Token-2022 mint followed on January 19 2026. Zand Trust's transparency page lists both deployments with 6 decimals. Onboarded institutions mint and redeem through Zand Bank's corporate platform, and the issuer says AEDZ is also available on partner exchanges. On November 1 2026 supply was 509,523,397.48 AEDZ on Ethereum and 496,776,867 AEDZ on Solana, 1,006,300,264.48 in total (Solana supply read 446,776,867 AEDZ on December 20, 2026). Exactly 1,000,000,000 AEDZ of that sits in eleven wallets, five on Ethereum and six on Solana, that each received a single transfer on September 30 or October 7 2026 and have not moved it. The issuer counts these balances as circulating: its October 1 2026 attestation matched the full on-chain supply, and its daily feed showed 1.01 billion AEDZ on October 30 2026. The wallets that receive every mint hold about 2 million AEDZ. CoinGecko's zand-aed is a preview listing with no price, market cap or tickers, DefiLlama does not track AEDZ, and no DEX pool exists.",
+  "launchPhaseDetail": "AEDZ is publicly issued on Ethereum and Solana. Pharos tracks it pre-launch because no source returns a price and no admitted supply path covers both deployments. Zand Bank announced on November 17 2025 that the Central Bank of the UAE had approved it to launch Zand AED, issued by its wholly owned subsidiary Zand Trust L.L.C S.O.C. Zand Trust states that it is licensed under the Payment Token Services Regulation, and Taurus says it supplies the issuance and wallet technology. The Ethereum contract, a CMTAT v3 token behind an upgradeable proxy, was deployed on November 26 2025 and first minted on December 9 2025, and the Solana Token-2022 mint followed on January 19 2026. Zand Trust's transparency page lists both deployments with 6 decimals. Onboarded institutions mint and redeem through Zand Bank's corporate platform, and the issuer says AEDZ is also available on partner exchanges. On December 27 2026 supply was 509,523,397.48 AEDZ on Ethereum and 446,776,867 AEDZ on Solana, 956,300,264.48 in total. On November 1 2026 the total was 1,006,300,264.48, of which exactly 1,000,000,000 sat in eleven wallets, five on Ethereum and six on Solana, that had each received a single transfer on September 30 or October 7 2026. On November 30 2026 a Solana wallet that had received 200,000,000 AEDZ on September 30 sent out 50,000,000, and that amount was burned the same day. The issuer counts these balances as circulating: its attestations as of October 1, November 1 and December 1 2026 matched the full on-chain supply. The wallets that receive every mint hold about 2 million AEDZ. CoinGecko's zand-aed is a preview listing with no price, market cap or tickers, DefiLlama does not track AEDZ, and no DEX pool exists.",
   "featuredContent": [
     {
       "type": "article",
@@ -79,9 +79,9 @@
     },
     {
       "type": "article",
-      "url": "https://zandtrust.com/pdf/audit/september-2026.pdf",
-      "title": "AEDZ reserve assets report and independent practitioner's report, September 2026",
-      "description": "AJMS LG's ISAE 3000 attestation of AEDZ supply and reserves as of October 1 2026, with the reserve composition by asset type.",
+      "url": "https://zandtrust.com/pdf/audit/november-2026.pdf",
+      "title": "AEDZ reserve assets report and independent practitioner's report, November 2026",
+      "description": "AJMS LG's ISAE 3000 attestation of AEDZ supply and reserves as of December 1 2026, with the reserve composition by asset type.",
       "source": "AJMS LG for Zand Trust"
     }
   ],
@@ -141,6 +141,13 @@
       "title": "Zand Trust reports 1.01 billion AEDZ in circulation",
       "description": "The issuer's daily transparency feed shows 1.01 billion AEDZ in circulation against AED 1.01 billion of reserves, split into AED 0.85 billion cash and AED 0.16 billion UAE Monetary Bills. On-chain supply on November 1 2026 was 1,006,300,264.48 AEDZ, of which exactly 1,000,000,000 sat in eleven wallets that each received one transfer on September 30 or October 7 2026.",
       "sourceUrl": "https://zandtrust.com/en/transparency"
+    },
+    {
+      "date": "2026-11-30",
+      "type": "milestone",
+      "title": "50 million AEDZ burned on Solana, lowering supply to 956.3 million",
+      "description": "A Solana transaction burns 50,000,000 AEDZ. AJMS LG's attestation as of December 1 2026 reports 956,300,264.48 AEDZ in circulation, against 1,006,300,264.48 a month earlier, and AED 956,942,029.42 of eligible reserves.",
+      "sourceUrl": "https://zandtrust.com/pdf/audit/november-2026.pdf"
     }
   ],
   "launchDate": "2025-12-09",

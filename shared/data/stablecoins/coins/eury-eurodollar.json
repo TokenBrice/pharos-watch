@@ -26,13 +26,13 @@
     "regulator": "Finanstilsynet",
     "license": "Electronic money institution"
   },
-  "launchDate": "2026-07-23",
+  "launchDate": "2026-02-11",
   "launchPhase": "launched",
-  "launchPhaseDetail": "Public on-chain issuance is verified from July 23, 2026. The issuer says EURY is in circulation; no admitted price lane is available.",
+  "launchPhaseDetail": "The issuer dates the first EURY issuance and the start of the public offer to February 11 2026, under an earlier Ethereum contract that it replaced on July 23 2026. The current contract holds 5,000 EURY, all minted on July 23 2026, and one address held the entire supply at Ethereum block 26721166 on December 27 2026. The white paper of December 2 2026 says EURY is not admitted to trading on a crypto-asset trading platform. No admitted price lane is available.",
   "listingStatusReview": {
-    "changedAt": "2026-11-16",
-    "reason": "No admitted price lane: exact-contract CoinGecko and DefiLlama quotes and DexScreener pools were unavailable on review. Positive Ethereum issuance is verified.",
-    "reviewBy": "2027-01-15"
+    "changedAt": "2026-12-27",
+    "reason": "No admitted price lane: CoinGecko and DefiLlama return no quote for the exact contract, and DexScreener and GeckoTerminal show no pool on 2026-12-27. Ethereum supply is 5,000 EURY at block 26721166, held by one address with no transfer since the July 23 mint.",
+    "reviewBy": "2027-02-25"
   },
   "proofOfReserves": {
     "type": "self-reported",
@@ -61,11 +61,25 @@
   ],
   "milestones": [
     {
+      "date": "2026-02-11",
+      "type": "milestone",
+      "title": "First EURY issued under an earlier Ethereum contract",
+      "description": "The issuer dates the first EURY issuance and the start of the public offer to February 11 2026, under a contract deployed the day before. An on-chain mint of 5,000 EURY on that date matches. The issuer says that contract was replaced on July 23 2026 and is no longer used.",
+      "sourceUrl": "https://www.stablecoin.dk/tokens/eury"
+    },
+    {
       "date": "2026-07-23",
       "type": "milestone",
-      "title": "EURY issuance is recorded on Ethereum",
-      "description": "An observed mint creates 5,000 EURY on the issuer-linked Ethereum deployment. The issuer separately confirms that EURY is in public issue.",
+      "title": "EURY moves to its current Ethereum contract",
+      "description": "A mint creates 5,000 EURY on the current issuer-linked Ethereum contract. The issuer says these replaced one for one the 5,000 EURY issued on February 11 2026 under an earlier contract, whose tokens no longer represent a claim.",
       "sourceUrl": "https://etherscan.io/tx/0x4d7d6e9b2f6d2eba0f55e0e8e4cdf2a3073e90b173b8e080457b2b59925a5433"
+    },
+    {
+      "date": "2026-12-02",
+      "type": "regulatory",
+      "title": "Modified EURY white paper notified",
+      "description": "The issuer replaces its February 11 2026 white paper. The new version states that EURY is not admitted to trading on a crypto-asset trading platform and reports no independent audit of the smart contract code now in use. White papers for e-money tokens are not approved by the regulator.",
+      "sourceUrl": "https://www.stablecoin.dk/tokens/eury/white-paper"
     }
   ]
 }

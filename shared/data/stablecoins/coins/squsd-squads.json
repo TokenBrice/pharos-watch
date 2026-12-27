@@ -11,8 +11,8 @@
     "governance": "centralized"
   },
   "mechanismArchetype": "fiat-cash",
-  "collateral": "Bridge reports dollar cash and a Treasury category that includes money-market funds with Treasury-bill ladders of less than three-month duration. The reported reserve total exceeds the listed category amounts; the difference remains unclassified. Named cash banks, fund allocations and an independent SQUSD reserve reconciliation were not retrieved.",
-  "pegMechanism": "Bridge identifies SQUSD as a USD stablecoin issued on Solana. Dollar reserve and supply disclosures support the intended par backing; token-specific direct redemption eligibility, charges and settlement terms remain unverified.",
+  "collateral": "Bridge reports dollar cash and a Treasury category that includes money-market funds with Treasury-bill ladders of less than three-month duration. On December 27, 2026 the two categories summed exactly to the reported reserve total of $89,268,005.85. Named cash banks, fund allocations and an independent SQUSD reserve reconciliation were not retrieved.",
+  "pegMechanism": "Bridge identifies SQUSD as a USD stablecoin issued on Solana. Dollar reserve and supply disclosures support the intended par backing; Bridge's general stablecoin terms, which cover tokens issued by Bridge Building Inc., provide redemption for one U.S. dollar, less applicable fees, to holders accepted as Bridge users. No SQUSD-specific terms were found.",
   "proofOfReserves": {
     "type": "self-reported",
     "url": "https://reserves.bridge.xyz/squsd",
@@ -60,12 +60,19 @@
       "title": "SQUSD issuance is recorded on Solana",
       "description": "A successful Token-2022 instruction mints 1,000 SQUSD at the Bridge-linked Solana mint. The recorded date anchors observed on-chain issuance.",
       "sourceUrl": "https://solscan.io/tx/2mPyC2qPcNGdeofTuRFM4tyB1Pa1DtAmwd7WE2tAqWYbhWdhXRY9uD2fe3mGsivhwsEFDo5bwXc3N3LXUNVLrD6d"
+    },
+    {
+      "date": "2026-12-18",
+      "type": "regulatory",
+      "title": "OCC gives Bridge National Trust Bank final conditional approval",
+      "description": "The OCC authorized the bank to open on December 21, 2026 and approved the transfer of existing stablecoin issuance, with its reserve assets and liabilities, from Bridge Building Inc. The letter does not name SQUSD.",
+      "sourceUrl": "https://www.occ.gov/topics/charters-and-licensing/interpretations-and-decisions/2026/cd1365.pdf"
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-16",
-    "reason": "No admitted price lane: DefiLlama price is null, the exact-mint quote is empty, CoinGecko returns no asset, and DEX probes found no pools. DefiLlama supply and pinned Solana issuance are positive.",
-    "reviewBy": "2027-01-15",
+    "changedAt": "2026-12-27",
+    "reason": "No admitted price lane on 2026-12-27: DefiLlama price is null, CoinGecko returns 404, DexScreener and GeckoTerminal show no pool, and Jupiter reports the token as not tradable. Solana supply is 89,197,462.85 SQUSD and matches the DefiLlama and Bridge figures.",
+    "reviewBy": "2027-02-25",
     "source": {
       "label": "Issuer supply and reserves",
       "url": "https://reserves.bridge.xyz/squsd"

@@ -41,7 +41,7 @@
   "custodyModel": "institutional-top",
   "launchDate": "2025-12-04",
   "launchPhase": "launched",
-  "launchPhaseDetail": "USDCx launched on Canton Network on December 4, 2025 using Circle xReserve (remote domain 10001) and CIP-0056 across 13 launch apps and participants (composite identifier InstrumentId.admin decentralized-usdc-interchain-rep::12208115f1e168dd7e792320be9c4ca720c751a02a3053c7606e1c1cd3dad9bf60ef plus InstrumentId.id USDCx; omitted from contracts[] until composite Canton instrument identities are modeled). Active admission remains blocked because Canton sub-transaction privacy prevents public verification of Daml bridge/mint authority controls, and no unauthenticated clocked Canton supply API reconciles the 2.37x gap between CoinGecko circulating supply ($3.28M) and Ethereum xReserve escrow ($7.79M as of 2026-11-27). Upon active promotion, Canton USDCx is designated for stablecoin-variant classification (variantOf usdc-circle, pure-wrapper, matching usdcx-movement) so USDC supply is not double-counted.",
+  "launchPhaseDetail": "USDCx launched on Canton Network on December 4, 2025 using Circle xReserve (remote domain 10001) and CIP-0056 across 13 launch apps and participants (composite identifier InstrumentId.admin decentralized-usdc-interchain-rep::12208115f1e168dd7e792320be9c4ca720c751a02a3053c7606e1c1cd3dad9bf60ef plus InstrumentId.id USDCx; omitted from contracts[] until composite Canton instrument identities are modeled). The Digital Asset token registry linked from Circle's documentation publishes a timestamped USDCx total supply without authentication: 8,879,374.14 on December 27, 2026, against 8,895,441.20 USDC held for domain 10001 in the Ethereum xReserve contract, a 0.18% difference. CoinGecko still shows 3,280,893 circulating, close to its November 27 figure, so it does not reflect registry supply. Circle also lists its own native USDC on Canton as a separate instrument. Active admission remains blocked because Canton sub-transaction privacy prevents public verification of Daml bridge/mint authority controls. Upon active promotion, Canton USDCx is designated for stablecoin-variant classification (variantOf usdc-circle, pure-wrapper, matching usdcx-movement) so USDC supply is not double-counted.",
   "milestones": [
     {
       "date": "2025-12-04",
@@ -52,9 +52,9 @@
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-27",
-    "reason": "Publicly issued on Canton via Circle xReserve (domain 10001). Active admission blocked by non-inspectable Daml bridge/mint authority under sub-transaction privacy and a 2.37x gap between CoinGecko (3.28M) and Eth xReserve escrow (7.79M) with no clocked supply API.",
-    "reviewBy": "2027-01-26",
+    "changedAt": "2026-12-27",
+    "reason": "Remaining blockers on 2026-12-27: no admitted reader for the Canton token registry (8.88M supply, in line with 8.90M in Ethereum xReserve escrow), CoinGecko supply (3.28M) does not match, and Daml bridge and mint authority cannot be inspected.",
+    "reviewBy": "2027-02-25",
     "source": {
       "label": "Circle xReserve supported blockchains and domains",
       "url": "https://developers.circle.com/xreserve/references/supported-blockchains-and-domains"

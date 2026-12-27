@@ -7,8 +7,36 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "Early Warning describes ZLUSD as U.S. dollar-backed, and the issuer's token metadata says it is redeemable 1:1 for U.S. dollars. Anchorage Digital Bank's covered stablecoin terms commit a reserve whose aggregate market value at each business-day close is at least equal to all outstanding ADB-issued stablecoins, held in a South Dakota express trust with ADB as trustee. The announcement and token metadata disclose no ZLUSD reserve composition, custodian or attestation.",
+  "collateral": "Early Warning describes ZLUSD as U.S. dollar-backed, and the issuer's token metadata says it is redeemable 1:1 for U.S. dollars. Anchorage Digital Bank's covered stablecoin terms commit a reserve whose aggregate market value at each business-day close is at least equal to all outstanding ADB-issued stablecoins, held in a South Dakota express trust with ADB as trustee. Deloitte & Touche LLP's examination as of October 31, 2026 counts 137,650 ZLUSD against $237,731 in reserves: $118,875 cash at FDIC-insured banks and $118,856 in one money market fund (CUSIP 38151N205). The report does not name the banks.",
   "pegMechanism": "Issuer-managed 1:1 USD redemption. Anchorage Digital Bank N.A. is sole issuer and obligor; under its covered stablecoin terms it issues to and redeems from ADB clients only, at par net of fees, and does not redeem from non-client holders. Single Solana Token-2022 mint whose mint, freeze, pause and permanent-delegate authorities are Anchorage keys.",
+  "proofOfReserves": {
+    "type": "independent-audit",
+    "url": "https://www.anchorage.com/platform/zlusd-reserve-attestations",
+    "provider": "Deloitte & Touche LLP",
+    "attestorTier": "big4",
+    "cadence": "monthly",
+    "attestorJurisdiction": "United States",
+    "latestReport": {
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-11-20",
+      "publishedAtBasis": "signed-date-standin",
+      "assuranceMethod": "examination",
+      "scope": "assets-and-liabilities",
+      "liabilityReconciliation": "full",
+      "reviewer": "Pharos weekly pre-launch refresh 2026-12-27",
+      "confidence": "verified",
+      "sources": [
+        {
+          "label": "Deloitte ZLUSD reserve examination for October 2026",
+          "url": "https://learn.anchorage.com/10.31.26_ZLUSD-Stablecoin-Attestation-Report.pdf"
+        },
+        {
+          "label": "Anchorage Digital ZLUSD reserve-attestation index",
+          "url": "https://www.anchorage.com/platform/zlusd-reserve-attestations"
+        }
+      ]
+    }
+  },
   "mechanismArchetype": "fiat-cash",
   "geckoId": "zelleusd",
   "contracts": [
@@ -82,6 +110,13 @@
       "title": "Solana mint renamed ZLUSD with Anchorage-hosted issuer metadata",
       "description": "The token metadata changed from USDXDEV to ZLUSD and now points to Anchorage's static host, which describes ZLUSD as a dollar-pegged stablecoin issued for Zelle by Anchorage Digital Bank NA and redeemable 1:1 for U.S. dollars.",
       "sourceUrl": "https://solscan.io/tx/SiXNq2aTDTsnYEVQEZHJn8fYXvpypKTGRmFwzYE1tQNk98UXxMjfM6rpGdRSAhrywJeqN8H64NKktEna1A8LLu5"
+    },
+    {
+      "date": "2026-08-28",
+      "type": "audit",
+      "title": "Deloitte signs the first published ZLUSD reserve examination",
+      "description": "Deloitte & Touche LLP examined Anchorage Digital Bank's ZLUSD Reserve Report as of July 31, 2026, which counts 208 ZLUSD redeemable tokens outstanding against $280 in cash. Anchorage has since published reports for August, September and October.",
+      "sourceUrl": "https://learn.anchorage.com/07.31.26_ZLUSD-Stablecoin-Attestation-Report-signed.pdf"
     }
   ],
   "launchDate": "2026-06-18",

@@ -9,13 +9,13 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Currently backed 1:1 by USDC split across three on-chain Peg Stability Module contracts (1,113.885006 USDC against 1,112.707154 kUSD outstanding as of 2026-07-23): the live mint PSM (0xaBDE1138), retired mint PSM (0x07eBb486), and original redeem-reserve PSM (0xFf3025ec). By design kUSD is a delta-neutral synthetic dollar: a WETH vault leg paired with an equal short on Hyperliquid (Lido/wstETH staking long plus perpetual funding), but that vault leg is in a disclosed degraded state pending a v2 redeploy and is excluded from published reserves, so live backing is presently the combined USDC PSM reserve only.",
+  "collateral": "Currently backed 1:1 by USDC split across three on-chain Peg Stability Module contracts (112.445715 USDC against 110.264148 kUSD outstanding as of 2026-12-27): the live mint PSM (0xaBDE1138), retired mint PSM (0x07eBb486), and original redeem-reserve PSM (0xFf3025ec). By design kUSD is a delta-neutral synthetic dollar: a WETH vault leg paired with an equal short on Hyperliquid (Lido/wstETH staking long plus perpetual funding), but that vault leg is in a disclosed degraded state pending a v2 redeploy and is excluded from published reserves, so live backing is presently the combined USDC PSM reserve only.",
   "pegMechanism": "1:1 mint and redemption against USDC through on-chain Peg Stability Modules: minting routes through the live KUSDPSM at 0xaBDE1138 (10 bps base fee, 10,000,000 USDC cap), while the retired mint PSM at 0x07eBb486 and original PSM at 0xFf3025ec remain redemption reserves. Only 0xaBDE1138 holds the kUSD MINTER_ROLE. The intended steady-state peg pairs the PSM with a delta-neutral basis trade (wstETH staking long, Hyperliquid perpetual short) so holders carry no directional ETH exposure; that hedge leg is currently degraded and excluded.",
   "mechanismArchetype": "synthetic-delta-neutral",
   "proofOfReserves": {
     "type": "real-time",
     "url": "https://kerne.fi/verify",
-    "provider": "Kerne (self-published hourly signed attestation)",
+    "provider": "Kerne (self-published attestation signed every 15 minutes)",
     "attestorTier": "self",
     "cadence": "real-time"
   },
@@ -59,7 +59,7 @@
     {
       "type": "info",
       "title": "Genesis beta; pending active runtime price coverage",
-      "message": "kUSD is live on Base but genesis-scale: circulating supply is 1,112.707154 kUSD (roughly 1,113 USD) as of 2026-07-23. DefiLlama now indexes Kerne USD supply as stablecoin id 402, but the row still has no usable price and CoinGecko does not resolve a Kerne USD coin, so Pharos keeps kUSD in the pre-launch/pre-active tracker until both active runtime gates are satisfied."
+      "message": "kUSD is live on Base but genesis-scale: 110.26 kUSD (roughly 110 USD) was outstanding on 2026-12-27, excluding 1,025.10 kUSD held by the project's retired PSM contracts. DefiLlama indexes Kerne USD supply as stablecoin id 402, but the row still has no usable price and CoinGecko does not resolve a Kerne USD coin, so Pharos keeps kUSD in the pre-launch/pre-active tracker until both active runtime gates are satisfied."
     },
     {
       "type": "info",
@@ -70,7 +70,7 @@
   "status": "pre-launch",
   "announcedDate": "2026-04",
   "launchPhase": "launched",
-  "launchPhaseDetail": "kUSD v2 is live on Base (first PSM mint 2026-05-14), but Pharos treats it as pre-active until a usable runtime price path exists. The protocol is in a genesis, capacity-capped phase: supply is about 1,135 kUSD (1,135.36 on Base, November 22 2026), DefiLlama stablecoin id 402 exposes supply with price=null, CoinGecko does not resolve a Kerne USD coin, and the v1 WETH/Hyperliquid hedge vault leg is disclosed-degraded and excluded from reserves so kUSD is currently 100% USDC-backed through three PSM reserves. Staking wrapper skUSD (ERC-4626, 0x96F5102C15b839757f811A98CEc3725Ac21DfA14) is deployed with a published live APY but near-zero third-party stake. The previous skUSD (0xdEd74F7E) is retired. kUSD role administration and all three PSMs' administration and manager configuration are behind a 48-hour TimelockController; the 2-of-3 Safe is its sole proposer, executor, and canceller, while a fixed PauseGuardian preserves immediate Safe-triggered PSM pausing. skUSD remains directly administered by the Safe, but its non-upgradeable wrapper powers do not confer kUSD minting or PSM control. Hourly signed proof of reserves is published at kerne.fi/verify. An ungoverned kUSD/USDC isolated market on Euler v2 (Base), deployed by Kerne on August 9 2026, carried no collateral or borrows at deployment.",
+  "launchPhaseDetail": "kUSD v2 is live on Base (first PSM mint 2026-05-14), but Pharos treats it as pre-active until a usable runtime price path exists. The protocol is in a genesis, capacity-capped phase: on December 27 2026 total supply on Base was 1,135.36 kUSD, of which 1,025.10 sat in the project's own retired PSM contracts, leaving 110.26 kUSD outstanding against 112.45 USDC of reserves; DefiLlama stablecoin id 402 exposes that outstanding supply with price=null, CoinGecko does not resolve a Kerne USD coin, and the v1 WETH/Hyperliquid hedge vault leg is disclosed-degraded and excluded from reserves so kUSD is currently 100% USDC-backed through three PSM reserves. Staking wrapper skUSD (ERC-4626, 0x96F5102C15b839757f811A98CEc3725Ac21DfA14) is deployed with near-zero stake. The previous skUSD (0xdEd74F7E) is retired. kUSD role administration and all three PSMs' administration and manager configuration are behind a 48-hour TimelockController; the 2-of-3 Safe is its sole proposer, executor, and canceller, while a fixed PauseGuardian preserves immediate Safe-triggered PSM pausing. skUSD remains directly administered by the Safe, but its non-upgradeable wrapper powers do not confer kUSD minting or PSM control. Kerne's off-chain hosting was offline from October 14 to November 12 2026; signed reserve statements resumed on November 12 with a new signing key and are now published every 15 minutes. Kerne reports no open hedge position since October 6 and no skUSD yield while the hedge is flat. An ungoverned kUSD/USDC isolated market on Euler v2 (Base), deployed by Kerne on August 9 2026, carried no collateral or borrows at deployment.",
   "featuredContent": [
     {
       "type": "article",
@@ -130,6 +130,13 @@
       "sourceUrl": "https://basescan.org/tx/0xed24d495789540dae543793a5d8c9d884d8abfc386c0e726084da9183933d9b8"
     },
     {
+      "date": "2026-08-09",
+      "type": "milestone",
+      "title": "Kerne deploys an ungoverned kUSD/USDC isolated market on Euler v2 (Base)",
+      "description": "After a five-week forum review with no curator willing to open a market, Kerne deployed an Euler Edge market itself with a fixed 1:1 oracle and 60%/65% LTV. The market held zero collateral and zero borrows at posting.",
+      "sourceUrl": "https://forum.euler.finance/t/kusd-usdc-isolated-market-on-euler-base-deployed-ungoverned-and-an-underwriting-packet-for-curators/1862"
+    },
+    {
       "date": "2026-08-20",
       "type": "audit",
       "title": "Hexens audit report reissued: eight of ten KerneVault findings fixed in source, vault remains closed to deposits",
@@ -137,11 +144,11 @@
       "sourceUrl": "https://github.com/kerne-protocol/contracts-public/blob/main/audits/hexens-kerne-protocol-final-2026-07-31-updated-2026-08-20.pdf"
     },
     {
-      "date": "2026-08-09",
+      "date": "2026-11-12",
       "type": "milestone",
-      "title": "Kerne deploys an ungoverned kUSD/USDC isolated market on Euler v2 (Base)",
-      "description": "After a five-week forum review with no curator willing to open a market, Kerne deployed an Euler Edge market itself with a fixed 1:1 oracle and 60%/65% LTV. The market held zero collateral and zero borrows at posting.",
-      "sourceUrl": "https://forum.euler.finance/t/kusd-usdc-isolated-market-on-euler-base-deployed-ungoverned-and-an-underwriting-packet-for-curators/1862"
+      "title": "Kerne resumes signed reserve statements after a month-long outage",
+      "description": "Kerne reported that its off-chain hosting was offline from October 14 to November 12, 2026, after the hosting account was closed and the provider deleted the server. The contracts, USDC reserves and redemption path on Base kept working. Signed statements resumed with a new signing key every 15 minutes. Kerne also said a co-founder moved 990 skUSD into USDC on November 14, which left 110.26 kUSD outstanding.",
+      "sourceUrl": "https://kerne.fi/status"
     }
   ],
   "liveReservesConfig": {

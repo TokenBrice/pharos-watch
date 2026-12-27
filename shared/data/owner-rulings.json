@@ -529,6 +529,26 @@
         "src/components/stablecoin-detail/hero-card.tsx"
       ],
       "origin": "2026-12-26 60-Agent Tri-Model SEO Audit & Execution Pack (A1-A10; #2821, #1730, #2830)"
+    },
+    {
+      "id": "DEC-20261227-6",
+      "date": "2026-12-27",
+      "domain": "listings",
+      "question": "How should Pharos treat the launched rows whose reviews expire in January, and Open BRL?",
+      "decision": "Renew the launched reviews to 2027-02-25. The fUSD (Falcon) renewal is the last one, EURSM is renewed once, and wYLDS stays while its scope is decided. Keep Open BRL on the B3 row until B3 says whether it replaces B3RL.",
+      "alternativesConsidered": [
+        "Remove fUSD for negligible supply.",
+        "Take a listing decision on EURSM because of its size.",
+        "Give Open BRL its own row."
+      ],
+      "bindsTo": [
+        "shared/data/stablecoins/coins/fusd-falcon.json",
+        "shared/data/stablecoins/coins/eursm-stable-mint.json",
+        "shared/data/stablecoins/coins/wylds-hastra.json",
+        "shared/data/stablecoins/coins/brl-b3.json"
+      ],
+      "reviewBy": "2027-02-25",
+      "origin": "Weekly pre-launch update, 2026-12-27"
     }
   ]
 }

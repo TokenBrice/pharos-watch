@@ -15,7 +15,7 @@
   },
   "mechanismArchetype": "fiat-cash",
   "collateral": "Bridge Building Inc. backs USDS with segregated U.S. dollar cash and cash equivalents at U.S. regulated commercial banks plus U.S. government money market funds (CUSIP 09248U551 in the September 30, 2026 BPM LLP examination). ARQ names BlackRock, BNY Mellon, and Lead Bank as custodians; live Bridge API categories update continuously.",
-  "pegMechanism": "Bridge Building Inc. issues USDS natively on Tempo as an open-loop TIP-20 token under chain-global TIP-403 blacklist policy 2, distributed exclusively through ARQ for 1:1 dollar parity. Direct non-ARQ redemption terms are governed by Bridge terms and remain unverified for third-party holders.",
+  "pegMechanism": "Bridge Building Inc. issues USDS natively on Tempo as an open-loop TIP-20 token under chain-global TIP-403 blacklist policy 2, distributed exclusively through ARQ for 1:1 dollar parity. Bridge's stablecoin terms provide redemption for one U.S. dollar, less applicable fees, to holders accepted as Bridge users, with orders processed within two business days after Bridge confirms they comply. Holders who are not Bridge users have no stated direct redemption route.",
   "proofOfReserves": {
     "type": "independent-audit",
     "url": "https://www.arqfinance.com/en-MX/transparency",
@@ -84,7 +84,7 @@
   "governanceQuality": "single-entity",
   "launchDate": "2026-03-20",
   "launchPhase": "launched",
-  "launchPhaseDetail": "USDS is live on Tempo as an open-loop TIP-20 token under chain-global TIP-403 blacklist policy 2. Bridge publishes real-time reserve totals and BPM LLP signs monthly AICPA examinations, but no admitted market price lane exists yet.",
+  "launchPhaseDetail": "USDS is live on Tempo as an open-loop TIP-20 token under chain-global TIP-403 blacklist policy 2. Supply was 279,662,934.1 USDS at Tempo block 55889581 on December 27, 2026. Bridge publishes real-time reserve totals. ARQ describes monthly BPM LLP attestations, but on December 27 its transparency page listed only the September 2026 report, which covers 22,202,587 USDS. No admitted market price lane exists: the Tempo exchange has no pair for USDS against its quote token, pathUSD.",
   "milestones": [
     {
       "date": "2026-03-20",
@@ -99,12 +99,19 @@
       "title": "BPM LLP signs September 2026 USDS reserves examination",
       "description": "BPM LLP issues an unqualified AICPA examination report verifying $22,202,587 in reserves matching 22,202,587 USDS outstanding on Tempo as of September 30, 2026.",
       "sourceUrl": "https://cdn.arqfinance.com/attestations/USDS_reserves_report_september_2026.pdf"
+    },
+    {
+      "date": "2026-12-18",
+      "type": "regulatory",
+      "title": "OCC gives Bridge National Trust Bank final conditional approval",
+      "description": "The OCC authorized the bank to open on December 21, 2026 and approved the transfer of existing stablecoin issuance, with its reserve assets and liabilities, from Bridge Building Inc. The letter does not name USDS.",
+      "sourceUrl": "https://www.occ.gov/topics/charters-and-licensing/interpretations-and-decisions/2026/cd1365.pdf"
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-27",
-    "reason": "No admitted price lane: DefiLlama price is null, the exact-contract quote is empty, CoinGecko returns 404 for arq-usds, and DexScreener reports zero pools. DefiLlama supply and Tempo totalSupply are positive.",
-    "reviewBy": "2027-01-26",
+    "changedAt": "2026-12-27",
+    "reason": "No admitted price lane on 2026-12-27: DefiLlama price is null, CoinGecko returns 404, and DexScreener, GeckoTerminal and the Tempo exchange show no USDS market. Tempo supply is 279,662,934.1 USDS and matches the DefiLlama and Bridge figures.",
+    "reviewBy": "2027-02-25",
     "source": {
       "label": "ARQ USDs transparency",
       "url": "https://www.arqfinance.com/en-MX/transparency"

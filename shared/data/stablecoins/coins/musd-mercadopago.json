@@ -14,12 +14,12 @@
   },
   "mechanismArchetype": "fiat-cash",
   "llamaId": "504",
-  "collateral": "Meli ISAC Ltd. states that MUSD is fully backed by liquid, bankruptcy-remote reserves, with monthly audits referenced on melidolar.com. Named custodians, asset-class breakdown and public attestation reports were not retrievable without portal access.",
-  "pegMechanism": "Meli ISAC Ltd. issues MUSD on Ethereum for 1:1 U.S. dollar parity within Mercado Pago and Mercado Libre flows. Verified contract bytecode permits open-loop ERC-20 transfers to external Ethereum wallets subject to denylist and pause controls; direct non-app redemption terms remain unverified.",
+  "collateral": "Meli ISAC Ltd. states that MUSD is fully backed by U.S. dollar-denominated assets held by Meli ISA Ltd. in a segregated, bankruptcy-remote account for holders. Its terms permit cash deposits, short-term U.S. Treasuries, money market funds and repurchase agreements, kept with U.S. broker-dealers, U.S. depository institutions or other U.S.-regulated custodians. The terms name no custodian, and the monthly reserve reports referenced on melidolar.com were not retrievable without portal access.",
+  "pegMechanism": "Meli ISAC Ltd. issues MUSD on Ethereum for 1:1 U.S. dollar parity within Mercado Pago and Mercado Libre flows. Verified contract bytecode permits open-loop ERC-20 transfers to external Ethereum wallets subject to denylist and pause controls. Its terms commit Meli ISAC to redeem 1 MUSD for 1 U.S. dollar for holders who register by email and pass KYC, with a USD 100 minimum, a fixed USD 30 fee and processing within five business days.",
   "proofOfReserves": {
     "type": "self-reported",
     "url": "https://melidolar.com/",
-    "provider": "Meli ISAC Ltd. references monthly audits on melidolar.com; no named attestor or public report was retrievable",
+    "provider": "Meli ISAC Ltd. references monthly reserve reports by The Network Firm; no report was retrievable without portal access",
     "attestorTier": "undisclosed",
     "cadence": "undisclosed",
     "attestorJurisdiction": "Bermuda"
@@ -67,7 +67,7 @@
   "governanceQuality": "single-entity",
   "launchDate": "2024-02-20",
   "launchPhase": "launched",
-  "launchPhaseDetail": "MUSD is live on Ethereum with open-loop ERC-20 transfers verified in the deployed MeliDolar implementation, though Mercado Pago's user FAQ states in-app trades cannot transfer to external wallets (transfer scope warrants re-check before promotion). Operations migrated from Uruguay to Bermuda-licensed Meli ISAC Ltd. in September 2025. DefiLlama began tracking MUSD (id 504, Meli Dolar) on December 17, 2026 at $63.6M circulating against 65,001,000 MUSD on-chain at Ethereum block 26670500, with a null price. Pharos keeps MUSD outside live monitoring because no admitted price lane is available.",
+  "launchPhaseDetail": "MUSD is live on Ethereum with open-loop ERC-20 transfers verified in the deployed MeliDolar implementation, and the melidolar.com FAQ says holders can transfer it to any compatible wallet or exchange. Mercado Pago Brazil's FAQ says balances held in its app cannot be sent to external wallets. Operations migrated from Uruguay to Bermuda-licensed Meli ISAC Ltd. in September 2025. DefiLlama began tracking MUSD (id 504, Meli Dolar) on December 17, 2026 at $63.6M circulating against 65,001,000 MUSD on-chain at Ethereum block 26670500, with a null price. Both figures were unchanged on December 27, 2026. Pharos keeps MUSD outside live monitoring because no admitted price lane is available.",
   "milestones": [
     {
       "date": "2024-02-20",

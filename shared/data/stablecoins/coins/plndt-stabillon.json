@@ -45,14 +45,14 @@
   "announcedDate": "2025-10-02",
   "launchDate": "2026-08",
   "launchPhase": "launched",
-  "launchPhaseDetail": "StaBillon's company news says EURdt and PLNdt have been live and used by customers since August 2026. Positive Ethereum token stock and three decimals were verified on November 15. Billon Unified Blockchain is also described by the issuer but is not a registered Pharos chain; its supply and the whole-asset reconciliation remain unverified. No admitted price or whole-asset supply lane is established.",
+  "launchPhaseDetail": "StaBillon's company news says EURdt and PLNdt have been live and used by customers since August 2026. Ethereum supply was 1,625,754.93 PLNdt at block 26721166 on December 27 2026. A Uniswap v3 pool with USDC held about 33,440 PLNdt and 20,859 USDC at the same block, with its last trade on December 23 2026. StaBillon's token page names Localcoin crypto ATMs as a partner channel and says the tokens are supported on Ethereum mainnet only, with no layer 2 or consortium network deployments. The same page also describes a private blockchain, and the white paper describes issuance on Billon Unified Blockchain, so whole-asset supply is not reconciled. StaBillon says reserves are attested daily; no attestation or reserve report link was found on its token page. No admitted price or whole-asset supply lane is established.",
   "listingStatusReview": {
-    "changedAt": "2026-11-16",
-    "reason": "No admitted price lane: the exact Ethereum quote is absent. No admitted whole-asset supply lane: Ethereum issuance is positive, but Billon DLT supply reconciliation is unverified.",
-    "reviewBy": "2027-01-15",
+    "changedAt": "2026-12-27",
+    "reason": "No price lane: CoinGecko and DefiLlama do not list PLNdt on 2026-12-27; the only market found is a thin Uniswap v3 PLNdt/USDC pool. No whole-asset supply lane: Ethereum holds 1,625,754.93 PLNdt, but the issuer's token page and white paper disagree on networks.",
+    "reviewBy": "2027-02-25",
     "source": {
-      "label": "Issuer lifecycle evidence",
-      "url": "https://stabillon.com/stablecoins/"
+      "label": "Issuer token page",
+      "url": "https://stabillon.com/products/stablecoins/"
     }
   },
   "milestones": [
