@@ -74,7 +74,7 @@ Preview the oldest unsuppressed events with known native amounts and missing eve
 npx tsx worker/scripts/one-shot-backfill.ts backfill-blacklist-historical-usd --query 'dryRun=true&stablecoin=XAUT&limit=50'
 ```
 
-Review each disposition, price clock and source. Supply history takes precedence over CoinGecko and DefiLlama charts. Leave retryable and irreducible gaps unpriced. In an approved maintenance window follow [transport safety](#transport-safety), repeat the reviewed scope with `dryRun=false` and add `--execute --allow-atomic-import`. The job rereads evidence and updates only unchanged, still-unpriced events. Reconcile `updated` against `recovered` and verify cache invalidation after writes. For later pages pass the last reviewed event ID as URL-encoded `afterId` to both commands, keeping the same symbol scope. Revisit deferred rows separately.
+Review each disposition, price clock and source. Supply history takes precedence over CoinGecko and DefiLlama charts. Leave retryable and irreducible gaps unpriced. In an approved maintenance window follow [transport safety](#transport-safety), repeat the reviewed scope with `dryRun=false` and add `--execute --allow-atomic-import`. The job rereads evidence and updates only unchanged, still-unpriced events. Reconcile `updated` against `recovered` and verify cache invalidation. To continue, keep the symbol scope and pass the last reviewed event ID as URL-encoded `afterId` to both commands. Unknown IDs fail. Revisit deferred rows separately.
 
 ## backfill-blacklist-current-balances
 

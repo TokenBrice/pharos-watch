@@ -460,6 +460,9 @@ describe("blacklist historical event-time USD valuation", () => {
       loadCoinGecko: vi.fn(async () => ({ source: "repair:coingecko-market-chart-event-day:tether-gold", status: "available" as const, points: [{ timestamp: oldTs + 120, price: 2510 }] })),
       loadDefiLlama: vi.fn(async () => ({ source: "dl", status: "empty" as const, points: [] })),
     };
+    const page = (afterId: string) => repairHistoricalBlacklistUsdPrices(db, { afterId, sourceLoader });
+    await expect(page("missing")).rejects.toThrow("afterId");
+    expect((await page("xaut-old")).selected).toBe(0);
     const readUsd = async () => (await db.prepare("SELECT amount_usd_at_event FROM blacklist_events WHERE id='xaut-old'").first<{ amount_usd_at_event: number | null }>())?.amount_usd_at_event;
     expect(await repairHistoricalBlacklistUsdPrices(db, { stablecoin: "XAUT", sourceLoader })).toMatchObject({ dryRun: true, recovered: 1, updated: 0 });
     expect(await readUsd()).toBeNull();

@@ -169,6 +169,13 @@ export async function repairHistoricalBlacklistUsdPrices(
       })()
     : getNonUsdBlacklistStablecoins();
 
+  const afterTimestamp = options.afterId == null ? null : await db
+    .prepare("SELECT timestamp FROM blacklist_events WHERE id = ?")
+    .bind(options.afterId).first<number>("timestamp");
+  if (options.afterId != null && afterTimestamp == null) {
+    throw new Error("Unknown afterId: no matching event in blacklist_events");
+  }
+
   if (targetSymbols.length === 0) {
     return { dryRun, limit, selected: 0, recovered: 0, updated: 0, irreducible: 0, deferredForRetry: 0, dispositions: [] };
   }
@@ -184,11 +191,11 @@ export async function repairHistoricalBlacklistUsdPrices(
            AND amount_usd_at_event IS NULL
            AND suppression_reason IS NULL
            AND stablecoin IN (${symbolIn.sql})
-           AND (? IS NULL OR (timestamp, id) > (SELECT timestamp, id FROM blacklist_events WHERE id = ?))
+           AND (? IS NULL OR (timestamp, id) > (?, ?))
          ORDER BY timestamp ASC, id ASC
          LIMIT ?`,
       )
-      .bind(...symbolIn.binds, options.afterId ?? null, options.afterId ?? null, limit)
+      .bind(...symbolIn.binds, afterTimestamp, afterTimestamp, options.afterId ?? null, limit)
       .all<BlacklistHistoricalUsdCandidateRow>()
   ).results ?? [];
 
