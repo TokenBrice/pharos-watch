@@ -210,19 +210,23 @@ describe("YieldClient", () => {
     expect(tile.textContent).toContain("1 warn");
   });
 
-  it("withdraws a delivery-only score during a refresh and keeps it withheld on failure", () => {
+  it.each(["defillama", "pendle", "beefy"])("withdraws a %s delivery score through a failed refresh", (provider) => {
     vi.useFakeTimers();
     const budget = 6 * 3600;
+    const pool = provider === "defillama";
+    const delivery = NOW - budget + 2;
     vi.setSystemTime(NOW * 1000);
     searchParamsMock.set("risk", "any");
     const ready = mockRankings(
       [
         {
           ...rows[0],
-          dataSource: "defillama",
+          dataSource: pool ? "defillama" : "protocol-api",
           pharosYieldScore: 91,
           warningSignals: ["data-freshness-unknown"],
-          provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown", sourceMaxAgeSeconds: budget }),
+          provenance: makeYieldProvenance({
+            sourceKey: pool ? "defillama:test" : `protocol-api:${provider}:test`, sourceFetchedAt: pool ? NOW : delivery,
+            sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown", sourceMaxAgeSeconds: budget }),
         },
         rows[1],
       ],
@@ -230,7 +234,7 @@ describe("YieldClient", () => {
         provenance: {
           selectionMethod: "confidence-weighted",
           benchmark: { rate: 4.25, recordDate: null, fetchedAt: NOW, ageSeconds: 0, source: "test", isFallback: false, fallbackMode: null },
-          dlPools: { mode: "dex-cache", updatedAt: NOW - budget + 2, ageSeconds: budget - 2, poolCount: 1, fallbackMode: null },
+          dlPools: { mode: "dex-cache", updatedAt: pool ? delivery : NOW, ageSeconds: pool ? budget - 2 : 0, poolCount: 1, fallbackMode: null },
           safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 2, trackedCount: 2, reason: null },
         },
       },
@@ -239,7 +243,7 @@ describe("YieldClient", () => {
     const { rerender } = render(<YieldClient />);
     const hero = within(screen.getByRole("group", { name: "Yield landscape overview" }));
     const bestPaid = (symbol: string) => hero.getByText((_, node) => node?.textContent === `Best-paid risk in view · ${symbol}`);
-    act(() => vi.advanceTimersByTime(1999));
+    act(() => vi.advanceTimersByTime(2999));
     expect(bestPaid("USDC")).toBeTruthy();
     act(() => vi.advanceTimersByTime(1));
     expect(bestPaid("USDT")).toBeTruthy();

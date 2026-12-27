@@ -13,6 +13,7 @@ import {
 } from "@/lib/yield-source-presentation";
 import { isYieldRankingSummary } from "@/lib/yield-workbench-row";
 import { isFiniteNumber } from "@shared/lib/type-guards";
+import { isClocklessProviderSource } from "@shared/lib/yield-source-cadence";
 import { compareYieldRankRows } from "@shared/lib/yield-rank-order";
 import type { YieldRankingsCoinResponse, YieldRankingsResponse, YieldSourceInputMeta } from "@shared/types/yield";
 import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
@@ -48,14 +49,17 @@ export function useYieldDeliveryScores<Row extends YieldWorkbenchRanking>(
   cohortValidUntil?: number,
 ) {
   const deadlines = useMemo(() => {
-    const batchAt = pools?.updatedAt;
-    const validBatch = pools?.mode !== "unavailable" && isFiniteNumber(batchAt)
-      && batchAt > 0 && (assessedAt == null || batchAt <= assessedAt);
+    const batchAt = pools?.mode === "unavailable" ? null : pools?.updatedAt;
     return (rows ?? []).map((row) => {
-      if (row.pharosYieldScore == null || row.provenance?.sourceFreshness !== "unknown"
-        || (row.dataSource !== "defillama" && row.dataSource !== "defillama-auto")) return undefined;
+      if (row.pharosYieldScore == null || row.provenance?.sourceFreshness !== "unknown") return undefined;
+      const isPool = row.dataSource === "defillama" || row.dataSource === "defillama-auto";
+      if (!isPool && !isClocklessProviderSource(row.provenance.sourceKey)) return undefined;
+      const deliveredAt = isPool ? batchAt : row.provenance.sourceFetchedAt;
       const budget = row.provenance.sourceMaxAgeSeconds;
-      return validBatch && isFiniteNumber(budget) && budget > 0 ? (batchAt + budget) * 1000 : null;
+      if (!isFiniteNumber(deliveredAt) || deliveredAt <= 0 || (assessedAt != null && deliveredAt > assessedAt)
+        || !isFiniteNumber(budget) || budget <= 0) return null;
+      // Worker delivery-stale starts on the first whole second beyond the budget.
+      return (Math.floor(deliveredAt + budget) + 1) * 1000;
     });
   }, [assessedAt, pools, rows]);
   const cohortDeadline = cohortValidUntil === undefined ? undefined : cohortValidUntil * 1000;

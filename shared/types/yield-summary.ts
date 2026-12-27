@@ -35,6 +35,7 @@ export const YieldRankingSummaryProvenanceSchema = DetailedYieldRankingProvenanc
   evidenceCompleteness: true,
   scoreQualification: true,
   sourceFreshness: true,
+  sourceFetchedAt: true,
   sourceMaxAgeSeconds: true,
   sourceSwitch: true,
   usedDefaultSafety: true,

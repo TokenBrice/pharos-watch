@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveYieldRankings } from "@/hooks/use-yield-source-clock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { resolveCurrentDeviationBps } from "@/lib/current-peg";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
@@ -233,7 +234,7 @@ export function ScreenerClient({
     data: yieldData,
     isLoading: isYieldLoading,
     error: yieldError,
-  } = useYieldRankingsSummary({ enabled: yieldEnabled });
+  } = useLiveYieldRankings(useYieldRankingsSummary({ enabled: yieldEnabled }));
   const {
     data: redemptionData,
     isLoading: isRedemptionLoading,
