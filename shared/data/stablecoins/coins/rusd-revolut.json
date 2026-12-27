@@ -2,13 +2,35 @@
   "id": "rusd-revolut",
   "name": "Revolut USD Stablecoin",
   "symbol": "USDR",
-  "oneLiner": "USDR is Revolut's USD e-money token, named in its EEA terms with Stripe's Bridge as legal issuer; no white paper, contract, chain or launch date is public.",
+  "oneLiner": "USDR is Revolut's USD e-money token, issued by Stripe's Bridge; contracts exist on four chains with about 123 USDR issued, but no public launch is announced.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "Planned 1:1 USD-equivalent reserves. Revolut's EEA crypto terms of 15 September 2026 name Bridge Building S.A. as sole legal issuer of USDR, with exclusive financial liability for the reserve assets backing it. Reserve composition, custodians and safeguarding arrangements for USDR are unpublished.",
-  "pegMechanism": "Planned MiCA electronic-money token. Revolut's EEA terms give holders a right to redeem Revolut EMTs directly from Bridge at par and free of charge, with Revolut Digital Assets Europe acting only as offeror. Chain selection, contracts and the USDR white paper are unpublished. Revolut's live euro token EURR, also issued by Bridge on Ethereum, is the nearest precedent.",
+  "collateral": "Bridge's reserve page showed $123 of USDR reserves, all cash, against 123 USDR on December 27 2026. Revolut's EEA crypto terms of 15 September 2026 name Bridge Building S.A. as sole legal issuer of USDR, with exclusive financial liability for the reserve assets backing it. Custodian banks, safeguarding arrangements and attestation reports for USDR are unpublished.",
+  "pegMechanism": "Planned MiCA electronic-money token. Revolut's EEA terms give holders a right to redeem Revolut EMTs directly from Bridge at par and free of charge, with Revolut Digital Assets Europe acting only as offeror. Bridge's reserve page lists USDR contracts on Ethereum, Polygon, Solana and Tempo. No USDR white paper is linked there or listed in ESMA's register. Revolut's live euro token EURR, also issued by Bridge on Ethereum, is the nearest precedent.",
+  "contracts": [
+    {
+      "chain": "ethereum",
+      "address": "0x46a7d5e5fbb21f9ae9561d42d9cb3d333dda0e4d",
+      "decimals": 6
+    },
+    {
+      "chain": "polygon",
+      "address": "0x20b2ea076abb850fc4d3a265f1eb0779c453040d",
+      "decimals": 6
+    },
+    {
+      "chain": "solana",
+      "address": "usdrp1YDLU2hCNV3jPdZ2QzEe1DJvsVf4aE2vRBfn7C",
+      "decimals": 6
+    },
+    {
+      "chain": "tempo",
+      "address": "0x20c0000000000000000000003ffd139aabf5e8c5",
+      "decimals": 6
+    }
+  ],
   "mechanismArchetype": "fiat-cash",
   "detailProvider": "defillama",
   "links": [
@@ -37,7 +59,7 @@
     }
   ],
   "launchPhase": "announced",
-  "launchPhaseDetail": "Companion to the already-tracked RGBP (Revolut GBP). Revolut secured a MiCA CASP licence from Cyprus (CySEC) on Oct 23 2025. In October 2025, Revolut launched fee-free 1:1 USD↔stablecoin swaps (USDC/USDT on Ethereum, Solana, and Tron) for its 65M users; stablecoin payment volumes on the platform surged 156% in 2025 to ~$10.5B. In February 2026, the FCA selected Revolut as one of 4 firms (from 20 applicants) for a UK stablecoin payment testing pilot, though that sandbox is specifically for a GBP token, not USD. Revolut received a full UK banking licence from the PRA (Mar 11 2026) and filed an OCC national bank charter application for Revolut Bank US, N.A. (Mar 5 2026, targeting a 2027 US launch with built-in stablecoin access). Revolut's stablecoin programme shipped on August 26 2026, but in euro rather than dollars. EURR launched on Ethereum in a phased rollout to Denmark, Poland, and Portugal, with Solana, Arbitrum, Optimism, Avalanche, Injective, TON, and Sui support planned, alongside the removal of Tether's USDt from Revolut's European retail offering by August 31 2026. EURR is issued by Bridge Building S.A., the Luxembourg entity of Stripe-owned Bridge, with Revolut Digital Assets Europe authorised through CySEC. Revolut's Lithuanian EMI was not the issuer of record, contrary to earlier reporting. On September 2 2026 the OCC granted preliminary conditional approval for Revolut Bank US, N.A. (Corporate Decision #1390), with opening targeted for the first half of 2027; the decision records that the bank plans to offer Revolut-branded stablecoins through a third-party issuer and will not manage reserves, matching the Bridge template used for EURR. Pharos moved the expected launch to 2027 on September 13 2026 on the strength of the OCC timeline. Revolut's EEA cryptocurrency terms of September 15 2026 name USDR alongside EURR as Revolut-branded e-money tokens, with Bridge Building S.A., an EMI authorised by Luxembourg's CSSF under licence W00000024, as sole legal issuer and Revolut Digital Assets Europe, the CySEC-authorised CASP, acting only as offeror. The terms say each Revolut EMT is offered only once its white paper is published. As of October 30 2026 ESMA's register held no USDR white paper, and no USDR contract, chain or launch date had been published.",
+  "launchPhaseDetail": "Companion to the already-tracked RGBP (Revolut GBP). Revolut secured a MiCA CASP licence from Cyprus (CySEC) on Oct 23 2025. In October 2025, Revolut launched fee-free 1:1 USD↔stablecoin swaps (USDC/USDT on Ethereum, Solana, and Tron) for its 65M users; stablecoin payment volumes on the platform surged 156% in 2025 to ~$10.5B. In February 2026, the FCA selected Revolut as one of 4 firms (from 20 applicants) for a UK stablecoin payment testing pilot, though that sandbox is specifically for a GBP token, not USD. Revolut received a full UK banking licence from the PRA (Mar 11 2026) and filed an OCC national bank charter application for Revolut Bank US, N.A. (Mar 5 2026, targeting a 2027 US launch with built-in stablecoin access). Revolut's stablecoin programme shipped on August 26 2026, but in euro rather than dollars. EURR launched on Ethereum in a phased rollout to Denmark, Poland, and Portugal, with Solana, Arbitrum, Optimism, Avalanche, Injective, TON, and Sui support planned, alongside the removal of Tether's USDt from Revolut's European retail offering by August 31 2026. EURR is issued by Bridge Building S.A., the Luxembourg entity of Stripe-owned Bridge, with Revolut Digital Assets Europe authorised through CySEC. Revolut's Lithuanian EMI was not the issuer of record, contrary to earlier reporting. On September 2 2026 the OCC granted preliminary conditional approval for Revolut Bank US, N.A. (Corporate Decision #1390), with opening targeted for the first half of 2027; the decision records that the bank plans to offer Revolut-branded stablecoins through a third-party issuer and will not manage reserves, matching the Bridge template used for EURR. Pharos moved the expected launch to 2027 on September 13 2026 on the strength of the OCC timeline. Revolut's EEA cryptocurrency terms of September 15 2026 name USDR alongside EURR as Revolut-branded e-money tokens, with Bridge Building S.A., an EMI authorised by Luxembourg's CSSF under licence W00000024, as sole legal issuer and Revolut Digital Assets Europe, the CySEC-authorised CASP, acting only as offeror. The terms say each Revolut EMT is offered only once its white paper is published. On December 27 2026 Bridge's reserve page listed USDR with contracts on Ethereum, Polygon, Solana and Tempo and 123 USDR in circulation against $123 of cash. Reads that day found 123.34 USDR on Ethereum and none on the other three chains. The page links no USDR white paper, ESMA's register lists none, and neither Bridge's page nor Revolut's terms give a public launch date, so Pharos keeps USDR in the announced phase.",
   "featuredContent": [
     {
       "type": "article",
@@ -151,6 +173,13 @@
       "title": "Revolut's EEA crypto terms name USDR as a Bridge-issued e-money token",
       "description": "Revolut Digital Assets Europe's cryptocurrency terms for the EEA define EURR and USDR as the Revolut-branded e-money tokens, with Bridge Building S.A. as legal issuer and Revolut Digital Assets Europe acting only as offeror. Holders may redeem a Revolut EMT directly from Bridge at par and free of charge. As of October 30 2026 ESMA's register listed only EURR for Bridge, and no USDR white paper, contract or launch date had been published.",
       "sourceUrl": "https://cdn.revolut.com/terms_and_conditions/pdf/cryptocurrency_379973cb_1.0.0_1789485670_en.pdf"
+    },
+    {
+      "date": "2026-12-27",
+      "type": "milestone",
+      "title": "Bridge's reserve page lists USDR on four chains",
+      "description": "Bridge's reserve page names Bridge Building S.A. as issuer and Revolut as distributor of Revolut Dollar (USDR), with contracts on Ethereum, Polygon, Solana and Tempo. It shows 123 USDR in circulation against $123 of cash. The page links no USDR white paper and gives no public launch date.",
+      "sourceUrl": "https://reserves.bridge.xyz/usdr"
     }
   ]
 }

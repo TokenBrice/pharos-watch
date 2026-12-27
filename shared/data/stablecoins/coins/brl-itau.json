@@ -36,7 +36,7 @@
     }
   ],
   "launchPhase": "announced",
-  "launchPhaseDetail": "Itau Unibanco (Brazil's largest private bank by assets, ~5.6T BRL) is evaluating its own stablecoin. Head of Digital Assets Guto Antunes confirmed exploration at an industry event in Sao Paulo in April 2025: 'we are always open to understanding whether it makes sense for our clients to have a stablecoin, even one in real, within Itau'. Brazil's virtual-asset framework (Consultas Publicas 109-111) was finalised as BCB Resolutions 519, 520, and 521 in November 2025 and took effect on February 2 2026; peg-currency choice (BRL or USD) and product timeline remain undisclosed. Itau participated in the DREX wholesale CBDC pilot, gaining distribution-rail experience; ticker not yet announced. Pharos tracks BRL as the most likely first launch given the Brazilian retail base, but the editorial summary documents the open USD option. BCB Resolution 561, dated April 30 2026, bars virtual assets in payments or receipts between an eFX provider and its foreign counterparty from October 1 2026. It does not name Itau. At Blockchain.RIO on August 13 2026 Antunes said stablecoins and tokenised deposits must coexist, without committing to an Itau-issued token. No source has given a launch timeline since the April 2025 remark, so Pharos removed the 2026 expectation on September 13 2026.",
+  "launchPhaseDetail": "Itau Unibanco (Brazil's largest private bank by assets, ~5.6T BRL) is evaluating its own stablecoin. Head of Digital Assets Guto Antunes confirmed exploration at an industry event in Sao Paulo in April 2025: 'we are always open to understanding whether it makes sense for our clients to have a stablecoin, even one in real, within Itau'. Brazil's virtual-asset framework (Consultas Publicas 109-111) was finalised as BCB Resolutions 519, 520, and 521 in November 2025 and took effect on February 2 2026; peg-currency choice (BRL or USD) and product timeline remain undisclosed. Itau participated in the DREX wholesale CBDC pilot, gaining distribution-rail experience; ticker not yet announced. Pharos tracks BRL as the most likely first launch given the Brazilian retail base, but the editorial summary documents the open USD option. BCB Resolution 561, dated April 30 2026, bars virtual assets in payments or receipts between an eFX provider and its foreign counterparty from October 1 2026. It does not name Itau. At Blockchain.RIO on August 13 2026 Antunes said stablecoins and tokenised deposits must coexist, without committing to an Itau-issued token. No source has given a launch timeline since the April 2025 remark, so Pharos removed the 2026 expectation on September 13 2026. On November 27 2026 Itaú Unibanco joined B3, Bradesco, BTG Pactual, Safra, Santander and XP in announcing Open BRL, a real-referenced stablecoin to be issued by Banco B3. Neither the release nor Itaú's statement in it says whether Open BRL replaces a separate Itaú coin.",
   "featuredContent": [
     {
       "type": "article",
@@ -65,15 +65,15 @@
       "date": "2026-02-02",
       "type": "regulatory",
       "title": "Brazil stablecoin FX-classification regime takes effect",
-      "description": "Regime in force; Itau's launch timing remains contingent on the Consulta Publica 111 framework.",
-      "sourceUrl": "https://www.coindesk.com/markets/2025/04/03/brazil-s-largest-bank-itau-unibanco-mulls-its-own-stablecoin"
+      "description": "BCB Resolution 521, which brings virtual-asset service providers' operations into the foreign-exchange rules, takes effect for most of its provisions. It does not name Itau.",
+      "sourceUrl": "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=521"
     },
     {
-      "date": "2026-05-02",
+      "date": "2026-04-30",
       "type": "regulatory",
       "title": "BCB Resolution 561 restricts virtual assets in eFX settlement",
       "description": "BCB Resolution 561, dated April 30 2026, bars virtual assets in payments or receipts between an eFX provider and its foreign counterparty from October 1 2026. It does not name Itau.",
-      "sourceUrl": "https://www.coindesk.com/policy/2026/05/02/brazil-s-central-bank-bans-stablecoin-and-crypto-settlement-in-cross-border-payments"
+      "sourceUrl": "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=561"
     },
     {
       "date": "2026-06-30",

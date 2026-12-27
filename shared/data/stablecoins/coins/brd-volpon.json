@@ -36,7 +36,7 @@
     }
   ],
   "launchPhase": "announced",
-  "launchPhaseDetail": "Announced Jan 6 2026 on 'Cripto na Real' by former Brazil central bank deputy governor Tony Volpon (BCB 2015-16, ex-UBS/Nomura MD); to be issued by CF Inovacao (co-founded with Jose Carneiro in 2023), targeting institutional investors who want on-chain access to Selic-rate yield (~15%); positioned as the first BRL-pegged token to explicitly share government-debt yield with holders, competing against Crown's BRLV which raised a $13.5M Series A from Paradigm in December 2025; no formal product docs or deployment timeline yet; the BCB framework from Public Consultations 109-111 is now in force as Resolutions 519/520/521 (effective February 2 2026); BCB Resolution 561 (published Apr 30 2026, effective Oct 1 2026) further bans stablecoin/crypto settlement in regulated cross-border FX, tightening the regulatory backdrop. As of September 13 2026 the CF Inovacao website lists no BRD product page and no source has given a timeline, so Pharos removed the 2026 expectation",
+  "launchPhaseDetail": "Announced Jan 6 2026 on 'Cripto na Real' by former Brazil central bank deputy governor Tony Volpon (BCB 2015-16, ex-UBS/Nomura MD); to be issued by CF Inovacao (co-founded with Jose Carneiro in 2023), targeting institutional investors who want on-chain access to Selic-rate yield (~15%); positioned as the first BRL-pegged token to explicitly share government-debt yield with holders, competing against Crown's BRLV which raised a $13.5M Series A from Paradigm in December 2025; no formal product docs or deployment timeline yet; the BCB framework from Public Consultations 109-111 is now in force as Resolutions 519/520/521 (effective February 2 2026); BCB Resolution 561 (published Apr 30 2026, effective Oct 1 2026) further bans stablecoin/crypto settlement in regulated cross-border FX, tightening the regulatory backdrop. As of September 13 2026 the CF Inovacao website listed no BRD product page and no source had given a timeline, so Pharos removed the 2026 expectation. On December 27 2026 the site still did not mention BRD or a stablecoin, and the newest post in its blog feed was dated February 6 2023",
   "featuredContent": [
     {
       "type": "article",
@@ -66,14 +66,14 @@
       "type": "regulatory",
       "title": "Brazil stablecoin FX-classification regime takes effect",
       "description": "BCB resolutions classifying stablecoin transactions as foreign-exchange operations enter force.",
-      "sourceUrl": "https://coinlaw.io/brd-brazil-stablecoin-yield-launch/"
+      "sourceUrl": "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=521"
     },
     {
-      "date": "2026-05-02",
+      "date": "2026-04-30",
       "type": "regulatory",
       "title": "BCB Resolution 561 bans stablecoin settlement in regulated cross-border FX",
       "description": "Brazil's central bank publishes Resolution 561 (effective Oct 1 2026) prohibiting authorised FX providers from using stablecoins or crypto to settle cross-border remittances, a restrictive backdrop for BRD, though it does not name CF Inovacao.",
-      "sourceUrl": "https://www.coindesk.com/policy/2026/05/02/brazil-s-central-bank-bans-stablecoin-and-crypto-settlement-in-cross-border-payments"
+      "sourceUrl": "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=561"
     }
   ]
 }

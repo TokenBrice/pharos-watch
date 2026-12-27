@@ -32,7 +32,7 @@
     }
   ],
   "launchPhase": "auditing",
-  "launchPhaseDetail": "Polaris has moved from polarisfinance.io to polaris.finance, which launched as a full product site on December 2, 2026 with updated documentation at docs.polaris.finance (December 10), took its earlier blog offline, and brands the asset USDp rather than pUSD. As of December 20, 2026, testnet.polaris.finance states it is preparing the next testnet and that prior balances, positions, and locks will not carry over, while polaris.finance displays a 'Testnet soon' prompt. On October 26, 2026 Polaris said four audits were underway, without naming auditors, publishing reports, or announcing a mainnet date; the earlier 2026-Q4 expectation was retired on 2026-08-05. A $1M angel round with Ethereum Foundation, Liquity, LI.FI, Altitude, and Fusion participation was reported on September 4, 2026, without a mainnet date.",
+  "launchPhaseDetail": "Polaris has moved from polarisfinance.io to polaris.finance, which launched as a full product site on December 2, 2026 with updated documentation at docs.polaris.finance (December 10), took its earlier blog offline, and brands the asset USDp rather than pUSD. Polaris published version 1.0 of its whitepaper on December 22, 2026. As of December 27, 2026, testnet.polaris.finance states it is preparing the next testnet and that prior balances, positions, and locks will not carry over, while polaris.finance displays a 'Testnet soon' prompt. On October 26, 2026 Polaris said four audits were underway, without naming auditors, publishing reports, or announcing a mainnet date; the earlier 2026-Q4 expectation was retired on 2026-08-05. A $1M angel round with Ethereum Foundation, Liquity, LI.FI, Altitude, and Fusion participation was reported on September 4, 2026, without a mainnet date.",
   "featuredContent": [
     {
       "type": "tweet",
@@ -140,6 +140,13 @@
       "title": "Polaris reports four audits underway",
       "description": "Polaris said four audits were underway, without naming auditors, publishing reports or announcing a mainnet date.",
       "sourceUrl": "https://x.com/polarisfnd/status/2114768947463799172"
+    },
+    {
+      "date": "2026-12-22",
+      "type": "milestone",
+      "title": "Polaris publishes version 1.0 of its whitepaper",
+      "description": "USDp is described as an overcollateralized stablecoin borrowed against pETH or minted directly through a peg stability module. The paper uses a 115% liquidation ratio and a higher ratio, for example 120%, to open a position or add debt, and calls its parameter values examples. It gives no mainnet date and names no audit report.",
+      "sourceUrl": "https://docs.polaris.finance/whitepaper"
     }
   ]
 }

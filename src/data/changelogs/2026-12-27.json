@@ -1,0 +1,149 @@
+{
+  "dateRange": {
+    "from": "2026-12-21",
+    "to": "2026-12-27"
+  },
+  "headline": "Several supply totals now exclude tokens their issuers hold, and an Issuers & Custodians directory opens.",
+  "fieldNotes": "Much of this week's work asked who controls a token and whether it ever reached a holder. USDon, msUSD, AUSD and MAI now leave out tokens held by their issuers, and msUSD alone falls from 45.0 million to 21.2 million. Shared bridges count on home chains too, which took AUSD from A+ to B-. Penalties for open depegs and weak exits now stay in place when a price goes missing.",
+  "summary": [
+    {
+      "label": "Catalog and scenarios",
+      "tag": "coverage",
+      "description": "yvUSD, USD.infra and roxUSDCy join, eUSD (Own) is delisted and seven coins become frozen archives, leaving 363 active. Published failure scenarios go from 11 to 24, and 422 coin summaries are revised.",
+      "href": "/stablecoins/"
+    },
+    {
+      "label": "Issuers & Custodians",
+      "tag": "feature",
+      "description": "A new directory covers 217 issuers, custodians, attestors and protocols with the coins exposed to each. Portfolio adds CSV import and contagion stress, and Screener filters by custodian, MiCA and GENIUS status.",
+      "href": "/entities/"
+    },
+    {
+      "label": "API, MCP and datasets",
+      "tag": "feature",
+      "description": "The MCP server grows from 8 to 24 read-only tools and /datasets/ gathers the public downloads. /api/safety-score-history and five mint/burn health fields are scheduled to retire on January 22, 2027.",
+      "href": "/api/"
+    },
+    {
+      "label": "Safety Score 10.75",
+      "tag": "feature",
+      "description": "Six releases, 10.70 to 10.75. Wrappers inherit pillar limits from their parent, shared bridges count on home chains, and depeg penalties outlast missing prices. Mint Authority 1.4 accepts Sui multisig wallets.",
+      "href": "/methodology/scoring-changelog/"
+    },
+    {
+      "label": "Pricing 7.77",
+      "tag": "feature",
+      "description": "Twelve releases, 7.66 to 7.77. Supply counting changes for 36 coins in 7.70, single-source prices get a separate market check, and 30 Chainlink token feeds and five exchange venues join.",
+      "href": "/methodology/pricing-pipeline-changelog/"
+    },
+    {
+      "label": "Yield 8.76",
+      "tag": "feature",
+      "description": "Four releases, 8.73 to 8.76. Vault TVL is read from the vault, coins that earn their own yield show their full supply as TVL, and the Canadian rate follows the daily Bank Rate.",
+      "href": "/methodology/yield-changelog/"
+    },
+    {
+      "label": "Liquidity and redemption",
+      "tag": "feature",
+      "description": "Liquidity Score 7.72 values pools at prices their own source did not supply and reads large untraded pools on chain. Redemption Backstop 4.71 measures nine more exits on chain, including reUSD, MAI and USDon.",
+      "href": "/methodology/"
+    },
+    {
+      "label": "Depegs, flows and freezes",
+      "tag": "feature",
+      "description": "Depeg detection 6.65 can open events after 24 hours off peg on one source. Mint/burn 6.59 drops issuer-wallet flows and withholds 30- and 90-day USDC flows pending a rescan. Blacklist tracker 4.73 adds 63 contracts.",
+      "href": "/methodology/"
+    },
+    {
+      "label": "Digest, pages and history",
+      "tag": "infra",
+      "description": "Recent digest links no longer hit a 404 before their page is built, main hubs show dated previews when live data cannot load, and daily DEX liquidity, DEWS and yield history is now kept permanently.",
+      "href": "/status/"
+    }
+  ],
+  "stats": {
+    "totalCommits": 1054
+  },
+  "commits": [
+    {
+      "hash": "192e1e77",
+      "message": "fix(canaries,blacklist): remove speculative AMM exemption, exclude unsupported DS cohort, defer mid-failover balance cap"
+    },
+    {
+      "hash": "538f95ed",
+      "message": "refactor(canaries): pass known-outage fixtures via CanaryCheckContext"
+    },
+    {
+      "hash": "91ca60a4",
+      "message": "ops: remove unruled Dec 27 operational review exceptions"
+    },
+    {
+      "hash": "4c009cd0",
+      "message": "Keep blacklist scan shares from exhausting the whole run"
+    },
+    {
+      "hash": "8688bbe3",
+      "message": "Keep pricing canaries tied to current, comparable yield evidence"
+    },
+    {
+      "hash": "01b82edb",
+      "message": "ops: renew supply carries and add verified Dec 27 operational reviews"
+    },
+    {
+      "hash": "6aae3117",
+      "message": "Share blacklist scan capacity so onboarding cannot starve the shard tail"
+    },
+    {
+      "hash": "16afb02c",
+      "message": "Fix pricing canary false degrades and Tier-2 global CEX 429 handling"
+    },
+    {
+      "hash": "ac5409b7",
+      "message": "fix(pricing): retain mirror quotes and rotated Slipstream targets"
+    },
+    {
+      "hash": "ac9d9a71",
+      "message": "fix(status): respect verified FX and metal close marks during scheduled closures"
+    },
+    {
+      "hash": "7d94c7b6",
+      "message": "chore(mcp): rotate HTTP domain proof for Official MCP Registry v2.0.0 publish"
+    },
+    {
+      "hash": "f61dd392",
+      "message": "test(pricing): tighten property-absence checks and dated pool-only fixture"
+    },
+    {
+      "hash": "653d9ea3",
+      "message": "fix(pricing): carry known selected inputs for overlap checks and require explicit DEX lineage"
+    },
+    {
+      "hash": "e14174a9",
+      "message": "fix(pricing): require complete lineage and preserve conversion expiry"
+    },
+    {
+      "hash": "7fbf9dba",
+      "message": "fix(pricing): preserve independent clocks and venue lineage across Wave B"
+    },
+    {
+      "hash": "fa1aeb94",
+      "message": "feat(pricing): wire Tier 2 Wave B free rails, two-clock checks, and ADR-3 v7.77"
+    },
+    {
+      "hash": "97114b24",
+      "message": "Admit exact global CEX books and reuse native fiat trades"
+    },
+    {
+      "hash": "e6b3d40d",
+      "message": "Separate fresh Chainlink votes from quiet heartbeat checks"
+    },
+    {
+      "hash": "9690d6dc",
+      "message": "feat(pricing): register Tier 2 Chainlink market and global batch CEX sources & heartbeat check schema"
+    },
+    {
+      "hash": "fcdaf1e6",
+      "message": "fix(pricing): overlap keyless address feeds with Jupiter, normalize execution venue claim discount, and polish tests/docs"
+    }
+  ]
+}

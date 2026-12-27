@@ -55,6 +55,21 @@
       "chain": "polygon",
       "address": "0x0297b579b0cb603b5ee814eb7322b960d3ae7a66",
       "decimals": 6
+    },
+    {
+      "chain": "solana",
+      "address": "DU3uU8yn8VuP4T2RVHPpKoGQNhNDFVYfuDn5XxVTByeS",
+      "decimals": 6
+    },
+    {
+      "chain": "tempo",
+      "address": "0x20c0000000000000000000002e2829d90e7da7fa",
+      "decimals": 6
+    },
+    {
+      "chain": "arc",
+      "address": "0xf8524b5ab17d5eca2f78abe8377ceffd323b1dc1",
+      "decimals": 6
     }
   ],
   "links": [
@@ -88,10 +103,10 @@
   "announcedDate": "2026-06-19",
   "launchDate": "2026-06-19",
   "launchPhase": "launched",
-  "launchPhaseDetail": "AllUnity launched SEKAU on June 19, 2026 with institutional minting and redemption and public-chain transfers. Its product page advertises Ethereum, Base, Polygon, Solana, Tempo and Arc. Pinned reads on December 20, 2026 confirmed unchanged dust-scale stock: 11.23 SEKAU on Base and zero token stock on Ethereum and Polygon (plus zero on a Tempo deployment at 0x20c0000000000000000000002e2829d90e7da7fa, not yet recorded in contracts[] pending primary issuer verification). These are deployment token stocks, not an admitted whole-asset circulating supply. The issuer-linked Solana address is an executable program, not a token mint, at finalized slot 469913062; no Solana supply or token decimals were established, and Arc remains unverified. Only the three independently verified EVM token deployments are recorded here. The issuer's public-chain launch and positive Base issuance support launched status, while price and whole-asset supply remain unavailable to Pharos. Pharos tracks the SEK peg as OTHER until Swedish krona peg support is built.",
+  "launchPhaseDetail": "AllUnity launched SEKAU on June 19, 2026 with institutional minting and redemption and public-chain transfers. Its product page advertises Ethereum, Base, Polygon, Solana, Tempo and Arc. Pinned reads on December 27, 2026 found 400 SEKAU on Solana and 11.23 on Base, with zero on Ethereum, Polygon, Tempo and Arc. The product page links all six token addresses, and the Solana address is a Token-2022 mint with 6 decimals. These are deployment token stocks, not an admitted whole-asset circulating supply. The issuer's public-chain launch and positive Solana and Base issuance support launched status, while price and whole-asset supply remain unavailable to Pharos. Pharos tracks the SEK peg as OTHER until Swedish krona peg support is built.",
   "listingStatusReview": {
     "changedAt": "2026-12-20",
-    "reason": "No admitted price lane or whole-asset supply lane, and SEK peg reference is unsupported. Re-checked 2026-12-20: Base remains at 11.23 SEKAU with 0 on Ethereum, Polygon, and Tempo; Pharos records the SEK peg as OTHER pending native support.",
+    "reason": "No admitted price lane or whole-asset supply lane, and SEK peg reference is unsupported. Re-checked 2026-12-27: 400 SEKAU on Solana and 11.23 on Base, with 0 on Ethereum, Polygon, Tempo, and Arc; Pharos records the SEK peg as OTHER pending native support.",
     "reviewBy": "2027-02-18",
     "source": {
       "label": "AllUnity SEKAU product and deployment disclosures",

@@ -15,7 +15,7 @@
   },
   "mechanismArchetype": "fiat-cash",
   "collateral": "Bridge reports U.S. dollar cash and a Treasury category that includes money-market funds with Treasury-bill ladders of less than three-month duration. Named cash banks, fund allocations, and an independent LavaUSD reserve attestation were not retrieved.",
-  "pegMechanism": "Bridge issues LavaUSD on Solana as a Token-2022 stablecoin used to fund Lava accounts, payments, and stablecoin conversions. Default token accounts are initialized with no transfer hook; token-specific direct redemption terms outside the Lava app remain unverified.",
+  "pegMechanism": "Bridge issues LavaUSD on Solana as a Token-2022 stablecoin used to fund Lava accounts, payments, and stablecoin conversions. Default token accounts are initialized with no transfer hook; Bridge's general stablecoin terms, which cover tokens issued by Bridge Building Inc., provide redemption for one U.S. dollar, less applicable fees, to holders accepted as Bridge users. No LavaUSD-specific terms were found.",
   "proofOfReserves": {
     "type": "self-reported",
     "url": "https://reserves.bridge.xyz/lava_usd",
@@ -68,12 +68,19 @@
       "title": "LavaUSD issuance is recorded on Solana",
       "description": "A Token-2022 mintToChecked instruction mints 1 LavaUSD at the Bridge-linked Solana mint alongside Bridge reserve-ledger issuance.",
       "sourceUrl": "https://solscan.io/tx/3aoAn7T7AW2Z4tMh7XJnWVzoqJiJXTCh1ELb5bwWUwu8uSMp1Enjzyc2twrpGi6PxnqQf86iw8ihVmWCLThhzxXV"
+    },
+    {
+      "date": "2026-12-18",
+      "type": "regulatory",
+      "title": "OCC gives Bridge National Trust Bank final conditional approval",
+      "description": "The OCC authorized the bank to open on December 21, 2026 and approved the transfer of existing stablecoin issuance, with its reserve assets and liabilities, from Bridge Building Inc. The letter does not name LavaUSD.",
+      "sourceUrl": "https://www.occ.gov/topics/charters-and-licensing/interpretations-and-decisions/2026/cd1365.pdf"
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-27",
-    "reason": "No admitted price lane: DefiLlama price is null, the exact-mint quote is empty, CoinGecko returns 404 for lavausd, and DexScreener reports zero pools. DefiLlama supply and pinned Solana issuance are positive.",
-    "reviewBy": "2027-01-26",
+    "changedAt": "2026-12-27",
+    "reason": "No admitted price lane on 2026-12-27: DefiLlama price is null, CoinGecko returns 404, DexScreener and GeckoTerminal show no pool, and Jupiter reports the token as not tradable. Solana supply is 9,214,424.92 LavaUSD and matches the Bridge figure.",
+    "reviewBy": "2027-02-25",
     "source": {
       "label": "Issuer supply and reserves",
       "url": "https://reserves.bridge.xyz/lava_usd"
