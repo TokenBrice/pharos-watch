@@ -18,6 +18,7 @@ import {
   ADDRESS_PROVIDER_RUN_BUDGET_MS,
   hasValue,
   normalizeAddressForKey,
+  resolveFallbackChain,
 } from "./shared";
 import { applyReviewedAddressPriceTargetOverride } from "./reviewed-target-overrides";
 import type {
@@ -140,17 +141,7 @@ function shouldTargetAsset(
   };
 }
 
-/**
- * Last-resort chain guess for an asset whose `address` carries no `chain:` prefix
- * AND whose `chains` array is empty. Reachable only for assets with neither a
- * structured deployment nor an ACTIVE_META contracts entry. Bare `0x` addresses
- * are undecidable because they could be Ethereum or any EVM chain, so they are
- * skipped unless metadata supplies a chain. Non-`0x` addresses are treated as
- * Solana base58 addresses for the legacy fallback path.
- */
-export function resolveFallbackChain(rawAddress: string): "solana" | null {
-  return rawAddress.startsWith("0x") ? null : "solana";
-}
+export { resolveFallbackChain };
 
 function addAssetAddressDeployments(asset: AddressPriceAssetLike): Array<{
   chain: string;
