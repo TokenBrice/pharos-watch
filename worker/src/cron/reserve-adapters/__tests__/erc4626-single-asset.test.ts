@@ -769,7 +769,7 @@ describe("siUSD gateway unstake capacity", () => {
     });
     expectWarnings(report);
     expect(result.slices).toEqual([expect.objectContaining({ coinId: "iusd-infinifi", pct: 100 })]);
-    return { redemption: result.metadata?.redemption, network };
+    return { redemption: result.metadata?.redemption, network, blocked: result.redemptionHoldBlocked };
   }
 
   it("admits atomic iUSD capacity from two hash-pinned batches", async () => {
@@ -799,6 +799,7 @@ describe("siUSD gateway unstake capacity", () => {
     [lossKey, (1n << 256n) - 1n, "unaccrued losses"],
     [entryPointKey, false, "lacks the ENTRY_POINT"],
   ])("publishes measured zero when %s closes the route", async (key, value, reason) => {
+    expect((await runUnstake({ [key]: value, [blockNumberKey]: null })).blocked).toBe(true);
     const { redemption } = await runUnstake({ [key]: value });
     expect(redemption).toMatchObject({
       routeStatus: "paused", capacityUsd: 0, capacityRatioOfSupply: 0,
@@ -809,12 +810,14 @@ describe("siUSD gateway unstake capacity", () => {
   it.each([
     [gatewayPauseKey, null], [vaultPauseKey, null], [lossKey, null],
     [registryCall("stakedToken"), null], [registryCall("receiptToken"), null],
-    [registryCall("yieldSharing"), `0x${"00".repeat(20)}`],
-    [blockNumberKey, null], [blockNumberKey, blockNumber + 1], [vaultYieldKey, gateway],
-    [convertKey, null], [`${asset}:decimals()`, 6], [gatewayCoreKey, null],
-    [coreKey, null], [coreKey, gateway], [entryPointKey, null],
-  ])("withholds capacity when %s reads %s", async (key, value) => {
-    const { redemption } = await runUnstake({ [key]: value });
+    [registryCall("yieldSharing"), `0x${"00".repeat(20)}`, true],
+    [blockNumberKey, null], [blockNumberKey, blockNumber + 1, true], [vaultYieldKey, gateway, true],
+    [convertKey, null], [convertKey, 0n, true], [`${asset}:decimals()`, 6, true], [gatewayCoreKey, null],
+    [coreKey, null], [coreKey, gateway, true], [entryPointKey, null],
+    [registryCall("receiptToken"), gateway, true], [registryCall("stakedToken"), gateway, true],
+  ])("withholds capacity when %s reads %s", async (key, value, veto?: boolean) => {
+    const { redemption, blocked } = await runUnstake({ [key]: value });
+    expect(blocked).toBe(veto);
     expect(redemption).toMatchObject({ routeStatus: "unknown", routeStatusReason: expect.any(String) });
     expectAbsent(redemption, "capacityUsd", "capacityRatioOfSupply");
   });

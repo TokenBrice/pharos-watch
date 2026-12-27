@@ -1,3 +1,4 @@
+import { RedemptionReadUnavailableError } from "../types";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -466,22 +467,20 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
     expect(mechanismCalls.every((call) => call.viaMulticall)).toBe(true);
   });
 
+  const boldReads = (totalSupply: bigint | null, redeemable = true) => ({
+    ...boldBranchRpc({ balances: uniformBranchDebt(1_000n), debts: uniformBranchDebt(1_000_000n), feeRaw: 5n * 10n ** 15n }),
+    ...boldMechanismRpc({
+      totalSupply, prices: uniformBranchDebt(2_000n), deposits: uniformBranchDebt(500_000n),
+      redeemable: new Map([["rETH (Rocket Pool)", redeemable]]),
+    }),
+  });
+
   it.each([null, 0n])("keeps unavailable branch collateral distinct from observed zero (%s)", async (balanceRaw) => {
     const weth = boldParams.branches.find((branch) => branch.name === "WETH")!;
     const { result } = await runBold({
         block: BLOCK,
         rpc: {
-          ...boldBranchRpc({
-            balances: uniformBranchDebt(1_000n),
-            debts: uniformBranchDebt(1_000_000n),
-            feeRaw: 5n * 10n ** 15n,
-          }),
-          ...boldMechanismRpc({
-            totalSupply: 3_000_000n * WAD,
-            prices: uniformBranchDebt(2_000n),
-            redeemable: new Map(),
-            deposits: uniformBranchDebt(500_000n),
-          }),
+          ...boldReads(3_000_000n * WAD),
           [`${weth.token.address}:balanceOf(address)`]: balanceRaw,
         },
         json: {
@@ -504,7 +503,7 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
   });
 
   it("withholds reserves and leaves redemption unrated when fallback receipt identity and redeemability are unreadable", async () => {
-    const { result } = await runBold(boldFallbackNetwork(new Map(boldParams.branches.map((branch) => [branch.name, 1_000_000n * WAD as bigint]))));
+    const { result } = await runBold(boldFallbackNetwork(uniformBranchDebt(1_000_000n)));
 
     expect(result.slices).toEqual([{ name: "Unclassified or unavailable reserve residual", pct: 100, risk: "high" }]);
     expect(result.metadata).toMatchObject({ valuationComplete: false, unknownExposurePct: 100 });
@@ -523,25 +522,21 @@ describe("fetchLiquityV2BranchReserves BOLD mechanism metrics", () => {
     expectWarningEffect(result, "liquity-v2-redeemability-unavailable", "degraded");
   });
 
-  it("keeps redemption rated when optional solvency metrics fail after redeemability is readable", async () => {
+  it.each([false, true])("distinguishes missing metrics from mixed gates (%s)", async mixed => {
     const { result } = await runBold({
         block: BLOCK,
         rpc: {
-          ...boldBranchRpc({
-            balances: uniformBranchDebt(1_000n),
-            debts: new Map(boldParams.branches.map((branch) => [branch.name, 1_000_000n * WAD as bigint])),
-            feeRaw: 5n * 10n ** 15n,
-          }),
-          ...boldMechanismRpc({
-            totalSupply: null,
-            prices: uniformBranchDebt(2_000n),
-            redeemable: new Map(),
-            deposits: uniformBranchDebt(500_000n),
-          }),
+          ...boldReads(null, !mixed),
+          ...(mixed && { [`${boldMechanism.branches[0]!.troveManagerAddress}:${MECHANISM_PRICE_SELECTOR}`]: null }),
         },
         json: { [BOLD_LLAMA_URL]: BOLD_FULL_QUOTES },
       });
 
+    if (mixed) {
+      expect(result.redemptionHoldBlocked).toBe(true);
+      expect(result.metadata?.redemption).toBeUndefined();
+      return;
+    }
     expect(result.slices).toHaveLength(3);
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.redemption).toMatchObject({
@@ -1095,6 +1090,7 @@ describe("USDaf on-chain rebinding", () => {
   });
 
   it("rejects shape drift when the required branch debt getter disappears", async () => {
-    await expect(runUsdaf(network({ missingDebt: true }))).rejects.toThrow(/active-pool debt/);
+    await expect(runUsdaf(network({ missingDebt: true }))).rejects.toBeInstanceOf(RedemptionReadUnavailableError);
+    await expect(runUsdaf(network({ missingDebt: true, shutdown: true }))).rejects.not.toBeInstanceOf(RedemptionReadUnavailableError);
   });
 });

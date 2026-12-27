@@ -3,9 +3,10 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { computeLiveReserveConfigFingerprint, LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
 import { breakerKeyForConfig, CONFIGURED_COINS, type ConfiguredCoin } from "../sync-live-reserves-shared";
 import type { LiveReserveSnapshotMetadata, ReserveSyncStatus } from "@shared/types/live-reserves";
-import type { ReserveAdapterDefinition } from "../reserve-adapters/index";
+import { RedemptionReadUnavailableError, type ReserveAdapterDefinition } from "../reserve-adapters/types";
 import { syncReserveCoin } from "../sync-live-reserves-core";
-import { computeReserveCompositionOverview, loadFreshIndependentLiveReserveMap, loadReserveSyncStateMap } from "../../lib/live-reserves/store";
+import { readRedemptionReserveEvidence } from "../../lib/redemption-backstop/live-metadata";
+import { getLatestSuccessfulReserveSnapshotMetadata, getReserveSyncState, computeReserveCompositionOverview, loadFreshIndependentLiveReserveMap, loadReserveSyncStateMap } from "../../lib/live-reserves/store";
 import { resolveReserveResult } from "../../lib/live-reserves/store-views";
 import { resolveScheduledSlotPolicy } from "../../lib/scheduled-slot-policy";
 import { buildDocumentedRedemptionTelemetry } from "../reserve-adapters/redemption";
@@ -307,6 +308,48 @@ describe("syncLiveReserves", () => {
     expect(finalizeSuccess?.binds.some((bind) =>
       typeof bind === "string" && bind.includes("stale-source-data")
     )).toBe(true);
+  });
+
+  it("keeps feUSD's original redemption through a debt outage and partial commits only until hour 13", async () => {
+    const { db, sqlite } = fixtures.open();
+    const id = "feusd-felix", coin = CONFIGURED_COINS.find(c => c.id === id)!;
+    const start = Math.floor(Date.now() / 1000);
+    const time = vi.spyOn(Date, "now");
+    async function run(hour: number, redemption?: LiveReserveSnapshotMetadata["redemption"]) {
+      const now = start + hour * 3600;
+      time.mockReturnValue(now * 1000);
+      const result = await syncReserveCoin({
+        ...syncInputs(db, coin), previousState: await getReserveSyncState(db, id),
+        runAdapter: async () => {
+          if (hour === 15) throw new Error("redemption contract mismatch");
+          if (hour === 4 || hour === 16) throw new RedemptionReadUnavailableError("WHYPE debt unavailable");
+          return {
+            slices: [{ name: String(hour), pct: 100, risk: "low" }],
+            metadata: { freshnessMode: "not-applicable", redemption },
+            warnings: redemption ? [] : [adapterWarning("redemption-route-status-unreadable", "unreadable", "warning", "degraded")],
+          };
+        },
+      });
+      expect(result.status).toBe([4, 15, 16].includes(hour) ? "failed" : "synced");
+      return readRedemptionReserveEvidence(id, await getLatestSuccessfulReserveSnapshotMetadata(db, id, now), now);
+    }
+    const packet = { capacityUsd: 5e6, feeBps: 50, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" } as const;
+    const initial = await run(0, packet);
+    const attemptId = initial.snapshot!.admission!.freshness!.attemptId;
+    for (const hour of [4, 8, 12]) {
+      const { live, telemetry, snapshot } = await run(hour);
+      expect(telemetry?.heldReading).toMatchObject({ attemptId, observedAt: start, maxAgeSec: 46800 });
+      expect(live).toMatchObject({ canUseCapacity: true, canUseFee: true, evidenceObservedAt: start, immediateRedeemableUsd: 5e6 });
+      if (hour > 4) {
+        expect(snapshot!.admission!.freshness!.attemptId).not.toBe(attemptId);
+        expect(sqlite.prepare("SELECT json_extract(slices, '$[0].name') n FROM reserve_composition").get()).toEqual({ n: String(hour) });
+      }
+    }
+    expect((await run(13)).telemetry).toBeNull();
+    await run(14, packet);
+    await run(15);
+    expect((await run(16)).live.canUseCapacity).toBe(false);
+    expect((await run(17)).telemetry).toBeNull();
   });
 
   it("publishes honestly stale reserve-only wARS detail without invented redemption", async () => {

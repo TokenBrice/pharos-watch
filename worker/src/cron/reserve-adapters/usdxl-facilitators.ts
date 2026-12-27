@@ -155,6 +155,7 @@ export const fetchUsdxlFacilitatorsReserves: AdapterFn = async (_coin, config, s
   }
 
   return {
+    ...(canSwap === false || isFrozen || isSeized || liquidity === 0n ? { redemptionHoldBlocked: true } : {}),
     slices: slicesFromValues([
       {
         sourceKey: `${ADAPTER}:stability-module`, name: stabilityModule.name, value: toUsd(coveredRaw), risk: stabilityModule.risk,

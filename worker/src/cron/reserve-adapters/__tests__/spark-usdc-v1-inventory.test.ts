@@ -408,6 +408,7 @@ describe("monolith-lender adapter", () => {
 
   it("publishes a measured zero PSM reserve as a degraded route, never as missing capacity", async () => {
     const { result } = await runMonolith(pinnedNetwork({ [`ethereum:${PIN.lender}:freePsmAssets()`]: 0n, [`ethereum:${PIN.psmVault}:balanceOf(address)`]: 0n, [`ethereum:${PIN.psmVault}:maxWithdraw(address)`]: 0n }));
+    expect(result.redemptionHoldBlocked).toBe(true);
     expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 0, capacityRatioOfSupply: 0, routeStatus: "degraded", routeStatusSource: "onchain" });
     expect(result.metadata?.redemption?.routeStatusReason).toContain("freePsmAssets() is zero");
     expect(result.slices).toHaveLength(1);

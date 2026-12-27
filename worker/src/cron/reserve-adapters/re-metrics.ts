@@ -158,13 +158,17 @@ function buildRedemption({ block, values }: Awaited<ReturnType<typeof readBook>>
   if (typeof mode !== "number" || typeof fee !== "number" || typeof gatewayPaused !== "boolean" || typeof modulePaused !== "boolean" ||
       typeof available !== "bigint" || typeof daily !== "bigint" || typeof wallet !== "bigint" || typeof transaction !== "bigint" ||
       String(module).toLowerCase() !== INSTANT_REDEMPTION || String(payout).toLowerCase() !== TOKENS.susde.priceAddress) {
-    return null;
+    const redemptionHoldBlocked = (module != null && String(module).toLowerCase() !== INSTANT_REDEMPTION) ||
+      (payout != null && String(payout).toLowerCase() !== TOKENS.susde.priceAddress) ||
+      (mode != null && mode !== GATEWAY_INSTANT_MODE) || gatewayPaused === true || modulePaused === true ||
+      [available, daily, wallet, transaction].includes(0n);
+    return { availableUsd: undefined, redemption: undefined, redemptionHoldBlocked };
   }
   const open = mode === GATEWAY_INSTANT_MODE && !gatewayPaused && !modulePaused;
   // The payout leaves the vault only; the custody wallet refills it later.
   const payable = [daily, wallet].reduce((lowest, limit) => (limit < lowest ? limit : lowest), available);
   const availableUsd = open ? decimalNumberFromBigInt(payable, 18) * susdePrice : 0;
-  return { availableUsd, ...buildRedemptionSnapshotMetadata({
+  return { availableUsd, redemptionHoldBlocked: false, ...buildRedemptionSnapshotMetadata({
     // The route is one atomic call, so inventory above the transaction limit cannot fill a larger request.
     capacityUsd: Math.min(availableUsd, decimalNumberFromBigInt(transaction, 18)),
     capacityKind: "live-direct-bounded",
@@ -222,9 +226,10 @@ export const fetchReMetricsReserves: AdapterFn = async (_coin, config, signal, c
   const ethereum = books[0];
   const lpUsd = decimalNumberFromBigInt(ethereum.values["lp-balance"] as bigint, 18)
     * decimalNumberFromBigInt(ethereum.values["lp-virtual-price"] as bigint, 18);
-  const { availableUsd, redemption } = buildRedemption(ethereum, price("susde")) ?? {};
+  const { availableUsd, redemption, redemptionHoldBlocked } = buildRedemption(ethereum, price("susde"));
 
   return {
+    ...(redemptionHoldBlocked ? { redemptionHoldBlocked } : {}),
     slices: slicesFromValues([
       { value: offchainCapitalUsd, sourceKey: "re-metrics:offchain-capital", name: "Off-chain insurance / reinsurance capital", risk: "medium" as const },
       ...(Object.keys(TOKENS) as TokenKey[]).map((key) => ({

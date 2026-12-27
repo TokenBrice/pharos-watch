@@ -378,6 +378,8 @@ export function adaptKrwqCustodian(
   );
 
   return {
+    ...(terms?.ethereumKrwq === 0 || (onchain.usdc === 0n && onchain.frxusd === 0n)
+      ? { redemptionHoldBlocked: true } : {}),
     slices: slicesFromValues(sliceInputs),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
@@ -418,6 +420,7 @@ export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal
   }
   const payload = parsedPayload.data;
 
+  let blocked = false;
   const onchain: KrwqOnchainBalances = { usdc: null, frxusd: null, treasury: null };
   const bindings: KrwqCustodianBindings = { usdc: false, frxusd: false };
   const terms: KrwqCustodianTerms = { usdc: null, frxusd: null, ethereumKrwq: null };
@@ -463,6 +466,7 @@ export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal
         const price = uint256FromMulticallResult(read("price"));
         const access = read("public");
         const isPublic = access?.success ? decodeStrictBoolWord(access.returnData) : null;
+        blocked ||= price === 0n || (fee != null && fee >= 10n ** 18n);
         if (fee != null && fee <= 10n ** 18n && price != null && price > 0n && isPublic != null) {
           terms[leg.key] = { feeBps: Number(fee) / 1e14, isPublic, krwUsd: decimalNumberFromBigInt(price, 8) };
         }
@@ -489,5 +493,7 @@ export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal
 
   const supply = await aggregateKrwqSupply(coin, signal, ctx);
 
-  return adaptKrwqCustodian(payload, onchain, supply, bindings, terms);
+  const result = adaptKrwqCustodian(payload, onchain, supply, bindings, terms);
+  if (blocked) result.redemptionHoldBlocked = true;
+  return result;
 };

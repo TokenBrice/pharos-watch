@@ -1,5 +1,5 @@
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
-import type { ReserveAdapterDefinition } from "./reserve-adapters/index";
+import { RedemptionReadUnavailableError, type ReserveAdapterDefinition } from "./reserve-adapters/types";
 import type { ReserveSyncStateRecord } from "../lib/live-reserves/store";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -235,6 +235,7 @@ export function buildReserveAdapterAttemptChainError(
   ) as ReserveAdapterAttemptChainError;
   error.name = "ReserveAdapterAttemptChainError";
   error.attemptSummaries = attemptSummaries;
+  if (primaryError instanceof RedemptionReadUnavailableError && fallbackAttempts.length === 0) error.cause = primaryError;
   return error;
 }
 

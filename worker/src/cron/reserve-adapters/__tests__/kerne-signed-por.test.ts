@@ -425,7 +425,7 @@ describe("fetchKrwqCustodianReserves", () => {
     });
   });
 
-  it("caps redemption at custody and withholds it while a custodian rejects its KRW price", async () => {
+  it.each([null, 0n])("caps redemption at custody and checks KRW price %s", async price => {
     const network = krwqNetwork();
     const ample = await runAdapter("krwq-custodian", makeKrwqCoin(), {
       network: { ...network, rpc: { ...network.rpc, "ethereum:0xc00db6b41473d065027f5ed6fada20fde75f142e:totalSupply()": 10n ** 27n } },
@@ -433,9 +433,10 @@ describe("fetchKrwqCustodianReserves", () => {
     // The Base treasury never pays a redemption, so it is not counted.
     expect(ample.result.metadata?.redemption).toMatchObject({ capacityUsd: expect.closeTo(90102.080832 + 482631.86931679695, 6) });
     const { result } = await runAdapter("krwq-custodian", makeKrwqCoin(), {
-      network: { ...network, rpc: { ...network.rpc, "getCustodianOraclePrice()": null } },
+      network: { ...network, rpc: { ...network.rpc, "getCustodianOraclePrice()": price } },
     });
     expect(result.metadata).not.toHaveProperty("redemption");
+    expect(!!result.redemptionHoldBlocked).toBe(price === 0n);
     expectAdapterWarning(result, "krwq-redemption-terms-unread", "info");
   });
 

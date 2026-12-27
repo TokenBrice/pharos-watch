@@ -29,7 +29,7 @@ export const AcceptedReserveGenerationSchema = z.object({
   members: z.array(z.object({
     stablecoinId: z.string().min(1),
     snapshot: AcceptedReserveSnapshotSchema.nullable(),
-    latestAttempt: z.object({ attemptId: z.string().nullable(), attemptedAt: z.number().int().nullable(), status: ReserveSyncStatusSchema.nullable() }).strict(),
+    latestAttempt: z.object({ redemptionReadFailed: z.literal(true).optional(), attemptId: z.string().nullable(), attemptedAt: z.number().int().nullable(), status: ReserveSyncStatusSchema.nullable() }).strict(),
   }).strict()),
 }).strict().superRefine((value, ctx) => {
   if (value.generationId !== `reserve:${value.root.slotStartedAt}:${value.root.queueHash}`) ctx.addIssue({ code: "custom", message: "Reserve root identity mismatch" });

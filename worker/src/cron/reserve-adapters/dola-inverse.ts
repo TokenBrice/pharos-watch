@@ -413,11 +413,11 @@ interface InversePsmProbe {
  * Same-run read of the PSM's DOLA -> USDS exit capacity. `sell()` decrements
  * `supply` before calling `vault.withdraw()`, so both legs bind: capacity is the
  * lower of the PSM's own accounted supply and what the sUSDS vault will actually
- * pay it. Returns `null` when any read fails or an identity no longer matches,
+ * pay it. Distinguishes unreadable legs from changed identities,
  * so the caller withholds the whole redemption surface rather than publishing an
  * unproven route.
  */
-async function probeInversePsm(signal: AbortSignal, ctx?: AdapterContext): Promise<InversePsmProbe | null> {
+async function probeInversePsm(signal: AbortSignal, ctx?: AdapterContext): Promise<InversePsmProbe | "blocked" | null> {
   const onchain = makeOnchainCallers({ chain: "ethereum" }, { signal, ctx });
   try {
     // Six reads would exceed the four-in-flight adapter fan-out bound; identity
@@ -433,10 +433,11 @@ async function probeInversePsm(signal: AbortSignal, ctx?: AdapterContext): Promi
     const collateral = collateralHex ? decodeStrictAddressWord(collateralHex as `0x${string}`) : null;
     const dola = dolaHex ? decodeStrictAddressWord(dolaHex as `0x${string}`) : null;
     const fed = fedHex ? decodeStrictAddressWord(fedHex as `0x${string}`) : null;
-    if (vault !== INVERSE_PSM_VAULT_ADDRESS) return null;
-    if (collateral !== INVERSE_PSM_COLLATERAL_ADDRESS) return null;
-    if (dola !== INVERSE_PSM_DOLA_ADDRESS) return null;
-    if (fed !== INVERSE_PSM_FED_ADDRESS) return null;
+    if ((vault != null && vault !== INVERSE_PSM_VAULT_ADDRESS) ||
+        (collateral != null && collateral !== INVERSE_PSM_COLLATERAL_ADDRESS) ||
+        (dola != null && dola !== INVERSE_PSM_DOLA_ADDRESS) ||
+        (fed != null && fed !== INVERSE_PSM_FED_ADDRESS)) return "blocked";
+    if (!vault || !collateral || !dola || !fed) return null;
 
     const [supplyRaw, maxWithdrawRaw] = await Promise.all([
       onchain.uint256(INVERSE_PSM_ADDRESS, PSM_SUPPLY_SELECTOR),
@@ -446,8 +447,9 @@ async function probeInversePsm(signal: AbortSignal, ctx?: AdapterContext): Promi
       ),
     ]);
 
-    if (supplyRaw == null || supplyRaw < 0n) return null;
-    if (maxWithdrawRaw == null || maxWithdrawRaw < 0n) return null;
+    if (supplyRaw == null || maxWithdrawRaw == null) {
+      return supplyRaw === 0n || maxWithdrawRaw === 0n ? "blocked" : null;
+    }
 
     const bindingRaw = supplyRaw < maxWithdrawRaw ? supplyRaw : maxWithdrawRaw;
     const capacityUsd = decimalNumberFromBigInt(bindingRaw, INVERSE_PSM_DECIMALS);
@@ -561,10 +563,10 @@ export const fetchDolaInverseReserves: AdapterFn = async (coin, config, signal, 
   const psmPromise = probeInversePsm(initialReadsSignal, ctx);
   const feePromise = probeInversePsmSellFeeBps(initialReadsSignal, ctx);
   let payload: FirmMarketsResponse;
-  let psm: InversePsmProbe | null;
+  let probe: Awaited<ReturnType<typeof probeInversePsm>>;
   let sellFeeBps: number | null;
   try {
-    [payload, psm, sellFeeBps] = await Promise.all([firmPromise, psmPromise, feePromise]);
+    [payload, probe, sellFeeBps] = await Promise.all([firmPromise, psmPromise, feePromise]);
   } catch (error) {
     initialReadsController.abort();
     await Promise.allSettled([firmPromise, psmPromise, feePromise]);
@@ -620,6 +622,7 @@ export const fetchDolaInverseReserves: AdapterFn = async (coin, config, signal, 
       "Frontier repayments did not yield a fresh finite balance within unresolved claims; the whole residual remains insufficient-evidence",
     ));
   }
+  const psm = probe === "blocked" ? null : probe;
   if (psm == null) {
     warnings.push(
       reserveInfoWarning(
@@ -630,6 +633,7 @@ export const fetchDolaInverseReserves: AdapterFn = async (coin, config, signal, 
   }
 
   return {
+    ...(probe === "blocked" ? { redemptionHoldBlocked: true } : {}),
     ...adapted,
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {

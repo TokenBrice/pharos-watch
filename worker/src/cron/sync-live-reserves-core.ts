@@ -5,7 +5,7 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
-import type { AdapterResult, ReserveAdapterDefinition } from "./reserve-adapters/index";
+import { RedemptionReadUnavailableError, type AdapterResult, type ReserveAdapterDefinition } from "./reserve-adapters/types";
 import { shouldAttemptFetch } from "../lib/circuit-breaker";
 import { hasDegradingWarnings, hasFatalWarnings, validateAdapterOutput } from "./reserve-adapters/validate";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -23,13 +23,13 @@ import {
 } from "./sync-live-reserves-shared";
 import {
   beginReserveSyncAttempt,
+  buildReserveSnapshotMetadataRecord,
   createReserveSyncAttemptId,
   didReserveSyncSuccessBecomeAuthoritative,
   finalizeReserveSyncAttempt,
   finalizeReserveSyncSuccess,
   getReserveCompositionRow,
   type ReserveCompositionRecord,
-  type ReserveCompositionRow,
   type ReserveSyncStateRecord,
   SCORING_NEUTRAL_DEGRADED_WARNING_CODES,
   selectScoringDegradedWarnings,
@@ -565,12 +565,26 @@ export async function syncReserveCoin(args: {
         ...(result.metadata?.freshnessMode !== undefined
           ? { freshnessMode: result.metadata.freshnessMode }
           : {}),
+        ...(result.redemptionHoldBlocked ? { redemptionHoldBlocked: true } : {}),
         warningEffects: countWarningEffects(warnings),
         durationMs,
       },
       lastSuccessAt: attemptStartedAt,
       lastSuccessAttemptId: attemptId,
     });
+
+    let retained: ReserveCompositionRecord | null | undefined;
+    const readRetained = async () => {
+      if (retained !== undefined) return retained;
+      const started = Date.now();
+      try {
+        const row = await timeStage(null, () => getReserveCompositionRow(db, coin.id));
+        retained = row ? parseReserveCompositionRow(row, previousState).record : null;
+        return retained;
+      } finally {
+        d1DurationMs += Date.now() - started;
+      }
+    };
 
     // A fallback read that cannot score must not displace a stored snapshot
     // that still can: a partially successful run would otherwise be worse for
@@ -586,14 +600,7 @@ export async function syncReserveCoin(args: {
         admissionNow,
       );
       if (!fallbackAdmission.eligible) {
-        const retainedReadStartedMs = Date.now();
-        let retainedRow: ReserveCompositionRow | null;
-        try {
-          retainedRow = await timeStage(null, () => getReserveCompositionRow(db, coin.id));
-        } finally {
-          d1DurationMs += Date.now() - retainedReadStartedMs;
-        }
-        const retained = retainedRow ? parseReserveCompositionRow(retainedRow, previousState).record : null;
+        const retained = await readRetained();
         if (retained && evaluateLiveReserveAdmission(retained, previousState, coin, admissionNow).eligible) {
           const withheldWarning: LiveReserveWarning = {
             code: FALLBACK_WITHHELD_WARNING_CODE,
@@ -630,6 +637,29 @@ export async function syncReserveCoin(args: {
             hasWarnings: true,
           });
         }
+      }
+    }
+
+    if (!result.redemptionHoldBlocked && adapter.redemptionTelemetry?.capacity !== "none" &&
+        !config.suspended && (snapshotMetadata.redemption || prevSuccessAttemptId)) {
+      const { bindReserveRedemption } = await import("../lib/redemption-backstop/live-metadata");
+      const now = Math.floor(Date.now() / 1000);
+      const snapshot = (record: ReserveCompositionRecord, state: ReserveSyncStateRecord) =>
+        buildReserveSnapshotMetadataRecord(coin.id, record, state, evaluateLiveReserveAdmission(record, state, coin, now));
+      const packet = await bindReserveRedemption(snapshot(compositionRecord, successState), now, async () => {
+        if (!previousState || !prevSuccessAttemptId) return null;
+        try {
+          const prior = await readRetained();
+          return prior && snapshot(prior, previousState);
+        } catch (error) {
+          throwIfAborted(args.signal);
+          logWorkerEventArgs("handler", "warn", `[sync-live-reserves] Previous redemption unavailable for ${coin.id}`, error);
+          return null;
+        }
+      });
+      if (packet) {
+        compositionRecord.metadata.redemption = packet;
+        if (packet.heldReading) successState.metadata.heldRedemption = packet.heldReading;
       }
     }
 
@@ -716,6 +746,16 @@ export async function syncReserveCoin(args: {
       const elapsed = Date.now() - adapterStartMs;
       if (adapterDurationMs === 0) adapterDurationMs = elapsed;
       extras.durationMs = elapsed;
+    }
+    // Never revive an older success across an intervening adverse attempt.
+    if (failureStage === "adapter-exception" && adapter?.redemptionTelemetry?.capacity !== "none" &&
+        prevSuccessAttemptId && previousState &&
+        (previousState.lastAttemptId === prevSuccessAttemptId || previousState.metadata.redemptionReadFailed === true)) {
+      const unavailable = (message: string) => ["network", "upstream-http"].includes(classifyFailure(failureStage, message));
+      if (error instanceof RedemptionReadUnavailableError || (isReserveAdapterAttemptChainError(error)
+        ? error.cause instanceof RedemptionReadUnavailableError ||
+          (error.attemptSummaries.length > 0 && error.attemptSummaries.every(({ message }) => unavailable(message)))
+        : unavailable(toErrorMessage(error)))) extras.redemptionReadFailed = true;
     }
     await recordFailure(
       "error",

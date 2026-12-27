@@ -21,7 +21,7 @@ import {
   type MentoPoolExchange,
 } from "@shared/lib/mento-contracts";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeBytes32ArrayWord, decodeUint256Word } from "../../lib/evm-abi-codec";
+import { decodeBytes32ArrayWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
@@ -85,7 +85,7 @@ function brokerLimitHeadroom(
 ): bigint | null {
   const flags = config[5];
   if (flags > 7 || ((flags & 2) !== 0 && (flags & 1) === 0)) {
-    throw new Error("mento broker-pool: invalid trading-limit flags");
+    throw new MentoRedemptionBlockedError("mento broker-pool: invalid trading-limit flags");
   }
   let headroom: bigint | null = null;
   for (const [flag, limit, flow, updated, timestep] of [
@@ -94,7 +94,7 @@ function brokerLimitHeadroom(
     [4, config[4], state[4], 0, 0],
   ] as const) {
     if ((flags & flag) === 0) continue;
-    if (limit <= 0 || (flag !== 4 && timestep <= 0)) throw new Error("mento broker-pool: invalid trading limit");
+    if (limit <= 0 || (flag !== 4 && timestep <= 0)) throw new MentoRedemptionBlockedError("mento broker-pool: invalid trading limit");
     const effectiveFlow = flag !== 4 && now > updated + timestep ? 0n : BigInt(flow);
     const remaining = BigInt(limit) - direction * effectiveFlow;
     const arithmeticRemaining = ((1n << 47n) - 1n) - direction * effectiveFlow;
@@ -111,6 +111,9 @@ function decodeBrokerLimitConfig(raw: `0x${string}`) {
   return decodeAbiParameters(BROKER_LIMIT_CONFIG, raw);
 }
 
+/** Positive evidence against the reviewed route, distinct from an unavailable RPC. */
+export class MentoRedemptionBlockedError extends Error {}
+
 function decodeBrokerLimitState(raw: `0x${string}`) {
   if (!/^0x[0-9a-fA-F]{320}$/.test(raw)) throw new Error("malformed Broker limit state");
   return decodeAbiParameters(BROKER_LIMIT_STATE, raw);
@@ -125,10 +128,26 @@ async function observeBrokerCapacity(
 ): Promise<{ capacityUsd: number; closedReason?: string; settlementDelaySec?: number }> {
   if (BigInt(pool.pricingModule) === 0n || BigInt(pool.config.referenceRateFeedID) === 0n
     || pool.config.referenceRateResetFrequency <= 0n || pool.config.minimumReports <= 0n) {
-    throw new Error("mento broker-pool: invalid pricing/oracle configuration");
+    throw new MentoRedemptionBlockedError("mento broker-pool: invalid pricing/oracle configuration");
   }
-  const read = (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) =>
-    fetchOnchainMulticall3({ ...options, calls });
+  const read = async (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) => {
+    const rows = await fetchOnchainMulticall3({ ...options, calls });
+    // A failed sibling call must not erase a decoded contract or gate veto.
+    if (rows?.some((row) => !row.success || row.returnData === "0x")) {
+      for (const { label, success, returnData } of rows) {
+        if (!success) continue;
+        const address = decodeStrictAddressWord(returnData);
+        const value = decodeUint256Word(returnData);
+        if ((["managerBroker", "inputBroker"].includes(label) && address != null && address !== MENTO_BROKER) ||
+            (["provider", "allowed", "inputStable"].includes(label) && decodeStrictBoolWord(returnData) === false) ||
+            (["inventory", "oracle", "reserve", "breaker"].includes(label) && value === 0n) ||
+            (label === "mode" && value != null && value !== 0n)) {
+          throw new MentoRedemptionBlockedError(`mento broker-pool: execution blocked by ${label}`);
+        }
+      }
+    }
+    return rows;
+  };
   const pointers = await executeEvmObservationPlan({
     adapterKey: "mento broker-pool",
     fields: [
@@ -150,8 +169,9 @@ async function observeBrokerCapacity(
   if (managerBroker !== MENTO_BROKER || inputBroker !== MENTO_BROKER
     || BigInt(reserve) === 0n || BigInt(oracle) === 0n || BigInt(breaker) === 0n
     || inputDecimals > 36 || outputDecimals > 36) {
-    throw new Error("mento broker-pool: execution identity mismatch");
+    throw new MentoRedemptionBlockedError("mento broker-pool: execution identity mismatch");
   }
+  if (!provider) return { capacityUsd: 0, closedReason: "Broker provider, transfer permission or breaker closes execution" };
   const limitId = (token: string) => `0x${(BigInt(exchangeId) ^ BigInt(token)).toString(16).padStart(64, "0")}`;
   const feed = pool.config.referenceRateFeedID;
   const guards = await executeEvmObservationPlan({
@@ -173,7 +193,8 @@ async function observeBrokerCapacity(
     read,
   });
   const g = guards.values;
-  if (!g.inputStable || (!g.outputStable && !g.outputCollateral)) throw new Error("mento broker-pool: unsupported transfer class");
+  if (!g.inputStable || (!g.outputStable && !g.outputCollateral)) throw new MentoRedemptionBlockedError("mento broker-pool: unsupported transfer class");
+  if (g.mode !== 0n) return { capacityUsd: 0, closedReason: "Broker provider, transfer permission or breaker closes execution" };
   const permissions = await executeEvmObservationPlan({
     adapterKey: "mento broker-pool",
     fields: [
@@ -183,7 +204,7 @@ async function observeBrokerCapacity(
     ],
     read,
   });
-  if (!provider || !permissions.values.allowed || g.mode !== 0n) {
+  if (!permissions.values.allowed) {
     return { capacityUsd: 0, closedReason: "Broker provider, transfer permission or breaker closes execution" };
   }
   const referenceRateNotExecutable = g.expired || g.oracleCount < pool.config.minimumReports
@@ -206,7 +227,7 @@ async function observeBrokerCapacity(
     outputBound = outputBound == null || inventory < outputBound ? inventory : outputBound;
   }
   // A virtual bucket is not a spendable cap, especially for mintable USDm.
-  if (inputBound == null && outputBound == null) throw new Error("mento broker-pool: no finite executable bound");
+  if (inputBound == null && outputBound == null) throw new MentoRedemptionBlockedError("mento broker-pool: no finite executable bound");
   if (inputBound === 0n || outputBound === 0n) {
     return { capacityUsd: 0, closedReason: "Broker trading headroom or spendable output is exhausted" };
   }
@@ -235,9 +256,9 @@ async function observeBrokerCapacity(
     const quotedInput = await quote("getAmountIn", outputBound);
     inputBound = inputBound == null || quotedInput < inputBound ? quotedInput : inputBound;
   }
-  if (inputBound == null || inputBound <= 0n) throw new Error("mento broker-pool: nonpositive bounded quote input");
+  if (inputBound == null || inputBound <= 0n) throw new MentoRedemptionBlockedError("mento broker-pool: nonpositive bounded quote input");
   const amountOut = await quote("getAmountOut", inputBound);
-  if (outputBound != null && amountOut > outputBound) throw new Error("mento broker-pool: quote exceeds execution headroom");
+  if (outputBound != null && amountOut > outputBound) throw new MentoRedemptionBlockedError("mento broker-pool: quote exceeds execution headroom");
   return { capacityUsd: decimalNumberFromBigInt(amountOut, outputDecimals) };
 }
 
@@ -410,6 +431,7 @@ async function fetchMentoBrokerPoolRedemption(
   params: MentoBrokerPoolParams,
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
+  blockHold: () => void,
 ): Promise<NonNullable<AdapterResult["metadata"]>> {
   const readPhase = async <T>(phase: string, read: () => Promise<T>): Promise<T> => {
     try {
@@ -467,16 +489,18 @@ async function fetchMentoBrokerPoolRedemption(
       );
     });
     if (!match) {
-      throw new Error(
+      const Failure = poolExchanges.length === exchangeIds.length ? MentoRedemptionBlockedError : Error;
+      throw new Failure(
         `mento broker-pool: no matching BiPoolManager exchange for ${poolConfig.selfTokenAddress}/${poolConfig.counterAsset.address}`
           + ` (decoded ${poolExchanges.length}/${exchangeIds.length} rows)`,
       );
     }
     if (match.pool.config.spread >= MENTO_POOL_SPREAD_FIXIDITY_SCALE) {
-      throw new Error("mento broker-pool: invalid spread");
+      throw new MentoRedemptionBlockedError("mento broker-pool: invalid spread");
     }
     const observation = await readPhase(`capacity observation for ${match.exchangeId}`, () =>
       observeBrokerCapacity(match.exchangeId, match.pool, selfAddress, counterAddress, callOptions));
+    if (observation.capacityUsd === 0) blockHold();
     capacityUsd += observation.capacityUsd;
     closedReason ??= observation.closedReason;
     settlementDelaySec = Math.max(settlementDelaySec, observation.settlementDelaySec ?? 0);
@@ -485,7 +509,7 @@ async function fetchMentoBrokerPoolRedemption(
   }
 
   if (!Number.isFinite(capacityUsd) || capacityUsd < 0) {
-    throw new Error("mento broker-pool: invalid counter-asset capacity");
+    throw new MentoRedemptionBlockedError("mento broker-pool: invalid counter-asset capacity");
   }
 
   const closing = await readPhase("canonical block check", () => readObservationBlockHeader(rpcOptions, observedBlock.number));
@@ -558,6 +582,7 @@ async function fetchMentoLiquityV2CrRedemption(
   params: MentoLiquityV2CrParams,
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
+  blockHold: () => void,
 ): Promise<NonNullable<AdapterResult["metadata"]>> {
   const pinOptions = {
     chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
@@ -581,15 +606,16 @@ async function fetchMentoLiquityV2CrRedemption(
     fetchErc20TotalSupply(CELO_ONCHAIN_INPUT, params.tokenAddress, signal, plan.ctx, params.rpcUrl, params.fallbackRpcUrl, callOptions),
   ]);
 
-  if (debtRaw == null || totalSupplyRaw == null || totalSupplyRaw <= 0n) {
+  const shutdownTime = decodeUint256Word(shutDownRaw);
+  if (debtRaw === 0n) blockHold();
+  if (debtRaw == null || totalSupplyRaw == null || totalSupplyRaw <= 0n || shutdownTime == null) {
+    if (debtRaw === 0n || totalSupplyRaw === 0n || (shutdownTime != null && shutdownTime > 0n)) {
+      throw new MentoRedemptionBlockedError("mento liquity-v2-cr: closed or empty branch");
+    }
+    if (shutdownTime == null) throw new Error("mento liquity-v2-cr: could not read shutdown guard");
     throw new Error("mento liquity-v2-cr: could not read ActivePool debt or token total supply");
   }
 
-  // Unknown shutdown state is missing evidence, never an open branch or a zero.
-  const shutdownTime = decodeUint256Word(shutDownRaw);
-  if (shutdownTime == null) {
-    throw new Error("mento liquity-v2-cr: could not read shutdown guard");
-  }
   // A shut-down branch is a measured zero whatever the FX market does.
   const { redeemable, settlementDelaySec, closedReason } = shutdownTime > 0n
     ? { redeemable: false, settlementDelaySec: 0, closedReason: undefined }
@@ -633,10 +659,11 @@ async function fetchMentoFpmmPoolsRedemption(
   params: Extract<MentoRedemptionParams, { kind: "fpmm-pools" }>,
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
+  blockHold: () => void,
 ): Promise<NonNullable<AdapterResult["metadata"]>> {
   const self = params.selfTokenAddress.toLowerCase();
   if (new Set(params.pools.map((pool) => pool.poolAddress.toLowerCase())).size !== params.pools.length) {
-    throw new Error("mento fpmm-pools: duplicate pool");
+    throw new MentoRedemptionBlockedError("mento fpmm-pools: duplicate pool");
   }
   const rpcOptions = { chain: CELO_CHAIN, signal, ctx, ...MENTO_REDEMPTION_RPC, rpcAffinity: {} };
   const plan = await pinnedBlockPlan({ ...rpcOptions, requireHash: true });
@@ -654,7 +681,7 @@ async function fetchMentoFpmmPoolsRedemption(
     const output = pool.counterAsset.address.toLowerCase();
     const outputDecimals = pool.counterAsset.decimals;
     const usdRate = pool.counterAsset.usdRate;
-    if (output === self) throw new Error("mento fpmm-pools: token identity mismatch");
+    if (output === self) throw new MentoRedemptionBlockedError("mento fpmm-pools: token identity mismatch");
     const read = (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) =>
       fetchOnchainMulticall3({ ...callOptions, calls });
     const observation = await executeEvmObservationPlan({
@@ -693,6 +720,17 @@ async function fetchMentoFpmmPoolsRedemption(
         }
         if (quoteFailure?.returnData.toLowerCase() === FPMM_TRADING_SUSPENDED_SELECTOR) {
           tradingSuspended = true;
+          blockHold();
+        }
+        if (rows?.some((row) => row.label !== "unitQuote" && (!row.success || row.returnData === "0x"))) {
+          for (const { label, success, returnData } of rows) {
+            if (!success) continue;
+            const address = decodeStrictAddressWord(returnData);
+            if (tradingSuspended || (["token0", "token1"].includes(label) && address && address !== self && address !== output) ||
+                (["balance", "inputBalance", "unitQuote"].includes(label) && decodeUint256Word(returnData) === 0n)) {
+              throw new MentoRedemptionBlockedError("mento fpmm-pools: suspended, empty or mismatched pool");
+            }
+          }
         }
         return rows;
       },
@@ -700,18 +738,19 @@ async function fetchMentoFpmmPoolsRedemption(
     const { token0, token1, reserves, balance, inputBalance, decimals, inputDecimals, unitQuote, lp, protocol } = observation.values;
     if (!((token0 === self && token1 === output) || (token0 === output && token1 === self))
       || decimals !== BigInt(outputDecimals) || inputDecimals !== BigInt(params.selfDecimals)) {
-      throw new Error("mento fpmm-pools: token identity mismatch");
+      throw new MentoRedemptionBlockedError("mento fpmm-pools: token identity mismatch");
     }
     const reserve = reserves[token0 === output ? 0 : 1];
     const inputReserve = reserves[token0 === self ? 0 : 1];
     // swap rejects either empty reserve, including its zero-output input side.
-    if (inputReserve <= 0n) throw new Error("mento fpmm-pools: empty input reserve");
+    if (inputReserve <= 0n) throw new MentoRedemptionBlockedError("mento fpmm-pools: empty input reserve");
     if (balance !== reserve || inputBalance !== inputReserve) {
-      throw new Error("mento fpmm-pools: unsynchronized balances and reserves");
+      throw new MentoRedemptionBlockedError("mento fpmm-pools: unsynchronized balances and reserves");
     }
     const inventoryBound = reserve > 0n ? reserve - 1n : 0n;
+    if (inventoryBound === 0n) blockHold();
     const fee = lp + protocol;
-    if (fee > BigInt(MENTO_FPMM_MAX_FEE_BPS)) throw new Error("mento fpmm-pools: invalid quote or fee");
+    if (fee > BigInt(MENTO_FPMM_MAX_FEE_BPS)) throw new MentoRedemptionBlockedError("mento fpmm-pools: invalid quote or fee");
     if (tradingSuspended) {
       // The pool's own oracle adapter refused the quote because the reference
       // rate feed's trading mode is breaker-restricted. A readable pause is an
@@ -724,7 +763,10 @@ async function fetchMentoFpmmPoolsRedemption(
     let amountIn: bigint;
     let amountOut: bigint;
     if (unitQuote == null) {
-      if (scheduledReopenSec == null) throw new Error("mento fpmm-pools: bounded quote failed");
+      if (scheduledReopenSec == null) {
+        if (inventoryBound === 0n) throw new MentoRedemptionBlockedError("mento fpmm-pools: empty inventory");
+        throw new Error("mento fpmm-pools: bounded quote failed");
+      }
       const { values: { oracle, feed, inverted } } = await executeEvmObservationPlan({
         adapterKey: "mento fpmm-pools closure",
         fields: [
@@ -746,6 +788,7 @@ async function fetchMentoFpmmPoolsRedemption(
       });
       const [numerator, denominator, tradingMode, , fxMarketOpen] = rate;
       if (tradingMode !== 0) {
+        blockHold();
         suspendedPools += 1;
         continue;
       }
@@ -758,7 +801,7 @@ async function fetchMentoFpmmPoolsRedemption(
       amountOut = inventoryBound;
       settlementDelaySec = Math.max(settlementDelaySec, scheduledReopenSec - plan.observedBlock.timestamp);
     } else {
-      if (unitQuote <= 0n) throw new Error("mento fpmm-pools: invalid quote or fee");
+      if (unitQuote <= 0n) throw new MentoRedemptionBlockedError("mento fpmm-pools: invalid quote or fee");
       // Empty verified output inventory is measured zero, not a failed quote.
       // A positive inventory still requires a positive probe input and readable
       // executable quote; rounding the input to zero is not an observation.
@@ -767,8 +810,9 @@ async function fetchMentoFpmmPoolsRedemption(
       const quotedOutput = inventoryBound === 0n ? 0n : await fetchOnchainUint256({
         ...callOptions, contract: pool.poolAddress, data: quoteData(amountIn),
       });
-      if (quotedOutput == null || quotedOutput < 0n || quotedOutput > inventoryBound) {
-        throw new Error("mento fpmm-pools: bounded quote failed");
+      if (quotedOutput == null) throw new Error("mento fpmm-pools: bounded quote failed");
+      if (quotedOutput < 0n || quotedOutput > inventoryBound) {
+        throw new MentoRedemptionBlockedError("mento fpmm-pools: bounded quote failed");
       }
       amountOut = quotedOutput;
     }
@@ -777,22 +821,23 @@ async function fetchMentoFpmmPoolsRedemption(
       ["outputLimits", amountOut, outputDecimals],
     ] as const) {
       const limits = observation.values[label];
-      if (limits[2] !== decimals) throw new Error("mento fpmm-pools: trading-limit decimals mismatch");
+      if (limits[2] !== decimals) throw new MentoRedemptionBlockedError("mento fpmm-pools: trading-limit decimals mismatch");
       const scaled = (amount * 10n ** 15n + 10n ** BigInt(decimals) - 1n) / 10n ** BigInt(decimals);
       for (const index of [0, 1] as const) {
         const limit = limits[index];
         const flow = limits[index + 5] as bigint;
         // Ignore potential resets and fee deductions: both only add headroom.
         if (limit < 0n || (limit > 0n && scaled > limit - (flow < 0n ? -flow : flow))) {
-          throw new Error("mento fpmm-pools: inventory exceeds conservative trading-limit headroom");
+          throw new MentoRedemptionBlockedError("mento fpmm-pools: inventory exceeds conservative trading-limit headroom");
         }
       }
     }
+    if (amountOut === 0n) blockHold();
     let outputUsd = 1;
     if (usdRate) {
       const { usdOracle, usdRate: rate } = observation.values;
       if (usdOracle !== usdRate.oracleAddress.toLowerCase() || !rate || rate[2] !== 0 || rate[0] <= 0n || rate[1] <= 0n) {
-        throw new Error("mento fpmm-pools: output USD rate unavailable");
+        throw new MentoRedemptionBlockedError("mento fpmm-pools: output USD rate unavailable");
       }
       outputUsd = Number(rate[0]) / Number(rate[1]);
     }
@@ -831,18 +876,26 @@ async function fetchMentoFpmmPoolsRedemption(
   });
 }
 
-export function fetchMentoRedemptionMetadata(
+export async function fetchMentoRedemptionMetadata(
   stablecoinId: string,
   redemption: MentoRedemptionParams,
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
 ): Promise<NonNullable<AdapterResult["metadata"]>> {
-  switch (redemption.kind) {
-    case "broker-pool":
-      return fetchMentoBrokerPoolRedemption(redemption, signal, ctx);
-    case "liquity-v2-cr":
-      return fetchMentoLiquityV2CrRedemption(stablecoinId, redemption, signal, ctx);
-    case "fpmm-pools":
-      return fetchMentoFpmmPoolsRedemption(stablecoinId, redemption, signal, ctx);
+  // One observed closure must survive a later pool or closing-header outage.
+  let blocked = false;
+  const blockHold = () => { blocked = true; };
+  try {
+    switch (redemption.kind) {
+      case "broker-pool":
+        return await fetchMentoBrokerPoolRedemption(redemption, signal, ctx, blockHold);
+      case "liquity-v2-cr":
+        return await fetchMentoLiquityV2CrRedemption(stablecoinId, redemption, signal, ctx, blockHold);
+      case "fpmm-pools":
+        return await fetchMentoFpmmPoolsRedemption(stablecoinId, redemption, signal, ctx, blockHold);
+    }
+  } catch (error) {
+    if (blocked && error instanceof Error) throw new MentoRedemptionBlockedError(error.message, { cause: error });
+    throw error;
   }
 }

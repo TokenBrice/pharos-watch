@@ -108,13 +108,14 @@ describe("fetchReMetricsReserves", () => {
   });
 
   it.each([
-    ["an unreadable vault balance", { "availableBalance(address)": null }],
-    ["an unreadable transaction limit", { "maxRedemption()": null }],
-    ["an unreadable pause flag", { "paused()": null }],
-    ["a replaced redemption module", { [`${GATEWAY}:instantRedemption()`]: VAULT }],
-    ["a different payout token", { "activePayoutToken()": CUSTODY }],
-  ])("withholds route capacity but keeps the book for %s", async (_label, overrides) => {
+    ["an unreadable vault balance", { "availableBalance(address)": null }, undefined],
+    ["an unreadable transaction limit", { "maxRedemption()": null }, undefined],
+    ["an unreadable pause flag", { "paused()": null }, undefined],
+    ["a replaced redemption module", { [`${GATEWAY}:instantRedemption()`]: VAULT }, true],
+    ["a different payout token", { "activePayoutToken()": CUSTODY }, true],
+  ])("withholds route capacity but keeps the book for %s", async (_label, overrides, blocked) => {
     const { result } = await runReusd(overrides);
+    expect(result.redemptionHoldBlocked).toBe(blocked);
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.totalReserveUsd).toBe(200);
     expectAdapterWarning(result, "re-metrics-redemption-incomplete", "info");

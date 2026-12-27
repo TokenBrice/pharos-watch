@@ -375,6 +375,7 @@ describe("fetchRiverProtocolInfoReserves branch redemption telemetry", () => {
     // redeemCollateral() reverts with "Cannot redeem when TCR < MCR".
     ["drops a chain whose global TCR sits below its deepest branch MCR", { tcr: (12n * ONE) / 10n, mcrs: [(15n * ONE) / 10n] }],
   ])("%s", async (_title, base) => {
+    expect((await runRiver(riverNetwork({ ethereum: { fail: true }, base }))).result.redemptionHoldBlocked).toBe(true);
     const { result } = await runRiver(riverNetwork({
       base,
     }));
@@ -434,6 +435,7 @@ describe("fetchRiverProtocolInfoReserves branch redemption telemetry", () => {
     }));
 
     expect(result.metadata?.redemption).toBeUndefined();
+    expect(result.redemptionHoldBlocked).toBeFalsy();
     expect(result.metadata?.details?.redeemRoute).toBeUndefined();
     expect(result.warnings ?? []).toEqual(
       expect.arrayContaining([

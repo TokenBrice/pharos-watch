@@ -104,6 +104,8 @@ describe("fetchCuratedValidatedReserves", () => {
     expect((await run({ [`${router}:0x6cde714a`]: 99_000000n })).metadata?.redemption).toMatchObject({ capacityUsd: 30 });
     expect((await run({ "redeemPaused()": 1n })).metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused" });
     const unread = await run({ [`${router}:0x6cde714a`]: null });
+    expect(unread.redemptionHoldBlocked).toBeFalsy();
+    expect((await run({ "redeemPaused()": 1n, [`${router}:0x6cde714a`]: null })).redemptionHoldBlocked).toBe(true);
     expect(unread.slices).toEqual(MULTI_SLICE_RESERVES);
     expect(unread.metadata?.redemption).not.toHaveProperty("capacityUsd");
     expect(unread.warnings).toMatchObject([{ code: "redemption-inventory-unread", effect: "info" }]);

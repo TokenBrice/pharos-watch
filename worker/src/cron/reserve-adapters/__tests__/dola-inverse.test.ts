@@ -477,6 +477,7 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
     const { result } = await runDola({ ...identity, supply: 5_000n * 10n ** 18n });
 
     expect(result.metadata?.redemption).toBeUndefined();
+    expect(result.redemptionHoldBlocked).toBe(true);
     expect(result.metadata?.psmSupplyRaw).toBeUndefined();
     expect(result.warnings ?? []).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: "dola-psm-unreadable", effect: "info" })]),

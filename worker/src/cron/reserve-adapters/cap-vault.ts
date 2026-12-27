@@ -357,6 +357,7 @@ export function adaptCapVaultState(args: {
   });
 
   return {
+    ...(immediateRedeemableUsd === 0 ? { redemptionHoldBlocked: true } : {}),
     slices: slicesFromValues(rows.map(({ sourceKey, name, units, exposure, asset }: {
       sourceKey: string; name: string; units: number; asset: CapVaultAssetState;
       exposure: Pick<ReserveSlice, "risk" | "coinId" | "depType">;

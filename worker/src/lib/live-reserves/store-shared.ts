@@ -177,6 +177,7 @@ export interface ReserveSnapshotMetadataRecord {
   sourceModel: LiveReserveSourceModel;
   evidenceClass: LiveReserveEvidenceClass;
   syncStatus: ReserveSyncStatus;
+  redemptionReadFailed?: boolean;
   admission?: LiveReserveAdmissionResult;
 }
 

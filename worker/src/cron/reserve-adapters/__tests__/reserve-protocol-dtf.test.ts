@@ -611,10 +611,11 @@ describe("reserve-protocol-dtf adapter", () => {
     ["redemptionAvailable()", { redemptionAvailable: null }],
     ["totalSupply()", { totalSupply: null }],
     ["BasketHandler.status()", { basketStatus: null }],
-  ])("withholds redemption telemetry when %s fails", async (_label, options) => {
+    ["empty throttle", { redemptionAvailable: 0n, basketStatus: null }, true],
+  ])("withholds redemption telemetry when %s fails", async (_label, options, blocked?: boolean) => {
     mockReserveProtocolOnchain(options);
-
     const result = await fetchDtf();
+    expect(result.redemptionHoldBlocked).toBe(blocked);
 
     expect(result.slices).toHaveLength(4);
     expect(result.metadata?.redemption).toBeUndefined();
