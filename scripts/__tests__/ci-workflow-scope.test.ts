@@ -644,6 +644,7 @@ describe("CI workflow scope", () => {
       ['gh workflow run post-deploy-first-execution.yml --ref main -f deploy_sha="$GITHUB_SHA"'],
     ]);
     expect(workflow.jobs["deploy-worker"].outputs).toEqual({
+      pre_deploy_health: "${{ steps.health-baseline.outputs.health }}",
       worker_version: "${{ steps.verify-worker-deployment.outputs.worker_version }}",
       heavy_worker_version: "${{ steps.verify-heavy-deployment.outputs.worker_version }}",
     });
@@ -1255,6 +1256,7 @@ describe("Cloudflare deployment credential scope", () => {
     expect(stepById(steps, "issue")?.uses).toBe("$/.github/actions/upsert-incident-issue");
     expect(steps.filter((s) => s.env?.PHAROS_API_KEY !== undefined).map((s) => s.id)).toEqual(["stablecoins"]);
     expect(stepById(steps, "evaluate")?.env).toBeUndefined();
+    expect(steps.find(step => step.if?.includes("status == 'pending'"))?.run).toContain(".pendingWarning");
     expect(actionStep(steps, checkoutRef)?.with?.["fetch-depth"]).toBe(0);
     for (const id of ["cloudflare", "evaluate"]) expect(stepById(steps, id)?.run).toContain("node --import tsx scripts/ci/check-post-deploy-first-execution.ts");
   });

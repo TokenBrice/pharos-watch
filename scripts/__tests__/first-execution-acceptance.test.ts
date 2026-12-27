@@ -282,12 +282,30 @@ describe("post-deploy first-execution monitor", () => {
     expect(dexRows(rollout(() => [{}], { cronRuns: { ...cronRuns, [dex.job]: null, [v9.job]: [] } }))).toEqual(["unavailable", "superseded", "superseded", "superseded"]);
   });
 
-  it("keeps a failure that three consecutive versions repeated without a later pass", () => {
+  it("never re-files superseded failures, even after three repeats", () => {
     const failed = { status: "degraded", degraded_reason: "source-stale" };
-    expect(rollout((i) => i < 3 ? [failed] : []).status).toBe("failed");
+    const openIssue = { number: 1, body: "<!-- post-deploy-failed-jobs: stablecoin-heavy:sync-dex-liquidity -->" };
+    const pending = rollout(i => i < 3 ? [failed] : []);
+    expect(pending).toMatchObject({ status: "pending", canCloseIssue: false,
+      pendingWarning: expect.stringContaining("Repeated superseded failures: stablecoin-heavy:sync-dex-liquidity:source-stale") });
+    expect(render(pending, nowSec)).toContain(pending.pendingWarning);
+    const waiting = rollout(i => i < 3 ? [failed] : [], { openIssue });
+    expect(waiting).toMatchObject({ status: "pending", canCloseIssue: false });
+    expect(render(waiting, nowSec)).toContain("retained: sync-dex-liquidity");
     expect(dexRows(rollout((i) => i < 3 ? [failed] : [{}]))).toEqual(["passed", "superseded", "superseded", "superseded"]);
     expect(rollout((i) => i < 3 ? [failed, ...(i === 2 ? [{}] : [])] : []).status).toBe("pending");
-    expect(rollout((i) => i < 3 ? [{ ...failed, degraded_reason: `reason-${i}` }] : []).status).toBe("pending");
+    expect(rollout((i) => i < 3 ? [{ ...failed, degraded_reason: `reason-${i}` }] : []).pendingWarning).toBe("First execution pending.");
+  });
+
+  it("recovers only reviewed degradations followed by an attributed pass", () => {
+    const job = "sync-blacklist", degraded_reason = "blacklist-source-coverage-incomplete";
+    const row = { ...coins, job, status: "degraded", degraded_reason };
+    const openIssue = { number: 1, body: `<!-- post-deploy-failed-jobs: stablecoin-api:${job} -->` };
+    const grade = (patch = {}, last = {}) => check({ openIssue, cronRuns: byJob(coins, dex, v9,
+      { ...row, ...patch }, { ...coins, job, started_at: startedAt + 2, ...last }) });
+    expect(grade()).toMatchObject({ status: "recovered", canCloseIssue: true });
+    expect(grade({}, { worker_version: null, metadata: null }).status).toBe("failed");
+    expect(grade({ metadata: { reasons: [degraded_reason, "other"] } }).status).toBe("failed");
   });
 
   it("excuses only a known outage's own reason, until its row expires", () => {
@@ -316,9 +334,8 @@ describe("post-deploy first-execution monitor", () => {
     // The child is not tracked otherwise, so the degraded delivery brings its own verdict in.
     const failed = (deliveryId: string) => ({ job: child, metadata: { reserveQueue: { deliveryId } }, status: "degraded", degraded_reason });
     const childRun = (deliveryId: string) => ({ [child]: [{ ...coins, ...failed(deliveryId) }] });
-    // Three replaced versions that failed alike stay red before the active one delivers.
     expect(dexRows(rollout((i) => i < 3 ? [{ job: queue.job, delivery_id: "d", status: "degraded", metadata: degraded }, failed("d")] : [], {}, "stablecoin-api"), child))
-      .toEqual(["pending", "failed", "failed", "failed"]);
+      .toEqual(["pending", "superseded", "superseded", "superseded"]);
     expect(jobs("degraded", degraded, childRun("d"))).toEqual([delivered, ["failed", "run-degraded", degraded_reason]]);
     expect(jobs("degraded", degraded, childRun("other"))).toEqual([["failed", "queue-delivery-failed", degraded_reason]]);
     expect(jobs("degraded", degraded)).toEqual([["unavailable", "queue-child-evidence-unavailable", degraded_reason]]);

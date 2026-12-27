@@ -27,6 +27,15 @@ describe("registry drift", () => {
     expect(keys(result).map((key) => key.split("#")[0])).toEqual(["eurc:ink", "onyc:ethereum"]);
   });
 
+  it("counts only resolved deployments and retains unjudged platform findings", async () => {
+    const rows = [coin("x", { contracts: [{ chain: "ethereum", address: addr("a") }] }), coin("y")];
+    const earlier = [{ key: "x:unknown#123", text: "pending" }];
+    const read = (platforms: object) => runSection("deployments", async () => compareDeployments(rows,
+      [{ id: "x", platforms }, { id: "y", platforms: {} }], [{ id: "ethereum" }]), NOW, [], earlier);
+    expect(await read({ unknown: addr("a") })).toMatchObject({ compared: 0, unavailable: "nothing-compared" });
+    expect(await read({ ethereum: addr("a") })).toMatchObject({ compared: 1, unavailable: "too-much-unread", findings: [{ kept: true }] });
+  });
+
   it("accepts the reviewed contract only, not another one on the same chain", async () => {
     const brz = (avalanche: string) => runSection("deployments", async () => compareDeployments([coin("brz-transfero")],
       [{ id: "brz-transfero", platforms: { avalanche } }], [{ id: "avalanche", chain_identifier: 43114 }]), NOW);
@@ -95,7 +104,7 @@ describe("registry drift", () => {
     };
     const [same, moved] = [{}, { implementation: addr("9") }];
     expect(await check(same, moved)).toEqual([5, true, false]);
-    expect(await check(moved, moved)).toEqual([5, `implementation is ${addr("9")}, recorded ${impl}, ${impl2}`, false, false]);
+    expect(await check(moved, moved)).toEqual([5, `implementation is ${addr("9")}, recorded ${impl}`, false, false]);
     expect(await check(moved, null)).toEqual([5, expect.stringMatching(/ \(one operator\)$/), true, false]);
     // Two answers that disagree, or a proxy form the check cannot read, settle nothing.
     const none = { implementation: null };
@@ -122,6 +131,17 @@ describe("registry drift", () => {
     for (const owner of [owners[1], addr("7")]) expect(await check({ owner }, { owner })).toEqual([4, false, false]);
   });
 
+  it("rejects another deployment's implementation and admin", async () => {
+    const upgradeability = { deploymentRefs: [`base:${addr("b")}`, `ethereum:${addr("a")}`], proxyAddresses: [addr("a"), addr("b")],
+      implementationAddresses: [addr("1"), addr("2")], adminAddresses: [addr("3"), addr("4")] };
+    const result = await compareControls([{ id: "x", mintAuthority: { upgradeability } }], [],
+      async () => ({ implementation: addr("2"), admin: addr("4") }), async () => ["a", "b"]);
+    expect(keys(result).map((key) => key.split("#")[0])).toEqual(["admin", "implementation"].map((fact) => `x:ethereum:${addr("a")}:${fact}`));
+    const shared = { ...upgradeability, deploymentRefs: ["base", "ethereum"].map((c) => `${c}:${addr("a")}`), proxyAddresses: [addr("a")] };
+    expect((await compareControls([{ id: "x", mintAuthority: { upgradeability: shared } }], [],
+      async () => ({ implementation: addr("2"), admin: addr("4") }), async () => ["a", "b"])).findings).toHaveLength(2);
+  });
+
   it("reads old proxy slots and never takes a failed call for an empty one", async () => {
     const word = (address: string) => `0x${address.slice(2).padStart(64, "0")}`;
     const read = (answer: (method: string, target: string) => object, blockAgeHours = 0, status = 200) => createControlReader(async (_, init) => {
@@ -144,7 +164,9 @@ describe("registry drift", () => {
       [{ check: "supply", key: "a", reason: "reviewed", reviewedAt: "2026-12-01", expiresAt: "2026-12-24" }]);
     const [hidden, expired] = [await section(NOW - 1), await section(NOW)];
     const failed = await runSection("supply", async () => compareSupply([], [], []));
-    const partial = await runSection("controls", async () => ({ compared: 1, findings: [], mostlyUnread: true }));
+    const partial = await runSection("controls", async () => ({ compared: 1, findings: [], mostlyUnread: true, note: "5 unread" }));
+    expect(renderDriftReport([failed], "")).toContain("Not read this time");
+    expect(renderDriftReport([partial], "")).toMatch(/Partial read.*1 compared.*5 unread/);
     expect([hidden.findings, hidden.accepted, failed.unavailable, partial.unavailable]).toEqual([[], 1, "nothing-compared", "too-much-unread"]);
     expect(expired.findings[0].text).toBe("differs; accepted until 2026-12-24: reviewed");
     expect([[hidden], [hidden, failed], [expired, failed]].map(driftStatus)).toEqual(["clean", "unavailable", "findings"]);

@@ -12,7 +12,7 @@ import { YIELD_ADAPTER_LIFECYCLE_VALUES, YieldHistoryResponseSchema } from "@sha
 import { OPENAPI_JSON_VALUE_ENDPOINT_KEYS, PUBLIC_API_ARTIFACT_ENDPOINTS, type PublicApiArtifactEndpoint } from "../lib/public-api-artifact-catalog";
 import { PUBLIC_API_RESPONSE_SCHEMAS, SnapshotCoinResponseSchema, SnapshotsIndexResponseSchema, StablecoinSummaryResponseSchema } from "../lib/public-api-response-schemas";
 import { buildOpenApiDocument, buildOpenApiResponseSchemas, buildOpenApiResponseSchemasWithAudit } from "../maintenance/generate-openapi-spec";
-import { applyOpenApiFieldDictionary, collectDefPropertySignature, MAX_UNDESCRIBED_OPENAPI_PROPERTIES, POSITIONAL_SHARED_DEF_SIGNATURES, SCHEMA_PATH_DESCRIPTIONS, SHARED_DEF_FIELD_DESCRIPTIONS } from "../lib/openapi-field-dictionary";
+import { applyOpenApiFieldDictionary, MAX_UNDESCRIBED_OPENAPI_PROPERTIES } from "../lib/openapi-field-dictionary";
 import { PSI_CONDITION_BAND_VALUES } from "@shared/types/stability-constants";
 import { TelegramPulseOutputSchema, TelegramPulseSchema } from "@shared/types/status/telegram";
 
@@ -96,7 +96,8 @@ describe("OpenAPI runtime response contracts", () => {
 
   it("resolves every emitted ref, binds named schemas, and rejects empty/erased response shapes", () => {
     const left = z.object({ value: z.string() }), right = z.object({ value: z.number() });
-    const schemas = buildOpenApiResponseSchemas({ CollisionResponse: z.object({ left, leftAgain: left, right, rightAgain: right }) });
+    const pair = z.object({ left, right });
+    const schemas = buildOpenApiResponseSchemas({ CollisionResponse: z.object({ left, right, pair, again: pair }) });
     const walk = (v: unknown, root: unknown): void => {
       if (!v || typeof v !== "object") return;
       for (const [k, c] of Object.entries(v)) {
@@ -109,6 +110,13 @@ describe("OpenAPI runtime response contracts", () => {
     walk(doc, doc); walk(schemas, { components: { schemas } });
     const col = resolveTree(schemas.CollisionResponse, schemas) as { properties: { left: { properties: { value: { type: string } } }; right: { properties: { value: { type: string } } } } };
     expect([col.properties.left.properties.value.type, col.properties.right.properties.value.type]).toEqual(["string", "number"]);
+
+    const extra = z.object({ value: z.boolean() });
+    const shifted = buildOpenApiResponseSchemas({
+      AddedResponse: z.object({ extra, again: extra }),
+      CollisionResponse: z.object({ right, left, pair, again: pair }),
+    });
+    expect(shifted.CollisionResponse.properties).toEqual(schemas.CollisionResponse.properties);
 
     const reg = new Set(Object.keys(PUBLIC_API_RESPONSE_SCHEMAS));
     const named = ENDPOINTS.map((e) => e.responseSchema).filter((n): n is NonNullable<typeof n> => n !== undefined);
@@ -280,20 +288,6 @@ describe("OpenAPI field dictionary ratchet and header drift parity", () => {
     const props = (applyOpenApiFieldDictionary({ ApiError: { type: "object", properties: { error: { type: "string" }, reason: { type: "string", description: "Explicit wins." }, stablecoinId: { type: "string" } } } }).ApiError as { properties: Record<string, { description?: string }> }).properties;
     expect([props.reason.description, props.error.description?.includes("error summary"), props.stablecoinId.description?.includes("Canonical Pharos stablecoin ID")]).toEqual(["Explicit wins.", true, true]);
     expect([...walkSrc(join(process.cwd(), "worker/src")), ...walkSrc(join(process.cwd(), "src"))].filter((f) => readFileSync(f, "utf8").includes("openapi-field-dictionary"))).toEqual([]);
-  });
-
-  it("pins every positional suffix-numbered SharedComponents.$def to its property-name signature", () => {
-    const sharedDefs = (docSchemas.SharedComponents as { $defs: Record<string, unknown> }).$defs;
-    const dictDefs = new Set(Object.keys(SHARED_DEF_FIELD_DESCRIPTIONS));
-    for (const k of Object.keys(SCHEMA_PATH_DESCRIPTIONS)) { const m = k.match(/^SharedComponents\.\$defs\.([^.]+)\./); if (m) dictDefs.add(m[1]); }
-    const positional = [...dictDefs].filter((d) => /_\d+$/.test(d)).sort();
-    expect(Object.keys(POSITIONAL_SHARED_DEF_SIGNATURES).sort()).toEqual(positional);
-    const liveSigs = new Map(Object.entries(sharedDefs).map(([n, def]) => [n, collectDefPropertySignature(def).join(",")]));
-    for (const d of positional) {
-      const exp = POSITIONAL_SHARED_DEF_SIGNATURES[d].join(","), act = liveSigs.get(d);
-      const cand = [...liveSigs.entries()].filter(([, s]) => s === exp).map(([n]) => n);
-      expect(act, `${d} shifted; expected [${exp}], got [${act}]; remap: ${cand.join(", ") || "none"}`).toBe(exp);
-    }
   });
 
   it("eliminates all declared-vs-sent OpenAPI header drift across all 49 operations", () => {

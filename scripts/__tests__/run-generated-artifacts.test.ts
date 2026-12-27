@@ -650,7 +650,7 @@ it("reports exact drift, repairs and rechecks, preserving runtime failures", asy
 
 it("keeps empty automatic plans empty and rejects ambiguous selections", async () => {
   const child = vi.fn(async () => 0);
-  for (const args of [["--staged", "--base=HEAD"], ["--changed", "--only=x"], ["--json", "--json"]]) {
+  for (const args of [["--changed", "--base=HEAD"], ["--staged", "--base=HEAD"], ["--changed", "--only=x"], ["--json", "--json"]]) {
     await expect(run(args, child)).rejects.toMatchObject({ exitCode: 2 });
   }
   await withTempRepo("selection", {}, async cwd => {

@@ -51,7 +51,7 @@ function main(argv: string[]) {
   if (writeCliHelpIfRequested(values, USAGE)) return;
   assertCliUsage(!values.effect || ["read-only", "local-write", "remote-write"].includes(String(values.effect)), "Invalid --effect");
   const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
-  const manifest = scriptCatalogManifest(scripts);
+  const manifest = scriptCatalogManifest();
   const errors = scriptCatalogErrors(scripts, manifest);
   if (errors.length) throw new Error(errors.join("\n"));
   const filter = String(values.filter ?? "").toLowerCase();

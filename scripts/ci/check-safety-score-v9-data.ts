@@ -1,5 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { GOLDEN_SCENARIOS, PAIRWISE_CONSTRAINTS } from "@shared/data/safety-score-v9/golden-scenarios-v1";
+import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9-research";
+import { scoreV9GoldenScenario } from "@shared/lib/safety-score-v9/scenario-evaluator";
 import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
 import { isRecord } from "@shared/lib/type-guards";
 import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
@@ -97,6 +100,20 @@ export function checkSafetyScoreData(root = V9_ROOT): number {
   const artifacts = buildRegistries(root);
   const stale = driftedArtifactPaths(artifacts);
   if (stale.length) throw new Error(`Rebuild stale Safety Score registries: ${stale.join(", ")}`);
+
+  // Keep the offline research corpus replayable without enforcing historical grades or gaps.
+  if (!GOLDEN_SCENARIOS.length) throw new Error("Empty golden scenario corpus");
+  const scenarioIds = new Set<string>();
+  for (const scenario of GOLDEN_SCENARIOS) {
+    const { scenarioId } = scoreV9GoldenScenario(scenario, V9_CANDIDATE_POLICY_V1);
+    if (!scenarioId || scenarioIds.has(scenarioId)) throw new Error(`Invalid or duplicate golden scenario: ${scenarioId}`);
+    scenarioIds.add(scenarioId);
+  }
+  for (const { higherId, lowerId } of PAIRWISE_CONSTRAINTS) {
+    if (!scenarioIds.has(higherId) || !scenarioIds.has(lowerId)) {
+      throw new Error(`Unknown golden scenario in pair: ${higherId}, ${lowerId}`);
+    }
+  }
 
   // sourceLocation is authored on execution certificates, outside the three
   // registries. Read those directly so this check needs no generated catalog.

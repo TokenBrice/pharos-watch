@@ -137,5 +137,16 @@ export const SCHEMA_DICTIONARY_11_DIGEST_SNAP_CHAIN: SchemaDictionaryFragment = 
     "ChainsResponse.chainDetail": "Full per-chain coin breakdown included only when the `chain` query parameter is supplied.",
     "ChainsResponse.healthMethodologyVersion": "Chain Health Score methodology version string governing `healthScore` and `healthBand`.",
   },
-  schemas: {},
+  schemas: {
+    DigestSafetyContextUnavailable: {
+      status:
+        "Unavailable Safety Score context discriminator literal (`unavailable`).",
+      expectedModel:
+        "Safety Score model version (`v8` or `v9`) expected by this digest edition.",
+      identity:
+        "Always `null` when digest Safety Score context is unavailable.",
+      reason:
+        "Machine-readable reason explaining why Safety Score context could not be attached to this digest.",
+    },
+  },
 };

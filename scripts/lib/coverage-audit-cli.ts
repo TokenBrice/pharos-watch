@@ -118,7 +118,7 @@ export async function fetchJson(
   const headers: Record<string, string> = { Accept: "application/json", ...extraHeaders };
   if (apiKey) headers["X-API-Key"] = apiKey;
 
-  const response = await fetchImpl(url, { headers });
+  const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(30_000) });
   const body = await response.text();
   if (!response.ok) {
     throw new Error(`Failed to fetch ${url}: ${response.status} ${body.slice(0, 160)}`);

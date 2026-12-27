@@ -22,10 +22,7 @@ import { assertV9ValidatedPolicyEnvelope, unknownQuality } from "./safety-score-
 import { compareText } from "./safety-score-v9/primitives";
 import { projectV9ScoringInput } from "./safety-score-v9/score";
 
-export {
-  V9_CANDIDATE_POLICY_V1,
-  loadV9MethodologyPolicy,
-} from "./safety-score-v9/policy";
+export { V9_CANDIDATE_POLICY_V1 } from "./safety-score-v9/policy";
 export {
   scoreV9Input,
   type V9NRReason,

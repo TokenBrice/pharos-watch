@@ -10,4 +10,4 @@ Route the affected source through `npm run agent:route` for the procedures in `d
 - Replace active gaps by full `v9EvidenceCauseScopeKey`. Appending a duplicate quarantines the asset. Global gate failure holds accepted ratings. See `worker/src/lib/safety-score-v9/publication-assessment.ts`.
 - Protocol journals cannot publish or auto-import overlays. Strict replay requires original bytes (raw V2 or pinned normalized V1). Access graphs are diagnostics. Nullable supply and private peg scenarios cannot change scoring.
 
-For scope changes run the incident key migration and `npm run check:incident-review-keys`. Rebuild incident runtime before `npm run generate:safety-score-v9-evaluation-build`. Prove representation-only changes preserve expanded payloads, runtime bytes and evidence digests. Use the replay, diff and movers checks for scoring comparisons.
+For scope changes run `npm run check:incident-review-keys`. Rebuild incident runtime before `npm run generate:safety-score-v9-evaluation-build`. Prove representation-only changes preserve expanded payloads, runtime bytes and evidence digests. Use the replay, diff and movers checks for scoring comparisons.

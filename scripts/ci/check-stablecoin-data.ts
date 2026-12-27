@@ -1,5 +1,6 @@
 import { reportViolations, sourceViolation } from "../lib/report-violations.mts";
-import { readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { z } from "zod";
@@ -13,13 +14,15 @@ import { COMMODITY_PEG_CURRENCIES, isCommodityPeg } from "@shared/lib/filter-tag
 import { DEDICATED_SINGLE_TOKEN_GOLD_PROTOCOL_SLUGS, isDedicatedSingleTokenGoldProtocolSlug } from "@shared/lib/commodity-protocols";
 import { CanonicalOrderAssetSchema } from "@shared/lib/stablecoins/schema";
 import { LISTING_POLICY_VERSION, type ListingDecisionRegistry } from "@shared/lib/stablecoins/listing-governance";
-import { isActiveStablecoinMeta, isPreLaunchStablecoinMeta, isReadableStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { isActiveStablecoinMeta, isFrozenStablecoinMeta, isPreLaunchStablecoinMeta, isReadableStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { BRIDGE_ISSUER_SIGNERS, sharedBridgeNetwork } from "@shared/lib/safety-score-v9/bridge-outsider-reach";
 import { validateMintBridgeOwnership } from "@shared/lib/stablecoins/mint-bridge-ownership";
 import { validateVariantRelationships } from "@shared/lib/stablecoins/validate-variants";
 import { findCollateralProseReserveDriftFindings } from "@shared/lib/stablecoins/collateral-prose-reserve-drift";
 import { classifyPegClass, normalizePegTypeFromCurrency } from "@shared/lib/peg-price-bounds";
-import { hasRuntimeOnchainSupplyPath } from "@shared/lib/onchain-supply-probe";
+import { checkMintBurnCoverage } from "../../worker/scripts/lib/mint-burn-bridge-coverage";
+import reviewedDeployments from "../lib/reviewed-supply-deployments.json";
+import { hasRuntimeOnchainSupplyPath, REVIEWED_ONCHAIN_SUPPLY_PLANS, selectCuratedAggregateOnchainSupplyProbeContracts } from "@shared/lib/onchain-supply-probe";
 import type { DeadStablecoin } from "@shared/types/cemetery";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { LISTING_CLASS_VALUES } from "@shared/types/stablecoin-taxonomy";
@@ -912,7 +915,38 @@ function getTrackedDeadLlamaIdOverlapIssues(
   return issues;
 }
 
-function getLogoRegistryIssues(): string[] {
+// Chain-only plan legs inherit the catalog address and scale. Pin the entire roster, including
+// excluded deployments, so an edit cannot silently redirect a reviewed read or change its units.
+export function supplyDeploymentDigest(coin: Pick<StablecoinMeta, "contracts">): string {
+  const legs = (coin.contracts ?? []).map(({ chain, address, decimals }) =>
+    JSON.stringify([chain, normalizeDeploymentAddress(chain, address), decimals])).sort();
+  return createHash("sha256").update(JSON.stringify(legs)).digest("hex");
+}
+
+function getSupplyPlanIssues(registry: ReadonlyMap<string, StablecoinMeta>): string[] {
+  const issues: string[] = [];
+  const pins = new Map<string, string>();
+  for (const { id, sha256 } of reviewedDeployments) {
+    if (pins.has(id)) issues.push(`${id}: duplicate reviewed deployment pin`);
+    pins.set(id, sha256);
+  }
+  for (const id of new Set([...pins.keys(), ...Object.keys(REVIEWED_ONCHAIN_SUPPLY_PLANS)])) {
+    const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[id];
+    const coin = registry.get(id);
+    if (!coin || !plan) {
+      issues.push(`${id}: reviewed deployment pin lacks a catalog coin or supply plan`);
+      continue;
+    }
+    const digest = supplyDeploymentDigest(coin);
+    if (pins.get(id) !== digest) issues.push(`${id}: review supply plan addresses and decimals before updating reviewed-supply-deployments.json (${digest})`);
+    if (plan.aggregateContracts && !selectCuratedAggregateOnchainSupplyProbeContracts(coin)) {
+      issues.push(`${id}: aggregate supply plan no longer resolves against the catalog`);
+    }
+  }
+  return issues;
+}
+
+function getLogoRegistryIssues(entries: readonly StablecoinSourceEntry[]): string[] {
   let logoMap: unknown;
   try {
     logoMap = JSON.parse(readFileSync(LOGOS_FILE, "utf8")) as unknown;
@@ -924,9 +958,18 @@ function getLogoRegistryIssues(): string[] {
     return [`${LOGOS_FILE}: expected object keyed by canonical stablecoin id`];
   }
 
-  return Object.keys(logoMap)
+  const issues = Object.keys(logoMap)
     .filter((key) => /^\d+$/.test(key))
     .map((key) => `${LOGOS_FILE}: raw numeric DefiLlama logo key "${key}" must be migrated to a canonical id`);
+  for (const { coin } of entries) {
+    if (!isActiveStablecoinMeta(coin) && !isFrozenStablecoinMeta(coin)) continue;
+    const logo = (logoMap as Record<string, unknown>)[coin.id];
+    if (typeof logo !== "string" || !logo.startsWith("/logos/") || logo.includes("..")
+      || !statSync(join("public", logo), { throwIfNoEntry: false })?.isFile()) {
+      issues.push(`${LOGOS_FILE}: ${coin.id} needs an existing local logo (found ${String(logo)})`);
+    }
+  }
+  return issues;
 }
 
 function getIndependentAssuranceManifestWiringIssues(): string[] {
@@ -1217,7 +1260,9 @@ function runStablecoinDataCheck(json: boolean): void {
       reportError(issue);
     }
 
-    for (const issue of getLogoRegistryIssues()) {
+    const coverage = checkMintBurnCoverage(registry);
+    for (const key of coverage.gaps) reportWarning(`${key}: external-validated-network bridge matcher missing`);
+    for (const issue of [...getSupplyPlanIssues(registry), ...coverage.issues, ...getLogoRegistryIssues(allEntries)]) {
       reportError(issue);
     }
     for (const issue of getIndependentAssuranceManifestWiringIssues()) {
@@ -1246,6 +1291,16 @@ function runStablecoinDataCheck(json: boolean): void {
     }
 
     for (const entry of allEntries) {
+      const chains = new Set([
+        ...entry.coin.mintAuthority?.controls?.map((control) => control.chain) ?? [],
+        ...entry.coin.bridgeRouteRisk?.controls?.map((control) => control.controllerChain) ?? [],
+        ...entry.coin.bridgeRouteRisk?.routes?.map((route) => route.controllerChain) ?? [],
+      ]);
+      for (const chain of chains) {
+        if (chain && chain !== "multichain" && !Object.hasOwn(CHAIN_META, chain)) {
+          reportWarning(`${entry.file} (${entry.coin.id}): unresolved controller chain "${chain}"`);
+        }
+      }
       for (const violation of validateMintBridgeOwnership(entry.coin, { enforce: true })) {
         const message = `${entry.file} (${entry.coin.id}) [${violation.code}] ${violation.path}: ${violation.message}`;
         reportError(message);

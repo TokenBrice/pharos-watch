@@ -6,8 +6,6 @@ import {
   decodeHtml,
   extractJsonLdBlocks,
   extractVisibleText,
-  getCanonical,
-  getMetaContents,
   isHiddenElement,
   normalizeTextForSearch,
   parseAttributes,
@@ -67,20 +65,52 @@ export function routeFromFile(filePath, outDir) {
   return `/${relDir}/`;
 }
 
-/** The `<link rel="alternate" type="text/markdown">` destination, as a site path. */
-function getMarkdownAlternatePath(html) {
-  for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
+// Scan once. Preserve duplicate robots directives, the first nonempty value per
+// name/property, and the byte position in the original UTF-8 HTML.
+function pageMetadata(html) {
+  const names = new Map(), properties = new Map();
+  let canonical, markdownAlternate = null, ogImageByteOffset = null;
+  const pattern = /<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1\s*>|<(meta|link)\b[^>]*>/gi;
+  for (const { 0: tag, 2: kind, index } of html.matchAll(pattern)) {
+    if (!kind) continue;
     const attrs = parseAttributes(tag);
-    if (attrs.get("rel")?.toLowerCase() !== "alternate" || attrs.get("type")?.toLowerCase() !== "text/markdown") continue;
-    const href = attrs.get("href") ?? "";
-    try {
-      const url = new URL(href, PHAROS_ORIGIN);
-      return url.origin === PHAROS_ORIGIN ? url.pathname : href;
-    } catch {
-      return href;
+    if (kind.toLowerCase() === "link") {
+      const rel = attrs.get("rel")?.toLowerCase();
+      const href = attrs.get("href") ?? "";
+      if (rel?.split(/\s+/).includes("canonical")) canonical ??= href;
+      if (markdownAlternate === null && rel === "alternate" && attrs.get("type")?.toLowerCase() === "text/markdown") {
+        try {
+          const url = new URL(href, PHAROS_ORIGIN);
+          markdownAlternate = url.origin === PHAROS_ORIGIN ? url.pathname : href;
+        } catch {
+          markdownAlternate = href;
+        }
+      }
+      continue;
+    }
+    const content = attrs.get("content");
+    const property = attrs.get("property")?.toLowerCase();
+    if (property === "og:image") ogImageByteOffset ??= Buffer.byteLength(html.slice(0, index));
+    if (!content) continue;
+    for (const [key, target] of [[attrs.get("name")?.toLowerCase(), names], [property, properties]]) {
+      if (!key) continue;
+      if (!target.has(key)) target.set(key, []);
+      target.get(key).push(content);
     }
   }
-  return null;
+  const googleBotTags = names.get("googlebot") ?? [];
+  return {
+    canonical: canonical ?? "", markdownAlternate, ogImageByteOffset, googleBotTags,
+    robotsTags: [...names.get("robots") ?? [], ...googleBotTags],
+    description: names.get("description")?.[0] ?? "",
+    twitterCard: names.get("twitter:card")?.[0] ?? "",
+    twitterImage: names.get("twitter:image")?.[0] ?? "",
+    ogTitle: properties.get("og:title")?.[0] ?? "",
+    ogDescription: properties.get("og:description")?.[0] ?? "",
+    ogType: properties.get("og:type")?.[0] ?? "",
+    ogSiteName: properties.get("og:site_name")?.[0] ?? "",
+    ogImage: properties.get("og:image")?.[0] ?? "",
+  };
 }
 
 function extractAttr(html, regex) {
@@ -143,13 +173,10 @@ function collectLinks(tags) {
 
 export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
   const html = fs.readFileSync(filePath, "utf8");
-  const robotsTags = [
-    ...getMetaContents(html, "name", "robots"),
-    ...getMetaContents(html, "name", "googlebot"),
-  ];
+  const metadata = pageMetadata(html);
   const route = routeFromFile(filePath, outDir);
   const retired = isRetiredInternalRoute(route);
-  const indexable = !retired && isIndexable(robotsTags);
+  const indexable = !retired && isIndexable(metadata.robotsTags);
   const structuredData = [];
   const structuredDataNodes = [];
   const structuredDataErrors = [];
@@ -179,8 +206,6 @@ export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
   const visibleText = richnessCheck || visibleFaqRequired ? extractVisibleText(html) : "";
   const words = richnessCheck ? wordCount(visibleText) : 0;
   const loadingWords = richnessCheck ? (visibleText.match(LOADING_SHELL_PATTERN)?.length ?? 0) : 0;
-  const ogImageTag = [...html.matchAll(/<meta\b[^>]*>/gi)]
-    .find((match) => parseAttributes(match[0]).get("property")?.toLowerCase() === "og:image");
   const elementMarkup = stripNonElementMarkup(html);
   const tags = collectElementTags(elementMarkup);
   const h1Html = /<h1(?=[\s>])[\s\S]*?<\/h1\s*>/i.exec(elementMarkup)?.[0] ?? "";
@@ -189,22 +214,10 @@ export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
     filePath,
     route,
     title: decodeHtml(extractAttr(html, /<title>([^<]*)<\/title>/i)),
-    description: getMetaContents(html, "name", "description")[0] ?? "",
-    canonical: getCanonical(html),
-    markdownAlternate: getMarkdownAlternatePath(html),
-    ogTitle: getMetaContents(html, "property", "og:title")[0] ?? "",
-    ogDescription: getMetaContents(html, "property", "og:description")[0] ?? "",
-    ogType: getMetaContents(html, "property", "og:type")[0] ?? "",
-    ogSiteName: getMetaContents(html, "property", "og:site_name")[0] ?? "",
-    ogImage: getMetaContents(html, "property", "og:image")[0] ?? "",
-    ogImageByteOffset: ogImageTag ? Buffer.byteLength(html.slice(0, ogImageTag.index)) : null,
+    ...metadata,
     htmlBytes: Buffer.byteLength(html),
-    twitterCard: getMetaContents(html, "name", "twitter:card")[0] ?? "",
-    twitterImage: getMetaContents(html, "name", "twitter:image")[0] ?? "",
-    robotsTags,
     retired,
     indexable,
-    googleBotTags: getMetaContents(html, "name", "googlebot"),
     h1Count: (html.match(/<h1\b/gi) ?? []).length,
     // A sliced string can retain the entire page until the worker posts its batch.
     h1Html: Buffer.from(h1Html).toString(),

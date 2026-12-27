@@ -58,7 +58,6 @@ const SERVER_ONLY_SHARED_BUILD_ID_EXCLUSIONS = [
   "shared/data/safety-score-v9/evidence-gap-classifications-v1.json",
   "shared/data/safety-score-v9/exit-execution-model-reviews-v1.json",
   "shared/data/safety-score-v9/golden-scenarios-v1.ts",
-  "shared/data/safety-score-v9/incident-review-key-migration-v1.generated.json",
   "shared/data/safety-score-v9/incident-reviews",
   "shared/data/safety-score-v9/incident-reviews-v1.json",
   "shared/data/safety-score-v9/incident-runtime-v1.generated.json",

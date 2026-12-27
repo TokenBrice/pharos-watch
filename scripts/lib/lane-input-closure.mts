@@ -26,7 +26,7 @@ import { AGENT_HARNESS_DIRS } from "./agent-harness-dirs.mjs";
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { extname, resolve } from "node:path";
 
-import { GENERATED_ARTIFACT_REGISTRY, DEPLOY_IMPACT_REGISTRY, PAGES_RUNTIME_REPLAY_PREFIXES } from "./automation-registry.mjs";
+import { GENERATED_ARTIFACT_REGISTRY, DEPLOY_IMPACT_REGISTRY, PAGES_RUNTIME_REPLAY_PREFIXES, SOCIAL_CARD_FONT_PREFIX } from "./automation-registry.mjs";
 import { normalizeRepoPath } from "./deploy-impact.mts";
 import {
   collectModuleSpecifiers,
@@ -242,7 +242,7 @@ const PAGES_ARTIFACT_EXACT_PATHS = [
  */
 const PAGES_ARTIFACT_PREFIXES = [
   "data/", "public/", "shared/data/stablecoins/", "src/",
-  ...PAGES_RUNTIME_REPLAY_PREFIXES,
+  SOCIAL_CARD_FONT_PREFIX, ...PAGES_RUNTIME_REPLAY_PREFIXES,
 ] as const;
 const PAGES_ARTIFACT_PATTERNS = [
   /^(?:next|postcss|tailwind)\.config\.[cm]?[jt]s$/,

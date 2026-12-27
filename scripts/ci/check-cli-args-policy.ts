@@ -12,7 +12,7 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 import { getScriptKind } from "../lib/ts-ast.mts";
 
 // Lower this ceiling whenever exemptions graduate to strict parsing.
-export const MAX_CLI_ARGV_EXEMPTIONS = 66;
+export const MAX_CLI_ARGV_EXEMPTIONS = 60;
 
 const SOURCE_EXTENSIONS = new Set([".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"]);
 
@@ -24,7 +24,7 @@ interface CliPolicyPathEntry {
 }
 
 interface CliArgsPolicy {
-  strict?: readonly CliPolicyPathEntry[];
+  parserOverrides?: readonly CliPolicyPathEntry[];
   exemptions?: readonly CliPolicyPathEntry[];
 }
 
@@ -251,60 +251,64 @@ export function evaluateCliArgsPolicy({
   counts: { discovered: number; strict: number; exempt: number };
 } {
   const errors: string[] = [];
-  const strictEntries = Array.isArray(policy?.strict) ? policy.strict : [];
-  const exemptions = Array.isArray(policy?.exemptions) ? policy.exemptions : [];
+  const overrides: readonly CliPolicyPathEntry[] = Array.isArray(policy?.parserOverrides) ? policy.parserOverrides : [];
+  const exemptions: readonly CliPolicyPathEntry[] = Array.isArray(policy?.exemptions) ? policy.exemptions : [];
   const discovered = [...new Set(discoveredPaths)].sort(compareCodeUnits);
   const discoveredSet = new Set(discovered);
   const readCachedSource = createSourceReader(readSource);
 
-  if (!Array.isArray(policy?.strict)) errors.push("Policy field `strict` must be an array.");
+  if (!Array.isArray(policy?.parserOverrides)) errors.push("Policy field `parserOverrides` must be an array.");
   if (!Array.isArray(policy?.exemptions)) errors.push("Policy field `exemptions` must be an array.");
 
   if (exemptions.length > MAX_CLI_ARGV_EXEMPTIONS) {
     errors.push(`CLI exemptions exceed the ceiling of ${MAX_CLI_ARGV_EXEMPTIONS}. Use strict parsing.`);
   }
-  const strictPaths = strictEntries.map((entry) => entry?.path);
-  const exemptionPaths = exemptions.map((entry) => entry?.path);
-
-  for (const duplicate of findDuplicatePaths(strictEntries)) {
-    errors.push(`Duplicate strict CLI policy entry: ${duplicate}`);
+  const exemptPaths = new Set(exemptions.map((entry) => entry?.path));
+  const parserByPath = new Map<string, string>();
+  for (const duplicate of findDuplicatePaths(overrides)) {
+    errors.push(`Duplicate CLI parser override: ${duplicate}`);
   }
   for (const duplicate of findDuplicatePaths(exemptions)) {
     errors.push(`Duplicate CLI exemption: ${duplicate}`);
   }
 
-  const strictPathSet = new Set(strictPaths);
-  for (const exemptionPath of exemptionPaths) {
-    if (strictPathSet.has(exemptionPath)) {
-      errors.push(`CLI path cannot be both strict and exempt: ${exemptionPath}`);
-    }
-  }
-
-  for (const entry of strictEntries) {
+  for (const entry of overrides) {
     if (!isCanonicalRepoPath(entry?.path)) {
-      errors.push(`Invalid strict CLI path: ${String(entry?.path)}`);
+      errors.push(`Invalid CLI parser override path: ${String(entry?.path)}`);
       continue;
     }
-    if (!isCanonicalRepoPath(entry?.parserPath)) {
+    if (parserByPath.has(entry.path)) continue; // Already reported as a duplicate.
+    if (exemptPaths.has(entry.path)) {
+      errors.push(`CLI path cannot be both strict and exempt: ${entry.path}`);
+    }
+    if (!discoveredSet.has(entry.path)) {
+      errors.push(`Stale CLI policy entry no longer uses process.argv: ${entry.path}`);
+    }
+    if (!isCanonicalRepoPath(entry.parserPath) || entry.parserPath === entry.path) {
       errors.push(`Invalid strict parser path for ${entry.path}: ${String(entry?.parserPath)}`);
       continue;
     }
+    parserByPath.set(entry.path, entry.parserPath);
+  }
 
-    const parserSource = readCachedSource(entry.parserPath);
+  const strictPaths = discovered.filter((path) => !exemptPaths.has(path));
+  for (const path of strictPaths) {
+    const parserPath = parserByPath.get(path) ?? path;
+    const parserSource = readCachedSource(parserPath);
     if (parserSource === null) {
-      errors.push(`Strict parser source is missing: ${entry.parserPath}`);
+      errors.push(`Strict parser source is missing: ${parserPath}`);
       continue;
     }
-    const parser = inspectParserSource(parserSource, entry.parserPath);
+    const parser = inspectParserSource(parserSource, parserPath);
     if (!parser.importsWrapper || !parser.callsParser) {
       errors.push(
-        `Strict parser ${entry.parserPath} must import scripts/lib/cli-args.mjs and call parseStrictCliArgs().`,
+        `Strict parser ${parserPath} must import scripts/lib/cli-args.mjs and call parseStrictCliArgs().`,
       );
     } else if (!parser.handlesHelp) {
-      errors.push(`Strict parser ${entry.parserPath} must handle --help before running the action and exit successfully.`);
+      errors.push(`Strict parser ${parserPath} must handle --help before running the action and exit successfully.`);
     }
-    if (!entrypointReachesParser(entry.path, entry.parserPath, readCachedSource)) {
-      errors.push(`Strict CLI entrypoint ${entry.path} does not import its declared parser ${entry.parserPath}.`);
+    if (!entrypointReachesParser(path, parserPath, readCachedSource)) {
+      errors.push(`Strict CLI entrypoint ${path} does not import its declared parser ${parserPath}.`);
     }
   }
 
@@ -319,17 +323,8 @@ export function evaluateCliArgsPolicy({
     if (typeof entry?.reason !== "string" || entry.reason.trim().length < 20) {
       errors.push(`CLI exemption ${entry.path} must have a specific audit reason.`);
     }
-  }
-
-  const declaredSet = new Set([...strictPaths, ...exemptionPaths]);
-  for (const path of discovered) {
-    if (!declaredSet.has(path)) {
-      errors.push(`Unclassified process.argv entrypoint: ${path}`);
-    }
-  }
-  for (const path of declaredSet) {
-    if (!discoveredSet.has(path)) {
-      errors.push(`Stale CLI policy entry no longer uses process.argv: ${path}`);
+    if (!discoveredSet.has(entry.path)) {
+      errors.push(`Stale CLI policy entry no longer uses process.argv: ${entry.path}`);
     }
   }
 
@@ -337,7 +332,7 @@ export function evaluateCliArgsPolicy({
     errors,
     counts: {
       discovered: discovered.length,
-      strict: strictEntries.length,
+      strict: strictPaths.length,
       exempt: exemptions.length,
     },
   };

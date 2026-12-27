@@ -101,6 +101,31 @@ export const SCHEMA_DICTIONARY_09_RISK_SAFETY: SchemaDictionaryFragment = {
     "ReportCardsV9DetailResponse.scope": "Closure completeness summary reconciling returned neighborhood cards, edges, and global gap counts.",
   },
   schemas: {
+    SafetyScoreV9EffectiveScoringWeights: {
+      backing: "Normalized effective aggregation weight (0-1) applied to the Backing pillar after any exclusions.",
+      exit: "Normalized effective aggregation weight (0-1) applied to the Exit pillar after any exclusions.",
+      control: "Normalized effective aggregation weight (0-1) applied to the Control pillar after any exclusions.",
+    },
+    SafetyScoreV9BoundedUncertaintyAttribution: {
+      semantics: "Attribution trace schema version marker (`causal-bounded-uncertainty-v1`).",
+      items: "Sorted unique list of direct and inherited bounded-uncertainty attribution items priced into this score.",
+    },
+    SafetyScoreV9CardPillars: {
+      backing:
+        "V9 Backing pillar summary containing score, aggregation disposition, evidence level, freshness, components, and reasons.",
+      exit:
+        "V9 Exit pillar summary containing score, aggregation disposition, evidence level, freshness, components, and reasons.",
+      control:
+        "V9 Control pillar summary containing score, aggregation disposition, evidence level, freshness, components, and reasons.",
+    },
+    SafetyScoreV9CommonModeGroup: {
+      id: "Canonical common-mode risk group identifier formatted as `<kind>:<key>`.",
+      kind: "Shared failure-domain category (`reserve-issuer`, `reserve-custodian`, `mint-control`, `upgrade-control`, `oracle-feed`, `bridge-route`, `redemption-rail`, `output-asset`, `chain`, or `dex-protocol`).",
+      key: "Normalized entity or infrastructure key within `kind` shared by all group members.",
+      memberAssetIds: "Unique sorted canonical Pharos stablecoin IDs (at least 2) exposed to this common-mode failure domain.",
+      pricedEffectsIncomplete: "Present as `true` when at least one evaluated cap or deployment adjustment lacks an indexed reference.",
+      pricedEffects: "Per-member index references linking this common-mode group to published card caps and deployment adjustments.",
+    },
     SafetyGradesResponse: {
       model: "Safety Score model identifier (`v9`).",
       grades: "Array of compact per-stablecoin Safety Score grade projections.",

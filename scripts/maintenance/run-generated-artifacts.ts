@@ -314,7 +314,7 @@ export function parseGeneratedArtifactsArgs(argv: readonly string[] = []) {
       "build-lifecycle": list, phase: list, only: list, changed: flag, staged: flag,
       base: { type: "string" }, fix: flag, json: flag,
     },
-    conflicts: [["changed", "staged", "only"], ["base", "staged", "only"], ["fix", "bootstrap"], ["fix", "integrity-only"]],
+    conflicts: [["changed", "base", "staged", "only"], ["fix", "bootstrap"], ["fix", "integrity-only"]],
   });
   const check = values.check === true || values.fix === true;
   const bootstrap = !check && values.bootstrap === true;

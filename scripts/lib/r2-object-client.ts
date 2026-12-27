@@ -1,4 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
+import { createRequire } from "node:module";
 
 const REGION = "auto";
 const EMPTY_SHA256 = createHash("sha256").update("").digest("hex");
@@ -58,9 +59,42 @@ function encodePath(value: string): string {
   return value.split("/").map(encodeComponent).join("/");
 }
 
-const XML_ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&apos;": "'" };
-function xmlText(value: string): string {
-  return value.replace(/&(?:amp|lt|gt|quot|apos);/gu, (entity) => XML_ENTITIES[entity]!);
+function parseListPage(xml: string, prefix: string) {
+  // Load the XML parser only for LIST. PUT-only CLI paths never need a DOM.
+  interface XmlElement {
+    localName: string;
+    textContent: string;
+    children: ArrayLike<XmlElement>;
+  }
+  const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
+    JSDOM: new (xml: string, options: { contentType: string }) => { window: { document: { documentElement: XmlElement }; close(): void } };
+  };
+  const invalid = () => new Error(`R2 LIST ${prefix} returned malformed XML`);
+  let dom;
+  try {
+    dom = new JSDOM(xml, { contentType: "application/xml" });
+  } catch {
+    throw invalid();
+  }
+  try {
+    const root = dom.window.document.documentElement;
+    const children = (node: XmlElement, name: string) => Array.from(node.children).filter((child) => child.localName === name);
+    const field = (node: XmlElement, name: string) => {
+      const matches = children(node, name);
+      if (matches.length !== 1 || matches[0].children.length) throw invalid();
+      return matches[0].textContent;
+    };
+    const truncated = field(root, "IsTruncated");
+    const continuation = truncated === "true" ? field(root, "NextContinuationToken") : undefined;
+    const keys = children(root, "Contents").map((item) => field(item, "Key"));
+    if (root.localName !== "ListBucketResult" || !["true", "false"].includes(truncated)
+      || (continuation === undefined ? children(root, "NextContinuationToken").length : !continuation.trim())
+      || keys.some((key) => !key || !key.startsWith(prefix))
+      || (children(root, "KeyCount").length && field(root, "KeyCount") !== String(keys.length))) throw invalid();
+    return { keys, continuation };
+  } finally {
+    dom.window.close();
+  }
 }
 
 function canonicalHeaderValue(value: string): string {
@@ -142,6 +176,7 @@ export class SignedR2ObjectClient implements R2ObjectClient {
   /** Every key under `prefix` (ListObjectsV2), following continuation pages. */
   async list(prefix: string): Promise<string[]> {
     const keys: string[] = [];
+    const seen = new Set<string>();
     let continuation: string | undefined;
     do {
       const response = await this.request("GET", null, new Uint8Array(), {}, {
@@ -149,11 +184,13 @@ export class SignedR2ObjectClient implements R2ObjectClient {
       });
       const xml = await response.text();
       if (!response.ok) throw new Error(`R2 LIST ${prefix} returned HTTP ${response.status}`);
-      for (const match of xml.matchAll(/<Key>([^<]*)<\/Key>/gu)) keys.push(xmlText(match[1]));
-      continuation = /<IsTruncated>true<\/IsTruncated>/u.test(xml)
-        ? xmlText(/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/u.exec(xml)?.[1] ?? "")
-        : undefined;
-      if (continuation === "") throw new Error(`R2 LIST ${prefix} was truncated without a continuation token`);
+      const page = parseListPage(xml, prefix);
+      keys.push(...page.keys);
+      continuation = page.continuation;
+      if (continuation !== undefined) {
+        if (seen.has(continuation)) throw new Error(`R2 LIST ${prefix} repeated a continuation token`);
+        seen.add(continuation);
+      }
     } while (continuation !== undefined);
     return keys;
   }
@@ -200,9 +237,10 @@ export class SignedR2ObjectClient implements R2ObjectClient {
 
 export interface R2NewObject { key: string; bytes: Uint8Array; options: Omit<R2PutOptions, "ifNoneMatch"> }
 
-/** Create-only uploads, four at a time. A lost race to the same key counts as existing. */
+/** Independent keys can race. For an ordered edition, verify each lost race before claiming the next key. */
 export async function createMissingR2Objects(
   client: Pick<R2ObjectClient, "put">, objects: readonly R2NewObject[],
+  verifyExisting?: (key: string, bytes: Uint8Array) => Promise<void>,
 ): Promise<{ created: number; existing: number }> {
   let created = 0;
   let existing = 0;
@@ -216,12 +254,15 @@ export async function createMissingR2Objects(
         await client.put(key, bytes, { ...options, ifNoneMatch: "*" });
         created++;
       } catch (error) {
-        if (error instanceof R2ObjectExistsError) existing++;
-        else failure ??= { error };
+        if (!(error instanceof R2ObjectExistsError)) failure ??= { error };
+        else {
+          await verifyExisting?.(key, bytes);
+          existing++;
+        }
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(4, objects.length) }, () => worker()));
+  await Promise.all(Array.from({ length: Math.min(verifyExisting ? 1 : 4, objects.length) }, () => worker()));
   if (failure) throw failure.error;
   return { created, existing };
 }

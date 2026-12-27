@@ -41,7 +41,6 @@ const PAGES_EXTRA_EXACT_PATHS = [
   "scripts/maintenance/run-generated-artifacts.ts",
   "scripts/maintenance/run-pages-release-checks.ts",
   "scripts/maintenance/refresh-pages-release-data.ts",
-  "scripts/maintenance/generate-public-datasets.ts",
   "scripts/ci/check-seo-static.mjs",
   "scripts/maintenance/build-world-map-svg.ts",
   "scripts/maintenance/generate-docs-metadata.ts",
@@ -57,6 +56,8 @@ const PAGES_EXTRA_EXACT_PATHS = [
 ];
 
 const PUBLIC_DOC_SOURCE_PATHS = PUBLIC_DOC_SOURCE_FILES.map((source) => `docs/${source}`);
+
+export const SOCIAL_CARD_FONT_PREFIX = "worker/assets/fonts/social-card/";
 
 export const PAGES_RUNTIME_REPLAY_PREFIXES = [
   "scripts/maintenance/lighthouse-replay/",
@@ -79,19 +80,18 @@ export const DEPLOY_IMPACT_REGISTRY = {
     exactPaths: [],
   },
   pages: {
-    // Derive build generators from their lifecycle owner so a new compile-input
-    // or post-refresh script cannot silently bypass the Pages artifact lane.
+    // Include release-time dataset refresh helpers alongside build generators.
     get exactPaths() {
       return uniqueSorted([
         ...PAGES_EXTRA_EXACT_PATHS,
         ...PUBLIC_DOC_SOURCE_PATHS,
         ...GENERATED_ARTIFACT_REGISTRY
-          .filter((artifact) => artifact.buildLifecycle !== "maintenance-only")
+          .filter((artifact) => artifact.buildLifecycle !== "maintenance-only" || artifact.id === "public-datasets")
           .flatMap((artifact) => artifact.sourcePaths)
           .filter((path) => path.startsWith("scripts/") && !path.includes("*")),
       ]);
     },
-    prefixes: ["data/", "functions/", "public/", "shared/", "src/", "scripts/build-data/", "scripts/lib/seo-static/", "next.config.", "postcss.config."],
+    prefixes: [SOCIAL_CARD_FONT_PREFIX, "data/", "functions/", "public/", "shared/", "src/", "scripts/build-data/", "scripts/lib/seo-static/", "next.config.", "postcss.config."],
     workflowOnlyExactPaths: [
       ".github/workflows/pages-prepare.yml",
       ".github/workflows/pages-release.yml",
@@ -588,29 +588,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     ],
   }),
   generatedArtifact({
-    id: "safety-score-v9-incident-review-key-migration",
-    buildLifecycle: "compile-input",
-    checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-incident-review-key-migration.ts --check",
-    command: "node --import tsx scripts/build-data/generate-safety-score-v9-incident-review-key-migration.ts",
-    bootstrap: true,
-    dependsOn: ["safety-score-v9-sharded-registries"],
-    outputPaths: ["shared/data/safety-score-v9/incident-review-key-migration-v1.generated.json"],
-    phase: 1,
-    script: "scripts/build-data/generate-safety-score-v9-incident-review-key-migration.ts",
-    sourcePaths: [
-      "shared/data/safety-score-v9/incident-reviews-v1.json",
-      "shared/data/stablecoins/coins/**",
-      "shared/data/stablecoins/domains/mint-authority/**",
-      "shared/data/stablecoins/domains/risk-review/**",
-      "shared/lib/safety-score-v9/primitives.ts",
-      "shared/lib/sha256.ts",
-      "shared/lib/stable-json.ts",
-      "shared/types/deployment-id.ts",
-      "shared/types/safety-schema-primitives.ts",
-      "shared/types/safety-score-v9-incidents.ts",
-    ],
-  }),
-  generatedArtifact({
     id: "safety-score-v9-lane-emitter-descriptors",
     buildLifecycle: "compile-input",
     checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts --check",
@@ -1042,7 +1019,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "src/lib/route-capabilities.ts",
       "src/lib/stablecoin-taxonomy*.ts",
       "src/lib/term-markup.ts",
-      "worker/assets/fonts/social-card/*",
+      `${SOCIAL_CARD_FONT_PREFIX}*`,
     ],
   }),
   generatedArtifact({

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, 
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { compileInputStageArtifacts, criticalCssScopeForLane, dropRetiredDepegEventEntries, ogRenderCheckForLane, pagesArtifactEnvironment, preparedWorkspaceCompileInputArtifacts, runPagesArtifactLane } from "../ci/run-pages-artifact-lane.ts";
+import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { depegLedgerCaptureId } from "../lib/depeg-ledger-capture.ts";
 import { PAGES_RELEASE_DATA_ARCHIVE, createPagesReleaseDataArchive, isPagesReleaseDataMember, mergeDatasetAliases, overlayPagesReleaseData, preparePagesReleaseData, selectPagesReleaseArtifacts, selectPagesReleaseRuns } from "../lib/pages-release-data.mts";
@@ -51,6 +52,13 @@ function dataFixture(root: string): void {
 const fixtureRoot = () => { const r = makeRoot(); dataFixture(r); return r; };
 
 describe("Pages artifact input profile", () => {
+  it.each([
+    "worker/assets/fonts/social-card/Newsreader-72pt-500.ttf", "scripts/lib/depeg-ledger-capture.ts",
+    "scripts/lib/public-dataset-artifacts.ts", "scripts/lib/public-dataset-projections.ts", "scripts/lib/retired-public-routes.mjs",
+  ])("selects the Pages artifact lane for %s", (path) => {
+    expect(classifyChangedFiles([path])).toMatchObject({ pagesChanged: true, pagesArtifactRequired: true });
+  });
+
   it("forces the production proxy and disables ambient live acquisition/continuity", () => {
     const env = pagesArtifactEnvironment({
       PUBLIC_DATASETS_API_URL: "https://not-allowed.example", API_BASE_URL: "https://not-allowed.example",
@@ -96,7 +104,7 @@ describe("Pages artifact input profile", () => {
     const only = (ci[0][1] as string[]).find((a) => a.startsWith("--only="))!;
     expect(only.slice(7).split(",")).toEqual(expect.arrayContaining([
       ...RERUN_IDS, "sitemap-dates", "docs-metadata", "safety-score-v9-incident-runtime",
-      "safety-score-v9-incident-review-key-migration", "safety-score-v9-lane-emitter-descriptors",
+      "safety-score-v9-lane-emitter-descriptors",
     ]));
     expect(spawn.mock.calls.some((c) => c[0] === "npm" && c[1].includes(COMP))).toBe(false);
   });
@@ -257,6 +265,7 @@ describe("Pages artifact input profile", () => {
       run(18, sA, { head_repository: { full_name: "fork/pharos-watch" } }), run(19, sA, { head_repository: undefined }),
     ]).map((r) => r.id)).toEqual([11, 10]);
 
+    const acquire = () => preparePagesReleaseData(makeRoot(), makeRoot());
     const gh = vi.mocked(execFileSync).mockClear();
     for (const [event, repo, path, ok] of [
       ["pull_request", REPO, DEPLOY, false], ["push", "fork/pharos-watch", DEPLOY, false],
@@ -267,8 +276,8 @@ describe("Pages artifact input profile", () => {
         .mockReturnValueOnce(buf({ workflow_runs: [] }));
       if (ok) {
         gh.mockReturnValueOnce(buf({ artifacts: [a1] })).mockImplementationOnce(() => { throw new Error("pages-artifact-data-invalid: download reached"); });
-        expect(() => preparePagesReleaseData(makeRoot(), makeRoot())).toThrow("download reached");
-      } else expect(preparePagesReleaseData(makeRoot(), makeRoot()).dataStatus).toBe("degraded-data");
+        expect(() => acquire()).toThrow("download reached");
+      } else expect(acquire().dataStatus).toBe("degraded-data");
       expect(gh).toHaveBeenCalledTimes(ok ? 4 : 2);
       gh.mockClear();
     }
@@ -280,7 +289,7 @@ describe("Pages artifact input profile", () => {
       .mockReturnValueOnce(buf({ artifacts: [art(2, 20, sB, { expired: true }), art(3, 99, sB)] }))
       .mockReturnValueOnce(buf({ artifacts: [a1] }))
       .mockImplementationOnce(() => { throw new Error("pages-artifact-data-invalid: zip 1"); });
-    expect(() => preparePagesReleaseData(makeRoot(), makeRoot())).toThrow("zip 1");
+    expect(() => acquire()).toThrow("zip 1");
     expect(gh.mock.calls.map((c) => (c[1] as string[]).at(-1))).toEqual([
       `${API}/workflows/deploy-cloudflare.yml/runs?branch=main&status=success&per_page=30`,
       `${API}/workflows/rebuild-pages.yml/runs?branch=main&status=success&per_page=30`,
@@ -290,16 +299,23 @@ describe("Pages artifact input profile", () => {
       `${API}/artifacts/1/zip`,
     ]);
     // A failed listing can hide the newest trusted run: degrade with its reason instead of replaying the survivor.
-    for (const failing of ["deploy-cloudflare.yml", "rebuild-pages.yml"]) {
-      const listed = () => buf({ workflow_runs: [run(10, sA)] }), fault = () => { throw new Error("API 500"); };
+    for (const [failing, fault] of [
+      ["deploy-cloudflare.yml", () => { throw new Error("API 500"); }],
+      ["deploy-cloudflare.yml", () => buf({})], ["rebuild-pages.yml", () => buf({ workflow_runs: [{}] })],
+    ] as const) {
+      const listed = () => buf({ workflow_runs: [run(10, sA)] });
       gh.mockClear().mockImplementation(() => { throw new Error("pages-artifact-data-invalid: replayed survivor"); })
         .mockImplementationOnce(failing === "deploy-cloudflare.yml" ? fault : listed)
         .mockImplementationOnce(failing === "rebuild-pages.yml" ? fault : listed);
-      expect(preparePagesReleaseData(makeRoot(), makeRoot())).toEqual({ schemaVersion: 1, dataStatus: "degraded-data", reason: `partial-run-listing:${failing}` });
+      expect(acquire()).toEqual({ schemaVersion: 1, dataStatus: "degraded-data", reason: `partial-run-listing:${failing}` });
       expect(gh).toHaveBeenCalledTimes(2);
     }
+    gh.mockClear().mockReturnValueOnce(buf({ workflow_runs: [run(10, sA), run(20, sB)] }))
+      .mockReturnValueOnce(buf({ workflow_runs: [] })).mockReturnValueOnce(buf({ artifacts: null }));
+    expect(acquire().dataStatus).toBe("degraded-data");
+    expect(gh).toHaveBeenCalledTimes(3);
     gh.mockClear().mockImplementation(() => { throw new Error("gh network down"); });
-    expect(preparePagesReleaseData(makeRoot(), makeRoot()).dataStatus).toBe("degraded-data");
+    expect(acquire().dataStatus).toBe("degraded-data");
     gh.mockReset();
   });
 });

@@ -147,9 +147,53 @@ function providerUrls(chainId: number): string[] {
   return urls;
 }
 
+export function assertScenarioRegistry(records: Readonly<Record<string, unknown>>): void {
+  const missing = Object.keys(records).filter((id) => !Object.hasOwn(FAILURE_SCENARIO_CHECKS, id));
+  const extra = Object.keys(FAILURE_SCENARIO_CHECKS).filter((id) => !Object.hasOwn(records, id));
+  if (missing.length || extra.length) {
+    throw new Error(`Scenario registry mismatch: missing checks [${missing.join(", ")}], missing records [${extra.join(", ")}]`);
+  }
+}
+
+const scenarioHttp = (url: string) => http(url, { timeout: 20_000, retryCount: 0 });
+const rpcQuantity = z.string().regex(/^0x(?:0|[1-9a-f][0-9a-f]*)$/i).transform((value) => BigInt(value));
+const minedBlock = z.object({
+  number: rpcQuantity, hash: z.string().regex(/^0x[0-9a-f]{64}$/i).toLowerCase(), timestamp: rpcQuantity,
+});
+
+/** Establish one pin using the first usable provider. Every fallback must
+ * independently attest to that chain and that exact block before any reads. */
+export async function pinScenarioChain(chainId: number, urls: string[], override?: bigint) {
+  const { chain } = supportedChain(chainId);
+  let pin: z.infer<typeof minedBlock> | undefined;
+  const admitted: string[] = [];
+  for (const url of urls) {
+    const client = createPublicClient({ chain, transport: scenarioHttp(url) });
+    try {
+      if (rpcQuantity.parse(await client.request({ method: "eth_chainId" })) !== BigInt(chainId)) continue;
+      const height = pin?.number ?? override;
+      const block = minedBlock.parse(await client.request({
+        method: "eth_getBlockByNumber", params: [height === undefined ? "latest" : `0x${height.toString(16)}`, false],
+      }));
+      if ((height !== undefined && block.number !== height) || (pin && block.hash !== pin.hash)) continue;
+      if (!Number.isFinite(new Date(Number(block.timestamp) * 1000).getTime())) continue;
+      pin ??= block;
+      admitted.push(url);
+    } catch {
+      // Never retain endpoint errors, which can include provider credentials.
+      continue;
+    }
+  }
+  if (!pin) throw new Error(`No provider verified chain ${chainId} and the requested block`);
+  return {
+    block: pin, providers: admitted.map((url) => new URL(url).hostname),
+    client: createPublicClient({ chain, transport: providerTransport(chainId, admitted) }),
+  };
+}
+
 /** Fall back per request, including archive reads and bounded historical log queries. */
 function providerTransport(chainId: number, urls: string[]): Transport {
-  const ordered = fallback(urls.map((url) => http(url, { timeout: 20_000, retryCount: 0 })), {
+  const ordered = fallback(urls.map(scenarioHttp), {
     rank: false, retryCount: 0,
   });
   return (config) => {
@@ -290,6 +334,7 @@ runDirectCli(import.meta.url, async () => {
     : []));
   const override = values.block === undefined ? undefined : BigInt(parseCliInteger(values.block, { name: "--block", min: 0 }));
   const all = FailureScenariosByIdSchema.parse(JSON.parse(readFileSync(resolve("data/failure-scenarios.json"), "utf8")));
+  assertScenarioRegistry(all);
   const selected = typeof coinId === "string" ? [coinId] : Object.keys(FAILURE_SCENARIO_CHECKS);
   const baselines: ScenarioDocumentBaselines = existsSync(DOCUMENT_PATH)
     ? baselinesSchema.parse(JSON.parse(readFileSync(DOCUMENT_PATH, "utf8"))) : {};
@@ -304,11 +349,10 @@ runDirectCli(import.meta.url, async () => {
   // Resolve every required chain before the first check, never one latest read per check.
   for (const chainId of chainIds) {
     const urls = providerUrls(chainId);
-    providers[chainId] = urls.map((url) => new URL(url).hostname);
+    providers[chainId] = [];
     try {
-      const client = createPublicClient({ chain: supportedChain(chainId).chain, transport: providerTransport(chainId, urls) });
-      const block = await client.getBlock(override === undefined ? { blockTag: "latest" } : { blockNumber: override });
-      if (block.number === null || block.hash === null) throw new Error("RPC returned an unmined block");
+      const { client, block, providers: verified } = await pinScenarioChain(chainId, urls, override);
+      providers[chainId] = verified;
       chains[chainId] = { client, blockNumber: block.number };
       pins[chainId] = { blockNumber: block.number.toString(), blockHash: block.hash, timestamp: new Date(Number(block.timestamp) * 1000).toISOString() };
     } catch (error) {

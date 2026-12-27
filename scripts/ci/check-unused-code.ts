@@ -638,10 +638,17 @@ function analyzeModule(file: string): ModuleInfo {
     if (
       ts.isCallExpression(node) &&
       node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments.length === 1 &&
-      ts.isStringLiteral(node.arguments[0])
+      node.arguments.length === 1
     ) {
-      const resolved = resolveModule(file, node.arguments[0].text);
+      // Operator scripts use a module-relative URL to load adapters typed in another tsconfig.
+      const arg = node.arguments[0];
+      const url = ts.isPropertyAccessExpression(arg) && arg.name.text === "href" ? arg.expression : undefined;
+      const specifier = url && ts.isNewExpression(url) && ts.isIdentifier(url.expression)
+        && url.expression.text === "URL" && url.arguments?.length === 2
+        && url.arguments[1].getText(sourceFile) === "import.meta.url"
+        ? url.arguments[0] : arg;
+      if (!ts.isStringLiteral(specifier)) return;
+      const resolved = resolveModule(file, specifier.text);
       if (resolved) {
         dependencies.push({ resolved, kind: "namespace", names: [], opaqueReason: "dynamic import result" });
       }

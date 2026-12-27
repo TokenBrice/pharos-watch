@@ -1,4 +1,4 @@
-export const POST_DEPLOY_ACCEPTANCE_OUTCOMES = Object.freeze(["passed", "failed", "pending"] as const);
+export const POST_DEPLOY_ACCEPTANCE_OUTCOMES = Object.freeze(["passed", "failed", "pending", "superseded"] as const);
 
 export type PostDeployAcceptanceOutcome = (typeof POST_DEPLOY_ACCEPTANCE_OUTCOMES)[number];
 
@@ -215,6 +215,9 @@ export function summarizePostDeployAcceptance(
       outcome: "failed",
       reason: "At least one completed read-only smoke probe failed.",
     };
+  }
+  if (results.some(result => result.outcome === "superseded")) {
+    return { outcome: "superseded", reason: "A newer release is serving traffic." };
   }
   if (results.length === 0 || results.some((result) => result.outcome === "pending")) {
     return {

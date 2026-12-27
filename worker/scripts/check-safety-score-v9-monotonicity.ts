@@ -120,6 +120,8 @@ interface SweepOutcome {
   advisory?: boolean;
   /** Evidence-loss sweeps: assets whose own baseline was adverse on the pillar that lost evidence. */
   baselineWitnesses?: number;
+  vacuity?: string;
+  retainedLenderCeilings?: number;
   /** Evidence-loss sweeps: assets with any pillar change, so a clean result is not an idle one. */
   movedAssets?: number;
   /** Evidence-loss sweeps: pillar rises, visible even when a cap hides them from the published score. */
@@ -1050,6 +1052,9 @@ async function runEvidenceLossSweeps(
         outcome.mutatedRoutes! += itemsHeld(left) - itemsHeld(right);
         return true;
       });
+      if (name === "lender-book-expiry") {
+        outcome.retainedLenderCeilings = lost.filter(id => after.get(id)?.lenderBook?.ceilingOnly).length;
+      }
       outcome.mutatedAssets += lost.length;
       outcome.baselineWitnesses! += lost.filter(isWitness).length;
       const round = summarizeSweep(name, lost.length, baseline, pipeline, { sameFixedInput: false });
@@ -1070,7 +1075,8 @@ async function runEvidenceLossSweeps(
     }
     outcome.movedAssets = moved.size;
     if (!outcome.mutatedAssets || !outcome.baselineWitnesses || !outcome.movedAssets) {
-      throw new Error(`${name} is vacuous: lost evidence on ${outcome.mutatedAssets} asset(s), ${outcome.baselineWitnesses} with an adverse baseline, and moved ${outcome.movedAssets}`);
+      outcome.vacuity = !outcome.mutatedAssets ? "no-evidence-lost"
+        : !outcome.baselineWitnesses ? "no-adverse-baseline" : "no-pillar-movement";
     }
     return outcome;
   };
@@ -1152,7 +1158,7 @@ async function main(): Promise<void> {
   }
   const clockSec = capture?.fixedInput.clockSec ?? deriveSweepClockSec();
   const failures = sweeps.filter(
-    (s) => !s.advisory && (s.scoreRises.length > 0 || s.preCapRises.length > 0 || s.inheritableRises.length > 0 || s.newQuarantines.length > 0 || s.violations.length > 0),
+    (s) => s.vacuity || !s.advisory && (s.scoreRises.length > 0 || s.preCapRises.length > 0 || s.inheritableRises.length > 0 || s.newQuarantines.length > 0 || s.violations.length > 0),
   );
   if (values.json === true) {
     process.stdout.write(`${JSON.stringify({ clockSec, sweeps, negativeSelfTest: "passed" }, null, 2)}\n`);
@@ -1162,6 +1168,10 @@ async function main(): Promise<void> {
       process.stdout.write(
         `${s.name}: mutated=${s.mutatedAssets}${routeDetail} checked=${s.checkedAssets} scoreRises=${s.scoreRises.length} preCapRises=${s.preCapRises.length} inheritableRises=${s.inheritableRises.length} newQuarantines=${s.newQuarantines.length} violations=${s.violations.length}${s.baselineWitnesses === undefined ? "" : ` baselineWitnesses=${s.baselineWitnesses} moved=${s.movedAssets}`}${s.advisory ? " advisory" : ""}\n`,
       );
+      if (s.vacuity) process.stdout.write(`  vacuous: ${s.vacuity}\n`);
+      if (s.retainedLenderCeilings !== undefined) {
+        process.stdout.write(`  expired lender books retained as downward-only ceilings: ${s.retainedLenderCeilings}/${s.mutatedAssets}\n`);
+      }
       for (const pillar of s.pillarRises ? V9_QUALITY_PILLARS : []) {
         const rises = s.pillarRises![pillar];
         process.stdout.write(`  ${pillar}Rises=${rises.length}${rises.length > 0 ? `: ${rises.slice(0, 15).join(", ")}` : ""}\n`);
@@ -1179,7 +1189,7 @@ async function main(): Promise<void> {
   }
   if (failures.length > 0) {
     throw new Error(
-      `V9 monotonicity sweep failed in ${failures.map((f) => f.name).join(", ")}`,
+      `V9 monotonicity sweep failed in ${failures.map((f) => f.vacuity ? `${f.name} (${f.vacuity})` : f.name).join(", ")}`,
     );
   }
 }
@@ -1255,7 +1265,7 @@ async function runSweeps(
     baseline,
     withoutClearance,
   );
-  if (clearanceLoss.mutatedAssets === 0) throw new Error("Incident-clearance sweep found no current clearance");
+  if (!clearanceLoss.mutatedAssets) clearanceLoss.vacuity = "no-current-clearance";
   const partitionQuarantines = new Set(withoutClearance.quarantines
     .filter((row) => row.message.includes("economic-partition-missing")).map((row) => row.assetId));
   clearanceLoss.failClosedQuarantines = clearanceLoss.newQuarantines.filter((id) => partitionQuarantines.has(id));
@@ -1301,9 +1311,10 @@ async function runSweeps(
       name: string, before: Awaited<ReturnType<typeof runCandidate>>,
       { metaById, mutatedCount }: ReturnType<typeof cloneMetaMap>, reviews?: Parameters<typeof runCandidateOnInput>[3],
     ) => {
-      if (mutatedCount === 0) throw new Error(`${name} sweep found nothing to lapse`);
       const after = await runCandidateOnInput(input, metaById, true, reviews);
-      sweeps.push(summarizeSweep(name, mutatedCount, before, after));
+      const result = summarizeSweep(name, mutatedCount, before, after);
+      if (!mutatedCount) result.vacuity = "no-review-to-lapse";
+      sweeps.push(result);
       return after;
     };
     const inDate = await runCandidateOnInput(input, inOrder);
@@ -1337,8 +1348,9 @@ async function runSweeps(
       .map((asset) => [asset.assetId, asset.reserveExposures.filter((row) => row.assetClass !== null).length]));
     const rowsAfter = classifiedRows(unclassified);
     const lost = [...classifiedRows(classified)].filter(([assetId, rows]) => (rowsAfter.get(assetId) ?? rows) < rows).length;
-    if (lost === 0) throw new Error("reserve-classification-lapse sweep lost no reviewed classification");
-    sweeps.push(summarizeSweep("reserve-classification-lapse", lost, classified, unclassified));
+    const result = summarizeSweep("reserve-classification-lapse", lost, classified, unclassified);
+    if (!lost) result.vacuity = "no-classification-lost";
+    sweeps.push(result);
   }
 
   // Sweep 2: Whole-profile bridge retirement tombstone across all assets with bridgeRouteRisk
@@ -1579,9 +1591,9 @@ async function runSweeps(
       oracleRisk?.reviewedAt && (oracleRisk.branchApplicability || oracleRisk.paths?.some(path => path.applicability)),
     ).length;
     const name = `oracle-${scope}-expiry`;
-    if (!count) throw new Error(`${name} found no reviewed profiles`);
     const candidate = await runCandidate(lapse.metaById);
     const result = summarizeSweep(name, count, oracleBaseline, candidate);
+    if (!count) result.vacuity = "no-reviewed-profiles";
     for (const asset of candidate.evaluatedSet.assets) {
       const prior = controlBefore.get(asset.assetId);
       const next = asset.scoreInput.pillars.control.score;

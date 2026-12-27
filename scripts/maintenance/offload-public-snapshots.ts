@@ -57,6 +57,7 @@ const MODE_OPTIONS: Record<string, readonly string[]> = {
 };
 /** `hex()` doubles the stored bytes and D1 rejects any single column value above 2,000,000 bytes (#2409). */
 const INLINE_PAYLOAD_CHUNK_BYTES = 500_000;
+const RESTORE_RECEIPT_VERSION = 2;
 const RESTORE_RECEIPT_KIND = "public-snapshot-archive-restore";
 const RESTORE_RECEIPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const USAGE = `Usage: npx tsx scripts/maintenance/offload-public-snapshots.ts <mode> [options]
@@ -433,7 +434,7 @@ function validateRestoreReceipt(receipt: Record<string, unknown>, rows: readonly
   const restored = Array.isArray(receipt.restored) ? receipt.restored : [];
   const verifiedAtMs = Date.parse(String(receipt.verifiedAt ?? ""));
   if (
-    receipt.schemaVersion !== 1
+    receipt.schemaVersion !== RESTORE_RECEIPT_VERSION
     || receipt.kind !== RESTORE_RECEIPT_KIND
     || receipt.parity !== true
     || !Number.isFinite(verifiedAtMs)
@@ -566,7 +567,7 @@ async function runVerify(values: Record<string, unknown>, deps: OffloadSnapshotD
   writeOutput(deps, result);
 }
 
-function createScratchTables(sqlite: DatabaseSync): void {
+export function createScratchTables(sqlite: DatabaseSync): void {
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS public_snapshots (
       snapshot_date TEXT PRIMARY KEY,
@@ -589,17 +590,6 @@ function createScratchTables(sqlite: DatabaseSync): void {
       archived_at INTEGER NOT NULL
     );
   `);
-}
-
-function dayResponseDigest(payload: Buffer): { dayEtag: string; coinEtagDigest: string } {
-  const envelope = JSON.parse(payload.toString("utf8")) as { stablecoins?: Array<{ id?: unknown }> };
-  const ids = Array.isArray(envelope.stablecoins)
-    ? envelope.stablecoins.map((coin) => coin?.id).filter((id): id is string => typeof id === "string").sort()
-    : [];
-  return {
-    dayEtag: sha256Hex(payload),
-    coinEtagDigest: sha256Hex(JSON.stringify(ids)),
-  };
 }
 
 async function runRestore(values: Record<string, unknown>, deps: OffloadSnapshotDeps): Promise<void> {
@@ -625,7 +615,7 @@ async function runRestore(values: Record<string, unknown>, deps: OffloadSnapshot
       FROM public_snapshots WHERE snapshot_date = ?`);
     const archivedAt = Math.floor((deps.now ?? (() => new Date()))().getTime() / 1000);
     for (const row of pointers) {
-      const { compressed, inflated } = await readVerifiedArchive(r2, row);
+      const { compressed } = await readVerifiedArchive(r2, row);
       insertInline.run(
         row.snapshot_date,
         compressed,
@@ -676,15 +666,6 @@ async function runRestore(values: Record<string, unknown>, deps: OffloadSnapshot
         ) {
           throw new Error(`restore-source-parity-drift:${row.snapshot_date}`);
         }
-        const sourceDigest = dayResponseDigest(inflateAndVerifyArchiveRow(row, sourceBytes));
-        const restoredDigest = dayResponseDigest(Buffer.from(gunzipSync(restoredBytes, {
-          maxOutputLength: PUBLIC_SNAPSHOT_ARCHIVE_MAX_INFLATED_BYTES,
-        })));
-        if (sourceDigest.dayEtag !== restoredDigest.dayEtag || sourceDigest.coinEtagDigest !== restoredDigest.coinEtagDigest) {
-          throw new Error(`restore-response-parity-drift:${row.snapshot_date}`);
-        }
-      } else if (sha256Hex(inflated) !== row.content_hash) {
-        throw new Error(`restore-content-hash-drift:${row.snapshot_date}`);
       }
       restoredDates.push(row.snapshot_date);
       restoredEntries.push({
@@ -693,26 +674,17 @@ async function runRestore(values: Record<string, unknown>, deps: OffloadSnapshot
         manifestSha256: row.manifest_sha256,
       });
     }
-    const expectedOrder = [...restoredDates].sort().reverse();
-    const restoredDatesFromDb = (sqlite.prepare(
-      "SELECT snapshot_date FROM public_snapshots ORDER BY snapshot_date DESC",
-    ).all() as Array<{ snapshot_date: string }>).map((row) => row.snapshot_date);
-    if (JSON.stringify(restoredDatesFromDb) !== JSON.stringify(expectedOrder)) {
-      throw new Error("restore-pagination-order-drift");
-    }
-    const countBoundary = sqlite.prepare(
-      "SELECT COUNT(*) AS count FROM public_snapshots WHERE snapshot_date < ?",
-    );
-    for (const date of expectedOrder) {
-      const expectedCount = expectedOrder.filter((candidate) => candidate < date).length;
-      const row = countBoundary.get(date) as { count: number };
-      if (Number(row.count) !== expectedCount) throw new Error(`restore-pagination-boundary-drift:${date}`);
-    }
+    if (!pointers.length) throw new Error("restore-empty-selection");
+    // The adapter is checked under the Worker tsconfig, which owns the D1/R2 globals.
+    const { verifySnapshotReaders }: {
+      verifySnapshotReaders(path: string, rows: readonly PublicSnapshotArchiveRow[]): Promise<void>;
+    } = await import(new URL("../../worker/scripts/lib/public-snapshot-parity.ts", import.meta.url).href);
+    await verifySnapshotReaders(resolve(process.cwd(), sqlitePath!), pointers);
   } finally {
     sqlite.close();
   }
   const result = {
-    schemaVersion: 1,
+    schemaVersion: RESTORE_RECEIPT_VERSION,
     kind: RESTORE_RECEIPT_KIND,
     mode: "restore",
     sqlitePath: resolve(process.cwd(), sqlitePath!),
@@ -885,10 +857,30 @@ async function runDeleteInline(values: Record<string, unknown>, deps: OffloadSna
       }
     }
     const batchDates = batch.map((row) => row.snapshot_date);
-    // Operator-gated batch delete of 1..5 validated snapshot_date primary keys (8 MiB cap, 50 rows/window).
-    // SAFETY: batchDates are validated calendar dates escaped by sqlString and batchDates.length is a bounded integer (1..5); table/column names are constants.
-    const dateList = batchDates.map((date) => sqlString(date)).join(", ");
-    const deleteSql = `DELETE FROM public_snapshots WHERE snapshot_date IN (SELECT snapshot_date FROM public_snapshots WHERE snapshot_date IN (${dateList}) ORDER BY snapshot_date LIMIT ${batchDates.length})`;
+    // Recheck the whole batch in the DELETE statement. A changed or missing
+    // pointer or inline row must retain every remaining copy in the batch.
+    // Wrangler accepts SQL files without parameter bindings. Supply one
+    // escaped JSON value, keeping every column name and predicate static.
+    const expected = sqlString(JSON.stringify(batch));
+    const deleteSql = `DELETE FROM public_snapshots WHERE snapshot_date IN (
+      WITH expected AS (SELECT value FROM json_each(${expected})),
+      verified AS MATERIALIZED (
+        SELECT s.snapshot_date FROM expected e
+        JOIN public_snapshot_archive a ON a.snapshot_date = e.value ->> 'snapshot_date'
+        JOIN public_snapshots s USING (snapshot_date, methodology_versions, content_hash, byte_size, created_at)
+        WHERE a.methodology_versions = e.value ->> 'archive_methodology_versions'
+          AND a.content_hash = e.value ->> 'archive_content_hash'
+          AND a.byte_size = e.value ->> 'archive_byte_size'
+          AND a.created_at = e.value ->> 'archive_created_at'
+          AND a.compressed_sha256 = e.value ->> 'compressed_sha256'
+          AND a.compressed_byte_size = e.value ->> 'compressed_byte_size'
+          AND a.object_key = e.value ->> 'object_key'
+          AND a.manifest_sha256 = e.value ->> 'manifest_sha256'
+          AND length(s.payload_gz) = a.compressed_byte_size
+      )
+      SELECT snapshot_date FROM verified WHERE (SELECT COUNT(*) FROM verified) = (SELECT COUNT(*) FROM expected)
+      LIMIT (SELECT COUNT(*) FROM expected)
+    )`;
     await Promise.resolve(d1.executeStatements([deleteSql], "public-snapshot-delete-inline"));
     const remaining = selectRows<{ snapshot_date: string }>(d1, `SELECT snapshot_date FROM public_snapshots
       WHERE snapshot_date IN (${batchDates.map((date) => sqlString(date)).join(", ")})`);
