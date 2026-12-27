@@ -14,8 +14,8 @@ import {
 import { formatDeviationBps, formatLongDate } from "@shared/lib/format";
 import { DepegEventSchema, DepegEventStoredSnapshotSchema } from "@shared/types/peg";
 import { classifyDepegClosure, type DepegClosureInput } from "@shared/lib/depeg-closure";
+import { buildNoindexDepegEventSlugs } from "@/lib/depeg-event-noindex";
 import {
-  buildNoindexDepegEventSlugs,
   DEPEG_ARCHIVE_EPOCH_SECONDS,
   hasDedicatedDepegEventPage,
   isLowConfidenceDepegEvent,

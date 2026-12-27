@@ -76,7 +76,7 @@ import { UPCOMING_LAUNCH_PHASE_VALUES, type UpcomingLaunchPhase } from "@shared/
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { getApiCoverageFacts } from "../../src/app/api/api-landing-data";
 import { COVERAGE_FAQ_ITEMS } from "../../src/app/coverage/coverage-faq";
-import { getDepegEditorial } from "../../src/app/depeg/[event]/editorials";
+import { getDepegEditorial } from "../../src/lib/depeg-event-editorials";
 import {
   MINI_APP_FEATURES,
   TELEGRAM_ACTIONS,
