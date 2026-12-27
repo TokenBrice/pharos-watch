@@ -6,7 +6,7 @@ import {
   deterministicRadiusOffset,
   distributeAngles,
 } from "@/lib/dews-radar-utils";
-import { DEWS_THREAT_BANDS, type ThreatBand } from "@shared/lib/classification/risk";
+import { DEWS_THREAT_BANDS, isDewsAlertBand, isThreatBand, type ThreatBand } from "@shared/lib/classification/risk";
 
 
 export const CX = 280;
@@ -73,6 +73,7 @@ export interface DewsAggregateFreshnessLike {
 
 export interface DewsSummaryViewModel {
   totalCount: number;
+  unknownCount: number;
   elevated: ElevatedCoin[];
   calmDots: CalmDot[];
   bandCounts: BandCounts;
@@ -175,7 +176,7 @@ function applyAlertPlusAngularRepulsion(nodes: RepulsionNode[]): void {
 }
 
 function computePositions(
-  signals: Record<string, { score: number; band: string }>,
+  signals: ReadonlyArray<AdmittedSignal>,
   logos: Record<string, string> | undefined,
   mcapById?: ReadonlyMap<string, number | null>,
 ): ElevatedCoin[] {
@@ -186,10 +187,8 @@ function computePositions(
     DANGER: [],
   };
 
-  for (const [id, entry] of Object.entries(signals)) {
-    if (entry.band === "CALM") continue;
-    const b = entry.band as ElevatedBand;
-    if (byBand[b]) byBand[b].push({ id, score: entry.score });
+  for (const { id, band, entry } of signals) {
+    if (band !== "CALM") byBand[band].push({ id, score: entry.score });
   }
 
   const result: ElevatedCoin[] = [];
@@ -239,8 +238,8 @@ function computePositions(
   return result;
 }
 
-function computeCalmDots(signals: Record<string, { score: number; band: string }>): CalmDot[] {
-  const calmIds = Object.keys(signals).filter((id) => signals[id].band === "CALM");
+function computeCalmDots(signals: readonly AdmittedSignal[]): CalmDot[] {
+  const calmIds = signals.filter(({ band }) => band === "CALM").map(({ id }) => id);
   const angles = distributeAngles(calmIds.length);
   return calmIds.map((id, i) => {
     const r = CALM_INNER_R + deterministicRadiusOffset(id, CALM_ZONE_WIDTH);
@@ -252,22 +251,30 @@ function computeCalmDots(signals: Record<string, { score: number; band: string }
   });
 }
 
-export function computeBandCounts(signals: Record<string, { score: number; band: string }>): BandCounts {
-  const counts: BandCounts = {
-    CALM: 0,
-    WATCH: 0,
-    ALERT: 0,
-    WARNING: 0,
-    DANGER: 0,
-  };
+type AdmittedSignal<T = { score: number }> = { id: string; band: ThreatBand; entry: T };
 
-  for (const { band } of Object.values(signals)) {
-    if (band in counts) {
-      counts[band as ThreatBand] += 1;
+/** Scope first. Unrecognized wire bands cannot substantiate a zero-alert count. */
+export function collectDewsCensus<T extends { band: string }>(
+  signals: Record<string, T>,
+  allowedIds?: ReadonlySet<string>,
+) {
+  const admitted: AdmittedSignal<T>[] = [];
+  const alerts: AdmittedSignal<T>[] = [];
+  const bandCounts: BandCounts = { CALM: 0, WATCH: 0, ALERT: 0, WARNING: 0, DANGER: 0 };
+  let unknownCount = 0;
+  for (const [id, entry] of Object.entries(signals)) {
+    if (allowedIds && !allowedIds.has(id)) continue;
+    if (!isThreatBand(entry.band)) {
+      unknownCount++;
+      continue;
     }
+    const signal = { id, band: entry.band, entry };
+    admitted.push(signal);
+    bandCounts[entry.band]++;
+    if (isDewsAlertBand(entry.band)) alerts.push(signal);
   }
-
-  return counts;
+  const alertCount = admitted.length && !unknownCount ? alerts.length : null;
+  return { admitted, alerts, bandCounts, unknownCount, alertCount };
 }
 
 export function resolveRadarClick(
@@ -290,13 +297,15 @@ export function buildDewsSummaryViewModel(
   logos: Record<string, string> | undefined,
   mcapById?: ReadonlyMap<string, number | null>,
 ): DewsSummaryViewModel {
-  const elevated = computePositions(data.signals, logos, mcapById);
+  const { admitted, bandCounts, unknownCount } = collectDewsCensus(data.signals);
+  const elevated = computePositions(admitted, logos, mcapById);
 
   return {
-    totalCount: Object.keys(data.signals).length,
+    totalCount: admitted.length,
+    unknownCount,
     elevated,
-    calmDots: computeCalmDots(data.signals),
-    bandCounts: computeBandCounts(data.signals),
+    calmDots: computeCalmDots(admitted),
+    bandCounts,
     highest: highestBand(elevated.map((coin) => coin.band)),
     updatedAtLabel: new Date(data.updatedAt * 1000).toLocaleString(undefined, {
       month: "short",

@@ -142,6 +142,8 @@ These cohorts differ whenever observations or coverage are missing. Label live
 deviation aggregates "with live peg status" and catalog metrics "of the peg catalog";
 do not imply the active count requires a current price.
 
+The alert queue and headline admit recognized bands within the peg catalog. A zero requires at least one such row and no unrecognized band in scope. The radar applies the same check across the full feed, counting only plotted observations and disclosing excluded bands.
+
 Two eligibility caveats:
 
 - Because calm radar marks are anonymous positions, a coin in a confirmed depeg that is still CALM on

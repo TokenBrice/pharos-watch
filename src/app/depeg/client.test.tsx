@@ -313,10 +313,10 @@ describe("DepegClient", () => {
     }
   });
 
-  it("preserves observed zero pending and DEWS counts from successful empty sources", () => {
-    mountDepegRoute();
+  it("distinguishes zero pending from no tracked DEWS observations", () => {
+    mountDepegRoute({ signals: { signals: { other: { band: "CALM" } } } });
     expect(heroEl().dataset.pending).toBe("0");
-    expect(heroEl().dataset.alerts).toBe("0");
+    expect(heroEl().dataset.alerts).toBe("null");
   });
 
   it("scopes board filters to the board while global figures stay route-wide", async () => {

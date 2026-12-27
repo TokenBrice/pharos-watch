@@ -430,7 +430,7 @@ function DEWSRadar({
       viewBox="0 0 560 500"
       width="100%"
       style={{ maxHeight }}
-      aria-label={`DEWS radar: ${elevated.length === 0 ? "all coins calm" : `${elevated.length} elevated, highest: ${highest}. Use arrow keys to navigate elevated coins.`}`}
+      aria-label={`DEWS radar: ${elevated.length === 0 ? "all displayed coins calm" : `${elevated.length} elevated, highest: ${highest}. Use arrow keys to navigate elevated coins.`}`}
       aria-describedby={liveMessageId}
       // group, not img: the radar contains focusable role="button" blips, and
       // interactive descendants inside an img role are invalid (axe
@@ -625,7 +625,7 @@ export function DEWSRadarPanel({ logos, className, activeDepegIds, maxHeight = 4
   const haloCount = activeDepegIds
     ? viewModel?.elevated.filter((coin) => activeDepegIds.has(coin.id)).length ?? 0
     : 0;
-  const radar = viewModel ? (
+  const radar = viewModel?.totalCount ? (
     <DEWSRadar
       elevated={viewModel.elevated}
       calmDots={viewModel.calmDots}
@@ -637,7 +637,14 @@ export function DEWSRadarPanel({ logos, className, activeDepegIds, maxHeight = 4
     />
   ) : null;
   const legend = viewModel ? (
-    <DEWSLegend bandCounts={viewModel.bandCounts} updatedAtLabel={viewModel.updatedAtLabel} activeDepegCount={haloCount} />
+    <>
+      {viewModel.totalCount > 0 && (
+        <DEWSLegend bandCounts={viewModel.bandCounts} updatedAtLabel={viewModel.updatedAtLabel} activeDepegCount={haloCount} />
+      )}
+      {viewModel.unknownCount > 0 && (
+        <p className="pharos-empty-note">Unrecognized DEWS bands excluded from radar: {viewModel.unknownCount}</p>
+      )}
+    </>
   ) : null;
 
   if (reserveSpace || reserveLegend) {
