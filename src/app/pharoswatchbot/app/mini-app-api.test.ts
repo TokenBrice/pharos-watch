@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   TELEGRAM_MINI_APP_CATALOG_VERSION,
@@ -153,15 +154,15 @@ const baseScreenProps = { state, nowSec: 0, canEdit: true, busy: false, pendingO
 describe("Mini App NAV peg labels", () => {
   it("renders the catalog peg label on a coin screen instead of the raw peg code", () => {
     render(createElement(CoinScreen, { ...baseScreenProps, coinId: NAV_COIN.stablecoinId, webApp: null, onRemove: () => {} }));
-    expect(screen.getByText(/USDe NAV/)).toBeTruthy();
-    expect(screen.queryByText(/USD peg/)).toBeNull();
+    expectText(/USDe NAV/);
+    expectNoText(/USD peg/);
   });
 
   it("renders the catalog peg label in Add coins search rows", () => {
     render(createElement(AddCoinsScreen, { ...baseScreenProps, onApply: async () => true, onDone: () => {} }));
     fireEvent.change(screen.getByLabelText("Search stablecoins"), { target: { value: "susde" } });
-    expect(screen.getByText(/USDe NAV/)).toBeTruthy();
-    expect(screen.queryByText(/USD peg/)).toBeNull();
+    expectText(/USDe NAV/);
+    expectNoText(/USD peg/);
   });
 });
 

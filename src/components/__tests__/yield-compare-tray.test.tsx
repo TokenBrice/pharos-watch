@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectText } from "@/test-utils/frontend";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
@@ -41,7 +42,7 @@ describe("YieldCompareTray", () => {
     const onOpenDrawer = vi.fn();
     render(<YieldCompareTray rows={rows} logos={{}} onOpenDrawer={onOpenDrawer} />);
 
-    expect(screen.getByText("1 selected")).toBeTruthy();
+    expectText("1 selected");
     const compareButton = screen.getByRole("button", {
       name: "Select at least 2 coins to compare",
     });
@@ -56,7 +57,7 @@ describe("YieldCompareTray", () => {
     const onOpenDrawer = vi.fn();
     render(<YieldCompareTray rows={rows} logos={{}} onOpenDrawer={onOpenDrawer} />);
 
-    expect(screen.getByText("2 selected")).toBeTruthy();
+    expectText("2 selected");
     const compareButton = screen.getByRole("button", { name: "Open compare drawer" });
     expect((compareButton as HTMLButtonElement).disabled).toBe(false);
 

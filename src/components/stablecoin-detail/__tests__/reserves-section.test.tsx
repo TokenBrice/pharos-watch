@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
+import { expectNoLabel, expectNoRole, cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { ReserveResult } from "@shared/lib/reserve-templates";
 import { ReservesSection, type ReservesSectionProps } from "../reserves-section";
@@ -60,7 +60,7 @@ const renderSection = (props: Partial<ReservesSectionProps> = {}) => render(sect
 const figureLabel = () => screen.getByRole("figure").getAttribute("aria-label");
 const expectText = (text: string) => expect(screen.getByText(text)).toBeDefined();
 const expectNoText = (text: string | RegExp) => expect(screen.queryByText(text)).toBeNull();
-const expectNoFacts = () => expect(screen.queryByRole("group", { name: "Reserve facts" })).toBeNull();
+const expectNoFacts = () => expectNoRole("group", { name: "Reserve facts" });
 const feedDisclosure = () => screen.getByText("Live reserve feed").closest("details")!;
 const rankedList = () => within(screen.getByRole("list", { name: "Reserve composition, largest first" }));
 const findProvenanceFold = (container: HTMLElement, url: string) =>
@@ -96,7 +96,7 @@ describe("ReservesSection", () => {
     const { coin, container, lookThrough } = renderReviewedCoin(id, true);
     expect(lookThrough).toBeNull();
     expectNoText(/Highly liquid|Liquid ≤ 1 day/);
-    expect(screen.queryByLabelText("Liquidity horizon ladder")).toBeNull();
+    expectNoLabel("Liquidity horizon ladder");
     expect(container.textContent).not.toContain("100% convertible within one day");
     expect(figureLabel()).toContain("Contextual reserve slices");
     expect(container.textContent).toContain(coin.reserves![0]!.name);
@@ -130,7 +130,7 @@ describe("ReservesSection", () => {
     expect(rankedList().getAllByRole("listitem").map((r) => r.textContent)).toEqual([
       "U.S. Treasury billsVery low risk · Treasury bills80.0%", "Bank depositsVery low risk · Bank deposits20.0%",
     ]);
-    expect(screen.queryByLabelText("Reserve risk tiers")).toBeNull();
+    expectNoLabel("Reserve risk tiers");
     expectNoFacts();
     expectNoText(/Top position|As of/);
     expectText("Composition as of 2026-06-30");
@@ -297,11 +297,11 @@ describe("ReservesSection", () => {
 
       rerender(section({ lookThrough: LOOK_THROUGH }));
       expect(figureLabel()).toBe(REVIEWED_LABEL);
-      expect(screen.queryByRole("link", { name: "PAR" })).toBeNull();
+      expectNoRole("link", { name: "PAR" });
 
       rerender(wrapper({ slices: [{ ...LOOK_THROUGH.slices[0]!, pct: 0 }] }));
       expect(figureLabel()).toContain("PAR staking vault shares 100%");
-      expect(screen.queryByRole("link", { name: "PAR" })).toBeNull();
+      expectNoRole("link", { name: "PAR" });
     });
 
     it("never prints a wrapper's single-slice chip or liquidity facts over the parent basket", () => {
@@ -330,12 +330,12 @@ describe("ReservesSection", () => {
       expectText("Reviewed 2026-08-08");
       expect(screen.getByRole("button", { name: "Issuer totals · checked 2026-12-12" })).toBeDefined();
       expect(feedDisclosure().textContent).toContain("does not measure the mix");
-      expect(screen.queryByLabelText("Live reserve feed composition")).toBeNull();
+      expectNoLabel("Live reserve feed composition");
     });
 
     it("keeps source-age stale feed out of header, shows chip, and keeps live composition in a dated disclosure", () => {
       const { container } = renderSection({ reserves: STALE_USDC });
-      expect(screen.queryByRole("button", { name: /Reserve feed stale/ })).toBeNull();
+      expectNoRole("button", { name: /Reserve feed stale/ });
       expect(container.querySelector("details#reserve-feed-status")).toBeNull();
       expect(container.textContent).not.toMatch(/Validation failed|1066290|604800|RESERVE EVIDENCE/);
       expect(screen.getByRole("button", { name: "Attestation · checked 2023-11-14" })).toBeDefined();
@@ -364,7 +364,7 @@ describe("ReservesSection", () => {
 
     it("handles retained refetch errors, first-fetch failure retry, and empty unreviewed failure", () => {
       const { unmount } = renderSection({ reserves: makeReserves({ mode: "curated-fallback" }), reserveFetchError: new Error("boom") });
-      expect(screen.queryByRole("button", { name: "Live reserve feed unavailable" })).toBeNull();
+      expectNoRole("button", { name: "Live reserve feed unavailable" });
       unmount();
 
       const onRetry = vi.fn();
@@ -389,7 +389,7 @@ describe("ReservesSection", () => {
       reserves: makeReserves({ metadata: { sourceTimestamp: SOURCE_TIMESTAMP }, reserves: [{ name: "GhoDirectFacilitator GSM Arbitrum", pct: 60, risk: "high", issuerOrObligor: "Aave DAO Arbitrum GHO Reserve and remote GSM" }, { name: "Cash", pct: 40, risk: "very-low" }] }),
     });
     expectText("No reviewed reserve composition yet.");
-    expect(screen.queryByRole("figure")).toBeNull();
+    expectNoRole("figure");
     expectNoFacts();
     const disclosure = feedDisclosure();
     expect(disclosure.textContent).toContain("Source as of 2026-09-24");

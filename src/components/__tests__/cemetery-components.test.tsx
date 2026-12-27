@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { useEffect } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
@@ -101,7 +102,7 @@ describe("CemeteryHero", () => {
 
   it("exposes the interactive whisper and Find a coin jump link in the hero", () => {
     renderHero();
-    expect(screen.getByText("Click any stone for its obituary · click a cause sign to zoom")).toBeTruthy();
+    expectText("Click any stone for its obituary · click a cause sign to zoom");
     expect(screen.getByRole("link", { name: /Find a coin/ }).getAttribute("href")).toBe("#register");
   });
 
@@ -147,7 +148,7 @@ describe("CemeteryKeyFacts", () => {
 
   it("renders the four figures and sub-lines from the stats", () => {
     const { container } = renderFacts();
-    expect(screen.getByRole("heading", { level: 2, name: "Key facts" })).toBeTruthy();
+    expectRole("heading", { level: 2, name: "Key facts" });
     expect(Array.from(container.querySelectorAll("dt"), (dt) => dt.textContent)).toEqual(["12 months to Aug 2026", "Held by two coins", "Median peak", "Tracked before death"]);
     for (const [label, headline, detail] of [
       ["12 months to Aug 2026", "39", "20 of these were coins Pharos tracked live (2 in the prior 12 months). Curated records: 19 vs 18."],
@@ -161,8 +162,8 @@ describe("CemeteryKeyFacts", () => {
 
   it("names the recorded-peak cohort behind the median, not the whole death population", () => {
     renderFacts(buildCemeteryStats([...RECORDED_DEATHS, { id: "c", name: "Coin C", symbol: "CCC", causeOfDeath: "abandoned", deathDate: "2025-01", peakMcap: undefined, pegCurrency: "USD" }]));
-    expect(screen.getByText("Half of the 2 records with a recorded peak peaked below this. 0 peaked at $1B or more.")).toBeTruthy();
-    expect(screen.queryByText(/Half of the recorded deaths/)).toBeNull();
+    expectText("Half of the 2 records with a recorded peak peaked below this. 0 peaked at $1B or more.");
+    expectNoText(/Half of the recorded deaths/);
   });
 
   it("hides the top-two cell when fewer than two peaks are recorded", () => {

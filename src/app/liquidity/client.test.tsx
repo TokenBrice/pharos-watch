@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectRole } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -131,16 +132,16 @@ describe("LiquidityClient bidirectional route filtering and triage", () => {
     fireEvent.click(screen.getByTestId("protocol-door-curve"));
     const chip = screen.getByTestId("active-route-filter-chip");
     expect(chip.textContent).toContain("Curve");
-    expect(screen.getByRole("link", { name: `Open ${curveCoin.symbol} liquidity detail` })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: `Open ${fluidCoin.symbol} liquidity detail` })).toBeNull();
+    expectRole("link", { name: `Open ${curveCoin.symbol} liquidity detail` });
+    expectNoRole("link", { name: `Open ${fluidCoin.symbol} liquidity detail` });
 
     fireEvent.click(chip);
     expect(screen.queryByTestId("active-route-filter-chip")).toBeNull();
-    expect(screen.getByRole("link", { name: `Open ${fluidCoin.symbol} liquidity detail` })).toBeTruthy();
+    expectRole("link", { name: `Open ${fluidCoin.symbol} liquidity detail` });
 
     fireEvent.click(screen.getByRole("button", { name: "Thin exit" }));
-    expect(screen.getByRole("link", { name: `Open ${fluidCoin.symbol} liquidity detail` })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: `Open ${curveCoin.symbol} liquidity detail` })).toBeNull();
+    expectRole("link", { name: `Open ${fluidCoin.symbol} liquidity detail` });
+    expectNoRole("link", { name: `Open ${curveCoin.symbol} liquidity detail` });
   });
 
   it("stamps mixed-source export asOfISO with the oldest producer clock or unknown when incomplete", () => {

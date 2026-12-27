@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { SelectorInput } from "@shared/lib/selector";
 import {
-  cleanupFrontendTest,
+  expectNoRole, expectNoText, expectText, cleanupFrontendTest,
   createNextLinkMock,
   installMatchMediaMock,
   resetBrowserStorage,
@@ -154,7 +154,7 @@ function renderTrading(perInputStaleness: NonNullable<Rec["perInputStaleness"]>)
 async function pickSameDay(step: string) {
   fireEvent.click(screen.getByLabelText(/Same day/i));
   expect(window.location.search).toContain(step);
-  expect(screen.queryByText(/in scope USD stablecoins/i)).toBeNull();
+  expectNoText(/in scope USD stablecoins/i);
 
   fireEvent.click(screen.getByRole("button", { name: /See my shortlist/i }));
   expect(await screen.findByText(/in scope USD stablecoins/i)).toBeTruthy();
@@ -223,7 +223,7 @@ describe("SelectorClient — state machine", () => {
       act(() => pane.mock.lastCall![0].onRelax("depegTolerance"));
       await act(async () => { finish(); await response; });
       expect(writeText).not.toHaveBeenCalled();
-      expect(screen.queryByRole("alert")).toBeNull();
+      expectNoRole("alert");
       expect(screen.getByRole("button", { name: /Copy share link/i })).toHaveProperty("disabled", false);
     } finally {
       pane.mockRestore();
@@ -257,7 +257,7 @@ describe("SelectorClient — state machine", () => {
     }));
     renderAt(treasuryResult);
     expect(await screen.findByText("/subscribe dews, depeg, safety safe-fallback")).toBeTruthy();
-    expect(screen.queryByText(/all depeg-step 100 usd-top25/)).toBeNull();
+    expectNoText(/all depeg-step 100 usd-top25/);
   });
 
   it("copies both canonical DUSD targets without collapsing the shortlist to their shared ticker", async () => {
@@ -286,9 +286,9 @@ describe("SelectorClient — state machine", () => {
     }));
     renderAt(treasuryResult);
     expect(await screen.findByText(/Near misses \/ why not shown/i)).toBeTruthy();
-    expect(screen.getByText(/NEAR/)).toBeTruthy();
-    expect(screen.getByText(/missed on liquidity/i)).toBeTruthy();
-    expect(screen.getByText(/Hypothetical score 74.5/i)).toBeTruthy();
+    expectText(/NEAR/);
+    expectText(/missed on liquidity/i);
+    expectText(/Hypothetical score 74.5/i);
   });
 
   it("does not advance desktop depeg, venue, or exit choices until Next", async () => {
@@ -302,7 +302,7 @@ describe("SelectorClient — state machine", () => {
 
     fireEvent.click(screen.getByLabelText(/Regulated custody/i));
     expect(window.location.search).toContain("step=5");
-    expect(screen.queryByText(/how fast do you need to be out/i)).toBeNull();
+    expectNoText(/how fast do you need to be out/i);
 
     fireEvent.click(screen.getByRole("button", { name: /Next/i }));
     expect((await screen.findAllByText(/how fast do you need to be out/i)).length).toBeGreaterThan(0);
@@ -330,7 +330,7 @@ describe("SelectorClient — state machine", () => {
     renderTrading(staleness);
     const copy = await screen.findByRole("button", { name: /Copy share link/i });
     expect(copy.hasAttribute("disabled")).toBe(disabled);
-    if (expectBanner) expect(screen.getByText(/share-link freshness limit/i)).toBeTruthy();
+    if (expectBanner) expectText(/share-link freshness limit/i);
   });
 
   it("jumps directly to an answer step from result edit chips and clears snapshot state", async () => {
@@ -405,8 +405,8 @@ describe("SelectorClient — snapshot recall", () => {
     renderAt(savedSnapshot);
 
     expect((await screen.findAllByText(/Shortlist/i)).length).toBeGreaterThan(0);
-    expect(screen.getByText("USDC")).toBeTruthy();
-    expect(screen.getByText(/Showing snapshot/i)).toBeTruthy();
+    expectText("USDC");
+    expectText(/Showing snapshot/i);
     expect(fetchMock).toHaveBeenCalledWith(
       "/selector-snapshot/00112233445566778899aabbccddeeff",
       expect.objectContaining({ method: "GET" }),
@@ -418,8 +418,8 @@ describe("SelectorClient — snapshot recall", () => {
     renderAt(savedSnapshot);
 
     expect(await screen.findByText("Pharos-verified snapshot")).toBeTruthy();
-    expect(screen.getByText(/recomputed this snapshot from canonical source data/i)).toBeTruthy();
-    expect(screen.queryByText("Unverified client snapshot")).toBeNull();
+    expectText(/recomputed this snapshot from canonical source data/i);
+    expectNoText("Unverified client snapshot");
   });
 
   it("shows a snapshot-miss banner when a missing snapshot is recomputed from current data", async () => {
@@ -428,7 +428,7 @@ describe("SelectorClient — snapshot recall", () => {
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
     expect(await screen.findByText(/Original snapshot no longer cached/i)).toBeTruthy();
-    expect(screen.getByText("USDC")).toBeTruthy();
+    expectText("USDC");
   });
 
   it.each(["timestamp", "recommended"])("rejects a corrupt required snapshot field: %s", async (field) => {
@@ -451,8 +451,8 @@ describe("SelectorClient — snapshot recall", () => {
     renderAt(savedSnapshot);
 
     fireEvent.click(await screen.findByRole("button", { name: /Compare to today/i }));
-    expect(screen.getByText(/Showing snapshot/i)).toBeTruthy();
-    expect(screen.getByText(/Current shortlist comparison/i)).toBeTruthy();
+    expectText(/Showing snapshot/i);
+    expectText(/Current shortlist comparison/i);
   });
 
   it("clears the snapshot id when adjusting a frozen result", async () => {
@@ -504,7 +504,7 @@ describe("SelectorClient — Q4 multi-select", () => {
     expect((await screen.findAllByText(/Where will you put it to work/i)).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByLabelText(/Lending and structured opportunities/i));
-    expect(screen.queryByText(/how fast do you need to be out/i)).toBeNull();
+    expectNoText(/how fast do you need to be out/i);
     expect(window.location.search).toContain("step=5");
   });
 

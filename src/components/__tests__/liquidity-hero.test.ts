@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectLabel, expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createElement, type ImgHTMLAttributes } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -100,12 +101,12 @@ describe("LiquidityHero", () => {
     const panel = screen.getByTestId("selected-exit-route-panel");
     expect(panel.textContent).toContain("Exit throat");
     expect(panel.textContent).not.toContain(formatCurrency(10_000));
-    expect(screen.getByLabelText(`Curve protocol door, ${formatCurrency(3_000)}, 30.0% of DEX TVL`)).toBeTruthy();
+    expectLabel(`Curve protocol door, ${formatCurrency(3_000)}, 30.0% of DEX TVL`);
     expect(container.querySelector('image[href="/dexes/curve.png"]')).toBeTruthy();
     expect(screen.getByTestId("chain-lane-ethereum").querySelector("image")?.getAttribute("href"))
       .toBe(resolveCompactLogoSrc("/chains/ethereum.png", 16));
-    expect(screen.queryByText("Open routes")).toBeNull();
-    expect(screen.queryByText("Leading door:")).toBeNull();
+    expectNoText("Open routes");
+    expectNoText("Leading door:");
 
     // The throat carries the protocol crowding, not a second copy of the beam.
     const throat = screen.getByTestId("exit-throat");
@@ -132,7 +133,7 @@ describe("LiquidityHero", () => {
     }));
 
     const panel = screen.getByTestId("selected-exit-route-panel");
-    expect(screen.getByText(/visible minimum at 0% to full width at 75%/)).toBeTruthy();
+    expectText(/visible minimum at 0% to full width at 75%/);
     expect(screen.getByTestId("protocol-door-curve").getAttribute("aria-pressed")).toBe("true");
     fireEvent.focus(screen.getByTestId("chain-lane-ethereum"));
     expect(panel.textContent).toContain("80.0% of depth");
@@ -157,11 +158,11 @@ describe("LiquidityHero", () => {
     const hero = screen.getByRole("group", { name: "Secondary exit depth" });
     expect(hero.querySelector('p.pharos-hero-kpi, p[class*="text-[2.1rem]"]')?.textContent).toBe("—");
     expect(screen.queryByTestId("exit-route-instrument")).toBeNull();
-    expect(screen.getByText(/Exit routes are unavailable/)).toBeTruthy();
+    expectText(/Exit routes are unavailable/);
     unmount();
 
     renderHero({ totalTvl: 0 }, null);
-    expect(screen.getByText(formatCurrency(0))).toBeTruthy();
+    expectText(formatCurrency(0));
   });
 
   it("headlines a partial 24h volume window as an explicit lower bound, never a total", () => {
@@ -176,8 +177,8 @@ describe("LiquidityHero", () => {
     );
     renderHero({ totalVol: null, totalVolAvailability: availability }, null);
 
-    expect(screen.getByText(`≥ ${formatCurrency(1_980_000_000)}`)).toBeTruthy();
-    expect(screen.getByText("Partial lower bound: pools holding 84% of TVL")).toBeTruthy();
+    expectText(`≥ ${formatCurrency(1_980_000_000)}`);
+    expectText("Partial lower bound: pools holding 84% of TVL");
   });
 
   it("labels the 7d change with its basis and keeps the arrow neutral", () => {

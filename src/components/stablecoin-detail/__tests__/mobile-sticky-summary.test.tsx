@@ -5,7 +5,7 @@ import { createRef, type ImgHTMLAttributes, type RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeStablecoin, makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { makeV9Card } from "@/test/fixtures/safety-score-v9";
-import { cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
+import { expectNoRole, expectRole, cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
 
 vi.mock("next/image", () => ({
   default: ({ alt, ...props }: ImgHTMLAttributes<HTMLImageElement>) => <img alt={alt} {...props} />,
@@ -167,8 +167,8 @@ describe("MobileStickySummary", () => {
     trigger.focus();
     fireEvent.touchStart(trigger);
     fireEvent.click(trigger);
-    expect(screen.getByRole("dialog", { name: "Safety Score" })).toBeTruthy();
+    expectRole("dialog", { name: "Safety Score" });
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expectNoRole("dialog");
   });
 });

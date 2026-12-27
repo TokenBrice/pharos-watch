@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { UpcomingPegCoinsSection } from "@/components/taxonomy/peg-hub-sections";
@@ -30,8 +31,8 @@ describe("UpcomingPegCoinsSection", () => {
   it("renders launched-awaiting-data coins below the upcoming grid under their own heading", () => {
     render(<UpcomingPegCoinsSection shortLabel="Euro" entries={entries} />);
 
-    expect(screen.getByRole("heading", { name: "Upcoming Euro stablecoins" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 3, name: "Launched (awaiting tracking)" })).toBeTruthy();
+    expectRole("heading", { name: "Upcoming Euro stablecoins" });
+    expectRole("heading", { level: 3, name: "Launched (awaiting tracking)" });
     expect(screen.getByRole("link", { name: "Alpha (ALP)" }).getAttribute("href")).toBe("/stablecoins/alpha-pre/");
     expect(screen.getByRole("link", { name: "Beta (BET)" }).getAttribute("href")).toBe("/stablecoins/beta-live/");
   });
@@ -39,9 +40,9 @@ describe("UpcomingPegCoinsSection", () => {
   it("omits the upcoming module and its description when every coin has launched", () => {
     render(<UpcomingPegCoinsSection shortLabel="Euro" entries={[entries[1]]} />);
 
-    expect(screen.queryByRole("heading", { name: "Upcoming Euro stablecoins" })).toBeNull();
-    expect(screen.queryByText(/Announced coins Pharos tracks/)).toBeNull();
-    expect(screen.getByRole("heading", { level: 2, name: "Launched (awaiting tracking)" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Beta (BET)" })).toBeTruthy();
+    expectNoRole("heading", { name: "Upcoming Euro stablecoins" });
+    expectNoText(/Announced coins Pharos tracks/);
+    expectRole("heading", { level: 2, name: "Launched (awaiting tracking)" });
+    expectRole("link", { name: "Beta (BET)" });
   });
 });

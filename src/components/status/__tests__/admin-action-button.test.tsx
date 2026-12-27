@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_PATHS, type StatusPageAction } from "@shared/lib/api-endpoints";
@@ -114,7 +115,7 @@ describe("AdminActionButton", () => {
     })]);
     clickBtn("Remediate Blacklist Gaps");
     expect((screen.getByLabelText(/^Dry run/) as HTMLInputElement).checked).toBe(true);
-    for (const t of ["Moderate risk", "Up to one minute", "Review candidate counts.", "Live mode requires chain RPCs."]) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ["Moderate risk", "Up to one minute", "Review candidate counts.", "Live mode requires chain RPCs."]) expectText(t);
     const runbookLink = screen.getByRole("link", { name: /Open operator reference.*opens in a new tab/i });
     expect([runbookLink.getAttribute("href"), runbookLink.getAttribute("target"), runbookLink.getAttribute("rel")])
       .toEqual(["https://github.com/TokenBrice/pharos-watch/blob/main/docs/runbooks/blacklist-sync.md", "_blank", "noopener noreferrer"]);
@@ -138,8 +139,8 @@ describe("AdminActionButton", () => {
       dryRun: { supported: true, default: true, liveSupported: false, queryParam: "dry-run" },
     })]);
     clickBtn("Preview Mint/Burn Price Repair");
-    expect(screen.getByText("Dry run only from this dashboard control.")).toBeTruthy();
-    expect(screen.queryByLabelText(/^Dry run/)).toBeNull();
+    expectText("Dry run only from this dashboard control.");
+    expectNoLabel(/^Dry run/);
     await confirmAndExpectCall(3, 2, "/api/admin/preview-repair?dry-run=true");
     expect(fetchMock.mock.calls[2]?.[1]?.method).toBe("POST");
   });
@@ -189,7 +190,7 @@ describe("AdminActionButton", () => {
     expect([ack().checked, btn("Confirm").disabled]).toEqual([false, true]);
     fireEvent.click(ack());
     fireEvent.click(screen.getByLabelText(/^Dry run/));
-    expect(screen.queryByLabelText(/I acknowledge this live action affects/i)).toBeNull();
+    expectNoLabel(/I acknowledge this live action affects/i);
     fireEvent.click(screen.getByLabelText(/^Dry run/));
     expect(ack().checked).toBe(false);
   });
@@ -203,13 +204,13 @@ describe("AdminActionButton", () => {
     const { unmount } = renderActions([makeAction()], () => keys.shift() ?? "unexpected-key");
     openAndConfirm();
     await screen.findByText("Outcome unknown");
-    expect(screen.getByText(/HTTP 504/)).toBeTruthy();
+    expectText(/HTTP 504/);
     clickBtn("Retry same execution");
-    await waitFor(() => expect(screen.queryByText(/HTTP 504/)).toBeNull());
+    await waitFor(() => expectNoText(/HTTP 504/));
     clickBtn("Retry same execution");
     await screen.findByText("Succeeded");
     expect([requestIdempotencyKey(0), requestIdempotencyKey(1), requestIdempotencyKey(2)]).toEqual(["first-intent-key", "first-intent-key", "first-intent-key"]);
-    expect(screen.getByText("Idempotent replay: yes")).toBeTruthy();
+    expectText("Idempotent replay: yes");
     unmount();
 
     installFetch();
@@ -218,7 +219,7 @@ describe("AdminActionButton", () => {
     renderActions([makeAction()], () => keys2.shift() ?? "unexpected-key");
     openAndConfirm();
     await screen.findByText("Failed");
-    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expectNoRole("button", { name: "Confirm" });
     clickBtn("Start new execution");
     clickBtn("Confirm");
     await screen.findByText("Succeeded");
@@ -231,16 +232,16 @@ describe("AdminActionButton", () => {
     openAndConfirm();
     await screen.findByText("Outcome unknown");
     expect(btn("Retry same execution")).toBeTruthy();
-    expect(screen.queryByText("Failed")).toBeNull();
-    expect(screen.getByText(/Idempotency reservation ownership was lost/)).toBeTruthy();
+    expectNoText("Failed");
+    expectText(/Idempotency reservation ownership was lost/);
     unmount();
 
     installFetch([{ match: "/api/admin/", body: { error: "Idempotency key reuse with different request payload" }, status: 409 }]);
     const { unmount: u2 } = renderActions([makeAction()]);
     openAndConfirm();
     await screen.findByText("Failed");
-    expect(screen.queryByText("Outcome unknown")).toBeNull();
-    expect(screen.getByText(/Idempotency key reuse with different request payload/)).toBeTruthy();
+    expectNoText("Outcome unknown");
+    expectText(/Idempotency key reuse with different request payload/);
     u2();
 
     installFetch([{ match: "/api/admin/", body: { status: "succeeded", followUpUrl: "//evil.example/jobs/42" } }]);
@@ -257,14 +258,14 @@ describe("AdminActionButton", () => {
     fireEvent.click(confirmButton);
     fireEvent.click(confirmButton);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
-    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    await waitFor(() => expectRole("dialog"));
+    expectNoRole("button", { name: "Close" });
     expect(btn("Cancel").disabled).toBe(true);
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expectRole("dialog");
     await finish1();
     await screen.findByText("Succeeded");
-    expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
+    expectNoRole("button", { name: "Confirm" });
     expect(btn("Start new execution")).toBeTruthy();
     unmount();
 

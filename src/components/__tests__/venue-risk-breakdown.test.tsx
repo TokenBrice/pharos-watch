@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { expectLabel, expectNoText, expectText } from "@/test-utils/frontend";
+import { render } from "@testing-library/react";
+import { describe, it } from "vitest";
 import { VenueRiskBreakdown } from "@/components/liquidity/venue-risk-breakdown";
 
 
@@ -15,13 +16,13 @@ describe("VenueRiskBreakdown", () => {
         confidence="verified"
       />,
     );
-    expect(screen.getByLabelText("Venue risk breakdown")).toBeTruthy();
-    expect(screen.getByText("medium")).toBeTruthy();
-    expect(screen.getByText("2.9/5")).toBeTruthy();
-    expect(screen.getByLabelText("Audits & track record: 1 out of 5")).toBeTruthy();
-    expect(screen.getByLabelText("Centralization & control: 4 out of 5")).toBeTruthy();
-    expect(screen.getByLabelText("Operational: 2 out of 5")).toBeTruthy();
-    expect(screen.queryByText(/confidence/)).toBeNull();
+    expectLabel("Venue risk breakdown");
+    expectText("medium");
+    expectText("2.9/5");
+    expectLabel("Audits & track record: 1 out of 5");
+    expectLabel("Centralization & control: 4 out of 5");
+    expectLabel("Operational: 2 out of 5");
+    expectNoText(/confidence/);
   });
 
   it("flags low/partial confidence", () => {
@@ -33,7 +34,7 @@ describe("VenueRiskBreakdown", () => {
         confidence="low"
       />,
     );
-    expect(screen.getByText("high")).toBeTruthy();
-    expect(screen.getByText("low confidence")).toBeTruthy();
+    expectText("high");
+    expectText("low confidence");
   });
 });

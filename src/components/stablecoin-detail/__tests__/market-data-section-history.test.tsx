@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installNoopResizeObserver } from "@/test-utils/frontend";
+import { expectNoRole, expectNoText, expectRole, expectText, installNoopResizeObserver } from "@/test-utils/frontend";
 import { MarketDataSection } from "@/components/stablecoin-detail/market-data-section";
 import { useSupplyHistory } from "@/hooks/use-stablecoins";
 import {
@@ -181,7 +181,7 @@ describe("MarketDataSection history expansion", () => {
       await flushQueryMicrotasks();
       expect(marketCapDomain()).toBe(range === "All" ? FULL_DOMAIN : ANNUAL_DOMAIN);
       expect(requests.every((url) => range === "All" ? url.includes("range=all") && !url.includes("days=") : url.includes("days=365") && !url.includes("range="))).toBe(true);
-      expect(screen.queryByRole("button", { name: `Retry ${range} history` })).toBeNull();
+      expectNoRole("button", { name: `Retry ${range} history` });
     } finally {
       vi.useRealTimers();
     }
@@ -193,7 +193,7 @@ describe("MarketDataSection history expansion", () => {
     fireEvent.click(screen.getByRole("button", { name: range }));
     await waitFor(() => expect(screen.getByRole("status", { name: "Market history coverage" }).textContent).toContain(`No observations returned for ${range} history`));
     expectSeedWindow();
-    expect(screen.queryByRole("button", { name: `Retry ${range} history` })).toBeNull();
+    expectNoRole("button", { name: `Retry ${range} history` });
   });
 
   function seedExpanded(meta: Record<string, unknown>) {
@@ -225,7 +225,7 @@ describe("MarketDataSection history expansion", () => {
       expect(marketCapDomain()).toBe(FULL_DOMAIN);
       expect(chip(container)?.getAttribute("data-state")).toBe("stale");
       expect(chip(container)?.getAttribute("datetime")).toBe(new Date(updatedAt * 1000).toISOString());
-      expect(screen.getByRole("button", { name: "Retry All history" })).toBeTruthy();
+      expectRole("button", { name: "Retry All history" });
     } finally {
       vi.useRealTimers();
     }
@@ -242,7 +242,7 @@ describe("MarketDataSection history expansion", () => {
     expect(chip(container)?.getAttribute("data-state")).toBe("retained");
     expect(chip(container)?.querySelector(".sr-only")?.textContent).toContain("more than 20d old");
     expect(coverageNotice()).toBeNull();
-    expect(screen.queryByRole("button", { name: "Retry All history" })).toBeNull();
+    expectNoRole("button", { name: "Retry All history" });
     expect(marketCapDomain()).toBe(FULL_DOMAIN);
   });
 
@@ -352,17 +352,17 @@ describe("MarketDataSection history expansion", () => {
     // Keyboard seeds a selection through the real sync provider.
     fireEvent.keyDown(slider, { key: "ArrowRight" });
     expect(slider.getAttribute("aria-valuenow")).not.toBe(slider.getAttribute("aria-valuemin"));
-    expect(screen.getByRole("button", { name: "Clear" })).toBeTruthy();
+    expectRole("button", { name: "Clear" });
 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(slider.getAttribute("aria-valuenow")).toBe(slider.getAttribute("aria-valuemin"));
-    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    expectNoRole("button", { name: "Clear" });
 
     // A selection made on 90d cannot survive a domain change.
     fireEvent.keyDown(slider, { key: "ArrowRight" });
-    expect(screen.getByRole("button", { name: "Clear" })).toBeTruthy();
+    expectRole("button", { name: "Clear" });
     fireEvent.click(screen.getByRole("button", { name: "30d" }));
-    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    expectNoRole("button", { name: "Clear" });
     expect(slider.getAttribute("aria-valuenow")).toBe(slider.getAttribute("aria-valuemin"));
   });
 });
@@ -388,15 +388,15 @@ describe("MarketDataSection peg panel", () => {
   it("charts a USD peg, whose reference is $1 on every day", () => {
     renderWithPeg("USD");
     expect(screen.getByTestId("peg-chart")).toBeTruthy();
-    expect(screen.queryByText(/^Peg vs/)).toBeNull();
+    expectNoText(/^Peg vs/);
   });
 
   it("charts a non-USD peg's USD price and states its live deviation, which has no dated reference", () => {
     renderWithPeg("CHF");
     expect(screen.getByTestId("peg-chart")).toBeTruthy();
-    expect(screen.getByText("Peg vs Swiss Franc:")).toBeTruthy();
-    expect(screen.getByText("-29 bps")).toBeTruthy();
-    expect(screen.getByText(/Price is charted in USD; daily deviation is not/)).toBeTruthy();
+    expectText("Peg vs Swiss Franc:");
+    expectText("-29 bps");
+    expectText(/Price is charted in USD; daily deviation is not/);
   });
 
   it("keeps the drag brush off touch pointers, which keep the range presets", () => {

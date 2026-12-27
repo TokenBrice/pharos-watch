@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanupFrontendTest, createNextLinkMock } from "@/test-utils/frontend";
+import { expectRole, cleanupFrontendTest, createNextLinkMock } from "@/test-utils/frontend";
 import type { SafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 
 vi.mock("next/link", async () => createNextLinkMock());
@@ -96,7 +96,7 @@ describe("SafetyScoresContentLoadingState", () => {
     const trigger = screen.getByRole("button", { name: "Open full-size Safety Score Map lightbox" });
     fireEvent.click(trigger);
 
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expectRole("dialog");
     const fitBtn = screen.getByRole("button", { name: "Fit window" });
     const actualBtn = screen.getByRole("button", { name: "100% detail" });
     expect(fitBtn.getAttribute("aria-pressed")).toBe("true");

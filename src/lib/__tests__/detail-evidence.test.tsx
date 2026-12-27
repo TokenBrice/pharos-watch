@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectText } from "@/test-utils/frontend";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot, type Root } from "react-dom/client";
@@ -102,7 +103,7 @@ describe("detail display evidence after hydration", () => {
   it("retains original dates after live failure without saving the failed seed as live", async () => {
     render(<Page queryClient={client()} />);
     await act(async () => { live.reject(new Error("offline")); });
-    await waitFor(() => expect(screen.getByText("Refresh failed")).toBeTruthy());
+    await waitFor(() => expectText("Refresh failed"));
     await act(async () => { disk.resolve(makeDetailEvidence()); });
     await waitFor(() => expect(screen.getByTestId("provenance").textContent).toContain("Retained"));
     expect(persist).not.toHaveBeenCalled();
@@ -116,7 +117,7 @@ describe("detail display evidence after hydration", () => {
     await act(async () => { disk.resolve(saved); });
     await waitFor(() => expect(screen.getByTestId("price").textContent).toBe("1.02"));
     await act(async () => { live.reject(new Error("offline")); });
-    await waitFor(() => expect(screen.getByText("Refresh failed")).toBeTruthy());
+    await waitFor(() => expectText("Refresh failed"));
     expect(screen.getByTestId("price").textContent).toBe("1.02");
     expect(screen.getByTestId("provenance").textContent).toContain("Retained");
     expect(persist).not.toHaveBeenCalled();

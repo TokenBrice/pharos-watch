@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
@@ -28,10 +29,8 @@ describe("root app error boundary", () => {
 
     render(<ErrorPage error={new Error("select * from secrets where leaked = 1")} reset={() => {}} />);
 
-    expect(
-      screen.getByText("The data didn't reach this page. Try again, or check /status/ if it keeps happening."),
-    ).toBeTruthy();
-    expect(screen.queryByText("select * from secrets where leaked = 1")).toBeNull();
+    expectText("The data didn't reach this page. Try again, or check /status/ if it keeps happening.");
+    expectNoText("select * from secrets where leaked = 1");
   });
 
   it("makes no requests and calls reset on retry", () => {
@@ -39,10 +38,10 @@ describe("root app error boundary", () => {
 
     render(<ErrorPage error={new Error("boom")} reset={reset} />);
 
-    expect(screen.getByText("The beam paused. The data is being re-aligned.")).toBeTruthy();
+    expectText("The beam paused. The data is being re-aligned.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reset).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/currently degraded/i)).toBeNull();
+    expectNoText(/currently degraded/i);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -52,8 +51,8 @@ describe("root app error boundary", () => {
 
     render(<ErrorPage error={chunkError} reset={() => {}} />);
 
-    expect(screen.getByText("A newer version of the site is up.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Reload page" })).toBeTruthy();
+    expectText("A newer version of the site is up.");
+    expectRole("button", { name: "Reload page" });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

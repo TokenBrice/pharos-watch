@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoRole, expectText } from "@/test-utils/frontend";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { YieldAccessStructure } from "@/components/yield/yield-access-structure";
@@ -70,17 +71,17 @@ describe("YieldChangeAttributionCard", () => {
 describe("YieldSourceRiskBar", () => {
   it("renders unavailable state for null score", () => {
     render(<YieldSourceRiskBar score={null} />);
-    expect(screen.getByLabelText("Source-risk score unavailable")).toBeTruthy();
+    expectLabel("Source-risk score unavailable");
   });
 
   it("renders aria label for score 0", () => {
     render(<YieldSourceRiskBar score={0} />);
-    expect(screen.getByLabelText("Source-risk score: 0 of 100")).toBeTruthy();
+    expectLabel("Source-risk score: 0 of 100");
   });
 
   it("renders aria label for score 100", () => {
     render(<YieldSourceRiskBar score={100} />);
-    expect(screen.getByLabelText("Source-risk score: 100 of 100")).toBeTruthy();
+    expectLabel("Source-risk score: 100 of 100");
   });
 });
 
@@ -201,7 +202,7 @@ describe("YieldRiskBudgetSlider", () => {
     expect(balanced.textContent).toContain("≥70");
     expect(opportunistic.textContent).toContain("≥50");
     expect(all.textContent).not.toContain("≥");
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
 
     rerender(<YieldRiskBudgetSlider stops={bands("balanced")} onSelect={onSelect} />);
     expect(balanced.getAttribute("aria-pressed")).toBe("true");
@@ -217,10 +218,10 @@ describe("YieldRiskBudgetSlider", () => {
     const onSelect = vi.fn();
     render(<YieldRiskBudgetSlider stops={bands(null)} onSelect={onSelect} />);
 
-    expect(screen.getByText("Custom")).toBeTruthy();
+    expectText("Custom");
     expect(document.querySelector('[data-active="true"]')).toBeNull();
     expect(document.querySelectorAll('[data-active="false"]').length).toBe(YIELD_RISK_BUDGET_SPECS.length);
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
 
     fireEvent.click(screen.getByRole("button", { name: /^All/ }));
     expect(onSelect).toHaveBeenCalledWith("all");

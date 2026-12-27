@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { readFileSync } from "node:fs";
@@ -133,17 +134,17 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     expect(within(callout).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["USDT$300Critical notice · Halted", "USDC$100DEWS Alert"]);
     screen.getByText("Sum of your entered amounts at face value, not live prices");
     expect(screen.getByText("Exit · known-only subtotal").parentElement?.parentElement?.textContent).toContain("100 USD of 400 USD · excludes USDT");
-    expect(screen.queryByRole("region", { name: /Failure scenarios for your holdings/i })).toBeNull();
+    expectNoRole("region", { name: /Failure scenarios for your holdings/i });
   });
 
   it("drops the Modelable stablecoins empty hero and surfaces starter mixes without requesting report cards", () => {
     renderPortfolio([], undefined, { isLoading: true });
     expect(reportQueryOptions).toHaveBeenLastCalledWith({ enabled: false });
-    expect(screen.queryByText(/Modelable stablecoins/i)).toBeNull();
-    expect(screen.getByRole("group", { name: "Starter mixes" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "CeFi Core" })).toBeTruthy();
-    expect(screen.getByText("coin-selector")).toBeTruthy();
-    expect(screen.getByText("portfolio-empty-state")).toBeTruthy();
+    expectNoText(/Modelable stablecoins/i);
+    expectRole("group", { name: "Starter mixes" });
+    expectRole("button", { name: "CeFi Core" });
+    expectText("coin-selector");
+    expectText("portfolio-empty-state");
   });
 
   const key = "pharos:portfolio";
@@ -228,7 +229,7 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw Error(); });
     await click();
     expect(saved()).toBeNull();
-    expect(screen.queryByText(/Imported/)).toBeNull();
+    expectNoText(/Imported/);
     write.mockRestore();
     vi.stubGlobal("navigator", { locks: { request: async (_: string, commit: () => unknown) => {
       store(125);
@@ -292,9 +293,9 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     const scenarios = screen.getByRole("region", { name: /Failure scenarios for your holdings/i });
     expect(within(scenarios).getAllByRole("link").map((el) => el.getAttribute("href")?.replace(/\/(?=#|$)/, "")))
       .toEqual(["/learn/scenarios", "/stablecoin/dai-makerdao#how-it-breaks"]);
-    expect(screen.getByRole("heading", { name: "Follow book in Telegram" })).toBeTruthy();
-    expect(screen.getByText("/subscribe dews, depeg, safety DAI, FRAX")).toBeTruthy();
-    expect(screen.queryByText(/V10|V9/)).toBeNull();
+    expectRole("heading", { name: "Follow book in Telegram" });
+    expectText("/subscribe dews, depeg, safety DAI, FRAX");
+    expectNoText(/V10|V9/);
   });
 
   it("uses an inline share fallback instead of window.prompt when clipboard access fails", async () => {
@@ -311,8 +312,8 @@ describe("PortfolioClient URL sync and risk workspace", () => {
 
   it("uses Economic Control in the live subtotals and the empty preview without V10 prefixes", async () => {
     renderPortfolio([h(USDC, 100)], res(makeV9Card({ id: USDC })));
-    expect(screen.getByText("Economic Control")).toBeTruthy();
-    expect(screen.getByText("Weighted safety aggregate")).toBeTruthy();
+    expectText("Economic Control");
+    expectText("Weighted safety aggregate");
 
     const { PortfolioEmptyState } = await vi.importActual<typeof import("@/components/portfolio/portfolio-empty-state")>("@/components/portfolio/portfolio-empty-state");
     const preview = renderToStaticMarkup(<PortfolioEmptyState presets={[]} onApplyPreset={() => {}} />);
@@ -367,17 +368,17 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     rerender(<PortfolioClient />);
     expect(container.firstElementChild).toBe(root);
     expect(container.innerHTML).not.toContain("data-portfolio-empty");
-    expect(screen.queryByText("portfolio-empty-state")).toBeNull();
-    expect(screen.getByText("Total portfolio value")).toBeTruthy();
+    expectNoText("portfolio-empty-state");
+    expectText("Total portfolio value");
     clearEmptyAttr();
   });
 
   it("keeps holdings editable while risk enrichment is pending", () => {
     renderPortfolio([h(USDC, 100)], undefined, { isLoading: true });
     expect(reportQueryOptions).toHaveBeenLastCalledWith({ enabled: true });
-    expect(screen.getByText("coin-selector")).toBeTruthy();
-    expect(screen.getByText("Loading holdings safety evidence…")).toBeTruthy();
-    expect(screen.queryByText(/Weighted safety aggregate/)).toBeNull();
+    expectText("coin-selector");
+    expectText("Loading holdings safety evidence…");
+    expectNoText(/Weighted safety aggregate/);
   });
 
   it.each([false, true])("normalizes legacy URL holdings (retained %s)", async (retained) => {
@@ -427,28 +428,28 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     const partial = makeReportCardsV9PartialCard("exit", "B", { id: USDT, score: 90, pillars: { ...pp, backing: { ...pp.backing, score: 90 }, control: { ...pp.control, score: 90 } } });
     renderPortfolio([h(USDC, 100), h(USDT, 300)], res(complete, partial));
 
-    expect(screen.getByText("Known-only weighted safety subtotal")).toBeTruthy();
+    expectText("Known-only weighted safety subtotal");
     const exitCard = screen.getByText("Exit · known-only subtotal").parentElement?.parentElement;
     expect(exitCard?.textContent).toContain("60/100");
     expect(exitCard?.textContent).toContain("100 USD of 400 USD");
     expect(screen.getByText("Exit excluded · awaiting curation").getAttribute("title")).toBe(
       "Exit is left out of the score for now (public data awaiting curation); the measured pillars carry the weight.",
     );
-    expect(screen.queryByText("15/100")).toBeNull();
+    expectNoText("15/100");
   });
 
   it("does not manufacture a grade or aggregate when every holding has a Pipeline gap", () => {
     renderPortfolio([h(USDC, 100)], res(makeReportCardsV9PipelineGapCard("control", "A", { id: USDC })));
-    expect(screen.getByText("Pipeline gap")).toBeTruthy();
+    expectText("Pipeline gap");
     expect(screen.getAllByText("Unavailable")).toHaveLength(3);
-    expect(screen.getByText(/Pipeline gap · fewer than two pillars available/)).toBeTruthy();
-    expect(screen.queryByText(/NR|0\/100|100\/100/)).toBeNull();
+    expectText(/Pipeline gap · fewer than two pillars available/);
+    expectNoText(/NR|0\/100|100\/100/);
   });
 
   it("keeps every carded holding's grade visible when one holding has no card", () => {
     renderPortfolio([h(USDC, 100), h("usdv-solomon", 300)], res(makeV9Card({ id: USDC, score: 80 })));
     expect(screen.getByRole("alert").textContent).toContain("portfolio-card-unavailable");
-    expect(screen.getByLabelText("Safety grade A-, score 80")).toBeTruthy();
+    expectLabel("Safety grade A-, score 80");
   });
 
   it("computes a weighted safety aggregate for Treasury Heavy and labels manually held funds as ungraded", () => {
@@ -457,14 +458,14 @@ describe("PortfolioClient URL sync and risk workspace", () => {
       .sort((a, b) => a.coinId.localeCompare(b.coinId))
       .map((holding) => makeV9Card({ id: holding.coinId, score: 80 }));
     const view = renderPortfolio([...treasury.holdings], res(...cards));
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
     expect(view.container.textContent).not.toContain("portfolio-card-not-rated");
     view.unmount();
 
     const fundCard = makeV9Card({ id: "buidl-blackrock", grade: "NR", score: null, ratingStatus: "not-rated" });
     renderPortfolio([h("buidl-blackrock", 100)], res(fundCard));
-    expect(screen.getByText("Tokenized fund · not graded")).toBeTruthy();
-    expect(screen.queryByLabelText("Safety grade NR")).toBeNull();
+    expectText("Tokenized fund · not graded");
+    expectNoLabel("Safety grade NR");
   });
 
   it("orders print masthead first and gates workbench queries", async () => {

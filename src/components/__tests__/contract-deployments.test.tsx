@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -51,7 +52,7 @@ describe("ContractDeployments interactions", () => {
     const mobileGrid = container.querySelector("[data-contract-chips]");
     expect(mobileGrid).not.toBeNull();
 
-    expect(screen.getByText("7 deployments tracked across Ethereum, Arbitrum, Base, and Optimism, plus 3 more.")).toBeTruthy();
+    expectText("7 deployments tracked across Ethereum, Arbitrum, Base, and Optimism, plus 3 more.");
 
     // Phone chips are labeled with the chain name, never an icon alone.
     const baseChip = within(mobileGrid as HTMLElement).getByRole("button", { name: /Base contract 0x3333/i });
@@ -148,15 +149,15 @@ describe("ContractDeployments interactions", () => {
     // (the full address is the tile's title and lives in the fold).
     const arbitrumLink = screen.getAllByRole("link", { name: "Arbitrum" })[0];
     expect(arbitrumLink).toBeTruthy();
-    expect(screen.queryByText("0x2222...2222")).toBeNull();
+    expectNoText("0x2222...2222");
     expect(arbitrumLink.closest("[title]")?.getAttribute("title")).toBe("0x2222222222222222222222222222222222222222");
-    expect(screen.getByRole("button", { name: "Copy Arbitrum contract address" })).toBeTruthy();
+    expectRole("button", { name: "Copy Arbitrum contract address" });
     expect(
       screen.getByRole("link", { name: "View Arbitrum contract on explorer" }).getAttribute("href"),
     ).toBe("https://arbiscan.io/address/0x2222222222222222222222222222222222222222");
     // Search opens separately, without expanding the preview inline.
     expect(screen.queryAllByRole("button", { name: "Show all 7 chains" })).toHaveLength(0);
-    expect(screen.getByText("Contract addresses")).toBeTruthy();
+    expectText("Contract addresses");
   });
 
   it("keeps the fold and searches, inspects and copies beyond the twelve-item preview", async () => {
@@ -166,10 +167,10 @@ describe("ContractDeployments interactions", () => {
     render(<ContractDeployments coinId={meta.id} contracts={thirteen} />);
 
     expect(screen.getAllByRole("button", { name: /^Copy .* contract address$/ })).toHaveLength(13); // 12 tiles + quick row
-    expect(screen.getByText(`Arbitrum ${address}`)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Copy Arbitrum contract address" })).toBeNull();
-    expect(screen.getByText("Contract addresses")).toBeTruthy();
-    expect(screen.getByText("(13)")).toBeTruthy();
+    expectText(`Arbitrum ${address}`);
+    expectNoRole("button", { name: "Copy Arbitrum contract address" });
+    expectText("Contract addresses");
+    expectText("(13)");
     const trigger = screen.getByRole("button", { name: "Search all 13 contract deployments" });
     fireEvent.click(trigger);
     const dialog = within(screen.getByRole("dialog"));
@@ -253,14 +254,14 @@ describe("ContractDeployments complete address list", () => {
     const { container } = render(<ContractDeployments coinId={meta.id} contracts={manyContracts} compact />);
 
     expect(container.querySelectorAll("details[data-module-fold]")).toHaveLength(0);
-    expect(screen.queryByRole("button", { name: "Copy Injective contract address" })).toBeNull();
+    expectNoRole("button", { name: "Copy Injective contract address" });
     fireEvent.click(screen.getByRole("button", { name: "Search all 12 contract deployments" }));
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain("Contract deployments (12)");
     fireEvent.change(screen.getByRole("searchbox", { name: "Filter contract deployments" }), {
       target: { value: "Injective" },
     });
-    expect(screen.getByRole("button", { name: "Copy Injective contract address" })).toBeTruthy();
+    expectRole("button", { name: "Copy Injective contract address" });
   });
 
   it("renders no card for an empty contract list", () => {

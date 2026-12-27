@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, cleanup, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -91,7 +92,7 @@ describe("ScoreBadgeWrapper", () => {
     );
 
     expect(screen.getByTestId("badge-content")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /explain safety score/i })).toBeNull();
+    expectNoRole("button", { name: /explain safety score/i });
   });
 });
 
@@ -112,7 +113,7 @@ describe("QueryStateNotice", () => {
   it("uses the classified unavailable tone while preserving its message API", () => {
     const { container } = render(<QueryStateNotice label="Liquidity data" />);
 
-    expect(screen.getByText("Liquidity data is temporarily unavailable. No status claim is being made.")).toBeTruthy();
+    expectText("Liquidity data is temporarily unavailable. No status claim is being made.");
     const className = container.firstElementChild?.getAttribute("class") ?? "";
     expect(className).toContain("bg-muted/40");
     expect(className).not.toMatch(/bg-amber-500|bg-state-warn/);
@@ -160,7 +161,7 @@ describe("EmptyStateSurface", () => {
         steps={steps}
       />,
     );
-    for (const text of ["Step one", "Do the first thing.", "Step two"]) expect(screen.getByText(text)).toBeTruthy();
+    for (const text of ["Step one", "Do the first thing.", "Step two"]) expectText(text);
   });
 
   it("does not render steps list when no steps provided", () => {
@@ -171,7 +172,7 @@ describe("EmptyStateSurface", () => {
         description="Nothing here."
       />,
     );
-    expect(screen.queryByRole("list")).toBeNull();
+    expectNoRole("list");
   });
 });
 
@@ -192,12 +193,12 @@ describe("MobileSortPills", () => {
       />,
     );
 
-    expect(screen.getByRole("group", { name: "Sort rows" })).toBeTruthy();
+    expectRole("group", { name: "Sort rows" });
     const activeButton = screen.getByRole("button", { name: /Supply/ });
     expect(activeButton.getAttribute("aria-pressed")).toBe("true");
     expect(activeButton.className).toContain("pharos-control-pill-active");
     expect(activeButton.className).not.toContain("bg-foreground");
-    expect(screen.getByText("↓")).toBeTruthy();
+    expectText("↓");
 
     fireEvent.click(screen.getByRole("button", { name: "Peg" }));
 
@@ -235,7 +236,7 @@ describe("RowSparkline", () => {
     const data = Array<null>(30).fill(null);
     render(<RowSparkline data={data} ariaLabel="Test placeholder" />);
     expect(screen.getByTestId("row-sparkline-empty").textContent).toBe("—");
-    expect(screen.queryByRole("img")).toBeNull();
+    expectNoRole("img");
   });
 
   it("draws a reference line when referenceValue is provided", () => {

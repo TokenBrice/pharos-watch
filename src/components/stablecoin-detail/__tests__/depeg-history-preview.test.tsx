@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectRole, expectText } from "@/test-utils/frontend";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DepegHistoryPreview } from "../depeg-history-preview";
@@ -55,24 +56,24 @@ describe("DepegHistoryPreview", () => {
   it("captions the display slice against the full retained count and capture date", () => {
     render(<DepegHistoryPreview snapshot={makeSnapshot()} />);
 
-    expect(screen.getByText(/Latest 2 of 248 archived incidents/)).toBeTruthy();
-    expect(screen.getByText(/as of 2026-10-17 UTC/)).toBeTruthy();
-    expect(screen.getByText(/Recorded history; coverage may be incomplete\./)).toBeTruthy();
+    expectText(/Latest 2 of 248 archived incidents/);
+    expectText(/as of 2026-10-17 UTC/);
+    expectText(/Recorded history; coverage may be incomplete\./);
     for (const label of ["Date", "Peak deviation", "Duration", "Recorded status", "Source"]) {
-      expect(screen.getByRole("columnheader", { name: label })).toBeTruthy();
+      expectRole("columnheader", { name: label });
     }
   });
 
   it("qualifies recorded states and open durations at capture", () => {
     render(<DepegHistoryPreview snapshot={makeSnapshot()} />);
 
-    expect(screen.getByText("Recovered")).toBeTruthy();
-    expect(screen.getByText("Open at capture")).toBeTruthy();
-    expect(screen.getByText("Duration unavailable at capture")).toBeTruthy();
+    expectText("Recovered");
+    expectText("Open at capture");
+    expectText("Duration unavailable at capture");
     // The dash is decoration: the screen-reader-only text carries the meaning.
     expect(screen.getByText("—").getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByText("+128 bps")).toBeTruthy();
-    expect(screen.getByText("-481 bps")).toBeTruthy();
+    expectText("+128 bps");
+    expectText("-481 bps");
   });
 
   it("links only a permanent event page and names the recorded source otherwise", () => {
@@ -80,7 +81,7 @@ describe("DepegHistoryPreview", () => {
 
     const link = screen.getByRole("link", { name: "Event record" });
     expect(link.getAttribute("href")).toBe("/depeg/usdt-2023-03-23/");
-    expect(screen.getByText("Live observation")).toBeTruthy();
+    expectText("Live observation");
   });
 
   it("badges disputed and false-positive rows in the Recorded status cell", () => {
@@ -104,7 +105,7 @@ describe("DepegHistoryPreview", () => {
     ];
     render(<DepegHistoryPreview snapshot={makeSnapshot({ events })} />);
 
-    expect(screen.getByText(/Latest 1 of 248 archived incidents/)).toBeTruthy();
+    expectText(/Latest 1 of 248 archived incidents/);
     expect(screen.getAllByRole("row")).toHaveLength(3); // header + both displayed rows
   });
 
@@ -115,7 +116,7 @@ describe("DepegHistoryPreview", () => {
       href: null,
     }));
     render(<DepegHistoryPreview snapshot={makeSnapshot({ recordedCount: 17, events })} />);
-    expect(screen.getByText(/Latest 6 of 17 archived incidents/)).toBeTruthy();
+    expectText(/Latest 6 of 17 archived incidents/);
     expect(screen.getAllByRole("row")).toHaveLength(7); // header + six events
   });
 });

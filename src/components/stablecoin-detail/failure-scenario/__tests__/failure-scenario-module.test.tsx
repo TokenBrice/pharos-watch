@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectNoText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import failureScenarios from "@data/failure-scenarios.json";
@@ -190,7 +191,7 @@ describe("coin-agnostic failure scenarios", () => {
     const { container } = render(<FailureScenarioModule selection={{ scenario, isDraft: false }} />);
     // No header pill and no generic "Reviewed": the approval date is labelled as such, once.
     expect(screen.getAllByText(/^Content approved/).map((node) => node.textContent)).toEqual(["Content approved 2020-01-02"]);
-    expect(screen.queryByText(/^Reviewed/)).toBeNull();
+    expectNoText(/^Reviewed/);
     expect(screen.getByText("Evidence pinned 2026-10-07")).toBeDefined();
     const stamp = screen.getByText(/^Ethereum block/);
     expect(stamp.textContent).toBe("Ethereum block 26,138,725");
@@ -201,8 +202,8 @@ describe("coin-agnostic failure scenarios", () => {
     expect(sources.getByText("Observed 2026-10-06")).toBeDefined();
     expect(container.textContent).not.toMatch(/re-review|expir/i);
     expect(screen.getByText("Hypothetical · unscored")).toBeDefined();
-    expect(screen.queryByText("Draft · not approved")).toBeNull();
-    expect(screen.queryByRole("note", { name: "Draft scenario" })).toBeNull();
+    expectNoText("Draft · not approved");
+    expectNoRole("note", { name: "Draft scenario" });
   });
 
   it("retains the draft chip and development notice without a reviewed date", () => {
@@ -211,9 +212,9 @@ describe("coin-agnostic failure scenarios", () => {
     expect(screen.getByText("Draft · not approved")).toBeDefined();
     expect(screen.getByRole("note", { name: "Draft scenario" }).textContent)
       .toContain("Draft, not approved: development preview only.");
-    expect(screen.queryByText(/^Content approved/)).toBeNull();
+    expectNoText(/^Content approved/);
     expect(screen.getByText("Evidence pinned 2026-10-07")).toBeDefined();
-    expect(screen.queryByText(/^Approved by/)).toBeNull();
+    expectNoText(/^Approved by/);
   });
 
   it.each([

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectText } from "@/test-utils/frontend";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot, type Root } from "react-dom/client";
@@ -73,11 +74,11 @@ describe("homepage evidence after hydration", () => {
     await waitFor(() => expect(screen.getByRole("link", { name: /PSI/ }).textContent).toContain("91.9"));
     expect(screen.getByRole("link", { name: /active depeg/ }).textContent).toContain("1active depeg");
     expect(document.body.textContent).not.toMatch(/Retained|retained|stale after/);
-    expect(screen.getByText(/^As of October 18, 2026/)).toBeTruthy();
+    expectText(/^As of October 18, 2026/);
     expect(queryClient.getQueryData(["homepage-snapshot"])).toBeUndefined();
     await act(async () => { live.resolve(makeHomepageEvidence()); });
     await waitFor(() => expect(queryClient.getQueryData(["homepage-snapshot"])).toEqual(makeHomepageEvidence()));
-    expect(screen.getByText(/^As of October 18, 2026/)).toBeTruthy();
+    expectText(/^As of October 18, 2026/);
     expect(persist).toHaveBeenCalledWith(makeHomepageEvidence());
     expect(liveRead).toHaveBeenCalledOnce();
     expect(errors.mock.calls.flat().join(" ")).not.toMatch(/hydration|did not match/i);
@@ -91,7 +92,7 @@ describe("homepage evidence after hydration", () => {
     await act(async () => { live.reject(new Error("live offline")); });
     await waitFor(() => expect(screen.getByRole("link", { name: /active depeg/ }).textContent).toContain("1active depeg"));
     expect(document.body.textContent).not.toMatch(/Refresh failed|Retained|retained/);
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
     expect(screen.getByText("Bedrock").className).toContain("text-foreground");
     expect(persist).not.toHaveBeenCalled();
   });

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,7 +21,7 @@ describe("LiquidityStatusChip", () => {
       dataUpdatedAt: Date.now(),
       meta: { status: "degraded", warning: '110 - "Response is stale (999s old, fresh budget 115200s)"' } as ApiMeta,
     }));
-    expect(screen.queryByRole("button")).toBeNull();
+    expectNoRole("button");
     unmount();
 
     render(createElement(LiquidityStatusChip, {
@@ -33,7 +34,7 @@ describe("LiquidityStatusChip", () => {
     fireEvent.click(chip);
     const budgetHours = Math.round((API_FRESHNESS_MAX_AGE_SEC.dexLiquidity * FRESHNESS_RATIOS.FRESH) / 3600);
     expect(document.body.textContent).toContain(`fresh budget ${budgetHours}h`);
-    expect(screen.getByText("Response is stale.")).toBeTruthy();
+    expectText("Response is stale.");
   });
 
   it("renders nothing for fresh data and a reasoned chip for withheld depth", () => {
@@ -62,10 +63,10 @@ it("ages saved fresh liquidity metadata to stale without fetching or rerendering
     updatedAt: receipt / 1000, status: "fresh", ageSeconds: 0,
     freshBudgetSec: 60, degradedBudgetSec: 120,
   }} />);
-  expect(screen.queryByRole("button")).toBeNull();
+  expectNoRole("button");
   act(() => vi.advanceTimersByTime(50));
   act(() => vi.advanceTimersByTime(60_001));
-  expect(screen.queryByRole("button")).toBeNull();
+  expectNoRole("button");
   act(() => vi.advanceTimersByTime(60_000));
   const chip = screen.getByRole("button", { name: /Stale data/ });
   fireEvent.click(chip);
@@ -82,9 +83,9 @@ it.each([
   fireEvent.click(chip);
   const producerTime = meta.updatedAt != null ? new Date(meta.updatedAt * 1000).toISOString() : null;
   expect(document.querySelector("time")?.getAttribute("datetime") ?? null).toBe(producerTime);
-  if (producerTime === null) expect(screen.getByText(/Snapshot time unknown/)).toBeTruthy();
+  if (producerTime === null) expectText(/Snapshot time unknown/);
   rerender(<LiquidityStatusChip stats={stats} meta={meta} dataUpdatedAt={receipt + 30_000} />);
-  expect(screen.getByRole("button", { name: (name) => name.includes(label) })).toBeTruthy();
+  expectRole("button", { name: (name) => name.includes(label) });
 });
 
 it("keeps source advisories and failed refreshes over saved depth as operator signal", () => {
@@ -92,9 +93,9 @@ it("keeps source advisories and failed refreshes over saved depth as operator si
   const updatedAt = Math.floor(receipt / 1000) - 60;
   const { unmount } = render(<LiquidityStatusChip stats={stats} dataUpdatedAt={receipt} error={new Error("offline")}
     meta={{ updatedAt, ageSeconds: 60, status: "fresh" }} />);
-  expect(screen.queryByRole("button")).toBeNull();
+  expectNoRole("button");
   unmount();
   render(<LiquidityStatusChip stats={stats} dataUpdatedAt={receipt}
     meta={{ updatedAt, ageSeconds: 60, status: "fresh", dependencies: { pools: { status: "stale", reason: "pool-old" } } }} />);
-  expect(screen.queryByRole("button")).toBeNull();
+  expectNoRole("button");
 });

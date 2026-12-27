@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -23,39 +24,39 @@ describe("DependencyHero availability", () => {
     empty.unmount();
     const unknown = render(<Harness publishedEdges={edges} supply={null} />);
     expect(unknown.container.textContent).not.toMatch(/\$0/);
-    expect(screen.getByText("Supply data unavailable")).toBeTruthy();
+    expectText("Supply data unavailable");
   });
   it("distinguishes published zero supply from unavailable supply", () => {
     render(<Harness publishedEdges={edges} supply={0} />);
-    expect(screen.queryByText("Supply data unavailable")).toBeNull();
-    expect(screen.getByText("$0.00")).toBeTruthy();
+    expectNoText("Supply data unavailable");
+    expectText("$0.00");
   });
   it("does not count a known supply with an unknown share as measurable exposure", () => {
     const unknownShare = [{ ...edges[0], weight: null }];
     const { container } = render(<Harness publishedEdges={unknownShare} supply={100} />);
-    expect(screen.getByText("Exposure unavailable")).toBeTruthy();
+    expectText("Exposure unavailable");
     expect(container.textContent).not.toContain("$0");
   });
   it("requires the known supply and share on the same contribution", () => {
     render(<Harness publishedEdges={[{ ...edges[0], weight: null }, { ...edges[0], to: "other" }]} supply={100} />);
-    expect(screen.getByText("Exposure unavailable")).toBeTruthy();
+    expectText("Exposure unavailable");
   });
   it("does not use defunct or absent edges to justify a known-only zero", () => {
     const { container } = render(<Harness publishedEdges={[{ ...edges[0], weight: null }, { ...edges[0], to: "other" }, { ...edges[0], to: "absent" }]} supply={100} otherSupply={100} defunctOther />);
-    expect(screen.getByText("Exposure unavailable")).toBeTruthy();
+    expectText("Exposure unavailable");
     expect(container.textContent).not.toContain("$0");
   });
   it("qualifies the measured subtotal when other shares and supplies are unknown", () => {
     render(<Harness publishedEdges={[{ ...edges[0], weight: 0.5 }, { ...edges[0], to: "other", weight: null }]} supply={100} />);
-    expect(screen.getByText("$50.00 (known only)")).toBeTruthy();
+    expectText("$50.00 (known only)");
   });
   it("preserves an observed zero mapped share", () => {
     render(<Harness publishedEdges={[{ ...edges[0], weight: 0 }]} supply={100} />);
-    expect(screen.getByText("$0.00")).toBeTruthy();
+    expectText("$0.00");
   });
   it("does not invent a classified wrapper subtotal when only basket exposure is measurable", () => {
     render(<Harness publishedEdges={[{ ...edges[0], weight: 0.5 }, { ...edges[0], to: "other", kind: "serial", materiality: "serial", wrapperForm: "pure", weight: null }]} supply={100} />);
-    expect(screen.getByText("$50.00 (known only)")).toBeTruthy();
+    expectText("$50.00 (known only)");
     const summary = screen.getByRole("region", { name: "Mapped direct exposure summary" });
     expect(summary.textContent).toContain("Wrapper claims Unavailable");
   });

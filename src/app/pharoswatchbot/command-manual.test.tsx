@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectRole, expectText } from "@/test-utils/frontend";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -156,18 +157,18 @@ describe("SubscribeCommandBuilder", () => {
     expect(cmd()).toBe("/subscribe dews,depeg,safety usd-top25");
     expect(reserve().disabled).toBe(true);
     expect(freeze().disabled).toBe(true);
-    expect(screen.getByText(/Pick specific coins above to add Reserve drift or Freeze alerts/)).toBeTruthy();
+    expectText(/Pick specific coins above to add Reserve drift or Freeze alerts/);
 
     fireEvent.click(screen.getByRole("button", { name: /USDC/ }));
     expect(reserve().disabled).toBe(false);
     fireEvent.click(reserve());
     fireEvent.click(freeze());
     expect(cmd()).toBe("/subscribe dews,depeg,safety,reserve,freeze USDC");
-    expect(screen.getByRole("link", { name: /Open USDC in Mini App/ })).toBeTruthy();
+    expectRole("link", { name: /Open USDC in Mini App/ });
 
     fireEvent.click(screen.getByRole("button", { name: "Group" }));
-    expect(screen.queryByRole("link", { name: /Open USDC in Mini App/ })).toBeNull();
-    expect(screen.getByText(/Paste in your group chat after adding @PharosWatchBot/)).toBeTruthy();
+    expectNoRole("link", { name: /Open USDC in Mini App/ });
+    expectText(/Paste in your group chat after adding @PharosWatchBot/);
 
     fireEvent.click(screen.getByRole("button", { name: "Remove USD Coin from command" }));
     expect(cmd()).toBe("/subscribe@PharosWatchBot dews,depeg,safety usd-top25");

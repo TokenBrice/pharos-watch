@@ -2,7 +2,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
-import { installNoopResizeObserver } from "@/test-utils/frontend";
+import { expectText, installNoopResizeObserver } from "@/test-utils/frontend";
 import { deriveDataHealth } from "@/lib/data-health";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
 import { FreshnessIndicator } from "../freshness-indicator";
@@ -86,7 +86,7 @@ describe("FreshnessIndicator", () => {
   it("future clock is skewed and stale", () => {
     vi.setSystemTime(1e12);
     render(<FreshnessIndicator updatedAtMs={1e12 + 120_000} staleAfterMs={600_000} />);
-    expect(screen.getByText("clock skewed")).toBeTruthy();
+    expectText("clock skewed");
     expect(screen.getByRole("time").dataset.stale).toBe("true");
   });
 
@@ -193,11 +193,11 @@ describe("FreshnessIndicator", () => {
   it("recovers to a live reading once an unavailable feed loads", () => {
     vi.setSystemTime(new Date(1_700_000_000_000));
     const { rerender } = render(<FreshnessIndicator updatedAtMs={0} staleAfterMs={120_000} />);
-    expect(screen.getByText("not loaded")).toBeTruthy();
+    expectText("not loaded");
     expectTimeAttr("data-state", "unavailable");
 
     rerender(<FreshnessIndicator updatedAtMs={1_700_000_000_000 - 30_000} staleAfterMs={120_000} />);
-    expect(screen.getByText("30s ago")).toBeTruthy();
+    expectText("30s ago");
     expectTimeAttr("data-state", "current");
     // A first load is not a recovery: nothing is announced.
     expect(screen.getByRole("status").textContent).toBe("");
@@ -206,7 +206,7 @@ describe("FreshnessIndicator", () => {
   it("pauses ticking while the document is hidden and catches up on visibility", () => {
     vi.setSystemTime(new Date(1_700_000_000_000));
     render(<FreshnessIndicator updatedAtMs={1_700_000_000_000 - 180_000} staleAfterMs={600_000} />);
-    expect(screen.getByText("3m ago")).toBeTruthy();
+    expectText("3m ago");
 
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
     act(() => {
@@ -215,31 +215,31 @@ describe("FreshnessIndicator", () => {
     act(() => {
       vi.advanceTimersByTime(10 * 60_000);
     });
-    expect(screen.getByText("3m ago")).toBeTruthy();
+    expectText("3m ago");
 
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    expect(screen.getByText("13m ago")).toBeTruthy();
+    expectText("13m ago");
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(screen.getByText("14m ago")).toBeTruthy();
+    expectText("14m ago");
   });
 
   it("exposes accessible skew copy and recovers automatically once real time enters the skew window", () => {
     const baseMs = 1_700_000_000_000;
     vi.setSystemTime(new Date(baseMs));
     render(<FreshnessIndicator updatedAtMs={baseMs + 65_000} staleAfterMs={120_000} labelPrefix="Updated" />);
-    expect(screen.getByText("Updated: clock skewed")).toBeTruthy();
+    expectText("Updated: clock skewed");
     expectTimeAttr("data-stale", "true");
     expect(screen.getByRole("time").textContent).toContain("ahead of the browser clock");
 
     act(() => {
       vi.advanceTimersByTime(6_000);
     });
-    expect(screen.getByText("Updated: just now")).toBeTruthy();
+    expectText("Updated: just now");
     expectTimeAttr("data-stale", "false");
   });
 });

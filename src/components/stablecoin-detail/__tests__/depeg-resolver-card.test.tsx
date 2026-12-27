@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActiveDepegOutlook, StablecoinDepegResolverCard } from "../depeg-resolver-card";
 import { getResolution, getTierMeta, getTierVocabulary } from "@/components/depeg/depeg-resolver-row-card-model";
 import { DDR_TEST_META, makeFrozenDdrV2Row } from "@/components/__tests__/depeg-resolver.test-support";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { expectNoRole, expectNoText, expectRole, expectText, cleanupFrontendTest } from "@/test-utils/frontend";
 
 const { queryMock, enabledMock, peg } = vi.hoisted(() => ({ queryMock: vi.fn(), enabledMock: vi.fn(() => true), peg: { data: {} } }));
 vi.mock("@/hooks/api-hooks", () => ({ useDepegResolver: queryMock, usePegSummary: () => peg }));
@@ -73,9 +73,9 @@ describe("StablecoinDepegResolverCard", () => {
     const { container } = render(<StablecoinDepegResolverCard stablecoinId="lusd-liquity" />);
     const region = screen.getByRole("region", { name: "Depeg Duration Resolver for LUSD" });
     expect(region.textContent).not.toMatch(/stale/i);
-    expect(screen.queryByText(/Snapshot reason/)).toBeNull();
+    expectNoText(/Snapshot reason/);
     expect(region.querySelectorAll("a[href='/stablecoin/lusd-liquity']").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
     expect(container.querySelector("[data-health-state]")).toBeNull();
   });
 
@@ -86,8 +86,8 @@ describe("StablecoinDepegResolverCard", () => {
     });
     const { container } = render(<StablecoinDepegResolverCard stablecoinId="lusd-liquity" />);
     act(() => vi.advanceTimersByTime(0));
-    expect(screen.getByRole("region", { name: "Depeg Duration Resolver for LUSD" })).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectRole("region", { name: "Depeg Duration Resolver for LUSD" });
+    expectNoRole("alert");
     // A failed refresh within the public band is operator signal, not reader copy.
     expect(container.querySelector("[data-health-state]")).toBeNull();
   });
@@ -108,8 +108,8 @@ describe("StablecoinDepegResolverCard", () => {
     expect(banner()).toBeNull();
     act(() => vi.advanceTimersByTime(1));
     expect(banner()?.getAttribute("data-health-state")).toBe("stale");
-    expect(screen.getByText("Showing an older snapshot")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Depeg Duration Resolver for LUSD" })).toBeTruthy();
+    expectText("Showing an older snapshot");
+    expectRole("region", { name: "Depeg Duration Resolver for LUSD" });
     expect(queryMock.mock.results.at(-1)?.value.refetch).not.toHaveBeenCalled();
   });
 
@@ -120,7 +120,7 @@ describe("StablecoinDepegResolverCard", () => {
     });
     const { container } = render(<StablecoinDepegResolverCard stablecoinId="lusd-liquity" />);
     expect(container.querySelector("[data-health-state]")?.getAttribute("data-health-state")).toBe("unavailable");
-    expect(screen.getByRole("region", { name: "Depeg Duration Resolver for LUSD" })).toBeTruthy();
+    expectRole("region", { name: "Depeg Duration Resolver for LUSD" });
   });
 
   it("outlook leads with verdict and dates snapshot deviation on its own clock", async () => {

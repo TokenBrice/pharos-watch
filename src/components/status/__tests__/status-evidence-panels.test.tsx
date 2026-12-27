@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { LiquidityHealthSchema, type ReserveDriftEntry } from "@shared/types/status/yield-liquidity";
@@ -48,11 +49,11 @@ describe("MetadataIntegrityCard", () => {
 
   it("distinguishes a clean empty watchlist from an unavailable or failed read", () => {
     const { rerender } = render(<MetadataIntegrityCard reserveDrift={[]} />);
-    expect(screen.getByText(/No reserve-score drift above/)).toBeTruthy();
+    expectText(/No reserve-score drift above/);
     rerender(<MetadataIntegrityCard reserveDrift={undefined} />);
-    expect(screen.getByText(/no zero count is inferred/)).toBeTruthy();
+    expectText(/no zero count is inferred/);
     rerender(<MetadataIntegrityCard reserveDrift={undefined} reserveDriftError={{ code: "reserve_drift_computation_failed", message: "Unavailable" }} />);
-    expect(screen.getByText(/Reserve drift loader failed/)).toBeTruthy();
+    expectText(/Reserve drift loader failed/);
   });
 });
 
@@ -66,8 +67,8 @@ describe("SystemDiagnostics discrepancy evidence", () => {
   it.each([null, 0, 3])("renders the actual nullable streak (%s)", (streak) => {
     const s = makeHealthyStatusResponse();
     render(<SystemDiagnostics state={s.state} staleness={s.staleness} probe={s.probe} discrepancy={{ ...s.discrepancy, consecutiveDivergent: streak }} nowSeconds={s.timestamp} />);
-    expect(screen.getByText(`streak: ${streak ?? "unavailable"}`)).toBeTruthy();
-    if (streak == null) expect(screen.queryByText("streak: 0")).toBeNull();
+    expectText(`streak: ${streak ?? "unavailable"}`);
+    if (streak == null) expectNoText("streak: 0");
   });
 });
 
@@ -83,7 +84,7 @@ describe("ReserveSyncHealthCard", () => {
 
   it("explains conservative report-card inputs when reserve evidence is degraded", () => {
     render(<ReserveSyncHealthCard health={makeReserveHealth({ status: "degraded", freshCoins: 74, degradedCoins: 71, healthDegradedCoins: 3, deferredCoins: 48, freshCoverageRatio: 0.7365, authoritativeFreshCoverageRatio: 0.7329, nextCursorStablecoinId: "a7a5-old-vector", runBudgetTruncated: true, deferredAt: 1_712_600_000, persistentlyStaleIndependentCoins: [{ stablecoinId: "usdo-openeden", ageSec: 1_300_000 }] })} nowSeconds={1_712_600_120} />);
-    for (const t of ["Report-card inputs are conservative", /Safety scoring only trusts score-grade reserve evidence/, "73.7% fresh", "73.3% score-grade", "resume a7a5-old-vector"]) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ["Report-card inputs are conservative", /Safety scoring only trusts score-grade reserve evidence/, "73.7% fresh", "73.3% score-grade", "resume a7a5-old-vector"]) expectText(t);
     expect([screen.getByText("Degraded").parentElement?.textContent, screen.getByText(/Queue pressure:/).textContent]).toEqual(["Degraded3", expect.stringContaining("run budget truncated")]);
   });
 
@@ -150,19 +151,19 @@ it.each([[-5, 0, 7], [99, 7, 0], [3, 3, 4]])("bounds closure count %s by the rem
 describe("price source health scope", () => {
   it("labels old payloads as cache-wide instead of claiming active scope", () => {
     renderCard(legacy);
-    for (const t of [/567 cached assets/, "106", "20.3%"]) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of [/567 cached assets/, "106", "20.3%"]) expectText(t);
   });
 
   it("shows active missing prices while retaining all-cache counts", () => {
     renderCard({ ...legacy, active: { totalAssets: 334, confidenceDistribution: { high: 111, "single-source": 186, low: 20, fallback: 1 }, sourceDistribution: { missing: 16 } } });
-    for (const t of [/334 active assets/, "16", "4.8%", /Full cache: 567 rows · 106 missing/]) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of [/334 active assets/, "16", "4.8%", /Full cache: 567 rows · 106 missing/]) expectText(t);
   });
 });
 
 describe("price confidence value coverage and missing splits", () => {
   it("displays value-weighted shares when corroborated prices cover complete supply", () => {
     renderCard(liveShape);
-    for (const t of ["115", "96.5% of value", "3.4% of value"]) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ["115", "96.5% of value", "3.4% of value"]) expectText(t);
   });
 
   it("withholds full-cohort value shares when priced supply coverage is partial", () => {
@@ -259,7 +260,7 @@ describe("CacheFreshnessTable", () => {
 
   it("lists a fresh cached-fallback lane as degraded, not as a healthy cache", () => {
     render(<CacheFreshnessTable caches={{ "fx-rates": { ageSeconds: 60, maxAge: 1_800, healthy: true, mode: "cached-fallback", consecutiveFallbackRuns: 3 } }} />);
-    expect(screen.queryByText(/healthy cache/)).toBeNull();
+    expectNoText(/healthy cache/);
     const row = within(within(screen.getByTestId("cache-freshness-unhealthy-table")).getByText("fx-rates").closest("tr")!);
     expect([row.getByText("Degraded"), row.getByText("3 fallback run(s)")]).toEqual([expect.anything(), expect.anything()]);
   });
@@ -279,7 +280,7 @@ const probe = (path: string, ov: Partial<EndpointProbeResult>): EndpointProbeRes
 describe("EndpointHealthGrid", () => {
   it("counts a semantically degraded error response once", () => {
     render(<EndpointHealthGrid probes={[probe(firstPublicPath!, { status: 503, semanticStatus: "degraded" }), probe(secondPublicPath!, {})]} isLoading={false} />);
-    expect(screen.getByText(/1 of 2 passing, 1 failed or unreachable\./)).toBeTruthy();
+    expectText(/1 of 2 passing, 1 failed or unreachable\./);
   });
 
   it("labels a semantically degraded 2xx probe as slow data", () => {

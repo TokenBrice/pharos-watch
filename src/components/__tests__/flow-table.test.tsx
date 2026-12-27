@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -63,11 +64,11 @@ describe("FlowTable", () => {
       classification: { window24h: classification, baseline: classification, netFlow7d: classification,
         netFlow30d: classification, netFlow90d: classification },
     })]} />);
-    expect(screen.getByText("USDG")).toBeTruthy();
+    expectText("USDG");
     expect(screen.getByTitle("Observed subtotal, lower bound: 1 event requires classification review").textContent).toContain("≥");
     expect(container.textContent).toContain("classification review required");
     expect(container.textContent).not.toContain("-$3.00M");
-    expect(screen.getByText("Largest valued event")).toBeTruthy();
+    expectText("Largest valued event");
   });
 
   it("exposes legacy pre-cutover scan provenance on the coin pressure tooltip", () => {
@@ -227,18 +228,18 @@ describe("FlowTable", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Net minting" }));
-    expect(screen.getByRole("link", { name: "Open USDC flow detail" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Open USDT flow detail" })).toBeNull();
+    expectRole("link", { name: "Open USDC flow detail" });
+    expectNoRole("link", { name: "Open USDT flow detail" });
 
     fireEvent.click(screen.getByRole("button", { name: "High intensity" }));
-    expect(screen.getByRole("link", { name: "Open USDC flow detail" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open USDT flow detail" })).toBeTruthy();
+    expectRole("link", { name: "Open USDC flow detail" });
+    expectRole("link", { name: "Open USDT flow detail" });
 
     fireEvent.change(screen.getByRole("textbox", { name: "Search flow coins by name or symbol" }), {
       target: { value: "usdt" },
     });
-    expect(screen.queryByRole("link", { name: "Open USDC flow detail" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Open USDT flow detail" })).toBeTruthy();
+    expectNoRole("link", { name: "Open USDC flow detail" });
+    expectRole("link", { name: "Open USDT flow detail" });
 
     // Selecting USDC from FlowRunLine resets active filters so the target row is visible and highlighted.
     rerender(

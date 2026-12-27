@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import type { ImgHTMLAttributes } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -49,10 +50,10 @@ describe("DominanceBreakdown", () => {
       />,
     );
 
-    expect(screen.getByText("Ethereum")).toBeTruthy();
-    expect(screen.getByText("50.0%")).toBeTruthy();
-    expect(screen.getByText("Tron")).toBeTruthy();
-    expect(screen.getByText("20.0%")).toBeTruthy();
+    expectText("Ethereum");
+    expectText("50.0%");
+    expectText("Tron");
+    expectText("20.0%");
   });
 
   it("always shows the beam chain's share cleanly without duplicate logo dots, and prints a nonzero sliver as <0.1%", () => {
@@ -77,8 +78,8 @@ describe("DominanceBreakdown", () => {
     expect(ethEntry.querySelector("img")).toBeTruthy();
     // No duplicate circular swatch dot when a chain logo is rendered.
     expect(ethEntry.querySelector("span.rounded-full")).toBeNull();
-    expect(screen.getByText("20.0%")).toBeTruthy();
-    expect(screen.getByText("<0.1%")).toBeTruthy();
+    expectText("20.0%");
+    expectText("<0.1%");
     expect(dominanceBarLabel(container)).toContain("Ethereum 50.0%");
   });
 
@@ -94,8 +95,8 @@ describe("DominanceBreakdown", () => {
       />,
     );
 
-    expect(screen.getByText("Other chains")).toBeTruthy();
-    expect(screen.getByText("Unattributed")).toBeTruthy();
+    expectText("Other chains");
+    expectText("Unattributed");
     expect(dominanceBarLabel(container)).toBe(
       "Supply dominance: Ethereum 50.0%, Tron 20.0%, Other chains 20.0%, Unattributed 10.0%",
     );
@@ -176,7 +177,7 @@ describe("DominanceBreakdown", () => {
     expect(dominanceBarLabel(container)).toBe(
       "Supply dominance: Ethereum 90.0%, Base 60.0%, Chain rows exceed global supply by 50.0%",
     );
-    expect(screen.getByText("Chain rows exceed global supply by")).toBeTruthy();
+    expectText("Chain rows exceed global supply by");
     const widths = [...container.querySelectorAll<HTMLElement>('div[role="img"] > div')]
       .map((segment) => Number.parseFloat(segment.style.width));
     expect(widths).toHaveLength(2);

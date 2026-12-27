@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoLabel, expectNoText, expectRole } from "@/test-utils/frontend";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,7 +67,7 @@ it("shows changes at a fixed sell size for external payouts and keeps missing an
   }} />;
   const view = render(renderTrend(186_813.88));
   expectText(/-98.3% over 7d/, /^frxusd$/i);
-  expect(screen.queryByText(/^strusd$/i)).toBeNull();
+  expectNoText(/^strusd$/i);
   view.rerender(renderTrend()); expectText(/7d comparison unavailable/);
   view.rerender(renderTrend(0)); expectText(/7d percentage unavailable/);
 });
@@ -92,13 +93,13 @@ describe("TvlTrendChart", () => {
 
   it("renders mixed observed history with an unavailable gap instead of a zero liquidity collapse", () => {
     renderHistory([measured(1_000), mkPt({ date: 1_775_779_200 }), mkPt({ date: 1_775_865_600, tvl: 1_200, coverageClass: "mixed", liquidityEvidenceClass: "partial_measured", hasMeasuredLiquidityEvidence: true })]);
-    expect(screen.getByRole("figure", { name: "TVL trend chart" })).toBeTruthy();
+    expectRole("figure", { name: "TVL trend chart" });
     expect(chartTvl()).toEqual([1_000, null, 1_200]);
     expect(chartData()[1]).toMatchObject({ coverageClass: "unobserved", liquidityEvidenceClass: "unobserved" });
     expect(areaMock.mock.calls[0][0].connectNulls).toBe(false);
     expect(xAxisMock.mock.calls[0][0]).toMatchObject({ dataKey: "timestamp", type: "number", domain: ["dataMin", "dataMax"] });
     expect(referenceLineMock).not.toHaveBeenCalled();
-    expect(screen.queryByText(/Dashed lines mark methodology changes/)).toBeNull();
+    expectNoText(/Dashed lines mark methodology changes/);
   });
 
   it("clusters <3d methodology transitions, draws dashed markers, and lists them for screen readers", () => {
@@ -175,7 +176,7 @@ describe("DexLiquidityCard", () => {
     mockCoin({ totalTvlUsd, poolCount: 0, coverageClass: null, coverageConfidence: null, liquidityEvidenceClass: null, liquidityScore: null, unavailableReason: "invalid-coverage-evidence" });
     renderCoin();
     expectText("Unavailable coverage", "DEX coverage evidence is unavailable (invalid-coverage-evidence).");
-    expect(screen.queryByText(noDirectMarket)).toBeNull();
+    expectNoText(noDirectMarket);
   });
 
   it("renders query failure, paused/withheld effective depth, unavailable 7d volume, and unobserved history", () => {
@@ -209,7 +210,7 @@ describe("DexLiquidityCard", () => {
     expectText(noDirectMarket);
     toggleMarketBreakdown(view.container);
     expectText("Pharos tracked the last 90 days but found no direct-token DEX liquidity evidence for this asset.", "Related-asset liquidity is intentionally not merged into the canonical Liquidity Score.");
-    expect(screen.queryByLabelText("TVL trend chart")).toBeNull();
+    expectNoLabel("TVL trend chart");
   });
 
   describe("pool text retention", () => {

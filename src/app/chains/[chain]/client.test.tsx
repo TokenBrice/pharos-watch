@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ImgHTMLAttributes, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -95,9 +96,9 @@ describe("ChainProfileClient", () => {
       chain: makeChain({ dominanceShare: null }), totalUsd: null,
     }));
     render(<ChainProfileClient chainId="ethereum" />);
-    expect(screen.getByText("Unavailable")).toBeTruthy();
-    expect(screen.queryByText("Stablecoin composition")).toBeNull();
-    expect(screen.queryByRole("table")).toBeNull();
+    expectText("Unavailable");
+    expectNoText("Stablecoin composition");
+    expectNoRole("table");
   });
 
 
@@ -111,8 +112,8 @@ describe("ChainProfileClient", () => {
 
     render(<ChainProfileClient chainId="unregistered-chain" />);
 
-    expect(screen.getByText("Pharos doesn't have a chain read for this one yet.")).toBeTruthy();
-    expect(screen.getByText("View all chains")).toBeTruthy();
+    expectText("Pharos doesn't have a chain read for this one yet.");
+    expectText("View all chains");
   });
 
   it("names a tracked coin's critical state on a chain with no read", () => {
@@ -125,7 +126,7 @@ describe("ChainProfileClient", () => {
       .toContain("1 tracked coin reports a critical, paused or deadline state: iUSD: Initia L1 halted (updated 2026-10-30).");
     expect(container.querySelector("[data-coin-state=critical]")?.textContent).toContain("Critical notice · Initia L1 halted");
     expect(container.querySelector("[data-slot=skeleton]")).toBeNull();
-    expect(screen.queryByText(/may have been removed/)).toBeNull();
+    expectNoText(/may have been removed/);
   });
 
   // Chain-scoped alerts show under the hero whatever the chain read says, outside the 30-day chip horizon:
@@ -182,8 +183,8 @@ describe("ChainProfileClient", () => {
       canConfirmMissingChain: false,
     }));
     render(<ChainProfileClient chainId="ethereum" />);
-    expect(screen.getByText(/all current observations were excluded/i)).toBeTruthy();
-    expect(screen.queryByText(/may not be tracked/i)).toBeNull();
+    expectText(/all current observations were excluded/i);
+    expectNoText(/may not be tracked/i);
     fireEvent.click(screen.getByRole("button", { name: "Retry chain data" }));
     expect(refetchAll).toHaveBeenCalledTimes(1);
   });
@@ -198,10 +199,10 @@ describe("ChainProfileClient", () => {
       },
     }));
     render(<ChainProfileClient chainId="ethereum" />);
-    expect(screen.getByText("Partial supply")).toBeTruthy();
-    expect(screen.getByText(/2 unavailable supply observations excluded/)).toBeTruthy();
-    expect(screen.getByText("Partial global share")).toBeTruthy();
-    expect(screen.getByText(/3 assets excluded from global supply/)).toBeTruthy();
+    expectText("Partial supply");
+    expectText(/2 unavailable supply observations excluded/);
+    expectText("Partial global share");
+    expectText(/3 assets excluded from global supply/);
   });
 
   it("shows a query error instead of the missing-chain fallback when chain summaries are unavailable", () => {
@@ -213,8 +214,8 @@ describe("ChainProfileClient", () => {
 
     render(<ChainProfileClient chainId="ethereum" />);
 
-    expect(screen.getByText("Failed to load this dataset")).toBeTruthy();
-    expect(screen.queryByText("Pharos doesn't have a chain read for this one yet.")).toBeNull();
+    expectText("Failed to load this dataset");
+    expectNoText("Pharos doesn't have a chain read for this one yet.");
   });
 
   it("keeps a held report-card input over fresh supply off the hero and out of the body (ADR-42)", () => {
@@ -230,8 +231,8 @@ describe("ChainProfileClient", () => {
       },
     }));
     render(<ChainProfileClient chainId="ethereum" />);
-    expect(screen.queryByRole("button", { name: /Chain Health inputs/ })).toBeNull();
-    expect(screen.queryByText(/Data quality warning/)).toBeNull();
+    expectNoRole("button", { name: /Chain Health inputs/ });
+    expectNoText(/Data quality warning/);
   });
 
   it("keeps rendering the cached chain without a reader notice after a failed refresh (ADR-42)", () => {
@@ -241,10 +242,10 @@ describe("ChainProfileClient", () => {
 
     render(<ChainProfileClient chainId="ethereum" />);
 
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expectNoRole("button", { name: "Retry" });
     // the chain name is the page H1; the hero renders the chain's figures, never a duplicate name card or chain ID
-    expect(screen.getByText("Total supply")).toBeTruthy();
-    expect(screen.queryByText(/Chain ID/)).toBeNull();
+    expectText("Total supply");
+    expectNoText(/Chain ID/);
   });
 
 
@@ -283,7 +284,7 @@ describe("ChainProfileClient", () => {
 
     render(<ChainProfileClient chainId="ethereum" />);
 
-    expect(screen.getByText(/report-card inputs are stale/i)).toBeTruthy();
+    expectText(/report-card inputs are stale/i);
   });
 
   it("renders an NR peg factor and an NR composite withheld for peg coverage", () => {
@@ -395,7 +396,7 @@ describe("ChainProfileClient", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Crypto/i }));
 
-    expect(screen.getByText(/Showing only/i)).toBeTruthy();
+    expectText(/Showing only/i);
     expect(table.queryByRole("link", { name: /USD Coin/ })).toBeNull();
     expect(table.getByRole("link", { name: /DAI/ })).toBeTruthy();
 

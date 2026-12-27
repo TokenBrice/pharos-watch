@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TopNav } from "@/components/top-nav";
 import { CHROME_DISMISS_EVENT, OPEN_KEYBOARD_SHORTCUTS_EVENT } from "@/lib/chrome-popover";
 import { DESKTOP_QUICK_NAV_ITEMS, NAV_GROUPS } from "@/lib/nav-config";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { expectNoRole, expectRole, cleanupFrontendTest } from "@/test-utils/frontend";
 
 const { useHealthMock, useHomepageSnapshotMock, trackEventMock, pathnameMock, hydratedMock } = vi.hoisted(() => ({
   useHealthMock: vi.fn(), useHomepageSnapshotMock: vi.fn(() => ({ data: undefined as unknown })),
@@ -72,7 +72,7 @@ describe("TopNav", () => {
       const expected = [...menu.items, ...(menu.quickBarLinks ?? [])];
       expect([...panel!.querySelectorAll<HTMLAnchorElement>("a[href]")].map((l) => stripSlash(l.getAttribute("href")))).toEqual(expected.map((i) => stripSlash(i.href)));
     }
-    expect(screen.queryByRole("link", { name: NAV_GROUPS[0].items[0].label })).toBeNull();
+    expectNoRole("link", { name: NAV_GROUPS[0].items[0].label });
     expect(useHealthMock).not.toHaveBeenCalled();
     fireEvent.click(btn("Learn"));
     expect(document.querySelectorAll('[data-section-menu="learn"] p.pharos-label')).toHaveLength(0);
@@ -196,7 +196,7 @@ describe("TopNav", () => {
     window.addEventListener(OPEN_KEYBOARD_SHORTCUTS_EVENT, openShortcutsSpy);
     try {
       const { container } = render(<><TopNav /><button type="button" data-slot="popover-trigger">Page popover</button></>);
-      expect(screen.queryByRole("button", { name: "Keyboard shortcuts" })).toBeNull();
+      expectNoRole("button", { name: "Keyboard shortcuts" });
       const marketsTrigger = btn("Markets");
       fireEvent.click(marketsTrigger); expectExpanded(marketsTrigger, true);
       fireEvent.pointerDown(btn("Page popover")); expectExpanded(marketsTrigger, false);
@@ -208,7 +208,7 @@ describe("TopNav", () => {
       expect(container.querySelector("header")!.className).toContain("z-modal");
       const panel = document.querySelector("[data-top-nav-appearance]")!;
       expect(panel).not.toBeNull(); expect(panel.getAttribute("role")).toBeNull();
-      expect(screen.getByRole("group", { name: "Theme" })).toBeTruthy();
+      expectRole("group", { name: "Theme" });
       const shortcutsButton = btn(/Keyboard shortcuts/);
       shortcutsButton.focus(); key(shortcutsButton, "Escape");
       expectExpanded(appearanceTrigger, false); expect(document.activeElement).toBe(appearanceTrigger);

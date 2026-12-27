@@ -87,7 +87,7 @@ vi.mock("@/hooks/use-prefetch-stablecoin", () => ({ usePrefetchStablecoin: () =>
 
 import DepegEventPage, { generateMetadata } from "./page";
 import { DepegFeed } from "@/components/depeg/depeg-feed";
-import { installMatchMediaMock } from "@/test-utils/frontend";
+import { expectNoRole, installMatchMediaMock } from "@/test-utils/frontend";
 import { COLLIDING_DEPEG_EVENT_SLUGS, DEPEG_EVENT_ENTRIES } from "@/lib/depeg-event-page-data";
 import { buildDepegEventDescription, buildDepegEventSynopsis } from "@/lib/depeg-event-display";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -148,7 +148,7 @@ describe("ongoing event Now strip", () => {
     await renderPage("confirmed-event");
     flags.resolver = false;
     await renderPage("ongoing-event").finally(() => { flags.resolver = true; });
-    expect(screen.queryByRole("region", { name: /live state/ })).toBeNull();
+    expectNoRole("region", { name: /live state/ });
   });
 });
 

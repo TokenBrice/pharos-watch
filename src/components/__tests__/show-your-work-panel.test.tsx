@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -36,9 +37,9 @@ describe("ShowYourWorkPanel", () => {
         stablecoinName="USDC"
       />,
     );
-    expect(screen.getByText(/Inputs · DEX Market Liquidity/i)).toBeTruthy();
-    expect(screen.getByText("TVL Depth")).toBeTruthy();
-    expect(screen.getByText("80.0")).toBeTruthy();
+    expectText(/Inputs · DEX Market Liquidity/i);
+    expectText("TVL Depth");
+    expectText("80.0");
     // 30% weight column visible.
     expect(screen.getAllByText("30%").length).toBeGreaterThan(0);
 

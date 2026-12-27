@@ -8,7 +8,7 @@ import FreezeWatchClient from "./client";
 import FreezeWatchPage from "./page";
 import FreezeWatchCoinPage, { generateMetadata as generateFreezeWatchCoinMetadata, generateStaticParams } from "./[coin]/page";
 import FreezeFreeStablecoinsPage from "../stablecoins/freeze-free/page";
-import { installMatchMediaMock } from "@/test-utils/frontend";
+import { expectNoRole, expectNoText, expectRole, expectText, installMatchMediaMock } from "@/test-utils/frontend";
 import { apiFetchWithMeta, type ApiMeta } from "@/lib/api";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import type { BlacklistSummaryResponse } from "@shared/types/blacklist";
@@ -157,7 +157,7 @@ describe("FreezeWatchClient", () => {
     currentSearch = "?stablecoin=USDT&chain=tron";
     const address = `0x${"1".repeat(40)}`;
     const { rerender } = render(<FreezeWatchClient initialCoin="PAXG" />);
-    expect(screen.queryByRole("link", { name: "View events" })).toBeNull();
+    expectNoRole("link", { name: "View events" });
     expect(mocks.useBlacklistEventsPage).toHaveBeenCalledWith(expect.objectContaining({ stablecoin: "PAXG", chainId: undefined }));
     fireEvent.change(screen.getByLabelText("Check an address"), { target: { value: address } });
     fireEvent.click(screen.getByText("Show in ledger"));
@@ -193,12 +193,12 @@ describe("FreezeWatchClient", () => {
     const notice = screen.getByText((text) => text.startsWith("Supply last refreshed"));
     expect(notice.closest('[role="status"]')?.getAttribute("data-health-state")).toBe("stale");
     expect(notice.textContent).not.toContain("Blacklist");
-    expect(screen.queryByText(/Report Cards/)).toBeNull();
+    expectNoText(/Report Cards/);
     mocks.useStablecoins.mockReturnValue({
       ...mocks.useStablecoins.mock.results.at(-1)?.value, dataUpdatedAt: Date.now() + 1000,
     });
     rerender(<FreezeWatchClient />);
-    expect(screen.getByText((text) => text.startsWith("Supply last refreshed"))).toBeTruthy();
+    expectText((text) => text.startsWith("Supply last refreshed"));
   });
 
   it("names failed Supply without raising a page-top alarm for optional Report Cards", () => {
@@ -207,9 +207,9 @@ describe("FreezeWatchClient", () => {
     mocks.useStablecoins.mockReturnValue(stubQuery({ error: new Error("supply offline") }));
     mocks.useReportCardsV9.mockReturnValue(stubQuery({ error: new Error("scores offline") }));
     render(<FreezeWatchClient />);
-    expect(screen.getByText("Could not refresh Supply.")).toBeTruthy();
-    expect(screen.queryByText(/Report Cards/)).toBeNull();
-    expect(screen.queryByText(/Could not refresh Blacklist/)).toBeNull();
+    expectText("Could not refresh Supply.");
+    expectNoText(/Report Cards/);
+    expectNoText(/Could not refresh Blacklist/);
   });
 
   it("keeps retained supply and score data visible without reader refresh warnings", () => {
@@ -218,15 +218,15 @@ describe("FreezeWatchClient", () => {
     mocks.useReportCardsV9.mockReturnValue(stubQuery({ data: { cards: [] }, error: new Error("scores offline") }));
     render(<FreezeWatchClient />);
     expect(screen.getByTestId("stablecoin-table")).toBeTruthy();
-    expect(screen.queryByText(/Supply and Report Cards/)).toBeNull();
-    expect(screen.queryByText(/Freeze status data is temporarily unavailable/)).toBeNull();
+    expectNoText(/Supply and Report Cards/);
+    expectNoText(/Freeze status data is temporarily unavailable/);
   });
 
   it("does not warn about support sources during their first pending reads", () => {
     mocks.useStablecoins.mockReturnValue(stubQuery({ isLoading: true }));
     mocks.useReportCardsV9.mockReturnValue(stubQuery({ isLoading: true }));
     render(<FreezeWatchClient />);
-    expect(screen.queryByText(/has not populated|have not populated|Could not refresh/)).toBeNull();
+    expectNoText(/has not populated|have not populated|Could not refresh/);
     expect(screen.queryAllByRole("alert")).toHaveLength(0);
   });
 
@@ -239,8 +239,8 @@ describe("FreezeWatchClient", () => {
     mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: summary }));
     render(<FreezeWatchClient />);
     expect(screen.getByText("Events tracked").nextElementSibling?.textContent).toBe("0");
-    expect(screen.getByText(/No live coverage configurations/)).toBeTruthy();
-    expect(screen.getByText(/No freeze-ledger quarter data/)).toBeTruthy();
+    expectText(/No live coverage configurations/);
+    expectText(/No freeze-ledger quarter data/);
   });
 
   it("retains auxiliary summary facts without reader notices for failed refreshes", () => {
@@ -251,8 +251,8 @@ describe("FreezeWatchClient", () => {
     mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: summary, error: new Error("summary offline") }));
     render(<FreezeWatchClient />);
     expect(screen.getByText("Events tracked").nextElementSibling?.textContent).toBe("9");
-    expect(screen.getByRole("button", { name: "USDC Ethereum coverage supported" })).toBeTruthy();
-    expect(screen.queryByText(/refresh failed/)).toBeNull();
+    expectRole("button", { name: "USDC Ethereum coverage supported" });
+    expectNoText(/refresh failed/);
   });
 
   it("reads the hero and the drilldown as unavailable when the support query fails", () => {
@@ -262,13 +262,11 @@ describe("FreezeWatchClient", () => {
 
     render(<FreezeWatchClient />);
 
-    expect(
-      screen.getByText("Freezable supply data is temporarily unavailable. No status claim is being made."),
-    ).toBeTruthy();
-    expect(screen.getByText("Freeze status data is temporarily unavailable. No status claim is being made.")).toBeTruthy();
-    expect(screen.getByText("Could not refresh Supply.")).toBeTruthy();
-    expect(screen.queryByText("0%")).toBeNull();
-    expect(screen.queryByText("$0")).toBeNull();
+    expectText("Freezable supply data is temporarily unavailable. No status claim is being made.");
+    expectText("Freeze status data is temporarily unavailable. No status claim is being made.");
+    expectText("Could not refresh Supply.");
+    expectNoText("0%");
+    expectNoText("$0");
     expect(screen.queryByTestId("stablecoin-table")).toBeNull();
   });
 
@@ -286,7 +284,7 @@ describe("FreezeWatchClient", () => {
     expect(stat?.textContent).not.toContain("$0");
     const chip = screen.getByRole("button", { name: `Universe: Active assets, ${CLIENT_ACTIVE_STABLECOINS.length} classified. What this counts` });
     fireEvent.click(chip);
-    expect(screen.getByText(/includes .* stablecoins and .* tokenized funds/)).toBeTruthy();
+    expectText(/includes .* stablecoins and .* tokenized funds/);
   });
 
   it("keeps the support widgets out of the unavailable state when the support query answers", () => {
@@ -318,21 +316,21 @@ describe("FreezeWatchClient", () => {
     mocks.useStablecoins.mockReturnValue(stubQuery({ data: undefined, error: failure }));
 
     rerender(<FreezeWatchPage />);
-    expect(screen.getByText(/core stablecoins with direct freeze controls/)).toBeTruthy();
+    expectText(/core stablecoins with direct freeze controls/);
 
-    expect(screen.getByText("Freeze ledger chart is temporarily unavailable. No status claim is being made.")).toBeTruthy();
+    expectText("Freeze ledger chart is temporarily unavailable. No status claim is being made.");
     for (const text of ["No freeze events recorded yet.", "$0", "0%", "Events tracked", /No live coverage configurations/]) {
-      expect(screen.queryByText(text)).toBeNull();
+      expectNoText(text);
     }
     for (const panel of ["Watched contract coverage", "Intervention seismograph"]) {
-      expect(screen.getByText((text) => text.startsWith(panel + " is temporarily unavailable"))).toBeTruthy();
+      expectText((text) => text.startsWith(panel + " is temporarily unavailable"));
       fireEvent.click(screen.getByRole("button", { name: `Retry ${panel.toLowerCase()}` }));
     }
     expect(mocks.useBlacklistSummary.mock.results.at(-1)?.value.refetch).toHaveBeenCalledTimes(2);
     mockSummary();
     mocks.useStablecoins.mockReturnValue(stubQuery({ data: { peggedAssets: [] } }));
     rerender(<FreezeWatchPage />);
-    expect(screen.queryByText("Issuer freeze coverage")).toBeNull();
+    expectNoText("Issuer freeze coverage");
   });
 
   const ADDR = "0x" + "ab".repeat(20);
@@ -357,9 +355,9 @@ describe("FreezeWatchClient", () => {
     ));
     mocks.useBlacklistEventsPage.mockReturnValue(stubQuery(failed ? await apiFetchWithMeta("/api/blacklist") : page));
     render(<FreezeWatchClient />);
-    expect(screen.getByText("Check an address")).toBeTruthy();
-    if (sentence) expect(screen.getByText(sentence)).toBeTruthy();
-    else expect(screen.queryByText(/records|No freeze, release/)).toBeNull();
+    expectText("Check an address");
+    if (sentence) expectText(sentence);
+    else expectNoText(/records|No freeze, release/);
   });
 
   it("auto-clears active ledger filters when checking an address and reveals the unfiltered verdict", () => {
@@ -379,8 +377,8 @@ describe("FreezeWatchClient", () => {
     expect(new URLSearchParams(currentSearch).get("stablecoin")).toBeNull();
     expect(new URLSearchParams(currentSearch).get("chain")).toBeNull();
     expect(new URLSearchParams(currentSearch).get("q")).toBe(ADDR);
-    expect(screen.getByText(/Cleared active ledger filters/)).toBeTruthy();
-    expect(screen.getByText(/Pharos records 1 freeze, release or wipe event for this address\./)).toBeTruthy();
+    expectText(/Cleared active ledger filters/);
+    expectText(/Pharos records 1 freeze, release or wipe event for this address\./);
   });
 
   it("shows each tier and seismograph heading once and scrolls from the lattice", () => {
@@ -401,13 +399,13 @@ describe("FreezeWatchClient", () => {
     expect(search.closest(jump.getAttribute("href")!)?.getAttribute("tabindex")).toBe("-1");
 
     for (const tier of ["Direct freeze", "Upstream exposure", "Possible controls", "Unfreezable"]) {
-      expect(screen.getByText(tier)).toBeTruthy();
+      expectText(tier);
     }
-    expect(screen.queryByText(/Safe haven|Unfreezable market share/i)).toBeNull();
+    expectNoText(/Safe haven|Unfreezable market share/i);
     expect(container.querySelector('[data-bucket-segment="no"]')?.className).toContain("min-w-[4px]");
-    expect(screen.getByRole("heading", { name: "Quarterly freeze, release, and wipe events" })).toBeTruthy();
+    expectRole("heading", { name: "Quarterly freeze, release, and wipe events" });
 
-    expect(screen.getByText(/filter the event ledger above/i)).toBeTruthy();
+    expectText(/filter the event ledger above/i);
     fireEvent.click(screen.getByRole("button", { name: "USDC Ethereum coverage supported" }));
     expect(scrollSpy).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
   });

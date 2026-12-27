@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fireEvent, screen, act, render, waitFor } from "@testing-library/react";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { expectNoRole, expectNoText, expectText, cleanupFrontendTest } from "@/test-utils/frontend";
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { CoinEmblem } from "@/app/alt-pegs/fiat-world-atlas/coin-emblem";
 import { summarizeCohort } from "@/app/alt-pegs/fiat-world-atlas/cohort-coin-emblems";
@@ -64,11 +64,11 @@ describe("CoinEmblem", () => {
     expect(card.textContent).toContain("EURC · EURCV · AEUR");
     expect(card.textContent).toContain("#2 by non-USD cap");
     expect(card.textContent).toContain("Open EURC profile");
-    expect(screen.getByText("EURC", { selector: ".coin-emblem__mini-label" })).toBeTruthy();
+    expectText("EURC", { selector: ".coin-emblem__mini-label" });
     expect(link.getAttribute("aria-label")).toContain("#2 by non-USD cap");
     expect(link.getAttribute("aria-describedby")).toBe(card.id);
     fireEvent.mouseLeave(link);
-    expect(screen.queryByRole("tooltip")).toBeNull();
+    expectNoRole("tooltip");
     expect(link.hasAttribute("aria-describedby")).toBe(false);
   });
 
@@ -79,7 +79,7 @@ describe("CoinEmblem", () => {
 
     expect(screen.getByRole("tooltip").textContent).toContain("Open EURC profile");
     fireEvent.blur(link);
-    expect(screen.queryByRole("tooltip")).toBeNull();
+    expectNoRole("tooltip");
     expect(link.hasAttribute("aria-describedby")).toBe(false);
   });
 
@@ -176,7 +176,7 @@ describe("CoinEmblem", () => {
     expectNextText("Cohort share").toBe("n/a");
     expectNextText("Known cohort subtotal")
       .toContain("1 partial-chain remainder");
-    expect(screen.queryByText("Cohort cap")).toBeNull();
+    expectNoText("Cohort cap");
     expect(link.getAttribute("aria-label")).not.toContain("%");
     expect(summarizeCohort(eur.coins, eur.cohort)).toMatchObject({ marketCap: cohortCap, supplyPartialCount: 1 });
   });

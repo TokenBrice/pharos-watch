@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ChainsFaq, ChainsLeaderboardClient } from "./client";
@@ -52,14 +53,14 @@ describe("ChainsLeaderboardClient", () => {
     expect(within(row).getAllByRole("cell")).toHaveLength(8);
     expect(row.getAttribute("tabindex")).toBeNull();
     fireEvent.mouseEnter(row);
-    expect(screen.getByRole("button", { name: "Show in table ethereum" })).toBeTruthy();
+    expectRole("button", { name: "Show in table ethereum" });
     fireEvent.mouseLeave(document.getElementById("chains-leaderboard")!);
     fireEvent.click(screen.getByRole("button", { name: "Show in table" }));
     expect(scroll).toHaveBeenCalledWith({ block: "center", behavior: reduced ? "auto" : "smooth" });
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(document.activeElement).toBe(link);
     expect(row.className).toContain("bg-muted/40");
-    expect(screen.getByRole("button", { name: "Show in table ethereum" })).toBeTruthy();
+    expectRole("button", { name: "Show in table ethereum" });
   });
 
   it("renders unavailable global supply and shares while retaining observed chain supply", () => {
@@ -71,7 +72,7 @@ describe("ChainsLeaderboardClient", () => {
     });
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThanOrEqual(3);
     expectText("Largest chain's share");
-    expect(screen.queryByText("0.0%")).toBeNull();
+    expectNoText("0.0%");
     expectText(formatCompactUsd(makeChain().totalUsd));
   });
 
@@ -81,7 +82,7 @@ describe("ChainsLeaderboardClient", () => {
       globalTotalUsd: 1_000_000_000,
     });
     expectText("Largest chain's share");
-    expect(screen.queryByText("Largest chain's share · Tron")).toBeNull();
+    expectNoText("Largest chain's share · Tron");
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThanOrEqual(2);
   });
 
@@ -102,7 +103,7 @@ describe("ChainsLeaderboardClient", () => {
     const chip = screen.getByRole("button", { name: /Partial coverage/ });
     expect(chip.getAttribute("data-reason-codes")).toBe("aggregate-unavailable-assets chain-unavailable-observations");
     expectText("Known supply subtotal", /Partial · 2 unavailable/, formatCompactUsd(456_000_000), formatCompactUsd(123_000_000));
-    expect(screen.queryByText(/assets excluded from global supply/)).toBeNull();
+    expectNoText(/assets excluded from global supply/);
   });
 
   it("names only the excluded class that is present, never a zero count", () => {
@@ -113,7 +114,7 @@ describe("ChainsLeaderboardClient", () => {
 
     cleanup();
     renderChains({ supplyCoverage: coverage(0, 0) });
-    expect(screen.queryByRole("button", { name: /Partial coverage/ })).toBeNull();
+    expectNoRole("button", { name: /Partial coverage/ });
     expectText("Largest chain's share · Ethereum");
   });
 
@@ -129,14 +130,14 @@ describe("ChainsLeaderboardClient", () => {
     // the reason is also visible once above the table, since a title tooltip never reaches touch
     expect(screen.getByLabelText("Chain Health not rated").textContent).toContain("1 chain · Not rated: insufficient Chain Health coverage");
     expectText("<0.1%", "<$1");
-    expect(screen.queryByText(/Swipe table horizontally/)).toBeNull();
+    expectNoText(/Swipe table horizontally/);
   });
 
   it("stamps retained data with its source time", () => {
     // the hook exposes freshness as `meta`; the fetch layer strips `_meta` from the body
     renderChains({}, { meta: { status: "stale", updatedAt: 1_760_000_000, ageSeconds: 9_000 } });
     expectText(/^as of \w+ \d+, \d{4} at \d{2}:\d{2}/);
-    expect(screen.queryByText(/Retained/)).toBeNull();
+    expectNoText(/Retained/);
     expect(screen.getByRole("button", { name: /Stale data/ }).getAttribute("data-reason-codes")).toBe("api-stale health-stale");
   });
 
@@ -168,11 +169,11 @@ describe("ChainsLeaderboardClient", () => {
         },
       });
       await act(async () => { vi.advanceTimersByTime(0); });
-      expect(screen.queryByRole("button", { name: /Stale data|Chain Health inputs/ })).toBeNull();
+      expectNoRole("button", { name: /Stale data|Chain Health inputs/ });
       expect(screen.getAllByText("NR").length).toBeGreaterThan(0);
 
       await act(async () => { vi.advanceTimersByTime(3_600_001); });
-      expect(screen.getByRole("button", { name: /Stale data/ })).toBeTruthy();
+      expectRole("button", { name: /Stale data/ });
       expect(useChainsMock.mock.results.at(-1)?.value.refetch).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
@@ -221,17 +222,17 @@ describe("ChainsLeaderboardClient", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "High concentration" }));
-    expect(screen.getByRole("link", { name: /Tron.*supply/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Ethereum.*supply/ })).toBeNull();
+    expectRole("link", { name: /Tron.*supply/ });
+    expectNoRole("link", { name: /Ethereum.*supply/ });
 
     fireEvent.click(screen.getByRole("button", { name: "Top chains ($1B+)" }));
-    expect(screen.getByRole("link", { name: /Ethereum.*supply/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Sonic.*supply/ })).toBeNull();
+    expectRole("link", { name: /Ethereum.*supply/ });
+    expectNoRole("link", { name: /Sonic.*supply/ });
 
     fireEvent.change(screen.getByRole("textbox", { name: "Search chains by name or dominant stablecoin" }), {
       target: { value: "eth" },
     });
-    expect(screen.getByRole("link", { name: /Ethereum.*supply/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Tron.*supply/ })).toBeNull();
+    expectRole("link", { name: /Ethereum.*supply/ });
+    expectNoRole("link", { name: /Tron.*supply/ });
   });
 });

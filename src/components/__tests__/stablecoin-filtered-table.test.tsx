@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { StablecoinFilteredTable } from "../stablecoin-directory/stablecoin-filtered-table";
@@ -52,10 +53,10 @@ it.each([
   // Degraded and failed-over-saved-data reads are operator signal (ADR-42).
   mocks[key].mockReturnValue({ ...saved, meta: { ...saved.meta, status: "degraded" } });
   view.rerender(<StablecoinFilteredTable activeFilters={[]} />);
-  expect(screen.queryByRole("status")).toBeNull();
+  expectNoRole("status");
   mocks[key].mockReturnValue({ ...saved, error: new Error("HTTP 502") });
   view.rerender(<StablecoinFilteredTable activeFilters={[]} />);
-  expect(screen.queryByRole("status")).toBeNull();
+  expectNoRole("status");
 
   mocks[key].mockReturnValue({ ...saved, error: new Error("HTTP 502"), meta: { ...saved.meta, status: "stale" } });
   view.rerender(<StablecoinFilteredTable activeFilters={[]} />);
@@ -83,8 +84,8 @@ it("shows neither held publication nor a failed refresh over saved ratings", () 
     ...saved.data, publicationHealth: { status: "held", heldSinceSec: null, reasons: [] },
   } });
   render(<StablecoinFilteredTable activeFilters={[]} />);
-  expect(screen.queryByText(/Ratings are held at the last verified snapshot/)).toBeNull();
-  expect(screen.queryByText("Refresh failed; showing saved data")).toBeNull();
+  expectNoText(/Ratings are held at the last verified snapshot/);
+  expectNoText("Refresh failed; showing saved data");
   expectSavedTable('"grade":"B+"');
 });
 

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectText } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
@@ -82,7 +83,7 @@ describe("Footer route discovery", () => {
       "/docs/", "/digest/", "/compare/", "/upcoming/", "/compliance/", "/compliance/mica/", "/compliance/genius-act/",
       "/entities/", "/learn/", "/learn/scenarios/", "/datasets/", "/depeg/", "/safety-scores/", "/freezewatch/", "/stablecoins/freeze-free/",
     ]));
-    expect(screen.getByText(/independent stablecoin analytics platform, not affiliated with Pharos Network/)).toBeTruthy();
+    expectText(/independent stablecoin analytics platform, not affiliated with Pharos Network/);
     expect(within(exploreNav).getByRole("link", { name: "Issuers & Custodians" }).getAttribute("href")).toBe("/entities/");
     expect(hrefs(about)).toContain("/status/");
     expect(within(aboutNav).getByRole("link", { name: "About" }).getAttribute("href")).toBe("/about/");
@@ -134,7 +135,7 @@ describe("SeeAlsoFooter cross-hub discovery", () => {
     for (const route of ["/coverage/", "/depeg/", "/learn/mechanisms/"]) {
       pathnameMock.current = route;
       rerender(<RouteSeeAlsoFooter />);
-      expect(screen.queryByRole("complementary", { name: "See also" })).toBeNull();
+      expectNoRole("complementary", { name: "See also" });
     }
 
     rerender(<SeeAlsoFooter route="/depeg/" />);
@@ -222,7 +223,7 @@ describe("BackToSource", () => {
 
     const tree = () => <SourceNavigationProvider><BackToSource /></SourceNavigationProvider>;
     const { rerender } = render(tree());
-    expect(screen.queryByRole("link")).toBeNull();
+    expectNoRole("link");
 
     window.history.replaceState(null, "", "/stablecoin/usdc-circle/");
     pathnameMock.current = "/stablecoin/usdc-circle/";

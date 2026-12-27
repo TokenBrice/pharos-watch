@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { SelectorOutput } from "@shared/lib/selector";
@@ -46,9 +47,9 @@ describe("ResultPane empty result", () => {
       redistributionCount: 0,
     });
 
-    expect(screen.queryByText(/Not enough eligible/)).toBeNull();
-    expect(screen.getByText(/No tracked .* passes all exclusion filters/)).toBeTruthy();
-    expect(screen.getByText(/This is a real outcome/)).toBeTruthy();
+    expectNoText(/Not enough eligible/);
+    expectText(/No tracked .* passes all exclusion filters/);
+    expectText(/This is a real outcome/);
   });
 
   it("names thin peg coverage only when the engine marks the answer set sparse", () => {
@@ -61,7 +62,7 @@ describe("ResultPane empty result", () => {
       redistributionCount: 0,
     });
 
-    expect(screen.getByText(/Not enough eligible/)).toBeTruthy();
+    expectText(/Not enough eligible/);
   });
 });
 

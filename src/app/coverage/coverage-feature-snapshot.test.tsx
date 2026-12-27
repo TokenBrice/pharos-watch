@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { buildCoverageFeatureSummary, buildCoverageRow, COVERAGE_FEATURES } from "@/lib/coverage";
@@ -140,7 +141,7 @@ describe("CoverageFeatureSnapshotRow", () => {
     render(<CoverageFeatureSnapshotRow summary={summary} />);
 
     expect(screen.getAllByText("Data n/a").length).toBeGreaterThan(0);
-    expect(screen.queryByText("0%")).toBeNull();
+    expectNoText("0%");
   });
 
   it("reconciles the price depth bar with the narrowed denominator", () => {
@@ -162,7 +163,7 @@ describe("CoverageFeatureSnapshotRow", () => {
     expect(container.querySelectorAll(".pharos-chart-legend-chip")).toHaveLength(7);
     expect(container.textContent).toContain("≥2 observed sources 3/6 · 50.0% known cap");
     expect(container.textContent).toContain("≥2 families agree 1/4 with agreement data");
-    expect(screen.getByText("of known cap")).toBeTruthy();
+    expectText("of known cap");
   });
 
   it("renders an empty price denominator as n/a rather than a data outage", () => {
@@ -187,7 +188,7 @@ describe("CoverageFeatureSnapshotRow", () => {
       base, { ...base, id: "unknown", marketCapAvailable: false },
     ]);
     render(<CoverageFeatureSnapshotRow summary={summary} />);
-    expect(screen.getByText("of known cap")).toBeTruthy();
+    expectText("of known cap");
   });
 
   it("renders a report-cards outage as a data n/a reserve segment, not a coverage gap", () => {
@@ -319,7 +320,7 @@ describe("CoverageBadge", () => {
 
     const badge = screen.getByTitle("High confidence — CoinGecko (candidate), Pyth Network (candidate), Jupiter (market check)");
     expect(badge.hasAttribute("aria-label")).toBe(false);
-    expect(screen.getByText("Price covered by at least three sources (3 sources)")).toBeTruthy();
+    expectText("Price covered by at least three sources (3 sources)");
     expect(container.textContent).toContain("3+ src");
     expect(container.textContent).toContain("(3 sources)");
   });
@@ -339,7 +340,7 @@ describe("CoverageBadge", () => {
     );
 
     expect(screen.getByTitle("Redemption backstop data is unavailable.")).toBeTruthy();
-    expect(screen.getByText("Data unavailable")).toBeTruthy();
+    expectText("Data unavailable");
 
     rerender(
       <CoverageBadge
@@ -355,7 +356,7 @@ describe("CoverageBadge", () => {
     );
 
     expect(screen.getByTitle("Current market evidence contradicts strong redemption coverage.")).toBeTruthy();
-    expect(screen.getByText("Impaired route")).toBeTruthy();
+    expectText("Impaired route");
   });
 
   it("uses a distinct diamond glyph for rose badges so rose and slate differ without color", () => {

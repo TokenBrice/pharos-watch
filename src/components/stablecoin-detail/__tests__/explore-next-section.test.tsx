@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AnchorHTMLAttributes } from "react";
@@ -43,12 +44,12 @@ describe("ExploreNextSection", () => {
     const { rerender } = render(
       <ExploreNextSection coin={coin} related={[]} staticComparisonPages={[]} depegEvents={depegEvents} logos={{}} />,
     );
-    expect(screen.getByText("Depeg history")).toBeTruthy();
+    expectText("Depeg history");
     for (const event of depegEvents) {
       expect(screen.getByRole("link", { name: event.label }).getAttribute("href")).toBe(event.href);
     }
     rerender(<ExploreNextSection coin={coin} related={[]} staticComparisonPages={[]} logos={{}} />);
-    expect(screen.queryByText("Depeg history")).toBeNull();
+    expectNoText("Depeg history");
   });
 
   it.each(["mouseEnter", "focus"] as const)("keeps all peer routes quiet until %s intent on one chip", (intent) => {
@@ -83,11 +84,11 @@ describe("ExploreNextSection", () => {
     expect(links[1].textContent).toBe("Set TCDP Telegram alerts");
     expect(links[1].getAttribute("href")).toBe("/pharoswatchbot/#getting-started");
     // Upcoming same-peg launches default from the registry and join the peers block.
-    expect(screen.getByText("Upcoming launches")).toBeTruthy();
+    expectText("Upcoming launches");
     // The generic destinations sit in their own column, not among the coin actions.
-    expect(screen.getByText("More from Pharos")).toBeTruthy();
+    expectText("More from Pharos");
     rerender(<ExploreNextSection coin={{ ...coin, status: "frozen" }} related={[]} staticComparisonPages={[]} logos={{}} />);
-    expect(screen.queryByRole("link", { name: "Set TCDP Telegram alerts" })).toBeNull();
+    expectNoRole("link", { name: "Set TCDP Telegram alerts" });
   });
 
   it("links mechanism tracker CTAs to the canonical active screener filter", () => {
@@ -97,7 +98,7 @@ describe("ExploreNextSection", () => {
       "/screener/?mechanisms=cdp&lifecycle=active",
     );
     expect(screen.getByRole("link", { name: "Browse stablecoin comparisons" }).getAttribute("href")).toBe("/compare/");
-    expect(screen.queryByRole("link", { name: /watchlist.*preset/i })).toBeNull();
+    expectNoRole("link", { name: /watchlist.*preset/i });
   });
 
   it("names the peer category once, in Taxonomy, with its canonical peg label and hub", () => {
@@ -121,7 +122,7 @@ describe("ExploreNextSection", () => {
         expect(action.getAttribute("href")).toBe(`/stablecoins/${slug}/`);
         expect(action.getAttribute("data-prefetch")).toBe("disabled");
       }
-      expect(screen.queryByRole("link", { name: "See all peers" })).toBeNull();
+      expectNoRole("link", { name: "See all peers" });
       unmount();
     }
   });
@@ -149,7 +150,7 @@ describe("ExploreNextSection", () => {
     expect(
       screen.getByRole("link", { name: "Open static comparison brief: TCDP vs USDC" }).getAttribute("href"),
     ).toBe("/compare/test-cdp-dollar-vs-usdc-circle/");
-    expect(screen.queryByText(/more comparison briefs/)).toBeNull();
+    expectNoText(/more comparison briefs/);
   });
 
   it("renders every static comparison brief visibly on mobile and desktop without hidden overflow", () => {
@@ -173,7 +174,7 @@ describe("ExploreNextSection", () => {
       expect(tile.className).not.toContain("hidden");
       expect(tile.className).toContain("inline-flex");
     }
-    expect(screen.queryByText(/more comparison briefs/)).toBeNull();
+    expectNoText(/more comparison briefs/);
   });
 
   it("names cohorts as the hero chips do, links /stablecoins/ and indexable issuer entities, and disambiguates shared tickers", () => {
@@ -182,12 +183,12 @@ describe("ExploreNextSection", () => {
     render(<ExploreNextSection coin={usdt} related={[usdfFalcon]} staticComparisonPages={[]} logos={{}} />);
 
     expect(screen.getByRole("link", { name: "All tracked stablecoins" }).getAttribute("href")).toBe("/stablecoins/");
-    expect(screen.getByRole("link", { name: "Centralized-Dependent stablecoins" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Crypto-Backed stablecoins" })).toBeTruthy();
+    expectRole("link", { name: "Centralized-Dependent stablecoins" });
+    expectRole("link", { name: "Crypto-Backed stablecoins" });
     expect(screen.getByRole("link", { name: /Issuer: Tether International/ }).getAttribute("href")).toBe("/entities/tether-international-sa-de-cv/");
     expect(screen.getByTitle(usdfFalcon.name).textContent).toContain("USDf (Falcon)");
-    expect(screen.queryByText(/CeFi-Dependent|Crypto-Collateralized/)).toBeNull();
-    expect(screen.queryByText("Case study")).toBeNull();
+    expectNoText(/CeFi-Dependent|Crypto-Collateralized/);
+    expectNoText("Case study");
   });
 });
 
@@ -300,13 +301,13 @@ describe("AiSummary", () => {
   it("folds the note under an open notice, keeping it crawlable", () => {
     const text = "The bridge exit is usable. ".repeat(20);
     render(<AiSummary title="Summary" text={text} updatedAt="2026-11-14" openNotice={{ title: "Initia L1 halted" }} />);
-    expect(screen.getByText("May not reflect the current notice: Initia L1 halted.")).toBeTruthy();
+    expectText("May not reflect the current notice: Initia L1 halted.");
     const fold = document.querySelector("details")!;
     expect(fold.open).toBe(false);
     expect(fold.querySelector("summary")?.textContent).toContain("Editorial note");
     // One fold, no second "Read the full note" clamp inside it.
     expect(fold.textContent).toContain("The bridge exit is usable.");
-    expect(screen.queryByRole("button", { name: /Read the full note/ })).toBeNull();
+    expectNoRole("button", { name: /Read the full note/ });
   });
 
   it("does not invent review provenance for AI drafts", () => {

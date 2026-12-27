@@ -2,7 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installMatchMediaMock } from "@/test-utils/frontend";
+import { expectRole, installMatchMediaMock } from "@/test-utils/frontend";
 import type { HarborSceneInput } from "@shared/lib/harbor-scene";
 import { HARBOR_LIVE } from "@shared/lib/__tests__/harbor-scene.test-support";
 import { HarborHero } from "../harbor/harbor-hero";
@@ -79,7 +79,7 @@ describe("HarborHero keyboard and pin contract", () => {
     expect(berth("tron").getAttribute("aria-pressed")).toBe("true");
     expect(window.location.hash).toBe("#chain-tron");
     expect(window.history.length).toBe(length);
-    expect(screen.getByRole("region", { name: "Tron" })).toBeTruthy();
+    expectRole("region", { name: "Tron" });
     fireEvent.keyDown(berth("tron"), { key: "Escape" });
     expect(berth("tron").getAttribute("aria-pressed")).toBe("false");
     expect(window.location.hash).toBe("");
@@ -108,7 +108,7 @@ describe("HarborHero keyboard and pin contract", () => {
     renderHero({ ...LIVE, _meta: { status: "stale" } });
     const hero = document.querySelector("[data-retained]") as HTMLElement;
     expect(hero.dataset.retained).toBe("true");
-    expect(screen.getByRole("heading", { name: "Harbor · chains by observed stablecoin supply" })).toBeTruthy();
+    expectRole("heading", { name: "Harbor · chains by observed stablecoin supply" });
     expect(hero.textContent).not.toMatch(/retained/i);
     expect(hero.textContent).not.toContain("as of");
   });
@@ -116,7 +116,7 @@ describe("HarborHero keyboard and pin contract", () => {
   it("keeps a fresh-budget-only delay or failed refresh neutral while still drawing the retained state", () => {
     renderHero({ ...LIVE, _meta: { status: "degraded", ageSeconds: 1_801, freshBudgetSec: 1_800 } });
     expect((document.querySelector("[data-retained]") as HTMLElement).dataset.retained).toBe("true");
-    expect(screen.getByRole("heading", { name: "Harbor · chains by observed stablecoin supply" })).toBeTruthy();
+    expectRole("heading", { name: "Harbor · chains by observed stablecoin supply" });
     cleanup();
     render(
       <HarborSelectionProvider chainIds={LIVE.chains.map((c) => c.id)}>
@@ -124,7 +124,7 @@ describe("HarborHero keyboard and pin contract", () => {
       </HarborSelectionProvider>,
     );
     expect((document.querySelector("[data-retained]") as HTMLElement).dataset.retained).toBe("true");
-    expect(screen.getByRole("heading", { name: "Harbor · chains by observed stablecoin supply" })).toBeTruthy();
+    expectRole("heading", { name: "Harbor · chains by observed stablecoin supply" });
   });
 
   it("folds the legend behind a native disclosure that keeps it in the DOM", () => {

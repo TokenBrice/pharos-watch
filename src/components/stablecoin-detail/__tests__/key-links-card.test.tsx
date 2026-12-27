@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
@@ -55,17 +56,17 @@ describe("KeyLinksCard", () => {
   it.each([["examination", "Examination"], ["audit", "Audit"], ["unknown", "Independent Report"], [null, "Independent Report"]])(
     "renders the curated links and names the reviewed assurance method (%s)", (method, label) => {
       render(<KeyLinksCard meta={withReport(method)} />);
-      expect(screen.getByRole("heading", { name: "Key links" })).toBeTruthy();
+      expectRole("heading", { name: "Key links" });
       for (const { label: name, url } of meta.links!) expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(url);
-      expect(screen.getByText(`${label} by Deloitte`)).toBeTruthy();
+      expectText(`${label} by Deloitte`);
       expect(reservesHref()).toBe("https://example.com/reserves");
     },
   );
 
   it("drops the attestation block without a proof, and the card without links too", () => {
     const { container, rerender } = render(<KeyLinksCard meta={{ ...meta, proofOfReserves: undefined }} />);
-    expect(screen.queryByText("Proof of Reserves")).toBeNull();
-    expect(screen.getByRole("link", { name: "Website" })).toBeTruthy();
+    expectNoText("Proof of Reserves");
+    expectRole("link", { name: "Website" });
     rerender(<KeyLinksCard meta={{ ...meta, links: [], proofOfReserves: undefined }} />);
     expect(container.firstChild).toBeNull();
   });
@@ -95,8 +96,8 @@ describe("KeyLinksCard", () => {
     expect(reservesHref()).toBe("https://example.com/reserves");
 
     rerender(<KeyLinksCard meta={{ ...meta, attestorEntityId: undefined, issuerEntities: undefined }} />);
-    expect(screen.queryByRole("link", { name: "Deloitte" })).toBeNull();
-    expect(screen.getByText("Independent Report by Deloitte")).toBeTruthy();
+    expectNoRole("link", { name: "Deloitte" });
+    expectText("Independent Report by Deloitte");
     expect(reservesHref()).toBe("https://example.com/reserves");
   });
 });

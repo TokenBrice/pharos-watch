@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { InstrumentPanel, TelegramSocialProofChip } from "./instrument-panel";
@@ -119,27 +120,27 @@ describe("InstrumentPanel", () => {
     mockPulse(pulse);
     render(<InstrumentPanel />);
 
-    expect(screen.getByRole("heading", { name: "Live adoption" })).toBeTruthy();
-    expect(screen.getByText("Complete telemetry")).toBeTruthy();
+    expectRole("heading", { name: "Live adoption" });
+    expectText("Complete telemetry");
     // Dominant watcher figure with its live count (also shown as the latest
     // daily snapshot in the lifecycle header).
-    expect(screen.getByText(TELEGRAM_METRIC_SEMANTICS.activeWatchers.label)).toBeTruthy();
+    expectText(TELEGRAM_METRIC_SEMANTICS.activeWatchers.label);
     expect(screen.getAllByText("1,842").length).toBeGreaterThan(0);
     // Follows with the explicit/preset split.
-    expect(screen.getByText(TELEGRAM_METRIC_SEMANTICS.coinFollows.label)).toBeTruthy();
-    expect(screen.getByText(/5,000 explicit · 621 preset-implied/)).toBeTruthy();
-    expect(screen.getByText(/81 chats using presets/)).toBeTruthy();
+    expectText(TELEGRAM_METRIC_SEMANTICS.coinFollows.label);
+    expectText(/5,000 explicit · 621 preset-implied/);
+    expectText(/81 chats using presets/);
     // Lifecycle today.
-    expect(screen.getByText("New today")).toBeTruthy();
-    expect(screen.getByText("Reactivated today")).toBeTruthy();
-    expect(screen.getByText("Churned today")).toBeTruthy();
+    expectText("New today");
+    expectText("Reactivated today");
+    expectText("Churned today");
     // Most-followed coins and the lifecycle chart stay on the surface — the old
     // board folded them behind a details element.
-    expect(screen.getByText("Most followed")).toBeTruthy();
-    expect(screen.getByText("USDe")).toBeTruthy();
-    expect(screen.getByRole("figure", { name: /lifecycle chart with 2 daily points/i })).toBeTruthy();
-    expect(screen.queryByText("Adoption history")).toBeNull();
-    expect(screen.queryByText(/watcher load scenarios|modeled workloads|fixed capacity limit/i)).toBeNull();
+    expectText("Most followed");
+    expectText("USDe");
+    expectRole("figure", { name: /lifecycle chart with 2 daily points/i });
+    expectNoText("Adoption history");
+    expectNoText(/watcher load scenarios|modeled workloads|fixed capacity limit/i);
     expect(screen.getByRole("link", { name: "status page" }).getAttribute("href")).toMatch(/^\/status\/?$/);
   });
 
@@ -150,51 +151,51 @@ describe("InstrumentPanel", () => {
     const badge = screen.getByText("Unknown telemetry");
     expect(badge.className).toContain("bg-amber-500/10");
     expect(badge.className).not.toContain("bg-emerald-500/10");
-    expect(screen.queryByText("Complete telemetry")).toBeNull();
+    expectNoText("Complete telemetry");
   });
 
   it("keeps operational Mini App and delivery counts off the public board", () => {
     mockPulse(pulse);
     render(<InstrumentPanel />);
 
-    expect(screen.queryByText("Mini App today")).toBeNull();
-    expect(screen.queryByText("Sessions today")).toBeNull();
-    expect(screen.queryByText("Mutations today")).toBeNull();
-    expect(screen.queryByText("Denied today")).toBeNull();
-    expect(screen.queryByText("Queued deliveries")).toBeNull();
-    expect(screen.queryByText("7")).toBeNull();
+    expectNoText("Mini App today");
+    expectNoText("Sessions today");
+    expectNoText("Mutations today");
+    expectNoText("Denied today");
+    expectNoText("Queued deliveries");
+    expectNoText("7");
   });
 
   it("reserves the empty ranking claim for successfully empty telemetry", () => {
     mockPulse({ ...pulse, topCoins: [] });
     render(<InstrumentPanel />);
-    expect(screen.getByText("No ranked follows yet.")).toBeTruthy();
-    expect(screen.queryByText("Follow rankings are temporarily unavailable.")).toBeNull();
+    expectText("No ranked follows yet.");
+    expectNoText("Follow rankings are temporarily unavailable.");
   });
 
   it.each([{ topCoins: [] }, { topCoins: ["USDT"] }])("prioritizes unavailable rankings over returned rows $topCoins", ({ topCoins }) => {
     mockPulse({ ...pulse, topCoins, quality: { status: "partial", unavailableFields: ["topCoins"] } });
     render(<InstrumentPanel />);
-    expect(screen.getByText("Follow rankings are temporarily unavailable.")).toBeTruthy();
-    expect(screen.queryByText("No ranked follows yet.")).toBeNull();
-    expect(screen.queryByText("USDT")).toBeNull();
+    expectText("Follow rankings are temporarily unavailable.");
+    expectNoText("No ranked follows yet.");
+    expectNoText("USDT");
   });
 
   it.each([{ watcherHistory: [] }, { watcherHistory: pulse.watcherHistory }])("prioritizes unavailable history over returned rows", ({ watcherHistory }) => {
     mockPulse({ ...pulse, watcherHistory, quality: { status: "partial", unavailableFields: ["watcherHistory"] } });
     render(<InstrumentPanel />);
-    expect(screen.getByText("Watcher history is temporarily unavailable.")).toBeTruthy();
-    expect(screen.queryByText(/Historical watcher points will appear/i)).toBeNull();
-    expect(screen.queryByRole("figure", { name: /lifecycle chart/i })).toBeNull();
-    expect(screen.queryByText(/latest daily snapshot/i)).toBeNull();
+    expectText("Watcher history is temporarily unavailable.");
+    expectNoText(/Historical watcher points will appear/i);
+    expectNoRole("figure", { name: /lifecycle chart/i });
+    expectNoText(/latest daily snapshot/i);
   });
 
   it("keeps the lifecycle placeholder only when no history points are available", () => {
     mockPulse({ ...pulse, watcherHistory: [], lifecycleHistoryUpdatedAt: null });
     render(<InstrumentPanel />);
 
-    expect(screen.getByText(/Historical watcher points will appear/i)).toBeTruthy();
-    expect(screen.queryByRole("figure", { name: /lifecycle chart/i })).toBeNull();
+    expectText(/Historical watcher points will appear/i);
+    expectNoRole("figure", { name: /lifecycle chart/i });
   });
 
   it("renders generic partial telemetry state without exposing operator errors", () => {
@@ -206,35 +207,35 @@ describe("InstrumentPanel", () => {
     });
     render(<InstrumentPanel />);
 
-    expect(screen.getByText("Partial telemetry")).toBeTruthy();
-    expect(screen.getByText(/Some public Telegram telemetry is temporarily unavailable/i)).toBeTruthy();
-    expect(screen.getByText(TELEGRAM_METRIC_SEMANTICS.coinFollows.label)).toBeTruthy();
-    expect(screen.getByText("5,621")).toBeTruthy();
-    expect(screen.queryByText(/explicit.*preset-implied/i)).toBeNull();
-    expect(screen.queryByText(/D1 unavailable/i)).toBeNull();
+    expectText("Partial telemetry");
+    expectText(/Some public Telegram telemetry is temporarily unavailable/i);
+    expectText(TELEGRAM_METRIC_SEMANTICS.coinFollows.label);
+    expectText("5,621");
+    expectNoText(/explicit.*preset-implied/i);
+    expectNoText(/D1 unavailable/i);
   });
 
   it("retains a complete snapshot through a failed refetch and recovers", () => {
     mockPulse(pulse);
     const { rerender } = render(<InstrumentPanel />);
-    expect(screen.getByText("1,842 active watchers")).toBeTruthy();
+    expectText("1,842 active watchers");
 
     mockPulse(pulse, { isError: true });
     rerender(<InstrumentPanel />);
-    expect(screen.queryByRole("status", { name: "Telegram adoption metrics unavailable" })).toBeNull();
-    expect(screen.getByText("1,842 active watchers")).toBeTruthy();
-    expect(screen.getByText("5,621")).toBeTruthy();
-    expect(screen.getByText("Complete telemetry")).toBeTruthy();
-    expect(screen.getByRole("figure", { name: /lifecycle chart with 2 daily points/i })).toBeTruthy();
+    expectNoRole("status", { name: "Telegram adoption metrics unavailable" });
+    expectText("1,842 active watchers");
+    expectText("5,621");
+    expectText("Complete telemetry");
+    expectRole("figure", { name: /lifecycle chart with 2 daily points/i });
     // The original snapshot date stays; a mild failed refresh is operator signal (ADR-42).
     const snapshotLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
       .format(new Date(pulse.currentSnapshotAt * 1000));
-    expect(screen.getByText(snapshotLabel)).toBeTruthy();
-    expect(screen.queryByText("Showing an older snapshot")).toBeNull();
+    expectText(snapshotLabel);
+    expectNoText("Showing an older snapshot");
 
     mockPulse({ ...pulse, activeWatchers: 2_000, watcherHistory: [] });
     rerender(<InstrumentPanel />);
-    expect(screen.getByText("2,000 active watchers")).toBeTruthy();
+    expectText("2,000 active watchers");
   });
 
   it("never resurrects prior scalars after a partial snapshot, through failed refetch and recovery", () => {
@@ -242,7 +243,7 @@ describe("InstrumentPanel", () => {
     mockPulse(base);
     const { rerender } = render(<InstrumentPanel />);
     expect(beam()).toBe("1,842");
-    expect(screen.getByText("5,621")).toBeTruthy();
+    expectText("5,621");
 
     const partial = {
       ...base,
@@ -252,21 +253,21 @@ describe("InstrumentPanel", () => {
     mockPulse(partial);
     rerender(<InstrumentPanel />);
     expect(beam()).toBe("—");
-    expect(screen.queryByText(/active watchers$/)).toBeNull();
-    expect(screen.queryByText("5,621")).toBeNull();
-    expect(screen.queryByText("1,842")).toBeNull();
+    expectNoText(/active watchers$/);
+    expectNoText("5,621");
+    expectNoText("1,842");
 
     mockPulse(partial, { isError: true });
     rerender(<InstrumentPanel />);
     expect(beam()).toBe("—");
-    expect(screen.queryByText(/active watchers$/)).toBeNull();
-    expect(screen.queryByText("5,621")).toBeNull();
-    expect(screen.getByText("Partial telemetry")).toBeTruthy();
+    expectNoText(/active watchers$/);
+    expectNoText("5,621");
+    expectText("Partial telemetry");
 
     mockPulse({ ...base, activeWatchers: 0, coinSubscriptions: 0 });
     rerender(<InstrumentPanel />);
     expect(beam()).toBe("0");
-    expect(screen.getByText("0 active watchers")).toBeTruthy();
+    expectText("0 active watchers");
   });
 
   it.each([
@@ -276,7 +277,7 @@ describe("InstrumentPanel", () => {
     vi.setSystemTime(pulse.currentSnapshotAt * 1000 + budgets * PULSE_INTERVAL_MS);
     mockPulse(pulse, { isError: true });
     render(<InstrumentPanel />);
-    expect(screen.getByText("1,842 active watchers")).toBeTruthy();
+    expectText("1,842 active watchers");
     expect(screen.queryByText("Showing an older snapshot") !== null).toBe(notice);
   });
 
@@ -313,7 +314,7 @@ describe("InstrumentPanel", () => {
     const unavailable = screen.getByRole("status", { name: "Telegram adoption metrics unavailable" });
     expect(unavailable.getAttribute("aria-live")).toBe("polite");
     expect(unavailable.getAttribute("aria-busy")).toBe("false");
-    expect(screen.getByText(/temporarily unavailable/i)).toBeTruthy();
+    expectText(/temporarily unavailable/i);
   });
 
   it("suppresses zero daily lifecycle deltas and renders the inline social-proof chip", () => {
@@ -324,9 +325,9 @@ describe("InstrumentPanel", () => {
       churnedWatchersToday: 4,
     });
     const { unmount } = render(<InstrumentPanel />);
-    expect(screen.queryByText("New today")).toBeNull();
-    expect(screen.queryByText("Reactivated today")).toBeNull();
-    expect(screen.getByText("Churned today")).toBeTruthy();
+    expectNoText("New today");
+    expectNoText("Reactivated today");
+    expectText("Churned today");
     unmount();
 
     render(<TelegramSocialProofChip />);

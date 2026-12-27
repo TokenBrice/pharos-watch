@@ -6,7 +6,7 @@ import { HomeApiStrip } from "../homepage/home-api-strip";
 import { HomeMediaStrip } from "../homepage/home-media-strip";
 import { lazy, Suspense, type ComponentType } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { installIntersectionObserverMock } from "@/test-utils/frontend";
+import { expectNoRole, installIntersectionObserverMock } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltClient } from "@/components/homepage/home-alt-client";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
@@ -100,7 +100,7 @@ describe("HomeAltClient", () => {
 
   it("keeps rankings unmounted until the real lazy boundary intersects", async () => {
     render(<HomeAltClient />);
-    expect(screen.queryByRole("heading", { name: "Loaded rankings" })).toBeNull();
+    expectNoRole("heading", { name: "Loaded rankings" });
     expect(screen.queryByTestId("mini-cards")).toBeNull();
     expect(observers.length).toBeGreaterThan(0);
     await act(async () => observers.forEach((observer) => observer.trigger({ isIntersecting: true })));
@@ -129,7 +129,7 @@ describe("HomeAltClient", () => {
     render(<HomeAltClient />);
     const target = await screen.findByTestId(testId);
     expect(scrollIntoView.mock.contexts).toContain(target);
-    expect(screen.queryByRole("heading", { name: "Loaded rankings" })).toBeNull();
+    expectNoRole("heading", { name: "Loaded rankings" });
     expect(screen.queryByTestId("mini-cards")).toBeNull();
     for (const other of ["digest", "horizon", "ddr", "yield", "status"]) {
       if (other !== testId) expect(screen.queryByTestId(other)).toBeNull();
@@ -139,7 +139,7 @@ describe("HomeAltClient", () => {
   it.each(["data", "unknown-section", "%E0%A4%A", ""])("does not force-mount panels for unrelated #%s", (id) => {
     window.history.replaceState(null, "", `/#${id}`);
     render(<HomeAltClient />);
-    expect(screen.queryByRole("heading", { name: "Loaded rankings" })).toBeNull();
+    expectNoRole("heading", { name: "Loaded rankings" });
     for (const testId of ["mini-cards", "horizon", "ddr", "yield", "status"]) {
       expect(screen.queryByTestId(testId)).toBeNull();
     }

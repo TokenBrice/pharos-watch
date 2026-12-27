@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { MintBurnConservationRecord, MintBurnReconciliationSummary } from "@shared/types/status/yield-liquidity";
@@ -51,8 +52,8 @@ describe("MintBurnReconciliationCard", () => {
     expect(group("SYM1").getByText("Unverified")).toBeTruthy();
     expect(group().queryByText("Critical")).toBeNull();
     expect(group("SYM1").queryByText("Verified")).toBeNull();
-    expect(screen.queryByText("Indicative circulating-supply comparison")).toBeNull();
-    expect(screen.queryByText("Classified flow net 24h")).toBeNull();
+    expectNoText("Indicative circulating-supply comparison");
+    expectNoText("Classified flow net 24h");
   });
 
   it("shows operator lag separately from a verified latest scan with exact token precision", () => {
@@ -68,7 +69,7 @@ describe("MintBurnReconciliationCard", () => {
     expect(group().getAllByText("1.234567890123456789")).toHaveLength(2);
     expect(group().getByText("Supply checkpoints 100–200")).toBeTruthy();
     expect(group().getByText("Residual (SYM0)")).toBeTruthy();
-    expect(screen.getByText(/This is not a 24-hour audit/)).toBeTruthy();
+    expectText(/This is not a 24-hour audit/);
     expect(group().getByText("Matched")).toBeTruthy();
   });
 
@@ -158,7 +159,7 @@ describe("MintBurnReconciliationCard", () => {
     const summary = makeSummary();
     summary.rows[0]!.conservationIssue = "Conservation evidence is stale.";
     render(<MintBurnReconciliationCard summary={summary} />);
-    expect(screen.getByText("Conservation evidence is stale.")).toBeTruthy();
+    expectText("Conservation evidence is stale.");
   });
 
   it.each(["unexplained-residual", "review-suppression"] as const)("keeps an unresolved daily %s visible through a later unavailable day", (finding) => {
@@ -185,12 +186,12 @@ describe("MintBurnReconciliationCard", () => {
     summary.rows[7]!.conservation = [record({ stablecoinId: "coin-7", status: "mismatch" })];
     render(<MintBurnReconciliationCard summary={summary} />);
     expect(screen.getAllByRole("group")[0]!.getAttribute("aria-label")).toBe("SYM7 mint/burn integrity");
-    expect(screen.queryByText("SYM6")).toBeNull();
+    expectNoText("SYM6");
     fireEvent.click(screen.getByRole("button", { name: "See all 8 assets" }));
-    expect(screen.getByText("SYM6")).toBeTruthy();
+    expectText("SYM6");
     expect(screen.getByRole("button", { name: "Show fewer" }).getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Show fewer" }));
-    expect(screen.queryByText("SYM6")).toBeNull();
+    expectNoText("SYM6");
   });
 
   it("handles out-of-range audit timestamps without crashing", () => {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Term } from "@/components/term";
@@ -13,14 +14,14 @@ describe("Term", () => {
     render(<Term slug="cdp">CDP</Term>);
     const entry = GLOSSARY.cdp;
 
-    expect(screen.queryByText(entry.term)).toBeNull();
-    expect(screen.queryByText(entry.short)).toBeNull();
+    expectNoText(entry.term);
+    expectNoText(entry.short);
 
     fireEvent.click(screen.getByRole("button", { name: /Definition: CDP/i }));
 
     // After the click, the radix portal mounts the popover content.
-    expect(screen.getByText(entry.term)).toBeTruthy();
-    expect(screen.getByText(entry.short)).toBeTruthy();
+    expectText(entry.term);
+    expectText(entry.short);
   });
 
   it("dispatches methodology-context slugs through the methodology-hint surface", () => {
@@ -36,7 +37,7 @@ describe("Term", () => {
     expect(triggers.length).toBeGreaterThan(0);
     expect(triggers[0].textContent).toBe("DEWS");
 
-    expect(screen.queryByRole("button", { name: /Definition:/i })).toBeNull();
+    expectNoRole("button", { name: /Definition:/i });
 
     // Opening the mobile Sheet surfaces the methodology summary text.
     fireEvent.click(triggers[0]);

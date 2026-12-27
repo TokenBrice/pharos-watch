@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -137,14 +138,14 @@ describe("CoverageMatrixCard", () => {
 
     expect(container.textContent).toContain("Showing 1–20 of 30 coins");
     expect(screen.getAllByText("C20").length).toBeGreaterThan(0);
-    expect(screen.queryByText("C21")).toBeNull();
+    expectNoText("C21");
 
     fireEvent.click(screen.getAllByRole("button", { name: "Go to next page" })[0]);
 
     expect(window.location.search).toBe("?page=2");
     expect(container.textContent).toContain("Showing 21–30 of 30 coins");
     expect(screen.getAllByText("C30").length).toBeGreaterThan(0);
-    expect(screen.queryByText("C20")).toBeNull();
+    expectNoText("C20");
     window.history.replaceState(null, "", "/coverage/");
   });
 
@@ -230,7 +231,7 @@ describe("CoveragePricingSourcesCard", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Where Pharos gets its prices" })).toBeTruthy();
+    expectRole("heading", { name: "Where Pharos gets its prices" });
     expect(container.textContent).toContain("140");
     expect(container.textContent).toContain("Authoritative overrides");
     expect(container.textContent).toContain("Protocol");
@@ -251,16 +252,16 @@ describe("CoverageSafetyScoreDataCard", () => {
     expect(container.textContent).toContain(`${hasRated ? 3 : 2} assets are assessed`);
     expect(container.textContent).not.toMatch(/assets? (?:is|are) scored|Assets scored/);
     expect(container.textContent).toContain(`${hasRated ? 1 : 0} rated (0 partial) · 1 not rated · 1 unrated pipeline gap`);
-    expect(screen.getByText("Assets assessed")).toBeTruthy();
+    expectText("Assets assessed");
   });
 
   it("renders the score-input summary and expandable detail on the coverage page", () => {
     const { container } = renderCoverage(singleCard());
 
-    expect(screen.getByRole("heading", { name: "Score input coverage" })).toBeTruthy();
+    expectRole("heading", { name: "Score input coverage" });
     expect(container.textContent).toContain("1 asset is assessed");
-    expect(screen.getByText(/Coverage detail|Which inputs are missing/)).toBeTruthy();
-    expect(screen.getByText("Inputs evaluated")).toBeTruthy();
+    expectText(/Coverage detail|Which inputs are missing/);
+    expectText("Inputs evaluated");
   });
 
   it("shows the three server-computed numbers and keeps unavailable distinct from zero", () => {

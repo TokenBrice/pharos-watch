@@ -15,7 +15,7 @@ import PharosWatchBotMiniAppPage, { metadata } from "./page";
 import { baseState, makeMiniAppState as mkState } from "@shared/test-utils/telegram-mini-app-state";
 import type { TelegramMiniAppOperation, TelegramMiniAppState } from "./types";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
+import { expectNoRole, expectNoText, expectRole, expectText, cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
 import { PharosWatchBotMiniAppClient } from "./client";
 
 type MiniAppWebApp = NonNullable<NonNullable<Window["Telegram"]>["WebApp"]>;
@@ -107,7 +107,7 @@ function renderMiniApp(opts: RenderOpts = {}): MockFn {
 
 const renderReady = async (opts: RenderOpts = {}): Promise<MockFn> => {
   const m = await act(async () => renderMiniApp(opts));
-  await wf(() => expect(screen.getByRole("heading", { level: 1 })).toBeTruthy());
+  await wf(() => expectRole("heading", { level: 1 }));
   return m;
 };
 
@@ -148,20 +148,20 @@ const applied = (state: TelegramMiniAppState, adds: string[], removes: string[] 
 
 const swName = (l: string) => (n: string) => n === l || n.startsWith(`${l}:`);
 const sw = (l: string) => screen.getByRole("switch", { name: swName(l) });
-const noSw = (l: string) => expect(screen.queryByRole("switch", { name: swName(l) })).toBeNull();
+const noSw = (l: string) => expectNoRole("switch", { name: swName(l) });
 const btn = (n: string | RegExp) => screen.getByRole("button", { name: n });
 const click = fireEvent.click, tap = (n: string | RegExp) => click(btn(n)), tapMain = (b: { click(): void }) => act(() => b.click());
 const chk = (n: string | RegExp) => screen.getByRole("checkbox", { name: n });
 const grp = (n: string | RegExp) => screen.getByRole("group", { name: n });
-const noGrp = (n: string | RegExp) => expect(screen.queryByRole("group", { name: n })).toBeNull();
-const hasH = (...ns: Array<string | RegExp>) => { for (const n of ns) expect(screen.getByRole("heading", { name: n })).toBeTruthy(); };
-const hasH1 = (n: string | RegExp) => expect(screen.getByRole("heading", { level: 1, name: n })).toBeTruthy();
-const noH = (...ns: Array<string | RegExp>) => { for (const n of ns) expect(screen.queryByRole("heading", { name: n })).toBeNull(); };
+const noGrp = (n: string | RegExp) => expectNoRole("group", { name: n });
+const hasH = (...ns: Array<string | RegExp>) => { for (const n of ns) expectRole("heading", { name: n }); };
+const hasH1 = (n: string | RegExp) => expectRole("heading", { level: 1, name: n });
+const noH = (...ns: Array<string | RegExp>) => { for (const n of ns) expectNoRole("heading", { name: n }); };
 const findH = async (n: string | RegExp) => expect(await screen.findByRole("heading", { name: n })).toBeTruthy();
-const hasT = (...ts: Array<string | RegExp>) => { for (const t of ts) expect(screen.getByText(t)).toBeTruthy(); };
-const noT = (...ts: Array<string | RegExp>) => { for (const t of ts) expect(screen.queryByText(t)).toBeNull(); };
+const hasT = (...ts: Array<string | RegExp>) => { for (const t of ts) expectText(t); };
+const noT = (...ts: Array<string | RegExp>) => { for (const t of ts) expectNoText(t); };
 const findT = async (t: string | RegExp) => expect(await screen.findByText(t)).toBeTruthy();
-const noBtn = (...ns: Array<string | RegExp>) => { for (const n of ns) expect(screen.queryByRole("button", { name: n })).toBeNull(); };
+const noBtn = (...ns: Array<string | RegExp>) => { for (const n of ns) expectNoRole("button", { name: n }); };
 const withMain = (MainButton: ReturnType<typeof nativeBtn>) => ({ MainButton });
 const checked = (el: HTMLElement) => el.getAttribute("aria-checked");
 const disabled = (el: HTMLElement, v: boolean) => expect(el).toHaveProperty("disabled", v);
@@ -610,7 +610,7 @@ describe("PharosWatchBotMiniAppPage", () => {
     if (p === "apply") { await findH(H_ON); tap(L_ADD); click(chk(C_USDT)); tap(L_ADD1); }
     else if (p === "edit" || p === "refresh") { await findH("USDC"); if (p === "edit") click(sw(L_USDC_S)); else hideFor(600_001); }
     await findT("Telegram couldn't confirm this window. Close and reopen it from PharosWatchBot.");
-    noBtn("Try again"); noBtn(L_ADD1); expect(screen.queryByRole("switch")).toBeNull();
+    noBtn("Try again"); noBtn(L_ADD1); expectNoRole("switch");
     hideFor(600_001); await flush();
     expect(calls(m)).toBe(p === "initial" || p === "context" ? 1 : 2);
     tap("Reopen Mini App");

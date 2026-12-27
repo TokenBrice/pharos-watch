@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeAltHeroChart } from "@/components/homepage/home-alt-hero-chart";
@@ -76,7 +77,7 @@ describe("HomeAltHeroChart", () => {
     const { container } = render(<HomeAltHeroChart rows={rows} />);
     const svg = container.querySelector("svg")!;
 
-    expect(screen.queryByRole("tooltip")).toBeNull();
+    expectNoRole("tooltip");
 
     // jsdom reports a zero-origin bounding box, so clientX maps straight onto
     // chart coordinates: 868 is the right plot edge (width 900 - right margin).
@@ -90,7 +91,7 @@ describe("HomeAltHeroChart", () => {
     expect(container.querySelectorAll("circle")).toHaveLength(6);
 
     fireEvent.pointerLeave(svg);
-    expect(screen.queryByRole("tooltip")).toBeNull();
+    expectNoRole("tooltip");
   });
 
   it("preserves a single-day gap in long histories and avoids isolated area slivers", () => {
@@ -175,17 +176,17 @@ describe("dated hero history preview", () => {
 
   it("renders real dated content through the inclusive 72-hour bound with axes, gridlines, and preserved gaps", () => {
     const { container } = render(<HomeAltHeroStaticChart history={history((now - HOMEPAGE_HERO_MAX_FALLBACK_AGE_MS) / 1000)} nowMs={now} />);
-    expect(screen.getByText(/^Total market cap history · as of/)).toBeTruthy();
-    expect(screen.queryByText(/Fallback|loading/i)).toBeNull();
-    expect(screen.queryByText(/^Live ·/)).toBeNull();
-    expect(screen.queryByText(/Latest observed total/)).toBeNull();
+    expectText(/^Total market cap history · as of/);
+    expectNoText(/Fallback|loading/i);
+    expectNoText(/^Live ·/);
+    expectNoText(/Latest observed total/);
     expect(container.querySelector("path")?.getAttribute("d")?.match(/M/g)).toHaveLength(2);
     expect(container.querySelectorAll("line").length).toBeGreaterThanOrEqual(2);
   });
 
   it.each([null, (now - HOMEPAGE_HERO_MAX_FALLBACK_AGE_MS - 1) / 1000, now / 1000 + 1])("withholds an undated, expired or future generation (%s)", (updatedAt) => {
     render(<HomeAltHeroStaticChart history={history(updatedAt)} nowMs={now} />);
-    expect(screen.queryByText(/Total market cap history/)).toBeNull();
+    expectNoText(/Total market cap history/);
   });
 
   it("marks the listing-policy v2 perimeter step in the static preview when spanned", () => {

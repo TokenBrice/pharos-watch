@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectRole, expectText } from "@/test-utils/frontend";
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SupplyMovesCard } from "@/components/home-alt-mini-cards/supply-moves-card";
@@ -73,8 +74,8 @@ describe("SupplyMovesCard", () => {
     coin.circulatingNative = 50_000_000;
     useStablecoinsMock.mockReturnValue({ data: { peggedAssets: [coin] }, isLoading: false, dataUpdatedAt: Date.now() });
     render(<SupplyMovesCard />);
-    expect(screen.queryByRole("link", { name: /peak 7-day supply mover/ })).toBeNull();
-    expect(screen.getByText("No qualifying 7-day supply moves")).toBeTruthy();
+    expectNoRole("link", { name: /peak 7-day supply mover/ });
+    expectText("No qualifying 7-day supply moves");
   });
 
   it.each([undefined, {}])("distinguishes a legacy weekly series from a withheld comparison (%j)", (supplyChangeBaselines) => {
@@ -82,9 +83,9 @@ describe("SupplyMovesCard", () => {
     useStablecoinsMock.mockReturnValue({ data: { peggedAssets: [{ ...legacy, supplyChangeBaselines }] }, isLoading: false, dataUpdatedAt: Date.now() });
     render(<SupplyMovesCard />);
     if (supplyChangeBaselines === undefined) {
-      expect(screen.getByRole("link", { name: "USDC, peak 7-day supply mover: +25.0%" })).toBeTruthy();
+      expectRole("link", { name: "USDC, peak 7-day supply mover: +25.0%" });
     } else {
-      expect(screen.getByText("7-day supply moves unavailable")).toBeTruthy();
+      expectText("7-day supply moves unavailable");
     }
   });
 
@@ -95,7 +96,7 @@ describe("SupplyMovesCard", () => {
     else coin.circulatingNative = null;
     useStablecoinsMock.mockReturnValue({ data: { peggedAssets: [coin] }, isLoading: false, dataUpdatedAt: Date.now() });
     render(<SupplyMovesCard />);
-    expect(screen.getByRole("link", { name: "USDC, peak 7-day supply mover: +25.0%" })).toBeTruthy();
+    expectRole("link", { name: "USDC, peak 7-day supply mover: +25.0%" });
   });
 
   it.each(["current", "previous week"] as const)("skips coins with unavailable %s supply", (unavailable) => {
@@ -118,8 +119,8 @@ describe("SupplyMovesCard", () => {
 
     render(<SupplyMovesCard />);
 
-    expect(screen.queryByRole("link", { name: /USDR/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "USDC, peak 7-day supply mover: +20.0%" })).toBeTruthy();
+    expectNoRole("link", { name: /USDR/ });
+    expectRole("link", { name: "USDC, peak 7-day supply mover: +20.0%" });
   });
 
   it.each([true, undefined] as const)("excludes partial-chain coins from mover ranking (explicit partial=%s)", (partialCoverage) => {
@@ -133,8 +134,8 @@ describe("SupplyMovesCard", () => {
 
     render(<SupplyMovesCard />);
 
-    expect(screen.queryByRole("link", { name: /USDR/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "USDC, peak 7-day supply mover: +20.0%" })).toBeTruthy();
+    expectNoRole("link", { name: /USDR/ });
+    expectRole("link", { name: "USDC, peak 7-day supply mover: +20.0%" });
   });
 
   it.each([
@@ -154,7 +155,7 @@ describe("SupplyMovesCard", () => {
 
     render(<SupplyMovesCard />);
 
-    expect(screen.getByRole("link", { name: `USDR, peak 7-day supply mover: ${change}` })).toBeTruthy();
+    expectRole("link", { name: `USDR, peak 7-day supply mover: ${change}` });
   });
 
   // USDai's reviewed protocol-internal burn happened at 2026-09-23T20:48:00Z.
@@ -178,7 +179,7 @@ describe("SupplyMovesCard", () => {
 
     render(<SupplyMovesCard />);
 
-    expect(screen.getByRole("link", { name: peakName })).toBeTruthy();
+    expectRole("link", { name: peakName });
   });
 
   it("anchors the internal-flow window to the supply observation clock, not receipt time", () => {
@@ -210,8 +211,8 @@ describe("SupplyMovesCard", () => {
 
     render(<SupplyMovesCard />);
 
-    expect(screen.queryByRole("link", { name: /USDAI/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "USDC, peak 7-day supply mover: +20.0%" })).toBeTruthy();
+    expectNoRole("link", { name: /USDAI/ });
+    expectRole("link", { name: "USDC, peak 7-day supply mover: +20.0%" });
   });
 
   it.each([

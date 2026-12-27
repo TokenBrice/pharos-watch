@@ -11,7 +11,7 @@ import { EntityExposuresTable } from "@/components/entities/entity-exposures-tab
 import { EntityIndirectExposuresSection } from "@/components/entities/entity-indirect-exposures-section";
 import { EntityOracleFeedsSection } from "@/components/entities/entity-oracle-feeds-section";
 import { EntityBorrowMarketsSection } from "@/components/entities/entity-borrow-markets-section";
-import { installMatchMediaMock } from "@/test-utils/frontend";
+import { expectNoRole, expectRole, expectText, installMatchMediaMock } from "@/test-utils/frontend";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import type { CoinState } from "@shared/lib/coin-state";
 import {
@@ -68,7 +68,7 @@ describe("Entities directory", () => {
     ]).toEqual(["51 of 62", `${REAL_PAYLOAD.bulkhead.undisclosedShareLinkCount} of ${REAL_PAYLOAD.bulkhead.verifiedLinkCount}`, "true"]);
 
     const hiddenZero = REAL_PAYLOAD.entries.filter((e) => e.kind !== "protocol-network" && e.activeDirectCoinCount + e.activeBorrowMarketCoinCount + e.sharedOracleFeedCount === 0).length;
-    expect(screen.getByRole("button", { name: `Show registry-only (${hiddenZero})` })).toBeTruthy();
+    expectRole("button", { name: `Show registry-only (${hiddenZero})` });
 
     fireEvent.click(within(hero).getAllByRole("button", { name: /EU MiCA EMI \/ credit/i })[0]!);
     rerender(<EntitiesDirectoryClient payload={REAL_PAYLOAD} />);
@@ -90,7 +90,7 @@ describe("Entities directory", () => {
     expect(banner.textContent).toContain(group.ringFencingNote);
     fireEvent.click(within(banner).getByRole("button", { name: "Clear group" }));
     rerender(<EntitiesDirectoryClient payload={REAL_PAYLOAD} />);
-    expect(screen.queryByRole("region", { name: "Corporate group rollup" })).toBeNull();
+    expectNoRole("region", { name: "Corporate group rollup" });
   });
 
   it("keeps unavailable supply LAST in both sort directions, labels partial coverage, and reports feed errors", () => {
@@ -135,7 +135,7 @@ describe("Entity detail hub", () => {
     cView.unmount();
 
     render(<EntityHeaderCard data={bc} />);
-    expect(screen.getByText(`1/${bc.activeDirectCoinIds.length} known`)).toBeTruthy();
+    expectText(`1/${bc.activeDirectCoinIds.length} known`);
 
     const protocolEntry = REAL_PAYLOAD.entries.find((entry) => entry.kind === "protocol-network")!;
     const protocolJsonLd = buildEntityHubJsonLd(buildEntityHubData(protocolEntry.id)!);
@@ -187,6 +187,6 @@ describe("Entity detail hub", () => {
     render(<EntityBorrowMarketsSection entityName="Morpho" rows={[...Array.from({ length: 10 }, (_, i) => makeEntityBorrowMarketRow(i, "ethereum")), ...Array.from({ length: 4 }, (_, i) => makeEntityBorrowMarketRow(i + 10, "base"))]} />);
     expect([screen.getAllByText("WBTC").length > 0, screen.getAllByText("Vault contract").length > 0, screen.getAllByText("+1 more asset").length > 0, screen.getByText("Pre-launch")]).toEqual([true, true, true, expect.anything()]);
     fireEvent.click(screen.getByRole("button", { name: "Base (4)" }));
-    expect(screen.getByText("Showing 4 of 14 market records")).toBeTruthy();
+    expectText("Showing 4 of 14 market records");
   });
 });

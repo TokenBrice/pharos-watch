@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -70,7 +71,7 @@ describe("public verdict", () => {
     };
     mockHealth(health);
     render(<StatusClient faqItems={[]} />);
-    expect(screen.getByRole("heading", { name: "Systems operational with notices" })).toBeTruthy();
+    expectRole("heading", { name: "Systems operational with notices" });
     expect(within(screen.getByTestId("public-component-safety-scores")).getByText("Operational")).toBeTruthy();
     expect(within(screen.getByTestId("public-component-safety-scores")).getByText(/Ratings are held at the last verified snapshot/)).toBeTruthy();
     expect(within(screen.getByTestId("public-component-risk-signals")).getByText("Operational")).toBeTruthy();
@@ -85,8 +86,8 @@ describe("public verdict", () => {
     const verdict = screen.getByRole("heading", { name: "All systems operational" }).closest("section")!;
     expect(verdict.className).not.toContain("border-l-");
     expect(within(verdict).getByText(/Checked/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
-    expect(screen.queryByText(/Public surface/)).toBeNull();
+    expectNoRole("button", { name: "Refresh" });
+    expectNoText(/Public surface/);
   });
 
   it("keeps Checked on the assessment clock across cached response requests", () => {
@@ -117,7 +118,7 @@ describe("public verdict", () => {
   it("offers a refresh only when the last fetch failed or is past its budget", () => {
     mockHealth(makeHealthyHealthResponse(), { error: new Error("network down") });
     render(<StatusClient faqItems={[]} />);
-    expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy();
+    expectRole("button", { name: "Refresh" });
     const fetchNotice = screen.getByText("The status check could not be reached. Showing the last good reading.");
     expect(fetchNotice.getAttribute("role")).toBe("status");
     // The raw error stays reachable on hover, never as visible copy.
@@ -135,19 +136,19 @@ describe("public verdict", () => {
     vi.setSystemTime(now);
     mockHealth(makeHealthyHealthResponse(), { dataUpdatedAt: now - 1_800_001 });
     render(<StatusClient faqItems={[]} />);
-    expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy();
+    expectRole("button", { name: "Refresh" });
     cleanup();
 
     mockHealth(makeHealthyHealthResponse(), { dataUpdatedAt: now - 1_800_000 });
     render(<StatusClient faqItems={[]} />);
-    expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
+    expectNoRole("button", { name: "Refresh" });
   });
 
   it("shows a loading skeleton, not an error, while health is pending", () => {
     mockHealth(undefined, { isLoading: true });
     render(<StatusClient faqItems={[]} />);
-    expect(screen.getByLabelText("Loading status")).toBeTruthy();
-    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+    expectLabel("Loading status");
+    expectNoText(/could not be loaded/);
   });
 });
 
@@ -155,24 +156,24 @@ describe("public history availability", () => {
   it("shows pending history as loading, never as unavailable or empty", () => {
     useHistoryMock.mockReturnValue({ data: undefined, isLoading: true, error: null });
     render(<StatusClient faqItems={[]} />);
-    expect(screen.getByText("Loading incident history")).toBeTruthy();
-    expect(screen.queryByText(/could not be loaded/)).toBeNull();
-    expect(screen.queryByText(/No incidents recorded/)).toBeNull();
+    expectText("Loading incident history");
+    expectNoText(/could not be loaded/);
+    expectNoText(/No incidents recorded/);
   });
 
   it("does not turn a failed history read into a quiet history, even with retained data", () => {
     useHistoryMock.mockReturnValue({ data: emptyHistory, isLoading: false, error: new Error("history unavailable") });
     render(<StatusClient faqItems={[]} />);
-    expect(screen.getByText("Incident history could not be loaded: history unavailable")).toBeTruthy();
-    expect(screen.getByText(/Component history could not be loaded/)).toBeTruthy();
-    expect(screen.queryByText(/No incidents recorded/)).toBeNull();
-    expect(screen.queryByRole("group", { name: /last 30 days/ })).toBeNull();
+    expectText("Incident history could not be loaded: history unavailable");
+    expectText(/Component history could not be loaded/);
+    expectNoText(/No incidents recorded/);
+    expectNoRole("group", { name: /last 30 days/ });
   });
 
   it("renders an observed empty history as empty, with per-component bars", () => {
     render(<StatusClient faqItems={[]} />);
-    expect(screen.getByText("No incidents recorded in the last 30 days.")).toBeTruthy();
-    expect(screen.getByRole("group", { name: /^Yield, last 30 days/ })).toBeTruthy();
+    expectText("No incidents recorded in the last 30 days.");
+    expectRole("group", { name: /^Yield, last 30 days/ });
   });
 });
 
@@ -184,8 +185,8 @@ describe("for integrators", () => {
     });
     render(<StatusClient faqItems={[]} />);
     openIntegrators();
-    expect(screen.getByText("Circuit breaker evidence unavailable (circuits-read-failed).")).toBeTruthy();
-    expect(screen.queryByText("All closed")).toBeNull();
+    expectText("Circuit breaker evidence unavailable (circuits-read-failed).");
+    expectNoText("All closed");
   });
 
   it("renders background computation delay without internal lane names", () => {
@@ -199,9 +200,9 @@ describe("for integrators", () => {
     mockHealth(health);
     render(<StatusClient faqItems={[]} />);
     openIntegrators();
-    expect(screen.getByText("Background computation lane")).toBeTruthy();
-    expect(screen.queryByText("v9SupplyAttributionOffset")).toBeNull();
-    expect(screen.getByText(/Delayed after 30m, degraded after 45m, outage after 1h 30m\./)).toBeTruthy();
+    expectText("Background computation lane");
+    expectNoText("v9SupplyAttributionOffset");
+    expectText(/Delayed after 30m, degraded after 45m, outage after 1h 30m\./);
   });
 
   it.each([
@@ -211,7 +212,7 @@ describe("for integrators", () => {
     useProbesMock.mockReturnValue({ data, isLoading, error, refetch: vi.fn(), dataUpdatedAt: 0 });
     render(<StatusClient faqItems={[]} />);
     openIntegrators();
-    expect(screen.getByText(expected)).toBeTruthy();
-    expect(screen.queryByText("OK")).toBeNull();
+    expectText(expected);
+    expectNoText("OK");
   });
 });

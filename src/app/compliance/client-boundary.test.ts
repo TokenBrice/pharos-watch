@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement, lazy, type ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +57,7 @@ describe("Compliance client boundary", () => {
 
     expect([panel("compliance-overview-panel").hidden, panel("compliance-mica-panel").hidden, panel("compliance-genius-panel").hidden]).toEqual([false, true, true]);
     expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
-    expect(screen.getByRole("tabpanel", { name: "Overview" })).toBeTruthy();
+    expectRole("tabpanel", { name: "Overview" });
     expect(panel("compliance-mica-panel").childElementCount + panel("compliance-genius-panel").childElementCount).toBe(0);
     expect(["#mica", "#genius", "#implementation-watch"].map((id) => document.querySelectorAll(id).length)).toEqual([0, 0, 0]);
 
@@ -78,7 +79,7 @@ describe("Compliance client boundary", () => {
     await renderWorkbench();
 
     expect(screen.getByRole("region", { name: "Compliance data" }).textContent).toContain("stablecoins");
-    expect(screen.queryByText(/matching/)).toBeNull();
+    expectNoText(/matching/);
 
     fireEvent.change(screen.getByLabelText("Search stablecoins by name or symbol"), {
       target: { value: "zzzz-no-such-stablecoin" },
@@ -244,7 +245,7 @@ describe("ComplianceStatusDistributionBars", () => {
     expect(queries).toContain("regime=genius&status=not-applicable");
     expect(queries).toContain("regime=genius&status=unknown");
     expect(queries).not.toContain("regime=genius&status=all");
-    expect(screen.getByText("196 assessed")).toBeTruthy();
+    expectText("196 assessed");
     expect(screen.getAllByText("Not Applicable").length).toBeGreaterThan(0);
 
     // Visually differentiate the three GENIUS neutral outcomes (R1-R8).

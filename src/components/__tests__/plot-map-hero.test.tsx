@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole } from "@/test-utils/frontend";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import postcss, { AtRule } from "postcss";
@@ -227,7 +228,7 @@ describe("PlotMapHero pinning", () => {
     fireEvent.keyDown(ust, { key: "Escape" });
     expect(ust.getAttribute("aria-pressed")).toBe("false");
     expect(selection.setRecordHash).toHaveBeenLastCalledWith(null);
-    expect(screen.queryByRole("article", { name: /TerraUSD/ })).toBeNull();
+    expectNoRole("article", { name: /TerraUSD/ });
   });
 
   it("hands 'Read in the register' to the register's reveal", () => {
@@ -395,7 +396,7 @@ describe("PlotMapRecordCard", () => {
   it.each([...rowByPeg.keys()])("prints the shared peg label for %s instead of the raw peg enum", (pegCurrency) => {
     render(recordCard(rowByPeg.get(pegCurrency)!, "sheet"));
     expect(screen.getByText("Peg").nextElementSibling?.textContent).toBe(PEG_LABELS_SHORT[pegCurrency]);
-    expect(screen.queryByText(pegCurrency)).toBeNull();
+    expectNoText(pegCurrency);
   });
 
   it("docks without whole-card or sideways scroll bars: only the named obituary region gives way", () => {
@@ -559,7 +560,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     const tag = container.querySelector<HTMLElement>("[data-plot-tag]")!;
     expect(tag.getAttribute("data-on")).toBe("true");
     expect(tag.textContent).toContain("Neutrino USD");
-    expect(screen.queryByRole("article")).toBeNull();
+    expectNoRole("article");
     expect(svg.getAttribute("data-dim")).toBeNull();
     expect(focusLayer.querySelector("[data-focus-copy='usdn-neutrino-usd-2022-04']")).toBeTruthy();
     expect(focusLayer.querySelector("[data-plot-ring='hot']")?.getAttribute("data-on")).toBe("true");
@@ -570,7 +571,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     act(() => initial.focus());
     expect(svg.getAttribute("data-dim")).toBe("spotlight");
     expect(focusLayer.querySelector("[data-plot-ring='hot']")?.getAttribute("data-focus")).toBe("true");
-    expect(screen.queryByRole("article")).toBeNull();
+    expectNoRole("article");
     fireEvent.blur(initial);
     expect(svg.getAttribute("data-dim")).toBeNull();
 
@@ -583,7 +584,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     const pinRing = focusLayer.querySelector("[data-plot-ring='pin']")!;
     expect(Number(pinRing.getAttribute("rx"))).toBeGreaterThanOrEqual(50);
     expect(focusLayer.querySelector("[data-focus-copy='ust-terrausd-2022-05']")).toBeTruthy();
-    expect(screen.getByRole("article")).toBeTruthy();
+    expectRole("article");
 
     // E9 legend lens enables after hydration, shows compact lens bar above the legend, suppresses hover pop on ghosted
     // non-members (F17), and composes with section zoom; Escape unwinds pin → lens → zoom.
@@ -613,7 +614,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     fireEvent.pointerOut(grave(regGrave.id));
 
     pressDocument("Escape");
-    expect(screen.queryByRole("article")).toBeNull();
+    expectNoRole("article");
     expect(archivedBtn.getAttribute("aria-pressed")).toBe("true");
 
     pressDocument("Escape");

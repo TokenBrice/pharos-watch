@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { EventCard } from "@/components/tape/event-card";
@@ -97,14 +98,14 @@ describe("EventCard enrichment", () => {
     const { container, rerender } = render(<EventCard event={event} nowMs={nowMs} />);
     const timestamp = container.querySelector("time")!;
     const absoluteTitle = timestamp.title;
-    expect(screen.getByText("1m")).toBeTruthy();
-    expect(screen.getByText("1m ago")).toBeTruthy();
+    expectText("1m");
+    expectText("1m ago");
     rerender(<EventCard event={event} nowMs={nowMs} />);
     expect(container.querySelector("time")).toBe(timestamp);
     rerender(<EventCard event={event} nowMs={nowMs + 60_000} />);
-    expect(screen.getByText("2m")).toBeTruthy();
-    expect(screen.getByText("2m ago")).toBeTruthy();
-    expect(screen.queryByText("1m ago")).toBeNull();
+    expectText("2m");
+    expectText("2m ago");
+    expectNoText("1m ago");
     expect(timestamp.dateTime).toBe("2026-10-20T11:59:00.000Z");
     expect(timestamp.title).toBe(absoluteTitle);
     expect(timestamp.textContent).toContain("11:59");
@@ -112,8 +113,8 @@ describe("EventCard enrichment", () => {
 
   it("depeg.opened renders signed bps text and an SR-only directional description", () => {
     render(<EventCard event={makeEvent()} />);
-    expect(screen.getByText(/^−300 bps$/)).toBeTruthy();
-    expect(screen.getByText(/Deviation: −300 basis points, below peg/)).toBeTruthy();
+    expectText(/^−300 bps$/);
+    expectText(/Deviation: −300 basis points, below peg/);
   });
 
   it("depeg.opened with above-peg deviation renders the + sign and the above descriptor", () => {
@@ -131,8 +132,8 @@ describe("EventCard enrichment", () => {
       coinId: "eurs-stasis",
     });
     render(<EventCard event={event} />);
-    expect(screen.getByText(/^\+589 bps$/)).toBeTruthy();
-    expect(screen.getByText(/Deviation: \+589 basis points, above peg/)).toBeTruthy();
+    expectText(/^\+589 bps$/);
+    expectText(/Deviation: \+589 basis points, above peg/);
   });
 
   it("depeg.peak_worsened renders prev → curr delta in monospace", () => {
@@ -151,7 +152,7 @@ describe("EventCard enrichment", () => {
       },
     });
     render(<EventCard event={event} />);
-    expect(screen.getByText("−300 → −450")).toBeTruthy();
+    expectText("−300 → −450");
   });
 
   it("score.downgraded renders both grade pills and numeric score delta", () => {
@@ -159,8 +160,8 @@ describe("EventCard enrichment", () => {
     // Grade pills render as separate siblings (not within the title).
     const grades = screen.getAllByText(/^(B|C\+)$/);
     expect(grades.length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/70 → 65/)).toBeTruthy();
-    expect(screen.getByText(/\(-5\)/)).toBeTruthy();
+    expectText(/70 → 65/);
+    expectText(/\(-5\)/);
   });
 
   it("score.upgraded with null prevScore omits the numeric delta but keeps the pills", () => {
@@ -172,9 +173,9 @@ describe("EventCard enrichment", () => {
       payload: { prevGrade: "C", newGrade: "B", prevScore: null, newScore: 70 },
     });
     render(<EventCard event={event} />);
-    expect(screen.getByText(/^C$/)).toBeTruthy();
-    expect(screen.getByText(/^B$/)).toBeTruthy();
-    expect(screen.queryByText(/→ 70/)).toBeNull();
+    expectText(/^C$/);
+    expectText(/^B$/);
+    expectNoText(/→ 70/);
   });
 
   it("methodology.bumped renders up to two impact bullets and truncates the rest", () => {
@@ -194,10 +195,10 @@ describe("EventCard enrichment", () => {
       },
     });
     render(<EventCard event={event} />);
-    expect(screen.getByText("First impact bullet about XOF tracking")).toBeTruthy();
-    expect(screen.getByText("Second impact bullet about price validation")).toBeTruthy();
-    expect(screen.queryByText(/Third impact bullet/)).toBeNull();
-    expect(screen.queryByText(/Fourth impact bullet/)).toBeNull();
+    expectText("First impact bullet about XOF tracking");
+    expectText("Second impact bullet about price validation");
+    expectNoText(/Third impact bullet/);
+    expectNoText(/Fourth impact bullet/);
   });
 
   it("methodology.bumped with empty impact renders no bullet container", () => {
@@ -219,19 +220,19 @@ describe("EventCard enrichment", () => {
       payload: { stablecoin: "USDT", chainId: blocked ? "tron" : "ethereum", chainName: blocked ? "Tron" : "Ethereum", amountUsdAtEvent, sourceEventId: blocked ? "tron-0xdef-1" : "ethereum-0xabc-0x1cf" },
     })} />);
     if (badge === null) {
-      expect(screen.queryByText(/^\$\d/)).toBeNull();
-      expect(screen.queryByText("unfrozen")).toBeNull();
-      expect(screen.queryByText("frozen")).toBeNull();
+      expectNoText(/^\$\d/);
+      expectNoText("unfrozen");
+      expectNoText("frozen");
     } else {
-      expect(screen.getByText(badge)).toBeTruthy();
-      expect(screen.getByText(blocked ? "frozen" : "unfrozen")).toBeTruthy();
-      expect(screen.getByText((content) => content.includes(`freeze ${action}`))).toBeTruthy();
+      expectText(badge);
+      expectText(blocked ? "frozen" : "unfrozen");
+      expectText((content) => content.includes(`freeze ${action}`));
     }
   });
 
   it("resolves Falcon USDF freeze events to usdf-falcon for the stablecoin logo", () => {
     render(<EventCard event={freezeEvent({ type: "freeze.blocked", payload: { ...freezeEvent().payload, stablecoin: "USDF", amountUsdAtEvent: 1000 } })} />);
-    expect(screen.getByRole("img", { name: "usdf-falcon logo" })).toBeTruthy();
+    expectRole("img", { name: "usdf-falcon logo" });
   });
 
   it("psi.band.shifted_up renders band pills with one-decimal score delta", () => {
@@ -245,10 +246,10 @@ describe("EventCard enrichment", () => {
       sourceUrl: "/stablecoin/usdx-issuer/#report-card",
     });
     render(<EventCard event={event} />);
-    expect(screen.getByText(/^B$/)).toBeTruthy();
-    expect(screen.getByText(/^A$/)).toBeTruthy();
-    expect(screen.getByText("62.5 → 64.3")).toBeTruthy();
-    expect(screen.getByText("(+1.8)")).toBeTruthy();
+    expectText(/^B$/);
+    expectText(/^A$/);
+    expectText("62.5 → 64.3");
+    expectText("(+1.8)");
   });
 
   it("yield.pys_dropped derives the delta from the rounded pills so the triple is consistent", () => {
@@ -262,10 +263,10 @@ describe("EventCard enrichment", () => {
       sourceUrl: "/stablecoin/usdx-issuer/#yields",
     });
     render(<EventCard event={event} />);
-    expect(screen.getByText(/^82$/)).toBeTruthy();
-    expect(screen.getByText(/^74$/)).toBeTruthy();
+    expectText(/^82$/);
+    expectText(/^74$/);
     // 81.6 → 74.4 displays as 82 → 74; the drop shown must be 82 - 74.
-    expect(screen.getByText("(-8)")).toBeTruthy();
+    expectText("(-8)");
   });
 
   it("yield.warning_emitted prefers newSignals and truncates after three pills", () => {
@@ -282,13 +283,13 @@ describe("EventCard enrichment", () => {
       sourceUrl: "/stablecoin/usdx-issuer/#yields",
     });
     render(<EventCard event={event} />);
-    expect(screen.getByText("depeg_watch")).toBeTruthy();
-    expect(screen.getByText("liquidity_drop")).toBeTruthy();
-    expect(screen.getByText("oracle_stale")).toBeTruthy();
-    expect(screen.getByText("+1 more")).toBeTruthy();
+    expectText("depeg_watch");
+    expectText("liquidity_drop");
+    expectText("oracle_stale");
+    expectText("+1 more");
     // Only newSignals is shown: the superseded legacy signal list must not leak.
-    expect(screen.queryByText("utilization_spike")).toBeNull();
-    expect(screen.queryByText("legacy_signal")).toBeNull();
+    expectNoText("utilization_spike");
+    expectNoText("legacy_signal");
   });
 
   it.each([
@@ -308,12 +309,12 @@ describe("EventCard enrichment", () => {
     render(<EventCard event={event} />);
     if (badge === null || verb === null) {
       // Zero-amount flows render no enrichment at all.
-      expect(screen.queryByText(/^\$\d/)).toBeNull();
-      expect(screen.queryByText("minted")).toBeNull();
-      expect(screen.queryByText("burned")).toBeNull();
+      expectNoText(/^\$\d/);
+      expectNoText("minted");
+      expectNoText("burned");
     } else {
-      expect(screen.getByText(badge)).toBeTruthy();
-      expect(screen.getByText(verb)).toBeTruthy();
+      expectText(badge);
+      expectText(verb);
     }
   });
 });

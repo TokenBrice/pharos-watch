@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScreenerTable } from "@/components/screener/screener-table";
 import { PEG_SCORE_HEADER_TITLE } from "@/lib/definitions";
-import { cleanupFrontendTest, renderWithQueryClient } from "@/test-utils/frontend";
+import { expectNoText, expectText, cleanupFrontendTest, renderWithQueryClient } from "@/test-utils/frontend";
 import { SCREENER_FILTER_DEFAULTS, type ScreenerFilters, type ScreenerRow, type ScreenerSortKey } from "@/lib/screener-filters";
 import type { DataTableSortControls } from "@/components/data-table-shell";
 import { ScreenerToolbar } from "@/components/screener/screener-toolbar";
@@ -372,7 +372,7 @@ describe("ScreenerToolbar primary bar and collapsible All filters drawer", () =>
     const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(panel.classList.contains("hidden")).toBe(true);
-    expect(screen.getByText(/Removing the last coin applies the saved filters/)).toBeTruthy();
+    expectText(/Removing the last coin applies the saved filters/);
     fireEvent.click(screen.getByRole("button", { name: "Remove Coin · usdc-circle" }));
     expect(onChange).toHaveBeenCalledWith({ ...SCREENER_FILTER_DEFAULTS, dewsMax: 0 });
     expect(screen.getByRole("link", { name: "View 1 result" }).getAttribute("href")).toBe("#data");
@@ -411,12 +411,12 @@ describe("ScreenerToolbar primary bar and collapsible All filters drawer", () =>
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ supplyMin: 1_000_000_000 }));
 
     // Verify duplicate "V10 Mint Component" and "PegScore" are fixed, and V10 is stripped.
-    expect(screen.queryByText(/V10/)).toBeNull();
-    expect(screen.queryByText("PegScore")).toBeNull();
-    expect(screen.getByText("Peg Score")).toBeTruthy();
-    expect(screen.getByText("Mint Control")).toBeTruthy();
-    expect(screen.getByText("Mint Control posture")).toBeTruthy();
-    expect(screen.getByText("Safety evidence")).toBeTruthy();
+    expectNoText(/V10/);
+    expectNoText("PegScore");
+    expectText("Peg Score");
+    expectText("Mint Control");
+    expectText("Mint Control posture");
+    expectText("Safety evidence");
     const nrButtons = screen.getAllByRole("button", { name: "NR" });
     expect(nrButtons.length).toBeGreaterThanOrEqual(1);
     expect(nrButtons.every((button) => button.className.includes("whitespace-nowrap"))).toBe(true);

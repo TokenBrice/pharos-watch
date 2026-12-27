@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { DepegControlBoard, buildDepegExportColumns } from "@/components/depeg/depeg-control-board";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { expectNoText, expectRole, expectText, cleanupFrontendTest } from "@/test-utils/frontend";
 import type { DepegTrackerRow } from "@/lib/depeg-sort";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import type { StressSignalEntry } from "@shared/types/stress";
@@ -125,9 +125,9 @@ describe("DepegControlBoard", () => {
   it("renders clickable sort headers, reverses attention ordering, and exposes export menu", () => {
     renderBoard([makeRow({ id: "active", symbol: "LIVE", name: "Live Asset", activeDepeg: true }), makeRow({ id: "clear", symbol: "CLEAR", name: "Clear Asset", currentDeviationBps: 0, activeDepeg: false, eventCount: 0, pegScore: 100, pegPct: 100 }, makeDews({ score: 0, band: "CALM" }))]);
     expect(within(getRowFor("LIVE")).getByText("worst -6988 bps")).toBeTruthy();
-    for (const label of ["Asset", "Deviation", "DEWS", "Peg health", "Events", "DEX check"]) expect(screen.getByRole("button", { name: `Sort by ${label}` })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Export table as CSV, NDJSON, or Markdown/i })).toBeTruthy();
-    expect(screen.queryByText("Peg score")).toBeNull();
+    for (const label of ["Asset", "Deviation", "DEWS", "Peg health", "Events", "DEX check"]) expectRole("button", { name: `Sort by ${label}` });
+    expectRole("button", { name: /Export table as CSV, NDJSON, or Markdown/i });
+    expectNoText("Peg score");
     const assetHeaderBtn = screen.getByRole("button", { name: "Sort by Asset" });
     expect(assetHeaderBtn.closest("th")?.getAttribute("aria-sort")).toBe("descending");
     expect(within(screen.getAllByRole("button", { name: /open .* depeg detail/i })[0]).getByText("LIVE")).toBeTruthy();
@@ -171,12 +171,12 @@ describe("DepegControlBoard", () => {
     const pnd: DepegTrackerRow = { ...makeRow({ id: "pnd", symbol: "PND", activeDepeg: false }, null), pendingIncident: makePendingIncident({ stablecoinId: "pnd", symbol: "PND" }) };
     const v = renderBoard([act, pnd], { statusFilter: "recent_pending" });
     expect(rows()).toEqual(["Open ACT depeg detail", "Open PND depeg detail"]);
-    expect(screen.getByText("Open-incident horizon split is unavailable for this snapshot; showing all active and pending incidents.")).toBeTruthy();
+    expectText("Open-incident horizon split is unavailable for this snapshot; showing all active and pending incidents.");
     v.rerender(boardEl([], { statusFilter: "recent_pending", searchQuery: "zzz" }));
-    expect(screen.getByText("No stablecoins match these filters.")).toBeTruthy();
+    expectText("No stablecoins match these filters.");
     v.rerender(boardEl([act, pnd], { statusFilter: "long_running" }));
     expect(rows()).toEqual([]);
-    expect(screen.getByText("Open-incident horizon split is unavailable for this snapshot. Clear filters or select All to inspect active incidents.")).toBeTruthy();
+    expectText("Open-incident horizon split is unavailable for this snapshot. Clear filters or select All to inspect active incidents.");
     const esc: DepegTrackerRow = { ...makeRow({ id: "esc", symbol: "ESC", activeDepeg: true }), openIncidentTier: "escalating", openIncidentStartedAt: now - 45 * D };
     const old: DepegTrackerRow = { ...makeRow({ id: "old", symbol: "OLD", activeDepeg: true }), openIncidentTier: "long_running", openIncidentStartedAt: now - 90 * D };
     v.rerender(boardEl([esc, old], { nowSeconds: now, statusFilter: "recent_pending" }));

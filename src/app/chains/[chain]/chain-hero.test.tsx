@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { expectNoRole, cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { makeChain } from "@/hooks/__tests__/chain-profile-fixtures";
@@ -38,11 +38,11 @@ describe("ChainHero freshness", () => {
       dataUpdatedAt={receivedAt}
     />);
     await act(async () => { vi.advanceTimersByTime(0); });
-    expect(screen.queryByRole("button", { name: /Stale data|Chain Health inputs/ })).toBeNull();
+    expectNoRole("button", { name: /Stale data|Chain Health inputs/ });
     expect(document.body.textContent).toContain("report-card inputs are stale");
 
     await act(async () => { vi.advanceTimersByTime(3_600_000); });
-    expect(screen.queryByRole("button", { name: /Stale data/ })).toBeNull();
+    expectNoRole("button", { name: /Stale data/ });
     await act(async () => { vi.advanceTimersByTime(1); });
     fireEvent.click(screen.getByRole("button", { name: /Stale data/ }));
     expect(document.body.textContent).toContain("Supply snapshot as of 2026-10-26 00:00 UTC, 1h old; stale after 1h.");

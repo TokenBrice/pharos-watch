@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeHealthyHealthResponse, makeHealthyStatusResponse } from "@/test-utils/status-fixtures";
@@ -94,8 +95,8 @@ describe("admin triage client", () => {
 
     render(<TriageClient />);
 
-    expect(screen.getByText("Status data failed to load")).toBeTruthy();
-    expect(screen.getByText("status unavailable")).toBeTruthy();
+    expectText("Status data failed to load");
+    expectText("status unavailable");
     expect(screen.queryByTestId("triage-summary")).toBeNull();
   });
 });
@@ -104,7 +105,7 @@ describe("ReliabilityClient", () => {
   it("owns full probes, health, and demand queries and passes their evidence state to the route section", () => {
     render(<ReliabilityClient />);
 
-    expect(screen.getByText("Reliability section")).toBeTruthy();
+    expectText("Reliability section");
     expect(useEndpointProbesMock).toHaveBeenCalledWith({ mode: "full" });
     expect(useHealthMock).toHaveBeenCalledTimes(1);
     expect(useRequestSourceStatsMock).toHaveBeenCalledTimes(1);

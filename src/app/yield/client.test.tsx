@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectRole, expectText } from "@/test-utils/frontend";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -332,14 +333,14 @@ describe("YieldClient", () => {
 
   it("hides Reset on the paramless landing view and shows it once a filter param exists", () => {
     render(<YieldClient />);
-    expect(screen.getByText("No warnings")).toBeTruthy();
-    expect(screen.getByText("50+ safety")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+    expectText("No warnings");
+    expectText("50+ safety");
+    expectNoRole("button", { name: "Reset" });
 
     cleanup();
     searchParamsMock.set("minSafety", "80");
     render(<YieldClient />);
-    expect(screen.getByRole("button", { name: "Reset" })).toBeTruthy();
+    expectRole("button", { name: "Reset" });
   });
 
   it("resolves comparison rows independently of the current filters", () => {
@@ -414,8 +415,8 @@ describe("YieldClient", () => {
       makeYieldRanking({ id: "usde-ethena", symbol: "USDE", name: "Ethena USDe", sourceTvlUsd: null }),
     ]);
     render(<YieldClient />);
-    expect(screen.getByText("Largest tracked market")).toBeTruthy();
-    expect(screen.getByText(/1 of 3 rows publish no source TVL/)).toBeTruthy();
+    expectText("Largest tracked market");
+    expectText(/1 of 3 rows publish no source TVL/);
   });
 
   it("hands the hero scatter the registry and the reference benchmark's age evidence", () => {
@@ -455,7 +456,7 @@ describe("YieldClient", () => {
       data: undefined, isLoading: false, error: new Error("Manifest unavailable"), dataUpdatedAt: 0, refetch,
     });
     render(<YieldClient />);
-    expect(screen.getByText("Manifest unavailable")).toBeTruthy();
+    expectText("Manifest unavailable");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledOnce();
   });

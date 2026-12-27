@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +57,7 @@ describe("ChainsLeaderboardClient over the real fetch path", () => {
       </QueryClientProvider>,
     );
 
-    await waitFor(() => expect(screen.getByRole("group", { name: "Chain concentration" })).toBeTruthy());
+    await waitFor(() => expectRole("group", { name: "Chain concentration" }));
 
     // Harbor's flag sees the stale report-card dependency, so NR names it instead of a coverage gap
     const reason = "Inputs unavailable: stale-cache";
@@ -66,11 +67,11 @@ describe("ChainsLeaderboardClient over the real fetch path", () => {
     expect(harborInputs.at(-1)?._meta?.status).toBe("degraded");
 
     // only Chain Health inputs lag: the supply stamp stays current (each signal names its own generation)
-    expect(screen.queryByText(/^Retained/)).toBeNull();
-    expect(screen.getByText(/^as of \d{2}:\d{2} UTC$/)).toBeTruthy();
+    expectNoText(/^Retained/);
+    expectText(/^as of \d{2}:\d{2} UTC$/);
     // a held dependency over fresh supply is operator signal (ADR-42): NR explains it, no hero chip or body callout
-    expect(screen.queryByRole("button", { name: /Stale data|Chain Health inputs/ })).toBeNull();
-    expect(screen.queryByText(/Data quality warning/)).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("button", { name: /Stale data|Chain Health inputs/ });
+    expectNoText(/Data quality warning/);
+    expectNoRole("status");
   });
 });

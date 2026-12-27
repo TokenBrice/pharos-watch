@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StablecoinTable } from "@/components/stablecoin-directory/stablecoin-table";
-import { cleanupFrontendTest, installMatchMediaMock, renderWithQueryClient, resetBrowserStorage } from "@/test-utils/frontend";
+import { expectNoText, expectRole, expectText, cleanupFrontendTest, installMatchMediaMock, renderWithQueryClient, resetBrowserStorage } from "@/test-utils/frontend";
 import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
@@ -69,14 +69,14 @@ describe("StablecoinTable", () => {
     const { rerender } = render(<StablecoinTable data={undefined} isLoading={false} activeFilters={["usd-peg"]} />);
     expect([screen.queryByText("No stablecoins match your filters"), screen.getByText("No stablecoin data available")]).toEqual([null, expect.anything()]);
     rerender(<StablecoinTable data={[]} isLoading={false} activeFilters={["usd-peg"]} />);
-    expect(screen.getByText("No stablecoins match your filters")).toBeTruthy();
+    expectText("No stablecoins match your filters");
   });
 
   it("reads a failed stablecoins read as unreachable data instead of an empty market", () => {
     const { rerender } = render(<StablecoinTable data={undefined} isLoading={false} activeFilters={[]} unavailable />);
     expect([screen.queryByText("No stablecoin data available"), screen.getByText("We couldn't reach the data.")]).toEqual([null, expect.anything()]);
     rerender(<StablecoinTable data={[]} isLoading={false} activeFilters={[]} />);
-    expect(screen.getByText("No stablecoin data available")).toBeTruthy();
+    expectText("No stablecoin data available");
   });
 
   it("threads supplied source generations through the table model into the CSV preamble", () => {
@@ -109,7 +109,7 @@ describe("StablecoinTable", () => {
     installMatchMediaMock(true);
     setCols(["rank", "name", "blacklistable"], "pharos-table-columns-mobile");
     render(<StablecoinTable data={[coin]} isLoading={false} activeFilters={[]} reportCards={reportCards} />);
-    await waitFor(() => { expect(screen.getAllByText("Blacklist").length).toBeGreaterThan(0); expect(screen.queryByText("Market cap")).toBeNull(); });
+    await waitFor(() => { expect(screen.getAllByText("Blacklist").length).toBeGreaterThan(0); expectNoText("Market cap"); });
   });
 
   it("renders the blacklistable column when enabled", () => {
@@ -176,18 +176,18 @@ describe("StablecoinTable", () => {
     const viewport = container.querySelector<HTMLElement>("[data-slot='table-viewport']")!;
     expect([container.querySelectorAll("tbody tr").length, shell.getAttribute("data-sticky-mode")]).toEqual([50, "page"]);
     expect(viewport.className).not.toMatch(/overflow-y-auto|max-h-\[/);
-    expect(screen.getByText("Page 1 of 3")).toBeTruthy();
+    expectText("Page 1 of 3");
     fireEvent.click(screen.getByRole("button", { name: "Go to next page" }));
-    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+    expectText("Page 2 of 3");
     expect(screen.getAllByText(/Showing/)[0]?.textContent).toBe("Showing 51–100 of 105 stablecoins");
     rerender(<StablecoinTable data={directoryRows.map((r) => ({ ...r }))} isLoading={false} activeFilters={[]} reportCards={{ ...reportCards }} dexLiquidity={{ [directoryRows[0].id]: makeDexLiquidityData({ liquidityScore: 45 }) }} pegScores={new Map([[directoryRows[0].id, makePegSummaryCoin({ id: directoryRows[0].id, pegScore: 80 })]])} />);
-    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+    expectText("Page 2 of 3");
   });
 
   it("preserves the overview page through a metric refresh and clamps it when rows shrink", () => {
     const props = { data: overviewRows, isLoading: false, activeFilters: [] as const, toolbarVariant: "figmaOverview" as const };
     const { rerender } = render(<StablecoinTable {...props} />);
-    expect(screen.getByText("Page 1 of 3")).toBeTruthy();
+    expectText("Page 1 of 3");
     fireEvent.click(screen.getByRole("button", { name: "Go to next page" }));
     expect([screen.getByText(/Showing/).textContent, screen.getByText("Page 2 of 3")]).toEqual(["Showing 21–40 of 45 stablecoins", expect.anything()]);
     const scrollToMock = vi.mocked(HTMLElement.prototype.scrollTo);
@@ -206,7 +206,7 @@ describe("StablecoinTable", () => {
     const props = { data: overviewRows, isLoading: false, activeFilters: [] as const, toolbarVariant: "figmaOverview" as const, initialVisibleColumns: ["name", "mcap"] as const };
     const { rerender } = render(<StablecoinTable {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Go to next page" }));
-    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+    expectText("Page 2 of 3");
     if (control === "search") rerender(<StablecoinTable {...props} searchQuery={overviewRows[0].symbol} />);
     if (control === "filter") rerender(<StablecoinTable {...props} activeFilters={["usd-peg"]} />);
     if (control === "scope") rerender(<StablecoinTable {...props} eligibleIds={new Set(overviewRows.slice(0, 30).map((r) => r.id))} />);
@@ -234,10 +234,10 @@ describe("StablecoinTable", () => {
     expect(risk.closest("table")?.style.minWidth).toBe("");
     for (const value of ["$1.0000", "$100.00M"]) expect(screen.getByText(value).closest("tr")).toBe(risk.closest("tr"));
     expect(screen.getByRole("button", { name: "Star USDT" }).className).toContain("size-11");
-    expect(screen.queryByText(/^(Blacklist|Peg Score|Backing)$/)).toBeNull();
+    expectNoText(/^(Blacklist|Peg Score|Backing)$/);
     fireEvent.click(screen.getByRole("button", { name: "Sort by Price" }));
     expect(screen.getByText("Price").closest("th")?.getAttribute("aria-sort")).toBe("descending");
-    expect(screen.getByRole("button", { name: "Sort by MC" })).toBeTruthy();
+    expectRole("button", { name: "Sort by MC" });
   });
 
   it("renders the unified StablecoinOverviewSkeleton when Overview is loading", () => {

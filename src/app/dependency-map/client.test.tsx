@@ -2,7 +2,7 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { installMatchMediaMock } from "@/test-utils/frontend";
+import { expectNoText, expectRole, expectText, installMatchMediaMock } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { useDependencyGraph } from "@/hooks/use-dependency-graph";
@@ -101,14 +101,14 @@ describe("DependencyMapClient", () => {
     } as unknown as ReturnType<typeof useStablecoinMcaps>);
     render(<DependencyMapClient />);
     expect(await screen.findByRole("group", { name: /Dependency watershed/ })).toBeTruthy();
-    expect(screen.getByText(/Market-cap data is unavailable/)).toBeTruthy();
-    expect(screen.getByText("Supply data unavailable")).toBeTruthy();
-    expect(screen.getByText(/Excludes 1 coins without supply data/)).toBeTruthy();
+    expectText(/Market-cap data is unavailable/);
+    expectText("Supply data unavailable");
+    expectText(/Excludes 1 coins without supply data/);
   });
 
   it("defaults desktop to Watershed and switches to Network on demand", async () => {
     render(<DependencyMapClient />);
-    expect(screen.getByRole("group", { name: /Dependency watershed/ })).toBeTruthy();
+    expectRole("group", { name: /Dependency watershed/ });
     expect(screen.getByRole("button", { name: "Watershed" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Network" }));
     expect(await screen.findByRole("figure", { name: /Dependency graph showing/ })).toBeTruthy();
@@ -158,9 +158,9 @@ describe("DependencyMapClient", () => {
     render(<DependencyMapClient />);
     // The summary renders before the dynamically imported graph resolves.
     expect(screen.getByText("Mapped direct exposure").nextElementSibling?.textContent).toBe("—");
-    expect(screen.queryByText("Supply data unavailable")).toBeNull();
-    expect(screen.queryByText(/market cap as of unknown/)).toBeNull();
-    expect(screen.queryByText(/Excludes 1 coins without supply data/)).toBeNull();
+    expectNoText("Supply data unavailable");
+    expectNoText(/market cap as of unknown/);
+    expectNoText(/Excludes 1 coins without supply data/);
   });
 
   it("retains supply sizes and its as-of clock through a failed stablecoins refetch", async () => {
@@ -180,11 +180,11 @@ describe("DependencyMapClient", () => {
     } as unknown as ReturnType<typeof useStablecoinMcaps>);
     view.rerender(<DependencyMapClient />);
     expect(screen.getByText(/^market cap as of /).textContent).toBe(asOf);
-    expect(screen.queryByText(/Market-cap data is unavailable/)).toBeNull();
-    expect(screen.queryByText("Supply data unavailable")).toBeNull();
+    expectNoText(/Market-cap data is unavailable/);
+    expectNoText("Supply data unavailable");
     // A mild failed refresh over retained data is operator signal (ADR-42).
-    expect(screen.queryByText("Showing an older snapshot")).toBeNull();
-    expect(screen.queryByText("Refresh failed")).toBeNull();
+    expectNoText("Showing an older snapshot");
+    expectNoText("Refresh failed");
   });
 
   it("warns through the shared banner once the retained graph passes its stale band", async () => {
@@ -205,8 +205,8 @@ describe("DependencyMapClient", () => {
     mockUseDependencyGraph.mockReturnValue(makeQueryResult(slim) as unknown as ReturnType<typeof useDependencyGraph>);
     render(<DependencyMapClient />);
     await screen.findByRole("group", { name: /Dependency watershed/ });
-    expect(screen.queryByText(/Ratings are held at the last verified snapshot/)).toBeNull();
-    expect(screen.getByText(/Not published for this generation/)).toBeTruthy();
-    expect(screen.getByRole("group", { name: /Dependency watershed/ })).toBeTruthy();
+    expectNoText(/Ratings are held at the last verified snapshot/);
+    expectText(/Not published for this generation/);
+    expectRole("group", { name: /Dependency watershed/ });
   });
 });

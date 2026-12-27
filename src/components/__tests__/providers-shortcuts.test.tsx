@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectText } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
@@ -130,12 +131,12 @@ describe("SiteSession", () => {
     expect(document.getElementById("pharos-turnstile")).toBeNull();
     enabled.mockReturnValue(true);
     rerender(<SiteSession />);
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
     paused.mockReturnValue(true);
     rerender(<SiteSession />);
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toBe("Live data is paused: the browser check did not complete. Reload to try again.");
-    expect(screen.queryByRole("button")).toBeNull();
+    expectNoRole("button");
     expect(document.getElementById("pharos-turnstile")?.getAttribute("src")).toBe("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit");
     rerender(<SiteSession />);
     expect(document.querySelectorAll("#pharos-turnstile")).toHaveLength(1);
@@ -336,10 +337,10 @@ describe("Providers single-key shortcuts (WCAG 2.1.4 disable flag)", () => {
     });
     try {
       render(<ActualKeyboardShortcuts open onOpenChange={() => {}} />);
-      expect(screen.getByText("Available keyboard shortcuts and single-key shortcut preference.")).toBeTruthy();
-      expect(screen.getByText("Navigate menus and tabs")).toBeTruthy();
-      expect(screen.getByText("1–9")).toBeTruthy();
-      expect(screen.getByText("Ctrl")).toBeTruthy();
+      expectText("Available keyboard shortcuts and single-key shortcut preference.");
+      expectText("Navigate menus and tabs");
+      expectText("1–9");
+      expectText("Ctrl");
       expect(await screen.findByText("⌘")).toBeTruthy();
     } finally {
       Object.defineProperty(navigator, "userAgent", { value: originalUserAgent, configurable: true });

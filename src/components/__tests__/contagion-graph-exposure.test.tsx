@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContagionGraph } from "@/components/contagion-graph/contagion-graph-root";
@@ -92,7 +93,7 @@ describe("controlled exposure graph", () => {
     render(<ContagionGraphInsights inspectedNode={node} visibleLinks={[]} fullLinks={graph.result.current.fullResolvedLinks}
       directExposureById={graph.result.current.directExposureById} directExposureKnownIds={graph.result.current.directExposureKnownIds}
       nodeMap={graph.result.current.nodeMap} onTraceNode={vi.fn()} />);
-    expect(screen.getByText("$50.0 (known only)")).toBeTruthy();
+    expectText("$50.0 (known only)");
   });
   it("ignores a defunct target when deriving inspection knownness", () => {
     const edges: ReportCardsV9DependencyEdge[] = [
@@ -112,7 +113,7 @@ describe("controlled exposure graph", () => {
     render(<ContagionGraphInsights inspectedNode={graph.result.current.nodeMap.get("coin-7")!} visibleLinks={[]}
       fullLinks={graph.result.current.fullResolvedLinks} directExposureById={graph.result.current.directExposureById}
       directExposureKnownIds={graph.result.current.directExposureKnownIds} nodeMap={graph.result.current.nodeMap} onTraceNode={vi.fn()} />);
-    expect(screen.getByText("$0.0")).toBeTruthy();
+    expectText("$0.0");
   });
   it("omits direct dependent exposure in the focused detail closure, which cannot date the full graph", () => {
     const { container } = render(
@@ -120,7 +121,7 @@ describe("controlled exposure graph", () => {
     );
     fireEvent.mouseEnter(container.querySelector('[data-node-id="coin-1"]')!);
     expect(container.querySelector('[aria-label="Selected node details"]')).not.toBeNull();
-    expect(screen.queryByText("Direct dependent exposure")).toBeNull();
+    expectNoText("Direct dependent exposure");
     expect(screen.getAllByText("Dependents").length).toBeGreaterThan(0);
   });
   it("keeps an admitted shared-book holding replacement measurable", () => {
@@ -133,7 +134,7 @@ describe("controlled exposure graph", () => {
     render(<ContagionGraphInsights inspectedNode={graph.result.current.nodeMap.get("coin-0")!} visibleLinks={[]}
       fullLinks={graph.result.current.fullResolvedLinks} directExposureById={graph.result.current.directExposureById}
       directExposureKnownIds={graph.result.current.directExposureKnownIds} nodeMap={graph.result.current.nodeMap} onTraceNode={vi.fn()} />);
-    expect(screen.getByText("$25.0 (known only)")).toBeTruthy();
+    expectText("$25.0 (known only)");
   });
   it("renders roots, an unknown-supply hatch and long-hop rows without changing hover traversal", () => {
     const { container } = render(<ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} exposureOverlay={exposureOverlay} />);
@@ -197,7 +198,7 @@ describe("controlled exposure graph", () => {
     fireEvent.click(screen.getByRole("tab", { name: "List" }));
     fireEvent.click(screen.getByRole("button", { name: /^Use .* as exposure root$/ }));
     expect(onUseAsExposureRoot).toHaveBeenCalledWith("coin-1");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expectNoRole("dialog"));
   });
   it("retains manual zoom through a node drag until Fit or footprint identity changes", () => {
     const { container, rerender } = render(<ContagionGraph cards={cards} dependencyEdges={dependencyEdges} mcapMap={mcapMap} exposureOverlay={exposureOverlay} />);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { installMatchMediaMock, renderWithQueryClient } from "@/test-utils/frontend";
+import { expectNoText, expectRole, expectText, installMatchMediaMock, renderWithQueryClient } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -73,7 +73,7 @@ describe("HomeAltMiniCardGrid locked layout (Q6/Q7)", () => {
     expect(cards(0).slice(0, 2)).toEqual(["active-depegs-card", "peg-health-card"]);
     expect(cards(1)).toEqual(["supply-moves-card", "recent-freezes-card"]);
     expect(screen.getAllByTestId("active-depegs-card")).toHaveLength(1);
-    expect(screen.queryByText("Daily Digest")).toBeNull();
+    expectNoText("Daily Digest");
     view.unmount();
   });
 
@@ -160,11 +160,11 @@ describe("DailyDigestCard full-width editorial strip", () => {
     client.setQueryData(["digest-promo"], promo);
     render(<QueryClientProvider client={client}><DailyDigestCard /></QueryClientProvider>);
 
-    expect(screen.getByRole("heading", { name: "Daily Digest" })).toBeTruthy();
+    expectRole("heading", { name: "Daily Digest" });
     expect(screen.getByText(/Current headline/).textContent).toBe("#400: Current headline");
     expect(screen.getByText(/Previous headline/).textContent).toBe("Nov 14, 2023 · #399: Previous headline");
     expect(screen.getByText(/Earlier headline/).textContent).toBe("Nov 14, 2023 · #398: Earlier headline");
-    expect(screen.getByText("Current excerpt.")).toBeTruthy();
+    expectText("Current excerpt.");
   });
 
   it("keeps unavailable current copy and blank prior leaves without fabricating archive titles", () => {
@@ -173,8 +173,8 @@ describe("DailyDigestCard full-width editorial strip", () => {
     client.setQueryData(["digest-promo"], { latest: null, previousEditions: [] });
     render(<QueryClientProvider client={client}><DailyDigestCard /></QueryClientProvider>);
 
-    expect(screen.getByText("Read the latest edition on Telegram")).toBeTruthy();
-    expect(screen.queryByText(/Previous headline/)).toBeNull();
-    expect(screen.getByRole("link", { name: "Read on Telegram" })).toBeTruthy();
+    expectText("Read the latest edition on Telegram");
+    expectNoText(/Previous headline/);
+    expectRole("link", { name: "Read on Telegram" });
   });
 });

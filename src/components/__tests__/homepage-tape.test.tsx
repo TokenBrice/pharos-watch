@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import type { TapeEvent } from "@shared/types/tape-event";
@@ -40,7 +41,7 @@ describe("HomepageTape", () => {
     const warning = (id: string, newSignals: string[]) => makeTapeEvent({ id, type: "yield.warning_emitted", coinId: "usde-ethena", severity: "warning", title: `USDe yield warning: ${newSignals.join(", ")}`, summary: "x", payload: { newSignals } });
     mockEvents([warning("only-aging", ["aging"]), warning("mixed", ["yield-spike", "data-stale"])], new Error("refetch"));
     render(<HomepageTape />);
-    expect(screen.queryByText(/Aging observation|Data stale/)).toBeNull();
+    expectNoText(/Aging observation|Data stale/);
     expect(screen.getAllByText(/USDe yield warning: Yield spike/).length).toBeGreaterThan(0);
   });
 
@@ -59,7 +60,7 @@ describe("HomepageTape", () => {
     render(<HomepageTape />);
     expect(screen.getAllByText("USDC depeg opened (-1200 bps)")).toHaveLength(2);
     expect(screen.getAllByText(/USDT \$150\.0M destroyed/)).toHaveLength(2);
-    expect(screen.queryByText("USDT grade A -> B+")).toBeNull();
+    expectNoText("USDT grade A -> B+");
     expect(screen.getAllByRole("img", { name: "Severe" })).toHaveLength(1);
     expect(screen.getAllByRole("img", { name: "Critical" })).toHaveLength(1);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href") ?? "");
@@ -93,8 +94,8 @@ describe("HomepageTape", () => {
     ]);
     render(<HomepageTape />);
     expect(screen.getAllByText("USDXL depeg peak worsened (−112 bps)")).toHaveLength(2);
-    expect(screen.queryByText("USDXL depeg peak worsened (−109 bps)")).toBeNull();
-    expect(screen.queryByText("USDXL depeg peak worsened (−104 bps)")).toBeNull();
+    expectNoText("USDXL depeg peak worsened (−109 bps)");
+    expectNoText("USDXL depeg peak worsened (−104 bps)");
     expect(screen.getAllByText("×3")).toHaveLength(2);
     expect(screen.getAllByLabelText("3 similar events")).toHaveLength(1);
   });
@@ -107,7 +108,7 @@ describe("HomepageTape", () => {
     render(<HomepageTape />);
     expect(screen.getAllByText("USDT depeg opened (−110 bps)")).toHaveLength(2);
     expect(screen.getAllByText("USDT freeze blocked")).toHaveLength(2);
-    expect(screen.queryByText(/×\d/)).toBeNull();
+    expectNoText(/×\d/);
   });
 
   it("consolidates a DEWS sweep across coins into one cell that names its coins", () => {
@@ -115,9 +116,9 @@ describe("HomepageTape", () => {
       .map(([symbol, coinId], i) => dewsMove(symbol, coinId, "WATCH", "ALERT", "warning", 60_000 + 5_000 * i)));
     render(<HomepageTape />);
     expect(screen.getAllByText("DEWS WATCH → ALERT")).toHaveLength(2);
-    expect(screen.queryByText("FRAX DEWS WATCH → ALERT")).toBeNull();
+    expectNoText("FRAX DEWS WATCH → ALERT");
     expect(screen.getAllByText("FRAX, alUSD, STBT +1")).toHaveLength(2);
-    expect(screen.queryByText(/×\d/)).toBeNull();
+    expectNoText(/×\d/);
     expect(screen.getAllByRole("img", { name: "Warning" })).toHaveLength(1);
   });
 
@@ -130,7 +131,7 @@ describe("HomepageTape", () => {
     expect(screen.getAllByText("5m ago")).toHaveLength(2);
     act(() => { vi.advanceTimersByTime(40 * 60_000); });
     expect(screen.getAllByText("45m ago")).toHaveLength(2);
-    expect(screen.queryByText("5m ago")).toBeNull();
+    expectNoText("5m ago");
   });
 
   it("folds CALM ↔ WATCH churn out and pins recent warning-and-above events ahead of newer notices", () => {
@@ -145,7 +146,7 @@ describe("HomepageTape", () => {
     ]);
     render(<HomepageTape />);
     act(() => { vi.advanceTimersByTime(0); });
-    expect(screen.queryByText(/CALM/)).toBeNull();
+    expectNoText(/CALM/);
     expect(screen.getAllByText("FRAX DEWS WATCH → ALERT")).toHaveLength(2);
     expect(screen.getAllByText("alUSD DEWS ALERT → WATCH")).toHaveLength(2);
     expect(screen.getAllByRole("link")[0]?.textContent).toContain("FRAX DEWS WATCH → ALERT");
@@ -160,10 +161,10 @@ describe("HomepageTape", () => {
     useHomepageSnapshotMock.mockReturnValue({ data: { incidents: { data: { activeDepegCount: 18 } } } });
     useHydrated.mockReturnValueOnce(false);
     const { rerender } = render(<HomepageTape placement="top" />);
-    expect(screen.getByText("Chains")).toBeTruthy();
+    expectText("Chains");
     rerender(<HomepageTape placement="top" />);
     expect(screen.getByRole("link", { name: "18 active depegs" }).getAttribute("href")).toMatch(/^\/depeg/);
-    expect(screen.queryByText("Chains")).toBeNull();
+    expectNoText("Chains");
   });
 
   function renderWithDepegCounts(recentActiveDepegCount: number, longRunningActiveDepegCount: number) {
@@ -180,6 +181,6 @@ describe("HomepageTape", () => {
 
   it("renders the active total when all incidents are recent", () => {
     renderWithDepegCounts(4, 0);
-    expect(screen.getByRole("link", { name: "4 active depegs" })).toBeTruthy();
+    expectRole("link", { name: "4 active depegs" });
   });
 });

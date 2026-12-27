@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -214,11 +215,11 @@ describe("AltPegsClient", () => {
     });
     render(<AltPegsClient />);
     if (notice) {
-      expect(screen.getByText(notice)).toBeTruthy();
-      expect(screen.getByText(/Non-USD Share/)).toBeTruthy();
+      expectText(notice);
+      expectText(/Non-USD Share/);
     } else {
-      expect(screen.queryByText("Showing an older snapshot")).toBeNull();
-      expect(screen.queryByText(/Refresh failed/)).toBeNull();
+      expectNoText("Showing an older snapshot");
+      expectNoText(/Refresh failed/);
     }
     expect(screen.getByTestId("non-usd-share-chart")).toBeTruthy();
   });
@@ -288,7 +289,7 @@ describe("AltPegsClient", () => {
     const ageSeconds = maxAgeSec * 12 + 1;
     apply({ updatedAt: Math.floor(now / 1000) - ageSeconds, ageSeconds, status: "fresh" });
     render(<AltPegsClient />);
-    expect(screen.getByText("Showing an older snapshot")).toBeTruthy();
+    expectText("Showing an older snapshot");
     expect(screen.getAllByText(label, { exact: false }).length).toBeGreaterThan(0);
   });
 
@@ -301,7 +302,7 @@ describe("AltPegsClient", () => {
       meta: { updatedAt: Math.floor(now / 1000) - ageSeconds, ageSeconds, status: "fresh" },
     });
     render(<AltPegsClient />);
-    expect(screen.queryByText("Showing an older snapshot")).toBeNull();
+    expectNoText("Showing an older snapshot");
   });
 
   it.each([false, true])("separates initial failure from retained failed refresh (hasData=%s)", (hasData) => {
@@ -321,8 +322,8 @@ describe("AltPegsClient", () => {
     expect(screen.queryByText("Peg diversity atlas") !== null).toBe(hasData);
     if (hasData) {
       // Retained data stays usable without a reader notice (ADR-42).
-      expect(screen.queryByText(/Refresh failed/)).toBeNull();
-      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+      expectNoText(/Refresh failed/);
+      expectNoRole("button", { name: "Retry" });
       return;
     }
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -366,7 +367,7 @@ describe("AltPegsClient", () => {
     expect(hero.textContent).toContain("$80.0M");
     expect(hero.textContent).toContain(`${CORE_NON_USD_IDS.length} non-USD of`);
     expect(screen.getByText("Share of tracked core supply").parentElement!.textContent).toMatch(/2\.60%.*as of/);
-    expect(screen.queryByText("Partial supply")).toBeNull();
+    expectNoText("Partial supply");
     expect(screen.getByTestId("cohort-mix").textContent).toContain("Commodities");
   });
 
@@ -381,7 +382,7 @@ describe("AltPegsClient", () => {
     expect(mix.textContent).not.toContain("$0");
     expect(screen.getByRole("group", { name: "Non-USD stablecoin market" }).textContent).toContain("—");
     expect(screen.getByTestId("alt-peg-stablecoin-table")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Pegs by market cap" })).toBeTruthy();
+    expectRole("heading", { name: "Pegs by market cap" });
     expect(screen.getAllByText("supply unavailable").length).toBeGreaterThan(0);
   });
 
@@ -391,10 +392,10 @@ describe("AltPegsClient", () => {
       data: { peggedAssets: completeNonUsd({ "eurc-circle": 100, "eurs-stasis": null }) },
     });
     render(<AltPegsClient />);
-    expect(screen.getByText(/known subtotal, partial/)).toBeTruthy();
+    expectText(/known subtotal, partial/);
     const chip = screen.getByRole("button", { name: /Partial supply/ });
     expect(chip.getAttribute("data-reason-codes")).toBe("supply-unavailable");
-    expect(screen.getByText(/known · \d+\/\d+ observed/)).toBeTruthy();
+    expectText(/known · \d+\/\d+ observed/);
     expect(screen.getByTestId("cohort-mix").textContent).toContain("Mix withheld");
   });
 
@@ -423,8 +424,8 @@ describe("AltPegsClient", () => {
       data: { peggedAssets: [makeAltPegCoin("usdc-circle", 100_000_000), ...assets] },
     });
     render(<AltPegsClient />);
-    expect(screen.getByText("known · 1/1 observed")).toBeTruthy();
-    expect(screen.queryByText("known · 0/1 observed")).toBeNull();
+    expectText("known · 1/1 observed");
+    expectNoText("known · 0/1 observed");
   });
 
   it("orders hero, atlas, ranking, then the coin table", () => {
@@ -446,8 +447,8 @@ describe("AltPegsClient", () => {
       data: { peggedAssets: completeNonUsd({ "eurc-circle": 100, "eurs-stasis": "omit" }) },
     });
     render(<AltPegsClient />);
-    expect(screen.getByText(/known subtotal, partial/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Partial supply/ })).toBeTruthy();
+    expectText(/known subtotal, partial/);
+    expectRole("button", { name: /Partial supply/ });
     expect(screen.getByTestId("cohort-mix").textContent).toContain("Mix withheld");
   });
 
@@ -489,8 +490,8 @@ describe("AltPegsClient", () => {
 
     render(<AltPegsClient />);
 
-    expect(screen.getByText(/share-chart focused 90d/i)).toBeTruthy();
-    expect(screen.getByText(/cohort-chart default 1y/i)).toBeTruthy();
+    expectText(/share-chart focused 90d/i);
+    expectText(/cohort-chart default 1y/i);
   });
 
   it("preserves a hydrated focused range when returning to the overview", async () => {
@@ -504,9 +505,9 @@ describe("AltPegsClient", () => {
       root = hydrateRoot(container, <AltPegsClient />, { onRecoverableError: (error) => errors.push(error) });
     });
     try {
-      expect(screen.getByText(/share-chart focused 90d/i)).toBeTruthy();
+      expectText(/share-chart focused 90d/i);
       fireEvent.click(screen.getByRole("button", { name: "close-share" }));
-      await waitFor(() => expect(screen.getByText(/share-chart default 90d/i)).toBeTruthy());
+      await waitFor(() => expectText(/share-chart default 90d/i));
       expectFocusSearch({});
       expect(window.location.hash).toBe("#charts");
       expect(errors).toEqual([]);
@@ -559,7 +560,7 @@ describe("AltPegsClient", () => {
     render(<AltPegsClient />);
 
     await waitFor(() => {
-      expect(screen.getByText(/share-chart default 1y/i)).toBeTruthy();
+      expectText(/share-chart default 1y/i);
     });
 
     act(() => {
@@ -568,7 +569,7 @@ describe("AltPegsClient", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/share-chart focused 90d/i)).toBeTruthy();
+      expectText(/share-chart focused 90d/i);
     });
 
     act(() => {
@@ -577,7 +578,7 @@ describe("AltPegsClient", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/share-chart default 1y/i)).toBeTruthy();
+      expectText(/share-chart default 1y/i);
     });
   });
 });

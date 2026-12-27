@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectRole } from "@/test-utils/frontend";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeedbackButton } from "@/components/feedback-button";
@@ -31,8 +32,8 @@ describe("floating feedback entry routes", () => {
       </>,
     );
 
-    expect(screen.queryByRole("button", { name: /feedback/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Scroll to top" })).toBeNull();
+    expectNoRole("button", { name: /feedback/i });
+    expectNoRole("button", { name: "Scroll to top" });
     // Back-to-top mounts only while the reader scrolls back up past 400px,
     // avoiding an empty or half-empty pill on the way down.
     for (const [scrollY, visible] of [[23, false], [401, false], [900, false], [700, true], [650, true], [800, false], [600, true], [300, false]] as const) {
@@ -51,12 +52,12 @@ describe("floating feedback entry routes", () => {
       </>,
     );
 
-    expect(screen.queryByRole("button", { name: /feedback/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Scroll to top" })).toBeNull();
+    expectNoRole("button", { name: /feedback/i });
+    expectNoRole("button", { name: "Scroll to top" });
     fireEvent.scroll(window, { target: { scrollY: 900 } });
     fireEvent.scroll(window, { target: { scrollY: 700 } });
-    expect(screen.queryByRole("button", { name: /feedback/i })).toBeNull();
-    expect(screen.getByRole("button", { name: "Scroll to top" })).toBeTruthy();
+    expectNoRole("button", { name: /feedback/i });
+    expectRole("button", { name: "Scroll to top" });
   });
 
   it("keeps desktop FeedbackButton restricted to xl gutters on other product routes", () => {
@@ -77,10 +78,10 @@ describe("floating feedback entry routes", () => {
       fireEvent.scroll(window, { target: { scrollY } });
       expect(screen.getAllByRole("button", { name: /feedback/i })).toHaveLength(scrollY > 24 ? 2 : 1);
       // Scrolling down never leaves an invisible Scroll to top slot inside the pill.
-      expect(screen.queryByRole("button", { name: "Scroll to top" })).toBeNull();
+      expectNoRole("button", { name: "Scroll to top" });
     }
     fireEvent.scroll(window, { target: { scrollY: 800 } });
     fireEvent.scroll(window, { target: { scrollY: 600 } });
-    expect(screen.getByRole("button", { name: "Scroll to top" })).toBeTruthy();
+    expectRole("button", { name: "Scroll to top" });
   });
 });

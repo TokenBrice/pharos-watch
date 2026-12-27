@@ -7,7 +7,7 @@ import { ReportCardMiniV9 } from "../safety-scores/report-card-mini-v9";
 import { projectV9TableCard } from "@shared/lib/report-cards-v9-projections";
 import { makeReportCardsV9Response, makeV9Card, makeV9Pillars } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
-import { cleanupFrontendTest, installIntersectionObserverMock, installMatchMediaMock } from "@/test-utils/frontend";
+import { expectNoText, expectText, cleanupFrontendTest, installIntersectionObserverMock, installMatchMediaMock } from "@/test-utils/frontend";
 
 vi.mock("@/components/compare/radar-chart-v9", () => ({
   CompareRadarV9: () => <div data-testid="mini-radar" style={{ height: 140 }}>Radar</div>,
@@ -35,7 +35,7 @@ describe("ReportCardMiniV9 viewport radar", () => {
     installMatchMediaMock();
     const observers = installIntersectionObserverMock();
     const { container } = render(<ReportCardMiniV9 card={card} identity={identity} />);
-    expect(screen.getByText("Tether")).toBeTruthy();
+    expectText("Tether");
     expect(screen.queryByTestId("mini-radar")).toBeNull();
     const near = observers.find((observer) => observer.options?.rootMargin === "200px")!;
     expect(near).toBeTruthy();
@@ -54,11 +54,11 @@ describe("ReportCardMiniV9 viewport radar", () => {
     expect(bars.textContent).toContain("B80");
     expect(bars.textContent).toContain("E70");
     expect(bars.textContent).toContain("C60");
-    expect(screen.getByText("$120.00B")).toBeTruthy();
+    expectText("$120.00B");
 
     rerender(<ReportCardMiniV9 card={card} identity={identity} mcap={null} />);
-    expect(screen.getByText("—")).toBeTruthy();
-    expect(screen.queryByText("$0")).toBeNull();
+    expectText("—");
+    expectNoText("$0");
   });
 
   it("draws a rated card with a missing pillar and names the curation gap without pipeline wording", () => {

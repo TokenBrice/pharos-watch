@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { TapeEvent } from "@shared/types/tape-event";
@@ -43,9 +44,9 @@ const setUrl = (u: string) => window.history.replaceState(null, "", u);
 const freeze = (ms: number) => { vi.useFakeTimers(); vi.setSystemTime(ms); };
 const step = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 const reg = (name: string | RegExp) => screen.getByRole("region", { name });
-const noReg = (name: string | RegExp) => expect(screen.queryByRole("region", { name })).toBeNull();
-const hasT = (t: string | RegExp) => expect(screen.getByText(t)).toBeTruthy();
-const noT = (t: string | RegExp) => expect(screen.queryByText(t)).toBeNull();
+const noReg = (name: string | RegExp) => expectNoRole("region", { name });
+const hasT = (t: string | RegExp) => expectText(t);
+const noT = (t: string | RegExp) => expectNoText(t);
 const btn = (name: string | RegExp) => screen.getByRole("button", { name });
 const q = (s: string) => document.querySelector(s);
 const evtEl = (id?: string) => q(id ? `[data-event-id="${id}"]` : "[data-event-id]");
@@ -174,7 +175,7 @@ describe("TimelineClient", () => {
     expect(refetch).toHaveBeenCalledOnce();
     refresh();
     noT("fetch failed");
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expectNoRole("button", { name: "Retry" });
     hasT(L_EMPTY);
     noT("Waiting for initial data");
   });
@@ -212,7 +213,7 @@ describe("TimelineClient", () => {
       tape({ id: "1747200000000-freeze-bbb22222", type: "freeze.funds.destroyed", severity: "critical", coinId: "usdt-tether", title: "USDT $150.0M destroyed · Ethereum", sourceUrl: "/freezewatch/" }),
     ]);
     expect(screen.getAllByRole("link", { name: /USDC.*depeg opened.*severity Severe/i }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole("link", { name: /USDT.*freeze funds destroyed.*severity Critical/i })).toBeTruthy();
+    expectRole("link", { name: /USDT.*freeze funds destroyed.*severity Critical/i });
     expect(screen.getAllByText("depeg.opened").length).toBeGreaterThanOrEqual(1);
     hasT("freeze.funds.destroyed");
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href") ?? "");
