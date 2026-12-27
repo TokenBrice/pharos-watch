@@ -1216,7 +1216,6 @@ export async function loadFreshFxRates(
   const updatedAtByPeg: Record<string, number | null> = {};
   const freshOrStaticRates: Record<string, number> = {};
   let hasStalePeg = false;
-  let globalType: PriceValidationReferences["type"] = "none";
   let globalUpdatedAt: number | null = null;
 
   for (const pegKey of Object.keys(fxState.rates)) {
@@ -1225,7 +1224,6 @@ export async function loadFreshFxRates(
     updatedAtByPeg[pegKey] = fxState.sourceUpdatedAtByPeg[pegKey] ?? null;
     if (type === "fresh") {
       freshOrStaticRates[pegKey] = fxState.rates[pegKey];
-      globalType = "fresh";
       if (updatedAtByPeg[pegKey] != null) {
         globalUpdatedAt =
           globalUpdatedAt == null
@@ -1234,7 +1232,6 @@ export async function loadFreshFxRates(
       }
     } else if (type === "stale") {
       hasStalePeg = true;
-      globalType = "stale";
     }
   }
 
@@ -1260,7 +1257,7 @@ export async function loadFreshFxRates(
     fxFallbackRates: freshOrStaticRates,
     validationReferences: {
       rates: fxState.rates,
-      type: globalType,
+      type: hasStalePeg ? "stale" : "fresh",
       updatedAt: globalUpdatedAt,
       updatedAtByPeg,
       typeByPeg,

@@ -461,7 +461,7 @@ Main/fallback share post-intake publication. Only their context sets operational
 
 [BUIDL native supply](#buidl-native-supply) takes precedence over provider caps. Its intake quote, complete roster and one-time predecessor checks apply on both primary and outage paths.
 
-Supplemental fiat/commodity/outage supply uses the winning market-cap `last_updated_at` or reader `observedAt`, never price/NAV time. Silver units-times-price keeps `coins/markets.last_updated`; winning CoinGecko cap keeps its own timestamp. Undated DefiLlama protocol caps stay undated.
+Supplemental supply uses the winning cap’s `last_updated_at` or reader’s `observedAt`. Both paths check the conversion quote against the run’s FX references before deriving native units. Rejection leaves the measured USD cap intact. Silver units-times-price keeps `coins/markets.last_updated`; winning CoinGecko cap keeps its own timestamp. Undated DefiLlama protocol caps stay undated.
 
 Score-only economic deployment attribution, XAUT lock/mint groups, native-single-route reviews, observer pins and authenticated bridge in-flight accounting belong to [Safety Score attribution](process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting) and [bridge accounting](process/report-cards-appendix.md#bridge-in-flight-accounting). They never change aggregate supply; this document owns the shared registry, clocks and publication gates.
 

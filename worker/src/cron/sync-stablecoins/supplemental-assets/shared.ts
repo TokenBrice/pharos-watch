@@ -85,25 +85,33 @@ export function resolveSupplementalCoinGeckoMcap(
   return freshness.accepted ? toPositiveFiniteNumber(entry?.usd_market_cap) : null;
 }
 
+export function admitsSupplementalValuation(
+  meta: SupplementalAssetMeta,
+  asset: Pick<PeggedAsset, "price" | "priceSource" | "priceConfidence">,
+  validationReferences?: PriceValidationReferences,
+  previousTrustedPrice?: TrustedPriceReference,
+): boolean {
+  const validationContext = buildPriceValidationContext({ stablecoinId: meta.id, pegCurrency: meta.flags.pegCurrency });
+  return validatePublishedAssetPrice({ asset, validationContext, validationReferences, previousTrustedPrice }).accepted;
+}
+
 /** The cap and its conversion price must come from the same admitted CoinGecko observation. */
 export function getCoinGeckoCapQuantity(
   meta: SupplementalAssetMeta,
   entry: CoinGeckoMcapData[string] | undefined,
   mcap: number,
   observedAt: number | null,
+  validationReferences?: PriceValidationReferences,
   previousTrustedPrice?: TrustedPriceReference,
 ): SupplyQuantityFields {
+  const unavailable = { circulatingNative: null, valuationPriceUsd: null, valuationObservedAtSec: null };
   const price = toPositiveFiniteNumber(entry?.usd);
-  const native = price != null ? mcap / price : null;
-  if (native == null || !Number.isFinite(native) || native <= 0 || observedAt == null || observedAt !== entry?.last_updated_at ||
+  if (price == null || observedAt == null || observedAt !== entry?.last_updated_at ||
     mcap !== entry.usd_market_cap || meta.flags.pegCurrency === "GOLD" || meta.flags.pegCurrency === "SILVER" ||
-    !validatePublishedAssetPrice({
-      asset: { price, priceSource: "coingecko", priceConfidence: "single-source" },
-      validationContext: buildPriceValidationContext({ stablecoinId: meta.id, pegCurrency: meta.flags.pegCurrency }),
-      previousTrustedPrice,
-    }).accepted) {
-    return { circulatingNative: null, valuationPriceUsd: null, valuationObservedAtSec: null };
-  }
+    !admitsSupplementalValuation(meta, { price, priceSource: "coingecko", priceConfidence: "single-source" },
+      validationReferences, previousTrustedPrice)) return unavailable;
+  const native = mcap / price;
+  if (!Number.isFinite(native) || native <= 0) return unavailable;
   return { circulatingNative: native, valuationPriceUsd: price, valuationObservedAtSec: observedAt };
 }
 

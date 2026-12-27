@@ -85,7 +85,8 @@ type Publication = Pick<ValidateAndCacheInput, "db" | "assets"> & Partial<Valida
 
 function publish(input: Publication, blocked = () => ({ metadata: "blocked" })) {
   // Single-row and empty fixtures isolate downstream behavior from cohort admission.
-  vi.spyOn(policy, "MIN_VALID_ASSET_COUNT", "get").mockReturnValue(0);
+  const threshold: { MIN_VALID_ASSET_COUNT: number } = policy;
+  vi.spyOn(threshold, "MIN_VALID_ASSET_COUNT", "get").mockReturnValue(0);
   return publishCohort(input, blocked);
 }
 
@@ -145,6 +146,7 @@ describe("validateAndWriteStablecoinsCache", () => {
       }
       const selection = await loadFreshFxRates(db);
       expect(selection).not.toHaveProperty("fxReferenceObservations");
+      expect(selection.validationReferences?.type).toBe(staleEur ? "stale" : "fresh");
       const assets = [marketAsset(at - 60, 1.122), marketAsset(at - 60, 0.2, "brz-transfero", "peggedREAL")];
       await expectPublished({ db, ...selection, assets, syncStartSec: at,
         publishFxReferenceEvidence: interval === 9 });
