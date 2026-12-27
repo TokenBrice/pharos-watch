@@ -421,6 +421,16 @@ describe("computeDepegResolver", () => {
     expect(meta(result)).toMatchObject({ v2LockedNoCalls: 1, v2PublicationSucceeded: true });
   });
 
+  it("withholds a failed seal even if it committed before the error", async () => {
+    freezeRunClock();
+    const { stores } = storesFor();
+    vi.mocked(stores.sealPublicNoCall).mockRejectedValueOnce(new Error("seal"));
+    const result = await runResolver(activeEventDb(activeEvent({ started_at: NOW_SEC - 72 * 3600 })), stores);
+    expect(result.status).toBe("degraded");
+    expect(meta(result)).toMatchObject({ v2LockFailures: 1, reason: "ddr-lock-write-failed" });
+    expect(stores.writePublicationManifest).not.toHaveBeenCalled();
+  });
+
   it("publishes first-sealed rows with manifest payload hashes matching sealed rows", async () => {
     freezeRunClock();
     const { stores, sealed } = storesFor();
@@ -708,12 +718,14 @@ describe("computeDepegResolver", () => {
       sealPublicPrediction: vi.fn(async (_db, input) => sealedFromInput(input, "prediction", 701)),
       sealPublicNoCall: vi.fn(async (_db, input) => sealedFromInput(input, "no_call", 702)),
     };
-    const result = await sealEligibleLocks({
+    const both = () => sealEligibleLocks({
       stores, db, rows: [predictionRow, noCallRow],
       activeEventById: new Map([[42, activeEvent({ started_at: startedAt })], [43, activeEvent({ id: 43, started_at: startedAt })]]),
       incidentsByEventId: new Map([[42, predictionIncident], [43, noCallIncident]]), existingSealed: [], ...lockRun(),
     });
-    expect(result).toMatchObject({ lockedCount: 1, noCallCount: 1 });
+    expect(await both()).toMatchObject({ lockedCount: 1, noCallCount: 1 });
+    stores.sealPublicPrediction.mockRejectedValueOnce(new Error("seal"));
+    expect(await both()).toMatchObject({ lockedCount: 0, noCallCount: 1, failedIncidentKeys: new Set([predictionIncident.incidentKey]) });
     expect(stores.sealPublicPrediction).toHaveBeenCalledWith(db, expect.objectContaining({ eventAgeAtLockSec: 72 * 3600, eligibleAt: NOW_SEC }));
     expect(stores.sealPublicNoCall).toHaveBeenCalledWith(db, expect.objectContaining({ eventAgeAtLockSec: 72 * 3600, eligibleAt: NOW_SEC }));
   });

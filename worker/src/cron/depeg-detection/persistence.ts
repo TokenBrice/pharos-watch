@@ -1,3 +1,5 @@
+import { toErrorMessage } from "@shared/lib/error-utils";
+import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { executeAtomicBatch, runChunkedInFilter } from "../../lib/db";
 import { buildUpsertPendingDepegStmt } from "../../lib/depeg-pending";
 import { readDepegCoverageLedger, serializeDepegPriceCoverage } from "../../lib/depeg-helpers";
@@ -193,7 +195,9 @@ export async function persistDepegCommands(
   db: D1Database,
   commands: DepegPersistenceCommand[],
   seenAt?: number,
+  signal?: AbortSignal,
 ): Promise<number> {
+  throwIfAborted(signal);
   if (commands.length === 0) return 0;
   const eventMeta = await loadEventMeta(db, commands);
   const explicitCloseIds = new Set(
@@ -206,6 +210,7 @@ export async function persistDepegCommands(
       return meta ? [meta.stablecoin_id] : [];
     }),
   )];
+  throwIfAborted(signal);
   const protectedByKey = await loadProtectedDuplicateOpenRows(db, closeStablecoinIds);
   const closedProtectedIds = new Set<number>();
   const groups = new Map<string, { statements: D1PreparedStatement[]; duplicateIds: number[] }>();
@@ -235,21 +240,32 @@ export async function persistDepegCommands(
     groups.set(assetId, group);
   }
 
-  for (const { statements, duplicateIds } of groups.values()) {
-    // Keep a large duplicate repair inside the same atomic batch as its keeper.
-    if (duplicateIds.length > 0) {
-      // Retain canonical source rows, including unsealed incidents. Evaluate
-      // references in the delete itself so a concurrent link cannot be missed.
-      statements.push(db.prepare(`DELETE FROM depeg_events WHERE id IN (SELECT value FROM json_each(?))
-        AND NOT EXISTS (
-          SELECT 1 FROM depeg_resolver_incidents
-          WHERE first_event_id = depeg_events.id OR current_event_id = depeg_events.id
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM depeg_resolver_incident_event_links WHERE event_id = depeg_events.id
-        )`).bind(JSON.stringify(duplicateIds)));
+  const failures: Error[] = [];
+  // Settle serially to keep the D1 pressure bounded across the asset roster.
+  for (const [assetId, { statements, duplicateIds }] of groups) {
+    throwIfAborted(signal);
+    try {
+      // Keep a large duplicate repair inside the same atomic batch as its keeper.
+      if (duplicateIds.length > 0) {
+        // Retain canonical source rows, including unsealed incidents. Evaluate
+        // references in the delete itself so a concurrent link cannot be missed.
+        statements.push(db.prepare(`DELETE FROM depeg_events WHERE id IN (SELECT value FROM json_each(?))
+          AND NOT EXISTS (
+            SELECT 1 FROM depeg_resolver_incidents
+            WHERE first_event_id = depeg_events.id OR current_event_id = depeg_events.id
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM depeg_resolver_incident_event_links WHERE event_id = depeg_events.id
+          )`).bind(JSON.stringify(duplicateIds)));
+      }
+      await executeAtomicBatch(db, statements, { signal });
+    } catch (error) {
+      rethrowIfAborted(error, signal);
+      failures.push(new Error(`${assetId}: ${toErrorMessage(error)}`, { cause: error }));
     }
-    await executeAtomicBatch(db, statements);
+  }
+  if (failures.length) {
+    throw new AggregateError(failures, `depeg-persistence-failed (${failures.length}): ${failures[0].message}`);
   }
   return commands.length;
 }

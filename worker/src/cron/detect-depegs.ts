@@ -130,7 +130,7 @@ export async function detectDepegEvents(
   const duplicateRepair = buildDuplicateOpenEventRepair(hydrated.openRows);
   if (duplicateRepair.commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, duplicateRepair.commands);
+    const operationCount = await persistDepegCommands(db, duplicateRepair.commands, undefined, signal);
     logWorkerEventArgs("handler", "info", `[depeg] Merged duplicate open events, ${operationCount} DB ops`);
   }
 
@@ -232,7 +232,7 @@ export async function detectDepegEvents(
   // Execute main loop statements before orphan cleanup.
   if (commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, commands, hydrated.now);
+    const operationCount = await persistDepegCommands(db, commands, hydrated.now, signal);
     logWorkerEventArgs("handler", "info", `[depeg] Wrote ${operationCount} depeg event updates`);
   }
 
@@ -254,7 +254,7 @@ export async function detectDepegEvents(
   emitDepegDiagnostics(orphanRepair.diagnostics);
   if (orphanRepair.commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, orphanRepair.commands);
+    const operationCount = await persistDepegCommands(db, orphanRepair.commands, undefined, signal);
     logWorkerEventArgs("handler", "info", `[depeg] Closed ${operationCount} orphaned depeg events`);
   }
   if (hydrated.openRowsLimitReached || orphanRows.length >= MAX_OPEN_DEPEG_EVENTS) {

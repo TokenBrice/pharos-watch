@@ -1,3 +1,4 @@
+import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import {
   DDR_PREDICTION_POLICY_VERSION,
   DDR_SNAPSHOT_CACHE_GENERATION,
@@ -22,7 +23,7 @@ import {
   loadUnfinishedSealedLocks,
   type RecordLockDeferralInput,
 } from "../../lib/depeg-resolver-lock-opportunity-store";
-import { computeLockTiming } from "./incident-state";
+import { computeLockTiming, recordIncidentDeferral, type IncidentWriteContext } from "./incident-state";
 import { buildPendingReadinessMeta, buildSealPayload, buildV2PublicationBasePayload } from "./public-projection";
 import {
   firstPublicationByPredictionId,
@@ -50,9 +51,7 @@ export async function loadSealedAndPublicationState(input: {
   return { sealed, firstPublication };
 }
 
-export async function sealEligibleLocks(input: {
-  stores: DdrV2StoreContracts;
-  db: D1Database;
+export async function sealEligibleLocks(input: IncidentWriteContext & {
   rows: DdrRow[];
   activeEventById: Map<number, DdrEventDbRow>;
   incidentsByEventId: Map<number, DdrCanonicalIncident>;
@@ -68,7 +67,9 @@ export async function sealEligibleLocks(input: {
   noCallCount: number;
   pendingCount: number;
   confirmationSealSkippedCount: number;
+  failedIncidentKeys: Set<string>;
 }> {
+  const failedIncidentKeys = input.failedIncidentKeys ?? new Set<string>();
   const sealed = [...input.existingSealed];
   const sealedByKey = sealedByIncident(sealed);
   let lockedCount = 0;
@@ -77,83 +78,90 @@ export async function sealEligibleLocks(input: {
   let confirmationSealSkippedCount = 0;
 
   for (const row of input.rows) {
+    throwIfAborted(input.signal);
     const sourceEvent = input.activeEventById.get(row.eventId);
     if (!sourceEvent) continue;
     const incident = input.incidentsByEventId.get(row.eventId);
     if (!incident?.policyUniverseIncluded) continue;
 
-    if (sealedByKey.has(incident.incidentKey)) continue;
+    if (sealedByKey.has(incident.incidentKey) || failedIncidentKeys.has(incident.incidentKey)) continue;
 
-    const lock = buildPendingReadinessMeta(row, input.nowSec);
-    if (!lock.eligible) {
-      await input.stores.recordLockDeferral(input.db, {
+    try {
+      const lock = buildPendingReadinessMeta(row, input.nowSec);
+      if (!lock.eligible) {
+        await input.stores.recordLockDeferral(input.db, {
+          incidentKey: incident.incidentKey,
+          eventId: row.eventId,
+          runId: input.ddrRunId,
+          runAt: input.runAt,
+          eligibleAt: lock.eligibleAt,
+          predictionPolicyVersion: DDR_PREDICTION_POLICY_VERSION,
+          healthStatus: "healthy",
+          action: "pending",
+          reason: null,
+          lockTrigger: null,
+          forecastReadinessScore: lock.readiness.score,
+          forecastReadinessVersion: lock.readiness.version,
+          readinessThreshold: lock.readiness.threshold,
+          backstopAt: lock.backstop.backstopAt ?? null,
+          backstopDelaySec: lock.backstop.delaySec,
+        });
+        pendingCount += 1;
+        continue;
+      }
+
+      // The promoted event's confirmation clock decides `late_confirmation`, and
+      // a sealed prediction is immutable. When that read failed, leave the
+      // incident unfrozen instead of sealing a default timeliness verdict; the
+      // next run with a readable clock seals it.
+      if (input.confirmationTimingUnknownEventIds.has(row.eventId)) {
+        confirmationSealSkippedCount += 1;
+        continue;
+      }
+
+      const lockTiming = computeLockTiming(incident, input.nowSec, lock.eligibleAt);
+      const sealedPayload = buildSealPayload(row, incident, input.nowSec, lockTiming, lock);
+      const eventAgeAtLockSec = input.nowSec - incident.startedAt;
+      const sealInput: DdrSealInput = {
         incidentKey: incident.incidentKey,
         eventId: row.eventId,
+        identity: {
+          stablecoinId: incident.stablecoinId,
+          pegCurrency: incident.pegCurrency,
+          direction: incident.direction,
+          startedAt: incident.startedAt,
+        },
         runId: input.ddrRunId,
-        runAt: input.runAt,
+        lockedAt: input.nowSec,
         eligibleAt: lock.eligibleAt,
-        predictionPolicyVersion: DDR_PREDICTION_POLICY_VERSION,
-        healthStatus: "healthy",
-        action: "pending",
-        reason: null,
-        lockTrigger: null,
+        eventAgeAtLockSec,
+        lockTiming,
+        policyDelaySec: lock.policyDelaySec,
+        lockTrigger: lock.lockTrigger,
         forecastReadinessScore: lock.readiness.score,
         forecastReadinessVersion: lock.readiness.version,
         readinessThreshold: lock.readiness.threshold,
         backstopAt: lock.backstop.backstopAt ?? null,
         backstopDelaySec: lock.backstop.delaySec,
-      });
-      pendingCount += 1;
-      continue;
+        ...DDR_VERSION_STAMP,
+        row,
+        sealedPayload,
+      };
+      const created = row.resolution.tier === "insufficient_signal"
+        ? await input.stores.sealPublicNoCall(input.db, sealInput)
+        : await input.stores.sealPublicPrediction(input.db, sealInput);
+      sealed.push(created);
+      sealedByKey.set(created.incidentKey, created);
+      if (created.outcomeKind === "no_call") noCallCount += 1;
+      else lockedCount += 1;
+    } catch (error) {
+      rethrowIfAborted(error, input.signal);
+      failedIncidentKeys.add(incident.incidentKey);
+      console.warn(`[ddr] lock-write-failed:${incident.incidentKey}:${formatDdrrFailure(error)}`);
     }
-
-    // The promoted event's confirmation clock decides `late_confirmation`, and
-    // a sealed prediction is immutable. When that read failed, leave the
-    // incident unfrozen instead of sealing a default timeliness verdict; the
-    // next run with a readable clock seals it.
-    if (input.confirmationTimingUnknownEventIds.has(row.eventId)) {
-      confirmationSealSkippedCount += 1;
-      continue;
-    }
-
-    const lockTiming = computeLockTiming(incident, input.nowSec, lock.eligibleAt);
-    const sealedPayload = buildSealPayload(row, incident, input.nowSec, lockTiming, lock);
-    const eventAgeAtLockSec = input.nowSec - incident.startedAt;
-    const sealInput: DdrSealInput = {
-      incidentKey: incident.incidentKey,
-      eventId: row.eventId,
-      identity: {
-        stablecoinId: incident.stablecoinId,
-        pegCurrency: incident.pegCurrency,
-        direction: incident.direction,
-        startedAt: incident.startedAt,
-      },
-      runId: input.ddrRunId,
-      lockedAt: input.nowSec,
-      eligibleAt: lock.eligibleAt,
-      eventAgeAtLockSec,
-      lockTiming,
-      policyDelaySec: lock.policyDelaySec,
-      lockTrigger: lock.lockTrigger,
-      forecastReadinessScore: lock.readiness.score,
-      forecastReadinessVersion: lock.readiness.version,
-      readinessThreshold: lock.readiness.threshold,
-      backstopAt: lock.backstop.backstopAt ?? null,
-      backstopDelaySec: lock.backstop.delaySec,
-      ...DDR_VERSION_STAMP,
-      row,
-      sealedPayload,
-    };
-    const created = row.resolution.tier === "insufficient_signal"
-      ? await input.stores.sealPublicNoCall(input.db, sealInput)
-      : await input.stores.sealPublicPrediction(input.db, sealInput);
-    sealed.push(created);
-    sealedByKey.set(created.incidentKey, created);
-    if (created.outcomeKind === "no_call") noCallCount += 1;
-    else lockedCount += 1;
   }
 
-  return { sealed, lockedCount, noCallCount, pendingCount, confirmationSealSkippedCount };
+  return { sealed, lockedCount, noCallCount, pendingCount, confirmationSealSkippedCount, failedIncidentKeys };
 }
 
 export async function loadErrataForSealedPredictions(input: {
@@ -176,9 +184,7 @@ export async function loadErrataForSealedPredictions(input: {
   }
 }
 
-export async function writePublicationBeforeCache(input: {
-  stores: DdrV2StoreContracts;
-  db: D1Database;
+export async function writePublicationBeforeCache(input: IncidentWriteContext & {
   snapshot: DdrDiagnosticResponse;
   incidentsByEventId: Map<number, DdrCanonicalIncident>;
   sealed: DdrSealedPublicPrediction[];
@@ -193,6 +199,7 @@ export async function writePublicationBeforeCache(input: {
   firstPublication: DdrFirstPublicationMembership[];
   error: string | null;
 }> {
+  throwIfAborted(input.signal);
   const snapshotToken = publicationSnapshotToken(input.ddrRunId, input.nowSec);
   const existingFirstPublication = firstPublicationByPredictionId(input.firstPublication);
   const retryPendingSealed = input.sealed.filter((sealed) => !existingFirstPublication.has(sealed.id));
@@ -259,39 +266,37 @@ export async function writePublicationBeforeCache(input: {
         }
       }
     } catch (error) {
+      rethrowIfAborted(error, input.signal);
       console.warn(`[ddr] publication-lock-state-unrecorded:${formatDdrrFailure(error)}`);
     }
     const accountingLocks = [...publicationLocks.values()]
       .sort((a, b) => a.publishedAt - b.publishedAt || a.incidentKey.localeCompare(b.incidentKey))
       .slice(0, DDR_LOCK_RECONCILIATION_LIMIT);
     for (const sealed of accountingLocks) {
-      try {
-        await input.stores.recordLockDeferral(input.db, {
-          incidentKey: sealed.incidentKey,
-          eventId: sealed.eventId,
-          runId: input.ddrRunId,
-          runAt: input.nowSec,
-          eligibleAt: sealed.eligibleAt,
-          predictionPolicyVersion: sealed.predictionPolicyVersion,
-          healthStatus: "healthy",
-          action: "published",
-          reason: null,
-          lockTrigger: sealed.lockTrigger ?? null,
-          forecastReadinessScore: sealed.forecastReadinessScore ?? null,
-          forecastReadinessVersion: sealed.forecastReadinessVersion ?? null,
-          readinessThreshold: sealed.readinessThreshold ?? null,
-          backstopAt: sealed.backstopAt ?? null,
-          backstopDelaySec: sealed.backstopDelaySec ?? null,
-        });
-      } catch (error) {
-        // Accounting must not relabel a committed publication as failed.
-        console.warn(`[ddr] publication-lock-state-unrecorded:${formatDdrrFailure(error)}`);
-      }
+      // A failed accounting write degrades the run but cannot undo the committed manifest.
+      await recordIncidentDeferral(input, {
+        incidentKey: sealed.incidentKey,
+        eventId: sealed.eventId,
+        runId: input.ddrRunId,
+        runAt: input.nowSec,
+        eligibleAt: sealed.eligibleAt,
+        predictionPolicyVersion: sealed.predictionPolicyVersion,
+        healthStatus: "healthy",
+        action: "published",
+        reason: null,
+        lockTrigger: sealed.lockTrigger ?? null,
+        forecastReadinessScore: sealed.forecastReadinessScore ?? null,
+        forecastReadinessVersion: sealed.forecastReadinessVersion ?? null,
+        readinessThreshold: sealed.readinessThreshold ?? null,
+        backstopAt: sealed.backstopAt ?? null,
+        backstopDelaySec: sealed.backstopDelaySec ?? null,
+      });
     }
     return { attempted: true, ok: true, manifest, firstPublication, error: null };
   } catch (error) {
+    rethrowIfAborted(error, input.signal);
     for (const sealed of retryPendingSealed) {
-      await input.stores.recordLockDeferral(input.db, {
+      await recordIncidentDeferral(input, {
         incidentKey: sealed.incidentKey,
         eventId: sealed.eventId,
         runId: input.ddrRunId,

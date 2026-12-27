@@ -212,6 +212,8 @@ export async function computeDepegResolver(
   // board and degraded paths never read it, so its size is unavailable (R1).
   let lineage: DdrLineage | null = null;
   let activeEventById = new Map(activeRows.map((row) => [row.id, row]));
+  const failedIncidentKeys = new Set<string>();
+  const writeContext = { stores: storeContracts, db, signal: options.signal, failedIncidentKeys };
   let v2LockDeferrals = 0;
   let v2PendingLocks = 0;
   let v2LockedPredictions = 0;
@@ -232,8 +234,7 @@ export async function computeDepegResolver(
 
   const degradedResult = async (degradedReason: string): Promise<CronResult> => {
     v2LockDeferrals = await recordSystemHealthDeferrals({
-      stores: storeContracts,
-      db,
+      ...writeContext,
       incidentsByEventId,
       activeRows,
       nowSec,
@@ -263,6 +264,7 @@ export async function computeDepegResolver(
         degraded: true,
         degradedReason,
         v2LockDeferrals,
+        v2LockFailures: failedIncidentKeys.size,
         v2FreezeSkipped: true,
         v2PublicationAttempted: false,
         ...reviewArtifactMetadata(degradedArtifacts),
@@ -299,8 +301,7 @@ export async function computeDepegResolver(
     activeEventById = contextResult.context.activeEventById;
     lineage = contextResult.context.lineage;
     v2ConfirmedSeen = await recordConfirmedSeenOpportunities({
-      stores: storeContracts,
-      db,
+      ...writeContext,
       activeRows,
       incidentsByEventId,
       confirmedAtByEventId: confirmationTiming.byEventId,
@@ -310,8 +311,6 @@ export async function computeDepegResolver(
     rows = resolveDdrIncidents(contextResult.context, nowSec);
   }
 
-  const diagnosticSnapshot = buildDiagnosticSnapshot({ rows, lineage, nowSec });
-
   const activeIncidentKeys = [...new Set(activeRows.map((row) => incidentsByEventId.get(row.id)?.incidentKey).filter((key): key is string => key != null))];
   const publicationState = await loadSealedAndPublicationState({
     stores: storeContracts,
@@ -319,8 +318,7 @@ export async function computeDepegResolver(
     incidentKeys: activeIncidentKeys,
   });
   const lockResult = await sealEligibleLocks({
-    stores: storeContracts,
-    db,
+    ...writeContext,
     rows,
     activeEventById,
     incidentsByEventId,
@@ -335,18 +333,31 @@ export async function computeDepegResolver(
   v2PendingLocks = lockResult.pendingCount;
   v2ConfirmationSealSkipped = lockResult.confirmationSealSkippedCount;
 
-  const refreshedPublicationState = await loadSealedAndPublicationState({ stores: storeContracts, db, incidentKeys: activeIncidentKeys });
+  throwIfAborted(options.signal);
+  // A timed-out seal may have committed. Keep even a positive readback out of
+  // this run's manifest, cache and assessment rows until a clean retry.
+  const publishableRows = rows.filter((row) => {
+    const incident = incidentsByEventId.get(row.eventId);
+    return !incident || !failedIncidentKeys.has(incident.incidentKey);
+  });
+  const diagnosticSnapshot = buildDiagnosticSnapshot({ rows: publishableRows, lineage, nowSec });
+  const publishableKeys = activeIncidentKeys.filter((key) => !failedIncidentKeys.has(key));
+  const refreshedPublicationState = await loadSealedAndPublicationState({
+    stores: storeContracts, db, incidentKeys: publishableKeys,
+  });
+  const publishableSeals = refreshedPublicationState.sealed.filter((seal) => !failedIncidentKeys.has(seal.incidentKey));
   const errataState = await loadErrataForSealedPredictions({
     stores: storeContracts,
     db,
-    sealed: refreshedPublicationState.sealed,
+    sealed: publishableSeals,
   });
   v2ErrataLoadError = errataState.error;
 
   // An unreadable errata overlay cannot attest that no corrections exist, so
   // no manifest may be finalized from the errata-free projection (R2).
   const errataOverlayUnavailable = errataState.error != null;
-  const publication = errataOverlayUnavailable
+  const allLocksFailed = failedIncidentKeys.size > 0 && publishableRows.length === 0;
+  const publication = errataOverlayUnavailable || allLocksFailed
     ? {
         attempted: false,
         ok: false,
@@ -355,11 +366,10 @@ export async function computeDepegResolver(
         error: null,
       }
     : await writePublicationBeforeCache({
-        stores: storeContracts,
-        db,
+        ...writeContext,
         snapshot: diagnosticSnapshot,
         incidentsByEventId,
-        sealed: refreshedPublicationState.sealed,
+        sealed: publishableSeals,
         firstPublication: refreshedPublicationState.firstPublication,
         errata: errataState.errata,
         ddrRunId: options.ddrRunId,
@@ -370,9 +380,9 @@ export async function computeDepegResolver(
   v2PublicationError = publication.error;
 
   const publicSnapshot = buildDdrResponse({
-    candidateRows: rows,
+    candidateRows: publishableRows,
     incidentsByEventId,
-    sealed: refreshedPublicationState.sealed,
+    sealed: publishableSeals,
     firstPublication: publication.firstPublication,
     manifest: publication.manifest,
     errata: errataState.errata,
@@ -380,20 +390,24 @@ export async function computeDepegResolver(
     nowSec,
   });
   const publicationFailed = publication.attempted && !publication.ok;
-  const outputDegraded = publicationFailed || errataOverlayUnavailable;
+  const degradedReason = publicationFailed ? "ddr-publication-failed"
+    : errataOverlayUnavailable ? "ddr-errata-overlay-unavailable"
+    : failedIncidentKeys.size ? "ddr-lock-write-failed" : null;
+  const outputDegraded = degradedReason != null;
   if (outputDegraded) {
     publicSnapshot._meta.degraded = true;
     publicSnapshot._meta.degradedReason = publicationFailed
       ? `publication-retry-pending:${publication.error ?? "manifest-write-failed"}`
-      : `errata-overlay-unavailable:${errataState.error}`;
+      : errataOverlayUnavailable ? `errata-overlay-unavailable:${errataState.error}` : "ddr-lock-write-failed";
   }
-  await writeDepegResolverSnapshot(db, publicSnapshot);
+  throwIfAborted(options.signal);
+  if (!allLocksFailed) await writeDepegResolverSnapshot(db, publicSnapshot);
   const reviewArtifacts = await persistDepegResolverReviewArtifacts(db, diagnosticSnapshot, storeContracts, options.signal);
   const reviewMetadata = reviewArtifactMetadata(reviewArtifacts);
 
   return {
     ...(outputDegraded ? { status: "degraded" as const } : {}),
-    itemCount: rows.length,
+    itemCount: publishableRows.length,
     metadata: JSON.stringify({
       ddrRunId: options.ddrRunId,
       activeEvents: rows.length,
@@ -408,6 +422,7 @@ export async function computeDepegResolver(
       quarantinedCoins: lineage?.quarantinedCoins ?? null,
       v2PolicyUniverseEvents: policyUniverseEventCount,
       v2CanonicalIncidents: new Set([...incidentsByEventId.values()].map((incident) => incident.incidentKey)).size,
+      v2LockFailures: failedIncidentKeys.size,
       v2PendingLocks,
       v2LockedPredictions,
       v2LockedNoCalls,
@@ -421,12 +436,11 @@ export async function computeDepegResolver(
       // A published snapshot (even an empty board) confirms this run's output;
       // a failed manifest write or an unreadable errata overlay does not.
       outputPublishedAt: publication.ok ? nowSec : null,
-      // A failed publication leaves the public board on an older generation:
-      // the run is incomplete work, and its output clock must not advance.
+      // A degraded run can still have a committed manifest for its healthy peers.
       ...(outputDegraded ? {
-        reason: publicationFailed ? "ddr-publication-failed" : "ddr-errata-overlay-unavailable",
+        reason: degradedReason,
         quality: {
-          reason: publicationFailed ? "ddr-publication-failed" : "ddr-errata-overlay-unavailable",
+          reason: degradedReason,
           ...(reviewMetadata.quality ? { reasons: [reviewMetadata.quality.reason] } : {}),
           detail: publicationFailed ? publication.error : errataState.error,
         },
