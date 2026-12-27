@@ -558,7 +558,13 @@ export function selectPrBaselineChecks(changedFiles: readonly string[], plannedT
   }
 
   if (classification.pagesChanged) {
-    commands.push({ name: "check:site-csp-sync" }, { name: "check:stablecoin-data" });
+    commands.push({ name: "check:site-csp-sync" });
+  }
+  // The catalog guard also consumes Worker matcher definitions and canonical-chain pins (#2855).
+  if (classification.pagesChanged || changedFiles.some(file =>
+    file === "worker/scripts/lib/mint-burn-bridge-coverage.ts" ||
+    /^worker\/src\/lib\/mint-burn-(?:contracts|canonical-chain|bridge-classifier)[\w-]*\.ts$/.test(file))) {
+    commands.push({ name: "check:stablecoin-data" });
   }
   const artifactArgs = prArtifactCheckArgs(changedFiles);
   if (artifactArgs.length) commands.push({ name: "check:generated-artifacts", args: artifactArgs });

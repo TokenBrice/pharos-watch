@@ -11,6 +11,16 @@ import { PR_DOC_OWNER_TEST_FILES } from "./pr-lanes.mts";
 import { collectSourceFilesUnderRoots } from "./source-files.mts";
 export { ALWAYS_RUN_TEST_FILES };
 
+// These reads cross directories or use computed paths invisible to the import graph.
+const RESERVE_TESTS = "worker/src/cron/reserve-adapters/__tests__";
+const CORPUS_OWNERS = [`${RESERVE_TESTS}/adapter-corpus.test.ts`, `${RESERVE_TESTS}/makina-strategy.test.ts`];
+const FILESYSTEM_OWNERS: Readonly<Record<string, string[]>> = {
+  "worker/src/cron/reserve-adapters/falcon.ts": ["scripts/__tests__/check-stablecoin-data.test.ts"],
+  [`${RESERVE_TESTS}/fixtures/jpmorgan-nav.html`]: [...CORPUS_OWNERS, "worker/src/cron/__tests__/yield-optional-rpc-pacing.test.ts"],
+  [`${RESERVE_TESTS}/fixtures/makina-strategy.json`]: [...CORPUS_OWNERS, "worker/src/cron/__tests__/sync-live-reserves.test.ts"],
+  [`${RESERVE_TESTS}/fixtures/icp-gldt-get-swap-configs.json`]: [`${RESERVE_TESTS}/icp-gldt.test.ts`],
+};
+
 const COMPRESSED_FIXTURE_SEARCH_ROOTS = ["functions", "scripts", "shared", "src", "worker"] as const;
 const COMPRESSED_LITERAL_PATTERN = /["'`]([^"'`\n]+\.(?:gz|br))["'`]/g;
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -149,6 +159,12 @@ export function selectPrTestFiles(
   const selected = new Set([...criticalFiles, ...changedTestFiles.filter((file) => exists(file))]);
   for (const test of collectOwningTests(changedSourceFiles, ownership)) {
     if (exists(test)) selected.add(test);
+  }
+  for (const file of changedSourceFiles.map(normalizeOwnershipPath)) {
+    if (!Object.hasOwn(FILESYSTEM_OWNERS, file)) continue;
+    const tests = FILESYSTEM_OWNERS[file];
+    assertExecutableTestFiles(tests, { exists });
+    for (const test of tests) selected.add(test);
   }
   for (const test of collectCompressedFixtureConsumers(changedSourceFiles)) {
     if (exists(test)) selected.add(test);

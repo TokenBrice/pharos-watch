@@ -5,7 +5,7 @@ import { SAFETY_MAP_KICK_MAX_DISPATCHES, runSafetyMapProducerKick } from "../saf
 
 const DATE = "2026-09-29";
 const MANIFEST_URL = "https://pharos.watch/safety-scores/map.json";
-const [DISPATCH_URL, LIVENESS_URL] = ["safety-map-refresh", "cron-liveness"]
+const [DISPATCH_URL, LIVENESS_URL, FIRST_URL] = ["safety-map-refresh", "cron-liveness", "post-deploy-first-execution"]
   .map((name) => `https://api.github.com/repos/TokenBrice/pharos-watch/actions/workflows/${name}.yml/dispatches`);
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -24,7 +24,7 @@ function stubFetch(script: { manifest: () => Response; dispatch?: () => Response
     const url = String(input);
     calls.push({ url, init });
     if (url === MANIFEST_URL) return script.manifest();
-    if ((url === DISPATCH_URL || url === LIVENESS_URL) && script.dispatch) return script.dispatch();
+    if ((url === DISPATCH_URL || url === LIVENESS_URL || url === FIRST_URL) && script.dispatch) return script.dispatch();
     throw new Error(`unexpected fetch ${url}`);
   }));
   return { calls, dispatches: () => calls.filter((call) => call.url.endsWith("/dispatches")) };
@@ -162,7 +162,7 @@ describe("cron liveness kick", () => {
     }
     expect(seen).toEqual(["token-missing:degraded", "dispatched:ok", "claimed:null", "claimed:null", "dispatched:ok", "claimed:null"]);
     expect(fetchLog.dispatches().map((call) => [call.url, String(call.init?.body)]))
-      .toEqual(Array(2).fill([LIVENESS_URL, '{"ref":"main"}']));
+      .toEqual([LIVENESS_URL, FIRST_URL, LIVENESS_URL, FIRST_URL].map(url => [url, '{"ref":"main"}']));
   });
 
   it("holds every fourth hour for heavy until :20, then lets public cover", async () => {
@@ -174,14 +174,14 @@ describe("cron liveness kick", () => {
       actions.push((await kick(db, worker, time, "t"))?.action);
     }
     expect(actions).toEqual(["claimed", "dispatched", "claimed", "dispatched", "claimed", "dispatched", "claimed"]);
-    expect(fetchLog.dispatches()).toHaveLength(3);
+    expect(fetchLog.dispatches()).toHaveLength(6);
   });
 
   it("reports a rejected dispatch and never fails its slot", async () => {
     const { db } = fixtures.open();
     stubFetch({ manifest: accepted, dispatch: () => new Response("nope", { status: 500 }) });
     expect(await kick(db, "public", "10:00", "t"))
-      .toMatchObject({ action: "dispatch-failed", outcome: "degraded", error: "dispatch-http-500: nope" });
+      .toMatchObject({ action: "dispatch-failed", outcome: "degraded", error: expect.stringContaining("post-deploy-first-execution.yml: dispatch-http-500: nope") });
     // Resolves despite a D1 outage, so the slot is never failed.
     expect(await kick({ prepare: () => { throw new Error("D1 down"); } } as never, "heavy", "10:00", "t")).toBeNull();
   });

@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkIncidentReviewKeys,
@@ -76,6 +76,12 @@ describe("incident review keys pass on authored rows", () => {
 });
 
 describe("incident review keys reject invalid identities, retirements, and stable ids", () => {
+  it("rejects unmatched incident digests", () => {
+    const root = fixtureRoot();
+    const { incidents } = JSON.parse(readFileSync(INCIDENT_REVIEWS_PATH, "utf8"));
+    writeJson(root, INCIDENT_REVIEWS_PATH, { incidents, negativeReviews: [] });
+    expect(codes(root)).toContain("orphan-key");
+  });
   const BAD_ROUTE = "base:0x2222222222222222222222222222222222222222";
   it.each<[string, FixtureOptions, string[] | ReturnType<typeof expect.arrayContaining>]>([
     ["uncompiled lane route", { reviews: [makeReview("review-lane", { kind: "control", routeId: BAD_ROUTE, controlId: "*" })] }, ["orphan-key"]],

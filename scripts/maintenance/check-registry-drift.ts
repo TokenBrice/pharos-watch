@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import { normalizeDeploymentAddress, resolveDeploymentChainId } from "@shared/lib/deployment-resolver";
 import { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
@@ -90,12 +91,28 @@ function addressKey(chain: string, address: string, symbol: string): string {
     : canonicalSorobanTokenId(normalized) ?? normalized;
 }
 
+// Repeated identical observations count once. Conflicts cannot be settled by response order.
+function indexRows<T extends { id: unknown }>(rows: readonly T[]) {
+  const index = new Map<string, T>();
+  for (const row of rows) {
+    // CoinGecko lists a platform with an empty id. Nothing can reference it.
+    if (typeof row.id !== "string" || !row.id) continue;
+    if (index.has(row.id) && !isDeepStrictEqual(index.get(row.id), row)) throw new Error("conflicting-duplicate-row");
+    index.set(row.id, row);
+  }
+  return index;
+}
+
 export function compareDeployments(coins: readonly RegistryCoin[], list: unknown, platforms: unknown): Comparison {
   if (!Array.isArray(list) || !Array.isArray(platforms) || !platforms.length) throw new Error("coingecko-response-invalid");
-  const chainByPlatform = new Map(platforms.filter(isRecord).map((row) => [row.id,
-    (typeof row.chain_identifier === "number" ? resolveDeploymentChainId(String(row.chain_identifier)) : null)
-      ?? resolveDeploymentChainId(String(row.id).replace(/-hashgraph$/, "")) ?? resolveDeploymentChainId(String(row.name))]));
-  const listed = new Map(list.filter(isRecord).map((row) => [row.id, row.platforms]));
+  const chainByPlatform = indexRows(platforms.filter(isRecord).map(({ id, name, chain_identifier }) => {
+    const slug = resolveDeploymentChainId(String(id).replace(/-hashgraph$/, ""));
+    const label = resolveDeploymentChainId(String(name));
+    const numeric = chain_identifier == null ? null : resolveDeploymentChainId(String(chain_identifier));
+    if (new Set([slug, label, numeric].filter(Boolean)).size > 1) throw new Error("contradictory-chain-id");
+    return { id, chain_identifier, chain: chain_identifier == null ? slug ?? label : numeric };
+  }));
+  const listed = indexRows(list.filter(isRecord).map(({ id, platforms }) => ({ id, platforms })));
   const findings: Finding[] = [];
   const judged = new Set<string>();
   const eligible = coins.filter((coin) => isActive(coin) && coin.geckoId);
@@ -103,10 +120,10 @@ export function compareDeployments(coins: readonly RegistryCoin[], list: unknown
   let resolved = 0;
   let unresolved = 0;
   for (const coin of eligible) {
-    const rows = listed.get(coin.geckoId);
+    const rows = listed.get(coin.geckoId!)?.platforms;
     if (!isRecord(rows)) continue;
     for (const [platform, raw] of Object.entries(rows)) {
-      const chain = chainByPlatform.get(platform);
+      const chain = chainByPlatform.get(platform)?.chain;
       const address = typeof raw === "string" ? raw.trim() : "";
       if (!chain || !address) { unresolved++; continue; }
       const subject = `${coin.id}:${platform}`;
@@ -135,7 +152,7 @@ export function readPublishedCoins(data: unknown): PublishedCoin[] {
   if (data._meta.status !== "fresh") throw new Error(`published-list-${String(data._meta.status)}`);
   const { id, supplySource, supplyRestored, supplyUnavailableReason, circulating, circulatingNative } = StablecoinDataOutputSchema.shape;
   const rows = z.array(z.object({ id, supplySource, supplyRestored, supplyUnavailableReason, circulating, circulatingNative }));
-  return rows.parse(data.peggedAssets).map((coin) => {
+  return [...indexRows(rows.parse(data.peggedAssets)).values()].map((coin) => {
     const current = !coin.supplyRestored && !coin.supplyUnavailableReason;
     return {
       id: coin.id,
@@ -149,27 +166,28 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
   if (!Array.isArray(markets)) throw new Error("coingecko-response-invalid");
   // CoinGecko sends zero or null for a figure it does not have.
   const positive = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
-  const reported = new Map(markets.filter(isRecord).map((row) => [row.id, positive(row.circulating_supply) ?? positive(row.total_supply)]));
-  const nativeById = new Map(published.map((row) => [row.id, row.native]));
+  const reported = indexRows(markets.filter(isRecord).map(({ id, circulating_supply, total_supply }) =>
+    ({ id, supply: positive(circulating_supply) ?? positive(total_supply) })));
+  const nativeById = indexRows(published);
   const findings: Finding[] = [];
   const judged = new Set<string>();
   let compared = 0;
   let missing = 0;
   for (const coin of coins) {
-    const native = nativeById.has(coin.id) ? nativeById.get(coin.id) : null;
-    if (!isActive(coin) || !coin.geckoId) continue;
-    const other = reported.get(coin.geckoId);
-    if (!native || !other) {
-      if (native) missing += 1;
+    const native = nativeById.get(coin.id)?.native;
+    if (!isActive(coin) || !coin.geckoId || native === undefined) continue;
+    const other = reported.get(coin.geckoId)?.supply;
+    if (native === null || !Number.isFinite(native) || native < 0 || other == null) {
+      missing += 1;
       continue;
     }
     compared += 1;
     judged.add(coin.id);
-    if (Math.abs(other / native - 1) > SUPPLY_BAND) {
-      findings.push({ key: coin.id, ratio: other / native, text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}` });
+    if (native === 0 || Math.abs(other / native - 1) > SUPPLY_BAND) {
+      findings.push({ key: coin.id, ...(native > 0 ? { ratio: other / native } : {}), text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}` });
     }
   }
-  return { compared, note: missing ? `${missing} coins have no CoinGecko supply` : undefined, findings,
+  return { compared, note: missing ? `${missing} coins lack a comparable supply` : undefined, findings,
     unread: (id) => !judged.has(id), mostlyUnread: belowComparisonFloor(compared, compared + missing) };
 }
 
@@ -179,24 +197,27 @@ export function compareYieldSources(coins: readonly RegistryCoin[], rankings: un
   const { id, sourceTvlUsd, sourceRole, yieldType, dataSource } = YieldRankingsResponseSchema.shape.rankings.element.shape;
   const provenance = z.object({ sourceKey: z.string() }).nullish();
   const rows = z.array(z.object({ id, sourceTvlUsd, sourceRole, yieldType, dataSource, provenance })).min(1).parse(rankings.rankings);
-  const usdById = new Map(published.map((row) => [row.id, row.usd]));
+  const usdById = indexRows(published);
   const flagsById = new Map(coins.map((coin) => [coin.id, { flags: coin.flags ?? {} }]));
   const findings: Finding[] = [];
   const judged = new Set<string>();
   let compared = 0;
-  for (const row of rows) {
-    const supply = usdById.get(row.id);
-    if (row.sourceRole !== "canonical-holder" || row.sourceTvlUsd === null || !supply) continue;
+  const holders = indexRows(rows.filter(row => row.sourceRole === "canonical-holder"));
+  let eligible = 0;
+  for (const row of holders.values()) {
+    const supply = usdById.get(row.id)?.usd;
     // A separate deposit such as BOLD's stability pool keeps its own size, which says nothing about the coin's supply.
     if (!isCoinSupplyTvlSource(flagsById.get(row.id), { ...row, sourceKey: row.provenance?.sourceKey })) continue;
+    eligible++;
+    if (row.sourceTvlUsd == null || supply == null) continue;
     judged.add(row.id);
     compared += 1;
-    const ratio = row.sourceTvlUsd / supply;
+    const ratio = supply === 0 ? (row.sourceTvlUsd === 0 ? 1 : Infinity) : row.sourceTvlUsd / supply;
     if (ratio < YIELD_TVL_RATIO.min || ratio > YIELD_TVL_RATIO.max) {
       findings.push({ key: row.id, text: `yield source holds $${amount(row.sourceTvlUsd)}, coin supply is $${amount(supply)}` });
     }
   }
-  return { compared, findings, unread: (id) => !judged.has(id) };
+  return { compared, findings, unread: (id) => !judged.has(id), mostlyUnread: belowComparisonFloor(compared, eligible) };
 }
 
 export function findUntrackedSupply(coins: readonly RegistryCoin[], cemetery: readonly CemeteryEntry[], list: unknown): Comparison {
@@ -209,7 +230,8 @@ export function findUntrackedSupply(coins: readonly RegistryCoin[], cemetery: re
   const judged = new Set(known.flatMap((row) => row.llamaId ? [`defillama-${row.llamaId}`] : []));
   let compared = 0;
   let unpriced = 0;
-  for (const row of list.peggedAssets.filter(isRecord)) {
+  const assets = indexRows(list.peggedAssets.filter(isRecord)as Array<Record<string, unknown> & { id: unknown }>);
+  for (const row of assets.values()) {
     const usd = getCirculatingRawOrNull(row as Parameters<typeof getCirculatingRawOrNull>[0]);
     if (usd === null) { unpriced += 1; continue; }
     judged.add(`defillama-${row.id}`);
@@ -220,7 +242,7 @@ export function findUntrackedSupply(coins: readonly RegistryCoin[], cemetery: re
     const twins = coins.filter((coin) => coin.symbol === row.symbol).map((coin) => coin.id);
     findings.push({ key: `defillama-${row.id}`, text: `${row.name} (${row.symbol}), $${amount(usd)}${twins.length ? `; same symbol as ${twins.join(", ")}` : ""}` });
   }
-  return { compared, note: unpriced ? `${unpriced} DefiLlama rows have no supply` : undefined, findings, unread: (key) => !judged.has(key) };
+  return { compared, mostlyUnread: belowComparisonFloor(assets.size - unpriced, assets.size), note: unpriced ? `${unpriced} DefiLlama rows have no supply` : undefined, findings, unread: (key) => !judged.has(key) };
 }
 
 export type LinkProbe = (url: string) => Promise<"live" | "dead" | "unverified">;
@@ -367,7 +389,7 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
     deployments: async () => compareDeployments(coins,
       await fetchJson(`${COINGECKO_API}/coins/list?include_platform=true`), await fetchJson(`${COINGECKO_API}/asset_platforms`)),
     supply: async () => {
-      const onChain = new Set((await published()).flatMap((row) => row.native ? [row.id] : []));
+      const onChain = new Set((await published()).flatMap((row) => row.native != null ? [row.id] : []));
       const ids = coins.flatMap((coin) => onChain.has(coin.id) && isActive(coin) && coin.geckoId ? [coin.geckoId] : []);
       if (ids.length > 250) throw new Error("coingecko-page-full");
       return compareSupply(coins, await published(),

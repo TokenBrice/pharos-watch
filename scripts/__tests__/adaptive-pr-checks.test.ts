@@ -27,6 +27,8 @@ describe("PR dataset integrity selection", () => {
 
 describe("adaptive PR checks", () => {
   it("routes fixtures, homepage copy, doc sync owners, and Vitest test selection", () => {
+    for (const file of ["src/lib/mint-burn-contracts-data", "src/lib/mint-burn-canonical-chain", "scripts/lib/mint-burn-bridge-coverage"])
+      expect(staticNames([`worker/${file}.ts`])).toContain("check:stablecoin-data");
     expect(selectPrTestFiles([], [], ["worker/src/lib/__tests__/fixtures/sfrxusd-balances-20261212.json.br"]))
       .toContain("worker/src/lib/__tests__/safety-score-v9-economic-supply-observer.test.ts");
     expect(staticNames(["worker/src/cron/reserve-adapters/__tests__/fixtures/circle-usdc.html.gz"])).toContain("check:html-fixture-metadata");

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { compareCodeUnits } from "@shared/lib/compare";
 import { isRecord } from "@shared/lib/type-guards";
 import { API_PARTNER_ACCESS_URL, PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { getEndpointDefinitionByKey } from "@shared/lib/api-endpoints/definitions";
@@ -374,7 +375,7 @@ function buildSharedComponents(definitions: Record<string, unknown>) {
   }
 
   for (const id of Object.keys(definitions)) resolveName(id);
-  return { normalize, $defs: Object.fromEntries([...components].sort(([a], [b]) => a.localeCompare(b))) };
+  return { normalize, $defs: Object.fromEntries([...components].sort(([a], [b]) => compareCodeUnits(a, b))) };
 }
 
 function registerResponseSchemas(
@@ -382,7 +383,7 @@ function registerResponseSchemas(
 ) {
   const registry = z.registry<{ id?: string }>();
   const allSchemas = { ...PUBLIC_API_RESPONSE_COMPONENT_SCHEMAS, ...responseSchemas };
-  const sortedEntries = Object.entries(allSchemas).sort(([left], [right]) => left.localeCompare(right));
+  const sortedEntries = Object.entries(allSchemas).sort(([left], [right]) => compareCodeUnits(left, right));
   for (const [name, schema] of sortedEntries) {
     registry.add(schema, { id: name });
   }
@@ -422,7 +423,7 @@ function buildRawOpenApiResponseSchemas(
 
   return Object.fromEntries(
     Object.entries(schemas)
-      .sort(([left], [right]) => left.localeCompare(right))
+      .sort(([left], [right]) => compareCodeUnits(left, right))
       .map(([name, schema]) => {
         if (name === "HealthResponse") {
           const mintBurn = schema.properties?.mintBurn;

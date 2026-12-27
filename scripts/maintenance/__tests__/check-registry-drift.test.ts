@@ -49,7 +49,12 @@ describe("registry drift", () => {
     const result = compareSupply(["yousd", "near", "none", "listed", "held"].map((id) => coin(id)), rows, [
       { id: "yousd", circulating_supply: 0, total_supply: 3_045_546 }, { id: "near", circulating_supply: 109 }, { id: "none", circulating_supply: 0 },
       { id: "listed", circulating_supply: 1 }, { id: "held", circulating_supply: 1 }]);
-    expect([result.compared, keys(result)]).toEqual([2, ["yousd"]]);
+    expect([result.compared, keys(result), result.mostlyUnread]).toEqual([2, ["yousd"], true]);
+    const id = "zero", market = { id, circulating_supply: 1 };
+    const compare = (...rows: object[]) => compareSupply([coin(id)], published([{ id, circulatingNative: 0 }]), rows);
+    expect(keys(compare(market))).toEqual([id]);
+    expect(() => compare(market, { id, circulating_supply: 2 })).toThrow(/conflicting/);
+    expect(() => compareDeployments([], [], [{ id: "ethereum", chain_identifier: 137 }])).toThrow(/contradictory/);
     expect(() => published([], "stale")).toThrow("published-list-stale");
   });
 
@@ -118,6 +123,7 @@ describe("registry drift", () => {
       const owner = start.padEnd(42, "5");
       expect(await check({ owner })).toEqual([5, `owner() is ${owner}, not named in the record (one operator)`, true, false]);
     }
+    expect((await check({ owner: null, adminOwner: null }, { owner: null, adminOwner: null })).at(-1)).toBe(true);
     expect(await check(null)).toEqual([0, true, true]);
     // A value the open issue lists needs two equal answers before its finding goes. Two recorded implementations are not equal.
     earlier = [{ key: `x:ethereum:${token}:implementation#0`, text: "" }];

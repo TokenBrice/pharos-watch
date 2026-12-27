@@ -80,6 +80,7 @@ const missingHelp=`Strict parser ${path} must handle --help before running the a
 const reason="Reports repository state without persistent mutation."
 const bad=`Strict parser ${path} must import scripts/lib/cli-args.mjs and call parseStrictCliArgs().`
 it.each([
+['parseArgs()',true],['parseArgs({options:{}})',true],['parseArgs({args})',false],
 ['"process.argv"; // process.argv',false],['process.argv',true],
 ['globalThis.process.argv',true],['const {argv:a}=require("node:process")',true],['const {argv}=require("process")',true],
 ['process["argv"]',true],['\\u0070rocess.argv',true],['processArgs',false],
@@ -138,7 +139,7 @@ it("rejects missing and orphan scripts and exemption growth", async () => {
     "Missing script catalog entry: added", "Orphan script catalog entry: removed",
   ]);
   expect(scriptCatalogErrors({})).toContain("Orphan script catalog entry: agent:scripts");
-  const exemptions = Array.from({ length: 61 }, (_, i) => ({ path: String(i), category: "test", reason }));
+  const exemptions = Array.from({ length: 57 }, (_, i) => ({ path: String(i), category: "test", reason }));
   expect(check({ discoveredPaths: exemptions.map(x => x.path), policy: { parserOverrides: [], exemptions }, readSource: () => "" }).errors)
     .toEqual([expect.stringContaining("ceiling")]);
 });
