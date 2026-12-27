@@ -29,7 +29,7 @@ import {
   type BlacklistRunBudget,
 } from "../lib/blacklist/run-budget";
 import { invalidateBlacklistDerivedCaches } from "../lib/blacklist-cache-invalidation";
-import type { ChainRpcConfig } from "../lib/chain-registry";
+import { DWELLIR_ONLY_REGISTRY_CHAINS, getChainRpc, logScanRpcEndpoints, type ChainRpcConfig } from "../lib/chain-registry";
 
 const VALID_STABLECOINS = new Set<BlacklistStablecoin>(BLACKLIST_STABLECOINS);
 const RECOVERABLE_GAP_STATUSES = ["recoverable_pending", "provider_failed", "ambiguous"] as const;
@@ -52,10 +52,14 @@ type GapRow = BlacklistAmountSelectedState & {
 };
 
 type ResolvedCandidate =
-  | { row: GapRow; kind: "resolved"; config: ContractEventConfig }
+  | { row: GapRow; kind: "resolved" | "unsupported_rpc"; config: ContractEventConfig }
   | { row: GapRow; kind: "missing_config" | "ambiguous_config" };
 
-function resolveCandidate(row: GapRow): ResolvedCandidate {
+function lacksLogScanRpc(chainId: string, chainRpcs?: Map<string, ChainRpcConfig>): boolean {
+  return chainRpcs != null && logScanRpcEndpoints(getChainRpc(chainRpcs, chainId)).length === 0;
+}
+
+function resolveCandidate(row: GapRow, chainRpcs?: Map<string, ChainRpcConfig>): ResolvedCandidate {
   const stablecoin = row.stablecoin.toUpperCase() as BlacklistStablecoin;
   if (!VALID_STABLECOINS.has(stablecoin)) {
     return { row, kind: "missing_config" };
@@ -69,7 +73,10 @@ function resolveCandidate(row: GapRow): ResolvedCandidate {
           const matches = getBlacklistConfigsForSymbolAndChain(stablecoin, row.chain_id);
           return matches.length === 1 ? matches[0] : undefined;
         })();
-  if (config) return { row, kind: "resolved", config };
+  if (config) {
+    const unsupported = row.event_type !== "destroy" && lacksLogScanRpc(config.chain.chainId, chainRpcs);
+    return { row, kind: unsupported ? "unsupported_rpc" : "resolved", config };
+  }
 
   const matches = getBlacklistConfigsForSymbolAndChain(stablecoin, row.chain_id);
   return { row, kind: matches.length > 1 ? "ambiguous_config" : "missing_config" };
@@ -132,6 +139,12 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
     if (chainId === "tron") {
       return errorResponse(400, "Tron event amounts require confirmed transfer replay, not EVM historical-balance remediation");
     }
+    if (chainId && DWELLIR_ONLY_REGISTRY_CHAINS.has(chainId) && lacksLogScanRpc(chainId, chainRpcs)) {
+      return errorResponse(
+        400,
+        `chainId=${chainId} relies on scheduled-only Dwellir RPC. Leave these gaps to scheduled sync-blacklist repair.`,
+      );
+    }
 
     // Match the scheduled EVM repair lane: Tron has its own receipt/ledger
     // completeness proof and must not lose that evidence to provider_unsupported.
@@ -173,13 +186,13 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
 
     const selectedRows = rows.results ?? [];
     const truncated = selectedRows.length > limit;
-    const candidates = selectedRows.slice(0, limit).map(resolveCandidate);
-    const resolutionCounts = candidates.reduce(
+    const candidates = selectedRows.slice(0, limit).map((row) => resolveCandidate(row, chainRpcs));
+    const resolutionCounts = candidates.reduce<Record<ResolvedCandidate["kind"], number>>(
       (acc, candidate) => {
-        acc[candidate.kind] = (acc[candidate.kind] ?? 0) + 1;
+        acc[candidate.kind]++;
         return acc;
       },
-      { resolved: 0, missing_config: 0, ambiguous_config: 0 } as Record<ResolvedCandidate["kind"], number>,
+      { resolved: 0, missing_config: 0, ambiguous_config: 0, unsupported_rpc: 0 },
     );
 
     if (dryRun) {
@@ -208,7 +221,7 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
           timestamp: candidate.row.timestamp,
           attemptCount: candidate.row.amount_attempt_count ?? 0,
           resolution: candidate.kind,
-          configKey: candidate.kind === "resolved" ? candidate.config.configKey : null,
+          configKey: "config" in candidate ? candidate.config.configKey : null,
         })),
       });
     }
@@ -234,15 +247,16 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
     let budgetExhausted = false;
     let skippedDueBudget = 0;
 
-    for (let index = 0; index < candidates.length; index++) {
+    const actionable = candidates.filter((candidate) => candidate.kind !== "unsupported_rpc");
+    for (let index = 0; index < actionable.length; index++) {
       if (blacklistRuntimeBudgetReached(runBudget) || blacklistSubrequestBudgetReached(runBudget)
         || updates.length + 2 > D1_BATCH_SIZE) {
         budgetExhausted = true;
-        skippedDueBudget = candidates.length - index;
+        skippedDueBudget = actionable.length - index;
         break;
       }
 
-      const candidate = candidates[index]!;
+      const candidate = actionable[index]!;
       if (candidate.kind !== "resolved") {
         const errorClass = candidate.kind === "ambiguous_config" ? "ambiguous_config" : "config_missing";
         outcomes.push(candidate.kind === "ambiguous_config" ? "configAmbiguous" : "configMissing");
@@ -268,7 +282,7 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
       });
       if (recovery.lastErrorClass === "runtime_budget" || recovery.lastErrorClass === "budget_exhausted") {
         budgetExhausted = true;
-        skippedDueBudget = candidates.length - index;
+        skippedDueBudget = actionable.length - index;
         break;
       }
 
@@ -391,6 +405,7 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
         providerFailed,
         configMissing,
         configAmbiguous,
+        skippedUnsupportedRpc: resolutionCounts.unsupported_rpc,
         budgetUsed: budget.count,
         budgetLimit: budget.limit,
       },

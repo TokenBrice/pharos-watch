@@ -150,49 +150,27 @@ describe("public status components", () => {
   });
 
   it.each([
-    [4, "operational", "operational", ["publication-incomplete:asset-scoped", "price-coverage-incomplete:asset-scoped"]],
-    [19, "operational", "operational", ["publication-incomplete:asset-scoped", "price-coverage-incomplete:asset-scoped"]],
+    [19, 0, 0, "operational", ["publication-incomplete:asset-scoped", "price-coverage-incomplete:asset-scoped"], "19 tracked stablecoins are missing"],
     // Unpublished assets count once, as publication gaps, never again as price breadth.
-    [20, "degraded", "degraded", ["publication-incomplete", "price-coverage-incomplete:asset-scoped"]],
-  ] as const)("projects %s immaterial listing and price gaps of 396 by cohort breadth", (count, componentState, headlineState, reasons) => {
+    [20, 0, 0, "degraded", ["publication-incomplete", "price-coverage-incomplete:asset-scoped"], "20 tracked stablecoins are missing"],
+    [0, 19, 5, "operational", ["price-coverage-incomplete:asset-scoped"], "24 tracked assets have no live price."],
+    [0, 20, 0, "degraded", ["price-coverage-breadth"], "20 of 396 tracked stablecoins have no live price."],
+    [0, 20, 5, "degraded", ["price-coverage-breadth"], "25 of 396 tracked stablecoins have no live price (20 count toward the threshold)."],
+  ] as const)("grades %s unpublished, %s unreviewed and %s reviewed gaps of 396 by cohort breadth", (unpublished, unreviewed, reviewed, state, reasons, summary) => {
     const health = assetScopedHealth();
+    const count = unpublished + unreviewed + reviewed, alertEligibleCount = count - reviewed;
     const assets = Array.from({ length: count }, (_, index) => ({
-      ...health.activePriceCoverage!.missingActiveAssets[0], stablecoinId: `missing-${index}`, symbol: `M${index}`,
-      marketCapUsd: 5_000_000, lastKnownMarketCapUsd: 5_000_000, lastKnownMarketCapObservedAt: NOW,
+      ...health.activePriceCoverage!.missingActiveAssets[0], stablecoinId: `missing-${index}`, consecutiveMissingGenerations: 2, alertEligible: index < alertEligibleCount,
     }));
-    const ids = assets.map((asset) => asset.stablecoinId);
-    health.stablecoinPublication = {
-      ...health.stablecoinPublication!, presentActiveCount: 396 - count, missingActiveIds: ids,
-    };
-    health.activePriceCoverage = {
-      ...health.activePriceCoverage!, presentActiveCount: 396 - count, pricedActiveCount: 396 - count,
-      missingPriceCount: count, missingActiveIds: ids, missingActiveAssets: assets,
-      alertEligibleCount: count, alertEligibleIds: ids, maxConsecutiveMissingGenerations: 10,
-    };
+    const ids = assets.map((asset) => asset.stablecoinId), presentActiveCount = 396 - unpublished;
+    Object.assign(health.stablecoinPublication!, { status: unpublished ? "incomplete" : "complete", presentActiveCount, missingActiveIds: ids.slice(0, unpublished) });
+    Object.assign(health.activePriceCoverage!, {
+      presentActiveCount, pricedActiveCount: 396 - count, missingPriceCount: count, missingActiveIds: ids, missingActiveAssets: assets,
+      alertEligibleCount, alertEligibleIds: ids.slice(0, alertEligibleCount), acknowledgedGapIds: ids.slice(alertEligibleCount),
+    });
     health.mintBurn.sync.warning = null;
-    expect(component(health, "stablecoin-data")).toMatchObject({ state: componentState, reasons });
-    expect(projectPublicStatus(health).headline.state).toBe(headlineState);
-  });
-
-  it.each([
-    [19, "operational", "operational", "price-coverage-incomplete:asset-scoped"],
-    [20, "degraded", "degraded", "price-coverage-breadth"],
-  ] as const)("projects %s short immaterial price gaps of 396 by cohort breadth", (count, componentState, headlineState, reason) => {
-    const health = assetScopedHealth();
-    const assets = Array.from({ length: count }, (_, index) => ({
-      ...health.activePriceCoverage!.missingActiveAssets[0], stablecoinId: `missing-${index}`, symbol: `M${index}`,
-      marketCapUsd: 5_000_000, consecutiveMissingGenerations: 2, alertEligible: false,
-    }));
-    const ids = assets.map((asset) => asset.stablecoinId);
-    health.stablecoinPublication = { ...health.stablecoinPublication!, status: "complete", presentActiveCount: 396, missingActiveIds: [] };
-    health.activePriceCoverage = {
-      ...health.activePriceCoverage!, presentActiveCount: 396, pricedActiveCount: 396 - count,
-      missingPriceCount: count, missingActiveIds: ids, missingActiveAssets: assets,
-      alertEligibleCount: 0, alertEligibleIds: [], maxConsecutiveMissingGenerations: 2,
-    };
-    health.mintBurn.sync.warning = null;
-    expect(component(health, "stablecoin-data")).toMatchObject({ state: componentState, reasons: [reason] });
-    expect(projectPublicStatus(health).headline.state).toBe(headlineState);
+    expect(component(health, "stablecoin-data")).toMatchObject({ state, reasons, summary: expect.stringContaining(summary) });
+    expect(projectPublicStatus(health).headline.state).toBe(state);
   });
 
   it.each(["broad", "unknown coverage", "stale cache", "missing clock", "unknown lane", "stale mint"] as const)(

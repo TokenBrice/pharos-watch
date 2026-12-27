@@ -762,7 +762,9 @@ A transport timeout assigned less than the full eight-second request budget is a
 
 Admin-only bounded remediation endpoint for recoverable **EVM** blacklist rows. Candidate selection excludes Tron before the row limit; explicit `chainId=tron` returns `400` without event reads/writes. Tron amounts use the separate [transfer-replay lane](./process/blacklist-sync-architecture.md#event-and-coverage-rules). Amountless EVM freezes/releases require complete same-block transfers to reconcile exactly with balances bracketing that block, then replay before the target log. Success uses `historical_balance`; proof failures are terminal `event_time_unreconciled`, provider failures retry. Recovered zero cannot trigger EURC mirror suppression. Existing amounts and suppressed history are not blindly rewritten; automatic legacy `event_time_unproven` re-review belongs to scheduled repair, outside this route's gap-only selection.
 
-Event-amount remediation hydrates chain RPC endpoints and uses the existing historical-balance provider stack, with optional dRPC. Emitted destroy amounts retain Etherscan receipt evidence. Independent current-balance snapshots keep their own evidence rules.
+For chains in `DWELLIR_ONLY_REGISTRY_CHAINS` (e.g. `linea`) without HTTP log-scan RPC, explicit `chainId` returns `400` before event reads or writes. Scheduled `sync-blacklist` repair handles these gaps with Dwellir.
+
+Any freeze or release with a known config but no HTTP log-scan RPC counts as `unsupported_rpc` in `resolutionCounts` and dry-run `sample[].resolution`. Writes report `applied.skippedUnsupportedRpc` and leave those rows and attempt counts unchanged. If an unfiltered call returns `truncated: true` with only `unsupported_rpc` rows, scope by `chainId` to reach actionable chains. Destroy events use Etherscan receipts.
 
 **Authentication:** same admin auth as other ops endpoints.
 
@@ -787,7 +789,8 @@ Event-amount remediation hydrates chain RPC endpoints and uses the existing hist
   "resolutionCounts": {
     "resolved": 26,
     "missing_config": 0,
-    "ambiguous_config": 0
+    "ambiguous_config": 0,
+    "unsupported_rpc": 0
   }
 }
 ```
@@ -804,13 +807,14 @@ Event-amount remediation hydrates chain RPC endpoints and uses the existing hist
     "providerFailed": 0,
     "configMissing": 0,
     "configAmbiguous": 0,
+    "skippedUnsupportedRpc": 0,
     "budgetUsed": 26,
     "budgetLimit": 900
   }
 }
 ```
 
-`applied.*` counts rows whose CAS-guarded write is persisted for this run, including an ambiguous-commit retry whose replayed statements report no changes; a non-zero applied count invalidates the blacklist-derived summary and gap-metric cache rows.
+Only persisted CAS-guarded changes invalidate the blacklist summary and gap-metric caches. This includes writes confirmed after an ambiguous commit. Skips alone leave caches intact.
 
 ### `GET /api/admin-action-log`
 

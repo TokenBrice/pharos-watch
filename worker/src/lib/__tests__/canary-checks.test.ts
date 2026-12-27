@@ -10,6 +10,7 @@ import { checkTapeClassLiveness } from "../canary-checks-tape";
 import { PRICING_CANARY_CHECKS, PRICING_PROVIDER_KNOWN_OUTAGES } from "../canary-checks-pricing";
 import { HISTORY_CANARY_CHECKS } from "../canary-checks-history";
 import { DEPEG_NO_PARITY_QUOTE_REVIEWS } from "../canary-checks-depeg";
+import { STABLECOIN_PRICE_GAP_REVIEWS, evaluateStablecoinActivePriceCoverage } from "../stablecoin-publication-coverage";
 import { tapeProjectorCursorKey } from "../tape-event-store";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
@@ -67,11 +68,13 @@ const YIELD_OK = {
 };
 const DEPTH_OK = { ge3: 40, ge2: 120, exact1: 80, missing: 5, agreeingFamiliesGe2: 100 };
 
-function stablecoinsRunRows(o: { pricedActiveCount?: number; missingPriceCount?: number; unavailableCount?: number; unavailableAssets?: { id: string; reason: string; reviewedNominalReference: boolean }[]; reasonCounts?: Record<string, number>; includeCoverage?: boolean; includeCensus?: boolean; startedAt?: number; sizeGuardEvidenceDropped?: boolean; pricingYield?: unknown; nonNavSourceDepth?: unknown } = {}) {
-  const n = ACTIVE_IDS.size, miss = o.missingPriceCount ?? 0, unavail = o.unavailableCount ?? 0;
-  return [{ started_at: o.startedAt ?? NOW - 60, status: "ok", metadata: JSON.stringify({
+function stablecoinsRunRows(o: { missingIds?: string[]; coverage?: Record<string, unknown>; publication?: Record<string, unknown>; unavailableCount?: number; unavailableAssets?: { id: string; reason: string; reviewedNominalReference: boolean }[]; reasonCounts?: Record<string, number>; includeCoverage?: boolean; includeCensus?: boolean; startedAt?: number; sizeGuardEvidenceDropped?: boolean; pricingYield?: unknown; nonNavSourceDepth?: unknown } = {}) {
+  const ids = [...ACTIVE_IDS], n = ids.length, missingActiveIds = o.missingIds ?? [], unavail = o.unavailableCount ?? 0, startedAt = o.startedAt ?? NOW - 60;
+  const assets = ids.map((id) => ({ id, price: missingActiveIds.includes(id) ? null : 1 }));
+  return [{ started_at: startedAt, status: "ok", metadata: JSON.stringify({
     cacheWriteMode: "published", ...(o.sizeGuardEvidenceDropped ? { sizeGuardEvidenceDropped: true } : {}),
-    ...(o.includeCoverage === false ? {} : { activePriceCoverage: { complete: miss === 0, expectedActiveCount: n, pricedActiveCount: o.pricedActiveCount ?? n, missingPriceCount: miss, nominalReferenceCount: 0 } }),
+    ...(o.publication ? { activePublicationCoverage: o.publication } : {}),
+    ...(o.includeCoverage === false ? {} : { activePriceCoverage: { ...evaluateStablecoinActivePriceCoverage(assets, ids, { nowSec: startedAt, previousCoverage: evaluateStablecoinActivePriceCoverage(assets, ids, { nowSec: startedAt - 900 }) }), ...o.coverage } }),
     pricingYield: o.pricingYield ?? YIELD_OK, nonNavSourceDepth: o.nonNavSourceDepth ?? DEPTH_OK,
     ...(o.includeCensus === false ? {} : { quality: { depegObservation: { ...HEALTHY_CENSUS, eligibleCount: n, observedCount: n - unavail, unavailableCount: unavail, unavailableAssets: o.unavailableAssets, unavailableIdsTruncated: false, reasonCounts: o.reasonCounts ?? {} } } }),
   }) }];
@@ -665,14 +668,30 @@ describe("pricing canaries", () => {
 
   it("grades the published priced cohort against the shared breadth share", async () => {
     expect(await runPricingCheck(PRICE_ID, stablecoinsRunRows())).toMatchObject({ status: "ok", severity: "info", metadata: { pricedActiveCount: ACTIVE_IDS.size, expectedActiveCount: ACTIVE_IDS.size } });
-    const b = Math.ceil(ACTIVE_IDS.size * 0.05);
-    expect(await runPricingCheck(PRICE_ID, stablecoinsRunRows({ pricedActiveCount: ACTIVE_IDS.size - b, missingPriceCount: b }))).toMatchObject({ status: "degraded", severity: "warning", error: expect.stringContaining(`${b}/${ACTIVE_IDS.size} active assets are unpriced`) });
-    expect(await runPricingCheck(PRICE_ID, stablecoinsRunRows({ pricedActiveCount: 0, missingPriceCount: ACTIVE_IDS.size }))).toMatchObject({ status: "error", severity: "error" });
-    expect(await runPricingCheck(PRICE_ID, stablecoinsRunRows({ pricedActiveCount: 1 }))).toMatchObject({ status: "degraded", error: expect.stringContaining("do not add up") });
+    expect(await runPricingCheck(PRICE_ID, stablecoinsRunRows({ missingIds: [...ACTIVE_IDS] }))).toMatchObject({ status: "error", severity: "error" });
+    expect(await runPricingCheck(PRICE_ID, stablecoinsRunRows({ coverage: { pricedActiveCount: 1 } }))).toMatchObject({ status: "degraded", error: expect.stringContaining("do not add up") });
+    // One of the b gaps is reviewed: it counts only from its review's expiry.
+    const b = Math.ceil(ACTIVE_IDS.size * 0.05), { stablecoinId, expiresAt } = STABLECOIN_PRICE_GAP_REVIEWS[0]!;
+    const unreviewed = [...ACTIVE_IDS].filter((id) => !STABLECOIN_PRICE_GAP_REVIEWS.some((r) => r.stablecoinId === id));
+    const rows = stablecoinsRunRows({ startedAt: expiresAt - 900, missingIds: [stablecoinId, ...unreviewed.slice(1, b)] });
+    const at = (now: number) => PRICING_CANARY_CHECKS.find(({ checkId }) => checkId === PRICE_ID)!.run(pricingDb(rows), now, {});
+    expect(await at(expiresAt - 1)).toMatchObject({ status: "ok", metadata: { missingPriceCount: b, breadthGapCount: b - 1, acknowledgedGapCount: 1, scheduledClosureGapCount: 0 } });
+    expect(await at(expiresAt)).toMatchObject({ status: "degraded", severity: "warning", error: expect.stringContaining(`${b}/${ACTIVE_IDS.size} active`) });
+    // Contradictory metadata cannot drop a genuine 2-generation b-gap cohort below breadth.
+    const valid = stablecoinsRunRows({ missingIds: unreviewed.slice(0, b) });
+    const parsed = JSON.parse(valid[0]!.metadata) as { activePriceCoverage: { missingActiveAssets: Array<{ currentPrice: number | null; consecutiveMissingGenerations: number | null }> } };
+    expect(parsed.activePriceCoverage.missingActiveAssets.every((a) => a.consecutiveMissingGenerations === 2)).toBe(true);
+    expect(await runPricingCheck(PRICE_ID, valid)).toMatchObject({ status: "degraded", metadata: { breadthGapCount: b } });
+    parsed.activePriceCoverage.missingActiveAssets[0]!.currentPrice = 1;
+    expect(await runPricingCheck(PRICE_ID, [{ ...valid[0]!, metadata: JSON.stringify(parsed) }])).toMatchObject({ executionFailureReason: "active-price-coverage-malformed" });
+    const pubMismatch = stablecoinsRunRows({ missingIds: unreviewed.slice(0, b), publication: { complete: false, expectedActiveCount: ACTIVE_IDS.size, presentActiveCount: ACTIVE_IDS.size - 1, waivedActiveCount: 0, missingActiveIds: [unreviewed[0]!], waivedActiveIds: [], expiredWaiverIds: [] } });
+    expect(await runPricingCheck(PRICE_ID, pubMismatch)).toMatchObject({ executionFailureReason: "active-price-publication-malformed" });
   });
 
   it.each([
     ["compacted", { sizeGuardEvidenceDropped: true }, { executionFailureReason: "active-price-coverage-evidence-dropped" }],
+    ["malformed", { coverage: { missingActiveAssets: null } }, { executionFailureReason: "active-price-coverage-malformed" }],
+    ["contradictory publication", { missingIds: [...ACTIVE_IDS].slice(0, 19), publication: { complete: true, expectedActiveCount: ACTIVE_IDS.size, presentActiveCount: ACTIVE_IDS.size, waivedActiveCount: 0, missingActiveIds: [[...ACTIVE_IDS][0]!], waivedActiveIds: [], expiredWaiverIds: [] } }, { executionFailureReason: "active-price-publication-malformed" }],
     ["unreported", { includeCoverage: false }, { status: "error", executionStatus: "failed", executionFailureReason: "active-price-coverage-unreported" }],
     ["future", { startedAt: NOW + 86400 }, { executionFailureReason: "sync-stablecoins-run-future-timestamp", metadata: { runAgeSec: null } }],
     ["aged", { startedAt: NOW - 3_600 }, { status: "error", executionStatus: "failed", executionFailureReason: "sync-stablecoins-run-stale", metadata: { runAgeSec: 3_600, maxAgeSec: 1_800 } }],

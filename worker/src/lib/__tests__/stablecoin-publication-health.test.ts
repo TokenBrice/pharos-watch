@@ -172,21 +172,22 @@ describe("stablecoin publication health", () => {
     });
   });
 
-  it("marks publication incomplete unless every completeness check passes", async () => {
+  it("marks publication incomplete unless every completeness check passes, and unknown on contradictory omissions", async () => {
     const { sqlite, db } = fixtures.open();
-    const mutations: Array<Record<string, unknown>> = [
-      { complete: false },
-      { expectedActiveCount: activeIds.length - 1 },
-      { missingActiveIds: [activeIds[0]] },
+    const mutations: Array<[Record<string, unknown>, "incomplete" | "unknown"]> = [
+      [{ complete: false }, "incomplete"],
+      [{ expectedActiveCount: activeIds.length - 1 }, "incomplete"],
+      [{ missingActiveIds: [activeIds[0]] }, "unknown"],
+      [{ complete: false, presentActiveCount: activeIds.length - 1, missingActiveIds: [activeIds[0]] }, "unknown"],
     ];
     let startedAt = 100;
-    for (const override of mutations) {
+    for (const [override, expected] of mutations) {
       insertRun(sqlite, "sync-stablecoins", startedAt, {
         activePublicationCoverage: publicationCoverage(override),
         activePriceCoverage: priceCoverage(),
       });
       const { publication } = await loadCoverage(db, 1_000);
-      expect(publication.status, `override ${JSON.stringify(override)}`).toBe("incomplete");
+      expect(publication.status, `override ${JSON.stringify(override)}`).toBe(expected);
       startedAt += 100;
     }
     insertCoverage(sqlite, startedAt);
@@ -261,24 +262,24 @@ describe("stablecoin publication health", () => {
   });
 
 
-  it("marks price coverage incomplete unless every completeness check passes", async () => {
+  it("marks price coverage incomplete unless every completeness check passes, and unknown on overlapping missing IDs", async () => {
     const { sqlite, db } = fixtures.open();
-    const mutations: Array<Record<string, unknown>> = [
-      { complete: false },
-      { expectedActiveCount: activeIds.length - 1 },
-      { presentActiveCount: activeIds.length - 1 },
-      { pricedActiveCount: activeIds.length - 1 },
-      { pricedActiveIds: activeIds.slice(0, -1) },
-      { pricedActiveIds: [...activeIds.slice(0, -1), activeIds[0]] },
-      { pricedActiveIds: [...activeIds.slice(0, -1), "not-in-registry"] },
-      { missingPriceCount: 1 },
-      { missingActiveIds: [activeIds[0]] },
+    const mutations: Array<[Record<string, unknown>, "incomplete" | "unknown"]> = [
+      [{ complete: false }, "incomplete"],
+      [{ expectedActiveCount: activeIds.length - 1 }, "incomplete"],
+      [{ presentActiveCount: activeIds.length - 1 }, "incomplete"],
+      [{ pricedActiveCount: activeIds.length - 1 }, "incomplete"],
+      [{ pricedActiveIds: activeIds.slice(0, -1) }, "incomplete"],
+      [{ pricedActiveIds: [...activeIds.slice(0, -1), activeIds[0]] }, "incomplete"],
+      [{ pricedActiveIds: [...activeIds.slice(0, -1), "not-in-registry"] }, "incomplete"],
+      [{ missingPriceCount: 1 }, "incomplete"],
+      [{ missingActiveIds: [activeIds[0]] }, "unknown"],
     ];
     let startedAt = 100;
-    for (const override of mutations) {
+    for (const [override, expected] of mutations) {
       insertCoverage(sqlite, startedAt, override);
       const { activePriceCoverage } = await loadCoverage(db, 1_000);
-      expect(activePriceCoverage.status, `override ${JSON.stringify(override)}`).toBe("incomplete");
+      expect(activePriceCoverage.status, `override ${JSON.stringify(override)}`).toBe(expected);
       startedAt += 100;
     }
     insertCoverage(sqlite, startedAt);
@@ -386,9 +387,11 @@ describe("stablecoin publication health", () => {
       const tuple = [id, 3, 0.99, "unknown-source", review.reviewedAt, "no-accepted-price",
         null, 100, review.reviewedAt, "publication", null];
       const compact = parsePersistedMissingActivePriceState(tuple, { nowSec })!;
-      const override = { ...compact, symbol: "verbose", currentPrice: 1, consecutiveMissingGenerations: 6 };
+      const override = { ...compact, symbol: "verbose", currentPrice: null, consecutiveMissingGenerations: 6 };
       insertCoverage(sqlite, nowSec - 1, {
-        complete: false, missingActiveIds: explicitIds ? [id, "no-detail"] : [],
+        complete: false,
+        pricedActiveIds: activeIds.filter((candidate) => candidate !== id),
+        missingActiveIds: explicitIds ? [id, "no-detail"] : [],
         missingActiveState: [[id, 2, null, null, null, "no-accepted-price"], tuple],
         missingActiveAssets: verbose ? [compact, override] : [],
       });
@@ -396,7 +399,14 @@ describe("stablecoin publication health", () => {
       expect(price.status).toBe("incomplete");
       expect(price.missingActiveIds).toEqual(explicitIds ? [id, "no-detail"] : []);
       expect(price.missingActiveAssets).toEqual([verbose ? parseMissingActivePriceDetail(override, { nowSec }) : compact]);
-      expect(price.missingActiveAssets[0]?.acknowledgedGap != null).toBe(!verbose);
+      expect(price.missingActiveAssets[0]?.consecutiveMissingGenerations).toBe(verbose ? 6 : 3);
+      if (verbose && explicitIds) {
+        insertCoverage(sqlite, nowSec, {
+          complete: false, pricedActiveIds: activeIds.filter((c) => c !== id),
+          missingActiveIds: [id], missingPriceCount: 1, missingActiveAssets: [{ ...override, currentPrice: 1 }],
+        });
+        expect((await loadCoverage(db, nowSec)).activePriceCoverage).toMatchObject({ status: "unknown", unavailableReason: "coverage-malformed" });
+      }
     },
   );
 

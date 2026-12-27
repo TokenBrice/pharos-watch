@@ -57,8 +57,8 @@ export function getActivePriceCoverageImpactDetail(coverage: ActivePriceCoverage
   }
   const ids = coverage.alertEligibleIds.filter((id) => !acknowledgedIds.has(id));
   const labels = getActivePriceAssetLabels(coverage, ids);
-  // Name the persistent gaps, but count every unavailable price so this
-  // matches `missingPriceCount` and the worker's breadth cause.
+  // Name the unreviewed persistent gaps, but count every unavailable price so
+  // this matches `missingPriceCount`; the breadth gate counts fewer.
   const missingCount = coverage.missingPriceCount ?? 0;
   const affectedAssets = missingCount > Math.max(ids.length, labels.length)
     ? `${missingCount} active assets, including ${formatAffectedAssets(ids.length, labels, "persistent gap")}`

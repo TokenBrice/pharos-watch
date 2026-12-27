@@ -914,9 +914,10 @@ describe("status cause text", () => {
     expect(cause).toMatchObject({ severity: generations === 1 ? "info" : "warning" });
     if (wording) expect(cause?.message.endsWith(wording)).toBe(true);
     expect(result.causes.some((entry) => entry.code === "active_price_coverage_breadth_degraded")).toBe(breadth);
+    expect(transitionHasPublicImpact(result.causes)).toBe(breadth);
     if (breadth) {
-      expect(result.causes.find((entry) => entry.code === "active_price_coverage_breadth_degraded")?.message)
-        .toContain(`${count} of 396 active assets (${count} persistent, 0 under review, 0 recent); ${count} persisted 2+ generations`);
+      expect(result.causes.find((entry) => entry.code === "active_price_coverage_breadth_degraded")).toMatchObject({ value: count, message:
+        expect.stringContaining(`${count} of 396 active assets (${count} unreviewed persistent, 0 under review, 0 recent); ${count} undocumented gap(s) count toward the service-wide breadth threshold`) });
     }
   });
 
@@ -952,13 +953,7 @@ describe("status cause text", () => {
         }
       }
     }],
-    ["A2: single-sample T 1-gen gaps and single db-unhealthy require hysteresis", () => {
-      const cov = makeG4PriceGapCoverage(g4Roster, g4Now, g4T, 1);
-      const res = evaluateDataQuality({
-        nowSec: g4Now, activePriceCoverage: cov, activePriceCoverageImpactStatus: getActivePriceCoverageBreadthStatus(cov),
-      });
-      expect([res.status, res.causes.some((c) => c.code === "active_price_coverage_breadth_degraded"), transitionHasPublicImpact(res.causes)])
-        .toEqual(["healthy", false, false]);
+    ["A2: single db-unhealthy requires hysteresis", () => {
       const raw = projectPublicStatus({ ...makeHealthyHealthResponse(), status: "stale", warnings: ["db-unhealthy"] });
       expect(raw.headline.state).toBe("degraded");
       expect(raw.components.every((c) => c.state === "degraded" && c.reasons.includes("db-unavailable"))).toBe(true);
@@ -1212,7 +1207,7 @@ describe("review expiry reminders", () => {
 
   }
 
-  it("reports calendar closures separately without price-review watches and retains public breadth accounting", () => {
+  it("reports calendar closures separately without price-review watches or public breadth", () => {
     const now = Date.UTC(2026, 9, 31, 12) / 1000;
     const ids = ["chfm-mento", "jpym-mento", "copm-mento", "cadm-mento", "audm-mento"];
     const assets = ids.map((id) => ({ id, price: null }));
@@ -1227,11 +1222,12 @@ describe("review expiry reminders", () => {
     expect(cause?.message).toContain("5 scheduled market closure gap(s) (market-closed)");
     expect(result.causes.some((entry) => entry.code.startsWith("price_gap_reviews_"))).toBe(false);
     expect(result.status).toBe("healthy");
-    // Calendars do not waive service-wide breadth: five unavailable prices exceed 5% of 20.
+    // Five closed prices exceed 5% of 20 but never count.
     input.activePriceCoverage.expectedActiveCount = 20;
-    expect(evaluateDataQualityStatus(input).causes).toContainEqual(expect.objectContaining({
-      code: "active_price_coverage_breadth_degraded", severity: "warning",
-    }));
+    const breadth = () => evaluateDataQualityStatus(input).causes.find((entry) => entry.code === "active_price_coverage_breadth_degraded");
+    expect(breadth()).toBeUndefined();
+    input.activePriceCoverage.missingPriceCount = 6;
+    expect(breadth()).toMatchObject({ severity: "warning", value: 1, message: expect.stringMatching(/5 market-closed, 0 recent, 1 without detail/) });
   });
 
   it.each(["invalid", "expired"] as const)("reports %s calendar reviews separately from gap acknowledgements", (kind) => {

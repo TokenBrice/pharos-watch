@@ -10,8 +10,8 @@ import type { StatusCause } from "../types/status";
  * listing omissions and fresh, healthy mint/burn execution notices retain their
  * cause codes at info severity, so admin triage watches them without opening
  * public uptime incidents. Unknown coverage remains public-impacting. Ordinary
- * incomplete price coverage is a Watch; unavailable prices at the shared
- * active-asset breadth threshold escalate through
+ * incomplete price coverage is a Watch; undocumented price gaps (not reviewed
+ * or market-closed) at the shared active-asset breadth threshold escalate through
  * `active_price_coverage_breadth_degraded`. `active_price_coverage_duration_degraded`
  * is no longer emitted (the $1B single-asset rule was retired 2026-10-21) but
  * stays listed so legacy history rows keep their public classification.
