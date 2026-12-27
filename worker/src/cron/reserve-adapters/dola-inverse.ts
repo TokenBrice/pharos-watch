@@ -23,7 +23,7 @@ import {
 } from "./helpers";
 import { accumulateBucketedExposure } from "./classification";
 import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
-import { rethrowIfAborted } from "../../lib/abort";
+import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { encodeAddressCallData, encodeBalanceOfCallData } from "../../lib/evm-selectors";
 
@@ -427,13 +427,7 @@ async function probeInversePsm(signal: AbortSignal, ctx?: AdapterContext): Promi
       4,
       (selector) => onchain.raw(INVERSE_PSM_ADDRESS, selector),
     );
-    const [supplyRaw, maxWithdrawRaw] = await Promise.all([
-      onchain.uint256(INVERSE_PSM_ADDRESS, PSM_SUPPLY_SELECTOR),
-      onchain.uint256(
-        INVERSE_PSM_VAULT_ADDRESS,
-        encodeAddressCallData(VAULT_MAX_WITHDRAW_SELECTOR, INVERSE_PSM_ADDRESS),
-      ),
-    ]);
+    throwIfAborted(signal);
 
     const vault = vaultHex ? decodeStrictAddressWord(vaultHex as `0x${string}`) : null;
     const collateral = collateralHex ? decodeStrictAddressWord(collateralHex as `0x${string}`) : null;
@@ -443,6 +437,14 @@ async function probeInversePsm(signal: AbortSignal, ctx?: AdapterContext): Promi
     if (collateral !== INVERSE_PSM_COLLATERAL_ADDRESS) return null;
     if (dola !== INVERSE_PSM_DOLA_ADDRESS) return null;
     if (fed !== INVERSE_PSM_FED_ADDRESS) return null;
+
+    const [supplyRaw, maxWithdrawRaw] = await Promise.all([
+      onchain.uint256(INVERSE_PSM_ADDRESS, PSM_SUPPLY_SELECTOR),
+      onchain.uint256(
+        INVERSE_PSM_VAULT_ADDRESS,
+        encodeAddressCallData(VAULT_MAX_WITHDRAW_SELECTOR, INVERSE_PSM_ADDRESS),
+      ),
+    ]);
 
     if (supplyRaw == null || supplyRaw < 0n) return null;
     if (maxWithdrawRaw == null || maxWithdrawRaw < 0n) return null;
@@ -553,11 +555,21 @@ async function readFirmInventory(
 }
 export const fetchDolaInverseReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const primaryInput = requireJsonInputFromConfig(config, "dola-inverse");
-  const [payload, psm, sellFeeBps] = await Promise.all([
-    readFirmMarkets(config, primaryInput.url, signal, ctx),
-    probeInversePsm(signal, ctx),
-    probeInversePsmSellFeeBps(signal, ctx),
-  ]);
+  const initialReadsController = new AbortController();
+  const initialReadsSignal = AbortSignal.any([signal, initialReadsController.signal]);
+  const firmPromise = readFirmMarkets(config, primaryInput.url, initialReadsSignal, ctx);
+  const psmPromise = probeInversePsm(initialReadsSignal, ctx);
+  const feePromise = probeInversePsmSellFeeBps(initialReadsSignal, ctx);
+  let payload: FirmMarketsResponse;
+  let psm: InversePsmProbe | null;
+  let sellFeeBps: number | null;
+  try {
+    [payload, psm, sellFeeBps] = await Promise.all([firmPromise, psmPromise, feePromise]);
+  } catch (error) {
+    initialReadsController.abort();
+    await Promise.allSettled([firmPromise, psmPromise, feePromise]);
+    throw error;
+  }
   // Finish consuming FiRM and RPC response bodies before adding another request
   // to the trigger-wide connection budget.
   const repayments = await readFrontierBadDebt(signal, ctx);
