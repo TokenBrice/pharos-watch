@@ -276,8 +276,9 @@ const UPSTREAM_FAILURE_ROUTE_SCOPE: Readonly<Record<string, { protocols: readonl
   "raydium-api": { protocols: ["raydium"], fixedChain: "solana" },
   "orca-api": { protocols: ["orca"], fixedChain: "solana" },
   "aerodrome-slipstream-api": { protocols: ["aerodrome"], fixedChain: "base" },
-  "aero-slipstream-api": { protocols: ["aero", "aerodrome", "velodrome"] },
-  "aero-basic-api": { protocols: ["aero", "aerodrome", "velodrome"] },
+  // Aero reads only the merged protocol's factories, never legacy Aerodrome or Velodrome pools.
+  "aero-slipstream-api": { protocols: ["aero"] },
+  "aero-basic-api": { protocols: ["aero"] },
   "uniswap-v3-bsc-shadow": { protocols: ["uniswap-v3"], fixedChain: "bsc" },
   "univ3-subgraph": { protocols: ["uniswap-v3"] },
   "uniswap-v4-subgraph": { protocols: ["uniswap-v4"] },

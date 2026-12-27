@@ -109,13 +109,14 @@ describe("P4 route observation persistence envelope", () => {
       observations: [{ routeId: "dex:usdt:curve:deep" }], previousBestCapacityUsd: 24_600_000, candidateBestCapacityUsd: 1_000,
     });
     expect(selectFreshHold(candidate, previousRaw, nowSec, undefined, { ...failEv, upstreamReadFailures: ["curve-liquidity-api:ethereum"] })).not.toBeNull();
+    const hold = (protocol: string, chain: string, fail: string) => selectFreshHold(candidate, encodeCurrentRouteSet({
+      exitRouteObservations: [{ ...previousObservation, scope: { ...previousObservation.scope, chain, protocol } }], exitRouteObservationCoverage: coverage,
+    }), nowSec, undefined, { ...failEv, upstreamReadFailures: [fail] }) != null;
+    for (const s of ["aero-slipstream-api", "aero-basic-api"]) expect([hold("aero", "base", s), hold("aero", "ink", `${s}:ink`), hold("aero", "base", `${s}:ink`), hold("aerodrome", "base", s), hold("velodrome", "optimism", s)]).toEqual([true, true, false, false, false]);
+    expect([hold("aerodrome", "base", "aerodrome-slipstream-api"), hold("fluid", "ethereum", "curve-api:ethereum")]).toEqual([true, false]);
     expect(selectFreshHold(candidate, encodeCurrentRouteSet({
       exitRouteObservations: [previousObservation, observation("secondary-stale", 50_000, nowSec - 3_601)],
       exitRouteObservationCoverage: coverage,
-    }), nowSec, undefined, failEv)).toBeNull();
-    expect(selectFreshHold(candidate, encodeCurrentRouteSet({
-      exitRouteObservations: [{ ...previousObservation, scope: { kind: "chain-contract", chain: "ethereum",
-        protocol: "fluid", contractOrPoolId: "ethereum:fluid" } }], exitRouteObservationCoverage: coverage,
     }), nowSec, undefined, failEv)).toBeNull();
     expect(selectFreshHold({ ...candidate, effectiveDepth: { coverage: "partial",
       amountUsd: 1_000, pausedPoolCount: 0, unknownPoolCount: 1 } }, previousRaw, nowSec, undefined, failEv)).toBeNull();

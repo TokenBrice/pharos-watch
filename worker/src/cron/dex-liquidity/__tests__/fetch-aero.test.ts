@@ -125,6 +125,7 @@ describe("fetchAeroSlipstreamPools", () => {
     expect(result.ok).toBe(true);
     expect(result.degraded).toBe(true);
     expect(result.errors).toEqual(AERO_CHAINS.filter((other) => other !== chain).map((other) => `${other}:block-unavailable`));
+    expect(result.degradedChains).toEqual(AERO_CHAINS.filter((other) => other !== chain));
   });
 
   it("reads only the oldest bounded pools of an oversized factory and names the degradation", async () => {
@@ -160,75 +161,57 @@ describe("fetchAeroBasicPools", () => {
 
   it("prices volatile pools from x*y=k and stable pools from Solidly x^3*y+x*y^3=k", async () => {
     mockBasic();
-    const result = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
-    const byAddress = new Map(result.pools.map((pool) => [pool.poolAddress, pool]));
-    const stablePool = byAddress.get(STABLE_POOL)!;
-    expect(stablePool).toMatchObject({
-      source: "aero-basic", poolType: "aero-stable", feeRate: null, balances: [500_000, 400_000],
-    });
-    expect(stablePool.price).toBeCloseTo((3 * 0.8 + 0.8 ** 3) / (1 + 3 * 0.8 ** 2), 12);
-    expect(stablePool.tvlUsd).toBeCloseTo(899_600, 0);
-    expect(byAddress.get(VOLATILE_POOL)).toMatchObject({ poolType: "aero-volatile", price: 2_400 });
-    expect(byAddress.get(VOLATILE_POOL)!.tokens.map((t) => [t.symbol, t.priceUsd])).toEqual([["WETH", 2_400], ["USDC", undefined]]);
+    const byAddr = new Map((await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools.map((p) => [p.poolAddress, p]));
+    const stable = byAddr.get(STABLE_POOL)!, vol = byAddr.get(VOLATILE_POOL)!;
+    expect(stable).toMatchObject({ source: "aero-basic", poolType: "aero-stable", feeRate: null, balances: [5e5, 4e5] });
+    expect(stable.price).toBeCloseTo((3 * 0.8 + 0.8 ** 3) / (1 + 3 * 0.8 ** 2), 12);
+    expect(stable.tvlUsd).toBeCloseTo(899_600, 0);
+    expect(vol).toMatchObject({ poolType: "aero-volatile", price: 2_400 });
+    expect(vol.tokens.map((t) => [t.symbol, t.priceUsd])).toEqual([["WETH", 2_400], ["USDC", undefined]]);
   });
 
   it("drops pools whose factory membership or metadata decimals do not prove identity", async () => {
-    mockBasic({
-      [STABLE_POOL]: address(OTHER),
-      [`${VOLATILE_POOL}-metadata`]: encode("uint256,uint256,uint256,uint256,address,address", [18n, 10n ** 6n, 1n, 1n, WETH, USDC]),
-    });
-    const result = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
-    expect(result.pools).toEqual([]);
+    mockBasic({ [STABLE_POOL]: address(OTHER), [`${VOLATILE_POOL}-metadata`]: encode("uint256,uint256,uint256,uint256,address,address", [18n, 10n ** 6n, 1n, 1n, WETH, USDC]) });
+    expect((await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools).toEqual([]);
   });
 
   it("derives an unpriced stable leg for balanced and skewed reserves with no price observations", async () => {
     const { extractPriceObservations } = await import("../../../lib/dex-api-pool-shaping");
-    for (const [r0, r1, spot, tvl] of [
-      [500_000n, 500_000n, 1, 1_000_000],
-      // 5:1 skew: Solidly spot differs from volatile y/x (0.2).
-      [1_000_000n, 200_000n, (3 * 0.2 + 0.2 ** 3) / (1 + 3 * 0.2 ** 2), 1_000_000 + 200_000 / ((3 * 0.2 + 0.2 ** 3) / (1 + 3 * 0.2 ** 2))],
-    ] as const) {
+    const skew = (3 * 0.2 + 0.2 ** 3) / (1 + 3 * 0.2 ** 2);
+    for (const [r0, r1, spot, tvl] of [[500_000n, 500_000n, 1, 1e6], [1_000_000n, 200_000n, skew, 1e6 + 2e5 / skew]] as const) {
       mockBasic({ [`${STABLE_POOL}-metadata`]: poolMeta(6, 18, r0 * 10n ** 6n, r1 * 10n ** 18n, USDC, ALUSDB) });
-      const pool = (await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools
-        .find((p) => p.poolAddress === STABLE_POOL)!;
-      expect(pool.price).toBeCloseTo(spot, 12);
-      if (r0 !== r1) expect(pool.price).not.toBeCloseTo(0.2, 1);
-      else expect(pool.price).toBe(1);
-      expect(pool.tvlUsd).toBeCloseTo(tvl, 4);
-      expect(pool.ratioObservedAtSec).toBeUndefined();
-      expect(pool.tokens.map((t) => t.priceUsd)).toEqual([undefined, undefined]);
-      expect(extractPriceObservations([pool], chainAddressToId, new Map(), undefined, trackedStablecoinPrices).size).toBe(0);
+      const p = (await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools.find((x) => x.poolAddress === STABLE_POOL)!;
+      expect(p.price).toBeCloseTo(spot, 12);
+      if (r0 !== r1) expect(p.price).not.toBeCloseTo(0.2, 1); else expect(p.price).toBe(1);
+      expect(p.tvlUsd).toBeCloseTo(tvl, 4);
+      expect([p.ratioObservedAtSec, p.tokens.map((t) => t.priceUsd), extractPriceObservations([p], chainAddressToId, new Map(), undefined, trackedStablecoinPrices).size]).toEqual([undefined, [undefined, undefined], 0]);
     }
     mockBasic({ [`${STABLE_POOL}-metadata`]: poolMeta(6, 18, 500_000n * 10n ** 6n, 500_000n * 10n ** 18n, USDC, OTHER) });
-    const untrackedPool = (await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools
-      .find((p) => p.poolAddress === STABLE_POOL)!;
-    expect(untrackedPool.tvlUsd).toBeCloseTo(1_000_000, 4);
-    expect(untrackedPool.tokens.map((t) => t.priceUsd)).toEqual([undefined, 1]);
+    const u = (await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools.find((x) => x.poolAddress === STABLE_POOL)!;
+    expect(u.tvlUsd).toBeCloseTo(1e6, 4);
+    expect(u.tokens.map((t) => t.priceUsd)).toEqual([undefined, 1]);
   });
 
   it("skips a single-priced stable pool with a zero reserve or a stable pool with no priced side", async () => {
-    for (const encoded of [
-      poolMeta(6, 18, 500_000n * 10n ** 6n, 0n, USDC, ALUSDB),
-      poolMeta(18, 18, 500_000n * 10n ** 18n, 500_000n * 10n ** 18n, ALUSDB, OTHER),
-    ]) {
+    for (const encoded of [poolMeta(6, 18, 500_000n * 10n ** 6n, 0n, USDC, ALUSDB), poolMeta(18, 18, 500_000n * 10n ** 18n, 500_000n * 10n ** 18n, ALUSDB, OTHER)]) {
       mockBasic({ [`${STABLE_POOL}-metadata`]: encoded });
-      const result = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
-      expect(result.pools.map((pool) => pool.poolAddress)).toEqual([VOLATILE_POOL]);
+      expect((await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools.map((p) => p.poolAddress)).toEqual([VOLATILE_POOL]);
     }
   });
 
   it("keeps an explicit zero-sided stable pool when both sides are independently priced", async () => {
     mockBasic({ [`${STABLE_POOL}-metadata`]: poolMeta(6, 6, 500_000n * 10n ** 6n, 0n, USDC, USDT) });
-    const result = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
-    expect(result.pools.find((pool) => pool.poolAddress === STABLE_POOL)).toMatchObject({ balances: [500_000, 0], tvlUsd: 500_000 });
+    expect((await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices })).pools.find((p) => p.poolAddress === STABLE_POOL)).toMatchObject({ balances: [5e5, 0], tvlUsd: 5e5 });
   });
 
   it("reports unreadable pool state as named degradation instead of clean absence", async () => {
     mockBasic({ [`${VOLATILE_POOL}-metadata`]: null });
-    const result = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
-    expect(result.pools.map((pool) => pool.poolAddress)).toEqual([STABLE_POOL]);
-    expect(result.errors).toContain("base:pool-state-unreadable:1");
-    expect(result.degraded).toBe(true);
+    const r = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
+    expect([r.pools.map((p) => p.poolAddress), r.degraded]).toEqual([[STABLE_POOL], true]);
+    expect(r.errors).toContain("base:pool-state-unreadable:1");
+    mockBasic({ [`${STABLE_POOL}-metadata`]: null, [`${VOLATILE_POOL}-metadata`]: null });
+    const allUnreadable = await fetchAeroBasicPools({ chainAddressToId, trackedStablecoinPrices });
+    expect([allUnreadable.pools, allUnreadable.ok]).toEqual([[], false]);
   });
 });
 
@@ -239,8 +222,13 @@ describe("Aero run budget", () => {
     now.mockReturnValueOnce(0).mockReturnValue(10 * 60_000);
     const result = await fetchAeroSlipstreamPools({ chainAddressToId, trackedStablecoinPrices });
     now.mockRestore();
+    expect([result.ok, result.degraded, result.degradedChains]).toEqual([false, true, AERO_CHAINS]);
     expect(result.errors).toEqual(AERO_CHAINS.map((chain) => `${chain}:run-budget-exhausted`));
     expect(vi.mocked(fetchEvmBlockNumber)).not.toHaveBeenCalled();
+    // Clean empty siblings keep ok=true so one failed chain degrades only itself.
+    mockBase((label) => (label.startsWith("count-") ? uint(0) : null));
+    const partial = await fetchAeroSlipstreamPools({ chainAddressToId, trackedStablecoinPrices });
+    expect([partial.ok, partial.degraded, partial.degradedChains]).toEqual([true, true, AERO_CHAINS.filter((c) => c !== "base")]);
   });
 });
 

@@ -367,6 +367,8 @@ async function fetchAeroPools(
 ): Promise<DexApiFetchResult> {
   const pools: DexApiPool[] = [];
   const errors: string[] = [];
+  const degradedChains: string[] = [];
+  let succeededChains = 0;
   // Chains are read serially so the adapter never holds more than one RPC
   // connection open at a time.
   const deadline = Date.now() + AERO_RUN_BUDGET_MS;
@@ -383,11 +385,13 @@ async function fetchAeroPools(
         pools.push(...await (source === "aero-slipstream" ? fetchAeroSlipstreamChain : fetchAeroBasicChain)(
           { ...input, signal }, deployment, warnings,
         ));
+        if (warnings.length === 0) succeededChains++;
       } catch (error) {
         if (input.signal?.aborted) throw error;
         warnings.push(budget.aborted ? "run-budget-exhausted" : toErrorMessage(error));
       }
     }
+    if (warnings.length > 0) degradedChains.push(deployment.chain);
     for (const warning of warnings) {
       const message = `${deployment.chain}:${warning}`;
       errors.push(message);
@@ -396,9 +400,10 @@ async function fetchAeroPools(
   }
   if (pools.length > 0) logWorkerEventArgs("handler", "info", `[fetch-aero] ${source} fetched ${pools.length} pools`);
   return makeDexApiFetchResult(pools, {
-    ok: pools.length > 0 || errors.length === 0,
+    ok: pools.length > 0 || succeededChains > 0 || errors.length === 0,
     degraded: errors.length > 0,
     errors,
+    ...(degradedChains.length > 0 ? { degradedChains } : {}),
   });
 }
 

@@ -79,6 +79,7 @@ const WORKER_ACTIVE_NAV_IDS: ReadonlySet<string> = new Set(
 const CURVE_CONFIGURED_ASSET_COUNT = new Set(CURVE_POOL_CONFIGS.map((config) => config.stablecoinId)).size;
 
 const EXECUTION_CHECK_PROTOCOLS = [
+  "aero-dex",
   "aerodrome-dex",
   "uniswap-v3-dex",
   "uniswap-v4-dex",

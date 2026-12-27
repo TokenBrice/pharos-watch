@@ -351,7 +351,7 @@ describe("stablecoins pricing metadata", () => {
       eligibleAssets: 2, checkedAt: 1, checkedAssets: 2, agreeingAssets: 2, execution: { status: "not-needed" }, jupiterObservations: null },
     }).pricingYield;
     expect(providers).toMatchObject({ gate: { attempted: 0, status: "blocked" }, "chainlink-market": { heartbeatChecks: 2 }, "dexscreener-exact": { configured: 0, attempted: 0, resolved: 0, status: "not-run" } });
-    expect(dex).toMatchObject({ dexYieldVersion: 2, promotedByProtocol: { "uniswap-v3-dex": 1 }, priceChecksByProtocol: { "uniswap-v3-dex": 1 }, ammCandidateCount: 34, ammResolvedCount: 28 });
+    expect(dex).toMatchObject({ dexYieldVersion: 2, promotedByProtocol: { "uniswap-v3-dex": 1 }, priceChecksByProtocol: { "uniswap-v3-dex": 1, "aero-dex": 0 }, ammCandidateCount: 34, ammResolvedCount: 28 });
     expect(dex.priceChecksByProtocol).not.toHaveProperty("chainlink-market");
     expect(dex.exclusionReasons).not.toHaveProperty("chainlink-suspect-frozen");
     expect(providers[ds].confirmedNoWork).toBeUndefined();

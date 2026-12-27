@@ -472,12 +472,18 @@ export async function runDirectApiFetchPhase(
         const result = execution.value;
         const event = directApiCircuitEventFromOutcome(circuitKey, execution.circuitOutcome);
         if (event) circuitEvents.push(event);
+        const wasDegraded = result.degraded;
         const valueTimeout = AbortSignal.timeout(DIRECT_API_PROVIDER_TIMEOUT_MS);
         const withheld = await boundValues?.(result.pools, signal ? AbortSignal.any([signal, valueTimeout]) : valueTimeout, independentPriceMemo);
         if (withheld?.size) {
           // A valuation gap cannot establish that a remembered pool disappeared.
           result.degraded = true;
           result.errors.push(`independent-token-prices-unavailable: ${withheld.size} pools`);
+          // Scope valuation-only gaps and already chain-scoped partials to affected chains;
+          // keep genuinely unscoped provider degradations source-wide.
+          if (!wasDegraded || result.degradedChains?.length) {
+            result.degradedChains = [...new Set([...(result.degradedChains ?? []), ...[...withheld].map((pool) => pool.chain)])];
+          }
         }
         sourceWarnings.push(...(result.warnings ?? []).map((warning) => `${circuitKey}: ${warning}`));
         if (result.degraded) {
@@ -494,14 +500,12 @@ export async function runDirectApiFetchPhase(
         // Partial failures are first-class telemetry: a chain that failed inside
         // an otherwise usable source names itself here instead of only appearing
         // as free text. A degraded source with no chain detail is reported at
-        // source level; whole-source failures stay in `failedSources`.
-        if (result.degraded) {
+        // source level; whole-source failures stay solely in `failedSources`.
+        if (result.ok && result.degraded) {
           const degradedChains = result.degradedChains ?? [];
-          if (degradedChains.length > 0) {
-            degradedSources.push(...degradedChains.map((chain) => `${circuitKey}:${chain}`));
-          } else if (result.ok) {
-            degradedSources.push(circuitKey);
-          }
+          degradedSources.push(...(degradedChains.length > 0
+            ? degradedChains.map((chain) => `${circuitKey}:${chain}`)
+            : [circuitKey]));
         }
         return finish(result, censusScope === "exhaustive" && result.censusScope !== "bounded-sample"
           ? "exhaustive" : "bounded-sample", withheld);

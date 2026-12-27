@@ -2,7 +2,8 @@
 // import the chain list without the fetcher's runtime graph.
 /**
  * Aero (aero.xyz) — the 2026-10-22 merger of Aerodrome and Velodrome — across
- * its reviewed chains. Aero publishes no Sugar or HTTP pool API, so pools are
+ * its reviewed chains. Aero documents no Sugar or HTTP pool API (its app uses
+ * unindexed LpSugar contracts Pharos has not reviewed), so pools are
  * enumerated straight from the factories. Reviewed against Dromos Labs'
  * deployment registries (`dromos-labs/metadex-public` and
  * `metadex-slipstream-public`, `deployment-addresses/`) and live
