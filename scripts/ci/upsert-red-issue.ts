@@ -26,7 +26,7 @@ export function redIssuePlan(
   const failures: string[] = [];
   const skipped: string[] = [];
   const unconfigured: string[] = [];
-  let cancelled = false;
+  const cancelled: string[] = [];
   for (const [job, value] of Object.entries(summary)) {
     if (!/^[\w-]+$/.test(job) || !value || !["success", "failure", "skipped", "cancelled"].includes(value.result)) {
       throw new Error(`Invalid outcome for ${job}`);
@@ -41,18 +41,21 @@ export function redIssuePlan(
         skipped.push(job);
       }
     }
-    if (value.result === "cancelled") cancelled = true;
+    if (value.result === "cancelled") cancelled.push(job);
   }
   const name = lane === "weekly" ? "Weekly" : "Nightly";
-  const state = cancelled ? "cancelled" : failures.length || skipped.length ? "red" : "green";
+  const state = failures.length || skipped.length ? "red" : cancelled.length ? "cancelled" : "green";
   const missing = [
+    ...(state === "cancelled" ? [`Cancelled jobs: ${cancelled.join(", ")}.`] : []),
     ...(skipped.length ? [`Skipped expected jobs (no validation evidence): ${skipped.join(", ")}.`] : []),
     ...(unconfigured.length ? [`Optional jobs not configured: ${unconfigured.join(", ")}.`] : []),
   ];
   const marker = `<!-- pharos-red-lane:${lane} -->`;
   const body = [marker, `<!-- ${lane}-red-run: ${id} -->`, "",
     `${name} validation on main is ${state}. [Latest run](${url}).`, ...missing].join("\n");
-  const errors = actionableLines(log).slice(0, 5).map((line) => "    " + line.slice(0, 300));
+  // The jobs API also returns advisory steps outside the issue writer's needs.
+  const blockingLog = log.replace(/^Failed: (?:Advisory invariants\b|Weekly CI report \/).*$/gm, "");
+  const errors = actionableLines(blockingLog).slice(0, 5).map((line) => "    " + line.slice(0, 300));
   const comment = [`[${name} validation](${url}) is ${state}.`, "", ...failures.map((job) => `- ${job}`), ...missing,
     "", ...(failures.length ? errors : [])].join("\n").trim();
   return { lane, id: Number(id), title: `${name} validation is red`, label: `ci:${lane}-red`, marker, state, body, comment };
@@ -114,7 +117,7 @@ runDirectCli(import.meta.url, () => {
     // logs from credential-bearing jobs in a public issue.
     try {
       const steps = github("api", `repos/{owner}/{repo}/actions/runs/${plan.id}/jobs?per_page=100`, "--jq",
-        String.raw`.jobs[] | select(.conclusion == "failure" and .name != "Weekly CI report") |
+        String.raw`.jobs[] | select(.conclusion == "failure") |
          .name as $job | .steps[] | select(.conclusion == "failure") | "Failed: \($job) / \(.name)"`);
       plan = buildPlan(steps);
     } catch {
