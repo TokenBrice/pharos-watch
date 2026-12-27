@@ -39,7 +39,7 @@ import { classifyPsiUniverseCoverage } from "@shared/lib/psi-policy";
 import { checkTapeClassLiveness } from "./canary-checks-tape";
 import { checkPublicDatasetSnapshotCompleteness } from "./canary-checks-public-dataset";
 import type { WorkerCanaryMode } from "./worker-canary-mode";
-import { PRICING_CANARY_CHECKS } from "./canary-checks-pricing";
+import { PRICING_CANARY_CHECKS, type PricingProviderKnownOutageReview } from "./canary-checks-pricing";
 import { HISTORY_CANARY_CHECKS } from "./canary-checks-history";
 
 export {
@@ -182,6 +182,7 @@ export interface CanaryCheckContext {
   latestPublishedDexGeneration?: Promise<DexPublishedGenerationRow | null>;
   latestDexCurrentSummary?: Promise<DexLatestGenerationSummaryRow>;
   latestDexHistoryDay?: Promise<number | null>;
+  pricingProviderKnownOutages?: readonly PricingProviderKnownOutageReview[];
 }
 
 export type CanaryCheckDefinition = {

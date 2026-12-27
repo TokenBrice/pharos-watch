@@ -7,7 +7,7 @@ import * as activeSafetyScoreSource from "../safety-score-active-source";
 import { loadCanaryStatus, normalizeWorkerCanaryMode, runAndPersistCanaryChecks, runCanaryChecks } from "../canary-checks";
 import { buildDewsStablecoinIdsDigest, writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import { checkTapeClassLiveness } from "../canary-checks-tape";
-import { checkPricingProviderZeroYield, PRICING_CANARY_CHECKS } from "../canary-checks-pricing";
+import { PRICING_CANARY_CHECKS } from "../canary-checks-pricing";
 import { HISTORY_CANARY_CHECKS } from "../canary-checks-history";
 import { DEPEG_NO_PARITY_QUOTE_REVIEWS } from "../canary-checks-depeg";
 import { tapeProjectorCursorKey } from "../tape-event-store";
@@ -735,9 +735,10 @@ describe("pricing canaries", () => {
     const blocked = py(8, 0, { blocked: true, blockedStatus: 403, status: "blocked", consecutiveBlocked: 8, blockedAgeSec: 7200 });
     const rows = (binance: unknown, kraken?: unknown) => two({ pricingYield: { providers: { binance, kraken } } });
     expect((await runPricingCheck("pricing-provider-zero-yield", rows(blocked, py(30, 10, { attempted: null }))))?.error).toMatch(/binance blocked.*kraken resolved 10\/30/);
-    const check = (entry: unknown, expiresAt = NOW + 1) => checkPricingProviderZeroYield(pricingDb(rows(entry)), NOW, {}, undefined, [{
+    const zeroYield = PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-provider-zero-yield")!;
+    const check = (entry: unknown, expiresAt = NOW + 1) => zeroYield.run(pricingDb(rows(entry)), NOW, { pricingProviderKnownOutages: [{
       provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt: NOW - 60, expiresAt,
-    }]);
+    }] });
     expect(await check(blocked)).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
     for (const entry of [py(8, 0), py(8, 3), { ...blocked, blockedStatus: 451 }, { ...blocked, resolved: 3 }])
       expect((await check(entry)).status).toBe("degraded");
@@ -748,7 +749,7 @@ describe("pricing canaries", () => {
     const key = "dexscreener-exact", providers = { [key]: { baseline: 3, active: true } };
     const db = pricingDb(two({ pricingYield: { providers: { [key]: py(0, 0, { status: "not-run", confirmedNoWork }) } } }), undefined,
       matchCacheLookup([cacheRow("canary:pricing-provider-yield:v1", { version: 1, providers })]));
-    expect((await checkPricingProviderZeroYield(db, NOW, {})).status).toBe("ok");
+    expect((await PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-provider-zero-yield")!.run(db, NOW, {})).status).toBe("ok");
     expect(db.getHistory().some(h => h.sql.includes("INSERT INTO cache"))).toBe(confirmedNoWork);
   });
 

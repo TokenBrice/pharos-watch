@@ -52,7 +52,7 @@ const ACTIVE_EXECUTION_ADAPTERS = [
   "pancakeswap-dex",
 ] as const;
 
-interface PricingProviderKnownOutageReview {
+export interface PricingProviderKnownOutageReview {
   provider: CorePricingYieldProvider;
   blockedStatus: number;
   owner: string;
@@ -545,13 +545,13 @@ function parseProviderYieldMap(
  * when any enabled core provider resolves 0 across 2 published generations
  * (naming environment blocks explicitly) or drops below 50% of configured pairs.
  */
-export async function checkPricingProviderZeroYield(
+async function checkPricingProviderZeroYield(
   db: D1Database,
   observedAt: number,
-  _context: CanaryCheckContext,
+  context: CanaryCheckContext,
   signal?: AbortSignal,
-  knownOutageReviews: readonly PricingProviderKnownOutageReview[] = PRICING_PROVIDER_KNOWN_OUTAGES,
 ): Promise<CanaryCheckOutcome> {
+  const knownOutageReviews = context.pricingProviderKnownOutages ?? PRICING_PROVIDER_KNOWN_OUTAGES;
   try {
     const measurement = await loadStablecoinsMeasurementRows(db, observedAt, signal);
     if (!measurement.ok) return measurement.finding;
