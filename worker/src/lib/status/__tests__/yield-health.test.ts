@@ -28,16 +28,7 @@ import {
 } from "./yield-health.test-support";
 
 const NOW = 1_777_000_000;
-const SUPPLEMENTAL_SOURCE_FAMILIES = [
-  "morpho",
-  "pendle",
-  "yearnKong",
-  "beefy",
-  "vaultsFyi",
-  "compoundV3",
-  "aaveV3",
-  "roycoDawn",
-] as const;
+const familyCount = SUPPLEMENTAL_SOURCE_FAMILY_KEYS.length;
 
 function supplementalPayload(updatedAt: number, sourceCount = 0) {
   return {
@@ -54,7 +45,7 @@ function supplementalPayload(updatedAt: number, sourceCount = 0) {
 }
 
 function supplementalFamilyRows(updatedAt: number, sourceCount = 0) {
-  return SUPPLEMENTAL_SOURCE_FAMILIES.map((family) => yieldCacheRow(
+  return SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => yieldCacheRow(
     `yield:supplemental-sources:v1:${family}`, updatedAt, supplementalPayload(updatedAt, sourceCount),
   ));
 }
@@ -210,7 +201,7 @@ describe("loadYieldHealthSummary", () => {
     const summary = await summarizeRankings({ rankings: [] }, { rankingAge: 0, familyAge: 0, auditAge: 0, run: null });
     expect(summary).toMatchObject({
       rankingStatus: "healthy", rankingCount: 0, rankingUnavailableReason: null,
-      supplemental: { status: "healthy", freshFamilyCount: 7, missingFamilyCount: 0 },
+      supplemental: { status: "healthy", freshFamilyCount: familyCount, missingFamilyCount: 0 },
       coverageAudit: { status: "healthy", unavailableReason: null, headlineGapCount: 0, recommendationCandidateCount: 0 },
     });
     expect(summary.supplemental.families?.morpho).toMatchObject({ sourceCount: 0, unavailableReason: null });
@@ -243,7 +234,7 @@ describe("loadYieldHealthSummary", () => {
       status: "degraded", statusImpact: "admin-watch", rankingCount: 2,
       rankingUpdatedAt: NOW - 600, rankingAgeSec: 600, rankingStatus: "healthy",
       safetyCoverage: { coveredCount: 84, trackedCount: 100, coverageRatio: 0.84, status: "healthy" },
-      supplemental: { ageSec: 3600, status: "healthy", familyCount: 7, freshFamilyCount: 7, degradedFamilyCount: 0, staleFamilyCount: 0, missingFamilyCount: 0 },
+      supplemental: { ageSec: 3600, status: "healthy", familyCount, freshFamilyCount: familyCount, degradedFamilyCount: 0, staleFamilyCount: 0, missingFamilyCount: 0 },
       coverageAudit: { ageSec: 86400, status: "healthy", headlineGapCount: 0, recommendationCandidateCount: 0 },
       sourceRiskCoverage: { status: "degraded", totalRows: 2, bestRows: 2, altRows: 0, rowsWithSourceRisk: 0 },
       latestCronStatus: "ok", latestCronStartedAt: NOW - 120,
@@ -414,11 +405,12 @@ describe("loadYieldHealthSummary", () => {
     const summary = await loadHealth([
       makeEmptyHealthyYieldRow(),
       yieldCacheRow("yield:supplemental-sources:v1", NOW - 20 * 3600, { sourceCount: 20 }),
-      ...SUPPLEMENTAL_SOURCE_FAMILIES.filter((f) => f !== "vaultsFyi")
-        .map((family) => yieldCacheRow(`yield:supplemental-sources:v1:${family}`, NOW - 1800, supplementalPayload(NOW - 1800, 2))),
+      ...supplementalFamilyRows(NOW - 1800, 2),
+      yieldCacheRow("yield:supplemental-sources:v1:roycoDawn", NOW - 20 * 3600, supplementalPayload(NOW - 20 * 3600)),
       { key: "yield-coverage-audit", updated_at: NOW - 86400, value: "{}" },
     ]);
-    expect(summary.supplemental).toMatchObject({ status: "healthy", familyCount: 7, freshFamilyCount: 7, missingFamilyCount: 0 });
+    expect(summary.supplemental.families).not.toHaveProperty("roycoDawn");
+    expect(summary.supplemental).toMatchObject({ status: "healthy", familyCount, freshFamilyCount: familyCount, missingFamilyCount: 0 });
   });
 
   it("surfaces partial supplemental family health", async () => {
@@ -432,7 +424,7 @@ describe("loadYieldHealthSummary", () => {
     expect(summary.supplemental.freshFamilyCount).toBe(1);
     expect(summary.supplemental.degradedFamilyCount).toBe(1);
     expect(summary.supplemental.staleFamilyCount).toBe(0);
-    expect(summary.supplemental.missingFamilyCount).toBe(5);
+    expect(summary.supplemental.missingFamilyCount).toBe(familyCount - 2);
     expect(summary.supplemental.families?.morpho?.sourceCount).toBe(4);
   });
 
@@ -467,7 +459,7 @@ describe("loadYieldHealthSummary", () => {
     expect(summary.supplemental.families?.beefy).toMatchObject({ status: "healthy" });
     expect(summary.supplemental.families?.beefy?.retained).toBe(false);
     expect(summary.supplemental.degradedFamilyCount).toBe(1);
-    expect(summary.supplemental.freshFamilyCount).toBe(6);
+    expect(summary.supplemental.freshFamilyCount).toBe(familyCount - 1);
     expect(summary.supplemental.status).toBe("degraded");
   });
 

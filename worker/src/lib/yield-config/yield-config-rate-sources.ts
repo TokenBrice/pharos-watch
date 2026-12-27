@@ -297,8 +297,6 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
 ON_CHAIN_RATE_CONFIGS.sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));
 
 export const PRICE_DERIVED_FALLBACK_IDS = new Set([
-  "usdb-blast",
-  "usda-avalon",
   // Reviewed accumulating USD NAV shares. Keep explicit source ownership even
   // though navToken metadata also enables this lane. APY remains unavailable
   // until supply_history has the required 7-45 day priced comparison anchor.

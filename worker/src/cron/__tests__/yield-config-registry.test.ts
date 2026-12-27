@@ -39,13 +39,6 @@ const intentionalGapIds = new Set(
 );
 const directProtocolApiIds = new Set(Object.keys(DIRECT_PROTOCOL_API_STRATEGIES));
 const trackedCoinsById = new Map(TRACKED_STABLECOINS.map((coin) => [coin.id, coin] as const));
-// Owner decision 2026-12-06: a hold on a formally sunset venue with zero live
-// DefiLlama rows renews on a thirty-day window; every other hold stays within
-// fourteen days of reviewedAt.
-const SUNSET_HOLD_REVIEW_WINDOW_DAYS: Readonly<Record<string, number>> = {
-  "radiant-v2": 30,
-  "truefi": 30,
-};
 
 function hasRuntimeYieldStrategy(stablecoinId: string, navToken: boolean) {
     return (
@@ -67,18 +60,20 @@ describe("yield config registry", () => {
     expect(source).toMatch(/\/\/ See yield-opportunity-exclusions\.ts for the reviewed sBOLD hold/);
   });
 
-  it("bounds opportunity exclusion re-reviews to fourteen days, or thirty for owner-approved sunset holds, with owner and evidence", () => {
-    const projects = new Set(YIELD_OPPORTUNITY_EXCLUSIONS.flatMap((entry) => entry.projects));
-    for (const project of Object.keys(SUNSET_HOLD_REVIEW_WINDOW_DAYS)) {
-      expect(projects.has(project), project).toBe(true);
-    }
+  it("requires reopening evidence for terminal holds and a fortnightly review for temporary holds", () => {
+    const terminal = YIELD_OPPORTUNITY_EXCLUSIONS.filter((entry) => entry.disposition === "terminal");
+    expect(terminal.flatMap((entry) => entry.projects).sort()).toEqual([
+      "lazy-summer-protocol", "radiant-v2", "stables-labs-usdx", "truefi",
+    ]);
     for (const entry of YIELD_OPPORTUNITY_EXCLUSIONS) {
-      const span = Date.parse(entry.nextReviewAt) - Date.parse(entry.reviewedAt);
-      expect(span).toBeGreaterThan(0);
-      const maxDays = entry.projects.every((project) => project in SUNSET_HOLD_REVIEW_WINDOW_DAYS)
-        ? Math.min(...entry.projects.map((project) => SUNSET_HOLD_REVIEW_WINDOW_DAYS[project]!))
-        : 14;
-      expect(span, entry.projects.join(",")).toBeLessThanOrEqual(maxDays * 86_400_000);
+      if (entry.disposition === "terminal") {
+        expect(entry.nextReviewAt).toBeUndefined();
+        expect(entry.reopenTrigger).toContain("DefiLlama");
+      } else {
+        const span = Date.parse(entry.nextReviewAt) - Date.parse(entry.reviewedAt);
+        expect(span).toBeGreaterThan(0);
+        expect(span, entry.projects.join(",")).toBeLessThanOrEqual(14 * 86_400_000);
+      }
       expect(Date.parse(entry.since)).toBeLessThanOrEqual(Date.parse(entry.reviewedAt));
       expect(entry.owner).toBe("ops");
       expect(entry.reason).toContain("https://");
@@ -308,17 +303,14 @@ describe("yield config registry", () => {
       if (kind !== "intentional-gap" && !activeYieldCoins.some((coin) => coin.id === stablecoinId)) {
         const key = `${kind}:${stablecoinId}`;
         const owner = remaining.get(key);
-        if (owner === "dormant-frozen") expect(FROZEN_IDS.has(stablecoinId), key).toBe(true);
-        else {
-          expect(active.has(stablecoinId), key).toBe(true);
-          if (kind === "protocol-api") {
-            expect(STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY).toContainEqual(expect.objectContaining({ stablecoinId, sourceKey }));
-            return;
-          }
-          if (kind === "deterministic-onchain" || kind === "variant-pool") {
-            expect(owner, key).toBe("standalone-opportunity");
-            if (kind === "variant-pool") expect(YIELD_VARIANT_MAP[stablecoinId].yieldType).toBe("lending-opportunity");
-          }
+        expect(active.has(stablecoinId), key).toBe(true);
+        if (kind === "protocol-api") {
+          expect(STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY).toContainEqual(expect.objectContaining({ stablecoinId, sourceKey }));
+          return;
+        }
+        if (kind === "deterministic-onchain" || kind === "variant-pool") {
+          expect(owner, key).toBe("standalone-opportunity");
+          if (kind === "variant-pool") expect(YIELD_VARIANT_MAP[stablecoinId].yieldType).toBe("lending-opportunity");
         }
         expect(remaining.delete(key), key).toBe(true);
         return;
@@ -453,9 +445,9 @@ describe("yield config registry", () => {
     expect(gold?.strategies.some((entry) => entry.kind === "deterministic-onchain")).toBe(true);
     expect(gold?.strategies.some((entry) => entry.kind === "price-derived")).toBe(false);
     expect(PRICE_DERIVED_FALLBACK_IDS.has("xgld-unitas")).toBe(false);
-    expect(PRICE_DERIVED_FALLBACK_IDS.has("usdb-blast")).toBe(true);
+    expect(PRICE_DERIVED_FALLBACK_IDS.has("usdb-blast")).toBe(false);
+    expect(PRICE_DERIVED_FALLBACK_IDS.has("usda-avalon")).toBe(false);
     expect(isPriceDerivedYieldEligible("usdb-blast", INTENTIONAL_GAP_REASONS["usdb-blast"])).toBe(false);
-    // usdb-blast is frozen, so its fallback membership no longer yields a manifest entry.
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "usdb-blast")).toBeUndefined();
     for (const id of ["earnusd-lido", "sdai-sky"]) {
       expect(isPriceDerivedYieldEligible(id), id).toBe(true);

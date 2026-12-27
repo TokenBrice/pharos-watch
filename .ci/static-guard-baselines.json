@@ -1512,16 +1512,6 @@
           ]
         }
       },
-      "worker/src/cron/yield-coverage-review-dispositions.ts": {
-        "safety": {
-          "count": 1,
-          "kind": "safety",
-          "reason": "DISPOSITION_TABLE is fixed and inClause contains only generated bind placeholders.",
-          "fingerprints": [
-            "a01159a04e17f1978898288a"
-          ]
-        }
-      },
       "worker/src/cron/yield-sync/history.ts": {
         "safety": {
           "count": 3,

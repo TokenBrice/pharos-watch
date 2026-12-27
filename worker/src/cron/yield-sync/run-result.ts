@@ -165,14 +165,11 @@ export function buildYieldSyncMetadata(input: {
   safetyIdentityChangedBeforePublish?: YieldSafetyIdentityChangeMeta | null;
 }): string {
   const onChain = input.onChain;
-  const qualityReasons = [
-    ...input.qualityReasons,
-    ...YIELD_OPPORTUNITY_EXCLUSIONS
-      .filter((entry) => Date.parse(`${entry.nextReviewAt}T00:00:00Z`) <= input.startSec * 1000)
-      .map((entry) => `yield-opportunity-exclusion-review-due:${entry.projects[0]}`),
-  ];
+  const { qualityReasons } = input;
+  const advisoryReasons = YIELD_OPPORTUNITY_EXCLUSIONS
+    .filter((entry) => entry.disposition === "temporary" && Date.parse(entry.nextReviewAt) <= input.startSec * 1000)
+    .map((entry) => `yield-opportunity-exclusion-review-due:${entry.projects[0]}`);
   const onChainEnvelopeRejections = onChain.envelopeRejections.slice(0, YIELD_METADATA_EXAMPLE_LIMIT);
-  const advisoryReasons: string[] = [];
   if (input.safetySnapshotHeld) advisoryReasons.push("safety-snapshot-held");
   if (input.supplementalMeta.degradedFamilies.includes("pendle")) {
     const reason = input.supplementalMeta.degradedFamilyReasons?.pendle;

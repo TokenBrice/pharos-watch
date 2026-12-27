@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { matchRows, createMockD1Preset, mockD1 } from "@shared/test-utils/mock-d1";
+import { mockD1 } from "@shared/test-utils/mock-d1";
 
 const lifecycleFixture = vi.hoisted(() => ({
   coins: undefined as Array<{ id: string; symbol: string }> | undefined,
@@ -68,7 +68,8 @@ import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import type { YieldAdapterLifecycleEntry } from "../../lib/yield-config/yield-config-registry";
 import type { DlPool } from "../yield-sync/types";
-import { buildYieldCoverageEvidenceFingerprint } from "../yield-coverage-review-dispositions";
+import { applyYieldReviewLedger, buildYieldCoverageEvidenceFingerprint } from "../yield-coverage-audit/review-ledger";
+import type { ReviewLedger } from "@shared/types/review-ledgers";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { makeWorkerReportCardsV9Response } from "../../test-helpers/report-cards-v9";
 import type { PublishedSafetyScoresResultMap } from "../../lib/safety-scores";
@@ -84,7 +85,16 @@ function dexCacheMeta(poolCount: number) {
   return { mode: "dex-cache" as const, updatedAt: 1_774_526_300, ageSeconds: 100, poolCount, fallbackMode: null };
 }
 
-const emptyReviewDb = createMockD1Preset([{ match: "yield_coverage_review_dispositions", rows: [] }]);
+const ledger = vi.hoisted((): ReviewLedger => ({ schemaVersion: 1, domain: "yield", lastQuarterlyReviewAt: null, entries: {} }));
+vi.mock("@shared/data/yield/review-ledger.json", () => ({ default: ledger }));
+
+function watch(item: Parameters<typeof buildYieldCoverageEvidenceFingerprint>[0], now = Date.now()) {
+  ledger.entries = { [item.id]: {
+    status: "watched", trigger: "Review changed pool evidence", reason: "Checked pool identity",
+    decidedAt: new Date(now).toISOString(), evidenceFingerprint: buildYieldCoverageEvidenceFingerprint(item),
+    nextReviewAt: new Date(now + 3600000).toISOString(), expiresAt: new Date(now + 7200000).toISOString(),
+  } };
+}
 const EMPTY_RANKINGS = '{"rankings":[]}';
 // A measured zero supply, and a protocol without a category.
 const freshZeroRow = () => ({ value: '[{"id":"x","slug":"x","circulating":{"peggedUSD":0}}]', updatedAt: Math.floor(Date.now() / 1000) });
@@ -126,6 +136,7 @@ function protocolBasket(project: string, thirdSymbol: string, thirdTvlUsd: numbe
 }
 
 afterEach(() => {
+  ledger.entries = {};
   mockLoadDlStablecoinPools.mockReset();
   mockGetCache.mockReset();
   mockSetCache.mockReset();
@@ -221,7 +232,7 @@ describe("coverage detector pre-cap cohorts", () => {
       "defillama-protocols": JSON.stringify({ protocols: projects.map((slug) => ({ slug, category: "Lending" })) }),
     });
     mockSafetySnapshot();
-    const db = emptyReviewDb();
+    const db = mockD1();
     await runYieldCoverageAudit(db);
     const report = publishedReport();
     expect(report.lendingAllowlistRecommendationCount).toBe(25);
@@ -231,18 +242,18 @@ describe("coverage detector pre-cap cohorts", () => {
     expect(report.queueTotals.totalItemCount).toBe(report.queueTotals.publishedItemCount + report.queueTotals.truncatedItemCount);
     expect(report.queueTotals.byKind["lending-allowlist"]).toBe(25);
     expect(report.queueTotals.byKind["venue-risk-config-missing"]).toBe(25);
-    const dispositionReads = db.getHistory().filter((entry) => entry.sql.includes("yield_coverage_review_dispositions"));
-    const allReadIds = dispositionReads.flatMap((entry) => entry.binds);
-    for (const candidate of candidates.recommendationCandidates) expect(allReadIds).toContain(candidate.id);
-    const suppressed = candidates.recommendationCandidates.find((item) => item.kind === "lending-allowlist")!;
-    const nowSec = Math.floor(Date.now() / 1000);
-    const reviewedDb = mockD1([matchRows("yield_coverage_review_dispositions", [{
-      queue_item_id: suppressed.id, queue_item_kind: suppressed.kind,
-      evidence_fingerprint: buildYieldCoverageEvidenceFingerprint(suppressed), disposition: "watch",
-      evidence: "Reviewed matching source evidence", review_owner: "yield-review",
-      reviewed_at: nowSec - 60, next_review_at: nowSec + 3600, expires_at: nowSec + 7200,
-    }])]);
-    await runYieldCoverageAudit(reviewedDb);
+    expect(db.getHistory()).toEqual([]);
+    const suppressed = candidates.recommendationCandidates.filter((item) => item.kind === "lending-allowlist").at(-1)!;
+    const now = Date.now();
+    watch(suppressed, now);
+    const summary = (ms: number) => applyYieldReviewLedger(candidates, now + ms, 20).summary;
+    expect(summary(-1).suppressedItemCount).toBe(0);
+    expect(summary(3600000).reviewDueCount).toBe(1);
+    expect(summary(7200000).expiredCount).toBe(1);
+    watch({ ...suppressed, project: "different-project" }, now);
+    expect(summary(1000).evidenceChangedCount).toBe(1);
+    watch(suppressed);
+    await runYieldCoverageAudit(db);
     const reviewWrites = mockSetCache.mock.calls.filter((call) => call[1] === "yield-coverage-audit");
     const reviewed = JSON.parse(String(reviewWrites[reviewWrites.length - 1]?.[2]));
     expect(reviewed.queueTotals.suppressedItemCount).toBe(1);
@@ -306,7 +317,7 @@ describe("runYieldCoverageAudit", () => {
     mockNewUsdcLenderPool();
     mockSafetySnapshot();
     mockCaches({ "yield-rankings": EMPTY_RANKINGS, stablecoins: freshZeroRow(), "defillama-protocols": '{"protocols":[]}' });
-    const result = await runYieldCoverageAudit(emptyReviewDb());
+    const result = await runYieldCoverageAudit(mockD1());
     expect(result.status).toBe("ok");
     const report = publishedReport();
     expect(report.intentionalGapIds).toContain("sbold-k3-capital");
@@ -351,7 +362,7 @@ describe("runYieldCoverageAudit", () => {
     });
     mockSafetySnapshot();
 
-    const result = await runYieldCoverageAudit(emptyReviewDb());
+    const result = await runYieldCoverageAudit(mockD1());
     expect(result.status).toBe("ok");
 
     const report = publishedReport() as {
@@ -410,7 +421,7 @@ describe("runYieldCoverageAudit", () => {
     });
     mockSafetySnapshot();
 
-    await runYieldCoverageAudit(emptyReviewDb());
+    await runYieldCoverageAudit(mockD1());
 
     const report = publishedReport() as {
       deadCuratedPins: Array<{ stablecoinId: string; pin: string; coverage: string | null }>;
@@ -475,18 +486,8 @@ describe("runYieldCoverageAudit", () => {
       (item) => item.id === "lending-allowlist:new-lender",
     );
     expect(reviewedItem).toBeDefined();
-    const nowSec = Math.floor(Date.now() / 1_000);
-    const db = mockD1([matchRows("yield_coverage_review_dispositions", reviewedItem ? [{
-      queue_item_id: reviewedItem.id,
-      queue_item_kind: reviewedItem.kind,
-      evidence_fingerprint: buildYieldCoverageEvidenceFingerprint(reviewedItem),
-      disposition: "watch",
-      evidence: "Reviewed protocol category and pool identity.",
-      review_owner: "yield-review",
-      reviewed_at: nowSec - 60,
-      next_review_at: nowSec + 3_600,
-      expires_at: nowSec + 7_200,
-    }] : [])]);
+    watch(reviewedItem!);
+    const db = mockD1();
     const progressUpdates: CronProgressUpdate[] = [];
     const result = await runYieldCoverageAudit(db, undefined, async (update) => {
       progressUpdates.push(update);
@@ -541,7 +542,7 @@ describe("runYieldCoverageAudit", () => {
     mockNewUsdcLenderPool();
     mockCaches({ "defillama-protocols": value, stablecoins: freshZeroRow(), "yield-rankings": EMPTY_RANKINGS });
     mockSafetySnapshot();
-    const result = await runYieldCoverageAudit(emptyReviewDb());
+    const result = await runYieldCoverageAudit(mockD1());
     const report = publishedReport();
     expect(report.protocolCategoryMeta).toMatchObject({
       status, protocolCount: count, categorizedProtocolCount: categorized, highConfidenceCategoryCount: categorized,
@@ -570,7 +571,7 @@ describe("runYieldCoverageAudit", () => {
     mockNewUsdcLenderPool();
     mockCaches({ stablecoins: freshZeroRow(), "defillama-protocols": freshZeroRow(), "yield-rankings": EMPTY_RANKINGS });
     mockSafetySnapshot();
-    const result = await runYieldCoverageAudit(emptyReviewDb());
+    const result = await runYieldCoverageAudit(mockD1());
     const report = publishedReport();
     expect(report.lifecycleReviewDueCount).toBe(count);
     expect(report.reviewDueAdapters).toHaveLength(Math.min(count, 100));
@@ -615,7 +616,7 @@ describe("runYieldCoverageAudit", () => {
     });
     mockSafetySnapshot();
 
-    const result = await runYieldCoverageAudit(mockD1([matchRows("yield_coverage_review_dispositions")]));
+    const result = await runYieldCoverageAudit(mockD1());
 
     expect(result.status).toBe("ok");
     const report = publishedReport() as {

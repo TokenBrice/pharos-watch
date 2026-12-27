@@ -57,7 +57,7 @@ Use the `dependency-coverage-drain` skill monthly and after coverage drops or we
 
 The durable ledger is [`dependency-coverage-reviewed-ledger.json`](../../shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json). It mirrors the v1 reviewed-history envelope of the frozen Safety Score ledger segment `.github/artifacts/safety-score-missing-data-reviewed-ledger/0000.json`: `schemaVersion`, decision-field inventory, allowed decisions and a `decisions` array. Dependency entries add status and explicit dependent/upstream identity. Audit regeneration must not overwrite or prune it.
 
-The ledger retains open seed rows as append-only history alongside subsequent dated review decisions. Derive current queue status from each claim's latest decision, not the seed inventory. Seed rows are an investigation index, not independently verified evidence, and author no edge or weight.
+The ledger retains open seed rows as append-only history alongside subsequent dated review decisions. The audit validates the [ledger schema](../../shared/types/dependency-coverage-review.ts) and selects the latest `reviewedAt` per `claimGroupId`. Dated decisions supersede seeds. The last append breaks same-day ties. JSON `reviewLedger` contains full status counts and current claims with dependent market cap and `edgePresent` for the audited graph (null without an upstream ID). Markdown samples unresolved claims. Graph matches alone never close a claim. Seed rows are an investigation index, not independently verified evidence, and author no edge or weight.
 
 For every actual review, append a dated decision with:
 

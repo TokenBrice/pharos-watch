@@ -84,7 +84,6 @@ function familyFromStrategy(strategy: YieldStrategyDescriptor): FamilyMapping | 
       return { family, sourceKey };
     }
     case "native-pool":
-    case "weighted-pool":
       return { family: "defillama", sourceKey };
     case "variant-pool":
       return { family: "defillama", sourceKey, sourceKeyPattern: strategy.sourceKeyPattern ?? null };
@@ -96,8 +95,6 @@ function familyFromStrategy(strategy: YieldStrategyDescriptor): FamilyMapping | 
       return { family: "price-derived", sourceKey };
     case "intentional-gap":
       return { family: "intentional-gap", sourceKey };
-    case "quarantined":
-      return { family: "onchain", sourceKey, sourceKeyPattern: strategy.sourceKeyPattern ?? null };
   }
 }
 

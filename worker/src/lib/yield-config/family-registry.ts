@@ -1,3 +1,4 @@
+import { YIELD_OPPORTUNITY_EXCLUSIONS } from "./yield-opportunity-exclusions";
 import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { isMorphoNetYieldSourceKey } from "@shared/lib/yield-source-history";
@@ -129,9 +130,23 @@ export type SupplementalFamiliesWithRunner<Runner extends SupplementalFamilyCapa
   [K in SupplementalSourceFamilyKey]: typeof SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[K]["capabilities"]["runner"] extends Runner ? K : never
 }[SupplementalSourceFamilyKey];
 
-export const SUPPLEMENTAL_SOURCE_FAMILY_KEYS = Object.keys(
+const registeredFamilies = Object.keys(
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
 ) as SupplementalSourceFamilyKey[];
+
+// Keep all historical routes recognizable. A pool or asset hold never stops a family.
+const heldProjects = new Set(YIELD_OPPORTUNITY_EXCLUSIONS
+  .filter((hold) => !hold.assetSources && !hold.poolIds)
+  .flatMap((hold) => hold.projects));
+
+export const SUPPLEMENTAL_SOURCE_FAMILY_KEYS = registeredFamilies.filter((family) =>
+  SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family].routes.some((route) => !heldProjects.has(route.venueProtocol)),
+);
+
+export function activeSupplementalFamilies(requested?: readonly SupplementalSourceFamilyKey[]) {
+  return requested?.filter((family) => SUPPLEMENTAL_SOURCE_FAMILY_KEYS.includes(family))
+    ?? SUPPLEMENTAL_SOURCE_FAMILY_KEYS;
+}
 
 /** Price-dependent Aave runs only after the stablecoins producer; siblings keep their existing slots. */
 export const INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS = SUPPLEMENTAL_SOURCE_FAMILY_KEYS.filter(
@@ -197,7 +212,7 @@ const YIELD_SOURCE_KEY_ROUTES: readonly YieldSourceKeyRoute[] = [
     { routeOrder: 6, prefix: "protocol-api:midas-mmev-nav-oracle", venueProtocol: "midas-rwa", chainSegmentIndex: null, family: null },
     { routeOrder: 12, prefix: "onchain:bd-basedollar", venueProtocol: "base-dollar", chainSegmentIndex: null, family: null },
   ].sort((a, b) => a.routeOrder - b.routeOrder).map(({ routeOrder: _routeOrder, ...route }) => route),
-  ...SUPPLEMENTAL_SOURCE_FAMILY_KEYS.flatMap((family) =>
+  ...registeredFamilies.flatMap((family) =>
     SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family].routes.map((route) => ({ ...route, family })),
   ),
 ];

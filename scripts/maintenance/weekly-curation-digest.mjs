@@ -634,7 +634,7 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
     {
       registry: "Yield opportunity exclusions (YIELD_OPPORTUNITY_EXCLUSIONS)",
       ownerSkill: "yield-coverage-audit-drain",
-      entries: YIELD_OPPORTUNITY_EXCLUSIONS.map((entry) => ({
+      entries: YIELD_OPPORTUNITY_EXCLUSIONS.filter((entry) => entry.disposition === "temporary").map((entry) => ({
         id: entry.assetSources ? `${entry.projects[0]}:${entry.assetSources.stablecoinId}` : entry.projects.join(","),
         expiresAt: entry.nextReviewAt,
       })),
