@@ -152,14 +152,16 @@ async function tier1PricingCircuitConditions(
       ? CRON_INTERVALS["sync-fx-rates"]
       : CRON_INTERVALS["sync-stablecoins"];
     const thresholdSec = 2 * cycleSec;
-    const isOpen = record?.state === "open" && record.openedAt != null && record.openedAt <= now;
-    const openAgeSec = isOpen ? now - record.openedAt! : 0;
+    const isDownState = record?.state === "open" || record?.state === "half-open";
+    const outageSince = isDownState ? (record.firstOpenedAt ?? record.openedAt) : null;
+    const isDown = isDownState && outageSince != null && outageSince <= now;
+    const openAgeSec = isDown ? now - outageSince : 0;
     return {
       section: "fx-rates",
       id: `tier1-pricing-circuit-open:${source}`,
-      active: isOpen && openAgeSec >= thresholdSec,
+      active: isDown && openAgeSec >= thresholdSec,
       unknown: false,
-      label: `tier-1 pricing circuit ${source} open for ${Math.floor(openAgeSec / 60)}m (>=2 cycles / ${Math.floor(thresholdSec / 60)}m; ops-only)`,
+      label: `tier-1 pricing circuit ${source} ${record?.state === "half-open" ? "half-open" : "open"} for ${Math.floor(openAgeSec / 60)}m (>=2 cycles / ${Math.floor(thresholdSec / 60)}m; ops-only)`,
     };
   });
 }

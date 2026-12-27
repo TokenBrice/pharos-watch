@@ -241,9 +241,13 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
     const priorReference = sourceState.previousSignals.referenceDivergenceById?.get(meta.id);
     const carriedReferenceDivergence = closureStart != null && priorReference != null
       && priorReference.observedAtSec >= closureStart - REFERENCE_INTRADAY_BUDGET_SEC ? priorReference : undefined;
-    const venueSpreadBps = !scheduled && !hasEntitlement ? undefined
+    const dexPriceAffirmative = dexPrice != null && dexPrice.displayOnly !== true;
+    const venueSpreadBps = !scheduled && !hasEntitlement
+      ? (!dexPriceAffirmative
+        || (dexPrice.aggregateFamilies != null && !hasIndependentDewsVenues(asset, dexPrice))
+        ? null : undefined)
       : !legacyMarketHeld && primaryClock != null && price != null && dexPrice && dexPriceUsd != null
-        && hasIndependentDewsVenues(asset, dexPrice)
+        && dexPriceAffirmative && hasIndependentDewsVenues(asset, dexPrice)
         ? numberValue(deriveDepegSignal(price, dexPriceUsd)?.absBps) : null;
     const pegReferenceUnavailableReason = pegType == null
       ? "peg-type-unavailable"
@@ -288,6 +292,7 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
       referenceAdmission,
       carriedReferenceDivergence,
       venueSpreadBps,
+      ...(dexPrice != null ? { dexPriceAffirmative } : {}),
       pegRateSource,
       pegRateContributorCount,
       dexPriceUsd,

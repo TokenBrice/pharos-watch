@@ -70,6 +70,8 @@ export interface LiquidityHistorySnapshot {
 
 export interface DexPriceSnapshot {
   dexPriceUsd: number;
+  /** True when hydrated only via `displayAggregateObservedAt` (lineage-overlapping/unproven for venue spread). */
+  displayOnly?: boolean;
   independentPrices?: number[];
   aggregateFamilies?: readonly string[];
   independentQuotes?: readonly { price: number; observedAtSec: number }[];

@@ -92,7 +92,7 @@ export type CorePricingYieldProvider =
 
 export interface PricingProviderYieldEntry {
   configured: number;
-  attempted: number;
+  attempted: number | null;
   resolved: number;
   blocked?: boolean;
   blockedStatus?: number | null;
@@ -601,14 +601,19 @@ function buildPricingYieldSummary(input: {
         d.status === 403 ||
         d.status === 451,
     );
-    const diagCandidateSum = diags.reduce((sum, d) => sum + (d.candidateCount ?? 0), 0);
+    const knownCandidateDiags = diags.filter(
+      (d) => typeof d.candidateCount === "number" && Number.isFinite(d.candidateCount) && d.candidateCount >= 0,
+    );
+    const diagAttempted: number | null = knownCandidateDiags.length > 0
+      ? knownCandidateDiags.reduce((sum, d) => sum + d.candidateCount!, 0)
+      : null;
     const diagResolvedSum = diags.reduce((sum, d) => sum + (d.resolvedCount ?? d.matchedCount ?? 0), 0);
     const resolved = Math.max(activeSourceCounts.get(source) ?? 0, diagResolvedSum);
     if (blockedDiag) {
       const suppressed = blockedDiag.endpoint === "binance:environment-ttl";
       return {
         configured,
-        attempted: suppressed ? 0 : Math.max(diagCandidateSum, configured),
+        attempted: suppressed ? 0 : diagAttempted,
         resolved,
         blocked: true,
         ...(blockedDiag.status != null ? { blockedStatus: blockedDiag.status } : {}),
@@ -621,7 +626,7 @@ function buildPricingYieldSummary(input: {
     if (!hasActiveAssets && diags.length === 0 && resolved === 0) {
       return { configured, attempted: 0, resolved: 0, status: "not-run" };
     }
-    const attempted = Math.max(diagCandidateSum, resolved, configured);
+    const attempted = diagAttempted;
     const status: PricingProviderYieldEntry["status"] =
       resolved === 0
         ? "zero"
@@ -639,17 +644,25 @@ function buildPricingYieldSummary(input: {
       d.status === 403 ||
       d.status === 451,
   );
-  const dsCandidateSum = dsDiags.reduce((sum, d) => sum + (d.candidateCount ?? 0), 0);
+  const dsKnownCandidateDiags = dsDiags.filter(
+    (d) => typeof d.candidateCount === "number" && Number.isFinite(d.candidateCount) && d.candidateCount >= 0,
+  );
+  const dsCandidateSum = dsKnownCandidateDiags.reduce((sum, d) => sum + d.candidateCount!, 0);
   const dsResolvedSum = dsDiags.reduce((sum, d) => sum + (d.resolvedCount ?? d.matchedCount ?? 0), 0);
   const dsResolved = Math.max(activeSourceCounts.get("dexscreener-exact") ?? 0, dsResolvedSum);
   const dsLoaded = input.priceObservationEffectiveness?.loadedObservationCount ?? 0;
   const dsEligible = input.priceObservationEffectiveness?.eligibleObservationCount ?? 0;
   const dsRan = dsDiags.length > 0 || dsResolved > 0 || dsLoaded > 0 || dsEligible > 0;
   const dsConfigured = Math.max(dsCandidateSum, dsLoaded, dsResolved);
+  const dsAttempted: number | null = dsKnownCandidateDiags.length > 0
+    ? dsCandidateSum
+    : dsLoaded > 0
+      ? dsLoaded
+      : null;
   const dsEntry: PricingProviderYieldEntry = dsBlockedDiag
     ? {
         configured: dsConfigured,
-        attempted: dsCandidateSum,
+        attempted: dsKnownCandidateDiags.length > 0 ? dsCandidateSum : null,
         resolved: dsResolved,
         blocked: true,
         ...(dsBlockedDiag.status != null ? { blockedStatus: dsBlockedDiag.status } : {}),
@@ -659,7 +672,7 @@ function buildPricingYieldSummary(input: {
       ? { configured: 0, attempted: 0, resolved: 0, status: "not-run" }
       : {
           configured: dsConfigured,
-          attempted: Math.max(dsCandidateSum, dsLoaded, dsResolved),
+          attempted: dsAttempted,
           resolved: dsResolved,
           status:
             dsResolved > 0
