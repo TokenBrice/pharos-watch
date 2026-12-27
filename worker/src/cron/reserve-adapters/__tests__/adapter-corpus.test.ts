@@ -20,6 +20,8 @@ import { UNDATED_INDEX_REPORT_CANDIDATE_WARNING_CODE } from "../independent-assu
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { NEWER_UNREVIEWED_REPORT_WARNING_CODE } from "../../../lib/live-reserves/store-shared";
 import m0SolanaCapture from "./fixtures/m0-solana-local-2026-10-21.json";
+// Load Hylo before fake timers can drain ahead of its first 503 retry.
+import "../hylo-solana";
 // Keep numeric-contract source ownership explicit alongside registered replay.
 import "../custody-inventory";
 import "../liquity-v1";
@@ -475,35 +477,22 @@ describe("adapter corpus replay", () => {
       await vi.runAllTimersAsync();
       const run = await runPromise;
 
-      if (drift.outcome === "error") {
-        expect(run.status, `${key}: ${drift.label} published a snapshot instead of failing`).toBe("error");
-        if (corpusCase.expected && run.status === "error") {
+      const context = `${key}: ${drift.label}`;
+      expect(run.status, context).toBe(drift.outcome === "error" ? "error" : "ok");
+      if (run.status === "error") {
+        if (corpusCase.expected) {
           expect(run.error).toBeInstanceOf(Error);
           if (drift.error) expect(run.error).toHaveProperty("message", expect.stringMatching(drift.error));
         }
         return;
       }
 
-      if (drift.outcome === "info") {
-        expect(run.status, `${key}: ${drift.label} threw; the corpus expects an informational publication`).toBe("ok");
-        if (run.status !== "ok") return;
-        const warnings = [...(run.value.result.warnings ?? []), ...run.value.report.warnings];
-        expect(
-          warnings.map((warning) => warning.code),
-          `${key}: ${drift.label} published without naming the omitted optional feed`,
-        ).toContain(drift.warningCode);
-        expect(warnings.find((warning) => warning.code === drift.warningCode)?.effect).toBe("info");
-        return;
-      }
-
-      expect(run.status, `${key}: ${drift.label} threw; the corpus expects a degraded publication`).toBe("ok");
-      if (run.status !== "ok") return;
       const warnings = [...(run.value.result.warnings ?? []), ...run.value.report.warnings];
-      const degrading = warnings.filter((warning) => warning.effect === "degraded" || warning.effect === "fatal");
-      expect(
-        degrading.map((warning) => warning.code),
-        `${key}: ${drift.label} published silently — no degraded warning`,
-      ).not.toEqual([]);
+      if (drift.outcome === "info") {
+        expect(warnings.find(({ code }) => code === drift.warningCode), context).toMatchObject({ effect: "info" });
+      } else {
+        expect(warnings.some(({ effect }) => effect === "degraded" || effect === "fatal"), context).toBe(true);
+      }
     } finally {
       vi.useRealTimers();
     }
