@@ -25,14 +25,9 @@ import type {
   YieldRankChangeAttribution,
   YieldSourceRole,
 } from "@shared/types/yield";
-import type { YieldRankingSummary } from "@shared/types/yield-summary";
-import type { YieldWorkbenchRanking } from "@/lib/yield-row-types";
+import { isYieldRankingSummary, type YieldWorkbenchRanking } from "@/lib/yield-row-types";
 
-export type { YieldWorkbenchRanking } from "@/lib/yield-row-types";
-
-export function isYieldRankingSummary(row: YieldWorkbenchRanking): row is YieldRankingSummary {
-  return "alternateSourceCount" in row;
-}
+export { isYieldRankingSummary, type YieldWorkbenchRanking } from "@/lib/yield-row-types";
 
 export function getYieldAlternateSourceCount(row: YieldWorkbenchRanking): number {
   return isYieldRankingSummary(row) ? row.alternateSourceCount : row.altSources.length;

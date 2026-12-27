@@ -1,6 +1,6 @@
 "use client";
 
-import { useLiveYieldRankings } from "@/hooks/use-yield-source-clock";
+import { useLiveYieldRankings } from "@/hooks/use-live-yield-rankings";
 import { useEffect, useMemo } from "react";
 import {
   useDexLiquidityTable,

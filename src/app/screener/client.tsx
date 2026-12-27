@@ -1,6 +1,6 @@
 "use client";
 
-import { useLiveYieldRankings } from "@/hooks/use-yield-source-clock";
+import { useLiveYieldRankings } from "@/hooks/use-live-yield-rankings";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { resolveCurrentDeviationBps } from "@/lib/current-peg";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";

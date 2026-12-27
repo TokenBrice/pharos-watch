@@ -30,3 +30,12 @@ export function getYieldHistorySampleAt(
     ? sourceObservedAt ?? fallbackRecordedAt
     : fallbackRecordedAt;
 }
+
+/**
+ * Pendle and Beefy publish no observation time for a quote (yield v8.76), so
+ * only the time Pharos received the quote can bound its age.
+ */
+export function isClocklessProviderSource(sourceKey: string | null | undefined): boolean {
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  return baseKey?.startsWith("protocol-api:pendle:") === true || baseKey?.startsWith("protocol-api:beefy:") === true;
+}
