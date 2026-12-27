@@ -16,7 +16,7 @@ import { getCirculatingRawOrNull, getUsdMarketCapBaselineOrNull } from "@shared/
 import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { StablecoinDataSchema } from "@shared/types/supply";
-import { dedupeCanonicalAssets, deriveExactParListNativeQuantities, fillMissingSupplyHistory } from "../phase-helpers";
+import { dedupeCanonicalAssets, deriveExactParListNativeQuantities, fillMissingSupplyHistory as fillHistory } from "../phase-helpers";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { fetchFiatCoinGeckoTokens, FIAT_CG_METAS } from "../supplemental-assets/fiat-cg";
 import * as supplementalPrices from "../supplemental-assets/shared";
@@ -349,7 +349,7 @@ describe("stablecoin intake admission", () => {
     }) });
     const result = await mainIntake(db, now);
     const asset = result.assets.find((row) => row.id === id)!;
-    await fillMissingSupplyHistory(db, [asset]);
+    await fillHistory(db, [asset]);
     const published = publish(asset, now);
     expect(published.supplyObservedAt).toBe(ageSec === 60 ? now - 60 : undefined);
     expect(published.supplyChangeBaselines).toEqual(ageSec === 60
@@ -375,7 +375,7 @@ describe("stablecoin intake admission", () => {
     const multiplePegs = { ...asset, circulating: { peggedUSD: 95, peggedEUR: 5 } };
     for (const [row, expected] of [[asset, [99, 95, 85]], [rejected, [null, 95, null]],
       [multiplePegs, [null, null, null]]] as const) {
-      expect(await fillMissingSupplyHistory(db, [row])).toBe(expected.filter(x => x != null).length);
+      expect(await fillHistory(db, [row])).toBe(expected.filter(x => x != null).length);
       expect((["day", "week", "month"] as const).map(window => getUsdMarketCapBaselineOrNull(row, window))).toEqual(expected);
     }
     expect(asset.supplyChangeBaselines).toBeUndefined();
@@ -384,7 +384,7 @@ describe("stablecoin intake admission", () => {
     sqlite.prepare("UPDATE supply_history SET circulating_native = 99, supply_provenance = ? WHERE snapshot_date = ?")
       .run(historyProvenance("defillama", dayAt), bucketUnixSecondsToUtcDay(dayAt));
     const dated = { ...asset, circulatingPrevDay: null, supplyObservedAt: now, supplyChangeBaselines: { day: null } };
-    expect(await fillMissingSupplyHistory(db, [dated])).toBe(0);
+    expect(await fillHistory(db, [dated])).toBe(0);
     expect(getUsdMarketCapBaselineOrNull(dated, "day")).toBeNull();
     expect(dated.circulatingPrevDay).toBeNull();
   });
@@ -399,13 +399,13 @@ describe("stablecoin intake admission", () => {
       const stockAt = now - days * DAY_SECONDS;
       seedClose(asset.id, "onchain-total-supply", stockAt, 100, { native: 100, price: 1, valuedAt: stockAt - DAY_SECONDS });
     }
-    await fillMissingSupplyHistory(db, [asset]);
+    await fillHistory(db, [asset]);
     expect(asset.supplyChangeBaselines).toEqual({ day: null, week: null, month: null });
 
     const weekAt = now - 7 * DAY_SECONDS;
     sqlite.prepare("UPDATE supply_history SET valuation_observed_at_sec = ? WHERE stablecoin_id = ? AND snapshot_date = ?")
       .run(weekAt, asset.id, bucketUnixSecondsToUtcDay(weekAt));
-    await fillMissingSupplyHistory(db, [asset]);
+    await fillHistory(db, [asset]);
     expect(asset.supplyChangeBaselines).toEqual({ day: null, week: {
       observedAt: weekAt, circulatingUsd: 100, circulatingNative: 100,
     }, month: null });
@@ -424,7 +424,7 @@ describe("stablecoin intake admission", () => {
       supplyObservedAt: now, circulating: { peggedGOLD: 3_300_000_000 }, circulatingNative: null });
     const weekAt = now - 7 * DAY_SECONDS;
     seedClose(asset.id, asset.supplySource, weekAt, 3_000_000_000, { native: 1_000_000 });
-    await fillMissingSupplyHistory(db, [asset]);
+    await fillHistory(db, [asset]);
     expect(asset.supplyChangeBaselines?.week).toEqual({
       observedAt: weekAt, circulatingUsd: 3_000_000_000, circulatingNative: null,
     });
@@ -445,7 +445,7 @@ describe("stablecoin intake admission", () => {
       native: 98_000_000 / 0.999, price: 0.999, valuedAt: source === "defillama" ? null : weekAt,
     });
 
-    await fillMissingSupplyHistory(db, [asset]);
+    await fillHistory(db, [asset]);
     const wire = publish(asset, now);
     expect(wire.supplyChangeBaselines?.week).toEqual(comparable
       ? { observedAt: weekAt, circulatingUsd: 98_000_000, circulatingNative: null } : null);
@@ -461,7 +461,7 @@ describe("stablecoin intake admission", () => {
       valuationPriceUsd: 1, valuationObservedAtSec: null });
     const weekAt = now - 7 * DAY_SECONDS;
     seedClose(asset.id, asset.supplySource, weekAt, 98_000_000, { native: 100_000_000, price: 0.98, valuedAt: weekAt });
-    await fillMissingSupplyHistory(db, [asset]);
+    await fillHistory(db, [asset]);
     expect(getUsdMarketCapBaselineOrNull(asset, "week")).toBeNull();
     expect(asset.circulatingNative).toBe(100_000_000);
     expect(getCirculatingRawOrNull(asset)).toBe(100_000_000);
@@ -482,26 +482,26 @@ describe("stablecoin intake admission", () => {
       circulating: { x: 503 }, circulatingPrevDay: { x: 513 }, circulatingPrevWeek: { x: 512 }, circulatingPrevMonth: { x: 511 } });
     const windows = ["day", "week", "month"] as const;
     const rows = [list(), list("unhistoried"), list("usd", "peggedUSD")];
-    await fillMissingSupplyHistory(db, rows);
+    await fillHistory(db, rows);
     expect(rows.map((row) => row.supplyChangeBaselines)).toEqual([{ week: null, month: null }, {}, { week: null, month: null }]);
     expect(rows.flatMap((row) => windows.map((window) => getUsdMarketCapBaselineOrNull(row, window))))
       .toEqual([514, null, null, null, null, null, 513, null, null]);
     sqlite.prepare("UPDATE supply_history SET supply_provenance = ?").run(listed);
     const complete = list();
-    expect(await fillMissingSupplyHistory(db, [complete])).toBe(3);
+    expect(await fillHistory(db, [complete])).toBe(3);
     expect(complete.supplyChangeBaselines).toBeUndefined();
     expect(windows.map((window) => getUsdMarketCapBaselineOrNull(complete, window))).toEqual([514, 519, 480]);
-    expect(await fillMissingSupplyHistory(db, [complete])).toBe(0);
+    expect(await fillHistory(db, [complete])).toBe(0);
 
     // A USD coin's reviewed missing chain is in neither the provider's history nor our closes from before it started.
     const started = USDM_START + 2 * DAY_SECONDS;
     vi.mocked(Date.now).mockReturnValue(started * 1000);
     for (const days of [1, 7]) insert.run("cusd-celo", bucketUnixSecondsToUtcDay(started) - days * DAY_SECONDS, 514, listed);
     const usdm = list("cusd-celo", "peggedUSD");
-    await fillMissingSupplyHistory(db, [usdm]);
+    await fillHistory(db, [usdm]);
     expect(windows.map((window) => getUsdMarketCapBaselineOrNull(usdm, window))).toEqual([514, null, null]);
     sqlite.prepare("UPDATE supply_history SET supply_provenance = NULL").run();
-    await fillMissingSupplyHistory(db, [Object.assign(usdm, list("cusd-celo", "peggedUSD"), { supplyChangeBaselines: undefined })]);
+    await fillHistory(db, [Object.assign(usdm, list("cusd-celo", "peggedUSD"), { supplyChangeBaselines: undefined })]);
     expect(getUsdMarketCapBaselineOrNull(usdm, "day")).toBeNull();
   });
 
@@ -513,7 +513,7 @@ describe("stablecoin intake admission", () => {
     seedClose(asset.id, "defillama", week, 95);
     const withheld = { ...asset, supplyChangeBaselines: {} };
     for (let attempt = 0; attempt < 2; attempt++) {
-      await fillMissingSupplyHistory(db, [asset, withheld]);
+      await fillHistory(db, [asset, withheld]);
       expect(asset.supplyChangeBaselines?.week).toBeNull();
       expect(withheld.supplyChangeBaselines).toEqual({});
     }
@@ -747,7 +747,7 @@ describe("stablecoin intake admission", () => {
       supplyObservedAt: 1795307351, circulating: { peggedGOLD: 3_090_000_000 },
       circulatingNative: 751_000, valuationPriceUsd: 4114.51, valuationObservedAtSec: 1795308315,
     });
-    await fillMissingSupplyHistory(db, [nov22], undefined, nov22Now);
+    await fillHistory(db, [nov22], undefined, nov22Now);
     expect(nov22.supplyChangeBaselines?.day).toEqual({ observedAt: 1795219031, circulatingUsd: 3_080_000_000, circulatingNative: 750_000 });
 
     const nov27Now = Date.parse("2026-11-27T12:00:00Z") / 1000;
@@ -757,7 +757,7 @@ describe("stablecoin intake admission", () => {
       supplyObservedAt: nov27Now - 900, circulating: { peggedGOLD: 3_100_000_000 },
       circulatingNative: 752_000, valuationPriceUsd: 4122.34, valuationObservedAtSec: nov27Now - 60,
     });
-    await fillMissingSupplyHistory(db, [nov27], undefined, nov27Now);
+    await fillHistory(db, [nov27], undefined, nov27Now);
     expect(nov27.supplyChangeBaselines?.week).toEqual({ observedAt: 1795131863, circulatingUsd: 3_072_000_000, circulatingNative: 749_423.56 });
   });
 });

@@ -13,7 +13,7 @@ import {
   SafetyScoreV9DeploymentSupplyCensusSchema,
 } from "@shared/types/safety-score-v9-deployment-supply-census";
 import { REVIEWED_DEPLOYMENT_CATALOG } from "../../test-helpers/reviewed-deployment-catalog.test-support";
-import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
+import type { ReportCardsFixedInput as FixedInput } from "../report-cards-fixed-input";
 import { adaptBridgeReview } from "../safety-score-v9/extension-bridge";
 import {
   type V9ExtensionRegistryMeta,
@@ -38,8 +38,8 @@ function supplyRoute(routeId: string, chainId: string, contractAddress: string, 
   return { routeId, chainId, contractAddress, currentSupplyUsd };
 }
 
-function fixedInputStub(chainCirculating: Record<string, { current: number }>): ReportCardsFixedInput {
-  return { chainCirculatingById: { alpha: chainCirculating } } as unknown as ReportCardsFixedInput;
+function fixedInputStub(chainCirculating: Record<string, { current: number }>): FixedInput {
+  return { chainCirculatingById: { alpha: chainCirculating } } as unknown as FixedInput;
 }
 
 type BridgeRoutes = NonNullable<BridgeRouteRiskProfile["routes"]>;
@@ -86,14 +86,14 @@ function deploymentPacketInput(
   assetId: string,
   deployments: ReturnType<typeof supplyRoute>[],
   chainRows: Record<string, { current: number }> = {},
-): ReportCardsFixedInput {
+): FixedInput {
   return {
     chainCirculatingById: { [assetId]: chainRows },
     safetyScoreV9SupplyAttributionById: { [assetId]: { model: "reviewed-deployment-unit-partition-v1", deployments } },
-  } as unknown as ReportCardsFixedInput;
+  } as unknown as FixedInput;
 }
 
-function xautGroupInput(groupUsd: number, routeIds: string[]): ReportCardsFixedInput {
+function xautGroupInput(groupUsd: number, routeIds: string[]): FixedInput {
   return {
     chainCirculatingById: { "xaut-tether": {} },
     safetyScoreV9SupplyAttributionById: {
@@ -107,7 +107,7 @@ function xautGroupInput(groupUsd: number, routeIds: string[]): ReportCardsFixedI
         },
       },
     },
-  } as unknown as ReportCardsFixedInput;
+  } as unknown as FixedInput;
 }
 
 function adaptAlpha(
@@ -135,9 +135,9 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
       activeAssetIds: ["alpha"], aggregateCirculatingById: {},
       chainCirculatingById: { alpha: { Ethereum: { current: 60 }, "Future Network": { current: 40 } } },
       supplyAttributionJournalById: {},
-    } as unknown as ReportCardsFixedInput;
-    const withPatch = (patch: Record<string, unknown>) => ({ ...base, ...patch }) as unknown as ReportCardsFixedInput;
-    const diagnose = (fixedInput: ReportCardsFixedInput, bridgeObservationState: "missing" | "stale" | "bounded-unknown" | "known", chainInputStale = false) =>
+    } as unknown as FixedInput;
+    const withPatch = (patch: Record<string, unknown>) => ({ ...base, ...patch }) as unknown as FixedInput;
+    const diagnose = (fixedInput: FixedInput, bridgeObservationState: "missing" | "stale" | "bounded-unknown" | "known", chainInputStale = false) =>
       diagnoseSafetyScoreV9NullSupplyReviewOutcome({ fixedInput, assetId: fixedInput.activeAssetIds[0]!, bridgeObservationState, reviewRouteCount: 2, chainInputStale });
     const ambiguous = { state: "ambiguous-route-join", responsibility: "integration-missing" };
     const noRows = { chainRowCount: 0, canonicalizationFailureCount: 0, reviewRouteCount: 2, attributionRejectionCode: null };
@@ -175,14 +175,14 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
       ...missingGeneration,
       ...deploymentPacketInput("wm-m0", [supplyRoute(`ethereum:${address}`, "ethereum", address, 100)]),
       supplyAttributionJournalById: { "wm-m0": [{ completedAtSec: 9_900, admissionCode: "supply-attribution.admission.accepted" }] },
-    } as unknown as ReportCardsFixedInput, "bounded-unknown")).toMatchObject({
+    } as unknown as FixedInput, "bounded-unknown")).toMatchObject({
       ...ambiguous, attributionRejectionCode: null,
     });
 
     const wmRejected = (admissionCode: string, rejectionCode: string) => ({
       ...missingGeneration,
       supplyAttributionJournalById: { "wm-m0": [{ completedAtSec: 9_900, admissionCode, rejectionCode }] },
-    }) as unknown as ReportCardsFixedInput;
+    }) as unknown as FixedInput;
     expect(diagnose(wmRejected("supply-attribution.admission.rejected-upstream", "chain-rpc-unavailable"), "bounded-unknown")).toEqual({
       state: "attribution-rpc-rejection", responsibility: "producer-failed",
       ...noRows, attributionRejectionCode: "chain-rpc-unavailable",
@@ -289,7 +289,7 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
         "syzusd-yuzu": { circulating: { peggedUSD: 48_488_933 } },
         "yzusd-yuzu": { circulating: { peggedUSD: 45_340_688.25 } },
       },
-    } as unknown as ReportCardsFixedInput;
+    } as unknown as FixedInput;
     expect(safetyScoreV9ChainRows(fixedInput, "syzusd-yuzu")).toEqual({});
     expect(buildSupplyReview(fixedInput, "syzusd-yuzu", syzusdRiskReview.bridgeRouteRisk as BridgeRouteRiskProfile)!.unknownRouteSupplyShare).toBe(1);
   });
@@ -445,7 +445,7 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
       chainCirculatingById: { "xaut-tether": {} },
       aggregateCirculatingById: { "xaut-tether": { circulating: { peggedGOLD: aggregateSupplyUsd }, observedAtSec: 1_774_000_000 } },
       safetyScoreV9SupplyAttributionById: { "xaut-tether": partition! },
-    } as unknown as ReportCardsFixedInput;
+    } as unknown as FixedInput;
     const review = buildSupplyReview(fixedInput, "xaut-tether", xautProfile)!;
     expect(review.selectedBridgeRoutes).toHaveLength(2);
     expect(review.selectedBridgeRoutes).toContainEqual(expect.objectContaining({
@@ -483,7 +483,7 @@ describe("buildSafetyScoreV9SupplyAdmission review", () => {
     Object.assign(member, { reviewDisposition: "retired", retiredReason: "Retired member route for pooled lapse parity", scope: "unknown", routeClass: "unknown", issuanceModel: "unknown", semantics: "unknown", riskTier: "opaque-or-unknown" });
     delete member.observedAt;
     delete member.sources;
-    const input = { ...xautGroupInput(4.85, xautGroupRouteIds()), clockSec } as unknown as ReportCardsFixedInput;
+    const input = { ...xautGroupInput(4.85, xautGroupRouteIds()), clockSec } as unknown as FixedInput;
     const review = buildSupplyReview(input, "xaut-tether", retired)!;
     expect(review.selectedBridgeRoutes.find((r) => r.deploymentRouteKey === XAUT_GROUP_KEY)?.supplyShare).toBeCloseTo(0.0485, 8);
     const adapted = adaptBridgeReview({ id: "xaut-tether", bridgeRouteRisk: retired } as unknown as V9ExtensionRegistryMeta, review, 2, new ReviewEvidenceBuilder("xaut-tether", clockSec), clockSec);
@@ -508,10 +508,10 @@ describe("provider-origin HyperEVM supply identity", () => {
     ["usdp-parallel", "0xbe65f0f410a72bec163dc65d46c83699e957d588"],
   ] as const;
 
-  const input = (assetId: string, label = "Hyperliquid L1"): ReportCardsFixedInput => ({
+  const input = (assetId: string, label = "Hyperliquid L1"): FixedInput => ({
     chainCirculatingById: { [assetId]: { Ethereum: { current: 80 }, [label]: { current: 20 } } },
     safetyScoreV9SupplyAttributionById: {},
-  } as unknown as ReportCardsFixedInput);
+  } as unknown as FixedInput);
 
   const canonicalRoute = (id: string): BridgeRoutes[number] => ({
     ...ETH_ROUTE, id, routeClass: "canonical", issuanceModel: "bridge-representation",
@@ -568,12 +568,12 @@ describe("curated native single-route supply attribution", () => {
   const XDAI_ROUTE_ID = "gnosis:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d";
   const XDAI_AGGREGATE_USD = 56_937_503.6252543;
 
-  const xdaiFixedInput = (overrides: { chainRows?: Record<string, { current: number }>; aggregate?: Record<string, unknown> | null } = {}): ReportCardsFixedInput => ({
+  const xdaiFixedInput = (overrides: { chainRows?: Record<string, { current: number }>; aggregate?: Record<string, unknown> | null } = {}): FixedInput => ({
     chainCirculatingById: { "xdai-gnosis": overrides.chainRows ?? {} },
     aggregateCirculatingById: {
       "xdai-gnosis": overrides.aggregate === undefined ? { circulating: { peggedUSD: XDAI_AGGREGATE_USD }, observedAtSec: null } : overrides.aggregate,
     },
-  } as unknown as ReportCardsFixedInput);
+  } as unknown as FixedInput);
 
   const xdaiReview = (overrides?: Parameters<typeof xdaiFixedInput>[0], prof = XDAI_PROFILE) =>
     buildSupplyReview(xdaiFixedInput(overrides), "xdai-gnosis", prof);
@@ -627,7 +627,7 @@ describe("curated native single-route supply attribution", () => {
     const fixedInput = {
       chainCirculatingById: { alpha: {} },
       aggregateCirculatingById: { alpha: { circulating: { peggedUSD: XDAI_AGGREGATE_USD }, observedAtSec: null } },
-    } as unknown as ReportCardsFixedInput;
+    } as unknown as FixedInput;
     expect(buildSupplyReview(fixedInput, "alpha", XDAI_PROFILE)).toBeNull();
   });
 });
@@ -718,7 +718,7 @@ describe("escrow and unmatched-supply evidence log citations (#1683)", () => {
       safetyScoreV9DeploymentSupplyCensusBinding: SafetyScoreV9DeploymentSupplyCensusBindingSchema.parse({
         generationId: "g", registryFingerprint: capture.registryFingerprint, sourceBaseInputGenerationId: capture.baseInputGenerationId,
       }),
-    } as unknown as ReportCardsFixedInput;
+    } as unknown as FixedInput;
     const admission = buildSafetyScoreV9SupplyAdmission(fixedInput, "alpha", bridgeRouteRisk);
     const review = admission.review!;
     const adapted = adaptAlpha(bridgeRouteRisk, review, clockSec, chainRows, { contracts }, 3, admission.censusDiagnostics);

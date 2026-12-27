@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoLabel, expectRole } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { DepegResolverModule } from "@/components/depeg/depeg-resolver-module";
@@ -260,7 +261,7 @@ describe("DepegResolverModule", () => {
     expect(gt("Terminal evidence fired for this break.")).toBeTruthy();
     expect(gt(/Hard evidence that this break may not recover/)).toBeTruthy();
     expect(qt("DDR does not expect this depeg to recover.")).toBeNull();
-    expect(screen.getByRole("img", { name: /verdict Terminal evidence; may not recover/ })).toBeTruthy();
+    expectRole("img", { name: /verdict Terminal evidence; may not recover/ });
   });
 
   it("renders the fired terminal kill signal inline", () => {
@@ -306,7 +307,7 @@ describe("DepegResolverModule", () => {
     expect(gt("5h–9d")).toBeTruthy();
     expect(gt("<5%")).toBeTruthy();
     expect(gt("~3d (5h-9d)")).toBeTruthy();
-    expect(screen.getByRole("img", { name: /half of comparable incidents recovered within about 3d after lock/ })).toBeTruthy();
+    expectRole("img", { name: /half of comparable incidents recovered within about 3d after lock/ });
   });
 
   it("renders a pending lock without a forecast verdict", () => {
@@ -353,7 +354,7 @@ describe("DepegResolverModule", () => {
     renderResolver({ rows: [predRow({ ageSec: 86_400, currentDeviationBps: -250, duration: activeDuration() }, { ageSec: 90_000, peakDeviationBps: -320, currentDeviationBps: -180, updatedAt: 90_000 })] });
     expect(screen.getAllByText("Prediction frozen").length).toBeGreaterThan(0);
     for (const t of ["anchored duration", "~2h (1h-3h)", "From lock", "98.20% of peg", "-180 bps", "Live incident", "on time"]) expect(gt(t)).toBeTruthy();
-    expect(screen.getByRole("img", { name: /lock deviation -250 bps/i })).toBeTruthy();
+    expectRole("img", { name: /lock deviation -250 bps/i });
     expect(qt("97.50% of peg")).toBeNull();
     expect(qt("Projected")).toBeNull();
   });
@@ -398,11 +399,11 @@ describe("StablecoinDepegResolverRows", () => {
   it("filters rows to the requested stablecoin, shows live peak floor, and hides on non-stale degradation", () => {
     const { re } = renderCoinRows({ rows: [row] }, "usdc-circle");
     expect(qt("Stress signals")).toBeNull();
-    expect(screen.queryByLabelText(/Depeg Duration Resolver/)).toBeNull();
+    expectNoLabel(/Depeg Duration Resolver/);
 
     re({ rows: [predRow({ stablecoinId: "usdc-circle", symbol: "USDC", eventId: 2 }), row] });
     expect(screen.getAllByLabelText(/Depeg Duration Resolver for /)).toHaveLength(1);
-    expect(screen.getByLabelText("Depeg Duration Resolver for LUSD")).toBeTruthy();
+    expectLabel("Depeg Duration Resolver for LUSD");
     expect(qt("USDC")).toBeNull();
 
     const observedAt = Date.parse("2026-11-24T13:15:00Z") / 1000;
@@ -412,7 +413,7 @@ describe("StablecoinDepegResolverRows", () => {
     expect(liveFacts?.textContent).toContain("Now -742 bps (as of 2026-11-24 13:15 UTC)");
 
     re({ _meta: degMeta("missing-cache"), rows: [row] });
-    expect(screen.queryByLabelText(/Depeg Duration Resolver/)).toBeNull();
+    expectNoLabel(/Depeg Duration Resolver/);
     expect(qt(/Stress signals|Resolver snapshot is stale/)).toBeNull();
   });
 

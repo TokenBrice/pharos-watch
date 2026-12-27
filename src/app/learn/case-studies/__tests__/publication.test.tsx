@@ -3,7 +3,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { expectText, cleanupFrontendTest } from "@/test-utils/frontend";
 import { CASE_STUDY_LIST, CASE_STUDY_OUTCOME_COUNTS } from "@/lib/case-studies";
 import { MECHANISM_ARCHETYPE_LABELS } from "@shared/lib/classification";
 import type { CaseStudy } from "@shared/types/editorial-content";
@@ -232,7 +232,7 @@ describe("case-study sharing and interactive surfaces", () => {
       />,
     );
 
-    expect(screen.getByText(/reflexive-collapse primers above/i)).toBeTruthy();
+    expectText(/reflexive-collapse primers above/i);
 
     const sortGroup = screen.getByRole("group", { name: "Sort case studies" });
     fireEvent.click(within(sortGroup).getByRole("button", { name: "Deepest depeg" }));
@@ -249,7 +249,7 @@ describe("case-study sharing and interactive surfaces", () => {
         name: (accessibleName) => accessibleName.includes(MECHANISM_ARCHETYPE_LABELS["fiat-cash"]),
       }),
     );
-    expect(screen.getByText(/No archive case studies match these filters/i)).toBeTruthy();
+    expectText(/No archive case studies match these filters/i);
 
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);

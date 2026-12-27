@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoLabel, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { YieldHistoryPoint } from "@shared/types/yield-evidence-schemas";
@@ -70,8 +71,8 @@ describe("YieldHistoryChart", () => {
     render(<RequestedSourceChart />);
     expect(screen.getByRole("status").textContent).toContain("Yield history could not be loaded right now.");
     // No stacked per-source alerts and no empty chart frame beside it.
-    expect(screen.queryByLabelText("Primary history status")).toBeNull();
-    expect(screen.queryByText("Unable to load requested yield history")).toBeNull();
+    expectNoLabel("Primary history status");
+    expectNoText("Unable to load requested yield history");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(retry).toHaveBeenCalledTimes(2);
   });
@@ -98,7 +99,7 @@ describe("YieldHistoryChart", () => {
         };
       });
       render(<RequestedSourceChart />);
-      expect(screen.getByRole("figure")).toBeTruthy();
+      expectRole("figure");
       const status = screen.getByLabelText(`${state === "primary-error" ? "Primary" : "Alternate"} history status`);
       if (state === "loading") expect(within(status).getByText("Loading history")).toBeTruthy();
       else if (state === "stale") expect(within(status).getByText("Showing an older snapshot")).toBeTruthy();
@@ -106,8 +107,8 @@ describe("YieldHistoryChart", () => {
       // observations are operator signal (ADR-42).
       else if (["retained-error", "warning", "header-warning", "degraded"].includes(state)) {
         expect(status.textContent).toBe("");
-        expect(screen.queryByText("Source history incomplete")).toBeNull();
-        expect(screen.queryByText("Response is stale")).toBeNull();
+        expectNoText("Source history incomplete");
+        expectNoText("Response is stale");
       } else {
         expect(within(status).getByRole("status")).toBeTruthy();
         fireEvent.click(within(status).getByRole("button", { name: "Retry" }));
@@ -131,7 +132,7 @@ describe("YieldHistoryChart", () => {
     expect(screen.getByText(identities[0].label).parentElement?.textContent).toContain(primaryApy === null ? "Unavailable" : "5.00%");
     expect(screen.getByText(identities[1].label).parentElement?.textContent).toContain("9.00%");
     expect(screen.getByText("Other").parentElement?.textContent).toContain("Unavailable");
-    if (primaryApy === null) expect(screen.queryByText("Primary source")).toBeNull();
+    if (primaryApy === null) expectNoText("Primary source");
   });
 
   it("suppresses safety-unrated warning runs and tooltip entries for tokenized funds", () => {
@@ -144,7 +145,7 @@ describe("YieldHistoryChart", () => {
     expect(deriveWarningRuns([point], true)).toEqual([]);
     render(<YieldHistoryTooltip active label={point.date} payload={[{ dataKey: "apy", payload: point }]}
       showBreakdown={false} compact={false} tokenizedFund />);
-    expect(screen.queryByText(/Safety unrated/i)).toBeNull();
+    expectNoText(/Safety unrated/i);
   });
 
   it("joins reference labels that would print over each other, stating a shared off-scale note once", () => {
@@ -197,7 +198,7 @@ describe("YieldHistoryChart", () => {
     expect(screen.queryByTestId("pys-sparkline")).toBeNull();
     fireEvent.click(screen.getByLabelText("Show APY and PYS breakdown detail"));
     expect(screen.getByTestId("pys-sparkline")).toBeTruthy();
-    expect(screen.getByText(/PYS 89 \(\+29\)/)).toBeTruthy();
+    expectText(/PYS 89 \(\+29\)/);
   });
 
   it("names the canonical series and plots all requested overlays (F6, E19)", () => {
@@ -246,8 +247,8 @@ describe("YieldHistoryChart", () => {
     rerender({ source: "current" });
     expect(result.current.chartData.map((point) => point.apy)).toEqual([4]);
     render(<YieldHistoryChart {...props} />);
-    expect(screen.getByText(/Selected source over time.*headline 30d APY/)).toBeTruthy();
-    expect(screen.queryByText(/Median of tracked yields/)).toBeNull();
+    expectText(/Selected source over time.*headline 30d APY/);
+    expectNoText(/Median of tracked yields/);
   });
 
   it("preserves publication-cadence gaps and alternate-only timestamps", () => {
@@ -303,8 +304,8 @@ describe("YieldHistoryChart", () => {
       { kind: "warning", start: point.date + 3 * hour, end: point.date + 3 * hour },
     ]);
     render(<YieldHistoryTooltip active label={point.date} payload={[{ dataKey: "apy", payload: point }]} showBreakdown={false} compact={false} />);
-    expect(screen.getByText("Warnings unreadable")).toBeTruthy();
-    expect(screen.queryByText("Warning signals")).toBeNull();
+    expectText("Warnings unreadable");
+    expectNoText("Warning signals");
   });
   it("draws no warning marker or tooltip section for operational advisories only", () => {
     const point = { date: Date.UTC(2026, 8, 1), apy: 3, apyBase: null, apyReward: null,
@@ -313,8 +314,8 @@ describe("YieldHistoryChart", () => {
     expect(deriveWarningRuns([point])).toEqual([]);
     const mixed = { ...point, warningSignals: ["aging", "yield-spike"] };
     render(<YieldHistoryTooltip active label={mixed.date} payload={[{ dataKey: "apy", payload: mixed }]} showBreakdown={false} compact={false} />);
-    expect(screen.getByText("Yield spike")).toBeTruthy();
-    expect(screen.queryByText("Aging observation")).toBeNull();
+    expectText("Yield spike");
+    expectNoText("Aging observation");
   });
 });
 

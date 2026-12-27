@@ -12,7 +12,7 @@ vi.mock("../../../lib/dexscreener", async (importOriginal) => {
 
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { DEXSCREENER_MIN_LIQUIDITY_USD } from "../../../lib/dex-cron-constants";
-import { fetchDsTokenPoolsWithStatus } from "../../../lib/dexscreener";
+import { fetchDsTokenPoolsWithStatus as fetchPools } from "../../../lib/dexscreener";
 import { matchFirst, mockD1 } from "@shared/test-utils/mock-d1";
 import { runDexScreenerPass } from "../enrich-prices-dexscreener-pass";
 import type { PeggedAsset } from "../enrich-prices";
@@ -67,7 +67,7 @@ const baseAsset = (id: string, symbol: string, address: string, supplyUsd: numbe
 describe("runDexScreenerPass", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.mocked(fetchDsTokenPoolsWithStatus).mockReset();
+    vi.mocked(fetchPools).mockReset();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
@@ -75,12 +75,12 @@ describe("runDexScreenerPass", () => {
   it.each([
     {
       name: "records thrown exact lookups as failed provider outcomes",
-      setup: () => vi.mocked(fetchDsTokenPoolsWithStatus).mockRejectedValueOnce(new Error("dns failed")),
+      setup: () => vi.mocked(fetchPools).mockRejectedValueOnce(new Error("dns failed")),
       diagnostic: { errorClass: "Error", errorMessage: "dns failed" },
     },
     {
       name: "includes DexScreener response status details in exact lookup diagnostics",
-      setup: () => vi.mocked(fetchDsTokenPoolsWithStatus).mockResolvedValueOnce({
+      setup: () => vi.mocked(fetchPools).mockResolvedValueOnce({
         ok: false,
         pairs: [],
         status: 429,
@@ -120,7 +120,7 @@ describe("runDexScreenerPass", () => {
         }),
       ],
     });
-    expect(fetchDsTokenPoolsWithStatus).toHaveBeenCalledWith(
+    expect(fetchPools).toHaveBeenCalledWith(
       "base",
       "0xabc",
       expect.any(AbortSignal),
@@ -144,12 +144,12 @@ describe("runDexScreenerPass", () => {
     const rejected = { ...exactPool("0xabc", "", "5", 1_000_000) };
     const recent = exactPool("0xabc", "0xpair3", "1.002");
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([absentVolume, zeroVolume, rejected, recent]))));
-    vi.mocked(fetchDsTokenPoolsWithStatus).mockImplementationOnce(actual.fetchDsTokenPoolsWithStatus);
+    vi.mocked(fetchPools).mockImplementationOnce(actual.fetchDsTokenPoolsWithStatus);
 
     const asset = makeMissingAsset({ id: "exact-usd", symbol: "EXACT", address: "0xabc", chains: ["Base"] });
     const result = await runDexScreenerPass([asset], undefined, undefined);
 
-    await expect(vi.mocked(fetchDsTokenPoolsWithStatus).mock.results[0]?.value).resolves.toMatchObject({
+    await expect(vi.mocked(fetchPools).mock.results[0]?.value).resolves.toMatchObject({
       ok: true, degraded: true, rejectedPairCount: 1, pairs: [absentVolume, zeroVolume, recent],
     });
     expect(result).toMatchObject({ resolved: 1, failures: [] });
@@ -172,7 +172,7 @@ describe("runDexScreenerPass", () => {
       baseToken: { address, name: "PHT Stablecoin", symbol },
       volume: { h24: 5.63, h6: 5.63, h1: 5.63, m5: reason === "missing-recent-trade-evidence" ? 0 : 5.63 },
     };
-    vi.mocked(fetchDsTokenPoolsWithStatus).mockResolvedValueOnce({
+    vi.mocked(fetchPools).mockResolvedValueOnce({
       ok: true,
       pairs: [
         pool,
@@ -185,7 +185,7 @@ describe("runDexScreenerPass", () => {
     });
     // Pin Polygon using archived PHT identity; the live registry excludes delisted PHT.
     const result = await runDexScreenerPass([asset], { peggedPHP: 1 / 60.16 }, undefined, undefined, undefined, 3_600_000);
-    expect(fetchDsTokenPoolsWithStatus).toHaveBeenCalledWith(
+    expect(fetchPools).toHaveBeenCalledWith(
       "polygon", address, expect.any(AbortSignal), expect.any(Number), 0,
     );
     expect(result.resolved).toBe(reason ? 0 : 1);
@@ -199,7 +199,7 @@ describe("runDexScreenerPass", () => {
   });
 
   it("resolves multiple same-chain assets through one address batch", async () => {
-    vi.mocked(fetchDsTokenPoolsWithStatus).mockResolvedValueOnce({
+    vi.mocked(fetchPools).mockResolvedValueOnce({
       ok: true,
       pairs: [
         exactPool("0xaaa", "0xpair-a", "0.99"),
@@ -219,8 +219,8 @@ describe("runDexScreenerPass", () => {
     expect(result.resolved).toBe(2);
     expect(multiChain.price).toBe(0.99);
     expect(singleChain.price).toBe(1.01);
-    expect(fetchDsTokenPoolsWithStatus).toHaveBeenCalledTimes(1);
-    expect(fetchDsTokenPoolsWithStatus).toHaveBeenCalledWith(
+    expect(fetchPools).toHaveBeenCalledTimes(1);
+    expect(fetchPools).toHaveBeenCalledWith(
       "base",
       "0xaaa,0xabsent,0xbad,0xbbb",
       expect.any(AbortSignal),
@@ -234,7 +234,7 @@ describe("runDexScreenerPass", () => {
   });
 
   it("prioritizes a longer-streak asset under the 30-address batch cap", async () => {
-    vi.mocked(fetchDsTokenPoolsWithStatus).mockImplementation(async (_chain, addresses) => ({
+    vi.mocked(fetchPools).mockImplementation(async (_chain, addresses) => ({
       ok: true,
       pairs: addresses.includes("0xstreaked") ? [exactPool("0xstreaked", "0xstreaked-pool", "1")] : [],
     }));
@@ -265,7 +265,7 @@ describe("runDexScreenerPass", () => {
 
   it.each([2, 6])("visits every chain over repeated hourly invocations (%i chains)", async (chainCount) => {
     const visited: string[] = [];
-    vi.mocked(fetchDsTokenPoolsWithStatus).mockImplementation(async (chain) => {
+    vi.mocked(fetchPools).mockImplementation(async (chain) => {
       visited.push(chain);
       return { ok: true, pairs: [] };
     });
@@ -284,7 +284,7 @@ describe("runDexScreenerPass", () => {
   it("rotates an oversized chain's address window on its next hourly visit", async () => {
     const baseBatches: string[][] = [];
     const visited: string[] = [];
-    vi.mocked(fetchDsTokenPoolsWithStatus).mockImplementation(async (chain, addresses) => {
+    vi.mocked(fetchPools).mockImplementation(async (chain, addresses) => {
       visited.push(chain);
       if (chain === "base") baseBatches.push(addresses.split(","));
       return { ok: true, pairs: [] };
@@ -304,7 +304,7 @@ describe("runDexScreenerPass", () => {
 
   it("bounds a stalled batch without issuing another request", async () => {
     vi.useFakeTimers();
-    vi.mocked(fetchDsTokenPoolsWithStatus).mockReturnValueOnce(new Promise(() => {}));
+    vi.mocked(fetchPools).mockReturnValueOnce(new Promise(() => {}));
     const db = circuitClosedDb();
 
     const stalled = baseAsset("stalled", "STALL", "0xaaa", 2_000_000);
@@ -316,16 +316,16 @@ describe("runDexScreenerPass", () => {
 
     expect(result.resolved).toBe(0);
     expect(second.price).toBeNull();
-    expect(fetchDsTokenPoolsWithStatus).toHaveBeenCalledTimes(1);
+    expect(fetchPools).toHaveBeenCalledTimes(1);
   });
 });
 
 
 describe("DexScreener observed response diagnostics", () => {
-  afterEach(() => vi.mocked(fetchDsTokenPoolsWithStatus).mockReset());
+  afterEach(() => vi.mocked(fetchPools).mockReset());
 
   it.each([{ pairs: [] }, { pairs: [exactPool("0xabc", "0xpool", "1", 1)] }])("records successful nonresolving calls without failing the circuit", async ({ pairs }) => {
-    vi.mocked(fetchDsTokenPoolsWithStatus).mockResolvedValueOnce({ ok: true, pairs });
+    vi.mocked(fetchPools).mockResolvedValueOnce({ ok: true, pairs });
     const db = circuitClosedDb();
     const result = await runDexScreenerPass([makeMissingAsset({ address: "0xabc", chains: ["Base"] })], undefined, db);
     expect(result.resolved).toBe(0);

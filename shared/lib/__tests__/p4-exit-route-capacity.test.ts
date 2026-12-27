@@ -9,8 +9,8 @@ import {
   P4_AMM_MODELED_TVL_MAX_RATIO,
   P4_AMM_MODELED_TVL_MIN_RATIO,
   buildP4DexExitRouteObservations,
-  isDexExitRouteCoverageComplete,
-  isDexExitRouteCoverageWithinRouteBudget,
+  isDexExitRouteCoverageComplete as hasCompleteCoverage,
+  isDexExitRouteCoverageWithinRouteBudget as withinRouteBudget,
   validateExitRouteCapacityCurve,
 } from "../p4-exit-route-capacity";
 import { makeMeasuredProfile, withMeasuredObservationHistory } from "@shared/test-utils/measured-execution.test-support";
@@ -151,7 +151,7 @@ describe("P4 DEX exit route observations", () => {
       retainedPoolCount: 4, scoreEligibleCapabilityPoolCount: 1, scoreEligiblePoolCount: 1, unsupportedPoolCount: 3,
       unsupportedReasons: { "nonExecutableEvidence:direct-api-amm-shaped": 2, "nonExecutableEvidence:defillama-pool-shaped": 1 },
     });
-    expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(true);
+    expect(hasCompleteCoverage(result.coverage)).toBe(true);
   });
 
   it("routes a retained DL UUID through its independently bound physical CL pool", () => {
@@ -160,7 +160,7 @@ describe("P4 DEX exit route observations", () => {
       capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
       retainedPoolCount: 1, scoreEligibleCapabilityPoolCount: 1, scoreEligiblePoolCount: 1, unsupportedPoolCount: 0,
     });
-    expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(true);
+    expect(hasCompleteCoverage(result.coverage)).toBe(true);
     expect(result.observations[0]).toMatchObject({
       scope: { kind: "chain-contract", contractOrPoolId: PHYS_POOL },
       observedAt: T_MEASURED - 60, freshnessSeconds: 60,
@@ -301,7 +301,7 @@ describe("P4 DEX exit route observations", () => {
       retainedPoolCount: 1, scoreEligibleCapabilityPoolCount: 1, scoreEligiblePoolCount: 1,
       unsupportedPoolCount: 0, evidenceCounts: { "measured-executable-depth": 1 },
     });
-    expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(true);
+    expect(hasCompleteCoverage(result.coverage)).toBe(true);
     expect(result.observations[0]).toMatchObject({
       scope: { kind: "chain-contract", contractOrPoolId: profile.poolId },
       output: { kind: "collateral", assetKeys: ["ethereum:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599"] },
@@ -329,7 +329,7 @@ describe("P4 DEX exit route observations", () => {
       adapterProfileId: "aerodrome-slipstream-quoter-v2", evidenceKind: "measured-executable-depth", scoreEligible: true,
     });
     expect(result.coverage).toMatchObject({ scoreEligibleCapabilityPoolCount: 1, scoreEligiblePoolCount: 1, unsupportedPoolCount: 0 });
-    expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(true);
+    expect(hasCompleteCoverage(result.coverage)).toBe(true);
   });
 
   it("does not broaden the Slipstream alias to an unrelated retained protocol", () => {
@@ -356,7 +356,7 @@ describe("P4 DEX exit route observations", () => {
       expect.objectContaining({ kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] }),
     ]);
     expect(immature.observations.every((o) => o.evidenceKind === "reserve-based-amm-simulation" && o.adapterProfileId === undefined)).toBe(true);
-    expect(isDexExitRouteCoverageComplete(immature.coverage)).toBe(true);
+    expect(hasCompleteCoverage(immature.coverage)).toBe(true);
 
     const mature = run(3);
     expect(mature.observations).toHaveLength(2);
@@ -402,7 +402,7 @@ describe("P4 DEX exit route observations", () => {
       output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] },
     });
     expect(incomplete.observations[0]?.adapterProfileId).toBeUndefined();
-    expect(isDexExitRouteCoverageComplete(incomplete.coverage)).toBe(true);
+    expect(hasCompleteCoverage(incomplete.coverage)).toBe(true);
     expect(run(3, 2).observations[0]?.evidenceKind).toBe("reserve-based-amm-simulation");
 
     const mature = run(3);
@@ -452,7 +452,7 @@ describe("P4 DEX exit route observations", () => {
       output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] },
       scope: { kind: "chain-contract", contractOrPoolId: physicalPoolId },
     });
-    expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(true);
+    expect(hasCompleteCoverage(result.coverage)).toBe(true);
   });
 
   it("rejects a partial or provenance-drifted 3pool packet instead of masking it with reserves", () => {
@@ -487,7 +487,7 @@ describe("P4 DEX exit route observations", () => {
       expect(result.coverage.scoreEligibleCapabilityPoolCount).toBe(1);
       expect(result.coverage.scoreEligiblePoolCount).toBe(0);
       expect(result.coverage.unsupportedReasons[reason]).toBeGreaterThan(0);
-      expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(false);
+      expect(hasCompleteCoverage(result.coverage)).toBe(false);
     }
     // A marginal quote at the exact 200 bps bound (float noise inside the ±1e-6 band) still admits capacity.
     const boundary = observe([retainedPool("defillama-yields-uuid", "uniswap-v3", "ethereum", 2_000_000, "USDC-USDT", "uniswap-v3", "dl", {
@@ -508,12 +508,12 @@ describe("P4 DEX exit route observations", () => {
       observationCount: 44, scoreEligibleObservationCount: 44, scoreEligiblePoolCount: 38,
       unsupportedPoolCount: 2_380, evidenceCounts: { "reserve-based-amm-simulation": 44 }, unsupportedReasons: shapedReasons,
     };
-    expect(isDexExitRouteCoverageComplete(legacy)).toBe(false);
+    expect(hasCompleteCoverage(legacy)).toBe(false);
     const explicit = { ...legacy, capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION, scoreEligibleCapabilityPoolCount: 38 };
-    expect(isDexExitRouteCoverageComplete({ ...explicit, capabilityMatrixVersion: "p4a.3" })).toBe(false);
-    expect(isDexExitRouteCoverageComplete({ ...explicit, capabilityMatrixVersion: "p4a.6" })).toBe(false);
-    expect(isDexExitRouteCoverageComplete(explicit)).toBe(true);
-    expect(isDexExitRouteCoverageComplete({
+    expect(hasCompleteCoverage({ ...explicit, capabilityMatrixVersion: "p4a.3" })).toBe(false);
+    expect(hasCompleteCoverage({ ...explicit, capabilityMatrixVersion: "p4a.6" })).toBe(false);
+    expect(hasCompleteCoverage(explicit)).toBe(true);
+    expect(hasCompleteCoverage({
       ...explicit, retainedPoolCount: 2_419, scoreEligibleCapabilityPoolCount: 39, unsupportedPoolCount: 2_381,
       unsupportedReasons: { ...shapedReasons, "invalidExecutionModel:invalid-amplification": 1 },
     })).toBe(false);
@@ -524,31 +524,31 @@ describe("P4 DEX exit route observations", () => {
       unsupportedPoolCount: 259,
       unsupportedReasons: { routeObservationPayloadOverflow: 259 },
     });
-    expect(isDexExitRouteCoverageComplete(overflowOnly)).toBe(false);
-    expect(isDexExitRouteCoverageWithinRouteBudget(overflowOnly)).toBe(true);
+    expect(hasCompleteCoverage(overflowOnly)).toBe(false);
+    expect(withinRouteBudget(overflowOnly)).toBe(true);
 
     const gated = coveredPools(12, 4, 12, {
       unsupportedPoolCount: 8,
       unsupportedReasons: { routeObservationPayloadOverflow: 2, "executionCapabilityGate:measured-execution:quote-failed": 6 },
     });
-    expect(isDexExitRouteCoverageComplete(gated)).toBe(false);
-    expect(isDexExitRouteCoverageWithinRouteBudget(gated)).toBe(false);
+    expect(hasCompleteCoverage(gated)).toBe(false);
+    expect(withinRouteBudget(gated)).toBe(false);
 
     const strictComplete = coveredPools(10, 10, 10);
-    expect(isDexExitRouteCoverageComplete(strictComplete)).toBe(true);
-    expect(isDexExitRouteCoverageWithinRouteBudget(strictComplete)).toBe(true);
+    expect(hasCompleteCoverage(strictComplete)).toBe(true);
+    expect(withinRouteBudget(strictComplete)).toBe(true);
     const unknownFluidStatus = {
       ...strictComplete, retainedPoolCount: 11, unsupportedPoolCount: 1,
       unsupportedReasons: { "fluid-pool-identity-unverified": 1 },
     };
-    expect(isDexExitRouteCoverageComplete(unknownFluidStatus)).toBe(false);
-    expect(isDexExitRouteCoverageWithinRouteBudget(unknownFluidStatus)).toBe(false);
+    expect(hasCompleteCoverage(unknownFluidStatus)).toBe(false);
+    expect(withinRouteBudget(unknownFluidStatus)).toBe(false);
 
-    expect(isDexExitRouteCoverageWithinRouteBudget({
+    expect(withinRouteBudget({
       ...overflowOnly, observationCount: 0, scoreEligibleObservationCount: 0,
       scoreEligiblePoolCount: 0, scoreEligibleCapabilityPoolCount: 273, unsupportedPoolCount: 283,
     })).toBe(false);
-    expect(isDexExitRouteCoverageWithinRouteBudget({ ...overflowOnly, capabilityMatrixVersion: "p4a.3" })).toBe(false);
+    expect(withinRouteBudget({ ...overflowOnly, capabilityMatrixVersion: "p4a.3" })).toBe(false);
   });
 
   it("reads the route-overflow reason key the producer actually emits", () => {
@@ -570,14 +570,14 @@ describe("P4 DEX exit route observations", () => {
       },
     };
     expect(ExitRouteObservationCoverageSchema.safeParse(producer).success).toBe(true);
-    expect(isDexExitRouteCoverageWithinRouteBudget(producer)).toBe(true);
+    expect(withinRouteBudget(producer)).toBe(true);
 
     const cleared = { ...base, unsupportedReasons: { ...shaped, routeObservationPayloadOverflow: 253 } };
     expect(ExitRouteObservationCoverageSchema.safeParse(cleared).success).toBe(true);
-    expect(isDexExitRouteCoverageWithinRouteBudget(cleared)).toBe(true);
+    expect(withinRouteBudget(cleared)).toBe(true);
 
     for (const driftedKey of ["routeSelectionCapabilityOverflow", "routeSelectionBudgetOverflow"]) {
-      expect(isDexExitRouteCoverageWithinRouteBudget({ ...base, unsupportedReasons: { ...shaped, [driftedKey]: 267 } })).toBe(false);
+      expect(withinRouteBudget({ ...base, unsupportedReasons: { ...shaped, [driftedKey]: 267 } })).toBe(false);
     }
   });
 
@@ -589,9 +589,9 @@ describe("P4 DEX exit route observations", () => {
     const shaped = { "nonExecutableEvidence:defillama-pool-shaped": 8, "nonExecutableEvidence:discovery-pool-shaped": 87, routeObservationPayloadOverflow: 250 };
     const deferred = { ...base, unsupportedReasons: { "executionCapabilityGate:measured-execution:budget-deferred": 3, ...shaped } };
     expect(ExitRouteObservationCoverageSchema.safeParse(deferred).success).toBe(true);
-    expect(isDexExitRouteCoverageComplete(deferred)).toBe(false);
-    expect(isDexExitRouteCoverageWithinRouteBudget(deferred)).toBe(true);
-    expect(isDexExitRouteCoverageWithinRouteBudget({
+    expect(hasCompleteCoverage(deferred)).toBe(false);
+    expect(withinRouteBudget(deferred)).toBe(true);
+    expect(withinRouteBudget({
       ...base, unsupportedReasons: { "executionCapabilityGate:measured-execution:quote-failed": 3, ...shaped },
     })).toBe(true);
   });
@@ -617,8 +617,8 @@ describe("P4 DEX exit route observations", () => {
         invalidRetainedPool: 2, routeObservationPayloadOverflow: 157,
       },
     });
-    expect(isDexExitRouteCoverageComplete(usdt)).toBe(false);
-    expect(isDexExitRouteCoverageWithinRouteBudget(usdt)).toBe(true);
+    expect(hasCompleteCoverage(usdt)).toBe(false);
+    expect(withinRouteBudget(usdt)).toBe(true);
 
     const eurc = coveredPools(42, 8, 34, {
       unsupportedPoolCount: 34,
@@ -632,7 +632,7 @@ describe("P4 DEX exit route observations", () => {
         "nonExecutableEvidence:defillama-pool-shaped": 8, routeObservationPayloadOverflow: 2,
       },
     });
-    expect(isDexExitRouteCoverageWithinRouteBudget(eurc)).toBe(true);
+    expect(withinRouteBudget(eurc)).toBe(true);
 
     const crvusd = coveredPools(113, 3, 50, {
       unsupportedPoolCount: 110,
@@ -645,7 +645,7 @@ describe("P4 DEX exit route observations", () => {
         "nonExecutableEvidence:defillama-pool-shaped": 1, routeObservationPayloadOverflow: 22,
       },
     });
-    expect(isDexExitRouteCoverageWithinRouteBudget(crvusd)).toBe(false);
+    expect(withinRouteBudget(crvusd)).toBe(false);
   });
 
   it("rejects internally inconsistent producer coverage counts", () => {
@@ -699,7 +699,7 @@ describe("P4 DEX exit route observations", () => {
       retainedPoolCount: 2, scoreEligibleObservationCount: 2, scoreEligiblePoolCount: 1,
       scoreEligibleCapabilityPoolCount: 1, unsupportedPoolCount: 0,
     });
-    expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(true);
+    expect(hasCompleteCoverage(result.coverage)).toBe(true);
   });
 
   it("scores exact Curve stableswap pools through the invariant simulation", () => {
@@ -722,7 +722,7 @@ describe("P4 DEX exit route observations", () => {
       retainedPoolCount: 1, scoreEligiblePoolCount: 1, scoreEligibleCapabilityPoolCount: 1,
       unsupportedPoolCount: 0, evidenceCounts: { "reserve-based-amm-simulation": 1 },
     });
-    expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(true);
+    expect(hasCompleteCoverage(result.coverage)).toBe(true);
     const observation = result.observations[0]!;
     expect(observation).toMatchObject({
       scoreEligible: true, confidence: "high",
@@ -808,7 +808,7 @@ describe("P4 DEX exit route observations", () => {
       retainedPoolCount: 1, scoreEligiblePoolCount: 1, unsupportedPoolCount: 0,
       evidenceCounts: { "reserve-based-amm-simulation": 1 },
     });
-    expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(true);
+    expect(hasCompleteCoverage(result.coverage)).toBe(true);
     expect(result.observations[0]).toMatchObject({ scoreEligible: true, confidence: "high", output: { kind: "collateral" } });
     expect(result.observations[0]!.capacityCurve!.every((p) =>
       p.executableUsd === 0 || (p.completionRatio === 1 ? p.executionCostBps != null && p.executionCostBps <= p.maxCostBps : p.executionCostBps == null),
@@ -858,7 +858,7 @@ describe("P4 DEX exit route observations", () => {
         "nonExecutableEvidence:direct-api-amm-shaped": 1,
       },
     });
-    expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(false);
+    expect(hasCompleteCoverage(result.coverage)).toBe(false);
   });
 
   it("keeps provider-reported Raydium reserves diagnostic and ineligible for scoring", () => {

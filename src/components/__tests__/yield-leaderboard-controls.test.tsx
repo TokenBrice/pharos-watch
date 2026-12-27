@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -50,7 +51,7 @@ function renderControls(overrides: Partial<React.ComponentProps<typeof YieldLead
 describe("YieldLeaderboardControls", () => {
   it("does not render the Watching chip when the watchlist is empty", () => {
     renderControls();
-    expect(screen.queryByRole("button", { name: /^Watching\d+$/ })).toBeNull();
+    expectNoRole("button", { name: /^Watching\d+$/ });
   });
 
   it("shows the watchlist count and toggles the filter when clicked", () => {
@@ -70,7 +71,7 @@ describe("YieldLeaderboardControls", () => {
 
   it("does not render the Watching chip when no watched coin has a yield row", () => {
     renderControls({ viewModel: buildModel({}, new Set(["not-ranked-coin"])) });
-    expect(screen.queryByRole("button", { name: /^Watching\d+$/ })).toBeNull();
+    expectNoRole("button", { name: /^Watching\d+$/ });
   });
 
   it("counts and applies the watchlist-attention preset so its chip cannot open an empty view", () => {
@@ -83,7 +84,7 @@ describe("YieldLeaderboardControls", () => {
     const chip = screen.getByRole("button", { name: /^Needs attention\d+$/ });
     expect(chip.textContent).toContain(String(presetRows));
     expect([chip.getAttribute("data-active"), chip.getAttribute("aria-pressed")]).toEqual(["false", "false"]);
-    expect(screen.queryByRole("button", { name: /^Watching needs attention\d+$/ })).toBeNull();
+    expectNoRole("button", { name: /^Watching needs attention\d+$/ });
     fireEvent.click(chip);
     expect(props.onApplyPreset).toHaveBeenCalledWith("watchlist-warnings");
   });
@@ -95,7 +96,7 @@ describe("YieldLeaderboardControls", () => {
     });
     const chip = screen.getByRole("button", { name: /^Needs attention\d+$/ });
     expect([chip.getAttribute("data-active"), chip.getAttribute("aria-pressed")]).toEqual(["true", "true"]);
-    expect(screen.getByText("Starred rows with warnings or source changes")).toBeTruthy();
+    expectText("Starred rows with warnings or source changes");
     fireEvent.click(chip);
     expect(props.onApplyPreset).toHaveBeenCalledWith("watchlist-warnings");
   });
@@ -107,17 +108,17 @@ describe("YieldLeaderboardControls", () => {
     });
     const chip = screen.getByRole("button", { name: /^Watching\d+$/ });
     expect([chip.getAttribute("data-active"), chip.getAttribute("aria-pressed")]).toEqual(["true", "true"]);
-    expect(screen.getByText("Watching only")).toBeTruthy();
+    expectText("Watching only");
     fireEvent.click(chip);
     expect(props.onFilterChange).toHaveBeenCalledWith("watchlist", "all");
   });
 
   it("hides Reset on the implicit landing band while keeping the active filter pills", () => {
     renderControls();
-    expect(screen.getByText("Filters (2 active)")).toBeTruthy();
-    expect(screen.getByText("No warnings")).toBeTruthy();
-    expect(screen.getByText("50+ safety")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+    expectText("Filters (2 active)");
+    expectText("No warnings");
+    expectText("50+ safety");
+    expectNoRole("button", { name: "Reset" });
   });
 
   it("renders Reset for an explicit URL filter and clears it", () => {

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { RailSafetySummary } from "../rail-safety-summary";
 import { cleanup, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -85,7 +86,7 @@ describe("StablecoinDetailSeoContent", () => {
     ["usd0-usual", /82\.9% Self-referential claim \(U0R bUSD0 Zero Rate Vault\)/],
   ])("describes the reviewed backing evidence for %s", (id, expected) => {
     render(<FaqSection items={buildFaq(get(id))} collapsed />);
-    expect(screen.getByText(expected)).toBeTruthy();
+    expectText(expected);
   });
 
   it("keeps historical editorial answers and references in the profile and FAQ JSON-LD", () => {
@@ -135,7 +136,7 @@ describe("StablecoinDetailSeoContent", () => {
     const headings = container.querySelectorAll("h1");
     expect(headings).toHaveLength(1);
     expect(headings[0]?.textContent).toContain("Test Dollar (TSTD) stablecoin analytics");
-    expect(screen.getByRole("heading", { name: "About TSTD" })).toBeTruthy();
+    expectRole("heading", { name: "About TSTD" });
     expect(screen.getByText("Governance").nextElementSibling?.textContent).toBe("CeFi-Dependent");
     expect(screen.getByText("Backing").nextElementSibling?.textContent).toBe("Real-World Asset Backed");
     expect(screen.getByText("Peg").nextElementSibling?.textContent).toBe("US Dollar");
@@ -169,15 +170,15 @@ describe("StablecoinDetailSeoContent", () => {
       "From Pharos's reviewed coin profile.",
       "the summary above was last updated May 2, 2026",
     ]) expect(container.textContent).toContain(text);
-    expect(screen.getByText(/Independent Report by Example Auditor/)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Is TSTD safe?" })).toBeTruthy();
+    expectText(/Independent Report by Example Auditor/);
+    expectRole("heading", { name: "Is TSTD safe?" });
     unmount();
 
     const frozen = render(<Profile coin={{ ...coin, status: "frozen", frozenAt: "2026-05-01" }} summary={summary} />);
     expect(frozen.container.querySelector("h1")?.textContent).toContain("Test Dollar (TSTD) frozen stablecoin archive");
-    expect(screen.getByText(/Test Dollar is a frozen Pharos archive, not a current safety endorsement/)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Telegram alerts" })).toBeNull();
-    expect(screen.getByText(/This record preserves static and historical context/)).toBeTruthy();
+    expectText(/Test Dollar is a frozen Pharos archive, not a current safety endorsement/);
+    expectNoRole("link", { name: "Telegram alerts" });
+    expectText(/This record preserves static and historical context/);
   });
 
   it.each([
@@ -243,7 +244,7 @@ describe("StablecoinDetailSeoContent", () => {
       </>;
       const { container, rerender } = render(content("D"));
       rerender(content("C-"));
-      expect(screen.getByRole("link", { name: "C-" })).toBeTruthy();
+      expectRole("link", { name: "C-" });
       expect(screen.getByText(answer).textContent).toContain("As of Oct 19, 2026");
       const jsonLd = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!);
       expect(jsonLd.mainEntity[1].acceptedAnswer.text).toBe(answer);
@@ -366,10 +367,10 @@ describe("StablecoinDetailSeoContent", () => {
     expect(fold?.querySelector("summary #stablecoin-static-profile-title")?.textContent).toBe("About TSTD");
     expect(fold?.textContent).toContain("Cash, Treasury bills, and overnight repos.");
     expect(fold?.textContent).toContain("in the dossier above");
-    expect(screen.queryByText(/Next actions|Answer first/)).toBeNull();
+    expectNoText(/Next actions|Answer first/);
 
     rerender(<Profile coin={{ ...coin, collateral: undefined, pegMechanism: undefined, jurisdiction: undefined, contracts: [] }} />);
-    for (const label of ["Collateral", "Peg mechanism", "Jurisdiction", "Contracts", "ISIN"]) expect(screen.queryByText(label)).toBeNull();
+    for (const label of ["Collateral", "Peg mechanism", "Jurisdiction", "Contracts", "ISIN"]) expectNoText(label);
     expect(container.textContent).not.toMatch(/not (specified|disclosed)|No contract deployments/);
 
     rerender(<Profile coin={{ ...coin, identifiers: { isin: ["FR0014015LD3"] } }} />);
@@ -392,7 +393,7 @@ describe("StablecoinDetailSeoContent", () => {
       expect(items[2].answer).toContain(`Reserve evidence: ${label} by Example Auditor`);
       if (label === "Independent Report") expect(items[2].answer).not.toContain("Independent Audit");
       const faq = renderFaqJsonLd(items);
-      expect(screen.getByText(items[2].answer)).toBeTruthy();
+      expectText(items[2].answer);
       expect(faq.script?.textContent).toContain(items[2].answer);
     },
   );
@@ -409,7 +410,7 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(getSameTickerStablecoins({ ...first!, id: "usdf-variant-fixture", variantOf: first!.id, variantKind: "pure-wrapper" } as StablecoinMeta).map((o) => o.id)).toEqual(rest.map((o) => o.id));
 
     const { unmount } = render(<SameTickerStablecoins coin={first!} />);
-    expect(screen.getByRole("heading", { name: `Other coins using the ${first!.symbol} ticker` })).toBeTruthy();
+    expectRole("heading", { name: `Other coins using the ${first!.symbol} ticker` });
     for (const other of rest) expect(screen.getByRole("link", { name: formatCoinDisplayLabel(other) }).getAttribute("href")).toBe(`/stablecoin/${other.id}/`);
     expect(firstOneLinerClause("Alpha is a dollar token, backed by bills; redeemable daily.")).toBe("Alpha is a dollar token");
     expect(renderToString(<StablecoinFirstFoldAnswer coin={first!} />)).toContain("Not to be confused with:");
@@ -505,7 +506,7 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(eutblView.container.textContent).not.toContain("The current Safety Score and live assessment are available on the interactive page.");
     expect(eutblView.container.textContent).not.toContain("/subscribe dews");
     expect(eutblView.container.textContent).not.toContain("Alert command:");
-    expect(screen.queryByRole("link", { name: "Telegram alerts" })).toBeNull();
+    expectNoRole("link", { name: "Telegram alerts" });
     eutblView.unmount();
 
     const reusd = get("reusd-re-protocol");

@@ -6,7 +6,7 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { SafetyScoreV9ReviewedTransferFact } from "@shared/types/safety-score-v9-transfer-overlays";
 import type * as SupplyAttributionContract from "../safety-score-v9/supply-attribution-contract";
 import {
-  resolveSafetyScoreV9ReviewedTransferFact,
+  resolveSafetyScoreV9ReviewedTransferFact as resolveTransfer,
   getSafetyScoreV9ReviewedTransferFact,
   safetyScoreV9TransferDeploymentKey,
   type SafetyScoreV9TransferMaterialScope,
@@ -72,7 +72,7 @@ describe("single-deployment transfer attribution", () => {
     const scope = transferMaterialScopeFromSingleDeploymentAttribution(input);
     expect(scope.scopeBasis).toBe("attributed");
     expect(scope.materialDeploymentKeys).toEqual([DEPLOYMENT_KEY]);
-    expect(resolveSafetyScoreV9ReviewedTransferFact(input.review, CLOCK_SEC, scope).observationState).toBe("known");
+    expect(resolveTransfer(input.review, CLOCK_SEC, scope).observationState).toBe("known");
     expect(input.aggregateCirculating).toEqual({ circulating: { peggedUSD: 100 } });
     const senior = fixture();
     senior.meta.variantOf = "usde-ethena";
@@ -139,7 +139,7 @@ function resolve(rows = [observation()], capturedAtSec = CLOCK_SEC - 60) {
     baseInputGenerationId: BASE_INPUT_GENERATION_ID,
     clockSec: CLOCK_SEC,
   });
-  return resolveSafetyScoreV9ReviewedTransferFact(
+  return resolveTransfer(
     getSafetyScoreV9ReviewedTransferFact(ASSET_ID)!,
     CLOCK_SEC,
     scope,
@@ -190,7 +190,7 @@ describe("Safety Score V9 transfer deployment materiality", () => {
       baseInputGenerationId,
       clockSec: CLOCK_SEC,
     });
-    expect(resolveSafetyScoreV9ReviewedTransferFact(
+    expect(resolveTransfer(
       getSafetyScoreV9ReviewedTransferFact(ASSET_ID)!,
       CLOCK_SEC,
       scope,
@@ -355,7 +355,7 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
     // incomplete scope there is a curation gap, never a structural fact.
     ["refuses a review that touches a contract-addressable chain", { observationState: "bounded-unknown", posture: null }, () => scope(), "gnosis", "0xabc"],
   ] as const)("%s", (_title, expected, supplyScope, chainId, contractOrTokenId) => {
-    const resolved = resolveSafetyScoreV9ReviewedTransferFact(
+    const resolved = resolveTransfer(
       review([{ chainId, contractOrTokenId, posture: "permissionless" }]),
       NON_CONTRACT_CLOCK_SEC,
       supplyScope(),
@@ -364,7 +364,7 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
   });
 
   it("still reduces to the most restrictive reviewed deployment", () => {
-    const resolved = resolveSafetyScoreV9ReviewedTransferFact(
+    const resolved = resolveTransfer(
       review([
         { chainId: "zephyr", contractOrTokenId: "ZEPHUSD", posture: "permissionless" },
         { chainId: "zephyr", contractOrTokenId: "ZEPHRSV", posture: "restrictable" },
@@ -377,17 +377,17 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
 
   it("refuses unreviewed material chains outside the supported chain registry", () => {
     const current = review([{ chainId: "zano", contractOrTokenId: "native", posture: "permissionless" }]);
-    expect(resolveSafetyScoreV9ReviewedTransferFact(current, NON_CONTRACT_CLOCK_SEC, scope({
+    expect(resolveTransfer(current, NON_CONTRACT_CLOCK_SEC, scope({
       unresolvedMaterialChainIds: ["zano", "unreviewed-chain"],
     }))).toEqual({ observationState: "bounded-unknown", posture: null });
-    expect(resolveSafetyScoreV9ReviewedTransferFact(current, NON_CONTRACT_CLOCK_SEC, scope({
+    expect(resolveTransfer(current, NON_CONTRACT_CLOCK_SEC, scope({
       unresolvedMaterialChainIds: ["zano"],
     }))).toMatchObject({ observationState: "known", posture: "permissionless" });
   });
 
   it("requires exact declared token coverage even on an unsupported chain", () => {
     const current = review([{ chainId: "zano", contractOrTokenId: "token-A", posture: "permissionless" }]);
-    expect(resolveSafetyScoreV9ReviewedTransferFact(current, NON_CONTRACT_CLOCK_SEC, scope({
+    expect(resolveTransfer(current, NON_CONTRACT_CLOCK_SEC, scope({
       unresolvedMaterialChainIds: ["zano"],
       unresolvedDeclaredDeploymentKeys: ["token-A", "token-B"].map((id) => safetyScoreV9TransferDeploymentKey("zano", id)),
     }))).toEqual({ observationState: "bounded-unknown", posture: null });
@@ -400,17 +400,17 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
       materialDeploymentScopeComplete: true, deploymentModel: "contract-addressable",
     });
     const current = review([{ chainId: "ethereum", contractOrTokenId: "0xABC", posture: "permissionless" }]);
-    expect(resolveSafetyScoreV9ReviewedTransferFact(current, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
+    expect(resolveTransfer(current, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
       observationState: "known", posture: "permissionless",
     });
     const additional = structuredClone(current);
     additional.deployments[0]!.scope = "additional";
-    expect(resolveSafetyScoreV9ReviewedTransferFact(additional, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
+    expect(resolveTransfer(additional, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
       observationState: "bounded-unknown", posture: null,
     });
     const extra = structuredClone(current);
     extra.deployments.push({ ...current.deployments[0]!, contractOrTokenId: "0xDEF", scope: "additional" });
-    expect(resolveSafetyScoreV9ReviewedTransferFact(extra, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
+    expect(resolveTransfer(extra, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
       observationState: "bounded-unknown", posture: null,
     });
   });
@@ -427,7 +427,7 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
       materialDeploymentScopeComplete: true, deploymentModel: "contract-addressable",
     });
     for (let index = 0; index < 3; index++) {
-      expect(resolveSafetyScoreV9ReviewedTransferFact(current, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
+      expect(resolveTransfer(current, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
         observationState: "known", posture: "permissioned",
       });
       current.deployments.push(current.deployments.shift()!);
@@ -441,7 +441,7 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
   ] as const)("rejects native identities for %s scope with attestation=%s", (deploymentModel, attested) => {
     const current = review([{ chainId: "ethereum", contractOrTokenId: "native:alpha", posture: "permissionless" }]);
     const key = safetyScoreV9TransferDeploymentKey("ethereum", "native:alpha");
-    expect(resolveSafetyScoreV9ReviewedTransferFact(current, NON_CONTRACT_CLOCK_SEC, scope({
+    expect(resolveTransfer(current, NON_CONTRACT_CLOCK_SEC, scope({
       deploymentModel,
       authoritativeDeploymentKeys: [key],
       materialDeploymentKeys: [key],
@@ -460,11 +460,11 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
       materialDeploymentScopeComplete: true,
       reviewedNativeDeploymentKeys: [safetyScoreV9TransferDeploymentKey("ethereum", "native:beta")],
     });
-    expect(resolveSafetyScoreV9ReviewedTransferFact(current, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
+    expect(resolveTransfer(current, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
       observationState: "bounded-unknown", posture: null,
     });
     materialScope.reviewedNativeDeploymentKeys = [key];
-    expect(resolveSafetyScoreV9ReviewedTransferFact(current, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
+    expect(resolveTransfer(current, NON_CONTRACT_CLOCK_SEC, materialScope)).toEqual({
       observationState: "known", posture: "restrictable",
     });
   });
@@ -472,12 +472,12 @@ describe("resolveSafetyScoreV9ReviewedTransferFact — non-contract-native appli
   it("admits the exact review-age limit but rejects stale and future reviews", () => {
     const current = review([{ chainId: "zano", contractOrTokenId: "native", posture: "permissionless" }]);
     const reviewedAt = Date.parse("2026-08-08T00:00:00Z") / 1_000;
-    expect(resolveSafetyScoreV9ReviewedTransferFact(current, reviewedAt + V9_ACCESS_EVIDENCE_MAX_AGE_SEC, scope())).toMatchObject({
+    expect(resolveTransfer(current, reviewedAt + V9_ACCESS_EVIDENCE_MAX_AGE_SEC, scope())).toMatchObject({
       observationState: "known", posture: "permissionless",
     });
-    expect(resolveSafetyScoreV9ReviewedTransferFact(current, reviewedAt + V9_ACCESS_EVIDENCE_MAX_AGE_SEC + 1, scope())).toEqual({
+    expect(resolveTransfer(current, reviewedAt + V9_ACCESS_EVIDENCE_MAX_AGE_SEC + 1, scope())).toEqual({
       observationState: "stale", posture: null,
     });
-    expect(() => resolveSafetyScoreV9ReviewedTransferFact(current, reviewedAt - 1, scope())).toThrow(/future-dated/);
+    expect(() => resolveTransfer(current, reviewedAt - 1, scope())).toThrow(/future-dated/);
   });
 });

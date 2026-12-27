@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,8 +92,8 @@ describe("BlacklistSection", () => {
     const { getByRole } = render(<BlacklistHistorySection stablecoinId="usdc-circle" symbol="USDC" />);
 
     // Freeze events are labelled with the user-facing verb, never the raw event type.
-    expect(screen.getByText("Freeze")).toBeTruthy();
-    expect(screen.queryByText("Blacklist")).toBeNull();
+    expectText("Freeze");
+    expectNoText("Blacklist");
     expect(getByRole("link", { name: "See all events →" }).getAttribute("href")).toBe("/freezewatch/usdc/");
   });
 
@@ -110,7 +111,7 @@ describe("BlacklistSection", () => {
 
     // The log is the card's content: no fold, and no count in the copy that could disagree with it.
     expect(screen.getByTestId("stablecoin-blacklist-events-table").closest("details")).toBeNull();
-    expect(screen.queryByText(/Latest 10/)).toBeNull();
+    expectNoText(/Latest 10/);
     expect(screen.getAllByRole("row")).toHaveLength(3);
     expect(screen.getAllByText(/historical/i).map((el) => el.textContent)).toEqual(["Amount source: historical"]);
   });
@@ -138,8 +139,8 @@ describe("BlacklistSection", () => {
 
     render(<BlacklistSection stablecoinId="usdc-circle" symbol="USDC" />);
 
-    expect(screen.queryByText(/refresh failed/i)).toBeNull();
-    expect(screen.getByText(/Frozen addresses/i)).toBeTruthy();
+    expectNoText(/refresh failed/i);
+    expectText(/Frozen addresses/i);
   });
 
   describe("Activity and History split", () => {
@@ -220,8 +221,8 @@ it.each([
   vi.mocked(useBlacklistSummary).mockReturnValue({ ...result, error: new Error("refresh failed") });
   rerender(<BlacklistSection stablecoinId="usdc-circle" symbol="USDC" />);
   expect(container.querySelector("time")?.getAttribute("datetime")).toBe(producerTime);
-  expect(screen.queryByText(/refresh failed/i)).toBeNull();
-  expect(screen.getByText(/Frozen addresses/i)).toBeTruthy();
+  expectNoText(/refresh failed/i);
+  expectText(/Frozen addresses/i);
 });
 
 it("ages the saved blacklist generation without a query update", () => {

@@ -8,7 +8,7 @@ import { computeApyFromRate } from "../yield-helpers";
 import { buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta } from "../yield-sync/benchmarks";
 import { compareCandidates } from "../yield-sync/candidate-selection";
 import { computeTvlWeightedMedianApy, computeYieldCandidateStatistics } from "../yield-sync/candidate-statistics";
-import { evaluateYieldSourcesCooperative, type EvaluatedYieldSource, type EvaluateYieldSourcesInput } from "../yield-sync/evaluation";
+import { evaluateYieldSourcesCooperative as evaluateSources, type EvaluatedYieldSource, type EvaluateYieldSourcesInput } from "../yield-sync/evaluation";
 import { buildHistoryKey, pickHistoryRowsForSource } from "../yield-sync/history-evidence";
 import type { YieldHistorySnapshotRow } from "../yield-sync/history-repository";
 import { buildYieldPublicationViews } from "../yield-sync/publication-decisions";
@@ -67,8 +67,8 @@ const SOURCE_RISK_EVALUATION_SCENARIOS: Record<YieldSourceRiskGoldenCaseId, Sour
   "missing-safety": { input: { safetyScores: new Map() }, expected: { usedDefaultSafety: true } },
 };
 
-const evaluate = (overrides: Parameters<typeof baseEvaluationInput>[0] = {}, options: Parameters<typeof evaluateYieldSourcesCooperative>[1] = PACED) =>
-  evaluateYieldSourcesCooperative(baseEvaluationInput(overrides), options);
+const evaluate = (overrides: Parameters<typeof baseEvaluationInput>[0] = {}, options: Parameters<typeof evaluateSources>[1] = PACED) =>
+  evaluateSources(baseEvaluationInput(overrides), options);
 const coinYield = (overrides: Partial<ResolvedYield>) => coinA(resolvedYield(overrides));
 const protocolYield = (label: string, currentApy: number, overrides: Partial<ResolvedYield> = {}) =>
   coinYield({ sourceKey: `protocol-api:coin-a:${label}`, dataSource: "protocol-api", currentApy, ...overrides });
@@ -90,7 +90,7 @@ describe("evaluateYieldSourcesCooperative", () => {
     const synthetic = { stablecoinId: "witry-brix", spreadBps: 0, label: "TRY proxy", benchmarkCurrency: "TRY" as const };
     RATE_DERIVED_CONFIGS.push(synthetic);
     let evaluatedSources: EvaluatedYieldSource[];
-    try { ({ evaluatedSources } = await evaluateYieldSourcesCooperative(input)); } finally {
+    try { ({ evaluatedSources } = await evaluateSources(input)); } finally {
       const idx = RATE_DERIVED_CONFIGS.indexOf(synthetic);
       if (idx >= 0) RATE_DERIVED_CONFIGS.splice(idx, 1);
     }
@@ -279,7 +279,7 @@ describe("evaluateYieldSourcesCooperative", () => {
     const staleAge = 49 * 60 * 60;
     const input = baseEvaluationInput({ startSec, resolved: [{ id: "tgbp-tokenised", symbol: "TGBP", yield: resolvedYield({ sourceKey: "defillama:tgbp:fresh", sourceObservedAt: startSec - 60 }) }], safetyScores: new Map([["tgbp-tokenised", { score: 75, grade: "B" }]]) });
     input.riskFreeRates.GBP = gbpBenchmark(startSec - staleAge, staleAge);
-    const result = await evaluateYieldSourcesCooperative(input, PACED);
+    const result = await evaluateSources(input, PACED);
     // A stale hurdle withholds PYS; it does not withdraw the fresh row.
     expect(result.evaluatedSources[0]).toMatchObject({ benchmarkKey: "GBP", sourceFreshness: "fresh", benchmarkFreshness: "stale", rejected: false, scoreQualified: false, pharosYieldScore: null, pysNullReason: "benchmark-stale", warnings: expect.arrayContaining(["benchmark-stale"]) });
     expect(buildYieldPublicationViews({ evaluatedSources: result.evaluatedSources, bestSourceKeyByCoin: result.bestSourceKeyByCoin, startSec, dlPoolsMeta: poolCacheMeta(startSec) }).viewsByCoinId.get("tgbp-tokenised")?.selected.sourceKey).toBe("defillama:tgbp:fresh");
@@ -289,7 +289,7 @@ describe("evaluateYieldSourcesCooperative", () => {
     const input = baseEvaluationInput({ startSec, resolved: [eurcYield(startSec - 60)], safetyScores: new Map([["eurc-circle", { score: 75, grade: "B" }]]) });
     input.riskFreeRates.USD = { ...freshUsdBenchmark(startSec), ageSeconds: 49 * 60 * 60 };
     input.riskFreeRates.EUR = eurBenchmark();
-    const result = await evaluateYieldSourcesCooperative(input, PACED);
+    const result = await evaluateSources(input, PACED);
     expect(result.evaluatedSources[0]).toMatchObject({ benchmarkKey: "EUR", sourceFreshness: "fresh", benchmarkFreshness: "healthy", usdBenchmarkRate: null, rejected: false, pharosYieldScore: null, pysNullReason: "benchmark-stale", warnings: expect.arrayContaining(["reference-benchmark-degraded"]) });
     const dlPoolsMeta = poolCacheMeta(startSec);
     const { viewsByCoinId, provenanceByKey } = buildYieldPublicationViews({ evaluatedSources: result.evaluatedSources, bestSourceKeyByCoin: result.bestSourceKeyByCoin, startSec, dlPoolsMeta });
@@ -339,7 +339,7 @@ describe("evaluateYieldSourcesCooperative", () => {
       safetyScores: new Map([["usdc-circle", { score: 80, grade: "B+" }]]),
       riskFreeRates: { ...baseEvaluationInput().riskFreeRates, USD_EFFR: benchmarkMeta("USD_EFFR", 3.9) },
     });
-    expect((await evaluateYieldSourcesCooperative(input, PACED)).evaluatedSources[0])
+    expect((await evaluateSources(input, PACED)).evaluatedSources[0])
       .toMatchObject({ currentApy: 4.2, benchmarkKey: "USD_EFFR", benchmarkRate: 3.9, benchmarkSelectionMode: "manual-override" });
   });
 
@@ -586,11 +586,11 @@ describe("current anchor-only resolution", () => {
     const seed = coinYield({ observationKind: "anchor-only", dataSource, sourceKey, currentApy: 0, apyBase: null, exchangeRate: 1.1 });
     input.resolved = [seed];
     input.sourceHistory.set(buildHistoryKey("coin-a", sourceKey), [{ ...historyLegacyRow(input.startSec - DAY_SECONDS), stablecoin_id: "coin-a", source_key: sourceKey, apy: 6 }]);
-    const anchorOnly = await evaluateYieldSourcesCooperative(input, PACED);
+    const anchorOnly = await evaluateSources(input, PACED);
     expect([anchorOnly.evaluatedSources, anchorOnly.bestSourceKeyByCoin.size, anchorOnly.medianApy, anchorOnly.rowsRejected]).toEqual([[], 0, null, 0]);
     const measured = coinYield({ currentApy: 4, apyBase: 4 });
     input.resolved = [seed, measured];
-    const withAlternative = await evaluateYieldSourcesCooperative(input, PACED);
+    const withAlternative = await evaluateSources(input, PACED);
     expect(withAlternative.evaluatedSources).toHaveLength(1);
     expect(winner(withAlternative)).toBe(measured.yield.sourceKey);
     expect(withAlternative.evaluatedSources[0]).toMatchObject({ currentApy: 4, apy7d: 4, apy30d: 4 });
@@ -600,7 +600,7 @@ describe("current anchor-only resolution", () => {
     const input = baseEvaluationInput(), sourceKey = "onchain:coin-a";
     input.resolved = [coinA(resolvedYield({ sourceKey, dataSource: "onchain", currentApy: apy, apyBase: apy, exchangeRate: (1 + apy / 100) ** (7 / 365.25) }))];
     input.sourceHistory.set(buildHistoryKey("coin-a", sourceKey), [{ ...historyLegacyRow(input.startSec - 7 * DAY_SECONDS), stablecoin_id: "coin-a", source_key: sourceKey, data_source: "onchain", apy: 0, apy_base: null, exchange_rate: 1 }]);
-    const result = await evaluateYieldSourcesCooperative(input, PACED);
+    const result = await evaluateSources(input, PACED);
     expect(result.evaluatedSources[0]).toMatchObject({ currentApy: apy, apy7d: apy, apy30d: expect.closeTo(apy, 10) });
     expect(winner(result)).toBe(sourceKey);
   });
@@ -660,7 +660,7 @@ describe("computeYieldCandidateStatistics", () => {
   it("on-chain apy30d uses the oldest own rate; warnings keep the sample mean", async () => {
     const input = baseEvaluationInput({ resolved: [coinA(onchain)] });
     input.sourceHistory.set(buildHistoryKey("coin-a", "onchain:a"), rows);
-    const { evaluatedSources: [source] } = await evaluateYieldSourcesCooperative(input);
+    const { evaluatedSources: [source] } = await evaluateSources(input);
     expect(source.apy30d).toBe(computeApyFromRate(0.99, 1, 29));
     // A measured 0% keeps the warning but stays eligible, so its anchor row is stored.
     expect(source).toMatchObject({ rejected: false, apy30dSampleMean: 5.75, apy30dAnchorObservedAt: startSec - 29 * DAY_SECONDS,
@@ -675,7 +675,7 @@ describe("computeYieldCandidateStatistics", () => {
     const idle = resolvedYield({ dataSource, yieldType, sourceKey: `${dataSource}:a`, currentApy: 0, apyBase: 0 });
     const price = resolvedYield({ dataSource: "price-derived", sourceKey: "price-derived", currentApy: 4, apyBase: 4 });
     const input = baseEvaluationInput({ resolved: [coinA(idle), coinA(price)], sourceHistory: sourceHistoryFor(idle.sourceKey, startSec) });
-    const { evaluatedSources, bestSourceKeyByCoin } = await evaluateYieldSourcesCooperative(input);
+    const { evaluatedSources, bestSourceKeyByCoin } = await evaluateSources(input);
     const bySource = new Map(evaluatedSources.map((source) => [source.sourceKey, source]));
     expect(bySource.get(idle.sourceKey)).toMatchObject({ rejected, anomalies: expect.arrayContaining(["source-zero-vs-history"]) });
     // Only a holder-level measured 0% outranks the price-implied return.
@@ -718,7 +718,7 @@ describe("computeYieldCandidateStatistics", () => {
   });
   it("caps yBOLD stability under Option A2b and emits negative-trend against published apy30d", async () => {
     const ybold = resolvedYield({ dataSource: "protocol-api", sourceKey: "protocol-api:yearn:ybold", currentApy: 13.26, apyBase: 13.26, providerApy30d: 33.75 });
-    const { evaluatedSources: [evaluated] } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+    const { evaluatedSources: [evaluated] } = await evaluateSources(baseEvaluationInput({
       resolved: [{ id: "ybold-yearn", symbol: "yBOLD", yield: ybold }],
       safetyScores: new Map([["ybold-yearn", { score: 74, grade: "B" }]]),
       sourceHistory: new Map([[buildHistoryKey("ybold-yearn", ybold.sourceKey), [row(1, 13.85, 0, ybold.sourceKey)]]]),
@@ -729,7 +729,7 @@ describe("computeYieldCandidateStatistics", () => {
   it("uses risk-aware arbitration for discovered opportunities when linked-variant safety is capped", async () => {
     const aave = resolvedYield({ dataSource: "defillama-auto", sourceKey: "aave-pool", yieldType: "lending-opportunity", currentApy: 3.5, apyBase: 3.5, project: "aave-v3" });
     const credit = resolvedYield({ dataSource: "onchain", sourceKey: "linked-variant:aa-falconx-mev-capital:onchain:aa-falconx-mev-capital", yieldType: "lending-opportunity", currentApy: 8.0, apyBase: 8.0, project: "pareto-credit" });
-    const { bestSourceKeyByCoin, evaluatedSources } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+    const { bestSourceKeyByCoin, evaluatedSources } = await evaluateSources(baseEvaluationInput({
       resolved: [{ id: "usdc-circle", symbol: "USDC", yield: aave }, { id: "usdc-circle", symbol: "USDC", yield: credit }],
       safetyScores: new Map([["usdc-circle", { score: 88, grade: "A+" }], ["aa-falconx-mev-capital", { score: 49, grade: "D" }]]),
     }));

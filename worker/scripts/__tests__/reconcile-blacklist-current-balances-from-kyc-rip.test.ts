@@ -1,7 +1,7 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { runOperatorCli } from "./operator-cli.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import type { BlacklistSummaryResponse } from "@shared/types/blacklist";
 import { handleBlacklistSummary, materializeBlacklistSummarySnapshot } from "../../src/lib/blacklist-summary-service";
 import { getBlacklistConfigsForSymbolAndChain } from "../../src/lib/blacklist-contracts";
@@ -15,8 +15,7 @@ import {
 import { createRemoteD1Mock } from "../../../scripts/test-utils/d1";
 
 const SCRIPT_NAME = "worker/scripts/reconcile-blacklist-current-balances-from-kyc-rip.ts";
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 const applyOptions = { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 } as const;
 

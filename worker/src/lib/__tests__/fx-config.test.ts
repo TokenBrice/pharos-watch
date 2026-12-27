@@ -12,7 +12,7 @@ import { setCacheIfNewer } from "../db-cache";
 import {
   buildFxCacheStatus,
   getEcbFixingClocks,
-  getFxReferenceTypeFromState,
+  getFxReferenceTypeFromState as fxReferenceType,
   getFxSourceStatus,
   hydrateFxRateState,
   isFreshFxObservation,
@@ -181,8 +181,8 @@ describe("fx-rate-state cadence-aware freshness", () => {
       ["14:59", "fresh", "fresh"], ["15:01", "fresh", "stale"], ["16:00", "stale", "stale"],
     ] as const) {
       const now = Date.parse(`2026-11-18T${time}:00Z`) / 1000;
-      expect(getFxReferenceTypeFromState(legacy, "peggedEUR", 21600, now)).toBe(legacyType);
-      expect(getFxReferenceTypeFromState(clocked, "peggedEUR", 21600, now)).toBe(clockedType);
+      expect(fxReferenceType(legacy, "peggedEUR", 21600, now)).toBe(legacyType);
+      expect(fxReferenceType(clocked, "peggedEUR", 21600, now)).toBe(clockedType);
     }
   });
 
@@ -199,7 +199,7 @@ describe("fx-rate-state cadence-aware freshness", () => {
           sourceCadenceByPeg: { peggedEUR: cadence },
           sourceDateByPeg: { peggedEUR: sourceDate },
         }, { peggedEUR: 1.08 });
-        expect(getFxReferenceTypeFromState(state, "peggedEUR", 21600, now)).toBe("none");
+        expect(fxReferenceType(state, "peggedEUR", 21600, now)).toBe("none");
         expect(getFxSourceStatus(now - 60, "live", now, { pegKey: "peggedEUR", cadence, sourceDate })).toBe("none");
         expect(buildFxCacheStatus(state, 1800, now).cacheStatus.sourceStatus).not.toBe("fresh");
       }
@@ -275,7 +275,7 @@ describe("fx-rate-state cadence-aware freshness", () => {
 
     expect(state).not.toBeNull();
     if (reference !== null) {
-      expect(getFxReferenceTypeFromState(state, peg, 6 * 3600, nowSec)).toBe(reference);
+      expect(fxReferenceType(state, peg, 6 * 3600, nowSec)).toBe(reference);
     }
     expect(buildFxCacheStatus(state, 1800, nowSec).cacheStatus.sourceStatus).toBe(health);
   });
@@ -297,7 +297,7 @@ describe("fx-rate-state cadence-aware freshness", () => {
     );
 
     expect(state).not.toBeNull();
-    expect(getFxReferenceTypeFromState(state, "peggedGOLD", 6 * 3600, nowSec)).toBe("stale");
+    expect(fxReferenceType(state, "peggedGOLD", 6 * 3600, nowSec)).toBe("stale");
     expect(buildFxCacheStatus(state, 1800, nowSec).cacheStatus.sourceStatus).toBe("degraded");
   });
 
@@ -318,7 +318,7 @@ describe("fx-rate-state cadence-aware freshness", () => {
     // ...but it is never substituted for a source observation time.
     expect(state?.sourceUpdatedAtByPeg.peggedEUR).toBeNull();
     expect(state?.sourceModeByPeg.peggedEUR).toBeUndefined();
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, nowSec)).toBe("stale");
+    expect(fxReferenceType(state, "peggedEUR", 6 * 3600, nowSec)).toBe("stale");
   });
 
   it("returns null when the rates cache JSON is malformed", () => {
@@ -394,7 +394,7 @@ describe("fx-rate-state generation identity", () => {
     const state = hydrateFxRateState(rows.rates, rows.meta);
 
     expect(state?.metadataIdentity).toBe("verified");
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("fresh");
+    expect(fxReferenceType(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("fresh");
     expect(buildFxCacheStatus(state, 1800, NOW_SEC)).toMatchObject({
       statusFloor: "healthy",
       cacheStatus: { healthy: true, degraded: false, degradedReason: null, sourceStatus: "fresh" },
@@ -429,13 +429,13 @@ describe("fx-rate-state generation identity", () => {
     expect(res.statusFloor).toBe(status === "fresh" ? "healthy" : "stale");
     expect(res.warning).toEqual(status === "fresh" ? undefined : expect.stringContaining(pegKey));
     expect(isFreshFxObservation(obs, "cached", now, { pegKey, cadence: "intraday" })).toBe(false);
-    expect(getFxReferenceTypeFromState(state, pegKey, 21600, now)).toBe("stale");
+    expect(fxReferenceType(state, pegKey, 21600, now)).toBe("stale");
   });
 
   it("cannot report healthy FX status for incomplete expected coverage despite fresh present observations", () => {
     const rows = verifiedRows({ peggedEUR: 1.08 }, liveMeta(NOW_SEC - 60), NOW_SEC - 60);
     const state = hydrateFxRateState(rows.rates, rows.meta);
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("fresh");
+    expect(fxReferenceType(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("fresh");
     expect(buildFxCacheStatus(state, 1800, NOW_SEC)).toMatchObject({
       statusFloor: "degraded",
       cacheStatus: { healthy: false, degraded: true, sourceStatus: "fresh" },
@@ -467,7 +467,7 @@ describe("fx-rate-state generation identity", () => {
     expect(state?.rates).toEqual({ peggedEUR: 1.08 });
     expect(state?.usableSyncAt).toBe(NOW_SEC - 60);
     expect(state?.sourceUpdatedAtByPeg.peggedEUR).toBeNull();
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("stale");
+    expect(fxReferenceType(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("stale");
     expect(buildFxCacheStatus(state, 1800, NOW_SEC)).toMatchObject({
       statusFloor: "degraded",
       cacheStatus: {
@@ -496,7 +496,7 @@ describe("fx-rate-state generation identity", () => {
     });
     expect(state?.observations).toEqual({});
     expect(state?.selectedReferenceEvidence).toEqual({});
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("stale");
+    expect(fxReferenceType(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("stale");
     expect(buildFxCacheStatus(state, 1800, NOW_SEC).cacheStatus.degradedReason).toBe("fx-metadata-malformed");
   });
 
@@ -531,8 +531,8 @@ describe("fx-rate-state shared per-peg admission", () => {
       sourceCadenceByPeg: { peggedEUR: "intraday", peggedGOLD: "intraday" },
     }, { peggedEUR: 1.08, peggedGOLD: 2900 });
 
-    expect(getFxReferenceTypeFromState(state, "peggedGOLD", 6 * 3600, NOW_SEC)).toBe("none");
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("fresh");
+    expect(fxReferenceType(state, "peggedGOLD", 6 * 3600, NOW_SEC)).toBe("none");
+    expect(fxReferenceType(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("fresh");
     const status = buildFxCacheStatus(state, 1800, NOW_SEC);
     expect(status).toMatchObject({
       statusFloor: "degraded",
@@ -553,8 +553,8 @@ describe("fx-rate-state shared per-peg admission", () => {
       sourceCadenceByPeg: { peggedEUR: "intraday", peggedJPY: "intraday", peggedCHF: "intraday" },
     }, { peggedEUR: 1.08, peggedJPY: 0.0067, peggedCHF: 1.1 });
 
-    expect(getFxReferenceTypeFromState(state, "peggedJPY", 6 * 3600, NOW_SEC)).toBe("none");
-    expect(getFxReferenceTypeFromState(state, "peggedCHF", 6 * 3600, NOW_SEC)).toBe("none");
+    expect(fxReferenceType(state, "peggedJPY", 6 * 3600, NOW_SEC)).toBe("none");
+    expect(fxReferenceType(state, "peggedCHF", 6 * 3600, NOW_SEC)).toBe("none");
     expect(buildFxCacheStatus(state, 1800, NOW_SEC)).toMatchObject({
       statusFloor: "stale",
       cacheStatus: {
@@ -705,7 +705,7 @@ describe("fx-rate-state pair publication on real SQLite", () => {
     await setCacheIfNewer(db, "fx-rates", JSON.stringify(RATES_A), sameSecond);
     const partial = await loadFxRateState(db);
     expect(partial?.metadataIdentity).toBe("generation-mismatch");
-    expect(getFxReferenceTypeFromState(partial, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("stale");
+    expect(fxReferenceType(partial, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("stale");
   });
 });
 

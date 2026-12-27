@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import {
-  buildRedemptionCurrentDepegObservationMap,
+  buildRedemptionCurrentDepegObservationMap as depegObservations,
   evaluateOutputDependencyImpairment,
   loadSevereActiveDepegAvailabilityMap,
   resolveOutputDependencyWeights,
@@ -55,7 +55,7 @@ describe("buildRedemptionCurrentDepegObservationMap", () => {
   }
 
   it("admits a fresh authoritative signed current deviation", () => {
-    const result = buildRedemptionCurrentDepegObservationMap({
+    const result = depegObservations({
       peggedAssets: [authoritativeAsset(now - 60)],
       stablecoinsGenerationAt: now - 60,
       now,
@@ -69,7 +69,7 @@ describe("buildRedemptionCurrentDepegObservationMap", () => {
     const currentPeg = { currentDeviationBps: -60, pegReference: null, pegReferenceUnavailable: false,
       currentPriceUnavailable: false, primaryTrust: "authoritative" as const, dexPriceCheck: null };
     const asset = { ...authoritativeAsset(now, id), pegType: "peggedEUR", currentPeg };
-    const read = (row: typeof asset) => buildRedemptionCurrentDepegObservationMap({
+    const read = (row: typeof asset) => depegObservations({
       peggedAssets: [row], stablecoinsGenerationAt: now, now,
     }).get(id);
     expect(read(asset)?.currentDeviationBps).toBe(-60);
@@ -94,7 +94,7 @@ describe("buildRedemptionCurrentDepegObservationMap", () => {
       currentPeg: { currentDeviationBps: Math.round(bps), admittedDeviationBps: admittedDeviationBps(raw, admission),
         referenceAdmission: admission, pegReference: { valueUsd: 3_000, source: "fallback" as const, contributorCount: 0, asOf: observed },
         pegReferenceUnavailable: false, currentPriceUnavailable: false, primaryTrust: "authoritative" as const, dexPriceCheck: null } };
-    const readings = (row: typeof asset) => buildRedemptionCurrentDepegObservationMap({
+    const readings = (row: typeof asset) => depegObservations({
       peggedAssets: [row], stablecoinsGenerationAt: observed, now: assessed,
     });
     const admitted = readings(asset);
@@ -119,9 +119,9 @@ describe("buildRedemptionCurrentDepegObservationMap", () => {
       currentDeviationBps: -300, admittedDeviationBps: -300, referenceAdmission: admission,
       pegReference: { valueUsd: 1.1, source: "fx" as const, contributorCount: 0, asOf: observed },
       pegReferenceUnavailable: false, currentPriceUnavailable: false, primaryTrust: "authoritative" as const, dexPriceCheck: null } };
-    const readings = (now: number) => buildRedemptionCurrentDepegObservationMap({ peggedAssets: [asset], stablecoinsGenerationAt: observed, now });
+    const readings = (now: number) => depegObservations({ peggedAssets: [asset], stablecoinsGenerationAt: observed, now });
     expect(readings(observed).get(id)?.currentDeviationBps).toBe(-300);
-    const legacy = buildRedemptionCurrentDepegObservationMap({ peggedAssets: [{ ...asset, currentPeg: undefined }],
+    const legacy = depegObservations({ peggedAssets: [{ ...asset, currentPeg: undefined }],
       fxFallbackRates: { peggedEUR: 1.1 }, stablecoinsGenerationAt: observed, now: observed });
     expect(legacy.get(id)?.currentDeviationBps).toBe(-300);
     const db = mockD1Strict([activeDepegQuery([{ stablecoin_id: id, direction: "below", started_at: observed }])]);
@@ -159,7 +159,7 @@ describe("buildRedemptionCurrentDepegObservationMap", () => {
       };
       const currentPeg = deriveCurrentPegObservationMap({ ...options, asOf: now }).get(id);
       expect(currentPeg?.referenceAdmission?.status).toBe(expected === "degraded" ? "admitted" : "held-closed-session");
-      const readings = buildRedemptionCurrentDepegObservationMap({
+      const readings = depegObservations({
         ...options, peggedAssets: [{ ...asset, currentPeg }], stablecoinsGenerationAt: now,
       });
       const db = mockD1Strict([activeDepegQuery([{ stablecoin_id: id, direction: "below", started_at: observed }])]);
@@ -169,7 +169,7 @@ describe("buildRedemptionCurrentDepegObservationMap", () => {
   });
 
   it("excludes a frozen stablecoin from the current deviation map", () => {
-    const result = buildRedemptionCurrentDepegObservationMap({
+    const result = depegObservations({
       peggedAssets: [authoritativeAsset(now - 60, "usda-avalon")],
       stablecoinsGenerationAt: now - 60,
       now,
@@ -179,7 +179,7 @@ describe("buildRedemptionCurrentDepegObservationMap", () => {
   });
 
   it("rejects a fresh generation whose underlying quote is stale", () => {
-    const result = buildRedemptionCurrentDepegObservationMap({
+    const result = depegObservations({
       peggedAssets: [authoritativeAsset(now - 1801)],
       stablecoinsGenerationAt: now - 60,
       now,
@@ -224,7 +224,7 @@ describe("loadSevereActiveDepegAvailabilityMap", () => {
     const currentPeg = { pegReference: null, pegReferenceUnavailable: false, currentPriceUnavailable: false,
       currentDeviationBps: -3100, primaryTrust: "authoritative", dexPriceCheck: null,
       admittedDeviationBps: null } as const;
-    const current = buildRedemptionCurrentDepegObservationMap({
+    const current = depegObservations({
       peggedAssets: [makeAsset({ id: "usds-sky", symbol: "USDS", price: 0.69, priceSource: "pyth",
         priceConfidence: "single-source", agreeSources: ["pyth"], priceObservedAt: quoteAt, currentPeg })],
       stablecoinsGenerationAt: quoteAt, now: quoteAt,

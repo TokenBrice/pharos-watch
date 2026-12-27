@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { createElement, type ComponentType, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { render, screen, within } from "@testing-library/react";
@@ -134,7 +135,7 @@ describe("FlowChart", () => {
       "—",
       "—",
     ]);
-    expect(screen.getByText(/stop cumulative net and withhold rolling averages/i)).toBeTruthy();
+    expectText(/stop cumulative net and withhold rolling averages/i);
   });
 
   it("withholds classification-incomplete nets and qualifies only the affected gross side", () => {
@@ -185,7 +186,7 @@ describe("FlowChart", () => {
       "Partial valuation: net unavailable",
       "—",
     ]);
-    expect(screen.getByText(/1 hourly bucket has a withheld net/i)).toBeTruthy();
+    expectText(/1 hourly bucket has a withheld net/i);
     // The withheld net is a hatched column over its bucket, and the line's last proven point is marked.
     expect(chartState.hatchedFrom).toEqual([(firstHour + 3_600) * 1000 - 1_800_000]);
     expect(chartState.stopDot).toEqual({ x: firstHour * 1000, y: 7 });
@@ -203,9 +204,9 @@ describe("FlowChart", () => {
     expect(within(row).getAllByRole("cell").map((cell) => cell.textContent))
       .toEqual([`≥ $${volume}`, "≥ $0", "—", "—", "Complete", "Observed subtotals"]);
     // The withheld net comes from incomplete scan coverage here, not unpriced events.
-    expect(screen.getByText("Net withheld")).toBeTruthy();
-    expect(screen.getByText(/1 hourly bucket has a withheld net/i)).toBeTruthy();
-    expect(screen.queryByText(/unpriced events/i)).toBeNull();
+    expectText("Net withheld");
+    expectText(/1 hourly bucket has a withheld net/i);
+    expectNoText(/unpriced events/i);
   });
 
   it("renders hourly bucket labels in UTC regardless of the viewer timezone", () => {

@@ -16,35 +16,35 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
 
 import {
   buildPriceReasonablenessOptions,
-  buildPriceValidationContext,
+  buildPriceValidationContext as buildContext,
   getFreshReferencePriceForContext,
   getReferencePriceForContext,
   isReasonablePrice,
   isSevereFixedPegDownside,
   loadPriceValidationReferences,
   projectFxReferenceEvidence,
-  validatePriceCandidate,
+  validatePriceCandidate as validatePrice,
   validatePriceCandidateAgainstReference,
   type PriceValidationReferences,
 } from "../price-validation";
 
-const pegContext = (pegType: string, pegCurrency: string) => buildPriceValidationContext({ pegType, pegCurrency });
+const pegContext = (pegType: string, pegCurrency: string) => buildContext({ pegType, pegCurrency });
 
 describe("buildPriceValidationContext", () => {
   it("does not let provider NAV flags override an omitted tracked false flag", () => {
-    expect(buildPriceValidationContext({ stablecoinId: "brz-transfero", navToken: true }).navToken).toBe(false);
-    expect(buildPriceValidationContext({ stablecoinId: "ousg-ondo-finance", navToken: false }).navToken).toBe(true);
-    expect(buildPriceValidationContext({ stablecoinId: "untracked", navToken: true }).navToken).toBe(true);
+    expect(buildContext({ stablecoinId: "brz-transfero", navToken: true }).navToken).toBe(false);
+    expect(buildContext({ stablecoinId: "ousg-ondo-finance", navToken: false }).navToken).toBe(true);
+    expect(buildContext({ stablecoinId: "untracked", navToken: true }).navToken).toBe(true);
   });
   it("prefers tracked metadata for peg normalization and commodity scaling", () => {
-    expect(buildPriceValidationContext({ stablecoinId: "brz-transfero", pegType: "peggedBRL" })).toMatchObject({
+    expect(buildContext({ stablecoinId: "brz-transfero", pegType: "peggedBRL" })).toMatchObject({
       pegType: "peggedREAL",
       pegClass: "fiat_fx",
       navToken: false,
       tracked: true,
     });
 
-    expect(buildPriceValidationContext({ stablecoinId: "ggbr-goldfish-gold" })).toMatchObject({
+    expect(buildContext({ stablecoinId: "ggbr-goldfish-gold" })).toMatchObject({
       pegType: "peggedGOLD",
       pegClass: "commodity",
       commodityOunces: 0.001,
@@ -53,12 +53,12 @@ describe("buildPriceValidationContext", () => {
   });
 
   it("keeps NAV and VAR classifications from tracked metadata", () => {
-    expect(buildPriceValidationContext({ stablecoinId: "ousg-ondo-finance" })).toMatchObject({
+    expect(buildContext({ stablecoinId: "ousg-ondo-finance" })).toMatchObject({
       pegClass: "nav",
       navToken: true,
     });
 
-    expect(buildPriceValidationContext({ stablecoinId: "fpi-frax" })).toMatchObject({
+    expect(buildContext({ stablecoinId: "fpi-frax" })).toMatchObject({
       pegClass: "nav",
       navToken: true,
     });
@@ -207,16 +207,16 @@ describe("loadPriceValidationReferences", () => {
 
     expect(result.type).toBe("fresh");
     expect(result.typeByPeg).toEqual({ peggedEUR: "fresh" });
-    expect(getFreshReferencePriceForContext(buildPriceValidationContext({ pegCurrency: "EUR" }), result, nowSec)).toBe(1.08);
+    expect(getFreshReferencePriceForContext(buildContext({ pegCurrency: "EUR" }), result, nowSec)).toBe(1.08);
     expect(result.updatedAtByPeg?.peggedEUR).toBe(nowSec - (16 * 3600));
     const laterClock = Date.parse("2026-03-12T17:00:00Z") / 1000;
-    expect(getFreshReferencePriceForContext(buildPriceValidationContext({ pegCurrency: "EUR" }), result, laterClock)).toBeNull();
+    expect(getFreshReferencePriceForContext(buildContext({ pegCurrency: "EUR" }), result, laterClock)).toBeNull();
   });
 });
 
 describe("score-bearing reference fallback admission", () => {
   const clock = Date.parse("2026-03-11T08:00:00Z") / 1000;
-  const context = buildPriceValidationContext({ pegCurrency: "EUR" });
+  const context = buildContext({ pegCurrency: "EUR" });
   const references: PriceValidationReferences = {
     rates: { peggedEUR: 1.08 }, type: "stale", updatedAt: clock - 86_400,
     typeByPeg: { peggedEUR: "fresh" }, updatedAtByPeg: { peggedEUR: clock - 60 },
@@ -251,13 +251,13 @@ describe("score-bearing reference fallback admission", () => {
   });
 
   it("retains nominal USD and correctly scaled fresh commodity references", () => {
-    expect(getFreshReferencePriceForContext(buildPriceValidationContext({ pegCurrency: "USD" }), undefined, clock)).toBe(1);
+    expect(getFreshReferencePriceForContext(buildContext({ pegCurrency: "USD" }), undefined, clock)).toBe(1);
     const gold = {
       ...references, rates: { peggedGOLD: 2_915 }, typeByPeg: { peggedGOLD: "fresh" as const },
       updatedAtByPeg: { peggedGOLD: clock - 60 }, sourceModeByPeg: { peggedGOLD: "live" as const },
       sourceCadenceByPeg: { peggedGOLD: "intraday" as const },
     };
-    expect(getFreshReferencePriceForContext(buildPriceValidationContext({ stablecoinId: "ggbr-goldfish-gold" }), gold, clock)).toBe(2.915);
+    expect(getFreshReferencePriceForContext(buildContext({ stablecoinId: "ggbr-goldfish-gold" }), gold, clock)).toBe(2.915);
   });
 
   it("never derives a NAV token's reference from a peg print", () => {
@@ -267,12 +267,12 @@ describe("score-bearing reference fallback admission", () => {
       { stablecoinId: "ousg-ondo-finance" },
       { stablecoinId: "fpi-frax", pegType: "peggedEUR" },
     ]) {
-      const nav = buildPriceValidationContext(input);
+      const nav = buildContext(input);
       expect(nav).toMatchObject({ pegClass: "nav", navToken: true });
       expect(getReferencePriceForContext(nav, references)).toBeNull();
       expect(getFreshReferencePriceForContext(nav, references, clock)).toBeNull();
     }
-    expect(getReferencePriceForContext(buildPriceValidationContext({ pegCurrency: "USD" }), undefined)).toBe(1);
+    expect(getReferencePriceForContext(buildContext({ pegCurrency: "USD" }), undefined)).toBe(1);
   });
 });
 
@@ -297,7 +297,7 @@ describe("validatePriceCandidate", () => {
 
   it("accepts fixed-peg prices inside the reference band", () => {
     const context = pegContext("peggedEUR", "EUR");
-    const result = validatePriceCandidate(1.08, context, "fallback_enrichment", freshRefs);
+    const result = validatePrice(1.08, context, "fallback_enrichment", freshRefs);
 
     expect(result.accepted).toBe(true);
     expect(result.reasonCode).toBe("within_reference_band");
@@ -305,7 +305,7 @@ describe("validatePriceCandidate", () => {
 
   it("rejects low-nominal FX noise in strict modes", () => {
     const context = pegContext("peggedJPY", "JPY");
-    const result = validatePriceCandidate(1.0, context, "dex_observation", freshRefs);
+    const result = validatePrice(1.0, context, "dex_observation", freshRefs);
 
     expect(result.accepted).toBe(false);
     expect(result.reasonCode).toBe("fiat_upper_band_requires_corroboration");
@@ -319,16 +319,16 @@ describe("validatePriceCandidate", () => {
     const vnd = pegContext("peggedVND", "VND");
     const noReference: PriceValidationReferences = { rates: {}, type: "none", updatedAt: null };
 
-    expect(validatePriceCandidate(0.21, myr, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
-    expect(validatePriceCandidate(0.00072, krw, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
-    expect(validatePriceCandidate(0.011, kgs, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
-    expect(validatePriceCandidate(0.00065, ngn, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
-    expect(validatePriceCandidate(0.00004, vnd, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
-    expect(validatePriceCandidate(1, myr, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
-    expect(validatePriceCandidate(0.01, krw, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
-    expect(validatePriceCandidate(1, kgs, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
-    expect(validatePriceCandidate(0.02, ngn, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
-    expect(validatePriceCandidate(0.001, vnd, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
+    expect(validatePrice(0.21, myr, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
+    expect(validatePrice(0.00072, krw, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
+    expect(validatePrice(0.011, kgs, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
+    expect(validatePrice(0.00065, ngn, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
+    expect(validatePrice(0.00004, vnd, "fallback_enrichment", freshRefs).reasonCode).toBe("within_reference_band");
+    expect(validatePrice(1, myr, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
+    expect(validatePrice(0.01, krw, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
+    expect(validatePrice(1, kgs, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
+    expect(validatePrice(0.02, ngn, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
+    expect(validatePrice(0.001, vnd, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
   });
 
   it.each([
@@ -337,7 +337,7 @@ describe("validatePriceCandidate", () => {
     ["AED", 1 / 3.6725],
   ] as const)("validates %s as fiat FX rather than an unbounded or dollar peg", (currency, rate) => {
     const pegType = `pegged${currency}`;
-    const context = buildPriceValidationContext({ pegType, pegCurrency: currency });
+    const context = buildContext({ pegType, pegCurrency: currency });
     const references: PriceValidationReferences = {
       rates: { [pegType]: rate },
       type: "fresh",
@@ -345,15 +345,15 @@ describe("validatePriceCandidate", () => {
     };
     const noReference: PriceValidationReferences = { rates: {}, type: "none", updatedAt: null };
 
-    expect(validatePriceCandidate(rate, context, "fallback_enrichment", references).reasonCode).toBe("within_reference_band");
-    expect(validatePriceCandidate(rate * 1.2, context, "fallback_enrichment", references).reasonCode).toBe("fiat_upper_band_requires_corroboration");
-    expect(validatePriceCandidate(rate, context, "fallback_enrichment", noReference).accepted).toBe(true);
-    expect(validatePriceCandidate(1, context, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
+    expect(validatePrice(rate, context, "fallback_enrichment", references).reasonCode).toBe("within_reference_band");
+    expect(validatePrice(rate * 1.2, context, "fallback_enrichment", references).reasonCode).toBe("fiat_upper_band_requires_corroboration");
+    expect(validatePrice(rate, context, "fallback_enrichment", noReference).accepted).toBe(true);
+    expect(validatePrice(1, context, "fallback_enrichment", noReference).reasonCode).toBe("hardcoded_upper_bound_exceeded");
   });
 
   it("caps USD reference upper bound at the hardcoded USD publish ceiling", () => {
     const context = pegContext("peggedUSD", "USD");
-    const result = validatePriceCandidate(1.5, context, "fallback_enrichment", freshRefs);
+    const result = validatePrice(1.5, context, "fallback_enrichment", freshRefs);
 
     expect(result.accepted).toBe(false);
     expect(result.reasonCode).toBe("reference_upper_bound_exceeded");
@@ -362,8 +362,8 @@ describe("validatePriceCandidate", () => {
 
   it("uses the USD upside ratio for fiat FX references while preserving the commodity 2x band", () => {
     const eur = pegContext("peggedEUR", "EUR");
-    const highEur = validatePriceCandidate(1.29, eur, "fallback_enrichment", freshRefs);
-    const nearBoundEur = validatePriceCandidate(1.28, eur, "fallback_enrichment", freshRefs);
+    const highEur = validatePrice(1.29, eur, "fallback_enrichment", freshRefs);
+    const nearBoundEur = validatePrice(1.28, eur, "fallback_enrichment", freshRefs);
 
     expect(highEur.accepted).toBe(false);
     expect(highEur.reasonCode).toBe("fiat_upper_band_requires_corroboration");
@@ -371,8 +371,8 @@ describe("validatePriceCandidate", () => {
     expect(nearBoundEur.accepted).toBe(true);
 
     const gold = pegContext("peggedGOLD", "GOLD");
-    const nearCommodityBound = validatePriceCandidate(5_700, gold, "fallback_enrichment", freshRefs);
-    const highCommodity = validatePriceCandidate(5_900, gold, "fallback_enrichment", freshRefs);
+    const nearCommodityBound = validatePrice(5_700, gold, "fallback_enrichment", freshRefs);
+    const highCommodity = validatePrice(5_900, gold, "fallback_enrichment", freshRefs);
 
     expect(nearCommodityBound.accepted).toBe(true);
     expect(highCommodity.accepted).toBe(false);
@@ -383,8 +383,8 @@ describe("validatePriceCandidate", () => {
   it("allows catastrophic downside in authoritative mode while keeping strict fallback behavior", () => {
     const context = pegContext("peggedUSD", "USD");
 
-    const authoritative = validatePriceCandidate(0.0001, context, "primary_authoritative", freshRefs);
-    const fallback = validatePriceCandidate(0.0001, context, "fallback_enrichment", freshRefs);
+    const authoritative = validatePrice(0.0001, context, "primary_authoritative", freshRefs);
+    const fallback = validatePrice(0.0001, context, "fallback_enrichment", freshRefs);
 
     expect(authoritative.accepted).toBe(true);
     expect(authoritative.reasonCode).toBe("authoritative_downside_allowed");
@@ -395,7 +395,7 @@ describe("validatePriceCandidate", () => {
   it("flags severe fixed-peg downside against tracked references", () => {
     const usd = pegContext("peggedUSD", "USD");
     const eur = pegContext("peggedEUR", "EUR");
-    const nav = buildPriceValidationContext({ stablecoinId: "ousg-ondo-finance" });
+    const nav = buildContext({ stablecoinId: "ousg-ondo-finance" });
 
     expect(isSevereFixedPegDownside(0.49, usd, freshRefs)).toBe(true);
     expect(isSevereFixedPegDownside(0.7, usd, freshRefs)).toBe(false);
@@ -405,20 +405,20 @@ describe("validatePriceCandidate", () => {
 
   it("scales commodity references by unit size", () => {
     const fullOunce = pegContext("peggedGOLD", "GOLD");
-    const fractional = buildPriceValidationContext({ stablecoinId: "ggbr-goldfish-gold" });
+    const fractional = buildContext({ stablecoinId: "ggbr-goldfish-gold" });
 
-    expect(validatePriceCandidate(2_915, fullOunce, "fallback_enrichment", freshRefs).accepted).toBe(true);
-    expect(validatePriceCandidate(5.15, fractional, "fallback_enrichment", freshRefs).accepted).toBe(true);
-    expect(validatePriceCandidate(50, fractional, "fallback_enrichment", freshRefs).accepted).toBe(false);
+    expect(validatePrice(2_915, fullOunce, "fallback_enrichment", freshRefs).accepted).toBe(true);
+    expect(validatePrice(5.15, fractional, "fallback_enrichment", freshRefs).accepted).toBe(true);
+    expect(validatePrice(50, fractional, "fallback_enrichment", freshRefs).accepted).toBe(false);
   });
 
   it("keeps broad-positive behavior for NAV and variable assets", () => {
-    const nav = buildPriceValidationContext({ stablecoinId: "ousg-ondo-finance" });
-    const variable = buildPriceValidationContext({ pegCurrency: "VAR" });
+    const nav = buildContext({ stablecoinId: "ousg-ondo-finance" });
+    const variable = buildContext({ pegCurrency: "VAR" });
 
-    expect(validatePriceCandidate(110, nav, "dex_observation", freshRefs).accepted).toBe(true);
-    expect(validatePriceCandidate(3.5, variable, "dex_observation", freshRefs).accepted).toBe(true);
-    expect(validatePriceCandidate(0, variable, "dex_observation", freshRefs).accepted).toBe(false);
+    expect(validatePrice(110, nav, "dex_observation", freshRefs).accepted).toBe(true);
+    expect(validatePrice(3.5, variable, "dex_observation", freshRefs).accepted).toBe(true);
+    expect(validatePrice(0, variable, "dex_observation", freshRefs).accepted).toBe(false);
   });
 
   it("shares fixed-peg evaluation logic with direct reference validation", () => {

@@ -345,6 +345,15 @@ describe("critical coverage changed-file detection", () => {
     expect(logs.filter((line) => line.includes("RATCHET PASS"))).toHaveLength(CRITICAL_FILES.length);
   });
 
+  it.each([[80, false], [81, true], [null, true]] as const)("compares advisory coverage to the paired base (%s)", (base, fails) => {
+    const { exits } = runCoverageFixture({
+      env: { CRITICAL_COVERAGE_CHANGED_FILES: source, CRITICAL_COVERAGE_TOUCHED_ONLY: "1", PR_BASE_SHA: "base" },
+      lcov, baseLcov: base === null ? "" : lcovAt(base),
+      baseline: { files: { [source]: 90 } }, execFile: mockExecFileSync(() => baselineAt(90)),
+    });
+    expect(exits).toEqual(fails ? [1] : []);
+  });
+
   it.each(["source", "edited owner", "deleted owner"])("ratchets coverage regressions for a changed %s", (change) => {
     const file = "worker/src/lib/price-consensus.ts";
     const owner = change === "deleted owner" ? "worker/src/lib/__tests__/removed.test.ts" : "worker/src/lib/__tests__/price-consensus.test.ts";

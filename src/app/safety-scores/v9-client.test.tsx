@@ -4,7 +4,7 @@ import { act, fireEvent, render as rtlRender, screen, within } from "@testing-li
 import { QueryClient } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanupFrontendTest, createNextLinkMock, installMatchMediaMock, renderWithQueryClient } from "@/test-utils/frontend";
+import { expectNoRole, expectNoText, expectText, cleanupFrontendTest, createNextLinkMock, installMatchMediaMock, renderWithQueryClient } from "@/test-utils/frontend";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { ApiFetchError, SiteSessionRequiredError } from "@/lib/api";
@@ -98,10 +98,10 @@ const getMatrixRows = () => within(screen.getByTestId("safety-scores-matrix-tabl
 
 function expectPreviewFacts() {
   expect(screen.getAllByText("Grades as of 2026-10-27")).toHaveLength(1);
-  expect(screen.getByText("Top 2 of 2 rated active stablecoins by Safety Score")).toBeTruthy();
+  expectText("Top 2 of 2 rated active stablecoins by Safety Score");
   expect(document.querySelector('a[href="/stablecoin/asset-a/"]')).not.toBeNull();
   expect(document.querySelector('a[href="/stablecoin/asset-b/"]')).not.toBeNull();
-  expect(screen.getByText("90/100")).toBeTruthy();
+  expectText("90/100");
 }
 
 describe("ReportCardsV9Client", () => {
@@ -118,7 +118,7 @@ describe("ReportCardsV9Client", () => {
     renderWithQueryClient(<ReportCardsV9Client />, new QueryClient());
     expect(screen.getAllByLabelText("Loading safety card")).toHaveLength(2);
     expect(await screen.findAllByTestId("v9-card")).toHaveLength(2);
-    expect(screen.queryByText(/Ratings are held at the last verified snapshot/)).toBeNull();
+    expectNoText(/Ratings are held at the last verified snapshot/);
   });
 
   it("defaults to the sortable Matrix Table with all columns and toggles to Grid view", async () => {
@@ -207,7 +207,7 @@ describe("ReportCardsV9Client", () => {
     expect(document.body.textContent).not.toMatch(/\(A\)|\(B\)/);
     expect(document.body.textContent).toContain("Unavailable data feeds and public data awaiting curation do not score.");
     expect(screen.getAllByRole("button", { name: "Control" })).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: "Econ. Control" })).toBeNull();
+    expectNoRole("button", { name: "Econ. Control" });
   });
 
   it.each(["loading", "failed"])("keeps the hero map without numeric stats while ratings are %s", async (state) => {
@@ -274,7 +274,7 @@ describe("ReportCardsV9Client", () => {
     expect(Boolean(screen.queryByText(/Ratings are held/))).toBe(status === "held");
     expect(document.body.textContent).not.toMatch(/assessment-failed|internal assessment detail|Safety Scores as of/i);
     act(() => vi.advanceTimersByTime(950));
-    expect(screen.getByText(/Safety Scores as of .*UTC/)).toBeTruthy();
+    expectText(/Safety Scores as of .*UTC/);
     expect(Boolean(screen.queryByText(/Ratings are held/))).toBe(status === "held");
     expect(getMatrixRows()[0].textContent).toContain("USDC");
   });
@@ -297,14 +297,14 @@ describe("ReportCardsV9Client", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Other pegs" })[0]);
     expect(getMatrixRows()).toHaveLength(1);
     expect(getMatrixRows()[0].textContent).toContain("EURS");
-    expect(screen.getByText(/· other peg/)).toBeTruthy();
+    expectText(/· other peg/);
     unmount();
 
     noSupply();
     await renderWithCards([usdcCard(), usdtCard()]);
     fireEvent.click(screen.getAllByRole("button", { name: "USD" })[0]);
     expect(getMatrixRows()).toHaveLength(2);
-    expect(screen.queryByText(/No coins match this filter/)).toBeNull();
+    expectNoText(/No coins match this filter/);
   });
 
   it("shows Safety Score unavailable without legacy engine fallback or V9/V10 labels", async () => {
@@ -323,27 +323,27 @@ describe("ReportCardsV9Client", () => {
     await renderClient();
     expect(getMatrixRows()).toHaveLength(2);
     expect(screen.getAllByText("Supply unavailable")).toHaveLength(2);
-    expect(screen.queryByRole("img", { name: /by supply/ })).toBeNull();
-    expect(screen.queryByText("0%")).toBeNull();
-    expect(screen.queryByText("$0.00")).toBeNull();
+    expectNoRole("img", { name: /by supply/ });
+    expectNoText("0%");
+    expectNoText("$0.00");
   });
 
   it("labels partial supply headlines and renders observed zero dollars without zero-denominator %", async () => {
     mocks.useStablecoins.mockReturnValue(query({ mcaps: { "asset-a": 100, "asset-b": null }, updatedAt: 1 }));
     const { unmount } = await renderClient();
     expect(getMatrixRows()).toHaveLength(2);
-    expect(screen.getByText("Known supply in A/B")).toBeTruthy();
-    expect(screen.getByText(/1\/2 rated assets observed/)).toBeTruthy();
-    expect(screen.queryByText("Supply in A/B")).toBeNull();
-    expect(screen.getByText("By known supply")).toBeTruthy();
-    expect(screen.getByText("$100.00 · 1 of 2 rated")).toBeTruthy();
-    expect(screen.getByText(/Supply unavailable for 1 rated asset: excluded, not counted as zero/)).toBeTruthy();
+    expectText("Known supply in A/B");
+    expectText(/1\/2 rated assets observed/);
+    expectNoText("Supply in A/B");
+    expectText("By known supply");
+    expectText("$100.00 · 1 of 2 rated");
+    expectText(/Supply unavailable for 1 rated asset: excluded, not counted as zero/);
     unmount();
 
     mocks.useStablecoins.mockReturnValue(query({ mcaps: { "asset-a": 0, "asset-b": 0 }, updatedAt: 1 }));
     await renderClient();
-    expect(screen.getByText("$0.00")).toBeTruthy();
-    expect(screen.queryByText("0%")).toBeNull();
+    expectText("$0.00");
+    expectNoText("0%");
     expect(getMatrixRows()).toHaveLength(2);
   });
 
@@ -380,7 +380,7 @@ describe("ReportCardsV9Client", () => {
     expect(screen.getByRole("link", { name: "Find a coin" }).getAttribute("href")).toBe(previewJump);
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "Open the Safety Score Map" }));
     expect(container.querySelector("img")?.getAttribute("src")).toBe("/safety-scores/map.png");
-    expect(screen.queryByText("Grades as of 2026-10-27")).toBeNull();
+    expectNoText("Grades as of 2026-10-27");
     expect(getMatrixRows()).toHaveLength(1);
   });
 
@@ -403,7 +403,7 @@ describe("ReportCardsV9Client", () => {
       mocks.useReportCardsV9.mockReturnValue(query(undefined, { error }));
       await renderPreview();
       expectPreviewFacts();
-      expect(screen.queryByRole("alert")).toBeNull();
+      expectNoRole("alert");
       if (error instanceof SiteSessionRequiredError) expect(mocks.freshnessNotices).not.toHaveBeenCalled();
       else expect(mocks.freshnessNotices).toHaveBeenCalledWith(expect.objectContaining({ error, onRetry: expect.any(Function) }));
     },
@@ -416,8 +416,8 @@ describe("ReportCardsV9Client", () => {
   ] as const)("supersedes the build preview on %s", async (_label, cards, updatedAt, queryExtra, expectEmpty) => {
     mockCards([...cards], { updatedAt }, queryExtra);
     await renderPreview();
-    expect(screen.queryByText("Grades as of 2026-10-27")).toBeNull();
-    if (expectEmpty) expect(screen.getByText(/No coins match this filter/)).toBeTruthy();
+    expectNoText("Grades as of 2026-10-27");
+    if (expectEmpty) expectText(/No coins match this filter/);
     else expect(getMatrixRows()).toHaveLength(1);
   });
 
@@ -439,7 +439,7 @@ describe("ReportCardsV9Client", () => {
       methodology: { ...older.methodology, version: "9.1" },
     }));
     await renderPreview();
-    expect(screen.queryByText(/Grades as of 2026-10-27/)).toBeNull();
+    expectNoText(/Grades as of 2026-10-27/);
     expect(getMatrixRows()).toHaveLength(1);
   });
 
@@ -460,7 +460,7 @@ describe("ReportCardsV9Client", () => {
     act(() => vi.advanceTimersByTime(delay - 1));
     expectPreviewFacts();
     act(() => vi.advanceTimersByTime(1));
-    expect(screen.queryByText(/Grades as of 2026-10-27/)).toBeNull();
+    expectNoText(/Grades as of 2026-10-27/);
     if (state !== "loading") expect(screen.getByRole("alert").textContent).toContain("Legacy ratings are not used as a fallback");
     vi.useRealTimers();
   });
@@ -472,7 +472,7 @@ describe("ReportCardsV9Client", () => {
     noSupply();
     await renderPreview();
     act(() => { vi.advanceTimersByTime(0); });
-    expect(screen.queryByText(/Grades as of 2026-10-27/)).toBeNull();
+    expectNoText(/Grades as of 2026-10-27/);
     expect(screen.getByRole("alert").textContent).toContain("Legacy ratings are not used as a fallback");
     vi.useRealTimers();
   });
@@ -490,7 +490,7 @@ describe("ReportCardsV9Client", () => {
     installMatchMediaMock(true);
     await renderClient();
     for (const [role, name] of [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const) {
-      expect(screen.queryByRole(role, { name })).toBeNull();
+      expectNoRole(role, { name });
     }
     mocks.useReportCardsV9.mockReturnValue(query(undefined, { error: new Error("Ratings unavailable") }));
     mocks.freshnessNotices.mockClear();

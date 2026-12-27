@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { makeFxCurrentPeg } from "@shared/test-utils/boundary-contract-vectors.test-support";
@@ -14,8 +14,7 @@ import { DEPEG_REESCALATION_WINDOW_SEC } from "@shared/lib/depeg-config";
 import { MAX_OPEN_DEPEG_EVENTS } from "../depeg-threshold-policy";
 import type * as PegScoreModule from "@shared/lib/peg-score";
 
-const sqliteFixtures = createLatestSchemaFixtureTracker();
-afterEach(() => sqliteFixtures.closeAll());
+const sqliteFixtures = setupSqliteFixtures(afterEach);
 
 const { STABLECOINS_MOCK } = vi.hoisted(() => ({
   STABLECOINS_MOCK: [

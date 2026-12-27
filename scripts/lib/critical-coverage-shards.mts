@@ -18,18 +18,28 @@ export function readCriticalCoverageMaps(
   read = (path: string) => readFileSync(path, "utf8"),
 ) {
   return criticalCoverageShards(tests).map(({ files, report }) => {
-    const parsed = reportSchema.safeParse(JSON.parse(read(report)));
-    if (!parsed.success) throw new Error(`Invalid critical coverage report: ${report}`, { cause: parsed.error });
-    const { testResults, coverageMap } = parsed.data;
-    const actual = testResults.map(({ name }) => name).sort();
-    if (!files.length || actual.length !== files.length || files.some((file, i) => resolve(file) !== actual[i])) {
-      throw new Error(`Critical coverage suite mismatch in ${report}`);
-    }
-    for (const file of sources) {
-      if (coverageMap[resolve(file)]?.path !== resolve(file)) throw new Error(`Missing ${file} in ${report}`);
-    }
-    return coverageMap;
+    return readCriticalCoverageReport(report, files, sources, process.cwd(), read);
   });
+}
+
+export function readCriticalCoverageReport(
+  report: string,
+  files: readonly string[],
+  sources: readonly string[],
+  cwd: string,
+  read = (path: string) => readFileSync(path, "utf8"),
+) {
+  const parsed = reportSchema.safeParse(JSON.parse(read(report)));
+  if (!parsed.success) throw new Error(`Invalid critical coverage report: ${report}`, { cause: parsed.error });
+  const { testResults, coverageMap } = parsed.data;
+  const actual = testResults.map(({ name }) => name).sort();
+  if (!files.length || actual.length !== files.length || files.some((file, i) => resolve(cwd, file) !== actual[i])) {
+    throw new Error(`Critical coverage suite mismatch in ${report}`);
+  }
+  for (const file of sources) {
+    if (coverageMap[resolve(cwd, file)]?.path !== resolve(cwd, file)) throw new Error(`Missing ${file} in ${report}`);
+  }
+  return coverageMap;
 }
 
 export async function mergeCriticalCoverage(maps: ReturnType<typeof readCriticalCoverageMaps>) {

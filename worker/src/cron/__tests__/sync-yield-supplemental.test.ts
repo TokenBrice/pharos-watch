@@ -67,7 +67,7 @@ import {
   parseYieldSupplementalSourcesCache, MORPHO_RATE_LIMIT_BACKOFF_REASON, PENDLE_RATE_LIMIT_BACKOFF_REASON,
   buildYieldSupplementalCountDropState, buildYieldSupplementalFamilyBackoff, buildYieldSupplementalFamilyCache,
   buildYieldSupplementalRunOutcome, getYieldSupplementalCountDropStateCacheKey,
-  getYieldSupplementalFamilyBackoffCacheKey, getYieldSupplementalFamilyCacheKey,
+  getYieldSupplementalFamilyBackoffCacheKey, getYieldSupplementalFamilyCacheKey as familyKey,
   getYieldSupplementalRunOutcomeCacheKey, supplementalFamilySnapshotHash,
 } from "../yield-sync/cache";
 
@@ -89,6 +89,9 @@ async function runSync(
   return { result, meta: JSON.parse(result.metadata ?? "{}") };
 }
 
+const mockCacheRows = (rows: [string, { value: string; updatedAt: number }][]) =>
+  vi.mocked(getCaches).mockResolvedValue(new Map(rows));
+const firstCachePayload = () => JSON.parse(vi.mocked(setCache).mock.calls[0]![2]);
 const findNewerWrite = (key: string) => vi.mocked(setCacheIfNewer).mock.calls.find((c) => c[1] === key);
 const hasNewerWrite = (key: string) => Boolean(findNewerWrite(key));
 const findSetCache = (key: string) => vi.mocked(setCache).mock.calls.find((c) => c[1] === key);
@@ -126,13 +129,13 @@ describe("syncYieldSupplemental", () => {
 
   describe("producer-adjacent family selection", () => {
     const now = Date.parse("2026-03-26T12:00:00.000Z") / 1000;
-    const aaveKey = getYieldSupplementalFamilyCacheKey("aaveV3");
-    const siblingKey = getYieldSupplementalFamilyCacheKey("beefy");
+    const aaveKey = familyKey("aaveV3");
+    const siblingKey = familyKey("beefy");
     const selected = { families: ["aaveV3"] as const, catchUpMinMarkerAgeSec: 14_400 };
 
     it("fetches overdue Aave despite a fresh sibling and preserves sibling diagnostics", async () => {
       const siblingHash = "a".repeat(64);
-      vi.mocked(getCaches).mockResolvedValue(new Map([
+      mockCacheRows([
         [aaveKey, familyRow(now - 14_400)],
         [siblingKey, familyRow(now - 10)],
         [getYieldSupplementalRunOutcomeCacheKey(), {
@@ -142,14 +145,14 @@ describe("syncYieldSupplemental", () => {
             ["aaveV3", "beefy"], now - 10, { beefy: "sibling-failure" }, { beefy: siblingHash },
           ), updatedAt: now - 10,
         }],
-      ]));
+      ]);
       const { meta } = await runSync(selected);
       expect(fetchAaveV3SupplyRates).toHaveBeenCalledOnce();
       expect(fetchBeefySources).not.toHaveBeenCalled();
       expect(fetchMorphoVaultSources).not.toHaveBeenCalled();
       expect(fetchCompoundV3SupplyRates).not.toHaveBeenCalled();
       expect(vi.mocked(setCacheIfNewer).mock.calls.map((c) => c[1])).toEqual([aaveKey]);
-      expect(JSON.parse(vi.mocked(setCache).mock.calls[0]![2])).toMatchObject({
+      expect(firstCachePayload()).toMatchObject({
         degradedFamilies: ["beefy"], degradedFamilyReasons: { beefy: "sibling-failure" },
         familyCacheResults: { beefy: "retained-previous" }, familySnapshotHashes: { beefy: siblingHash },
       });
@@ -159,12 +162,12 @@ describe("syncYieldSupplemental", () => {
     it("does not report un-run sibling families as failed with zero candidates", async () => {
       const prev = Object.fromEntries(SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((f) => [f, "published"])) as
         Record<SupplementalSourceFamilyKey, "published">;
-      vi.mocked(getCaches).mockResolvedValue(new Map([[getYieldSupplementalRunOutcomeCacheKey(), {
+      mockCacheRows([[getYieldSupplementalRunOutcomeCacheKey(), {
         value: buildYieldSupplementalRunOutcome(prev, ["aaveV3"], now - 600, { aaveV3: "usd-price-unavailable" }),
         updatedAt: now - 600,
-      }]]));
+      }]]);
       const { meta } = await runSync(selected);
-      expect(JSON.parse(vi.mocked(setCache).mock.calls[0]![2]).familyCacheResults.beefy).toBe("published");
+      expect(firstCachePayload().familyCacheResults.beefy).toBe("published");
       expect(meta.sourceCoverage.supplementalSourceAccounting.familyExecution.familyCount).toBe(1);
       expect(meta.sourceCoverage.sourceFamilySummaries.aaveV3).toMatchObject({ status: "ok" });
       for (const family of SUPPLEMENTAL_SOURCE_FAMILY_KEYS.filter((k) => k !== "aaveV3")) {
@@ -175,7 +178,7 @@ describe("syncYieldSupplemental", () => {
     });
 
     it("does not renew Aave or sibling clocks before the family cadence is due", async () => {
-      vi.mocked(getCaches).mockResolvedValue(new Map([[aaveKey, familyRow(now - 14_399)]]));
+      mockCacheRows([[aaveKey, familyRow(now - 14_399)]]);
       const { result } = await runSync(selected);
       expect(result.status).toBe("skipped_neutral");
       expect(fetchAaveV3SupplyRates).not.toHaveBeenCalled();
@@ -184,25 +187,25 @@ describe("syncYieldSupplemental", () => {
     });
 
     it("retries a failed Aave outcome even with a recent retained family marker", async () => {
-      vi.mocked(getCaches).mockResolvedValue(new Map([
+      mockCacheRows([
         [aaveKey, familyRow(now - 30)],
         [getYieldSupplementalRunOutcomeCacheKey(), { value: JSON.stringify({ version: 1, degradedFamilies: ["aaveV3"] }), updatedAt: now - 10 }],
-      ]));
+      ]);
       await runSync(selected);
       expect(fetchAaveV3SupplyRates).toHaveBeenCalledOnce();
     });
 
     it("keeps Aave failure evidence when an independent family publishes", async () => {
       const aaveHash = "b".repeat(64);
-      vi.mocked(getCaches).mockResolvedValue(new Map([[getYieldSupplementalRunOutcomeCacheKey(), {
+      mockCacheRows([[getYieldSupplementalRunOutcomeCacheKey(), {
         value: JSON.stringify({
           version: 1, degradedFamilies: ["aaveV3"],
           familyCacheResults: { aaveV3: "retained-previous" }, familySnapshotHashes: { aaveV3: aaveHash },
         }),
         updatedAt: now - 10,
-      }]]));
+      }]]);
       await runSync({ families: ["beefy"] });
-      expect(JSON.parse(vi.mocked(setCache).mock.calls[0]![2])).toMatchObject({
+      expect(firstCachePayload()).toMatchObject({
         degradedFamilies: ["aaveV3"], familyCacheResults: { aaveV3: "retained-previous" }, familySnapshotHashes: { aaveV3: aaveHash },
       });
       expect(fetchAaveV3SupplyRates).not.toHaveBeenCalled();
@@ -246,7 +249,7 @@ describe("syncYieldSupplemental", () => {
 
   describe("rate-limited supplemental families", () => {
     const START_SEC = Math.floor(Date.parse("2026-03-26T12:00:00.000Z") / 1000);
-    const pendleKey = getYieldSupplementalFamilyCacheKey("pendle");
+    const pendleKey = familyKey("pendle");
     const backoffKey = getYieldSupplementalFamilyBackoffCacheKey("pendle");
     const activeBackoffUntilSec = START_SEC + 7200;
     const backoffRow = (backoffUntilSec: number, source: "retry-after" | "x-ratelimit-weekly-reset", recordedAtSec: number, family: "pendle" | "morpho" = "pendle") => ({
@@ -255,7 +258,7 @@ describe("syncYieldSupplemental", () => {
     });
 
     it("skips the fetch while the retained row is inside the daily cadence", async () => {
-      vi.mocked(getCaches).mockResolvedValue(new Map([[pendleKey, familyRow(START_SEC - 5 * 3600)]]));
+      mockCacheRows([[pendleKey, familyRow(START_SEC - 5 * 3600)]]);
       mockBeefyVaults();
       const { result, meta } = await runSync();
 
@@ -267,10 +270,10 @@ describe("syncYieldSupplemental", () => {
     });
 
     it("fetches on the first run after the cadence elapses instead of waiting for a daily boundary", async () => {
-      vi.mocked(getCaches).mockResolvedValue(new Map([
+      mockCacheRows([
         [pendleKey, familyRow(START_SEC - 25 * 3600)],
         [backoffKey, backoffRow(START_SEC - 60, "x-ratelimit-weekly-reset", START_SEC - 3 * 86400)],
-      ]));
+      ]);
       const { meta } = await runSync({ pendleApiKey: "pendle-key" });
 
       expect(fetchPendleMarketSources).toHaveBeenCalledTimes(1);
@@ -279,7 +282,7 @@ describe("syncYieldSupplemental", () => {
     });
 
     it("records the 429 window and keeps the retained row inside the budget", async () => {
-      vi.mocked(getCaches).mockResolvedValue(new Map([[pendleKey, familyRow(START_SEC - 30 * 3600)]]));
+      mockCacheRows([[pendleKey, familyRow(START_SEC - 30 * 3600)]]);
       mockBeefyVaults();
       vi.mocked(fetchPendleMarketSources).mockResolvedValue({
         candidates: [], degraded: true, rateLimited: { backoffSec: 7200, source: "retry-after" },
@@ -307,10 +310,10 @@ describe("syncYieldSupplemental", () => {
       ["morpho", 5 * 3600, undefined],
       ["morpho", 5 * 3600, { families: ["morpho"] as const, catchUpMinMarkerAgeSec: 4 * 3600 }],
     ] as const)("skips %s during active backoff (%is)", async (family, ageSec, opts) => {
-      vi.mocked(getCaches).mockResolvedValue(new Map([
-        [getYieldSupplementalFamilyCacheKey(family), familyRow(START_SEC - ageSec, [beefyCandidate()])],
+      mockCacheRows([
+        [familyKey(family), familyRow(START_SEC - ageSec, [beefyCandidate()])],
         [getYieldSupplementalFamilyBackoffCacheKey(family), backoffRow(activeBackoffUntilSec, "retry-after", START_SEC, family)],
-      ]));
+      ]);
       mockHealthyBeefy();
       const { result, meta } = await runSync(opts);
       expect(fetcher(family)).not.toHaveBeenCalled();
@@ -364,13 +367,13 @@ describe("syncYieldSupplemental", () => {
       ["pendle", 49 * 3600, "x-ratelimit-weekly-reset", PENDLE_RATE_LIMIT_BACKOFF_REASON],
       ["morpho", 9 * 3600, "retry-after", MORPHO_RATE_LIMIT_BACKOFF_REASON],
     ] as const)("degrades %s when stale row waits out backoff", async (family, ageSec, source, reason) => {
-      const key = getYieldSupplementalFamilyCacheKey(family);
+      const key = familyKey(family);
       const origin = family === "morpho" ? { origin: "yield-supplemental" } : {};
       const backoff = { ...origin, reason, source, recordedAtSec: START_SEC, backoffUntilSec: activeBackoffUntilSec };
-      vi.mocked(getCaches).mockResolvedValue(new Map([
+      mockCacheRows([
         [key, familyRow(START_SEC - ageSec)],
         [getYieldSupplementalFamilyBackoffCacheKey(family), { value: JSON.stringify(backoff), updatedAt: START_SEC }],
-      ]));
+      ]);
       mockHealthyBeefy();
       const { result, meta } = await runSync();
       expect(fetcher(family)).not.toHaveBeenCalled();
@@ -388,7 +391,7 @@ describe("syncYieldSupplemental", () => {
     });
 
     it("degrades with the machine-readable reason when a fresh 429 arrives past the retained-row budget", async () => {
-      vi.mocked(getCaches).mockResolvedValue(new Map([[pendleKey, familyRow(START_SEC - 49 * 3600)]]));
+      mockCacheRows([[pendleKey, familyRow(START_SEC - 49 * 3600)]]);
       mockBeefyVaults();
       vi.mocked(fetchPendleMarketSources).mockResolvedValue({
         candidates: [], degraded: true, rateLimited: { backoffSec: 7200, source: "retry-after" },
@@ -465,8 +468,8 @@ describe("syncYieldSupplemental", () => {
   });
 
   it.each([0, 1])("retains Compound when %s RPC attempts leave fixed targets unconfigured", async (attemptedCount) => {
-    const key = getYieldSupplementalFamilyCacheKey("compoundV3");
-    vi.mocked(getCaches).mockResolvedValue(new Map([[key, familyRow(1_700_000_000, [beefyCandidate()])]]));
+    const key = familyKey("compoundV3");
+    mockCacheRows([[key, familyRow(1_700_000_000, [beefyCandidate()])]]);
     vi.mocked(fetchCompoundV3SupplyRates).mockResolvedValue({
       results: [],
       telemetry: { ...emptyRpcTelemetry(), targetCount: 2, attemptedCount, missingTargetCount: 2, missingReasonCounts: { "no-rpc-config": 2 } },
@@ -486,7 +489,7 @@ describe("syncYieldSupplemental", () => {
 
   it("leaves an older bound outcome after its upsert fails following a committed newer family", async () => {
     const oldRow = familyRow(1_700_000_000);
-    const key = getYieldSupplementalFamilyCacheKey("morpho");
+    const key = familyKey("morpho");
     const rows = new Map([[key, oldRow]]);
     vi.mocked(getCaches).mockImplementation(async () => new Map(rows));
     mockBeefyVaults();
@@ -573,13 +576,13 @@ describe("syncYieldSupplemental", () => {
 
   it("repairs failed and due siblings without refreshing healthy or daily snapshots", async () => {
     const now = Math.floor(Date.now() / 1000);
-    vi.mocked(getCaches).mockResolvedValue(new Map([
-      [getYieldSupplementalFamilyCacheKey("beefy"), familyRow(now - 20)],
-      [getYieldSupplementalFamilyCacheKey("yearnKong"), familyRow(now - 10)],
-      [getYieldSupplementalFamilyCacheKey("morpho"), familyRow(now - 14400)],
-      [getYieldSupplementalFamilyCacheKey("pendle"), familyRow(now - 18000)],
+    mockCacheRows([
+      [familyKey("beefy"), familyRow(now - 20)],
+      [familyKey("yearnKong"), familyRow(now - 10)],
+      [familyKey("morpho"), familyRow(now - 14400)],
+      [familyKey("pendle"), familyRow(now - 18000)],
       [getYieldSupplementalRunOutcomeCacheKey(), { value: JSON.stringify({ version: 1, degradedFamilies: ["beefy"] }), updatedAt: now - 10 }],
-    ]));
+    ]);
     const { meta } = await runSync({ families: ["beefy", "yearnKong", "morpho", "pendle"], catchUpMinMarkerAgeSec: 14400 });
     expect(Object.keys(meta.sourceCoverage.sourceFamilySummaries).sort()).toEqual(["beefy", "morpho"]);
     expect(fetchBeefySources).toHaveBeenCalledOnce();
@@ -590,13 +593,13 @@ describe("syncYieldSupplemental", () => {
 
   it("skips a proven degraded family already retried within the catch-up cadence", async () => {
     const now = Math.floor(Date.now() / 1000);
-    vi.mocked(getCaches).mockResolvedValue(new Map([
-      [getYieldSupplementalFamilyCacheKey("beefy"), familyRow(now - 20)],
+    mockCacheRows([
+      [familyKey("beefy"), familyRow(now - 20)],
       [getYieldSupplementalRunOutcomeCacheKey(), {
         value: JSON.stringify({ version: 1, degradedFamilies: ["beefy"], degradedCatchUpAttemptedAt: { beefy: now - 3600 } }),
         updatedAt: now - 3600,
       }],
-    ]));
+    ]);
     const { result } = await runSync({ families: ["beefy"], catchUpMinMarkerAgeSec: 14400 });
     expect(result.status).toBe("skipped_neutral");
     expect(fetchBeefySources).not.toHaveBeenCalled();
@@ -604,7 +607,7 @@ describe("syncYieldSupplemental", () => {
 
   it("proves catch-up satisfied only after validating every current family artifact", async () => {
     const updatedAt = Math.floor(Date.now() / 1000) - 3 * 3600;
-    vi.mocked(getCaches).mockResolvedValue(new Map(SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((f) => [getYieldSupplementalFamilyCacheKey(f), familyRow(updatedAt)])));
+    vi.mocked(getCaches).mockResolvedValue(new Map(SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((f) => [familyKey(f), familyRow(updatedAt)])));
     const { result, meta } = await runSync({ catchUpMinMarkerAgeSec: 4 * 3600 });
 
     expect(result.status).toBe("skipped_neutral");
@@ -619,8 +622,8 @@ describe("syncYieldSupplemental", () => {
     "does not claim artifact satisfaction for a %s family", async (kind) => {
       const now = Math.floor(Date.now() / 1000);
       const updatedAt = now - 3600;
-      const rows = new Map(SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((f) => [getYieldSupplementalFamilyCacheKey(f), familyRow(updatedAt)]));
-      const key = getYieldSupplementalFamilyCacheKey(SUPPLEMENTAL_SOURCE_FAMILY_KEYS[0]);
+      const rows = new Map(SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((f) => [familyKey(f), familyRow(updatedAt)]));
+      const key = familyKey(SUPPLEMENTAL_SOURCE_FAMILY_KEYS[0]);
       if (kind === "missing") rows.delete(key);
       else if (kind === "malformed") rows.set(key, { value: "{}", updatedAt });
       else if (kind === "invalid-row") rows.set(key, {
@@ -640,7 +643,7 @@ describe("syncYieldSupplemental", () => {
   });
 
   it("runs the catch-up once the newest family marker is older than the cadence", async () => {
-    vi.mocked(getCaches).mockResolvedValue(new Map([["yield:supplemental-sources:v1:morpho", { value: "{}", updatedAt: 1_774_526_400 - 5 * 3600 }]]));
+    mockCacheRows([["yield:supplemental-sources:v1:morpho", { value: "{}", updatedAt: 1_774_526_400 - 5 * 3600 }]]);
     const { result } = await runSync({ catchUpMinMarkerAgeSec: 4 * 3600 });
     expect(result.status).not.toBe("skipped_neutral");
     expect(fetchMorphoVaultSources).toHaveBeenCalled();
@@ -850,7 +853,7 @@ describe("syncYieldSupplemental", () => {
   });
 
   describe("family count-drop detection", () => {
-    const morphoKey = getYieldSupplementalFamilyCacheKey("morpho");
+    const morphoKey = familyKey("morpho");
     const stateKey = getYieldSupplementalCountDropStateCacheKey();
     const morphoCandidates = (count: number) => Array.from({ length: count }, (_, i) =>
       beefyCandidate({ address: `0x${(i + 1).toString(16).padStart(40, "0")}` }, { sourceKey: `protocol-api:morpho-vault:ethereum:vault-${i}` }),
@@ -861,7 +864,7 @@ describe("syncYieldSupplemental", () => {
 
     it("retains a collapsed family read without degrading on the first strike", async () => {
       const now = Math.floor(Date.now() / 1000);
-      vi.mocked(getCaches).mockResolvedValue(new Map([[morphoKey, familyRow(now - 14_400, morphoCandidates(4))]]));
+      mockCacheRows([[morphoKey, familyRow(now - 14_400, morphoCandidates(4))]]);
       vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch(morphoCandidates(1)));
       const { result, meta } = await runSync();
 
@@ -879,10 +882,10 @@ describe("syncYieldSupplemental", () => {
 
     it("degrades a family after two consecutive collapsed reads", async () => {
       const now = Math.floor(Date.now() / 1000);
-      vi.mocked(getCaches).mockResolvedValue(new Map([
+      mockCacheRows([
         [morphoKey, familyRow(now - 14_400, morphoCandidates(4))],
         [stateKey, dropStateRow({ baseline: 4, strikes: 1, consistentRuns: 0 }, now - 3_600)],
-      ]));
+      ]);
       vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch(morphoCandidates(1)));
       const { result, meta } = await runSync();
 
@@ -896,10 +899,10 @@ describe("syncYieldSupplemental", () => {
 
     it("publishes the recovered family and clears its strike", async () => {
       const now = Math.floor(Date.now() / 1000);
-      vi.mocked(getCaches).mockResolvedValue(new Map([
+      mockCacheRows([
         [morphoKey, familyRow(now - 14_400, morphoCandidates(4))],
         [stateKey, dropStateRow({ baseline: 4, strikes: 1, consistentRuns: 0 }, now - 3_600)],
-      ]));
+      ]);
       vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch(morphoCandidates(4)));
       const { result, meta } = await runSync();
 
@@ -911,10 +914,10 @@ describe("syncYieldSupplemental", () => {
 
     it("publishes the smaller snapshot with its real clock once the confirmation window closes", async () => {
       const now = Math.floor(Date.now() / 1000);
-      vi.mocked(getCaches).mockResolvedValue(new Map([
+      mockCacheRows([
         [morphoKey, familyRow(now - 7_200, morphoCandidates(4))],
         [stateKey, dropStateRow({ baseline: 4, strikes: 2, consistentRuns: 0 }, now - 3_600)],
-      ]));
+      ]);
       vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch(morphoCandidates(1)));
       const { result, meta } = await runSync();
       const publishCall = findNewerWrite(morphoKey);
@@ -928,7 +931,7 @@ describe("syncYieldSupplemental", () => {
 
     it("never retains past the family's own freshness budget", async () => {
       const now = Math.floor(Date.now() / 1000);
-      vi.mocked(getCaches).mockResolvedValue(new Map([[morphoKey, familyRow(now - 9 * 3_600, morphoCandidates(4))]]));
+      mockCacheRows([[morphoKey, familyRow(now - 9 * 3_600, morphoCandidates(4))]]);
       vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch(morphoCandidates(1)));
       const { result, meta } = await runSync();
 
@@ -940,10 +943,10 @@ describe("syncYieldSupplemental", () => {
 
     it("accepts the new level after six consistent runs", async () => {
       const now = Math.floor(Date.now() / 1000);
-      vi.mocked(getCaches).mockResolvedValue(new Map([
+      mockCacheRows([
         [morphoKey, familyRow(now - 3_600, morphoCandidates(1))],
         [stateKey, dropStateRow({ baseline: 4, strikes: 5, consistentRuns: 5 }, now - 3_600)],
-      ]));
+      ]);
       vi.mocked(fetchMorphoVaultSources).mockResolvedValue(healthyFamilyFetch(morphoCandidates(1)));
       const { result, meta } = await runSync();
 

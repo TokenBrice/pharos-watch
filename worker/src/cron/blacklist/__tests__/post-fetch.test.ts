@@ -6,7 +6,7 @@ import type { BlacklistRunBudget } from "../../../lib/blacklist/run-budget";
 import type { BlacklistRow } from "../../../lib/blacklist/shared";
 import type * as CurrentBalanceCache from "../../../lib/blacklist/current-balance-cache";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
-import { ethereumConfig, makePendingBlacklistRow } from "./balance.test-support";
+import { ethereumConfig, makePendingBlacklistRow as pendingRow } from "./balance.test-support";
 
 vi.mock("../../../lib/blacklist/amount-recovery", () => ({
   enrichRowBalances: vi.fn(),
@@ -32,7 +32,7 @@ vi.mock("../../../lib/blacklist/row-preparation", async (importOriginal) => {
 import { enrichRowBalances } from "../../../lib/blacklist/amount-recovery";
 import {
   MAX_SCAN_PHASE_BALANCE_CAPTURES,
-  syncCurrentBalanceCacheForRows,
+  syncCurrentBalanceCacheForRows as syncBalances,
 } from "../../../lib/blacklist/current-balance-cache";
 import { insertBlacklistRows } from "../persistence";
 import { processFetchedBlacklistRows } from "../post-fetch";
@@ -69,7 +69,7 @@ function postFetchOptions(
   };
 }
 
-const mockBalanceSync = (updated: number, skippedDueBudget: number, budgetExhausted: boolean) => vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue({
+const mockBalanceSync = (updated: number, skippedDueBudget: number, budgetExhausted: boolean) => vi.mocked(syncBalances).mockResolvedValue({
   updated, failed: 0, skippedDueBudget, budgetExhausted, deferredToDebt: 0,
 });
 
@@ -77,7 +77,7 @@ describe("processFetchedBlacklistRows", () => {
   beforeEach(() => {
     vi.mocked(enrichRowBalances).mockReset();
     vi.mocked(insertBlacklistRows).mockReset();
-    vi.mocked(syncCurrentBalanceCacheForRows).mockReset();
+    vi.mocked(syncBalances).mockReset();
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -87,7 +87,7 @@ describe("processFetchedBlacklistRows", () => {
   it.each(["event", "historical_balance", "derived", "unavailable"] as const)(
     "requires event-time zero evidence before suppressing EURC (%s)",
     async (amountSource) => {
-      const row = makePendingBlacklistRow({
+      const row = pendingRow({
         id: "eurc-zero", stablecoin: "EURC", amount_native: 0, amount_source: amountSource,
         amount_status: "resolved",
       });
@@ -98,7 +98,7 @@ describe("processFetchedBlacklistRows", () => {
       await processFetchedBlacklistRows(postFetchOptions(db, [row]));
       expect(row.suppression_reason).toBe(amountSource === "event" ? "circle_mirror_zero_balance" : null);
       expect(row.amount_status).toBe(amountSource === "event" ? "permanently_unavailable" : "resolved");
-      expect(syncCurrentBalanceCacheForRows).toHaveBeenCalledWith(
+      expect(syncBalances).toHaveBeenCalledWith(
         db, config, amountSource === "event" ? [] : [row], expect.anything(),
       );
     },
@@ -142,7 +142,7 @@ describe("processFetchedBlacklistRows", () => {
   });
 
   it("runs a current-balance cache repair lane for duplicate fetched rows", async () => {
-    const duplicateRow = makePendingBlacklistRow({
+    const duplicateRow = pendingRow({
       id: "ethereum-0xduplicate-0x0",
       address: "0x0000000000000000000000000000000000000123",
     });
@@ -159,7 +159,7 @@ describe("processFetchedBlacklistRows", () => {
     expect(result.currentBalanceCacheCounters).toMatchObject({ updated: 1, failed: 0 });
     expect(enrichRowBalances).not.toHaveBeenCalled();
     expect(insertBlacklistRows).not.toHaveBeenCalled();
-    expect(syncCurrentBalanceCacheForRows).toHaveBeenCalledWith(
+    expect(syncBalances).toHaveBeenCalledWith(
       db,
       config,
       [duplicateRow],
@@ -172,8 +172,8 @@ describe("processFetchedBlacklistRows", () => {
   });
 
   it("ingests a late-found freeze through the debt lane without re-capturing stored rows", async () => {
-    const stored = makePendingBlacklistRow({ id: "ethereum-stored", block_number: 25_368_200 });
-    const freeze = makePendingBlacklistRow({
+    const stored = pendingRow({ id: "ethereum-stored", block_number: 25_368_200 });
+    const freeze = pendingRow({
       id: "ethereum-0x7cb9f8e6d729f46162c96b58be38dfeb5194aa9da8770cb581e25b68b7a0fbc5-0x171",
       address: "0x80b40a60d5d706b7964a9a06960b34f937789c20", block_number: 25_368_241, timestamp: 1_782_072_287,
     });
@@ -191,13 +191,13 @@ describe("processFetchedBlacklistRows", () => {
         .toEqual([freeze.id]);
       return 1;
     });
-    vi.mocked(syncCurrentBalanceCacheForRows).mockResolvedValue(synced);
+    vi.mocked(syncBalances).mockResolvedValue(synced);
 
     const result = await processFetchedBlacklistRows(postFetchOptions(db, [stored, freeze], { previousCursor: 25_368_325 }));
 
     expect(result.insertedRows).toBe(1);
     expect(insertBlacklistRows).toHaveBeenCalledWith(db, [freeze], undefined, 7);
-    expect(vi.mocked(syncCurrentBalanceCacheForRows).mock.calls.flatMap(([, , rows]) => rows)).toEqual([]);
+    expect(vi.mocked(syncBalances).mock.calls.flatMap(([, , rows]) => rows)).toEqual([]);
 
     // With a release ahead of the cursor, a late destroy keeps its snapshot, as when both are new.
     const late = { ...freeze, id: "ethereum-late-destroy", event_type: "destroy" as const, block_number: 25_368_300,
@@ -207,14 +207,14 @@ describe("processFetchedBlacklistRows", () => {
     const snapshots = [];
     for (const previousCursor of [25_368_299, 25_368_325]) {
       await processFetchedBlacklistRows(postFetchOptions(db, [late, release], { previousCursor }));
-      const [, , rows, { latestRows }] = vi.mocked(syncCurrentBalanceCacheForRows).mock.lastCall!;
+      const [, , rows, { latestRows }] = vi.mocked(syncBalances).mock.lastCall!;
       snapshots.push({ rows, latestRows });
     }
     expect(snapshots[1]).toEqual(snapshots[0]);
   });
 
   it("returns canonical current-balance budget signals", async () => {
-    const duplicateRow = makePendingBlacklistRow({
+    const duplicateRow = pendingRow({
       id: "ethereum-0xduplicate-budget-0",
       address: "0x0000000000000000000000000000000000000456",
     });
@@ -236,7 +236,7 @@ describe("processFetchedBlacklistRows", () => {
   });
 
   it("chunks duplicate repair latest-state lookups at the D1 batch limit", async () => {
-    const duplicateRows = Array.from({ length: 101 }, (_, index) => makePendingBlacklistRow({
+    const duplicateRows = Array.from({ length: 101 }, (_, index) => pendingRow({
       id: `ethereum-0xduplicate-chunk-${index}`,
       address: `0x${(index + 1).toString(16).padStart(40, "0")}`,
     }));
@@ -259,7 +259,7 @@ describe("processFetchedBlacklistRows", () => {
 
     expect(result.insertedRows).toBe(0);
     expect(batchSizes).toEqual([D1_BATCH_SIZE, 1]);
-    expect(syncCurrentBalanceCacheForRows).toHaveBeenCalledWith(
+    expect(syncBalances).toHaveBeenCalledWith(
       db,
       config,
       duplicateRows,
@@ -270,12 +270,12 @@ describe("processFetchedBlacklistRows", () => {
   });
 
   it("uses duplicate unblacklist rows when selecting repair latest state", async () => {
-    const blacklistRow = makePendingBlacklistRow({
+    const blacklistRow = pendingRow({
       id: "ethereum-0xduplicate-release-0",
       address: "0x0000000000000000000000000000000000000789",
       timestamp: 100,
     });
-    const unblacklistRow = makePendingBlacklistRow({
+    const unblacklistRow = pendingRow({
       id: "ethereum-0xduplicate-release-1",
       event_type: "unblacklist",
       address: blacklistRow.address,
@@ -290,7 +290,7 @@ describe("processFetchedBlacklistRows", () => {
     const result = await processFetchedBlacklistRows(postFetchOptions(db, [blacklistRow, unblacklistRow]));
 
     expect(result.insertedRows).toBe(0);
-    expect(syncCurrentBalanceCacheForRows).toHaveBeenCalledWith(
+    expect(syncBalances).toHaveBeenCalledWith(
       db,
       config,
       [blacklistRow, unblacklistRow],
@@ -301,12 +301,12 @@ describe("processFetchedBlacklistRows", () => {
   });
 
   it("passes same-batch blacklist rows to cache sync even when a later unblacklist is latest", async () => {
-    const blacklistRow = makePendingBlacklistRow({
+    const blacklistRow = pendingRow({
       id: "ethereum-0xtransient-0",
       address: "0x0000000000000000000000000000000000000456",
       timestamp: 20,
     });
-    const unblacklistRow = makePendingBlacklistRow({
+    const unblacklistRow = pendingRow({
       id: "ethereum-0xtransient-1",
       event_type: "unblacklist",
       address: blacklistRow.address,
@@ -322,7 +322,7 @@ describe("processFetchedBlacklistRows", () => {
     const result = await processFetchedBlacklistRows(postFetchOptions(db, [blacklistRow, unblacklistRow]));
 
     expect(result.insertedRows).toBe(2);
-    expect(syncCurrentBalanceCacheForRows).toHaveBeenCalledWith(
+    expect(syncBalances).toHaveBeenCalledWith(
       db,
       config,
       [blacklistRow, unblacklistRow],
@@ -350,7 +350,7 @@ describe("processFetchedBlacklistRows", () => {
       signal: controller.signal,
     }))).rejects.toThrow("stop after insert");
     expect(batch).not.toHaveBeenCalled();
-    expect(syncCurrentBalanceCacheForRows).not.toHaveBeenCalled();
+    expect(syncBalances).not.toHaveBeenCalled();
   });
 
   it("persists non-USD rows after scan deadline expiry", async () => {
@@ -359,7 +359,7 @@ describe("processFetchedBlacklistRows", () => {
     vi.mocked(insertBlacklistRows).mockResolvedValue(1);
     mockBalanceSync(0, 0, false);
     const exp = Date.now() - 1;
-    const res = await processFetchedBlacklistRows(postFetchOptions(db, [makePendingBlacklistRow({ id: "eurc-exp", stablecoin: "EURC", timestamp: 1_700_000_000 })], {
+    const res = await processFetchedBlacklistRows(postFetchOptions(db, [pendingRow({ id: "eurc-exp", stablecoin: "EURC", timestamp: 1_700_000_000 })], {
       config: { ...config, stablecoin: "EURC" }, runBudget: { ...makeRunBudget(), deadlineMs: exp, windowWaitLimitMs: exp },
     }));
     expect(res.insertedRows).toBe(1);

@@ -69,6 +69,8 @@ interface CompletenessOptions {
 }
 
 interface CriticalCoverageCheckOptions {
+  /** Measured with the identical suite list, advisory touched-only runs only. */
+  baseLcov?: string;
   env?: NodeJS.ProcessEnv;
   fsImpl?: CoverageFs;
   execFile?: GitExec;
@@ -338,6 +340,7 @@ export function runCriticalCoverageCompletenessCheck({
 }
 
 export function runCriticalCoverageCheck({
+  baseLcov,
   env = process.env,
   fsImpl = fs,
   execFile = execFileSync as GitExec,
@@ -468,13 +471,18 @@ export function runCriticalCoverageCheck({
     }
   }
 
+  const paired = !ratchetAll && env.CRITICAL_COVERAGE_TOUCHED_ONLY === "1";
+  const measuredBase = paired ? parseLcov(baseLcov ?? "") : null;
+  const reference = paired ? "matched base" : "baseline";
   const ratchetTargets = ratchetAll ? CRITICAL_FILES : touchedCritical;
   for (const file of ratchetTargets) {
-    const baselinePctRaw = baseline[file];
+    const baselinePctRaw = measuredBase
+      ? findCoverageFor(file, measuredBase)?.pct.toFixed(1)
+      : baseline[file];
     const baselinePct = Number.parseFloat(String(baselinePctRaw));
     if (!Number.isFinite(baselinePct)) {
       failed = true;
-      consoleImpl.error(`[coverage] MISSING BASELINE: ${file} in ${baselinePath}`);
+      consoleImpl.error(`[coverage] MISSING BASELINE: ${file} in ${paired ? "matched base LCOV" : baselinePath}`);
       continue;
     }
     const cov = findCoverageFor(file, parsed);
@@ -485,11 +493,11 @@ export function runCriticalCoverageCheck({
     if (currentPct + 1e-9 < floor) {
       failed = true;
       consoleImpl.error(
-        `[coverage] REGRESSION ${file}: ${currentPct.toFixed(1)}% < baseline ${baselinePct.toFixed(1)}% (tolerance ${ratchetTolerance.toFixed(1)}%)`,
+        `[coverage] REGRESSION ${file}: ${currentPct.toFixed(1)}% < ${reference} ${baselinePct.toFixed(1)}% (tolerance ${ratchetTolerance.toFixed(1)}%)`,
       );
     } else {
       consoleImpl.log(
-        `[coverage] RATCHET PASS ${file}: ${currentPct.toFixed(1)}% vs baseline ${baselinePct.toFixed(1)}%`,
+        `[coverage] RATCHET PASS ${file}: ${currentPct.toFixed(1)}% vs ${reference} ${baselinePct.toFixed(1)}%`,
       );
     }
   }

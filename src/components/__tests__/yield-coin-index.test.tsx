@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectRole, expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { YieldCoinIndex } from "@/components/yield/coin-index";
@@ -19,10 +20,10 @@ vi.mock("@shared/lib/stablecoins/client-registry", () => ({
 describe("YieldCoinIndex", () => {
   it("groups compact taxonomy without sidecars and retains every eligible coin including unclassified entries", () => {
     render(<YieldCoinIndex />);
-    expect(screen.getByText(/3 yield-bearing tracked stablecoins/)).toBeTruthy();
+    expectText(/3 yield-bearing tracked stablecoins/);
     expect(screen.getByRole("link", { name: "REB" }).getAttribute("href")).toBe("/yield/coin/?id=rebase-test");
-    expect(screen.getByRole("link", { name: "FIXED" })).toBeTruthy();
+    expectRole("link", { name: "FIXED" });
     expect(screen.getByRole("link", { name: "UNKNOWN" }).closest("dl")?.textContent).toContain("Other");
-    expect(screen.queryByRole("link", { name: "NONE" })).toBeNull();
+    expectNoRole("link", { name: "NONE" });
   });
 });

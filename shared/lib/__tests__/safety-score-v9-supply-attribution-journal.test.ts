@@ -6,18 +6,18 @@ import {
   SupplyAttributionJournalByIdV1Schema,
   SupplyAttributionJournalV1Schema,
   computeSupplyAttributionJournalIdV1,
-  createSupplyAttributionJournalV1,
+  createSupplyAttributionJournalV1 as createJournal,
   admissionCodeForSupplyAttributionRejection,
   WM_SUPPLY_ATTRIBUTION_MAX_POST_CLOCK_SEC,
-  type SupplyAttributionJournalV1Payload,
+  type SupplyAttributionJournalV1Payload as JournalPayload,
 } from "../safety-score-v9-supply-attribution-journal";
 import { stableJsonStringifyV1 } from "../stable-json";
 
 const DIGEST = "a".repeat(64);
 
 function payload(
-  overrides: Partial<SupplyAttributionJournalV1Payload> = {},
-): SupplyAttributionJournalV1Payload {
+  overrides: Partial<JournalPayload> = {},
+): JournalPayload {
   return {
     schemaVersion: 1,
     lane: "supply-attribution",
@@ -42,7 +42,7 @@ function payload(
   };
 }
 
-function xautPayload(overrides: Partial<SupplyAttributionJournalV1Payload> = {}): SupplyAttributionJournalV1Payload {
+function xautPayload(overrides: Partial<JournalPayload> = {}): JournalPayload {
   return payload({
     assetId: "xaut-tether",
     sourceId: "xaut.canonical-lock-mint-group-partition.v2",
@@ -53,13 +53,13 @@ function xautPayload(overrides: Partial<SupplyAttributionJournalV1Payload> = {})
 
 describe("Safety Score V9 supply attribution journal runtime", () => {
   /** `createSupplyAttributionJournalV1` over `base(overrides)` must throw `re`. */
-  const rejects = (re: RegExp, overrides: Partial<SupplyAttributionJournalV1Payload> = {}, base = payload) =>
-    expect(() => createSupplyAttributionJournalV1(base(overrides))).toThrow(re);
+  const rejects = (re: RegExp, overrides: Partial<JournalPayload> = {}, base = payload) =>
+    expect(() => createJournal(base(overrides))).toThrow(re);
   const AGGREGATE_ONLY = "supply-attribution.fallback.aggregate-only";
 
   it.each(["deployment-pin-lag-violation", "deployment-pin-header-mismatch"] as const)(
     "retains the exact Centrifuge pin rejection %s", rejectionCode => {
-      const rejected = createSupplyAttributionJournalV1(payload({
+      const rejected = createJournal(payload({
         assetId: "jtrsy-anemoy", sourceId: "centrifuge.reviewed-deployment-unit-partition.v1",
         admissionCode: admissionCodeForSupplyAttributionRejection(rejectionCode), rejectionCode,
         fallbackCode: AGGREGATE_ONLY, contentSha256: null,
@@ -77,16 +77,16 @@ describe("Safety Score V9 supply attribution journal runtime", () => {
       fallbackCode: AGGREGATE_ONLY, contentSha256: null,
       failedRouteId: "supply-attribution-input-stale-for-reference",
     });
-    expect(createSupplyAttributionJournalV1(stale).rejectionCode).toBe("observation-stale");
-    expect(() => createSupplyAttributionJournalV1({ ...stale, sourceObservedAtSec: null })).toThrow(/rejected source timestamp/);
-    expect(() => createSupplyAttributionJournalV1({ ...stale,
+    expect(createJournal(stale).rejectionCode).toBe("observation-stale");
+    expect(() => createJournal({ ...stale, sourceObservedAtSec: null })).toThrow(/rejected source timestamp/);
+    expect(() => createJournal({ ...stale,
       sourceId: "wm.reviewed-deployment-unit-partition.v1", sourceOriginClass: "onchain-observation",
     })).toThrow(/cannot emit observation-stale/);
   });
 
   it("content-addresses bounded accepted and rejected attempt records", () => {
-    const accepted = createSupplyAttributionJournalV1(payload());
-    const rejected = createSupplyAttributionJournalV1(payload({
+    const accepted = createJournal(payload());
+    const rejected = createJournal(payload({
       attemptId: "supply-attribution:00000000-0000-4000-8000-000000000002",
       admissionCode: "supply-attribution.admission.rejected-identity-drift",
       fallbackCode: AGGREGATE_ONLY,
@@ -114,15 +114,15 @@ describe("Safety Score V9 supply attribution journal runtime", () => {
     const legacyRecord = { ...legacyPayload, journalId: computeSupplyAttributionJournalIdV1(legacyPayload) };
 
     expect(SupplyAttributionJournalV1Schema.parse(legacyRecord)).toEqual(legacyRecord);
-    expect(() => createSupplyAttributionJournalV1(legacyPayload as SupplyAttributionJournalV1Payload)).toThrow(/exact leaf code/);
+    expect(() => createJournal(legacyPayload as JournalPayload)).toThrow(/exact leaf code/);
   });
 
   it("retains exact bounded XAUT rejection diagnostics", () => {
-    const staleXaut: Partial<SupplyAttributionJournalV1Payload> = {
+    const staleXaut: Partial<JournalPayload> = {
       admissionCode: "supply-attribution.admission.rejected-stale", fallbackCode: AGGREGATE_ONLY,
       rejectionCode: "transparency-stale", contentSha256: null,
     };
-    expect(createSupplyAttributionJournalV1(xautPayload({ ...staleXaut, sourceObservedAtSec: 90 })))
+    expect(createJournal(xautPayload({ ...staleXaut, sourceObservedAtSec: 90 })))
       .toMatchObject({ rejectionCode: "transparency-stale", sourceObservedAtSec: 90 });
     rejects(/requires its rejected source timestamp/, { ...staleXaut, sourceObservedAtSec: null }, xautPayload);
     rejects(/cannot emit transparency-stale/, { rejectionCode: "transparency-stale" });
@@ -136,13 +136,13 @@ describe("Safety Score V9 supply attribution journal runtime", () => {
   });
 
   it("records XAUT issuer disclosure plus onchain evidence distinctly", () => {
-    expect(createSupplyAttributionJournalV1(xautPayload())).toMatchObject({
+    expect(createJournal(xautPayload())).toMatchObject({
       assetId: "xaut-tether", sourceOriginClass: "issuer-disclosure-plus-onchain", admissionCode: "supply-attribution.admission.accepted",
     });
   });
 
   it("records Centrifuge deployment packets as onchain evidence", () => {
-    expect(createSupplyAttributionJournalV1(payload({
+    expect(createJournal(payload({
       assetId: "jtrsy-anemoy", sourceId: "centrifuge.reviewed-deployment-unit-partition.v1",
     }))).toMatchObject({
       assetId: "jtrsy-anemoy", sourceOriginClass: "onchain-observation", admissionCode: "supply-attribution.admission.accepted",
@@ -153,12 +153,12 @@ describe("Safety Score V9 supply attribution journal runtime", () => {
     [payload({ sourceOriginClass: "issuer-disclosure-plus-onchain" }), /requires onchain-observation origin/],
     [xautPayload({ sourceOriginClass: "onchain-observation" }), /requires issuer-disclosure-plus-onchain origin/],
   ])("rejects a mismatched provenance tuple %#", (record, error) => {
-    expect(() => createSupplyAttributionJournalV1(record)).toThrow(error);
+    expect(() => createJournal(record)).toThrow(error);
   });
 
   it("admits only the bounded wM finality exception after the scoring clock", () => {
     const atClock = 100 + WM_SUPPLY_ATTRIBUTION_MAX_POST_CLOCK_SEC;
-    expect(() => createSupplyAttributionJournalV1(payload({ completedAtSec: atClock, sourceObservedAtSec: atClock }))).not.toThrow();
+    expect(() => createJournal(payload({ completedAtSec: atClock, sourceObservedAtSec: atClock }))).not.toThrow();
     rejects(/scoring clock/, { completedAtSec: atClock + 1, sourceObservedAtSec: atClock + 1 });
     rejects(/scoring clock/, { completedAtSec: 101, sourceObservedAtSec: 102 });
     rejects(/scoring clock/, { sourceObservedAtSec: 101 }, xautPayload);
@@ -169,13 +169,13 @@ describe("Safety Score V9 supply attribution journal runtime", () => {
       admissionCode: "supply-attribution.admission.rejected-upstream", fallbackCode: "supply-attribution.fallback.not-used",
       rejectionCode: "chain-rpc-unavailable", sourceObservedAtSec: null, contentSha256: null,
     });
-    expect(() => createSupplyAttributionJournalV1(payload({ failedRouteId: "https://rpc.example" }))).toThrow();
-    expect(() => createSupplyAttributionJournalV1({ ...payload(), unexpected: true } as SupplyAttributionJournalV1Payload)).toThrow();
-    expect(() => createSupplyAttributionJournalV1(payload({ contentSha256: "not-a-digest" }))).toThrow();
+    expect(() => createJournal(payload({ failedRouteId: "https://rpc.example" }))).toThrow();
+    expect(() => createJournal({ ...payload(), unexpected: true } as JournalPayload)).toThrow();
+    expect(() => createJournal(payload({ contentSha256: "not-a-digest" }))).toThrow();
   });
 
   it("retains future XAUT timestamps only as rejected clock-skew diagnostics", () => {
-    expect(createSupplyAttributionJournalV1(xautPayload({
+    expect(createJournal(xautPayload({
       sourceObservedAtSec: 200, admissionCode: "supply-attribution.admission.rejected-skew",
       rejectionCode: "transparency-clock-skew", fallbackCode: AGGREGATE_ONLY, contentSha256: null,
     }))).toMatchObject({
@@ -222,9 +222,9 @@ describe("Safety Score V9 supply attribution journal runtime", () => {
             const value = payload({ assetId, attemptId: `attempt-${attempt}`, sourceGeneration: "s" });
             // The record-size check includes the content-addressed journal ID.
             // Fill it exactly; maximum map keys count additionally in the map.
-            const recordBytes = stableJsonStringifyV1(createSupplyAttributionJournalV1(value)).length;
+            const recordBytes = stableJsonStringifyV1(createJournal(value)).length;
             value.sourceGeneration = "s".repeat(1_152 - recordBytes + 1);
-            return createSupplyAttributionJournalV1(value);
+            return createJournal(value);
           },
         );
         return [assetId, records];
@@ -242,7 +242,7 @@ describe("Safety Score V9 supply attribution journal runtime", () => {
     const journal = Object.fromEntries(
       Array.from({ length: SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS + 1 }, (_, index) => {
         const assetId = `asset-${index}`;
-        return [assetId, [createSupplyAttributionJournalV1(payload({ assetId }))]];
+        return [assetId, [createJournal(payload({ assetId }))]];
       }),
     );
     expect(() => SupplyAttributionJournalByIdV1Schema.parse(journal))
@@ -252,14 +252,14 @@ describe("Safety Score V9 supply attribution journal runtime", () => {
   it("rejects a third attempt without silently pruning evidence", () => {
     const records = Array.from(
       { length: SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ENTRIES_PER_ASSET + 1 },
-      (_, index) => createSupplyAttributionJournalV1(payload({ attemptId: `attempt-${index}` })),
+      (_, index) => createJournal(payload({ attemptId: `attempt-${index}` })),
     );
     expect(() => SupplyAttributionJournalByIdV1Schema.parse({ "wm-m0": records }))
       .toThrow(`at most ${SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ENTRIES_PER_ASSET} entries`);
   });
 
   it("rejects duplicate attempts in the fixed-input projection", () => {
-    const record = createSupplyAttributionJournalV1(payload());
+    const record = createJournal(payload());
     expect(() =>
       SupplyAttributionJournalByIdV1Schema.parse({
         "wm-m0": [record, record],

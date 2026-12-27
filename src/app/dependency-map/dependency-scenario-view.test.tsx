@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectNoText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC, type DependencyScenarioArtifact, type DependencyScenariosResponse } from "@shared/types/dependency-scenarios";
@@ -61,8 +62,8 @@ describe("modeled dependency results", () => {
     query.data = response(); query.data.freshness.status = status; query.data.freshness.reason = "artifact-outside-freshness-budget";
     render(surface());
     expect(screen.getByRole("status").textContent).toMatch(/Modeled results (stale|unavailable)/);
-    expect(screen.queryByText("B → F")).toBeNull();
-    expect(screen.queryByText(/-60.00 points/)).toBeNull();
+    expectNoText("B → F");
+    expectNoText(/-60.00 points/);
   });
   it("shows earlier-generation numbers only with their explicit publication and age disclosure", () => {
     query.data = response();
@@ -84,7 +85,7 @@ describe("modeled dependency results", () => {
     render(surface());
     expect(screen.getByRole("status").textContent).toBe("The displayed map publication differs from the modeled publication newer-artifact");
     expect(screen.getAllByText("B → F")).toHaveLength(2);
-    expect(screen.queryByText(/the current publication is newer/)).toBeNull();
+    expectNoText(/the current publication is newer/);
     const selection = selectDependencyScenario(query.data, ["root"], "", "pub", false, 1000);
     expect(selection.current).toBe(false);
     expect(selection.showNumbers).toBe(true);
@@ -92,7 +93,7 @@ describe("modeled dependency results", () => {
   it("only adds the modeled column for roots with artifact rows", () => {
     query.data = response();
     const view = render(surface(["outside"]));
-    expect(screen.queryByRole("columnheader", { name: "Modeled Safety Score change" })).toBeNull();
+    expectNoRole("columnheader", { name: "Modeled Safety Score change" });
     view.rerender(surface());
     expect(screen.getAllByRole("columnheader", { name: "Modeled Safety Score change" })).toHaveLength(2);
   });

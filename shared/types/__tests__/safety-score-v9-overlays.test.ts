@@ -3,7 +3,7 @@ import mechanismOverlays from "@shared/data/safety-score-v9/mechanism-review-ove
 import transferOverlays from "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 import stablecoinsGenerated from "@shared/data/stablecoins/coins.generated.json";
 import type { StablecoinMeta } from "../stablecoin-meta-schemas";
-import { SafetyScoreV9MechanismReviewOverlayFileSchema, uncoveredCollateralizationRatios, type SafetyScoreV9MechanismReviewOverlay } from "../safety-score-v9-mechanism-overlays";
+import { SafetyScoreV9MechanismReviewOverlayFileSchema as OverlaySchema, uncoveredCollateralizationRatios, type SafetyScoreV9MechanismReviewOverlay } from "../safety-score-v9-mechanism-overlays";
 import { SafetyScoreV9ReviewedTransferFileSchema } from "../safety-score-v9-transfer-overlays";
 import { V1005CompiledVotingControlSchema, V1005IssuanceProcessSchema } from "../safety-score-v9-facts";
 import { makeCompiledVotingControl, makeOperationalIssuanceProcess } from "../../lib/__tests__/safety-score-v9-fixtures.test-support";
@@ -64,23 +64,23 @@ describe("shared Safety Score V9 overlay boundaries", () => {
         components: { defaultRecovery: { applicability: "unavailable", rationale: "Default priority and funded recovery not disclosed in searched terms.", sourceUrl } },
       };
       const fixture = { schemaVersion: 1, note: "Native-family boundary fixture", overlays: [row] };
-      expect(SafetyScoreV9MechanismReviewOverlayFileSchema.safeParse(fixture).success).toBe(true);
+      expect(OverlaySchema.safeParse(fixture).success).toBe(true);
       for (const invalid of [
         { ...row, components: { defaultRecovery: { ...row.components.defaultRecovery, applicability: "not-applicable" } } },
         { ...row, metrics: { exogenousBackingShare: 1 } },
         { ...row, analogousMetrics: { reserveSurplusPct: 100 } },
         { ...row, components: { defaultRecovery: { ...row.components.defaultRecovery, sourceUrl: "https://example.com/unlisted" } } },
       ]) {
-        expect(SafetyScoreV9MechanismReviewOverlayFileSchema.safeParse({ ...fixture, overlays: [invalid] }).success).toBe(false);
+        expect(OverlaySchema.safeParse({ ...fixture, overlays: [invalid] }).success).toBe(false);
       }
     },
   );
 
   it("rejects a malformed mechanism row instead of allowing a frontend cast", () => {
-    expect(SafetyScoreV9MechanismReviewOverlayFileSchema.safeParse(mechanismFixture).success).toBe(true);
+    expect(OverlaySchema.safeParse(mechanismFixture).success).toBe(true);
     const malformed = { ...mechanismFixture, overlays: [{ ...mechanismFixture.overlays[0], unexpectedPublishedField: true }] };
-    expect(SafetyScoreV9MechanismReviewOverlayFileSchema.safeParse(malformed).success).toBe(false);
-    expect(SafetyScoreV9MechanismReviewOverlayFileSchema.safeParse({ ...malformed, overlays: [{ ...mechanismOverlays.overlays[0], reviewedAt: "2026-02-31" }] }).success).toBe(false);
+    expect(OverlaySchema.safeParse(malformed).success).toBe(false);
+    expect(OverlaySchema.safeParse({ ...malformed, overlays: [{ ...mechanismOverlays.overlays[0], reviewedAt: "2026-02-31" }] }).success).toBe(false);
   });
 
   describe("swanUSD mechanism evidence", () => {
@@ -111,7 +111,7 @@ describe("shared Safety Score V9 overlay boundaries", () => {
           reviewedAt, reviewer: "Fixture reviewer", rationale: "Pinned component evidence.", sources: row.sources,
         } },
       };
-      expect(SafetyScoreV9MechanismReviewOverlayFileSchema.safeParse({
+      expect(OverlaySchema.safeParse({
         ...mechanismFixture, overlays: [{ ...row, reviewedAt, components }],
       }).success).toBe(true);
     },
@@ -125,10 +125,10 @@ describe("shared Safety Score V9 overlay boundaries", () => {
   ])("rejects malformed or non-UTC review pin %s at both scopes", (reviewedAt) => {
     const row = mechanismFixture.overlays[0]!;
     const componentKey = Object.keys(row.components)[0]!;
-    expect(SafetyScoreV9MechanismReviewOverlayFileSchema.safeParse({
+    expect(OverlaySchema.safeParse({
       ...mechanismFixture, overlays: [{ ...row, reviewedAt }],
     }).success).toBe(false);
-    expect(SafetyScoreV9MechanismReviewOverlayFileSchema.safeParse({
+    expect(OverlaySchema.safeParse({
       ...mechanismFixture, overlays: [{ ...row, components: {
         ...row.components,
         [componentKey]: { ...row.components[componentKey as keyof typeof row.components], review: {
@@ -150,7 +150,7 @@ describe("shared Safety Score V9 overlay boundaries", () => {
   });
 
   it.each([
-    [SafetyScoreV9MechanismReviewOverlayFileSchema, { ...mechanismFixture, overlays: [mechanismFixture.overlays[0], mechanismFixture.overlays[0]] }, "overlays"],
+    [OverlaySchema, { ...mechanismFixture, overlays: [mechanismFixture.overlays[0], mechanismFixture.overlays[0]] }, "overlays"],
     [SafetyScoreV9ReviewedTransferFileSchema, { ...transferFixture, reviews: [transferFixture.reviews[0], transferFixture.reviews[0]] }, "reviews"],
   ])("rejects duplicate asset identities at the collection path", (schema, input, path) => {
     const result = schema.safeParse(input);

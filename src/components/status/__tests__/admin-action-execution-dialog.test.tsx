@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoLabel, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { StatusPageAction } from "@shared/lib/api-endpoints";
@@ -116,18 +117,18 @@ describe("AdminActionExecutionDialog", () => {
     });
     const first = renderDialog(dualModeAction);
 
-    expect(screen.queryByLabelText(/I acknowledge this live action affects/i)).toBeNull();
+    expectNoLabel(/I acknowledge this live action affects/i);
     expect((screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(screen.getByLabelText(/^Dry run/));
-    expect(screen.getByLabelText(/I acknowledge this live action affects/i)).toBeTruthy();
+    expectLabel(/I acknowledge this live action affects/i);
     expect((screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled).toBe(true);
     first.view.unmount();
 
     renderDialog(makeAction({ scope: ASSET_SCOPE, acceptsStablecoinFilter: true }));
-    expect(screen.queryByLabelText(/I acknowledge this live action affects/i)).toBeNull();
+    expectNoLabel(/I acknowledge this live action affects/i);
     fireEvent.click(screen.getByLabelText("Batch"));
-    expect(screen.getByLabelText(/I acknowledge this live action affects/i)).toBeTruthy();
+    expectLabel(/I acknowledge this live action affects/i);
     expect((screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -152,7 +153,7 @@ describe("AdminActionExecutionDialog", () => {
       />,
     );
 
-    expect(screen.queryByLabelText(/^Dry run/)).toBeNull();
+    expectNoLabel(/^Dry run/);
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     expect(controller.execute).toHaveBeenCalledWith(expect.objectContaining({
@@ -191,9 +192,9 @@ describe("AdminActionExecutionDialog", () => {
       { id: "public-health", label: "Public health", state: "blocked", detail: "Public /api/health is stale." },
       { id: "d1-writes", label: "D1 write path", state: "ready", detail: "D1 healthy." },
     ]);
-    expect(screen.getByText("Readiness advisory")).toBeTruthy();
-    expect(screen.getByText("Public health: Public /api/health is stale.")).toBeTruthy();
-    expect(screen.queryByText("Live execution blocked")).toBeNull();
+    expectText("Readiness advisory");
+    expectText("Public health: Public /api/health is stale.");
+    expectNoText("Live execution blocked");
     fireEvent.click(screen.getByLabelText(/I acknowledge this live action affects/i));
     expect((screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -216,9 +217,9 @@ describe("AdminActionExecutionDialog", () => {
     const controller = makeController({ [`${action.path}\u0000${request.scopeKey}`]: execution });
     renderDialog(action, controller);
 
-    expect(screen.getByText("Outcome needs reconciliation")).toBeTruthy();
-    expect(screen.queryByText("Action completed")).toBeNull();
-    expect(screen.getByRole("button", { name: "Retry same execution" })).toBeTruthy();
+    expectText("Outcome needs reconciliation");
+    expectNoText("Action completed");
+    expectRole("button", { name: "Retry same execution" });
   });
 
   it("clears broad-scope acknowledgement when starting a new execution", () => {

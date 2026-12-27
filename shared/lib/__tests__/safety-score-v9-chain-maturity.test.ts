@@ -5,7 +5,7 @@ import {
   CHAIN_MATURITY_GATE_IDS,
   CHAIN_MATURITY_POLICY_DEFAULT_EVALUATION_CLOCK_SEC,
   CHAIN_MATURITY_REVIEWS_V1,
-  resolveChainMaturityAdmissionsAt,
+  resolveChainMaturityAdmissionsAt as resolveAdmissions,
 } from "@shared/data/safety-score-v9/chain-maturity-reviews-v1";
 import { commonModeSignalSeverity, type V9CommonModeContext } from "../safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1, loadV9MethodologyPolicy, loadV9CandidateMethodologyPolicy } from "../safety-score-v9/policy";
@@ -14,9 +14,9 @@ import { compileNativeV3FactSet, coreFixture, evaluateV9FactSet } from "./safety
 const EXPECTED_ADMITTED = ["base", "ethereum", "hedera"] as const;
 
 /** Gate outcomes are the authority; the state buckets are derived, never authored. */
-const DEFAULT_RESOLUTION = resolveChainMaturityAdmissionsAt();
+const DEFAULT_RESOLUTION = resolveAdmissions();
 const reviewForSlug = (chainSlug: string, clockSec = CHAIN_MATURITY_POLICY_DEFAULT_EVALUATION_CLOCK_SEC) =>
-  resolveChainMaturityAdmissionsAt(clockSec).reviews.find((review) => review.chainSlug === chainSlug) ?? null;
+  resolveAdmissions(clockSec).reviews.find((review) => review.chainSlug === chainSlug) ?? null;
 const PENDING_CHAINS = DEFAULT_RESOLUTION.reviews
   .filter((review) => review.state === "pending")
   .map((review) => review.chainSlug);
@@ -112,7 +112,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
   });
 
   it("holds the 404/non-supporting review queue outside matureChains", () => {
-    const resolution = resolveChainMaturityAdmissionsAt();
+    const resolution = resolveAdmissions();
     expect(resolution.admittedChainSlugs).toEqual(["base", "ethereum", "hedera"]);
     expect(PENDING_CHAINS.length).toBeGreaterThan(0);
     for (const review of resolution.reviews) {
@@ -128,21 +128,21 @@ describe("Safety Score v9 chain-maturity registry", () => {
     const reviewedDay = Date.parse("2026-08-24T00:00:00Z") / 1000;
     const accessBoundary = Date.parse("2026-09-21T00:00:00Z") / 1000;
     for (const clock of [0, reviewedDay - 1, reviewedDay, reviewedDay + 86400, accessBoundary - 1]) {
-      expect(resolveChainMaturityAdmissionsAt(clock).admittedChainSlugs).toEqual([]);
+      expect(resolveAdmissions(clock).admittedChainSlugs).toEqual([]);
       expect(reviewForSlug("ethereum", clock)?.state).toBe("not-yet-admitted");
     }
-    expect(resolveChainMaturityAdmissionsAt(accessBoundary).admittedChainSlugs).toEqual(EXPECTED_ADMITTED);
+    expect(resolveAdmissions(accessBoundary).admittedChainSlugs).toEqual(EXPECTED_ADMITTED);
 
     const handoffBoundary = Date.parse("2026-11-24T00:00:00Z") / 1000;
     const firstPostMidnightCycle = Date.parse("2026-11-24T00:22:00Z") / 1000;
-    expect(resolveChainMaturityAdmissionsAt(handoffBoundary - 1).admittedChainSlugs).toEqual(EXPECTED_ADMITTED);
+    expect(resolveAdmissions(handoffBoundary - 1).admittedChainSlugs).toEqual(EXPECTED_ADMITTED);
     expect(reviewForSlug("ethereum", handoffBoundary - 1)).toMatchObject({
       reviewedAt: "2026-08-24",
       nextReviewAt: "2026-11-24",
       state: "admitted",
     });
     for (const clock of [handoffBoundary, firstPostMidnightCycle]) {
-      expect(resolveChainMaturityAdmissionsAt(clock).admittedChainSlugs).toEqual(EXPECTED_ADMITTED);
+      expect(resolveAdmissions(clock).admittedChainSlugs).toEqual(EXPECTED_ADMITTED);
       for (const slug of EXPECTED_ADMITTED) {
         const renewed = reviewForSlug(slug, clock);
         expect(renewed, slug).toMatchObject({
@@ -163,7 +163,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
     const renewedExpiry = Date.parse("2027-02-23T00:00:00Z") / 1000;
     expect(reviewForSlug("ethereum", renewedExpiry - 1)?.state).toBe("admitted");
     expect(reviewForSlug("ethereum", renewedExpiry)?.state).toBe("expired");
-    expect(resolveChainMaturityAdmissionsAt(renewedExpiry).admittedChainSlugs).toEqual([]);
+    expect(resolveAdmissions(renewedExpiry).admittedChainSlugs).toEqual([]);
   });
 
   it.each(["missing-verification", "missing-access", "null-access"] as const)(
@@ -181,7 +181,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
             ? undefined
             : { ...verification, accessedAt: missingField === "null-access" ? null : undefined },
         );
-        const resolution = resolveChainMaturityAdmissionsAt(activeClock);
+        const resolution = resolveAdmissions(activeClock);
         expect(resolution.admittedChainSlugs).toEqual(["base", "hedera"]);
         expect(resolution.reviews.find((candidate) => candidate.chainSlug === "ethereum")).toMatchObject({
           state: "not-yet-admitted",
@@ -201,7 +201,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
     expect(commonModeSignalSeverity(
       { kind: "chain", key: "ethereum" }, chainContext("ethereum", 1),
       replayPolicy.policy.semantic.materiality,
-      new Map(resolveChainMaturityAdmissionsAt(captureClockSec).reviews.map((review) => [review.chainSlug, review])),
+      new Map(resolveAdmissions(captureClockSec).reviews.map((review) => [review.chainSlug, review])),
     )).toBe("low");
   });
 
@@ -219,7 +219,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
         accessedAt: null,
         reviewerOutcome: "unchecked",
       });
-      expect(resolveChainMaturityAdmissionsAt(clock).admittedChainSlugs).not.toContain("monad");
+      expect(resolveAdmissions(clock).admittedChainSlugs).not.toContain("monad");
     }
   });
 
@@ -234,7 +234,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
       expect(review?.gates["block-production-finality"].result).toBe("pending");
       expect(review?.gates["block-production-finality"].finding).toContain("19 of 27");
       expect(review?.gates["block-production-finality"].finding).toContain("nine coordinated producers can stall finality");
-      expect(resolveChainMaturityAdmissionsAt(clock).admittedChainSlugs).not.toContain("tron");
+      expect(resolveAdmissions(clock).admittedChainSlugs).not.toContain("tron");
     }
   });
 
@@ -254,7 +254,7 @@ describe("Safety Score v9 chain-maturity registry", () => {
 
 describe("Safety Score v9 chain common-mode maturity severity", () => {
   const materiality = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality;
-  const defaultReviews = new Map(resolveChainMaturityAdmissionsAt().reviews.map((review) => [review.chainSlug, review]));
+  const defaultReviews = new Map(resolveAdmissions().reviews.map((review) => [review.chainSlug, review]));
 
   it("keeps a mature chain low at the 10% and 25% thresholds and at unknown share", () => {
     for (const share of [0.1, 0.25, null] as const) {
@@ -299,12 +299,12 @@ describe("Safety Score v9 chain common-mode maturity severity", () => {
   it("does not import future authored failures before the review day has elapsed", () => {
     const reviewDay = Date.parse("2026-08-24T00:00:00Z") / 1000;
     for (const clock of [reviewDay - 1, reviewDay, reviewDay + 86400 - 1]) {
-      const reviews = new Map(resolveChainMaturityAdmissionsAt(clock).reviews.map((review) => [review.chainSlug, review]));
+      const reviews = new Map(resolveAdmissions(clock).reviews.map((review) => [review.chainSlug, review]));
       expect(commonModeSignalSeverity(
         { kind: "chain", key: "celo" }, chainContext("celo", 1), materiality, reviews,
       )).toBe("low");
     }
-    const reviews = new Map(resolveChainMaturityAdmissionsAt(reviewDay + 86400).reviews.map((review) => [review.chainSlug, review]));
+    const reviews = new Map(resolveAdmissions(reviewDay + 86400).reviews.map((review) => [review.chainSlug, review]));
     expect(commonModeSignalSeverity(
       { kind: "chain", key: "celo" }, chainContext("celo", 1), materiality, reviews,
     )).toBe("high");

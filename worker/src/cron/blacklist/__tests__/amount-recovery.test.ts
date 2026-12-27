@@ -1,6 +1,6 @@
 import { matchRows } from "@shared/test-utils/mock-d1";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { insertBlacklistRows } from "../persistence";
 import { makePendingBlacklistRow } from "./balance.test-support";
 
@@ -103,8 +103,7 @@ function receiptResponse(amount: number | null) {
   };
 }
 
-const sqliteFixtures = createLatestSchemaFixtureTracker();
-afterEach(() => sqliteFixtures.closeAll());
+const sqliteFixtures = setupSqliteFixtures(afterEach);
 
 const runBackfill = (db: D1Database) => backfillAmounts(db, null, noopLimiter, makeRunBudget());
 

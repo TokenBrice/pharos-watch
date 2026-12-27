@@ -20,7 +20,7 @@ import {
   prefersReviewedNativeFiatSupply,
   REVIEWED_ONCHAIN_SUPPLY_PLANS,
   requiresOnchainSupplyStateClock,
-  selectCuratedAggregateOnchainSupplyProbeContracts,
+  selectCuratedAggregateOnchainSupplyProbeContracts as selectProbeContracts,
   selectSingleOnchainSupplyProbeContract,
   supportsOnchainSupplyProbe,
 } from "@shared/lib/onchain-supply-probe";
@@ -117,7 +117,7 @@ describe("selectSingleOnchainSupplyProbeContract", () => {
 // Dropping any one reviewed deployment must fail the curated roster closed.
 function expectEveryLegRequired(meta: StablecoinMeta, legs: readonly { contract: object }[] = meta.contracts!.map((contract) => ({ contract }))) {
   for (const { contract: missing } of legs) {
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts({ ...meta, contracts: meta.contracts!.filter((contract) => contract !== missing) }), meta.id).toBeNull();
+    expect(selectProbeContracts({ ...meta, contracts: meta.contracts!.filter((contract) => contract !== missing) }), meta.id).toBeNull();
   }
 }
 
@@ -140,12 +140,12 @@ describe("curated on-chain supply paths", () => {
   });
 
   it("takes only AUSD0 on Plasma out of AUSD's Ethereum row", () => {
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get("ausd-agora")!)!
+    expect(selectProbeContracts(TRACKED_META_BY_ID.get("ausd-agora")!)!
       .flatMap(({ config }) => config.addsToCanonical ? [] : [config.chain])).toEqual(["ethereum", "plasma"]);
   });
 
   it("reads EURC's Solana stock without its pre-minted accounts", () => {
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get("eurc-circle")!)!
+    expect(selectProbeContracts(TRACKED_META_BY_ID.get("eurc-circle")!)!
       .find(({ config }) => config.chain === "solana")?.config.excludedTokenAccounts).toEqual([
       "89LjSs8wP3EZNCKcs8aCxngQaEuyhUyGE4STkFwNgRT3",
       "HQHDva1bR4vqxvz6Y8yaLvqkD4AeWCDso8aJ9v5rfLHY",
@@ -155,18 +155,18 @@ describe("curated on-chain supply paths", () => {
 
   it.each(["ylds-figure", "sfrxusd-frax"])(
     "keeps %s aggregate supply unavailable until its complete perimeter is reviewed",
-    (id) => expect(selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get(id)!)).toBeNull(),
+    (id) => expect(selectProbeContracts(TRACKED_META_BY_ID.get(id)!)).toBeNull(),
   );
 
   it("selects both reUSD Tempo stocks by identity", () => {
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get("reusd-re-protocol")!)!
+    expect(selectProbeContracts(TRACKED_META_BY_ID.get("reusd-re-protocol")!)!
       .filter(({ contract }) => contract.chain === "tempo").map(({ contract }) => contract.address))
       .toEqual(["0x20c000000000000000000000e09a4cfec804f102", "0x20c000000000000000000000383a23bacb546ab9"]);
   });
 
   it("refuses ambiguous same-chain registers without an exact reviewed address", () => {
     const meta = TRACKED_META_BY_ID.get("strusd-tori")!;
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts({
+    expect(selectProbeContracts({
       ...meta, contracts: [...meta.contracts!, { chain: "ethereum", address: "0x0000000000000000000000000000000000000001", decimals: 18 }],
     })).toBeNull();
   });
@@ -190,7 +190,7 @@ describe("curated on-chain supply paths", () => {
     ["thusd-theo", "stable", "https://rpc.stable.xyz", "https://stable.drpc.org"],
     ["pyusdx-moonpay", "0g", "https://evmrpc.0g.ai", undefined],
   ])("pins %s's reviewed %s endpoints", (id, chain, primary, fallback) => {
-    const config = selectCuratedAggregateOnchainSupplyProbeContracts(
+    const config = selectProbeContracts(
       TRACKED_META_BY_ID.get(id!)!,
     )?.find(({ config }) => config.chain === chain)?.config;
     expect(config?.rpcUrl).toBe(primary);
@@ -209,14 +209,14 @@ describe("curated on-chain supply paths", () => {
     });
     expect(meta.contracts).toHaveLength(10);
     expect(getOnchainSupplyHoldReason(meta.id)).toBe("economic-float-unreconciled");
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(meta)).toBeNull();
+    expect(selectProbeContracts(meta)).toBeNull();
     expect(selectSingleOnchainSupplyProbeContract(meta)).toBeNull();
     // Admission means a configured unavailable-row producer, not permission to
     // call native gross shares or prefunded representations economic float.
     expect(hasRuntimeOnchainSupplyPath(meta)).toBe(true);
     for (const contract of meta.contracts!) {
       const partial = { ...meta, contracts: [contract] };
-      expect(selectCuratedAggregateOnchainSupplyProbeContracts(partial)).toBeNull();
+      expect(selectProbeContracts(partial)).toBeNull();
       expect(selectSingleOnchainSupplyProbeContract(partial)).toBeNull();
       expect(getOnchainSupplyHoldReason(partial.id)).toBe("economic-float-unreconciled");
     }
@@ -251,7 +251,7 @@ it("conserves the reviewed tail's lock/mint stock and sums its direct burn/mint 
     } else {
       expect(canonical).toBeUndefined();
     }
-    for (const { contract, config } of selectCuratedAggregateOnchainSupplyProbeContracts(meta)!) {
+    for (const { contract, config } of selectProbeContracts(meta)!) {
       const route = routes.find((entry) => entry.destinationChain === contract.chain && entry.contractAddress === contract.address)!;
       expect(route.reviewDisposition).toBe("reviewed");
       if (route.issuanceModel === "bridge-representation") expect(config.allowZeroSupply).toBe(true);
@@ -268,7 +268,7 @@ it("reads sUSDS custody from its reviewed SkyLink escrows and publishes sUSDe be
     unichain: "0x1196f688c585d3e5c895ef8954ffb0dcdafc566a",
   });
   const susde = TRACKED_META_BY_ID.get("susde-ethena")!;
-  expect(selectCuratedAggregateOnchainSupplyProbeContracts({ ...susde, contracts: [...susde.contracts!, { chain: "polygon", address: EVM_ONE, decimals: 6 }] })).not.toBeNull();
+  expect(selectProbeContracts({ ...susde, contracts: [...susde.contracts!, { chain: "polygon", address: EVM_ONE, decimals: 6 }] })).not.toBeNull();
 });
 
 const WITHHELD_INCOMPLETE_ROSTER_IDS = new Set<string>();
@@ -277,7 +277,7 @@ it("keeps every tracked curated roster either complete or explicitly excused acr
   const unresolved: string[] = [];
   const staleWithheld: string[] = [];
   for (const meta of TRACKED_META_BY_ID.values()) {
-    const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
+    const selected = selectProbeContracts(meta);
     if (selected == null) {
       if ((REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.aggregateContracts?.length ?? 0) > 0
         && !WITHHELD_INCOMPLETE_ROSTER_IDS.has(meta.id)) unresolved.push(meta.id);
@@ -286,7 +286,7 @@ it("keeps every tracked curated roster either complete or explicitly excused acr
     if (WITHHELD_INCOMPLETE_ROSTER_IDS.has(meta.id)) staleWithheld.push(meta.id);
     expectEveryLegRequired(meta, selected);
     // Registry order never decides which contract a reviewed leg reads.
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts({ ...meta, contracts: [...meta.contracts!].reverse() })).toEqual(selected);
+    expect(selectProbeContracts({ ...meta, contracts: [...meta.contracts!].reverse() })).toEqual(selected);
     // The canonical register holds the escrowed stock, so a zero there is a failed read.
     const canonical = CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS[meta.id];
     if (canonical) expect(selected.filter(({ config }) => config.chain === canonical).map(({ config }) => config.allowZeroSupply), meta.id).toEqual([undefined]);
@@ -294,7 +294,7 @@ it("keeps every tracked curated roster either complete or explicitly excused acr
     // A canonical label would credit the remainder to a real chain instead of V9's unmatched-label pool.
     if (residual) expect(resolveChainId(residual.unattributedChainLabel), meta.id).toBeNull();
     // A register nobody reviewed stops the total, unless the residual policy already records the remainder.
-    if (!residual?.escrowAddress) expect(selectCuratedAggregateOnchainSupplyProbeContracts({ ...meta, contracts: [...meta.contracts!, { chain: "polygon", address: EVM_ONE, decimals: 6 }] }), meta.id).toBeNull();
+    if (!residual?.escrowAddress) expect(selectProbeContracts({ ...meta, contracts: [...meta.contracts!, { chain: "polygon", address: EVM_ONE, decimals: 6 }] }), meta.id).toBeNull();
     expect(new Set(selected.map(({ contract }) => `${contract.chain}:${contract.address}`)).size).toBe(selected.length);
     const unselectedCount = meta.contracts?.filter(
       (contract) => !selected.some((entry) => entry.contract === contract),
@@ -353,20 +353,20 @@ it("limits unmarked pinned-state packets to the five legacy clocked plans", () =
 });
 
 it("does not publish cNGN destination float as a global on-chain total without Bantu accounting", () => {
-  expect(selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get("cngn-compliant-naira")!)).toBeNull();
+  expect(selectProbeContracts(TRACKED_META_BY_ID.get("cngn-compliant-naira")!)).toBeNull();
 });
 
 
 it.each(["vnxau-vnx", "bib01-backed", "sdusd-dtrinity"])(
   "leaves %s without a curated aggregate roster (unsupported Tezos probe family or frozen status)", (id) => {
     expect(REVIEWED_ONCHAIN_SUPPLY_PLANS[id]).toBeUndefined();
-    expect(selectCuratedAggregateOnchainSupplyProbeContracts(TRACKED_META_BY_ID.get(id)!)).toBeNull();
+    expect(selectProbeContracts(TRACKED_META_BY_ID.get(id)!)).toBeNull();
   },
 );
 
 it("configures wm-m0 preferred native supply with L1-bounded Nexus", () => {
   const wm = TRACKED_META_BY_ID.get("wm-m0")!;
-  const sel = selectCuratedAggregateOnchainSupplyProbeContracts(wm)!;
+  const sel = selectProbeContracts(wm)!;
   expect([prefersOnChainSupplyMcap(wm), prefersReviewedNativeFiatSupply(wm), sel.length]).toEqual([true, true, wm.contracts!.length]);
   expect(REVIEWED_ONCHAIN_SUPPLY_PLANS["wm-m0"]?.unreadableDeployments?.some((d) => d.chain === "nexus")).toBe(true);
   for (const { config, contract } of sel) {

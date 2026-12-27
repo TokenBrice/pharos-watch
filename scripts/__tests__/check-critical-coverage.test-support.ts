@@ -27,6 +27,7 @@ export function buildCriticalLcov({ branchCoverage = {}, lineCoverage = {} }: Co
 }
 
 export function runCoverageFixture({
+  baseLcov,
   env,
   lcov,
   baseline,
@@ -34,6 +35,7 @@ export function runCoverageFixture({
 }: {
   env: Record<string, string>;
   lcov: string;
+  baseLcov?: string;
   baseline?: unknown;
   execFile?: NonNullable<Parameters<typeof runCriticalCoverageCheck>[0]>["execFile"];
 }) {
@@ -45,6 +47,7 @@ export function runCoverageFixture({
   const record = (baseline ?? {}) as { files?: object };
   const enrolled = Object.keys(record.files ?? record);
   runCriticalCoverageCheck({
+    baseLcov,
     env: testEnv(env),
     fsImpl: mockFsImpl({
       existsSync: (path: string) => files.has(path),

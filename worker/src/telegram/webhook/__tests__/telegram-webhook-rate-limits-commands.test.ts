@@ -10,7 +10,7 @@ import {
   sentMessageBody,
   makeStablecoinsCacheTable,
   resetTelegramWebhookTest,
-  makeTelegramWebhookDb,
+  makeTelegramWebhookDb as webhookDb,
   fixtureLastSendMessageBody,
   mockTelegramMembership,
 } from "./telegram-webhook.test-support.ts";
@@ -138,7 +138,7 @@ describe("handleTelegramWebhook", () => {
       COMMAND_HANDLERS["/subscribe"] = handler;
       try {
         mockTelegramMembership(fetchSpy, "administrator");
-        await deliverMessage(makeTelegramWebhookDb(), -123, `/subscribe@${mention}\ndews USDC`, { chatType: "supergroup", fromId: 7 });
+        await deliverMessage(webhookDb(), -123, `/subscribe@${mention}\ndews USDC`, { chatType: "supergroup", fromId: 7 });
         expect(handler).toHaveBeenCalledTimes(mention === "PharosWatchBot" ? 1 : 0);
         if (mention === "PharosWatchBot") expect(handler.mock.calls[0][1]).toBe("dews USDC");
       } finally {
@@ -149,7 +149,7 @@ describe("handleTelegramWebhook", () => {
   it("drops commands over the per-chat flood cap and replies once at first exceed", async () => {
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
     // 21st command inside the window: counter row already at the limit of 20.
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       {
         match: "RETURNING value",
         rows: [{ value: "21" }],
@@ -166,7 +166,7 @@ describe("handleTelegramWebhook", () => {
 
   it("drops flooded commands silently after the first-exceed notice", async () => {
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       {
         match: "RETURNING value",
         rows: [{ value: "26" }],
@@ -181,7 +181,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("returns 200 for non-command text", async () => {
-    const db = makeTelegramWebhookDb();
+    const db = webhookDb();
     const res = await deliverMessage(db, 123, "hello");
 
     expect(res.status).toBe(200);
@@ -190,7 +190,7 @@ describe("handleTelegramWebhook", () => {
 
   it("records command replies without stamping alert delivery success", async () => {
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
-    const db = makeTelegramWebhookDb();
+    const db = webhookDb();
 
     await deliverMessage(db, 123, "/help");
 
@@ -204,7 +204,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("ignores unaddressed commands in group chats", async () => {
-    const db = makeTelegramWebhookDb([]);
+    const db = webhookDb([]);
     const res = await deliverMessage(db, -123, "/subscribe dews USDC", { chatType: "supergroup" });
 
     expect(res.status).toBe(200);
@@ -217,14 +217,14 @@ describe("handleTelegramWebhook", () => {
     return (body.reply_markup?.inline_keyboard ?? []).flat().map((button) => button.callback_data);
   }
 
-  function wrotePendingRow(db: ReturnType<typeof makeTelegramWebhookDb>): boolean {
+  function wrotePendingRow(db: ReturnType<typeof webhookDb>): boolean {
     return db.getHistory().some((entry) => entry.sql.includes("INSERT INTO telegram_pending_disambiguation"));
   }
 
   it.each(["", " setup", " garbage_xyz", " pw1_landing_hero"])(
     "/start%s opens stateless onboarding with the follow-top-25 button",
     async (payload) => {
-      const db = makeTelegramWebhookDb();
+      const db = webhookDb();
       const res = await deliverMessage(db, 123, `/start${payload}`);
 
       expect(res.status).toBe(200);
@@ -248,7 +248,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("/start in a group gives admins the follow-top-25 button", async () => {
-    const db = makeTelegramWebhookDb();
+    const db = webhookDb();
     mockTelegramMembership(fetchSpy, "administrator");
     await deliverMessage(db, -123, "/start@PharosWatchBot", { chatType: "supergroup", fromId: 7 });
 
@@ -258,7 +258,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("/start in a group gives non-admins a personal-alerts link instead of setup buttons", async () => {
-    const db = makeTelegramWebhookDb();
+    const db = webhookDb();
     mockTelegramMembership(fetchSpy, "member", { id: 7, is_bot: false, first_name: "member" });
 
     const res = await deliverMessage(db, -123, "/start@PharosWatchBot", { chatType: "supergroup", fromId: 7 });
@@ -271,7 +271,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("/start sub_<types>_<targets> in a private chat subscribes to the preset without a confirmation", async () => {
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       makeStablecoinsCacheTable({
         "usdt-tether": 100_000_000_000,
         "usdc-circle": 90_000_000_000,
@@ -288,7 +288,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("/start sub_<types>_<targets> in a group chat falls back to onboarding without subscribing", async () => {
-    const db = makeTelegramWebhookDb();
+    const db = webhookDb();
     const res = await deliverMessage(db, -123, "/start@PharosWatchBot sub_dews_usd-top25", { chatType: "supergroup" });
 
     expect(res.status).toBe(200);
@@ -323,7 +323,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it.each(["status", "why", "coverage"])("/start %s_<coinId> dispatches into the status card", async (prefix) => {
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       // Current DEWS rows require explicit accepted publication scope (WS05-B4).
       matchCacheLookup([{
         value: JSON.stringify({ updatedAt: 1_700_000_000, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdc-circle"]) }),
@@ -358,7 +358,7 @@ describe("handleTelegramWebhook", () => {
   it.each([`status_${"a".repeat(60)}`, "status_usdc.circle"])(
     "/start rejects malformed payload %s and falls back to onboarding",
     async (payload) => {
-      const db = makeTelegramWebhookDb();
+      const db = webhookDb();
       const res = await deliverMessage(db, 123, `/start ${payload}`);
 
       expect(res.status).toBe(200);
@@ -381,7 +381,7 @@ describe("telegram webhook per-chat flood cap", () => {
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
     sendAuditedTelegramReplyMock.mockRejectedValueOnce(new Error("reply boom"));
     // 21st command inside the window: counter row already at the limit of 20.
-    const db = makeTelegramWebhookDb([{ match: "RETURNING value", rows: [{ value: "21" }] }]);
+    const db = webhookDb([{ match: "RETURNING value", rows: [{ value: "21" }] }]);
 
     const res = await deliverMessage(db, 123, "/help");
 
@@ -396,7 +396,7 @@ describe("telegram webhook per-chat flood cap", () => {
 
   it("fails closed with the busy reply when no flood scope can be evaluated", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       { match: "RETURNING value", rows: [], throwError: new Error("d1 flood unavailable") },
     ]);
 

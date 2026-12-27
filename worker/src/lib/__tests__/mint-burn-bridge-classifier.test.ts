@@ -14,12 +14,11 @@ import {
 } from "../mint-burn-contracts-helpers";
 import { BRIDGE_TOPICS as T } from "../mint-burn-bridge-classifier-protocols";
 import { BRIDGE_RECEIPTS, makeBridgeRow as mkRow, rebindReceipt, receiptConfig, receiptContext, receiptRows, type BridgeReceipt } from "./mint-burn-bridge-classifier.test-support";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { collectAffectedHours, persistMintBurnRows, recalcAffectedHours } from "../mint-burn-pipeline/persistence";
 import type { MintBurnRow } from "../mint-burn-pipeline/types";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 const zero = `0x${"0".repeat(64)}`, other = "0x1111111111111111111111111111111111111111";
 const bridgeConfigs = MINT_BURN_CONFIGS.filter((c) => c.bridgeDetection);
 const sample = (name: string) => structuredClone(BRIDGE_RECEIPTS.find((f) => f.name === name)!);

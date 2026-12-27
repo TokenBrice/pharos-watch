@@ -1,6 +1,6 @@
 import { buildReportCardsV9DependencyGraph, type ReportCardsV9CurrentResponse } from "@shared/types/report-cards-v9";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeReportCardsV9Response } from "../../test-helpers/report-cards-v9";
 
 /**
@@ -41,8 +41,7 @@ function heldSnapshot(): ReportCardsV9CurrentResponse {
   });
 }
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 describe("active Safety Score source", () => {
   beforeEach(() => {

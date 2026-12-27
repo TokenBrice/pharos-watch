@@ -8,13 +8,13 @@ import { getCache } from "../../lib/db-cache";
 import { shouldAttemptFetch } from "../../lib/circuit-breaker";
 import {
   cacheRow,
-  installYieldCacheReader,
+  installYieldCacheReader as installCache,
   morphoCandidate,
   supplementalCandidate,
-  supplementalFamilyCacheRow,
+  supplementalFamilyCacheRow as familyRow,
   type YieldCacheFixture,
 } from "./yield-cache.test-support";
-import { buildYieldSupplementalFamilyBackoff, buildYieldSupplementalRunOutcome, getYieldSupplementalFamilyBackoffCacheKey, getYieldSupplementalFamilyCacheKey, getYieldSupplementalRunOutcomeCacheKey, type SupplementalFamilyCacheResult, supplementalFamilySnapshotHash } from "../yield-sync/cache";
+import { buildYieldSupplementalFamilyBackoff, buildYieldSupplementalRunOutcome, getYieldSupplementalFamilyBackoffCacheKey, getYieldSupplementalFamilyCacheKey as familyKey, getYieldSupplementalRunOutcomeCacheKey, type SupplementalFamilyCacheResult, supplementalFamilySnapshotHash } from "../yield-sync/cache";
 import { loadYieldSyncState } from "../yield-sync/state";
 import { getSupplementalFamilyStaleThresholdSec } from "../yield-sync/family-registry";
 import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS, type SupplementalSourceFamilyKey } from "../yield-sync/family-registry";
@@ -50,7 +50,7 @@ function pendleCandidate(observedAt: number): ResolvedYieldCandidate {
 function freshRequiredFamilyRows(nowSec: number): Record<string, YieldCacheFixture> {
   return Object.fromEntries(
     SUPPLEMENTAL_SOURCE_FAMILY_KEYS
-      .map((family) => [getYieldSupplementalFamilyCacheKey(family), supplementalFamilyCacheRow([], nowSec)]),
+      .map((family) => [familyKey(family), familyRow([], nowSec)]),
   );
 }
 
@@ -78,12 +78,12 @@ describe("supplemental family cache acceptance window", () => {
   it("accepts a family snapshot observed 5h59m ago and includes its candidates", async () => {
     const db = makeDb();
     const nowSec = Math.floor(Date.now() / 1000);
-    const morphoKey = getYieldSupplementalFamilyCacheKey("morpho");
+    const morphoKey = familyKey("morpho");
     const familyAgeSec = 5 * HOUR_SEC + 59 * 60;
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    installCache(vi.mocked(getCache), {
       ...freshRequiredFamilyRows(nowSec),
-      [morphoKey]: supplementalFamilyCacheRow([morphoCandidate(nowSec - familyAgeSec)], nowSec - familyAgeSec),
+      [morphoKey]: familyRow([morphoCandidate(nowSec - familyAgeSec)], nowSec - familyAgeSec),
     });
 
     const state = await loadState(db, nowSec);
@@ -103,11 +103,11 @@ describe("supplemental family cache acceptance window", () => {
   ])("excludes a morpho family snapshot observed %s ago and reports it as a partial cache", async (_label, familyAgeSec) => {
     const db = makeDb();
     const nowSec = Math.floor(Date.now() / 1000);
-    const morphoKey = getYieldSupplementalFamilyCacheKey("morpho");
+    const morphoKey = familyKey("morpho");
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    installCache(vi.mocked(getCache), {
       ...freshRequiredFamilyRows(nowSec),
-      [morphoKey]: supplementalFamilyCacheRow([morphoCandidate(nowSec - familyAgeSec)], nowSec - familyAgeSec),
+      [morphoKey]: familyRow([morphoCandidate(nowSec - familyAgeSec)], nowSec - familyAgeSec),
     });
 
     await expectNoSupplemental(db, nowSec, "cache", "partial-family-cache");
@@ -116,7 +116,7 @@ describe("supplemental family cache acceptance window", () => {
   it("excludes a required family whose stored rows all fail read validation", async () => {
     const db = makeDb();
     const nowSec = Math.floor(Date.now() / 1000);
-    const morphoKey = getYieldSupplementalFamilyCacheKey("morpho");
+    const morphoKey = familyKey("morpho");
     const base = morphoCandidate(nowSec - 60);
     // Stored sourceCount matches data.length, but neither row satisfies the
     // read-time ResolvedYieldCandidate contract (numeric-string APY, then an
@@ -135,7 +135,7 @@ describe("supplemental family cache acceptance window", () => {
     ];
     const siblingCandidate = supplementalCandidate("protocol-api:beefy:ethereum:0xbeef", nowSec - 120);
     const rows = freshRequiredFamilyRows(nowSec);
-    rows[getYieldSupplementalFamilyCacheKey("beefy")] = supplementalFamilyCacheRow([siblingCandidate], nowSec);
+    rows[familyKey("beefy")] = familyRow([siblingCandidate], nowSec);
     rows[morphoKey] = cacheRow(JSON.stringify({
       version: 1,
       updatedAt: nowSec,
@@ -144,7 +144,7 @@ describe("supplemental family cache acceptance window", () => {
       data: malformedRows,
     }), nowSec);
 
-    installYieldCacheReader(vi.mocked(getCache), rows);
+    installCache(vi.mocked(getCache), rows);
 
     const state = await loadState(db, nowSec);
 
@@ -162,11 +162,11 @@ describe("supplemental family cache acceptance window", () => {
   it("publishes a family's valid rows when another stored row fails read validation", async () => {
     const db = makeDb();
     const nowSec = Math.floor(Date.now() / 1000);
-    const morphoKey = getYieldSupplementalFamilyCacheKey("morpho");
+    const morphoKey = familyKey("morpho");
     const valid = morphoCandidate(nowSec - 60);
     const malformed = { ...valid, yield: { ...valid.yield, currentApy: "6.1" } };
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    installCache(vi.mocked(getCache), {
       ...freshRequiredFamilyRows(nowSec),
       [morphoKey]: cacheRow(JSON.stringify({
         version: 1,
@@ -197,13 +197,13 @@ describe("supplemental family cache acceptance window", () => {
         .map((family) => {
           const staleAgeSec = getSupplementalFamilyStaleThresholdSec(family) + 60;
           return [
-            getYieldSupplementalFamilyCacheKey(family),
-            supplementalFamilyCacheRow([], nowSec - staleAgeSec),
+            familyKey(family),
+            familyRow([], nowSec - staleAgeSec),
           ];
         }),
     );
 
-    installYieldCacheReader(vi.mocked(getCache), staleRows);
+    installCache(vi.mocked(getCache), staleRows);
 
     await expectNoSupplemental(db, nowSec, "stale-cache", "stale-cache");
   });
@@ -211,9 +211,9 @@ describe("supplemental family cache acceptance window", () => {
   it("invalidates a version-mismatched family row instead of loading its candidates", async () => {
     const db = makeDb();
     const nowSec = Math.floor(Date.now() / 1000);
-    const morphoKey = getYieldSupplementalFamilyCacheKey("morpho");
+    const morphoKey = familyKey("morpho");
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    installCache(vi.mocked(getCache), {
       ...freshRequiredFamilyRows(nowSec),
       [morphoKey]: cacheRow(
         JSON.stringify({
@@ -239,9 +239,9 @@ describe("supplemental family cache acceptance window", () => {
     familyCacheResults.morpho = "retained-previous";
 
     const rows = freshRequiredFamilyRows(nowSec);
-    const morphoRow = supplementalFamilyCacheRow([], nowSec);
-    rows[getYieldSupplementalFamilyCacheKey("morpho")] = morphoRow;
-    installYieldCacheReader(vi.mocked(getCache), {
+    const morphoRow = familyRow([], nowSec);
+    rows[familyKey("morpho")] = morphoRow;
+    installCache(vi.mocked(getCache), {
       ...rows,
       [getYieldSupplementalRunOutcomeCacheKey()]: cacheRow(
         buildYieldSupplementalRunOutcome(familyCacheResults, ["morpho"], nowSec,
@@ -260,13 +260,13 @@ describe("supplemental family cache acceptance window", () => {
   it.each([0, 9 * HOUR_SEC])("does not attribute an obsolete outcome to a replacement family aged %s seconds", async (ageSec) => {
     const db = makeDb();
     const nowSec = Math.floor(Date.now() / 1000);
-    const oldRow = supplementalFamilyCacheRow([], nowSec - HOUR_SEC);
-    const currentRow = supplementalFamilyCacheRow([morphoCandidate(nowSec - ageSec)], nowSec - ageSec);
+    const oldRow = familyRow([], nowSec - HOUR_SEC);
+    const currentRow = familyRow([morphoCandidate(nowSec - ageSec)], nowSec - ageSec);
     const results = Object.fromEntries(SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) =>
       [family, "retained-previous"])) as Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>;
-    installYieldCacheReader(vi.mocked(getCache), {
+    installCache(vi.mocked(getCache), {
       ...freshRequiredFamilyRows(nowSec),
-      [getYieldSupplementalFamilyCacheKey("morpho")]: currentRow,
+      [familyKey("morpho")]: currentRow,
       [getYieldSupplementalRunOutcomeCacheKey()]: cacheRow(buildYieldSupplementalRunOutcome(
         results, ["morpho"], nowSec - HOUR_SEC, { morpho: "old-fetch-failed" },
         { morpho: supplementalFamilySnapshotHash(oldRow) }), nowSec - HOUR_SEC),
@@ -283,11 +283,11 @@ describe("supplemental family cache acceptance window", () => {
   it("ignores a run-outcome row written by a different cache version", async () => {
     const db = makeDb();
     const nowSec = Math.floor(Date.now() / 1000);
-    const morphoRow = supplementalFamilyCacheRow([], nowSec);
+    const morphoRow = familyRow([], nowSec);
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    installCache(vi.mocked(getCache), {
       ...freshRequiredFamilyRows(nowSec),
-      [getYieldSupplementalFamilyCacheKey("morpho")]: morphoRow,
+      [familyKey("morpho")]: morphoRow,
       [getYieldSupplementalRunOutcomeCacheKey()]: cacheRow({
         version: 2, checkedAt: nowSec, degradedFamilies: ["morpho"],
         familySnapshotHashes: { morpho: supplementalFamilySnapshotHash(morphoRow) },
@@ -304,10 +304,10 @@ describe("supplemental family cache acceptance window", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const pendleAgeSec = 30 * HOUR_SEC;
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    installCache(vi.mocked(getCache), {
       ...freshRequiredFamilyRows(nowSec),
-      [getYieldSupplementalFamilyCacheKey("pendle")]:
-        supplementalFamilyCacheRow([pendleCandidate(nowSec - pendleAgeSec)], nowSec - pendleAgeSec),
+      [familyKey("pendle")]:
+        familyRow([pendleCandidate(nowSec - pendleAgeSec)], nowSec - pendleAgeSec),
     });
 
     const state = await loadState(db, nowSec);
@@ -325,10 +325,10 @@ describe("supplemental family cache acceptance window", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const pendleAgeSec = 49 * HOUR_SEC;
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    installCache(vi.mocked(getCache), {
       ...freshRequiredFamilyRows(nowSec),
-      [getYieldSupplementalFamilyCacheKey("pendle")]:
-        supplementalFamilyCacheRow([pendleCandidate(nowSec - pendleAgeSec)], nowSec - pendleAgeSec),
+      [familyKey("pendle")]:
+        familyRow([pendleCandidate(nowSec - pendleAgeSec)], nowSec - pendleAgeSec),
     });
 
     await expectNoSupplemental(db, nowSec, "cache", "partial-family-cache");
@@ -343,9 +343,9 @@ describe("supplemental family cache acceptance window", () => {
     const db = makeDb();
     const nowSec = Math.floor(Date.now() / 1000);
     const cand = family === "pendle" ? pendleCandidate(nowSec - ageSec) : morphoCandidate(nowSec - ageSec);
-    installYieldCacheReader(vi.mocked(getCache), {
+    installCache(vi.mocked(getCache), {
       ...freshRequiredFamilyRows(nowSec),
-      [getYieldSupplementalFamilyCacheKey(family)]: supplementalFamilyCacheRow([cand], nowSec - ageSec),
+      [familyKey(family)]: familyRow([cand], nowSec - ageSec),
       [getYieldSupplementalFamilyBackoffCacheKey(family)]: cacheRow(
         buildYieldSupplementalFamilyBackoff(family, {
           backoffUntilSec: nowSec + 3600, source: family === "pendle" ? "x-ratelimit-weekly-reset" : "retry-after", recordedAtSec: nowSec,

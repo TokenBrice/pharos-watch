@@ -13,7 +13,7 @@ vi.mock("../cron-lease-primitives", () => ({ runCronWithLease: leaseMocks.runCro
 vi.mock("../d1-overload-retry", () => ({ runWithOverloadRetry: (run: () => Promise<unknown>) => run() }));
 
 import {
-  runV9AfterCoreWithinWindow,
+  runV9AfterCoreWithinWindow as runAfterCore,
   V9_MEMORY_LANE_LEASE_KEY,
   V9_EXECUTION_WINDOW_POLICY,
   V9_PUBLICATION_HEALTH_CACHE_KEY,
@@ -158,7 +158,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       itemCount: 1,
     }));
 
-    const result = await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs), run);
+    const result = await runAfterCore(options(fixture.db, scheduledTimeMs), run);
 
     expect(result.status).toBe("ok");
     expect(run).toHaveBeenCalledTimes(1);
@@ -176,7 +176,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       const scheduledTimeMs = atTime("2026-10-23T09:23:00Z");
       const fixture = dbWithPublicationSlot(publication);
       const run = okRun();
-      const result = await runV9AfterCoreWithinWindow(attributionOptions(fixture.db, scheduledTimeMs), run);
+      const result = await runAfterCore(attributionOptions(fixture.db, scheduledTimeMs), run);
       expect(result).toMatchObject({ status: "skipped_neutral", productivity: { reason: "v9-publication-priority" } });
       expect(JSON.parse(result.metadata!)).toMatchObject({
         publicationSlotStartedAt: sec("2026-10-23T09:22:00Z"),
@@ -207,8 +207,8 @@ describe("runV9AfterCoreWithinWindow", () => {
       const attributionRun = okRun();
       const publisherRun = okRun();
       const [attributionResult, publisherResult] = await Promise.all([
-        runV9AfterCoreWithinWindow(attributionOptions(attribution.db, ts("2026-10-23T09:23:00Z")), attributionRun),
-        runV9AfterCoreWithinWindow(options(publisher.db, publicationScheduledMs, V9_EXECUTION_WINDOW_POLICY.publication), publisherRun),
+        runAfterCore(attributionOptions(attribution.db, ts("2026-10-23T09:23:00Z")), attributionRun),
+        runAfterCore(options(publisher.db, publicationScheduledMs, V9_EXECUTION_WINDOW_POLICY.publication), publisherRun),
       ]);
       expect(attributionResult.productivity?.reason).toBe("v9-publication-priority");
       expect(publisherResult.status).toBe("ok");
@@ -220,7 +220,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       const scheduledTimeMs = atTime("2026-10-23T09:23:00Z");
       const fixture = dbWithPublicationSlot({ state: "finished" });
       const run = okRun();
-      const result = await runV9AfterCoreWithinWindow(attributionOptions(fixture.db, scheduledTimeMs), run);
+      const result = await runAfterCore(attributionOptions(fixture.db, scheduledTimeMs), run);
       expect(result.status).toBe("ok");
       expect(run).toHaveBeenCalledOnce();
     });
@@ -237,14 +237,14 @@ describe("runV9AfterCoreWithinWindow", () => {
       seedSlot(sqlite, "v9PublicationOffset", sec(pubSlotIso));
       seedEvalRun(sqlite, runId, sec(seedIso), stage, sec(pubSlotIso));
       const run = okRun();
-      const yielded = await runV9AfterCoreWithinWindow(attributionOptions(db, scheduledTimeMs), run);
+      const yielded = await runAfterCore(attributionOptions(db, scheduledTimeMs), run);
       expect(yielded).toMatchObject({ status: "skipped_neutral", productivity: { reason: "v9-publication-priority" } });
       expect(JSON.parse(yielded.metadata!)).toMatchObject({ publicationSlotState: `queue:${stage}` });
       expect(run).not.toHaveBeenCalled();
       if (verifyAfterComplete) {
         sqlite.prepare("UPDATE v9_eval_runs SET stage = 'completed', state = 'completed', finished_at = ? WHERE run_id = ?")
           .run(sec(pubSlotIso) + 30, runId);
-        const allowed = await runV9AfterCoreWithinWindow(attributionOptions(db, scheduledTimeMs), run);
+        const allowed = await runAfterCore(attributionOptions(db, scheduledTimeMs), run);
         expect(allowed.status).toBe("ok");
         expect(run).toHaveBeenCalledOnce();
       }
@@ -258,7 +258,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       ] as const) {
         atTime(now, 0);
         const fixture = dbWithCoreSlot(OK_CORE);
-        const result = await runV9AfterCoreWithinWindow(attributionOptions(fixture.db, ts(scheduled)), okRun());
+        const result = await runAfterCore(attributionOptions(fixture.db, ts(scheduled)), okRun());
         expect(result.status).toBe("ok");
         expect(fixture.bind).not.toHaveBeenCalledWith(sec("2026-10-23T09:52:00Z"));
         expect(fixture.bind).not.toHaveBeenCalledWith(sec("2026-10-23T09:22:00Z"));
@@ -270,7 +270,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       const { db } = slotDb({ accepted_at: sec("2026-10-23T08:46:00Z") });
       const run = okRun();
 
-      const result = await runV9AfterCoreWithinWindow(attributionOptions(db, scheduledTimeMs), run);
+      const result = await runAfterCore(attributionOptions(db, scheduledTimeMs), run);
       expect(result).toMatchObject({ status: "skipped_neutral", productivity: { reason: "v9-publication-priority" } });
       expect(JSON.parse(result.metadata!)).toMatchObject({
         publicationSlotStartedAt: sec("2026-10-23T09:52:00Z"),
@@ -279,7 +279,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       expect(run).not.toHaveBeenCalled();
 
       const accepted = dbWithHealth({ accepted_at: sec("2026-10-23T09:16:30Z") });
-      const acceptedResult = await runV9AfterCoreWithinWindow(
+      const acceptedResult = await runAfterCore(
         attributionOptions(accepted.db, scheduledTimeMs), run,
       );
       expect(acceptedResult.status).toBe("ok");
@@ -289,7 +289,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     it("fails closed without suppressing publication when the slot ledger is unreadable", async () => {
       const scheduledTimeMs = atTime("2026-10-23T09:23:00Z");
       const { db } = slotDb(new Error("D1 unavailable"));
-      const result = await runV9AfterCoreWithinWindow(attributionOptions(db, scheduledTimeMs), vi.fn());
+      const result = await runAfterCore(attributionOptions(db, scheduledTimeMs), vi.fn());
       expect(result).toMatchObject({ status: "degraded", productivity: { reason: "v9-publication-priority-unknown" } });
       expect(leaseMocks.runCronWithLease).not.toHaveBeenCalled();
     });
@@ -305,7 +305,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       const acceptedAtSec = sec("2026-10-23T16:16:40Z");
       const fixture = dbWithHealth({ accepted_at: acceptedAtSec });
       const run = okRun();
-      const result = await runV9AfterCoreWithinWindow(secondChanceOptions(fixture.db), run);
+      const result = await runAfterCore(secondChanceOptions(fixture.db), run);
       expect(result).toMatchObject({
         status: "skipped_neutral",
         productivity: { productive: false, reason: "v9-publication-hourly-already-accepted" },
@@ -324,7 +324,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       atTime("2026-10-23T16:52:00Z");
       const fixture = dbWithHealth(health);
       const run = okRun();
-      const result = await runV9AfterCoreWithinWindow(secondChanceOptions(fixture.db), run);
+      const result = await runAfterCore(secondChanceOptions(fixture.db), run);
       expect(result.status).toBe("ok");
       expect(run).toHaveBeenCalledOnce();
       expect(fixture.bind).toHaveBeenCalledWith(sec("2026-10-23T16:45:00Z"));
@@ -355,7 +355,7 @@ describe("runV9AfterCoreWithinWindow", () => {
         .mockResolvedValueOnce({ generation_id: "accepted", pending: 1, failed: 1 }).mockResolvedValue(null);
       const run = vi.fn();
       const recover = vi.fn(async () => ({ status, itemCount: status === "ok" ? 1 : 0 }));
-      const result = await runV9AfterCoreWithinWindow({
+      const result = await runAfterCore({
         ...secondChanceOptions(fixture.db), onV9PublicationAlreadyAccepted: recover,
       }, run);
       expect(result.status).toBe(status);
@@ -384,7 +384,7 @@ describe("runV9AfterCoreWithinWindow", () => {
           const scheduledTimeMs = secondChanceMs + hour * 3600_000;
           seedSlot(sqlite, "quarterHourly", Math.floor(scheduledTimeMs / 900_000) * 900);
           vi.setSystemTime(scheduledTimeMs + 1000);
-          const result = await runV9AfterCoreWithinWindow({
+          const result = await runAfterCore({
             ...secondChanceOptions(db), scheduledTimeMs, slotStartedAt: scheduledTimeMs / 1000, onV9PublicationAlreadyAccepted: recover,
           }, run);
           expect(result.status).toBe(hour === 0 ? "degraded" : "ok");
@@ -406,7 +406,7 @@ describe("runV9AfterCoreWithinWindow", () => {
         expect(displaced.productivity?.reason).toBe("v9-public-materialization-retry-superseded");
         const nextHourMs = secondChanceMs + 3 * 3600_000;
         vi.setSystemTime(nextHourMs + 1000);
-        await runV9AfterCoreWithinWindow({
+        await runAfterCore({
           ...secondChanceOptions(db), scheduledTimeMs: nextHourMs, slotStartedAt: nextHourMs / 1000, onV9PublicationAlreadyAccepted: recover,
         }, run);
         expect(recover).toHaveBeenCalledTimes(2);
@@ -420,7 +420,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       atTime("2026-10-23T16:52:00Z");
       const fixture = dbWithHealth(new Error("D1 unavailable"));
       const run = vi.fn();
-      const result = await runV9AfterCoreWithinWindow(secondChanceOptions(fixture.db), run);
+      const result = await runAfterCore(secondChanceOptions(fixture.db), run);
       expect(result).toMatchObject({ status: "degraded", productivity: { reason: "v9-publication-second-chance-unknown" } });
       expectNotLeased(run);
     });
@@ -430,7 +430,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = atTime("2026-07-26T12:22:00Z");
     const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn(async (_signal: AbortSignal, _window: V9ExecutionWindow) => ({ status: "ok" as const }));
-    await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs, V9_EXECUTION_WINDOW_POLICY.publication), run);
+    await runAfterCore(options(fixture.db, scheduledTimeMs, V9_EXECUTION_WINDOW_POLICY.publication), run);
     expect(V9_EXECUTION_WINDOW_POLICY.publication).toEqual({ deadlineOffsetMs: 180_000, minimumRemainingMs: 25_000 });
     expect(V9_EXECUTION_WINDOW_POLICY.supplyAttribution.minimumRemainingMs).toBe(60_000);
     expect(run.mock.calls[0]![1].deadlineMs).toBe(ts("2026-07-26T12:25:00Z"));
@@ -448,7 +448,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = atTime("2026-07-26T12:22:00Z", 160_000);
     const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn();
-    const result = await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs, V9_EXECUTION_WINDOW_POLICY.publication), run);
+    const result = await runAfterCore(options(fixture.db, scheduledTimeMs, V9_EXECUTION_WINDOW_POLICY.publication), run);
     expect(result).toMatchObject({ status: "skipped_neutral" });
     expect(JSON.parse(result.metadata!)).toMatchObject({
       reason: "v9-slot-window-too-short", remainingMs: 20_000, minimumRemainingMs: 25_000,
@@ -460,7 +460,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = atTime("2026-07-26T12:22:00Z");
     const fixture = dbWithFinishedCoreSlot();
     const run = abortableRun(70_000, 337);
-    const pending = runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs, { deadlineOffsetMs: 3 * 60_000 }), run);
+    const pending = runAfterCore(options(fixture.db, scheduledTimeMs, { deadlineOffsetMs: 3 * 60_000 }), run);
     await vi.advanceTimersByTimeAsync(70_000);
     await expect(pending).resolves.toMatchObject({ status: "ok", itemCount: 337 });
     expect(run).toHaveBeenCalledTimes(1);
@@ -469,7 +469,7 @@ describe("runV9AfterCoreWithinWindow", () => {
   it("clamps a longer requested window to the next quarter boundary", async () => {
     const scheduledTimeMs = atTime("2026-07-26T12:14:00Z");
     const fixture = dbWithFinishedCoreSlot();
-    const pending = runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs, { deadlineOffsetMs: 3 * 60_000 }), abortableRun(70_000, 1));
+    const pending = runAfterCore(options(fixture.db, scheduledTimeMs, { deadlineOffsetMs: 3 * 60_000 }), abortableRun(70_000, 1));
     const rejected = expect(pending).rejects.toMatchObject({
       name: "TimeoutError",
       message: "compute-safety-score-v9 exceeded its pre-quarter execution window",
@@ -488,7 +488,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = atTime("2026-07-26T12:23:00Z");
     const fixture = dbWithCoreSlot(coreRow, { published_at: sec("2026-07-26T12:15:30Z") });
     const run = okRun(itemCount);
-    const result = await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs), run);
+    const result = await runAfterCore(options(fixture.db, scheduledTimeMs), run);
     expect(result).toMatchObject({ status: "ok", itemCount });
     expect(run).toHaveBeenCalledTimes(1);
     if (verifyBind) {
@@ -507,7 +507,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = atTime("2026-07-26T12:23:00Z");
     const fixture = dbWithCoreSlot(coreRow);
     const run = vi.fn();
-    const result = await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs), run);
+    const result = await runAfterCore(options(fixture.db, scheduledTimeMs), run);
     expect(result.status).toBe("skipped_neutral");
     expect(result.productivity?.reason).toBe("v9-core-slot-not-ready");
     if (expectedMeta) expect(JSON.parse(result.metadata ?? "{}")).toMatchObject(expectedMeta);
@@ -519,7 +519,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = atTime("2026-07-26T12:08:00Z");
     const fixture = dbWithCoreSlot(null);
     const run = vi.fn();
-    const result = await runV9AfterCoreWithinWindow({
+    const result = await runAfterCore({
       ...options(fixture.db, scheduledTimeMs, { deadlineOffsetMs: 180_000, minimumRemainingMs: 60_000 }),
       lane: "sync-v9-supply-attribution",
       currentSlotKey: "v9SupplyAttributionOffset",
@@ -543,7 +543,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       { published_at: sec("2026-07-26T12:15:30Z") },
     );
     const run = okRun(337);
-    const result = await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs, { workerVersion: "heavy-script-version" }), run);
+    const result = await runAfterCore(options(fixture.db, scheduledTimeMs, { workerVersion: "heavy-script-version" }), run);
     expect(result).toMatchObject({ status: "ok", itemCount: 337 });
     expect(run).toHaveBeenCalledTimes(1);
   });
@@ -559,7 +559,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     seedSlot(sqlite, "quarterHourly", core);
     seedSlot(sqlite, unrelatedSlotKey, core, "running", scheduledTimeMs / 1000);
     const run = okRun();
-    const result = await runV9AfterCoreWithinWindow(options(db, scheduledTimeMs), run);
+    const result = await runAfterCore(options(db, scheduledTimeMs), run);
     expect(result).toMatchObject({ status: "ok", itemCount: 1 });
     expect(run).toHaveBeenCalledTimes(1);
   });
@@ -574,7 +574,7 @@ describe("runV9AfterCoreWithinWindow", () => {
       updated_at: sec("2026-07-26T12:13:30Z"),
     });
     const run = vi.fn();
-    const result = await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs), run);
+    const result = await runAfterCore(options(fixture.db, scheduledTimeMs), run);
     expect(result.status).toBe("skipped_neutral");
     expect(result.productivity?.reason).toBe("v9-competing-slot-active");
     expect(fixture.bind).toHaveBeenLastCalledWith("v9PublicationOffset", Math.floor(scheduledTimeMs / 1_000), sec("2026-07-26T12:09:01Z"));
@@ -589,7 +589,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const fixture = dbWithFinishedCoreSlot();
     leaseMocks.runCronWithLease.mockResolvedValueOnce({ status: "skipped_locked" });
     const run = vi.fn();
-    const result = await runV9AfterCoreWithinWindow({
+    const result = await runAfterCore({
       ...options(fixture.db, scheduledTimeMs, { deadlineOffsetMs: 180_000, minimumRemainingMs: 60_000 }),
       lane, currentSlotKey,
     }, run);
@@ -607,7 +607,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = atTime("2026-07-26T12:14:00Z");
     const fixture = dbWithFinishedCoreSlot();
     leaseMocks.runCronWithLease.mockResolvedValueOnce({ status: "ok" });
-    await expect(runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs), vi.fn()))
+    await expect(runAfterCore(options(fixture.db, scheduledTimeMs), vi.fn()))
       .rejects.toThrow("compute-safety-score-v9 lease completed without a result");
   });
 
@@ -620,7 +620,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = atTime("2026-07-26T12:14:00Z", offsetMs);
     const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn();
-    const result = await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs, override), run);
+    const result = await runAfterCore(options(fixture.db, scheduledTimeMs, override), run);
     expect(result.status).toBe(status);
     expect(result.productivity?.reason).toBe(reason);
     expect(fixture.prepare).not.toHaveBeenCalled();

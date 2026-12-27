@@ -121,7 +121,7 @@ function isSupportModulePath(filePath: string): boolean {
 // A support module's state is safe only when it exports the reset hook the
 // shared-isolation setup runs after every test.
 const WORKER_SHARED_RESET_HOOKS: Readonly<Record<string, string>> = {
-  "worker/src/cron/reserve-adapters/__tests__/erc4626-single-asset.test-support.ts": "resetErc4626NetworkForTests",
+  "worker/src/cron/reserve-adapters/__tests__/erc4626-network.test-support.ts": "resetErc4626NetworkForTests",
 };
 const WORKER_SHARED_ISOLATION_SETUP_PATH = "worker/src/test-helpers/setup-shared-isolation.ts";
 
@@ -150,6 +150,7 @@ export const WORKER_SHARED_ISOLATED_OVERRIDES: Readonly<Record<string, string>> 
 
 /** Classify the current `worker/src/{cron,lib}` candidate files once per process. */
 export function collectWorkerSharedTestFiles(cwd = process.cwd()): string[] {
+  const helperImports = new Map<string, string[]>();
   return collectSourceFilesUnderRoots(WORKER_SHARED_TEST_ROOTS, cwd, {
     extensions: TEST_FILE_EXTENSIONS,
     excludedDirs: ["node_modules", "dist"],
@@ -164,7 +165,7 @@ export function collectWorkerSharedTestFiles(cwd = process.cwd()): string[] {
       try {
         const source = readFileSync(resolve(cwd, file), "utf8");
         return isWorkerSharedTestEligible(source)
-          && findUnresetMutableSupportImports(file, source, cwd).length === 0;
+          && findUnresetMutableSupportImports(file, source, cwd, ownershipFs, helperImports).length === 0;
       } catch {
         return false;
       }
@@ -454,7 +455,7 @@ function collectMockOnlySources(
   return replaced;
 }
 
-/** Support modules the test imports (one level) that keep module-scope state no
+/** Support modules reachable through local helper imports that keep module-scope state no
  * reset hook restores. An unreadable or unresolvable local import is treated as
  * stateful so the caller keeps per-file isolation. */
 export function findUnresetMutableSupportImports(
@@ -462,45 +463,55 @@ export function findUnresetMutableSupportImports(
   source: string,
   cwd = process.cwd(),
   fsImpl: CriticalOwnershipFs = ownershipFs,
+  helperImports = new Map<string, string[]>(),
 ): string[] {
   const unreset = new Set<string>();
+  const seen = new Set<string>();
   let isolationSetup: string | null | undefined;
-  for (const specifier of collectImportSpecifiers(source)) {
-    if (!specifier.startsWith("./") && !specifier.startsWith("../")) continue;
-    const resolved = resolveCriticalImport(specifier, testFile, cwd, fsImpl);
-    if (!resolved) {
-      unreset.add(specifier);
-      continue;
-    }
-    if (!isSupportModulePath(resolved)) continue;
-    let moduleSource: string;
-    try {
-      moduleSource = fsImpl.readFileSync(resolve(cwd, resolved), "utf8");
-    } catch {
-      unreset.add(resolved);
-      continue;
-    }
-    // A support module that registers mocks or writes process.env at module
-    // scope keeps that registration in the shared module cache for every later
-    // file in the process, so its importers stay isolated.
-    if (WORKER_SHARED_INELIGIBLE_PATTERNS.some((pattern) => pattern.test(moduleSource))) {
-      unreset.add(resolved);
-      continue;
-    }
-    if (!hasModuleScopeMutableState(moduleSource)) continue;
-    const hook = WORKER_SHARED_RESET_HOOKS[resolved];
-    if (!hook || !RESET_HOOK_EXPORT(hook).test(moduleSource)) {
-      unreset.add(resolved);
-      continue;
-    }
-    if (isolationSetup === undefined) {
-      try {
-        isolationSetup = fsImpl.readFileSync(resolve(cwd, WORKER_SHARED_ISOLATION_SETUP_PATH), "utf8");
-      } catch {
-        isolationSetup = null;
+  // Resolve each helper's imports once per classification, including cycles.
+  const pending = [{ file: testFile, imports: collectImportSpecifiers(source) }];
+  for (const current of pending) {
+    for (const specifier of current.imports) {
+      if (!specifier.startsWith("./") && !specifier.startsWith("../")) continue;
+      const resolved = resolveCriticalImport(specifier, current.file, cwd, fsImpl);
+      if (!resolved) {
+        unreset.add(specifier);
+        continue;
       }
+      if (!isSupportModulePath(resolved) || seen.has(resolved)) continue;
+      seen.add(resolved);
+      let moduleSource: string;
+      try {
+        moduleSource = fsImpl.readFileSync(resolve(cwd, resolved), "utf8");
+      } catch {
+        unreset.add(resolved);
+        continue;
+      }
+      // A support module that registers mocks or writes process.env at module
+      // scope keeps that registration in the shared module cache for every later
+      // file in the process, so its importers stay isolated.
+      if (WORKER_SHARED_INELIGIBLE_PATTERNS.some((pattern) => pattern.test(moduleSource))) {
+        unreset.add(resolved);
+        continue;
+      }
+      const imports = helperImports.get(resolved) ?? collectImportSpecifiers(moduleSource);
+      helperImports.set(resolved, imports);
+      pending.push({ file: resolved, imports });
+      if (!hasModuleScopeMutableState(moduleSource)) continue;
+      const hook = WORKER_SHARED_RESET_HOOKS[resolved];
+      if (!hook || !RESET_HOOK_EXPORT(hook).test(moduleSource)) {
+        unreset.add(resolved);
+        continue;
+      }
+      if (isolationSetup === undefined) {
+        try {
+          isolationSetup = fsImpl.readFileSync(resolve(cwd, WORKER_SHARED_ISOLATION_SETUP_PATH), "utf8");
+        } catch {
+          isolationSetup = null;
+        }
+      }
+      if (isolationSetup === null || !RESET_HOOK_CALL(hook).test(isolationSetup)) unreset.add(resolved);
     }
-    if (isolationSetup === null || !RESET_HOOK_CALL(hook).test(isolationSetup)) unreset.add(resolved);
   }
   return [...unreset];
 }

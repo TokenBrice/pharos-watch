@@ -6,7 +6,7 @@ import {
   makePoolChallengeInputs,
   makePrimaryPriceResult,
   makePrimaryPriceResults,
-  makePriceConsensusResult,
+  makePriceConsensusResult as consensusResult,
   makePriceValidationStats,
   makePrimaryPricingDb,
 } from "./enrich-prices.test-support";
@@ -140,7 +140,7 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
       }),
     }]);
     const { results, stats } = makePoolChallengeInputs({
-      assetId: id, result: makePriceConsensusResult({ observedAt: nowSec - 30 }),
+      assetId: id, result: consensusResult({ observedAt: nowSec - 30 }),
     });
     await applyPrimaryPostConsensusHardening({ db, candidates: [makePeggedAsset({ id })], results, stats, nowSec });
     expect(results.get(id)).toMatchObject(expected === 1
@@ -154,7 +154,7 @@ function challengeApxusd({
 }: Omit<Parameters<typeof makePoolChallengeInputs>[0], "assetId" | "pegType">) {
   const { results, pools: poolMap, pegTypes, stats: validationStats } = makePoolChallengeInputs({
     assetId: "apxusd-apyx",
-    result: makePriceConsensusResult({ selectedSource: "coingecko", priceEstimator: "cluster_median", ...result }),
+    result: consensusResult({ selectedSource: "coingecko", priceEstimator: "cluster_median", ...result }),
     pools,
     stats,
   });
@@ -181,7 +181,7 @@ describe("applyPoolChallenge", () => {
       { offered: [first, second], expected: 0.92 },
     ]) {
       const { results, pegTypes, stats } = makePoolChallengeInputs({
-        assetId: "dola-inverse-finance", result: makePriceConsensusResult(),
+        assetId: "dola-inverse-finance", result: consensusResult(),
       });
       applyPoolChallenge(results, new Map([["dola-inverse-finance", offered]]), pegTypes, stats);
       expect(results.get("dola-inverse-finance")?.price).toBe(expected);
@@ -198,8 +198,8 @@ describe("applyPoolChallenge", () => {
       };
     });
     for (const result of [
-      makePriceConsensusResult(),
-      makePriceConsensusResult({ upstreamKeys: offered[0]!.upstreamKeys, pricePoolKeys: offered[0]!.pricePoolKeys }),
+      consensusResult(),
+      consensusResult({ upstreamKeys: offered[0]!.upstreamKeys, pricePoolKeys: offered[0]!.pricePoolKeys }),
     ]) {
       const { results, pegTypes, stats } = makePoolChallengeInputs({ assetId: coin, result });
       const expected = result.upstreamKeys ? 1 : 0.92;
@@ -222,7 +222,7 @@ describe("applyPoolChallenge", () => {
     ], 100_000);
     const { results } = challenge({
       assetId: "dusd-test",
-      result: makePriceConsensusResult(),
+      result: consensusResult(),
       pools: rows.map((row) => ({
         price: row.priceUsd, tvlUsd: row.tvlUsd, protocol: row.protocol, chain: row.chain,
       })),
@@ -297,7 +297,7 @@ describe("applyPoolChallenge", () => {
   it("stays at the boundary: replacement still fires when diverging protocols are not outnumbered", () => {
     const { results } = challenge({
       assetId: "dusd-test",
-      result: makePriceConsensusResult(),
+      result: consensusResult(),
       pools: [
         ethereumPool(0.8, 500_000, "curve"),
         ethereumPool(0.82, 300_000, "uniswap"),
@@ -390,7 +390,7 @@ describe("applyPoolChallenge", () => {
     },
   ])("$title", ({ assetId, pools: observations }) => {
     const { results, downgrades } = challenge({
-      assetId, result: makePriceConsensusResult(), pools: observations,
+      assetId, result: consensusResult(), pools: observations,
     });
     const result = results.get(assetId)!;
 
@@ -474,7 +474,7 @@ describe("applyPoolChallenge", () => {
   it("replaces recovered soft consensus when multiple high-TVL DEX protocols directionally corroborate a depeg", () => {
     const { results, downgrades } = challenge({
       assetId: "apxusd-apyx",
-      result: makePriceConsensusResult({
+      result: consensusResult({
         price: 0.9996,
         selectedSource: "coingecko",
         priceEstimator: "cluster_median",
@@ -503,7 +503,7 @@ describe("applyPoolChallenge", () => {
   it("ignores incoherent high-TVL outliers when coherent DEX protocols directionally corroborate a depeg", () => {
     const { results, downgrades } = challenge({
       assetId: "dusd-test",
-      result: makePriceConsensusResult({
+      result: consensusResult({
         selectedSource: "coingecko",
         priceEstimator: "cluster_median",
         candidateSources: ["coingecko", "defillama-list", "curve-dex", "uniswap-v4-dex", "balancer-dex"],
@@ -531,7 +531,7 @@ describe("applyPoolChallenge", () => {
   it("does not replace with high-TVL DEX protocols that disagree directionally or incoherently", () => {
     const { results, downgrades } = challenge({
       assetId: "dusd-test",
-      result: makePriceConsensusResult(),
+      result: consensusResult(),
       pools: [
           ethereumPool(0.8, 7_000_000, "curve"),
           ethereumPool(0.955, 7_000_000, "uniswap-v4"),
@@ -548,7 +548,7 @@ describe("applyPoolChallenge", () => {
   it("treats promoted DEX sources as pool-challenge eligible when no exempt hard source agrees", () => {
     const { results, downgrades } = challenge({
       assetId: "dusd-test",
-      result: makePriceConsensusResult({
+      result: consensusResult({
         source: "balancer-dex+coingecko",
         candidateSources: ["coingecko", "balancer-dex"],
         agreeSources: ["coingecko", "balancer-dex"],
@@ -567,7 +567,7 @@ describe("applyPoolChallenge", () => {
   it("uses protocol-level medians before cross-protocol replacement", () => {
     const { results } = challenge({
       assetId: "dusd-test",
-      result: makePriceConsensusResult(),
+      result: consensusResult(),
       pools: [
           { price: 0.79, tvlUsd: 200_000, protocol: "curve", chain: "ethereum" },
           { price: 0.81, tvlUsd: 600_000, protocol: "curve", chain: "ethereum" },
@@ -635,7 +635,7 @@ describe("applyPoolChallenge", () => {
   it.each([undefined, { pyth: ["oracle:pyth"], coingecko: ["venue:kraken"] }])("preserves corroborated severe downside with lineage %j", (upstreamKeysBySource) => {
     const { results, stats, downgrades } = challenge({
       assetId: "usr-resolv",
-      result: makePriceConsensusResult({
+      result: consensusResult({
         price: 0.1525,
         confidence: "single-source",
         dlPrice: 0.1524,
@@ -670,7 +670,7 @@ describe("applyPoolChallenge", () => {
   it("does NOT count a protocol as diverging when its protocol-level median still agrees", () => {
     const { results, downgrades } = challenge({
       assetId: "usr-test",
-      result: makePriceConsensusResult({ price: 0.125 }),
+      result: consensusResult({ price: 0.125 }),
       pools: [
           ethereumPool(0.9993, 1_451_774, "bunni"),
           ethereumPool(0.1273, 373_555, "uniswap"),
@@ -693,7 +693,7 @@ describe("applyPoolChallenge", () => {
   it("skips results with hard sources in agreeSources", () => {
     const { downgrades } = challenge({
       assetId: "usdt-tether",
-      result: makePriceConsensusResult({
+      result: consensusResult({
         source: "coingecko+binance",
         candidateSources: ["coingecko", "binance"],
         agreeSources: ["coingecko", "binance"],
@@ -707,7 +707,7 @@ describe("applyPoolChallenge", () => {
   it("does NOT downgrade NAV tokens even when pool prices diverge", () => {
     const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
       assetId: "ousg-ondo-finance",
-      result: makePriceConsensusResult({ price: 110.15, dlPrice: 110.15, cgPrice: 110.15 }),
+      result: consensusResult({ price: 110.15, dlPrice: 110.15, cgPrice: 110.15 }),
       pools: [ethereumPool(100.0, 500_000, "curve")],
     });
     const navTokenAssetIds = new Set(["ousg-ondo-finance"]);
@@ -730,7 +730,7 @@ describe("applyPoolChallenge", () => {
     const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
       assetId: "boundary-test",
       pegType,
-      result: makePriceConsensusResult({ price }),
+      result: consensusResult({ price }),
       pools: [ethereumPool(poolPrice, 500_000, "curve")],
     });
     expect(applyPoolChallenge(results, pools, pegTypes, stats)).toBe(expected);
@@ -745,7 +745,7 @@ describe("applyPoolChallenge", () => {
     // Two protocols each at ~500 bps → divergingProtocolGroups.length >= 2 → TVL-weighted median.
     const { results, downgrades } = challenge({
       assetId: "dusd-test",
-      result: makePriceConsensusResult(),
+      result: consensusResult(),
       pools: [
           ethereumPool(0.9512, 600_000, "curve"),
           ethereumPool(0.95, 400_000, "uniswap"),
@@ -770,7 +770,7 @@ describe("applyPoolChallenge", () => {
     ];
     const { results } = challenge({
       assetId: "dusd-test",
-      result: makePriceConsensusResult({ observedAt: 5_000, observedAtMode: "upstream" }),
+      result: consensusResult({ observedAt: 5_000, observedAtMode: "upstream" }),
       pools: observations,
     });
 
@@ -791,7 +791,7 @@ describe("applyPoolChallenge", () => {
     // disagree with the replacement.
     const { results } = challenge({
       assetId: "dusd-test",
-      result: makePriceConsensusResult({
+      result: consensusResult({
         candidateSources: ["coingecko", "defillama-list", "curve-dex"],
         agreeSources: ["coingecko", "defillama-list"],
         allPrices: { coingecko: 1, "defillama-list": 1 },

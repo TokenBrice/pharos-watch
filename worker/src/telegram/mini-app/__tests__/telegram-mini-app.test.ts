@@ -1,5 +1,5 @@
 import { makeExecutionContext } from "../../../test-helpers/__shared/worker-env";
-import { readJsonResponse } from "../../../test-helpers/__shared/auth";
+import { readJsonResponse as readJson } from "../../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BOT_TOKEN,
@@ -15,7 +15,7 @@ import {
 } from "./telegram-mini-app.test-support.ts";
 import {
   TELEGRAM_MINI_APP_CATALOG_VERSION,
-  TELEGRAM_MINI_APP_CONTRACT_VERSION,
+  TELEGRAM_MINI_APP_CONTRACT_VERSION as CONTRACT_VERSION,
   TelegramMiniAppContextResponseSchema,
   TelegramMiniAppSnapshotSchema,
 } from "@shared/lib/telegram-mini-app-contract";
@@ -79,7 +79,7 @@ async function staleMutationCooldown(): Promise<{ initData: string; cooldownKey:
 }
 
 async function postContext(db: SessionDb, initData: string, contextRequest: unknown) {
-  return TelegramMiniAppContextResponseSchema.parse(await readJsonResponse(await postVersionedSession(db, { initData, contextRequest }), 200)).context;
+  return TelegramMiniAppContextResponseSchema.parse(await readJson(await postVersionedSession(db, { initData, contextRequest }), 200)).context;
 }
 
 async function postCoinsContext(db: SessionDb, initData: string, stablecoinIds: string[]) {
@@ -127,7 +127,7 @@ function mockSafetyIndex(kind: "v9" | "held", publicationGenerationId: string, e
   } as never);
 }
 
-const readState = async (...args: Parameters<typeof readJsonResponse>) => TelegramMiniAppSnapshotSchema.parse(await readJsonResponse(...args)).state;
+const readState = async (...args: Parameters<typeof readJson>) => TelegramMiniAppSnapshotSchema.parse(await readJson(...args)).state;
 
 describe("handleTelegramMiniAppSession", () => {
   it("returns a compact versioned snapshot and rejects an unversioned session", async () => {
@@ -137,7 +137,7 @@ describe("handleTelegramMiniAppSession", () => {
     const compact = TelegramMiniAppSnapshotSchema.parse(JSON.parse(compactText));
     expect(compactResponse.status).toBe(200);
     expect(compact).toMatchObject({
-      contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
+      contractVersion: CONTRACT_VERSION,
       catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
       serverNowSec: NOW_SEC,
       stateRevision: expect.stringMatching(/^state-v1-/),
@@ -154,9 +154,9 @@ describe("handleTelegramMiniAppSession", () => {
 
   it("rejects version skew before auth, cooldown, or analytics writes", async () => {
     const db = makeMiniAppDb();
-    expect(await readJsonResponse(await postVersionedSession(db, { initData: "not-signed" }, { catalogVersion: "catalog-v0-stale" }), 409)).toMatchObject({
+    expect(await readJson(await postVersionedSession(db, { initData: "not-signed" }, { catalogVersion: "catalog-v0-stale" }), 409)).toMatchObject({
       code: "catalog-version-mismatch",
-      contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
+      contractVersion: CONTRACT_VERSION,
       catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
     });
     expect(db.getHistory()).toEqual([]);
@@ -230,7 +230,7 @@ describe("handleTelegramMiniAppSession", () => {
     expect(await readState(await postSession(makeMiniAppDb(), { initData }), 200)).toMatchObject({
       viewer: { canMutate: false, mutationBlockReason: "not-private" },
     });
-    const v10Group = TelegramMiniAppSnapshotSchema.parse(await readJsonResponse(await postVersionedSession(makeMiniAppDb(), { initData }), 200));
+    const v10Group = TelegramMiniAppSnapshotSchema.parse(await readJson(await postVersionedSession(makeMiniAppDb(), { initData }), 200));
     expect(v10Group.state.viewer.mutationAuthExpiresAt).toBeNull();
     expect(v10Group.state.directStateProof).toBeNull();
   });
@@ -255,7 +255,7 @@ describe("handleTelegramMiniAppSession", () => {
   it("rate-limits repeated session opens after successful auth", async () => {
     const db = makeMiniAppDb(cooldownTables("telegram:command-cooldown:42:mini-app:session", NOW_SEC - 2));
 
-    expect(await readJsonResponse(await postSession(db, { initData: await privateInitData() }), 429)).toMatchObject({ error: "Mini App session rate limited" });
+    expect(await readJson(await postSession(db, { initData: await privateInitData() }), 429)).toMatchObject({ error: "Mini App session rate limited" });
     // P1.3: cooldown denials must emit `mini_app_session_invalid` with the
     // `rate_limited` failure class so abuse signals are visible on dashboards.
     const deniedRows = usageRows(db, "mini_app_session_invalid");
@@ -282,7 +282,7 @@ describe("handleTelegramMiniAppSession", () => {
   it("rejects malformed session JSON without pre-auth analytics writes", async () => {
     const db = makeMiniAppDb();
     const req = new Request(`https://api.pharos.watch${SESSION_PATH}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{" });
-    expect(await readJsonResponse(await handleTelegramMiniAppSession(db, req, BOT_TOKEN), 400)).toMatchObject({ code: "validation-error" });
+    expect(await readJson(await handleTelegramMiniAppSession(db, req, BOT_TOKEN), 400)).toMatchObject({ code: "validation-error" });
     expect(db.getHistory()).toHaveLength(0);
   });
 
@@ -292,7 +292,7 @@ describe("handleTelegramMiniAppSession", () => {
   ])("rejects oversized streamed session bodies %s", async (_case, headers) => {
     const db = makeMiniAppDb();
     const req = makeStreamedMiniAppRequest(SESSION_PATH, ["{\"initData\":\"", "x".repeat(17 * 1024), "\"}"], headers);
-    expect(await readJsonResponse(await handleTelegramMiniAppSession(db, req, BOT_TOKEN), 413)).toMatchObject({ code: "body-too-large" });
+    expect(await readJson(await handleTelegramMiniAppSession(db, req, BOT_TOKEN), 413)).toMatchObject({ code: "body-too-large" });
     // No state SELECT, cooldown INSERT, HMAC validation, or analytics write fires pre-auth.
     expect(db.getHistory()).toHaveLength(0);
   });
@@ -338,7 +338,7 @@ describe("handleTelegramMiniAppSession", () => {
     const response = await handleTelegramMiniAppMutation(db, makeVersionedMiniAppRequest("/api/telegram-mini-app/mutate", { initData, operation: { kind: "clear-snooze" } }), BOT_TOKEN);
 
     // F6: a retry inside the dedupe window must keep the relaunch path, not 429.
-    expect(await readJsonResponse(response, 401)).toMatchObject({ code: "stale-auth" });
+    expect(await readJson(response, 401)).toMatchObject({ code: "stale-auth" });
     expect(historyMatches(db, "INSERT INTO cache (key, value, updated_at)", { 0: cooldownKey })).toBe(true);
     expect(historyMatches(db, "INSERT INTO telegram_usage_daily", {1:"mini_app_mutation_denied"})).toBe(false);
   });
@@ -356,7 +356,7 @@ describe("handleTelegramMiniAppSession", () => {
 
     const response = await handleTelegramMiniAppMutation(db, makeVersionedMiniAppRequest("/api/telegram-mini-app/mutate", { initData, operation: { kind: "clear-snooze" } }), BOT_TOKEN);
 
-    expect(await readJsonResponse(response, 401)).toMatchObject({ code: "stale-auth" });
+    expect(await readJson(response, 401)).toMatchObject({ code: "stale-auth" });
   });
 
   it("does not interpret retired recap launch tokens as an action", async () => {
@@ -386,15 +386,15 @@ describe("handleTelegramMiniAppSession", () => {
     const initData = await privateInitData();
     const groupInit = await signedInitData({ auth_date: String(NOW_SEC - 60), chat_type: "supergroup", user: JSON.stringify({ id: 42 }) });
     for (const [request, status, code, extra] of [
-      [makeMiniAppRequest(SESSION_PATH, { initData, contextRequest: { kind: "presets" } }), 409, "contract-version-mismatch", { contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION }],
+      [makeMiniAppRequest(SESSION_PATH, { initData, contextRequest: { kind: "presets" } }), 409, "contract-version-mismatch", { contractVersion: CONTRACT_VERSION }],
       [makeVersionedMiniAppRequest(SESSION_PATH, { initData, contextRequest: { kind: "presets" } }, { contractVersion: "9" }), 409, "contract-version-mismatch", {}],
       [makeVersionedMiniAppRequest(SESSION_PATH, { initData: groupInit, contextRequest: { kind: "coins", stablecoinIds: ["usdc-circle"] } }), 403, "not-private", {}],
     ] as const) {
       const db = makeMiniAppDb();
-      expect(await readJsonResponse(await handleTelegramMiniAppSession(db, request, BOT_TOKEN), status)).toMatchObject({ code, ...extra });
+      expect(await readJson(await handleTelegramMiniAppSession(db, request, BOT_TOKEN), status)).toMatchObject({ code, ...extra });
       expect(db.getHistory()).toEqual([]);
     }
-    expect(await readJsonResponse(
+    expect(await readJson(
       await postVersionedSession(makeMiniAppDb(), { initData, contextRequest: { kind: "coins", stablecoinIds: ["removed-from-registry"] } }),
       400,
     )).toMatchObject({ code: "unknown-coin" });
@@ -467,7 +467,7 @@ describe("handleTelegramMiniAppSession", () => {
       expect(sqlite.prepare("SELECT count FROM telegram_usage_daily WHERE event_type = 'mini_app_session_valid'").get()).toEqual({ count: 1 });
 
       // Immediate back-to-back context call hits the 1s `mini-app:context` cooldown.
-      expect(await readJsonResponse(await postVersionedSession(db, { initData, contextRequest: { kind: "presets" } }), 429)).toMatchObject({ code: "rate-limited" });
+      expect(await readJson(await postVersionedSession(db, { initData, contextRequest: { kind: "presets" } }), 429)).toMatchObject({ code: "rate-limited" });
 
       // After cooldown, presets returns exact memberCount + max 3 topSymbols.
       vi.setSystemTime((NOW_SEC + 2) * 1000);
@@ -670,7 +670,7 @@ describe("handleTelegramMiniAppMutation", () => {
     const res = await handleTelegramMiniAppSession(
       db, makeVersionedMiniAppRequest("/api/telegram-mini-app/session", { initData: await privateInitData() }, { contractVersion }), BOT_TOKEN,
     );
-    expect(await readJsonResponse(res, 409)).toMatchObject({ code: "contract-version-mismatch", contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION });
+    expect(await readJson(res, 409)).toMatchObject({ code: "contract-version-mismatch", contractVersion: CONTRACT_VERSION });
     expect(db.getHistory()).toEqual([]);
   });
 
@@ -688,7 +688,7 @@ describe("handleTelegramMiniAppMutation", () => {
     });
   });
 
-  it.each([TELEGRAM_MINI_APP_CONTRACT_VERSION])("persists preset Off with absent families unchanged for contract %s", async (contractVersion) => {
+  it.each([CONTRACT_VERSION])("persists preset Off with absent families unchanged for contract %s", async (contractVersion) => {
     const { db, sqlite } = persistedDb();
     seedPreset(sqlite, 1, 1, 1, 250, NOW_SEC - 60);
     sqlite.prepare("INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_dews, dews_min_band) VALUES ('42', 'usdc-circle', 1, 'DANGER')").run();
@@ -742,7 +742,7 @@ describe("handleTelegramMiniAppMutation", () => {
     const { db, sqlite } = persistedDb();
     sqlite.prepare("INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_dews, alert_dews_override) VALUES ('42', 'usdc-circle', 1, 1)").run();
     const res = await postMutate(db, { kind: "preview-bulk-watchlist", addStablecoinIds: ["usdt-tether"], removeStablecoinIds: [] }, { contractVersion: "5" });
-    expect(await readJsonResponse(res, 409)).toMatchObject({ code: "contract-version-mismatch" });
+    expect(await readJson(res, 409)).toMatchObject({ code: "contract-version-mismatch" });
     expect(sqlite.prepare("SELECT count(*) AS count FROM telegram_usage_daily").get()).toEqual({ count: 0 });
   });
 
@@ -811,8 +811,8 @@ describe("handleTelegramMiniAppMutation", () => {
   it("rejects version skew before burst admission, analytics, or mutation writes", async () => {
     const db = makeMiniAppDb();
     const res = await postMutate(db, { kind: "set-global", alertType: "safety", enabled: true }, { initData: "not-signed", contractVersion: "1" });
-    expect(await readJsonResponse(res, 409)).toMatchObject({
-      code: "contract-version-mismatch", contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION, catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
+    expect(await readJson(res, 409)).toMatchObject({
+      code: "contract-version-mismatch", contractVersion: CONTRACT_VERSION, catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
     });
     expect(db.getHistory()).toEqual([]);
   });
@@ -820,7 +820,7 @@ describe("handleTelegramMiniAppMutation", () => {
   it.each([true, false])("rejects retired recap mutations before any database access (enabled=%s)", async (enabled) => {
     const db = makeMiniAppDb();
     const res = await postMutate(db, { kind: "set-recap", enabled, deliveryHourLocal: 9 });
-    expect(await readJsonResponse(res, 400)).toMatchObject({ code: "validation-error" });
+    expect(await readJson(res, 400)).toMatchObject({ code: "validation-error" });
     expect(db.getHistory()).toEqual([]);
   });
 
@@ -940,7 +940,7 @@ describe("handleTelegramMiniAppMutation", () => {
   it("keeps authenticated transient failures inside the bounded mutation budget", async () => {
     const db = makeMiniAppDb([{ match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [], first: null }]);
     const res = await postMutate(db, { kind: "recommended-setup", presetId: "usd-top25", alertTypes: ["dews", "depeg"] });
-    expect(await readJsonResponse(res, 503)).toMatchObject({ code: "preset-unavailable" });
+    expect(await readJson(res, 503)).toMatchObject({ code: "preset-unavailable" });
     expect(hasBurstKey(db, "telegram:mini-app-mutation-burst:anon:")).toBe(true);
     expect(historyMatches(db, "DELETE FROM cache WHERE key = ?")).toBe(false);
   });
@@ -977,7 +977,7 @@ describe("handleTelegramMiniAppMutation", () => {
   it("denies group mutations", async () => {
     const initData = await signedInitData({ auth_date: String(NOW_SEC - 60), chat_type: "group", user: JSON.stringify({ id: 42 }) });
     const res = await postMutate(makeMiniAppDb(), { kind: "set-global", alertType: "dews", enabled: true }, { initData });
-    expect(await readJsonResponse(res, 403)).toMatchObject({ code: "not-private" });
+    expect(await readJson(res, 403)).toMatchObject({ code: "not-private" });
   });
 
   it("allows direct-link sender mutations", async () => {
@@ -999,7 +999,7 @@ describe("handleTelegramMiniAppMutation", () => {
 
   it("rejects stale mutation auth at the 5-minute boundary", async () => {
     const initData = await signedInitData({ auth_date: String(NOW_SEC - 301), chat_type: "private", user: JSON.stringify({ id: 42 }) });
-    expect(await readJsonResponse(await postMutate(makeMiniAppDb(), { kind: "clear-snooze" }, { initData }), 401)).toMatchObject({ code: "stale-auth" });
+    expect(await readJson(await postMutate(makeMiniAppDb(), { kind: "clear-snooze" }, { initData }), 401)).toMatchObject({ code: "stale-auth" });
   });
 
   it("shares the mutation burst budget across operation kinds", async () => {
@@ -1009,7 +1009,7 @@ describe("handleTelegramMiniAppMutation", () => {
     vi.setSystemTime((NOW_SEC + 17) * 1000);
     const res = await postMutate(db, { kind: "remove-coin", stablecoinId: "usdc-circle" }, { initData });
     expect(res.headers.get("Retry-After")).toBe("13");
-    expect(await readJsonResponse(res, 429)).toMatchObject({ code: "rate-limited", retryAfterSec: 13 });
+    expect(await readJson(res, 429)).toMatchObject({ code: "rate-limited", retryAfterSec: 13 });
     expect(sqlite.prepare("SELECT failure_class, count FROM telegram_usage_daily WHERE event_type = 'mini_app_mutation_denied'").all())
       .toEqual([{ failure_class: "rate_limited", count: 1 }]);
   });
@@ -1022,7 +1022,7 @@ describe("handleTelegramMiniAppMutation", () => {
     });
     const db = makeMiniAppDb();
     const res = await handleTelegramMiniAppMutation(db, req, BOT_TOKEN);
-    expect(await readJsonResponse(res, 413)).toMatchObject({ code: "body-too-large" });
+    expect(await readJson(res, 413)).toMatchObject({ code: "body-too-large" });
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(db.getHistory()).toHaveLength(0);
   });
@@ -1032,13 +1032,13 @@ describe("handleTelegramMiniAppMutation", () => {
     const req = makeStreamedMiniAppRequest(MUTATE_PATH, [
       "{\"initData\":\"x\",\"operation\":{\"kind\":\"set-timezone\",\"timezone\":\"", "x".repeat(17 * 1024), "\"}}",
     ]);
-    expect(await readJsonResponse(await handleTelegramMiniAppMutation(db, req, BOT_TOKEN), 413)).toMatchObject({ code: "body-too-large" });
+    expect(await readJson(await handleTelegramMiniAppMutation(db, req, BOT_TOKEN), 413)).toMatchObject({ code: "body-too-large" });
     expect(db.getHistory()).toHaveLength(0);
   });
 
   it("rejects strict-schema violations on mutation payloads", async () => {
     const db = makeMiniAppDb();
-    expect(await readJsonResponse(await postMutate(db, { kind: "clear-snooze", evil: 1 }), 400)).toMatchObject({ code: "validation-error" });
+    expect(await readJson(await postMutate(db, { kind: "clear-snooze", evil: 1 }), 400)).toMatchObject({ code: "validation-error" });
     expect(db.getHistory()).toHaveLength(0);
   });
 
@@ -1104,11 +1104,11 @@ describe("handleTelegramMiniAppMutation", () => {
     const initData = await privateInitData();
 
     const setDb = makeMiniAppDb();
-    expect(await readJsonResponse(await postMutate(setDb, { kind: "set-coin", stablecoinId: frozen.id, patch: { alertTypes: { dews: true } } }, { initData }), 400)).toMatchObject({ code: "unknown-coin" });
+    expect(await readJson(await postMutate(setDb, { kind: "set-coin", stablecoinId: frozen.id, patch: { alertTypes: { dews: true } } }, { initData }), 400)).toMatchObject({ code: "unknown-coin" });
     expect(historyMatches(setDb, "INSERT INTO telegram_subscriptions", { 1: frozen.id })).toBe(false);
 
     const snoozeDb = makeMiniAppDb();
-    expect(await readJsonResponse(await postMutate(snoozeDb, snooze(frozen.id, "1h"), { initData }), 400)).toMatchObject({ code: "unknown-coin" });
+    expect(await readJson(await postMutate(snoozeDb, snooze(frozen.id, "1h"), { initData }), 400)).toMatchObject({ code: "unknown-coin" });
     expect(historyMatches(snoozeDb, "INSERT INTO telegram_subscriptions", { 1: frozen.id })).toBe(false);
 
     const clearDb = stateDb();
@@ -1122,12 +1122,12 @@ describe("handleTelegramMiniAppMutation", () => {
   });
 
   it("rejects set-coin-snooze with a stable unknown-coin code on unknown coin", async () => {
-    expect(await readJsonResponse(await postMutate(makeMiniAppDb(), snooze("not-a-coin", "1h")), 400))
+    expect(await readJson(await postMutate(makeMiniAppDb(), snooze("not-a-coin", "1h")), 400))
       .toMatchObject({ error: "Unknown stablecoin", code: "unknown-coin" });
   });
 
   it("rejects invalid IANA timezones with a stable invalid-timezone code", async () => {
-    expect(await readJsonResponse(await postMutate(makeMiniAppDb(), { kind: "set-timezone", timezone: "Not/AZone" }), 400))
+    expect(await readJson(await postMutate(makeMiniAppDb(), { kind: "set-timezone", timezone: "Not/AZone" }), 400))
       .toMatchObject({ error: "Unknown timezone", code: "invalid-timezone" });
   });
 
@@ -1157,7 +1157,7 @@ describe("handleTelegramMiniAppMutation", () => {
     for (let i = 0; i < 3; i += 1) {
       const denied = await postMutate(db, { kind: "forget-me" }, { initData });
       expect(denied.headers.get("Retry-After")).toBe("17");
-      expect(await readJsonResponse(denied, 429)).toMatchObject({ code: "rate-limited", retryAfterSec: 17 });
+      expect(await readJson(denied, 429)).toMatchObject({ code: "rate-limited", retryAfterSec: 17 });
     }
     expect(sqlite.prepare("SELECT key, value, updated_at FROM cache WHERE key LIKE 'telegram:mini-app-mutation-burst:%'").all()).toEqual([{
       key: expect.stringMatching(/^telegram:mini-app-mutation-burst:anon:[a-f0-9]{64}$/), value: "12", updated_at: NOW_SEC + 17,
@@ -1183,7 +1183,7 @@ describe("handleTelegramMiniAppMutation", () => {
     const { db, sqlite } = persistedDb();
     for (let i = 0; i < 12; i += 1) await expectMutationOk(db, { kind: "clear-snooze" }, { initData });
     vi.setSystemTime((NOW_SEC + 29) * 1000);
-    expect(await readJsonResponse(await postMutate(db, { kind: "forget-me" }, { initData }), 429)).toMatchObject({ code: "rate-limited", retryAfterSec: 1 });
+    expect(await readJson(await postMutate(db, { kind: "forget-me" }, { initData }), 429)).toMatchObject({ code: "rate-limited", retryAfterSec: 1 });
     expect(sqlite.prepare("SELECT chat_id FROM telegram_subscribers").all()).toEqual([{ chat_id: "42" }]);
   });
 
@@ -1192,7 +1192,7 @@ describe("handleTelegramMiniAppMutation", () => {
     const prepareSpy = vi.spyOn(db, "prepare");
     const { ctx: execCtx, waits: waitUntilPromises } = makeExecutionContext();
     const res = await postMutate(db, followTop10(true), { versioned: true, execCtx });
-    const snapshot = TelegramMiniAppSnapshotSchema.parse(await readJsonResponse(res, 200));
+    const snapshot = TelegramMiniAppSnapshotSchema.parse(await readJson(res, 200));
     const stablecoinsReads = prepareSpy.mock.calls.filter(
       ([sql]) => sql.includes("SELECT") && sql.includes("value") && sql.includes("cache") && !sql.includes("INSERT INTO cache"),
     ).length;
@@ -1204,7 +1204,7 @@ describe("handleTelegramMiniAppMutation", () => {
   });
 
   it("returns not-configured when the bot token is missing", async () => {
-    expect(await readJsonResponse(await postMutate(makeMiniAppDb(), { kind: "clear-snooze" }, { initData: "x", botToken: undefined }), 503))
+    expect(await readJson(await postMutate(makeMiniAppDb(), { kind: "clear-snooze" }, { initData: "x", botToken: undefined }), 503))
       .toMatchObject({ code: "not-configured" });
   });
 
@@ -1217,16 +1217,16 @@ describe("handleTelegramMiniAppMutation", () => {
       expectedPreferenceGeneration: 0,
       expectedDirectFingerprint: "direct-v1-10-deadbeef",
     }, { versioned: false });
-    expect(await readJsonResponse(unversioned, 409)).toMatchObject({
+    expect(await readJson(unversioned, 409)).toMatchObject({
       code: "contract-version-mismatch",
-      contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
+      contractVersion: CONTRACT_VERSION,
     });
     expect(legacyDb.getHistory()).toEqual([]);
 
     const initData = await privateInitData();
     const { db } = persistedDb();
     const sessionRes = await postSession(db, { initData });
-    const session = TelegramMiniAppSnapshotSchema.parse(await readJsonResponse(sessionRes, 200));
+    const session = TelegramMiniAppSnapshotSchema.parse(await readJson(sessionRes, 200));
     expect(session.state.directStateProof).toBeTruthy();
 
     const applyRes = await postMutate(db, {
@@ -1236,7 +1236,7 @@ describe("handleTelegramMiniAppMutation", () => {
       expectedPreferenceGeneration: session.state.directStateProof!.preferenceGeneration,
       expectedDirectFingerprint: session.state.directStateProof!.directFingerprint,
     }, { initData, versioned: true });
-    const applied = TelegramMiniAppSnapshotSchema.parse(await readJsonResponse(applyRes, 200));
+    const applied = TelegramMiniAppSnapshotSchema.parse(await readJson(applyRes, 200));
     expect(applied.serverNowSec).toBe(NOW_SEC);
     expect(applied.bulkResult).toMatchObject({ adds: ["usdt-tether"], removes: [], unchanged: [] });
     expect(applied.undo).toMatchObject({ expectedPreferenceGeneration: 1, removeStablecoinIds: ["usdt-tether"] });
@@ -1263,7 +1263,7 @@ describe("handleTelegramMiniAppMutation", () => {
       expectedPreferenceGeneration: driftProof.preferenceGeneration,
       expectedDirectFingerprint: driftProof.directFingerprint,
     }, { initData, versioned: true });
-    const drifted = TelegramMiniAppSnapshotSchema.parse(await readJsonResponse(driftedRes, 200));
+    const drifted = TelegramMiniAppSnapshotSchema.parse(await readJson(driftedRes, 200));
     expect(bumped).toBe(true);
     expect(drifted.bulkResult).toMatchObject({ adds: ["usdc-circle"] });
     expect(drifted.state.directStateProof?.preferenceGeneration).toBe(2);

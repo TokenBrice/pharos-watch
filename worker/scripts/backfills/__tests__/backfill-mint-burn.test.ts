@@ -2,7 +2,7 @@ import { readJsonResponse } from "../../../src/test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, onTestFinished, vi, beforeEach } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import type { AlchemyLogEntry } from "../../../src/lib/alchemy-logs";
 import { makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
 import { makeNoopD1 } from "../../../src/test-helpers/noop-d1";
@@ -211,7 +211,7 @@ describe("handleBackfillMintBurn", () => {
 const HEAD = 22_000_000;
 const config = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "usdt-tether" && entry.chain.chainId === "ethereum")!;
 const key = `ethereum-${config.contractAddress.toLowerCase()}`;
-const fixtures = createLatestSchemaFixtureTracker();
+const fixtures = setupSqliteFixtures(afterEach);
 let visibleLogs: AlchemyLogEntry[] = [];
 
 function log(block: number, truncated = false, source = config): AlchemyLogEntry {
@@ -251,7 +251,6 @@ beforeEach(() => {
     return [hash, { tx: { hash, to: null, input: "0x", blockHash }, receipt: { transactionHash: hash, to: null, status: "0x1", blockHash, logs } }];
   })));
 });
-afterEach(() => fixtures.closeAll());
 
 describe("admin mint/burn safe retry frontiers", () => {
   it.each(["pruned", "edge", "shared", "retained", "interior"])("guards %s hours across chunk boundaries", async (kind) => {

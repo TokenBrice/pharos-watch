@@ -7,13 +7,13 @@ import {
 } from "../telegram-mini-app-catalog";
 import {
   TELEGRAM_MINI_APP_CATALOG_VERSION,
-  TELEGRAM_MINI_APP_CONTRACT_VERSION,
+  TELEGRAM_MINI_APP_CONTRACT_VERSION as CONTRACT_VERSION,
   TelegramMiniAppCatalogSchema,
   TelegramMiniAppContextRequestSchema,
   TelegramMiniAppContextResponseSchema,
   TelegramMiniAppMutableStateSchema,
   TelegramMiniAppMutationRequestSchema,
-  TelegramMiniAppOperationSchema,
+  TelegramMiniAppOperationSchema as OperationSchema,
   TelegramMiniAppSessionRequestSchema,
   TelegramMiniAppSnapshotSchema,
   createTelegramMiniAppSnapshot,
@@ -77,20 +77,20 @@ describe("Telegram Mini App shared contract", () => {
     }
     for (const dewsMinBand of TELEGRAM_DEWS_BANDS) {
       expect(isDewsAlertBand(dewsMinBand)).toBe(true);
-      expect(TelegramMiniAppOperationSchema.parse({
+      expect(OperationSchema.parse({
         kind: "set-coin", stablecoinId: "usdc-circle", patch: { dewsMinBand },
       })).toMatchObject({ patch: { dewsMinBand } });
     }
     for (const safetyMode of TELEGRAM_SAFETY_MODES) {
       expect(isTelegramSafetyMode(safetyMode)).toBe(true);
-      expect(TelegramMiniAppOperationSchema.parse({
+      expect(OperationSchema.parse({
         kind: "set-coin", stablecoinId: "usdc-circle", patch: { safetyMode },
       })).toMatchObject({ patch: { safetyMode } });
     }
     for (const depegStepBps of TELEGRAM_DEPEG_STEPS) {
       expect(isDepegStepValue(depegStepBps)).toBe(true);
       expect(TelegramDepegStepBpsSchema.parse(depegStepBps)).toBe(depegStepBps);
-      expect(TelegramMiniAppOperationSchema.parse({
+      expect(OperationSchema.parse({
         kind: "set-coin", stablecoinId: "usdc-circle", patch: { depegStepBps },
       })).toMatchObject({ patch: { depegStepBps } });
     }
@@ -100,10 +100,10 @@ describe("Telegram Mini App shared contract", () => {
 
   it("uses the same operation parser for standalone and mutation-request parsing", () => {
     for (const operation of operations) {
-      const direct = TelegramMiniAppOperationSchema.parse(operation);
+      const direct = OperationSchema.parse(operation);
       const request = TelegramMiniAppMutationRequestSchema.parse({
         initData: "signed",
-        contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
+        contractVersion: CONTRACT_VERSION,
         catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
         operation,
       });
@@ -112,7 +112,7 @@ describe("Telegram Mini App shared contract", () => {
     }
 
     expect(
-      TelegramMiniAppOperationSchema.safeParse({
+      OperationSchema.safeParse({
         kind: "set-coin",
         stablecoinId: "usdc-circle",
         patch: {},
@@ -127,10 +127,10 @@ describe("Telegram Mini App shared contract", () => {
       { kind: "set-quiet-hours", enabled: true, startHourUtc: 7 },
       { kind: "set-quiet-hours", enabled: true, endHourUtc: 22 },
     ]) {
-      expect(TelegramMiniAppOperationSchema.safeParse(operation).success).toBe(false);
+      expect(OperationSchema.safeParse(operation).success).toBe(false);
     }
-    expect(TelegramMiniAppOperationSchema.safeParse({ kind: "set-quiet-hours", enabled: true }).success).toBe(true);
-    expect(TelegramMiniAppOperationSchema.safeParse({
+    expect(OperationSchema.safeParse({ kind: "set-quiet-hours", enabled: true }).success).toBe(true);
+    expect(OperationSchema.safeParse({
       kind: "set-quiet-hours", enabled: true, startHourUtc: 22, endHourUtc: 7,
     }).success).toBe(true);
   });
@@ -138,10 +138,10 @@ describe("Telegram Mini App shared contract", () => {
   it("rejects retired recap operations at standalone and signed request boundaries", () => {
     for (const enabled of [true, false]) {
       const operation = { kind: "set-recap", enabled, deliveryHourLocal: 9 };
-      expect(TelegramMiniAppOperationSchema.safeParse(operation).success).toBe(false);
+      expect(OperationSchema.safeParse(operation).success).toBe(false);
       expect(TelegramMiniAppMutationRequestSchema.safeParse({
         initData: "signed",
-        contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
+        contractVersion: CONTRACT_VERSION,
         catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
         operation,
       }).success).toBe(false);
@@ -154,7 +154,7 @@ describe("Telegram Mini App shared contract", () => {
     const laterSnapshot = createTelegramMiniAppSnapshot(mutableState, 1_800_000_500);
     const legacy = { ...mutableState, catalog: TELEGRAM_MINI_APP_CATALOG };
 
-    expect(TELEGRAM_MINI_APP_CONTRACT_VERSION).toBe("10");
+    expect(CONTRACT_VERSION).toBe("10");
     expect(snapshot.serverNowSec).toBe(1_800_000_000);
     expect(snapshot.stateRevision).toBe(laterSnapshot.stateRevision);
     expect(TelegramMiniAppSnapshotSchema.parse(snapshot)).toEqual(snapshot);
@@ -163,18 +163,18 @@ describe("Telegram Mini App shared contract", () => {
 
   it("rejects the retired watchlist token export and import operations", () => {
     for (const kind of ["export-watchlist", "preview-watchlist-import", "confirm-watchlist-import"]) {
-      expect(TelegramMiniAppOperationSchema.safeParse({ kind, token: "pw2.token.digest" }).success).toBe(false);
+      expect(OperationSchema.safeParse({ kind, token: "pw2.token.digest" }).success).toBe(false);
     }
   });
 
   it("bounds bulk watchlist selections and requires a server-issued undo state fingerprint", () => {
     const twenty = Array.from({ length: 20 }, (_, index) => `coin-${index}`);
-    expect(TelegramMiniAppOperationSchema.safeParse({
+    expect(OperationSchema.safeParse({
       kind: "preview-bulk-watchlist",
       addStablecoinIds: twenty,
       removeStablecoinIds: [],
     }).success).toBe(true);
-    expect(TelegramMiniAppOperationSchema.safeParse({
+    expect(OperationSchema.safeParse({
       kind: "preview-bulk-watchlist",
       addStablecoinIds: [...twenty, "coin-20"],
       removeStablecoinIds: [],
@@ -214,7 +214,7 @@ describe("Telegram Mini App shared contract", () => {
             ? { expectedPreferenceGeneration: 4, expectedDirectFingerprint: "direct-v1-12-deadbeef" }
             : {}),
       };
-      expect(TelegramMiniAppOperationSchema.safeParse({
+      expect(OperationSchema.safeParse({
         ...base, addStablecoinIds: ids.slice(0, 10), removeStablecoinIds: ids.slice(10, 20),
       }).success).toBe(true);
       for (const [addStablecoinIds, removeStablecoinIds] of [
@@ -224,7 +224,7 @@ describe("Telegram Mini App shared contract", () => {
         [["a"], ["a"]],
         [[], []],
       ]) {
-        expect(TelegramMiniAppOperationSchema.safeParse({
+        expect(OperationSchema.safeParse({
           ...base, addStablecoinIds, removeStablecoinIds,
         }).success, `${kind}: ${JSON.stringify([addStablecoinIds, removeStablecoinIds])}`).toBe(false);
       }
@@ -238,11 +238,11 @@ describe("Telegram Mini App shared contract", () => {
       ["undo-bulk-watchlist", "expectedFingerprint", "preview-v1-12-nothex00"],
     ] as const) {
       const operation = operations.find((entry) => entry.kind === kind)!;
-      expect(TelegramMiniAppOperationSchema.safeParse(operation).success).toBe(true);
+      expect(OperationSchema.safeParse(operation).success).toBe(true);
       const missing = { ...operation } as Record<string, unknown>;
       delete missing[key];
-      expect(TelegramMiniAppOperationSchema.safeParse(missing).success).toBe(false);
-      expect(TelegramMiniAppOperationSchema.safeParse({ ...operation, [key]: malformed }).success).toBe(false);
+      expect(OperationSchema.safeParse(missing).success).toBe(false);
+      expect(OperationSchema.safeParse({ ...operation, [key]: malformed }).success).toBe(false);
     }
   });
 
@@ -252,13 +252,13 @@ describe("Telegram Mini App shared contract", () => {
     const row = operation.restoreDirectRows[0];
     const restoreDirectRows = Array.from({ length: 10 }, (_, index) => ({ ...row, stablecoinId: `restore-${index}` }));
     const removeStablecoinIds = Array.from({ length: 10 }, (_, index) => `remove-${index}`);
-    expect(TelegramMiniAppOperationSchema.safeParse({ ...operation, restoreDirectRows, removeStablecoinIds }).success).toBe(true);
+    expect(OperationSchema.safeParse({ ...operation, restoreDirectRows, removeStablecoinIds }).success).toBe(true);
     for (const selection of [
       { restoreDirectRows: [row, row], removeStablecoinIds: [] },
       { restoreDirectRows: [row], removeStablecoinIds: [row.stablecoinId] },
       { restoreDirectRows, removeStablecoinIds: [...removeStablecoinIds, "extra"] },
     ]) {
-      expect(TelegramMiniAppOperationSchema.safeParse({ ...operation, ...selection }).success).toBe(false);
+      expect(OperationSchema.safeParse({ ...operation, ...selection }).success).toBe(false);
     }
   });
 
@@ -306,7 +306,7 @@ describe("Telegram Mini App shared contract", () => {
     expect(telegramMiniAppVersionCompatibility({})).toBe("legacy");
     expect(
       telegramMiniAppVersionCompatibility({
-        contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
+        contractVersion: CONTRACT_VERSION,
         catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
       }),
     ).toBe("compatible");
@@ -322,7 +322,7 @@ describe("Telegram Mini App shared contract", () => {
     }
     expect(
       telegramMiniAppVersionCompatibility({
-        contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
+        contractVersion: CONTRACT_VERSION,
       }),
     ).toBe("catalog-version-mismatch");
     expect(
@@ -358,7 +358,7 @@ describe("Telegram Mini App shared contract", () => {
       status: "unavailable", source: "safety-score-v9", assessedAt: 1_800_000_000, observedAt: null, generation: null, budgetSec: 3600, reason: "v9-snapshot-unavailable",
     } as const;
     const validCoinsResponse = {
-      contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
+      contractVersion: CONTRACT_VERSION,
       catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
       serverNowSec: 1_800_000_000,
       context: {
@@ -384,7 +384,7 @@ describe("Telegram Mini App shared contract", () => {
       },
     };
     expect(TelegramMiniAppContextResponseSchema.safeParse(validCoinsResponse).success).toBe(true);
-    expect(TelegramMiniAppOperationSchema.safeParse({
+    expect(OperationSchema.safeParse({
       ...operations.find((entry) => entry.kind === "undo-bulk-watchlist")!,
       expectedFingerprint: `undo-v1-1800000060-${"a".repeat(64)}`,
     }).success).toBe(true);
@@ -398,7 +398,7 @@ describe("Telegram Mini App shared contract", () => {
       context: { ...validCoinsResponse.context, activeDepegs: { provenance: { status: "stale", source: "stablecoins-cache", assessedAt: 1_800_000_000, observedAt: 1_799_000_000, generation: null, budgetSec: 1200 }, events: [] } },
     }).success).toBe(false);
     expect(TelegramMiniAppContextResponseSchema.safeParse({
-      contractVersion: TELEGRAM_MINI_APP_CONTRACT_VERSION,
+      contractVersion: CONTRACT_VERSION,
       catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
       serverNowSec: 1_800_000_000,
       context: {

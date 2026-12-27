@@ -13,7 +13,7 @@ import { createSafetyScoreV9LiveWithheldCompilation } from "../../src/lib/safety
 import * as evaluator from "@shared/lib/safety-score-v9/evaluate-set";
 import { eligibleReserveMeta } from "../../src/lib/__tests__/safety-score-v9-reserve-admission.test-support";
 import { makeV9TwoAssetFixedInput } from "../../src/test-helpers/v9-fixed-input";
-import { buildCounterfactualPipeline, buildLiveWithheldCounterfactualReport, mergeLiveWithheldCounterfactualReports, readmitCounterfactualAccessGraph, renderLiveWithheldCounterfactualReport, type LiveWithheldShardResult } from "../check-safety-score-v9-live-withheld";
+import { buildCounterfactualPipeline, buildLiveWithheldCounterfactualReport as buildReport, mergeLiveWithheldCounterfactualReports, readmitCounterfactualAccessGraph, renderLiveWithheldCounterfactualReport, type LiveWithheldShardResult } from "../check-safety-score-v9-live-withheld";
 
 function fixtureMeta(id: string, overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
   return eligibleReserveMeta({
@@ -86,7 +86,7 @@ function healthyReplay(alreadyFallback: string[] = [], withGraphs = false, nativ
     // The CLI reads a replay artifact off disk, so round-trip through JSON:
     // that is the shape under test and it drops the pipeline's readonly arrays.
     replay: JSON.parse(JSON.stringify({ pipeline })) as Parameters<
-      typeof buildLiveWithheldCounterfactualReport
+      typeof buildReport
     >[0],
     metaById,
     pipeline,
@@ -105,13 +105,13 @@ function withheldInput(fixed: ReturnType<typeof healthyReplay>["fixedInput"], as
 describe("buildLiveWithheldCounterfactualReport", () => {
   it("preserves the live-withheld report after diagnostic activation with registry drift", () => {
     const { replay, metaById } = healthyReplay([], true, true, "0".repeat(64));
-    const baseline = buildLiveWithheldCounterfactualReport(replay, metaById);
+    const baseline = buildReport(replay, metaById);
     expect(baseline.assessedCount).toBe(2);
     const build = candidate.buildSafetyScoreV9Candidate;
     const activated = vi.spyOn(candidate, "buildSafetyScoreV9Candidate").mockImplementation((input) =>
       build({ ...input, includeReserveCompositionAdmission: true }));
     try {
-      expect(buildLiveWithheldCounterfactualReport(replay, metaById)).toEqual(baseline);
+      expect(buildReport(replay, metaById)).toEqual(baseline);
     } finally {
       activated.mockRestore();
     }
@@ -128,7 +128,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
       return evaluate(facts, policy, interventions);
     });
     try {
-      const report = buildLiveWithheldCounterfactualReport(replay, metaById);
+      const report = buildReport(replay, metaById);
       expect(report.status).toBe("partial");
       expect(report.assessedCount).toBe(1);
       expect(report.failedAssets).toEqual([{
@@ -141,11 +141,11 @@ describe("buildLiveWithheldCounterfactualReport", () => {
       const shards = [0, 1].map(index => ({
         shard: { index, count: 2, baseInputGenerationId: replay.pipeline.fixedInput.baseInputGenerationId,
           activeAssetIds: replay.pipeline.fixedInput.activeAssetIds },
-        report: buildLiveWithheldCounterfactualReport(replay, metaById, { shard: { index, count: 2 } }),
+        report: buildReport(replay, metaById, { shard: { index, count: 2 } }),
       }));
       expect(mergeLiveWithheldCounterfactualReports(shards)).toEqual(report);
       mock.mockImplementation(() => { throw new evaluator.V9AssetEvaluationError("alpha", new Error("Every scenario fails")); });
-      const failed = buildLiveWithheldCounterfactualReport(replay, metaById);
+      const failed = buildReport(replay, metaById);
       expect(failed.status).toBe("partial");
       expect(failed.failedAssets).toHaveLength(2);
       expect(failed.assessedCount).toBe(0);
@@ -227,11 +227,11 @@ describe("buildLiveWithheldCounterfactualReport", () => {
     replay.pipeline.evaluatedSet.assets[1]!.stressState!.exitPortfolio!.circulatingUsd = 0;
     // Input order must not affect shard membership.
     replay.pipeline.fixedInput.activeAssetIds.reverse();
-    const full = buildLiveWithheldCounterfactualReport(replay, metaById);
+    const full = buildReport(replay, metaById);
     const shards: LiveWithheldShardResult[] = [0, 1].map(index => ({
       shard: { index, count: 2, baseInputGenerationId: replay.pipeline.fixedInput.baseInputGenerationId,
         activeAssetIds: replay.pipeline.fixedInput.activeAssetIds },
-      report: buildLiveWithheldCounterfactualReport(replay, metaById, { shard: { index, count: 2 } }),
+      report: buildReport(replay, metaById, { shard: { index, count: 2 } }),
     }));
     expect(mergeLiveWithheldCounterfactualReports([...shards].reverse())).toEqual(full);
     expect(renderLiveWithheldCounterfactualReport(mergeLiveWithheldCounterfactualReports(shards)))
@@ -248,7 +248,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
     const shards: LiveWithheldShardResult[] = [0, 1].map(index => ({
       shard: { index, count: 2, baseInputGenerationId: replay.pipeline.fixedInput.baseInputGenerationId,
         activeAssetIds: replay.pipeline.fixedInput.activeAssetIds },
-      report: buildLiveWithheldCounterfactualReport(replay, metaById, { shard: { index, count: 2 } }),
+      report: buildReport(replay, metaById, { shard: { index, count: 2 } }),
     }));
     expect(shards.map(({ report }) => report.assessedCount)).toEqual([1, 1]);
     const silent = structuredClone(shards);
@@ -269,11 +269,11 @@ describe("buildLiveWithheldCounterfactualReport", () => {
       expect(rebuild).toHaveBeenCalledTimes(1);
       expect([...rebuild.mock.calls[0]![1]!.assetIds!]).toEqual(["alpha"]);
       expect(rebuild.mock.results[0]!.value.assets).toHaveLength(1);
-      const report = buildLiveWithheldCounterfactualReport(replay, metaById);
+      const report = buildReport(replay, metaById);
       // Force the former full-cohort rebuild without duplicating the transform.
       rebuild.mockImplementation((input, options) => original(input, { ...options, assetIds: undefined }));
       expect(buildCounterfactualPipeline(replay, counterfactual, "alpha", metaById)).toEqual(optimized);
-      expect(buildLiveWithheldCounterfactualReport(replay, metaById)).toEqual(report);
+      expect(buildReport(replay, metaById)).toEqual(report);
       expect(replay.pipeline.fixedInput.liveReserveMap.alpha).toBeDefined();
     } finally {
       rebuild.mockRestore();
@@ -346,7 +346,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
       });
     }
     expect(pipeline.candidate.completeness.pipelineGapCount).toBe(0);
-    const report = buildLiveWithheldCounterfactualReport(replay, metaById);
+    const report = buildReport(replay, metaById);
     expect(report.clockSec).toBe(replay.pipeline.fixedInput.clockSec);
     expect(report.assessedCount).toBe(2);
     expect(report.excludedCounts["fallback-pipeline-gap"]).toBe(0);
@@ -378,7 +378,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
     if (!alpha?.stressState?.exitPortfolio) throw new Error("Fixture has no alpha exit portfolio");
     alpha.stressState.exitPortfolio.circulatingUsd = null;
 
-    const report = buildLiveWithheldCounterfactualReport(replay, metaById);
+    const report = buildReport(replay, metaById);
     const { rows } = report;
 
     expect(rows).toEqual([
@@ -404,7 +404,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
       card.id === "alpha" ? gap : card,
     );
 
-    const report = buildLiveWithheldCounterfactualReport(replay, metaById);
+    const report = buildReport(replay, metaById);
     expect(report.rows).toEqual([]);
     expect(report.excludedCounts["baseline-pipeline-gap"]).toBe(1);
     expect(renderLiveWithheldCounterfactualReport(report)).toContain("No assessed eligible strict grade downgrades");
@@ -414,7 +414,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
     const { replay, metaById } = healthyReplay(["beta"]);
     const alpha = replay.pipeline.evaluatedSet.assets.find(asset => asset.assetId === "alpha")!;
     alpha.stressState!.exitPortfolio!.circulatingUsd = supply;
-    const report = buildLiveWithheldCounterfactualReport(replay, metaById);
+    const report = buildReport(replay, metaById);
     expect(report.rows[0]).toMatchObject(supply === 0
       ? { supplyUsd: 0, supplyAvailability: "observed", supplyUnavailableReason: null }
       : { supplyUsd: null, supplyAvailability: "unavailable", supplyUnavailableReason: "missing-supply" });

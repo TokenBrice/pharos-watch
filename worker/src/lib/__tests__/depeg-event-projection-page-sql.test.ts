@@ -2,7 +2,7 @@ import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disp
 import { afterEach, describe, expect, it } from "vitest";
 import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import type { DatabaseSync } from "node:sqlite";
-import { baselineCreateStatement, createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { baselineCreateStatement, setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { handleDepegEvents } from "../../api/depeg-events";
 import { fetchPaginatedEvents } from "../api-pagination";
@@ -15,8 +15,7 @@ import {
 } from "../depeg-event-projection";
 import { prepareDepegEventsCountStatements } from "../depeg-events-count-cache";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 const CURRENT_EVENT_INDEX = "idx_ddr_incident_current_event_all";
 const ALIAS_INDEX = "idx_ddr_incident_superseded_alias";

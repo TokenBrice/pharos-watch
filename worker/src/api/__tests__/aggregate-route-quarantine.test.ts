@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { routeContextFactory } from "../../test-helpers/__shared/routes";
 import { makeDepegRow } from "../../test-helpers/__shared/fixtures";
@@ -20,8 +20,7 @@ import { getResponseReadyCacheKey } from "../../lib/api-cache-read";
  * malformed cached payload.
  */
 const SEC = 1_700_000_000;
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 describe("/api/depeg-events single-row admission", () => {
   function dbWithRows(rows: Record<string, unknown>[]) {

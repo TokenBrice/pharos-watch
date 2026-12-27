@@ -1,4 +1,4 @@
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
@@ -47,8 +47,7 @@ const mkLog = (o: Record<string, unknown> = {}) => ({
 });
 
 describe("EVM blacklist contiguous coverage", () => {
-  const fixtures = createLatestSchemaFixtureTracker();
-  afterEach(() => fixtures.closeAll());
+  const fixtures = setupSqliteFixtures(afterEach);
   beforeEach(() => {
     vi.clearAllMocks();
     mEvm.mockImplementation(async (_c, _a, _t, _k, _f, to) => emptyPage(to));

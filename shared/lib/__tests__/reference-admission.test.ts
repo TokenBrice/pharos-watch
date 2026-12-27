@@ -4,7 +4,7 @@ import { AdmittedDeviationBpsSchema, asRawDeviationBps, ReferenceAdmissionSchema
 import { computePeerRelativeDeviation, type PeerRelativeQuote } from "../peer-relative-deviation";
 import { PEG_TAXONOMY } from "../peg-taxonomy";
 import {
-  admittedDeviationBps, DAILY_FIXING_MOVE_BANDS_BPS, evaluateReferenceAdmission, REFERENCE_ADMISSION_POLICY_VERSION,
+  admittedDeviationBps, DAILY_FIXING_MOVE_BANDS_BPS, evaluateReferenceAdmission as evaluateAdmission, REFERENCE_ADMISSION_POLICY_VERSION,
   REFERENCE_INTRADAY_BUDGET_SEC, type ReferenceAdmissionInput,
 } from "../reference-admission";
 
@@ -38,11 +38,11 @@ describe("observation and admission wire contracts", () => {
       direct(noon, { quoteObservedAtSec: quote }, { observedAtSec }),
       { ...median(noon, ["a", "b", "c"].map((id) => contributor(id, observedAtSec))), quoteObservedAtSec: quote },
     ]) {
-      expect(admittedDeviationBps(input.rawDeviationBps, evaluateReferenceAdmission(input))).toBe(-300);
-      const verdict = evaluateReferenceAdmission({ ...input, decisionAtSec: noon + 1 });
+      expect(admittedDeviationBps(input.rawDeviationBps, evaluateAdmission(input))).toBe(-300);
+      const verdict = evaluateAdmission({ ...input, decisionAtSec: noon + 1 });
       expect(verdict).toMatchObject({ status: "stale-reference", reason: "quote-over-budget", budgetSec: 6 * hour });
       expect(admittedDeviationBps(input.rawDeviationBps, verdict)).toBeNull();
-      expect(evaluateReferenceAdmission({ ...input, decisionAtSec: noon + 1, purpose: "detection" })).toMatchObject({
+      expect(evaluateAdmission({ ...input, decisionAtSec: noon + 1, purpose: "detection" })).toMatchObject({
         status: "admitted", reason: "live-reference",
       });
     }
@@ -63,7 +63,7 @@ describe("observation and admission wire contracts", () => {
     expect(FxReferenceObservationSchema.safeParse({ ...observation, ...fields }).success).toBe(false);
   });
   it("requires an admitted clock pair, evidence, reason and finite projection", () => {
-    const result = evaluateReferenceAdmission(direct(noon));
+    const result = evaluateAdmission(direct(noon));
     expect(ReferenceAdmissionSchema.parse(result)).toEqual({
       status: "admitted", reason: "live-reference", kind: "fx", source: "openExchangeRates", cadence: "intraday",
       referenceObservedAtSec: noon, quoteObservedAtSec: noon, decisionAtSec: noon, budgetSec: REFERENCE_INTRADAY_BUDGET_SEC,
@@ -80,7 +80,7 @@ describe("observation and admission wire contracts", () => {
     expect(() => raw(NaN)).toThrow();
     expect(AdmittedDeviationBpsSchema.safeParse(Infinity).success).toBe(false);
     const unpaired = direct(noon, { pairingToleranceSec: 120, quoteObservedAtSec: noon - 121 });
-    expect(evaluateReferenceAdmission(unpaired)).toMatchObject({ budgetSec: 120, reason: "quote-reference-unpaired" });
+    expect(evaluateAdmission(unpaired)).toMatchObject({ budgetSec: 120, reason: "quote-reference-unpaired" });
   });
 });
 
@@ -89,7 +89,7 @@ describe("reference admission", () => {
     const close = sec("2026-11-13T22:00:00Z");
     const options = { purpose: "detection", rawDeviationBps: raw(-2500), quoteObservedAtSec: saturday - 6 * hour } as const;
     const observation = { observedAtSec: close - 6 * hour };
-    const verdict = (input = {}, obs = observation) => evaluateReferenceAdmission(direct(saturday, { ...options, ...input }, obs));
+    const verdict = (input = {}, obs = observation) => evaluateAdmission(direct(saturday, { ...options, ...input }, obs));
     expect(verdict().reason).toBe("severe-deviation");
     for (const overrides of [{ rawDeviationBps: raw(-2499.99) }, { quoteObservedAtSec: saturday - 6 * hour - 1 },
       { quoteObservedAtSec: close - 1 }]) expect(verdict(overrides).status).not.toBe("admitted");
@@ -98,7 +98,7 @@ describe("reference admission", () => {
   it("requires original quote clocks from distinct bullion tokens for a severe same-venue median", () => {
     const members = ["a", "b", "c"].map((assetId) => ({ ...contributor("coingecko", saturday - 60, "spot-derived"),
       assetId, observedAtMode: "upstream" as const }));
-    const compare = (members: ReferenceContributor[], bps = -2500) => evaluateReferenceAdmission({
+    const compare = (members: ReferenceContributor[], bps = -2500) => evaluateAdmission({
       ...median(saturday, members), purpose: "detection", rawDeviationBps: raw(bps),
     });
     expect(compare(members).reason).toBe("severe-deviation");
@@ -108,8 +108,8 @@ describe("reference admission", () => {
   });
   it("pairs OXR for one hourly poll beyond its accepted snapshot age", () => {
     const obs = { observedAtSec: noon - 3 * hour };
-    expect(evaluateReferenceAdmission(direct(noon, { purpose: "detection" }, obs)).reason).toBe("live-reference");
-    expect(evaluateReferenceAdmission(direct(noon, { purpose: "detection" }, { observedAtSec: obs.observedAtSec - 1 })))
+    expect(evaluateAdmission(direct(noon, { purpose: "detection" }, obs)).reason).toBe("live-reference");
+    expect(evaluateAdmission(direct(noon, { purpose: "detection" }, { observedAtSec: obs.observedAtSec - 1 })))
       .toMatchObject({ reason: "quote-reference-unpaired", budgetSec: 3 * hour });
   });
 
@@ -118,7 +118,7 @@ describe("reference admission", () => {
     const observation = { observedAtSec: close - 300 };
     const closureBenchmark = { cohort: "near-benchmark", nativeObservedAtSec: saturday - 60, nativeDeviationBps: -160, triggerBps: 150 } as const;
     const input = direct(saturday, { purpose: "detection", pairingToleranceSec: day, closureBenchmark }, observation);
-    expect(evaluateReferenceAdmission(input).reason).toBe("closure-move-above-band");
+    expect(evaluateAdmission(input).reason).toBe("closure-move-above-band");
     for (const changed of [
       { rawDeviationBps: raw(-299.99) },
       { closureBenchmark: { ...closureBenchmark, cohort: "missing" as const } },
@@ -127,7 +127,7 @@ describe("reference admission", () => {
       { closureBenchmark: { ...closureBenchmark, nativeObservedAtSec: close - 1 } },
       { quoteObservedAtSec: close - 1 },
       { observation: { ...input.observation, observedAtSec: close - 6 * hour - 1 } },
-    ]) expect(evaluateReferenceAdmission({ ...input, ...changed }).status).not.toBe("admitted");
+    ]) expect(evaluateAdmission({ ...input, ...changed }).status).not.toBe("admitted");
   });
   const directCases = {
     "unavailable": [
@@ -182,7 +182,7 @@ describe("reference admission", () => {
   } as const;
   for (const [status, rows] of Object.entries(directCases)) {
     it.each<readonly [string, ReferenceAdmissionInput, string]>(rows)("%s", (_label, input, reason) => {
-      const verdict = evaluateReferenceAdmission(input);
+      const verdict = evaluateAdmission(input);
       expect(ReferenceAdmissionSchema.parse(verdict)).toMatchObject({ status, reason });
       expect(admittedDeviationBps(input.rawDeviationBps, verdict)).toBe(status === "admitted" ? input.rawDeviationBps : null);
     });
@@ -200,7 +200,7 @@ describe("reference admission", () => {
     ["future contributor", contributor("c", saturday + 1), "unavailable", "reference-clock-unavailable"],
   ] as const)("median during closure with %s", (_label, third, status, reason) => {
     expect(ReferenceContributorSchema.parse(third)).toEqual(third);
-    const verdict = evaluateReferenceAdmission(median(saturday, [contributor("a", saturday - 27), contributor("b", saturday), third]));
+    const verdict = evaluateAdmission(median(saturday, [contributor("a", saturday - 27), contributor("b", saturday), third]));
     expect(ReferenceAdmissionSchema.parse(verdict)).toMatchObject({ status, reason, generation: null, source: "peer-median",
       referenceObservedAtSec: status === "unavailable" ? null : saturday - 27 });
   });
@@ -208,12 +208,12 @@ describe("reference admission", () => {
   it("dates the actual median, counts in-closure trades only and requires an open-session quorum", () => {
     const at = metalBreak;
     const contributors = [contributor("a", at - 31 * 60), contributor("b", at), contributor("c", at)];
-    expect(evaluateReferenceAdmission(median(at, contributors))).toMatchObject({ status: "held-closed-session", referenceObservedAtSec: at - 31 * 60 });
-    expect(evaluateReferenceAdmission(median(at, [...contributors, contributor("d", at)]))).toMatchObject({
+    expect(evaluateAdmission(median(at, contributors))).toMatchObject({ status: "held-closed-session", referenceObservedAtSec: at - 31 * 60 });
+    expect(evaluateAdmission(median(at, [...contributors, contributor("d", at)]))).toMatchObject({
       status: "admitted", reason: "closed-session-traded-median", referenceObservedAtSec: at - 31 * 60,
     });
-    expect(evaluateReferenceAdmission(median(noon, [contributor("a", noon), contributor("b", noon)]))).toMatchObject({ reason: "insufficient-contributors" });
-    expect(evaluateReferenceAdmission(median(noon, [contributor("a", noon - 27), contributor("b", noon), contributor("c", noon)]))).toMatchObject({
+    expect(evaluateAdmission(median(noon, [contributor("a", noon), contributor("b", noon)]))).toMatchObject({ reason: "insufficient-contributors" });
+    expect(evaluateAdmission(median(noon, [contributor("a", noon - 27), contributor("b", noon), contributor("c", noon)]))).toMatchObject({
       status: "admitted", referenceObservedAtSec: noon - 27, budgetSec: 6 * hour,
     });
   });
@@ -229,23 +229,23 @@ describe("reference admission", () => {
     const band = DAILY_FIXING_MOVE_BANDS_BPS[currency]![bucket];
     const input = direct(at, { purpose: "detection", rawDeviationBps: raw(-band - 0.1) },
       { pegKey, cadence, source, observedAtSec });
-    expect(evaluateReferenceAdmission(input)).toMatchObject({ status: "admitted", reason: "daily-fixing-above-band", budgetSec: at - reopen });
-    expect(evaluateReferenceAdmission({ ...input, rawDeviationBps: raw(band) })).toMatchObject({ status: "stale-reference", reason: "daily-fixing-only" });
-    expect(evaluateReferenceAdmission({ ...input, purpose: "current" })).toMatchObject({ status: "stale-reference", reason: "daily-fixing-only" });
-    expect(evaluateReferenceAdmission({ ...input, dailyFixingBudgetSec: at - observedAtSec - 1, pairingToleranceSec: 4 * day })).toMatchObject({ reason: "reference-over-budget" });
+    expect(evaluateAdmission(input)).toMatchObject({ status: "admitted", reason: "daily-fixing-above-band", budgetSec: at - reopen });
+    expect(evaluateAdmission({ ...input, rawDeviationBps: raw(band) })).toMatchObject({ status: "stale-reference", reason: "daily-fixing-only" });
+    expect(evaluateAdmission({ ...input, purpose: "current" })).toMatchObject({ status: "stale-reference", reason: "daily-fixing-only" });
+    expect(evaluateAdmission({ ...input, dailyFixingBudgetSec: at - observedAtSec - 1, pairingToleranceSec: 4 * day })).toMatchObject({ reason: "reference-over-budget" });
   });
 
   it("keeps dated fixings inside their session and independent of quota, publication and refresh clocks", () => {
     const easterMonday = sec("2027-03-29T15:00:00Z");
     const detection = { purpose: "detection", rawDeviationBps: raw(3000), dailyFixingBudgetSec: 5 * day } as const;
     const fix = { source: "frankfurter", cadence: "business-daily", publishedAtSec: easterMonday } as const;
-    expect(evaluateReferenceAdmission(direct(easterMonday, detection, { ...fix, observedAtSec: sec("2027-03-25T13:10:00Z") }))).toMatchObject({ reason: "reference-before-reopen" });
-    expect(evaluateReferenceAdmission(direct(easterMonday, detection, fix))).toMatchObject({ reason: "daily-fixing-only" });
+    expect(evaluateAdmission(direct(easterMonday, detection, { ...fix, observedAtSec: sec("2027-03-25T13:10:00Z") }))).toMatchObject({ reason: "reference-before-reopen" });
+    expect(evaluateAdmission(direct(easterMonday, detection, fix))).toMatchObject({ reason: "daily-fixing-only" });
     const oldPair = direct(noon, { ...detection, quoteObservedAtSec: noon - day }, { ...fix, observedAtSec: noon - day, publishedAtSec: noon - day });
-    expect(evaluateReferenceAdmission(oldPair)).toMatchObject({ reason: "quote-over-budget", budgetSec: 6 * hour });
+    expect(evaluateAdmission(oldPair)).toMatchObject({ reason: "quote-over-budget", budgetSec: 6 * hour });
     expect(Object.keys(DAILY_FIXING_MOVE_BANDS_BPS).sort()).toEqual(Object.values(PEG_TAXONOMY)
       .filter((entry) => entry.pegClass === "fiat_fx").map((entry) => entry.currency).sort());
-    expect(() => evaluateReferenceAdmission(direct(NaN))).toThrow(RangeError);
+    expect(() => evaluateAdmission(direct(NaN))).toThrow(RangeError);
   });
 });
 

@@ -25,14 +25,13 @@ import {
 import { matchFirst, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { mentoFpmmProvider } from "../authoritative-price-sources/mento-fpmm";
 import { mentoBrokerProvider } from "../authoritative-price-sources/mento-broker";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { STATUS_LAST_KNOWN_MARKET_CAP_MAX_AGE_SEC as CAP_MAX_AGE_SEC } from "@shared/lib/status-thresholds";
 
 const reviewFor = (id: string) => GAP_REVIEWS.find((entry) => entry.stablecoinId === id)!;
 const unpricedUsd = (id: string) => ({ id, price: null, circulating: { peggedUSD: 100 } });
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 const QUARANTINED = [
   // benji-franklin-templeton delisted (2026-11-26); wtgxx, tbill, cetes reactivated (2026-11-27).

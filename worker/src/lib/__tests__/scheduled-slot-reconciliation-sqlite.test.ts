@@ -4,7 +4,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { CONDITIONALLY_ADMITTED_SCHEDULED_TASKS } from "@shared/lib/scheduled-runner-registry";
 import { logCronRun, cronEventCacheKey } from "../cron-logger";
 import { recordProducerOutcome } from "../producer-history";
-import { runScheduledSlotWithFence, sweepStaleScheduledSlotExecutions } from "../scheduled-slot-fence";
+import { runScheduledSlotWithFence, sweepStaleScheduledSlotExecutions as sweepStaleSlots } from "../scheduled-slot-fence";
 import { buildResourcePressure } from "../cron-resource-pressure";
 import { createDeferredPromise } from "./deferred.test-support";
 import {
@@ -131,7 +131,7 @@ async function expectSweepIdempotent(
 ) {
   const attemptsBefore = sqlite.prepare(`SELECT * FROM scheduled_child_attempts ORDER BY ${attemptOrder}`).all();
   const runsBefore = sqlite.prepare(`SELECT * FROM cron_runs ORDER BY ${runOrder}`).all();
-  await expect(sweepStaleScheduledSlotExecutions(db, { nowSec, slotKey })).resolves.toMatchObject({
+  await expect(sweepStaleSlots(db, { nowSec, slotKey })).resolves.toMatchObject({
     candidateSlots: 0, slotsReconciled: 0, syntheticCronRuns: 0, ...extraMatch,
   });
   expect(sqlite.prepare(`SELECT * FROM scheduled_child_attempts ORDER BY ${attemptOrder}`).all()).toEqual(attemptsBefore);
@@ -139,7 +139,7 @@ async function expectSweepIdempotent(
 }
 
 const sweepMeasured = (db: D1Database, nowSec = NOW_SEC) =>
-  sweepStaleScheduledSlotExecutions(db, { nowSec, slotKey: "halfHourlyMeasuredExecution" });
+  sweepStaleSlots(db, { nowSec, slotKey: "halfHourlyMeasuredExecution" });
 
 function seedStaleSlotWithDeadChild(
   sqlite: DatabaseSync,
@@ -225,7 +225,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
     await heartbeatWrites[0];
     expect(sqlite.prepare("SELECT updated_at FROM cron_slot_executions").get()?.updated_at).toBe(base + 420);
 
-    await expect(sweepStaleScheduledSlotExecutions(db, { slotKey: "depegResolverOffset", nowSec: base + 420 }))
+    await expect(sweepStaleSlots(db, { slotKey: "depegResolverOffset", nowSec: base + 420 }))
       .resolves.toMatchObject({ slotsReconciled: 0 });
     finish();
     await expect(running).resolves.toMatchObject({ status: "ok" });
@@ -264,7 +264,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
     const retryOwner = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     vi.spyOn(crypto, "randomUUID").mockReturnValueOnce(retryOwner);
 
-    await expect(sweepStaleScheduledSlotExecutions(db, { nowSec: NOW_SEC, slotKey: "dewsPsiOffset" })).resolves.toMatchObject({
+    await expect(sweepStaleSlots(db, { nowSec: NOW_SEC, slotKey: "dewsPsiOffset" })).resolves.toMatchObject({
       candidateSlots: 1, slotsReconciled: 1, syntheticCronRuns: 1,
       notStartedCronRuns: 0, progressRowsCleared: progressCleared ? 0 : 1, leasesCleared: 1,
     });
@@ -336,7 +336,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
     await seedCompletedPeers(db, identity, slotStartedAt, childStartedAt);
 
     const prepareSpy = vi.spyOn(db, "prepare");
-    const summary = await sweepStaleScheduledSlotExecutions(db, { nowSec, slotKey: "dewsPsiOffset" });
+    const summary = await sweepStaleSlots(db, { nowSec, slotKey: "dewsPsiOffset" });
     expect(summary).toMatchObject({
       candidateSlots: 1, slotsReconciled: 1, syntheticCronRuns: 2,
       notStartedCronRuns: 0, progressRowsCleared: 1, leasesCleared: leaseState === "expired" ? 1 : 0,
@@ -378,7 +378,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
     insertDexOkRun(sqlite, slotStartedAt, "original-run", "shared-invocation", 1);
     await recordDexOkOutcome(db, slotStartedAt, "original-run", "shared-invocation", 1);
 
-    expect(await sweepStaleScheduledSlotExecutions(db, { nowSec: NOW_SEC, slotKey: "halfHourlyOffset" })).toMatchObject({
+    expect(await sweepStaleSlots(db, { nowSec: NOW_SEC, slotKey: "halfHourlyOffset" })).toMatchObject({
       candidateSlots: 1, slotsReconciled: 1, syntheticCronRuns: 0,
       notStartedCronRuns: 0, progressRowsCleared: 1, leasesCleared: 0,
     });
@@ -389,7 +389,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
     expect(sqlite.prepare(
       "SELECT state, result_status FROM cron_slot_executions WHERE slot_key = ? AND slot_started_at = ?",
     ).get("halfHourlyOffset", slotStartedAt)).toEqual({ state: "finished", result_status: "error" });
-    expect(await sweepStaleScheduledSlotExecutions(db, { nowSec: NOW_SEC + 60, slotKey: "halfHourlyOffset" }))
+    expect(await sweepStaleSlots(db, { nowSec: NOW_SEC + 60, slotKey: "halfHourlyOffset" }))
       .toMatchObject({ candidateSlots: 0, slotsReconciled: 0 });
   });
 
@@ -411,7 +411,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
       "halfHourlyOffset", "halfHourlyOffset", "shared-invocation", "worker-version",
     );
 
-    expect(await sweepStaleScheduledSlotExecutions(db, { nowSec: NOW_SEC, slotKey: "halfHourlyOffset" }))
+    expect(await sweepStaleSlots(db, { nowSec: NOW_SEC, slotKey: "halfHourlyOffset" }))
       .toMatchObject({ slotsReconciled: 1, syntheticCronRuns: 0, notStartedCronRuns: 0 });
     expect(sqlite.prepare("SELECT idempotency_key, outcome, productive FROM worker_producer_history").all()).toEqual([]);
     expect(sqlite.prepare("SELECT last_invocation_id, last_outcome FROM worker_producer_heads").all()).toEqual([]);
@@ -447,7 +447,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
     insertDexOkRun(sqlite, newerStartedAt, "newer-ok", "newer-invocation", 10);
     await recordDexOkOutcome(db, newerStartedAt, "newer-ok", "newer-invocation", 10);
 
-    expect(await sweepStaleScheduledSlotExecutions(db, { nowSec: NOW_SEC, slotKey: "halfHourlyOffset" }))
+    expect(await sweepStaleSlots(db, { nowSec: NOW_SEC, slotKey: "halfHourlyOffset" }))
       .toMatchObject({ syntheticCronRuns: 1, notStartedCronRuns: 0 });
     expect(sqlite.prepare(
       "SELECT started_at, status FROM cron_runs WHERE job = 'sync-dex-liquidity-stage' ORDER BY started_at DESC",
@@ -478,7 +478,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
       owner: "idle-owner", updatedAt: idleSlotStartedAt + 30, invocationId: "idle-invocation",
     });
 
-    expect(await sweepStaleScheduledSlotExecutions(db, { nowSec: NOW_SEC, slotKey: "digestTriggerPoll" }))
+    expect(await sweepStaleSlots(db, { nowSec: NOW_SEC, slotKey: "digestTriggerPoll" }))
       .toMatchObject({ syntheticCronRuns: 0, notStartedCronRuns: 0 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs WHERE job = 'daily-digest'").get()).toEqual({ count: 0 });
 
@@ -493,7 +493,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
       itemsDone: 0, itemsTotal: 1, message: "Generating",
     });
 
-    expect(await sweepStaleScheduledSlotExecutions(db, { nowSec: NOW_SEC, slotKey: "digestTriggerPoll" }))
+    expect(await sweepStaleSlots(db, { nowSec: NOW_SEC, slotKey: "digestTriggerPoll" }))
       .toMatchObject({ syntheticCronRuns: 1, notStartedCronRuns: 0 });
     expect(sqlite.prepare("SELECT started_at, status FROM cron_runs WHERE job = 'daily-digest'").get())
       .toEqual({ started_at: progressStartedAt, status: "error" });
@@ -521,7 +521,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
       }, slotStartedAt + 10);
     }
 
-    expect((await sweepStaleScheduledSlotExecutions(db, { nowSec, slotKey: scheduleKey })).slotsReconciled).toBe(1);
+    expect((await sweepStaleSlots(db, { nowSec, slotKey: scheduleKey })).slotsReconciled).toBe(1);
     const rows = sqlite.prepare("SELECT status, metadata FROM cron_runs WHERE job = ?").all(job);
     expect(rows).toHaveLength(started ? 1 : 0);
     if (started) {
@@ -538,7 +538,7 @@ describe("scheduled slot reconciliation against the current D1 schema", () => {
       owner: "stale-owner", invocationId: "stale-invocation", updatedAt: slotStartedAt + 30,
     });
 
-    expect(await sweepStaleScheduledSlotExecutions(db, { nowSec: slotStartedAt + 3_600, slotKey: "daily0810Utc" }))
+    expect(await sweepStaleSlots(db, { nowSec: slotStartedAt + 3_600, slotKey: "daily0810Utc" }))
       .toMatchObject({ slotsReconciled: 1 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs WHERE job = 'weekly-recap'").get()).toEqual({ count: 0 });
     expect(sqlite.prepare("SELECT status, error, degraded_reason FROM cron_runs WHERE job = 'sync-cl-exit-depth'").get()).toEqual({

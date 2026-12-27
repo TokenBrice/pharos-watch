@@ -12,7 +12,7 @@
  */
 import { afterEach, vi } from "vitest";
 
-import { resetErc4626NetworkForTests } from "../cron/reserve-adapters/__tests__/erc4626-single-asset.test-support";
+import { resetErc4626NetworkForTests } from "../cron/reserve-adapters/__tests__/erc4626-network.test-support";
 import { resetChainRegistryStateForTests } from "../lib/chain-registry";
 import { resetCircuitBreakerStateForTests } from "../lib/circuit-breaker";
 import { __resetCronFailureCountsForTests } from "../lib/cron-logger";

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectLabel, expectNoLabel, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ImgHTMLAttributes } from "react";
@@ -277,10 +278,10 @@ describe("CommandPalette", () => {
     vi.stubGlobal("fetch", vi.fn());
     queryClient.setQueryData(reportCardsV9.queryKey, cachedReport(updatedAt));
     renderPalette();
-    expect(screen.getByLabelText("Safety grade A")).toBeTruthy();
+    expectLabel("Safety grade A");
     const detail = status === "held" ? cachedReport(updatedAt, status) : cachedReport(updatedAt + 1, "current", "two", null);
     act(() => { queryClient.setQueryData(reportCardsV9Detail("usdc-circle").queryKey, detail); });
-    expect(screen.queryByLabelText("Safety grade A")).toBeNull();
+    expectNoLabel("Safety grade A");
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -296,8 +297,8 @@ describe("CommandPalette", () => {
     renderPalette();
     expect(Boolean(screen.queryByLabelText("Safety grade A"))).toBe(!newerFirst);
     act(() => { second(); vi.advanceTimersByTime(50); });
-    expect(screen.queryByLabelText("Safety grade A")).toBeNull();
-    expect(screen.getByLabelText("Safety grade NR")).toBeTruthy();
+    expectNoLabel("Safety grade A");
+    expectLabel("Safety grade NR");
   });
 
   it.each(["held", "current", "conflict"])("ages cached grades and rejects a hold or identity conflict: %s", (state) => {
@@ -309,7 +310,7 @@ describe("CommandPalette", () => {
     act(() => vi.advanceTimersByTime(50)); // Hydrate before the age crossing.
     expect(screen.queryByLabelText("Safety grade A")?.textContent).toBe(state === "current" ? "A" : undefined);
     act(() => vi.advanceTimersByTime(950));
-    expect(screen.queryByLabelText("Safety grade A")).toBeNull();
+    expectNoLabel("Safety grade A");
   });
 
   it("shows Not graded only for active tokenized funds and suppresses cached grades on inactive funds", () => {
@@ -389,7 +390,7 @@ describe("CommandPalette", () => {
     const options = screen.getAllByRole("option");
     const shown = options.filter((row) => row.id.startsWith("cp-item-coin-") && !row.id.startsWith("cp-item-coin-yield-")).length;
     expect(screen.getAllByRole("option", { name: /· Yield/ }).length).toBeGreaterThan(0);
-    expect(screen.getByText(`${shown} of ${total}`)).toBeTruthy();
+    expectText(`${shown} of ${total}`);
   });
 
   it("does not fetch stablecoins while closed", () => {

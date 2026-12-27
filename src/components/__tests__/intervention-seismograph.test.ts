@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { createElement } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { EVENT_CHART_COLORS, EVENT_LABELS } from "@shared/lib/classification";
@@ -68,25 +69,25 @@ describe("InterventionSeismograph", () => {
     render(createElement(InterventionSeismograph, {
       stats: undefined, chart: undefined, isLoading: false, error, onRetry,
     }));
-    expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.queryByText("Events tracked")).toBeNull();
-    expect(screen.queryByText(/No freeze-ledger quarter data/)).toBeNull();
+    expectRole("alert");
+    expectNoText("Events tracked");
+    expectNoText(/No freeze-ledger quarter data/);
     fireEvent.click(screen.getByRole("button", { name: "Retry intervention seismograph" }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it("keeps first-read loading distinct from unavailable and measured empty", () => {
     render(createElement(InterventionSeismograph, { stats: undefined, chart: undefined, isLoading: true }));
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByText("Events tracked")).toBeNull();
-    expect(screen.queryByText(/No freeze-ledger quarter data/)).toBeNull();
+    expectNoRole("alert");
+    expectNoText("Events tracked");
+    expectNoText(/No freeze-ledger quarter data/);
   });
 
   it("renders genuine zero only after a successful empty summary", () => {
     render(createElement(InterventionSeismograph, { stats: makeStats({}), chart: [], isLoading: false }));
     expect(screen.getByText("Events tracked").nextElementSibling?.textContent).toBe("0");
-    expect(screen.getByText(/No freeze-ledger quarter data/)).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectText(/No freeze-ledger quarter data/);
+    expectNoRole("alert");
   });
 
   it("preserves the measured total without a reader notice when a refresh fails over saved data", () => {
@@ -95,8 +96,8 @@ describe("InterventionSeismograph", () => {
       chart: [], isLoading: true, error: new Error("summary refresh failed"), onRetry: vi.fn(),
     }));
     expect(screen.getByText("Events tracked").nextElementSibling?.textContent).toBe("8");
-    expect(screen.queryByText(/refresh failed/)).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoText(/refresh failed/);
+    expectNoRole("alert");
   });
 
   it("takes the authoritative event total and includes off-list payload quarters", () => {

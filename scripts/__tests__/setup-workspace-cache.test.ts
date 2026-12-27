@@ -111,18 +111,13 @@ describe("setup-workspace caches", () => {
     const restore = steps.find((step) => step.id === "node-modules-cache")!;
     expect(restore.uses).toMatch(/^actions\/cache\/restore@[0-9a-f]{40}$/);
     expect(restore.if).toBe("${{ inputs.install-deps == 'true' && inputs.node-modules-cache == 'true' }}");
-    // Exact key only: no restore-keys may substitute a tree built from another
-    // lockfile, Node version, platform or npm configuration.
     expect(restore.with.key).toBe(
       "node-modules-${{ runner.os }}-${{ runner.arch }}-${{ inputs.node-version }}-${{ hashFiles('package-lock.json', 'package.json', 'worker/package.json', 'shared/contracts/package.json', '.npmrc') }}",
     );
     expect(restore.with["restore-keys"]).toBeUndefined();
-    // A cache outage falls back to npm ci instead of failing the job.
     expect(restore["continue-on-error"]).toBe(true);
     const paths = String(restore.with.path).trim().split("\n");
     expect(paths).toEqual(["node_modules", "worker/node_modules", "shared/contracts/node_modules"]);
-    // Generated outputs are deliberately absent so the bootstrap guard keeps
-    // detecting a repaired or stale tracked artifact.
     expect(paths.some((path) => /generated|public|shared\/data/.test(path))).toBe(false);
 
     const miss = "steps.node-modules-cache.outputs.cache-hit != 'true'";
@@ -134,7 +129,6 @@ describe("setup-workspace caches", () => {
     expect(steps[save].if).toContain(miss);
     expect(steps[save]["continue-on-error"]).toBe(true);
     expect(steps[save].with.key).toBe("${{ steps.node-modules-cache.outputs.cache-primary-key }}");
-    // Selecting the cache off keeps today's plain npm ci.
     expect(steps.some((step) => step.run === "npm ci"
       && step.if === "${{ inputs.install-deps == 'true' && inputs.node-modules-cache != 'true' }}")).toBe(true);
   });
@@ -150,10 +144,8 @@ describe("setup-workspace caches", () => {
       expect(index).toBeGreaterThan(-1);
       expect(index).toBeLessThan(save);
       expect(nightly[index]["continue-on-error"]).toBeUndefined();
-      // Still executes independently of earlier mandatory failures.
       expect(nightly[index].if).toContain("!cancelled()");
       expect(nightly[index].if).toContain("steps.workspace.outcome == 'success'");
-      // The cache publishes only once this command's state is validated.
       expect(nightly[save].if).toContain(`steps.${nightly[index].id}.outcome == 'success'`);
     }
     expect(nightly[save - 1].run).toBe("npm run typecheck:worker");
@@ -161,6 +153,9 @@ describe("setup-workspace caches", () => {
     expect(nightly[save].if).toContain("!cancelled()");
     expect(nightly[save]["continue-on-error"]).toBeUndefined();
     expect(nightly[save].with.key).toBe("${{ steps.workspace.outputs.static-cache-key }}");
+    const paths = steps.find((step) => step.id === "static-cache")!.with.path;
+    expect(paths).toBe(".cache/eslint\n.cache/tsbuildinfo\n*.tsbuildinfo\nworker/*.tsbuildinfo\n");
+    expect(nightly[save].with.path).toBe(paths);
     expect(steps.filter((step) => step.uses?.startsWith("actions/cache/save@")).map((step) => step.name))
       .toEqual(["Save installed dependencies"]);
   });

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
@@ -20,7 +21,7 @@ describe("QueryErrorNotice", () => {
   it("renders generic error notice for a plain Error", () => {
     const { container } = render(<><QueryErrorNotice error={new Error("Something went wrong")} /><QueryStateNotice label="DEX data" /></>);
     expect(container.querySelectorAll("[data-nosnippet]")).toHaveLength(2);
-    expect(screen.getByText("Failed to load this dataset")).toBeTruthy();
+    expectText("Failed to load this dataset");
   });
 
 
@@ -42,7 +43,7 @@ describe("QueryErrorNotice", () => {
   ])("renders the unavailable notice for the dataset-state 503 body %s", (error) => {
     const err = new ApiFetchError("/api/data", 503, JSON.stringify({ error }));
     render(<QueryErrorNotice error={err} hasData={false} />);
-    expect(screen.getByText("Waiting for first sync")).toBeTruthy();
+    expectText("Waiting for first sync");
   });
 
   it.each([
@@ -53,9 +54,9 @@ describe("QueryErrorNotice", () => {
     ["bodyless 503", null],
   ])("does not claim an unpopulated dataset for a %s 503", (_case, bodyText) => {
     render(<QueryErrorNotice error={new ApiFetchError("/api/data", 503, bodyText)} hasData={false} />);
-    expect(screen.getByText("Failed to load this dataset")).toBeTruthy();
-    expect(screen.queryByText("Waiting for first sync")).toBeNull();
-    expect(screen.queryByText(/has not populated yet/)).toBeNull();
+    expectText("Failed to load this dataset");
+    expectNoText("Waiting for first sync");
+    expectNoText(/has not populated yet/);
   });
 
   it("renders flat without shadow-sm and links to /status/ alongside Retry", () => {
@@ -63,7 +64,7 @@ describe("QueryErrorNotice", () => {
     render(<QueryErrorNotice error={new Error("Request failed")} onRetry={onRetry} />);
     const notice = screen.getByRole("status");
     expect(notice.className).not.toContain("shadow-sm");
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expectRole("button", { name: "Retry" });
     expect(screen.getByRole("link", { name: /status page/i }).getAttribute("href")).toMatch(/^\/status\/?$/);
   });
 
@@ -84,9 +85,9 @@ describe("QueryFreshnessNotices", () => {
       />,
     );
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByText("Failed to load this dataset")).toBeTruthy();
-    expect(screen.queryByText("Refresh failed")).toBeNull();
-    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expectText("Failed to load this dataset");
+    expectNoText("Refresh failed");
+    expectRole("button", { name: "Retry" });
     expect(screen.getByRole("link", { name: /status page/i }).getAttribute("href")).toMatch(/^\/status\/?$/);
   });
 
@@ -103,8 +104,8 @@ describe("QueryFreshnessNotices", () => {
       />,
     );
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.queryByText("Failed to load this dataset")).toBeNull();
-    expect(screen.getByText("Showing an older snapshot")).toBeTruthy();
+    expectNoText("Failed to load this dataset");
+    expectText("Showing an older snapshot");
   });
 });
 

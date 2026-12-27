@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { cloneElement, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -138,16 +139,16 @@ describe("getBlacklistTooltipSummary", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       "Freeze ledger chart is temporarily unavailable. No status claim is being made.",
     );
-    expect(screen.queryByText("No valued freeze-ledger snapshots to chart.")).toBeNull();
+    expectNoText("No valued freeze-ledger snapshots to chart.");
     expect(quarterlyChartMock).not.toHaveBeenCalled();
   });
 
   it("scopes empty valued snapshots without claiming empty event history", () => {
     render(createElement(BlacklistChart, { chart: [], isLoading: false }));
 
-    expect(screen.getByText("No valued freeze-ledger snapshots to chart.")).toBeTruthy();
-    expect(screen.queryByText(/No freeze events/)).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectText("No valued freeze-ledger snapshots to chart.");
+    expectNoText(/No freeze events/);
+    expectNoRole("alert");
   });
 });
 
@@ -198,8 +199,8 @@ describe("BlacklistDetailChart", () => {
 
     render(createElement(BlacklistDetailChart, { data }));
 
-    expect(screen.getByText("Events per quarter")).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Quarterly blacklist events chart showing 2 quarters" })).toBeTruthy();
+    expectText("Events per quarter");
+    expectRole("img", { name: "Quarterly blacklist events chart showing 2 quarters" });
 
     expect(screen.getByTestId("plotted-Q1 '26").textContent).toBe(
       `Q1 '26${EVENT_LABELS.blacklist}3${EVENT_LABELS.unblacklist}1${EVENT_LABELS.destroy}2`,
@@ -212,7 +213,7 @@ describe("BlacklistDetailChart", () => {
     const { container } = render(createElement(BlacklistDetailChart, { data: [] }));
 
     expect(container.firstChild).toBeNull();
-    expect(screen.queryByText(/Insufficient data/)).toBeNull();
+    expectNoText(/Insufficient data/);
     expect(quarterlyChartMock).not.toHaveBeenCalled();
   });
 });

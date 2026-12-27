@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { markScheduledChildStarted, scheduledChildAttemptKey, writeScheduledChildTerminal, type ScheduledChildIdentity, type ScheduledChildTerminalInput } from "../scheduled-child-terminal";
+import { markScheduledChildStarted, scheduledChildAttemptKey, writeScheduledChildTerminal as writeTerminal, type ScheduledChildIdentity, type ScheduledChildTerminalInput } from "../scheduled-child-terminal";
 import { logCronRun } from "../cron-logger";
 import { sweepStaleScheduledSlotExecutions } from "../scheduled-slot-fence";
 import { loadProducerHeads } from "../producer-history";
@@ -48,16 +48,16 @@ describe("scheduled child transactional terminal arbitration", () => {
   it.each(["real-first", "synthetic-first"])("accepts one terminal in %s order and survives cron pruning", async (order) => {
     const { identity, sqlite, db } = setup();
     const key = await markScheduledChildStarted(db, identity, 1001);
-    if (order === "real-first") expect((await writeScheduledChildTerminal(db, terminal(identity))).accepted).toBe(true);
+    if (order === "real-first") expect((await writeTerminal(db, terminal(identity))).accepted).toBe(true);
     sqlite.exec("UPDATE cron_slot_executions SET state='reconciling',execution_owner='reconciler',execution_generation=2");
-    const synthetic = await writeScheduledChildTerminal(db, terminal(identity, "synthetic"));
+    const synthetic = await writeTerminal(db, terminal(identity, "synthetic"));
     expect(synthetic.accepted).toBe(order === "synthetic-first");
-    expect((await writeScheduledChildTerminal(db, { ...terminal(identity), token: "late-real" })).accepted).toBe(false);
+    expect((await writeTerminal(db, { ...terminal(identity), token: "late-real" })).accepted).toBe(false);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs").get()).toEqual({ count: 1 });
     expect(sqlite.prepare("SELECT terminal_source FROM scheduled_child_attempts WHERE attempt_key=?").get(key))
       .toEqual({ terminal_source: order === "real-first" ? "real" : "synthetic" });
     sqlite.exec("DELETE FROM cron_runs");
-    expect((await writeScheduledChildTerminal(db, { ...terminal(identity), token: "late" })).accepted).toBe(false);
+    expect((await writeTerminal(db, { ...terminal(identity), token: "late" })).accepted).toBe(false);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs").get()).toEqual({ count: 0 });
   });
 
@@ -69,7 +69,7 @@ describe("scheduled child transactional terminal arbitration", () => {
       sqlite.exec("UPDATE cron_slot_executions SET execution_owner='new-owner',execution_generation=2,invocation_id='new-invocation'");
       return batch(statements);
     });
-    expect((await writeScheduledChildTerminal(db, terminal(identity))).accepted).toBe(false);
+    expect((await writeTerminal(db, terminal(identity))).accepted).toBe(false);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs").get()).toEqual({ count: 0 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM worker_producer_history").get()).toEqual({ count: 0 });
   });
@@ -81,7 +81,7 @@ describe("scheduled child transactional terminal arbitration", () => {
     vi.spyOn(db, "batch").mockImplementationOnce(async (statements) => {
       await batch(statements); throw new Error("Network connection lost");
     });
-    const result = await writeScheduledChildTerminal(db, { ...terminal(identity), token: "same-retry-token" });
+    const result = await writeTerminal(db, { ...terminal(identity), token: "same-retry-token" });
     expect(result.accepted).toBe(true);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs").get()).toEqual({ count: 1 });
     expect(await loadProducerHeads(db)).toEqual([expect.objectContaining({ invocationCount: 1 })]);
@@ -91,7 +91,7 @@ describe("scheduled child transactional terminal arbitration", () => {
     const { identity, sqlite, db } = setup();
     await markScheduledChildStarted(db, identity, 1001);
     sqlite.exec("CREATE TRIGGER fail_history BEFORE INSERT ON worker_producer_history BEGIN SELECT RAISE(ABORT,'projection failed'); END;");
-    await expect(writeScheduledChildTerminal(db, terminal(identity))).rejects.toThrow("projection failed");
+    await expect(writeTerminal(db, terminal(identity))).rejects.toThrow("projection failed");
     expect(sqlite.prepare("SELECT terminal_token FROM scheduled_child_attempts").get()).toEqual({ terminal_token: null });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs").get()).toEqual({ count: 0 });
   });
@@ -100,11 +100,11 @@ describe("scheduled child transactional terminal arbitration", () => {
     const { identity, sqlite, db } = setup();
     await markScheduledChildStarted(db, identity, 1001);
     sqlite.exec("UPDATE cron_slot_executions SET state='reconciling',execution_owner='reconciler',execution_generation=2");
-    await writeScheduledChildTerminal(db, terminal(identity, "synthetic"));
+    await writeTerminal(db, terminal(identity, "synthetic"));
     sqlite.exec("UPDATE cron_slot_executions SET state='running',execution_owner='replay-owner',execution_generation=3,invocation_id='replay'");
     const replay = { ...identity, attemptNo: 2, executionFence: { ...identity.executionFence, owner: "replay-owner", generation: 3, invocationId: "replay" } };
     await markScheduledChildStarted(db, replay, 1003);
-    expect((await writeScheduledChildTerminal(db, { ...terminal(replay), completedAt: 1004 })).accepted).toBe(true);
+    expect((await writeTerminal(db, { ...terminal(replay), completedAt: 1004 })).accepted).toBe(true);
     expect(sqlite.prepare("SELECT outcome FROM worker_producer_history").get()).toEqual({ outcome: "ok" });
     expect(await loadProducerHeads(db)).toEqual([expect.objectContaining({ invocationCount: 1 })]);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs").get()).toEqual({ count: 2 });
@@ -115,8 +115,8 @@ describe("scheduled child transactional terminal arbitration", () => {
     const newer = { ...identity, attemptNo: 2 };
     await markScheduledChildStarted(db, identity, 1001);
     await markScheduledChildStarted(db, newer, 1001);
-    await writeScheduledChildTerminal(db, { ...terminal(newer), status: "degraded", producerOutcome: "degraded", degradedReason: "partial" });
-    await writeScheduledChildTerminal(db, { ...terminal(identity), completedAt: 1005 });
+    await writeTerminal(db, { ...terminal(newer), status: "degraded", producerOutcome: "degraded", degradedReason: "partial" });
+    await writeTerminal(db, { ...terminal(identity), completedAt: 1005 });
     expect(sqlite.prepare("SELECT outcome FROM worker_producer_history").get()).toEqual({ outcome: "degraded" });
     expect(sqlite.prepare("SELECT last_outcome FROM worker_producer_heads").get()).toEqual({ last_outcome: "degraded" });
   });
@@ -125,7 +125,7 @@ describe("scheduled child transactional terminal arbitration", () => {
     const { identity, sqlite, db } = setup();
     for (const child of [identity, { ...identity, producerPath: "second" }, { ...identity, invocationId: "second" }]) {
       await markScheduledChildStarted(db, child, 1001);
-      await writeScheduledChildTerminal(db, terminal(child));
+      await writeTerminal(db, terminal(child));
     }
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs").get()).toEqual({ count: 3 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM worker_producer_history").get()).toEqual({ count: 3 });
@@ -134,11 +134,11 @@ describe("scheduled child transactional terminal arbitration", () => {
   it("preserves publications when a synthetic terminal loses", async () => {
     const { identity, sqlite, db } = setup();
     await markScheduledChildStarted(db, identity, 1001);
-    await writeScheduledChildTerminal(db, { ...terminal(identity), productivity: { productive: true,
+    await writeTerminal(db, { ...terminal(identity), productivity: { productive: true,
       publications: [{ surface: "stablecoins", generationId: "published", publishedAt: 1002 }] } });
     const before = sqlite.prepare("SELECT * FROM surface_publication_generations WHERE generation_id='published'").get();
     sqlite.exec("UPDATE cron_slot_executions SET state='reconciling',execution_owner='reconciler',execution_generation=2");
-    expect((await writeScheduledChildTerminal(db, terminal(identity, "synthetic"))).accepted).toBe(false);
+    expect((await writeTerminal(db, terminal(identity, "synthetic"))).accepted).toBe(false);
     expect(sqlite.prepare("SELECT * FROM surface_publication_generations WHERE generation_id='published'").get()).toEqual(before);
   });
 
@@ -195,7 +195,7 @@ describe("scheduled child transactional terminal arbitration", () => {
     const { identity, sqlite, db } = setup();
     await expect(logCronRun(db, identity.job, async () => {
       sqlite.exec("UPDATE cron_slot_executions SET execution_generation=2,execution_owner='reconciler',state='reconciling'");
-      await writeScheduledChildTerminal(db, terminal(identity, "synthetic"));
+      await writeTerminal(db, terminal(identity, "synthetic"));
       return { status: "ok", metadata: JSON.stringify({ outputPublishedAt: 1002 }), productivity: { productive: true } };
     }, { producer: identity, executionFence: identity.executionFence })).rejects.toMatchObject({
       name: "CronChildTerminalSupersededError", productive: true, outputPublishedAt: 1002,
@@ -238,7 +238,7 @@ describe("scheduled child transactional terminal arbitration", () => {
   it("inherits retention by cascade without deleting terminals when cron rows are pruned", async () => {
     const { identity, sqlite, db } = setup();
     await markScheduledChildStarted(db, identity, 1001);
-    await writeScheduledChildTerminal(db, terminal(identity));
+    await writeTerminal(db, terminal(identity));
     sqlite.exec("DELETE FROM cron_runs");
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM scheduled_child_attempts").get()).toEqual({ count: 1 });
     sqlite.exec("PRAGMA foreign_keys=ON; DELETE FROM cron_slot_executions");

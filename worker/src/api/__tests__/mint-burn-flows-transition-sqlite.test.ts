@@ -1,7 +1,7 @@
 import { flowResponse } from "./mint-burn-flows.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
-import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { ACTIVE_MINT_BURN_CONFIGS, buildAggregateQueryParams, buildCoinSummaries, fetchAggregateData } from "../../lib/mint-burn-pipeline/flow-aggregate";
 import { buildMintBurnLegacySpans, MINT_BURN_LEGACY_CUTOVER, mintBurnScanFingerprint, mintBurnWindowAdmits, type MintBurnScanSegment } from "../../lib/mint-burn-pipeline/scan-coverage";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
@@ -16,8 +16,7 @@ import { sumMcapForTrackedChains } from "../../lib/mint-burn-mcap-weighting";
 import { upsertMintBurnSyncState } from "../../lib/mint-burn-pipeline/sync-state";
 import { getMintBurnTrackedPairs, MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 const CUTOVER = MINT_BURN_LEGACY_CUTOVER;

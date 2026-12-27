@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { installNoopResizeObserver } from "@/test-utils/frontend";
+import { expectNoText, expectRole, installNoopResizeObserver } from "@/test-utils/frontend";
 
 import { YieldCompareDrawer } from "@/components/yield/yield-compare-drawer";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -103,7 +103,7 @@ describe("YieldCompareDrawer", () => {
     }
     await act(async () => { finish(); });
     const current = context === "current";
-    expect(screen.getByRole("button", { name: current && outcome !== "failed" ? (outcome === "shared" ? "Shared" : "Link copied") : "Share comparison" })).toBeTruthy();
+    expectRole("button", { name: current && outcome !== "failed" ? (outcome === "shared" ? "Shared" : "Link copied") : "Share comparison" });
     expect(Boolean(screen.queryByText("Sharing failed. Check browser permissions and try again."))).toBe(current && outcome === "failed");
     expect(outcome === "shared" ? share : copyText).toHaveBeenCalledWith(outcome === "shared" ? {
       title: "Pharos Yield comparison", text: "Compare 2 stablecoin yield opportunities on Pharos.",
@@ -181,7 +181,7 @@ describe("YieldCompareDrawer", () => {
     );
 
     expect(screen.getAllByText("Investment warnings").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Warnings")).toBeNull();
+    expectNoText("Warnings");
     expect(screen.getAllByText("None").length).toBeGreaterThan(0);
 
     const dash = screen.getAllByText("—").find((node) => node.closest("[data-slot='tooltip-trigger']"));
@@ -338,7 +338,7 @@ describe("YieldCompareDrawer", () => {
     );
 
     expect(screen.getAllByLabelText("Not graded: tokenized fund").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Safety Unrated")).toBeNull();
+    expectNoText("Safety Unrated");
     expect(screen.queryByTitle(/defaulted to 40/)).toBeNull();
   });
 });

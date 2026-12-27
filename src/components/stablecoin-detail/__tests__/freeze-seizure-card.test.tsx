@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText } from "@/test-utils/frontend";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -131,8 +132,8 @@ describe("FreezeSeizureModule", () => {
 
   it("omits the Power and scope visual fold when only a single station would repeat the header badge", () => {
     renderModule();
-    expect(screen.queryByText("Power and scope")).toBeNull();
-    expect(screen.queryByRole("img")).toBeNull();
+    expectNoText("Power and scope");
+    expectNoRole("img");
   });
 
   it.each([
@@ -158,7 +159,7 @@ describe("FreezeSeizureModule", () => {
     renderModule({ summary: { ...SUMMARY, status: "inherited", statusLabel: "Upstream", upstreamLabel: null } });
     const root = document.getElementById("freeze-seizure")!;
     expect(root.querySelector("[data-slot='badge']")?.textContent).toBe("Upstream freeze risk");
-    expect(screen.queryByRole("img")).toBeNull();
+    expectNoRole("img");
     expect(root.textContent).not.toMatch(/via /i);
   });
 
@@ -283,7 +284,7 @@ it.each([
   usageResult({ ...result, error: new Error("refresh failed"), refetch: vi.fn() });
   rerender(<FreezeSeizureModule summary={SUMMARY} stablecoinId="usdt-tether" variant="tile" />);
   expect(container.querySelector("time")?.getAttribute("datetime")).toBe(producerTime);
-  expect(screen.queryByText(/refresh failed/i)).toBeNull();
+  expectNoText(/refresh failed/i);
   expect(rail().getAttribute("aria-label")).toMatch(/used/i);
 });
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { compareBlacklistEvents } from "@shared/lib/blacklist-event-order";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 
 vi.mock("../../../lib/blacklist/tron-replay-provider", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../lib/blacklist/tron-replay-provider")>()),
@@ -17,7 +17,7 @@ import {
 import type { BlacklistRunBudget } from "../../../lib/blacklist/run-budget";
 import { createBudget, createRateLimiter } from "../../../lib/evm-logs";
 
-const fixtures = createLatestSchemaFixtureTracker();
+const fixtures = setupSqliteFixtures(afterEach);
 
 const TX_A = "aa".repeat(32);
 const TX_B = "bb".repeat(32);
@@ -146,10 +146,6 @@ function orderRetryKeys(sqlite: DatabaseSync): string[] {
 
 beforeEach(() => {
   vi.mocked(fetchTronBlockTransactionPositions).mockReset();
-});
-
-afterEach(() => {
-  fixtures.closeAll();
 });
 
 describe("resolveTronBlacklistOrder candidate selection", () => {

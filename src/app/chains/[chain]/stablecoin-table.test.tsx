@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -37,8 +38,8 @@ describe("Chain detail StablecoinTable", () => {
       }),
     ], "crypto-backed");
 
-    expect(screen.getByRole("table")).toBeTruthy();
-    for (const text of ["Stablecoins deployed on this chain", "$500.0M", "$400.0M"]) expect(screen.getByText(text)).toBeTruthy();
+    expectRole("table");
+    for (const text of ["Stablecoins deployed on this chain", "$500.0M", "$400.0M"]) expectText(text);
     expect(screen.getByText("All Stablecoins").textContent).toContain("Crypto");
   });
 
@@ -66,16 +67,16 @@ describe("Chain detail StablecoinTable", () => {
       chainShare: RatioSchema.parse(0.0004967482853156454),
     })]);
 
-    for (const text of ["<0.1%", "$71.6M"]) expect(screen.getByText(text)).toBeTruthy();
-    expect(screen.queryByText("0.0%")).toBeNull();
+    for (const text of ["<0.1%", "$71.6M"]) expectText(text);
+    expectNoText("0.0%");
   });
 
   it("prints a positive sub-dollar supply as <$1, not $0", () => {
     renderCoins([makeCoin({ id: "pyusd-paypal", name: "PYUSD", symbol: "PYUSD", supplyUsd: 0.2309, chainShare: RatioSchema.parse(0.0001) })]);
 
-    expect(screen.queryByText("$0")).toBeNull();
-    expect(screen.getByText("<$1")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /<\$1 on chain/ })).toBeTruthy();
+    expectNoText("$0");
+    expectText("<$1");
+    expectRole("link", { name: /<\$1 on chain/ });
   });
 
   it("chips only a coin's highest exceptional state", () => {
@@ -94,16 +95,16 @@ describe("Chain detail StablecoinTable", () => {
     ]);
 
     fireEvent.click(screen.getByRole("button", { name: "Top share (5%+)" }));
-    expect(screen.getByRole("link", { name: /USD Coin \(USDC\)/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /DAI \(DAI\)/ })).toBeNull();
+    expectRole("link", { name: /USD Coin \(USDC\)/ });
+    expectNoRole("link", { name: /DAI \(DAI\)/ });
 
     fireEvent.click(screen.getByRole("button", { name: "Shrinking 7d" }));
-    expect(screen.getByRole("link", { name: /DAI \(DAI\)/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /USD Coin \(USDC\)/ })).toBeNull();
+    expectRole("link", { name: /DAI \(DAI\)/ });
+    expectNoRole("link", { name: /USD Coin \(USDC\)/ });
 
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Search stablecoins on this chain" }), { target: { value: "usdc" } });
-    expect(screen.getByRole("link", { name: /USD Coin \(USDC\)/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /DAI \(DAI\)/ })).toBeNull();
+    expectRole("link", { name: /USD Coin \(USDC\)/ });
+    expectNoRole("link", { name: /DAI \(DAI\)/ });
   });
 });

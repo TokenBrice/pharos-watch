@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { persistDepegCommands } from "../persistence";
 import type { DepegPersistenceCommand } from "../types";
 import { sealPredictionFixture, withSqliteD1 } from "../../../lib/__tests__/depeg-resolver-ddrv2-store.test-support";
@@ -19,8 +19,7 @@ const pendingCommand = (stablecoinId: string, seenAt: number): DepegPersistenceC
 const closeCommand = (id: number, endedAt: number): DepegPersistenceCommand =>
   ({ type: "close-event", id, endedAt, recoveryPrice: 1, closeReason: "recovered-primary" });
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 describe("persistDepegCommands", () => {
   it("persists both USD trade clocks independently of the paired recovery clocks and clears them on exit", async () => withSqliteD1(async (db) => {

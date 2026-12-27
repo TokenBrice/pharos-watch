@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { sweepRecentRoundtrips } from "../mint-burn-pipeline/roundtrip-sweep";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { rebuildMintBurnMaterializationHours } from "../mint-burn-pipeline/materialization-debt";
@@ -9,8 +9,7 @@ import { reconcileAtomicRoundtripGroups } from "../mint-burn-pipeline/roundtrip-
 import { makeMintBurnRow } from "../../test-helpers/__shared/fixtures";
 import type { MintBurnRow } from "../mint-burn-pipeline/types";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function seedPair(sqlite: DatabaseSync, tx: string, burnAmount = 1000, timestamp = 1700000000, coin = "usdc-circle") {
   const insert = sqlite.prepare(`INSERT INTO mint_burn_events

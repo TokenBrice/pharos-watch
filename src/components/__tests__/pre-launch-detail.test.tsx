@@ -3,7 +3,7 @@
 import { hydrateRoot } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { act, render, screen, within } from "@testing-library/react";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { expectNoText, expectRole, expectText, cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { PreLaunchDetail } from "@/components/upcoming/pre-launch-detail";
@@ -169,22 +169,22 @@ describe("PreLaunchDetail", () => {
     expect(within(readiness).getByText("Dec 19, 2026")).toBeTruthy();
     expect(readiness.textContent).toContain("80d");
     expect(readiness.textContent).not.toMatch(/Overdue|Window|Target drift|Pushed once/);
-    expect(screen.queryByText("Which chains will TEST use?")).toBeNull();
+    expectNoText("Which chains will TEST use?");
   });
 
   it("reads the readiness clock from the browser, not the build", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-25T12:00:00Z"));
     const first = render(<PreLaunchDetail coin={coin} logoSrc={undefined} summary={null} />);
-    expect(screen.getByText("Window opens in 6 d")).toBeTruthy();
-    expect(screen.getByText("Pushed once")).toBeTruthy();
-    expect(screen.getByRole("img", { name: /TEST launch path/ })).toBeTruthy();
+    expectText("Window opens in 6 d");
+    expectText("Pushed once");
+    expectRole("img", { name: /TEST launch path/ });
     first.unmount();
 
     vi.setSystemTime(new Date("2027-01-03T12:00:00Z"));
     render(<PreLaunchDetail coin={coin} logoSrc={undefined} summary={null} />);
-    expect(screen.getByText("Window closed 2 d ago")).toBeTruthy();
-    expect(screen.getByText("Overdue")).toBeTruthy();
+    expectText("Window closed 2 d ago");
+    expectText("Overdue");
   });
 
   it.each(["2026-09-30", "2026-09", "2026-Q3"])("expires the inclusive %s target and advances both mounted surfaces at UTC midnight", (target) => {
@@ -195,17 +195,17 @@ describe("PreLaunchDetail", () => {
     const age = screen.getByText("Since announcement").parentElement!;
     const today = screen.getByText("Today · Testnet");
     const position = today.getAttribute("style");
-    expect(screen.getByText("On track")).toBeTruthy();
+    expectText("On track");
     // The path also labels today's target; the countdown belongs to readiness.
     expect(within(screen.getByRole("group", { name: "Launch readiness" }))
       .getByText(target === "2026-09-30" ? "Today" : "Window open · closes in 1 d")).toBeTruthy();
     expect(age.textContent).toContain("1d");
     expect(vi.getTimerCount()).toBe(1);
     act(() => vi.advanceTimersByTime(59_999));
-    expect(screen.queryByText("Overdue")).toBeNull();
+    expectNoText("Overdue");
     act(() => vi.advanceTimersByTime(1));
-    expect(screen.getByText("Overdue")).toBeTruthy();
-    expect(screen.getByText(target === "2026-09-30" ? "Passed 0 d ago" : "Window closed 0 d ago")).toBeTruthy();
+    expectText("Overdue");
+    expectText(target === "2026-09-30" ? "Passed 0 d ago" : "Window closed 0 d ago");
     expect(age.textContent).toContain("2d");
     expect(today.getAttribute("style")).not.toBe(position);
     mounted.unmount();
@@ -240,12 +240,12 @@ describe("PreLaunchDetail", () => {
     vi.setSystemTime(new Date("2026-10-03T12:00:00Z"));
     visibility.mockReturnValue("visible");
     act(() => document.dispatchEvent(new Event("visibilitychange")));
-    expect(screen.getByText("Overdue")).toBeTruthy();
-    expect(screen.getByText("Window closed 2 d ago")).toBeTruthy();
+    expectText("Overdue");
+    expectText("Window closed 2 d ago");
     expect(screen.getByText("Since announcement").parentElement?.textContent).toContain("4d");
     expect(today.getAttribute("style")).not.toBe(position);
     act(() => vi.advanceTimersByTime(12 * 60 * 60_000));
-    expect(screen.getByText("Window closed 3 d ago")).toBeTruthy();
+    expectText("Window closed 3 d ago");
     expect(screen.getByText("Since announcement").parentElement?.textContent).toContain("5d");
   });
 

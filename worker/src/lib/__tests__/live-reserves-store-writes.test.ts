@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   finalizeReserveSuccess,
   mockReserveD1 as mockD1,
-  reserveSyncAttemptInput,
+  reserveSyncAttemptInput as attemptInput,
   reserveSyncStateInput,
 } from "./live-reserves-store.test-support";
 import {
@@ -16,7 +16,7 @@ import { hasConsistentSnapshotState } from "../live-reserves/store-snapshot-stat
 import { buildReserveAttemptAuthoritativeReadbackStatement } from "../live-reserves/store-statements";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { createLatestSchemaSqlite as openSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { createD1CostTracker } from "../d1-cost";
@@ -33,14 +33,14 @@ import {
 
 describe("live-reserves-store", () => {
   it("requires a pending attempt and records repeated finalization exactly once", async () => {
-    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    const { sqlite: handle, db } = openSqlite();
     using sqlite = handle;
     const attemptId = "attempt-idempotent-history";
     await expect(finalizeReserveSuccess(db, attemptId)).resolves.toEqual({ finalized: false });
     expect(sqlite.prepare("SELECT * FROM reserve_composition").all()).toEqual([]);
     expect(sqlite.prepare("SELECT * FROM reserve_composition_history").all()).toEqual([]);
     expect(sqlite.prepare("SELECT * FROM reserve_sync_attempt_history").all()).toEqual([]);
-    await beginReserveSyncAttempt(db, reserveSyncAttemptInput(attemptId));
+    await beginReserveSyncAttempt(db, attemptInput(attemptId));
     for (let pass = 0; pass < 2; pass++) {
       await expect(finalizeReserveSuccess(db, attemptId)).resolves.toEqual({ finalized: true });
       expect(sqlite.prepare("SELECT attempt_id, fetched_at FROM reserve_composition").all())
@@ -53,13 +53,13 @@ describe("live-reserves-store", () => {
   });
 
   it("persists configuration identity and excludes diagnostics from change detection", async () => {
-    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    const { sqlite: handle, db } = openSqlite();
     using sqlite = handle;
     const config = ACTIVE_STABLECOINS.find((coin) => coin.id === "iusd-infinifi")!.liveReservesConfig!;
     const fingerprint = computeLiveReserveConfigFingerprint(config);
     for (const [index, durationMs] of [10, 999].entries()) {
       const attemptId = `diag-${index}`;
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput(attemptId));
+      await beginReserveSyncAttempt(db, attemptInput(attemptId));
       expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_sync_state").get())
         .toEqual({ config_fingerprint: fingerprint });
       await finalizeReserveSuccess(db, attemptId, {
@@ -73,14 +73,14 @@ describe("live-reserves-store", () => {
       .toEqual(sqlite.prepare("SELECT slices, '{}' AS metadata FROM reserve_composition").get());
     expect(sqlite.prepare("SELECT COUNT(DISTINCT payload_sha256) AS count FROM reserve_composition_history").get())
       .toEqual({ count: 1 });
-    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("large"));
+    await beginReserveSyncAttempt(db, attemptInput("large"));
     await finalizeReserveSuccess(db, "large", {
       composition: { fetchedAt: 1002, metadata: { details: { label: "x".repeat(4096) } } },
       syncState: { lastSuccessAt: 1002 },
     });
     expect(sqlite.prepare("SELECT json_extract(metadata, '$.payloadOmitted') AS reason FROM reserve_composition_history WHERE attempt_id = 'large'").get())
       .toEqual({ reason: "size-limit" });
-    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("failure"));
+    await beginReserveSyncAttempt(db, attemptInput("failure"));
     await finalizeReserveSyncAttempt(db, reserveSyncStateInput("failure", { lastStatus: "error" }));
     expect(sqlite.prepare("SELECT config_fingerprint FROM reserve_sync_state").get())
       .toEqual({ config_fingerprint: fingerprint });
@@ -89,7 +89,7 @@ describe("live-reserves-store", () => {
   });
 
   it("rejects stale checkpoint owners and expired starts without stealing the pending fence", async () => {
-    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    const { sqlite: handle, db } = openSqlite();
     using sqlite = handle;
     const checkpoint = {
       scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1000, job: "sync-live-reserves",
@@ -101,32 +101,32 @@ describe("live-reserves-store", () => {
         child_dispositions_json, created_at, updated_at
       ) VALUES ('fourHourlyReserveSync',1000,'sync-live-reserves',1,2,'owner',
         'queue','running','iusd-infinifi','owned',0,1,'{}',1000,1000)`);
-    await beginReserveSyncAttempt(db, { ...reserveSyncAttemptInput("owned"), checkpoint });
+    await beginReserveSyncAttempt(db, { ...attemptInput("owned"), checkpoint });
     for (const denied of [
       { ...checkpoint, executionGeneration: 1 },
       { ...checkpoint, invocationId: "stale-owner" },
       checkpoint,
     ]) {
       await expect(beginReserveSyncAttempt(db, {
-        ...reserveSyncAttemptInput("intruder"), checkpoint: denied,
+        ...attemptInput("intruder"), checkpoint: denied,
       })).rejects.toThrow("ownership");
     }
     await expect(beginReserveSyncAttempt(db, {
-      ...reserveSyncAttemptInput("expired"), deadlineMs: Date.now() - 1000,
+      ...attemptInput("expired"), deadlineMs: Date.now() - 1000,
     })).rejects.toThrow("deadline");
     expect(sqlite.prepare("SELECT pending_attempt_id FROM reserve_sync_state").get())
       .toEqual({ pending_attempt_id: "owned" });
   });
 
   it("uses two binding calls per scheduled success while checkpointing before pending state", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = openSqlite();
     try {
       const checkpoint = await beginLiveReserveCheckpoint(db, {
         slotStartedAt: 1000, invocationId: "owner",
       });
       const cost = createD1CostTracker(db);
       await beginReserveSyncAttempt(cost.db, {
-        ...reserveSyncAttemptInput("batched"), checkpoint,
+        ...attemptInput("batched"), checkpoint,
         checkpointProgress: { itemsDone: 0, itemsTotal: 1 },
         deadlineMs: Date.now() + 30_000,
       });
@@ -145,12 +145,12 @@ describe("live-reserves-store", () => {
   });
 
   it("rolls back checkpoint and begin together, and rejects stale generation/owner and expired batches", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = openSqlite();
     try {
       const checkpoint = await beginLiveReserveCheckpoint(db, {
         slotStartedAt: 1000, invocationId: "owner",
       });
-      const start = { ...reserveSyncAttemptInput("batched"), checkpoint,
+      const start = { ...attemptInput("batched"), checkpoint,
         checkpointProgress: { itemsDone: 0, itemsTotal: 1 }, deadlineMs: Date.now() + 30_000 };
       sqlite.exec(`CREATE TRIGGER reject_begin BEFORE INSERT ON reserve_sync_state
         BEGIN SELECT RAISE(ABORT, 'begin unavailable'); END`);
@@ -171,13 +171,13 @@ describe("live-reserves-store", () => {
   });
 
   it("never exposes untracked pending state when the domain begin is a no-op after checkpoint CAS", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = openSqlite();
     try {
       const checkpoint = await beginLiveReserveCheckpoint(db, { slotStartedAt: 1000, invocationId: "owner" });
       sqlite.exec(`CREATE TRIGGER ignore_begin BEFORE INSERT ON reserve_sync_state
         BEGIN SELECT RAISE(IGNORE); END`);
       await expect(beginReserveSyncAttempt(db, {
-        ...reserveSyncAttemptInput("not-started"), checkpoint,
+        ...attemptInput("not-started"), checkpoint,
         checkpointProgress: { itemsDone: 0, itemsTotal: 1 },
       })).rejects.toThrow("Reserve attempt start lost checkpoint ownership or deadline");
       // As with the old crash between checkpoint and begin, the only possible
@@ -188,7 +188,7 @@ describe("live-reserves-store", () => {
   });
 
   it("keeps an ambiguously acknowledged begin exactly linked for crash recovery, without publishing success", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = openSqlite();
     try {
       const checkpoint = await beginLiveReserveCheckpoint(db, {
         slotStartedAt: 1000, invocationId: "owner",
@@ -199,7 +199,7 @@ describe("live-reserves-store", () => {
         throw new Error("ack lost after commit");
       });
       await expect(beginReserveSyncAttempt(db, {
-        ...reserveSyncAttemptInput("ambiguous"), checkpoint,
+        ...attemptInput("ambiguous"), checkpoint,
         checkpointProgress: { itemsDone: 0, itemsTotal: 1 },
       })).rejects.toThrow("ack lost after commit");
       expect(await loadLiveReserveCheckpoint(db, checkpoint)).toMatchObject({ currentDomainAttemptId: "ambiguous" });
@@ -282,14 +282,14 @@ describe("live-reserves-store", () => {
 describe("live-reserves-store", () => {
 
   it("fences late attempts by fetched timestamp and stored attempt identity", async () => {
-    using sqlite = createLatestSchemaSqlite().sqlite;
+    using sqlite = openSqlite().sqlite;
     const db = createSqliteD1(sqlite);
     const readComposition = () =>
       sqlite
         .prepare("SELECT fetched_at, attempt_id FROM reserve_composition WHERE stablecoin_id = ?")
         .get("iusd-infinifi");
     const finalize = async (attemptId: string, fetchedAt: number) => {
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput(attemptId));
+      await beginReserveSyncAttempt(db, attemptInput(attemptId));
       return finalizeReserveSuccess(db, attemptId, {
         composition: { fetchedAt },
         syncState: { lastSuccessAt: fetchedAt, lastSuccessAttemptId: attemptId },
@@ -310,9 +310,9 @@ describe("live-reserves-store", () => {
 
 
   it("accepts an ambiguous committed failure write only after readback", async () => {
-    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    const { sqlite: handle, db } = openSqlite();
     using sqlite = handle;
-    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("attempt-ambiguous-failure"));
+    await beginReserveSyncAttempt(db, attemptInput("attempt-ambiguous-failure"));
     const batch = db.batch.bind(db);
     vi.spyOn(db, "batch").mockImplementationOnce(async (statements) => {
       await batch(statements);
@@ -338,11 +338,11 @@ describe("live-reserves-store", () => {
   it("publishes neither canonical row past the deadline and both rows inside it", async () => {
     const { createSqliteD1 } = await import("@shared/test-utils/sqlite-d1");
 
-    const expiredSqlite = createLatestSchemaSqlite().sqlite;
+    const expiredSqlite = openSqlite().sqlite;
     try {
       const expiredDb = createSqliteD1(expiredSqlite);
       const expiredAttemptId = "attempt-expired";
-      await beginReserveSyncAttempt(expiredDb, reserveSyncAttemptInput(expiredAttemptId));
+      await beginReserveSyncAttempt(expiredDb, attemptInput(expiredAttemptId));
 
       const expiredResult = await finalizeReserveSuccess(expiredDb, expiredAttemptId, {
         finalizeDeadlineMs: Date.now() - 60_000,
@@ -369,11 +369,11 @@ describe("live-reserves-store", () => {
       expiredSqlite.close();
     }
 
-    const timelySqlite = createLatestSchemaSqlite().sqlite;
+    const timelySqlite = openSqlite().sqlite;
     try {
       const timelyDb = createSqliteD1(timelySqlite);
       const timelyAttemptId = "attempt-timely";
-      await beginReserveSyncAttempt(timelyDb, reserveSyncAttemptInput(timelyAttemptId));
+      await beginReserveSyncAttempt(timelyDb, attemptInput(timelyAttemptId));
 
       const timelyResult = await finalizeReserveSuccess(timelyDb, timelyAttemptId, {
         finalizeDeadlineMs: Date.now() + 60_000,
@@ -403,7 +403,7 @@ describe("live-reserves-store", () => {
   });
 
   it("keeps composition and its success linkage consistent when the deadline is crossed mid-batch", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
+    const { sqlite, db } = openSqlite();
     let sqlNowMs = 1_700_000_000_000;
     vi.spyOn(Date, "now").mockImplementation(() => sqlNowMs);
     sqlite.function("julianday", (_when: unknown) => sqlNowMs / 86_400_000 + 2_440_587.5);
@@ -412,14 +412,14 @@ describe("live-reserves-store", () => {
       return 0;
     });
     try {
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("attempt-before"));
+      await beginReserveSyncAttempt(db, attemptInput("attempt-before"));
       await expect(finalizeReserveSuccess(db, "attempt-before", {
         composition: { fetchedAt: 1_000 },
         syncState: { lastAttemptedAt: 1_000, lastSuccessAt: 1_000, lastSuccessAttemptId: "attempt-before" },
         finalizeDeadlineMs: sqlNowMs + 30_000,
       })).resolves.toEqual({ finalized: true });
 
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("attempt-late"));
+      await beginReserveSyncAttempt(db, attemptInput("attempt-late"));
       const late = {
         composition: { fetchedAt: 2_000 },
         syncState: { lastAttemptedAt: 2_000, lastSuccessAt: 2_000 },
@@ -479,9 +479,9 @@ describe("live-reserves-store", () => {
 
   it("rolls authority and both histories back when either history insert fails", async () => {
     for (const table of ["reserve_composition_history", "reserve_sync_attempt_history"]) {
-      const { sqlite: handle, db } = createLatestSchemaSqlite();
+      const { sqlite: handle, db } = openSqlite();
       using sqlite = handle;
-      await beginReserveSyncAttempt(db, reserveSyncAttemptInput("history-failure"));
+      await beginReserveSyncAttempt(db, attemptInput("history-failure"));
       sqlite.exec(`CREATE TRIGGER reject_history BEFORE INSERT ON ${table}
           BEGIN SELECT RAISE(ABORT, 'history unavailable'); END`);
       await expect(finalizeReserveSuccess(db, "history-failure")).rejects.toThrow("history unavailable");
@@ -494,9 +494,9 @@ describe("live-reserves-store", () => {
   });
 
   it("requires the complete authority invariant for ambiguous-write readback", async () => {
-    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    const { sqlite: handle, db } = openSqlite();
     using sqlite = handle;
-    await beginReserveSyncAttempt(db, reserveSyncAttemptInput("authoritative"));
+    await beginReserveSyncAttempt(db, attemptInput("authoritative"));
     await finalizeReserveSuccess(db, "authoritative");
     const readback = () => didReserveSyncSuccessBecomeAuthoritative(db, "iusd-infinifi", 1000, "authoritative");
     expect(await readback()).toBe(true);
@@ -520,7 +520,7 @@ describe("live-reserves-store", () => {
   });
 
   it("preserves history rows referenced by the current attempt closure past the age cutoff", async () => {
-    using sqlite = createLatestSchemaSqlite().sqlite;
+    using sqlite = openSqlite().sqlite;
     sqlite.exec(`
         INSERT INTO reserve_composition (stablecoin_id, slices, fetched_at, source, attempt_id)
           VALUES ('usdo-openeden', '[]', 1000, 'adapter', 'attempt-old-current');
@@ -611,7 +611,7 @@ describe("pruneLiveReserveHistory limits", () => {
   it.each(["deadline", "batch-budget"] as const)(
     "resumes history after %s exhaustion",
     async (limit) => {
-      const { sqlite: handle, db } = createLatestSchemaSqlite();
+      const { sqlite: handle, db } = openSqlite();
       using sqlite = handle;
       sqlite.exec(`
           INSERT INTO reserve_composition_history
@@ -651,9 +651,9 @@ describe("pruneLiveReserveHistory limits", () => {
 
 describe("reserve attempt authoritative readback", () => {
   it.each([false, true])("preserves failed writes when readback fails: %s", async (unreadable) => {
-    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    const { sqlite: handle, db } = openSqlite();
     using sqlite = handle;
-    await beginStoreWriteAttempt(db, reserveSyncAttemptInput("pending"));
+    await beginStoreWriteAttempt(db, attemptInput("pending"));
     const error = new Error("write failed");
     vi.spyOn(db, "batch").mockRejectedValueOnce(error);
     const prepare = db.prepare.bind(db);
@@ -669,9 +669,9 @@ describe("reserve attempt authoritative readback", () => {
   });
 
   it("requires matching published snapshot authority", async () => {
-    const { sqlite: handle, db } = createLatestSchemaSqlite();
+    const { sqlite: handle, db } = openSqlite();
     using sqlite = handle;
-    await beginStoreWriteAttempt(db, reserveSyncAttemptInput("failed-attempt"));
+    await beginStoreWriteAttempt(db, attemptInput("failed-attempt"));
     expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "failed-attempt")).toBe(false);
 
     expect(await finalizeStoreWriteAttempt(db, reserveSyncStateInput("failed-attempt", {
@@ -681,7 +681,7 @@ describe("reserve attempt authoritative readback", () => {
     expect(sqlite.prepare("SELECT pending_attempt_id, last_status FROM reserve_sync_state").get())
       .toEqual({ pending_attempt_id: null, last_status: "error" });
 
-    await beginStoreWriteAttempt(db, reserveSyncAttemptInput("successful-attempt"));
+    await beginStoreWriteAttempt(db, attemptInput("successful-attempt"));
     expect(await finalizeReserveSuccess(db, "successful-attempt")).toEqual({ finalized: true });
     expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "successful-attempt")).toBe(true);
     expect(await didReserveSyncAttemptBecomeAuthoritative(db, "iusd-infinifi", "failed-attempt")).toBe(false);

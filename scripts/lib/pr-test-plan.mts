@@ -147,8 +147,10 @@ export function createPrTestPlan(
   };
 }
 
-export function readPrTestPlan(path: string): PrTestPlan {
-  return PlanSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+export function readPrTestPlan(path: string, base?: string): PrTestPlan {
+  const plan = PlanSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+  if (base !== undefined && plan.base !== base) throw new Error(`PR test plan base ${plan.base} does not match ${base}`);
+  return plan;
 }
 
 export type TestTimingsLoad =

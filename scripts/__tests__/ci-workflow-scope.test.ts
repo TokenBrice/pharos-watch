@@ -945,6 +945,18 @@ describe("CI workflow scope", () => {
     expect(plan("2026-12-21", false).body).toContain("Optional jobs not configured: web-vitals");
   });
 
+  it("reports failures and missing evidence despite cancellation, excluding advisory steps", () => {
+    const log = `Failed: ${nightlyWorkflow().jobs["advisory-invariants"].name} / V9\nFailed: Tests / suite`;
+    const plan = (result: string) => redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1",
+      { tests: { result }, lint: { result: "cancelled" } }, log);
+    const failed = plan("failure");
+    expect(failed.state).toBe("red");
+    expect(failed.comment).toMatch(/- tests[\s\S]*Failed: Tests/);
+    expect(failed.comment).not.toContain("Advisory invariants");
+    expect(plan("skipped").state).toBe("red");
+    expect(plan("success")).toMatchObject({ state: "cancelled", body: expect.stringContaining("Cancelled jobs: lint") });
+  });
+
   it.each(["nightly", "weekly"] as const)("reconciles only current, complete %s results on bot-owned issues", (lane) => {
     const run = (result: string, tracker = "", newer = "0") => {
       const calls: string[] = [];

@@ -7,7 +7,7 @@ import {
   makeSafetySnapshotCache,
   readCacheValue,
   resetDispatchTelegramAlertsTest,
-  telegramDeliveryTranscript,
+  telegramDeliveryTranscript as transcript,
   mockRunTelegramRollupStep,
   mockSendToChat,
   parseLogRecords,
@@ -36,9 +36,9 @@ import { TELEGRAM_DISPATCH_SOFT_DEADLINE_MS } from "../../../../telegram/common/
 const nowS = () => Math.floor(Date.now() / 1000);
 const USDC = "usdc-circle";
 const dispatch = (harness: { db: D1Database }) => dispatchTelegramAlerts(harness.db, "bot-token");
-const expectNoSends = () => expect(telegramDeliveryTranscript).toEqual([]);
+const expectNoSends = () => expect(transcript).toEqual([]);
 const expectSentOnlyTo = (chatId: string) =>
-  expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId })]);
+  expect(transcript).toEqual([expect.objectContaining({ chatId })]);
 
 const seedActiveChats = (harness: DispatchHarness, now: number, ...chatIds: string[]) =>
   harness.seed({ subscribers: chatIds.map((chatId) => ({ chatId, lastActiveAt: now })) });
@@ -579,7 +579,7 @@ describe("dispatchTelegramAlerts", () => {
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ subscribersNotified: 1, messagesSent: 1 });
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "777" })]);
+    expect(transcript).toEqual([expect.objectContaining({ chatId: "777" })]);
   });
 
   it("treats first-seen ids in a partial legacy safety snapshot as seed-only without alerting", async () => {
@@ -692,7 +692,7 @@ describe("dispatchTelegramAlerts", () => {
     sources(harness, { dews: { [USDC]: "CALM" } });
     harness.seed(dewsDirect("42"));
     await dispatch(harness);
-    const keyboard = telegramDeliveryTranscript[0]?.options.replyMarkup as {
+    const keyboard = transcript[0]?.options.replyMarkup as {
       inline_keyboard?: Array<Array<{ callback_data?: string }>>;
     };
     const callbackData = keyboard.inline_keyboard?.flat().map((button) => button.callback_data);
@@ -702,7 +702,7 @@ describe("dispatchTelegramAlerts", () => {
     expect(callbackData).toContain("fewer:usdc-circle:db:W");
     expect(callbackData).not.toContain("status:usdc-circle");
     expect(keyboard.inline_keyboard?.length).toBeLessThanOrEqual(2);
-    expect(telegramDeliveryTranscript[0]?.html).toContain("<i>Via your watchlist · DEWS alerts</i>");
+    expect(transcript[0]?.html).toContain("<i>Via your watchlist · DEWS alerts</i>");
   });
 
   it("skips a chat whose alert_snooze_until_ts is in the future and reports chatsWithActiveSnooze", async () => {
@@ -720,7 +720,7 @@ describe("dispatchTelegramAlerts", () => {
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ messagesSent: 1, chatsWithActiveSnooze: 1 });
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "B" })]);
+    expect(transcript).toEqual([expect.objectContaining({ chatId: "B" })]);
   });
 
   it("skips a global subscriber for a coin with an active per-coin snooze (P1-U10)", async () => {
@@ -781,7 +781,7 @@ describe("dispatchTelegramAlerts", () => {
       });
       expect(metadata).not.toHaveProperty("planningRowsWritten");
       expect(metadata).not.toHaveProperty("d1RowsWritten");
-      expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "direct-chat" })]);
+      expect(transcript).toEqual([expect.objectContaining({ chatId: "direct-chat" })]);
       expect(parseLogRecords(warnSpy).some((record) => record.action === "preset-resolution")).toBe(false);
     } finally {
       warnSpy.mockRestore();
@@ -823,7 +823,7 @@ describe("dispatchTelegramAlerts", () => {
     expect(metadata.presetQueryFailures).toBe(0);
     expect(metadata.presetResolutionFailures).toBe(0);
     expect(readPersistedPresetFailureCount(harness)).toBe(0);
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "preset-chat" })]);
+    expect(transcript).toEqual([expect.objectContaining({ chatId: "preset-chat" })]);
   });
 
   it("chunks a 120-coin depeg fan-out for one chat without losing coin identities", async () => {
@@ -856,7 +856,7 @@ describe("dispatchTelegramAlerts", () => {
       .all("mega-chat")
       .map((row, index) => ({
         chunk_index: (row as { chunk_index: number }).chunk_index,
-        html: telegramDeliveryTranscript[index]?.html ?? "",
+        html: transcript[index]?.html ?? "",
       }));
     const targetCount = harness.sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_deliveries").get() as {
       count: number;
@@ -1053,7 +1053,7 @@ describe("dispatchTelegramAlerts", () => {
       event: { peakDeviationBps: 260, startPrice: 0.974 },
       global: false,
       checkDelivery: () => {
-        expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened");
+        expect(transcript[0]?.html).toContain("depeg deepened");
       },
     }],
     ["renders the active depeg peak price when a worsening event moved far past its opening price", {
@@ -1061,9 +1061,9 @@ describe("dispatchTelegramAlerts", () => {
       event: { peakDeviationBps: -5940, startPrice: 0.9884, peakPrice: 0.406 },
       global: false,
       checkDelivery: () => {
-        expect(telegramDeliveryTranscript[0]?.html).toContain("depeg deepened to 59.4% below $1.00 ($0.4060)");
-        expect(telegramDeliveryTranscript[0]?.html).toContain("Was 38.0% at the previous check");
-        expect(telegramDeliveryTranscript[0]?.html).not.toContain("$0.9884");
+        expect(transcript[0]?.html).toContain("depeg deepened to 59.4% below $1.00 ($0.4060)");
+        expect(transcript[0]?.html).toContain("Was 38.0% at the previous check");
+        expect(transcript[0]?.html).not.toContain("$0.9884");
       },
     }],
     ["emits global worsening depeg alerts when the configured global bps step is crossed", {
@@ -1071,7 +1071,7 @@ describe("dispatchTelegramAlerts", () => {
       event: { peakDeviationBps: 260, startPrice: 0.974 },
       global: true,
       checkDelivery: () => {
-        expect(telegramDeliveryTranscript).toEqual([
+        expect(transcript).toEqual([
           expect.objectContaining({ chatId: "global-123", html: expect.stringContaining("depeg deepened") }),
         ]);
       },
@@ -1108,8 +1108,8 @@ describe("dispatchTelegramAlerts", () => {
 
     // 5.1% opens the 500 bps bucket: the chat is alerted at 5.1%.
     await dispatch(harness);
-    expect(telegramDeliveryTranscript).toHaveLength(1);
-    expect(telegramDeliveryTranscript[0]?.html).toContain("5.1% below $1.00");
+    expect(transcript).toHaveLength(1);
+    expect(transcript[0]?.html).toContain("5.1% below $1.00");
 
     // 9.9% stays inside the same bucket: not alerted, but the snapshot baseline advances.
     vi.advanceTimersByTime(300_000);
@@ -1117,7 +1117,7 @@ describe("dispatchTelegramAlerts", () => {
       .prepare("UPDATE depeg_events SET peak_deviation_bps = ?, peak_price = ? WHERE stablecoin_id = ?")
       .run(990, 0.901, USDC);
     await dispatch(harness);
-    expect(telegramDeliveryTranscript).toHaveLength(1);
+    expect(transcript).toHaveLength(1);
 
     // 10.1% crosses the next bucket. 9.9% was observed but never sent to this
     // chat, so the message must not present it as the last alerted deviation.
@@ -1126,9 +1126,9 @@ describe("dispatchTelegramAlerts", () => {
       .prepare("UPDATE depeg_events SET peak_deviation_bps = ?, peak_price = ? WHERE stablecoin_id = ?")
       .run(1010, 0.899, USDC);
     await dispatch(harness);
-    expect(telegramDeliveryTranscript).toHaveLength(2);
-    expect(telegramDeliveryTranscript[1]?.html).toContain("depeg deepened to 10.1% below $1.00");
-    expect(telegramDeliveryTranscript[1]?.html).not.toContain("last alert");
+    expect(transcript).toHaveLength(2);
+    expect(transcript[1]?.html).toContain("depeg deepened to 10.1% below $1.00");
+    expect(transcript[1]?.html).not.toContain("last alert");
   });
 
   it("suppresses fresh global depeg alerts below the configured bps step", async () => {
@@ -1158,7 +1158,7 @@ describe("dispatchTelegramAlerts", () => {
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ eventsDetected: { depegTriggered: 1 }, messagesSent: 1, subscribersNotified: 1 });
-    expect(telegramDeliveryTranscript).toEqual([
+    expect(transcript).toEqual([
       expect.objectContaining({ chatId: "global-123", html: expect.stringContaining("2.6% below $1.00") }),
     ]);
   });
@@ -1362,7 +1362,7 @@ describe("dispatchTelegramAlerts", () => {
       .toEqual({ state: sent ? "done" : "planning" });
     expect(mockRunTelegramRollupStep).toHaveBeenCalledTimes(1);
     expect(mockRecordOutcome.mock.calls).toEqual(sent ? [[harness.db, CIRCUIT_SOURCE.TELEGRAM_API, true]] : []);
-    expect(telegramDeliveryTranscript).toEqual(sent ? [expect.objectContaining({ chatId: "12345" })] : []);
+    expect(transcript).toEqual(sent ? [expect.objectContaining({ chatId: "12345" })] : []);
   });
 
   it("seeds snapshots on first run", async () => {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComplianceRow, MicaComplianceRow } from "@/lib/compliance-model";
@@ -49,9 +50,9 @@ describe("ComplianceTable mounted folds", () => {
     renderTable("fold-mounted");
 
     expect(fixtures.loadDetail).not.toHaveBeenCalled();
-    expect(screen.getByText("Reviewed 2026-09-30")).toBeTruthy();
+    expectText("Reviewed 2026-09-30");
     expect(screen.getAllByText("Reserve disclosure").length).toBeGreaterThan(0);
-    expect(screen.getByText("Latest report period end 2026-09-30")).toBeTruthy();
+    expectText("Latest report period end 2026-09-30");
     const fold = document.getElementById("test-compliance-genius-fold-mounted-details");
     expect(fold?.hidden).toBe(true);
 
@@ -79,11 +80,11 @@ describe("ComplianceTable mounted folds", () => {
   it("leaves default-collapsed bands unmounted until the band is expanded", () => {
     renderTable("fold-band", { forceCollapsedBandsOpen: false });
 
-    expect(screen.queryByText("Fixture Dollar")).toBeNull();
-    expect(screen.queryByText("Reviewed 2026-09-30")).toBeNull();
+    expectNoText("Fixture Dollar");
+    expectNoText("Reviewed 2026-09-30");
     fireEvent.click(screen.getByRole("button", { name: /Unknown .*expand/ }));
-    expect(screen.getByText("Fixture Dollar")).toBeTruthy();
-    expect(screen.getByText("Reviewed 2026-09-30")).toBeTruthy();
+    expectText("Fixture Dollar");
+    expectText("Reviewed 2026-09-30");
     expect(fixtures.loadDetail).not.toHaveBeenCalled();
   });
 
@@ -105,7 +106,7 @@ describe("ComplianceTable mounted folds", () => {
   it("omits the fold control for MiCA rows without references", () => {
     renderMicaTable(micaRow({ references: [] }));
 
-    expect(screen.queryByRole("button", { name: /details for FEMT/ })).toBeNull();
+    expectNoRole("button", { name: /details for FEMT/ });
     expect(document.getElementById("test-mica-mica-fixture-emt-details")).toBeNull();
   });
 
@@ -133,37 +134,37 @@ describe("ComplianceTable lazy GENIUS evidence", () => {
     fixtures.loadDetail.mockReturnValue(promise);
     const table = renderTable("fold-evidence");
 
-    expect(screen.getByText("Fixture Issuer")).toBeTruthy();
-    expect(screen.getByText("OCC")).toBeTruthy();
+    expectText("Fixture Issuer");
+    expectText("OCC");
     expect(fixtures.loadDetail).not.toHaveBeenCalled();
     const expand = screen.getByRole("button", { name: "Expand details for FIX" });
     expect(expand.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(expand);
     expect(screen.getByRole("status").textContent).toBe("Loading evidence…");
-    expect(screen.getByText("Latest report period end 2026-09-30")).toBeTruthy();
+    expectText("Latest report period end 2026-09-30");
     expect(fixtures.loadDetail).toHaveBeenCalledExactlyOnceWith("fold-evidence");
     const collapse = screen.getByRole("button", { name: "Collapse details for FIX" });
     expect(collapse.getAttribute("aria-expanded")).toBe("true");
     expect(document.getElementById(collapse.getAttribute("aria-controls")!)).toBeTruthy();
 
     await act(async () => resolveDetail(detail));
-    expect(screen.getByText(detail.genius.notes)).toBeTruthy();
-    expect(screen.getByText(detail.genius.applicabilityBasis.summary)).toBeTruthy();
-    expect(screen.getByText(detail.genius.foreignExceptionEvidence.summary)).toBeTruthy();
-    expect(screen.getByText(detail.genius.negativeEvidenceReview.summary)).toBeTruthy();
-    expect(screen.getByText("OCC public releases")).toBeTruthy();
+    expectText(detail.genius.notes);
+    expectText(detail.genius.applicabilityBasis.summary);
+    expectText(detail.genius.foreignExceptionEvidence.summary);
+    expectText(detail.genius.negativeEvidenceReview.summary);
+    expectText("OCC public releases");
     // The summary review date stays the only date owner; the lazy evidence
     // contributes only its reviewer credit.
     expect(screen.getAllByText(/^Reviewed 20\d{2}-\d{2}-\d{2}$/)).toHaveLength(1);
-    expect(screen.getByText("Reviewed 2026-09-30")).toBeTruthy();
-    expect(screen.getByText("Reviewed by pharos")).toBeTruthy();
-    expect(screen.queryByText("Reviewed 2026-10-08")).toBeNull();
+    expectText("Reviewed 2026-09-30");
+    expectText("Reviewed by pharos");
+    expectNoText("Reviewed 2026-10-08");
     expect(screen.getAllByRole("link", { name: reference.label })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Applicability source" }).getAttribute("href")).toBe("https://example.com/basis");
-    expect(screen.getByRole("link", { name: "Foreign exception source" })).toBeTruthy();
+    expectRole("link", { name: "Foreign exception source" });
 
     fireEvent.click(collapse);
-    expect(screen.queryByText(detail.genius.notes)).toBeNull();
+    expectNoText(detail.genius.notes);
     fireEvent.click(screen.getByRole("button", { name: "Expand details for FIX" }));
     await screen.findByText(detail.genius.notes);
     table.unmount();
@@ -195,13 +196,13 @@ describe("ComplianceTable lazy GENIUS evidence", () => {
     renderTable("fold-retry");
     fireEvent.click(screen.getByRole("button", { name: "Expand details for FIX" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Evidence could not be loaded");
-    expect(screen.getByText("Fixture Issuer")).toBeTruthy();
-    expect(screen.getByText("Reviewed 2026-09-30")).toBeTruthy();
-    expect(screen.queryByText("Reviewed 2026-10-08")).toBeNull();
+    expectText("Fixture Issuer");
+    expectText("Reviewed 2026-09-30");
+    expectNoText("Reviewed 2026-10-08");
     fireEvent.click(screen.getByRole("button", { name: "Retry loading evidence" }));
     await screen.findByText(detail.genius.notes);
     expect(fixtures.loadDetail).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
   });
 });
 

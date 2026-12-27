@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 const { useCredentialLifecycleSummaryMock } = vi.hoisted(() => ({
@@ -39,9 +40,9 @@ describe("CredentialSummaryCard", () => {
 
     render(<CredentialSummaryCard />);
 
-    expect(screen.queryByText(/counts below are Unknown/)).toBeNull();
-    expect(screen.getByText(/counts below are the last successful load/)).toBeTruthy();
-    expect(screen.getByText("3")).toBeTruthy();
-    expect(screen.getByText("of 4 total keys")).toBeTruthy();
+    expectNoText(/counts below are Unknown/);
+    expectText(/counts below are the last successful load/);
+    expectText("3");
+    expectText("of 4 total keys");
   });
 });

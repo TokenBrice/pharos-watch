@@ -8,7 +8,7 @@ import * as exclusions from "../defillama-contract-quote-exclusions";
 import { drainMintBurnMaterializationDebt } from "../mint-burn-pipeline/materialization-debt";
 import {
   productionHistoricalMintPriceSourceLoader,
-  repairHistoricalMintBurnPrices,
+  repairHistoricalMintBurnPrices as repairPrices,
   resolveHistoricalMintPrice,
   type HistoricalMintPriceSourceLoader,
 } from "../mint-burn-historical-price-repair";
@@ -103,7 +103,7 @@ describe("historical mint/burn price repair", () => {
       .run(Math.floor(timestamp / DAY) * DAY, price, clock);
     const loader = availableLoader(1, timestamp - 60);
     const sourceLoader = { ...loader, loadCoinGecko: vi.fn(loader.loadCoinGecko) };
-    const result = await repairHistoricalMintBurnPrices(db, {
+    const result = await repairPrices(db, {
       dryRun: false, operatorRunId: "clock-repair", timeTravelBookmark: "clock-bookmark",
       sourceLoader, nowSec: assessedAtSec ?? timestamp + DAY,
     });
@@ -123,7 +123,7 @@ describe("historical mint/burn price repair", () => {
       (stablecoin_id, snapshot_date, circulating_usd, price, price_observed_at) VALUES ('usdc-circle', ?, 1000, 1, ?)`)
       .run(Math.floor(timestamp / DAY) * DAY - DAY, timestamp - DAY);
     const sourceLoader: HistoricalMintPriceSourceLoader = { loadCoinGecko: vi.fn(), loadDefiLlama: vi.fn() };
-    await repairHistoricalMintBurnPrices(db, {
+    await repairPrices(db, {
       dryRun: false, operatorRunId: "valid-clock", timeTravelBookmark: "valid-clock-bookmark",
       sourceLoader, nowSec: timestamp + DAY,
     });
@@ -222,7 +222,7 @@ describe("historical mint/burn price repair", () => {
     insertEvent(db, { id: "event-before-800", stablecoinId: "usdt-tether", timestamp: earlyTimestamp });
     insertEvent(db, { id: "event-after-800", stablecoinId: "usdt-tether", timestamp: lateTimestamp });
 
-    const result = await repairHistoricalMintBurnPrices(db, {
+    const result = await repairPrices(db, {
       dryRun: true,
       limit: 2,
       nowSec: lateDay + DAY,
@@ -290,7 +290,7 @@ describe("historical mint/burn price repair", () => {
         ('usdt-tether', 'ethereum', ${preservedHour}, 7, 3, 700, 300, 400);
     `);
 
-    const first = await repairHistoricalMintBurnPrices(db, {
+    const first = await repairPrices(db, {
       dryRun: false,
       operatorRunId: "repair-run-1",
       timeTravelBookmark: "bookmark-1",
@@ -356,7 +356,7 @@ describe("historical mint/burn price repair", () => {
       net_flow_usd: 400,
     });
 
-    const second = await repairHistoricalMintBurnPrices(db, {
+    const second = await repairPrices(db, {
       dryRun: false,
       operatorRunId: "repair-run-2",
       timeTravelBookmark: "bookmark-1",
@@ -390,7 +390,7 @@ describe("historical mint/burn price repair", () => {
       if (/\bRETURNING\b/i.test(sql)) throw new Error("backfill-d1-batch-requires-nonreturning-writes");
       return prepare(sql);
     }) as typeof db.prepare;
-    const result = await repairHistoricalMintBurnPrices(db, {
+    const result = await repairPrices(db, {
       dryRun: false,
       operatorRunId: "operator-run",
       timeTravelBookmark: "operator-bookmark",
@@ -426,7 +426,7 @@ describe("historical mint/burn price repair", () => {
       loadDefiLlama: vi.fn(),
     };
 
-    const result = await repairHistoricalMintBurnPrices(db, {
+    const result = await repairPrices(db, {
       dryRun: false,
       operatorRunId: "repair-resume",
       timeTravelBookmark: "bookmark-resume",
@@ -460,14 +460,14 @@ describe("historical mint/burn price repair", () => {
       dryRun: false, operatorRunId: "bounded-resume", timeTravelBookmark: "bounded-bookmark",
       nowSec: firstHour + 501 * 3600,
     };
-    const first = await repairHistoricalMintBurnPrices(db, options);
+    const first = await repairPrices(db, options);
     expect(first.aggregateCoinsRebuilt).toEqual(["usdt-tether"]);
     expect(first.backlog.pendingAggregate).toBe(1);
     expect(db.sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_hourly").get()).toEqual({ count: 500 });
     expect(db.sqlite.prepare("SELECT price_repair_status FROM mint_burn_events WHERE id = 'newer'").get())
       .toEqual({ price_repair_status: "pending_aggregate" });
     expect(db.sqlite.prepare("SELECT * FROM mint_burn_dirty_hours").all()).toEqual([]);
-    const second = await repairHistoricalMintBurnPrices(db, options);
+    const second = await repairPrices(db, options);
     expect(second.aggregateCoinsRebuilt).toEqual(["usdc-circle"]);
     expect(second.backlog.pendingAggregate).toBe(0);
     expect(db.sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_hourly").get()).toEqual({ count: 501 });
@@ -483,7 +483,7 @@ describe("historical mint/burn price repair", () => {
         throw new Error("interrupted repair");
       }
     } });
-    await expect(repairHistoricalMintBurnPrices(failingDb, {
+    await expect(repairPrices(failingDb, {
       dryRun: false, operatorRunId: "original-run", timeTravelBookmark: "original-bookmark",
       sourceLoader: availableLoader(1, timestamp), nowSec: timestamp + DAY,
     })).rejects.toThrow("interrupted repair");
@@ -515,7 +515,7 @@ describe("historical mint/burn price repair", () => {
       loadDefiLlama: async ({ source }) => ({ source, status: "empty", points: [] }),
     };
 
-    const result = await repairHistoricalMintBurnPrices(db, {
+    const result = await repairPrices(db, {
       dryRun: false,
       operatorRunId: "repair-irreducible",
       timeTravelBookmark: "bookmark-irreducible",
@@ -562,7 +562,7 @@ describe("historical mint/burn price repair", () => {
         : { source, status: "empty", points: [] },
     );
 
-    const result = await repairHistoricalMintBurnPrices(db, {
+    const result = await repairPrices(db, {
       dryRun: true,
       sourceLoader: { loadCoinGecko, loadDefiLlama },
       nowSec: timestamp + DAY,
@@ -578,7 +578,7 @@ describe("historical mint/burn price repair", () => {
     const db = makeSqliteD1();
     const timestamp = 1_800_000_000;
     insertEvent(db, { id: "event-3", stablecoinId: "usdt-tether", timestamp });
-    const result = await repairHistoricalMintBurnPrices(db, {
+    const result = await repairPrices(db, {
       dryRun: true,
       limit: 1,
       sourceLoader: availableLoader(1, timestamp),
@@ -612,7 +612,7 @@ describe("historical mint/burn price repair", () => {
     }
     const sourceLoader: HistoricalMintPriceSourceLoader = { loadCoinGecko: vi.fn(), loadDefiLlama: vi.fn() };
 
-    const result = await repairHistoricalMintBurnPrices(db, {
+    const result = await repairPrices(db, {
       dryRun: true, limit: 500, sourceLoader, nowSec: timestamp + DAY,
     });
 
@@ -646,7 +646,7 @@ describe("historical mint/burn price repair", () => {
       loadDefiLlama: async ({ source }) => ({ source, status: "unavailable", points: [], detail: "http-503" }),
     };
 
-    const retry = await repairHistoricalMintBurnPrices(db, {
+    const retry = await repairPrices(db, {
       dryRun: false, limit: 1, retryIrreducible: true,
       operatorRunId: "retry-run", timeTravelBookmark: "retry-bookmark",
       sourceLoader: transientlyUnavailableLoader, nowSec: eventTimestamp + DAY,
@@ -663,7 +663,7 @@ describe("historical mint/burn price repair", () => {
       price_repair_bookmark: "retry-bookmark",
       price_repair_reason: expect.stringContaining("event-day-source-temporarily-unavailable"),
     });
-    const next = await repairHistoricalMintBurnPrices(db, {
+    const next = await repairPrices(db, {
       dryRun: false, limit: 1, retryIrreducible: true,
       operatorRunId: "retry-run-2", timeTravelBookmark: "retry-bookmark-2",
       sourceLoader: transientlyUnavailableLoader, nowSec: eventTimestamp + DAY + 60,

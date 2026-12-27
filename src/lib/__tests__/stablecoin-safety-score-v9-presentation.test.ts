@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SafetyScoreV9CurrentCardSchema } from "@shared/types/safety-score-v9-public";
 import { makeV9Card, makeV9Pillars } from "@/test/fixtures/safety-score-v9";
-import { buildStablecoinSafetyScoreV9Presentation } from "@/lib/stablecoin-safety-score-v9-presentation";
+import { buildStablecoinSafetyScoreV9Presentation as buildPresentation } from "@/lib/stablecoin-safety-score-v9-presentation";
 import { buildSafetyScoreV9AccessRows } from "@/lib/stablecoin-safety-score-v9-presentation-access";
 import { buildSafetyScoreV9Attribution } from "@/lib/stablecoin-safety-score-v9-presentation-attribution";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
@@ -20,7 +20,7 @@ const PARTIAL_COST_GAP = {
 
 describe("stablecoin V9 safety presentation", () => {
   const parsedPillars = (card: SafetyScoreV9CurrentCard) =>
-    buildStablecoinSafetyScoreV9Presentation(SafetyScoreV9CurrentCardSchema.parse(card)).pillars;
+    buildPresentation(SafetyScoreV9CurrentCardSchema.parse(card)).pillars;
   function limitedBacking() {
     const card = makeV9Card();
     card.pillars.backing.evidenceLevel = "limited";
@@ -47,33 +47,33 @@ describe("stablecoin V9 safety presentation", () => {
     card.breakdowns!.backing.components[0].factors = [
       { componentKey: "assetQuality", score: 88, normalizedWeight: 1, effectiveScoringWeight: 1, cause: "U", causeGapRefs: [], scoringDisposition: "included" },
     ];
-    const children = buildStablecoinSafetyScoreV9Presentation(card).pillars[0].breakdown!.groups[0].rows[0].children;
+    const children = buildPresentation(card).pillars[0].breakdown!.groups[0].rows[0].children;
     expect(children).toContainEqual(expect.objectContaining({ key: "assetQuality", status: "Unresolved" }));
     expect(card.breakdowns!.backing.components[0].factors[0].cause).toBe("U");
   });
 
   it("explains limited score inputs without changing the visible evidence label or API key", () => {
     const card = limitedBacking();
-    const [backing, exit] = buildStablecoinSafetyScoreV9Presentation(card).pillars;
+    const [backing, exit] = buildPresentation(card).pillars;
     expect(backing.evidenceSummary).toBe("Evidence: limited · current");
     expect(backing.evidenceDescription).toBe("Evidence: limited — the pillar score relies on undisclosed or unresolved inputs.");
     expect(card.pillars.backing.evidenceLevel).toBe("limited");
     expect(exit.evidenceDescription).toBeNull();
     card.pillars.backing.aggregationDisposition = "excluded-a-b";
-    expect(buildStablecoinSafetyScoreV9Presentation(card).pillars[0].evidenceDescription).toBeNull();
+    expect(buildPresentation(card).pillars[0].evidenceDescription).toBeNull();
   });
 
   it("annotates a limited pillar the server lists as documentation-only", () => {
     const card = limitedBacking();
-    const [backing, , control] = buildStablecoinSafetyScoreV9Presentation(card, ["backing"]).pillars;
+    const [backing, , control] = buildPresentation(card, ["backing"]).pillars;
     expect(backing.evidenceSummary).toBe("Evidence: limited · current · documentation gaps only");
     expect(control.evidenceSummary).not.toContain("documentation gaps only");
   });
 
   it("keeps unlisted or absent documentation-only blocks as plain limited copy", () => {
     const card = limitedBacking();
-    expect(buildStablecoinSafetyScoreV9Presentation(card, ["control"]).pillars[0].evidenceSummary).toBe("Evidence: limited · current");
-    expect(buildStablecoinSafetyScoreV9Presentation(card).pillars[0].evidenceSummary).toBe("Evidence: limited · current");
+    expect(buildPresentation(card, ["control"]).pillars[0].evidenceSummary).toBe("Evidence: limited · current");
+    expect(buildPresentation(card).pillars[0].evidenceSummary).toBe("Evidence: limited · current");
   });
 
   it("keeps the existing partial-DEX suffix beside the documentation annotation", () => {
@@ -82,9 +82,9 @@ describe("stablecoin V9 safety presentation", () => {
     card.scoreTrace.evidenceResponsibility.summaries = card.scoreTrace.evidenceResponsibility.summaries.map(
       (s) => s.responsibility === "unresearched" ? { ...s, reasonCodes: ["incomplete-dex-route-coverage"] } : s,
     );
-    expect(buildStablecoinSafetyScoreV9Presentation(card).pillars[1].evidenceSummary)
+    expect(buildPresentation(card).pillars[1].evidenceSummary)
       .toBe("Evidence: limited (selected route) · current · partial DEX coverage");
-    expect(buildStablecoinSafetyScoreV9Presentation(card, ["exit"]).pillars[1].evidenceSummary)
+    expect(buildPresentation(card, ["exit"]).pillars[1].evidenceSummary)
       .toBe("Evidence: limited (selected route) · current · partial DEX coverage · documentation gaps only");
   });
 
@@ -138,11 +138,11 @@ describe("stablecoin V9 safety presentation", () => {
     const card = makeV9Card({ pillars: BREAKDOWN_PILLARS });
     card.breakdowns = breakdownsFixture();
     card.breakdowns.backing.components[0].key = "reserve:unclassified-residual";
-    expect(buildStablecoinSafetyScoreV9Presentation(card).pillars[0].breakdown!.groups[0].rows[0].label).toBe("No admitted reserve composition");
+    expect(buildPresentation(card).pillars[0].breakdown!.groups[0].rows[0].label).toBe("No admitted reserve composition");
   });
 
   it("keeps the three named pillars without recreating V8 dimensions", () => {
-    expect(buildStablecoinSafetyScoreV9Presentation(makeV9Card()).pillars.map((p) => p.label)).toEqual(["Backing", "Exit", "Economic Control"]);
+    expect(buildPresentation(makeV9Card()).pillars.map((p) => p.label)).toEqual(["Backing", "Exit", "Economic Control"]);
   });
 
   it("renders an undisclosed primary exit as an explicit row rather than dropping it", () => {
@@ -558,7 +558,7 @@ describe("resolveControlComponentRoles", () => {
     const roles = resolveControlComponentRoles(card)!;
     expect(roles.adjusted).toBe(true);
     expect(rolesByKey(card)).toEqual({ mint: "eligible", oracle: "eligible", "bridge:a": "diagnostic" });
-    const controlBreakdown = buildStablecoinSafetyScoreV9Presentation(card).pillars[2].breakdown!;
+    const controlBreakdown = buildPresentation(card).pillars[2].breakdown!;
     expect(controlBreakdown.adjustments).toEqual([
       { kind: "dependency-limit", label: "Parent dependency limit", scoreBefore: 80, scoreAfter: 65, delta: -15 },
     ]);

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // src/components/stablecoin-detail/__tests__/regulatory-standing-card.test.tsx
+import { expectText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { GeniusProfile, MicaProfile } from "@shared/types/stablecoin-meta-compliance-schemas";
@@ -101,7 +102,7 @@ describe("RegulatoryStandingCard", () => {
       expect(value.querySelector("svg")).toBeNull();
       for (const disclosure of ISSUER_DISCLOSURES) expect(value.textContent).not.toContain(disclosure.label);
     }
-    expect(screen.getByText("Issuer disclosures")).toBeTruthy();
+    expectText("Issuer disclosures");
     for (const disclosure of ISSUER_DISCLOSURES) expect(definition(disclosure.label).value).toBeTruthy();
   });
 
@@ -234,7 +235,7 @@ describe("RegulatoryStandingCard", () => {
     const factCount = view.regimes.reduce((sum, regime) => sum + regime.facts.length, 0);
     const expected = factCount + (view.reportNote ? 1 : 0) + (view.notes ? 1 : 0) + view.sources.length;
     expect(folds[0]!.querySelector("summary")?.textContent).toContain(`(${expected})`);
-    expect(screen.getByText(`Reviewed ${view.reviewedAt}`)).toBeTruthy();
+    expectText(`Reviewed ${view.reviewedAt}`);
   });
 
 });

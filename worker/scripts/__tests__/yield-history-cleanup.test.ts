@@ -11,7 +11,7 @@ import {
   createYieldHistoryCleanupArtifact,
   deleteCleanupRowsFromSqlite,
   loadCleanupRowsFromSqlite,
-  parseYieldHistoryCleanupCliOptions,
+  parseYieldHistoryCleanupCliOptions as parseOptions,
   parseYieldHistoryCleanupArtifact,
   restoreCleanupRowsToSqlite,
   runYieldHistoryCleanupCli,
@@ -234,7 +234,7 @@ describe("yield-history-cleanup", () => {
   });
 
   it("parses destructive mode through the shared guard with remote dry-run as the default", () => {
-    const options = parseYieldHistoryCleanupCliOptions(["--export", "cleanup.json", "--operator", "ops"]);
+    const options = parseOptions(["--export", "cleanup.json", "--operator", "ops"]);
 
     expect(options).toMatchObject({
       help: false,
@@ -253,7 +253,7 @@ describe("yield-history-cleanup", () => {
   });
 
   it("accepts the yield-history-cleanup confirmation token for live local D1 mode", () => {
-    const options = parseYieldHistoryCleanupCliOptions([
+    const options = parseOptions([
       "--local",
       "--execute",
       "--confirm",
@@ -272,7 +272,7 @@ describe("yield-history-cleanup", () => {
   });
 
   it("rejects live mode without the cleanup confirmation token", () => {
-    expect(() => parseYieldHistoryCleanupCliOptions(["--execute"])).toThrow(
+    expect(() => parseOptions(["--execute"])).toThrow(
       "live mutation requires --execute --confirm yield-history-cleanup",
     );
   });
@@ -338,7 +338,7 @@ describe("yield-history-cleanup", () => {
   });
 
   it("preserves sqlite restore exemption from live confirmation", () => {
-    const options = parseYieldHistoryCleanupCliOptions([
+    const options = parseOptions([
       "--sqlite",
       "test.sqlite",
       "--restore",
@@ -357,7 +357,7 @@ describe("yield-history-cleanup", () => {
 
   it("rejects value-taking cleanup flags when their value is missing", () => {
     expect(() =>
-      parseYieldHistoryCleanupCliOptions([
+      parseOptions([
         "--sqlite",
         "test.sqlite",
         "--restore",
@@ -367,29 +367,29 @@ describe("yield-history-cleanup", () => {
       ]),
     ).toThrow(/--restore[\s\S]*(?:ambiguous|missing)/);
 
-    expect(() => parseYieldHistoryCleanupCliOptions(["--sqlite", "--export"])).toThrow(
+    expect(() => parseOptions(["--sqlite", "--export"])).toThrow(
       /--sqlite[\s\S]*(?:ambiguous|missing)/,
     );
-    expect(() => parseYieldHistoryCleanupCliOptions(["--export="])).toThrow(
+    expect(() => parseOptions(["--export="])).toThrow(
       "--export requires a non-empty value",
     );
   });
 
   it("rejects unknown, duplicate, conflicting, and positional arguments", () => {
-    expect(() => parseYieldHistoryCleanupCliOptions(["--bogus"])).toThrow(/Unknown option/);
+    expect(() => parseOptions(["--bogus"])).toThrow(/Unknown option/);
     expect(() =>
-      parseYieldHistoryCleanupCliOptions(["--operator", "one", "--operator", "two"]),
+      parseOptions(["--operator", "one", "--operator", "two"]),
     ).toThrow(/may only be specified once/);
     expect(() =>
-      parseYieldHistoryCleanupCliOptions(["--arm-writer-pause", "--clear-writer-pause"]),
+      parseOptions(["--arm-writer-pause", "--clear-writer-pause"]),
     ).toThrow(/cannot be used together/);
     expect(() =>
-      parseYieldHistoryCleanupCliOptions(["--restore", "backup.json", "--export", "new.json"]),
+      parseOptions(["--restore", "backup.json", "--export", "new.json"]),
     ).toThrow(/cannot be used together/);
     expect(() =>
-      parseYieldHistoryCleanupCliOptions(["--sqlite", "test.sqlite", "--arm-writer-pause"]),
+      parseOptions(["--sqlite", "test.sqlite", "--arm-writer-pause"]),
     ).toThrow(/cannot be used together/);
-    expect(() => parseYieldHistoryCleanupCliOptions(["unexpected"])).toThrow(/Unexpected argument/);
+    expect(() => parseOptions(["unexpected"])).toThrow(/Unexpected argument/);
   });
 
   it("round-trips complete hourly and daily-only rows including observation clocks through delete and restore", () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { expectNoText, cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makePendingIncident } from "@/components/__tests__/depeg.test-support";
 import { DDR_TEST_META, makeDdrSourceRow, makeFrozenDdrV2Row } from "@/components/__tests__/depeg-resolver.test-support";
@@ -376,7 +376,7 @@ describe("DepegClient", () => {
       const banner = renderCapturedNotices(["stressSignals"]);
       advanceTime(0);
       expect(banner()).toBeNull();
-      expect(screen.queryByText(/oldest DEWS signal|Coverage caveats/)).toBeNull();
+      expectNoText(/oldest DEWS signal|Coverage caveats/);
       advanceTime(TWELVE_H - 2 * 3_600_000);
       expect(banner()).toBeNull();
       advanceTime(1);
@@ -398,7 +398,7 @@ describe("DepegClient", () => {
       const banner = renderCapturedNotices(["stressSignals"]);
       advanceTime(0);
       expect(banner()).toBeNull();
-      expect(screen.queryByText(/malformed DEWS|Coverage caveats/)).toBeNull();
+      expectNoText(/malformed DEWS|Coverage caveats/);
       expect(heroEl().dataset.footer).toBe("none");
       expect(heroEl().dataset.alerts).toBe("0");
     });

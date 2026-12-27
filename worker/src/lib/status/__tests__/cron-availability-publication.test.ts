@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
 import { CONDITIONALLY_ADMITTED_SCHEDULED_TASKS } from "@shared/lib/scheduled-runner-registry";
 import { loadCronHealth } from "../cron-health";
 import { loadProducerFreshnessFacts } from "../freshness-oracle";
 
 const NOW = 1_790_556_822;
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 interface Fixture {
   sqlite: DatabaseSync;

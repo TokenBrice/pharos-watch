@@ -7,7 +7,7 @@ import { createMockD1Preset } from "@shared/test-utils/mock-d1";
 import { makeMintBurnRow } from "../../test-helpers/__shared/fixtures";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleMintBurnEvents } from "../mint-burn-events";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { isGrandfatheredMintBurnConfig } from "../../lib/mint-burn-publication";
 import { ACTIVE_MINT_BURN_CONFIGS } from "../../lib/mint-burn-pipeline/flow-aggregate";
@@ -41,8 +41,7 @@ function oneEventDb(row = makeMintBurnRow()) {
   return mockD1([{ match: "COUNT", rows: [{ total: 1 }] }, { match: "mint_burn_events", rows: [row] }]);
 }
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function insertEvent(sqlite: ReturnType<typeof fixtures.open>["sqlite"], row: Record<string, string | number | null>) {
   const keys = Object.keys(row);

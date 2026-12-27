@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectText } from "@/test-utils/frontend";
+import { render } from "@testing-library/react";
+import { beforeEach, describe, it, vi } from "vitest";
 import { UsdsStatusCard } from "@/components/freezewatch/usds-status-card";
 
 const { useUsdsStatusMock } = vi.hoisted(() => ({
@@ -29,7 +30,7 @@ describe("UsdsStatusCard", () => {
 
     render(<UsdsStatusCard />);
 
-    expect(screen.getByText("Last checked unavailable")).toBeTruthy();
-    expect(screen.getByText("Not Detected")).toBeTruthy();
+    expectText("Last checked unavailable");
+    expectText("Not Detected");
   });
 });

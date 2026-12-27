@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
 import { handleBackfillBlacklistCurrentBalances } from "../backfill-blacklist-current-balances";
 import { getBlacklistConfigsForSymbolAndChain } from "../../../src/lib/blacklist-contracts";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import type * as BlacklistContractsModule from "../../../src/lib/blacklist-contracts";
 
 vi.mock("../../../src/lib/blacklist-contracts", async (importOriginal) => {
@@ -29,8 +29,7 @@ vi.mock("../../../src/lib/blacklist-contracts", async (importOriginal) => {
 });
 
 stubCryptoForAuth();
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 describe("handleBackfillBlacklistCurrentBalances", () => {
   it("isolates contracts, excludes ambiguous legacy rows, and selects the latest address state", async () => {

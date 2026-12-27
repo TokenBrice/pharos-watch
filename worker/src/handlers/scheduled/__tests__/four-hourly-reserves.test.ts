@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
-import { runFourHourlyReserveSyncSlot } from "../four-hourly-reserves";
+import { runFourHourlyReserveSyncSlot as runReserveSlot } from "../four-hourly-reserves";
 import type { ScheduledRuntimeContext } from "../context";
 import { makeScheduledRuntime } from "../../../test-helpers/scheduled-runtime.test-support";
 
@@ -67,9 +67,9 @@ import { ALERT_RESERVE_SOURCE_GENERATION } from "../../../lib/alert-reserve-sour
 import { SNAPSHOT_KEYS } from "../../../cron/telegram/sources/telegram-alert-snapshots";
 import { getReserveProducerPriority } from "../../../lib/reserve-producer-priority";
 import {
-  finishLiveReserveCheckpoint,
+  finishLiveReserveCheckpoint as finishCheckpoint,
   continueLiveReserveCheckpoint,
-  loadLiveReserveCheckpoint,
+  loadLiveReserveCheckpoint as loadCheckpoint,
   releaseUnstartedLiveReserveRecoveryClaim,
   setLiveReserveCheckpointChildDisposition,
   type ScheduledRecoveryCheckpoint,
@@ -88,7 +88,7 @@ const mockSlotCoTenancy = () => vi.mocked(getReserveProducerPriority).mockResolv
   slotStartedAt: 900, observedAt: 1000, lookaheadSec: 1440, condition: "same-role-slot-running",
 });
 
-const expectCheckpointFinished = (attemptNo: number) => expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(
+const expectCheckpointFinished = (attemptNo: number) => expect(finishCheckpoint).toHaveBeenCalledWith(
   expect.anything(), expect.objectContaining({ attemptNo }), { state: "completed", error: null }, expect.anything(),
 );
 const childWrites = () => vi.mocked(setLiveReserveCheckpointChildDisposition).mock.calls.map((call) => call.slice(2, 4));
@@ -113,7 +113,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     vi.mocked(computeReserveCompositionOverview).mockResolvedValue({
       ...emptyReserveCompositionOverview(),
     });
-    vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(recoveryCheckpoint());
+    vi.mocked(loadCheckpoint).mockResolvedValue(recoveryCheckpoint());
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     runLeasedCron = vi.fn(
@@ -164,7 +164,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     "clips continuation plus finalization to the inherited %sms allowance", async (remainingMs, expectedRunBudgetMs) => {
       const initial = buildRuntime(recoveryCheckpoint());
       const runtime = { ...initial, deadline: { ...initial.deadline, remainingMs: () => remainingMs } };
-      await runFourHourlyReserveSyncSlot(runtime);
+      await runReserveSlot(runtime);
       expect(syncLiveReserves).toHaveBeenCalledWith(
         runtime.db, expect.any(AbortSignal), expect.anything(), expect.any(Function),
         expect.objectContaining({
@@ -178,13 +178,13 @@ describe("runFourHourlyReserveSyncSlot", () => {
 
   it("defers a direct checkpoint replay beside a same-role graph slot", async () => {
     mockSlotCoTenancy();
-    const result = await runFourHourlyReserveSyncSlot(buildRuntime(recoveryCheckpoint()));
+    const result = await runReserveSlot(buildRuntime(recoveryCheckpoint()));
     expect(result.reserveTailSettled).toBeUndefined();
     expect(result).toMatchObject({ jobsErrored: 0, jobsDegraded: 0, jobsNeutralSkipped: 4 });
     expect(syncLiveReserves).not.toHaveBeenCalled();
     expect(syncRedemptionBackstops).not.toHaveBeenCalled();
     expect(syncKinesisSupply).not.toHaveBeenCalled();
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
     expect(logSkippedCronRun).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       status: "skipped_neutral", reason: "same-role-slot-co-tenancy",
     }));
@@ -204,7 +204,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
         return { disposition };
       });
       let settled = false;
-      const pending = runFourHourlyReserveSyncSlot(buildRuntime(recoveryCheckpoint())).then((summary) => {
+      const pending = runReserveSlot(buildRuntime(recoveryCheckpoint())).then((summary) => {
         settled = true;
         return summary;
       });
@@ -223,7 +223,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
       expect(syncRedemptionBackstops).not.toHaveBeenCalled();
       expect(syncKinesisSupply).not.toHaveBeenCalled();
       expect(setLiveReserveCheckpointChildDisposition).not.toHaveBeenCalled();
-      expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+      expect(finishCheckpoint).not.toHaveBeenCalled();
     },
   );
 
@@ -231,14 +231,14 @@ describe("runFourHourlyReserveSyncSlot", () => {
     mockSlotCoTenancy();
     const runtime = buildRuntime(recoveryCheckpoint());
     runtime.invocationId = invocationId;
-    const result = await runFourHourlyReserveSyncSlot(runtime);
+    const result = await runReserveSlot(runtime);
     expect(result).toMatchObject({ jobsNeutralSkipped: 4 });
     expect(releaseUnstartedLiveReserveRecoveryClaim).not.toHaveBeenCalled();
     expect(logSkippedCronRun).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       metadata: expect.objectContaining({ recoveryClaimRelease: { disposition: "not-owned" } }),
     }));
     expect(setLiveReserveCheckpointChildDisposition).not.toHaveBeenCalled();
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
   });
 
   it("keeps recovery's two-connection head separate from independent Kinesis I/O", async () => {
@@ -264,7 +264,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
       active--;
       return { status: "ok" };
     });
-    const pending = runFourHourlyReserveSyncSlot(buildRuntime(recoveryCheckpoint()));
+    const pending = runReserveSlot(buildRuntime(recoveryCheckpoint()));
     try {
       await started;
       expect(syncKinesisSupply).not.toHaveBeenCalled();
@@ -278,11 +278,11 @@ describe("runFourHourlyReserveSyncSlot", () => {
 
   it("defers redemption and the sentinel after a reserve failure without masking the error", async () => {
     vi.mocked(syncLiveReserves).mockRejectedValue(new Error("sync blew up"));
-    vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue({
+    vi.mocked(loadCheckpoint).mockResolvedValue({
       ...recoveryCheckpoint(), nextItemKey: "unfinished-coin", itemsDone: 0, itemsTotal: 20,
     });
 
-    await expect(runFourHourlyReserveSyncSlot(buildRuntime())).resolves.toMatchObject({
+    await expect(runReserveSlot(buildRuntime())).resolves.toMatchObject({
       jobsErrored: 1,
       jobsSkipped: 0, jobsNeutralSkipped: 2,
     });
@@ -306,7 +306,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     expect(ranJobs().sort()).toEqual([
       "sync-kinesis-supply", "sync-live-reserves",
     ]);
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
     const errorLine = errorSpy.mock.calls
       .map((call: readonly unknown[]) => call[0])
       .find((value: unknown): value is string => typeof value === "string" && value.includes("Live reserves sync failed"));
@@ -325,13 +325,13 @@ describe("runFourHourlyReserveSyncSlot", () => {
     async (code) => {
       for (const error of [null, code]) {
         const cp = { ...recoveryCheckpoint(), itemsDone: 1, itemsTotal: 1, error };
-        vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(cp);
+        vi.mocked(loadCheckpoint).mockResolvedValue(cp);
         vi.mocked(syncLiveReserves).mockRejectedValueOnce(Object.assign(Error("seal interrupted"), { code }));
-        expect((await runFourHourlyReserveSyncSlot(buildRuntime(cp))).reserveContinuation).toBeUndefined();
-        if (!error) expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+        expect((await runReserveSlot(buildRuntime(cp))).reserveContinuation).toBeUndefined();
+        if (!error) expect(finishCheckpoint).not.toHaveBeenCalled();
       }
       expect(continueLiveReserveCheckpoint).toHaveBeenCalledTimes(1);
-      expect(finishLiveReserveCheckpoint).toHaveBeenCalledTimes(1);
+      expect(finishCheckpoint).toHaveBeenCalledTimes(1);
       expect(syncRedemptionBackstops).not.toHaveBeenCalled();
     },
   );
@@ -340,12 +340,12 @@ describe("runFourHourlyReserveSyncSlot", () => {
     const exhaustedCheckpoint = {
       ...recoveryCheckpoint({}, 2), nextItemKey: null, itemsDone: 20, itemsTotal: 20,
     };
-    vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(exhaustedCheckpoint);
+    vi.mocked(loadCheckpoint).mockResolvedValue(exhaustedCheckpoint);
     vi.mocked(syncLiveReserves).mockResolvedValue({
       status: "error", error: "all reserve adapters failed",
     });
 
-    const summary = await runFourHourlyReserveSyncSlot(buildRuntime(exhaustedCheckpoint));
+    const summary = await runReserveSlot(buildRuntime(exhaustedCheckpoint));
 
     expect(summary.reserveTailSettled).toBeUndefined();
     expect(summary).toMatchObject({ jobsErrored: 1, jobsSkipped: 0, jobsNeutralSkipped: 2 });
@@ -355,7 +355,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     expect(syncRedemptionBackstops).not.toHaveBeenCalled();
     expect(syncKinesisSupply).toHaveBeenCalledTimes(1);
     expect(checkCollateralDrift).not.toHaveBeenCalled();
-    expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(
+    expect(finishCheckpoint).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ attemptNo: 2 }),
       {
@@ -367,13 +367,13 @@ describe("runFourHourlyReserveSyncSlot", () => {
   it("does not let a redemption failure block Kinesis or the reserve watchdog", async () => {
     vi.mocked(syncRedemptionBackstops).mockRejectedValue(new Error("rb blew up"));
 
-    const errored = await runFourHourlyReserveSyncSlot(tailRuntime());
+    const errored = await runReserveSlot(tailRuntime());
     expect(errored).toMatchObject({ jobsRun: 2, jobsErrored: 1, jobsSkipped: 0 });
     expect(errored.reserveTailSettled).toBeUndefined();
 
     expect(syncKinesisSupply).toHaveBeenCalledTimes(1);
     expect(checkCollateralDrift).toHaveBeenCalledTimes(1);
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
     const errorLine = errorSpy.mock.calls
       .map((call: readonly unknown[]) => call[0])
       .find((value: unknown): value is string => typeof value === "string" && value.includes("Redemption backstops sync failed"));
@@ -390,7 +390,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
   it("swallows drift check errors and logs them", async () => {
     vi.mocked(checkCollateralDrift).mockRejectedValue(new Error("drift blew up"));
 
-    await expect(runFourHourlyReserveSyncSlot(tailRuntime())).resolves.toMatchObject({
+    await expect(runReserveSlot(tailRuntime())).resolves.toMatchObject({
       jobsRun: 2, jobsErrored: 0, jobsDegraded: 1, jobsSkipped: 0,
     });
     expect(errorSpy).toHaveBeenCalledWith(
@@ -402,7 +402,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
   it("surfaces a checkpoint-read failure as named watchdog degradation without failing sibling work", async () => {
     vi.mocked(computeReserveCompositionOverview).mockRejectedValue(new Error("checkpoint-read-failed"));
 
-    const summary = await runFourHourlyReserveSyncSlot(tailRuntime());
+    const summary = await runReserveSlot(tailRuntime());
     expect(summary).toMatchObject({ jobsRun: 2, jobsErrored: 0, jobsDegraded: 1, jobsSkipped: 0 });
     expect(summary.jobs).toContainEqual(expect.objectContaining({
       job: "cron-sentinel", status: "degraded", reason: "reserve-post-sync:reserve-post-sync:degraded",
@@ -442,7 +442,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     }) as never);
 
     releaseSync();
-    const summary = await runFourHourlyReserveSyncSlot(buildRuntime(recoveryCheckpoint()));
+    const summary = await runReserveSlot(buildRuntime(recoveryCheckpoint()));
     expect(summary).toMatchObject({ jobsErrored: 0, jobsSkipped: 0, jobsNeutralSkipped: 2 });
     expect(summary.reserveTailSettled).toBeUndefined();
 
@@ -451,7 +451,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
       vi.mocked(setCache).mock.calls.some(([, key]) => key === SNAPSHOT_KEYS.reserve),
     ).toBe(false);
     expect(continueLiveReserveCheckpoint).toHaveBeenCalledTimes(1);
-    expect((await runFourHourlyReserveSyncSlot(tailRuntime())).reserveTailSettled).toBe(true);
+    expect((await runReserveSlot(tailRuntime())).reserveTailSettled).toBe(true);
     expect(order).toEqual(["producer:start", "producer:end", "watchdog:drift-read"]);
   });
 
@@ -467,10 +467,10 @@ describe("runFourHourlyReserveSyncSlot", () => {
 
     const runtime = contendedJob === "sync-live-reserves" || contendedJob === "sync-kinesis-supply"
       ? buildRuntime(recoveryCheckpoint()) : tailRuntime();
-    const summary = await runFourHourlyReserveSyncSlot(runtime);
+    const summary = await runReserveSlot(runtime);
 
     expect(summary.jobsSkipped).toBeGreaterThan(0);
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
     expect(childWrites()).not.toContainEqual([contendedJob, "completed"]);
     const expectedJobsThroughContention = {
       // Consumers cannot observe a partial reserve generation.
@@ -495,17 +495,17 @@ describe("runFourHourlyReserveSyncSlot", () => {
     runLeasedCron.mockImplementation(async (job: string, fn: Job) =>
       job === "sync-redemption-backstops" && contended ? { status: "skipped_locked" }
         : fn(new AbortController().signal, async () => {}));
-    const firstSummary = await runFourHourlyReserveSyncSlot(tailRuntime());
+    const firstSummary = await runReserveSlot(tailRuntime());
     expect(firstSummary.jobsSkipped).toBe(contended ? 1 : 0);
     expect(firstSummary.jobsErrored).toBe(contended ? 0 : 1);
     expect(checkCollateralDrift).toHaveBeenCalledTimes(1);
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
     contended = false;
     runLeasedCron.mockClear();
-    vi.mocked(finishLiveReserveCheckpoint).mockClear();
+    vi.mocked(finishCheckpoint).mockClear();
     const successor = recoveryCheckpoint({ ...completedChildren, "sync-redemption-backstops": "not_started" }, 3);
-    vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(successor);
-    const retrySummary = await runFourHourlyReserveSyncSlot(buildRuntime(successor));
+    vi.mocked(loadCheckpoint).mockResolvedValue(successor);
+    const retrySummary = await runReserveSlot(buildRuntime(successor));
     expect(retrySummary).toMatchObject({ jobsErrored: 0, jobsSkipped: 0 });
     expect(ranJobs()).toEqual(["sync-redemption-backstops"]);
     expect(checkCollateralDrift).toHaveBeenCalledTimes(1);
@@ -515,20 +515,20 @@ describe("runFourHourlyReserveSyncSlot", () => {
   it("retires the failed sentinel checkpoint after duration recovers", async () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(999_000);
     const checkpoint = recoveryCheckpoint({ ...completedChildren, "cron-sentinel": "failed" });
-    vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(checkpoint);
+    vi.mocked(loadCheckpoint).mockResolvedValue(checkpoint);
     sentinelSourceStates.set("cron-sentinel:source:duration", {
       updatedAt: 100, value: JSON.stringify({ status: "error", itemCount: 0, error: "D1 overloaded" }),
     });
     try {
-      const failed = await runFourHourlyReserveSyncSlot(buildRuntime(checkpoint));
+      const failed = await runReserveSlot(buildRuntime(checkpoint));
       expect(failed.jobs).toContainEqual(expect.objectContaining({ job: "cron-sentinel", reason: "reserve-post-sync:duration:error" }));
-      expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+      expect(finishCheckpoint).not.toHaveBeenCalled();
       expect(continueLiveReserveCheckpoint).toHaveBeenCalledTimes(1);
       clock.mockReturnValue(1_000_000);
       runLeasedCron.mockClear();
-      expect(await runFourHourlyReserveSyncSlot(buildRuntime(checkpoint))).toMatchObject({ jobsErrored: 0, jobsSkipped: 0 });
+      expect(await runReserveSlot(buildRuntime(checkpoint))).toMatchObject({ jobsErrored: 0, jobsSkipped: 0 });
       expect(ranJobs()).toEqual(["cron-sentinel"]);
-      expect(finishLiveReserveCheckpoint).toHaveBeenCalledWith(expect.anything(), expect.anything(), { state: "completed", error: null }, expect.anything());
+      expect(finishCheckpoint).toHaveBeenCalledWith(expect.anything(), expect.anything(), { state: "completed", error: null }, expect.anything());
       expect(JSON.parse(sentinelSourceStates.get("cron-sentinel:source:duration")!.value).status).toBe("ok");
     } finally { clock.mockRestore(); }
   });
@@ -536,11 +536,11 @@ describe("runFourHourlyReserveSyncSlot", () => {
   it("resets a child to not_started when its body reports a lease skip", async () => {
     vi.mocked(syncKinesisSupply).mockResolvedValue({ status: "skipped_locked" } as never);
 
-    const summary = await runFourHourlyReserveSyncSlot(buildRuntime(recoveryCheckpoint()));
+    const summary = await runReserveSlot(buildRuntime(recoveryCheckpoint()));
 
     expect(summary.jobsSkipped).toBe(1);
     expect(childWrites()).toContainEqual(["sync-kinesis-supply", "not_started"]);
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
   });
 
   it("publishes a timestamped recovering reserve source after a missing producer generation", async () => {
@@ -551,7 +551,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     } as never);
     vi.mocked(getCache).mockResolvedValue(null);
 
-    await runFourHourlyReserveSyncSlot(tailRuntime());
+    await runReserveSlot(tailRuntime());
 
     expect(getCache).toHaveBeenCalledWith(expect.anything(), SNAPSHOT_KEYS.reserve);
     const reserveWrite = vi.mocked(setCache).mock.calls.find(([, key]) => key === SNAPSHOT_KEYS.reserve);
@@ -569,7 +569,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     const partialCheckpoint = {
       ...recoveryCheckpoint({}, 2), nextItemKey: "deferred-coin", itemsDone: 10, itemsTotal: 20,
     };
-    vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(partialCheckpoint);
+    vi.mocked(loadCheckpoint).mockResolvedValue(partialCheckpoint);
     vi.mocked(syncLiveReserves).mockResolvedValue({
       status: "ok",
       metadata: JSON.stringify({
@@ -577,7 +577,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
       }),
     });
 
-    const firstSummary = await runFourHourlyReserveSyncSlot(buildRuntime(recoveryCheckpoint({}, 2)));
+    const firstSummary = await runReserveSlot(buildRuntime(recoveryCheckpoint({}, 2)));
 
     expect(firstSummary.jobsDegraded).toBe(0);
     expect(ranJobs().sort()).toEqual([
@@ -585,7 +585,7 @@ describe("runFourHourlyReserveSyncSlot", () => {
     ]);
     expect(checkCollateralDrift).not.toHaveBeenCalled();
     expect(childWrites()).toContainEqual(["sync-live-reserves", "continuation_pending"]);
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
 
     const exhaustedCheckpoint = {
       ...recoveryCheckpoint(
@@ -593,12 +593,12 @@ describe("runFourHourlyReserveSyncSlot", () => {
         3,
       ), nextItemKey: null, itemsDone: 20, itemsTotal: 20,
     };
-    vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(exhaustedCheckpoint);
+    vi.mocked(loadCheckpoint).mockResolvedValue(exhaustedCheckpoint);
     vi.mocked(syncLiveReserves).mockResolvedValue({ status: "ok" });
-    vi.mocked(finishLiveReserveCheckpoint).mockClear();
+    vi.mocked(finishCheckpoint).mockClear();
     runLeasedCron.mockClear();
 
-    const retrySummary = await runFourHourlyReserveSyncSlot(buildRuntime(exhaustedCheckpoint));
+    const retrySummary = await runReserveSlot(buildRuntime(exhaustedCheckpoint));
 
     expect(retrySummary.jobsErrored).toBe(0);
     expect(ranJobs().sort()).toEqual([
@@ -617,13 +617,13 @@ describe("runFourHourlyReserveSyncSlot", () => {
     const exhaustedCheckpoint = {
       ...legacyCheckpoint, nextItemKey: null, itemsDone: 20,
     };
-    vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(exhaustedCheckpoint);
+    vi.mocked(loadCheckpoint).mockResolvedValue(exhaustedCheckpoint);
     vi.mocked(syncLiveReserves).mockResolvedValue({ status: "ok" });
 
-    await runFourHourlyReserveSyncSlot(buildRuntime(legacyCheckpoint));
+    await runReserveSlot(buildRuntime(legacyCheckpoint));
 
     expect(ranJobs()).toEqual(["sync-live-reserves"]);
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
     expect(continueLiveReserveCheckpoint).toHaveBeenCalledTimes(1);
   });
 
@@ -634,9 +634,9 @@ describe("runFourHourlyReserveSyncSlot", () => {
         2,
       ), nextItemKey: null, itemsDone: 20, itemsTotal: 20,
     };
-    vi.mocked(loadLiveReserveCheckpoint).mockResolvedValue(legacyCheckpoint);
+    vi.mocked(loadCheckpoint).mockResolvedValue(legacyCheckpoint);
 
-    await runFourHourlyReserveSyncSlot(buildRuntime(legacyCheckpoint));
+    await runReserveSlot(buildRuntime(legacyCheckpoint));
 
     expect(ranJobs()).toEqual(["sync-redemption-backstops"]);
     expect(checkCollateralDrift).not.toHaveBeenCalled();
@@ -648,11 +648,11 @@ describe("runFourHourlyReserveSyncSlot", () => {
       ...recoveryCheckpoint({}, 2), nextItemKey: null, itemsDone: 20, itemsTotal: 20,
     };
     const orchestrationError = new Error("checkpoint reload unavailable");
-    vi.mocked(loadLiveReserveCheckpoint)
+    vi.mocked(loadCheckpoint)
       .mockResolvedValueOnce(exhaustedCheckpoint)
       .mockRejectedValueOnce(orchestrationError);
 
-    await expect(runFourHourlyReserveSyncSlot(buildRuntime(exhaustedCheckpoint))).rejects.toBe(orchestrationError);
+    await expect(runReserveSlot(buildRuntime(exhaustedCheckpoint))).rejects.toBe(orchestrationError);
 
     // Reserve consumers wait for the producer.
     expect(ranJobs().sort()).toEqual([
@@ -660,6 +660,6 @@ describe("runFourHourlyReserveSyncSlot", () => {
     ]);
     expect(syncRedemptionBackstops).not.toHaveBeenCalled();
     expect(syncKinesisSupply).toHaveBeenCalledTimes(1);
-    expect(finishLiveReserveCheckpoint).not.toHaveBeenCalled();
+    expect(finishCheckpoint).not.toHaveBeenCalled();
   });
 });

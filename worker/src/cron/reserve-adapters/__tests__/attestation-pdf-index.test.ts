@@ -3,7 +3,7 @@ import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-sup
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { computeLiveReserveConfigFingerprint, parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
+import { computeLiveReserveConfigFingerprint, parseLiveReserveAdapterParams as parseParams } from "@shared/lib/live-reserve-adapters";
 import jltxx from "@shared/data/stablecoins/coins/jltxx-jpmorgan.json";
 import wars from "@shared/data/stablecoins/coins/wars-argentine-peso.json";
 import wbrl from "@shared/data/stablecoins/coins/wbrl-ripio.json";
@@ -16,7 +16,7 @@ import zaru from "@shared/data/stablecoins/coins/zaru-blocktower.json";
 import zaruBook from "@shared/data/stablecoins/domains/reserves/zaru-blocktower.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  adaptAttestationPdfIndex,
+  adaptAttestationPdfIndex as adaptIndex,
   fetchAttestationPdfIndexReserves,
   type AttestationPdfIndexParams,
 } from "../attestation-pdf-index";
@@ -60,7 +60,7 @@ describe("adaptAttestationPdfIndex", () => {
   });
 
   it.each([0, 0.5, 2])("retains raw percentage drift %s without repairing configured slices", (drift) => {
-    const result = adaptAttestationPdfIndex('<a href="/reports/2026-08-31-attestation.pdf">August report</a>', {
+    const result = adaptIndex('<a href="/reports/2026-08-31-attestation.pdf">August report</a>', {
       slices: [{ name: "Cash", pct: 80 + drift, risk: "low" }, { name: "Fund", pct: 20, risk: "low" }],
     });
     expect(result.metadata?.diag?.rawSumDeviation).toBe(drift);
@@ -68,37 +68,37 @@ describe("adaptAttestationPdfIndex", () => {
   });
 
   it("rejects raw configured-slice drift above the existing two-point boundary", () => {
-    expect(() => adaptAttestationPdfIndex('<a href="/2026-08-31-report.pdf">Report</a>', {
+    expect(() => adaptIndex('<a href="/2026-08-31-report.pdf">Report</a>', {
       slices: [{ name: "Cash", pct: 82.01, risk: "low" }, { name: "Fund", pct: 20, risk: "low" }],
     })).toThrow("reserve percentages sum");
   });
 
   it.each(["2026-09-12-report.pdf", "USDU Examination Report - SEP 26 SIGNED.pdf"])("withholds freshness for unreviewed %s", (filename) => {
     const url = "https://issuer.example/reports/reviewed-report.pdf";
-    const params = parseLiveReserveAdapterParams("attestation-pdf-index", {
+    const params = parseParams("attestation-pdf-index", {
       ...CONFIGURED_PARAMS,
       linkMatch: "report", reviewedReport: { url, balanceDate: "2026-08-01" },
     });
-    const result = adaptAttestationPdfIndex(`<a href="${url}">August report</a>`, params);
+    const result = adaptIndex(`<a href="${url}">August report</a>`, params);
     expect(result.metadata).toMatchObject({
       sourceTimestamp: Date.UTC(2026, 7, 1) / 1000,
       reportBalanceDate: "2026-08-01",
       freshnessMode: "verified",
     });
-    const newer = adaptAttestationPdfIndex(
+    const newer = adaptIndex(
       `<a href="https://issuer.example/reports/${filename}">Report</a><a href="${url}">Report</a>`,
       params,
     );
     expect(newer.metadata?.sourceTimestamp).toBeUndefined();
     expect(newer.metadata?.freshnessMode).toBe("unverified");
     expectAdapterWarning(newer, "attestation-report-basis-unreviewed", "degraded");
-    expect(() => parseLiveReserveAdapterParams("attestation-pdf-index", {
+    expect(() => parseParams("attestation-pdf-index", {
       ...params, reviewedReport: { url, balanceDate: "2026-02-30" },
     })).toThrow();
   });
 
   it("parses Solomon's GitHub attestation index", () => {
-    const result = adaptAttestationPdfIndex(`
+    const result = adaptIndex(`
       <a href="/SolomonLabs/attestations/blob/main/ceffu/2026/2026-03-01.pdf">2026-03-01.pdf</a>
       <a href="/SolomonLabs/attestations/blob/main/ceffu/2026/2026-04-01.pdf">2026-04-01.pdf</a>
     `, CONFIGURED_PARAMS, {
@@ -118,7 +118,7 @@ describe("adaptAttestationPdfIndex", () => {
       <a href="/reports/2025-12-31-attestation.pdf">December 2025 attestation</a>
     `;
 
-    const result = adaptAttestationPdfIndex(html, CONFIGURED_PARAMS, {
+    const result = adaptIndex(html, CONFIGURED_PARAMS, {
       indexUrl: "https://issuer.example/transparency/",
     });
 
@@ -164,7 +164,7 @@ describe("adaptAttestationPdfIndex", () => {
       },
     ];
 
-    const result = adaptAttestationPdfIndex(
+    const result = adaptIndex(
       '<a href="/reports/2026-02-28-attestation.pdf">February report</a>',
       { slices },
     );
@@ -268,7 +268,7 @@ describe("adaptAttestationPdfIndex", () => {
       },
     ],
   ] as const)("%s", (_name, html, expectedMetadata) => {
-    const result = adaptAttestationPdfIndex(html, CONFIGURED_PARAMS);
+    const result = adaptIndex(html, CONFIGURED_PARAMS);
     expect(result.metadata).toMatchObject(expectedMetadata);
   });
 
@@ -279,7 +279,7 @@ describe("adaptAttestationPdfIndex", () => {
       </a>
     `;
 
-    const result = adaptAttestationPdfIndex(html, CONFIGURED_PARAMS, {
+    const result = adaptIndex(html, CONFIGURED_PARAMS, {
       indexUrl: "https://issuer.example/transparency/index.html",
     });
 
@@ -299,7 +299,7 @@ describe("adaptAttestationPdfIndex", () => {
   const ripioCases = [wars, wbrl, wcop, wmxn].flatMap((coin) => [true, false].map((june) => ({ coin, id: coin.id, june })));
   it.each(ripioCases)("reads $id's balance date (June: $june)", ({ coin, june }) => {
     const config = coin.liveReservesConfig as LiveReservesConfig;
-    const params = parseLiveReserveAdapterParams("attestation-pdf-index", config.params);
+    const params = parseParams("attestation-pdf-index", config.params);
     if (june) {
       params.reviewedReport = {
         url: `https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20w${coin.symbol.slice(1)}%2006.30.2026%20Certification%20vf.pdf?hsLang=en`,
@@ -311,7 +311,7 @@ describe("adaptAttestationPdfIndex", () => {
     const report = params.reviewedReport!;
     const sourceTimestamp = Date.parse(report.balanceDate) / 1000;
     expect(report.url).toMatch(/\d{2}\.\d{2}\.\d{4}/);
-    const result = adaptAttestationPdfIndex(june ? ripioJune.html : ripioSeptember, params, {
+    const result = adaptIndex(june ? ripioJune.html : ripioSeptember, params, {
       indexUrl: june ? ripioJune.sourceUrl : coin.liveReservesConfig.inputs.primary.url,
     });
     expect(result.metadata).toMatchObject({
@@ -338,8 +338,8 @@ describe("adaptAttestationPdfIndex", () => {
     const { params, scoring } = zaru.liveReservesConfig;
     const report = zaru.proofOfReserves.latestReport;
     const url = report.sources.find((s) => s.url.endsWith(".pdf"))!.url;
-    const result = adaptAttestationPdfIndex(
-      `<a href="${url}">Proof of Reserves Report</a>`, parseLiveReserveAdapterParams("attestation-pdf-index", params),
+    const result = adaptIndex(
+      `<a href="${url}">Proof of Reserves Report</a>`, parseParams("attestation-pdf-index", params),
     );
     expect(result.metadata).toMatchObject({ reportBalanceDate: report.periodEnd, reportPdfUrl: url, freshnessMode: "verified" });
     expect(result.slices).toEqual([...zaruBook.reserves].sort((a, b) => b.pct - a.pct));
@@ -348,10 +348,10 @@ describe("adaptAttestationPdfIndex", () => {
 
   it("keeps USDU's reviewed reserve clock without fabricated redemption", () => {
     const config = usdu.liveReservesConfig as LiveReservesConfig;
-    const params = parseLiveReserveAdapterParams("attestation-pdf-index", config.params);
+    const params = parseParams("attestation-pdf-index", config.params);
     const report = params.reviewedReport!;
     const sep26 = "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6ae352f067821aadfb307fb9_Final%20USDU%20Examination%20Report%20-%20SEP%2026%20SIGNED.pdf";
-    const result = adaptAttestationPdfIndex(
+    const result = adaptIndex(
       `<a href="/August-2026-USDU-Examination-Report.pdf">Report</a><a href="${sep26}">Download</a><a href="${report.url}">Download</a>`,
       params,
     );
@@ -370,9 +370,9 @@ describe("adaptAttestationPdfIndex", () => {
   });
 
   it("binds Supercoin's underscore-delimited October snapshot without using its signing date", () => {
-    const params = parseLiveReserveAdapterParams("attestation-pdf-index", zarsc.liveReservesConfig.params);
+    const params = parseParams("attestation-pdf-index", zarsc.liveReservesConfig.params);
     const url = params.reviewedReport!.url;
-    const result = adaptAttestationPdfIndex(`<a href="${url}">Oct</a>`, params);
+    const result = adaptIndex(`<a href="${url}">Oct</a>`, params);
     expect(result.metadata).toMatchObject({
       sourceTimestamp: Date.UTC(2026, 10, 2) / 1000,
       reportDate: "2026-11-02",
@@ -388,8 +388,8 @@ describe("adaptAttestationPdfIndex", () => {
   });
 
   it("dates the captured Supercoin October snapshot report from its reviewed balance date", () => {
-    const params = parseLiveReserveAdapterParams("attestation-pdf-index", zarsc.liveReservesConfig.params);
-    const result = adaptAttestationPdfIndex(ZARSC_SUPERCOIN_HTML, params, {
+    const params = parseParams("attestation-pdf-index", zarsc.liveReservesConfig.params);
+    const result = adaptIndex(ZARSC_SUPERCOIN_HTML, params, {
       indexUrl: "https://www.supercoin.co.za/proof-of-reserves-reports",
     });
     expect(result.metadata).toMatchObject({
@@ -402,13 +402,13 @@ describe("adaptAttestationPdfIndex", () => {
   });
 
   it("uses ZARP's reviewed November balances from Kempen's audit feed rather than the December report date", () => {
-    const params = parseLiveReserveAdapterParams("attestation-pdf-index", zarp.liveReservesConfig.params);
+    const params = parseParams("attestation-pdf-index", zarp.liveReservesConfig.params);
     const feedXml = `<?xml version="1.0" encoding="UTF-8"?><rss><channel>
       <item><content:encoded><![CDATA[<p><a href="https://kempengroup.co.za/wp-content/uploads/2026/11/Other-Client-Report-2026-11-20.pdf">Download Report</a></p>]]></content:encoded></item>
       <item><content:encoded><![CDATA[<p><a href="${params.reviewedReport!.url}">Download Report</a></p>]]></content:encoded></item>
       <item><content:encoded><![CDATA[<p><a href="https://kempengroup.co.za/wp-content/uploads/2026/10/ZARP-Stablecoin-Pty-Ltd-Agreed-upon-procedures-report-2026-10-01-signed.pdf">Download Report</a></p>]]></content:encoded></item>
     </channel></rss>`;
-    const result = adaptAttestationPdfIndex(feedXml, params, {
+    const result = adaptIndex(feedXml, params, {
       indexUrl: zarp.liveReservesConfig.inputs.primary.url,
     });
     expect(result.metadata).toMatchObject({
@@ -427,7 +427,7 @@ describe("adaptAttestationPdfIndex", () => {
   });
 
   it("preserves day-first interpretation for ambiguous numeric filenames", () => {
-    const result = adaptAttestationPdfIndex(
+    const result = adaptIndex(
       '<a href="https://issuer.example/attestation-06.07.2026.pdf">Report</a>',
       CONFIGURED_PARAMS,
     );
@@ -441,7 +441,7 @@ describe("adaptAttestationPdfIndex", () => {
       </a>
     `;
 
-    expect(() => adaptAttestationPdfIndex(html, CONFIGURED_PARAMS)).toThrow("layout-changed");
+    expect(() => adaptIndex(html, CONFIGURED_PARAMS)).toThrow("layout-changed");
   });
 
   it("selects the currency-specific certificate when linkMatch is configured", () => {
@@ -450,7 +450,7 @@ describe("adaptAttestationPdfIndex", () => {
       <a href="https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/20260331__wCOP__Token-Certification.pdf">wCOP certification</a>
     `;
 
-    const result = adaptAttestationPdfIndex(html, { ...CONFIGURED_PARAMS, linkMatch: "wCOP" });
+    const result = adaptIndex(html, { ...CONFIGURED_PARAMS, linkMatch: "wCOP" });
 
     expect(result.metadata).toMatchObject({
       reportDate: "2026-03-31",
@@ -464,7 +464,7 @@ describe("adaptAttestationPdfIndex", () => {
       <a href="https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/20260331__wBRL__Token-Certification.pdf">wBRL certification</a>
     `;
 
-    const result = adaptAttestationPdfIndex(html, { ...CONFIGURED_PARAMS, linkMatch: "wPEN" });
+    const result = adaptIndex(html, { ...CONFIGURED_PARAMS, linkMatch: "wPEN" });
 
     expect(result.slices).toEqual(CONFIGURED_PARAMS.slices);
     expect(result.metadata).not.toHaveProperty("reportPdfUrl");
@@ -490,7 +490,7 @@ describe("adaptAttestationPdfIndex", () => {
       ></button>
     `;
 
-    const result = adaptAttestationPdfIndex(html, CONFIGURED_PARAMS);
+    const result = adaptIndex(html, CONFIGURED_PARAMS);
 
     expect(result.metadata).toMatchObject({
       sourceTimestamp: Date.UTC(2026, 1, 28) / 1000,
@@ -514,7 +514,7 @@ describe("adaptAttestationPdfIndex", () => {
       ></button>
     `;
 
-    const result = adaptAttestationPdfIndex(html, CONFIGURED_PARAMS);
+    const result = adaptIndex(html, CONFIGURED_PARAMS);
 
     expect(result.metadata).toMatchObject({
       sourceTimestamp: Date.UTC(2026, 4, 31) / 1000,
@@ -530,18 +530,18 @@ describe("adaptAttestationPdfIndex", () => {
       <a href="/reports/terms.pdf">Terms</a>
     `;
 
-    expect(() => adaptAttestationPdfIndex(html, CONFIGURED_PARAMS)).toThrow("layout-changed");
+    expect(() => adaptIndex(html, CONFIGURED_PARAMS)).toThrow("layout-changed");
   });
 
   it("rejects missing configured slices", () => {
     const html = '<a href="/reports/2026-02-28-attestation.pdf">February report</a>';
 
-    expect(() => adaptAttestationPdfIndex(html, { slices: [] })).toThrow("params invalid.slices");
+    expect(() => adaptIndex(html, { slices: [] })).toThrow("params invalid.slices");
   });
 
   it("rejects an off-sum configured composition", () => {
     expect(() =>
-      parseLiveReserveAdapterParams("attestation-pdf-index", {
+      parseParams("attestation-pdf-index", {
         slices: [
           { name: "U.S. Treasury Bills", pct: 50, risk: "very-low" },
           { name: "Cash deposits", pct: 40, risk: "low" },

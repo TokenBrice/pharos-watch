@@ -2,7 +2,7 @@
 
 import { render, screen, within } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { installNoopResizeObserver } from "@/test-utils/frontend";
+import { expectNoText, expectRole, expectText, installNoopResizeObserver } from "@/test-utils/frontend";
 import { YieldCoinIndex } from "@/components/yield/coin-index";
 import { CLIENT_ACTIVE_TOKENIZED_FUND_IDS } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { YieldSourceBoard } from "@/components/yield/yield-source-board";
@@ -39,7 +39,7 @@ describe("YieldSourceBoard", () => {
       }} />
     </>);
 
-    expect(screen.getByRole("heading", { name: "Source mix in the current view" })).toBeTruthy();
+    expectRole("heading", { name: "Source mix in the current view" });
     const referenceRates = within(screen.getByRole("region", { name: "Reference benchmark per currency" }));
     expect(referenceRates.getByText("Safety coverage unavailable")).toBeTruthy();
     expect(referenceRates.queryByText(/^(0|100)%$/)).toBeNull();
@@ -59,9 +59,9 @@ describe("YieldSourceBoard", () => {
     })];
     const summary = projectYieldRankingsSummary({ rankings, riskFreeRate: 4, scalingFactor: 8, medianApy: null, updatedAt: 1_800_000_000 });
     render(<YieldSourceBoard model={buildYieldSourceBoardModel(summary.rankings)} />);
-    expect(screen.getByText(/Lanes show 9 of 11 sources/)).toBeTruthy();
-    expect(screen.getByText(/Anomaly evidence unavailable for 1 chosen source/)).toBeTruthy();
-    expect(screen.queryByText(/Counts every chosen source plus retained alternates/)).toBeNull();
+    expectText(/Lanes show 9 of 11 sources/);
+    expectText(/Anomaly evidence unavailable for 1 chosen source/);
+    expectNoText(/Counts every chosen source plus retained alternates/);
   });
 
 });

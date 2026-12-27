@@ -1742,6 +1742,21 @@
           "tests": ["scripts/__tests__/dev-api-proxy.test.ts"]
         },
         {
+          "sources": [
+            "scripts/maintenance/weekly-curation-digest.mjs",
+            "shared/data/safety-score-v9/chain-maturity-reviews-v1.ts",
+            "shared/lib/redemption-backstop-configs/**",
+            "shared/lib/exit-route-scoring.ts",
+            "shared/lib/redemption-backstop-scoring.ts",
+            "worker/src/lib/stablecoin-publication-reviews.ts"
+          ],
+          "tests": ["scripts/__tests__/weekly-curation-digest.test.ts"]
+        },
+        {
+          "sources": ["worker/scripts/list-curation-expiry-queue.ts", ".github/workflows/curation-expiry-sweep.yml"],
+          "tests": ["worker/scripts/__tests__/curation-expiry-sweep-cli.test.ts"]
+        },
+        {
           "sources": [".ci/test-corpus-budget.json"],
           "tests": ["scripts/__tests__/check-test-corpus-budget.test.ts"]
         },

@@ -2,7 +2,7 @@ import {
   evaluateV9FactSet,
   evaluateValidatedV9FactSet,
 } from "@shared/lib/safety-score-v9/evaluate-set";
-import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { V9_CANDIDATE_POLICY_V1 as V9_POLICY } from "@shared/lib/safety-score-v9/policy";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import {
@@ -15,7 +15,7 @@ import { buildSafetyScoreV9ReplayArtifact } from "../../../scripts/replay-safety
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { projectSafetyScoreV9PublicationToPublicSnapshot } from "../report-cards-v9-cache";
 import { projectKeyedExitBreakdown } from "../report-cards-v9-projection";
-import { ReportCardsV9CurrentResponseSchema } from "\@shared/types/report-cards-v9-current";
+import { ReportCardsV9CurrentResponseSchema as ResponseSchema } from "\@shared/types/report-cards-v9-current";
 import { SafetyScoreV9CommonModeGroupsSchema } from "@shared/types/safety-score-v9-public";
 import { projectSafetyScoreV9CommonModeGroups } from "@shared/lib/safety-score-v9/public";
 import { resolveV9PublicWitnessTexts } from "@shared/types/safety-score-v9-public-witness-texts";
@@ -46,7 +46,7 @@ const EXPECTED_MARKET_ORDER = [
 ] as const;
 
 const USDT_ID = "usdt-tether";
-const PEG_PREMIUM_WEIGHT = V9_CANDIDATE_POLICY_V1.policy.semantic.formula.pegPremiumWeight;
+const PEG_PREMIUM_WEIGHT = V9_POLICY.policy.semantic.formula.pegPremiumWeight;
 
 function observedUsdtDraft(): ReportCardsFixedInputDraft {
   const draft = structuredClone(productionCapture.draft);
@@ -69,7 +69,7 @@ function evaluateCapture(fixedInput: ReturnType<typeof createReportCardsFixedInp
     reviewedTransferFacts: new Map(),
   });
   const facts = compileSafetyScoreV9FactSet(fixedInput, extension);
-  const evaluated = evaluateV9FactSet(facts, V9_CANDIDATE_POLICY_V1);
+  const evaluated = evaluateV9FactSet(facts, V9_POLICY);
   return {
     factsById: new Map(facts.assets.map((asset) => [asset.assetId, asset])),
     evaluatedById: new Map(evaluated.assets.map((asset) => [asset.assetId, asset])),
@@ -130,10 +130,10 @@ describe("Safety Score v9 USDT premium production integration", () => {
       extension,
     );
 
-    const strict = evaluateV9FactSet(facts, V9_CANDIDATE_POLICY_V1);
+    const strict = evaluateV9FactSet(facts, V9_POLICY);
     const trusted = evaluateValidatedV9FactSet(
       facts,
-      V9_CANDIDATE_POLICY_V1,
+      V9_POLICY,
     );
 
     expect(trusted).toEqual(strict);
@@ -345,7 +345,7 @@ describe("V9 common-mode publication", () => {
 
   it("preserves exact priced-effect references across interned and resolved public cards", () => {
     const { pipeline, report } = publication;
-    const results = pipeline.evaluatedSet.assets.map((asset) => ({ ...asset, policy: V9_CANDIDATE_POLICY_V1 }));
+    const results = pipeline.evaluatedSet.assets.map((asset) => ({ ...asset, policy: V9_POLICY }));
     const expected = projectSafetyScoreV9CommonModeGroups(
       pipeline.evaluatedSet.dependencyPlan.commonModeGroups, results,
       report.cards,
@@ -361,25 +361,25 @@ describe("V9 common-mode publication", () => {
     const { pipeline, report } = publication;
     const serial = report.dependencyGraph.edges.find((edge) => edge.to === "susdt-spark" && edge.kind === "serial")!;
     expect(serial).toMatchObject({ dependencyType: "wrapper", wrapperForm: "native-staked", provenance: expect.any(Object) });
-    expect(ReportCardsV9CurrentResponseSchema.parse(report).cards).toEqual(pipeline.candidate.cards.map(projectKeyedExitBreakdown).map((card) => resolveV9PublicWitnessTexts(card)));
+    expect(ResponseSchema.parse(report).cards).toEqual(pipeline.candidate.cards.map(projectKeyedExitBreakdown).map((card) => resolveV9PublicWitnessTexts(card)));
     const changed = structuredClone(report);
     changed.dependencyGraph.edges[0].to = "wrong-dependent";
-    expect(ReportCardsV9CurrentResponseSchema.safeParse(changed).success).toBe(false);
+    expect(ResponseSchema.safeParse(changed).success).toBe(false);
     // Basket edges depend on current reserve curation admitted at the capture
     // clock, so the edge count varies; a repeated edge always breaks ordering.
     const unsorted = structuredClone(report);
     unsorted.dependencyGraph.edges.push(structuredClone(unsorted.dependencyGraph.edges[0]));
-    expect(ReportCardsV9CurrentResponseSchema.safeParse(unsorted).success).toBe(false);
+    expect(ResponseSchema.safeParse(unsorted).success).toBe(false);
   });
 
   it("rejects retired report families instead of interpreting absent census fields as current", () => {
     const { report } = publication;
     const legacy = { ...report };
     delete legacy.commonModeGroups;
-    expect(ReportCardsV9CurrentResponseSchema.safeParse({ ...legacy, schemaVersion: 5 }).success).toBe(false);
-    expect(ReportCardsV9CurrentResponseSchema.safeParse({ ...report, schemaVersion: 6 }).success).toBe(false);
-    expect(ReportCardsV9CurrentResponseSchema.safeParse({ ...report, schemaVersion: 7 }).success).toBe(false);
-    expect(ReportCardsV9CurrentResponseSchema.safeParse(report).success).toBe(true);
+    expect(ResponseSchema.safeParse({ ...legacy, schemaVersion: 5 }).success).toBe(false);
+    expect(ResponseSchema.safeParse({ ...report, schemaVersion: 6 }).success).toBe(false);
+    expect(ResponseSchema.safeParse({ ...report, schemaVersion: 7 }).success).toBe(false);
+    expect(ResponseSchema.safeParse(report).success).toBe(true);
   });
 
   it("does not publish multiple paths on one asset as a shared failure domain", () => {
@@ -435,7 +435,7 @@ function compileAsset(draft: ReportCardsFixedInputDraft) {
   const factSet = compileSafetyScoreV9FactSet(fixedInput, extension);
   return {
     asset: factSet.assets.find((candidate) => candidate.assetId === ASSET_ID)!,
-    evaluated: evaluateV9FactSet(factSet, V9_CANDIDATE_POLICY_V1).assets.find(
+    evaluated: evaluateV9FactSet(factSet, V9_POLICY).assets.find(
       (candidate) => candidate.assetId === ASSET_ID,
     )!,
   };
@@ -500,7 +500,7 @@ describe("VERITAS-II finding stale known-empty DEX coverage is treated as curren
     // This retained provider census is not aggregate-reconciled/exhaustive;
     // stale local emptiness cannot promote it to a global observed-empty book.
     expect(asset.exitStatus.observationState).toBe("bounded-unknown");
-    expect(evaluated.exit.score).toBe(V9_CANDIDATE_POLICY_V1.policy.semantic.unknownQuality.exit.U);
+    expect(evaluated.exit.score).toBe(V9_POLICY.policy.semantic.unknownQuality.exit.U);
     } finally {
       configFixture.mockRestore();
     }
@@ -529,7 +529,7 @@ describe("VERITAS-II finding a diagnostic redemption route completes unknown DEX
     expect(asset.exitRoutes).toHaveLength(1);
     expect(asset.exitRoutes[0]!.scoreEligible).toBe(false);
     expect(asset.exitStatus.observationState).toBe("bounded-unknown");
-    expect(evaluated.exit.score).toBe(V9_CANDIDATE_POLICY_V1.policy.semantic.unknownQuality.exit.U);
+    expect(evaluated.exit.score).toBe(V9_POLICY.policy.semantic.unknownQuality.exit.U);
     expect(evaluated.exit.reasons).toContain("missing-same-notional-route");
     expect(evaluated.scoreInput.pillars.exit.adverseAttribution).toEqual([]);
     expect(evaluated.exit.reasons).not.toContain("no-viable-exit-path");
@@ -614,7 +614,7 @@ function scoreBacking(result: ReserveEvaluation) {
         responsibility: reason.responsibility ?? "unresearched",
       })),
     },
-    V9_CANDIDATE_POLICY_V1,
+    V9_POLICY,
   );
 }
 
@@ -625,7 +625,7 @@ describe("VERITAS-II finding named rows evade same-issuer speculative-credit mat
         reserveExposure({ key: "cash", weight: 0.88, assetClass: "cash", issuer: "issuer:cash" }),
         reserveExposure({ key: "credit", weight: 0.12, assetClass: "private-credit", issuer: "issuer:borrower" }),
       ]),
-      V9_CANDIDATE_POLICY_V1,
+      V9_POLICY,
     );
     const split = evaluateV9ReserveExposures(
       reserveAsset([
@@ -639,7 +639,7 @@ describe("VERITAS-II finding named rows evade same-issuer speculative-credit mat
           }),
         ),
       ]),
-      V9_CANDIDATE_POLICY_V1,
+      V9_POLICY,
     );
 
     expect(scoreBacking(direct)).toMatchObject({ finalScore: 59, finalGrade: "C" });
@@ -676,7 +676,7 @@ describe("VERITAS-II finding exact threshold disagrees on dependency treatment a
           failureDomains: [],
         })),
       ),
-      V9_CANDIDATE_POLICY_V1,
+      V9_POLICY,
     );
     const trace = scoreBacking(result);
 

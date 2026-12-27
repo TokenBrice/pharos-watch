@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, beforeEach, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import {
   fetchSpy as webhookFetchSpy,
   handleTelegramWebhook,
@@ -39,8 +39,7 @@ import {
 
 
 beforeEach(resetCallbackTest);
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 const mockAdminMember = () => mockTelegramMembership(fetchSpy, "administrator", { id: 7, is_bot: false, first_name: "admin" });
 const mockPlainMember = () => mockTelegramMembership(fetchSpy, "member", { id: 7, is_bot: false, first_name: "member" });

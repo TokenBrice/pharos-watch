@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -25,7 +26,7 @@ describe("operator route chrome", () => {
     expect(screen.getByRole("link", { name: "Skip to data table" }).getAttribute("href")).toBe("#data");
     usePathnameMock.mockReturnValue(pathname === "/" ? "/" : `${pathname}/`);
     rerender(<RouteChrome dataTableOnly><a href="#data">Skip to data table</a></RouteChrome>);
-    expect(screen.getByRole("link", { name: "Skip to data table" })).toBeTruthy();
+    expectRole("link", { name: "Skip to data table" });
   });
 
   it.each([
@@ -35,7 +36,7 @@ describe("operator route chrome", () => {
   ])("omits the data shortcut without a workspace target on %s", (pathname) => {
     usePathnameMock.mockReturnValue(pathname);
     render(<RouteChrome dataTableOnly><a href="#data">Skip to data table</a></RouteChrome>);
-    expect(screen.queryByRole("link", { name: "Skip to data table" })).toBeNull();
+    expectNoRole("link", { name: "Skip to data table" });
   });
 
   it.each(["/admin/", "/admin/actions/", "/admin-api/"])("suppresses public chrome on %s", (pathname) => {
@@ -55,9 +56,9 @@ describe("operator route chrome", () => {
       </>,
     );
 
-    expect(screen.queryByText("public navigation")).toBeNull();
-    expect(screen.queryByText("regime tape")).toBeNull();
-    expect(screen.queryByText("public footer")).toBeNull();
+    expectNoText("public navigation");
+    expectNoText("regime tape");
+    expectNoText("public footer");
   });
 
 
@@ -70,6 +71,6 @@ describe("operator route chrome", () => {
       </RouteChrome>,
     );
 
-    expect(screen.getByText("public navigation")).toBeTruthy();
+    expectText("public navigation");
   });
 });

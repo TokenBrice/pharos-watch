@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RedemptionBackstopEntry, RedemptionBusinessDayTerms } from "@shared/types/redemption";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
-import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
+import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews as buildReviews } from "../safety-score-v9/extension-routes";
 import { compileSafetyScoreV9FactSet, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { withRedemptionBackstopConfig } from "./safety-score-v9-extension-routes.test-support";
@@ -63,7 +63,7 @@ describe("business-calendar settlement consumers", () => {
       expect(resolveReviewedRedemptionSettlement(config, now)).toBe(admitted ? "immediate" : "days");
       expect(resolveReviewedRouteSuspension(config, config.routeSuspension!.routeId, now))
         .toBe(admitted ? config.routeSuspension : undefined);
-      if (!admitted) expect(buildSafetyScoreV9RouteReviews(fixed(row, now), row.stablecoinId)[0])
+      if (!admitted) expect(buildReviews(fixed(row, now), row.stablecoinId)[0])
         .toMatchObject({ settlementSlaSec: null, settlementHorizonSec: 14 * 86400 });
     });
   });
@@ -80,7 +80,7 @@ describe("business-calendar settlement consumers", () => {
       const row = makeSupplyFullRedemption({ stablecoinId: "usdc-circle", settlementModel: "days", settlementDelaySec: 86400 });
       withRedemptionBackstopConfig(row.stablecoinId, { settlementModel: "days", v9RouteReviewTerms: scalar }, () => {
         expect(resolveReviewedRedemptionSettlementDelay(scalar, clock)).toBeUndefined();
-        expect(buildSafetyScoreV9RouteReviews(fixed(row), row.stablecoinId)[0]).toMatchObject({
+        expect(buildReviews(fixed(row), row.stablecoinId)[0]).toMatchObject({
           settlementModel: "bounded-delay", settlementSlaSec: null, settlementHorizonSec: 14 * 86400,
         });
       });
@@ -99,7 +99,7 @@ describe("business-calendar settlement consumers", () => {
       const clockSec = Date.parse("2026-10-10T12:00:00Z") / 1000;
       expect(config.costModel).toMatchObject({ kind: "fee-bps", feeBps: 0 });
       expect(config.v9RouteReviewTerms!.missingScoringFields).toContain("settlement");
-      expect(buildSafetyScoreV9RouteReviews(fixed(row, clockSec), assetId)[0]).toMatchObject({
+      expect(buildReviews(fixed(row, clockSec), assetId)[0]).toMatchObject({
         settlementModel: "bounded-delay", settlementSlaSec: null,
       });
     },
@@ -108,7 +108,7 @@ describe("business-calendar settlement consumers", () => {
     const assetId = "apyusd-apyx";
     const row = makeSupplyFullRedemption({ stablecoinId: assetId, routeFamily: "queue-redeem", settlementModel: "queued" });
     const clockSec = Date.parse("2026-12-23T12:00:00Z") / 1000;
-    expect(buildSafetyScoreV9RouteReviews(fixed(row, clockSec), assetId)[0])
+    expect(buildReviews(fixed(row, clockSec), assetId)[0])
       .toMatchObject({ settlementModel: "queued", settlementSlaSec: 259200 });
   });
   it.each(["avusd-avant", "savusd-avant", "usn-noon",
@@ -118,7 +118,7 @@ describe("business-calendar settlement consumers", () => {
       const row = makeSupplyFullRedemption({ stablecoinId: assetId, routeFamily: config.routeFamily,
         settlementModel: config.settlementModel });
       // Evaluate after the campaign's date-only October 9 reviews are admissible.
-      expect(buildSafetyScoreV9RouteReviews(fixed(row, Date.parse("2026-10-10T12:00:00Z") / 1000), assetId)[0])
+      expect(buildReviews(fixed(row, Date.parse("2026-10-10T12:00:00Z") / 1000), assetId)[0])
         .toMatchObject({ settlementSlaSec: null });
     },
   );
@@ -128,7 +128,7 @@ describe("business-calendar settlement consumers", () => {
     const row = makeSupplyFullRedemption({ stablecoinId: assetId, routeFamily: config.routeFamily,
       settlementModel: config.settlementModel, outputAssetType: config.outputAssetType });
     const now = Date.parse("2026-10-21T12:00:00Z") / 1000;
-    expect(buildSafetyScoreV9RouteReviews(fixed(row, now), assetId)[0])
+    expect(buildReviews(fixed(row, now), assetId)[0])
       .toMatchObject({ settlementSlaSec: 302400 });
     withRedemptionBackstopConfig(assetId, { v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap", missingScoringFields: ["settlement"],
@@ -136,7 +136,7 @@ describe("business-calendar settlement consumers", () => {
       rationale: "Synthetic processing cooldown does not bound completed payout.",
       docs: [{ label: "Fixture processing terms", url: "https://issuer.example/processing", supports: ["settlement"] }],
     } }, () => {
-      expect(buildSafetyScoreV9RouteReviews(fixed(row, now), assetId)[0])
+      expect(buildReviews(fixed(row, now), assetId)[0])
         .toMatchObject({ settlementSlaSec: null });
     });
   });
@@ -144,7 +144,7 @@ describe("business-calendar settlement consumers", () => {
     const row = makeSupplyFullRedemption({ stablecoinId: "usdc-circle", settlementModel: "days", settlementDelaySec: undefined });
     withRedemptionBackstopConfig(row.stablecoinId, { settlementModel: "days", v9RouteReviewTerms: reviewed }, () => {
       expect(resolveReviewedRedemptionSettlementDelay(reviewed, clock)).toBe(5 * 86400 + 8 * 3600);
-      expect(buildSafetyScoreV9RouteReviews(fixed(row), row.stablecoinId)[0]).toMatchObject({
+      expect(buildReviews(fixed(row), row.stablecoinId)[0]).toMatchObject({
         settlementModel: "bounded-delay", settlementSlaSec: 5 * 86400 + 8 * 3600, settlementHorizonSec: 5 * 86400 + 8 * 3600,
       });
       expect(row.settlementDelaySec).toBeUndefined();
@@ -161,14 +161,14 @@ describe("business-calendar settlement consumers", () => {
     const clockSec = scenario === "stale" ? Date.parse("2027-02-01T12:00:00Z") / 1000
       : scenario === "coverage" ? Date.parse("2026-12-30T12:00:00Z") / 1000 : clock;
     withRedemptionBackstopConfig(row.stablecoinId, { settlementModel: "days", v9RouteReviewTerms: terms }, () => {
-      expect(buildSafetyScoreV9RouteReviews(fixed(row, clockSec), row.stablecoinId)[0]).toMatchObject({
+      expect(buildReviews(fixed(row, clockSec), row.stablecoinId)[0]).toMatchObject({
         settlementModel: "bounded-delay", settlementSlaSec: null, settlementHorizonSec: 14 * 86400,
       });
     });
   });
   it("preserves BRLV's conservative fourteen-day horizon instead of substituting T+3", () => {
     const row = makeSupplyFullRedemption({ stablecoinId: "brlv-crown", settlementModel: "days", settlementDelaySec: undefined });
-    expect(buildSafetyScoreV9RouteReviews(fixed(row), row.stablecoinId)[0]).toMatchObject({ settlementSlaSec: null, settlementHorizonSec: 14 * 86400 });
+    expect(buildReviews(fixed(row), row.stablecoinId)[0]).toMatchObject({ settlementSlaSec: null, settlementHorizonSec: 14 * 86400 });
   });
   it("scores neither PATH's conditional treasury window nor its business-hours cash window", () => {
     for (const payload of rawBounds.assets["pathusd-bridge"]) {
@@ -239,7 +239,7 @@ function fixture(clock = clockSec) {
 }
 function compile(fixed: ReportCardsFixedInput) {
   const extension = structuredClone(makeV9Extension({ assetId, clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint }));
-  extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, assetId);
+  extension.assets[0]!.routeReviews = buildReviews(fixed, assetId);
   extension.assets[0]!.retainedRoutes = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, assetId);
   return compileSafetyScoreV9FactSet(fixed, extension).assets[0]!.exitRoutes.find((route) => route.lane === "redemption")!;
 }
@@ -458,7 +458,7 @@ function routeFreshnessFixture(clockSec = 1791672421) {
   draft.inputFreshness.redemptionBackstops = { updatedAt: runClockSec, ageSeconds: clockSec - runClockSec, stale: false };
   const fixed = rebuildFixed(draft);
   const extension = makeV9Extension({ assetId: reserveBackedAssetId, clockSec, registryFingerprint: fixed.registryFingerprint });
-  extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, reserveBackedAssetId);
+  extension.assets[0]!.routeReviews = buildReviews(fixed, reserveBackedAssetId);
   extension.routeFreshness.redemptionMaxAgeSec = producerBudgetSec;
   return { row, observation, fixed, extension };
 }

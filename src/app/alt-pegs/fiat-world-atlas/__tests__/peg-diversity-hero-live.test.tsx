@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
@@ -71,14 +72,14 @@ describe.each(["default", "fullscreen"] as const)("PegDiversityHeroLive (%s)", (
     const before = emblemValues();
     expect(before).toContain("eurc-circle:430000000");
     expect(before).toContain("eurs-stasis:0");
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
 
     mockQuery({ data: { peggedAssets: assets }, error: new Error("Offline") });
     view.rerender(<PegDiversityHeroLive worldMap={null} variant={variant} />);
     expect(emblemValues()).toEqual(before);
-    expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+    expectNoText(UNAVAILABLE);
     // A mild failed refresh is operator signal (ADR-42).
-    expect(screen.queryByText("Showing an older snapshot")).toBeNull();
+    expectNoText("Showing an older snapshot");
   });
 
   it("keeps registry marks with unavailable supply when the asset is omitted", () => {
@@ -86,7 +87,7 @@ describe.each(["default", "fullscreen"] as const)("PegDiversityHeroLive (%s)", (
     render(<PegDiversityHeroLive worldMap={null} variant={variant} />);
     expect(emblemValues()).toContain("eurc-circle:430000000");
     expect(emblemValues()).toContain("eurs-stasis:unavailable");
-    expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+    expectNoText(UNAVAILABLE);
   });
 
   it("is honest while loading and after an initial failure with nothing retained", () => {
@@ -97,7 +98,7 @@ describe.each(["default", "fullscreen"] as const)("PegDiversityHeroLive (%s)", (
     mockQuery({ error: new Error("Offline") });
     view.rerender(<PegDiversityHeroLive worldMap={null} variant={variant} />);
     expect(screen.getByRole("status").textContent).toBe(UNAVAILABLE);
-    expect(screen.queryByText("Refresh failed")).toBeNull();
+    expectNoText("Refresh failed");
   });
 
   it("names material staleness inside the dialog only", () => {
@@ -106,6 +107,6 @@ describe.each(["default", "fullscreen"] as const)("PegDiversityHeroLive (%s)", (
     mockQuery({ data: { peggedAssets: assets }, error: new Error("Offline"), updatedAt: staleSec });
     render(<PegDiversityHeroLive worldMap={null} variant={variant} />);
     expect(screen.queryByText("Showing an older snapshot") !== null).toBe(variant === "fullscreen");
-    expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+    expectNoText(UNAVAILABLE);
   });
 });

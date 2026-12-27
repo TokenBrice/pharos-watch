@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { DepegFeed } from "@/components/depeg/depeg-feed";
-import { cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
+import { expectNoText, expectText, cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
 import { makeDews, makeEvent } from "./depeg.test-support";
 import { DEWSAlertFeed } from "@/components/dews/dews-alert-feed";
 
@@ -39,21 +39,21 @@ describe("DepegFeed", () => {
   it("renders an all-clear message when no events exist", () => {
     render(<DepegFeed events={[]} emptyMessage="No confirmed active depeg incidents." />);
 
-    expect(screen.getByText("No confirmed active depeg incidents.")).toBeTruthy();
+    expectText("No confirmed active depeg incidents.");
   });
 
   it("reflects the current events set after the feed updates (seen-id scope follows events)", () => {
     const { rerender } = render(
       <DepegFeed events={[makeEvent({ id: 1, symbol: "ALPHA" })]} />,
     );
-    expect(screen.getByText("ALPHA")).toBeTruthy();
+    expectText("ALPHA");
 
     act(() => {
       rerender(<DepegFeed events={[makeEvent({ id: 2, symbol: "BETA" })]} />);
     });
 
-    expect(screen.getByText("BETA")).toBeTruthy();
-    expect(screen.queryByText("ALPHA")).toBeNull();
+    expectText("BETA");
+    expectNoText("ALPHA");
   });
 });
 
@@ -73,21 +73,21 @@ describe("DEWSAlertFeed", () => {
     const { container } = render(<DEWSAlertFeed embedded={embedded} reserveSpace={reserveSpace} signals={{ "test-coin": signal }} />);
     expect(container.innerHTML.includes("min-h-17 sm:min-h-10")).toBe(reserveSpace);
 
-    expect(screen.getByText(/Supply Velocity/i)).toBeTruthy();
-    expect(screen.getByText(/PSI 1.10x/i)).toBeTruthy();
-    expect(screen.getByText(/Contagion 1.08x/i)).toBeTruthy();
+    expectText(/Supply Velocity/i);
+    expectText(/PSI 1.10x/i);
+    expectText(/Contagion 1.08x/i);
   });
 
   it("omits the module when the DEWS aggregate is empty or unreadable", () => {
     const { container } = render(<DEWSAlertFeed signals={{}} />);
 
     expect(container.firstChild).toBeNull();
-    expect(screen.queryByText(/below ALERT/)).toBeNull();
+    expectNoText(/below ALERT/);
   });
 
   it("keeps the all-clear only for a census whose assets were actually observed", () => {
     render(<DEWSAlertFeed signals={{ "test-coin": { ...signal, band: "CALM" } }} />);
 
-    expect(screen.getByText("All peg-catalog assets with DEWS coverage are below ALERT.")).toBeTruthy();
+    expectText("All peg-catalog assets with DEWS coverage are below ALERT.");
   });
 });

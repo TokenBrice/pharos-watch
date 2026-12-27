@@ -5,7 +5,7 @@
 ## Collect
 
 - Read every `full-static` leaf from its "Report mandatory static outcomes" step, then every job `nightly-red` needs. Leaves run independently, so one red leaf often has co-failures; fixing the first and re-running wastes a night.
-- A cancelled run neither opens nor closes the issue. Compare the run's head SHA with `main` before reproducing; a later merge may already carry the fix.
+- A cancellation leaves the issue untouched unless another required job failed or was unexpectedly skipped. Compare the run's head SHA with `main` before reproducing. A later merge may already carry the fix.
 
 ## Reproduce Nightly Leaves
 

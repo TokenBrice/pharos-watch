@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import sharp from "sharp";
 import { HomepageSnapshotSchema } from "@shared/types/homepage";
 import { ReportCardsV9TableResponseSchema } from "@shared/types/report-cards-v9-projections";
-import { StablecoinListResponseSchema } from "@shared/types/supply";
+import { StablecoinListResponseSchema, StablecoinMcapsResponseSchema } from "@shared/types/supply";
 
 import {
   assertHeroRequest,
@@ -84,6 +84,7 @@ describe("Safety Scores Lighthouse replay", () => {
       for (const [path, schema] of [
         ["/api/report-cards/v9-table", ReportCardsV9TableResponseSchema],
         ["/_site-data/stablecoins", StablecoinListResponseSchema],
+        ["/_site-data/stablecoin-mcaps", StablecoinMcapsResponseSchema],
         ["/_site-data/homepage-snapshot", HomepageSnapshotSchema],
       ] as const) {
         const response = await fetch(base + path);
@@ -113,13 +114,13 @@ describe("Safety Scores Lighthouse replay", () => {
     const page = base + "/safety-scores/";
     const url = base + "/safety-scores/map.webp?w=400";
     const request = { url, statusCode: 200, finished: true, resourceSize: 12_896, mimeType: "image/webp" };
-    const items = [request, ...["/_site-data/report-cards/v9-table", "/_site-data/stablecoins"]
+    const items = [request, ...["/_site-data/report-cards/v9-table", "/_site-data/stablecoin-mcaps"]
       .map((path) => ({ ...request, url: base + path }))];
     const report = { categories: { performance: { score: 1 } },
       audits: { "network-requests": { details: { items } } } };
     expect(() => assertReplayDataRequests(report, page)).not.toThrow();
     items[2].statusCode = 503;
-    expect(() => assertReplayDataRequests(report, page)).toThrow("/_site-data/stablecoins");
+    expect(() => assertReplayDataRequests(report, page)).toThrow("/_site-data/stablecoin-mcaps");
     expect(assertHeroRequest(report, page, "mobile")).toBe(url);
     expect(() => assertHeroRequest(report, page, "desktop")).toThrow("was not requested");
     request.statusCode = 404;

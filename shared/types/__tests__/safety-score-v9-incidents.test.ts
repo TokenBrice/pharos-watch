@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  V9ReviewedIncidentSchema,
+  V9ReviewedIncidentSchema as IncidentSchema,
   V9NegativeIncidentReviewSchema,
 } from "../safety-score-v9-incidents";
 
@@ -44,18 +44,18 @@ const BASE_INCIDENT = {
 
 describe("realized holder loss admission", () => {
   it("keeps omitted loss distinct from a positive realized loss", () => {
-    expect(V9ReviewedIncidentSchema.parse(BASE_INCIDENT).realizedHolderLossPct).toBeUndefined();
-    expect(V9ReviewedIncidentSchema.parse({
+    expect(IncidentSchema.parse(BASE_INCIDENT).realizedHolderLossPct).toBeUndefined();
+    expect(IncidentSchema.parse({
       ...BASE_INCIDENT, realizedHolderLossPct: 2.95,
     }).realizedHolderLossPct).toBe(2.95);
   });
 
   it.each([0, -1, 100.01, Infinity, NaN])("rejects invalid loss percentage %s", (realizedHolderLossPct) => {
-    expect(V9ReviewedIncidentSchema.safeParse({ ...BASE_INCIDENT, realizedHolderLossPct }).success).toBe(false);
+    expect(IncidentSchema.safeParse({ ...BASE_INCIDENT, realizedHolderLossPct }).success).toBe(false);
   });
 
   it("accepts a fully realized loss without requiring a peg incident", () => {
-    expect(V9ReviewedIncidentSchema.safeParse({ ...BASE_INCIDENT, realizedHolderLossPct: 100 }).success).toBe(true);
+    expect(IncidentSchema.safeParse({ ...BASE_INCIDENT, realizedHolderLossPct: 100 }).success).toBe(true);
   });
 });
 
@@ -152,8 +152,8 @@ describe("Safety Score v9 reviewed incident schema", () => {
   it("admits exact mint and bridge control incidents without a fabricated exposure share", () => {
     for (const prefix of ["mint-meta", "bridge-meta"]) {
       const scope = { kind: "control", controlKey: `${prefix}:fixture-asset:controller` };
-      expect(V9ReviewedIncidentSchema.safeParse({ ...BASE_INCIDENT, scope }).success).toBe(true);
-      expect(V9ReviewedIncidentSchema.safeParse({
+      expect(IncidentSchema.safeParse({ ...BASE_INCIDENT, scope }).success).toBe(true);
+      expect(IncidentSchema.safeParse({
         ...BASE_INCIDENT, scope: { ...scope, exposureShare: 0.1 },
       }).success).toBe(false);
     }
@@ -163,7 +163,7 @@ describe("Safety Score v9 reviewed incident schema", () => {
       "bridge-supply:fixture-asset:controller",
       "mint:fixture-asset:controller",
     ]) {
-      const result = V9ReviewedIncidentSchema.safeParse({
+      const result = IncidentSchema.safeParse({
         ...BASE_INCIDENT, scope: { kind: "control", controlKey },
       });
       expect(result.success).toBe(false);
@@ -185,18 +185,18 @@ describe("Safety Score v9 reviewed incident schema", () => {
       { resolvedAt: "2023-05-28" },
       { remediation: { ...history.remediation, lastVerifiedAt: "2023-05-26" } },
     ]) {
-      expect(V9ReviewedIncidentSchema.safeParse({ ...history, ...overrides }).success).toBe(false);
+      expect(IncidentSchema.safeParse({ ...history, ...overrides }).success).toBe(false);
     }
-    expect(V9ReviewedIncidentSchema.safeParse({
+    expect(IncidentSchema.safeParse({
       ...BASE_INCIDENT, scope: history.scope,
     }).success).toBe(false);
   });
 
   it("requires a resolution on or after occurrence for resolved incidents", () => {
-    expect(V9ReviewedIncidentSchema.safeParse(BASE_INCIDENT).success).toBe(true);
-    expect(V9ReviewedIncidentSchema.safeParse({ ...BASE_INCIDENT, resolvedAt: BASE_INCIDENT.occurredAt }).success).toBe(true);
+    expect(IncidentSchema.safeParse(BASE_INCIDENT).success).toBe(true);
+    expect(IncidentSchema.safeParse({ ...BASE_INCIDENT, resolvedAt: BASE_INCIDENT.occurredAt }).success).toBe(true);
     for (const resolvedAt of [undefined, "2025-12-31"]) {
-      const result = V9ReviewedIncidentSchema.safeParse({ ...BASE_INCIDENT, resolvedAt });
+      const result = IncidentSchema.safeParse({ ...BASE_INCIDENT, resolvedAt });
       expect(result.success).toBe(false);
       if (!result.success) expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ["resolvedAt"] }));
     }
@@ -204,15 +204,15 @@ describe("Safety Score v9 reviewed incident schema", () => {
 
   it("requires resolution no later than review and remediation verification", () => {
     for (const resolvedAt of ["2026-01-11", "2026-02-02", "2027-01-01"]) {
-      const result = V9ReviewedIncidentSchema.safeParse({ ...BASE_INCIDENT, resolvedAt });
+      const result = IncidentSchema.safeParse({ ...BASE_INCIDENT, resolvedAt });
       expect(result.success).toBe(false);
       if (!result.success) expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ["resolvedAt"] }));
     }
-    expect(V9ReviewedIncidentSchema.safeParse({
+    expect(IncidentSchema.safeParse({
       ...BASE_INCIDENT, resolvedAt: BASE_INCIDENT.reviewedAt,
       remediation: { ...BASE_INCIDENT.remediation, lastVerifiedAt: BASE_INCIDENT.reviewedAt },
     }).success).toBe(true);
-    expect(V9ReviewedIncidentSchema.safeParse({
+    expect(IncidentSchema.safeParse({
       ...BASE_INCIDENT, status: "mitigated", resolvedAt: null,
       remediation: { ...BASE_INCIDENT.remediation, state: "in-progress" },
     }).success).toBe(true);
@@ -220,12 +220,12 @@ describe("Safety Score v9 reviewed incident schema", () => {
 
   it("bounds remediation verification inclusively by occurrence and review", () => {
     for (const lastVerifiedAt of [BASE_INCIDENT.occurredAt, BASE_INCIDENT.reviewedAt]) {
-      expect(V9ReviewedIncidentSchema.safeParse({
+      expect(IncidentSchema.safeParse({
         ...BASE_INCIDENT, resolvedAt: lastVerifiedAt, remediation: { ...BASE_INCIDENT.remediation, lastVerifiedAt },
       }).success).toBe(true);
     }
     for (const lastVerifiedAt of ["2025-12-31", "2026-02-02"]) {
-      const result = V9ReviewedIncidentSchema.safeParse({
+      const result = IncidentSchema.safeParse({
         ...BASE_INCIDENT, remediation: { ...BASE_INCIDENT.remediation, lastVerifiedAt },
       });
       expect(result.success).toBe(false);
@@ -238,8 +238,8 @@ describe("Safety Score v9 reviewed incident schema", () => {
       const withSourceDate = (publishedAt: string) => lane === "primary"
         ? { ...BASE_INCIDENT, primarySources: [{ ...BASE_INCIDENT.primarySources[0], publishedAt }] }
         : { ...BASE_INCIDENT, remediation: { ...BASE_INCIDENT.remediation, sources: [{ ...BASE_INCIDENT.remediation.sources[0], publishedAt }] } };
-      expect(V9ReviewedIncidentSchema.safeParse(withSourceDate(BASE_INCIDENT.reviewedAt)).success).toBe(true);
-      const result = V9ReviewedIncidentSchema.safeParse(withSourceDate("2026-02-02"));
+      expect(IncidentSchema.safeParse(withSourceDate(BASE_INCIDENT.reviewedAt)).success).toBe(true);
+      const result = IncidentSchema.safeParse(withSourceDate("2026-02-02"));
       expect(result.success).toBe(false);
       if (!result.success) expect(result.error.issues).toContainEqual(expect.objectContaining({
         path: lane === "primary" ? ["primarySources", 0, "publishedAt"] : ["remediation", "sources", 0, "publishedAt"],
@@ -252,8 +252,8 @@ describe("Safety Score v9 reviewed incident schema", () => {
       const incidentState = status === "active" ? "active" : "resolved";
       const valid = { ...BASE_INCIDENT, status, resolvedAt: status === "active" ? null : BASE_INCIDENT.resolvedAt,
         posture: { ...BASE_INCIDENT.posture, incidentState } };
-      expect(V9ReviewedIncidentSchema.safeParse(valid).success).toBe(true);
-      const result = V9ReviewedIncidentSchema.safeParse({
+      expect(IncidentSchema.safeParse(valid).success).toBe(true);
+      const result = IncidentSchema.safeParse({
         ...valid, posture: { ...valid.posture, incidentState: status === "active" ? "resolved" : "active" },
       });
       expect(result.success).toBe(false);
@@ -270,8 +270,8 @@ describe("Safety Score v9 reviewed incident schema", () => {
         scope: { kind: "holder-exit" }, posture: { treatment: "peg-multiplier-only" } },
     ];
     for (const valid of cases) {
-      expect(V9ReviewedIncidentSchema.safeParse(valid).success).toBe(true);
-      const result = V9ReviewedIncidentSchema.safeParse({ ...valid, scope: { kind: "root-claim" } });
+      expect(IncidentSchema.safeParse(valid).success).toBe(true);
+      const result = IncidentSchema.safeParse({ ...valid, scope: { kind: "root-claim" } });
       expect(result.success).toBe(false);
       if (!result.success) expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ["scope"] }));
     }
@@ -279,13 +279,13 @@ describe("Safety Score v9 reviewed incident schema", () => {
 
   it("rejects unsupported domain and kind combinations", () => {
     expect(
-      V9ReviewedIncidentSchema.safeParse({
+      IncidentSchema.safeParse({
         ...BASE_INCIDENT,
         domain: "peg",
       }).success,
     ).toBe(false);
     expect(
-      V9ReviewedIncidentSchema.safeParse({
+      IncidentSchema.safeParse({
         ...BASE_INCIDENT,
         kind: "arbitrary-disclosed-event",
       }).success,
@@ -294,20 +294,20 @@ describe("Safety Score v9 reviewed incident schema", () => {
 
   it("requires measured deployment exposure and coherent incident history", () => {
     expect(
-      V9ReviewedIncidentSchema.safeParse({
+      IncidentSchema.safeParse({
         ...BASE_INCIDENT,
         scope: { kind: "deployment", deploymentKey: "ethereum:fixture" },
       }).success,
     ).toBe(false);
     expect(
-      V9ReviewedIncidentSchema.safeParse({
+      IncidentSchema.safeParse({
         ...BASE_INCIDENT,
         status: "active",
         posture: { ...BASE_INCIDENT.posture, incidentState: "active" },
       }).success,
     ).toBe(false);
     expect(
-      V9ReviewedIncidentSchema.safeParse({
+      IncidentSchema.safeParse({
         ...BASE_INCIDENT,
         remediation: { ...BASE_INCIDENT.remediation, state: "in-progress" },
       }).success,
@@ -315,7 +315,7 @@ describe("Safety Score v9 reviewed incident schema", () => {
   });
 
   it("rejects a non-canonical deployment key on a reviewed incident", () => {
-    const result = V9ReviewedIncidentSchema.safeParse({
+    const result = IncidentSchema.safeParse({
       ...BASE_INCIDENT,
       scope: { kind: "deployment", deploymentKey: "Ethereum:Fixture", exposureShare: 1 },
     });

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlacklistTable } from "@/components/freezewatch/blacklist-table";
@@ -116,15 +117,15 @@ function renderTable(events: BlacklistEvent[] = [event], error: unknown | null =
 describe("BlacklistTable", () => {
   it("hides the module on a failed ledger read instead of showing an empty match set", () => {
     renderTable([], new Error("ledger read failed"));
-    expect(screen.queryByText("No freeze events match your filters.")).toBeNull();
+    expectNoText("No freeze events match your filters.");
     expect(screen.queryByTestId("freezewatch-events-table")).toBeNull();
-    expect(screen.queryByText(/temporarily unavailable/)).toBeNull();
+    expectNoText(/temporarily unavailable/);
   });
 
   it("keeps the empty match copy for a settled empty read", () => {
     renderTable([]);
     expect(screen.getAllByText("No freeze events match your filters.")).toHaveLength(2);
-    expect(screen.queryByText(/Freeze ledger data is temporarily unavailable/)).toBeNull();
+    expectNoText(/Freeze ledger data is temporarily unavailable/);
   });
   it("renders CSS container-query layout, sticky page header, linked stablecoin with logo, copy address button, and compact provenance tooltip", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -158,7 +159,7 @@ describe("BlacklistTable", () => {
       name: /Amount provenance \(Source: Snapshot, Status: provider failed\)/i,
     });
     expect(infoTriggers.length).toBeGreaterThanOrEqual(2);
-    expect(screen.queryByText("Snapshot")).toBeNull();
+    expectNoText("Snapshot");
   });
 
   it("keeps the amount/status matrix identical across desktop, mobile, and detail renderers", () => {

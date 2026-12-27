@@ -130,3 +130,10 @@ export function createLatestSchemaFixtureTracker(options: { uncached?: boolean; 
   };
   return { open, closeAll };
 }
+
+/** Accept the suite's hook so the template builder can still load this module outside Vitest. */
+export function setupSqliteFixtures(afterEach: (cleanup: () => void) => void) {
+  const fixtures = createLatestSchemaFixtureTracker();
+  afterEach(fixtures.closeAll);
+  return fixtures;
+}

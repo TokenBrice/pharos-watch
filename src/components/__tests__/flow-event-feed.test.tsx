@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { FlowEventFeed } from "@/components/mint-burn/flow-event-feed";
@@ -46,8 +47,8 @@ describe("FlowEventFeed row fold", () => {
     render(<FlowEventFeed stablecoinId="dai-makerdao" limit={10} scope="counted" />);
 
     expect(tableRowCount()).toBe(6);
-    expect(screen.getByRole("button", { name: "Show all 240 events" })).toBeTruthy();
-    expect(screen.queryByLabelText("Go to next page")).toBeNull();
+    expectRole("button", { name: "Show all 240 events" });
+    expectNoLabel("Go to next page");
   });
 
   it("reveals the rest of the fetched page and its pagination when opened", () => {
@@ -57,7 +58,7 @@ describe("FlowEventFeed row fold", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show all 240 events" }));
 
     expect(tableRowCount()).toBe(10);
-    expect(screen.getByRole("button", { name: "Show less" })).toBeTruthy();
+    expectRole("button", { name: "Show less" });
     expect(screen.getAllByLabelText("Go to next page").length).toBeGreaterThan(0);
   });
 
@@ -86,9 +87,9 @@ describe("FlowEventFeed row fold", () => {
 
     render(<FlowEventFeed stablecoinId="xaut-tether" limit={10} scope="counted" />);
 
-    expect(screen.getByText(/No counted mint or burn events in the recent event ledger/)).toBeTruthy();
-    expect(screen.getByText(/30- and 90-day nets come from longer-kept hourly totals/)).toBeTruthy();
-    expect(screen.queryByText(/recorded yet/)).toBeNull();
+    expectText(/No counted mint or burn events in the recent event ledger/);
+    expectText(/30- and 90-day nets come from longer-kept hourly totals/);
+    expectNoText(/recorded yet/);
   });
 
   it("keeps short feeds unfolded", () => {
@@ -97,7 +98,7 @@ describe("FlowEventFeed row fold", () => {
     render(<FlowEventFeed stablecoinId="dai-makerdao" limit={10} scope="counted" />);
 
     expect(tableRowCount()).toBe(4);
-    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+    expectNoRole("button", { name: /Show all/ });
   });
 
   it("retains cached events on refetch error and clamps out-of-range pages when history shrinks", () => {
@@ -108,7 +109,7 @@ describe("FlowEventFeed row fold", () => {
 
     const { rerender } = render(<FlowEventFeed stablecoinId="dai-makerdao" limit={10} scope="counted" />);
     expect(tableRowCount()).toBe(6);
-    expect(screen.queryByText(/Mint and burn event data/)).toBeNull();
+    expectNoText(/Mint and burn event data/);
     fireEvent.click(screen.getByRole("button", { name: "Show all 11 events" }));
     fireEvent.click(screen.getAllByLabelText("Go to next page")[0]!);
     expect(tableRowCount()).toBe(1);

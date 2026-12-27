@@ -7,7 +7,7 @@ import {
 } from "@shared/types/live-reserve-adapter-policy";
 import type { ReserveAdapterDefinition } from "../types";
 import { getReserveAdapter } from "../index";
-import { validateAdapterOutput } from "../validate";
+import { validateAdapterOutput as validateOutput } from "../validate";
 
 const slices = [{ name: "USDC", pct: 100, risk: "low" as const }];
 
@@ -53,7 +53,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
     [172801, undefined, false],
   ] as const)("bounds nested evidence age %ss using the existing %s budget", (age, maxSourceAgeSec, valid) => {
     const now = 1_790_467_200;
-    const result = validateAdapterOutput({
+    const result = validateOutput({
       slices,
       metadata: {
         freshnessMode: "verified", sourceTimestamp: now,
@@ -74,7 +74,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
   ] as const)("takes the same tighter scoring %s / adapter %s budget for producer and nested evidence", (scoring, adapterCap, budget) => {
     const now = 1_790_467_200;
     const adapter = { ...getReserveAdapter("infinifi")!, validation: { maxSourceAgeSec: adapterCap } };
-    const validate = (age: number, nested: boolean) => validateAdapterOutput({ slices, metadata: {
+    const validate = (age: number, nested: boolean) => validateOutput({ slices, metadata: {
       freshnessMode: "verified", sourceTimestamp: now - (nested ? 0 : age),
       ...(nested ? { redemption: { sourceTimestamp: now - age, freshnessKind: "verified-source-timestamp" } } : {}),
     } }, { adapter, now, maxSourceAgeSec: scoring });
@@ -88,36 +88,36 @@ describe("validateAdapterOutput redemption telemetry", () => {
   });
 
   it.each([["verified", 0], ["verified", -1], ["verified", NaN], ["not-applicable", null]])("rejects %s source clock %s", (freshnessMode, sourceTimestamp) => {
-    const result = validateAdapterOutput({ slices, metadata: { freshnessMode, sourceTimestamp } as never },
+    const result = validateOutput({ slices, metadata: { freshnessMode, sourceTimestamp } as never },
       { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")! });
     expect(result).toMatchObject({ valid: false, warnings: [{ code: "invalid-source-timestamp", effect: "fatal" }] });
   });
 
   it("rejects upstream source clocks beyond the skew allowance", () => {
-    expect(validateAdapterOutput({ slices, metadata: { freshnessMode: "verified", sourceTimestamp: 1_790_467_801 } },
+    expect(validateOutput({ slices, metadata: { freshnessMode: "verified", sourceTimestamp: 1_790_467_801 } },
       { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")!, maxSourceAgeSec: 3600 }).valid).toBe(false);
   });
 
   it("allows the upstream source-skew boundary without extending the source-age cap", () => {
-    const result = validateAdapterOutput({ slices, metadata: { freshnessMode: "verified", sourceTimestamp: 1_790_467_800, unknownExposurePct: 0 } },
+    const result = validateOutput({ slices, metadata: { freshnessMode: "verified", sourceTimestamp: 1_790_467_800, unknownExposurePct: 0 } },
       { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")!, maxSourceAgeSec: 3600 });
     expect(result.valid).toBe(true);
     expect(result.warnings.some((warning) => warning.effect === "degraded")).toBe(false);
   });
 
   it.each([[undefined, true], [0, false], [Number.NaN, true]])("marks a declared exposure cap with unknownExposurePct=%s undeterminable (%s)", (unknownExposurePct, flagged) => {
-    const result = validateAdapterOutput({ slices, metadata: { freshnessMode: "not-applicable", unknownExposurePct } as never },
+    const result = validateOutput({ slices, metadata: { freshnessMode: "not-applicable", unknownExposurePct } as never },
       { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")! });
     expect(result.valid).toBe(true);
     expect(result.warnings.filter((warning) => warning.code === "unknown-exposure-undeterminable"))
       .toEqual(flagged ? [expect.objectContaining({ effect: "degraded" })] : []);
-    expect(validateAdapterOutput({ slices, metadata: { freshnessMode: "not-applicable" } },
+    expect(validateOutput({ slices, metadata: { freshnessMode: "not-applicable" } },
       { now: 1_790_467_200, adapter: getReserveAdapter("tether-transparency")! }).warnings)
       .not.toContainEqual(expect.objectContaining({ code: "unknown-exposure-undeterminable" }));
   });
 
   it("retains raw upstream percentage drift after slices have been normalized", () => {
-    const validateRawDeviation = (rawSumDeviation: number) => validateAdapterOutput({
+    const validateRawDeviation = (rawSumDeviation: number) => validateOutput({
       slices,
       metadata: { diag: { rawSumDeviation } },
     });
@@ -133,7 +133,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
   it("keeps a disclosed whole-number total inside its rounding envelope ok, never past the error band", () => {
     const rounded = [{ name: "Cash", pct: 33, risk: "low" as const }, { name: "Bonds", pct: 66, risk: "low" as const }];
     const validateEnvelope = (pcts: typeof rounded, roundingEnvelopePct?: number) =>
-      validateAdapterOutput({ slices: pcts, metadata: { diag: { publishedAllocationSumPct: 99, roundingEnvelopePct } } });
+      validateOutput({ slices: pcts, metadata: { diag: { publishedAllocationSumPct: 99, roundingEnvelopePct } } });
     expect(validateEnvelope(rounded, 1)).toEqual({ valid: true, warnings: [] });
     expect(validateEnvelope(rounded).warnings).toContainEqual(expect.objectContaining({
       code: "pct-sum-deviation", effect: "degraded",
@@ -147,14 +147,14 @@ describe("validateAdapterOutput redemption telemetry", () => {
   });
 
   it.each([null, "0", -0.1, Number.NaN, Infinity, undefined])("rejects present malformed raw deviation %s", (rawSumDeviation) => {
-    const result = validateAdapterOutput({ slices, metadata: { diag: { rawSumDeviation } } });
+    const result = validateOutput({ slices, metadata: { diag: { rawSumDeviation } } });
     expect(result.valid).toBe(false);
     expectAdapterWarning(result, "invalid-raw-sum-deviation", "fatal");
   });
 
   it("accepts absent raw deviation and measured zero without changing reviewed rounding omissions", () => {
     for (const diag of [{}, { rawSumDeviation: 0 }, { publishedAllocationSumPct: 99, roundingEnvelopePct: 2 }]) {
-      expect(validateAdapterOutput({ slices, metadata: { diag } })).toEqual({ valid: true, warnings: [] });
+      expect(validateOutput({ slices, metadata: { diag } })).toEqual({ valid: true, warnings: [] });
     }
   });
 
@@ -167,13 +167,13 @@ describe("validateAdapterOutput redemption telemetry", () => {
     [{ capacityUsd: 1_000_000, outputValuation: { sourceId: "test", observedAt: 0, unitValueUsd: 1,
       basketWeights: [{ assetId: "a", weight: 0.9 }, { assetId: "b", weight: 0.2 }] } }, "invalid-redemption-output-valuation"],
   ])("rejects structurally malformed telemetry %j with a stable issue code", (redemption, code) => {
-    const result = validateAdapterOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter("gho")! });
+    const result = validateOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter("gho")! });
     expect(result.valid).toBe(false);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "fatal" }));
   });
 
   it("rejects slices above the public 100% per-slice schema limit", () => {
-    const result = validateAdapterOutput({
+    const result = validateOutput({
       slices: [
         { name: "Oversized", pct: 101, risk: "low" },
         { name: "Remainder", pct: 1, risk: "medium" },
@@ -188,7 +188,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
   });
 
   it("rejects a zero-weight member even beside a valid full-weight slice", () => {
-    const result = validateAdapterOutput({
+    const result = validateOutput({
       slices: [...slices, { name: "Empty credit book", pct: 0, risk: "high" }],
     });
     expect(result.valid).toBe(false);
@@ -196,7 +196,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
   });
 
   it("does not require a source timestamp for latest-state freshness", () => {
-    expect(validateAdapterOutput(
+    expect(validateOutput(
       { slices, metadata: { freshnessMode: "not-applicable" } },
       { maxSourceAgeSec: 3600 },
     )).toEqual({ valid: true, warnings: [] });
@@ -249,7 +249,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
   ];
 
   it.each(nestedCases.map(([name, adapter, metadata, codes]) => ({ name, adapter, metadata, codes })))("rejects $name", ({ adapter, metadata, codes }) => {
-    const result = validateAdapterOutput({ slices, metadata }, { adapter: getReserveAdapter(adapter)! });
+    const result = validateOutput({ slices, metadata }, { adapter: getReserveAdapter(adapter)! });
     expect(result.valid).toBe(false);
     for (const code of codes) {
       expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "fatal" }));
@@ -261,7 +261,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
     [{ sourceTimestamp: "1700000000" }, "invalid-redemption-source-timestamp"],
   ] as const)("rejects verified redemption freshness with clock %j", (clock, code) => {
     const redemption = { capacityUsd: 1_000_000, capacityKind: "live-direct-bounded", freshnessKind: "verified-source-timestamp", ...clock };
-    const result = validateAdapterOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter("gho")! });
+    const result = validateOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter("gho")! });
     expect(result.valid).toBe(false);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "fatal" }));
   });
@@ -288,7 +288,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
       codes: ["redemption-capacity-kind-mismatch"],
     },
   ])("rejects $name", ({ adapter, redemption, codes }) => {
-    const result = validateAdapterOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter(adapter)! });
+    const result = validateOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter(adapter)! });
     expect(result.valid).toBe(false);
     for (const code of codes) {
       expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "fatal" }));
@@ -297,7 +297,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
 
   it("degrades queue capacity that omits queue or delay semantics", () => {
     const adapter = getReserveAdapter("falcon");
-    const result = validateAdapterOutput(
+    const result = validateOutput(
       {
         slices,
         metadata: {
@@ -321,7 +321,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
     // telemetry is a same-run PSM read that withholds the whole block when the
     // read fails, so the suppressed duplicate carries no signal here.
     const adapter = getReserveAdapter("reservoir");
-    const result = validateAdapterOutput(
+    const result = validateOutput(
       {
         slices,
         metadata: {
@@ -345,7 +345,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
     const baseAdapter = getReserveAdapter("ethena");
     expect(baseAdapter).not.toBeNull();
     const adapter: ReserveAdapterDefinition = baseAdapter!;
-    const result = validateAdapterOutput(
+    const result = validateOutput(
       {
         slices,
         metadata: {
@@ -365,13 +365,13 @@ describe("validateAdapterOutput redemption telemetry", () => {
 
 
 it.each(["solomon-protocol:BTC reserve", `adapter:${"a".repeat(153)}`])("rejects an invalid persisted source key %s", (sourceKey) => {
-  expect(validateAdapterOutput({ slices: [{ sourceKey, name: "Collateral", pct: 100, risk: "low" }] })).toMatchObject({
+  expect(validateOutput({ slices: [{ sourceKey, name: "Collateral", pct: 100, risk: "low" }] })).toMatchObject({
     valid: false, warnings: [expect.objectContaining({ code: "invalid-slice-schema", effect: "fatal" })],
   });
 });
 
 it("accepts a schema-valid source key at the maximum length", () => {
-  expect(validateAdapterOutput({ slices: [{ sourceKey: `adapter:${"a".repeat(152)}`, name: "Collateral", pct: 100, risk: "low" }] }).valid).toBe(true);
+  expect(validateOutput({ slices: [{ sourceKey: `adapter:${"a".repeat(152)}`, name: "Collateral", pct: 100, risk: "low" }] }).valid).toBe(true);
 });
 
 describe("validateAdapterOutput", () => {
@@ -394,7 +394,7 @@ describe("validateAdapterOutput", () => {
       warningCount: 1,
     },
   ])("accepts $label", ({ slices, warningCount }) => {
-    const result = validateAdapterOutput({ slices: slices as never });
+    const result = validateOutput({ slices: slices as never });
     expect(result.valid).toBe(true);
     expect(result.warnings).toHaveLength(warningCount);
   });
@@ -410,13 +410,13 @@ describe("validateAdapterOutput", () => {
     { label: "a 95% total", slices: [{ name: "A", pct: 95, risk: "low" }], code: "pct-sum-deviation" },
     { label: "a 105% total", slices: [{ name: "A", pct: 55, risk: "low" }, { name: "B", pct: 50, risk: "medium" }], code: "pct-sum-deviation" },
   ])("rejects $label with a $code warning", ({ slices, code }) => {
-    const result = validateAdapterOutput({ slices: slices as never });
+    const result = validateOutput({ slices: slices as never });
     expect(result.valid).toBe(false);
     expect(result.warnings[0].code).toBe(code);
   });
 
   it("rejects slices with invalid risk enum values", () => {
-    const result = validateAdapterOutput({
+    const result = validateOutput({
       slices: [
         { name: "A", pct: 50, risk: "low" },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -434,7 +434,7 @@ describe("validateAdapterOutput", () => {
       [{ name: "Self", pct: 100, risk: "low", coinId: "subject" }, "self-dependency"],
       [{ name: "Unknown", pct: 100, risk: "low", coinId: "unknown" }, "unknown-dependency-target"],
     ] as const) {
-      const result = validateAdapterOutput(
+      const result = validateOutput(
         { slices: [slice] as never },
         { subjectId: "subject", knownStablecoinIds: knownIds },
       );
@@ -444,7 +444,7 @@ describe("validateAdapterOutput", () => {
   });
 
   it("accepts a known external dependency target", () => {
-    const result = validateAdapterOutput(
+    const result = validateOutput(
       {
         slices: [
           {
@@ -499,7 +499,7 @@ describe("validateAdapterOutput", () => {
       code: "material-unknown-exposure",
     },
   ])("warns about $label with a $code warning", ({ adapterKey, metadata, now, code }) => {
-    const result = validateAdapterOutput(
+    const result = validateOutput(
       { slices: slices, metadata: metadata as never },
       { adapter: adapterContext(adapterKey) as never, ...(now == null ? {} : { now }) },
     );
@@ -510,7 +510,7 @@ describe("validateAdapterOutput", () => {
 
   it("accepts source timestamps inside the late-monthly disclosure source-age policy", () => {
     const now = 1_000 + LATE_MONTHLY_DISCLOSURE_SOURCE_MAX_AGE_SEC;
-    const result = validateAdapterOutput(
+    const result = validateOutput(
       {
         slices: [{ name: "A", pct: 100, risk: "low" }],
         metadata: { sourceTimestamp: 1_000, freshnessMode: "verified" },
@@ -538,10 +538,10 @@ describe("validateAdapterOutput", () => {
     expect(ageSec).toBeGreaterThan(DASHBOARD_SOURCE_MAX_AGE_SEC);
     expect(ageSec).toBeLessThan(DISCLOSURE_SOURCE_MAX_AGE_SEC);
 
-    const disclosureResult = validateAdapterOutput(output, { adapter: adapter as never, now });
+    const disclosureResult = validateOutput(output, { adapter: adapter as never, now });
     expect(disclosureResult.warnings.some((warning) => warning.code === "stale-source-data")).toBe(false);
 
-    const dashboardResult = validateAdapterOutput(output, {
+    const dashboardResult = validateOutput(output, {
       adapter: adapter as never,
       maxSourceAgeSec: DASHBOARD_SOURCE_MAX_AGE_SEC,
       now,
@@ -550,7 +550,7 @@ describe("validateAdapterOutput", () => {
   });
 
   it.each(["ethena", "sky-makercore"] as const)("requires a valid newest %s component clock", (key) => {
-    const validate = (newestSourceTimestamp?: unknown) => validateAdapterOutput({
+    const validate = (newestSourceTimestamp?: unknown) => validateOutput({
       slices, metadata: { sourceTimestamp: 1_000, newestSourceTimestamp, freshnessMode: "verified" },
     }, { adapter: getReserveAdapter(key)!, now: 1_000 });
     expect(validate(1_600).valid).toBe(true);
@@ -562,7 +562,7 @@ describe("validateAdapterOutput", () => {
 
   it.each([undefined, "bad", "1970-01-01T00:10:39Z", "1970-01-01T00:26:41Z"])(
     "rejects an Ethena reconciliation with an invalid or out-of-budget status clock %s", (issuerStatusTimestamp) => {
-      const result = validateAdapterOutput({ slices, metadata: {
+      const result = validateOutput({ slices, metadata: {
         sourceTimestamp: 1_000, newestSourceTimestamp: 1_000, freshnessMode: "verified",
         details: { backingTotalReconciliation: "reconciled", issuerStatusTimestamp },
       } }, { adapter: getReserveAdapter("ethena")!, now: 1_000, maxSourceAgeSec: 360 });
@@ -633,7 +633,7 @@ describe("validateAdapterOutput", () => {
   ];
 
   it.each(invalidTelemetry.map(([label, code, adapterKey, redemptionTelemetry, metadata, now]) => ({ label, code, adapterKey, redemptionTelemetry, metadata, now })))("rejects $label with a $code fatal", ({ code, adapterKey, redemptionTelemetry, metadata, now }) => {
-    const result = validateAdapterOutput(
+    const result = validateOutput(
       { slices: slices, metadata: metadata as never },
       {
         adapter: adapterContext(adapterKey, { redemptionTelemetry }) as never,
@@ -646,7 +646,7 @@ describe("validateAdapterOutput", () => {
   });
 
   it("collects all redemption fatals when multiple violations occur simultaneously", () => {
-    const result = validateAdapterOutput(
+    const result = validateOutput(
       {
         slices: [{ name: "A", pct: 100, risk: "low" }],
         metadata: {

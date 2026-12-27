@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AltPegCohortHistoryChart } from "@/app/alt-pegs/alt-peg-cohort-history-chart";
@@ -79,14 +80,12 @@ describe("AltPegCohortHistoryChart", () => {
 
     render(<AltPegCohortHistoryChart onOpenFocus={onOpenFocus} />);
 
-    expect(screen.getByRole("heading", { name: /non-usd market cap by peg/i })).toBeTruthy();
+    expectRole("heading", { name: /non-usd market cap by peg/i });
     expect(screen.getByRole("button", { name: "1Y" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText(/coverage starts/i)).toBeTruthy();
-    expect(screen.getByText(/historical provider-wide cohort feed includes selected structural history overlays/i)).toBeTruthy();
-    expect(screen.getByText(/No current core-universe point is appended because the populations differ/i)).toBeTruthy();
-    expect(
-      screen.getByRole("table", { name: /alt-peg market cap by cohort over 1 points/i }),
-    ).toBeTruthy();
+    expectText(/coverage starts/i);
+    expectText(/historical provider-wide cohort feed includes selected structural history overlays/i);
+    expectText(/No current core-universe point is appended because the populations differ/i);
+    expectRole("table", { name: /alt-peg market cap by cohort over 1 points/i });
 
     fireEvent.click(screen.getByRole("button", { name: /open large cohort chart/i }));
     expect(onOpenFocus).toHaveBeenCalledWith("1y");
@@ -113,8 +112,8 @@ describe("AltPegCohortHistoryChart", () => {
     expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
     expect((await screen.findByText("Total")).nextElementSibling?.textContent).toBe("$9.00M");
     expect(screen.getAllByText(PEG_LABELS_SHORT.EUR)).toHaveLength(3);
-    expect(screen.getByText(`(${PEG_LABELS_SHORT.BRL}, ${PEG_LABELS_SHORT.JPY})`)).toBeTruthy();
-    expect(screen.queryByText(PEG_LABELS_SHORT.USD)).toBeNull();
+    expectText(`(${PEG_LABELS_SHORT.BRL}, ${PEG_LABELS_SHORT.JPY})`);
+    expectNoText(PEG_LABELS_SHORT.USD);
   });
 
   it("withholds incomplete latest totals and Other instead of inventing zeros", async () => {
@@ -158,21 +157,21 @@ describe("AltPegCohortHistoryChart", () => {
       meta: { updatedAt: Math.floor(now / 1000) - ageSeconds, ageSeconds, status: "fresh" },
     });
     render(<AltPegCohortHistoryChart />);
-    expect(screen.getByText(/latest sample April 21, 2024/)).toBeTruthy();
-    expect(screen.getByText(/historical provider-wide cohort feed/)).toBeTruthy();
+    expectText(/latest sample April 21, 2024/);
+    expectText(/historical provider-wide cohort feed/);
     expect(screen.queryByText("Showing an older snapshot") !== null).toBe(budgets > 0);
-    if (budgets > 0) expect(screen.getByText(/Alt-Peg Cohort History/)).toBeTruthy();
+    if (budgets > 0) expectText(/Alt-Peg Cohort History/);
   });
 
   it("transitions from loading to an explicit empty-data state", () => {
     useStablecoinChartsMock.mockReturnValue({ isLoading: true, data: undefined });
     const { rerender } = render(<AltPegCohortHistoryChart />);
-    expect(screen.getByRole("heading", { name: "Alt-Peg Cohort Growth" })).toBeTruthy();
-    expect(screen.queryByText("No cohort-growth data available")).toBeNull();
+    expectRole("heading", { name: "Alt-Peg Cohort Growth" });
+    expectNoText("No cohort-growth data available");
     useStablecoinChartsMock.mockReturnValue({ isLoading: false, data: [] });
     rerender(<AltPegCohortHistoryChart />);
-    expect(screen.getByText("No cohort-growth data available")).toBeTruthy();
-    expect(screen.queryByRole("figure")).toBeNull();
+    expectText("No cohort-growth data available");
+    expectNoRole("figure");
   });
 
   it("shows the listing-policy v2 perimeter note when the visible range spans the cutover", () => {

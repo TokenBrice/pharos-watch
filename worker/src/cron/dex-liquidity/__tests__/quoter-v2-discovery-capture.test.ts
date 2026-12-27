@@ -7,7 +7,7 @@ import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScor
 import { encodeQuoterV2ExactInputSingle, encodeV3FactoryGetPool } from "../../measured-execution/quoter-v2";
 import type { SourcePoolGraph, PoolEntry } from "../types";
 import { createSlotDeadline, type SlotDeadline } from "../../../lib/cron-timeouts";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 
 const rpc = vi.hoisted(() => ({ fetchEvmBlockNumber: vi.fn(), fetchEvmBlockHeader: vi.fn(), fetchEvmMulticall3Aggregate3AtBlock: vi.fn() }));
 vi.mock("../../../lib/evm-rpc", () => rpc);
@@ -227,8 +227,7 @@ describe("retained discovered rows enter actual target production", () => {
 });
 
 describe("bounded quote identity rotation", () => {
-  const fixtures = createLatestSchemaFixtureTracker();
-  afterEach(() => fixtures.closeAll());
+  const fixtures = setupSqliteFixtures(afterEach);
   /** One hourly run with a durable stage; returns the pools it read. */
   async function probe(db: D1Database, hour: number, pools: PoolEntry[]) {
     multicall.mockReset().mockResolvedValue([]);

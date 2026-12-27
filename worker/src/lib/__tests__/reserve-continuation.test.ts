@@ -4,7 +4,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import type { ReserveContinuationMessage } from "@shared/types/reserve-continuation";
 import { beginLiveReserveCheckpoint, continueLiveReserveCheckpoint, loadLiveReserveCheckpoint } from "../reserve-checkpoint";
 import { handleReserveContinuationBatch } from "../../handlers/reserve-continuation";
-import { runFourHourlyReserveSyncSlot } from "../../handlers/scheduled/four-hourly-reserves";
+import { runFourHourlyReserveSyncSlot as runReserveSlot } from "../../handlers/scheduled/four-hourly-reserves";
 import { buildScheduledSlotSummary } from "../../handlers/scheduled/slot-summary";
 import { sendReserveContinuation } from "../reserve-continuation-send";
 import { sendQueueContinuationHandoff } from "../queue-continuation-consumer";
@@ -53,7 +53,7 @@ async function setup() {
 
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
-  vi.mocked(runFourHourlyReserveSyncSlot).mockReset();
+  vi.mocked(runReserveSlot).mockReset();
   refresh.mockReset();
   heartbeatMock.mockReset();
   heartbeatMock.mockResolvedValue(true);
@@ -75,14 +75,14 @@ describe("reserve Queue delivery semantics", () => {
     await sendReserveContinuation(f.env, f.message, createSlotDeadline(NOW * 1000));
     expect(f.send).toHaveBeenCalledOnce();
     f.send.mockClear();
-    vi.mocked(runFourHourlyReserveSyncSlot).mockImplementationOnce(async (runtime) => {
+    vi.mocked(runReserveSlot).mockImplementationOnce(async (runtime) => {
       expect(runtime.recoveryCheckpoint).toMatchObject({ nextItemKey: null, itemsDone: 2,
         childDispositions: { "sync-live-reserves": "completed" } });
       expect(runtime.reserveQueueMetadata?.phase).toBe("tail");
       return { ...buildScheduledSlotSummary([]), reserveTailSettled: true };
     });
     await runBatch(f);
-    expect(runFourHourlyReserveSyncSlot).toHaveBeenCalledOnce();
+    expect(runReserveSlot).toHaveBeenCalledOnce();
     expect(refresh).toHaveBeenCalledOnce();
     expect(f.delivery.ack).toHaveBeenCalledOnce();
     expect(f.delivery.retry).not.toHaveBeenCalled();
@@ -90,7 +90,7 @@ describe("reserve Queue delivery semantics", () => {
   });
   it.each([false, true, "reject", "overloaded"])("settles and hands off before ack and tail refresh: %s", async (tail) => {
     const f = await setup();
-    vi.mocked(runFourHourlyReserveSyncSlot).mockImplementationOnce(async (runtime) => {
+    vi.mocked(runReserveSlot).mockImplementationOnce(async (runtime) => {
       expect(runtime.scheduledTimeMs).toBeNull();
       expect(runtime.executionFence?.kind).toBe("reserve-continuation");
       expect(runtime.deadline.eventEntryMs).toBe(NOW * 1000);
@@ -127,7 +127,7 @@ describe("reserve Queue delivery semantics", () => {
     vi.setSystemTime(NOW * 1000);
     let releaseProducer!: () => void;
     const producerGate = new Promise<void>((resolve) => { releaseProducer = resolve; });
-    vi.mocked(runFourHourlyReserveSyncSlot).mockImplementationOnce(async (runtime) => {
+    vi.mocked(runReserveSlot).mockImplementationOnce(async (runtime) => {
       await producerGate;
       await continueLiveReserveCheckpoint(f.db, runtime.recoveryCheckpoint!);
       return {
@@ -151,10 +151,10 @@ describe("reserve Queue delivery semantics", () => {
 
   it("acks duplicates without running adapters or falling through to config recovery", async () => {
     const f = await setup();
-    vi.mocked(runFourHourlyReserveSyncSlot).mockResolvedValue(buildScheduledSlotSummary([]));
+    vi.mocked(runReserveSlot).mockResolvedValue(buildScheduledSlotSummary([]));
     await runBatch(f);
     await runBatch(f);
-    expect(runFourHourlyReserveSyncSlot).toHaveBeenCalledOnce();
+    expect(runReserveSlot).toHaveBeenCalledOnce();
     expect(f.delivery.ack).toHaveBeenCalledTimes(2);
   });
 
@@ -165,27 +165,27 @@ describe("reserve Queue delivery semantics", () => {
     await Promise.all(f.pending);
     expect(f.delivery.retry).toHaveBeenCalledWith({ delaySeconds: 60 });
     expect((await loadLiveReserveCheckpoint(f.db, f.message))?.state).toBe("ready");
-    vi.mocked(runFourHourlyReserveSyncSlot).mockResolvedValue(buildScheduledSlotSummary([]));
+    vi.mocked(runReserveSlot).mockResolvedValue(buildScheduledSlotSummary([]));
     await runBatch(f);
-    expect(runFourHourlyReserveSyncSlot).toHaveBeenCalledOnce();
+    expect(runReserveSlot).toHaveBeenCalledOnce();
     expect(f.delivery.ack).toHaveBeenCalledOnce();
   });
 
   it("records consumer failure; redelivery cannot create another domain attempt", async () => {
     const f = await setup();
-    vi.mocked(runFourHourlyReserveSyncSlot).mockRejectedValue(new Error("consumer crashed"));
+    vi.mocked(runReserveSlot).mockRejectedValue(new Error("consumer crashed"));
     await runBatch(f);
     await Promise.all(f.pending);
     expect(f.delivery.retry).toHaveBeenCalledWith({ delaySeconds: 60 });
     expect(f.sqlite.prepare("SELECT result_status FROM reserve_continuation_executions").get()).toEqual({ result_status: "error" });
     await runBatch(f);
-    expect(runFourHourlyReserveSyncSlot).toHaveBeenCalledOnce();
+    expect(runReserveSlot).toHaveBeenCalledOnce();
     expect(f.delivery.ack).toHaveBeenCalledOnce();
   });
 
   it("acknowledges a named semantic child failure without immediate chaining", async () => {
     const f = await setup();
-    vi.mocked(runFourHourlyReserveSyncSlot).mockImplementationOnce(async (runtime) => {
+    vi.mocked(runReserveSlot).mockImplementationOnce(async (runtime) => {
       await continueLiveReserveCheckpoint(f.db, runtime.recoveryCheckpoint!);
       return buildScheduledSlotSummary([{ job: "sync-redemption-backstops", outcome: "error", status: "error", reason: "provider-failed" }]);
     });
@@ -224,7 +224,7 @@ describe("reserve Queue delivery semantics", () => {
       : kind === "malformed" ? { ...f.batch, messages: [{ ...f.delivery, body: { version: 2 } }] } : f.batch;
     if (kind === "off") f.env.WORKER_RESERVE_QUEUE_MODE = "off";
     await handleReserveContinuationBatch(batch, f.env, f.ctx, NOW * 1000);
-    expect(runFourHourlyReserveSyncSlot).not.toHaveBeenCalled();
+    expect(runReserveSlot).not.toHaveBeenCalled();
     expect(f.sqlite.prepare("SELECT COUNT(*) AS count FROM reserve_continuation_executions").get()).toEqual({ count: 0 });
   });
 });

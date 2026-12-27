@@ -26,7 +26,7 @@ import {
 import {
   handleTelegramPulse,
   publishTelegramPulseSnapshot,
-  publishTelegramPulseSnapshotWithOutcome,
+  publishTelegramPulseSnapshotWithOutcome as publishPulse,
 } from "../telegram-pulse";
 
 function mockD1(
@@ -315,7 +315,7 @@ describe("publishTelegramPulseSnapshot", () => {
     const now = 1_800_000_000;
     const { db, sqlite } = persistedPulseDb();
     await publishTelegramPulseSnapshot(db, now - age);
-    const outcome = await publishTelegramPulseSnapshotWithOutcome(db, now);
+    const outcome = await publishPulse(db, now);
     expect(outcome.heavySectionsRecomputed).toBe(age === 900);
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'telegram:pulse:heavy-sections-updated-at'").get())
       .toEqual({ value: String(age === 900 ? now : now - age) });
@@ -324,7 +324,7 @@ describe("publishTelegramPulseSnapshot", () => {
   it.each(["legacy", "unknown"] as const)("rebuilds %s-quality cached heavy sections within the reuse window", async (quality) => {
     const now = 1_800_000_000;
     const { db, sqlite } = persistedPulseDb();
-    const initial = await publishTelegramPulseSnapshotWithOutcome(db, now);
+    const initial = await publishPulse(db, now);
     expect(initial.pulse.quality.status).toBe("complete");
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'telegram:pulse:snapshot'").run(
       JSON.stringify({
@@ -335,7 +335,7 @@ describe("publishTelegramPulseSnapshot", () => {
     const reads = observePulseReads(sqlite);
     const observedDb = createSqliteD1(sqlite);
 
-    const recovered = await publishTelegramPulseSnapshotWithOutcome(observedDb, now + 899);
+    const recovered = await publishPulse(observedDb, now + 899);
 
     expect(recovered.heavySectionsRecomputed).toBe(true);
     expectHeavyReads(reads.sql);
@@ -346,7 +346,7 @@ describe("publishTelegramPulseSnapshot", () => {
   it("prefers unavailable rebuilt metrics over unknown cached quality", async () => {
     const now = 1_800_000_000;
     const { db, sqlite } = persistedPulseDb();
-    const initial = await publishTelegramPulseSnapshotWithOutcome(db, now);
+    const initial = await publishPulse(db, now);
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'telegram:pulse:snapshot'").run(
       JSON.stringify({
         ...initial.pulse,
@@ -361,7 +361,7 @@ describe("publishTelegramPulseSnapshot", () => {
       }
     } });
 
-    const rebuilt = await publishTelegramPulseSnapshotWithOutcome(failingDb, now + 899);
+    const rebuilt = await publishPulse(failingDb, now + 899);
 
     expect(injected).toBe(true);
     expect(rebuilt.heavySectionsRecomputed).toBe(true);
@@ -372,7 +372,7 @@ describe("publishTelegramPulseSnapshot", () => {
   it("does not launder unknown heavy-section provenance through pending-count failure and recovery", async () => {
     const now = 1_800_000_000;
     const { db, sqlite } = persistedPulseDb();
-    const initial = await publishTelegramPulseSnapshotWithOutcome(db, now);
+    const initial = await publishPulse(db, now);
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'telegram:pulse:snapshot'").run(
       JSON.stringify({ ...initial.pulse, quality: undefined }),
     );
@@ -380,7 +380,7 @@ describe("publishTelegramPulseSnapshot", () => {
     const observedDb = createSqliteD1(sqlite);
     reads.pendingUnavailable = true;
 
-    const failedPending = await publishTelegramPulseSnapshotWithOutcome(observedDb, now + 300);
+    const failedPending = await publishPulse(observedDb, now + 300);
 
     expect(failedPending.heavySectionsRecomputed).toBe(true);
     expectHeavyReads(reads.sql);
@@ -394,7 +394,7 @@ describe("publishTelegramPulseSnapshot", () => {
     reads.sql.length = 0;
     reads.pendingUnavailable = false;
 
-    const recovered = await publishTelegramPulseSnapshotWithOutcome(observedDb, now + 600);
+    const recovered = await publishPulse(observedDb, now + 600);
 
     expect(recovered.heavySectionsRecomputed).toBe(false);
     expect(recovered.pulse.quality).toEqual({ status: "complete", unavailableFields: [] });
@@ -417,15 +417,15 @@ describe("publishTelegramPulseSnapshot", () => {
         throw new Error("top coins unavailable");
       }
     } });
-    const failed = await publishTelegramPulseSnapshotWithOutcome(failingDb, now);
+    const failed = await publishPulse(failingDb, now);
     expect(injected).toBe(true);
     expect(failed.status).toBe("degraded");
     expect(failed.pulse.quality).toEqual({ status: "partial", unavailableFields: ["topCoins"] });
     expect(failed.pulse.privacy.suppressedFields).not.toContain("topCoins");
-    const reused = await publishTelegramPulseSnapshotWithOutcome(db, now + 899);
+    const reused = await publishPulse(db, now + 899);
     expect(reused.heavySectionsRecomputed).toBe(false);
     expect(reused.pulse.quality).toEqual({ status: "partial", unavailableFields: ["topCoins"] });
-    const recovered = await publishTelegramPulseSnapshotWithOutcome(db, now + 900);
+    const recovered = await publishPulse(db, now + 900);
     expect(recovered.heavySectionsRecomputed).toBe(true);
     expect(recovered.status).toBe("ok");
     expect(recovered.pulse.quality).toEqual({ status: "complete", unavailableFields: [] });
@@ -464,7 +464,7 @@ describe("publishTelegramPulseSnapshotWithOutcome", () => {
     const inner = buildRebuildSourceDb();
     const db = failCacheWritesForKey(inner, PULSE_SNAPSHOT_KEY);
 
-    const outcome = await publishTelegramPulseSnapshotWithOutcome(db);
+    const outcome = await publishPulse(db);
 
     expect(outcome.status).toBe("error");
     expect(outcome.snapshotPublished).toBe(false);
@@ -483,7 +483,7 @@ describe("publishTelegramPulseSnapshotWithOutcome", () => {
     const inner = buildRebuildSourceDb();
     const db = failCacheWritesForKey(inner, HEAVY_MARKER_KEY);
 
-    const outcome = await publishTelegramPulseSnapshotWithOutcome(db);
+    const outcome = await publishPulse(db);
 
     expect(outcome.status).toBe("degraded");
     expect(outcome.snapshotPublished).toBe(true);
@@ -507,7 +507,7 @@ describe("publishTelegramPulseSnapshotWithOutcome", () => {
       newerAt,
     );
 
-    const outcome = await publishTelegramPulseSnapshotWithOutcome(db, newerAt - 60);
+    const outcome = await publishPulse(db, newerAt - 60);
 
     expect(outcome.snapshotPublished).toBe(false);
     expect(outcome.staleWriteSkipped).toBe(true);
@@ -519,8 +519,8 @@ describe("publishTelegramPulseSnapshotWithOutcome", () => {
     const newerAt = Math.floor(Date.parse("2027-01-15T12:00:00.000Z") / 1000);
     const { db, sqlite } = persistedPulseDb();
 
-    const newer = await publishTelegramPulseSnapshotWithOutcome(db, newerAt);
-    const older = await publishTelegramPulseSnapshotWithOutcome(db, newerAt - 60);
+    const newer = await publishPulse(db, newerAt);
+    const older = await publishPulse(db, newerAt - 60);
     const stored = sqlite.prepare(
       "SELECT value, updated_at FROM cache WHERE key = 'telegram:pulse:snapshot'",
     ).get() as { value: string; updated_at: number };

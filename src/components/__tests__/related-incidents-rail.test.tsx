@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
@@ -25,15 +26,15 @@ describe("RelatedIncidentsRail", () => {
   it("labels the same-peg group from the peg vocabulary, never the wire enum", () => {
     render(<RelatedIncidentsRail excludeEventId="lusd-2026-10-29" pegCurrency="USD" />);
 
-    expect(screen.getByText("Other recent US Dollar depegs")).toBeTruthy();
+    expectText("Other recent US Dollar depegs");
     expect(screen.getAllByRole("link")).toHaveLength(3);
-    expect(screen.queryByText(/peggedUSD/)).toBeNull();
+    expectNoText(/peggedUSD/);
   });
 
   it("uses the shared mechanism-archetype label in the heading", () => {
     const view = render(<RelatedIncidentsRail riskArchetype="cdp" />);
 
-    expect(screen.getByText("Other Crypto CDP incidents")).toBeTruthy();
+    expectText("Other Crypto CDP incidents");
     expect(view.container.textContent).not.toMatch(/cdp incidents|fiat-cash/);
   });
 

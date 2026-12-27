@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StabilityIndexClient } from "./client";
 import { downloadChartPng } from "@/lib/chart-export";
-import { installIntersectionObserverMock } from "@/test-utils/frontend";
+import { expectNoRole, expectNoText, expectRole, expectText, installIntersectionObserverMock } from "@/test-utils/frontend";
 
 vi.mock("@/lib/chart-export", () => ({ downloadChartPng: vi.fn() }));
 
@@ -185,13 +185,13 @@ describe("StabilityIndexClient", () => {
     expect(downloadChartPng).toHaveBeenCalledTimes(2);
     expect(downloadChartPng).toHaveBeenLastCalledWith(expect.objectContaining({ current: expect.any(HTMLDivElement) }), "pharos-psi-history");
     expect(button.disabled).toBe(false);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
   });
 
   it("keeps offscreen history behind its reserved viewport gate without delaying headline statistics", () => {
     installIntersectionObserverMock();
     const { container } = render(<StabilityIndexClient />);
-    expect(screen.queryByText("score-chart-3")).toBeNull();
+    expectNoText("score-chart-3");
     expect(screen.getAllByText("89.4").length).toBeGreaterThan(0);
     expect(screen.getAllByText("30d high").length).toBeGreaterThan(0);
     expect(container.querySelector('[aria-label="PSI history"] > div')?.getAttribute("style")).toContain("min-height: 450px");
@@ -203,22 +203,22 @@ describe("StabilityIndexClient", () => {
     const { container } = render(<StabilityIndexClient />);
     const gate = container.querySelector('[aria-label="PSI history"] > div')!;
     act(() => gate.dispatchEvent(new Event("pharos:lazy-section-reveal")));
-    expect(screen.getByText("initial-range-1y")).toBeTruthy();
+    expectText("initial-range-1y");
     expect(fullHistoryQuery.mock.calls.every(([options]) => options?.enabled === false)).toBe(true);
-    expect(screen.getByText("score-chart-3")).toBeTruthy();
+    expectText("score-chart-3");
     fireEvent.click(screen.getByRole("button", { name: "All history" }));
     expect(fullHistoryQuery).toHaveBeenLastCalledWith({ enabled: true });
-    expect(screen.getByText("score-chart-4")).toBeTruthy();
+    expectText("score-chart-4");
     fireEvent.click(screen.getByRole("button", { name: "Recent history" }));
     expect(fullHistoryQuery).toHaveBeenLastCalledWith({ enabled: false });
-    expect(screen.getByText("score-chart-3")).toBeTruthy();
-    expect(screen.queryByText("score-chart-4")).toBeNull();
+    expectText("score-chart-3");
+    expectNoText("score-chart-4");
   });
 
   it("renders the authoritative streak instead of recounting bounded history", () => {
     stabilityState.data!.headlineAggregates!.daysInBand = 801;
     render(<StabilityIndexClient />);
-    expect(screen.getByText("801 days in STEADY")).toBeTruthy();
+    expectText("801 days in STEADY");
   });
 
   it("refuses a streak from another current generation", () => {
@@ -300,7 +300,7 @@ describe("StabilityIndexClient", () => {
     const contributorsShell = screen.getByTestId("stability-index-top-contributors-table");
     expect(contributorsShell.getAttribute("data-table-id")).toBe("stability-index-top-contributors");
     expect(contributorsShell.className).toContain("pharos-density-compact");
-    for (const text of ["Top contributors", "Methodology", "score-chart-3"]) expect(screen.getByText(text)).toBeTruthy();
+    for (const text of ["Top contributors", "Methodology", "score-chart-3"]) expectText(text);
   });
 
   it.each([
@@ -325,9 +325,9 @@ describe("StabilityIndexClient", () => {
 
     stabilityState = { ...stabilityState, isError: true, error: new Error("psi down") };
     view.rerender(<StabilityIndexClient />);
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
     expect(screen.getAllByText("89.4").length).toBeGreaterThan(0);
-    for (const text of ["Top contributors", "score-chart-3"]) expect(screen.getByText(text)).toBeTruthy();
+    for (const text of ["Top contributors", "score-chart-3"]) expectText(text);
     const banner = screen.getByTestId("psi-stale-banner");
     // The shared banner owns material-age warnings; the producer clock is unchanged.
     expect(banner.dataset).toMatchObject({ hasData: "true", error: "true", updatedAt: "1710000000" });
@@ -347,7 +347,7 @@ describe("StabilityIndexClient", () => {
     }
     stabilityState = { ...stabilityState, isError: true, error: new Error("psi down") };
     render(<StabilityIndexClient preview={<p>Dated digest</p>} />);
-    expect(screen.getByText("Dated digest")).toBeTruthy();
+    expectText("Dated digest");
     expect(screen.getByRole("alert").textContent).toContain("psi down");
     expect(screen.queryByTestId("psi-beacon")).toBeNull();
   });
@@ -384,7 +384,7 @@ describe("StabilityIndexClient", () => {
     expect(screen.getByRole("link", { name: "Trend" }).getAttribute("href")).toMatch(/^\/flows\/?$/);
 
     // ShowYourWorkToggle and hero Top current drags summary are present.
-    expect(screen.getByRole("button", { name: /show inputs/i })).toBeTruthy();
+    expectRole("button", { name: /show inputs/i });
     const topDrags = screen.getByTestId("psi-hero-top-drags");
     expect(topDrags.textContent).toContain("Top current drags");
     expect(topDrags.textContent).toContain("USDC");
@@ -417,7 +417,7 @@ describe("StabilityIndexClient", () => {
     ];
     stabilityState.data!.current!.totalMcapUsd = 300_000_000_000;
     render(<StabilityIndexClient />);
-    expect(screen.getByText("Recovery pending")).toBeTruthy();
-    expect(screen.queryByText("Open incident, counted by size")).toBeNull();
+    expectText("Recovery pending");
+    expectNoText("Open incident, counted by size");
   });
 });

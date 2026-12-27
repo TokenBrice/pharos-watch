@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -102,7 +103,7 @@ describe("CommsSection", () => {
     expect(screen.getByText("Oldest backlog").nextElementSibling?.textContent).toBe("Unknown");
     expect(screen.getAllByText("Permanent failures")[0].nextElementSibling?.textContent).toBe("Unknown");
     expect(screen.getAllByText("Latest dispatch")[0].nextElementSibling?.textContent).toBe("Unknown");
-    expect(screen.getByText("Telegram query unavailable")).toBeTruthy();
+    expectText("Telegram query unavailable");
   });
 });
 
@@ -126,11 +127,11 @@ describe("PipelineSection", () => {
 
     render(<PipelineSection data={data} />);
 
-    expect(screen.getByText("Loader coverage is incomplete")).toBeTruthy();
-    expect(screen.getByText("Reserve drift")).toBeTruthy();
-    expect(screen.getByText(/reserveDrift · reserve_drift_computation_failed/)).toBeTruthy();
-    expect(screen.getByText("Quality panel mounted")).toBeTruthy();
-    expect(screen.queryByText("Metadata panel mounted")).toBeNull();
+    expectText("Loader coverage is incomplete");
+    expectText("Reserve drift");
+    expectText(/reserveDrift · reserve_drift_computation_failed/);
+    expectText("Quality panel mounted");
+    expectNoText("Metadata panel mounted");
   });
 });
 
@@ -188,10 +189,10 @@ describe("ReliabilitySection", () => {
 
     render(<ReliabilitySection {...baseProps} data={data} />);
 
-    expect(screen.getByText("Reliability evidence is incomplete")).toBeTruthy();
-    expect(screen.getByText("Dependency health")).toBeTruthy();
-    expect(screen.getByText(/dependencyHealth · dependency_query_failed/)).toBeTruthy();
-    expect(screen.getByText("Impact panel mounted")).toBeTruthy();
-    expect(screen.queryByText("Dependencies panel mounted")).toBeNull();
+    expectText("Reliability evidence is incomplete");
+    expectText("Dependency health");
+    expectText(/dependencyHealth · dependency_query_failed/);
+    expectText("Impact panel mounted");
+    expectNoText("Dependencies panel mounted");
   });
 });

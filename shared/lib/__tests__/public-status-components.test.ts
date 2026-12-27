@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CRON_INTERVALS } from "../cron-jobs";
-import { assetScopedHealth, makeHealthyHealthResponse, makeHoldRunHealth, stepPublicHold } from "../../test-utils/health-fixtures";
+import { assetScopedHealth, makeHealthyHealthResponse as healthyResponse, makeHoldRunHealth, stepPublicHold } from "../../test-utils/health-fixtures";
 import {
   applyPublicStatusHysteresis,
   buildPublicHeadline,
@@ -29,7 +29,7 @@ function component(health: HealthResponse, id: string) {
 
 describe("public status components", () => {
   it("retains classified blacklist components while public raw gaps include queued proofs", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.blacklist = { ...health.blacklist, missingAmounts: 5, missingRatio: 0.05, recentMissingAmounts: 0 };
     const projection = projectPublicStatus(health, undefined, "healthy");
     expect(projection.components.find((entry) => entry.id === "blacklist")).toMatchObject({ state: "operational", reasons: [] });
@@ -65,7 +65,7 @@ describe("public status components", () => {
       circuits: ["data-refresh", (h) => { h.circuitsUnavailableReason = "circuits-read-failed"; }],
     };
     for (const [section, ids] of Object.entries(PUBLIC_EVIDENCE_SECTIONS)) {
-      const health = makeHealthyHealthResponse();
+      const health = healthyResponse();
       const [components, failure]: Fail = section.startsWith("cache:")
         ? [PUBLIC_CACHE_COMPONENT[section.slice(6)], `read-failed:${section}`] : fail[section];
       expect(ids.join(), section).toBe(components);
@@ -93,7 +93,7 @@ describe("public status components", () => {
   });
 
   it("reports all systems operational for a healthy payload", () => {
-    const projection = projectPublicStatus(makeHealthyHealthResponse());
+    const projection = projectPublicStatus(healthyResponse());
     expect(projection.headline).toEqual({ state: "operational", title: "All systems operational", affected: [] });
     expect(projection.components.every((item) => item.state === "operational" && item.reasons.length === 0)).toBe(true);
   });
@@ -102,7 +102,7 @@ describe("public status components", () => {
       { stablecoins: cache(null), "stablecoin-charts": cache(13 * 600) },
       { "stablecoin-charts": cache(13 * 600), stablecoins: cache(null) },
     ]) {
-      const health = { ...makeHealthyHealthResponse(), caches };
+      const health = { ...healthyResponse(), caches };
       expect(component(health, "stablecoin-data")).toMatchObject({
         state: "degraded", ageSeconds: null, reasons: ["cache:stablecoins:age-unavailable"],
       });
@@ -111,7 +111,7 @@ describe("public status components", () => {
   });
 
   it("keeps source degradation informational while the FX cache remains fresh", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.caches = { "fx-rates": { ...cache(120, 3600), sourceStatus: "degraded" } };
     expect(component(health, "stablecoin-data").state).toBe("operational");
   });
@@ -123,7 +123,7 @@ describe("public status components", () => {
     [10801, true, "degraded", "mint-burn-sync:stale"],
     [21601, true, "outage", "mint-burn-sync:outage"],
   ] as const)("grades mint/burn by success age on the producer grace rule; run outcomes are notices (%ss, healthy=%s)", (age, criticalLaneHealthy, state, reason) => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.mintBurn.sync = { ...health.mintBurn.sync, lastSuccessfulSyncAt: NOW - age,
       freshnessStatus: age > 5400 ? "stale" : "fresh", criticalLaneHealthy };
     health.blacklist = { ...health.blacklist, missingAmounts: 200, missingRatio: 0.2 };
@@ -213,7 +213,7 @@ describe("public status components", () => {
 
 
   it("keeps held Safety Scores with accepted, in-budget scores as a notice with their machine reason", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.safetyScorePublication = {
       ...health.safetyScorePublication!,
       status: "held",
@@ -235,7 +235,7 @@ describe("public status components", () => {
   });
 
   it("grades the accepted score clock on the producer grace rule: delayed 3x, degraded 6x, outage 12x", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     const interval = CRON_INTERVALS["compute-safety-score-v9"];
     const budget = { delayedAfterSec: 3 * interval, degradedAfterSec: 6 * interval, outageAfterSec: 12 * interval };
     expect(getPublicProducerGraceBudget(interval)).toEqual(budget);
@@ -255,7 +255,7 @@ describe("public status components", () => {
   });
 
   it("grades publication ages at response time without renewing the assessment clock", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.assessedAt = NOW;
     health.timestamp = NOW + 60;
     const delayedAfterSec = 3 * CRON_INTERVALS["compute-safety-score-v9"];
@@ -269,7 +269,7 @@ describe("public status components", () => {
   });
 
   it("never treats failed or absent Safety Score evidence as operational", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.safetyScorePublication = null;
     health.safetyScorePublicationUnavailableReason = "safety-score-publication-read-failed";
     expect(component(health, "safety-scores")).toMatchObject({
@@ -282,7 +282,7 @@ describe("public status components", () => {
 
   it("grades a late scheduler as delayed, then degraded, and only an outage past the grace multiple", () => {
     const at = (ageSeconds: number, status: "healthy" | "degraded" | "stale") => {
-      const health = makeHealthyHealthResponse();
+      const health = healthyResponse();
       health.schedulerLiveness = { ...health.schedulerLiveness!, ageSeconds, status };
       return component(health, "data-refresh");
     };
@@ -298,7 +298,7 @@ describe("public status components", () => {
   });
 
   it("never calls one late non-core lane a major outage", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.caches = { "stablecoin-charts": cache(600 * 30) };
     health.status = "stale";
     const projection = projectPublicStatus(health);
@@ -308,7 +308,7 @@ describe("public status components", () => {
   });
 
   it("treats a stale-but-served cache as degraded, not an outage", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.caches = { stablecoins: cache(600 * 13) };
     health.status = "stale";
     expect(component(health, "stablecoin-data")).toMatchObject({ state: "degraded", reasons: ["cache:stablecoins:stale"] });
@@ -316,19 +316,19 @@ describe("public status components", () => {
   });
 
   it("projects a failed database check as unconfirmed, never an outage (R2)", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.status = "stale";
     health.warnings = ["db-unhealthy"];
     const projection = projectPublicStatus(health);
     expect(projection.headline.state).toBe("degraded");
     expect(projection.components.every((item) => item.state === "degraded")).toBe(true);
     const stored = new Map(projection.components.map((item) => [item.id, { ...item, pending: null }]));
-    expect(applyPublicStatusHysteresis(projectPublicStatus(makeHealthyHealthResponse()), stored, NOW).projection.headline.state)
+    expect(applyPublicStatusHysteresis(projectPublicStatus(healthyResponse()), stored, NOW).projection.headline.state)
       .toBe("operational");
   });
 
   it("names unreadable evidence instead of reporting it operational (R2)", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.blacklist = { ...health.blacklist, missingRatio: null, unavailableReason: "blacklist-read-failed" };
     health.circuits = null;
     expect(component(health, "blacklist")).toMatchObject({ state: "degraded", reasons: ["blacklist-read-failed"] });
@@ -365,7 +365,7 @@ describe("public status components", () => {
   });
 
   it("bounds and sorts circuit source identity and retains unavailable subreasons", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     const open = { state: "open" as const, consecutiveFailures: 3, lastFailureAt: NOW,
       lastSuccessAt: null, openedAt: NOW };
     health.circuits = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`source-${String(i).padStart(2, "0")}`, open]));
@@ -377,7 +377,7 @@ describe("public status components", () => {
   });
 
   it("counts open circuits per upstream provider before the public quorum", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     const open = { state: "open" as const, consecutiveFailures: 3, lastFailureAt: NOW, lastSuccessAt: null, openedAt: NOW };
     health.circuits = { "dexscreener-prices": open, "dexscreener-prices-refresh": open, "coingecko-prices": open };
     expect(countPublicImpactOpenCircuits(health.circuits)).toBe(2);
@@ -404,7 +404,7 @@ describe("public status components", () => {
   });
 
   it("surfaces a non-healthy raw verdict even when no component explains it", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.status = "degraded";
     expect(component(health, "website-api")).toMatchObject({
       state: "degraded", reasons: ["unattributed-public-health:degraded"],
@@ -414,7 +414,7 @@ describe("public status components", () => {
 
   it.each(["d1-capacity-future-clock", "d1-capacity-missing", "d1-capacity-query-failed"])(
     "keeps the %s evidence-plane fault a named unknown-capacity notice, never orange", (warning) => {
-      const health = makeHealthyHealthResponse();
+      const health = healthyResponse();
       health.warnings = [warning];
       expect(component(health, "website-api")).toMatchObject({
         state: "operational", reasons: [warning], summary: expect.stringContaining("capacity is unknown"),
@@ -427,7 +427,7 @@ describe("public status components", () => {
     [null, "quality-unknown", "unknown"],
     [true, "quality:source-failed:x", "incomplete inputs"],
   ] as const)("keeps cache quality (degraded: %s) a notice while the age bands still grade real staleness", (degraded, reason, text) => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.caches = { "dex-liquidity": { ...cache(60, 3600), healthy: false, degraded, degradedReason: "source-failed:x" } };
     expect(component(health, "liquidity")).toMatchObject({
       state: "operational", reasons: [`cache:dex-liquidity:${reason}`], summary: expect.stringContaining(text),
@@ -439,10 +439,10 @@ describe("public status components", () => {
   });
 
   it("publishes a change only after two agreeing evaluations, bypassing on outage", () => {
-    const late = makeHealthyHealthResponse();
+    const late = healthyResponse();
     late.caches = { "stablecoin-charts": cache(3600 * 9, 3600) };
     const raw = projectPublicStatus(late);
-    const published = new Map(projectPublicStatus(makeHealthyHealthResponse()).components
+    const published = new Map(projectPublicStatus(healthyResponse()).components
       .map((item) => [item.id, { ...item, pending: null }]));
     const first = applyPublicStatusHysteresis(raw, published, NOW);
     expect(first.projection.components.find((item) => item.id === "charts")!.state).toBe("operational");
@@ -458,8 +458,8 @@ describe("public status components", () => {
   });
 
   it("holds unconfirmed read-time worsening but clears a read-time recovery at once", () => {
-    const healthy = projectPublicStatus(makeHealthyHealthResponse());
-    const late = makeHealthyHealthResponse();
+    const healthy = projectPublicStatus(healthyResponse());
+    const late = healthyResponse();
     late.caches = { "stablecoin-charts": cache(3600 * 9, 3600) };
     const delayed = projectPublicStatus(late);
     // Snapshot published operational and its own inputs agreed: a read-time crossing is held.
@@ -476,7 +476,7 @@ describe("public status components", () => {
   });
 
   it("keeps a D1 watch capacity state operational, matching the worker verdict", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.warnings = ["d1-capacity-watch"];
     expect(projectPublicStatus(health).headline.state).toBe("operational");
     health.warnings = ["d1-capacity-warning"];
@@ -484,7 +484,7 @@ describe("public status components", () => {
   });
 
   it("keeps a partial mint/burn run inside budget a notice, never public orange", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.mintBurn = {
       ...health.mintBurn,
       sync: {
@@ -500,7 +500,7 @@ describe("public status components", () => {
   });
 
   it("carries since forward only while the state is unchanged", () => {
-    const health = makeHealthyHealthResponse();
+    const health = healthyResponse();
     health.caches = { "dex-liquidity": cache(600 * 9) };
     const same = projectPublicStatus(health, { liquidity: { state: "delayed", since: NOW - 120 } });
     expect(same.components.find((item) => item.id === "liquidity")!.since).toBe(NOW - 120);

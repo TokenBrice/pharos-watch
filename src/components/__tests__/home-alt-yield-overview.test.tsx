@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
@@ -114,8 +115,8 @@ describe("HomeAltYieldOverview", () => {
     render(<HomeAltYieldOverview />);
 
     expect(screen.getByText("Best-paid risk in view", { exact: false }).textContent).toContain("USDC");
-    expect(screen.queryByText("DJED")).toBeNull();
-    expect(screen.getByRole("button", { name: /Universe: Yield rows, 2 in view of 3 · Opportunistic/ })).toBeTruthy();
+    expectNoText("DJED");
+    expectRole("button", { name: /Universe: Yield rows, 2 in view of 3 · Opportunistic/ });
   });
 
   it("passes over a critical coin's landing row", () => {
@@ -125,7 +126,7 @@ describe("HomeAltYieldOverview", () => {
     render(<HomeAltYieldOverview />);
 
     expect(screen.getByText("Best-paid risk in view", { exact: false }).textContent).toContain("USDT");
-    expect(screen.queryByText("USDC")).toBeNull();
+    expectNoText("USDC");
   });
 
   it("reports coverage as unknown when the payload carries no safety snapshot", () => {
@@ -138,7 +139,7 @@ describe("HomeAltYieldOverview", () => {
 
     // A degraded payload used to fall back to `rankings.length` and render
     // "2/2 covered" — the exact case where nothing was covered.
-    expect(screen.queryByText(/^\/\d+$/)).toBeNull();
+    expectNoText(/^\/\d+$/);
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 
@@ -170,8 +171,8 @@ describe("HomeAltYieldOverview", () => {
     render(<HomeAltYieldOverview />);
     expect(screen.getAllByText("USDC").length).toBeGreaterThan(0);
     expect(screen.getByText("3.65%")).toBeDefined();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expectNoRole("status");
+    expectNoRole("button", { name: /retry/i });
   });
 
   it("renders stale producer metadata without a warning", () => {
@@ -183,7 +184,7 @@ describe("HomeAltYieldOverview", () => {
     });
     const view = render(<HomeAltYieldOverview />);
     expect(screen.getByText("3.65%")).toBeDefined();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoRole("status");
     expect(view.container.textContent).not.toMatch(/older snapshot/i);
   });
 
@@ -194,7 +195,7 @@ describe("HomeAltYieldOverview", () => {
     useYieldRankingsSummaryMock.mockReturnValue({ data, isLoading: false });
     const view = render(<HomeAltYieldOverview />);
     expect(screen.getByText("3.65%")).toBeDefined();
-    expect(screen.queryByLabelText("Yield API warnings")).toBeNull();
+    expectNoLabel("Yield API warnings");
     expect(view.container.textContent).not.toContain(warning.message);
   });
 
@@ -203,8 +204,8 @@ describe("HomeAltYieldOverview", () => {
       data: undefined, isLoading: false, dataUpdatedAt: 0, error: new Error("unavailable"),
     });
     render(<HomeAltYieldOverview />);
-    expect(screen.queryByText("3.65%")).toBeNull();
-    expect(screen.getByText("Updating")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expectNoText("3.65%");
+    expectText("Updating");
+    expectNoRole("button", { name: /retry/i });
   });
 });

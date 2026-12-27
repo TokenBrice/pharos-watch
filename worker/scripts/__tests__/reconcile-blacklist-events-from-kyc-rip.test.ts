@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseEventArgs, runEventReconciliation } from "../reconcile-blacklist-events-from-kyc-rip";
 import { createRemoteD1Mock } from "../../../scripts/test-utils/d1";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import type { RemoteD1Client } from "../lib/remote-d1";
 import { buildBlacklistActiveRecords } from "@shared/lib/blacklist-active-records";
 import { mapBlacklistEventRow, type BlacklistEventRow } from "../../src/lib/blacklist-api";
@@ -11,8 +11,7 @@ import { getBlacklistConfigsForSymbolAndChain } from "../../src/lib/blacklist-co
 import { derivedCacheRows, seedDerivedCaches } from "./blacklist-current-balance-maintenance.test-support";
 import { BLACKLIST_DERIVED_GENERATION_KEY } from "../../src/lib/blacklist-cache-keys";
 
-const databases = createLatestSchemaFixtureTracker();
-afterEach(() => databases.closeAll());
+const databases = setupSqliteFixtures(afterEach);
 
 const SCRIPT_NAME = "worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts";
 

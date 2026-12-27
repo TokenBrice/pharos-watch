@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,24 +60,24 @@ describe("BlacklistDetailEventFeed retention", () => {
     render(<BlacklistDetailEventFeed symbol="USDT" />);
     expect(screen.getByTestId("stablecoin-blacklist-events-table")).toBeTruthy();
     // The log is open: no fold hides it behind a count.
-    expect(screen.queryByText(/Latest events/)).toBeNull();
+    expectNoText(/Latest events/);
     expect(document.querySelector("details")).toBeNull();
-    expect(screen.queryByText(/Unable to load blacklist events/)).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
+    expectNoText(/Unable to load blacklist events/);
+    expectNoRole("status");
     expect(screen.getByRole("link", { name: /See all events/ }).getAttribute("href")).toBe("/freezewatch/usdt/");
   });
 
   it("keeps a retained empty page known-empty through a failed refetch", () => {
     page({ data: { events: [], total: 0 }, isError: true, error: new Error("refetch failed") });
     render(<BlacklistDetailEventFeed symbol="USDT" />);
-    expect(screen.queryByText(/Unable to load blacklist events/)).toBeNull();
+    expectNoText(/Unable to load blacklist events/);
     expect(screen.queryByTestId("stablecoin-blacklist-events-table")).toBeNull();
   });
 
   it("replaces rows only when the exact page was never read", () => {
     page({ data: undefined, isError: true, error: new Error("down"), meta: null, dataUpdatedAt: 0 });
     render(<BlacklistDetailEventFeed symbol="USDT" />);
-    expect(screen.getByText(/Unable to load blacklist events/)).toBeTruthy();
+    expectText(/Unable to load blacklist events/);
   });
 
   it("keeps null and zero amounts distinct in retained rows", () => {

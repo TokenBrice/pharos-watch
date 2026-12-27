@@ -4,9 +4,9 @@ import { makeWorkerSafetyScoreV9Publication } from "../../test-helpers/report-ca
 import { makeV9FixedInput, withV9WmReviewedDeploymentAttribution } from "../../test-helpers/v9-fixed-input";
 import { SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY, SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY } from "../safety-score-v9/publication-codec";
 import {
-  buildSafetyScoreV9PublicationReplayCapture,
+  buildSafetyScoreV9PublicationReplayCapture as buildCapture,
   buildSafetyScoreV9ReplayLaneScreening,
-  parseSafetyScoreV9PublicationReplayCapture,
+  parseSafetyScoreV9PublicationReplayCapture as parseCapture,
   parseSafetyScoreV9PublicationReplayCacheRows,
   parseSafetyScoreV9ReplayLaneScreening,
   replayLaneIncidentCertificates,
@@ -121,7 +121,7 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
         rejected: [],
       },
     };
-    const entry = await buildSafetyScoreV9PublicationReplayCapture(
+    const entry = await buildCapture(
       publication,
       { ...enriched, safetyScoreV9DeploymentSupplyCensusById: censusById, safetyScoreV9DeploymentSupplyCensusBinding: censusBinding },
       null,
@@ -129,7 +129,7 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
     );
     expect(entry.key).toBe(SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY);
 
-    const capture = await parseSafetyScoreV9PublicationReplayCapture(entry.value, base);
+    const capture = await parseCapture(entry.value, base);
     expect(capture.publicationGenerationId).toBe("report-cards:v9:accepted");
     expect(capture.transferMaterialityGeneration).toBeNull();
     expect(capture.fixedInput.safetyScoreV9SupplyAttributionById).toEqual(enriched.safetyScoreV9SupplyAttributionById);
@@ -149,11 +149,11 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
       screeningPolicyDigest: "c".repeat(64), screeningSetId: "set-1",
       emitters: [{ address: `0x${"e".repeat(40)}`, reviewedRuntimePin: `sha256-decoded-runtime-bytes:${"a".repeat(64)}`, families: ["OwnershipTransferred"] }],
     });
-    const entry = await buildSafetyScoreV9PublicationReplayCapture(publication, enriched, null, null, {
+    const entry = await buildCapture(publication, enriched, null, null, {
       certificates: new Map([[subject, { screeningSetId: "set-1", certificate }]]),
       descriptors: [descriptor],
     });
-    const capture = await parseSafetyScoreV9PublicationReplayCapture(entry.value, base);
+    const capture = await parseCapture(entry.value, base);
     expect(capture.laneScreening).toMatchObject({
       certificates: [{ deploymentKey: subject, screeningSetId: "set-1", certificate: { certificateId: certificate.certificateId } }],
       descriptors: [{ subjectDeploymentKey: subject, screeningSetId: "set-1" }],
@@ -163,14 +163,14 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
   });
 
   it("records an explicit empty read and keeps pre-M6 captures readable", async () => {
-    const explicit = await parseSafetyScoreV9PublicationReplayCapture(
-      (await buildSafetyScoreV9PublicationReplayCapture(publication, enriched, null, null)).value, base);
+    const explicit = await parseCapture(
+      (await buildCapture(publication, enriched, null, null)).value, base);
     expect(explicit.laneScreening).toBeNull();
     const legacy = await replayDelta(3, "Accepted Safety Score V9 replay delta", {
       baseInputGenerationId: enriched.baseInputGenerationId,
       sourceAdmissionBaseline: null,
     });
-    const restored = await parseSafetyScoreV9PublicationReplayCapture(legacy.value, base);
+    const restored = await parseCapture(legacy.value, base);
     expect(restored).not.toHaveProperty("laneScreening");
   });
 
@@ -210,12 +210,12 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
         certificate: { ...template, subjectDeploymentKey: subject, certificateId: `lane-cert:${subject}` },
       });
     }
-    const entry = await buildSafetyScoreV9PublicationReplayCapture(publication, enriched, null, null, {
+    const entry = await buildCapture(publication, enriched, null, null, {
       certificates, descriptors: [],
     });
     expect(entry.storedBytes).toBeLessThanOrEqual(1_900_000);
     expect(entry.uncompressedBytes).toBeLessThanOrEqual(REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES);
-    const capture = await parseSafetyScoreV9PublicationReplayCapture(entry.value, base);
+    const capture = await parseCapture(entry.value, base);
     expect(capture.laneScreening?.certificates).toHaveLength(1_000);
   });
 
@@ -263,20 +263,20 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
     ["base input generation", { baseInputGenerationId: `report-cards-input:v1:${"e".repeat(64)}` }],
     ["publication clock", { publishedAtSec: enriched.clockSec + 1 }],
   ] as const)("refuses to bind a delta whose %s differs from the compiled input", async (_label, override) => {
-    await expect(buildSafetyScoreV9PublicationReplayCapture({ ...publication, ...override }, enriched, null, null))
+    await expect(buildCapture({ ...publication, ...override }, enriched, null, null))
       .rejects.toBeInstanceOf(SafetyScoreV9ReplayCaptureIdentityError);
   });
 
   it("rejects pairing the delta with a different retained base generation", async () => {
-    const entry = await buildSafetyScoreV9PublicationReplayCapture(publication, enriched, null, null);
+    const entry = await buildCapture(publication, enriched, null, null);
     const otherBase = makeV9FixedInput({ assetId: "wm-m0", clockSec: base.clockSec + 1800 });
-    await expect(parseSafetyScoreV9PublicationReplayCapture(entry.value, otherBase))
+    await expect(parseCapture(entry.value, otherBase))
       .rejects.toThrow("accepted-publication-replay-base-generation-mismatch");
   });
 
   it("reads a historical delta without inventing pipeline evidence for its retained base", async () => {
     const entry = await replayDelta(1, "Historical enrichment-only delta");
-    const restored = await parseSafetyScoreV9PublicationReplayCapture(entry.value, base);
+    const restored = await parseCapture(entry.value, base);
     expect(restored.fixedInput.pipelineGapByAssetId).toBeUndefined();
   });
 
@@ -292,12 +292,12 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
       ...base, baseInputGenerationId: undefined, pipelineGapByAssetId: { "wm-m0": [failure] },
     });
     const accepted = { ...publication, baseInputGenerationId: captured.baseInputGenerationId };
-    const entry = await buildSafetyScoreV9PublicationReplayCapture(accepted, captured, null, null);
-    const restored = await parseSafetyScoreV9PublicationReplayCapture(entry.value, captured);
+    const entry = await buildCapture(accepted, captured, null, null);
+    const restored = await parseCapture(entry.value, captured);
     expect(restored.fixedInput.pipelineGapByAssetId).toEqual(captured.pipelineGapByAssetId);
     const substituted = structuredClone(captured);
     substituted.pipelineGapByAssetId!["wm-m0"]![0]!.evidence.rejection!.reason = "A different failure.";
-    await expect(parseSafetyScoreV9PublicationReplayCapture(entry.value, substituted))
+    await expect(parseCapture(entry.value, substituted))
       .rejects.toThrow("accepted-publication-replay-pipeline-gap-identity-mismatch");
   });
 
@@ -310,15 +310,15 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
 
     it("writes v3 and round-trips the checksummed prior baseline, and null only as an explicit bootstrap", async () => {
       for (const [baseline, expected] of [[prior, admission()], [null, null]] as const) {
-        const entry = await buildSafetyScoreV9PublicationReplayCapture(publication, enriched, null, baseline);
-        const capture = await parseSafetyScoreV9PublicationReplayCapture(entry.value, base);
+        const entry = await buildCapture(publication, enriched, null, baseline);
+        const capture = await parseCapture(entry.value, base);
         expect(capture).toHaveProperty("sourceAdmissionBaseline", expected);
       }
     });
 
     it("keeps legacy v2 deltas readable without inferring a bootstrap", async () => {
       const entry = await replayDelta(2, "Legacy v2 delta");
-      const capture = await parseSafetyScoreV9PublicationReplayCapture(entry.value, base);
+      const capture = await parseCapture(entry.value, base);
       expect(capture).not.toHaveProperty("sourceAdmissionBaseline");
     });
 
@@ -326,18 +326,18 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
       ["the publication itself", { ...prior, publicationGenerationId: publication.publicationGenerationId }],
       ["a baseline published after the capture", { ...prior, publishedAtSec: enriched.clockSec + 1 }],
     ])("refuses to write %s as the admission baseline", async (_label, baseline) => {
-      await expect(buildSafetyScoreV9PublicationReplayCapture(publication, enriched, null, baseline))
+      await expect(buildCapture(publication, enriched, null, baseline))
         .rejects.toBeInstanceOf(SafetyScoreV9ReplayCaptureIdentityError);
     });
 
     it("binds every retained grade hold to the named baseline", async () => {
       const held = structuredClone(publication);
       held.cards[0] = { ...held.cards[0]!, gradeHold: { rawGrade: "B", heldFromGenerationId: prior.publicationGenerationId } };
-      await expect(buildSafetyScoreV9PublicationReplayCapture(held, enriched, null, prior)).resolves.toBeDefined();
-      await expect(buildSafetyScoreV9PublicationReplayCapture(held, enriched, null, null))
+      await expect(buildCapture(held, enriched, null, prior)).resolves.toBeDefined();
+      await expect(buildCapture(held, enriched, null, null))
         .rejects.toBeInstanceOf(SafetyScoreV9ReplayCaptureIdentityError);
       held.cards[0]!.gradeHold!.heldFromGenerationId = "report-cards:v9:substituted";
-      await expect(buildSafetyScoreV9PublicationReplayCapture(held, enriched, null, prior))
+      await expect(buildCapture(held, enriched, null, prior))
         .rejects.toBeInstanceOf(SafetyScoreV9ReplayCaptureIdentityError);
     });
 
@@ -351,7 +351,7 @@ describe("Safety Score V9 accepted-publication replay capture", () => {
       const value = extra();
       const payload = "sha256" in value ? { sourceAdmissionBaseline: value } : value;
       const entry = await replayDelta(3, "v3 delta fixture", payload);
-      await expect(parseSafetyScoreV9PublicationReplayCapture(entry.value, base)).rejects.toThrow(reason);
+      await expect(parseCapture(entry.value, base)).rejects.toThrow(reason);
     });
   });
 });

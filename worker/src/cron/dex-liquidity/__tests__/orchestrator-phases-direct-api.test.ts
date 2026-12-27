@@ -7,7 +7,7 @@ import {
   type DirectApiCensusScope,
 } from "../orchestrator-phases/direct-api";
 import { fetchDirectApiFixture } from "../../__tests__/dex-liquidity-direct-api.test-support";
-import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
+import { buildAuthoritativeStagedPoolConfirmationIndex as buildPoolIndex } from "../orchestrator-phases/authoritative";
 import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { buildKnownPoolAddresses } from "../fetch-primary";
 import { initSourcePoolGraph } from "../pool-helpers";
@@ -99,7 +99,7 @@ describe("integrateDirectApiLiquidityPhase", () => {
     const pagination = { state: "partial" as const, headRefreshed: true, pagesFetched: 50, cursor: "next-page", cycleCompleted: false };
     const lookups = { chainAddressToId: new Map([[buildChainAddressKey("ethereum", trackedAddress), "tracked-stablecoin"]]), symbolToChainScopedIds: new Map(), contractMetaByChainAddress: new Map() };
     const compacted = await fetchDirectApiFixture([{ name: "Balancer", circuitKey: "balancer-api", normalizedProtocol: "balancer", supportedChains: ["ethereum"], censusScope: "exhaustive", result: makeDexApiFetchResult(rawPools, { ok: true, degraded: false, errors: [], pagination }) }], lookups);
-    const authoritativeConfirmation = buildAuthoritativeStagedPoolConfirmationIndex(compacted.results);
+    const authoritativeConfirmation = buildPoolIndex(compacted.results);
     expect(compacted.counts).toEqual({ rawPoolCount, retainedPoolCount, skippedInvalidUnitCount: 0, skippedUntrackedCount: 3 });
     expect([compacted.pools.length, compacted.results[0]?.result.pools.length, compacted.results[0]?.result.pagination, compacted.sourceWarnings, authoritativeConfirmation.confirmedExactKeysByProtocol.has("balancer")]).toEqual([retainedPoolCount, retainedPoolCount, pagination, [], false]);
     expect(compacted.results[0]?.authoritativeExactPoolKeys).toContain(`ethereum:${hexAddr(rawPoolCount - 1)}`);
@@ -207,7 +207,7 @@ describe("integrateDirectApiLiquidityPhase", () => {
 const ETHEREUM_POOL_KEY = "ethereum:0x4ba45fb7de134bcb24a6053bbe21c3a4be9f85ea";
 
 describe("buildAuthoritativeStagedPoolConfirmationIndex", () => {
-  type AuthEntry = Parameters<typeof buildAuthoritativeStagedPoolConfirmationIndex>[0][number];
+  type AuthEntry = Parameters<typeof buildPoolIndex>[0][number];
   function makeAuthEntry(overrides: Partial<AuthEntry> = {}): AuthEntry {
     return {
       name: "Balancer",
@@ -224,7 +224,7 @@ describe("buildAuthoritativeStagedPoolConfirmationIndex", () => {
   it("requires positive exhaustive authority even when raw identities and a healthy result exist", () => {
     const entry = makeAuthEntry({ name: "Undeclared", circuitKey: "undeclared-api", normalizedProtocol: "undeclared" });
     Reflect.deleteProperty(entry, "censusScope");
-    const index = buildAuthoritativeStagedPoolConfirmationIndex([entry]);
+    const index = buildPoolIndex([entry]);
     expect(index.enforcedChainsByProtocol.size).toBe(0);
     expect(index.confirmedExactKeysByProtocol.size).toBe(0);
   });
@@ -233,7 +233,7 @@ describe("buildAuthoritativeStagedPoolConfirmationIndex", () => {
     { label: "a sibling chain returned no pools", entry: makeAuthEntry({ supportedChains: ["ethereum", "plasma"] }), chains: ["ethereum"] },
     { label: "warning-only authoritative protocol fetches", entry: makeAuthEntry({ result: { pools: [], ok: true, degraded: false, errors: [], warnings: ["page 1 skipped 1 malformed pool rows"] } }), chains: ["ethereum"] },
   ])("enforces confirmation when $label", ({ entry, chains }) => {
-    const index = buildAuthoritativeStagedPoolConfirmationIndex([entry]);
+    const index = buildPoolIndex([entry]);
     expect(index.enforcedChainsByProtocol.get("balancer")).toEqual(new Set(chains));
     expect(index.confirmedExactKeysByProtocol.get("balancer")).toEqual(new Set([ETHEREUM_POOL_KEY]));
   });
@@ -246,7 +246,7 @@ describe("buildAuthoritativeStagedPoolConfirmationIndex", () => {
     { name: "never enforces when the census produced no identity at all", entry: makeAuthEntry({ name: "Aerodrome Slipstream", circuitKey: "aerodrome-slipstream-api", normalizedProtocol: "aerodrome", supportedChains: ["base"], authoritativeExactPoolKeys: new Set<string>() }) },
     { name: "never enforces from the compacted tracked-token pool list", entry: makeAuthEntry({ name: "Orca", circuitKey: "orca-api", normalizedProtocol: "orca", supportedChains: ["solana"], authoritativeExactPoolKeys: undefined, result: { pools: [makeSolanaDirectPool({ source: "orca", poolAddress: "2D9mokxthTheNAU6hCWGRXdNmhNQoypHs1JcRCbwkgLL", poolType: "orca-whirlpool", price: 100, tvlUsd: 1_000_000, volume24hUsd: 0, feeRate: null, balances: null })], ok: true, degraded: false, errors: [] } }) },
   ])("$name", ({ entry }) => {
-    const index = buildAuthoritativeStagedPoolConfirmationIndex([entry]);
+    const index = buildPoolIndex([entry]);
     expect([index.enforcedChainsByProtocol.size, index.confirmedExactKeysByProtocol.size]).toEqual([0, 0]);
   });
 });
@@ -270,7 +270,7 @@ describe("direct API census scope declarations", () => {
     expect(fetcher.censusScope).toBe(censusScope);
     for (const scan of ["exhausted", "capped", "later-page-failure", "malformed-identity", "resumed-tail"] as const) {
       const chain = fetcher.supportedChains[0];
-      const index = buildAuthoritativeStagedPoolConfirmationIndex([{
+      const index = buildPoolIndex([{
         ...fetcher,
         authoritativeExactPoolKeys: new Set([`${chain}:pool`]),
         result: {

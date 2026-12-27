@@ -9,7 +9,7 @@ import {
   SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY,
   SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY,
 } from "@shared/types/safety-score-cache-keys";
-import { makeWorkerSafetyScoreV9Publication } from "../../test-helpers/report-cards-v9";
+import { makeWorkerSafetyScoreV9Publication as makePublication } from "../../test-helpers/report-cards-v9";
 import { currentInput } from "./safety-score-v9-publication-store.test-support";
 import { persistSafetyScoreV9Publication } from "../safety-score-v9/publication-store";
 import { loadSafetyScoreV9PublicationStoredRow } from "../safety-score-v9/publication-chunks";
@@ -71,7 +71,7 @@ describe("accepted Safety capture archive", () => {
     const logger = vi.spyOn(structuredLog, "logWorkerEvent");
     const deadlineMs = deadlineOffsetMs === undefined ? undefined : Date.now() + deadlineOffsetMs;
     const result = archiveSafetyScoreCapture({ db, bucket: upload.bucket, ctx, ...(deadlineMs === undefined ? {} : { deadlineMs }),
-      publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() });
+      publication: makePublication(), cacheRows: rows() });
     return { sqlite, upload, waits, logger, result };
   }
 
@@ -79,7 +79,7 @@ describe("accepted Safety capture archive", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-08T12:00:00Z"));
     const { sqlite, db } = fixtures.open();
-    const publication = makeWorkerSafetyScoreV9Publication();
+    const publication = makePublication();
     const { captureArchiveCacheRows: cacheRows } = await persistSafetyScoreV9Publication(db, {
       ...currentInput(publication), publicationReplayBaseValue: ' {"base":"é"} ',
       publicationReplayCaptureValue: '{"delta":"雪"}\n',
@@ -130,7 +130,7 @@ describe("accepted Safety capture archive", () => {
     const { sqlite, db } = fixtures.open();
     const { bucket, put } = bucketFixture();
     put.mockRejectedValue(new Error("R2 unavailable"));
-    await expect(archiveSafetyScoreCapture({ db, bucket, publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() }))
+    await expect(archiveSafetyScoreCapture({ db, bucket, publication: makePublication(), cacheRows: rows() }))
       .resolves.toMatchObject({ status: "failed", reason: "capture-upload-failed" });
     expect(archiveRowCount(sqlite)).toBe(0);
   });
@@ -139,7 +139,7 @@ describe("accepted Safety capture archive", () => {
     const { sqlite, db } = fixtures.open();
     sqlite.exec("DROP TABLE safety_score_capture_archive");
     const { bucket, put } = bucketFixture();
-    await expect(archiveSafetyScoreCapture({ db, bucket, publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() }))
+    await expect(archiveSafetyScoreCapture({ db, bucket, publication: makePublication(), cacheRows: rows() }))
       .resolves.toMatchObject({ status: "failed", reason: "capture-index-write-failed" });
     expect(put).toHaveBeenCalledOnce();
   });
@@ -150,7 +150,7 @@ describe("accepted Safety capture archive", () => {
     const cacheRows = rows();
     const limit = field === "cards" ? SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES : SAFETY_SCORE_CAPTURE_ARCHIVE_MAX_REPLAY_STORED_BYTES;
     cacheRows[field].value = "é".repeat(Math.floor(limit / 2) + 1);
-    await expect(archiveSafetyScoreCapture({ db, bucket, publication: makeWorkerSafetyScoreV9Publication(), cacheRows }))
+    await expect(archiveSafetyScoreCapture({ db, bucket, publication: makePublication(), cacheRows }))
       .resolves.toMatchObject({ status: "skipped", reason: "capture-too-large", bytes: Buffer.byteLength(cacheRows[field].value) });
     expect(put).not.toHaveBeenCalled();
     expect(archiveRowCount(sqlite)).toBe(0);
@@ -161,7 +161,7 @@ describe("accepted Safety capture archive", () => {
     const { bucket, put } = bucketFixture();
     const cacheRows = rows();
     for (const row of Object.values(cacheRows)) row.value = "\u0000".repeat(500_000);
-    const result = await archiveSafetyScoreCapture({ db, bucket, publication: makeWorkerSafetyScoreV9Publication(), cacheRows });
+    const result = await archiveSafetyScoreCapture({ db, bucket, publication: makePublication(), cacheRows });
     expect(result).toMatchObject({ status: "skipped", reason: "capture-too-large" });
     expect(result.bytes).toBeGreaterThan(SAFETY_SCORE_CAPTURE_ARCHIVE_MAX_OBJECT_BYTES);
     expect(put).not.toHaveBeenCalled();
@@ -172,14 +172,14 @@ describe("accepted Safety capture archive", () => {
     const { bucket, put } = bucketFixture();
     const cacheRows = rows();
     cacheRows[field].value = "a".repeat(field === "cards" ? SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES : SAFETY_SCORE_CAPTURE_ARCHIVE_MAX_REPLAY_STORED_BYTES);
-    await expect(archiveSafetyScoreCapture({ db, bucket, publication: makeWorkerSafetyScoreV9Publication(), cacheRows }))
+    await expect(archiveSafetyScoreCapture({ db, bucket, publication: makePublication(), cacheRows }))
       .resolves.toMatchObject({ status: "written" });
     expect(put).toHaveBeenCalledOnce();
   });
 
   it("skips absent binding or absent accepted replay without I/O", async () => {
     const { db } = fixtures.open();
-    const publication = makeWorkerSafetyScoreV9Publication();
+    const publication = makePublication();
     const { bucket, put } = bucketFixture();
     await expect(archiveSafetyScoreCapture({ db, publication, cacheRows: rows() }))
       .resolves.toEqual({ status: "skipped", reason: "archive-binding-unavailable" });
@@ -192,7 +192,7 @@ describe("accepted Safety capture archive", () => {
     const { bucket, put } = bucketFixture();
     const signal = AbortSignal.abort(new Error("caller cancelled"));
     await expect(archiveSafetyScoreCapture({ db, bucket, signal,
-      publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() }))
+      publication: makePublication(), cacheRows: rows() }))
       .resolves.toMatchObject({ status: "failed", reason: "capture-aborted" });
     expect(put).not.toHaveBeenCalled();
     expect(archiveRowCount(sqlite)).toBe(0);
@@ -204,7 +204,7 @@ describe("accepted Safety capture archive", () => {
     const { ctx, waits } = makeExecutionContext();
     const caller = new AbortController();
     const result = archiveSafetyScoreCapture({ db, bucket: upload.bucket, ctx, signal: caller.signal,
-      publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() });
+      publication: makePublication(), cacheRows: rows() });
     await upload.uploadStarted;
     caller.abort(new Error("caller cancelled"));
     await expect(result).resolves.toMatchObject({ status: "failed", reason: "capture-aborted",
@@ -270,7 +270,7 @@ describe("accepted Safety capture archive", () => {
     const { sqlite, db } = fixtures.open();
     const upload = deferredUpload();
     const result = archiveSafetyScoreCapture({ db, bucket: upload.bucket,
-      publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() });
+      publication: makePublication(), cacheRows: rows() });
     await upload.uploadStarted;
     await vi.advanceTimersByTimeAsync(SAFETY_SCORE_CAPTURE_ARCHIVE_WAIT_MS);
     await expect(result).resolves.toMatchObject({ status: "failed", reason: "capture-upload-timeout",
@@ -284,7 +284,7 @@ describe("accepted Safety capture archive", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const { sqlite, db } = fixtures.open();
     const { bucket, put } = bucketFixture();
-    const input = { db, bucket, publication: makeWorkerSafetyScoreV9Publication(), cacheRows: rows() };
+    const input = { db, bucket, publication: makePublication(), cacheRows: rows() };
     await expect(archiveSafetyScoreCapture(input)).resolves.toMatchObject({ status: "written" });
     const firstIndex = sqlite.prepare("SELECT * FROM safety_score_capture_archive").get();
     vi.setSystemTime(Date.now() + 1_000);

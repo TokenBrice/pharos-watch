@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { StablecoinSafetyScoreV9Presentation } from "@/lib/stablecoin-safety-score-v9-presentation";
@@ -119,7 +120,7 @@ describe("SafetyScoreV9PillarRow", () => {
     const toggle = screen.getByRole("button", { name: /2 members of Deployments \(2\)/ });
     expect(toggle.getAttribute("aria-controls")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /weakest Fantom 25/ }));
-    expect(screen.getByRole("img", { name: /^Fantom: 25 out of 100/ })).toBeTruthy();
+    expectRole("img", { name: /^Fantom: 25 out of 100/ });
     // Fold members inherit the fold's role tag rather than repeating it.
     expect(container.querySelectorAll('[data-control-role="diagnostic"]')).toHaveLength(1);
     expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toBeTruthy();
@@ -163,7 +164,7 @@ describe("ScoreConstructionPanel", () => {
 
     render(<ScoreConstructionPanel card={card} />);
 
-    expect(screen.getByText(`Reviewed exposure ${address}`)).toBeTruthy();
-    expect(screen.getByText(`Missing evidence for ${address}`)).toBeTruthy();
+    expectText(`Reviewed exposure ${address}`);
+    expectText(`Missing evidence for ${address}`);
   });
 });

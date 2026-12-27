@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildVerbPreview, clampCommandPaletteSelectedIndex, executeParsedVerb } from "@/components/command-palette/command-palette-actions";
 import {
-  buildCommandPaletteResultDescriptors,
+  buildCommandPaletteResultDescriptors as buildResults,
   buildPopularStablecoinDescriptors,
   extractStablecoinIdFromPathname,
   groupCommandPaletteResults,
@@ -13,7 +13,7 @@ import depegEventSearchData from "@/generated/depeg-event-search-data.json";
 
 describe("command palette model", () => {
   it("keeps exact identities with extra words and matches study terms across fields", () => {
-    const paths = (query: string) => buildCommandPaletteResultDescriptors({ query, history: [], isDark: false }).map((row) => row.href);
+    const paths = (query: string) => buildResults({ query, history: [], isDark: false }).map((row) => row.href);
     expect(paths("USDC svb").slice(0, 2)).toEqual(["/stablecoin/usdc-circle/", "/learn/case-studies/usdc-svb-2023/"]);
     expect(paths("oracle usde")).toContain("/learn/case-studies/usde-oracle-2025/");
     expect(paths("usdh unknown")).toEqual(expect.arrayContaining(["/stablecoin/usdh-native-markets/", "/stablecoin/usdh-hermetica/"]));
@@ -22,7 +22,7 @@ describe("command palette model", () => {
   });
 
   it.each([["usdc", "usdc-circle", false], ["susde", "susde-ethena", true]])("gates %s yield results", (symbol, id, covered) => {
-    const rows = buildCommandPaletteResultDescriptors({ query: `${symbol} yield`, history: [], isDark: false });
+    const rows = buildResults({ query: `${symbol} yield`, history: [], isDark: false });
     expect(rows.some((row) => row.href === `/yield/coin/?id=${id}`)).toBe(covered);
   });
 
@@ -32,7 +32,7 @@ describe("command palette model", () => {
       ["sirloinusdc-steakhouse", { marketCapUsd: 460_800_000 }],
       ["sparkusdc-spark", { marketCapUsd: 424_800_000 }],
     ]);
-    const ids = buildCommandPaletteResultDescriptors({ query: "usdc", history: [], isDark: false, stablecoinLiveMetadata })
+    const ids = buildResults({ query: "usdc", history: [], isDark: false, stablecoinLiveMetadata })
       .filter((row) => row.id === "coin-syrupusdc-maple" || row.id === "coin-sirloinusdc-steakhouse" || row.id === "coin-sparkusdc-spark")
       .map((row) => row.id);
     expect(ids).toEqual(
@@ -44,7 +44,7 @@ describe("command palette model", () => {
 
   it("caps every ranked section for a one-letter query", () => {
     const groups = groupCommandPaletteResults(
-      buildCommandPaletteResultDescriptors({
+      buildResults({
         query: "a",
         history: [],
         isDark: false,
@@ -71,7 +71,7 @@ describe("command palette model", () => {
     const stablecoinLiveMetadata = new Map([
       ["syrupusdc-maple", { marketCapUsd: 100_000_000_000 }],
     ]);
-    const results = buildCommandPaletteResultDescriptors({
+    const results = buildResults({
       query: "USDC",
       history: [],
       isDark: false,
@@ -114,7 +114,7 @@ describe("command palette model", () => {
 
     for (const { query, href, label } of pageIntentQueries) {
       const groups = groupCommandPaletteResults(
-        buildCommandPaletteResultDescriptors({ query, history: [], isDark: false }),
+        buildResults({ query, history: [], isDark: false }),
       );
       const first = groups[0]?.items[0];
 
@@ -137,11 +137,11 @@ describe("command palette model", () => {
     const disputedEvent = events.find((event) => isDisputedAuditVerdict(event.auditVerdict));
     const ordinaryEvent = events.find((event) => !isDisputedAuditVerdict(event.auditVerdict))!;
 
-    const disputed = buildCommandPaletteResultDescriptors({ query: disputedEvent!.slug, history: [], isDark: false })
+    const disputed = buildResults({ query: disputedEvent!.slug, history: [], isDark: false })
       .find((item) => item.id === `depeg-${disputedEvent!.slug}`);
     expect(disputed?.sublabel).toContain("Disputed");
 
-    const ordinary = buildCommandPaletteResultDescriptors({ query: ordinaryEvent.slug, history: [], isDark: false })
+    const ordinary = buildResults({ query: ordinaryEvent.slug, history: [], isDark: false })
       .find((item) => item.id === `depeg-${ordinaryEvent.slug}`);
     expect(ordinary?.sublabel).not.toContain("Disputed");
   });
@@ -152,7 +152,7 @@ describe("command palette model", () => {
     expect(extractStablecoinIdFromPathname("/yield/")).toBeNull();
 
     const groups = groupCommandPaletteResults(
-      buildCommandPaletteResultDescriptors({
+      buildResults({
         query: "",
         history: [],
         isDark: false,
@@ -175,30 +175,30 @@ describe("command palette model", () => {
   });
 
   it("indexes Guided Picker, Safety Score Map, and Depeg Event Archive without regressing parent hubs", () => {
-    const pickerPages = buildCommandPaletteResultDescriptors({ query: "picker", history: [], isDark: false })
+    const pickerPages = buildResults({ query: "picker", history: [], isDark: false })
       .filter((item) => item.section === "Pages");
     expect(pickerPages[0]).toMatchObject({ href: "/screener/picker/", label: "Guided Picker" });
 
-    const mapPages = buildCommandPaletteResultDescriptors({ query: "treemap", history: [], isDark: false })
+    const mapPages = buildResults({ query: "treemap", history: [], isDark: false })
       .filter((item) => item.section === "Pages");
     expect(mapPages[0]).toMatchObject({ href: "/safety-scores/map/", label: "Safety Score Map" });
 
-    const archivePages = buildCommandPaletteResultDescriptors({ query: "archive", history: [], isDark: false })
+    const archivePages = buildResults({ query: "archive", history: [], isDark: false })
       .filter((item) => item.section === "Pages");
     expect(archivePages[0]).toMatchObject({ href: "/depeg/archive/", label: "Depeg Event Archive" });
 
     const safetyFirst = groupCommandPaletteResults(
-      buildCommandPaletteResultDescriptors({ query: "safety", history: [], isDark: false }),
+      buildResults({ query: "safety", history: [], isDark: false }),
     )[0]?.items[0];
     expect(safetyFirst).toMatchObject({ href: "/safety-scores/", label: "Safety Scores" });
 
-    const apiActions = buildCommandPaletteResultDescriptors({ query: "api", history: [], isDark: false })
+    const apiActions = buildResults({ query: "api", history: [], isDark: false })
       .filter((item) => item.section === "Actions");
     expect(apiActions.some((item) => item.label === "Open API reference")).toBe(true);
   });
 
   it("ranks entity ties by active direct exposure, supports multi-token/role queries, and labels registry-only hubs", () => {
-    const ents = (query: string) => buildCommandPaletteResultDescriptors({ query, history: [], isDark: false }).filter((i) => i.section === "Entities");
+    const ents = (query: string) => buildResults({ query, history: [], isDark: false }).filter((i) => i.section === "Entities");
     const circle = ents("circle");
     expect([circle.length, circle.map((i) => i.href).indexOf("/entities/circle-internet-financial-llc/") < circle.map((i) => i.href).indexOf("/entities/circle-international-bermuda-ltd/"), circle.some((i) => i.href === "/entities/banking-circle-sa/")]).toEqual([5, true, false]);
     expect(ents("bny")[0]).toMatchObject({ href: "/entities/the-bank-of-new-york-mellon/", sublabel: "Custodian · US" });

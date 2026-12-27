@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEX_EXECUTION_CAPABILITY_REGISTRY,
   getDexExecutionCapabilityRegistration,
-  isDexExecutionProfileAdmittedForScoring,
+  isDexExecutionProfileAdmittedForScoring as admittedForScoring,
   isDexExitRouteScoreEligible,
 } from "../p4-exit-route-capability-policy";
 import {
@@ -80,9 +80,9 @@ describe("DEX capability gates", () => {
         tokenIn: { ...policy.executionTokens[policy.inputIndex]!, referencePriceUsd: 1 },
         tokenOut: { ...policy.executionTokens[policy.outputIndex]!, referencePriceUsd: 1 },
       };
-      expect(isDexExecutionProfileAdmittedForScoring(profile, registration)).toBe(false);
-      expect(isDexExecutionProfileAdmittedForScoring(profile, { ...registration, lifecycle: "active" })).toBe(false);
-      expect(isDexExecutionProfileAdmittedForScoring({ ...profile, poolId: `${policy.chain}:0x${"11".repeat(20)}` },
+      expect(admittedForScoring(profile, registration)).toBe(false);
+      expect(admittedForScoring(profile, { ...registration, lifecycle: "active" })).toBe(false);
+      expect(admittedForScoring({ ...profile, poolId: `${policy.chain}:0x${"11".repeat(20)}` },
         { ...registration, lifecycle: "active" })).toBe(false);
     }
   });
@@ -99,19 +99,19 @@ describe("DEX capability gates", () => {
     ]));
     const active = getDexExecutionCapabilityRegistration("uniswap-v3-quoter-v2")!;
     const shadow = getDexExecutionCapabilityRegistration("orca-whirlpool-exact-v1")!;
-    expect(isDexExecutionProfileAdmittedForScoring({ adapterProfileId: active.profileId, chain: "ethereum" }, active)).toBe(true);
-    expect(isDexExecutionProfileAdmittedForScoring({ adapterProfileId: shadow.profileId, chain: "solana" }, shadow)).toBe(false);
+    expect(admittedForScoring({ adapterProfileId: active.profileId, chain: "ethereum" }, active)).toBe(true);
+    expect(admittedForScoring({ adapterProfileId: shadow.profileId, chain: "solana" }, shadow)).toBe(false);
   });
 
   it("normalizes the profile chain while independently enforcing identity, chain, lifecycle and deployment", () => {
     const active = getDexExecutionCapabilityRegistration("uniswap-v3-quoter-v2")!;
     const profile = { adapterProfileId: active.profileId, chain: " Ethereum " };
-    expect(isDexExecutionProfileAdmittedForScoring(profile, active)).toBe(true);
-    expect(isDexExecutionProfileAdmittedForScoring({ ...profile, adapterProfileId: "other" }, active)).toBe(false);
-    expect(isDexExecutionProfileAdmittedForScoring({ ...profile, chain: "solana" }, active)).toBe(false);
-    expect(isDexExecutionProfileAdmittedForScoring(profile, { ...active, lifecycle: "disabled" })).toBe(false);
-    expect(isDexExecutionProfileAdmittedForScoring(profile, { ...active, eligibleDeploymentKeys: [] })).toBe(false);
-    expect(isDexExecutionProfileAdmittedForScoring(profile, {
+    expect(admittedForScoring(profile, active)).toBe(true);
+    expect(admittedForScoring({ ...profile, adapterProfileId: "other" }, active)).toBe(false);
+    expect(admittedForScoring({ ...profile, chain: "solana" }, active)).toBe(false);
+    expect(admittedForScoring(profile, { ...active, lifecycle: "disabled" })).toBe(false);
+    expect(admittedForScoring(profile, { ...active, eligibleDeploymentKeys: [] })).toBe(false);
+    expect(admittedForScoring(profile, {
       ...active, eligibleDeploymentKeys: [`${active.profileId}:ethereum`],
     })).toBe(true);
   });

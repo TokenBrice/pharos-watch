@@ -39,7 +39,6 @@ import {
   erc4626NavProvider,
   prefetchVaultNavRatesBatch,
   previewRedeemProvider,
-  type VaultNavBatchShadowStats,
 } from "./erc4626-nav";
 import { m0ExtensionProvider } from "./m0-extension";
 import { nusdSynapsePoolProvider } from "./nusd-synapse-pool";
@@ -157,8 +156,6 @@ export interface AuthoritativeLivePriceOverrideStats {
   rejectedVaultRateIds?: string[];
   /** Displaced observed market quotes captured as non-voting comparison telemetry on NAV vaults. */
   displacedMarketComparisons?: DisplacedMarketComparison[];
-  /** Shadow comparison of batched vault reads; absent when no direct read was admitted. */
-  vaultNavBatchShadow?: VaultNavBatchShadowStats;
 }
 
 const MAX_AUTHORITATIVE_ASSET_ATTEMPTS = 512;

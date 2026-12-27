@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointProbeResult } from "@shared/types/status/public-health";
@@ -107,25 +108,25 @@ describe("ReliabilityEndpointsPanel", () => {
 
     render(<ReliabilityEndpointsPanel model={model.endpoints} />);
 
-    expect(screen.getByText("Worker-origin self-check")).toBeTruthy();
-    expect(screen.getByText("14 transport passes · 0 transport failures · 17 total samples · degraded")).toBeTruthy();
-    expect(screen.getByText("Browser-origin endpoint probes")).toBeTruthy();
-    expect(screen.getByText(/Runs inside the Worker/)).toBeTruthy();
-    expect(screen.getByText(/does not identify endpoint rows/)).toBeTruthy();
-    expect(screen.getByText(/authenticated operator session/)).toBeTruthy();
+    expectText("Worker-origin self-check");
+    expectText("14 transport passes · 0 transport failures · 17 total samples · degraded");
+    expectText("Browser-origin endpoint probes");
+    expectText(/Runs inside the Worker/);
+    expectText(/does not identify endpoint rows/);
+    expectText(/authenticated operator session/);
 
     const failures = screen.getByRole("table", { name: "Failed and degraded endpoint probes" });
     expect(within(failures).getByText("/api/status")).toBeTruthy();
-    expect(screen.queryByText(/token=secret/)).toBeNull();
+    expectNoText(/token=secret/);
     const healthyDetails = screen.getByText("1 healthy endpoint").closest("details");
     expect(healthyDetails?.hasAttribute("open")).toBe(false);
     expect(screen.getByText("1 healthy endpoint").className).toContain("min-h-11");
     // Closed healthy detail keeps its table subtree unmounted until opened.
-    expect(screen.queryByRole("table", { name: "Healthy endpoint probes" })).toBeNull();
+    expectNoRole("table", { name: "Healthy endpoint probes" });
     fireEvent.click(screen.getByText("1 healthy endpoint"));
     expect(await screen.findByRole("table", { name: "Healthy endpoint probes" })).toBeTruthy();
     fireEvent.click(screen.getByText("1 healthy endpoint"));
-    await waitFor(() => expect(screen.queryByRole("table", { name: "Healthy endpoint probes" })).toBeNull());
+    await waitFor(() => expectNoRole("table", { name: "Healthy endpoint probes" }));
 
     const copy = screen.getByRole("button", { name: "Copy secret-free reliability diagnostics" });
     expect(copy.className).toContain("min-h-11");
@@ -156,7 +157,7 @@ describe("ReliabilityEndpointsPanel", () => {
     );
     const browserCard = screen.getByRole("region", { name: "Browser-origin endpoint probes" });
     expect(within(browserCard).getByText("Result").nextElementSibling?.textContent).toBe("Unknown");
-    expect(screen.getByText("Browser endpoint evidence is Unknown.")).toBeTruthy();
+    expectText("Browser endpoint evidence is Unknown.");
     absent.unmount();
 
     render(
@@ -180,7 +181,7 @@ describe("ReliabilityEndpointsPanel", () => {
     );
     const browserPlane = screen.getByRole("region", { name: "Browser-origin endpoint probes" });
     expect(within(browserPlane).getByText("Result").nextElementSibling?.textContent).toContain("2/2 passing");
-    expect(screen.getByText("No failed or degraded browser endpoints are active.")).toBeTruthy();
-    expect(screen.queryByText("Browser endpoint evidence is Unknown.")).toBeNull();
+    expectText("No failed or degraded browser endpoints are active.");
+    expectNoText("Browser endpoint evidence is Unknown.");
   });
 });

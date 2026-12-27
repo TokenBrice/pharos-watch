@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CompiledV9AssetInput } from "@shared/types/safety-score-v9";
 import {
-  V9_CANDIDATE_POLICY_V1,
+  V9_CANDIDATE_POLICY_V1 as V9_POLICY,
   scoreCompiledAsset,
   scoreCompiledAssetSet,
   scoreV9ResearchScenarioInput,
@@ -24,8 +24,8 @@ function compiled(assetId: string, parentId?: string): CompiledV9AssetInput {
   return {
     schemaVersion: 1,
     compilerPolicy: {
-      policyId: V9_CANDIDATE_POLICY_V1.policy.policyId,
-      semanticDigest: V9_CANDIDATE_POLICY_V1.semanticDigest,
+      policyId: V9_POLICY.policy.policyId,
+      semanticDigest: V9_POLICY.semanticDigest,
     },
     assetId,
     asOf: AS_OF,
@@ -64,11 +64,11 @@ describe("v9 research handoff contracts", () => {
         }),
       },
     });
-    const trace = scoreV9EvaluatedAsset(input, V9_CANDIDATE_POLICY_V1);
+    const trace = scoreV9EvaluatedAsset(input, V9_POLICY);
     expect(trace.ratingStatus).toBe("rated");
     const measuredUnknown = scoreV9EvaluatedAsset({
       ...input, pillars: { ...input.pillars, exit: makeV9Pillar(50) },
-    }, V9_CANDIDATE_POLICY_V1);
+    }, V9_POLICY);
     expect(trace.finalScore).toBe(measuredUnknown.finalScore);
     expect(trace.diagnosticPillarScores.exit).toBeNull();
     expect(trace.aggregation?.pricedUnknownPillars).toEqual([
@@ -83,12 +83,12 @@ describe("v9 research handoff contracts", () => {
       scoringInput("scenario-missing-backing", {
         pillars: { backing: null, exit: 90, control: 70 },
       }),
-      V9_CANDIDATE_POLICY_V1,
+      V9_POLICY,
       [],
     );
 
     expect(trace.includedPillars).toEqual(["backing", "exit", "control"]);
-    expect(trace.diagnosticPillarScores.backing).toBe(V9_CANDIDATE_POLICY_V1.policy.semantic.unknownQuality.backing.U);
+    expect(trace.diagnosticPillarScores.backing).toBe(V9_POLICY.policy.semantic.unknownQuality.backing.U);
     expect(trace.limitedEvidenceCauses).toEqual(["U"]);
     expect(trace.limitingPillars).toEqual([]);
     expect(trace.ratingStatus).toBe("rated");
@@ -100,7 +100,7 @@ describe("v9 research handoff contracts", () => {
         pillars: { backing: 90, exit: 90, control: 90 },
         activeDepegBps: 2_500,
       }),
-      V9_CANDIDATE_POLICY_V1,
+      V9_POLICY,
       [{ kind: "structural:f", limit: 25, reason: "Independent structural F cap." }],
     );
 
@@ -123,7 +123,7 @@ describe("v9 research handoff contracts", () => {
     const trace = scoreV9Input(scoringInput("depeg-boundary", {
       pillars: { backing: 90, exit: 90, control: 90 },
       activeDepegBps,
-    }), V9_CANDIDATE_POLICY_V1);
+    }), V9_POLICY);
     expect(trace.finalGrade).toBe(grade);
     if (limit === null) {
       expect(trace.caps.some((cap) => cap.source === "active-depeg")).toBe(false);
@@ -149,7 +149,7 @@ describe("v9 research handoff contracts", () => {
         }],
       },
     });
-    const trace = scoreV9EvaluatedAsset(input, V9_CANDIDATE_POLICY_V1);
+    const trace = scoreV9EvaluatedAsset(input, V9_POLICY);
     expect(trace.ratingStatus).toBe("not-rated");
     expect(trace.finalScore).toBeNull();
     expect(trace.nrReasons).toContainEqual(expect.objectContaining({ code: "insufficient-evidence", cause: "C" }));
@@ -176,10 +176,10 @@ describe("v9 research handoff contracts", () => {
           },
         ],
       }),
-      V9_CANDIDATE_POLICY_V1,
+      V9_POLICY,
     );
 
-    expect(trace.finalScore).toBe(scoreV9Input(scoringInput("measured-baseline"), V9_CANDIDATE_POLICY_V1).finalScore);
+    expect(trace.finalScore).toBe(scoreV9Input(scoringInput("measured-baseline"), V9_POLICY).finalScore);
     expect(trace.caps.map((cap) => cap.kind)).not.toContain(`reason:${code}`);
     expect(trace.nrReasons).toEqual([]);
   });
@@ -197,10 +197,10 @@ describe("v9 research handoff contracts", () => {
           causeGapIds: ["implementation:producer-gap"],
         }],
       }),
-      V9_CANDIDATE_POLICY_V1,
+      V9_POLICY,
     );
 
-    expect(trace.finalScore).toBe(scoreV9Input(scoringInput("known-date"), V9_CANDIDATE_POLICY_V1).finalScore);
+    expect(trace.finalScore).toBe(scoreV9Input(scoringInput("known-date"), V9_POLICY).finalScore);
     expect(trace.caps.map((cap) => cap.kind)).not.toContain("reason:missing-implementation-date");
     expect(trace.nrReasons).toEqual([]);
   });
@@ -224,8 +224,8 @@ describe("v9 research handoff contracts", () => {
         evidence: [],
       },
     ];
-    const baseline = scoreCompiledAsset(compiled("baseline"), V9_CANDIDATE_POLICY_V1);
-    const trace = scoreCompiledAsset(input, V9_CANDIDATE_POLICY_V1);
+    const baseline = scoreCompiledAsset(compiled("baseline"), V9_POLICY);
+    const trace = scoreCompiledAsset(input, V9_POLICY);
     expect(trace.finalScore).toBe(baseline.finalScore);
     expect(trace.caps).toEqual(baseline.caps);
   });
@@ -235,8 +235,8 @@ describe("v9 research handoff contracts", () => {
     parent.pillars.backing.score = 60;
     const child = compiled("child", "parent");
 
-    const forward = scoreCompiledAssetSet([parent, child], V9_CANDIDATE_POLICY_V1);
-    const reverse = scoreCompiledAssetSet([child, parent], V9_CANDIDATE_POLICY_V1);
+    const forward = scoreCompiledAssetSet([parent, child], V9_POLICY);
+    const reverse = scoreCompiledAssetSet([child, parent], V9_POLICY);
     expect(reverse.traces).toEqual(forward.traces);
     expect(forward.traces.find((trace) => trace.assetId === "child")?.finalScore).toBeLessThanOrEqual(
       forward.traces.find((trace) => trace.assetId === "parent")?.finalScore ?? 0,
@@ -249,7 +249,7 @@ describe("v9 research handoff contracts", () => {
         pillars: { backing: 90, exit: 90, control: 90 },
         parentScore: 40,
       }),
-      V9_CANDIDATE_POLICY_V1,
+      V9_POLICY,
     );
 
     expect(trace.finalScore).toBe(90);
@@ -258,24 +258,24 @@ describe("v9 research handoff contracts", () => {
 
   it("rejects a parent trace that does not match the compiled parent identity", () => {
     const child = compiled("child", "expected-parent");
-    const wrongParent = scoreCompiledAsset(compiled("wrong-parent"), V9_CANDIDATE_POLICY_V1);
+    const wrongParent = scoreCompiledAsset(compiled("wrong-parent"), V9_POLICY);
 
-    expect(() => scoreCompiledAsset(child, V9_CANDIDATE_POLICY_V1, wrongParent)).toThrow();
+    expect(() => scoreCompiledAsset(child, V9_POLICY, wrongParent)).toThrow();
   });
 
   it("rejects a compiled input evaluated under a different policy", () => {
     const input = compiled("policy-mismatch");
     input.compilerPolicy.semanticDigest = "0".repeat(64);
-    expect(() => scoreCompiledAsset(input, V9_CANDIDATE_POLICY_V1)).toThrow();
+    expect(() => scoreCompiledAsset(input, V9_POLICY)).toThrow();
   });
 
   it("validates policy provenance even for an empty compiled set", () => {
-    const forgedPolicy = { ...V9_CANDIDATE_POLICY_V1 };
+    const forgedPolicy = { ...V9_POLICY };
     expect(() => scoreCompiledAssetSet([], forgedPolicy)).toThrow();
   });
 
   it("retains cyclic parent uncertainty without inventing adverse attribution", () => {
-    const result = scoreCompiledAssetSet([compiled("a", "b"), compiled("b", "a")], V9_CANDIDATE_POLICY_V1);
+    const result = scoreCompiledAssetSet([compiled("a", "b"), compiled("b", "a")], V9_POLICY);
     expect(result.traces.every((trace) => trace.finalGrade === "NR")).toBe(true);
     expect(result.traces.every((trace) => trace.unresolvedFacts.some(
       (reason) => reason.code === "parent-cycle" && reason.cause === "U",
@@ -293,7 +293,7 @@ describe("v9 research handoff contracts", () => {
       evidence: [],
     }];
 
-    const result = scoreCompiledAssetSet([capped, compiled("b", "a")], V9_CANDIDATE_POLICY_V1);
+    const result = scoreCompiledAssetSet([capped, compiled("b", "a")], V9_POLICY);
     const trace = result.traces.find((candidate) => candidate.assetId === "a");
     expect(trace?.caps).toEqual([]);
     expect(trace?.structuralSignals).toEqual(capped.structuralSignals);

@@ -4,8 +4,7 @@ import { dirname } from "node:path";
 import { localBin } from "../lib/local-bin.mts";
 import { collectChangedFiles, collectGitPaths, parseChangedFileArgs } from "../lib/changed-files.mts";
 import { withPrTierVitestArgs } from "../lib/nightly-test-tier.mts";
-import { hasDocsChanges, planPrTestSelection, type PrTestSelectionResult } from "../lib/pr-import-graph.mts";
-import { parseVitestFileList, selectPrTestFiles } from "../lib/pr-test-selection.mts";
+import type { PrTestSelectionResult } from "../lib/pr-import-graph.mts";
 import { createPrTestPlan, partitionTestFiles, readPrTestPlan, readTestTimings, takeTestShard } from "../lib/pr-test-plan.mts";
 import { withCiVitestArgs } from "../lib/vitest-ci-args.mts";
 import { runDirectCli } from "../lib/cli-args.mjs";
@@ -52,13 +51,16 @@ function takePathOption(args: readonly string[], name: string): { args: string[]
 }
 
 /** Both the hosted plan and local check:pr --plan must display the final union. */
-export function selectPlanTestFiles(
+export async function selectPlanTestFiles(
   base: string,
   changedFiles: readonly string[],
   env: NodeJS.ProcessEnv,
-  { spawn = spawnSync, planSelection = planPrTestSelection }: Pick<RunPrTestsOptions, "spawn" | "planSelection"> = {},
+  { spawn = spawnSync, planSelection }: Pick<RunPrTestsOptions, "spawn" | "planSelection"> = {},
 ) {
-  const selection = planSelection(changedFiles);
+  // Discovery scans the entire repository. Frozen shards need only plan validation.
+  const { hasDocsChanges, planPrTestSelection } = await import("../lib/pr-import-graph.mts");
+  const { parseVitestFileList, selectPrTestFiles } = await import("../lib/pr-test-selection.mts");
+  const selection = (planSelection ?? planPrTestSelection)(changedFiles);
   let affected: string[];
   if (selection.fallback) {
     process.stderr.write(`[pr-tests] static import graph unavailable, using \`vitest list --changed\`: ${selection.fallback}\n`);
@@ -78,12 +80,12 @@ export function selectPlanTestFiles(
   return { files, mode: selection.mode };
 }
 
-export function runPrTests({
+export async function runPrTests({
   argv = process.argv.slice(2),
   env = process.env,
   spawn = spawnSync,
   planSelection,
-}: RunPrTestsOptions = {}): number {
+}: RunPrTestsOptions = {}): Promise<number> {
   const { base, head, rest } = parseChangedFileArgs(argv, env);
   const planOut = takePathOption(rest, "--plan-out");
   const timings = takePathOption(planOut.args, "--timings");
@@ -93,13 +95,12 @@ export function runPrTests({
   let files: string[];
   if (env.PR_TEST_PLAN_FILE && !planOut.value) {
     if (!shard) throw new Error("PR_TEST_PLAN_FILE requires --shard=i/k");
-    const plan = readPrTestPlan(env.PR_TEST_PLAN_FILE);
+    const plan = readPrTestPlan(env.PR_TEST_PLAN_FILE, base);
     if (plan.shardCount !== shard.shardCount) throw new Error(`PR test plan shard count ${plan.shardCount} does not match ${shard.shardCount}`);
-    if (plan.base !== base) throw new Error(`PR test plan base ${plan.base} does not match ${base}`);
     files = plan.shards[shard.shard - 1];
   } else {
     const changedFiles = collectChangedFilePaths(base, head, env, spawn);
-    const selection = selectPlanTestFiles(base, changedFiles, env, { spawn, planSelection });
+    const selection = await selectPlanTestFiles(base, changedFiles, env, { spawn, planSelection });
     files = selection.files;
     if (planOut.value) {
       if (shard) throw new Error("--plan-out cannot be combined with --shard");
@@ -119,13 +120,14 @@ export function runPrTests({
   // the one invocation that filters it out (`scripts/lib/nightly-test-tier.mts`).
   const vitestArgs = withPrTierVitestArgs(withCiVitestArgs(["run", ...files, ...args], env));
   const result = spawn(vitest, vitestArgs, {
-    env: { ...env, PHAROS_V9_RESOURCE_LANE: "0" },
+    // Suites exercising static guards must not consume their parent shard's plan.
+    env: { ...env, PR_TEST_PLAN_FILE: undefined, PHAROS_V9_RESOURCE_LANE: "0" },
     stdio: "inherit",
   });
   if (result.error) throw result.error;
   return result.status ?? 1;
 }
 
-runDirectCli(import.meta.url, () => {
-  process.exitCode = runPrTests();
+runDirectCli(import.meta.url, async () => {
+  process.exitCode = await runPrTests();
 });

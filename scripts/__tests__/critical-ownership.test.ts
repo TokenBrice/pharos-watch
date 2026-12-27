@@ -279,7 +279,8 @@ describe("worker-shared eligibility", () => {
       const cwd = fixture();
       const write = suiteWriter(cwd, adapters);
       mkdirSync(join(cwd, "worker/src/test-helpers"), { recursive: true });
-      write("erc4626-single-asset.test-support.ts",
+      write("erc4626-single-asset.test-support.ts", 'import { install } from "./erc4626-network.test-support";\nexport { install };');
+      write("erc4626-network.test-support.ts",
         "let activeNetwork;\nexport function install() { activeNetwork = 1; }\nexport function resetErc4626NetworkForTests(): void { activeNetwork = undefined; }\n",
       );
       write("imports-state.test.ts", 'import { install } from "./erc4626-single-asset.test-support";\ninstall();\n');
@@ -390,7 +391,13 @@ describe("critical execution contracts", () => {
     const args = buildCriticalCoverageArgs([], { criticalFiles: [...ownership.keys()], ownership, changedFiles: ["src/first.ts"], exists: () => true });
     expect(args.filter((arg) => arg.startsWith("--coverage.include="))).toEqual(["--coverage.include=src/first.ts"]);
     expect(args.filter((arg) => arg.endsWith(".test.ts"))).toEqual(["src/first.test.ts", "src/second.test.ts"]);
-    expect(buildTouchedCoverageArgs(["src/first.ts"], { ownership, exists: () => true }).tests).toEqual(["src/first.test.ts"]);
+    const paired = buildTouchedCoverageArgs([...ownership.keys()], {
+      ownership, baseOwnership: new Map([["src/first.ts", ["src/former.test.ts", "src/deleted.test.ts"]]]),
+      onBoth: (file) => !/deleted|second/.test(file),
+    });
+    expect(paired.tests).toEqual(["src/first.test.ts", "src/former.test.ts"]);
+    expect(paired.files).toEqual(["src/first.ts"]);
+    expect(paired.excluded).toEqual(["src/deleted.test.ts", "src/second.test.ts", "src/second.ts"]);
   });
 
   it.each([["kept.ts", ["kept.ts"]], ["././kept.ts", ["kept.ts", "registry.json"]]])("persists enrolled sources' V8 results (%s)", async (include, kept) => {

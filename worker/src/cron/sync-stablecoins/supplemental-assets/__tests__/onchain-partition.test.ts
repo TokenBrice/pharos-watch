@@ -90,7 +90,7 @@ vi.mock("@shared/lib/onchain-supply-probe", async (importOriginal) => {
   };
 });
 
-import { fetchFiatCoinGeckoTokens, FIAT_CG_METAS, ONCHAIN_PARTITION_STAGE_BUDGET_MS } from "../fiat-cg";
+import { fetchFiatCoinGeckoTokens as fetchFiatTokens, FIAT_CG_METAS, ONCHAIN_PARTITION_STAGE_BUDGET_MS } from "../fiat-cg";
 import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyPartition } from "../onchain-supply";
 import { mergeSupplementalLastKnownGood, restoreCuratedAggregateChainPartition, restoreMissingTrackedAssets } from "../../shared";
 
@@ -125,7 +125,7 @@ function cgData(total: number, price: number | null = 1, meta = ftMeta): CoinGec
 }
 
 async function readFt(total = 100, previous?: PeggedAsset, report?: (summary: OnchainPartitionSummary) => void): Promise<PeggedAsset> {
-  return (await fetchFiatCoinGeckoTokens(cgData(total), undefined, undefined, undefined, undefined,
+  return (await fetchFiatTokens(cgData(total), undefined, undefined, undefined, undefined,
     previous ? new Map([[previous.id, previous]]) : undefined, undefined, report))[0];
 }
 
@@ -157,9 +157,9 @@ async function previousPartitions() {
   const previousFt = await readFt();
   setMetas(aaMeta);
   mocks.read.mockResolvedValue(100n * 10n ** 18n);
-  const [previousAa] = await fetchFiatCoinGeckoTokens(cgData(100, 1, aaMeta));
+  const [previousAa] = await fetchFiatTokens(cgData(100, 1, aaMeta));
   mockSusdeSupply();
-  const [previousSusde] = await fetchFiatCoinGeckoTokens(cgData(1_000, 1, susdeMeta));
+  const [previousSusde] = await fetchFiatTokens(cgData(1_000, 1, susdeMeta));
   return new Map([previousFt, previousAa, previousSusde].map((asset) => [asset.id, asset]));
 }
 
@@ -194,7 +194,7 @@ describe("CoinGecko on-chain share partitions", () => {
     setMetas(meta);
     mocks.read.mockResolvedValue(100n * 10n ** BigInt(meta.contracts![0].decimals!));
     const report = vi.fn<(summary: OnchainPartitionSummary) => void>();
-    const [asset] = await fetchFiatCoinGeckoTokens(cgData(300, 1, meta), undefined, undefined, undefined,
+    const [asset] = await fetchFiatTokens(cgData(300, 1, meta), undefined, undefined, undefined,
       undefined, undefined, undefined, report);
     expect(asset).toMatchObject({ circulating: { peggedUSD: 300 }, supplySource: "coingecko-fallback", chainCirculating: {} });
     expect(asset.chainPartition).toBeUndefined();
@@ -236,7 +236,7 @@ describe("CoinGecko on-chain share partitions", () => {
     previous.chainPartition!.observedAt = NOW_SEC - SUPPLEMENTAL_RESTORE_MAX_AGE_SEC - 1;
     await readFt(100, previous, report);
     expect(report).toHaveBeenLastCalledWith({ ...base, unreadable: 1, carryExpired: 1 });
-    await fetchFiatCoinGeckoTokens({}, undefined, undefined, undefined, undefined, undefined, undefined, report);
+    await fetchFiatTokens({}, undefined, undefined, undefined, undefined, undefined, undefined, report);
     expect(report).toHaveBeenLastCalledWith({ ...base, candidates: 0 });
     for (const [summary] of report.mock.calls) expect(OnchainPartitionSummarySchema.safeParse(summary).success).toBe(true);
   });
@@ -248,7 +248,7 @@ describe("CoinGecko on-chain share partitions", () => {
     setMetas(...metas);
     mocks.read.mockResolvedValue(200n * 10n ** 18n);
     const report = vi.fn<(summary: OnchainPartitionSummary) => void>();
-    await fetchFiatCoinGeckoTokens(Object.assign({}, ...metas.map((meta) => cgData(100, 1, meta))),
+    await fetchFiatTokens(Object.assign({}, ...metas.map((meta) => cgData(100, 1, meta))),
       undefined, undefined, undefined, undefined, undefined, undefined, report);
     const summary = report.mock.calls[0][0];
     expect(summary).toMatchObject({ candidates: metas.length, divergent: metas.length, divergencesTruncated: 2 });
@@ -260,7 +260,7 @@ describe("CoinGecko on-chain share partitions", () => {
     const controller = new AbortController();
     controller.abort(new Error("cancelled"));
     const report = vi.fn();
-    await expect(fetchFiatCoinGeckoTokens(cgData(100), controller.signal, undefined, undefined,
+    await expect(fetchFiatTokens(cgData(100), controller.signal, undefined, undefined,
       undefined, undefined, undefined, report)).rejects.toThrow("cancelled");
     expect(report).not.toHaveBeenCalled();
   });
@@ -372,12 +372,12 @@ describe("CoinGecko on-chain share partitions", () => {
   it("attaches an unambiguous single deployment using the same admitted supply price", async () => {
     setMetas(aaMeta);
     mocks.read.mockResolvedValue(100n * 10n ** 18n);
-    const [asset] = await fetchFiatCoinGeckoTokens(cgData(123, 1.2, aaMeta));
+    const [asset] = await fetchFiatTokens(cgData(123, 1.2, aaMeta));
     expect(asset.chainCirculating).toEqual({ Ethereum: { chainId: "ethereum", current: 123 } });
     expect(asset.chainPartition).toMatchObject({ onchainUsd: 120, ratio: 120 / 123, admission: "entered" });
     expect(asset.supplySource).toBe("coingecko-fallback");
     mocks.read.mockResolvedValue(null);
-    const [carried] = await fetchFiatCoinGeckoTokens(cgData(150, 1.2, aaMeta), undefined, undefined, undefined,
+    const [carried] = await fetchFiatTokens(cgData(150, 1.2, aaMeta), undefined, undefined, undefined,
       undefined, new Map([[asset.id, asset]]));
     expect(carried.chainPartition).toEqual({ ...asset.chainPartition, admission: "carried" });
     expect(carried.chainCirculating).toEqual({ Ethereum: { chainId: "ethereum", current: 150 } });
@@ -440,7 +440,7 @@ describe("CoinGecko on-chain share partitions", () => {
 
   it("conserves the canonical total and scales unattributed escrow without assigning it a chain", async () => {
     mockSusdeSupply();
-    const [asset] = await fetchFiatCoinGeckoTokens(cgData(1_020, 1, susdeMeta));
+    const [asset] = await fetchFiatTokens(cgData(1_020, 1, susdeMeta));
     expect(asset.chainPartition).toMatchObject({ onchainUsd: 1_000, observedAt: NOW_SEC - 30 });
     expect(asset.chainCirculating?.Ethereum?.current).toBeCloseTo(714, 10);
     // The reviewed Monad and Ink OFT legs are configured while halted Blast stays
@@ -455,10 +455,10 @@ describe("CoinGecko on-chain share partitions", () => {
   it.each(["unreadable-escrow", "escrow-below-representations", "escrow-at-canonical", "representations-above-canonical"] as const)(
     "only carries sUSDe for an unreadable observation, never a contradictory numeric %s", async (fault) => {
       mockSusdeSupply();
-      const [previous] = await fetchFiatCoinGeckoTokens(cgData(1_020, 1, susdeMeta));
+      const [previous] = await fetchFiatTokens(cgData(1_020, 1, susdeMeta));
       if (fault === "representations-above-canonical") mockSusdeSupply(200);
       else mocks.escrow.mockResolvedValue(fault === "unreadable-escrow" ? null : BigInt(fault === "escrow-at-canonical" ? 1_000 : 100) * 10n ** 18n);
-      const [asset] = await fetchFiatCoinGeckoTokens(cgData(1_050, 1, susdeMeta), undefined, undefined, undefined,
+      const [asset] = await fetchFiatTokens(cgData(1_050, 1, susdeMeta), undefined, undefined, undefined,
         undefined, new Map([[previous.id, previous]]));
       expect(asset.circulating).toEqual({ peggedUSD: 1_050 });
       if (fault === "unreadable-escrow") {
@@ -474,13 +474,13 @@ describe("CoinGecko on-chain share partitions", () => {
 
   it.each(["hash-drift", "stale-header"] as const)("does not carry after a fresh joined read fails %s validation", async (fault) => {
     mockSusdeSupply();
-    const [previous] = await fetchFiatCoinGeckoTokens(cgData(1_020, 1, susdeMeta));
+    const [previous] = await fetchFiatTokens(cgData(1_020, 1, susdeMeta));
     vi.mocked(fetchEvmBlockHeader).mockClear().mockImplementation(async () => ({
       number: 123,
       hash: `0x${(fault === "hash-drift" && vi.mocked(fetchEvmBlockHeader).mock.calls.length > 1 ? "2" : "1").repeat(64)}`,
       timestamp: NOW_SEC - (fault === "stale-header" ? 301 : 30),
     }));
-    const [asset] = await fetchFiatCoinGeckoTokens(cgData(1_050, 1, susdeMeta), undefined, undefined, undefined,
+    const [asset] = await fetchFiatTokens(cgData(1_050, 1, susdeMeta), undefined, undefined, undefined,
       undefined, new Map([[previous.id, previous]]));
     expect(asset.circulating).toEqual({ peggedUSD: 1_050 });
     expectNoPartition(asset);
@@ -492,7 +492,7 @@ describe("CoinGecko on-chain share partitions", () => {
     const chainRpcs = buildChainRpcs("test-alchemy", undefined, { dwellirApiKey: "test-dwellir" });
     const dwellirNative = createDwellirNativeCapability("test-dwellir");
     expect(chainRpcs.get("ethereum")?.endpoints.some((endpoint) => endpoint.operator === "dwellir")).toBe(true);
-    const [asset] = await fetchFiatCoinGeckoTokens(cgData(100), undefined, chainRpcs,
+    const [asset] = await fetchFiatTokens(cgData(100), undefined, chainRpcs,
       undefined, undefined, undefined, dwellirNative);
     expect(asset.chainPartition?.admission).toBe("entered");
     expect(mocks.partitionRead).toHaveBeenCalledWith(ftMeta.id, dwellirNative);
@@ -504,11 +504,11 @@ describe("CoinGecko on-chain share partitions", () => {
 
   it("leaves independently admitted CG supply alone without a NAV price, and keeps no-cap NAV withheld", async () => {
     setMetas(aaMeta);
-    const [asset] = await fetchFiatCoinGeckoTokens(cgData(100, null, aaMeta));
+    const [asset] = await fetchFiatTokens(cgData(100, null, aaMeta));
     expectNoPartition(asset);
     expect(asset.circulating).toEqual({ peggedUSD: 100 });
     expect(mocks.read).not.toHaveBeenCalled();
-    expect(await fetchFiatCoinGeckoTokens({})).toEqual([]);
+    expect(await fetchFiatTokens({})).toEqual([]);
     expect(warningLogs())
       .toContainEqual(expect.objectContaining({
         event: "supplemental-supply-withheld",
@@ -519,9 +519,9 @@ describe("CoinGecko on-chain share partitions", () => {
   it("does not carry a previous NAV partition without an admitted current supply price", async () => {
     setMetas(aaMeta);
     mocks.read.mockResolvedValue(100n * 10n ** 18n);
-    const [previous] = await fetchFiatCoinGeckoTokens(cgData(100, 1, aaMeta));
+    const [previous] = await fetchFiatTokens(cgData(100, 1, aaMeta));
     mocks.read.mockClear();
-    const [asset] = await fetchFiatCoinGeckoTokens(cgData(120, null, aaMeta), undefined, undefined, undefined,
+    const [asset] = await fetchFiatTokens(cgData(120, null, aaMeta), undefined, undefined, undefined,
       undefined, new Map([[previous.id, previous]]));
     expect(asset.circulating).toEqual({ peggedUSD: 120 });
     expectNoPartition(asset);
@@ -531,7 +531,7 @@ describe("CoinGecko on-chain share partitions", () => {
   it("propagates caller cancellation through the partition read", async () => {
     const controller = new AbortController();
     mocks.read.mockImplementation(stallUntilAbort);
-    const pending = fetchFiatCoinGeckoTokens(cgData(100), controller.signal);
+    const pending = fetchFiatTokens(cgData(100), controller.signal);
     const failure = new Error("caller stopped the sync");
     const rejected = expect(pending).rejects.toBe(failure);
     await vi.advanceTimersByTimeAsync(0);
@@ -544,7 +544,7 @@ describe("CoinGecko on-chain share partitions", () => {
     setMetas(ftMeta, aaMeta, susdeMeta);
     mocks.read.mockImplementation(stallUntilAbort);
     const report = vi.fn();
-    const pending = fetchFiatCoinGeckoTokens({ ...cgData(100), ...cgData(100, 1, aaMeta), ...cgData(100, 1, susdeMeta) },
+    const pending = fetchFiatTokens({ ...cgData(100), ...cgData(100, 1, aaMeta), ...cgData(100, 1, susdeMeta) },
       undefined, undefined, undefined, undefined, undefined, undefined, report);
     await vi.advanceTimersByTimeAsync(0);
     expect(mocks.read).toHaveBeenCalledTimes(2);
@@ -615,7 +615,7 @@ describe("CoinGecko on-chain share partitions", () => {
     // Four legs per candidate: serial legs take 16 s per candidate, so the
     // second candidate pair would exceed the 30 s budget; one probe leg then
     // paired legs take 12 s per candidate.
-    const pending = fetchFiatCoinGeckoTokens(
+    const pending = fetchFiatTokens(
       Object.assign({}, ...metas.map((meta) => cgData(100, 1, meta))),
       new AbortController().signal, undefined, undefined, undefined, undefined, undefined, report,
       undefined, undefined, dlSettled,
@@ -651,7 +651,7 @@ describe("CoinGecko on-chain share partitions", () => {
     setMetas(...fixtureMetas);
     mocks.partitionRead.mockClear();
     mocks.read.mockReset().mockImplementation(stallUntilAbort);
-    const pending = fetchFiatCoinGeckoTokens({ ...cgData(120), ...cgData(150, 1, aaMeta), ...cgData(1_050, 1, susdeMeta) },
+    const pending = fetchFiatTokens({ ...cgData(120), ...cgData(150, 1, aaMeta), ...cgData(1_050, 1, susdeMeta) },
       undefined, undefined, undefined, undefined, previousById);
     await vi.advanceTimersByTimeAsync(ONCHAIN_PARTITION_STAGE_BUDGET_MS);
     const assets = await pending;
@@ -685,7 +685,7 @@ describe("CoinGecko on-chain share partitions", () => {
       const runSec = NOW_SEC + (slot % runs) * CRON_SCHEDULE_CADENCES.quarterHourly.intervalSec;
       vi.setSystemTime(runSec * 1_000);
       mocks.partitionRead.mockClear();
-      const pending = fetchFiatCoinGeckoTokens(Object.assign({}, ...metas.map((meta) => cgData(100, 1, meta))));
+      const pending = fetchFiatTokens(Object.assign({}, ...metas.map((meta) => cgData(100, 1, meta))));
       await vi.advanceTimersByTimeAsync(ONCHAIN_PARTITION_STAGE_BUDGET_MS);
       const assets = await pending;
       const order = mocks.partitionRead.mock.calls.map(([id]) => String(id));
@@ -721,7 +721,7 @@ describe("CoinGecko on-chain share partitions", () => {
     setMetas(...metas);
     mocks.partitionRead.mockClear();
     mocks.read.mockResolvedValue(null);
-    const assets = await fetchFiatCoinGeckoTokens({ ...cgData(100), ...cgData(100, 1, aaMeta), ...cgData(1_000, 1, susdeMeta), ...cgData(100, 1, backlogMeta) },
+    const assets = await fetchFiatTokens({ ...cgData(100), ...cgData(100, 1, aaMeta), ...cgData(1_000, 1, susdeMeta), ...cgData(100, 1, backlogMeta) },
       undefined, undefined, undefined, undefined, previousById);
     expect(mocks.partitionRead.mock.calls.map(([id]) => id)).toEqual([
       metas[offset].id, metas[(offset + 1) % metas.length].id, uncarriedId, metas[(offset + 2) % metas.length].id,
@@ -741,7 +741,7 @@ describe("CoinGecko on-chain share partitions", () => {
     setMetas(...metas);
     mocks.partitionRead.mockClear();
     mocks.read.mockResolvedValue(null);
-    await fetchFiatCoinGeckoTokens(Object.assign({}, ...metas.map((meta) => cgData(100, 1, meta))),
+    await fetchFiatTokens(Object.assign({}, ...metas.map((meta) => cgData(100, 1, meta))),
       undefined, undefined, undefined, undefined, new Map([[previous.id, previous]]));
     expect(mocks.partitionRead.mock.calls.slice(0, stride).map(([id]) => id)).toEqual([aaMeta.id, ftMeta.id]);
   });

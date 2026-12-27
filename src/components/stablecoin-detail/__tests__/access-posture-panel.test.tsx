@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AccessPosturePanel } from "../access-posture-panel";
@@ -37,8 +38,8 @@ describe("AccessPosturePanel", () => {
   it("renders the scored rows and nothing else when no transfer review exists", () => {
     render(<AccessPosturePanel rows={rows} variant="rail" />);
 
-    expect(screen.getByText("Transfer restriction")).toBeTruthy();
-    expect(screen.getByText("Restrictable")).toBeTruthy();
+    expectText("Transfer restriction");
+    expectText("Restrictable");
     expect(document.querySelector("details")).toBeNull();
   });
 
@@ -53,7 +54,7 @@ describe("AccessPosturePanel", () => {
     const verification = screen.getByText(/2 deployments/).closest("details");
     expect(verification?.open).toBe(false);
     expect(verification?.contains(screen.getByText(/blocklist guarded by the issuer multisig/))).toBe(true);
-    expect(screen.getByText(/2026-07-15/)).toBeTruthy();
+    expectText(/2026-07-15/);
 
     const fold = openSourcesFold();
     expect(fold.open).toBe(true);
@@ -300,7 +301,7 @@ describe("CollateralUsageSection", () => {
   it("shows serial claims as wrappers without a percentage", () => {
     render(<CollateralUsageSection entries={[entry("susde-ethena", "serial", null)]} symbol="USDe" />);
     const row = screen.getByRole("link");
-    expect(screen.getByText("Wrapper")).toBeTruthy();
+    expectText("Wrapper");
     expect(row.getAttribute("aria-label")).toBe("susde-ethena, Wrapper, exposure unavailable");
     expect(row.textContent).not.toContain("%");
     expect(row.textContent).not.toContain("share unknown");
@@ -314,27 +315,27 @@ describe("CollateralUsageSection", () => {
       ...entry("susdc-spark", "serial", null), relationshipType,
     }]} symbol="USDS" />);
     const row = screen.getByRole("link", { name: `susdc-spark, ${label}, exposure unavailable` });
-    expect(screen.getByText(label)).toBeTruthy();
+    expectText(label);
     expect(row.textContent).not.toContain("Wrapper");
     expect(row.textContent).not.toContain("%");
   });
 
   it("labels an impossible zero basket share as unavailable without dropping the dependent", () => {
     render(<CollateralUsageSection entries={[entry("zero", "basket", 0, 100)]} symbol="USDC" />);
-    expect(screen.getByRole("link", { name: "zero, Collateral, share n/a, exposure unavailable" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Used by 1" })).toBeTruthy();
-    expect(screen.queryByText("0%")).toBeNull();
-    expect(screen.queryByText("0.0%")).toBeNull();
-    expect(screen.queryByText("<1%")).toBeNull();
+    expectRole("link", { name: "zero, Collateral, share n/a, exposure unavailable" });
+    expectRole("heading", { name: "Used by 1" });
+    expectNoText("0%");
+    expectNoText("0.0%");
+    expectNoText("<1%");
   });
 
   it("preserves tiny positive and unknown basket shares", () => {
     render(<CollateralUsageSection entries={[
       entry("tiny", "basket", 0.0001), entry("unknown", "basket", null),
     ]} symbol="USDC" />);
-    expect(screen.getByRole("link", { name: /^tiny, Collateral, <0\.1% of backing/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^unknown, Collateral, share unknown/ })).toBeTruthy();
-    expect(screen.queryByText("0%")).toBeNull();
+    expectRole("link", { name: /^tiny, Collateral, <0\.1% of backing/ });
+    expectRole("link", { name: /^unknown, Collateral, share unknown/ });
+    expectNoText("0%");
   });
 
   it("ranks dependents by known exposure, scales bars to the largest, and dashes unknown rows", () => {

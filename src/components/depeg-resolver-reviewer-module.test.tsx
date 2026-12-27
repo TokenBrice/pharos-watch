@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import {
-  DepegResolverReviewerModule,
+  DepegResolverReviewerModule as ReviewerModule,
 } from "@/components/depeg/depeg-resolver-reviewer-module";
 import {
   coverageRow,
@@ -107,8 +108,8 @@ function expandAudit() {
 }
 
 function expectVisible(first: string, second: string) {
-  expect(screen.getByText(first)).toBeTruthy();
-  expect(screen.getByText(second)).toBeTruthy();
+  expectText(first);
+  expectText(second);
 }
 
 const expectParentText = (text: string, parentText: string) => expect(screen.getByText(text).parentElement?.textContent).toBe(parentText);
@@ -130,21 +131,21 @@ describe("DepegResolverReviewerModule", () => {
       ],
     };
 
-    render(<DepegResolverReviewerModule data={response({ summary: richSummary })} />);
+    render(<ReviewerModule data={response({ summary: richSummary })} />);
 
     const toggle = screen.getByRole("button", { name: /Track Record · View full grading audit/i });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText(/82\.4% \(61\/74\)/)).toBeTruthy();
+    expectText(/82\.4% \(61\/74\)/);
     // Dense ML calibration tables stay unmounted while collapsed.
-    expect(screen.queryByText(/Brier skill/i)).toBeNull();
-    expect(screen.queryByText(/90% CI/i)).toBeNull();
-    expect(screen.queryByText(/policy-universe incidents/i)).toBeNull();
+    expectNoText(/Brier skill/i);
+    expectNoText(/90% CI/i);
+    expectNoText(/policy-universe incidents/i);
 
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText(/Brier skill/i)).toBeTruthy();
-    expect(screen.getByText(/90% CI/i)).toBeTruthy();
-    expect(screen.getByText(/92 policy-universe incidents/)).toBeTruthy();
+    expectText(/Brier skill/i);
+    expectText(/90% CI/i);
+    expectText(/92 policy-universe incidents/);
   });
 
   it.each([false, true])("counts only published pending forecasts with browse truncation=%s", (truncated) => {
@@ -153,10 +154,10 @@ describe("DepegResolverReviewerModule", () => {
     const data = response({ summary: summarizeDdrrRows(cohort), rows: truncated ? [row] : cohort });
     data._meta.publicRowLimit = truncated ? 1 : 100;
     data._meta.publicRowsTruncated = truncated;
-    render(<DepegResolverReviewerModule data={data} />);
+    render(<ReviewerModule data={data} />);
     expandAudit();
-    expect(screen.getByRole("img", { name: "1 scored of 2, 1 still maturing" })).toBeTruthy();
-    expect(screen.getByText("1 scored · 1 maturing")).toBeTruthy();
+    expectRole("img", { name: "1 scored of 2, 1 still maturing" });
+    expectText("1 scored · 1 maturing");
   });
 
   it("keeps an unpublished pending lock out of maturing forecasts and in coverage", () => {
@@ -164,10 +165,10 @@ describe("DepegResolverReviewerModule", () => {
       coverageCause: "active_pending_lock", operationalCoverageCause: null,
       sourceEventState: "active", actualOutcome: "still_open", actualEndedAt: null };
     const fullSummary = summarizeDdrrRows([pendingLock]);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: [pendingLock] })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: [pendingLock] })} />);
     expandAudit();
-    expect(screen.getByRole("img", { name: "0 scored of 0, 0 still maturing" })).toBeTruthy();
-    expect(screen.getByText("1 policy-universe incidents")).toBeTruthy();
+    expectRole("img", { name: "0 scored of 0, 0 still maturing" });
+    expectText("1 policy-universe incidents");
     expect(fullSummary.headline.pendingLockCount).toBe(1);
     expect(screen.getAllByText("forecast not locked yet").length).toBeGreaterThan(0);
   });
@@ -180,28 +181,28 @@ describe("DepegResolverReviewerModule", () => {
     const cohort = [...current, old, pendingPrediction(),
       pendingPrediction({ incidentKey: "old-pending", predictionPolicyVersion: "legacy-policy" })];
     const fullSummary = summarizeDdrrRows(cohort);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: [row] })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: [row] })} />);
     expandAudit();
     expect(fullSummary.headlineScope).toBe(count === 20 ? "current_policy" : "all_ddrv2");
-    expect(screen.getByRole("img", { name: count === 20
-      ? "20 scored of 21, 1 still maturing" : "20 scored of 22, 2 still maturing" })).toBeTruthy();
+    expectRole("img", { name: count === 20
+      ? "20 scored of 21, 1 still maturing" : "20 scored of 22, 2 still maturing" });
     expect(fullSummary.byStablecoin?.[0].pendingCount).toBe(2);
   });
 
   it("admits old and new cached bodies while withholding an absent maturing count", () => {
     const current = DdrrResponseSchema.parse(response());
     expect(current.summary.headline.pendingRecoveryLikelihoodCount).toBe(1);
-    const { rerender } = render(<DepegResolverReviewerModule data={current} />);
+    const { rerender } = render(<ReviewerModule data={current} />);
     expandAudit();
-    expect(screen.getByRole("img", { name: "4 scored of 5, 1 still maturing" })).toBeTruthy();
+    expectRole("img", { name: "4 scored of 5, 1 still maturing" });
     const retainedBody = JSON.parse(JSON.stringify(response(), (key, value) =>
       key === "pendingRecoveryLikelihoodCount" ? undefined : value));
     const retained = DdrrResponseSchema.parse(retainedBody);
     expect(retained.summary.headline.pendingRecoveryLikelihoodCount).toBeUndefined();
-    rerender(<DepegResolverReviewerModule data={retained} />);
-    expect(screen.getByText("4 scored · maturing unavailable")).toBeTruthy();
-    expect(screen.queryByRole("img", { name: /scored of/ })).toBeNull();
-    expect(screen.queryByText("4 scored · 0 maturing")).toBeNull();
+    rerender(<ReviewerModule data={retained} />);
+    expectText("4 scored · maturing unavailable");
+    expectNoRole("img", { name: /scored of/ });
+    expectNoText("4 scored · 0 maturing");
   });
 
   it("renders full-summary breakdowns when an incorrect outcome is beyond the 400-row browse cap", () => {
@@ -214,7 +215,7 @@ describe("DepegResolverReviewerModule", () => {
       withinIqr: index !== 400,
     }));
     const fullSummary = summarizeDdrrRows(predictions);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: predictions.slice(0, 400) })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: predictions.slice(0, 400) })} />);
     expandAudit();
 
     expectParentText("false terminal", "1false terminal");
@@ -226,7 +227,7 @@ describe("DepegResolverReviewerModule", () => {
     const old: DdrrResponseRow = { ...row, eventId: 500, incidentKey: "legacy", predictionPolicyVersion: "legacy-policy",
       verdictReview: "false_recoverable", withinIqr: false };
     const fullSummary = summarizeDdrrRows([...current, old]);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: [...current, old] })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: [...current, old] })} />);
     expandAudit();
 
     expect(fullSummary.headlineScope).toBe("current_policy");
@@ -237,33 +238,33 @@ describe("DepegResolverReviewerModule", () => {
   it("shows unavailable breakdowns for an older summary instead of recomputing from rows", () => {
     const oldSummary = makeSummary({ falseTerminalCount: undefined, falseRecoverableCount: undefined,
       withinIqrCount: undefined, iqrScoredCount: undefined });
-    render(<DepegResolverReviewerModule data={response({ summary: oldSummary })} />);
+    render(<ReviewerModule data={response({ summary: oldSummary })} />);
     expandAudit();
     expectParentText("false terminal", "—false terminal");
     expectParentText("inside typical range", "—inside typical range");
   });
 
   it("shows the calibration ledger as fractions while the scored sample is thin", () => {
-    render(<DepegResolverReviewerModule data={response()} />);
+    render(<ReviewerModule data={response()} />);
     expandAudit();
 
     expectVisible("Recovery calls", "Duration calls");
     // Scored sample (4) is below the promotion threshold, so the call is a raw fraction…
     expectVisible("2 / 4", "correct so far");
     // …and the percentage is deliberately withheld to avoid overstating a thin sample.
-    expect(screen.queryByText("50%")).toBeNull();
-    expect(screen.getByText("Calibrating")).toBeTruthy();
+    expectNoText("50%");
+    expectText("Calibrating");
     expect(screen.getAllByText("+1h").length).toBeGreaterThan(0);
-    expect(screen.getByText(/1h 30m/)).toBeTruthy();
+    expectText(/1h 30m/);
     expectVisible("4 scored · 1 maturing", "LUSD");
-    expect(screen.getByText("Correct recoverable")).toBeTruthy();
+    expectText("Correct recoverable");
     // With fewer than two scored majors, the version strip stays hidden.
-    expect(screen.queryByText("Accuracy by version")).toBeNull();
+    expectNoText("Accuracy by version");
   });
 
   it("promotes the percentage once enough verdicts are scored", () => {
     render(
-      <DepegResolverReviewerModule
+      <ReviewerModule
         data={response({
           summary: {
             ...summary,
@@ -279,15 +280,15 @@ describe("DepegResolverReviewerModule", () => {
     );
     expandAudit();
 
-    expect(screen.getByText("5 / 5")).toBeTruthy();
+    expectText("5 / 5");
     expect(screen.getAllByText(/100%/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Review")).toBeTruthy();
-    expect(screen.queryByText("Calibrating")).toBeNull();
+    expectText("Review");
+    expectNoText("Calibrating");
   });
 
   it("shows DDRv2 coverage accountability metrics and coverage-row labels", () => {
     render(
-      <DepegResolverReviewerModule
+      <ReviewerModule
         data={response({
           summary: makeSummary({
             policyUniverseIncidentCount: 20,
@@ -309,9 +310,9 @@ describe("DepegResolverReviewerModule", () => {
     expectVisible("Scoreable coverage", "Prediction coverage");
     expectVisible("Publication success", "No-call share");
     expectVisible("Invalidation rate", "missed recovered");
-    expect(screen.getByText("Coverage · recovered")).toBeTruthy();
-    expect(screen.getByText(/frozen outcomes only after first public publication/)).toBeTruthy();
-    expect(screen.getByRole("img", { name: /Track record across 1 graded DDR outcomes/ })).toBeTruthy();
+    expectText("Coverage · recovered");
+    expectText(/frozen outcomes only after first public publication/);
+    expectRole("img", { name: /Track record across 1 graded DDR outcomes/ });
   });
 
   it.each([19, 20])("retains the full coverage universe with %i current-policy outcomes", (count) => {
@@ -328,10 +329,10 @@ describe("DepegResolverReviewerModule", () => {
       { ...coverageRow, incidentKey: "pending", predictionState: "pending_lock" as const, coverageCause: "active_pending_lock" as const, sourceEventState: "active" as const, actualOutcome: "still_open" as const, actualEndedAt: null },
     ];
     const fullSummary = summarizeDdrrRows([...predictions, ...debt]);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: [...predictions, ...debt] })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: [...predictions, ...debt] })} />);
     expandAudit();
 
-    expect(screen.getByText(`${count + 4} policy-universe incidents`)).toBeTruthy();
+    expectText(`${count + 4} policy-universe incidents`);
     const ledger = screen.getByText("Coverage accountability").closest(".pharos-card-shell")!;
     expect(ledger.textContent).toContain(count === 20 ? "90.9%" : "90.5%");
     expect(ledger.textContent).toContain(count === 20 ? "83.3%" : "82.6%");
@@ -356,11 +357,11 @@ describe("DepegResolverReviewerModule", () => {
         { horizon: "7d", scored: 0, brier: null, baseRateBrier: null, brierSkill: null },
       ],
     });
-    render(<DepegResolverReviewerModule data={response({ summary: v5Summary })} />);
+    render(<ReviewerModule data={response({ summary: v5Summary })} />);
     expandAudit();
 
     // A calibrated sample leads with the aggregate track record, as on the homepage.
-    expect(screen.getByText("95.9%")).toBeTruthy();
+    expectText("95.9%");
     expectParentText("71 / 74", "recovery-call accuracy · 71 / 74 correct");
     expectVisible("Always-recover baseline 70 / 74", "Terminal calls: 2 / 3 correct");
     expectParentText("1.4× slower", "typically1.4× slowerthan forecast");
@@ -376,26 +377,25 @@ describe("DepegResolverReviewerModule", () => {
       delete retained.headline[key];
     }
     retained.headline.meanAbsoluteDurationErrorSec = null;
-    render(<DepegResolverReviewerModule data={response({ summary: retained })} />);
+    render(<ReviewerModule data={response({ summary: retained })} />);
     expandAudit();
 
     expectVisible("Always-recover baseline unavailable", "Terminal calls: unavailable");
     expectParentText("open past band", "—open past band");
-    expect(screen.queryByText("Horizon odds skill")).toBeNull();
-    expect(screen.queryByText(/within 2×/)).toBeNull();
+    expectNoText("Horizon odds skill");
+    expectNoText(/within 2×/);
     expect(screen.getAllByText("+1h").length).toBeGreaterThan(0);
     expect(screen.getByText(/^mean miss/).textContent).toBe("mean miss");
   });
 
   it("labels terminal-at-lock rows as unscored curation debt", () => {
     const atLock: DdrrResponseRow = { ...row, verdictReview: "terminal_at_lock", durationReview: "duration_unscored" };
-    render(<DepegResolverReviewerModule data={response({ rows: [atLock] })} />);
+    render(<ReviewerModule data={response({ rows: [atLock] })} />);
     expandAudit();
 
     const badge = screen.getByText("Terminal at lock");
     expect(badge.getAttribute("title")).toMatch(/registry curation lag, not scored/);
-    expect(screen.getByText(/v5 relabels tiers as evidence classes: No break signals · Stress signals · Terminal evidence/))
-      .toBeTruthy();
+    expectText(/v5 relabels tiers as evidence classes: No break signals · Stress signals · Terminal evidence/);
   });
 
   it("lists every methodology major with n and a 90% interval, keeping thin samples visible", () => {
@@ -407,48 +407,48 @@ describe("DepegResolverReviewerModule", () => {
         makePredictionPolicySegment(template, "4.3", 6, 5),
       ],
     };
-    render(<DepegResolverReviewerModule data={response({ summary: versioned })} />);
+    render(<ReviewerModule data={response({ summary: versioned })} />);
     expandAudit();
 
     expectVisible("Accuracy by version", "83.3% · 90% CI 50–96% · n 6");
-    expect(screen.getByText("maturing · n 0")).toBeTruthy();
+    expectText("maturing · n 0");
   });
 
   it("keeps loading and empty states distinct", () => {
-    const { rerender } = render(<DepegResolverReviewerModule data={undefined} />);
-    expect(screen.getByText("Reviewer data is loading.")).toBeTruthy();
+    const { rerender } = render(<ReviewerModule data={undefined} />);
+    expectText("Reviewer data is loading.");
 
-    rerender(<DepegResolverReviewerModule data={response({ rows: [], summary })} />);
-    expect(screen.getByText("No readouts have matured yet.")).toBeTruthy();
+    rerender(<ReviewerModule data={response({ rows: [], summary })} />);
+    expectText("No readouts have matured yet.");
   });
 
   it("surfaces endpoint errors without rendering misleading stats", () => {
-    render(<DepegResolverReviewerModule data={undefined} error={new Error("missing endpoint")} />);
+    render(<ReviewerModule data={undefined} error={new Error("missing endpoint")} />);
 
-    expect(screen.getByText("Reviewer data is temporarily unavailable.")).toBeTruthy();
-    expect(screen.queryByText("Recovery calls")).toBeNull();
-    expect(screen.queryByText("Duration calls")).toBeNull();
-    expect(screen.queryByText("N/A")).toBeNull();
+    expectText("Reviewer data is temporarily unavailable.");
+    expectNoText("Recovery calls");
+    expectNoText("Duration calls");
+    expectNoText("N/A");
   });
 
   it("retains a stale-cache review behind the route's shared notice, not a private one", () => {
     const data = response();
     data._meta.degraded = true;
     data._meta.degradedReason = "stale-cache";
-    render(<DepegResolverReviewerModule data={data} error={new Error("HTTP 503")} />);
-    expect(screen.getByText("Track Record")).toBeTruthy();
-    expect(screen.queryByText(/Reviewer snapshot is degraded/)).toBeNull();
-    expect(screen.queryByText(/stale-cache/)).toBeNull();
-    expect(screen.queryByText("Reviewer data is temporarily unavailable.")).toBeNull();
+    render(<ReviewerModule data={data} error={new Error("HTTP 503")} />);
+    expectText("Track Record");
+    expectNoText(/Reviewer snapshot is degraded/);
+    expectNoText(/stale-cache/);
+    expectNoText("Reviewer data is temporarily unavailable.");
   });
 
   it("keeps a degraded review with no rows unavailable rather than empty", () => {
     const data = response({ rows: [] });
     data._meta.degraded = true;
     data._meta.degradedReason = "missing-cache";
-    render(<DepegResolverReviewerModule data={data} />);
-    expect(screen.getByText("Reviewer data is temporarily unavailable.")).toBeTruthy();
-    expect(screen.queryByText("No readouts have matured yet.")).toBeNull();
+    render(<ReviewerModule data={data} />);
+    expectText("Reviewer data is temporarily unavailable.");
+    expectNoText("No readouts have matured yet.");
   });
 
 });

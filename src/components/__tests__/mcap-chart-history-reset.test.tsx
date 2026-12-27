@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
+import { expectNoRole, expectNoText, expectRole, expectText, cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
 import { McapChart } from "@/components/chart-primitives/mcap-chart";
 import type { SupplyHistoryPoint } from "@shared/types/supply";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
@@ -90,7 +90,7 @@ describe("ExpandableHistoryMcapChart wide-read recovery", () => {
     if (failed) setWindowState("365", { isError: true, error: new Error("upstream down") });
     render(<ControlledChart initialRange={failed ? "1y" : "all"} />);
     await waitFor(() => expect(screen.getByTestId("requested-range").textContent).toBe("90d"));
-    expect(screen.queryByRole("status", { name: "Market history coverage" })).toBeNull();
+    expectNoRole("status", { name: "Market history coverage" });
     expect(screen.getByRole("button", { name: "90d" }).getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -116,7 +116,7 @@ describe("ExpandableHistoryMcapChart wide-read recovery", () => {
     expect(history.refetches).toEqual([key]);
     await waitFor(() => expect(screen.getByTestId("requested-range").textContent).toBe(range));
     expect(screen.getByRole("button", { name: button }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("figure", { name: `Market cap chart showing ${points} data points` })).toBeTruthy();
+    expectRole("figure", { name: `Market cap chart showing ${points} data points` });
   });
 });
 
@@ -134,10 +134,10 @@ it.each([
 
 it("headlines the hero's live market cap and 24h change instead of the last daily snapshot", () => {
   render(<McapChart stablecoinId="bold-liquity" data={seed} current={{ mcap: 32_800_000, prevDay: 34_184_000 }} embedded />);
-  expect(screen.getByText("$32.80M")).toBeTruthy();
+  expectText("$32.80M");
   expect(screen.getByText("-4.05% 24h").className).toContain("text-red-700");
   // A missing prior day is no change at all, never a 0% one.
   cleanup();
   render(<McapChart stablecoinId="bold-liquity" data={seed} current={{ mcap: 32_800_000, prevDay: null }} embedded />);
-  expect(screen.queryByText(/% 24h/)).toBeNull();
+  expectNoText(/% 24h/);
 });

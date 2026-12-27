@@ -4,7 +4,7 @@ import {
   computeReportCardsBaseInputGenerationId,
   deriveReportCardsBaseInputGenerationId,
   projectReportCardsBaseInputIdentity,
-  projectReportCardsBaseInputIdentityV1,
+  projectReportCardsBaseInputIdentityV1 as projectIdentity,
   type ReportCardsBaseInputSourceV1,
 } from "@shared/lib/report-cards-base-input-identity";
 import type { ReportCardsBaseInputIdentityV1 } from "@shared/types/report-cards-base-input";
@@ -87,12 +87,12 @@ describe("report-card base-input identity", () => {
     right.pegDataById = Object.fromEntries(Object.entries(right.pegDataById).reverse());
     right.dexLiqMap = Object.fromEntries(Object.entries(right.dexLiqMap).reverse());
 
-    expect(projectReportCardsBaseInputIdentityV1(right)).toEqual(projectReportCardsBaseInputIdentityV1(left));
+    expect(projectIdentity(right)).toEqual(projectIdentity(left));
     expect(deriveReportCardsBaseInputGenerationId(right)).toBe(deriveReportCardsBaseInputGenerationId(left));
   });
 
   it("separates score-bearing fact changes from freshness changes", () => {
-    const baseline = projectReportCardsBaseInputIdentityV1(source());
+    const baseline = projectIdentity(source());
     const factChanged = source();
     factChanged.pegDataById = { ...factChanged.pegDataById, "usdc-circle": { pegScore: 91 } };
     const freshnessChanged = source();
@@ -101,8 +101,8 @@ describe("report-card base-input identity", () => {
       dexLiquidity: { updatedAt: 1_799_999_800, ageSeconds: 201, stale: false },
     };
 
-    const factIdentity = projectReportCardsBaseInputIdentityV1(factChanged);
-    const freshnessIdentity = projectReportCardsBaseInputIdentityV1(freshnessChanged);
+    const factIdentity = projectIdentity(factChanged);
+    const freshnessIdentity = projectIdentity(freshnessChanged);
     expect(factIdentity.normalizedSnapshotDigests.scoreBearingFactsSha256).not.toBe(
       baseline.normalizedSnapshotDigests.scoreBearingFactsSha256,
     );
@@ -128,7 +128,7 @@ describe("report-card base-input identity", () => {
     };
     excluded.inputMethodologyVersions.safetyScore = "999";
 
-    expect(projectReportCardsBaseInputIdentityV1(excluded)).toEqual(projectReportCardsBaseInputIdentityV1(baseline));
+    expect(projectIdentity(excluded)).toEqual(projectIdentity(baseline));
   });
 
   it("binds producer identities and producer methodology versions", () => {
@@ -149,8 +149,8 @@ describe("report-card base-input identity", () => {
     expect(baseline).toBe("report-cards-input:v1:5ed20a2639a869bb194fb25a8df0799612ada899efc673e0dd7a8e9bbd9359e5");
     expect(deriveReportCardsBaseInputGenerationId({ ...source(), safetyScoreV9DirectionalPeg: undefined })).toBe(baseline);
     expect(deriveReportCardsBaseInputGenerationId({ ...source(), chainSplitProvenanceById: undefined })).toBe(baseline);
-    const split = projectReportCardsBaseInputIdentityV1({ ...source(), chainSplitProvenanceById: {} }).normalizedSnapshotDigests;
-    expect(split.scoreBearingFreshnessSha256).not.toBe(projectReportCardsBaseInputIdentityV1(source()).normalizedSnapshotDigests.scoreBearingFreshnessSha256);
+    const split = projectIdentity({ ...source(), chainSplitProvenanceById: {} }).normalizedSnapshotDigests;
+    expect(split.scoreBearingFreshnessSha256).not.toBe(projectIdentity(source()).normalizedSnapshotDigests.scoreBearingFreshnessSha256);
   });
 
   it("binds the directional peg input as a score-bearing fact only when present", () => {
@@ -162,8 +162,8 @@ describe("report-card base-input identity", () => {
         activeDiscountPeakBpsById: {},
       },
     };
-    const baselineIdentity = projectReportCardsBaseInputIdentityV1(source());
-    const directionalIdentity = projectReportCardsBaseInputIdentityV1(directional);
+    const baselineIdentity = projectIdentity(source());
+    const directionalIdentity = projectIdentity(directional);
 
     expect(deriveReportCardsBaseInputGenerationId(directional)).not.toBe(
       deriveReportCardsBaseInputGenerationId(source()),
@@ -209,8 +209,8 @@ describe("report-card base-input identity", () => {
       deriveReportCardsBaseInputGenerationId(baseline),
     );
     // Aggregate supply is a fact, not freshness.
-    expect(projectReportCardsBaseInputIdentityV1(supplyChanged).normalizedSnapshotDigests.scoreBearingFreshnessSha256).toBe(
-      projectReportCardsBaseInputIdentityV1(baseline).normalizedSnapshotDigests.scoreBearingFreshnessSha256,
+    expect(projectIdentity(supplyChanged).normalizedSnapshotDigests.scoreBearingFreshnessSha256).toBe(
+      projectIdentity(baseline).normalizedSnapshotDigests.scoreBearingFreshnessSha256,
     );
   });
 

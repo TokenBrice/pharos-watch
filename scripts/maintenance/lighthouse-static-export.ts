@@ -28,7 +28,7 @@ const MAP_FALLBACK = "/safety-scores/map.png";
 const MAP_IMAGES = [MAP_IMAGE, MOBILE_MAP_IMAGE, MAP_FALLBACK];
 const REPLAY_REQUIRED_DATA_PATHS = [
   [V9_TABLE_PATH, toSiteDataPath(V9_TABLE_PATH)],
-  [toSiteDataPath(API_PATHS.stablecoins())],
+  [toSiteDataPath(API_PATHS.stablecoinMcaps())],
 ];
 const ENV_FILE = path.resolve(".env.local");
 const LIGHTHOUSE_CHILD_ENV_ALLOWLIST = [

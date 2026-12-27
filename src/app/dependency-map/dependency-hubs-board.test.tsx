@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DependencyHubsBoard, LiveIncidentsUpstream } from "./dependency-hubs-board";
@@ -21,7 +22,7 @@ describe("DependencyHubsBoard", () => {
     expect(within(table).getByText("Top 6 of 7")).toBeTruthy();
     expect(within(table).getAllByText("$100.00")).toHaveLength(6);
     expect(within(table).getAllByText("100% from C7")).toHaveLength(6);
-    expect(screen.queryByText("Coin 6")).toBeNull();
+    expectNoText("Coin 6");
   });
   it.each([
     { supply: null, weight: 0.5, expected: "Unavailable" },
@@ -111,11 +112,11 @@ describe("Shared failure domains", () => {
   describe("SharedFailureDomainsBoard", () => {
     it("distinguishes unpublished domains from an empty published census", () => {
       const { rerender } = render(<SharedFailureDomainsBoard groups={null} cards={cards} supplyOf={supplyOf} />);
-      expect(screen.getByText(/were not published for this generation/)).toBeTruthy();
-      expect(screen.queryByRole("table")).toBeNull();
+      expectText(/were not published for this generation/);
+      expectNoRole("table");
       rerender(<SharedFailureDomainsBoard groups={[]} cards={cards} supplyOf={supplyOf} />);
-      expect(screen.getByText(/published census contains no groups/)).toBeTruthy();
-      expect(screen.queryByText(/were not published/)).toBeNull();
+      expectText(/published census contains no groups/);
+      expectNoText(/were not published/);
     });
     it("shows member links, supply provenance, published cap prices and the incomplete warning", () => {
       render(<SharedFailureDomainsBoard groups={groups} cards={cards} supplyOf={supplyOf} />);
@@ -131,9 +132,9 @@ describe("Shared failure domains", () => {
     it("discloses unavailable references without implying a zero effect or using prohibited copy", () => {
       const unresolved = [{ ...groups[0], pricedEffects: [{ assetId: "a", capIndices: [0], deploymentAdjustmentIndices: [] }] }];
       const { container } = render(<SharedFailureDomainsBoard groups={unresolved} cards={cards} supplyOf={supplyOf} />);
-      expect(screen.getByText(/Some referenced cap or deployment adjustment values are unavailable/)).toBeTruthy();
+      expectText(/Some referenced cap or deployment adjustment values are unavailable/);
       expect(container.textContent).not.toMatch(/likely impact|at risk|expected loss|coins fail|\bsafe\b|\bshock\b|\bscenario\b/i);
-      expect(screen.getByText("Shared control or custody identity across tracked coins; not an additive loss estimate")).toBeTruthy();
+      expectText("Shared control or custody identity across tracked coins; not an additive loss estimate");
     });
     it("links validated entity:<id> failure domains to /entities/<id>/ and keeps non-entity keys plain text", () => {
       const domainGroups: SharedFailureDomainGroups = [

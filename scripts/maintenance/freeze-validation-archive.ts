@@ -10,6 +10,8 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { z } from "zod";
 import { compareCodeUnits } from "@shared/lib/compare";
 import { GENIUS_REGIME_STATE, MICA_CLIFF_EVENT_DATE } from "@shared/lib/compliance-regime-state";
+import { KRAKEN_MARKETS } from "@shared/lib/pricing-provider-config";
+import { readRecord } from "@shared/lib/type-guards";
 import {
   GENIUS_APPLICABILITY_VALUES,
   GENIUS_AUTHORIZATION_STATUS_VALUES,
@@ -21,6 +23,7 @@ import {
   MICA_STATUS_VALUES,
 } from "@shared/types/compliance-vocabulary";
 import { Sha256Schema, StrictIsoDateSchema } from "@shared/types/safety-schema-primitives";
+import { SafetyScoreCaptureArchiveObjectSchema } from "@shared/types/safety-score-capture-archive";
 import { SafetyScoreV9PublicationIdentitySchema } from "@shared/types/safety-score-publication";
 import { V9GradeSchema } from "@shared/types/safety-score-v9";
 import { V9RatingStatusSchema } from "@shared/types/safety-score-v9-causes";
@@ -88,11 +91,11 @@ Notes:
     A full seal on a canonical pre-cliff-YYYY-MM/ prefix requires that month to match --date.
   - roll enforces day-end + 15m grace and 30-day reserve_composition_history D1 retention,
     forces --dry-run on --local or non-default --database, skips already-sealed days in --from/--to range mode,
-    decodes V9 captures via capture-archive-contract, exports dormant report_card_evidence_journal rows if present,
+    requires a joined reserve composition, decodes V9 captures, exports the dormant journal even when empty,
     content-addresses live markets/eligibility under observedDate distinct from D1 export day (recovering prior-day live captures on post-midnight retry),
     and refuses partial non-dry-run seals on any canonical pre-cliff-YYYY-MM/ or rolling/ prefix.
   - verify requires design doc verification at manifest gitSha (never falls back to working tree),
-    verifies every successful regionalEligibility[].r2Key appears in objects[],
+    checks rolling row counts against decoded payloads and every successful regionalEligibility[].r2Key against objects[],
     binds rolling manifest keys (/manifests/<day>.json) and dated objects to their day and canonical baseline prefixes to their month,
     and rejects partial: true manifests unless --allow-partial is passed.
   - Credentials:
@@ -287,6 +290,7 @@ export const PreCliffBaselineManifestSchema = z.object({
 });
 export type PreCliffBaselineManifest = z.output<typeof PreCliffBaselineManifestSchema>;
 
+const RowCountSchema = z.number().int().nonnegative().safe();
 export const RollingDayManifestSchema = z.object({
   schemaVersion: z.literal(1),
   kind: z.literal("rolling-validation-day"),
@@ -294,7 +298,14 @@ export const RollingDayManifestSchema = z.object({
   observedDate: DateYmdSchema.nullable(),
   capturedAt: IsoUtcSchema,
   partial: z.boolean(),
-  rowCounts: z.record(z.string().min(1), z.number().int().nonnegative().safe()),
+  rowCounts: z.object({
+    "reserve-composition-history": RowCountSchema, // One NDJSON row per sync attempt, including missed joins.
+    "reserve-compositions": RowCountSchema.optional(), // Older immutable v1 manifests omit the subset count.
+    "report-card-evidence-journal": RowCountSchema,
+    "v9-accepted": RowCountSchema,
+    markets: RowCountSchema,
+    "regional-eligibility": RowCountSchema,
+  }).strict(),
   objects: z.array(ArchiveObjectEntrySchema),
   skippedFamilies: z.array(z.object({ role: z.string().min(1), reason: z.string().min(1) }).strict()),
 }).strict();
@@ -532,15 +543,25 @@ export function collectBaselineCompletenessIssues(
 }
 
 export function collectRollingCompletenessIssues(
-  manifest: Pick<RollingDayManifest, "partial" | "observedDate" | "objects" | "skippedFamilies">,
+  manifest: Pick<RollingDayManifest, "partial" | "observedDate" | "objects" | "skippedFamilies" | "rowCounts">,
 ): string[] {
-  if (manifest.partial) return [];
   const issues: string[] = [];
   const roles = new Set(manifest.objects.map((obj) => obj.role));
-  for (const role of ["reserve-composition-history", "v9-accepted"] as const) {
-    if (!roles.has(role)) issues.push(`missing ${role}`);
+  for (const role of ["reserve-composition-history", "report-card-evidence-journal", "v9-accepted"] as const) {
+    if (!roles.has(role) && (!manifest.partial || manifest.rowCounts[role] !== 0)) issues.push(`missing ${role}`);
+  }
+  if (!roles.has("reserve-composition-history") && manifest.rowCounts["reserve-compositions"]) {
+    issues.push("reserve compositions without reserve history");
   }
   const marketsObj = manifest.objects.find((obj) => obj.role === "markets");
+  if (!marketsObj && (manifest.rowCounts.markets || manifest.rowCounts["regional-eligibility"])) {
+    issues.push("market or regional-eligibility counts without markets payload");
+  }
+  if (manifest.partial) return issues;
+  if (manifest.rowCounts["reserve-composition-history"] === 0 || manifest.rowCounts["reserve-compositions"] === 0) {
+    issues.push("complete roll declares no reserve compositions");
+  }
+  if (manifest.rowCounts["v9-accepted"] !== 1) issues.push("complete roll requires one v9-accepted capture");
   if (!marketsObj) {
     const historicalSkip = manifest.skippedFamilies.some(
       (entry) => entry.role === "markets" && entry.reason === "historical-day-no-live-orderbook",
@@ -661,6 +682,7 @@ export function collectBaselineManifestBindingIssues(manifest: PreCliffBaselineM
 export async function verifyArchiveManifest(
   client: Pick<R2ObjectClient, "get">,
   manifest: { objects: readonly ArchiveObjectEntry[] },
+  verifiedObjects?: Map<string, Buffer>,
 ): Promise<VerifyArchiveResult> {
   const failures: VerifyArchiveFailure[] = [];
   for (const entry of manifest.objects) {
@@ -697,7 +719,9 @@ export async function verifyArchiveManifest(
         expectedBytes: entry.bytes,
         actualBytes: bytes.byteLength,
       });
+      continue;
     }
+    verifiedObjects?.set(entry.r2Key, bytes);
   }
   return { ok: failures.length === 0, checked: manifest.objects.length, failures };
 }
@@ -984,9 +1008,23 @@ interface FxQuoteObservation {
   observedAt: string;
 }
 
+// AssetPairs altnames here all quote USD or EUR. Only admit explicit REST
+// aliases (including USDTZUSD) and the corresponding BASE/QUOTE wsname.
+const KRAKEN_EUR_USD = "ZEURZUSD";
+function krakenPairKeys(pair: string): readonly string[] {
+  const rest = KRAKEN_MARKETS.find((market) => market.requestPair === pair)?.responseKeys
+    ?? (pair === "EURUSD" ? [pair, KRAKEN_EUR_USD] : [pair]);
+  return [...rest, `${pair.slice(0, -3)}/${pair.slice(-3)}`];
+}
+
+function krakenPairResult(result: unknown, keys: readonly string[]): Record<string, unknown> | null {
+  const entries = Object.entries(readRecord(result) ?? {});
+  const entry = entries[0];
+  return entry && entries.length === 1 && keys.includes(entry[0]) ? readRecord(entry[1]) : null;
+}
+
 async function fetchKrakenMidRate(
-  pair: string,
-  sourceLabel: string,
+  pair: "EURUSD" | "USDCUSD",
   fetchImpl: typeof fetch,
   observedAt: string,
 ): Promise<FxQuoteObservation | null> {
@@ -999,15 +1037,15 @@ async function fetchKrakenMidRate(
       await response.body?.cancel();
       return null;
     }
-    const payload = (await response.json()) as { error?: unknown[]; result?: Record<string, { a?: unknown[]; b?: unknown[] }> };
-    if (!payload || (Array.isArray(payload.error) && payload.error.length > 0) || !payload.result || typeof payload.result !== "object") {
-      return null;
-    }
-    const ticker = Object.values(payload.result)[0];
-    const ask = parsePositiveDecimalField(ticker?.a?.[0]);
-    const bid = parsePositiveDecimalField(ticker?.b?.[0]);
+    const payload = readRecord(await response.json());
+    if (!payload || (Array.isArray(payload.error) && payload.error.length > 0)) return null;
+    const ticker = krakenPairResult(payload.result, krakenPairKeys(pair));
+    if (!Array.isArray(ticker?.a) || !Array.isArray(ticker.b)) return null;
+    const ask = parsePositiveDecimalField(ticker.a[0]);
+    const bid = parsePositiveDecimalField(ticker.b[0]);
     if (ask === null || bid === null || bid > ask) return null;
-    return { rate: Math.round(((ask + bid) / 2) * 1e6) / 1e6, source: sourceLabel, observedAt };
+    const source = `kraken:${pair === "EURUSD" ? KRAKEN_EUR_USD : pair}`;
+    return { rate: Math.round(((ask + bid) / 2) * 1e6) / 1e6, source, observedAt };
   } catch {
     return null;
   }
@@ -1191,8 +1229,8 @@ export async function collectGlobalOrderbooks(
   const [krakenCatalog, coinbaseCatalog, eurFx, usdcFx] = await Promise.all([
     needsKraken ? fetchKrakenCatalog(fetchImpl) : Promise.resolve<ExchangeCatalogResult>({ kind: "unavailable" }),
     needsCoinbase ? fetchCoinbaseCatalog(fetchImpl) : Promise.resolve<ExchangeCatalogResult>({ kind: "unavailable" }),
-    needsEurFx ? fetchKrakenMidRate("EURUSD", "kraken:ZEURZUSD", fetchImpl, observedAt) : Promise.resolve(null),
-    needsUsdcFx ? fetchKrakenMidRate("USDCUSD", "kraken:USDCUSD", fetchImpl, observedAt) : Promise.resolve(null),
+    needsEurFx ? fetchKrakenMidRate("EURUSD", fetchImpl, observedAt) : Promise.resolve(null),
+    needsUsdcFx ? fetchKrakenMidRate("USDCUSD", fetchImpl, observedAt) : Promise.resolve(null),
   ]);
   const usdIdentityFx: FxQuoteObservation = { rate: 1, source: "identity-usd", observedAt };
   const fxFor = (quote: GlobalMarketSpec["quoteCurrency"]): FxQuoteObservation | null =>
@@ -1202,13 +1240,15 @@ export async function collectGlobalOrderbooks(
   for (const spec of specs) {
     const fx = fxFor(spec.quoteCurrency);
     const catalog = spec.exchange === "kraken" ? krakenCatalog : coinbaseCatalog;
+    const pairKeys = spec.exchange === "kraken" ? krakenPairKeys(spec.pair) : [spec.pair];
     let queryPair = spec.pair;
     if (catalog.kind === "empty") {
       rows.push(buildDepthRow(spec, null, null, fx, `${spec.exchange}-catalog-empty`));
       continue;
     }
     if (catalog.kind === "ok") {
-      const catalogEntry = catalog.entries.get(spec.pair);
+      const matches = new Set(pairKeys.map((key) => catalog.entries.get(key)).filter((entry) => entry !== undefined));
+      const [catalogEntry] = matches;
       if (!catalogEntry) {
         rows.push(buildDepthRow(
           spec,
@@ -1217,6 +1257,10 @@ export async function collectGlobalOrderbooks(
           fx,
           catalog.hasMalformedEntries ? `${spec.exchange}-catalog-partially-malformed` : `${spec.exchange}-pair-not-in-catalog`,
         ));
+        continue;
+      }
+      if (matches.size !== 1 || !pairKeys.includes(catalogEntry.canonicalPair)) {
+        rows.push(buildDepthRow(spec, null, null, fx, `${spec.exchange}-catalog-pair-mismatch`));
         continue;
       }
       if (catalogEntry.listingState === "delisted") {
@@ -1271,12 +1315,7 @@ export async function collectGlobalOrderbooks(
           );
           continue;
         }
-        const resultEntries = payload.result && typeof payload.result === "object" && !Array.isArray(payload.result)
-          ? Object.values(payload.result as Record<string, unknown>)
-          : [];
-        const book = resultEntries[0] && typeof resultEntries[0] === "object" && !Array.isArray(resultEntries[0])
-          ? (resultEntries[0] as Record<string, unknown>)
-          : null;
+        const book = krakenPairResult(payload.result, pairKeys);
         if (!book) {
           rows.push(buildDepthRow(spec, null, null, fx, "kraken-malformed-orderbook-payload"));
           continue;
@@ -1651,7 +1690,14 @@ const ReserveHistoryArchiveRowSchema = z.object({
   warning_count: z.number().int().nonnegative().nullable(),
   adapter_source_model: z.string().nullable(),
   adapter_evidence_class: z.string().nullable(),
-}).strict();
+}).strict().refine((row) => row.composition_row_id === null || (
+  row.attempt_id !== null && row.fetched_at !== null && row.slices !== null &&
+  row.metadata !== null && row.warning_count !== null
+), "Incomplete joined reserve composition");
+
+function countReserveCompositions(rows: readonly z.output<typeof ReserveHistoryArchiveRowSchema>[]): number {
+  return rows.filter((row) => row.composition_row_id !== null).length;
+}
 
 /**
  * Bounded indexed traversal over `reserve_sync_attempt_history` (`idx_reserve_sync_attempt_history_time`)
@@ -1722,6 +1768,74 @@ const EvidenceJournalQueryRowSchema = z.object({
   payload_bytes: z.number().int().positive(),
   recorded_at: z.number().int().nonnegative(),
 }).strict();
+const EvidenceJournalArchiveRowSchema = EvidenceJournalQueryRowSchema.omit({ _rowid: true });
+
+function decodeNdjson<T>(text: string, schema: z.ZodType<T>): T[] {
+  if (!text.length) return [];
+  const lines = text.split("\n");
+  if (lines.at(-1) === "") lines.pop();
+  return lines.map((line) => schema.parse(JSON.parse(line)));
+}
+
+/** Count only after decoding the same bytes that passed the manifest length and digest checks. */
+function verifyRollingPayloads(
+  manifest: RollingDayManifest,
+  verified: ReadonlyMap<string, Buffer>,
+  issues: string[],
+  bindingIssues: string[],
+): void {
+  const checkCount = (role: keyof RollingDayManifest["rowCounts"], actual: number) => {
+    const declared = manifest.rowCounts[role];
+    if (declared !== undefined && declared !== actual) {
+      issues.push(`rowCounts.${role} declared ${declared}, decoded ${actual}`);
+    }
+  };
+  const start = parseUtcDayStartSec(manifest.day);
+  const outsideDay = (seconds: number) => seconds < start || seconds >= start + 86_400;
+  for (const { role, r2Key } of manifest.objects) {
+    const bytes = verified.get(r2Key);
+    if (!bytes || role.startsWith("regional-eligibility:")) continue;
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(gunzipSync(bytes));
+      if (role === "reserve-composition-history") {
+        const rows = decodeNdjson(text, ReserveHistoryArchiveRowSchema);
+        const compositions = countReserveCompositions(rows);
+        checkCount(role, rows.length);
+        checkCount("reserve-compositions", compositions);
+        if (!manifest.partial && compositions === 0) issues.push("no reserve compositions for day");
+        if (rows.some((row) => outsideDay(row.attempted_at))) bindingIssues.push("reserve attempt outside manifest day");
+      } else if (role === "report-card-evidence-journal") {
+        const rows = decodeNdjson(text, EvidenceJournalArchiveRowSchema);
+        checkCount(role, rows.length);
+        if (rows.some((row) => outsideDay(row.recorded_at))) bindingIssues.push("journal row outside manifest day");
+      } else if (role === "v9-accepted") {
+        const capture = SafetyScoreCaptureArchiveObjectSchema.parse(JSON.parse(text));
+        checkCount(role, 1);
+        if (outsideDay(capture.publishedAt)) bindingIssues.push("v9-accepted capture outside manifest day");
+      } else if (role === "markets") {
+        const payload = RollingMarketsPayloadSchema.parse(JSON.parse(text));
+        checkCount(role, payload.markets.length);
+        checkCount("regional-eligibility", payload.regionalEligibility.length);
+        if (payload.exportDay !== manifest.day) {
+          bindingIssues.push(`markets payload exportDay ${payload.exportDay} does not match manifest day ${manifest.day}`);
+        }
+        if (payload.observedDate !== manifest.observedDate) {
+          bindingIssues.push(`markets payload observedDate ${payload.observedDate} does not match manifest observedDate ${manifest.observedDate}`);
+        }
+        for (const obs of payload.regionalEligibility) {
+          if (obs.status !== "ok") continue;
+          const blob = obs.r2Key && verified.get(obs.r2Key);
+          const issue = blob ? verifyEligibilityBlobContent(obs, blob) : `missing rolling regionalEligibility object:${obs.sourceId}:${obs.r2Key}`;
+          if (issue) issues.push(issue);
+        }
+      } else {
+        issues.push(`unknown rolling object role ${role}`);
+      }
+    } catch {
+      issues.push(`malformed rolling ${role} payload:${r2Key}`);
+    }
+  }
+}
 
 /**
  * Bounded indexed traversal over `report_card_evidence_journal` using
@@ -2206,6 +2320,11 @@ export async function runFreezeValidationArchiveCli(
       if (outOfRetention) {
         skippedFamilies.push({ role: "d1-retention-window", reason: "day-older-than-full-d1-retention" });
       }
+      const reserveCompositions = countReserveCompositions(reserveRows);
+      if (reserveCompositions === 0) {
+        skippedFamilies.push({ role: "reserve-composition-history", reason: "no-reserve-compositions-for-day" });
+        missingRequiredSource = true;
+      }
 
       staged.push({
         role: "reserve-composition-history",
@@ -2407,8 +2526,9 @@ export async function runFreezeValidationArchiveCli(
         }
       }
 
-      const rowCounts: Record<string, number> = {
+      const rowCounts: RollingDayManifest["rowCounts"] = {
         "reserve-composition-history": reserveRows.length,
+        "reserve-compositions": reserveCompositions,
         "report-card-evidence-journal": journalRows.length,
         "v9-accepted": v9Archived,
         markets: marketsCount,
@@ -2553,47 +2673,11 @@ export async function runFreezeValidationArchiveCli(
         results.push(malformedManifest(manifestKey, bytes, parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")));
         continue;
       }
-      const objectCheck = await verifyArchiveManifest(r2, parsed.data);
+      const verified = new Map<string, Buffer>();
+      const objectCheck = await verifyArchiveManifest(r2, parsed.data, verified);
       const completenessIssues = collectRollingCompletenessIssues(parsed.data);
       const bindingIssues = collectRollingManifestBindingIssues(parsed.data, manifestKey);
-      const marketsObj = parsed.data.objects.find((obj) => obj.role === "markets");
-      if (marketsObj && !objectCheck.failures.some((f) => f.r2Key === marketsObj.r2Key)) {
-        const marketsBytes = await r2.get(marketsObj.r2Key);
-        if (marketsBytes !== null) {
-          try {
-            const decoded = JSON.parse(gunzipSync(marketsBytes).toString("utf8"));
-            const parsedMarkets = RollingMarketsPayloadSchema.safeParse(decoded);
-            if (!parsedMarkets.success) {
-              completenessIssues.push(`malformed rolling markets payload:${marketsObj.r2Key}`);
-            } else {
-              if (parsedMarkets.data.exportDay !== parsed.data.day) {
-                bindingIssues.push(`markets payload exportDay ${parsedMarkets.data.exportDay} does not match manifest day ${parsed.data.day}`);
-              }
-              if (parsedMarkets.data.observedDate !== parsed.data.observedDate) {
-                bindingIssues.push(`markets payload observedDate ${parsedMarkets.data.observedDate} does not match manifest observedDate ${parsed.data.observedDate}`);
-              }
-              const objectKeys = new Set(parsed.data.objects.map((obj) => obj.r2Key));
-              for (const obs of parsedMarkets.data.regionalEligibility) {
-                if (obs.status !== "ok") {
-                  if (obs.r2Key !== null || obs.bytes !== null || obs.bodySha256 !== null) {
-                    completenessIssues.push(`unavailable rolling regionalEligibility has unexpected integrity metadata:${obs.sourceId}`);
-                  }
-                } else if (obs.r2Key === null || obs.bytes === null || obs.bodySha256 === null) {
-                  completenessIssues.push(`missing integrity metadata on rolling regionalEligibility:${obs.sourceId}`);
-                } else if (!objectKeys.has(obs.r2Key)) {
-                  completenessIssues.push(`missing rolling regionalEligibility object:${obs.sourceId}:${obs.r2Key}`);
-                } else {
-                  const blobBytes = await r2.get(obs.r2Key);
-                  const contentIssue = blobBytes === null ? `missing rolling regionalEligibility blob:${obs.r2Key}` : verifyEligibilityBlobContent(obs, blobBytes);
-                  if (contentIssue) completenessIssues.push(contentIssue);
-                }
-              }
-            }
-          } catch {
-            completenessIssues.push(`unreadable gzipped markets payload:${marketsObj.r2Key}`);
-          }
-        }
-      }
+      verifyRollingPayloads(parsed.data, verified, completenessIssues, bindingIssues);
       const failures = [...objectCheck.failures];
       if (parsed.data.partial && !allowPartial) {
         failures.push({

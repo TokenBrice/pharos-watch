@@ -354,7 +354,7 @@ jobs:
           PR_LANE_ID: ${{ matrix.lane }}
           PR_LANE_SHARD: ${{ matrix.shard }}
           PR_LANE_SHARD_COUNT: ${{ matrix.shardCount }}
-          PR_TEST_PLAN_FILE: ${{ matrix.lane == 'tests' && '.tmp/pr-test-plan.json' || '' }}
+          PR_TEST_PLAN_FILE: ${{ (matrix.lane == 'tests' || matrix.lane == 'static-guards') && '.tmp/pr-test-plan.json' || '' }}
           V9_CONTAGION_REQUIRED: ${{ needs.prepare.outputs.v9_contagion_required }}
         run: *run-manifest
       - name: Upload compact lane result
@@ -379,9 +379,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Advisory, not in the gate: reports critical sources that this diff, or a
-  # test it changes, leaves below their weekly floor. Decide on blocking after
-  # one week of measured runtimes.
+  # Advisory only. Paired measurement needs the base tree and history in
+  # the local object store for an offline, detached comparison checkout.
   critical-coverage:
     name: Touched critical coverage (advisory)
     needs: prepare
@@ -394,7 +393,6 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          filter: blob:none
       - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
         with:
           browser-cache: "false"
@@ -402,7 +400,7 @@ jobs:
           install-deps: "false"
           workspace-artifact: restore
           workspace-artifact-name: ${{ needs.prepare.outputs.workspace_artifact_name }}
-      - name: Measure touched critical sources
+      - name: Compare touched critical sources with identical suites
         env:
           CRITICAL_COVERAGE_COMPARE_REF: ${{ github.event.pull_request.base.sha }}
           CRITICAL_COVERAGE_TOUCHED_ONLY: "1"

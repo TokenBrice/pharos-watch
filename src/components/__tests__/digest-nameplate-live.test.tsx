@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { expectNoText, expectText } from "@/test-utils/frontend";
+import { render } from "@testing-library/react";
+import { afterEach, describe, it, vi } from "vitest";
 import type { DigestContentEntry } from "@shared/types/digest";
 
 const { useDigestArchiveMock } = vi.hoisted(() => ({
@@ -44,9 +45,9 @@ describe("DigestNameplateLive", () => {
     mockArchive();
     render(<DigestNameplateLive initialLead={seedEdition} />);
 
-    expect(screen.getByText("Issue #42")).toBeTruthy();
-    expect(screen.getByText("Monday, August 31, 2026")).toBeTruthy();
-    expect(screen.getByText("Written by Claude Opus 5.5")).toBeTruthy();
+    expectText("Issue #42");
+    expectText("Monday, August 31, 2026");
+    expectText("Written by Claude Opus 5.5");
   });
 
   it("moves issue number, date, and model credit together to a newer live edition", () => {
@@ -62,10 +63,10 @@ describe("DigestNameplateLive", () => {
     });
     view.rerender(<DigestNameplateLive initialLead={seedEdition} />);
 
-    expect(screen.getByText("Issue #43")).toBeTruthy();
-    expect(screen.getByText("Tuesday, September 1, 2026")).toBeTruthy();
-    expect(screen.getByText("Written by Claude Sonnet 5")).toBeTruthy();
-    expect(screen.queryByText("Issue #42")).toBeNull();
+    expectText("Issue #43");
+    expectText("Tuesday, September 1, 2026");
+    expectText("Written by Claude Sonnet 5");
+    expectNoText("Issue #42");
   });
 
   it("omits a null or zero issue number and falls back cleanly when model is unrecorded", () => {
@@ -73,9 +74,9 @@ describe("DigestNameplateLive", () => {
     const legacySeed = { ...seedEdition, editionNumber: 0, llm: undefined };
     const view = render(<DigestNameplateLive initialLead={legacySeed} />);
 
-    expect(screen.queryByText(/Issue #/)).toBeNull();
-    expect(screen.getByText("Monday, August 31, 2026")).toBeTruthy();
-    expect(screen.getByText("Written by AI")).toBeTruthy();
+    expectNoText(/Issue #/);
+    expectText("Monday, August 31, 2026");
+    expectText("Written by AI");
 
     mockArchive({
       digestText: "Live edition text",
@@ -85,7 +86,7 @@ describe("DigestNameplateLive", () => {
     });
     view.rerender(<DigestNameplateLive initialLead={legacySeed} />);
 
-    expect(screen.queryByText(/Issue #/)).toBeNull();
-    expect(screen.getByText("Tuesday, September 1, 2026")).toBeTruthy();
+    expectNoText(/Issue #/);
+    expectText("Tuesday, September 1, 2026");
   });
 });

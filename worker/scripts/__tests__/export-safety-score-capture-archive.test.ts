@@ -6,7 +6,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { DATA_SURFACE_DESCRIPTORS } from "@shared/lib/data-surface-descriptors";
 import { CRON_RUNS_RETENTION_SEC } from "@shared/lib/retention-policy";
 import { runSafetyScoreCaptureArchiveCli } from "../export-safety-score-capture-archive";
@@ -24,8 +24,7 @@ import { bytesToBase64 } from "@shared/lib/base64";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { sha256Hex } from "@shared/lib/sha256";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 // Three round-trips run the capture CLI, which re-derives and re-verifies the
 // local registry snapshot from trusted, immutable files each time. Memoise both

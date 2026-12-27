@@ -15,7 +15,7 @@ import {
   type SlotCatchUpScheduleKey,
 } from "@shared/lib/scheduled-slot-catch-up-policy";
 import { armDueSlotCatchUps } from "../scheduled-slot-catch-up";
-import { runScheduledSlotWithFence, sweepStaleScheduledSlotExecutions } from "../scheduled-slot-fence";
+import { runScheduledSlotWithFence as runFencedSlot, sweepStaleScheduledSlotExecutions as sweepStaleSlots } from "../scheduled-slot-fence";
 import { resolveScheduledSlotPolicy } from "../scheduled-slot-policy";
 import { STALE_SLOT_ERROR } from "../scheduled-slot-reconciliation";
 import { createDeferredPromise } from "./deferred.test-support";
@@ -229,7 +229,7 @@ describe("one-shot scheduled slot catch-up", () => {
     seedFinishedSlot(sqlite, "quarterHourly", QUARTER_SLOT);
     const nowSec = YIELD_SLOT + 900;
 
-    await expect(sweepStaleScheduledSlotExecutions(db, { nowSec })).resolves.toMatchObject({ slotsReconciled: 1 });
+    await expect(sweepStaleSlots(db, { nowSec })).resolves.toMatchObject({ slotsReconciled: 1 });
     expect(slotRow(sqlite, "hourlyYieldSync", YIELD_SLOT)?.metadata?.error).toBe(STALE_SLOT_ERROR);
     await expect(arm(db, queue, nowSec)).resolves.toEqual([expect.objectContaining({
       scheduleKey: "hourlyYieldSync", trigger: "abandoned", disposition: "sent" })]);
@@ -357,7 +357,7 @@ describe("one-shot scheduled slot catch-up", () => {
     });
     const work = vi.fn(async () => {});
     const deadlineMs = Date.now() + (expired ? 50 : 1000);
-    const pass = runScheduledSlotWithFence(db, "quarterHourly", work, {
+    const pass = runFencedSlot(db, "quarterHourly", work, {
       slotStartedAt: QUARTER_SLOT, owner: "queue", invocationId: "inv", catchUp: CATCH_UP, deadlineMs,
     });
     const self = mutation.startsWith("updated_at");
@@ -374,7 +374,7 @@ describe("one-shot scheduled slot catch-up", () => {
   it("runs a never-delivered slot once and deduplicates the late original", async () => {
     const { sqlite, db } = fixtures.open();
     const work = vi.fn(async () => undefined);
-    await expect(runScheduledSlotWithFence(db, "quarterHourly", work, {
+    await expect(runFencedSlot(db, "quarterHourly", work, {
       slotStartedAt: QUARTER_SLOT, owner: "catch-up", invocationId: "catch-up", catchUp: CATCH_UP,
     })).resolves.toMatchObject({ status: "ok", resultStatus: "ok" });
     expect(slotRow(sqlite, "quarterHourly", QUARTER_SLOT)).toMatchObject({
@@ -382,10 +382,10 @@ describe("one-shot scheduled slot catch-up", () => {
       metadata: { catchUp: { trigger: "never-delivered", armedByInvocationId: "digest-poll" } },
     });
 
-    await expect(runScheduledSlotWithFence(db, "quarterHourly", work, {
+    await expect(runFencedSlot(db, "quarterHourly", work, {
       slotStartedAt: QUARTER_SLOT, owner: "late-original", invocationId: "late-original",
     })).resolves.toMatchObject({ status: "skipped_duplicate" });
-    await expect(runScheduledSlotWithFence(db, "quarterHourly", work, {
+    await expect(runFencedSlot(db, "quarterHourly", work, {
       slotStartedAt: QUARTER_SLOT, owner: "duplicate-hint", invocationId: "duplicate-hint", catchUp: CATCH_UP,
     })).resolves.toMatchObject({ status: "skipped_duplicate" });
     expect(work).toHaveBeenCalledTimes(1);
@@ -395,13 +395,13 @@ describe("one-shot scheduled slot catch-up", () => {
     const { db } = fixtures.open();
     const { promise: entered, resolve: enter } = createDeferredPromise();
     const { promise: release, resolve: finish } = createDeferredPromise();
-    const running = runScheduledSlotWithFence(db, "quarterHourly", async () => {
+    const running = runFencedSlot(db, "quarterHourly", async () => {
       enter();
       await release;
     }, { slotStartedAt: QUARTER_SLOT, owner: "catch-up", invocationId: "catch-up", catchUp: CATCH_UP });
     await entered;
     const late = vi.fn(async () => undefined);
-    await expect(runScheduledSlotWithFence(db, "quarterHourly", late, {
+    await expect(runFencedSlot(db, "quarterHourly", late, {
       slotStartedAt: QUARTER_SLOT, owner: "late-original", invocationId: "late-original",
     })).resolves.toMatchObject({ status: "skipped_running" });
     finish();
@@ -412,12 +412,12 @@ describe("one-shot scheduled slot catch-up", () => {
   it("reopens a platform-abandoned slot once at the next generation and keeps its evidence", async () => {
     const { sqlite, db } = fixtures.open();
     seedStaleRunningSlot(sqlite, "hourlyYieldSync", YIELD_SLOT);
-    const { notStartedCronRuns } = await sweepStaleScheduledSlotExecutions(db, { nowSec: YIELD_SLOT + 900 });
+    const { notStartedCronRuns } = await sweepStaleSlots(db, { nowSec: YIELD_SLOT + 900 });
     const reconciled = slotRow(sqlite, "hourlyYieldSync", YIELD_SLOT)!;
     const work = vi.fn(async () => undefined);
     const catchUp = { ...CATCH_UP, trigger: "abandoned" } as const;
 
-    await expect(runScheduledSlotWithFence(db, "hourlyYieldSync", work, {
+    await expect(runFencedSlot(db, "hourlyYieldSync", work, {
       slotStartedAt: YIELD_SLOT, owner: "catch-up", invocationId: "catch-up", catchUp,
     })).resolves.toMatchObject({ status: "ok", resultStatus: "ok" });
     expect(slotRow(sqlite, "hourlyYieldSync", YIELD_SLOT)).toMatchObject({
@@ -430,10 +430,10 @@ describe("one-shot scheduled slot catch-up", () => {
     });
 
     // Neither a second hint nor the late original can run it again.
-    await expect(runScheduledSlotWithFence(db, "hourlyYieldSync", work, {
+    await expect(runFencedSlot(db, "hourlyYieldSync", work, {
       slotStartedAt: YIELD_SLOT, owner: "second", invocationId: "second", catchUp,
     })).resolves.toMatchObject({ status: "skipped_duplicate" });
-    await expect(runScheduledSlotWithFence(db, "hourlyYieldSync", work, {
+    await expect(runFencedSlot(db, "hourlyYieldSync", work, {
       slotStartedAt: YIELD_SLOT, owner: "late-original", invocationId: "late-original",
     })).resolves.toMatchObject({ status: "skipped_duplicate" });
     expect(work).toHaveBeenCalledTimes(1);
@@ -443,7 +443,7 @@ describe("one-shot scheduled slot catch-up", () => {
     const { sqlite, db } = fixtures.open();
     seedFailedYieldSlot(sqlite);
     const work = vi.fn(async () => undefined);
-    await expect(runScheduledSlotWithFence(db, "hourlyYieldSync", work, {
+    await expect(runFencedSlot(db, "hourlyYieldSync", work, {
       slotStartedAt: YIELD_SLOT, owner: "catch-up", invocationId: "catch-up", catchUp: CATCH_UP,
     })).resolves.toMatchObject({ status: "skipped_duplicate" });
     expect(work).not.toHaveBeenCalled();
@@ -459,7 +459,7 @@ describe("one-shot scheduled slot catch-up", () => {
        ) VALUES ('hourlyYieldSync', ?, 'running', 'catch-up', 1, 'catch-up', ?, ?, 1, ?)`,
     ).run(YIELD_SLOT, YIELD_SLOT + 600, YIELD_SLOT + 620, JSON.stringify({ catchUp: { ...CATCH_UP, claimedAt: YIELD_SLOT + 600 } }));
     const nowSec = YIELD_SLOT + 1_200;
-    await expect(sweepStaleScheduledSlotExecutions(db, { nowSec })).resolves.toMatchObject({ slotsReconciled: 1 });
+    await expect(sweepStaleSlots(db, { nowSec })).resolves.toMatchObject({ slotsReconciled: 1 });
     expect(slotRow(sqlite, "hourlyYieldSync", YIELD_SLOT)?.metadata).toMatchObject({
       error: STALE_SLOT_ERROR, catchUp: { trigger: "never-delivered" },
     });
@@ -495,12 +495,12 @@ describe("scheduled slot policy authority", () => {
           .run(key, slotStartedAt, hardDead ? now - 960 : now - 500, hardDead ? now : now - silence);
         const stale = hardDead || silence >= resolveScheduledSlotPolicy(key).slotSilenceSec;
         if (route === "global" || route === "keyed") {
-          const result = await sweepStaleScheduledSlotExecutions(db, { nowSec: now,
+          const result = await sweepStaleSlots(db, { nowSec: now,
             ...(route === "keyed" ? { slotKey: key } : {}) });
           expect(result.slotsReconciled).toBe(stale ? 1 : 0);
         } else {
           const work = vi.fn(async () => {});
-          const result = await runScheduledSlotWithFence(db, key, work,
+          const result = await runFencedSlot(db, key, work,
             { slotStartedAt, owner: "new", invocationId: "new" });
           expect(result.status).toBe(stale ? "ok" : "skipped_running");
           expect(work).toHaveBeenCalledTimes(stale ? 1 : 0);
@@ -525,11 +525,11 @@ describe("scheduled slot policy authority", () => {
         sqlite.prepare(`INSERT INTO cron_leases (job,lease_owner,lease_until,heartbeat_at,updated_at)
           VALUES (?,'child-owner',2200,?,?)`).run(job, 2000 - silence, 2000 - silence);
         if (route === "takeover") {
-          const result = await runScheduledSlotWithFence(db, key, async () => {},
+          const result = await runFencedSlot(db, key, async () => {},
             { slotStartedAt: 1000, owner: "new", invocationId: "new" });
           expect(result.status).toBe(silence === 299 ? "skipped_running" : "ok");
         } else {
-          const result = await sweepStaleScheduledSlotExecutions(db, { nowSec: 2000,
+          const result = await sweepStaleSlots(db, { nowSec: 2000,
             ...(route === "keyed" ? { slotKey: key } : {}) });
           expect(result.slotsReconciled).toBe(silence === 299 ? 0 : 1);
         }
@@ -543,7 +543,7 @@ describe("scheduled slot policy authority", () => {
       .run("fourHourlyReserveSync", 1641);
     sqlite.prepare(`INSERT INTO cron_slot_executions (slot_key,slot_started_at,state,execution_owner,
       execution_generation,invocation_id,started_at,updated_at) VALUES ('dewsPsiOffset',1000,'running','owner',1,'invocation',1500,1700)`).run();
-    const summary = await sweepStaleScheduledSlotExecutions(db, { nowSec: 2000, limit: 1 });
+    const summary = await sweepStaleSlots(db, { nowSec: 2000, limit: 1 });
     expect(summary.slotsReconciled).toBe(1);
     expect(summary.abandonedSlots[0]?.slotKey).toBe("dewsPsiOffset");
   });
@@ -556,7 +556,7 @@ describe("scheduled slot policy authority", () => {
       if (sql.includes("SET state = 'reconciling'")) sqlite.exec("UPDATE cron_slot_executions SET updated_at=2000");
       return prepare(sql);
     });
-    expect((await sweepStaleScheduledSlotExecutions(db, { nowSec: 2000 })).slotsReconciled).toBe(0);
+    expect((await sweepStaleSlots(db, { nowSec: 2000 })).slotsReconciled).toBe(0);
   });
 });
 

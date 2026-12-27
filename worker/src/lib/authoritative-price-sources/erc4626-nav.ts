@@ -4,7 +4,7 @@ import type { ChainRpcConfig } from "../chain-registry";
 import { logWorkerEventArgs } from "../structured-log";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../circuit-breaker";
 import { mapWithConcurrency } from "../concurrency";
-import { fetchEvmMulticall3Aggregate3AtBlock, forkChainRpcs, MULTICALL3_ADDRESS, type EvmMulticall3Call } from "../evm-rpc";
+import { fetchEvmMulticall3Aggregate3AtBlock, MULTICALL3_ADDRESS, type EvmMulticall3Call } from "../evm-rpc";
 import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
 import { readVaultRateCache, writeVaultRateCache } from "./rate-cache";
 import { CIRCUIT_SOURCE } from "../constants";
@@ -28,7 +28,6 @@ import {
   resolveVaultAssetsPerShareWithCache,
   USDC_CIRCLE_ID,
   VALIDATED_LIVE_PRICE_NO_QUOTE,
-  type CachedVaultRate,
   type CurrentPriceOverride,
   type Erc4626NavVaultConfig,
   type LivePriceContext,
@@ -217,45 +216,19 @@ export const previewRedeemProvider = createVaultNavProvider({
   logLabel: "previewRedeem",
 });
 
-const VAULT_BATCH_SHADOW = {
-  budgetMs: 2_000,
-  requestTimeoutMs: 1_000,
-  // The authoritative stage's own lanes have drained, so this stays inside its declared peak.
+const VAULT_BATCH = {
+  budgetMs: 3_500,
+  requestTimeoutMs: 1_800,
+  // Prefetch finishes before the authoritative candidate lanes start.
   maxConcurrency: 4,
   // Both block-metadata reads count toward this ceiling. "latest" is atomic only inside one aggregate.
   maxCallsPerAggregate: 100,
   futureToleranceSec: 60,
   maxBlockAgeSec: 5 * 60,
-  matchToleranceBps: 0.1,
 } as const;
-const VAULT_BATCH_PRIMARY_BUDGET_MS = 3_500;
-const VAULT_BATCH_PRIMARY_REQUEST_TIMEOUT_MS = 1_800;
 const GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR = "0x0f28c97d";
 const GET_BLOCK_NUMBER_SELECTOR = "0x42cbb15c";
 const SINGLE_ABI_WORD = /^0x[0-9a-fA-F]{64}$/;
-
-type VaultBatchIndeterminateReason =
-  | "budget-exhausted" | "batch-unavailable" | "identity-mismatch" | "metadata-missing" | "metadata-malformed" | "metadata-impossible" | "timestamp-future";
-
-/** Telemetry only: these reads never price, cache, move a circuit, or demote a live RPC. */
-export interface VaultNavBatchShadowStats {
-  vaults: number;
-  aggregates: number;
-  /** Batched outcomes compared with this run's direct reads, which can sit on a different block. */
-  matched: number;
-  mismatched: number;
-  /** No completed direct read this run, for example behind an untrusted parent. */
-  unpaired: number;
-  successfulZero: number;
-  outOfBounds: number;
-  failedCalls: number;
-  /** Vaults in aggregates that support no claim, and one reason per chain however many aggregates failed. */
-  indeterminateVaults: number;
-  indeterminateChains: Record<string, VaultBatchIndeterminateReason>;
-  maxDeltaBps: number | null;
-  maxBatchAgeSec: number | null;
-  durationMs: number;
-}
 
 function planVaultBatchAggregates(stablecoinIds: readonly string[]) {
   const groups = new Map<string, Array<{ config: Erc4626NavVaultConfig; selector: string }>>();
@@ -268,7 +241,7 @@ function planVaultBatchAggregates(stablecoinIds: readonly string[]) {
     group.push({ config, selector: navConfig ? ERC4626_CONVERT_TO_ASSETS_SELECTOR : PREVIEW_REDEEM_SELECTOR });
     groups.set(key, group);
   }
-  const vaultsPerAggregate = VAULT_BATCH_SHADOW.maxCallsPerAggregate - 2;
+  const vaultsPerAggregate = VAULT_BATCH.maxCallsPerAggregate - 2;
   return [...groups.values()].sort((a, b) => b.length - a.length).flatMap((group) =>
     Array.from({ length: Math.ceil(group.length / vaultsPerAggregate) }, (_, index) =>
       group.slice(index * vaultsPerAggregate, (index + 1) * vaultsPerAggregate)));
@@ -292,7 +265,7 @@ export async function prefetchVaultNavRatesBatch(input: {
   if (aggregates.length === 0) return prefetched;
 
   const startedAtMs = Date.now();
-  const deadlineMs = Math.min(startedAtMs + VAULT_BATCH_PRIMARY_BUDGET_MS, input.stageDeadlineMs);
+  const deadlineMs = Math.min(startedAtMs + VAULT_BATCH.budgetMs, input.stageDeadlineMs);
 
   const runAggregate = async (vaults: (typeof aggregates)[number]): Promise<void> => {
     const { chain, rpcUrls } = vaults[0]!.config;
@@ -309,7 +282,7 @@ export async function prefetchVaultNavRatesBatch(input: {
     const results = await fetchEvmMulticall3Aggregate3AtBlock(chain, calls, "latest", {
       signal: input.signal,
       deadlineMs,
-      timeoutMs: VAULT_BATCH_PRIMARY_REQUEST_TIMEOUT_MS,
+      timeoutMs: VAULT_BATCH.requestTimeoutMs,
       maxRetries: 0,
       multicallBatchSize: calls.length,
       extraRpcUrls: [...(rpcUrls ?? getPublicFallbackRpcUrls(chain))],
@@ -324,7 +297,7 @@ export async function prefetchVaultNavRatesBatch(input: {
     const blockTimestamp = Number(timestamp);
     const ageSec = Math.floor(Date.now() / 1000) - blockTimestamp;
     // Reject future-skewed or stale blocks atomically so vaults fall back to single-call reads.
-    if (ageSec < -VAULT_BATCH_SHADOW.futureToleranceSec || ageSec > VAULT_BATCH_SHADOW.maxBlockAgeSec) return;
+    if (ageSec < -VAULT_BATCH.futureToleranceSec || ageSec > VAULT_BATCH.maxBlockAgeSec) return;
 
     for (const [index, { config }] of vaults.entries()) {
       const row = results[index + 2]!;
@@ -340,7 +313,7 @@ export async function prefetchVaultNavRatesBatch(input: {
     }
   };
 
-  await mapWithConcurrency(aggregates, VAULT_BATCH_SHADOW.maxConcurrency, async (vaults) => {
+  await mapWithConcurrency(aggregates, VAULT_BATCH.maxConcurrency, async (vaults) => {
     try {
       await runAggregate(vaults);
     } catch (error) {
@@ -349,100 +322,6 @@ export async function prefetchVaultNavRatesBatch(input: {
     }
   });
   return prefetched;
-}
-
-/**
- * Measure whether one aggregate per (chain, RPC set) reproduces the direct vault reads.
- * Runs after pricing, so the parent trust gate and every published price are already settled.
- */
-export async function observeVaultNavBatchShadow(input: {
-  stablecoinIds: readonly string[];
-  /** This run's completed direct reads; rate 0 is a completed read that rejected its value. */
-  directRates: ReadonlyMap<string, CachedVaultRate>;
-  /** The enclosing stage's own deadline. */
-  stageDeadlineMs: number;
-  chainRpcs?: Map<string, ChainRpcConfig>;
-  signal?: AbortSignal;
-}): Promise<VaultNavBatchShadowStats> {
-  const startedAtMs = Date.now();
-  const deadlineMs = Math.min(startedAtMs + VAULT_BATCH_SHADOW.budgetMs, input.stageDeadlineMs);
-  const aggregates = planVaultBatchAggregates(input.stablecoinIds);
-  const shadowChainRpcs = input.chainRpcs && forkChainRpcs(input.chainRpcs);
-  const stats: VaultNavBatchShadowStats = {
-    vaults: aggregates.reduce((sum, vaults) => sum + vaults.length, 0),
-    aggregates: aggregates.length,
-    matched: 0, mismatched: 0, unpaired: 0,
-    successfulZero: 0, outOfBounds: 0, failedCalls: 0,
-    indeterminateVaults: 0, indeterminateChains: {},
-    maxDeltaBps: null, maxBatchAgeSec: null, durationMs: 0,
-  };
-
-  const observe = async (vaults: (typeof aggregates)[number]): Promise<VaultBatchIndeterminateReason | null> => {
-    const { chain, rpcUrls } = vaults[0]!.config;
-    if (Date.now() >= deadlineMs || input.signal?.aborted) return "budget-exhausted";
-    const calls: EvmMulticall3Call[] = [
-      { label: "block-timestamp", target: MULTICALL3_ADDRESS, callData: GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR },
-      { label: "block-number", target: MULTICALL3_ADDRESS, callData: GET_BLOCK_NUMBER_SELECTOR },
-      ...vaults.map(({ config, selector }) => ({
-        label: config.id, target: config.vault,
-        callData: `${selector}${encodeUint256(10n ** BigInt(config.vaultDecimals))}`,
-      })),
-    ];
-    const results = await fetchEvmMulticall3Aggregate3AtBlock(chain, calls, "latest", {
-      signal: input.signal, deadlineMs, timeoutMs: VAULT_BATCH_SHADOW.requestTimeoutMs, maxRetries: 0,
-      // Explicitly unsplit: chunks of a "latest" read could come from different blocks.
-      multicallBatchSize: calls.length,
-      extraRpcUrls: [...(rpcUrls ?? getPublicFallbackRpcUrls(chain))],
-      chainRpcs: rpcUrls ? undefined : shadowChainRpcs,
-    });
-    if (!results) return "batch-unavailable";
-    if (results.length !== calls.length || results.some((row, index) => row.label !== calls[index]!.label)) return "identity-mismatch";
-    const metadata = results.slice(0, 2);
-    if (metadata.some((row) => !row.success)) return "metadata-missing";
-    // Each getter returns exactly one word; extra or missing bytes are not a clock.
-    if (metadata.some((row) => !SINGLE_ABI_WORD.test(row.returnData))) return "metadata-malformed";
-    const [timestamp, blockNumber] = metadata.map((row) => BigInt(row.returnData)) as [bigint, bigint];
-    if ([timestamp, blockNumber].some((value) => value <= 0n || value > BigInt(Number.MAX_SAFE_INTEGER))) return "metadata-impossible";
-    const ageSec = Math.floor(Date.now() / 1000) - Number(timestamp);
-    if (ageSec < -VAULT_BATCH_SHADOW.futureToleranceSec) return "timestamp-future";
-    stats.maxBatchAgeSec = Math.max(stats.maxBatchAgeSec ?? 0, ageSec);
-
-    for (const [index, { config }] of vaults.entries()) {
-      const row = results[index + 2]!;
-      const output = row.success ? decodeUint256WordBigInt(row.returnData) : null;
-      if (output == null) {
-        stats.failedCalls++;
-        continue;
-      }
-      const ratio = ratioToNumber(output, config.assetDecimals, 10n ** BigInt(config.vaultDecimals), config.vaultDecimals);
-      const bounded = ratio >= ERC4626_NAV_MIN_RATIO && ratio <= ERC4626_NAV_MAX_RATIO;
-      if (output === 0n) stats.successfulZero++;
-      else if (!bounded) stats.outOfBounds++;
-      // A rejected read is recorded as rate 0 on both sides.
-      const batchRate = bounded ? ratio : 0;
-      const directRate = input.directRates.get(config.id)?.rate;
-      if (directRate === undefined) {
-        stats.unpaired++;
-      } else if (directRate === 0 || batchRate === 0) {
-        stats[directRate === batchRate ? "matched" : "mismatched"]++;
-      } else {
-        const deltaBps = Math.abs(batchRate / directRate - 1) * 10_000;
-        stats.maxDeltaBps = Math.max(stats.maxDeltaBps ?? 0, deltaBps);
-        stats[deltaBps <= VAULT_BATCH_SHADOW.matchToleranceBps ? "matched" : "mismatched"]++;
-      }
-    }
-    return null;
-  };
-
-  // Every aggregate settles before its lane takes another, so aborted requests drain first.
-  await mapWithConcurrency(aggregates, VAULT_BATCH_SHADOW.maxConcurrency, async (vaults) => {
-    const reason = await observe(vaults).catch((): VaultBatchIndeterminateReason => "batch-unavailable");
-    if (!reason) return;
-    stats.indeterminateVaults += vaults.length;
-    stats.indeterminateChains[vaults[0]!.config.chain] ??= reason;
-  });
-  stats.durationMs = Date.now() - startedAtMs;
-  return stats;
 }
 
 /**

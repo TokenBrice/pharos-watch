@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
-  LIVE_RESERVE_ADAPTER_DEFINITIONS,
-  LiveReservesConfigSchema,
-  parseLiveReserveAdapterParams,
+  LIVE_RESERVE_ADAPTER_DEFINITIONS as ADAPTERS,
+  LiveReservesConfigSchema as ConfigSchema,
+  parseLiveReserveAdapterParams as parseParams,
   computeLiveReserveConfigFingerprint,
 } from "../live-reserve-adapters";
 import { getReserveDisplayBadgeKindForAdapter } from "../live-reserve-display";
@@ -61,26 +61,26 @@ describe("baseLiveReserveConfigSchema", () => {
 
 describe("LiveReservesConfigSchema URL validation", () => {
   it("allows source-age tightening but rejects widening the adapter cap", () => {
-    const cap = LIVE_RESERVE_ADAPTER_DEFINITIONS.ethena.validation.maxSourceAgeSec;
+    const cap = ADAPTERS.ethena.validation.maxSourceAgeSec;
     const config = {
       adapter: "ethena",
       version: 1,
       semantics: "collateral-mix",
       inputs: { primary: { kind: "http-json", url: "https://example.com/reserves" } },
     };
-    expect(LiveReservesConfigSchema.safeParse(config).success).toBe(true);
+    expect(ConfigSchema.safeParse(config).success).toBe(true);
     for (const maxSourceAgeSec of [cap - 1, cap]) {
-      expect(LiveReservesConfigSchema.safeParse({
+      expect(ConfigSchema.safeParse({
         ...config, scoring: { maxSourceAgeSec },
       }).success).toBe(true);
     }
-    expect(LiveReservesConfigSchema.safeParse({
+    expect(ConfigSchema.safeParse({
       ...config, scoring: { maxSourceAgeSec: cap + 1 },
     }).success).toBe(false);
   });
 
   it("rejects non-absolute input URLs", () => {
-    const result = LiveReservesConfigSchema.safeParse({
+    const result = ConfigSchema.safeParse({
       adapter: "accountable",
       version: 1,
       semantics: "protocol-reserve",
@@ -93,11 +93,11 @@ describe("LiveReservesConfigSchema URL validation", () => {
   });
 
   it("rejects non-absolute URL params", () => {
-    expect(() => parseLiveReserveAdapterParams("btcfi", { handlersUrl: "/api/reserve-handlers" })).toThrow(/Invalid URL/);
+    expect(() => parseParams("btcfi", { handlersUrl: "/api/reserve-handlers" })).toThrow(/Invalid URL/);
   });
 
   it("accepts deliberate Mento CDP stablecoin params without widening to arbitrary strings", () => {
-    const mento = (cdpStablecoin: string) => parseLiveReserveAdapterParams("mento", { cdpStablecoin });
+    const mento = (cdpStablecoin: string) => parseParams("mento", { cdpStablecoin });
     expect(mento("GBPm")).toEqual({ cdpStablecoin: "GBPm" });
     expect(() => mento("XOFm")).toThrow(/Invalid option/);
     expect(() => mento("NOTm")).toThrow(/Invalid option/);
@@ -115,7 +115,7 @@ describe("LiveReservesConfigSchema URL validation", () => {
     strategies: [strategy],
   };
   const parseMyt = (deployments: unknown[]) =>
-    parseLiveReserveAdapterParams("alchemix-myt", { deployments, sourceUrls: ["https://docs.example"] });
+    parseParams("alchemix-myt", { deployments, sourceUrls: ["https://docs.example"] });
 
   it("rejects alchemix-myt params with duplicate chains, duplicate strategies or a coinId without depType", () => {
     expect(() => parseMyt([deployment])).not.toThrow();
@@ -136,7 +136,7 @@ describe("LiveReservesConfigSchema URL validation", () => {
   });
 
   it("accepts m0-wrapper-underlying additionalDeployments and rejects malformed entries", () => {
-    const parseM0 = (additionalDeployments: unknown[]) => parseLiveReserveAdapterParams("m0-wrapper-underlying", {
+    const parseM0 = (additionalDeployments: unknown[]) => parseParams("m0-wrapper-underlying", {
       mode: "m-extension" as const, slice: { name: "M token", risk: "very-low" as const }, additionalDeployments,
     });
     expect(parseM0([{ chain: "fluent" }])).toMatchObject({ additionalDeployments: [{ chain: "fluent" }] });
@@ -152,30 +152,30 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
     ["tether-transparency-mxnt", { currencyIso: "mxnt" }],
   ] as const)("rejects own-liability flags in authored %s slices", (adapter, params) => {
     const slice = { name: "Physical backing", pct: 100, risk: "low" };
-    const schema = LIVE_RESERVE_ADAPTER_DEFINITIONS[adapter].paramsSchema;
+    const schema = ADAPTERS[adapter].paramsSchema;
     expect(schema.safeParse({ ...params, slices: [slice] }).success).toBe(true);
     expect(schema.safeParse({ ...params, slices: [{ ...slice, selfReferential: true }] }).success).toBe(false);
   });
 
   it("classifies MXNT Tether telemetry as detail-only", () => {
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["tether-transparency-mxnt"]).toMatchObject({
+    expect(ADAPTERS["tether-transparency-mxnt"]).toMatchObject({
       sourceModel: "validated-static",
       evidenceClass: "static-validated",
       sourceOriginClass: "issuer-attested",
     });
     expect(getReserveDisplayBadgeKindForAdapter("tether-transparency-mxnt")).toBe("curated-validated");
-    expect(LiveReservesConfigSchema.safeParse(mxnt.liveReservesConfig).success).toBe(true);
-    const config = LiveReservesConfigSchema.parse(mxnt.liveReservesConfig);
+    expect(ConfigSchema.safeParse(mxnt.liveReservesConfig).success).toBe(true);
+    const config = ConfigSchema.parse(mxnt.liveReservesConfig);
     expect(computeLiveReserveConfigFingerprint(config)).not.toBe(
       computeLiveReserveConfigFingerprint({ ...config, adapter: "tether-transparency" }),
     );
-    expect(() => parseLiveReserveAdapterParams("tether-transparency-mxnt", {
+    expect(() => parseParams("tether-transparency-mxnt", {
       currencyIso: "usdt", slices: [{ name: "Cash", pct: 100, risk: "very-low" }],
     })).toThrow();
   });
 
   it("gates native ActivePool capacity on params that read eligible Trove debt", () => {
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["liquity-native-active-pool"].redemptionTelemetry).toEqual({
+    expect(ADAPTERS["liquity-native-active-pool"].redemptionTelemetry).toEqual({
       capacity: "direct",
       capacityParamsGated: true,
       fee: "current-bps",
@@ -213,7 +213,7 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
   };
   it.each(Object.keys(descriptorBaseline) as (keyof typeof descriptorBaseline)[])(
     "preserves the complete resolved %s descriptor", (key) => {
-      const { params, paramsSchema, ...descriptor } = LIVE_RESERVE_ADAPTER_DEFINITIONS[key];
+      const { params, paramsSchema, ...descriptor } = ADAPTERS[key];
       expect(params).toBe(paramsSchema);
       expect(paramsSchema.safeParse([]).success).toBe(false);
       expect(descriptor).toEqual({
@@ -226,31 +226,31 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
     },
   );
 
-  it.each(Object.keys(LIVE_RESERVE_ADAPTER_DEFINITIONS) as (keyof typeof LIVE_RESERVE_ADAPTER_DEFINITIONS)[])(
+  it.each(Object.keys(ADAPTERS) as (keyof typeof ADAPTERS)[])(
     "keeps the %s params alias and rejects non-object params", (key) => {
-      const { params, paramsSchema } = LIVE_RESERVE_ADAPTER_DEFINITIONS[key];
+      const { params, paramsSchema } = ADAPTERS[key];
       expect(params).toBe(paramsSchema);
       expect(paramsSchema.safeParse([]).success).toBe(false);
     },
   );
 
   it("keeps params-gated capacity explicit rather than inheriting ungated telemetry", () => {
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["chainlink-nav"].redemptionTelemetry).toEqual({ capacity: "none", fee: "none" });
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["superstate-liquidity"].redemptionTelemetry).toEqual({ capacity: "direct", fee: "none" });
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["evm-branch-balances"].redemptionTelemetry).toEqual({
+    expect(ADAPTERS["chainlink-nav"].redemptionTelemetry).toEqual({ capacity: "none", fee: "none" });
+    expect(ADAPTERS["superstate-liquidity"].redemptionTelemetry).toEqual({ capacity: "direct", fee: "none" });
+    expect(ADAPTERS["evm-branch-balances"].redemptionTelemetry).toEqual({
       capacity: "direct",
       capacityParamsGated: true,
       fee: "current-bps",
     });
     const address = "0x0000000000000000000000000000000000000001";
     const navParams = { navScope: "native-fund-share", oracleAddress: address, tokenAddress: address, assetLabel: "Fund", assetRisk: "low" };
-    expect(parseLiveReserveAdapterParams("chainlink-nav", navParams)).toEqual(navParams);
-    expect(() => parseLiveReserveAdapterParams("chainlink-nav", { ...navParams, oracleMethod: "getPriceData" })).toThrow();
-    expect(() => parseLiveReserveAdapterParams("chainlink-nav", { ...navParams, redemptionCapacity: {} })).toThrow();
+    expect(parseParams("chainlink-nav", navParams)).toEqual(navParams);
+    expect(() => parseParams("chainlink-nav", { ...navParams, oracleMethod: "getPriceData" })).toThrow();
+    expect(() => parseParams("chainlink-nav", { ...navParams, redemptionCapacity: {} })).toThrow();
     const branchParams = {
       branches: [{ name: "USDC", holder: address, token: { chain: "berachain", address, decimals: 6 }, risk: "low" }],
     };
-    expect(parseLiveReserveAdapterParams("evm-branch-balances", branchParams)).not.toHaveProperty("redemptionCapacity");
+    expect(parseParams("evm-branch-balances", branchParams)).not.toHaveProperty("redemptionCapacity");
     const redemptionCapacity = {
       kind: "honey-factory-vaults",
       factoryAddress: address,
@@ -259,19 +259,19 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
       stableAssets: [{ address, decimals: 6 }],
       sourceUrls: ["https://example.com/honey"],
     };
-    expect(parseLiveReserveAdapterParams("evm-branch-balances", { ...branchParams, redemptionCapacity })).toEqual({
+    expect(parseParams("evm-branch-balances", { ...branchParams, redemptionCapacity })).toEqual({
       ...branchParams,
       redemptionCapacity,
     });
-    expect(() => parseLiveReserveAdapterParams("evm-branch-balances", { ...branchParams, redemptionCapacity: {} })).toThrow();
+    expect(() => parseParams("evm-branch-balances", { ...branchParams, redemptionCapacity: {} })).toThrow();
   });
 
   it("admits both ERC-4626 config generations for the measured exposure cutover", () => {
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["erc4626-single-asset"].configValidation.allowedVersions).toEqual([1, 2]);
+    expect(ADAPTERS["erc4626-single-asset"].configValidation.allowedVersions).toEqual([1, 2]);
   });
 
   it.each(["coinId", "expectedAssetAddress"] as const)("requires slice.%s for InfiniFi unstake", (missingField) => {
-    expect(() => parseLiveReserveAdapterParams("erc4626-single-asset", {
+    expect(() => parseParams("erc4626-single-asset", {
       redemptionRoute: "infinifi-unstake",
       slice: {
         name: "iUSD", risk: "medium", coinId: "iusd-infinifi",
@@ -283,15 +283,15 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
   it.each(["spark-usdc-v1-inventory", "forest-road-reserve-manager", "hliquity-hedera"] as const)(
     "requires a new config fingerprint for corrected %s reserve accounting",
     (adapterKey) => {
-      expect(LIVE_RESERVE_ADAPTER_DEFINITIONS[adapterKey].configValidation.allowedVersions).toEqual([2]);
+      expect(ADAPTERS[adapterKey].configValidation.allowedVersions).toEqual([2]);
     },
   );
 
   it.each([usdfc, meusd])("invalidates retained pre-correction snapshots for $id", (coin) => {
-    const config = LiveReservesConfigSchema.parse(coin.liveReservesConfig);
+    const config = ConfigSchema.parse(coin.liveReservesConfig);
     expect(config.version).toBe(2);
     const previous = { ...config, version: 1 };
-    expect(LiveReservesConfigSchema.safeParse(previous).success).toBe(false);
+    expect(ConfigSchema.safeParse(previous).success).toBe(false);
     expect(computeLiveReserveConfigFingerprint(config)).not.toBe(computeLiveReserveConfigFingerprint(previous));
   });
 
@@ -304,15 +304,15 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
     ] as const;
 
     for (const adapterKey of issuerAdapters) {
-      expect(LIVE_RESERVE_ADAPTER_DEFINITIONS[adapterKey].sourceOriginClass).toBe("issuer-attested");
-      expect(LIVE_RESERVE_ADAPTER_DEFINITIONS[adapterKey].evidenceClass).toBe("independent");
+      expect(ADAPTERS[adapterKey].sourceOriginClass).toBe("issuer-attested");
+      expect(ADAPTERS[adapterKey].evidenceClass).toBe("independent");
       expect(getReserveDisplayBadgeKindForAdapter(adapterKey)).toBe("proof");
     }
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["3jane-usd3"].sourceOriginClass).toBe("unknown");
+    expect(ADAPTERS["3jane-usd3"].sourceOriginClass).toBe("unknown");
   });
 
   it("rejects unsupported adapter semantics", () => {
-    const result = LiveReservesConfigSchema.safeParse({
+    const result = ConfigSchema.safeParse({
       adapter: "chainlink-por",
       version: 3,
       semantics: "collateral-mix",
@@ -325,7 +325,7 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
   });
 
   it("rejects unsupported adapter config versions", () => {
-    const result = LiveReservesConfigSchema.safeParse({
+    const result = ConfigSchema.safeParse({
       adapter: "accountable",
       version: 99,
       semantics: "protocol-reserve",
@@ -353,29 +353,29 @@ describe("single-asset probe authoring boundaries", () => {
   };
 
   it("accepts a configured-chain v2 liveness label without HTTP probes and rejects v1", () => {
-    expect(LiveReservesConfigSchema.safeParse(base).success).toBe(true);
-    expect(LiveReservesConfigSchema.safeParse({ ...base, version: 1 }).success).toBe(false);
+    expect(ConfigSchema.safeParse(base).success).toBe(true);
+    expect(ConfigSchema.safeParse({ ...base, version: 1 }).success).toBe(false);
   });
 
   it.each(Array.from({ length: 31 }, (_, index) => index + 1))("rejects ignored onchain probe mask %s", (mask) => {
     const ignored = Object.fromEntries(Object.entries(probes).filter((_, index) => (mask & (1 << index)) !== 0));
-    expect(LiveReservesConfigSchema.safeParse({ ...base, params: { ...base.params, ...ignored } }).success).toBe(false);
+    expect(ConfigSchema.safeParse({ ...base, params: { ...base.params, ...ignored } }).success).toBe(false);
   });
 
   it("admits generic HTTP probes only under v2 and keeps the paired CAD lane diagnostic-only", () => {
     const http = { ...base, inputs: { primary: { kind: "http-json", url: "https://example.com/reserves" } } };
     const generic = { ...http, params: { ...base.params, reserveProbe: probes.reserveProbe } };
-    expect(LiveReservesConfigSchema.safeParse(generic).success).toBe(true);
-    expect(LiveReservesConfigSchema.safeParse({ ...generic, version: 1 }).success).toBe(false);
+    expect(ConfigSchema.safeParse(generic).success).toBe(true);
+    expect(ConfigSchema.safeParse({ ...generic, version: 1 }).success).toBe(false);
     const native = Object.fromEntries(Object.entries(probes).filter(([field]) => field !== "timestampProbe"));
     const config = { ...http, version: 2, params: { ...base.params, ...native } };
-    expect(LiveReservesConfigSchema.safeParse(config).success).toBe(true);
-    expect(LiveReservesConfigSchema.safeParse({ ...config, version: 1 }).success).toBe(false);
-    expect(LiveReservesConfigSchema.safeParse({ ...config, params: { ...config.params, timestampProbe: probes.timestampProbe } }).success).toBe(false);
-    expect(LiveReservesConfigSchema.safeParse({ ...config, params: { ...config.params, reserveUnit: "USD" } }).success).toBe(false);
+    expect(ConfigSchema.safeParse(config).success).toBe(true);
+    expect(ConfigSchema.safeParse({ ...config, version: 1 }).success).toBe(false);
+    expect(ConfigSchema.safeParse({ ...config, params: { ...config.params, timestampProbe: probes.timestampProbe } }).success).toBe(false);
+    expect(ConfigSchema.safeParse({ ...config, params: { ...config.params, reserveUnit: "USD" } }).success).toBe(false);
     for (const field of Object.keys(native)) {
       const params = Object.fromEntries(Object.entries(config.params).filter(([key]) => key !== field));
-      expect(LiveReservesConfigSchema.safeParse({ ...config, params }).success).toBe(false);
+      expect(ConfigSchema.safeParse({ ...config, params }).success).toBe(false);
     }
   });
 });
@@ -390,21 +390,21 @@ describe("identity-bound reserve reader configuration", () => {
   };
   it("rejects legacy Spark RPC params and non-collateral semantics", () => {
     const config = { adapter: "spark-usdc-v1-inventory", version: 2, semantics: "collateral-mix", inputs: input };
-    expect(LiveReservesConfigSchema.safeParse(config).success).toBe(true);
-    expect(LiveReservesConfigSchema.safeParse({ ...config, params: { rpcUrl: "https://example.com" } }).success).toBe(false);
-    expect(LiveReservesConfigSchema.safeParse({ ...config, semantics: "single-asset" }).success).toBe(false);
+    expect(ConfigSchema.safeParse(config).success).toBe(true);
+    expect(ConfigSchema.safeParse({ ...config, params: { rpcUrl: "https://example.com" } }).success).toBe(false);
+    expect(ConfigSchema.safeParse({ ...config, semantics: "single-asset" }).success).toBe(false);
   });
   it("requires the complete exact Forest controller/accounting identity", () => {
     const config = { adapter: "forest-road-reserve-manager", version: 2, semantics: "collateral-mix", inputs: input, params: forestParams };
-    expect(LiveReservesConfigSchema.safeParse(config).success).toBe(true);
+    expect(ConfigSchema.safeParse(config).success).toBe(true);
     for (const field of Object.keys(forestParams)) {
-      expect(LiveReservesConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "0x1111111111111111111111111111111111111111" } }).success).toBe(false);
-      expect(LiveReservesConfigSchema.safeParse({ ...config, params: Object.fromEntries(Object.entries(forestParams).filter(([key]) => key !== field)) }).success).toBe(false);
+      expect(ConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "0x1111111111111111111111111111111111111111" } }).success).toBe(false);
+      expect(ConfigSchema.safeParse({ ...config, params: Object.fromEntries(Object.entries(forestParams).filter(([key]) => key !== field)) }).success).toBe(false);
     }
   });
   it.each(["rpcUrl", "fallbackRpcUrl"])("requires HTTPS for Forest %s without changing other adapter policies", (field) => {
     const config = { adapter: "forest-road-reserve-manager", version: 2, semantics: "collateral-mix", inputs: input };
-    expect(LiveReservesConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "http://rpc.example.com" } }).success).toBe(false);
-    expect(LiveReservesConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "https://rpc.example.com" } }).success).toBe(true);
+    expect(ConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "http://rpc.example.com" } }).success).toBe(false);
+    expect(ConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "https://rpc.example.com" } }).success).toBe(true);
   });
 });

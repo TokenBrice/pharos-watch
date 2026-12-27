@@ -12,7 +12,7 @@ vi.mock("../../telegram/delivery/telegram", async (importOriginal) => ({
 }));
 
 import {
-  runDigestPublicationWatchdog,
+  runDigestPublicationWatchdog as runWatchdog,
 } from "../digest-publication-watchdog";
 import { DIGEST_META_TYPE_SQL } from "../../lib/digest-sql-filters";
 
@@ -173,7 +173,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("stays healthy before the daily and weekly cutoffs", async () => {
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       healthyDigestDb(),
       at("2026-08-31T08:10:00Z"),
       OPS_CREDS,
@@ -184,13 +184,13 @@ describe("digest publication watchdog", () => {
   });
 
   it("reports an unevaluated condition set instead of claiming health", async () => {
-    const result = await runDigestPublicationWatchdog(healthyDigestDb(), at("2026-08-31T03:00:00Z"));
+    const result = await runWatchdog(healthyDigestDb(), at("2026-08-31T03:00:00Z"));
     expect(result.status).toBe("ok");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ checked: 0, healthy: null, conditions: {} });
   });
 
   it("alerts when the daily row is missing after 08:54 UTC", async () => {
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       missedDigestDb(),
       at("2026-08-31T08:55:00Z"),
       OPS_CREDS,
@@ -203,7 +203,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("publishes a machine-readable condition when a regime-critical collector was degraded", async () => {
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       fakeDb({
         dailyCriticalSources: ["active-depegs-query", "yield-anomalies-query"],
         twitterState: JSON.stringify({ state: "sent" }),
@@ -226,7 +226,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("ignores non-regime degraded collector keys", async () => {
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       fakeDb({ dailyCriticalSources: ["yield-anomalies-query"], twitterState: JSON.stringify({ state: "sent" }) }),
       at("2026-08-31T08:55:00Z"),
       OPS_CREDS,
@@ -239,7 +239,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("checks weekly input completeness against degradedSourcesThisWeek", async () => {
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       fakeDb({
         weeklyCriticalSources: ["safety-canonical-snapshot:v9-publication-held"],
         twitterState: JSON.stringify({ state: "sent" }),
@@ -265,7 +265,7 @@ describe("digest publication watchdog", () => {
       JSON.stringify({ dataQuality: { degradedSources: ["active-depegs-query"] } }),
       JSON.stringify({ type: "daily" }),
     );
-    const metadata = JSON.parse((await runDigestPublicationWatchdog(db, now)).metadata ?? "{}");
+    const metadata = JSON.parse((await runWatchdog(db, now)).metadata ?? "{}");
     expect(metadata.conditions["daily-inputs"]).toMatchObject({
       state: "stale",
       detail: "degraded: active-depegs-query",
@@ -288,18 +288,18 @@ describe("digest publication watchdog", () => {
     ).run(now, JSON.stringify({
       dataQuality: { degradedSources: ["psi-unavailable"] }, degradedSourcesThisWeek: ["psi-unavailable"],
     }), JSON.stringify({ type }));
-    await runDigestPublicationWatchdog(db, now, options);
+    await runWatchdog(db, now, options);
     sqlite.prepare("UPDATE daily_digest SET generated_at = ?").run(now + 3600);
-    const missing = JSON.parse((await runDigestPublicationWatchdog(db, now + 1, options)).metadata ?? "{}");
+    const missing = JSON.parse((await runWatchdog(db, now + 1, options)).metadata ?? "{}");
     expect(missing.conditions[condition].state).toBe("unknown");
     expect(missing.alertTransitions.recovered).not.toContain(condition);
     sqlite.prepare("UPDATE daily_digest SET generated_at = ?, input_data = ?").run(now, input);
-    const metadata = JSON.parse((await runDigestPublicationWatchdog(db, now + 1800, options)).metadata ?? "{}");
+    const metadata = JSON.parse((await runWatchdog(db, now + 1800, options)).metadata ?? "{}");
     expect(metadata.conditions[condition]).toMatchObject({ state: "stale", detail: "digest-input-data-unreadable" });
     expect(metadata.alertTransitions.recovered).not.toContain(condition);
     expect(sendToChatMock).toHaveBeenCalledTimes(1);
     sqlite.prepare("UPDATE daily_digest SET input_data = '{}'").run();
-    const clean = JSON.parse((await runDigestPublicationWatchdog(db, now + 3600, options)).metadata ?? "{}");
+    const clean = JSON.parse((await runWatchdog(db, now + 3600, options)).metadata ?? "{}");
     expect(clean.conditions[condition].state).toBe("ok");
     expect(clean.alertTransitions.recovered).toContain(condition);
   });
@@ -320,7 +320,7 @@ describe("digest publication watchdog", () => {
       JSON.stringify({ dataQuality: { degradedSources: [] } }),
       JSON.stringify({ type: "daily", qualityGate: "blocked" }),
     );
-    const metadata = JSON.parse((await runDigestPublicationWatchdog(db, now)).metadata ?? "{}");
+    const metadata = JSON.parse((await runWatchdog(db, now)).metadata ?? "{}");
     expect(metadata.conditions["daily-inputs"]).toMatchObject({
       state: "stale",
       detail: "degraded: active-depegs-query",
@@ -328,7 +328,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("alerts when the Telegram edition is not sent", async () => {
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       fakeDb({ dailyTelegram: "pending", twitterState: JSON.stringify({ state: "sent" }) }),
       at("2026-08-31T08:55:00Z"),
       OPS_CREDS,
@@ -339,7 +339,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("alerts when the Twitter ledger is not delivered", async () => {
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       fakeDb({ twitterState: JSON.stringify({ state: "execution_unknown" }) }),
       at("2026-08-31T08:55:00Z"),
       OPS_CREDS,
@@ -351,7 +351,7 @@ describe("digest publication watchdog", () => {
   it("queues a producer-lag advisory into P3 daily digest without paging or degrading publication health", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ date: "2026-08-30" })));
     const db = healthyDigestDb();
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       db,
       at("2026-08-31T08:00:00Z"),
       OPS_CREDS,
@@ -375,7 +375,7 @@ describe("digest publication watchdog", () => {
     })));
 
     const db = healthyDigestDb();
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       db,
       nowSec,
       OPS_CREDS,
@@ -389,7 +389,7 @@ describe("digest publication watchdog", () => {
   it("does not certify a today-dated manifest the digest would reject as invalid", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ date: DATE })));
 
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       healthyDigestDb(),
       at(`${DATE}T08:10:00Z`),
       OPS_CREDS,
@@ -402,15 +402,15 @@ describe("digest publication watchdog", () => {
   it("does not let the advisory cooldown hide a later blocking daily failure", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ date: "2026-08-30" })));
     const db = healthyDigestDb();
-    await runDigestPublicationWatchdog(db, at("2026-08-31T08:00:00Z"), operatorCreds());
+    await runWatchdog(db, at("2026-08-31T08:00:00Z"), operatorCreds());
     db.set({ dailyRow: false });
-    await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), operatorCreds());
+    await runWatchdog(db, at("2026-08-31T08:55:00Z"), operatorCreds());
     expect(sendToChatMock).toHaveBeenCalledTimes(1);
     expect(sendToChatMock.mock.calls[0]?.[1]).toContain("Late daily digest row");
   });
 
   it("re-checks weekly publication against the current Monday after Monday", async () => {
-    const monday = await runDigestPublicationWatchdog(
+    const monday = await runWatchdog(
       fakeDb({ weeklyRow: false, weeklyTelegram: "pending", twitterState: JSON.stringify({ state: "sent" }) }),
       at("2026-08-31T08:59:00Z"),
       OPS_CREDS,
@@ -422,7 +422,7 @@ describe("digest publication watchdog", () => {
 
     sendToChatMock.mockClear();
     mockCurrentMap("2026-09-01");
-    const tuesday = await runDigestPublicationWatchdog(
+    const tuesday = await runWatchdog(
       fakeDb({ dailyRow: true, weeklyRow: false, weeklyTelegram: "pending", twitterState: JSON.stringify({ state: "sent" }) }),
       at("2026-09-01T08:59:00Z"),
       OPS_CREDS,
@@ -436,7 +436,7 @@ describe("digest publication watchdog", () => {
   it("alerts when the weekly recap never reached X", async () => {
     // Weekly-on-X is a distinct ledger key from the daily's, so a delivered
     // daily tweet must not mask an undelivered weekly one.
-    const result = await runDigestPublicationWatchdog(
+    const result = await runWatchdog(
       fakeDb({
         twitterState: JSON.stringify({ state: "sent" }),
         weeklyTwitterState: JSON.stringify({ state: "execution_unknown" }),
@@ -454,17 +454,17 @@ describe("digest publication watchdog", () => {
 
   it("deduplicates a persistent condition within a UTC day", async () => {
     const db = missedDigestDb();
-    await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), operatorCreds());
-    await runDigestPublicationWatchdog(db, at("2026-08-31T09:10:00Z"), operatorCreds());
+    await runWatchdog(db, at("2026-08-31T08:55:00Z"), operatorCreds());
+    await runWatchdog(db, at("2026-08-31T09:10:00Z"), operatorCreds());
     expect(sendToChatMock).toHaveBeenCalledTimes(1);
   });
 
   it("sends a recovery notice when the publication condition clears", async () => {
     const db = missedDigestDb();
-    await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), operatorCreds());
+    await runWatchdog(db, at("2026-08-31T08:55:00Z"), operatorCreds());
     // Move beyond the alert cooldown before the successful publication.
     db.set({ dailyRow: true });
-    await runDigestPublicationWatchdog(db, at("2026-08-31T09:30:00Z"), operatorCreds());
+    await runWatchdog(db, at("2026-08-31T09:30:00Z"), operatorCreds());
     expect(sendToChatMock).toHaveBeenCalledTimes(2);
     expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Recovered: daily digest row");
   });
@@ -478,9 +478,9 @@ describe("digest publication watchdog", () => {
       mockCurrentMap("2026-08-30");
       const db = fakeDb({ twitterState: JSON.stringify({ state: "sent" }), ...options });
       const cutoff = at(`${DATE}T${time}Z`);
-      const before = await runDigestPublicationWatchdog(db, cutoff - 1);
+      const before = await runWatchdog(db, cutoff - 1);
       expect(JSON.parse(before.metadata ?? "{}").conditions[condition]).toBeUndefined();
-      const exact = await runDigestPublicationWatchdog(db, cutoff);
+      const exact = await runWatchdog(db, cutoff);
       expect(JSON.parse(exact.metadata ?? "{}").conditions[condition].state).toBe("stale");
     }
   });
@@ -488,14 +488,14 @@ describe("digest publication watchdog", () => {
   it("resets both alerted and recovered ledgers on the next UTC day", async () => {
     const db = missedDigestDb();
     const options = { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } };
-    await runDigestPublicationWatchdog(db, at(`${DATE}T08:55:00Z`), options);
+    await runWatchdog(db, at(`${DATE}T08:55:00Z`), options);
     db.set({ dailyRow: true });
-    await runDigestPublicationWatchdog(db, at(`${DATE}T09:31:00Z`), options);
+    await runWatchdog(db, at(`${DATE}T09:31:00Z`), options);
     db.set({ dailyRow: false });
     mockCurrentMap("2026-09-01");
-    await runDigestPublicationWatchdog(db, at("2026-09-01T08:55:00Z"), options);
+    await runWatchdog(db, at("2026-09-01T08:55:00Z"), options);
     db.set({ dailyRow: true });
-    await runDigestPublicationWatchdog(db, at("2026-09-01T09:31:00Z"), options);
+    await runWatchdog(db, at("2026-09-01T09:31:00Z"), options);
     expect(sendToChatMock).toHaveBeenCalledTimes(4);
     const state = JSON.parse(db.cache.get("digest-publication-watchdog:state:v1")?.value ?? "{}");
     expect(state).toMatchObject({ date: "2026-09-01", alerted: ["daily-row"], recovered: ["daily-row"] });
@@ -504,7 +504,7 @@ describe("digest publication watchdog", () => {
   it("retries a failed delivery without consuming its transition", async () => {
     sendToChatMock.mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true });
     const db = missedDigestDb();
-    const first = await runDigestPublicationWatchdog(db, at(`${DATE}T08:55:00Z`), operatorCreds());
+    const first = await runWatchdog(db, at(`${DATE}T08:55:00Z`), operatorCreds());
     expect(first.status).toBe("degraded");
     expect(JSON.parse(first.metadata ?? "{}").reason).toBe("operator-alert-delivery-failed");
     expect(JSON.parse(first.metadata ?? "{}").alertTransitions).toMatchObject({
@@ -512,7 +512,7 @@ describe("digest publication watchdog", () => {
     });
     expect(db.cache.has("digest-publication-watchdog:alert:v1")).toBe(false);
 
-    const retry = await runDigestPublicationWatchdog(db, at(`${DATE}T08:56:00Z`), operatorCreds());
+    const retry = await runWatchdog(db, at(`${DATE}T08:56:00Z`), operatorCreds());
     expect(retry.status).toBe("ok");
     expect(JSON.parse(retry.metadata ?? "{}").alertTransitions).toMatchObject({
       stale: ["daily-row"], sent: true,
@@ -523,15 +523,15 @@ describe("digest publication watchdog", () => {
   it("re-alerts a second blocking condition after the shared cooldown", async () => {
     const db = missedDigestDb();
     const options = { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } };
-    await runDigestPublicationWatchdog(db, at(`${DATE}T08:55:00Z`), options);
+    await runWatchdog(db, at(`${DATE}T08:55:00Z`), options);
     db.set({ weeklyRow: false });
-    const during = await runDigestPublicationWatchdog(db, at(`${DATE}T08:58:00Z`), options);
+    const during = await runWatchdog(db, at(`${DATE}T08:58:00Z`), options);
     expect(JSON.parse(during.metadata ?? "{}").alertTransitions).toMatchObject({
       stale: ["weekly-row"], cooldown: true, sent: false,
     });
     expect(sendToChatMock).toHaveBeenCalledTimes(1);
 
-    const after = await runDigestPublicationWatchdog(db, at(`${DATE}T09:30:00Z`), options);
+    const after = await runWatchdog(db, at(`${DATE}T09:30:00Z`), options);
     expect(JSON.parse(after.metadata ?? "{}").alertTransitions).toMatchObject({
       stale: ["weekly-row"], cooldown: false, sent: true,
     });
@@ -549,7 +549,7 @@ describe("digest publication watchdog", () => {
       insert.run(now, JSON.stringify({ type, internal: true }));
       insert.run(now, JSON.stringify({ type, qualityGate: "blocked" }));
     }
-    const conditions = async () => JSON.parse((await runDigestPublicationWatchdog(db, now)).metadata ?? "{}").conditions;
+    const conditions = async () => JSON.parse((await runWatchdog(db, now)).metadata ?? "{}").conditions;
     expect(await conditions()).toMatchObject({ "daily-row": { state: "stale" }, "weekly-row": { state: "stale" } });
     insert.run(at(`${DATE}T00:00:00Z`), JSON.stringify({ type: "weekly" }));
     expect(await conditions()).toMatchObject({ "daily-row": { state: "stale" }, "weekly-row": { state: "ok" } });
@@ -564,7 +564,7 @@ describe("digest publication watchdog", () => {
 
   it("leaves a transition pending when operator credentials are null", async () => {
     const db = missedDigestDb();
-    const result = await runDigestPublicationWatchdog(db, at("2026-08-31T08:55:00Z"), {
+    const result = await runWatchdog(db, at("2026-08-31T08:55:00Z"), {
       operatorTelegramCreds: null,
     });
     expect(sendToChatMock).not.toHaveBeenCalled();
@@ -577,7 +577,7 @@ describe("digest publication watchdog", () => {
       reason: "operator-alert-credentials-missing",
     });
 
-    const retry = await runDigestPublicationWatchdog(db, at("2026-08-31T08:56:00Z"), operatorCreds());
+    const retry = await runWatchdog(db, at("2026-08-31T08:56:00Z"), operatorCreds());
     expect(JSON.parse(retry.metadata ?? "{}").alertTransitions).toMatchObject({
       stale: ["daily-row"], sent: true,
     });

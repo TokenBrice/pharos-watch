@@ -14,7 +14,7 @@ import {
   createYieldRelevantDlPoolPredicate,
   type DeterministicOnChainHealthState,
 } from "../yield-sync/cache";
-import { buildNextDeterministicOnChainHealthState } from "../yield-sync/state";
+import { buildNextDeterministicOnChainHealthState as nextHealthState } from "../yield-sync/state";
 import { resolvedYield } from "./yield-evaluation.test-support";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
@@ -289,7 +289,7 @@ const START = 1_000_000;
 
 const DEFAULT = getDefaultDeterministicOnChainHealthState();
 
-type Params = Parameters<typeof buildNextDeterministicOnChainHealthState>[0];
+type Params = Parameters<typeof nextHealthState>[0];
 
 function baseParams(overrides: Partial<Params> = {}): Params {
   return {
@@ -326,7 +326,7 @@ describe("parseDeterministicOnChainHealthState", () => {
 
 describe("buildNextDeterministicOnChainHealthState", () => {
   it("resets to default when there are no deterministic configs", () => {
-    const result = buildNextDeterministicOnChainHealthState(
+    const result = nextHealthState(
       baseParams({
         deterministicConfigCount: 0,
         previous: previousWith({ consecutiveAllFailRuns: 3, cooldownUntil: START + COOLDOWN_SEC }),
@@ -343,7 +343,7 @@ describe("buildNextDeterministicOnChainHealthState", () => {
         cooldownUntil: START + COOLDOWN_SEC,
         lastSuccessAt: 500,
       });
-      const result = buildNextDeterministicOnChainHealthState(
+      const result = nextHealthState(
         baseParams({ previous, onChainSkippedDueToCooldown: true }),
       );
       expect(result).toEqual({ ...previous, lastSkippedAt: START });
@@ -351,7 +351,7 @@ describe("buildNextDeterministicOnChainHealthState", () => {
 
     it("resets accumulators but records the missing ids when alternative coverage has gaps", () => {
       const previous = previousWith({ consecutiveAllFailRuns: 2, consecutiveMaskedAllFailRuns: 2 });
-      const result = buildNextDeterministicOnChainHealthState(
+      const result = nextHealthState(
         baseParams({
           previous,
           onChainSkippedDueToCooldown: true,
@@ -373,7 +373,7 @@ describe("buildNextDeterministicOnChainHealthState", () => {
         consecutiveMaskedAllFailRuns: 2,
         cooldownUntil: START + 100,
       });
-      const result = buildNextDeterministicOnChainHealthState(
+      const result = nextHealthState(
         baseParams({ previous, onChainAttemptedCount: 0 }),
       );
       expect(result).toEqual({ ...previous, cooldownUntil: START + 100 });
@@ -381,7 +381,7 @@ describe("buildNextDeterministicOnChainHealthState", () => {
 
     it("clears an expired cooldown", () => {
       const previous = previousWith({ cooldownUntil: START - 100 });
-      const result = buildNextDeterministicOnChainHealthState(
+      const result = nextHealthState(
         baseParams({ previous, onChainAttemptedCount: 0 }),
       );
       expect(result).toEqual({ ...previous, cooldownUntil: null });
@@ -390,7 +390,7 @@ describe("buildNextDeterministicOnChainHealthState", () => {
 
   it("resets to a fresh success state when any on-chain rate resolves", () => {
     const previous = previousWith({ consecutiveAllFailRuns: 5, consecutiveMaskedAllFailRuns: 5 });
-    const result = buildNextDeterministicOnChainHealthState(
+    const result = nextHealthState(
       baseParams({ previous, onChainRatesResolved: 3, allDeterministicFailed: true }),
     );
     expect(result).toEqual({
@@ -403,7 +403,7 @@ describe("buildNextDeterministicOnChainHealthState", () => {
   describe("all deterministic sources failed", () => {
     it("increments unmasked all-fail runs but never triggers cooldown and resets the masked counter", () => {
       const previous = previousWith({ consecutiveAllFailRuns: 1, consecutiveMaskedAllFailRuns: 5, lastSuccessAt: 42 });
-      const result = buildNextDeterministicOnChainHealthState(
+      const result = nextHealthState(
         baseParams({
           previous,
           allDeterministicFailed: true,
@@ -422,7 +422,7 @@ describe("buildNextDeterministicOnChainHealthState", () => {
 
     it("accumulates masked all-fail runs below the threshold without cooldown", () => {
       const previous = previousWith({ consecutiveAllFailRuns: 0, consecutiveMaskedAllFailRuns: COOLDOWN_THRESHOLD - 2 });
-      const result = buildNextDeterministicOnChainHealthState(
+      const result = nextHealthState(
         baseParams({ previous, allDeterministicFailed: true, maskedAllDeterministicFailure: true }),
       );
       expect(result.consecutiveMaskedAllFailRuns).toBe(COOLDOWN_THRESHOLD - 1);
@@ -431,7 +431,7 @@ describe("buildNextDeterministicOnChainHealthState", () => {
 
     it("triggers cooldown once masked all-fail runs reach the threshold", () => {
       const previous = previousWith({ consecutiveAllFailRuns: 1, consecutiveMaskedAllFailRuns: COOLDOWN_THRESHOLD - 1 });
-      const result = buildNextDeterministicOnChainHealthState(
+      const result = nextHealthState(
         baseParams({ previous, allDeterministicFailed: true, maskedAllDeterministicFailure: true }),
       );
       expect(result.consecutiveMaskedAllFailRuns).toBe(COOLDOWN_THRESHOLD);
@@ -441,7 +441,7 @@ describe("buildNextDeterministicOnChainHealthState", () => {
 
   it("records the attempt and resets accumulators for a partial (non-total) failure", () => {
     const previous = previousWith({ consecutiveAllFailRuns: 4, consecutiveMaskedAllFailRuns: 4 });
-    const result = buildNextDeterministicOnChainHealthState(
+    const result = nextHealthState(
       baseParams({ previous, allDeterministicFailed: false, onChainRatesResolved: 0 }),
     );
     expect(result).toEqual({ ...DEFAULT, lastAttemptedAt: START });

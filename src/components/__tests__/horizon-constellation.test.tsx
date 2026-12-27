@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { HorizonConstellation } from "@/components/upcoming/horizon-constellation";
@@ -44,9 +45,9 @@ describe("HorizonConstellation slippage", () => {
     expect(screen.getAllByRole("link", { name: "Coin 0 (C0) — Announced, target pushed" })).toHaveLength(2);
     // Wide: 8 dots drawn, coins 8–12 folded (coin-10 overdue, coin-11 pushed;
     // coin-12 has no current target, so it is neither ringed nor tallied).
-    expect(screen.getByRole("link", { name: "5 more announced stablecoins (1 pushed, 1 overdue)" })).toBeTruthy();
+    expectRole("link", { name: "5 more announced stablecoins (1 pushed, 1 overdue)" });
     // Phone lane: 5 dots plus a tallied marker instead of silently clipping.
-    expect(screen.getByRole("link", { name: "8 more announced stablecoins (1 pushed, 1 overdue)" })).toBeTruthy();
+    expectRole("link", { name: "8 more announced stablecoins (1 pushed, 1 overdue)" });
   });
 
   it("ships the final tracker layout before the clock is read, and links +N to the phase filter", () => {
@@ -59,15 +60,15 @@ describe("HorizonConstellation slippage", () => {
 
   it("adds the Unphased cell so cells sum to the full pre-launch count", () => {
     renderTracker();
-    expect(screen.getByText("Phase not assigned: 1 coin")).toBeTruthy();
+    expectText("Phase not assigned: 1 coin");
     expect(screen.getAllByRole("link", { name: "Unphased 0 (U0) — Phase not assigned" })).toHaveLength(2);
   });
 
   it("keeps the homepage teaser unchanged without drift or the Unphased cell", () => {
     render(<HorizonConstellation widePhaseClassName="" narrowPhaseClassName="" />);
-    expect(screen.queryByText(/Phase not assigned/)).toBeNull();
-    expect(screen.getByRole("link", { name: "5 more announced stablecoins" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /8 more/ })).toBeNull();
+    expectNoText(/Phase not assigned/);
+    expectRole("link", { name: "5 more announced stablecoins" });
+    expectNoRole("link", { name: /8 more/ });
     expect(screen.getByRole("link", { name: "5 more announced stablecoins" }).getAttribute("href")).toMatch(/^\/upcoming\/?$/);
   });
 });

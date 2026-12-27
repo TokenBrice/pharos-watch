@@ -96,6 +96,20 @@ export const PR_DOC_COMMANDS: readonly PrLaneCommandDefinition[] = [
   { id: "doc-ownership-invariants", program: "npm", args: ["exec", "--", "vitest", "run", "scripts/__tests__/doc-ownership-registry.test.ts", "scripts/__tests__/pharos-change-contract.test.ts"] },
 ];
 
+const docSuite = (arg: string) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(arg);
+export const PR_DOC_OWNER_TEST_FILES: ReadonlySet<string> = new Set(
+  PR_DOC_COMMANDS.flatMap(({ args }) => args.filter(docSuite)),
+);
+
+/** A validated test shard owns any invariant it names. Never run a bare Vitest command. */
+export function remainingDocCommands(plannedTests: ReadonlySet<string>): readonly PrLaneCommandDefinition[] {
+  return PR_DOC_COMMANDS.flatMap((command) => {
+    if (!command.args.some(docSuite)) return [command];
+    const args = command.args.filter((arg) => !docSuite(arg) || !plannedTests.has(arg));
+    return args.some(docSuite) ? [{ ...command, args }] : [];
+  });
+}
+
 /** Mixed changes run this leaf in static guards. Docs-only changes have no guards job. */
 export function prArtifactCheckArgs(changedFiles: readonly string[]): string[] {
   const ids = selectCheckableArtifactIds(selectChangedGeneratedArtifactIds(changedFiles));

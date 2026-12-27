@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
 import xdaiMetaSource from "@shared/data/stablecoins/coins/xdai-gnosis.json";
-import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { V9_CANDIDATE_POLICY_V1 as V9_POLICY } from "@shared/lib/safety-score-v9/policy";
 import { isMechanismOverlayCurrent } from "@shared/lib/safety-score-v9/evidence";
 import { evaluateV9Backing } from "@shared/lib/safety-score-v9/archetypes";
 import { V9_MECHANISM_FIELDS } from "@shared/lib/safety-score-v9/mechanism-fields";
@@ -14,7 +14,7 @@ import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import {
   buildSafetyScoreV9MechanismReview as buildMechanismReview,
   deriveCommodityClaimMechanismExitFacts,
-  expandOverlayReview,
+  expandOverlayReview as expandReview,
   getSafetyScoreV9MechanismExitFacts as mechanismExitFacts,
   getSafetyScoreV9MechanismReviewGapDisposition as mechanismGapDisposition,
   getSafetyScoreV9MechanismReviewedUnavailableComponents as reviewedUnavailableComponents,
@@ -140,10 +140,10 @@ describe("buildMechanismReview", () => {
       }
       const result = evaluateV9Backing(
         backingAsset([exposure({ key: "reserve", weight: 1, policyRuleId: "mechanism.required" })]),
-        review!, V9_CANDIDATE_POLICY_V1,
+        review!, V9_POLICY,
       );
       expect(result.contributions.filter((row) => row.source === "mechanism").every(
-        (row) => row.score === V9_CANDIDATE_POLICY_V1.policy.semantic.unknownQuality.backing.U && row.effectiveWeight > 0,
+        (row) => row.score === V9_POLICY.policy.semantic.unknownQuality.backing.U && row.effectiveWeight > 0,
       )).toBe(true);
     },
   );
@@ -170,17 +170,17 @@ describe("buildMechanismReview", () => {
       sources: [reviewSource("Position disclosures", "https://example.com/position")],
       components: { holderClaim: { quality: "limited" } },
     });
-    const review = expandOverlayReview(overlay);
+    const review = expandReview(overlay);
     expect(review.archetype).toBe("protocol-position");
     if (review.archetype !== "protocol-position") throw new Error("unexpected family");
     expect(review.holderClaim.quality).toBe("limited");
     expect(review.liabilityConservation.quality).toBeNull();
-    expect(() => expandOverlayReview({ ...overlay, components: { claimAndSegregation: { quality: "strong" } } })).toThrow();
+    expect(() => expandReview({ ...overlay, components: { claimAndSegregation: { quality: "strong" } } })).toThrow();
     expect(MechanismReviewOverlaySchema.safeParse({
       ...overlay,
       components: { encumbranceAndAllocation: { applicability: "not-applicable", rationale: "Inventory not disclosed", sourceUrl: overlay.sources[0]!.url } },
     }).success).toBe(false);
-    expect(() => expandOverlayReview({ ...overlay, metrics: { exogenousBackingShare: 1 } })).toThrow();
+    expect(() => expandReview({ ...overlay, metrics: { exogenousBackingShare: 1 } })).toThrow();
   });
 
   it("returns no review without any reserve, custody, or assurance evidence", () => {
@@ -276,10 +276,10 @@ describe("buildMechanismReview", () => {
       },
     });
     const datedReading = { ...overlay.collateralizationMeasurement!, measuredAt: "2026-07-19T06:00:00Z" };
-    expect(expandOverlayReview({ ...overlay, collateralizationMeasurement: datedReading }).collateralizationMeasurement?.measuredAt)
+    expect(expandReview({ ...overlay, collateralizationMeasurement: datedReading }).collateralizationMeasurement?.measuredAt)
       .toBe("2026-07-19T06:00:00Z");
     const renewed = renewLapsedMechanismOverlay(overlay, reviewedAtSec + 40_000_000, 0);
-    expect([renewed.reviewedAt > overlay.reviewedAt, expandOverlayReview(renewed).collateralizationMeasurement?.measuredAt]).toEqual([true, overlay.reviewedAt]);
+    expect([renewed.reviewedAt > overlay.reviewedAt, expandReview(renewed).collateralizationMeasurement?.measuredAt]).toEqual([true, overlay.reviewedAt]);
     const input = {
       ...backingAsset([exposure({
         key: "usdc",
@@ -291,12 +291,12 @@ describe("buildMechanismReview", () => {
     const baseline = evaluateV9Backing(input, {
       ...review,
       collateralizationMeasurement: null,
-    }, V9_CANDIDATE_POLICY_V1);
-    const measured = evaluateV9Backing(input, review, V9_CANDIDATE_POLICY_V1);
+    }, V9_POLICY);
+    const measured = evaluateV9Backing(input, review, V9_POLICY);
     expect(measured.score).toBeCloseTo(baseline.score! * 0.638707, 8);
     const expiredClockSec = reviewedAtSec
-      + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
-    expect(evaluateV9Backing({ ...input, asOfSec: expiredClockSec }, review, V9_CANDIDATE_POLICY_V1).score).toBe(measured.score);
+      + V9_POLICY.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
+    expect(evaluateV9Backing({ ...input, asOfSec: expiredClockSec }, review, V9_POLICY).score).toBe(measured.score);
     expect(buildMechanismReview(
       fixedInputStub({}, expiredClockSec),
       { id: overlay.assetId } as MechanismMeta,
@@ -326,7 +326,7 @@ describe("buildMechanismReview", () => {
     const review = buildMechanismReview(fixedInputStub(), { id: "lusd-liquity" } as MechanismMeta, "cdp");
     if (review?.archetype !== "cdp") throw new Error("expected the curated LUSD CDP overlay");
     expect(review.liquidationCapacityRatio).toBe(0.254273);
-    expect(V9_CANDIDATE_POLICY_V1.policy.semantic.backing.structural.cdp.liquidationSignal).toEqual({
+    expect(V9_POLICY.policy.semantic.backing.structural.cdp.liquidationSignal).toEqual({
       kind: "unsafe-backing",
       severity: "high",
     });
@@ -387,7 +387,7 @@ describe("buildMechanismReview", () => {
   it("validates the schema and expansion of every curated overlay", () => {
     for (const rawOverlay of mechanismReviewOverlaysAsset.overlays) {
       const overlay = MechanismReviewOverlaySchema.parse(rawOverlay);
-      expect(() => expandOverlayReview(overlay), overlay.assetId).not.toThrow();
+      expect(() => expandReview(overlay), overlay.assetId).not.toThrow();
     }
   });
 
@@ -420,7 +420,7 @@ describe("buildMechanismReview", () => {
   it("admits exact UTC pins at their instant, including within the same day, and expires from that pin", () => {
     const reviewedAt = "2026-10-18T12:30:01.125Z";
     const startSec = Date.parse(reviewedAt) / 1_000;
-    const maxAgeSec = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
+    const maxAgeSec = V9_POLICY.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
     expect(isMechanismOverlayCurrent({ reviewedAt }, startSec - 0.001)).toBe(false);
     expect(isMechanismOverlayCurrent({ reviewedAt }, startSec)).toBe(true);
     expect(isMechanismOverlayCurrent({ reviewedAt }, startSec + 60)).toBe(true);
@@ -452,9 +452,9 @@ describe("buildMechanismReview", () => {
         components: { claimAndSegregation: { quality: "adequate", review: { ...reviewPin(reviewedAt, [src]), rationale: "Current claim evidence." } } },
       });
       const pinSec = Date.parse(reviewedAt) / 1_000;
-      const before = expandOverlayReview(overlay, null, pinSec - 0.001);
-      const admitted = expandOverlayReview(overlay, null, pinSec);
-      const expired = expandOverlayReview(overlay, null, pinSec + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec);
+      const before = expandReview(overlay, null, pinSec - 0.001);
+      const admitted = expandReview(overlay, null, pinSec);
+      const expired = expandReview(overlay, null, pinSec + V9_POLICY.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec);
       if (before.archetype !== "fiat-cash" || admitted.archetype !== "fiat-cash" || expired.archetype !== "fiat-cash") {
         throw new Error("Expected fiat-cash fixture");
       }
@@ -475,7 +475,7 @@ describe("buildMechanismReview", () => {
   it("merges a gated fiat-cash overlay over the built review without degrading derived assurance", () => {
     const overlay = makeOverlay("fiat-cash", { reviewedAt: "2026-07-14", components: { claimAndSegregation: { quality: "adequate" } } });
     const fallback = buildMechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "fiat-cash");
-    const review = expandOverlayReview(overlay, fallback);
+    const review = expandReview(overlay, fallback);
     if (review.archetype !== "fiat-cash") throw new Error("unexpected archetype");
     expect(review.claimAndSegregation).toMatchObject({ quality: "adequate", status: { observationState: "known" } });
     expect(review.custodyContinuity.status.observationState).toBe("bounded-unknown");
@@ -491,19 +491,19 @@ describe("buildMechanismReview", () => {
       xdaiMetaSource as unknown as MechanismMeta,
       "fiat-cash",
     );
-    const review = expandOverlayReview(MechanismReviewOverlaySchema.parse(overlay), fallback);
+    const review = expandReview(MechanismReviewOverlaySchema.parse(overlay), fallback);
     if (review.archetype !== "fiat-cash") throw new Error("unexpected archetype");
     expect(review.assuranceAndReconciliation).toMatchObject({ quality: null, status: { observationState: "bounded-unknown" } });
   });
 
   it("rejects unknown components and metrics on gated fiat-cash and tbill overlays", () => {
     const overlay = makeOverlay("tbill", { reviewedAt: "2026-07-14", components: { navValuation: { quality: "strong" } } });
-    const expanded = expandOverlayReview(overlay);
+    const expanded = expandReview(overlay);
     if (expanded.archetype !== "tbill") throw new Error("unexpected archetype");
     expect(expanded.navValuation.quality).toBe("strong");
-    expect(() => expandOverlayReview({ ...overlay, components: { collateralizationParameters: { quality: "strong" } } }))
+    expect(() => expandReview({ ...overlay, components: { collateralizationParameters: { quality: "strong" } } }))
       .toThrow(/Unknown tbill mechanism component/);
-    expect(() => expandOverlayReview({ ...overlay, metrics: { navDeviationBps: 5 } }))
+    expect(() => expandReview({ ...overlay, metrics: { navDeviationBps: 5 } }))
       .toThrow(/Unknown tbill mechanism metric/);
   });
 
@@ -524,7 +524,7 @@ describe("buildMechanismReview", () => {
         structuralRedemption: { quality: "adequate" },
       },
     });
-    const review = expandOverlayReview(overlay);
+    const review = expandReview(overlay);
     if (review.archetype !== "cdp") throw new Error("unexpected archetype");
     expect(review.collateralizationRatio).toBeNull();
     expect(review.liquidationCapacityRatio).toBeNull();
@@ -541,10 +541,10 @@ describe("buildMechanismReview", () => {
       metricApplicability: { collateralizationRatio: unavailable, liquidationCapacityRatio: unavailable },
       components: { collateralizationParameters: unavailComp, liquidationMechanics: unavailComp, structuralRedemption: { quality: "adequate" } },
     });
-    const review = expandOverlayReview(overlay);
+    const review = expandReview(overlay);
     if (review.archetype !== "cdp") throw new Error("Expected CDP review");
     const input = backingAsset([exposure({ key: "collateral", weight: 1 })]);
-    const result = evaluateV9Backing(input, review, V9_CANDIDATE_POLICY_V1);
+    const result = evaluateV9Backing(input, review, V9_POLICY);
     expect(result.rateability).toBe("rateable");
     expect(result.structuralReasons).toEqual([]);
     for (const [metric, component] of [
@@ -558,29 +558,29 @@ describe("buildMechanismReview", () => {
       const row = result.contributions.find((r) => r.componentKey === `mechanism:${component}`)!;
       expect(row).toMatchObject({
         observationState: "bounded-unknown",
-        score: V9_CANDIDATE_POLICY_V1.policy.semantic.unknownQuality.backing.U,
+        score: V9_POLICY.policy.semantic.unknownQuality.backing.U,
         evidenceRefIds: [`extension-evidence:mechanism:${component}`],
       });
       expect(row.effectiveWeight).toBeGreaterThan(0);
     }
     expect(result.contributions.find((r) => r.componentKey === "mechanism:structural-redemption")?.score)
-      .toBe(V9_CANDIDATE_POLICY_V1.policy.semantic.backing.componentQuality.adequate);
-    const knownDesign = expandOverlayReview({ ...overlay, components: { ...overlay.components, collateralizationParameters: { quality: "strong" } } });
+      .toBe(V9_POLICY.policy.semantic.backing.componentQuality.adequate);
+    const knownDesign = expandReview({ ...overlay, components: { ...overlay.components, collateralizationParameters: { quality: "strong" } } });
     if (knownDesign.archetype !== "cdp") throw new Error("Expected CDP review");
-    expect(evaluateV9Backing(input, knownDesign, V9_CANDIDATE_POLICY_V1).contributions
+    expect(evaluateV9Backing(input, knownDesign, V9_POLICY).contributions
       .find((r) => r.componentKey === "mechanism:collateralization-parameters")?.score)
-      .toBe(V9_CANDIDATE_POLICY_V1.policy.semantic.backing.componentQuality.strong);
-    const measured = expandOverlayReview({
+      .toBe(V9_POLICY.policy.semantic.backing.componentQuality.strong);
+    const measured = expandReview({
       ...overlay,
       metrics: { collateralizationRatio: 0.5, liquidationCapacityRatio: 0 },
       metricApplicability: { collateralizationRatio: { state: "measured" }, liquidationCapacityRatio: { state: "measured" } },
       components: { ...overlay.components, collateralizationParameters: { quality: "strong" }, liquidationMechanics: { quality: "strong" } },
     });
-    expect(evaluateV9Backing(input, measured, V9_CANDIDATE_POLICY_V1).structuralReasons).toEqual(expect.arrayContaining([
+    expect(evaluateV9Backing(input, measured, V9_POLICY).structuralReasons).toEqual(expect.arrayContaining([
       expect.objectContaining({ pathKey: "mechanism:collateralization-parameters", severity: "critical" }),
       expect.objectContaining({ pathKey: "mechanism:liquidation-mechanics" }),
     ]));
-    expect(() => expandOverlayReview({ ...overlay, metrics: { collateralizationRatio: 0.5, liquidationCapacityRatio: null } })).toThrow();
+    expect(() => expandReview({ ...overlay, metrics: { collateralizationRatio: 0.5, liquidationCapacityRatio: null } })).toThrow();
   });
 
   it("expands partial sdn/rwa overlays with unavailable metrics", () => {
@@ -593,7 +593,7 @@ describe("buildMechanismReview", () => {
       },
       components: { venueAndCustody: { quality: "limited" }, lossAbsorption: { quality: "limited" } },
     });
-    const sdnReview = expandOverlayReview(sdnOverlay);
+    const sdnReview = expandReview(sdnOverlay);
     if (sdnReview.archetype !== "synthetic-delta-neutral") throw new Error("unexpected archetype");
     expect(sdnReview.hedgeCoverageRatio).toBeNull();
     expect(sdnReview.lossAbsorptionShare).toBe(0.0079);
@@ -602,7 +602,7 @@ describe("buildMechanismReview", () => {
     expect(sdnReview.venueAndCustody.quality).toBe("limited");
     expect(sdnReview.hedgeReconciliation.status.observationState).toBe("bounded-unknown");
 
-    const rwaReview = expandOverlayReview(makeOverlay("rwa-credit-fund", {
+    const rwaReview = expandReview(makeOverlay("rwa-credit-fund", {
       assetId: "rwa-partial", reviewedAt: "2026-07-27",
       metrics: { weightedAverageMaturityDays: null, valuationCadenceDays: 30 },
       metricApplicability: {
@@ -630,7 +630,7 @@ describe("buildMechanismReview", () => {
         custodyContinuity: { applicability: "unavailable", rationale: "No custody continuity or fallback arrangement is disclosed.", sourceUrl: PROTOCOL_DESIGN_URL },
       },
     });
-    const review = expandOverlayReview(overlay);
+    const review = expandReview(overlay);
     if (review.archetype !== "fiat-cash") throw new Error("unexpected archetype");
     expect(review.custodyContinuity.status.applicability.state).toBe("required");
     expect(review.custodyContinuity.status.observationState).toBe("bounded-unknown");
@@ -658,14 +658,14 @@ describe("buildMechanismReview", () => {
         structuralRedemption: { applicability: "measured", quality: "weak" },
       },
     });
-    const review = expandOverlayReview(overlay);
+    const review = expandReview(overlay);
     if (review.archetype !== "cdp") throw new Error("Expected CDP review");
     expect(review.metricApplicability.collateralizationRatio.state).toBe("measured");
     expect(review.shutdownAndBadDebt).toMatchObject({ quality: "failed", status: { observationState: "known" } });
-    const result = evaluateV9Backing(backingAsset([exposure({ key: "collateral", weight: 1 })]), review, V9_CANDIDATE_POLICY_V1);
+    const result = evaluateV9Backing(backingAsset([exposure({ key: "collateral", weight: 1 })]), review, V9_POLICY);
     expect(result.score).not.toBeNull();
     expect(result.contributions.find((r) => r.componentKey === "mechanism:shutdown-and-bad-debt")).toMatchObject({
-      observationState: "known", score: V9_CANDIDATE_POLICY_V1.policy.semantic.backing.componentQuality.failed,
+      observationState: "known", score: V9_POLICY.policy.semantic.backing.componentQuality.failed,
     });
   });
 
@@ -685,7 +685,7 @@ describe("buildMechanismReview", () => {
 
     it("expands curated components, merges the fallback, and rejects foreign keys", () => {
       const fallback = buildMechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "commodity-claim");
-      const review = expandOverlayReview(commodityOverlay({
+      const review = expandReview(commodityOverlay({
         titleAndAllocation: { quality: "limited" },
         physicalRedemption: { quality: "limited" },
         custodyContinuity: { applicability: "unavailable", rationale: "No vault operator, insurance terms, or successor-custody arrangement is disclosed.", sourceUrl: PROTOCOL_DESIGN_URL },
@@ -696,9 +696,9 @@ describe("buildMechanismReview", () => {
       expect(review.custodyContinuity.status.observationState).toBe("bounded-unknown");
       expect(review.assuranceAndReconciliation).toMatchObject({ status: { observationState: "known" }, quality: "adequate" });
 
-      expect(() => expandOverlayReview(commodityOverlay({ claimAndSegregation: { quality: "adequate" } })))
+      expect(() => expandReview(commodityOverlay({ claimAndSegregation: { quality: "adequate" } })))
         .toThrow(/Unknown commodity-claim mechanism component/);
-      expect(() => expandOverlayReview({ ...commodityOverlay({ titleAndAllocation: { quality: "adequate" } }), metrics: { commodityOunces: 1 } }))
+      expect(() => expandReview({ ...commodityOverlay({ titleAndAllocation: { quality: "adequate" } }), metrics: { commodityOunces: 1 } }))
         .toThrow(/Unknown commodity-claim mechanism metric/);
     });
 
@@ -731,7 +731,7 @@ describe("buildMechanismReview", () => {
 
   it("rejects measured-null and unsourced structural N/A overlay claims", () => {
     const base = rawOverlay("cdp", { assetId: "invalid", metrics: { collateralizationRatio: null, liquidationCapacityRatio: 0.5 } });
-    expect(() => expandOverlayReview(MechanismReviewOverlaySchema.parse(base))).toThrow(/measured collateralizationRatio/);
+    expect(() => expandReview(MechanismReviewOverlaySchema.parse(base))).toThrow(/measured collateralizationRatio/);
     expect(() => MechanismReviewOverlaySchema.parse({
       ...base,
       metricApplicability: { collateralizationRatio: { state: "not-applicable", rationale: "No vault system.", sourceUrl: "https://example.com/not-in-sources" } },
@@ -739,7 +739,7 @@ describe("buildMechanismReview", () => {
   });
 
   it("projects profile facts into known, unsupported, and bounded component dispositions", () => {
-    const review = expandOverlayReview(makeOverlay("fiat-cash", {
+    const review = expandReview(makeOverlay("fiat-cash", {
       assetId: "profile-alpha", reviewedAt: "2026-07-14",
       profileReview: {
         profile: "allocated-commodity-claim",
@@ -768,7 +768,7 @@ describe("buildMechanismReview", () => {
   ] as const)("compiles $quality with $disposition without losing either profile constituent", ({ quality, disposition }) => {
     const fixed = makeV9FixedInput();
     const extension = makeV9Extension({ registryFingerprint: fixed.registryFingerprint });
-    const review = expandOverlayReview(makeOverlay("fiat-cash", {
+    const review = expandReview(makeOverlay("fiat-cash", {
       reviewedAt: "2026-07-14",
       profileReview: {
         profile: "allocated-commodity-claim",
@@ -804,7 +804,7 @@ describe("buildMechanismReview", () => {
     });
     const evaluated = evaluateV9Backing({
       ...backingAsset(asset.reserveExposures, asset.gaps, asset.reserveStatus), asOfSec: compiled.asOfSec,
-    }, compiledReview, V9_CANDIDATE_POLICY_V1);
+    }, compiledReview, V9_POLICY);
     const contribution = evaluated.contributions.find((r) => r.componentKey === "mechanism:custody-continuity")!;
     expect(contribution.factors).toContainEqual(expect.objectContaining({
       componentKey: "mechanism:custody-continuity:factor:custodyContinuity",
@@ -848,7 +848,7 @@ describe("buildMechanismReview", () => {
       /support null metrics \(null-algorithmic\)/,
     ],
   ] as const)("rejects an overlay that %s", (_label, archetype, patch, pattern) => {
-    expect(() => expandOverlayReview(makeOverlay(archetype, patch))).toThrow(pattern);
+    expect(() => expandReview(makeOverlay(archetype, patch))).toThrow(pattern);
   });
 });
 
@@ -887,7 +887,7 @@ const COMPONENT_OVERLAY = SafetyScoreV9MechanismReviewOverlaySchema.parse({
 
 describe("independent mechanism component provenance", () => {
   it("does not renew collateralization or sibling evidence", () => {
-    const review = expandOverlayReview(COMPONENT_OVERLAY, null, Date.parse("2026-10-11T00:00:00Z") / 1000);
+    const review = expandReview(COMPONENT_OVERLAY, null, Date.parse("2026-10-11T00:00:00Z") / 1000);
     expect(review.archetype).toBe("cdp");
     if (review.archetype !== "cdp") throw new Error("wrong family");
     expect(review.collateralizationRatio).toBe(1.041014);
@@ -901,7 +901,7 @@ describe("independent mechanism component provenance", () => {
     ["2026-10-10T12:00:00Z", "unsupported"],
     ["2027-10-10T00:00:00Z", "stale"],
   ])("withholds future, same-day and expired component at %s", (clock, state) => {
-    const review = expandOverlayReview(COMPONENT_OVERLAY, null, Date.parse(clock) / 1000);
+    const review = expandReview(COMPONENT_OVERLAY, null, Date.parse(clock) / 1000);
     if (review.archetype !== "cdp") throw new Error("wrong family");
     expect(review.branchIsolation.quality).toBeNull();
     expect(review.branchIsolation.status.observationState).toBe(state);
@@ -1008,7 +1008,7 @@ describe("resolved archetype review evidence without a current curated overlay",
       // No curated overlay exists for the fixture, so the archetype review itself is the bound evidence.
       const row = asset.researchEvidence.find((r) => r.sourceId === "stablecoin.mechanismArchetypeReview");
       expect(row).toMatchObject({
-        maxAgeSec: V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec,
+        maxAgeSec: V9_POLICY.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec,
         observedAtSec: Date.parse("2026-07-19T00:00:00Z") / 1000,
         url: "https://example.com/exact-token",
       });

@@ -18,6 +18,10 @@ import {
   type AdapterRpcWord,
 } from "./reserve-adapter.test-support";
 
+import { getErc4626Network, setErc4626Network } from "./erc4626-network.test-support";
+
+export { getErc4626Network, resetErc4626NetworkForTests } from "./erc4626-network.test-support";
+
 type Erc4626Call = { to?: string; data: string };
 
 type Erc4626RpcContext = {
@@ -137,8 +141,6 @@ async function responseValue(response: Response | null): Promise<string | null> 
   return result != null && result.length > 2 ? result : null;
 }
 
-let activeNetwork: AdapterNetwork | undefined;
-
 export function installErc4626Network({
   chain = "ethereum",
   vault = "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
@@ -233,22 +235,11 @@ export function installErc4626Network({
         }]),
     ),
   };
-  activeNetwork = installAdapterNetwork({
+  return setErc4626Network(installAdapterNetwork({
     chains: { [chain]: "https://rpc.example" },
     rpc,
     ...(json ? { json } : {}),
-  });
-  return activeNetwork;
-}
-export function getErc4626Network(): AdapterNetwork | undefined {
-  return activeNetwork;
-}
-
-/** Restore the default network between files that share one module cache, so a
- * test omitting `installErc4626Network()` cannot inherit the previous file's
- * chain in the non-isolated `worker-shared` project. */
-export function resetErc4626NetworkForTests(): void {
-  activeNetwork = undefined;
+  }));
 }
 
 export async function runTrackedVault(
@@ -259,7 +250,7 @@ export async function runTrackedVault(
   const coin = TRACKED_META_BY_ID.get(id);
   if (!coin?.liveReservesConfig) throw new Error(`Missing live reserve config for ${id}`);
   const config = configTransform ? configTransform(coin.liveReservesConfig) : coin.liveReservesConfig;
-  const network = activeNetwork ?? installErc4626Network();
+  const network = getErc4626Network() ?? installErc4626Network();
   return fetchErc4626SingleAssetReserves(
     coin,
     config,

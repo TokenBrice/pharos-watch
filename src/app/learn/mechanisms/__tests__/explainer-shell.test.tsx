@@ -6,7 +6,7 @@ import { getActiveByArchetype } from "@shared/lib/stablecoins/by-mechanism";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
 import { MECHANISM_MATRIX } from "@/lib/mechanism-matrix";
-import { installNoopResizeObserver } from "@/test-utils/frontend";
+import { expectNoRole, expectRole, expectText, installNoopResizeObserver } from "@/test-utils/frontend";
 
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
@@ -20,11 +20,11 @@ describe("ArchetypeExplainerBody representative coins", () => {
   it("does not assert that every tracked example is a live coin", () => {
     render(<ArchetypeExplainerBody content={ARCHETYPE_CONTENT["synthetic-delta-neutral"]} />);
 
-    expect(screen.getByRole("heading", { name: "Tracked coins using this design" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Live coins using this design" })).toBeNull();
+    expectRole("heading", { name: "Tracked coins using this design" });
+    expectNoRole("heading", { name: "Live coins using this design" });
     // The list intentionally includes a frozen archive coin (USR), so the
     // heading cannot call the whole set live.
-    expect(screen.getByRole("link", { name: /USR/ })).toBeTruthy();
+    expectRole("link", { name: /USR/ });
   });
 
   it("omits quarantined coins from tracked examples", () => {
@@ -33,7 +33,7 @@ describe("ArchetypeExplainerBody representative coins", () => {
       ...tbill,
       representativeCoins: [...tbill.representativeCoins, { coinId: "vusd-virtue", note: "" }],
     }} />);
-    expect(screen.queryByRole("link", { name: /VUSD/ })).toBeNull();
+    expectNoRole("link", { name: /VUSD/ });
     expect(screen.getAllByRole("link", { name: /BUIDL/ }).length).toBeGreaterThan(0);
   });
 
@@ -43,7 +43,7 @@ describe("ArchetypeExplainerBody representative coins", () => {
     expect(funds.length).toBeGreaterThan(0);
     const { container } = render(<ArchetypeExplainerBody content={ARCHETYPE_CONTENT.tbill} />);
 
-    expect(screen.getByText(`${stablecoins.length} tracked stablecoins in this archetype`)).toBeTruthy();
+    expectText(`${stablecoins.length} tracked stablecoins in this archetype`);
     expect(screen.getByRole("region", { name: "Mechanism summary" }).textContent).toContain(`${stablecoins.length} active coins`);
     const trackedLinks = [...container.querySelectorAll("#tracked-coins a[href^='/stablecoin/']")].map((a) => a.getAttribute("href"));
     expect(trackedLinks.length).toBe(stablecoins.length);

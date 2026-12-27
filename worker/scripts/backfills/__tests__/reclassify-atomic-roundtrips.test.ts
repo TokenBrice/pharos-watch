@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { handleReclassifyAtomicRoundtripsTrusted } from "../reclassify-atomic-roundtrips";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 const run = (db: D1Database, query = "since=0") => handleReclassifyAtomicRoundtripsTrusted({
   db, url: new URL(`https://operator.invalid/jobs/reclassify-atomic-roundtrips?${query}`),
 });

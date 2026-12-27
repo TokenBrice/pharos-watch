@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
-import { appendFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
+import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import { getChangedFilesFromGit, parseChangedFilesFromEnv, runCriticalCoverageCheck } from "../ci/check-critical-coverage.ts";
-import { mergeCriticalCoverage, readCriticalCoverageMaps } from "../lib/critical-coverage-shards.mts";
+import { mergeCriticalCoverage, readCriticalCoverageMaps, readCriticalCoverageReport } from "../lib/critical-coverage-shards.mts";
 import { selectChangedCriticalSources } from "../lib/critical-coverage.mjs";
 import { deriveBaseCriticalOwnership } from "../lib/critical-ownership.mts";
 import { buildCriticalCoverageArgs, buildTouchedCoverageArgs } from "../lib/critical-test-files.mts";
@@ -26,31 +28,60 @@ const maxWorkers = process.env.CI ? undefined : Math.min(8, Math.max(4, Math.flo
  * a change to every critical source it owns at the base or at the head, so a
  * test-only diff is measured without widening to all enrolled sources.
  */
-async function measureTouched() {
+function measureTouched() {
   if (!touchedScope || !changedFiles) throw new Error("Touched-only coverage requires CRITICAL_COVERAGE_COMPARE_REF without CRITICAL_COVERAGE_RATCHET_ALL");
   const startedAt = Date.now();
   const report = (line: string) => {
     console.log(`[coverage] ${line}`);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
   };
-  const sources = selectChangedCriticalSources(changedFiles, deriveBaseCriticalOwnership(compareRef, changedFiles));
-  if (sources.length === 0) return report("No touched critical source or owning test; nothing measured.");
-  const viaTests = sources.filter((file) => !changedFiles.includes(file)).length;
-  const { args, tests } = buildTouchedCoverageArgs(sources, { maxWorkers });
-  const result = await runSpawnCommand(createLocalVitestCommand(args), {
-    PHAROS_V9_RESOURCE_LANE: "0", PHAROS_CRITICAL_COVERAGE_FILTER: "1",
-  });
-  if (result.error) throw result.error;
-  const scope = `${sources.length} touched critical source(s), ${viaTests} only through a changed test; ${tests.length} importing test file(s)`;
-  if (result.status !== 0) {
-    process.exitCode = result.status;
-    return report(`${scope}: the tests failed, so nothing was measured.`);
+  const baseSha = execFileSync("git", ["rev-parse", "--verify", "--end-of-options", `${compareRef}^{commit}`], { encoding: "utf8" }).trim();
+  const baseOwnership = deriveBaseCriticalOwnership(baseSha, changedFiles);
+  const sources = selectChangedCriticalSources(changedFiles, baseOwnership);
+  if (!sources.length) return report("No touched critical source or owning test; nothing measured.");
+
+  // Never switch the checkout under test. The disposable base uses its own
+  // lockfile, generated inputs and Vitest config, including history-only inputs.
+  const base = mkdtempSync(join(tmpdir(), "critical-base-"));
+  try {
+    execFileSync("git", ["clone", "--quiet", "--shared", "--no-checkout", process.cwd(), base]);
+    execFileSync("git", ["checkout", "--quiet", "--detach", baseSha], { cwd: base });
+    const plan = buildTouchedCoverageArgs(sources, {
+      maxWorkers, baseOwnership,
+      onBoth: (file) => existsSync(file) && existsSync(resolve(base, relative(process.cwd(), file))),
+    });
+    if (plan.excluded.length) report(`No paired measurement for one-sided sources or tests: ${plan.excluded.join(", ")}`);
+    if (!plan.tests.length) return report("No common owning suites; coverage comparison unavailable.");
+
+    report(`Measuring ${plan.files.length} touched critical sources with the same ${plan.tests.length} suites at ${baseSha} and HEAD.`);
+    // Keep local npm prepare from bootstrapping twice or installing developer hooks.
+    execFileSync("npm", ["ci", "--prefer-offline"], { cwd: base, stdio: "inherit", env: { ...process.env, CI: "true" } });
+    execFileSync("npm", ["run", "bootstrap:generated:all"], { cwd: base, stdio: "inherit" });
+    const measure = (cwd: string) => {
+      const result = resolve(cwd, ".tmp/critical-coverage/touched.json");
+      rmSync(result, { force: true });
+      const { args } = createLocalVitestCommand([...plan.args, "--reporter=default", "--reporter=json",
+        `--outputFile.json=${result}`, "--coverage.reporter=lcovonly"]);
+      execFileSync(process.execPath, ["node_modules/vitest/vitest.mjs", ...args], {
+        cwd, stdio: "inherit", env: { ...process.env, PHAROS_V9_RESOURCE_LANE: "0", PHAROS_CRITICAL_COVERAGE_FILTER: "1" },
+      });
+      readCriticalCoverageReport(result, plan.tests, plan.files, cwd);
+    };
+    measure(base);
+    const baseLcov = readFileSync(join(base, "coverage/lcov.info"), "utf8");
+    measure(process.cwd());
+    runCriticalCoverageCheck({
+      baseLcov,
+      env: { ...process.env, CRITICAL_COVERAGE_COMPARE_REF: baseSha, CRITICAL_COVERAGE_CHANGED_FILES: plan.files.join("\n") },
+      exit: ((code) => { process.exitCode = Number(code ?? 0); }) as typeof process.exit,
+    });
+    report(`Paired critical coverage ${process.exitCode ? "failed" : "passed"} (${Math.round((Date.now() - startedAt) / 1000)} s).`);
+  } catch (error) {
+    report("Paired critical coverage unavailable: base setup, suite execution or report validation failed.");
+    throw error;
+  } finally {
+    rmSync(base, { recursive: true, force: true });
   }
-  runCriticalCoverageCheck({
-    env: { ...process.env, CRITICAL_COVERAGE_CHANGED_FILES: changedFiles.join("\n") },
-    exit: ((code) => { process.exitCode = Number(code ?? 0); }) as typeof process.exit,
-  });
-  report(`${scope}: ${process.exitCode ? "BELOW a floor with importing tests alone; weekly also counts indirect tests" : "all at or above their floors"} (${Math.round((Date.now() - startedAt) / 1000)} s).`);
 }
 
 async function main() {

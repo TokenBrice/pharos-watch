@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
@@ -75,18 +76,18 @@ describe("Exposure mode", () => {
       await vi.dynamicImportSettled();
     });
     fireEvent.click(await screen.findByRole("button", { name: /^Exposure$/ }));
-    expect(screen.getByRole("button", { name: /^Explore$/ })).toBeTruthy();
-    expect(screen.getByRole("figure", { name: /Dependency graph showing/ })).toBeTruthy();
+    expectRole("button", { name: /^Explore$/ });
+    expectRole("figure", { name: /Dependency graph showing/ });
     const pickerGroup = screen.getByRole("group", { name: "Add upstream coin" });
     expect(pickerGroup).toBeTruthy();
-    expect(screen.getByText("Choose one or more upstream coins to trace exposure")).toBeTruthy();
-    expect(screen.queryByText(/No mapped downstream exposure found/)).toBeNull();
+    expectText("Choose one or more upstream coins to trace exposure");
+    expectNoText(/No mapped downstream exposure found/);
     fireEvent.click(within(pickerGroup).getByRole("button", { name: /Add stablecoin/i }));
     fireEvent.change(within(pickerGroup).getByRole("combobox", { name: "Search coins" }), { target: { value: "unknown" } });
     fireEvent.click(within(pickerGroup).getByRole("option", { name: /unknown/i }));
     fireEvent.click(screen.getByRole("button", { name: "Trace exposure" }));
-    expect(screen.getByText(/No mapped downstream exposure found/)).toBeTruthy();
-    expect(screen.queryByText("Choose one or more upstream coins to trace exposure")).toBeNull();
+    expectText(/No mapped downstream exposure found/);
+    expectNoText("Choose one or more upstream coins to trace exposure");
   });
   it("round-trips repeated roots and resets only owned URL keys", () => {
     const search = "?focus=a&type=wrapper&limit=20&trace=b&campaign=keep";
@@ -133,7 +134,7 @@ describe("Exposure mode", () => {
       return <><button onClick={() => workspace.addRoot("known")}>Pick root</button><DependencyExposureWorkspace workspace={workspace} options={[]}>{workspace.modeControls}</DependencyExposureWorkspace></>;
     }
     render(<Harness data={publication()} />);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expectNoRole("dialog");
     const opener = screen.getByRole("button", { name: "Pick root" });
     opener.focus();
     fireEvent.click(opener);
@@ -157,7 +158,7 @@ describe("Exposure mode", () => {
     }
     render(<Harness data={publication()} />);
     expect(screen.getByRole("status").textContent).toContain("garbage");
-    expect(screen.getByText("Choose one or more upstream coins to trace exposure")).toBeTruthy();
-    expect(screen.queryByText(/\$0\.00/)).toBeNull();
+    expectText("Choose one or more upstream coins to trace exposure");
+    expectNoText(/\$0\.00/);
   });
 });

@@ -16,7 +16,7 @@ import {
 } from "../../lib/safety-score-v9/supply-attribution-source-contract";
 import {
   parseSafetyScoreV9SupplyAttributionGeneration,
-  SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY,
+  SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY as GENERATION_KEY,
 } from "../../lib/safety-score-v9/supply-attribution-generation";
 import type { SupplyAttributionAttemptDiagnostic } from "@shared/types/safety-score-v9-supply-attribution";
 import type { LaneScreeningDescriptor } from "../sync-v9-lane-admin-events";
@@ -127,7 +127,7 @@ function seedSource(sqlite: DatabaseSync, source: SafetyScoreV9SupplyAttribution
 
 function storedGeneration(sqlite: DatabaseSync) {
   return parseSafetyScoreV9SupplyAttributionGeneration(sqlite.prepare("SELECT value FROM cache WHERE key=?")
-    .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY)?.value);
+    .get(GENERATION_KEY)?.value);
 }
 
 async function useActualCapture() {
@@ -339,7 +339,7 @@ describe("syncSafetyScoreV9SupplyAttribution", () => {
     // Admission must not overwrite even a malformed prior cache while idle.
     const retained = "retained-generation-bytes";
     sqlite.prepare("INSERT INTO cache(key,value,updated_at) VALUES (?,?,?)")
-      .run(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY, retained, source.clockSec);
+      .run(GENERATION_KEY, retained, source.clockSec);
     vi.setSystemTime(Date.parse(time));
     const result = await syncSafetyScoreV9SupplyAttribution(db, new Map());
     expect(result.status).toBe("skipped_neutral");
@@ -349,7 +349,7 @@ describe("syncSafetyScoreV9SupplyAttribution", () => {
     });
     expect(mocks.capture).not.toHaveBeenCalled();
     expect(sqlite.prepare("SELECT value FROM cache WHERE key=?")
-      .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY)?.value).toBe(retained);
+      .get(GENERATION_KEY)?.value).toBe(retained);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal").get())
       .toEqual({ count: 0 });
   });
@@ -485,7 +485,7 @@ describe("syncSafetyScoreV9SupplyAttribution", () => {
       return emptyCapture(due);
     });
     if (kind === "failed-write") sqlite.exec(`CREATE TRIGGER failed_generation BEFORE INSERT ON cache
-        WHEN NEW.key='${SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY}' BEGIN SELECT RAISE(ABORT,'generation write failed'); END`);
+        WHEN NEW.key='${GENERATION_KEY}' BEGIN SELECT RAISE(ABORT,'generation write failed'); END`);
     if (kind === "thrown" || kind === "failed-write") {
       await expect(syncSafetyScoreV9SupplyAttribution(db, new Map(), undefined, window)).rejects.toThrow();
     } else {
@@ -979,7 +979,7 @@ describe("V9 supply attribution shadow census lane", () => {
     // attribution generation that same run publishes, bound to this input.
     // node:sqlite rows are untyped; the cache insert above fixes the shape.
     const generationRow = sqlite.prepare("SELECT value FROM cache WHERE key=?")
-      .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY) as { value: string } | undefined;
+      .get(GENERATION_KEY) as { value: string } | undefined;
     const published = parseSafetyScoreV9SupplyAttributionGeneration(generationRow?.value);
     expect(published.deploymentSupplyCensusById).toEqual({ "shadow-fixture": packet });
     expect(published.deploymentSupplyCensusBinding).toEqual({
@@ -1105,7 +1105,7 @@ describe("V9 supply attribution shadow census lane", () => {
 
     // The generation this run published is the one the consumer reads.
     const row = sqlite.prepare("SELECT value FROM cache WHERE key = ?")
-      .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY) as { value: string } | undefined;
+      .get(GENERATION_KEY) as { value: string } | undefined;
     expect(row).toBeDefined();
     const published = parseSafetyScoreV9SupplyAttributionGeneration(row!.value);
     expect(published.generationId).toBe(JSON.parse(outcome.value.metadata ?? "{}").generationId);
@@ -1168,7 +1168,7 @@ describe("V9 supply attribution shadow census lane", () => {
     expect(metadata).toMatchObject({ stage: "published", captureControlStatus: "invalid" });
     const generationRow = sqlite
       .prepare("SELECT value FROM cache WHERE key = ?")
-      .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY) as
+      .get(GENERATION_KEY) as
         | { value: string }
         | undefined;
     expect(generationRow).toBeDefined();

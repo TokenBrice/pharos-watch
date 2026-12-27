@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { cleanupFrontendTest } from "@/test-utils/frontend";
+import { expectText, cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, expect, it, vi } from "vitest";
 import { KeyPickupClient } from "./key-pickup-client";
 
@@ -33,6 +33,6 @@ it("submits only the code, handles throttling and unknown outcomes, and reveals 
   expect(await screen.findByText(/could not confirm whether this pickup completed/i)).toBeTruthy();
   fireEvent.click(submit);
   expect(await screen.findByText(token, { exact: true })).toBeTruthy();
-  expect(screen.getByText(/250,000 requests\/month/)).toBeTruthy();
+  expectText(/250,000 requests\/month/);
   fireEvent.click(screen.getByRole("button", { name: "I saved this key" }));
 });

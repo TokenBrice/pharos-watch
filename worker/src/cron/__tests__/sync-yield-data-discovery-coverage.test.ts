@@ -38,14 +38,14 @@ import {
   cooldownHealth,
   lendingCandidate,
   supplementalCandidate,
-  supplementalFamilyCacheRow,
+  supplementalFamilyCacheRow as familyRow,
   healthyRiskFreeRateCacheRow,
 } from "./yield-cache.test-support";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
-import { getYieldSupplementalFamilyCacheKey } from "../yield-sync/cache";
+import { getYieldSupplementalFamilyCacheKey as familyKey } from "../yield-sync/cache";
 import { loadYieldSyncState } from "../yield-sync/state";
 import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../yield-sync/family-registry";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import * as yieldHelpersModule from "../yield-helpers";
 import * as evmRpcModule from "../../lib/evm-rpc";
@@ -87,8 +87,7 @@ const mockSdaiYieldPool = () => mockFetch([
   },
 ]);
 
-const sqliteFixtures = createLatestSchemaFixtureTracker();
-afterEach(() => sqliteFixtures.closeAll());
+const sqliteFixtures = setupSqliteFixtures(afterEach);
 
 function offline() {
   breakersOpen();
@@ -160,15 +159,15 @@ describe("syncYieldData", () => {
     const freshCandidate = supplementalCandidate("protocol-api:morpho:fixture", nowSec);
 
     readCaches({
-      [getYieldSupplementalFamilyCacheKey("morpho")]: supplementalFamilyCacheRow([freshCandidate], nowSec),
-      [getYieldSupplementalFamilyCacheKey("pendle")]: supplementalFamilyCacheRow([], nowSec),
-      [getYieldSupplementalFamilyCacheKey("yearnKong")]: supplementalFamilyCacheRow(
+      [familyKey("morpho")]: familyRow([freshCandidate], nowSec),
+      [familyKey("pendle")]: familyRow([], nowSec),
+      [familyKey("yearnKong")]: familyRow(
         [supplementalCandidate("protocol-api:yearn:fixture", nowSec - 13 * 3600)],
         nowSec - 13 * 3600,
       ),
-      [getYieldSupplementalFamilyCacheKey("compoundV3")]: supplementalFamilyCacheRow([], nowSec),
-      [getYieldSupplementalFamilyCacheKey("aaveV3")]: supplementalFamilyCacheRow([], nowSec),
-      [getYieldSupplementalFamilyCacheKey("roycoDawn")]: supplementalFamilyCacheRow([], nowSec),
+      [familyKey("compoundV3")]: familyRow([], nowSec),
+      [familyKey("aaveV3")]: familyRow([], nowSec),
+      [familyKey("roycoDawn")]: familyRow([], nowSec),
     });
     breakersOpen();
 
@@ -189,8 +188,8 @@ describe("syncYieldData", () => {
     const nowSec = nowSecs();
     const emptyFamilyCaches = Object.fromEntries(
       SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => [
-        getYieldSupplementalFamilyCacheKey(family),
-        supplementalFamilyCacheRow([], nowSec),
+        familyKey(family),
+        familyRow([], nowSec),
       ]),
     );
     readCaches(emptyFamilyCaches);
@@ -222,7 +221,7 @@ describe("syncYieldData", () => {
       // resolve falls back to the hardcoded USD constant (ageSeconds null) and
       // every candidate is a stale-benchmark NR row.
       risk_free_rate: retainedUsdBenchmark(nowSec),
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([lendingCandidate("sDAI", 2.23864, "vault-sdai-prime", 25_000_000, "protocol-api:morpho-vault:ethereum:0xsdai",
+      "yield:supplemental-sources:v1:morpho": familyRow([lendingCandidate("sDAI", 2.23864, "vault-sdai-prime", 25_000_000, "protocol-api:morpho-vault:ethereum:0xsdai",
           "Morpho: sDAI Prime", nowSec)], nowSec),
       stablecoins: cacheRow([{ id: "100", circulating: { peggedUSD: 5_000_000_000 } }], nowSec),
     });
@@ -278,7 +277,7 @@ describe("syncYieldData", () => {
     const nowSec = nowSecs();
 
     readCaches({
-      "yield:supplemental-sources:v1:aaveV3": supplementalFamilyCacheRow([lendingCandidate("USDC", 3.2, null, null, "aave-v3-onchain:ethereum:0xusdc",
+      "yield:supplemental-sources:v1:aaveV3": familyRow([lendingCandidate("USDC", 3.2, null, null, "aave-v3-onchain:ethereum:0xusdc",
           "Aave v3 (ethereum)", nowSec)], nowSec),
     });
     offline();
@@ -323,7 +322,7 @@ describe("syncYieldData", () => {
         makeDlYieldPool({ pool: "pool-lusd-deposit", symbol: "LUSD" }),
         makeDlYieldPool({ pool: "pool-u-venus", chain: "BSC", project: "venus-core-pool", symbol: "U", tvlUsd: 150_000 }),
       ], now),
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([
+      "yield:supplemental-sources:v1:morpho": familyRow([
         lendingCandidate("USDC", 4.1, "vault-usdc-small", 150_000, key, "Morpho: USDC Small", now),
       ], now),
     });
@@ -841,6 +840,22 @@ describe("syncYieldData", () => {
   beforeEach(resetSyncYieldDataTest);
   afterEach(cleanupSyncYieldDataTest);
   afterEach(() => vi.mocked(yieldHelpersModule.computeApyFromPrice).mockReset().mockReturnValue(4));
+  const zeroApyPool = () => makeDlYieldPool({ pool: "pool-sdai-zero", tvlUsd: 500_000_000, apy: 0, apyBase: 0, apyMean30d: 0 });
+  const sdaiPriceTables = (nowSec: number, latestQuoteAt: number) => [
+    {
+      match: "yield-sync:price-latest",
+      matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 38 * 86400, nowSec],
+      rows: [],
+      first: { price: 1.05, price_observed_at: latestQuoteAt },
+    },
+    {
+      match: "yield-sync:price-anchor",
+      matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 45 * 86400, latestQuoteAt - 7 * 86400],
+      rows: [],
+      first: { price: 1.01, price_observed_at: nowSec - 30 * 86400 },
+    },
+  ];
+
   it("tries price-derived as additional source when DL returns 0% APY for navToken", async () => {
     // sDAI (navToken: true) gets a DL pool with 0% APY.
     // The resolve logic should also try price-derived and pick the non-zero source.
@@ -848,25 +863,12 @@ describe("syncYieldData", () => {
     const latestQuoteAt = nowSec - 3600;
     const db = makeYieldHistoryDb([], {
       createDb: yieldMockD1,
-      additionalTables: [
-        {
-          match: "yield-sync:price-latest",
-          matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 38 * 86400, nowSec],
-          rows: [],
-          first: { price: 1.05, price_observed_at: latestQuoteAt },
-        },
-        {
-          match: "yield-sync:price-anchor",
-          matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 45 * 86400, latestQuoteAt - 7 * 86400],
-          rows: [],
-          first: { price: 1.01, price_observed_at: nowSec - 30 * 86400 },
-        },
-      ],
+      additionalTables: sdaiPriceTables(nowSec, latestQuoteAt),
     });
 
     readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai-zero", tvlUsd: 500_000_000, apy: 0, apyBase: 0, apyMean30d: 0 }),
+        zeroApyPool(),
       ], nowSecs()),
       // Scoring evidence: bounded USD benchmark freshness requires both a
       // current fetch timestamp and a parseable observation date.
@@ -959,24 +961,13 @@ describe("syncYieldData", () => {
             exchange_rate: 1.0,
           }],
         },
-        {
-          match: "yield-sync:price-latest",
-          matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 38 * 86400, nowSec],
-          rows: [],
-          first: { price: 1.05, price_observed_at: latestQuoteAt },
-        },
-        {
-          match: "yield-sync:price-anchor",
-          matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 45 * 86400, latestQuoteAt - 7 * 86400],
-          rows: [],
-          first: { price: 1.01, price_observed_at: nowSec - 30 * 86400 },
-        },
+        ...sdaiPriceTables(nowSec, latestQuoteAt),
       ],
     });
 
     readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai-zero", tvlUsd: 500_000_000, apy: 0, apyBase: 0, apyMean30d: 0 }),
+        zeroApyPool(),
       ], nowSec),
     });
     offline();

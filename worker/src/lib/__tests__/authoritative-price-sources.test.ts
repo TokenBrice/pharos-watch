@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   asset,
   fetchEvmBlockNumberMock,
-  fetchEvmCallHexAtBlockMock,
+  fetchEvmCallHexAtBlockMock as callAtBlockMock,
   fetchLiveOverrides,
   freshParent,
   makeCircuitCacheRow,
@@ -27,7 +27,7 @@ vi.mock("../authoritative-price-sources/kava-pricefeed", async (importOriginal) 
 import {
   AUTHORITATIVE_LIVE_CANDIDATE_TIMEOUT_MS,
   type AuthoritativeLivePriceCandidate,
-  createAuthoritativeLivePriceOverrideStats,
+  createAuthoritativeLivePriceOverrideStats as createStats,
   prioritizeAuthoritativeLivePriceCandidates,
 } from "../authoritative-price-sources";
 import { m0ExtensionProvider } from "../authoritative-price-sources/m0-extension";
@@ -95,7 +95,7 @@ const abortableHang = (_chain: string, _to: string, _data: string, _block: numbe
   });
 
 function hangEvmCallsUntilAbort(): void {
-  fetchEvmCallHexAtBlockMock.mockImplementation(abortableHang);
+  callAtBlockMock.mockImplementation(abortableHang);
 }
 
 function spyAbortTimeout() {
@@ -117,19 +117,19 @@ describe("authoritative-price-sources", () => {
   });
 
   it("does not enqueue a missing-only STBT fallback over a usable incumbent price", async () => {
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const overrides = await fetchLiveOverrides([freshParent("stbt-matrixdock", 0.99, "coingecko", { nowSec: nowSec() })], { stats });
     expect(overrides.size).toBe(0);
     expect(stats).toMatchObject({ candidateCount: 0, attemptedCount: 0, assetAttempts: [] });
-    expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
+    expect(callAtBlockMock).not.toHaveBeenCalled();
   });
 
   it("enqueues a missing-only STBT fallback when a numeric incumbent lacks publishable provenance", async () => {
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const db = emptyCircuitDb(CIRCUIT_SOURCE.STBT_CURVE_POOL);
     const addressWord = (address: string) => `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
     const uintWord = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}`;
-    fetchEvmCallHexAtBlockMock
+    callAtBlockMock
       .mockResolvedValueOnce(addressWord("0x530824da86689c9c17cdc2871ff29b058345b44a"))
       .mockResolvedValueOnce(addressWord("0x6c3f90f043a72fa612cbac8115ee7e52bde6e490"))
       .mockResolvedValueOnce(uintWord(22_000n * 10n ** 18n))
@@ -151,7 +151,7 @@ describe("authoritative-price-sources", () => {
   it("still records thrown STBT pool requests as circuit failures", async () => {
     fetchEvmBlockNumberMock.mockRejectedValue(new Error("rpc down"));
     const db = emptyCircuitDb(CIRCUIT_SOURCE.STBT_CURVE_POOL);
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const overrides = await fetchLiveOverrides([
       unpricedChild("stbt-matrixdock"),
       freshParent("usdc-circle", 1, "coingecko", { nowSec: nowSec() }),
@@ -163,8 +163,8 @@ describe("authoritative-price-sources", () => {
   });
 
   it("excludes frozen assets before authoritative candidate accounting and still processes active assets", async () => {
-    fetchEvmCallHexAtBlockMock.mockResolvedValue(QUOTE_HEX);
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    callAtBlockMock.mockResolvedValue(QUOTE_HEX);
+    const stats = createStats();
     const overrides = await fetchLiveOverrides([
       asset("usx-dforce", { circulating: { peggedUSD: 1_000_000 } }),
       asset("cusd-cap", { circulating: { peggedUSD: 114_000_000 } }),
@@ -178,23 +178,23 @@ describe("authoritative-price-sources", () => {
       skippedCircuitOpen: 0, skippedBudget: 0, timedOut: false,
     });
     expect(stats.assetAttempts).toEqual([expect.objectContaining({ assetId: "cusd-cap", state: "attempted", result: "resolved" })]);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
+    expect(callAtBlockMock).toHaveBeenCalledTimes(1);
+    expect(callAtBlockMock).toHaveBeenCalledWith(
       "ethereum", "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc", expect.stringMatching(/^0xb7c4a6bf/), "latest", expect.any(Object),
     );
   });
 
   it("returns a live cUSD override from the authoritative redemption quote", async () => {
-    fetchEvmCallHexAtBlockMock.mockResolvedValue(QUOTE_HEX);
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    callAtBlockMock.mockResolvedValue(QUOTE_HEX);
+    const stats = createStats();
     const overrides = await fetchLiveOverrides([
       asset("cusd-cap", { circulating: { peggedUSD: 114_000_000 } }),
       asset("usdt-tether", { circulating: { peggedUSD: 100_000_000_000 } }),
       freshParent("usdc-circle", 1, "coingecko+pyth"),
     ], { stats });
 
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
+    expect(callAtBlockMock).toHaveBeenCalledTimes(1);
+    expect(callAtBlockMock).toHaveBeenCalledWith(
       "ethereum", "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc", expect.stringMatching(/^0xb7c4a6bf/), "latest",
       expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"] }),
     );
@@ -208,11 +208,11 @@ describe("authoritative-price-sources", () => {
 
   it("skips live RPC protocol-redeem overrides while the grouped circuit is open", async () => {
     const db = makeOpenProtocolRedeemCircuitDb(nowSec());
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const overrides = await fetchLiveOverrides([asset("cusd-cap", { circulating: { peggedUSD: 114_000_000 } })], { db, stats });
 
     expect(overrides.size).toBe(0);
-    expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
+    expect(callAtBlockMock).not.toHaveBeenCalled();
     expect(stats).toMatchObject({ candidateCount: 1, attemptedCount: 0, skippedCircuitOpen: 1 });
     expect(stats.assetAttempts).toEqual([expect.objectContaining({
       assetId: "cusd-cap", state: "skipped", skipReason: "circuit-open", rejectionClass: "blocked",
@@ -221,14 +221,14 @@ describe("authoritative-price-sources", () => {
 
   it("reuses an open grouped circuit decision within one live override run", async () => {
     const db = makeOpenProtocolRedeemCircuitDb(nowSec());
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const overrides = await fetchLiveOverrides([
       asset("cusd-cap", { circulating: { peggedUSD: 114_000_000 } }),
       asset("iusd-infinifi", { circulating: { peggedUSD: 180_000_000 } }),
     ], { db, stats });
 
     expect(overrides.size).toBe(0);
-    expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
+    expect(callAtBlockMock).not.toHaveBeenCalled();
     expect(stats).toMatchObject({ candidateCount: 2, attemptedCount: 0, skippedCircuitOpen: 2 });
     const circuitReads = db.getHistory().filter(
       (entry) => entry.sql.includes("SELECT value, updated_at FROM cache WHERE key = ?")
@@ -239,12 +239,12 @@ describe("authoritative-price-sources", () => {
 
   it.each([true, false])("records one grouped outcome without starving later vaults (success=%s)", async (lastSucceeds) => {
     const now = nowSec();
-    fetchEvmCallHexAtBlockMock.mockImplementation(async (_chain, target) => {
+    callAtBlockMock.mockImplementation(async (_chain, target) => {
       if (lastSucceeds && target.toLowerCase() === "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d") return `0x${encodeUint256(10n ** 18n)}`;
       throw new Error("target unavailable");
     });
     const db = mockD1([makeCircuitCacheRow(CIRCUIT_SOURCE.PROTOCOL_REDEEM)], { assertMatchesUsed: true });
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const overrides = await fetchLiveOverrides([
       ...["usde-ethena", "usds-sky", "aid-gaib", "gho-aave"].map((id) => freshParent(id, 1, "protocol-redeem", { nowSec: now })),
       ...["susde-ethena", "susds-sky", "said-gaib", "sgho-aave"].map((id) => unpricedChild(id)),
@@ -260,19 +260,19 @@ describe("authoritative-price-sources", () => {
   it.each([
     [
       "records null live RPC protocol-redeem overrides as grouped circuit failures",
-      () => fetchEvmCallHexAtBlockMock.mockResolvedValue(null),
+      () => callAtBlockMock.mockResolvedValue(null),
       () => [asset("cusd-cap", { circulating: { peggedUSD: 114_000_000 } }), freshParent("usdc-circle", 1, "coingecko+pyth")],
       { candidateCount: 1, attemptedCount: 1, emptyCount: 1 },
     ],
     [
       "records thrown live RPC protocol-redeem overrides as grouped circuit failures",
-      () => fetchEvmCallHexAtBlockMock.mockRejectedValue(new Error("rpc down")),
+      () => callAtBlockMock.mockRejectedValue(new Error("rpc down")),
       () => [asset("cusd-cap", { circulating: { peggedUSD: 114_000_000 } }), freshParent("usdc-circle", 1, "coingecko+pyth")],
       { candidateCount: 1, attemptedCount: 1, failedCount: 1 },
     ],
     [
       "records parent-derived live RPC nulls as grouped protocol-redeem failures",
-      () => fetchEvmCallHexAtBlockMock.mockResolvedValue(null),
+      () => callAtBlockMock.mockResolvedValue(null),
       () => [
         asset("susdc-spark", { circulating: { peggedUSD: 100_000_000 } }),
         freshParent("usdc-circle", 1, "protocol-redeem", { nowSec: nowSec(), priceConfidence: "single-source", priceObservedAtMode: "local_fetch" }),
@@ -283,7 +283,7 @@ describe("authoritative-price-sources", () => {
     setupMock();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const db = emptyCircuitDb(CIRCUIT_SOURCE.PROTOCOL_REDEEM);
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const overrides = await fetchLiveOverrides(makeAssets(), { db, stats });
 
     expect(overrides.size).toBe(0);
@@ -301,7 +301,7 @@ describe("authoritative-price-sources", () => {
         : { price: 0.66, source: "kava-pricefeed", confidence: "high", observedAt: nowSec() },
     );
     const db = emptyCircuitDb(CIRCUIT_SOURCE.KAVA_PRICEFEED);
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const overrides = await fetchLiveOverrides([unpricedChild("usdx-kava")], { db, stats });
 
     if (mode === "no-quote") {
@@ -375,7 +375,7 @@ describe("authoritative-price-sources", () => {
 
   it("stops live RPC protocol-redeem overrides when the wall-clock budget expires", async () => {
     hangEvmCallsUntilAbort();
-    const stats = createAuthoritativeLivePriceOverrideStats(1);
+    const stats = createStats(1);
     const overrides = await fetchLiveOverrides(
       [asset("cusd-cap", { circulating: { peggedUSD: 114_000_000 } }), freshParent("usdc-circle", 1, "coingecko+pyth")],
       { wallClockBudgetMs: 1, stats },
@@ -393,7 +393,7 @@ describe("authoritative-price-sources", () => {
     spyAbortTimeout();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     hangEvmCallsUntilAbort();
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     let settled = false;
     const run = fetchLiveOverrides([
       unpricedChild("cusd-cap"), unpricedChild("iusd-infinifi"), unpricedChild("susdc-spark"),
@@ -417,8 +417,8 @@ describe("authoritative-price-sources", () => {
   async function runTimeoutThenIusd(parentSource: string) {
     vi.useFakeTimers();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    fetchEvmCallHexAtBlockMock.mockImplementationOnce(abortableHang).mockResolvedValueOnce(IUSD_QUOTE_HEX);
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    callAtBlockMock.mockImplementationOnce(abortableHang).mockResolvedValueOnce(IUSD_QUOTE_HEX);
+    const stats = createStats();
     const runPromise = fetchLiveOverrides([
       unpricedChild("cusd-cap", { circulating: { peggedUSD: 114_000_000 } }),
       unpricedChild("iusd-infinifi", { circulating: { peggedUSD: 180_000_000 } }),
@@ -449,7 +449,7 @@ describe("authoritative-price-sources", () => {
         updatedAt: now,
       }),
     ], { assertMatchesUsed: true });
-    const stats = createAuthoritativeLivePriceOverrideStats(5);
+    const stats = createStats(5);
     const overrides = await fetchLiveOverrides([
       unpricedChild("cusd-cap"), unpricedChild("iusd-infinifi"),
       freshParent("usdc-circle", 1, "protocol-redeem", { nowSec: now }),
@@ -470,7 +470,7 @@ describe("authoritative-price-sources", () => {
     vi.useFakeTimers();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     hangEvmCallsUntilAbort();
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const run = fetchLiveOverrides([
       unpricedChild("cusd-cap"), unpricedChild("iusd-infinifi"), unpricedChild("susdc-spark"),
       unpricedChild("steakusdc-steakhouse"), unpricedChild("bbqusdc-steakhouse"),
@@ -521,7 +521,7 @@ describe("authoritative-price-sources", () => {
 
     const lanesGate = gatedRoute();
     gateKavaOn(lanesGate.call);
-    const lanesStats = createAuthoritativeLivePriceOverrideStats();
+    const lanesStats = createStats();
     const lanesRun = fetchLiveOverrides(assets, { stats: lanesStats });
     await vi.advanceTimersByTimeAsync(5_001);
     expect(lanesStats.attemptedCount).toBe(5);
@@ -530,7 +530,7 @@ describe("authoritative-price-sources", () => {
 
     const serialGate = gatedRoute();
     gateKavaOn(serialGate.call);
-    const serialStats = createAuthoritativeLivePriceOverrideStats();
+    const serialStats = createStats();
     const serialRun = fetchLiveOverrides(assets, { stats: serialStats, maxConcurrency: 1 });
     await vi.advanceTimersByTimeAsync(4_000);
     serialGate.release();
@@ -552,7 +552,7 @@ describe("authoritative-price-sources", () => {
       metadata: { inheritedFrom: "musd-metamask", parentReplaySafe: true },
     });
     hangEvmCallsUntilAbort();
-    const stats = createAuthoritativeLivePriceOverrideStats();
+    const stats = createStats();
     const run = fetchLiveOverrides([
       unpricedChild("wm-m0"),
       unpricedChild("cusd-cap", { circulating: { peggedUSD: 114_000_000 } }),

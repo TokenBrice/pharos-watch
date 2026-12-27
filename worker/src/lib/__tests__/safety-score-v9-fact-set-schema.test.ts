@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { createV9PublicationAssetCompactor, createV9PublicationResearchHashRebinder, safeParseV9AssetFactsV3 } from "@shared/lib/safety-score-v9/compile";
 import { RejectionSchema, SafetyScoreV9FactSetExtensionV2Schema } from "../safety-score-v9/fact-set-schema";
-import { makeV9Extension, makeV9FixedInput, makeV9ThreeAssetFixedInput, makeV9TwoAssetFixedInput, v9Status } from "../../test-helpers/v9-fixed-input";
+import { makeV9Extension, makeV9FixedInput, makeV9ThreeAssetFixedInput, makeV9TwoAssetFixedInput, v9ExitRouteObservation, v9Status } from "../../test-helpers/v9-fixed-input";
 import { assertSafetyScoreV9ExactExtensionAssets } from "../safety-score-v9/fact-set-boundary";
 import { createSafetyScoreV9BaselineExtensionSource, type V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
 import {
   compileSafetyScoreV9FactSetFromExtensionSource,
-  compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
+  compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension as compileIsolated,
   materializeSafetyScoreV9FactSetExtension
 } from "../safety-score-v9/fact-set";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
@@ -118,6 +118,12 @@ describe("Safety Score V9 fact-set refinement rejections", () => {
     }];
     expect(() => SafetyScoreV9FactSetExtensionV2Schema.parse(extension))
       .toThrow(`Research evidence ${label} cannot be later than the extension clock`);
+  });
+
+  it("requires a reason for a rejected retained route", () => {
+    const extension = makeV9Extension();
+    extension.assets[0]!.retainedRoutes = [{ lane: "dex", observation: v9ExitRouteObservation(), disposition: "rejected", rejection: null }];
+    expect(() => SafetyScoreV9FactSetExtensionV2Schema.parse(extension)).toThrow("Rejected routes require rejection metadata");
   });
 
   it("rejects a supported mechanism exit that states no quality", () => {
@@ -231,7 +237,7 @@ describe("per-asset extension compilation", () => {
     const { fixedInput, source } = fixture();
     const failures = retry ? new Map([["gamma", "fixture evaluation failure"]]) : undefined;
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: [...source.assets()] });
-    const full = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension, failures);
+    const full = compileIsolated(fixedInput, extension, failures);
     let traversals = 0;
     const streamed = compileSafetyScoreV9FactSetFromExtensionSource(fixedInput, {
       ...source, *assets() { traversals++; yield* source.assets(); },
@@ -260,7 +266,7 @@ describe("per-asset extension compilation", () => {
     const fixedInput = normalizeSafetyScoreV9CompilerInput(makeV9FixedInput({ assetId: "lusd-liquity", clockSec: 1_784_225_942 }));
     const source = createSafetyScoreV9BaselineExtensionSource(fixedInput);
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: [...source.assets()] });
-    const full = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension);
+    const full = compileIsolated(fixedInput, extension);
     const streamed = compileSafetyScoreV9FactSetFromExtensionSource(fixedInput, source);
     expect(full.factSet.sourceFingerprints.shockCoverage).toBeDefined();
     expect(stableJsonStringifyV1(streamed.factSet)).toBe(stableJsonStringifyV1(full.factSet));
@@ -271,7 +277,7 @@ describe("per-asset extension compilation", () => {
     const rows = [...source.assets()];
     rows[0] = { ...rows[0]!, launchedAtSec: -1 };
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: rows });
-    const full = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension);
+    const full = compileIsolated(fixedInput, extension);
     const streamed = compileSafetyScoreV9FactSetFromExtensionSource(fixedInput, { ...source, *assets() { yield* rows; } });
     expect(streamed.quarantines).toEqual(full.quarantines);
     expect(streamed.quarantines).toEqual([expect.objectContaining({ assetId: "alpha", code: "fact-validation-failed" })]);
@@ -295,7 +301,7 @@ describe("per-asset extension compilation", () => {
   it("rebinds only admitted research evidence while preserving compact getters and other sources", () => {
     const { fixedInput, source } = fixture();
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: [...source.assets()] });
-    const { factSet } = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension);
+    const { factSet } = compileIsolated(fixedInput, extension);
     const previousHash = factSet.sourceFingerprints.researchOverlays!.payloadSha256;
     const finalHash = "f".repeat(64);
     const input = JSON.parse(stableJsonStringifyV1(factSet.assets[0])) as V9AssetFactsV3;
@@ -331,7 +337,7 @@ describe("per-asset extension compilation", () => {
   ])("rejects a pending hash on unmatched evidence $evidenceId without poisoning the cache", (unmatched) => {
     const { fixedInput, source } = fixture();
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: [...source.assets()] });
-    const { factSet } = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension);
+    const { factSet } = compileIsolated(fixedInput, extension);
     const previousHash = factSet.sourceFingerprints.researchOverlays!.payloadSha256;
     const input = JSON.parse(stableJsonStringifyV1(factSet.assets[0])) as V9AssetFactsV3;
     const research = input.evidence.find((reference) => reference.sourceId === "safety-score-v9-research-overlay")!;

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoRole, expectRole } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,7 +34,7 @@ function select(name: string) {
   });
 }
 
-const expectNoScorecard = () => expect(screen.queryByRole("link", { name: "Open dated scorecard" })).toBeNull();
+const expectNoScorecard = () => expectNoRole("link", { name: "Open dated scorecard" });
 const expectCreationError = () => expect(screen.getByRole("alert").textContent).toContain("Could not create a dated scorecard");
 const enableTurnstile = () => vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
 const shareDated = () => select("Share dated scorecard");
@@ -191,7 +192,7 @@ describe("ShareButton", () => {
 
   it("offers no dated scorecard for a coin without a published grade", () => {
     render(<ShareButton stablecoinId="usdc-circle" datedScorecard={false} />);
-    expect(screen.queryByRole("button", { name: "Share dated scorecard" })).toBeNull();
+    expectNoRole("button", { name: "Share dated scorecard" });
     expect(button("Download PNG")).toBeTruthy();
   });
 
@@ -254,7 +255,7 @@ describe("ShareButton", () => {
     });
     await act(async () => { ready.resolve(); });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
     expectNoScorecard();
     expect(writeText).toHaveBeenCalledTimes(action === "supersede" ? 1 : 0);
   });
@@ -290,7 +291,7 @@ describe("ShareButton", () => {
     await shareDated();
     expect(screen.getByRole("textbox", { name: "Share link" })).toHaveProperty("value", links.url);
     expect(screen.getByRole("alert").textContent).toContain("Scorecard created");
-    expect(screen.getByRole("link", { name: "Download dated PNG" })).toBeTruthy();
+    expectRole("link", { name: "Download dated PNG" });
   });
 
   it.each(["cancel", "unmount"])("suppresses late dated-share results after %s", async (action) => {
@@ -307,7 +308,7 @@ describe("ShareButton", () => {
     expect(trackEvent).not.toHaveBeenCalled();
     expect(writeText).not.toHaveBeenCalled();
     expectNoScorecard();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
   });
 
   it("reports upstream admission failures instead of copying a live fallback", async () => {
@@ -359,7 +360,7 @@ describe("ShareButton", () => {
       }
     });
     await act(async () => { pendingWrite.reject(new Error("Late clipboard rejection")); });
-    expect(screen.queryByRole("alert")).toBeNull();
+    expectNoRole("alert");
     if (action === "supersede") {
       expect(button("Copied!")).toHaveProperty("disabled", false);
       expect(trackEvent).toHaveBeenCalledExactlyOnceWith("social_share", { action: "copy_link", outcome: "success", surface: "stablecoin" });
@@ -405,8 +406,8 @@ describe("ShareButton", () => {
     { label: "generic route", props: {} },
   ])("omits the live badge copy item for $label", ({ props }) => {
     render(<ShareButton {...props} />);
-    expect(screen.queryByRole("button", { name: "Copy live badge (Markdown)" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Copy live badge (HTML)" })).toBeNull();
+    expectNoRole("button", { name: "Copy live badge (Markdown)" });
+    expectNoRole("button", { name: "Copy live badge (HTML)" });
   });
 
   it("embeds live badges with style/theme toggles and manual-copy fallback", async () => {
@@ -414,7 +415,7 @@ describe("ShareButton", () => {
     render(<EmbedBadgeButton stablecoinId="usdc-circle" coinSymbol="USDC" />);
     const toggle = button("Embed live USDC Safety Score badge");
     fireEvent.click(toggle);
-    expect(screen.getByRole("dialog", { name: "Live USDC Safety Score badge" })).toBeTruthy();
+    expectRole("dialog", { name: "Live USDC Safety Score badge" });
     fireEvent.click(button("card"));
     fireEvent.click(button("light"));
     await select("Copy USDC badge Markdown");
@@ -428,7 +429,7 @@ describe("ShareButton", () => {
     } finally { document.execCommand = original; }
     expect(screen.getByRole("textbox", { name: "Live badge snippet" })).toHaveProperty("value", `<a href="${p}"><img src="${u}&amp;theme=light" alt="USDC Safety Score on Pharos" /></a>`);
     fireEvent.click(button("dark"));
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expectNoRole("textbox");
     await select("Copy USDC badge HTML");
     fireEvent.click(toggle);
     fireEvent.click(toggle);

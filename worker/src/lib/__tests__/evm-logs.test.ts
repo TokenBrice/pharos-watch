@@ -7,7 +7,7 @@ import {
   budgetExhausted,
   createRateLimiter,
   getEvmBlockNumber,
-  fetchEvmLogsForTopicWithCompleteness,
+  fetchEvmLogsForTopicWithCompleteness as fetchTopicLogs,
   readDataWord,
 } from "../evm-logs";
 import {
@@ -163,7 +163,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
       mockFetch([{ match: () => true, body: {
         status: "1", message: "OK", result: [{ ...valid, logIndex: "0x" }, ...rejectedLogs],
       } }]);
-      const result = await fetchEvmLogsForTopicWithCompleteness(
+      const result = await fetchTopicLogs(
         1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, createBudget(10),
       );
       expect(result).toMatchObject({ complete: !defect, logs: [valid], scannedToBlock: defect ? 0 : 100 });
@@ -178,7 +178,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
     mockFetch([{ match: () => true, body: "Server Error", status: 500 }]);
 
     const budget = createBudget(10);
-    const pending = fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget);
+    const pending = fetchTopicLogs(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget);
     await vi.runAllTimersAsync();
     const result = await pending;
 
@@ -190,7 +190,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
     mockFetch([{ match: () => true, body: { status: "0", message: "No records found", result: [] } }]);
 
     const budget = createBudget(10);
-    const result = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget);
+    const result = await fetchTopicLogs(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget);
 
     expect(result).toMatchObject({ complete: true, logs: [], scannedToBlock: 100 });
   });
@@ -199,7 +199,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
     mockFetch([{ match: () => true, body: { status: "0", message: "No records found", result: "rate limit exceeded" } }]);
 
     const budget = createBudget(10);
-    const result = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget);
+    const result = await fetchTopicLogs(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget);
 
     expect(result).toMatchObject({ complete: false, logs: [], scannedToBlock: -1 });
     expect(result.failureReason).toEqual(expect.any(String));
@@ -210,7 +210,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
     ["marks the scan incomplete at max recursion depth", () => createBudget(10), "max-recursion-depth", 9],
   ] as const)("%s", async (_title, makeBudget, failureReason, depth) => {
     const budget = makeBudget();
-    const result = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, depth, noopLimiter, budget);
+    const result = await fetchTopicLogs(1, "0x123", "0xabc", null, 0, 100, depth, noopLimiter, budget);
 
     expect(result).toMatchObject({
       complete: false,
@@ -241,7 +241,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
       range(100, 100, first),
       range(101, 101, second),
     ]);
-    const result = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 100, 101, 0, noopLimiter, createBudget(10));
+    const result = await fetchTopicLogs(1, "0x123", "0xabc", null, 100, 101, 0, noopLimiter, createBudget(10));
     expect(result).toMatchObject({ complete: true, scannedToBlock: 101, calls: 3 });
     expect(result.logs).toEqual([...first, ...second]);
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -268,7 +268,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
       range(51, 100, second),
     ], { requireMatch: true });
     const budget = createBudget(10);
-    const result = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget);
+    const result = await fetchTopicLogs(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget);
     expect(result).toEqual({
       logs: [...first, ...second], complete: true, scannedToBlock: 100,
       calls: 3, maxDepth: 1, failureReason: undefined,
@@ -280,7 +280,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
 
   it("does not advance past a capped unsplittable block", async () => {
     mockFetch([range(0, 0, cappedLogs)], { requireMatch: true });
-    const result = await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 0, 0, noopLimiter, createBudget(10));
+    const result = await fetchTopicLogs(1, "0x123", "0xabc", null, 0, 0, 0, noopLimiter, createBudget(10));
     expect(result).toEqual({
       logs: cappedLogs, complete: false, scannedToBlock: -1, calls: 1,
       maxDepth: 0, failureReason: "etherscan-result-cap-unsplittable",
@@ -294,7 +294,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
       range(0, 25, [], "NOTOK"),
     ], { requireMatch: true });
     const budget = createBudget(10);
-    expect(await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget)).toEqual({
+    expect(await fetchTopicLogs(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget)).toEqual({
       logs: [], complete: false, scannedToBlock: -1, calls: 3, maxDepth: 2, failureReason: "NOTOK",
     });
     expect(fetchSpy).toHaveBeenCalledTimes(3);
@@ -305,7 +305,7 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
     const first = [logAt(50)];
     const fetchSpy = mockFetch([range(0, 100, cappedLogs), range(0, 50, first)], { requireMatch: true });
     const budget = createBudget(2);
-    expect(await fetchEvmLogsForTopicWithCompleteness(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget)).toEqual({
+    expect(await fetchTopicLogs(1, "0x123", "0xabc", null, 0, 100, 0, noopLimiter, budget)).toEqual({
       logs: first, complete: false, scannedToBlock: 50, calls: 2, maxDepth: 1, failureReason: "budget-exhausted",
       rejectedLogs: [], validatedToBlock: undefined,
     });
@@ -319,10 +319,10 @@ describe("fetchEvmLogsForTopicWithCompleteness", () => {
     }));
     vi.stubGlobal("fetch", hang);
     const parent = new AbortController();
-    const timedOut = await fetchEvmLogsForTopicWithCompleteness(137, "0x123", "0xabc", null, 10, 20, 0, noopLimiter, createBudget(5), parent.signal, 15);
+    const timedOut = await fetchTopicLogs(137, "0x123", "0xabc", null, 10, 20, 0, noopLimiter, createBudget(5), parent.signal, 15);
     expect(timedOut).toEqual({ logs: [], complete: false, scannedToBlock: 9, calls: 1, maxDepth: 0, failureReason: "etherscan-timeout" });
     parent.abort(new Error("parent-stop"));
-    await expect(fetchEvmLogsForTopicWithCompleteness(137, "0x123", "0xabc", null, 10, 20, 0, noopLimiter, createBudget(5), parent.signal, 1000)).rejects.toThrow("parent-stop");
+    await expect(fetchTopicLogs(137, "0x123", "0xabc", null, 10, 20, 0, noopLimiter, createBudget(5), parent.signal, 1000)).rejects.toThrow("parent-stop");
   });
 });
 

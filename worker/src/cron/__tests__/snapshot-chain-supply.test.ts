@@ -6,7 +6,7 @@ import type * as WorkerRuntimeRegistry from "@shared/lib/stablecoins/worker-runt
 import {
   buildChainSupplySnapshotCompletionMarker,
   makeChainSupplySnapshotDb,
-  makeSnapshotAsset,
+  makeSnapshotAsset as makeAsset,
 } from "./snapshot-cron.test-support";
 
 const mockD1 = makeChainSupplySnapshotDb;
@@ -22,7 +22,7 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal
 
 
 
-import { snapshotChainSupply } from "../snapshot-chain-supply";
+import { snapshotChainSupply as snapshotSupply } from "../snapshot-chain-supply";
 import type { StablecoinPublicationWaiver } from "../../lib/stablecoin-publication-coverage";
 import { restoreFallbackCacheState } from "../sync-stablecoins/fallback";
 
@@ -45,7 +45,7 @@ const completionMarker = (options: Parameters<typeof buildChainSupplySnapshotCom
 function completePayload() {
   return {
     peggedAssets: [
-      makeSnapshotAsset({
+      makeAsset({
         chainCirculating: {
           Ethereum: makeChainLeg(60, 60, 60, 60),
           BSC: makeChainLeg(40, 40, 40, 40),
@@ -53,7 +53,7 @@ function completePayload() {
         },
         chains: ["ethereum", "bsc", "citrea"],
       }),
-      makeSnapshotAsset({
+      makeAsset({
         id: "usdc-circle",
         symbol: "USDC",
         name: "USD Coin",
@@ -76,7 +76,7 @@ describe("snapshotChainSupply", () => {
     const { db, sqlite } = openSqliteFixture();
     const nowSec = Math.floor(Date.now() / 1000);
     const previous = completePayload();
-    previous.peggedAssets[1] = makeSnapshotAsset({
+    previous.peggedAssets[1] = makeAsset({
       id: "usdc-circle", circulating: { peggedUSD: 100_000_000 },
       supplyObservedAt: nowSec - 60, chainCirculating: { Ethereum: { current: 100_000_000 } }, chains: ["Ethereum"],
     });
@@ -91,7 +91,7 @@ describe("snapshotChainSupply", () => {
     expect(fresh.circulating).toEqual({ peggedUSD: 150_000_000 });
     expect(fresh.supplyObservedAt).toBe(nowSec - 10);
     put.run("stablecoins", JSON.stringify({ peggedAssets: [previous.peggedAssets[0], fresh] }), nowSec);
-    const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: DEFAULT_REQUIRED_IDS });
+    const result = await snapshotSupply(db, undefined, { nowSec, requiredActiveIds: DEFAULT_REQUIRED_IDS });
     expect(JSON.parse(result.metadata!)).toMatchObject({
       deferredChains: { ethereum: ["usdc-circle"] }, partialChainIds: ["ethereum"],
     });
@@ -108,13 +108,13 @@ describe("snapshotChainSupply", () => {
     const { db, sqlite } = openSqliteFixture();
     const nowSec = Math.floor(Date.now() / 1000);
     const payload = completePayload();
-    payload.peggedAssets[1] = makeSnapshotAsset({
+    payload.peggedAssets[1] = makeAsset({
       id: "usdc-circle", circulating: { peggedUSD: 100_000_000 }, supplyObservedAt: nowSec - 900,
       supplyRestored: true, chainCirculating: { Sonic: { current: null }, Ethereum: { current: 20_000_000 } },
       chains: ["Sonic", "Ethereum"],
     });
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("stablecoins", JSON.stringify(payload), nowSec);
-    const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: DEFAULT_REQUIRED_IDS });
+    const result = await snapshotSupply(db, undefined, { nowSec, requiredActiveIds: DEFAULT_REQUIRED_IDS });
     expect(JSON.parse(result.metadata!)).toMatchObject({
       restoredOnlyIds: ["usdc-circle"], deferredChains: { sonic: ["usdc-circle"], ethereum: ["usdc-circle"] },
     });
@@ -141,9 +141,9 @@ describe("snapshotChainSupply", () => {
       // Production-shaped attribution: HBD/MXNE have no chain partition;
       // PGOLD's restored partition spans these four known chains.
       const smallAssets = [
-        makeSnapshotAsset({ id: "hbd-hive", circulating: { peggedUSD: 30_000_000 }, chainCirculating: {} }),
-        makeSnapshotAsset({ id: "mxne-real-mxn", circulating: { peggedUSD: 1_000_000 }, chainCirculating: {} }),
-        makeSnapshotAsset({
+        makeAsset({ id: "hbd-hive", circulating: { peggedUSD: 30_000_000 }, chainCirculating: {} }),
+        makeAsset({ id: "mxne-real-mxn", circulating: { peggedUSD: 1_000_000 }, chainCirculating: {} }),
+        makeAsset({
           id: "pgold-pleasing",
           circulating: { peggedUSD: 84_000_000 },
           chainCirculating: {
@@ -166,7 +166,7 @@ describe("snapshotChainSupply", () => {
           "INSERT INTO chain_supply_history (chain_id, snapshot_date, total_usd, stablecoin_count) VALUES (?, ?, ?, ?)",
         ).run("ethereum", snapshotDate, 21_000_400_000, 3);
       }
-      const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds });
+      const result = await snapshotSupply(db, undefined, { nowSec, requiredActiveIds });
       expect(result.status).toBe("ok");
       expect(result.itemCount).toBe(12);
       expect(JSON.parse(result.metadata!)).toMatchObject({
@@ -210,7 +210,7 @@ describe("snapshotChainSupply", () => {
         healthyChains.map((chainId) => [chainId, { chainId, current: chainId === "base" ? 2_000_000_000 : 1_000_000_000 }]),
       );
       putCache.run("stablecoins", JSON.stringify(payload), nowSec + 30);
-      const retry = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 30, requiredActiveIds });
+      const retry = await snapshotSupply(db, undefined, { nowSec: nowSec + 30, requiredActiveIds });
       expect(retry.status).toBe("ok");
       expect(retry.itemCount).toBe(0);
       expect(rows().find((row) => row.chain_id === "base")!.total_usd).toBe(1_000_000_000);
@@ -219,7 +219,7 @@ describe("snapshotChainSupply", () => {
         Object.assign(asset, { supplyRestored: false, supplyObservedAt: nowSec + 60 });
       }
       putCache.run("stablecoins", JSON.stringify(payload), nowSec + 60);
-      const recovered = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 60, requiredActiveIds });
+      const recovered = await snapshotSupply(db, undefined, { nowSec: nowSec + 60, requiredActiveIds });
       expect(recovered.status).toBe("ok");
       expect(recovered.itemCount).toBe(4);
       expect(rows().find((row) => row.chain_id === "base")!.total_usd).toBe(1_000_000_000);
@@ -234,7 +234,7 @@ describe("snapshotChainSupply", () => {
       expect(sqlite.prepare(
         "SELECT DISTINCT coverage_status, missing_contributors_json FROM chain_supply_history",
       ).all()).toEqual([{ coverage_status: "complete", missing_contributors_json: null }]);
-      expect(JSON.parse((await snapshotChainSupply(
+      expect(JSON.parse((await snapshotSupply(
         db, undefined, { nowSec: nowSec + 60, requiredActiveIds },
       )).metadata!).reason).toBe("already_written_today");
       const sealedRows = rows();
@@ -246,7 +246,7 @@ describe("snapshotChainSupply", () => {
         healthyChains.map((chainId) => [chainId, { chainId, current: 3_000_000_000 }]),
       );
       putCache.run("stablecoins", JSON.stringify(payload), nowSec + 120);
-      const laterPartial = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 120, requiredActiveIds });
+      const laterPartial = await snapshotSupply(db, undefined, { nowSec: nowSec + 120, requiredActiveIds });
       expect(JSON.parse(laterPartial.metadata!).reason).toBe("already_written_today");
       expect(laterPartial.itemCount).toBe(0);
       expect(rows()).toEqual(sealedRows);
@@ -285,7 +285,7 @@ describe("snapshotChainSupply", () => {
         "INSERT INTO chain_supply_history (chain_id, snapshot_date, total_usd, stablecoin_count) VALUES (?, ?, ?, ?)",
       ).run("ethereum", snapshotDate, 99, 2);
 
-      const blocked = await snapshotChainSupply(db, undefined, { nowSec });
+      const blocked = await snapshotSupply(db, undefined, { nowSec });
       expect(blocked.status).toBe("degraded");
       expect(JSON.parse(blocked.metadata ?? "{}")).toMatchObject({
         reason: "chain_observations_unavailable",
@@ -305,7 +305,7 @@ describe("snapshotChainSupply", () => {
         chainCirculating: { Ethereum: { current: 70 } },
       });
       putCache.run("stablecoins", JSON.stringify(payload), nowSec + 60);
-      const recovered = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 60 });
+      const recovered = await snapshotSupply(db, undefined, { nowSec: nowSec + 60 });
       expect(recovered.itemCount).toBe(1);
       expect(sqlite.prepare("SELECT chain_id, total_usd, stablecoin_count FROM chain_supply_history").all()).toEqual([
         { chain_id: "ethereum", total_usd: 120, stablecoin_count: 2 },
@@ -319,7 +319,7 @@ describe("snapshotChainSupply", () => {
       });
       payload.peggedAssets[0]!.chainCirculating = { Ethereum: { current: 900 } };
       putCache.run("stablecoins", JSON.stringify(payload), nowSec + 120);
-      const unchanged = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 120 });
+      const unchanged = await snapshotSupply(db, undefined, { nowSec: nowSec + 120 });
       expect(JSON.parse(unchanged.metadata ?? "{}").reason).toBe("already_written_today");
       expect(sqlite.prepare("SELECT total_usd FROM chain_supply_history").all()).toEqual([{ total_usd: 120 }]);
     },
@@ -328,14 +328,14 @@ describe("snapshotChainSupply", () => {
   it("defers chain supply for a reviewed clocked plan without a supply observation clock", async () => {
     const { db, sqlite } = openSqliteFixture();
     const nowSec = Math.floor(Date.now() / 1000);
-    const asset = makeSnapshotAsset({
+    const asset = makeAsset({
       id: "eurc-circle", symbol: "EURC", name: "EURC", pegType: "peggedEUR",
       circulating: { peggedEUR: 100 }, supplySource: "onchain-total-supply",
       chainCirculating: { Ethereum: { current: 100 } }, chains: ["Ethereum"],
     });
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run("stablecoins", JSON.stringify({ peggedAssets: [asset] }), nowSec);
-    const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: ["eurc-circle"] });
+    const result = await snapshotSupply(db, undefined, { nowSec, requiredActiveIds: ["eurc-circle"] });
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata!)).toMatchObject({
       reason: "chain_observations_unavailable", staleSupplyIds: ["eurc-circle"], deferredChains: { ethereum: ["eurc-circle"] },
@@ -346,14 +346,14 @@ describe("snapshotChainSupply", () => {
   it("keeps an undated pre-cutover Kinesis legacy packet eligible when cache is fresh", async () => {
     const { db, sqlite } = openSqliteFixture();
     const nowSec = Math.floor(Date.now() / 1000);
-    const asset = makeSnapshotAsset({
+    const asset = makeAsset({
       id: "kau-kinesis", symbol: "KAU", name: "Kinesis Gold", pegType: "peggedGOLD",
       circulating: { peggedGOLD: 100 }, supplySource: "coingecko-fallback",
       chainCirculating: { Ethereum: { current: 100 } }, chains: ["Ethereum"],
     });
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run("stablecoins", JSON.stringify({ peggedAssets: [asset] }), nowSec);
-    const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: ["kau-kinesis"] });
+    const result = await snapshotSupply(db, undefined, { nowSec, requiredActiveIds: ["kau-kinesis"] });
     expect(result.status).toBe("ok");
     expect(JSON.parse(result.metadata!)).toMatchObject({ staleSupplyIds: [], deferredChainIds: [] });
     expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history").all()).toEqual([
@@ -363,7 +363,7 @@ describe("snapshotChainSupply", () => {
 
   it("returns degraded when cache is missing", async () => {
     const db = mockD1();
-    const result = await snapshotChainSupply(db);
+    const result = await snapshotSupply(db);
     expect(result.itemCount).toBe(0);
     expect(result.status).toBe("degraded");
   });
@@ -372,7 +372,7 @@ describe("snapshotChainSupply", () => {
     const payload = completePayload();
     const freshUpdatedAt = Math.floor(Date.now() / 1000) - 60;
     const db = mockD1({ stablecoins: { assets: payload, updatedAt: freshUpdatedAt } });
-    const result = await snapshotChainSupply(db);
+    const result = await snapshotSupply(db);
     expect(result.itemCount).toBe(3);
 
     const inserts = filterD1HistoryEntries(db, "INSERT OR REPLACE INTO chain_supply_history");
@@ -387,7 +387,7 @@ describe("snapshotChainSupply", () => {
     const payload = completePayload();
     const staleUpdatedAt = Math.floor(Date.now() / 1000) - 1801;
     const db = mockD1({ stablecoins: { assets: payload, updatedAt: staleUpdatedAt } });
-    const result = await snapshotChainSupply(db);
+    const result = await snapshotSupply(db);
     expect(result.itemCount).toBe(0);
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ reason: "cache_stale" });
@@ -397,8 +397,8 @@ describe("snapshotChainSupply", () => {
   it("returns degraded when the stablecoins cache produces no valid chain rows", async () => {
     const payload = {
       peggedAssets: [
-        makeSnapshotAsset({ chainCirculating: {} }),
-        makeSnapshotAsset({
+        makeAsset({ chainCirculating: {} }),
+        makeAsset({
           id: "usdc-circle",
           symbol: "USDC",
           name: "USD Coin",
@@ -410,7 +410,7 @@ describe("snapshotChainSupply", () => {
     const freshUpdatedAt = Math.floor(Date.now() / 1000) - 60;
     const db = mockD1({ stablecoins: { assets: payload, updatedAt: freshUpdatedAt } });
 
-    const result = await snapshotChainSupply(db);
+    const result = await snapshotSupply(db);
 
     expect(result.status).toBe("degraded");
     const metadata = JSON.parse(result.metadata ?? "{}") as { reason: string };
@@ -423,7 +423,7 @@ describe("snapshotChainSupply", () => {
     const freshUpdatedAt = Math.floor(Date.now() / 1000) - 60;
     const db = mockD1({ stablecoins: { assets: payload, updatedAt: freshUpdatedAt } });
 
-    const result = await snapshotChainSupply(db);
+    const result = await snapshotSupply(db);
 
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
@@ -448,13 +448,13 @@ describe("snapshotChainSupply", () => {
     const buildDb = () =>
       mockD1({ stablecoins: { assets: payload, updatedAt: freshUpdatedAt } });
 
-    const beforeExpiry = await snapshotChainSupply(buildDb(), undefined, {
+    const beforeExpiry = await snapshotSupply(buildDb(), undefined, {
       nowSec: waiver.expiresAt - 1,
       publicationWaivers: [waiver],
     });
     expect(beforeExpiry.itemCount).toBe(2);
 
-    const atExpiry = await snapshotChainSupply(buildDb(), undefined, {
+    const atExpiry = await snapshotSupply(buildDb(), undefined, {
       nowSec: waiver.expiresAt,
       publicationWaivers: [waiver],
     });
@@ -481,11 +481,11 @@ describe("snapshotChainSupply", () => {
     const fillerIds = Array.from({ length: 393 }, (_, index) => `filler-${index}`);
     const requiredActiveIds = [...DEFAULT_REQUIRED_IDS, ...fillerIds, "missing-coin"];
     payload.peggedAssets.push(...fillerIds.slice(0, fillerIds.length - missingCount + 1)
-      .map((id) => makeSnapshotAsset({ id, chainCirculating: {} })));
+      .map((id) => makeAsset({ id, chainCirculating: {} })));
     const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
     put.run("stablecoins", JSON.stringify(payload), nowSec);
     const options = { nowSec, requiredActiveIds };
-    const first = await snapshotChainSupply(db, undefined, options);
+    const first = await snapshotSupply(db, undefined, options);
     expect(first.status).toBe(status);
     expect(first.itemCount).toBe(1);
     expect(JSON.parse(first.metadata!)).toMatchObject({
@@ -516,7 +516,7 @@ describe("snapshotChainSupply", () => {
       Ethereum: { current: 70 }, BSC: { current: 40 }, "Citrea Mainnet": { current: 20 },
     };
     put.run("stablecoins", JSON.stringify(payload), nowSec + 60);
-    const retry = await snapshotChainSupply(db, undefined, { ...options, nowSec: nowSec + 60 });
+    const retry = await snapshotSupply(db, undefined, { ...options, nowSec: nowSec + 60 });
     expect(retry.status).toBe(status);
     expect(retry.itemCount).toBe(0);
     expect(JSON.parse(retry.metadata!)).toMatchObject({
@@ -524,13 +524,13 @@ describe("snapshotChainSupply", () => {
     });
     expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
       .get("snapshot-chain-supply:last-write")).toEqual(saved);
-    payload.peggedAssets.push(makeSnapshotAsset({
+    payload.peggedAssets.push(makeAsset({
       id: "missing-coin", chainCirculating: { Ethereum: { current: 50 }, BSC: { current: 5 } },
     }));
     // An already-admitted chain never takes a partial row, even when deferred.
     Object.assign(payload.peggedAssets[2]!, { supplyRestored: true, chainCirculating: { "Citrea Mainnet": { current: 5 } } });
     put.run("stablecoins", JSON.stringify(payload), nowSec + 120);
-    const recovered = await snapshotChainSupply(db, undefined, { ...options, nowSec: nowSec + 120 });
+    const recovered = await snapshotSupply(db, undefined, { ...options, nowSec: nowSec + 120 });
     expect(recovered.itemCount).toBe(2);
     expect(JSON.parse(recovered.metadata!)).toMatchObject({ deferredChainIds: ["citrea"] });
     expect(JSON.parse(recovered.metadata!).partialChainIds).toBeUndefined();
@@ -545,11 +545,11 @@ describe("snapshotChainSupply", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const payload = completePayload();
     const fillerIds = Array.from({ length: 393 }, (_, index) => `filler-${index}`);
-    payload.peggedAssets.push(...fillerIds.map((id) => makeSnapshotAsset({ id, chainCirculating: {} })));
+    payload.peggedAssets.push(...fillerIds.map((id) => makeAsset({ id, chainCirculating: {} })));
     const requiredActiveIds = [...DEFAULT_REQUIRED_IDS, ...fillerIds, "hbd-hive"];
     const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
     put.run("stablecoins", JSON.stringify(payload), nowSec);
-    const first = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds });
+    const first = await snapshotSupply(db, undefined, { nowSec, requiredActiveIds });
     expect(first.status).toBe("ok");
     expect(first.itemCount).toBe(3);
     expect(JSON.parse(first.metadata!)).toMatchObject({
@@ -558,13 +558,13 @@ describe("snapshotChainSupply", () => {
     });
     const marker = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
       .get("snapshot-chain-supply:last-write")!;
-    const retry = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds });
+    const retry = await snapshotSupply(db, undefined, { nowSec, requiredActiveIds });
     expect(retry.itemCount).toBe(0);
     expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
       .get("snapshot-chain-supply:last-write")).toEqual(marker);
-    payload.peggedAssets.push(makeSnapshotAsset({ id: "hbd-hive", chainCirculating: {} }));
+    payload.peggedAssets.push(makeAsset({ id: "hbd-hive", chainCirculating: {} }));
     put.run("stablecoins", JSON.stringify(payload), nowSec + 60);
-    const recovered = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 60, requiredActiveIds });
+    const recovered = await snapshotSupply(db, undefined, { nowSec: nowSec + 60, requiredActiveIds });
     expect(recovered.itemCount).toBe(0);
     expect(JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key = ?")
       .get("snapshot-chain-supply:last-write")!.value))).toMatchObject({
@@ -585,7 +585,7 @@ describe("snapshotChainSupply", () => {
       }],
     });
 
-    const result = await snapshotChainSupply(db, undefined, { requiredActiveIds: DEFAULT_REQUIRED_IDS });
+    const result = await snapshotSupply(db, undefined, { requiredActiveIds: DEFAULT_REQUIRED_IDS });
 
     expect(result.itemCount).toBe(3);
     expect(db.getHistory().some((entry) => entry.sql.includes("DELETE FROM chain_supply_history"))).toBe(true);
@@ -595,7 +595,7 @@ describe("snapshotChainSupply", () => {
     const snapshotDate = Date.UTC(2026, 2, 16) / 1000;
     const freshUpdatedAt = Math.floor(Date.now() / 1000) - 60;
     const payload = completePayload();
-    payload.peggedAssets.push(makeSnapshotAsset({
+    payload.peggedAssets.push(makeAsset({
       id: "eurt-test",
       symbol: "EURT",
       name: "Euro Test",
@@ -618,7 +618,7 @@ describe("snapshotChainSupply", () => {
       }],
     });
 
-    const result = await snapshotChainSupply(db, undefined, {
+    const result = await snapshotSupply(db, undefined, {
       requiredActiveIds: [...DEFAULT_REQUIRED_IDS, "eurt-test"],
     });
 
@@ -631,7 +631,7 @@ describe("snapshotChainSupply", () => {
     const snapshotDate = Date.UTC(2026, 2, 16) / 1000;
     const freshUpdatedAt = Math.floor(Date.now() / 1000) - 60;
     const payload = completePayload();
-    payload.peggedAssets.push(makeSnapshotAsset({
+    payload.peggedAssets.push(makeAsset({
       id: "eurt-test",
       symbol: "EURT",
       name: "Euro Test",
@@ -655,7 +655,7 @@ describe("snapshotChainSupply", () => {
       }],
     });
 
-    const result = await snapshotChainSupply(db, undefined, { requiredActiveIds: DEFAULT_REQUIRED_IDS });
+    const result = await snapshotSupply(db, undefined, { requiredActiveIds: DEFAULT_REQUIRED_IDS });
 
     expect(result.itemCount).toBe(3);
     const history = db.getHistory();
@@ -698,7 +698,7 @@ describe("snapshotChainSupply", () => {
         }],
       });
 
-      const result = await snapshotChainSupply(db, undefined, {
+      const result = await snapshotSupply(db, undefined, {
         nowSec,
         publicationWaivers: [currentWaiver],
       });
@@ -720,7 +720,7 @@ describe("snapshotChainSupply", () => {
       }],
     });
 
-    const retried = await snapshotChainSupply(legacyDb);
+    const retried = await snapshotSupply(legacyDb);
     expect(retried.itemCount).toBe(3);
     const markerWrite = legacyDb
       .getHistory()
@@ -746,7 +746,7 @@ describe("snapshotChainSupply", () => {
         updatedAt: freshUpdatedAt,
       }],
     });
-    const skipped = await snapshotChainSupply(exactDb);
+    const skipped = await snapshotSupply(exactDb);
     expect(JSON.parse(skipped.metadata ?? "{}")).toMatchObject({ reason: "already_written_today" });
     expect(exactDb.getHistory().some((entry) => entry.sql.includes("chain_supply_history"))).toBe(false);
   });
@@ -765,7 +765,7 @@ describe("snapshotChainSupply", () => {
       return originalBatch(statements);
     }) as D1Database["batch"];
 
-    const result = await snapshotChainSupply(db);
+    const result = await snapshotSupply(db);
 
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ reason: "db_write_failed" });
@@ -783,7 +783,7 @@ describe("snapshotChainSupply", () => {
     const db = mockD1();
     const controller = new AbortController();
     controller.abort();
-    const result = await snapshotChainSupply(db, controller.signal);
+    const result = await snapshotSupply(db, controller.signal);
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ reason: "aborted" });
   });

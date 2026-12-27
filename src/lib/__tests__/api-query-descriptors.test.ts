@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "../api-query-descriptors";
-import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summary";
+import { projectStablecoinLiveSummary as projectSummary } from "@shared/lib/stablecoin-live-summary";
 import { internV9PublicWitnessTexts } from "@shared/lib/safety-score-v9/public-witness-texts";
 import { resolveSchemaLike } from "@shared/lib/schema-like";
 import { makeFxCurrentPeg } from "@shared/test-utils/boundary-contract-vectors.test-support";
@@ -86,7 +86,7 @@ describe("frontend API query descriptors", () => {
   it("anchors lagged-provider USD and native checkpoints to the current canonical observation", () => {
     const now = 1_790_793_000;
     const day = 86_400;
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 1, priceSource: "coingecko", priceConfidence: "high",
       currentCirculatingUSD: { peggedUSD: 200 }, currentCirculatingNative: 200, currentSupplyObservedAt: now,
       tokens: [
@@ -104,7 +104,7 @@ describe("frontend API query descriptors", () => {
 
   it.each([null, undefined])("preserves the compact detail quote clock (%s) and a present empty baseline map", (priceObservedAt) => {
     const priceUpdatedAt = 1_800_000_000;
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 3_000, priceSource: "coingecko", priceObservedAt, priceUpdatedAt,
       supplyChangeBaselines: {},
       currentCirculatingNative: null,
@@ -119,7 +119,7 @@ describe("frontend API query descriptors", () => {
   it.each([null, 1_790_793_000])("withholds unmatched canonical-clock checkpoints rather than extending the window (%s)", (clock) => {
     const now = 1_790_793_000;
     const day = 86_400;
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 1, priceSource: "coingecko",
       currentCirculatingUSD: { peggedUSD: 200 }, ...(clock != null ? { currentSupplyObservedAt: clock } : {}),
       tokens: [
@@ -133,7 +133,7 @@ describe("frontend API query descriptors", () => {
     expect(summary.nativeSupply).toEqual({ current: 200, prevWeek: null, prevMonth: null });
   });
   it("prefers current admitted USD supply over a new listing's native-only history", () => {
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 0.99985, priceSource: "coingecko", priceConfidence: "single-source",
       currentCirculatingUSD: { peggedUSD: 477_309_888.38 },
       currentCirculatingPrevDayUSD: {}, currentSupplyObservedAt: 1_790_793_000,
@@ -150,7 +150,7 @@ describe("frontend API query descriptors", () => {
     const schema = await resolveSchemaLike(descriptor.schema);
     expect(schema).toBeDefined();
     if (!schema) throw new Error("Expected the registered live summary response schema");
-    const parsed = schema.safeParse(projectStablecoinLiveSummary({
+    const parsed = schema.safeParse(projectSummary({
       currentCirculatingUSD: { peggedUSD: 100 }, currentSupplyObservedAt: 1_790_793_000,
       currentSupplyRestored: true,
     }));
@@ -165,14 +165,14 @@ describe("frontend API query descriptors", () => {
   });
 
   it.each([false, undefined])("does not mark fresh or legacy current supply restored (%s)", (restored) => {
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       currentCirculatingUSD: { peggedUSD: 100 }, currentSupplyRestored: restored,
     });
     expect(summary.supplyRestored).not.toBe(true);
   });
 
   it("keeps an explicitly unavailable current overlay from restoring provider history", () => {
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       currentCirculatingUSD: {}, currentSupplyRestored: true,
       tokens: [{ date: 1_790_726_400, totalCirculatingUSD: { peggedUSD: 100 } }],
     });
@@ -182,7 +182,7 @@ describe("frontend API query descriptors", () => {
   });
 
   it.each([null, 0, -1])("does not value missing USD buckets at an unavailable price %s", (price) => {
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price, priceSource: "coingecko",
       tokens: [{ date: 1_790_726_400, totalCirculating: { peggedUSD: 100 } }],
     });
@@ -190,7 +190,7 @@ describe("frontend API query descriptors", () => {
   });
 
   it("falls back to native supply valued only at a finite positive observed price", () => {
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 2, priceSource: "coingecko", priceConfidence: "high",
       tokens: [{ date: 1_790_726_400, totalCirculating: { peggedEUR: 100 } }],
     });
@@ -198,7 +198,7 @@ describe("frontend API query descriptors", () => {
   });
 
   it("keeps explicit current zero ahead of older USD history", () => {
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       currentCirculatingUSD: { peggedUSD: 0 },
       tokens: [{ date: 1_790_726_400, totalCirculatingUSD: { peggedUSD: 100 } }],
     });
@@ -206,7 +206,7 @@ describe("frontend API query descriptors", () => {
   });
 
   it("does not value native-only history at nominal par", () => {
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 1, priceSource: "protocol-par", priceObservedAtMode: "nominal_reference",
       tokens: [{ date: 1_790_726_400, totalCirculating: { peggedUSD: 100 } }],
     });
@@ -215,7 +215,7 @@ describe("frontend API query descriptors", () => {
 
   it("withholds nominal observations while retaining the separate reference", () => {
     const nominalPriceReference = { price: 1, source: "protocol-par", mode: "nominal_reference" as const };
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 1,
       priceSource: "protocol-par",
       priceConfidence: "high",
@@ -237,7 +237,7 @@ describe("frontend API query descriptors", () => {
       agreeSources: [],
       nominalPriceReference,
     });
-    const legacy = projectStablecoinLiveSummary({ price: 1, priceSource: "protocol-redeem", priceConfidence: "high" });
+    const legacy = projectSummary({ price: 1, priceSource: "protocol-redeem", priceConfidence: "high" });
     expect(legacy.price).toBe(1);
     expect(legacy.priceConfidence).toBe("high");
     expect(legacy).not.toHaveProperty("nominalPriceReference");
@@ -255,7 +255,7 @@ describe("frontend API query descriptors", () => {
       consensusSources: ["coingecko", "binance"],
       agreeSources: ["coingecko", "binance"],
     };
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       ...provenance,
       tokens: [{ date: 1_700_000_000, totalCirculatingUSD: { peggedUSD: 123 } }],
     });
@@ -267,7 +267,7 @@ describe("frontend API query descriptors", () => {
 
   it("leaves prev-period buckets unavailable when the history has no sample at or before the target", () => {
     const day = 86_400;
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 1,
       priceSource: "coingecko",
       priceConfidence: "high" as const,
@@ -288,7 +288,7 @@ describe("frontend API query descriptors", () => {
   it("uses the newest sample at or before each target instead of the nearest one", () => {
     const day = 86_400;
     const latest = 1_700_000_000;
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 1,
       priceSource: "coingecko",
       priceConfidence: "high" as const,
@@ -312,7 +312,7 @@ describe("frontend API query descriptors", () => {
   it("never substitutes USD market cap for a missing native token-count anchor", () => {
     const day = 86_400;
     const latest = 1_700_000_000;
-    const summary = projectStablecoinLiveSummary({
+    const summary = projectSummary({
       price: 4_000,
       priceSource: "coingecko",
       priceConfidence: "high" as const,

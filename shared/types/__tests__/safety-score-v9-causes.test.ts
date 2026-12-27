@@ -4,7 +4,7 @@ import {
   v9EvidenceCauseScopeKey,
   type V9EvidenceCauseScope, type V9EvidenceGapClassification,
 } from "../safety-score-v9-causes";
-import { createV9EvidenceReference, findV9CauseEvidenceBindingIssues, resolveV9EvidenceCause } from "../../lib/safety-score-v9/evidence";
+import { createV9EvidenceReference, findV9CauseEvidenceBindingIssues, resolveV9EvidenceCause as resolveCause } from "../../lib/safety-score-v9/evidence";
 import { createV9FactGapV3 } from "../../lib/safety-score-v9/reasons";
 import { V9_CANDIDATE_POLICY_V1 } from "../../lib/safety-score-v9/policy";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "../../lib/safety-score-v9/evidence";
@@ -44,7 +44,7 @@ function pipeline() {
 
 describe("cause proofs and exact authored classification admission", () => {
   it("defaults absent proof to U without guessing from observation or legacy responsibility", () => {
-    expect(resolveV9EvidenceCause(resolverContext)).toMatchObject({
+    expect(resolveCause(resolverContext)).toMatchObject({
       causeProof: { cause: "U", reason: "not-yet-researched", evidenceRefIds: [] }, responsibility: "unresearched",
     });
     expect(V9EvidenceCauseProofSchema.safeParse({ cause: "B", reviewedAt: entry.reviewedAt, url: entry.sources[0]!.url }).success).toBe(false);
@@ -53,7 +53,7 @@ describe("cause proofs and exact authored classification admission", () => {
   it("admits A only for the exact captured asset, datum, clock, generation and rejection", () => {
     const { reference, verdict } = pipeline();
     const args = { ...resolverContext, evidenceReferences: [reference], runtimeVerdict: verdict };
-    expect(resolveV9EvidenceCause(args).causeProof.cause).toBe("A");
+    expect(resolveCause(args).causeProof.cause).toBe("A");
     for (const invalid of [
       { ...args, sourceGenerationId: "route:g2" },
       { ...args, assetId: "usdc-circle" },
@@ -62,15 +62,15 @@ describe("cause proofs and exact authored classification admission", () => {
       { ...args, evidenceReferences: [] },
       { ...args, evidenceReferences: [{ ...reference, rejection: { ...reference.rejection!, code: "different-error" } }] },
       { ...args, evidenceReferences: [{ ...reference, causeBinding: undefined }] },
-    ]) expect(() => resolveV9EvidenceCause(invalid)).toThrow();
+    ]) expect(() => resolveCause(invalid)).toThrow();
   });
 
   it("admits midnight UTC research at its exact timestamp, with no date-only day-elapsed lag", () => {
     expect(V9EvidenceGapClassificationsV1Schema.parse({ schemaVersion: 1, entries: [entry] }).entries[0]!.reviewedAt).toBe(entry.reviewedAt);
-    const admitted = resolveV9EvidenceCause({ ...resolverContext, classification: entry });
+    const admitted = resolveCause({ ...resolverContext, classification: entry });
     expect(admitted).toMatchObject({ causeProof: { cause: "B" }, responsibility: "public-data-uncurated" });
     expect(admitted.evidenceReferences[0]!.observedAtSec).toBe(clock);
-    expect(resolveV9EvidenceCause({ ...resolverContext, asOfSec: clock - 1, classification: entry }).causeProof.cause).toBe("U");
+    expect(resolveCause({ ...resolverContext, asOfSec: clock - 1, classification: entry }).causeProof.cause).toBe("U");
     expect(V9EvidenceGapClassificationsV1Schema.safeParse({ schemaVersion: 1, entries: [{ ...entry, reviewedAt: "2026-10-03" }] }).success).toBe(false);
   });
 
@@ -79,8 +79,8 @@ describe("cause proofs and exact authored classification admission", () => {
       searchedSurfaces: ["https://issuer.example/terms", "https://issuer.example/reports"],
       rationale: "The current same-notional redemption fee formula was not disclosed on either authoritative surface.",
     };
-    expect(resolveV9EvidenceCause({ ...resolverContext, classification: c })).toMatchObject({ causeProof: { cause: "C" }, responsibility: "issuer-undisclosed" });
-    const expired = resolveV9EvidenceCause({ ...resolverContext, asOfSec: clock + researchMaxAgeSec + 1, classification: c });
+    expect(resolveCause({ ...resolverContext, classification: c })).toMatchObject({ causeProof: { cause: "C" }, responsibility: "issuer-undisclosed" });
+    const expired = resolveCause({ ...resolverContext, asOfSec: clock + researchMaxAgeSec + 1, classification: c });
     expect(expired.causeProof).toMatchObject({ cause: "C", reviewedAt: entry.reviewedAt });
     expect(expired.evidenceReferences[0]!.freshness.state).toBe("stale");
     for (const invalid of [
@@ -139,7 +139,7 @@ describe("cause proofs and exact authored classification admission", () => {
         const currentScope = { ...scope, routeKey };
         expect(v9EvidenceCauseScopeKey(entry.assetId, authored.scope)).not.toBe(v9EvidenceCauseScopeKey(entry.assetId, currentScope));
         expect(v9EvidenceCauseScopeKey(entry.assetId, authored.scope, "research")).toBe(v9EvidenceCauseScopeKey(entry.assetId, currentScope, "research"));
-        const admitted = resolveV9EvidenceCause({ ...resolverContext, scope: currentScope, classification: authored });
+        const admitted = resolveCause({ ...resolverContext, scope: currentScope, classification: authored });
         expect(admitted.causeProof.cause).toBe("B");
         // Published provenance retains the authored scope; only research matching is stable.
         expect(admitted.evidenceReferences[0]!.causeBinding!.scope.routeKey).toBe(keys[0]);
@@ -160,8 +160,8 @@ describe("cause proofs and exact authored classification admission", () => {
           cause: "C" as const, assertion: "researched-nondisclosure" as const,
           searchedSurfaces: [entry.sources[0]!.url], rationale: "The required field is absent.",
         };
-        expect(resolveV9EvidenceCause({ ...resolverContext, scope: authored.scope, classification: c }).causeProof.cause).toBe("C");
-        expect(resolveV9EvidenceCause({ ...resolverContext, scope: currentScope, typedReview: {
+        expect(resolveCause({ ...resolverContext, scope: authored.scope, classification: c }).causeProof.cause).toBe("C");
+        expect(resolveCause({ ...resolverContext, scope: currentScope, typedReview: {
           ...c, scope: authored.scope, reviewedAt: "2026-10-02", sources: [entry.sources[0]!.url],
         } }).causeProof.cause).toBe("C");
         for (const duplicate of [{ ...authored, id: "generation-collision", scope: currentScope }, c]) {
@@ -180,16 +180,16 @@ describe("cause proofs and exact authored classification admission", () => {
         { ...authored.scope, factorKey: "settlement" },
         { ...authored.scope, exposureId: "another-exposure" },
         { ...authored.scope, requiredDatum: "another-datum" },
-      ]) expect(resolveV9EvidenceCause({ ...resolverContext, scope: wrongScope, classification: authored }).causeProof.cause).toBe("U");
-      expect(resolveV9EvidenceCause({ ...resolverContext, assetId: "usdc-circle", scope: authored.scope, classification: authored }).causeProof.cause).toBe("U");
+      ]) expect(resolveCause({ ...resolverContext, scope: wrongScope, classification: authored }).causeProof.cause).toBe("U");
+      expect(resolveCause({ ...resolverContext, assetId: "usdc-circle", scope: authored.scope, classification: authored }).causeProof.cause).toBe("U");
     }
     for (const routeKey of [null, "bridge-meta:usdt-tether:abc123", "redemption:g1:main", "dex:dex-liquidity-scoring-stage:1791146773:main"]) {
       const unchangedScope = { ...scope, routeKey };
       expect(v9EvidenceCauseScopeKey(entry.assetId, unchangedScope, "research")).toBe(v9EvidenceCauseScopeKey(entry.assetId, unchangedScope));
-      expect(resolveV9EvidenceCause({ ...resolverContext, scope: unchangedScope,
+      expect(resolveCause({ ...resolverContext, scope: unchangedScope,
         classification: { ...entry, scope: unchangedScope },
       }).causeProof.cause).toBe("B");
-      expect(resolveV9EvidenceCause({ ...resolverContext, scope: { ...unchangedScope, requiredDatum: "different" },
+      expect(resolveCause({ ...resolverContext, scope: { ...unchangedScope, requiredDatum: "different" },
         classification: { ...entry, scope: unchangedScope },
       }).causeProof.cause).toBe("U");
     }
@@ -197,10 +197,10 @@ describe("cause proofs and exact authored classification admission", () => {
     const authoredScope = { ...scope, routeKey: redemptionKeys[0]! };
     const currentScope = { ...scope, routeKey: redemptionKeys[1]! };
     const exactReference = { ...reference, causeBinding: { ...reference.causeBinding!, scope: authoredScope } };
-    expect(() => resolveV9EvidenceCause({ ...resolverContext, scope: currentScope,
+    expect(() => resolveCause({ ...resolverContext, scope: currentScope,
       runtimeVerdict: { ...verdict, scope: authoredScope }, evidenceReferences: [exactReference],
     })).toThrow(/wrong asset or required-datum scope/);
-    expect(() => resolveV9EvidenceCause({ ...resolverContext, scope: currentScope,
+    expect(() => resolveCause({ ...resolverContext, scope: currentScope,
       adverseProof: { cause: "D", adverseFactId: "incident", evidenceRefIds: [reference.evidenceId] },
       evidenceReferences: [{ ...exactReference, disposition: "observed", rejection: null,
         causeBinding: { ...exactReference.causeBinding!, adverseFactId: "incident" },
@@ -214,17 +214,17 @@ describe("cause proofs and exact authored classification admission", () => {
     const expired = { ...entry, reviewedAt: expiredAt,
       sources: [{ ...entry.sources[0]!, observedAt: expiredAt, datumAsOf: null }],
     };
-    expect(resolveV9EvidenceCause({ ...resolverContext, classification: expired }).causeProof.cause).toBe("U");
+    expect(resolveCause({ ...resolverContext, classification: expired }).causeProof.cause).toBe("U");
     const boundary = { ...entry, reviewedAt: new Date((clock - researchMaxAgeSec) * 1000).toISOString().replace(".000Z", "Z"),
       sources: [{ ...entry.sources[0]!, observedAt: new Date((clock - researchMaxAgeSec) * 1000).toISOString().replace(".000Z", "Z"), datumAsOf: null }],
     };
-    expect(resolveV9EvidenceCause({ ...resolverContext, classification: boundary }).causeProof.cause).toBe("B");
-    expect(resolveV9EvidenceCause({ ...resolverContext, asOfSec: clock + 1, classification: boundary }).causeProof.cause).toBe("U");
+    expect(resolveCause({ ...resolverContext, classification: boundary }).causeProof.cause).toBe("B");
+    expect(resolveCause({ ...resolverContext, asOfSec: clock + 1, classification: boundary }).causeProof.cause).toBe("U");
   });
 
   it("requires an admitted measured adverse fact for D", () => {
     const { reference } = pipeline();
-    expect(() => resolveV9EvidenceCause({ ...resolverContext, evidenceReferences: [reference],
+    expect(() => resolveCause({ ...resolverContext, evidenceReferences: [reference],
       adverseProof: { cause: "D", adverseFactId: "incident", evidenceRefIds: [reference.evidenceId] },
     })).toThrow(/measured adverse/);
     const measured = createV9EvidenceReference({
@@ -232,7 +232,7 @@ describe("cause proofs and exact authored classification admission", () => {
       disposition: "observed", observedAtSec: clock,
       causeBinding: { assetId: entry.assetId, scope, producerState: null, rejectionCode: null, adverseFactId: "incident" },
     }, clock);
-    expect(resolveV9EvidenceCause({ ...resolverContext, evidenceReferences: [measured],
+    expect(resolveCause({ ...resolverContext, evidenceReferences: [measured],
       adverseProof: { cause: "D", adverseFactId: "incident", evidenceRefIds: [measured.evidenceId] },
     }).causeProof.cause).toBe("D");
   });
@@ -244,8 +244,8 @@ describe("cause proofs and exact authored classification admission", () => {
       rationale: "The authored review found no disclosed same-notional fee formula.",
     };
     const dayEnd = Date.parse("2026-10-03T00:00:00Z") / 1000;
-    expect(resolveV9EvidenceCause({ ...resolverContext, asOfSec: dayEnd - 1, typedReview }).causeProof.cause).toBe("U");
-    const result = resolveV9EvidenceCause({ ...resolverContext, asOfSec: dayEnd, typedReview });
+    expect(resolveCause({ ...resolverContext, asOfSec: dayEnd - 1, typedReview }).causeProof.cause).toBe("U");
+    const result = resolveCause({ ...resolverContext, asOfSec: dayEnd, typedReview });
     expect(result.causeProof).toMatchObject({ cause: "C", proofOrigin: "typed-review", reviewedAt: "2026-10-02" });
     expect(result.evidenceReferences[0]!.sourceId).toBe("typed-review-gap-classifications-v1");
   });
@@ -260,7 +260,7 @@ describe("cause proofs and exact authored classification admission", () => {
       { id: "bad", assetId: entry.assetId, scope, cause: "C", assertion: "researched-nondisclosure", reviewedAt: "2026-10-02", sources: [], rationale: "" },
       { id: "bad", assetId: entry.assetId, scope, cause: "B", reviewedAt: "2026-10-02", sources: ["https://issuer.example/terms"] },
     ]) {
-      const result = resolveV9EvidenceCause({ ...resolverContext, evidenceReferences: [historical], typedReview });
+      const result = resolveCause({ ...resolverContext, evidenceReferences: [historical], typedReview });
       expect(result.causeProof.cause).toBe("U");
       expect(result.diagnostics).toEqual([expect.objectContaining({ code: "cause-proof-conversion-failed", scope })]);
       expect(result.evidenceReferences[0]!.freshness.state).toBe("stale");

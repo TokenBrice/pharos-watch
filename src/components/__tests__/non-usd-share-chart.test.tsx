@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NonUsdShareChart } from "@/components/chart-primitives/non-usd-share-chart";
@@ -61,13 +62,11 @@ describe("NonUsdShareChart", () => {
     // Unframed on /alt-pegs/: the chart stage is the only frame (no card around it).
     expect(container.querySelector(".pharos-card-shell")).toBeNull();
 
-    expect(screen.getByRole("heading", { name: /non-usd share of tracked core stablecoin supply/i })).toBeTruthy();
+    expectRole("heading", { name: /non-usd share of tracked core stablecoin supply/i });
     expect(screen.getByRole("button", { name: "1Y" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText(/coverage starts/i)).toBeTruthy();
-    expect(screen.getByText(/non-commodity bucket includes currency-linked plus other non-commodity pegs/i)).toBeTruthy();
-    expect(
-      screen.getByRole("table", { name: /non-usd share of tracked core stablecoin supply over 1 points/i }),
-    ).toBeTruthy();
+    expectText(/coverage starts/i);
+    expectText(/non-commodity bucket includes currency-linked plus other non-commodity pegs/i);
+    expectRole("table", { name: /non-usd share of tracked core stablecoin supply over 1 points/i });
 
     fireEvent.click(screen.getByRole("button", { name: /open large share chart/i }));
     expect(onOpenFocus).toHaveBeenCalledWith("1y");
@@ -84,16 +83,16 @@ describe("NonUsdShareChart", () => {
     const latestDate = formatChartDate(saved.data[1].date * 1000, "long");
     // The dated share figure itself is the page hero's; the chart names the sample in its label and fold.
     expect(screen.getByRole("figure").getAttribute("aria-label")).toContain(`2.20% share as of ${latestDate}`);
-    expect(screen.getByText(`Latest sample (${latestDate})`, { exact: false })).toBeTruthy();
-    expect(screen.queryByText(/current share/i)).toBeNull();
+    expectText(`Latest sample (${latestDate})`, { exact: false });
+    expectNoText(/current share/i);
   });
 
   it("does not invent a zero share for unavailable history", () => {
     useNonUsdShareMock.mockReturnValue({ data: undefined, isLoading: false });
     render(<NonUsdShareChart />);
-    expect(screen.getByText("No market share data available")).toBeTruthy();
-    expect(screen.queryByText(/0\\.00%/)).toBeNull();
-    expect(screen.queryByText(/As of/)).toBeNull();
+    expectText("No market share data available");
+    expectNoText(/0\\.00%/);
+    expectNoText(/As of/);
   });
 
   it("qualifies a partial latest value cohort in the headline, accessible label and table", () => {

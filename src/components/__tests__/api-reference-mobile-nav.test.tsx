@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { expectNoRole, expectRole } from "@/test-utils/frontend";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiReferenceMobileNav } from "@/components/api-reference/api-reference-mobile-nav";
@@ -40,7 +41,7 @@ describe("ApiReferenceMobileNav", () => {
       const panel = screen.getByRole("dialog");
       fireEvent.click(within(panel).getByRole("button", { name: "Public Endpoints" }));
       fireEvent.click(within(panel).getByRole("button", { name: /GET.*\/api\/stablecoins/i }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expectNoRole("dialog"));
       expect(window.location.hash).toBe("#get-api-stablecoins");
       expect(within(desktop).getByRole("button", { name: /GET.*\/api\/stablecoins/i }).getAttribute("aria-current")).toBe("true");
       fireEvent.click(screen.getByRole("button", { name: "Open API navigation" }));
@@ -61,7 +62,7 @@ describe("ApiReferenceMobileNav", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Public Endpoints" }));
     fireEvent.click(within(panel).getByRole("button", { name: /GET.*\/api\/stablecoins/i }));
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith("get-api-stablecoins");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expectNoRole("dialog"));
   });
 
   it("dismisses with Escape and restores trigger focus", async () => {
@@ -69,9 +70,9 @@ describe("ApiReferenceMobileNav", () => {
     const trigger = screen.getByRole("button", { name: "Open API navigation" });
     trigger.focus();
     fireEvent.click(trigger);
-    expect(screen.getByRole("dialog")).toBeTruthy();
+    expectRole("dialog");
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expectNoRole("dialog"));
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 });

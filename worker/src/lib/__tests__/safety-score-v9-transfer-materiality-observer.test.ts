@@ -321,19 +321,20 @@ describe("complete independent-liability censuses", () => {
       .toHaveLength(2);
   });
 
-  it("keeps a stale EVM leg rejected instead of admitting a partial census", async () => {
+  it.each([1801, 0.5])("rejects a stale or fractional EVM clock (age %s) without admitting a partial census", async age => {
     const generation = await observeCensus(input(), {
-      fetchEvmBlockHeader: async (chain) => (blockHeader(chain === "polygon-zkevm" ? CLOCK - 1801 : CLOCK - 10)),
+      fetchEvmBlockHeader: async (chain) => (blockHeader(chain === "polygon-zkevm" ? CLOCK - age : CLOCK - 10)),
     });
     expect(packet("sfrxusd-frax", generation)).toBeNull();
     expect(packet("wsrusd-reservoir", generation)).not.toBeNull();
   });
 
   const stallSec = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality.haltedChainMinStallSec;
-  async function stalledGeneration(options: { age?: number; secondUnavailable?: boolean; secondHash?: string; secondNumber?: number; secondLive?: boolean } = {}) {
+  async function stalledGeneration(options: { age?: number; secondUnavailable?: boolean | "throws"; secondHash?: string; secondNumber?: number; secondLive?: boolean } = {}) {
     return observeCensus(input(), {
       fetchEvmBlockNumber: async (_chain, rpcOptions) => {
         const url = rpcOptions?.chainRpcs?.get("polygon-zkevm")?.endpoints[0]?.url;
+        if (url?.includes("drpc.org") && options.secondUnavailable === "throws") throw new Error("provider offline");
         return url?.includes("drpc.org") && options.secondUnavailable ? null : 100;
       },
       fetchEvmBlockHeader: async (chain, _number, rpcOptions) => {
@@ -375,7 +376,7 @@ describe("complete independent-liability censuses", () => {
   });
 
   it.each([
-    { secondUnavailable: true }, { age: stallSec - 1 }, { secondHash: "2" }, { secondNumber: 101 },
+    { secondUnavailable: true }, { secondUnavailable: "throws" as const }, { age: stallSec - 1 }, { secondHash: "2" }, { secondNumber: 101 },
   ])("rejects an incomplete or disagreeing halt proof %j", async options => {
     const generation = await stalledGeneration(options);
     expect(packet("sfrxusd-frax", generation)).toBeNull();

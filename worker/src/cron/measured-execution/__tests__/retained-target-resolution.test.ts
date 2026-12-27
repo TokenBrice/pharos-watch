@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import { buildPoolFingerprint } from "../../dex-liquidity/pool-helpers";
-import { buildMeasuredPoolDirectionKey } from "../inventory";
+import { buildMeasuredPoolDirectionKey as directionKey } from "../inventory";
 import {
   buildDexMeasuredTargetFingerprintIndex,
-  resolveDexMeasuredTargetForRetainedPool,
+  resolveDexMeasuredTargetForRetainedPool as resolveTarget,
 } from "../retained-target-resolution";
 
 const CADC = "0x043eb4b75d0805c43d7c834902e335621983cf03";
@@ -51,12 +51,12 @@ describe("retained measured-target resolution", () => {
     const exact = target();
     const sibling = target("base:0x1111111111111111111111111111111111111111", 156_950);
     const exactTargets = new Map([
-      [buildMeasuredPoolDirectionKey(exact.stablecoinId, exact.poolId), exact],
-      [buildMeasuredPoolDirectionKey(sibling.stablecoinId, sibling.poolId), sibling],
+      [directionKey(exact.stablecoinId, exact.poolId), exact],
+      [directionKey(sibling.stablecoinId, sibling.poolId), sibling],
     ]);
 
     expect(
-      resolveDexMeasuredTargetForRetainedPool({
+      resolveTarget({
         stablecoinId: exact.stablecoinId,
         retainedPoolId: exact.poolId,
         retainedTvlUsd: 1,
@@ -71,8 +71,8 @@ describe("retained measured-target resolution", () => {
     const matching = target();
     const dustSibling = target("base:0x1111111111111111111111111111111111111111", 1.13);
     const targets = new Map([
-      [buildMeasuredPoolDirectionKey(matching.stablecoinId, matching.poolId), matching],
-      [buildMeasuredPoolDirectionKey(dustSibling.stablecoinId, dustSibling.poolId), dustSibling],
+      [directionKey(matching.stablecoinId, matching.poolId), matching],
+      [directionKey(dustSibling.stablecoinId, dustSibling.poolId), dustSibling],
     ]);
     const fingerprint = buildPoolFingerprint("base", "aerodrome", [CADC, USDC])!;
     const common = {
@@ -85,11 +85,11 @@ describe("retained measured-target resolution", () => {
       fingerprintTargets: buildDexMeasuredTargetFingerprintIndex(targets.values()),
     };
 
-    expect(resolveDexMeasuredTargetForRetainedPool(common)).toBe(matching);
-    expect(resolveDexMeasuredTargetForRetainedPool({ ...common, retainedPoolFingerprint: undefined })).toBeNull();
-    expect(resolveDexMeasuredTargetForRetainedPool({ ...common, retainedPoolId: "base:unmatched-physical-pool" })).toBeNull();
+    expect(resolveTarget(common)).toBe(matching);
+    expect(resolveTarget({ ...common, retainedPoolFingerprint: undefined })).toBeNull();
+    expect(resolveTarget({ ...common, retainedPoolId: "base:unmatched-physical-pool" })).toBeNull();
     expect(
-      resolveDexMeasuredTargetForRetainedPool({
+      resolveTarget({
         ...common,
         retainedTvlUsd: 160_000,
       }),
@@ -100,12 +100,12 @@ describe("retained measured-target resolution", () => {
     const first = target();
     const second = target("base:0x1111111111111111111111111111111111111111", 157_100);
     const targets = new Map([
-      [buildMeasuredPoolDirectionKey(first.stablecoinId, first.poolId), first],
-      [buildMeasuredPoolDirectionKey(second.stablecoinId, second.poolId), second],
+      [directionKey(first.stablecoinId, first.poolId), first],
+      [directionKey(second.stablecoinId, second.poolId), second],
     ]);
 
     expect(
-      resolveDexMeasuredTargetForRetainedPool({
+      resolveTarget({
         stablecoinId: first.stablecoinId,
         retainedPoolId: "base:defillama:provider-uuid",
         retainedPoolFingerprint: buildPoolFingerprint("base", "aerodrome", [CADC, USDC])!,
@@ -120,12 +120,12 @@ describe("retained measured-target resolution", () => {
   it("does not replace an exact pool's wrong adapter with a fingerprint candidate", () => {
     const exact = target();
     const sibling = { ...target("base:other"), adapterProfileId: "uniswap-v3-quoter-v2" as const };
-    expect(resolveDexMeasuredTargetForRetainedPool({
+    expect(resolveTarget({
       stablecoinId: exact.stablecoinId,
       retainedPoolId: exact.poolId,
       retainedTvlUsd: exact.retainedTvlUsd,
       adapterProfileId: sibling.adapterProfileId,
-      exactTargets: new Map([[buildMeasuredPoolDirectionKey(exact.stablecoinId, exact.poolId), exact]]),
+      exactTargets: new Map([[directionKey(exact.stablecoinId, exact.poolId), exact]]),
       fingerprintTargets: buildDexMeasuredTargetFingerprintIndex([sibling]),
     })).toBeNull();
   });
@@ -142,9 +142,9 @@ describe("retained measured-target resolution", () => {
       fingerprintTargets: buildDexMeasuredTargetFingerprintIndex([matching]),
       maxTvlRelativeDrift: 0.125,
     };
-    expect(resolveDexMeasuredTargetForRetainedPool(input)).toBe(matching);
+    expect(resolveTarget(input)).toBe(matching);
     matching.retainedTvlUsd = 9 + Number.EPSILON * 8;
-    expect(resolveDexMeasuredTargetForRetainedPool(input)).toBeNull();
+    expect(resolveTarget(input)).toBeNull();
   });
 
   it("rejects invalid retained TVL, candidate TVL, and drift independently", () => {
@@ -158,16 +158,16 @@ describe("retained measured-target resolution", () => {
       exactTargets: new Map(),
       fingerprintTargets: buildDexMeasuredTargetFingerprintIndex([matching]),
     };
-    expect(resolveDexMeasuredTargetForRetainedPool(input)).toBe(matching);
+    expect(resolveTarget(input)).toBe(matching);
     for (const invalid of [0, -1, NaN, Infinity]) {
-      expect(resolveDexMeasuredTargetForRetainedPool({ ...input, retainedTvlUsd: invalid })).toBeNull();
+      expect(resolveTarget({ ...input, retainedTvlUsd: invalid })).toBeNull();
       matching.retainedTvlUsd = invalid;
-      expect(resolveDexMeasuredTargetForRetainedPool(input)).toBeNull();
+      expect(resolveTarget(input)).toBeNull();
       matching.retainedTvlUsd = 8;
     }
     for (const invalid of [-1, NaN, Infinity]) {
-      expect(resolveDexMeasuredTargetForRetainedPool({ ...input, maxTvlRelativeDrift: invalid })).toBeNull();
+      expect(resolveTarget({ ...input, maxTvlRelativeDrift: invalid })).toBeNull();
     }
-    expect(resolveDexMeasuredTargetForRetainedPool({ ...input, maxTvlRelativeDrift: 0 })).toBe(matching);
+    expect(resolveTarget({ ...input, maxTvlRelativeDrift: 0 })).toBe(matching);
   });
 });

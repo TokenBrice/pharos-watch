@@ -27,7 +27,7 @@ vi.mock("../uniswap-v4", async () => {
 });
 
 import { DexMeasuredExecutionPublicProfileSchema, buildDexMeasuredExecutionTargetId, isDexMeasuredExecutionObservationHistoryMature, toDexMeasuredExecutionPublicProfile, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { type SolanaDexNativeGeneration } from "@shared/types/solana-dex-bank";
 import { buildNativeDexExecutionTarget } from "../inventory";
 import { publishNativeDexGeneration } from "../native-generation-store";
@@ -1060,8 +1060,7 @@ describe("measured execution join AMM invariants", () => {
   });
 });
 
-const nativeFixtures = createLatestSchemaFixtureTracker();
-afterEach(() => nativeFixtures.closeAll());
+const nativeFixtures = setupSqliteFixtures(afterEach);
 
 function failedNativeGeneration(status: "failed" | "unavailable", clock = 1_000): SolanaDexNativeGeneration {
   return {

@@ -64,7 +64,7 @@ describe("DepegHistory provenance badges", () => {
     ]);
     renderUsdc();
 
-    expect(screen.queryByRole("list", { name: "Compact depeg event history" })).toBeNull();
+    expectNoRole("list", { name: "Compact depeg event history" });
     const table = screen.getByTestId("stablecoin-depeg-history-table");
     expect(within(table).getByText("15m")).toBeTruthy();
     expect(within(table).getAllByText("30m")).toHaveLength(2);

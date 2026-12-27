@@ -5,7 +5,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { runInNewContext } from "node:vm";
 import { isSiteDataAllowedUiHostname } from "@shared/lib/site-data-lane";
-import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
+import { FRONTEND_API_QUERY_DESCRIPTORS as API_QUERIES } from "@/lib/api-query-descriptors";
 import { getHomepageDataBootstrapJson, getStablecoinDetailDataBootstrapJson } from "@/lib/data-bootstrap-script";
 import { ApiFetchError, SchemaValidationError } from "@/lib/api";
 import { seedStablecoinDetailQueryCache } from "@/lib/detail-snapshot";
@@ -286,8 +286,8 @@ describe("document data bootstrap", () => {
       "/_site-data/homepage-snapshot", "/_site-data/stability-index",
     ]);
     expect(Array.from(window.__pharosDataBootstrap!.entries.keys())).toEqual([
-      JSON.stringify(FRONTEND_API_QUERY_DESCRIPTORS.homepageSnapshot.queryKey),
-      JSON.stringify(FRONTEND_API_QUERY_DESCRIPTORS.stabilityIndex.queryKey),
+      JSON.stringify(API_QUERIES.homepageSnapshot.queryKey),
+      JSON.stringify(API_QUERIES.stabilityIndex.queryKey),
     ]);
   });
 
@@ -326,7 +326,7 @@ describe("document data bootstrap", () => {
       await Promise.resolve();
       await Promise.resolve();
     }
-    const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary("usdt-tether");
+    const descriptor = API_QUERIES.stablecoinLiveSummary("usdt-tether");
     expect(hasDataBootstrap(descriptor.queryKey)).toBe(true);
     const options = { ...asMetaQueryOptions(createRegisteredApiPollingQueryOptions(descriptor)), retry: false, staleTime: 0 };
     const queryClient = client();
@@ -354,7 +354,7 @@ describe("document data bootstrap", () => {
       return promise;
     });
     runBootstrap();
-    const key = FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary("usdt-tether").queryKey;
+    const key = API_QUERIES.stablecoinLiveSummary("usdt-tether").queryKey;
     expect(claimDataBootstrap(["stablecoin-live-summary", "usdc-circle"], "/_site-data/stablecoin-live-summary/usdc-circle", {
       headers: { Accept: PUBLIC_API_ACCEPT },
     })).toBeUndefined();
@@ -370,12 +370,12 @@ describe("document data bootstrap", () => {
   it("keeps source-less detail seeds unknown and immediately refetchable despite a current artifact clock", async () => {
     const summary = projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse({ price: 1 }));
     const queryClient = client();
-    const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary("usdt-tether");
+    const descriptor = API_QUERIES.stablecoinLiveSummary("usdt-tether");
     seedStablecoinDetailQueryCache(queryClient, {
       version: 1, stablecoinId: "usdt-tether", generatedAt: Date.now(), updatedAt: {},
       lanes: { liveSummary: summary, supplyHistory: [] },
     });
-    const historyKey = FRONTEND_API_QUERY_DESCRIPTORS.supplyHistory("usdt-tether", 90).queryKey;
+    const historyKey = API_QUERIES.supplyHistory("usdt-tether", 90).queryKey;
     for (const queryKey of [descriptor.queryKey, historyKey]) {
       expect(queryClient.getQueryData(queryKey)).toMatchObject({
         meta: { updatedAt: null, ageSeconds: null, status: "unknown", reason: "snapshot-producer-timestamp-unavailable" },
@@ -392,7 +392,7 @@ describe("document data bootstrap", () => {
   it("rejects a future-skewed detail seed clock as unknown and never clobbers a valid cached entry", () => {
     const queryClient = client();
     const nowMs = Date.now();
-    const queryKey = FRONTEND_API_QUERY_DESCRIPTORS.supplyHistory("usdt-tether", 90).queryKey;
+    const queryKey = API_QUERIES.supplyHistory("usdt-tether", 90).queryKey;
     seedStablecoinDetailQueryCache(queryClient, { version: 1, stablecoinId: "usdt-tether", generatedAt: 0, updatedAt: { supplyHistory: nowMs + 120_000 }, lanes: { supplyHistory: [] } });
     expect(queryClient.getQueryData(queryKey)).toMatchObject({ meta: { updatedAt: null, ageSeconds: null, status: "unknown", reason: "snapshot-producer-timestamp-future" } });
     expect(queryClient.getQueryState(queryKey)?.dataUpdatedAt).toBe(0);
@@ -417,7 +417,7 @@ describe("document data bootstrap", () => {
       version: 1, stablecoinId: "usdt-tether", generatedAt: Date.now(), updatedAt: { liveSummary: 200_000 },
       lanes: { liveSummary: summary },
     });
-    const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary("usdt-tether");
+    const descriptor = API_QUERIES.stablecoinLiveSummary("usdt-tether");
     await queryClient.fetchQuery({ ...asMetaQueryOptions(createRegisteredApiPollingQueryOptions(descriptor)), staleTime: 0 });
     expect(queryClient.getQueryData(descriptor.queryKey)).toMatchObject({
       data: summary, meta: { updatedAt: 200, status: "stale", reason: "older-live-generation-retained" },
@@ -434,7 +434,7 @@ describe("document data bootstrap", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(summary, 200, { "Content-Type": "text/plain;charset=UTF-8" }));
     runBootstrap();
     expect(fetchSpy).not.toHaveBeenCalled();
-    const descriptor = FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary("usdc-circle");
+    const descriptor = API_QUERIES.stablecoinLiveSummary("usdc-circle");
     expect(hasDataBootstrap(descriptor.queryKey)).toBe(false);
     await expect(client().fetchQuery(asMetaQueryOptions(createRegisteredApiPollingQueryOptions(descriptor))))
       .resolves.toMatchObject({ data: summary });

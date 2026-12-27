@@ -25,7 +25,7 @@ import {
   API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES,
   API_KEY_MONTHLY_USAGE_MEMO_TTL_SEC,
   API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES,
-  getApiKeyRuntimeSnapshotForTests,
+  getApiKeyRuntimeSnapshotForTests as runtimeSnapshot,
   seedApiKeyRuntimeStateForTests,
   isApiKeyRateLimitDependencyCircuitOpen,
   recordApiKeyRateLimitDependencyFailure,
@@ -111,7 +111,7 @@ describe("api key helpers", () => {
         tier: "ci", plan: null, trafficClass: "site", rateLimitPerMinute: 180, monthlyRequestQuota: null, isActive: true, expiresAt: 1_800,
       },
     });
-    const cached = getApiKeyRuntimeSnapshotForTests();
+    const cached = runtimeSnapshot();
     const row = cached.apiKeyCache.get("0123456789abcdef")!.row;
     row.is_active = 0;
     row.expires_at = 1_600;
@@ -229,13 +229,13 @@ describe("api key helpers", () => {
     expect(await checkApiKeyRateLimit(db, 7, 12, 659)).toBeNull();
     expect(await checkApiKeyRateLimit(db, 8, 10, 600)).toBeNull();
     expect(await checkApiKeyRateLimit(db, 7, 10, 660)).toBeNull();
-    const state = getApiKeyRuntimeSnapshotForTests();
+    const state = runtimeSnapshot();
     state.apiKeyOverQuotaById.clear();
     for (let i = 0; i < API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES; i++) state.apiKeyOverQuotaById.set(i, { bucketStart: 600, count: 11 });
     seedApiKeyRuntimeStateForTests(state);
     expect((await checkApiKeyRateLimit(db, 5000, 0, 600))?.status).toBe(429);
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyOverQuotaById.size).toBe(API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES);
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyOverQuotaById.has(0)).toBe(false);
+    expect(runtimeSnapshot().apiKeyOverQuotaById.size).toBe(API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES);
+    expect(runtimeSnapshot().apiKeyOverQuotaById.has(0)).toBe(false);
   });
 
   it("hands each bucket's rate-limit prune to the request lifetime exactly once", async () => {
@@ -329,7 +329,7 @@ describe("api key helpers", () => {
     await expect(authenticateApiKey(dbUnavailable, token(prefix), PEPPER)).resolves.toEqual({ kind: "unavailable" });
     if (checkEvicted) {
       expect(dbUnavailable.getHistory().filter((entry) => entry.sql.includes("FROM api_keys"))).toHaveLength(1);
-      expect(getApiKeyRuntimeSnapshotForTests().apiKeyCache.has(prefix)).toBe(false);
+      expect(runtimeSnapshot().apiKeyCache.has(prefix)).toBe(false);
     }
   });
 
@@ -368,22 +368,22 @@ describe("api key helpers", () => {
   });
 
   it("prunes isolate-local fallback limiter buckets once per minute", () => {
-    let state = getApiKeyRuntimeSnapshotForTests();
+    let state = runtimeSnapshot();
     state.apiKeyFallbackRateLimitById.set(99, { bucketStart: 540, count: 1 });
     seedApiKeyRuntimeStateForTests(state);
     expect(checkIsolateLocalApiKeyRateLimit(7, 120, 600)).toBeNull();
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyFallbackRateLimitById.has(99)).toBe(false);
-    expect(getApiKeyRuntimeSnapshotForTests().lastApiKeyFallbackRateLimitPruneBucket).toBe(600);
+    expect(runtimeSnapshot().apiKeyFallbackRateLimitById.has(99)).toBe(false);
+    expect(runtimeSnapshot().lastApiKeyFallbackRateLimitPruneBucket).toBe(600);
 
-    state = getApiKeyRuntimeSnapshotForTests();
+    state = runtimeSnapshot();
     state.apiKeyFallbackRateLimitById.set(100, { bucketStart: 540, count: 1 });
     seedApiKeyRuntimeStateForTests({ apiKeyFallbackRateLimitById: state.apiKeyFallbackRateLimitById });
     expect(checkIsolateLocalApiKeyRateLimit(8, 120, 601)).toBeNull();
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyFallbackRateLimitById.has(100)).toBe(true);
+    expect(runtimeSnapshot().apiKeyFallbackRateLimitById.has(100)).toBe(true);
 
     expect(checkIsolateLocalApiKeyRateLimit(9, 120, 660)).toBeNull();
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyFallbackRateLimitById.has(100)).toBe(false);
-    expect(getApiKeyRuntimeSnapshotForTests().lastApiKeyFallbackRateLimitPruneBucket).toBe(660);
+    expect(runtimeSnapshot().apiKeyFallbackRateLimitById.has(100)).toBe(false);
+    expect(runtimeSnapshot().lastApiKeyFallbackRateLimitPruneBucket).toBe(660);
   });
 
   it("opens and resets the API key rate-limit dependency circuit", () => {
@@ -395,7 +395,7 @@ describe("api key helpers", () => {
     expect(isApiKeyRateLimitDependencyCircuitOpen(61_001)).toBe(true);
     expect(isApiKeyRateLimitDependencyCircuitOpen(61_002)).toBe(false);
     recordApiKeyRateLimitDependencySuccess();
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyRateLimitDependencyCircuit).toEqual({ consecutiveFailures: 0, openUntilMs: 0 });
+    expect(runtimeSnapshot().apiKeyRateLimitDependencyCircuit).toEqual({ consecutiveFailures: 0, openUntilMs: 0 });
   });
 
   it("keeps the dependency fallback limiter at the key's own quota with the minimum floor", () => {
@@ -479,18 +479,18 @@ describe("api key helpers", () => {
     vi.setSystemTime(1_800_000_000_000);
     const row = await makeAuthenticatedApiKeyRow({ pepper: PEPPER, name: "Cached" });
     const db = mockD1([0, 1, 2].map((i) => makeApiKeyPrefixLookup({ prefix: `new-${i}`, row })));
-    const state = getApiKeyRuntimeSnapshotForTests();
+    const state = runtimeSnapshot();
     for (let i = 0; i < API_KEY_AUTH_CACHE_MAX_ENTRIES - 1; i++) {
       state.apiKeyCache.set(`seed-${i}`, { row, freshUntilMs: Date.now() + API_KEY_AUTH_CACHE_TTL_MS });
     }
     seedApiKeyRuntimeStateForTests(state);
     expect(getCachedApiKeyByPrefix("seed-0")?.name).toBe("Cached");
     for (let i = 0; i < 3; i++) await lookupApiKeyByPrefix(db, `new-${i}`);
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyCache.size).toBe(API_KEY_AUTH_CACHE_MAX_ENTRIES);
+    expect(runtimeSnapshot().apiKeyCache.size).toBe(API_KEY_AUTH_CACHE_MAX_ENTRIES);
     expect(getCachedApiKeyByPrefix("seed-1")).toBeNull();
     expect(getCachedApiKeyByPrefix("seed-0")?.name).toBe("Cached");
-    getApiKeyRuntimeSnapshotForTests().apiKeyCache.clear();
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyCache.size).toBe(API_KEY_AUTH_CACHE_MAX_ENTRIES);
+    runtimeSnapshot().apiKeyCache.clear();
+    expect(runtimeSnapshot().apiKeyCache.size).toBe(API_KEY_AUTH_CACHE_MAX_ENTRIES);
     expect(getCachedApiKeyByPrefix("new-2")?.name).toBe("Cached");
   });
 
@@ -506,26 +506,26 @@ describe("api key helpers", () => {
   });
 
   it("caps isolate-local fallback rate-limit buckets", () => {
-    const state = getApiKeyRuntimeSnapshotForTests();
+    const state = runtimeSnapshot();
     for (let i = 1; i < API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES; i++) state.apiKeyFallbackRateLimitById.set(i, { bucketStart: 600, count: 1 });
     seedApiKeyRuntimeStateForTests(state);
     for (let i = 0; i < 3; i++) expect(checkIsolateLocalApiKeyRateLimit(API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES + i, 1, 600)).toBeNull();
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyFallbackRateLimitById.size).toBe(API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES);
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyFallbackRateLimitById.has(1)).toBe(false);
+    expect(runtimeSnapshot().apiKeyFallbackRateLimitById.size).toBe(API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES);
+    expect(runtimeSnapshot().apiKeyFallbackRateLimitById.has(1)).toBe(false);
     expect(checkIsolateLocalApiKeyRateLimit(API_KEY_LOCAL_RATE_LIMIT_MAX_ENTRIES + 2, 1, 600)?.status).toBe(429);
   });
 
   it("caps isolate-local last-used throttling state", async () => {
     const db = mockD1([changedRows("UPDATE api_keys SET last_used_at = ?, last_used_route = ? WHERE id = ?")]);
-    const state = getApiKeyRuntimeSnapshotForTests();
+    const state = runtimeSnapshot();
     for (let i = 1; i < API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES; i++) state.apiKeyLastUsageUpdateById.set(i, 1_000);
     seedApiKeyRuntimeStateForTests(state);
     for (let i = API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES; i < API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES + 3; i++) {
       await recordApiKeyUsage(db, usageKey(i + 1, i.toString(16).padStart(16, "0"), "Key", "external"), "/api/stablecoins", 1_000);
     }
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyLastUsageUpdateById.size).toBe(API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES);
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyLastUsageUpdateById.has(1)).toBe(false);
-    expect(getApiKeyRuntimeSnapshotForTests().apiKeyLastUsageUpdateById.has(API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES + 3)).toBe(true);
+    expect(runtimeSnapshot().apiKeyLastUsageUpdateById.size).toBe(API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES);
+    expect(runtimeSnapshot().apiKeyLastUsageUpdateById.has(1)).toBe(false);
+    expect(runtimeSnapshot().apiKeyLastUsageUpdateById.has(API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES + 3)).toBe(true);
   });
 
   it("records an audit log entry when creating a key", async () => {

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { expectNoText, expectText } from "@/test-utils/frontend";
 import type { ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -85,9 +86,9 @@ describe("FlowsClient", () => {
     useMintBurnFlowsMock.mockReturnValue(makeQueryResult({ data: summary }));
     render(<FlowsClient faqItems={[]} />);
     expect(flowGaugeHeroMock).toHaveBeenCalledWith(expect.objectContaining({ window: summary.window }), undefined);
-    expect(screen.getByText(/Critical-lane sync every .* min$/)).toBeTruthy();
-    expect(screen.queryByText(/evidence may lag/)).toBeNull();
-    expect(screen.queryByText(/Refreshed every/)).toBeNull();
+    expectText(/Critical-lane sync every .* min$/);
+    expectNoText(/evidence may lag/);
+    expectNoText(/Refreshed every/);
   });
 
   it("defers the 30-day variant until selected and reuses the weekly chart for the 7-day receipt", () => {
@@ -113,8 +114,8 @@ describe("FlowsClient", () => {
   it("keeps a standalone weekly query failure over served summary data out of the body", () => {
     render(<FlowsClient faqItems={[]} />);
 
-    expect(screen.queryByText("Refresh delayed")).toBeNull();
-    expect(screen.queryByText("Failed to load this dataset")).toBeNull();
+    expectNoText("Refresh delayed");
+    expectNoText("Failed to load this dataset");
   });
 
   it("hides the 24h hero and table on a failed summary read instead of a zero-coin pass", () => {
@@ -131,7 +132,7 @@ describe("FlowsClient", () => {
 
     render(<FlowsClient faqItems={[]} />);
 
-    expect(screen.queryByText("Waiting for first sync")).toBeNull();
+    expectNoText("Waiting for first sync");
     expect(flowGaugeHeroMock).not.toHaveBeenCalled();
     expect(flowTableMock).not.toHaveBeenCalled();
   });

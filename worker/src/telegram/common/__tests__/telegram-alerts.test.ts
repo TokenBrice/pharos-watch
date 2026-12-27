@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { emptyConsolidatedAlerts, singleCoinAlerts } from "./telegram-alerts.test-support";
+import { emptyConsolidatedAlerts as emptyAlerts, singleCoinAlerts } from "./telegram-alerts.test-support";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { TELEGRAM_PUBLIC_ALERT_SAMPLES } from "@shared/lib/telegram-alert-samples";
 import {
@@ -59,7 +59,7 @@ describe("formatConsolidatedMessage", () => {
   });
 
   it("formats reserve drift alerts with #reserves anchor, signed scores or legacy fallback, and non-destructive markup", () => {
-    const legacyAlerts: ConsolidatedAlerts = emptyConsolidatedAlerts({ reserve: [
+    const legacyAlerts: ConsolidatedAlerts = emptyAlerts({ reserve: [
       {
         stablecoinId: "usdc-circle",
         symbol: "USDC",
@@ -72,11 +72,11 @@ describe("formatConsolidatedMessage", () => {
     expect(legacyMsg).toContain("live reserve data for Circle USD Coin now differs");
     expect(legacyMsg).toContain('href="https://pharos.watch/stablecoin/usdc-circle#reserves"');
 
-    const scoredMsg = formatConsolidatedMessage(emptyConsolidatedAlerts({ reserve: [
+    const scoredMsg = formatConsolidatedMessage(emptyAlerts({ reserve: [
       { stablecoinId: "usdc-circle", symbol: "USDC", name: "Circle USD Coin", liveScore: 62, curatedScore: 84 },
     ] }));
     expect(scoredMsg).toContain("Live reserve score 62/100 vs reviewed 84/100 (-22 pts). Advisory only; Safety Score unchanged.");
-    expect(formatConsolidatedMessage(emptyConsolidatedAlerts({ reserve: [
+    expect(formatConsolidatedMessage(emptyAlerts({ reserve: [
       { stablecoinId: "usdc-circle", symbol: "USDC", name: "Circle USD Coin", liveScore: 88, curatedScore: 64 },
     ] }))).toContain("Live reserve score 88/100 vs reviewed 64/100 (+24 pts).");
 
@@ -89,7 +89,7 @@ describe("formatConsolidatedMessage", () => {
   });
 
   it("includes depeg worsening with prior-check parity for benchmark and peer-relative events", () => {
-    const msg = formatConsolidatedMessage(emptyConsolidatedAlerts({ depegWorsening: [
+    const msg = formatConsolidatedMessage(emptyAlerts({ depegWorsening: [
       {
         stablecoinId: "usdc-circle",
         symbol: "USDC",
@@ -171,27 +171,27 @@ describe("public alert samples", () => {
   // formatter: reserve drift routes live to direct and global followers.
   const fixtures: Record<keyof typeof TELEGRAM_PUBLIC_ALERT_SAMPLES, { alerts: ConsolidatedAlerts; via: AlertVia }> = {
     dews: {
-      alerts: emptyConsolidatedAlerts({ dews: [{
+      alerts: emptyAlerts({ dews: [{
         stablecoinId: "usdt-tether", symbol: "USDT", oldBand: "ALERT", newBand: "WARNING", score: 58,
         topSignals: [{ name: "pool", value: 71 }, { name: "supply", value: 64 }],
       }] }),
       via: usdTop25,
     },
     depeg: {
-      alerts: emptyConsolidatedAlerts({ depegTriggered: [{
+      alerts: emptyAlerts({ depegTriggered: [{
         stablecoinId: "usdc-circle", symbol: "USDC", direction: "below", deviationBps: 120, price: 0.988, pegReference: 1,
       }] }),
       via: usdTop25,
     },
     safety: {
-      alerts: emptyConsolidatedAlerts({ safety: [{
+      alerts: emptyAlerts({ safety: [{
         stablecoinId: "usdr-tangible", symbol: "USDR", oldGrade: "B", newGrade: "D", oldScore: 70, newScore: 44,
         contextLine: "Reason: Exit score fell from 72 to 35. Exit measures how easily holders can redeem or sell near peg.",
       }] }),
       via: watchlist,
     },
     freeze: {
-      alerts: emptyConsolidatedAlerts({ freeze: [{
+      alerts: emptyAlerts({ freeze: [{
         stablecoinId: "usdc-circle", symbol: "USDC", eventType: "blacklist", chainName: "Ethereum",
         amountUsdAtEvent: 1_000_000, tapeEventId: "t", sourceEventId: "s",
         eventTsSec: Date.parse("2026-11-26T09:12:00Z") / 1000,
@@ -199,7 +199,7 @@ describe("public alert samples", () => {
       via: watchlist,
     },
     reserve: {
-      alerts: emptyConsolidatedAlerts({ reserve: [{
+      alerts: emptyAlerts({ reserve: [{
         stablecoinId: "usdc-circle", symbol: "USDC", name: "Circle USD Coin",
         liveScore: 62, curatedScore: 84,
       }] }),
@@ -219,7 +219,7 @@ describe("alert template", () => {
     ({ stablecoinId, symbol, oldGrade, newGrade, oldScore, newScore });
 
   it("opens a single-coin alert with its headline and ends with the provenance footer", () => {
-    const msg = formatConsolidatedMessage(emptyConsolidatedAlerts({ safety: [{
+    const msg = formatConsolidatedMessage(emptyAlerts({ safety: [{
       ...safetyDown("wm-m0", "wM", "C-", "D", 51, 44),
       contextLine: "Reason: Control score fell from 69 to 45.",
     }] }), { via: { presetIds: ["usd-top25", "usd-top10"], watchlist: true, allStablecoins: false } });
@@ -231,7 +231,7 @@ describe("alert template", () => {
   });
 
   it("omits the footer without routing provenance and escapes untrusted text", () => {
-    const msg = formatConsolidatedMessage(emptyConsolidatedAlerts({ freeze: [{
+    const msg = formatConsolidatedMessage(emptyAlerts({ freeze: [{
       stablecoinId: "usdt-tether", symbol: "US<b>T", eventType: "destroy", chainName: "Tr&n",
       amountUsdAtEvent: null, tapeEventId: "t", sourceEventId: "s",
     }] }));
@@ -240,7 +240,7 @@ describe("alert template", () => {
   });
 
   it("stacks two events by severity, puts recoveries last, and links multi-coin symbols", () => {
-    const msg = formatConsolidatedMessage(emptyConsolidatedAlerts({
+    const msg = formatConsolidatedMessage(emptyAlerts({
       depegResolved: [{ stablecoinId: "usdc-circle", symbol: "USDC", durationMinutes: 192, peakDeviationBps: 260, recoveryPrice: 0.9996 }],
       depegTriggered: [USDE_DEPEG],
     }));
@@ -251,7 +251,7 @@ describe("alert template", () => {
   });
 
   it("uses a count headline and compact linked family groups for three or more mixed events", () => {
-    const msg = formatConsolidatedMessage(emptyConsolidatedAlerts({
+    const msg = formatConsolidatedMessage(emptyAlerts({
       safety: [
         safetyDown("eurc-circle", "EURC", "A-", "A", 89, 94),
         safetyDown("wm-m0", "wM", "C-", "D", 51, 44),
@@ -266,7 +266,7 @@ describe("alert template", () => {
   });
 
   it("avoids echoing line 1, includes compact depeg prices, and routes single-family batch footers to hubs", () => {
-    const depegBatch = formatConsolidatedMessage(emptyConsolidatedAlerts({
+    const depegBatch = formatConsolidatedMessage(emptyAlerts({
       depegTriggered: [
         { stablecoinId: "usdc-circle", symbol: "USDC", direction: "below", deviationBps: 120, price: 0.988, pegReference: 1 },
         { stablecoinId: "usde-ethena", symbol: "USDe", direction: "below", deviationBps: 180, price: 0.982, pegReference: 1 },
@@ -279,16 +279,16 @@ describe("alert template", () => {
     expect(rest).toContain('▼ <a href="https://pharos.watch/stablecoin/usdc-circle"><b>USDC</b></a> $0.9880 (1.2% below)');
     expect(rest).toContain('▲ <a href="https://pharos.watch/stablecoin/dai-makerdao"><b>DAI</b></a> $1.0110 (1.1% above)');
     expect(depegBatch).toContain('href="https://pharos.watch/depeg/"');
-    expect(formatConsolidatedMessage(emptyConsolidatedAlerts({
+    expect(formatConsolidatedMessage(emptyAlerts({
       dews: [
         { stablecoinId: "usdc-circle", symbol: "USDC", oldBand: "CALM", newBand: "ALERT", score: 40, topSignals: [] },
         { stablecoinId: "usdt-tether", symbol: "USDT", oldBand: "CALM", newBand: "WARNING", score: 60, topSignals: [] },
       ],
     }))).toContain('href="https://pharos.watch/stability-index/"');
-    expect(formatConsolidatedMessage(emptyConsolidatedAlerts({
+    expect(formatConsolidatedMessage(emptyAlerts({
       safety: [safetyDown("usdc-circle", "USDC", "A", "B", 85, 70), safetyDown("usdt-tether", "USDT", "B", "D", 70, 45)],
     }))).toContain('href="https://pharos.watch/safety-scores/"');
-    expect(formatConsolidatedMessage(emptyConsolidatedAlerts({
+    expect(formatConsolidatedMessage(emptyAlerts({
       freeze: [
         { stablecoinId: "usdc-circle", symbol: "USDC", eventType: "blacklist", chainName: "Ethereum", amountUsdAtEvent: 1_000_000, tapeEventId: "1", sourceEventId: "s1" },
         { stablecoinId: "usdt-tether", symbol: "USDT", eventType: "blacklist", chainName: "Tron", amountUsdAtEvent: 2_000_000, tapeEventId: "2", sourceEventId: "s2" },
@@ -629,7 +629,7 @@ describe("splitMessage HTML safety", () => {
   });
 });
 
-const dewsAlerts = (newBand: string) => emptyConsolidatedAlerts({ dews: [
+const dewsAlerts = (newBand: string) => emptyAlerts({ dews: [
   { stablecoinId: "usdc-circle", symbol: "USDC", oldBand: "CALM", newBand, score: 42, topSignals: [] },
   USDT_DEWS_ALERT,
 ] });
@@ -682,7 +682,7 @@ describe("buildAlertReplyMarkup callback_data 64-byte boundary", () => {
   });
 
   it("drops step-down buttons on multi-coin group alerts and uses Group settings", () => {
-    const mixed: ConsolidatedAlerts = emptyConsolidatedAlerts({
+    const mixed: ConsolidatedAlerts = emptyAlerts({
       depegTriggered: [USDE_DEPEG],
       safety: [
         { stablecoinId: "wm-m0", symbol: "wM", oldGrade: "C-", newGrade: "D", oldScore: 51, newScore: 44 },
@@ -704,7 +704,7 @@ describe("buildAlertReplyMarkup callback_data 64-byte boundary", () => {
     [{ "depeg:usde-ethena": null }, null, null],
     [undefined, null, null],
   ] as const)("emits non-Off depeg step-down only when a quieter step exists for %j", (fewerBase, expectedCallback, expectedLabel) => {
-    const depeg = emptyConsolidatedAlerts({
+    const depeg = emptyAlerts({
       depegTriggered: [USDE_DEPEG],
     });
     const markup = buildAlertReplyMarkup(depeg, 0, { privateChat: true, fewerBase });
@@ -720,7 +720,7 @@ describe("buildAlertReplyMarkup callback_data 64-byte boundary", () => {
   });
 
   it("raises the DEWS floor with explicit <=22-char labels and never emits permanent Off", () => {
-    const dews = emptyConsolidatedAlerts({ dews: [
+    const dews = emptyAlerts({ dews: [
       { stablecoinId: "usdc-circle", symbol: "USDC", oldBand: "ALERT", newBand: "DANGER", score: 80, topSignals: [] },
     ] });
     const warn = buildAlertReplyMarkup(dews, 0, { fewerBase: { "dews:usdc-circle": "ALERT" } });
@@ -735,7 +735,7 @@ describe("buildAlertReplyMarkup callback_data 64-byte boundary", () => {
     expect(collectCallbackData(atFloor).some((c) => c.startsWith("fewer:"))).toBe(false);
     expect(collectButtonText(atFloor)).toEqual(["Snooze USDC 24h", "Pause all 4h", "Manage USDC"]);
 
-    const longSym = emptyConsolidatedAlerts({ dews: [
+    const longSym = emptyAlerts({ dews: [
       { stablecoinId: "usdc-circle", symbol: "SUPERLONGSYMBOL", oldBand: "ALERT", newBand: "DANGER", score: 80, topSignals: [] },
     ] });
     const longStepLabel = collectButtonText(buildAlertReplyMarkup(longSym, 0, { fewerBase: { "dews:usdc-circle": "WARNING" } }))[2]!;
@@ -757,7 +757,7 @@ describe("buildAlertReplyMarkup callback_data 64-byte boundary", () => {
     const ids = Array.from(TRACKED_META_BY_ID.keys());
     const sorted = [...ids].sort((a, b) => b.length - a.length);
     const [a, b] = sorted;
-    const multiCoin: ConsolidatedAlerts = emptyConsolidatedAlerts({ dews: [
+    const multiCoin: ConsolidatedAlerts = emptyAlerts({ dews: [
       { stablecoinId: a, symbol: "AAA", oldBand: "CALM", newBand: "ALERT", score: 10, topSignals: [] },
       { stablecoinId: b, symbol: "BBB", oldBand: "CALM", newBand: "WARNING", score: 10, topSignals: [] },
     ] });

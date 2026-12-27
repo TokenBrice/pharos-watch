@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
+import { expectNoText, expectText, cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
 import { ReferenceRatesStrip } from "@/components/yield/reference-rates-strip";
 import type {
   YieldBenchmarkMeta,
@@ -105,8 +105,8 @@ describe("ReferenceRatesStrip", () => {
     }} />);
 
     const unavailable = screen.getByText("Safety coverage unavailable");
-    expect(screen.getByText("Data freshness")).toBeTruthy();
-    expect(screen.queryByText(/^(0|100)%$/)).toBeNull();
+    expectText("Data freshness");
+    expectNoText(/^(0|100)%$/);
     fireEvent.focus(unavailable);
     expect(screen.getByRole("tooltip").textContent).toBe("safety-score-publication-missing");
   });
@@ -120,8 +120,8 @@ describe("ReferenceRatesStrip", () => {
       reason: "safety-snapshot-coverage",
     }} />);
 
-    expect(screen.getByText("0%")).toBeTruthy();
-    expect(screen.queryByText("Safety coverage unavailable")).toBeNull();
+    expectText("0%");
+    expectNoText("Safety coverage unavailable");
   });
 
   it("retains measured coverage with neutral provenance for a held accepted Safety snapshot", () => {
@@ -132,10 +132,10 @@ describe("ReferenceRatesStrip", () => {
     }} />);
 
     const coverage = screen.getByText("91%");
-    expect(screen.queryByText("Safety coverage unavailable")).toBeNull();
+    expectNoText("Safety coverage unavailable");
     fireEvent.focus(coverage.parentElement!);
     expect(screen.getByRole("tooltip").textContent).toBe("Confidence-weighted source arbitration coverage across tracked rows.");
-    expect(screen.queryByText(/safety-snapshot-held|degraded/i)).toBeNull();
+    expectNoText(/safety-snapshot-held|degraded/i);
   });
 
   it("renders one row per benchmark with the currency code, symbol, rate, and stripped benchmark label", () => {
@@ -172,8 +172,8 @@ describe("ReferenceRatesStrip", () => {
   it("renders compact mobile cards alongside the desktop table without risk-free phrasing", () => {
     render(<ReferenceRatesStrip benchmarks={benchmarks} currencyCounts={{ USD: 18, EUR: 5, CHF: 2, AUD: 1 }} />);
 
-    expect(screen.getByText("Reference benchmark per currency")).toBeTruthy();
-    expect(screen.queryByText(/risk-free/i)).toBeNull();
+    expectText("Reference benchmark per currency");
+    expectNoText(/risk-free/i);
 
     const chfCard = screen.getByTestId("reference-rate-card-CHF");
     expect(chfCard.textContent).toContain("CHF");
@@ -199,8 +199,8 @@ describe("ReferenceRatesStrip", () => {
     expect(within(table).getByText("USD")).toBeTruthy();
     expect(within(table).getByText("4.25%")).toBeTruthy();
     expect(within(table).getByText("3M T-Bill")).toBeTruthy();
-    expect(screen.getByText(/Pool input age 4m/i)).toBeTruthy();
-    expect(screen.getByText("91%")).toBeTruthy();
+    expectText(/Pool input age 4m/i);
+    expectText("91%");
   });
 
   it("shows an em-dash for USD's spread and computes signed basis-point spreads for the others", () => {
@@ -255,7 +255,7 @@ describe("ReferenceRatesStrip", () => {
     expect(within(rowFor("GBP")).getByText(/13d old/)).toBeTruthy();
     expect(within(rowFor("JPY")).getByText("2026-05-19").className).toContain("state-warn");
     expect(within(rowFor("JPY")).getByText(/unavailable/)).toBeTruthy();
-    expect(screen.queryByText(/not a healthy reference|freshness bound/)).toBeNull();
+    expectNoText(/not a healthy reference|freshness bound/);
   });
 
   it("uses the payload's per-key record bound instead of the default when present", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getConfiguredRedemptionBackstopIds, getRedemptionBackstopConfig, type RedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
+import { getConfiguredRedemptionBackstopIds, getRedemptionBackstopConfig as getBackstop, type RedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
 import { RedemptionBackstopEntrySchema, type RedemptionBackstopEntry, type RedemptionCapacityProfile } from "@shared/types/redemption";
 import { EXIT_ROUTE_OUTPUT_VALUATION_TIMESTAMP_TOLERANCE_SEC, ExitRouteObservationSchema } from "@shared/types/exit-route";
@@ -8,7 +8,7 @@ import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import {
   buildRedemptionExitRouteObservation,
   buildPhysicalToUsdExitObservation,
-  deriveSupplyModelExitRouteObservation,
+  deriveSupplyModelExitRouteObservation as deriveExit,
   usesPrimaryRedemptionReviewTerms,
 } from "../redemption-exit-route-observations";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
@@ -34,7 +34,7 @@ const config: RedemptionBackstopConfig = {
 describe("physical-to-USD modelled capacity", () => {
   it("caps every grid point at the documented window throughput or one conservative minimum lot", () => {
     const clockSec = Date.UTC(2026, 9, 1, 12) / 1000;
-    const physicalConfig = structuredClone(getRedemptionBackstopConfig("paxg-paxos")!);
+    const physicalConfig = structuredClone(getBackstop("paxg-paxos")!);
     const terms = physicalConfig.physicalToUsd!;
     terms.reviewedAt = "2026-09-01";
     terms.reviewExpiresAt = "2027-01-01";
@@ -100,7 +100,7 @@ describe("explicitly undisclosed redemption output", () => {
       ...config, outputAssetType: "mixed-collateral", unresolvedOutputDisposition: "issuer-undisclosed",
     };
     const row = makeSupplyFullRedemption({ outputAssetType: "mixed-collateral" });
-    const observation = deriveSupplyModelExitRouteObservation(
+    const observation = deriveExit(
       row, Date.UTC(2026, 6, 13) / 1_000, undefined, reviewed,
     );
     expect(observation?.output).toEqual({ kind: "unresolved-asset" });
@@ -156,7 +156,7 @@ describe("live redemption backstop cohort", () => {
 
 describe("issuer payout identity", () => {
   it.each(getConfiguredRedemptionBackstopIds())("admits the real catalog producer output for %s", (stablecoinId) => {
-    const routeConfig = getRedemptionBackstopConfig(stablecoinId)!;
+    const routeConfig = getBackstop(stablecoinId)!;
     const observation = build({
       stablecoinId, config: routeConfig, routeStatus: routeConfig.routeStatus ?? "open",
       now: Date.UTC(2027, 0, 1) / 1_000,
@@ -181,7 +181,7 @@ describe("issuer payout identity", () => {
   it("keeps ZARU's conditional issuer payout in fiat ZAR without nominal USD valuation", () => {
     const observation = build({
       stablecoinId: "zaru-blocktower",
-      config: getRedemptionBackstopConfig("zaru-blocktower")!,
+      config: getBackstop("zaru-blocktower")!,
       now: Date.UTC(2026, 11, 24) / 1_000,
     })!;
     expect(observation.output).toEqual({ kind: "fiat", currency: "ZAR" });
@@ -194,7 +194,7 @@ describe("issuer payout identity", () => {
     ["usdxl-last", "usdt-tether"],
   ])("preserves %s's named output on diagnostic retained capacity without inventing complete costs", (id, output) => {
     const observation = build({
-      stablecoinId: id, config: getRedemptionBackstopConfig(id)!,
+      stablecoinId: id, config: getBackstop(id)!,
       resolvedFeeBps: null,
       now: Date.UTC(2026, 9, 12) / 1_000,
     })!;
@@ -227,7 +227,7 @@ describe("issuer payout identity", () => {
     ["dllr-sovryn", ["asset:zusd", "doc-money-on-chain"]],
     ["gldy-streamex", ["fiat:USD", "stablecoin:identity-unspecified", "physical:XAU"]],
   ] as const)("keeps %s explicit unresolved outputs instead of parent, fiat or basket inference", (id, keys) => {
-    const reviewed = getRedemptionBackstopConfig(id)!;
+    const reviewed = getBackstop(id)!;
     expect(build({ stablecoinId: id, config: reviewed })?.output).toEqual({
       kind: "unresolved-asset",
       assetKeys: [...keys],
@@ -258,7 +258,7 @@ describe("local-fiat valuation chronology", () => {
       };
       const entry = makeSupplyFullRedemption({ stablecoinId });
       const observation = source === "supply-model"
-        ? deriveSupplyModelExitRouteObservation(entry, now, fiatReferences, fiatConfig)!
+        ? deriveExit(entry, now, fiatReferences, fiatConfig)!
         : build({
             stablecoinId, config: fiatConfig, fiatReferences, now, resolvedFeeBps: null,
             ...(source === "live" ? {
@@ -507,7 +507,7 @@ describe("redemption same-notional route observations", () => {
   });
 
   it("preserves a source-bound proportional CUSD basket and its all-in value", () => {
-    const cusdConfig = getRedemptionBackstopConfig("cusd-cap");
+    const cusdConfig = getBackstop("cusd-cap");
     expect(cusdConfig).toBeDefined();
     const observedAt = Date.UTC(2026, 6, 13, 10) / 1_000;
     const outputObservedAt = observedAt - 120;
@@ -664,13 +664,13 @@ describe("derived supply-model route observations", () => {
     { time: "2026-07-01T23:59:59Z", admitted: false },
     { time: "2026-07-02T00:00:00Z", admitted: true },
   ])("derives reviewed supply capacity only after the date-only review day at $time", ({ time, admitted }) => {
-    const observation = deriveSupplyModelExitRouteObservation(supplyFullEntry, Date.parse(time) / 1000);
+    const observation = deriveExit(supplyFullEntry, Date.parse(time) / 1000);
     if (admitted) expect(observation).toMatchObject({ scoreEligible: true });
     else expect(observation).toBeNull();
   });
 
   it("projects an atomic full-supply row onto the same-notional request", () => {
-    const observation = deriveSupplyModelExitRouteObservation(supplyFullEntry, now);
+    const observation = deriveExit(supplyFullEntry, now);
     expect(observation).toMatchObject({
       routeId: "redemption:usdc-circle:offchain-issuer",
       routeFamily: "issuer-redemption",
@@ -688,27 +688,27 @@ describe("derived supply-model route observations", () => {
 
   it.each(["hchf-hedera-swiss-franc", "weusd-picwe"])(
     "does not project eventual %s supply into an atomic fill", (stablecoinId) => {
-      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, stablecoinId, settlementModel: "atomic" }, now)).toBeNull();
+      expect(deriveExit({ ...supplyFullEntry, stablecoinId, settlementModel: "atomic" }, now)).toBeNull();
     },
   );
 
   it.each(["xdai-gnosis", "fusd-freedom-dollar"])(
     "gives a retained atomic %s row no same-request fill", (stablecoinId) => {
-      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, settlementModel: "atomic" }, now)).not.toBeNull();
-      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, stablecoinId, settlementModel: "atomic" }, now)).toBeNull();
+      expect(deriveExit({ ...supplyFullEntry, settlementModel: "atomic" }, now)).not.toBeNull();
+      expect(deriveExit({ ...supplyFullEntry, stablecoinId, settlementModel: "atomic" }, now)).toBeNull();
     },
   );
 
   it("publishes slower settlement models as diagnostic eventual redemption evidence", () => {
     for (const settlementModel of ["immediate", "same-day", "days", "queued"] as const) {
-      const observation = deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, settlementModel }, now);
+      const observation = deriveExit({ ...supplyFullEntry, settlementModel }, now);
       expect(observation).toMatchObject({ routeFamily: "eventual-redemption", scoreEligible: false });
       expect(observation!.settlementHorizonSec).toBeGreaterThan(300);
     }
   });
 
   it("preserves reviewed capacity while distinguishing unquantified published fees", () => {
-    const variable = deriveSupplyModelExitRouteObservation(
+    const variable = deriveExit(
       { ...supplyFullEntry, stablecoinId: "xsgd-straitsx", feeModelKind: "documented-variable", feeBps: null },
       now,
     );
@@ -718,19 +718,19 @@ describe("derived supply-model route observations", () => {
       completionRatio: 1,
       feeEvidence: "undisclosed-reviewed",
     });
-    const formula = deriveSupplyModelExitRouteObservation(
+    const formula = deriveExit(
       { ...supplyFullEntry, feeConfidence: "formula", feeModelKind: "formula", feeBps: null }, now,
     );
     expect(formula).toMatchObject({ feeEvidence: "disclosed-unquantified", scoreEligible: false });
-    const overCost = deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, feeBps: 250 }, now);
+    const overCost = deriveExit({ ...supplyFullEntry, feeBps: 250 }, now);
     expect(overCost).toMatchObject({ scoreEligible: false, executableUsd: 0 });
     expect(overCost).not.toHaveProperty("feeEvidence");
     // A cost-bounded fixed-bps row keeps its measured capacity and stays untagged.
-    expect(deriveSupplyModelExitRouteObservation(supplyFullEntry, now)).not.toHaveProperty("feeEvidence");
+    expect(deriveExit(supplyFullEntry, now)).not.toHaveProperty("feeEvidence");
   });
 
   it("emits modeled capacity tagged undisclosed-reviewed for a reviewed opaque fee (SIM-EXIT-L2)", () => {
-    const observation = deriveSupplyModelExitRouteObservation(
+    const observation = deriveExit(
       { ...supplyFullEntry, feeModelKind: "undisclosed-reviewed", feeBps: null },
       now,
     );
@@ -750,7 +750,7 @@ describe("derived supply-model route observations", () => {
     // usdt-tether's config states the issuer redemption fee outright (0.10% ->
     // feeBpsMax 10), so a documented-variable published row derives a real
     // executable bound instead of the zero-capacity curve.
-    const armed = deriveSupplyModelExitRouteObservation(
+    const armed = deriveExit(
       { ...supplyFullEntry, stablecoinId: "usdt-tether", feeModelKind: "documented-variable", feeBps: null },
       now,
     );
@@ -762,7 +762,7 @@ describe("derived supply-model route observations", () => {
     });
     // eurc-circle's ceiling lives only in the v9 route-cost overlay; it bounds
     // the eventual supply-model route exactly like the hot-buffer path.
-    const overlay = deriveSupplyModelExitRouteObservation(
+    const overlay = deriveExit(
       { ...supplyFullEntry, stablecoinId: "eurc-circle", settlementModel: "same-day",
         feeModelKind: "documented-variable", feeBps: null },
       now,
@@ -774,7 +774,7 @@ describe("derived supply-model route observations", () => {
   it("evaluates a ceiling's minimum fee at every curve rung, not only the modeled request", () => {
     // usdt-tether: 10 bps ceiling with a USD 1,000 minimum. A 40k modeled exit
     // costs 250 bps (over the 200 bps budget); the 100k rung costs 100 bps.
-    const observation = deriveSupplyModelExitRouteObservation(
+    const observation = deriveExit(
       { ...supplyFullEntry, stablecoinId: "usdt-tether", feeModelKind: "documented-variable", feeBps: null,
         capacityProfile: { ...supplyFullEntry.capacityProfile!, modeledExitSizeUsd: 40_000 } },
       now,
@@ -796,7 +796,7 @@ describe("derived supply-model route observations", () => {
       executionModel: "deterministic-onchain",
       outputAssetType: "stable-single",
     };
-    const observation = deriveSupplyModelExitRouteObservation(daiEntry, now);
+    const observation = deriveExit(daiEntry, now);
     expect(observation?.output).toEqual({ kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] });
 
     // bold-liquity's collateral-redeem config names the Liquity V2 branches.
@@ -806,7 +806,7 @@ describe("derived supply-model route observations", () => {
       routeFamily: "collateral-redeem",
       outputAssetType: "bluechip-collateral",
     };
-    const boldObservation = deriveSupplyModelExitRouteObservation(boldEntry, now);
+    const boldObservation = deriveExit(boldEntry, now);
     expect(boldObservation?.output).toEqual({
       kind: "collateral",
       assetKeys: ["asset:weth", "asset:wsteth", "asset:reth"],
@@ -817,13 +817,13 @@ describe("derived supply-model route observations", () => {
       stablecoinId: "buck-bucket-protocol",
       outputAssetType: "stable-basket",
     };
-    expect(deriveSupplyModelExitRouteObservation(buckEntry, now)?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
+    expect(deriveExit(buckEntry, now)?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
 
     const aidEntry: RedemptionBackstopEntry = {
       ...daiEntry,
       stablecoinId: "aid-gaib",
     };
-    expect(deriveSupplyModelExitRouteObservation(aidEntry, now)?.output).toEqual(trackedOutput(["usdc-circle"]));
+    expect(deriveExit(aidEntry, now)?.output).toEqual(trackedOutput(["usdc-circle"]));
 
     // An asset without configured outputAssets keeps the honest unresolved kind.
     // (usn-noon gained outputAssets in the 2026-07-15 redemption curation batch;
@@ -832,12 +832,12 @@ describe("derived supply-model route observations", () => {
       ...daiEntry,
       stablecoinId: "usr-resolv",
     };
-    expect(deriveSupplyModelExitRouteObservation(unresolvedEntry, now)?.output).toEqual({
+    expect(deriveExit(unresolvedEntry, now)?.output).toEqual({
       kind: "unresolved-asset",
     });
   });
   it("keeps offchain commodity delivery unresolved instead of assigning fiat par", () => {
-    const observation = deriveSupplyModelExitRouteObservation(
+    const observation = deriveExit(
       {
         ...supplyFullEntry,
         stablecoinId: "paxg-paxos",
@@ -858,7 +858,7 @@ describe("derived supply-model route observations", () => {
   it.each(["srusd-reservoir", "wsrusd-reservoir"] as const)(
     "resolves the composed %s redemption route to its final USDC output",
     (stablecoinId) => {
-      const configured = getRedemptionBackstopConfig(stablecoinId);
+      const configured = getBackstop(stablecoinId);
       expect(configured).toBeDefined();
 
       expect(
@@ -876,7 +876,7 @@ describe("derived supply-model route observations", () => {
       stablecoinId: string,
       overrides: Partial<Parameters<typeof buildRedemptionExitRouteObservation>[0]> = {},
     ) => {
-      const configured = getRedemptionBackstopConfig(stablecoinId);
+      const configured = getBackstop(stablecoinId);
       expect(configured).toBeDefined();
       return build({
         stablecoinId,
@@ -942,16 +942,16 @@ describe("derived supply-model route observations", () => {
 
   it("derives nothing outside the documented full-supply basis", () => {
     expect(
-      deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, provider: "reserve-sync-metadata" }, now),
+      deriveExit({ ...supplyFullEntry, provider: "reserve-sync-metadata" }, now),
     ).toBeNull();
     expect(
-      deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, capacityProfile: undefined }, now),
+      deriveExit({ ...supplyFullEntry, capacityProfile: undefined }, now),
     ).toBeNull();
-    expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, resolutionState: "impaired" }, now)).toBeNull();
-    expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, routeStatus: "degraded" }, now)).toBeNull();
-    expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, docs: null }, now)).toBeNull();
+    expect(deriveExit({ ...supplyFullEntry, resolutionState: "impaired" }, now)).toBeNull();
+    expect(deriveExit({ ...supplyFullEntry, routeStatus: "degraded" }, now)).toBeNull();
+    expect(deriveExit({ ...supplyFullEntry, docs: null }, now)).toBeNull();
     expect(
-      deriveSupplyModelExitRouteObservation(
+      deriveExit(
         {
           ...supplyFullEntry,
           capacityProfile: { ...supplyFullEntry.capacityProfile!, scoringUsd: 1_000_000 },
@@ -960,12 +960,12 @@ describe("derived supply-model route observations", () => {
       ),
     ).toBeNull();
     expect(
-      deriveSupplyModelExitRouteObservation(
+      deriveExit(
         {
           ...supplyFullEntry,
           capacityProfile: {
             ...supplyFullEntry.capacityProfile!,
-            exitRouteObservations: [deriveSupplyModelExitRouteObservation(supplyFullEntry, now)!],
+            exitRouteObservations: [deriveExit(supplyFullEntry, now)!],
           },
         },
         now,
@@ -974,7 +974,7 @@ describe("derived supply-model route observations", () => {
   });
 
   it("still derives when the published row scored immediate capacity as zero", () => {
-    const observation = deriveSupplyModelExitRouteObservation(
+    const observation = deriveExit(
       {
         ...supplyFullEntry,
         capacityProfile: { ...supplyFullEntry.capacityProfile!, scoringUsd: 0 },
@@ -989,7 +989,7 @@ describe("derived supply-model route observations", () => {
   });
 
   it("derives no executable capacity from the live unquantified Solayer sUSD config", async () => {
-    const solayerConfig = getRedemptionBackstopConfig("susd-solayer");
+    const solayerConfig = getBackstop("susd-solayer");
     expect(solayerConfig).not.toBeNull();
     expect(solayerConfig?.routeFamily).toBe("stablecoin-redeem");
     expect(solayerConfig?.outputAssets).toEqual(["usdc-circle"]);
@@ -1030,13 +1030,13 @@ describe("derived supply-model route observations", () => {
       },
     });
     expect(entry.capacityProfile?.exitRouteObservations).toBeUndefined();
-    expect(deriveSupplyModelExitRouteObservation(entry, clockSec, undefined, solayerConfig!)).toBeNull();
+    expect(deriveExit(entry, clockSec, undefined, solayerConfig!)).toBeNull();
   });
 });
 
 describe("reserve-sync observations with tiny live capacity", () => {
   it("publishes a fail-closed observation when scoring capacity is a near-zero USDC payout", () => {
-    const originConfig = getRedemptionBackstopConfig("ousd-origin-protocol");
+    const originConfig = getBackstop("ousd-origin-protocol");
     expect(originConfig).toBeDefined();
     expect(originConfig?.outputAssets).toEqual(["usdc-circle"]);
 
@@ -1077,7 +1077,7 @@ describe("live queue/proxy capacity-method tier", () => {
   it("keeps an InfiniFi-shaped same-run queue at its measured bound, not atomic completion", () => {
     const now = Date.UTC(2026, 9, 2, 12) / 1000;
     const observation = build({
-      stablecoinId: "iusd-infinifi", config: getRedemptionBackstopConfig("iusd-infinifi")!,
+      stablecoinId: "iusd-infinifi", config: getBackstop("iusd-infinifi")!,
       capacityProfile: { ...profile, scoringHorizon: "queued", scoringUsd: 1_250_000 },
       scoringCapacityUsd: 1_250_000, sourceMode: "dynamic", capacityConfidence: "live-proxy",
       capacityKind: "live-queue", freshnessKind: "same-run-onchain",
@@ -1146,7 +1146,7 @@ describe("live queue/proxy capacity-method tier", () => {
       fetchedAt: now - 300, source: "falcon", sourceModel: "dynamic-mix", evidenceClass: "independent",
     });
     const entry = await buildRedemptionBackstopEntry(
-      {} as D1Database, assetId, getRedemptionBackstopConfig(assetId)!, 100_000_000, null, now,
+      {} as D1Database, assetId, getBackstop(assetId)!, 100_000_000, null, now,
       { reserveSnapshotMetadata: snapshot },
     );
     const observation = entry.capacityProfile?.exitRouteObservations?.[0];
