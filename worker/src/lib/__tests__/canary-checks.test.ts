@@ -736,16 +736,17 @@ describe("pricing canaries", () => {
     const rows = (binance: unknown, at: number, kraken?: unknown) => two({ pricingYield: { providers: { binance, kraken } } }, at - 60, at - 960);
     const early = await runPricingCheck("pricing-provider-zero-yield", rows(blocked, NOW, py(30, 10, { attempted: null })));
     expect(early?.error).toMatch(/binance blocked.*kraken resolved 10\/30/);
-    expect(early?.metadata?.invalidKnownOutages).toContain("binance");
+    const authored = PRICING_PROVIDER_KNOWN_OUTAGES.find(r => r.provider === "binance");
+    if (authored && authored.reviewedAt > NOW) expect(early?.metadata?.invalidKnownOutages).toContain("binance");
     const zeroYield = PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-provider-zero-yield")!;
-    const fixture = (entry: unknown, expiresAt = NOW + 1) => zeroYield.run(pricingDb(rows(entry, NOW)), NOW, { pricingProviderKnownOutages: [{
-      provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt: NOW - 60, expiresAt,
+    const fixture = (entry: unknown, expiresAt = NOW + 1, reviewedAt = NOW - 60) => zeroYield.run(pricingDb(rows(entry, NOW)), NOW, { pricingProviderKnownOutages: [{
+      provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt, expiresAt,
     }] });
     expect(await fixture(blocked)).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
     for (const entry of [py(8, 0), py(8, 3), { ...blocked, blockedStatus: 451 }, { ...blocked, blockedStatus: undefined }, { ...blocked, resolved: 3 }])
       expect((await fixture(entry)).status).toBe("degraded");
     expect(await fixture(blocked, NOW)).toMatchObject({ status: "degraded", metadata: { expiredKnownOutages: ["binance"] } });
-    const authored = PRICING_PROVIDER_KNOWN_OUTAGES.find(r => r.provider === "binance");
+    expect(await fixture(blocked, NOW + 3600, NOW + 60)).toMatchObject({ status: "degraded", metadata: { invalidKnownOutages: ["binance"] } });
     if (authored) {
       expect(await zeroYield.run(pricingDb(rows(blocked, authored.reviewedAt)), authored.reviewedAt, {})).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
       expect((await zeroYield.run(pricingDb(rows({ ...blocked, blockedStatus: undefined }, authored.reviewedAt)), authored.reviewedAt, {})).status).toBe("degraded");
