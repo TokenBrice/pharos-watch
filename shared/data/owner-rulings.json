@@ -529,6 +529,51 @@
         "src/components/stablecoin-detail/hero-card.tsx"
       ],
       "origin": "2026-12-26 60-Agent Tri-Model SEO Audit & Execution Pack (A1-A10; #2821, #1730, #2830)"
+    },
+    {
+      "id": "DEC-20261227-1",
+      "date": "2026-12-27",
+      "domain": "supply-integrity",
+      "question": "Should Pharos re-baseline the verified on-chain supply moves for sparkusdtbc-spark and usda-alpha-partner for 14 days while keeping usdcx-movement withheld?",
+      "decision": "Approve 14-day reviewed supply value re-baselines (expiring 2027-01-10T11:15:00Z) in supply-integrity.ts for sparkusdtbc-spark ($24,799,555.99, Ethereum block 26720811) and usda-alpha-partner ($35,920,152.69, BSC block 141769431). Keep usdcx-movement withheld under DEC-20261226-5 because Ethereum xReserve backing (244,697.02 USDC) still exceeds Movement supply (242,798.03 USDCx) by 1,898.99 USDC.",
+      "bindsTo": [
+        "worker/src/lib/supply-integrity.ts"
+      ],
+      "origin": "#2867, 2026-12-27 Production Health Restoration Operator Decision Card D1"
+    },
+    {
+      "id": "DEC-20261227-2",
+      "date": "2026-12-27",
+      "domain": "pricing-pipeline",
+      "question": "Should Pharos acknowledge xo-exodus as a short-lived unpriced gap through 2026-12-30 aligned with its suspended live-reserve review date?",
+      "decision": "Approve a short-lived missing-price review for xo-exodus expiring 2026-12-30T23:59:00Z in stablecoin-publication-reviews.ts while keeping the asset active, unpriced, and subject to liquidity-floor enforcement and its 2026-12-30 reserve review.",
+      "bindsTo": [
+        "worker/src/lib/stablecoin-publication-reviews.ts"
+      ],
+      "origin": "#2867, 2026-12-27 Production Health Restoration Operator Decision Card D2"
+    },
+    {
+      "id": "DEC-20261227-3",
+      "date": "2026-12-27",
+      "domain": "depeg-monitoring",
+      "question": "Should Pharos acknowledge xmd-metal-dollar open depeg event 91062 as lacking a second independent pricing venue for 14 days?",
+      "decision": "Approve a 14-day blind open-event coverage review (expiring 2027-01-10T11:15:00Z) in canary-checks-depeg.ts for xmd-metal-dollar event 91062 while leaving the open depeg event, single-source CoinGecko price, and trusted-price rules unchanged.",
+      "bindsTo": [
+        "worker/src/lib/canary-checks-depeg.ts"
+      ],
+      "origin": "#2867, 2026-12-27 Production Health Restoration Operator Decision Card D3"
+    },
+    {
+      "id": "DEC-20261227-4",
+      "date": "2026-12-27",
+      "domain": "pricing-pipeline",
+      "question": "Should Pharos acknowledge Binance HTTP 403 blocks on Cloudflare Worker egress price reads for 30 days?",
+      "decision": "Approve a 30-day HTTP 403-scoped known-outage review (expiring 2027-01-26T11:15:00Z) for binance in PRICING_PROVIDER_KNOWN_OUTAGES (canary-checks-pricing.ts) wired into the weekly curation digest; non-403 failures and unblocked zero/partial yield remain alertable.",
+      "bindsTo": [
+        "scripts/maintenance/weekly-curation-digest.mjs",
+        "worker/src/lib/canary-checks-pricing.ts"
+      ],
+      "origin": "#2867, 2026-12-27 Production Health Restoration Operator Decision Card D4"
     }
   ]
 }

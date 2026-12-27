@@ -63,7 +63,21 @@ export interface PricingProviderKnownOutageReview {
 }
 
 /** Explicit owned, expiring exemptions for reviewed provider outages. */
-const PRICING_PROVIDER_KNOWN_OUTAGES: readonly PricingProviderKnownOutageReview[] = [];
+export const PRICING_PROVIDER_KNOWN_OUTAGES: readonly PricingProviderKnownOutageReview[] = [
+  {
+    provider: "binance",
+    blockedStatus: 403,
+    owner: "ops",
+    reason: "DEC-20261227-4. Binance consistently blocks Cloudflare Worker egress requests with HTTP 403 (665 consecutive blocked checks as of 2026-12-27 11:00 UTC). Scoped strictly to blocked HTTP 403; non-403 failures and unblocked zero or partial yield remain alertable.",
+    sources: [
+      "https://api.binance.com/api/v3/ticker/bookTicker",
+      "https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints",
+      "https://github.com/TokenBrice/pharos-watch/issues/2867#issuecomment-8119020504",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 27, 11, 15) / 1000,
+    expiresAt: Date.UTC(2027, 0, 26, 11, 15) / 1000,
+  },
+];
 
 function resolvePricingProviderKnownOutages(
   nowSec: number,

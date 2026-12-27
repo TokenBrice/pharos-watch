@@ -191,6 +191,7 @@ describe("weekly curation coverage", () => {
       "REVIEWED_SUPPLY_VALUE_REBASELINES",
       "DEPEG_NO_PARITY_QUOTE_REVIEWS",
       "DEPEG_BLIND_EVENT_REVIEWS",
+      "PRICING_PROVIDER_KNOWN_OUTAGES",
       "physicalToUsd.reviewExpiresAt",
       "REGISTRY_DRIFT_ACCEPTED",
       "liveReservesConfig.suspended.reviewBy",

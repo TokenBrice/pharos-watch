@@ -7,7 +7,7 @@ import * as activeSafetyScoreSource from "../safety-score-active-source";
 import { loadCanaryStatus, normalizeWorkerCanaryMode, runAndPersistCanaryChecks, runCanaryChecks } from "../canary-checks";
 import { buildDewsStablecoinIdsDigest, writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import { checkTapeClassLiveness } from "../canary-checks-tape";
-import { PRICING_CANARY_CHECKS } from "../canary-checks-pricing";
+import { PRICING_CANARY_CHECKS, PRICING_PROVIDER_KNOWN_OUTAGES } from "../canary-checks-pricing";
 import { HISTORY_CANARY_CHECKS } from "../canary-checks-history";
 import { DEPEG_NO_PARITY_QUOTE_REVIEWS } from "../canary-checks-depeg";
 import { tapeProjectorCursorKey } from "../tape-event-store";
@@ -733,16 +733,17 @@ describe("pricing canaries", () => {
 
   it("requires an exact, current environment block review", async () => {
     const blocked = py(8, 0, { blocked: true, blockedStatus: 403, status: "blocked", consecutiveBlocked: 8, blockedAgeSec: 7200 });
-    const rows = (binance: unknown, kraken?: unknown) => two({ pricingYield: { providers: { binance, kraken } } });
-    expect((await runPricingCheck("pricing-provider-zero-yield", rows(blocked, py(30, 10, { attempted: null }))))?.error).toMatch(/binance blocked.*kraken resolved 10\/30/);
+    const rows = (binance: unknown, at: number, kraken?: unknown) => two({ pricingYield: { providers: { binance, kraken } } }, at - 60, at - 960);
+    const early = await runPricingCheck("pricing-provider-zero-yield", rows(blocked, NOW, py(30, 10, { attempted: null })));
+    expect(early?.error).toMatch(/binance blocked.*kraken resolved 10\/30/);
+    expect(early?.metadata?.invalidKnownOutages).toContain("binance");
     const zeroYield = PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-provider-zero-yield")!;
-    const check = (entry: unknown, expiresAt = NOW + 1) => zeroYield.run(pricingDb(rows(entry)), NOW, { pricingProviderKnownOutages: [{
-      provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt: NOW - 60, expiresAt,
-    }] });
+    const { reviewedAt, expiresAt } = PRICING_PROVIDER_KNOWN_OUTAGES.find(r => r.provider === "binance")!;
+    const check = (entry: unknown, at = reviewedAt) => zeroYield.run(pricingDb(rows(entry, at)), at, {});
     expect(await check(blocked)).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
     for (const entry of [py(8, 0), py(8, 3), { ...blocked, blockedStatus: 451 }, { ...blocked, resolved: 3 }])
       expect((await check(entry)).status).toBe("degraded");
-    expect(await check(blocked, NOW)).toMatchObject({ status: "degraded", metadata: { expiredKnownOutages: ["binance"] } });
+    expect(await check(blocked, expiresAt)).toMatchObject({ status: "degraded", metadata: { expiredKnownOutages: ["binance"] } });
   });
 
   it.each([false, true])("clears the DexScreener latch only for confirmed idle work (%s)", async confirmedNoWork => {
