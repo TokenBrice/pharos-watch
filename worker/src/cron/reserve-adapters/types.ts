@@ -32,6 +32,8 @@ export interface AdapterContext {
   attemptDeadlineMs?: number;
   /** Retains non-blocking diagnostic side-effects (e.g. cooldown persistence) through invocation shutdown. */
   waitUntil?: (promise: Promise<unknown>) => void;
+  /** Records measured hold vetoes or ceilings before later phases so an attempt timeout cannot discard them. */
+  recordRedemptionHoldConstraint?: (constraint: { blocked?: boolean; limits?: RedemptionHoldLimits }) => void;
 }
 
 export { RedemptionReadUnavailableError } from "../../lib/reserve-observation/types";

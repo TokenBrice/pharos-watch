@@ -11,7 +11,7 @@ import {
   type AdapterResult,
   type ReserveAdapterDefinition,
 } from "./reserve-adapters/types";
-import { mergeRedemptionHoldLimits } from "../lib/redemption-backstop/reserve-reading";
+import { mergeRedemptionHoldLimits, type RedemptionHoldLimits } from "../lib/redemption-backstop/reserve-reading";
 import type { AdapterLatencyCollector, AdapterLatencyStage } from "./sync-live-reserves-core";
 import {
   buildSharedSourceCacheKey,
@@ -160,6 +160,12 @@ async function runAdapterAttempt(
       return operation;
     },
   };
+  let measuredBlocked = false;
+  let measuredLimits: RedemptionHoldLimits | undefined;
+  const recordRedemptionHoldConstraint = (constraint: { blocked?: boolean; limits?: RedemptionHoldLimits }) => {
+    if (constraint.blocked) measuredBlocked = true;
+    if (constraint.limits) measuredLimits = mergeRedemptionHoldLimits([measuredLimits, constraint.limits]);
+  };
   try {
     throwIfAborted(attemptSignal);
     const result = await raceWithAbortSignal(
@@ -168,12 +174,25 @@ async function runAdapterAttempt(
         abortSignal: attemptSignal,
         attemptDeadlineMs,
         ioLimiter: instrumentedLimiter,
+        recordRedemptionHoldConstraint,
       })),
       attemptSignal,
       "adapter-timeout",
     );
     attemptErrored = false;
     return result;
+  } catch (error) {
+    if (signal.aborted || error instanceof RedemptionHoldBlockedError) throw error;
+    if (measuredBlocked) throw new RedemptionHoldBlockedError(toErrorMessage(error), { cause: error });
+    if (measuredLimits) {
+      const merged = mergeRedemptionHoldLimits([
+        measuredLimits,
+        error instanceof RedemptionHoldLimitedError ? error.limits : undefined,
+      ])!;
+      const cause = error instanceof RedemptionHoldLimitedError ? error.cause : error;
+      throw new RedemptionHoldLimitedError(toErrorMessage(error), merged, { cause });
+    }
+    throw error;
   } finally {
     await cleanup(attemptErrored, pendingIo);
     telemetry.recordAttempt({

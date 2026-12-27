@@ -173,7 +173,9 @@ export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => 
   const balances: FxBalance[] = reads.map(({ key, amountRaw, debtRaw }) => ({
     key, amountRaw: amountRaw!, debtRaw: debtRaw!,
   }));
-  const totalDebtUsd = balances.reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw, 18), 0);
+  const fundedBalances = balances.filter((entry) => entry.amountRaw > 0n);
+  const fundedDebtUsd = fundedBalances.reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw, 18), 0);
+  ctx?.recordRedemptionHoldConstraint?.(fundedDebtUsd === 0 ? { blocked: true } : { limits: { capacityUsd: fundedDebtUsd } });
   const wrapDebtConstraint = (err: unknown, blocked: boolean, capacityUsd: number): unknown => {
     if (signal.aborted || err instanceof RedemptionHoldBlockedError || err instanceof RedemptionHoldLimitedError) return err;
     const msg = toErrorMessage(err);
@@ -193,21 +195,22 @@ export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => 
       signal, ctx, timeoutMs: 12_000,
     });
   } catch (err) {
-    throw wrapDebtConstraint(err, totalDebtUsd === 0, totalDebtUsd);
+    throw wrapDebtConstraint(err, fundedDebtUsd === 0, fundedDebtUsd);
   }
 
   const read = (label: string) => decodeStrictBoolWord(multicallResultOrNull(gates, label));
   const gate = resolveFxRedeemGate(read);
-  const redeemableDebtUsd = balances
+  const redeemableDebtUsd = fundedBalances
     .filter(({ key }) => (gate ? gate.openPools.has(key) : read(key) !== true))
     .reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw, 18), 0);
   const holdBlocked = (gate != null && gate.closedReason != null) ||
     (!gate && (read("allowed") === false || read("manager-paused") === true || FX_POOL_KEYS.some((key) => read(key) === true))) ||
     redeemableDebtUsd === 0;
+  ctx?.recordRedemptionHoldConstraint?.(holdBlocked ? { blocked: true } : { limits: { capacityUsd: redeemableDebtUsd } });
   let result: AdapterResult;
   try {
     result = await buildFxResult(
-      balances.filter((entry) => entry.amountRaw > 0n),
+      fundedBalances,
       gate, signal, ctx,
     );
   } catch (err) {

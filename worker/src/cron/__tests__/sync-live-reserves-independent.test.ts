@@ -8,8 +8,7 @@ import { redemptionRouteFingerprint } from "../../lib/redemption-backstop/reserv
 import { PRIOR_REDEMPTION_HOLD_FINGERPRINTS } from "../../lib/redemption-backstop/prior-route-fingerprints";
 import { bindReserveRedemption } from "../../lib/redemption-backstop/live-metadata";
 import { buildReserveAdapterAttemptChainError } from "../sync-live-reserves-shared";
-import { PRIMARY_FALLBACK_USED_WARNING_CODE } from "../reserve-adapter-runner";
-import { createReserveAdapterRunner } from "../reserve-adapter-runner";
+import { createReserveAdapterRunner, PRIMARY_FALLBACK_USED_WARNING_CODE } from "../reserve-adapter-runner";
 import { createAdapterLatencyCollector, syncReserveCoin } from "../sync-live-reserves-core";
 import { readRedemptionReserveEvidence } from "../../lib/redemption-backstop/live-metadata";
 import { getLatestSuccessfulReserveSnapshotMetadata, getReserveSyncState, computeReserveCompositionOverview, loadFreshIndependentLiveReserveMap, loadReserveSyncStateMap } from "../../lib/live-reserves/store";
@@ -412,6 +411,17 @@ describe("syncLiveReserves", () => {
     const coin = CONFIGURED_COINS.find(c => c.id === "feusd-felix")!;
     const chainErr = buildReserveAdapterAttemptChainError(coin.liveReservesConfig, new RedemptionHoldLimitedError("p", { capacityUsd: 10 }), [{ input: coin.liveReservesConfig.inputs.primary, error: new RedemptionHoldLimitedError("f", { capacityUsd: 3 }), index: 0 }]);
     expect(chainErr.cause).toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 3 } });
+    const mixedErr = buildReserveAdapterAttemptChainError(coin.liveReservesConfig, new RedemptionHoldLimitedError("p", { capacityUsd: 10 }, { cause: new RedemptionReadUnavailableError("p") }), [{ input: coin.liveReservesConfig.inputs.primary, error: new Error("Invalid payload schema"), index: 0 }]);
+    expect((mixedErr.cause as Error)?.cause).toBeUndefined();
+    const runner = createReserveAdapterRunner({ signal: new AbortController().signal, adapterCtx: {}, adapterTimeoutMs: 25, telemetry: { recordAttempt() {} } as unknown as Parameters<typeof createReserveAdapterRunner>[0]["telemetry"] });
+    await expect(runner(coin, coin.liveReservesConfig, {
+      ...adapterForCoin(coin),
+      fetch: async (_c, _cfg, sig, ctx) => {
+        ctx?.recordRedemptionHoldConstraint?.({ blocked: true });
+        await new Promise((_res, rej) => sig.addEventListener("abort", () => rej(sig.reason), { once: true }));
+        return { slices: [] };
+      },
+    })).rejects.toMatchObject({ cause: expect.any(RedemptionHoldBlockedError) });
     const { db } = fixtures.open();
     const inputs = syncInputs(db, coin);
     await syncReserveCoin({ ...inputs, runAdapter: async () => ({

@@ -247,11 +247,10 @@ export function buildReserveAdapterAttemptChainError(
       const readUnavailable = causes.every((cause) =>
         cause instanceof RedemptionReadUnavailableError ||
         (cause instanceof RedemptionHoldLimitedError && cause.cause instanceof RedemptionReadUnavailableError));
-      error.cause = limited.length === 1 && !readUnavailable
-        ? limited[0]
-        : new RedemptionHoldLimitedError(limited[0]!.message, merged, {
-          cause: readUnavailable ? new RedemptionReadUnavailableError(error.message) : limited[0]!.cause,
-        });
+      const nonOutageCause = limited[0]!.cause instanceof RedemptionReadUnavailableError ? undefined : limited[0]!.cause;
+      error.cause = new RedemptionHoldLimitedError(limited[0]!.message, merged, {
+        cause: readUnavailable ? new RedemptionReadUnavailableError(error.message) : nonOutageCause,
+      });
     } else if (primaryError instanceof RedemptionReadUnavailableError && fallbackAttempts.length === 0) {
       error.cause = primaryError;
     }

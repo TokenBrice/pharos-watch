@@ -809,6 +809,9 @@ describe("fx", () => {
       .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
     await expect(runAdapter("fx", fxCoin, { network: withPrice404({ wstEthDebt: 1n * WAD, wbtcDebt: 1n * WAD }), nowSec: 1_757_000_000, validate: false }))
       .rejects.toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 2 } });
+    // Debt in zero-collateral pools is excluded from failure ceilings just as in buildFxResult.
+    await expect(runAdapter("fx", fxCoin, { network: withPrice404({ wstEthRaw: 0n, wbtcRaw: 0n, wstEthDebt: 12n * WAD, wbtcDebt: 0n }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
   });
 
   it("values on-chain pool raw collateral in each pool's raw unit (stETH for the wstETH pool)", async () => {

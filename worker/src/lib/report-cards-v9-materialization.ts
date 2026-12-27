@@ -565,12 +565,27 @@ async function recordV9PublicMaterializationCorrupt(
   try {
     const now = Math.floor(Date.now() / 1000);
     await db.prepare(
-      `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+      `INSERT INTO cache (key, value, updated_at)
+       SELECT ?, ?, ?
+       WHERE EXISTS (SELECT 1 FROM cache p JOIN cache m ON m.key = ? AND json_valid(m.value)
+         WHERE p.key = ?
+           AND json_extract(p.value, '$.identity.publicationGenerationId') = ?
+           AND json_extract(p.value, '$.payloadSha256') = ?
+           AND json_extract(m.value, '$.publicationGenerationId') = ?
+           AND json_extract(m.value, '$.payloadSha256') = ?
+           AND json_extract(m.value, '$.projectionVersion') = ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
     ).bind(
       SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationCorrupt,
       stableJsonStringifyV1({ publicationGenerationId, payloadSha256, projectionVersion, representationKey, detectedAtSec: now }),
       now,
+      V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
+      SAFETY_SCORE_V9_CACHE_KEYS.publication,
+      publicationGenerationId,
+      payloadSha256,
+      publicationGenerationId,
+      payloadSha256,
+      projectionVersion,
     ).run();
   } catch {
     // Best-effort repair signal; the reader still fails closed immediately.
