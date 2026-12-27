@@ -5,6 +5,7 @@ import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/typ
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { readCacheWithPolicy, writeCacheWithPolicy, type CachePolicy } from "../../lib/db-cache";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { fetchEvmBlockHeader, fetchEvmBlockNumber, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmRpcBatch, fetchEvmStorageAtBlock, type EvmRpcOptions } from "../../lib/evm-rpc";
 import { rethrowIfAborted } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
@@ -337,7 +338,7 @@ export function attachSubgraphUniswapV4ExecutionTargets(input: {
       const deployment = getUniswapV4Deployment(chain);
       if (!deployment) continue;
       const shadowSkippedForScoring = input.includeShadowDeployments === false && !deployment.scoreEligible;
-      if (shadowSkippedForScoring && !input.pricingOnly?.hasSizedCoin(stablecoinId)) continue;
+      if (shadowSkippedForScoring && (pool.tvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD || !input.pricingOnly?.hasSizedCoin(stablecoinId))) continue;
       const poolId = extractExactUniswapV4PoolId(pool.poolId, chain);
       if (!poolId) continue;
       const candidate = byPoolKey.get(canonicalExitRouteAssetKey(chain, poolId));
@@ -350,12 +351,14 @@ export function attachSubgraphUniswapV4ExecutionTargets(input: {
         retainedTvlUsd: pool.tvlUsd, identityMatch: "exact-pool-id" as const, capturedAt: input.capturedAt,
       };
       if (shadowSkippedForScoring) {
-        input.pricingOnly?.add(input.pricingOnly.buildV4(targetInput));
+        const pricingTarget = input.pricingOnly?.buildV4(targetInput);
+        if (pricingTarget) input.pricingOnly?.add(pricingTarget, pricingTarget.retainedTvlUsd, { authoritative: true });
         continue;
       }
       const target = buildUniswapV4MeasuredExecutionTarget(targetInput);
       if (!target) {
-        input.pricingOnly?.add(input.pricingOnly.buildV4(targetInput));
+        const pricingTarget = input.pricingOnly?.buildV4(targetInput);
+        if (pricingTarget) input.pricingOnly?.add(pricingTarget, pricingTarget.retainedTvlUsd, { authoritative: true });
         continue;
       }
       pool.extra ??= {};
@@ -397,7 +400,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       const deployment = getUniswapV4Deployment(chain);
       if (!deployment) continue;
       const shadowSkippedForScoring = input.includeShadowDeployments === false && !deployment.scoreEligible;
-      if (shadowSkippedForScoring && !input.pricingOnly?.hasSizedCoin(stablecoinId)) continue;
+      if (shadowSkippedForScoring && (pool.tvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD || !input.pricingOnly?.hasSizedCoin(stablecoinId))) continue;
       const poolId = extractExactUniswapV4PoolId(pool.poolId, chain);
       if (!poolId) continue;
       if (!shadowSkippedForScoring) {
@@ -728,7 +731,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       }
       const finalHeader = await deps.header(chain, header.number, rpcOptions);
       if (!finalHeader || finalHeader.hash !== header.hash) { mark(budget.stopReason ?? "identity-block-reorg-or-unavailable"); continue; }
-      for (const target of pendingPricingOnly) input.pricingOnly?.add(target);
+      for (const target of pendingPricingOnly) input.pricingOnly?.add(target, target.retainedTvlUsd, { authoritative: true });
       for (const { pool, target } of pending) {
         pool.extra!.measuredExecutionTarget = target;
         delete pool.extra!.executionCapabilityGate;

@@ -79,7 +79,9 @@ describe("loadTrackedStablecoinMaps", () => {
     const at = Date.parse("2026-11-14T01:00:00Z") / 1000;
     const id = "eurc-circle", mark = { priceUsd: 1.13, observedAtSec: at - 30, source: "coingecko+kraken", upstreamKeys: ["venue:kraken"] };
     for (const tamper of [{}, { priceUsd: 1.14 }, { observedAtSec: at + 1 }, { observedAtSec: at - 1_801 }, { source: "coingecko" },
-      { source: {} as never }, { source: "kraken+coinbase" }, { upstreamKeys: [] }, { upstreamKeys: ["ethereum:0x1111111111111111111111111111111111111111"] }]) {
+      { source: {} as never }, { source: "kraken+coinbase" }, { upstreamKeys: [] },
+      { upstreamKeys: ["ethereum:0x1111111111111111111111111111111111111111"] },
+      { pricePoolKeys: ["ethereum:0x1111111111111111111111111111111111111111"] } as never]) {
       const { stablecoinPriceById } = await load([makeAsset({ id, price: 1.131, priceConfidence: "high", priceObservedAt: at - 60,
         agreeSources: ["coingecko", "curve-onchain", "kraken"], independentMarketMark: { ...mark, observedAtMode: "local_fetch", ...tamper } })], at);
       expect(stablecoinPriceById.marketMarks?.has(id)).toBe(false);
@@ -151,6 +153,21 @@ describe("loadTrackedStablecoinMaps", () => {
     ]);
     expect([maps.stablecoinMcapById, maps.stablecoinPriceById]).toEqual([new Map(), new Map([["zero", 1], ["negative", 1]])]);
     expect(maps.stablecoinPriceProvenanceById.get("zero")).toEqual({ referencePriceSourceId: "coingecko", referencePriceObservedAt: NOW_SEC - 60 });
+  });
+
+  it("withholds malformed lenient-cache agreeSources per asset without aborting healthy siblings", async () => {
+    const actual = await vi.importActual<typeof import("../../../lib/stablecoins-cache")>("../../../lib/stablecoins-cache");
+    const raw = JSON.stringify({
+      peggedAssets: [
+        makeAsset({ id: "eurc-circle", price: 1.13, priceSource: "coingecko+kraken", priceConfidence: "high", agreeSources: {} as never }),
+        makeAsset({ id: "usdt-tether", price: 1, priceSource: "coingecko+kraken", priceConfidence: "high", agreeSources: ["coingecko", {} as never, "kraken"] }),
+        makeAsset({ id: "usdc-circle", price: 1, priceSource: "kraken+coinbase", priceConfidence: "high", agreeSources: ["kraken", "coinbase"] }),
+      ],
+    });
+    loadStablecoinsCache.mockImplementation((db, opts) => actual.loadStablecoinsCache(db, { ...opts, preloadedCache: { value: raw, updatedAt: NOW_SEC } }));
+    const { stablecoinPriceById, primaryPriceById, stablecoinMcapById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
+    expect([stablecoinPriceById.has("eurc-circle"), stablecoinPriceById.has("usdt-tether"), primaryPriceById.has("eurc-circle"), primaryPriceById.has("usdt-tether")]).toEqual([false, false, false, false]);
+    expect([stablecoinPriceById.get("usdc-circle"), stablecoinPriceById.marketMarks?.has("usdc-circle"), stablecoinMcapById.size]).toEqual([1, true, 3]);
   });
 
   it("returns empty price, provenance and market-cap maps when the cache is unavailable", async () => {

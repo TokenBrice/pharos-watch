@@ -141,8 +141,12 @@ describe("measured execution durable publication", () => {
     expect(rows.generationByTargetId.get(target.targetId)).toBe(generationId);
     expect((await loadPricingProbeTargets(db, expiry + 1)).targets).toEqual([]);
     const badDb = { prepare: (sql: string) => sql.includes("cache") ? db.prepare(sql) : (() => { throw new Error("d1-down"); })() } as unknown as D1Database;
-    await rememberPricingProbeTargets(db, "liq", [makeV3Target({ stablecoinId: "usd0-usual", capturedAt: expiry })], expiry);
+    const poTarget = makeV3Target({ stablecoinId: "usd0-usual", capturedAt: expiry, tokenIn: { ...target.tokenIn, trackedAssetId: "usd0-usual" } });
+    await rememberPricingProbeTargets(db, "liq", [poTarget], expiry);
     expect((await loadPricingProbeTargets(badDb, expiry)).telemetry.status).toBe("read-error");
+    expect((await loadPricingProbeTargets(db, expiry)).targets.some((x) => x.stablecoinId === "usd0-usual")).toBe(true);
+    await rememberPricingProbeTargets(db, "liq2", [], expiry + 1, undefined, [`usd0-usual|${poTarget.poolId}`]);
+    expect((await loadPricingProbeTargets(db, expiry + 1)).targets.some((x) => x.stablecoinId === "usd0-usual")).toBe(false);
   });
 
   it("matches a closed-session leg from inventory through published quote history before scoring", async () => {
@@ -741,39 +745,25 @@ describe("measured execution last-known-good selection", () => {
         expect(admitted).toBe(minute <= 19);
         if (!admitted) return { target, status: "failed" as const, failureReason: reason };
         const points = [1_000, 100_000].map((notional) => {
-          const amountInRaw = BigInt(notional * (inputIndex === 0 ? 1e6 : 1e8));
-          const amountOutRaw = BigInt(notional * (inputIndex === 0 ? 1e8 : 1e6));
+          const amountInRaw = BigInt(notional * (inputIndex === 0 ? 1e6 : 1e8)), amountOutRaw = BigInt(notional * (inputIndex === 0 ? 1e8 : 1e6));
           return {
             amountInRaw: String(amountInRaw), amountOutRaw: String(amountOutRaw),
             callData: encodeCurveCryptoSwapGetDy({ inputIndex: inputIndex as 0 | 1, outputIndex: inputIndex === 0 ? 1 : 0, amountInRaw }),
-            returnData: `0x${amountOutRaw.toString(16).padStart(64, "0")}`,
-            inputUsd: notional, outputUsd: notional, costBps: 0, passesCostBound: true,
+            returnData: `0x${amountOutRaw.toString(16).padStart(64, "0")}`, inputUsd: notional, outputUsd: notional, costBps: 0, passesCostBound: true,
           };
         });
-        return { target, profile: buildDexMeasuredExecutionProfile({
-          target, quotedAt, quoteGenerationId, targetGenerationId: "targets-16", points,
-          blockNumber: 1, blockHash: `0x${"ab".repeat(32)}`,
-          endpointAddress: address, endpointCodeHash: `0x${"cd".repeat(32)}`,
-        }) };
+        return { target, profile: buildDexMeasuredExecutionProfile({ target, quotedAt, quoteGenerationId, targetGenerationId: "targets-16", points, blockNumber: 1, blockHash: `0x${"ab".repeat(32)}`, endpointAddress: address, endpointCodeHash: `0x${"cd".repeat(32)}` }) };
       });
-      seedGeneration(sqlite, { generationId: quoteGenerationId, targetGenerationId: "targets-16",
-        publishedAt: quotedAt, state: minute === 49 ? "published" : "superseded", rows });
+      seedGeneration(sqlite, { generationId: quoteGenerationId, targetGenerationId: "targets-16", publishedAt: quotedAt, state: minute === 49 ? "published" : "superseded", rows });
     }
     for (const hours of [1, 4]) {
-      const nowSec = capturedAt + hours * 3600;
-      const evidence = await readEvidence(db, nowSec, { deferProfiles: true });
-      const rejected = vi.fn();
+      const nowSec = capturedAt + hours * 3600, evidence = await readEvidence(db, nowSec, { deferProfiles: true }), rejected = vi.fn();
       for (const descriptor of descriptors) {
-        const target = buildMeasuredExecutionTargetValue({ ...descriptor, capturedAt: nowSec });
-        const pool = makeJoinPool(target, { poolType: "curve-cryptoswap" });
-        joinDexMeasuredExecutionEvidence({ nowSec, evidence, poolsByStablecoin: new Map([[target.stablecoinId, [pool]]]),
-          onCurveFiatValuationRejected: rejected });
+        const target = buildMeasuredExecutionTargetValue({ ...descriptor, capturedAt: nowSec }), pool = makeJoinPool(target, { poolType: "curve-cryptoswap" });
+        joinDexMeasuredExecutionEvidence({ nowSec, evidence, poolsByStablecoin: new Map([[target.stablecoinId, [pool]]]), onCurveFiatValuationRejected: rejected });
         const routes = buildP4DexExitRouteObservations({ stablecoinId: target.stablecoinId, retainedPools: [pool], observedAt: nowSec });
         if (hours === 1) {
-          expect(entryFor(evidence, target)).toMatchObject({
-            quoteGenerationId: "quotes-19", latestFailureReason: reason,
-            observationHistory: { successfulObservationCount: 2, latestOperationalFailureAt: capturedAt + 49 * 60 },
-          });
+          expect(entryFor(evidence, target)).toMatchObject({ quoteGenerationId: "quotes-19", latestFailureReason: reason, observationHistory: { successfulObservationCount: 2, latestOperationalFailureAt: capturedAt + 49 * 60 } });
           expect(routes.observations[0]).toMatchObject({ observedAt: capturedAt + 19 * 60 });
           expect(routes.observations[0]?.executableUsd).toBeGreaterThan(0);
         } else {

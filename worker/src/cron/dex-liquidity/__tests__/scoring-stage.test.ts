@@ -59,115 +59,52 @@ function encode(source: SourceState, pool: PoolState, maxBytes?: number, consume
   return [...encodeChunks(source, pool, maxBytes, consume)];
 }
 
-function injectAmbiguousScoringStageCommits(db: D1Database): {
-  db: D1Database;
-  ambiguousChunkCommits: () => number;
-  ambiguousFinalizationCommits: () => number;
-  chunkRunBindings: () => unknown[][];
-} {
-  const underlyingByStatement = new WeakMap<object, D1PreparedStatement>();
-  const bindingsByStatement = new WeakMap<object, unknown[]>();
-  const sqlByStatement = new WeakMap<object, string>();
+function injectAmbiguousScoringStageCommits(db: D1Database) {
+  const underlying = new WeakMap<object, D1PreparedStatement>(), binds = new WeakMap<object, unknown[]>(), sqls = new WeakMap<object, string>();
   const chunkRunBindings: unknown[][] = [];
-  let ambiguousChunkCommitCount = 0;
-  let ambiguousFinalizationCommitCount = 0;
-
-  const wrapStatement = (
-    statement: D1PreparedStatement,
-    sql: string,
-    bindings: unknown[] = [],
-  ): D1PreparedStatement => {
+  let ambiguousChunkCommitCount = 0, ambiguousFinalizationCommitCount = 0;
+  const wrap = (stmt: D1PreparedStatement, sql: string, args: unknown[] = []): D1PreparedStatement => {
     const wrapped = {
-      bind: (...args: unknown[]) => wrapStatement(statement.bind(...args), sql, args),
-      all: <T>() => statement.all<T>(),
-      first: <T>() => statement.first<T>(),
+      bind: (...a: unknown[]) => wrap(stmt.bind(...a), sql, a), all: <T>() => stmt.all<T>(), first: <T>() => stmt.first<T>(),
       run: async <T>() => {
-        const result = await statement.run<T>();
+        const res = await stmt.run<T>();
         if (sql.includes("INSERT INTO dex_liquidity_scoring_stage_chunks")) {
-          chunkRunBindings.push([...(bindingsByStatement.get(wrapped as object) ?? [])]);
-          if (ambiguousChunkCommitCount === 0) {
-            ambiguousChunkCommitCount++;
-            throw new Error("D1 DB is overloaded after committed scoring-stage chunk write");
-          }
+          chunkRunBindings.push([...(binds.get(wrapped as object) ?? [])]);
+          if (ambiguousChunkCommitCount === 0) { ambiguousChunkCommitCount++; throw new Error("D1 DB is overloaded after committed scoring-stage chunk write"); }
         }
-        if (
-          ambiguousFinalizationCommitCount === 0
-          && sql.includes("UPDATE dex_liquidity_scoring_stages")
-          && sql.includes("SET state = 'ready'")
-        ) {
-          ambiguousFinalizationCommitCount++;
-          throw new Error("D1 DB is overloaded after committed scoring-stage finalization");
+        if (ambiguousFinalizationCommitCount === 0 && sql.includes("UPDATE dex_liquidity_scoring_stages") && sql.includes("SET state = 'ready'")) {
+          ambiguousFinalizationCommitCount++; throw new Error("D1 DB is overloaded after committed scoring-stage finalization");
         }
-        return result;
+        return res;
       },
     } as unknown as D1PreparedStatement;
-    underlyingByStatement.set(wrapped as object, statement);
-    bindingsByStatement.set(wrapped as object, bindings);
-    sqlByStatement.set(wrapped as object, sql);
+    underlying.set(wrapped as object, stmt); binds.set(wrapped as object, args); sqls.set(wrapped as object, sql);
     return wrapped;
   };
-
-  const injectedDb = makeNoopD1({
-    prepare: (sql: string) => wrapStatement(db.prepare(sql), sql),
-    batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
-      const result = await db.batch<T>(statements.map((statement) => underlyingByStatement.get(statement as object) ?? statement));
-      const chunks = statements.filter((statement) =>
-        sqlByStatement.get(statement as object)?.includes("INSERT INTO dex_liquidity_scoring_stage_chunks"),
-      );
-      for (const statement of chunks) {
-        chunkRunBindings.push([...(bindingsByStatement.get(statement as object) ?? [])]);
-      }
-      if (chunks.length > 0 && ambiguousChunkCommitCount === 0) {
-        ambiguousChunkCommitCount++;
-        throw new Error("D1 DB is overloaded after committed scoring-stage chunk batch");
-      }
-      return result;
-    },
-  });
-
   return {
-    db: injectedDb,
-    ambiguousChunkCommits: () => ambiguousChunkCommitCount,
-    ambiguousFinalizationCommits: () => ambiguousFinalizationCommitCount,
-    chunkRunBindings: () => chunkRunBindings,
+    db: makeNoopD1({
+      prepare: (sql: string) => wrap(db.prepare(sql), sql),
+      batch: async <T = unknown>(stmts: D1PreparedStatement[]) => {
+        const res = await db.batch<T>(stmts.map((s) => underlying.get(s as object) ?? s));
+        const chunks = stmts.filter((s) => sqls.get(s as object)?.includes("INSERT INTO dex_liquidity_scoring_stage_chunks"));
+        for (const s of chunks) chunkRunBindings.push([...(binds.get(s as object) ?? [])]);
+        if (chunks.length > 0 && ambiguousChunkCommitCount === 0) { ambiguousChunkCommitCount++; throw new Error("D1 DB is overloaded after committed scoring-stage chunk batch"); }
+        return res;
+      },
+    }),
+    ambiguousChunkCommits: () => ambiguousChunkCommitCount, ambiguousFinalizationCommits: () => ambiguousFinalizationCommitCount, chunkRunBindings: () => chunkRunBindings,
   };
 }
 
 function makePool(index: number): PoolEntry {
-  const source = index < 3_565
-    ? "dl"
-    : index < 3_565 + 1_486
-      ? "direct_api"
-      : "cg_onchain";
+  const source = index < 3_565 ? "dl" : index < 5_051 ? "direct_api" : "cg_onchain";
   return {
-    poolId: `ethereum:0x${index.toString(16).padStart(40, "0")}`,
-    project: `protocol-${index % 19}`,
-    chain: index % 2 === 0 ? "Ethereum" : "Base",
-    tvlUsd: 50_000 + index,
-    symbol: `USD${index % 17}-PAIR${index % 23}`,
-    volumeUsd1d: 5_000 + index,
-    volumeUsd7d: 35_000 + index,
-    poolType: index % 3 === 0 ? "stable" : "volatile",
-    source,
-    ...(source === "cg_onchain"
-      ? {
-          volumeReading: {
-            volume24hUsd: index % 5 === 0 ? 0 : 5_000 + index,
-            volume7dUsd: null,
-            observedAtSec: 1_000,
-            ...(index % 5 === 0 ? { deadPoolSignature: true as const } : {}),
-          },
-        }
-      : {}),
+    poolId: `ethereum:0x${index.toString(16).padStart(40, "0")}`, project: `protocol-${index % 19}`,
+    chain: index % 2 === 0 ? "Ethereum" : "Base", tvlUsd: 50_000 + index, symbol: `USD${index % 17}-PAIR${index % 23}`,
+    volumeUsd1d: 5_000 + index, volumeUsd7d: 35_000 + index, poolType: index % 3 === 0 ? "stable" : "volatile", source,
+    ...(source === "cg_onchain" ? { volumeReading: { volume24hUsd: index % 5 === 0 ? 0 : 5_000 + index, volume7dUsd: null, observedAtSec: 1_000, ...(index % 5 === 0 ? { deadPoolSignature: true as const } : {}) } } : {}),
     price: 1 + (index % 7) / 100_000,
-    extra: {
-      qualityAdjustedTvl: 45_000 + index,
-      measuredExecutionDiagnostic: {
-        adapterProfileId: "production-shape-fixture",
-        targetId: `target-${index}`,
-        detail: `ordered-production-shape-${index}-${"x".repeat(240)}`,
-      },
-    },
+    extra: { qualityAdjustedTvl: 45_000 + index, measuredExecutionDiagnostic: { adapterProfileId: "production-shape-fixture", targetId: `target-${index}`, detail: `ordered-production-shape-${index}-${"x".repeat(240)}` } },
   };
 }
 
@@ -177,95 +114,48 @@ function populateMetric(metric: SourcePoolGraph, pools: PoolEntry[]): SourcePool
 
 function sourceState(): SourceState {
   return {
-    validationReferences: {
-      rates: { peggedEUR: 1.15 },
-      type: "fresh",
-      updatedAt: 1_000,
-      updatedAtByPeg: { peggedEUR: 1_000 },
-      typeByPeg: { peggedEUR: "fresh" },
-      sourceModeByPeg: { peggedEUR: "cached" },
-      sourceCadenceByPeg: { peggedEUR: "business-daily" },
-      sourceDateByPeg: { peggedEUR: "1970-01-01" },
-      maxAgeSec: 21_600,
-    },
+    validationReferences: { rates: { peggedEUR: 1.15 }, type: "fresh", updatedAt: 1_000, updatedAtByPeg: { peggedEUR: 1_000 }, typeByPeg: { peggedEUR: "fresh" }, sourceModeByPeg: { peggedEUR: "cached" }, sourceCadenceByPeg: { peggedEUR: "business-daily" }, sourceDateByPeg: { peggedEUR: "1970-01-01" }, maxAgeSec: 21_600 },
     stablecoinPriceById: new Map([["major", 1.0001], ["minor", 0.9998]]),
     primaryPriceById: new Map([["major", 1.0001], ["minor", 0.9998], ["soft-only", 0.92]]),
     stablecoinMcapById: new Map([["major", 100_000_000_000], ["minor", 5_000_000]]),
     protocolTvlCaps: new Map([["curve", 25_000_000_000], ["uniswap", 15_000_000_000]]),
     priceObservations: new Map([["major", [{ price: 1.0001, tvl: 2_000_000, chain: "Ethereum", protocol: "curve" }]], ["minor", []]]),
-    dlYieldsAvailable: true,
-    dlProtocolsAvailable: true,
-    primaryRawPoolCount: 12_345,
-    failedSources: [],
-    criticalSourceFailures: [],
-    fallbackSignals: ["fixture-fallback"],
-    directApiSourceSummary: { circuitEvents: [], sourceWarnings: ["fixture warning"], pagination: [] },
+    dlYieldsAvailable: true, dlProtocolsAvailable: true, primaryRawPoolCount: 12_345, failedSources: [], criticalSourceFailures: [],
+    fallbackSignals: ["fixture-fallback"], directApiSourceSummary: { circuitEvents: [], sourceWarnings: ["fixture warning"], pagination: [] },
   };
 }
 
 function poolState(totalPools = 7_402): PoolState {
-  const pools = Array.from({ length: totalPools }, (_, index) => makePool(index));
-  const majorCount = Math.min(6_181, totalPools);
+  const pools = Array.from({ length: totalPools }, (_, index) => makePool(index)), majorCount = Math.min(6_181, totalPools);
   const metrics = new Map<string, SourcePoolGraph>([
     ["major", populateMetric(initSourcePoolGraph("major", "MAJOR"), pools.slice(0, majorCount))],
     ["minor", populateMetric(initSourcePoolGraph("minor", "MINOR"), pools.slice(majorCount))],
   ]);
   return {
-    registryEvaluatedAtSec: 1_087,
-    graphApiKeyConfigured: true,
+    registryEvaluatedAtSec: 1_087, graphApiKeyConfigured: true,
     targetEnrichment: [{ adapterProfileId: "uniswap-v3-quoter-v2", chain: "ethereum", candidates: 128, attempted: 100, enriched: 90, dropReasons: { "enrichment-cap": 28, "descriptor-builder-unresolved": 10 } }],
-    fallback: { weakCoverageCoinsBeforeFallback: 7 },
-    metrics,
-    poolRejections: [],
-    pancakeMeasuredExecutionTargets: new Map(),
-    slipstreamMeasuredExecutionTargets: new Map(),
-    stagedMergedCount: 12,
-    stagedSkippedCount: 3,
-    stagedSkippedByExactIdentityCount: 1,
-    stagedSkippedByUniqueDerivedIdentityCount: 1,
-    stagedSkippedByOptionalWildcardIdentityCount: 0,
-    stagedSkippedByAuthoritativeProtocolCount: 1,
+    fallback: { weakCoverageCoinsBeforeFallback: 7 }, metrics, poolRejections: [],
+    pancakeMeasuredExecutionTargets: new Map(), slipstreamMeasuredExecutionTargets: new Map(),
+    stagedMergedCount: 12, stagedSkippedCount: 3, stagedSkippedByExactIdentityCount: 1, stagedSkippedByUniqueDerivedIdentityCount: 1,
+    stagedSkippedByOptionalWildcardIdentityCount: 0, stagedSkippedByAuthoritativeProtocolCount: 1,
     stagedSkipDimensions: [{ reason: "duplicate_exact_identity", protocol: "curve", chain: "ethereum", count: 1 }],
     directApiIntegration: {
-      directApiDedupSkippedByAddress: 2,
-      directApiDedupSkippedByDerivedIdentity: 1,
-      directApiDedupSkippedByOptionalWildcardIdentity: 0,
-      directApiSkippedUntracked: 4,
-      directApiSkippedInvalidUnits: 0,
-      directApiSkippedBelowTvlThreshold: 5,
-      directApiSkippedAboveTvlSanityCap: 0,
-      acceptedByProtocolChain: { "fluid:ethereum": 12 },
-      excludedByReason: { "below-tvl-threshold": 5 },
+      directApiDedupSkippedByAddress: 2, directApiDedupSkippedByDerivedIdentity: 1, directApiDedupSkippedByOptionalWildcardIdentity: 0,
+      directApiSkippedUntracked: 4, directApiSkippedInvalidUnits: 0, directApiSkippedBelowTvlThreshold: 5, directApiSkippedAboveTvlSanityCap: 0,
+      acceptedByProtocolChain: { "fluid:ethereum": 12 }, excludedByReason: { "below-tvl-threshold": 5 },
     },
   };
 }
 
 function populateMeasuredTargets(state: PoolState): void {
-  const evmTarget = (lane: "pancake" | "slipstream", index: number) =>
-    DexMeasuredExecutionTargetSchema.parse({
-      schemaVersion: "dex-measured-target-v1",
-      targetId: `fixture-${lane}-target`,
-      stablecoinId: "major",
-      adapterProfileId: `fixture-${lane}-v1`,
-      protocol: lane,
-      chain: "ethereum",
-      poolId: `0x${index.toString(16).padStart(40, "0")}`,
-      tokenIn: {
-        address: "0x0000000000000000000000000000000000000001",
-        symbol: "MAJOR",
-        decimals: 18,
-        referencePriceUsd: 1.0001,
-        trackedAssetId: "major",
-      },
-      tokenOut: { address: "0x0000000000000000000000000000000000000002", symbol: "USDC", decimals: 6, referencePriceUsd: 1 },
-      retainedTvlUsd: 1_000_000 + index,
-      retainedPoolPriceUsd: 1.0001,
-      capturedAt: 1_000,
-    });
-
-  const pancake = evmTarget("pancake", 1);
-  const slipstream = evmTarget("slipstream", 3);
-
+  const evmTarget = (lane: "pancake" | "slipstream", index: number) => DexMeasuredExecutionTargetSchema.parse({
+    schemaVersion: "dex-measured-target-v1", targetId: `fixture-${lane}-target`, stablecoinId: "major", adapterProfileId: `fixture-${lane}-v1`,
+    protocol: lane, chain: "ethereum", poolId: `0x${index.toString(16).padStart(40, "0")}`,
+    tokenIn: { address: "0x0000000000000000000000000000000000000001", symbol: "MAJOR", decimals: 18, referencePriceUsd: 1.0001, trackedAssetId: "major" },
+    tokenOut: { address: "0x0000000000000000000000000000000000000002", symbol: "USDC", decimals: 6, referencePriceUsd: 1 },
+    retainedTvlUsd: 1_000_000 + index, retainedPoolPriceUsd: 1.0001, capturedAt: 1_000,
+  });
+  const pancake = evmTarget("pancake", 1), slipstream = evmTarget("slipstream", 3);
   state.pancakeMeasuredExecutionTargets.set(pancake.targetId, pancake);
   state.slipstreamMeasuredExecutionTargets.set(slipstream.targetId, slipstream);
 }
@@ -477,31 +367,21 @@ describe("DEX liquidity scoring stage", () => {
   });
 
   it("can release the source graph incrementally while producing the same payload", () => {
-    const retainedSource = sourceState();
-    const retainedPool = poolState(40);
-    const consumingSource = sourceState();
-    const consumingPool = poolState(40);
-    populateMeasuredTargets(retainedPool);
-    populateMeasuredTargets(consumingPool);
-
-    const retained = encode(retainedSource, retainedPool);
-    const consumed = encode(consumingSource, consumingPool, MAX_CHUNK_BYTES, true);
-
+    const retainedSource = sourceState(), retainedPool = poolState(40), consumingSource = sourceState(), consumingPool = poolState(40);
+    populateMeasuredTargets(retainedPool); populateMeasuredTargets(consumingPool);
+    const retained = encode(retainedSource, retainedPool), consumed = encode(consumingSource, consumingPool, MAX_CHUNK_BYTES, true);
     expect(consumed).toEqual(retained);
     const decoded = decode(consumed);
     expect([...decoded.poolState.pancakeMeasuredExecutionTargets]).toEqual([...retainedPool.pancakeMeasuredExecutionTargets]);
     expect([...decoded.poolState.slipstreamMeasuredExecutionTargets]).toEqual([...retainedPool.slipstreamMeasuredExecutionTargets]);
-    const records = consumed.flatMap((chunk) => chunk.payload.split("\n")).map((line) => JSON.parse(line) as { kind: string });
-    expect(records.findIndex((record) => record.kind === "target")).toBeGreaterThan(0);
-    expect(records.findIndex((record) => record.kind === "target")).toBeLessThan(records.findIndex((record) => record.kind === "metric"));
-    expect(consumingSource.stablecoinPriceById.size).toBe(0);
-    expect(consumingSource.primaryPriceById?.size).toBe(0);
-    expect(consumingSource.stablecoinMcapById.size).toBe(0);
-    expect(consumingSource.protocolTvlCaps.size).toBe(0);
-    expect(consumingSource.priceObservations.size).toBe(0);
-    expect(consumingPool.metrics.size).toBe(0);
-    expect(consumingPool.pancakeMeasuredExecutionTargets.size).toBe(0);
-    expect(consumingPool.slipstreamMeasuredExecutionTargets.size).toBe(0);
+    const records = consumed.flatMap((c) => c.payload.split("\n")).map((l) => JSON.parse(l) as { kind: string });
+    expect(records.findIndex((r) => r.kind === "target")).toBeGreaterThan(0);
+    expect(records.findIndex((r) => r.kind === "target")).toBeLessThan(records.findIndex((r) => r.kind === "metric"));
+    expect([
+      consumingSource.stablecoinPriceById.size, consumingSource.primaryPriceById?.size, consumingSource.stablecoinMcapById.size,
+      consumingSource.protocolTvlCaps.size, consumingSource.priceObservations.size, consumingPool.metrics.size,
+      consumingPool.pancakeMeasuredExecutionTargets.size, consumingPool.slipstreamMeasuredExecutionTargets.size,
+    ]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("persists bounded single-row chunks and loads only the exact preferred slot", async () => {
@@ -517,8 +397,9 @@ describe("DEX liquidity scoring stage", () => {
     const previousSlotStartedAt = sourceSlotStartedAt - 30 * 60;
     const onChunkBatchPersisted = vi.fn(async (_progress: { chunkCount: number; recordCount: number; payloadBytes: number; }) => {});
 
+    const evictedPricingOnlyKeys = ["usd0-usual|ethereum:0x1111111111111111111111111111111111111111"];
     const previous = await persistAt(harness.db, previousSlotStartedAt, 40);
-    const stored = await persistAt(harness.db, sourceSlotStartedAt, 40, { sourceState: source, poolState: pool, onChunkBatchPersisted, pricingOnlyTargets });
+    const stored = await persistAt(harness.db, sourceSlotStartedAt, 40, { sourceState: source, poolState: pool, onChunkBatchPersisted, pricingOnlyTargets, evictedPricingOnlyKeys });
     expect(stored.chunkCount).toBeGreaterThan(0);
     expect(onChunkBatchPersisted).toHaveBeenLastCalledWith({
       chunkCount: stored.chunkCount,
@@ -538,6 +419,7 @@ describe("DEX liquidity scoring stage", () => {
     expect(loaded.generationId).toBe(stored.generationId);
     expect(loaded.syncStartSec).toBe(sourceSlotStartedAt + 10);
     expect(loaded.pricingOnlyTargets).toEqual(pricingOnlyTargets);
+    expect(loaded.evictedPricingOnlyKeys).toEqual(evictedPricingOnlyKeys);
     expect(JSON.stringify([...loaded.poolState.metrics])).not.toContain(pricingOnlyTargets[0].targetId);
     expect(loaded.sourceState.validationReferences).toMatchObject({
       updatedAtByPeg: { peggedEUR: 1_000 },
@@ -585,149 +467,64 @@ describe("DEX liquidity scoring stage", () => {
   });
 
   it("waits for the exact source slot to become ready without accepting an older stage", async () => {
-    const harness = openDatabase();
-    const sourceSlotStartedAt = 12_000;
-    const previous = await persistAt(harness.db, sourceSlotStartedAt - 30 * 60);
-    const stored = await persistAt(harness.db, sourceSlotStartedAt);
+    const harness = openDatabase(), slot = 12_000, previous = await persistAt(harness.db, slot - 30 * 60), stored = await persistAt(harness.db, slot);
     setStageState(harness.sqlite, stored.generationId, "writing");
-    const wait = vi.fn(async () => {
-      setStageState(harness.sqlite, stored.generationId, "ready");
-    });
-    const observedNowMs = (sourceSlotStartedAt + 6 * 60) * 1_000;
-
-    const loaded = await waitForStage(harness.db, {
-      expectedSourceSlotStartedAt: sourceSlotStartedAt,
-      readyDeadlineMs: observedNowMs + 90_000,
-      nowMs: () => observedNowMs,
-      wait,
-    });
-
+    const wait = vi.fn(async () => setStageState(harness.sqlite, stored.generationId, "ready")), observedNowMs = (slot + 6 * 60) * 1_000;
+    const loaded = await waitForStage(harness.db, { expectedSourceSlotStartedAt: slot, readyDeadlineMs: observedNowMs + 90_000, nowMs: () => observedNowMs, wait });
     expect(wait).toHaveBeenCalledTimes(1);
     expect(loaded.generationId).toBe(stored.generationId);
     expect(loaded.generationId).not.toBe(previous.generationId);
   });
 
   it("fails when the exact source slot is still absent at the readiness deadline", async () => {
-    const harness = openDatabase();
-    const sourceSlotStartedAt = 14_000;
-    const deadlineMs = (sourceSlotStartedAt + 6 * 60) * 1_000;
-    const wait = vi.fn(async () => {});
-
-    await expect(waitForStage(harness.db, {
-      expectedSourceSlotStartedAt: sourceSlotStartedAt,
-      readyDeadlineMs: deadlineMs,
-      nowMs: () => deadlineMs,
-      wait,
-    })).rejects.toBeInstanceOf(MissingStageError);
+    const harness = openDatabase(), slot = 14_000, deadlineMs = (slot + 6 * 60) * 1_000, wait = vi.fn(async () => {});
+    await expect(waitForStage(harness.db, { expectedSourceSlotStartedAt: slot, readyDeadlineMs: deadlineMs, nowMs: () => deadlineMs, wait })).rejects.toBeInstanceOf(MissingStageError);
     expect(wait).not.toHaveBeenCalled();
   });
 
   it("lets a caller stop waiting on a missing stage regardless of its diagnostic wording", async () => {
     const error = new MissingStageError(15_000);
     error.message = "Source generation has not arrived";
-    const db = makeNoopD1({
-      prepare: () => ({ bind: () => ({ first: async () => { throw error; } }) }),
-    });
-    const wait = vi.fn(async () => {});
-    const onMissing = vi.fn(() => "stop" as const);
-    await expect(waitForStage(db, {
-      expectedSourceSlotStartedAt: 15_000,
-      readyDeadlineMs: 16_000_000,
-      nowMs: () => 15_000_000,
-      wait,
-      onMissing,
-    })).rejects.toBe(error);
+    const db = makeNoopD1({ prepare: () => ({ bind: () => ({ first: async () => { throw error; } }) }) });
+    const wait = vi.fn(async () => {}), onMissing = vi.fn(() => "stop" as const);
+    await expect(waitForStage(db, { expectedSourceSlotStartedAt: 15_000, readyDeadlineMs: 16_000_000, nowMs: () => 15_000_000, wait, onMissing })).rejects.toBe(error);
     expect(onMissing).toHaveBeenCalledOnce();
     expect(wait).not.toHaveBeenCalled();
   });
 
   it("keeps waiting while the caller reports the producer as live", async () => {
-    const harness = openDatabase();
-    const sourceSlotStartedAt = 15_500;
-    const deadlineMs = (sourceSlotStartedAt + 6 * 60) * 1_000;
-    const staged = await persistAt(harness.db, sourceSlotStartedAt);
+    const harness = openDatabase(), slot = 15_500, deadlineMs = (slot + 6 * 60) * 1_000, staged = await persistAt(harness.db, slot);
     setStageState(harness.sqlite, staged.generationId, "writing");
-    const onMissing = vi.fn(() => "wait" as const);
-    const wait = vi.fn(async () => {
-      setStageState(harness.sqlite, staged.generationId, "ready");
-    });
-
-    const loaded = await waitForStage(harness.db, {
-      expectedSourceSlotStartedAt: sourceSlotStartedAt,
-      readyDeadlineMs: deadlineMs,
-      nowMs: () => deadlineMs - 30_000,
-      wait,
-      onMissing,
-    });
-
+    const onMissing = vi.fn(() => "wait" as const), wait = vi.fn(async () => setStageState(harness.sqlite, staged.generationId, "ready"));
+    const loaded = await waitForStage(harness.db, { expectedSourceSlotStartedAt: slot, readyDeadlineMs: deadlineMs, nowMs: () => deadlineMs - 30_000, wait, onMissing });
     expect(loaded.generationId).toBe(staged.generationId);
     expect(onMissing).toHaveBeenCalledOnce();
     expect(wait).toHaveBeenCalledOnce();
   });
 
   it("probes run terminality for the exact source slot", async () => {
-    const harness = openDatabase();
-    const sourceSlotStartedAt = 16_000;
-
-    const empty = await probeStage(harness.db, sourceSlotStartedAt);
-    expect(empty).toEqual({ manifestState: "missing", syncStartedAt: null, activeStageRun: false, lastStageRunStatus: null });
-
-    const stored = await persistAt(harness.db, sourceSlotStartedAt);
-    const nowSec = Math.floor(Date.now() / 1000);
-    harness.sqlite.prepare(
-      `INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at)
-       VALUES ('sync-dex-liquidity-stage', 'stage-owner', ?, ?, ?)`,
-    ).run(nowSec + 60, nowSec, nowSec);
-    harness.sqlite.prepare(
-      `INSERT INTO cron_runs (job, started_at, duration_ms, status, slot_started_at)
-       VALUES ('sync-dex-liquidity-stage', ?, 83_449, 'error', ?)`,
-    ).run(sourceSlotStartedAt + 13, sourceSlotStartedAt);
-
+    const harness = openDatabase(), slot = 16_000;
+    expect(await probeStage(harness.db, slot)).toEqual({ manifestState: "missing", syncStartedAt: null, activeStageRun: false, lastStageRunStatus: null });
+    const stored = await persistAt(harness.db, slot), nowSec = Math.floor(Date.now() / 1000);
+    harness.sqlite.prepare("INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at) VALUES ('sync-dex-liquidity-stage', 'stage-owner', ?, ?, ?)").run(nowSec + 60, nowSec, nowSec);
+    harness.sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, slot_started_at) VALUES ('sync-dex-liquidity-stage', ?, 83_449, 'error', ?)").run(slot + 13, slot);
     // A live lease keeps the slot non-terminal even though its last run errored.
-    const liveProducer = await probeStage(harness.db, sourceSlotStartedAt);
-    expect(liveProducer).toEqual({
-      manifestState: "ready",
-      syncStartedAt: sourceSlotStartedAt + 10,
-      activeStageRun: true,
-      lastStageRunStatus: "error",
-    });
-
-    harness.sqlite.prepare(`UPDATE cron_leases SET lease_until = ? WHERE job = 'sync-dex-liquidity-stage'`).run(nowSec - 1);
+    expect(await probeStage(harness.db, slot)).toEqual({ manifestState: "ready", syncStartedAt: slot + 10, activeStageRun: true, lastStageRunStatus: "error" });
+    harness.sqlite.prepare("UPDATE cron_leases SET lease_until = ? WHERE job = 'sync-dex-liquidity-stage'").run(nowSec - 1);
     setStageState(harness.sqlite, stored.generationId, "failed");
-
-    const terminal = await probeStage(harness.db, sourceSlotStartedAt);
-    expect(terminal).toEqual({
-      manifestState: "failed",
-      syncStartedAt: sourceSlotStartedAt + 10,
-      activeStageRun: false,
-      lastStageRunStatus: "error",
-    });
+    expect(await probeStage(harness.db, slot)).toEqual({ manifestState: "failed", syncStartedAt: slot + 10, activeStageRun: false, lastStageRunStatus: "error" });
   });
 
   it("recovers exact chunks and finalization after ambiguous committed D1 responses", async () => {
-    const harness = openDatabase();
-    const injected = injectAmbiguousScoringStageCommits(harness.db);
-    const sourceSlotStartedAt = 15_000;
-
-    const stored = await persistAt(injected.db, sourceSlotStartedAt, 40);
-    const loaded = await loadAt(injected.db, sourceSlotStartedAt);
-
-    expect(injected.ambiguousChunkCommits()).toBe(1);
-    expect(injected.ambiguousFinalizationCommits()).toBe(1);
+    const harness = openDatabase(), injected = injectAmbiguousScoringStageCommits(harness.db), slot = 15_000;
+    const stored = await persistAt(injected.db, slot, 40), loaded = await loadAt(injected.db, slot);
+    expect([injected.ambiguousChunkCommits(), injected.ambiguousFinalizationCommits()]).toEqual([1, 1]);
     expect(injected.chunkRunBindings()).toHaveLength(stored.chunkCount + Math.min(stored.chunkCount, WRITE_BATCH_SIZE));
-    expect(injected.chunkRunBindings().every((bindings) =>
-      bindings.length === 6
-      && typeof bindings[2] === "string"
-      && textEncoder.encode(bindings[2] as string).byteLength <= MAX_CHUNK_BYTES
-    )).toBe(true);
-    expect(new Set(injected.chunkRunBindings().map((bindings) => `${String(bindings[0])}:${String(bindings[1])}`)).size).toBe(stored.chunkCount);
+    expect(injected.chunkRunBindings().every((b) => b.length === 6 && typeof b[2] === "string" && textEncoder.encode(b[2]).byteLength <= MAX_CHUNK_BYTES)).toBe(true);
+    expect(new Set(injected.chunkRunBindings().map((b) => `${String(b[0])}:${String(b[1])}`)).size).toBe(stored.chunkCount);
     expect(loaded.generationId).toBe(stored.generationId);
     expect(loaded.poolState.metrics.get("major")?.pools).toHaveLength(40);
-    expect(harness.sqlite.prepare(
-      `SELECT state, expected_chunk_count, written_chunk_count
-         FROM dex_liquidity_scoring_stages
-        WHERE generation_id = ?`,
-    ).get(stored.generationId)).toEqual({ state: "ready", expected_chunk_count: stored.chunkCount, written_chunk_count: stored.chunkCount });
+    expect(harness.sqlite.prepare("SELECT state, expected_chunk_count, written_chunk_count FROM dex_liquidity_scoring_stages WHERE generation_id = ?").get(stored.generationId)).toEqual({ state: "ready", expected_chunk_count: stored.chunkCount, written_chunk_count: stored.chunkCount });
   });
 
   it.each([7, 8, 9, 10])("round-trips closure valuation provenance and rejects an otherwise-ready v%s producer", async (legacy) => {
@@ -804,61 +601,25 @@ describe("DEX liquidity scoring stage", () => {
   });
 
   it("deletes consumed stages on the next bounded pass and abandons only rows older than two hours", async () => {
-    const harness = openDatabase();
-    const nowSec = 100_000;
-    const cutoff = nowSec - 2 * 60 * 60;
-    const insertStage = harness.sqlite.prepare(
-      `INSERT INTO dex_liquidity_scoring_stages (
-         generation_id, schema_version, state, source_slot_started_at,
-         sync_started_at, created_at, expected_chunk_count, written_chunk_count,
-         expected_record_count, payload_bytes
-       ) VALUES (?, 1, ?, ?, ?, ?, 3, 3, 3, 6)`,
-    );
-    const insertChunk = harness.sqlite.prepare(
-      `INSERT INTO dex_liquidity_scoring_stage_chunks (
-         generation_id, chunk_index, payload_json, payload_bytes, record_count, created_at
-       ) VALUES (?, ?, '{}', 2, 1, ?)`,
-    );
-    const seed = (generationId: string, state: string, createdAt: number, slot: number) => {
-      insertStage.run(generationId, state, slot, slot, createdAt);
-      for (let i = 0; i < 3; i++) insertChunk.run(generationId, i, createdAt);
+    const harness = openDatabase(), nowSec = 100_000, cutoff = nowSec - 2 * 60 * 60;
+    const insertStage = harness.sqlite.prepare("INSERT INTO dex_liquidity_scoring_stages (generation_id, schema_version, state, source_slot_started_at, sync_started_at, created_at, expected_chunk_count, written_chunk_count, expected_record_count, payload_bytes) VALUES (?, 1, ?, ?, ?, ?, 3, 3, 3, 6)");
+    const insertChunk = harness.sqlite.prepare("INSERT INTO dex_liquidity_scoring_stage_chunks (generation_id, chunk_index, payload_json, payload_bytes, record_count, created_at) VALUES (?, ?, '{}', 2, 1, ?)");
+    const seed = (id: string, state: string, at: number, slot: number) => {
+      insertStage.run(id, state, slot, slot, at);
+      for (let i = 0; i < 3; i++) insertChunk.run(id, i, at);
     };
-    seed("consumed-a", "consumed", cutoff + 100, 1);
-    seed("consumed-b", "consumed", cutoff + 101, 2);
-    seed("consumed-c", "consumed", cutoff + 102, 3);
-    seed("ready-old", "ready", cutoff - 1, 4);
-    seed("failed-old", "failed", cutoff - 2, 5);
-    seed("ready-boundary", "ready", cutoff, 6);
-    seed("writing-recent", "writing", nowSec - 60, 7);
-    seed("current-ready", "ready", cutoff - 100, 8);
-
-    const first = await pruneScoringStages(harness.db, "current-ready", nowSec);
-    const second = await pruneScoringStages(harness.db, "current-ready", nowSec);
-    const third = await pruneScoringStages(harness.db, "current-ready", nowSec);
-
-    expect(first).toMatchObject({ cutoff, deletedChunkRows: 6, deletedStageRows: 2, deletedRows: 8, error: null });
-    expect(second.deletedStageRows).toBe(2);
-    expect(third.deletedStageRows).toBe(1);
-    expect(
-      harness.sqlite.prepare("SELECT generation_id FROM dex_liquidity_scoring_stages ORDER BY generation_id").all().map((row) => row.generation_id),
-    ).toEqual(["current-ready", "ready-boundary", "writing-recent"]);
+    seed("consumed-a", "consumed", cutoff + 100, 1); seed("consumed-b", "consumed", cutoff + 101, 2); seed("consumed-c", "consumed", cutoff + 102, 3);
+    seed("ready-old", "ready", cutoff - 1, 4); seed("failed-old", "failed", cutoff - 2, 5);
+    seed("ready-boundary", "ready", cutoff, 6); seed("writing-recent", "writing", nowSec - 60, 7); seed("current-ready", "ready", cutoff - 100, 8);
+    expect(await pruneScoringStages(harness.db, "current-ready", nowSec)).toMatchObject({ cutoff, deletedChunkRows: 6, deletedStageRows: 2, deletedRows: 8, error: null });
+    expect((await pruneScoringStages(harness.db, "current-ready", nowSec)).deletedStageRows).toBe(2);
+    expect((await pruneScoringStages(harness.db, "current-ready", nowSec)).deletedStageRows).toBe(1);
+    expect(harness.sqlite.prepare("SELECT generation_id FROM dex_liquidity_scoring_stages ORDER BY generation_id").all().map((row) => row.generation_id)).toEqual(["current-ready", "ready-boundary", "writing-recent"]);
   });
 
   it("reports scoring-stage cleanup errors without throwing", async () => {
-    const db = makeNoopD1({
-      prepare: () => ({
-        bind: () => ({
-          run: async () => {
-            throw new Error("scoring-stage retention unavailable");
-          },
-        }),
-      }),
-    });
-
-    const retention = await pruneScoringStages(db, "current-ready", 100_000);
-
-    expect(retention.deletedRows).toBe(0);
-    expect(retention.error).toBe("scoring-stage retention unavailable");
+    const db = makeNoopD1({ prepare: () => ({ bind: () => ({ run: async () => { throw new Error("scoring-stage retention unavailable"); } }) }) });
+    expect(await pruneScoringStages(db, "current-ready", 100_000)).toMatchObject({ deletedRows: 0, error: "scoring-stage retention unavailable" });
   });
 
   it("quarantines malformed staged price observations per coin without aborting sibling assets", () => {
@@ -870,42 +631,19 @@ describe("DEX liquidity scoring stage", () => {
         chain: "ethereum",
         protocol: "curve",
         sourceFamily: "direct_api",
-        identityConfidence: "exact",
-        poolKey: "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae",
-        observedAt: 19_900,
+        identityConfidence: "exact", poolKey: "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae", observedAt: 19_900,
         curveNavSpotQuote: {
-          policyId: "curve-stableswap-ng-nav-spot",
-          poolId: "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae",
-          blockNumber: 26_500_642,
-          blockHash: `0x${"11".repeat(32)}`,
-          poolRatioObservedAt: 19_900,
-          quoteMarkObservedAt: 19_900,
-          captureEvaluatedAtSec: 19_940,
-          sourceGenerationId: "dex-stage:fixture",
-          admissionMode: "sole-venue",
+          policyId: "curve-stableswap-ng-nav-spot", poolId: "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae",
+          blockNumber: 26_500_642, blockHash: `0x${"11".repeat(32)}`, poolRatioObservedAt: 19_900, quoteMarkObservedAt: 19_900,
+          captureEvaluatedAtSec: 19_940, sourceGenerationId: "dex-stage:fixture", admissionMode: "sole-venue",
         },
       }]],
-      ["usdc-circle", [{
-        price: 1,
-        tvl: 5_000_000,
-        chain: "ethereum",
-        protocol: "uniswap-v3",
-        sourceFamily: "direct_api",
-        poolKey: "ethereum:0x0000000000000000000000000000000000000005",
-        observedAt: 19_950,
-      }]],
+      ["usdc-circle", [{ price: 1, tvl: 5_000_000, chain: "ethereum", protocol: "uniswap-v3", sourceFamily: "direct_api", poolKey: "ethereum:0x0000000000000000000000000000000000000005", observedAt: 19_950 }]],
     ]);
-    const chunks = encode(source, poolState(1));
-    const corrupted = chunks.map((chunk) => ({...chunk, payload: chunk.payload.replace('"observedAt":19900', '"observedAt":"bad"') }));
-    const decoded = decode(corrupted);
+    const decoded = decode(encode(source, poolState(1)).map((c) => ({ ...c, payload: c.payload.replace('"observedAt":19900', '"observedAt":"bad"') })));
     expect(decoded.sourceState.priceObservations.get("stusds-sky")).toEqual([]);
     expect(decoded.sourceState.priceObservations.get("usdc-circle")).toHaveLength(1);
-    expect(decoded.sourceState.curveNavStageRejections).toEqual([{
-      stablecoinId: "stusds-sky",
-      poolKey: "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae",
-      chain: "ethereum",
-      reason: "invalid-clock",
-    }]);
+    expect(decoded.sourceState.curveNavStageRejections).toEqual([{ stablecoinId: "stusds-sky", poolKey: "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae", chain: "ethereum", reason: "invalid-clock" }]);
   });
 
   it("waits out a 10-second resource window and paces slow chunk batches in flushChunks", async () => {
@@ -916,47 +654,32 @@ describe("DEX liquidity scoring stage", () => {
       let chunkBatchCalls = 0;
       const wrappedDb = makeNoopD1({
         prepare: (sql: string) => db.prepare(sql),
-        batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
-          if (statements.length === WRITE_BATCH_SIZE) {
-            chunkBatchCalls++;
-            if (chunkBatchCalls === 1) throw windowErr;
-            vi.setSystemTime(Date.now() + 250);
-          }
-          return db.batch<T>(statements);
+        batch: async <T = unknown>(stmts: D1PreparedStatement[]) => {
+          if (stmts.length === WRITE_BATCH_SIZE) { chunkBatchCalls++; if (chunkBatchCalls === 1) throw windowErr; vi.setSystemTime(Date.now() + 250); }
+          return db.batch<T>(stmts);
         },
       });
       const pending = persistAt(wrappedDb, 1_780_000_000, 1_800);
       await vi.advanceTimersByTimeAsync(9_999);
       expect(chunkBatchCalls).toBe(1);
       await vi.runAllTimersAsync();
-      const persisted = await pending;
-      expect(persisted.chunkCount).toBeGreaterThan(WRITE_BATCH_SIZE);
+      expect((await pending).chunkCount).toBeGreaterThan(WRITE_BATCH_SIZE);
       expect(chunkBatchCalls).toBeGreaterThanOrEqual(2);
-    } finally {
-      vi.useRealTimers();
-    }
+    } finally { vi.useRealTimers(); }
   });
 });
 
 describe("DEX source-slot lifecycle", () => {
   it.each([
-    ["writing", true, null, false, "wait"],
-    ["failed", true, null, true, "wait"],
-    ["failed", false, null, false, "recover"],
-    ["missing", false, null, true, "recover"],
-    ["ready", false, null, false, "consume"],
-    ["consumed", false, "dex-liquidity-10", false, "reuse"],
+    ["writing", true, null, false, "wait"], ["failed", true, null, true, "wait"],
+    ["failed", false, null, false, "recover"], ["missing", false, null, true, "recover"],
+    ["ready", false, null, false, "consume"], ["consumed", false, "dex-liquidity-10", false, "reuse"],
     ["ready", false, "dex-liquidity-10", false, "reuse"],
   ] as const)("decides source state %s with live=%s and accepted=%s", (manifestState, activeStageRun, accepted, expired, action) => {
-    expect(decideDexLiquiditySourceSlot({
-      manifestState, activeStageRun, syncStartedAt: 10, lastStageRunStatus: null,
-    }, accepted, expired)).toMatchObject({ action });
+    expect(decideDexLiquiditySourceSlot({ manifestState, activeStageRun, syncStartedAt: 10, lastStageRunStatus: null }, accepted, expired)).toMatchObject({ action });
   });
 
   it.each([16, 46])("maps the :%i consumer to the same hour's :10 producer", (minute) => {
-    const consumerSlot = Date.UTC(2026, 9, 18, 10, minute) / 1000;
-    const sourceSlot = Date.UTC(2026, 9, 18, 10, 10) / 1000;
-
-    expect(dexLiquidityStageSourceSlotForConsumerSlot(consumerSlot)).toBe(sourceSlot);
+    expect(dexLiquidityStageSourceSlotForConsumerSlot(Date.UTC(2026, 9, 18, 10, minute) / 1000)).toBe(Date.UTC(2026, 9, 18, 10, 10) / 1000);
   });
 });

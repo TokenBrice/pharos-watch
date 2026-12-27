@@ -68,6 +68,7 @@ export function createPricingOnlyCapture(input: {
     sizedIds.add(id);
   }
   const targets = new Map<string, DexMeasuredExecutionTarget>();
+  const evictedKeys = new Set<string>();
   const builderPrices = {
     stablecoinPriceById,
     minOutputValueRatio: PRICING_ONLY_MIN_OUTPUT_VALUE_RATIO,
@@ -78,11 +79,19 @@ export function createPricingOnlyCapture(input: {
     const ids = addresses.map((address) => input.chainAddressToId.get(buildChainAddressKey(chain, address)) ?? "");
     return ids.length === 2 && ids.some((id) => quoteIds.has(id)) ? ids.find((id) => sizedIds.has(id)) ?? null : null;
   };
+  const evict = (stablecoinId: string, poolId: string): void => {
+    if (!sizedIds.has(stablecoinId)) return;
+    const key = buildMeasuredPoolDirectionKey(stablecoinId, poolId);
+    targets.delete(key);
+    evictedKeys.add(key);
+  };
   return {
     targets,
+    evictedKeys,
     builderPrices,
-    hasSizedCoin: (id: string) => sizedIds.has(id),
+    hasSizedCoin: (id: string) => quoteIds.size > 0 && sizedIds.has(id),
     resolveInputId,
+    evict,
     buildFromPools<T extends { pools: readonly DexApiPool[] }>(
       build: (poolInput: T & typeof builderPrices) => Map<string, DexMeasuredExecutionTarget>,
       poolInput: T,
@@ -96,15 +105,29 @@ export function createPricingOnlyCapture(input: {
         ? buildUniswapV4MeasuredExecutionTarget({ ...v4Input, ...builderPrices })
         : null;
     },
-    add(target: DexMeasuredExecutionTarget | null | undefined, retainedTvlUsd = target?.retainedTvlUsd ?? 0): void {
-      if (!target || target.carriedFromSnapshot || !(retainedTvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD) ||
-        !sizedIds.has(target.stablecoinId) || !quoteIds.has(target.tokenOut.trackedAssetId ?? "")) return;
+    add(
+      target: DexMeasuredExecutionTarget | null | undefined,
+      retainedTvlUsd = target?.retainedTvlUsd ?? 0,
+      options?: { authoritative?: boolean },
+    ): void {
+      if (!target || target.carriedFromSnapshot || !sizedIds.has(target.stablecoinId) ||
+        !quoteIds.has(target.tokenOut.trackedAssetId ?? "")) return;
       const supported = target.adapterProfileId === UNISWAP_V4_ADAPTER_PROFILE_ID
         ? getUniswapV4Deployment(target.chain) != null
         : isPricingProbeQuoterDeployment(target.protocol, target.chain, target.adapterProfileId, true) &&
           getDexMeasuredExecutionDeployment(target.adapterProfileId, target.chain) != null;
       if (!supported) return;
-      targets.set(buildMeasuredPoolDirectionKey(target.stablecoinId, target.poolId), { ...target, retainedTvlUsd });
+      const key = buildMeasuredPoolDirectionKey(target.stablecoinId, target.poolId);
+      if (!(retainedTvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD)) {
+        if (options?.authoritative) {
+          targets.delete(key);
+          evictedKeys.add(key);
+        }
+        return;
+      }
+      if (options?.authoritative) evictedKeys.delete(key);
+      else if (evictedKeys.has(key)) return;
+      targets.set(key, { ...target, retainedTvlUsd });
     },
   };
 }

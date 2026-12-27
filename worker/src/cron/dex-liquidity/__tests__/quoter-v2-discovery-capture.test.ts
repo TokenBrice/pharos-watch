@@ -204,16 +204,39 @@ describe("retained discovered rows enter actual target production", () => {
     expect((await enrich([active, shadow], { includeShadowDeployments: false })).telemetry).toEqual([BSC_ENRICHED]);
     expect([active.extra?.measuredExecutionTarget != null, shadow.extra?.measuredExecutionTarget]).toEqual([true, undefined]);
     const monadMap = new Map([[`monad:${TOKEN0}`, "usd0-usual"], [`monad:${TOKEN1}`, "usdc-circle"]]), trusted = new Map([["usdc-circle", 1]]);
-    for (const [bal, expected] of [[12_500n, 0], [1_000_000n, 1]] as const) {
+    const mkPo = () => createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map([["usd0-usual", 0.99]]), chainAddressToId: monadMap });
+    const s = { ...row("pancakeswap", "monad"), tvlUsd: 150_000 }, dirKey = `usd0-usual|monad:${POOL}`;
+    for (const [bal, expected] of [[1_000_000n, 1], [12_500n, 0]] as const) {
       const { binding } = answers("pancakeswap-v3-quoter-v2", "monad", 100);
       binding[3] = receipt("cl-0-token-0-balance", "balanceOf", bal * 10n ** 6n);
       binding[4] = receipt("cl-0-token-1-balance", "balanceOf", bal * 10n ** 6n);
-      const pricingOnly = createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map([["usd0-usual", 0.99]]), chainAddressToId: monadMap });
-      const s = { ...row("pancakeswap", "monad"), tvlUsd: 150_000 };
+      const pricingOnly = mkPo();
       const out = await enrich([s], { includeShadowDeployments: false, metrics: new Map([["usd0-usual", { pools: [s] } as SourcePoolGraph]]), chainAddressToId: monadMap, stablecoinPriceById: trusted, pricingOnly });
-      expect([out.telemetry.length, s.extra?.measuredExecutionTarget, pricingOnly.targets.size]).toEqual([0, undefined, expected]);
-      if (expected) expect([...pricingOnly.targets.values()][0]!.retainedTvlUsd).toBe(150_000);
+      expect([out.telemetry.length, s.extra?.measuredExecutionTarget, pricingOnly.targets.size, pricingOnly.evictedKeys.has(dirKey)]).toEqual([0, undefined, expected, expected === 0]);
+      if (expected) {
+        const seeded = [...pricingOnly.targets.values()][0]!;
+        expect(seeded.retainedTvlUsd).toBe(150_000);
+        // Fresh $25k read evicts an existing $150k seed and records eviction for catalog merge.
+        const { binding: low } = answers("pancakeswap-v3-quoter-v2", "monad", 100);
+        low[3] = receipt("cl-0-token-0-balance", "balanceOf", 12_500n * 10n ** 6n);
+        low[4] = receipt("cl-0-token-1-balance", "balanceOf", 12_500n * 10n ** 6n);
+        await enrich([s], { includeShadowDeployments: false, metrics: new Map([["usd0-usual", { pools: [s] } as SourcePoolGraph]]), chainAddressToId: monadMap, stablecoinPriceById: trusted, pricingOnly });
+        expect([pricingOnly.targets.size, pricingOnly.evictedKeys.has(dirKey)]).toEqual([0, true]);
+      }
     }
+    // Off-slot pricing-only shadow pools never take slots from scored groups, skip <$50K, and order by TVL desc.
+    rpc.fetchEvmBlockNumber.mockReset().mockResolvedValue(null);
+    const po = mkPo(), shadowPools = Array.from({ length: 20 }, (_, i) => ({ ...row("pancakeswap", "monad", "cg-concentrated", `monad:${addr(500 + i)}`), tvlUsd: i < 10 ? 12_000 : 100_000 + i * 1_000 }));
+    const crowded = await enrich(listed(130), { includeShadowDeployments: false, metrics: new Map([["usdc-circle", { pools: listed(130) } as SourcePoolGraph], ["usd0-usual", { pools: shadowPools } as SourcePoolGraph]]), chainAddressToId: new Map([...input().chainAddressToId, ...monadMap]), stablecoinPriceById: new Map([...input().trackedStablecoinPrices]), pricingOnly: po });
+    expect(crowded.telemetry.find((e) => e.chain === "ethereum")?.attempted).toBe(128);
+    expect(rpc.fetchEvmBlockNumber.mock.calls.every(([chain]) => chain === "ethereum")).toBe(true);
+    rpc.fetchEvmBlockNumber.mockResolvedValue(25_000_000); multicall.mockReset().mockResolvedValue([]);
+    const low = { ...row("pancakeswap", "monad", "cg-concentrated", `monad:${addr(601)}`), tvlUsd: 12_000 };
+    const mid = { ...row("pancakeswap", "monad", "cg-concentrated", `monad:${addr(602)}`), tvlUsd: 80_000 };
+    const top = { ...row("pancakeswap", "monad", "cg-concentrated", `monad:${addr(603)}`), tvlUsd: 300_000 };
+    await enrich([low, mid, top], { includeShadowDeployments: false, metrics: new Map([["usd0-usual", { pools: [low, mid, top] } as SourcePoolGraph]]), chainAddressToId: monadMap, stablecoinPriceById: trusted, pricingOnly: po });
+    const readAddrs = multicall.mock.calls.flatMap(([, calls]) => calls.filter((c: { label: string }) => c.label.endsWith("-factory")).map((c: { target: string }) => c.target));
+    expect(readAddrs).toEqual([addr(603), addr(602)]);
   });
 });
 

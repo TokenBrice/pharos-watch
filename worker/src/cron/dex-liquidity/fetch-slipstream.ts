@@ -114,22 +114,24 @@ async function recoverSlipstreamPoolsFromStaging(input: {
     });
     return {
       ok: true,
-      pools: capture.pools.map((pool) => ({
-        source: input.protocol,
-        chain: config.chain,
-        poolAddress: pool.candidate.poolAddress,
-        poolType: classifyClPoolType(input.protocol, pool.candidate.feeBps),
-        // Both legs are tracked coins; leave priceUsd unset so price evidence comes from the ratio and counterparty mark.
-        tokens: pool.tokens.map((token) => ({ ...token, priceUsd: undefined })),
-        price: pool.price,
-        ratioObservedAtSec: capture.blockTimestamp,
-        tvlUsd: pool.tvlUsd,
-        // On-chain state carries no trailing volume: no observation, not zero.
-        volume24hUsd: null,
-        feeRate: normalizeFeeRateFromBps(pool.candidate.feeBps),
-        tickSpacing: pool.parameter,
-        balances: pool.balances,
-      })),
+      pools: capture.pools
+        .filter((pool) => pool.balances.length === 2 && pool.balances.every((balance) => Number.isFinite(balance) && balance > 0))
+        .map((pool) => ({
+          source: input.protocol,
+          chain: config.chain,
+          poolAddress: pool.candidate.poolAddress,
+          poolType: classifyClPoolType(input.protocol, pool.candidate.feeBps),
+          // Both legs are tracked coins; leave priceUsd unset so price evidence comes from the ratio and counterparty mark.
+          tokens: pool.tokens.map((token) => ({ ...token, priceUsd: undefined })),
+          price: pool.price,
+          ratioObservedAtSec: capture.blockTimestamp,
+          tvlUsd: pool.tvlUsd,
+          // On-chain state carries no trailing volume: no observation, not zero.
+          volume24hUsd: null,
+          feeRate: normalizeFeeRateFromBps(pool.candidate.feeBps),
+          tickSpacing: pool.parameter,
+          balances: pool.balances,
+        })),
     };
   } catch (error) {
     if (input.signal?.aborted) throw error;

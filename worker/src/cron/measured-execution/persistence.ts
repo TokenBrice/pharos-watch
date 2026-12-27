@@ -1,3 +1,4 @@
+import { normalizeExitRouteCorrelationKey } from "@shared/types/exit-route-identity";
 import {
   DexMeasuredExecutionProfileSchema,
   DexMeasuredExecutionTargetSchema,
@@ -487,20 +488,36 @@ async function readPricingCatalog(db: D1Database, catalog: PricingCatalog, nowSe
   return entries;
 }
 
+function pricingDirectionKey(stablecoinId: string, poolId: string): string {
+  return `${stablecoinId.trim().toLowerCase()}|${normalizeExitRouteCorrelationKey(poolId)}`;
+}
+
 // The hourly cursor rotates immutable pool identities. Retain descriptors only
 // after publication, on their original clocks, outside the scoring inventory.
 async function rememberCatalogTargets(
   db: D1Database, catalog: PricingCatalog, generationId: string,
   targets: readonly DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
+  evictedKeys?: readonly string[],
 ) {
   // A carried inventory row neither supersedes nor renews the original descriptor.
   const observed = targets.filter(target => freshDescriptor(target, capturedAt) && catalog.admits(target, generationId));
-  if (!observed.length) return;
+  const evicted = new Set((evictedKeys ?? []).filter((key) => typeof key === "string" && key.length > 0));
+  if (!observed.length && evicted.size === 0) return;
   try {
     const entries = await readPricingCatalog(db, catalog, capturedAt, signal);
+    let evictedAny = false;
+    if (evicted.size > 0) {
+      for (const [key, entry] of entries) {
+        if (evicted.has(pricingDirectionKey(entry.target.stablecoinId, entry.target.poolId))) {
+          entries.delete(key);
+          evictedAny = true;
+        }
+      }
+    }
     for (const target of observed) {
       entries.set(catalogKey(target), { target, generationId });
     }
+    if (!observed.length && !evictedAny) return;
     const value = JSON.stringify([...entries.values()]);
     if (new TextEncoder().encode(value).length > 3 * DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES) {
       throw new MeasuredTargetReadLimitError(`${catalog.label} catalog exceeds its byte budget`);
@@ -514,10 +531,11 @@ async function rememberCatalogTargets(
 
 /** Retain pricing-only descriptors once their liquidity generation is staged. Malformed rows are dropped alone. */
 export async function rememberPricingProbeTargets(
-  db: D1Database, generationId: string, targets: readonly DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
+  db: D1Database, generationId: string, targets: readonly DexMeasuredExecutionTarget[], capturedAt: number,
+  signal?: AbortSignal, evictedKeys?: readonly string[],
 ): Promise<void> {
   const valid = targets.flatMap(target => DexMeasuredExecutionTargetSchema.safeParse(target).data ?? []);
-  await rememberCatalogTargets(db, PRICING_ONLY_CATALOG, generationId, valid, capturedAt, signal);
+  await rememberCatalogTargets(db, PRICING_ONLY_CATALOG, generationId, valid, capturedAt, signal, evictedKeys);
 }
 
 export async function loadPricingProbeTargets(

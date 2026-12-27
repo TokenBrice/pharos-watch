@@ -7,6 +7,7 @@ import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { buildMeasuredPoolDirectionKey, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3DirectMeasuredExecutionTargets, type PricingOnlyCapture } from "../measured-execution/inventory";
@@ -18,34 +19,75 @@ import { readDexSourcePaginationState, type DexSourcePaginationState, type Pendi
 import type { SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";
 import { incrementReason, type TargetEnrichmentTelemetry } from "./route-telemetry";
 
+function isPricingOnlyOnlyGroup(group: QuoterTargetGroup): boolean {
+  for (const refs of group.pools.values()) {
+    if (refs.some((ref) => !ref.pricingOnlyOnly)) return false;
+  }
+  return true;
+}
+
 /**
- * Each group continues after the last pool it moved past, whatever its pool count does meanwhile, so every listed pool
- * gets a turn. Selection is never execution evidence.
+ * Each scored group continues after the last pool it moved past, whatever its pool count does meanwhile, so every listed
+ * pool gets a turn. Off-slot pricing-only shadow groups only spend capacity left over after scored groups, ordered by
+ * pool TVL so the deepest pools are read first without mutating scored shadow cursors. Selection is never execution evidence.
  */
 function selectQuoterV2EnrichmentCandidates(
   groups: ReadonlyMap<string, QuoterTargetGroup>,
   positions: ReadonlyMap<string, DexSourcePaginationState>,
 ): Map<string, `0x${string}`[]> {
   const selected = new Map<string, `0x${string}`[]>();
-  const ordered = [...groups].map(([key, { adapterProfileId, chain, pools }]) => {
-    const addresses = [...pools.keys()].sort();
+  const scored: Array<{ key: string; addresses: `0x${string}`[]; offset: number; turnAt: number; used: number; shadow: number }> = [];
+  const pricingOnly: Array<{ key: string; addresses: `0x${string}`[]; topTvl: number; used: number }> = [];
+  for (const [key, group] of groups) {
+    if (isPricingOnlyOnlyGroup(group)) {
+      const ranked = [...group.pools.entries()].map(([address, refs]) => ({
+        address,
+        tvl: Math.max(...refs.map((ref) => ref.pool.tvlUsd)),
+      }));
+      ranked.sort((left, right) => right.tvl - left.tvl || left.address.localeCompare(right.address));
+      pricingOnly.push({
+        key,
+        addresses: ranked.map((entry) => entry.address),
+        topTvl: ranked[0]?.tvl ?? 0,
+        used: 0,
+      });
+      continue;
+    }
+    const addresses = [...group.pools.keys()].sort();
     const cursor = positions.get(key)?.cursor;
     // Compared by order, so a stored pool that has left the list still marks its place. No position starts at the head.
     const next = cursor ? addresses.findIndex((address) => address > cursor) : 0;
-    return { key, addresses, offset: Math.max(0, next), turnAt: positions.get(key)?.updatedAt ?? 0, used: 0,
-      shadow: Number(!isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId, chain)) };
-  });
+    scored.push({
+      key, addresses, offset: Math.max(0, next), turnAt: positions.get(key)?.updatedAt ?? 0, used: 0,
+      shadow: Number(!isDexMeasuredExecutionDeploymentScoreEligible(group.adapterProfileId, group.chain)),
+    });
+  }
   // Longest wait first: a group that a stopped run cut short or did not reach leads the next one. Shadow groups wait a
   // day between turns, so they go last and cannot take a scored group's turn.
-  ordered.sort((left, right) => left.shadow - right.shadow || left.turnAt - right.turnAt || left.key.localeCompare(right.key));
+  scored.sort((left, right) => left.shadow - right.shadow || left.turnAt - right.turnAt || left.key.localeCompare(right.key));
   let remaining = QUOTER_V2_CAPTURE_MAX_POOLS;
   while (remaining > 0) {
     let added = false;
-    for (const group of ordered) {
+    for (const group of scored) {
       if (remaining === 0) break;
       if (group.used === group.addresses.length) continue;
       const addresses = selected.get(group.key) ?? [];
       addresses.push(group.addresses[(group.offset + group.used) % group.addresses.length]);
+      selected.set(group.key, addresses);
+      group.used++;
+      remaining--;
+      added = true;
+    }
+    if (!added) break;
+  }
+  pricingOnly.sort((left, right) => right.topTvl - left.topTvl || left.key.localeCompare(right.key));
+  while (remaining > 0) {
+    let added = false;
+    for (const group of pricingOnly) {
+      if (remaining === 0) break;
+      if (group.used === group.addresses.length) continue;
+      const addresses = selected.get(group.key) ?? [];
+      addresses.push(group.addresses[group.used]);
       selected.set(group.key, addresses);
       group.used++;
       remaining--;
@@ -198,14 +240,16 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       if (!deployment) continue;
       const shadowSkippedForScoring =
         input.includeShadowDeployments === false && !isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId, chain);
-      if (shadowSkippedForScoring && (!input.pricingOnly?.hasSizedCoin(stablecoinId) ||
+      if (shadowSkippedForScoring && (pool.tvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD ||
+        !input.pricingOnly?.hasSizedCoin(stablecoinId) ||
         !isPricingProbeQuoterDeployment(deployment.protocol, chain, adapterProfileId, true))) continue;
       // Never peel the final address off a fingerprint or other synthetic id.
       const address = canonicalEvmAddress(pool.poolId.startsWith(`${chain}:`) ? pool.poolId.slice(chain.length + 1) : pool.poolId);
       if (!address) continue;
-      // PancakeSwap target construction strictly requires measured USD references on both legs.
+      // PancakeSwap target construction strictly requires measured USD references on both legs;
+      // pricing-only probes only pair with trusted USDC/USDT.
       if (
-        adapterProfileId === "pancakeswap-v3-quoter-v2" &&
+        (adapterProfileId === "pancakeswap-v3-quoter-v2" || shadowSkippedForScoring) &&
         input.untrackedCounterpartyPoolKeys?.has(canonicalExitRouteAssetKey(chain, address))
       ) continue;
       const key = `${adapterProfileId}:${chain}`;
@@ -230,10 +274,11 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   let exactPoolCount = 0;
   const positionUpdates: PendingDexSourcePaginationUpdate[] = [];
   const positions = new Map<string, DexSourcePaginationState>(
-    await mapWithConcurrency([...groups.keys()], 4, async (key) => [
-      key,
-      await readDexSourcePaginationState(input.db, positionKey(key)),
-    ] as const),
+    await mapWithConcurrency(
+      [...groups].filter(([, group]) => !isPricingOnlyOnlyGroup(group)),
+      4,
+      async ([key]) => [key, await readDexSourcePaginationState(input.db, positionKey(key))] as const,
+    ),
   );
   const slipstreamDescriptorsByGroup = new Map<string, Map<`0x${string}`, SlipstreamPoolDescriptor>>(
     await mapWithConcurrency(
@@ -271,13 +316,13 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       if (!timeout.aborted) throw error;
       return null;
     });
-    const position = positions.get(key)!;
+    const position = positions.get(key);
     // A failed read gets one more try at the same place. Then the group moves on, so one bad pool cannot hold it.
-    const held = !result?.ok && (position.updatedAt == null || position.pagesFetched > 0);
+    const held = !result?.ok && (position?.updatedAt == null || position.pagesFetched > 0);
     // A group cut short by the groups before it has not had its turn. The leader had the whole run, so its turn counts
     // even then, and a slow group cannot lead twice in a row.
     const cutShort = !result?.ok && key !== leader && (timeout.aborted || rpcBudget.stopReason != null || Date.now() >= deadline);
-    if (position.revision && !cutShort && groupTelemetry) positionUpdates.push({
+    if (position?.revision && !cutShort && groupTelemetry) positionUpdates.push({
       sourceKey: positionKey(key), cursor: held ? position.cursor : selected.at(-1)!,
       cycleStartedAt: position.cycleStartedAt ?? input.capturedAt, nowSec: input.capturedAt, completed: false,
       pagesFetched: held ? 0 : selected.length, diagnostics: [],
@@ -345,14 +390,22 @@ export async function enrichQuoterV2ExecutionTargets(input: {
         const directionKey = buildMeasuredPoolDirectionKey(reference.stablecoinId, physicalId);
         if (reference.pricingOnlyOnly) {
           const pricingTarget = pricingOnlyTargets?.get(directionKey);
-          if (pricingTarget) input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd));
+          if (pricingTarget) {
+            input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd), { authoritative: true });
+          } else {
+            input.pricingOnly?.evict(reference.stablecoinId, physicalId);
+          }
           continue;
         }
         answered.add(reference.pool);
         const target = targets.get(directionKey);
         if (!target) {
           const pricingTarget = pricingOnlyTargets?.get(directionKey);
-          if (pricingTarget) input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd));
+          if (pricingTarget) {
+            input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd), { authoritative: true });
+          } else {
+            input.pricingOnly?.evict(reference.stablecoinId, physicalId);
+          }
           if (groupTelemetry) incrementReason(groupTelemetry.dropReasons, "descriptor-builder-unresolved");
           continue;
         }

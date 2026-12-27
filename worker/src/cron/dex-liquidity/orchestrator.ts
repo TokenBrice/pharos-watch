@@ -232,6 +232,7 @@ async function buildDexLiquidityScoringStageState(
   scoringSourceState: DexLiquidityScoringSourceState;
   poolState: DexLiquidityPoolState;
   pricingOnlyTargets: DexMeasuredExecutionTarget[];
+  evictedPricingOnlyKeys: string[];
   cursorUpdates: PendingDexSourcePaginationUpdate[];
 }> {
   const sourceStartedAtMs = Date.now();
@@ -244,6 +245,7 @@ async function buildDexLiquidityScoringStageState(
     scoringSourceState: buildDexLiquidityScoringSourceState(sourceState),
     poolState,
     pricingOnlyTargets: [...sourceState.pricingOnly.targets.values()],
+    evictedPricingOnlyKeys: [...sourceState.pricingOnly.evictedKeys],
     // Probe positions rest on this stage's own targets, not on registry memory.
     cursorUpdates: [...(registryWriteback === "durable" ? sourceState.pendingPaginationUpdates : []), ...probePositionUpdates],
   };
@@ -288,7 +290,7 @@ export async function stageDexLiquidityScoring(
     fallbackCounters,
     phaseTimingsMs,
   };
-  const { scoringSourceState, poolState, pricingOnlyTargets, cursorUpdates } = await buildDexLiquidityScoringStageState(ctx);
+  const { scoringSourceState, poolState, pricingOnlyTargets, evictedPricingOnlyKeys, cursorUpdates } = await buildDexLiquidityScoringStageState(ctx);
   const itemCount = poolState.metrics.size;
   const persistenceStartedAtMs = Date.now();
   const stored = await persistDexLiquidityScoringStage(
@@ -299,6 +301,7 @@ export async function stageDexLiquidityScoring(
       sourceState: scoringSourceState,
       poolState,
       pricingOnlyTargets,
+      evictedPricingOnlyKeys,
       onChunkBatchPersisted: async ({ chunkCount, recordCount, payloadBytes }) => {
         await ctx.reportDexProgress("scoring-stage-persistence", {
           message: "Persisting bounded DEX scoring-stage chunks", providerFamily: "d1", done: recordCount, total: undefined,
@@ -488,6 +491,7 @@ async function consumeLoadedDexLiquidityScoringStage(
     staged.poolState,
     scoreState,
     staged.pricingOnlyTargets,
+    staged.evictedPricingOnlyKeys,
   );
   const result = buildDexLiquidityCronResult(
     staged.sourceState,
@@ -782,7 +786,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
       ...directTargetInput, adapterProfileId: "aero-slipstream-metaquoter" as const,
     }).values(),
     ...pricingOnly.buildFromPools(buildUniV3DirectMeasuredExecutionTargets, directTargetInput).values(),
-  ]) pricingOnly.add(target);
+  ]) pricingOnly.add(target, target.retainedTvlUsd, { authoritative: true });
   const fluidDirectResult = directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result;
   const fluidMeasuredExecutionTargets = buildFluidMeasuredExecutionTargets({
     ...directTargetInput,
@@ -1581,6 +1585,7 @@ async function persistDexLiquidityScoreState(
   poolState: DexLiquidityPoolState,
   scoreState: DexLiquidityScoreState,
   pricingOnlyTargets: readonly DexMeasuredExecutionTarget[] = [],
+  evictedPricingOnlyKeys: readonly string[] = [],
 ): Promise<DexLiquidityPersistenceState> {
   const skippedReason = scoreState.analysis.requiredBaselineUnavailable
     ? "required-baseline-read-failed"
@@ -1691,13 +1696,15 @@ async function persistDexLiquidityScoreState(
   persistence.currentGenerationRows = persistence.candidateRowsWritten;
   const catalogNowSec = Math.floor(Date.now() / 1000);
   const admissiblePricingOnlyTargets = pricingOnlyTargets.filter((target) => target.capturedAt <= catalogNowSec);
-  if (admissiblePricingOnlyTargets.length > 0) {
+  if (admissiblePricingOnlyTargets.length > 0 || evictedPricingOnlyKeys.length > 0) {
     // Only write after atomic cutover; reject future descriptors so cache.updated_at never outruns now.
     const catalogAt = Math.min(
       catalogNowSec,
       Math.max(ctx.syncStartSec, ...admissiblePricingOnlyTargets.map((target) => target.capturedAt)),
     );
-    await rememberPricingProbeTargets(ctx.db, publicationGenerationId, admissiblePricingOnlyTargets, catalogAt, ctx.signal);
+    await rememberPricingProbeTargets(
+      ctx.db, publicationGenerationId, admissiblePricingOnlyTargets, catalogAt, ctx.signal, evictedPricingOnlyKeys,
+    );
   }
   sourceState.stablecoinPriceById.clear();
   sourceState.primaryPriceById?.clear();

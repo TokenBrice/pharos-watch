@@ -44,10 +44,7 @@ function admitIndependentMarketMark(asset: StablecoinData, nowSec: number): DexM
   const mark = parsed.data;
   const { priceUsd, observedAtSec, observedAtMode, source } = mark;
   const sources = normalizePricingSourceKeys(source);
-  const agreeSources = Array.isArray(asset.agreeSources)
-    ? asset.agreeSources.filter((value): value is string => typeof value === "string")
-    : [];
-  const agreeing = normalizePricingSourceKeys(agreeSources);
+  const agreeing = normalizePricingSourceKeys(asset.agreeSources ?? []);
   if (!hasIndependentMarketFamilies(sources) || !sources.every((key) => agreeing.includes(key))) return null;
   if (!Number.isSafeInteger(observedAtSec) || observedAtSec <= 0 || observedAtSec > nowSec ||
     nowSec - observedAtSec > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC) return null;
@@ -100,6 +97,17 @@ export async function loadTrackedStablecoinMaps(
   if (hasUsableStablecoinsPayload(stablecoinsCache)) {
     let skippedWeakTrackedPrices = 0;
     for (const asset of stablecoinsCache.payload.peggedAssets) {
+      const mcap = getCirculatingRawOrNull(asset);
+      if (mcap !== null && mcap > 0) {
+        stablecoinMcapById.set(asset.id, mcap);
+      }
+      const hasValidAgreeSources = asset.agreeSources === undefined ||
+        (Array.isArray(asset.agreeSources) && asset.agreeSources.every((value) => typeof value === "string"));
+      const hasValidPriceSource = asset.priceSource == null || typeof asset.priceSource === "string";
+      if (!hasValidAgreeSources || !hasValidPriceSource) {
+        skippedWeakTrackedPrices++;
+        continue;
+      }
       const observedAt = asset.priceObservedAt === undefined ? asset.priceUpdatedAt : asset.priceObservedAt;
       // A comparison anchor never values a quote token or supplies corroboration.
       if (isObservedPrice(asset) && asset.price != null && Number.isFinite(asset.price) && asset.price > 0 &&
@@ -150,10 +158,6 @@ export async function loadTrackedStablecoinMaps(
         asset.priceConfidence === "high" && !marketMarks.has(asset.id)) {
         const independentMark = admitIndependentMarketMark(asset, syncStartSec);
         if (independentMark) closureValuationMarks.set(asset.id, independentMark);
-      }
-      const mcap = getCirculatingRawOrNull(asset);
-      if (mcap !== null && mcap > 0) {
-        stablecoinMcapById.set(asset.id, mcap);
       }
     }
     if (skippedWeakTrackedPrices > 0) {
