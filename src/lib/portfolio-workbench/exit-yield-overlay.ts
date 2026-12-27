@@ -6,7 +6,7 @@ import type {
   RedemptionSettlementModel,
 } from "@shared/types/redemption";
 import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
-import { coverageFeature as redemptionCoverage } from "@/lib/coverage/redemption";
+import { isRedemptionImpaired } from "@/lib/redemption-impairment";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
 
 export interface HoldingExitYieldRow {
@@ -91,7 +91,7 @@ export function computePortfolioExitYieldOverlay(
     }
 
     let exitFlag: HoldingExitYieldRow["exitFlag"] = "unmeasured";
-    if (redemptionCoverage.resolve(redemption).kind === "impaired") {
+    if (isRedemptionImpaired(redemption)) {
       exitFlag = "impaired-route";
     } else if (immediateCapacityUsd !== null && holding.amount > immediateCapacityUsd) {
       exitFlag = "exceeds-capacity";

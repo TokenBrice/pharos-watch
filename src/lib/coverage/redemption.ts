@@ -1,6 +1,6 @@
-import type { RedemptionBackstopEntry } from "@shared/types/redemption";
-import type { RedemptionRouteFamily } from "@shared/types/redemption";
+import type { RedemptionBackstopEntry, RedemptionRouteFamily } from "@shared/types/redemption";
 import type { CoverageStatus } from "@/lib/coverage-types";
+import { isRedemptionImpaired } from "@/lib/redemption-impairment";
 import {
   formatRedemptionRouteStatusReason,
   REDEMPTION_MODELED_ROUTE_DISPLAY,
@@ -139,14 +139,7 @@ function resolveRedemption(entry: RedemptionBackstopEntry | null | undefined, da
 }
 
 function resolveBackstopStatus(entry: RedemptionBackstopEntry): CoverageStatus {
-  const routeStatus = entry.routeStatus ?? "unknown";
-  if (
-    entry.resolutionState === "impaired" ||
-    routeStatus === "degraded" ||
-    routeStatus === "paused" ||
-    routeStatus === "suspended" ||
-    routeStatus === "cohort-limited"
-  ) {
+  if (isRedemptionImpaired(entry)) {
     const impaired = createPresetStatus(REDEMPTION_STATE_STATUS_PRESETS.impaired);
     return { ...impaired, detail: formatRedemptionRouteStatusReason(entry.routeStatusReason) ?? impaired.detail };
   }
