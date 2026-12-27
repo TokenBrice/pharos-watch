@@ -57,19 +57,20 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
     ]);
   }
 
+  const id = "dola-inverse-finance";
   async function fetchPoolChallenge(
     sources: Array<{ protocol: string; chain: string; price: number; tvl: number }>,
   ) {
-    const assets = [makePeggedAsset({ id: "fixture-usd", name: "Fixture", symbol: "FIX", geckoId: "fixture-usd" })];
+    const assets = [makePeggedAsset({ id, name: "Dola", symbol: "DOLA", geckoId: "dola-usd" })];
     const observedAt = Math.floor(Date.now() / 1000) - 60;
-    installPrimaryPriceRoutes({ coingecko: { body: { "fixture-usd": { usd: 0.995, last_updated_at: observedAt } } } });
+    installPrimaryPriceRoutes({ coingecko: { body: { "dola-usd": { usd: 0.995, last_updated_at: observedAt } } } });
     const db = makePoolChallengeDb([{
-      stablecoin_id: "fixture-usd",
+      stablecoin_id: id,
       price_sources_json: JSON.stringify(sources),
       updated_at: observedAt,
     }]);
     const dlListPrices = new Map([
-      ["fixture-usd", { price: 0.994, observedAt, observedAtMode: "upstream" as const }],
+      [id, { price: 0.994, observedAt, observedAtMode: "upstream" as const }],
     ]);
     return fetchPrimaryPrices(assets, db, undefined, undefined, undefined, undefined, dlListPrices);
   }
@@ -84,7 +85,7 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
     ]);
 
     expect(results.size).toBe(1);
-    const result = results.get("fixture-usd")!;
+    const result = results.get(id)!;
     expect(result.confidence).toBe("low");
     expect(stats.low).toBe(1);
     expect(stats.high).toBe(0);
@@ -104,7 +105,7 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
     ]);
 
     expect(results.size).toBe(1);
-    const result = results.get("fixture-usd")!;
+    const result = results.get(id)!;
     expect(result.confidence).toBe("low");
     // Single protocol diverges → price preserved (not replaced)
     expect(result.source).not.toBe("pool-tvl-weighted");
@@ -117,8 +118,8 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
 
     expect(results.size).toBe(1);
     // Pool challenge doesn't fire (<500bps), but CG+DL-only downgrade applies
-    expect(results.get("fixture-usd")!.confidence).toBe("single-source");
-    expect(results.get("fixture-usd")!.source).not.toBe("pool-tvl-weighted");
+    expect(results.get(id)!.confidence).toBe("single-source");
+    expect(results.get(id)!.source).not.toBe("pool-tvl-weighted");
   });
 
   it.each([
@@ -126,7 +127,6 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
     ["dated", 0, 0.92], ["dated", 1, 1],
   ])("requires eligible observation clocks for the legacy DOLA pool challenge (%s, %ss)", async (shape, offset, expected) => {
     const aggregateObservedAt = 1_700_000_000;
-    const id = "dola-inverse-finance";
     const nowSec = aggregateObservedAt + DEX_FRESHNESS_SEC + offset;
     const sources = ["curve", "balancer"].map((protocol, index) => ({
       protocol, chain: "ethereum", price: 0.92, tvl: 1e6,

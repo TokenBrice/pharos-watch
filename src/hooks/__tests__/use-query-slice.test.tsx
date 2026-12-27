@@ -194,7 +194,7 @@ describe("useYieldRankingsSummary", () => {
     ] as const, { wrapper });
 
     act(() => vi.advanceTimersByTime(50));
-    act(() => vi.advanceTimersByTime(1949));
+    act(() => vi.advanceTimersByTime(2949));
     for (const query of result.current) expect(query.data?.rankings[0]?.pharosYieldScore).toBe(64);
     expect(result.current[0].data?.rankings[1]?.rankChangeAttribution?.rankDelta).toBe(1);
     expect(result.current[1].data?.rankings[1]?.rankDelta).toBe(1);

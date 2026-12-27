@@ -22,6 +22,8 @@ vi.mock("../../lib/alchemy-logs", () => ({ fetchAlchemyLogs: vi.fn() }));
 
 const { handleRemediateBlacklistAmountGapsTrusted } = await import("../remediate-blacklist-amount-gaps");
 const destroyConfig = getBlacklistConfigsForSymbolAndChain("USDT", "avalanche")[0]!;
+const tx = "0x" + "ab".repeat(32);
+const destroyId = `avalanche-${tx}-0x1`;
 const affectedAddress = "0x1111111111111111111111111111111111111111";
 const ENDPOINT = "/api/remediate-blacklist-amount-gaps";
 
@@ -47,7 +49,7 @@ function receiptResponse(amount: number | null) {
           topics: [destroyConfig.events.find((event) => event.eventType === "destroy")!.topicHash,
             "0x" + affectedAddress.slice(2).padStart(64, "0")],
           data: "0x" + (BigInt(amount) * 1_000_000n).toString(16).padStart(64, "0"),
-          blockNumber: "0x64", transactionHash: "0xtx", logIndex: "0x1", timeStamp: "0x65000000",
+          blockNumber: "0x64", transactionHash: tx, logIndex: "0x1", timeStamp: "0x65000000",
         }],
       },
     },
@@ -95,7 +97,7 @@ function seedGapEvent(
     opts.stablecoin ?? "USDT",
     opts.eventType ?? "destroy",
     affectedAddress,
-    opts.txHash ?? "0xtx",
+    opts.txHash ?? tx,
     opts.blockNumber ?? 100,
     opts.timestamp ?? 1_700_000_000,
     opts.amountNative ?? null,
@@ -142,7 +144,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
     [10, "resolved"], [null, "resolved"], [10, "suppressed"], [null, "suppressed"],
   ] as const)("rejects stale admin recovery %s after operator %s evidence", async (amount, mutation) => {
     const { db, sqlite } = sqliteFixtures.open();
-    seedGapEvent(sqlite, { id: "admin-race" });
+    seedGapEvent(sqlite, { id: destroyId });
     let resume!: (value: number | null) => void;
     let selected!: () => void;
     const providerStarted = new Promise<void>((resolve) => { selected = resolve; });
@@ -153,28 +155,28 @@ describe("handleRemediateBlacklistAmountGaps", () => {
     const pending = postRemediate(db, { query: "dryRun=false" });
     await providerStarted;
     if (mutation === "suppressed") {
-      sqlite.prepare("UPDATE blacklist_events SET suppression_reason = 'operator-suppressed' WHERE id = 'admin-race'").run();
+      sqlite.prepare("UPDATE blacklist_events SET suppression_reason = 'operator-suppressed' WHERE id = ?").run(destroyId);
     } else {
       sqlite.prepare(`UPDATE blacklist_events SET amount_native = 777, amount_usd_at_event = 777,
         amount_status = 'resolved', provenance_source = 'operator-verified',
-        provenance_observed_at = 123, amount_attempt_count = 8 WHERE id = 'admin-race'`).run();
+        provenance_observed_at = 123, amount_attempt_count = 8 WHERE id = ?`).run(destroyId);
     }
-    const before = sqlite.prepare("SELECT * FROM blacklist_events WHERE id = 'admin-race'").get();
+    const before = sqlite.prepare("SELECT * FROM blacklist_events WHERE id = ?").get(destroyId);
     resume(amount);
     const body = await readJsonResponse<RemediateBody>(await pending, 200);
     expect(body.applied).toMatchObject({ resolved: 0, resolvedZero: 0, providerFailed: 0 });
     expect(body.cacheInvalidation.attempted).toBe(0);
-    expect(sqlite.prepare("SELECT * FROM blacklist_events WHERE id = 'admin-race'").get()).toEqual(before);
+    expect(sqlite.prepare("SELECT * FROM blacklist_events WHERE id = ?").get(destroyId)).toEqual(before);
   });
 
   it("repairs unchanged provenance-only rows without requiring a null amount", async () => {
     const { db, sqlite } = sqliteFixtures.open();
-    seedGapEvent(sqlite, { id: "provenance-only", amountNative: 12, amountStatus: "provider_failed", amountSource: null });
+    seedGapEvent(sqlite, { id: destroyId, amountNative: 12, amountStatus: "provider_failed", amountSource: null });
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(receiptResponse(25));
     const response = await postRemediate(db, { query: "dryRun=false&onlyMissingProvenance=true" });
     expect((await readJsonResponse<RemediateBody>(response, 200)).applied.resolved).toBe(1);
     expect(sqlite.prepare(`SELECT amount_native, amount_status, config_key IS NOT NULL AS has_config,
-      contract_address IS NOT NULL AS has_contract FROM blacklist_events WHERE id = 'provenance-only'`).get())
+      contract_address IS NOT NULL AS has_contract FROM blacklist_events WHERE id = ?`).get(destroyId))
       .toEqual({ amount_native: 25, amount_status: "resolved", has_config: 1, has_contract: 1 });
   });
 
@@ -201,7 +203,6 @@ describe("handleRemediateBlacklistAmountGaps", () => {
   it.each(["resolved", "unreconciled", "provider-failed"] as const)(
     "remediates a canonical EURC freeze with the bracket lane (%s)", async (outcome) => {
       const { db, sqlite } = sqliteFixtures.open();
-      const tx = `0x${"ab".repeat(32)}`;
       const id = `avalanche-${tx}-0x2`;
       seedGapEvent(sqlite, { id, stablecoin: "EURC", eventType: "blacklist", txHash: tx });
       await refreshBlacklistAmountRepairQueue(db, 1_700_000_000);
@@ -230,7 +231,6 @@ describe("handleRemediateBlacklistAmountGaps", () => {
 
   it.each(["runtime_budget", "budget_exhausted"] as const)("reports a mid-bracket %s stop on the last candidate without consuming an attempt", async (reason) => {
     const { db, sqlite } = sqliteFixtures.open();
-    const tx = `0x${"ab".repeat(32)}`;
     const id = `avalanche-${tx}-0x2`;
     seedGapEvent(sqlite, { id, stablecoin: "EURC", eventType: "blacklist", txHash: tx });
     await refreshBlacklistAmountRepairQueue(db, 1_700_000_000);
@@ -360,7 +360,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
   it("updates rows to resolved when a destroy event explicitly emits zero", async () => {
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(receiptResponse(0));
     const { db, sqlite } = sqliteFixtures.open();
-    seedGapEvent(sqlite, { id: "gap-1", timestamp: 1648614948, amountSource: null });
+    seedGapEvent(sqlite, { id: destroyId, timestamp: 1648614948, amountSource: null });
     const cacheKeys = [
       "blacklist:gap-metrics:producer:v3:86400:core",
       "blacklist:gap-metrics:producer:v3:86400:full",
@@ -379,7 +379,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
     );
     expect(body.applied).toMatchObject({ resolved: 1, resolvedZero: 1, providerFailed: 0 });
     expect(body.cacheInvalidation).toEqual({ attempted: cacheKeys.length - 1, deleted: cacheKeys.length - 1, failed: 0 });
-    expect(sqlite.prepare("SELECT amount_native, amount_usd_at_event, amount_status FROM blacklist_events WHERE id = 'gap-1'").get())
+    expect(sqlite.prepare("SELECT amount_native, amount_usd_at_event, amount_status FROM blacklist_events WHERE id = ?").get(destroyId))
       .toEqual({ amount_native: 0, amount_usd_at_event: 0, amount_status: "resolved" });
     // The seeded v5 row shares v6's clock, so the rollback-superseded v6 goes with it.
     for (const key of cacheKeys) expect(sqlite.prepare("SELECT 1 FROM cache WHERE key = ?").get(key)).toBeUndefined();
@@ -389,7 +389,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
 describe("handleRemediateBlacklistAmountGaps ambiguous commit", () => {
   it("reports the committed repair and invalidates derived caches when the batch reply is lost", async () => {
     const { db, sqlite } = sqliteFixtures.open();
-    seedGapEvent(sqlite, { id: "ambiguous-commit" });
+    seedGapEvent(sqlite, { id: destroyId });
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(receiptResponse(25));
 
     // The batch commits, then the transport reply is lost. The overload retry replays the
@@ -403,7 +403,7 @@ describe("handleRemediateBlacklistAmountGaps ambiguous commit", () => {
     const response = await postRemediate(db, { query: "dryRun=false" });
     // Precondition: the first attempt committed the repair to D1.
     expect(sqlite.prepare(`SELECT amount_native, amount_status, amount_source
-      FROM blacklist_events WHERE id = 'ambiguous-commit'`).get()).toEqual({
+      FROM blacklist_events WHERE id = ?`).get(destroyId)).toEqual({
       amount_native: 25, amount_status: "resolved", amount_source: "event",
     });
 
