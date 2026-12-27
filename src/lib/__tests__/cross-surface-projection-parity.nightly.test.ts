@@ -5,7 +5,8 @@ import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
 import { FREEZE_STATUS_TAXONOMY, NO_VERIFIED_RESERVE_REPORT_LABEL, lacksVerifiedReserveReport, normalizeFreezeStatusFromReview } from "@shared/lib/classification";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import { STATIC_COMPARISON_PAGES, buildComparisonAtAGlanceRows } from "@/lib/compare-pages";
+import { STATIC_COMPARISON_PAGES, buildComparisonAtAGlanceRows, buildComparisonEvidenceRows } from "@/lib/compare-pages";
+import { buildStablecoinFaqItems } from "@/components/stablecoin-detail/static-seo-content";
 import { buildStablecoinDetailDescription } from "@/lib/page-metadata";
 import { buildPegAtAGlanceRows } from "@/lib/peg-hub-content";
 import { projectBlacklistable } from "@/lib/screener-filters";
@@ -20,6 +21,14 @@ it("states the same freeze, reserve-report, peg and chain facts for every active
     const check = (ok: boolean, fact: string) => { if (!ok) drift.push(`${coin.id}: ${fact}`); };
     const hub = buildPegAtAGlanceRows(coin.flags.pegCurrency, [CLIENT_TRACKED_META_BY_ID.get(coin.id)!]).rows[0]!;
     const markdown = renderStablecoinDetail(coin.id), jsonLd = JSON.stringify(buildStablecoinDatasetJsonLd(coin));
+    const answer = buildStablecoinFaqItems(coin).find(i => i.question.startsWith("How do you redeem"))?.answer ?? "";
+    check(markdown.includes(answer), "redemption FAQ");
+    for (const { label, left, leftSources } of buildComparisonEvidenceRows({ ...STATIC_COMPARISON_PAGES[0]!, left: coin })) {
+      if (!left || !/redemption/i.test(label)) continue;
+      if (!label.includes("eligibility")) check(answer.includes(left), label);
+      else check(!answer.includes("no verified eligibility"), label);
+      check(!!leftSources?.every(s => markdown.includes(s.href)), label + " sources");
+    }
     const status = getResolvedBlacklistStatus(coin.id), freeze = normalizeFreezeStatusFromReview(status);
     check(hub.freeze === (freeze ? FREEZE_STATUS_TAXONOMY[freeze].pegHubLabel : "Not reviewed"), "freeze hub");
     check(projectBlacklistable(status) === (freeze && FREEZE_STATUS_TAXONOMY[freeze].bucketKey), "freeze screener");

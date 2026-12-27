@@ -6,7 +6,6 @@ import {
   PEG_LABELS,
   PROOF_ASSURANCE_METHOD_LABELS,
   PROOF_ASSURANCE_SCOPE_LABELS,
-  REDEMPTION_HOLDER_ELIGIBILITY_LABELS,
   getProfilePegLabel,
   getFreezeStatusLabel,
   getProofOfReservesLabel,
@@ -16,10 +15,6 @@ import {
 import { BACKING_DESCRIPTORS } from "@shared/lib/classification/descriptors";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { FROZEN_IDS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { resolveDefaultHolderEligibility } from "@shared/lib/redemption-backstop-configs/shared";
-import type { RedemptionBackstopConfig, ReviewedRedemptionTerms } from "@shared/lib/redemption-backstop-configs/shared";
-import { COMPACT_REDEMPTION_FEE_TERMS } from "@shared/lib/redemption-backstop-configs";
-import type { RedemptionDocSourceSupport } from "@shared/types/redemption";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
@@ -27,7 +22,7 @@ import { describeTrackedChains } from "@shared/lib/stablecoins/deployment-counts
 import { STATIC_COMPARE_PAIRS, buildComparePrefillUrl, buildStaticComparisonSlug } from "@/lib/compare-links";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
 import { composeDescription, normalizeWhitespace } from "@/lib/page-metadata";
-import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
+import { formatRedemptionFact, resolveRedemptionFacts, toCitationSources, type FactSource } from "@/lib/redemption-facts";
 import { buildRegulatoryStandingView } from "@/lib/regulatory-standing";
 import { formatSafetyQualifierSuffix, getSnapshotSafetyAssessment, type SnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
@@ -1409,10 +1404,7 @@ export function buildComparisonSnippetAnswer(page: StaticComparisonPage): Compar
   };
 }
 
-export interface ComparisonRowSource {
-  label: string;
-  href: string;
-}
+export type ComparisonRowSource = FactSource;
 
 export interface ComparisonRow {
   label: string;
@@ -1453,48 +1445,10 @@ export function hasComparisonEvidenceRows(rows: readonly ComparisonRow[]): boole
   return rows.some((row) => COMPARISON_EVIDENCE_ROW_LABEL_SET.has(row.label));
 }
 
-const SUSPENDED_ROUTE_ELIGIBILITY = "Route suspended";
-
-interface ComparisonFact {
-  value: string;
-  sources: ComparisonRowSource[];
-}
-
 interface ComparisonReportEvidence {
   period: string | null;
   scope: string;
   sources: ComparisonRowSource[];
-}
-
-function isHttpSourceUrl(url: string): boolean {
-  return url.startsWith("http://") || url.startsWith("https://");
-}
-
-/**
- * Citations point readers at a human-readable page. Machine JSON endpoints
- * (an `/api/` path segment, an `api.` host or a `.json` file) are never
- * rendered as a public source: a fact whose only citation is one of those is
- * withheld rather than published with an unreadable link.
- */
-function isCitationPageUrl(url: string): boolean {
-  if (!isHttpSourceUrl(url)) return false;
-  try {
-    const parsed = new URL(url);
-    if (/\.json$/i.test(parsed.pathname)) return false;
-    // Bridge serves raw JSON on this host. Its reserves dashboard is a separate source.
-    if (parsed.hostname.startsWith("api.") || parsed.hostname === "transparency.bridge.xyz") return false;
-    return !parsed.pathname.toLowerCase().split("/").includes("api");
-  } catch {
-    return false;
-  }
-}
-
-function toCitationSources(
-  sources: readonly { label: string; url: string }[],
-): ComparisonRowSource[] {
-  return sources
-    .filter((source) => isCitationPageUrl(source.url))
-    .map((source) => ({ label: source.label, href: source.url }));
 }
 
 function getComparisonReportEvidence(coin: StablecoinMeta): ComparisonReportEvidence | null {
@@ -1511,206 +1465,8 @@ function getComparisonReportEvidence(coin: StablecoinMeta): ComparisonReportEvid
   };
 }
 
-type RedemptionDoc = NonNullable<RedemptionBackstopConfig["docs"]>[number];
-
-function docsSupporting(
-  docs: readonly RedemptionDoc[] | undefined,
-  support: RedemptionDocSourceSupport,
-): ComparisonRowSource[] {
-  return (docs ?? [])
-    .filter((doc) => doc.supports?.includes(support))
-    .filter((doc) => isCitationPageUrl(doc.url))
-    .map((doc) => ({ label: doc.label, href: doc.url }));
-}
-
-function mergeRowSources(...groups: readonly ComparisonRowSource[][]): ComparisonRowSource[] {
-  const seen = new Set<string>();
-  const merged: ComparisonRowSource[] = [];
-  for (const group of groups) {
-    for (const source of group) {
-      if (seen.has(source.href)) continue;
-      seen.add(source.href);
-      merged.push(source);
-    }
-  }
-  return merged;
-}
-
-function formatUsdAmount(value: number): string {
-  return `$${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-}
-
-function formatTokenAmount(value: number): string {
-  return value.toLocaleString("en-US", { maximumSignificantDigits: 17 });
-}
-
-function withReviewedDate(value: string, reviewedAt: string): string {
-  // The review date is a parenthetical on the fact, so a value that already
-  // ends a sentence keeps its full stop last: "… are separate (reviewed DATE)."
-  const suffix = ` (reviewed ${reviewedAt})`;
-  return value.endsWith(".") ? `${value.slice(0, -1)}${suffix}.` : `${value}${suffix}`;
-}
-
-function todayFromSeconds(nowSec: number): string {
-  return new Date(nowSec * 1_000).toISOString().slice(0, 10);
-}
-
-function sourceLabelFromUrl(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./u, "");
-  } catch {
-    return "Route suspension source";
-  }
-}
-
-function resolvePhysicalMinimumTokens(
-  config: RedemptionBackstopConfig,
-  today: string,
-): { tokens: number; reviewedAt: string } | null {
-  const route = config.physicalToUsd;
-  if (route) {
-    // On the expiry day the review is still current; the following day is not.
-    if (route.reviewExpiresAt < today) return null;
-    const tokens = route.lot.minimumTokens ?? config.physicalCommodityDelivery?.minimumDeliveryTokens;
-    return tokens == null ? null : { tokens, reviewedAt: route.reviewedAt };
-  }
-  const tokens = config.physicalCommodityDelivery?.minimumDeliveryTokens;
-  if (tokens == null || !config.reviewedAt) return null;
-  return { tokens, reviewedAt: config.reviewedAt };
-}
-
-function resolveRedemptionEligibility(config: RedemptionBackstopConfig, today: string): ComparisonFact | null {
-  if (config.routeStatus === "suspended") {
-    const suspension = config.routeSuspension;
-    if (!suspension) return null;
-    const sources = suspension.sources
-      .filter((source) => isCitationPageUrl(source.url))
-      .map((source) => ({ label: sourceLabelFromUrl(source.url), href: source.url }));
-    return sources.length ? { value: withReviewedDate(SUSPENDED_ROUTE_ELIGIBILITY, suspension.reviewedAt), sources } : null;
-  }
-  const accessSources = mergeRowSources(docsSupporting(config.docs, "access"));
-  if (accessSources.length === 0) return null;
-  const physicalRoute = config.physicalToUsd;
-  if (physicalRoute) {
-    if (physicalRoute.reviewExpiresAt < today) return null;
-    // The config's access-scoped docs are the issuer terms; the physical
-    // evidence array also carries LBMA and dealer-model sources that cannot
-    // support an issuer eligibility claim.
-    return {
-      value: withReviewedDate(
-        REDEMPTION_HOLDER_ELIGIBILITY_LABELS[physicalRoute.eligibility],
-        physicalRoute.reviewedAt,
-      ),
-      sources: accessSources,
-    };
-  }
-  const eligibility = config.holderEligibility ?? resolveDefaultHolderEligibility(config);
-  if (eligibility === "unknown" || !config.reviewedAt) return null;
-  return {
-    value: withReviewedDate(REDEMPTION_HOLDER_ELIGIBILITY_LABELS[eligibility], config.reviewedAt),
-    sources: accessSources,
-  };
-}
-
-interface ComparisonMinimum {
-  amount: string;
-  unit: "usd" | "physical" | "bar-deposit";
-  reviewedAt: string;
-  sources: ComparisonRowSource[];
-}
-
-function formatComparisonMinimum(minimum: ComparisonMinimum | null): string | null {
-  if (!minimum) return null;
-  const { amount, unit, reviewedAt } = minimum;
-  return withReviewedDate(unit === "bar-deposit" ? `${amount} deposit for a full bar; excess tokens returned` : amount, reviewedAt);
-}
-
-function resolveRedemptionMinimum(
-  config: RedemptionBackstopConfig,
-  coin: StablecoinMeta,
-  today: string,
-): ComparisonMinimum | null {
-  const sources = mergeRowSources(
-    docsSupporting(config.docs, "access"),
-    docsSupporting(config.v9RouteReviewTerms?.docs, "access"),
-  );
-  if (sources.length === 0) return null;
-  const reviewedMinimum = config.v9RouteReviewTerms?.minRedeemUsd;
-  if (reviewedMinimum !== undefined) {
-    if (!Number.isFinite(reviewedMinimum)) return null;
-    const reviewedAt = config.v9RouteReviewTerms?.reviewedAt ?? config.reviewedAt;
-    return reviewedAt ? { amount: formatUsdAmount(reviewedMinimum), unit: "usd", reviewedAt, sources } : null;
-  }
-  const physical = resolvePhysicalMinimumTokens(config, today);
-  if (!physical) return null;
-  return {
-    amount: `${formatTokenAmount(physical.tokens)} ${coin.symbol}`,
-    unit: config.physicalToUsd?.barClass === "good-delivery" ? "bar-deposit" : "physical",
-    reviewedAt: physical.reviewedAt,
-    sources,
-  };
-}
-
-function resolveFeeBasisReviewedAt(
-  override: ReviewedRedemptionTerms["compactFeeBasis"],
-  config: RedemptionBackstopConfig,
-  today: string,
-): string | null {
-  switch (override.termsClock) {
-    case "config":
-      return config.reviewedAt ?? null;
-    case "route-review-terms":
-      return config.v9RouteReviewTerms?.reviewedAt ?? null;
-    case "physical": {
-      const route = config.physicalToUsd;
-      if (!route || route.reviewExpiresAt < today) return null;
-      return route.reviewedAt;
-    }
-  }
-}
-
-function resolveRedemptionFeeBasis(
-  config: RedemptionBackstopConfig,
-  coinId: string,
-  today: string,
-): ComparisonFact | null {
-  const feeDescription = config.costModel.feeDescription?.trim();
-  if (!feeDescription) return null;
-  const configSources = docsSupporting(config.docs, "fees");
-  const routeSources = docsSupporting(config.v9RouteReviewTerms?.docs, "fees");
-  const sources = mergeRowSources(configSources, routeSources);
-  if (sources.length === 0) return null;
-  const override = COMPACT_REDEMPTION_FEE_TERMS[coinId];
-  if (override) {
-    const reviewedAt = resolveFeeBasisReviewedAt(override, config, today);
-    return reviewedAt ? { value: withReviewedDate(override.feeBasis, reviewedAt), sources } : null;
-  }
-  // Only a fee-scoped review can date this claim. An effective date or a
-  // contract read in the prose can rule out an older review, never supply one.
-  const reviewedAt = [
-    configSources.length ? config.reviewedAt : undefined,
-    routeSources.length ? config.v9RouteReviewTerms?.reviewedAt : undefined,
-  ].filter((date): date is string => Boolean(date)).sort().at(-1);
-  const citedDates = feeDescription.match(/\b(?:\d{4}-\d{2}-\d{2}|[A-Za-z]{3,9} \d{1,2},? \d{4}|\d{1,2} [A-Za-z]{3,9} \d{4})\b/g) ?? [];
-  const dated = reviewedAt && citedDates.every((date) => Date.parse(`${date} UTC`) <= Date.parse(reviewedAt));
-  return { value: dated ? withReviewedDate(feeDescription, reviewedAt) : feeDescription, sources };
-}
-
-interface ComparisonSideEvidence {
-  report: ComparisonReportEvidence | null;
-  eligibility: ComparisonFact | null;
-  minimum: ComparisonMinimum | null;
-  feeBasis: ComparisonFact | null;
-}
-
-function buildComparisonSideEvidence(coin: StablecoinMeta, nowSec: number, today: string): ComparisonSideEvidence {
-  const config = getCurrentRedemptionConfig(coin.id, nowSec);
-  return {
-    report: getComparisonReportEvidence(coin),
-    eligibility: config ? resolveRedemptionEligibility(config, today) : null,
-    minimum: config && config.routeStatus !== "suspended" ? resolveRedemptionMinimum(config, coin, today) : null,
-    feeBasis: config && config.routeStatus !== "suspended" ? resolveRedemptionFeeBasis(config, coin.id, today) : null,
-  };
+function buildComparisonSideEvidence(coin: StablecoinMeta, nowSec: number) {
+  return { report: getComparisonReportEvidence(coin), ...resolveRedemptionFacts(coin, nowSec) };
 }
 
 function describeStaticSafetyLens(coin: StablecoinMeta, nowSec: number): string {
@@ -1721,14 +1477,11 @@ function describeStaticSafetyLens(coin: StablecoinMeta, nowSec: number): string 
     (roleLabel === "Custodian" || roleLabel === "Bank") &&
     !/\b(?:vault|smart contract|0x[\da-f]{6,})\b/i.test(name),
   );
-  const config = getCurrentRedemptionConfig(coin.id, nowSec);
-  const today = todayFromSeconds(nowSec);
-  const eligibility = config ? resolveRedemptionEligibility(config, today) : null;
-  const minimum = config && config.routeStatus !== "suspended" ? resolveRedemptionMinimum(config, coin, today) : null;
+  const { eligibility, minimum } = resolveRedemptionFacts(coin, nowSec);
   const standing = buildRegulatoryStandingView(coin);
   const minimumSentence = minimum && (minimum.unit === "usd"
-    ? `${symbol} has a ${minimum.amount} direct redemption minimum (last reviewed ${minimum.reviewedAt}).`
-    : `The physical redemption minimum is ${minimum.amount} (last reviewed ${minimum.reviewedAt}).`);
+    ? `${symbol} has a ${minimum.value} direct redemption minimum (last reviewed ${minimum.reviewedAt}).`
+    : `The physical redemption minimum is ${formatRedemptionFact(minimum)}.`);
 
   return [
     proof ? `Pharos classifies ${symbol}'s reserve reporting as “${proof.label}”.` : null,
@@ -1738,7 +1491,7 @@ function describeStaticSafetyLens(coin: StablecoinMeta, nowSec: number): string 
     getResolvedBlacklistStatus(coin.id) === null
       ? `${symbol}'s freeze controls are unconfirmed in the registry.`
       : `Pharos records ${describeBlacklistability(coin).toLowerCase()} for ${symbol}.`,
-    eligibility ? `Pharos lists direct redemption access for ${symbol} as “${eligibility.value}”.` : null,
+    eligibility ? `Pharos lists direct redemption access for ${symbol} as “${formatRedemptionFact(eligibility)}”.` : null,
     minimumSentence,
     standing ? `Pharos's compliance review reports that ${standing.summary}` : null,
     standing?.reviewedAt ? `Pharos reviewed its GENIUS Act posture on ${standing.reviewedAt}.` : null,
@@ -1773,9 +1526,8 @@ export function buildComparisonEvidenceRows(
   page: StaticComparisonPage,
   nowSec = Math.floor(Date.now() / 1_000),
 ): ComparisonEvidenceRow[] {
-  const today = todayFromSeconds(nowSec);
-  const left = buildComparisonSideEvidence(page.left, nowSec, today);
-  const right = buildComparisonSideEvidence(page.right, nowSec, today);
+  const left = buildComparisonSideEvidence(page.left, nowSec);
+  const right = buildComparisonSideEvidence(page.right, nowSec);
   const rows: ComparisonEvidenceRow[] = [];
   appendComparisonEvidenceRow(
     rows,
@@ -1796,24 +1548,24 @@ export function buildComparisonEvidenceRows(
   appendComparisonEvidenceRow(
     rows,
     COMPARISON_EVIDENCE_ROW_LABELS.eligibility,
-    left.eligibility?.value ?? null,
-    right.eligibility?.value ?? null,
+    formatRedemptionFact(left.eligibility),
+    formatRedemptionFact(right.eligibility),
     left.eligibility?.sources,
     right.eligibility?.sources,
   );
   appendComparisonEvidenceRow(
     rows,
     COMPARISON_EVIDENCE_ROW_LABELS.minimum,
-    formatComparisonMinimum(left.minimum),
-    formatComparisonMinimum(right.minimum),
+    formatRedemptionFact(left.minimum),
+    formatRedemptionFact(right.minimum),
     left.minimum?.sources,
     right.minimum?.sources,
   );
   appendComparisonEvidenceRow(
     rows,
     COMPARISON_EVIDENCE_ROW_LABELS.feeBasis,
-    left.feeBasis?.value ?? null,
-    right.feeBasis?.value ?? null,
+    formatRedemptionFact(left.feeBasis),
+    formatRedemptionFact(right.feeBasis),
     left.feeBasis?.sources,
     right.feeBasis?.sources,
   );

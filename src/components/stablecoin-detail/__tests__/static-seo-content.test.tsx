@@ -16,7 +16,7 @@ const mockGetSnapshotSafetyAssessment = vi.hoisted(() => vi.fn<(id: string) => {
 vi.mock("@/lib/safety-grade-snapshot", async (original) => ({ ...await original<object>(), getSnapshotSafetyAssessment: mockGetSnapshotSafetyAssessment }));
 vi.mock("@/lib/datasets/public-dataset-current", () => ({ PUBLIC_DATASET_CURRENT_DATE: "2026-10-19", PUBLIC_DATASET_CURRENT_EXPORTS: { "scores-latest": { rows: [] } } }));
 const mockRedemptionConfigs = vi.hoisted(() => ({}) as Record<string, unknown>);
-vi.mock("@shared/lib/redemption-backstop-configs", () => ({ REDEMPTION_BACKSTOP_CONFIGS: mockRedemptionConfigs }));
+vi.mock("@shared/lib/redemption-backstop-configs", () => ({ REDEMPTION_BACKSTOP_CONFIGS: mockRedemptionConfigs, COMPACT_REDEMPTION_FEE_TERMS: {} }));
 
 const { StablecoinDetailSeoContent: Profile, StablecoinFirstFoldAnswer, buildFirstFoldSafetySummary, buildStablecoinFaqItems: buildFaq, renderStablecoinFaqAnswer } = await import("../static-seo-content");
 const { FaqSection } = await import("@/components/faq-section");
@@ -266,6 +266,7 @@ describe("StablecoinDetailSeoContent", () => {
       outputAssetType: "physical-commodity-delivery",
       physicalCommodityDelivery: { commodity: "XAU", deliverableOuncesPerToken: 1, minimumDeliveryTokens: 430, deliveryTermsUnbounded: true, feeModel: { bps: 0, flatUsd: 0, deliveryUsd: 0 }, sameNotionalEligible: false },
       capacityModel: { kind: "supply-full" }, costModel: { kind: "dynamic-or-unclear", feeBpsMin: 12.5, feeBpsMax: 55 },
+      docs: [{ label: "Terms", url: "https://example.com", supports: ["access"] }],
       holderEligibility: "verified-customer", reviewedAt: "2026-09-21",
     };
 
@@ -282,7 +283,7 @@ describe("StablecoinDetailSeoContent", () => {
     it("never pattern-matches route notes and states each coin's reviewed qualification", () => {
       const issuerRoute = { ...reviewedRoute, routeFamily: "offchain-issuer", settlementModel: "same-day", outputAssetType: "stable-single", physicalCommodityDelivery: undefined,
         costModel: { kind: "fee-bps", feeBps: 0, feeDescription: "Issuer fee only; client costs remain separate." }, notes: ["Completed-payout timing is not bounded."], reviewedAt: "2026-10-20" };
-      expect(getRedeemAnswer(issuerRoute).answer).toContain("Settlement is same-day. The reviewed terms charge no percentage redemption fee.");
+      expect(getRedeemAnswer(issuerRoute).answer).toContain("Settlement is same-day.");
       const qualified = (id: string) => getRedeemAnswer(issuerRoute, undefined, get(id)).answer!;
       expect(qualified("thbill-theo")).toContain("Theo's documentation states T+1 and its product page T+0; Pharos adopts neither as a bound.");
       expect(qualified("chfau-allunity")).toContain("within five business days after documentation is fully received and verified");
@@ -309,8 +310,8 @@ describe("StablecoinDetailSeoContent", () => {
     it("answers from a current reviewed route without implying that the reader qualifies", () => {
       const { items, answer } = getRedeemAnswer(reviewedRoute);
       expect(answer).toBe(
-        "Under the route Pharos reviewed on Sep 21, 2026, customers the issuer has verified can redeem TSTD for physical metal, starting at 430 TSTD. " +
-        "Settlement takes multiple days. The reviewed redemption fee ranges from 0.125% to 0.55%, before delivery and third-party costs. " +
+        "Under the access terms reviewed on 2026-09-21, customers the issuer has verified can redeem TSTD for physical metal. " +
+        "The redemption minimum is 430 TSTD (reviewed 2026-09-21). The reviewed terms do not establish a payout deadline. " +
         "Whether a given holder qualifies is set by the route's own terms, not by this summary.",
       );
       expect(answer).not.toMatch(/\byou can\b/i);

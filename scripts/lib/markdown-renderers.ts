@@ -111,7 +111,7 @@ import { dateScore, formatFuzzyDate, isWithinPostLaunchRetentionWindow } from ".
 import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "../../src/lib/datasets/public-dataset-current";
 import { PHAROS_EDITORIAL_LICENSE_URL } from "../../src/lib/stablecoin-detail-json-ld";
 import { buildStablecoinDetailDescription } from "../../src/lib/page-metadata";
-import { getCurrentRedemptionConfig } from "../../src/lib/redemption-review-currency";
+import { resolveRedemptionFacts } from "../../src/lib/redemption-facts";
 import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
 import {
   formatSafetyQualifierSuffix,
@@ -194,9 +194,13 @@ function buildReserveSourceLinks(coin: StablecoinMeta): MarkdownSourceLink[] {
  */
 function buildRedemptionSourceLinks(coin: StablecoinMeta): MarkdownSourceLink[] {
   if (!isActiveStablecoinMeta(coin)) return [];
-  const config = getCurrentRedemptionConfig(coin.id);
-  if (!config?.reviewedAt) return [];
-  return dedupeSourceLinks(config.docs ?? []);
+  const { config, eligibility, minimum, feeBasis } = resolveRedemptionFacts(coin);
+  if (!config) return [];
+  const citations = [eligibility, minimum, feeBasis].flatMap((fact) => fact?.sources ?? []);
+  return dedupeSourceLinks([
+    ...(config.routeStatus === "suspended" ? [] : config.docs ?? []),
+    ...citations.map(({ label, href }) => ({ label, url: href })),
+  ]);
 }
 
 function renderSourcesSection(coin: StablecoinMeta): string | null {
