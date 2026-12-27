@@ -21,7 +21,7 @@ import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
 import { admittedDepegRecoveryAt } from "../../../lib/tape-projectors/depeg";
 import { decideDepegAsset, emitDepegDiagnostics } from "../decision-engine";
 import type { DepegDetectionRow } from "../types";
-import { assessDetectionReference, attachDetectionReferenceContext as attachReference, detectionPrice, sourceObservationClock } from "../reference-policy";
+import { assessDetectionReference, attachDetectionReferenceContext as attachReference, canPersistPeerEvents, detectionPrice, independentPrimaryTrustInput, sourceObservationClock } from "../reference-policy";
 import {
   BRZ, D, T0, T0_60, T1, T1_60, T2, T3, USDT, cgDlAsset, cgUpAsset, makeAsset, makeDexRow,
   pool, proto, recWin, referenceState, tradedPair, twoProtos, upAt, usdPeg,
@@ -57,8 +57,8 @@ const peerVenues = ["binance", "coinbase", "kraken"];
 function clockedBenchmark(peg: string, value: number, observedAt: number, kind: "fx" | "fallback" = "fx") {
   const pegRates = { [peg]: value };
   const fx = referenceState(pegRates, observedAt);
-  attachReference(pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
-  return { pegRates, pegRateSources: { [peg]: kind }, pegRateCounts: { [peg]: 0 } };
+  const referenceContext = attachReference(pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
+  return { referenceContext, pegRates, pegRateSources: { [peg]: kind }, pegRateCounts: { [peg]: 0 } };
 }
 const peerMetadata = (peers: PegAssetBase[], meta: StablecoinMeta) => new Map(peers.map(({ id }) => [id, meta]));
 
@@ -249,9 +249,10 @@ describe("decideDepegAsset", () => {
     const now = weekend, asset = brzAsset(price, { priceSource: "coingecko", priceObservedAt: now - 60 });
     const peers = peerVenues.map((priceSource) => brzAsset(peerPrice, { id: priceSource, priceSource, priceObservedAt: now - 60 }));
     const pegRates = { peggedREAL: 1 };
-    attachReference(pegRates, [asset, ...peers], peerMetadata([...peers, asset], brlMeta), new Set(), null).rollbackSupportsPeerEvents = true;
+    const referenceContext = attachReference(pegRates, [asset, ...peers], peerMetadata([...peers, asset], brlMeta), new Set(), null);
+    referenceContext.rollbackSupportsPeerEvents = true;
     const d = decide({
-      ...brlPeg, pegRates, asset, now, meta: brlMeta,
+      ...brlPeg, referenceContext, pegRates, asset, now, meta: brlMeta,
       existing: scenario === "open-benchmark-event" ? makeExistingEvent({ direction: "below", peak_deviation_bps: -250, started_at: now - D, peg_reference: 1.02, pending_reason: "confirmation-window" }) : undefined,
       nativePegQuote: scenario === "conversion" ? { ...brzQuote(0.93, now - 60), derivation: { kind: "conversion", lineage: {} } } : undefined,
       challengerPools: scenario === "conversion" ? undefined : [
@@ -263,6 +264,28 @@ describe("decideDepegAsset", () => {
       expect(d.commands).toMatchObject([{ type: "update-peak", peakDeviationBps: -700, peakPrice: 0.93, peakPegReference: 1, peakQuoteDomain: "usd", peakReceipt: expect.stringContaining('"basis":"peer-relative"') }]);
     } else if (pending) expect(d.commands).toMatchObject([pendingCommand({ pegReference: 1, reason: expect.stringContaining("low-confidence+peer-relative"), peerBasis: expect.stringContaining("coinbase") })]);
     else expect(d.commands).toEqual([]);
+  });
+
+  it("keeps peer admission scoped to the explicit run, even with shared frozen rates", () => {
+    const rates = Object.freeze({ peggedGOLD: 1 });
+    const excluded = makeAsset({ id: "dgld-gold-token-sa", pegType: "peggedGOLD" });
+    const referenceContext = attachReference(rates, [excluded], new Map(), new Set(), null);
+    expect(referenceContext.groups.size).toBe(0);
+    expect(canPersistPeerEvents({ referenceContext })).toBe(false);
+    referenceContext.rollbackSupportsPeerEvents = true;
+    expect(canPersistPeerEvents({ referenceContext })).toBe(true);
+    expect(canPersistPeerEvents({})).toBe(false);
+  });
+
+  it("uses a fresh traded leg for local composites and counts a mirrored quote only once", () => {
+    const source = "coingecko+okx", agreeSources = ["coingecko", "okx"];
+    const asset = brzAsset(1, { id: "brl1-brl1", priceSource: source, priceConfidence: "high", agreeSources, priceObservedAtMode: "local_fetch" });
+    expect(independentPrimaryTrustInput(asset)).toMatchObject({ agreeSources: ["okx"], priceConfidence: "single-source" });
+    const quote = { source, price: 1, agreeSources, selectedSource: "okx", allPrices: { okx: 0.99 },
+      observedAtModeBySource: { okx: "upstream" as const }, observedAtBySource: { okx: T0_60 } };
+    expect(detectionPrice(asset, quote, T0)).toMatchObject({ priceSource: "okx", price: 0.99, priceObservedAt: T0_60 });
+    expect(detectionPrice(asset, { ...quote, observedAtBySource: { okx: T0 + 1 } }, T0)).toBe(asset);
+    expect(detectionPrice(asset, undefined, T0)).toBe(asset);
   });
 
   it("blocks shared Coinbase DEX veto for coingecko+gate while allowing disjoint pools", () => {
@@ -289,8 +312,8 @@ describe("decideDepegAsset", () => {
       const meta = makeMeta(id, symbol, currency), peg = "pegged" + currency, pegRates = { [peg]: 1 };
       const fields = { ...coinFields(meta, peg), ...upAt(weekend - 60) };
       const peers = ["coinbase", "binance", "bitstamp"].map(priceSource => makeAsset({ ...fields, id: priceSource, priceSource, price: 1 }));
-      attachReference(pegRates, peers, peerMetadata(peers, meta), new Set(), null);
-      const check = (priceSource: string) => assessDetectionReference({ meta, pegRates, pegRateSources: {},
+      const referenceContext = attachReference(pegRates, peers, peerMetadata(peers, meta), new Set(), null);
+      const check = (priceSource: string) => assessDetectionReference({ referenceContext, meta, pegRates, pegRateSources: {},
         now: weekend, signal: null, asset: makeAsset({ ...fields, priceSource, price: 0.93 }) });
       expect(check("coingecko+kraken+chainlink-market")).toMatchObject({ closed: true, peer: { reference: 1 } });
       expect(check("chainlink-market")?.peer).toBeNull();
@@ -300,7 +323,7 @@ describe("decideDepegAsset", () => {
     const now = weekend, at = now - 60, asset = brzAsset(0.81, { priceSource: "coingecko", ...upAt(at) });
     const peers = peerVenues.map((priceSource) => brzAsset(1, { id: priceSource, priceSource, ...upAt(at) }));
     const rates = brlBenchmark(1, fridayBrlClose), cohort = [asset, ...peers];
-    attachReference(rates.pegRates, cohort, peerMetadata(cohort, brlMeta), new Set(), referenceState(rates.pegRates, fridayBrlClose));
+    rates.referenceContext = attachReference(rates.pegRates, cohort, peerMetadata(cohort, brlMeta), new Set(), referenceState(rates.pegRates, fridayBrlClose));
     const d = decide({ ...rates, asset, now, meta: brlMeta, nativePegQuote: brzQuote(0.97, at) });
     expect(d.commands).toMatchObject([pendingCommand({ direction: "below", price: 0.81, pegReference: 1, reason: expect.not.stringContaining("peer-relative") })]);
   });
@@ -318,9 +341,9 @@ describe("decideDepegAsset", () => {
     const reopen = Date.UTC(2026, 10, 15, 23) / 1_000, now = scenario === "sub-floor" ? reopen - 3_600 : reopen + 60, pegRates = { peggedGOLD: 100 };
     const asset = makeAsset({ pegType: "peggedGOLD", price: 97.8, priceObservedAt: scenario === "pre-reopen" ? reopen - 60 : now - 10, priceObservedAtMode: scenario === "local-fetch" ? "local_fetch" : "upstream", priceUpdatedAt: now - 10, circulating: { ethereum: scenario === "sub-floor" ? 991_742 : 50_000_000 } });
     const meta = { ...goldMeta, commodityOunces: 1 }, fx = referenceState(pegRates, now - 30);
-    attachReference(pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
+    const referenceContext = attachReference(pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
     const nativePegQuote = scenario === "sub-floor" ? { stablecoinId: asset.id, geckoId: "test-gold", pegCurrency: "GOLD", price: 0.96, updatedAt: now - 10, derivation: tradedPair } : undefined;
-    const d = decide({ now, asset, meta, pegRates, pegRateSources: { peggedGOLD: "fallback" }, pegRateCounts: {}, nativePegQuote, existing: makeExistingEvent({ peg_type: "peggedGOLD", direction: "below", peak_deviation_bps: -170, peg_reference: 99 }) });
+    const d = decide({ now, asset, meta, referenceContext, pegRates, pegRateSources: { peggedGOLD: "fallback" }, pegRateCounts: {}, nativePegQuote, existing: makeExistingEvent({ peg_type: "peggedGOLD", direction: "below", peak_deviation_bps: -170, peg_reference: 99 }) });
     if (scenario === "in-session") expect(d.commands).toMatchObject([{ type: "update-peak", peakDeviationBps: -220, peakPegReference: 100, peakQuoteDomain: "usd" }, { type: "update-escalation", peakEscalatedAt: null, peakEscalationAnchorBps: 220, peakEscalationCandidateAt: null }]);
     else expect(d.commands).toEqual([]);
     if (scenario === "sub-floor") expect(d.observation).toEqual({ kind: "below-floor" });
@@ -416,8 +439,8 @@ describe("decideDepegAsset", () => {
     const now = weekend, meta = { ...goldMeta, commodityOunces: 1 }, pegRates = { peggedGOLD: 100 };
     const sample = (id: string, priceSource: string, v: number) => makeAsset({ id, priceSource, price: v, pegType: "peggedGOLD", ...upAt(now - 30) });
     const asset = sample(meta.id, "pyth", price), quotes = [asset, ...peerVenues.map((s) => sample(s, s, 100))];
-    attachReference(pegRates, quotes, peerMetadata(quotes, meta), new Set(), null, undefined, { peggedGOLD: 4 });
-    const d = decide({ now, asset, meta, pegRates, pegRateSources: { peggedGOLD: "median" }, pegRateCounts: { peggedGOLD: 4 }, existing: price === 100 ? makeExistingEvent({ stablecoin_id: meta.id, peg_type: "peggedGOLD", direction: "below", started_at: now - 3_600, peg_reference: 100 }) : undefined });
+    const referenceContext = attachReference(pegRates, quotes, peerMetadata(quotes, meta), new Set(), null, undefined, { peggedGOLD: 4 });
+    const d = decide({ now, asset, meta, referenceContext, pegRates, pegRateSources: { peggedGOLD: "median" }, pegRateCounts: { peggedGOLD: 4 }, existing: price === 100 ? makeExistingEvent({ stablecoin_id: meta.id, peg_type: "peggedGOLD", direction: "below", started_at: now - 3_600, peg_reference: 100 }) : undefined });
     expect(d.commands.map(({ type }) => type)).toEqual([price === 97 ? "upsert-pending" : "begin-recovery"]);
   });
 
@@ -924,12 +947,12 @@ describe("decideDepegAsset", () => {
   });
 
   it.each([
-    [134, goldMeta, { peggedGOLD: 4285 }, unavailable("reference-market-closed"), []],
-    [100, goldMeta, { peggedGOLD: 4285 }, { kind: "observed" }, ["upsert-pending"]],
-    [0.1919, brlMeta, brlPeg.pegRates, unavailable("invalid-reference"), []],
-  ] as const)("uses legacy closure policy only for benchmarks without reference evidence (price %s)", (price, meta, pegRates, observation, commands) => {
+    [134, goldMeta, { pegRates: { peggedGOLD: 4285 } }, unavailable("reference-market-closed"), []],
+    [100, goldMeta, { pegRates: { peggedGOLD: 4285 } }, { kind: "observed" }, ["upsert-pending"]],
+    [0.1919, brlMeta, brlPeg, unavailable("invalid-reference"), []],
+  ] as const)("uses legacy closure policy only for benchmarks without reference evidence (price %s)", (price, meta, rates, observation, commands) => {
     const now = 1_794_758_400; // Sun 16:00 UTC
-    const d = decide({ now, asset: makeAsset({ id: meta.id, symbol: meta.symbol, price, priceUpdatedAt: now, pegType: `pegged${meta.flags.pegCurrency}` }), meta, pegRates, pegRateSources: { peggedGOLD: "median", peggedREAL: "median" }, pegRateCounts: { peggedGOLD: 4, peggedREAL: 3 } });
+    const d = decide({ now, asset: makeAsset({ id: meta.id, symbol: meta.symbol, price, priceUpdatedAt: now, pegType: `pegged${meta.flags.pegCurrency}` }), meta, ...rates, pegRateSources: { peggedGOLD: "median", peggedREAL: "median" }, pegRateCounts: { peggedGOLD: 4, peggedREAL: 3 } });
     expect(d.observation).toEqual(observation);
     expect(d.commands.map((c) => c.type)).toEqual(commands);
   });
@@ -1046,11 +1069,12 @@ describe("decideDepegAsset", () => {
       }
       expect(brlDec(weekend, armedBrl(weekend, weekend - 930), pythBrl(weekend, 0.7), brlBenchmark(1, fridayBrlClose)).commands).toContainEqual(uEsc(400));
       const subj = pythBrl(t0, 0.93, { priceSource: "coingecko" }), peers = peerVenues.map((priceSource) => pythBrl(t0, 1, { id: priceSource, priceSource })), peerRates = { peggedREAL: 1 };
-      attachReference(peerRates, [subj, ...peers], peerMetadata([subj, ...peers], brlMeta), new Set(), emptyFx()).rollbackSupportsPeerEvents = true;
-      expect(brlDec(t0, armedOpen(), subj, fxCtx(peerRates), { challengerPools: [pool(0.93, 210_000, "curve", "ethereum", "curve", t0 - 30)] }).commands).toContainEqual(uEsc(400));
+      const referenceContext = attachReference(peerRates, [subj, ...peers], peerMetadata([subj, ...peers], brlMeta), new Set(), emptyFx());
+      referenceContext.rollbackSupportsPeerEvents = true;
+      expect(brlDec(t0, armedOpen(), subj, fxCtx(peerRates), { referenceContext, challengerPools: [pool(0.93, 210_000, "curve", "ethereum", "curve", t0 - 30)] }).commands).toContainEqual(uEsc(400));
       const noPeer = { peggedREAL: 1 };
-      attachReference(noPeer, [], new Map(), new Set(), emptyFx());
-      for (const np of [0.995, 0.93]) expect(brlDec(t0, armedOpen(), pythBrl(t0, 0.93), fxCtx(noPeer), { nativePegQuote: brzQuote(np, t0 - 30) }).commands).toContainEqual(uEsc(400));
+      const noPeerContext = attachReference(noPeer, [], new Map(), new Set(), emptyFx());
+      for (const np of [0.995, 0.93]) expect(brlDec(t0, armedOpen(), pythBrl(t0, 0.93), fxCtx(noPeer), { referenceContext: noPeerContext, nativePegQuote: brzQuote(np, t0 - 30) }).commands).toContainEqual(uEsc(400));
       expect(brlDec(t0, armedOpen(), pythBrl(t0, 0.99), brlBenchmark(1, t0 - 60)).commands).toContainEqual(uEsc(400));
     });
   });

@@ -1,5 +1,6 @@
 import { formatUnits, hexToString, keccak256, parseAbi, parseAbiItem } from "viem";
 import {
+  ERC1967_SLOTS,
   compareEvidence,
   createSkyGovernanceHelpers,
   readScenarioCodeHash,
@@ -31,7 +32,6 @@ const ABI = parseAbi([
   "function paused() view returns (bool)",
   "function isBlacklisted(address account) view returns (bool)",
 ]);
-const IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" as const;
 const ZERO = "0x0000000000000000000000000000000000000000";
 
 const code = (context: ScenarioCheckContext, sourceId: string, blockNumber: bigint) =>
@@ -190,7 +190,7 @@ const checks: readonly ScenarioCheck[] = [
       const { blockNumber } = requireScenarioChain(context);
       const pin = scenarioFalsifierBlock(context, "usds-holder-controls");
       const implementation = scenarioSourceAddress(context.record, "usds-impl").toLowerCase();
-      const observedImplementation = await readScenarioStoredAddress(context, 1, scenarioSourceAddress(context.record, "usds"), IMPL_SLOT, blockNumber);
+      const observedImplementation = await readScenarioStoredAddress(context, 1, scenarioSourceAddress(context.record, "usds"), ERC1967_SLOTS.implementation, blockNumber);
       if (observedImplementation === ZERO) throw new Error("USDS implementation slot is empty");
       if (observedImplementation !== implementation) return { verdict: "changed", recorded: implementation, observed: observedImplementation, reason: "USDS implementation changed; a human must inspect pause/freeze/blacklist/seizure and burn-allowance semantics before re-approval" };
       const recorded = { implementation, proxyCode: await code(context, "usds", pin), implementationCode: await code(context, "usds-impl", pin) };

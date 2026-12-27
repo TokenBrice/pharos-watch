@@ -1,8 +1,6 @@
+import { MINT_BURN_TRANSFER_TOPIC, ZERO_ADDRESS_PADDED as ZERO } from "./mint-burn-contract-identity";
 import type { AlchemyLogEntry, AlchemyTopicFilter } from "./alchemy-logs";
 
-export const MINT_BURN_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-
-const ZERO = `0x${"0".repeat(64)}`;
 const WORD = /^0x[0-9a-fA-F]{64}$/;
 const ADDRESS_WORD = /^0x0{24}[0-9a-fA-F]{40}$/;
 const QUANTITY = /^0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)$/;

@@ -1,4 +1,3 @@
-import { etagMatches } from "@shared/lib/http-response";
 import { scorecardHtml, type SocialScorecardEnv } from "../../lib/social-scorecard";
 import { sha256Hex } from "@shared/lib/sha256";
 import { SOCIAL_SCORECARD_OBJECT_PREFIX } from "@shared/lib/social-preview-storage";
@@ -7,7 +6,7 @@ import {
   openSocialScorecard,
 } from "@shared/lib/social-scorecard";
 import { jsonError } from "../../lib/proxy-utils";
-import { applySecurityHeaders } from "../../lib/security-headers";
+import { respondImmutable } from "../../lib/immutable-asset";
 
 interface ScorecardContext {
   request: Request;
@@ -16,7 +15,6 @@ interface ScorecardContext {
 }
 
 const RESPONSE_HEADERS = {
-  "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex, follow",
   "Referrer-Policy": "no-referrer",
 };
@@ -35,17 +33,13 @@ async function readScorecard(context: ScorecardContext, id: string, imageOnly: b
   try {
     const { metadata, image } = openSocialScorecard(id, raw);
     const html = imageOnly ? null : scorecardHtml(id, metadata);
-    const etag = `"${imageOnly ? metadata.imageSha256 : sha256Hex(html!)}"`;
-    const headers = applySecurityHeaders(new Headers({
+    const etag = `"${html === null ? metadata.imageSha256 : sha256Hex(html)}"`;
+    return respondImmutable(context.request, html ?? (image as Uint8Array<ArrayBuffer>), {
       ...RESPONSE_HEADERS,
       "Content-Type": imageOnly ? "image/png" : "text/html; charset=utf-8",
       "Cache-Control": imageOnly ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate",
       ETag: etag,
-    }));
-    if (etagMatches(context.request.headers.get("If-None-Match"), etag)) {
-      return new Response(null, { status: 304, headers });
-    }
-    return new Response(context.request.method.toUpperCase() === "HEAD" ? null : imageOnly ? image as Uint8Array<ArrayBuffer> : html, { headers });
+    });
   } catch {
     return jsonError(502, "Dated scorecard integrity check failed");
   }

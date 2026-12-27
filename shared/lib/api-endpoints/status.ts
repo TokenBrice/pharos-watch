@@ -11,7 +11,6 @@ export function getStatusPageActions(): StatusPageAction[] {
         confirm: endpoint.statusPageAction.confirm,
         destructive: endpoint.statusPageAction.destructive ?? false,
         method: endpoint.statusPageAction.method,
-        acceptsStablecoinFilter: endpoint.statusPageAction.scope.type === "asset-or-batch",
         group: endpoint.statusPageAction.group ?? "recovery",
         kind: endpoint.statusPageAction.kind,
         risk: endpoint.statusPageAction.risk,

@@ -127,7 +127,7 @@ describe("JSON and header helpers", () => {
     await expect(res.json()).resolves.toEqual({ ok: true });
     const opts = jsonResponse({ ok: true }, { status: 202, noStore: true, retryAfterSec: 3 });
     expect([opts.status, opts.headers.get("Cache-Control"), opts.headers.get("Retry-After")]).toEqual([202, "no-store", "3"]);
-    const merged = jsonResponseWithHeaders({ ok: true }, { "Cache-Control": "no-store" });
+    const merged = jsonResponseWithHeaders({}, { "Cache-Control": "no-store", "content-type": "application/json" });
     expect([merged.headers.get("Cache-Control"), merged.headers.get("Content-Type")]).toEqual(["no-store", "application/json"]);
     // The retired options-sniffing signature read this record as options and dropped every header.
     const sniffed = jsonResponseWithHeaders({ ok: true }, { status: "503", headers: "x", noStore: "1" });

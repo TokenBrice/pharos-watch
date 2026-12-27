@@ -95,11 +95,9 @@ describe("sampled Worker attribution writers", () => {
       .toEqual({ sample_count: 3 });
   });
 
-  it("atomically marks unsampled key writes across old/new overlap and feeds the v2 reader", async () => {
+  it("combines unsampled key writes with selected unkeyed demand", async () => {
     const { db, sqlite } = fixtures.open();
     sqlite.prepare("INSERT INTO api_keys (id, key_prefix, secret_hash, name, created_at, updated_at) VALUES (7, 'prefix', 'secret', 'Partner', ?, ?)").run(minute, minute);
-    sqlite.prepare("INSERT INTO api_key_request_stats (api_key_id, bucket_start, request_count) VALUES (7, ?, 3)").run(minute);
-    sqlite.prepare("INSERT INTO api_request_consumer_stats VALUES (?, 'stablecoins', '/api/stablecoins', 'public-api', 'external', 5)").run(minute);
     vi.spyOn(Math, "random").mockReturnValue(1 / 64);
     const pending = [
       recordWorkerRequestAttribution(db, route, "public-api", "external", "keyed", minute),
@@ -109,10 +107,7 @@ describe("sampled Worker attribution writers", () => {
     await vi.runAllTimersAsync();
     await Promise.all(pending);
     expect(sqlite.prepare("SELECT request_count, source_v2_request_count FROM api_key_request_stats").get())
-      .toEqual({ request_count: 5, source_v2_request_count: 2 });
-    // Simulate an old-version invocation after the new upsert in the same minute.
-    sqlite.prepare("UPDATE api_key_request_stats SET request_count = request_count + 1 WHERE api_key_id = 7").run();
-    sqlite.prepare("UPDATE api_request_consumer_stats SET request_count = request_count + 1").run();
+      .toEqual({ request_count: 2, source_v2_request_count: 2 });
     vi.mocked(Math.random).mockReturnValue(0);
     const selected = recordWorkerRequestAttribution(db, route, "public-api", "external", "unkeyed", minute);
     await vi.runAllTimersAsync();
@@ -120,8 +115,8 @@ describe("sampled Worker attribution writers", () => {
     const response = await handleRequestSourceStats({ db, trustedAdmin: true, request: new Request("https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2&hours=1") });
     expect(response.status).toBe(200);
     const body = ApiRequestAttributionResponseSchema.parse(await response.json());
-    expect(body.keyedPublicApi).toMatchObject({ keyedRequests: 6, unkeyedRequests: 66, totalRequests: 72 });
-    expect(body.apiKeys[0]).toMatchObject({ requestCount: 6 });
+    expect(body.keyedPublicApi).toMatchObject({ keyedRequests: 2, unkeyedRequests: 64, totalRequests: 66 });
+    expect(body.apiKeys[0]).toMatchObject({ requestCount: 2 });
     expect(body.keyedPublicApi.measurement.totalRequests.kind).toBe("mixed");
   });
 });

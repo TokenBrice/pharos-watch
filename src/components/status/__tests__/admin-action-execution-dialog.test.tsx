@@ -29,7 +29,6 @@ function makeAction(overrides: Partial<StatusPageAction> = {}): StatusPageAction
     confirm: "Repair the selected records?",
     destructive: false,
     method: "POST",
-    acceptsStablecoinFilter: false,
     group: "recovery",
     kind: "repair",
     risk: "moderate",
@@ -125,7 +124,7 @@ describe("AdminActionExecutionDialog", () => {
     expect((screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled).toBe(true);
     first.view.unmount();
 
-    renderDialog(makeAction({ scope: ASSET_SCOPE, acceptsStablecoinFilter: true }));
+    renderDialog(makeAction({ scope: ASSET_SCOPE }));
     expectNoLabel(/I acknowledge this live action affects/i);
     fireEvent.click(screen.getByLabelText("Batch"));
     expectLabel(/I acknowledge this live action affects/i);

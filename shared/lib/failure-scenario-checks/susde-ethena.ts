@@ -14,6 +14,9 @@ import {
   type Hex,
 } from "viem";
 import {
+  ERC1967_SLOTS,
+  SAFE_SENTINEL,
+  SAFE_SLOTS,
   formatRoundedScenarioUnits,
   memoizeRead,
   readScenarioCodeBytes,
@@ -117,14 +120,7 @@ const SELECTORS = {
   setMinter: toFunctionSelector("setMinter(address)"),
 } as const;
 
-const SENTINEL = "0x0000000000000000000000000000000000000001" as const;
 const UNPRIVILEGED_PROBE = "0x000000000000000000000000000000000000dead" as const;
-const GUARD_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8" as const;
-const EIP1967_SLOTS = {
-  implementation: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc",
-  admin: "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103",
-  beacon: "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50",
-} as const;
 const ZERO_WORD = `0x${"0".repeat(64)}`;
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" as const;
 const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7" as const;
@@ -194,7 +190,7 @@ function safeGuardAddress(context: ScenarioCheckContext): Promise<Address> {
   const { blockNumber } = requireScenarioChain(context);
   const safe = scenarioSourceAddress(context.record, "safe");
   return memoizeRead(context, `susde-safe-guard:1:${blockNumber}:${safe.toLowerCase()}`, () =>
-    readScenarioStoredAddress(context, 1, safe, GUARD_SLOT, blockNumber));
+    readScenarioStoredAddress(context, 1, safe, SAFE_SLOTS.guard, blockNumber));
 }
 
 function safeThreshold(context: ScenarioCheckContext): Promise<bigint> {
@@ -537,9 +533,9 @@ const checks: readonly ScenarioCheck[] = [
         codeHash(context, "token", pin),
         codeHash(context, "token", blockNumber),
         client.readContract({ address: susde, abi: SUSDE_ABI, functionName: "silo", blockNumber }),
-        requireScenarioStorageWord(context, 1, susde, EIP1967_SLOTS.implementation, blockNumber),
-        requireScenarioStorageWord(context, 1, susde, EIP1967_SLOTS.admin, blockNumber),
-        requireScenarioStorageWord(context, 1, susde, EIP1967_SLOTS.beacon, blockNumber),
+        requireScenarioStorageWord(context, 1, susde, ERC1967_SLOTS.implementation, blockNumber),
+        requireScenarioStorageWord(context, 1, susde, ERC1967_SLOTS.admin, blockNumber),
+        requireScenarioStorageWord(context, 1, susde, ERC1967_SLOTS.beacon, blockNumber),
       ]);
       const recorded = {
         susdeCode: recSusdeCode,
@@ -634,7 +630,7 @@ const checks: readonly ScenarioCheck[] = [
         safeGuardAddress(context),
         client.readContract({ address: guard, abi: GUARD_ABI, functionName: "owner", blockNumber: pin }),
         client.readContract({ address: guard, abi: GUARD_ABI, functionName: "owner", blockNumber }),
-        client.readContract({ address: safe, abi: SAFE_ABI, functionName: "getModulesPaginated", args: [SENTINEL, 1n], blockNumber }),
+        client.readContract({ address: safe, abi: SAFE_ABI, functionName: "getModulesPaginated", args: [SAFE_SENTINEL, 1n], blockNumber }),
         client.readContract({ address: timelock, abi: TIMELOCK_ABI, functionName: "hasRole", args: [ROLES.PROPOSER_ROLE, safe], blockNumber }),
         client.readContract({ address: timelock, abi: TIMELOCK_ABI, functionName: "hasRole", args: [ROLES.CANCELLER_ROLE, safe], blockNumber }),
         client.readContract({ address: timelock, abi: TIMELOCK_ABI, functionName: "hasRole", args: [ROLES.WHITELISTED_EXECUTOR_ROLE, safe], blockNumber }),
@@ -682,7 +678,7 @@ const checks: readonly ScenarioCheck[] = [
         observedGuard === guard.toLowerCase() &&
         curGuardOwner.toLowerCase() === recGuardOwner.toLowerCase() &&
         modules.length === 0 &&
-        nextModule.toLowerCase() === SENTINEL &&
+        nextModule.toLowerCase() === SAFE_SENTINEL &&
         proposerOk &&
         cancellerOk &&
         wlExecutorOk &&

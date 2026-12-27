@@ -813,7 +813,7 @@ describe("generation-bound compact Safety Scores", () => {
       ["/api/report-cards/v9-detail", "protected", "/api/report-cards/v9-detail?stablecoin=usdt-tether"]] as const) {
       expect(getRouteMatch(path)?.endpoint).toMatchObject({ publicApiAccess, siteDataAccess: "allowed", strictContract: true, cacheBypass: true });
       expect(getRouteMatch(path)?.endpoint?.probePath).toBe(probePath);
-      expect(getRouteMatch(path)?.endpoint?.cacheKeyIgnoresQuery).not.toBe(true);
+      expect(getRouteMatch(path)?.endpoint?.cacheKeyQueryParams).not.toEqual([]);
     }
   });
 

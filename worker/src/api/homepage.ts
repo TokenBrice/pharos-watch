@@ -18,6 +18,7 @@ import { getCache } from "../lib/db-cache";
 import { handleBlacklistSummary } from "../lib/blacklist-summary-service";
 import { buildHomepagePulse } from "../lib/homepage-pulse";
 import { handleStablecoins, handleStablecoinCharts } from "./cache-handlers";
+import { getCompletedSupplySnapshot } from "../lib/supply-snapshot-completion";
 import { handleSupplyHistory } from "./supply-history";
 import { handlePegSummary } from "./peg-summary";
 import { handleStabilityIndex } from "./stability-index";
@@ -222,8 +223,9 @@ export async function handleHomepageSnapshot(db: D1Database, execCtx?: Execution
 
 export async function handleHomepageHistory(db: D1Database): Promise<Response> {
   const total = readLane("stablecoin-charts", API_FRESHNESS_MAX_AGE_SEC.stablecoinCharts, StablecoinChartResponseSchema, () => handleStablecoinCharts(db));
+  const completion = getCompletedSupplySnapshot(db);
   const cohort = (id: string) => readLane("supply-history", API_FRESHNESS_MAX_AGE_SEC.supplyHistory, SupplyHistoryResponseSchema,
-    () => handleSupplyHistory(db, new URL(API_PATHS.supplyHistory(id, TOTAL_MCAP_MAJOR_COHORT_HISTORY_DAYS), "https://internal.invalid")));
+    async () => handleSupplyHistory(db, new URL(API_PATHS.supplyHistory(id, TOTAL_MCAP_MAJOR_COHORT_HISTORY_DAYS), "https://internal.invalid"), await completion));
   const [aggregate, usdt, usdc, usds, dai] = await Promise.all([total, cohort(TOTAL_MCAP_COHORT_IDS.usdt), cohort(TOTAL_MCAP_COHORT_IDS.usdc), cohort(TOTAL_MCAP_COHORT_IDS.usds), cohort(TOTAL_MCAP_COHORT_IDS.dai)]);
   const payload = HomepageHistorySchema.parse({
     rows: buildTotalMcapChartRows(aggregate.data ?? [], { usdtHistory: usdt.data, usdcHistory: usdc.data, usdsHistory: usds.data, daiHistory: dai.data }),

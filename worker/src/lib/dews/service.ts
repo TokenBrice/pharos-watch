@@ -73,15 +73,20 @@ export async function computeAndStoreDEWS(
   signal?: AbortSignal,
   reportProgress?: CronProgressReporter,
 ): Promise<CronResult> {
-  const d1Cost = createD1CostTracker(db, ["outer-cron-lifecycle-excluded"]);
-  return withD1CostMetadata(await computeAndStoreDEWSWithDb(d1Cost.db, signal, reportProgress), d1Cost);
+  const prepared = await prepareDewsScoring(db, signal, reportProgress);
+  if (prepared.kind === "unavailable") {
+    return withD1CostMetadata(buildStablecoinsCacheFailureResult(prepared.reason, prepared.stablecoinsDependency), prepared.d1Cost);
+  }
+  return persistPreparedDews(prepared);
 }
 
-async function computeAndStoreDEWSWithDb(
+/** Prepare one generation, including per-asset quarantine, without writing it. */
+export async function prepareDewsScoring(
   db: D1Database,
   signal?: AbortSignal,
   reportProgress?: CronProgressReporter,
-): Promise<CronResult> {
+) {
+  const d1Cost = createD1CostTracker(db, ["outer-cron-lifecycle-excluded"]);
   const nowSec = Math.floor(Date.now() / 1000);
   const eligibleIds = new Set(PSI_ELIGIBLE_STABLECOINS.map((meta) => meta.id));
   const sourceFailures: SourceFailure[] = [];
@@ -139,7 +144,7 @@ async function computeAndStoreDEWSWithDb(
 
   await reportDewsProgress(reportProgress, "stablecoins-cache", { validationFailures });
   const assembled = await assembleDewsScoringInput({
-    db,
+    db: d1Cost.db,
     nowSec,
     signal,
     registerSourceFailure,
@@ -161,7 +166,7 @@ async function computeAndStoreDEWSWithDb(
     },
   });
   if (assembled.kind !== "ok") {
-    return buildStablecoinsCacheFailureResult(assembled.reason, assembled.stablecoinsDependency);
+    return { ...assembled, d1Cost };
   }
   const {
     assets,
@@ -188,6 +193,23 @@ async function computeAndStoreDEWSWithDb(
   });
   await reportDewsProgress(reportProgress, "scoring-complete", { rowsComputed: results.length, validationFailures });
 
+  return {
+    kind: "ok" as const, d1Cost, signal, reportProgress, nowSec, eligibleIds, results, noCurrentSupplyIds,
+    insufficientDataCount, liqHistCoverageCount, sourceCoverage, sourceFailures, validationFailures,
+    quarantinedStablecoinIds, malformedPersistedInputs, malformedCoreInputRows,
+    rowsRead: assets.length + sourceState.dexLiquidity.dexLiqRows.results.length + sourceState.liquidityHistory.liqHistRowsRead,
+    dependencies: { stablecoins: assembled.stablecoinsDependency, ...sourceState.dependencyDiagnostics },
+  };
+}
+
+type PreparedDews = Extract<Awaited<ReturnType<typeof prepareDewsScoring>>, { kind: "ok" }>;
+
+export async function persistPreparedDews(prepared: PreparedDews): Promise<CronResult> {
+  const {
+    d1Cost, signal, reportProgress, nowSec, eligibleIds, results, noCurrentSupplyIds,
+    insufficientDataCount, liqHistCoverageCount, sourceFailures, validationFailures,
+    quarantinedStablecoinIds, malformedPersistedInputs, malformedCoreInputRows, rowsRead, dependencies,
+  } = prepared;
   const degradedByMalformedInputs = malformedPersistedInputs.some((input) => input.degradesRun);
   const degraded = sourceFailures.length > 0 || degradedByMalformedInputs || results.length === 0;
   const degradedSources = [
@@ -205,7 +227,7 @@ async function computeAndStoreDEWSWithDb(
     publicationPointerWritten,
     publishedGeneration,
   } = await persistDewsResults({
-    db,
+    db: d1Cost.db,
     results,
     eligibleIds,
     noCurrentSupplyIds,
@@ -222,10 +244,10 @@ async function computeAndStoreDEWSWithDb(
     logWorkerEventArgs("lib", "warn", `[dews] Low 7d liquidity history coverage: ${liqHistCoverageCount}/${results.length} (${(liqHistCoverage * 100).toFixed(1)}%)`);
   }
 
-  Object.assign(sourceCoverage, { liquidityHistoryCoveragePct: Number((liqHistCoverage * 100).toFixed(2)), coinsComputed: results.length, coinsSkippedInsufficientData: insufficientDataCount, coinsSkippedNoCurrentSupply: noCurrentSupplyIds.length });
+  const sourceCoverage = { ...prepared.sourceCoverage, liquidityHistoryCoveragePct: Number((liqHistCoverage * 100).toFixed(2)), coinsComputed: results.length, coinsSkippedInsufficientData: insufficientDataCount, coinsSkippedNoCurrentSupply: noCurrentSupplyIds.length };
 
   logWorkerEventArgs("lib", "info", `[dews] Computed DEWS for ${results.length} coins`);
-  return {
+  return withD1CostMetadata({
     itemCount: results.length,
     ...(degraded ? { status: "degraded" as const } : {}),
     productivity: {
@@ -248,7 +270,7 @@ async function computeAndStoreDEWSWithDb(
         : [],
     },
     metadata: JSON.stringify({
-      rowsRead: assets.length + sourceState.dexLiquidity.dexLiqRows.results.length + sourceState.liquidityHistory.liqHistRowsRead,
+      rowsRead,
       reason: degraded
         ? degradedSources.length > 0
           ? "dews-cohort-dependency-unavailable"
@@ -270,7 +292,7 @@ async function computeAndStoreDEWSWithDb(
       currentGenerationRows,
       latestGenerationRows,
       sourceCoverage,
-      dependencies: { stablecoins: assembled.stablecoinsDependency, ...sourceState.dependencyDiagnostics },
+      dependencies,
       sourceFailures,
       fallbackMode:
         sourceFailures.length > 0
@@ -282,5 +304,5 @@ async function computeAndStoreDEWSWithDb(
       malformedCoreInputRows,
       malformedPersistedInputs,
     }),
-  };
+  }, d1Cost);
 }

@@ -486,7 +486,7 @@ describe("daily PSI stored provenance compatibility", () => {
         (point) => point.date >= today - 29 * DAY_SECONDS && point.date < today + DAY_SECONDS,
       );
       expect(recentStatsInput(initial.history)).toEqual(recentStatsInput(full.history));
-      expect(getRouteMatch("/api/stability-index")?.endpoint?.cacheKeyIgnoresQuery).not.toBe(true);
+      expect(getRouteMatch("/api/stability-index")?.endpoint?.cacheKeyQueryParams).not.toEqual([]);
     },
   );
 

@@ -13,6 +13,7 @@ import {
   publicSnapshotArchiveObjectKey,
 } from "@shared/lib/public-snapshot-archive";
 import { scopeResponseEtag } from "../../lib/api-response";
+import { handleMcp } from "../mcp";
 import { handleSnapshotCoin, handleSnapshotDay, handleSnapshotsIndex } from "../snapshot";
 import { gzipSync } from "node:zlib";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
@@ -597,6 +598,17 @@ function archiveBucket(objectKey: string, bytes: Buffer) {
 }
 
 describe("public snapshot archive reader", () => {
+  it("reads a cold snapshot coin via MCP without an inline row", async () => {
+    const { archive, gz, objectKey } = await archiveFixture();
+    const uri = `urn:pharos:snapshot:${ISO_DATE}@usdc-circle`;
+    const req = new Request("https://api.pharos.watch/api/mcp", {
+      method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "resources/read", params: { uri } }),
+    });
+    const res = await handleMcp(archiveDb(archive), req, undefined, null, true, archiveBucket(objectKey, gz));
+    const { result } = await res.json() as { result: { contents: { text: string }[] } };
+    expect(JSON.parse(result.contents[0].text)).toMatchObject({ snapshotDate: ISO_DATE, stablecoinId: "usdc-circle" });
+  });
+
   it("serves verified archive bytes and falls back to verified inline copy", async () => {
     const { inline, archive, gz, objectKey } = await archiveFixture();
     const day = await handleSnapshotDay(archiveDb(archive), ISO_DATE, undefined, archiveBucket(objectKey, gz));

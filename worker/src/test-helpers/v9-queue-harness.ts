@@ -2,7 +2,8 @@ import { computePegScore } from "@shared/lib/peg-score";
 import { buildSafetyScoreV9InputIdentity } from "@shared/lib/safety-score-v9-input-identity";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { V9_CONTINUATION_QUEUE_NAME, type V9ContinuationMessage } from "@shared/types/v9-continuation";
-import { handleV9ContinuationBatch } from "../handlers/v9-continuation";
+import { admitV9Continuation } from "../handlers/v9-continuation-admission";
+import { handleV9Continuation } from "../handlers/v9-continuation";
 import type { HeavyEnv } from "../lib/env";
 import { buildSafetyScoreV9CaptureControl, SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY } from "../lib/safety-score-v9/capture-control";
 import { currentV9PolicyDigestForClock } from "../lib/safety-score-v9/chunked-eval-pipeline";
@@ -115,7 +116,7 @@ export async function deliverV9Continuation(
   const waits: Promise<unknown>[] = [];
   const ctx = { waitUntil: (p: Promise<unknown>) => { waits.push(p); } } as unknown as ExecutionContext;
   const m = message as Partial<V9ContinuationMessage>;
-  await handleV9ContinuationBatch({
+  const admitted = admitV9Continuation({
     queue: V9_CONTINUATION_QUEUE_NAME,
     messages: [{
       id: opts.deliveryId ?? `d-${m.runId ?? "r"}-${m.stage ?? "x"}-${m.chunkIndex ?? "n"}-e${m.quarantineEpoch ?? 0}-g${m.executionGeneration ?? 0}`,
@@ -125,7 +126,8 @@ export async function deliverV9Continuation(
       ack: () => { acked = true; },
       retry: () => { retried = true; },
     }],
-  } as unknown as MessageBatch<unknown>, env, ctx, Date.now(), { onBeforeEvaluateAsset: opts.onBeforeEvaluateAsset });
+  } as unknown as MessageBatch<unknown>, env);
+  if (admitted) await handleV9Continuation(admitted, env, ctx, Date.now(), { onBeforeEvaluateAsset: opts.onBeforeEvaluateAsset });
   await Promise.allSettled(waits);
   return { acked, retried, sent };
 }

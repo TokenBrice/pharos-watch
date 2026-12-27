@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { packWatchlistDirectState, type WatchlistDirectState } from "../../mini-app/watchlist-state";
+import { emptyWatchlistDirectState, type WatchlistDirectState } from "../../mini-app/watchlist-state";
 import { applyWatchlistDirectPatch, loadWatchlistPortableState } from "../watchlist-import";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { isSubscribableCoin } from "../subscription-eligibility";
@@ -33,20 +33,15 @@ function direct(stablecoinId: string, alertDews: boolean): WatchlistDirectState 
   };
 }
 
-function seed(
-  sqlite: DatabaseSync,
-  options: { updateId?: number; generation?: number; activeSnoozeUntilTs?: number } = {},
-): void {
-  const updateId = options.updateId ?? 7001;
-  const generation = options.generation ?? 5;
-  const activeSnoozeUntilTs = options.activeSnoozeUntilTs ?? NOW + 100_000;
+function seed(sqlite: DatabaseSync) {
+  const activeSnoozeUntilTs = NOW + 100_000;
   sqlite.prepare(`
     INSERT INTO telegram_subscribers (
       chat_id, username, created_at, last_active_at, preference_generation,
       quiet_hours_enabled, quiet_hours_start_utc, quiet_hours_end_utc,
       alert_snooze_until_ts
     ) VALUES ('chat', 'alice', ?, ?, ?, 1, 22, 6, ?)
-  `).run(NOW, NOW, generation, NOW + 200_000);
+  `).run(NOW, NOW, 5, NOW + 200_000);
   sqlite.prepare(`
     INSERT INTO telegram_subscriptions (
       chat_id, stablecoin_id, alert_dews, alert_depeg,
@@ -66,33 +61,14 @@ function seed(
       ('chat', 'usd-top25', 1, 0, 0, NULL, ?, ?),
       ('chat', 'eur-top10', 1, 1, 0, 250, ?, ?)
   `).run(NOW, NOW, NOW, NOW);
-  sqlite.prepare(`
-    INSERT INTO telegram_processed_updates (
-      update_id, received_at, update_type, chat_id, status, effect_state,
-      claim_owner, claim_generation, intent_version, intent_kind,
-      intent_mutates, intent_payload, intent_recorded_at
-    ) VALUES (?, ?, 'callback_query', 'chat', 'processing', 'planned',
-      'owner', 1, 1, 'callback:confirm', 1, '{}', ?)
-  `).run(updateId, NOW, NOW);
 }
 
-function readState(sqlite: DatabaseSync): unknown {
-  return {
-    subscriber: sqlite.prepare(`
-      SELECT preference_generation, quiet_hours_enabled, quiet_hours_start_utc,
-             quiet_hours_end_utc, alert_snooze_until_ts
-        FROM telegram_subscribers WHERE chat_id = 'chat'
-    `).get(),
-    direct: sqlite.prepare(`
-      SELECT stablecoin_id, alert_dews, alert_depeg, dews_min_band,
-             depeg_worsening_bps_step, alert_snooze_until_ts
-        FROM telegram_subscriptions WHERE chat_id = 'chat' ORDER BY stablecoin_id
-    `).all(),
-    presets: sqlite.prepare(`
-      SELECT preset_id, alert_dews, alert_depeg, alert_safety, depeg_worsening_bps_step
-        FROM telegram_preset_subscriptions WHERE chat_id = 'chat' ORDER BY preset_id
-    `).all(),
-  };
+function readState(sqlite: DatabaseSync) {
+  return [
+    sqlite.prepare("SELECT * FROM telegram_subscribers").all(),
+    sqlite.prepare("SELECT * FROM telegram_subscriptions ORDER BY stablecoin_id").all(),
+    sqlite.prepare("SELECT * FROM telegram_preset_subscriptions ORDER BY preset_id").all(),
+  ];
 }
 
 describe("generation-fenced watchlist direct patch", () => {
@@ -129,7 +105,7 @@ describe("generation-fenced watchlist direct patch", () => {
       chatId: "bulk-chat",
       expectedPreferenceGeneration: 9,
       generationLease: 4_100_000_000_000_020,
-      directEntriesToUpsert: ids.map((stablecoinId) => packWatchlistDirectState(direct(stablecoinId, true))),
+      directEntriesToUpsert: ids.map((stablecoinId) => direct(stablecoinId, true)),
       directRemoveIds: [],
     });
     expect(outcome).toBe("applied");
@@ -154,7 +130,7 @@ describe("generation-fenced watchlist direct patch", () => {
       ensureSubscriber: { username: "alice" },
       expectedPreferenceGeneration: 0,
       generationLease: 4_100_000_000_000_010,
-      directEntriesToUpsert: desired.map(packWatchlistDirectState),
+      directEntriesToUpsert: desired,
       directRemoveIds: [],
     });
     expect(outcome).toBe("applied");
@@ -162,53 +138,24 @@ describe("generation-fenced watchlist direct patch", () => {
     expect(sqlite.prepare("SELECT stablecoin_id FROM telegram_subscriptions WHERE chat_id = 'mini-app-chat'").get()).toEqual({ stablecoin_id: "usdc-circle" });
   });
 
-  it("rejects stale preferences without touching state", async () => {
+  it.each(["stale", "rollback", "unknown coin"])("preserves direct and preset state on %s", async (mode) => {
     const { sqlite, db } = fixtures.open();
-    const desired = [direct("usdc-circle", false)];
     seed(sqlite);
     const before = readState(sqlite);
-    const outcome = await applyWatchlistDirectPatch(db, {
+    if (mode === "rollback") sqlite.exec(`
+      CREATE TRIGGER fail_generation_restore BEFORE UPDATE OF preference_generation ON telegram_subscribers
+      WHEN NEW.preference_generation = 6
+      BEGIN SELECT RAISE(ABORT, 'generation restore failed'); END;
+    `);
+    const patch = applyWatchlistDirectPatch(db, {
       chatId: "chat",
-      expectedPreferenceGeneration: 4,
+      expectedPreferenceGeneration: mode === "stale" ? 4 : 5,
       generationLease: 4_100_000_000_000_002,
-      directEntriesToUpsert: desired.map(packWatchlistDirectState),
+      directEntriesToUpsert: [direct(mode === "unknown coin" ? "retired-stablecoin" : "usdc-circle", false)],
       directRemoveIds: ["dai-makerdao"],
     });
-    expect(outcome).toBe("stale");
-    expect(readState(sqlite)).toEqual(before);
-  });
-
-  it("rolls every guarded write back when the batch tail fails", async () => {
-    const { sqlite, db } = fixtures.open();
-    const desired = [direct("usdc-circle", false)];
-    seed(sqlite);
-    const before = readState(sqlite);
-    sqlite.exec(`
-        CREATE TRIGGER fail_generation_restore BEFORE UPDATE OF preference_generation ON telegram_subscribers
-        WHEN NEW.preference_generation = 6
-        BEGIN SELECT RAISE(ABORT, 'generation restore failed'); END;
-      `);
-    await expect(applyWatchlistDirectPatch(db, {
-      chatId: "chat",
-      expectedPreferenceGeneration: 5,
-      generationLease: 4_100_000_000_000_003,
-      directEntriesToUpsert: desired.map(packWatchlistDirectState),
-      directRemoveIds: ["dai-makerdao"],
-    })).rejects.toThrow();
-    expect(readState(sqlite)).toEqual(before);
-  });
-
-  it("revalidates packed ids before touching durable state", async () => {
-    const { sqlite, db } = fixtures.open();
-    seed(sqlite);
-    const before = readState(sqlite);
-    await expect(applyWatchlistDirectPatch(db, {
-      chatId: "chat",
-      expectedPreferenceGeneration: 5,
-      generationLease: 4_100_000_000_000_004,
-      directEntriesToUpsert: ["retired-stablecoin~1"],
-      directRemoveIds: ["dai-makerdao"],
-    })).rejects.toThrow("failed validation");
+    if (mode === "stale") await expect(patch).resolves.toBe("stale");
+    else await expect(patch).rejects.toThrow(mode === "rollback" ? "generation restore failed" : "failed validation");
     expect(readState(sqlite)).toEqual(before);
   });
 
@@ -223,12 +170,7 @@ describe("generation-fenced watchlist direct patch", () => {
       `);
     const { state, preferenceGeneration, directSnoozes } = await loadWatchlistPortableState(db, "chat", "catalog-test");
     expect(preferenceGeneration).toBe(5);
-    const empty = {
-      alertDews: false, alertDepeg: false, alertSafety: false, alertLaunch: false,
-      alertReserve: false, alertFreeze: false, overrideDews: false, overrideDepeg: false,
-      overrideSafety: false, overrideLaunch: false, overrideReserve: false, overrideFreeze: false,
-      dewsMinBand: null, safetyMode: null, depegWorseningBpsStep: null,
-    };
+    const empty = emptyWatchlistDirectState("");
     expect(state.direct).toEqual([
       { ...empty, stablecoinId: "dai-makerdao", alertDews: true, overrideDews: true, overrideDepeg: true, dewsMinBand: "WARNING" },
       { ...empty, stablecoinId: "lusd-liquity", safetyMode: "upgrade-only" },

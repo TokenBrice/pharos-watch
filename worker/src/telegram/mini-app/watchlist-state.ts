@@ -6,8 +6,6 @@
 import { fnv1a32Hex } from "@shared/lib/fnv1a";
 import { TELEGRAM_MINI_APP_CATALOG_VERSION } from "@shared/lib/telegram-mini-app-catalog";
 
-const DIRECT_PACK_MAX = 0x3ffff;
-
 export const WATCHLIST_REGISTRY_VERSION = TELEGRAM_MINI_APP_CATALOG_VERSION;
 
 export interface WatchlistDirectState {
@@ -51,24 +49,12 @@ function encodeDewsBand(value: WatchlistDirectState["dewsMinBand"]): number {
   return value === "ALERT" ? 1 : value === "WARNING" ? 2 : value === "DANGER" ? 3 : 0;
 }
 
-function decodeDewsBand(value: number): WatchlistDirectState["dewsMinBand"] {
-  return value === 1 ? "ALERT" : value === 2 ? "WARNING" : value === 3 ? "DANGER" : null;
-}
-
 function encodeSafetyMode(value: WatchlistDirectState["safetyMode"]): number {
   return value === "all" ? 1 : value === "downgrade-only" ? 2 : value === "upgrade-only" ? 3 : 0;
 }
 
-function decodeSafetyMode(value: number): WatchlistDirectState["safetyMode"] {
-  return value === 1 ? "all" : value === 2 ? "downgrade-only" : value === 3 ? "upgrade-only" : null;
-}
-
 function encodeDepegStep(value: 100 | 250 | 500 | null): number {
   return value === 100 ? 1 : value === 250 ? 2 : value === 500 ? 3 : 0;
-}
-
-function decodeDepegStep(value: number): 100 | 250 | 500 | null {
-  return value === 1 ? 100 : value === 2 ? 250 : value === 3 ? 500 : null;
 }
 
 export function packWatchlistDirectState(row: WatchlistDirectState): string {
@@ -88,42 +74,6 @@ export function packWatchlistDirectState(row: WatchlistDirectState): string {
     | (encodeSafetyMode(row.safetyMode) << 12)
     | (encodeDepegStep(row.depegWorseningBpsStep) << 14);
   return `${row.stablecoinId}~${packed.toString(36)}`;
-}
-
-function splitPacked(value: string, max: number): { id: string; packed: number } | null {
-  if (value.length > 160) return null;
-  const separator = value.lastIndexOf("~");
-  if (separator <= 0 || separator === value.length - 1) return null;
-  const id = value.slice(0, separator);
-  const encoded = value.slice(separator + 1);
-  if (!/^[a-z0-9][a-z0-9-]{0,127}$/.test(id) || !/^[0-9a-z]+$/.test(encoded)) return null;
-  const packed = Number.parseInt(encoded, 36);
-  if (!Number.isSafeInteger(packed) || packed < 0 || packed > max) return null;
-  return { id, packed };
-}
-
-export function unpackWatchlistDirectState(value: string): WatchlistDirectState | null {
-  const decoded = splitPacked(value, DIRECT_PACK_MAX);
-  if (!decoded) return null;
-  const { id, packed } = decoded;
-  return {
-    stablecoinId: id,
-    alertDews: Boolean(packed & (1 << 0)),
-    alertDepeg: Boolean(packed & (1 << 1)),
-    alertSafety: Boolean(packed & (1 << 2)),
-    alertLaunch: Boolean(packed & (1 << 3)),
-    alertReserve: Boolean(packed & (1 << 4)),
-    alertFreeze: Boolean(packed & (1 << 16)),
-    overrideDews: Boolean(packed & (1 << 5)),
-    overrideDepeg: Boolean(packed & (1 << 6)),
-    overrideSafety: Boolean(packed & (1 << 7)),
-    overrideLaunch: Boolean(packed & (1 << 8)),
-    overrideReserve: Boolean(packed & (1 << 9)),
-    overrideFreeze: Boolean(packed & (1 << 17)),
-    dewsMinBand: decodeDewsBand((packed >> 10) & 0x3),
-    safetyMode: decodeSafetyMode((packed >> 12) & 0x3),
-    depegWorseningBpsStep: decodeDepegStep((packed >> 14) & 0x3),
-  };
 }
 
 export interface StoredDirectFingerprintRow extends WatchlistDirectState {

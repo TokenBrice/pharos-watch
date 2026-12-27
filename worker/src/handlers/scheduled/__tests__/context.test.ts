@@ -129,7 +129,7 @@ describe("scheduled runtime context", () => {
     },
   );
 
-  it("writes the started progress row only after acquiring the job lease", async () => {
+  it("writes one initial progress row after acquiring the job lease", async () => {
     const calls: DbCall[] = [];
     const db = makeCaptureDb(calls);
     const runtime = createScheduledRuntimeContext(
@@ -146,11 +146,13 @@ describe("scheduled runtime context", () => {
     await runtime.runLeasedCron("sync-stablecoins", async () => ({ itemCount: 1 }));
 
     const leaseIndex = calls.findIndex(({ sql }) => sql.includes("INSERT INTO cron_leases"));
-    const startedProgressIndex = calls.findIndex(
-      ({ sql, args }) => sql.includes("INSERT INTO cron_run_progress") && args[4] === "started",
+    const progressIndex = calls.findIndex(
+      ({ sql, args }) => sql.includes("INSERT INTO cron_run_progress") && args[4] === "lease-acquired",
     );
     expect(leaseIndex).toBeGreaterThanOrEqual(0);
-    expect(startedProgressIndex).toBeGreaterThan(leaseIndex);
+    expect(progressIndex).toBeGreaterThan(leaseIndex);
+    expect(calls.filter(({ sql }) => sql.includes("INSERT INTO cron_run_progress")).map(({ args }) => args[4]))
+      .toEqual(["lease-acquired", "completed"]);
   });
 
   it.each([null, 0])("persists measured or unknown producer counters (%s) without itemCount inference", async (measurement) => {

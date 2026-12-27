@@ -7,7 +7,7 @@ import {
   runDigestChannelDelivery,
 } from "../platform";
 import { requestDigestCopy, resolveDigestLlmConfig } from "../llm-request";
-import { buildTweetText } from "../../../lib/twitter-digest-text";
+import { renderDigestTweet } from "../../../lib/twitter-digest-text";
 import { readTwitterDigestDeliveryStatus } from "../../../lib/twitter-digest-ledger";
 import { publishDigestEdition } from "../publish";
 import { mapTelegramDigestPermittedDelivery, runTelegramDigestDeliveryWithPermit } from "../telegram-transport";
@@ -633,9 +633,9 @@ describe("markDigestMetaBlocked", () => {
 
 describe("digest channel status", () => {
   it("tags only verified subjects without stripping decimal prefixes", () => {
-    expect(buildTweetText("$1", "$1.01 net U.S. USD1 USDE", 7, "See the map.", { coins: ["USD1", "USDe"] }))
+    expect(renderDigestTweet("$1", "$1.01 net U.S. USD1 USDE", "See the map.", { coins: ["USD1", "USDe"] }).text)
       .toBe("$1\n\n$1.01 net U.S. USD1 $USDe");
-    expect(buildTweetText("", "NET USDT", 1, "Map: 2 Jun")).toBe("NET USDT\n\nMap: 2 Jun");
+    expect(renderDigestTweet("", "NET USDT", "Map: 2 Jun").text).toBe("NET USDT\n\nMap: 2 Jun");
   });
 
   it.each([

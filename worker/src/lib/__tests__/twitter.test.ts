@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildTweetText, postDigestTweet, TwitterPostError } from "../twitter";
+import { renderDigestTweet } from "../twitter-digest-text";
+import { postDigestTweet, TwitterPostError } from "../twitter";
 import { mockFetch, jsonResponse } from "@shared/test-utils/mock-fetch";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -35,34 +36,33 @@ describe("twitter helpers", () => {
 
   it("builds tweet text with title stripping, subject-only cashtag, and truncation", () => {
     // Only declared digest subjects earn a `$` cashtag; undeclared tickers stay plain text.
-    expect(buildTweetText("Daily Digest", "Daily Digest: USDT held while usdt volume rose and USDC followed.", null, null, { coins: ["USDT", "USDC"] })).toBe(
+    expect(renderDigestTweet("Daily Digest", "Daily Digest: USDT held while usdt volume rose and USDC followed.", null, { coins: ["USDT", "USDC"] }).text).toBe(
       "Daily Digest\n\n$USDT held while usdt volume rose and USDC followed.",
     );
-    expect(buildTweetText("", "usdc traded above usdt today.", null, null, { coins: ["USDC"] })).toBe("$USDC traded above usdt today.");
-    expect(buildTweetText("", "USDT held steady without metadata.")).toBe("USDT held steady without metadata.");
+    expect(renderDigestTweet("", "usdc traded above usdt today.", null, { coins: ["USDC"] }).text).toBe("$USDC traded above usdt today.");
+    expect(renderDigestTweet("", "USDT held steady without metadata.").text).toBe("USDT held steady without metadata.");
 
-    const longWord = buildTweetText("", "x".repeat(400));
+    const longWord = renderDigestTweet("", "x".repeat(400)).text;
     expect(longWord).toHaveLength(270);
     expect(longWord.endsWith("…")).toBe(true);
   });
 
   it("skips prose-word and single-letter tickers unless metadata names them", () => {
-    expect(buildTweetText("", "The U.S. dollar peg held while USDT drifted.", null, null, { coins: ["U", "USDT"] })).toBe(
+    expect(renderDigestTweet("", "The U.S. dollar peg held while USDT drifted.", null, { coins: ["U", "USDT"] }).text).toBe(
       "The U.S. dollar peg held while $USDT drifted.",
     );
-    expect(buildTweetText("", "money-market funds held cash-like.", null, null, { coins: ["CASH"] })).toBe(
+    expect(renderDigestTweet("", "money-market funds held cash-like.", null, { coins: ["CASH"] }).text).toBe(
       "money-market funds held cash-like.",
     );
-    expect(buildTweetText("", "CASH led gains.", null, null, { coins: ["CASH"] })).toBe(
+    expect(renderDigestTweet("", "CASH led gains.", null, { coins: ["CASH"] }).text).toBe(
       "$CASH led gains.",
     );
   });
 
   it("keeps exactly one cashtag when the copy already tags a non-selected ticker", () => {
-    const result = buildTweetText(
+    const { text: result } = renderDigestTweet(
       "",
       "$USDT fell while USDC rose and USDT stabilized.",
-      undefined,
       null,
       { leadSignalId: "liquidity:usdc", coins: ["USDC", "USDT"] },
     );
@@ -73,10 +73,9 @@ describe("twitter helpers", () => {
 
   it("keeps a carried-forward map hook inside 270 chars and drops edition numbers", () => {
     const hook = "Map: 24 Apr";
-    const result = buildTweetText(
+    const { text: result } = renderDigestTweet(
       "Calm Drift",
       "USDT moved through a deliberately long digest sentence ".repeat(8),
-      22,
       hook,
       { coins: ["USDT"] },
     );
@@ -96,7 +95,7 @@ describe("twitter helpers", () => {
     const response = jsonResponse({ data: { id: "1" } }, 201);
     const fetchSpy = mockFetch([{ match: () => true, respond: () => response }]);
 
-    await expect(postDigestTweet("Daily Digest", "Daily Digest: USDT outpaced USDC.", creds, null, null, null, { coins: ["USDT"] })).resolves.toMatchObject({
+    await expect(postDigestTweet("Daily Digest\n\n$USDT outpaced USDC.", creds)).resolves.toMatchObject({
       tweetId: "1",
     });
 
@@ -137,12 +136,9 @@ describe("twitter helpers", () => {
     vi.stubGlobal("fetch", fetchSpy);
 
     await expect(postDigestTweet(
-      "Daily Digest",
-      "USDT held steady.",
+      "USDT held steady.\n\nMap: 21 Aug",
       creds,
-      42,
       "https://pharos.watch/safety-scores/map.png?date=2026-08-21",
-      "Map: 21 Aug",
     )).resolves.toEqual({ tweetId: "1", mediaAttached: true });
     expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
@@ -151,8 +147,8 @@ describe("twitter helpers", () => {
       headers: { "Content-Type": "image/png", "Content-Length": "1" },
     }));
     vi.stubGlobal("fetch", fetchSpy);
-    await expect(postDigestTweet("Daily Digest", "USDT steady", creds, null,
-      "https://pharos.watch/safety-scores/map.png", "See the map.",
+    await expect(postDigestTweet("USDT steady", creds,
+      "https://pharos.watch/safety-scores/map.png",
     )).rejects.toMatchObject({
       name: "TwitterPostError", twitterDeliveryFailureKind: "definitive_failure",
       message: expect.stringContaining("Response body exceeded 5242880 bytes"),
@@ -173,12 +169,9 @@ describe("twitter helpers", () => {
     vi.stubGlobal("fetch", fetchSpy);
 
     await expect(postDigestTweet(
-      "Daily Digest",
       "USDT held steady.",
       creds,
-      null,
       "https://pharos.watch/safety-scores/map.png?date=2026-08-21",
-      "See the map.",
     )).rejects.toThrow("HTTP 404");
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     warn.mockRestore();
@@ -188,14 +181,14 @@ describe("twitter helpers", () => {
     const response = new Response("denied", { status: 403 });
     mockFetch([{ match: () => true, respond: () => response }]);
 
-    await expect(postDigestTweet("", "USDT stumbled against USDC.", creds)).rejects.toThrow("Twitter API 403: denied");
+    await expect(postDigestTweet("USDT stumbled against USDC.", creds)).rejects.toThrow("Twitter API 403: denied");
     expect(response.bodyUsed).toBe(true);
   });
 
   it("classifies a clear 4xx rejection as definitively retryable", async () => {
     mockFetch([{ match: () => true, respond: () => new Response('{"detail":"denied"}', { status: 403 }) }]);
 
-    const error = await postDigestTweet("", "USDT stumbled.", creds).catch((caught) => caught);
+    const error = await postDigestTweet("USDT stumbled.", creds).catch((caught) => caught);
     expect(error).toBeInstanceOf(TwitterPostError);
     expect(error).toMatchObject({ twitterDeliveryFailureKind: "definitive_failure", statusCode: 403 });
   });
@@ -204,11 +197,11 @@ describe("twitter helpers", () => {
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new TypeError("connection reset");
     }));
-    const networkError = await postDigestTweet("", "USDT stumbled.", creds).catch((caught) => caught);
+    const networkError = await postDigestTweet("USDT stumbled.", creds).catch((caught) => caught);
     expect(networkError).toMatchObject({ twitterDeliveryFailureKind: "execution_unknown", statusCode: null });
 
     mockFetch([{ match: () => true, respond: () => new Response("upstream timeout", { status: 503 }) }]);
-    const serverError = await postDigestTweet("", "USDT stumbled.", creds).catch((caught) => caught);
+    const serverError = await postDigestTweet("USDT stumbled.", creds).catch((caught) => caught);
     expect(serverError).toMatchObject({ twitterDeliveryFailureKind: "execution_unknown", statusCode: 503 });
   });
 });

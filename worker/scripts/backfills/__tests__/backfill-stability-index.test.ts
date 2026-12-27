@@ -1,6 +1,5 @@
-import { readJsonResponse } from "../../../src/test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makeApiRequest, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
+import { readJsonResponse, makeApiRequest, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
 import type { DatabaseSync } from "node:sqlite";
@@ -28,16 +27,12 @@ function rebuildDayRequest(day: number): Request {
   });
 }
 
-vi.mock("../../../src/lib/stability-index", () => ({
+vi.mock("../../../src/lib/stability-index", async (original) => ({
+  ...await original<typeof import("../../../src/lib/stability-index")>(),
   computeStabilityIndex: vi.fn(() => ({
     score: 73.2,
     band: "Stable",
-    components: {
-      severity: 10,
-      breadth: 5,
-      stressBreadth: 3,
-      trend: 4,
-    },
+    components: { severity: 10, breadth: 5, stressBreadth: 3, trend: 4 },
   })),
 }));
 

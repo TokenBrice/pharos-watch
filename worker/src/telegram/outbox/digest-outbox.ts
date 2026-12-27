@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
-import { shouldAttemptFetch } from "../../lib/circuit-breaker";
+import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { executeAtomicBatch } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
@@ -9,10 +9,10 @@ import { parseJson } from "../../lib/json-parse";
 import { fetchDigestMapPng } from "../../lib/digest-safety-map";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import {
-  buildTelegramMessage,
+  defaultDigestMapCaption,
+  type RenderedTelegramMessage,
   sendPhotoBytesToChat,
   sendToChat,
-  type DigestTelegramDetails,
   type SendToChatResult,
   type TelegramCreds,
 } from "../delivery/telegram";
@@ -61,7 +61,7 @@ export type TelegramDigestOutboxState =
   | "failed_permanent";
 
 /**
- * Retry budget for a retryable digest failure. An edition that keeps failing
+ * Retry budget for edition failures. A bot-wide token rejection bypasses it. An edition that keeps failing
  * retryably is terminalized as `failed_permanent` once it exhausts either
  * bound: the attempt bound counts claims, so a daily edition observes 12
  * retryable outcomes before the 13th terminalizes it, and the age bound is
@@ -107,14 +107,9 @@ export interface EnqueueTelegramDigestEditionInput {
   digestKind: TelegramDigestKind;
   digestGeneratedAt: number;
   targetChatId: string;
-  title: string;
-  extended: string;
-  date: string;
-  editionNumber?: number | null;
-  appendixHtml?: string | null;
+  message: RenderedTelegramMessage;
   mapImageUrl?: string | null;
   mapDate?: string | null;
-  details?: DigestTelegramDetails;
   successActions?: readonly TelegramDigestSuccessAction[];
   safetyContext: DigestSafetyContext;
   mentionedCoins?: DigestMentionedCoins;
@@ -328,30 +323,22 @@ export async function enqueueTelegramDigestEdition(
   if (mapImageUrl != null && mapImageUrl !== expectedImageUrl) {
     throw new Error("Telegram digest image URL must be the canonical dated Safety Score map");
   }
-  const rendered = buildTelegramMessage(
-    input.title,
-    input.extended,
-    input.date,
-    input.editionNumber,
-    input.appendixHtml,
-    input.details,
-  );
-  const chunks = splitMessage(rendered);
+  const { html, appendixStart, title, extended } = input.message;
+  const chunks = splitMessage(html);
   const payloadJson = JSON.stringify(chunks);
   const successActionsJson = JSON.stringify(input.successActions ?? []);
   const safetyContext = DigestSafetyContextSchema.parse(input.safetyContext);
   const unboundSafetyClaimMarkers = findUnboundDigestSafetyClaimMarkers(
     safetyContext,
-    { title: input.title, extended: input.extended },
+    { title, extended },
   );
   if (unboundSafetyClaimMarkers.length > 0) {
     throw new Error(
       `Telegram digest copy has Safety Score claims without an identified publication (${unboundSafetyClaimMarkers.join(", ")})`,
     );
   }
-  const appendixStart = input.appendixHtml?.trim() ? rendered.lastIndexOf(input.appendixHtml) : -1;
   const safetyContextJson = JSON.stringify(StoredDeliveryContext.parse({
-    appendixOffset: withoutTags(appendixStart < 0 ? rendered : rendered.slice(0, appendixStart)).length,
+    appendixOffset: withoutTags(html.slice(0, appendixStart)).length,
     safetyContext,
     mentionedCoins: input.mentionedCoins,
     caption: input.caption,
@@ -566,7 +553,7 @@ async function transitionClaimedDigestEdition(
 ): Promise<void> {
   const transitionSql = transition.state === "pending"
     ? `state = 'pending',
-                attempts = attempts - ${errorClass === "aborted_before_send" ? 1 : 0},
+                attempts = attempts - ${errorClass === "aborted_before_send" || errorClass === "auth_error" ? 1 : 0},
                 next_attempt_at = ?,
                 delivery_owner = NULL,
                 delivery_claim_expires_at = NULL,
@@ -966,6 +953,12 @@ async function transitionFailedDigestSend(
   if (result.statusCode == null && !result.definitelyUnsent) {
     await markExecutionUnknown(db, claim, completedAt, transportErrorClass, null);
     state = "execution_unknown";
+  } else if (transportErrorClass === "auth_error") {
+    state = "pending";
+    await transitionClaimedDigestEdition(db, claim, {
+      state, transitionAt: completedAt + retryDelaySec(claim.row.attempts, null), updatedAt: completedAt, confirmation: "retry",
+    }, errorClass, result.statusCode);
+    await recordOutcome(db, CIRCUIT_SOURCE.TELEGRAM_API, false, { openImmediately: true });
   } else if (result.retryable) {
     const retry = await returnToPending(
       db,
@@ -1163,7 +1156,7 @@ export async function deliverTelegramDigestEdition(
     const photoResult = await sendPhotoBytesToChat(
       claim.row.target_chat_id,
       { bytes, filename: `safety-map-${claim.row.map_date}.png`, contentType: "image/png" },
-      claim.caption ?? `<b>Safety Score map · ${claim.row.map_date}</b>`,
+      claim.caption ?? defaultDigestMapCaption(claim.row.map_date!),
       creds.botToken,
       { signal, disableNotification: true },
     );
@@ -1278,7 +1271,7 @@ export async function drainTelegramDigestOutbox(
     retainedFailedPermanentTotal: null,
     prunedSent: 0,
   };
-  // The generic Telegram API circuit (owned by the alert dispatcher) gates
+  // The shared Telegram API circuit gates
   // every send; while it is open, due editions stay queued.
   const transportAllowed = editionKeys.length > 0 && await shouldAttemptFetch(db, CIRCUIT_SOURCE.TELEGRAM_API);
   if (!transportAllowed) summary.skipped = editionKeys.length;
@@ -1291,6 +1284,10 @@ export async function drainTelegramDigestOutbox(
     else if (result.outcome === "execution_unknown") summary.executionUnknown++;
     else if (result.outcome === "failed_permanent") summary.failedPermanent++;
     else summary.skipped++;
+    if (result.outcome === "pending" && result.errorClass === "auth_error") {
+      summary.skipped += editionKeys.length - summary.attempted;
+      break;
+    }
   }
   const maintenanceDue = nowSec % 3600 < CRON_SCHEDULE_CADENCES.digestTriggerPoll.intervalSec;
   if (!maintenanceDue && !editionKeys.length && !staleSendingReconciled) return summary;

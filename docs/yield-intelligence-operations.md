@@ -51,7 +51,7 @@ This guide owns diagnosis, coverage-queue handling, and slot recovery for yield 
   - `Pendle`
   - `Yearn/Kong`
   - `Beefy`
-  - `Royco Dawn`
+  - `Royco Dawn` (skipped while the project-wide hold is active)
 - Optional RPC families use a 30 second family budget on the supplemental lane (28 seconds for Aave V3, plus a separate sequential 10-second `maxConcurrency: 1` pinned-venue probe for SomniaLend when `usdso-somnia` is priced, keeping Aave's 3-wide batch width, rotating slots and 0.5 miss-ratio gate unaffected within the 45-second admission allowance; batching is owned by the [connection-budget operating assumption](./worker-and-api-limits.md#connection-budget-operating-assumption)), a 10 second per-attempt ceiling, and alternating fallback/primary endpoint order across targets. A target may only spend its fair share of what is left of the family budget (`remaining budget / remaining targets`; the Aave lane shares the same way across batches, because a concurrent batch is what consumes family wall-clock) and that share is split across the target's endpoints, so one hot endpoint cannot absorb the family burst: a stalled or failing URL fails over to the next endpoint instead of being retried, every endpoint is attempted once before any of them is retried again, and a further pass runs only while the target's share still fits a whole endpoint attempt. A stalled target therefore gives its remaining share back to the inventory instead of starving the remaining targets, and HTTP failures still advance directly to the next URL:
   - `Compound V3`
   - `Aave V3`
@@ -68,8 +68,11 @@ This guide owns diagnosis, coverage-queue handling, and slot recovery for yield 
 
 ## Coverage Audit Queue
 
-The monthly coverage-audit schema can consume durable, evidence-fingerprinted review dispositions and reports `operatorQueue.persistence="durable"`. D1 read/upsert helpers exist, but no production admin route or current operator workflow writes dispositions. The supported drain workflow therefore records each classified queue item in the tracked `shared/data/yield/review-ledger.json` (`ReviewLedgerSchema` in `shared/types/review-ledgers.ts`) and implements accepted source/config changes directly. If a disposition has been populated by a future supported writer, unchanged evidence stays suppressed until its review or expiry boundary and decision-relevant evidence reopens it. A stored `accept` disposition records evidence only; it never mutates adapters or allowlists. `/api/status` exposes the bounded visible queue under `yieldHealth.coverageAudit.headlineGaps` and `yieldHealth.coverageAudit.recommendationCandidates` so the admin card can show representative items without loading the full cache payload.
-The queue is permanently DISPLAY-ONLY (`coverageAudit.queueDisplayOnly`); no disposition UI/API is authorized. `queueTotals.totalItemCount` is the full visible pre-cap cohort, `publishedItemCount` is the report's bounded rows, and `truncatedItemCount` is their difference: visible = published + truncated, candidate = visible + suppressed. `byKindScope: "full-visible"` names pre-cap visible by-kind totals; legacy `published-sample` counts describe only published rows. Status samples six rows per side and the report queue twenty, so neither sample is a total. Existing historical evidence-fingerprinted dispositions remain readable.
+The monthly audit reads only [the tracked yield review ledger](../shared/data/yield/review-ledger.json) for decisions and reports `operatorQueue.persistence="durable"`. It leaves the old D1 table untouched. Record the item ID, status, reason and `decidedAt` using [ReviewLedgerSchema](../shared/types/review-ledgers.ts). Watched and deferred items also require a `trigger`. A promotion still requires a separate source or allowlist change.
+
+To suppress a reviewed item, copy its `evidenceFingerprint` from the cached report and set `nextReviewAt` and optionally `expiresAt`. Suppression starts at `decidedAt` and ends at the first boundary or a change in decision evidence, including the item kind or the APY or TVL band. Notes without a fingerprint leave items visible. The audit applies decisions before truncation. `/api/status` samples the visible rows under `yieldHealth.coverageAudit.headlineGaps` and `yieldHealth.coverageAudit.recommendationCandidates`.
+
+The queue is permanently DISPLAY-ONLY (`coverageAudit.queueDisplayOnly`); no disposition UI/API is authorized. `queueTotals.totalItemCount` is the full visible pre-cap cohort, `publishedItemCount` is the report's bounded rows, and `truncatedItemCount` is their difference: visible = published + truncated, candidate = visible + suppressed. `byKindScope: "full-visible"` names pre-cap visible by-kind totals; legacy `published-sample` counts describe only published rows. Status samples six rows per side and the report queue twenty, so neither sample is a total.
 
 Health's `queueBudgetBasis: "post-disposition"` uses `operatorReviewSummary.visibleHeadlineGapCount` and `visibleRecommendationCandidateCount` before truncation; legacy reports declare `"raw-detectors"` until refreshed. Dead-pin/restoration entries count once. Status shows at most six per side, report queues twenty, and applicable raw headline arrays fifty; these are samples. `staleVenueRiskScores` is registry-derived and uncapped.
 
@@ -80,7 +83,7 @@ Health's `queueBudgetBasis: "post-disposition"` uses `operatorReviewSummary.visi
 | Action | Use when | Follow-up |
 | --- | --- | --- |
 | `accept` | The candidate is a real coverage improvement with enough evidence to implement | Open or land the config/runtime change with focused tests and docs |
-| `dismiss` | The item is a duplicate, false positive, unsupported shape, or already covered through another source | Record the reason in the audit note; no cache or D1 mutation |
+| `dismiss` | The item is a duplicate, false positive, unsupported shape, or already covered through another source | Record the reason in the tracked ledger |
 | `intentional-gap` | The asset or venue should remain explicitly uncovered until a reliable APY/source path exists | Add or confirm an intentional manifest gap with rationale when a code change is warranted |
 | `watch` | The item is plausible but needs another cycle, more TVL, better timestamps, or venue review | Leave it visible for the next monthly audit and note the condition to re-check |
 
@@ -88,19 +91,25 @@ The admin queue rows are read-only and there are no `accept`/`dismiss` controls.
 
 ### Dated opportunity exclusions
 
-`YIELD_OPPORTUNITY_EXCLUSIONS` in `worker/src/lib/yield-config/yield-opportunity-exclusions.ts` owns the venue, pool or asset/source scope, `since`, `reviewedAt`, `nextReviewAt`, owner and evidence reason. Re-review within fourteen days of `reviewedAt`, or within thirty days for an owner-approved hold on a formally sunset venue with zero live DefiLlama rows, and earlier when the recovery evidence recorded by `YIELD_OPPORTUNITY_EXCLUSIONS` changes. The existing source-block check applies before lending selection and again before linked projections, evaluation and publication, including curated and supplemental sources. Coverage-gap detection also checks asset-scoped holds when forming native-pool recommendations. Cached rankings apply asset/source holds at read time, using exact reviewed labels for legacy rows without a source key. A held alternative clears its cached comparison summary. A held selected row clears the cached market median and cached rank-change attribution before hydration. Coin projections use the cohort assessment's median and reuse prior ranks and counts only when the hold configuration matches. History retains dated observations, including the legacy BOLD keys for the sBOLD vault, and applies the hold to `current`.
+[`YIELD_OPPORTUNITY_EXCLUSIONS`](../worker/src/lib/yield-config/yield-opportunity-exclusions.ts) owns each hold's scope, disposition, owner, evidence and dates. Temporary holds require `nextReviewAt` within fourteen days of `reviewedAt`. Terminal holds have a `reopenTrigger` and no deadline. Both remain closed until a reviewer verifies recovery and changes the registry.
+
+The existing source-block check applies before lending selection and again before linked projections, evaluation and publication, including curated and supplemental sources. Coverage-gap detection also checks asset-scoped holds when forming native-pool recommendations. Cached rankings apply asset/source holds at read time, using exact reviewed labels for legacy rows without a source key. A held alternative clears its cached comparison summary. A held selected row clears the cached market median and cached rank-change attribution before hydration. Coin projections use the cohort assessment's median and reuse prior ranks and counts only when the hold configuration matches. History retains dated observations, including the legacy BOLD keys for the sBOLD vault, and applies the hold to `current`.
 
 The adapter manifest lists held strategies as quarantined with their reviewed reason. The coverage audit records an intentional gap when every listed strategy for an asset is held.
 
 The Worker keys edge responses for detailed, summary and coin rankings and yield history by the active yield methodology version so cached responses from before activation cannot bypass the hold. When rankings serve a prior generation, `methodology.version` and `methodology.asOf` keep the producer's values, and `currentVersion`, `currentVersionLabel` and `isCurrent` reflect the Worker version at read time.
 
-The first five holds began on **2026-11-07**. The sunset Radiant and legacy TrueFi holds were re-reviewed on **2026-12-06** on a thirty-day owner window and are due on **2027-01-05**; that renewal is not a permanent retirement. Loopscale is due on **2026-12-30**. The Sovryn, Blend and K3 sBOLD holds were rechecked on **2026-12-19** and are due on **2027-01-02**. The yBOLD hold (**2026-12-23**) is due on **2027-01-06**. Deadlines fall at 00:00 UTC, or earlier on the evidence below. A hold never expires into eligibility. At the deadline, the next `sync-yield-data` run adds `yield-opportunity-exclusion-review-due:<project>` to `metadata.quality.reasons` with `quality.degraded: true`, using the run's start clock. Existing cron findings and Yield Health surface the overdue review without reader warnings, a failed execution or a publication veto. Re-review updates the evidence/date fields or removes a hold only after its scoped recovery is verified.
+At 00:00 UTC on a temporary hold's due date, `sync-yield-data` starts reporting `yield-opportunity-exclusion-review-due:<project>` in `metadata.quality.advisoryReasons` using the run start time. This alone leaves `quality.degraded` false. The weekly digest lists approaching and overdue temporary reviews. For terminal holds, reopen review on new live DefiLlama rows or the recovery evidence below.
 
-| Hold | Earlier review trigger |
+A supplemental family skips scheduled and explicit fetches, catch-up and required-cache checks while every route has a project-wide hold. This currently skips Royco Dawn. Removing its hold restores the registered adapter. Pool and asset holds leave family fetches active.
+
+| Hold | Review trigger |
 | --- | --- |
-| Radiant | A supported lending deployment resumes with verified borrowing/withdrawal state. |
+| Radiant (terminal) | A supported lending deployment resumes with verified borrowing/withdrawal state. |
 | Sovryn | Reconciled losses, independently reviewed repairs and verified reopening. |
-| Legacy TrueFi | Legacy settlement/withdrawal evidence changes, or a replacement pool appears. |
+| Legacy TrueFi (terminal) | Legacy settlement/withdrawal evidence changes, or a replacement pool appears. |
+| Lazy Summer (terminal) | Vault deposits reopen after the withdrawal-only wind-down. |
+| Stables Labs USDX (terminal) | Verified backing and redemptions resume after the collapse. |
 | Blend incumbent V2 | Adapter deployment/reserve identities change, or incumbent backing and operations recover. |
 | Loopscale | Genesis functions and withdrawals are restored with reconciled incident evidence. |
 | K3 sBOLD | Review on K3's next recovery update. Remove only after verified vault reopening, reconciled backing and a current exact-vault holder rate. The hold covers the K3-tagged Yearn/Kong source family, the price-derived fallback and the known former pool identities for sBOLD. [K3 post-mortem and recovery plan](https://x.com/i/article/2123376353923764224) |

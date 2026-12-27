@@ -21,8 +21,7 @@ export const BRIDGE_RECEIPTS = readGzipJsonFixture<BridgeReceipt[]>(
 );
 export function receiptContext(fixture: BridgeReceipt): MintBurnTxContext {
   return {
-    to: fixture.to, inputSelector: fixture.inputSelector,
-    logTopics: fixture.logs.flatMap((log) => log.topics), logAddresses: fixture.logs.map((log) => log.address),
+    to: fixture.to,
     receiptLogs: fixture.logs,
   };
 }

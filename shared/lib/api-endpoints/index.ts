@@ -12,7 +12,6 @@ export {
   getEndpointDefinitionByKey,
   getEndpointOpsProxyTimeoutMs,
   isCacheBypassPath,
-  isCacheKeyQueryFreePath,
   type DynamicAdminEndpointMatch,
   type EndpointDefinition,
   type EndpointDefinitionByKey,

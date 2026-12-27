@@ -29,8 +29,8 @@ import {
   type TelegramDigestOutboxState,
 } from "../../telegram/outbox/digest-outbox";
 import { postDigestLinkReply, postDigestTweet, type TwitterCreds } from "../../lib/twitter";
-import { buildTweetText } from "../../lib/twitter-digest-text";
-import { buildTelegramMessage } from "../../telegram/delivery/telegram";
+import { renderDigestTweet } from "../../lib/twitter-digest-text";
+import { buildTelegramMessage, defaultDigestMapCaption } from "../../telegram/delivery/telegram";
 import {
   deliverTwitterDigestWithLedger,
   dailyTwitterMarkerKey,
@@ -40,7 +40,7 @@ import {
   TwitterDigestLedgerPersistenceError,
 } from "../../lib/twitter-digest-ledger";
 import { logWorkerEvent } from "../../lib/structured-log";
-import { parseJsonObject, tryParseJson } from "../../lib/json-parse";
+import { parseJsonObject } from "../../lib/json-parse";
 import { reportCronProgress } from "../../lib/cron-progress";
 import { DIGEST_META_TYPE_SQL, NON_INTERNAL_DIGEST_SQL_FILTER, NON_BLOCKED_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
 import {
@@ -76,10 +76,9 @@ export interface DigestTwitterPublication {
 export interface DigestTelegramPublication {
   creds: TelegramCreds | null;
   editionKey: string;
-  title?: string;
   routeDate?: string;
   appendixHtml?: string | null;
-  cemeteryAppendixHtml?: string | null;
+  cemeterySpan?: PreparedTelegramDigestAppendices["cemeterySpan"];
   successActions?: readonly TelegramDigestSuccessAction[];
   required?: boolean;
   missingCredentialNames?: readonly string[];
@@ -264,20 +263,10 @@ async function deliverDigestEdition(
     telegram: [],
   };
 
-  if (!input.qualityGateStatus && input.twitter?.creds) {
-    const renderedTweet = buildTweetText(
-      input.copy.title,
-      input.copy.text,
-      input.editionNumber,
-      mapHook,
-      tryParseJson(input.copy.meta, { onFailure: () => undefined }) ?? undefined,
-    );
-    wrapperEditorialAlerts.twitter = scanTwitterDigestWrapper({
-      rendered: renderedTweet,
-      title: input.copy.title,
-      mapHook,
-    });
-  }
+  const tweet = !input.qualityGateStatus && input.twitter?.creds
+    ? renderDigestTweet(input.copy.title, input.copy.text, mapHook, input.copy.meta)
+    : null;
+  if (tweet) wrapperEditorialAlerts.twitter = scanTwitterDigestWrapper(tweet);
 
   throwIfAborted(input.signal);
   await reportCronProgress(input.reportProgress, {
@@ -303,6 +292,7 @@ async function deliverDigestEdition(
     logPrefix: job,
     channelLabel: "Twitter",
     deliver: async (creds) => {
+      if (!tweet) throw new Error("Missing rendered digest tweet");
       if (input.safetyContext) {
         let safetyCheck;
         try {
@@ -328,16 +318,7 @@ async function deliverDigestEdition(
           input.twitter.markerKey,
           input.editionNumber,
           Math.floor(Date.now() / 1000),
-          () => postDigestTweet(
-            input.copy.title,
-            input.copy.text,
-            creds,
-            input.editionNumber,
-            map?.imageUrl ?? null,
-            mapHook,
-            tryParseJson(input.copy.meta, { onFailure: () => undefined }) ?? undefined,
-            input.signal,
-          ),
+          () => postDigestTweet(tweet.text, creds, map?.imageUrl ?? null, input.signal),
           input.signal,
         );
         if (delivery.status === "skipped") return `skipped: ${delivery.reason}`;
@@ -391,19 +372,16 @@ async function deliverDigestEdition(
   if (!input.qualityGateStatus && !safetyGate && input.telegram?.creds) {
     const details = telegramDetails(input.inputData);
     const renderedTelegram = buildTelegramMessage(
-      input.telegram.title ?? input.copy.title,
+      input.copy.title,
       input.copy.extended,
       input.telegram.routeDate ?? input.digestDate,
       input.editionNumber,
       input.telegram.appendixHtml ?? null,
       details,
+      input.telegram.cemeterySpan,
     );
-    wrapperEditorialAlerts.telegram = scanTelegramDigestWrapper({
-      rendered: [renderedTelegram, mapCaptions?.telegramAppendixHtml].filter(Boolean).join("\n\n"),
-      modelTitle: input.copy.title,
-      modelExtended: input.copy.extended,
-      cemeteryAppendixHtml: input.telegram.cemeteryAppendixHtml ?? null,
-    });
+    const caption = mapCaptions?.telegramAppendixHtml ?? (map ? defaultDigestMapCaption(map.manifest.date) : undefined);
+    wrapperEditorialAlerts.telegram = scanTelegramDigestWrapper(renderedTelegram, caption);
     if (wrapperEditorialAlerts.telegram.length > 0) {
       input.degradedReasons.push("telegram-editorial-style-wrapper");
       recordCronFailure(job, new Error("Telegram digest delivery wrapper failed editorial style gate"), {
@@ -416,16 +394,11 @@ async function deliverDigestEdition(
           digestKind: input.kind,
           digestGeneratedAt: input.generatedAt,
           targetChatId: input.telegram.creds.chatId,
-          title: input.telegram.title ?? input.copy.title,
-          extended: input.copy.extended,
-          date: input.telegram.routeDate ?? input.digestDate,
-          editionNumber: input.editionNumber,
-          appendixHtml: input.telegram.appendixHtml ?? null,
+          message: renderedTelegram,
           mapImageUrl: map?.imageUrl ?? null,
           mapDate: map?.manifest.date ?? null,
-          details,
           mentionedCoins,
-          caption: mapCaptions?.telegramAppendixHtml,
+          caption,
           successActions: input.telegram.successActions ?? [],
           safetyContext: context,
         }, input.signal);
@@ -588,7 +561,7 @@ export async function buildDailyTelegramPublication(
   return buildDigestTelegramPublication(creds, missingCredentialNames, {
     editionKey: `daily:${digestDate}`,
     appendixHtml: appendices?.appendixHtml ?? null,
-    cemeteryAppendixHtml: appendices?.cemeteryAppendixHtml,
+    cemeterySpan: appendices?.cemeterySpan,
     successActions: appendices?.successActions ?? [],
     successStatus: `ok${appendixSuffix}`,
     alreadySentStatus: "skipped: already-sent",

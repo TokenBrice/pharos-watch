@@ -197,7 +197,7 @@ describe("triggers, lifecycle flags, cause context, and standing ledger", () => 
 
   it("classifies depeg lifecycle flags and builds cause context + standing ledger", async () => {
     const { classifyDepegLifecycle } = await import("../../lib/depeg-lifecycle");
-    const { collectCauseContext, buildStandingConditions, formatStandingConditionsLine } = await import("../daily-digest/cause-context");
+    const { collectCauseContext, buildStandingConditions } = await import("../daily-digest/cause-context");
     const { topDepegs } = await replayCollector(seedsFromFixture(fixture18.inputData, true), generatedAt(fixture18.inputData));
     const rows = [
       ...topDepegs.map((d) => ({ stablecoinId: d.stablecoinId ?? d.symbol, symbol: d.symbol, ageHours: d.ageHours, currentBps: d.currentBps, mcapUsd: d.mcapUsd })),
@@ -215,8 +215,7 @@ describe("triggers, lifecycle flags, cause context, and standing ledger", () => 
     expect(collectCauseContext([{ stablecoinId: "usdc-circle", symbol: "USDC", bps: -100, mcapUsd: 4e10, startedAt: 1_784_275_507 }], 1_784_361_907)?.some((e) => e.label.toLowerCase().includes("svb")) ?? false).toBe(false);
     const standing = buildStandingConditions(topDepegs);
     expect(standing?.every((r) => r.ageDays >= 2)).toBe(true);
-    expect(formatStandingConditionsLine(standing)).toMatch(/^Standing: .*pmUSD d/);
-    expect(formatStandingConditionsLine(undefined)).toBeNull();
+    expect(standing?.some((row) => row.symbol === "pmUSD")).toBe(true);
   });
 });
 

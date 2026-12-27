@@ -798,7 +798,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     const db = reviewDb([], [{ match: "INSERT INTO cache", rows: [] }]);
     const result = await computeAndStoreDepegResolverReview(db, undefined, { storeContracts: storesFor(coverageIncidents(1)) });
     const cacheWrite = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache"));
-    expect(result.itemCount).toBe(1);
+    expect(result.reviewedEventCount).toBe(1);
     expect(cacheWrite?.binds[0]).toBe("depeg-resolver-review:snapshot");
     const payload = JSON.parse(cacheWrite?.binds[1] as string).payload;
     expect(payload._meta.reviewedEventCount).toBe(1);

@@ -8,7 +8,7 @@ import type { YieldEnvelopeRejection } from "../yield-sync/types";
 import { makeReportCardsV9Response } from "../../test-helpers/report-cards-v9";
 
 vi.mock("../../lib/yield-config/yield-opportunity-exclusions", () => ({
-  YIELD_OPPORTUNITY_EXCLUSIONS: [{ projects: ["k3"], nextReviewAt: "2026-12-18" }],
+  YIELD_OPPORTUNITY_EXCLUSIONS: [{ projects: ["k3"], disposition: "temporary", nextReviewAt: "2026-12-18" }],
 }));
 
 const START_SEC = 1_800_000_000;
@@ -419,11 +419,13 @@ describe("buildYieldSyncMetadata", () => {
     const reason = `yield-supplemental:family-degraded:${family}:upstream-unavailable`;
     const due = family === "exclusion-due" && startedAt >= "2026-12-18T00:00:00Z";
     expect(metadata.quality).toEqual({
-      degraded: family === "exclusion-due" ? due : family !== "pendle",
-      reasons: family === "exclusion-due"
-        ? (due ? ["yield-opportunity-exclusion-review-due:k3"] : [])
-        : family === "pendle" ? [] : [reason],
-      advisoryReasons: family === "pendle" ? ["safety-snapshot-held", reason] : ["safety-snapshot-held"],
+      degraded: family !== "exclusion-due" && family !== "pendle",
+      reasons: family === "exclusion-due" || family === "pendle" ? [] : [reason],
+      advisoryReasons: [
+        ...(due ? ["yield-opportunity-exclusion-review-due:k3"] : []),
+        "safety-snapshot-held",
+        ...(family === "pendle" ? [reason] : []),
+      ],
     });
     expect(metadata.sourceCoverage.onChainEnvelopeRejectionCount).toBe(26);
     expect(metadata.sourceCoverage.dlApyEnvelopeRejectedCount).toBe(3);

@@ -160,9 +160,9 @@ function decodeResponseReadyCacheBody(
     envelope.version !== RESPONSE_READY_ENVELOPE_VERSION ||
     envelope.schemaId !== expectedSchemaId ||
     typeof envelope.body !== "string" ||
-    typeof envelope.bodySha256 !== "string" || !/^[a-f0-9]{64}$/.test(envelope.bodySha256)
+    envelope.bodySha256 !== sha256HexFromUtf8Chunks([envelope.body])
   ) {
-    logWorkerEventArgs("lib", "warn", `[cache] Ignoring response-ready companion for "${cacheKey}" with missing or mismatched schema marker`);
+    logWorkerEventArgs("lib", "warn", `[cache] Ignoring response-ready companion for "${cacheKey}" with invalid schema marker or body digest`);
     return null;
   }
 

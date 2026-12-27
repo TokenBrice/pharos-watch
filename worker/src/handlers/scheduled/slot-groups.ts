@@ -22,18 +22,19 @@ export interface ScheduledSlotTask {
   run: Parameters<ScheduledRuntimeContext["runLeasedCron"]>[1];
 }
 
-export interface ScheduledSlotTaskChain {
-  label: string;
-  tasks: readonly ScheduledSlotTask[];
+interface ChainOptions {
   stopOnFailure?: boolean;
   stopOnNonNeutralSkip?: boolean;
 }
 
-interface ScheduledSlotPlanBindingOptions {
+export interface ScheduledSlotTaskChain extends ChainOptions {
+  label: string;
+  tasks: readonly ScheduledSlotTask[];
+}
+
+interface ScheduledSlotPlanBindingOptions extends ChainOptions {
   implementations: Readonly<Record<string, ScheduledSlotTask["run"]>>;
   chainLabels?: readonly string[];
-  stopOnFailure?: boolean;
-  stopOnNonNeutralSkip?: boolean;
 }
 
 export function bindScheduledSlotPlan(
@@ -89,7 +90,7 @@ async function runSerialScheduledJobs(
   runtime: ScheduledRuntimeContext,
   slotLabel: string,
   tasks: readonly ScheduledSlotTask[],
-  options: { stopOnFailure?: boolean; stopOnNonNeutralSkip?: boolean } = {},
+  options: ChainOptions,
 ): Promise<ScheduledSlotJobSummary[]> {
   const outcomes: ScheduledSlotJobSummary[] = [];
   for (let index = 0; index < tasks.length; index++) {
@@ -137,10 +138,7 @@ export async function runScheduledSlotGroups(
   for (const chains of stages) {
     const chainOutcomes = await Promise.all(
       chains.map((chain) =>
-        runSerialScheduledJobs(runtime, slotLabel, chain.tasks, {
-          stopOnFailure: chain.stopOnFailure,
-          stopOnNonNeutralSkip: chain.stopOnNonNeutralSkip,
-        }),
+        runSerialScheduledJobs(runtime, slotLabel, chain.tasks, chain),
       ),
     );
     outcomes.push(...chainOutcomes.flat());

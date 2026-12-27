@@ -1,23 +1,19 @@
-import { formatUnits, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
+import { formatUnits, keccak256, parseAbi, zeroAddress, zeroHash } from "viem";
 import type { Address } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue, ScenarioCheckVerdict } from "./context";
 import {
+  SAFE_SLOTS,
+  readSafeCodeState,
   compareEvidence,
   memoizeRead,
-  paginateScenarioSafeModules,
   readScenarioCodeBytes,
   readScenarioCodeHash,
-  readScenarioStoredAddress,
   requireScenarioChain,
   requireScenarioStorageWord,
   scenarioDocumentWatch,
   scenarioSourceAddress,
   scenarioSourceBlock,
 } from "./context";
-
-const guardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
-const moduleGuardSlot = "0xb104e0b93118902c651344349b610029d694cfdec91c589c91ebafbcd0289947";
-const singletonSlot = toHex(0n, { size: 32 });
 
 const abi = parseAbi([
   "function implementation() view returns (address)",
@@ -42,51 +38,16 @@ const abi = parseAbi([
   "function proofOfReserveEnabler() view returns (address)",
   "function fastPause() view returns (address)",
   "function PAUSED_IMPLEMENTATION() view returns (address)",
-  "function getOwners() view returns (address[])",
-  "function getThreshold() view returns (uint256)",
-  "function getModulesPaginated(address,uint256) view returns (address[],address)",
   "function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)",
 ]);
 
-async function readSafeState(
-  context: ScenarioCheckContext,
-  chainId: number,
-  safe: Address,
-  blockNumber: bigint,
-) {
-  const { client } = requireScenarioChain(context, chainId);
-  const threshold = await client.readContract({ address: safe, abi, functionName: "getThreshold", blockNumber });
-  if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} returned invalid threshold ${threshold}`);
-  const owners = await client.readContract({ address: safe, abi, functionName: "getOwners", blockNumber });
-  if (owners.length === 0) throw new Error(`Safe ${safe} on chain ${chainId} returned an empty owner list`);
-  const guard = await requireScenarioStorageWord(context, chainId, safe, guardSlot, blockNumber);
-  const moduleGuard = await requireScenarioStorageWord(context, chainId, safe, moduleGuardSlot, blockNumber);
-  const modules = await paginateScenarioSafeModules(
-    (cursor) => client.readContract({
-      address: safe, abi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber,
-    }),
-    { cycleMessage: `Safe module pagination cycles at ${safe} on chain ${chainId}` },
-  );
-  const singleton = await readScenarioStoredAddress(context, chainId, safe, singletonSlot, blockNumber);
-  const ownerStates: { address: string; codeBytes: number }[] = [];
-  for (const owner of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
-    ownerStates.push({
-      address: owner.toLowerCase(),
-      codeBytes: await readScenarioCodeBytes(context, chainId, owner, blockNumber),
-    });
-  }
-  return {
-    safe: safe.toLowerCase(),
-    threshold: threshold.toString(),
-    ownerCount: owners.length,
-    owners: ownerStates,
-    modules: modules.sort(),
-    guard,
-    moduleGuard,
-    safeCodeHash: await readScenarioCodeHash(context, chainId, safe, blockNumber, keccak256),
-    singleton: singleton.toLowerCase(),
-    singletonCodeHash: await readScenarioCodeHash(context, chainId, singleton, blockNumber, keccak256),
-  };
+async function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
+  const state = await readSafeCodeState(context, chainId, safe, blockNumber, {
+    hashHex: keccak256, requireOwners: true,
+    readOwner: async (address) => ({ address, codeBytes: await readScenarioCodeBytes(context, chainId, address, blockNumber) }),
+  });
+  const moduleGuard = await requireScenarioStorageWord(context, chainId, safe, SAFE_SLOTS.moduleGuard, blockNumber);
+  return { safe: safe.toLowerCase(), ...state, moduleGuard };
 }
 
 function readDeploymentState(context: ScenarioCheckContext, chainId: 1 | 56, blockNumber: bigint) {
@@ -174,11 +135,11 @@ function readDeploymentState(context: ScenarioCheckContext, chainId: 1 | 56, blo
       : null;
 
     const ownerSafeState = controllerOwner.toLowerCase() === recordedSafe.toLowerCase()
-      ? await readSafeState(context, chainId, controllerOwner, blockNumber)
+      ? await safeState(context, chainId, controllerOwner, blockNumber)
       : null;
 
     const porEnablerState = chainId === 1 && porEnabler !== zeroAddress
-      ? await readSafeState(context, chainId, porEnabler, blockNumber)
+      ? await safeState(context, chainId, porEnabler, blockNumber)
       : null;
 
     return {

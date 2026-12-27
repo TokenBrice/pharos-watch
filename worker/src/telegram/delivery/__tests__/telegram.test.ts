@@ -35,7 +35,7 @@ describe("sendToChat", () => {
 
   it("builds Telegram digest links with a trailing slash", () => {
     const body = buildTelegramMessage("Daily Digest", "PSI held steady.", "2026-03-21", null);
-    expect(body).toContain(`<a href="https://pharos.watch/digest/2026-03-21/">Read on Pharos →</a>`);
+    expect(body.html).toContain(`<a href="https://pharos.watch/digest/2026-03-21/">Read on Pharos →</a>`);
   });
 
 
@@ -231,6 +231,7 @@ describe("answerCallbackQuery", () => {
     [400, "bad_request"],
     [401, "auth_error"],
     [403, "auth_error"],
+    [404, "auth_error"],
     [429, "rate_limit"],
     [503, "server_error"],
   ] as const)("classifies a non-OK %i response as %s without logging identifiers", async (status, errorClass) => {
@@ -481,6 +482,8 @@ describe("schedulePerChatBatches", () => {
   });
 
   it.each([
+    { status: 401, errorClass: "auth_error", delivery: "retryable_failure" },
+    { status: 404, errorClass: "auth_error", delivery: "retryable_failure" },
     { status: 500, errorClass: "server_error", delivery: "retryable_failure" },
     { status: 400, errorClass: "bad_request", delivery: "permanent_failure" },
     { status: 403, errorClass: "blocked", delivery: "blocked" },

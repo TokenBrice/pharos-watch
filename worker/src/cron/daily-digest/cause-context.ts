@@ -57,14 +57,3 @@ export function buildStandingConditions(
     .sort((a, b) => Math.abs(b.currentBps ?? 0) * (b.mcapUsd ?? 0) - Math.abs(a.currentBps ?? 0) * (a.mcapUsd ?? 0));
   return rows.length > 0 ? rows : undefined;
 }
-
-export function formatStandingConditionsLine(
-  standingConditions: DigestInputData["standingConditions"],
-): string | null {
-  if (!standingConditions || standingConditions.length === 0) return null;
-  const parts = standingConditions
-    .slice(0, 5)
-    // Signed: a premium (+212bps) and a discount (-575bps) are different stories.
-    .map((row) => `${row.symbol} d${row.ageDays}${row.currentBps != null ? ` ${row.currentBps > 0 ? "+" : ""}${row.currentBps}bps` : ""}`);
-  return `Standing: ${parts.join(" · ")}`;
-}

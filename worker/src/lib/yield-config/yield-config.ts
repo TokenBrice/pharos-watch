@@ -1,9 +1,6 @@
 import { YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import { buildYieldAdapterManifest } from "./yield-config-registry";
-import {
-  AUTO_LENDING_POOL_MAP,
-  AUTO_LENDING_SAFETY_BYPASS_IDS,
-} from "./yield-config-lending-protocols";
+import { AUTO_LENDING_POOL_MAP } from "./yield-config-lending-protocols";
 import { YIELD_POOL_MAP } from "./yield-config-pools";
 import {
   DIRECT_PROTOCOL_API_STRATEGIES,
@@ -29,7 +26,6 @@ export const YIELD_ADAPTER_MANIFEST = buildYieldAdapterManifest({
   priceDerivedFallbackIds: PRICE_DERIVED_FALLBACK_IDS,
   rateDerivedConfigs: RATE_DERIVED_CONFIGS,
   autoLendingPoolMap: AUTO_LENDING_POOL_MAP,
-  autoLendingSafetyBypassIds: AUTO_LENDING_SAFETY_BYPASS_IDS,
   intentionalGapReasons: INTENTIONAL_GAP_REASONS,
   adapterLifecycle: YIELD_ADAPTER_LIFECYCLE,
 });

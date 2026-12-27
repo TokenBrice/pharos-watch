@@ -25,6 +25,7 @@ export interface FreezeJobDetection {
   state: "stale" | "seeded" | "queued" | "idle";
   observed: number;
   jobsCreated: number;
+  jobIds: string[];
   skippedNoAudience: number;
   /** Below the real-time threshold (or unknown amount): written to the change log for the hourly batch. */
   belowRealtimeThreshold: FreezeAlert[];
@@ -72,7 +73,7 @@ async function loadFreezeAudienceScope(db: D1Database, nowSec: number, options: 
  * later subscribers).
  */
 export async function detectTelegramFreezeJobs(db: D1Database, nowSec: number, options: TelegramPlanningOptions = {}): Promise<FreezeJobDetection> {
-  const empty = { observed: 0, jobsCreated: 0, skippedNoAudience: 0, belowRealtimeThreshold: [], droppedUnparsed: 0 };
+  const empty = { observed: 0, jobsCreated: 0, jobIds: [], skippedNoAudience: 0, belowRealtimeThreshold: [], droppedUnparsed: 0 };
   const cached = await getCache(db, FREEZE_CURSOR_KEY, options.signal, undefined, options);
   const cursor = cached && /^\d+$/.test(cached.value) ? Number(cached.value) : null;
   const loaded = await loadFreshFreezeAlerts(db, cursor, nowSec, options);
@@ -86,7 +87,7 @@ export async function detectTelegramFreezeJobs(db: D1Database, nowSec: number, o
   const statements: D1PreparedStatement[] = [];
   const belowRealtimeThreshold: FreezeAlert[] = [];
   let skippedNoAudience = 0;
-  let jobsCreated = 0;
+  const jobIds: string[] = [];
   for (const event of loaded.alerts) {
     if (!isRealtimeFreezeAlert(event)) {
       belowRealtimeThreshold.push(event);
@@ -96,14 +97,15 @@ export async function detectTelegramFreezeJobs(db: D1Database, nowSec: number, o
       skippedNoAudience += 1;
       continue;
     }
+    const jobId = `freeze:${event.tapeEventId}`;
+    jobIds.push(jobId);
     statements.push(...await buildTelegramJobStatements(db, {
-      jobId: `freeze:${event.tapeEventId}`,
+      jobId,
       kind: "freeze",
       payload: event,
       createdAt: nowSec,
       expiresAt: nowSec + TELEGRAM_ALERT_TTL_SEC.freeze,
     }));
-    jobsCreated += 1;
   }
   statements.push(...buildTelegramChangeLogStatements(db, freezeAlertsToChangeLogEntries(belowRealtimeThreshold, nowSec)));
   // A burst can exceed one D1 batch. Job and change-log inserts are INSERT OR
@@ -119,9 +121,10 @@ export async function detectTelegramFreezeJobs(db: D1Database, nowSec: number, o
     await executeAtomicBatch(db, chunk, options);
   }
   return {
-    state: jobsCreated > 0 ? "queued" : "idle",
+    state: jobIds.length > 0 ? "queued" : "idle",
     observed: loaded.alerts.length,
-    jobsCreated,
+    jobsCreated: jobIds.length,
+    jobIds,
     skippedNoAudience,
     belowRealtimeThreshold,
     droppedUnparsed: loaded.droppedUnparsed ?? 0,

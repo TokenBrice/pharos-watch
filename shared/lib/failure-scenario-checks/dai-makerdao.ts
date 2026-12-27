@@ -1,5 +1,6 @@
 import { encodeFunctionData, formatUnits, hexToString, keccak256, parseAbi, parseAbiItem } from "viem";
 import {
+  ERC1967_SLOTS,
   compareEvidence,
   createSkyGovernanceHelpers,
   readScenarioCodeHash,
@@ -38,7 +39,6 @@ const ABI = parseAbi([
   "function mint(address usr, uint256 wad)",
 ]);
 
-const IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" as const;
 const ZERO_WORD = "0x0000000000000000000000000000000000000000000000000000000000000000";
 
 const PSM_WARD_EVENTS = [
@@ -143,7 +143,7 @@ const checks: readonly ScenarioCheck[] = [
       const pin = scenarioFalsifierBlock(context, "dai-immutability-and-controls");
       const dai = scenarioSourceAddress(context.record, "dai");
       const proxy = scenarioSourceAddress(context.record, "pause-proxy");
-      const storage = await client.getStorageAt({ address: dai, slot: IMPL_SLOT, blockNumber });
+      const storage = await client.getStorageAt({ address: dai, slot: ERC1967_SLOTS.implementation, blockNumber });
       if (!storage || !/^0x[0-9a-f]{64}$/i.test(storage)) throw new Error("DAI ERC-1967 implementation slot read unavailable or malformed");
       const recorded = {
         erc1967ImplSlot: ZERO_WORD,

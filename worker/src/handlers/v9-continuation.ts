@@ -3,11 +3,8 @@ import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-
 import { getScheduledTaskDescriptor } from "@shared/lib/scheduled-runner-registry";
 import type { V9PublicationHoldReason } from "@shared/types/report-cards-v9";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "@shared/types/safety-score-cache-keys";
-import {
-  V9_CONTINUATION_QUEUE_NAME,
-  V9ContinuationMessageSchema,
-  type V9ContinuationMessage,
-} from "@shared/types/v9-continuation";
+import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
+import type { admitV9Continuation } from "./v9-continuation-admission";
 import type { HeavyEnv } from "../lib/env";
 import { executeAtomicBatch } from "../lib/db";
 import type { CronProductivity } from "../lib/cron-run-contract";
@@ -17,7 +14,7 @@ import {
   createSlotDeadline,
 } from "../lib/cron-timeouts";
 import { createLeaseOwner, runCronWithLease } from "../lib/cron-lease-primitives";
-import { createContinuationConsumer, getContinuationDelivery } from "../lib/queue-continuation-consumer";
+import { createContinuationConsumer } from "../lib/queue-continuation-consumer";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { V9_MEMORY_LANE_LEASE_KEY } from "../lib/v9-slot-window";
 import { sendV9Continuation } from "../lib/v9-continuation-send";
@@ -189,37 +186,14 @@ async function recordQueueCommitCronEvidence(
  * stage per Queue event under the shared `worker-memory-lane:safety-score-v9`
  * lease and `v9_eval_queue_executions` idempotency fence.
  */
-export async function handleV9ContinuationBatch(
-  batch: MessageBatch<unknown>,
+export async function handleV9Continuation(
+  { delivery, message }: NonNullable<ReturnType<typeof admitV9Continuation>>,
   env: HeavyEnv,
   ctx: ExecutionContext,
   eventEntryMs: number,
   options: HandleV9ContinuationOptions = {},
 ): Promise<void> {
   const deadline = createSlotDeadline(eventEntryMs);
-  const delivery = getContinuationDelivery(batch, V9_CONTINUATION_QUEUE_NAME, "v9-queue");
-  if (!delivery) return;
-  const parsed = V9ContinuationMessageSchema.safeParse(delivery.body);
-  if (!parsed.success) {
-    logWorkerEventArgs("handler", "warn", "[v9-queue] Acked invalid continuation payload", {
-      deliveryId: delivery.id,
-      reason: "invalid-continuation-payload",
-    });
-    delivery.ack();
-    return;
-  }
-  if (env.WORKER_V9_QUEUE_MODE !== "on") {
-    logWorkerEventArgs("handler", "info", "[v9-queue] Acked continuation while WORKER_V9_QUEUE_MODE is off", {
-      deliveryId: delivery.id,
-      runId: parsed.data.runId,
-      stage: parsed.data.stage,
-      reason: "v9-queue-mode-off",
-    });
-    delivery.ack();
-    return;
-  }
-
-  const message = parsed.data;
   const workerVersion = env.CF_VERSION_METADATA?.id ?? null;
   const consumer = createContinuationConsumer("v9-queue", deadline);
   const owner = createLeaseOwner("v9-queue");

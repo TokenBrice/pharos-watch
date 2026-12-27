@@ -32,7 +32,7 @@ import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { getOldestBlacklistSuccessAt } from "../lib/blacklist/state";
 import { DEFAULT_BLACKLIST_SHARD_COUNT } from "../lib/blacklist/sharding";
-import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS, scanBlacklistConfigs } from "./blacklist/config-scan";
+import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS, blockedEtherscanFetch, scanBlacklistConfigs } from "./blacklist/config-scan";
 import type { DwellirNativeCapability } from "../lib/dwellir-native";
 import { refreshBlacklistAmountRepairQueue } from "../lib/blacklist/amount-repair-queue";
 import { reconcileCurrentBalanceDebt } from "../lib/blacklist/current-balance-debt";
@@ -220,8 +220,11 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   // separately capped tail window lets the durable repair queue make progress
   // after scan-budget exhaustion without taking time away from event scans.
   const scanBudgetExhausted = blacklistRuntimeBudgetReached(runBudget);
-  if (
-    etherscanCircuitAllowed &&
+  // Destroy proofs require explorer receipts. A blocked request must not spend a repair attempt.
+  if (!etherscanCircuitAllowed) {
+    amountRepair = skippedRepair("provider-circuit-open");
+    etherscanCircuitSkips++;
+  } else if (
     !blacklistRuntimeBudgetReached(maintenanceRunBudget) &&
     !blacklistSubrequestBudgetReached(maintenanceRunBudget)
   ) {
@@ -250,10 +253,6 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
       amountRepair = { outcome: "failed", reason: REPAIR_EXCEPTION_REASON };
       logWorkerEventArgs("handler", "warn", "[sync-blacklist] Backfill failed:", err);
     }
-  } else if (!etherscanCircuitAllowed) {
-    amountRepair = skippedRepair("provider-circuit-open");
-    etherscanCircuitSkips++;
-    logWorkerEventArgs("handler", "warn", "[sync-blacklist] Etherscan circuit open, skipping EVM amount backfill");
   } else {
     amountRepair = skippedRepair(
       blacklistRuntimeBudgetReached(maintenanceRunBudget)
@@ -314,9 +313,11 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   if (!blacklistRuntimeBudgetReached(maintenanceRunBudget) && !blacklistSubrequestBudgetReached(maintenanceRunBudget)) {
     try {
       await reconcileCurrentBalanceDebt(db, {
-        etherscanApiKey, drpcApiKey, trongridApiKey, etherscanLimiter, tronLimiter,
+        etherscanApiKey: etherscanCircuitAllowed ? etherscanApiKey : null,
+        etherscanLimiter: etherscanCircuitAllowed ? etherscanLimiter : blockedEtherscanFetch,
+        drpcApiKey, trongridApiKey, tronLimiter,
         runBudget: maintenanceRunBudget, signal, chainRpcs,
-      }, { etherscanAllowed: etherscanCircuitAllowed, tronGridAllowed: tronGridCircuitAllowed });
+      }, { tronGridAllowed: tronGridCircuitAllowed });
     } catch (err) {
       debtRepair = { outcome: "failed", reason: REPAIR_EXCEPTION_REASON };
       logWorkerEventArgs("handler", "warn", "[sync-blacklist] Current-balance debt reconciliation failed:", err);
@@ -498,17 +499,20 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
 
   const decodeRetryRows = await runWithOverloadRetry(
     () => db.prepare(`
-      SELECT substr(remainder, 1, instr(remainder, ':') - 1) AS configKey, COUNT(*) AS count
-      FROM (SELECT substr(key, length('blacklist:decode-retry:') + 1) AS remainder
+      SELECT substr(remainder, 1, instr(remainder, ':') - 1) AS configKey,
+        COUNT(*) FILTER (WHERE quarantined = 0) AS pending,
+        COUNT(*) FILTER (WHERE quarantined = 1) AS exhausted
+      FROM (SELECT substr(key, length('blacklist:decode-retry:') + 1) AS remainder,
+        CASE WHEN json_valid(value) THEN json_extract(value, '$.quarantined') IS 1 ELSE 0 END AS quarantined
         FROM cache WHERE key GLOB 'blacklist:decode-retry:*')
       GROUP BY configKey
-    `).all<{ configKey: string; count: number }>(),
+    `).all<{ configKey: string; pending: number; exhausted: number }>(),
     3,
     signal,
     { waitOutResourceWindow: true },
   );
-  const decodeRetryCounts = Object.fromEntries(
-    (decodeRetryRows.results ?? []).map((row) => [row.configKey, row.count]),
+  const decodeCounts = (field: "pending" | "exhausted") => Object.fromEntries(
+    (decodeRetryRows.results ?? []).filter((row) => row[field] > 0).map((row) => [row.configKey, row[field]]),
   );
 
   logWorkerEventArgs("handler", "info", `[sync-blacklist] Completed with ${budget.count}/${budget.limit} subrequests`);
@@ -555,7 +559,8 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         } : {}),
         rowsWritten: counters.totalInsertedRows,
         eventsFetched: totalFetchedEvents,
-        decodeRetryCounts,
+        decodeRetryCounts: decodeCounts("pending"),
+        decodeQuarantineCounts: decodeCounts("exhausted"),
         contractsSkipped,
         apiErrors,
         apiErrorConfigs,

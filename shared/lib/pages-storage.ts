@@ -19,7 +19,7 @@ export const SITE_DATA_REQUEST_SAMPLES = {
          DO UPDATE SET
            sample_count = sample_count + excluded.sample_count,
            route_path = excluded.route_path`,
-  sourceEventsSql: `SELECT bucket_start, route_key, route_path, 'pages', 'site', delivery_path, '', sample_inverse_rate, 0, sample_count
+  sourceEventsSql: `SELECT bucket_start, route_key, route_path, 'pages', 'site', delivery_path, '', sample_inverse_rate, sample_count
   FROM site_data_request_samples WHERE bucket_start >= ?1 AND bucket_start < ?2`,
 } as const;
 

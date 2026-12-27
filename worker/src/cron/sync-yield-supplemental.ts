@@ -28,6 +28,7 @@ import { loadSupplementalSourceFamilies, type SupplementalDedupeDiscardedValue }
 import {
   canonicalSupplementalAddress,
   getSupplementalFamilyStaleThresholdSec,
+  activeSupplementalFamilies,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   type SupplementalSourceFamilyKey,
@@ -168,7 +169,16 @@ export async function syncYieldSupplemental(
 ): Promise<CronResult> {
   signal?.throwIfAborted();
   const startSec = Math.floor(Date.now() / 1000);
-  let families = options?.families ?? SUPPLEMENTAL_SOURCE_FAMILY_KEYS;
+  let families = activeSupplementalFamilies(options?.families);
+  if (families.length === 0) {
+    const reason = "no-active-supplemental-families";
+    return {
+      status: "skipped_neutral",
+      itemCount: 0,
+      metadata: JSON.stringify({ reason }),
+      productivity: { productive: false, reason },
+    };
+  }
   // Read failures must not erase sibling diagnostics. Scheduled callers hold
   // the same supplemental lease across this read, family writes and merge.
   const previousOutcomeRow = options?.families || options?.catchUpMinMarkerAgeSec != null

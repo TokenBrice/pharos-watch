@@ -14,6 +14,7 @@ function openSqliteFixture(opts?: Parameters<typeof createLatestSchemaSqlite>[0]
 }
 
 const mockD1 = createMockD1Preset([
+  { match: "FROM worker_producer_heads", rows: [] },
   { match: "WITH finished_slots", rows: [] },
   { match: "SELECT MAX(output_at)", rows: [] },
   { match: "FROM cron_leases", rows: [] },
@@ -458,6 +459,15 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     expect(cron.runs[10]?.status).toBe(status);
   });
 
+  it("keeps distinct same-second attempts in row order across the display boundary", async () => {
+    const { db, sqlite } = openSqliteFixture();
+    const job = "sync-stablecoins";
+    const insert = sqlite.prepare("INSERT INTO cron_runs(job,started_at,duration_ms,status) VALUES (?,?,0,?)");
+    for (const status of ["ok", "error", ...Array(9).fill("skipped_neutral")]) insert.run(job, NOW, status);
+    const { crons } = await loadCronHealth(db, NOW, { jobs: [job] });
+    expect(crons[job].runs.slice(9).map(run => run.status)).toEqual(["error", "ok"]);
+  });
+
   it("serves inherited required runs so degradedCronRuns stays attributable to visible evidence", async () => {
     const hiddenDegraded = (job: string, ageSec: number): SeedRun[] => [
       { job, status: "degraded", ageSec },
@@ -529,6 +539,17 @@ describe("loadCronHealth — watch-tier bootstrap guard", () => {
   function seedWithClearedJobs(clearedJobs: string[]): Record<string, unknown>[] {
     return seedWithOverrides(NOW, []).filter(row => !clearedJobs.includes(row.job as string));
   }
+
+  it("does not bootstrap a producer after cron history retention or a failed head read", async () => {
+    const { sqlite, db } = openSqliteFixture();
+    const job = "yield-coverage-audit";
+    sqlite.prepare(`INSERT INTO worker_producer_heads
+      (job,schedule_key,producer_path,producer_kind,last_invocation_id,last_invoked_at,last_completed_at,last_outcome,updated_at)
+      VALUES (?, 's', 's', 'scheduled-job', 'i', 1, 2, 'error', 2)`).run(job);
+    expect((await loadCronHealth(db, NOW, { jobs: [job] })).crons[job].healthy).toBe(false);
+    const failed = await loadHealth([], [{ match: "FROM worker_producer_heads", rows: [], throwError: Error() }], { jobs: [job] });
+    expect(failed.crons[job]).toMatchObject({ healthy: null, telemetryUnknownReason: "cron-producer-history-unavailable" });
+  });
 
   it("does not count a never-ran watch-tier cron as unhealthy", async () => {
     const snapshot = await loadHealth(seedWithClearedJobs(["yield-coverage-audit"]));

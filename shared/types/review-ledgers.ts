@@ -24,7 +24,20 @@ export const ReviewLedgerEntrySchema = z.object({
   trigger: CanonicalTextSchema.optional(),
   reviewedBy: CanonicalTextSchema.optional(),
   sourceIds: z.array(CanonicalTextSchema).min(1).optional(),
+  // Yield queue suppression is opt-in. Registry notes without this evidence stay visible.
+  evidenceFingerprint: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  nextReviewAt: StrictIsoDateOrUtcInstantSchema.optional(),
+  expiresAt: StrictIsoDateOrUtcInstantSchema.optional(),
 }).strict().superRefine((entry, ctx) => {
+  if ((entry.evidenceFingerprint !== undefined) !== (entry.nextReviewAt !== undefined)
+    || (entry.expiresAt !== undefined && !entry.evidenceFingerprint)) {
+    issue(ctx, ["evidenceFingerprint"], "Queue suppression requires evidenceFingerprint and nextReviewAt together");
+  }
+  for (const key of ["nextReviewAt", "expiresAt"] as const) {
+    if (entry[key] && Date.parse(entry[key]) <= Date.parse(entry.decidedAt)) {
+      issue(ctx, [key], "Review boundaries must follow the decision");
+    }
+  }
   if ((OPEN_REVIEW_LEDGER_STATUSES as readonly string[]).includes(entry.status) && entry.trigger === undefined) {
     issue(ctx, ["trigger"], `A ${entry.status} entry must name the trigger that reopens it`);
   }
@@ -35,7 +48,13 @@ export const ReviewLedgerSchema = z.object({
   domain: z.enum(REVIEW_LEDGER_DOMAINS),
   lastQuarterlyReviewAt: StrictIsoDateOrUtcInstantSchema.nullable(),
   entries: z.record(CanonicalTextSchema, ReviewLedgerEntrySchema),
-}).strict();
+}).strict().superRefine((ledger, ctx) => {
+  if (ledger.domain !== "yield") {
+    for (const [id, entry] of Object.entries(ledger.entries)) {
+      if (entry.evidenceFingerprint) issue(ctx, ["entries", id], "Queue suppression is yield-only");
+    }
+  }
+});
 
 export type ReviewLedgerDomain = (typeof REVIEW_LEDGER_DOMAINS)[number];
 export type ReviewLedger = z.output<typeof ReviewLedgerSchema>;

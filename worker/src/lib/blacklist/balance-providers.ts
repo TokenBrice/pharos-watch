@@ -11,7 +11,7 @@ import {
 } from "../evm-logs";
 import { fetchEtherscanProxyHex, fetchEvmUint256AtBlock, fetchJsonRpcHexAtUrl, parseUint256Hex,
   type RecentFinalizedRpcPin } from "../evm-rpc";
-import { getChainRpc, hasRegistryRpc, registryRpcEndpoints, type ChainRpcConfig } from "../chain-registry";
+import { getChainRpc, registryRpcEndpoints, type ChainRpcConfig } from "../chain-registry";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { rethrowIfAborted, throwIfAborted } from "../abort";
 import {
@@ -70,50 +70,6 @@ async function fetchEvmBalanceAtTag(
   }
 }
 
-// Fetch historical balanceOf via dRPC archive nodes.
-// dRPC supports eth_call at arbitrary historical blocks on all supported EVM chains.
-async function fetchBalanceViaDrpc(
-  chainId: string,
-  contractAddress: string,
-  address: string,
-  blockNumberOrTag: number | "latest",
-  drpcApiKey: string,
-  budget: SubrequestBudget,
-  signal: AbortSignal | undefined,
-  options: EvmBalanceOptions,
-): Promise<bigint | null> {
-  throwIfAborted(signal);
-  const remainingMs = options.deadlineMs == null ? 10_000 : options.deadlineMs - Date.now();
-  if (budgetExhausted(budget) || remainingMs <= 0) return null;
-
-  const network = DRPC_NETWORK[chainId];
-  if (!network) return null;
-
-  const data = encodeBalanceOfCallData(address);
-  const blockTag = blockNumberOrTag === "latest" ? "latest" : "0x" + blockNumberOrTag.toString(16);
-
-  try {
-    budget.count++;
-    options.onProviderAttempt?.("drpc");
-    const result = await fetchJsonRpcHexAtUrl(
-      `https://lb.drpc.org/ogrpc?network=${network}&dkey=${drpcApiKey}`,
-      "eth_call",
-      [{ to: contractAddress, data }, blockTag],
-      {
-        signal,
-        timeoutMs: Math.min(10_000, remainingMs),
-        deadlineMs: options.deadlineMs,
-        maxRetries: options.maxRetries ?? 0,
-      },
-    );
-    return parseUint256Hex(result);
-  } catch (e) {
-    rethrowIfAborted(e, signal);
-    logWorkerEventArgs("lib", "warn", "[sync-blacklist] fetchBalanceViaDrpc failed:", e);
-    return null;
-  }
-}
-
 async function fetchBalanceViaChainRpc(
   chainId: string,
   contractAddress: string,
@@ -123,12 +79,9 @@ async function fetchBalanceViaChainRpc(
   signal: AbortSignal | undefined,
   chainRpcs: Map<string, ChainRpcConfig> | undefined,
   options: EvmBalanceOptions,
+  drpcUrl: string | null,
 ): Promise<bigint | null> {
-  if (!chainRpcs) return null;
-
-  const rpc = getChainRpc(chainRpcs, chainId);
-  if (!hasRegistryRpc(rpc)) return null;
-
+  const rpc = chainRpcs && getChainRpc(chainRpcs, chainId);
   const data = encodeBalanceOfCallData(address);
   const blockTag = blockNumberOrTag === "latest" ? "latest" : "0x" + blockNumberOrTag.toString(16);
   // Prefer non-Dwellir registry incumbents first; fall back to Dwellir archive
@@ -140,15 +93,16 @@ async function fetchBalanceViaChainRpc(
   const dwellirArchiveUrls = endpoints
     .filter((endpoint) => endpoint.operator === "dwellir" && endpoint.stateHistory === "archive" && !endpoint.routingDisabled)
     .map((endpoint) => endpoint.url);
-  const urls = [...incumbentUrls, ...dwellirArchiveUrls];
+  const urls = new Set([drpcUrl, ...incumbentUrls, ...dwellirArchiveUrls]);
 
   for (const rpcUrl of urls) {
+    if (rpcUrl == null) continue;
     throwIfAborted(signal);
     const remainingMs = options.deadlineMs == null ? 10_000 : options.deadlineMs - Date.now();
     if (budgetExhausted(budget) || remainingMs <= 0) return null;
     try {
       budget.count++;
-      options.onProviderAttempt?.("chain_rpc");
+      options.onProviderAttempt?.(rpcUrl === drpcUrl ? "drpc" : "chain_rpc");
       const result = await fetchJsonRpcHexAtUrl(
         rpcUrl,
         "eth_call",
@@ -200,20 +154,8 @@ export async function fetchEvmTokenBalanceRaw(
   }
 
   // Transport fallback is shared; the caller retains historical/snapshot evidence semantics.
-  if (drpcApiKey) {
-    const drpcAmount = await fetchBalanceViaDrpc(
-      config.chain.chainId,
-      config.contractAddress,
-      address,
-      blockNumberOrTag,
-      drpcApiKey,
-      budget,
-      signal,
-      options,
-    );
-    if (drpcAmount != null) return drpcAmount;
-  }
-
+  const network = DRPC_NETWORK[config.chain.chainId];
+  const drpcUrl = drpcApiKey && network ? `https://lb.drpc.org/ogrpc?network=${network}&dkey=${drpcApiKey}` : null;
   const rpcAmount = await fetchBalanceViaChainRpc(
     config.chain.chainId,
     config.contractAddress,
@@ -223,6 +165,7 @@ export async function fetchEvmTokenBalanceRaw(
     signal,
     chainRpcs,
     options,
+    drpcUrl,
   );
   if (rpcAmount != null) return rpcAmount;
 

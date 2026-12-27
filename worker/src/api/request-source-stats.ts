@@ -10,33 +10,24 @@ import {
 } from "../lib/request-source-attribution";
 import { makeAdminRoute, type AdminRouteContext } from "../lib/route-wrappers";
 
-// Every input is bounded by the same [from,to) observation clock. The old and new
-// stores contain disjoint writer contributions, including during same-minute rollout.
-// D1 allows at most five SELECT terms per compound. Expand the seven output
-// dimensions through VALUES, not a second compound SELECT with seven UNION arms.
+// Both sample stores use the same [from,to) clock. Expand dimensions through
+// VALUES because D1 allows at most five SELECT terms per compound.
 // SAFETY: The interpolated Pages projection is static SQL from its shared storage owner.
 const SOURCE_EVENTS_SQL = `WITH raw_events AS (
   SELECT bucket_start, route_key, route_path, lane, consumer_class, '' AS delivery_path,
-    '' AS authentication_class, 1 AS inverse_rate, 1 AS legacy, request_count AS observed_count
-  FROM api_request_consumer_stats WHERE bucket_start >= ?1 AND bucket_start < ?2
-  UNION ALL
-  SELECT bucket_start, route_key, route_path, lane, consumer_class, '', authentication_class,
-    sample_inverse_rate, 0, sample_count
+    authentication_class, sample_inverse_rate AS inverse_rate, sample_count AS observed_count
   FROM api_request_source_samples WHERE bucket_start >= ?1 AND bucket_start < ?2
-  UNION ALL
-  SELECT bucket_start, route_key, route_path, 'pages', 'site', delivery_path, '', 1, 1, request_count
-  FROM site_data_request_stats WHERE bucket_start >= ?1 AND bucket_start < ?2
   UNION ALL
   ${SITE_DATA_REQUEST_SAMPLES.sourceEventsSql}
 ), events AS (
   SELECT CAST(bucket_start / ?3 AS INTEGER) * ?3 AS bucket_start,
     route_key, route_path, lane, consumer_class, delivery_path, authentication_class,
-    inverse_rate, legacy, SUM(observed_count) AS observed_count
+    inverse_rate, SUM(observed_count) AS observed_count
   FROM raw_events
   GROUP BY CAST(bucket_start / ?3 AS INTEGER), route_key, route_path, lane, consumer_class,
-    delivery_path, authentication_class, inverse_rate, legacy
+    delivery_path, authentication_class, inverse_rate
 ), dimensions(dimension) AS (
-  VALUES ('total'), ('route'), ('bucket'), ('lane'), ('delivery'), ('legacy-public'), ('unkeyed')
+  VALUES ('total'), ('route'), ('bucket'), ('lane'), ('delivery'), ('unkeyed')
 ), dimension_events AS (
   SELECT dimension,
     CASE dimension
@@ -47,20 +38,19 @@ const SOURCE_EVENTS_SQL = `WITH raw_events AS (
       ELSE ''
     END AS dimension_key,
     CASE WHEN dimension = 'route' THEN route_path ELSE '' END AS route_path,
-    consumer_class, inverse_rate, legacy, observed_count
+    consumer_class, inverse_rate, observed_count
   FROM events CROSS JOIN dimensions
   WHERE CASE dimension
     WHEN 'lane' THEN lane IN ('public-api', 'site-api')
     WHEN 'delivery' THEN lane = 'pages' OR (lane = 'public-api' AND consumer_class = 'site')
-    WHEN 'legacy-public' THEN lane = 'public-api' AND legacy = 1
-    WHEN 'unkeyed' THEN lane = 'public-api' AND legacy = 0 AND authentication_class = 'unkeyed'
+    WHEN 'unkeyed' THEN lane = 'public-api' AND authentication_class = 'unkeyed'
     ELSE lane IN ('pages', 'public-api')
   END
 )
-SELECT dimension, dimension_key, route_path, consumer_class, inverse_rate, legacy,
+SELECT dimension, dimension_key, route_path, consumer_class, inverse_rate,
   SUM(observed_count) AS observed_count
 FROM dimension_events
-GROUP BY dimension, dimension_key, route_path, consumer_class, inverse_rate, legacy`;
+GROUP BY dimension, dimension_key, route_path, consumer_class, inverse_rate`;
 
 export const handleRequestSourceStats = makeAdminRoute<AdminRouteContext>("request-source-stats", async ({ db, request }) => {
   const now = Math.floor(Date.now() / 1000);

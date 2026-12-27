@@ -15,8 +15,6 @@ import {
   type DdrrLineage,
   type DdrrResponse,
 } from "@shared/types/depeg-resolver-review";
-import type { CronResult } from "../lib/cron-logger";
-import { createCronResult } from "../lib/cron-result";
 import { writeDepegResolverReviewSnapshot } from "../lib/depeg-resolver-review-snapshot-cache";
 import type {
   DdrCanonicalIncident,
@@ -421,23 +419,9 @@ export async function computeAndStoreDepegResolverReview(
   db: D1Database,
   signal: AbortSignal | undefined,
   options: ComputeDepegResolverReviewOptions,
-): Promise<CronResult> {
+) {
   const snapshot = await buildDepegResolverReviewSnapshot(db, Math.floor(Date.now() / 1000), signal, options);
   await writeDepegResolverReviewSnapshot(db, snapshot);
-
-  return createCronResult({
-    itemCount: snapshot._meta.reviewedEventCount,
-    metadata: {
-      assessedEvents: snapshot._meta.assessedEventCount,
-      reviewedRows: snapshot._meta.reviewedEventCount,
-      publicRows: snapshot.rows.length,
-      verdictScored: snapshot.summary.headline.recoveryLikelihoodScoredCount,
-      durationScored: snapshot.summary.headline.durationScoredCount,
-      degraded: snapshot._meta.degraded,
-      degradedReason: snapshot._meta.degradedReason,
-      assessmentRowsTruncated: snapshot._meta.assessmentRowsTruncated,
-      incidentRowsTruncated: snapshot._meta.incidentRowsTruncated,
-      publicRowsTruncated: snapshot._meta.publicRowsTruncated,
-    },
-  });
+  const { reviewedEventCount, degraded, degradedReason } = snapshot._meta;
+  return { reviewedEventCount, degraded, degradedReason };
 }

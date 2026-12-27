@@ -18,7 +18,7 @@ import type { MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-cov
 import { D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../../lib/d1-primitives";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import { reportCronProgress } from "../../lib/cron-progress";
-import { loadMintBurnChainContexts } from "./chain-context";
+import { loadMintBurnChainContexts, MINT_BURN_RUNTIME_BUDGET_MS } from "./chain-context";
 import { hasAdmittedMintBurnRpc } from "../../lib/mint-burn-pipeline/rpc";
 import { publishMintBurnScan } from "./recalc";
 import { pruneMintBurnRetention } from "./retention";
@@ -103,7 +103,7 @@ export class MintBurnRun {
     const reportProgress = options.onProgress;
     const runStartedAtMs = Date.now();
     const runTimestamp = Math.floor(runStartedAtMs / 1000);
-    const deadlineMs = runStartedAtMs + 9 * 60_000;
+    const deadlineMs = runStartedAtMs + MINT_BURN_RUNTIME_BUDGET_MS;
 
     throwIfAborted(signal);
     const invalidatedSupplyProofs = await invalidateChangedMintBurnSupplyProofConfigs(db, new Map(MINT_BURN_CONFIGS.filter(requiresReviewedSupplyBurnProof).map((config) =>
@@ -583,7 +583,7 @@ export class MintBurnRun {
     let publishMs = 0;
     const repairProofs: MintBurnScanCoverage[] = [];
     const supplyRepairRanges = new Map<string, { config: MintBurnContractConfig; toBlock: number }>();
-    const deadlineMs = input.deadlineMs ?? Date.now() + 9 * 60_000;
+    const deadlineMs = input.deadlineMs ?? Date.now() + MINT_BURN_RUNTIME_BUDGET_MS;
     try {
       const repairDiscoveryStartedAtMs = Date.now();
       const discoveries = await Promise.allSettled([

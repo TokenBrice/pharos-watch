@@ -152,8 +152,7 @@ describe("hydrateDepegDetection", () => {
     if (evidence === "other-provider") fx.repricingByPeg![REAL].source = "chainlink";
     await persistFx(db, fx.rates, { ...fx, ...(evidence === "missing" || evidence === "provider-keyed" ? { repricingByPeg: undefined } : {}), ...(evidence === "provider-keyed" ? { sources: { [OXR]: "ok" } } : {}) }, NOW - 60);
     quoteResponse();
-    const { pegRates, pegRateSources, pegRateCounts } = await hydrateWithSelectedFx(db, [obsBrz]);
-    const inputs = { asset: obsBrz, meta: metaOf(BRZ), now: NOW, pegRates, pegRateSources, pegRateCounts };
+    const inputs = { ...await hydrateWithSelectedFx(db, [obsBrz]), asset: obsBrz, meta: metaOf(BRZ) };
     expect(decideDepegAsset(inputs).commands).toMatchObject(evidence === "other-provider" ? [] : [{ type: "upsert-pending", payload: { bps: -674 } }]);
     expect(confirmationFor(db, inputs, REAL, 0.193).kind).toBe(evidence === "other-provider" ? "wait" : "ready");
   });

@@ -57,8 +57,7 @@ describe("runPruneCronHistory", () => {
       "cronRuns", "producerHistory", "repairTasks", "canaryRuns", "recoveryCheckpoints",
       "selectorSnapshotDailyQuota", "blockTimestampCache", "mintBurnSupplyReconciliation", "slotExecutions", "reserveContinuationExecutions",
       "v9EvalQueueExecutions", "v9EvalRuns",
-      "apiRequestConsumerStats", "siteDataRequestStats", "apiKeyRequestStats",
-      "apiRequestSourceSamples", "siteDataRequestSamples",
+      "apiKeyRequestStats", "apiRequestSourceSamples", "siteDataRequestSamples",
       "safetyScoreJournal", "safetyScoreAttempts", "safetyScoreCaptureArchive",
     ]));
     expect(Object.values(metadata.retentionTruncated).every((flag) => flag === false)).toBe(true);
@@ -357,21 +356,13 @@ describe("runPruneCronHistory", () => {
       table: "block_timestamp_cache", clock: "updated_at", key: "blockTimestampCache", window: TWO_WEEKS_SEC, keptAge: 3600,
       cutoffKey: "cutoffBlockTimestampCacheSec",
     },
-    ...[
-      ["Worker", "api_request_consumer_stats", "apiRequestConsumerStats", "lane, consumer_class", "'public-api', 'external'"],
-      ["Pages", "site_data_request_stats", "siteDataRequestStats", "delivery_path, upstream_lane", "'pages-cache-hit', ''"],
-      ["per-key", "api_key_request_stats", "apiKeyRequestStats", "api_key_id", "1"],
-    ].map(([label, table, key, columns, dimensions]) => {
-      const extra = label === "per-key" ? "" : ", route_key, route_path";
-      return {
-        label: `removes ${label} request attribution older than 35 days and reports the count`,
-        sql: `INSERT INTO ${table} (bucket_start${extra}, ${columns}, request_count) VALUES (?${extra ? ", ?, ?" : ""}, ${dimensions}, 1)`,
-        rows: (now: number) => ([[-1, "old"], [0, "boundary"]] as const).map(([offset, id]) =>
-          [now - THIRTY_FIVE_DAYS_SEC + offset, ...(extra ? [id, `/api/${id}`] : [])]),
-        table, clock: "bucket_start", key, window: THIRTY_FIVE_DAYS_SEC, keptAge: THIRTY_FIVE_DAYS_SEC,
-        cutoffKey: "cutoffRequestTelemetrySec",
-      };
-    }),
+    {
+      label: "removes per-key request attribution older than 35 days and reports the count",
+      sql: "INSERT INTO api_key_request_stats (api_key_id, bucket_start, request_count, source_v2_request_count) VALUES (1, ?, 1, 1)",
+      rows: (now: number) => [[now - THIRTY_FIVE_DAYS_SEC - 1], [now - THIRTY_FIVE_DAYS_SEC]],
+      table: "api_key_request_stats", clock: "bucket_start", key: "apiKeyRequestStats",
+      window: THIRTY_FIVE_DAYS_SEC, keptAge: THIRTY_FIVE_DAYS_SEC, cutoffKey: "cutoffRequestTelemetrySec",
+    },
   ])("$label", async ({ sql, rows, table, clock, key, window, keptAge, cutoffKey }) => {
     const { db, sqlite } = createTestDb();
     const now = nowSec();

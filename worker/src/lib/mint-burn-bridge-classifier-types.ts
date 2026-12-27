@@ -13,9 +13,6 @@ import type { MintBurnFlowType } from "./mint-burn-pipeline/types";
 
 export interface MintBurnTxContext {
   to: string | null;
-  inputSelector: string | null;
-  logTopics: string[];
-  logAddresses: string[];
   /** Paired emitter/topic/data evidence; absent context cannot certify a receive. */
   receiptLogs?: Array<{ address: string; topics: string[]; data: string; logIndex?: string }>;
   /** Full transaction identity is required for reviewed supply-destruction admission. */

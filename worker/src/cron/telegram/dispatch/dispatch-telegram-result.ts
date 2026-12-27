@@ -23,37 +23,13 @@ export interface DispatchCapacityMetadata {
   /** Null when the queue was not read before the drain this run (never a copy of the after read). */
   pendingCapacityBefore: PendingCapacitySnapshot | null;
   pendingCapacityAfter: PendingCapacitySnapshot;
-  fanoutQueryMs: number;
-  fanoutBuildMs: number;
-  fanoutTotalMs: number;
   authoritativePlanning: {
     sourceEventId: string | null;
     sourceEventFamilies: string[] | null;
-    sourcePresetResolutionMs: number;
-    sourcePresetPagesCompleted: number;
-    candidateHorizonQueryMs: number;
-    captureEligibilityMs: number;
-    fanoutInputLoadMs: number;
-    directSubscriberLoadMs: number;
-    presetSubscriberLoadMs: number;
-    globalSubscriberLoadMs: number;
-    snoozeExplicitOffLoadMs: number;
-    preferenceGenerationValidationMs: number;
-    routingEvaluationMs: number;
-    targetMaterializationD1Ms: number;
-    enqueueHandoffMs: number;
-    duplicatePriorDeliverySuppressionMs: number;
-    pendingDrainSendMs: number;
-    capturedSubscriberCount: number;
-    capturePageCount: number;
-    planningPageCount: number;
-    fanoutInputLoadCallCount: number;
-    fanoutInputCacheHitCount: number;
     plannedTargetCount: number;
     duplicateSuppressedTargetCount: number;
     handoffEnqueuedCount: number;
     handoffPageCount: number;
-    coordinatorStepCount: number;
   };
   /** True when the reserve producer source is not currently alertable. */
   reserveSourceUnavailable: boolean;
@@ -177,37 +153,13 @@ function emptyResult(snapshotSeeded: boolean, sourcesLoaded: boolean, chatsWithA
     presetQueryFailures: 0,
     presetResolutionFailures: 0,
     presetFailure: false,
-    fanoutQueryMs: 0,
-    fanoutBuildMs: 0,
-    fanoutTotalMs: 0,
     authoritativePlanning: {
       sourceEventId: null,
       sourceEventFamilies: sourcesLoaded ? [] : null,
-      sourcePresetResolutionMs: 0,
-      sourcePresetPagesCompleted: 0,
-      candidateHorizonQueryMs: 0,
-      captureEligibilityMs: 0,
-      fanoutInputLoadMs: 0,
-      directSubscriberLoadMs: 0,
-      presetSubscriberLoadMs: 0,
-      globalSubscriberLoadMs: 0,
-      snoozeExplicitOffLoadMs: 0,
-      preferenceGenerationValidationMs: 0,
-      routingEvaluationMs: 0,
-      targetMaterializationD1Ms: 0,
-      enqueueHandoffMs: 0,
-      duplicatePriorDeliverySuppressionMs: 0,
-      pendingDrainSendMs: 0,
-      capturedSubscriberCount: 0,
-      capturePageCount: 0,
-      planningPageCount: 0,
-      fanoutInputLoadCallCount: 0,
-      fanoutInputCacheHitCount: 0,
       plannedTargetCount: 0,
       duplicateSuppressedTargetCount: 0,
       handoffEnqueuedCount: 0,
       handoffPageCount: 0,
-      coordinatorStepCount: 0,
     },
     suppressedSafetyChangesAtSeed: sourceCount,
     reserveSourceUnavailable: true,

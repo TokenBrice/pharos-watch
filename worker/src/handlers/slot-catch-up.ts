@@ -34,7 +34,9 @@ export async function handleSlotCatchUpBatch(
     armedAt: message.armedAt, deliveryLatencyMs: Math.max(0, eventEntryMs - message.armedAt * 1000),
   };
   if (!getSlotCatchUpPolicy(message.scheduleKey) || !isSlotCatchUpWithinWindow(message.scheduleKey, message.slotStartedAt, nowSec)) {
-    logWorkerEvent({ scope: "handler", level: "info", event: "scheduled-slot-catch-up", status: "skipped_neutral",
+    const { recordSlotCatchUpDisposition } = await import("../lib/scheduled-slot-catch-up");
+    await recordSlotCatchUpDisposition(env.DB, message, "expired");
+    logWorkerEvent({ scope: "handler", level: "warn", event: "scheduled-slot-catch-up", status: "skipped_neutral",
       message: "Slot catch-up hint arrived outside its admission window",
       metadata: { ...metadata, reason: "slot-catch-up-window-closed" } });
     return;

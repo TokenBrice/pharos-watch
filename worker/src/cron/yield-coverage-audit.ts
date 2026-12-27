@@ -24,10 +24,7 @@ import { computeSafetyScoresSnapshot, type PublishedSafetyScoresResultMap } from
 import { loadStablecoinSupplyMapFromCacheValue, type StablecoinSupplyMapState } from "./yield-sync/state";
 import type { YieldAdapterLifecycleEntry } from "../lib/yield-config/yield-config-registry";
 import { YIELD_ADAPTER_LIFECYCLE } from "../lib/yield-config/yield-config-rate-sources";
-import {
-  applyYieldCoverageReviewDispositions,
-  type YieldCoverageReviewDispositionSummary,
-} from "./yield-coverage-review-dispositions";
+import { applyYieldReviewLedger } from "./yield-coverage-audit/review-ledger";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { findStaleVenueRiskScores } from "@shared/lib/yield-source-risk-registry";
@@ -41,7 +38,6 @@ import {
   identifyDeadCuratedPins,
   identifyStaleAutoLendingOverrides,
   isHighConfidenceProtocolCategory,
-  type CoverageAuditOperatorQueue,
   type PublishedYieldVenueRow,
 } from "./yield-coverage-audit/detectors";
 
@@ -485,16 +481,8 @@ export async function runYieldCoverageAudit(
 
   const reportedAt = Math.floor(nowMs / 1000);
   throwIfAborted(signal);
-  const {
-    queue: operatorQueue,
-    summary: operatorReviewSummary,
-  }: {
-    queue: CoverageAuditOperatorQueue & { persistence: "durable" };
-    summary: YieldCoverageReviewDispositionSummary;
-  } = await applyYieldCoverageReviewDispositions(db, candidateOperatorQueue, {
-    nowSec: reportedAt,
-    publishedItemLimit: OPERATOR_QUEUE_ITEM_LIMIT,
-  });
+  const { queue: operatorQueue, summary: operatorReviewSummary } =
+    applyYieldReviewLedger(candidateOperatorQueue, nowMs, OPERATOR_QUEUE_ITEM_LIMIT);
   // Full visible post-disposition totals are measured before either 20-item cap.
   // candidate = visible + suppressed; visible = published + truncated.
   const queueTotals = {

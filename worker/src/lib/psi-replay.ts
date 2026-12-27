@@ -1,13 +1,14 @@
-import { isDewsAlertBand } from "@shared/lib/classification";
-import { computeStabilityIndex, DEWS_STRESS_BREADTH_SCALE, type StabilityInput, type StabilityResult } from "./stability-index";
+import {
+  buildPsiStressWeights, computePsiStressBreadth, includePsiEventDeviation,
+  computeStabilityIndex, type StabilityInput, type StabilityResult,
+} from "./stability-index";
 import type { SupplySnapshotMap, PsiUniverseCache } from "./psi-history-universe";
 import { getPsiHistoricalUniverseForDay } from "./psi-history-universe";
-import { buildStabilityInputForDay, includePsiEventDeviation, type PsiDepegEventRow } from "./psi-recompute";
+import { buildStabilityInputForDay, type PsiDepegEventRow } from "./psi-recompute";
 import {
   getCoreAggregateUniverseForTimestamp,
   type CoreStablecoinAggregateUniverse,
 } from "@shared/lib/stablecoins/aggregate-universe";
-import { canonicalizePsiStablecoinId } from "@shared/lib/stablecoin-id-registry";
 import { getConditionBand } from "@shared/lib/psi-policy";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { round1, roundTo } from "@shared/lib/math";
@@ -33,21 +34,6 @@ export function buildHistoricalDewsMap(rows: PsiHistoricalDewsRow[]): PsiHistori
 
 function usesHistoricalStressBreadth(methodologyVersion: string): boolean {
   return Number(methodologyVersion.split(".")[0]) >= 3;
-}
-
-export function computePsiStressBreadth(
-  rows: readonly { stablecoin_id: string; band: string }[],
-  mcapById: ReadonlyMap<string, number>,
-  activeEventIds: ReadonlySet<string>,
-): number {
-  const stressed = new Set(rows.filter((row) => isDewsAlertBand(row.band))
-    .map((row) => canonicalizePsiStablecoinId(row.stablecoin_id)));
-  let breadth = 0;
-  for (const id of stressed) {
-    const mcap = mcapById.get(id);
-    if (mcap != null && !activeEventIds.has(id)) breadth += Math.sqrt(mcap / 1e9) * DEWS_STRESS_BREADTH_SCALE;
-  }
-  return breadth;
 }
 
 export interface HistoricalPsiReplayInput {
@@ -126,6 +112,7 @@ export function replayHistoricalPsiForDay(
   const sampleScores: Record<number, number> = {};
   if (unavailableReason == null && stabilityInput.mcap7dChangePct != null) {
     const universe = getPsiHistoricalUniverseForDay(input.supplyByCoin, input.day, input.universeCache);
+    const weights = stressRequired ? buildPsiStressWeights(dewsRows, universe.mcapById) : null;
     const boundaries = [...new Set([input.day, input.day + DAY_SECONDS, ...baseInput.activity.flatMap(({ intervals }) =>
       intervals.flatMap(({ fromSec, toSec }) => [fromSec, toSec]))])].sort((left, right) => left - right);
     const slices = slots.length > 0
@@ -145,7 +132,7 @@ export function replayHistoricalPsiForDay(
         active.add(id);
         return [{ bps: aggregate.worstBps, mcapUsd, depegAgeDays: (at - aggregate.earliestStart) / DAY_SECONDS }];
       });
-      const stress = stressRequired ? computePsiStressBreadth(dewsRows, universe.mcapById, active) : 0;
+      const stress = weights ? computePsiStressBreadth(weights, active) : 0;
       const score = computeStabilityIndex({ ...stabilityInput, depegs, mcap7dChangePct: stabilityInput.mcap7dChangePct, dewsStressBreadth: stress });
       if (!score) {
         unavailableReason = "insufficient-market-cap";

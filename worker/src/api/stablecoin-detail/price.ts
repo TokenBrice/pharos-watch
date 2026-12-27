@@ -214,10 +214,11 @@ export async function overlayCanonicalDetailObject(
     // Detail display follows the current publication, not the stricter observation
     // window for triggering depeg events. Preserve the quote's original timestamp.
     const remaining = Math.max(0, Math.floor(API_FRESHNESS_MAX_AGE_SEC.stablecoins - cacheAge));
-    const priceFreshness = addFreshnessHeaders({}, canonical.updatedAt, API_FRESHNESS_MAX_AGE_SEC.stablecoins);
+    // Retained history has its own clock, budget and non-fresh verdict.
+    const retained = hasWrapperHistory || (!wrapperCurrentOnly && headers.has("X-Data-Freshness-Reason"));
+    let compositeClock = canonical.updatedAt;
     if (wrapperCurrentOnly) {
       headers.set("X-Data-Updated-At", String(canonical.updatedAt));
-      headers.set("X-Data-Age", String(cacheAge));
       if (typeof detail.historyUnavailableReason === "string") {
         headers.set("Cache-Control", "no-store");
         headers.set("X-Data-Freshness", "degraded");
@@ -227,18 +228,27 @@ export async function overlayCanonicalDetailObject(
         headers.delete("X-Data-Freshness");
         headers.delete("X-Data-Freshness-Reason");
       }
-    } else if (!hasWrapperHistory) {
-      headers.set("X-Data-Age", String(Math.max(cacheAge, Number(headers.get("X-Data-Age") ?? 0))));
-      const detailUpdatedAt = headers.get("X-Data-Updated-At");
-      const detailSourceClock = detailUpdatedAt === null ? null : parseDetailSnapshotSourceClock(detailUpdatedAt);
-      if (detailSourceClock !== null) {
-        headers.set("X-Data-Updated-At", String(Math.min(canonical.updatedAt, detailSourceClock)));
-      } else if (!currentHistory) {
-        headers.set("X-Data-Updated-At", String(canonical.updatedAt));
+    } else if (!retained) {
+      const detailClock = parseDetailSnapshotSourceClock(headers.get("X-Data-Updated-At") ?? "");
+      if (detailClock !== null || !currentHistory) {
+        compositeClock = Math.min(canonical.updatedAt, detailClock ?? canonical.updatedAt);
+        headers.set("X-Data-Updated-At", String(compositeClock));
       }
     }
-    if (priceFreshness.Warning) headers.append("Warning", priceFreshness.Warning);
-    if (priceFreshness["Cache-Control"] === "no-store") headers.set("Cache-Control", "no-store");
+    const freshness = addFreshnessHeaders(
+      { "X-Data-Freshness": headers.get("X-Data-Freshness") ?? "fresh" },
+      compositeClock, API_FRESHNESS_MAX_AGE_SEC.stablecoins, { assessedAt: now },
+    );
+    if (!retained) {
+      headers.set("X-Data-Age", freshness["X-Data-Age"]);
+      headers.set("X-Data-Freshness", freshness["X-Data-Freshness"]);
+      headers.set("X-Data-Freshness-Budget", freshness["X-Data-Freshness-Budget"]);
+      if (freshness["X-Data-Freshness-Reason"]) {
+        headers.set("X-Data-Freshness-Reason", freshness["X-Data-Freshness-Reason"]);
+      }
+    }
+    if (freshness.Warning && !headers.has("Warning")) headers.set("Warning", freshness.Warning);
+    if (freshness["Cache-Control"] === "no-store") headers.set("Cache-Control", "no-store");
     // Bound both browser and edge reuse without clearing stale-history warnings
     // or replacing a no-store policy with a fresh cache policy.
     const cacheControl = headers.get("Cache-Control");

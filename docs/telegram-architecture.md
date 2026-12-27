@@ -163,7 +163,7 @@ Structural boundaries:
 **Must NOT.**
 - Format command replies. Alert formatting lives in `worker/src/telegram/common/alerts-formatting.ts`.
 - Inline subscriber-query SQL into the entrypoint or a job builder; extend the existing helper modules.
-- Duplicate broadcast target selection SQL (`loadBroadcastTargetChatIds`).
+- Duplicate broadcast target selection SQL (`broadcastTargetsSql`).
 - Advance a baseline without writing the job it produced in the same batch.
 - Exceed the repo's six-connection trigger budget. Consume or cancel response bodies before later fetch phases.
 

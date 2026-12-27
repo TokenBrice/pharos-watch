@@ -61,7 +61,7 @@ export interface TelegramDigestAppendixMetadata {
 
 export interface PreparedTelegramDigestAppendices {
   appendixHtml: string | null;
-  cemeteryAppendixHtml?: string | null;
+  cemeterySpan?: { start: number; end: number };
   metadata: TelegramDigestAppendixMetadata;
   successActions?: readonly TelegramDigestSuccessAction[];
 }
@@ -512,13 +512,15 @@ export async function prepareTelegramDigestAppendices(
   await applyCacheWrites(db, immediateWrites);
 
   const box = (content?: string) => content ? `<blockquote expandable>${content}</blockquote>` : null;
+  const trackingHtml = box(tracking);
   const cemeteryAppendixHtml = box(cemetery);
-  const appendixHtml = [box(tracking), cemeteryAppendixHtml, box(appendixSections[0])].filter(Boolean).join("\n\n") || null;
+  const start = trackingHtml ? trackingHtml.length + 2 : 0;
+  const appendixHtml = [trackingHtml, cemeteryAppendixHtml, box(appendixSections[0])].filter(Boolean).join("\n\n") || null;
   metadata.hasAppendix = appendixHtml != null;
 
   return {
     appendixHtml,
-    cemeteryAppendixHtml,
+    cemeterySpan: cemeteryAppendixHtml ? { start, end: start + cemeteryAppendixHtml.length } : undefined,
     metadata,
     successActions: postSuccessWrites,
   };

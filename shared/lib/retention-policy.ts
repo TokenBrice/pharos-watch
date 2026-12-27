@@ -100,8 +100,6 @@ export function cronHistoryRetentionPolicies(
     v9EvalRuns: policy("v9_eval_runs", "finished_at", 14 * DAY, {
       predicate: "state IN ('completed', 'failed', 'superseded')", batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit,
     }),
-    apiRequestConsumerStats: policy("api_request_consumer_stats", "bucket_start", REQUEST_ATTRIBUTION_RETENTION_DAYS * DAY, { batchLimit: limits.smallBatchLimit }),
-    siteDataRequestStats: policy("site_data_request_stats", "bucket_start", REQUEST_ATTRIBUTION_RETENTION_DAYS * DAY, { batchLimit: limits.smallBatchLimit }),
     apiKeyRequestStats: policy("api_key_request_stats", "bucket_start", REQUEST_ATTRIBUTION_RETENTION_DAYS * DAY, { batchLimit: limits.smallBatchLimit }),
     apiKeyEmailGrants: policy("api_key_email_grants", "expires_at", API_KEY_EMAIL_DELIVERY_RETENTION_DAYS * DAY, {
       batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit,
@@ -296,6 +294,7 @@ export const RETENTION_NON_APPEND_TABLES: Readonly<Record<string, string>> = {
   api_key_rate_limit: "request-owned rolling rate buckets",
   api_key_self_serve_revocations: "credential revocation state",
   api_keys: "mutable credential state",
+  api_request_consumer_stats: "drained v1 Worker attribution awaiting operated removal",
   authoritative_vault_rates: "last-good per-asset state",
   blacklist_amount_repair_queue: "mutable repair queue",
   blacklist_current_balances: "current address balance state",
@@ -356,6 +355,7 @@ export const RETENTION_NON_APPEND_TABLES: Readonly<Record<string, string>> = {
   safety_score_public_fragments: "manifest-owned immutable fragments; cascade retirement from safety_score_public_manifests",
   safety_score_site_manifests: "generation/version/representation-owned derived website response; writer retires replaced selection with in-flight read grace",
   safety_score_site_fragments: "manifest-owned immutable website fragments; cascade retirement from safety_score_site_manifests",
+  site_data_request_stats: "drained v1 Pages attribution awaiting operated removal",
   social_scorecard_daily_quota: "mutable per-day IP/global creation-attempt counters; shared/lib/pages-storage.ts owns bounded request-path pruning",
   status_discrepancy_state: "current discrepancy counters",
   status_state: "current status hysteresis state",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SlotCatchUpStatusSchema } from "../slot-catch-up";
 import { CacheStatusSchema } from "./schema-primitives";
 
 export const ONCHAIN_PARTITION_DIVERGENCE_DETAIL_LIMIT = 10;
@@ -182,12 +183,10 @@ const CronStatusVerdictShape = {
   confirmedOutputAt: z.number().nullable(),
   staleArtifacts: z.array(CronStaleArtifactSchema).optional(),
   latestEvent: CronEventSchema.optional(),
+  slotCatchUp: z.array(SlotCatchUpStatusSchema).optional(),
   /**
-   * Set to `true` only for watch-tier crons that have zero historical runs
-   * (bootstrap state). The cron is considered healthy in this state because
-   * its first successful run has not yet produced a `cron_runs` row, so
-   * there is no history to compare against. Critical-tier crons do not get
-   * this flag — they are unhealthy until they have produced at least one run.
+   * Watch-tier only, with at most one neutral admission and no retained
+   * evidence of prior required work or repeated admissions.
    */
   bootstrap: z.boolean().optional(),
 };

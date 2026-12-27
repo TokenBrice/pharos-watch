@@ -21,7 +21,7 @@ function failure(reason: string): CronResult {
   return { status: "error", error: reason, metadata: JSON.stringify({ reason, executorMode: "placed-fetch" }) };
 }
 
-/** No retries: a lost response may follow committed work. Only a later slot may run again. */
+/** Local execution is safe only before remote admission. A lost response may follow committed work. */
 export async function runProjectTapeCanary(
   runtime: ScheduledRuntimeContext, signal: AbortSignal, reportProgress: CronProgressReporter,
 ): Promise<CronResult> {
@@ -39,19 +39,25 @@ export async function runProjectTapeCanary(
   const binding = runtime.env.HEAVY_EXECUTOR;
   const secret = runtime.env.HEAVY_EXECUTOR_SHARED_SECRET;
   const fence = runtime.executionFence;
-  if (!binding || !secret) return failure("placed-executor-not-configured");
   if (!fence || fence.scheduleKey !== "dewsPsiOffset" || fence.slotStartedAt !== runtime.slotStartedAt) {
     return failure("placed-executor-missing-fence");
   }
   const workDeadlineMs = Math.min(runtime.deadline.platformDeadlineMs, Date.now() + CRON_TIMEOUT_MS["project-tape"]);
   if (workDeadlineMs <= Date.now() || signal.aborted) return failure("placed-executor-timeout");
+  if (!binding || !secret) {
+    logWorkerEvent({
+      scope: "handler", level: "warn", event: "placed-executor-not-configured", job: "project-tape",
+      message: "Missing executor binding or secret. Running project-tape locally.",
+    });
+    return projectTape(runtime.db, signal, reportProgress);
+  }
   const payload: PlacedProjectTapeRequest = {
     job: "project-tape", scheduleKey: "dewsPsiOffset", slotStartedAt: runtime.slotStartedAt,
     eventEntryMs: runtime.deadline.eventEntryMs, deadlineMs: runtime.deadline.platformDeadlineMs, workDeadlineMs,
     invocationId: fence.invocationId, owner: fence.owner, generation: fence.generation,
   };
   const transportSignal = AbortSignal.any([signal, AbortSignal.timeout(Math.max(0, workDeadlineMs - Date.now()))]);
-  let work: Promise<CronResult> | undefined;
+  let work: Promise<CronResult | null> | undefined;
   const settled = await settleAfterAbort(() => {
     work = (async () => {
       let response: Response | undefined;
@@ -60,7 +66,15 @@ export async function runProjectTapeCanary(
           method: "POST", headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
           body: JSON.stringify(payload), signal: transportSignal,
         }));
-        if (!response.ok) return failure("placed-executor-http-error");
+        if (!response.ok) {
+          const status = response.status;
+          const rejected = status === 401 || status === 404;
+          logWorkerEvent({
+            scope: "handler", level: "warn", event: "placed-executor-http-error", job: "project-tape",
+            message: "Placed tape executor returned an HTTP error.", metadata: { status },
+          });
+          return rejected ? null : failure("placed-executor-http-error");
+        }
         const raw = await readResponseJsonWithinLimitWithSignal(response, PLACED_EXECUTOR_MAX_BODY_BYTES, transportSignal);
         const parsed = PlacedProjectTapeResultSchema.safeParse(raw);
         return parsed.success ? parsed.data : failure("placed-executor-invalid-result");
@@ -78,7 +92,10 @@ export async function runProjectTapeCanary(
     return failure("placed-executor-timeout");
   }
   if (settled.status === "rejected") return failure("placed-executor-transport-failed");
-  return settled.value;
+  if (settled.value != null) return settled.value;
+  // Only a pre-claim rejection reaches here, after the response body is closed.
+  if (transportSignal.aborted || Date.now() >= workDeadlineMs) return failure("placed-executor-timeout");
+  return projectTape(runtime.db, transportSignal, reportProgress);
 }
 
 // The driver alone acquires/renews the job lease and records the child terminal.

@@ -419,7 +419,7 @@ export async function executeTelegramMiniAppBulkWatchlistApply(
     ...(current.preferenceGeneration == null ? { ensureSubscriber: { username: auth.username } } : {}),
     expectedPreferenceGeneration,
     generationLease: importGenerationLease(),
-    directEntriesToUpsert: adds.map(directDefault).map(packWatchlistDirectState),
+    directEntriesToUpsert: adds.map(directDefault),
     directRemoveIds: removes,
   });
   if (outcome !== "applied") throw new TelegramMiniAppMutationError("stale-bulk-preview", 409);
@@ -520,7 +520,7 @@ async function undoBulkWatchlist(
     ...(current.preferenceGeneration == null ? { ensureSubscriber: { username: auth.username } } : {}),
     expectedPreferenceGeneration,
     generationLease: importGenerationLease(),
-    directEntriesToUpsert: restoreRows.map(packWatchlistDirectState),
+    directEntriesToUpsert: restoreRows,
     directSnoozeValues: operation.restoreDirectRows.map((row) => ({
       stablecoinId: row.stablecoinId,
       snoozeUntilTs: row.snoozeUntilTs ?? null,

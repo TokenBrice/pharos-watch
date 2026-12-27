@@ -8,6 +8,8 @@ import { TronJsonRpcReader, TronRpcError } from "../../lib/tron-jsonrpc";
 import type { DwellirNativeCapability } from "../../lib/dwellir-native";
 import { createRateLimiter } from "../../lib/evm-logs";
 
+export const MINT_BURN_RUNTIME_BUDGET_MS = 9 * 60_000;
+
 export interface MintBurnChainContext {
   /** Admitted finalized ceiling, never the provisional tip. */
   chainHead: number | null;
@@ -48,7 +50,7 @@ export async function loadMintBurnChainContexts(input: {
     const tronReader = chainId === "tron" ? new TronJsonRpcReader({
       dwellirNative: input.dwellirNative, trongridApiKey: input.trongridApiKey,
       trongridAllowed: input.trongridAllowed, budget: input.budget,
-      deadlineMs: input.deadlineMs ?? Date.now() + 9 * 60_000,
+      deadlineMs: input.deadlineMs ?? Date.now() + MINT_BURN_RUNTIME_BUDGET_MS,
       rateLimit: createRateLimiter(3), signal: input.signal ?? new AbortController().signal,
     }) : undefined;
     const endpointHeads = new Map<string, number>();

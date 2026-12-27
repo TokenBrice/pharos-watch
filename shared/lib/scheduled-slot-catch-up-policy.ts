@@ -43,6 +43,10 @@ export function deriveSlotCatchUpPolicy(scheduleKey: CronScheduleKey): SlotCatch
 export const SLOT_CATCH_UP_SCHEDULE_KEYS = getScheduledQueueCatchUpSlotKeys();
 
 export type SlotCatchUpScheduleKey = (typeof SLOT_CATCH_UP_SCHEDULE_KEYS)[number];
+export function getSlotCatchUpCacheKey(scheduleKey: string): string {
+  return `scheduled-catch-up:${scheduleKey}`;
+}
+
 export const SLOT_CATCH_UP_POLICIES: Readonly<Record<SlotCatchUpScheduleKey, SlotCatchUpPolicy>> = Object.freeze(
   Object.fromEntries(SLOT_CATCH_UP_SCHEDULE_KEYS.map((scheduleKey) => [scheduleKey, deriveSlotCatchUpPolicy(scheduleKey)])) as
     Record<SlotCatchUpScheduleKey, SlotCatchUpPolicy>,

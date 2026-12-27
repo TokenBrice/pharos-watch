@@ -15,6 +15,7 @@
  * cross-entry overlap against the stablecoin catalog.
  */
 import canonicalOrderAsset from "../stablecoins/canonical-order.json";
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { DepegDirectionSchema } from "@shared/types/market";
 import type { DepegDirection } from "@shared/types/market";
 
@@ -943,7 +944,6 @@ export const BACKFILL_REPLAY_SUPPRESSIONS: readonly BackfillReplaySuppression[] 
 ];
 
 const KNOWN_STABLECOIN_IDS = new Set(canonicalOrderAsset as readonly string[]);
-const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function invalid(index: number, message: string): never {
   throw new Error(`Invalid backfill replay suppression [${index}]: ${message}`);
@@ -966,7 +966,7 @@ function validateRegistry(entries: readonly BackfillReplaySuppression[]): void {
     if (entry.reason.trim().length === 0) {
       invalid(index, "reason must be non-empty");
     }
-    if (!DATE_ONLY_RE.test(entry.reviewedAt) || Number.isNaN(Date.parse(entry.reviewedAt))) {
+    if (!isValidIsoDateOnly(entry.reviewedAt)) {
       invalid(index, "reviewedAt must be a YYYY-MM-DD date");
     }
     if (entry.evidenceUrls.length === 0) {

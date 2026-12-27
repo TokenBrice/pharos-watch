@@ -38,12 +38,8 @@ export interface DetectionReferenceContext {
   repricing?: RepricingByPeg;
 }
 
-// The confirmer also accepts the original rates object while callers migrate to the explicit run context.
-const runContext = Symbol("depeg-reference-run");
-type DetectionRates = Record<string, number> & { [runContext]?: DetectionReferenceContext };
-
-export function canPersistPeerEvents(input: { pegRates: DetectionRates; referenceContext?: DetectionReferenceContext }): boolean {
-  return (input.referenceContext ?? input.pegRates[runContext])?.rollbackSupportsPeerEvents === true;
+export function canPersistPeerEvents(input: { referenceContext?: DetectionReferenceContext }): boolean {
+  return input.referenceContext?.rollbackSupportsPeerEvents === true;
 }
 
 export type RepricingByPeg = LegacyFxRepricingByPeg;
@@ -286,7 +282,7 @@ export async function deriveDetectionPegRates(
 }
 
 export function attachDetectionReferenceContext(
-  rates: DetectionRates,
+  rates: Record<string, number>,
   assets: PegAssetBase[],
   metaById: ReadonlyMap<string, WorkerStablecoinMetaView>,
   openIds: ReadonlySet<string>,
@@ -336,9 +332,7 @@ export function attachDetectionReferenceContext(
       if (selectedCounts[key] !== group.contributors.length || median(group.prices) !== rates[key]) group.contributors = [];
     }
   }
-  const context = { groups, fxState, repricing, selected };
-  Object.defineProperty(rates, runContext, { value: context, configurable: true });
-  return context;
+  return { groups, fxState, repricing, selected };
 }
 
 function isSameOpenLegacySession(market: ReferenceMarket, discoveredAt: number, now: number): boolean {
@@ -354,7 +348,7 @@ function isSameOpenLegacySession(market: ReferenceMarket, discoveredAt: number, 
 export function assessDetectionReference(input: {
   asset?: PegAssetBase;
   meta: WorkerStablecoinMetaView;
-  pegRates: DetectionRates;
+  pegRates: Record<string, number>;
   pegRateSources: Record<string, PegRateSource>;
   now: number;
   signal: DepegSignal | null;
@@ -369,7 +363,7 @@ export function assessDetectionReference(input: {
   if (market == null) return null;
   const session = getReferenceSessionState(market, now);
   const pegKey = asset ? normalizePegType(asset.pegType) : pegTypeFromCurrency(meta.flags.pegCurrency);
-  const run = input.referenceContext ?? pegRates[runContext];
+  const run = input.referenceContext;
   const group = pegKey ? run?.groups.get(pegKey) : undefined;
   const fxState = run?.fxState;
   const quoteObservedAtSec = input.quoteObservedAt === undefined ? sourceObservationClock(asset) : input.quoteObservedAt;

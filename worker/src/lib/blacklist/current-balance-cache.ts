@@ -80,6 +80,8 @@ export type CurrentBalanceFetchContext = {
   chainRpcs?: Map<string, ChainRpcConfig>;
   assetPriceUsd?: number | null;
   latestRows?: readonly BlacklistRow[];
+  /** History informs one queued retry. Only a successful fold may retire its debt. */
+  reconcilingDebt?: boolean;
   /** Maximum live captures this call may attempt; absent means uncapped. */
   captureLimit?: number;
 };
@@ -176,7 +178,7 @@ export async function syncCurrentBalanceCacheForRows(
   }
 
   const { windowWaitLimitMs } = context.runBudget;
-  await enqueueCurrentBalanceDebt(db, rows, windowWaitLimitMs);
+  if (!context.reconcilingDebt) await enqueueCurrentBalanceDebt(db, rows, windowWaitLimitMs);
   const latestRows = context.latestRows ?? buildCurrentBalanceSnapshotRows(rows);
   const counters: SyncCurrentBalanceCacheResult = {
     updated: 0,
@@ -207,7 +209,7 @@ export async function syncCurrentBalanceCacheForRows(
     if (row.event_type === "unblacklist") {
       // Preserve the freeze-ledger snapshot after releases so historical seized/frozen
       // totals do not disappear when the live blacklist status changes later.
-      await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
+      if (!context.reconcilingDebt) await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
       continue;
     }
 
@@ -231,7 +233,7 @@ export async function syncCurrentBalanceCacheForRows(
         consecutiveFailures: 0,
       });
       counters.updated++;
-      await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
+      if (!context.reconcilingDebt) await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
       continue;
     }
 
@@ -267,7 +269,7 @@ export async function syncCurrentBalanceCacheForRows(
     }
 
     const status = await persistCurrentBalanceResult(db, config, row.address, amount, now, assetPriceUsd, source);
-    if (status === "updated") await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
+    if (!context.reconcilingDebt && status === "updated") await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
     counters[status]++;
   }
   if (!counters.budgetExhausted && counters.failed === 0 && latestRows.length > 0

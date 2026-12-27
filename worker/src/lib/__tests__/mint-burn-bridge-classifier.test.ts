@@ -47,7 +47,7 @@ describe("receipt-bound bridge classification", () => {
         const pool = det.protocol === "layerzero-oft" ? det.knownBridgeContractAddresses[0] : det.knownBridgePoolAddresses[0];
         for (const direction of ["mint", "burn"] as const) {
           const r = mkRow({ direction, counterparty: pool });
-          classifyRows([r], det, new Map([[r.tx_hash, { to: pool, inputSelector: "0xc7c7f5b3", logTopics: Object.values(T), logAddresses: [pool], receiptLogs: [] }]]));
+          classifyRows([r], det, new Map([[r.tx_hash, { to: pool, receiptLogs: [] }]]));
           expect([r.flow_type, r.bridge_review_reason, r.burn_type], cfg.stablecoinId).toEqual(["standard", "known-bridge-pool-without-bridge-signal", "review_required"]);
           classifyRows([r], det, new Map([[r.tx_hash, null]]));
           expect(r.bridge_review_reason).toBe("tx-context-unavailable");
@@ -185,7 +185,7 @@ describe("multi-chain helpers, Wormhole NTT and composite detection", () => {
   const sendData = encodeAbiParameters(parseAbiParameters("uint16,(bytes32,bytes32,bytes,bytes)"), [30, [pad(mgr), pad(rcpt), "0x1234", "0x"]]);
   const ntt: MintBurnWormholeNttBridgeDetectionConfig = { protocol: "wormhole-ntt", tokenAddress: tok, nttManagerAddress: mgr, transceiverAddresses: [xcvr], knownBridgePoolAddresses: [mgr] };
   const lg = (address: string, topics: string[], data: string, logIndex: string) => ({ address, topics, data, logIndex });
-  const ctx = (receiptLogs: ReturnType<typeof lg>[]) => ({ to: mgr, inputSelector: "0x", logTopics: [], logAddresses: [], receiptLogs });
+  const ctx = (receiptLogs: ReturnType<typeof lg>[]) => ({ to: mgr, receiptLogs });
 
   it("parameterizes helpers, classifies Wormhole NTT, and handles composite bridgeDetection[]", () => {
     for (const c of ["ethereum", "arbitrum", "base", "optimism", "polygon", "avalanche", "unichain"]) { const cfg = cctpBridgeDetection([], "usdc-circle", c); expect(cfg.deployments.map((d) => d.version)).toEqual([1, 2]); validateDet(cfg); }

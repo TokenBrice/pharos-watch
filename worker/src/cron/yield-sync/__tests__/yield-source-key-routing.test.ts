@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   SOMNIALEND_RESERVE,
+  type SupplementalSourceFamilyKey,
   REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
@@ -26,7 +27,8 @@ const sourceRow = (sourceKey: string, venueProtocol: string) => ({ sourceKey, ve
 describe("yield source-key routing table", () => {
   it("derives ordered family membership, required caches and routes from one registry", () => {
     expect(REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS).toEqual(SUPPLEMENTAL_SOURCE_FAMILY_KEYS);
-    for (const family of SUPPLEMENTAL_SOURCE_FAMILY_KEYS) {
+    expect(REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS).not.toContain("roycoDawn");
+    for (const family of Object.keys(SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY) as SupplementalSourceFamilyKey[]) {
       const entry = SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY[family];
       expect(getSupplementalFamilyStaleThresholdSec(family)).toBe(
         family === "pendle" ? 48 * 3600 : family === "morpho" ? 8 * 3600 : 6 * 3600,

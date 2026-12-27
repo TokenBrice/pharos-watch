@@ -34,7 +34,7 @@ import {
   detectTelegramFreezeJobs,
   type FreezeJobDetection,
 } from "../jobs/freeze-job";
-import { fanOutPlanningTelegramJobs } from "../jobs/run-jobs";
+import { fanOutPlanningTelegramJobs, type TelegramFanoutResult } from "../jobs/run-jobs";
 import { sweepTelegramJobs } from "../../../telegram/delivery/job-sweep";
 import { runTelegramRollupStep, type TelegramRollupStepResult } from "../rollup/rollup-step";
 import { loadRetractedFreezeAlertIds } from "../freeze/telegram-alert-freeze";
@@ -120,6 +120,7 @@ export async function dispatchTelegramAlerts(
     state: "idle",
     observed: 0,
     jobsCreated: 0,
+    jobIds: [],
     skippedNoAudience: 0,
     belowRealtimeThreshold: [],
     droppedUnparsed: 0,
@@ -179,9 +180,11 @@ export async function dispatchTelegramAlerts(
   // held (fail closed) this run while every other kind still drains.
   const retractedFreeze = await isolate("freeze-retraction", null, () => cancelRetractedFreezeDeliveries(db, nowSec, planning));
   const holdKinds = retractedFreeze == null ? FREEZE_DELIVERY_KINDS : [];
-  const fanout = await isolate("fanout", {
+  const fanout = await isolate<TelegramFanoutResult>("fanout", {
     pages: 0,
     deliveriesPlanned: 0,
+    pending: 0,
+    byJob: new Map(),
     suppressedDuplicate: 0,
     jobsReady: 0,
     jobsFailedClosed: 0,
@@ -249,7 +252,7 @@ export async function dispatchTelegramAlerts(
 
   const sent = drain?.sent ?? 0;
   const attempted = drain?.attempted ?? 0;
-  if (attempted > 0) {
+  if (attempted > 0 && drain?.stoppedReason !== "auth-error") {
     await recordOutcome(
       db,
       CIRCUIT_SOURCE.TELEGRAM_API,
@@ -280,7 +283,7 @@ export async function dispatchTelegramAlerts(
     sourcesLoaded: source != null,
     chatsWithActiveSnooze: source?.sourceData.chatsWithActiveSnooze,
     eventOverrides: { ...eventOverrides, freeze: freeze.observed },
-    pendingLifecycle: { drainResult, expiredCount: sweep.expired, pendingEnqueued: fanout.deliveriesPlanned },
+    pendingLifecycle: { drainResult, expiredCount: sweep.expired, pendingEnqueued: fanout.pending },
     // The queue is read once, after the drain: there is no observed "before".
     capacity: { before: null, after: capacityAfter },
     reserve: source ? {
@@ -302,21 +305,25 @@ export async function dispatchTelegramAlerts(
       cappedAtLimit: fanout.jobsFailedClosed > 0 || drain?.stoppedReason === "deadline",
     },
   });
-  // Zero-send watchdog evidence: work this run actually made deliverable.
-  const deliverablePlanned = Math.max(0, fanout.deliveriesPlanned - fanout.suppressedDuplicate);
-  result.freezeTargetCount = deliverablePlanned;
+  // Only newly inserted rows from this detection can establish zero-send workload.
+  for (const jobId of freeze.jobIds) {
+    const job = fanout.byJob.get(jobId);
+    if (job?.kind === "freeze") result.freezeTargetCount += job.pending;
+  }
+  const current = alertJobId == null ? undefined : fanout.byJob.get(alertJobId);
+  const alert = current?.kind === "alert" ? current : undefined;
   result.authoritativePlanning = {
-    ...result.authoritativePlanning,
     sourceEventId: alertJobId,
     sourceEventFamilies: alertFamilies,
-    plannedTargetCount: deliverablePlanned,
-    duplicateSuppressedTargetCount: fanout.suppressedDuplicate,
-    handoffEnqueuedCount: fanout.deliveriesPlanned,
-    handoffPageCount: fanout.pages,
+    plannedTargetCount: alert?.pending ?? 0,
+    duplicateSuppressedTargetCount: alert?.duplicates ?? 0,
+    handoffEnqueuedCount: alert?.pending ?? 0,
+    handoffPageCount: alert?.pages ?? 0,
   };
   // R4: every incomplete stage names itself, in stage order. A thrown roll-up
   // hook names only itself, never fabricated sub-step outcomes.
   const reasons: string[] = [];
+  if (drain?.stoppedReason === "auth-error") reasons.push("telegram-auth-error");
   if (planningErrors.length > 0) reasons.push("telegram-planning-failed");
   if (fanout.jobsFailedClosed > 0) reasons.push("fanout-page-failed");
   if (rollupStepFailed) reasons.push("telegram-rollup-step-failed");

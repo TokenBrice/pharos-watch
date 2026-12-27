@@ -123,8 +123,8 @@ const cronMocks = vi.hoisted(() => ({
     renewFailures: 0,
     leaseLost: false,
     leaseTtlSec: 360,
-    leaseHeartbeatSec: 120,
-    leaseMaxRenewFailures: 2,
+    leaseHeartbeatSec: _opts?.heartbeatSec ?? 60,
+    leaseMaxRenewFailures: _opts?.maxRenewFailures ?? 2,
     leaseRenewAttempts: 0,
     leaseRenewSuccesses: 0,
     leaseRenewFailuresTotal: 0,
@@ -410,6 +410,15 @@ describe("worker.scheduled", () => {
   afterEach(() => vi.restoreAllMocks());
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("rejects a foreign Heavy batch before reading the catalog", async () => {
+    const env = { ...makeScheduledEnv(), SAFETY_CAPTURE_ARCHIVE: makeCaptureArchiveBucket() };
+    const get = vi.spyOn(env.SAFETY_CAPTURE_ARCHIVE, "get");
+    const ackAll = vi.fn();
+    await heavyWorker.queue({ queue: "foreign", messages: [], ackAll } as unknown as MessageBatch<unknown>, env, makeExecutionContext().ctx);
+    expect(ackAll).toHaveBeenCalledOnce();
+    expect(get).not.toHaveBeenCalled();
   });
 
   it.each([false, true, "reject", "error"])("refreshes after event handoff only for settled tails: %s", async (tail) => {

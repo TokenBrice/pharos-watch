@@ -1,16 +1,16 @@
-import { encodeFunctionData, formatUnits, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
-import type { Address, Hex } from "viem";
+import { encodeFunctionData, formatUnits, keccak256, parseAbi, zeroAddress, zeroHash } from "viem";
+import type { Address } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckVerdict } from "./context";
 import {
+  ERC1967_SLOTS,
+  readSafeCodeState,
   compareEvidence,
   comparePublishedFigure,
   memoizeRead,
-  paginateScenarioSafeModules,
   readScenarioCodeBytes,
   readScenarioCodeHash,
   readScenarioStoredAddress,
   requireScenarioChain,
-  requireScenarioStorageWord,
   scenarioDocumentWatch,
   scenarioRecordedExposureMatch,
   scenarioRecordedFigure,
@@ -19,10 +19,6 @@ import {
   simulateScenarioCall,
 } from "./context";
 
-const implementationSlot: Hex = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const adminSlot: Hex = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
-const guardSlot: Hex = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
-const singletonSlot: Hex = toHex(0n, { size: 32 });
 const probeRecipient: Address = "0x00000000000000000000000000000000000a77ac";
 const probeStranger: Address = "0x000000000000000000000000000000000000dead";
 const bscWhitelistedRecipient: Address = "0xeea8c1f90d6aa43a2b7adfffb9dda655cbdfb921";
@@ -45,11 +41,6 @@ const adminAbi = parseAbi([
   "function owner() view returns (address)",
   "function upgrade(address,address)",
 ]);
-const safeAbi = parseAbi([
-  "function getThreshold() view returns (uint256)",
-  "function getOwners() view returns (address[])",
-  "function getModulesPaginated(address,uint256) view returns (address[],address)",
-]);
 const safeMintAbi = parseAbi([
   "function owner() view returns (address)",
   "function pendingOwner() view returns (address)",
@@ -70,35 +61,11 @@ const evmChains = [
 ] as const;
 type EvmChain = (typeof evmChains)[number];
 
-async function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
-  const { client } = requireScenarioChain(context, chainId);
-  const threshold = await client.readContract({ address: safe, abi: safeAbi, functionName: "getThreshold", blockNumber });
-  if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} reported invalid zero threshold`);
-  const owners = await client.readContract({ address: safe, abi: safeAbi, functionName: "getOwners", blockNumber });
-  if (owners.length === 0) throw new Error(`Safe ${safe} on chain ${chainId} reported empty signer roster`);
-  const guard = await requireScenarioStorageWord(context, chainId, safe, guardSlot, blockNumber);
-  const modules = await paginateScenarioSafeModules(
-    (cursor) => client.readContract({
-      address: safe, abi: safeAbi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber,
-    }),
-    { cycleMessage: `Safe module pagination cycles at ${safe} on chain ${chainId}` },
-  );
-  const singleton = await readScenarioStoredAddress(context, chainId, safe, singletonSlot, blockNumber);
-  const sortedOwners = [...owners].map((address) => address.toLowerCase() as Address).sort();
-  const ownerEntries: { address: string; codeBytes: number }[] = [];
-  for (const address of sortedOwners) {
-    ownerEntries.push({ address, codeBytes: await readScenarioCodeBytes(context, chainId, address, blockNumber) });
-  }
-  return {
-    threshold: threshold.toString(),
-    ownerCount: sortedOwners.length,
-    owners: ownerEntries,
-    modules: modules.sort(),
-    guard,
-    safeCodeHash: await readScenarioCodeHash(context, chainId, safe, blockNumber, keccak256),
-    singleton,
-    singletonCodeHash: await readScenarioCodeHash(context, chainId, singleton, blockNumber, keccak256),
-  };
+function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
+  return readSafeCodeState(context, chainId, safe, blockNumber, {
+    hashHex: keccak256, requireOwners: true,
+    readOwner: async (address) => ({ address, codeBytes: await readScenarioCodeBytes(context, chainId, address, blockNumber) }),
+  });
 }
 
 function readControlPlane(context: ScenarioCheckContext, chain: EvmChain, blockNumber: bigint) {
@@ -106,8 +73,8 @@ function readControlPlane(context: ScenarioCheckContext, chain: EvmChain, blockN
     const { client } = requireScenarioChain(context, chain.chainId);
     const token = scenarioSourceAddress(context.record, chain.tokenSourceId).toLowerCase() as Address;
     const expectedSafe = scenarioSourceAddress(context.record, "owner-safe").toLowerCase() as Address;
-    const implementation = await readScenarioStoredAddress(context, chain.chainId, token, implementationSlot, blockNumber);
-    const proxyAdmin = await readScenarioStoredAddress(context, chain.chainId, token, adminSlot, blockNumber);
+    const implementation = await readScenarioStoredAddress(context, chain.chainId, token, ERC1967_SLOTS.implementation, blockNumber);
+    const proxyAdmin = await readScenarioStoredAddress(context, chain.chainId, token, ERC1967_SLOTS.admin, blockNumber);
     const [tokenOwnerRaw, pendingOwnerRaw, paused, proxyAdminOwnerRaw] = await Promise.all([
       client.readContract({ address: token, abi: tokenAbi, functionName: "owner", blockNumber }),
       client.readContract({ address: token, abi: tokenAbi, functionName: "pendingOwner", blockNumber }),
@@ -140,8 +107,8 @@ function readBscSafeMint(context: ScenarioCheckContext, blockNumber: bigint) {
   return memoizeRead(context, `fdusd:56:${blockNumber}:safemint`, async () => {
     const { client } = requireScenarioChain(context, 56);
     const moduleAddress = scenarioSourceAddress(context.record, "bsc-safemint").toLowerCase() as Address;
-    const implementation = await readScenarioStoredAddress(context, 56, moduleAddress, implementationSlot, blockNumber);
-    const proxyAdmin = await readScenarioStoredAddress(context, 56, moduleAddress, adminSlot, blockNumber);
+    const implementation = await readScenarioStoredAddress(context, 56, moduleAddress, ERC1967_SLOTS.implementation, blockNumber);
+    const proxyAdmin = await readScenarioStoredAddress(context, 56, moduleAddress, ERC1967_SLOTS.admin, blockNumber);
     const [ownerRaw, pendingOwnerRaw, operatorRaw, safeAddrRaw, stableTokenRaw, mintLimit, paused, proxyAdminOwnerRaw] = await Promise.all([
       client.readContract({ address: moduleAddress, abi: safeMintAbi, functionName: "owner", blockNumber }),
       client.readContract({ address: moduleAddress, abi: safeMintAbi, functionName: "pendingOwner", blockNumber }),

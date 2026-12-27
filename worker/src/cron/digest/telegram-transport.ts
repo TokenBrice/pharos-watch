@@ -21,7 +21,7 @@ export function mapTelegramDigestPermittedDelivery(delivery: {
 
 /**
  * Digests share the generic Telegram API circuit with the alert dispatcher
- * (which owns its outcomes): while it is open the edition stays queued in the
+ * and can open it on token rejection. While open the edition stays queued in the
  * outbox instead of crossing the send boundary.
  */
 export async function runTelegramDigestDeliveryWithPermit(params: {
