@@ -81,13 +81,12 @@ function truncateToFit(text: string, maxLen: number): string {
   return (cut > 0 ? text.slice(0, cut) : text.slice(0, maxLen - 1)) + "…";
 }
 
-export function buildTweetText(
+export function renderDigestTweet(
   digestTitle: string,
   digestText: string,
-  _editionNumber?: number | null,
   mapHook?: string | null,
   digestMetadata?: unknown,
-): string {
+) {
   const max = 270;
   const titlePrefix = digestTitle ? `${digestTitle.replace(/\$(?=[A-Za-z])/g, "")}\n\n` : "";
   let text = digestText;
@@ -103,5 +102,6 @@ export function buildTweetText(
   if (fittedText !== tagged) {
     logWorkerEventArgs("lib", "warn", `[twitter] Tweet truncated: ${tagged.length} chars -> ${fittedText.length} chars (limit ${available})`);
   }
-  return truncateToFit(`${titlePrefix}${fittedText}`, max - mapSuffix.length).trimEnd() + mapSuffix;
+  const copy = truncateToFit(`${titlePrefix}${fittedText}`, max - mapSuffix.length).trimEnd();
+  return { text: copy + mapSuffix, modelEnd: copy.length };
 }

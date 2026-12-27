@@ -339,7 +339,7 @@ When initial dispatch sources cannot be loaded, source-event counts, `chatsWithA
 
 - Pending delivery risk: active pending rows exceed 500, oldest pending age is at least 15 minutes, estimated drain time is at least 30 minutes, any row is inside the 15-minute near-TTL window, or unexpired execution-unknown work is at least 15 minutes old. A first breach only records the episode onset; count/age/drain/execution-unknown breaches trigger once sustained for 20 minutes (`telegram:degradation:pending-since`), while a near-TTL breach triggers on a later evaluation without waiting out the sustained window.
 - The canonical V9 safety assessment reports `state != "ok"` for at least two `compute-safety-score-v9` intervals (cache key `telegram:degradation:safety-source-since`). Held-publication outcomes add the bounded hold start, hold age, and up to five reason codes to the incident detail and cron metadata without changing the episode key or sustained threshold.
-- The most recent `dispatch-telegram-alerts` cron run reported `eventsDetected > 0`, `messagesSent == 0`, and admitted recipient work for three consecutive distinct runs (cache key `telegram:degradation:zero-send-streak`). Missing counts stay unknown and preserve the episode, never default to zero. The cached JSON stores both the streak and the last evaluated `cron_runs.id`, so repeated evaluation of one row cannot advance the streak.
+- The most recent `dispatch-telegram-alerts` cron run reported `eventsDetected > 0`, `messagesSent == 0`, and admitted recipient work for three consecutive distinct runs (cache key `telegram:degradation:zero-send-streak`). Only pending inserts for this run’s alert job and detected real-time freeze job IDs establish recipient work. Broadcasts, older jobs, suppressed duplicates and ignored inserts cannot establish it. Missing counts stay unknown and preserve the episode, never default to zero. The cached JSON stores both the streak and the last evaluated `cron_runs.id`, so repeated evaluation of one row cannot advance the streak.
 
 Delivery-risk raises and recoveries use stable identities `backlog`, `near-ttl` and `zero-send`. The watchdog persists ordered transitions in `telegram:degradation:notifications:v1` before operator transport, sends up to three per message with its own 30-minute cooldown, and removes them only after transport acceptance and a saved acknowledgement. Failed sends, missing credentials, cooldown and later detector changes retain pending history; unknown evidence cannot recover a condition. Its safety-source findings stay status-only.
 
@@ -361,10 +361,11 @@ Comms uses `telegramBot.deliverySli` for bounded row-backed outcomes over `teleg
 
 ### Circuit Breaker
 
-The dispatcher is protected by the generic `CIRCUIT_SOURCE.TELEGRAM_API` breaker, persisted in D1's `cache` table under `circuit:telegram-api`; there is no separate per-bot transport circuit or operator delivery pause. Only a sendless batch with attempted transient, ambiguous, or bot-level auth failures counts against transport health. Blocked chats and chat-local permanent rejections alone do not. Claimed rows enter the per-chat queues in priority and creation order.
+The dispatcher is protected by the generic `CIRCUIT_SOURCE.TELEGRAM_API` breaker, persisted in D1's `cache` table under `circuit:telegram-api`; there is no separate per-bot transport circuit or operator delivery pause. Claimed rows enter the per-chat queues in priority and creation order.
 
 - An open circuit skips only the drain's Telegram sends. Detection, job creation, fan-out and the sweep still run, so baselines stay continuous and queued rows wait within their TTL.
-- A run that attempted no send, delivered at least one message, or recorded only blocked chats and chat-local permanent rejections counts as a successful outcome. A run with zero sends whose attempts included any transient, ambiguous, or bot-level auth failure counts as a failure.
+- HTTP 401 or 404 from the Bot API opens the shared circuit immediately, even after a successful send in the same wave. The drain stops sending. Rejected and unsent rows retain their bodies in `retry` within their TTL without spending a retry attempt. Digest editions stay pending at the first unconfirmed chunk. Private broadcast canaries also open the circuit on token rejection.
+- Otherwise a run with sends or only chat-local permanent rejections and blocks counts as successful. Zero sends with a transient or ambiguous attempt counts as a failure. No attempts leave the circuit unchanged.
 
 ## Message Types
 

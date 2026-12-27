@@ -172,6 +172,7 @@ describe("dispatchTelegramAlerts", () => {
       suppressedMethodologyChanges: 0,
     });
     expect(metadata).toMatchObject({ subscribersNotified: 1, messagesSent: 1 });
+    expect(metadata.freezeTargetCount).toBe(0);
     expect(metadata.authoritativePlanning).toMatchObject({
       sourceEventId: expect.stringMatching(/^alert:/),
       sourceEventFamilies: ["dews", "depeg", "safety"],
@@ -1257,10 +1258,13 @@ describe("dispatchTelegramAlerts", () => {
     expect(mockRecordOutcome).not.toHaveBeenCalled();
   });
 
-  it("carries the freeze-outbox observation into the seed-path result", async () => {
+  it("excludes broadcast failures from the observed freeze workload", async () => {
     const now = nowS();
     const harness = createBaseDispatchHarness();
     seedFreezeTapeObservation(harness, now);
+    seedActiveChats(harness, now, "12345");
+    insertJobs(harness, now, ["b:1", "broadcast", '{"scope":"all","messageHtml":"notice"}', "planning"]);
+    scriptTelegramDeliveries(failRes(500, "server_error"));
     const progressUpdates: CronProgressUpdate[] = [];
     const reportProgress = vi.fn(async (update: CronProgressUpdate) => {
       progressUpdates.push(update);
@@ -1270,6 +1274,7 @@ describe("dispatchTelegramAlerts", () => {
 
     expect(metadata.snapshotSeeded).toBe(true);
     expect(metadata.eventsDetected.freeze).toBe(1);
+    expect(metadata).toMatchObject({ messagesSent: 0, pendingEnqueued: 1, freezeTargetCount: 0 });
     expect(metadata.noWorkRun).toBe(false);
     expect(metadata.deliveryV2).toMatchObject({ freezeState: "idle", freezeJobsCreated: 0 });
     expect(progressUpdates[progressUpdates.length - 1]).toMatchObject({ stage: "complete" });
@@ -1417,6 +1422,12 @@ describe("dispatchTelegramAlerts", () => {
       seedQueuedDelivery(h, "broadcast", 19);
       scriptTelegramDeliveries(failRes(code, cls));
       const m = JSON.parse((await dispatch(h)).metadata);
+      if (cls === "auth_error") {
+        expect(mockRecordOutcome).toHaveBeenCalledWith(h.db, CIRCUIT_SOURCE.TELEGRAM_API, false, { openImmediately: true });
+        expect(h.sqlite.prepare("SELECT state, body FROM telegram_deliveries").get()).toEqual({ state: "retry", body: "queued notice" });
+        expect(m.pendingDropped).toBe(0);
+        return;
+      }
       expect(mockRecordOutcome).toHaveBeenCalledWith(h.db, CIRCUIT_SOURCE.TELEGRAM_API, healthy);
       expect(h.sqlite.prepare("SELECT state, attempts, reason FROM telegram_deliveries WHERE chat_id = '12345'").get())
         .toEqual({ state: "failed", attempts: 20, reason: code === 429 ? "max_attempts" : cls });

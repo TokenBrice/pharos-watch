@@ -7,7 +7,6 @@ import { TELEGRAM_ALERT_PERSISTENCE } from "@shared/lib/telegram-alert-families"
 import { TELEGRAM_ALERT_TYPES } from "@shared/types/status";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
-  unpackWatchlistDirectState,
   type WatchlistDirectState,
   type WatchlistPresetState,
   type WatchlistState,
@@ -281,18 +280,17 @@ export async function applyWatchlistDirectPatch(
     ensureSubscriber?: { username: string | null };
     expectedPreferenceGeneration: number;
     generationLease: number;
-    directEntriesToUpsert: readonly string[];
+    directEntriesToUpsert: readonly WatchlistDirectState[];
     /** Exact direct-row snooze restoration used only by bounded bulk undo. */
     directSnoozeValues?: readonly { stablecoinId: string; snoozeUntilTs: number | null }[];
     directRemoveIds: readonly string[];
   },
 ): Promise<"applied" | "stale"> {
-  const rows = input.directEntriesToUpsert.map(unpackWatchlistDirectState);
-  const ids = rows.map((row) => row?.stablecoinId ?? "");
+  const directRows = input.directEntriesToUpsert;
+  const ids = directRows.map((row) => row.stablecoinId);
   if (
-    rows.some((row) => row == null)
-    || rows.length + input.directRemoveIds.length === 0
-    || rows.length + input.directRemoveIds.length > 20
+    directRows.length + input.directRemoveIds.length === 0
+    || directRows.length + input.directRemoveIds.length > 20
     || new Set(ids).size !== ids.length
     || new Set(input.directRemoveIds).size !== input.directRemoveIds.length
     || ids.some((id) => !TRACKED_META_BY_ID.has(id))
@@ -300,7 +298,6 @@ export async function applyWatchlistDirectPatch(
   ) {
     throw new Error("Bulk direct watchlist patch failed validation");
   }
-  const directRows = rows as WatchlistDirectState[];
   const snoozeValues = input.directSnoozeValues ?? [];
   if (
     snoozeValues.length > directRows.length

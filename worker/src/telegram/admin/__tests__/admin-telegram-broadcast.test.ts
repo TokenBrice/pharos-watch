@@ -149,29 +149,18 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("rejects a live fanout that cannot retain the non-overridable TTL reserve", async () => {
+  it.each([
+    { total: 1, fleet: 1, active: 10_801, estimate: {} },
+    { total: 30_000, fleet: 29_999, active: 0, estimate: { fanoutRuns: 13, estimatedDrainTimeSec: 5_400 } },
+  ])("enforces TTL reserve for $fleet fleet sends and $active queued rows", async ({ total, fleet, active, estimate }) => {
     const db = mockD1([
-      { match: "FROM telegram_subscribers ORDER BY chat_id", rows: [{ chat_id: "20" }] },
-      capacityRow(10_801),
+      matchRows("FROM telegram_subscribers ORDER BY chat_id", [{ total, fleet, chat_id: "20" }]),
+      capacityRow(active),
       { match: "INSERT INTO admin_action_audit", rows: [], runMeta: { changes: 1 } },
     ]);
     const response = await broadcast(db, { ...liveNotice, acknowledgeBacklogRisk: true }, "token");
     expect(await readJsonResponse(response, 409)).toMatchObject({
-      deliveryEstimate: { hasMaterialTtlReserve: false },
-    });
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("refuses a fleet too large to fan out within the broadcast TTL", async () => {
-    const db = mockD1([
-      matchRows("FROM telegram_subscribers ORDER BY chat_id", Array.from({ length: 30_000 }, (_, index) => ({ chat_id: String(100_000 + index) }))),
-      capacityRow(0),
-      { match: "INSERT INTO admin_action_audit", rows: [], runMeta: { changes: 1 } },
-    ]);
-    const response = await broadcast(db, liveNotice, "token");
-    // 29,999 rows drain in 17 runs (1,800/run) after the first-run wait (fan-out needs 13): 90 min > 45 min TTL.
-    expect(await readJsonResponse(response, 409)).toMatchObject({
-      deliveryEstimate: { fanoutRuns: 13, estimatedDrainTimeSec: 5_400, hasMaterialTtlReserve: false },
+      deliveryEstimate: { ...estimate, hasMaterialTtlReserve: false },
     });
     expect(fetchSpy).not.toHaveBeenCalled();
   });

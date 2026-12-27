@@ -1,5 +1,6 @@
 import { scanEditorialText, type EditorialFinding } from "@shared/lib/editorial-style";
-import { escapeHtml, renderTelegramDigestBody } from "../../telegram/delivery/telegram";
+import type { RenderedTelegramMessage } from "../../telegram/delivery/telegram";
+import type { renderDigestTweet } from "../../lib/twitter-digest-text";
 
 export interface DigestWrapperEditorialFinding {
   ruleId: string;
@@ -14,17 +15,6 @@ const WRAPPER_EXCERPT_LIMIT = 120;
 function maskRange(value: string, start: number, end: number): string {
   if (start < 0 || end <= start) return value;
   return `${value.slice(0, start)}${" ".repeat(end - start)}${value.slice(end)}`;
-}
-
-function maskSegment(value: string, segment: string): string {
-  if (!segment) return value;
-  let masked = value;
-  let at = masked.indexOf(segment);
-  while (at >= 0) {
-    masked = maskRange(masked, at, at + segment.length);
-    at = masked.indexOf(segment, at + segment.length);
-  }
-  return masked;
 }
 
 function hardFindings(
@@ -42,44 +32,25 @@ function hardFindings(
     }));
 }
 
-export function scanTwitterDigestWrapper(params: {
-  rendered: string;
-  title: string;
-  mapHook: string | null;
-}): DigestWrapperEditorialFinding[] {
-  const titlePrefixLength = params.title ? params.title.length + 2 : 0;
-  const mapSuffixLength = params.mapHook ? params.mapHook.length + 2 : 0;
-  let wrapperOnly = maskRange(params.rendered, 0, params.title.length);
-  wrapperOnly = maskRange(
-    wrapperOnly,
-    titlePrefixLength,
-    Math.max(titlePrefixLength, wrapperOnly.length - mapSuffixLength),
-  );
+export function scanTwitterDigestWrapper(tweet: ReturnType<typeof renderDigestTweet>): DigestWrapperEditorialFinding[] {
   return hardFindings(
-    scanEditorialText(wrapperOnly, { register: "delivery-wrapper", field: "twitter" }),
+    scanEditorialText(tweet.text.slice(tweet.modelEnd), { register: "delivery-wrapper", field: "twitter" }),
     "twitter",
   );
 }
 
-export function scanTelegramDigestWrapper(params: {
-  rendered: string;
-  modelTitle: string;
-  modelExtended: string;
-  cemeteryAppendixHtml: string | null;
-}): DigestWrapperEditorialFinding[] {
-  let wrapperOnly = maskSegment(params.rendered, escapeHtml(params.modelTitle));
-  const modelBody = renderTelegramDigestBody(params.modelExtended);
-  wrapperOnly = maskSegment(wrapperOnly, modelBody.bodyHtml);
-  wrapperOnly = maskSegment(wrapperOnly, modelBody.standingHtml);
-
-  const cemeteryAppendix = params.cemeteryAppendixHtml ?? "";
-  const ordinaryWrapper = maskSegment(wrapperOnly, cemeteryAppendix);
-  const findings = scanEditorialText(ordinaryWrapper, {
-    register: "delivery-wrapper",
-    field: "telegram",
-  });
-  if (cemeteryAppendix) {
-    findings.push(...scanEditorialText(cemeteryAppendix, {
+export function scanTelegramDigestWrapper(
+  message: RenderedTelegramMessage,
+  caption?: string,
+): DigestWrapperEditorialFinding[] {
+  const { html, modelSpans, cemeterySpan } = message;
+  let wrapper = html;
+  for (const { start, end } of modelSpans) wrapper = maskRange(wrapper, start, end);
+  if (cemeterySpan) wrapper = maskRange(wrapper, cemeterySpan.start, cemeterySpan.end);
+  if (caption) wrapper += `\n\n${caption}`;
+  const findings = scanEditorialText(wrapper, { register: "delivery-wrapper", field: "telegram" });
+  if (cemeterySpan) {
+    findings.push(...scanEditorialText(html.slice(cemeterySpan.start, cemeterySpan.end), {
       register: "delivery-wrapper",
       field: "telegram",
       exemptions: ["literal-cemetery"],

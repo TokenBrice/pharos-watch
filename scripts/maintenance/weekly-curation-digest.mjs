@@ -253,10 +253,22 @@ export function readQueueGeneration(path = CANDIDATES_SNAPSHOT_FILE) {
   }
   const generatedAtMs = typeof snapshot?.generatedAt === "string" ? Date.parse(snapshot.generatedAt) : Number.NaN;
   if (!Number.isFinite(generatedAtMs)) return { generatedAt: null, reason: "snapshot generatedAt missing or invalid" };
+  // Older replays stamped the time of the merge. Bound freshness by the
+  // latest actual window for each contributing source.
+  if (snapshot.coverage != null && !Array.isArray(snapshot.coverage)) return { generatedAt: null, reason: "invalid coverage" };
+  const latest = new Map();
+  for (const window of snapshot.coverage ?? []) {
+    const until = typeof window?.until === "string" ? Date.parse(window.until) : NaN;
+    if (!Number.isFinite(until) || until > generatedAtMs || typeof window.source !== "string" || !window.source) {
+      return { generatedAt: null, reason: "invalid collection window" };
+    }
+    latest.set(window.source, Math.max(latest.get(window.source) ?? -Infinity, until));
+  }
   const collection = snapshot.collection;
   return {
     generatedAt: snapshot.generatedAt,
     generatedAtMs,
+    collectedAtMs: Math.min(generatedAtMs, ...latest.values()),
     collection: collection?.status === "complete" || collection?.status === "degraded" ? collection.status : "unknown",
     unresolvedWindows: Array.isArray(collection?.unresolvedGaps) ? collection.unresolvedGaps.length : null,
     missingSources: Array.isArray(collection?.missingSources) ? collection.missingSources.length : null,
@@ -300,13 +312,15 @@ export function analyzeAnnotationQueue(queueText, curatedTimestamps, generation,
   // A queue is OK only when its generation is fresh and every source window
   // was collected; otherwise its counts describe an unverified generation.
   const problems = [];
-  const ageDays = generation.generatedAt ? Math.floor((nowMs - generation.generatedAtMs) / DAY_MS) : null;
+  const collectedAt = generation.collectedAtMs ?? generation.generatedAtMs;
+  const stamp = collectedAt === generation.generatedAtMs ? generation.generatedAt : new Date(collectedAt).toISOString();
+  const ageDays = generation.generatedAt ? Math.floor((nowMs - collectedAt) / DAY_MS) : null;
   if (!generation.generatedAt) {
     problems.push({ label: "UNKNOWN", detail: `generation unverifiable (${generation.reason})` });
   } else if (generation.generatedAtMs > nowMs) {
     problems.push({ label: "INVALID", detail: `generation ${generation.generatedAt} is in the future` });
-  } else if (nowMs - generation.generatedAtMs > QUEUE_FRESHNESS_BUDGET_DAYS * DAY_MS) {
-    problems.push({ label: "STALE", detail: `generation ${generation.generatedAt} is ${ageDays}d old (>${QUEUE_FRESHNESS_BUDGET_DAYS}d budget)` });
+  } else if (nowMs - collectedAt > QUEUE_FRESHNESS_BUDGET_DAYS * DAY_MS) {
+    problems.push({ label: "STALE", detail: `generation ${stamp} is ${ageDays}d old (>${QUEUE_FRESHNESS_BUDGET_DAYS}d budget)` });
   }
   if (generation.generatedAt && generation.collection === "degraded") {
     problems.push({
@@ -320,7 +334,7 @@ export function analyzeAnnotationQueue(queueText, curatedTimestamps, generation,
 
   return {
     queuePresent: queueText.length > 0,
-    generatedAt: generation.generatedAt,
+    generatedAt: stamp,
     ageDays,
     collection: generation.collection ?? "unknown",
     problems,

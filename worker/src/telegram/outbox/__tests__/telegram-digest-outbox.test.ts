@@ -23,7 +23,7 @@ import {
   enqueueTelegramDigestEdition,
 } from "../digest-outbox";
 import { checkDigestSafetyContextForDelivery } from "../../../lib/digest-safety-context";
-import { sendToChat } from "../../delivery/telegram";
+import { buildTelegramMessage, sendToChat, type DigestTelegramDetails } from "../../delivery/telegram";
 import { prepareTelegramDigestAppendices, queuePendingTrackedStablecoinAdditions } from "../../digest/digest-appendices";
 
 interface StoredEdition {
@@ -70,18 +70,20 @@ function loadEdition(sqlite: DatabaseSync, editionKey = "daily:2026-07-10"): Sto
 
 async function enqueueDaily(
   db: D1Database,
-  overrides: Partial<Parameters<typeof enqueueTelegramDigestEdition>[1]> = {},
+  overrides: Partial<Parameters<typeof enqueueTelegramDigestEdition>[1]> & {
+    title?: string; extended?: string; editionNumber?: number; appendixHtml?: string | null; details?: DigestTelegramDetails;
+  } = {},
 ) {
+  const { title = "Daily Signal", extended = "PSI held steady while USDC remained near peg.",
+    editionNumber, appendixHtml, details, ...options } = overrides;
   return enqueueTelegramDigestEdition(db, {
     editionKey: "daily:2026-07-10",
     digestKind: "daily",
     digestGeneratedAt: 1_783_660_800,
     targetChatId: creds.chatId,
-    title: "Daily Signal",
-    extended: "PSI held steady while USDC remained near peg.",
-    date: "2026-07-10",
+    message: buildTelegramMessage(title, extended, "2026-07-10", editionNumber, appendixHtml, details),
     safetyContext,
-    ...overrides,
+    ...options,
   });
 }
 
@@ -109,9 +111,7 @@ async function enqueueWeeklyWithActions(db: D1Database, sqlite: DatabaseSync) {
     digestKind: "weekly",
     digestGeneratedAt: generatedAt,
     targetChatId: creds.chatId,
-    title: "Weekly Recap",
-    extended: "The exact weekly payload.",
-    date: "2026-07-10-weekly",
+    message: buildTelegramMessage("Weekly Recap", "The exact weekly payload.", "2026-07-10-weekly"),
     safetyContext,
     successActions,
   });
@@ -327,6 +327,16 @@ describe("Telegram digest outbox", () => {
     });
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(successActions[0]!.key))
       .toMatchObject({ value: "edition-42" });
+  });
+
+  it("stops on token rejection and retains both editions", async () => {
+    const { sqlite, db } = fixtures.open();
+    await enqueueDaily(db);
+    await enqueueWeeklyWithActions(db, sqlite);
+    mockFetch([{ match: () => true, outcomes: [{ status: 401, body: {} }] }]);
+    expect(await drainTelegramDigestOutbox(db, creds)).toMatchObject({ attempted: 1, pending: 1, skipped: 1 });
+    expect(loadEdition(sqlite)).toMatchObject({ state: "pending", attempts: 0, last_error_class: "auth_error" });
+    expect(await drainTelegramDigestOutbox(db, creds)).toMatchObject({ attempted: 0, skipped: 1 });
   });
 
   it("honors Telegram retry_after and retries the identical stored payload", async () => {

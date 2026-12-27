@@ -1207,7 +1207,7 @@ describe("daily digest generation", () => {
 
   function expectTweetImage(image: unknown) {
     expect(postTw).toHaveBeenCalledWith(
-      expect.any(String), expect.any(String), expect.any(Object), expect.any(Number), image, null, expect.any(Object), undefined,
+      expect.any(String), expect.any(Object), image, undefined,
     );
   }
 
@@ -1422,7 +1422,7 @@ describe("daily digest generation", () => {
       expectModelCalls(2);
       expect(insBinds(repDb)?.[4]).toBe(cleanExt);
       expect(bindJson(repDb, 5)).not.toMatchObject({ qualityGate: "blocked" });
-      expectEnqueued(repDb, { extended: cleanExt }); expectOnce(delTg);
+      expectEnqueued(repDb, { message: expect.objectContaining({ extended: cleanExt }) }); expectOnce(delTg);
     });
 
     it("keeps persistence when collectors, wrappers, or social channels degrade", async () => {
@@ -1544,7 +1544,7 @@ describe("daily digest generation", () => {
 
     it("keeps Telegram's immutable edition and retryable states durable", async () => {
       await invoke(scen.db, false, null, TG);
-      expectEnqueued(scen.db, { editionKey: EDITION, digestKind: "daily", targetChatId: "tg-chat", title: "Calm Drift", extended: OK_EXT, editionNumber: 1 });
+      expectEnqueued(scen.db, { editionKey: EDITION, digestKind: "daily", targetChatId: "tg-chat", message: expect.objectContaining({ title: "Calm Drift", extended: OK_EXT, html: expect.stringContaining("Daily #1") }) });
       vi.clearAllMocks();
       pendingDelivery("rate_limit", 45);
       expect((await invoke()).metadata).toContain("telegram: queued: pending");
@@ -1580,7 +1580,7 @@ describe("daily digest generation", () => {
     it("resumes a retryable X ledger and leaves the sent Telegram edition alone", async () => {
       const db = mkResDb([outbox({ state: "sent" }), first("SELECT value FROM cache WHERE key = ?", { value: js({ schemaVersion: 1, state: "failed", attempts: 1, createdAt: 1, updatedAt: 1 }) }), { match: "INSERT OR IGNORE INTO cache", rows: [] }, { match: "UPDATE cache SET value = ?", rows: [] }], { generated_at: 1_772_798_400, digest_text: "Stored digest body.", digest_title: "Stored Title", digest_extended: "Stored extended body.", digest_meta: js({ leadSignalId: "depeg:usdt-tether:active", lead: "depeg", coins: ["USDT"] }), input_data: js({ safetyContext: { status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null, reason: "omitted" } }) });
       expect(await resDigest(db, CREDS, TG, validMap())).toMatchObject({ kind: "resumed", tweetStatus: "ok", telegramStatus: "outbox-sent", deliveryComplete: true });
-      expect(postTw).toHaveBeenCalledWith("Stored Title", "Stored digest body.", expect.any(Object), 187, expect.any(String), null, expect.any(Object), undefined);
+      expect(postTw).toHaveBeenCalledWith("Stored Title\n\nStored digest body.", expect.any(Object), expect.any(String), undefined);
       expectIdle(prepApp); expectIdle(enqTg);
       expect(await resDigest(mockD1([storedDigest(null)]), CREDS, null, validMap())).toEqual({ kind: "no-publishable-digest" });
     });
@@ -1613,7 +1613,7 @@ describe("daily digest generation", () => {
       const db = mkResDb([outbox(null)], { generated_at: nowS(), digest_text: "Stored", input_data: js({ safetyContext: BASE_SAFE }) });
       vm(prepApp).mockRejectedValueOnce(new Error("appendix store down"));
       expect(await resDigest(db, null, TG, null)).toMatchObject({ telegramStatus: "ok" });
-      expectEnqueued(db, { appendixHtml: null, successActions: [] });
+      expectEnqueued(db, { message: expect.objectContaining({ appendixStart: undefined }), successActions: [] });
       expect(await resDigest(db, null, null, null, undefined, undefined, { twitterMissing: ["TWITTER_API_KEY"], telegramMissing: ["TELEGRAM_BOT_TOKEN"] })).toMatchObject({ tweetStatus: "skipped: no-creds", telegramStatus: "skipped: no-creds", deliveryComplete: false });
     });
   });

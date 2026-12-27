@@ -36,6 +36,8 @@ const OPEN_PLANNING_JOB_SQL = `SELECT ${PLANNING_JOB_COLUMNS} FROM (
 export interface TelegramFanoutResult {
   pages: number;
   deliveriesPlanned: number;
+  pending: number;
+  byJob: Map<string, { kind: TelegramJobRow["kind"]; pending: number; duplicates: number; pages: number }>;
   suppressedDuplicate: number;
   jobsReady: number;
   jobsFailedClosed: number;
@@ -81,6 +83,8 @@ export async function fanOutPlanningTelegramJobs(
   const result: TelegramFanoutResult = {
     pages: 0,
     deliveriesPlanned: 0,
+    pending: 0,
+    byJob: new Map(),
     suppressedDuplicate: 0,
     jobsReady: 0,
     jobsFailedClosed: 0,
@@ -131,6 +135,8 @@ export async function fanOutPlanningTelegramJobs(
         ).bind(nowSec, job.job_id));
         continue;
       }
+      const counts = { kind: job.kind, pending: 0, duplicates: 0, pages: 0 };
+      result.byJob.set(job.job_id, counts);
       let cursor = job.cursor;
       let plannedCount = Number(job.planned_count);
       const failClosed = async (error: unknown) => {
@@ -220,10 +226,17 @@ export async function fanOutPlanningTelegramJobs(
             plannedCount += capped.admitted.length;
             result.cappedRows += slice.length - capped.admitted.length;
             result.deliveriesPlanned += capped.admitted.length;
+            if (last) counts.pages += 1;
             // Insert statements return the state of each row actually written.
             for (const insert of results.slice(0, inserts.length)) {
               for (const row of (insert.results ?? []) as Array<{ state?: string }>) {
-                if (row.state === "suppressed_duplicate") result.suppressedDuplicate += 1;
+                if (row.state === "suppressed_duplicate") {
+                  result.suppressedDuplicate += 1;
+                  counts.duplicates += 1;
+                } else if (row.state === "pending") {
+                  result.pending += 1;
+                  counts.pending += 1;
+                }
               }
             }
             cursor = sliceCursor;

@@ -4,9 +4,6 @@ import { logWorkerEventArgs } from "./structured-log";
 import { readResponseTextBoundedWithSignal } from "./response-body";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { fetchDigestMapPng } from "./digest-safety-map";
-import { buildTweetText } from "./twitter-digest-text";
-
-export { buildTweetText } from "./twitter-digest-text";
 
 export interface TwitterCreds {
   apiKey: string;
@@ -175,7 +172,7 @@ async function uploadTweetImage(imageUrl: string, creds: TwitterCreds, signal?: 
 }
 
 /**
- * Build tweet text from digest and post it.
+ * Post the exact digest text admitted by the wrapper gate.
  * The caller is responsible for catching errors.
  *
  * A mapped edition is all-or-nothing: when `imageUrl` is set, a media upload
@@ -183,13 +180,9 @@ async function uploadTweetImage(imageUrl: string, creds: TwitterCreds, signal?: 
  * text-only post — the digest delivery contract requires the Safety Score map.
  */
 export async function postDigestTweet(
-  digestTitle: string,
-  digestText: string,
+  tweetText: string,
   creds: TwitterCreds,
-  editionNumber?: number | null,
   imageUrl?: string | null,
-  mapHook?: string | null,
-  digestMetadata?: unknown,
   signal?: AbortSignal,
 ): Promise<{ tweetId: string; mediaAttached: boolean }> {
   let mediaId: string | undefined;
@@ -213,13 +206,6 @@ export async function postDigestTweet(
       }
     }
   }
-  const tweetText = buildTweetText(
-    digestTitle,
-    digestText,
-    editionNumber,
-    mediaId ? mapHook : null,
-    digestMetadata,
-  );
   const tweetId = await postTweet(tweetText, creds, signal, mediaId);
   logWorkerEventArgs("lib", "info", `[twitter] Posted digest tweet (${tweetText.length} chars${mediaId ? ", safety map attached" : ""})`);
   return { tweetId, mediaAttached: Boolean(mediaId) };

@@ -1845,16 +1845,6 @@
           ]
         }
       },
-      "worker/src/telegram/delivery/broadcast-targets.ts": {
-        "safety": {
-          "count": 1,
-          "kind": "safety",
-          "reason": "`sql` is one of the fixed scope queries above; page bounds are bound.",
-          "fingerprints": [
-            "e1a65f858c6eec9b03cdefdb"
-          ]
-        }
-      },
       "worker/src/telegram/delivery/delivery-sli.ts": {
         "safety": {
           "count": 1,

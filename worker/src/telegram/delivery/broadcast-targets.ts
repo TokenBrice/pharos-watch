@@ -7,11 +7,7 @@ import type { TelegramBroadcastScope } from "@shared/lib/telegram-broadcast-cont
 import { splitMessage } from "../common/alerts-formatting";
 import type { TelegramDeliveryInput } from "./jobs";
 
-export async function loadBroadcastTargetChatIds(
-  db: D1Database,
-  scope: TelegramBroadcastScope,
-  page?: { afterChatId: string | null; limit: number },
-): Promise<string[]> {
+function broadcastTargetsSql(scope: TelegramBroadcastScope): string {
   const globalPredicate = Object.values(TELEGRAM_ALERT_PERSISTENCE)
     .map((spec) => `s.${spec.globalColumn} = 1`)
     .join(" OR ");
@@ -19,7 +15,7 @@ export async function loadBroadcastTargetChatIds(
     .map((spec) => `${spec.globalColumn} = 1`)
     .join(" OR ");
 
-  const sql = scope === "global-subscribers"
+  return scope === "global-subscribers"
     ? `SELECT chat_id FROM telegram_subscribers
         WHERE ${globalSubscriberPredicate}
         ORDER BY chat_id`
@@ -39,12 +35,29 @@ export async function loadBroadcastTargetChatIds(
              )
           ORDER BY s.chat_id`
       : `SELECT chat_id FROM telegram_subscribers ORDER BY chat_id`;
-  // SAFETY: `sql` is one of the fixed scope queries above; page bounds are bound.
-  const rows = page
-    ? await db.prepare(`SELECT chat_id FROM (${sql}) WHERE chat_id > ? ORDER BY chat_id LIMIT ?`)
-      .bind(page.afterChatId ?? "", page.limit + 1).all<{ chat_id: string }>()
-    : await db.prepare(sql).all<{ chat_id: string }>();
-  return (rows.results ?? []).map((row) => row.chat_id);
+}
+
+/** Count the whole audience, returning only a bounded ordered sample to the Worker. */
+export async function summarizeBroadcastTargets(
+  db: D1Database,
+  scope: TelegramBroadcastScope,
+  canaryChatId: string | null,
+  sampleSize: number,
+) {
+  const { results } = await db.prepare(`
+    WITH targets AS (${broadcastTargetsSql(scope)}),
+    counts AS (SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE chat_id IS NOT ?) AS fleet FROM targets)
+    SELECT total, fleet, chat_id FROM counts
+      LEFT JOIN (SELECT chat_id FROM targets ORDER BY chat_id LIMIT ?) ON TRUE
+     ORDER BY chat_id
+  `).bind(canaryChatId, sampleSize).all<{ total: number; fleet: number; chat_id: string | null }>();
+  const counts = results[0];
+  if (!counts) throw new Error("Broadcast target counts unavailable");
+  return {
+    total: counts.total,
+    fleet: counts.fleet,
+    sample: results.flatMap(({ chat_id }) => chat_id == null ? [] : [chat_id]),
+  };
 }
 
 export interface TelegramBroadcastJobPayload {
@@ -66,10 +79,10 @@ export async function buildBroadcastJobPage(ctx: {
   limit: number;
 }): Promise<{ deliveries: TelegramDeliveryInput[]; nextCursor: string | null }> {
   // One extra row tells whether another page follows.
-  const after = await loadBroadcastTargetChatIds(ctx.db, ctx.payload.scope, {
-    afterChatId: ctx.cursor,
-    limit: ctx.limit,
-  });
+  const rows = await ctx.db.prepare(`SELECT chat_id FROM (${broadcastTargetsSql(ctx.payload.scope)})
+    WHERE chat_id > ? ORDER BY chat_id LIMIT ?`)
+    .bind(ctx.cursor ?? "", ctx.limit + 1).all<{ chat_id: string }>();
+  const after = rows.results.map((row) => row.chat_id);
   const page = after.slice(0, ctx.limit);
   const chunks = splitMessage(ctx.payload.messageHtml);
   const deliveries = page
