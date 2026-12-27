@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { formatDegradedInputs } from "@shared/lib/digest-data-notes";
 import { matchFirst, matchRows, mockD1, mockD1Strict, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -907,6 +908,7 @@ describe("generateWeeklyRecap", () => {
       const input = JSON.parse(String(weekly().input_data));
       expect(input.dailyDigests).toHaveLength(arrives ? 6 : 5);
       const gap = "weekly-daily-edition-missing:2026-03-30";
+      expect(formatDegradedInputs([gap, gap])).toEqual(["Monday daily edition unavailable (2026-03-30)"]);
       expect(input.degradedSources?.includes(gap) ?? false).toBe(!arrives);
       expect(prompt.includes(gap)).toBe(!arrives);
     }));

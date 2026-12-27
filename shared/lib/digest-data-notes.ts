@@ -50,6 +50,9 @@ const DEGRADED_INPUT_LABELS: readonly (readonly [prefix: string, label: string])
 
 /** Degraded input codes as distinct reader labels, in stored order. */
 export function formatDegradedInputs(codes: readonly string[]): string[] {
-  return [...new Set(codes.map((code) =>
-    DEGRADED_INPUT_LABELS.find(([prefix]) => code.startsWith(prefix))?.[1] ?? code.replace(/[-:_]+/g, " ")))];
+  return [...new Set(codes.map((code) => {
+    const missingMonday = /^weekly-daily-edition-missing:(\d{4}-\d{2}-\d{2})$/.exec(code);
+    if (missingMonday) return `Monday daily edition unavailable (${missingMonday[1]})`;
+    return DEGRADED_INPUT_LABELS.find(([prefix]) => code.startsWith(prefix))?.[1] ?? code.replace(/[-:_]+/g, " ");
+  }))];
 }

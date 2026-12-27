@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
-import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
+import { recordOutcome, recordOutcomeSafe, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { executeAtomicBatch } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
@@ -1132,6 +1132,8 @@ export async function deliverTelegramDigestEdition(
     const completedAt = Math.floor(Date.now() / 1000);
     if (result.ok) {
       await advanceAcceptedChunk(db, claim, chunkIndex, completedAt);
+      // One accepted request proves recovery, even if a later chunk must retry.
+      if (chunksSent === 0) await recordOutcomeSafe(db, CIRCUIT_SOURCE.TELEGRAM_API, true);
       chunksSent++;
       continue;
     }
@@ -1165,6 +1167,7 @@ export async function deliverTelegramDigestEdition(
       return transitionFailedDigestSend(db, claim, completedAt, photoResult, chunksSent, claim.row.next_chunk_index);
     }
     await advanceAcceptedMedia(db, claim, completedAt);
+    if (chunksSent === 0) await recordOutcomeSafe(db, CIRCUIT_SOURCE.TELEGRAM_API, true);
   }
 
   const completedAt = Math.floor(Date.now() / 1000);

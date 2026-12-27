@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/ops-limits";
 
 vi.mock("../../../lib/digest-safety-context", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../lib/digest-safety-context")>();
@@ -385,6 +386,11 @@ describe("Telegram digest outbox", () => {
     expect(summary).toMatchObject({ due: 1, attempted: 0, sent: 0, skipped: 1 });
     expect(loadEdition(sqlite)).toMatchObject({ state: "pending", attempts: 0 });
     expect(fetchMock).not.toHaveBeenCalled();
+    vi.setSystemTime((nowSec + CIRCUIT_PROBE_INTERVAL_SEC) * 1000);
+    mockFetch([{ match: () => true, body: { ok: true } }]);
+    expect((await drainTelegramDigestOutbox(db, creds)).sent).toBe(1);
+    expect(sqlite.prepare("SELECT json_extract(value, '$.state') AS state FROM cache WHERE key='circuit:telegram-api'").get())
+      .toEqual({ state: "closed" });
   });
 
   it("resumes a split appendix from the first unconfirmed chunk without replaying accepted chunks", async () => {

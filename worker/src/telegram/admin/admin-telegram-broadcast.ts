@@ -31,7 +31,7 @@ import {
   TelegramBroadcastRequestSchema,
   type TelegramBroadcastRequest,
 } from "@shared/lib/telegram-broadcast-contract";
-import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
+import { recordOutcome, recordOutcomeSafe, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { sha256Hex } from "../../lib/hash";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -363,6 +363,8 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
       canaryResults.push(result);
       if (!result.ok) break;
     }
+    // One accepted request proves recovery, even if a later chunk fails.
+    if (canaryResults[0]?.ok) await recordOutcomeSafe(db, CIRCUIT_SOURCE.TELEGRAM_API, true);
     const canaryFailure = canaryResults.find((result) => !result.ok);
     if (canaryFailure || canaryResults.length !== chunks.length) {
       if (canaryFailure?.errorClass === "auth_error") {
