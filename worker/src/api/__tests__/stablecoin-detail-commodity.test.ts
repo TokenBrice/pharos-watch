@@ -212,7 +212,7 @@ describe("fetchCommodityTokens", () => {
     fetchWithRetryMock.mockRejectedValue(new Error("upstream unavailable"));
     const detail = commodityDetail(
       mode === "supply" ? [{ snapshot_date: 100, circulating_usd: 200, circulating_native: 50 }] : [],
-      mode === "stale" ? { value: JSON.stringify({ commodityHistoryVersion: 3, tokens: [{ date: 50 }] }), updatedAt: 50 } : null,
+      mode === "stale" ? { value: JSON.stringify({ commodityHistoryVersion: 3, tokens: [{ date: 50, totalCirculatingUSD: { peggedGOLD: 0 } }] }), updatedAt: 50 } : null,
     );
     const response = await handleCommodityDetail(config, detail);
     expect(response.status).toBe(mode === "error" ? 502 : 200);
@@ -221,7 +221,7 @@ describe("fetchCommodityTokens", () => {
         { date: 100, totalCirculatingUSD: { peggedGOLD: 200 }, totalCirculating: {} },
       ] });
     } else if (mode === "stale") {
-      expect(await response.json()).toEqual({ commodityHistoryVersion: 3, tokens: [{ date: 50 }] });
+      expect(await response.json()).toEqual({ commodityHistoryVersion: 3, tokens: [{ date: 50, totalCirculatingUSD: { peggedGOLD: 0 } }] });
       expect(response.headers.get("Warning")).toContain("stale");
       expectNoStore(response);
     } else {

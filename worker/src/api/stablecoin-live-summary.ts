@@ -28,9 +28,6 @@ export async function handleStablecoinLiveSummary(
   }
   const parsed = StablecoinDetailResponseSchema.safeParse(response.detail);
   if (!parsed.success) return errorResponse(502, "Invalid stablecoin detail data", { noStore: true });
-  const summary = projectStablecoinLiveSummary(
-    parsed.data, id, Math.floor(Date.now() / 1000), WORKER_TRACKED_META_BY_ID.get(id)?.detailProvider,
-  );
   const headers = new Headers(response.headers);
   headers.delete("Content-Length");
   const sourceClock = headers.get("X-Data-Updated-At");
@@ -42,24 +39,39 @@ export async function handleStablecoinLiveSummary(
   let computedReason: string | undefined;
   let meta: ApiMetaEnvelope;
   if (bodyMeta.success) {
-    // Match the existing meta-aware reader: valid body provenance wins over HTTP clocks.
+    // Retained history carries its own observation clock and assessment budgets.
     meta = bodyMeta.data;
     if (meta.updatedAt == null) headers.set("Cache-Control", "no-store");
+    if (meta.updatedAt != null && updatedAt != null && updatedAt > 0 && updatedAt < meta.updatedAt) {
+      // The overlay may depend on an older canonical publication.
+      const composite = buildFreshnessMeta(updatedAt, API_FRESHNESS_MAX_AGE_SEC.stablecoins, "stablecoin-detail", meta);
+      meta = { ...meta, ...composite, status: meta.status === "stale" || composite.status === "fresh"
+        ? meta.status : composite.status };
+      if (meta.status !== bodyMeta.data.status) computedReason = "outside-freshness-budget";
+    }
   } else if (updatedAt == null || updatedAt <= 0) {
     headers.set("Cache-Control", "no-store");
     meta = { updatedAt: null, ageSeconds: null, status: "unknown", reason: "producer-timestamp-unavailable" };
   } else {
     const freshness = buildFreshnessMeta(updatedAt, API_FRESHNESS_MAX_AGE_SEC.stablecoins, "stablecoin-detail");
     meta = freshness;
-    // A server-stale floor (genuinely stale enriched inputs) or degraded verdict must survive projection even inside the age budget.
-    if (inheritedStatus === "stale" || (inheritedStatus === "degraded" && freshness.status === "fresh")) {
-      meta = { ...freshness, status: inheritedStatus };
-      inheritedVerdict = true;
-    }
-    if (meta.status === freshness.status && freshness.status !== "fresh") {
+    if (freshness.status !== "fresh") {
       computedReason = assessFreshnessTimestamp(freshness.assessedAt, updatedAt).reason ?? "outside-freshness-budget";
     }
   }
+  // A verdict from another required input can only lower freshness.
+  if (inheritedStatus === "unknown" && meta.status !== "unknown") {
+    meta = { updatedAt: null, ageSeconds: null, status: "unknown",
+      reason: headers.get("X-Data-Freshness-Reason") ?? "producer-timestamp-unavailable" };
+  } else if (meta.status !== "unknown" && (inheritedStatus === "stale" ||
+    (inheritedStatus === "degraded" && meta.status === "fresh"))) {
+    meta = meta.updatedAt == null
+      ? { ...meta, updatedAt: null, ageSeconds: null, status: "stale",
+          reason: headers.get("X-Data-Freshness-Reason") ?? "unspecified-stale" }
+      : { ...meta, status: inheritedStatus };
+    inheritedVerdict = true;
+  }
+  if (meta.status !== "fresh") headers.set("Cache-Control", "no-store");
   if (warning) meta.warning = warning;
   // One verdict per response (R3): the generic freshness header names the body status.
   headers.set("X-Data-Freshness", meta.status);
@@ -70,6 +82,9 @@ export async function handleStablecoinLiveSummary(
   ) || computedReason || (inheritedVerdict && meta.status !== "fresh" ? `unspecified-${meta.status}` : null);
   if (reason) headers.set("X-Data-Freshness-Reason", reason);
   else headers.delete("X-Data-Freshness-Reason");
+  const summary = projectStablecoinLiveSummary(
+    parsed.data, id, Math.floor(Date.now() / 1000), WORKER_TRACKED_META_BY_ID.get(id)?.detailProvider,
+  );
   return jsonResponse({ ...summary, _meta: meta }, {
     status: response.status,
     headers: Object.fromEntries(headers.entries()),

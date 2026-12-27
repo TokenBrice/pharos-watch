@@ -230,12 +230,15 @@ describe("handleHttpRequestImpl", () => {
 
   it.each([false, true])("enforces the fast limiter before serving authenticated cache hits (blocked=%s)", async (blocked) => {
     mocks.evaluateCachedPublicApiReadFastGate.mockResolvedValue(keyedAccess(123, 120));
-    mocks.readEdgeCache.mockResolvedValue(new Response("cached"));
+    const hit = new Response("cached");
+    const cancel = vi.spyOn(hit.body!, "cancel").mockRejectedValue(new Error("closed"));
+    mocks.readEdgeCache.mockResolvedValue(hit);
     mocks.checkCachedPublicApiReadFastRateLimit.mockReturnValue(blocked ? new Response("limited", { status: 429 }) : null);
     mockCorsHeaders();
     const res = await dispatch(API_URL, { headers: { "X-API-Key": "cached-key" } });
     expect([res.status, await res.text(), res.headers.get("Access-Control-Allow-Origin"), res.headers.get("X-RateLimit-Limit")])
       .toEqual([blocked ? 429 : 200, blocked ? "limited" : "cached", "https://pharos.watch", "120"]);
+    expect(cancel).toHaveBeenCalledTimes(Number(blocked));
     expect(mocks.checkCachedPublicApiReadFastRateLimit).toHaveBeenCalledOnce();
     expect(mocks.recordRequestSource).toHaveBeenCalledOnce();
     expect(mocks.createRequestSourceRecorder).toHaveBeenCalledWith(expect.objectContaining({ apiKeyId: 123, apiKeyThrottled: blocked }));
@@ -327,12 +330,15 @@ describe("handleHttpRequestImpl", () => {
 
     mocks.evaluateAccessGate.mockClear(); mocks.recordRequestSource.mockClear(); mocks.route.mockClear();
     const cachedBadge = new Response("<svg/>", { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "public, s-maxage=300, max-age=60", Date: new Date().toUTCString() } });
-    mocks.readEdgeCache.mockResolvedValueOnce(cachedBadge);
+    const head = new Response("<svg/>");
+    mocks.readEdgeCache.mockResolvedValueOnce(cachedBadge).mockResolvedValueOnce(head);
     expect((await dispatch("https://api.pharos.watch/api/badge/usdc-circle.svg")).status).toBe(200);
     expect(mocks.evaluateAccessGate).not.toHaveBeenCalled();
     expect(mocks.recordRequestSource).toHaveBeenCalledOnce();
     expect(mocks.route).not.toHaveBeenCalled();
     expect(mocks.addCorsHeaders).toHaveBeenCalledWith(cachedBadge, "https://pharos.watch", "/api/badge/usdc-circle.svg", "api.pharos.watch");
+    expect((await dispatch("https://api.pharos.watch/api/badge/usdc-circle.svg", { method: "HEAD" })).body).toBeNull();
+    expect(head.bodyUsed).toBe(true);
   });
 
   it.each([[false, true, false], [true, true, true], [false, false, true]])(

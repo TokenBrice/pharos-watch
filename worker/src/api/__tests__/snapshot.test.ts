@@ -1,4 +1,4 @@
-import { readJsonResponse } from "../../test-helpers/__shared/auth";
+import { makeExecutionContext, readJsonResponse } from "../../test-helpers/__shared/auth";
 import { describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
@@ -13,7 +13,9 @@ import {
   publicSnapshotArchiveObjectKey,
 } from "@shared/lib/public-snapshot-archive";
 import { scopeResponseEtag } from "../../lib/api-response";
-import { handleMcp } from "../mcp";
+import { createWorkerEnv } from "../../test-helpers/__shared/worker-env";
+import { buildRouteContext } from "../../handlers/http/context";
+import { resolveRoute, route } from "../../router";
 import { handleSnapshotCoin, handleSnapshotDay, handleSnapshotsIndex } from "../snapshot";
 import { gzipSync } from "node:zlib";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
@@ -604,7 +606,12 @@ describe("public snapshot archive reader", () => {
     const req = new Request("https://api.pharos.watch/api/mcp", {
       method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "resources/read", params: { uri } }),
     });
-    const res = await handleMcp(archiveDb(archive), req, undefined, null, true, archiveBucket(objectKey, gz));
+    const url = new URL(req.url), resolved = resolveRoute(url, req.method)!;
+    const res = await route(buildRouteContext({
+      request: req, url, trustedAdmin: true, execCtx: makeExecutionContext().ctx,
+      env: createWorkerEnv({ DB: archiveDb(archive), PUBLIC_SNAPSHOT_ARCHIVE: archiveBucket(objectKey, gz) }),
+      routeDependencies: resolved.routeMatch.dependencies,
+    }), resolved);
     const { result } = await res.json() as { result: { contents: { text: string }[] } };
     expect(JSON.parse(result.contents[0].text)).toMatchObject({ snapshotDate: ISO_DATE, stablecoinId: "usdc-circle" });
   });

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { setCache } from "../../lib/db-cache";
 import { buildPerCoinCacheControl, PER_COIN_CACHE_TTL_SECONDS, API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
@@ -5,7 +6,7 @@ import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { DETAIL_WRITE_FAILURE_KEY_PREFIX } from "../../lib/detail-cache-generation";
 import { parseJsonObject } from "../../lib/json-parse";
 import { errorResponse, jsonResponse } from "../../lib/api-response";
-import { claimDetailCacheGeneration, publishDetailCacheGeneration } from "../../lib/detail-cache-generation";
+import { claimDetailCacheGeneration, publishDetailCacheGeneration, type DetailCacheGenerationClaim } from "../../lib/detail-cache-generation";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import { buildFreshnessMeta } from "../../lib/api-freshness";
@@ -48,12 +49,43 @@ export function hasCurrentCommodityHistory(id: string, detail: Record<string, un
   return version === undefined || detail.commodityHistoryVersion === version;
 }
 
+const DetailBucketsSchema = z.record(z.string(), z.number().finite().nonnegative());
+export const DetailHistoryCheckpointSchema = StablecoinDetailResponseSchema.shape.tokens.unwrap().element
+  .extend({
+    date: z.number().int().positive().refine(
+      (date) => assessFreshnessTimestamp(Math.floor(Date.now() / 1000), date).reason == null,
+      "History date must be an admitted observation timestamp",
+    ),
+    totalCirculatingUSD: DetailBucketsSchema.optional(),
+    totalCirculating: DetailBucketsSchema.optional(),
+    circulating: DetailBucketsSchema.optional(),
+  })
+  .refine(
+    (entry) => [entry.totalCirculatingUSD, entry.totalCirculating, entry.circulating]
+      .some((buckets) => buckets != null && Object.keys(buckets).length > 0),
+    "History checkpoint must contain observed supply",
+  );
+
+// Dated provider series must carry observations. Pre-series projections can
+// still carry a standalone quote or current supply, including a measured zero.
+const CachedDetailSchema = StablecoinDetailResponseSchema.extend({
+  tokens: z.array(DetailHistoryCheckpointSchema).min(1).optional(),
+  currentCirculatingUSD: DetailBucketsSchema.optional(),
+  currentCirculatingPrevDayUSD: DetailBucketsSchema.optional(),
+  currentCirculatingPrevWeekUSD: DetailBucketsSchema.optional(),
+  currentCirculatingPrevMonthUSD: DetailBucketsSchema.optional(),
+}).refine((detail) => detail.error == null && (
+  detail.tokens != null || (detail.tokensSource == null && (
+    (detail.price != null && detail.price > 0) || Object.keys(detail.currentCirculatingUSD ?? {}).length > 0
+  ))
+));
+
 export function admitCommodityDetailCache(
   id: string, cached: DetailCacheEntry, parsed?: Record<string, unknown> | null,
 ): DetailCacheEntry {
   if (!cached) return null;
   const detail = parsed === undefined ? parseJsonObject(cached.value) : parsed;
-  return detail && hasCurrentCommodityHistory(id, detail) && StablecoinDetailResponseSchema.safeParse(detail).success
+  return detail && hasCurrentCommodityHistory(id, detail) && CachedDetailSchema.safeParse(detail).success
     ? cached : null;
 }
 
@@ -267,6 +299,7 @@ export function createDetailResponseHelpers(config: {
   pegType: string;
   cached: DetailCacheEntry;
   execCtx: ExecutionContext;
+  generation?: DetailCacheGenerationClaim | Error;
   onPublication?: (published: Promise<boolean>) => void;
 }): DetailResponseHelpers {
   const cacheKey = `detail:${config.stablecoinId}`;
@@ -300,7 +333,8 @@ export function createDetailResponseHelpers(config: {
         return false;
       }
       try {
-        const claim = await claimDetailCacheGeneration(config.db, config.stablecoinId);
+        if (config.generation instanceof Error) throw config.generation;
+        const claim = config.generation ?? await claimDetailCacheGeneration(config.db, config.stablecoinId);
         const write = await publishDetailCacheGeneration(config.db, cacheKey, body, claim);
         if (!write.written) {
           logWorkerEvent({

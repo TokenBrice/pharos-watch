@@ -10,6 +10,7 @@ import {
   isApiKeyRequestAttributionDisabled,
   isRequestSourceAttributionDisabled,
 } from "./request-source";
+import { cancelResponseBodyQuietly } from "../../lib/response-body";
 import { applyOpsApiAccessActor } from "../../lib/auth";
 import { addCorsHeaders, handleCorsPreflight, resolveCorsOrigin } from "./cors";
 import { buildRouteContext } from "./context";
@@ -117,7 +118,7 @@ export async function handleHttpRequestImpl(
   const isOgHead = routedRequest.method === "HEAD" && url.pathname.startsWith("/api/og/");
   const applyCors = (response: Response) => {
     if (isOgHead && response.body) {
-      void response.body.cancel().catch(() => undefined);
+      void cancelResponseBodyQuietly(response);
       response = cloneResponse(response, { method: "HEAD" });
     }
     return wrapCors(response);
@@ -140,6 +141,7 @@ export async function handleHttpRequestImpl(
         apiKeyTrafficClass: null,
         requestLane: "public-api",
       })();
+      if (routedRequest.method === "HEAD") void cancelResponseBodyQuietly(cached);
       const hitResponse = routedRequest.method === "HEAD"
         ? new Response(null, { status: cached.status, headers: cached.headers })
         : conditionalGetResponse(routedRequest, cached, safetyScoreResponsePolicy(cached));
@@ -163,6 +165,7 @@ export async function handleHttpRequestImpl(
         requestLane: fastGate.requestLane,
         apiKeyThrottled: fastRateLimitResponse != null,
       })();
+      if (fastRateLimitResponse) void cancelResponseBodyQuietly(cached);
       return wrapCors(
         withApiKeyRateLimitHeader(
           fastRateLimitResponse ?? conditionalGetResponse(routedRequest, cached, safetyScoreResponsePolicy(cached)),

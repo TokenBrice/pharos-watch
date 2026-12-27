@@ -91,16 +91,12 @@ describe("cache-only detail snapshot inputs", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("keeps malformed selected cached checkpoints unavailable and observed zero intact", async () => {
-    const week = NOW - 60 - 7 * DAY;
-    const tokens = [token(week - 1, 80, 81), token(week, -1), token(NOW - 60 - 30 * DAY, 0)];
-    const body = Schema.parse(await bulkJson(makeDb({ detailBody: JSON.stringify({ ...detail, tokens }), canonical: { circulatingNative: 98 } }), [USDT]));
-    expect(body).toMatchObject({ entries: [{ id: USDT, status: "available", liveSummary: {
-      circulating: { peggedUSD: 100 }, circulatingPrevDay: { peggedUSD: 99 }, circulatingPrevWeek: {}, circulatingPrevMonth: { peggedUSD: 0 },
-      nativeSupply: { current: 98, prevWeek: null, prevMonth: 0 } } }] });
-    const entry = body.entries[0];
-    if (entry.status !== "available") throw new Error("Expected available");
-    expect(entry.liveSummary.circulatingPrevWeek).toEqual({});
+  it.each([-1, 0])("admits only observed cached supply (%i)", async (usd) => {
+    const tokens = [token(NOW - 60 - 7 * DAY, usd)];
+    const body = await bulkJson(makeDb({ detailBody: JSON.stringify({ tokens }) }), [USDT]);
+    expect(body).toMatchObject({ entries: [usd < 0
+      ? { status: "unavailable", reason: "invalid-cache-input" }
+      : { status: "available", liveSummary: { circulatingPrevWeek: { peggedUSD: 0 }, nativeSupply: { prevWeek: 0 } } }] });
     expect(fetch).not.toHaveBeenCalled();
   });
 
