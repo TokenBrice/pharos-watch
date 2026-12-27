@@ -237,7 +237,10 @@ describe("usePortfolio", () => {
     const write = vi.spyOn(Storage.prototype, "setItem");
     replay();
     expect([book.current.holdings, write.mock.calls]).toEqual([[usdc], []]);
-    setJson(KEY, [usdc, usdt]);
+    setJson(KEY, [{ ...usdc, amount: 400 }, usdt]);
+    write.mockClear();
+    act(() => book.current.setAmount(usdc.coinId, 300, usdc.amount));
+    expect(write).not.toHaveBeenCalled();
     act(() => book.current.removeCoin(usdc.coinId));
     expect(getJson(KEY)).toEqual([usdt]);
     window.localStorage.clear(); replay(null);

@@ -90,8 +90,8 @@ function pageMetadata(html) {
     }
     const content = attrs.get("content");
     const property = attrs.get("property")?.toLowerCase();
+    if (!content?.trim()) continue;
     if (property === "og:image") ogImageByteOffset ??= Buffer.byteLength(html.slice(0, index));
-    if (!content) continue;
     for (const [key, target] of [[attrs.get("name")?.toLowerCase(), names], [property, properties]]) {
       if (!key) continue;
       if (!target.has(key)) target.set(key, []);

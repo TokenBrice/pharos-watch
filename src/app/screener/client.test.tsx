@@ -225,6 +225,13 @@ describe("ScreenerClient freshness notices", () => {
     view.rerender(<ScreenerClient />);
     expect(exportProps()).toMatchObject({ asOfISO: "2023-11-14T22:13:20.000Z", sourceGenerations: expected });
 
+    mocks.useYieldRankingsSummary.mockReturnValue(qr({ rankings: [] }, 0, { meta: { updatedAt: 60 } }));
+    view.rerender(<ScreenerClient />);
+    expect(exportProps()).toMatchObject({ asOfISO: "1970-01-01T00:01:00.000Z", sourceGenerations: { "yield-rankings": "1970-01-01T00:01:00.000Z" } });
+    mocks.useRedemptionBackstops.mockReturnValue(qr({ coins: {} }));
+    view.rerender(<ScreenerClient />);
+    expect(exportProps()).toMatchObject({ asOfISO: "unknown", sourceGenerations: { "redemption-backstops": null } });
+
     mocks.useReportCardsV9.mockReturnValue(qr(feeds[2].data, 1_950_000_000_000));
     view.rerender(<ScreenerClient />);
     expect(exportProps()).toMatchObject({ asOfISO: "unknown", sourceGenerations: { ...expected, "report-cards": null }, disabled: false });

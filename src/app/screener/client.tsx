@@ -232,11 +232,13 @@ export function ScreenerClient({
 
   const {
     data: yieldData,
+    meta: yieldMeta,
     isLoading: isYieldLoading,
     error: yieldError,
   } = useLiveYieldRankings(useYieldRankingsSummary({ enabled: yieldEnabled }));
   const {
     data: redemptionData,
+    meta: redemptionMeta,
     isLoading: isRedemptionLoading,
     error: redemptionError,
   } = useRedemptionBackstops({ enabled: redemptionEnabled });
@@ -522,6 +524,8 @@ export function ScreenerClient({
       "report-cards": reportMeta,
       "stress-signals": stressMeta,
       "dex-liquidity": dexMeta,
+      ...(yieldEnabled || yieldData != null ? { "yield-rankings": yieldMeta } : {}),
+      ...(redemptionEnabled || redemptionData != null ? { "redemption-backstops": redemptionMeta } : {}),
     }).map(([source, meta]) => {
       const updatedAt = meta?.updatedAt;
       return [source, typeof updatedAt === "number" && Number.isFinite(updatedAt) && updatedAt > 0

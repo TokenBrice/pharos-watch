@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
+import { parse } from "parse5";
 import { STABLECOIN_DETAIL_HISTORY_PILOT_IDS } from "../../../src/lib/presentation-pilots.mjs";
 import { countVisibleMainTags, extractVisibleText, nodeHasSchemaType } from "../seo-html-parse.mjs";
 import { readCheckedInCoin } from "./inputs.mjs";
-import { collectElementTags, extractMarkupText, stripEmbeddedScripts, stripNonElementMarkup } from "./markup.mjs";
+import { collectElementTags, stripNonElementMarkup } from "./markup.mjs";
 import { PHAROS_ORIGIN } from "./routes.mjs";
 
 export const FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN = /^\/learn\/scenarios\/([^/]+)\/$/;
@@ -48,15 +49,27 @@ const LOADING_DOSSIER_TEXT = "Loading research dossier";
 const STATIC_PROFILE_MARKER = 'id="stablecoin-static-profile-title"';
 const HISTORY_PREVIEW_CAPTION_PATTERN = /Latest [\d,]+ of [\d,]+ archived incidents · as of \d{4}-\d{2}-\d{2} UTC\. Recorded history; coverage may be incomplete\./;
 
-function countHistoryPreviewRows(html) {
-  const host = html.indexOf('data-testid="depeg-history-preview"');
-  if (host < 0) return null;
-  const tableStart = html.indexOf("<table", host);
-  const tableEnd = tableStart < 0 ? -1 : html.indexOf("</table>", tableStart);
-  if (tableStart < 0 || tableEnd < 0) return null;
-  const table = html.slice(tableStart, tableEnd);
-  const body = /<tbody[^>]*>([\s\S]*?)<\/tbody>/i.exec(table);
-  return body ? (body[1].match(/<tr\b/gi) ?? []).length : 0;
+// parse5 keeps template contents in a separate fragment. Only walk the
+// exported document tree, including inactive (hidden) History tabs.
+function* descendants(node) {
+  for (const child of node.childNodes ?? []) {
+    if (child.tagName === "script" || child.tagName === "style") continue;
+    yield child;
+    yield* descendants(child);
+  }
+}
+
+function historyPreviewTable(html) {
+  const host = descendants(parse(html)).find((node) =>
+    node.attrs?.some(({ name, value }) => name === "data-testid" && value === "depeg-history-preview"));
+  if (!host) return null;
+  const table = descendants(host).find((node) => node.tagName === "table");
+  if (!table) return null;
+  const caption = table.childNodes.find((node) => node.tagName === "caption");
+  const text = caption ? Array.from(descendants(caption), (node) => node.value ?? "").join("") : "";
+  const rows = table.childNodes.filter((node) => node.tagName === "tbody")
+    .flatMap((body) => body.childNodes.filter((node) => node.tagName === "tr"));
+  return { caption: text.replace(/\s+/g, " "), rows: rows.length };
 }
 
 /**
@@ -76,7 +89,6 @@ function validateStablecoinProfileHistoryPreview(route, html, tags, errors) {
     if (anchorCount > 0) errors.push(`${route}: NAV profile renders a #depeg-history panel`);
     return;
   }
-  const stripped = stripEmbeddedScripts(html);
   if (!tags.some(({ attrs }) => attrs.get("data-history-tab") === "depeg")) errors.push(`${route}: History preview is missing its History shell`);
   if (anchorCount !== 1) {
     errors.push(`${route}: History preview must own exactly one #depeg-history (found ${anchorCount})`);
@@ -85,10 +97,11 @@ function validateStablecoinProfileHistoryPreview(route, html, tags, errors) {
     errors.push(`${route}: History preview must render exactly once (found ${previewCount})`);
     return;
   }
-  if (!HISTORY_PREVIEW_CAPTION_PATTERN.test(extractMarkupText(stripped))) {
+  const preview = historyPreviewTable(html);
+  if (!HISTORY_PREVIEW_CAPTION_PATTERN.test(preview?.caption ?? "")) {
     errors.push(`${route}: History preview is missing its capture date or coverage caption`);
   }
-  const rows = countHistoryPreviewRows(stripped);
+  const rows = preview?.rows;
   if (rows == null) {
     errors.push(`${route}: History preview table is not parseable`);
   } else if (rows === 0) {

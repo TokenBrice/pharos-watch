@@ -230,16 +230,17 @@ function HoldingRow({
   onAutoFocusHandled?: () => void;
   state?: CoinState;
   logos?: Record<string, string>;
-  onSetAmount: (coinId: string, amount: number) => void;
+  onSetAmount: (coinId: string, amount: number, originalAmount: number) => void;
   onRemove: (coinId: string) => void;
 }) {
   const meta = TRACKED_META_BY_ID.get(coinId);
   const [editing, setEditing] = useState(false);
-  const [rawValue, setRawValue] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ raw: string; originalAmount: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const displayAmount = amount > 0 ? (editing ? String(amount) : formatDecimal(amount)) : "";
-  const inputValue = rawValue ?? displayAmount;
+  const inputValue = draft && (draft.originalAmount === amount || parseUsdInput(draft.raw) === amount)
+    ? draft.raw : displayAmount;
 
   useEffect(() => {
     if (!autoFocus) return;
@@ -254,27 +255,27 @@ function HoldingRow({
 
   const handleBlur = useCallback(() => {
     setEditing(false);
-    setRawValue(null);
+    setDraft(null);
     // Only a pending debounce represents an uncommitted edit.
-    if (debounceTimerRef.current === null || rawValue === null) return;
+    if (debounceTimerRef.current === null || draft === null) return;
     clearTimeout(debounceTimerRef.current);
     debounceTimerRef.current = null;
-    const parsed = parseUsdInput(rawValue);
-    if (parsed !== null) onSetAmount(coinId, parsed);
-  }, [rawValue, coinId, onSetAmount]);
+    const parsed = parseUsdInput(draft.raw);
+    if (parsed !== null) onSetAmount(coinId, parsed, draft.originalAmount);
+  }, [draft, coinId, onSetAmount]);
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const nextRaw = e.target.value;
-      setRawValue(nextRaw);
+      setDraft({ raw: nextRaw, originalAmount: amount });
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = setTimeout(() => {
         debounceTimerRef.current = null;
         const parsed = parseUsdInput(nextRaw);
-        if (parsed !== null) onSetAmount(coinId, parsed);
+        if (parsed !== null) onSetAmount(coinId, parsed, amount);
       }, AMOUNT_DEBOUNCE_MS);
     },
-    [coinId, onSetAmount],
+    [amount, coinId, onSetAmount],
   );
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
@@ -369,7 +370,7 @@ export function PortfolioHoldingsEditor({
   onApplyPreset?: (preset: PortfolioPreset) => void;
   importableWatchlistCount?: number;
   onImportWatchlist?: () => void;
-  onSetAmount: (coinId: string, amount: number) => void;
+  onSetAmount: (coinId: string, amount: number, originalAmount: number) => void;
   onRemove: (coinId: string) => void;
   onSelectCoin: (coin: { id: string }) => void;
   onShare: () => void;
