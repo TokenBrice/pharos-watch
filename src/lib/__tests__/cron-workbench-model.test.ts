@@ -132,11 +132,10 @@ describe("cron workbench model", () => {
     expect(model.rows[0]).toMatchObject({ job: "snapshot-public-dataset", state: "skipped", verdict: "ok", verdictReason: { code: "skipped" } });
   });
 
-  it.each([
-    { order: "readback newer than the error", provenStartedAt: 1_699_999_500, errorStartedAt: 1_699_999_000, expected: "skipped" },
-    { order: "error newer than the readback", provenStartedAt: 1_699_999_000, errorStartedAt: 1_699_999_500, expected: "unhealthy" },
-  ] as const)("resolves an inherited failure against a proven skip behind generic admissions: $order", ({ provenStartedAt, errorStartedAt, expected }) => {
-    const runs = [neutralRunAt("same_day_snapshot_exists", provenStartedAt), { startedAt: errorStartedAt, durationMs: 0, status: "error" as const }].sort((a, b) => b.startedAt - a.startedAt);
+  it.each(["skipped", "unhealthy"] as const)("uses served order for tied proof and error: %s", (expected) => {
+    const startedAt = 1_699_999_500;
+    const runs = [neutralRunAt("same_day_snapshot_exists", startedAt), { startedAt, durationMs: 0, status: "error" as const }];
+    if (expected === "unhealthy") runs.reverse();
     expect(classify(makeCron({ runs: [neutralRunAt("before_daily_slot"), ...runs], expectedIntervalSec: 86_400, healthy: expected === "skipped" }), 1_700_000_600)).toBe(expected);
   });
 

@@ -882,14 +882,38 @@ export async function loadCronHealth(
       && (runs.length === 0 || (runs.length === 1 && runs[0].status === NEUTRAL_CRON_RUN_STATUS));
   }));
   const retained = bootstrapCandidates.size ? await readOptionalCronRows(
-    () => db.prepare(`SELECT job FROM worker_producer_heads
+    () => db.prepare(`SELECT job, schedule_key, last_invoked_at, last_completed_at, last_outcome,
+        COALESCE(last_publication_at, CASE WHEN job = 'yield-coverage-audit'
+          AND last_productive_invocation_id = last_invocation_id
+          THEN (SELECT json_extract(value, '$.reportedAt') FROM cache WHERE key = 'yield-coverage-audit') END) AS output_at
+      FROM worker_producer_heads
       WHERE last_outcome <> 'skipped_neutral' OR last_productive_at IS NOT NULL OR last_publication_at IS NOT NULL
-      UNION SELECT job FROM worker_producer_retained_counts
-      GROUP BY job HAVING SUM(invocation_count) > 1 OR SUM(productive_count) > 0`).all<{ job: string }>(),
+      UNION ALL SELECT job, NULL, NULL, NULL, NULL, NULL FROM worker_producer_retained_counts
+      GROUP BY job HAVING SUM(invocation_count) > 1 OR SUM(productive_count) > 0
+      ORDER BY last_invoked_at DESC`).all<{
+        job: string; schedule_key: string | null; last_invoked_at: number | null; last_completed_at: number | null;
+        last_outcome: string | null; output_at: number | null;
+      }>(),
     { event: "cron_producer_history_unavailable", source: "worker_producer_heads",
       message: "Could not verify watch-tier bootstrap" },
   ) : { rows: [], failed: false };
   const establishedJobs = new Set(retained.rows.map(({ job }) => job));
+
+  // Monthly attempts outlive cron_runs. The audit publishes reportedAt in
+  // its cache, without a surface-publication record. Never renew it from completion.
+  for (const head of retained.rows) {
+    const { job, last_invoked_at: startedAt, last_completed_at: completedAt, last_outcome: outcome } = head;
+    if (job !== "yield-coverage-audit" || !bootstrapCandidates.has(job) || cronByJob.has(job)
+      || head.schedule_key !== getCronJobMeta(job)?.scheduleKey || startedAt == null || completedAt == null
+      || completedAt < startedAt || completedAt > now || outcome == null) continue;
+    const status = parseCronRunStatus(outcome);
+    const outputPublishedAt = status === "ok" || status === "degraded"
+      ? confirmedCronOutputAt({ status }, { outputPublishedAt: head.output_at }, completedAt) : null;
+    cronByJob.set(job, [{ startedAt, durationMs: (completedAt - startedAt) * 1000, status,
+      metadata: { outputPublishedAt, source: "worker_producer_heads" },
+      ...(status !== outcome ? { rawStatus: outcome } : {}) }]);
+    if (outputPublishedAt != null) historyResult.confirmedOutputAtByJob?.set(job, outputPublishedAt);
+  }
 
   const crons: Record<string, CronStatusDetail> = {};
   let unhealthyCrons = 0;

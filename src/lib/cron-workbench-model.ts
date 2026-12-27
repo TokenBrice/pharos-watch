@@ -272,7 +272,7 @@ function getInheritedRequiredOutcome(cron: CronStatus, nowSeconds?: number): Inh
     latestRequiredRun.status === "error"
     && provenSatisfiedRun != null
     && (nowSeconds == null || nowSeconds - provenSatisfiedRun.startedAt <= cron.expectedIntervalSec * 2)
-    && provenSatisfiedRun.startedAt >= latestRequiredRun.startedAt
+    && cron.runs.indexOf(provenSatisfiedRun) < cron.runs.indexOf(latestRequiredRun)
   ) {
     return null;
   }

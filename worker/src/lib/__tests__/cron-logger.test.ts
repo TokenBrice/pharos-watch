@@ -606,18 +606,16 @@ describe("logCronRun", () => {
       .toEqual([{ slot_started_at: 1_772_495_700 }]);
   });
 
-  it.each([[true], [false]])(
-    "retains a completed publication when the final scheduled-child owner rewrite fails (awaited report: %s)",
-    async (awaitCompletedReport) => {
+  it.each(["admission", "awaited", "detached"])(
+    "requires acquired ownership but tolerates diagnostic failures (%s)",
+    async (mode) => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       let ownerWrites = 0;
       const { sqlite, db } = createLatestSchemaSqlite({
         onRun: (sql) => {
           if (!/UPDATE\s+scheduled_child_attempts\s+SET\s+lease_owner/.test(sql)) return;
           ownerWrites += 1;
-          // The lease-acquired report already persisted this owner, so the final
-          // rewrite is diagnostic only; its D1 failure must not relabel the run.
-          if (ownerWrites === 3) throw new Error("D1_ERROR: disk I/O error");
+          if (mode === "admission" || ownerWrites === 3) throw new Error("D1_ERROR: disk I/O error");
         },
       });
       const identity = {
@@ -631,16 +629,21 @@ describe("logCronRun", () => {
         execution_generation,invocation_id,worker_version,started_at,updated_at,child_marker_version)
         VALUES ('halfHourlyChartsOffset',1000,'running','owner',1,'execution','worker',1000,1000,1)`).run();
 
-      const result = await logCronRun(db, identity.job, async (_signal, report) => {
+      const result = logCronRun(db, identity.job, async (_signal, report) => {
         await report({ stage: "started", leaseOwner: "lease" });
         await report({ stage: "lease-acquired", leaseOwner: "lease" });
         const completed = report({ stage: "completed", leaseOwner: "lease" });
-        if (awaitCompletedReport) await completed;
+        if (mode === "awaited") await completed;
         else void completed.catch(() => undefined);
         return { itemCount: 10, metadata: JSON.stringify({ published: true }) };
       }, { producer: identity, executionFence: identity.executionFence });
 
-      expect(result).toMatchObject({ itemCount: 10 });
+      if (mode === "admission") {
+        await expect(result).rejects.toThrow("disk I/O");
+        expect(ownerWrites).toBe(2);
+        return;
+      }
+      expect(await result).toMatchObject({ itemCount: 10 });
       expect(sqlite.prepare(
         "SELECT status, item_count, productive FROM cron_runs WHERE job = ?",
       ).get(identity.job)).toEqual({ status: "ok", item_count: 10, productive: 1 });

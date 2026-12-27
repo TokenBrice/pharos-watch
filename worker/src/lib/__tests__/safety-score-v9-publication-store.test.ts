@@ -550,13 +550,18 @@ describe("Safety Score V9 publication store", () => {
     const { acceptedMaterialization: m } = await persist(db, { ...currentInput(mkPub()), deferPublicMaterialization: true });
     const staged = await stageV9PublicMaterialization(db, m!.publication, m!.health, m!.payloadSha256);
     const select = () => db.batch(v9StagedPublicMaterializationStatements(db, staged));
-    sqlite.exec("UPDATE safety_score_site_fragments SET ordinal = 99 WHERE representation_key = 'table'");
+    sqlite.exec("SAVEPOINT bad; UPDATE safety_score_site_manifests SET manifest=json_set(manifest,'$.sha256','bad')");
+    await expect(select()).rejects.toThrow();
+    sqlite.exec("ROLLBACK TO bad; RELEASE bad; UPDATE safety_score_site_fragments SET ordinal = 99 WHERE representation_key = 'table'");
     await expect(select()).rejects.toThrow();
     sqlite.exec("UPDATE safety_score_site_fragments SET ordinal = 0 WHERE representation_key = 'table'; UPDATE safety_score_public_manifests SET manifest = '{}'");
     await expect(select()).rejects.toThrow();
     sqlite.exec("UPDATE safety_score_public_fragments SET body = 'bad'");
     await materializePub(db, m!);
     expect((await loadMat(db)).representationIdentity.generationId).toBe(m!.publication.publicationGenerationId);
+    sqlite.exec("UPDATE safety_score_public_fragments SET ordinal=99; UPDATE safety_score_site_fragments SET body='bad'");
+    await materializePub(db, m!);
+    for (const key of [undefined, "table"]) await (await loadMat(db, key)).body.cancel();
   });
 
   function cloneGenVersion(s: DatabaseSync, genId: string, fromVer: 3 | 4, toVer: 3 | 4, deleteFrom = false) {

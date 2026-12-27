@@ -249,7 +249,7 @@ describe("refreshD1TableGrowthSnapshot census resilience", () => {
     const cancelling = new Proxy(db, { get: (target, property, receiver) => property !== "prepare"
       ? Reflect.get(target, property, receiver)
       : (sql: string) => {
-        if (sql.startsWith("SELECT COUNT(*)")) { reads.push(sql); controller.abort(); }
+        if (sql.includes(" AS row_count")) { reads.push(sql); controller.abort(); }
         return target.prepare(final && sql.includes("FROM sqlite_master") ? `${sql} LIMIT 1` : sql);
       } }) as D1Database;
     await expect(refreshD1TableGrowthSnapshot(cancelling, 1_800_000_000, { signal: controller.signal }))
@@ -260,7 +260,12 @@ describe("refreshD1TableGrowthSnapshot census resilience", () => {
 
   it("tracks or exempts every migrated table exactly once", async () => {
     const { db, sqlite } = fixtures.open();
+    const reads = vi.spyOn(db, "prepare");
+    sqlite.exec("INSERT INTO cron_runs(job,started_at,duration_ms,status) VALUES ('a',3,1,'ok'),('b',7,1,'ok')");
     const snapshot = await refreshD1TableGrowthSnapshot(db, 1_800_000_000);
+    const [sql] = reads.mock.calls.find(([q]) => q.includes('FROM "cron_runs"'))!;
+    expect(sqlite.prepare("EXPLAIN " + sql).all().some(row => row.opcode === "Count")).toBe(true);
+    expect(sqlite.prepare(sql).get()).toEqual({ row_count: 2, oldest_timestamp: 3, newest_timestamp: 7 });
     expect(snapshot?.failedTables).toEqual([]);
     expect([...snapshot!.tables.map((row) => row.tableName), ...D1_TABLES_WITHOUT_GROWTH_TRACKING].sort()).toEqual(
       sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()
