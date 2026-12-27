@@ -196,6 +196,8 @@ describe("retained annotation replay", () => {
     const old = snap("08", ["a", "freeze.destroyed", "critical", 9e6, "Tron"], ["b", "freeze.blocked", "warning", 5e5, "Tron"]);
     const fresh = snap("16", ["a", "freeze.blocked", "warning", null, "Base"]);
     const merged = (...s: AnnotationSnapshot[]) => mergeSnapshots(s, "");
-    for (const m of [merged(old, fresh), merged(fresh, old), merged(merged(old), fresh)]) expect(m.candidates[0]).toMatchObject({ description: "2 freeze events · amount unavailable · Base, Tron", severity: "med", sourceEvents: [{ id: "tape:a", amountUsd: null, destroyed: false }, { id: "tape:b", amountUsd: 5e5 }] });
+    const window = { source: "freeze", since: old.generatedAt, until: old.generatedAt, complete: true, pages: 1 };
+    const replay = { ...old, generatedAt: snap("20").generatedAt, coverage: [window, { ...window, source: "depeg", until: snap("20").generatedAt }] };
+    for (const m of [merged(old, fresh), merged(fresh, old), merged(merged(replay), fresh)]) expect(m.candidates[0]).toMatchObject({ description: "2 freeze events · amount unavailable · Base, Tron", severity: "med", sourceEvents: [{ id: "tape:a", amountUsd: null, destroyed: false }, { id: "tape:b", amountUsd: 5e5, observedAt: old.generatedAt }] });
   });
 });
