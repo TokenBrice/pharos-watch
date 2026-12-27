@@ -42,16 +42,29 @@ function html(noise: string, substance = "Verified customers may redeem at a min
 it("admits only matching records and providers on the pinned chain and fork", async () => {
   assertScenarioRegistry(records);
   for (const invalid of [{ ...records, orphan: record }, {}]) expect(() => assertScenarioRegistry(invalid)).toThrow("registry mismatch");
+  let drift = "";
   const providers = ["wrong", "height", "primary", "fork", "backup"].map((host) => `https://${host}.test`);
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
-    const { id, method } = JSON.parse(String(init?.body));
-    const host = new URL(String(url)).hostname.split(".")[0];
+    const { id, method, params } = JSON.parse(String(init?.body));
+    let host = new URL(String(url)).hostname.split(".")[0];
+    if (host === "backup" && drift) host = drift;
+    if (method === "eth_call") {
+      if (host === "primary") return new Response(null, { status: 503 });
+      if (host === "legacy" && params[1].blockHash) return Response.json({ jsonrpc: "2.0", id, error: { code: -32602, message: "bad block" } });
+      return Response.json({ jsonrpc: "2.0", id, result: params[1] });
+    }
     const result = method === "eth_chainId" ? (host === "wrong" ? "0x2" : "0x1")
       : { number: host === "height" ? "0x2" : "0x1", timestamp: "0x1", hash: "0x" + (host === "fork" ? "b" : "a").repeat(64) };
     return Response.json({ jsonrpc: "2.0", id, result });
   });
   try {
-    expect((await pinScenarioChain(1, providers, 1n)).providers).toEqual(["primary.test", "backup.test"]);
+    const pin = await pinScenarioChain(1, providers, 1n);
+    expect(pin.providers).toEqual(["primary.test", "backup.test"]);
+    const read = () => pin.client.request({ method: "eth_call", params: [{}, "0x1"] });
+    expect(await read()).toEqual({ blockHash: pin.block.hash, requireCanonical: true });
+    drift = "legacy";
+    expect(await read()).toBe("0x1");
+    for (drift of ["wrong", "fork"]) await expect(read()).rejects.toThrow("mismatch");
     await expect(pinScenarioChain(1, providers, 3n)).rejects.toThrow("No provider");
   } finally { fetch.mockRestore(); }
 });
