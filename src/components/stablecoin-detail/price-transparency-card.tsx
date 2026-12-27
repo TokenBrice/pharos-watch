@@ -21,6 +21,7 @@ import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { PRICE_TRANSPARENCY_SOURCE_KEYS, getPricingSourceLabel } from "@shared/lib/pricing-sources";
+import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { readPriceSources, SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
 import { CONFIDENCE_LEVEL_COLORS, ORACLE_BRAND_SWATCH_CLASSES } from "@shared/lib/classification";
@@ -162,6 +163,7 @@ const SOURCE_LOGO_PATHS: Record<string, string> = {
   redstone: "/price-sources/redstone.svg",
   "curve-onchain": PROTOCOL_LOGOS.curve,
   "curve-oracle": PROTOCOL_LOGOS.curve,
+  "chainlink-market": "/price-sources/chainlink.svg",
   "chainlink-nav": "/price-sources/chainlink.svg",
   "superstate-liquidity": "/price-sources/superstate.png",
   "dex-promoted": "/price-sources/dexscreener.png",
@@ -223,6 +225,9 @@ function SourceLogo({ sourceKey, compact = false }: { sourceKey: string; compact
 
 function checkBasis(check: PriceCheck): string {
   if (check.kind === "jupiter") return "Solana price feed";
+  if (check.kind === "chainlink-heartbeat") {
+    return `${CHAIN_META[check.chain]?.name ?? check.chain} · Chainlink heartbeat`;
+  }
   const [chain] = check.poolKey.split(":");
   const quote = check.quoteAssetId === "usdc-circle" ? "USDC" : "USDT";
   const fee = check.feeTierPips == null ? "" : ` · ${check.feeTierPips / 10_000}% fee tier`;
@@ -251,7 +256,8 @@ function PriceChecks({ checks, unit, compact }: { checks: PriceCheck[]; unit: Pr
                 <span className="ml-auto flex items-center gap-3">
                   <span className="pharos-numeric text-sm text-foreground">{formatPriceIn(check.priceUsd, unit)}</span>
                   <span className={check.agrees ? SEVERITY_TONE_CLASS.ok.text : SEVERITY_TONE_CLASS.rose.text}>
-                    {check.agrees ? "Within" : "Outside"} {DEX_AGREEMENT_THRESHOLD_LABEL}
+                    {check.agrees ? "Within" : "Outside"} {check.kind === "chainlink-heartbeat"
+                      ? `${Math.max(DIVERGENCE_THRESHOLD_BPS, check.deviationBps ?? 0) / 100}%` : DEX_AGREEMENT_THRESHOLD_LABEL}
                   </span>
                 </span>
               </div>

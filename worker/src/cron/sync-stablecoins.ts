@@ -122,7 +122,7 @@ export async function syncStablecoins(
   // needs — coverage-based reuse, not general partial-overlap deduplication.
   // Failed/non-2xx/malformed batches are evicted so they never suppress a
   // later caller's own attempt.
-  const nativePegSession = createNativePegQuoteSession();
+  const nativePegSession = createNativePegQuoteSession({ disableConversionFallback: true });
   const intake = await loadStablecoinsIntake({
     reportPartitionSummary: (summary) => { onchainPartition = summary; },
     db,
@@ -195,7 +195,11 @@ export async function syncStablecoins(
     primaryPriceResults,
     vetoedQuoteAssetIds,
     withheldSevereQuotes,
+    tradedPairNativeQuotes,
   } = pricingStage;
+  if (tradedPairNativeQuotes && tradedPairNativeQuotes.size > 0) {
+    nativePegSession.tradedPairQuotes = tradedPairNativeQuotes;
+  }
   return runStablecoinsPostIntakePublication({
     assets,
     previousAssetsById,

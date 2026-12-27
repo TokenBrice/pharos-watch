@@ -145,6 +145,8 @@ describe("PriceTransparencyCard", () => {
     renderCard({
       coinData: quote({ pegType: "peggedCHF", price: 1.189, priceConfidence: "single-source", priceObservedAt: at, priceChecks: [
         jupiter,
+        { ...clock, kind: "chainlink-heartbeat", source: "chainlink-market", priceUsd: 1.188, agrees: true,
+          deviationBps: 100, heartbeatSec: 3600, chain: "base", proxyAddress: "0x" + "1".repeat(40) },
         { ...clock, kind: "dex-execution", source: "uniswap-v3-dex", priceUsd: 1.1662, agrees: false,
           poolKey: "ethereum:0x" + "1".repeat(40), blockNumber: 1, blockHash: "0x" + "a".repeat(64), blockTimestamp: at + 1,
           generationId: "g", quoteAssetId: "usdc-circle", quoteSource: "bitstamp", quoteObservedAt: at, feeTierPips: 3000 },
@@ -154,9 +156,9 @@ describe("PriceTransparencyCard", () => {
     });
     for (const text of [
       "CHF 0.9992", "USD 1.1890", "CHF 0.9971", "Jupiter", "Solana price feed", "CHF 1.0000", "Within 0.5%", "Uniswap V3",
-      "Ethereum · USDC/USD via Bitstamp · 0.3% fee tier", "CHF 0.9800", "Outside 0.5%", "Set by CoinGecko", "3 sources checked",
+      "Ethereum · USDC/USD via Bitstamp · 0.3% fee tier", "CHF 0.9800", "Outside 0.5%", "Set by CoinGecko", "4 sources checked", "Within 1%",
     ]) expectText(text);
-    expect(screen.getAllByText("2026-11-13 19:00:00 UTC")).toHaveLength(2);
+    expect(screen.getAllByText("2026-11-13 19:00:00 UTC")).toHaveLength(3);
   });
 
   it.each([

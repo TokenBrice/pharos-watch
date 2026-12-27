@@ -16,7 +16,7 @@ export type QuoteDerivation = z.infer<typeof QuoteDerivationSchema>;
 export const PersistedNativePegQuoteSchema = z.object({
   value: z.number().finite().positive(),
   observedAt: z.number().finite().positive(),
-  source: z.literal("coingecko"),
+  source: z.enum(["coingecko", "bitvavo", "okx", "bitstamp", "kraken"]),
   derivation: QuoteDerivationSchema.optional(),
 });
 

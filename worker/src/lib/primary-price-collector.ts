@@ -7,8 +7,15 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { isHardPricingTrustTier } from "@shared/lib/pricing-source-policy";
-import { REVIEWED_COINGECKO_KRAKEN_MIRRORS } from "@shared/lib/pricing-provider-config";
-import { pricesAgreeWithinBps } from "./price-divergence";
+import { isReviewedCoingeckoMirror } from "@shared/lib/pricing-provider-config";
+import {
+  CHAINLINK_MARKET_FRESH_MAX_AGE_SEC,
+  CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC,
+  CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC,
+} from "@shared/lib/chainlink-market-feeds";
+import type { GlobalCexQuote } from "./global-cex-tickers";
+import type { ChainlinkMarketQuote } from "./chainlink-market-feeds";
+import { midDivergenceBps, pricesAgreeWithinBps } from "./price-divergence";
 import { POOL_CHALLENGE_MIN_TVL } from "./price-depeg-voting-policy";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "./dex-cron-constants";
 import { haveDisjointPriceInputs, type SourcePrice } from "./price-consensus";
@@ -126,7 +133,54 @@ export interface DlListQuote {
   observedAtMode: PriceObservedAtMode | null;
 }
 
+export type AdditionalCexQuote = GlobalCexQuote;
+
+/** Only evaluate against the selected price. Quiet rounds never enter consensus or date the cluster. */
+export function evaluateQuietChainlinkCorroboration(
+  quote: ChainlinkMarketQuote,
+  primaryPrice: number,
+  checkedAtSec: number,
+): { status: "excluded"; reason: string }
+  | { status: "suspect-frozen"; divergenceBps: number }
+  | { status: "agrees"; divergenceBps: number; check: Extract<PriceCheck, { kind: "chainlink-heartbeat" }> } {
+  if (!Number.isFinite(primaryPrice) || primaryPrice <= 0 || !Number.isFinite(quote.price) || quote.price <= 0) {
+    return { status: "excluded", reason: "invalid-price" };
+  }
+  if (!Number.isSafeInteger(quote.heartbeatSec) || quote.heartbeatSec <= 0 ||
+      !Number.isFinite(quote.deviationBps) || quote.deviationBps <= 0) {
+    return { status: "excluded", reason: "invalid-feed-policy" };
+  }
+  const freshnessBudgetSec = quote.heartbeatSec + CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC;
+  if (!Number.isSafeInteger(checkedAtSec) || !Number.isSafeInteger(quote.updatedAt) ||
+      quote.updatedAt <= 0 || quote.updatedAt > checkedAtSec + CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC || checkedAtSec - quote.updatedAt > freshnessBudgetSec) {
+    return { status: "excluded", reason: "outside-heartbeat" };
+  }
+  const divergenceBps = midDivergenceBps(primaryPrice, quote.price);
+  if (divergenceBps > Math.max(DIVERGENCE_THRESHOLD_BPS, quote.deviationBps)) {
+    return { status: "suspect-frozen", divergenceBps };
+  }
+  return {
+    status: "agrees",
+    divergenceBps,
+    check: {
+      kind: "chainlink-heartbeat",
+      source: "chainlink-market",
+      chain: quote.chainId,
+      proxyAddress: quote.proxyAddress.toLowerCase(),
+      heartbeatSec: quote.heartbeatSec,
+      deviationBps: quote.deviationBps,
+      priceUsd: quote.price,
+      observedAt: quote.updatedAt,
+      checkedAt: checkedAtSec,
+      freshnessBudgetSec,
+      agrees: true,
+    },
+  };
+}
+
 export interface PrimaryCollectedQuotes {
+  chainlinkMarketQuote?: ChainlinkMarketQuote;
+  additionalCexQuotes?: readonly AdditionalCexQuote[];
   cgPrice: number | null;
   cgObservedAt: number | null;
   cgObservedAtMode: PriceObservedAtMode | null;
@@ -141,6 +195,7 @@ export interface PrimaryCollectedQuotes {
   bitstampObservedAt: number | null;
   coinbasePrice: number | null;
   coinbaseObservedAt: number | null;
+  coinbaseMaxAgeSec?: number;
   curvePrice: number | null;
   curveObservedAt: number | null;
   curvePricePoolKeys?: readonly string[];
@@ -175,6 +230,7 @@ function buildSourcePrice(input: {
   observedAtMode?: PriceObservedAtMode | null;
   nowSec?: number;
   maxAgeSec?: number;
+  maxFutureSkewSec?: number;
   metadata?: Record<string, unknown>;
   upstreamKeys?: readonly string[];
 }): SourcePrice | null {
@@ -189,6 +245,7 @@ function buildSourcePrice(input: {
     observedAtMode: input.observedAtMode,
     nowSec: input.nowSec,
     maxAgeSec: input.maxAgeSec,
+    maxFutureSkewSec: input.maxFutureSkewSec,
   });
   if (!freshness.accepted) {
     return null;
@@ -238,6 +295,20 @@ export function getDexCoLegBudgetSec(coLegSources: readonly { source: string }[]
     }
   }
   return maxAgeSec;
+}
+
+/** Recheck the collection-time classification against the actual voting cohort. */
+export function buildChainlinkMarketVote(
+  id: string, market: ChainlinkMarketQuote | undefined, coLegs: readonly { source: string }[], nowSec: number,
+): SourcePrice | null {
+  if (market?.mode !== "fresh" || market.stablecoinId !== id || !market.upstreamKey.trim()) return null;
+  const maxAgeSec = Math.min(CHAINLINK_MARKET_FRESH_MAX_AGE_SEC,
+    market.heartbeatSec + CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC,
+    coLegs.length ? getDexCoLegBudgetSec(coLegs) : Infinity);
+  return buildSourcePrice({
+    source: "chainlink-market", price: market.price, observedAt: market.updatedAt, observedAtMode: "upstream",
+    upstreamKeys: [market.upstreamKey], maxAgeSec, maxFutureSkewSec: CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC, nowSec,
+  });
 }
 
 export function isDexLegWithinCoLegBudget(
@@ -371,6 +442,7 @@ export function buildPrimarySourceCandidates(
       source: "coinbase",
       price: collected.coinbasePrice,
       observedAt: collected.coinbaseObservedAt,
+      maxAgeSec: collected.coinbaseMaxAgeSec,
       nowSec,
     }),
     buildSourcePrice({
@@ -404,6 +476,22 @@ export function buildPrimarySourceCandidates(
       metadata: collected.navQuote?.metadata,
     }),
   ].filter((source): source is SourcePrice => source != null);
+  let hasCexMirror = false;
+  for (const quote of collected.additionalCexQuotes ?? []) {
+    if (!quote.upstreamKeys.length || quote.upstreamKeys.some((key) => !key.trim())) continue;
+    const source = buildSourcePrice({
+      source: quote.source,
+      price: quote.price,
+      observedAt: quote.observedAt,
+      observedAtMode: quote.observedAtMode,
+      upstreamKeys: quote.upstreamKeys,
+      maxAgeSec: quote.maxAgeSec,
+      nowSec,
+    });
+    if (!source) continue;
+    baseSources.push(source);
+    if (quote.isCoingeckoMirror) hasCexMirror = true;
+  }
   for (const source of baseSources) {
     source.upstreamKeys ??= directUsdVenueKeys(source.source, asset.symbol, asset.id, collected.usdcAnchorVenueKey ?? undefined);
     if (source.source === "kraken" && collected.krakenQuoteBasis === "last-trade" && source.observedAt == null) {
@@ -423,16 +511,19 @@ export function buildPrimarySourceCandidates(
       pricePoolKeys.every((key) => isCanonicalPricePoolKey(key) && !curveKeys.includes(key));
   };
   const cgSource = baseSources.find((source) => source.source === "coingecko");
-  if (cgSource && REVIEWED_COINGECKO_KRAKEN_MIRRORS.has(asset.id) &&
-      baseSources.some((source) => source.source === "kraken" && source.nonVotingReason == null)) {
+  if (cgSource && (hasCexMirror || baseSources.some((source) =>
+    !source.nonVotingReason && isReviewedCoingeckoMirror(asset.id, source.source)))) {
     cgSource.nonVotingReason = "venue-mirror";
   }
+  const coLegNowSec = nowSec ?? Math.floor(Date.now() / 1000);
+  const marketSource = buildChainlinkMarketVote(asset.id, collected.chainlinkMarketQuote,
+    baseSources.filter(source => !source.nonVotingReason), coLegNowSec);
+  if (marketSource) baseSources.push(marketSource);
   sources.push(...baseSources);
 
   const dexCandidateTelemetry: PrimaryDexCandidateTelemetry[] = [];
   const promotedDexProtocolCandidates: SourcePrice[] = [];
   // Check-only quotes below the voting floor must not displace an hourly lane.
-  const coLegNowSec = nowSec ?? Math.floor(Date.now() / 1000);
   const executable = new Map<string, DexProtocolSourceQuote>();
   for (const quote of collected.preConsensusAmmQuotes ?? []) {
     if (!isFreshExecutableQuote(quote, coLegNowSec)) continue;

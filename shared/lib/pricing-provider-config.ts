@@ -126,7 +126,7 @@ export const KRAKEN_MARKETS: readonly KrakenMarketConfig[] = [
   // 2026-10-30: Kraken's USDSUI/USD book is Sui Dollar (Bridge); CoinGecko's
   // `usdsui` ticker set pins this exact market. Quoted but barely traded.
   { symbol: "USDSUI", requestPair: "USDSUIUSD", responseKeys: ["USDSUIUSD"] },
-  { symbol: "USDT", requestPair: "USDTUSD", responseKeys: ["USDTUSD", "USDTZUSD"] },
+  { symbol: "USDT", requestPair: "USDTUSD", responseKeys: ["USDTUSD", "USDTZUSD"], clockedDepth: true },
   // 2026-10-30: Kraken's online XAUT/USD book is the Tether Gold token in
   // CoinGecko's xaut-tether ticker set, mirroring PAXG's hard-market voice.
   { symbol: "XAUT", requestPair: "XAUTUSD", responseKeys: ["XAUTUSD"], clockedDepth: true },
@@ -241,11 +241,120 @@ export function matchesCuratedCoinbaseAsset(
   return COINBASE_PRODUCTS.some((product) => coinbaseProductMatchesAsset(product, symbol, stablecoinId));
 }
 
-// 2026-10-30 venue inventory identified Kraken USD as the only CoinGecko market for each asset.
-export const REVIEWED_COINGECKO_KRAKEN_MIRRORS: ReadonlySet<string> = new Set([
-  "audx-aussie-dollar-token",
-  "qcad-stablecorp",
-]);
+export const GLOBAL_CEX_VENUES = ["okx", "bitget", "bitvavo", "gate", "kucoin"] as const;
+export type GlobalCexVenueKey = (typeof GLOBAL_CEX_VENUES)[number];
+export const GLOBAL_CEX_MIN_VOLUME_24H_USD = 1_000;
+export const GLOBAL_CEX_ANCHOR_MIN_VOLUME_24H_USD = 10_000;
+
+export const GLOBAL_CEX_ENDPOINTS: Readonly<Record<GlobalCexVenueKey, string>> = {
+  okx: "https://www.okx.com/api/v5/market/tickers?instType=SPOT",
+  bitget: "https://api.bitget.com/api/v2/spot/market/tickers",
+  bitvavo: "https://api.bitvavo.com/v2/ticker/24h",
+  gate: "https://api.gateio.ws/api/v4/spot/tickers",
+  kucoin: "https://api.kucoin.com/api/v1/market/allTickers",
+};
+
+export interface GlobalCexMarketConfig {
+  readonly stablecoinId: string;
+  readonly pair: string;
+  readonly quoteAsset: "USDT" | "USDC" | "EUR" | "BRL";
+  readonly nativePegCurrency?: "EUR";
+}
+
+export const GLOBAL_CEX_ANCHORS = {
+  okx: { anchorPair: "USDT-USD", anchorAsset: "USDT" },
+  bitget: { anchorPair: "USDTUSD", anchorAsset: "USDT" },
+} as const;
+
+export const GLOBAL_CEX_FIAT_CROSSES = {
+  okx: "USDT-BRL",
+  bitvavo: "USDC-EUR",
+} as const;
+
+// Select only after checking all self and external anchors for disagreement.
+export const GLOBAL_CEX_USDT_ANCHOR_ORDER = {
+  okx: ["okx"],
+  bitget: ["bitget", "coinbase", "okx", "kraken", "bitstamp"],
+  gate: ["coinbase", "okx", "kraken", "bitstamp"],
+  kucoin: ["kraken", "okx", "bitget", "coinbase", "bitstamp"],
+} as const;
+
+// Exact instrument-to-asset joins only. A missing book cannot fall back to a ticker symbol.
+export const GLOBAL_CEX_MARKETS: Readonly<Record<GlobalCexVenueKey, readonly GlobalCexMarketConfig[]>> = {
+  okx: [
+    { pair: "USDS-USDT", stablecoinId: "usds-sky", quoteAsset: "USDT" },
+    { pair: "USDG-USDT", stablecoinId: "usdg-paxos", quoteAsset: "USDT" },
+    { pair: "PYUSD-USDT", stablecoinId: "pyusd-paypal", quoteAsset: "USDT" },
+    { pair: "RLUSD-USDT", stablecoinId: "rlusd-ripple", quoteAsset: "USDT" },
+    { pair: "USD1-USDT", stablecoinId: "usd1-world-liberty-financial", quoteAsset: "USDT" },
+    // Absent from the 2026-12-27 SPOT roster. Admit only this exact pair if it returns.
+    { pair: "USDE-USDT", stablecoinId: "usde-ethena", quoteAsset: "USDT" },
+    { pair: "PAXG-USDT", stablecoinId: "paxg-paxos", quoteAsset: "USDT" },
+    { pair: "XAUT-USDT", stablecoinId: "xaut-tether", quoteAsset: "USDT" },
+    { pair: "EURC-USDC", stablecoinId: "eurc-circle", quoteAsset: "USDC" },
+    { pair: "BRL1-BRL", stablecoinId: "brl1-brl1", quoteAsset: "BRL" },
+  ],
+  bitget: [
+    { pair: "USDGOUSDT", stablecoinId: "usdgo-osl", quoteAsset: "USDT" },
+    { pair: "TUSDUSDT", stablecoinId: "tusd-trueusd", quoteAsset: "USDT" },
+    { pair: "USDEUSDT", stablecoinId: "usde-ethena", quoteAsset: "USDT" },
+    { pair: "RLUSDUSDT", stablecoinId: "rlusd-ripple", quoteAsset: "USDT" },
+    { pair: "USD1USDT", stablecoinId: "usd1-world-liberty-financial", quoteAsset: "USDT" },
+    { pair: "UUSDT", stablecoinId: "u-united-stables", quoteAsset: "USDT" },
+    { pair: "USATUSDT", stablecoinId: "usat-tether", quoteAsset: "USDT" },
+    { pair: "PYUSDUSDT", stablecoinId: "pyusd-paypal", quoteAsset: "USDT" },
+    { pair: "PAXGUSDT", stablecoinId: "paxg-paxos", quoteAsset: "USDT" },
+    { pair: "XAUTUSDT", stablecoinId: "xaut-tether", quoteAsset: "USDT" },
+  ],
+  bitvavo: [
+    { pair: "EURC-EUR", stablecoinId: "eurc-circle", quoteAsset: "EUR", nativePegCurrency: "EUR" },
+    { pair: "EUROP-EUR", stablecoinId: "europ-schuman", quoteAsset: "EUR", nativePegCurrency: "EUR" },
+    { pair: "EURCV-EUR", stablecoinId: "eurcv-societe-generale-forge", quoteAsset: "EUR", nativePegCurrency: "EUR" },
+  ],
+  gate: [
+    { pair: "FDUSD_USDT", stablecoinId: "fdusd-first-digital", quoteAsset: "USDT" },
+    { pair: "USD1_USDT", stablecoinId: "usd1-world-liberty-financial", quoteAsset: "USDT" },
+    { pair: "RLUSD_USDT", stablecoinId: "rlusd-ripple", quoteAsset: "USDT" },
+    { pair: "USDG_USDT", stablecoinId: "usdg-paxos", quoteAsset: "USDT" },
+    { pair: "PYUSD_USDT", stablecoinId: "pyusd-paypal", quoteAsset: "USDT" },
+    { pair: "PAXG_USDT", stablecoinId: "paxg-paxos", quoteAsset: "USDT" },
+    { pair: "XAUT_USDT", stablecoinId: "xaut-tether", quoteAsset: "USDT" },
+    { pair: "USDD_USDT", stablecoinId: "usdd-tron-dao-reserve", quoteAsset: "USDT" },
+    { pair: "U_USDT", stablecoinId: "u-united-stables", quoteAsset: "USDT" },
+    { pair: "USAT_USDT", stablecoinId: "usat-tether", quoteAsset: "USDT" },
+    { pair: "USDPT_USDT", stablecoinId: "usdpt-western-union", quoteAsset: "USDT" },
+    { pair: "TUSD_USDT", stablecoinId: "tusd-trueusd", quoteAsset: "USDT" },
+  ],
+  kucoin: [
+    { pair: "XAUM-USDT", stablecoinId: "xaum-matrixdock", quoteAsset: "USDT" },
+    { pair: "USDD-USDT", stablecoinId: "usdd-tron-dao-reserve", quoteAsset: "USDT" },
+    { pair: "USDS-USDT", stablecoinId: "usds-sky", quoteAsset: "USDT" },
+    { pair: "USDG-USDT", stablecoinId: "usdg-paxos", quoteAsset: "USDT" },
+    { pair: "PYUSD-USDT", stablecoinId: "pyusd-paypal", quoteAsset: "USDT" },
+    { pair: "PAXG-USDT", stablecoinId: "paxg-paxos", quoteAsset: "USDT" },
+    { pair: "XAUT-USDT", stablecoinId: "xaut-tether", quoteAsset: "USDT" },
+    { pair: "U-USDT", stablecoinId: "u-united-stables", quoteAsset: "USDT" },
+    // Absent from KuCoin's 2026-12-27 symbol list. No alternate FDUSD instrument is eligible.
+    { pair: "FDUSD-USDT", stablecoinId: "fdusd-first-digital", quoteAsset: "USDT" },
+  ],
+};
+
+const REVIEWED_COINGECKO_VENUE_MIRRORS: Readonly<Record<string, readonly string[]>> = {
+  "audx-aussie-dollar-token": ["kraken"],
+  "qcad-stablecorp": ["kraken"],
+  "brl1-brl1": ["okx"],
+  "usdgo-osl": ["bitget"],
+  "xaum-matrixdock": ["kucoin"],
+};
+
+export function getReviewedCoingeckoMirrorVenues(stablecoinId: string): readonly string[] {
+  return Object.hasOwn(REVIEWED_COINGECKO_VENUE_MIRRORS, stablecoinId)
+    ? REVIEWED_COINGECKO_VENUE_MIRRORS[stablecoinId] : [];
+}
+
+export function isReviewedCoingeckoMirror(stablecoinId: string, source: string): boolean {
+  return getReviewedCoingeckoMirrorVenues(stablecoinId).includes(source);
+}
 
 export const CEX_PROVIDER_AUDIT_CONFIG = {
   binance: { metadataUrl: "https://api.binance.com/api/v3/exchangeInfo" },

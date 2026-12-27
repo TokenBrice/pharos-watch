@@ -1,30 +1,50 @@
 import { describe, it, expect } from "vitest";
 import { computePriceConsensus, type SourcePrice } from "../price-consensus";
 
+const q = (source: string, price: number, weight = 1, observedAt?: number | null,
+  observedAtMode?: SourcePrice["observedAtMode"], upstreamKeys?: string[]): SourcePrice =>
+  ({ source, price, weight, observedAt, observedAtMode, upstreamKeys });
+
+const consensusFor = (sources: SourcePrice[], peg: number | null = 1, options?: Parameters<typeof computePriceConsensus>[3]) =>
+  computePriceConsensus(sources, peg, 50, options);
+
 describe("computePriceConsensus", () => {
+  it.each([["PAXG", "okx", 3000], ["EURC", "gate", 1.1], ["USDe", "bitget", 1]] as const)(
+    "preserves independent upstream clocks for %s", (_, venue, price) => {
+      const cl = q("chainlink-market", price, 2, 200, "upstream");
+      const local = q(venue, price, 2, 50, "local_fetch");
+      expect(consensusFor([cl, local], price)?.observedAtMode).toBe("local_fetch");
+      expect(consensusFor([cl, local, q("kraken", price, 2, 100, "upstream")], price))
+        .toMatchObject({ observedAt: 100, observedAtMode: "upstream" });
+      expect(consensusFor([cl, { ...local, price: price / 2 }], price)?.source).toBe(venue);
+    });
+  it.each([["kraken", 50, "coinbase"], ["curve-dex", 50, "coinbase"], ["okx", null, "coinbase"], ["okx", 50, "defillama-list"]] as const)(
+    "keeps conservative clocks with %s at %s and %s", (venue, at, other) => {
+      expect(consensusFor([q("coingecko", 1, 1, 200, "upstream"), q(other, 1, 1, 100, "upstream"),
+        q(venue, 1, 1, at, "local_fetch")])).toMatchObject({ observedAt: at, observedAtMode: "local_fetch" });
+    });
   it.each([[2.25, 0.98662, "hive-native-cg"], [0.98663, 0.98662, "coingecko"], [1, 0.9, "coingecko"], [1, 1, "coingecko"]])("reduces direct CG %s and derived native %s to one conservative family", (cg, native, source) => {
-    const result = computePriceConsensus([
-      { source: "coingecko", price: Number(cg), weight: 2 },
-      { source: "hive-native-cg", price: Number(native), weight: 2 },
-    ], 1, 50);
+    const result = consensusFor([
+      q("coingecko", Number(cg), 2),
+      q("hive-native-cg", Number(native), 2),
+    ]);
     expect(result).toMatchObject({ source, confidence: "single-source" });
   });
 
   it("allows an actually independent venue to corroborate the derived quote", () => {
-    const result = computePriceConsensus([
-      { source: "coingecko", price: 2.25, weight: 2 },
-      { source: "hive-native-cg", price: 0.98662, weight: 2 },
-      { source: "kraken", price: 0.98663, weight: 2 },
-    ], 1, 50);
+    const result = consensusFor([
+      q("coingecko", 2.25, 2),
+      q("hive-native-cg", 0.98662, 2),
+      q("kraken", 0.98663, 2),
+    ]);
     expect(result?.confidence).toBe("high");
     expect(result?.agreeSources).toEqual(["hive-native-cg", "kraken"]);
   });
   it("returns high confidence when 2+ sources agree within threshold", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.0001, weight: 1 },
-      { source: "defillama", price: 1.0003, weight: 1 },
-    ];
-    const result = computePriceConsensus(sources, 1.0, 50);
+    const result = consensusFor([
+      q("coingecko", 1.0001),
+      q("defillama", 1.0003),
+    ]);
     expect(result!.confidence).toBe("high");
     expect(result!.price).toBeCloseTo(1.0002, 6);
     expect(result!.selectedSource).toBe("coingecko");
@@ -32,16 +52,16 @@ describe("computePriceConsensus", () => {
   });
 
   it("publishes the six-source methodology example's exact midpoint and Curve provenance", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.0001, weight: 2 },
-      { source: "defillama", price: 0.9999, weight: 1 },
-      { source: "binance", price: 1.0001, weight: 2 },
-      { source: "kraken", price: 1.0000, weight: 2 },
-      { source: "coinbase", price: 0.9998, weight: 2 },
-      { source: "curve-onchain", price: 1.0003, weight: 3 },
+    const sources = [
+      q("coingecko", 1.0001, 2),
+      q("defillama", 0.9999),
+      q("binance", 1.0001, 2),
+      q("kraken", 1.0000, 2),
+      q("coinbase", 0.9998, 2),
+      q("curve-onchain", 1.0003, 3),
     ];
 
-    const consensus = computePriceConsensus(sources, 1, 50);
+    const consensus = consensusFor(sources);
 
     expect(consensus).not.toBeNull();
     expect(consensus!.price).toBe((1.0000 + 1.0001) / 2);
@@ -52,34 +72,22 @@ describe("computePriceConsensus", () => {
     expect(consensus!.selectedSource).toBe("curve-onchain");
   });
 
-  it("chooses trust tier before peg proximity for divergent fixed-peg sources", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.001, weight: 2 },
-      { source: "binance", price: 0.985, weight: 2 },
-    ];
-
-    const result = computePriceConsensus(sources, 1.0, 50);
-
-    expect(result!.confidence).toBe("low");
-    expect(result!.source).toBe("binance");
-    expect(result!.price).toBe(0.985);
-  });
-
-  it("returns single-source when only one source available", () => {
-    const sources: SourcePrice[] = [{ source: "pyth", price: 0.999, weight: 1 }];
-    const result = computePriceConsensus(sources, 1.0, 50);
-    expect(result!.confidence).toBe("single-source");
-    expect(result!.price).toBe(0.999);
+  it.each([
+    ["trust before proximity", [q("coingecko", 1.001, 2), q("binance", 0.985, 2)], "low", "binance", 0.985],
+    ["sole source", [q("pyth", 0.999)], "single-source", "pyth", 0.999],
+    ["weight before proximity", [q("coingecko", 1), q("defillama", 1.0002), q("curve", 0.994, 3), q("pyth", 0.9942, 3)], "high", "curve+pyth", 0.9941],
+  ] as const)("%s", (_, sources, confidence, source, price) => {
+    expect(consensusFor([...sources])).toMatchObject({ confidence, source, price });
   });
 
   it("collapses repeated deployment quotes from one provider before consensus", () => {
-    const sources: SourcePrice[] = [
-      { source: "alchemy-address", price: 0.999, weight: 1, observedAt: 1_700_000_000 },
-      { source: "alchemy-address", price: 1.0, weight: 1, observedAt: 1_700_000_010 },
-      { source: "alchemy-address", price: 1.001, weight: 1, observedAt: 1_700_000_020 },
+    const sources = [
+      q("alchemy-address", 0.999, 1, 1_700_000_000),
+      q("alchemy-address", 1.0, 1, 1_700_000_010),
+      q("alchemy-address", 1.001, 1, 1_700_000_020),
     ];
 
-    const result = computePriceConsensus(sources, 1.0, 50);
+    const result = consensusFor(sources);
 
     expect(result).toMatchObject({
       price: 1,
@@ -92,14 +100,12 @@ describe("computePriceConsensus", () => {
   });
 
   it("does not let repeated provider deployments outweigh an independent source", () => {
-    const sources: SourcePrice[] = [
-      { source: "alchemy-address", price: 0.998, weight: 1 },
-      { source: "alchemy-address", price: 0.999, weight: 1 },
-      { source: "alchemy-address", price: 1.0, weight: 1 },
-      { source: "coingecko", price: 1.002, weight: 2 },
-    ];
-
-    const result = computePriceConsensus(sources, 1.0, 50);
+    const result = consensusFor([
+      q("alchemy-address", 0.998),
+      q("alchemy-address", 0.999),
+      q("alchemy-address", 1.0),
+      q("coingecko", 1.002, 2),
+    ]);
 
     expect(result).toMatchObject({
       price: 1.0005,
@@ -112,15 +118,7 @@ describe("computePriceConsensus", () => {
     ["treats CoinGecko list and ticker quotes as one independent family", 0.9999, "cg-ticker", 1.0002, "cg-ticker", 2],
     ["treats CoinGecko list and onchain address quotes as one independent family", 0.38, "coingecko", 0.38, "coingecko-onchain-address", 1],
   ] as const)("%s", (_title, price, selected, coingeckoPrice, source, weight) => {
-    const result = computePriceConsensus(
-      [
-        { source: "coingecko", price: coingeckoPrice, weight: 2 },
-        { source, price, weight },
-      ],
-      1.0,
-      50,
-    );
-
+    const result = consensusFor([q("coingecko", coingeckoPrice, 2), q(source, price, weight)]);
     expect(result).toMatchObject({
       price,
       source: selected,
@@ -134,34 +132,30 @@ describe("computePriceConsensus", () => {
     ["selects price closest to peg reference when diverging", 1.001, "redstone", 1.05, 1.001, 1],
     ["prefers higher-weight source when multiple agree", 1.00015, "binance", 1.0001, 1.0002, 2],
   ] as const)("%s", (_title, price, selected, pythPrice, selectedPrice, weight) => {
-    const sources: SourcePrice[] = [
-      { source: "pyth", price: pythPrice, weight: 1 },
-      { source: selected, price: selectedPrice, weight },
-    ];
-    const result = computePriceConsensus(sources, 1.0, 50);
+    const result = consensusFor([
+      q("pyth", pythPrice, 1),
+      q(selected, selectedPrice, weight),
+    ]);
     expect(result!.price).toBe(price);
     expect(result!.selectedSource).toBe(selected);
   });
 
   it("uses majority when 3+ sources and 2 agree", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.0001, weight: 1 },
-      { source: "defillama", price: 1.0002, weight: 1 },
-      { source: "pyth", price: 0.97, weight: 1 },
-    ];
-    const result = computePriceConsensus(sources, 1.0, 50);
+    const result = consensusFor([
+      q("coingecko", 1.0001),
+      q("defillama", 1.0002),
+      q("pyth", 0.97),
+    ]);
     expect(result!.confidence).toBe("high");
     expect(result!.price).toBeCloseTo(1.0001, 3);
   });
 
   it("requires fully pairwise agreement instead of chaining through a middle source", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.0, weight: 3 },
-      { source: "defillama", price: 1.004, weight: 1 },
-      { source: "pyth", price: 1.008, weight: 2 },
-    ];
-
-    const result = computePriceConsensus(sources, 1.0, 50);
+    const result = consensusFor([
+      q("coingecko", 1.0, 3),
+      q("defillama", 1.004),
+      q("pyth", 1.008, 2),
+    ]);
 
     expect(result!.confidence).toBe("high");
     expect(result!.source).toBe("coingecko+defillama");
@@ -172,31 +166,12 @@ describe("computePriceConsensus", () => {
     expect(result!.selectedSource).toBe("coingecko");
   });
 
-  it("breaks equal-size cluster ties by total cluster weight before peg proximity", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.0, weight: 1 },
-      { source: "defillama", price: 1.0002, weight: 1 },
-      { source: "curve", price: 0.994, weight: 3 },
-      { source: "pyth", price: 0.9942, weight: 3 },
-    ];
-
-    const result = computePriceConsensus(sources, 1.0, 50);
-
-    expect(result!.confidence).toBe("high");
-    expect(result!.source).toBe("curve+pyth");
-    expect(result!.price).toBe(0.9941);
-  });
-
   it("prefers hard-tier cluster over equal-size-equal-weight soft cluster", () => {
-    // Two clusters of exactly size 2 and total weight 3 each:
-    //   soft: coingecko(w=2)+defillama-list(w=1)  at 1.000
-    //   hard: pyth(w=2)+binance(w=1)              at 0.992
-    // Equal size AND equal weight → tiebreak: hard tier wins.
-    const softA: SourcePrice = { source: "coingecko", price: 1.0, weight: 2 };
-    const softB: SourcePrice = { source: "defillama-list", price: 1.0, weight: 1 };
-    const hardA: SourcePrice = { source: "pyth", price: 0.992, weight: 2 };
-    const hardB: SourcePrice = { source: "binance", price: 0.992, weight: 1 };
-    const consensus = computePriceConsensus([softA, softB, hardA, hardB], 1.0, 50, { mode: "fixed" });
+    const softA = q("coingecko", 1.0, 2);
+    const softB = q("defillama-list", 1.0);
+    const hardA = q("pyth", 0.992, 2);
+    const hardB = q("binance", 0.992);
+    const consensus = consensusFor([softA, softB, hardA, hardB], 1.0, { mode: "fixed" });
     expect(consensus!.agreeSources.sort()).toEqual(["binance", "pyth"]);
     expect(consensus!.agreeSources).not.toContain("coingecko");
     expect(consensus!.agreeSources).not.toContain("defillama-list");
@@ -204,28 +179,25 @@ describe("computePriceConsensus", () => {
   });
 
   it("returns null for empty sources", () => {
-    const result = computePriceConsensus([], 1.0, 50);
+    const result = consensusFor([]);
     expect(result).toBeNull();
   });
 
   it("uses the median price for agreeing NAV sources with equal weights", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.12, weight: 1 },
-      { source: "defillama", price: 1.15, weight: 1 },
-    ];
-    const result = computePriceConsensus(sources, null, 50);
+    const result = consensusFor([
+      q("coingecko", 1.12),
+      q("defillama", 1.15),
+    ], null);
     expect(result!.confidence).toBe("high");
     // Equal weight — tie broken by proximity to cluster median (1.135)
     expect(result!.price).toBeCloseTo(1.135, 6);
   });
 
   it("keeps fixed-peg clustering rules even when peg reference is temporarily unavailable", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.0, weight: 2 },
-      { source: "defillama", price: 1.008, weight: 1 },
-    ];
-
-    const result = computePriceConsensus(sources, null, 50, { mode: "fixed" });
+    const result = consensusFor([
+      q("coingecko", 1.0, 2),
+      q("defillama", 1.008),
+    ], null, { mode: "fixed" });
 
     expect(result!.confidence).toBe("low");
     expect(result!.source).toBe("coingecko");
@@ -236,12 +208,11 @@ describe("computePriceConsensus", () => {
     ["breaks weight tie by choosing source closest to peg reference", 1.002, "redstone", 1.0, "pyth", 1.003, 1.001],
     ["resolves equal-weight NAV source selection by trust before distance", 1.11, "binance", null, "coingecko", 1.12, 1.1],
   ] as const)("%s", (_title, price, selected, reference, source, sourcePrice, selectedPrice) => {
-    const sources: SourcePrice[] = [
-      { source, price: sourcePrice, weight: 2 },
-      { source: selected, price: selectedPrice, weight: 2 },
-      { source: "defillama", price, weight: 1 },
-    ];
-    const result = computePriceConsensus(sources, reference, 50);
+    const result = consensusFor([
+      q(source, sourcePrice, 2),
+      q(selected, selectedPrice, 2),
+      q("defillama", price),
+    ], reference);
     expect(result!.confidence).toBe("high");
     expect(result!.price).toBe(price);
     expect(result!.selectedSource).toBe(selected);
@@ -252,44 +223,40 @@ describe("computePriceConsensus", () => {
     [401, "high"],
     [401.001, "low"],
   ] as const)("classifies midpoint divergence at price %s as %s", (price, confidence) => {
-    const result = computePriceConsensus([
-      { source: "coingecko", price: 399, weight: 1 },
-      { source: "defillama", price, weight: 1 },
-    ], 400, 50);
+    const result = consensusFor([
+      q("coingecko", 399),
+      q("defillama", price),
+    ], 400);
     expect(result!.confidence).toBe(confidence);
   });
 
   it("includes all agree sources in the source label", () => {
-    const sources: SourcePrice[] = [
-      { source: "coingecko", price: 1.0001, weight: 2 },
-      { source: "binance", price: 1.0002, weight: 2 },
-      { source: "pyth", price: 1.0001, weight: 2 },
-      { source: "redstone", price: 1.0003, weight: 1 },
+    const sources = [
+      q("coingecko", 1.0001, 2),
+      q("binance", 1.0002, 2),
+      q("pyth", 1.0001, 2),
+      q("redstone", 1.0003),
     ];
-    const result = computePriceConsensus(sources, 1.0, 50);
-    // All 4 sources agree within 50 bps — label should include all
-    expect(result!.source).toContain("coingecko");
-    expect(result!.source).toContain("binance");
-    expect(result!.source).toContain("pyth");
-    expect(result!.source).toContain("redstone");
+    const result = consensusFor(sources);
+    for (const { source } of sources) expect(result!.source).toContain(source);
     expect(result!.source).not.toContain("more");
   });
 
   it("publishes conservative cluster provenance without using an outlier's older timestamp", () => {
-    const result = computePriceConsensus([
-      { source: "pyth", price: 1, weight: 2, observedAt: 200, observedAtMode: "upstream" },
-      { source: "redstone", price: 1.001, weight: 1, observedAt: 100, observedAtMode: "local_fetch" },
-      { source: "binance", price: 1.1, weight: 1, observedAt: 50, observedAtMode: "unknown" },
-    ], 1, 50);
+    const result = consensusFor([
+      q("pyth", 1, 2, 200, "upstream"),
+      q("redstone", 1.001, 1, 100, "local_fetch"),
+      q("binance", 1.1, 1, 50, "unknown"),
+    ]);
     expect(result).toMatchObject({ observedAt: 100, observedAtMode: "local_fetch", selectedSource: "pyth" });
     expect(result!.observedAtBySource).toEqual({ pyth: 200, redstone: 100, binance: 50 });
   });
 
   it("preserves mixed observation modes when repeated provider quotes collapse", () => {
-    const result = computePriceConsensus([
-      { source: "alchemy-address", price: 1, weight: 1, observedAt: 100, observedAtMode: "upstream", upstreamKeys: ["venue:kraken"] },
-      { source: "alchemy-address", price: 1.002, weight: 1, observedAt: 200, observedAtMode: "local_fetch", upstreamKeys: ["venue:coinbase"] },
-    ], 1, 50);
+    const result = consensusFor([
+      q("alchemy-address", 1, 1, 100, "upstream", ["venue:kraken"]),
+      q("alchemy-address", 1.002, 1, 200, "local_fetch", ["venue:coinbase"]),
+    ]);
     expect(result).toMatchObject({
       confidence: "single-source", observedAt: 100, observedAtMode: "unknown",
       observedAtModeBySource: { "alchemy-address": "unknown" },
@@ -298,19 +265,19 @@ describe("computePriceConsensus", () => {
   });
 
   it("uses a sole undated trade as a display mark with no invented clock", () => {
-    expect(computePriceConsensus([
+    expect(consensusFor([
       { source: "coingecko", price: 0.98, weight: 1, nonVotingReason: "undated-trade" },
       { source: "uniswap-v4-dex", price: 1, weight: 1, nonVotingReason: "unproven-pool-independence" },
-    ], 1, 50)).toMatchObject({
+    ])).toMatchObject({
       price: 0.98, selectedSource: "coingecko", observedAt: null, diagnosticPrices: { "uniswap-v4-dex": 1 },
     });
   });
 
   it("uses only the chosen source's provenance for low-confidence publication", () => {
-    expect(computePriceConsensus([
-      { source: "pyth", price: 0.98, weight: 1, observedAt: 200, observedAtMode: "upstream" },
-      { source: "binance", price: 1, weight: 1, observedAt: 100, observedAtMode: "local_fetch" },
-    ], 1, 50)).toMatchObject({
+    expect(consensusFor([
+      q("pyth", 0.98, 1, 200, "upstream"),
+      q("binance", 1, 1, 100, "local_fetch"),
+    ])).toMatchObject({
       confidence: "low", selectedSource: "pyth", observedAt: 200, observedAtMode: "upstream",
     });
   });
@@ -321,18 +288,16 @@ describe("computePriceConsensus", () => {
   ])("resolves equal-size/weight/trust clusters by $name independently of input order", ({ prices, peg, expected }) => {
     const sources = ["alpha", "bravo", "charlie", "delta"].map((source, index) => ({ source, price: prices[index]!, weight: 1 }));
     for (const ordered of [sources, [...sources].reverse()]) {
-      expect(computePriceConsensus(ordered, peg, 50)!.source).toBe(expected);
+      expect(consensusFor(ordered, peg)!.source).toBe(expected);
     }
   });
 
   it("fails closed on undated clocks, ranks soft above fallback, separates lineageConflictSources, and prefers curve-onchain over curve-oracle", () => {
-    const q = (source: string, price: number, weight = 1, observedAt: number | null = 100, observedAtMode: "upstream" | "local_fetch" | "unknown" = "upstream", upstreamKeys?: string[]) =>
-      ({ source, price, weight, observedAt, observedAtMode, ...(upstreamKeys ? { upstreamKeys } : {}) });
-    expect(computePriceConsensus([q("pyth", 1, 2), q("binance", 1.001, 2, null, "unknown")], 1, 50)).toMatchObject({ confidence: "high", observedAt: null, observedAtMode: "unknown" });
-    expect(computePriceConsensus([q("alchemy-address", 1), q("alchemy-address", 1.001, 1, null, "unknown")], 1, 50)).toMatchObject({ observedAt: null, observedAtMode: "unknown" });
-    expect(computePriceConsensus([q("coingecko", 0.98), q("dexscreener", 1, 1, 100, "local_fetch")], 1, 50)).toMatchObject({ confidence: "low", selectedSource: "coingecko" });
-    expect(computePriceConsensus([q("curve-onchain", 1, 2, 100, "upstream", ["venue:bitstamp"]), q("bitstamp", 1.0005, 2, 100, "upstream", ["venue:bitstamp"])], 1, 50))
+    expect(consensusFor([q("pyth", 1, 2, 100, "upstream"), q("binance", 1.001, 2, null, "unknown")])).toMatchObject({ confidence: "high", observedAt: null, observedAtMode: "unknown" });
+    expect(consensusFor([q("alchemy-address", 1, 1, 100, "upstream"), q("alchemy-address", 1.001, 1, null, "unknown")])).toMatchObject({ observedAt: null, observedAtMode: "unknown" });
+    expect(consensusFor([q("coingecko", 0.98, 1, 100, "upstream"), q("dexscreener", 1, 1, 100, "local_fetch")])).toMatchObject({ confidence: "low", selectedSource: "coingecko" });
+    expect(consensusFor([q("curve-onchain", 1, 2, 100, "upstream", ["venue:bitstamp"]), q("bitstamp", 1.0005, 2, 100, "upstream", ["venue:bitstamp"])]))
       .toMatchObject({ confidence: "low", disagreeSources: [], lineageConflictSources: expect.arrayContaining([expect.stringMatching(/^(bitstamp|curve-onchain)$/)]) });
-    expect(computePriceConsensus([q("curve-oracle", 1, 2), q("curve-onchain", 0.96, 2)], 1, 50)).toMatchObject({ selectedSource: "curve-onchain", price: 0.96, diagnosticPrices: { "curve-oracle": 1 } });
+    expect(consensusFor([q("curve-oracle", 1, 2, 100, "upstream"), q("curve-onchain", 0.96, 2, 100, "upstream")])).toMatchObject({ selectedSource: "curve-onchain", price: 0.96, diagnosticPrices: { "curve-oracle": 1 } });
   });
 });

@@ -45,7 +45,7 @@ export async function persistActiveNativeEventQuotes(
         normalizePegType(event.peg_type) !== normalizePegType(`pegged${quote.pegCurrency}`) ||
         quote.vsCurrency?.toUpperCase() !== quote.pegCurrency) continue;
     const parsed = PersistedNativePegQuoteSchema.safeParse({
-      value: quote.price, observedAt: quote.updatedAt, source: "coingecko", derivation: quote.derivation,
+      value: quote.price, observedAt: quote.updatedAt, source: quote.source ?? "coingecko", derivation: quote.derivation,
     });
     if (!parsed.success || parsed.data.observedAt > now ||
         now - parsed.data.observedAt > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC) continue;

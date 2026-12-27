@@ -364,11 +364,12 @@ describe("collectConfirmationEvidence native quote classification", () => {
     expect(evidence.confirmingSources).toEqual([]);
   });
 
-  it.each(["binance", undefined])("withholds a same-venue or unidentified native pair (%s)", async (venue) => {
+  it.each(["binance", "bitvavo", undefined])("withholds a same-venue or unidentified native pair (%s)", async (venue) => {
     const plan = nativeInput(0.95);
     const evidence = await collect({ ...plan,
       asset: makeAsset({ id: COIN_ID, priceSource: "binance", agreeSources: ["binance"] }),
-      nativePegQuote: { ...plan.nativePegQuote!, derivation: { kind: "traded-pair", lineage: { venue } } },
+      pendingSourceKeys: new Set(["bitvavo"]),
+      nativePegQuote: { ...plan.nativePegQuote!, derivation: { kind: "traded-pair", lineage: { venue, pair: "USDT-USD" } } },
       meta: undefined,
     });
     expect(evidence.offchainStatus).toBe("insufficient");
@@ -385,11 +386,12 @@ describe("collectConfirmationEvidence native quote classification", () => {
     expect(evidence.poolStatus).toBe(route === "shared" || route === "invalid" ? "insufficient" : "confirm");
   });
 
-  it.each(["audx-aussie-dollar-token", "qcad-stablecorp"])("deduplicates the reviewed Kraken/CoinGecko mirror for %s", async (id) => {
+  it.each([["audx-aussie-dollar-token", "kraken"], ["qcad-stablecorp", "kraken"],
+    ["brl1-brl1", "okx"], ["usdgo-osl", "bitget"], ["xaum-matrixdock", "kucoin"]])("deduplicates %s mirrors", async (id, venue) => {
     const fetchSpy = mockFetch([], { requireMatch: true });
     const plan = nativeInput(0.95);
     const evidence = await collect({ ...plan,
-      asset: makeAsset({ id, priceSource: "kraken", agreeSources: ["kraken"] }),
+      asset: makeAsset({ id, priceSource: venue, agreeSources: [venue] }),
       nativePegQuote: undefined, nativeSignal: null,
     }, fetchSpy);
     expect(evidence.offchainStatus).toBe("insufficient");

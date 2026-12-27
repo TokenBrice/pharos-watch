@@ -22,7 +22,7 @@ import { aggregateProtocolPrices, computeWeightedMedianPrice, type AggregatedPro
 import { midDivergenceBps } from "../../lib/price-divergence";
 import { haveDisjointPriceInputs } from "../../lib/price-consensus";
 import { hasIndependentSevereCandidateCorroboration } from "../../lib/price-publish-policy";
-import { isIndependentDexObservation } from "../depeg-detection/reference-policy";
+import { isIndependentDexObservation, knownPrimaryUpstreamKeys, selectedKnownUpstreamKeys } from "../depeg-detection/reference-policy";
 import type { PegAssetBase } from "@shared/types/price";
 import type { ValidationContextResolver } from "./pricing";
 import type { PeggedAsset, PriceValidationStats, PrimaryPriceResult } from "./enrich-prices-shared";
@@ -136,11 +136,13 @@ export function applyPoolChallenge(
 
     const offeredPools = poolChallengers.get(assetId);
     if (!offeredPools?.length) continue;
+    const knownInputs = selectedKnownUpstreamKeys(result);
     const primary = {
       id: assetId, symbol: assetId, pegType: assetPegTypes.get(assetId),
       priceSource: result.selectedSource ?? result.source, agreeSources: challengeSources,
       ...(result.pricePoolKeys !== undefined && { pricePoolKeys: result.pricePoolKeys }),
       ...(result.upstreamKeys !== undefined && { upstreamKeys: result.upstreamKeys }),
+      ...(knownInputs.length > 0 && { [knownPrimaryUpstreamKeys]: knownInputs }),
     };
     const pools = eligiblePoolChallenges(offeredPools, primary);
     const protocolGroups = aggregateProtocolPrices(

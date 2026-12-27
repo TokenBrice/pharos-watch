@@ -309,7 +309,8 @@ export async function collectConfirmationEvidence(
   };
   const tradedNative = isNativeQuoteForPending(row, suppliedNativePegQuote)
     ? getClockedTradedNativeQuote(suppliedNativePegQuote, now, voteFloorAt) : undefined;
-  const nativePegQuote = tradedNative && isIndependentVenue(asset, tradedNative.derivation?.lineage.venue)
+  const nativePegQuote = tradedNative && isIndependentVenue(asset, tradedNative.derivation?.lineage.venue) &&
+    (isNativeOrigin || !overlapsPendingVenue(tradedNative.derivation?.lineage.venue))
     ? tradedNative : undefined;
   const nativeQuoteImplausibility: NativeQuoteImplausibility | null =
     plannedNativeQuoteImplausibility ??

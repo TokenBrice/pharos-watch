@@ -411,7 +411,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 6. ActivePriceCoverageGapSchema[] (18 properties)
-  Shared_array_52: {
+  Shared_array_53: {
     symbol:
       "Ticker symbol of the active stablecoin currently missing an admitted market price.",
     marketCapUsd:
@@ -651,7 +651,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 14. SafetyScoreV9ControlBreakdownSchema.components[] (10 properties)
-  Shared_array_120: {
+  Shared_array_121: {
     key:
       "Unique sorted component identifier within the Safety Score V9 Control pillar breakdown.",
     label:
@@ -675,7 +675,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 15. ReportCardsV9DependencyEdgeSchema[] (9 properties)
-  Shared_array_25: {
+  Shared_array_26: {
     from:
       "Canonical Pharos stablecoin ID of the upstream dependency asset providing backing, peg, or wrapper support.",
     to:
@@ -769,7 +769,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 20. SafetyScoreV9UnresolvedDeploymentExposureSchema[] (7 properties)
-  Shared_array_93: {
+  Shared_array_94: {
     signalKey:
       "Canonical identifier of the deployment-scoped risk signal whose supply share could not be resolved.",
     riskEventKey:
@@ -823,7 +823,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 23. ExitExecutionRouteFailureSchema[] (6 properties)
-  Shared_array_61: {
+  Shared_array_62: {
     modelId:
       "Identifier of the exit execution model that withheld a route certificate.",
     reason:
@@ -1075,7 +1075,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 42. V9OpenEvidenceOwnerSchema[] (3 properties)
-  Shared_array_125: {
+  Shared_array_126: {
     responsibility:
       "Evidence gap owner classification (canonical V9 responsibility such as `issuer-undisclosed` or `producer-failed`, or `mixed` for multi-owner questions).",
     questions:
@@ -1085,7 +1085,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 43. ReserveObservationEnvelopeSchema.obligations[] (3 properties)
-  Shared_array_8: {
+  Shared_array_9: {
     key:
       "Canonical obligation identifier naming a required reserve-observation check or leg.",
     disposition:
@@ -1155,7 +1155,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 50. SafetyScoreV9IssuanceGovernanceSummarySchema.incompleteReasonCounts[] (2 properties)
-  Shared_array_115: {
+  Shared_array_116: {
     code:
       "Machine-readable governance incomplete-coverage reason code.",
     count:

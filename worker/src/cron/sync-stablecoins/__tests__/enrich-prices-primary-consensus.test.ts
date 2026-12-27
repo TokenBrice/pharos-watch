@@ -74,34 +74,46 @@ const usgObservation: DexPriceObs = {
   observedAt: usgNow, price: 0.98, tvl: 1e6, poolKey: usgPool,
 };
 
+const trustOf = (r: PrimaryPriceResult, now: number) => classifyPrimaryDepegTrust({
+  price: r.price, priceSource: r.source, priceConfidence: r.confidence, priceObservedAt: r.observedAt,
+  priceObservedAtMode: r.observedAtMode, agreeSources: r.agreeSources,
+}, now);
 const expectFresh = (result: PrimaryPriceResult, nowSec: number) => expect(validateCompositePricingSourceFreshness({ source: result.source, observedAt: result.observedAt, observedAtMode: result.observedAtMode, nowSec, requireObservedAt: true }).accepted).toBe(true);
 
 describe("buildPrimaryConsensusResults", () => {
+  it("publishes the actual snapshot anchor", () => {
+    const id = "fdusd-first-digital", maps = emptyQuotes(), upstreamKeys = ["venue:coinbase", "venue:gate"];
+    maps.additionalCexQuotesByCoinId = new Map([[id, [{ source: "gate", price: 1, observedAt: usgNow, observedAtMode: "local_fetch", upstreamKeys }]]]);
+    const asset = { ...usg, id, symbol: "FDUSD", geckoId: id };
+    expect(consensusFor(asset, maps)?.upstreamKeys).toEqual(upstreamKeys);
+    maps.cgQuotes.set(id, { price: 1, observedAt: usgNow, observedAtMode: "upstream" });
+    const mixed = consensusFor(asset, maps);
+    expect(mixed?.source).toBe("coingecko+gate");
+    expect(mixed).not.toHaveProperty("upstreamKeys");
+    const po = emptyQuotes(); po.bitstampPrices.set("USDT", 1); po.bitstampObservedAtBySymbol.set("USDT", usgNow);
+    const tl = consensusFor({ id: "usdt-tether", name: "USDT", symbol: "USDT", pegType: "peggedUSD" }, po, {
+      dexPriceSources: new Map([["usdt-tether", [{ protocol: "curve", chain: "ethereum", price: 1, tvl: 2e6, observedAt: usgNow - 10, updatedAt: usgNow - 10, pricePoolKeys: [usgPool] }]]]),
+    });
+    expect(tl?.source).toBe("bitstamp+curve-dex");
+    expect(tl).not.toHaveProperty("upstreamKeys");
+  });
+
   it.each(["independent", "shared pool", "shared conversion", "shared conversion pool"] as const)(
     "requires disjoint dated DEX evidence for a BRZ premium (%s)", async (mode) => {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const id = "brz-transfero";
-      const price = 0.246;
-      const at = nowSec - 75;
+      const nowSec = Math.floor(Date.now() / 1000), id = "brz-transfero", price = 0.246, at = nowSec - 75;
       const refs = { rates: { peggedREAL: 0.2 }, type: "fresh" as const, updatedAt: at };
       const address = (n: number) => `0x${n.toString(16).padStart(40, "0")}`;
-      const assets = new Map([
-        [`ethereum:${address(1)}`, id], [`ethereum:${address(2)}`, "usdc-circle"],
-        [`ethereum:${address(3)}`, "usdt-tether"],
-      ]);
+      const assets = new Map([[`ethereum:${address(1)}`, id], [`ethereum:${address(2)}`, "usdc-circle"], [`ethereum:${address(3)}`, "usdt-tether"]]);
       const pools: DexApiPool[] = (["fluid", "balancer"] as const).map((source, index) => ({
         source, poolAddress: address(mode === "shared pool" ? 4 : 4 + index), chain: "ethereum", poolType: "stable",
-        tokens: [{ address: address(1), symbol: "BRZ", decimals: 18 },
-          { address: address(2 + index), symbol: index ? "USDT" : "USDC", decimals: 6 }],
+        tokens: [{ address: address(1), symbol: "BRZ", decimals: 18 }, { address: address(2 + index), symbol: index ? "USDT" : "USDC", decimals: 6 }],
         price, ratioObservedAtSec: nowSec - 30, tvlUsd: 2_000_000, volume24hUsd: 50_000, feeRate: null, balances: null,
       }));
       const conversionPool = mode === "shared conversion pool" ? [`ethereum:${address(8)}`] : [];
       const prices = Object.assign(new Map([["usdc-circle", 1], ["usdt-tether", 1]]), {
         marketMarks: new Map([
-          ["usdc-circle", { priceUsd: 1, observedAtSec: at, source: "bitstamp",
-            ...(conversionPool.length ? { upstreamKeys: [...conversionPool, "venue:bitstamp"] } : {}) }],
-          ["usdt-tether", { priceUsd: 1, observedAtSec: at + 10, source: mode === "shared conversion" ? "bitstamp" : "coinbase",
-            ...(conversionPool.length ? { upstreamKeys: [...conversionPool, "venue:coinbase"] } : {}) }],
+          ["usdc-circle", { priceUsd: 1, observedAtSec: at, source: "bitstamp", ...(conversionPool.length ? { upstreamKeys: [...conversionPool, "venue:bitstamp"] } : {}) }],
+          ["usdt-tether", { priceUsd: 1, observedAtSec: at + 10, source: mode === "shared conversion" ? "bitstamp" : "coinbase", ...(conversionPool.length ? { upstreamKeys: [...conversionPool, "venue:coinbase"] } : {}) }],
         ]),
       });
       const evidence = extractPriceObservations(pools, assets, new Map(), forDexPriceCandidateCollection(refs), prices, nowSec);
@@ -115,24 +127,16 @@ describe("buildPrimaryConsensusResults", () => {
           }))),
         });
         const loaded = await loadDexPrices(db, nowSec);
-        const result = consensusFor({ id, name: "BRZ", symbol: "BRZ", pegType: "peggedREAL" },
-          emptyQuotes(), { references: refs, dexRows: loaded.dexPriceRows,
-            dexPriceSources: loaded.dexPriceSources, nowSec });
-        if (mode !== "independent") {
-          expect(loaded.dexPriceRows.has(id)).toBe(false);
-          expect(result).toBeUndefined();
-          return;
-        }
+        const result = consensusFor({ id, name: "BRZ", symbol: "BRZ", pegType: "peggedREAL" }, emptyQuotes(), { references: refs, dexRows: loaded.dexPriceRows, dexPriceSources: loaded.dexPriceSources, nowSec });
+        if (mode !== "independent") { expect(loaded.dexPriceRows.has(id)).toBe(false); expect(result).toBeUndefined(); return; }
         expect(result!.fiatPremiumEvidence).toEqual({
           "fluid-dex": { priceUsd: price, observedAtSec: at, upstreamKeys: [`ethereum:${address(4)}`, "venue:bitstamp"] },
           "balancer-dex": { priceUsd: price, observedAtSec: at + 10, upstreamKeys: [`ethereum:${address(5)}`, "venue:coinbase"] },
         });
-        expect(validatePrimaryPriceCandidate({ ...result!, candidatePrices: result!.allPrices, validationReferences: refs,
-          validationContext: buildPriceValidationContext({ stablecoinId: id, pegType: "peggedREAL" }),
-        })).toMatchObject({ accepted: true, reason: "corroborated_fiat_premium" });
-      } finally {
-        sqlite.close();
-      }
+        const candidate = { ...result!, candidatePrices: result!.allPrices, validationReferences: refs, validationContext: buildPriceValidationContext({ stablecoinId: id, pegType: "peggedREAL" }) };
+        expect(validatePrimaryPriceCandidate({ ...candidate, fiatPremiumEvidence: {} }).accepted).toBe(false);
+        expect(validatePrimaryPriceCandidate(candidate)).toMatchObject({ accepted: true, reason: "corroborated_fiat_premium" });
+      } finally { sqlite.close(); }
     },
   );
 
@@ -143,160 +147,111 @@ describe("buildPrimaryConsensusResults", () => {
           price: 0.98, tvl: 1e6, observedAt: usgNow, updatedAt: usgNow,
           pricePoolKeys: [usgPool], upstreamKeys: [usgPool, `venue:${conversion}`] }]]]),
       })!;
-      expect(classifyPrimaryDepegTrust({ price: result.price, priceSource: result.source, priceConfidence: result.confidence,
-        priceObservedAt: result.observedAt, priceObservedAtMode: result.observedAtMode, agreeSources: result.agreeSources }, usgNow))
-        .toBe(trust);
+      expect(trustOf(result, usgNow)).toBe(trust);
     }
   });
 
   it("keeps mixed conversion evidence out of the independent USG vote", async () => {
     const { id } = usg;
     const nowSec = usgNow;
-    const tracked: DexPriceObs = { ...usgObservation,
-      counterpartyPrice: { stablecoinId: "usdc-circle", source: "bitstamp", priceUsd: 0.98, observedAtSec: nowSec } };
+    const tracked: DexPriceObs = { ...usgObservation, counterpartyPrice: { stablecoinId: "usdc-circle", source: "bitstamp", priceUsd: 0.98, observedAtSec: nowSec } };
     const untracked: DexPriceObs = { ...usgObservation, price: 0.999, tvl: 1e4, poolKey: usgSecondPool };
-    const bitstampCoin = { id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD" };
-    const bitstampOnly = emptyQuotes();
-    bitstampOnly.bitstampPrices.set("USDT", 0.98);
-    bitstampOnly.bitstampObservedAtBySymbol.set("USDT", nowSec);
+    const usdt = { id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD" }, bsOnly = emptyQuotes();
+    bsOnly.bitstampPrices.set("USDT", 0.98); bsOnly.bitstampObservedAtBySymbol.set("USDT", nowSec);
     for (const rows of [[tracked, untracked], [tracked, { ...untracked, poolKey: tracked.poolKey, price: tracked.price }]]) {
       const protocol = aggregateProtocolSources(collapseDuplicateObservations(rows).collapsed)[0]!;
       expect(protocol).toMatchObject({ price: 0.98, upstreamKeys: [], pricePoolKeys: [] });
-      for (const [asset, maps, hardSource] of [[usg, usgCurveQuotes(), "curve-onchain"], [bitstampCoin, bitstampOnly, "bitstamp"]] as const) {
-        const result = consensusFor(asset, maps, { dexPriceSources: new Map([[asset.id, [{ ...protocol, updatedAt: nowSec }]]]) });
-        expect(result).toMatchObject({ price: 0.98, agreeSources: [hardSource], confidence: "single-source" });
+      for (const [asset, maps, hard] of [[usg, usgCurveQuotes(), "curve-onchain"], [usdt, bsOnly, "bitstamp"]] as const) {
+        expect(consensusFor(asset, maps, { dexPriceSources: new Map([[asset.id, [{ ...protocol, updatedAt: nowSec }]]]) })).toMatchObject({ price: 0.98, agreeSources: [hard], confidence: "single-source" });
       }
     }
     const { db, sqlite, generationId } = seedStagedDexGeneration({ nowSec });
     try {
       await computeDexPrices({ db, generationId, nowSec, primaryPrices: new Map([[id, 0.98]]),
-        retainedPoolsByStablecoin: makePricePoolMap([tracked, untracked].map((pool) => ({
-          stablecoinId: id, poolId: pool.poolKey!, project: pool.protocol, chain: pool.chain, source: "direct_api",
-          tvlUsd: Math.max(50_000, pool.tvl), priceEvidenceTvlUsd: pool.tvl, price: pool.price,
-          priceObservedAt: pool.observedAt, priceCounterparty: pool.counterpartyPrice,
+        retainedPoolsByStablecoin: makePricePoolMap([tracked, untracked].map((p) => ({
+          stablecoinId: id, poolId: p.poolKey!, project: p.protocol, chain: p.chain, source: "direct_api",
+          tvlUsd: Math.max(50_000, p.tvl), priceEvidenceTvlUsd: p.tvl, price: p.price, priceObservedAt: p.observedAt, priceCounterparty: p.counterpartyPrice,
         }))),
       });
-      const [row] = readPublicPriceRows(sqlite);
+      const [row] = readPublicPriceRows(sqlite), wire = JSON.parse(row!.price_sources_json!);
       expect(row).toMatchObject({ dex_price_usd: 0.98, source_pool_count: 2, source_total_tvl: 1_010_000 });
-      const wire = JSON.parse(row!.price_sources_json!);
       expect(wire).toMatchObject({ aggregateObservedAt: null, sources: [], displaySources: [{ price: 0.98, aggregateObservedAt: null }] });
       expect(getDexAggregateObservedAt(wire, nowSec, "display").aggregateObservedAt).toBe(nowSec);
       const loaded = await loadDexPrices(db, nowSec);
-      expect(loaded.dexPriceRows.get(id)?.aggregateObservedAt).toBeNull();
-      expect(loaded.dexPriceSources.has(id)).toBe(false);
+      expect([loaded.dexPriceRows.get(id)?.aggregateObservedAt, loaded.dexPriceSources.has(id)]).toEqual([null, false]);
     } finally { sqlite.close(); }
   });
 
   it("keeps a lone incomplete conversion receipt through protocol aggregation and duplicate collapse", () => {
-    const pool = usgObservation;
-    const mark = { stablecoinId: "usdc-circle", priceUsd: 0.98, observedAtSec: usgNow };
-    for (const counterpartyPrice of [
-      { ...mark, source: "bitstamp+coingecko" }, { ...mark, source: "bitstamp", upstreamKeys: [], pricePoolKeys: [] },
-    ]) {
-      const observed = { ...pool, counterpartyPrice };
-      for (const rows of [[observed], [pool, observed]]) {
-        expect(aggregateProtocolSources(collapseDuplicateObservations(rows).collapsed)[0])
-          .toMatchObject({ price: 0.98, upstreamKeys: [], pricePoolKeys: [] });
-      }
+    const p = usgObservation, m = { stablecoinId: "usdc-circle", priceUsd: 0.98, observedAtSec: usgNow };
+    for (const counterpartyPrice of [{ ...m, stablecoinId: "fdusd-first-digital", source: "gate" }, { ...m, source: "bitstamp+coingecko" }, { ...m, source: "bitstamp", upstreamKeys: [], pricePoolKeys: [] }]) {
+      const obs = { ...p, counterpartyPrice };
+      for (const rows of [[obs], [p, obs]]) expect(aggregateProtocolSources(collapseDuplicateObservations(rows).collapsed)[0]).toMatchObject({ price: 0.98, upstreamKeys: [], pricePoolKeys: [] });
     }
-    expect(aggregateProtocolSources([pool])[0]).not.toHaveProperty("upstreamKeys");
+    expect(aggregateProtocolSources([p])[0]).not.toHaveProperty("upstreamKeys");
   });
 
   it("withholds rollback voting clocks for a known Curve overlap while admitting the independent protocol", async () => {
     const nowSec = usgNow, at = nowSec - 12, id = usg.id;
-    const pool = {
-      stablecoinId: id, chain: "ethereum", source: "direct_api" as const, tvlUsd: 1e6, priceObservedAt: at, price: 0.98,
-      priceCounterparty: { stablecoinId: "usdc-circle", source: "bitstamp", priceUsd: 0.98, observedAtSec: at },
-      project: "uniswap-v3", poolId: usgPool,
-    };
-    const sibling = { ...pool, project: "balancer", poolId: usgSecondPool,
-      priceCounterparty: { ...pool.priceCounterparty, source: "kraken" } };
-    const fluidAddress = "0xf000000000000000000000000000000000000003";
-    const stale = { ...sibling, project: "fluid", poolId: `ethereum:${fluidAddress}`, extra: activeFluidPool(fluidAddress, nowSec),
-      tvlUsd: 2e6, priceObservedAt: nowSec - 36 * 60 };
+    const pool = { stablecoinId: id, chain: "ethereum", source: "direct_api" as const, tvlUsd: 1e6, priceObservedAt: at, price: 0.98,
+      priceCounterparty: { stablecoinId: "usdc-circle", source: "bitstamp", priceUsd: 0.98, observedAtSec: at }, project: "uniswap-v3", poolId: usgPool };
+    const sibling = { ...pool, project: "balancer", poolId: usgSecondPool, priceCounterparty: { ...pool.priceCounterparty, source: "kraken" } };
+    const fa = "0xf000000000000000000000000000000000000003";
+    const stale = { ...sibling, project: "fluid", poolId: `ethereum:${fa}`, extra: activeFluidPool(fa, nowSec), tvlUsd: 2e6, priceObservedAt: nowSec - 36 * 60 };
     const { db, sqlite, generationId } = seedStagedDexGeneration({ nowSec });
     try {
       const direct = { ...sibling, stablecoinId: "usdt-tether" };
-      await computeDexPrices({ db, generationId, nowSec, retainedPoolsByStablecoin: makePricePoolMap([pool, sibling, stale, direct]),
-        primaryPrices: new Map([[id, 0.98], [direct.stablecoinId, 0.98]]) });
-      const rows = readPublicPriceRows(sqlite);
-      const wire = JSON.parse(rows.find((row) => row.stablecoin_id === id)!.price_sources_json!);
-      const displayClock = stale.priceObservedAt;
-      expect(wire).toMatchObject({ aggregateObservedAt: null, displayAggregateObservedAt: displayClock });
-      expect(wire.sources).toEqual([]);
-      expect(wire.lineageSources).toEqual(["balancer", "uniswap-v3"].map((protocol) =>
-        expect.objectContaining({ protocol, aggregateObservedAt: displayClock })));
+      await computeDexPrices({ db, generationId, nowSec, retainedPoolsByStablecoin: makePricePoolMap([pool, sibling, stale, direct]), primaryPrices: new Map([[id, 0.98], [direct.stablecoinId, 0.98]]) });
+      const rows = readPublicPriceRows(sqlite), wire = JSON.parse(rows.find((r) => r.stablecoin_id === id)!.price_sources_json!), dc = stale.priceObservedAt;
+      expect(wire).toMatchObject({ aggregateObservedAt: null, displayAggregateObservedAt: dc, sources: [] });
+      expect(wire.lineageSources).toEqual(["balancer", "uniswap-v3"].map((protocol) => expect.objectContaining({ protocol, aggregateObservedAt: dc })));
       expect((await loadDexPrices(db, nowSec)).dexPriceSources.get(id)?.map(({ protocol }) => protocol)).toEqual(["balancer", "uniswap-v3"]);
       expect(wire.displaySources).toEqual([
-        expect.objectContaining({ protocol: "fluid", aggregateObservedAt: null, displayAggregateObservedAt: displayClock }),
-        expect.objectContaining({ protocol: "balancer", observedAt: at, aggregateObservedAt: displayClock }),
-        expect.objectContaining({ protocol: "uniswap-v3", aggregateObservedAt: null, displayAggregateObservedAt: displayClock,
-          upstreamKeys: [pool.poolId, "venue:bitstamp"] }),
+        expect.objectContaining({ protocol: "fluid", aggregateObservedAt: null, displayAggregateObservedAt: dc }),
+        expect.objectContaining({ protocol: "balancer", observedAt: at, aggregateObservedAt: dc }),
+        expect.objectContaining({ protocol: "uniswap-v3", aggregateObservedAt: null, displayAggregateObservedAt: dc, upstreamKeys: [pool.poolId, "venue:bitstamp"] }),
       ]);
-      const directWire = JSON.parse(rows.find((row) => row.stablecoin_id === direct.stablecoinId)!.price_sources_json!);
-      expect(directWire).toMatchObject({ aggregateObservedAt: null, displayAggregateObservedAt: at,
-        sources: [], displaySources: [{ protocol: direct.project, aggregateObservedAt: null, displayAggregateObservedAt: at }] });
+      expect(JSON.parse(rows.find((r) => r.stablecoin_id === direct.stablecoinId)!.price_sources_json!)).toMatchObject({
+        aggregateObservedAt: null, displayAggregateObservedAt: at, sources: [], displaySources: [{ protocol: direct.project, aggregateObservedAt: null, displayAggregateObservedAt: at }],
+      });
     } finally { sqlite.close(); }
   });
 
   it("admits the Aero USDT quote only alongside disjoint upstream prices", async () => {
-    const id = "usdt-tether", nowSec = 1_800_000_000, at = nowSec - 12;
-    const poolId = "ink:0xa7b947ffe3b14e71be2c60e316ea315a24ccc73c";
-    for (const [venue, price, confidence, agreeSources] of [
-      ["bitstamp", 0.9601, "high", ["kraken", "aero-dex"]],
-      ["kraken", 1, "single-source", ["coingecko", "defillama-list"]],
-    ] as const) {
+    const id = "usdt-tether", nowSec = 1_800_000_000, at = nowSec - 12, poolId = "ink:0xa7b947ffe3b14e71be2c60e316ea315a24ccc73c";
+    for (const [venue, price, confidence, agreeSources] of [["bitstamp", 0.9601, "high", ["kraken", "aero-dex"]], ["kraken", 1, "single-source", ["coingecko", "defillama-list"]]] as const) {
       const { db, sqlite, generationId } = seedStagedDexGeneration({ nowSec });
       try {
         await computeDexPrices({ db, generationId, nowSec, primaryPrices: new Map([[id, 1]]),
-          retainedPoolsByStablecoin: makePricePoolMap([{ stablecoinId: id, poolId, chain: "ink", project: "aero",
-            source: "direct_api", tvlUsd: 182_384, price: 0.9602, priceObservedAt: at,
-            priceCounterparty: { stablecoinId: "usdc-circle", source: `binance+${venue}`, priceUsd: 1, observedAtSec: at },
-          }]),
+          retainedPoolsByStablecoin: makePricePoolMap([{ stablecoinId: id, poolId, chain: "ink", project: "aero", source: "direct_api", tvlUsd: 182_384, price: 0.9602, priceObservedAt: at,
+            priceCounterparty: { stablecoinId: "usdc-circle", source: `binance+${venue}`, priceUsd: 1, observedAtSec: at } }]),
         });
-        const wire = JSON.parse(readPublicPriceRows(sqlite)[0]!.price_sources_json!);
-        const { dexPriceRows, dexPriceSources } = await loadDexPrices(db, nowSec);
-        const quoteMaps = emptyQuotes();
-        quoteMaps.krakenPrices.set("USDT", 0.96);
-        quoteMaps.krakenObservedAt = at;
-        quoteMaps.cgQuotes.set("tether", { price: 1, observedAt: at, observedAtMode: "upstream" });
-        const results = new Map<string, PrimaryPriceResult>(), stats = createStats();
-        buildPrimaryConsensusResults({ candidates: [{ id, name: "Tether", symbol: "USDT", geckoId: "tether", pegType: "peggedUSD" }],
-          quoteMaps, dexRows: dexPriceRows, dexPriceSources, nowSec, results, stats,
-          resolveDlListQuote: () => ({ price: 1, observedAt: at, observedAtMode: "upstream" }),
-        });
+        const wire = JSON.parse(readPublicPriceRows(sqlite)[0]!.price_sources_json!), { dexPriceRows, dexPriceSources } = await loadDexPrices(db, nowSec);
+        const quoteMaps = emptyQuotes(), results = new Map<string, PrimaryPriceResult>(), stats = createStats();
+        quoteMaps.krakenPrices.set("USDT", 0.96); quoteMaps.krakenObservedAt = at; quoteMaps.cgQuotes.set("tether", { price: 1, observedAt: at, observedAtMode: "upstream" });
+        buildPrimaryConsensusResults({ candidates: [{ id, name: "Tether", symbol: "USDT", geckoId: "tether", pegType: "peggedUSD" }], quoteMaps, dexRows: dexPriceRows, dexPriceSources, nowSec, results, stats, resolveDlListQuote: () => ({ price: 1, observedAt: at, observedAtMode: "upstream" }) });
         applyListAggregatorDowngrade(results, stats);
         expect(results.get(id)).toMatchObject({ price, confidence, agreeSources });
-        expect(wire).toMatchObject({ aggregateObservedAt: null, sources: [], lineageSources: [
-          { protocol: "aero", upstreamKeys: [poolId, "venue:binance", `venue:${venue}`] },
-        ] });
+        expect(wire).toMatchObject({ aggregateObservedAt: null, sources: [], lineageSources: [{ protocol: "aero", upstreamKeys: [poolId, "venue:binance", `venue:${venue}`] }] });
       } finally { sqlite.close(); }
     }
   });
 
   it("withholds an undated CoinGecko price from primary consensus", () => {
-    const quoteMaps = emptyQuotes();
-    quoteMaps.cgQuotes.set("freedom-dollar", { price: 0.842295, observedAt: null, observedAtMode: null });
-    expect(consensusFor({ id: "fusd-freedom-dollar", name: "Freedom Dollar", symbol: "FUSD", geckoId: "freedom-dollar" },
-      quoteMaps)).toBeUndefined();
+    const q = emptyQuotes(); q.cgQuotes.set("freedom-dollar", { price: 0.842295, observedAt: null, observedAtMode: null });
+    expect(consensusFor({ id: "fusd-freedom-dollar", name: "Freedom Dollar", symbol: "FUSD", geckoId: "freedom-dollar" }, q)).toBeUndefined();
   });
 
   it("uses a dated Bitstamp quote without borrowing its clock for a Kraken trade", () => {
-    const nowSec = 1_800_000_000;
-    const asset = { id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD" };
-    const quoteMaps = emptyQuotes();
-    quoteMaps.bitstampPrices.set("USDT", 0.991);
-    quoteMaps.bitstampObservedAtBySymbol.set("USDT", nowSec - 12);
-    quoteMaps.krakenPrices.set("USDT", 0.987);
-    quoteMaps.krakenObservedAt = nowSec;
-    quoteMaps.krakenQuoteBasisBySymbol.set("USDT", "last-trade");
-    const undated = consensusFor(asset, quoteMaps);
-    expect(undated).toMatchObject({ price: 0.991, agreeSources: ["bitstamp"], confidence: "single-source",
-      observedAt: nowSec - 12, allPrices: { bitstamp: 0.991 }, diagnosticPrices: { kraken: 0.987 } });
+    const now = 1_800_000_000, asset = { id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD" }, q = emptyQuotes();
+    q.bitstampPrices.set("USDT", 0.991); q.bitstampObservedAtBySymbol.set("USDT", now - 12);
+    q.krakenPrices.set("USDT", 0.987); q.krakenObservedAt = now; q.krakenQuoteBasisBySymbol.set("USDT", "last-trade");
+    const undated = consensusFor(asset, q);
+    expect(undated).toMatchObject({ price: 0.991, agreeSources: ["bitstamp"], confidence: "single-source", observedAt: now - 12, allPrices: { bitstamp: 0.991 }, diagnosticPrices: { kraken: 0.987 } });
     expect(undated?.allPrices).not.toHaveProperty("kraken");
-    quoteMaps.krakenObservedAtBySymbol.set("USDT", nowSec - 20);
-    const dated = consensusFor(asset, quoteMaps);
-    expect(dated).toMatchObject({ price: 0.989, confidence: "high", observedAt: nowSec - 20 });
+    q.krakenObservedAtBySymbol.set("USDT", now - 20);
+    const dated = consensusFor(asset, q);
+    expect(dated).toMatchObject({ price: 0.989, confidence: "high", observedAt: now - 20 });
     expect(new Set(dated?.agreeSources)).toEqual(new Set(["bitstamp", "kraken"]));
   });
 
@@ -311,13 +266,12 @@ describe("buildPrimaryConsensusResults", () => {
     expect(consensusFor(asset, quotes)).toMatchObject({
       source: "coingecko+kraken", confidence: "high", observedAt: now - 100, observedAtMode: "upstream",
     });
-    // Stale Depth book (> 600s) is rejected rather than re-clocked to krakenObservedAt (local_fetch).
+    expect(consensusFor(asset, quotes)).not.toHaveProperty("upstreamKeys");
     quotes.krakenObservedAt = now - 5;
     quotes.krakenObservedAtBySymbol.set("PAXG", now - 601);
     expect(consensusFor(asset, quotes)).toMatchObject({
       source: "coingecko", confidence: "single-source", observedAt: now - 20, observedAtMode: "upstream",
     });
-    // Non-Depth Ticker quotes still use local_fetch when krakenObservedAtBySymbol has no entry.
     quotes.krakenObservedAtBySymbol.clear();
     expect(consensusFor(asset, quotes)).toMatchObject({
       source: "coingecko+kraken", confidence: "high", observedAt: now - 20, observedAtMode: "local_fetch",
@@ -327,8 +281,6 @@ describe("buildPrimaryConsensusResults", () => {
     });
   });
 
-  // Pharos publication captured at 00:38:40 UTC and Kraken books at 00:41:14 UTC on 2026-11-20.
-  // The public median and oldest clock stand in for unpublished legs, with a controlled dated reference.
   it.each([
     ["eurc-circle", 1.0967139057919377, 1795134643, 1.097285, 1795135274, 1.0967582021062146, 501.5e6, "cg+cb"],
     ["zchf-frankencoin", 1.1841783666300865, 1795134643, 1.18456, 1795135204, 1.1844481951970627, 38.2e6, "cg"],
@@ -340,82 +292,43 @@ describe("buildPrimaryConsensusResults", () => {
     ["qcad-stablecorp", 0.69725, 1795134649, 0.69735, 1795135155, 0.6971186691168064, 1.44e6, ""],
     ["mxnb-juno", 0.052458002522130134, 1795134623, 0.052365, 1795135167, 0.052371087912464864, 4.48e6, "cg"],
     ["brl1-brl1", 0.16755573336961216, 1795134643, 0.167275, 1795135262, 0.16849199663016007, 3.2e6, "cg"],
-  ] as const)("replays the captured quote clocks through depeg detection for %s", (id, baselinePrice, baselineAt, price, observedAt, reference, supply, coLegs) => {
-    const bookCaptureAt = 1795135274;
-    const meta = TRACKED_META_BY_ID.get(id)!;
-    const pegType = pegTypeFromCurrency(meta.flags.pegCurrency)!;
-    const asset = { id, name: meta.name, symbol: meta.symbol, geckoId: meta.geckoId, pegType, circulating: { [pegType]: supply } };
-    const symbol = asset.symbol.toUpperCase();
-    const quotes = emptyQuotes();
-    quotes.krakenPrices.set(symbol, baselinePrice);
-    quotes.krakenObservedAt = baselineAt;
-    quotes.krakenQuoteBasisBySymbol.set(symbol, "bid-ask-midpoint");
-    if (coLegs) quotes.cgQuotes.set(meta.geckoId!, { price: baselinePrice, observedAt: baselineAt, observedAtMode: "upstream" });
-    if (coLegs === "cg+cb") {
-      quotes.coinbasePrices.set(symbol, baselinePrice);
-      quotes.coinbaseObservedAtBySymbol.set(symbol, baselineAt);
-    }
-    const pegRates = { [pegType]: reference };
-    const fx = referenceState(pegRates, baselineAt);
+  ] as const)("replays the captured quote clocks through depeg detection for %s", (id, bp, ba, price, at, ref, supply, co) => {
+    const cap = 1795135274, meta = TRACKED_META_BY_ID.get(id)!, peg = pegTypeFromCurrency(meta.flags.pegCurrency)!;
+    const asset = { id, name: meta.name, symbol: meta.symbol, geckoId: meta.geckoId, pegType: peg, circulating: { [peg]: supply } };
+    const sym = asset.symbol.toUpperCase(), q = emptyQuotes();
+    q.krakenPrices.set(sym, bp); q.krakenObservedAt = ba; q.krakenQuoteBasisBySymbol.set(sym, "bid-ask-midpoint");
+    if (co) q.cgQuotes.set(meta.geckoId!, { price: bp, observedAt: ba, observedAtMode: "upstream" });
+    if (co === "cg+cb") { q.coinbasePrices.set(sym, bp); q.coinbaseObservedAtBySymbol.set(sym, ba); }
+    const pegRates = { [peg]: ref }, fx = referenceState(pegRates, ba);
     const referenceContext = attachDetectionReferenceContext(pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
-    const detectorVerdict = (now: number, expectedKrakenPrice: number | undefined) => {
-      const primary = consensusFor(asset, quotes, { nowSec: now })!;
-      expect(primary.allPrices?.kraken).toBe(expectedKrakenPrice);
-      return {
-        primary,
-        observation: decideDepegAsset({ now, meta, pegRates, pegRateSources: { [pegType]: "fx" }, pegRateCounts: {}, referenceContext,
-          asset: { ...asset, price: primary.price, priceSource: primary.source, priceConfidence: primary.confidence,
-            priceObservedAt: primary.observedAt, priceObservedAtMode: primary.observedAtMode, priceQuoteBasis: primary.priceQuoteBasis,
-            agreeSources: primary.agreeSources } }).observation,
-      };
+    const verdict = (now: number, exp: number | undefined) => {
+      const p = consensusFor(asset, q, { nowSec: now })!;
+      expect(p.allPrices?.kraken).toBe(exp);
+      return { p, obs: decideDepegAsset({ now, meta, pegRates, pegRateSources: { [peg]: "fx" }, pegRateCounts: {}, referenceContext,
+        asset: { ...asset, price: p.price, priceSource: p.source, priceConfidence: p.confidence, priceObservedAt: p.observedAt, priceObservedAtMode: p.observedAtMode, priceQuoteBasis: p.priceQuoteBasis, agreeSources: p.agreeSources } }).observation };
     };
-    expect(detectorVerdict(1795135120, baselinePrice).observation).toEqual({ kind: "unavailable", reason: "invalid-reference" });
-    quotes.krakenPrices.set(symbol, price);
-    quotes.krakenObservedAtBySymbol.set(symbol, observedAt);
-    const clocked = detectorVerdict(bookCaptureAt, price);
-    expect(clocked.observation).toEqual({ kind: "observed" });
-    expect(clocked.primary.observedAtMode).toBe("upstream");
+    expect(verdict(1795135120, bp).obs).toEqual({ kind: "unavailable", reason: "invalid-reference" });
+    q.krakenPrices.set(sym, price); q.krakenObservedAtBySymbol.set(sym, at);
+    const clocked = verdict(cap, price);
+    expect([clocked.obs, clocked.p.observedAtMode]).toEqual([{ kind: "observed" }, "upstream"]);
     if (id === "tgbp-tokenised") {
-      // Mixed-case `tGBP` must resolve both Coinbase (with Bitstamp anchor) and Kraken venue keys.
-      quotes.cgQuotes.clear();
-      quotes.coinbaseObservedAtBySymbol.set(symbol, observedAt);
-      const venueOnly = consensusFor(asset, quotes, { nowSec: bookCaptureAt })!;
-      expect(venueOnly.upstreamKeys).toEqual(["venue:bitstamp", "venue:coinbase", "venue:kraken"]);
+      q.cgQuotes.clear(); q.coinbaseObservedAtBySymbol.set(sym, at);
+      expect(consensusFor(asset, q, { nowSec: cap })!.upstreamKeys).toEqual(["venue:bitstamp", "venue:coinbase", "venue:kraken"]);
     }
-    if (symbol === "ZCHF") {
-      // Once the Kraken Depth clock expires (> 600s) and CG has also aged out, Kraken stays withheld
-      // rather than being re-clocked to krakenObservedAt (local_fetch).
-      quotes.krakenObservedAt = observedAt + 601;
-      expect(consensusFor(asset, quotes, { nowSec: observedAt + 601 })).toBeUndefined();
-    }
+    if (sym === "ZCHF") { q.krakenObservedAt = at + 601; expect(consensusFor(asset, q, { nowSec: at + 601 })).toBeUndefined(); }
   });
 
   it.each([["audx-aussie-dollar-token", "AUDX"], ["qcad-stablecorp", "QCAD"]])(
-    "counts one venue for the reviewed %s mirror and withholds expired Depth books", (id, symbol) => {
-      const nowSec = 1_800_000_000;
-      const quoteMaps = emptyQuotes();
-      quoteMaps.krakenPrices.set(symbol, 1.02);
-      quoteMaps.krakenObservedAt = nowSec - 5;
-      quoteMaps.krakenQuoteBasisBySymbol.set(symbol, "bid-ask-midpoint");
-      quoteMaps.cgQuotes.set(id, { price: 1.021, observedAt: nowSec, observedAtMode: "upstream" });
-      const asset = { id, name: symbol, symbol, geckoId: id, pegType: "peggedUSD" };
-      expect(consensusFor(asset, quoteMaps)).toMatchObject({
-        source: "kraken", observedAt: nowSec - 5, observedAtMode: "local_fetch", priceQuoteBasis: "bid-ask-midpoint",
-        price: 1.02, confidence: "single-source", agreeSources: ["kraken"],
-        candidateSources: ["kraken", "coingecko"], diagnosticPrices: { coingecko: 1.021 }, allPrices: { kraken: 1.02 },
-      });
-      quoteMaps.krakenPrices.set(symbol, 1.019);
-      quoteMaps.krakenObservedAtBySymbol.set(symbol, nowSec - 599);
-      expect(consensusFor(asset, quoteMaps)).toMatchObject({
-        price: 1.019, source: "kraken", confidence: "single-source", agreeSources: ["kraken"],
-        observedAt: nowSec - 599, observedAtMode: "upstream", priceQuoteBasis: "bid-ask-midpoint",
-      });
-      // Once the Depth book ages out (> 600s), it is rejected rather than re-clocked to local_fetch.
-      quoteMaps.krakenObservedAt = nowSec + 3;
-      expect(consensusFor(asset, quoteMaps, { nowSec: nowSec + 3 })).toMatchObject({
-        price: 1.021, source: "coingecko", confidence: "single-source", agreeSources: ["coingecko"],
-        observedAt: nowSec, observedAtMode: "upstream",
-      });
+    "counts one venue for the reviewed %s mirror and withholds expired Depth books", (id, sym) => {
+      const now = 1_800_000_000, q = emptyQuotes(), asset = { id, name: sym, symbol: sym, geckoId: id, pegType: "peggedUSD" };
+      q.krakenPrices.set(sym, 1.02); q.krakenObservedAt = now - 5; q.krakenQuoteBasisBySymbol.set(sym, "bid-ask-midpoint");
+      q.cgQuotes.set(id, { price: 1.021, observedAt: now, observedAtMode: "upstream" });
+      expect(consensusFor(asset, q)).toMatchObject({ source: "kraken", observedAt: now - 5, observedAtMode: "local_fetch", priceQuoteBasis: "bid-ask-midpoint",
+        price: 1.02, confidence: "single-source", agreeSources: ["kraken"], candidateSources: ["kraken", "coingecko"], diagnosticPrices: { coingecko: 1.021 }, allPrices: { kraken: 1.02 } });
+      q.krakenPrices.set(sym, 1.019); q.krakenObservedAtBySymbol.set(sym, now - 599);
+      expect(consensusFor(asset, q)).toMatchObject({ price: 1.019, source: "kraken", confidence: "single-source", agreeSources: ["kraken"], observedAt: now - 599, observedAtMode: "upstream", priceQuoteBasis: "bid-ask-midpoint" });
+      q.krakenObservedAt = now + 3;
+      expect(consensusFor(asset, q, { nowSec: now + 3 })).toMatchObject({ price: 1.021, source: "coingecko", confidence: "single-source", agreeSources: ["coingecko"], observedAt: now, observedAtMode: "upstream" });
     },
   );
 
@@ -529,16 +442,19 @@ describe("buildPrimaryConsensusResults", () => {
     const pmusd: PeggedAsset = { id: "pmusd-precious-metals", name: "Precious Metals USD", symbol: "pmUSD", geckoId: "precious-metals-usd", pegType: "peggedUSD" };
     const routePoolKey = "ethereum:0xecb0f0d68c19bdaadaebe24f6752a4db34e2c2cb", independentPoolKeys = ["ethereum:0x0000000000000000000000000000000000000001"];
 
-    function build(laneAgeSec: number, cgPrice: number | null = 0.534161, pricePoolKeys: string[] | null = independentPoolKeys, protocol = "curve"): PrimaryPriceResult | undefined {
+    function curveQuotes(cgPrice: number | null) {
       const quoteMaps = emptyQuotes();
       if (cgPrice != null) quoteMaps.cgQuotes.set("precious-metals-usd", { price: cgPrice, observedAt: nowSec - 20, observedAtMode: "upstream" });
       quoteMaps.curvePrices.set(pmusd.id, 0.53416);
       quoteMaps.curveObservedAtByCoinId.set(pmusd.id, nowSec - 30);
       quoteMaps.curvePricePoolKeysByCoinId.set(pmusd.id, [routePoolKey]);
-      return consensusFor(pmusd, quoteMaps, { dexPriceSources: new Map([[pmusd.id, [{ protocol, chain: "ethereum", price: 0.53416, tvl: 7_684_693, updatedAt: nowSec - laneAgeSec, pricePoolKeys: pricePoolKeys ?? undefined }]]]), nowSec });
+      return quoteMaps;
     }
 
-    const trustOf = (r: PrimaryPriceResult) => classifyPrimaryDepegTrust({ price: r.price, priceSource: r.source, priceConfidence: r.confidence, priceObservedAt: r.observedAt, priceObservedAtMode: r.observedAtMode, agreeSources: r.agreeSources }, nowSec);
+    function build(laneAgeSec: number, cgPrice: number | null = 0.534161, pricePoolKeys: string[] | null = independentPoolKeys, protocol = "curve"): PrimaryPriceResult | undefined {
+      return consensusFor(pmusd, curveQuotes(cgPrice), { dexPriceSources: new Map([[pmusd.id, [{ protocol, chain: "ethereum", price: 0.53416, tvl: 7_684_693, updatedAt: nowSec - laneAgeSec, pricePoolKeys: pricePoolKeys ?? undefined }]]]), nowSec });
+    }
+
 
     it.each([
       ["curve", "same pool", [routePoolKey]], ["curve", "explicitly unavailable", []],
@@ -549,30 +465,25 @@ describe("buildPrimaryConsensusResults", () => {
       expect(result).toMatchObject({ source: "curve-onchain", confidence: "low", observedAt: nowSec - 30, agreeSources: ["curve-onchain"], diagnosticPrices: { [dexSource]: 0.53416 } });
       expect(result?.allPrices).not.toHaveProperty(dexSource);
       expect(result?.candidateSources).toContain(dexSource);
-      expect(trustOf(result!)).toBe("confirm_required");
+      expect(trustOf(result!, nowSec)).toBe("confirm_required");
     });
 
     it("keeps the legacy DEX vote when its writer omitted pool lineage", () => {
-      expect(trustOf(build(90, 0.545, null, "uniswap-v3")!)).toBe("authoritative");
+      expect(trustOf(build(90, 0.545, null, "uniswap-v3")!, nowSec)).toBe("authoritative");
     });
 
-    it("keeps a lane past the strictest co-leg window from ageing fresh hard agreement past the depeg budget", () => {
-      const result = build(2_071)!;
+    it.each([1500, 2071])("holds a %ss lane outside the co-leg budget during hard agreement", age => {
+      const result = build(age)!;
       expect(result).toMatchObject({ source: "coingecko+curve-onchain", confidence: "high", observedAt: nowSec - 30, candidateSources: ["coingecko", "curve-onchain", "curve-dex"] });
-      expect(trustOf(result)).toBe("authoritative");
+      expect(trustOf(result, nowSec)).toBe("authoritative");
       expectFresh(result, nowSec);
       expect(result.agreeSources).not.toContain("curve-dex");
-    });
-
-    it("drops a lane inside the primary budget too while the fresh legs agree", () => {
-      const result = build(1_500)!;
-      expect(result).toMatchObject({ source: "coingecko+curve-onchain", observedAt: nowSec - 30 });
-      expect(result.candidateSources).toContain("curve-dex");
     });
 
     it("admits a lane inside the strictest co-leg window as an agreeing leg", () => {
       const result = build(100);
       expect(result?.agreeSources).toContain("curve-dex");
+      expect(result?.observedAtBySource?.["curve-dex"]).toBe(nowSec - 100);
       expect(result?.observedAt).toBe(nowSec - 100);
     });
 
@@ -580,18 +491,14 @@ describe("buildPrimaryConsensusResults", () => {
       const result = build(1_500, cgPrice)!;
       expect(result).toMatchObject({ source: "curve-dex+curve-onchain", confidence: "high", observedAt: nowSec - 1_500 });
       if (hasDisagree) expect(result.disagreeSources).toContain("coingecko");
-      expect(trustOf(result)).toBe("authoritative");
+      expect(trustOf(result, nowSec)).toBe("authoritative");
     });
 
     it.each([
       [0.545, 0.54505, 0.53416, "curve-dex+curve-onchain", "high", nowSec - 1_500, "authoritative"],
       [0.537, 0.537, 0.535, "coingecko+defillama-list", "single-source", nowSec - 25, "confirm_required"],
     ] as const)("handles list-pair vs Curve rejoin (cg=%s lane=%s -> %s)", (cgPrice, dlPrice, lanePrice, source, confidence, observedAt, trust) => {
-      const quoteMaps = emptyQuotes();
-      quoteMaps.cgQuotes.set("precious-metals-usd", { price: cgPrice, observedAt: nowSec - 20, observedAtMode: "upstream" });
-      quoteMaps.curvePrices.set(pmusd.id, 0.53416);
-      quoteMaps.curveObservedAtByCoinId.set(pmusd.id, nowSec - 30);
-      quoteMaps.curvePricePoolKeysByCoinId.set(pmusd.id, [routePoolKey]);
+      const quoteMaps = curveQuotes(cgPrice);
       const results = new Map<string, PrimaryPriceResult>(), stats = createStats();
       buildPrimaryConsensusResults({
         candidates: [pmusd], quoteMaps, dexRows: new Map(), nowSec, results, stats,
@@ -601,7 +508,7 @@ describe("buildPrimaryConsensusResults", () => {
       applyListAggregatorDowngrade(results, stats);
       const result = results.get(pmusd.id)!;
       expect(result).toMatchObject({ source, confidence, observedAt });
-      expect(trustOf(result)).toBe(trust);
+      expect(trustOf(result, nowSec)).toBe(trust);
       if (confidence === "high") expect(result.disagreeSources).toEqual(expect.arrayContaining(["coingecko", "defillama-list"]));
       else {
         expect(result.agreeSources).not.toContain("curve-dex");
@@ -613,7 +520,7 @@ describe("buildPrimaryConsensusResults", () => {
     it("does not rescue a missing CoinGecko leg with a lane past the primary budget", () => {
       const result = build(2_071, null)!;
       expect(result).toMatchObject({ source: "curve-onchain", confidence: "single-source", observedAt: nowSec - 30, candidateSources: ["curve-onchain", "curve-dex"] });
-      expect(trustOf(result)).toBe("confirm_required");
+      expect(trustOf(result, nowSec)).toBe("confirm_required");
     });
   });
 

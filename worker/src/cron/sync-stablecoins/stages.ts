@@ -88,6 +88,8 @@ export async function runStablecoinsPricingStage(
     stats: priceValidationStats,
     providerDiagnostics: primaryProviderDiagnostics = [],
     preConsensusAmmQuotesByCoinId,
+    chainlinkMarketQuotesByCoinId,
+    tradedPairNativeQuotes,
     vetoedQuoteAssetIds,
     rejectedCgReasons,
     hiveVetoPrice,
@@ -192,6 +194,7 @@ export async function runStablecoinsPricingStage(
     validationContexts,
     primaryPriceResults,
     preConsensusAmmQuotesByCoinId,
+    chainlinkMarketQuotesByCoinId,
     vetoedQuoteAssetIds,
     previousTrustedPrices,
     openConfirmedDepegs: openConfirmedDepegs.byId,
@@ -253,5 +256,6 @@ export async function runStablecoinsPricingStage(
     primaryPriceResults,
     vetoedQuoteAssetIds,
     withheldSevereQuotes,
+    tradedPairNativeQuotes,
   };
 }

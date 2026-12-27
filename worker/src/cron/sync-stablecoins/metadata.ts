@@ -13,8 +13,11 @@ import {
   BINANCE_MARKETS,
   BITSTAMP_MARKETS,
   COINBASE_PRODUCTS,
+  GLOBAL_CEX_MARKETS,
   KRAKEN_MARKETS,
+  type GlobalCexVenueKey,
 } from "@shared/lib/pricing-provider-config";
+import { CHAINLINK_MARKET_FEEDS } from "@shared/lib/chainlink-market-feeds";
 import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import {
   computeNonNavSourceDepth,
@@ -90,7 +93,12 @@ export type CorePricingYieldProvider =
   | "curve-onchain"
   | "dexscreener-exact";
 
+export type Tier2PricingYieldProvider = GlobalCexVenueKey | "chainlink-market";
+export type PricingYieldProvider = CorePricingYieldProvider | Tier2PricingYieldProvider;
+
 export interface PricingProviderYieldEntry {
+  heartbeatChecks?: number;
+  heartbeatExclusions?: Record<string, number>;
   configured: number;
   attempted: number | null;
   resolved: number;
@@ -102,7 +110,8 @@ export interface PricingProviderYieldEntry {
 }
 
 export interface PricingYieldSummary {
-  providers: Record<CorePricingYieldProvider, PricingProviderYieldEntry>;
+  providers: Record<CorePricingYieldProvider, PricingProviderYieldEntry> &
+    Partial<Record<Tier2PricingYieldProvider, PricingProviderYieldEntry>>;
   dex: {
     promotedAggregate: number;
     promotedByProtocol: Record<string, number>;
@@ -548,6 +557,7 @@ function buildPricingYieldSummary(input: {
     EXECUTION_CHECK_PROTOCOLS.map((protocol) => [protocol, 0]),
   );
   let promotedAggregate = 0;
+  let heartbeatChecks = 0;
 
   for (const asset of input.assets) {
     if (!WORKER_ACTIVE_IDS.has(asset.id)) continue;
@@ -565,12 +575,14 @@ function buildPricingYieldSummary(input: {
       }
     }
     for (const check of asset[pendingPriceChecks]?.checks ?? []) {
+      if (check.kind === "chainlink-heartbeat") { heartbeatChecks++; continue; }
       priceChecksByProtocol[check.source] = (priceChecksByProtocol[check.source] ?? 0) + 1;
     }
   }
   for (const [source, count] of Object.entries(input.singleSourceChecks?.sources ?? {})) {
     if (typeof count === "number" && Number.isFinite(count) && count >= 0) {
-      priceChecksByProtocol[source] = Math.max(priceChecksByProtocol[source] ?? 0, count);
+      if (source === "chainlink-market") heartbeatChecks = Math.max(heartbeatChecks, count);
+      else priceChecksByProtocol[source] = Math.max(priceChecksByProtocol[source] ?? 0, count);
     }
   }
 
@@ -584,7 +596,10 @@ function buildPricingYieldSummary(input: {
       addReasonCounts(exclusionReasons, diag.rejectionReasonCounts);
     }
   }
-  addReasonCounts(exclusionReasons, input.singleSourceChecks?.rejects);
+  const oracleRejects: Record<string, number> = {};
+  for (const [key, count] of Object.entries(input.singleSourceChecks?.rejects ?? {})) {
+    addReasonCounts(key.startsWith("chainlink-") ? oracleRejects : exclusionReasons, { [key]: count });
+  }
   addReasonCounts(exclusionReasons, input.singleSourceChecks?.execution?.rejections);
   if (input.priceObservationEffectiveness?.discarded) {
     addReasonCounts(exclusionReasons, input.priceObservationEffectiveness.discarded);
@@ -592,7 +607,7 @@ function buildPricingYieldSummary(input: {
 
   const hasActiveAssets = input.assets.some((asset) => WORKER_ACTIVE_IDS.has(asset.id));
   const summarizePrimaryProvider = (
-    source: Exclude<CorePricingYieldProvider, "dexscreener-exact">,
+    source: Exclude<PricingYieldProvider, "dexscreener-exact">,
     configured: number,
   ): PricingProviderYieldEntry => {
     const diags = diagsBySource.get(source) ?? [];
@@ -612,7 +627,7 @@ function buildPricingYieldSummary(input: {
     const diagResolvedSum = diags.reduce((sum, d) => sum + (d.resolvedCount ?? d.matchedCount ?? 0), 0);
     const resolved = Math.max(activeSourceCounts.get(source) ?? 0, diagResolvedSum);
     if (blockedDiag) {
-      const suppressed = blockedDiag.endpoint === "binance:environment-ttl";
+      const suppressed = blockedDiag.endpoint === `${source}:environment-ttl`;
       return {
         configured,
         attempted: suppressed ? 0 : diagAttempted,
@@ -684,6 +699,26 @@ function buildPricingYieldSummary(input: {
                 : "not-run",
         };
 
+  const tier2Specs: ReadonlyArray<[Tier2PricingYieldProvider, number]> = [
+    ["okx", GLOBAL_CEX_MARKETS.okx.length],
+    ["bitget", GLOBAL_CEX_MARKETS.bitget.length],
+    ["bitvavo", GLOBAL_CEX_MARKETS.bitvavo.length],
+    ["gate", GLOBAL_CEX_MARKETS.gate.length],
+    ["kucoin", GLOBAL_CEX_MARKETS.kucoin.length],
+    ["chainlink-market", CHAINLINK_MARKET_FEEDS.length],
+  ];
+  const tier2Providers: Partial<Record<Tier2PricingYieldProvider, PricingProviderYieldEntry>> = {};
+  for (const [source, configured] of tier2Specs) {
+    const hasChecks = source === "chainlink-market" && (heartbeatChecks || Object.keys(oracleRejects).length);
+    if (!hasChecks && !diagsBySource.has(source) && !activeSourceCounts.has(source)) continue;
+    const entry = summarizePrimaryProvider(source, configured);
+    if (source === "chainlink-market") {
+      entry.heartbeatChecks = heartbeatChecks;
+      entry.heartbeatExclusions = oracleRejects;
+    }
+    tier2Providers[source] = entry;
+  }
+
   return {
     providers: {
       binance: summarizePrimaryProvider("binance", BINANCE_MARKETS.length),
@@ -692,6 +727,7 @@ function buildPricingYieldSummary(input: {
       bitstamp: summarizePrimaryProvider("bitstamp", BITSTAMP_MARKETS.length),
       "curve-onchain": summarizePrimaryProvider("curve-onchain", CURVE_CONFIGURED_ASSET_COUNT),
       "dexscreener-exact": dsEntry,
+      ...tier2Providers,
     },
     dex: {
       promotedAggregate,

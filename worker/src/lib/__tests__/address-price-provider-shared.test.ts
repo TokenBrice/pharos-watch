@@ -208,22 +208,31 @@ describe("native-peg-quotes", () => {
 
   it("executes zero CoinGecko conversion fetches while honoring abort signals and session API", async () => {
     const diagnostics: PricingProviderAttemptDiagnostic[] = [];
-    const session = createNativePegQuoteSession();
-    const quotes = await fetchCurrentNativePegQuotes([
-      { stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR" },
-      { stablecoinId: "wclp-ripio", geckoId: "chilean-peso", pegCurrency: "CLP" },
-      { stablecoinId: "axcnh-anchorx", geckoId: "anchorx", pegCurrency: "CNH" },
-    ], undefined, undefined, { diagnostics }, session);
-
-    expect(fetchWithRetryMock).not.toHaveBeenCalled();
-    expect(quotes.size).toBe(0);
+    const eur = { stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR" };
+    const requests = [eur, { stablecoinId: "usd", pegCurrency: "USD" }, { stablecoinId: "brl1-brl1", pegCurrency: "BRL" }];
+    const run = (session = createNativePegQuoteSession()) =>
+      fetchCurrentNativePegQuotes(requests, undefined, undefined, { diagnostics }, session);
+    expect((await run()).size).toBe(0);
     expect(diagnostics).toEqual([]);
+    const quote = { ...eur, price: 1, updatedAt: T0, derivation: {
+      kind: "traded-pair" as const, lineage: { venue: "bitvavo", pair: "EURC-EUR" },
+    } };
+    const session = createNativePegQuoteSession({
+      tradedPairQuotes: new Map([[eur.stablecoinId, quote]]), disableConversionFallback: true,
+    });
+    expect(await run(session)).toEqual(session.tradedPairQuotes);
+    expect(diagnostics).toMatchObject([{ ok: true, success: true, rejectionReasonCounts: { "unsupported-derivation": 1 } }]);
+    nowMs += 3_600_000;
+    expect((await run(session)).size).toBe(0);
+    expect(diagnostics[1].rejectionReasonCounts).toEqual({ stale: 1, "unsupported-derivation": 1 });
+    session.tradedPairQuotes!.clear();
+    await run(session);
+    expect(diagnostics[2].rejectionReasonCounts?.["missing-quote"]).toBe(1);
+    expect(fetchWithRetryMock).not.toHaveBeenCalled();
 
     const controller = new AbortController();
     controller.abort(new Error("cancelled"));
-    await expect(fetchCurrentNativePegQuotes([
-      { stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR" },
-    ], controller.signal)).rejects.toThrow("cancelled");
+    await expect(fetchCurrentNativePegQuotes(requests, controller.signal)).rejects.toThrow("cancelled");
   });
 
   it.each([

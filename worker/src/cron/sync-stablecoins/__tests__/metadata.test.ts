@@ -335,6 +335,17 @@ describe("stablecoins pricing metadata", () => {
     expect(sh.active.supplyCoverage).toEqual(sh.supplyCoverage);
   });
 
+  it("separates oracle checks and environment blocks from DEX yield", () => {
+    const { providers, dex } = mainMetadata({ ...syncInput(pricedAssets()), providerDiagnostics: [
+      { source: "gate", endpoint: "gate:environment-ttl", stage: "health-probe", ok: false, success: false, status: 403 },
+    ], singleSourceChecks: { sources: { "chainlink-market": 2 }, rejects: { "chainlink-suspect-frozen": 1 },
+      eligibleAssets: 2, checkedAt: 1, checkedAssets: 2, agreeingAssets: 2, execution: { status: "not-needed" }, jupiterObservations: null },
+    }).pricingYield;
+    expect(providers).toMatchObject({ gate: { attempted: 0, status: "blocked" }, "chainlink-market": { heartbeatChecks: 2 } });
+    expect(dex.priceChecksByProtocol).not.toHaveProperty("chainlink-market");
+    expect(dex.exclusionReasons).not.toHaveProperty("chainlink-suspect-frozen");
+  });
+
   it("keeps health evidence intact after scheduler metadata enrichment and terminal compaction", async () => {
     const sentinel = "full-asset-payload-must-not-be-persisted";
     const diag = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`diagnostic${i}`, "x".repeat(500)]));

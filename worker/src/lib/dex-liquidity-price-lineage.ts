@@ -1,9 +1,12 @@
+import { CHAINLINK_MARKET_FEED_BY_ID, chainlinkMarketUpstreamKey, isCanonicalChainlinkOracleKey } from "@shared/lib/chainlink-market-feeds";
 import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import { getPricingSourceRegistryEntry, PRICING_SOURCE_REGISTRY } from "@shared/lib/pricing-source-registry";
 import {
   BINANCE_MARKETS,
   BITSTAMP_MARKETS,
   COINBASE_PRODUCTS,
+  GLOBAL_CEX_MARKETS,
+  GLOBAL_CEX_VENUES,
   KRAKEN_MARKETS,
   binanceMarketMatchesAsset,
   bitstampMarketMatchesAsset,
@@ -61,7 +64,7 @@ export function readDexPriceLineage(value: unknown): DexPriceLineage {
   const pools = "pricePoolKeys" in value ? keys(value.pricePoolKeys, isCanonicalPricePoolKey) : undefined;
   const upstream = "upstreamKeys" in value ? keys(value.upstreamKeys, (key) =>
     isCanonicalPricePoolKey(key) ||
-    key === CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY ||
+    isCanonicalChainlinkOracleKey(key) ||
     (typeof key === "string" && key.startsWith("venue:") &&
       getPricingSourceRegistryEntry(key.slice(6))?.trustTier === "hard_market")) : undefined;
   if (pools && upstream) {
@@ -80,7 +83,7 @@ export interface DexObservationLineage {
 }
 
 export const CURVE_USDC_USD_VENUE_KEY = "venue:bitstamp";
-export const CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY = "oracle:chainlink-polygon-usdc";
+export { CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY } from "@shared/lib/chainlink-market-feeds";
 
 /** Resolve the dynamic USDC/USD anchor venue/oracle key with legacy Bitstamp default. */
 export function resolveCurveAnchorVenueKey(anchorVenueKey?: string | null): string {
@@ -94,14 +97,18 @@ for (const config of CURVE_POOL_CONFIGS) {
   existing.push(config);
   curveConfigsById.set(config.stablecoinId, existing);
 }
-const hardMarkets = PRICING_SOURCE_REGISTRY.filter((source) => source.trustTier === "hard_market");
+const primaryMarkets = PRICING_SOURCE_REGISTRY.filter((source) => source.trustTier === "hard_market" || source.key === "chainlink-market");
 
 export function configuredPrimaryUpstreamKeys(
   stablecoinId: string,
   anchorVenueKey?: string,
 ): Set<string> {
   const symbol = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol.toUpperCase();
-  const keys = new Set(hardMarkets.flatMap(({ key }) => directUsdVenueKeys(key, symbol, stablecoinId, anchorVenueKey) ?? []));
+  const keys = new Set(primaryMarkets.flatMap(({ key }) => directUsdVenueKeys(key, symbol, stablecoinId, anchorVenueKey) ?? []));
+  // Reserve configured books for rollback without guessing their live conversion anchor.
+  for (const venue of GLOBAL_CEX_VENUES) {
+    if (GLOBAL_CEX_MARKETS[venue].some((market) => market.stablecoinId === stablecoinId)) keys.add(`venue:${venue}`);
+  }
   const visited = new Set<string>();
   const queue = [stablecoinId];
   while (queue.length > 0) {
@@ -136,15 +143,20 @@ export function admitsRollbackDexVote(upstreamKeys: readonly string[] | undefine
   return upstreamKeys === undefined || (upstreamKeys.length > 0 && !upstreamKeys.some((key) => claimedKeys.has(key)));
 }
 
-/** Coinbase stablecoin-quoted books also depend on the active USDC/USD anchor conversion. */
+/** Converted books also depend on the venue that supplied the USD anchor. */
 export function directUsdVenueKeys(
   source: string,
   symbol: string | undefined,
   stablecoinId?: string,
   usdcAnchorVenueKey?: string,
 ): string[] | undefined {
+  if (source === "chainlink-market" && stablecoinId) {
+    const feed = CHAINLINK_MARKET_FEED_BY_ID.get(stablecoinId);
+    return feed ? [chainlinkMarketUpstreamKey(feed)] : undefined;
+  }
   const normalizedSymbol = symbol?.trim().toUpperCase();
   if (!normalizedSymbol) return;
+  // All configured global markets are crosses. Only a run receipt can prove their USD lineage.
   if (
     source === "binance" &&
     BINANCE_MARKETS.some((row) => binanceMarketMatchesAsset(row, normalizedSymbol, stablecoinId) && row.pair === normalizedSymbol + "USD")

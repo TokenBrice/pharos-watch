@@ -17,7 +17,8 @@
  */
 import type { PriceConfidence, PriceObservedAtMode } from "@shared/types/price";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { isHardPricingTrustTier } from "@shared/lib/pricing-source-policy";
+import { GLOBAL_CEX_VENUES } from "@shared/lib/pricing-provider-config";
+import { isHardPricingTrustTier, isListAggregatorOnlyPair } from "@shared/lib/pricing-source-policy";
 import { median } from "@shared/lib/stats";
 import {
   buildObservedAtModeRecord,
@@ -253,6 +254,18 @@ export function computePriceConsensus(
     const clusterPrice = medianPrice(bestCluster);
     const chosen = pickBestClusterSource(bestCluster, clusterRef);
     const agreeSources = bestCluster.map((s) => s.source);
+    // Only dated global batch snapshots may corroborate without dating the cluster.
+    const upstreamMembers = bestCluster.filter(({ source }) => observedAtModeBySource[source] === "upstream");
+    const upstreamSources = upstreamMembers.map(({ source }) => source);
+    const useUpstreamClock = upstreamMembers.length < bestCluster.length &&
+      new Set(upstreamMembers.map(independentSourceFamily)).size >= 2 &&
+      !isListAggregatorOnlyPair(upstreamSources) &&
+      agreeSources.every((source) => observedAtBySource[source] != null && (
+        observedAtModeBySource[source] === "upstream" ||
+        (observedAtModeBySource[source] === "local_fetch" && GLOBAL_CEX_VENUES.some((venue) => venue === source) &&
+          getPricingSourceRegistryEntry(source)?.supportsUpstreamObservedAt === false)
+      ));
+    const clockSources = useUpstreamClock ? upstreamSources : agreeSources;
     const disagreeSources: string[] = [];
     const lineageConflictSources: string[] = [];
     for (const s of independentSources) {
@@ -277,8 +290,8 @@ export function computePriceConsensus(
       ...(lineageConflictSources.length > 0 ? { lineageConflictSources } : {}),
       ...priceInputs,
       ...diagnosticPrices,
-      observedAt: pickConservativeObservedAt(agreeSources, observedAtBySource),
-      observedAtMode: pickConservativeObservedAtMode(agreeSources, observedAtModeBySource),
+      observedAt: pickConservativeObservedAt(clockSources, observedAtBySource),
+      observedAtMode: pickConservativeObservedAtMode(clockSources, observedAtModeBySource),
       observedAtBySource,
       observedAtModeBySource,
     };
@@ -491,9 +504,10 @@ const TRUST_TIER_PRIORITY = {
 } as const;
 
 function getSourceTrustPriority(source: string): number {
-  const trustTier = getPricingSourceRegistryEntry(source)?.trustTier;
-  if (!trustTier) return Number.MAX_SAFE_INTEGER;
-  return TRUST_TIER_PRIORITY[trustTier];
+  const entry = getPricingSourceRegistryEntry(source);
+  if (!entry) return Number.MAX_SAFE_INTEGER;
+  if (entry.trustTier === "hard_oracle" && !entry.canSingleSourceDepegAuthoritative) return 1.5;
+  return TRUST_TIER_PRIORITY[entry.trustTier];
 }
 
 function pickBestClusterSource(cluster: SourcePrice[], ref: number): SourcePrice {

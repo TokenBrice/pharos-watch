@@ -73,7 +73,7 @@ import {
 } from "./escalation";
 import { deriveAuthoritativePegSignal } from "../authoritative-peg-signal";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
-import { assessDetectionReference, assessIndependentPeerMove, benchmarkAdmission, canPersistPeerEvents, getClockedTradedNativeQuote, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentDexObservation, isIndependentVenue, primaryVenueKeys, retainedDexObservation, sourceObservationClock } from "./reference-policy";
+import { assessDetectionReference, assessIndependentPeerMove, benchmarkAdmission, canPersistPeerEvents, getClockedTradedNativeQuote, getKnownPrimaryUpstreamKeys, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentDexObservation, isIndependentVenue, primaryVenueKeys, retainedDexObservation, sourceObservationClock } from "./reference-policy";
 
 interface DecisionContext extends DexEvidence {
   trackedCoinId: string;
@@ -230,7 +230,7 @@ function buildPendingCommand(
   const lineage = readDexPriceLineage(asset);
   const sourceKeys = isNativeOriginPending(reason) ? [] : [...new Set([
     ...(primaryVenueKeys(asset) ?? []),
-    ...(lineage.upstreamKeys ?? lineage.pricePoolKeys ?? [])
+    ...[...(lineage.upstreamKeys ?? lineage.pricePoolKeys ?? []), ...getKnownPrimaryUpstreamKeys(asset)]
       .map((key) => key.startsWith("venue:") ? independenceKey(key.slice(6), asset.id) : key),
   ])].sort();
   const payload: PendingDepegCommandPayload = {

@@ -60,7 +60,7 @@ function harness(id: string) {
     candidates: [{ id, name: meta.name, symbol: meta.symbol, navToken: true, pegType: "peggedUSD" }],
     nowSec: CLOCK, dexRows: new Map(), dexPriceSources: new Map(),
     dexPriceSourceTelemetry: createDexPriceSourceLoadTelemetry(),
-    geckoIds: [], coinbaseSymbols: [], krakenSymbols: [], shouldFetchBitstamp: false, navPriceIds: [id],
+    geckoIds: [], coinbaseSymbols: [], krakenSymbols: [], shouldFetchBitstamp: false, needsUsdcAnchor: false, navPriceIds: [id],
     sourceAllowed: { cg: false, binance: false, kraken: false, bitstamp: false, coinbase: false, curve: false, curveOracle: false, hiveMarket: false },
   };
   return { sqlite, db, meta, config, plan };

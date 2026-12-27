@@ -146,15 +146,17 @@ export function selectedFxMedianContributor(
     entry != null
     && entry.trustTier === "hard_market"
     && entry.depegSourceFamily.startsWith("market:")
-    && entry.supportsUpstreamObservedAt;
+    // A Chainlink composite can include a dated Kraken trade despite its local
+    // default. The composite clock below must be upstream for every agreeing leg.
+    && (entry.supportsUpstreamObservedAt || (entry.key === "kraken" && sources.includes("chainlink-market")));
 
   const isNav = Boolean(
     asset.priceDerivation?.navMethod
     || entries.some((entry) => entry?.depegSourceFamily.endsWith("-nav")),
   );
-  const isOracle = singleSource != null
-    ? singleSource.trustTier === "hard_oracle" || singleSource.key.endsWith("-oracle")
-    : entries.length > 0 && entries.every((entry) => entry != null && (entry.trustTier === "hard_oracle" || entry.key.endsWith("-oracle")));
+  const isOracle = entries.length > 0 && entries.every((entry) => entry != null && (
+    entry.trustTier === "hard_oracle" || entry.key.endsWith("-oracle") || entry.depegSourceFamily.startsWith("oracle:")
+  ));
 
   const upstreamClocked = !asset.priceDerivation
     && asset.priceObservedAt != null

@@ -12,6 +12,7 @@ export const V9_SCORE_EVALUATOR_SOURCE_PATHS = [
   "shared/lib/base64.ts",
   "shared/lib/business-calendars.ts",
   "shared/lib/chain-rpc-registry.ts",
+  "shared/lib/chainlink-market-feeds.ts",
   "shared/lib/chains/circulating.ts",
   "shared/lib/chains/index.ts",
   "shared/lib/classification/pegs.ts",

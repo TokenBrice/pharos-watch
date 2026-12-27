@@ -133,6 +133,10 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "sha256": "07634124fafb230b8e11abcc711f2f3f186c39c96d962fa47f454d3173adbba5"
     },
     {
+      "path": "shared/lib/chainlink-market-feeds.ts",
+      "sha256": "6656efa45614cdde52a4ddcb730506ed4460f7703420fe60a75c987f64cb9ce7"
+    },
+    {
       "path": "shared/lib/chains/circulating.ts",
       "sha256": "a3a5979df78a2a68518eb1508dced4be95bdd7c34914a9e90e052a13042df35a"
     },
@@ -358,7 +362,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/pricing-source-registry-market-feeds.ts",
-      "sha256": "791d70ff32cc85de89b5fdb0ee1e6ac3ee27e2e510bdb96060131e63dd91817f"
+      "sha256": "6dc0c3010105a66712baa348c34c176689723713d79985d557d7bc45040400c7"
     },
     {
       "path": "shared/lib/pricing-source-registry-presets.ts",
@@ -998,11 +1002,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/price.ts",
-      "sha256": "3a8cf5b28b02a4a45ee16056d3661465710de1d2baae58be584b035783cb910f"
+      "sha256": "7f0295e71d014047f4eb835bdf1b3c7a761ad369b5437d11225568c0153e2611"
     },
     {
       "path": "shared/types/pricing-source-health.ts",
-      "sha256": "b4e327da16d2e6bcf3c1877b84033ff57b7bd69c4ee7b57357673bd6192845d8"
+      "sha256": "60afec2063d23fd00404b05ec4e1d0b1e8c06aa7b93e1c1d0ba8ba0de8af5a59"
     },
     {
       "path": "shared/types/redemption.ts",
@@ -1503,7 +1507,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "024b868f7420de8508af94dd16d6d8d973332d60afe4100b5dd4651f6af77bbe"
+  "digest": "eccd0ec3fb1978d7b08e5a80cc4ccb70cdbd1b47e471b8cefddd6aff3eb47cfd"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

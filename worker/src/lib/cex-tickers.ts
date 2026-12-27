@@ -76,7 +76,7 @@ export interface BinanceFetchSession {
 export function createBinanceFetchSession(): BinanceFetchSession {
   return {};
 }
-function parseCexPrice(value: unknown): number | null {
+export function parseCexPrice(value: unknown): number | null {
   if (typeof value === "number") {
     return Number.isFinite(value) && value > 0 ? value : null;
   }

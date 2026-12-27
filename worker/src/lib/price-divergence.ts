@@ -12,3 +12,11 @@ export function midDivergenceBps(left: number, right: number): number {
 export function pricesAgreeWithinBps(left: number, right: number, thresholdBps: number): boolean {
   return midDivergenceBps(left, right) <= thresholdBps;
 }
+
+export const USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS = 100;
+
+// The extremes bound all pairwise spreads, even for marks not selected for conversion.
+export function anchorBooksDisagree(prices: number[]): boolean {
+  return prices.length > 1 && midDivergenceBps(Math.min(...prices), Math.max(...prices)) >
+    USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS;
+}
