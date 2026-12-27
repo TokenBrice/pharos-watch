@@ -3,7 +3,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { advanceDepegPriceCoverage } from "@shared/lib/depeg-price-coverage";
 import { activePegPeakBps, mergeDepegSeconds, mergeUnknownDepegSeconds } from "@shared/lib/peg-utils";
 import { classifyOpenIncidentCoverage } from "@shared/lib/active-depegs";
-import { rowToDepegEvent, type DepegRow } from "../../../lib/depeg-helpers";
+import { readDepegCoverageLedger, rowToDepegEvent, type DepegRow } from "../../../lib/depeg-helpers";
 import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
 import { buildDuplicateOpenEventRepair, buildOrphanCloseRepair } from "../repair";
 import { applyHydratedEscalationMetadata, OPEN_DEPEG_EVENTS_HYDRATION_SELECT, resolveEscalationUpdateCommand, type HydratedOpenEventRawRow } from "../escalation";
@@ -131,11 +131,10 @@ describe("buildDuplicateOpenEventRepair", () => {
   });
 
   it("does not absorb a native-domain peak onto a USD-domain keeper", () => {
-    const result = buildDuplicateOpenEventRepair([
+    expectRepaired(buildDuplicateOpenEventRepair([
       makeOpenRow({ id: 1, stablecoin_id: "pht-pht", symbol: "PHT", peg_type: "peggedPHP", direction: "below", peak_deviation_bps: -159, peak_price: 0.9841, peg_reference: 1, started_at: 100 }),
       makeOpenRow({ id: 2, stablecoin_id: "pht-pht", symbol: "PHT", peg_type: "peggedPHP", direction: "below", peak_deviation_bps: -400, peak_price: 0.0162, peg_reference: 0.016472576, started_at: 200 }),
-    ]);
-    expectRepaired(result, "pht-pht", -159, 0.9841);
+    ]), "pht-pht", -159, 0.9841);
   });
 
   it("keeps the deeper paired gold peak and its receipt across a change in opening reference", async () => {
@@ -144,32 +143,24 @@ describe("buildDuplicateOpenEventRepair", () => {
     const observation = { basis: "benchmark", price: 102, pegReference: 120, observedAt: 210, bps: -1500 };
     const first = { ...makeOpenRow(), ...gold, id: 1, started_at: 100, peg_reference: 100, peak_price: 98, peak_deviation_bps: -200, peak_peg_reference: 100 };
     const second = { ...first, id: 2, started_at: 200, peg_reference: 115, peak_price: 102, peak_deviation_bps: -1500, peak_peg_reference: 120, peer_basis_json: JSON.stringify({ peak: observation }) };
-    const { reviewed_disputed: _d1, ...firstRow } = first;
-    const { reviewed_disputed: _d2, ...secondRow } = second;
-    seedOpenEvent(sqlite, firstRow);
-    seedOpenEvent(sqlite, secondRow);
+    const { reviewed_disputed: _d1, ...firstRow } = first, { reviewed_disputed: _d2, ...secondRow } = second;
+    seedOpenEvent(sqlite, firstRow); seedOpenEvent(sqlite, secondRow);
     const result = buildDuplicateOpenEventRepair([first, second]);
     await persistDepegCommands(db, result.commands);
     const stored = sqlite.prepare("SELECT peak_price, peak_peg_reference, peak_quote_domain, peer_basis_json FROM depeg_events WHERE id=1").get();
     expect(stored).toMatchObject({ peak_price: 102, peak_peg_reference: 120, peak_quote_domain: "usd" });
-    expect(JSON.parse(String(stored?.peer_basis_json))).toEqual({ peak: observation });
-    expect(result.openEvents.get(gold.stablecoin_id)?.peer_basis_json).toBe(stored?.peer_basis_json);
+    expect([JSON.parse(String(stored?.peer_basis_json)), result.openEvents.get(gold.stablecoin_id)?.peer_basis_json]).toEqual([{ peak: observation }, stored?.peer_basis_json]);
   });
 
-  it("does not absorb a peak measured against a drifted reference", () => {
-    const result = buildDuplicateOpenEventRepair([
+  it("does not absorb a peak measured against a drifted or zero reference", () => {
+    expectRepaired(buildDuplicateOpenEventRepair([
       makeOpenRow({ id: 1, stablecoin_id: "kag-kinesis", symbol: "KAG", peg_type: "peggedGOLD", direction: "below", peak_deviation_bps: -632, peak_price: 58.42, peg_reference: 58.797, started_at: 100 }),
       makeOpenRow({ id: 2, stablecoin_id: "kag-kinesis", symbol: "KAG", peg_type: "peggedGOLD", direction: "below", peak_deviation_bps: -1190, peak_price: 55.42, peg_reference: 62.52, started_at: 200 }),
-    ]);
-    expectRepaired(result, "kag-kinesis", -632, 58.42);
-  });
-
-  it("does not absorb a peak when either row has no usable reference", () => {
-    const result = buildDuplicateOpenEventRepair([
+    ]), "kag-kinesis", -632, 58.42);
+    expectRepaired(buildDuplicateOpenEventRepair([
       makeOpenRow({ id: 1, peak_deviation_bps: -150, peak_price: 0.985, peg_reference: 0, started_at: 100 }),
       makeOpenRow({ id: 2, peak_deviation_bps: -300, peak_price: 0.97, peg_reference: 1, started_at: 200 }),
-    ]);
-    expectRepaired(result, "usdt-tether", -150, 0.985);
+    ]), "usdt-tether", -150, 0.985);
   });
 
   it("closes stale opposite-direction rows instead of absorbing their peak", () => {
@@ -252,10 +243,18 @@ describe("buildDuplicateOpenEventRepair", () => {
       { ...makeOpenRow({ id: 2, started_at: now - 4 * D }), incident_started_at: undefined, peak_escalation_anchor_bps: 400 },
     ]).openEvents.get("usdt-tether")?.incident_started_at).toBeUndefined();
     const { sqlite, db } = sqliteFixtures.open();
-    seedOpenEvent(sqlite, { id: 10, started_at: 100, direction: "below" }); seedOpenEvent(sqlite, { id: 11, started_at: 200, direction: "below" });
+    seedOpenEvent(sqlite, { id: 10, started_at: 100, direction: "below", admitted_coverage_json: '[{"fromSec":200,"toSec":400}]' });
+    seedOpenEvent(sqlite, { id: 11, started_at: 200, direction: "below" });
+    seedOpenEvent(sqlite, { id: 12, started_at: 120, direction: "above", reference_hold_json: hold });
     sqlite.exec("INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, linked_at) VALUES ('ddr2:00000000000000000000000000000009', 10, 'observed', 150)");
-    await persistDepegCommands(db, [{ type: "close-event", id: 11, endedAt: 500, recoveryPrice: 1, closeReason: "recovered-primary" }]);
-    expect(sqlite.prepare("SELECT id, ended_at, close_reason FROM depeg_events ORDER BY id").all()).toEqual([{ id: 10, ended_at: 500, close_reason: "superseded-direction" }, { id: 11, ended_at: 500, close_reason: "recovered-primary" }]);
+    await persistDepegCommands(db, [{ type: "close-event", id: 11, endedAt: 300, recoveryPrice: 1, closeReason: "recovered-primary" }]);
+    const afterRows = sqlite.prepare("SELECT id, started_at, ended_at, close_reason, admitted_coverage_json, reference_hold_json, disposition FROM depeg_events ORDER BY id").all() as unknown as DepegRow[];
+    expect(afterRows.map((r) => ({ id: r.id, ended_at: r.ended_at, close_reason: r.close_reason, admitted: r.admitted_coverage_json, hold: r.reference_hold_json }))).toEqual([
+      { id: 10, ended_at: 300, close_reason: "superseded-direction", admitted: '[{"fromSec":200,"toSec":300}]', hold: null },
+      { id: 11, ended_at: 300, close_reason: "recovered-primary", admitted: null, hold: null },
+      { id: 12, ended_at: null, close_reason: null, admitted: null, hold },
+    ]);
+    expect(readDepegCoverageLedger(afterRows[0]!)).toEqual([{ fromSec: 200, toSec: 300 }]);
     const h = applyHydratedEscalationMetadata({
       ...makeOpenRow({ id: 52, started_at: now - 3600, peak_deviation_bps: -300 }), is_reviewed_disputed: 0, linked_incident_json: null,
       reopen_predecessor_json: JSON.stringify({ prevStartedAt: now - 45 * D, prevAnchorBps: 400, prevEscalatedAt: now - 10 * D, prevEscalationInvalid: 0, hasEarlierPredecessor: 0, incident: null }),

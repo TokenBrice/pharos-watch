@@ -1,14 +1,36 @@
 import { executeAtomicBatch, runChunkedInFilter } from "../../lib/db";
 import { buildUpsertPendingDepegStmt } from "../../lib/depeg-pending";
-import { serializeDepegPriceCoverage } from "../../lib/depeg-helpers";
+import { readDepegCoverageLedger, serializeDepegPriceCoverage } from "../../lib/depeg-helpers";
+import { clipAdmittedCoverageToInterval } from "./repair";
 import type { DepegPersistenceCommand } from "./types";
 
-function buildCloseProtectedDuplicateOpenRowsStmt(
+interface ProtectedDuplicateOpenRow {
+  id: number;
+  stablecoin_id: string;
+  direction: string;
+  started_at: number;
+  admitted_coverage_json: string | null;
+  disposition: string | null;
+}
+
+interface EventCloseMeta {
+  id: number;
+  stablecoin_id: string;
+  direction: string;
+}
+
+function buildCloseProtectedDuplicateRowStmt(
   db: D1Database,
-  command: Extract<DepegPersistenceCommand, { type: "close-event" }>,
+  row: ProtectedDuplicateOpenRow,
+  endedAt: number,
 ): D1PreparedStatement {
-  // Close any un-deletable DDR-referenced same-coin, same-direction duplicate open
-  // rows alongside their keeper so retained canonical source rows never become zombies.
+  // Close verified un-deletable DDR-referenced same-coin, same-direction duplicate open
+  // rows alongside their keeper while clipping any readable admitted coverage ledger
+  // to [started_at, endedAt] so readDepegCoverageLedger stays valid.
+  const ledger = row.admitted_coverage_json != null ? readDepegCoverageLedger(row) : undefined;
+  const nextAdmittedJson = ledger != null
+    ? JSON.stringify(clipAdmittedCoverageToInterval(ledger, row.started_at, endedAt))
+    : row.admitted_coverage_json;
   return db
     .prepare(
       `UPDATE depeg_events SET ended_at = ?, recovery_price = NULL, close_reason = 'superseded-direction',
@@ -20,24 +42,51 @@ function buildCloseProtectedDuplicateOpenRowsStmt(
               recovery_usd_observed_at = NULL,
               reference_hold_json = NULL,
               peak_escalation_candidate_at = NULL,
-              peak_escalation_candidate_seen_at = NULL
-        WHERE ended_at IS NULL
-          AND id != ?
-          AND stablecoin_id = (SELECT stablecoin_id FROM depeg_events WHERE id = ?)
-          AND direction = (SELECT direction FROM depeg_events WHERE id = ?)
+              peak_escalation_candidate_seen_at = NULL,
+              admitted_coverage_json = ?
+        WHERE id = ?
+          AND ended_at IS NULL
           AND started_at < ?
-          AND (
-            EXISTS (
-              SELECT 1 FROM depeg_resolver_incidents
-              WHERE first_event_id = depeg_events.id OR current_event_id = depeg_events.id
-            )
-            OR EXISTS (
-              SELECT 1 FROM depeg_resolver_incident_event_links WHERE event_id = depeg_events.id
-            )
-          )`,
+          AND admitted_coverage_json IS ?`,
     )
-    .bind(command.endedAt, command.id, command.id, command.id, command.endedAt);
+    .bind(endedAt, nextAdmittedJson, row.id, endedAt, row.admitted_coverage_json);
 }
+
+async function loadProtectedDuplicateOpenRows(
+  db: D1Database,
+  stablecoinIds: readonly string[],
+): Promise<Map<string, ProtectedDuplicateOpenRow[]>> {
+  const byKey = new Map<string, ProtectedDuplicateOpenRow[]>();
+  if (stablecoinIds.length === 0) return byKey;
+  await runChunkedInFilter(
+    stablecoinIds,
+    (placeholders) =>
+      `SELECT id, stablecoin_id, direction, started_at, admitted_coverage_json, disposition
+       FROM depeg_events
+       WHERE ended_at IS NULL
+         AND stablecoin_id IN (${placeholders})
+         AND (
+           EXISTS (
+             SELECT 1 FROM depeg_resolver_incidents
+             WHERE first_event_id = depeg_events.id OR current_event_id = depeg_events.id
+           )
+           OR EXISTS (
+             SELECT 1 FROM depeg_resolver_incident_event_links WHERE event_id = depeg_events.id
+           )
+         )`,
+    async (sql, binds) => {
+      const result = await db.prepare(sql).bind(...binds).all<ProtectedDuplicateOpenRow>();
+      for (const row of result.results ?? []) {
+        const key = `${row.stablecoin_id}:${row.direction}`;
+        const list = byKey.get(key) ?? [];
+        list.push(row);
+        byKey.set(key, list);
+      }
+    },
+  );
+  return byKey;
+}
+
 function buildDepegPersistenceStatement(
   db: D1Database,
   command: Exclude<DepegPersistenceCommand, { type: "delete-event" }>,
@@ -89,23 +138,23 @@ function buildDepegPersistenceStatement(
   }
 }
 
-async function loadEventAssetIds(
+async function loadEventMeta(
   db: D1Database,
   commands: DepegPersistenceCommand[],
-): Promise<Map<number, string>> {
+): Promise<Map<number, EventCloseMeta>> {
   const eventIds = [...new Set(commands.flatMap((command) =>
     command.type === "upsert-pending" ? [] : [command.id]
   ))];
-  const rows: Array<{ id: number; stablecoin_id: string }> = [];
+  const rows: EventCloseMeta[] = [];
   await runChunkedInFilter(
     eventIds,
-    (placeholders) => `SELECT id, stablecoin_id FROM depeg_events WHERE id IN (${placeholders})`,
+    (placeholders) => `SELECT id, stablecoin_id, direction FROM depeg_events WHERE id IN (${placeholders})`,
     async (sql, binds) => {
-      const result = await db.prepare(sql).bind(...binds).all<{ id: number; stablecoin_id: string }>();
+      const result = await db.prepare(sql).bind(...binds).all<EventCloseMeta>();
       rows.push(...(result.results ?? []));
     },
   );
-  return new Map(rows.map((row) => [row.id, row.stablecoin_id]));
+  return new Map(rows.map((row) => [row.id, row]));
 }
 
 export async function persistDepegCommands(
@@ -113,19 +162,41 @@ export async function persistDepegCommands(
   commands: DepegPersistenceCommand[],
 ): Promise<number> {
   if (commands.length === 0) return 0;
-  const eventAssetIds = await loadEventAssetIds(db, commands);
+  const eventMeta = await loadEventMeta(db, commands);
+  const explicitCloseIds = new Set(
+    commands.flatMap((command) => (command.type === "close-event" ? [command.id] : [])),
+  );
+  const closeStablecoinIds = [...new Set(
+    commands.flatMap((command) => {
+      if (command.type !== "close-event") return [];
+      const meta = eventMeta.get(command.id);
+      return meta ? [meta.stablecoin_id] : [];
+    }),
+  )];
+  const protectedByKey = await loadProtectedDuplicateOpenRows(db, closeStablecoinIds);
+  const closedProtectedIds = new Set<number>();
   const groups = new Map<string, { statements: D1PreparedStatement[]; duplicateIds: number[] }>();
 
   for (const command of commands) {
+    const meta = command.type === "upsert-pending" ? undefined : eventMeta.get(command.id);
     const assetId = command.type === "upsert-pending"
       ? command.payload.stablecoinId
-      : eventAssetIds.get(command.id) ?? `event:${command.id}`;
+      : meta?.stablecoin_id ?? `event:${command.id}`;
     const group = groups.get(assetId) ?? { statements: [], duplicateIds: [] };
     if (command.type === "delete-event") group.duplicateIds.push(command.id);
     else {
       group.statements.push(buildDepegPersistenceStatement(db, command));
-      if (command.type === "close-event") {
-        group.statements.push(buildCloseProtectedDuplicateOpenRowsStmt(db, command));
+      if (command.type === "close-event" && meta) {
+        for (const sibling of protectedByKey.get(`${meta.stablecoin_id}:${meta.direction}`) ?? []) {
+          if (
+            sibling.id === command.id
+            || explicitCloseIds.has(sibling.id)
+            || closedProtectedIds.has(sibling.id)
+            || sibling.started_at >= command.endedAt
+          ) continue;
+          closedProtectedIds.add(sibling.id);
+          group.statements.push(buildCloseProtectedDuplicateRowStmt(db, sibling, command.endedAt));
+        }
       }
     }
     groups.set(assetId, group);

@@ -60,6 +60,8 @@ export interface DerivePegAnalyticsOptions {
   fxReferenceObservations?: FxReferenceEvidenceMap;
   methodologyAsOf: number;
   includeNavTokens?: boolean;
+  /** Only for cron publisher recovery so a corrupt cache row can be overwritten instead of deadlocking. */
+  allowCorruptRecovery?: boolean;
 }
 
 export interface PegAnalyticsSnapshot {
@@ -483,7 +485,12 @@ export async function derivePegAnalyticsSnapshot(
     if (!meta.flags.navToken && events.some((event) => event.endedAt === null)) {
       scoredDeviation = admittedLiveDeviationBps !== null
         ? { deviationBps: admittedLiveDeviationBps, observedAtSec: asset!.priceObservedAt! }
-        : resolveHeldBlindOpenDeviation(events, (previousDeviations ??= await loadLastAdmittedDeviations(db))[meta.id]);
+        : resolveHeldBlindOpenDeviation(
+            events,
+            (previousDeviations ??= await loadLastAdmittedDeviations(db, {
+              allowCorruptRecovery: options.allowCorruptRecovery,
+            }))[meta.id],
+          );
       if (scoredDeviation) lastAdmittedDeviations[meta.id] = scoredDeviation;
     }
     const liveDeviationBps = scoredDeviation?.deviationBps ?? admittedLiveDeviationBps;

@@ -8,10 +8,12 @@ import {
   decodeMulticall3Aggregate3Result,
   encodeMulticall3Aggregate3CallData,
   fetchEtherscanProxyHex,
+  fetchEvmBlockHeaderAtTag,
   fetchEvmCallHexAtBlock,
   fetchEvmMulticall3Aggregate3AtBlock,
   fetchJsonRpcHexAtUrl,
   MULTICALL3_ADDRESS,
+  type EvmBlockHeader,
   type EvmMulticall3Call,
   type EvmMulticall3Result,
 } from "./evm-rpc";
@@ -26,7 +28,9 @@ const DRPC_PUBLIC_RPC_URL: Partial<Record<string, string>> = {
   polygon: "https://polygon.drpc.org",
 };
 
-/** Multicall3 `getCurrentBlockTimestamp()` (returns `uint256`). */
+/** Multicall3 `getBlockNumber()` and `getCurrentBlockTimestamp()` (each returns `uint256`). */
+const MULTICALL3_GET_BLOCK_NUMBER_SELECTOR = "0x42cbb15c";
+const MULTICALL3_BLOCK_NUMBER_LABEL = "multicall3:getBlockNumber";
 const MULTICALL3_GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR = "0x0f28c97d";
 const MULTICALL3_BLOCK_TIMESTAMP_LABEL = "multicall3:getCurrentBlockTimestamp";
 
@@ -319,36 +323,59 @@ function buildDrpcTargets(chainId: string, drpcApiKey?: string | null): DrpcRpcT
   ].filter((value): value is DrpcRpcTarget => value != null);
 }
 
+function isValidBlockMetadata(
+  chainId: string,
+  blockNumber: number | null,
+  blockTimestamp: number | null,
+  nowSec: number,
+  providerLabel: string,
+): boolean {
+  if (blockNumber == null || !Number.isSafeInteger(blockNumber) || blockNumber <= 0) {
+    logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${chainId} ${providerLabel} returned invalid block number`);
+    return false;
+  }
+  if (blockTimestamp == null || !Number.isSafeInteger(blockTimestamp) || blockTimestamp <= 0) {
+    logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${chainId} ${providerLabel} returned invalid block timestamp`);
+    return false;
+  }
+  if (nowSec - blockTimestamp > CHAINLINK_MAX_RPC_BLOCK_LAG_SEC || blockTimestamp > nowSec + CHAINLINK_MAX_FUTURE_SKEW_SEC) {
+    logWorkerEventArgs(
+      "lib",
+      "warn",
+      `[chainlink-feeds] ${chainId} ${providerLabel} RPC block timestamp out of bounds (blockTs=${blockTimestamp}, nowSec=${nowSec})`,
+    );
+    return false;
+  }
+  return true;
+}
+
 function validateMulticallResult(
   chainId: string,
   calls: readonly EvmMulticall3Call[],
   results: EvmMulticall3Result[] | null,
   nowSec: number,
   providerLabel: string,
-): { results: EvmMulticall3Result[]; blockTimestamp: number | null } | null {
-  if (!results || results.length !== calls.length) return null;
+): { results: EvmMulticall3Result[]; blockNumber: number; blockTimestamp: number } | null {
+  if (!results || results.length !== calls.length || results.length < 2) return null;
   for (let i = 0; i < calls.length; i++) {
     if (results[i]!.label !== calls[i]!.label) return null;
   }
+  const numResult = results[results.length - 2];
   const tsResult = results[results.length - 1];
-  let blockTimestamp: number | null = null;
-  if (tsResult?.label === MULTICALL3_BLOCK_TIMESTAMP_LABEL && tsResult.success) {
-    const parsedTs = parseUint256Word(tsResult.returnData);
-    if (parsedTs == null || parsedTs <= 0) {
-      logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${chainId} ${providerLabel} returned invalid block timestamp`);
-      return null;
-    }
-    if (nowSec - parsedTs > CHAINLINK_MAX_RPC_BLOCK_LAG_SEC || parsedTs > nowSec + CHAINLINK_MAX_FUTURE_SKEW_SEC) {
-      logWorkerEventArgs(
-        "lib",
-        "warn",
-        `[chainlink-feeds] ${chainId} ${providerLabel} RPC block timestamp out of bounds (blockTs=${parsedTs}, nowSec=${nowSec})`,
-      );
-      return null;
-    }
-    blockTimestamp = parsedTs;
+  if (numResult?.label !== MULTICALL3_BLOCK_NUMBER_LABEL || !numResult.success) {
+    logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${chainId} ${providerLabel} missing block number metadata`);
+    return null;
   }
-  return { results, blockTimestamp };
+  if (tsResult?.label !== MULTICALL3_BLOCK_TIMESTAMP_LABEL || !tsResult.success) {
+    logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${chainId} ${providerLabel} missing block timestamp metadata`);
+    return null;
+  }
+  const blockNumber = parseUint256Word(numResult.returnData);
+  const blockTimestamp = parseUint256Word(tsResult.returnData);
+  if (!isValidBlockMetadata(chainId, blockNumber, blockTimestamp, nowSec, providerLabel)) {
+    return null;
+  }
+  return { results, blockNumber: blockNumber!, blockTimestamp: blockTimestamp! };
 }
 
 async function fetchChainDrpcMulticall(
@@ -358,7 +385,7 @@ async function fetchChainDrpcMulticall(
   withPermit: PermitRunner,
   signal?: AbortSignal,
   drpcApiKey?: string | null,
-): Promise<{ results: EvmMulticall3Result[]; blockTimestamp: number | null } | null> {
+): Promise<{ results: EvmMulticall3Result[]; blockNumber: number; blockTimestamp: number } | null> {
   const targets = buildDrpcTargets(chainId, drpcApiKey);
   if (targets.length === 0) return null;
   const callData = encodeMulticall3Aggregate3CallData(calls);
@@ -389,7 +416,7 @@ async function fetchChainMulticall(
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   drpcApiKey?: string | null,
-): Promise<{ results: EvmMulticall3Result[]; blockTimestamp: number | null } | null> {
+): Promise<{ results: EvmMulticall3Result[]; blockNumber: number; blockTimestamp: number } | null> {
   if (calls.length === 0 || calls.length > CHAINLINK_MULTICALL_MAX_CALLS) return null;
   // Route through chainRpcs (keyed Dwellir/Alchemy) first, falling back to dRPC.
   const primaryRaw = await withPermit(() => fetchEvmMulticall3Aggregate3AtBlock(chainId, calls, "latest", {
@@ -403,15 +430,41 @@ async function fetchChainMulticall(
   return fetchChainDrpcMulticall(chainId, calls, nowSec, withPermit, signal, drpcApiKey);
 }
 
+async function fetchVerifiedChainHeader(
+  chainId: string,
+  nowSec: number,
+  withPermit: PermitRunner,
+  signal?: AbortSignal,
+  chainRpcs?: Map<string, ChainRpcConfig>,
+  drpcApiKey?: string | null,
+): Promise<EvmBlockHeader | null> {
+  const primary = await withPermit(() =>
+    fetchEvmBlockHeaderAtTag(chainId, "latest", { signal, chainRpcs }),
+  );
+  if (primary && isValidBlockMetadata(chainId, primary.number, primary.timestamp, nowSec, "chainRpcs header")) {
+    return primary;
+  }
+  const drpcUrls = buildDrpcTargets(chainId, drpcApiKey).map((target) => target.url);
+  if (drpcUrls.length === 0) return null;
+  const drpc = await withPermit(() =>
+    fetchEvmBlockHeaderAtTag(chainId, "latest", { signal, extraRpcUrls: drpcUrls, timeoutMs: 10_000 }),
+  );
+  if (drpc && isValidBlockMetadata(chainId, drpc.number, drpc.timestamp, nowSec, "dRPC header")) {
+    return drpc;
+  }
+  return null;
+}
+
 async function fetchChainlinkFallbackCallHex(
   feed: ChainlinkReferenceFeed,
   data: string,
+  blockNumber: number,
   withPermit: PermitRunner,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   etherscanApiKey?: string | null,
 ): Promise<`0x${string}` | null> {
-  const rpcHex = await withPermit(() => fetchEvmCallHexAtBlock(feed.chainId, feed.proxyAddress, data, "latest", {
+  const rpcHex = await withPermit(() => fetchEvmCallHexAtBlock(feed.chainId, feed.proxyAddress, data, blockNumber, {
     signal,
     chainRpcs,
   }));
@@ -425,7 +478,7 @@ async function fetchChainlinkFallbackCallHex(
     action: "eth_call",
     to: feed.proxyAddress,
     data,
-    blockNumberOrTag: "latest",
+    blockNumberOrTag: blockNumber,
     apiKey: etherscanApiKey,
     signal,
     timeoutMs: 10_000,
@@ -461,7 +514,7 @@ function decodeFeedQuote(
   decimalsHex: string | null,
   roundHex: string | null,
   nowSec: number,
-  blockTimestamp: number | null = null,
+  blockTimestamp: number,
 ): SingleFeedResult {
   const decimals = parseUint256Word(decimalsHex);
   if (decimals == null) return { counter: "decimalsUnavailable", quote: null };
@@ -473,7 +526,7 @@ function decodeFeedQuote(
   if (!round) return { counter: "invalidAnswers", quote: null };
   const { answer, updatedAt } = round;
   if (updatedAt > nowSec + CHAINLINK_MAX_FUTURE_SKEW_SEC) return { counter: "invalidAnswers", quote: null };
-  if (blockTimestamp != null && updatedAt > blockTimestamp + CHAINLINK_MAX_FUTURE_SKEW_SEC) {
+  if (updatedAt > blockTimestamp + CHAINLINK_MAX_FUTURE_SKEW_SEC) {
     return { counter: "invalidAnswers", quote: null };
   }
   const price = Number(answer) / (10 ** decimals);
@@ -496,6 +549,7 @@ function decodeFeedQuote(
 
 async function fetchSingleFeedQuoteFallback(
   feed: ChainlinkReferenceFeed,
+  header: EvmBlockHeader,
   nowSec: number,
   withPermit: PermitRunner,
   signal?: AbortSignal,
@@ -503,14 +557,18 @@ async function fetchSingleFeedQuoteFallback(
   etherscanApiKey?: string | null,
 ): Promise<SingleFeedResult> {
   try {
-    const decimalsHex = await fetchChainlinkFallbackCallHex(feed, DECIMALS_SELECTOR, withPermit, signal, chainRpcs, etherscanApiKey);
+    const decimalsHex = await fetchChainlinkFallbackCallHex(
+      feed, DECIMALS_SELECTOR, header.number, withPermit, signal, chainRpcs, etherscanApiKey,
+    );
     const decimals = parseUint256Word(decimalsHex);
     if (decimals == null) return { counter: "decimalsUnavailable", quote: null };
     if (!Number.isFinite(decimals) || decimals < 0 || decimals > 36) {
       return { counter: "invalidDecimals", quote: null };
     }
-    const roundHex = await fetchChainlinkFallbackCallHex(feed, LATEST_ROUND_DATA_SELECTOR, withPermit, signal, chainRpcs, etherscanApiKey);
-    return decodeFeedQuote(feed, decimalsHex, roundHex, nowSec);
+    const roundHex = await fetchChainlinkFallbackCallHex(
+      feed, LATEST_ROUND_DATA_SELECTOR, header.number, withPermit, signal, chainRpcs, etherscanApiKey,
+    );
+    return decodeFeedQuote(feed, decimalsHex, roundHex, nowSec, header.timestamp);
   } catch (err) {
     if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
     logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${feed.pegKey} fetch failed:`, err);
@@ -534,6 +592,12 @@ async function fetchChainFeedQuotes(
       { label: `${feed.pegKey}:latestRoundData`, target: feed.proxyAddress, callData: LATEST_ROUND_DATA_SELECTOR, allowFailure: true },
     ]),
     {
+      label: MULTICALL3_BLOCK_NUMBER_LABEL,
+      target: MULTICALL3_ADDRESS,
+      callData: MULTICALL3_GET_BLOCK_NUMBER_SELECTOR,
+      allowFailure: true,
+    },
+    {
       label: MULTICALL3_BLOCK_TIMESTAMP_LABEL,
       target: MULTICALL3_ADDRESS,
       callData: MULTICALL3_GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR,
@@ -541,7 +605,7 @@ async function fetchChainFeedQuotes(
     },
   ];
   const out = new Map<string, SingleFeedResult>();
-  let batch: { results: EvmMulticall3Result[]; blockTimestamp: number | null } | null = null;
+  let batch: { results: EvmMulticall3Result[]; blockNumber: number; blockTimestamp: number } | null = null;
   try {
     batch = await fetchChainMulticall(chainId, calls, nowSec, withPermit, signal, chainRpcs, drpcApiKey);
   } catch (err) {
@@ -571,10 +635,24 @@ async function fetchChainFeedQuotes(
     return out;
   }
 
+  let header: EvmBlockHeader | null = null;
+  try {
+    header = await fetchVerifiedChainHeader(chainId, nowSec, withPermit, signal, chainRpcs, drpcApiKey);
+  } catch (err) {
+    if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
+    logWorkerEventArgs("lib", "warn", `[chainlink-feeds] ${chainId} verified header lookup failed:`, err);
+  }
+  if (!header) {
+    for (const feed of chainFeeds) {
+      out.set(feed.pegKey, { counter: "fetchErrors", quote: null });
+    }
+    return out;
+  }
+
   const fallbackResults = await mapWithConcurrency(
     chainFeeds,
     CHAINLINK_REFERENCE_FEED_MAX_CONCURRENCY,
-    (feed) => fetchSingleFeedQuoteFallback(feed, nowSec, withPermit, signal, chainRpcs, etherscanApiKey),
+    (feed) => fetchSingleFeedQuoteFallback(feed, header, nowSec, withPermit, signal, chainRpcs, etherscanApiKey),
   );
   chainFeeds.forEach((feed, index) => out.set(feed.pegKey, fallbackResults[index]!));
   return out;
