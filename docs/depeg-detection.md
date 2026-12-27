@@ -1,6 +1,6 @@
 # Depeg Detection Pipeline
 
-Two-stage depeg detection pipeline for stablecoins. Stage 1 runs every 15 minutes within `sync-stablecoins` and writes admitted, unsuppressed onsets to `depeg_pending`. Stage 2 runs immediately after; promotion requires a progressing second slot (`>=780s` jitter-tolerant floor, `900s` nominal interval) beyond the full trigger threshold and the applicable source-trust rule.
+Two-stage depeg detection in `sync-stablecoins` (every 15m). Stage 1 writes admitted onsets to `depeg_pending`; Stage 2 promotes after a progressing second slot (`>=780s` jitter-tolerant floor, `900s` nominal) beyond the trigger threshold and source-trust rule.
 
 > **Agent navigation** — [Methodology Versioning](#methodology-versioning) · [Thresholds & Constants](#thresholds--constants) ~13 KB · [Reference admission](#reference-admission-and-calibration) · [Stage 1 -- Detection](#stage-1----detection) ~10 KB · [Long-running re-escalation](#long-running-re-escalation) ~10 KB · [Stage 2 -- Confirmation](#stage-2----confirmation) ~12 KB · [Event Lifecycle](#event-lifecycle) · [API](#api) ~9 KB · [Peg Score](#peg-score-peg-scorets) · [Edge Cases & Guardrails](#edge-cases--guardrails).
 
@@ -11,7 +11,7 @@ Two-stage depeg detection pipeline for stablecoins. Stage 1 runs every 15 minute
 - **Public changelog route:** `/methodology/depeg-changelog/`
 - **Structured changelog:** `shared/data/methodology-changelogs/depeg-dews/`
 
-DEWS v6.45 admits independently proven isolated canonical-leg outflows only when they raise stress; v6.46 caps a lone Mento Broker observation at WATCH unless independent qualifying evidence releases the cap. See [DEWS](./dews.md) for both evidence rules. Shared Depeg/DEWS v6.55–v6.60 cover NZD bands, 30-day long-running re-escalation (`0323`), duplicate-repair coverage/hold preservation, and daily DEWS `observed_at` (`0325`). Shared Depeg/DEWS v6.65 (`0333_depeg_pending_quarantine_and_clock_columns.sql`) makes `coingecko+kraken` upstream clocked-depth consensus authoritative (`OP-08`), tracks primary and DEX/native recovery timers independently across two-clock run/quote continuity (`B-06`/`B-07`), queues withheld `>50%` single-source crashes into quarantined `depeg_pending` (`pending_class='withheld-severe'`, `OP-09`), adds slot-based Stage 2 persistence, episode-aligned (`observedAt >= firstSeenAt`) votes, in-run evidence reuse and bounded on-demand confirmation (`pending-depeg-ondemand.ts`, `OP-11`: CG + 1 fresh block-clocked `>=$100K` executable pool over 2 consecutive slots), raises `MAX_OPEN_DEPEG_EVENTS` to `500`, fails closed on weak or missing tracked USD quote-token DEX references, and wires `recovery_confirmed_first_in_band_at` into `admittedDepegRecoveryAt`.
+DEWS v6.45–v6.46 cover isolated outflows and Mento Broker caps ([DEWS](./dews.md)). v6.55–v6.60 cover NZD bands, 30-day re-escalation (`0323`), duplicate-repair holds, and daily DEWS `observed_at` (`0325`). v6.65 (`0333_depeg_pending_quarantine_and_clock_columns.sql`) makes upstream `coingecko+kraken` clocked-depth authoritative (`OP-08`), separates primary vs DEX/native recovery clocks across two-clock continuity (`B-06`/`B-07`), quarantines withheld `>50%` single-source crashes (`pending_class='withheld-severe'`, `OP-09`), adds 780s slot-based Stage 2 persistence, episode-aligned (`>= firstSeenAt`) votes, in-run/on-demand confirmation (`pending-depeg-ondemand.ts`, `OP-11`: CG + 1 fresh `>=$100K` executable pool over 2 slots), raises `MAX_OPEN_DEPEG_EVENTS` to `500`, fails closed on weak/missing tracked USD quote-token DEX marks, and wires `recovery_confirmed_first_in_band_at` into `admittedDepegRecoveryAt`.
 
 Pending release obligations are tracked by [DEWS](./dews.md#methodology-versioning).
 
@@ -243,8 +243,8 @@ If the primary disappears in an open session, confirmation can pair an eligible 
 
 Age checks:
 
-- If age < 15 minutes (`DEPEG_PENDING_MIN_AGE_SEC = 900s`): wait for next cycle, except a progressing two-slot observation may clear the persistence floor once `age >= 780s` (`DEPEG_PENDING_SLOT_MIN_SEC`, two-minute jitter allowance; non-progressing, recovery and re-escalation timers remain on `900s`). On Slot 1, Stage 2 captures only an executable-AMM receipt without running promotion/rejection decisions.
-- If age is past the 45-minute base expiry, delete only when the dynamic final limit is also exceeded. The limit extends to 135 minutes when the current authoritative primary still points in the pending direction or confirmation sources are unavailable/circuit-open, and to 180 minutes for extreme-move pending rows.
+- Wait while age < `900s`, except progressing two-slot observations clear persistence at `>=780s` (`DEPEG_PENDING_SLOT_MIN_SEC`; non-progressing, recovery and re-escalation keep `900s`). Slot 1 records an executable-AMM receipt without running promotion/rejection decisions.
+- Past `45m` base expiry, delete only past the dynamic limit (`135m` if authoritative primary stays same-direction or confirmers are unavailable/circuit-open; `180m` for extreme moves).
 
 ### Secondary Source Checks
 
