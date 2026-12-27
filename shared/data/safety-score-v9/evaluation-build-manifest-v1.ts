@@ -70,7 +70,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
-      "sha256": "d86bbf6523ed504bd6a44de8fb2de762efc6440e94e2fb0db633bc9b48f131d9"
+      "sha256": "9ca37db7609bc7211d0f84404a760a2d27b4fe3726ba5aa0db5430390670a259"
     },
     {
       "path": "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
@@ -658,7 +658,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/exit.ts",
-      "sha256": "eb5381bf4310f80806dc9c304a54a93c43b76d47697662a3c33b9a72836b00c8"
+      "sha256": "514aa49b8170d8ba6ff9b219150123dcc854f6b98916f40c969d6e07cf8ab2eb"
     },
     {
       "path": "shared/lib/safety-score-v9/fact-shard.ts",
@@ -1310,7 +1310,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/candidate.ts",
-      "sha256": "5ebdde90f2fee4baf0c92591ab18eb39b1315ba51d5d5bc0bee9e1def587c211"
+      "sha256": "7e6d3c6dd6866b5ff6da7a205e63015bb26ed8e76004b0a2ca5600bb1fe0fd4b"
     },
     {
       "path": "worker/src/lib/safety-score-v9/chunked-eval-plan.ts",
@@ -1410,7 +1410,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-exit.ts",
-      "sha256": "6ab3ac357f369f12c2192c4aeb61b496632e67bcb842f4db38d46b008692060c"
+      "sha256": "fac7ab3c641341983896a0dc50e236675056acad367a6f29ed5411347bd2e80d"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-lender-book.ts",
@@ -1446,7 +1446,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/publication-assessment.ts",
-      "sha256": "fae81f313eb27150ae39124e00cb36cff51ea92ff3c3024fadae07eda2ec7ecd"
+      "sha256": "78d0f165f88d9babe1bf251fc6080e283667518cd1a799ee8389cf3f1bda3d6e"
     },
     {
       "path": "worker/src/lib/safety-score-v9/redemption-reserve-quarantine.ts",
@@ -1507,7 +1507,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "5e51d5c3b503e904068aabdea696bf6a3fa7a9adee948b5362bc9a833f40971c"
+  "digest": "5f150146b85a74afbdcfead639d4eeb43658563dcd1797504e224211f24a15a8"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
