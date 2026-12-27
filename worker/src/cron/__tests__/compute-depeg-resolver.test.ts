@@ -421,6 +421,16 @@ describe("computeDepegResolver", () => {
     expect(meta(result)).toMatchObject({ v2LockedNoCalls: 1, v2PublicationSucceeded: true });
   });
 
+  it("holds the board when an active event missed the policy read", async () => {
+    const { stores } = storesFor();
+    const db = resolverDb([activeEventReads(activeEvent())[0], activeEventReads(activeEvent({ id: 43 }))[1]]);
+    expect(meta(await runResolver(db, stores))).toMatchObject({
+      repairRequiredEvents: [{ eventId: 43, reason: "canonical-incident-missing" }], outputPublishedAt: null,
+    });
+    expect(stores.writePublicationManifest).not.toHaveBeenCalled();
+    expect(() => readDdrSnapshotPayload(db)).toThrow("Missing DDR");
+  });
+
   it("withholds a failed seal even if it committed before the error", async () => {
     freezeRunClock();
     const { stores, sealed } = storesFor();
@@ -805,7 +815,7 @@ describe("computeDepegResolver", () => {
 
     const firstDb = quarantineDb(null);
     const firstResult = await runResolver(firstDb, quarantiningStores([42]));
-    expect(firstResult.status).not.toBe("degraded");
+    expect(firstResult.status).toBe("degraded");
     expect(meta(firstResult)).toMatchObject({ repairRequiredEventCount: 1, repairTaskPersistError: "repair task table unavailable" });
     const firstAlert = cacheWrites(firstDb, "cron:event:compute-depeg-resolver:quarantine-repair-required");
     expect(firstAlert).toHaveLength(1);

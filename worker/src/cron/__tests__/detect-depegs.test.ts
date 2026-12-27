@@ -179,15 +179,15 @@ describe("detectDepegEvents", () => {
     await expect(run()).rejects.toHaveProperty("failures.size", 2);
   });
 
-  it("rejects main persistence failure without continuing orphan cleanup", async () => {
+  it("closes unrelated orphans before reporting failed writes", async () => {
     const { sqlite, db } = openDb();
-    seedOpenEvent(sqlite);
-    seedOpenEvent(sqlite, { id: 99, stablecoin_id: "removed-coin" });
-    sqlite.exec("CREATE TRIGGER fail_peak BEFORE UPDATE OF peak_deviation_bps ON depeg_events BEGIN SELECT RAISE(ABORT, 'peak write failed'); END");
-    await expect(detectDepegEvents(db, [usdt(0.96)])).rejects.toThrow("peak write failed");
-    expect(qAll(sqlite, "SELECT id, peak_deviation_bps, ended_at FROM depeg_events ORDER BY id")).toEqual([
-      { id: 1, peak_deviation_bps: -200, ended_at: null }, { id: 99, peak_deviation_bps: -200, ended_at: null },
-    ]);
+    for (const id of [1, 2, 3]) seedOpenEvent(sqlite, { id, stablecoin_id: `removed-${id}` });
+    sqlite.exec(`
+      CREATE TRIGGER fail_main BEFORE UPDATE OF price_coverage_json ON depeg_events WHEN OLD.id=1 BEGIN SELECT RAISE(ABORT,'main'); END;
+      CREATE TRIGGER fail_close BEFORE UPDATE OF ended_at ON depeg_events WHEN OLD.id=2 BEGIN SELECT RAISE(ABORT,'close'); END`);
+    await expect(detectDepegEvents(db, [])).rejects.toHaveProperty("failures.size", 2);
+    expect(qAll(sqlite, "SELECT ended_at FROM depeg_events ORDER BY id")).toEqual(
+      [null, null, nowSec()].map(ended_at => ({ ended_at })));
   });
 
   it("skips new pending writes and emits a degraded warning when open-event hydration reaches its limit", async () => {

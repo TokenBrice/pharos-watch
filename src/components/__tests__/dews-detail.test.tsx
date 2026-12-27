@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from "node:fs";
 import { expectNoText, expectText } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -198,17 +199,20 @@ describe("DEWSDetail", () => {
   });
 
   it("maps every producer reason to plain text and never shows an unknown code", () => {
+    const source = readFileSync("worker/src/lib/dews/signal-families.ts", "utf8");
     const producerCodes = [
-      "supply-history-anchors-missing", "price-evidence-unavailable", "invalid-price", "peg-type-unavailable",
-      "peg-reference-missing", "peg-reference-unavailable", "peg-reference-untrusted", "thin-reference",
-      "blacklist-source-failed", "mint-burn-data-missing", "mint-burn-baseline-too-short", "mint-burn-stale",
-      "mint-burn-valuation-partial", "mint-burn-valuation-unknown", "mint-burn-baseline-valuation-partial",
-      "mint-burn-baseline-valuation-unknown", "mint-burn-isolated-no-outflow", "mint-burn-isolated-no-stress-increase",
-      "yield-warnings-unscored", "not-applicable",
+      "price-evidence-unavailable", "peg-type-unavailable", "peg-reference-missing", "peg-reference-unavailable",
+      "peg-reference-untrusted", "thin-reference", "mint-burn-isolated-no-stress-increase", "not-applicable",
+      "commodity-entitlement-unavailable", "reference-market-closed",
+      ...Array.from(source.matchAll(/\bunavailableReason:\s*([^,}]+)/g))
+        .flatMap(([, value]) => Array.from(value.matchAll(/(?:^|[?:])\s*["']([\w-]+)["']/g), m => m[1])),
+      ...Array.from(source.matchAll(/epochIssue === "([^"]+)"/g), m => m[1]),
     ];
+    expect(producerCodes).toContain("blacklist-scan-stale");
+    expect(describeUnscoredSignal("black", "blacklist-scan-stale")).toBe("Freeze-scan coverage incomplete");
     for (const code of producerCodes) {
       const text = describeUnscoredSignal("flow", code);
-      expect(text).not.toBe("no reading this cycle");
+      expect(text, code).not.toBe("no reading this cycle");
       expect(text).not.toContain(code);
     }
     expect(describeUnscoredSignal("flow", "brand-new-code")).toBe("no reading this cycle");

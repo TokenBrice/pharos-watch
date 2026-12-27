@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import type { StablecoinData } from "@shared/types/supply";
 import { buildDewsScoringResult } from "../scoring";
-import { hydrateDexPrices } from "../source-state/hydration";
+import { CONTRACT_CONFIGS } from "../../blacklist-contracts";
+import { hydrateBlacklistEvents, hydrateDexPrices } from "../source-state/hydration";
 import type { DewsSourceState } from "../contracts";
 import { makeDewsSourceState } from "../../__tests__/dews.test-support";
 
@@ -267,6 +268,18 @@ describe("buildDewsScoringResult peg reference admission", () => {
 });
 
 describe("buildDewsScoringResult blacklist attribution", () => {
+  it.each([[null, null, false], [50000, null, true], [50000, 1, false]] as const)(
+    "requires fresh scans after first success (%s, %s)", async (a, b, available) => {
+      const id = "usdt-tether", state = createSourceState();
+      const rows = CONTRACT_CONFIGS.filter(c => c.stablecoinId === id).slice(0, 2)
+        .map(({ configKey }, i) => ({ config_key: configKey, last_succeeded_at: i ? b : a }));
+      state.blacklist = await hydrateBlacklistEvents({ nowSec: 50000,
+        db: mockD1([{ match: "FROM blacklist_sync_state", rows }, { match: "FROM blacklist_events", rows: [] }]),
+        registerSourceFailure: () => {}, registerMalformedPersistedInput: () => {} });
+      expect(scoreRows(new Map([[id, createAsset(id)]]), state)[0].signals.black)
+        .toMatchObject(available ? { available } : { available, unavailableReason: "blacklist-scan-stale" });
+    });
+
   it.each([0, 1, 2])("Broker provenance: %s", (confirmed) => {
     const asset = { ...createAsset("usdt-tether"), price: 0.98, priceSource: "mento-broker", agreeSources: confirmed === 1 ? ["kraken"] : [], priceConfidence: "fallback" as const };
     const state = createSourceState();

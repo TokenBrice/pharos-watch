@@ -204,7 +204,13 @@ export async function computeDepegResolver(
   // the universe keeps resolving and publishing; each still needs its explicit
   // repair migration and is surfaced via repair-debt metadata below.
   const quarantinedEventIds = new Set(quarantinedEvents.map((entry) => entry.eventId));
-  const activeRows = loadedActiveRows.filter((row) => !quarantinedEventIds.has(row.id));
+  // An event can appear between the policy-universe and active reads.
+  const activeRows = loadedActiveRows.filter((row) => {
+    if (quarantinedEventIds.has(row.id)) return false;
+    if (incidentsByEventId.has(row.id)) return true;
+    quarantinedEvents.push({ eventId: row.id, reason: "canonical-incident-missing" });
+    return false;
+  });
   await alertNewQuarantinedEvents(db, quarantinedEvents);
 
   let rows: DdrRow[] = [];
@@ -338,7 +344,7 @@ export async function computeDepegResolver(
   // this run's manifest, cache and assessment rows until a clean retry.
   const publishableRows = rows.filter((row) => {
     const incident = incidentsByEventId.get(row.eventId);
-    return !incident || !failedIncidentKeys.has(incident.incidentKey);
+    return incident != null && !failedIncidentKeys.has(incident.incidentKey);
   });
   const diagnosticSnapshot = buildDiagnosticSnapshot({ rows: publishableRows, lineage, nowSec });
   const publishableKeys = activeIncidentKeys.filter((key) => !failedIncidentKeys.has(key));
@@ -356,8 +362,8 @@ export async function computeDepegResolver(
   // An unreadable errata overlay cannot attest that no corrections exist, so
   // no manifest may be finalized from the errata-free projection (R2).
   const errataOverlayUnavailable = errataState.error != null;
-  const allLocksFailed = failedIncidentKeys.size > 0 && publishableRows.length === 0;
-  const publication = errataOverlayUnavailable || allLocksFailed
+  const noSurvivors = loadedActiveRows.length > 0 && publishableRows.length === 0;
+  const publication = errataOverlayUnavailable || noSurvivors
     ? {
         attempted: false,
         ok: false,
@@ -392,16 +398,17 @@ export async function computeDepegResolver(
   const publicationFailed = publication.attempted && !publication.ok;
   const degradedReason = publicationFailed ? "ddr-publication-failed"
     : errataOverlayUnavailable ? "ddr-errata-overlay-unavailable"
-    : failedIncidentKeys.size ? "ddr-lock-write-failed" : null;
+    : failedIncidentKeys.size ? "ddr-lock-write-failed"
+    : noSurvivors ? "ddr-no-publishable-events" : null;
   const outputDegraded = degradedReason != null;
   if (outputDegraded) {
     publicSnapshot._meta.degraded = true;
     publicSnapshot._meta.degradedReason = publicationFailed
       ? `publication-retry-pending:${publication.error ?? "manifest-write-failed"}`
-      : errataOverlayUnavailable ? `errata-overlay-unavailable:${errataState.error}` : "ddr-lock-write-failed";
+      : errataOverlayUnavailable ? `errata-overlay-unavailable:${errataState.error}` : degradedReason;
   }
   throwIfAborted(options.signal);
-  if (!allLocksFailed) await writeDepegResolverSnapshot(db, publicSnapshot);
+  if (!noSurvivors) await writeDepegResolverSnapshot(db, publicSnapshot);
   const reviewArtifacts = await persistDepegResolverReviewArtifacts(db, diagnosticSnapshot, storeContracts, options.signal);
   const reviewMetadata = reviewArtifactMetadata(reviewArtifacts);
 
@@ -442,7 +449,9 @@ export async function computeDepegResolver(
         quality: {
           reason: degradedReason,
           ...(reviewMetadata.quality ? { reasons: [reviewMetadata.quality.reason] } : {}),
-          detail: publicationFailed ? publication.error : errataState.error ?? [...failedIncidentKeys].slice(0, 5).join(", "),
+          detail: publicationFailed ? publication.error : errataState.error ?? (failedIncidentKeys.size
+            ? [...failedIncidentKeys].slice(0, 5).join(", ")
+            : quarantinedEvents.slice(0, 5).map(({ eventId }) => eventId).join(", ")),
         },
       } : {}),
     }),
