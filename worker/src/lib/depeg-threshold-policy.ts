@@ -6,7 +6,7 @@ import {
 } from "@shared/lib/depeg-config";
 
 /** Admission ceiling for new events. Recovery must see every existing open row. */
-export const MAX_OPEN_DEPEG_EVENTS = 200;
+export const MAX_OPEN_DEPEG_EVENTS = 500;
 
 export {
   getDepegThresholdBps,

@@ -1,8 +1,11 @@
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { matchesCuratedBinanceAsset } from "@shared/lib/pricing-provider-config";
+import { collectOnDemandConfirmationEvidence, createConfirmationBudget, type InRunDepegEvidence } from "./pending-depeg-ondemand";
 import { nativePegQuoteRequest } from "./depeg-detection/hydration";
 import type { FxRateState } from "../lib/fx-rate-state";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
-import { DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import type { PegAssetBase } from "@shared/types/price";
 import { CIRCUIT_SOURCE } from "../lib/constants";
 import { MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
@@ -39,7 +42,7 @@ import {
 import { evaluatePromotionDecision } from "./pending-depeg-confirmation-decision";
 import { collectConfirmationEvidence } from "./pending-depeg-confirmation-evidence";
 import { loadReopenEscalationCandidate } from "./depeg-detection/escalation";
-import { deriveDetectionPegRates } from "./depeg-detection/reference-policy";
+import { detectionPrice, deriveDetectionPegRates } from "./depeg-detection/reference-policy";
 import type { DepegStageResult } from "./depeg-detection/types";
 
 /**
@@ -65,6 +68,7 @@ export async function confirmPendingDepegs(
   binanceSession?: BinanceFetchSession,
   nativePegSession?: NativePegQuoteSession,
   detectionFxState?: FxRateState | null,
+  inRunEvidence?: InRunDepegEvidence,
 ): Promise<DepegStageResult & { providerDiagnostics: PricingProviderAttemptDiagnostic[] }> {
   throwIfAborted(signal);
   const providerDiagnostics: PricingProviderAttemptDiagnostic[] = [];
@@ -76,6 +80,9 @@ export async function confirmPendingDepegs(
   if (rows.length === 0) return { status: "completed", providerDiagnostics };
 
   const now = Math.floor(Date.now() / 1000);
+  if (inRunEvidence?.primaryPriceResults) {
+    assets = assets.map((asset) => detectionPrice(asset, inRunEvidence.primaryPriceResults?.get(asset.id), now));
+  }
   const assetById = new Map(assets.map((a) => [a.id, a]));
   const nativePegQuotes = await fetchCurrentNativePegQuotes(
     rows.map((row) => nativePegQuoteRequest(row.stablecoin_id)),
@@ -105,14 +112,9 @@ export async function confirmPendingDepegs(
 
   throwIfAborted(signal);
   const openEvents = await db
-    .prepare("SELECT stablecoin_id FROM depeg_events WHERE ended_at IS NULL LIMIT ?")
-    .bind(MAX_OPEN_DEPEG_EVENTS)
+    .prepare("SELECT stablecoin_id FROM depeg_events WHERE ended_at IS NULL")
     .all<{ stablecoin_id: string }>();
   const openEventRows = openEvents.results ?? [];
-  if (openEventRows.length >= MAX_OPEN_DEPEG_EVENTS) {
-    logOpenDepegEventLimitReached("confirmation");
-    return { status: "held", reason: "depeg-open-event-limit-reached", providerDiagnostics };
-  }
   const openSet = new Set(openEventRows.map((r) => r.stablecoin_id));
   throwIfAborted(signal);
   const { rates: pegRates, sources: pegRateSources, counts: pegRateCounts } = await deriveDetectionPegRates(
@@ -121,7 +123,11 @@ export async function confirmPendingDepegs(
 
   let cexPrices: Map<string, number> | null = null;
   const cexAllowed = await shouldAttemptFetch(db, CIRCUIT_SOURCE.BINANCE_PRICES);
-  if (cexAllowed) {
+  const needsBinance = !inRunEvidence || rows.some((row) =>
+    matchesCuratedBinanceAsset(row.symbol, row.stablecoin_id) &&
+    !inRunEvidence.primaryPriceResults?.has(row.stablecoin_id) &&
+    !inRunEvidence.pendingPriceChecks?.has(row.stablecoin_id));
+  if (cexAllowed && needsBinance && openEventRows.length < MAX_OPEN_DEPEG_EVENTS) {
     throwIfAborted(signal);
     try {
       const outcome = await fetchBinancePricesForRun(
@@ -145,97 +151,144 @@ export async function confirmPendingDepegs(
     }
   }
 
+  if (inRunEvidence) {
+    for (const row of rows) {
+      const mark = inRunEvidence.primaryPriceResults?.get(row.stablecoin_id)?.allPrices?.binance;
+      if (mark && matchesCuratedBinanceAsset(row.symbol, row.stablecoin_id)) {
+        (cexPrices ??= new Map()).set(row.symbol.toUpperCase(), mark);
+      }
+    }
+  }
   const coingeckoAllowed = await shouldAttemptFetch(db, CIRCUIT_SOURCE.COINGECKO_CONFIRM);
 
   let executedMutationCount = 0;
 
-  const executeCandidateMutations = async (statements: D1PreparedStatement[]): Promise<void> => {
-    if (statements.length === 0) return;
+  const executeCandidateMutations = async (statements: D1PreparedStatement[]) => {
+    if (statements.length === 0) return 0;
     throwIfAborted(signal);
-    await executeAtomicBatch(db, statements, { signal });
+    const changes = await executeAtomicBatch(db, statements, { signal });
     executedMutationCount += statements.length;
+    return changes;
   };
 
   let openCount = openEventRows.length;
+  const budget = createConfirmationBudget();
+  const priority = (row: PendingDepegRow) => {
+    const supply = getCirculatingRawOrNull(assetById.get(row.stablecoin_id));
+    return supply == null ? -1 : Math.abs(row.last_seen_bps ?? row.first_seen_bps) * supply;
+  };
+  rows.sort((a, b) => priority(b) - priority(a));
+  const failures: unknown[] = [];
   for (const row of rows) {
     throwIfAborted(signal);
-    if (openCount >= MAX_OPEN_DEPEG_EVENTS) {
-      logOpenDepegEventLimitReached("confirmation");
-      return { status: "held", reason: "depeg-open-event-limit-reached", providerDiagnostics };
-    }
-    const pendingState = normalizePendingDepegRow(row);
-    const plan = buildConfirmationPlan({
-      db,
-      row,
-      pendingState,
-      asset: assetById.get(row.stablecoin_id),
-      meta: PSI_ELIGIBLE_META_BY_ID.get(row.stablecoin_id),
-      pegRates,
-      pegRateSources,
-      pegRateCounts,
-      nativePegQuote: nativePegQuotes.get(row.stablecoin_id),
-      openSet,
-      challengerPools: poolChallengers.get(row.stablecoin_id),
-      now,
-    });
+    try {
+      const current = assetById.get(row.stablecoin_id);
+      const withheld = inRunEvidence?.withheldSevereQuotes?.get(row.stablecoin_id);
+      const asset = current && row.pending_class === "withheld-severe" && withheld &&
+          (current.price == null || current.priceSource === "cached") &&
+          withheld.observedAtMode === "upstream" && withheld.observedAt != null &&
+          withheld.observedAt <= now && now - withheld.observedAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
+          withheld.price === row.last_price
+        ? { ...current, price: withheld.price, priceSource: withheld.source, priceConfidence: "low" as const,
+            priceObservedAtMode: withheld.observedAtMode, priceObservedAt: withheld.observedAt,
+            agreeSources: [withheld.source], ...(withheld.upstreamKeys && { upstreamKeys: [...withheld.upstreamKeys] }) }
+        : current;
+      const pendingState = normalizePendingDepegRow(row);
+      const plan = buildConfirmationPlan({
+        db,
+        row,
+        pendingState,
+        asset,
+        recordExecutionSlot: !!inRunEvidence && asset?.priceSource === "coingecko",
+        meta: PSI_ELIGIBLE_META_BY_ID.get(row.stablecoin_id),
+        pegRates,
+        pegRateSources,
+        pegRateCounts,
+        nativePegQuote: nativePegQuotes.get(row.stablecoin_id),
+        openSet,
+        challengerPools: poolChallengers.get(row.stablecoin_id),
+        now,
+      });
 
-    if (plan.kind === "mutate") {
-      await executeCandidateMutations(plan.statements);
-      continue;
-    }
-    const heldAt = plan.kind === "wait" && plan.reason === "reference-market-closed" && !plan.legacyClosure ? now : null;
-    const holdWrites = buildPendingClosureHoldStatements(db, row, heldAt);
-    if (plan.kind === "wait") {
-      await executeCandidateMutations(holdWrites);
-      continue;
-    }
-
-    const evidence = plan.independentBasis ? plan.evidence : await collectConfirmationEvidence({
-      ...plan,
-      db,
-      dexPriceRows,
-      dexPriceSources,
-      poolChallengers,
-      unreadableChallengerCoins,
-      excludedDexQuotes,
-      cexAllowed,
-      cexPrices,
-      coingeckoAllowed,
-      coingeckoApiKey,
-      signal,
-      now,
-    });
-
-    let reopenEscalationCandidate = null;
-    if (plan.temporalSameDirectionConfirmed) {
-      try {
-        reopenEscalationCandidate = await loadReopenEscalationCandidate(db, {
-          stablecoinId: row.stablecoin_id,
-          direction: plan.pendingState.direction,
-          startedAt: plan.eventStartedAt ?? plan.pendingState.firstSeenAt,
-        });
-      } catch (err) {
-        logWorkerEventArgs(
-          "handler",
-          "warn",
-          `[depeg-confirm] Failed to load reopen escalation carry-forward for ${row.stablecoin_id}; continuing promotion without carry-forward:`,
-          err instanceof Error ? err.message : err,
-        );
+      if (plan.kind === "mutate") {
+        await executeCandidateMutations(plan.statements);
+        continue;
       }
-    }
+      const heldAt = plan.kind === "wait" && plan.reason === "reference-market-closed" && !plan.legacyClosure ? now : null;
+      const holdWrites = buildPendingClosureHoldStatements(db, row, heldAt);
+      if (plan.kind === "wait") {
+        await executeCandidateMutations(holdWrites);
+        continue;
+      }
 
-    const decision = evaluatePromotionDecision({
-      db,
-      plan,
-      evidence,
-      now,
-      reopenEscalationCandidate,
-    });
-    await executeCandidateMutations([...holdWrites, ...decision.statements]);
-    if (decision.promoted) {
-      openCount++;
-      openSet.add(row.stablecoin_id);
+      if (openCount >= MAX_OPEN_DEPEG_EVENTS) {
+        await executeCandidateMutations(holdWrites);
+        continue;
+      }
+      const evidence = plan.independentBasis ? plan.evidence : await collectConfirmationEvidence({
+        ...plan,
+        inRunPrimary: inRunEvidence?.primaryPriceResults?.get(row.stablecoin_id),
+        db,
+        dexPriceRows,
+        dexPriceSources,
+        poolChallengers,
+        unreadableChallengerCoins,
+        excludedDexQuotes,
+        cexAllowed,
+        cexPrices,
+        coingeckoAllowed,
+        coingeckoApiKey,
+        signal,
+        now,
+      });
+
+      const supply = getCirculatingRawOrNull(plan.asset);
+      const receipts = supply != null && supply >= DEPEG_EVENT_MIN_SUPPLY_USD
+        ? await collectOnDemandConfirmationEvidence(db, plan, evidence, inRunEvidence ?? {}, budget, now, signal)
+        : [];
+
+      let reopenEscalationCandidate = null;
+      if (plan.temporalSameDirectionConfirmed) {
+        try {
+          reopenEscalationCandidate = await loadReopenEscalationCandidate(db, {
+            stablecoinId: row.stablecoin_id,
+            direction: plan.pendingState.direction,
+            startedAt: plan.eventStartedAt ?? plan.pendingState.firstSeenAt,
+          });
+        } catch (err) {
+          logWorkerEventArgs(
+            "handler",
+            "warn",
+            `[depeg-confirm] Failed to load reopen escalation carry-forward for ${row.stablecoin_id}; continuing promotion without carry-forward:`,
+            err instanceof Error ? err.message : err,
+          );
+        }
+      }
+
+      const decision = evaluatePromotionDecision({
+        db,
+        plan,
+        evidence,
+        now,
+        reopenEscalationCandidate,
+      });
+      const changes = await executeCandidateMutations([...holdWrites,
+        ...(decision.statements.length ? decision.statements : receipts)]);
+      if (decision.promoted && changes >= decision.statements.length) {
+        openCount++;
+        openSet.add(row.stablecoin_id);
+      }
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      logWorkerEventArgs("handler", "error", `[depeg-confirm] Failed pending row ${row.id}`, error);
+      failures.push(error);
     }
+  }
+  // Report the degraded stage only after all independent rows have settled.
+  if (failures.length) throw failures[0];
+  if (openCount >= MAX_OPEN_DEPEG_EVENTS) {
+    logOpenDepegEventLimitReached("confirmation");
+    return { status: "held", reason: "depeg-open-event-limit-reached", providerDiagnostics };
   }
 
   if (executedMutationCount > 0) {

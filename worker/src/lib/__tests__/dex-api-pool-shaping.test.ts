@@ -245,7 +245,7 @@ describe("Raydium pool-implied counter-asset reference", () => {
     });
   }
 
-  function modelFor(pool: DexApiPool, trackedStablecoinPrices?: Map<string, number>) {
+  function modelFor(pool: DexApiPool, trackedStablecoinPrices = new Map([["usdc-circle", 1]])) {
     return convertToGtNewPools([pool], chainAddressToId, symbolToChainScopedIds, undefined, trackedStablecoinPrices)
       .get("usdc-circle")?.[0] ?? null;
   }
@@ -262,11 +262,11 @@ describe("Raydium pool-implied counter-asset reference", () => {
       feeRate: 0.0025,
     });
     const [wsol, usdc] = model!.tokens;
-    // Tracked anchor keeps its direct peg reference.
+    expect(modelFor(raydiumPool(), new Map())?.ammExecutionModel).toBeUndefined();
     expect(usdc).toMatchObject({
       address: USDC,
       referencePriceUsd: 1,
-      referencePriceSource: "peg-reference",
+      referencePriceSource: "tracked-market",
       trackedAssetId: "usdc-circle",
     });
     // Counter asset is implied: price(WSOL in USDC) * anchor(USDC).

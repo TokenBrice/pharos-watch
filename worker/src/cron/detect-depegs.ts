@@ -1,3 +1,5 @@
+import type { WithheldSevereQuote } from "../lib/price-publish-policy";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import type { FxRateState } from "../lib/fx-rate-state";
 import { CANARY_METADATA_BUDGET } from "../lib/canary-check-results";
 import { logWorkerEventArgs } from "../lib/structured-log";
@@ -10,7 +12,7 @@ import { throwIfAborted } from "../lib/abort";
 import type { NativePegQuoteSession } from "../lib/native-peg-quotes";
 import { decideDepegAsset, emitDepegDiagnostics } from "./depeg-detection/decision-engine";
 import { hydrateDepegDetection, loadOpenEventPages } from "./depeg-detection/hydration";
-import { hasIncompatibleParityPrice, sourceObservationClock } from "./depeg-detection/reference-policy";
+import { detectionPrice, hasIncompatibleParityPrice, sourceObservationClock } from "./depeg-detection/reference-policy";
 import { MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
 import { persistDepegCommands } from "./depeg-detection/persistence";
 import { logOpenDepegEventLimitReached } from "../lib/depeg-helpers";
@@ -108,8 +110,14 @@ export async function detectDepegEvents(
   coingeckoApiKey?: string | null,
   nativePegSession?: NativePegQuoteSession,
   detectionFxState?: FxRateState | null,
+  withheldSevereQuotes?: ReadonlyMap<string, WithheldSevereQuote>,
+  primaryPriceResults?: ReadonlyMap<string, import("./sync-stablecoins/enrich-prices-shared").PrimaryPriceResult>,
 ): Promise<DepegDetectionResult> {
   throwIfAborted(signal);
+  if (primaryPriceResults) {
+    const now = Math.floor(Date.now() / 1000);
+    assets = assets.map((asset) => detectionPrice(asset, primaryPriceResults.get(asset.id), now));
+  }
   const hydrated = await hydrateDepegDetection(
     db,
     assets,
@@ -140,9 +148,16 @@ export async function detectDepegEvents(
   for (const asset of assets) {
     throwIfAborted(signal);
     const existing = duplicateRepair.openEvents.get(asset.id);
+    const withheld = withheldSevereQuotes?.get(asset.id);
+    const quarantine = !existing && withheld && (asset.price == null || asset.priceSource === "cached") &&
+      withheld.observedAt != null && withheld.observedAtMode === "upstream" &&
+      withheld.observedAt <= hydrated.now && hydrated.now - withheld.observedAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC
+      ? withheld : null;
     const decision = decideDepegAsset({
       now: hydrated.now,
-      asset,
+      asset: quarantine ? { ...asset, price: quarantine.price, priceSource: quarantine.source,
+        priceConfidence: "low", priceObservedAt: quarantine.observedAt, priceObservedAtMode: quarantine.observedAtMode,
+        agreeSources: [quarantine.source], ...(quarantine.upstreamKeys && { upstreamKeys: [...quarantine.upstreamKeys] }) } : asset,
       meta: PSI_ELIGIBLE_META_BY_ID.get(asset.id),
       existing,
       pegRates: hydrated.pegRates,
@@ -182,7 +197,13 @@ export async function detectDepegEvents(
         referenceHold: decision.referenceHold, admittedCoverage: decision.admittedCoverage });
     }
     for (const command of decision.commands) {
-      if (hydrated.openRowsLimitReached && command.type === "upsert-pending") continue;
+      if (command.type === "upsert-pending") {
+        if (hydrated.openRowsLimitReached && !existing) continue;
+        if (quarantine) {
+          if (command.payload.price !== quarantine.price || command.payload.direction !== "below") continue;
+          command.payload.pendingClass = "withheld-severe";
+        }
+      }
       commands.push(command);
     }
   }
@@ -195,6 +216,9 @@ export async function detectDepegEvents(
   const presentAssetIds = new Set(assets.map((asset) => asset.id));
   for (const row of duplicateRepair.openEvents.values()) {
     if (presentAssetIds.has(row.stablecoin_id)) continue;
+    if (row.recovery_first_seen_at != null || row.recovery_primary_first_seen_at != null) {
+      commands.push({ type: "clear-recovery", id: row.id });
+    }
     const previous = rowPriceCoverage(row);
     const coverage = advanceDepegPriceCoverage(previous, hydrated.now, "blind");
     if (coverage === previous && row.reference_hold_json == null) continue;
@@ -208,7 +232,7 @@ export async function detectDepegEvents(
   // Execute main loop statements before orphan cleanup.
   if (commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, commands);
+    const operationCount = await persistDepegCommands(db, commands, hydrated.now);
     logWorkerEventArgs("handler", "info", `[depeg] Wrote ${operationCount} depeg event updates`);
   }
 

@@ -53,6 +53,34 @@ export function hasIncompatibleParityPrice(asset: PegAssetBase): boolean {
   return !isParityPrice(asset);
 }
 
+export interface PrimaryQuoteLegs {
+  allPrices?: Record<string, number>;
+  observedAtBySource?: Record<string, number | null>;
+  observedAtModeBySource?: Record<string, PegAssetBase["priceObservedAtMode"]>;
+}
+
+/** Use an actual agreeing upstream trade beside a locally dated FX/commodity
+ * composite. Neither its clock nor its authority is attributed to the composite. */
+export function detectionPrice<T extends DepegPricingAsset>(
+  asset: T, quote: (PrimaryQuoteLegs & { source: string; price: number; agreeSources: string[]; selectedSource?: string }) | undefined,
+  now: number,
+): T {
+  if (!quote || asset.priceSource !== quote.source || asset.price !== quote.price ||
+      asset.priceObservedAtMode !== "local_fetch" || normalizePegType(asset.pegType) === "peggedUSD" ||
+      quote.agreeSources.length < 2 || asset.priceConfidence === "fallback") return asset;
+  const sources = [...quote.agreeSources].sort((a, b) => Number(b === quote.selectedSource) - Number(a === quote.selectedSource));
+  for (const source of sources) {
+    const at = quote.observedAtBySource?.[source], price = quote.allPrices?.[source];
+    const entry = getPricingSourceRegistryEntry(source);
+    if (!entry || entry.isRetired || entry.trustTier === "cached_replay" || entry.trustTier === "nominal_reference" ||
+        quote.observedAtModeBySource?.[source] !== "upstream" || !at || !Number.isSafeInteger(at) || at > now ||
+        now - at > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC || !price || !Number.isFinite(price) || price <= 0) continue;
+    return { ...asset, price, priceSource: source, agreeSources: [source], priceObservedAt: at, priceObservedAtMode: "upstream",
+      priceConfidence: asset.priceConfidence === "low" ? "low" : "single-source" };
+  }
+  return asset;
+}
+
 export function sourceObservationClock(asset: PegAssetBase | undefined): number | null {
   const clock = asset?.priceObservedAt;
   return asset?.priceObservedAtMode === "upstream" && Number.isSafeInteger(clock) && clock! > 0 &&
@@ -63,7 +91,7 @@ export function sourceObservationClock(asset: PegAssetBase | undefined): number 
  * This orders observations only. Reference admission and escalation still require upstream time. */
 export function retainedDexObservation(asset: PegAssetBase, now: number) {
   if (asset.priceObservedAtMode === undefined && asset.priceObservedAt === undefined) return undefined;
-  if (!getPrimaryTrustSources(asset).some((key) => key === "dex-promoted" || key.endsWith("-dex"))) return undefined;
+  if (!getPrimaryTrustSources(asset).some((key) => key === "dex-promoted" || key === "pool-tvl-weighted" || key.endsWith("-dex"))) return undefined;
   const at = asset.priceObservedAt;
   return { observedAt: asset.priceSource !== "cached" && at != null && Number.isSafeInteger(at) && at > 0 &&
     at <= now && now - at <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC ? at : null };

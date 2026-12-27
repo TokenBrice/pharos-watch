@@ -113,7 +113,7 @@ import { stagedPool } from "../dex-discovery/__tests__/discovery.test-support";
 import { readDexSourcePaginationState as readPag } from "../dex-liquidity/source-pagination-state";
 
 const vm = vi.mocked, js = JSON.stringify, jp = JSON.parse, nowS = () => Math.floor(Date.now() / 1e3);
-const USDT = "usdt-tether", USDC = "usdc-circle", GK = "graph-key", STG_JOB = "sync-dex-liquidity-stage";
+const ETH_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", USDT = "usdt-tether", USDC = "usdc-circle", GK = "graph-key", STG_JOB = "sync-dex-liquidity-stage";
 function emptyStmt(sql: string) {
   const result = { all: async () => ({ results: [], success: true }), first: async () => sql.includes("FROM cache") ? null : { cnt: 0 }, run: async () => ({ success: true, meta: {} }) };
   return { ...result, bind: () => result };
@@ -142,19 +142,23 @@ const noProbe = { exactPoolCount: 0, exactCapableAssets: [], telemetry: [], posi
 const apiRes = (pools: DexApiPool[] = [], extra: Partial<Awaited<ReturnType<typeof fetchOrca>>> = {}) => ({ pools, ok: true, degraded: false, errors: [] as string[], ...extra });
 const apiPool = (o: Partial<DexApiPool> & Pick<DexApiPool, "balances">): DexApiPool => ({
   source: "fluid", chain: "Ethereum", poolAddress: "0x1111111111111111111111111111111111111111", poolType: "fluid",
-  tokens: [{ address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", symbol: "USDC", decimals: 6 }, { address: "0xdac17f958d2ee523a2206206994597c13d831ec7", symbol: "USDT", decimals: 6 }],
+  tokens: [{ address: ETH_USDC, symbol: "USDC", decimals: 6 }, { address: "0xdac17f958d2ee523a2206206994597c13d831ec7", symbol: "USDT", decimals: 6 }],
   price: 1, tvlUsd: 1e5, volume24hUsd: 1e4, feeRate: 0.0001, ...o,
 });
 const llamaPool = (o: Pick<LlamaPool, "pool" | "chain" | "project" | "symbol" | "tvlUsd" | "underlyingTokens"> & Partial<LlamaPool>): LlamaPool => ({
   volumeUsd1d: null, volumeUsd7d: null, stablecoin: false, apyBase: null, apyReward: null, apy: 0, sigma: 0, exposure: "multi", count: 20, ...o,
 });
-function mkCoin(id: string, symbol: string, price: number) {
+function mkCoin(id: string, symbol: string, price = 1) {
   const now = nowS();
   return makeStablecoin({
     id, name: symbol, symbol, price, listingClass: null, priceSource: "pyth", priceConfidence: "single-source",
     priceUpdatedAt: now, priceObservedAt: now, priceObservedAtMode: "upstream", priceSyncedAt: now,
     consensusSources: ["pyth"], agreeSources: ["pyth"], supplySource: "defillama",
   });
+}
+
+function marks(updatedAt: number, ...peggedAssets: ReturnType<typeof mkCoin>[]) {
+  vm(loadCache).mockResolvedValueOnce({ kind: "ok", updatedAt, payload: { peggedAssets } });
 }
 
 describe("dex liquidity scoring stage cycle", () => {
@@ -392,11 +396,12 @@ describe("dex liquidity scoring stage cycle", () => {
   });
 
   it("releases consumed source graphs before materializing staged pools", async () => {
+    marks(nowS(), mkCoin(USDT, "USDT"), mkCoin(USDC, "USDC"));
     const ents = [...buildSymbolLookups().chainAddressToId], te = ents.find(([k, id]) => k.startsWith("ethereum:") && id === USDT), qe = ents.find(([k, id]) => k.startsWith("ethereum:") && id === USDC);
     expect(te).toBeDefined(); expect(qe).toBeDefined();
     const chain = "ethereum", addr = te![0].slice(9), qAddr = qe![0].slice(9);
     const srcData = fx.primary({ pools: [llamaPool({ pool: "primary-pool", chain, project: "memory-dex", symbol: "TRACKED-QUOTE", tvlUsd: 1e6, volumeUsd1d: 5e4, volumeUsd7d: 3e5, stablecoin: false, underlyingTokens: [addr, qAddr] })], rawPoolCount: 1, dexProjects: new Set(["memory-dex"]) });
-    const dPool: DexApiPool = { source: "fluid", chain, poolAddress: "0x1111111111111111111111111111111111111111", poolType: "fluid-dex", tokens: [{ address: addr, symbol: "TRACKED", decimals: 18 }, { address: qAddr, symbol: "QUOTE", decimals: 18 }], price: 1, tvlUsd: 1e6, volume24hUsd: 5e4, feeRate: 0.0005, balances: [1e6, 1e6] };
+    const dPool = apiPool({ chain, poolType: "fluid-dex", tokens: [{ address: addr, symbol: "TRACKED", decimals: 18 }, { address: qAddr, symbol: "QUOTE", decimals: 18 }], tvlUsd: 1e6, volume24hUsd: 5e4, feeRate: 0.0005, balances: [1e6, 1e6] });
     const dRes = apiRes([dPool], { pagination: { state: "partial", headRefreshed: true, pagesFetched: 5, cursor: "next-page", cycleCompleted: false } });
     const cRes = apiRes([{ ...dPool, source: "pancakeswap", poolAddress: "0x3333333333333333333333333333333333333333", poolType: "pancakeswap-v3" }]);
     const curvePoolMap = new Map([["curve-key", {} as never]]), uniV3PoolFees = new Map([["fee-key", 500]]), uniV3ExecutionCandidates = new Map([["candidate-key", []]]);
@@ -431,6 +436,7 @@ describe("dex liquidity scoring stage cycle", () => {
   });
 
   it("carries BSC Uniswap V3 direct candidates into the shadow target accumulator", async () => {
+    marks(nowS(), mkCoin(USDT, "USDT"), mkCoin("usd1-world-liberty-financial", "USD1"));
     vm(fetchBscSh).mockResolvedValueOnce(apiRes([apiPool({ source: "uniswap-v3-shadow", chain: "bsc", poolAddress: "0xf150d29d92e7460a1531cbc9d1abeab33d6998e4", poolType: "uniswap-v3", tokens: [{ address: "0x55d398326f99059ff775485246999027b3197955", symbol: "USDT", decimals: 18 }, { address: "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d", symbol: "USD1", decimals: 18 }], tvlUsd: 2e6, volume24hUsd: 5e4, balances: [1e6, 1e6] })]));
     await runCycle();
     expect([...vm(compScores).mock.lastCall![7]!.values()]).toContainEqual(expect.objectContaining({ stablecoinId: USDT, adapterProfileId: "uniswap-v3-quoter-v2", chain: "bsc", poolId: "bsc:0xf150d29d92e7460a1531cbc9d1abeab33d6998e4", feePips: 100, retainedTvlUsd: 2e6 }));
@@ -449,7 +455,7 @@ describe("dex liquidity scoring stage cycle", () => {
     const now = nowS();
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const address = "0x97f32e5091d0e6aee24beb398e6592ae111dee9c";
-    const tokens = ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "0xd0580192e98ea6ceb9c7b6191ed2e27560911697"];
+    const tokens = [ETH_USDC, "0xd0580192e98ea6ceb9c7b6191ed2e27560911697"];
     const pool = llamaPool({ pool: address, chain: "Ethereum", project: "fluid-dex", symbol: "USDC-TRUSD", tvlUsd: 2_593_517, underlyingTokens: tokens });
     const index: FluidSwapStatusIndex = new Map();
     indexFluidSwapStatuses(index, "ethereum", [{ address, token0Address: tokens[0], token1Address: tokens[1], state: { isSwapAndArbitragePaused: paused } }], now);
@@ -468,7 +474,7 @@ describe("dex liquidity scoring stage cycle", () => {
 
   it("threads tracked stablecoin cache prices into direct API conversion, observations and the scorer", async () => {
     let conv: Map<string, number> | undefined, obs: Map<string, number> | undefined;
-    vm(loadCache).mockResolvedValueOnce({ kind: "ok", updatedAt: 123, payload: { peggedAssets: [mkCoin(USDC, "USDC", 0.97), mkCoin(USDT, "USDT", 1.01), mkCoin("ignored-zero", "ZERO", 0)] } });
+    marks(123, mkCoin(USDC, "USDC", 0.97), mkCoin(USDT, "USDT", 1.01), mkCoin("ignored-zero", "ZERO", 0));
     vm(fetchFluid).mockResolvedValueOnce(apiRes([apiPool({ poolType: "fluid-dex", tvlUsd: 5e5, volume24hUsd: 12e4, balances: [25e4, 25e4] })]));
     vm(convGt).mockImplementationOnce((...a) => { conv = new Map(a[4]); return new Map([[USDC, []]]); });
     vm(extObs).mockImplementationOnce((...a) => { obs = new Map(a[4]); return new Map([[USDC, []]]); });
@@ -484,10 +490,10 @@ describe("dex liquidity scoring stage cycle", () => {
     vm(compPrices).mockImplementationOnce(async (...a) => { observations = structuredClone(a[0].exactPriceEvidenceByStablecoin?.get(USDC)); return origP(...a); });
     vi.spyOn(priceVal, "loadPriceValidationReferences").mockResolvedValueOnce({ rates: { peggedEUR: 1.25 }, type: "fresh", updatedAt: now });
     const cp = { stablecoinId: "eurc-circle", priceUsd: 1.25, observedAtSec: obsAt, observedAtMode: "upstream", source: "kraken+coinbase" };
-    if (hasMark) vm(loadCache).mockResolvedValueOnce({ kind: "ok", updatedAt: now, payload: { peggedAssets: [{ ...mkCoin("eurc-circle", "EURC", 1.25), priceSource: "kraken+coinbase", priceConfidence: "high", agreeSources: ["kraken", "coinbase"], priceObservedAt: obsAt }] } });
+    if (hasMark) marks(now, { ...mkCoin("eurc-circle", "EURC", 1.25), priceSource: "kraken+coinbase", priceConfidence: "high", agreeSources: ["kraken", "coinbase"], priceObservedAt: obsAt });
     const poolShaping = await vi.importActual<typeof import("../../lib/dex-api-pool-shaping")>("../../lib/dex-api-pool-shaping");
     vm(convGt).mockImplementation(poolShaping.convertToGtNewPools); vm(extObs).mockImplementation(poolShaping.extractPriceObservations);
-    vm(fetchFluid).mockResolvedValueOnce(apiRes([apiPool({ tokens: [{ address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", symbol: "USDC", decimals: 6 }, { address: "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c", symbol: "EURC", decimals: 6 }], price: 0.8, ratioObservedAtSec: hasClk ? now - 20 : undefined, tvlUsd: 1e6, volume24hUsd: 1e5, balances: [5e5, 4e5] })]));
+    vm(fetchFluid).mockResolvedValueOnce(apiRes([apiPool({ tokens: [{ address: ETH_USDC, symbol: "USDC", decimals: 6 }, { address: "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c", symbol: "EURC", decimals: 6 }], price: 0.8, ratioObservedAtSec: hasClk ? now - 20 : undefined, tvlUsd: 1e6, volume24hUsd: 1e5, balances: [5e5, 4e5] })]));
     await runCycle();
     expect(observations).toEqual(adm ? [expect.objectContaining({ price: expect.closeTo(1), observedAt: obsAt, counterpartyPrice: cp })] : undefined);
     const conv = vm(convGt).mock.results.flatMap((r) => r.type === "return" ? r.value.get(USDC) ?? [] : []);

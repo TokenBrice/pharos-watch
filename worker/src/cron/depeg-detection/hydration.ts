@@ -7,7 +7,7 @@ import {
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import type { PegAssetBase } from "@shared/types/price";
 import { MAX_OPEN_DEPEG_EVENTS } from "../../lib/depeg-threshold-policy";
-import { POOL_CHALLENGE_MIN_TVL } from "../../lib/price-depeg-voting-policy";
+import { POOL_CHALLENGE_HIGH_TVL_USD, POOL_CHALLENGE_MIN_TVL } from "../../lib/price-depeg-voting-policy";
 import { throwIfAborted } from "../../lib/abort";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
@@ -109,7 +109,25 @@ export async function hydrateDepegDetection(
   if (openRowsLimitReached) {
     logOpenDepegEventLimitReached("detection");
   }
-  if (!openRowsLimitReached && nativePegQuotes.size > 0) {
+  // Price snapshots have no activity clock. Join only the exact pool on a
+  // recent registry refresh, and withhold the single-pool veto on missing data.
+  const activeIds = new Set(openRows.map((row) => row.stablecoin_id));
+  const largePools = [...dexPoolChallengers].flatMap(([id, pools]) => activeIds.has(id)
+    ? pools.flatMap((pool) => pool.tvlUsd >= POOL_CHALLENGE_HIGH_TVL_USD && pool.poolId && pool.observedAt != null
+      ? [{ id, pool }] : []) : []);
+  if (largePools.length) {
+    const rows = await db.prepare(`SELECT stablecoin_id, pool_id, MAX(volume_24h) AS volume
+      FROM dex_pool_registry WHERE stablecoin_id IN (SELECT value FROM json_each(?))
+        AND refreshed_at BETWEEN ? AND ? AND volume_24h > 0 GROUP BY stablecoin_id, pool_id`)
+      .bind(JSON.stringify([...activeIds]), now - DEX_FRESHNESS_SEC, now)
+      .all<{stablecoin_id: string; pool_id: string; volume: number}>();
+    const activity = new Map(rows.results.map((row) => [row.stablecoin_id + ":" + row.pool_id, row.volume]));
+    for (const { id, pool } of largePools) {
+      const volume24hUsd = activity.get(id + ":" + pool.poolId);
+      if (volume24hUsd != null) Object.assign(pool, { volume24hUsd });
+    }
+  }
+  if (nativePegQuotes.size > 0) {
     await persistActiveNativeEventQuotes(db, nativePegQuotes, signal);
   }
 

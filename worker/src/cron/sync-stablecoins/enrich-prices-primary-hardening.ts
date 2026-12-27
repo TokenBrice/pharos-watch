@@ -36,9 +36,10 @@ type ChallengerPool = DexPriceLineage & {
 };
 
 function eligiblePoolChallenges(pools: ChallengerPool[], primary: PegAssetBase): ChallengerPool[] {
-  if (pools.every((pool) => pool.upstreamKeys === undefined && pool.pricePoolKeys === undefined)) return pools;
-
   const independent = pools.filter((pool) => {
+    if (pool.upstreamKeys === undefined && pool.pricePoolKeys === undefined) {
+      return isIndependentDexObservation(primary, pool);
+    }
     const lineage = readDexPriceLineage(pool);
     return !!lineage.upstreamKeys?.length && !!lineage.pricePoolKeys?.length &&
       isIndependentDexObservation(primary, pool);
@@ -105,6 +106,7 @@ export async function applyPrimaryPostConsensusHardening(params: {
     params.references,
     navTokenAssetIds,
     challengeValidationContexts,
+    params.nowSec,
   );
   if (poolChallengeDowngrades > 0) {
     logWorkerEventArgs("handler", "info", `[primary-prices] Pool challenge hardened ${poolChallengeDowngrades} soft-only result(s)`);
@@ -123,13 +125,14 @@ export function applyPoolChallenge(
   references?: PriceValidationReferences,
   navTokenAssetIds?: Set<string>,
   validationContexts?: Map<string, PriceValidationContext>,
+  now = Math.floor(Date.now() / 1000),
 ): number {
   let downgrades = 0;
   for (const [assetId, result] of results) {
     if (result.confidence !== "high" && result.confidence !== "single-source" && result.confidence !== "low") continue;
     if (navTokenAssetIds?.has(assetId)) continue;
     const challengeSources = result.agreeSources.length > 0 ? result.agreeSources : [result.source];
-    if (!isPoolChallengeEligibleConsensus(challengeSources)) continue;
+    const challengeable = isPoolChallengeEligibleConsensus(challengeSources);
 
     const offeredPools = poolChallengers.get(assetId);
     if (!offeredPools?.length) continue;
@@ -163,6 +166,28 @@ export function applyPoolChallenge(
     );
     if (challengeableProtocolGroups.length === 0) continue;
 
+    // A severe quote may have missed the primary DEX intake. Preserve the
+    // independent pools as corroborators, never as additional primary votes.
+    if (isSevereFixedPegDownside(result.price, challengeContext, references)) {
+      const agreeing = pools.filter((pool) => pool.observedAt != null && Number.isSafeInteger(pool.observedAt) &&
+        pool.observedAt <= now && now - pool.observedAt <= DEX_FRESHNESS_SEC &&
+        pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL && readDexPriceLineage(pool).upstreamKeys?.length &&
+        midDivergenceBps(pool.price, result.price) <= DIVERGENCE_THRESHOLD_BPS &&
+        isSevereFixedPegDownside(pool.price, challengeContext, references));
+      if (new Set(agreeing.map((pool) => pool.protocol)).size >= 2 ||
+          agreeing.some((pool) => pool.tvlUsd >= POOL_CHALLENGE_HIGH_TVL_USD)) {
+        const support = "pool-tvl-weighted";
+        result.allPrices = { ...(result.allPrices ?? { [result.selectedSource ?? result.source]: result.price }),
+          [support]: computeWeightedMedianPrice(agreeing.map((pool) => ({ price: pool.price, weight: pool.tvlUsd })))! };
+        result.upstreamKeysBySource = { ...result.upstreamKeysBySource,
+          [support]: [...new Set(agreeing.flatMap((pool) => pool.upstreamKeys!))] };
+        result.observedAtBySource = { ...result.observedAtBySource, [support]: Math.min(...agreeing.map((pool) => pool.observedAt!)) };
+        result.observedAtModeBySource = { ...result.observedAtModeBySource, [support]: "upstream" };
+        continue;
+      }
+    }
+    if (!challengeable) continue;
+
     const poolChallengeBps = pegType === "peggedUSD"
       ? 500
       : Math.min(getDepegThresholdBps(pegType) * 2, 500);
@@ -180,6 +205,11 @@ export function applyPoolChallenge(
     const divergingProtocolGroups = challengeableProtocolGroups.filter((group) => {
       return midDivergenceBps(result.price, group.price) >= poolChallengeBps;
     });
+    const peg = getCurrentPegReference(challengeContext, references);
+    if (peg != null && result.confidence === "single-source" && result.source === "coingecko" &&
+        Math.abs(priceDeviationBps(result.price, peg)) >= getDepegThresholdBps(pegType) &&
+        divergingProtocolGroups.length > 0 && divergingProtocolGroups.every((group) =>
+          (group.price - result.price) * (result.price - peg) > 0)) continue;
     const replacementProtocolGroups = selectReplacementProtocolGroups({
       result,
       protocolGroups: challengeableProtocolGroups,
@@ -245,17 +275,17 @@ export function applyPoolChallenge(
             result.upstreamKeys = [...new Set(sources.flatMap((keys) => keys!))].sort();
             result.pricePoolKeys = result.upstreamKeys.filter(isCanonicalPricePoolKey);
           }
-          result.observedAtMode = "local_fetch";
+          result.observedAtMode = result.observedAt != null ? "upstream" : "unknown";
           result.candidateSources = [...new Set([...result.candidateSources, "pool-tvl-weighted"])];
           result.agreeSources = ["pool-tvl-weighted"];
           result.disagreeSources = preReplacementVotingSources.filter((source) => source !== "pool-tvl-weighted");
           result.allPrices = { "pool-tvl-weighted": replacementPrice };
-          delete result.upstreamKeysBySource;
+          result.upstreamKeysBySource = result.upstreamKeys ? { "pool-tvl-weighted": result.upstreamKeys } : undefined;
           delete result.fiatPremiumEvidence;
           result.observedAtBySource = {
             "pool-tvl-weighted": result.observedAt,
           };
-          result.observedAtModeBySource = { "pool-tvl-weighted": "local_fetch" };
+          result.observedAtModeBySource = { "pool-tvl-weighted": result.observedAtMode };
         }
       }
     }
@@ -291,12 +321,15 @@ function selectReplacementProtocolGroups(params: {
   // high-TVL directional / hard-corroborated paths below still replace.
   const divergentCount = params.divergingProtocolGroups.length;
   const corroboratingCount = params.protocolGroups.length - divergentCount;
-  if (divergingProtocolGroupsOutvote({ divergingCount: divergentCount, corroboratingCount })) {
-    return params.divergingProtocolGroups;
-  }
-
   const pegRef = getCurrentPegReference(params.validationContext, params.references);
   if (pegRef == null) return [];
+  for (const direction of [-1, 0, 1]) {
+    const coherent = selectLargestCoherentProtocolGroup(params.divergingProtocolGroups.filter((group) =>
+      (Math.abs(priceDeviationBps(group.price, pegRef)) < getDepegThresholdBps(params.pegType)
+        ? 0 : Math.sign(group.price - pegRef)) === direction), params.poolChallengeBps);
+    if (coherent.length > divergentCount - coherent.length &&
+        divergingProtocolGroupsOutvote({ divergingCount: coherent.length, corroboratingCount })) return coherent;
+  }
 
   const depegThresholdBps = getDepegThresholdBps(params.pegType);
   const resultAbsBps = Math.abs(priceDeviationBps(params.result.price, pegRef));
@@ -364,31 +397,21 @@ function selectLargestCoherentProtocolGroup<T extends { price: number; tvl: numb
   groups: T[],
   thresholdBps: number,
 ): T[] {
+  // For positive prices the two endpoints maximize pairwise divergence.
+  const ordered = [...groups].sort((a, b) => a.price - b.price);
+  let start = 0, tvl = 0, bestTvl = 0;
   let selected: T[] = [];
-
-  function visit(index: number, candidate: T[]): void {
-    if (candidate.length + groups.length - index < Math.max(2, selected.length)) return;
-    if (index >= groups.length) {
-      const selectedTvl = selected.reduce((sum, group) => sum + group.tvl, 0);
-      const candidateTvl = candidate.reduce((sum, group) => sum + group.tvl, 0);
-      if (
-        candidate.length >= 2 &&
-        (candidate.length > selected.length ||
-          (candidate.length === selected.length && candidateTvl > selectedTvl))
-      ) {
-        selected = candidate;
-      }
-      return;
+  for (const [end, group] of ordered.entries()) {
+    tvl += group.tvl;
+    while (start < end && midDivergenceBps(ordered[start].price, group.price) > thresholdBps) {
+      tvl -= ordered[start++].tvl;
     }
-
-    const group = groups[index]!;
-    if (candidate.every((existing) => midDivergenceBps(existing.price, group.price) <= thresholdBps)) {
-      visit(index + 1, [...candidate, group]);
+    const count = end - start + 1;
+    if (count >= 2 && (count > selected.length || (count === selected.length && tvl > bestTvl))) {
+      selected = ordered.slice(start, end + 1);
+      bestTvl = tvl;
     }
-    visit(index + 1, candidate);
   }
-
-  visit(0, []);
   return selected;
 }
 

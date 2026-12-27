@@ -214,7 +214,7 @@ describe("open confirmed depeg continuity", () => {
     ["pmUSD-like primary list aggregators publish low", "primary", 0.40765, "coingecko+defillama-list", "single-source", { coingecko: 0.4078, "defillama-list": 0.4075 }, "below", true, "open_confirmed_depeg_continuity", true],
     ["pmUSD-like fallback list aggregators publish low", "fallback", 0.408, "defillama-contract", "fallback", { coingecko: 0.4078, "defillama-contract": 0.408 }, "below", true, "open_confirmed_depeg_continuity", true],
     ["weak-fallback 5-50% dead zone (below) publishes low", "fallback", 0.75, "dexscreener-exact", "fallback", { "dexscreener-exact": 0.75, coingecko: 0.76 }, "below", true, "open_confirmed_depeg_continuity", true],
-    ["weak-fallback 5-50% dead zone (above) publishes low", "fallback", 1.1, "dexscreener-exact", "fallback", { "dexscreener-exact": 1.1, coingecko: 1.105 }, "above", true, "open_confirmed_depeg_continuity", true],
+    ["weak fallback with agreeing independent family", "fallback", 1.1, "dexscreener-exact", "fallback", { "dexscreener-exact": 1.1, coingecko: 1.105 }, "above", true, "within_reference_band", false],
     ["deepening temporal jump from par publishes low", "primary", 0.408, "coingecko+defillama-list", "single-source", { coingecko: 0.408, "defillama-list": 0.4075 }, "below", true, "open_confirmed_depeg_continuity", true, { previousTrustedPrice: prev(1) }],
     ["already-corroborated hard severe downside keeps normal acceptance", "primary", 0.408, "coingecko+curve-onchain", "high", { coingecko: 0.408, "curve-onchain": 0.4075 }, "below", true, "within_reference_band", false],
     ["no open event keeps severe downside withheld", "primary", 0.408, "coingecko+defillama-list", "single-source", { coingecko: 0.408, "defillama-list": 0.4075 }, null, false, "severe_downside_requires_corroboration", false],
@@ -223,7 +223,7 @@ describe("open confirmed depeg continuity", () => {
     ["single family DL list+contract stays withheld", "fallback", 0.408, "defillama-contract", "fallback", { "defillama-list": 0.408, "defillama-contract": 0.4075 }, "below", false, "severe_downside_requires_corroboration", false],
     ["shared upstream identity stays withheld", "primary", 0.408, "coingecko+defillama-list", "single-source", { coingecko: 0.408, "defillama-list": 0.4075 }, "below", false, "severe_downside_requires_corroboration", false, { upstreamKeysBySource: { coingecko: ["pool:shared"], "defillama-list": ["pool:shared"] } }],
     ["inter-family spread > 500 bps stays withheld", "primary", 0.4, "coingecko", "single-source", { coingecko: 0.4, "defillama-list": 0.43 }, "below", false, "severe_downside_requires_corroboration", false],
-    ["direction mismatch stays withheld", "fallback", 1.1, "dexscreener-exact", "fallback", { "dexscreener-exact": 1.1, coingecko: 1.105 }, "below", false, "weak_fallback_depeg_requires_corroboration", false],
+    ["direction mismatch stays withheld", "fallback", 1.1, "dexscreener-exact", "fallback", { "dexscreener-exact": 1.1, coingecko: 1.11 }, "below", false, "weak_fallback_depeg_requires_corroboration", false],
     ["recovery temporal jump toward peg stays withheld", "primary", 0.9, "coingecko+defillama-list", "single-source", { coingecko: 0.9, "defillama-list": 0.901 }, "below", false, "temporal_jump_requires_corroboration", false, { previousTrustedPrice: prev(0.4) }],
     ["recovery jump to par on open above stays withheld", "primary", 1, "coingecko+defillama-list", "single-source", { coingecko: 1, "defillama-list": 1 }, "above", false, "temporal_jump_requires_corroboration", false, { previousTrustedPrice: prev(1.3) }],
   ];
@@ -236,6 +236,7 @@ describe("open confirmed depeg continuity", () => {
     });
     expect(decision).toEqual({
       accepted, reason,
+      ...(reason === "severe_downside_requires_corroboration" && { withheldSevereQuote: expect.objectContaining({ price, source, reason }) }),
       ...(lowCap ? { confidenceCap: "low", publicationReason: "open-confirmed-depeg-continuity" } : {}),
     });
   });

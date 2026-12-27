@@ -81,6 +81,8 @@ export type DepegPricingAsset = PegAssetBase & PriceLineage &
 export interface DexPoolChallenger extends PriceLineage {
   price: number;
   tvlUsd: number;
+  volume24hUsd?: number;
+  lastTradeAt?: number;
   protocol: string;
   chain: string;
   observedAt?: number;
@@ -103,6 +105,10 @@ export interface HydratedDepegDetection {
 
 export interface DepegDetectionRow extends DepegRow {
   quote_mode?: DepegQuoteDomain["quote_mode"];
+  recovery_primary_first_seen_at?: number | null;
+  recovery_primary_last_seen_at?: number | null;
+  recovery_primary_observed_at?: number | null;
+  recovery_secondary_observed_at?: number | null;
   recovery_last_seen_at?: number | null;
   recovery_evidence_source?: "dex" | "native" | null;
   recovery_usd_observed_at?: number | null;
@@ -156,6 +162,8 @@ export type DepegPersistenceCommand =
       recoveryPrice: number | null;
       recoveryPegReference?: number | null;
       closeReason: DepegEventCloseReason;
+      recoveryFirstSeenAt?: number;
+      recoveryTier?: "sustained-primary" | "primary" | "native" | "dex";
     }
   | { type: "update-peak"; id: number; peakDeviationBps: number; peakPrice: number | null; peakPegReference?: number | null; peakQuoteDomain?: DepegEventQuoteDomain | null; peakReceipt?: string }
   | {
@@ -172,7 +180,7 @@ export type DepegPersistenceCommand =
       | { coverage: DepegPriceCoverage; admittedCoverage?: DepegAdmittedCoverage }
       | { coverage?: undefined; admittedCoverage: DepegAdmittedCoverage }))
   | { type: "begin-recovery"; id: number; firstSeenAt: number; lastSeenAt: number; source?: "dex" | "native"; usdObservedAt?: number }
-  | { type: "continue-recovery"; id: number; lastSeenAt: number; usdObservedAt?: number }
+  | { type: "continue-recovery"; id: number; lastSeenAt: number; source?: "dex" | "native"; usdObservedAt?: number }
   | { type: "clear-recovery"; id: number }
   | { type: "delete-event"; id: number };
 

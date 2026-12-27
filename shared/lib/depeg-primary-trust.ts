@@ -59,12 +59,10 @@ export function classifyPrimaryDepegTrust(
       : "confirm_required";
   }
 
-  if (input.priceConfidence === "high") {
-    if (countDepegAuthoritativeSources(trustSources) >= 2) {
-      return "authoritative";
-    }
-
-    if (hasUpstreamCapableDepegAuthoritativeSource(trustSources)) {
+  if (input.priceConfidence === "high" && trustSources.length >= 2) {
+    const authoritative = countDepegAuthoritativeSources(trustSources);
+    if (authoritative >= 2 || hasUpstreamCapableDepegAuthoritativeSource(trustSources) ||
+        (authoritative >= 1 && input.priceObservedAtMode === "upstream")) {
       return "authoritative";
     }
   }

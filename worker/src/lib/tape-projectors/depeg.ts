@@ -51,7 +51,7 @@ const PEER_OBSERVATION_RECEIPT = `CASE WHEN json_valid(depeg_events.peer_basis_j
   json_extract(depeg_events.peer_basis_json, '$.onset.basis'), json_extract(depeg_events.peer_basis_json, '$.pending.onset.basis'),
   json_extract(depeg_events.peer_basis_json, '$.latest.basis'), json_extract(depeg_events.peer_basis_json, '$.peak.basis')) END IS TRUE`;
 const SOURCE_COLUMNS = `id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps,
-  started_at, ended_at, start_price, recovery_price, peg_reference, source, close_reason, disposition,
+  started_at, ended_at, start_price, recovery_price, recovery_first_seen_at, recovery_confirmed_first_in_band_at, peg_reference, source, close_reason, disposition,
   confirmation_sources, pending_reason, admitted_coverage_json, price_coverage_json,
   last_trusted_price_at, price_coverage_gap_started_at, recovery_peg_reference`;
 
@@ -223,6 +223,8 @@ async function fetchDepegRows(
 }
 
 export function admittedDepegRecoveryAt(row: DepegTransitionEvidence & {
+  recovery_confirmed_first_in_band_at?: number | null;
+  recovery_first_seen_at?: number | null;
   close_reason?: string | null;
   recovery_price?: number | null;
   recovery_peg_reference?: number | null;
@@ -234,6 +236,9 @@ export function admittedDepegRecoveryAt(row: DepegTransitionEvidence & {
   });
   const end = row.ended_at;
   if (end == null || (closure !== "recovered" && closure !== "legacy_recovered")) return null;
+  for (const receipt of [row.recovery_confirmed_first_in_band_at, row.recovery_first_seen_at]) {
+    if (receipt != null && Number.isSafeInteger(receipt) && receipt >= row.started_at && receipt <= end) return receipt;
+  }
   const inferLegacy = options?.inferLegacyClose && row.admitted_coverage_json == null && row.disposition == null;
   // Legacy primary price coverage predates reference admission and can be blind at a DEX recovery.
   if (inferLegacy && row.recovery_peg_reference == null) return end;

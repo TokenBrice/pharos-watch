@@ -57,7 +57,7 @@ const OPEN_CONFIRMED_DEPEGS_SQL = `
   FROM (
     SELECT id, stablecoin_id, direction, started_at
     FROM depeg_events
-    WHERE ended_at IS NULL
+    WHERE ended_at IS NULL AND +id > ? ORDER BY +id
     LIMIT ?
   ) AS open_event
   LEFT JOIN depeg_event_provenance AS provenance ON provenance.event_id = open_event.id
@@ -98,28 +98,22 @@ function unavailableSnapshot(reason: OpenConfirmedDepegsUnavailableReason): Open
 /**
  * Bounded, fail-closed read of currently open confirmed depeg events from
  * `depeg_events` (`ended_at IS NULL`, excluding reviewed disputes and pending
- * candidates). Any read failure, truncation at `MAX_OPEN_DEPEG_EVENTS`, or
+ * candidates). Any read failure, stalled cursor, or
  * malformed row disables open-depeg continuity so publication falls back to
  * standard rules (R2/R4).
  */
 export async function loadOpenConfirmedDepegs(db: D1Database): Promise<OpenConfirmedDepegsSnapshot> {
   try {
-    const result = await db
-      .prepare(OPEN_CONFIRMED_DEPEGS_SQL)
-      .bind(MAX_OPEN_DEPEG_EVENTS)
-      .all<RawOpenConfirmedDepegRow>();
-    const rawRows = result.results ?? [];
-
-    if (rawRows.length >= MAX_OPEN_DEPEG_EVENTS) {
-      logWorkerEvent({
-        scope: "lib",
-        job: "sync-stablecoins",
-        level: "warn",
-        event: "open-confirmed-depegs-unavailable",
-        message: "Open confirmed depeg read reached row limit; disabling open-depeg display continuity",
-        metadata: { reason: "open-depeg-limit-reached", limit: MAX_OPEN_DEPEG_EVENTS },
-      });
-      return unavailableSnapshot("open-depeg-limit-reached");
+    const statement = db.prepare(OPEN_CONFIRMED_DEPEGS_SQL);
+    const rawRows: RawOpenConfirmedDepegRow[] = [];
+    let cursor = 0;
+    for (;;) {
+      const page = (await statement.bind(cursor, MAX_OPEN_DEPEG_EVENTS).all<RawOpenConfirmedDepegRow>()).results;
+      rawRows.push(...page);
+      if (page.length < MAX_OPEN_DEPEG_EVENTS) break;
+      const next = Math.max(...page.map((row) => Number(row.id)));
+      if (!Number.isSafeInteger(next) || next <= cursor) return unavailableSnapshot("open-depeg-limit-reached");
+      cursor = next;
     }
 
     const eligibleRows: ValidatedOpenConfirmedDepegRow[] = [];

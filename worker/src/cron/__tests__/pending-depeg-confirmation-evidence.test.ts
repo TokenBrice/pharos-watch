@@ -25,7 +25,7 @@ const usdMeta: StablecoinMeta = { id: COIN_ID, name: "Tether", symbol: "USDT", g
 const brlMeta: StablecoinMeta = { id: "brz-transfero", name: "Brazilian Digital Token", symbol: "BRZ", geckoId: "brz", flags: { backing: "rwa-backed", pegCurrency: "BRL", governance: "centralized", yieldBearing: false, rwa: true, navToken: false } };
 
 function row(overrides: Partial<PendingDepegRow> = {}): PendingDepegRow {
-  const firstSeenAt = overrides.first_seen_at ?? NOW_SEC - DEPEG_PENDING_MIN_AGE_SEC - 60;
+  const firstSeenAt = overrides.first_seen_at ?? NOW_SEC - 1_800;
   const firstSeenBps = overrides.first_seen_bps ?? -220;
   const firstPrice = overrides.first_price ?? 0.978;
   return makePendingDepegRow({ id: 1, stablecoin_id: COIN_ID, symbol: "USDT", first_seen_at: firstSeenAt, first_seen_bps: firstSeenBps, first_price: firstPrice, last_seen_bps: firstSeenBps, last_seen_at: firstSeenAt + DEPEG_PENDING_MIN_AGE_SEC, last_price: firstPrice, updated_at: firstSeenAt, ...overrides });

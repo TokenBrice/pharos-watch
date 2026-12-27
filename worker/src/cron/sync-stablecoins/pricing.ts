@@ -24,6 +24,7 @@ import type { DlListQuote } from "../../lib/primary-price-collector";
 import {
   type FiatPremiumEvidence,
   type TrustedPriceReference,
+  type WithheldSevereQuote,
   validatePrimaryPriceCandidate,
   validatePublishedAssetPrice,
 } from "../../lib/price-publish-policy";
@@ -217,6 +218,7 @@ function observeDownsideRejection(
 }
 
 interface ApplyPrimaryCandidateInput {
+  withheldSevereQuotes?: Map<string, WithheldSevereQuote>;
   rejectedSevereQuotes?: RejectedSevereQuote[];
   asset: PeggedAsset;
   candidate: PrimaryPriceWithFiatPremiumEvidence;
@@ -243,9 +245,14 @@ function applyPrimaryCandidate(input: ApplyPrimaryCandidateInput): string | null
   const decision = validatePrimaryPriceCandidate({
     price: candidate.price,
     source: candidate.source,
+    selectedSource: candidate.selectedSource,
+    observedAt: candidate.observedAt,
+    observedAtMode: candidate.observedAtMode,
     confidence: candidate.confidence,
     agreeSources: candidate.agreeSources,
     candidatePrices: candidate.allPrices,
+    observedAtBySource: candidate.observedAtBySource,
+    observedAtModeBySource: candidate.observedAtModeBySource,
     upstreamKeysBySource: candidate.upstreamKeysBySource,
     fiatPremiumEvidence: candidate.fiatPremiumEvidence,
     validationContext,
@@ -256,6 +263,7 @@ function applyPrimaryCandidate(input: ApplyPrimaryCandidateInput): string | null
     listFillDefault: asset.priceListFillDefault ? { ...asset.priceListFillDefault, upstreamSource: null } : null,
   });
   if (!decision.accepted) {
+    if (decision.withheldSevereQuote) input.withheldSevereQuotes?.set(asset.id, decision.withheldSevereQuote);
     observeDownsideRejection(input.rejectedSevereQuotes, decision.reason, validationContext, validationReferences,
       asset.id, candidate.price, candidate.observedAt ?? null);
     return decision.reason;
@@ -417,6 +425,7 @@ export function buildPreviousTrustedPriceLookup(
 }
 
 export function prevalidatePrices(input: {
+  withheldSevereQuotes?: Map<string, WithheldSevereQuote>;
   rejectedSevereQuotes?: RejectedSevereQuote[];
   assets: PeggedAsset[];
   primaryPriceResults?: Map<string, PrimaryPriceResult>;
@@ -443,6 +452,8 @@ export function prevalidatePrices(input: {
     const decision = validatePublishedAssetPrice({
       asset,
       candidatePrices,
+      observedAtBySource: candidatePrices && primaryPriceResults?.get(asset.id)?.observedAtBySource,
+      observedAtModeBySource: candidatePrices && primaryPriceResults?.get(asset.id)?.observedAtModeBySource,
       upstreamKeysBySource: candidatePrices && primaryPriceResults?.get(asset.id)?.upstreamKeysBySource,
       fiatPremiumEvidence: getFiatPremiumEvidenceForCurrentAsset(asset, primaryPriceResults),
       validationContext: validationContexts.get(asset),
@@ -451,6 +462,7 @@ export function prevalidatePrices(input: {
       openConfirmedDepeg: openConfirmedDepegs?.get(asset.id) ?? null,
     });
     if (!decision.accepted) {
+      if (decision.withheldSevereQuote) input.withheldSevereQuotes?.set(asset.id, decision.withheldSevereQuote);
       observeDownsideRejection(input.rejectedSevereQuotes, decision.reason, validationContexts.get(asset), validationReferences,
         asset.id, asset.price, asset.priceObservedAt ?? null);
       logWorkerEventArgs("handler", "warn",
@@ -472,6 +484,7 @@ export function prevalidatePrices(input: {
  * budget using the original observation, and defaults `supplySource` to `"defillama"`.
  */
 export function applyConsensusResults(input: {
+  withheldSevereQuotes?: Map<string, WithheldSevereQuote>;
   rejectedSevereQuotes?: RejectedSevereQuote[];
   assets: PeggedAsset[];
   primaryPriceResults: Map<string, PrimaryPriceResult>;
@@ -514,6 +527,7 @@ export function applyConsensusResults(input: {
       }
     } else {
       const rejectionReason = applyPrimaryCandidate({
+        withheldSevereQuotes: input.withheldSevereQuotes,
         rejectedSevereQuotes: input.rejectedSevereQuotes,
         asset,
         candidate: primaryPriceResult,
@@ -533,7 +547,7 @@ export function applyConsensusResults(input: {
         if (hasCurrentAssetPrice(asset)) {
           const isUndatedDefiLlamaIntake =
             (asset.priceSource == null || asset.priceSource === "defillama" || asset.priceSource === "defillama-list") &&
-            assetPriceObservationClock(asset) == null;
+            (asset.priceObservedAtMode !== "upstream" || asset.priceObservedAt == null);
           if (rejectedCgReason && isCoingeckoAggregatorSource(asset.priceSource)) {
             logWorkerEventArgs("handler", "warn",
               `[sync-stablecoins] Cleared intake ${asset.priceSource} price for ${asset.symbol} (id=${asset.id}): ${rejectedCgReason}`,
