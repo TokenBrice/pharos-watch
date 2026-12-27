@@ -11,7 +11,7 @@ import {
   getProofOfReservesLabel,
   getProofOfReservesStyle,
 } from "../badges";
-import { resolveMintAuthorityStatusKind } from "../mint-authority";
+import { resolveMintAuthorityStatusKind as resolveStatus } from "../mint-authority";
 import { lacksVerifiedReserveReport } from "../reserve-report";
 import { resolveMechanismArchetype } from "../resolve-mechanism-archetype";
 import { isThreatBand } from "../risk";
@@ -96,7 +96,7 @@ describe("resolveMintAuthorityStatusKind", () => {
   it.each(["manual-review", "unknown", "verified"] as const)(
     "keeps unresolved native issuance Unknown at %s confidence despite competing controls",
     (confidence) => {
-      expect(resolveMintAuthorityStatusKind(summary({
+      expect(resolveStatus(summary({
         mintPath: "unknown", authorityPosture: "unknown", confidence,
         controls: [{ authorityType: "safe", directMintAbility: "direct" }],
       }))).toBe("unknown");
@@ -104,53 +104,53 @@ describe("resolveMintAuthorityStatusKind", () => {
   );
 
   it("pins every status branch and precedence edge", () => {
-    expect(resolveMintAuthorityStatusKind(null)).toBe("unknown");
-    expect(resolveMintAuthorityStatusKind(undefined)).toBe("unknown");
-    expect(resolveMintAuthorityStatusKind(summary({
+    expect(resolveStatus(null)).toBe("unknown");
+    expect(resolveStatus(undefined)).toBe("unknown");
+    expect(resolveStatus(summary({
       mintPath: "wrapped-or-variant-inherited", authorityPosture: "none-resolved",
       controls: [{ authorityType: "safe", directMintAbility: "direct" }],
     }))).toBe("inherited-authority");
     for (const authorityPosture of ["none-resolved", "none-resolved-mint"] as const) {
-      expect(resolveMintAuthorityStatusKind(summary({
+      expect(resolveStatus(summary({
         mintPath: "immutable-user-collateralized", authorityPosture,
       }))).toBe("no-privileged-mint");
     }
-    expect(resolveMintAuthorityStatusKind(summary({
+    expect(resolveStatus(summary({
       mintPath: "bridge-or-oft-synthetic",
       controls: [{ authorityType: "safe", directMintAbility: "direct" }],
     }))).toBe("bridge-mint");
     for (const authorityType of ["safe", "multisig"] as const) {
-      expect(resolveMintAuthorityStatusKind(summary({
+      expect(resolveStatus(summary({
         mintPath: "issuer-direct-mint",
         controls: [{ authorityType, directMintAbility: "can-authorize" }],
       }))).toBe("multisig-mint");
-      expect(resolveMintAuthorityStatusKind(summary({
+      expect(resolveStatus(summary({
         controls: [{ authorityType, directMintAbility: "none" }],
       }))).toBe("governed-mint");
-      expect(resolveMintAuthorityStatusKind(summary({
+      expect(resolveStatus(summary({
         mintPath: "user-collateralized-governed",
         controls: [{ authorityType, directMintAbility: "parameter-only" }],
       }))).toBe("governed-mint");
-      expect(resolveMintAuthorityStatusKind(summary({
+      expect(resolveStatus(summary({
         mintPath: "user-collateralized-governed",
         controls: [{ authorityType, directMintAbility: "parameter-only", canRaiseCap: true }],
       }))).toBe("multisig-mint");
     }
     for (const mintPath of ["issuer-direct-mint", "offchain-attested-minter"] as const) {
-      expect(resolveMintAuthorityStatusKind(summary({ mintPath }))).toBe("issuer-or-backend-mint");
+      expect(resolveStatus(summary({ mintPath }))).toBe("issuer-or-backend-mint");
     }
-    expect(resolveMintAuthorityStatusKind(summary({
+    expect(resolveStatus(summary({
       controls: [{ authorityType: "eoa", directMintAbility: "direct" }],
     }))).toBe("issuer-or-backend-mint");
     // A protocol vault/Fed contract, a governance quorum and a governance
     // timelock are not an issuer party named by the Issuer badge copy.
     for (const authorityType of ["contract", "dao-governor", "timelock"] as const) {
-      expect(resolveMintAuthorityStatusKind(summary({
+      expect(resolveStatus(summary({
         mintPath: "user-collateralized-governed",
         controls: [{ authorityType, directMintAbility: "direct", canRaiseCap: true }],
       }))).toBe("governed-mint");
     }
-    expect(resolveMintAuthorityStatusKind(summary())).toBe("governed-mint");
+    expect(resolveStatus(summary())).toBe("governed-mint");
   });
 });
 

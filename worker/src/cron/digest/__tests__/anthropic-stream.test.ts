@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accumulateAnthropicStream, AnthropicStreamFailure } from "../anthropic-stream";
+import { accumulateAnthropicStream as readStream, AnthropicStreamFailure } from "../anthropic-stream";
 
 interface SseEvent { event: string; data: unknown }
 
@@ -38,25 +38,25 @@ const happyPathEvents = (chunks: string[]): SseEvent[] => [
 
 describe("accumulateAnthropicStream", () => {
   it("concatenates text_delta chunks, handles split UTF-8 bytes, and parses LF/CRLF/CR framing", async () => {
-    expect((await accumulateAnthropicStream(sseResponse(happyPathEvents(["Hello, ", "world", "!"])))).text).toBe("Hello, world!");
-    expect((await accumulateAnthropicStream(sseResponse(happyPathEvents(["café ", "東京"]), { chunkSplitPattern: Array(1000).fill(1) }))).text).toBe("café 東京");
+    expect((await readStream(sseResponse(happyPathEvents(["Hello, ", "world", "!"])))).text).toBe("Hello, world!");
+    expect((await readStream(sseResponse(happyPathEvents(["café ", "東京"]), { chunkSplitPattern: Array(1000).fill(1) }))).text).toBe("café 東京");
     const events = happyPathEvents(["Hello, ", "world"]);
-    const lf = await accumulateAnthropicStream(sseResponse(events));
+    const lf = await readStream(sseResponse(events));
     for (const [lb, term] of [["\r\n", "\r\n\r\n"], ["\r", "\r\r"]] as const) {
       const framed = events.map((e) => `event: ${e.event}${lb}data: ${JSON.stringify(e.data)}${term}`).join("");
-      expect(await accumulateAnthropicStream(rawChunkedSseResponse(framed))).toEqual(lf);
+      expect(await readStream(rawChunkedSseResponse(framed))).toEqual(lf);
     }
     const crlf = events.map((e) => `event: ${e.event}\r\ndata: ${JSON.stringify(e.data)}\r\n\r\n`).join("");
-    expect(await accumulateAnthropicStream(rawChunkedSseResponse(crlf, 5))).toMatchObject({ text: "Hello, world", stopReason: "end_turn" });
+    expect(await readStream(rawChunkedSseResponse(crlf, 5))).toMatchObject({ text: "Hello, world", stopReason: "end_turn" });
   });
 
   it("ignores malformed, non-object, and thinking frames, and joins multi-line data", async () => {
     const valid = await sseResponse(happyPathEvents(["retained"])).text();
-    expect((await accumulateAnthropicStream(rawChunkedSseResponse(`event: content_block_delta\ndata: {broken\n\n${valid}`))).text).toBe("retained");
+    expect((await readStream(rawChunkedSseResponse(`event: content_block_delta\ndata: {broken\n\n${valid}`))).text).toBe("retained");
     const nonObj = rawChunkedSseResponse(["event: message_start", "data: null", "", "event: content_block_delta", "data: 5", "", "event: content_block_delta", 'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"retained"}}', "", "event: message_delta", 'data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}', "", "event: message_stop", 'data: {"type":"message_stop"}', "", ""].join("\n"));
-    expect(await accumulateAnthropicStream(nonObj)).toMatchObject({ text: "retained", servedModel: null });
+    expect(await readStream(nonObj)).toMatchObject({ text: "retained", servedModel: null });
     const multi = rawChunkedSseResponse(["event: content_block_delta", 'data: {"type":"content_block_delta","index":0,', 'data: "delta":{"type":"text_delta","text":"split payload"}}', "", "event: message_stop", 'data: {"type":"message_stop"}', "", ""].join("\n"));
-    expect((await accumulateAnthropicStream(multi)).text).toBe("split payload");
+    expect((await readStream(multi)).text).toBe("split payload");
     const thinking = sseResponse([
       msgStart({ id: "msg_t" }),
       ev("content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "internal" } }),
@@ -64,7 +64,7 @@ describe("accumulateAnthropicStream", () => {
       msgDelta({ stop_reason: "end_turn" }),
       STOP,
     ]);
-    expect((await accumulateAnthropicStream(thinking)).text).toBe("final answer");
+    expect((await readStream(thinking)).text).toBe("final answer");
   });
 
   it("throws on SSE error events and cancels the body before EOF", async () => {
@@ -73,7 +73,7 @@ describe("accumulateAnthropicStream", () => {
       msgDelta({ stop_reason: "end_turn" }, { output_tokens: 7 }),
       ev("error", { type: "error", error: { type: "overloaded_error", message: "Anthropic is over capacity" } }),
     ]);
-    const failure = await accumulateAnthropicStream(errRes).catch((e: unknown) => e);
+    const failure = await readStream(errRes).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(AnthropicStreamFailure);
     expect((failure as AnthropicStreamFailure).result).toEqual({
       text: "", servedModel: "claude-opus-5", inputTokens: 100, cacheWriteTokens: 20, cacheReadTokens: 30,
@@ -85,7 +85,7 @@ describe("accumulateAnthropicStream", () => {
       start(c) { c.enqueue(new TextEncoder().encode('event: error\ndata: {"type":"error","error":{"type":"overloaded_error","message":"over capacity"}}\n\n')); },
       cancel() { canceled = true; },
     }), { status: 200 });
-    await expect(accumulateAnthropicStream(openErr)).rejects.toThrow(/overloaded_error|over capacity/);
+    await expect(readStream(openErr)).rejects.toThrow(/overloaded_error|over capacity/);
     expect(canceled).toBe(true);
   });
 
@@ -95,7 +95,7 @@ describe("accumulateAnthropicStream", () => {
       msgDelta({ stop_reason: "refusal", stop_details: { type: "refusal", category: "general_harms" } }, { output_tokens: 18 }),
       STOP,
     ]);
-    await expect(accumulateAnthropicStream(pre)).resolves.toMatchObject({
+    await expect(readStream(pre)).resolves.toMatchObject({
       text: "", servedModel: "claude-opus-5", inputTokens: 13069, cacheWriteTokens: 0, cacheReadTokens: 0,
       outputTokens: 18, stopReason: "refusal", refusalCategory: "general_harms",
     });
@@ -105,7 +105,7 @@ describe("accumulateAnthropicStream", () => {
       msgDelta({ stop_reason: "refusal", stop_details: { type: "refusal", category: "cyber" } }, { output_tokens: 9, iterations: null }),
       STOP,
     ]);
-    await expect(accumulateAnthropicStream(mid)).resolves.toMatchObject({ text: "", stopReason: "refusal", refusalCategory: "cyber", outputTokens: 9, iterations: null });
+    await expect(readStream(mid)).resolves.toMatchObject({ text: "", stopReason: "refusal", refusalCategory: "cyber", outputTokens: 9, iterations: null });
   });
 
   it("classifies max_tokens truncation, empty streams, missing body, and mid-stream drops", async () => {
@@ -115,19 +115,19 @@ describe("accumulateAnthropicStream", () => {
       msgDelta({ stop_reason: "max_tokens" }, { output_tokens: 15999, iterations: null }),
       STOP,
     ]);
-    const truncErr = await accumulateAnthropicStream(runaway).catch((e: unknown) => e);
+    const truncErr = await readStream(runaway).catch((e: unknown) => e);
     expect(truncErr).toBeInstanceOf(AnthropicStreamFailure);
     expect((truncErr as AnthropicStreamFailure)).toMatchObject({ kind: "max-tokens", result: { text: "", servedModel: "claude-opus-5", inputTokens: 12, stopReason: "max_tokens", outputTokens: 15999, iterations: null } });
 
     const empty = sseResponse([msgStart({ id: "msg_empty" }), msgDelta({ stop_reason: "end_turn" }, { output_tokens: 42 }), STOP]);
-    const emptyErr = await accumulateAnthropicStream(empty).catch((e: unknown) => e);
+    const emptyErr = await readStream(empty).catch((e: unknown) => e);
     expect(emptyErr).toBeInstanceOf(AnthropicStreamFailure);
     expect((emptyErr as AnthropicStreamFailure)).toMatchObject({ kind: "empty", result: { text: "", stopReason: "end_turn", outputTokens: 42 } });
 
-    await expect(accumulateAnthropicStream(new Response(null, { status: 200 }))).rejects.toThrow(/body/i);
+    await expect(readStream(new Response(null, { status: 200 }))).rejects.toThrow(/body/i);
 
     const dropped = sseResponse([msgStart({ model: "claude-opus-5-5", usage: { input_tokens: 14667 } }), txtDelta('{"title":"Cut')]);
-    const dropErr = await accumulateAnthropicStream(dropped).catch((e: unknown) => e);
+    const dropErr = await readStream(dropped).catch((e: unknown) => e);
     expect(dropErr).toBeInstanceOf(AnthropicStreamFailure);
     expect(dropErr).toMatchObject({ kind: "incomplete", result: { inputTokens: 14667, outputTokens: null, stopReason: null } });
   });
@@ -147,7 +147,7 @@ describe("accumulateAnthropicStream", () => {
       }),
       STOP,
     ]);
-    const result = await accumulateAnthropicStream(res);
+    const result = await readStream(res);
     expect(result).toMatchObject({
       text: "Partial continuation", servedModel: "claude-opus-4-8", fallbacks: [{ from: "claude-opus-5-5", to: "claude-opus-4-8" }],
       iterations: [
@@ -161,20 +161,20 @@ describe("accumulateAnthropicStream", () => {
     let canceled = false;
     const ac = new AbortController();
     const hanging = new Response(new ReadableStream<Uint8Array>({ start() {}, cancel() { canceled = true; } }), { status: 200 });
-    const pending = accumulateAnthropicStream(hanging, ac.signal);
+    const pending = readStream(hanging, ac.signal);
     ac.abort(new Error("stop-now"));
     await expect(pending).rejects.toThrow("stop-now");
     expect(canceled).toBe(true);
 
     const noStop = sseResponse([msgStart({ model: "claude-opus-5", usage: { input_tokens: 10 } }), txtDelta("ok"), msgDelta({ stop_reason: "end_turn" }, { output_tokens: 5 })]);
-    await expect(accumulateAnthropicStream(noStop)).rejects.toMatchObject({ kind: "incomplete" });
+    await expect(readStream(noStop)).rejects.toMatchObject({ kind: "incomplete" });
 
     const corrupt = sseResponse([
       msgStart({ model: "claude-opus-5", usage: { input_tokens: -5, cache_read_input_tokens: 1.5 } }),
       msgDelta({ stop_reason: "refusal", stop_details: { type: "refusal", category: "cyber" } }, { output_tokens: 9, iterations: "bad" }),
       STOP,
     ]);
-    await expect(accumulateAnthropicStream(corrupt)).resolves.toMatchObject({
+    await expect(readStream(corrupt)).resolves.toMatchObject({
       text: "", stopReason: "refusal", refusalCategory: "cyber", inputTokens: null, cacheReadTokens: null, outputTokens: 9, iterations: null,
     });
   });

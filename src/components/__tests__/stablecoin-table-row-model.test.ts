@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StablecoinData } from "@shared/types/supply";
 import { FX_REOPEN_QUOTE_AT, makeFxCurrentPeg } from "@shared/test-utils/boundary-contract-vectors.test-support";
-import { buildStablecoinTableRowModel } from "@/components/stablecoin-directory/stablecoin-table-row-model";
+import { buildStablecoinTableRowModel as buildRow } from "@/components/stablecoin-directory/stablecoin-table-row-model";
 import { makeChainGapGuard, makeStablecoin } from "@shared/test-utils/stablecoin";
 import { makePegSummaryCoin } from "@/test-utils/peg-summary-fixtures";
 import { deviationColorClass } from "@/lib/severity-colors";
@@ -29,7 +29,7 @@ describe("buildStablecoinTableRowModel peg deviation", () => {
       priceObservedAtMode: "nominal_reference",
       priceConfidence: "high",
     });
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin,
       pegScores: new Map([[coin.id, makePegSummaryCoin({
         id: coin.id,
@@ -50,7 +50,7 @@ describe("buildStablecoinTableRowModel peg deviation", () => {
       currentDeviationBps: -2000, pegReference: null, pegReferenceUnavailable: false,
       currentPriceUnavailable: false, primaryTrust: "unusable", dexPriceCheck: null,
     };
-    const render = () => buildStablecoinTableRowModel({
+    const render = () => buildRow({
       coin, pegScores: new Map([[coin.id, makePegSummaryCoin({ currentDeviationBps: 0, priceSource: "kraken" })]]),
       density: "spacious", variant: "default",
     });
@@ -62,7 +62,7 @@ describe("buildStablecoinTableRowModel peg deviation", () => {
   });
 
   it("keeps a USD coin's observed price while the peg summary is pending", () => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({
         id: "usdc-circle",
         price: 1,
@@ -88,7 +88,7 @@ describe("buildStablecoinTableRowModel peg deviation", () => {
         dexPriceCheck: null, primaryTrust: "unusable",
       },
     });
-    const model = buildStablecoinTableRowModel({ coin, density: "spacious", variant: "default" });
+    const model = buildRow({ coin, density: "spacious", variant: "default" });
     expect(model).toMatchObject({ priceCell: "$1.1220", pegDeviationBps: null, referenceNote: "Reference market closed" });
   });
 
@@ -102,7 +102,7 @@ describe("buildStablecoinTableRowModel peg deviation", () => {
       ...makePegSummaryCoin({ id: coin.id, pegType: coin.pegType, price: coin.price, priceObservedAt: FX_REOPEN_QUOTE_AT }),
       ...makeFxCurrentPeg("stale-reference", null),
     };
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin, pegScores: new Map([[coin.id, summary]]), density: "spacious", variant: "default",
     });
     expect(model).toMatchObject({ priceCell: "$1.1220", pegDeviationBps: null, referenceNote: null });
@@ -136,7 +136,7 @@ describe("buildStablecoinTableRowModel peg deviation", () => {
         : { valueUsd: pegReference, source: "median", contributorCount: 2, asOf: 1_700_000_000 },
       ...(pegReference == null && pegType !== "peggedVAR" ? { pegReferenceUnavailable: true } : {}),
     });
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({ id, pegType, price }),
       pegScores: new Map([[id, pegSummaryCoin]]),
       density: "spacious",
@@ -160,7 +160,7 @@ describe("buildStablecoinTableRowModel NAV price", () => {
   };
 
   it("shows a USD NAV token's observed price without a peg reference", () => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({ id: "susds-sky", price: 1.0834, ...observed }),
       pegScores: new Map([["susds-sky", makePegSummaryCoin({ id: "susds-sky", pegReference: null })]]),
       density: "spacious",
@@ -176,7 +176,7 @@ describe("buildStablecoinTableRowModel NAV price", () => {
     ["missing NAV clock", null, true, "$1.1220"],
     ["missing direct FX", FX_REOPEN_QUOTE_AT, false, "$1.1220"],
   ] as const)("formats an EUTBL NAV quote with %s", (_label, priceObservedAt, peer, priceCell) => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({ id: "eutbl-spiko", pegType: "peggedEUR", price: 1.122, priceObservedAt,
         priceUpdatedAt: FX_REOPEN_QUOTE_AT, ...observed }),
       pegScores: new Map(peer ? [[eurPeer.id, eurPeer]] : []),
@@ -186,7 +186,7 @@ describe("buildStablecoinTableRowModel NAV price", () => {
   });
 
   it("keeps an unobserved NAV price unavailable", () => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({ id: "susds-sky", price: null, ...observed }),
       density: "spacious",
       variant: "default",
@@ -205,7 +205,7 @@ describe("buildStablecoinTableRowModel supply changes", () => {
 
   // Pricing v6.90: a matched perimeter compares only its own windows.
   it.each([[true as const], [undefined], [undefined, ["week"] as const]])("withholds partial-chain changes and incompatible sparkline (explicit partial=%s, matched=%s)", (partialCoverage, matched?) => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({
         circulating: { peggedUSD: 50 },
         circulatingPrevDay: { peggedUSD: 100 },
@@ -229,7 +229,7 @@ describe("buildStablecoinTableRowModel supply changes", () => {
       circulatingPrevWeek: { peggedUSD: 500_000 },
       supplyChangeBaselines: baselines(1_000_000, week),
     };
-    const model = buildStablecoinTableRowModel({ coin, density: "spacious", variant: "default" });
+    const model = buildRow({ coin, density: "spacious", variant: "default" });
     expect(model.change24h).toBe(0);
     expect(model.change7d).toBe(change7d);
     expect(model.supplySparklineValues).toEqual([week, 1_000_000, 1_000_000]);
@@ -238,7 +238,7 @@ describe("buildStablecoinTableRowModel supply changes", () => {
   it.each([undefined, baselines(null, 800_000)])("uses each available dated or legacy market-cap window for EUR (%j)", (map) => {
     const coin = { ...makeCoin(1), pegType: "peggedEUR", circulatingPrevDay: { peggedEUR: 500_000 },
       circulatingPrevWeek: { peggedEUR: 400_000 }, supplyChangeBaselines: map };
-    const model = buildStablecoinTableRowModel({ coin, density: "spacious", variant: "default" });
+    const model = buildRow({ coin, density: "spacious", variant: "default" });
     expect(model.change24h).toBe(100);
     expect(model.change7d).toBe(map && "week" in map ? 25 : 150);
     expect(model.supplySparklineValues).toEqual([map && "week" in map ? 800_000 : 400_000, 500_000, 1_000_000]);
@@ -248,13 +248,13 @@ describe("buildStablecoinTableRowModel supply changes", () => {
     const coin = { ...makeCoin(1), circulating: { peggedUSD: 110_000_000 },
       circulatingPrevDay: { peggedUSD: 100_000_000 }, circulatingPrevWeek: { peggedUSD: 100_000_000 } };
     const model = (supplyChangeBaselines?: StablecoinData["supplyChangeBaselines"]) =>
-      buildStablecoinTableRowModel({ coin: { ...coin, supplyChangeBaselines }, density: "spacious", variant: "default" });
+      buildRow({ coin: { ...coin, supplyChangeBaselines }, density: "spacious", variant: "default" });
     expect(model()).toMatchObject({ change24h: 10, change7d: 10, supplySparklineValues: [100_000_000, 100_000_000, 110_000_000] });
     expect(model({})).toMatchObject({ change24h: null, change7d: null, supplySparklineValues: [null, null, 110_000_000] });
   });
 
   it("keeps a carried supply observation out of the change cells", () => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({
         circulating: { peggedUSD: 100_000_000 },
         circulatingPrevDay: { peggedUSD: 95_000_000 },
@@ -271,7 +271,7 @@ describe("buildStablecoinTableRowModel supply changes", () => {
   });
 
   it("keeps changes null when previous supply is unavailable", () => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({
         circulating: { peggedUSD: 1_000_000 },
         circulatingPrevDay: undefined,
@@ -286,7 +286,7 @@ describe("buildStablecoinTableRowModel supply changes", () => {
   });
 
   it("preserves absent current supply without a contraction or invented sparkline zero", () => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({
         circulating: {},
         supplyChangeBaselines: baselines(100, 100),
@@ -303,7 +303,7 @@ describe("buildStablecoinTableRowModel supply changes", () => {
   });
 
   it("keeps a gap for absent middle history while retaining the weekly change", () => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({
         circulating: { peggedUSD: 50 },
         circulatingPrevDay: {},
@@ -319,7 +319,7 @@ describe("buildStablecoinTableRowModel supply changes", () => {
   });
 
   it("retains observed zero supply and a real full contraction", () => {
-    const model = buildStablecoinTableRowModel({
+    const model = buildRow({
       coin: makeStablecoin({
         circulating: { peggedUSD: 0 },
         supplyChangeBaselines: baselines(100, 100),

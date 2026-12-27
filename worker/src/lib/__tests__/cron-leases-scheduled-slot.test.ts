@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { runCronDurationWatchdog } from "../../cron/cron-duration-watchdog";
 import {
-  runScheduledSlotWithFence,
+  runScheduledSlotWithFence as runFencedSlot,
   sweepStaleScheduledSlotExecutions,
 } from "../scheduled-slot-fence";
 import {
@@ -67,7 +67,7 @@ function abortableSlotWork() {
 function setupTakeoverFault(
   now: number,
   slotStartedAt: number,
-  opts: { preCommit?: boolean; onPostCommit?: (db: LeaseDb) => void; runOptions?: Partial<Parameters<typeof runScheduledSlotWithFence>[3]> },
+  opts: { preCommit?: boolean; onPostCommit?: (db: LeaseDb) => void; runOptions?: Partial<Parameters<typeof runFencedSlot>[3]> },
 ) {
   const db = makeLeaseDb({ slots: [makeRunningSlot("halfHourlyOffset", slotStartedAt, "old-owner", now - 1800)] });
   let injected = false;
@@ -88,7 +88,7 @@ function setupTakeoverFault(
     },
   });
   const work = vi.fn(async () => undefined);
-  const run = runScheduledSlotWithFence(faultDb, "halfHourlyOffset", work, {
+  const run = runFencedSlot(faultDb, "halfHourlyOffset", work, {
     slotStartedAt, owner: "claimant", ...opts.runOptions,
   });
   return { db, work, run, wasInjected: () => injected };
@@ -121,7 +121,7 @@ describe("runScheduledSlotWithFence", () => {
     const primaryError = new Error("slot work failed");
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const run = runScheduledSlotWithFence(db, "quarterHourly", async () => { throw primaryError; }, {
+    const run = runFencedSlot(db, "quarterHourly", async () => { throw primaryError; }, {
       slotStartedAt: nowSec(), owner: "slot-owner",
     });
 
@@ -143,7 +143,7 @@ describe("runScheduledSlotWithFence", () => {
     });
     const fn = vi.fn(async () => undefined);
 
-    const result = await runScheduledSlotWithFence(db, "quarterHourly", fn, { slotStartedAt: 1_772_495_700, owner: "owner-b" });
+    const result = await runFencedSlot(db, "quarterHourly", fn, { slotStartedAt: 1_772_495_700, owner: "owner-b" });
     expect(result.status).toBe("skipped_duplicate");
     expect(fn).not.toHaveBeenCalled();
   });
@@ -151,7 +151,7 @@ describe("runScheduledSlotWithFence", () => {
   it("skips a slot that is still marked running", async () => {
     const now = nowSec();
     const db = makeLeaseDb({ slots: [makeRunningSlot("halfHourlyOffset", now - 60, "owner-a", now - 10)] });
-    const result = await runScheduledSlotWithFence(db, "halfHourlyOffset", async () => undefined, { slotStartedAt: now - 60, owner: "owner-b" });
+    const result = await runFencedSlot(db, "halfHourlyOffset", async () => undefined, { slotStartedAt: now - 60, owner: "owner-b" });
     expect(result.status).toBe("skipped_running");
   });
 
@@ -161,7 +161,7 @@ describe("runScheduledSlotWithFence", () => {
     const db = makeLeaseDb({ slots: [makeRunningSlot("halfHourlyOffset", slotStartedAt, "owner-a", now - 1800)] });
     const fn = vi.fn(async () => ZERO_COUNTS);
 
-    const result = await runScheduledSlotWithFence(db, "halfHourlyOffset", fn, { slotStartedAt, owner: "owner-b" });
+    const result = await runFencedSlot(db, "halfHourlyOffset", fn, { slotStartedAt, owner: "owner-b" });
 
     expect(result.status).toBe("ok");
     expect(fn).toHaveBeenCalledTimes(1);
@@ -185,7 +185,7 @@ describe("runScheduledSlotWithFence", () => {
       CREATE TEMP TRIGGER fail_stamp BEFORE UPDATE OF child_marker_version ON cron_slot_executions
       BEGIN SELECT RAISE(ABORT, 'stamp failed'); END`);
     const work = vi.fn(async () => ZERO_COUNTS);
-    await expect(runScheduledSlotWithFence(db, key, work, { slotStartedAt })).rejects.toThrow("stamp failed");
+    await expect(runFencedSlot(db, key, work, { slotStartedAt })).rejects.toThrow("stamp failed");
     expect(work).not.toHaveBeenCalled();
     expect(db.getRuns()).toHaveLength(1);
     expect(runMeta(db, "sync-dex-discovery").childDisposition).toBe("not_started");
@@ -264,7 +264,7 @@ describe("runScheduledSlotWithFence", () => {
         return changes;
       },
     });
-    const run = runScheduledSlotWithFence(faultDb, "quarterHourly", async () => ZERO_COUNTS, {
+    const run = runFencedSlot(faultDb, "quarterHourly", async () => ZERO_COUNTS, {
       slotStartedAt: nowSec(), owner: "claimant",
     }).catch((error) => error);
     await vi.advanceTimersByTimeAsync(2_000);
@@ -287,7 +287,7 @@ describe("runScheduledSlotWithFence", () => {
     });
     const fn = vi.fn(async () => ZERO_COUNTS);
 
-    const result = await runScheduledSlotWithFence(db, "hourlyYieldSync", fn, {
+    const result = await runFencedSlot(db, "hourlyYieldSync", fn, {
       slotStartedAt, owner: "slot-owner-b", workerVersion: "worker-v2", workerRole,
     });
 
@@ -330,7 +330,7 @@ describe("runScheduledSlotWithFence", () => {
     });
     const fn = vi.fn(async () => ZERO_COUNTS);
 
-    const result = await runScheduledSlotWithFence(db, "hourlyYieldSync", fn, { slotStartedAt, owner: "slot-owner-b" });
+    const result = await runFencedSlot(db, "hourlyYieldSync", fn, { slotStartedAt, owner: "slot-owner-b" });
 
     expect(result.status).toBe("skipped_running");
     expect(fn).not.toHaveBeenCalled();
@@ -373,7 +373,7 @@ describe("runScheduledSlotWithFence", () => {
     const db = makeLeaseDb({ slots: [makeRunningSlot("fourHourlyReserveSync", slotStartedAt, "owner-a", now - heartbeatAgeSec)] });
     const fn = vi.fn(async () => undefined);
 
-    const result = await runScheduledSlotWithFence(db, "fourHourlyReserveSync", fn, { slotStartedAt, owner: "owner-b" });
+    const result = await runFencedSlot(db, "fourHourlyReserveSync", fn, { slotStartedAt, owner: "owner-b" });
     expect(result.status).toBe(expectedStatus);
     expect(fn).toHaveBeenCalledTimes(expectedCalls);
   });
@@ -393,7 +393,7 @@ describe("runScheduledSlotWithFence", () => {
     const db = makeLeaseDb({ slots: [makeRunningSlot("halfHourlyOffset", staleSlotStartedAt, "owner-a", now - 1800)] });
     const fn = vi.fn(async () => undefined);
 
-    const result = await runScheduledSlotWithFence(db, "halfHourlyOffset", fn, { slotStartedAt: now, owner: "owner-b" });
+    const result = await runFencedSlot(db, "halfHourlyOffset", fn, { slotStartedAt: now, owner: "owner-b" });
 
     expect(result.status).toBe("ok");
     expect(fn).toHaveBeenCalledTimes(1);
@@ -627,7 +627,7 @@ describe("runScheduledSlotWithFence", () => {
       ],
     };
 
-    const result = await runScheduledSlotWithFence(db, "daily0800Utc", async () => summary, { slotStartedAt, owner: "owner-summary" });
+    const result = await runFencedSlot(db, "daily0800Utc", async () => summary, { slotStartedAt, owner: "owner-summary" });
     expect(result.status).toBe("ok");
     expect(result.resultStatus).toBe("degraded");
     expect(result.metadata).toMatchObject(summary);
@@ -641,7 +641,7 @@ describe("runScheduledSlotWithFence", () => {
     const slotStartedAt = nowSec();
     const db = makeLeaseDb();
     const { fn, finish } = deferredSlotWork();
-    const runPromise = runScheduledSlotWithFence(db, "daily0800Utc", fn, { slotStartedAt, owner: "owner-default-heartbeat" });
+    const runPromise = runFencedSlot(db, "daily0800Utc", fn, { slotStartedAt, owner: "owner-default-heartbeat" });
 
     await vi.waitFor(() => expect(fn).toHaveBeenCalledTimes(1));
     expect(db.getSlot("daily0800Utc", slotStartedAt)?.updated_at).toBe(slotStartedAt);
@@ -661,7 +661,7 @@ describe("runScheduledSlotWithFence", () => {
     const slotStartedAt = nowSec();
     const db = makeLeaseDb();
     const { fn, getAbortReason } = abortableSlotWork();
-    const runPromise = runScheduledSlotWithFence(db, "daily0800Utc", fn, {
+    const runPromise = runFencedSlot(db, "daily0800Utc", fn, {
       slotStartedAt, owner: "owner-deadline", deadlineMs: Date.now() + 1_000,
     });
 
@@ -677,7 +677,7 @@ describe("runScheduledSlotWithFence", () => {
     const slotStartedAt = nowSec();
     const db = makeLeaseDb();
     const fn = vi.fn(() => new Promise<SlotJobCounts>(() => {}));
-    const runPromise = runScheduledSlotWithFence(db, "daily0800Utc", fn, {
+    const runPromise = runFencedSlot(db, "daily0800Utc", fn, {
       slotStartedAt, owner: "owner-deadline-race", deadlineMs: Date.now() + 1_000,
     });
 
@@ -693,7 +693,7 @@ describe("runScheduledSlotWithFence", () => {
     const db = makeLeaseDb({ failSlotHeartbeatRuns: 1 });
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { fn, finish } = deferredSlotWork();
-    const runPromise = runScheduledSlotWithFence(db, "daily0800Utc", fn, {
+    const runPromise = runFencedSlot(db, "daily0800Utc", fn, {
       slotStartedAt, owner: "owner-heartbeat-failure", heartbeatSec: 15,
     });
 
@@ -737,7 +737,7 @@ describe("runScheduledSlotWithFence", () => {
     } as unknown as D1Database;
     const { fn, finish } = deferredSlotWork();
 
-    const runPromise = runScheduledSlotWithFence(queuedHeartbeatDb, "daily0800Utc", fn, {
+    const runPromise = runFencedSlot(queuedHeartbeatDb, "daily0800Utc", fn, {
       slotStartedAt, owner: "owner-stalled-heartbeat", heartbeatSec: 15,
     });
     await vi.waitFor(() => expect(fn).toHaveBeenCalledTimes(1));
@@ -762,7 +762,7 @@ describe("runScheduledSlotWithFence", () => {
     const slotStartedAt = nowSec();
     const db = makeLeaseDb();
     const { fn, getAbortReason } = abortableSlotWork();
-    const runPromise = runScheduledSlotWithFence(db, "daily0800Utc", fn, {
+    const runPromise = runFencedSlot(db, "daily0800Utc", fn, {
       slotStartedAt, owner: "owner-original", heartbeatSec: 15,
     });
     await vi.waitFor(() => expect(fn).toHaveBeenCalledTimes(1));

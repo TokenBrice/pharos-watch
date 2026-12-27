@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_PATHS, type StatusPageAction } from "@shared/lib/api-endpoints";
 import { AdminActionButton } from "@/components/status/admin-action-button";
-import { AdminActionExecutionProvider, useAdminActionExecutions } from "@/components/status/admin-action-execution-provider";
+import { AdminActionExecutionProvider as ActionProvider, useAdminActionExecutions } from "@/components/status/admin-action-execution-provider";
 import type { ActionReadinessCheck } from "@/lib/status/admin-ops-insights";
 import { jsonResponse, mockFetch, type MockFetchSpy } from "@shared/test-utils/mock-fetch";
 
@@ -23,9 +23,9 @@ const makeAction = (overrides: Partial<StatusPageAction> = {}): StatusPageAction
 });
 
 const renderActions = (actions: StatusPageAction[], createIdempotencyKey: () => string = () => "intent-key-for-test") => render(
-  <AdminActionExecutionProvider createIdempotencyKey={createIdempotencyKey}>
+  <ActionProvider createIdempotencyKey={createIdempotencyKey}>
     {actions.map((action, i) => <AdminActionButton key={`${action.path}-${i}`} action={action} />)}
-  </AdminActionExecutionProvider>,
+  </ActionProvider>,
 );
 
 const btn = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
@@ -71,9 +71,9 @@ describe("AdminActionButton", () => {
 
   it("projects the SHA-256 hash of the exact key sent with the session request", async () => {
     render(
-      <AdminActionExecutionProvider createIdempotencyKey={() => "key-1"}>
+      <ActionProvider createIdempotencyKey={() => "key-1"}>
         <AdminActionButton action={makeAction()} /><ExecutionIdentity />
-      </AdminActionExecutionProvider>,
+      </ActionProvider>,
     );
     openAndConfirm();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -149,30 +149,30 @@ describe("AdminActionButton", () => {
     const action = makeAction({ risk: "moderate" });
     const ready: readonly ActionReadinessCheck[] = [{ id: "d1-writes", label: "D1 writes", state: "ready", detail: "Write probe passed." }];
     const blocked: readonly ActionReadinessCheck[] = [{ id: "d1-writes", label: "D1 writes", state: "blocked", detail: "Write probe is failing." }];
-    const view = render(<AdminActionExecutionProvider><AdminActionButton action={action} readinessChecks={ready} /></AdminActionExecutionProvider>);
+    const view = render(<ActionProvider><AdminActionButton action={action} readinessChecks={ready} /></ActionProvider>);
     clickBtn("Repair Blacklist Gaps");
     fireEvent.click(screen.getByLabelText(/I acknowledge this live action affects/i));
     expect(btn("Confirm").disabled).toBe(false);
-    view.rerender(<AdminActionExecutionProvider><AdminActionButton action={action} readinessChecks={blocked} /></AdminActionExecutionProvider>);
+    view.rerender(<ActionProvider><AdminActionButton action={action} readinessChecks={blocked} /></ActionProvider>);
     expect(await screen.findByText("Live execution blocked")).toBeTruthy();
     expect(btn("Confirm").disabled).toBe(true);
     clickBtn("Confirm");
     expect(fetchMock).not.toHaveBeenCalled();
     // V06-B02: unmounting the opening trigger blocks its dialog even when a sibling catalog control stays mounted
     view.rerender(
-      <AdminActionExecutionProvider>
+      <ActionProvider>
         <AdminActionButton key="rec" action={action} buttonLabel="Recommended repair" readinessChecks={ready} />
         <AdminActionButton key="cat" action={action} buttonLabel="Catalog repair" readinessChecks={ready} />
-      </AdminActionExecutionProvider>,
+      </ActionProvider>,
     );
     clickBtn("Cancel");
     clickBtn("Recommended repair");
     fireEvent.click(screen.getByLabelText(/I acknowledge this live action affects/i));
     expect(btn("Confirm").disabled).toBe(false);
     view.rerender(
-      <AdminActionExecutionProvider>
+      <ActionProvider>
         <AdminActionButton key="cat" action={action} buttonLabel="Catalog repair" readinessChecks={ready} />
-      </AdminActionExecutionProvider>,
+      </ActionProvider>,
     );
     expect(await screen.findByText("Live execution blocked")).toBeTruthy();
     expect(btn("Confirm").disabled).toBe(true);
@@ -286,12 +286,12 @@ describe("AdminActionButton", () => {
 
     installFetch();
     const createKey = () => "persistent-intent-key";
-    const view = render(<AdminActionExecutionProvider createIdempotencyKey={createKey}><AdminActionButton action={action} /></AdminActionExecutionProvider>);
+    const view = render(<ActionProvider createIdempotencyKey={createKey}><AdminActionButton action={action} /></ActionProvider>);
     openAndConfirm();
     await screen.findByText("Succeeded");
     fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
-    view.rerender(<AdminActionExecutionProvider createIdempotencyKey={createKey}><div>Another operator lane</div></AdminActionExecutionProvider>);
-    view.rerender(<AdminActionExecutionProvider createIdempotencyKey={createKey}><AdminActionButton action={action} /></AdminActionExecutionProvider>);
+    view.rerender(<ActionProvider createIdempotencyKey={createKey}><div>Another operator lane</div></ActionProvider>);
+    view.rerender(<ActionProvider createIdempotencyKey={createKey}><AdminActionButton action={action} /></ActionProvider>);
     clickBtn("Repair Blacklist Gaps");
     expect(await screen.findByText("Succeeded")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);

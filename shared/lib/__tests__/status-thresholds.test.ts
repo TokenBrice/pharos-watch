@@ -33,7 +33,7 @@ import {
 import { CRON_INTERVALS } from "../cron-jobs";
 import type { ActivePriceCoverageGap, PublicationSurfaceHealth } from "../../types/status";
 import {
-  parseTelegramDispatchCronMetadata,
+  parseTelegramDispatchCronMetadata as parseMetadata,
 } from "@shared/lib/status-metadata";
 
 it("keeps on-chain supply freshness at two Kinesis producer cycles", () => {
@@ -270,7 +270,7 @@ describe("price confidence tile severity", () => {
 
 describe("status-metadata", () => {
   it("preserves missing source ages and rejects unknown source states", () => {
-    const metadata = parseTelegramDispatchCronMetadata({
+    const metadata = parseMetadata({
       pendingRetryAfterSec: null,
       safetyAlertSourceState: "future-state",
       safetyAlertSourceAgeSeconds: null,
@@ -288,7 +288,7 @@ describe("status-metadata", () => {
   });
 
   it("coerces dispatch counts and preserves unavailable booleans", () => {
-    expect(parseTelegramDispatchCronMetadata({
+    expect(parseMetadata({
       subscribersNotified: "12",
       messagesSent: 10,
       pendingAttempted: "2",
@@ -310,7 +310,7 @@ describe("status-metadata", () => {
   });
 
   it("parses nested event counts independently and preserves unknown counts", () => {
-    expect(parseTelegramDispatchCronMetadata({
+    expect(parseMetadata({
       eventsDetected: { dews: "2", depeg: 1, depegTriggered: "3", depegResolved: 0,
         depegWorsening: "4", safety: 5, launch: "6", reserve: "7", suppressedMethodologyChanges: "bad" },
     })?.eventsDetected).toEqual({
@@ -320,26 +320,26 @@ describe("status-metadata", () => {
   });
 
   it("prefers the primary skip reason and uses the fallback for an empty primary", () => {
-    expect(parseTelegramDispatchCronMetadata({ skipped: "circuit-open", skippedReason: "missing-token" })?.skipped)
+    expect(parseMetadata({ skipped: "circuit-open", skippedReason: "missing-token" })?.skipped)
       .toBe("circuit-open");
-    expect(parseTelegramDispatchCronMetadata({ skipped: "", skippedReason: "missing-token" })?.skipped)
+    expect(parseMetadata({ skipped: "", skippedReason: "missing-token" })?.skipped)
       .toBe("missing-token");
   });
 
   it.each([null, []])("rejects non-record dispatch metadata %j", (value) => {
-    expect(parseTelegramDispatchCronMetadata(value)).toBeNull();
+    expect(parseMetadata(value)).toBeNull();
   });
 
   it("distinguishes malformed event containers from unavailable event counts", () => {
-    expect(parseTelegramDispatchCronMetadata({ eventsDetected: [] })?.eventsDetected).toBeNull();
-    expect(parseTelegramDispatchCronMetadata({ eventsDetected: {} })?.eventsDetected).toEqual({
+    expect(parseMetadata({ eventsDetected: [] })?.eventsDetected).toBeNull();
+    expect(parseMetadata({ eventsDetected: {} })?.eventsDetected).toEqual({
       dews: null, depeg: null, depegTriggered: null, depegResolved: null,
       depegWorsening: null, safety: null, launch: null, reserve: null, freeze: null, suppressedMethodologyChanges: null,
     });
   });
 
   it("parses row-backed source workload without reviving historical fresh or family counters", () => {
-    const metadata = parseTelegramDispatchCronMetadata({
+    const metadata = parseMetadata({
       authoritativePlanning: { sourceEventId: "source-17", sourceEventFamilies: ["dews", "depeg"], plannedTargetCount: "4" },
       freshCandidateChats: 9,
       freshSent: 0,
@@ -354,18 +354,18 @@ describe("status-metadata", () => {
   });
 
   it.each([undefined, null, -1, 0.5, "bad"])("keeps invalid planned target counts unavailable (%s)", (plannedTargetCount) => {
-    expect(parseTelegramDispatchCronMetadata({
+    expect(parseMetadata({
       authoritativePlanning: { sourceEventId: "source-17", sourceEventFamilies: ["dews"], plannedTargetCount },
     })?.authoritativePlanning?.plannedTargetCount).toBeNull();
   });
 
   it("preserves observed zero workload and rejects unknown family scope", () => {
-    expect(parseTelegramDispatchCronMetadata({
+    expect(parseMetadata({
       authoritativePlanning: { sourceEventId: "source-17", sourceEventFamilies: ["future-family"], plannedTargetCount: 0 },
     })?.authoritativePlanning).toEqual({
       sourceEventId: "source-17", sourceEventFamilies: null, plannedTargetCount: 0,
     });
-    expect(parseTelegramDispatchCronMetadata({})?.authoritativePlanning).toBeNull();
+    expect(parseMetadata({})?.authoritativePlanning).toBeNull();
   });
 
 });

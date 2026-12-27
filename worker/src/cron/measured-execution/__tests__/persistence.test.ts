@@ -14,7 +14,7 @@ import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, encodeCurveCryptoSwapGetDy } from 
 import {
   DEX_MEASURED_FRESHNESS_MAX_SEC,
   validateDexMeasuredExecutionProfile,
-  type DexMeasuredExecutionTarget,
+  type DexMeasuredExecutionTarget as MeasuredTarget,
 } from "@shared/types/measured-execution";
 import {
   isOperationalDexMeasuredFailure,
@@ -58,7 +58,7 @@ const iso = (s: string) => Date.parse(s) / 1000;
 const CLOSED_AT = iso("2026-11-14T01:00:00Z");
 const CLOSED_EUR = "eurc-circle";
 const CLOSED_CK = "coingecko+kraken";
-type Mark = NonNullable<DexMeasuredExecutionTarget["tokenIn"]["marketMark"]>;
+type Mark = NonNullable<MeasuredTarget["tokenIn"]["marketMark"]>;
 const closedMark = (source = CLOSED_CK, id = CLOSED_EUR, priceUsd = 1): Mark =>
   ({ stablecoinId: id, priceUsd, observedAtSec: CLOSED_AT - 60, source, observedAtMode: "upstream" });
 const closedAdmission = (now: number, xs: Array<[string, Mark]>) =>
@@ -67,14 +67,14 @@ const closedAdmission = (now: number, xs: Array<[string, Mark]>) =>
 type QuoteInput = Parameters<typeof publishDexMeasuredQuoteGeneration>[0];
 const readEvidence = (db: D1Database, clock: number, options?: Parameters<typeof loadLatestPublishedDexMeasuredQuoteEvidence>[3]) =>
   loadLatestPublishedDexMeasuredQuoteEvidence(db, clock, undefined, options);
-const entryFor = (evidence: Awaited<ReturnType<typeof readEvidence>>, target: DexMeasuredExecutionTarget) =>
+const entryFor = (evidence: Awaited<ReturnType<typeof readEvidence>>, target: MeasuredTarget) =>
   evidence?.byTargetId.get(target.targetId);
-const latestEntry = async (db: D1Database, target: DexMeasuredExecutionTarget) => entryFor(await loadEvidenceAt2010(db), target);
+const latestEntry = async (db: D1Database, target: MeasuredTarget) => entryFor(await loadEvidenceAt2010(db), target);
 const ethereumTarget = () => fixtureTarget("ethereum");
 const openEthereum = () => ({ ...databases.open(), target: ethereumTarget() });
-const publishTargets = (db: D1Database, targets: DexMeasuredExecutionTarget[], capturedAt = 1_000) =>
+const publishTargets = (db: D1Database, targets: MeasuredTarget[], capturedAt = 1_000) =>
   publishDexMeasuredTargetInventory({ db, targets, capturedAt });
-async function stageTargets(db: D1Database, targets: DexMeasuredExecutionTarget[], capturedAt = 1_000) {
+async function stageTargets(db: D1Database, targets: MeasuredTarget[], capturedAt = 1_000) {
   const { generationId } = await publishTargets(db, targets, capturedAt);
   return { generationId, targets, publishedAt: capturedAt };
 }
@@ -82,22 +82,22 @@ async function stageEthereum(capturedAt = 1_000) {
   const fixture = openEthereum();
   return { ...fixture, inventory: await stageTargets(fixture.db, [fixture.target], capturedAt) };
 }
-const fail = (target: DexMeasuredExecutionTarget, failureReason = "pool-revert", rawPayload?: unknown) =>
+const fail = (target: MeasuredTarget, failureReason = "pool-revert", rawPayload?: unknown) =>
   ({ target, status: "failed" as const, failureReason, ...(rawPayload === undefined ? {} : { rawPayload }) });
-const profileRow = (target: DexMeasuredExecutionTarget, inventoryId: string, generationId: string, quotedAt: number) =>
+const profileRow = (target: MeasuredTarget, inventoryId: string, generationId: string, quotedAt: number) =>
   ({ target, profile: fixtureProfile(target, quoteIdentity(inventoryId, generationId, quotedAt)) });
 const measured = (...args: Parameters<typeof profileRow>) => ({ ...profileRow(...args), status: "measured" as const });
-const latestMeasured = (target: DexMeasuredExecutionTarget) =>
+const latestMeasured = (target: MeasuredTarget) =>
   ({ status: "measured" as const, failureReason: null, profile: fixtureProfile(target, quoteIdentity("target-generation-latest", latestQuoteId, 2_000)) });
-const lastKnownGood = (target: DexMeasuredExecutionTarget) => [{ target, profile: lkgProfile(target) }];
-const failureDb = (target: DexMeasuredExecutionTarget, reason: string, historical: Parameters<typeof evidenceDb>[0]["historical"]) =>
+const lastKnownGood = (target: MeasuredTarget) => [{ target, profile: lkgProfile(target) }];
+const failureDb = (target: MeasuredTarget, reason: string, historical: Parameters<typeof evidenceDb>[0]["historical"]) =>
   evidenceDb({ target, latest: failedQuote(reason), historical }).db;
 const priorRevert = () => { const target = ethereumTarget(); return { ...evidenceDb({ target, latest: failedQuote("pool-revert") }), target }; };
-const targetCoins = (...targets: DexMeasuredExecutionTarget[]) => new Map(targets.map((target) => [target.targetId, target.stablecoinId]));
+const targetCoins = (...targets: MeasuredTarget[]) => new Map(targets.map((target) => [target.targetId, target.stablecoinId]));
 const targetBatch = (prefix: string, length: number) => Array.from({ length }, (_, index) => fixtureTarget(`${prefix}-${index}`));
 const publishQuotes = (db: D1Database, generationId: string, targetGeneration: QuoteInput["targetGeneration"], quotedAt: number, outcomes: QuoteInput["outcomes"]) =>
   publishDexMeasuredQuoteGeneration({ db, generationId, targetGeneration, quotedAt, outcomes });
-const emptyProof = (target: DexMeasuredExecutionTarget, sourceQuoteGenerationId: string, fill = "22", observedAtSec = 1_700, blockNumber = 12, sqrtPriceX96 = "1") => ({
+const emptyProof = (target: MeasuredTarget, sourceQuoteGenerationId: string, fill = "22", observedAtSec = 1_700, blockNumber = 12, sqrtPriceX96 = "1") => ({
   adapterProfileId: target.adapterProfileId, targetId: target.targetId,
   emptyPoolObservation: { observedAtSec, sourceQuoteGenerationId, blockNumber, poolId: `0x${fill.repeat(32)}`, liquidity: "0", sqrtPriceX96 },
   reprobeEligibleAtSec: observedAtSec + DEX_MEASURED_EMPTY_POOL_REPROBE_SEC, reused: false,
@@ -419,7 +419,7 @@ describe("measured execution durable publication", () => {
 
   async function expectRejectedOutcome(
     db: D1Database,
-    target: DexMeasuredExecutionTarget,
+    target: MeasuredTarget,
     outcome: QuoteInput["outcomes"][number],
     error: string,
   ) {
@@ -681,7 +681,7 @@ describe("closed-session valuation", () => {
   it("admits Friday close & retains historical revert", async () => {
     const { db } = databases.open();
     const t = (c: string) => iso(`2026-11-13T${c}Z`), shut = t("22:16:00");
-    const stage = async (x: DexMeasuredExecutionTarget, qs: Array<[string, number, string?]>) => {
+    const stage = async (x: MeasuredTarget, qs: Array<[string, number, string?]>) => {
       const inv = await stageTargets(db, [x], x.capturedAt);
       for (const [id, quotedAt, reason] of qs) {
         const outcome = reason ? fail(x, reason) : measured(x, inv.generationId, id, quotedAt);

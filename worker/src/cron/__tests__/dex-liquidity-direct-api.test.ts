@@ -16,7 +16,7 @@ import {
 } from "./dex-liquidity-direct-api.test-support";
 import { RAYDIUM_CAPTURES as recorded, SOLANA_TRX, SOLANA_USDC } from "../dex-liquidity/__tests__/fixtures/pool-value-captures";
 import { acknowledgeDexSourcePagination } from "../dex-liquidity/source-pagination-state";
-import { buildAuthoritativeStagedPoolConfirmationIndex } from "../dex-liquidity/orchestrator-phases/authoritative";
+import { buildAuthoritativeStagedPoolConfirmationIndex as buildPoolIndex } from "../dex-liquidity/orchestrator-phases/authoritative";
 import { buildDexDirectApiFetchers, runDirectApiFetchPhase } from "../dex-liquidity/orchestrator-phases/direct-api";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 
@@ -239,7 +239,7 @@ describe("fetchRaydiumPools", () => {
         [{ name: "Raydium", circuitKey: "raydium", normalizedProtocol: "raydium", supportedChains: ["solana"], censusScope: "exhaustive", result }],
         { chainAddressToId: new Map(), symbolToChainScopedIds: new Map(), contractMetaByChainAddress: new Map() },
       );
-      const index = buildAuthoritativeStagedPoolConfirmationIndex(phase.results);
+      const index = buildPoolIndex(phase.results);
       expect(index.enforcedChainsByProtocol.get("raydium")?.has("solana") ?? false).toBe(hasIdentity);
       expect(index.confirmedExactKeysByProtocol.get("raydium")?.has("solana:brokenPool") ?? false).toBe(hasIdentity);
     },
@@ -290,7 +290,7 @@ describe("direct API pool value", () => {
     });
     const read = async () => {
       const phase = await runDirectApiFetchPhase(db, raydium, lookups);
-      const index = buildAuthoritativeStagedPoolConfirmationIndex(phase.results);
+      const index = buildPoolIndex(phase.results);
       return {
         failed: phase.failedSources,
         tvl: phase.pools.map((pool) => Math.round(pool.tvlUsd)),
@@ -386,7 +386,7 @@ describe("fetchOrcaPools", () => {
       [{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result }],
       { chainAddressToId: new Map(), symbolToChainScopedIds: new Map(), contractMetaByChainAddress: new Map() },
     );
-    const index = buildAuthoritativeStagedPoolConfirmationIndex(phase.results);
+    const index = buildPoolIndex(phase.results);
     expect([result.pagination?.state, result.pendingPaginationUpdates?.length, index.enforcedChainsByProtocol.get("orca")?.has("solana") ?? false, index.confirmedExactKeysByProtocol.get("orca")?.has("solana:brokenPool") ?? false])
       .toEqual([hasIdentity ? "complete" : "partial", hasIdentity ? 1 : 0, hasIdentity, hasIdentity]);
   });
@@ -407,7 +407,7 @@ describe("fetchOrcaPools", () => {
     mockFetch = createFetchMock([orcaRoute(null, [{ body: orcaResponse([makeOrcaPool("pool1")], "cursor123") }]), orcaRoute("cursor123", [{ body: orcaResponse([makeOrcaPool("pool2")]) }])], { requireMatch: true, strictUrl: true });
     const pools = await fetchOrcaPools();
     expect([pools.pools.length, pools.censusScope, mockFetch.mock.calls.length]).toEqual([2, "exhaustive", 2]);
-    expect(buildAuthoritativeStagedPoolConfirmationIndex([{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result: pools, authoritativeExactPoolKeys: new Set(["solana:pool1", "solana:pool2"]) }]).enforcedChainsByProtocol.get("orca")).toEqual(new Set(["solana"]));
+    expect(buildPoolIndex([{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result: pools, authoritativeExactPoolKeys: new Set(["solana:pool1", "solana:pool2"]) }]).enforcedChainsByProtocol.get("orca")).toEqual(new Set(["solana"]));
     const secondCallUrl = mockFetch.mock.calls[1][0] as string;
     for (const part of ["next=cursor123", "sortBy=tvl", "sortDirection=desc", "minTvl=10000"]) expect(secondCallUrl).toContain(part);
   });
@@ -418,7 +418,7 @@ describe("fetchOrcaPools", () => {
     const { db, sqlite } = fixtures.open(), result = await fetchOrcaPools(undefined, db);
     expect([result.pools.length, result.censusScope]).toEqual([200, "bounded-sample"]);
     expect(result.pagination).toMatchObject({ state: "partial", cycleCompleted: false });
-    expect(buildAuthoritativeStagedPoolConfirmationIndex([{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result, authoritativeExactPoolKeys: new Set(result.physicalPoolCensus?.exactPoolKeys ?? []) }]).enforcedChainsByProtocol.has("orca")).toBe(false);
+    expect(buildPoolIndex([{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result, authoritativeExactPoolKeys: new Set(result.physicalPoolCensus?.exactPoolKeys ?? []) }]).enforcedChainsByProtocol.has("orca")).toBe(false);
     await acknowledgeDexSourcePagination(db, result.pendingPaginationUpdates ?? []);
     const persisted = sqlite.prepare("SELECT cursor, completed_at FROM dex_source_pagination_state WHERE source_key = 'orca:solana'").get() as { cursor: string | null; completed_at: number | null } | undefined;
     expect(persisted?.completed_at ?? null).toBeNull();
@@ -432,7 +432,7 @@ describe("fetchOrcaPools", () => {
     expect(String(mockFetch.mock.calls[1][0])).toContain("minTvl=10000");
     expect(result.pools.map((p) => p.poolAddress)).toEqual(["head", "stored-tail"]);
     expect(result.pagination).toMatchObject({ state: "partial", headRefreshed: true, cycleCompleted: true });
-    expect(buildAuthoritativeStagedPoolConfirmationIndex([{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result, authoritativeExactPoolKeys: new Set(["solana:head", "solana:stored-tail"]) }]).enforcedChainsByProtocol.has("orca")).toBe(false);
+    expect(buildPoolIndex([{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result, authoritativeExactPoolKeys: new Set(["solana:head", "solana:stored-tail"]) }]).enforcedChainsByProtocol.has("orca")).toBe(false);
     expect(state.cursor).toBe("stored-cursor");
     await acknowledgeDexSourcePagination(db, result.pendingPaginationUpdates ?? []);
     expect(state.cursor).toBeNull();

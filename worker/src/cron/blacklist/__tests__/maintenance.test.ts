@@ -2,7 +2,7 @@ import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-sup
 import { afterEach, describe, expect, it } from "vitest";
 import { buildBlacklistAmountRepairQueueUpdate, refreshBlacklistAmountRepairQueue } from "../../../lib/blacklist/amount-repair-queue";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
-import { makePendingBlacklistRow } from "./balance.test-support";
+import { makePendingBlacklistRow as pendingRow } from "./balance.test-support";
 import { insertBlacklistRows } from "../persistence";
 
 const fixtures = setupSqliteFixtures(afterEach);
@@ -11,9 +11,9 @@ describe("blacklist amount repair queue", () => {
   it("backs off initial enqueue after an ingestion attempt while untouched pending rows stay due", async () => {
     const { db, sqlite } = fixtures.open();
     await insertBlacklistRows(db, [
-      makePendingBlacklistRow({ id: "deferred" }),
-      makePendingBlacklistRow({ id: "failed", amount_status: "provider_failed", amount_attempt_count: 1, amount_last_attempted_at: 1000 }),
-      makePendingBlacklistRow({ id: "old-failure", amount_status: "provider_failed", amount_attempt_count: 1, amount_last_attempted_at: 500 }),
+      pendingRow({ id: "deferred" }),
+      pendingRow({ id: "failed", amount_status: "provider_failed", amount_attempt_count: 1, amount_last_attempted_at: 1000 }),
+      pendingRow({ id: "old-failure", amount_status: "provider_failed", amount_attempt_count: 1, amount_last_attempted_at: 500 }),
     ]);
 
     await refreshBlacklistAmountRepairQueue(db, 1000);
@@ -35,11 +35,11 @@ describe("blacklist amount repair queue", () => {
   it("enqueues legacy EVM proof reviews without reopening gap status or terminal queue attempts", async () => {
     const { db, sqlite } = fixtures.open();
     await insertBlacklistRows(db, [
-      makePendingBlacklistRow({ id: "legacy", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unproven" }),
-      makePendingBlacklistRow({ id: "suppressed", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unproven" }),
-      makePendingBlacklistRow({ id: "other", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unreconciled" }),
-      makePendingBlacklistRow({ id: "destroy", event_type: "destroy", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unproven" }),
-      makePendingBlacklistRow({ id: "tron", chain_id: "tron", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unproven" }),
+      pendingRow({ id: "legacy", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unproven" }),
+      pendingRow({ id: "suppressed", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unproven" }),
+      pendingRow({ id: "other", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unreconciled" }),
+      pendingRow({ id: "destroy", event_type: "destroy", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unproven" }),
+      pendingRow({ id: "tron", chain_id: "tron", amount_status: "permanently_unavailable", amount_last_error_class: "event_time_unproven" }),
     ]);
     sqlite.prepare("UPDATE blacklist_events SET suppression_reason = 'operator-suppressed' WHERE id = 'suppressed'").run();
     await refreshBlacklistAmountRepairQueue(db, 1000);
@@ -57,27 +57,27 @@ describe("blacklist amount repair queue", () => {
   it("enqueues eligible EVM and Tron events and legacy zeros while excluding resolved amounts and Tron releases", async () => {
     const { db, sqlite } = fixtures.open();
     await insertBlacklistRows(db, [
-      makePendingBlacklistRow({ id: "pending", amount_status: "recoverable_pending" }),
-      makePendingBlacklistRow({ id: "failed", amount_status: "provider_failed" }),
-      makePendingBlacklistRow({ id: "ambiguous", amount_status: "ambiguous" }),
-      makePendingBlacklistRow({ id: "destroy", event_type: "destroy", amount_status: "recoverable_pending" }),
-      makePendingBlacklistRow({ id: "evm-release", event_type: "unblacklist", amount_status: "recoverable_pending" }),
-      makePendingBlacklistRow({ id: "tron", chain_id: "tron", amount_status: "recoverable_pending" }),
-      makePendingBlacklistRow({
+      pendingRow({ id: "pending", amount_status: "recoverable_pending" }),
+      pendingRow({ id: "failed", amount_status: "provider_failed" }),
+      pendingRow({ id: "ambiguous", amount_status: "ambiguous" }),
+      pendingRow({ id: "destroy", event_type: "destroy", amount_status: "recoverable_pending" }),
+      pendingRow({ id: "evm-release", event_type: "unblacklist", amount_status: "recoverable_pending" }),
+      pendingRow({ id: "tron", chain_id: "tron", amount_status: "recoverable_pending" }),
+      pendingRow({
         id: "tron-release-terminal",
         chain_id: "tron",
         event_type: "unblacklist",
         amount_status: "permanently_unavailable",
         amount_last_error_class: "tron_release_amount_not_tracked",
       }),
-      makePendingBlacklistRow({
+      pendingRow({
         id: "tron-release-legacy-pending",
         chain_id: "tron",
         event_type: "unblacklist",
         amount_status: "recoverable_pending",
       }),
-      makePendingBlacklistRow({ id: "resolved", amount_native: 10, amount_source: "derived", amount_status: "resolved" }),
-      makePendingBlacklistRow({ id: "legacy-zero", amount_native: 0, amount_source: "derived", amount_status: "resolved" }),
+      pendingRow({ id: "resolved", amount_native: 10, amount_source: "derived", amount_status: "resolved" }),
+      pendingRow({ id: "legacy-zero", amount_native: 0, amount_source: "derived", amount_status: "resolved" }),
     ]);
     await refreshBlacklistAmountRepairQueue(db, 1000);
     expect(sqlite.prepare("SELECT event_id, priority, reason FROM blacklist_amount_repair_queue ORDER BY event_id").all()).toEqual([
@@ -93,7 +93,7 @@ describe("blacklist amount repair queue", () => {
 
   it("stores saturated retries and terminal completion", async () => {
     const { db, sqlite } = fixtures.open();
-    await insertBlacklistRows(db, [makePendingBlacklistRow({ id: "retry", amount_status: "provider_failed" })]);
+    await insertBlacklistRows(db, [pendingRow({ id: "retry", amount_status: "provider_failed" })]);
     await refreshBlacklistAmountRepairQueue(db, 1000);
     for (const priorAttempts of [6, 100]) {
       await buildBlacklistAmountRepairQueueUpdate(db, {
@@ -115,11 +115,11 @@ describe("blacklist amount repair queue", () => {
   it("backfill migration 0322 terminalizes only unsuppressed amountless Tron releases and closes their queue rows", async () => {
     const { db, sqlite } = fixtures.open();
     await insertBlacklistRows(db, [
-      makePendingBlacklistRow({ id: "tron-release-pending", chain_id: "tron", chain_name: "Tron", event_type: "unblacklist", amount_status: "recoverable_pending" }),
-      makePendingBlacklistRow({ id: "tron-release-failed", chain_id: "tron", chain_name: "Tron", event_type: "unblacklist", amount_status: "provider_failed" }),
-      makePendingBlacklistRow({ id: "tron-release-suppressed", chain_id: "tron", chain_name: "Tron", event_type: "unblacklist", amount_status: "recoverable_pending", suppression_reason: "duplicate_log_identity" }),
-      makePendingBlacklistRow({ id: "tron-freeze-pending", chain_id: "tron", chain_name: "Tron", event_type: "blacklist", amount_status: "recoverable_pending" }),
-      makePendingBlacklistRow({ id: "evm-release-pending", chain_id: "ethereum", chain_name: "Ethereum", event_type: "unblacklist", amount_status: "recoverable_pending" }),
+      pendingRow({ id: "tron-release-pending", chain_id: "tron", chain_name: "Tron", event_type: "unblacklist", amount_status: "recoverable_pending" }),
+      pendingRow({ id: "tron-release-failed", chain_id: "tron", chain_name: "Tron", event_type: "unblacklist", amount_status: "provider_failed" }),
+      pendingRow({ id: "tron-release-suppressed", chain_id: "tron", chain_name: "Tron", event_type: "unblacklist", amount_status: "recoverable_pending", suppression_reason: "duplicate_log_identity" }),
+      pendingRow({ id: "tron-freeze-pending", chain_id: "tron", chain_name: "Tron", event_type: "blacklist", amount_status: "recoverable_pending" }),
+      pendingRow({ id: "evm-release-pending", chain_id: "ethereum", chain_name: "Ethereum", event_type: "unblacklist", amount_status: "recoverable_pending" }),
     ]);
     sqlite.exec(`
       INSERT INTO blacklist_amount_repair_queue (event_id, status, priority, reason, attempt_count, available_at, claim_token, lease_expires_at, created_at, updated_at) VALUES

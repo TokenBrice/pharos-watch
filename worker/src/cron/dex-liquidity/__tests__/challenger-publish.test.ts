@@ -4,7 +4,7 @@ import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 import { matchRows, mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
-import { buildStoredChallengerPoolsJson, publishDexPriceChallengerSnapshots, selectDexPriceChallengerRowsFromPools } from "../challenger-publish";
+import { buildStoredChallengerPoolsJson, publishDexPriceChallengerSnapshots as publishSnapshots, selectDexPriceChallengerRowsFromPools as selectRows } from "../challenger-publish";
 import { loadPublishedDexPoolChallengers } from "../../../lib/dex-liquidity-challengers/load";
 import { CHALLENGER_LINEAGE_PRICE } from "../../../lib/dex-liquidity-challengers/types";
 import { buildStoredTopPoolsJson } from "../persistence";
@@ -12,7 +12,7 @@ import { loadDexPoolChallengers } from "../../../lib/depeg-helpers";
 import { normalizeTopPools } from "../../../lib/dex-liquidity-response";
 import { POOL_CHALLENGE_MIN_TVL } from "../../../lib/price-depeg-voting-policy";
 import { filterRetainedPools } from "../scoring-helpers";
-import { seedPublishedDexGeneration } from "./scoring-test-support";
+import { seedPublishedDexGeneration as seedGeneration } from "./scoring-test-support";
 import { scorePoolGraph } from "./scoring-test-builders";
 import { CURVE_NAV_SPOT_QUOTE_POLICY, type PoolEntry } from "../types";
 import { makeClockedCurveNavPool } from "./fixtures/curve-stableswap-ng-fixtures";
@@ -41,7 +41,7 @@ const challengerPools = (count: number): PoolEntry[] => Array.from({ length: cou
 }));
 const challengerCounterparty = (source: string, priceUsd: number, observedAtSec = SNAPSHOT - 60) => ({ stablecoinId: "usdc-circle", source, priceUsd, observedAtSec });
 const lineagePoolId = (i: number) => `ethereum:0x${String(i + 1).repeat(40)}`;
-const setChallengerFallback = (sqlite: ReturnType<typeof seedPublishedDexGeneration>["sqlite"], topPools: string, challengerJson: string | null = null) => {
+const setChallengerFallback = (sqlite: ReturnType<typeof seedGeneration>["sqlite"], topPools: string, challengerJson: string | null = null) => {
   sqlite.prepare("UPDATE dex_liquidity SET top_pools_json = ?, challenger_pools_json = ? WHERE stablecoin_id = ?").run(topPools, challengerJson, COIN);
   sqlite.prepare("UPDATE dex_price_challenger_heads_v2 SET source_coverage_complete = 0 WHERE stablecoin_id = ?").run(COIN);
 };
@@ -49,17 +49,17 @@ const setChallengerFallback = (sqlite: ReturnType<typeof seedPublishedDexGenerat
 describe("challenger publish", () => {
   it("bounds cross-source quote support before admission, dedupe, ranking and storage", () => {
     const crossSource = {...challengerPools(1)[0]!, tvlUsd: 1_000_000, priceEvidenceTvlUsd: 10_000, priceSource: "cg_onchain" as const };
-    expect(selectDexPriceChallengerRowsFromPools(COIN, [crossSource], 20_000, SNAPSHOT)).toEqual([]);
-    expect(selectDexPriceChallengerRowsFromPools(COIN, [crossSource], 5_000, SNAPSHOT)).toEqual([
+    expect(selectRows(COIN, [crossSource], 20_000, SNAPSHOT)).toEqual([]);
+    expect(selectRows(COIN, [crossSource], 5_000, SNAPSHOT)).toEqual([
       expect.objectContaining({ sourceFamily: "cg_onchain", tvlUsd: 10_000, priceObservedAt: SNAPSHOT - 60 }),
     ]);
     const sameSource = { ...crossSource, tvlUsd: 30_000, priceEvidenceTvlUsd: undefined, priceSource: undefined };
-    expect(selectDexPriceChallengerRowsFromPools(COIN, [crossSource, sameSource], 5_000, SNAPSHOT)).toEqual([expect.objectContaining({ sourceFamily: "dl", tvlUsd: 30_000 })]);
+    expect(selectRows(COIN, [crossSource, sameSource], 5_000, SNAPSHOT)).toEqual([expect.objectContaining({ sourceFamily: "dl", tvlUsd: 30_000 })]);
   });
 
   it("excludes blocked dead DEX pools from challenger selection", () => {
     const base = { ...challengerPools(1)[0]!, symbol: "USR-USDC", poolType: "generic" as const, priceObservedAt: undefined };
-    const rows = selectDexPriceChallengerRowsFromPools("usr-resolv", [
+    const rows = selectRows("usr-resolv", [
       { ...base, poolId: "ethereum:bunni-1", project: "bunni-ethereum", tvlUsd: 1_451_774, source: "gecko_terminal", price: 0.9993 },
       { ...base, poolId: "ethereum:curve-1", project: "curve", tvlUsd: 64_711, poolType: "curve-stableswap", source: "dl", price: 0.1152 },
     ], 20_000);
@@ -70,7 +70,7 @@ describe("challenger publish", () => {
     const mk = (poolId: string, project: string, tvlUsd: number, price: number): PoolEntry => ({
       ...challengerPools(1)[0]!, poolId, project, chain: "MegaETH", tvlUsd, symbol: "USDm-pair", poolType: "generic", source: "gecko_terminal", price, priceObservedAt: undefined,
     });
-    const rows = selectDexPriceChallengerRowsFromPools("usdm-mega", [
+    const rows = selectRows("usdm-mega", [
       mk("megaeth:kumbaya-btc", "kumbaya", 2_737_890, 0.99911), mk("megaeth:kumbaya-mega", "kumbaya", 665_442, 1.00165),
       mk("megaeth:kumbaya-stcusd", "kumbaya", 431_793, 1.00091), mk("megaeth:kumbaya-usdt0", "kumbaya", 194_442, 1.0013),
       mk("megaeth:prism-usdt0", "prism-megaeth", 173_064, 1.0013),
@@ -83,13 +83,13 @@ describe("challenger publish", () => {
     const pools = challengerPools(55).map((p, i): PoolEntry => ({
       ...p, project: `protocol-${String(i).padStart(2, "0")}`, tvlUsd: 1_000_000 - i * 1_000, poolType: "generic", source: "gecko_terminal", price: 1, priceObservedAt: undefined,
     }));
-    const rows = selectDexPriceChallengerRowsFromPools("test-coin", pools, 100_000);
+    const rows = selectRows("test-coin", pools, 100_000);
     expect(rows).toHaveLength(50);
     expect(rows.map((r) => r.protocol)).toEqual(Array.from({ length: 50 }, (_, i) => `protocol-${String(i).padStart(2, "0")}`));
   });
 
   it("packs independent representatives first and retains alternate receipts in both wire formats", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     const coin = "usg-tangent";
     const [first, duplicate, independent, legacy] = challengerPools(4).map((pool, index): PoolEntry => ({
       ...pool,
@@ -103,8 +103,8 @@ describe("challenger publish", () => {
     const pools = [duplicate!, independent!, first!, legacy!];
     const expected = pools.map(({ poolId }) => poolId).sort();
     try {
-      expect(selectDexPriceChallengerRowsFromPools(coin, [duplicate!, first!], 20_000, SNAPSHOT).map((row) => row.poolId)).toEqual([first!.poolId, duplicate!.poolId]);
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, pools, SNAPSHOT, coin));
+      expect(selectRows(coin, [duplicate!, first!], 20_000, SNAPSHOT).map((row) => row.poolId)).toEqual([first!.poolId, duplicate!.poolId]);
+      await publishSnapshots(db, publicationInput(generationId, pools, SNAPSHOT, coin));
       expect((await loadedPools(db, coin))?.sort()).toEqual(expected);
       const stored = JSON.parse(buildStoredChallengerPoolsJson(coin, pools, 20_000, SNAPSHOT)!);
       expect(stored.map((row: { poolId: string }) => row.poolId).sort()).toEqual(expected);
@@ -115,9 +115,9 @@ describe("challenger publish", () => {
   });
 
   it("stores NULL and omits both lineage keys when a pool has no proven counterparty", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId));
+      await publishSnapshots(db, publicationInput(generationId));
       expect(sqlite.prepare("SELECT price_lineage_json FROM dex_price_challenger_payloads_v2").get()).toEqual({ price_lineage_json: null });
       const [row] = (await loadDexPoolChallengers(db, 20_000, 1_000, SNAPSHOT + 100)).get(COIN)!;
       expect(row).not.toHaveProperty("pricePoolKeys");
@@ -126,14 +126,14 @@ describe("challenger publish", () => {
   });
 
   it("exposes a complete $6M receipt only to lineage-aware readers and excludes incomplete evidence", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     const pools = ["bitstamp+coingecko", "bitstamp+kraken"].map((source, index): PoolEntry => ({
       ...challengerPools(1)[0]!, chain: "ethereum", poolId: lineagePoolId(index),
       project: "uniswap-v3", price: 0.98, source: "direct_api", tvlUsd: 6_000_000,
       priceCounterparty: challengerCounterparty(source, 0.98),
     }));
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, pools));
+      await publishSnapshots(db, publicationInput(generationId, pools));
       expect(await loadedPools(db)).toEqual([pools[1]!.poolId]);
       expect(sqlite.prepare("SELECT typeof(price_usd) AS price_type FROM dex_price_challenger_payloads_v2").all()).toEqual([expect.objectContaining({ price_type: "text" })]);
       const topPools = buildStoredTopPoolsJson(COIN, pools, SNAPSHOT);
@@ -148,7 +148,7 @@ describe("challenger publish", () => {
   });
 
   it("admits independent quotes before packing when an expired conversion overlaps both", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     const pools = ["kraken", "binance", "kraken+binance"].map((source, index): PoolEntry => {
       const at = SNAPSHOT - (index === 2 ? 90 * 60 : 12);
       return {
@@ -160,7 +160,7 @@ describe("challenger publish", () => {
     });
     try {
       const expected = pools.slice(0, 2).map(({ poolId }) => poolId);
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, pools));
+      await publishSnapshots(db, publicationInput(generationId, pools));
       expect(await loadedPools(db)).toEqual(expected);
       const topPools = buildStoredTopPoolsJson(COIN, pools, SNAPSHOT);
       setChallengerFallback(sqlite, topPools);
@@ -170,10 +170,10 @@ describe("challenger publish", () => {
   });
 
   it("uses bounded quote support under an incomplete head while retaining displayed inventory", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     const pool = { ...challengerPools(1)[0]!, tvlUsd: 6_000_000, price: 0.92 };
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, []));
+      await publishSnapshots(db, publicationInput(generationId, []));
       for (const support of [60_000, 200_000]) {
         const topPools = buildStoredTopPoolsJson(COIN, [{ ...pool, priceEvidenceTvlUsd: support }], SNAPSHOT);
         setChallengerFallback(sqlite, topPools);
@@ -187,12 +187,12 @@ describe("challenger publish", () => {
 
   it.each(["current", "pre-migration", "old writer", "invalid receipt", "empty envelope"] as const)(
     "round-trips the price-forming pool and conversion venue through %s storage", async (mode) => {
-      const { db, sqlite, generationId } = seedPublishedDexGeneration();
+      const { db, sqlite, generationId } = seedGeneration();
       try {
         if (mode === "pre-migration") sqlite.exec("ALTER TABLE dex_price_challenger_payloads_v2 DROP COLUMN price_lineage_json");
         const pool: PoolEntry = {...challengerPools(1)[0]!, poolId: lineagePoolId(0), source: "direct_api", priceCounterparty: challengerCounterparty("bitstamp", 1) };
         const independentCoin = "eurc-circle";
-        await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, [pool], SNAPSHOT, independentCoin));
+        await publishSnapshots(db, publicationInput(generationId, [pool], SNAPSHOT, independentCoin));
         if (mode === "old writer") sqlite.exec("UPDATE dex_price_challenger_payloads_v2 SET price_lineage_json = NULL, price_usd = 1");
         if (mode === "invalid receipt") sqlite.exec("UPDATE dex_price_challenger_payloads_v2 SET price_lineage_json = 'garbage'");
         if (mode === "empty envelope") sqlite.exec("UPDATE dex_price_challenger_payloads_v2 SET price_lineage_json = '{}'");
@@ -204,28 +204,28 @@ describe("challenger publish", () => {
   );
 
   it("stores the actual cross-source support and original quote clock, not retained inventory value", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     const cross = [{ ...challengerPools(1)[0]!, tvlUsd: 1_000_000, priceEvidenceTvlUsd: 10_000, priceSource: "cg_onchain" as const }];
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, cross));
+      await publishSnapshots(db, publicationInput(generationId, cross));
       expect(await loadedPools(db)).toEqual([]);
-      await publishDexPriceChallengerSnapshots(db, { ...publicationInput(generationId, cross), minPoolTvlUsd: 5_000 });
+      await publishSnapshots(db, { ...publicationInput(generationId, cross), minPoolTvlUsd: 5_000 });
       const loaded = await loadPublishedDexPoolChallengers(db, 5_000, 1_000, SNAPSHOT + 100);
       expect(loaded.challengersByStablecoin.get(COIN)).toEqual([expect.objectContaining({ sourceFamily: "cg_onchain", tvlUsd: 10_000, priceObservedAt: SNAPSHOT - 60 })]);
     } finally { sqlite.close(); }
   });
 
   it("publishes exact shrinking and empty replacements at an unchanged source clock", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, challengerPools(3)));
+      await publishSnapshots(db, publicationInput(generationId, challengerPools(3)));
       expect(await loadedPools(db)).toEqual(["pool-00", "pool-01", "pool-02"]);
       const first = sqlite.prepare("SELECT publication_id FROM dex_price_challenger_heads_v2 WHERE stablecoin_id = ?").get(COIN);
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId));
+      await publishSnapshots(db, publicationInput(generationId));
       expect(await loadedPools(db)).toEqual(["pool-00"]);
       const second = sqlite.prepare("SELECT publication_id FROM dex_price_challenger_heads_v2 WHERE stablecoin_id = ?").get(COIN);
       expect(Number(second?.publication_id)).toBeGreaterThan(Number(first?.publication_id));
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, []));
+      await publishSnapshots(db, publicationInput(generationId, []));
       expect(await loadedPools(db)).toEqual([]);
       expect(sqlite.prepare("SELECT has_rows FROM dex_price_challenger_heads_v2 WHERE stablecoin_id = ?").get(COIN)).toEqual({ has_rows: 0 });
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_challenger_payloads_v2").get()).toEqual({ count: 0 });
@@ -233,11 +233,11 @@ describe("challenger publish", () => {
   });
 
   it("publishes the complete active inventory, bounded payloads and authoritative empty members", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     const pools = challengerPools(60);
     const input = { ...publicationInput(generationId, pools), consumeRetainedPools: true };
     try {
-      const result = await publishDexPriceChallengerSnapshots(db, input);
+      const result = await publishSnapshots(db, input);
       expect(result).toEqual({ publishedStablecoins: ACTIVE_STABLECOINS.length, skippedStablecoins: 0 });
       expect(await loadedPools(db)).toHaveLength(50);
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_challenger_heads_v2 WHERE has_rows = 0").get()).toEqual({ count: ACTIVE_STABLECOINS.length - 1 });
@@ -247,70 +247,70 @@ describe("challenger publish", () => {
   });
 
   it("keeps interrupted and failed later staging private", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     const bulk = { ...publicationInput(generationId), retainedPoolsByStablecoin: new Map(ACTIVE_STABLECOINS.slice(0, 8).map((c) => [c.id, challengerPools(60)])) };
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId));
+      await publishSnapshots(db, publicationInput(generationId));
       const controller = new AbortController();
       let n = 0, b = 0;
       const interrupted = { ...db, batch: async <T>(s: D1PreparedStatement[]) => { const r = await db.batch<T>(s); if (++n === 1) controller.abort(new Error("interrupted staging")); return r; } };
-      await expect(publishDexPriceChallengerSnapshots(interrupted, bulk, controller.signal)).rejects.toThrow("interrupted staging");
+      await expect(publishSnapshots(interrupted, bulk, controller.signal)).rejects.toThrow("interrupted staging");
       expect(await loadedPools(db)).toEqual(["pool-00"]);
       const failed = { ...db, batch: async <T>(s: D1PreparedStatement[]) => { if (++b === 2) throw new Error("later payload failed"); return db.batch<T>(s); } };
-      await expect(publishDexPriceChallengerSnapshots(failed, bulk)).rejects.toThrow("later payload failed");
+      await expect(publishSnapshots(failed, bulk)).rejects.toThrow("later payload failed");
       expect(await loadedPools(db)).toEqual(["pool-00"]);
     } finally { sqlite.close(); }
   });
 
   it.each([false, true])("rejects interleaved same-clock losers without exposing a payload union (empty winner: %s)", async (emptyWinner) => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId));
+      await publishSnapshots(db, publicationInput(generationId));
       let interposed = false;
       const racing = { ...db, batch: async <T>(s: D1PreparedStatement[]) => {
         const r = await db.batch<T>(s);
-        if (!interposed) { interposed = true; expect(await loadedPools(db)).toEqual(["pool-00"]); await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, emptyWinner ? [] : [{ ...challengerPools(1)[0]!, poolId: "winner" }])); }
+        if (!interposed) { interposed = true; expect(await loadedPools(db)).toEqual(["pool-00"]); await publishSnapshots(db, publicationInput(generationId, emptyWinner ? [] : [{ ...challengerPools(1)[0]!, poolId: "winner" }])); }
         return r;
       } };
-      expect(await publishDexPriceChallengerSnapshots(racing, publicationInput(generationId, [{ ...challengerPools(1)[0]!, poolId: "loser" }]))).toEqual({ publishedStablecoins: 0, skippedStablecoins: ACTIVE_STABLECOINS.length });
+      expect(await publishSnapshots(racing, publicationInput(generationId, [{ ...challengerPools(1)[0]!, poolId: "loser" }]))).toEqual({ publishedStablecoins: 0, skippedStablecoins: ACTIVE_STABLECOINS.length });
       expect(await loadedPools(db)).toEqual(emptyWinner ? [] : ["winner"]);
     } finally { sqlite.close(); }
   });
 
   it("preserves newer old-Worker snapshots until a nonregressing first v2 publication", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     try {
       sqlite.prepare("INSERT INTO dex_price_challenger_snapshots (stablecoin_id, snapshot_at, published_at, has_rows, source_coverage_complete) VALUES (?, ?, ?, 0, 1)").run(COIN, SNAPSHOT + 1, SNAPSHOT + 1);
-      expect((await publishDexPriceChallengerSnapshots(db, publicationInput(generationId))).skippedStablecoins).toBe(1);
+      expect((await publishSnapshots(db, publicationInput(generationId))).skippedStablecoins).toBe(1);
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_challenger_heads_v2 WHERE stablecoin_id = ?").get(COIN)).toEqual({ count: 0 });
       expect(await loadedPools(db)).toEqual([]);
       sqlite.prepare("UPDATE dex_liquidity SET updated_at = ?").run(SNAPSHOT + 1);
-      expect((await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, challengerPools(1), SNAPSHOT + 1))).skippedStablecoins).toBe(0);
+      expect((await publishSnapshots(db, publicationInput(generationId, challengerPools(1), SNAPSHOT + 1))).skippedStablecoins).toBe(0);
       expect(await loadedPools(db)).toEqual(["pool-00"]);
     } finally { sqlite.close(); }
   });
 
   it("refuses superseded liquidity generations and lower source clocks", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId));
-      expect((await publishDexPriceChallengerSnapshots(db, publicationInput("not-current", []))).publishedStablecoins).toBe(0);
+      await publishSnapshots(db, publicationInput(generationId));
+      expect((await publishSnapshots(db, publicationInput("not-current", []))).publishedStablecoins).toBe(0);
       sqlite.prepare("UPDATE dex_liquidity SET updated_at = ?").run(SNAPSHOT - 1);
-      expect(await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, [], SNAPSHOT - 1))).toEqual({ publishedStablecoins: 0, skippedStablecoins: ACTIVE_STABLECOINS.length });
+      expect(await publishSnapshots(db, publicationInput(generationId, [], SNAPSHOT - 1))).toEqual({ publishedStablecoins: 0, skippedStablecoins: ACTIVE_STABLECOINS.length });
       expect(await loadedPools(db)).toEqual(["pool-00"]);
     } finally { sqlite.close(); }
   });
 
   it("rolls back pointer acceptance and retries without changing the allocated payload", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId));
+      await publishSnapshots(db, publicationInput(generationId));
       let attempts = 0;
       const retrying = { ...db, batch: async <T>(s: D1PreparedStatement[]) => {
         if (s.length === 4 && ++attempts === 1) { await expect(db.batch([...s, db.prepare("SELECT * FROM missing_pointer_retry_fixture")])).rejects.toThrow(); expect(await loadedPools(db)).toEqual(["pool-00"]); throw new Error("D1 DB is overloaded during pointer batch"); }
         return db.batch<T>(s);
       } };
-      await publishDexPriceChallengerSnapshots(retrying, publicationInput(generationId, [{ ...challengerPools(1)[0]!, poolId: "replacement" }]));
+      await publishSnapshots(retrying, publicationInput(generationId, [{ ...challengerPools(1)[0]!, poolId: "replacement" }]));
       expect(attempts).toBe(2);
       expect(await loadedPools(db)).toEqual(["replacement"]);
     } finally { sqlite.close(); }
@@ -319,40 +319,40 @@ describe("challenger publish", () => {
   it("reclaims interrupted staging in bounded passes after the writer-age bound while protecting heads and live writers", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(SNAPSHOT * 1000);
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     const insPayload = "INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd)";
     const livePools = () => sqlite.prepare("SELECT pool_id FROM dex_price_challenger_payloads_v2 WHERE publication_id IN (1, 3, 4) ORDER BY publication_id").all();
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, []));
+      await publishSnapshots(db, publicationInput(generationId, []));
       sqlite.exec(`INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES ('outside-active', 1, 1);
         ${insPayload} VALUES (1, 'outside-active', 'protected', 'Ethereum', 'curve', 'dl', 1, 100000);`);
       const failed = { ...db, batch: async <T>(s: D1PreparedStatement[]) => { await db.batch<T>(s); throw new Error("interrupted after durable staging"); } };
-      await expect(publishDexPriceChallengerSnapshots(failed, { ...publicationInput(generationId), retainedPoolsByStablecoin: new Map(ACTIVE_STABLECOINS.slice(0, 8).map((c) => [c.id, challengerPools(60)])) })).rejects.toThrow("interrupted after durable staging");
+      await expect(publishSnapshots(failed, { ...publicationInput(generationId), retainedPoolsByStablecoin: new Map(ACTIVE_STABLECOINS.slice(0, 8).map((c) => [c.id, challengerPools(60)])) })).rejects.toThrow("interrupted after durable staging");
       const staged = Number(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_challenger_payloads_v2 WHERE publication_id = 2").get()?.count);
       expect(staged).toBeGreaterThan(0);
       sqlite.prepare(`WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < ?) ${insPayload} SELECT 2, 'bulk', 'pool-' || n, 'Ethereum', 'curve', 'dl', 1, 100000 FROM seq`).run(1301 - staged);
       sqlite.prepare("INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at) VALUES (3, ?, 1, ?), (4, ?, 1, ?)").run(generationId, SNAPSHOT + 1, generationId, SNAPSHOT + 1801);
       sqlite.exec(`${insPayload} VALUES (3, 'boundary', 'boundary', 'Ethereum', 'curve', 'dl', 1, 100000), (4, 'live', 'live', 'Ethereum', 'curve', 'dl', 1, 100000);`);
       vi.setSystemTime((SNAPSHOT + 1801) * 1000);
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, []));
+      await publishSnapshots(db, publicationInput(generationId, []));
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_challenger_payloads_v2 WHERE publication_id = 2").get()).toEqual({ count: 51 });
       expect(sqlite.prepare("SELECT sealed FROM dex_price_challenger_publications_v2 WHERE publication_id = 2").get()).toEqual({ sealed: 0 });
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, []));
+      await publishSnapshots(db, publicationInput(generationId, []));
       expect(sqlite.prepare("SELECT publication_id FROM dex_price_challenger_publications_v2 WHERE publication_id = 2").get()).toBeUndefined();
       expect(livePools()).toEqual([{ pool_id: "protected" }, { pool_id: "boundary" }, { pool_id: "live" }]);
       vi.setSystemTime((SNAPSHOT + 1802) * 1000);
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, []));
+      await publishSnapshots(db, publicationInput(generationId, []));
       expect(livePools()).toEqual([{ pool_id: "protected" }, { pool_id: "live" }]);
     } finally { sqlite.close(); vi.useRealTimers(); }
   });
 
   it("rolls back pointer acceptance if its associated cleanup fails", async () => {
-    const { db, sqlite, generationId } = seedPublishedDexGeneration();
+    const { db, sqlite, generationId } = seedGeneration();
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId));
+      await publishSnapshots(db, publicationInput(generationId));
       sqlite.exec(`CREATE TEMP TRIGGER fail_challenger_cleanup BEFORE DELETE ON dex_price_challenger_payloads_v2
         BEGIN SELECT RAISE(ABORT, 'cleanup failed'); END`);
-      await expect(publishDexPriceChallengerSnapshots(db, publicationInput(generationId, []))).rejects.toThrow("cleanup failed");
+      await expect(publishSnapshots(db, publicationInput(generationId, []))).rejects.toThrow("cleanup failed");
       expect(await loadedPools(db)).toEqual(["pool-00"]);
     } finally { sqlite.close(); }
   });
@@ -614,16 +614,16 @@ describe("challenger load", () => {
     const coin = "stusds-sky", ratioAt600 = SNAPSHOT - CURVE_NAV_SPOT_QUOTE_POLICY.captureMaxAgeSec, markAt = SNAPSHOT - 300;
     const priceCounterparty = { stablecoinId: "usdc-circle", priceUsd: 1, observedAtSec: markAt, observedAtMode: "upstream" as const, source: "kraken" };
     const mk = (at: number) => makeClockedCurveNavPool(SNAPSHOT, { price: 1.07, priceCounterparty, quoteOverrides: { poolRatioObservedAt: at, quoteMarkObservedAt: markAt, captureEvaluatedAtSec: at } });
-    const at600 = mk(ratioAt600), admitted = selectDexPriceChallengerRowsFromPools(coin, [at600], 20_000, SNAPSHOT);
+    const at600 = mk(ratioAt600), admitted = selectRows(coin, [at600], 20_000, SNAPSHOT);
     expect(admitted).toHaveLength(1);
     expect(admitted[0]).toMatchObject({ poolId: at600.poolId, priceUsd: 1.07, quotePublishedAtSec: SNAPSHOT, quoteExpiresAtSec: Math.min(ratioAt600, markAt, SNAPSHOT) + DEX_FRESHNESS_SEC });
-    expect(selectDexPriceChallengerRowsFromPools(coin, [mk(ratioAt600 - 1)], 20_000, SNAPSHOT)).toEqual([]);
+    expect(selectRows(coin, [mk(ratioAt600 - 1)], 20_000, SNAPSHOT)).toEqual([]);
     const dlCopy: PoolEntry = { ...challengerPools(1)[0]!, poolId: at600.poolId, project: "curve", chain: "ethereum", tvlUsd: 2_500_000, price: 0.99, priceObservedAt: SNAPSHOT - 30 };
-    expect(selectDexPriceChallengerRowsFromPools(coin, [dlCopy], 20_000, SNAPSHOT, [{ poolKey: at600.poolId, reason: "insufficient-support" }])).toEqual([]);
-    const { db, sqlite, generationId } = seedPublishedDexGeneration({ nowSec: SNAPSHOT });
+    expect(selectRows(coin, [dlCopy], 20_000, SNAPSHOT, [{ poolKey: at600.poolId, reason: "insufficient-support" }])).toEqual([]);
+    const { db, sqlite, generationId } = seedGeneration({ nowSec: SNAPSHOT });
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(SNAPSHOT * 1000);
     try {
-      await publishDexPriceChallengerSnapshots(db, publicationInput(generationId, [at600], SNAPSHOT, coin));
+      await publishSnapshots(db, publicationInput(generationId, [at600], SNAPSHOT, coin));
       const expiresAt = admitted[0]!.quoteExpiresAtSec!;
       expect((await loadPublishedDexPoolChallengers(db, 20_000, 10_000, expiresAt - 1)).challengersByStablecoin.get(coin)).toHaveLength(1);
       expect((await loadPublishedDexPoolChallengers(db, 20_000, 10_000, expiresAt)).challengersByStablecoin.get(coin)).toEqual([]);

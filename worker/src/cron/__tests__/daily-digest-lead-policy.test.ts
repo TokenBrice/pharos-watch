@@ -6,7 +6,7 @@ import { makeDigestSnapshotFixture, type DigestSnapshotDate } from "../../test-h
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import { currentPegObservation, makeCollectorCtx } from "./daily-digest.test-support";
 import { collectActiveDepegs } from "../daily-digest/collectors-market";
-import { buildEditorialCandidates, buildStoryClusters, compareEditorialCandidates } from "../daily-digest/editorial-candidates";
+import { buildEditorialCandidates as buildCandidates, buildStoryClusters, compareEditorialCandidates } from "../daily-digest/editorial-candidates";
 import { parseDigestModelResponse, validateDigestModelOutput, type DigestYieldFact } from "../daily-digest/response";
 import { buildCriticalDailyLeadRequirements } from "../daily-digest/critical-lead-requirements";
 import { buildChangeSummary } from "../daily-digest/digest-change-summary";
@@ -60,7 +60,7 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
 
   it.each(["2026-07-17", "2026-07-18"] as const)("%s semantic fixture keeps competing signals and omits stagnant PSI", (date) => {
     const replay = loadFixture(date);
-    const cands = buildEditorialCandidates(replay.inputData, replay.prevInputData);
+    const cands = buildCandidates(replay.inputData, replay.prevInputData);
     expect(cands.map((c) => c.id)).toEqual(expect.arrayContaining([...replay.expectedCompetingCandidateIds]));
     expect(cands.some((c) => c.kind === "psi")).toBe(false);
     expect(cands[0]?.id).toBe(replay.expectedLeadCandidateId);
@@ -84,7 +84,7 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
   it("never targets frozen coins and demotes chronic criticals to mention-only", async () => {
     const { topDepegs, activeDepegCount } = await replayCollector(seedsFromFixture(fixture.inputData), nowSec);
     const replayed: DigestInputData = { ...fixture.inputData, topDepegs, activeDepegCount };
-    replayed.editorialCandidates = buildEditorialCandidates(replayed, fixture.prevInputData);
+    replayed.editorialCandidates = buildCandidates(replayed, fixture.prevInputData);
     const reqIds = (buildCriticalDailyLeadRequirements(replayed) ?? []).flatMap((r) => r.candidateIds);
     expect(reqIds).not.toContain("depeg:usx-dforce:active");
     expect(reqIds).not.toContain("depeg:usda-avalon:active");
@@ -92,7 +92,7 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
     const cur = await replayCollector(seedsFromFixture(fixture.inputData, true), nowSec);
     const prev = await replayCollector(seedsFromFixture(fixture.prevInputData as DigestInputData, true), nowSec - 86_400);
     const chronicIn: DigestInputData = { ...fixture.inputData, topDepegs: cur.topDepegs };
-    chronicIn.editorialCandidates = buildEditorialCandidates(chronicIn, fixture.prevInputData);
+    chronicIn.editorialCandidates = buildCandidates(chronicIn, fixture.prevInputData);
     const reqs = buildCriticalDailyLeadRequirements(chronicIn, {
       previousInputData: { ...(fixture.prevInputData as DigestInputData), topDepegs: prev.topDepegs },
       recentLeadSignalIds: ["depeg:pmusd-fixture:active", "depeg:pmusd-fixture:active"],
@@ -104,7 +104,7 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
     const mk = (ageH: number, price: number): DepegEventSeed[] => [{ stablecoinId: "synthetic-crash", symbol: "CRSH", peakBps: 5100, startedAt: nowSec - ageH * 3_600, mcapUsd: 60e6, currentPriceUsd: price }];
     const fresh = await replayCollector(mk(1, 0.49), nowSec);
     const input: DigestInputData = { ...fixture.inputData, ...fresh };
-    input.editorialCandidates = buildEditorialCandidates(input, null);
+    input.editorialCandidates = buildCandidates(input, null);
     expect(input.editorialCandidates.some((c) => c.kind === "psi")).toBe(false);
     expect(buildCriticalDailyLeadRequirements(input)?.[0]).toMatchObject({ severity: "hard", candidateIds: ["depeg:synthetic-crash:active"] });
 
@@ -112,7 +112,7 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
     const cur = await replayCollector(mk(40, 0.42), nowSec);
     const prev = await replayCollector(mk(40, 0.49), nowSec - 86_400);
     const escIn: DigestInputData = { ...fixture.inputData, topDepegs: cur.topDepegs };
-    escIn.editorialCandidates = buildEditorialCandidates(escIn, null);
+    escIn.editorialCandidates = buildCandidates(escIn, null);
     expect(buildCriticalDailyLeadRequirements(escIn, {
       previousInputData: { ...fixture.inputData, dataQuality: { ...fixture.inputData.dataQuality!, generatedAt: nowSec - 86_400 }, topDepegs: prev.topDepegs },
       recentLeadSignalIds: streak,
@@ -134,7 +134,7 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
 
     const cNow = await replayCollector(seedsFromFixture(fixture.inputData), nowSec);
     const cPrev = await replayCollector(seedsFromFixture(fixture.prevInputData as DigestInputData), nowSec - 86_400);
-    const cands = buildEditorialCandidates({ ...fixture.inputData, topDepegs: cNow.topDepegs }, { ...(fixture.prevInputData as DigestInputData), topDepegs: cPrev.topDepegs });
+    const cands = buildCandidates({ ...fixture.inputData, topDepegs: cNow.topDepegs }, { ...(fixture.prevInputData as DigestInputData), topDepegs: cPrev.topDepegs });
     expect(cands.find((c) => c.id === "depeg:apxusd-apyx:active")?.novelty).toBe("worsening");
     expect(cands.find((c) => c.id === "depeg:usda-alpha-partner:active")?.novelty).not.toBe("worsening");
 
@@ -144,7 +144,7 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
       dataQuality: { generatedAt: at, stablecoinsCacheUpdatedAt: at, stablecoinsCacheAgeSec: 0, windows: { blacklistActivity: { label: "24h", start: at - 86_400, end: at }, mintBurnFlows: { label: "unavailable", start: null, end: null }, supplyVelocity: { label: "UTC", dates: [] }, psi: { label: "latest", sampleAt: null, dailySnapshotAt: null } } },
       topDepegs: [{ stablecoinId: "usdt-tether", symbol: "USDT", bps: -3000, direction: "below", mcapUsd: 1.5e9, startedAt: at - 36_000, ageHours: 10, impactScore: 4500, peakBps: 3000, severityBasis: "peak-fallback", quoteMode: "usd" }],
     };
-    peakData.editorialCandidates = buildEditorialCandidates(peakData, null);
+    peakData.editorialCandidates = buildCandidates(peakData, null);
     const cand = peakData.editorialCandidates.find((e) => e.id === "depeg:usdt-tether:active");
     expect(cand?.confidence).toBe("medium");
     expect(cand?.suppressReason).toBeUndefined();
@@ -166,7 +166,7 @@ describe("daily-digest lead policy (golden replay of the July 2026 USX era)", ()
     ctx.mcapById.set("usda-alpha-partner", 22.4e6); ctx.mcapById.set("usda-anzens", 104e6);
     const collected = await collectActiveDepegs(ctx);
     const input: DigestInputData = { ...fixture.inputData, activeDepegCount: collected.value.activeDepegCount, topDepegs: collected.value.topDepegs };
-    input.editorialCandidates = buildEditorialCandidates(input, null);
+    input.editorialCandidates = buildCandidates(input, null);
     expect(input.editorialCandidates.filter((e) => e.kind === "depeg").map((e) => e.id)).toEqual(["depeg:usda-anzens:active", "depeg:usda-alpha-partner:active"]);
     expect(buildCriticalDailyLeadRequirements(input)?.[0]).toMatchObject({ severity: "hard", candidateIds: ["depeg:usda-alpha-partner:active"] });
   });
@@ -232,16 +232,16 @@ const quietShift = (overrides: Partial<NonNullable<DigestInputData["liquidityShi
 
 describe("liquidity lead gating and total order", () => {
   it("gates uncorroborated moves, rejects DEWS self-corroboration, accepts same-direction evidence, and blocks suppressed leads", () => {
-    expect(buildEditorialCandidates(quietShift()).find((e) => e.id === "liquidity:usds")).toMatchObject({ artifactRisk: "high", suppressReason: expect.stringContaining("unverified single-source DEX TVL collapse") });
-    expect(buildEditorialCandidates(quietShift({ currentTvl: 130e6, tvlChangePct: -0.14 })).find((e) => e.id === "liquidity:usds")?.suppressReason).toContain("no independent depeg, flow, or supply corroboration");
+    expect(buildCandidates(quietShift()).find((e) => e.id === "liquidity:usds")).toMatchObject({ artifactRisk: "high", suppressReason: expect.stringContaining("unverified single-source DEX TVL collapse") });
+    expect(buildCandidates(quietShift({ currentTvl: 130e6, tvlChangePct: -0.14 })).find((e) => e.id === "liquidity:usds")?.suppressReason).toContain("no independent depeg, flow, or supply corroboration");
     const withDews = quietShift({}, { dewsStress: { ...DEWS_COUNTS, bandChanges: [{ symbol: "USDS", from: "CALM", to: "WATCH", score: 40, topDriver: "liq" }], elevatedCoins: [] } });
-    expect(buildEditorialCandidates(withDews).find((e) => e.id === "liquidity:usds")?.suppressReason).toContain("no independent");
+    expect(buildCandidates(withDews).find((e) => e.id === "liquidity:usds")?.suppressReason).toContain("no independent");
     const withDepeg = quietShift({}, { topDepegs: [{ symbol: "USDS", bps: -420, mcapUsd: 6.71e9, stablecoinId: "usds-sky", currentBps: -420 }] });
-    const liqDep = buildEditorialCandidates(withDepeg).find((e) => e.id === "liquidity:usds");
+    const liqDep = buildCandidates(withDepeg).find((e) => e.id === "liquidity:usds");
     expect(liqDep?.suppressReason).toBeUndefined();
     expect(liqDep?.headlineFacts).toEqual(expect.arrayContaining([expect.stringContaining("corroborated by active depeg")]));
     const withSup = quietShift({}, { topDepegs: BASE.topDepegs, supplyVelocity: [{ coin: "USDS", change1d: -120e6, change7d: -400e6, signal: "accelerating" }], dewsStress: { ...DEWS_COUNTS, bandChanges: [{ symbol: "USDS", from: "CALM", to: "WATCH", score: 40, topDriver: "liq", mcapUsd: 6.71e9 }], elevatedCoins: [] } });
-    const cands = buildEditorialCandidates(withSup);
+    const cands = buildCandidates(withSup);
     const liq = cands.find((e) => e.id === "liquidity:usds")!, dews = cands.find((e) => e.kind === "dews")!, dep = cands.find((e) => e.kind === "depeg" && !e.suppressReason)!;
     expect(liq.suppressReason).toBeUndefined();
     expect(dews.impactScore).toBeLessThan(10);
@@ -287,8 +287,8 @@ describe("liquidity lead gating and total order", () => {
       }
     }
     const sv = [{ coin: "Z", change1d: 30e6, change7d: 0, signal: "accelerating" as const }, { coin: "A", change1d: 30e6, change7d: 0, signal: "accelerating" as const }, { coin: "B", change1d: 50e6, change7d: 0, signal: "accelerating" as const }];
-    const exp = buildEditorialCandidates({ ...BASE, supplyVelocity: sv }).map((e) => e.id);
-    for (const p of perms(sv)) expect(buildEditorialCandidates({ ...BASE, supplyVelocity: p }).map((e) => e.id)).toEqual(exp);
+    const exp = buildCandidates({ ...BASE, supplyVelocity: sv }).map((e) => e.id);
+    for (const p of perms(sv)) expect(buildCandidates({ ...BASE, supplyVelocity: p }).map((e) => e.id)).toEqual(exp);
   });
 });
 
@@ -305,7 +305,7 @@ describe("overhaul ranking, clustering, lead-shadowing, validators, and heavy re
       redemptionBackstops: [{ stablecoinId: "usds-sky", symbol: "USDS", effectiveExitScore: 72, immediateCapacityUsd: 50e6, immediateCapacityRatio: 0.08, slippage1mBps: 18 }],
       chainSupplyRotation: [{ chainId: "ethereum", currentMcapUsd: 100e9, change7dUsd: 250e6, change7dPct: 0.25 }],
     };
-    const cands = buildEditorialCandidates(input, { ...input, yieldAnomalies: [y] });
+    const cands = buildCandidates(input, { ...input, yieldAnomalies: [y] });
     expect(cands.find((c) => c.id === "depeg:usdt-tether:active")?.confidence).toBe("medium");
     expect(cands.find((c) => c.id === "mint-burn:gauge-shift")).toBeDefined();
     expect(cands.find((c) => c.id === "psi:steady")?.artifactRisk).toBe("low");
@@ -313,10 +313,10 @@ describe("overhaul ranking, clustering, lead-shadowing, validators, and heavy re
     const yieldCand = cands.find((c) => c.id === "yield:usds-sky");
     expect(yieldCand).toMatchObject({ novelty: "chronic", impactScore: 5.5 });
     expect(yieldCand?.suppressReason).toBeUndefined();
-    expect(buildEditorialCandidates({ ...input, yieldAnomalies: [{ ...y, sourceTvlUsd: null }] }).find((c) => c.kind === "yield"))
+    expect(buildCandidates({ ...input, yieldAnomalies: [{ ...y, sourceTvlUsd: null }] }).find((c) => c.kind === "yield"))
       .toMatchObject({ impactScore: 0, headlineFacts: expect.arrayContaining(["venue TVL unavailable"]) });
-    expect(buildEditorialCandidates({ ...input, mintBurnFlows: undefined }, null).find((c) => c.id === "yield:usds-sky")).toMatchObject({ suppressReason: "uncorroborated single-source yield flag", novelty: "new" });
-    expect(buildEditorialCandidates({ ...input, mintBurnFlows: { ...input.mintBurnFlows!, topPressure: [{ stablecoinId: "usg", symbol: "USG", intensity: -100, net24hUsd: -100_000 }] } }).find((c) => c.id === "mint-burn:usg:pressure")!.impactScore).toBeLessThan(1);
+    expect(buildCandidates({ ...input, mintBurnFlows: undefined }, null).find((c) => c.id === "yield:usds-sky")).toMatchObject({ suppressReason: "uncorroborated single-source yield flag", novelty: "new" });
+    expect(buildCandidates({ ...input, mintBurnFlows: { ...input.mintBurnFlows!, topPressure: [{ stablecoinId: "usg", symbol: "USG", intensity: -100, net24hUsd: -100_000 }] } }).find((c) => c.id === "mint-burn:usg:pressure")!.impactScore).toBeLessThan(1);
     const clusters = buildStoryClusters(input, cands);
     expect(clusters.find((c) => c.id === "story:coin:usds-sky")).toMatchObject({ corroboratingPipelines: expect.arrayContaining(["mint-burn", "dews-liquidity", "yield"]), exitContext: { slippage1mBps: 18 } });
     expect(clusters.find((c) => c.id === "story:macro:market-state")?.corroboratingPipelines).toEqual(expect.arrayContaining(["psi", "mint-burn", "chain-rotation"]));
@@ -327,7 +327,7 @@ describe("overhaul ranking, clustering, lead-shadowing, validators, and heavy re
       { stablecoinId: "big-chronic", symbol: "BIGC", bps: -3000, currentBps: -3000, mcapUsd: 200e6, ageHours: 240, impactScore: 600, severityBasis: "current" },
       { stablecoinId: "fresh-crash", symbol: "NEWC", bps: -3000, currentBps: -3000, mcapUsd: 60e6, ageHours: 4, impactScore: 180, severityBasis: "current" },
     ] };
-    input.editorialCandidates = buildEditorialCandidates(input, null);
+    input.editorialCandidates = buildCandidates(input, null);
     const reqs = buildCriticalDailyLeadRequirements(input, { recentLeadSignalIds: ["depeg:big-chronic:active", "depeg:big-chronic:active"] });
     expect(reqs?.[0]).toMatchObject({ severity: "hard", candidateIds: ["depeg:fresh-crash:active"], mentionTokens: ["NEWC"] });
     expect(validateDigestModelOutput(modelOutput("Quiet Supply", "Supply drifted.", JSON.stringify({ leadSignalId: "depeg:fresh-crash:active" }), "USDC added $10M.\n\nUSDT held.\n\nNEWC sits 3000 bps below peg."), { kind: "daily", leadRequirements: reqs })).toContainEqual(expect.objectContaining({ code: "required-lead-buried", severity: "hard" }));

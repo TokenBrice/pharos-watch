@@ -7,7 +7,7 @@ import {
   readStoredDexVolumeWindow,
   resolveDexVolumeView,
   resolveVolumeActivityComponent,
-  summarizeDexVolumeWindow,
+  summarizeDexVolumeWindow as summarizeWindow,
   type DexPoolVolumeObservationInput,
 } from "../dex-volume-availability";
 import { DexVolumeAvailabilityRecordSchema } from "../../types/dex-liquidity";
@@ -40,7 +40,7 @@ describe("classifyDexPoolVolumeObservation", () => {
 
 describe("summarizeDexVolumeWindow", () => {
   it("keeps an all-measured zero window complete at 0", () => {
-    const summary = summarizeDexVolumeWindow([at(1, 0), at(2, 0)], "24h", CLOCK);
+    const summary = summarizeWindow([at(1, 0), at(2, 0)], "24h", CLOCK);
     expect(summary.measuredUsd).toBe(0);
     expect(summary.availability).toMatchObject({
       completeness: "complete",
@@ -54,7 +54,7 @@ describe("summarizeDexVolumeWindow", () => {
   });
 
   it("never turns all-missing observations into a measured zero", () => {
-    const summary = summarizeDexVolumeWindow([at(1, null), { volumeUsd: 5, observedAtSec: null }], "24h", CLOCK);
+    const summary = summarizeWindow([at(1, null), { volumeUsd: 5, observedAtSec: null }], "24h", CLOCK);
     expect(summary.measuredUsd).toBeNull();
     expect(summary.availability).toMatchObject({
       completeness: "missing",
@@ -65,7 +65,7 @@ describe("summarizeDexVolumeWindow", () => {
   });
 
   it("labels a mixed window partial with only in-budget flow in the gross sum", () => {
-    const summary = summarizeDexVolumeWindow([at(1, 40_000), at(180, 50_000), at(1, null)], "7d", CLOCK);
+    const summary = summarizeWindow([at(1, 40_000), at(180, 50_000), at(1, null)], "7d", CLOCK);
     expect(summary.measuredUsd).toBeNull();
     expect(summary.availability).toMatchObject({
       completeness: "partial",
@@ -81,20 +81,20 @@ describe("summarizeDexVolumeWindow", () => {
   });
 
   it("reports an all-aged window as stale, not as decayed current flow", () => {
-    const summary = summarizeDexVolumeWindow([at(180, 50_000)], "24h", CLOCK);
+    const summary = summarizeWindow([at(180, 50_000)], "24h", CLOCK);
     expect(summary.measuredUsd).toBeNull();
     expect(summary.availability).toMatchObject({ completeness: "stale", reason: "pool-observations-stale", partialGrossUsd: null });
   });
 
   it("classifies none-measured stale+missing windows as missing with the combined reason", () => {
-    const summary = summarizeDexVolumeWindow([at(180), at(1, null)], "24h", CLOCK);
+    const summary = summarizeWindow([at(180), at(1, null)], "24h", CLOCK);
     expect(summary.availability).toMatchObject({ completeness: "missing", reason: "pool-observations-missing-and-stale" });
   });
 
   it("produces records the stored-record schema accepts", () => {
     const record = {
-      "24h": summarizeDexVolumeWindow([{ ...at(1), tvlUsd: 10 }, { ...at(30), tvlUsd: 30 }], "24h", CLOCK).availability,
-      "7d": summarizeDexVolumeWindow([at(30)], "7d", CLOCK).availability,
+      "24h": summarizeWindow([{ ...at(1), tvlUsd: 10 }, { ...at(30), tvlUsd: 30 }], "24h", CLOCK).availability,
+      "7d": summarizeWindow([at(30)], "7d", CLOCK).availability,
     };
     expect(record["24h"]).toMatchObject({ admittedTvlUsd: 10, retainedTvlUsd: 40, volumeCoverage: 0.25 });
     expect(DexVolumeAvailabilityRecordSchema.safeParse(record).success).toBe(true);
@@ -102,14 +102,14 @@ describe("summarizeDexVolumeWindow", () => {
 
   it("still reads records written before the coverage fields existed", () => {
     const { admittedTvlUsd: _admitted, retainedTvlUsd: _retained, volumeCoverage: _coverage, ...legacy24h } =
-      summarizeDexVolumeWindow([at(1, 40_000), at(1, null)], "24h", CLOCK).availability;
+      summarizeWindow([at(1, 40_000), at(1, null)], "24h", CLOCK).availability;
     const parsed = parseDexVolumeAvailabilityRecord(JSON.stringify({ "24h": legacy24h }));
     expect(parsed).toMatchObject({ status: "recorded", record: { "24h": { completeness: "partial", partialGrossUsd: 40_000 } } });
   });
 
   it.each([false, true])("rejects a nonempty measured window whose admitted sum is absent (partial=%s)", (partial) => {
     const pools = [{ ...at(1), tvlUsd: 100 }, ...(partial ? [{ ...at(1, null), tvlUsd: 50 }] : [])];
-    const availability = { ...summarizeDexVolumeWindow(pools, "24h", CLOCK).availability, partialGrossUsd: null };
+    const availability = { ...summarizeWindow(pools, "24h", CLOCK).availability, partialGrossUsd: null };
     expect(parseDexVolumeAvailabilityRecord(JSON.stringify({ "24h": availability }))).toEqual({ status: "unreadable" });
     expect(resolveVolumeActivityComponent(availability)).toEqual({
       status: "unavailable", score: null, reason: "activity-completeness-unknown",
@@ -117,13 +117,13 @@ describe("summarizeDexVolumeWindow", () => {
   });
 
   it.each([{ pools: [] }, { pools: [at(1, 0)] }])("round-trips empty and explicit measured-zero windows ($pools)", ({ pools }) => {
-    const availability = summarizeDexVolumeWindow(pools, "24h", CLOCK).availability;
+    const availability = summarizeWindow(pools, "24h", CLOCK).availability;
     expect(DexVolumeAvailabilityRecordSchema.safeParse({ "24h": availability }).success).toBe(true);
     expect(resolveVolumeActivityComponent(availability)).toEqual({ status: "measured", score: 0 });
   });
 
   it("does not infer an empty window from unknown counts or absent legacy TVL", () => {
-    const empty = summarizeDexVolumeWindow([], "24h", CLOCK).availability;
+    const empty = summarizeWindow([], "24h", CLOCK).availability;
     expect(resolveVolumeActivityComponent({ ...empty, measuredPoolCount: null }).status).toBe("unavailable");
     expect(resolveVolumeActivityComponent({ ...empty, admittedTvlUsd: undefined }).status).toBe("unavailable");
   });
@@ -131,7 +131,7 @@ describe("summarizeDexVolumeWindow", () => {
   it("keeps positive measured volume over zero admitted TVL unavailable, never measured zero activity", () => {
     // A drained pool still reporting 24h flow: the window is complete, but the
     // activity ratio has no denominator (R1, not an invented 0 or 100).
-    const { availability } = summarizeDexVolumeWindow(
+    const { availability } = summarizeWindow(
       [{ volumeUsd: 5_000, observedAtSec: AS_OF - 60, tvlUsd: 0 }],
       "24h",
       CLOCK,
@@ -150,7 +150,7 @@ describe("summarizeDexVolumeWindow", () => {
 
 describe("volume activity saturation example", () => {
   const complete = (volumeUsd: number, tvlUsd: number) => ({
-    ...summarizeDexVolumeWindow([at(1, volumeUsd)], "24h", CLOCK).availability, admittedTvlUsd: tvlUsd,
+    ...summarizeWindow([at(1, volumeUsd)], "24h", CLOCK).availability, admittedTvlUsd: tvlUsd,
   });
 
   it("saturates at about 43% volume/TVL, not 32%", () => {
@@ -164,8 +164,8 @@ describe("volume activity saturation example", () => {
 describe("readStoredDexVolumeWindow", () => {
   const recorded = (pools: DexPoolVolumeObservationInput[]) =>
     parseDexVolumeAvailabilityRecord(JSON.stringify({
-      "24h": summarizeDexVolumeWindow(pools, "24h", CLOCK).availability,
-      "7d": summarizeDexVolumeWindow(pools, "7d", CLOCK).availability,
+      "24h": summarizeWindow(pools, "24h", CLOCK).availability,
+      "7d": summarizeWindow(pools, "7d", CLOCK).availability,
     }));
 
   it("keeps legacy rows numeric without claiming completeness", () => {
@@ -194,7 +194,7 @@ describe("readStoredDexVolumeWindow", () => {
 
   it("marks a history-style record without a 7d window unreadable for 7d", () => {
     const historyRecord = parseDexVolumeAvailabilityRecord(JSON.stringify({
-      "24h": summarizeDexVolumeWindow([at(1)], "24h", CLOCK).availability,
+      "24h": summarizeWindow([at(1)], "24h", CLOCK).availability,
     }));
     expect(readStoredDexVolumeWindow(7_000, historyRecord, "7d").availability?.reason).toBe("availability-record-unreadable");
   });
@@ -202,7 +202,7 @@ describe("readStoredDexVolumeWindow", () => {
 
 describe("readStoredDexTurnover24h", () => {
   const recorded = (pools: DexPoolVolumeObservationInput[]) =>
-    parseDexVolumeAvailabilityRecord(JSON.stringify({ "24h": summarizeDexVolumeWindow(pools, "24h", CLOCK).availability }));
+    parseDexVolumeAvailabilityRecord(JSON.stringify({ "24h": summarizeWindow(pools, "24h", CLOCK).availability }));
 
   it("uses admitted volume over admitted TVL for a day at the coverage floor and skips one just below", () => {
     const atFloor = recorded([{ ...at(1, 5_000), tvlUsd: 500_000 }, { ...at(1, null), tvlUsd: 500_000 }]);
@@ -229,7 +229,7 @@ describe("resolveDexVolumeView", () => {
   });
 
   it("keeps a partial gross sum out of the headline value", () => {
-    const { availability } = summarizeDexVolumeWindow([at(1, 40_000), at(1, null)], "24h", CLOCK);
+    const { availability } = summarizeWindow([at(1, 40_000), at(1, null)], "24h", CLOCK);
     expect(resolveDexVolumeView(null, availability)).toMatchObject({
       status: "unavailable",
       valueUsd: null,
@@ -239,7 +239,7 @@ describe("resolveDexVolumeView", () => {
   });
 
   it("shows a complete measured zero as measured", () => {
-    const { availability } = summarizeDexVolumeWindow([at(1, 0)], "24h", CLOCK);
+    const { availability } = summarizeWindow([at(1, 0)], "24h", CLOCK);
     expect(resolveDexVolumeView(0, availability)).toMatchObject({ status: "measured", valueUsd: 0 });
   });
 });
@@ -251,7 +251,7 @@ describe("DEC-19 LiquidityScore contract (coverage-gated)", () => {
     tvlUsd,
   });
   const activityOf = (pools: DexPoolVolumeObservationInput[]) =>
-    resolveVolumeActivityComponent(summarizeDexVolumeWindow(pools, "24h", CLOCK).availability);
+    resolveVolumeActivityComponent(summarizeWindow(pools, "24h", CLOCK).availability);
 
   it.each([["tvlDepth", 30], ["volumeActivity", 20], ["poolQuality", 20], ["durability", 20], ["pairDiversity", 10]])("applies the authored %s share without redistribution", (key, score) => {
     const result = composeLiquidityScore({

@@ -27,7 +27,7 @@ import { AUTO_LENDING_POOL_MAP } from "../../lib/yield-config/yield-config-lendi
 import { DIRECT_PROTOCOL_API_STRATEGIES, ON_CHAIN_RATE_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import { YieldHistoryResponseSchema, type YieldHistoryResponse } from "@shared/types/yield";
 import {
-  SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
+  SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID as GENERATION_ID,
   SOURCE_RISK_GOLDEN_UPDATED_AT,
   buildSourceRiskGoldenFixture,
   getSourceRiskGoldenRow,
@@ -58,15 +58,15 @@ function generationMatchedDb(rankingEntry: Record<string, unknown>, sourceKey = 
   const publishedAt = SOURCE_RISK_GOLDEN_UPDATED_AT;
   const generatedRow = {
     ...makeYieldHistoryRow({ recorded_at: publishedAt, source_key: sourceKey }),
-    publication_generation_id: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
+    publication_generation_id: GENERATION_ID,
   };
   return mockD1([
     rankingsCacheRows([publishedYieldCache(publishedAt, [{
       id: "usdt-tether",
-      publicationGenerationId: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
+      publicationGenerationId: GENERATION_ID,
       provenance: { sourceKey },
       ...rankingEntry,
-    }], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID)]),
+    }], GENERATION_ID)]),
     queryRows("yield_history", [generatedRow]),
   ]);
 }
@@ -385,12 +385,12 @@ describe("handleYieldHistory", () => {
   it("uses published generation metadata to cap history and expose row generation IDs", async () => {
     const publishedAt = SOURCE_RISK_GOLDEN_UPDATED_AT;
     const db = mockD1([
-      rankingsCacheRows([publishedYieldCache(publishedAt, [], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID)]),
-      queryRows("yield_history", [{ ...makeYieldHistoryRow({ recorded_at: publishedAt }), publication_generation_id: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID }]),
+      rankingsCacheRows([publishedYieldCache(publishedAt, [], GENERATION_ID)]),
+      queryRows("yield_history", [{ ...makeYieldHistoryRow({ recorded_at: publishedAt }), publication_generation_id: GENERATION_ID }]),
     ]);
     const body = await getYieldHistory(db);
-    expect(body.publication).toMatchObject({ generationId: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID, status: "published" });
-    expect(body.history[0]?.publicationGenerationId).toBe(SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID);
+    expect(body.publication).toMatchObject({ generationId: GENERATION_ID, status: "published" });
+    expect(body.history[0]?.publicationGenerationId).toBe(GENERATION_ID);
     const historyQuery = findD1HistoryEntry(db, "FROM yield_history h");
     expect(historyQuery?.sql).toContain("publication_state = 'published'");
     expect(historyQuery?.binds).toContain(publishedAt);
@@ -636,9 +636,9 @@ describe("handleYieldHistory", () => {
       const db = mockD1([
         rankingsCacheRows([publishedYieldCache(futureCutoff, [{
           id: "usdt-tether",
-          publicationGenerationId: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
+          publicationGenerationId: GENERATION_ID,
           provenance: { sourceKey: "aave-v3:usdt" },
-        }], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID)]),
+        }], GENERATION_ID)]),
         queryRows("yield_history", [makeYieldHistoryRow({ recorded_at: nowSec - 60 })]),
       ]);
       const res = await usdtYieldHistory(db);

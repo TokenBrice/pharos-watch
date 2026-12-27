@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { LEGACY_BEST_YIELD_SOURCE_KEY, YIELD_HISTORY_OWNERSHIP_HANDOFFS } from "../../lib/yield-history-ownership-handoffs";
-import { buildYieldHistoryEvaluationInputsCooperative } from "../yield-sync/history-evidence";
+import { buildYieldHistoryEvaluationInputsCooperative as buildHistoryInputs } from "../yield-sync/history-evidence";
 import { loadYieldHistorySnapshots, type YieldHistorySnapshotRow } from "../yield-sync/history-repository";
 import { computeYieldCandidateStatistics } from "../yield-sync/candidate-statistics";
 import { cleanupFalseLinkedVariantSourceSwitches, purgeYieldHistoryOwnershipHandoffs } from "../yield-sync/history-repair";
@@ -458,7 +458,7 @@ describe("yield history observation clock admission", () => {
       const snapshots = await loadYieldHistorySnapshots(db, ["coin-a"], START_SEC, START_SEC - 7 * DAY_SECONDS, {
         sourceKeysByStablecoin: sourceMap("coin-a", [PRIOR_SOURCE, CHALLENGER_SOURCE]),
       });
-      const historyInputs = await buildYieldHistoryEvaluationInputsCooperative(snapshots, noYield);
+      const historyInputs = await buildHistoryInputs(snapshots, noYield);
       const result = await evaluateYieldSourcesCooperative(baseEvaluationInput({
         resolved: [
           { id: "coin-a", symbol: "A", yield: resolvedYield({ sourceKey: PRIOR_SOURCE, currentApy: 5 }) },
@@ -491,7 +491,7 @@ function row(overrides: Partial<YieldHistorySnapshotRow>): YieldHistorySnapshotR
 describe("yield coordinator history", () => {
   it("reports each history phase in order before yielding at row cadence and phase completion", async () => {
     const trace: string[] = [];
-    const result = await buildYieldHistoryEvaluationInputsCooperative({
+    const result = await buildHistoryInputs({
       historyRows: [100, 200, 300].map((recorded_at) => row({ recorded_at, is_best: 1 })),
       prevTvlRows: [row({ source_tvl_usd: 9_000 }), row({ source_tvl_usd: 8_000 })],
       prevBestRows: [row({ is_best: 1 })],
@@ -513,7 +513,7 @@ describe("yield coordinator history", () => {
   it("aborts after yielding without admitting the next history row or later phases", async () => {
     const controller = new AbortController();
     const trace: string[] = [];
-    await expect(buildYieldHistoryEvaluationInputsCooperative(
+    await expect(buildHistoryInputs(
       { historyRows: [row({}), row({})], prevTvlRows: [row({})], prevBestRows: [row({})] },
       {
         signal: controller.signal, yieldEveryRows: 1,
@@ -530,7 +530,7 @@ describe("yield coordinator history", () => {
       row({ source_key: null, data_source: "onchain", exchange_rate: 1.01 }),
       row({ stablecoin_id: "lusd-liquity", source_key: "bprotocol-lqty-only", data_source: "onchain", exchange_rate: 1.02 }),
     ];
-    const result = await buildYieldHistoryEvaluationInputsCooperative({
+    const result = await buildHistoryInputs({
       historyRows,
       prevTvlRows: [row({ source_tvl_usd: 9_000 }), row({ source_key: null, source_tvl_usd: 7_000 }), row({ source_tvl_usd: 8_000 })],
       prevBestRows: [row({ is_best: 1 })],
@@ -548,7 +548,7 @@ describe("yield coordinator history", () => {
   });
 
   const switchesFor = async (rows: YieldHistorySnapshotRow[]) =>
-    (await buildYieldHistoryEvaluationInputsCooperative({ historyRows: rows, prevTvlRows: [], prevBestRows: [] }, noYield))
+    (await buildHistoryInputs({ historyRows: rows, prevTvlRows: [], prevBestRows: [] }, noYield))
       .sourceSwitchCount30dByCoin.get("coin-a");
 
   const selectedRow = (recorded_at: number, source_key = "source-a") => row({ source_key, recorded_at, is_best: 1 });
@@ -577,7 +577,7 @@ describe("yield coordinator history", () => {
   it("publishes the switch series including the current run, not a transient increment", async () => {
     const priorKey = "defillama:coin-a:prior", challengerKey = "defillama:coin-a:challenger";
     const run = async (bestRows: YieldHistorySnapshotRow[], sourceKeys: string[]) => {
-      const inputs = await buildYieldHistoryEvaluationInputsCooperative({
+      const inputs = await buildHistoryInputs({
         historyRows: bestRows, prevTvlRows: [], prevBestRows: [row({ source_key: priorKey, is_best: 1 })],
       }, noYield);
       return evaluateYieldSourcesCooperative(baseEvaluationInput({
@@ -625,7 +625,7 @@ describe("yield coordinator history", () => {
       row({ source_key: challenger, is_best: 1, recorded_at: 200 }),
     ];
     const evaluate = async (includeIncumbent: boolean) => {
-      const inputs = await buildYieldHistoryEvaluationInputsCooperative({
+      const inputs = await buildHistoryInputs({
         historyRows: bestRows, prevTvlRows: [], prevBestRows: [row({ source_key: incumbent, is_best: 1 })],
       }, noYield);
       const entries = [...(includeIncumbent ? [{ sourceKey: incumbent, currentApy: 0, apyBase: 0 }] : []), { sourceKey: challenger, currentApy: 6, apyBase: 6 }];
@@ -654,7 +654,7 @@ describe("yield coordinator history", () => {
       stablecoin_id: "parent-coin", source_key: linkedSourceKey, data_source: "onchain", exchange_rate, is_best: 1,
       ...(recorded_at === undefined ? {} : { recorded_at }),
     });
-    const result = await buildYieldHistoryEvaluationInputsCooperative({
+    const result = await buildHistoryInputs({
       historyRows: [linked(1.01, 100), linked(1.02, 200)],
       prevTvlRows: [], prevBestRows: [linked(1.02)],
     }, noYield);

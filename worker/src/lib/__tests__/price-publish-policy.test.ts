@@ -8,7 +8,7 @@ import {
 import {
   resolveContractFillLineageGroup,
   validateFallbackPriceCandidate,
-  validatePrimaryPriceCandidate,
+  validatePrimaryPriceCandidate as validatePrimary,
   validatePublishedAssetPrice,
 } from "../price-publish-policy";
 import type { PriceValidationContext } from "../price-validation";
@@ -49,7 +49,7 @@ describe("fiat upper-band publication", () => {
       observedAtSec: now - (key === "curve-dex" ? 6_000 : 60),
       upstreamKeys: [`venue:${key === "cg-ticker" ? "kraken" : key}`],
     }]));
-    const decision = validatePrimaryPriceCandidate({
+    const decision = validatePrimary({
       price: par * ratio, source, confidence: "high", candidatePrices, fiatPremiumEvidence,
       validationContext: { ...USD_CONTEXT, pegClass: "fiat_fx", pegType: "peggedREAL" },
       validationReferences: { rates: { peggedREAL: par }, type: "fresh", updatedAt: null },
@@ -74,12 +74,12 @@ describe("validatePrimaryPriceCandidate — severe downside with directional cor
       candidatePrices: { bitstamp: 0.45, "curve-onchain": 0.45 },
       validationContext: USD_CONTEXT,
     };
-    expect(validatePrimaryPriceCandidate(input).accepted).toBe(true);
-    expect(validatePrimaryPriceCandidate({
+    expect(validatePrimary(input).accepted).toBe(true);
+    expect(validatePrimary({
       ...input,
       upstreamKeysBySource: { bitstamp: ["venue:bitstamp"], "curve-onchain": [pool, "venue:bitstamp"] },
     })).toMatchObject({ accepted: false, reason: severe });
-    expect(validatePrimaryPriceCandidate({
+    expect(validatePrimary({
       ...input, confidence: "low", source: "coinbase", agreeSources: ["coinbase"],
       candidatePrices: { coinbase: 0.45, "curve-onchain": 0.36 },
       upstreamKeysBySource: { coinbase: ["venue:coinbase"], "curve-onchain": [pool, "venue:bitstamp"] },
@@ -87,17 +87,17 @@ describe("validatePrimaryPriceCandidate — severe downside with directional cor
   });
 
   it("does not let the native CG-dependent leg bypass severe-downside or temporal-jump guards", () => {
-    expect(validatePrimaryPriceCandidate({
+    expect(validatePrimary({
       ...priceRow(0.38, "hive-native-cg", "single-source"), candidatePrices: { "hive-native-cg": 0.38, coingecko: 0.39 },
       validationContext: { ...USD_CONTEXT, stablecoinId: "hbd-hive" },
     })).toMatchObject({ accepted: false, reason: severe });
-    expect(validatePrimaryPriceCandidate({
+    expect(validatePrimary({
       ...priceRow(0.7, "hive-native-cg", "single-source"),
       validationContext: { ...USD_CONTEXT, stablecoinId: "hbd-hive" },
       previousTrustedPrice: { ...priceRow(1, "coingecko", "single-source"), observedAt: null },
     })).toMatchObject({ accepted: false, reason: jump });
   });
-  const severeCases: Array<[string, Omit<Parameters<typeof validatePrimaryPriceCandidate>[0], "validationContext">, boolean, string?]> = [
+  const severeCases: Array<[string, Omit<Parameters<typeof validatePrimary>[0], "validationContext">, boolean, string?]> = [
     ["rejects uncorroborated AZND exact-pool severe downside", priceRow(0.38, "curve-thin-onchain", "fallback"), false, severe],
     ["rejects uncorroborated AZND exact-pool temporal jump", { ...priceRow(0.7, "curve-thin-onchain", "fallback"), previousTrustedPrice: prev(1) }, false, jump],
     ["rejects severe downside with single source", priceRow(0.38, "pyth", "low"), false, severe],
@@ -115,7 +115,7 @@ describe("validatePrimaryPriceCandidate — severe downside with directional cor
 
   it.each(severeCases)("%s", (label, input, accepted, reason) => {
     const id = label.includes("AZND") ? "aznd-mu-digital" : label.includes("VUSD") ? "vusd-virtue" : undefined;
-    const decision = validatePrimaryPriceCandidate({ ...input, validationContext: id ? { ...USD_CONTEXT, stablecoinId: id } : USD_CONTEXT });
+    const decision = validatePrimary({ ...input, validationContext: id ? { ...USD_CONTEXT, stablecoinId: id } : USD_CONTEXT });
     expect(decision).not.toHaveProperty("confidenceCap");
     expect(decision).not.toHaveProperty("publicationReason");
     expect(decision.accepted).toBe(accepted);
@@ -142,7 +142,7 @@ describe("DefiLlama exact-reference and fill defaults", () => {
 
   const list = "defillama-list", contract = "defillama-contract";
   const listQuote = (price: number, listFillDefault?: typeof LIST_FILL) => () =>
-    validatePrimaryPriceCandidate({ ...priceRow(price, list, "single-source"), listFillDefault, validationContext: USD_CONTEXT });
+    validatePrimary({ ...priceRow(price, list, "single-source"), listFillDefault, validationContext: USD_CONTEXT });
   const published = (price: number, priceSource: string, priceListFillDefault?: typeof LIST_FILL) => () =>
     validatePublishedAssetPrice({ asset: { price, priceSource, priceConfidence: priceSource.includes("+") ? "high" : "single-source",
       agreeSources: priceSource.split("+"), priceListFillDefault }, validationContext: USD_CONTEXT });
@@ -156,7 +156,7 @@ describe("DefiLlama exact-reference and fill defaults", () => {
     ["sole list exact-par", listQuote(1), false, exactPar],
     ["retained list exact-par", published(1, "defillama"), false, exactPar],
     ["sole contract exact-par", fallback(1), false, exactPar],
-    ["corroborated exact-par", () => validatePrimaryPriceCandidate({
+    ["corroborated exact-par", () => validatePrimary({
       ...priceRow(1, lists, "high"), validationContext: USD_CONTEXT,
     }), true, undefined],
     ["non-reference list quote", listQuote(.999), true, undefined],
@@ -177,8 +177,8 @@ describe("DefiLlama exact-reference and fill defaults", () => {
   it("applies exact-reference checks to non-USD pegs and detects list/contract fill defaults", () => {
     const phpContext: PriceValidationContext = { stablecoinId: "test-php", pegCurrency: "PHP", pegType: "peggedPHP", pegClass: "fiat_fx", navToken: false, tracked: true };
     const references = { rates: { peggedPHP: 0.01755 }, type: "fresh" as const, updatedAt: 1_800_000_000 };
-    expect(validatePrimaryPriceCandidate({ ...priceRow(0.01755, "defillama-list", "single-source"), validationContext: phpContext, validationReferences: references })).toMatchObject({ accepted: false, reason: exactPar });
-    expect(validatePrimaryPriceCandidate({ ...priceRow(0.0175, "defillama-list", "single-source"), validationContext: phpContext, validationReferences: references }).accepted).toBe(true);
+    expect(validatePrimary({ ...priceRow(0.01755, "defillama-list", "single-source"), validationContext: phpContext, validationReferences: references })).toMatchObject({ accepted: false, reason: exactPar });
+    expect(validatePrimary({ ...priceRow(0.0175, "defillama-list", "single-source"), validationContext: phpContext, validationReferences: references }).accepted).toBe(true);
     const listRows = (n: number, price: number) => Array.from({ length: n }, (_, i) => ({ id: `list-${i}`, price }));
     expect(detectDefiLlamaListFillDefaultPrices(listRows(5, FILL))).toEqual(new Set([FILL]));
     expect(detectDefiLlamaListFillDefaultPrices(listRows(4, 0.999520515794015)).size).toBe(0);
@@ -200,7 +200,7 @@ describe("DefiLlama exact-reference and fill defaults", () => {
 
 describe("validatePrimaryPriceCandidate — weak fallback fixed-peg depegs", () => {
   it("accepts a legacy exact-pool display route without granting depeg authority", () => {
-    const decision = validatePrimaryPriceCandidate({
+    const decision = validatePrimary({
       ...priceRow(0.01621, "uniswap-v3-exact", "fallback"),
       validationContext: { stablecoinId: "test-php", pegCurrency: "PHP", pegType: "peggedPHP", pegClass: "fiat_fx", navToken: false, tracked: true },
       validationReferences: { rates: { peggedPHP: 0.01755 }, type: "fresh", updatedAt: Math.floor(Date.now() / 1000) },
@@ -210,7 +210,7 @@ describe("validatePrimaryPriceCandidate — weak fallback fixed-peg depegs", () 
     expect(isReplaySafePriceSource("uniswap-v3-exact")).toBe(false);
   });
 
-  const weakCases: Array<[string, "primary" | "fallback", Omit<Parameters<typeof validatePrimaryPriceCandidate>[0], "validationContext">, boolean, string?]> = [
+  const weakCases: Array<[string, "primary" | "fallback", Omit<Parameters<typeof validatePrimary>[0], "validationContext">, boolean, string?]> = [
     ["rejects depeg-sized address-provider quote", "primary", priceRow(0.9459920248, "coingecko-onchain-address", "single-source"), false, weak],
     ["accepts Jupiter plus CoinGecko", "fallback", { ...priceRow(.75, "jupiter", "fallback"), candidatePrices: { coingecko: .75 } }, true],
     ["rejects Jupiter plus Orca", "fallback", { ...priceRow(.75, "jupiter", "fallback"), candidatePrices: { "orca-dex": .75 } }, false],
@@ -225,14 +225,14 @@ describe("validatePrimaryPriceCandidate — weak fallback fixed-peg depegs", () 
   ];
 
   it.each(weakCases)("%s", (_name, mode, input, accepted, reason) => {
-    const decision = (mode === "primary" ? validatePrimaryPriceCandidate : validateFallbackPriceCandidate)({ ...input, validationContext: USD_CONTEXT });
+    const decision = (mode === "primary" ? validatePrimary : validateFallbackPriceCandidate)({ ...input, validationContext: USD_CONTEXT });
     expect(decision.accepted).toBe(accepted);
     if (reason) expect(decision.reason).toBe(reason);
   });
 });
 
 describe("open confirmed depeg continuity", () => {
-  type ContinuityExtra = Pick<Parameters<typeof validatePrimaryPriceCandidate>[0], "previousTrustedPrice" | "upstreamKeysBySource">;
+  type ContinuityExtra = Pick<Parameters<typeof validatePrimary>[0], "previousTrustedPrice" | "upstreamKeysBySource">;
   const cases: Array<[string, "primary" | "fallback", number, string, "high" | "single-source" | "fallback", Record<string, number>, "above" | "below" | null | undefined, boolean, string, boolean, ContinuityExtra?]> = [
     ["pmUSD-like primary list aggregators publish low", "primary", 0.40765, lists, "single-source", { coingecko: 0.4078, "defillama-list": 0.4075 }, "below", true, continuity, true],
     ["pmUSD-like fallback list aggregators publish low", "fallback", 0.408, "defillama-contract", "fallback", { coingecko: 0.4078, "defillama-contract": 0.408 }, "below", true, continuity, true],
@@ -252,7 +252,7 @@ describe("open confirmed depeg continuity", () => {
   ];
 
   it.each(cases)("%s", (_name, mode, price, source, confidence, candidatePrices, openDir, accepted, reason, lowCap, extra) => {
-    const decision = (mode === "primary" ? validatePrimaryPriceCandidate : validateFallbackPriceCandidate)({
+    const decision = (mode === "primary" ? validatePrimary : validateFallbackPriceCandidate)({
       price, source, confidence, agreeSources: source.split("+"), candidatePrices,
       openConfirmedDepeg: openDir ? { direction: openDir } : openDir,
       validationContext: USD_CONTEXT, ...extra,

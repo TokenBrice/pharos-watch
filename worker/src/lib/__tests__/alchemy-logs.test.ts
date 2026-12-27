@@ -3,7 +3,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import {
   buildAlchemyUrl,
   getAlchemyBlockNumber,
-  getAlchemyTransactionContextBatchMany,
+  getAlchemyTransactionContextBatchMany as fetchContexts,
   fetchAlchemyLogs,
   fetchAlchemyLogsMultiAddress,
   resolveBlockTimestamps,
@@ -214,7 +214,7 @@ describe("single-URL JSON-RPC transport contracts", () => {
 describe("getAlchemyTransactionContextBatchMany", () => {
   beforeEach(() => { fetchMock = mockFetch([], { requireMatch: true }); });
   const txCtx = (hashes: string[], budget = createBudget(10), u = "https://rpc.invalid", sig?: AbortSignal) =>
-    getAlchemyTransactionContextBatchMany(u, hashes, budget, sig);
+    fetchContexts(u, hashes, budget, sig);
 
   it("handles circuit denial, abort, transport errors, malformed items, duplicates, batching, and empty budget", async () => {
     const onOutcome = vi.fn();
@@ -456,33 +456,33 @@ describe("Dwellir raw log transport", () => {
   it("meters receipt batches and retries unexecuted members with cap, deadline, abort, and error checks", async () => {
     const meter = vi.spyOn(rpcCredits, "recordDwellirCredits");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("[]")));
-    await getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa", "0xb"], createBudget(20));
+    await fetchContexts(endpoint.url, ["0xa", "0xb"], createBudget(20));
     expect(meter).toHaveBeenCalledWith(4);
     meter.mockClear();
     const tx = { hash: "0xa", to: null, input: "0x" }, receipt = { transactionHash: "0xa", to: null, logs: [] };
     const f1 = vi.fn().mockResolvedValueOnce(batchNotExecuted(2, "batch not executed: member 1")).mockResolvedValueOnce(rpcRes(tx)).mockResolvedValueOnce(rpcRes(receipt));
     vi.stubGlobal("fetch", f1);
     const b1 = createBudget(20);
-    expect([(await getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], b1)).get("0xa"), b1.count, meter.mock.calls]).toEqual([{ tx, receipt }, 3, [[2], [1], [1]]]);
+    expect([(await fetchContexts(endpoint.url, ["0xa"], b1)).get("0xa"), b1.count, meter.mock.calls]).toEqual([{ tx, receipt }, 3, [[2], [1], [1]]]);
     expect(f1.mock.calls.slice(1).every((c) => !Array.isArray(JSON.parse(c[1].body)))).toBe(true);
     const hashes = Array.from({ length: 6 }, (_, i) => `0x${i}`), f2 = vi.fn().mockResolvedValueOnce(batchNotExecuted(12)).mockImplementation(() => Promise.resolve(rpcRes(null)));
     vi.stubGlobal("fetch", f2);
     const b2 = createBudget(100);
-    expect([[...(await getAlchemyTransactionContextBatchMany(endpoint.url, hashes, b2)).values()], f2.mock.calls.length, b2.count]).toEqual([hashes.map(() => ({ tx: null, receipt: null })), 9, 9]);
+    expect([[...(await fetchContexts(endpoint.url, hashes, b2)).values()], f2.mock.calls.length, b2.count]).toEqual([hashes.map(() => ({ tx: null, receipt: null })), 9, 9]);
     const clock = vi.spyOn(Date, "now").mockReturnValue(1000), f3 = vi.fn().mockResolvedValueOnce(batchNotExecuted(2)).mockImplementation(() => { clock.mockReturnValue(2000); return Promise.resolve(rpcRes(tx)); });
     vi.stubGlobal("fetch", f3);
-    expect([(await getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], createBudget(100), undefined, 30_000, 2000)).get("0xa")?.receipt, f3.mock.calls.length]).toEqual([null, 2]);
+    expect([(await fetchContexts(endpoint.url, ["0xa"], createBudget(100), undefined, 30_000, 2000)).get("0xa")?.receipt, f3.mock.calls.length]).toEqual([null, 2]);
     clock.mockRestore();
     const ctl = new AbortController(), f4 = vi.fn().mockResolvedValueOnce(batchNotExecuted(2)).mockImplementation(() => { ctl.abort(); return Promise.resolve(rpcRes(null)); });
     vi.stubGlobal("fetch", f4);
-    await expect(getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], createBudget(100), ctl.signal)).rejects.toThrow();
+    await expect(fetchContexts(endpoint.url, ["0xa"], createBudget(100), ctl.signal)).rejects.toThrow();
     expect(f4).toHaveBeenCalledTimes(2);
   });
 
   it("fails closed on an error without a message", async () => {
     const fetcher = vi.fn().mockResolvedValue(jsonResp([{ id: 0, error: { code: -32000 } }]));
     vi.stubGlobal("fetch", fetcher);
-    expect((await getAlchemyTransactionContextBatchMany(endpoint.url, ["0xa"], createBudget(20))).get("0xa")).toEqual({ tx: null, receipt: null });
+    expect((await fetchContexts(endpoint.url, ["0xa"], createBudget(20))).get("0xa")).toEqual({ tx: null, receipt: null });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 

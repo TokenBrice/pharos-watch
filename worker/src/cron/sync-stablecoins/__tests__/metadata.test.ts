@@ -6,7 +6,7 @@ import { ActivePriceCoverageHealthSchema } from "@shared/types/status";
 import {
   buildFallbackStablecoinsSyncResult,
   buildSizeGuardedStablecoinsSyncMetadata,
-  buildStablecoinsSyncResult,
+  buildStablecoinsSyncResult as syncResult,
 } from "../metadata";
 import type { PricingAssetAttemptRecord } from "../../../lib/pricing-provider-diagnostics";
 import { createEmptyGtProbeStats } from "../../../lib/geckoterminal-price-probe-stats";
@@ -35,7 +35,7 @@ it.each([false, true])("preserves bounded native evidence for successful and una
     diagnostic.price = 0.98662;
     diagnostic.parent = { id: "hive", source: "coingecko", price: 0.04872914, observedAt: 1_776_999_996, ageSec: 4 };
   }
-  const result = buildStablecoinsSyncResult({
+  const result = syncResult({
     ...syncInput(ACTIVE_STABLECOINS.map((coin) => ({
       ...identity(coin), price: coin.id === "hbd-hive" ? diagnostic.price : 1,
     }))),
@@ -60,14 +60,14 @@ it.each([false, true])("preserves bounded native evidence for successful and una
 const identity = ({ id, name, symbol }: Pick<PeggedAsset, "id" | "name" | "symbol">) => ({ id, name, symbol });
 const metadataOf = (result: { metadata?: string | null }) => JSON.parse(result.metadata!);
 const guardedMetadata = (...args: Parameters<typeof buildSizeGuardedStablecoinsSyncMetadata>) => JSON.parse(buildSizeGuardedStablecoinsSyncMetadata(...args));
-const mainMetadata = (input: Parameters<typeof buildStablecoinsSyncResult>[0]) => metadataOf(buildStablecoinsSyncResult(input));
+const mainMetadata = (input: Parameters<typeof syncResult>[0]) => metadataOf(syncResult(input));
 const byteLength = (text: string) => new TextEncoder().encode(text).byteLength;
 const COLLAPSED = { reason: "stablecoin-price-coverage-collapse", quality: { reason: "stablecoin-price-coverage-collapse" } };
 const pricedAssets = (): PeggedAsset[] => ACTIVE_STABLECOINS.map((asset) => ({
   ...identity(asset), price: 1, priceSource: "coingecko", circulating: { peggedUSD: 1 },
 }));
 
-function syncInput(assets: PeggedAsset[]): Parameters<typeof buildStablecoinsSyncResult>[0] {
+function syncInput(assets: PeggedAsset[]): Parameters<typeof syncResult>[0] {
   return {
     assets, rawAssetCount: assets.length, droppedMalformedAssets: 0,
     canonicalDeduplication: { duplicateRows: 0, affectedIds: [] }, enrichStats: {}, priceValidationStats: {},
@@ -76,14 +76,14 @@ function syncInput(assets: PeggedAsset[]): Parameters<typeof buildStablecoinsSyn
   };
 }
 
-type PathInput = Parameters<typeof buildStablecoinsSyncResult>[0] & Parameters<typeof buildFallbackStablecoinsSyncResult>[0];
+type PathInput = Parameters<typeof syncResult>[0] & Parameters<typeof buildFallbackStablecoinsSyncResult>[0];
 /** Input accepted by both publication paths (the fallback path also needs its cache-write fields). */
 const pathInput = (assets: PeggedAsset[], extra: Partial<PathInput> = {}): PathInput => ({
   ...syncInput(assets), providerDiagnostics: [], cacheKey: "stablecoins", syncStartSec: 1_777_000_000,
   authoritativeOverrideCount: 0, cachedFallbackCount: 0, activePriceCoverage: evaluateStablecoinActivePriceCoverage(assets), ...extra,
 });
 const buildPath = (path: "main" | "fallback", input: PathInput) =>
-  path === "main" ? buildStablecoinsSyncResult(input) : buildFallbackStablecoinsSyncResult(input);
+  path === "main" ? syncResult(input) : buildFallbackStablecoinsSyncResult(input);
 
 const observationEffectiveness: PriceObservationEffectiveness = {
   stagingStatus: "missing", stagingSlotStartedAt: null, stagingAgeSec: null,
@@ -183,13 +183,13 @@ describe("stablecoins pricing metadata", () => {
   });
 
   it("retains disabled inline GeckoTerminal provenance in final publication metadata", () => {
-    const result = buildStablecoinsSyncResult({ ...syncInput(pricedAssets()), gtProbe: { stats: { ...createEmptyGtProbeStats(), inlineDisabled: true, isolationReason: "worker-memory-boundary" } } });
+    const result = syncResult({ ...syncInput(pricedAssets()), gtProbe: { stats: { ...createEmptyGtProbeStats(), inlineDisabled: true, isolationReason: "worker-memory-boundary" } } });
     expect(result.status).toBe("ok");
     expect(metadataOf(result)).toMatchObject({ cacheWriteMode: "published", capabilities: { stablecoinsCache: true }, gtProbe: { inlineDisabled: true, isolationReason: "worker-memory-boundary" } });
   });
 
   it.each([false, true])("reports completed supply publication with bounded quality findings (quarantined=%s)", (quarantined) => {
-    const result = buildStablecoinsSyncResult({
+    const result = syncResult({
       ...syncInput(pricedAssets()),
       supplyChainGuard: { flagged: 25, repaired: quarantined ? 0 : 25, quarantinedAssetIds: quarantined ? Array.from({ length: 25 }, (_, i) => `asset-${i}`) : [], unavailableAssetIds: quarantined ? ["asset-0"] : [], historyFetches: 8, stateReadFailed: false },
       supplyChainGuardStateMissing: quarantined ? "state-oversized" : undefined, syncStartSec: 9,
@@ -207,7 +207,7 @@ describe("stablecoins pricing metadata", () => {
 
   it("names the degrading publication gap as the quality driver ahead of an informational quarantine", () => {
     const assets: PeggedAsset[] = ACTIVE_STABLECOINS.slice(Math.ceil(ACTIVE_STABLECOINS.length * 0.01)).map((a) => ({ ...identity(a), price: 1, priceSource: "coingecko", circulating: { peggedUSD: 1 } }));
-    const result = buildStablecoinsSyncResult({ ...syncInput(assets), supplyChainGuard: { flagged: 1, repaired: 0, quarantinedAssetIds: ["asset-0"], unavailableAssetIds: [], historyFetches: 1, stateReadFailed: false } });
+    const result = syncResult({ ...syncInput(assets), supplyChainGuard: { flagged: 1, repaired: 0, quarantinedAssetIds: ["asset-0"], unavailableAssetIds: [], historyFetches: 1, stateReadFailed: false } });
     expect(result.status).toBe("degraded");
     const metadata = metadataOf(result);
     expect(metadata.reason).toBe("stablecoin-publication-gap-elevated");
@@ -217,7 +217,7 @@ describe("stablecoins pricing metadata", () => {
   it.each([[{ depegErrorCount: 1 }, "depeg-pipeline-errors"], [{ stalenessCheckFailed: true }, "price-staleness-check-failed"]] as const)(
     "names every degraded driver in reason and quality (%o)",
     (override, reason) => {
-      const result = buildStablecoinsSyncResult({ ...syncInput(pricedAssets()), ...override });
+      const result = syncResult({ ...syncInput(pricedAssets()), ...override });
       expect(result.status).toBe("degraded");
       expect(metadataOf(result)).toMatchObject({ reason, quality: { reason } });
     },
@@ -281,7 +281,7 @@ describe("stablecoins pricing metadata", () => {
     expect(health.sourceDistribution["kava-pricefeed"]).toBe(1);
     expect(health.sourceDistribution.missing).toBe(0);
     expect(Object.values(health.sourceDistribution).reduce<number>((sum, n) => sum + Number(n), 0)).toBe(assets.length);
-    const main = buildStablecoinsSyncResult({ ...syncInput([]), priceObservationEffectiveness: observationEffectiveness });
+    const main = syncResult({ ...syncInput([]), priceObservationEffectiveness: observationEffectiveness });
     const metadata = metadataOf(main);
     const fallback = buildFallbackStablecoinsSyncResult(pathInput([], { activePriceCoverage: metadata.activePriceCoverage, priceObservationEffectiveness: observationEffectiveness }));
     for (const r of [main, fallback]) expect(metadataOf(r).priceObservationEffectiveness).toEqual(observationEffectiveness);
@@ -384,7 +384,7 @@ describe("stablecoins pricing metadata", () => {
     const sentinel = "full-asset-payload-must-not-be-persisted";
     const diag = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`diagnostic${i}`, "x".repeat(500)]));
     const assets = ACTIVE_STABLECOINS.map((c, index) => ({ ...identity(c), price: 1, priceSource: "defillama-list", priceConfidence: "single-source" as const, circulating: index === 0 ? {} : { peggedUSD: 1 }, diagnosticSentinel: sentinel })) as PeggedAsset[];
-    const result = buildStablecoinsSyncResult({
+    const result = syncResult({
       ...syncInput(assets),
       canonicalDeduplication: { duplicateRows: 1, affectedIds: assets.map((a) => a.id) },
       enrichStats: diag(36), priceValidationStats: { rejected: [] },
@@ -440,7 +440,7 @@ describe("stablecoins pricing metadata", () => {
       ...identity(c), price: c.id === first.id ? null : 1, priceSource: c.id === first.id ? "coingecko" : "defillama-list",
       priceConfidence: "single-source" as const, priceObservedAt: 1_776_999_900, circulating: { peggedUSD: c.id === first.id ? 125_500 : 1 },
     })) as PeggedAsset[];
-    const result = buildStablecoinsSyncResult({
+    const result = syncResult({
       ...syncInput(assets),
       previousActivePriceCoverage: {
         missingActiveIds: [first.id],
@@ -462,7 +462,7 @@ describe("stablecoins pricing metadata", () => {
     ["systemic", Math.floor(ACTIVE_STABLECOINS.length * 0.1) + 1, "degraded", false, "stablecoin-publication-gap-systemic"],
   ] as const)("bands a %s publication gap", (_band, missingCount, status, cacheSafe, reason) => {
     const assets = ACTIVE_STABLECOINS.slice(missingCount).map((c) => ({ ...identity(c), price: 1, priceSource: "defillama-list", priceConfidence: "single-source" as const, priceObservedAt: 1_776_999_900, circulating: { peggedUSD: 1 } })) as PeggedAsset[];
-    const result = buildStablecoinsSyncResult(syncInput(assets));
+    const result = syncResult(syncInput(assets));
     const metadata = metadataOf(result);
     expect(result.status).toBe(status);
     expect(metadata.reason).toBe(reason);
@@ -473,7 +473,7 @@ describe("stablecoins pricing metadata", () => {
 
   it("compacts all-asset gap state below the cron metadata limit without losing streak state", () => {
     const assets = ACTIVE_STABLECOINS.map((c) => ({ ...identity(c), price: null, circulating: { peggedUSD: 1 } })) as PeggedAsset[];
-    const result = buildStablecoinsSyncResult({
+    const result = syncResult({
       ...syncInput(assets),
       previousAcceptedAssetsById: new Map(assets.map((a) => [a.id, { id: a.id, symbol: a.symbol, price: 1, priceSource: "coingecko", priceObservedAt: 1_776_999_000 }])),
     });
@@ -487,7 +487,7 @@ describe("stablecoins pricing metadata", () => {
   it("retains missing-asset source attempts when the metadata size guard compacts diagnostics", () => {
     const missingId = ACTIVE_STABLECOINS[0]!.id;
     const assets = ACTIVE_STABLECOINS.map((c) => ({ ...identity(c), price: null, circulating: { peggedUSD: 1 } })) as PeggedAsset[];
-    const result = buildStablecoinsSyncResult({
+    const result = syncResult({
       ...syncInput(assets),
       priceObservationEffectiveness: observationEffectiveness,
       providerDiagnostics: [{
@@ -572,13 +572,13 @@ describe("priced-cohort collapse", () => {
 
   it("degrades a run whose priced cohort drops materially against the previous generation", () => {
     const run = (n: number, previousActivePriceCoverage = previousFullCohort) =>
-      buildStablecoinsSyncResult({ ...syncInput(pricedAssets(n)), previousActivePriceCoverage });
+      syncResult({ ...syncInput(pricedAssets(n)), previousActivePriceCoverage });
     const result = run(40);
     expect(result.status).toBe("degraded");
     expect(metadataOf(result)).toMatchObject(COLLAPSED);
     expect(run(4).status).toBe("ok");
     expect(run(4, { ...previousFullCohort, pricedActiveCount: 8 }).status).toBe("ok");
-    const zero = buildStablecoinsSyncResult(syncInput(pricedAssets(ACTIVE_STABLECOINS.length)));
+    const zero = syncResult(syncInput(pricedAssets(ACTIVE_STABLECOINS.length)));
     expect(zero.status).toBe("degraded");
     expect(metadataOf(zero)).toMatchObject({ reason: COLLAPSED.reason });
     const single = run(1);
@@ -595,7 +595,7 @@ describe("priced-cohort collapse", () => {
 
   it("records unavailable open-depeg continuity in quality without degrading sync status", () => {
     const run = (openDepegContinuity: PathInput["openDepegContinuity"]) => {
-      const result = buildStablecoinsSyncResult({ ...syncInput(pricedAssets(0)), openDepegContinuity });
+      const result = syncResult({ ...syncInput(pricedAssets(0)), openDepegContinuity });
       expect(result.status).toBe("ok");
       expect(metadataOf(result).openDepegContinuity).toMatchObject(openDepegContinuity!);
       return metadataOf(result).quality;

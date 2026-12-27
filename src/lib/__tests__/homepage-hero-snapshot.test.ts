@@ -2,7 +2,7 @@ import { describe, expect, it, afterEach, vi } from "vitest";
 import { CLIENT_CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/aggregate-client-registry";
 import {
   buildHomepageHeroSnapshot,
-  buildLiveHomepageHeroSnapshot,
+  buildLiveHomepageHeroSnapshot as buildSnapshot,
   describeHomepageSupplyCoverage,
   isHomepageSupplyComplete,
   type HomepageHeroSnapshot,
@@ -98,7 +98,7 @@ describe("selectHomepageHeroSnapshot", () => {
   );
 
   it("retains figures without inventing an as-of date when producer time is absent", () => {
-    const liveSnapshot = buildLiveHomepageHeroSnapshot({
+    const liveSnapshot = buildSnapshot({
       peggedAssets: [makeStablecoin({ id: "usdt-tether", circulating: { peggedUSD: 200 } })],
     });
     expect(liveSnapshot.asOfISO).toBeNull();
@@ -115,7 +115,7 @@ describe("buildLiveHomepageHeroSnapshot supply availability", () => {
     makeStablecoin({ id, pegType, circulating });
 
   it("excludes unavailable supply from sums, counts it, and never reports its cohort as $0", () => {
-    const result = buildLiveHomepageHeroSnapshot({
+    const result = buildSnapshot({
       peggedAssets: [
         asset("usdt-tether", {}),
         asset("usdc-circle", { peggedUSD: 60 }),
@@ -133,7 +133,7 @@ describe("buildLiveHomepageHeroSnapshot supply availability", () => {
   });
 
   it("leaves a cohort unavailable when a core member is absent from the payload", () => {
-    const result = buildLiveHomepageHeroSnapshot({
+    const result = buildSnapshot({
       peggedAssets: [
         asset("usdt-tether", { peggedUSD: 100 }),
         asset("usdc-circle", { peggedUSD: 60 }),
@@ -149,7 +149,7 @@ describe("buildLiveHomepageHeroSnapshot supply availability", () => {
   });
 
   it.each([{ peggedAssets: [] }, { peggedAssets: [asset("usdt-tether", {})] }])("never selects a no-observation live snapshot as a $0 market", ({ peggedAssets }) => {
-    const result = buildLiveHomepageHeroSnapshot({ peggedAssets });
+    const result = buildSnapshot({ peggedAssets });
     expect(result.totalUsd).toBeNull();
     expect(result.nonUsdUsd).toBeNull();
     expect(result.cohort.total).toBeNull();
@@ -160,7 +160,7 @@ describe("buildLiveHomepageHeroSnapshot supply availability", () => {
   });
 
   it("preserves a fully observed zero market and unavailable non-USD subgroup", () => {
-    const zeros = buildLiveHomepageHeroSnapshot({
+    const zeros = buildSnapshot({
       peggedAssets: [...CLIENT_CORE_AGGREGATE_ACTIVE_IDS].map((id) => asset(id, { peggedUSD: 0 })),
     }, Date.parse("2026-08-22T11:45:00Z") / 1000);
     expect(zeros.totalUsd).toBe(0);
@@ -171,7 +171,7 @@ describe("buildLiveHomepageHeroSnapshot supply availability", () => {
       liveSnapshot: zeros, fallbackSnapshot: snapshot("2026-08-22T00:00:00Z", 100),
       nowMs: Date.parse("2026-08-22T12:00:00Z"),
     }).source).toBe("live");
-    const partial = buildLiveHomepageHeroSnapshot({
+    const partial = buildSnapshot({
       peggedAssets: [asset("usdc-circle", { peggedUSD: 100 }), asset("eurc-circle", {}, "peggedEUR")],
     });
     expect(partial.nonUsdUsd).toBeNull();
@@ -180,9 +180,9 @@ describe("buildLiveHomepageHeroSnapshot supply availability", () => {
 
   it("counts omitted non-named core assets in aggregate completeness", () => {
     const rows = [...CLIENT_CORE_AGGREGATE_ACTIVE_IDS].map((id) => asset(id, { peggedUSD: 1 }));
-    const full = buildLiveHomepageHeroSnapshot({ peggedAssets: rows });
+    const full = buildSnapshot({ peggedAssets: rows });
     expect(full.supplyMissingCount).toBe(0);
-    const partial = buildLiveHomepageHeroSnapshot({ peggedAssets: rows.filter((row) => row.id !== "eurc-circle") });
+    const partial = buildSnapshot({ peggedAssets: rows.filter((row) => row.id !== "eurc-circle") });
     expect(partial.supplyUnavailableCount).toBe(0);
     expect(partial.supplyMissingCount).toBe(1);
     expect(partial.supplyObservedCount).toBe(partial.supplyExpectedCount - 1);
@@ -190,7 +190,7 @@ describe("buildLiveHomepageHeroSnapshot supply availability", () => {
     expect(partial.nonUsdShare).toBeNull();
   });
   it.each([undefined, {}])("keeps observed shares and Others when an asset is missing or unavailable (%s)", (missingSupply) => {
-    const result = buildLiveHomepageHeroSnapshot({ peggedAssets: [
+    const result = buildSnapshot({ peggedAssets: [
       asset("usdt-tether", { peggedUSD: 100 }),
       asset("usdc-circle", { peggedUSD: 60 }),
       asset("usds-sky", { peggedUSD: 20 }),
@@ -205,7 +205,7 @@ describe("buildLiveHomepageHeroSnapshot supply availability", () => {
   });
 
   it("keeps Others available independently of a missing named cohort", () => {
-    const result = buildLiveHomepageHeroSnapshot({ peggedAssets: [
+    const result = buildSnapshot({ peggedAssets: [
       asset("usdt-tether", {}),
       asset("eurc-circle", { peggedEUR: 20 }, "peggedEUR"),
     ] });
@@ -216,10 +216,10 @@ describe("buildLiveHomepageHeroSnapshot supply availability", () => {
   it("leaves a wholly omitted non-USD population unavailable, with complete zero controls", () => {
     const rows = [...CLIENT_CORE_AGGREGATE_ACTIVE_IDS].map((id) =>
       asset(id, { peggedUSD: 0 }, id === "eurc-circle" ? "peggedEUR" : "peggedUSD"));
-    const complete = buildLiveHomepageHeroSnapshot({ peggedAssets: rows });
+    const complete = buildSnapshot({ peggedAssets: rows });
     expect(complete.supplyMissingCount).toBe(0);
     expect(complete.nonUsdUsd).toBe(0);
-    const omitted = buildLiveHomepageHeroSnapshot({ peggedAssets: rows.filter((row) => row.pegType === "peggedUSD") });
+    const omitted = buildSnapshot({ peggedAssets: rows.filter((row) => row.pegType === "peggedUSD") });
     expect(omitted.supplyMissingCount).toBe(1);
     expect(omitted.supplyObservedCount).toBe(omitted.supplyExpectedCount - 1);
     expect(omitted.nonUsdUsd).toBeNull();
@@ -234,11 +234,11 @@ describe("homepage hero chain coverage (K-031)", () => {
       makeStablecoin({ id, pegType: "peggedUSD", circulating: { peggedUSD: 100 }, ...overrides[id] }));
 
   it("keeps a numeric partial-chain remainder in the subtotal but never calls it complete", () => {
-    const complete = buildLiveHomepageHeroSnapshot({ peggedAssets: everyCoreAsset() });
+    const complete = buildSnapshot({ peggedAssets: everyCoreAsset() });
     expect(complete).toMatchObject({ supplyPartialCount: 0, supplyCoverageUnknownCount: 0 });
     expect(isHomepageSupplyComplete(complete)).toBe(true);
 
-    const partial = buildLiveHomepageHeroSnapshot({ peggedAssets: everyCoreAsset({
+    const partial = buildSnapshot({ peggedAssets: everyCoreAsset({
       "usdt-tether": { circulating: { peggedUSD: 97 }, supplyChainGuard: makeChainGapGuard(true) },
     }) });
     expect(partial.supplyObservedCount).toBe(CLIENT_CORE_AGGREGATE_ACTIVE_IDS.size);
@@ -252,7 +252,7 @@ describe("homepage hero chain coverage (K-031)", () => {
     expect(partial.cohort.usdc).toBe(100);
 
     // Below the guard's materiality bound the published amount is whole: the cohort stays numeric.
-    const immaterial = buildLiveHomepageHeroSnapshot({ peggedAssets: everyCoreAsset({
+    const immaterial = buildSnapshot({ peggedAssets: everyCoreAsset({
       "usdt-tether": { supplyChainGuard: makeChainGapGuard() },
     }) });
     expect(immaterial).toMatchObject({ supplyPartialCount: 0, cohort: { usdt: 100 } });

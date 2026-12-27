@@ -4,7 +4,7 @@ import { expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import {
-  DepegResolverReviewerModule,
+  DepegResolverReviewerModule as ReviewerModule,
 } from "@/components/depeg/depeg-resolver-reviewer-module";
 import {
   coverageRow,
@@ -131,7 +131,7 @@ describe("DepegResolverReviewerModule", () => {
       ],
     };
 
-    render(<DepegResolverReviewerModule data={response({ summary: richSummary })} />);
+    render(<ReviewerModule data={response({ summary: richSummary })} />);
 
     const toggle = screen.getByRole("button", { name: /Track Record · View full grading audit/i });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
@@ -154,7 +154,7 @@ describe("DepegResolverReviewerModule", () => {
     const data = response({ summary: summarizeDdrrRows(cohort), rows: truncated ? [row] : cohort });
     data._meta.publicRowLimit = truncated ? 1 : 100;
     data._meta.publicRowsTruncated = truncated;
-    render(<DepegResolverReviewerModule data={data} />);
+    render(<ReviewerModule data={data} />);
     expandAudit();
     expectRole("img", { name: "1 scored of 2, 1 still maturing" });
     expectText("1 scored · 1 maturing");
@@ -165,7 +165,7 @@ describe("DepegResolverReviewerModule", () => {
       coverageCause: "active_pending_lock", operationalCoverageCause: null,
       sourceEventState: "active", actualOutcome: "still_open", actualEndedAt: null };
     const fullSummary = summarizeDdrrRows([pendingLock]);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: [pendingLock] })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: [pendingLock] })} />);
     expandAudit();
     expectRole("img", { name: "0 scored of 0, 0 still maturing" });
     expectText("1 policy-universe incidents");
@@ -181,7 +181,7 @@ describe("DepegResolverReviewerModule", () => {
     const cohort = [...current, old, pendingPrediction(),
       pendingPrediction({ incidentKey: "old-pending", predictionPolicyVersion: "legacy-policy" })];
     const fullSummary = summarizeDdrrRows(cohort);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: [row] })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: [row] })} />);
     expandAudit();
     expect(fullSummary.headlineScope).toBe(count === 20 ? "current_policy" : "all_ddrv2");
     expectRole("img", { name: count === 20
@@ -192,14 +192,14 @@ describe("DepegResolverReviewerModule", () => {
   it("admits old and new cached bodies while withholding an absent maturing count", () => {
     const current = DdrrResponseSchema.parse(response());
     expect(current.summary.headline.pendingRecoveryLikelihoodCount).toBe(1);
-    const { rerender } = render(<DepegResolverReviewerModule data={current} />);
+    const { rerender } = render(<ReviewerModule data={current} />);
     expandAudit();
     expectRole("img", { name: "4 scored of 5, 1 still maturing" });
     const retainedBody = JSON.parse(JSON.stringify(response(), (key, value) =>
       key === "pendingRecoveryLikelihoodCount" ? undefined : value));
     const retained = DdrrResponseSchema.parse(retainedBody);
     expect(retained.summary.headline.pendingRecoveryLikelihoodCount).toBeUndefined();
-    rerender(<DepegResolverReviewerModule data={retained} />);
+    rerender(<ReviewerModule data={retained} />);
     expectText("4 scored · maturing unavailable");
     expectNoRole("img", { name: /scored of/ });
     expectNoText("4 scored · 0 maturing");
@@ -215,7 +215,7 @@ describe("DepegResolverReviewerModule", () => {
       withinIqr: index !== 400,
     }));
     const fullSummary = summarizeDdrrRows(predictions);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: predictions.slice(0, 400) })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: predictions.slice(0, 400) })} />);
     expandAudit();
 
     expectParentText("false terminal", "1false terminal");
@@ -227,7 +227,7 @@ describe("DepegResolverReviewerModule", () => {
     const old: DdrrResponseRow = { ...row, eventId: 500, incidentKey: "legacy", predictionPolicyVersion: "legacy-policy",
       verdictReview: "false_recoverable", withinIqr: false };
     const fullSummary = summarizeDdrrRows([...current, old]);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: [...current, old] })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: [...current, old] })} />);
     expandAudit();
 
     expect(fullSummary.headlineScope).toBe("current_policy");
@@ -238,14 +238,14 @@ describe("DepegResolverReviewerModule", () => {
   it("shows unavailable breakdowns for an older summary instead of recomputing from rows", () => {
     const oldSummary = makeSummary({ falseTerminalCount: undefined, falseRecoverableCount: undefined,
       withinIqrCount: undefined, iqrScoredCount: undefined });
-    render(<DepegResolverReviewerModule data={response({ summary: oldSummary })} />);
+    render(<ReviewerModule data={response({ summary: oldSummary })} />);
     expandAudit();
     expectParentText("false terminal", "—false terminal");
     expectParentText("inside typical range", "—inside typical range");
   });
 
   it("shows the calibration ledger as fractions while the scored sample is thin", () => {
-    render(<DepegResolverReviewerModule data={response()} />);
+    render(<ReviewerModule data={response()} />);
     expandAudit();
 
     expectVisible("Recovery calls", "Duration calls");
@@ -264,7 +264,7 @@ describe("DepegResolverReviewerModule", () => {
 
   it("promotes the percentage once enough verdicts are scored", () => {
     render(
-      <DepegResolverReviewerModule
+      <ReviewerModule
         data={response({
           summary: {
             ...summary,
@@ -288,7 +288,7 @@ describe("DepegResolverReviewerModule", () => {
 
   it("shows DDRv2 coverage accountability metrics and coverage-row labels", () => {
     render(
-      <DepegResolverReviewerModule
+      <ReviewerModule
         data={response({
           summary: makeSummary({
             policyUniverseIncidentCount: 20,
@@ -329,7 +329,7 @@ describe("DepegResolverReviewerModule", () => {
       { ...coverageRow, incidentKey: "pending", predictionState: "pending_lock" as const, coverageCause: "active_pending_lock" as const, sourceEventState: "active" as const, actualOutcome: "still_open" as const, actualEndedAt: null },
     ];
     const fullSummary = summarizeDdrrRows([...predictions, ...debt]);
-    render(<DepegResolverReviewerModule data={response({ summary: fullSummary, rows: [...predictions, ...debt] })} />);
+    render(<ReviewerModule data={response({ summary: fullSummary, rows: [...predictions, ...debt] })} />);
     expandAudit();
 
     expectText(`${count + 4} policy-universe incidents`);
@@ -357,7 +357,7 @@ describe("DepegResolverReviewerModule", () => {
         { horizon: "7d", scored: 0, brier: null, baseRateBrier: null, brierSkill: null },
       ],
     });
-    render(<DepegResolverReviewerModule data={response({ summary: v5Summary })} />);
+    render(<ReviewerModule data={response({ summary: v5Summary })} />);
     expandAudit();
 
     // A calibrated sample leads with the aggregate track record, as on the homepage.
@@ -377,7 +377,7 @@ describe("DepegResolverReviewerModule", () => {
       delete retained.headline[key];
     }
     retained.headline.meanAbsoluteDurationErrorSec = null;
-    render(<DepegResolverReviewerModule data={response({ summary: retained })} />);
+    render(<ReviewerModule data={response({ summary: retained })} />);
     expandAudit();
 
     expectVisible("Always-recover baseline unavailable", "Terminal calls: unavailable");
@@ -390,7 +390,7 @@ describe("DepegResolverReviewerModule", () => {
 
   it("labels terminal-at-lock rows as unscored curation debt", () => {
     const atLock: DdrrResponseRow = { ...row, verdictReview: "terminal_at_lock", durationReview: "duration_unscored" };
-    render(<DepegResolverReviewerModule data={response({ rows: [atLock] })} />);
+    render(<ReviewerModule data={response({ rows: [atLock] })} />);
     expandAudit();
 
     const badge = screen.getByText("Terminal at lock");
@@ -407,7 +407,7 @@ describe("DepegResolverReviewerModule", () => {
         makePredictionPolicySegment(template, "4.3", 6, 5),
       ],
     };
-    render(<DepegResolverReviewerModule data={response({ summary: versioned })} />);
+    render(<ReviewerModule data={response({ summary: versioned })} />);
     expandAudit();
 
     expectVisible("Accuracy by version", "83.3% · 90% CI 50–96% · n 6");
@@ -415,15 +415,15 @@ describe("DepegResolverReviewerModule", () => {
   });
 
   it("keeps loading and empty states distinct", () => {
-    const { rerender } = render(<DepegResolverReviewerModule data={undefined} />);
+    const { rerender } = render(<ReviewerModule data={undefined} />);
     expectText("Reviewer data is loading.");
 
-    rerender(<DepegResolverReviewerModule data={response({ rows: [], summary })} />);
+    rerender(<ReviewerModule data={response({ rows: [], summary })} />);
     expectText("No readouts have matured yet.");
   });
 
   it("surfaces endpoint errors without rendering misleading stats", () => {
-    render(<DepegResolverReviewerModule data={undefined} error={new Error("missing endpoint")} />);
+    render(<ReviewerModule data={undefined} error={new Error("missing endpoint")} />);
 
     expectText("Reviewer data is temporarily unavailable.");
     expectNoText("Recovery calls");
@@ -435,7 +435,7 @@ describe("DepegResolverReviewerModule", () => {
     const data = response();
     data._meta.degraded = true;
     data._meta.degradedReason = "stale-cache";
-    render(<DepegResolverReviewerModule data={data} error={new Error("HTTP 503")} />);
+    render(<ReviewerModule data={data} error={new Error("HTTP 503")} />);
     expectText("Track Record");
     expectNoText(/Reviewer snapshot is degraded/);
     expectNoText(/stale-cache/);
@@ -446,7 +446,7 @@ describe("DepegResolverReviewerModule", () => {
     const data = response({ rows: [] });
     data._meta.degraded = true;
     data._meta.degradedReason = "missing-cache";
-    render(<DepegResolverReviewerModule data={data} />);
+    render(<ReviewerModule data={data} />);
     expectText("Reviewer data is temporarily unavailable.");
     expectNoText("No readouts have matured yet.");
   });

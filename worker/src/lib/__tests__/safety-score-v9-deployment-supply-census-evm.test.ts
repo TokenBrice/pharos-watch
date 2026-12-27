@@ -9,7 +9,7 @@ import {
   observeDeploymentSupplyCensusEvmChain,
   resolveDeploymentSupplyCensusEvmPins,
   type DeploymentSupplyCensusEvmChainAnchor,
-  type DeploymentSupplyCensusEvmDependencies,
+  type DeploymentSupplyCensusEvmDependencies as EvmDependencies,
   type DeploymentSupplyCensusEvmPinResolution,
   type DeploymentSupplyCensusReadTarget,
   type DeploymentSupplyCensusReferencePrice,
@@ -90,7 +90,7 @@ function evmDependencies(options: {
       returnData: word(call.callData === TOTAL_SUPPLY_SELECTOR ? supply.raw : supply.decimals),
     };
   }));
-  const dependencies: Partial<DeploymentSupplyCensusEvmDependencies> = {
+  const dependencies: Partial<EvmDependencies> = {
     fetchEvmCodeStatusAtBlock: code,
     fetchEvmMulticall3Aggregate3AtBlock: multicall,
     sha256Hex: async () => `f`.repeat(64),
@@ -103,7 +103,7 @@ function pinned(chainAnchor: DeploymentSupplyCensusEvmChainAnchor): DeploymentSu
 }
 
 function optionCapturingDependencies(): {
-  dependencies: Partial<DeploymentSupplyCensusEvmDependencies>;
+  dependencies: Partial<EvmDependencies>;
   codeOptions: EvmRpcOptions[];
   multicallOptions: EvmRpcOptions[];
 } {
@@ -113,14 +113,14 @@ function optionCapturingDependencies(): {
   return {
     dependencies: {
       ...base.dependencies,
-      fetchEvmCodeStatusAtBlock: (async (...args: Parameters<DeploymentSupplyCensusEvmDependencies["fetchEvmCodeStatusAtBlock"]>) => {
+      fetchEvmCodeStatusAtBlock: (async (...args: Parameters<EvmDependencies["fetchEvmCodeStatusAtBlock"]>) => {
         codeOptions.push(args[3] ?? {});
         return base.code(args[0], args[1]);
-      }) as DeploymentSupplyCensusEvmDependencies["fetchEvmCodeStatusAtBlock"],
-      fetchEvmMulticall3Aggregate3AtBlock: (async (...args: Parameters<DeploymentSupplyCensusEvmDependencies["fetchEvmMulticall3Aggregate3AtBlock"]>) => {
+      }) as EvmDependencies["fetchEvmCodeStatusAtBlock"],
+      fetchEvmMulticall3Aggregate3AtBlock: (async (...args: Parameters<EvmDependencies["fetchEvmMulticall3Aggregate3AtBlock"]>) => {
         multicallOptions.push(args[3] ?? {});
         return base.multicall(args[0], args[1]);
-      }) as DeploymentSupplyCensusEvmDependencies["fetchEvmMulticall3Aggregate3AtBlock"],
+      }) as EvmDependencies["fetchEvmMulticall3Aggregate3AtBlock"],
     },
     codeOptions,
     multicallOptions,
@@ -135,7 +135,7 @@ function readCensus(
     referencePrices?: Map<string, DeploymentSupplyCensusReferencePrice | null>;
     aggregateSupplyUsd?: number;
   },
-  dependencies: Partial<DeploymentSupplyCensusEvmDependencies> = {},
+  dependencies: Partial<EvmDependencies> = {},
 ) {
   return observeDeploymentSupplyCensusEvm({
     targets: input.targets,
@@ -169,7 +169,7 @@ function resolvePins(
 ) {
   return resolveDeploymentSupplyCensusEvmPins(
     { chainIds, scoringClockSec: CLOCK, chainRpcs },
-    deps as Partial<DeploymentSupplyCensusEvmDependencies>,
+    deps as Partial<EvmDependencies>,
   );
 }
 
@@ -381,7 +381,7 @@ describe("pinned EVM chain reads", () => {
   it("reports a missing pin when the header cannot resolve, and never reads at latest", async () => {
     const resolveBlock = vi.fn(async () => null);
     const header = vi.fn(async () => null);
-    const chainRead = await observeDeploymentSupplyCensusEvmChain(censusLane([target("ethereum:0x01")]), { fetchEvmBlockHeader: header } as Partial<DeploymentSupplyCensusEvmDependencies>);
+    const chainRead = await observeDeploymentSupplyCensusEvmChain(censusLane([target("ethereum:0x01")]), { fetchEvmBlockHeader: header } as Partial<EvmDependencies>);
     expect(chainRead.kind).toBe("measured");
     expect(resolveBlock).not.toHaveBeenCalled();
 
@@ -419,7 +419,7 @@ describe("pinned EVM chain reads", () => {
         fetchEvmMulticall3Aggregate3AtBlock: (async (...args: Parameters<typeof deps.multicall>) => {
           requests.push((args[1] as readonly unknown[]).length);
           return deps.multicall(...args);
-        }) as unknown as DeploymentSupplyCensusEvmDependencies["fetchEvmMulticall3Aggregate3AtBlock"],
+        }) as unknown as EvmDependencies["fetchEvmMulticall3Aggregate3AtBlock"],
       },
     );
     expect(chainRead.kind).toBe("measured");
@@ -538,7 +538,7 @@ describe("pinned EVM chain reads", () => {
     });
     const chainRead = await observeDeploymentSupplyCensusEvmChain(censusLane([target("ethereum:0x01")]), {
       ...evmDependencies().dependencies,
-      fetchEvmMulticall3Aggregate3AtBlock: multicall as unknown as DeploymentSupplyCensusEvmDependencies["fetchEvmMulticall3Aggregate3AtBlock"],
+      fetchEvmMulticall3Aggregate3AtBlock: multicall as unknown as EvmDependencies["fetchEvmMulticall3Aggregate3AtBlock"],
     });
     expect(chainRead.kind).toBe("measured");
     if (chainRead.kind !== "measured") throw new Error(`Expected a measured chain read, got ${chainRead.reason}`);

@@ -11,7 +11,7 @@ import {
   makeCompleteTelegramBotStatus,
   makeDispatchMetadata,
   makeHealthyHealthResponse,
-  makeHealthyStatusResponse,
+  makeHealthyStatusResponse as healthyStatus,
   makeMissingActiveAsset,
   makeScheduledSlotEventMarkerQueryFailedStatusResponse,
   makeScheduledSlotRunningQueryFailedStatusResponse,
@@ -31,14 +31,14 @@ import { deriveStatusActionRecommendations } from "../status/action-recommendati
 import { worstSeverity } from "@/lib/status/workspace-mode";
 import { isOpsPath } from "@/lib/admin-workspaces";
 
-const BASE_STATUS = makeHealthyStatusResponse();
+const BASE_STATUS = healthyStatus();
 const BASE_HEALTH = makeHealthyHealthResponse();
 const BASE_QUERY_SYNCS = {
   statusUpdatedAt: 1_000_000, healthUpdatedAt: 1_000_000, probesUpdatedAt: 1_000_000,
   historyUpdatedAt: 1_000_000, requestSourceUpdatedAt: 1_000_000,
 };
 
-const buildModel = (data: StatusResponse = makeHealthyStatusResponse(), overrides: Partial<Parameters<typeof buildStatusDashboardData>[0]> = {}) =>
+const buildModel = (data: StatusResponse = healthyStatus(), overrides: Partial<Parameters<typeof buildStatusDashboardData>[0]> = {}) =>
   buildStatusDashboardData({
     data, healthData: makeHealthyHealthResponse(), probes: [], querySyncs: { ...BASE_QUERY_SYNCS },
     nowMs: 1_000_000, healthError: null, probesError: null, historyError: null, requestSourceError: null,
@@ -72,7 +72,7 @@ describe("triage and detailed cache parity", () => {
     ["stablecoins", null, undefined, "unknown", true],
   ] as const)("agrees for %s at %sx (%s)", (key, ratio, mode, severity, attention) => {
     const data = {
-      ...makeHealthyStatusResponse(),
+      ...healthyStatus(),
       caches: { [key]: { ageSeconds: ratio == null ? null : ratio * 100, maxAge: 100, healthy: severity === "healthy", ...(mode ? { mode } : {}) } },
       summary: { ...BASE_STATUS.summary, worstCacheRatio: ratio },
     };
@@ -146,7 +146,7 @@ describe("status dashboard model", () => {
   });
 
   it("admits cron history failure with its reason", () => {
-    const data = makeHealthyStatusResponse();
+    const data = healthyStatus();
     Object.assign(data.summary, {
       unhealthyCrons: null, availabilityImpactingUnhealthyCrons: null, watchUnhealthyCrons: null,
       degradedCrons: null, cronErrors: null, availabilityImpactingCronErrors: null,
@@ -160,7 +160,7 @@ describe("status dashboard model", () => {
     expect(crons?.summary).toContain("cron-history-read-failed");
     expect(crons?.summary).not.toContain("0 watch unhealthy");
     expect(crons?.summary).not.toContain("0 degraded jobs");
-    expect(sectionOf(buildModel(makeHealthyStatusResponse()), "crons")).toBeUndefined();
+    expect(sectionOf(buildModel(healthyStatus()), "crons")).toBeUndefined();
   });
 
   it.each([
@@ -169,7 +169,7 @@ describe("status dashboard model", () => {
     ["onchain read", { onchainSupplyQueryStatus: "failed" }, "On-chain feed evidence unavailable", "0 stale on-chain feeds"],
     ["onchain monitor", { onchainSupplyMonitoring: "unavailable" }, "On-chain feed evidence unavailable", "0 stale on-chain feeds"],
   ] as const)("does not report failed %s counts as zero", (_source, failure, unavailable, falseZero) => {
-    const data = makeHealthyStatusResponse();
+    const data = healthyStatus();
     Object.assign(data.dataQuality!, ZERO_PIPELINE, failure);
     const summary = sectionOf(buildModel(data), "pipeline")?.summary;
     expect(summary).toContain(unavailable);
@@ -178,7 +178,7 @@ describe("status dashboard model", () => {
   });
 
   it("retains observed Pipeline zeroes", () => {
-    const data = makeHealthyStatusResponse();
+    const data = healthyStatus();
     Object.assign(data.dataQuality!, ZERO_PIPELINE);
     data.dataQualityStatus = "degraded";
     expect(sectionOf(buildModel(data), "pipeline")?.summary).toBe("0 missing prices, 0 stale on-chain feeds, 0 blacklist gaps");
@@ -317,7 +317,7 @@ describe("status dashboard model", () => {
 
   it.each(["healthy", "degraded"] as const)("shows Safety divergence only while status lags (%s)", (effectiveStatus) => {
     const held: StatusCause = { code: "safety_score_publication_held", layer: "availability", severity: "warning", message: "Safety publication held." };
-    const data = makeHealthyStatusResponse();
+    const data = healthyStatus();
     Object.assign(data, { overallStatus: effectiveStatus, rawOverallStatus: "degraded", availabilityStatus: "degraded", causes: { availability: [held], dataQuality: [], overall: [held] } });
     const healthData = { ...makeHealthyHealthResponse(), status: "degraded" as const, warnings: ["safety-score-publication-held"] };
     const model = buildModel(data, { healthData });
@@ -349,13 +349,13 @@ describe("status dashboard model", () => {
   });
 
   it("marks missing Comms telemetry unavailable", () => {
-    const comms = sectionOf(buildModel({ ...makeHealthyStatusResponse(), telegramBot: null }), "comms");
+    const comms = sectionOf(buildModel({ ...healthyStatus(), telegramBot: null }), "comms");
     expect(comms).toMatchObject({ value: "Unavailable", valueClassName: "text-muted-foreground" });
     expect(comms?.summary).toContain("Telegram delivery telemetry is unavailable");
   });
 
   it("names suppression and distinguishes audience from delivery", () => {
-    const data = makeHealthyStatusResponse();
+    const data = healthyStatus();
     data.telegramBot = { ...makeCompleteTelegramBotStatus(), deliverableChats: 783 };
     data.crons["dispatch-telegram-alerts"].latestRunFacts = makeDispatchMetadata({ safetyAlertsSuppressed: true, safetyAlertSourceState: "stale" });
     const comms = sectionOf(buildModel(data), "comms");
@@ -386,7 +386,7 @@ describe("Triage inbox", () => {
     rawStatus: "degraded", transitionType, reason: "test", confidence: 1, causes, at,
   });
   const withCauses = (causes: StatusCause[], timeline: StatusTransition[] = []): StatusResponse => {
-    const base = makeHealthyStatusResponse();
+    const base = healthyStatus();
     const cron = Object.values(base.crons)[0]!;
     return { ...base, causes: { availability: causes, dataQuality: [], overall: causes }, timeline, crons: { ...base.crons, "sync-fx-rates": { ...cron, expectedIntervalSec: 3600 } } };
   };
@@ -483,7 +483,7 @@ function withReservePressure(base: StatusResponse): StatusResponse {
 
 describe("admin ops insights", () => {
   it("does not claim a clear queue or confirmed writes after a failed reserve read", () => {
-    const data = withReservePressure(makeHealthyStatusResponse());
+    const data = withReservePressure(healthyStatus());
     data.reserveComposition = makeReserveComposition({ status: "unavailable" });
     expect(buildReserveRecoveryForecast(data)).toMatchObject({ state: "watch", estimatedRunsToClear: null, resumeCursor: null });
     const checks = readinessChecks(data);
@@ -493,7 +493,7 @@ describe("admin ops insights", () => {
   });
 
   it("prioritizes stale leases over deferred catch-up", () => {
-    const data = withReservePressure(makeHealthyStatusResponse());
+    const data = withReservePressure(healthyStatus());
     data.crons["sync-live-reserves"].inFlight = { startedAt: 1, updatedAt: 1, stale: true };
     expect(buildReserveRecoveryForecast(data).state).toBe("blocked");
     const checks = readinessChecks(data);
@@ -501,7 +501,7 @@ describe("admin ops insights", () => {
   });
 
   it("rounds throughput boundaries up to whole scheduled runs", () => {
-    const data = withReservePressure(makeHealthyStatusResponse());
+    const data = withReservePressure(healthyStatus());
     for (const [deferred, runs] of [[52, 1], [53, 2]]) {
       data.reserveComposition.deferredCoins = deferred;
       expect(buildReserveRecoveryForecast(data).estimatedRunsToClear).toBe(runs);
@@ -510,7 +510,7 @@ describe("admin ops insights", () => {
 
   it("leaves estimates unknown for zero or missing throughput", () => {
     for (const throughput of [0, undefined]) {
-      const data = withReservePressure(makeHealthyStatusResponse());
+      const data = withReservePressure(healthyStatus());
       data.crons["sync-live-reserves"].latestRunFacts = { synced: throughput };
       data.crons["sync-live-reserves"].runs[0]!.itemCount = throughput;
       expect(buildReserveRecoveryForecast(data)).toMatchObject({ state: "catching-up", estimatedRunsToClear: null, lastThroughput: null });
@@ -518,7 +518,7 @@ describe("admin ops insights", () => {
   });
 
   it("distinguishes a clear queue from uncertain writes without backlog", () => {
-    const data = makeHealthyStatusResponse();
+    const data = healthyStatus();
     expect(buildReserveRecoveryForecast(data).state).toBe("clear");
     data.reserveComposition.writeTimeoutUncertain = 1;
     expect(buildReserveRecoveryForecast(data).state).toBe("watch");
@@ -527,12 +527,12 @@ describe("admin ops insights", () => {
   it("fails closed for absent, degraded, and stale public health", () => {
     for (const [status, expected] of [[null, "watch"], ["degraded", "watch"], ["stale", "blocked"]] as const) {
       const healthData = status == null ? null : { ...makeHealthyHealthResponse(), status };
-      expect(checkState(readinessChecks(makeHealthyStatusResponse(), { healthData }), "public-health")).toBe(expected);
+      expect(checkState(readinessChecks(healthyStatus(), { healthData }), "public-health")).toBe(expected);
     }
   });
 
   it("marks writes and stale dashboard data as not ready for manual recovery", () => {
-    const data = withReservePressure(makeHealthyStatusResponse());
+    const data = withReservePressure(healthyStatus());
     data.reserveComposition.writeTimeoutUncertain = 2;
     const checks = readinessChecks(data, { clientDataStale: true });
     expect([

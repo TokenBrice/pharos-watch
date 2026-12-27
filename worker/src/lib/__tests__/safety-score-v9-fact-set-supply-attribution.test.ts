@@ -15,7 +15,7 @@ import {
   loadV9MethodologyPolicy,
 } from "@shared/lib/safety-score-v9/policy";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
-import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
+import { buildSafetyScoreV9BaselineExtension as buildBaseline } from "../safety-score-v9/extension";
 import { hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "../safety-score-v9/supply-attribution-contract";
 import { SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID, safetyScoreV9ChainSupplyObservedAtSec } from "../safety-score-v9/supply-attribution";
 import { V9_CHAIN_SUPPLY_PROVIDER_SOURCE_ID } from "@shared/types/safety-score-v9";
@@ -33,7 +33,7 @@ import {
   withV9WmReviewedDeploymentAttribution as withWmReviewedDeploymentAttribution,
 } from "../../test-helpers/v9-fixed-input";
 import {
-  compileSafetyScoreV9FactSet,
+  compileSafetyScoreV9FactSet as compileFacts,
   XAUT_FACT_SET_CLOCK_SEC,
   alphaMeta,
   m0FactSetFixedInput,
@@ -89,7 +89,7 @@ const XAUT_COMMON_MODE_SIGNAL_CASES = [
 ] as const;
 
 const xautBaseline = (fixed: ReportCardsFixedInput) =>
-  buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(xautFactSetMeta()) });
+  buildBaseline(fixed, { metaById: metaMap(xautFactSetMeta()) });
 
 const XAUT_AGGREGATE_USD = 2_480_000_000;
 
@@ -122,7 +122,7 @@ function reviewedXautGroupFixture() {
   const { clockSec } = fixed;
   const attribution = attachXautAttribution(fixed);
   const baseline = xautBaseline(fixed);
-  const compiled = compileSafetyScoreV9FactSet(fixed, baseline);
+  const compiled = compileFacts(fixed, baseline);
   const xaut = compiled.assets[0]!;
   return {
     attribution,
@@ -136,7 +136,7 @@ function reviewedXautGroupFixture() {
   };
 }
 
-const evaluateFirstAsset = (compiled: ReturnType<typeof compileSafetyScoreV9FactSet>) =>
+const evaluateFirstAsset = (compiled: ReturnType<typeof compileFacts>) =>
   evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
 
 const exitStressRequest = (asset: V9AssetFactsV3) => evaluateV9Exit(projectV9ExitAssetFacts(asset), V9_CANDIDATE_POLICY_V1).stressRequest;
@@ -148,10 +148,10 @@ function mergeSupplyInputs(draft: ReportCardsFixedInput, inputs: ReportCardsFixe
 }
 
 function compileWm(fixed: ReportCardsFixedInput) {
-  const baseline = buildSafetyScoreV9BaselineExtension(fixed, {
+  const baseline = buildBaseline(fixed, {
     metaById: new Map([["wm-m0", { ...wmFactSetMeta(), ...structuredClone(REVIEWED_DEPLOYMENT_CATALOG["wm-m0"]) }]]),
   });
-  const compiled = compileSafetyScoreV9FactSet(fixed, baseline);
+  const compiled = compileFacts(fixed, baseline);
   return { baseline, compiled, wm: compiled.assets[0]! };
 }
 
@@ -170,8 +170,8 @@ describe("M0 provider allocation", () => {
     expect(meta.bridgeRouteRisk!.controls!.flatMap(c => c.routeRefs)).toContain(`solana:${active}`);
     const fixed = m0FactSetFixedInput();
     expect(hasCompleteEligibleProviderSupply(fixed, assetId, meta)).toBe(false);
-    const baseline = buildSafetyScoreV9BaselineExtension(fixed);
-    const { supply, controls, economicControlReview } = compileSafetyScoreV9FactSet(fixed, baseline).assets[0]!;
+    const baseline = buildBaseline(fixed);
+    const { supply, controls, economicControlReview } = compileFacts(fixed, baseline).assets[0]!;
     const ambiguous = { deploymentRouteKey: "ambiguous-chain:m-m0:solana", reviewState: "unmatched", supplyUsd: 60, supplyShare: 0.6 };
     expect(supply.selectedBridgeRoutes).toContainEqual(ambiguous);
     expect(supply).toMatchObject({ circulatingUsd: 100, selectedRouteSupplyShare: 0.4, unknownRouteSupplyShare: 0.6,
@@ -200,7 +200,7 @@ describe("M0 provider allocation", () => {
   });
   it.each([null, 0, 90, 110])("withholds nonconserving rows while preserving the aggregate %s", total => {
     const fixed = m0FactSetFixedInput(total);
-    const asset = compileSafetyScoreV9FactSet(fixed, buildSafetyScoreV9BaselineExtension(fixed)).assets[0]!;
+    const asset = compileFacts(fixed, buildBaseline(fixed)).assets[0]!;
     expect(asset.supply).toMatchObject({ circulatingUsd: total, chainDistribution: null, selectedBridgeRoutes: [] });
     if (total !== null) expect(asset.evidence.find(e => e.evidenceId === "m-m0:aggregate-supply")?.freshness.maxAgeSec)
       .toBe(PROVIDER_CHAIN_SUPPLY_CEILING_SEC);
@@ -220,7 +220,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       },
     });
 
-    const supply = compileSafetyScoreV9FactSet(fixed, extension()).assets[0]!.supply;
+    const supply = compileFacts(fixed, extension()).assets[0]!.supply;
     expect(supply.referencePriceUsd).toBeNull();
     expect(supply.circulatingUsd).toBe(16_000_000);
     expect(supply.chainDistribution).toEqual({
@@ -246,7 +246,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       aggregateCirculating: { peggedUSD: 4_000_000, peggedEUR: 1_000_000 },
     });
 
-    const supply = compileSafetyScoreV9FactSet(fixed, extension()).assets[0]!.supply;
+    const supply = compileFacts(fixed, extension()).assets[0]!.supply;
     expect(supply).toMatchObject({
       status: { observationState: "known" }, sourceKind: "aggregate-circulating", circulatingUsd: 5_000_000,
       referencePriceUsd: null, circulatingUnits: null, chainDistribution: null, failureDomains: [],
@@ -382,10 +382,10 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     });
     // Accepted under XAUT's one-hour window but older than the generic chain-supply window.
     attachXautAttribution(fixed);
-    const baseline = buildSafetyScoreV9BaselineExtension(fixed, {
+    const baseline = buildBaseline(fixed, {
       metaById: metaMap(alphaMeta(), xautFactSetMeta()),
     });
-    const compiled = compileSafetyScoreV9FactSet(fixed, baseline);
+    const compiled = compileFacts(fixed, baseline);
     const chainSupply = (assetId: string) => {
       const asset = compiled.assets.find((entry) => entry.assetId === assetId)!;
       return {
@@ -418,7 +418,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       omitLiveReserve: true,
     });
     const baseline = xautBaseline(fixed);
-    const compiled = compileSafetyScoreV9FactSet(fixed, baseline);
+    const compiled = compileFacts(fixed, baseline);
     const xaut = compiled.assets[0]!;
 
     expect(xaut.supply.status.observationState).toBe("missing");
@@ -480,7 +480,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     expect(
       baseline.assets[0]!.economicControlReview?.bridge.status.observationState,
     ).toBe("bounded-unknown");
-    const evaluated = evaluateFirstAsset(compileSafetyScoreV9FactSet(fixed, baseline));
+    const evaluated = evaluateFirstAsset(compileFacts(fixed, baseline));
     // The denominator proves no deployment-local loss scope. Unresolved semantics stay bounded in Control.
     expect(evaluated.scoreInput.pillars.control.reasons.map(
       (reason) => reason.code,
@@ -576,7 +576,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       const observationState = name === "stale-review" ? "stale" : "bounded-unknown";
       const fixed = exactFixedInput("chainSupplyObservedAtSec" in extensionCase
         ? { supplyObservedAtSec: extensionCase.chainSupplyObservedAtSec } : {});
-      const alpha = compileSafetyScoreV9FactSet(
+      const alpha = compileFacts(
         fixed, nullSupplyReviewExtension(extensionCase),
       ).assets[0]!;
       const outcomeEvidence = alpha.evidence.find(
@@ -613,7 +613,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       chainSupplyByChain: {},
       aggregateCirculating: { peggedUSD: 35_596_469.1 },
     });
-    const unpartitioned = compileSafetyScoreV9FactSet(
+    const unpartitioned = compileFacts(
       aggregateOnly,
       nullSupplyReviewExtension({ bridge: "required" }),
     );
@@ -638,7 +638,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
 
   it("keeps a null supply review known when bridge applicability is explicitly not applicable", () => {
     const fixed = exactFixedInput();
-    const alpha = compileSafetyScoreV9FactSet(
+    const alpha = compileFacts(
       fixed,
       nullSupplyReviewExtension({ bridge: "not-applicable" }),
     ).assets[0]!;
@@ -657,7 +657,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
   }
 
   it("keeps supply missing when no aggregate was observed instead of inferring zero", () => {
-    const absent = compileSafetyScoreV9FactSet(exactFixedInput({ chainSupplyByChain: {} }), extension())
+    const absent = compileFacts(exactFixedInput({ chainSupplyByChain: {} }), extension())
       .assets[0]!.supply;
     expect(absent.status.observationState).not.toBe("known");
     expect(absent.circulatingUsd).toBeNull();
@@ -666,7 +666,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
   });
 
   it("preserves an explicitly observed zero aggregate without granting route-materiality relief", () => {
-    const compiled = compileSafetyScoreV9FactSet(
+    const compiled = compileFacts(
       exactFixedInput({ chainSupplyByChain: {}, aggregateCirculating: { peggedUSD: 0 } }),
       extension(),
     );
@@ -689,7 +689,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
       supplyObservedAtSec,
     });
 
-    const alpha = compileSafetyScoreV9FactSet(fixed, extension()).assets[0]!;
+    const alpha = compileFacts(fixed, extension()).assets[0]!;
     const evidence = alpha.evidence.find((entry) => entry.evidenceId === "alpha:aggregate-supply")!;
     expect(evidence.freshness.maxAgeSec).toBe(7 * 86400);
     expect(evidence.observedAtSec).toBe(supplyObservedAtSec);
@@ -702,7 +702,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     const fixed = exactFixedInput({
       clockSec, chainSupplyByChain, aggregateCirculating: { peggedUSD: 4_000_000 }, supplyObservedAtSec: AS_OF_SEC,
     });
-    const alpha = compileSafetyScoreV9FactSet(fixed, extension({ clockSec })).assets[0]!;
+    const alpha = compileFacts(fixed, extension({ clockSec })).assets[0]!;
     return { alpha, fixed };
   }
 
@@ -755,7 +755,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
   });
 
   it("sizes Exit from a current aggregate without clearing the bridge-materiality gap", () => {
-    const compiled = compileSafetyScoreV9FactSet(
+    const compiled = compileFacts(
       exactFixedInput({ chainSupplyByChain: {}, aggregateCirculating: { peggedUSD: 100_000_000 } }),
       nullSupplyReviewExtension({ bridge: "missing" }),
     );
@@ -784,7 +784,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
   ])("uses maximum Exit stress sizing when aggregate supply is $name", ({ aggregateCirculating, clockSec }) => {
     const reviewExtension = nullSupplyReviewExtension({ bridge: "required" });
     reviewExtension.compiledAtSec = clockSec;
-    const compiled = compileSafetyScoreV9FactSet(
+    const compiled = compileFacts(
       exactFixedInput({ chainSupplyByChain: {}, aggregateCirculating, supplyObservedAtSec: AS_OF_SEC, clockSec }),
       reviewExtension,
     );
@@ -795,7 +795,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
   it.each<[Record<string, number>, number]>([[{}, 0], [{ peggedUSD: 20 }, 0], [{ peggedUSD: 125 }, 25]])(
     "keeps captured chain quantities and the unlocated rest without a reviewed economic plan (%j)",
     (aggregateCirculating, rest) => {
-      const compiled = compileSafetyScoreV9FactSet(
+      const compiled = compileFacts(
         exactFixedInput({ aggregateCirculating, chainSupplyByChain: { ethereum: supplyPoint(100) } }),
         nullSupplyReviewExtension({ bridge: "not-applicable" }),
       );
@@ -811,7 +811,7 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
   it.each([20, 101])("preserves the aggregate for %s of 100", current => {
     vi.spyOn(REVIEWED_ECONOMIC_SUPPLY_PLANS, "has").mockImplementation(id => id === "alpha");
     const fixed = exactFixedInput({ aggregateCirculating: { peggedUSD: 100 }, chainSupplyByChain: { ethereum: supplyPoint(current) } });
-    const { supply } = compileSafetyScoreV9FactSet(fixed, nullSupplyReviewExtension({ bridge: "required" })).assets[0]!;
+    const { supply } = compileFacts(fixed, nullSupplyReviewExtension({ bridge: "required" })).assets[0]!;
     expect(supply.circulatingUsd).toBe(100);
     expect(supply.chainDistribution).toEqual(current > 100 ? null : {
       chains: [{ chainId: "ethereum", supplyUsd: 20, supplyShare: 0.2 }],
@@ -845,12 +845,12 @@ describe("Safety Score v9 exact base fact-set adapter — supply attribution", {
     }]));
     const fixedInput = rebuildFixed(draft);
     const compile = (input: ReportCardsFixedInput) =>
-      compileSafetyScoreV9FactSet(input, buildSafetyScoreV9BaselineExtension(input));
+      compileFacts(input, buildBaseline(input));
     const facts = compile(fixedInput);
     const metaById = new Map(ACTIVE_META_BY_ID);
     metaById.set(syrupId, { ...metaById.get(syrupId)!, bridgeRouteRisk: undefined });
     const replay = buildSafetyScoreV9Candidate({
-      fixedInput, extension: buildSafetyScoreV9BaselineExtension(fixedInput), registry: { metaById },
+      fixedInput, extension: buildBaseline(fixedInput), registry: { metaById },
       publishedAtSec: fixedInput.clockSec,
     });
     expect(replay.quarantines.map(q => q.assetId)).toEqual([syrupId]);

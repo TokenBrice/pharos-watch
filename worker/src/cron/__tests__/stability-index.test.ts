@@ -11,7 +11,7 @@ vi.mock("../../lib/stablecoins-cache", async (importOriginal) => ({
 
 import { loadStablecoinsCache, type StablecoinsCacheLoadOk } from "../../lib/stablecoins-cache";
 import { validateAndWriteStablecoinsCache } from "../sync-stablecoins/cache-publication";
-import { computeAndStoreStabilityIndex } from "../stability-index";
+import { computeAndStoreStabilityIndex as computeIndex } from "../stability-index";
 import * as fxRateState from "../../lib/fx-rate-state";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { buildDewsStablecoinIdsDigest } from "../../lib/dews-publication-pointer";
@@ -234,7 +234,7 @@ function readInsertedInputSnapshot(db: TestDb): PsiSnapshot {
 }
 
 async function runWithSnapshot(db: TestDb) {
-  const result = await computeAndStoreStabilityIndex(db);
+  const result = await computeIndex(db);
   return { result, snapshot: readInsertedInputSnapshot(db) };
 }
 
@@ -244,7 +244,7 @@ function persistedSampleCount(db: TestDb): number {
 }
 
 async function computeStatus(db: TestDb, status: string) {
-  const result = await computeAndStoreStabilityIndex(db);
+  const result = await computeIndex(db);
   expect(result.status).toBe(status);
   return result;
 }
@@ -268,7 +268,7 @@ describe("computeAndStoreStabilityIndex", () => {
         makeStabilityAsset({ id: "usdc-circle", symbol: "USDC", circulating: { peggedUSD: 1e9 } }),
       ], now));
 
-      await computeAndStoreStabilityIndex(db);
+      await computeIndex(db);
       const snapshot = readInsertedInputSnapshot(db);
       const [contributor] = snapshot.contributors;
       const exactFactor = getDepreciationFactor(ageSec / 86400);
@@ -299,15 +299,15 @@ describe("computeAndStoreStabilityIndex", () => {
     const db = makeDb({ depegRows: [depegRow(id, now - 60)] });
     db.sqlite.prepare("UPDATE depeg_events SET peg_type = ?, start_price = 0.98").run(pegType);
     vi.mocked(loadStablecoinsCache).mockResolvedValue(cacheOk([makeStabilityAsset({ id, pegType, price: usdPrice })], now));
-    await computeAndStoreStabilityIndex(db);
+    await computeIndex(db);
     const first = readInsertedInputSnapshot(db);
     expect(first.contributors).toEqual([expect.objectContaining({ id, bps: -200 })]);
     if (pegType !== "peggedUSD") {
       vi.mocked(loadStablecoinsCache).mockResolvedValue(cacheOk([makeStabilityAsset({ id, pegType, price: usdPrice * 1.2 })], now));
-      await computeAndStoreStabilityIndex(db);
+      await computeIndex(db);
       expect(readInsertedInputSnapshot(db).contributors).toEqual(first.contributors);
       db.sqlite.prepare("UPDATE depeg_events SET started_at = ?").run(now - 6 * 3600);
-      await computeAndStoreStabilityIndex(db);
+      await computeIndex(db);
       const missing = readInsertedInputSnapshot(db);
       expect(missing.contributors).toEqual([]);
       expect(missing.degradedComponents).toEqual(["open-depeg-no-price", "universe-coverage"]);
@@ -405,7 +405,7 @@ describe("computeAndStoreStabilityIndex", () => {
         JSON.stringify({ value, observedAt: now - 60, source: "coingecko", derivation }),
         now - 60,
       );
-      expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+      expect((await computeIndex(db)).status).toBe("ok");
       expect(readInsertedInputSnapshot(db).contributors.map(({ bps }) => bps)).toEqual(expectedBps == null ? [] : [expectedBps]);
       if (expectedBps === -3000) {
         expect(db.sqlite.prepare("SELECT score FROM stability_index_samples").get()).toMatchObject({ score: 84.1 });
@@ -432,7 +432,7 @@ describe("computeAndStoreStabilityIndex", () => {
   ] as const)("returns degraded when the DEWS dependency %s", async (_label, options, sql, reason) => {
     const db = makeDb(options);
     if (sql) db.sqlite.exec(sql);
-    const result = await computeAndStoreStabilityIndex(db);
+    const result = await computeIndex(db);
     expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
     expect(metadataOf(result)).toMatchObject({
       fallbackMode: "dews-unavailable", dewsUnavailable: true,
@@ -518,7 +518,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
+    const result = await computeIndex(db);
 
     const metadata = metadataOf(result);
     expect(result.status).toBe("degraded");
@@ -597,7 +597,7 @@ describe("computeAndStoreStabilityIndex", () => {
   }
 
   async function expectDewsScore(db: TestDb, count: number, stress: number, score: number, unpriced: number) {
-    expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+    expect((await computeIndex(db)).status).toBe("ok");
     const snapshot = readInsertedInputSnapshot(db);
     expect(snapshot.contributors).toHaveLength(count);
     expect(snapshot.openDepegsWithoutPrice).toBe(unpriced);
@@ -644,7 +644,7 @@ describe("computeAndStoreStabilityIndex", () => {
       .run(now - 5400, JSON.stringify([{ fromSec: now - 7200, toSec: now - 5399 }]));
     for (const [price, contributors] of [[0.98, 1], [null, 0]] as const) {
       nextCache(cacheOk([makeStabilityAsset({ price })], now));
-      expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+      expect((await computeIndex(db)).status).toBe("ok");
       const snapshot = readInsertedInputSnapshot(db);
       expect(snapshot.contributors).toHaveLength(contributors);
       expect(snapshot.openDepegsWithoutPrice).toBe(1);
@@ -676,7 +676,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ], now);
       cache.payload.fxFallbackRates = { peggedEUR: 1.1 };
       nextCache(cache);
-      expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+      expect((await computeIndex(db)).status).toBe("ok");
       expect(db.sqlite.prepare("SELECT score FROM stability_index_samples").get()).toMatchObject({ score });
       expect(readInsertedInputSnapshot(db).contributors.map(({ bps }) => bps)).toEqual(score === 90.9 ? [-3000] : []);
       // Only the admitted continuity quote prices the out-of-ledger event.
@@ -783,7 +783,7 @@ describe("computeAndStoreStabilityIndex", () => {
         validationContext: "main", publishFxReferenceEvidence: true, fxReferenceObservations: fx?.selectedReferenceEvidence, fxFallbackRates: fx?.rates,
       }, () => ({ itemCount: 0 }))).toMatchObject({ written: true });
       await mockNextRealCacheRead();
-      const result = await computeAndStoreStabilityIndex(db);
+      const result = await computeIndex(db);
       if (now === failedAt || now === failedOpenAt) {
         expect(metadataOf(result)).toMatchObject({ reason: "prior-contribution-unavailable", preservedCurrentSample: true });
       } else {
@@ -813,11 +813,11 @@ describe("computeAndStoreStabilityIndex", () => {
     cache.payload.fxReferenceObservations = clockedGbpObservation(now);
 
     vi.mocked(loadStablecoinsCache).mockResolvedValue(cache);
-    expect(metadataOf(await computeAndStoreStabilityIndex(db)).reason).toBe("selected-reference-unavailable");
+    expect(metadataOf(await computeIndex(db)).reason).toBe("selected-reference-unavailable");
     expect(persistedSampleCount(db)).toBe(0);
 
     eurc.currentPeg = legacyFxPeg(now, 1.1, 200);
-    expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+    expect((await computeIndex(db)).status).toBe("ok");
     expect(readInsertedInputSnapshot(db).contributors).toEqual([expect.objectContaining({ id, bps: 200 })]);
     expect(db.sqlite.prepare("SELECT score FROM stability_index_samples").get()).toMatchObject({ score: 82.6 });
   });
@@ -849,7 +849,7 @@ describe("computeAndStoreStabilityIndex", () => {
     for (const observations of peerOnset ? [undefined, {}] : [undefined]) {
       cache.payload.fxReferenceObservations = observations;
       nextCache(cache);
-      expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+      expect((await computeIndex(db)).status).toBe("ok");
       expect(readInsertedInputSnapshot(db)).toMatchObject({
         contributors: [{ id, bps: expect.closeTo(bps, precision) }],
         eventContributions: { 1: { basis: "peer-relative", confidence: "low", observedAt: quoteAt } },
@@ -881,12 +881,12 @@ describe("computeAndStoreStabilityIndex", () => {
         } };
       }
       nextCache(cache);
-      expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+      expect((await computeIndex(db)).status).toBe("ok");
       expect(readInsertedInputSnapshot(db).contributors).toMatchObject([{ id, bps: 0 }]);
       if (!clocked) {
         delete cache.payload.peggedAssets[0]!.commodityEntitlement;
         nextCache(cache);
-        await computeAndStoreStabilityIndex(db);
+        await computeIndex(db);
         expect(readInsertedInputSnapshot(db)).toMatchObject({ contributors: [], openDepegsWithoutPrice: 1 });
       }
     }
@@ -905,7 +905,7 @@ describe("computeAndStoreStabilityIndex", () => {
       valuationPriceUsd: 1.1, valuationObservedAtSec: now - 60, supplyChangeBaselines: { week },
     });
     nextCache(cacheOk([asset], now));
-    expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+    expect((await computeIndex(db)).status).toBe("ok");
     expect(readInsertedInputSnapshot(db)).toMatchObject({
       mcap7dChangePct: 10, nativeQuantityMomentum: { "eurc-circle": 0 },
     });
@@ -917,7 +917,7 @@ describe("computeAndStoreStabilityIndex", () => {
       expect(metadataOf(result)).toMatchObject({ reason: "trend-inputs-unavailable", trendUnavailableIds: ["eurc-circle"] });
     }
     nextCache(cacheOk([{ ...asset, supplyChangeBaselines: { day: week } }], now));
-    expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+    expect((await computeIndex(db)).status).toBe("ok");
     expect(readInsertedInputSnapshot(db).mcap7dChangePct).toBe(0);
   });
 
@@ -934,7 +934,7 @@ describe("computeAndStoreStabilityIndex", () => {
     nextCache(cacheOk([usdt,
       makeStabilityAsset({ id: "usdc-circle", circulating: { peggedUSD: 75e9 }, circulatingPrevWeek: { peggedUSD: 75e9 } }),
     ], now));
-    expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+    expect((await computeIndex(db)).status).toBe("ok");
     const snapshot = readInsertedInputSnapshot(db);
     expect(snapshot.mcap7dChangePct).toBeCloseTo(-4.255319, 6);
     expect(snapshot.trendUnavailableIds).toEqual([]);
@@ -965,7 +965,7 @@ describe("computeAndStoreStabilityIndex", () => {
       fxFallbackRates: legacyFx?.rates,
     }), now);
     await mockNextRealCacheRead();
-    const result = await computeAndStoreStabilityIndex(db, undefined, { referenceMode });
+    const result = await computeIndex(db, undefined, { referenceMode });
     expect(metadataOf(result).reason).toBe(reason);
     if (referenceMode) {
       expect(result.status).toBe("degraded");
@@ -1011,7 +1011,7 @@ describe("computeAndStoreStabilityIndex", () => {
 
     const db = makeDb({ depegRows: [depegRow("ust-terra-classic", nowSec - 3_600)] });
 
-    await computeAndStoreStabilityIndex(db);
+    await computeIndex(db);
     const snapshot = readInsertedInputSnapshot(db);
 
     expect(snapshot.depegCount).toBe(1);
@@ -1221,7 +1221,7 @@ describe("computeAndStoreStabilityIndex", () => {
     nextCache(cacheOk([makeStabilityAsset(), makeStabilityAsset({
       id: "usdc-circle", circulating: { peggedUSD: 0 }, circulatingPrevWeek: { peggedUSD: 0 },
     })]));
-    const result = await computeAndStoreStabilityIndex(makeDb());
+    const result = await computeIndex(makeDb());
     expect(result.status).toBe("ok");
     expect(metadataOf(result).supplyUnavailableIds).toEqual([]);
     expect(metadataOf(result).trendUnavailableIds).toEqual([]);
@@ -1245,7 +1245,7 @@ describe("computeAndStoreStabilityIndex", () => {
   it.each<[Record<string, number> | undefined]>([[undefined], [{}], [{ peggedUSD: 0 }], [{ peggedUSD: -1 }], [{ peggedUSD: NaN }]])(
     "preserves the previous sample when no positive paired trend denominator exists", async (circulatingPrevWeek) => {
       const db = makeDb();
-      await computeAndStoreStabilityIndex(db);
+      await computeIndex(db);
       const priorSnapshot = readInsertedInputSnapshot(db);
       vi.advanceTimersByTime(1_800_000);
       nextCache(cacheOk([makeStabilityAsset({ circulatingPrevWeek })]));

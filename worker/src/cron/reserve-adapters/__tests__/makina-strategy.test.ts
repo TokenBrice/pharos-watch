@@ -18,7 +18,7 @@ import {
 } from "./adapter-corpus.test-support";
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import { getReserveAdapter } from "../index";
-import { adaptMakinaStrategyReserves, buildMakinaRedemptionMetadata } from "../makina-strategy";
+import { adaptMakinaStrategyReserves as adaptReserves, buildMakinaRedemptionMetadata } from "../makina-strategy";
 import { validateAdapterOutput } from "../validate";
 import { computeLiveReserveConfigFingerprint, LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
@@ -65,7 +65,7 @@ const runDusd = adapterFixture("makina-strategy", "dusd-dialectic");
 function adaptAt(updatedAt: number, accountedAt: number, sourceTimestamp: number) {
   const allocations = structuredClone(ALLOCATIONS_FIXTURE);
   for (const position of allocations.data.positions) position.updated_at = updatedAt;
-  const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS, {
+  const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS, {
     ...REDEMPTION_STATE,
     machineAccounting: { aumUsd: 11000, accountedAt, blockNumber: 25646765, blockTimestamp: 1785311000 },
   });
@@ -77,11 +77,11 @@ describe("makina-strategy adapter", () => {
   it("rejects a future position even when another position is older", () => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     allocations.data.positions[0].updated_at = 4_000_000_000;
-    expect(() => adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS)).toThrow(/future position/);
+    expect(() => adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS)).toThrow(/future position/);
   });
 
   it("replays October's stale allocation clocks and contradictory issuer AUM against pinned Machine authority", () => {
-    const result = adaptMakinaStrategyReserves(OCTOBER_STRATEGY, OCTOBER_ALLOCATIONS, PARAMS, {
+    const result = adaptReserves(OCTOBER_STRATEGY, OCTOBER_ALLOCATIONS, PARAMS, {
       ...REDEMPTION_STATE,
       machineAccounting: {
         aumUsd: 1_903_917.124582, accountedAt: 1791278999,
@@ -104,7 +104,7 @@ describe("makina-strategy adapter", () => {
   });
 
   it("groups gross asset buckets, reconciles financing separately, and preserves unlabelled exposure", () => {
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, ALLOCATIONS_FIXTURE, PARAMS);
+    const result = adaptReserves(STRATEGY_FIXTURE, ALLOCATIONS_FIXTURE, PARAMS);
 
     expect(result.slices).toEqual([
       expectedSlice("makina:protocol:morpho", "Morpho lending positions", expect.closeTo((6850 / 11500) * 100, 8), "medium"),
@@ -152,7 +152,7 @@ describe("makina-strategy adapter", () => {
         protocol, value: String(Number(value) * 1e6), is_debt: true, updated_at: 1785310739,
       })),
     ];
-    const result = adaptMakinaStrategyReserves(strategy, allocations, PARAMS);
+    const result = adaptReserves(strategy, allocations, PARAMS);
     expect(result.slices).toEqual([
       expect.objectContaining({ sourceKey: "makina:protocol:morpho", pct: 100 }),
     ]);
@@ -182,7 +182,7 @@ describe("makina-strategy adapter", () => {
       allocations.data.positions = [{ value: "10000000", is_debt: isDebt, updated_at: 1785310739 }];
       // Misreading the $10 debt as an asset differs by just 0.2002%, so
       // reconciliation cannot substitute for an explicit signed-book contract.
-      expect(() => adaptMakinaStrategyReserves(strategy, allocations, PARAMS)).toThrow(/is_debt/);
+      expect(() => adaptReserves(strategy, allocations, PARAMS)).toThrow(/is_debt/);
     },
   );
 
@@ -190,7 +190,7 @@ describe("makina-strategy adapter", () => {
   it("keeps observed-zero positions outside the positive-row sign contract", () => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     allocations.data.positions.push({ value: "0" });
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
     expect(result.metadata).toMatchObject({ totalReserveUsd: 11000, totalAssetsUsd: 11500, totalDebtUsd: 500 });
     expect(result.metadata?.details?.positionCount).toBe(5);
   });
@@ -198,7 +198,7 @@ describe("makina-strategy adapter", () => {
   it.each(["base_tokens", "positions"])("rejects an omitted %s census", (field) => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     delete allocations.data[field];
-    expect(() => adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS)).toThrow(field);
+    expect(() => adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS)).toThrow(field);
   });
 
   it.each([
@@ -210,7 +210,7 @@ describe("makina-strategy adapter", () => {
   ])("keeps an unproven or bridged USDC holding measured but unlinked: %j", (token) => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     allocations.data.base_tokens[0].token = token;
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
     expect(result.metadata).toMatchObject({ totalReserveUsd: 11000, totalAssetsUsd: 11500, totalDebtUsd: 500 });
     expect(result.slices.some((slice) => slice.coinId === "usdc-circle" || slice.risk === "low")).toBe(false);
     expect(result.metadata?.unknownExposurePct).toBeCloseTo(1000 / 11500 * 100);
@@ -224,7 +224,7 @@ describe("makina-strategy adapter", () => {
   ])("rejects unproven required accounting-token identity: %j", (token) => {
     const strategy = structuredClone(STRATEGY_FIXTURE);
     strategy.data.accountingToken = token;
-    expect(() => adaptMakinaStrategyReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS)).toThrow(/accounting token mismatch/);
+    expect(() => adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS)).toThrow(/accounting token mismatch/);
   });
 
   it("recognizes a chain-qualified canonical Base USDC holding without relying on its symbol", () => {
@@ -232,7 +232,7 @@ describe("makina-strategy adapter", () => {
     allocations.data.base_tokens[0].token = {
       chainId: "8453", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", symbol: "not-an-identity",
     };
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
     expect(result.slices).toContainEqual(expect.objectContaining({
       sourceKey: "makina:base-token:usdc", coinId: "usdc-circle", risk: "low", pct: expect.closeTo((700 / 11500) * 100, 8),
     }));
@@ -254,7 +254,7 @@ describe("makina-strategy adapter", () => {
       },
     });
 
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
 
     expect(result.slices).toContainEqual(expectedSlice("makina:protocol:pendle", "Pendle positions", expect.closeTo((350 / 11500) * 100, 8), "high"));
     expect(result.slices.some((slice) => slice.name === "Unknown Makina exposure")).toBe(false);
@@ -272,7 +272,7 @@ describe("makina-strategy adapter", () => {
     morpho.value = "7149999000";
     unknown.value = "1000";
 
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
 
     expect(result.metadata?.unknownExposurePct).toBeCloseTo(0.001 / 11500 * 100);
     expect(result.warnings?.map((warning) => warning.code) ?? []).not.toContain("makina-unknown-exposure");
@@ -282,7 +282,7 @@ describe("makina-strategy adapter", () => {
     const strategy = structuredClone(STRATEGY_FIXTURE);
     strategy.data.lastReportedAum = "12000000000";
 
-    const result = adaptMakinaStrategyReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS);
+    const result = adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS);
 
     expect(result.metadata?.totalReserveUsd).toBe(11000);
     expect(result.metadata?.currentAumUsd).toBe(11000);
@@ -301,7 +301,7 @@ describe("makina-strategy adapter", () => {
     const strategy = structuredClone(STRATEGY_FIXTURE);
     strategy.data.aum = "12000000000";
 
-    const result = adaptMakinaStrategyReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS);
+    const result = adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS);
 
     expectWarningEffect(result, "makina-allocation-aum-lag", "degraded");
     expect(result.metadata?.totalReserveUsd).toBe(11000);
@@ -317,7 +317,7 @@ describe("makina-strategy adapter", () => {
     strategy.data.aum = "12000000000";
     strategy.data.lastReportedAum = "13000000000";
 
-    expect(() => adaptMakinaStrategyReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS)).toThrow(
+    expect(() => adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS)).toThrow(
       /differs from current AUM by 8\.333% and from last reported AUM by 15\.385%/,
     );
   });
@@ -327,7 +327,7 @@ describe("makina-strategy adapter", () => {
     strategy.data.aum = "12000000000";
     delete strategy.data.lastReportedAum;
 
-    expect(() => adaptMakinaStrategyReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS)).toThrow(
+    expect(() => adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS)).toThrow(
       /differs from current AUM by 8\.333%$/,
     );
   });
@@ -335,7 +335,7 @@ describe("makina-strategy adapter", () => {
   it("reconciles the captured API disagreement against same-run Machine accounting", () => {
     const strategy = JSON.parse(readFileSync(join(FIXTURES_DIR, "makina-strategy-post-redeem.json"), "utf8"));
     const allocations = readGzipJsonFixture<unknown>(new URL("./fixtures/makina-allocations-post-redeem.json.gz", import.meta.url));
-    const result = adaptMakinaStrategyReserves(strategy, allocations, PARAMS, {
+    const result = adaptReserves(strategy, allocations, PARAMS, {
       ...REDEMPTION_STATE,
       machineAccounting: { aumUsd: 1895417.733106, accountedAt: 1791278999, blockNumber: 26134765, blockTimestamp: 1791306971 },
     });
@@ -358,7 +358,7 @@ describe("makina-strategy adapter", () => {
       accountedAt: 1785310740, blockNumber: 26515334, blockTimestamp: 1785311000,
     };
     const state = { ...REDEMPTION_STATE, machineAccounting, grossIdleCapacityUsd: 9_894.000001, capacityUsd: 6_789.110022 };
-    const adapt = () => adaptMakinaStrategyReserves(strategy, allocations, PARAMS, state);
+    const adapt = () => adaptReserves(strategy, allocations, PARAMS, state);
 
     const omitted = adapt();
     expect(omitted.metadata?.totalReserveUsd).toBeCloseTo(1_641_902.467114, 6);
@@ -403,7 +403,7 @@ describe("makina-strategy adapter", () => {
       const allocations = structuredClone(ALLOCATIONS_FIXTURE);
       allocations.data.base_tokens = [{ ...allocations.data.base_tokens[0], accounting_token_value: "9000000000", token }] as typeof allocations.data.base_tokens;
       allocations.data.positions = [{ ...allocations.data.positions[0], value: "81000000000" }];
-      expect(() => adaptMakinaStrategyReserves(strategy, allocations, PARAMS, null, undefined, machineAccounting))
+      expect(() => adaptReserves(strategy, allocations, PARAMS, null, undefined, machineAccounting))
         .toThrow("differs from onchain Machine AUM by 10.000%");
     }
   });
@@ -436,7 +436,7 @@ describe("makina-strategy adapter", () => {
   });
 
   it("rejects onchain disagreement even when an older API AUM matches", () => {
-    expect(() => adaptMakinaStrategyReserves(STRATEGY_FIXTURE, ALLOCATIONS_FIXTURE, PARAMS, {
+    expect(() => adaptReserves(STRATEGY_FIXTURE, ALLOCATIONS_FIXTURE, PARAMS, {
       ...REDEMPTION_STATE,
       machineAccounting: { aumUsd: 12000, accountedAt: 1785310900, blockNumber: 25646765, blockTimestamp: 1785311000 },
     })).toThrow(/differs from onchain Machine AUM/);
@@ -457,7 +457,7 @@ describe("makina-strategy adapter", () => {
     strategy.meta.generated_at = "2026-07-29T09:28:20.429Z";
     allocations.meta.generated_at = "2026-07-19T09:28:20.429Z";
 
-    const result = adaptMakinaStrategyReserves(strategy, allocations, PARAMS);
+    const result = adaptReserves(strategy, allocations, PARAMS);
     const validation = validateAdapterOutput(result, {
       adapter: getReserveAdapter("makina-strategy") ?? undefined,
       now: Math.floor(Date.parse("2026-07-29T09:28:20.429Z") / 1000),
@@ -479,7 +479,7 @@ describe("makina-strategy adapter", () => {
       const envelope = new Date((oldestPositionAccounting + ageSec) * 1000).toISOString();
       strategy.meta.generated_at = envelope;
       allocations.meta.generated_at = envelope;
-      const result = adaptMakinaStrategyReserves(strategy, allocations, PARAMS);
+      const result = adaptReserves(strategy, allocations, PARAMS);
       const validation = validateAdapterOutput(result, {
         adapter: getReserveAdapter("makina-strategy") ?? undefined,
         now: oldestPositionAccounting + ageSec,
@@ -505,7 +505,7 @@ describe("makina-strategy adapter", () => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     delete allocations.data.positions[0].updated_at;
 
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
 
     expect(result.slices.length).toBeGreaterThan(0);
     expectWarningEffect(result, "makina-position-timestamp-missing", "degraded");
@@ -556,7 +556,7 @@ describe("makina-strategy adapter", () => {
   });
 
   it("keeps route telemetry valid with zero floored queue capacity and no fee", () => {
-    const result = adaptMakinaStrategyReserves(STRATEGY_FIXTURE, ALLOCATIONS_FIXTURE, PARAMS, REDEMPTION_STATE);
+    const result = adaptReserves(STRATEGY_FIXTURE, ALLOCATIONS_FIXTURE, PARAMS, REDEMPTION_STATE);
 
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 0,

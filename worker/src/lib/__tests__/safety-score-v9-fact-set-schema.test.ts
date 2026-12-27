@@ -7,7 +7,7 @@ import { assertSafetyScoreV9ExactExtensionAssets } from "../safety-score-v9/fact
 import { createSafetyScoreV9BaselineExtensionSource, type V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
 import {
   compileSafetyScoreV9FactSetFromExtensionSource,
-  compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
+  compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension as compileIsolated,
   materializeSafetyScoreV9FactSetExtension
 } from "../safety-score-v9/fact-set";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
@@ -231,7 +231,7 @@ describe("per-asset extension compilation", () => {
     const { fixedInput, source } = fixture();
     const failures = retry ? new Map([["gamma", "fixture evaluation failure"]]) : undefined;
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: [...source.assets()] });
-    const full = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension, failures);
+    const full = compileIsolated(fixedInput, extension, failures);
     let traversals = 0;
     const streamed = compileSafetyScoreV9FactSetFromExtensionSource(fixedInput, {
       ...source, *assets() { traversals++; yield* source.assets(); },
@@ -260,7 +260,7 @@ describe("per-asset extension compilation", () => {
     const fixedInput = normalizeSafetyScoreV9CompilerInput(makeV9FixedInput({ assetId: "lusd-liquity", clockSec: 1_784_225_942 }));
     const source = createSafetyScoreV9BaselineExtensionSource(fixedInput);
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: [...source.assets()] });
-    const full = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension);
+    const full = compileIsolated(fixedInput, extension);
     const streamed = compileSafetyScoreV9FactSetFromExtensionSource(fixedInput, source);
     expect(full.factSet.sourceFingerprints.shockCoverage).toBeDefined();
     expect(stableJsonStringifyV1(streamed.factSet)).toBe(stableJsonStringifyV1(full.factSet));
@@ -271,7 +271,7 @@ describe("per-asset extension compilation", () => {
     const rows = [...source.assets()];
     rows[0] = { ...rows[0]!, launchedAtSec: -1 };
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: rows });
-    const full = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension);
+    const full = compileIsolated(fixedInput, extension);
     const streamed = compileSafetyScoreV9FactSetFromExtensionSource(fixedInput, { ...source, *assets() { yield* rows; } });
     expect(streamed.quarantines).toEqual(full.quarantines);
     expect(streamed.quarantines).toEqual([expect.objectContaining({ assetId: "alpha", code: "fact-validation-failed" })]);
@@ -295,7 +295,7 @@ describe("per-asset extension compilation", () => {
   it("rebinds only admitted research evidence while preserving compact getters and other sources", () => {
     const { fixedInput, source } = fixture();
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: [...source.assets()] });
-    const { factSet } = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension);
+    const { factSet } = compileIsolated(fixedInput, extension);
     const previousHash = factSet.sourceFingerprints.researchOverlays!.payloadSha256;
     const finalHash = "f".repeat(64);
     const input = JSON.parse(stableJsonStringifyV1(factSet.assets[0])) as V9AssetFactsV3;
@@ -331,7 +331,7 @@ describe("per-asset extension compilation", () => {
   ])("rejects a pending hash on unmatched evidence $evidenceId without poisoning the cache", (unmatched) => {
     const { fixedInput, source } = fixture();
     const extension = materializeSafetyScoreV9FactSetExtension(fixedInput, { ...source.extension, assets: [...source.assets()] });
-    const { factSet } = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixedInput, extension);
+    const { factSet } = compileIsolated(fixedInput, extension);
     const previousHash = factSet.sourceFingerprints.researchOverlays!.payloadSha256;
     const input = JSON.parse(stableJsonStringifyV1(factSet.assets[0])) as V9AssetFactsV3;
     const research = input.evidence.find((reference) => reference.sourceId === "safety-score-v9-research-overlay")!;

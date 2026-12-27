@@ -48,7 +48,7 @@ vi.mock("../../../lib/depeg-resolver-errata-store", () => ({
 }));
 
 import {
-  DEFAULT_DDR_V2_STORE_CONTRACTS,
+  DEFAULT_DDR_V2_STORE_CONTRACTS as STORE_CONTRACTS,
   firstPublicationByPredictionId,
   sealedByIncident,
 } from "../storage-adapters";
@@ -266,17 +266,17 @@ describe("DDR storage adapters", () => {
     const incidents = [STORE_INCIDENT];
     stores.ensureCanonicalIncidents.mockResolvedValueOnce(incidents);
     stores.loadCanonicalIncidents.mockResolvedValueOnce(incidents);
-    await expect(DEFAULT_DDR_V2_STORE_CONTRACTS.ensureCanonicalIncidents(db, [event], options)).resolves.toBe(incidents);
+    await expect(STORE_CONTRACTS.ensureCanonicalIncidents(db, [event], options)).resolves.toBe(incidents);
     expect(stores.ensureCanonicalIncidents).toHaveBeenCalledWith(db, [{
       ...event,
       sourceFingerprint: normalized,
     }], { ...options, createdBy: "ddr-worker" });
     expect(event.sourceFingerprint).toBe(sourceFingerprint);
-    await expect(DEFAULT_DDR_V2_STORE_CONTRACTS.loadCanonicalIncidents(db, {})).resolves.toBe(incidents);
+    await expect(STORE_CONTRACTS.loadCanonicalIncidents(db, {})).resolves.toBe(incidents);
     expect(stores.loadCanonicalIncidents.mock.calls[0]?.[1].policyDelaySec).toBe(72 * 3600);
-    await DEFAULT_DDR_V2_STORE_CONTRACTS.loadCanonicalIncidents(db, { policyDelaySec: 86_400 });
+    await STORE_CONTRACTS.loadCanonicalIncidents(db, { policyDelaySec: 86_400 });
     expect(stores.loadCanonicalIncidents.mock.calls[1]?.[1].policyDelaySec).toBe(86_400);
-    await expect(DEFAULT_DDR_V2_STORE_CONTRACTS.closeRecoveredPreLockIncidents?.(db, { nowSec: 10 })).resolves.toBe(2);
+    await expect(STORE_CONTRACTS.closeRecoveredPreLockIncidents?.(db, { nowSec: 10 })).resolves.toBe(2);
   });
 
   it("routes deferred and terminal lock records to their owning stores", async () => {
@@ -291,8 +291,8 @@ describe("DDR storage adapters", () => {
       reason: "waiting",
     } as const;
 
-    await DEFAULT_DDR_V2_STORE_CONTRACTS.recordLockDeferral(db, { ...base, action: "deferred" });
-    await DEFAULT_DDR_V2_STORE_CONTRACTS.recordLockDeferral(db, {
+    await STORE_CONTRACTS.recordLockDeferral(db, { ...base, action: "deferred" });
+    await STORE_CONTRACTS.recordLockDeferral(db, {
       ...base, action: "published", confirmationAt: 95, outcomeAt: 100,
     });
 
@@ -326,7 +326,7 @@ describe("DDR storage adapters", () => {
     stores.sealPublicPrediction.mockResolvedValueOnce(predictionResult);
 
     await expect(
-      DEFAULT_DDR_V2_STORE_CONTRACTS.sealPublicPrediction(db, predictionInput),
+      STORE_CONTRACTS.sealPublicPrediction(db, predictionInput),
     ).resolves.toBe(predictionResult);
     expect(stores.sealPublicPrediction).toHaveBeenCalledWith(db, expect.objectContaining({
       incidentKey: predictionInput.incidentKey,
@@ -372,7 +372,7 @@ describe("DDR storage adapters", () => {
     stores.sealPublicNoCall.mockResolvedValueOnce(noCallResult);
 
     await expect(
-      DEFAULT_DDR_V2_STORE_CONTRACTS.sealPublicNoCall(db, noCallInput),
+      STORE_CONTRACTS.sealPublicNoCall(db, noCallInput),
     ).resolves.toBe(noCallResult);
     expect(stores.sealPublicNoCall).toHaveBeenCalledWith(db, expect.objectContaining({
       resolutionTier: "insufficient_signal",
@@ -409,9 +409,9 @@ describe("DDR storage adapters", () => {
     const memberships = await stores.loadFirstPublicationMembership();
     const errata = await stores.loadPredictionErrata();
     stores.loadSealedPublicPredictions.mockResolvedValueOnce(sealed);
-    await expect(DEFAULT_DDR_V2_STORE_CONTRACTS.loadSealedPublicPredictions(db, {})).resolves.toBe(sealed);
-    await expect(DEFAULT_DDR_V2_STORE_CONTRACTS.loadFirstPublicationMembership(db, {})).resolves.toBe(memberships);
-    await expect(DEFAULT_DDR_V2_STORE_CONTRACTS.writePublicationManifest(db, {
+    await expect(STORE_CONTRACTS.loadSealedPublicPredictions(db, {})).resolves.toBe(sealed);
+    await expect(STORE_CONTRACTS.loadFirstPublicationMembership(db, {})).resolves.toBe(memberships);
+    await expect(STORE_CONTRACTS.writePublicationManifest(db, {
       publishedAt: 1_800_000_000,
       snapshotGeneration: 4,
       basePayload: { rows: [] },
@@ -428,9 +428,9 @@ describe("DDR storage adapters", () => {
       publicPredictionRowHashes: { 77: "a".repeat(64) },
     });
     stores.loadLatestPublicationManifest.mockResolvedValueOnce(STORE_MANIFEST);
-    await expect(DEFAULT_DDR_V2_STORE_CONTRACTS.loadLatestPublicationManifest?.(db)).resolves.toBe(STORE_MANIFEST);
-    await expect(DEFAULT_DDR_V2_STORE_CONTRACTS.loadLatestPublicationManifest?.(db)).resolves.toBeNull();
-    await expect(DEFAULT_DDR_V2_STORE_CONTRACTS.loadPredictionErrata?.(db, {})).resolves.toBe(errata);
+    await expect(STORE_CONTRACTS.loadLatestPublicationManifest?.(db)).resolves.toBe(STORE_MANIFEST);
+    await expect(STORE_CONTRACTS.loadLatestPublicationManifest?.(db)).resolves.toBeNull();
+    await expect(STORE_CONTRACTS.loadPredictionErrata?.(db, {})).resolves.toBe(errata);
   });
 
 });

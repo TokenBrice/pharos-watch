@@ -4,7 +4,7 @@ import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { sha256Hex } from "@shared/lib/sha256";
 import { SAFETY_SCORE_COHORT_MAX_BYTES, SafetyScoreCohortSchema } from "@shared/types/safety-score-cohort";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
-import { makeWorkerSafetyScoreV9Publication, makeWorkerV9Card } from "../../test-helpers/report-cards-v9";
+import { makeWorkerSafetyScoreV9Publication as makePublication, makeWorkerV9Card } from "../../test-helpers/report-cards-v9";
 import { currentInput } from "./safety-score-v9-publication-store.test-support";
 import { admitAndSerializeSafetyScoreV9Publication, parseSafetyScoreV9Publication } from "../safety-score-v9/publication-codec";
 import { buildSafetyScoreV9AcceptedPublicationBaseline } from "../safety-score-v9/publication-assessment";
@@ -14,7 +14,7 @@ import {
   buildSafetyScoreV9AcceptedBaselineProjection,
   buildSafetyScoreV9AcceptedProjections,
   buildSafetyScoreV9CohortProjection,
-  buildSafetyScoreV9LenderCollateralProjection,
+  buildSafetyScoreV9LenderCollateralProjection as projectCollateral,
   parseSafetyScoreV9AcceptedBaselineProjection,
   parseSafetyScoreV9LenderCollateralProjection,
   serializeSafetyScoreV9AcceptedBaselineProjection,
@@ -27,7 +27,7 @@ import { loadActiveSafetyScoreIndex } from "../safety-score-index";
 import { loadActiveSafetyScoreCohort, loadActiveSafetyScoreIdentity } from "../safety-score-active-source";
 import * as publicCache from "../report-cards-v9-cache";
 import * as structuredLog from "../structured-log";
-import { SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX, reassembleSafetyScoreV9CohortStoredValue, shardSafetyScoreV9CohortStoredValue } from "../safety-score-v9/publication-chunks";
+import { SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX as CHUNK_KEY_PREFIX, reassembleSafetyScoreV9CohortStoredValue, shardSafetyScoreV9CohortStoredValue } from "../safety-score-v9/publication-chunks";
 import { z } from "zod";
 import { SafetyScoreIndexSchema } from "@shared/types/safety-score-index";
 import { V9PublicationHealthSchema } from "@shared/types/report-cards-v9";
@@ -42,12 +42,12 @@ const fixtures = createLatestSchemaFixtureTracker();
 
 async function fixture() {
   const fixture = fixtures.open();
-  const publication = makeWorkerSafetyScoreV9Publication();
+  const publication = makePublication();
   await persistSafetyScoreV9Publication(fixture.db, { ...currentInput(publication), deferPublicMaterialization: true });
   const read = (key: string) => {
     const value = fixture.sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(key)!.value as string;
     const chunks = fixture.sqlite.prepare("SELECT key, value FROM cache WHERE key >= ? AND key < ? ORDER BY key")
-      .all(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX, `${SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX.slice(0, -1)};`) as { key: string; value: string }[];
+      .all(CHUNK_KEY_PREFIX, `${CHUNK_KEY_PREFIX.slice(0, -1)};`) as { key: string; value: string }[];
     return JSON.parse(key === keys.cohort ? reassembleSafetyScoreV9CohortStoredValue(value, chunks) : value);
   };
   const write = (key: string, value: unknown) => {
@@ -56,7 +56,7 @@ async function fixture() {
       const sharded = shardSafetyScoreV9CohortStoredValue(stored);
       stored = sharded.envelope;
       fixture.sqlite.prepare("DELETE FROM cache WHERE key >= ? AND key < ?")
-        .run(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX, `${SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX.slice(0, -1)};`);
+        .run(CHUNK_KEY_PREFIX, `${CHUNK_KEY_PREFIX.slice(0, -1)};`);
       for (const chunk of sharded.chunks) fixture.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
         .run(chunk.key, chunk.value, publication.publishedAtSec);
     }
@@ -119,7 +119,7 @@ describe("accepted Safety Score cohort", () => {
   it("reconstructs binding caps and serial dependencies from the accepted cohort graph", async () => {
     const { db } = fixtures.open();
     const cap = { kind: "track-record", limit: 49, reason: "Short reviewed track record.", source: "track-record" as const, binding: true };
-    const publication = makeWorkerSafetyScoreV9Publication({
+    const publication = makePublication({
       cards: [makeWorkerV9Card({
         caps: [cap],
         bindingCap: cap,
@@ -171,7 +171,7 @@ describe("accepted Safety Score cohort", () => {
   });
 
   it("warns when only the cohort crosses its half-cap and rejects overflow before any persistence", async () => {
-    const publication = makeWorkerSafetyScoreV9Publication();
+    const publication = makePublication();
     publication.cards[0]!.sharedBookId = "x".repeat(SAFETY_SCORE_COHORT_MAX_BYTES / 2);
     const logger = vi.spyOn(structuredLog, "logWorkerEvent");
     const projections = buildSafetyScoreV9AcceptedProjections(publication);
@@ -201,9 +201,9 @@ describe("accepted Safety Score cohort", () => {
       if (scenario === "missing-index") sqlite.prepare("DELETE FROM cache WHERE key = ?").run(keys.scoreIndex);
       if (scenario === "index-generation") { const index = read(keys.scoreIndex); index.safetyScoreIdentity.publicationGenerationId = "other"; write(keys.scoreIndex, index); }
       if (scenario === "missing-chunk") sqlite.prepare("DELETE FROM cache WHERE key >= ? AND key < ?")
-        .run(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX, `${SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX.slice(0, -1)};`);
+        .run(CHUNK_KEY_PREFIX, `${CHUNK_KEY_PREFIX.slice(0, -1)};`);
       if (scenario === "corrupt-chunk") sqlite.prepare("UPDATE cache SET value = 'corrupted' WHERE key >= ? AND key < ?")
-        .run(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX, `${SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX.slice(0, -1)};`);
+        .run(CHUNK_KEY_PREFIX, `${CHUNK_KEY_PREFIX.slice(0, -1)};`);
       const prepare = vi.spyOn(db, "prepare");
       const result = await loadActiveSafetyScoreCohort(db);
       expect(result).toMatchObject({ kind: "error", snapshot: null });
@@ -214,11 +214,11 @@ describe("accepted Safety Score cohort", () => {
 
   it("admits a cohort above D1's row ceiling using bounded chunks in the acceptance batch", async () => {
     const { db, sqlite } = fixtures.open();
-    const publication = makeWorkerSafetyScoreV9Publication();
+    const publication = makePublication();
     publication.cards[0]!.sharedBookId = "x".repeat(2_100_000);
     await persistSafetyScoreV9Publication(db, { ...currentInput(publication), deferPublicMaterialization: true });
     const chunks = sqlite.prepare("SELECT key, value FROM cache WHERE key >= ? AND key < ? ORDER BY key")
-      .all(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX, `${SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX.slice(0, -1)};`);
+      .all(CHUNK_KEY_PREFIX, `${CHUNK_KEY_PREFIX.slice(0, -1)};`);
     expect(chunks.length).toBeGreaterThan(4);
     expect(chunks.every((chunk) => Buffer.byteLength(String(chunk.value)) <= 512 * 1024)).toBe(true);
     const batch = vi.spyOn(db, "batch");
@@ -243,7 +243,7 @@ describe("accepted Safety Score cohort", () => {
   });
 
   it("rejects oversize writes, rather than truncating the accepted projection", () => {
-    const cohort = buildSafetyScoreV9CohortProjection(makeWorkerSafetyScoreV9Publication());
+    const cohort = buildSafetyScoreV9CohortProjection(makePublication());
     cohort.cards[0]!.sharedBookId = "x";
     const initial = serializeSafetyScoreV9CohortProjection(cohort);
     cohort.cards[0]!.sharedBookId = "x".repeat(SAFETY_SCORE_COHORT_MAX_BYTES - Buffer.byteLength(initial) + 1);
@@ -258,7 +258,7 @@ describe("Safety Score V9 accepted projection writers", () => {
   afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); });
 
   it("preserves the complete comparison baseline deeply and as canonical bytes", async () => {
-    const { publication } = await admitAndSerializeSafetyScoreV9Publication(makeWorkerSafetyScoreV9Publication());
+    const { publication } = await admitAndSerializeSafetyScoreV9Publication(makePublication());
     const projection = buildSafetyScoreV9AcceptedBaselineProjection(publication);
     const expected = buildSafetyScoreV9AcceptedPublicationBaseline(publication);
     expect(projection.baseline).toEqual(expected);
@@ -271,7 +271,7 @@ describe("Safety Score V9 accepted projection writers", () => {
   });
 
   it("carries measured-route expiry witnesses through the baseline projection (10.35)", () => {
-    const publication = makeWorkerSafetyScoreV9Publication({
+    const publication = makePublication({
       cards: [makeWorkerV9Card({ id: "alpha", score: null, grade: null, ratingStatus: "pipeline-gap" }), makeWorkerV9Card({ id: "beta" })],
     });
     const witness = { routeId: "dex:primary", dexGenerationId: "dex-liquidity-1", observationWindowEndedAt: publication.publishedAtSec, freshnessMaxSec: 10_800 };
@@ -294,9 +294,9 @@ describe("Safety Score V9 accepted projection writers", () => {
       card.foreignCauseGapRefs = [0, 1];
       card.pillars.backing.causeGapRefs = [0, 1, 2, 3];
     }
-    const publication = makeWorkerSafetyScoreV9Publication({ cards,
+    const publication = makePublication({ cards,
       foreignCauseGaps: ["foreign:gap:a", "foreign:gap:z"] });
-    const projection = buildSafetyScoreV9LenderCollateralProjection(publication);
+    const projection = projectCollateral(publication);
     expect(Object.keys(projection.byAssetId)).toEqual(["adverse", "curated", "unknown", "unreferenced"]);
     expect(cards.map(card => projection.byAssetId[card.id]!.sourceCause)).toEqual(["D", "C", null, "U"]);
     for (const card of cards) {
@@ -319,7 +319,7 @@ describe("Safety Score V9 accepted projection writers", () => {
       if (scenario === "negative") card.pillars.backing.score = -1;
       if (scenario === "over-100") card.pillars.backing.score = 101;
       if (scenario === "C-empty" || scenario === "U-empty") card.pillars.backing.limitedEvidenceCauses = [scenario === "C-empty" ? "C" : "U"];
-      expect(buildSafetyScoreV9LenderCollateralProjection(makeWorkerSafetyScoreV9Publication({ cards: [card] })).byAssetId).toEqual({});
+      expect(projectCollateral(makePublication({ cards: [card] })).byAssetId).toEqual({});
     },
   );
 
@@ -334,8 +334,8 @@ describe("Safety Score V9 accepted projection writers", () => {
     fund.pillars.backing.causeGapRefs = [0];
     const gapFund = makeWorkerV9Card({ id: "buidl-blackrock", score: null, grade: null, ratingStatus: "pipeline-gap" });
     gapFund.pillars.backing.score = null;
-    const publication = makeWorkerSafetyScoreV9Publication({ cards: [gapFund, fund] });
-    const projection = buildSafetyScoreV9LenderCollateralProjection(publication, {
+    const publication = makePublication({ cards: [gapFund, fund] });
+    const projection = projectCollateral(publication, {
       "eutbl-spiko": 91.5,
       "buidl-blackrock": 88,
     });
@@ -349,23 +349,23 @@ describe("Safety Score V9 accepted projection writers", () => {
       },
     });
     // Without the internal backing map, the ungraded fund is omitted (never fabricated as 0).
-    expect(buildSafetyScoreV9LenderCollateralProjection(publication).byAssetId).toEqual({});
+    expect(projectCollateral(publication).byAssetId).toEqual({});
   });
 
   it("hashes the admitted transformed card identically after publication transport round-trip", async () => {
-    const input = makeWorkerSafetyScoreV9Publication();
+    const input = makePublication();
     input.cards[0]!.pillars.backing.supportedComponentKeys = ["z-normalized", "a-normalized"];
     const { publication, stored } = await admitAndSerializeSafetyScoreV9Publication(input);
     expect(publication.cards[0]!.pillars.backing.supportedComponentKeys).toEqual(["a-normalized", "z-normalized"]);
     expect(input.cards[0]!.pillars.backing.supportedComponentKeys).toEqual(["z-normalized", "a-normalized"]);
     const decoded = await parseSafetyScoreV9Publication(stored);
-    const written = buildSafetyScoreV9LenderCollateralProjection(publication);
+    const written = projectCollateral(publication);
     expect(written.byAssetId[publication.cards[0]!.id]!.cardSha256).toBe(sha256Hex(stableJsonStringifyV1(decoded.cards[0])));
-    expect(buildSafetyScoreV9LenderCollateralProjection(decoded)).toEqual(written);
+    expect(projectCollateral(decoded)).toEqual(written);
   });
 
   it.each(["baseline", "lender"] as const)("enforces %s canonical bytes, row clocks and inclusive UTF-8 byte cap", kind => {
-    const publication = makeWorkerSafetyScoreV9Publication();
+    const publication = makePublication();
     if (kind === "baseline") {
       const projection = buildSafetyScoreV9AcceptedBaselineProjection(publication);
       const initial = serializeSafetyScoreV9AcceptedBaselineProjection(projection);
@@ -379,7 +379,7 @@ describe("Safety Score V9 accepted projection writers", () => {
       expect(() => parseSafetyScoreV9AcceptedBaselineProjection({ value: initial + " ", updatedAt: publication.publishedAtSec })).toThrow(/canonical/);
       expect(() => parseSafetyScoreV9AcceptedBaselineProjection({ value: initial, updatedAt: publication.publishedAtSec + 1 })).toThrow(/clock/);
     } else {
-      const projection = buildSafetyScoreV9LenderCollateralProjection(publication);
+      const projection = projectCollateral(publication);
       const initial = serializeSafetyScoreV9LenderCollateralProjection(projection);
       projection.byAssetId[publication.cards[0]!.id]!.sourceGapIds = ["x".repeat(SAFETY_SCORE_V9_LENDER_COLLATERAL_PROJECTION_MAX_BYTES - Buffer.byteLength(initial) - 2)];
       const value = serializeSafetyScoreV9LenderCollateralProjection(projection);
@@ -394,7 +394,7 @@ describe("Safety Score V9 accepted projection writers", () => {
   });
 
   it("rejects invalid nested baseline identity, membership, clocks, scores and capacity", () => {
-    const projection = buildSafetyScoreV9AcceptedBaselineProjection(makeWorkerSafetyScoreV9Publication());
+    const projection = buildSafetyScoreV9AcceptedBaselineProjection(makePublication());
     for (const mutate of [
       (value: typeof projection) => { value.baseline.policyDigest = "f".repeat(64); },
       (value: typeof projection) => { value.baseline.cards.push(value.baseline.cards[0]!); value.expectedCount++; },
@@ -416,7 +416,7 @@ describe("Safety Score V9 accepted projection writers", () => {
       // baseline past half its 458,752-byte cap without crossing the cap itself.
       const cards = Array.from({ length: 1_400 }, (_, index) =>
         makeWorkerV9Card({ id: `fixture-bulk-${String(index).padStart(4, "0")}` }));
-      const publication = makeWorkerSafetyScoreV9Publication({ cards });
+      const publication = makePublication({ cards });
       const projections = buildSafetyScoreV9AcceptedProjections(publication);
       const encoder = new TextEncoder();
       const cohortBytes = encoder.encode(projections.cohort).byteLength;
@@ -445,7 +445,7 @@ describe("Safety Score V9 accepted projection writers", () => {
   });
 
   it("rejects a lender inventory larger than the accepted card count or keyed by another asset", () => {
-    const projection = buildSafetyScoreV9LenderCollateralProjection(makeWorkerSafetyScoreV9Publication());
+    const projection = projectCollateral(makePublication());
     const [assetId, row] = Object.entries(projection.byAssetId)[0]!;
     const overCount = structuredClone(projection);
     overCount.expectedCount = Object.keys(overCount.byAssetId).length - 1;
@@ -491,7 +491,7 @@ describe("Safety Score V9 accepted projection writers", () => {
     card.scoreTrace.deploymentRisk.totalAdjustmentPoints = 2;
     card.scoreTrace.stages.deploymentAdjustmentPoints = 2;
     card.dependencies.roles = [roleDependency];
-    const publication = makeWorkerSafetyScoreV9Publication({ cards: [card] });
+    const publication = makePublication({ cards: [card] });
 
     const cohort = buildSafetyScoreV9CohortProjection(publication);
     expect(cohort.cards[0]!.pillars.backing.reasons).toEqual([
@@ -510,7 +510,7 @@ describe("Safety Score V9 accepted projection writers", () => {
       { upstreamAssetId: "operator", role: "control-operator", weight: 0.5 },
     ]);
 
-    const bare = buildSafetyScoreV9CohortProjection(makeWorkerSafetyScoreV9Publication({ cards: [makeWorkerV9Card({ id: "alpha" })] }));
+    const bare = buildSafetyScoreV9CohortProjection(makePublication({ cards: [makeWorkerV9Card({ id: "alpha" })] }));
     expect(bare.cards[0]!.dependencies).not.toHaveProperty("roles");
     expect(bare.cards[0]!.pillars.backing.reasons).toEqual([]);
     expect(bare.cards[0]!.scoreTrace.deploymentRisk.adjustments).toEqual([]);
@@ -520,7 +520,7 @@ describe("Safety Score V9 accepted projection writers", () => {
 
 async function accepted() {
   const { sqlite, db } = fixtures.open();
-  const publication = makeWorkerSafetyScoreV9Publication();
+  const publication = makePublication();
   await persistSafetyScoreV9Publication(db, currentInput(publication));
   return { sqlite, db, publication };
 }
@@ -593,7 +593,7 @@ describe("generation-bound Safety Score index", () => {
   it("rolls back the publication when the score-index write loses its fence", async () => {
     const { sqlite, db, publication } = await accepted();
     sqlite.prepare("UPDATE cache SET updated_at = ? WHERE key = ?").run(200, SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex);
-    await expect(persistSafetyScoreV9Publication(db, currentInput(makeWorkerSafetyScoreV9Publication({
+    await expect(persistSafetyScoreV9Publication(db, currentInput(makePublication({
       publicationGenerationId: "report-cards:v9:new", publishedAtSec: 120,
     })))).rejects.toThrow();
     expect(sqlite.prepare("SELECT json_extract(value, '$.identity.publicationGenerationId') AS generation FROM cache WHERE key = ?")
@@ -681,7 +681,7 @@ describe("compact Safety publication journal", () => {
     const { db, sqlite } = createLatestSchemaSqlite();
     const fixedInput = makeV9FixedInput({ assetId: "usdc-circle" });
     const card = makeWorkerV9Card({ id: "usdc-circle", score: 84, grade: "A" });
-    const publication = makeWorkerSafetyScoreV9Publication({ cards: [card], publishedAtSec: 100 });
+    const publication = makePublication({ cards: [card], publishedAtSec: 100 });
     const write = (generation: string, clock: number, cards = [card], policyVersion = publication.policyVersion) => journalSafetyScorePublication({
       db, fixedInput, publication: { ...publication, publicationGenerationId: generation, publishedAtSec: clock, cards, policyVersion },
       attemptId: `attempt:${clock}`, attemptedAtSec: clock, outcome: "accepted",
@@ -702,7 +702,7 @@ describe("compact Safety publication journal", () => {
     const { db, sqlite } = createLatestSchemaSqlite();
     const fixedInput = makeV9FixedInput({ assetId: "usdc-circle" });
     try {
-      const result = await journalSafetyScorePublication({ db, fixedInput, publication: makeWorkerSafetyScoreV9Publication(),
+      const result = await journalSafetyScorePublication({ db, fixedInput, publication: makePublication(),
         attemptId: "held:1", attemptedAtSec: 200, outcome: "held", holdReasons: [{ code: "dex-stale" }] });
       expect(result).toEqual({ status: "written", rows: 1 });
       expect(sqlite.prepare("SELECT outcome, hold_reason_codes_json, changed_cards, unchanged_cards, input_lineage_json FROM safety_score_publication_attempts").get())
@@ -715,7 +715,7 @@ describe("compact Safety publication journal", () => {
   it("fails explicitly without inventing a baseline when the journal read throws", async () => {
     const db = mockD1([{ match: "FROM safety_score_publication_journal", rows: [], throwError: new Error("D1 unavailable") }]);
     const result = await journalSafetyScorePublication({ db,
-      fixedInput: makeV9FixedInput({ assetId: "usdc-circle" }), publication: makeWorkerSafetyScoreV9Publication(),
+      fixedInput: makeV9FixedInput({ assetId: "usdc-circle" }), publication: makePublication(),
       attemptId: "failure:1", attemptedAtSec: 200, outcome: "accepted" });
     expect(result).toEqual({ status: "failed", reason: "journal-write-failed", rows: 0 });
   });
@@ -723,7 +723,7 @@ describe("compact Safety publication journal", () => {
   it("writes a 400-coin release within the existing statement and bind limits", async () => {
     const { db, sqlite } = createLatestSchemaSqlite();
     try {
-      const publication = makeWorkerSafetyScoreV9Publication({ cards: Array.from({ length: 400 }, (_, i) => makeWorkerV9Card({ id: `coin-${i}` })) });
+      const publication = makePublication({ cards: Array.from({ length: 400 }, (_, i) => makeWorkerV9Card({ id: `coin-${i}` })) });
       const result = await journalSafetyScorePublication({ db, publication, fixedInput: makeV9FixedInput({ assetId: "usdc-circle" }),
         attemptId: "release:1", attemptedAtSec: 200, outcome: "accepted" });
       expect(result).toEqual({ status: "written", rows: 401 });

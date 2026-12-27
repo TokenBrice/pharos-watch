@@ -24,7 +24,7 @@ import { initSourcePoolGraph } from "../dex-liquidity/pool-helpers";
 import { computeStablecoinScores, loadConfidentHistoryStability } from "../dex-liquidity/scoring";
 import { makePool } from "../dex-liquidity/__tests__/scoring-test-builders";
 import {
-  buildDexLiquidityPublicationGenerationId,
+  buildDexLiquidityPublicationGenerationId as buildGenerationId,
   buildDexScoreDetailsJson,
   DEX_LIQUIDITY_PERSISTENCE_BATCH_SIZE,
   persistScores,
@@ -34,7 +34,7 @@ import {
 import {
   makeDexRouteObservation,
   makeDexRouteObservationCoverage,
-  makeCompleteVolumeAvailability,
+  makeCompleteVolumeAvailability as completeVolume,
   makeFullScoreResult,
 } from "./dex-liquidity-persistence.test-support";
 import {
@@ -118,12 +118,12 @@ describe("dex-liquidity persistence", () => {
       topPools: [{ poolId: "ethereum:curve", project: "curve", chain: "Ethereum", tvlUsd: 100_000, symbol: "USDT-USDC", volumeUsd1d: 10_000, poolType: "curve-stableswap", source: "dl" }],
       effectiveTvl: 100_111.7,
     });
-    const genId = buildDexLiquidityPublicationGenerationId(1_700_000_000);
+    const genId = buildGenerationId(1_700_000_000);
     const result = await persistScores(
       makeDb(),
       new Map([["usdt-tether", metrics]]),
       new Map([["usdt-tether", makeFullScoreResult({
-        tvl: 123_456, vol24h: 22_222, volumeAvailability: makeCompleteVolumeAvailability(22_222, 155_555),
+        tvl: 123_456, vol24h: 22_222, volumeAvailability: completeVolume(22_222, 155_555),
         score: 78, hhi: 0.2222, durability: 81,
         components: { tvlDepth: 70, volumeActivity: 60, poolQuality: 80, durability: 81, pairDiversity: 10 },
         weightedBalanceRatio: 0.91, organicFrac: 0.67, avgStress: 12.34, lockedLiqPct: 0.55,
@@ -133,7 +133,7 @@ describe("dex-liquidity persistence", () => {
       })]]),
       {
         totalTvl: 456_789, totalVol24h: 99_999, totalVol7d: 700_000,
-        volumeAvailability: makeCompleteVolumeAvailability(99_999, 700_000),
+        volumeAvailability: completeVolume(99_999, 700_000),
         poolCount: 12, chainCount: 4, protocolTvl: { curve: 200_000 }, chainTvl: { ethereum: 300_000 },
       },
       1_700_000_000,
@@ -178,7 +178,7 @@ describe("dex-liquidity persistence", () => {
     const globalRow = preparedRows.find((row) => row[1] === "__global__");
 
     expect(usdtRow).toEqual([
-      genId, "usdt-tether", "USDT", 123_456, 22_222, 155_555, 1, JSON.stringify(makeCompleteVolumeAvailability(22_222, 155_555)),
+      genId, "usdt-tether", "USDT", 123_456, 22_222, 155_555, 1, JSON.stringify(completeVolume(22_222, 155_555)),
       2, 2, 2, JSON.stringify({ curve: 100_000, "uniswap-v3": 23_456 }), JSON.stringify({ Ethereum: 100_000, Base: 23_456 }),
       JSON.stringify(metrics.topPools), null, 78, 0.2222, 12.34, 0.91, 0.67, 100_112, 81,
       JSON.stringify({ tvlDepth: 70, volumeActivity: 60, poolQuality: 80, durability: 81, pairDiversity: 10 }),
@@ -200,7 +200,7 @@ describe("dex-liquidity persistence", () => {
       dexDeploymentCensus: { state: "discovery-deferral", generationId: genId, publishedAtSec: 1_700_000_000 },
     });
     expect(globalRow).toEqual([
-      genId, "__global__", "__global__", 456_789, 99_999, 700_000, 1, JSON.stringify(makeCompleteVolumeAvailability(99_999, 700_000)),
+      genId, "__global__", "__global__", 456_789, 99_999, 700_000, 1, JSON.stringify(completeVolume(99_999, 700_000)),
       12, 0, 4, JSON.stringify({ curve: 200_000 }), JSON.stringify({ ethereum: 300_000 }),
       null, null, null, null, null, null, null, 0, null, null, null,
       "unobserved", 0, null, 0, 0, LIQUIDITY_METHODOLOGY_VERSION, null, 1_700_000_000,
@@ -234,7 +234,7 @@ describe("dex-liquidity persistence", () => {
       makeDb({ deploymentOutcomeRows }),
       new Map(),
       new Map(),
-      globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
+      globalTotals(0, 0, 0, completeVolume(0, 0), 0, 0),
       nowSec,
       new Map(),
     );
@@ -252,7 +252,7 @@ describe("dex-liquidity persistence", () => {
       },
       dexDeploymentCensus: {
         state: "complete-empty",
-        generationId: buildDexLiquidityPublicationGenerationId(nowSec),
+        generationId: buildGenerationId(nowSec),
         publishedAtSec: nowSec,
         expectedDeploymentCount: deploymentOutcomeRows.length,
         reviewedDeploymentCount: deploymentOutcomeRows.length,
@@ -309,7 +309,7 @@ describe("dex-liquidity persistence", () => {
             scoreEligibleCapabilityPoolCount: 0,
           },
         } as Partial<FullScoreResult>)]]) : new Map(),
-        globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
+        globalTotals(0, 0, 0, completeVolume(0, 0), 0, 0),
         quoteSourceAtSec,
         new Map(),
       );
@@ -319,7 +319,7 @@ describe("dex-liquidity persistence", () => {
       const details = JSON.parse(String(row?.[22]));
       expect(details.dexDeploymentCensus).toMatchObject({
         state,
-        generationId: buildDexLiquidityPublicationGenerationId(quoteSourceAtSec),
+        generationId: buildGenerationId(quoteSourceAtSec),
         publishedAtSec: quoteSourceAtSec,
         quoteSourceAtSec,
         censusReadCompletedAtSec: readCompletedAtSec,
@@ -362,7 +362,7 @@ describe("dex-liquidity persistence", () => {
     const nowSec = 1_800_000_000;
     const priorPublishedAtSec = nowSec - 1_800;
     const freshObservedAtSec = nowSec - 3_600;
-    const priorGenerationId = buildDexLiquidityPublicationGenerationId(priorPublishedAtSec);
+    const priorGenerationId = buildGenerationId(priorPublishedAtSec);
     const makePriorEmptyJson = (observedAtSec: number): string => {
       const deployments = [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])];
       const classification = classifyDexPlaceholderCoverage({
@@ -399,7 +399,7 @@ describe("dex-liquidity persistence", () => {
       }),
       new Map(),
       new Map(),
-      globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
+      globalTotals(0, 0, 0, completeVolume(0, 0), 0, 0),
       nowSec,
       new Map(),
     );
@@ -448,7 +448,7 @@ describe("dex-liquidity persistence", () => {
     });
     const expiredPriorJson = buildDexPlaceholderScoreDetailsJson({
       classification: expiredPriorClassification,
-      generationId: buildDexLiquidityPublicationGenerationId(expiredPriorPublishedAtSec),
+      generationId: buildGenerationId(expiredPriorPublishedAtSec),
       publishedAtSec: expiredPriorPublishedAtSec,
     });
 
@@ -461,7 +461,7 @@ describe("dex-liquidity persistence", () => {
       }),
       new Map(),
       new Map(),
-      globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
+      globalTotals(0, 0, 0, completeVolume(0, 0), 0, 0),
       nowSec,
       new Map(),
     );
@@ -526,7 +526,7 @@ describe("dex-liquidity persistence", () => {
           } as Partial<FullScoreResult>),
         ],
       ]),
-      globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
+      globalTotals(0, 0, 0, completeVolume(0, 0), 0, 0),
       nowSec,
       new Map(),
     );
@@ -542,7 +542,7 @@ describe("dex-liquidity persistence", () => {
       },
       dexDeploymentCensus: {
         state: "unsupported-method",
-        generationId: buildDexLiquidityPublicationGenerationId(nowSec),
+        generationId: buildGenerationId(nowSec),
         publishedAtSec: nowSec,
         expectedDeploymentCount: 0,
         unsupportedChainDeploymentCount: 0,
@@ -572,7 +572,7 @@ describe("dex-liquidity persistence", () => {
         ["usdt-tether", makeFullScoreResult({ score: 78 })],
         [INACTIVE_TRACKED_STABLECOIN.id, makeFullScoreResult({ score: 42 })],
       ]),
-      globalTotals(579, 0, 0, makeCompleteVolumeAvailability(0, 0), 2, 1),
+      globalTotals(579, 0, 0, completeVolume(0, 0), 2, 1),
       1_700_000_000,
       new Map([[INACTIVE_TRACKED_STABLECOIN.id, 0.7]]),
     );
@@ -622,7 +622,7 @@ describe("dex-liquidity persistence", () => {
       db,
       new Map([["usdt-tether", metrics]]),
       new Map([["usdt-tether", makeFullScoreResult()]]),
-      globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1),
+      globalTotals(1, 1, 1, completeVolume(1, 1), 1, 1),
       1_700_000_000,
       new Map(),
     );
@@ -669,7 +669,7 @@ describe("dex-liquidity persistence", () => {
       db,
       new Map([["usdt-tether", metrics]]),
       scoreMap,
-      globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1),
+      globalTotals(1, 1, 1, completeVolume(1, 1), 1, 1),
       nowSec,
       new Map(),
       undefined, undefined, undefined, undefined, undefined, ["curve-api:ethereum"],
@@ -696,7 +696,7 @@ describe("dex-liquidity persistence", () => {
       db,
       new Map([["usdt-tether", metrics]]),
       new Map([["usdt-tether", makeFullScoreResult()]]),
-      globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1),
+      globalTotals(1, 1, 1, completeVolume(1, 1), 1, 1),
       1_700_000_000,
       new Map(),
       signal,
@@ -760,14 +760,14 @@ describe("dex-liquidity persistence", () => {
     const actual = await vi.importActual<typeof import("../../lib/db")>("../../lib/db");
     vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
     const now = 1_700_000_000;
-    const generationId = buildDexLiquidityPublicationGenerationId(now);
+    const generationId = buildGenerationId(now);
     sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
         (generation_id, started_at, state, expected_row_count, written_row_count,
          current_row_count, created_at, published_at) VALUES (?, ?, 'published', 7, 7, 7, ?, ?)`)
       .run(generationId, now, now - 100, now - 50);
     sqlite.exec(`CREATE TRIGGER fail_retry_staging BEFORE INSERT ON dex_liquidity_run_rows
         BEGIN SELECT RAISE(ABORT, 'injected staging failure'); END`);
-    await expect(persistScores(db, new Map(), new Map(), globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1), now, new Map())).rejects.toThrow("injected staging failure");
+    await expect(persistScores(db, new Map(), new Map(), globalTotals(1, 1, 1, completeVolume(1, 1), 1, 1), now, new Map())).rejects.toThrow("injected staging failure");
     expect(sqlite.prepare(`SELECT state, written_row_count, current_row_count,
         created_at, published_at, failed_at, failure_reason
         FROM dex_liquidity_publication_generations WHERE generation_id = ?`).get(generationId)).toEqual({
@@ -945,7 +945,7 @@ describe("dex-liquidity persistence", () => {
     const metrics = initMetrics("usdt-tether", "USDT");
     metrics.totalTvlUsd = 100_000_000;
     const scores = new Map([["usdt-tether", makeFullScoreResult({ tvl: 100_000_000 })]]);
-    await persistScores(db, new Map([["usdt-tether", metrics]]), scores, globalTotals(100_000_000, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0), now, tvlStabilityMap);
+    await persistScores(db, new Map([["usdt-tether", metrics]]), scores, globalTotals(100_000_000, 0, 0, completeVolume(0, 0), 0, 0), now, tvlStabilityMap);
     expect(await writeHistoricalSnapshots(db, scores, undefined, now)).toMatchObject({ writeFailed: false });
     expect((await loadConfidentHistoryStability(db)).tvlStabilityMap.get("usdt-tether")).toBe(0);
     expect(sqlite.prepare(

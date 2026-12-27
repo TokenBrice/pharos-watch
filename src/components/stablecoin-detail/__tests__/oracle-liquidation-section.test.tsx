@@ -9,7 +9,7 @@ import {
   type OracleBranchClientRow,
   type OracleRiskClientSummary,
 } from "@/lib/stablecoin-detail-oracle-client";
-import { OracleLiquidationSection, sortOracleBranchesForDisplay } from "../oracle-liquidation-section";
+import { OracleLiquidationSection as OracleSection, sortOracleBranchesForDisplay } from "../oracle-liquidation-section";
 import {
   ETH_USD_ORACLE_FEED as ETH_USD_FEED,
   makeOracleBranch as branch,
@@ -32,7 +32,7 @@ describe("OracleLiquidationSection", () => {
   it.each(["Verified", "Probable", "Limited", "Unknown"])(
     "names authored oracle review confidence distinctly (%s)",
     (confidenceLabel) => {
-      const view = render(<OracleLiquidationSection summary={{ ...PRICE_FEED, confidenceLabel }} />);
+      const view = render(<OracleSection summary={{ ...PRICE_FEED, confidenceLabel }} />);
       const chip = view.getByText(`Oracle review: ${confidenceLabel}`);
       expect(chip.getAttribute("title")).toBe(ORACLE_REVIEW_COPY.description);
       expect(chip.getAttribute("title")).toBe(
@@ -44,18 +44,18 @@ describe("OracleLiquidationSection", () => {
   );
 
   it("renders nothing without an oracle summary", () => {
-    expect(render(<OracleLiquidationSection summary={null} />).container.innerHTML).toBe("");
-    expect(render(<OracleLiquidationSection />).container.innerHTML).toBe("");
+    expect(render(<OracleSection summary={null} />).container.innerHTML).toBe("");
+    expect(render(<OracleSection />).container.innerHTML).toBe("");
   });
 
   it("tags the oracle component as limiting only when it sits at the Control minimum", () => {
-    const limiting = render(<OracleLiquidationSection summary={PRICE_FEED} controlRoles={rolesWithOracle("limiting")} />);
+    const limiting = render(<OracleSection summary={PRICE_FEED} controlRoles={rolesWithOracle("limiting")} />);
     expect(limiting.container.querySelectorAll('[data-control-role="limiting"]')).toHaveLength(1);
     expect(limiting.container.textContent).toContain(CONTROL_COMPONENT_ROLE_LABELS.limiting);
     limiting.unmount();
 
     for (const role of ["eligible", "diagnostic"] as const) {
-      const view = render(<OracleLiquidationSection summary={PRICE_FEED} controlRoles={rolesWithOracle(role)} />);
+      const view = render(<OracleSection summary={PRICE_FEED} controlRoles={rolesWithOracle(role)} />);
       expect(view.container.querySelector('[data-control-role="limiting"]')).toBeNull();
       expect(view.container.textContent).not.toContain(CONTROL_COMPONENT_ROLE_LABELS.limiting);
       view.unmount();
@@ -64,7 +64,7 @@ describe("OracleLiquidationSection", () => {
 
   it("reads a non-binding oracle component as a diagnostic, beside its score", () => {
     const { container } = render(
-      <OracleLiquidationSection summary={PRICE_FEED} controlRoles={rolesWithOracle("diagnostic")} />,
+      <OracleSection summary={PRICE_FEED} controlRoles={rolesWithOracle("diagnostic")} />,
     );
     expect(container.querySelector('[data-control-role="diagnostic"]')).not.toBeNull();
     expect(container.textContent).toContain(CONTROL_COMPONENT_ROLE_LABELS.diagnostic);
@@ -72,19 +72,19 @@ describe("OracleLiquidationSection", () => {
   });
 
   it("falls back to the review's tier chip without a scored oracle component", () => {
-    const withoutCard = render(<OracleLiquidationSection summary={PRICE_FEED} />);
+    const withoutCard = render(<OracleSection summary={PRICE_FEED} />);
     expect(withoutCard.container.querySelector("[data-control-role]")).toBeNull();
     // Header chip plus the aggregator station.
     expect(withoutCard.getAllByText(PRICE_FEED.tierLabel).length).toBeGreaterThanOrEqual(2);
     withoutCard.unmount();
 
-    const unscored = render(<OracleLiquidationSection summary={PRICE_FEED} controlRoles={rolesWithOracle("excluded", null)} />);
+    const unscored = render(<OracleSection summary={PRICE_FEED} controlRoles={rolesWithOracle("excluded", null)} />);
     expect(unscored.container.querySelector("[data-control-role]")).toBeNull();
     expect(unscored.getAllByText(PRICE_FEED.tierLabel).length).toBeGreaterThanOrEqual(2);
   });
 
   it("lights the scored oracle tier on the published ladder", () => {
-    const { container } = render(<OracleLiquidationSection summary={PRICE_FEED} controlRoles={rolesWithOracle("limiting")} />);
+    const { container } = render(<OracleSection summary={PRICE_FEED} controlRoles={rolesWithOracle("limiting")} />);
     const spectrum = ladder(container);
     expect(spectrum?.getAttribute("aria-label")).toContain("Privileged internal pricing");
     // The unknown band is a state, not a rung: the ladder counts only the quality rungs.
@@ -94,7 +94,7 @@ describe("OracleLiquidationSection", () => {
   it("names the ladder the scored tier, so a mixed-tier coin's verdict keeps the reviewed tier", () => {
     // SUMMARY is reviewed as redundant-with-failover; the Control component scores privileged-internal-pricing.
     const { container, getAllByText } = render(
-      <OracleLiquidationSection summary={SUMMARY} controlRoles={rolesWithOracle("limiting")} />,
+      <OracleSection summary={SUMMARY} controlRoles={rolesWithOracle("limiting")} />,
     );
     const label = ladder(container)?.getAttribute("aria-label");
     expect(label).toMatch(/^Scored tier Privileged internal pricing: band 1 of /);
@@ -105,14 +105,14 @@ describe("OracleLiquidationSection", () => {
 
   it("keeps the oracle tier name on a ladder that lights the review's own tier", () => {
     for (const controlRoles of [undefined, rolesWithOracle("excluded", null)]) {
-      const view = render(<OracleLiquidationSection summary={PRICE_FEED} controlRoles={controlRoles} />);
+      const view = render(<OracleSection summary={PRICE_FEED} controlRoles={controlRoles} />);
       expect(ladder(view.container)?.getAttribute("aria-label")).toMatch(/^Oracle tier Privileged internal pricing: band 1 of /);
       view.unmount();
     }
   });
 
   it("starts the path at the aggregator when the review names no source, saying why only in its name", () => {
-    const { container } = render(<OracleLiquidationSection summary={PRICE_FEED} />);
+    const { container } = render(<OracleSection summary={PRICE_FEED} />);
     const path = pricePath(container)!;
     expect(path).not.toBeNull();
     expect(path.getAttribute("aria-label")).toContain("sources not itemized");
@@ -123,7 +123,7 @@ describe("OracleLiquidationSection", () => {
 
   it("names undisclosed sources for an opaque review and draws no unknown rung", () => {
     const { container } = render(
-      <OracleLiquidationSection
+      <OracleSection
         summary={{ ...PRICE_FEED, tier: "opaque-or-unknown", tierLabel: "Opaque / unknown" }}
       />,
     );
@@ -136,12 +136,12 @@ describe("OracleLiquidationSection", () => {
   });
 
   it("puts each stacked arrow under its station's chips, not centred across the column", () => {
-    const { container } = render(<OracleLiquidationSection summary={SUMMARY} />);
+    const { container } = render(<OracleSection summary={SUMMARY} />);
     expect(pricePath(container)!.firstElementChild!.className).toContain("items-start");
   });
 
   it("names the reviewed providers and the liquidation engine for collateral pricing", () => {
-    const { container } = render(<OracleLiquidationSection summary={SUMMARY} />);
+    const { container } = render(<OracleSection summary={SUMMARY} />);
     const path = pricePath(container)!;
     expect(path.textContent).toContain("Chainlink");
     expect(path.textContent).not.toContain("Undisclosed");
@@ -149,7 +149,7 @@ describe("OracleLiquidationSection", () => {
   });
 
   it("states a not-applicable review as one S14 line, with the rationale behind the closed provenance fold", () => {
-    const { container } = render(<OracleLiquidationSection summary={NOT_APPLICABLE} variant="tile" />);
+    const { container } = render(<OracleSection summary={NOT_APPLICABLE} variant="tile" />);
     const oracleModule = container.querySelector("section#oracle")!;
     expect(oracleModule.getAttribute("data-evidence-state")).toBe("not-applicable");
     expect(within(oracleModule as HTMLElement).getByRole("heading", { level: 3, name: NOT_APPLICABLE.title })).toBeTruthy();
@@ -181,7 +181,7 @@ describe("OracleLiquidationSection", () => {
       ],
       branchCount: 2,
     };
-    const { container } = render(<OracleLiquidationSection summary={divergent} />);
+    const { container } = render(<OracleSection summary={divergent} />);
     const rows = [...container.querySelectorAll('ul[aria-label="Oracle branches"] > li')];
     expect(rows).toHaveLength(2);
     expect(rows[0]!.textContent).toContain("Single-source / laggy");
@@ -203,7 +203,7 @@ describe("OracleLiquidationSection", () => {
       ],
       branchCount: 2,
     };
-    const { container } = render(<OracleLiquidationSection summary={ranged} />);
+    const { container } = render(<OracleSection summary={ranged} />);
     const [ranges, unreviewed] = [...container.querySelectorAll('ul[aria-label="Oracle branches"] > li')];
     expect(ranges!.textContent).toContain("Min CR");
     expect(ranges!.textContent).toContain("110–150%");
@@ -219,7 +219,7 @@ describe("OracleLiquidationSection", () => {
         collateralParameters: entry.collateralParameters.map((parameter) => ({ ...parameter, minCrPct: null })),
       })),
     };
-    const { container } = render(<OracleLiquidationSection summary={lending} />);
+    const { container } = render(<OracleSection summary={lending} />);
     const rows = [...container.querySelectorAll('ul[aria-label="Oracle branches"] > li')];
     expect(rows[0]!.textContent).toContain("Max LTV");
     expect(rows[0]!.textContent).toContain("90.9%");
@@ -231,7 +231,7 @@ describe("OracleLiquidationSection", () => {
       ...SUMMARY,
       branches: BRANCHES.map((entry) => ({ ...entry, debtSharePct: null })),
     };
-    const { container } = render(<OracleLiquidationSection summary={unmeasured} />);
+    const { container } = render(<OracleSection summary={unmeasured} />);
     const list = container.querySelector('ul[aria-label="Oracle branches"]')!;
     expect(list.querySelector("[style]")).toBeNull();
     expect(list.textContent).not.toContain("debt share not measured");
@@ -240,7 +240,7 @@ describe("OracleLiquidationSection", () => {
 
   it("shows the oracle's price delay and the liquidation delay as separate facts", () => {
     const delayed: OracleRiskClientSummary = { ...SUMMARY, priceDelayLabel: "OSM", maxLiquidationDelayLabel: "none" };
-    const { getByRole, getByText } = render(<OracleLiquidationSection summary={delayed} />);
+    const { getByRole, getByText } = render(<OracleSection summary={delayed} />);
     const facts = getByRole("group", { name: `${SUMMARY.title} facts` });
     expect(facts.textContent).toContain("Price delay");
     expect(facts.textContent).toContain("OSM");
@@ -251,7 +251,7 @@ describe("OracleLiquidationSection", () => {
   });
 
   it("draws only quality rungs, with hyphenated tier names that never break at the hyphen", () => {
-    const { container } = render(<OracleLiquidationSection summary={SUMMARY} />);
+    const { container } = render(<OracleSection summary={SUMMARY} />);
     const ladder = container.querySelector("#oracle-visual [role='img']")!;
     expect(ladder.textContent).not.toMatch(/Opaque|Unknown/);
     expect(container.textContent).not.toMatch(/\(U \d+|cause unavailable/);
@@ -261,7 +261,7 @@ describe("OracleLiquidationSection", () => {
 
   it("states every fact in one sans style at the label's size", () => {
     const { getByRole } = render(
-      <OracleLiquidationSection summary={{ ...SUMMARY, worstMaxLtvPct: 90.91, worstMinCrPct: 110, maxLiquidationDelayLabel: "none" }} />,
+      <OracleSection summary={{ ...SUMMARY, worstMaxLtvPct: 90.91, worstMinCrPct: 110, maxLiquidationDelayLabel: "none" }} />,
     );
     const facts = getByRole("group", { name: `${SUMMARY.title} facts` });
     const values = Array.from(facts.querySelectorAll(":scope > div > span:last-child"));
@@ -279,7 +279,7 @@ describe("OracleLiquidationSection", () => {
       branch({ id: `branch-${index}`, label: `Branch ${index}`, debtSharePct: index === 7 ? null : 80 - index * 10 }),
     );
     const { container } = render(
-      <OracleLiquidationSection summary={{ ...SUMMARY, branches: manyBranches, branchCount: manyBranches.length }} />,
+      <OracleSection summary={{ ...SUMMARY, branches: manyBranches, branchCount: manyBranches.length }} />,
     );
     const inline = container.querySelector('ul[aria-label="Oracle branches"]')!;
     expect([...inline.querySelectorAll(":scope > li")].map((row) => row.textContent)).toEqual([
@@ -295,7 +295,7 @@ describe("OracleLiquidationSection", () => {
   });
 
   it("never draws an unmeasured debt share as a measured one", () => {
-    const { container } = render(<OracleLiquidationSection summary={SUMMARY} />);
+    const { container } = render(<OracleSection summary={SUMMARY} />);
     const rows = [...container.querySelectorAll('ul[aria-label="Oracle branches"] > li')];
     const unmeasured = rows.find((row) => row.textContent?.includes("rETH branch"))!;
     expect(unmeasured.textContent).not.toMatch(/\d+%/);
@@ -304,7 +304,7 @@ describe("OracleLiquidationSection", () => {
 
   it("links resolved oracle providers and feed rows to /entities/[slug]/ outside role=img and buttons", () => {
     const { container } = render(
-      <OracleLiquidationSection summary={{
+      <OracleSection summary={{
         ...SUMMARY, providerEntities: [{ label: "Chainlink", entityId: "chainlink" }],
         feeds: [{ ...ETH_USD_FEED, providerEntityId: "chainlink", branchLabels: ["WETH branch"] }, { ...ETH_USD_FEED, key: "custom:eth", provider: "Unresolved Internal Feed", branchLabels: ["WETH branch"] }],
       }} />,

@@ -47,7 +47,7 @@ vi.mock("../mint-burn-bridge-classifier", () => ({
   }),
 }));
 
-import { getAlchemyTransactionContextBatchMany } from "../alchemy-logs";
+import { getAlchemyTransactionContextBatchMany as fetchContexts } from "../alchemy-logs";
 import { classifyBridgeAwareBurnRows } from "../mint-burn-bridge-classifier";
 import { classifyBridgeBurnRows } from "../mint-burn-pipeline/classification";
 import { parseMintBurnLogs } from "../mint-burn-pipeline/parse";
@@ -229,7 +229,7 @@ describe("mint-burn shared pipeline modules", () => {
     const counters = await classifyRows(rows);
 
     expect(counters).toEqual({ effectiveBurns: 1, bridgeBurns: 1, reviewBurns: 1, txContextShortfalls: 0, deferredTxHashes: [] });
-    expect(vi.mocked(getAlchemyTransactionContextBatchMany)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetchContexts)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(classifyBridgeAwareBurnRows)).toHaveBeenCalledTimes(1);
   });
 
@@ -263,7 +263,7 @@ describe("mint-burn shared pipeline modules", () => {
     if (firstSeen) {
       const { db, sqlite } = fixtures.open();
       const observedAt = 1_790_000_000;
-      vi.mocked(getAlchemyTransactionContextBatchMany).mockImplementationOnce(
+      vi.mocked(fetchContexts).mockImplementationOnce(
         (await vi.importActual<typeof import("../alchemy-logs")>("../alchemy-logs")).getAlchemyTransactionContextBatchMany,
       );
       const fetchMock = mockFetch([{ match: rpc[0].url, respond: async (request) => {
@@ -333,7 +333,7 @@ describe("mint-burn shared pipeline modules", () => {
   it("fetches tx contexts with bounded concurrency", async () => {
     let inflight = 0;
     let peak = 0;
-    vi.mocked(getAlchemyTransactionContextBatchMany).mockImplementation(async (_url: string, txHashes: string[]) => {
+    vi.mocked(fetchContexts).mockImplementation(async (_url: string, txHashes: string[]) => {
       inflight++;
       peak = Math.max(peak, inflight);
       // Yield across two microtask ticks so the scheduler can start more workers
@@ -352,11 +352,11 @@ describe("mint-burn shared pipeline modules", () => {
 
     // Four 20-tx batches, bounded by TX_CONTEXT_BATCH_CONCURRENCY in classification.ts.
     expect(peak).toBe(3);
-    expect(vi.mocked(getAlchemyTransactionContextBatchMany)).toHaveBeenCalledTimes(4);
+    expect(vi.mocked(fetchContexts)).toHaveBeenCalledTimes(4);
   });
 
   it("reports tx-context shortfalls without fabricating classifications for deferred rows", async () => {
-    vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValue(new Map());
+    vi.mocked(fetchContexts).mockResolvedValue(new Map());
 
     const rows: MintBurnRow[] = [
       makeRow({ id: "mint-bridge", direction: "mint", tx_hash: "0xbridge-mint" }),
@@ -375,7 +375,7 @@ describe("mint-burn shared pipeline modules", () => {
   });
 
   it.each([undefined, 0])("retains unavailable context reasons (deadline=%s)", async (deadlineMs) => {
-    vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValue(new Map([
+    vi.mocked(fetchContexts).mockResolvedValue(new Map([
       ["0xdenied", { tx: null, receipt: null, unavailableReason: "rpc-request-not-started" }],
     ]));
     const counters = await classifyBridgeBurnRows(
@@ -393,7 +393,7 @@ describe("mint-burn shared pipeline modules", () => {
     const log = { address: "0x1111111111111111111111111111111111111111", topics: [], data: "0x01", logIndex: "0x0" };
     const logs = mutation === "non-array" ? {} : mutation === "bad-data" ? [{ ...log, data: "0xz" }]
       : mutation === "bad-index" ? [{ ...log, logIndex: undefined }] : [log, log];
-    vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValue(new Map([
+    vi.mocked(fetchContexts).mockResolvedValue(new Map([
       ["0xmalformed", {
         tx: { hash: "0xmalformed", to: "0xrouter", input: "0x96f4e9f9" },
         receipt: { transactionHash: "0xmalformed", to: "0xrouter", logs },

@@ -9,7 +9,7 @@ import {
   computeSourceRiskScoreFromPenalty,
   computeVenuePenaltyFromWeighted,
   computeVenueRiskWeighted,
-  derivePysSourceRiskPenalty,
+  derivePysSourceRiskPenalty as sourcePenalty,
   deriveVenueRiskTier,
   resolvePysSourceRiskPenalty,
   yieldStabilityToApyVarianceScore,
@@ -21,7 +21,7 @@ import {
   YIELD_BENCHMARK_RECORD_MAX_AGE_SEC,
   assessYieldBenchmarkRate,
   benchmarkRecordAgeSeconds,
-  classifyYieldBenchmarkFreshness,
+  classifyYieldBenchmarkFreshness as classifyFreshness,
   getYieldBenchmarkRecordMaxAgeSeconds,
 } from "@shared/lib/yield-benchmark-freshness";
 
@@ -76,8 +76,8 @@ describe("computePysRewardShare", () => {
   });
 
   it("caps the reward penalty without capping the measurement", () => {
-    expect(derivePysSourceRiskPenalty({ rewardShare: computePysRewardShare(12, 8) })).toBe(1.5);
-    expect(derivePysSourceRiskPenalty({ rewardShare: 1 })).toBe(1.5);
+    expect(sourcePenalty({ rewardShare: computePysRewardShare(12, 8) })).toBe(1.5);
+    expect(sourcePenalty({ rewardShare: 1 })).toBe(1.5);
   });
 
   it("keeps invalid or non-positive current APY unmeasured", () => {
@@ -89,18 +89,18 @@ describe("computePysRewardShare", () => {
 
 describe("derivePysSourceRiskPenalty", () => {
   it("keeps unknown source-risk inputs neutral", () => {
-    expect(derivePysSourceRiskPenalty({})).toBe(1);
-    expect(derivePysSourceRiskPenalty({ sourceAgeSeconds: 24 * 60 * 60 })).toBe(1);
+    expect(sourcePenalty({})).toBe(1);
+    expect(sourcePenalty({ sourceAgeSeconds: 24 * 60 * 60 })).toBe(1);
   });
 
   it("matches source-risk golden row penalties", () => {
     for (const row of scoringGoldenRows) {
-      expect(derivePysSourceRiskPenalty(row.input), row.label).toBeCloseTo(row.expectedDerivedPenalty, 6);
+      expect(sourcePenalty(row.input), row.label).toBeCloseTo(row.expectedDerivedPenalty, 6);
     }
   });
 
   it("adds measured reward, depth, freshness, switch, bootstrap, and venue penalties", () => {
-    expect(derivePysSourceRiskPenalty({
+    expect(sourcePenalty({
       rewardShare: 0.8, sourceDepthRatio: 0.0005, sourceOverdue: true, sourceSwitchCount30d: 2, observationCount30d: 3, venueRiskTier: "medium",
     })).toBeCloseTo(2.45, 6);
   });
@@ -113,17 +113,17 @@ describe("PYS source-risk golden rows", () => {
       const safetyScore = row.safetyScore === undefined ? 80 : row.safetyScore;
       const base = { apy30d, safetyScore, apyVarianceScore: 0.1, scalingFactor: 8 };
       const neutral = computePYS({ ...base, sourceRiskPenalty: 1 });
-      const penalized = computePYS({ ...base, sourceRiskPenalty: derivePysSourceRiskPenalty(row.input) });
+      const penalized = computePYS({ ...base, sourceRiskPenalty: sourcePenalty(row.input) });
       expect(penalized, row.label).toBeLessThanOrEqual(neutral);
     }
   });
 
   it("keeps missing source-risk evidence neutral and caps extreme derived penalties", () => {
-    expect(derivePysSourceRiskPenalty({
+    expect(sourcePenalty({
       rewardShare: null, sourceDepthRatio: null, sourceAgeSeconds: null,
       sourceSwitchCount30d: null, observationCount30d: null, venueRiskTier: "unknown",
     })).toBe(1);
-    expect(derivePysSourceRiskPenalty({
+    expect(sourcePenalty({
       rewardShare: 1, sourceDepthRatio: 0.0001, sourceOverdue: true, sourceSwitchCount30d: 10, observationCount30d: 1, venueRiskTier: "high",
     })).toBe(PYS_MAX_SOURCE_RISK_PENALTY);
   });
@@ -162,18 +162,18 @@ describe("venue-risk rubric (yield v8.3)", () => {
 
   it("prefers the weighted curve over the legacy tier branch when a weighted score is present", () => {
     // weighted 4.4 (clearpool) → +0.36 even though tier would coarsely be "high"
-    expect(derivePysSourceRiskPenalty({ venueRiskWeighted: 4.4 })).toBeCloseTo(1.36, 6);
-    expect(derivePysSourceRiskPenalty({ venueRiskWeighted: 2, venueRiskTier: "high" })).toBe(1);
-    expect(derivePysSourceRiskPenalty({ venueRiskWeighted: Number.NaN, venueRiskTier: "high" })).toBeCloseTo(1.35, 6);
+    expect(sourcePenalty({ venueRiskWeighted: 4.4 })).toBeCloseTo(1.36, 6);
+    expect(sourcePenalty({ venueRiskWeighted: 2, venueRiskTier: "high" })).toBe(1);
+    expect(sourcePenalty({ venueRiskWeighted: Number.NaN, venueRiskTier: "high" })).toBeCloseTo(1.35, 6);
     // absent weighted → legacy tier branch still applies (rollback-safe)
-    expect(derivePysSourceRiskPenalty({ venueRiskTier: "high" })).toBeCloseTo(1.35, 6);
-    expect(derivePysSourceRiskPenalty({ venueRiskTier: "medium" })).toBeCloseTo(1.15, 6);
+    expect(sourcePenalty({ venueRiskTier: "high" })).toBeCloseTo(1.35, 6);
+    expect(sourcePenalty({ venueRiskTier: "medium" })).toBeCloseTo(1.15, 6);
   });
 
   it("adds reviewer-set dependency-concentration penalties", () => {
-    expect(derivePysSourceRiskPenalty({ dependencyConcentrationSeverity: "low" })).toBe(1);
-    expect(derivePysSourceRiskPenalty({ dependencyConcentrationSeverity: "medium" })).toBeCloseTo(1.1, 6);
-    expect(derivePysSourceRiskPenalty({ dependencyConcentrationSeverity: "high" })).toBeCloseTo(1.2, 6);
+    expect(sourcePenalty({ dependencyConcentrationSeverity: "low" })).toBe(1);
+    expect(sourcePenalty({ dependencyConcentrationSeverity: "medium" })).toBeCloseTo(1.1, 6);
+    expect(sourcePenalty({ dependencyConcentrationSeverity: "high" })).toBeCloseTo(1.2, 6);
   });
 });
 
@@ -384,21 +384,21 @@ describe("classifyYieldBenchmarkFreshness", () => {
   });
 
   it("goes stale past the fetch-age TTL regardless of the observation date", () => {
-    expect(classifyYieldBenchmarkFreshness({ ...healthyMeta, ageSeconds: YIELD_BENCHMARK_SCORE_TTL_SEC + 1 })).toBe("stale");
-    expect(classifyYieldBenchmarkFreshness({ ...healthyMeta, ageSeconds: null })).toBe("stale");
-    expect(classifyYieldBenchmarkFreshness({ ...healthyMeta, ageSeconds: -DAY_SECONDS })).toBe("stale");
+    expect(classifyFreshness({ ...healthyMeta, ageSeconds: YIELD_BENCHMARK_SCORE_TTL_SEC + 1 })).toBe("stale");
+    expect(classifyFreshness({ ...healthyMeta, ageSeconds: null })).toBe("stale");
+    expect(classifyFreshness({ ...healthyMeta, ageSeconds: -DAY_SECONDS })).toBe("stale");
   });
 
   it("goes stale when the observation itself is older than the key's bound, even on a fresh fetch", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW_SEC * 1000);
     const nineDaysAgo = new Date((NOW_SEC - 9 * DAY_SECONDS) * 1000).toISOString().slice(0, 10);
-    expect(classifyYieldBenchmarkFreshness(healthyMeta, { recordDate: nineDaysAgo, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD })).toBe("stale");
-    expect(classifyYieldBenchmarkFreshness(healthyMeta, { recordDate: nineDaysAgo, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.RUB })).toBe("healthy");
+    expect(classifyFreshness(healthyMeta, { recordDate: nineDaysAgo, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD })).toBe("stale");
+    expect(classifyFreshness(healthyMeta, { recordDate: nineDaysAgo, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.RUB })).toBe("healthy");
   });
 
   it("admits the Thursday EUR print through Easter Tuesday only", () => {
-    const state = (date: string, recordDate = "2026-04-02") => classifyYieldBenchmarkFreshness(
+    const state = (date: string, recordDate = "2026-04-02") => classifyFreshness(
       { ...healthyMeta, key: "EUR" }, { recordDate, nowSec: Date.parse(date) / 1000 },
     );
     expect(state("2026-03-31T23:59Z", "2026-03-26")).toBe("stale");
@@ -410,9 +410,9 @@ describe("classifyYieldBenchmarkFreshness", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW_SEC * 1000);
     const bounded = { maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD };
-    expect(classifyYieldBenchmarkFreshness(healthyMeta, { ...bounded, recordDate: null })).toBe("stale");
-    expect(classifyYieldBenchmarkFreshness(healthyMeta, { ...bounded, recordDate: "not-a-date" })).toBe("stale");
-    expect(classifyYieldBenchmarkFreshness(healthyMeta, { ...bounded, recordDate: "2099-01-01" })).toBe("stale");
+    expect(classifyFreshness(healthyMeta, { ...bounded, recordDate: null })).toBe("stale");
+    expect(classifyFreshness(healthyMeta, { ...bounded, recordDate: "not-a-date" })).toBe("stale");
+    expect(classifyFreshness(healthyMeta, { ...bounded, recordDate: "2099-01-01" })).toBe("stale");
   });
 
   it.each([
@@ -424,23 +424,23 @@ describe("classifyYieldBenchmarkFreshness", () => {
     const mxnMeta = { ...healthyMeta, key: "MXN" as const };
     const ageBudget = getYieldBenchmarkRecordMaxAgeSeconds("MXN", recordDate);
     expect(ageBudget).toBe(benchmarkRecordAgeSeconds(recordDate, nowSec));
-    expect(classifyYieldBenchmarkFreshness(mxnMeta, { recordDate, nowSec })).toBe("healthy");
-    expect(classifyYieldBenchmarkFreshness(mxnMeta, { recordDate, nowSec: nowSec + 1 })).toBe("stale");
-    expect(classifyYieldBenchmarkFreshness({ ...mxnMeta, ageSeconds: YIELD_BENCHMARK_SCORE_TTL_SEC + 1 }, { recordDate, nowSec })).toBe("stale");
+    expect(classifyFreshness(mxnMeta, { recordDate, nowSec })).toBe("healthy");
+    expect(classifyFreshness(mxnMeta, { recordDate, nowSec: nowSec + 1 })).toBe("stale");
+    expect(classifyFreshness({ ...mxnMeta, ageSeconds: YIELD_BENCHMARK_SCORE_TTL_SEC + 1 }, { recordDate, nowSec })).toBe("stale");
   });
 
   it.each([
     ["2026-11-12T05:59:59Z", "stale"],
     ["2026-11-12T06:00:00Z", "healthy"],
   ])("uses the Mexico City effective date boundary at %s", (now, expected) => {
-    expect(classifyYieldBenchmarkFreshness({ ...healthyMeta, key: "MXN" }, { recordDate: "2026-11-12", nowSec: Date.parse(now) / 1_000 })).toBe(expected);
+    expect(classifyFreshness({ ...healthyMeta, key: "MXN" }, { recordDate: "2026-11-12", nowSec: Date.parse(now) / 1_000 })).toBe(expected);
   });
 
   it("degrades on feed fallback but not on documented proxy selection alone", () => {
-    expect(classifyYieldBenchmarkFreshness({ ...healthyMeta, isFallback: true })).toBe("degraded");
-    expect(classifyYieldBenchmarkFreshness({ ...healthyMeta, fallbackMode: "retained" })).toBe("degraded");
-    expect(classifyYieldBenchmarkFreshness(healthyMeta)).toBe("healthy");
-    expect(classifyYieldBenchmarkFreshness(healthyMeta, { selectionMode: "fallback-usd" })).toBe("degraded");
+    expect(classifyFreshness({ ...healthyMeta, isFallback: true })).toBe("degraded");
+    expect(classifyFreshness({ ...healthyMeta, fallbackMode: "retained" })).toBe("degraded");
+    expect(classifyFreshness(healthyMeta)).toBe("healthy");
+    expect(classifyFreshness(healthyMeta, { selectionMode: "fallback-usd" })).toBe("degraded");
   });
 });
 

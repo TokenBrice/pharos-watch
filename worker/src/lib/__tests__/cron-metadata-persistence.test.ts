@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  compactCronMetadataForPersistence,
+  compactCronMetadataForPersistence as compactMetadata,
   MAX_PERSISTED_CRON_METADATA_BYTES,
   DEFAULT_CRON_METADATA_BUDGET_BYTES,
   getCronMetadataBudgetBytes,
@@ -13,7 +13,7 @@ describe("compactCronMetadataForPersistence", () => {
   afterEach(() => vi.restoreAllMocks());
   it("retains six config keys and final stop reasons under blacklist compaction", () => {
     const rows = Array.from({ length: 9 }, (_, i) => ({ configKey: "cfg-" + i, outcome: "incomplete", samples: ["x".repeat(1000), "behind-safe-head"] }));
-    const packed = compactCronMetadataForPersistence(JSON.stringify({ coverageFailureConfigs: rows }), undefined, "sync-blacklist");
+    const packed = compactMetadata(JSON.stringify({ coverageFailureConfigs: rows }), undefined, "sync-blacklist");
     expect(JSON.parse(packed.metadata!).coverageFailureConfigs).toEqual(rows.slice(0, 6).map(r => ({ ...r, samples: ["behind-safe-head"] })));
   });
   it("uses explicit per-job exceptions without raising the default budget", () => {
@@ -33,7 +33,7 @@ describe("compactCronMetadataForPersistence", () => {
       bodyCapBytes: 256, inputCapBytes: 1024, inputBytes: 512, catalogMaxAssets: 488, catalogAssets: 397,
       rejectedBodies: 0, cacheBasis: "intake-estimate",
     });
-    const result = compactCronMetadataForPersistence(JSON.stringify({ resourcePressure, payload: "x".repeat(100_000) }));
+    const result = compactMetadata(JSON.stringify({ resourcePressure, payload: "x".repeat(100_000) }));
     expect(result.compacted).toBe(true);
     expect(JSON.parse(result.metadata!).resourcePressure).toEqual(resourcePressure);
     expect(result.persistedBytes).toBeLessThanOrEqual(MAX_PERSISTED_CRON_METADATA_BYTES);
@@ -47,7 +47,7 @@ describe("compactCronMetadataForPersistence", () => {
       result: "failed", rejectionClass: "non-ok",
     }));
     const capabilities = { stablecoinsCache: true, depegPipeline: true };
-    const result = compactCronMetadataForPersistence(JSON.stringify({
+    const result = compactMetadata(JSON.stringify({
       capabilities,
       enrichment: { totalMissing: 120, providerDiagnostics },
       providerDiagnostics,
@@ -68,7 +68,7 @@ describe("compactCronMetadataForPersistence", () => {
       itemCount: 99,
       metadata: JSON.stringify({ ...measurements, providerDiagnostics: [{ body: "x".repeat(100_000) }] }),
     }, { leaseOwner: "scheduled-test", scheduleKey: "quarterHourly", slotStartedAt: 600 });
-    const result = compactCronMetadataForPersistence(normalized);
+    const result = compactMetadata(normalized);
     expect(result.compacted).toBe(true);
     expect(result.persistedBytes).toBeLessThanOrEqual(DEFAULT_CRON_METADATA_BUDGET_BYTES);
     expect(JSON.parse(result.metadata!)).toMatchObject({
@@ -96,7 +96,7 @@ describe("compactCronMetadataForPersistence", () => {
       },
     });
 
-    const result = compactCronMetadataForPersistence(metadata);
+    const result = compactMetadata(metadata);
     const parsed = JSON.parse(result.metadata!);
 
     expect(result.compacted).toBe(true);
@@ -115,7 +115,7 @@ describe("compactCronMetadataForPersistence", () => {
       base: { scoreEligibleTargets: 4, measured: 0, failed: 4, deferred: 0 },
       ethereum: { scoreEligibleTargets: 9, measured: 9, failed: 0, deferred: 0 },
     };
-    const result = compactCronMetadataForPersistence(JSON.stringify({
+    const result = compactMetadata(JSON.stringify({
       lane: "active",
       chains,
       failuresByReason: Object.fromEntries(
@@ -142,7 +142,7 @@ describe("compactCronMetadataForPersistence", () => {
       })),
     });
 
-    const result = compactCronMetadataForPersistence(metadata);
+    const result = compactMetadata(metadata);
     expect(result.compacted).toBe(true);
     const parsed = JSON.parse(result.metadata!) as Record<string, unknown>;
     // The durable activation ledger reads top-level keys from producer history.
@@ -159,7 +159,7 @@ describe("compactCronMetadataForPersistence", () => {
       schedulerTerminalSource: "synthetic", schedulerTerminalToken: "contender-token",
       childDisposition: "execution_unknown" };
     const source = Object.fromEntries(Array.from({ length: 100 }, (_, index) => [`diagnostic${index}`, "x".repeat(1000)]));
-    const result = compactCronMetadataForPersistence(JSON.stringify({ ...source, ...evidence }));
+    const result = compactMetadata(JSON.stringify({ ...source, ...evidence }));
     expect(result.compacted).toBe(true);
     expect(JSON.parse(result.metadata!)).toMatchObject(evidence);
   });
@@ -167,8 +167,8 @@ describe("compactCronMetadataForPersistence", () => {
   it("leaves metadata at the inclusive byte boundary unchanged and admits multibyte diagnostics below it", () => {
     const metadata = JSON.stringify({ payload: "x".repeat(DEFAULT_CRON_METADATA_BUDGET_BYTES - 14) });
     expect(new TextEncoder().encode(metadata).length).toBe(DEFAULT_CRON_METADATA_BUDGET_BYTES);
-    expect(compactCronMetadataForPersistence(metadata)).toMatchObject({ metadata, compacted: false });
-    const result = compactCronMetadataForPersistence(JSON.stringify({ payload: "\u{1F4B0}".repeat(3_000) }));
+    expect(compactMetadata(metadata)).toMatchObject({ metadata, compacted: false });
+    const result = compactMetadata(JSON.stringify({ payload: "\u{1F4B0}".repeat(3_000) }));
     expect(result.compacted).toBe(true);
     expect(result.persistedBytes).toBeLessThanOrEqual(DEFAULT_CRON_METADATA_BUDGET_BYTES);
   });
@@ -198,7 +198,7 @@ describe("compactCronMetadataForPersistence", () => {
       failedOutputs: ["status_state"], failedOutputReads: ["status_state"],
       evidenceReadFailures: ["circuits:read-failed"], confirmedReadFailures: ["circuits:read-failed"], unreadablePublicSections: ["circuits"],
     };
-    const result = compactCronMetadataForPersistence(JSON.stringify({ ...evidence,
+    const result = compactMetadata(JSON.stringify({ ...evidence,
       payload: "x".repeat(10_000),
       adapterLatency: { groups: Array.from({ length: 1_000 }, () => ({ adapterKey: "test", elapsedMs: 10 })) },
     }));
@@ -217,7 +217,7 @@ describe("compactCronMetadataForPersistence", () => {
       availabilityThresholdSec: 14400, availabilityImpacting: false,
     }));
     const sources = { freshness: { observedAt: 8201, status: "degraded", metadata: { stale } } };
-    const result = compactCronMetadataForPersistence(JSON.stringify({ sources, oversized: "x".repeat(70_000) }),
+    const result = compactMetadata(JSON.stringify({ sources, oversized: "x".repeat(70_000) }),
       undefined, "cron-sentinel");
     expect(result.persistedBytes).toBeLessThanOrEqual(getCronMetadataBudgetBytes("cron-sentinel"));
     expect(JSON.parse(result.metadata!).sources).toEqual(sources);
@@ -226,7 +226,7 @@ describe("compactCronMetadataForPersistence", () => {
   it.each([undefined, "cron-sentinel"])("retains over-budget consumer evidence with an explicit marker and warning (%s)", (job) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const stale = Array.from({ length: 3_000 }, () => ({ generationId: "generation-a" }));
-    const result = compactCronMetadataForPersistence(JSON.stringify({ stale, outputPublishedAt: null,
+    const result = compactMetadata(JSON.stringify({ stale, outputPublishedAt: null,
       payload: "optional".repeat(10_000) }), undefined, job);
     expect(result.persistedBytes).toBeGreaterThan(getCronMetadataBudgetBytes(job));
     expect(result.persistedBytes).toBe(new TextEncoder().encode(result.metadata!).length);
@@ -329,7 +329,7 @@ describe("normalizeCronMetadataWithLease", () => {
     expect(parsed.leaseOwner).toBe("job:scheduled:test");
     expect(parsed.reason).toBe(reason);
     expect(parsed.reasons).toEqual(reasons);
-    const persisted = compactCronMetadataForPersistence(normalized);
+    const persisted = compactMetadata(normalized);
     expect(persisted.persistedBytes).toBeLessThanOrEqual(DEFAULT_CRON_METADATA_BUDGET_BYTES);
     expect(JSON.parse(persisted.metadata!)).toMatchObject({
       reason, reasons, leaseOwner: "job:scheduled:test", adapterFailureBudget, cohortGrading,

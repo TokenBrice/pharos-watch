@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
-import { buildTelegramDispatchEvents } from "../dispatch-telegram-events";
+import { buildTelegramDispatchEvents as buildEvents } from "../dispatch-telegram-events";
 import { buildDepegSnapshot, type DepegSnapshot } from "../telegram-alert-snapshots";
 import { buildDispatchSnapshotState } from "../../dispatch/dispatch-telegram-state";
 import { formatConsolidatedMessage, formatDepegTriggeredLine, formatDepegWorseningLine } from "../../../../telegram/common/alerts-formatting";
@@ -39,7 +39,7 @@ async function dispatchFromDepegCache(row: ReturnType<typeof activeDepeg>, previ
     depegCache: { value: JSON.stringify(previous), updatedAt: now },
   });
   const state = buildDispatchSnapshotState(sources, now);
-  const result = await buildTelegramDispatchEvents(preparingD1(), sources, state, () => row.symbol);
+  const result = await buildEvents(preparingD1(), sources, state, () => row.symbol);
   return { ...result, baseline: state.currentSnapshots.depeg };
 }
 
@@ -64,7 +64,7 @@ async function closedDepegEvents(closeReason: string) {
     })),
   });
 
-  const { events } = await buildTelegramDispatchEvents(
+  const { events } = await buildEvents(
     db,
     eventSources({ dewsRows: [], activeDepegRows: [] }),
     eventSnapshots({
@@ -106,7 +106,7 @@ describe("buildTelegramDispatchEvents", () => {
   });
 
   it("uses Reason lines for safety alerts while keeping Context lines on other alert families", async () => {
-    const { events } = await buildTelegramDispatchEvents(
+    const { events } = await buildEvents(
       preparingD1(),
       eventSources({ dewsRows: [{
         stablecoin_id: "coin-dews",
@@ -167,7 +167,7 @@ describe("buildTelegramDispatchEvents", () => {
     async (peak) => {
       const { sqlite, db } = createClosedDepegFixture("recovered-primary");
       try {
-        const { events } = await buildTelegramDispatchEvents(
+        const { events } = await buildEvents(
           db,
           eventSources({ activeDepegRows: [activeDepeg(peak)] }),
           eventSnapshots({ safeDepegSnapshot: priorDepeg() }),
@@ -196,7 +196,7 @@ describe("buildTelegramDispatchEvents", () => {
   }) => {
     const { sqlite, db } = createClosedDepegFixture(closeReason, recoveryPrice);
     try {
-      const { events } = await buildTelegramDispatchEvents(
+      const { events } = await buildEvents(
         db,
         eventSources({ activeDepegRows: [activeDepeg(280, direction)] }),
         eventSnapshots({ safeDepegSnapshot: priorDepeg() }),
@@ -216,7 +216,7 @@ describe("buildTelegramDispatchEvents", () => {
     const { sqlite, db, insertClosed } = createClosedDepegFixture("coverage-lost-supply", null);
     try {
       insertClosed.run(3, 1_200, 1_800, 1, "recovered-primary");
-      const { events } = await buildTelegramDispatchEvents(
+      const { events } = await buildEvents(
         db,
         eventSources({ activeDepegRows: [activeDepeg()] }),
         eventSnapshots({ safeDepegSnapshot: priorDepeg() }),
@@ -237,7 +237,7 @@ describe("buildTelegramDispatchEvents", () => {
     const { sqlite, db, insertClosed } = fixture();
     try {
       insertClosed.run(3, 1_200, 1_800, closedPrice, closedReason);
-      const { events } = await buildTelegramDispatchEvents(
+      const { events } = await buildEvents(
         db,
         eventSources(),
         eventSnapshots({ safeDepegSnapshot: snapshot() }),
@@ -277,7 +277,7 @@ describe("buildTelegramDispatchEvents", () => {
         prior["coin-depeg"].deviationBps = 400;
         const state = eventSnapshots({ safeDepegSnapshot: prior });
         state.currentSnapshots.depeg = buildDepegSnapshot(rows);
-        const { events, nextDepegSnapshot } = await buildTelegramDispatchEvents(
+        const { events, nextDepegSnapshot } = await buildEvents(
           db, eventSources({ activeDepegRows: rows }), state, () => "DPG",
         );
         expect(events.depegResolved).toEqual([]);
@@ -292,7 +292,7 @@ describe("buildTelegramDispatchEvents", () => {
         if (superseded) {
           const tick3 = eventSnapshots({ safeDepegSnapshot: nextDepegSnapshot });
           tick3.currentSnapshots.depeg = buildDepegSnapshot([activeDepeg(260)]);
-          const next = await buildTelegramDispatchEvents(
+          const next = await buildEvents(
             preparingD1(), eventSources({ activeDepegRows: [activeDepeg(260)] }), tick3, () => "DPG",
           );
           expect(next.events.depegWorsening).toEqual([]);
@@ -305,7 +305,7 @@ describe("buildTelegramDispatchEvents", () => {
   );
 
   it("preserves stablecoin-only diffing for legacy snapshots without event IDs", async () => {
-    const { events } = await buildTelegramDispatchEvents(
+    const { events } = await buildEvents(
       preparingD1(),
       eventSources({ activeDepegRows: [activeDepeg(501)] }),
       eventSnapshots({ safeDepegSnapshot: priorDepeg(null) }),
@@ -332,7 +332,7 @@ describe("buildTelegramDispatchEvents", () => {
         pegType, reference, price,
         JSON.stringify({ intervals: [[151000, 151600]], atParIntervals: reason === "recovered-dex" ? [] : [[151600, 151600]] }),
       );
-      const result = await buildTelegramDispatchEvents(db, eventSources(),
+      const result = await buildEvents(db, eventSources(),
         eventSnapshots({ safeDepegSnapshot: priorDepeg() }), () => "DPG");
       expect(result.events.depegResolved[0]?.durationMinutes).toBe(35);
       expect(result.nextDepegSnapshot).toEqual({});
@@ -346,7 +346,7 @@ describe("buildTelegramDispatchEvents", () => {
     try {
       const setCoverage = sqlite.prepare(`UPDATE depeg_events SET last_trusted_price_at = 1300,
         recovery_peg_reference = 1, admitted_coverage_json = '[]', price_coverage_json = ? WHERE id = 1`);
-      const dispatch = (reopened: boolean) => buildTelegramDispatchEvents(db,
+      const dispatch = (reopened: boolean) => buildEvents(db,
         eventSources({ activeDepegRows: reopened ? [activeDepeg()] : [] }),
         eventSnapshots({ safeDepegSnapshot: priorDepeg() }), () => "DPG");
       setCoverage.run(JSON.stringify({ intervals: [[1000, 1300]] }));
@@ -354,7 +354,7 @@ describe("buildTelegramDispatchEvents", () => {
       expect(held.events.depegResolved).toEqual([]);
       expect(held.nextDepegSnapshot["coin-depeg"]).toMatchObject({ eventId: 1, recoveryPending: true });
       setCoverage.run(JSON.stringify({ intervals: [[1000, 1300]], atParIntervals: [[1300, 1300]] }));
-      const retry = await buildTelegramDispatchEvents(db, eventSources(),
+      const retry = await buildEvents(db, eventSources(),
         eventSnapshots({ safeDepegSnapshot: held.nextDepegSnapshot }), () => "DPG");
       expect(retry.events.depegResolved[0]?.durationMinutes).toBe(5);
       expect(retry.nextDepegSnapshot).toEqual({});
@@ -375,7 +375,7 @@ describe("buildTelegramDispatchEvents", () => {
         const rows = [activeDepeg(peak)];
         const state = eventSnapshots({ safeDepegSnapshot: previous });
         state.currentSnapshots.depeg = buildDepegSnapshot(rows);
-        const { events, nextDepegSnapshot } = await buildTelegramDispatchEvents(
+        const { events, nextDepegSnapshot } = await buildEvents(
           db, eventSources({ activeDepegRows: rows }), state, () => "DPG",
         );
         expect(events.depegResolved).toEqual([]);
@@ -401,7 +401,7 @@ describe("buildTelegramDispatchEvents", () => {
       deviationBps: 120, price: row.start_price, pegReference: row.peg_reference, eventId: row.event_id,
     } } : {};
     for (const reference of [row.peak_peg_reference, null]) {
-      const { events } = await buildTelegramDispatchEvents(
+      const { events } = await buildEvents(
         preparingD1(),
         eventSources({ activeDepegRows: [{ ...row, peak_peg_reference: reference }] }),
         eventSnapshots({ safeDepegSnapshot: prior }),
@@ -421,8 +421,8 @@ describe("buildTelegramDispatchEvents", () => {
         : { peer_basis_json: JSON.stringify({ peak: { basis: "peer-relative" } }) }),
     };
     const sources = eventSources({ activeDepegRows: [row] });
-    const { events } = await buildTelegramDispatchEvents(preparingD1(), sources, eventSnapshots(), () => "DPG");
-    const { events: worsening } = await buildTelegramDispatchEvents(preparingD1(), sources, eventSnapshots({
+    const { events } = await buildEvents(preparingD1(), sources, eventSnapshots(), () => "DPG");
+    const { events: worsening } = await buildEvents(preparingD1(), sources, eventSnapshots({
       safeDepegSnapshot: { [row.stablecoin_id]: {
         stablecoinId: row.stablecoin_id, symbol: row.symbol, direction: row.direction,
         deviationBps: 120, price: 0.988, pegReference: 1, eventId: row.event_id, peakBasis: "peer-relative",
@@ -494,7 +494,7 @@ describe("buildTelegramDispatchEvents", () => {
   });
 
   it("emits depeg worsening only when a supported subscriber step is crossed", async () => {
-    const { events } = await buildTelegramDispatchEvents(
+    const { events } = await buildEvents(
       preparingD1(),
       eventSources({ dewsRows: [], activeDepegRows: [
         {
@@ -553,7 +553,7 @@ describe("buildTelegramDispatchEvents", () => {
   });
 
   it("uses peak_price for triggered and worsening depeg alert display prices", async () => {
-    const { events } = await buildTelegramDispatchEvents(
+    const { events } = await buildEvents(
       preparingD1(),
       eventSources({ dewsRows: [], activeDepegRows: [
         {
@@ -621,7 +621,7 @@ describe("buildTelegramDispatchEvents", () => {
 
   it("returns roll-up change-log statements for the dispatcher to commit, executing none", async () => {
     const db = preparingD1();
-    const { events, changeLogStatements } = await buildTelegramDispatchEvents(
+    const { events, changeLogStatements } = await buildEvents(
       db,
       eventSources({ dewsRows: [{
         stablecoin_id: "coin-dews", score: 20, band: "WATCH", signals_json: null, computed_at: 1_799_999_000,

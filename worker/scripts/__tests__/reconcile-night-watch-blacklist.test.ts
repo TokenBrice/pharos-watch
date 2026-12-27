@@ -4,7 +4,7 @@ import frozenManifestJson from "../data/night-watch-blacklist-manifest-2026-07-0
 import {
   fetchTronPage,
   parseReconciliationArgs,
-  runNightWatchBlacklistReconciliation,
+  runNightWatchBlacklistReconciliation as reconcile,
   validateFrozenManifest,
   type FrozenManifest,
   type FrozenManifestEvent,
@@ -174,7 +174,7 @@ describe("Night Watch blacklist reconciliation", () => {
       { ...base, id: `tron-${txHash}-2`, eventIndex: 2, eventType: "blacklist", amountRaw: null },
       { ...base, id: `tron-${txHash}-10`, eventIndex: 10, eventType, amountRaw: eventType === "destroy" ? "2000000" : null },
     ];
-    const summary = await runNightWatchBlacklistReconciliation(options(false), {
+    const summary = await reconcile(options(false), {
       ...dependencies(d1),
       loadTailEvents: async () => [...frozenManifest.events, ...(reversed ? pair.reverse() : pair)],
     });
@@ -191,7 +191,7 @@ describe("Night Watch blacklist reconciliation", () => {
       blockNumber: frozenManifest.events[frozenManifest.events.length - 1]!.blockNumber + 1,
       blockTimestampMs: frozenManifest.cutoffInclusive,
     }));
-    await expect(runNightWatchBlacklistReconciliation(options(false), {
+    await expect(reconcile(options(false), {
       ...dependencies(d1),
       loadTailEvents: async () => [...frozenManifest.events, ...(reversed ? pair.reverse() : pair)],
       loadBalanceAmounts: async () => new Map([...frozenManifest.events.map((event) => [event.address, 1] as const), [address, 1]]),
@@ -221,10 +221,10 @@ describe("Night Watch blacklist reconciliation", () => {
       ...dependencies(d1),
       loadTailEvents: async () => [...frozenManifest.events, ...(reversed ? [...events].reverse() : events)],
     };
-    const summary = await runNightWatchBlacklistReconciliation(options(false), deps);
+    const summary = await reconcile(options(false), deps);
     expect(summary.samples.balanceMismatches.some((message) => message.includes(address))).toBe(false);
     events[1]!.amountRaw = "3000000";
-    await expect(runNightWatchBlacklistReconciliation(options(false), deps))
+    await expect(reconcile(options(false), deps))
       .rejects.toThrow(/ambiguous Tron cross-transaction destroy amounts/);
   });
 
@@ -249,7 +249,7 @@ describe("Night Watch blacklist reconciliation", () => {
 
   it("performs a read-only manifest, balance, and frontier dry-run", async () => {
     const { d1, executeStatements } = makeD1();
-    const summary = await runNightWatchBlacklistReconciliation(options(false), dependencies(d1));
+    const summary = await reconcile(options(false), dependencies(d1));
 
     expect(summary).toMatchObject({
       mode: "dry-run",
@@ -266,7 +266,7 @@ describe("Night Watch blacklist reconciliation", () => {
 
   it.each([false, true])("requires each configured Arbitrum frontier (apply=%s)", async (apply) => {
     const { d1 } = makeD1(true, true);
-    expect(await runNightWatchBlacklistReconciliation(options(apply), dependencies(d1))).toMatchObject({
+    expect(await reconcile(options(apply), dependencies(d1))).toMatchObject({
       status: apply ? "failed" : "blocked", unresolvedManifestGapCount: 1,
     });
   });
@@ -288,7 +288,7 @@ describe("Night Watch blacklist reconciliation", () => {
       ...dependencies(d1),
       loadTailEvents: async () => [...frozenManifest.events, outOfManifestTailEvent],
     };
-    const summary = await runNightWatchBlacklistReconciliation(options(true), deps);
+    const summary = await reconcile(options(true), deps);
 
     expect(summary).toMatchObject({
       mode: "apply",
@@ -365,7 +365,7 @@ describe("Night Watch blacklist reconciliation", () => {
       const before = await (await handleBlacklistSummary(db)).json() as BlacklistSummaryResponse;
       expect(before.totalEvents).toBe(0);
       const { d1 } = sqliteRemoteD1(sqlite, failSecondImport ? { failChunk: 2, batchSize: 5 } : {});
-      const run = runNightWatchBlacklistReconciliation(options(true), dependencies(d1));
+      const run = reconcile(options(true), dependencies(d1));
       if (failSecondImport) {
         await expect(run).rejects.toThrow("simulated import failure");
       } else {
@@ -389,7 +389,7 @@ describe("Night Watch blacklist reconciliation", () => {
     "preserves a concurrent change to %s without overwriting it",
     async (field) => {
     const { d1, executeStatements } = makeD1();
-    await runNightWatchBlacklistReconciliation(options(true), dependencies(d1));
+    await reconcile(options(true), dependencies(d1));
     const mutationStatements = executeStatements.mock.calls[0]?.[0] as string[];
     const balanceStatement = mutationStatements.find((sql) => sql.includes("INSERT INTO blacklist_current_balances"));
     const { sqlite } = databases.open();
@@ -418,7 +418,7 @@ describe("Night Watch blacklist reconciliation", () => {
       return rows;
     }) as RemoteD1Client["query"];
 
-    const summary = await runNightWatchBlacklistReconciliation(options(true), dependencies(fixture.d1));
+    const summary = await reconcile(options(true), dependencies(fixture.d1));
 
     expect(summary.status).toBe("failed");
     expect(summary.balanceReplayMatchingCount).toBeLessThan(summary.balanceReplayExpectedCount);
@@ -429,7 +429,7 @@ describe("Night Watch blacklist reconciliation", () => {
 
   it("is idempotent when every frozen identity already exists", async () => {
     const { d1 } = makeD1(true);
-    const summary = await runNightWatchBlacklistReconciliation(options(true), dependencies(d1));
+    const summary = await reconcile(options(true), dependencies(d1));
 
     expect(summary.status).toBe("verified");
     expect(summary.insertedEventCount).toBe(0);
@@ -441,7 +441,7 @@ describe("Night Watch blacklist reconciliation", () => {
     const { d1, executeStatements } = makeD1();
     const deps = { ...dependencies(d1), verifyBookmark: vi.fn(() => false) };
 
-    await expect(runNightWatchBlacklistReconciliation(options(true), deps)).rejects.toThrow(/bookmark/);
+    await expect(reconcile(options(true), deps)).rejects.toThrow(/bookmark/);
     expect(executeStatements).not.toHaveBeenCalled();
   });
 
@@ -450,7 +450,7 @@ describe("Night Watch blacklist reconciliation", () => {
     const drifted = frozenManifest.events.slice(1);
 
     await expect(
-      runNightWatchBlacklistReconciliation(options(false), {
+      reconcile(options(false), {
         ...dependencies(d1),
         loadFrozenEvents: async () => drifted,
       }),

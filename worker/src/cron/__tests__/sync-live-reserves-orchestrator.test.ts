@@ -1,12 +1,12 @@
 import { matchRows } from "@shared/test-utils/mock-d1";
 import { runReserveSyncFixture as syncLiveReserves } from "./live-reserves.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapter-descriptors";
+import { LIVE_RESERVE_ADAPTER_DEFINITIONS as ADAPTERS } from "@shared/lib/live-reserve-adapter-descriptors";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { MockD1Database, MockPreparedStatement, MockTableConfig } from "@shared/test-utils/mock-d1";
 import {
   CONFIGURED_COINS,
-  SYNC_ORDERED_CONFIGURED_COINS,
+  SYNC_ORDERED_CONFIGURED_COINS as ORDERED_COINS,
   type ConfiguredCoin,
   type LiveReserveCohortGrading,
 } from "../sync-live-reserves-shared";
@@ -52,7 +52,7 @@ function initialCheckpoint(owner: string, state: "running" | "recovering") {
   const identity = checkpointIdentity(1, owner);
   const db = mockD1([checkpointTable({
     attemptNo: 1, invocationId: identity.invocationId, state,
-    nextItemKey: SYNC_ORDERED_CONFIGURED_COINS[0]!.id, itemsDone: 0,
+    nextItemKey: ORDERED_COINS[0]!.id, itemsDone: 0,
   })]);
   return { identity, db };
 }
@@ -121,12 +121,12 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     const { syncReserveCoin } = await import("../sync-live-reserves-core");
     const { classifyFailure } = await import("../sync-live-reserves-shared");
     expect(classifyFailure("adapter-exception", message)).toBe(category);
-    const coin = SYNC_ORDERED_CONFIGURED_COINS[0]!;
+    const coin = ORDERED_COINS[0]!;
     const stages = { checkpoint: 0, breakerRead: 0, beginWrite: 0, failureWrite: 0, authoritativeWrite: 0, progress: 0 };
     shouldAttemptFetchMock.mockImplementation(async () => { nowMs += 11; return true; });
     const result = await syncReserveCoin({
       db: mockD1(), coin, signal: new AbortController().signal,
-      adapter: { ...LIVE_RESERVE_ADAPTER_DEFINITIONS[coin.liveReservesConfig!.adapter], key: coin.liveReservesConfig!.adapter, fetch: async () => { throw new Error(message); } },
+      adapter: { ...ADAPTERS[coin.liveReservesConfig!.adapter], key: coin.liveReservesConfig!.adapter, fetch: async () => { throw new Error(message); } },
       runAdapter: async () => { nowMs += 13; throw new Error(message); },
       breakerCanFetch: new Map(), previousState: null, d1FinalizeTimeoutMs: 1000,
       deadlineMs: nowMs + (category === "run-budget-exhausted" ? 30 : 5000), stageTimings: stages,
@@ -143,7 +143,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     const db = mockD1();
     const runAdapter = vi.fn();
     await expect(syncReserveCoin({
-      db, coin: SYNC_ORDERED_CONFIGURED_COINS[0]!, signal: new AbortController().signal,
+      db, coin: ORDERED_COINS[0]!, signal: new AbortController().signal,
       adapter: null, runAdapter, breakerCanFetch: new Map(), previousState: null,
       d1FinalizeTimeoutMs: 1000, deadlineMs: nowMs + 100,
       onAttemptStarted: async () => { nowMs += 101; },
@@ -153,7 +153,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
   });
 
   it("shares the remaining run deadline across the entire fallback chain", async () => {
-    const target = SYNC_ORDERED_CONFIGURED_COINS.find((coin) =>
+    const target = ORDERED_COINS.find((coin) =>
       (coin.liveReservesConfig?.inputs.fallbacks?.length ?? 0) >= 2
       && coin.liveReservesConfig?.adapter !== "hive-hbd-protocol");
     if (!target) throw new Error("Expected a configured multi-fallback source");
@@ -218,7 +218,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     const db = mockD1([checkpointTable({
       attemptNo: 1,
       invocationId: identity.invocationId,
-      nextItemKey: SYNC_ORDERED_CONFIGURED_COINS[cohortStart]!.id,
+      nextItemKey: ORDERED_COINS[cohortStart]!.id,
       itemsDone: cohortStart,
       state: "running",
       sourceAttemptNo: null,
@@ -292,7 +292,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     // sits at the tail so the final slice exhausts its frontier.
     const sliceSize = 2;
     const cohortSize = sliceSize * 3;
-    const cohortStart = SYNC_ORDERED_CONFIGURED_COINS.length - cohortSize;
+    const cohortStart = ORDERED_COINS.length - cohortSize;
     let frontier = cohortStart;
     let cohortGrading: LiveReserveCohortGrading = {
       itemsDone: cohortStart, complete: true, synced: cohortStart, failed: 0,
@@ -303,12 +303,12 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       const identity = checkpointIdentity(1, `slice-${slice}`);
       const db = mockD1([checkpointTable({
         attemptNo: 1, invocationId: identity.invocationId,
-        nextItemKey: SYNC_ORDERED_CONFIGURED_COINS[frontier]?.id ?? null,
+        nextItemKey: ORDERED_COINS[frontier]?.id ?? null,
         itemsDone: frontier, state: slice === 0 ? "running" : "recovering", cohortGrading,
       })]);
       const result = await syncLiveReserves(db, new AbortController().signal, {}, undefined,
         { ...TIGHT_BUDGET, maxCoinsPerSlice: sliceSize }, identity);
-      const expectedDone = Math.min(frontier + sliceSize, SYNC_ORDERED_CONFIGURED_COINS.length);
+      const expectedDone = Math.min(frontier + sliceSize, ORDERED_COINS.length);
       expect(result.status).toBe("ok");
       expect(JSON.parse(result.metadata!)).toMatchObject({
         cohortItemsDoneBeforeRun: frontier, cohortItemsDoneAfterRun: expectedDone,
@@ -328,7 +328,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       const boundary = db.getHistory().find((entry) =>
         entry.sql.includes("UPDATE worker_scheduled_checkpoints") && entry.sql.includes("current_item_key = NULL"));
       expect(boundary?.binds.slice(0, 2)).toEqual([
-        SYNC_ORDERED_CONFIGURED_COINS[expectedDone]?.id ?? null, expectedDone,
+        ORDERED_COINS[expectedDone]?.id ?? null, expectedDone,
       ]);
       expect(db.getHistory().some((entry) =>
         entry.sql.includes("last_status = 'skipped'") || entry.binds.includes("run-budget-exhausted"))).toBe(false);
@@ -339,7 +339,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       frontier = expectedDone;
     }
     expect(visited).toEqual(
-      SYNC_ORDERED_CONFIGURED_COINS.slice(cohortStart, cohortStart + cohortSize).map((coin) => coin.id),
+      ORDERED_COINS.slice(cohortStart, cohortStart + cohortSize).map((coin) => coin.id),
     );
     expect(new Set(visited).size).toBe(visited.length);
     expect(sealAcceptedReserveGeneration).toHaveBeenCalledTimes(1);
@@ -347,11 +347,11 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
 
   it.each([false, true])("packs a 93-coin suffix with the unchanged admission floor (slow tail: %s)", async (slowTail) => {
     mockFarmAdapter();
-    const frontier = SYNC_ORDERED_CONFIGURED_COINS.length - 93;
+    const frontier = ORDERED_COINS.length - 93;
     const identity = checkpointIdentity(1, "packed-suffix");
     const db = mockD1([checkpointTable({
       attemptNo: 1, invocationId: identity.invocationId, state: "recovering",
-      nextItemKey: SYNC_ORDERED_CONFIGURED_COINS[frontier]!.id, itemsDone: frontier,
+      nextItemKey: ORDERED_COINS[frontier]!.id, itemsDone: frontier,
       cohortGrading: { itemsDone: frontier, complete: true, synced: frontier, failed: 0,
         persistenceFailed: 0, circuitSkipped: 0, attemptedCoins: frontier },
     })]);
@@ -379,7 +379,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     const boundary = db.getHistory().find((entry) =>
       entry.sql.includes("UPDATE worker_scheduled_checkpoints") && entry.sql.includes("current_item_key = NULL"));
     expect(boundary?.binds.slice(0, 2)).toEqual([
-      SYNC_ORDERED_CONFIGURED_COINS[frontier + completed]?.id ?? null, frontier + completed,
+      ORDERED_COINS[frontier + completed]?.id ?? null, frontier + completed,
     ]);
     expect(sealAcceptedReserveGeneration).toHaveBeenCalledTimes(slowTail ? 0 : 1);
     expect(db.getHistory().filter((entry) => entry.sql.includes("DELETE FROM reserve_composition_history")))
@@ -415,7 +415,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     // Admission stops once the observed 1.47s coin no longer fits before the
     // work horizon plus the unchanged 55-second attempt floor.
     const attempted = Math.floor((budget.workBudgetMs - budget.minimumAttemptBudgetMs) / LIVE_RESERVE_SLICE_COST.wallMsPerCoin) + 1;
-    expect(attempted).toBeLessThan(SYNC_ORDERED_CONFIGURED_COINS.length);
+    expect(attempted).toBeLessThan(ORDERED_COINS.length);
     expect(result.status).toBe("ok");
     const metadata = parseMetadata(result.metadata);
     expect(metadata).toMatchObject({
@@ -423,8 +423,8 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       workBudgetMs: budget.workBudgetMs,
       attemptedCoins: attempted,
       cohortItemsDoneAfterRun: attempted,
-      deferredCoins: SYNC_ORDERED_CONFIGURED_COINS.length - attempted,
-      nextCursorStablecoinId: SYNC_ORDERED_CONFIGURED_COINS[attempted]!.id,
+      deferredCoins: ORDERED_COINS.length - attempted,
+      nextCursorStablecoinId: ORDERED_COINS[attempted]!.id,
       continuationPending: true,
       runBudgetTruncated: false,
       // The designed yield is continuation, not a run-budget truncation.
@@ -443,7 +443,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     expect(infoSpy.mock.calls.some(([line]) => String(line).includes("Work budget horizon"))).toBe(true);
     const boundary = db.getHistory().find((entry) =>
       entry.sql.includes("UPDATE worker_scheduled_checkpoints") && entry.sql.includes("current_item_key = NULL"));
-    expect(boundary?.binds.slice(0, 2)).toEqual([SYNC_ORDERED_CONFIGURED_COINS[attempted]!.id, attempted]);
+    expect(boundary?.binds.slice(0, 2)).toEqual([ORDERED_COINS[attempted]!.id, attempted]);
     // Untouched coins keep their prior health instead of a fabricated skip.
     expect(db.getHistory().some((entry) =>
       entry.sql.includes("last_status = 'skipped'") || entry.binds.includes("run-budget-exhausted"))).toBe(false);
@@ -477,7 +477,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       LIVE_RESERVE_CONTINUATION_BUDGETS, identity);
     expect(JSON.parse(result.metadata!)).toMatchObject({
       attemptedCoins: 125, cohortItemsDoneAfterRun: 125, continuationPending: true,
-      nextCursorStablecoinId: SYNC_ORDERED_CONFIGURED_COINS[125]!.id,
+      nextCursorStablecoinId: ORDERED_COINS[125]!.id,
     });
     expect(db.getHistory().filter((entry) =>
       entry.sql.includes("UPDATE worker_scheduled_checkpoints") && entry.sql.includes("current_item_key = ?")))
@@ -491,8 +491,8 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       visited.push(coin?.id ?? "unknown");
       return { slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }] };
     });
-    const crashedCoin = SYNC_ORDERED_CONFIGURED_COINS[0]!;
-    const suffixCoin = SYNC_ORDERED_CONFIGURED_COINS[1]!;
+    const crashedCoin = ORDERED_COINS[0]!;
+    const suffixCoin = ORDERED_COINS[1]!;
     const identity = checkpointIdentity(attemptNo, "recovery-owner");
     const db = mockD1([
       checkpointTable({
@@ -588,12 +588,12 @@ describe("orderConfiguredCoinsForSync", () => {
 
   it("orders independent before static-validated before weak-live-probe and groups source-invariant adapters", () => {
     // Guard the registry classes this synthetic queue relies on.
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["liquity-v1"].evidenceClass).toBe("independent");
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["gho"].evidenceClass).toBe("independent");
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["curated-validated"].evidenceClass).toBe("static-validated");
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["single-asset"].evidenceClass).toBe("weak-live-probe");
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["m0"].sharedSourceMode).toBe("none");
-    expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["myrc-independent-assurance"].sharedSourceMode).toBe("source-invariant");
+    expect(ADAPTERS["liquity-v1"].evidenceClass).toBe("independent");
+    expect(ADAPTERS["gho"].evidenceClass).toBe("independent");
+    expect(ADAPTERS["curated-validated"].evidenceClass).toBe("static-validated");
+    expect(ADAPTERS["single-asset"].evidenceClass).toBe("weak-live-probe");
+    expect(ADAPTERS["m0"].sharedSourceMode).toBe("none");
+    expect(ADAPTERS["myrc-independent-assurance"].sharedSourceMode).toBe("source-invariant");
 
     const ordered = orderConfiguredCoinsForSync([
       makeQueueCoin("w1", "single-asset"),
@@ -619,12 +619,12 @@ describe("orderConfiguredCoinsForSync", () => {
   });
 
   it("keeps the real configured queue a permutation with non-decreasing evidence-class rank", () => {
-    expect(SYNC_ORDERED_CONFIGURED_COINS).toHaveLength(CONFIGURED_COINS.length);
-    expect(new Set(SYNC_ORDERED_CONFIGURED_COINS.map((coin) => coin.id)))
+    expect(ORDERED_COINS).toHaveLength(CONFIGURED_COINS.length);
+    expect(new Set(ORDERED_COINS.map((coin) => coin.id)))
       .toEqual(new Set(CONFIGURED_COINS.map((coin) => coin.id)));
 
-    const ranks = SYNC_ORDERED_CONFIGURED_COINS.map((coin) => (
-      EXPECTED_PRIORITY[LIVE_RESERVE_ADAPTER_DEFINITIONS[coin.liveReservesConfig!.adapter].evidenceClass]
+    const ranks = ORDERED_COINS.map((coin) => (
+      EXPECTED_PRIORITY[ADAPTERS[coin.liveReservesConfig!.adapter].evidenceClass]
     ));
     for (let i = 1; i < ranks.length; i++) {
       expect(ranks[i]!, `queue position ${i} regressed evidence-class order`).toBeGreaterThanOrEqual(ranks[i - 1]!);
@@ -632,14 +632,14 @@ describe("orderConfiguredCoinsForSync", () => {
   });
 
   it("keeps every source-invariant adapter's coins contiguous in the real configured queue", () => {
-    const sourceInvariantAdapters = Object.entries(LIVE_RESERVE_ADAPTER_DEFINITIONS)
+    const sourceInvariantAdapters = Object.entries(ADAPTERS)
       .filter(([, definition]) => definition.sharedSourceMode === "source-invariant")
       .map(([key]) => key);
     expect(sourceInvariantAdapters).toContain("myrc-independent-assurance");
     expect(sourceInvariantAdapters).not.toContain("m0");
 
     for (const adapter of sourceInvariantAdapters) {
-      const positions = SYNC_ORDERED_CONFIGURED_COINS
+      const positions = ORDERED_COINS
         .map((coin, index) => (coin.liveReservesConfig!.adapter === adapter ? index : -1))
         .filter((index) => index >= 0);
       if (positions.length < 2) continue;

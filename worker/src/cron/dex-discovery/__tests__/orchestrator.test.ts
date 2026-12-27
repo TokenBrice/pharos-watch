@@ -16,7 +16,7 @@ import {
 import {
   compareDiscoveryMeta,
   computeEffectiveTier,
-  DEX_DISCOVERY_OUTCOME_REVISIT_SEC,
+  DEX_DISCOVERY_OUTCOME_REVISIT_SEC as REVISIT_SEC,
   DEX_DISCOVERY_VERIFIED_EMPTY_REVISIT_SEC,
   hasRemappedUnsupportedCensusRow,
   hasVerifiedEmptyCensus,
@@ -335,12 +335,12 @@ describe("verified-empty revisit interval", () => {
   });
 
   it("keeps every revisit bound inside the published census freshness floor", () => {
-    expect(DEX_DISCOVERY_OUTCOME_REVISIT_SEC.verifiedNoPools).toBeLessThan(
+    expect(REVISIT_SEC.verifiedNoPools).toBeLessThan(
       DEX_DISCOVERY_VERIFIED_EMPTY_REVISIT_SEC,
     );
     expect(DEX_DISCOVERY_VERIFIED_EMPTY_REVISIT_SEC).toBeLessThan(DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC);
-    expect(DEX_DISCOVERY_OUTCOME_REVISIT_SEC.observedPools).toBe(STAGED_POOL_FRESH_HOURS * 3600);
-    expect(DEX_DISCOVERY_OUTCOME_REVISIT_SEC.observedPools).toBeLessThan(DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC);
+    expect(REVISIT_SEC.observedPools).toBe(STAGED_POOL_FRESH_HOURS * 3600);
+    expect(REVISIT_SEC.observedPools).toBeLessThan(DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC);
   });
 });
 
@@ -382,10 +382,10 @@ describe("deployment-grain due filter", () => {
     expect(selectDueDiscoveryDeployments({
       targets: [current],
       rows: [storedRow({
-        observed_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.verifiedNoPools,
-        discovery_last_crawl_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.verifiedNoPools,
-        deployment_last_attempt_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.verifiedNoPools,
-        deployment_fence_attribution_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.verifiedNoPools,
+        observed_at: nowSec - REVISIT_SEC.verifiedNoPools,
+        discovery_last_crawl_at: nowSec - REVISIT_SEC.verifiedNoPools,
+        deployment_last_attempt_at: nowSec - REVISIT_SEC.verifiedNoPools,
+        deployment_fence_attribution_at: nowSec - REVISIT_SEC.verifiedNoPools,
       })],
       nowSec,
     })).toEqual({ due: [], current: [current] });
@@ -393,10 +393,10 @@ describe("deployment-grain due filter", () => {
     expect(selectDueDiscoveryDeployments({
       targets: [current],
       rows: [storedRow({
-        observed_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.verifiedNoPools - 1,
-        discovery_last_crawl_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.verifiedNoPools - 1,
-        deployment_last_attempt_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.verifiedNoPools - 1,
-        deployment_fence_attribution_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.verifiedNoPools - 1,
+        observed_at: nowSec - REVISIT_SEC.verifiedNoPools - 1,
+        discovery_last_crawl_at: nowSec - REVISIT_SEC.verifiedNoPools - 1,
+        deployment_last_attempt_at: nowSec - REVISIT_SEC.verifiedNoPools - 1,
+        deployment_fence_attribution_at: nowSec - REVISIT_SEC.verifiedNoPools - 1,
       })],
       nowSec,
     })).toEqual({ due: [current], current: [] });
@@ -407,14 +407,14 @@ describe("deployment-grain due filter", () => {
       outcome: "observed_pools",
       reason: "At least one eligible direct-token pool was observed",
       observed_pool_count: 2,
-      observed_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.observedPools,
-      discovery_last_crawl_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.observedPools,
-      deployment_last_attempt_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.observedPools,
-      deployment_fence_attribution_at: nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.observedPools,
+      observed_at: nowSec - REVISIT_SEC.observedPools,
+      discovery_last_crawl_at: nowSec - REVISIT_SEC.observedPools,
+      deployment_last_attempt_at: nowSec - REVISIT_SEC.observedPools,
+      deployment_fence_attribution_at: nowSec - REVISIT_SEC.observedPools,
     });
     expect(selectDueDiscoveryDeployments({ targets: [current], rows: [observed], nowSec }))
       .toEqual({ due: [], current: [current] });
-    const older = nowSec - DEX_DISCOVERY_OUTCOME_REVISIT_SEC.observedPools - 1;
+    const older = nowSec - REVISIT_SEC.observedPools - 1;
     expect(selectDueDiscoveryDeployments({
       targets: [current],
       rows: [{

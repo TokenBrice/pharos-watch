@@ -8,7 +8,7 @@ import type { ReviewedEconomicDeploymentPartition } from "@shared/types/safety-s
 import { buildSafetyScoreV9MechanismReview } from "../safety-score-v9/extension-mechanism";
 import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
 import { buildSafetyScoreV9BaselineExtensionFromNormalizedInput } from "../safety-score-v9/extension";
-import { resolveReviewedReserveAdmission, addScopedReserveEvidence, buildSafetyScoreV9ReviewedAuditedFallbackReserveRows, buildSafetyScoreV9ReviewedStaticReserveRows, buildSafetyScoreV10ScopedReserveAdmissions } from "../safety-score-v9/extension-reserves";
+import { resolveReviewedReserveAdmission, addScopedReserveEvidence, buildSafetyScoreV9ReviewedAuditedFallbackReserveRows, buildSafetyScoreV9ReviewedStaticReserveRows, buildSafetyScoreV10ScopedReserveAdmissions as buildAdmissions } from "../safety-score-v9/extension-reserves";
 import { normalizeSafetyScoreV9CompilerInput, type SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 import type { ReserveObservationEnvelope } from "@shared/types/safety-score-v9-reserve-scope";
@@ -186,7 +186,7 @@ describe("diagnostic report scope monotonicity", () => {
     source.reserveReview!.observations = [observation];
     const parsed = parseStablecoinMetaAssets([source], "observation-fixture")[0]!;
     expect(parsed.contracts!.map(row => `${row.chain}:${row.address}`)).toEqual([deploymentRef]);
-    const scoped = buildSafetyScoreV10ScopedReserveAdmissions(parsed, input());
+    const scoped = buildAdmissions(parsed, input());
     const { admissions } = scoped;
     expect(admissions[0]).toMatchObject({
       admitted: true, rejectionCodes: [], currentLiabilityShare: null, wholeAssetComposition: false,
@@ -201,7 +201,7 @@ describe("diagnostic report scope monotonicity", () => {
     expect(bindings.componentEvidence).toEqual([{
       componentKey: "reserve-scope:bridge-subset", evidenceKeys: admissions[0]!.evidenceRefIds,
     }]);
-    expect(buildSafetyScoreV10ScopedReserveAdmissions(parsed, { ...input(), clockSec: observation.expiresAtSec + 1 }).admissions)
+    expect(buildAdmissions(parsed, { ...input(), clockSec: observation.expiresAtSec + 1 }).admissions)
       .toEqual([]);
     expect(buildSafetyScoreV9MechanismReview(input(), parsed, "fiat-cash")).toEqual(buildSafetyScoreV9MechanismReview(input(), meta(), "fiat-cash"));
     observation.deploymentRefs.push("ethereum:0x9999999999999999999999999999999999999999");
@@ -218,7 +218,7 @@ describe("diagnostic report scope monotonicity", () => {
     const productionClock = 1790972280; // 20:18Z scoring clock of the accepted 20:22Z publication.
     const fixedInput = { ...input(), clockSec: productionClock,
       liveReserveProvenanceMap: { [parsed.id]: { source: "xdai-bridge", fetchedAt: 1790972022, reserveObservation: live } } };
-    const scoped = buildSafetyScoreV10ScopedReserveAdmissions(parsed, fixedInput);
+    const scoped = buildAdmissions(parsed, fixedInput);
     const { admissions } = scoped;
     expect(admissions).toMatchObject([{
       scopeId: "xdai-bridge-accounting", admitted: true, observedAtSec: 1790971600,
@@ -252,7 +252,7 @@ describe("diagnostic report scope monotonicity", () => {
       reserveReview: { ...xdaiReserveSource.reserveReview, observations: [authored] } }], "xdai-fallback")[0]!;
     const liveInput = { ...input(), clockSec: 1790972280,
       liveReserveProvenanceMap: { [parsed.id]: { source: "xdai-bridge", fetchedAt: 1790972022, reserveObservation: live } } };
-    const liveScoped = buildSafetyScoreV10ScopedReserveAdmissions(parsed, liveInput);
+    const liveScoped = buildAdmissions(parsed, liveInput);
     const liveAdmissions = liveScoped.admissions;
     expect(liveAdmissions).toMatchObject([{ admitted: true, observedAtSec: live.observedAtSec }]);
     const liveEvidence = new ReviewEvidenceBuilder(parsed.id, 1790972280);
@@ -264,7 +264,7 @@ describe("diagnostic report scope monotonicity", () => {
       else rejected.confidence = "unknown";
       const rejectedInput = { ...input(), clockSec: 1790972280,
         liveReserveProvenanceMap: { [parsed.id]: { source: "xdai-bridge", fetchedAt: 1790972022, reserveObservation: rejected } } };
-      const scoped = buildSafetyScoreV10ScopedReserveAdmissions(parsed, rejectedInput);
+      const scoped = buildAdmissions(parsed, rejectedInput);
       const { admissions } = scoped;
       expect(admissions).toMatchObject([{ admitted: true, observedAtSec: authored.observedAtSec }]);
       const evidence = new ReviewEvidenceBuilder(parsed.id, 1790972280);
@@ -282,7 +282,7 @@ describe("diagnostic report scope monotonicity", () => {
     authored.expiresAtSec = 1790972279;
     parsed.reserveReview!.observations = [authored];
     const expiredLive = { ...live, expiresAtSec: 1790972279 };
-    expect(buildSafetyScoreV10ScopedReserveAdmissions(parsed, { ...input(), clockSec: 1790972280,
+    expect(buildAdmissions(parsed, { ...input(), clockSec: 1790972280,
       liveReserveProvenanceMap: { [parsed.id]: { source: "xdai-bridge", fetchedAt: 1790972022, reserveObservation: expiredLive } } }).admissions)
       .toEqual([]);
   });
@@ -291,15 +291,15 @@ describe("diagnostic report scope monotonicity", () => {
     const parsed = parseStablecoinMetaAssets([{ ...xdaiMetaSource, ...xdaiReserveSource,
       reserveReview: { ...xdaiReserveSource.reserveReview, observations: [live] } }], "xdai-collision")[0]!;
     parsed.reserveReview!.observations!.push(structuredClone(live));
-    expect(() => buildSafetyScoreV10ScopedReserveAdmissions(parsed, { ...input(), clockSec: 1790972280 }))
+    expect(() => buildAdmissions(parsed, { ...input(), clockSec: 1790972280 }))
       .toThrow("overlapping-reserve-scope-identities");
     parsed.reserveReview!.observations!.pop();
     const conflicting = { ...live, liabilityBookKey: "another-book" };
-    expect(() => buildSafetyScoreV10ScopedReserveAdmissions(parsed, { ...input(), clockSec: 1790972280,
+    expect(() => buildAdmissions(parsed, { ...input(), clockSec: 1790972280,
       liveReserveProvenanceMap: { [parsed.id]: { source: "xdai-bridge", fetchedAt: 1790972022, reserveObservation: conflicting } } }))
       .toThrow("overlapping-reserve-scope-identities");
     const reserveObservationFailure = { code: "producer-failed", reason: "malformed-reserve-observation", sourceSha256: "a".repeat(64) } as const;
-    expect(() => buildSafetyScoreV10ScopedReserveAdmissions(parsed, { ...input(), clockSec: 1790972280,
+    expect(() => buildAdmissions(parsed, { ...input(), clockSec: 1790972280,
       liveReserveProvenanceMap: { [parsed.id]: { source: "xdai-bridge", fetchedAt: 1790972022, reserveObservationFailure } } }))
       .toThrow("malformed-reserve-observation (producer-failed)");
   });

@@ -5,7 +5,7 @@ import { MINT_BURN_CONFIGS } from "../mint-burn-contracts";
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
 import { upsertMintBurnSyncState } from "../mint-burn-pipeline/sync-state";
 import { mintBurnScanFingerprint } from "../mint-burn-pipeline/scan-coverage";
-import { reconcileMintBurnSupplyReceipt, readMintBurnSupplyReconciliation, runMintBurnSupplyReconciliation } from "../mint-burn-supply-reconciliation";
+import { reconcileMintBurnSupplyReceipt, readMintBurnSupplyReconciliation, runMintBurnSupplyReconciliation as reconcileSupply } from "../mint-burn-supply-reconciliation";
 import { fetchEvmUint256AtBlock, fetchEvmBlockHeader, resolveClosestBlockAtOrBeforeTimestamp as closestBlock } from "../evm-rpc";
 
 const day = 86_400;
@@ -79,13 +79,13 @@ async function setup(target = config) {
 }
 it.each([config, MINT_BURN_CONFIGS.find((c) => c.stablecoinId === "usdai-usd-ai")!])("chains daily endpoints/windows on $chain.chainId, reuses supply, and never rebuilds pruned days", async (target) => {
   const { db, sqlite, input } = await setup(target);
-  await runMintBurnSupplyReconciliation(input);
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
+  await reconcileSupply(input);
   expect(fetchEvmUint256AtBlock).toHaveBeenCalledTimes(3);
   expect(vi.mocked(closestBlock).mock.calls[1][2].blockTimestampByNumber.has(100)).toBe(true);
   const originals = sqlite.prepare("SELECT receipt_json FROM mint_burn_supply_reconciliation ORDER BY day_ts").all();
   sqlite.exec("DELETE FROM mint_burn_events");
-  await runMintBurnSupplyReconciliation({ ...input, now: start + 10 * day });
+  await reconcileSupply({ ...input, now: start + 10 * day });
   expect(sqlite.prepare("SELECT receipt_json FROM mint_burn_supply_reconciliation WHERE day_ts < ? ORDER BY day_ts")
     .all(start + 2 * day)).toEqual(originals);
   // Fill seven continuous days from the two genuine fixtures to exercise exact window summation.
@@ -130,7 +130,7 @@ it.each([[false, null], [false, 1.01], [true, 1.01]] as const)("supersedes a ret
   reviewEvent("burn", "burn", "100");
   if (priorPrice != null) input.priceContext.priceHistory.set(config.stablecoinId,
     [{ snapshotDate: start + day, observedAt: input.now, price: priorPrice }]);
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
   expect(receipt()).toMatchObject({ status: "review-suppression", priceUsd: priorPrice });
   if (oldFingerprint) sqlite.exec(`UPDATE mint_burn_supply_reconciliation
     SET receipt_json = json_set(receipt_json, '$.configFingerprint', 'before-replay')`);
@@ -141,38 +141,38 @@ it.each([[false, null], [false, 1.01], [true, 1.01]] as const)("supersedes a ret
   sqlite.exec("UPDATE mint_burn_events SET burn_type = 'effective_burn', burn_review_reason = NULL WHERE id = 'burn'");
   sqlite.prepare("INSERT INTO mint_burn_dirty_hours VALUES (?, 'ethereum', ?)").run(config.stablecoinId, start);
   input.now += 1800;
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
   expect(receipt()).toEqual(original);
   sqlite.exec("DELETE FROM mint_burn_dirty_hours");
   input.now += 1800;
   input.priceContext.priceHistory.set(config.stablecoinId, [{ snapshotDate: start + day, observedAt: input.now, price: 1 }]);
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
   expect(receipt()).toMatchObject({ status: "ok", checkedAt: input.now, supersededReceipts: [original],
     priceUsd: oldFingerprint ? 1 : priorPrice ?? 1, classes: { counted: { mintRaw: "110", burnRaw: "100", eventCount: 2 } } });
   expect(await leg()).toMatchObject({ status: "ok", activeFindings: [] });
   expect((await leg())?.latest).not.toHaveProperty("supersededReceipts");
   vi.clearAllMocks();
   const replacement = receipt();
-  await runMintBurnSupplyReconciliation({ ...input, now: input.now + 1800 });
+  await reconcileSupply({ ...input, now: input.now + 1800 });
   expect(receipt()).toEqual(replacement);
   expect(fetchEvmBlockHeader).not.toHaveBeenCalled();
 });
 it("retains an unpriced residual until a repaired day with small review volume can be valued", async () => {
   const { db, sqlite, input, receipt, reviewEvent } = await setupRetainedDay();
   sqlite.exec("UPDATE mint_burn_events SET amount_raw = '20' WHERE id = '0'");
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
   const original = receipt();
   expect(original).toMatchObject({ status: "unexplained-residual", priceUsd: null });
 
   sqlite.exec("UPDATE mint_burn_events SET amount_raw = '9' WHERE id = '0'");
   reviewEvent("review", "mint", "1");
   input.now += 1800;
-  expect((await runMintBurnSupplyReconciliation(input)).processed).toBe(0);
+  expect((await reconcileSupply(input)).processed).toBe(0);
   expect(receipt()).toEqual(original);
 
   input.now += 1800;
   input.priceContext.priceHistory.set(config.stablecoinId, [{ snapshotDate: start + day, observedAt: input.now, price: 1 }]);
-  expect((await runMintBurnSupplyReconciliation(input)).processed).toBe(1);
+  expect((await reconcileSupply(input)).processed).toBe(1);
   expect(receipt()).toMatchObject({ status: "ok", priceUsd: 1, residualRaw: "0", supersededReceipts: [original],
     classes: { review: { mintRaw: "1", eventCount: 1 } } });
   const leg = (await readMintBurnSupplyReconciliation(db, [config], input.now)).get(mintBurnConfigKey(config));
@@ -181,13 +181,13 @@ it("retains an unpriced residual until a repaired day with small review volume c
 it("rechecks a settled day even when an earlier unavailable day keeps retrying", async () => {
   const { db, sqlite, input } = await setup();
   sqlite.prepare("INSERT INTO mint_burn_dirty_hours VALUES (?, 'ethereum', ?)").run(config.stablecoinId, start);
-  await runMintBurnSupplyReconciliation(input);
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
+  await reconcileSupply(input);
   sqlite.exec("UPDATE mint_burn_events SET flow_type = 'protocol_internal' WHERE id = '1'");
   input.now += 6 * 3600 + 1;
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
   input.now += 6 * 3600 + 1;
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
   const results = await readMintBurnSupplyReconciliation(db, [config], input.now);
   expect(results.get(mintBurnConfigKey(config))?.latest).toMatchObject({
     day: start + day, status: "ok", classes: { protocol_internal: { mintRaw: "10", eventCount: 1 } },
@@ -195,7 +195,7 @@ it("rechecks a settled day even when an earlier unavailable day keeps retrying",
 });
 it.each(["ledger", "receipt"])("keeps the settled receipt when the %s races a replacement", async (race) => {
   const { sqlite, input, stored } = await setupRetainedDay();
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
   let expected = stored();
   sqlite.exec("UPDATE mint_burn_events SET flow_type = 'protocol_internal' WHERE id = '0'");
   vi.mocked(fetchEvmUint256AtBlock).mockImplementationOnce(async (_chain, _address, _selector, block) => {
@@ -207,7 +207,7 @@ it.each(["ledger", "receipt"])("keeps the settled receipt when the %s races a re
     }
     return 1_000n + BigInt((Number(block) - 100) * 5);
   });
-  const result = await runMintBurnSupplyReconciliation({ ...input, now: input.now + 1800 });
+  const result = await reconcileSupply({ ...input, now: input.now + 1800 });
   expect(result.processed).toBe(0);
   expect(stored()).toBe(expected);
 });
@@ -215,7 +215,7 @@ it.each(["dirty", "unsupported"])("keeps %s evidence unavailable without archive
   const { db, sqlite, input } = await setup();
   if (kind === "dirty") sqlite.prepare("INSERT INTO mint_burn_dirty_hours VALUES (?,?,?)").run(config.stablecoinId, "ethereum", start);
   else input.configs = [{ ...config, contractAddress: `0x${"0".repeat(40)}` }];
-  await runMintBurnSupplyReconciliation(input);
+  await reconcileSupply(input);
   const leg = [...(await readMintBurnSupplyReconciliation(db, input.configs, input.now)).values()][0]!;
   const stored = sqlite.prepare("SELECT status,receipt_json FROM mint_burn_supply_reconciliation ORDER BY day_ts LIMIT 1").get() as { status: string; receipt_json: string };
   expect(stored.status).toBe(kind === "dirty" ? "unavailable" : "unsupported-law");
@@ -261,7 +261,7 @@ it("stops cleanly on shared 24-request exhaustion without writing false boundary
     now: start + day + 3600,
     heads: new Map([[firstCfg.chain.chainId, 110], [secondCfg.chain.chainId, 110]]),
   };
-  const result = await runMintBurnSupplyReconciliation(input);
+  const result = await reconcileSupply(input);
   expect(result.processed).toBe(1);
   expect(result.requests).toBe(24);
   expect(secondSawCalibration).toBe(true);
@@ -279,7 +279,7 @@ it("stops cleanly on shared 24-request exhaustion without writing false boundary
 it("rejects malformed persisted state before any reconciliation write", async () => {
   const { sqlite, input } = await setup();
   sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'mint-burn:daily-reconciliation-state'").run("{nope");
-  await expect(runMintBurnSupplyReconciliation(input)).rejects.toThrow(SyntaxError);
+  await expect(reconcileSupply(input)).rejects.toThrow(SyntaxError);
   expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_supply_reconciliation").get()).toEqual({ n: 0 });
 });
 
@@ -292,6 +292,6 @@ it.each([
 ] as const)("rejects %s in the daily reconciliation state before any write", async (_label, value) => {
   const { sqlite, input } = await setup();
   sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'mint-burn:daily-reconciliation-state'").run(value);
-  await expect(runMintBurnSupplyReconciliation(input)).rejects.toThrow("daily-reconciliation-state-invalid");
+  await expect(reconcileSupply(input)).rejects.toThrow("daily-reconciliation-state-invalid");
   expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_supply_reconciliation").get()).toEqual({ n: 0 });
 });

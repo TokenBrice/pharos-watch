@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { LOW_VOLUME_CG_FALLBACK_IDS, runCoingeckoLowVolumePass } from "../enrich-prices-coingecko-low-volume-pass";
-import { fetchCoingeckoSimplePrices } from "../../../lib/coingecko-simple-price";
+import { fetchCoingeckoSimplePrices as fetchPrices } from "../../../lib/coingecko-simple-price";
 import { shouldAttemptFetch, recordOutcomeSafe } from "../../../lib/circuit-breaker";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { isRetiredQuote, restoreMissingTrackedAssets } from "../shared";
@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 function mockCoingeckoPrices(quotes: Readonly<Record<string, number>>, observedAt: number): void {
-  vi.mocked(fetchCoingeckoSimplePrices).mockResolvedValue({
+  vi.mocked(fetchPrices).mockResolvedValue({
     kind: "ok",
     value: new Map(Object.entries(quotes).map(([id, price]) => [
       id,
@@ -55,7 +55,7 @@ describe("runCoingeckoLowVolumePass", () => {
     mockCoingeckoPrices({ hive_dollar: 2.25 }, 1_792_391_400);
     expect(await runCoingeckoLowVolumePass([asset], null, undefined)).toMatchObject({ resolved: 0 });
     expect(asset).toMatchObject({ price: 0.98662, priceSource: "hive-native-cg", priceObservedAt: 1_792_391_396, supplyObservedAt: 1_792_000_000 });
-    expect(fetchCoingeckoSimplePrices).not.toHaveBeenCalled();
+    expect(fetchPrices).not.toHaveBeenCalled();
   });
 
   it("leaves a rejected native attempt missing when the fallback CG HBD mark is out of bounds", async () => {
@@ -73,10 +73,10 @@ describe("runCoingeckoLowVolumePass", () => {
     ["invalid zero clock", null, false],
     ["absent upstream clock", undefined, false],
   ] as const)("keeps sparse-market quote clocks separate from sync time: %s", async (_name, offset, accepted) => {
-    const actual = await vi.importActual<{ fetchCoingeckoSimplePrices: typeof fetchCoingeckoSimplePrices }>(
+    const actual = await vi.importActual<{ fetchCoingeckoSimplePrices: typeof fetchPrices }>(
       "../../../lib/coingecko-simple-price",
     );
-    vi.mocked(fetchCoingeckoSimplePrices).mockImplementation(actual.fetchCoingeckoSimplePrices);
+    vi.mocked(fetchPrices).mockImplementation(actual.fetchCoingeckoSimplePrices);
     const nowSec = 1_791_299_423;
     vi.useFakeTimers();
     vi.setSystemTime(nowSec * 1000);
@@ -118,8 +118,8 @@ describe("runCoingeckoLowVolumePass", () => {
     ["usdx-hex-trust", "hex-trust-usdx", 0.998376, 1_797_132_600, 1_797_460_500, "peggedUSD", { supplySource: "defillama", circulating: { peggedUSD: 123 } }, undefined, true],
     ["frnt-wyoming", "frontier-stable-token", 0.999097, 1_797_390_120, 1_797_460_500, "peggedUSD", { supplySource: "defillama", circulating: { peggedUSD: 123 } }, undefined, true],
   ] as const)("recovers reviewed %s without upgrading supply/clock, then expires", async (id, geckoId, price, observedAt, nowSec, pegType, fields, fxRates, responseJson) => {
-    const actual = await vi.importActual<{ fetchCoingeckoSimplePrices: typeof fetchCoingeckoSimplePrices }>("../../../lib/coingecko-simple-price");
-    vi.mocked(fetchCoingeckoSimplePrices).mockImplementation(actual.fetchCoingeckoSimplePrices);
+    const actual = await vi.importActual<{ fetchCoingeckoSimplePrices: typeof fetchPrices }>("../../../lib/coingecko-simple-price");
+    vi.mocked(fetchPrices).mockImplementation(actual.fetchCoingeckoSimplePrices);
     vi.useFakeTimers();
     vi.setSystemTime(nowSec * 1000);
     const quotes = { [geckoId]: { usd: price, last_updated_at: observedAt } };
@@ -142,14 +142,14 @@ describe("runCoingeckoLowVolumePass", () => {
     const asset = stt();
     vi.setSystemTime(1_798_279_800_000);
     const quote = { price: 43, volume24hUsd: 10.32, observedAt: 1_798_223_743, observedAtMode: "upstream" as const };
-    vi.mocked(fetchCoingeckoSimplePrices).mockResolvedValue({ kind: "ok", value: new Map([["silvertimes-token", quote]]) });
+    vi.mocked(fetchPrices).mockResolvedValue({ kind: "ok", value: new Map([["silvertimes-token", quote]]) });
     await runCoingeckoLowVolumePass([asset], null, fx);
     expect(asset).toMatchObject({ price: 43, priceObservedAt: quote.observedAt, priceConfidence: "fallback",
       priceSource: "coingecko-low-volume", circulating: stt().circulating, supplyObservedAt: quote.observedAt, supplyRestored: true });
     quote.price = 46;
     expect((await runCoingeckoLowVolumePass([stt()], null, fx)).resolved).toBe(0);
     vi.setSystemTime((cutoff - 1) * 1000);
-    vi.mocked(fetchCoingeckoSimplePrices).mockImplementationOnce(async () => {
+    vi.mocked(fetchPrices).mockImplementationOnce(async () => {
       vi.setSystemTime((cutoff + 1) * 1000);
       return { kind: "ok", value: new Map([["silvertimes-token", { price: 43, volume24hUsd: 10.32, observedAt: cutoff - 60, observedAtMode: "upstream" as const }]]) };
     });
@@ -160,9 +160,9 @@ describe("runCoingeckoLowVolumePass", () => {
     mockCoingeckoPrices({ "silvertimes-token": 43 }, cutoff - 60);
     expect((await runCoingeckoLowVolumePass([stt()], null, fx)).resolved).toBe(1);
     vi.setSystemTime(cutoff * 1000);
-    vi.mocked(fetchCoingeckoSimplePrices).mockClear();
+    vi.mocked(fetchPrices).mockClear();
     expect((await runCoingeckoLowVolumePass([stt()], null, fx)).resolved).toBe(0);
-    expect(fetchCoingeckoSimplePrices).not.toHaveBeenCalled();
+    expect(fetchPrices).not.toHaveBeenCalled();
     expect(isRetiredQuote(asset.id, asset.priceSource, cutoff - 1)).toBe(false);
     expect(isRetiredQuote(asset.id, asset.priceSource, cutoff)).toBe(true);
     expect(isRetiredQuote(asset.id, "coingecko", cutoff)).toBe(false);
@@ -181,7 +181,7 @@ describe("runCoingeckoLowVolumePass", () => {
       makePeggedAsset({ id: "dllr-sovryn", price: 0.98, priceSource: "defillama" }),
       makePeggedAsset({ id: "usdt-tether", price: null }),
     ];
-    vi.mocked(fetchCoingeckoSimplePrices).mockResolvedValue({
+    vi.mocked(fetchPrices).mockResolvedValue({
       kind: "ok", value: new Map(assets.map((asset) => [
         ACTIVE_META_BY_ID.get(asset.id)!.geckoId!, { price: 1.01, observedAt: 1_700_000_000, observedAtMode: "upstream" as const },
       ])),
@@ -197,11 +197,11 @@ describe("runCoingeckoLowVolumePass", () => {
     const asset = makePeggedAsset({ id: "usdn-smardex", price: null });
     expect(await runCoingeckoLowVolumePass([asset], null, undefined, mockD1([], { assertMatchesUsed: true }))).toEqual({ resolved: 0, failures: [] });
     expect(asset.price).toBeNull();
-    expect(fetchCoingeckoSimplePrices).not.toHaveBeenCalled();
+    expect(fetchPrices).not.toHaveBeenCalled();
   });
 
   it.each(["upstream-error", "ok"] as const)("distinguishes %s from an empty successful provider response", async (kind) => {
-    vi.mocked(fetchCoingeckoSimplePrices).mockResolvedValue(kind === "upstream-error"
+    vi.mocked(fetchPrices).mockResolvedValue(kind === "upstream-error"
       ? { kind, value: new Map(), reason: "provider unavailable" }
       : { kind, value: new Map() });
     const asset = makePeggedAsset({ id: "usdn-smardex", price: null });
@@ -246,7 +246,7 @@ describe("runCoingeckoLowVolumePass", () => {
 
   it("rejects micro-volume outliers while keeping near-peg and unknown-volume low-volume quotes", async () => {
     const observedAt = Math.floor(Date.now() / 1000) - 3600;
-    vi.mocked(fetchCoingeckoSimplePrices).mockResolvedValue({
+    vi.mocked(fetchPrices).mockResolvedValue({
       kind: "ok",
       value: new Map([
         ["freedom-dollar", { price: 0.85, observedAt, observedAtMode: "upstream", volume24hUsd: 7 }],

@@ -8,7 +8,7 @@ import {
   DDR_PRE_LOCK_CLOSE_SETTLE_MARGIN_SEC_V1,
   DDR_SEALED_TAIL_REGIME_ESCALATION_MIN_PEAK_BPS_V1,
   DDR_SEALED_TAIL_REGIME_ESCALATION_MULTIPLIER_V1,
-  ensureCanonicalIncidents,
+  ensureCanonicalIncidents as ensureIncidents,
   loadCanonicalIncidents,
 } from "../depeg-resolver-incident-store";
 import { recordLockDeferral, recordLockOpportunity } from "../depeg-resolver-lock-opportunity-store";
@@ -21,7 +21,7 @@ import {
   writePublicationManifest,
 } from "../depeg-resolver-publication-store";
 import { authorizeEventRepair, consumeEventRepairAuthorization } from "../depeg-resolver-repair-store";
-import { DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD, DDR_FORECAST_READINESS_VERSION } from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC as BACKSTOP_DELAY_SEC, DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD as EARLY_LOCK_THRESHOLD, DDR_FORECAST_READINESS_VERSION as READINESS_VERSION } from "@shared/lib/methodology-versions/depeg-resolver";
 import { coverageRowForIncident } from "../../cron/depeg-resolver-review/coverage-rows";
 import { toCanonicalIncidentInput } from "../../cron/depeg-resolver/utils";
 import { DEFAULT_DDR_V2_STORE_CONTRACTS } from "../../cron/depeg-resolver/storage-adapters";
@@ -95,7 +95,7 @@ describe("DDRv2 storage contract cases", () => {
       eventId: 90801, stablecoinId: "brz-transfero", symbol: "BRZ",
       pegCurrency: pegType.slice(6), startedAt, peakDeviationBps: -484,
     });
-    const [incident] = await ensureCanonicalIncidents(db, [{
+    const [incident] = await ensureIncidents(db, [{
       eventId: 90801, stablecoinId: "brz-transfero", pegCurrency, direction: "below",
       startedAt, peakDeviationBps: -484, source: "live", publicTrackedAtFirstSeen: true,
       sourceFingerprint: "5239ceeafac876f9f6ad4bcdd14446295a21df6ece4aab0e1b334c8c81750bae",
@@ -106,10 +106,10 @@ describe("DDRv2 storage contract cases", () => {
     const metadata = {
       lockTrigger: "forecast_readiness" as const,
       forecastReadinessScore: 0.8,
-      forecastReadinessVersion: DDR_FORECAST_READINESS_VERSION,
-      readinessThreshold: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD,
-      backstopAt: startedAt + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
-      backstopDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
+      forecastReadinessVersion: READINESS_VERSION,
+      readinessThreshold: EARLY_LOCK_THRESHOLD,
+      backstopAt: startedAt + BACKSTOP_DELAY_SEC,
+      backstopDelaySec: BACKSTOP_DELAY_SEC,
     };
     const sealed = await sealPublicFixture(db, incident.incidentKey, kind, {
       payload: {
@@ -138,7 +138,7 @@ describe("DDRv2 storage contract cases", () => {
     ["incident", "USD", "BRL"],
   ] as const)("still rejects a genuine %s currency mismatch and rolls back the entire seal", async (_label, incidentCurrency, assessmentCurrency) => withSqliteD1(async (db) => {
     insertLiveEvent(db, { eventId: 1, stablecoinId: "brz-transfero", symbol: "BRZ", pegCurrency: "REAL", startedAt: 100000 });
-    const [incident] = await ensureCanonicalIncidents(db, [{
+    const [incident] = await ensureIncidents(db, [{
       eventId: 1, stablecoinId: "brz-transfero", pegCurrency: incidentCurrency, direction: "below",
       startedAt: 100000, peakDeviationBps: -300, source: "live", publicTrackedAtFirstSeen: true,
     }], incidentClock(200000));
@@ -159,9 +159,9 @@ describe("DDRv2 storage contract cases", () => {
       publicTrackedAtFirstSeen: true,
     };
     const options = incidentClock(100700);
-    const [first] = await ensureCanonicalIncidents(db, [firstInput], options);
+    const [first] = await ensureIncidents(db, [firstInput], options);
     insertLiveEvent(db, { eventId: 2, stablecoinId: "brz-transfero", pegCurrency: "REAL", startedAt: 100900 });
-    const [successor] = await ensureCanonicalIncidents(db, [{
+    const [successor] = await ensureIncidents(db, [{
       ...firstInput, eventId: 2, startedAt: 100900, endedAt: null,
     }], { ...options, nowSec: 101000 });
     expect(successor).toMatchObject({
@@ -206,7 +206,7 @@ describe("DDRv2 storage contract cases", () => {
       provenance_replay_run_id: null, provenance_replay_version: null,
     });
     expect(input).toMatchObject({ publicTrackedAtFirstSeen: false, psiOffCatalogAtFirstSeen: true });
-    const [incident] = await ensureCanonicalIncidents(db, [input], {
+    const [incident] = await ensureIncidents(db, [input], {
       nowSec: 200000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, createdBy: "vitest",
     });
     expect(incident?.policyMembership).toMatchObject({
@@ -229,16 +229,16 @@ describe("DDRv2 storage contract cases", () => {
     });
     expect(row<{ source_fingerprint: string }>(db, "SELECT source_fingerprint FROM depeg_resolver_incidents WHERE incident_key = ?", incident.incidentKey).source_fingerprint).toBe(incident.sourceFingerprint);
 
-    const lock = { incidentKey: incident.incidentKey, eventId: 1, predictionPolicyVersion: "sticky-24h-v1", eligibleAt: 143200, runAt: 143200, action: "deferred", reason: "scheduler unhealthy", healthStatus: "degraded", runId: "ddr:test:deferral", lockTrigger: "forecast_readiness" as const, forecastReadinessScore: 0.81, forecastReadinessVersion: DDR_FORECAST_READINESS_VERSION, readinessThreshold: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD, backstopAt: 100000 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, backstopDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC } as const;
+    const lock = { incidentKey: incident.incidentKey, eventId: 1, predictionPolicyVersion: "sticky-24h-v1", eligibleAt: 143200, runAt: 143200, action: "deferred", reason: "scheduler unhealthy", healthStatus: "degraded", runId: "ddr:test:deferral", lockTrigger: "forecast_readiness" as const, forecastReadinessScore: 0.81, forecastReadinessVersion: READINESS_VERSION, readinessThreshold: EARLY_LOCK_THRESHOLD, backstopAt: 100000 + BACKSTOP_DELAY_SEC, backstopDelaySec: BACKSTOP_DELAY_SEC } as const;
     await recordLockDeferral(db, lock);
     await recordLockDeferral(db, lock);
     await recordLockDeferral(db, { ...lock, runId: "ddr:test:deferral:next", runAt: 144100 });
     const [loaded] = await loadCanonicalIncidents(db, { stablecoinIds: ["lusd-liquity"], predictionPolicyVersion: "sticky-24h-v1", policyUniverseIncluded: true });
-    expect(loaded).toMatchObject({ incidentKey: incident.incidentKey, eventId: 1, policyUniverseIncluded: true, lockState: { eligibleAt: 143200, deferralCount: 2, lastDeferralReason: "scheduler unhealthy", lastState: "lock_deferred", lockTrigger: "forecast_readiness", forecastReadinessScore: 0.81, backstopDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC } });
+    expect(loaded).toMatchObject({ incidentKey: incident.incidentKey, eventId: 1, policyUniverseIncluded: true, lockState: { eligibleAt: 143200, deferralCount: 2, lastDeferralReason: "scheduler unhealthy", lastState: "lock_deferred", lockTrigger: "forecast_readiness", forecastReadinessScore: 0.81, backstopDelaySec: BACKSTOP_DELAY_SEC } });
     expect(JSON.parse(loaded?.policyMembership?.registrySnapshotJson ?? "null")).toEqual({ id: "lusd-liquity", symbol: "LUSD" });
     expect(rows<{ run_id: string }>(db, "SELECT run_id FROM depeg_resolver_lock_opportunity_audit WHERE incident_key = ? ORDER BY run_at", incident.incidentKey).map(({ run_id }) => run_id)).toEqual(["ddr:test:deferral", "ddr:test:deferral:next"]);
 
-    const [again] = await ensureCanonicalIncidents(db, [{ eventId: 1, stablecoinId: "lusd-liquity", pegCurrency: "USD", direction: "below", startedAt: 100000, peakDeviationBps: -300, source: "live" }], incidentClock(200100));
+    const [again] = await ensureIncidents(db, [{ eventId: 1, stablecoinId: "lusd-liquity", pegCurrency: "USD", direction: "below", startedAt: 100000, peakDeviationBps: -300, source: "live" }], incidentClock(200100));
     expect(again).toMatchObject({ incidentKey: incident.incidentKey, sourceFingerprint: incident.sourceFingerprint });
     expect(await loadCanonicalIncidents(db, { eventIds: [] })).toEqual([]);
     expect(await loadCanonicalIncidents(db, { limit: 1 })).toHaveLength(1);
@@ -246,15 +246,15 @@ describe("DDRv2 storage contract cases", () => {
 
   it.each(["exact-key collision", "missing provenance", "invalid fingerprint"] as const)("rejects %s before unsafe adoption", async (caseName) => withSqliteD1(async (db) => {
     if (caseName === "invalid fingerprint") {
-      await expect(ensureCanonicalIncidents(db, [{ ...eventInput(1, 100000, -300), sourceFingerprint: "not-a-hash" }], incidentClock(200000))).rejects.toThrow(/64-character lowercase hex hash/);
+      await expect(ensureIncidents(db, [{ ...eventInput(1, 100000, -300), sourceFingerprint: "not-a-hash" }], incidentClock(200000))).rejects.toThrow(/64-character lowercase hex hash/);
       return;
     }
     const incident = await ensureIncident(db, 1, 100500);
     if (caseName === "exact-key collision") insertLiveEvent(db, { eventId: 2, startedAt: 100000, peakDeviationBps: -300 });
-    await expect(ensureCanonicalIncidents(db, [eventInput(2, caseName === "exact-key collision" ? 100000 : 100900, caseName === "exact-key collision" ? -300 : -350)], incidentClock(101000))).rejects.toThrow(caseName === "exact-key collision" ? `Unlinked depeg event 2 maps to existing incident ${incident.incidentKey}` : "lacks matching canonical live provenance");
+    await expect(ensureIncidents(db, [eventInput(2, caseName === "exact-key collision" ? 100000 : 100900, caseName === "exact-key collision" ? -300 : -350)], incidentClock(101000))).rejects.toThrow(caseName === "exact-key collision" ? `Unlinked depeg event 2 maps to existing incident ${incident.incidentKey}` : "lacks matching canonical live provenance");
     if (caseName !== "exact-key collision") return;
     const quarantined: number[] = [];
-    await expect(ensureCanonicalIncidents(db, [eventInput(2, 100000, -300)], { ...incidentClock(101000), onRepairRequired: (eventId) => quarantined.push(eventId) })).resolves.toEqual([]);
+    await expect(ensureIncidents(db, [eventInput(2, 100000, -300)], { ...incidentClock(101000), onRepairRequired: (eventId) => quarantined.push(eventId) })).resolves.toEqual([]);
     expect(quarantined).toEqual([2]);
   }));
 
@@ -264,9 +264,9 @@ describe("DDRv2 storage contract cases", () => {
       ? "UPDATE depeg_resolver_incidents SET incident_state = 'superseded' WHERE incident_key = ?"
       : "UPDATE depeg_resolver_incidents SET closed_pre_lock_at = 100600 WHERE incident_key = ?").run(incident.incidentKey);
     insertLiveEvent(db, { eventId: 2, startedAt: 100000, peakDeviationBps: -300 });
-    await expect(ensureCanonicalIncidents(db, [eventInput(2, 100000, -300)], incidentClock(101000))).rejects.toThrow(`Unlinked depeg event 2 maps to existing incident ${incident.incidentKey}`);
+    await expect(ensureIncidents(db, [eventInput(2, 100000, -300)], incidentClock(101000))).rejects.toThrow(`Unlinked depeg event 2 maps to existing incident ${incident.incidentKey}`);
     const quarantined: number[] = [];
-    await expect(ensureCanonicalIncidents(db, [eventInput(2, 100000, -300)], { ...incidentClock(101000), onRepairRequired: (eventId) => quarantined.push(eventId) })).resolves.toEqual([]);
+    await expect(ensureIncidents(db, [eventInput(2, 100000, -300)], { ...incidentClock(101000), onRepairRequired: (eventId) => quarantined.push(eventId) })).resolves.toEqual([]);
     expect(quarantined).toEqual([2]);
     expect(rows(db, "SELECT incident_key FROM depeg_resolver_incidents")).toHaveLength(1);
   }));
@@ -275,7 +275,7 @@ describe("DDRv2 storage contract cases", () => {
     const incident = await ensureIncident(db, 1, 100500);
     const endedAt = kind === "recovered" ? 101200 : null;
     insertLiveEvent(db, { eventId: 2, startedAt: 100900, endedAt, peakDeviationBps: -350 });
-    const [adopted] = await ensureCanonicalIncidents(db, [eventInput(2, 100900, -350, endedAt)], { nowSec: 101300, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, createdBy: "vitest" });
+    const [adopted] = await ensureIncidents(db, [eventInput(2, 100900, -350, endedAt)], { nowSec: 101300, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, createdBy: "vitest" });
     expect(adopted).toMatchObject({ incidentKey: incident.incidentKey, eventId: 2, currentEventId: 2, relation: "repair_replacement" });
     expect(row<{ relation: string }>(db, "SELECT relation FROM depeg_resolver_incident_event_links WHERE event_id = 2").relation).toBe("repair_replacement");
   }));
@@ -310,7 +310,7 @@ describe("DDRv2 storage contract cases", () => {
       },
     });
 
-    const [adopted] = await ensureCanonicalIncidents(db, [eventInput(2, 100900, -350)], { nowSec: closeAt, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, createdBy: "vitest" });
+    const [adopted] = await ensureIncidents(db, [eventInput(2, 100900, -350)], { nowSec: closeAt, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, createdBy: "vitest" });
 
     expect(closedByRace).toBe(1);
     expect(adopted).toMatchObject({ incidentKey: incident.incidentKey, currentEventId: 2, closedPreLockAt: null });
@@ -328,7 +328,7 @@ describe("DDRv2 storage contract cases", () => {
     const incident = await ensureIncident(db, 1, 100500);
     insertLiveEvent(db, { eventId: 2, startedAt: 99900 });
     const quarantined: Array<{ eventId: number; reason: string }> = [];
-    const [clean] = await ensureCanonicalIncidents(db, [eventInput(2, 99900), eventInput(3, 900000, -200)], { nowSec: 901000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, onRepairRequired: (eventId, reason) => quarantined.push({ eventId, reason }) });
+    const [clean] = await ensureIncidents(db, [eventInput(2, 99900), eventInput(3, 900000, -200)], { nowSec: 901000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, onRepairRequired: (eventId, reason) => quarantined.push({ eventId, reason }) });
     expect(quarantined).toEqual([{ eventId: 2, reason: expect.stringContaining(incident.incidentKey) }]);
     expect(clean?.eventId).toBe(3);
     expect(row<{ count: number }>(db, "SELECT COUNT(*) AS count FROM depeg_resolver_incident_event_links WHERE event_id = 2")).toEqual({ count: 0 });
@@ -348,7 +348,7 @@ describe("DDRv2 storage contract cases", () => {
     const startedAt = cap === "link-count" ? 100900 : 100000 + DDR_FLAP_TOLERANT_MAX_INCIDENT_SPAN_SEC_V1 + 1;
     insertLiveEvent(db, { eventId: 2, startedAt, peakDeviationBps: -350 });
     const quarantined: number[] = [];
-    expect(await ensureCanonicalIncidents(db, [eventInput(2, startedAt)], { nowSec: startedAt + 60, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, onRepairRequired: (eventId) => quarantined.push(eventId) })).toEqual([]);
+    expect(await ensureIncidents(db, [eventInput(2, startedAt)], { nowSec: startedAt + 60, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, onRepairRequired: (eventId) => quarantined.push(eventId) })).toEqual([]);
     expect(quarantined).toEqual([2]);
   }));
 
@@ -369,14 +369,14 @@ describe("DDRv2 storage contract cases", () => {
     const outsideStart = firstEndedAt + DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC + 1;
     const outsideEnd = outsideStart + 900;
     insertLiveEvent(db, { eventId: 90512, startedAt: outsideStart, endedAt: outsideEnd, peakDeviationBps: -325 });
-    const [fresh] = await ensureCanonicalIncidents(db, [eventInput(90512, outsideStart, -325, outsideEnd)], incidentClock(outsideEnd + 60));
+    const [fresh] = await ensureIncidents(db, [eventInput(90512, outsideStart, -325, outsideEnd)], incidentClock(outsideEnd + 60));
     expect(fresh?.incidentKey).not.toBe(first.incidentKey);
     const freshCloseAt = outsideEnd + DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC + DDR_PRE_LOCK_CLOSE_SETTLE_MARGIN_SEC_V1;
     expect(await closeRecoveredPreLockIncidents(db, freshCloseAt)).toBe(1);
     const withinStart = outsideEnd + 3600;
     const withinEnd = withinStart + 900;
     insertLiveEvent(db, { eventId: 90513, startedAt: withinStart, endedAt: withinEnd, peakDeviationBps: -350 });
-    const [resurrected] = await ensureCanonicalIncidents(db, [eventInput(90513, withinStart, -350, withinEnd)], incidentClock(withinEnd + 60));
+    const [resurrected] = await ensureIncidents(db, [eventInput(90513, withinStart, -350, withinEnd)], incidentClock(withinEnd + 60));
     expect(resurrected).toMatchObject({ incidentKey: fresh?.incidentKey, currentEventId: 90513, incidentState: "active", closedPreLockAt: null });
     db.sqlite.prepare("UPDATE depeg_events SET close_reason = 'superseded-direction' WHERE id = 90513").run();
     expect(await closeRecoveredPreLockIncidents(db, withinEnd + DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC + DDR_PRE_LOCK_CLOSE_SETTLE_MARGIN_SEC_V1)).toBe(0);
@@ -392,17 +392,17 @@ describe("DDRv2 storage contract cases", () => {
   it("uses the current event for adoption recency and keeps same-regime sealed tails bounded", async () => withSqliteD1(async (db) => {
     const incident = await ensureIncident(db, 1, 100500);
     insertLiveEvent(db, { eventId: 2, startedAt: 100900, peakDeviationBps: -350 });
-    const [adopted] = await ensureCanonicalIncidents(db, [eventInput(2, 100900)], incidentClock(186400));
+    const [adopted] = await ensureIncidents(db, [eventInput(2, 100900)], incidentClock(186400));
     expect(adopted).toMatchObject({ incidentKey: incident.incidentKey, currentEventId: 2 });
 
     const sealedDb = makeSqliteD1();
     try {
       insertLiveEvent(sealedDb, { eventId: 1, startedAt: 100000, peakDeviationBps: -113 });
-      const [sealedIncident] = await ensureCanonicalIncidents(sealedDb, [{ ...eventInput(1, 100000, -113), publicTrackedAtFirstSeen: true, registrySnapshot: { id: "lusd-liquity", symbol: "LUSD" } }], incidentClock(100100));
+      const [sealedIncident] = await ensureIncidents(sealedDb, [{ ...eventInput(1, 100000, -113), publicTrackedAtFirstSeen: true, registrySnapshot: { id: "lusd-liquity", symbol: "LUSD" } }], incidentClock(100100));
       await sealExistingIncident(sealedDb, sealedIncident! as Awaited<ReturnType<typeof ensureIncident>>, { lockTimePeakDeviationBps: -300 });
       sealedDb.sqlite.prepare("UPDATE depeg_events SET ended_at = 190000, recovery_price = 1 WHERE id = 1").run();
       insertLiveEvent(sealedDb, { eventId: 2, startedAt: 191000, peakDeviationBps: -1000 });
-      const [tail] = await ensureCanonicalIncidents(sealedDb, [eventInput(2, 191000, -1000)], incidentClock(191100));
+      const [tail] = await ensureIncidents(sealedDb, [eventInput(2, 191000, -1000)], incidentClock(191100));
       expect(tail).toMatchObject({ incidentKey: sealedIncident?.incidentKey, relation: "repair_replacement" });
       expect(row<{ count: number }>(sealedDb, "SELECT COUNT(*) AS count FROM depeg_resolver_incidents WHERE stablecoin_id = 'lusd-liquity'")).toEqual({ count: 1 });
     } finally {
@@ -413,7 +413,7 @@ describe("DDRv2 storage contract cases", () => {
   it("writes both automated repair authorizations for a sealed live tail", async () => withSqliteD1(async (db) => {
     const { incident } = await sealPredictionFixture(db);
     insertLiveEvent(db, { eventId: 2, startedAt: 100900, peakDeviationBps: -350 });
-    const [tail] = await ensureCanonicalIncidents(db, [eventInput(2, 100900)], incidentClock(201000));
+    const [tail] = await ensureIncidents(db, [eventInput(2, 100900)], incidentClock(201000));
     expect(tail).toMatchObject({ incidentKey: incident.incidentKey, currentEventId: 2, relation: "repair_replacement" });
     expect(rows<{ operation: string; target_table: string }>(db, "SELECT operation, target_table FROM depeg_resolver_event_repair_authorization_uses WHERE event_id = 2 ORDER BY authorization_id")).toEqual([
       { operation: "incident_link", target_table: "depeg_resolver_incident_event_links" },
@@ -426,7 +426,7 @@ describe("DDRv2 storage contract cases", () => {
       const incident = await seedFlapMigrationIncident(db, scenario);
       scenario.tails.forEach((tail) => insertLiveEvent(db, { ...tail, stablecoinId: scenario.stablecoinId, symbol: scenario.symbol, pegCurrency: scenario.pegCurrency }));
       const inputs = scenario.tails.map((tail) => ({ eventId: tail.eventId, stablecoinId: scenario.stablecoinId, pegCurrency: scenario.pegCurrency, direction: "below" as const, startedAt: tail.startedAt, endedAt: tail.endedAt, peakDeviationBps: tail.peakDeviationBps, source: "live" as const }));
-      const incidents = await ensureCanonicalIncidents(db, inputs, { nowSec: Math.max(...scenario.tails.map((tail) => tail.endedAt ?? tail.startedAt)) + 60, predictionPolicyVersion: "sticky-24h-v1", policyDelaySec: 72 * 3600, ddrV2EffectiveAt: 90000, createdBy: "vitest" });
+      const incidents = await ensureIncidents(db, inputs, { nowSec: Math.max(...scenario.tails.map((tail) => tail.endedAt ?? tail.startedAt)) + 60, predictionPolicyVersion: "sticky-24h-v1", policyDelaySec: 72 * 3600, ddrV2EffectiveAt: 90000, createdBy: "vitest" });
       expect(incidents.map(({ incidentKey }) => incidentKey)).toEqual(scenario.tails.map(() => incident.incidentKey));
       expect(rows<{ event_id: number; relation: string }>(db, `SELECT event_id, relation FROM depeg_resolver_incident_event_links WHERE event_id IN (${scenario.tails.map(() => "?").join(",")}) ORDER BY linked_at, event_id`, ...scenario.tails.map(({ eventId }) => eventId))).toEqual(scenario.tails.map(({ eventId }) => ({ event_id: eventId, relation: "repair_replacement" })));
     });
@@ -437,12 +437,12 @@ describe("DDRv2 storage contract cases", () => {
     expect(DDR_SEALED_TAIL_REGIME_ESCALATION_MULTIPLIER_V1).toBe(4);
     const first = { eventId: 90130, stablecoinId: "mim-abracadabra", symbol: "MIM", pegCurrency: "USD", startedAt: 1780937476, endedAt: 1780980688, peakDeviationBps: -113 };
     insertLiveEvent(db, { ...first, endedAt: null });
-    const [graded] = await ensureCanonicalIncidents(db, [{ ...eventInput(first.eventId, first.startedAt, first.peakDeviationBps), stablecoinId: first.stablecoinId, pegCurrency: first.pegCurrency, publicTrackedAtFirstSeen: true, registrySnapshot: { id: first.stablecoinId, symbol: first.symbol } }], { nowSec: first.startedAt + 60, policyDelaySec: 3600, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: first.startedAt - 1 });
+    const [graded] = await ensureIncidents(db, [{ ...eventInput(first.eventId, first.startedAt, first.peakDeviationBps), stablecoinId: first.stablecoinId, pegCurrency: first.pegCurrency, publicTrackedAtFirstSeen: true, registrySnapshot: { id: first.stablecoinId, symbol: first.symbol } }], { nowSec: first.startedAt + 60, policyDelaySec: 3600, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: first.startedAt - 1 });
     await sealExistingIncident(db, graded! as Awaited<ReturnType<typeof ensureIncident>>, { eventId: first.eventId, stablecoinId: first.stablecoinId, symbol: first.symbol, name: "Magic Internet Money", startedAt: first.startedAt, lockTimePeakDeviationBps: first.peakDeviationBps, policyDelaySec: 3600 });
     db.sqlite.prepare("UPDATE depeg_events SET ended_at = ?, recovery_price = ? WHERE id = ?").run(first.endedAt, 1, first.eventId);
     const terminal = { ...first, eventId: 90141, startedAt: 1780997700, endedAt: null, peakDeviationBps: -9201 };
     insertLiveEvent(db, terminal);
-    const [split] = await ensureCanonicalIncidents(db, [{ ...eventInput(terminal.eventId, terminal.startedAt, terminal.peakDeviationBps), stablecoinId: terminal.stablecoinId, pegCurrency: terminal.pegCurrency, publicTrackedAtFirstSeen: true, registrySnapshot: { id: terminal.stablecoinId, symbol: terminal.symbol } }], { nowSec: terminal.startedAt + 60, policyDelaySec: 3600, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: first.startedAt - 1 });
+    const [split] = await ensureIncidents(db, [{ ...eventInput(terminal.eventId, terminal.startedAt, terminal.peakDeviationBps), stablecoinId: terminal.stablecoinId, pegCurrency: terminal.pegCurrency, publicTrackedAtFirstSeen: true, registrySnapshot: { id: terminal.stablecoinId, symbol: terminal.symbol } }], { nowSec: terminal.startedAt + 60, policyDelaySec: 3600, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: first.startedAt - 1 });
     expect(split).toMatchObject({ relation: "observed" });
     expect(row<{ relation: string; from_incident_key: string; to_incident_key: string }>(db, "SELECT relation, from_incident_key, to_incident_key FROM depeg_resolver_incident_lineage WHERE from_incident_key = ?", split!.incidentKey)).toEqual({ relation: "split_from", from_incident_key: split!.incidentKey, to_incident_key: graded!.incidentKey });
     await sealExistingIncident(db, split! as Awaited<ReturnType<typeof ensureIncident>>, { eventId: terminal.eventId, stablecoinId: terminal.stablecoinId, symbol: terminal.symbol, name: "Magic Internet Money", startedAt: terminal.startedAt, lockTimePeakDeviationBps: terminal.peakDeviationBps, policyDelaySec: 3600 });
@@ -454,7 +454,7 @@ describe("DDRv2 storage contract cases", () => {
     insertLiveEvent(db, { eventId: 2, startedAt: 100900, peakDeviationBps: -350 });
     let raced = false;
     const raceDb = { ...db, batch: async (statements: D1PreparedStatement[]) => { if (!raced) { raced = true; await sealExistingIncident(db, incident); } return db.batch(statements); } } as SqliteD1;
-    const [tail] = await ensureCanonicalIncidents(raceDb, [eventInput(2, 100900)], incidentClock(201000));
+    const [tail] = await ensureIncidents(raceDb, [eventInput(2, 100900)], incidentClock(201000));
     expect(tail?.incidentKey).toBe(incident.incidentKey);
     expect(row<{ count: number }>(db, "SELECT COUNT(*) AS count FROM depeg_resolver_event_repair_authorization_uses WHERE event_id = 2")).toEqual({ count: 2 });
 
@@ -463,7 +463,7 @@ describe("DDRv2 storage contract cases", () => {
       const { incident: reopenIncident } = await sealPredictionFixture(reopenDb);
       reopenDb.sqlite.prepare("UPDATE depeg_events SET ended_at = 1000000, recovery_price = 1.0001 WHERE id = 1").run();
       insertLiveEvent(reopenDb, { eventId: 2, startedAt: 1007200, peakDeviationBps: -425 });
-      const [reopened] = await ensureCanonicalIncidents(reopenDb, [eventInput(2, 1007200, -425)], incidentClock(1008000));
+      const [reopened] = await ensureIncidents(reopenDb, [eventInput(2, 1007200, -425)], incidentClock(1008000));
       expect(reopened).toMatchObject({ incidentKey: reopenIncident.incidentKey, currentEventId: 2, relation: "repair_replacement" });
     } finally {
       reopenDb.close();
@@ -476,14 +476,14 @@ describe("DDRv2 storage contract cases", () => {
     db.sqlite.prepare(`INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, repair_authorization_id, linked_at, note) VALUES ('ddr2:${"a".repeat(32)}', 2, 'observed', NULL, 1007201, 'duplicate incident link')`).run();
     db.sqlite.prepare(`INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id, first_started_at, current_started_at, first_observed_peak_bucket_bps, incident_state, superseded_by_incident_key, source_fingerprint, created_at, updated_at) VALUES ('ddr2:${"a".repeat(32)}', 'lusd-liquity', 'USD', 'below', 2, 2, 1007200, 1007200, 425, 'superseded', ?, '${"a".repeat(64)}', 1007201, 1007201)`).run(incident.incidentKey);
     expect(await loadCanonicalIncidents(db, { eventIds: [2], includeSuperseded: true, policyDelaySec: 86400 })).toSatisfy((items) => items[0]?.incidentKey === incident.incidentKey && items[0]?.startedAt === 100000);
-    await expect(ensureCanonicalIncidents(db, [{ ...eventInput(4, 100900), source: "backfill" }], incidentClock(201000))).rejects.toThrow(/explicit repair required/);
+    await expect(ensureIncidents(db, [{ ...eventInput(4, 100900), source: "backfill" }], incidentClock(201000))).rejects.toThrow(/explicit repair required/);
   }));
 
   it("quarantines repair-required events without aborting clean work and propagates D1 reads", async () => {
     await withSqliteD1(async (db) => {
       const { incident } = await sealPredictionFixture(db);
       const quarantined: number[] = [];
-      const [clean] = await ensureCanonicalIncidents(db, [{ ...eventInput(2, 100900), source: "backfill" }, eventInput(3, 900000, -200)], { nowSec: 901000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, onRepairRequired: (eventId) => quarantined.push(eventId) });
+      const [clean] = await ensureIncidents(db, [{ ...eventInput(2, 100900), source: "backfill" }, eventInput(3, 900000, -200)], { nowSec: 901000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000, onRepairRequired: (eventId) => quarantined.push(eventId) });
       expect(quarantined).toEqual([2]);
       expect(clean?.eventId).toBe(3);
       expect(incident.incidentKey).toMatch(/^ddr2:/);
@@ -510,7 +510,7 @@ describe("DDRv2 storage contract cases", () => {
     try {
       insertOpenEvent(readinessDb);
       const readinessIncident = await ensureIncident(readinessDb);
-      const readiness = await sealPublicFixture(readinessDb, readinessIncident.incidentKey, "prediction", { payload: { eligibleAt: 143200, lockedAt: 143200, eventAgeAtLockSec: 43200, policyDelaySec: 43200, predictionExtras: { lockTrigger: "forecast_readiness", readiness: { version: DDR_FORECAST_READINESS_VERSION, score: 0.92, threshold: 0.9, strictEarlyLockReady: true, reasons: [], components: [] }, backstop: { version: DDR_FORECAST_READINESS_VERSION, delaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, backstopAt: 100000 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, reached: false } } }, lock: { lockTrigger: "forecast_readiness", forecastReadinessScore: 0.92, forecastReadinessVersion: DDR_FORECAST_READINESS_VERSION, readinessThreshold: 0.9, backstopAt: 100000 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, backstopDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC } });
+      const readiness = await sealPublicFixture(readinessDb, readinessIncident.incidentKey, "prediction", { payload: { eligibleAt: 143200, lockedAt: 143200, eventAgeAtLockSec: 43200, policyDelaySec: 43200, predictionExtras: { lockTrigger: "forecast_readiness", readiness: { version: READINESS_VERSION, score: 0.92, threshold: 0.9, strictEarlyLockReady: true, reasons: [], components: [] }, backstop: { version: READINESS_VERSION, delaySec: BACKSTOP_DELAY_SEC, backstopAt: 100000 + BACKSTOP_DELAY_SEC, reached: false } } }, lock: { lockTrigger: "forecast_readiness", forecastReadinessScore: 0.92, forecastReadinessVersion: READINESS_VERSION, readinessThreshold: 0.9, backstopAt: 100000 + BACKSTOP_DELAY_SEC, backstopDelaySec: BACKSTOP_DELAY_SEC } });
       expect(readiness).toMatchObject({ lockTrigger: "forecast_readiness", forecastReadinessScore: 0.92, readinessThreshold: 0.9 });
     } finally {
       readinessDb.close();
@@ -520,7 +520,7 @@ describe("DDRv2 storage contract cases", () => {
     try {
       insertOpenEvent(noCallDb);
       const noCallIncident = await ensureIncident(noCallDb);
-      const noCall = await sealPublicFixture(noCallDb, noCallIncident.incidentKey, "no_call", { payload: { eligibleAt: 359200, lockedAt: 359200, eventAgeAtLockSec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, policyDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, predictionExtras: { lockTrigger: "readiness_backstop", readiness: { version: DDR_FORECAST_READINESS_VERSION, score: 0.61, threshold: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD, strictEarlyLockReady: false, reasons: [], components: [] }, backstop: { version: DDR_FORECAST_READINESS_VERSION, delaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, backstopAt: 359200, reached: true } } }, lock: { lockTrigger: "readiness_backstop", forecastReadinessScore: 0.61, forecastReadinessVersion: DDR_FORECAST_READINESS_VERSION, readinessThreshold: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD, backstopAt: 359200, backstopDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC } });
+      const noCall = await sealPublicFixture(noCallDb, noCallIncident.incidentKey, "no_call", { payload: { eligibleAt: 359200, lockedAt: 359200, eventAgeAtLockSec: BACKSTOP_DELAY_SEC, policyDelaySec: BACKSTOP_DELAY_SEC, predictionExtras: { lockTrigger: "readiness_backstop", readiness: { version: READINESS_VERSION, score: 0.61, threshold: EARLY_LOCK_THRESHOLD, strictEarlyLockReady: false, reasons: [], components: [] }, backstop: { version: READINESS_VERSION, delaySec: BACKSTOP_DELAY_SEC, backstopAt: 359200, reached: true } } }, lock: { lockTrigger: "readiness_backstop", forecastReadinessScore: 0.61, forecastReadinessVersion: READINESS_VERSION, readinessThreshold: EARLY_LOCK_THRESHOLD, backstopAt: 359200, backstopDelaySec: BACKSTOP_DELAY_SEC } });
       expect(noCall).toMatchObject({ outcomeKind: "no_call", lockTrigger: "readiness_backstop", forecastReadinessScore: 0.61 });
       const flat = row<{ resolution_tier: string; duration_suppressed: number; horizons_json: string; factors_json: string }>(noCallDb, "SELECT resolution_tier, duration_suppressed, horizons_json, factors_json FROM depeg_resolver_assessments WHERE checkpoint = 'public_prediction' ORDER BY id DESC");
       expect({ ...flat, horizons: JSON.parse(flat.horizons_json), factors: JSON.parse(flat.factors_json) }).toMatchObject({ resolution_tier: "insufficient_signal", duration_suppressed: 1, horizons: [], factors: [] });
@@ -533,21 +533,21 @@ describe("DDRv2 storage contract cases", () => {
     insertOpenEvent(db);
     const incident = await ensureIncident(db);
     if (caseName === "invalid score") {
-      await expect(recordLockOpportunity(db, { incidentKey: incident.incidentKey, eventId: 1, predictionPolicyVersion: "sticky-24h-v1", eligibleAt: 143200, runAt: 143200, action: "pending", reason: null, healthStatus: "healthy", lockTrigger: "forecast_readiness", forecastReadinessScore: 1.01, forecastReadinessVersion: DDR_FORECAST_READINESS_VERSION, readinessThreshold: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD, backstopAt: 100000 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, backstopDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC })).rejects.toThrow(/\[0, 1\]/);
+      await expect(recordLockOpportunity(db, { incidentKey: incident.incidentKey, eventId: 1, predictionPolicyVersion: "sticky-24h-v1", eligibleAt: 143200, runAt: 143200, action: "pending", reason: null, healthStatus: "healthy", lockTrigger: "forecast_readiness", forecastReadinessScore: 1.01, forecastReadinessVersion: READINESS_VERSION, readinessThreshold: EARLY_LOCK_THRESHOLD, backstopAt: 100000 + BACKSTOP_DELAY_SEC, backstopDelaySec: BACKSTOP_DELAY_SEC })).rejects.toThrow(/\[0, 1\]/);
       return;
     }
     const backstopAt = 143200;
-    const { payload, rowHash } = sealedPayloadWithHash(incident.incidentKey, "no_call", { eligibleAt: backstopAt, lockedAt: backstopAt, eventAgeAtLockSec: 43200, policyDelaySec: 43200, predictionExtras: { lockTrigger: "readiness_backstop", backstop: { version: DDR_FORECAST_READINESS_VERSION, delaySec: 43200, backstopAt, reached: true } } });
+    const { payload, rowHash } = sealedPayloadWithHash(incident.incidentKey, "no_call", { eligibleAt: backstopAt, lockedAt: backstopAt, eventAgeAtLockSec: 43200, policyDelaySec: 43200, predictionExtras: { lockTrigger: "readiness_backstop", backstop: { version: READINESS_VERSION, delaySec: 43200, backstopAt, reached: true } } });
     await expect(sealPublicNoCall(db, { incidentKey: incident.incidentKey, eventId: 1, stablecoinId: "lusd-liquity", symbol: "LUSD", name: "Liquity USD", pegCurrency: "USD", governance: "decentralized", direction: "below", startedAt: 100000, assessedAt: backstopAt, eventAgeSec: 43200, methodologyVersion: "2.0", methodologyVersionLabel: "v2.0", resolutionRubricVersion: "resolution-rubric-v2", durationModelVersion: "duration-landmark-v2", incidentGroupingVersion: "incident-group-v2", supportRulesVersion: "support-rules-v2", sealedPayload: payload, rowHash, predictionPolicyVersion: "sticky-24h-v1", policyDelaySec: 43200, eligibleAt: backstopAt, lockedAt: backstopAt, eventAgeAtLockSec: 43200, lockTiming: "on_time", createdAt: backstopAt + 1, lockTrigger: "readiness_backstop", backstopAt, backstopDelaySec: 43200 })).rejects.toThrow(/readiness-72h backstop delay/);
   }));
 
   it("overwrites pending lock metadata with the sealed backstop metadata", async () => withSqliteD1(async (db) => {
     insertOpenEvent(db);
     const incident = await ensureIncident(db);
-    const backstopAt = 100000 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC;
-    await recordLockOpportunity(db, { incidentKey: incident.incidentKey, eventId: 1, predictionPolicyVersion: "sticky-24h-v1", eligibleAt: 143200, runAt: 143200, action: "pending", reason: null, healthStatus: "healthy", lockTrigger: "forecast_readiness", forecastReadinessScore: 0.92, forecastReadinessVersion: DDR_FORECAST_READINESS_VERSION, readinessThreshold: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD, backstopAt, backstopDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC });
-    await sealPublicFixture(db, incident.incidentKey, "no_call", { payload: { eligibleAt: backstopAt, lockedAt: backstopAt, eventAgeAtLockSec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, policyDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, predictionExtras: { lockTrigger: "readiness_backstop", readiness: { version: DDR_FORECAST_READINESS_VERSION, score: 0.61, threshold: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD, strictEarlyLockReady: false, reasons: [], components: [] }, backstop: { version: DDR_FORECAST_READINESS_VERSION, delaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, backstopAt, reached: true } } }, lock: { lockTrigger: "readiness_backstop", forecastReadinessScore: 0.61, forecastReadinessVersion: DDR_FORECAST_READINESS_VERSION, readinessThreshold: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD, backstopAt, backstopDelaySec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC } });
-    expect(row(db, "SELECT last_state, lock_trigger, forecast_readiness_score, backstop_at, backstop_delay_sec FROM depeg_resolver_prediction_lock_state WHERE incident_key = ?", incident.incidentKey)).toEqual({ last_state: "no_call", lock_trigger: "readiness_backstop", forecast_readiness_score: 0.61, backstop_at: backstopAt, backstop_delay_sec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC });
+    const backstopAt = 100000 + BACKSTOP_DELAY_SEC;
+    await recordLockOpportunity(db, { incidentKey: incident.incidentKey, eventId: 1, predictionPolicyVersion: "sticky-24h-v1", eligibleAt: 143200, runAt: 143200, action: "pending", reason: null, healthStatus: "healthy", lockTrigger: "forecast_readiness", forecastReadinessScore: 0.92, forecastReadinessVersion: READINESS_VERSION, readinessThreshold: EARLY_LOCK_THRESHOLD, backstopAt, backstopDelaySec: BACKSTOP_DELAY_SEC });
+    await sealPublicFixture(db, incident.incidentKey, "no_call", { payload: { eligibleAt: backstopAt, lockedAt: backstopAt, eventAgeAtLockSec: BACKSTOP_DELAY_SEC, policyDelaySec: BACKSTOP_DELAY_SEC, predictionExtras: { lockTrigger: "readiness_backstop", readiness: { version: READINESS_VERSION, score: 0.61, threshold: EARLY_LOCK_THRESHOLD, strictEarlyLockReady: false, reasons: [], components: [] }, backstop: { version: READINESS_VERSION, delaySec: BACKSTOP_DELAY_SEC, backstopAt, reached: true } } }, lock: { lockTrigger: "readiness_backstop", forecastReadinessScore: 0.61, forecastReadinessVersion: READINESS_VERSION, readinessThreshold: EARLY_LOCK_THRESHOLD, backstopAt, backstopDelaySec: BACKSTOP_DELAY_SEC } });
+    expect(row(db, "SELECT last_state, lock_trigger, forecast_readiness_score, backstop_at, backstop_delay_sec FROM depeg_resolver_prediction_lock_state WHERE incident_key = ?", incident.incidentKey)).toEqual({ last_state: "no_call", lock_trigger: "readiness_backstop", forecast_readiness_score: 0.61, backstop_at: backstopAt, backstop_delay_sec: BACKSTOP_DELAY_SEC });
   }));
 
   it("rejects malformed sealed payloads and supports append-only errata repair", async () => withSqliteD1(async (db) => {

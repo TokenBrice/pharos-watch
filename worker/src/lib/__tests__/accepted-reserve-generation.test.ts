@@ -6,7 +6,7 @@ import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-ad
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import { runWithOverloadRetry } from "../d1-overload-retry";
 import { beginLiveReserveCheckpoint } from "../reserve-checkpoint";
-import { ACCEPTED_RESERVE_GENERATION_KEY, acceptedReserveMetadataMap, assessConsumedRedemptionReserves, CONSUMED_RESERVE_CARRY_FORWARD_SEC, consumedReserveInput, loadAcceptedReserveGeneration, sealAcceptedReserveGeneration } from "../accepted-reserve-generation";
+import { ACCEPTED_RESERVE_GENERATION_KEY, acceptedReserveMetadataMap, assessConsumedRedemptionReserves as assessReserves, CONSUMED_RESERVE_CARRY_FORWARD_SEC, consumedReserveInput, loadAcceptedReserveGeneration as loadGeneration, sealAcceptedReserveGeneration } from "../accepted-reserve-generation";
 import { assessReserveSnapshotFreshness, evaluateLiveReserveAdmission } from "../live-reserves/store-snapshot-state";
 import { ReserveFeedReviewSchema, type ReserveFeedReview as Review } from "@shared/types/live-reserves";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
@@ -74,7 +74,7 @@ describe("producer-owned accepted reserve generations", () => {
       await batch(statements);
       throw Error("Network connection lost");
     });
-    expect(await h.seal("ok")).toEqual(await loadAcceptedReserveGeneration(h.db));
+    expect(await h.seal("ok")).toEqual(await loadGeneration(h.db));
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
@@ -134,7 +134,7 @@ describe("producer-owned accepted reserve generations", () => {
         last_status = 'ok', warnings = ?, warning_count = 1, metadata = '{"freshnessMode":"not-applicable"}'`).run(warnings);
     }
     await h.seal("ok");
-    const accepted = await loadAcceptedReserveGeneration(h.db);
+    const accepted = await loadGeneration(h.db);
     expect(accepted.members).toHaveLength(2);
     expect(accepted.members[0].snapshot).toBeNull();
     expect(acceptedReserveMetadataMap(accepted, CLOCK).has(ASSET)).toBe(false);
@@ -153,7 +153,7 @@ describe("producer-owned accepted reserve generations", () => {
       freshnessMode: "not-applicable", immediateRedeemableUsd: 2_000_000, redemption,
     }));
     await h.seal("ok");
-    const accepted = await loadAcceptedReserveGeneration(h.db);
+    const accepted = await loadGeneration(h.db);
     expect(accepted.members).toHaveLength(2);
     expect(accepted.members[0].snapshot).toBeNull();
     expect(acceptedReserveMetadataMap(accepted, CLOCK).has(ASSET)).toBe(false);
@@ -197,7 +197,7 @@ describe("producer-owned accepted reserve generations", () => {
     h.sqlite.prepare("UPDATE reserve_sync_state SET last_success_attempt_id = NULL, last_attempted_at = last_success_at, last_status = 'ok', metadata = ?")
       .run(JSON.stringify({ freshnessMode: "not-applicable", immediateRedeemableUsd: 1_000 }));
     await h.seal("ok");
-    expect((await loadAcceptedReserveGeneration(h.db)).members[0].snapshot?.metadata.redemption?.capacityUsd).toBe(1_000);
+    expect((await loadGeneration(h.db)).members[0].snapshot?.metadata.redemption?.capacityUsd).toBe(1_000);
   });
 
   it.each([null, "0", -1])("does not seal malformed raw deviation %s as zero", async (rawSumDeviation) => {
@@ -249,16 +249,16 @@ describe("producer-owned accepted reserve generations", () => {
     expect(envelope.schemaVersion).toBe(2);
     expect(envelope.members.map((member) => member.stablecoinId)).toEqual(h.ids);
     expect(envelope.members[0].snapshot).toBeNull();
-    expect((await loadAcceptedReserveGeneration(h.db)).members).toEqual(envelope.members);
+    expect((await loadGeneration(h.db)).members).toEqual(envelope.members);
   });
 
   it("never rereads v1 cache evidence and rejects a v1 envelope under the new key", async () => {
     const h = await harness();
     const envelope = (await h.seal("ok"))!;
     h.sqlite.prepare("UPDATE cache SET key = 'live-reserves:accepted-generation:v1', value = ?").run(JSON.stringify({ ...envelope, schemaVersion: 1 }));
-    await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-unavailable");
+    await expect(loadGeneration(h.db)).rejects.toThrow("accepted-reserve-view-unavailable");
     h.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('live-reserves:accepted-generation:v2', ?, ?)").run(JSON.stringify({ ...envelope, schemaVersion: 1 }), CLOCK);
-    await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
+    await expect(loadGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
   });
 
   it.each([
@@ -268,10 +268,10 @@ describe("producer-owned accepted reserve generations", () => {
     const h = await harness();
     h.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
       .run(ACCEPTED_RESERVE_GENERATION_KEY, value, CLOCK);
-    await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
+    await expect(loadGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
     const accepted = await h.seal("ok");
     expect(accepted?.root.slotStartedAt).toBe(CLOCK);
-    expect(await loadAcceptedReserveGeneration(h.db)).toEqual(accepted);
+    expect(await loadGeneration(h.db)).toEqual(accepted);
     expect(await h.seal("ok", CLOCK + 1)).toEqual(accepted);
   });
 
@@ -284,10 +284,10 @@ describe("producer-owned accepted reserve generations", () => {
       ...(invalidity === "schema" ? { schemaVersion: 1 } : { contentSha256: "0".repeat(64) }),
     };
     h.sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(JSON.stringify(corrupt), ACCEPTED_RESERVE_GENERATION_KEY);
-    await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
+    await expect(loadGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
     const repaired = await h.seal("ok", CLOCK + 1);
     expect(repaired?.root.slotStartedAt).toBe(CLOCK);
-    expect(await loadAcceptedReserveGeneration(h.db)).toEqual(repaired);
+    expect(await loadGeneration(h.db)).toEqual(repaired);
   });
 
   it.each([null, "{}"])("supersedes a concurrently published older seal while repairing %s", async (prior) => {
@@ -305,7 +305,7 @@ describe("producer-owned accepted reserve generations", () => {
     try {
       const accepted = await h.seal("ok", CLOCK + 14500, newer);
       expect(accepted?.root.slotStartedAt).toBe(newer.slotStartedAt);
-      expect(await loadAcceptedReserveGeneration(h.db)).toEqual(accepted);
+      expect(await loadGeneration(h.db)).toEqual(accepted);
     } finally { concurrentPublish.mockRestore(); }
   });
 
@@ -323,16 +323,16 @@ describe("producer-owned accepted reserve generations", () => {
     });
     try {
       expect(await h.seal("ok", CLOCK + 15000)).toEqual(latest);
-      expect(await loadAcceptedReserveGeneration(h.db)).toEqual(latest);
+      expect(await loadGeneration(h.db)).toEqual(latest);
     } finally { concurrentPublish.mockRestore(); }
   });
 
   it("fails closed for absent, malformed and tampered envelopes", async () => {
     const h = await harness();
-    await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-unavailable");
+    await expect(loadGeneration(h.db)).rejects.toThrow("accepted-reserve-view-unavailable");
     await h.seal("ok");
     h.sqlite.exec("UPDATE cache SET value = json_set(value, '$.producerCompletedAtSec', 1)");
-    await expect(loadAcceptedReserveGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
+    await expect(loadGeneration(h.db)).rejects.toThrow("accepted-reserve-view-invalid");
   });
 
   it("does not complete the producer child when acceptance persistence rolls back", async () => {
@@ -350,17 +350,17 @@ describe("producer-owned accepted reserve generations", () => {
     const { entries, metadata } = consumedBinding(accepted, input);
     const fresh = { state: "fresh", quarantined: {} };
     const unavailable = { state: "unavailable", quarantined: {} };
-    expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, CLOCK + 59)).toEqual(fresh);
-    expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, CLOCK + 60)).toEqual(fresh);
+    expect(assessReserves(entries, metadata, CLOCK, CLOCK + 59)).toEqual(fresh);
+    expect(assessReserves(entries, metadata, CLOCK, CLOCK + 60)).toEqual(fresh);
     // 10.26: fresh at the run's assessment, so carried to the run clock plus
     // two producer intervals, naming its age and generation; never beyond.
     const carryUntil = CLOCK + CONSUMED_RESERVE_CARRY_FORWARD_SEC;
-    expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, CLOCK + 61)).toEqual({ state: "fresh", quarantined: {},
+    expect(assessReserves(entries, metadata, CLOCK, CLOCK + 61)).toEqual({ state: "fresh", quarantined: {},
       carriedForward: { [ASSET]: { reserveGenerationId: accepted.generationId, assessedAtSec: CLOCK, ageSec: 48 * 3600 + 1, carriedUntilSec: carryUntil } } });
-    expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, carryUntil).carriedForward).toHaveProperty(ASSET);
-    expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, carryUntil + 1)).toEqual({ state: "fresh", quarantined: { [ASSET]: "stale" } });
-    expect(assessConsumedRedemptionReserves(entries, {}, CLOCK, CLOCK)).toEqual(unavailable);
-    expect(assessConsumedRedemptionReserves(entries, { ...metadata, consumedReserveInputs: {} }, CLOCK, CLOCK)).toEqual(unavailable);
+    expect(assessReserves(entries, metadata, CLOCK, carryUntil).carriedForward).toHaveProperty(ASSET);
+    expect(assessReserves(entries, metadata, CLOCK, carryUntil + 1)).toEqual({ state: "fresh", quarantined: { [ASSET]: "stale" } });
+    expect(assessReserves(entries, {}, CLOCK, CLOCK)).toEqual(unavailable);
+    expect(assessReserves(entries, { ...metadata, consumedReserveInputs: {} }, CLOCK, CLOCK)).toEqual(unavailable);
   });
 
   it("expires consumed source evidence independently of a fresh fetch and checks binding identity", async () => {
@@ -374,22 +374,22 @@ describe("producer-owned accepted reserve generations", () => {
       freshnessMode: "verified", sourceTimestamp: CLOCK - budget + 60,
     } }, coin, CLOCK, 172800);
     const { entries, metadata } = consumedBinding(accepted, input);
-    expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, CLOCK + 60)).toEqual({ state: "fresh", quarantined: {} });
-    expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, CLOCK + 61)).toMatchObject({ quarantined: {},
+    expect(assessReserves(entries, metadata, CLOCK, CLOCK + 60)).toEqual({ state: "fresh", quarantined: {} });
+    expect(assessReserves(entries, metadata, CLOCK, CLOCK + 61)).toMatchObject({ quarantined: {},
       carriedForward: { [ASSET]: { assessedAtSec: CLOCK, carriedUntilSec: CLOCK + CONSUMED_RESERVE_CARRY_FORWARD_SEC } } });
-    expect(assessConsumedRedemptionReserves(entries, metadata, CLOCK, CLOCK + CONSUMED_RESERVE_CARRY_FORWARD_SEC + 1))
+    expect(assessReserves(entries, metadata, CLOCK, CLOCK + CONSUMED_RESERVE_CARRY_FORWARD_SEC + 1))
       .toEqual({ state: "fresh", quarantined: { [ASSET]: "stale" } });
     // Evidence already past its source budget at the run's own assessment is never carried.
     const staleAtRun = { ...input, freshness: assessReserveSnapshotFreshness({ fetchedAt: CLOCK - 60, attemptId: "success", metadata: {
       freshnessMode: "verified", sourceTimestamp: CLOCK - budget - 1,
     } }, coin, CLOCK, 172800) };
-    expect(assessConsumedRedemptionReserves([{ stablecoinId: ASSET, reserveInput: staleAtRun }] as RedemptionBackstopEntry[],
+    expect(assessReserves([{ stablecoinId: ASSET, reserveInput: staleAtRun }] as RedemptionBackstopEntry[],
       { ...metadata, consumedReserveInputs: { [ASSET]: staleAtRun } }, CLOCK, CLOCK + 61)).toEqual({ state: "fresh", quarantined: { [ASSET]: "stale" } });
-    expect(assessConsumedRedemptionReserves(entries, { ...metadata, reserveGenerationId: "different" }, CLOCK, CLOCK).state).toBe("unavailable");
-    expect(assessConsumedRedemptionReserves(entries, { ...metadata, consumedReserveInputs: { [ASSET]: { ...input, configFingerprint: "b".repeat(64) } } }, CLOCK, CLOCK).state).toBe("unavailable");
+    expect(assessReserves(entries, { ...metadata, reserveGenerationId: "different" }, CLOCK, CLOCK).state).toBe("unavailable");
+    expect(assessReserves(entries, { ...metadata, consumedReserveInputs: { [ASSET]: { ...input, configFingerprint: "b".repeat(64) } } }, CLOCK, CLOCK).state).toBe("unavailable");
     // A consistent binding to a configuration that has since changed loses only that asset.
     const rebound = { ...input, configFingerprint: "b".repeat(64) };
-    expect(assessConsumedRedemptionReserves([{ stablecoinId: ASSET, reserveInput: rebound }] as RedemptionBackstopEntry[],
+    expect(assessReserves([{ stablecoinId: ASSET, reserveInput: rebound }] as RedemptionBackstopEntry[],
       { ...metadata, consumedReserveInputs: { [ASSET]: rebound } }, CLOCK, CLOCK)).toEqual({ state: "fresh", quarantined: { [ASSET]: "config-mismatch" } });
   });
   it.each([
@@ -403,16 +403,16 @@ describe("producer-owned accepted reserve generations", () => {
     const h = await harness();
     h.sqlite.prepare("UPDATE reserve_composition SET metadata = ?").run(JSON.stringify(sourceMetadata));
     await h.seal("ok");
-    const envelope = await loadAcceptedReserveGeneration(h.db);
+    const envelope = await loadGeneration(h.db);
     const input = consumedReserveInput(envelope, ASSET, acceptedReserveMetadataMap(envelope, CLOCK).get(ASSET)!);
     expect(input.freshness.freshnessMode).toBe("freshnessMode" in sourceMetadata ? sourceMetadata.freshnessMode : null);
     expect(input.freshness.sourceFreshnessInvalid).toBe("diag" in sourceMetadata);
     const { entries, metadata } = consumedBinding(envelope, input);
-    expect(assessConsumedRedemptionReserves(entries, JSON.parse(JSON.stringify(metadata)), CLOCK, CLOCK)).toEqual({ state: "fresh", quarantined });
-    expect(assessConsumedRedemptionReserves(entries, { ...metadata, reserveViewSchemaVersion: 1 }, CLOCK, CLOCK).state).toBe("unavailable");
+    expect(assessReserves(entries, JSON.parse(JSON.stringify(metadata)), CLOCK, CLOCK)).toEqual({ state: "fresh", quarantined });
+    expect(assessReserves(entries, { ...metadata, reserveViewSchemaVersion: 1 }, CLOCK, CLOCK).state).toBe("unavailable");
     const { freshnessMode: _mode, ...modeLessFreshness } = input.freshness;
     const oldInput = { ...input, freshness: modeLessFreshness };
-    expect(assessConsumedRedemptionReserves([{ ...entries[0], reserveInput: oldInput }] as RedemptionBackstopEntry[],
+    expect(assessReserves([{ ...entries[0], reserveInput: oldInput }] as RedemptionBackstopEntry[],
       { ...metadata, consumedReserveInputs: { [ASSET]: oldInput } }, CLOCK, CLOCK).state).toBe("unavailable");
   });
 
@@ -424,7 +424,7 @@ describe("producer-owned accepted reserve generations", () => {
     const { entries, metadata } = consumedBinding(accepted, input);
     const assess = (clock: number, row = {}, id = "jupusd-jupiter") => {
       const reserveInput = { ...input, stablecoinId: id, configFingerprint: computeLiveReserveConfigFingerprint(ACTIVE_META_BY_ID.get(id)!.liveReservesConfig!) };
-      return assessConsumedRedemptionReserves([{ ...entries[0]!, stablecoinId: id, reserveInput, provider: "reserve-sync-fallback", immediateCapacityUsd: 5, immediateCapacityRatio: 0.04, ...row }],
+      return assessReserves([{ ...entries[0]!, stablecoinId: id, reserveInput, provider: "reserve-sync-fallback", immediateCapacityUsd: 5, immediateCapacityRatio: 0.04, ...row }],
         { ...metadata, consumedReserveInputs: { [id]: reserveInput } }, CLOCK, clock);
     };
     expect(assess(CLOCK + 60)).toEqual({ state: "fresh", quarantined: {} });
@@ -445,7 +445,7 @@ describe("producer-owned accepted reserve generations", () => {
     const input = consumedReserveInput(envelope, ASSET, record);
     const metadata = { reserveViewSchemaVersion: 2, reserveGenerationId: envelope.generationId, reserveContentSha256: envelope.contentSha256,
       runClockSec: CLOCK, consumedReserveInputs: { [ASSET]: input } };
-    expect(assessConsumedRedemptionReserves([{ stablecoinId: ASSET, reserveInput: input }] as RedemptionBackstopEntry[], metadata, CLOCK, CLOCK).state).toBe("unavailable");
+    expect(assessReserves([{ stablecoinId: ASSET, reserveInput: input }] as RedemptionBackstopEntry[], metadata, CLOCK, CLOCK).state).toBe("unavailable");
   });
 });
 

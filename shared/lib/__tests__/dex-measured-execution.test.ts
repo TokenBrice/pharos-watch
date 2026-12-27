@@ -10,7 +10,7 @@ import {
   getDexMeasuredExecutionFreshnessMaxSec,
   getDexMeasuredExecutionProbeNotionals,
   toDexMeasuredExecutionPublicProfile,
-  validateDexMeasuredExecutionProfile,
+  validateDexMeasuredExecutionProfile as validateProfile,
 } from "../../types/measured-execution";
 import { ExitRouteCapacityPointSchema, ExitRouteObservationHistorySchema } from "../../types/exit-route";
 import { buildExitRouteCapacityPoint } from "../exit-route-capacity-point";
@@ -131,18 +131,18 @@ describe("DEX measured execution contract", () => {
     expect(exact.capacityCurve.map((point) => [point.executableUsd, point.executionCostBps]))
       .toEqual([[100_000, 200], [100_000, 200], [100_000, 200], [100_000, 200]]);
     for (const candidate of [exact, build(false)]) {
-      expect(validateDexMeasuredExecutionProfile(validationInput(candidate, nowSec))).toEqual([]);
+      expect(validateProfile(validationInput(candidate, nowSec))).toEqual([]);
     }
     // Outside the ±1e-6 band the recorded verdict must equal the fixed-point one.
     const outside = build(false);
     outside.quoteProof[1] = { ...proofPoint(100_000, 97_999.99), passesCostBound: true };
-    expect(validateDexMeasuredExecutionProfile(validationInput(outside, nowSec))).toContain("invalid-quote-proof");
+    expect(validateProfile(validationInput(outside, nowSec))).toContain("invalid-quote-proof");
     // A recorded legacy pass at 200.0000007 bps (inside the band) survives the
     // curve rebuild too, published at the bound rather than raw residue.
     const legacy = build(true);
     legacy.quoteProof[1] = { ...proofPoint(100_000, 97_999.999993), passesCostBound: true };
     legacy.capacityCurve = exact.capacityCurve.map(({ executionCostBps: _cost, ...point }) => point);
-    expect(validateDexMeasuredExecutionProfile(validationInput(legacy, nowSec))).toEqual([]);
+    expect(validateProfile(validationInput(legacy, nowSec))).toEqual([]);
     expect(buildDexMeasuredCapacityCurve(legacy.quoteProof, 1_000_000)[0]).toMatchObject({ executableUsd: 100_000, executionCostBps: 200 });
     // Extreme finite legs overflow the micro-USD scale and are not a quote.
     expect([dexMeasuredQuoteCost(1_000, 1e303), dexMeasuredQuoteCost(1_000, 980)?.passesCostBound]).toEqual([null, true]);
@@ -152,16 +152,16 @@ describe("DEX measured execution contract", () => {
     const nowSec = 10_000;
     const legacy = profile(nowSec);
     legacy.capacityCurve = legacy.capacityCurve.map(({ executionCostBps: _cost, ...point }) => point);
-    expect(validateDexMeasuredExecutionProfile(validationInput(legacy, nowSec))).toEqual([]);
+    expect(validateProfile(validationInput(legacy, nowSec))).toEqual([]);
 
     const tampered = profile(nowSec);
     tampered.capacityCurve[0]!.executionCostBps = 1;
-    expect(validateDexMeasuredExecutionProfile(validationInput(tampered, nowSec))).toContain("invalid-capacity-curve");
+    expect(validateProfile(validationInput(tampered, nowSec))).toContain("invalid-capacity-curve");
   });
 
   it("accepts a fresh identity-consistent lower-bound profile", () => {
     const nowSec = 10_000;
-    expect(validateDexMeasuredExecutionProfile(validationInput(profile(nowSec), nowSec))).toEqual([]);
+    expect(validateProfile(validationInput(profile(nowSec), nowSec))).toEqual([]);
   });
 
   it("preserves per-leg valuation evidence and rejects a changed quote clock", () => {
@@ -178,13 +178,13 @@ describe("DEX measured execution contract", () => {
       observationWindowStartedAt: nowSec, observationWindowEndedAt: nowSec, latestOperationalFailureAt: null,
       conservativeStatistic: "pointwise-minimum", conservativeCapacityCurve: measured.capacityCurve, valuationObservations,
     });
-    expect(validateDexMeasuredExecutionProfile(input)).toEqual([]);
+    expect(validateProfile(input)).toEqual([]);
     const projected = toDexMeasuredExecutionPublicProfile(measured, { observationHistory: history });
     expect(projected.tokenIn.marketMark).toEqual(mark);
     expect(ExitRouteObservationHistorySchema.parse(projected.observationHistory)).toMatchObject({ successfulObservationCount: 1 });
     expect(history.valuationObservations).toEqual(valuationObservations);
     measured.tokenIn = { ...measured.tokenIn, marketMark: { ...mark, observedAtSec: mark.observedAtSec + 1 } };
-    expect(validateDexMeasuredExecutionProfile({ ...input, profile: measured })).toContain("target-snapshot-mismatch");
+    expect(validateProfile({ ...input, profile: measured })).toContain("target-snapshot-mismatch");
   });
 
   it("accepts a legacy quote without a mark when the numerical snapshot matches", () => {
@@ -196,9 +196,9 @@ describe("DEX measured execution contract", () => {
       source: "kraken", observedAtSec: quotedTarget.capturedAt - 5,
     } };
     const input = validationInput(legacyQuote, nowSec, { quotedTarget, currentTarget: quotedTarget });
-    expect(validateDexMeasuredExecutionProfile(input)).toEqual([]);
+    expect(validateProfile(input)).toEqual([]);
     legacyQuote.tokenIn = { ...legacyQuote.tokenIn, referencePriceUsd: 1.01 };
-    expect(validateDexMeasuredExecutionProfile({ ...input, profile: legacyQuote })).toContain("target-snapshot-mismatch");
+    expect(validateProfile({ ...input, profile: legacyQuote })).toContain("target-snapshot-mismatch");
   });
 
   it("keeps a quote when only the pool token labels differ from the current row", () => {
@@ -211,7 +211,7 @@ describe("DEX measured execution contract", () => {
       tokenOut: { ...quoted.tokenOut, symbol: quoted.tokenOut.trackedAssetId! },
     });
     expect(current.tokenIn.symbol).not.toBe(quoted.tokenIn.symbol);
-    expect(validateDexMeasuredExecutionProfile(validationInput(profile(nowSec, quoted), nowSec, {
+    expect(validateProfile(validationInput(profile(nowSec, quoted), nowSec, {
       quotedTarget: quoted, currentTarget: current,
     }))).toEqual([]);
   });
@@ -222,7 +222,7 @@ describe("DEX measured execution contract", () => {
     const moved = target(nowSec, {
       tokenOut: { ...quoted.tokenOut, address: "0x9999999999999999999999999999999999999999" },
     });
-    expect(validateDexMeasuredExecutionProfile(validationInput(profile(nowSec, quoted), nowSec, {
+    expect(validateProfile(validationInput(profile(nowSec, quoted), nowSec, {
       quotedTarget: quoted, currentTarget: moved,
     }))).toContain("identity-mismatch");
   });
@@ -231,7 +231,7 @@ describe("DEX measured execution contract", () => {
     const nowSec = 10_000;
     const quoted = target(nowSec);
     const rescaled = target(nowSec, { tokenOut: { ...quoted.tokenOut, decimals: 18 } });
-    expect(validateDexMeasuredExecutionProfile(validationInput(profile(nowSec, quoted), nowSec, {
+    expect(validateProfile(validationInput(profile(nowSec, quoted), nowSec, {
       quotedTarget: quoted, currentTarget: rescaled,
     }))).toContain("identity-mismatch");
   });
@@ -260,7 +260,7 @@ describe("DEX measured execution contract", () => {
       1_000_000,
       1_000_000,
     ]);
-    expect(validateDexMeasuredExecutionProfile(validationInput(highTvlProfile, nowSec, {
+    expect(validateProfile(validationInput(highTvlProfile, nowSec, {
       quotedTarget: highTvlTarget, currentTarget: highTvlTarget,
     }))).toEqual([]);
   });
@@ -275,7 +275,7 @@ describe("DEX measured execution contract", () => {
     );
 
     expect(revertedProfile.capacityCurve.map((point) => point.executableUsd)).toEqual([1_000, 1_000, 1_000, 1_000]);
-    expect(validateDexMeasuredExecutionProfile(validationInput(revertedProfile, nowSec))).toEqual([]);
+    expect(validateProfile(validationInput(revertedProfile, nowSec))).toEqual([]);
   });
 
   it("accepts a deterministic marginal revert as measured zero capacity", () => {
@@ -289,7 +289,7 @@ describe("DEX measured execution contract", () => {
     );
 
     expect(revertedProfile.capacityCurve.every((point) => point.executableUsd === 0)).toBe(true);
-    expect(validateDexMeasuredExecutionProfile(validationInput(revertedProfile, nowSec))).toEqual([]);
+    expect(validateProfile(validationInput(revertedProfile, nowSec))).toEqual([]);
   });
 
   it("rejects a reverted proof with synthetic fields that do not match zero execution", () => {
@@ -300,7 +300,7 @@ describe("DEX measured execution contract", () => {
     tampered.marginalOutputRatio = 0;
     tampered.capacityCurve = buildDexMeasuredCapacityCurve(tampered.quoteProof, tampered.retainedTvlUsdAtQuote);
 
-    expect(validateDexMeasuredExecutionProfile(validationInput(tampered, nowSec))).toContain("invalid-quote-proof");
+    expect(validateProfile(validationInput(tampered, nowSec))).toContain("invalid-quote-proof");
   });
 
   it("projects raw calldata and return proofs out of the public profile", () => {
@@ -405,7 +405,7 @@ describe("DEX measured execution contract", () => {
     tampered.marginalOutputRatio = 0.95;
     tampered.quoteProof[0]!.amountOutRaw = "1030000000";
     tampered.capacityCurve[0]!.executableUsd = 99_999;
-    expect(validateDexMeasuredExecutionProfile(validationInput(tampered, nowSec))).toEqual(expect.arrayContaining([
+    expect(validateProfile(validationInput(tampered, nowSec))).toEqual(expect.arrayContaining([
       "stale-observation",
       "quote-price-mismatch",
       "invalid-capacity-curve",
@@ -444,10 +444,10 @@ describe("DEX measured execution contract", () => {
     expect(getDexMeasuredExecutionFreshnessMaxSec()).toBe(10_800);
     expect(getDexMeasuredExecutionFreshnessMaxSec()).toBe(10_800);
     expect(getDexMeasuredExecutionFreshnessMaxSec()).toBe(10_800);
-    expect(validateDexMeasuredExecutionProfile(validationInput(retainedProfile, nowSec, {
+    expect(validateProfile(validationInput(retainedProfile, nowSec, {
       quotedTarget: currentTarget, currentTarget,
     }))).not.toContain("stale-observation");
-    expect(validateDexMeasuredExecutionProfile(validationInput({ ...retainedProfile, quotedAt: nowSec - 10_801 }, nowSec, {
+    expect(validateProfile(validationInput({ ...retainedProfile, quotedAt: nowSec - 10_801 }, nowSec, {
       quotedTarget: currentTarget, currentTarget,
     }))).toContain("stale-observation");
   });

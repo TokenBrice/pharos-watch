@@ -17,7 +17,7 @@ import {
 } from "../../../scripts/lib/depeg-ledger-capture";
 import { DDRR_PUBLIC_WARNING, type DdrrResponse, type DdrrRow } from "@shared/types/depeg-resolver-review";
 import { summarizeDdrrRows } from "@shared/lib/depeg-resolver-review";
-import { projectDdrTrackRecordSummary } from "../stablecoin-detail-ddr-track-record-client";
+import { projectDdrTrackRecordSummary as projectSummary } from "../stablecoin-detail-ddr-track-record-client";
 
 describe("Stablecoin detail history", () => {
   const CAPTURE_ID = `sha256:${"a".repeat(64)}`;
@@ -460,20 +460,20 @@ function response(
 
 describe("projectDdrTrackRecordSummary", () => {
   it("returns null without data, rows, or a coin id", () => {
-    expect(projectDdrTrackRecordSummary(undefined, COIN)).toBeNull();
-    expect(projectDdrTrackRecordSummary(response([]), COIN)).toBeNull();
-    expect(projectDdrTrackRecordSummary(response([predictionRow()]), "")).toBeNull();
-    expect(projectDdrTrackRecordSummary({ rows: null } as unknown as DdrrResponse, COIN)).toBeNull();
+    expect(projectSummary(undefined, COIN)).toBeNull();
+    expect(projectSummary(response([]), COIN)).toBeNull();
+    expect(projectSummary(response([predictionRow()]), "")).toBeNull();
+    expect(projectSummary({ rows: null } as unknown as DdrrResponse, COIN)).toBeNull();
   });
 
   it("ignores rows belonging to other coins", () => {
     expect(
-      projectDdrTrackRecordSummary(response([predictionRow({ stablecoinId: "usdc-circle" })]), COIN),
+      projectSummary(response([predictionRow({ stablecoinId: "usdc-circle" })]), COIN),
     ).toBeNull();
   });
 
   it("returns null for coins carrying only coverage rows", () => {
-    expect(projectDdrTrackRecordSummary(response([coverageRow(), coverageRow({ eventId: 2 })]), COIN)).toBeNull();
+    expect(projectSummary(response([coverageRow(), coverageRow({ eventId: 2 })]), COIN)).toBeNull();
   });
 
   it("keeps authoritative counts and median unchanged as the public sample shrinks", () => {
@@ -484,7 +484,7 @@ describe("projectDdrTrackRecordSummary", () => {
     ];
     const summary = summarizeDdrrRows(cohort);
     for (const sample of [cohort, cohort.slice(0, 1), []]) {
-      const record = projectDdrTrackRecordSummary(response(sample, {}, summary), COIN)!;
+      const record = projectSummary(response(sample, {}, summary), COIN)!;
       expect(record).toMatchObject({
         reviewedForecastCount: 2, scoredCount: 2, correctCount: 1, missCount: 1,
         notCalledCount: 1, durationScoredCount: 2, medianAbsoluteDurationErrorLabel: "2h",
@@ -496,17 +496,17 @@ describe("projectDdrTrackRecordSummary", () => {
   it("withholds aggregates from retained snapshots without a producer coin summary", () => {
     const summary = summarizeDdrrRows([predictionRow()]);
     delete summary.byStablecoin;
-    expect(projectDdrTrackRecordSummary(response([predictionRow()], {}, summary), COIN)).toBeNull();
+    expect(projectSummary(response([predictionRow()], {}, summary), COIN)).toBeNull();
   });
 
   it("discloses a bounded producer cohort independently of the public sample", () => {
-    const record = projectDdrTrackRecordSummary(response([predictionRow()], { incidentRowsTruncated: true }), COIN)!;
+    const record = projectSummary(response([predictionRow()], { incidentRowsTruncated: true }), COIN)!;
     expect(record.incidentSourceLimited).toBe(true);
     expect(record.incidentSampleIncomplete).toBe(false);
   });
 
   it("aggregates verdict counts, the median duration miss, and the reviewed stamp", () => {
-    const record = projectDdrTrackRecordSummary(
+    const record = projectSummary(
       response([
         predictionRow({ eventId: 1, absoluteDurationErrorSec: 3600 }),
         predictionRow({ eventId: 2, verdictReview: "false_terminal", absoluteDurationErrorSec: 10_800 }),
@@ -539,45 +539,45 @@ describe("projectDdrTrackRecordSummary", () => {
   });
 
   it("tones the header chip by the scored record", () => {
-    const allCorrect = projectDdrTrackRecordSummary(response([predictionRow()]), COIN)!;
+    const allCorrect = projectSummary(response([predictionRow()]), COIN)!;
     expect(allCorrect.chipLabel).toBe("1/1 correct");
     expect(allCorrect.chipToneClass).toContain("emerald");
 
-    const mixed = projectDdrTrackRecordSummary(
+    const mixed = projectSummary(
       response([predictionRow(), predictionRow({ eventId: 2, verdictReview: "false_recoverable" })]),
       COIN,
     )!;
     expect(mixed.chipLabel).toBe("1/2 correct");
     expect(mixed.chipToneClass).toContain("amber");
 
-    const allWrong = projectDdrTrackRecordSummary(
+    const allWrong = projectSummary(
       response([predictionRow({ verdictReview: "false_terminal" })]),
       COIN,
     )!;
     expect(allWrong.chipLabel).toBe("0/1 correct");
     expect(allWrong.chipToneClass).toContain("red");
 
-    const maturing = projectDdrTrackRecordSummary(
+    const maturing = projectSummary(
       response([predictionRow({ verdictReview: "pending" })]),
       COIN,
     )!;
     expect(maturing.chipLabel).toBe("1 maturing");
     expect(maturing.chipToneClass).toContain("sky");
 
-    const unscored = projectDdrTrackRecordSummary(response([noCallRow()]), COIN)!;
+    const unscored = projectSummary(response([noCallRow()]), COIN)!;
     expect(unscored.chipLabel).toBe("Unscored");
     expect(unscored.lede).toContain("No frozen DDR forecast");
   });
 
   it("claims grading only for the forecasts that were actually scored", () => {
-    const pendingOnly = projectDdrTrackRecordSummary(
+    const pendingOnly = projectSummary(
       response([predictionRow({ verdictReview: "pending" })]),
       COIN,
     )!;
     expect(pendingOnly.lede).toContain("1 frozen DDR forecast published for this coin");
     expect(pendingOnly.lede).not.toContain("graded against the confirmed outcome");
 
-    const mixed = projectDdrTrackRecordSummary(
+    const mixed = projectSummary(
       response([
         predictionRow({ eventId: 1 }),
         predictionRow({ eventId: 2, verdictReview: "pending" }),
@@ -588,7 +588,7 @@ describe("projectDdrTrackRecordSummary", () => {
     expect(mixed.lede).not.toContain("graded against the confirmed outcome");
     expect(mixed.lede).toContain("1 of 1 scored recovery call correct");
 
-    const fullyScored = projectDdrTrackRecordSummary(
+    const fullyScored = projectSummary(
       response([predictionRow({ eventId: 1 }), predictionRow({ eventId: 2 })]),
       COIN,
     )!;
@@ -599,7 +599,7 @@ describe("projectDdrTrackRecordSummary", () => {
     const rows = Array.from({ length: 8 }, (_, index) =>
       predictionRow({ eventId: index + 1, startedAt: 1_700_000_000 + index * 86_400 }),
     );
-    const record = projectDdrTrackRecordSummary(response(rows), COIN)!;
+    const record = projectSummary(response(rows), COIN)!;
 
     expect(record.incidents).toHaveLength(6);
     expect(record.hiddenIncidentCount).toBe(2);
@@ -610,7 +610,7 @@ describe("projectDdrTrackRecordSummary", () => {
   });
 
   it("labels each incident with the /depeg outcome vocabulary", () => {
-    const record = projectDdrTrackRecordSummary(
+    const record = projectSummary(
       response([
         predictionRow({ eventId: 1, signedDurationErrorSec: 7200, durationReview: "median_late_by" }),
         noCallRow({ eventId: 2, startedAt: BASE_ROW.startedAt - 100 }),
@@ -636,18 +636,18 @@ describe("projectDdrTrackRecordSummary", () => {
     expect(invalidated!.outcomeLabel).toBe("invalidated");
     expect(invalidated!.erratumLabel).toBe("2 errata");
     expect(
-      projectDdrTrackRecordSummary(response([invalidatedRow({ errataCount: 1 }), predictionRow({ eventId: 9 })]), COIN)!
+      projectSummary(response([invalidatedRow({ errataCount: 1 }), predictionRow({ eventId: 9 })]), COIN)!
         .incidents.find((incident) => incident.outcomeLabel === "invalidated")!.erratumLabel,
     ).toBe("1 erratum");
   });
 
   it("renders a negative duration miss with a signed minus", () => {
-    const record = projectDdrTrackRecordSummary(response([predictionRow()]), COIN)!;
+    const record = projectSummary(response([predictionRow()]), COIN)!;
     expect(record.incidents[0]!.durationLabel).toBe("−1h inside band");
   });
 
   it("drops malformed rows and falls back to the public warning", () => {
-    const record = projectDdrTrackRecordSummary(
+    const record = projectSummary(
       response(
         [
           predictionRow(),

@@ -5,7 +5,7 @@ import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createValidationContextResolver, applyConsensusResults, buildPreviousTrustedPriceLookup, prevalidatePrices } from "../pricing";
 import { runSharedPriceCompletion } from "../post-enrichment";
 import type { PeggedAsset, PrimaryPriceResult } from "../enrich-prices";
-import { createAuthoritativeLivePriceOverrideStats } from "../../../lib/authoritative-price-sources";
+import { createAuthoritativeLivePriceOverrideStats as createStats } from "../../../lib/authoritative-price-sources";
 import { loadOpenConfirmedDepegs } from "../../../lib/open-confirmed-depegs";
 import { MAX_OPEN_DEPEG_EVENTS } from "../../../lib/depeg-threshold-policy";
 import { classifyPrimaryDepegTrust } from "../../../lib/depeg-trust-policy";
@@ -37,7 +37,7 @@ describe("runSharedPriceCompletion authoritative repair", () => {
     const initialOverrides = new Map();
     const result = await runSharedPriceCompletion({
       assets: [asset], db: mockD1([]), syncStartSec: 1_800_000_000, validationContexts: createValidationContextResolver(),
-      authoritativeOverrides: initialOverrides, chainRpcs, authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map(),
+      authoritativeOverrides: initialOverrides, chainRpcs, authoritativeOverrideStats: createStats(), priceCache: new Map(),
     }, "");
     expect(authoritativeMocks.fetch).toHaveBeenCalledOnce();
     expect(authoritativeMocks.fetch).toHaveBeenCalledWith([asset], undefined, undefined, expect.objectContaining({ localRepairOnly: true, chainRpcs }));
@@ -53,7 +53,7 @@ describe("runSharedPriceCompletion authoritative repair", () => {
     const db = mockD1([{ match: "FROM cache", rows: [] }]);
     const result = await runSharedPriceCompletion({
       assets: [asset], db, syncStartSec: now, validationContexts: createValidationContextResolver(),
-      authoritativeOverrides: new Map(), authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(),
+      authoritativeOverrides: new Map(), authoritativeOverrideStats: createStats(),
       priceCache: new Map([[asset.id, {
         price: 1, updatedAt: now - 30, source: "coingecko", confidence: "single-source",
         observedAt: now - 30, observedAtMode: "upstream", syncedAt: now - 30,
@@ -76,7 +76,7 @@ describe("runSharedPriceCompletion authoritative repair", () => {
       ]);
       const result = await runSharedPriceCompletion({ assets: [asset, fpi], db, syncStartSec: now,
         validationContexts: createValidationContextResolver(), authoritativeOverrides: new Map(),
-        authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: await getPriceCache(db),
+        authoritativeOverrideStats: createStats(), priceCache: await getPriceCache(db),
       }, "");
       expect(result).toMatchObject({ cachedFallbackCount: 1 });
       expect(fpi.price).toBeNull();
@@ -98,7 +98,7 @@ describe("runSharedPriceCompletion authoritative repair", () => {
     const result = await runSharedPriceCompletion({
       assets: [asset], db: mockD1([{ match: "FROM cache", rows: [] }]), syncStartSec: now,
       validationContexts: createValidationContextResolver(),
-      authoritativeOverrides: new Map(), authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(),
+      authoritativeOverrides: new Map(), authoritativeOverrideStats: createStats(),
       priceCache: new Map([[id, {
         price: 1.001, updatedAt: observedAt, source, confidence: "single-source",
         observedAt, observedAtMode: mode, syncedAt: observedAt, hasExplicitClocks: true,
@@ -116,7 +116,7 @@ describe("runSharedPriceCompletion authoritative repair", () => {
       assets: [asset], db: mockD1([]), syncStartSec: 1_800_000_000, validationContexts: createValidationContextResolver(),
       authoritativeOverrides: new Map([[asset.id, { price: 1.0, source: "protocol-redeem", confidence: "high", observedAt: 1_800_000_000, observedAtMode: "local_fetch" }]]),
       previousTrustedPrices: new Map([[asset.id, { price: 1, source: "pyth", confidence: "high", observedAt: 1_799_000_000, agreeSources: ["pyth"] }]]),
-      authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map(),
+      authoritativeOverrideStats: createStats(), priceCache: new Map(),
     }, "");
     expect("authoritativeOverrideStats" in result).toBe(true);
     if (!("authoritativeOverrideStats" in result)) throw new Error("Expected shared price completion result");
@@ -165,7 +165,7 @@ describe("runSharedPriceCompletion authoritative repair", () => {
         candidateSources: Object.keys(allPrices), agreeSources: Object.keys(allPrices), allPrices, observedAt: now - 30, observedAtMode: "upstream",
       });
       const ctx = createValidationContextResolver();
-      const base = { db, syncStartSec: now, validationContexts: ctx, openConfirmedDepegs: openDepegs.byId, authoritativeOverrides: new Map(), authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map() };
+      const base = { db, syncStartSec: now, validationContexts: ctx, openConfirmedDepegs: openDepegs.byId, authoritativeOverrides: new Map(), authoritativeOverrideStats: createStats(), priceCache: new Map() };
 
       const pAsset = row("pmusd-raac");
       const pMap = new Map([["pmusd-raac", prim(0.40765, { coingecko: 0.4078, "defillama-list": 0.4075 })]]);

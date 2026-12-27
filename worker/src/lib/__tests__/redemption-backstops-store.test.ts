@@ -7,20 +7,20 @@ import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import {
   loadRedemptionBackstopLiveSignalRows,
   buildRedemptionBackstopsSnapshot,
-  loadRedemptionBackstopSnapshot,
+  loadRedemptionBackstopSnapshot as loadSnapshot,
   normalizeRedemptionBackstopRunMetadata,
   RedemptionBackstopSnapshotUnavailableError,
   resolveSnapshotMethodologyVersion,
   selectAdmittedRedemptionBackstopRun,
-  upsertRedemptionBackstopSnapshots,
+  upsertRedemptionBackstopSnapshots as upsertSnapshots,
 } from "../redemption-backstops-store";
 import { pruneRedemptionBackstopRunRetention, validateRedemptionBackstopSnapshot } from "../redemption-backstops-store-write";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import {
   completedRunRow,
   completedRunsQuery,
-  makeRealisticRedemptionRow,
-  makeRedemptionWriteRecord,
+  makeRealisticRedemptionRow as redemptionRow,
+  makeRedemptionWriteRecord as writeRecord,
   mockRedemptionD1,
   runRowsQuery,
 } from "./redemption-backstops-store.test-support";
@@ -47,7 +47,7 @@ async function withStrictD1<T>(configs: MockTableConfig[], fn: (db: D1Database) 
 
 async function expectSnapshotRejected(configs: MockTableConfig[]) {
   await withStrictD1(configs, (db) =>
-    expect(loadRedemptionBackstopSnapshot(db)).rejects.toBeInstanceOf(RedemptionBackstopSnapshotUnavailableError),
+    expect(loadSnapshot(db)).rejects.toBeInstanceOf(RedemptionBackstopSnapshotUnavailableError),
   );
 }
 
@@ -55,7 +55,7 @@ const colValues = (sqlite: SqliteHandle, table: string, col: string) =>
   (sqlite.prepare(`SELECT ${col} FROM ${table} ORDER BY ${col} ASC`).all() as Array<Record<string, string>>).map((row) => row[col]);
 
 function makePagedRecords(firstUpdatedAt: number) {
-  return Array.from({ length: 51 }, (_, i) => makeRedemptionWriteRecord({
+  return Array.from({ length: 51 }, (_, i) => writeRecord({
     stablecoinId: `coin-${String(i).padStart(2, "0")}`, updatedAt: firstUpdatedAt + i,
   }));
 }
@@ -75,7 +75,7 @@ const immutableRowCount = () => ({
   first: { row_count: 1, min_updated_at: 1_700_000_000, max_updated_at: 1_700_000_000 },
 });
 
-const LEGACY_V3997_ROW = makeRealisticRedemptionRow({
+const LEGACY_V3997_ROW = redemptionRow({
   stablecoin_id: "usdc-circle",
   methodology_version: "3.997",
   details_json: JSON.stringify({
@@ -93,7 +93,7 @@ const LEGACY_V3997_RUN = {
   metadata_json: JSON.stringify({ configured: 264, resolved: 249, unresolved: 15, legacyExtraField: "ignored by typed consumers" }),
 };
 
-const baseDetails = () => JSON.parse(makeRealisticRedemptionRow().details_json);
+const baseDetails = () => JSON.parse(redemptionRow().details_json);
 
 function findWriteMetadata(history: Array<{ binds: unknown[] }>, runId: string, writeStatus: string): Record<string, unknown> {
   for (const { binds } of history) {
@@ -111,14 +111,14 @@ function findWriteMetadata(history: Array<{ binds: unknown[] }>, runId: string, 
 describe("loadRedemptionBackstopSnapshot", () => {
   it("round-trips immutable bindings and rejects legacy admission without inferred inputs", async () => {
     const { sqlite, db } = openSqliteFixture();
-    const record = makeRedemptionWriteRecord();
+    const record = writeRecord();
     const reserveInput = {
       generationId: "reserve:1700000000:test", contentSha256: "a".repeat(64), stablecoinId: record.stablecoinId,
       attemptId: null, configFingerprint: "b".repeat(64),
       freshness: assessReserveFetchFreshness({ fetchedAt: record.updatedAt - 60, attemptId: null, metadata: { freshnessMode: "not-applicable" } }, record.updatedAt, 172800),
     };
     record.reserveInput = reserveInput;
-    await upsertRedemptionBackstopSnapshots(db, [record], {
+    await upsertSnapshots(db, [record], {
       runId: "redemption:binding", nowSec: record.updatedAt,
       metadata: {
         reserveViewSchemaVersion: 2, reserveGenerationId: reserveInput.generationId, reserveContentSha256: reserveInput.contentSha256,
@@ -126,19 +126,19 @@ describe("loadRedemptionBackstopSnapshot", () => {
         stablecoinsInput: { updatedAt: record.updatedAt - 120, assessedAt: record.updatedAt, maxAgeSec: 600 },
       },
     });
-    const loaded = await loadRedemptionBackstopSnapshot(db);
+    const loaded = await loadSnapshot(db);
     expect(loaded.map[record.stablecoinId].reserveInput).toEqual(reserveInput);
     expect(loaded.latestUpdatedAt).toBe(record.updatedAt);
     expect(loaded.runMetadata?.stablecoinsInput).toEqual({ updatedAt: record.updatedAt - 120, assessedAt: record.updatedAt, maxAgeSec: 600 });
     sqlite.exec("UPDATE redemption_backstop_runs SET metadata_json = '{}'");
-    expect((await loadRedemptionBackstopSnapshot(db)).reserveInputAssessment?.state).toBe("unavailable");
+    expect((await loadSnapshot(db)).reserveInputAssessment?.state).toBe("unavailable");
   });
 
   it("round-trips downstream failure disclosure through stored details and bulk/coin readers", async () => {
     const { sqlite, db } = openSqliteFixture();
     const disclosure = { stablecoinId: "usdc-circle", resolutionState: "failed" as const };
-    const record = makeRedemptionWriteRecord({ outputDependencyResolution: disclosure });
-    await upsertRedemptionBackstopSnapshots(db, [record], { runId: "redemption:disclosure" });
+    const record = writeRecord({ outputDependencyResolution: disclosure });
+    await upsertSnapshots(db, [record], { runId: "redemption:disclosure" });
     for (const table of ["redemption_backstop_run_rows", "redemption_backstop_history"]) {
       const row = sqlite.prepare(`SELECT details_json FROM ${table} WHERE stablecoin_id = ?`).get(record.stablecoinId) as { details_json: string };
       const details = JSON.parse(row.details_json);
@@ -146,7 +146,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
       expect(details).not.toHaveProperty("accessScore");
       expect(details).not.toHaveProperty("updatedAt");
     }
-    const bulk = await loadRedemptionBackstopSnapshot(db);
+    const bulk = await loadSnapshot(db);
     const coin = await buildRedemptionBackstopsSnapshot(db, record.stablecoinId);
     for (const entry of [bulk.map[record.stablecoinId], coin.coins[record.stablecoinId]]) {
       expect(entry.outputDependencyResolution).toEqual(disclosure);
@@ -171,9 +171,9 @@ describe("loadRedemptionBackstopSnapshot", () => {
       ["rejected", newer, absent ? "usdt-tether" : requested, 0.75],
     ] as const) {
       vi.setSystemTime(clock * 1000);
-      await upsertRedemptionBackstopSnapshots(db, [
-        makeRedemptionWriteRecord({ stablecoinId: id, updatedAt: clock, immediateCapacityRatio: ratio }),
-        makeRedemptionWriteRecord({ stablecoinId: "usdc-circle", updatedAt: clock }),
+      await upsertSnapshots(db, [
+        writeRecord({ stablecoinId: id, updatedAt: clock, immediateCapacityRatio: ratio }),
+        writeRecord({ stablecoinId: "usdc-circle", updatedAt: clock }),
       ], { runId, nowSec: clock });
     }
     if (details === "valid-details") {
@@ -182,7 +182,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
       const corruptDetails = details?.includes("reserveInput") ? JSON.stringify({ ...baseDetails(), reserveInput: {} }) : details;
       sqlite.prepare("UPDATE redemption_backstop_run_rows SET details_json = ? WHERE snapshot_run_id = 'rejected' AND stablecoin_id = 'usdc-circle'").run(corruptDetails);
     }
-    const bulk = await loadRedemptionBackstopSnapshot(db);
+    const bulk = await loadSnapshot(db);
     const coin = await buildRedemptionBackstopsSnapshot(db, requested);
     const signals = await loadRedemptionBackstopLiveSignalRows(db, [requested]);
     expect(bulk.runId).toBe("prior");
@@ -197,7 +197,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
     expect(missing.updatedAt).toBe(older);
     sqlite.prepare("DELETE FROM redemption_backstop_run_rows WHERE snapshot_run_id = 'prior'").run();
     for (const read of [
-      () => loadRedemptionBackstopSnapshot(db),
+      () => loadSnapshot(db),
       () => buildRedemptionBackstopsSnapshot(db, requested),
       () => loadRedemptionBackstopLiveSignalRows(db, [requested]),
     ]) await expect(read()).rejects.toBeInstanceOf(RedemptionBackstopSnapshotUnavailableError);
@@ -208,14 +208,14 @@ describe("loadRedemptionBackstopSnapshot", () => {
     const older = 1_800_000_000;
     const records = makePagedRecords(older);
     vi.setSystemTime((older + 51) * 1000);
-    await upsertRedemptionBackstopSnapshots(db, records, { runId: "prior", nowSec: older + 51 });
+    await upsertSnapshots(db, records, { runId: "prior", nowSec: older + 51 });
     vi.setSystemTime((older + 111) * 1000);
-    await upsertRedemptionBackstopSnapshots(db, records.map((record) => ({ ...record, updatedAt: record.updatedAt + 60 })), { runId: "rejected", nowSec: older + 111 });
+    await upsertSnapshots(db, records.map((record) => ({ ...record, updatedAt: record.updatedAt + 60 })), { runId: "rejected", nowSec: older + 111 });
     sqlite.prepare("UPDATE redemption_backstop_run_rows SET details_json = 'not-json' WHERE snapshot_run_id = 'rejected' AND stablecoin_id = 'coin-50'").run();
     const coin = await buildRedemptionBackstopsSnapshot(db, "coin-00");
     expect(coin.projection).toMatchObject({ generationId: "prior", updatedAt: older, totalCount: 51 });
     expect(coin.updatedAt).toBe(older + 50);
-    expect((await loadRedemptionBackstopSnapshot(db)).runId).toBe("prior");
+    expect((await loadSnapshot(db)).runId).toBe("prior");
     expect(await loadRedemptionBackstopLiveSignalRows(db, ["coin-00"])).toEqual([
       { stablecoin_id: "coin-00", immediate_capacity_ratio: null, route_family: "offchain-issuer", updated_at: older },
     ]);
@@ -224,7 +224,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
   it("uses keyset paging on cold admission, caches admitted runs for targeted reads, and evicts on decode failure", async () => {
     const { sqlite, db } = openSqliteFixture();
     const nowSec = 1_800_000_000;
-    await upsertRedemptionBackstopSnapshots(db, makePagedRecords(nowSec), { runId: "admitted-51", nowSec });
+    await upsertSnapshots(db, makePagedRecords(nowSec), { runId: "admitted-51", nowSec });
     const queries: Array<{ sql: string; binds: unknown[] }> = [];
     const prepare = db.prepare.bind(db);
     db.prepare = ((sql: string) => {
@@ -259,8 +259,8 @@ describe("loadRedemptionBackstopSnapshot", () => {
   it("prefers the latest completed run when loading a snapshot", async () => {
     const result = await withStrictD1([
       completedRunsQuery([completedRunRow({ run_id: "run-new", methodology_version: "1.1" })]),
-      runRowsQuery("run-new", [makeRealisticRedemptionRow({ snapshot_run_id: "run-new" })]),
-    ], loadRedemptionBackstopSnapshot);
+      runRowsQuery("run-new", [redemptionRow({ snapshot_run_id: "run-new" })]),
+    ], loadSnapshot);
     expect(result).toMatchObject({ runId: "run-new", latestUpdatedAt: 1_700_000_000, methodologyVersion: "1.1", snapshotSource: "run-rows" });
     expect(Object.keys(result.map)).toEqual(["eurc-circle"]);
   });
@@ -271,17 +271,17 @@ describe("loadRedemptionBackstopSnapshot", () => {
         completedRunRow({ run_id: "run-corrupt", methodology_version: "1.1" }),
         completedRunRow({ run_id: "run-valid", completed_at: 1_700_000_000, min_updated_at: 1_699_999_990, max_updated_at: 1_699_999_990 }),
       ]),
-      runRowsQuery("run-corrupt", [makeRealisticRedemptionRow({ snapshot_run_id: "run-corrupt", score: 101 })]),
-      runRowsQuery("run-valid", [makeRealisticRedemptionRow({ snapshot_run_id: "run-valid", updated_at: 1_699_999_990 })]),
-    ], loadRedemptionBackstopSnapshot);
+      runRowsQuery("run-corrupt", [redemptionRow({ snapshot_run_id: "run-corrupt", score: 101 })]),
+      runRowsQuery("run-valid", [redemptionRow({ snapshot_run_id: "run-valid", updated_at: 1_699_999_990 })]),
+    ], loadSnapshot);
     expect(result).toMatchObject({ runId: "run-valid", snapshotSource: "run-rows", latestUpdatedAt: 1_699_999_990 });
   });
 
   it("serves immutable rows from the latest completed run when the current mirror was overwritten by a failed run", async () => {
     const result = await withStrictD1([
       completedRunsQuery([completedRunRow({ run_id: "run-old-completed", completed_at: 1_700_000_000, min_updated_at: 1_699_999_990, max_updated_at: 1_699_999_990 })]),
-      runRowsQuery("run-old-completed", [makeRealisticRedemptionRow({ snapshot_run_id: "run-old-completed", updated_at: 1_699_999_990 })]),
-    ], loadRedemptionBackstopSnapshot);
+      runRowsQuery("run-old-completed", [redemptionRow({ snapshot_run_id: "run-old-completed", updated_at: 1_699_999_990 })]),
+    ], loadSnapshot);
     expect(result.runId).toBe("run-old-completed");
     expect(result.latestUpdatedAt).toBe(1_699_999_990);
     expect(result.map["eurc-circle"]?.updatedAt).toBe(1_699_999_990);
@@ -293,9 +293,9 @@ describe("loadRedemptionBackstopSnapshot", () => {
         completedRunRow({ run_id: "run-bad", methodology_version: "1.1" }),
         completedRunRow({ run_id: "run-valid", completed_at: 1_700_000_000, min_updated_at: 1_699_999_990, max_updated_at: 1_699_999_990 }),
       ]),
-      runRowsQuery("run-bad", [makeRealisticRedemptionRow({ snapshot_run_id: "run-bad", route_family: "bad-family" })]),
-      runRowsQuery("run-valid", [makeRealisticRedemptionRow({ snapshot_run_id: "run-valid", updated_at: 1_699_999_990 })]),
-    ], loadRedemptionBackstopSnapshot);
+      runRowsQuery("run-bad", [redemptionRow({ snapshot_run_id: "run-bad", route_family: "bad-family" })]),
+      runRowsQuery("run-valid", [redemptionRow({ snapshot_run_id: "run-valid", updated_at: 1_699_999_990 })]),
+    ], loadSnapshot);
     expect(result.runId).toBe("run-valid");
   });
 
@@ -311,7 +311,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
           confidenceDetails: { capacityEvidenceQuality: 101 }, costScenarioScores: { retail: "free" },
         }),
       }]),
-    ], loadRedemptionBackstopSnapshot);
+    ], loadSnapshot);
     expect(map["usdc-circle"]).toMatchObject({
       score: LEGACY_V3997_ROW.score, resolutionState: original.resolutionState,
       capacityConfidence: original.capacityConfidence, routeStatus: original.routeStatus,
@@ -326,7 +326,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
     "rejects positive-score rows with missing or corrupt whole details: %s", async (detailsJson) => {
       await expectSnapshotRejected([
         completedRunsQuery([completedRunRow()]),
-        runRowsQuery("run-live", [makeRealisticRedemptionRow({ score: 65, details_json: detailsJson })]),
+        runRowsQuery("run-live", [redemptionRow({ score: 65, details_json: detailsJson })]),
       ]);
     },
   );
@@ -334,8 +334,8 @@ describe("loadRedemptionBackstopSnapshot", () => {
   it("continues admitting complete current details under an unrecognized methodology version", async () => {
     const { map } = await withStrictD1([
       completedRunsQuery([completedRunRow()]),
-      runRowsQuery("run-live", [makeRealisticRedemptionRow({ methodology_version: "v4.07" })]),
-    ], loadRedemptionBackstopSnapshot);
+      runRowsQuery("run-live", [redemptionRow({ methodology_version: "v4.07" })]),
+    ], loadSnapshot);
     expect(map["eurc-circle"].methodologyVersion).toBe("v4.07");
   });
 
@@ -347,14 +347,14 @@ describe("loadRedemptionBackstopSnapshot", () => {
     delete details[field];
     await expectSnapshotRejected([
       completedRunsQuery([completedRunRow()]),
-      runRowsQuery("run-live", [makeRealisticRedemptionRow({ methodology_version: "4.07", details_json: JSON.stringify(details) })]),
+      runRowsQuery("run-live", [redemptionRow({ methodology_version: "4.07", details_json: JSON.stringify(details) })]),
     ]);
   });
 
   it.each(["4.07", "3.997"])("rejects corrupt evidence even when diagnostics can be salvaged in %s", async (version) => {
     await expectSnapshotRejected([
       completedRunsQuery([completedRunRow()]),
-      runRowsQuery("run-live", [makeRealisticRedemptionRow({
+      runRowsQuery("run-live", [redemptionRow({
         methodology_version: version, details_json: JSON.stringify({ ...baseDetails(), reserveInput: {}, notes: ["note", 123] }),
       })]),
     ]);
@@ -376,7 +376,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
   ])("rejects incoherent current score/state $resolutionState/$score", async ({ resolutionState, score }) => {
     await expectSnapshotRejected([
       completedRunsQuery([completedRunRow()]),
-      runRowsQuery("run-live", [makeRealisticRedemptionRow({
+      runRowsQuery("run-live", [redemptionRow({
         methodology_version: "4.07", score, details_json: JSON.stringify({ ...baseDetails(), resolutionState }),
       })]),
     ]);
@@ -387,17 +387,17 @@ describe("loadRedemptionBackstopSnapshot", () => {
     const { map } = await withStrictD1([
       completedRunsQuery([completedRunRow({ expected_count: 2, written_count: 2 })]),
       runRowsQuery("run-live", [
-        makeRealisticRedemptionRow({
+        redemptionRow({
           stablecoin_id: "measured-zero", methodology_version: "4.07", score: 0,
           immediate_capacity_usd: 0, immediate_capacity_ratio: 0, details_json: JSON.stringify(details),
         }),
-        makeRealisticRedemptionRow({
+        redemptionRow({
           stablecoin_id: "absent", methodology_version: "4.07", score: null,
           immediate_capacity_usd: null, immediate_capacity_ratio: null,
           details_json: JSON.stringify({ ...details, resolutionState: "missing-capacity" }),
         }),
       ]),
-    ], loadRedemptionBackstopSnapshot);
+    ], loadSnapshot);
     expect(map["measured-zero"]).toMatchObject({ score: 0, immediateCapacityUsd: 0, resolutionState: "resolved" });
     expect(map.absent).toMatchObject({ score: null, immediateCapacityUsd: null, resolutionState: "missing-capacity" });
   });
@@ -412,11 +412,11 @@ describe("loadRedemptionBackstopSnapshot", () => {
         }),
       ]),
       runRowsQuery("run-corrupt", [
-        makeRealisticRedemptionRow({ stablecoin_id: "new-only", details_json: "not-json" }),
-        makeRealisticRedemptionRow({ stablecoin_id: "otherwise-valid-new" }),
+        redemptionRow({ stablecoin_id: "new-only", details_json: "not-json" }),
+        redemptionRow({ stablecoin_id: "otherwise-valid-new" }),
       ]),
-      runRowsQuery("run-old", [makeRealisticRedemptionRow({ updated_at: 1_699_999_990 })]),
-    ], loadRedemptionBackstopSnapshot);
+      runRowsQuery("run-old", [redemptionRow({ updated_at: 1_699_999_990 })]),
+    ], loadSnapshot);
     expect(result).toMatchObject({
       runId: "run-old", latestUpdatedAt: 1_699_999_990, methodologyVersion: "3.997",
       runMetadata: { reserveGenerationId: "reserve-old" },
@@ -429,7 +429,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
     const result = await withStrictD1([
       completedRunsQuery([LEGACY_V3997_RUN]),
       runRowsQuery("legacy-run", [LEGACY_V3997_ROW]),
-    ], loadRedemptionBackstopSnapshot);
+    ], loadSnapshot);
     const entry = result.map["usdc-circle"];
     expect(result.runId).toBe("legacy-run");
     expect(result.latestUpdatedAt).toBe(1_746_800_000);
@@ -471,7 +471,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
 
   it("rejects invalid supply metadata before creating a manifest", async () => {
     const { sqlite, db } = openSqliteFixture();
-    await expect(upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord()], {
+    await expect(upsertSnapshots(db, [writeRecord()], {
       metadata: { stablecoinsInput: { updatedAt: 0, assessedAt: 1_800_000_000, maxAgeSec: 600 } },
     })).rejects.toThrow();
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM redemption_backstop_runs").get()).toEqual({ count: 0 });
@@ -479,25 +479,25 @@ describe("loadRedemptionBackstopSnapshot", () => {
 
   it("separates caller schema admission from a failed manifest after storage starts", async () => {
     const { sqlite, db } = openSqliteFixture();
-    const record = makeRedemptionWriteRecord({ sourceUrls: ["not-a-url"] });
+    const record = writeRecord({ sourceUrls: ["not-a-url"] });
     expect(() => validateRedemptionBackstopSnapshot(record)).toThrow();
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM redemption_backstop_runs").get()).toEqual({ count: 0 });
     record.sourceUrls = ["https://example.com/redemption"];
     validateRedemptionBackstopSnapshot(record);
-    await upsertRedemptionBackstopSnapshots(db, [record], { runId: "prior-valid" });
+    await upsertSnapshots(db, [record], { runId: "prior-valid" });
     record.sourceUrls = ["not-a-url"];
-    await expect(upsertRedemptionBackstopSnapshots(db, [record], { runId: "corrupt" })).rejects.toThrow();
+    await expect(upsertSnapshots(db, [record], { runId: "corrupt" })).rejects.toThrow();
     expect(sqlite.prepare("SELECT status, written_count FROM redemption_backstop_runs WHERE run_id = 'corrupt'").get())
       .toEqual({ status: "failed", written_count: 0 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM redemption_backstop_run_rows WHERE snapshot_run_id = 'corrupt'").get())
       .toEqual({ count: 0 });
-    expect((await loadRedemptionBackstopSnapshot(db)).runId).toBe("prior-valid");
+    expect((await loadSnapshot(db)).runId).toBe("prior-valid");
   });
 
   it("writes immutable run/history rows under a completed run manifest without a legacy current mirror", async () => {
     const { sqlite, db } = openSqliteFixture();
-    const result = await upsertRedemptionBackstopSnapshots(
-      db, [makeRedemptionWriteRecord({ stablecoinId: "eurc-circle" })],
+    const result = await upsertSnapshots(
+      db, [writeRecord({ stablecoinId: "eurc-circle" })],
       { runId: "run-test", expectedCount: 1, metadata: { configured: 1 } },
     );
     expect(result).toMatchObject({
@@ -528,7 +528,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
       await batch(statements);
       throw Error("Network connection lost");
     });
-    expect(await upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord()])).toMatchObject({
+    expect(await upsertSnapshots(db, [writeRecord()])).toMatchObject({
       historyWrittenCount: 1, warnings: [],
     });
     expect(spy).toHaveBeenCalledTimes(2);
@@ -540,7 +540,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
     const db = createSqliteD1(sqlite, { onRun(sql) {
       if (sql.includes("INSERT INTO redemption_backstop_run_rows")) controller.abort(Error("stop"));
     } });
-    await expect(upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord()], {
+    await expect(upsertSnapshots(db, [writeRecord()], {
       signal: controller.signal,
     })).rejects.toThrow("stop");
     expect(sqlite.prepare("SELECT * FROM redemption_backstop_history").all()).toEqual([]);
@@ -551,7 +551,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
       immutableRowCount(),
       { match: "redemption_backstop_history", rows: [], throwError: new Error("history write failed") },
     ]);
-    await expect(upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord({ stablecoinId: "eurc-circle" })], {
+    await expect(upsertSnapshots(db, [writeRecord({ stablecoinId: "eurc-circle" })], {
       runId: "run-fails", expectedCount: 1,
     })).rejects.toThrow("history write failed");
     expect(findWriteMetadata(db.getHistory(), "run-fails", "failed")).toMatchObject({
@@ -565,10 +565,10 @@ describe("loadRedemptionBackstopSnapshot", () => {
     const dayStartSec = Date.UTC(2026, 9, 30) / 1000;
     const admittedAt = dayStartSec + 8 * 3600;
     vi.setSystemTime(admittedAt * 1000);
-    const records = Array.from({ length: 81 }, (_, index) => makeRedemptionWriteRecord({
+    const records = Array.from({ length: 81 }, (_, index) => writeRecord({
       stablecoinId: index === 0 ? "eurc-circle" : `coin-${index}`, score: 65, updatedAt: admittedAt,
     }));
-    await upsertRedemptionBackstopSnapshots(db, records, { runId: "daily-close-admitted", nowSec: admittedAt });
+    await upsertSnapshots(db, records, { runId: "daily-close-admitted", nowSec: admittedAt });
     const historySql = "SELECT * FROM redemption_backstop_history ORDER BY stablecoin_id";
     const priorHistory = sqlite.prepare(historySql).all();
 
@@ -588,13 +588,13 @@ describe("loadRedemptionBackstopSnapshot", () => {
       }
     } });
 
-    await expect(upsertRedemptionBackstopSnapshots(
+    await expect(upsertSnapshots(
       writer, records.map((record) => ({ ...record, score: 99, updatedAt: rejectedAt })),
       { runId: "daily-close-rejected", nowSec: rejectedAt },
     )).rejects.toThrow("completion write unavailable");
     expect(sqlite.prepare(historySql).all()).toEqual(priorHistory);
     expect(completedDuringHistory).toBe(false);
-    expect((await loadRedemptionBackstopSnapshot(db)).runId).toBe("daily-close-admitted");
+    expect((await loadSnapshot(db)).runId).toBe("daily-close-admitted");
 
     const manifest = sqlite.prepare("SELECT status, metadata_json FROM redemption_backstop_runs WHERE run_id = ?")
       .get("daily-close-rejected") as { status: string; metadata_json: string };
@@ -610,7 +610,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
 
   it.each(["failed", "completed"])("keeps history when the manifest is already %s at publication", async (status) => {
     const { sqlite, db } = openSqliteFixture();
-    await upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord()], { runId: "prior" });
+    await upsertSnapshots(db, [writeRecord()], { runId: "prior" });
     const historySql = "SELECT * FROM redemption_backstop_history";
     const priorHistory = sqlite.prepare(historySql).all();
     const writer = createSqliteD1(sqlite, { onRun(sql) {
@@ -618,7 +618,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
         sqlite.prepare("UPDATE redemption_backstop_runs SET status = ? WHERE run_id = 'superseded'").run(status);
       }
     } });
-    await expect(upsertRedemptionBackstopSnapshots(writer, [makeRedemptionWriteRecord({ score: 99 })], { runId: "superseded" }))
+    await expect(upsertSnapshots(writer, [writeRecord({ score: 99 })], { runId: "superseded" }))
       .rejects.toThrow("Failed to mark redemption backstop run superseded completed");
     expect(sqlite.prepare(historySql).all()).toEqual(priorHistory);
     expect(sqlite.prepare("SELECT status FROM redemption_backstop_runs WHERE run_id = 'superseded'").get()).toEqual({ status });
@@ -627,10 +627,10 @@ describe("loadRedemptionBackstopSnapshot", () => {
   it("marks a started run as failed when immutable run rows are incomplete", async () => {
     const db = mockRedemptionD1([immutableRowCount()]);
     const records = [
-      makeRedemptionWriteRecord({ stablecoinId: "eurc-circle" }),
-      makeRedemptionWriteRecord({ stablecoinId: "usdc-circle" }),
+      writeRecord({ stablecoinId: "eurc-circle" }),
+      writeRecord({ stablecoinId: "usdc-circle" }),
     ];
-    await expect(upsertRedemptionBackstopSnapshots(db, records, { runId: "run-partial", expectedCount: 2 }))
+    await expect(upsertSnapshots(db, records, { runId: "run-partial", expectedCount: 2 }))
       .rejects.toThrow("wrote 1/2 immutable rows");
     expect(findWriteMetadata(db.getHistory(), "run-partial", "failed")).toMatchObject({
       snapshotRunId: "run-partial", attemptedCount: 2, writeStatus: "failed", writePhase: "run-rows",
@@ -686,7 +686,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
       { match: "DELETE FROM redemption_backstop_runs", rows: [], runMeta: { changes: 0 } },
       { match: "DELETE FROM redemption_backstop_run_rows", rows: [], throwError: new Error("retention unavailable") },
     ]);
-    const result = await upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord()], {
+    const result = await upsertSnapshots(db, [writeRecord()], {
       runId: "run-retention-warning", expectedCount: 1, retentionSec: 1_000, nowSec: 10_000,
     });
     expect(result).toMatchObject({
@@ -742,7 +742,7 @@ describe("loadRedemptionBackstopLiveSignalRows", () => {
       const observedAt = transition - 60;
       const runId = `phase:${transition}`;
       vi.setSystemTime(observedAt * 1000);
-      await upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord({
+      await upsertSnapshots(db, [writeRecord({
         stablecoinId: id, updatedAt: observedAt, score: delayed ? 85 : 86,
         routeStatus: "open", routeStatusSource: "onchain", sourceTimestamp: observedAt, freshnessKind: "same-run-onchain",
         capacityKind: delayed ? "documented-bound" : "live-direct-bounded", settlementDelaySec: delayed ? 60 : 0,
@@ -773,7 +773,7 @@ describe("loadRedemptionBackstopLiveSignalRows", () => {
   it("serves narrow live-signal rows from the latest valid completed run", async () => {
     const rows = await withStrictD1([
       completedRunsQuery([completedRunRow()]),
-      runRowsQuery("run-live", [makeRealisticRedemptionRow({ immediate_capacity_ratio: 0.42 })]),
+      runRowsQuery("run-live", [redemptionRow({ immediate_capacity_ratio: 0.42 })]),
     ], (db) => loadRedemptionBackstopLiveSignalRows(db, ["eurc-circle"]));
     expect(rows).toEqual([{ stablecoin_id: "eurc-circle", immediate_capacity_ratio: 0.42, route_family: "offchain-issuer", updated_at: 1_700_000_000 }]);
   });
@@ -785,7 +785,7 @@ describe("loadRedemptionBackstopLiveSignalRows", () => {
         completedRunRow({ run_id: "run-missing-max", completed_at: 1_700_000_020, max_updated_at: null }),
         completedRunRow({ run_id: "run-valid", completed_at: 1_700_000_010 }),
       ]),
-      runRowsQuery("run-valid", [makeRealisticRedemptionRow()]),
+      runRowsQuery("run-valid", [redemptionRow()]),
     ], (db) => loadRedemptionBackstopLiveSignalRows(db, ["eurc-circle"]));
     expect(rows).toHaveLength(1);
     expect(rows[0]?.stablecoin_id).toBe("eurc-circle");
@@ -797,8 +797,8 @@ describe("loadRedemptionBackstopLiveSignalRows", () => {
         completedRunRow({ run_id: "run-partial", completed_at: 1_700_000_020, expected_count: 2, written_count: 2 }),
         completedRunRow({ run_id: "run-valid", completed_at: 1_700_000_010 }),
       ]),
-      runRowsQuery("run-partial", [makeRealisticRedemptionRow({ immediate_capacity_ratio: 0.1 })]),
-      runRowsQuery("run-valid", [makeRealisticRedemptionRow({ immediate_capacity_ratio: 0.42, updated_at: 1_699_999_990 })]),
+      runRowsQuery("run-partial", [redemptionRow({ immediate_capacity_ratio: 0.1 })]),
+      runRowsQuery("run-valid", [redemptionRow({ immediate_capacity_ratio: 0.42, updated_at: 1_699_999_990 })]),
     ], (db) => loadRedemptionBackstopLiveSignalRows(db, ["eurc-circle"]));
     expect(rows).toEqual([expect.objectContaining({ stablecoin_id: "eurc-circle", immediate_capacity_ratio: 0.42 })]);
   });
@@ -854,12 +854,12 @@ describe("redemption backstop P3 guards", () => {
 
   it("rejects mismatched expectedCount before overwriting accepted daily history", async () => {
     const { db, sqlite } = openSqliteFixture();
-    await upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord({ stablecoinId: "eurc-circle", score: 85 })], {
+    await upsertSnapshots(db, [writeRecord({ stablecoinId: "eurc-circle", score: 85 })], {
       runId: "run-complete",
       expectedCount: 1,
     });
     await expect(
-      upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord({ stablecoinId: "eurc-circle", score: 44 })], {
+      upsertSnapshots(db, [writeRecord({ stablecoinId: "eurc-circle", score: 44 })], {
         runId: "run-short",
         expectedCount: 2,
       }),

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { resolveCapacitySemantics } from "../redemption-backstop-confidence";
 import {
-  getRedemptionBackstopConfig,
+  getRedemptionBackstopConfig as getBackstop,
   resolveReviewedRedemptionSettlement,
-  resolveV9RedemptionRouteCostBpsAtNotional,
+  resolveV9RedemptionRouteCostBpsAtNotional as resolveRouteCostBps,
 } from "../redemption-backstops";
 import {
   resolveDefaultHolderEligibility,
-  resolveRedemptionCostBpsAtNotional,
+  resolveRedemptionCostBpsAtNotional as resolveCostBps,
   cloneRedemptionBackstopConfig,
   resolveV9RedemptionRouteCostBpsAtNotional as resolveConfiguredRouteCostBpsAtNotional,
 } from "../redemption-backstop-configs/shared";
@@ -18,19 +18,19 @@ import { RedemptionBackstopConfigSchema } from "../redemption-backstop-configs/s
 import { resolveReviewedRedemptionSettlementDelay } from "../redemption-backstop-configs/settlement";
 import { COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS as familyConfigs } from "../redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit";
 
-const cfg = (id: string) => getRedemptionBackstopConfig(id)!;
+const cfg = (id: string) => getBackstop(id)!;
 type C = ReturnType<typeof cfg>;
-const cost1m = (c: C) => resolveV9RedemptionRouteCostBpsAtNotional(c, 1_000_000);
+const cost1m = (c: C) => resolveRouteCostBps(c, 1_000_000);
 const parse = (c: unknown) => RedemptionBackstopConfigSchema.safeParse(c);
 const parseOk = (c: C) => { const r = parse(c); expect(r.success, JSON.stringify(r.error?.issues)).toBe(true); };
 const noSla = (c: C) => expect(c.v9RouteReviewTerms?.settlementDelaySec).toBeUndefined();
 const unq = (c: C) => expect(c.capacityModel).toEqual({ kind: "unquantified" });
 const noTerms = (c: C) => { noSla(c); expect(c.v9RouteReviewTerms?.businessDayTerms).toBeUndefined(); };
-const costs = (c: C) => [1_000, 1_000_000, 25_000_000].map((n) => resolveV9RedemptionRouteCostBpsAtNotional(c, n));
+const costs = (c: C) => [1_000, 1_000_000, 25_000_000].map((n) => resolveRouteCostBps(c, n));
 
 describe("getRedemptionBackstopConfig", () => {
   it.each(["dllr-sovryn", "xusd-babelfish"])("keeps %s conversions suspended", (id) => {
-    expect(getRedemptionBackstopConfig(id)).toMatchObject({
+    expect(getBackstop(id)).toMatchObject({
       routeStatus: "suspended",
       routeSuspension: { routeId: `redemption:${id}:basket-redeem`, reviewedAt: "2026-11-12" },
     });
@@ -38,7 +38,7 @@ describe("getRedemptionBackstopConfig", () => {
 
   it("keeps Solomon's composite path unconfigured with its sourced disposition", () => {
     const id = "usdv-solomon-v2";
-    expect(getRedemptionBackstopConfig(id)).toBeNull();
+    expect(getBackstop(id)).toBeNull();
     const review = REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS.filter((row) => row.id === id);
     expect(review).toHaveLength(1);
     expect(review[0]).toMatchObject({ disposition: "defer", reasonCode: "issuer-terms-missing", reviewedDate: "2026-10-11" });
@@ -49,7 +49,7 @@ describe("getRedemptionBackstopConfig", () => {
   });
 
   it("tracks Initia's USDC.inj output with capacity unquantified", () => {
-    expect(getRedemptionBackstopConfig("iusd-initia")).toMatchObject({
+    expect(getBackstop("iusd-initia")).toMatchObject({
       outputAssets: ["usdc-circle"],
       v9RouteReviewTerms: { scoringDisposition: "bounded-terms-gap", missingScoringFields: ["capacity"] },
     });
@@ -61,7 +61,7 @@ describe("getRedemptionBackstopConfig", () => {
     ["usdm-moneta", "manual", "verified-customer"],
     ["usdrf-realfi", "manual", "whitelisted-primary"],
   ] as const)("keeps %s documentary access separate from executable capacity and complete costs", (id, access, eligibility) => {
-    const config = getRedemptionBackstopConfig(id)!;
+    const config = getBackstop(id)!;
     expect(config.accessModel).toBe(access);
     expect(config.holderEligibility).toBe(eligibility);
     expect(config.capacityModel).toEqual({ kind: "unquantified" });
@@ -72,7 +72,7 @@ describe("getRedemptionBackstopConfig", () => {
   });
 
   it("records BRZ's zero issuer fee and withholds capacity, settlement and all-in cost", () => {
-    const config = getRedemptionBackstopConfig("brz-transfero")!;
+    const config = getBackstop("brz-transfero")!;
     expect(config.capacityModel).toEqual({ kind: "unquantified" });
     expect(config.costModel).toMatchObject({ feeBps: 0 });
     expect(config.v9RouteReviewTerms).toMatchObject({
@@ -80,7 +80,7 @@ describe("getRedemptionBackstopConfig", () => {
       missingScoringFields: ["capacity", "settlement", "cost"],
       reviewedAt: "2026-12-23",
     });
-    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBe(0);
+    expect(resolveRouteCostBps(config, 1_000_000)).toBe(0);
   });
 
   it.each([
@@ -109,21 +109,21 @@ describe("getRedemptionBackstopConfig", () => {
   it.each(["kau-kinesis", "kag-kinesis"])(
     "prices %s's published 0.45%% + $100 schedule as an additive flat at every cost-scenario notional",
     (stablecoinId) => {
-      const config = getRedemptionBackstopConfig(stablecoinId)!;
+      const config = getBackstop(stablecoinId)!;
       // $1,000: $4.50 + $100 = 1,045 bps; $10,000: $45 + $100 = 145 bps;
       // $1,000,000: $4,500 + $100 = 46 bps.
-      expect(resolveRedemptionCostBpsAtNotional(config.costModel, 1_000)).toBeCloseTo(1_045, 6);
-      expect(resolveRedemptionCostBpsAtNotional(config.costModel, 10_000)).toBeCloseTo(145, 6);
-      expect(resolveRedemptionCostBpsAtNotional(config.costModel, 1_000_000)).toBeCloseTo(46, 6);
+      expect(resolveCostBps(config.costModel, 1_000)).toBeCloseTo(1_045, 6);
+      expect(resolveCostBps(config.costModel, 10_000)).toBeCloseTo(145, 6);
+      expect(resolveCostBps(config.costModel, 1_000_000)).toBeCloseTo(46, 6);
     },
   );
 
   it("keeps the explicitly unmodeled frax-frax route absent", () => {
-    expect(getRedemptionBackstopConfig("frax-frax")).toBeNull();
+    expect(getBackstop("frax-frax")).toBeNull();
   });
 
   it("declares River satUSD's complete 11-chain on-chain collateral output set", () => {
-    const config = getRedemptionBackstopConfig("satusd-river")!;
+    const config = getBackstop("satusd-river")!;
     expect(config.outputAssetType).toBe("mixed-collateral");
     expect(config.unresolvedOutputDisposition).toBeUndefined();
     expect(config.outputAssets).toHaveLength(22);
@@ -140,7 +140,7 @@ describe("getRedemptionBackstopConfig", () => {
   });
 
   it("keeps Lido earnUSD queue terms without invented capacity, settlement or fee bounds", () => {
-    const config = getRedemptionBackstopConfig("earnusd-lido");
+    const config = getBackstop("earnusd-lido");
     expect(config?.outputAssets).toEqual(["usdc-circle"]);
     expect(resolveCapacitySemantics(config!.capacityModel)).toBe("eventual-only");
     expect(config?.settlementModel).toBe("queued");
@@ -157,7 +157,7 @@ describe("getRedemptionBackstopConfig", () => {
   ])(
     "keeps $id queue capacity and completion unproven while preserving reviewed protocol fees",
     ({ id, missingScoringFields, protocolFeeBps }) => {
-      const config = getRedemptionBackstopConfig(id)!;
+      const config = getBackstop(id)!;
       expect(resolveCapacitySemantics(config.capacityModel)).toBe("eventual-only");
       expect(config.capacityModel).not.toHaveProperty("fallbackRatio");
       expect(config.capacityModel).not.toHaveProperty("ratio");
@@ -176,7 +176,7 @@ describe("getRedemptionBackstopConfig", () => {
   );
 
   it("does not turn migrated USDat backing into USDC redemption capacity or a cost bound", () => {
-    const config = getRedemptionBackstopConfig("usdat-saturn")!;
+    const config = getBackstop("usdat-saturn")!;
     expect(resolveCapacitySemantics(config.capacityModel)).toBe("eventual-only");
     expect(config.outputAssets).toEqual(["usdc-circle"]);
     expect(config.accessModel).toBe("permissionless-onchain");
@@ -184,7 +184,7 @@ describe("getRedemptionBackstopConfig", () => {
     expect(config.capacityModel).not.toHaveProperty("ratio");
     expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
     noSla(config);
-    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBeNull();
+    expect(resolveRouteCostBps(config, 1_000_000)).toBeNull();
   });
 
   it.each([
@@ -192,7 +192,7 @@ describe("getRedemptionBackstopConfig", () => {
   ] as const)(
     "keeps %s all-in costs and conditional queue terms unbounded at every tested notional",
     (id, gaps) => {
-      const config = getRedemptionBackstopConfig(id)!;
+      const config = getBackstop(id)!;
       expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(gaps);
       expect(config.settlementModel).toBe("queued");
       noSla(config);
@@ -201,28 +201,28 @@ describe("getRedemptionBackstopConfig", () => {
   );
 
   it("does not promote Maple FAQ timing into a guaranteed completion bound", () => {
-    const config = getRedemptionBackstopConfig("syrupusdc-maple")!;
+    const config = getBackstop("syrupusdc-maple")!;
     expect(config.settlementModel).toBe("queued");
     noTerms(config);
-    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBe(0);
+    expect(resolveRouteCostBps(config, 1_000_000)).toBe(0);
   });
 
   it("does not expose a cash redemption route for non-refundable JPYC Prepaid v1", () => {
-    expect(getRedemptionBackstopConfig("jpyc-jpyc-v1")).toBeNull();
+    expect(getBackstop("jpyc-jpyc-v1")).toBeNull();
   });
 
   it("retires JuiceDollar's operational route without treating shutdown as a live suspended channel", () => {
-    expect(getRedemptionBackstopConfig("jusd-juicedollar")).toBeNull();
+    expect(getBackstop("jusd-juicedollar")).toBeNull();
   });
 
   it("leaves eEARN withdrawal costs unavailable until an admitted validator quote arrives", () => {
-    const config = getRedemptionBackstopConfig("eearn-ember")!;
+    const config = getBackstop("eearn-ember")!;
     expect(config.v9RouteReviewTerms?.settlementModel).toBe("queued");
     noSla(config);
     for (const notional of [1_000, 1_000_000, 25_000_000]) {
-      expect(resolveV9RedemptionRouteCostBpsAtNotional(config, notional)).toBeNull();
-      expect(resolveV9RedemptionRouteCostBpsAtNotional(config, notional, 5)).toBe(5);
-      expect(resolveV9RedemptionRouteCostBpsAtNotional(config, notional, 0)).toBe(0);
+      expect(resolveRouteCostBps(config, notional)).toBeNull();
+      expect(resolveRouteCostBps(config, notional, 5)).toBe(5);
+      expect(resolveRouteCostBps(config, notional, 0)).toBe(0);
     }
   });
 
@@ -230,7 +230,7 @@ describe("getRedemptionBackstopConfig", () => {
     ["apxusd-apyx", "usdc-circle"],
     ["usx-solstice", "usdc-circle"],
   ])("does not invent a %s cost ceiling from payout identity or processing terms", (id, output) => {
-    const config = getRedemptionBackstopConfig(id)!;
+    const config = getBackstop(id)!;
     expect(config.outputAssets).toEqual([output]);
     expect(costs(config)).toEqual([null, null, null]);
     noSla(config);
@@ -245,7 +245,7 @@ describe("getRedemptionBackstopConfig", () => {
     ["susd1plus-lorenzo", "eventual-only"],
     ["witry-brix", "eventual-only"],
   ] as const)("resolves %s capacity as %s", (id, expected) => {
-    const config = getRedemptionBackstopConfig(id);
+    const config = getBackstop(id);
     expect(config).not.toBeNull();
     expect(resolveCapacitySemantics(config!.capacityModel)).toBe(expected);
   });
@@ -254,7 +254,7 @@ describe("getRedemptionBackstopConfig", () => {
 describe("reviewed queue-redeem capacity models", () => {
   it("does not publish USDCx's collateral-only escrow read as live-direct capacity", () => {
     const stablecoinId = "usdcx-movement";
-    const config = getRedemptionBackstopConfig(stablecoinId)!;
+    const config = getBackstop(stablecoinId)!;
     const meta = TRACKED_META_BY_ID.get(stablecoinId)!;
     const adapter = meta.liveReservesConfig
       ? getLiveReserveAdapterDefinition(meta.liveReservesConfig.adapter)
@@ -394,11 +394,11 @@ function expectReviewDateWithinBudget(reviewedAt: string | undefined, id: string
 
 describe("reviewed Spiko and major-issuer route boundaries", () => {
   it("does not expose an operational route for account-only BFUSD", () => {
-    expect(getRedemptionBackstopConfig("bfusd-binance")).toBeNull();
+    expect(getBackstop("bfusd-binance")).toBeNull();
   });
 
   it.each(spikoIds)("keeps %s eventual-only rather than promoting NAV or account eligibility to liquidity", (id) => {
-    const config = getRedemptionBackstopConfig(id)!;
+    const config = getBackstop(id)!;
     expect(config.capacityModel).toEqual({ kind: "supply-full", confidence: "documented-bound" });
     expect(resolveCapacitySemantics(config.capacityModel)).toBe("eventual-only");
     expect(config.outputAssetType).toBe("nav");
@@ -408,8 +408,8 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
 
   it.each(["eutbl-spiko", "ustbl-spiko"])(
     "retains %s zero fund exit fees but explicitly withholds completed settlement", (id) => {
-      const config = getRedemptionBackstopConfig(id)!;
-      expect(resolveRedemptionCostBpsAtNotional(config.costModel, 100_000)).toBe(0);
+      const config = getBackstop(id)!;
+      expect(resolveCostBps(config.costModel, 100_000)).toBe(0);
       expect(config.v9RouteReviewTerms).toMatchObject({
         settlementModel: "days", scoringDisposition: "bounded-terms-gap",
         missingScoringFields: ["settlement"],
@@ -422,8 +422,8 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
 
   it.each(["rlusd-ripple", "tusd-trueusd", "usdgo-osl", "ylds-figure"])(
     "retains %s issuer-only zero fee without a completion scalar", (id) => {
-      const config = getRedemptionBackstopConfig(id)!;
-      expect(resolveRedemptionCostBpsAtNotional(config.costModel, 100_000)).toBe(0);
+      const config = getBackstop(id)!;
+      expect(resolveCostBps(config.costModel, 100_000)).toBe(0);
       expect(config.costModel).toMatchObject({ kind: "fee-bps", feeBps: 0, confidence: "fixed" });
       expect(resolveReviewedRedemptionSettlementDelay(config.v9RouteReviewTerms, clock)).toBeUndefined();
     },
@@ -431,7 +431,7 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
 
   it.each(["tusd-trueusd", "sofid-sofi"])(
     "keeps %s completed-payout and all-in cost gaps independently of issuer fee", (id) => {
-      const config = getRedemptionBackstopConfig(id)!;
+      const config = getBackstop(id)!;
       expect(config.settlementModel).toBe("days");
       expect(config.v9RouteReviewTerms).toMatchObject({
         scoringDisposition: "bounded-terms-gap",
@@ -443,15 +443,15 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
   );
 
   it.each(["sofid-sofi"])("does not turn %s fee authority or an omitted schedule into numeric fee zero", (id) => {
-    const config = getRedemptionBackstopConfig(id)!;
-    expect(resolveRedemptionCostBpsAtNotional(config.costModel, 100_000)).toBeNull();
+    const config = getBackstop(id)!;
+    expect(resolveCostBps(config.costModel, 100_000)).toBeNull();
     expect(config.costModel).not.toHaveProperty("feeBps");
     expect(config.costModel).not.toHaveProperty("feeBpsMax");
   });
 
   it("carries USAT's published 10 bps fee while its completed payout stays unbounded", () => {
-    const config = getRedemptionBackstopConfig("usat-tether")!;
-    expect(resolveRedemptionCostBpsAtNotional(config.costModel, 100_000)).toBe(10);
+    const config = getBackstop("usat-tether")!;
+    expect(resolveCostBps(config.costModel, 100_000)).toBe(10);
     expect(config.v9RouteReviewTerms).toMatchObject({ scoringDisposition: "bounded-terms-gap", missingScoringFields: ["settlement"] });
     const reviewedAtSec = Date.parse(`${config.v9RouteReviewTerms!.reviewedAt}T00:00:00Z`) / 1000;
     const admittedClock = Date.parse("2026-12-25T12:00:00Z") / 1000;
@@ -461,7 +461,7 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
   });
 
   it.each(["usdc-circle", "eurc-circle"])("retains %s conservative 5 bps tier ceiling without assuming an allowance or credit", (id) => {
-    const config = getRedemptionBackstopConfig(id)!;
+    const config = getBackstop(id)!;
     expect(config.v9RouteCostTerms).toEqual({ feeBpsMax: 5 });
     expect(resolveConfiguredRouteCostBpsAtNotional(config, 100_000)).toBe(5);
     expect(config.costModel.kind).not.toBe("fee-bps");
@@ -489,7 +489,7 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
 
 describe("tokenized issuer route evidence boundaries", () => {
   it("does not infer kgst-kyrgyz-som capacity from backing or outstanding supply", () => {
-    const config = getRedemptionBackstopConfig("kgst-kyrgyz-som")!;
+    const config = getBackstop("kgst-kyrgyz-som")!;
     expect(config.capacityModel).toEqual({ kind: "unquantified" });
     expect(config.holderEligibility).toBe("unknown");
     expect(config.settlementModel).toBe("days");
@@ -497,12 +497,12 @@ describe("tokenized issuer route evidence boundaries", () => {
     noTerms(config);
     expect(config.routeStatus).toBe("unknown");
     for (const id of ["wbrl-ripio", "wclp-ripio", "wcop-ripio", "wmxn-ripio", "wpen-ripio"]) {
-      expect(getRedemptionBackstopConfig(id), id).toBeNull();
+      expect(getBackstop(id), id).toBeNull();
     }
   });
 
   it("keeps USYC eventual-only without a holder-scoped executable measurement", () => {
-    const config = getRedemptionBackstopConfig("usyc-hashnote")!;
+    const config = getBackstop("usyc-hashnote")!;
     expect(config.capacityModel.kind).toBe("supply-full");
     expect(resolveCapacitySemantics(config.capacityModel)).toBe("eventual-only");
     expect(config.outputAssets).toEqual(["usdc-circle"]);
@@ -512,10 +512,10 @@ describe("tokenized issuer route evidence boundaries", () => {
   });
 
   it("does not convert EURCV acknowledgement or conditional month-end into payout duration", () => {
-    const config = getRedemptionBackstopConfig("eurcv-societe-generale-forge")!;
+    const config = getBackstop("eurcv-societe-generale-forge")!;
     expect(config.settlementModel).toBe("days");
     expect(config.costModel.confidence).toBe("undisclosed-reviewed");
     noTerms(config);
-    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBeNull();
+    expect(resolveRouteCostBps(config, 1_000_000)).toBeNull();
   });
 });

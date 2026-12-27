@@ -5,7 +5,7 @@ import { makeMintBurnConfig } from "../../test-helpers/__shared/mint-burn-config
 import type { DatabaseSync } from "node:sqlite";
 import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
-import { conservationOnlyEventDefsFor, fetchConservationBoundaries,
+import { conservationOnlyEventDefsFor, fetchConservationBoundaries as fetchBoundaries,
   getMintBurnConservationEligibility, needsMintBurnConservationBoundaries } from "../../lib/mint-burn-conservation";
 import { upsertMintBurnSyncState } from "../../lib/mint-burn-pipeline/sync-state";
 import {
@@ -43,7 +43,7 @@ vi.mock("../../lib/evm-logs", () => ({
   createBudget: vi.fn((limit = 200) => ({ count: 0, limit })),
 }));
 
-import { runMintBurnConfigPhase } from "../mint-burn/run-configs";
+import { runMintBurnConfigPhase as runPhase } from "../mint-burn/run-configs";
 import { mintBurnScanRequestFloor, syncMintBurnConfigWithRetries as syncMintBurnConfig } from "../mint-burn/scan-with-retry";
 
 const NOW_SEC = 1_750_000_000;
@@ -187,7 +187,7 @@ function makeChainContext() {
 function makePhaseInput(opts: {
   db: D1Database;
   configs: MintBurnContractConfig[];
-}): Parameters<typeof runMintBurnConfigPhase>[0] {
+}): Parameters<typeof runPhase>[0] {
   return {
     db: opts.db,
     configs: opts.configs,
@@ -212,7 +212,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(NOW_SEC * 1000));
     vi.mocked(syncMintBurnConfig).mockReset();
-    vi.mocked(fetchConservationBoundaries).mockReset().mockResolvedValue(new Map());
+    vi.mocked(fetchBoundaries).mockReset().mockResolvedValue(new Map());
     vi.mocked(upsertMintBurnSyncState).mockClear();
   });
 
@@ -232,7 +232,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     vi.mocked(syncMintBurnConfig).mockResolvedValue(scanOutcome({ summary: makeSummary({ advanceReason: scenario.advanceReason }), apiErrors: scenario.apiErrors, rpcEvidenceIncomplete: scenario.rpcEvidenceIncomplete }));
     const onScopeComplete = vi.fn();
     await withRpcRequestObserver({ beforeRequest: () => true, onOutcome: vi.fn(), onScopeComplete }, () =>
-      runMintBurnConfigPhase({ ...makePhaseInput({ db, configs: [config] }),
+      runPhase({ ...makePhaseInput({ db, configs: [config] }),
         pendingAdmissionKeys: scenario.pending ? new Set([key]) : new Set() }));
     expect(onScopeComplete).toHaveBeenCalledExactlyOnceWith({ kind: "config", key, affectsRun: !scenario.pending }, scenario.failed);
   });
@@ -254,7 +254,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
         budget: { count: 14, limit: 200 },
         extendedConfigBudgetLimit: 25,
       };
-      const result = await runMintBurnConfigPhase(input);
+      const result = await runPhase(input);
       expect(result.contractsProcessed).toBeGreaterThanOrEqual(65);
       expect(input.budget.count).toBeLessThanOrEqual(190);
       for (const summary of result.configBreakdown) {
@@ -276,7 +276,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     const sorted = [0xa, 0xb, 0xc].slice(0, n).map(make);
     vi.mocked(syncMintBurnConfig).mockImplementation(async (scan) => scanOutcome({ summary: {
       ...createMintBurnConfigSummary(scan.config, scan.key, scan.tier, { attempted: true }), requestBudgetUsed: 2 } }));
-    const result = await runMintBurnConfigPhase({ ...makePhaseInput({ db, configs: [...roster, ...[...sorted].reverse()] }),
+    const result = await runPhase({ ...makePhaseInput({ db, configs: [...roster, ...[...sorted].reverse()] }),
       lane: "extended", runTimestamp: NOW_SEC + dt,
       pendingAdmissionKeys: new Set(sorted.map((config) => `ethereum-${config.contractAddress}`)) });
     const rotated = [...sorted.slice(turn), ...sorted.slice(0, turn)];
@@ -304,7 +304,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
           fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: NOW_SEC - 60,
           toTimestamp: NOW_SEC, finalizedBlock: scan.chainHead, acceptedAt: NOW_SEC } });
     });
-    const result = await runMintBurnConfigPhase(args);
+    const result = await runPhase(args);
     expect(args.pendingCursorUpdates.size).toBeGreaterThan(50);
     expect(args.pendingCursorUpdates.size).toBe(result.contractsProcessed);
     expect(result.configBreakdown.some((summary) => summary.advanceReason === "scan-coverage-unproven")).toBe(false);
@@ -318,7 +318,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     const config = makeConfig({ ...template, tier: "extended" });
     const args = { ...makePhaseInput({ db, configs: [config] }), lane: "extended" as const,
       budget: { limit: 160, count: 147 } };
-    const result = await runMintBurnConfigPhase(args);
+    const result = await runPhase(args);
     expect(syncMintBurnConfig).not.toHaveBeenCalled();
     expect(args.budget.count).toBe(147);
     expect(result.configBreakdown[0]?.skippedReason).toBe("extended-deferred-under-pressure");
@@ -338,7 +338,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
       lastBlocksAfterRun: new Map([[key, 0]]) };
     expect(mintBurnScanRequestFloor({ config, fromBlock: 1, scanTo: 50_000, ...context })).toBe(37);
     const boundary = { status: "unavailable" as const, reason: "audit-rpc-unavailable" as const };
-    vi.mocked(fetchConservationBoundaries).mockResolvedValue(new Map([[key, boundary]]));
+    vi.mocked(fetchBoundaries).mockResolvedValue(new Map([[key, boundary]]));
     vi.mocked(syncMintBurnConfig).mockImplementation(async (scan) => {
       const floor = mintBurnScanRequestFloor(scan);
       expect(floor).toBe(23);
@@ -350,14 +350,14 @@ describe("runMintBurnConfigPhase deferral integration", () => {
           fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: NOW_SEC - 60,
           toTimestamp: NOW_SEC, finalizedBlock: scan.chainHead, acceptedAt: NOW_SEC } });
     });
-    await runMintBurnConfigPhase(args);
+    await runPhase(args);
     expect(args.pendingCursorUpdates.get(key)).toBe(25_000);
     args.lastBlocksAfterRun.set(key, args.pendingCursorUpdates.get(key)!);
-    await runMintBurnConfigPhase(args);
+    await runPhase(args);
     expect(args.pendingCursorUpdates.get(key)).toBe(50_000);
     expect(vi.mocked(syncMintBurnConfig).mock.calls.map(([scan]) => [scan.fromBlock, scan.scanTo]))
       .toEqual([[1, 25_000], [25_001, 50_000]]);
-    expect(vi.mocked(fetchConservationBoundaries).mock.calls.map(([prepass]) =>
+    expect(vi.mocked(fetchBoundaries).mock.calls.map(([prepass]) =>
       prepass.requests.map((request) => [request.fromBlock, request.toBlock])))
       .toEqual([[[1, 25_000]], [[25_001, 50_000]]]);
   });
@@ -373,7 +373,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
         ],
       }), apiErrors: 6 }) satisfies SyncMintBurnConfigResult));
 
-    await runMintBurnConfigPhase(makePhaseInput({ db, configs: [config] }));
+    await runPhase(makePhaseInput({ db, configs: [config] }));
 
     expect(readDeferrals(sqlite)).toEqual([{
       config_key: "ethereum-0xaaaa",
@@ -390,7 +390,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     const { sqlite, db } = fixtures.open();
     seedDeferral(sqlite, "ethereum-0xaaaa", NOW_SEC + 600);
 
-    const result = await runMintBurnConfigPhase(makePhaseInput({ db, configs: [config] }));
+    const result = await runPhase(makePhaseInput({ db, configs: [config] }));
 
     expect(vi.mocked(syncMintBurnConfig)).not.toHaveBeenCalled();
     expect(result.contractsProcessed).toBe(0);
@@ -410,7 +410,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
         advancedTo: 22_049_988,
       }), newLastBlock: 22_049_988 }) satisfies SyncMintBurnConfigResult);
 
-    const result = await runMintBurnConfigPhase(makePhaseInput({ db, configs: [config] }));
+    const result = await runPhase(makePhaseInput({ db, configs: [config] }));
 
     expect(vi.mocked(syncMintBurnConfig)).toHaveBeenCalledTimes(1);
     expect(result.contractsProcessed).toBe(1);
@@ -429,7 +429,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
         ],
       }), apiErrors: 5 }) satisfies SyncMintBurnConfigResult);
 
-    await runMintBurnConfigPhase(makePhaseInput({ db, configs: [config] }));
+    await runPhase(makePhaseInput({ db, configs: [config] }));
 
     expect(readDeferrals(sqlite)).toEqual([]);
   });
@@ -446,7 +446,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     args.maxScanRange = 25;
     const controller = new AbortController();
     args.signal = controller.signal;
-    vi.mocked(fetchConservationBoundaries).mockImplementation(async ({ budget }) => {
+    vi.mocked(fetchBoundaries).mockImplementation(async ({ budget }) => {
       budget.count += 3;
       return new Map();
     });
@@ -460,17 +460,17 @@ describe("runMintBurnConfigPhase deferral integration", () => {
           fromBlock: input.fromBlock, toBlock: input.scanTo, fromTimestamp: NOW_SEC - 60,
           toTimestamp: NOW_SEC, finalizedBlock: input.chainHead, acceptedAt: NOW_SEC } });
     });
-    await expect(runMintBurnConfigPhase(args)).rejects.toThrow("stop during third scan");
+    await expect(runPhase(args)).rejects.toThrow("stop during third scan");
     const expected = [
       { key: keys[0], fromBlock: 111, toBlock: 135 },
       { key: keys[1], fromBlock: 101, toBlock: 125 },
       { key: keys[2], fromBlock: 151, toBlock: 160 },
     ];
-    expect(vi.mocked(fetchConservationBoundaries).mock.calls[0][0].requests.map(({ key, fromBlock, toBlock }) =>
+    expect(vi.mocked(fetchBoundaries).mock.calls[0][0].requests.map(({ key, fromBlock, toBlock }) =>
       ({ key, fromBlock, toBlock }))).toEqual(expected);
     expect(vi.mocked(syncMintBurnConfig).mock.calls.map(([input]) =>
       ({ key: input.key, fromBlock: input.fromBlock, toBlock: input.scanTo }))).toEqual(expected);
-    expect(vi.mocked(fetchConservationBoundaries).mock.calls[0][0].deadlineMs).toBe(NOW_SEC * 1000 + 45_000);
+    expect(vi.mocked(fetchBoundaries).mock.calls[0][0].deadlineMs).toBe(NOW_SEC * 1000 + 45_000);
     expect(upsertMintBurnSyncState).not.toHaveBeenCalled();
     expect(args.pendingCursorUpdates).toEqual(new Map([[keys[0], 135], [keys[1], 125]]));
     expect(args.lastBlocksAfterRun).toEqual(new Map([[keys[0], 110], [keys[2], 150]]));
@@ -487,8 +487,8 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     if (kind === "caught-up") args.chainContexts.get("ethereum")!.chainHead = 100;
     if (kind === "missing-chain") args.chainContexts.clear();
     vi.mocked(syncMintBurnConfig).mockResolvedValue(scanOutcome({ summary: makeSummary() }));
-    await runMintBurnConfigPhase(args);
-    expect(vi.mocked(fetchConservationBoundaries).mock.calls[0][0].requests).toEqual([]);
+    await runPhase(args);
+    expect(vi.mocked(fetchBoundaries).mock.calls[0][0].requests).toEqual([]);
     expect(syncMintBurnConfig).toHaveBeenCalledTimes(kind === "unsupported" ? 1 : 0);
   });
 
@@ -506,7 +506,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
       extendedConfigBudgetLimit: 25, pendingAdmissionKeys: pending ? new Set(keys) : new Set<string>() };
     args.chainContexts.get("ethereum")!.chainHead = 160;
     const boundary = { status: "unavailable" as const, reason: "audit-rpc-unavailable" as const };
-    vi.mocked(fetchConservationBoundaries).mockImplementation(async ({ requests, budget }) => {
+    vi.mocked(fetchBoundaries).mockImplementation(async ({ requests, budget }) => {
       if (requests.length) budget.count += 3;
       return new Map(requests.map(({ key }) => [key, boundary]));
     });
@@ -517,12 +517,12 @@ describe("runMintBurnConfigPhase deferral integration", () => {
           chainId: "ethereum", fromBlock: scan.fromBlock, toBlock: scan.scanTo,
           fromTimestamp: NOW_SEC - 60, toTimestamp: NOW_SEC, finalizedBlock: 160, acceptedAt: NOW_SEC } });
     });
-    await runMintBurnConfigPhase(args);
-    const boundaryRequests = vi.mocked(fetchConservationBoundaries).mock.calls.flatMap(([request]) => request.requests);
+    await runPhase(args);
+    const boundaryRequests = vi.mocked(fetchBoundaries).mock.calls.flatMap(([request]) => request.requests);
     expect(boundaryRequests.map(({ key, fromBlock, toBlock }) => ({ key, fromBlock, toBlock }))).toEqual(
       keys.map((key) => ({ key, fromBlock: 101, toBlock: 160 })),
     );
-    if (pending) expect(vi.mocked(fetchConservationBoundaries).mock.calls[0][0].requests).toEqual([]);
+    if (pending) expect(vi.mocked(fetchBoundaries).mock.calls[0][0].requests).toEqual([]);
     expect(args.budget.count).toBe(pending ? 10 : 7);
     expect(args.pendingCursorUpdates).toEqual(new Map(keys.map((key) => [key, 160])));
   });
@@ -533,7 +533,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
     const key = `ethereum-${config.contractAddress}`;
     const args = makePhaseInput({ db, configs: [config] });
     args.chainContexts.get("ethereum")!.chainHead = 200;
-    vi.mocked(fetchConservationBoundaries).mockImplementation(async () => {
+    vi.mocked(fetchBoundaries).mockImplementation(async () => {
       args.lastBlocksAfterRun.set(key, 150);
       return new Map();
     });
@@ -541,7 +541,7 @@ describe("runMintBurnConfigPhase deferral integration", () => {
       expect(input.conservationBoundary).toEqual({ status: "unavailable", reason: "incomplete-log-range" });
       return scanOutcome({ summary: makeSummary() });
     });
-    await runMintBurnConfigPhase(args);
+    await runPhase(args);
     expect(vi.mocked(syncMintBurnConfig).mock.calls[0][0].fromBlock).toBe(151);
   });
 });

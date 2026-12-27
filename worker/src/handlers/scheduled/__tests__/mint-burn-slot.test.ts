@@ -27,7 +27,7 @@ vi.mock("../../../lib/circuit-breaker", () => ({
     status === "error" ? "failure" : status == null || status === "ok" ? "success" : "neutral"),
 }));
 
-import { runHalfHourlyMintBurnCriticalSlot } from "../twenty-minute-mint-burn-critical";
+import { runHalfHourlyMintBurnCriticalSlot as runCriticalSlot } from "../twenty-minute-mint-burn-critical";
 import { runHalfHourlyMintBurnExtendedSlot } from "../twenty-minute-mint-burn-extended";
 
 const ALCHEMY_URL = "https://alchemy-r2.example.test";
@@ -83,7 +83,7 @@ describe("mint/burn slot lanes", () => {
   it.each(["ok", "degraded", "error"])("publishes both critical windows only for non-error primary status: %s", async (status) => {
     const rt = runtime();
     mocks.syncMintBurn.mockResolvedValue({ status });
-    const summary = await runHalfHourlyMintBurnCriticalSlot(rt);
+    const summary = await runCriticalSlot(rt);
 
     expect(mocks.syncMintBurn).toHaveBeenCalledWith(
       rt.db,
@@ -100,7 +100,7 @@ describe("mint/burn slot lanes", () => {
       new Response("{}", { headers: { "X-Data-Freshness": "fresh", Warning: warning } }));
     const rt = runtime();
 
-    const summary = await runHalfHourlyMintBurnCriticalSlot(rt);
+    const summary = await runCriticalSlot(rt);
     const result = await vi.mocked(rt.runLeasedCron).mock.results[0].value;
 
     expect(summary.jobs[0]).toMatchObject({ status: "ok", outcome: "ok" });
@@ -118,7 +118,7 @@ describe("mint/burn slot lanes", () => {
     async (freshness) => {
       mocks.refreshAggregateMintBurnFlowCache.mockImplementation(async () =>
         new Response("{}", { headers: freshness == null ? {} : { "X-Data-Freshness": freshness } }));
-      const summary = await runHalfHourlyMintBurnCriticalSlot(runtime());
+      const summary = await runCriticalSlot(runtime());
 
       expect(summary.jobs[0]).toMatchObject({
         status: "degraded", reason: "mint-burn-aggregate-freshness-unavailable",
@@ -132,7 +132,7 @@ describe("mint/burn slot lanes", () => {
       .mockResolvedValueOnce(new Response("{}", { headers: { "X-Data-Freshness": "fresh" } }));
     const rt = runtime();
 
-    const summary = await runHalfHourlyMintBurnCriticalSlot(rt);
+    const summary = await runCriticalSlot(rt);
     const result = await vi.mocked(rt.runLeasedCron).mock.results[0].value;
 
     expect(summary.jobs[0]).toMatchObject({
@@ -150,7 +150,7 @@ describe("mint/burn slot lanes", () => {
     mocks.refreshAggregateMintBurnFlowCache.mockImplementation(async () => {
       throw new Error("cache write failed");
     });
-    const summary = await runHalfHourlyMintBurnCriticalSlot(runtime());
+    const summary = await runCriticalSlot(runtime());
 
     expect(summary.jobs[0]).toMatchObject({ status: "degraded", reason: "finality-head-unavailable" });
   });
@@ -169,7 +169,7 @@ describe("mint/burn slot lanes", () => {
     expect(summary.jobs.map((job) => job.job)).toEqual(["sync-mint-burn-extended"]);
   });
 
-  it.each([runHalfHourlyMintBurnCriticalSlot, runHalfHourlyMintBurnExtendedSlot])(
+  it.each([runCriticalSlot, runHalfHourlyMintBurnExtendedSlot])(
     "keeps non-Alchemy failures separate through degraded-to-error escalation (%#)",
     async (runSlot) => {
       vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify({ id: 1, result: "0x7b" }), {
@@ -218,7 +218,7 @@ describe("mint/burn slot lanes", () => {
       await configRead(ALCHEMY_URL);
       return { status };
     });
-    await runHalfHourlyMintBurnCriticalSlot(rt);
+    await runCriticalSlot(rt);
     expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, decision);
   });
 
@@ -279,7 +279,7 @@ describe("mint/burn slot lanes", () => {
     vi.stubGlobal("fetch", fetchMock);
     const rt = withProviders(runtime());
     mocks.syncMintBurn.mockImplementationOnce(async () => { await run(); return { status: "error" }; });
-    await runHalfHourlyMintBurnCriticalSlot(rt);
+    await runCriticalSlot(rt);
     expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, decision);
   });
 
@@ -291,7 +291,7 @@ describe("mint/burn slot lanes", () => {
         (contexts) => contexts.get("0xtx")?.tx == null);
       return { status: "error" };
     });
-    await runHalfHourlyMintBurnCriticalSlot(rt);
+    await runCriticalSlot(rt);
     expectOneOutcome(rt, "failure");
   });
 
@@ -302,7 +302,7 @@ describe("mint/burn slot lanes", () => {
       await configRead(ALCHEMY_URL, true, false);
       return { status: "error" };
     });
-    await runHalfHourlyMintBurnCriticalSlot(rt);
+    await runCriticalSlot(rt);
     expectOneOutcome(rt, "neutral");
     vi.mocked(recordOutcomeDecision).mockClear();
     mocks.syncMintBurn.mockImplementationOnce(async () => {
@@ -311,7 +311,7 @@ describe("mint/burn slot lanes", () => {
         throw new Error("D1 write failed");
       }, () => true);
     });
-    await expect(runHalfHourlyMintBurnCriticalSlot(rt)).rejects.toThrow("D1 write failed");
+    await expect(runCriticalSlot(rt)).rejects.toThrow("D1 write failed");
     expect(recordOutcomeDecision).not.toHaveBeenCalled();
   });
 
@@ -322,7 +322,7 @@ describe("mint/burn slot lanes", () => {
       await withRpcRequestScope({ kind: "chain-head", key: "synthetic-chain", affectsRun: true }, () => rpcRead(ALCHEMY_URL), () => true);
       return { status: "error", metadata: JSON.stringify({ admittedFinalityUnavailableChains: admitted ? ["synthetic-chain"] : [] }) };
     });
-    await runHalfHourlyMintBurnCriticalSlot(rt);
+    await runCriticalSlot(rt);
     expect(recordOutcomeDecision).toHaveBeenCalledExactlyOnceWith(rt.db, CIRCUIT_SOURCE.ALCHEMY, admitted ? "failure" : "neutral");
   });
 
@@ -351,7 +351,7 @@ describe("mint/burn slot lanes", () => {
       else await expect(reader.getSolidHead()).rejects.toMatchObject({ reason: "tron-rpc-providers-unavailable" });
       return { status: healthyFallback ? "ok" : "error" };
     });
-    await runHalfHourlyMintBurnCriticalSlot(rt);
+    await runCriticalSlot(rt);
     expect(recordOutcomeDecision).not.toHaveBeenCalled();
     const result = await vi.mocked(rt.runLeasedCron).mock.results[0].value;
     expect(JSON.parse(result?.metadata ?? "{}").providerOutcomes).toEqual([
@@ -398,7 +398,7 @@ describe("mint/burn slot lanes", () => {
       }
       return { status: "error", metadata: JSON.stringify({ admittedFinalityUnavailableChains: operation === "head" ? ["tron"] : [] }) };
     });
-    await runHalfHourlyMintBurnCriticalSlot(rt);
+    await runCriticalSlot(rt);
     expectOneOutcome(rt, "neutral");
     const result = await vi.mocked(rt.runLeasedCron).mock.results[0].value;
     expect(JSON.parse(result?.metadata ?? "{}").providerOutcomes).toEqual(expect.arrayContaining([
@@ -457,7 +457,7 @@ describe("mint/burn slot lanes", () => {
       expect(await fetchEvmBlockNumber("ethereum", { chainRpcs: rt.chainRpcs, maxRetries: 0 })).toBe(123);
       return { status: "ok" };
     });
-    await runHalfHourlyMintBurnCriticalSlot(rt);
+    await runCriticalSlot(rt);
     expect(mocks.syncMintBurn).toHaveBeenCalledWith(rt.db, rt.env.ALCHEMY_API_KEY ?? null,
       expect.objectContaining({ disabledConfigIds: ["synthetic-disabled-coin"], disabledSymbols: ["SYNTH"] }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -474,10 +474,10 @@ describe("mint/burn slot lanes", () => {
   it("does not treat sidecar failures, missing requests or thrown local errors as provider failures", async () => {
     const rt = withProviders(runtime());
     mocks.refreshAggregateMintBurnFlowCache.mockRejectedValue(new Error("D1 unavailable"));
-    await runHalfHourlyMintBurnCriticalSlot(rt);
+    await runCriticalSlot(rt);
     expect(recordOutcomeDecision).not.toHaveBeenCalled();
     mocks.syncMintBurn.mockRejectedValueOnce(new Error("D1 write failed"));
-    await expect(runHalfHourlyMintBurnCriticalSlot(rt)).rejects.toThrow("D1 write failed");
+    await expect(runCriticalSlot(rt)).rejects.toThrow("D1 write failed");
     expect(recordOutcomeDecision).not.toHaveBeenCalled();
   });
 

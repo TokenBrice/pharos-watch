@@ -6,7 +6,7 @@ import { buildRegisteredDexExecutionTarget, hasRegisteredDexExecutionTargetOutpu
 import { makeDexExecutionTargetFactoryInput } from "../../../test-helpers/__shared/dex-execution-target";
 import { buildPoolExecutionCapability } from "../../dex-liquidity/process-pool-execution-capability";
 import { buildQuoterV2RegisteredExecutionTarget } from "../../dex-liquidity/execution-targets/quoter-v2";
-import { buildUniswapV4RegisteredExecutionTarget } from "../../dex-liquidity/execution-targets/uniswap-v4";
+import { buildUniswapV4RegisteredExecutionTarget as buildV4Target } from "../../dex-liquidity/execution-targets/uniswap-v4";
 import {
   buildUniswapV4ExecutionCandidateKey,
   buildUniV3ExecutionCandidateKey,
@@ -117,23 +117,23 @@ describe("registered concentrated execution-target factories", () => {
         input.context.uniswapV4ExecutionCandidates = new Map([[key, [v4Candidate()]]]);
       }
     }
-    const leaf = protocol === "uniswap-v3" ? buildQuoterV2RegisteredExecutionTarget : buildUniswapV4RegisteredExecutionTarget;
+    const leaf = protocol === "uniswap-v3" ? buildQuoterV2RegisteredExecutionTarget : buildV4Target;
     const expected = leaf(input);
     vi.mocked(buildQuoterV2RegisteredExecutionTarget).mockClear();
-    vi.mocked(buildUniswapV4RegisteredExecutionTarget).mockClear();
+    vi.mocked(buildV4Target).mockClear();
     const result = buildPoolExecutionCapability(input.context, input.identity, input.enrichment, input.stablecoinId);
     expect(result).toEqual(expected);
     expect(result.measuredExecutionTarget != null).toBe(resolved);
     expect(result.executionCapabilityGate?.reason).toBe(resolved ? undefined : "target-unresolved");
     expect(buildQuoterV2RegisteredExecutionTarget).toHaveBeenCalledTimes(1);
-    expect(buildUniswapV4RegisteredExecutionTarget).toHaveBeenCalledTimes(1);
+    expect(buildV4Target).toHaveBeenCalledTimes(1);
   });
 
   it("retains explicit undefined overwrites in closed dispatch", () => {
     vi.mocked(buildQuoterV2RegisteredExecutionTarget).mockReturnValueOnce({
       executionCapabilityGate: { family: "measured-execution", reason: "target-unresolved" },
     });
-    vi.mocked(buildUniswapV4RegisteredExecutionTarget).mockReturnValueOnce({ executionCapabilityGate: undefined });
+    vi.mocked(buildV4Target).mockReturnValueOnce({ executionCapabilityGate: undefined });
     const output = buildRegisteredDexExecutionTarget(factoryInput("uniswap-v4", V4_POOL));
     expect(output).toStrictEqual({ executionCapabilityGate: undefined });
     expect(hasRegisteredDexExecutionTargetOutput(output)).toBe(false);
@@ -160,17 +160,17 @@ describe("registered concentrated execution-target factories", () => {
         tokens: [{ address: TOKEN0, symbol: "USDC", decimals: 6 },
           { address: thusd, symbol: "thUSD", decimals: 6 }],
       }]]]);
-      expect(buildUniswapV4RegisteredExecutionTarget(input)?.measuredExecutionTarget)
+      expect(buildV4Target(input)?.measuredExecutionTarget)
         .toMatchObject({ poolId: `ethereum:${poolId}`, tokenIn: { trackedAssetId: "thusd-theo" } });
       input.identity.pool.underlyingTokens = [TOKEN0, TOKEN1];
-      expect(buildUniswapV4RegisteredExecutionTarget(input)?.executionCapabilityGate?.reason)
+      expect(buildV4Target(input)?.executionCapabilityGate?.reason)
         .toBe("target-unresolved");
       input.identity.pool.underlyingTokens = [TOKEN0, thusd];
       input.identity.pool.pool = V4_POOL;
-      expect(buildUniswapV4RegisteredExecutionTarget(input)?.executionCapabilityGate?.reason)
+      expect(buildV4Target(input)?.executionCapabilityGate?.reason)
         .toBe("target-unresolved");
       input.identity.pool.pool = "unresolved-uuid";
-      expect(buildUniswapV4RegisteredExecutionTarget(input)?.executionCapabilityGate?.reason)
+      expect(buildV4Target(input)?.executionCapabilityGate?.reason)
         .toBe("target-unresolved");
     },
   );
@@ -182,12 +182,12 @@ describe("registered concentrated execution-target factories", () => {
     input.context.uniswapV4ExecutionCandidates = new Map([
       [key, [{ ...candidate, tokens: [...candidate.tokens] }]],
     ]);
-    expect(buildUniswapV4RegisteredExecutionTarget(input)?.measuredExecutionTarget?.poolId)
+    expect(buildV4Target(input)?.measuredExecutionTarget?.poolId)
       .toBe(`ethereum:${V4_POOL}`);
     input.context.uniswapV4ExecutionCandidates = new Map([
       [key, [{ ...candidate, tvlUsd: 1_020_001, tokens: [...candidate.tokens] }]],
     ]);
-    expect(buildUniswapV4RegisteredExecutionTarget(input)?.executionCapabilityGate?.reason)
+    expect(buildV4Target(input)?.executionCapabilityGate?.reason)
       .toBe("target-unresolved");
     input.context.uniswapV4ExecutionCandidates = new Map([
       [key, [
@@ -196,7 +196,7 @@ describe("registered concentrated execution-target factories", () => {
           hookAddress: "0x0000000000000000000000000000000000000001", activeLiquidity: "0" },
       ]],
     ]);
-    expect(buildUniswapV4RegisteredExecutionTarget(input)?.executionCapabilityGate?.reason)
+    expect(buildV4Target(input)?.executionCapabilityGate?.reason)
       .toBe("target-unresolved");
   });
   it("joins an exact retained V3 pool when the token/fee key has siblings", () => {
@@ -253,10 +253,10 @@ describe("registered concentrated execution-target factories", () => {
       buildUniswapV4ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 5)!,
       [v4Candidate({ poolId, feePips: 5 })],
     ]]);
-    expect(buildUniswapV4RegisteredExecutionTarget(input)?.measuredExecutionTarget)
+    expect(buildV4Target(input)?.measuredExecutionTarget)
       .toMatchObject({ feePips: 5, poolId: `ethereum:${poolId}` });
     input.identity.pool.pool = "unresolved-uuid";
-    expect(buildUniswapV4RegisteredExecutionTarget(input)?.measuredExecutionTarget).toBeUndefined();
+    expect(buildV4Target(input)?.measuredExecutionTarget).toBeUndefined();
   });
 
   it("selects the exact hook-free V4 PoolKey and rejects a hooked identity", () => {
@@ -278,7 +278,7 @@ describe("registered concentrated execution-target factories", () => {
       v4Candidate(),
     ]] as const]);
 
-    expect(buildUniswapV4RegisteredExecutionTarget(input)).toMatchObject({
+    expect(buildV4Target(input)).toMatchObject({
       executionCapabilityGate: undefined,
       measuredExecutionTarget: {
         adapterProfileId: "uniswap-v4-hook-free-quoter-v1",
@@ -288,7 +288,7 @@ describe("registered concentrated execution-target factories", () => {
     });
 
     input.identity.pool.pool = hookedPool;
-    expect(buildUniswapV4RegisteredExecutionTarget(input)).toEqual({
+    expect(buildV4Target(input)).toEqual({
       executionCapabilityGate: {
         family: "measured-execution",
         reason: "target-unresolved",

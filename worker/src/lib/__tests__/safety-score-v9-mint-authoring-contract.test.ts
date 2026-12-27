@@ -8,7 +8,7 @@ import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension-share
 import { describe, expect, it, vi, beforeAll } from "vitest";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
 import { createReportCardsFixedInput, type ReportCardsFixedInputDraft } from "../../test-helpers/report-cards-fixed-input";
-import { buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
+import { buildSafetyScoreV9BaselineExtension as buildBaseline } from "../safety-score-v9/extension";
 import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
 import { v9TestClockSec } from "../../test-helpers/v9-fixed-input";
 import { makePublicationDexRow, makePublicationPegRow } from "./safety-score-v9-publication-input.test-support";
@@ -171,7 +171,7 @@ function registryMetaById(activeAssetIds: readonly string[]) {
   }));
 }
 
-function reviewedControls(extension: ReturnType<typeof buildSafetyScoreV9BaselineExtension>, assetId: string) {
+function reviewedControls(extension: ReturnType<typeof buildBaseline>, assetId: string) {
   const asset = extension.assets.find((candidate) => candidate.assetId === assetId)!;
   const controlReview = asset.controlReview;
   if (!controlReview || !("controls" in controlReview)) throw new Error(`expected reviewed controls for ${assetId}`);
@@ -217,7 +217,7 @@ function metaWith(profile: MintAuthorityProfile | undefined) {
 }
 
 function mintReviewFor(profile: MintAuthorityProfile | undefined) {
-  const extension = buildSafetyScoreV9BaselineExtension(fixedInput(), { metaById: metaWith(profile) });
+  const extension = buildBaseline(fixedInput(), { metaById: metaWith(profile) });
   const asset = extension.assets[0]!;
   const review = asset.economicControlReview!.mint;
   const controlReview = asset.controlReview;
@@ -328,7 +328,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
         ...metaById.get(ASSET_ID)!,
         proofOfReserves: { type: "attestation", url: "https://example.com/attestation", cadence },
       });
-      const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
+      const extension = buildBaseline(input, { metaById });
       const compiled = compileNormalized(input, extension);
       const asset = compiled.assets[0]!;
       expect(asset.economicControlReview.mint.reconciliation).toBe(expected);
@@ -340,7 +340,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
 
   it("adds independently reviewed reconciliation and prudential assurance without exceeding immutable quality", () => {
     const input = fixedInput();
-    const extension = buildSafetyScoreV9BaselineExtension(input, {
+    const extension = buildBaseline(input, {
       metaById: metaWith({
         ...AUTHORING_CONTRACT_MINT_AUTHORITY_EXAMPLE,
         upgradeability: {
@@ -362,7 +362,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     const assetId = "usdx-axis";
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
     const input = fixedInput([assetId], {}, { clockSec: REGISTRY_FIXTURE_CLOCK_SEC, capturedAt: REGISTRY_FIXTURE_CAPTURED_AT });
-    const extension = buildSafetyScoreV9BaselineExtension(input, { metaById: new Map([[assetId, meta]]) });
+    const extension = buildBaseline(input, { metaById: new Map([[assetId, meta]]) });
     const compiled = compileNormalized(input, extension);
     const asset = compiled.assets.find((candidate) => candidate.assetId === assetId)!;
     const custodyQuestionRefs = new Set((meta.mintAuthority!.review.scopedQuestions ?? []).filter((question) => question.subject === "key-custody-independence")
@@ -407,7 +407,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     // Clock kept ahead of the usdc-circle parent's 2026-08-08 mint-authority
     // review, which the scoring-clock guard would otherwise reject as future.
     const input = fixedInput(activeAssetIds, {}, { clockSec: REGISTRY_FIXTURE_CLOCK_SEC, capturedAt: REGISTRY_FIXTURE_CAPTURED_AT });
-    const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
+    const extension = buildBaseline(input, { metaById });
     const { asset, controlReview } = reviewedControls(extension, assetId);
     const mintControls = controlReview.controls.filter((control) => control.controlKey.startsWith(`mint-meta:${assetId}:`));
     // Control keys derive from stable control identity, not array position, so reordering the
@@ -475,7 +475,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       mintAuthority.review.reviewedAt = fixtureReviewDate;
       if (mintAuthority.upgradeability) mintAuthority.upgradeability.observedAt = fixtureReviewDate;
       const input = fixedInput();
-      const extension = buildSafetyScoreV9BaselineExtension(input, {
+      const extension = buildBaseline(input, {
         metaById: new Map([
           [
             ASSET_ID,
@@ -527,7 +527,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       capturedAt: REGISTRY_FIXTURE_CAPTURED_AT,
       omitLiveReserveIds: relationships.map(({ assetId }) => assetId),
     });
-    const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
+    const extension = buildBaseline(input, { metaById });
     const compiled = compileNormalized(input, extension);
     const evaluatedById = new Map(evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.map((asset) => [asset.assetId, asset]));
 
@@ -601,7 +601,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       { [assetId]: localSupplyUsd, [parentId]: parentSupplyUsd },
       { clockSec: REGISTRY_FIXTURE_CLOCK_SEC, capturedAt: REGISTRY_FIXTURE_CAPTURED_AT, omitLiveReserveIds: [assetId] },
     );
-    const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
+    const extension = buildBaseline(input, { metaById });
     const compiled = compileSafetyScoreV9FactSet(input, extension);
     const compiledById = new Map(compiled.assets.map((asset) => [asset.assetId, asset]));
     const evaluatedById = new Map(evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.map((asset) => [asset.assetId, asset]));
@@ -630,7 +630,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     anchorProfile.controls = [...anchorProfile.controls, UNRESOLVED_INHERITED_MINT_CONTROL];
     metaById.set(assetId, anchorMeta);
     const input = fixedInput(activeAssetIds, {}, { clockSec: REGISTRY_FIXTURE_CLOCK_SEC, capturedAt: REGISTRY_FIXTURE_CAPTURED_AT, omitLiveReserveIds: [assetId] });
-    const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
+    const extension = buildBaseline(input, { metaById });
     const { asset, controlReview } = reviewedControls(extension, assetId);
     const shareControl = controlReview.controls.find((control) => control.controlKind === "mint" && control.capabilities.length === 0)!;
     const selectedControl = controlReview.controls.find((control) => control.controlKey === asset.economicControlReview?.mint.controlKey)!;
@@ -680,7 +680,7 @@ function dusdFixedInput() {
 function compileDusdTeamAnswerFixture() {
   const input = dusdFixedInput();
   const metaById = new Map(ACTIVE_ASSET_IDS.map((assetId) => [assetId, requireMeta(assetId)] as const));
-  const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
+  const extension = buildBaseline(input, { metaById });
   const compiled = compileNormalized(input, extension);
   const compiledAsset = compiled.assets.find((candidate) => candidate.assetId === DUSD_ASSET_ID);
   if (!compiledAsset) throw new Error("expected compiled DUSD facts");

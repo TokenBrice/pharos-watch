@@ -11,7 +11,7 @@ afterEach(() => {
 });
 import { type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { mintBurnTapeEligibleSql } from "../../mint-burn-tape-claim";
-import { projectMintBurnLargeFlows } from "../mint-burn";
+import { projectMintBurnLargeFlows as projectFlows } from "../mint-burn";
 import { mockTapeD1, tapeCacheWriteBinds, tapeInsertBinds, tapeInsertBindsForType } from "./test-support";
 import { projectPsiBandShifts } from "../psi";
 import { projectScoreDowngraded, projectScoreUpgraded } from "../score";
@@ -190,7 +190,7 @@ describe("mint_burn projector", () => {
       insert("ordinary");
       insert("control");
       await certify("initial");
-      expect((await projectMintBurnLargeFlows(db)).projected).toBe(2);
+      expect((await projectFlows(db)).projected).toBe(2);
       const claim = (id: string) => sqlite.prepare(
         "SELECT event_id, suppressed_at, suppression_reason FROM tape_events WHERE source_row_id = ?",
       ).get(id);
@@ -200,18 +200,18 @@ describe("mint_burn projector", () => {
       sqlite.prepare("INSERT INTO mint_burn_dirty_hours VALUES (?, 'ethereum', ?)").run(stablecoinId, hour);
       sqlite.prepare("UPDATE mint_burn_events SET flow_type = ? WHERE id = 'control'").run(excludedClass);
       insert("late-ordinary");
-      await projectMintBurnLargeFlows(db);
+      await projectFlows(db);
       expect(claim("ordinary")).toEqual(ordinary);
       expect(claim("control")).toEqual(control);
       expect(claim("late-ordinary")).toBeUndefined();
 
       await recalcAffectedHours(db, hours);
-      await projectMintBurnLargeFlows(db);
+      await projectFlows(db);
       expect(claim("control")).toEqual(control);
       expect(claim("late-ordinary")).toBeUndefined();
 
       await certify("recovered");
-      await projectMintBurnLargeFlows(db);
+      await projectFlows(db);
       expect(claim("ordinary")).toEqual(ordinary);
       expect(claim("late-ordinary")).toMatchObject({ suppressed_at: null });
       expect(claim("control")).toMatchObject({ suppressed_at: SEC, suppression_reason: "flow-claim-retracted" });
@@ -228,19 +228,19 @@ describe("mint_burn projector", () => {
       insertFlow(sqlite, { id, chain_id, timestamp });
       insert("pending", pending.chain.chainId, SEC - 1);
       insert("admitted", configs[0].chain.chainId, SEC);
-      expect(await projectMintBurnLargeFlows(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
+      expect(await projectFlows(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
       expect(sqlite.prepare("SELECT source_row_id FROM tape_events").all()).toEqual([{ source_row_id: "admitted" }]);
       insert("disabled", configs[0].chain.chainId, SEC + 1);
       sqlite.prepare("INSERT INTO mint_burn_publication_policy (id, disabled_keys, updated_at) VALUES (1, ?, ?)")
         .run(JSON.stringify(configs.map(mintBurnConfigKey)), SEC);
-      expect(await projectMintBurnLargeFlows(db)).toEqual({ projected: 0, advanced: null });
+      expect(await projectFlows(db)).toEqual({ projected: 0, advanced: null });
       expect(sqlite.prepare("SELECT source_row_id FROM tape_events").all()).toEqual([{ source_row_id: "admitted" }]);
       sqlite.prepare(`INSERT INTO mint_burn_admission
         (config_key, config_fingerprint, admitted_at, baseline_from, baseline_to) VALUES (?, ?, ?, ?, ?)`)
         .run(mintBurnConfigKey(pending), mintBurnScanFingerprint(pending), SEC, SEC - 90 * 86400, SEC);
-      expect(await projectMintBurnLargeFlows(db)).toEqual({ projected: 0, advanced: null });
+      expect(await projectFlows(db)).toEqual({ projected: 0, advanced: null });
       insert("newly-admitted", pending.chain.chainId, SEC + 1);
-      expect(await projectMintBurnLargeFlows(db)).toEqual({ projected: 1, advanced: SEC + 1 });
+      expect(await projectFlows(db)).toEqual({ projected: 1, advanced: SEC + 1 });
       expect(sqlite.prepare("SELECT source_row_id FROM tape_events ORDER BY source_row_id").all())
         .toEqual([{ source_row_id: "admitted" }, { source_row_id: "newly-admitted" }]);
     } finally { MINT_BURN_CONFIGS.splice(MINT_BURN_CONFIGS.indexOf(pending), 1); }
@@ -256,7 +256,7 @@ describe("mint_burn projector", () => {
     insertFlow(sqlite, { id: "historical", timestamp });
     for (const clock of [1792497600, 1824033600]) {
       vi.spyOn(Date, "now").mockReturnValue(clock * 1000);
-      await projectMintBurnLargeFlows(db, { since: timestamp - 1, until: timestamp });
+      await projectFlows(db, { since: timestamp - 1, until: timestamp });
       expect(sqlite.prepare("SELECT methodology_version FROM tape_events").get())
         .toEqual({ methodology_version: version });
     }
@@ -278,7 +278,7 @@ describe("mint_burn projector", () => {
       makeFlow({ id: "dust", amount_usd: 1e12, below_display_threshold: 1 }),
     ];
     for (const row of rows) insertFlow(sqlite, { ...row, amount: 1 });
-    await projectMintBurnLargeFlows(db);
+    await projectFlows(db);
     const select = sqlite.prepare("SELECT event_id, source_row_id, type, severity FROM tape_events ORDER BY source_row_id");
     const events = select.all();
     expect(events).toEqual([
@@ -288,8 +288,8 @@ describe("mint_burn projector", () => {
     ]);
     const cursor = sqlite.prepare("SELECT value FROM cache WHERE key = 'tape-projector:cursor:mint_burn.large_flow'");
     expect(cursor.get()).toEqual({ value: String(SEC) });
-    await projectMintBurnLargeFlows(db);
-    await projectMintBurnLargeFlows(db, { since: 0 });
+    await projectFlows(db);
+    await projectFlows(db, { since: 0 });
     expect(select.all()).toEqual(events);
     expect(cursor.get()).toEqual({ value: String(SEC) });
   });
@@ -307,7 +307,7 @@ describe("mint_burn projector", () => {
     insert("recent-review", "burn", 20_000_000, recentTime + 1, "review_required");
     insert("newer-priced", "mint", 20_000_000, SEC, null);
 
-    expect(await projectMintBurnLargeFlows(db)).toEqual({ projected: 1, advanced: SEC });
+    expect(await projectFlows(db)).toEqual({ projected: 1, advanced: SEC });
     const sourceSql = prepare.mock.calls.map(([sql]) => sql).find((sql) => sql.includes(MATCH_FETCH_FLOWS));
     expect(sourceSql).toBeDefined();
     const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${sourceSql!}`)
@@ -326,17 +326,17 @@ describe("mint_burn projector", () => {
     sqlite.prepare("UPDATE mint_burn_events SET burn_type = ? WHERE burn_type = 'review_required'")
       .run("effective_burn");
 
-    expect(await projectMintBurnLargeFlows(db, { since: SEC - 1 })).toEqual({ projected: 0, advanced: null });
-    expect((await projectMintBurnLargeFlows(db, { dryRun: true })).projected).toBe(0);
-    expect(await projectMintBurnLargeFlows(db, { dryRun: true, fullSweep: true })).toEqual({ projected: 2, advanced: null });
+    expect(await projectFlows(db, { since: SEC - 1 })).toEqual({ projected: 0, advanced: null });
+    expect((await projectFlows(db, { dryRun: true })).projected).toBe(0);
+    expect(await projectFlows(db, { dryRun: true, fullSweep: true })).toEqual({ projected: 2, advanced: null });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM tape_events").get()).toEqual({ n: 1 });
     for (let i = 0; i < 2; i++) {
-      expect(await projectMintBurnLargeFlows(db, { maxRows: 1, fullSweep: true })).toEqual({ projected: 1, advanced: SEC });
+      expect(await projectFlows(db, { maxRows: 1, fullSweep: true })).toEqual({ projected: 1, advanced: SEC });
     }
-    expect(await projectMintBurnLargeFlows(db)).toEqual({ projected: 0, advanced: null });
-    expect(await projectMintBurnLargeFlows(db, { since: 0, dryRun: true })).toEqual({ projected: 2, advanced: null });
+    expect(await projectFlows(db)).toEqual({ projected: 0, advanced: null });
+    expect(await projectFlows(db, { since: 0, dryRun: true })).toEqual({ projected: 2, advanced: null });
     for (const advanced of [oldTime, oldTime + 1]) {
-      expect(await projectMintBurnLargeFlows(db, { since: 0, maxRows: 1 })).toEqual({ projected: 1, advanced });
+      expect(await projectFlows(db, { since: 0, maxRows: 1 })).toEqual({ projected: 1, advanced });
     }
 
     const events = sqlite.prepare("SELECT event_id, source_row_id, ts, type FROM tape_events ORDER BY source_row_id");
@@ -348,8 +348,8 @@ describe("mint_burn projector", () => {
       { event_id: expect.any(String), source_row_id: "recent-review", ts: (recentTime + 1) * 1000, type: "mint_burn.large_burn" },
       { event_id: expect.any(String), source_row_id: "recent-unpriced", ts: recentTime * 1000, type: "mint_burn.large_mint" },
     ]);
-    expect(await projectMintBurnLargeFlows(db)).toEqual({ projected: 0, advanced: null });
-    expect(await projectMintBurnLargeFlows(db, { since: 0 })).toEqual({ projected: 0, advanced: null });
+    expect(await projectFlows(db)).toEqual({ projected: 0, advanced: null });
+    expect(await projectFlows(db, { since: 0 })).toEqual({ projected: 0, advanced: null });
     expect(events.all()).toEqual(projected);
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'tape-projector:cursor:mint_burn.large_flow'").get())
       .toEqual({ value: String(SEC) });
@@ -358,10 +358,10 @@ describe("mint_burn projector", () => {
   it("retracts claims after source reinsertion across the cutoff", async () => {
     const { db, sqlite } = fixtures.open();
     insertFlow(sqlite, { amount_usd: 20e6 });
-    await projectMintBurnLargeFlows(db);
+    await projectFlows(db);
     sqlite.exec("DELETE FROM mint_burn_events");
     insertFlow(sqlite, { timestamp: SEC + 60, amount_usd: 5e6 });
-    await projectMintBurnLargeFlows(db, { since: SEC + 30 });
+    await projectFlows(db, { since: SEC + 30 });
     expect(sqlite.prepare("SELECT suppressed_at, suppression_reason FROM tape_events").get())
       .toEqual({ suppressed_at: SEC, suppression_reason: "flow-claim-retracted" });
   });
@@ -373,7 +373,7 @@ describe("mint_burn projector", () => {
     for (const id of ["internal", "small", "unpriced", "review", "bridge", "amount", "same", "pruned", "dust"]) {
       insert(id, id === "review" ? "burn" : "mint", SEC - 100, id === "review" ? "effective_burn" : null);
     }
-    await projectMintBurnLargeFlows(db);
+    await projectFlows(db);
     const claim = (id: string) => sqlite.prepare(
       "SELECT id, event_id, ts, type, created_at, title, suppressed_at, suppression_reason FROM tape_events WHERE source_row_id = ?",
     ).get(id)!;
@@ -389,10 +389,10 @@ describe("mint_burn projector", () => {
     update("amount_usd = 30000000", "amount");
     sqlite.prepare("DELETE FROM mint_burn_events WHERE id = 'pruned'").run();
 
-    await projectMintBurnLargeFlows(db, { dryRun: true });
+    await projectFlows(db, { dryRun: true });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM tape_events WHERE suppressed_at IS NOT NULL").get()).toEqual({ n: 0 });
 
-    await projectMintBurnLargeFlows(db);
+    await projectFlows(db);
     for (const id of ["internal", "small", "unpriced", "review", "bridge", "dust"]) {
       expect(claim(id)).toMatchObject({ suppressed_at: SEC, suppression_reason: "flow-claim-retracted" });
     }
@@ -407,8 +407,8 @@ describe("mint_burn projector", () => {
     expect(claim("pruned")).toEqual(before.pruned);
 
     update("flow_type = 'standard'", "internal");
-    await projectMintBurnLargeFlows(db);
-    await projectMintBurnLargeFlows(db, { since: 0 });
+    await projectFlows(db);
+    await projectFlows(db, { since: 0 });
     expect(claim("internal")).toEqual({ ...before.internal, suppressed_at: SEC, suppression_reason: "flow-claim-retracted" });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM tape_events WHERE source_row_id = 'internal'").get()).toEqual({ n: 1 });
   });
@@ -418,12 +418,12 @@ describe("mint_burn projector", () => {
     const insert = (id: string, timestamp: number) =>
       insertFlow(sqlite, { id, amount: 20000000, amount_usd: 20000000, timestamp });
     insert("damaged-claim", SEC - 100);
-    expect(await projectMintBurnLargeFlows(db)).toEqual({ projected: 1, advanced: SEC - 100 });
+    expect(await projectFlows(db)).toEqual({ projected: 1, advanced: SEC - 100 });
 
     sqlite.prepare("UPDATE tape_events SET payload_json = 'not json' WHERE source_row_id = 'damaged-claim'").run();
 
     insert("fresh-flow", SEC);
-    const result = await projectMintBurnLargeFlows(db);
+    const result = await projectFlows(db);
 
     expect(result.advanced).toBe(SEC);
     expect(sqlite.prepare(
@@ -434,8 +434,8 @@ describe("mint_burn projector", () => {
   it("derives the same nonempty event identity independently of persistence", async () => {
     const first = mockTapeD1(withRows([makeFlow()])) as MockD1Database;
     const second = mockTapeD1(withRows([makeFlow()])) as MockD1Database;
-    await projectMintBurnLargeFlows(first);
-    await projectMintBurnLargeFlows(second);
+    await projectFlows(first);
+    await projectFlows(second);
     const firstIds = tapeInsertBindsForType(first, "mint_burn.large_mint").map((binds) => binds[0]);
     expect(firstIds).toEqual([expect.stringMatching(/\S+/)]);
     expect(tapeInsertBindsForType(second, "mint_burn.large_mint").map((binds) => binds[0])).toEqual(firstIds);
@@ -448,7 +448,7 @@ describe("mint_burn projector", () => {
     }
     insertFlow(sqlite, { id: "tron-pending", chain_id: "tron", timestamp: SEC });
 
-    const result = await projectMintBurnLargeFlows(db, { maxRows: 2 });
+    const result = await projectFlows(db, { maxRows: 2 });
 
     expect(result).toEqual({ projected: 3, advanced: SEC });
     expect(sqlite.prepare("SELECT source_row_id FROM tape_events ORDER BY source_row_id").all()).toEqual([
@@ -460,7 +460,7 @@ describe("mint_burn projector", () => {
 
   it("emits nothing on an empty source", async () => {
     const db = mockTapeD1(withRows([])) as MockD1Database;
-    await projectMintBurnLargeFlows(db);
+    await projectFlows(db);
     expect(tapeInsertBinds(db)).toHaveLength(0);
   });
 });

@@ -3,7 +3,7 @@ import { prepareDependency } from "../safety-score-v9/extension-dependencies";
 import usd3MetaSource from "@shared/data/stablecoins/coins/usd3-reserve-protocol.json";
 import usd3ReserveSource from "@shared/data/stablecoins/domains/reserves/usd3-reserve-protocol.json";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
-import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { V9_CANDIDATE_POLICY_V1 as V9_POLICY } from "@shared/lib/safety-score-v9/policy";
 import { createNativeSafetyScoreV9CohortInput, FULL_REGISTRY_CLOCK_SEC } from "./fixtures/safety-score-v9-full-registry-input";
 import { buildSafetyScoreV9Candidate, type SafetyScoreV9CandidatePipelineResult } from "../safety-score-v9/candidate";
 import {
@@ -13,7 +13,7 @@ import {
 } from "../safety-score-v9/fact-set";
 import {
   buildReviewedReserveClassifications,
-  buildSafetyScoreV9BaselineExtension,
+  buildSafetyScoreV9BaselineExtension as buildBaseline,
   type V9ExtensionRegistryMeta,
 } from "../safety-score-v9/extension";
 import { createReportCardsFixedInput } from "../../test-helpers/report-cards-fixed-input";
@@ -36,7 +36,7 @@ import { createAssetBuildContext } from "../safety-score-v9/fact-set-context";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { buildWrapperLocalFacts } from "../safety-score-v9/fact-set-wrapper";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
-import { compileSafetyScoreV9FactSet, alphaMeta, metaMap, rebuildFixed, runV9ChunkedCandidateInMemory, type FixedInput } from "./safety-score-v9-fact-set.test-support";
+import { compileSafetyScoreV9FactSet as compileFacts, alphaMeta, metaMap, rebuildFixed, runV9ChunkedCandidateInMemory, type FixedInput } from "./safety-score-v9-fact-set.test-support";
 import { eligibleReserveMeta } from "./safety-score-v9-reserve-admission.test-support";
 import { SafetyScoreV9WrapperLocalReviewSchema } from "@shared/types/safety-score-v9-wrapper-local-review";
 import wrapperLocalReviews from "@shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json";
@@ -75,7 +75,7 @@ const compileIsolated = (fixed: FixedInput, ext: SafetyScoreV9FactSetExtensionV2
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixed, materializeSafetyScoreV9FactSetExtension(fixed, ext));
 
 const evaluateFixed = (fixed: FixedInput, ext: SafetyScoreV9FactSetExtensionV2) =>
-  evaluateV9FactSet(compileSafetyScoreV9FactSet(fixed, ext), V9_CANDIDATE_POLICY_V1);
+  evaluateV9FactSet(compileFacts(fixed, ext), V9_POLICY);
 
 describe("Safety Score v9 exact base fact-set adapter — dependencies, roles and quarantine", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   it.each([28_799, 28_800, 28_801, 32_000])(
@@ -95,11 +95,11 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
         },
       });
       const metaById = fiatCashMetadata();
-      const profiled = buildSafetyScoreV9BaselineExtension(fixed, { metaById });
+      const profiled = buildBaseline(fixed, { metaById });
       expect(profiled.sources.liveReserves.observedAtSec).toBe(39_900);
       expect(prepareDependency(metaById.get("alpha")!, fixed.liveReserveMap.alpha, new Set(fixed.activeAssetIds), fixed.clockSec, fixed).dependency)
         .toEqual(byAssetId(profiled.assets, "alpha").dependencies);
-      const compiled = compileSafetyScoreV9FactSet(fixed, profiled);
+      const compiled = compileFacts(fixed, profiled);
       const alpha = byAssetId(compiled.assets, "alpha"), beta = byAssetId(compiled.assets, "beta");
       const stale = alphaAgeSec > 28_800;
       const alphaEvidence = alpha.evidence.find((ref) => ref.evidenceId === "alpha:effective-dependencies")!;
@@ -143,8 +143,8 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       ...draftFrom(base),
       liveReserveProvenanceMap: { beta: { source: "beta-reserve-api", fetchedAt: 9_900 } },
     });
-    const profiled = buildSafetyScoreV9BaselineExtension(fixed, { metaById: fiatCashMetadata() });
-    const alpha = byAssetId(compileSafetyScoreV9FactSet(fixed, profiled).assets, "alpha");
+    const profiled = buildBaseline(fixed, { metaById: fiatCashMetadata() });
+    const alpha = byAssetId(compileFacts(fixed, profiled).assets, "alpha");
     expect(alpha.dependencies).toMatchObject({
       status: { observationState: "missing", gapIds: ["alpha:gap:effective-dependencies"] },
       edges: [{ upstreamAssetId: "beta", weight: 0.5, evidenceRefIds: [] }],
@@ -161,12 +161,12 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
     profiled.assets[0]!.routeReviews = [];
     profiled.assets[0]!.retainedRoutes = [];
 
-    const compiled = compileSafetyScoreV9FactSet(fixed, profiled);
+    const compiled = compileFacts(fixed, profiled);
     expect(compiled.assets[0]!.mechanismExitFacts).toEqual([
       expect.objectContaining({ factKey: "protocol-redemption", disposition: "supported", quality: "adequate" }),
     ]);
 
-    const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
+    const evaluated = evaluateV9FactSet(compiled, V9_POLICY).assets[0]!;
     expect(evaluated.scoreInput.pillars.exit.reasons).toContainEqual(expect.objectContaining({
       code: "missing-runtime-route-evidence", path: "exit:mechanism-profile:protocol-redemption", responsibility: "integration-missing",
     }));
@@ -176,7 +176,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
   it("defaults retained v2 route reviews without modeled confidence to low", () => {
     const retained = structuredClone(extension());
     delete (retained.assets[0]!.routeReviews[0] as unknown as Record<string, unknown>).modelConfidence;
-    const compiled = compileSafetyScoreV9FactSet(exactFixedInput(), retained);
+    const compiled = compileFacts(exactFixedInput(), retained);
     expect(compiled.assets[0]!.exitRoutes[0]).toMatchObject({ modelConfidence: "low" });
   });
 
@@ -188,11 +188,11 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
         beta: [extensionRoleEdge("gamma", "exit-dependency")],
       });
       for (const asset of profiled.assets) for (const review of asset.routeReviews) review.settlementSlaSec = 300;
-      const compiled = compileSafetyScoreV9FactSet(fixed, profiled);
+      const compiled = compileFacts(fixed, profiled);
       const alphaEdge = byAssetId(compiled.assets, "alpha").dependencies.edges[0]!;
       expect(alphaEdge).toMatchObject({ edgeKey: "exit-dependency:mechanism:beta", economicRole: "exit-dependency", pathKind: "local-component" });
       expect(alphaEdge.evidenceRefIds).not.toHaveLength(0);
-      return evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1);
+      return evaluateV9FactSet(compiled, V9_POLICY);
     };
 
     const stronger = evaluateChain(0.8), weaker = evaluateChain(0.05);
@@ -268,7 +268,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       })],
       ["beta", fiatCashMeta("beta")],
     ]);
-    const alpha = byAssetId(buildSafetyScoreV9BaselineExtension(fixed, { metaById }).assets, "alpha");
+    const alpha = byAssetId(buildBaseline(fixed, { metaById }).assets, "alpha");
     expect(alpha.dependencies).toMatchObject({ diagnostics: { graphState: "invalid", issueCodes: ["invalid-role-type:beta"] }, edges: [] });
   });
 
@@ -283,7 +283,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
         { label: "Cycle review", url: "https://example.com/dependencies/cycle" },
       ),
     });
-    const baseline = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([["alpha", cycleMeta("alpha", "beta")], ["beta", cycleMeta("beta", "alpha")]]) });
+    const baseline = buildBaseline(fixed, { metaById: new Map([["alpha", cycleMeta("alpha", "beta")], ["beta", cycleMeta("beta", "alpha")]]) });
     for (const [id, upstream] of [["alpha", "beta"], ["beta", "alpha"]] as const) {
       expect(byAssetId(baseline.assets, id).dependencies).toMatchObject({
         diagnostics: { graphState: "cycle", issueCodes: ["dependency-cycle"], sccMemberAssetIds: ["alpha", "beta"] },
@@ -311,7 +311,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       })],
       ["beta", fiatCashMeta("beta")],
     ]);
-    const compiled = compileSafetyScoreV9FactSet(fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById })).assets[0]!;
+    const compiled = compileFacts(fixed, buildBaseline(fixed, { metaById })).assets[0]!;
     expect(compiled.dependencies.edges).toMatchObject([{
       upstreamAssetId: "beta", economicRole, dependencyType: type, weight, pathKind, edgeKey: `${economicRole}:${type}:beta`,
     }]);
@@ -332,7 +332,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
 
   it("builds a conservative baseline overlay without inventing missing reviews", () => {
     const fixed = exactFixedInput();
-    const baseline = buildSafetyScoreV9BaselineExtension(fixed, {
+    const baseline = buildBaseline(fixed, {
       metaById: new Map([["alpha", { id: "alpha", mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }]]),
     });
     expect(baseline.assets[0]).toMatchObject({
@@ -346,9 +346,9 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       controlReview: null, economicControlReview: null, accessReview: null,
       routeReviews: [{ lane: "dex", routeId: "dex:primary", coverageClass: "exact-complete" }],
     });
-    const compiled = compileSafetyScoreV9FactSet(fixed, baseline);
+    const compiled = compileFacts(fixed, baseline);
     expect(compiled.assets[0]!.gaps.map((g) => g.reasonCode)).toEqual(expect.arrayContaining(["missing-access-review"]));
-    expect(evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!.trace.finalGrade).not.toBe("NR");
+    expect(evaluateV9FactSet(compiled, V9_POLICY).assets[0]!.trace.finalGrade).not.toBe("NR");
   });
 
   describe("inherited freeze exposure named by a reserve slice", () => {
@@ -368,7 +368,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       blacklistabilityReview: inheritedReview, reserves: reserves.map((r) => ({ ...r, risk: "low" as const })),
     });
     const threeAssetInput = () => exactThreeAssetFixedInput();
-    const buildExtension = (entries: [string, unknown][]) => buildSafetyScoreV9BaselineExtension(threeAssetInput(), {
+    const buildExtension = (entries: [string, unknown][]) => buildBaseline(threeAssetInput(), {
       metaById: new Map([
         ...entries,
         ...(["alpha", "beta", "gamma"] as const).filter((id) => !entries.some(([eid]) => eid === id))
@@ -392,7 +392,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
       });
       expect(access?.freeze.status.observationState).toBe("bounded-unknown");
 
-      const compiled = compileSafetyScoreV9FactSet(threeAssetInput(), buildExtension(entries));
+      const compiled = compileFacts(threeAssetInput(), buildExtension(entries));
       const freezeGaps = byAssetId(compiled.assets, "alpha").gaps.filter((g) => g.gapId.includes(":gap:access:freeze"));
       expect(freezeGaps).toContainEqual(expect.objectContaining({
         reasonCode: "inherited-access-exposure", responsibility: "measured-adverse",
@@ -435,7 +435,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
 
     it("classifies the untracked-upstream gap as measured exposure, not a missing review", () => {
       const entries: [string, unknown][] = [["alpha", holderMeta([{ name: "USDC", pct: 90 }])]];
-      const alpha = byAssetId(compileSafetyScoreV9FactSet(threeAssetInput(), buildExtension(entries)).assets, "alpha");
+      const alpha = byAssetId(compileFacts(threeAssetInput(), buildExtension(entries)).assets, "alpha");
       const freezeGaps = alpha.gaps.filter((g) => g.gapId.includes(":gap:access:freeze"));
       expect(freezeGaps).toContainEqual(expect.objectContaining({
         reasonCode: "inherited-access-exposure", responsibility: "measured-adverse",
@@ -459,7 +459,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
     const fixed = exactFixedInput(), reviewed = extension();
     reviewed.assets[0]!.reserveClassifications = conflictingReserveClassification(fixed.liveReserveMap.alpha![0]!, "fixture:conflicting-reserve");
     const result = compileIsolated(fixed, reviewed);
-    const evaluated = evaluateV9FactSet(result.factSet, V9_CANDIDATE_POLICY_V1);
+    const evaluated = evaluateV9FactSet(result.factSet, V9_POLICY);
 
     expect(result.quarantines).toEqual([{ assetId: "alpha", code: "fact-build-failed", message: expect.any(String) }]);
     expect(result.factSet.assets[0]!.gaps).toContainEqual(expect.objectContaining({ gapId: "alpha:gap:asset-compilation", responsibility: "producer-failed" }));
@@ -468,15 +468,15 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
 
   it("keeps unaffected assets unchanged when one asset is quarantined", () => {
     const fixed = exactTwoAssetFixedInput();
-    const baseline = buildSafetyScoreV9BaselineExtension(fixed, { metaById: fiatCashMetadata() });
-    const clean = compileSafetyScoreV9FactSet(fixed, baseline);
+    const baseline = buildBaseline(fixed, { metaById: fiatCashMetadata() });
+    const clean = compileFacts(fixed, baseline);
     const isolated = structuredClone(baseline);
     const alpha = byAssetId(isolated.assets, "alpha");
     expect(alpha.reserveClassifications[0]).toBeDefined();
     alpha.reserveClassifications[0]!.assetClass = "cryptoasset";
 
     const result = compileIsolated(fixed, isolated);
-    const evaluated = evaluateV9FactSet(result.factSet, V9_CANDIDATE_POLICY_V1);
+    const evaluated = evaluateV9FactSet(result.factSet, V9_POLICY);
 
     expect(result.factSet.activeAssetIds).toEqual(["alpha", "beta"]);
     expect(result.quarantines).toEqual([{ assetId: "alpha", code: "fact-build-failed", message: expect.any(String) }]);
@@ -490,7 +490,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
     byAssetId(reviewed.assets, "alpha").reserveClassifications = conflictingReserveClassification(fixed.liveReserveMap.alpha![0]!, "fixture:conflicting-parent-reserve");
 
     const result = compileIsolated(fixed, reviewed);
-    const beta = byAssetId(evaluateV9FactSet(result.factSet, V9_CANDIDATE_POLICY_V1).assets, "beta");
+    const beta = byAssetId(evaluateV9FactSet(result.factSet, V9_POLICY).assets, "beta");
 
     expect(beta.trace).toMatchObject({ ratingStatus: "pipeline-gap", finalGrade: null, finalScore: null });
     expect(beta.scoreInput.parent).toMatchObject({ required: true, score: null });
@@ -526,7 +526,7 @@ function wrapperFixture(variantKind: "strategy-vault" | "risk-absorption" | "sav
 
 function immutableRootFixture() {
   const fixture = wrapperFixture("strategy-vault");
-  const asset = structuredClone(byAssetId(compileSafetyScoreV9FactSet(fixture.fixed, fixture.extension).assets, "alpha"));
+  const asset = structuredClone(byAssetId(compileFacts(fixture.fixed, fixture.extension).assets, "alpha"));
   const address = "0x1111111111111111111111111111111111111111";
   fixture.wrapper.allocationScopeIdentityReview = {
     assetId: "alpha", registeredDeploymentKeys: [`ethereum:${address}`],
@@ -589,7 +589,7 @@ function publishedLocalFixture(kind: "published-accounting" | "published-emergen
 describe("non-pure source-bound wrapper local facts", () => {
   it("marks non-variant serial-wrapper fallback as formDisposition unresearched with a causal gap", () => {
     const f = wrapperFixture("strategy-vault"); delete f.wrapper.variantKind;
-    const a = byAssetId(compileSafetyScoreV9FactSet(f.fixed, f.extension).assets, "alpha");
+    const a = byAssetId(compileFacts(f.fixed, f.extension).assets, "alpha");
     expect(a.wrapperLocalFacts).toMatchObject({
       applicability: "wrapper", form: "strategy-vault", formDisposition: "unresearched",
       formStatus: { gapIds: ["alpha:gap:wrapper-form"] },
@@ -617,21 +617,21 @@ describe("wrapper-local loss absorption and custody scope", () => {
   it("carries the reviewed catalog inheritance boundary and its source evidence into published wrapper facts", () => {
     const fixture = wrapperFixture("strategy-vault");
     const review = ParentBackingInheritanceSchema.parse(lorenzoMeta.parentBackingInheritance);
-    const baseline = buildSafetyScoreV9BaselineExtension(fixture.fixed, {
+    const baseline = buildBaseline(fixture.fixed, {
       metaById: metaMap(alphaMeta({ variantKind: "strategy-vault", variantOf: "beta", parentBackingInheritance: review }), alphaMeta({ id: "beta" })),
     });
     const projected = byAssetId(baseline.assets, "alpha");
     fixture.wrapper.parentBackingInheritance = projected.parentBackingInheritance;
     fixture.wrapper.researchEvidence = projected.researchEvidence;
     fixture.wrapper.componentEvidence = projected.componentEvidence;
-    const factSet = compileSafetyScoreV9FactSet(fixture.fixed, fixture.extension);
+    const factSet = compileFacts(fixture.fixed, fixture.extension);
     const asset = byAssetId(factSet.assets, "alpha");
     if (asset.wrapperLocalFacts.applicability !== "wrapper") throw new Error("Expected wrapper facts");
     const withholding = asset.wrapperLocalFacts.parentBackingInheritance!;
     expect(withholding).toMatchObject({ state: "withheld", reason: review.reason });
     expect(withholding.evidenceRefIds.map((id) => asset.evidence.find((e) => e.evidenceId === id)?.url).sort())
       .toEqual(review.sources.map((s) => s.url).sort());
-    const evaluated = byAssetId(evaluateV9FactSet(factSet, V9_CANDIDATE_POLICY_V1).assets, "alpha");
+    const evaluated = byAssetId(evaluateV9FactSet(factSet, V9_POLICY).assets, "alpha");
     expect(evaluated.backing.contributions.some((entry) => entry.componentKey.startsWith("reserve:inherited-backing:"))).toBe(false);
   });
 });
@@ -664,8 +664,8 @@ describe("Safety Score V9 wrapper fact dispositions", () => {
       review.assuranceAndReconciliation.quality = "weak";
     }
     byAssetId(ext.assets, "beta").parentBackingInheritance = ParentBackingInheritanceSchema.parse(lorenzoMeta.parentBackingInheritance);
-    const compiled = compileSafetyScoreV9FactSet(fixed, ext);
-    const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1);
+    const compiled = compileFacts(fixed, ext);
+    const evaluated = evaluateV9FactSet(compiled, V9_POLICY);
     const strategy = byAssetId(evaluated.assets, "beta"), wrapper = byAssetId(evaluated.assets, "susd1plus-lorenzo"), parent = byAssetId(evaluated.assets, "alpha");
     expect(wrapper.backing.contributions).toContainEqual(expect.objectContaining({ componentKey: "reserve:inherited-backing:alpha" }));
     expect(strategy.backing.contributions.some((e) => e.componentKey.startsWith("reserve:inherited-backing:"))).toBe(false);
@@ -695,11 +695,11 @@ describe("Safety Score V9 wrapper fact dispositions", () => {
       alpha.variantKind = null;
       alpha.dependencies!.source = "curated-reserve";
       alpha.dependencies!.baseSource = "curated-reserve";
-      const compiled = compileSafetyScoreV9FactSet(fixed, ext);
+      const compiled = compileFacts(fixed, ext);
       const facts = byAssetId(compiled.assets, "alpha");
       expect(facts.wrapperLocalFacts.applicability).not.toBe("wrapper");
       expect(facts.reserveExposures).toHaveLength(1);
-      const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1);
+      const evaluated = evaluateV9FactSet(compiled, V9_POLICY);
       const child = byAssetId(evaluated.assets, "alpha"), parent = byAssetId(evaluated.assets, "beta");
       if (economicRole === "serial-claim") expect(child.trace.wrapperParentLimit).toBeNull();
       else expect(child.trace.wrapperParentLimit).toMatchObject({ form: "pure", appliedDiscount: 3 });
@@ -853,7 +853,7 @@ describe("Safety Score v9 extension admission quarantine", { timeout: V9_EVALUAT
       })),
       reserveReview: reserveReview("https://example.com/reserves", "The signed report enumerates the complete reserve book.", "Signed reserve report"),
     });
-    const ext = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([["alpha", broken], ["beta", healthy]]) });
+    const ext = buildBaseline(fixed, { metaById: new Map([["alpha", broken], ["beta", healthy]]) });
     expect(ext.assets[0]!.admissionQuarantine).toMatchObject({
       code: "fact-build-failed", path: "dependencies", message: "Reviewed reserve rounding has no nonnegative reconciliation row",
     });
@@ -869,7 +869,7 @@ describe("Safety Score v9 extension admission quarantine", { timeout: V9_EVALUAT
     const beta = isolated.candidate.cards.find((c) => c.id === "beta")!;
     expect(beta.ratingStatus).not.toBe("pipeline-gap");
     expect(cardFinancialState(beta)).toEqual(cardFinancialState(clean.candidate.cards.find((c) => c.id === "beta")!));
-    expect(() => buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([["alpha", broken]]) })).toThrow(/no registry metadata for beta/);
+    expect(() => buildBaseline(fixed, { metaById: new Map([["alpha", broken]]) })).toThrow(/no registry metadata for beta/);
   });
 
   it("still fails the whole cohort on global registry, envelope, or asset-identity invalidity", () => {

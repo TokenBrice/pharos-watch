@@ -23,7 +23,7 @@ import { getSafetyScoreV9MechanismOverlayEvidence } from "../../src/lib/safety-s
 import { makeV9FixedInput } from "../../src/test-helpers/v9-fixed-input";
 import {
   buildCurationExpiryQueue,
-  buildCurationExpiryReport,
+  buildCurationExpiryReport as buildReport,
   defaultCurationExpirySources,
   enumerateEvidenceFamilyBoundaries,
   groupRenewalCalendar,
@@ -177,7 +177,7 @@ describe("buildCurationExpiryReport evidence families", () => {
     const replay = familyReplay({ extensionAssets: extension.assets, liveReserveMap: initial.liveReserveMap });
     replay.pipeline.fixedInput.clockSec = initial.clockSec;
     const sources = emptySources({ metaById });
-    const report = buildCurationExpiryReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon("2027-03-15"));
+    const report = buildReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon("2027-03-15"));
     expect(report.status).toBe("complete");
     expect(report.reserveRows).toEqual([]);
     if (date === null) {
@@ -188,12 +188,12 @@ describe("buildCurationExpiryReport evidence families", () => {
       family: "assurance-report", assetId, scope: "assuranceAndReconciliation",
       boundarySemantics: "inclusive", lastAdmittedSec: Date.parse(date) / 1_000, disposition: "admitted",
     }));
-    const cutoff = buildCurationExpiryReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon(date));
+    const cutoff = buildReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon(date));
     expect(cutoff.upcoming.some((row) => row.family === "assurance-report")).toBe(false);
     const expired = makeV9FixedInput({ assetId, clockSec: Date.parse(date) / 1_000 + 1 });
     replay.pipeline.fixedInput.clockSec = expired.clockSec;
     replay.pipeline.extension = buildSafetyScoreV9BaselineExtension(expired, { metaById });
-    expect(buildCurationExpiryReport(replay, 0, sources, expired.clockSec).lapsed)
+    expect(buildReport(replay, 0, sources, expired.clockSec).lapsed)
       .toContainEqual(expect.objectContaining({ family: "assurance-report", assetId, disposition: "lapsed" }));
   });
 
@@ -221,7 +221,7 @@ describe("buildCurationExpiryReport evidence families", () => {
       researchEvidence: [...asset.researchEvidence.filter((row) => row.sourceId !== sourceId), ...(hasEvidence ? captured.researchEvidence : [])],
     }] });
     replay.pipeline.fixedInput.clockSec = clockSec;
-    const report = buildCurationExpiryReport(replay, 90, emptySources({ metaById }), clockSec);
+    const report = buildReport(replay, 90, emptySources({ metaById }), clockSec);
     expect(report.status).toBe(diagnostic ? "partial" : "complete");
     if (diagnostic) {
       expect(report.diagnostics).toContainEqual({
@@ -239,7 +239,7 @@ describe("buildCurationExpiryReport evidence families", () => {
     const due = executionReview("exec-due", isoSec(CLOCK_SEC - 20 * DAY), isoSec(HORIZON_SEC - 1));
     const later = executionReview("exec-later", isoSec(CLOCK_SEC - 20 * DAY), isoSec(HORIZON_SEC));
     const unjoined = executionReview("exec-unjoined", isoSec(CLOCK_SEC - 20 * DAY), isoSec(CLOCK_SEC + DAY));
-    const report = buildCurationExpiryReport(
+    const report = buildReport(
       familyReplay({
         compiledAssets: [{
           assetId: "exec-due",
@@ -264,7 +264,7 @@ describe("buildCurationExpiryReport evidence families", () => {
 
   it("treats a missing compiled-facts join as an explicit partial census, never a healthy admission", () => {
     const review = executionReview("exec-due", isoSec(CLOCK_SEC - DAY), isoSec(CLOCK_SEC + DAY));
-    const report = buildCurationExpiryReport(familyReplay({ compiledAssets: null }), 10, emptySources({ executionReviews: [review] }));
+    const report = buildReport(familyReplay({ compiledAssets: null }), 10, emptySources({ executionReviews: [review] }));
     expect(report.status).toBe("partial");
     expect(report.diagnostics.map((row) => row.message)).toContain("replay-field-missing:pipeline.compiledFacts.assets");
     expect(report.upcoming[0]).toMatchObject({ disposition: "unknown", reason: "replay-compiled-facts-missing" });
@@ -277,7 +277,7 @@ describe("buildCurationExpiryReport evidence families", () => {
     const window = (assetId: string, expiresAtSec: number, extra: Record<string, unknown> = {}) =>
       ({ assetId, reviewedAtSec: CLOCK_SEC - 20 * DAY, expiresAtSec, ...extra });
     const maxAgeDays = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.reviewMaxAgeDays;
-    const report = buildCurationExpiryReport(
+    const report = buildReport(
       familyReplay({
         economicModels: { "plan-admitted": "reviewed-economic-deployment-partition-v1" },
         extensionAssets: [
@@ -313,7 +313,7 @@ describe("buildCurationExpiryReport evidence families", () => {
   it("derives transfer review and scope-attestation boundaries independently, with an earlier policy cap winning", () => {
     const accessMaxAge = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.accessReviewMaxAgeSec;
     const topReviewed = isoDate(HORIZON_SEC - accessMaxAge - DAY);
-    const report = buildCurationExpiryReport(familyReplay(), 10, emptySources({
+    const report = buildReport(familyReplay(), 10, emptySources({
       transferReviews: [
         // Explicit expiry first (exclusive at the attestation date).
         transferReview("explicit-first", isoDate(CLOCK_SEC - DAY), { reviewedAt: isoDate(CLOCK_SEC - DAY), expiresAt: isoDate(CLOCK_SEC + 2 * DAY) }),
@@ -347,7 +347,7 @@ describe("buildCurationExpiryReport evidence families", () => {
       },
       bridgeRouteRisk: { controls: [{ outsiderReach: [{ routeRef: "ethereum:0xdef", kind: "escrow", observedAt: isoDate(HORIZON_SEC - DAY - 90 * DAY) }] }], scopedQuestions: [{ controlRef: "route-a", question: "Who can pause the bridge?", reviewedAt: isoDate(CLOCK_SEC - 200 * DAY), reviewer: "test" }] },
     } as unknown as StablecoinMeta;
-    const report = buildCurationExpiryReport(familyReplay(), 10, emptySources({ metaById: new Map([["controlled", meta]]) }));
+    const report = buildReport(familyReplay(), 10, emptySources({ metaById: new Map([["controlled", meta]]) }));
     const process = report.upcoming.find((row) => row.family === "mint-control")!;
     expect(process).toMatchObject({ assetId: "controlled", disposition: "admitted", lastAdmittedSec: Date.parse(`${processExpires}T00:00:00Z`) / 1_000 });
     expect(process.scope).toContain("mintAuthority/authorityGraph/review");
@@ -364,7 +364,7 @@ describe("buildCurationExpiryReport evidence families", () => {
       liveReservesConfig: { adapter: "erc4626-single-asset", params: { deployedExposure: { basis: "Reviewed allocation", reviewedAt } } },
     }) as unknown as StablecoinMeta;
     const maxDays = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.standingStructureMaxAgeSec / DAY;
-    const rep = buildCurationExpiryReport(familyReplay({ liveReserveMap: { due: [{ name: "x", pct: 100, risk: "low" }] } }), 10, emptySources({
+    const rep = buildReport(familyReplay({ liveReserveMap: { due: [{ name: "x", pct: 100, risk: "low" }] } }), 10, emptySources({
       metaById: new Map([["due", mk("due", isoDaysAgo(maxDays - 5))], ["lapsed", mk("lapsed", isoDaysAgo(maxDays + 1))], ["fresh", mk("fresh", isoDaysAgo(10))]]),
     }));
     expect([rowKeys(rep.upcoming), rowKeys(rep.lapsed)]).toEqual([[["erc4626-deployed-exposure", "due", "admitted"]], [["erc4626-deployed-exposure", "lapsed", "lapsed"]]]);
@@ -372,7 +372,7 @@ describe("buildCurationExpiryReport evidence families", () => {
   });
 
   it("keeps a live-covered asset's family rows even though its reserve-composition row is skipped", () => {
-    const report = buildCurationExpiryReport(
+    const report = buildReport(
       familyReplay({ liveReserveMap: { "live-covered": [{ name: "live", pct: 100, risk: "low" }] } }),
       10,
       emptySources({
@@ -387,7 +387,7 @@ describe("buildCurationExpiryReport evidence families", () => {
   it("isolates malformed records and conflicting duplicate identities, merging exact aliases", () => {
     const good = transferReview("good", isoDate(CLOCK_SEC - DAY), { reviewedAt: isoDate(CLOCK_SEC - DAY), expiresAt: isoDate(CLOCK_SEC + DAY) });
     const conflicting = transferReview("dup", isoDate(CLOCK_SEC - DAY), { reviewedAt: isoDate(CLOCK_SEC - DAY), expiresAt: isoDate(CLOCK_SEC + 2 * DAY) });
-    const report = buildCurationExpiryReport(familyReplay(), 10, emptySources({
+    const report = buildReport(familyReplay(), 10, emptySources({
       transferReviews: [{ assetId: "broken" }, good, good, conflicting,
         transferReview("dup", isoDate(CLOCK_SEC - DAY), { reviewedAt: isoDate(CLOCK_SEC - DAY), expiresAt: isoDate(CLOCK_SEC + 3 * DAY) })],
     }));
@@ -400,7 +400,7 @@ describe("buildCurationExpiryReport evidence families", () => {
 
   it("sums supply once per distinct asset and keeps null, missing and observed zero distinct", () => {
     const window = (assetId: string, chainId: string) => ({ assetId, chainId, reviewedAtSec: CLOCK_SEC - DAY, expiresAtSec: CLOCK_SEC + DAY });
-    const report = buildCurationExpiryReport(familyReplay({ supplyById: { multi: 100, zero: 0, nulled: null } }), 10, emptySources({
+    const report = buildReport(familyReplay({ supplyById: { multi: 100, zero: 0, nulled: null } }), 10, emptySources({
       supplyAttribution: { providerChainPartitionReviews: [window("multi", "a"), window("multi", "b"), window("zero", "a"), window("nulled", "a"), window("missing", "a")] },
     }));
     expect(report.upcoming.map((row) => [row.assetId, row.supplyUsd])).toEqual([
@@ -411,7 +411,7 @@ describe("buildCurationExpiryReport evidence families", () => {
   });
 
   it("accounts wrapper and operational overlays as an inactive/history census, never as upcoming renewals", () => {
-    const report = buildCurationExpiryReport(familyReplay(), 10, emptySources({
+    const report = buildReport(familyReplay(), 10, emptySources({
       wrapperReviews: { reviews: [{ assetId: "w", reviewedAt: isoDate(CLOCK_SEC - DAY), expiresAt: isoDate(CLOCK_SEC + DAY) }], localReviews: [{ assetId: "w", expiresAtSec: CLOCK_SEC - DAY }] },
       operationalResilienceOverlays: [{ assetId: "o", expiresAt: isoDate(CLOCK_SEC + DAY) }],
     }));
@@ -419,13 +419,13 @@ describe("buildCurationExpiryReport evidence families", () => {
     expect(report.inactiveHistory.map((row) => [row.disposition, row.records, row.datesPassed, row.datesWithinLookahead])).toEqual([
       ["inactive", 1, 0, 1], ["inactive", 1, 1, 0], ["history", 1, 0, 1],
     ]);
-    const absent = buildCurationExpiryReport(familyReplay(), 10, emptySources()).inactiveHistory[2]!;
+    const absent = buildReport(familyReplay(), 10, emptySources()).inactiveHistory[2]!;
     expect(absent.records).toBeNull();
   });
 
   it("omits inactive assets and keeps C scopes through their last second", () => {
     const t = 1795651200, rep = familyReplay(), src = defaultCurationExpirySources(); rep.pipeline.fixedInput.clockSec = t;
-    const u = src.reserveBoundFacts["usdy-ondo-finance"]!, r = buildCurationExpiryReport(rep, 45, emptySources({
+    const u = src.reserveBoundFacts["usdy-ondo-finance"]!, r = buildReport(rep, 45, emptySources({
       classificationsFor: () => [0, 1].map(age => ({ cause: "C", scope: { pillar: "backing" }, id: "review",
         reviewedAt: isoSec(t - V9_REVIEW_EVIDENCE_MAX_AGE_SEC - age) })) as never,
       metaById: new Map([["ok", {} as never]]), reserveBoundFacts: { ok: u, off: u },
@@ -435,7 +435,7 @@ describe("buildCurationExpiryReport evidence families", () => {
     }));
     expect(r.nondisclosure).toHaveLength(1);
     expect(renderCurationExpiryReport(r)).toContain("ok · backing · review");
-    const l = buildCurationExpiryReport(rep, 45, src);
+    const l = buildReport(rep, 45, src);
     expect([rowKeys(r.upcoming), r.lapsed, r.census.filter((c) => c.inactive === 1).map((c) => c.family), [...l.upcoming, ...l.lapsed].every((x) => ACTIVE_META_BY_ID.has(x.assetId))]).toEqual([
       [["reserve-bound-fact", "ok", "unknown"]], [], ["execution-review", "supply-plan", "transfer-review", "transfer-scope", "reserve-bound-fact"], true,
     ]);
@@ -555,7 +555,7 @@ describe("renewal calendar and absolute horizon", () => {
   it("groups upcoming rows by the UTC Monday of their effective boundary", () => {
     const sunday = certifiedReview("expires-sunday", Date.parse("2026-11-29T23:59:59Z") / 1_000);
     const monday = certifiedReview("expires-monday", Date.parse("2026-11-30T00:00:00Z") / 1_000);
-    const report = buildCurationExpiryReport(familyReplay({ compiledAssets: [sunday.compiled, monday.compiled] }), 200, emptySources({ executionReviews: [sunday.review, monday.review] }));
+    const report = buildReport(familyReplay({ compiledAssets: [sunday.compiled, monday.compiled] }), 200, emptySources({ executionReviews: [sunday.review, monday.review] }));
     expect(groupRenewalCalendar(report.upcoming).map((w) => [w.weekStart, w.rows.map((r) => r.assetId)])).toEqual([["2026-11-23", ["expires-sunday"]], ["2026-11-30", ["expires-monday"]]]);
     const md = renderCurationExpiryReport(report, { byWeek: true });
     expect(md).toContain("## Renewal calendar by UTC week (Monday start)");
@@ -565,7 +565,7 @@ describe("renewal calendar and absolute horizon", () => {
 
   it("adds the calendar only on request, leaving the default report byte-identical", () => {
     const row = certifiedReview("default-window", CLOCK_SEC + 5 * DAY);
-    const report = buildCurationExpiryReport(familyReplay({ compiledAssets: [row.compiled] }), 10, emptySources({ executionReviews: [row.review] }), CLOCK_SEC);
+    const report = buildReport(familyReplay({ compiledAssets: [row.compiled] }), 10, emptySources({ executionReviews: [row.review] }), CLOCK_SEC);
     expect(report.horizon).toBeNull();
     const plain = renderCurationExpiryReport(report);
     expect(plain.startsWith("# Safety Score evidence pre-expiry queue (lookahead 10d)\n")).toBe(true);
@@ -581,7 +581,7 @@ describe("renewal calendar and absolute horizon", () => {
   it("ends the window at the exclusive UTC start of --horizon, excluding the named date itself", () => {
     const inside = certifiedReview("expires-inside", HORIZON.startSec - 1);
     const atHorizon = certifiedReview("expires-at-horizon", HORIZON.startSec);
-    const report = buildCurationExpiryReport(
+    const report = buildReport(
       familyReplay({ compiledAssets: [inside.compiled, atHorizon.compiled] }), 10,
       emptySources({ executionReviews: [inside.review, atHorizon.review] }), CLOCK_SEC, HORIZON,
     );

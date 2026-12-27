@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
-import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
+import { canonicalExitRouteAssetKey as routeAssetKey } from "@shared/types/exit-route-identity";
 import { DexAmmExecutionModelSchema } from "@shared/types/dex-execution";
 import { DEX_MEASURED_FRESHNESS_MAX_SEC } from "@shared/types/measured-execution";
 import {
@@ -173,7 +173,7 @@ describe("constant-product V2 execution", () => {
     metric.pools.push({ ...fingerprintPool });
     const metrics = new Map([[metric.stablecoinId, metric]]);
     expect(attachEvmV2CandidateToRetainedPool({ metrics, stablecoinId: metric.stablecoinId, chain: "bsc", candidate })).toBe(false);
-    metric.pools.push({ ...fingerprintPool, poolId: canonicalExitRouteAssetKey("bsc", PAIR) });
+    metric.pools.push({ ...fingerprintPool, poolId: routeAssetKey("bsc", PAIR) });
     expect(attachEvmV2CandidateToRetainedPool({ metrics, stablecoinId: metric.stablecoinId, chain: "bsc", candidate })).toBe(true);
     expect(metric.pools[2]!.extra?.evmV2ExecutionCandidate).toEqual(candidate);
     expect(metric.pools[0]!.extra?.evmV2ExecutionCandidate).toBeUndefined();
@@ -186,10 +186,10 @@ describe("constant-product V2 execution", () => {
 
     await enrichEvmV2ExecutionModels({
       ...captureContext(metric),
-      chainAddressToId: new Map([[canonicalExitRouteAssetKey("bsc", U), metric.stablecoinId]]),
+      chainAddressToId: new Map([[routeAssetKey("bsc", U), metric.stablecoinId]]),
       contractMetaByChainAddress: new Map([
         [
-          canonicalExitRouteAssetKey("bsc", U),
+          routeAssetKey("bsc", U),
           { stablecoinId: metric.stablecoinId, symbol: "U", decimals: 18, source: "contract" },
         ],
       ]),
@@ -243,7 +243,7 @@ describe("constant-product V2 execution", () => {
 
     await enrichEvmV2ExecutionModels({
       ...captureContext(metric),
-      chainAddressToId: new Map([[canonicalExitRouteAssetKey("bsc", U), metric.stablecoinId]]),
+      chainAddressToId: new Map([[routeAssetKey("bsc", U), metric.stablecoinId]]),
       stablecoinPriceById: new Map([[metric.stablecoinId, 1]]),
       chainRpcs,
       dependencies: {
@@ -273,8 +273,8 @@ describe("constant-product V2 execution", () => {
   it("implies the tracked V2 input from a unique authoritative counter-asset", async () => {
     const deployment = EVM_V2_EXECUTION_DEPLOYMENTS.find((entry) => entry.source === "uniswap-v2")!;
     const chainAddressToId = new Map([
-      [canonicalExitRouteAssetKey("ethereum", A7A5), "a7a5-old-vector"],
-      [canonicalExitRouteAssetKey("ethereum", USDT_ETHEREUM), "usdt-tether"],
+      [routeAssetKey("ethereum", A7A5), "a7a5-old-vector"],
+      [routeAssetKey("ethereum", USDT_ETHEREUM), "usdt-tether"],
     ]);
     const chainRpcs = captureRpcs("ethereum", "Ethereum");
     const fetchMulticall = makeV2Multicall(
@@ -296,7 +296,7 @@ describe("constant-product V2 execution", () => {
       })!;
       const metric = initSourcePoolGraph("a7a5-old-vector", "A7A5");
       metric.pools.push({
-        poolId: canonicalExitRouteAssetKey("ethereum", A7A5_USDT_PAIR),
+        poolId: routeAssetKey("ethereum", A7A5_USDT_PAIR),
         project: "uniswap-v2",
         chain: "Ethereum",
         tvlUsd: 71_058,
@@ -362,7 +362,7 @@ describe("constant-product V2 execution", () => {
     })!;
     const metric = initSourcePoolGraph("spusd-soulpeg", "SPUSD");
     metric.pools.push({
-      poolId: canonicalExitRouteAssetKey("bsc", SPUSD_USDC_PAIR),
+      poolId: routeAssetKey("bsc", SPUSD_USDC_PAIR),
       project: "pancakeswap",
       chain: "BSC",
       tvlUsd: 8_854,
@@ -383,8 +383,8 @@ describe("constant-product V2 execution", () => {
     await enrichEvmV2ExecutionModels({
       ...captureContext(metric),
       chainAddressToId: new Map([
-        [canonicalExitRouteAssetKey("bsc", SPUSD), "spusd-soulpeg"],
-        [canonicalExitRouteAssetKey("bsc", USDC_BSC), "usdc-circle"],
+        [routeAssetKey("bsc", SPUSD), "spusd-soulpeg"],
+        [routeAssetKey("bsc", USDC_BSC), "usdc-circle"],
       ]),
       stablecoinPriceById: new Map([["usdc-circle", 1]]),
       dependencies: captureDependencies(fetchMulticall, deployment.expectedFactoryCodeHash),
@@ -406,8 +406,8 @@ describe("constant-product V2 execution", () => {
   it("implies KAG from XAUt on a factory-verified Ethereum Uni V2 pair", async () => {
     const metric = await runV2PriceLegScenario({
       chainAddressToId: new Map([
-        [canonicalExitRouteAssetKey("ethereum", KAG), "kag-kinesis"],
-        [canonicalExitRouteAssetKey("ethereum", XAUT), "xaut-tether"],
+        [routeAssetKey("ethereum", KAG), "kag-kinesis"],
+        [routeAssetKey("ethereum", XAUT), "xaut-tether"],
       ]),
       stablecoinPriceById: new Map([["xaut-tether", 4_300]]),
     });
@@ -426,8 +426,8 @@ describe("constant-product V2 execution", () => {
   it("scales reversed V2 candidates by their actual pair-token identities", async () => {
     const metric = await runV2PriceLegScenario({
       chainAddressToId: new Map([
-        [canonicalExitRouteAssetKey("ethereum", KAG), "kag-kinesis"],
-        [canonicalExitRouteAssetKey("ethereum", XAUT), "xaut-tether"],
+        [routeAssetKey("ethereum", KAG), "kag-kinesis"],
+        [routeAssetKey("ethereum", XAUT), "xaut-tether"],
       ]),
       stablecoinPriceById: new Map([["xaut-tether", 4_300]]),
       candidateTokenAddresses: [XAUT, KAG],
@@ -451,7 +451,7 @@ describe("constant-product V2 execution", () => {
 
   it("still gates a captured V2 pair when no token has a trusted quote leg", async () => {
     const metric = await runV2PriceLegScenario({
-      chainAddressToId: new Map([[canonicalExitRouteAssetKey("ethereum", KAG), "kag-kinesis"]]),
+      chainAddressToId: new Map([[routeAssetKey("ethereum", KAG), "kag-kinesis"]]),
       stablecoinPriceById: new Map(),
     });
 
@@ -465,8 +465,8 @@ describe("constant-product V2 execution", () => {
   it("does not replace a missing tracked output reference with a reserve-implied value", async () => {
     const metric = await runV2PriceLegScenario({
       chainAddressToId: new Map([
-        [canonicalExitRouteAssetKey("ethereum", KAG), "kag-kinesis"],
-        [canonicalExitRouteAssetKey("ethereum", XAUT), "xaut-tether"],
+        [routeAssetKey("ethereum", KAG), "kag-kinesis"],
+        [routeAssetKey("ethereum", XAUT), "xaut-tether"],
       ]),
       stablecoinPriceById: new Map([["kag-kinesis", 75]]),
     });
@@ -476,7 +476,7 @@ describe("constant-product V2 execution", () => {
 
   it("keeps an untracked pool-implied output distinct from an independent USD reference", async () => {
     const metric = await runV2PriceLegScenario({
-      chainAddressToId: new Map([[canonicalExitRouteAssetKey("ethereum", KAG), "kag-kinesis"]]),
+      chainAddressToId: new Map([[routeAssetKey("ethereum", KAG), "kag-kinesis"]]),
       stablecoinPriceById: new Map([["kag-kinesis", 75]]),
     });
     const output = metric.pools[0]!.extra?.ammExecutionModel?.tokens[1];
@@ -518,7 +518,7 @@ describe("constant-product V2 execution", () => {
 
     await enrichEvmV2ExecutionModels({
       ...captureContext(metric),
-      chainAddressToId: new Map([[canonicalExitRouteAssetKey("bsc", U), metric.stablecoinId]]),
+      chainAddressToId: new Map([[routeAssetKey("bsc", U), metric.stablecoinId]]),
       stablecoinPriceById: new Map([[metric.stablecoinId, 1]]),
       dependencies: captureDependencies(fetchMulticall, deployment.expectedFactoryCodeHash),
     });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC,
-  DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD,
+  DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC as BACKSTOP_DELAY_SEC,
+  DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD as EARLY_LOCK_THRESHOLD,
   DDR_FORECAST_READINESS_VERSION,
 } from "../../methodology-versions/depeg-resolver";
 import {
@@ -57,7 +57,7 @@ describe("forecastReadinessScore", () => {
     const readiness = forecastReadinessScore(readyInput());
 
     expect(readiness.version).toBe(DDR_FORECAST_READINESS_VERSION);
-    expect(readiness.threshold).toBe(DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD);
+    expect(readiness.threshold).toBe(EARLY_LOCK_THRESHOLD);
     expect(readiness.score).toBeGreaterThanOrEqual(0);
     expect(readiness.score).toBeLessThanOrEqual(1);
     expect(readiness.strictEarlyLockReady).toBe(true);
@@ -71,8 +71,8 @@ describe("forecastReadinessScore", () => {
   });
 
   it("uses a strict greater-than threshold for early locks", () => {
-    expect(meetsStrictEarlyLockReadiness({ score: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD })).toBe(false);
-    expect(meetsStrictEarlyLockReadiness({ score: DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD + 0.001 })).toBe(true);
+    expect(meetsStrictEarlyLockReadiness({ score: EARLY_LOCK_THRESHOLD })).toBe(false);
+    expect(meetsStrictEarlyLockReadiness({ score: EARLY_LOCK_THRESHOLD + 0.001 })).toBe(true);
   });
 
   it("keeps insufficient-signal rows below strict early-lock readiness", () => {
@@ -94,7 +94,7 @@ describe("forecastReadinessScore", () => {
       },
     }));
 
-    expect(readiness.score).toBeLessThanOrEqual(DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD);
+    expect(readiness.score).toBeLessThanOrEqual(EARLY_LOCK_THRESHOLD);
     expect(readiness.strictEarlyLockReady).toBe(false);
   });
 
@@ -160,7 +160,7 @@ describe("forecastReadinessScore", () => {
       score: 0.5,
     });
 
-    const backstop = forecastReadinessScore(readyInput({ ageSec: DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC }));
+    const backstop = forecastReadinessScore(readyInput({ ageSec: BACKSTOP_DELAY_SEC }));
     expect(backstop.components.find((component) => component.key === "observation_maturity")).toMatchObject({
       score: 1,
     });
@@ -186,14 +186,14 @@ describe("forecast readiness lock helpers", () => {
     expect(buildForecastReadinessBackstop({ startedAt }).reached).toBe(false);
     expect(buildForecastReadinessBackstop({ startedAt, nowSec: null }).reached).toBe(false);
     expect(buildForecastReadinessBackstop({
-      startedAt, nowSec: startedAt + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC - 1,
+      startedAt, nowSec: startedAt + BACKSTOP_DELAY_SEC - 1,
     }).reached).toBe(false);
   });
 
   it.each([
-    ["prioritizes the reached backstop even when strict early readiness is satisfied", 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, "readiness_backstop", true, 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD + 0.001],
-    ["returns the early-readiness lock timing used by both consumers", 500, 400, "forecast_readiness", true, 500, DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD + 0.001],
-    ["keeps the scheduled backstop when strict early readiness is not met", 100 + DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC, null, false, 500, DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD],
+    ["prioritizes the reached backstop even when strict early readiness is satisfied", 100 + BACKSTOP_DELAY_SEC, BACKSTOP_DELAY_SEC, "readiness_backstop", true, 100 + BACKSTOP_DELAY_SEC, EARLY_LOCK_THRESHOLD + 0.001],
+    ["returns the early-readiness lock timing used by both consumers", 500, 400, "forecast_readiness", true, 500, EARLY_LOCK_THRESHOLD + 0.001],
+    ["keeps the scheduled backstop when strict early readiness is not met", 100 + BACKSTOP_DELAY_SEC, BACKSTOP_DELAY_SEC, null, false, 500, EARLY_LOCK_THRESHOLD],
   ] as const)("%s", (_title, eligibleAt, policyDelaySec, lockTrigger, eligible, nowSec, score) => {
     const backstop = buildForecastReadinessBackstop({
       startedAt: 100, nowSec,

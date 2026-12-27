@@ -10,7 +10,7 @@ import type { MethodologyChangelogEntry } from "../../types/editorial-content";
 import { DDR_METHODOLOGY_CHANGELOG, DDR_V2_EFFECTIVE_AT } from "../methodology-versions/depeg-resolver";
 import { LIQUIDITY_METHODOLOGY_VERSION, SAFETY_SCORE_METHODOLOGY_VERSION } from "../methodology-versions/constants";
 import LIQUIDITY_SCORE_V6 from "../../data/methodology-changelogs/liquidity-score/v6.json";
-import { liquidityTvlBasisEpoch } from "../dex-liquidity-evidence";
+import { liquidityTvlBasisEpoch as basisEpoch } from "../dex-liquidity-evidence";
 import {
   getMethodologyVersionAt,
   METHODOLOGY_CHANGELOG_REGISTRY,
@@ -208,29 +208,29 @@ describe("liquidity TVL-basis break list", () => {
     const released = LIQUIDITY_SCORE_V6.map((changelogEntry) => changelogEntry.version)
       .sort((a, b) => Number(a) - Number(b));
     // No break above the current version: the current epoch is the last one.
-    expect(liquidityTvlBasisEpoch(LIQUIDITY_METHODOLOGY_VERSION)).toBe(liquidityTvlBasisEpoch("999"));
-    expect(liquidityTvlBasisEpoch(null)).toBe(0);
+    expect(basisEpoch(LIQUIDITY_METHODOLOGY_VERSION)).toBe(basisEpoch("999"));
+    expect(basisEpoch(null)).toBe(0);
     // Between consecutive released versions the epoch never moves: every break is a released version.
     for (let index = 1; index < released.length; index++) {
       const justBelow = String(Number(released[index]) - 1e-6);
-      expect(liquidityTvlBasisEpoch(justBelow)).toBe(liquidityTvlBasisEpoch(released[index - 1]));
+      expect(basisEpoch(justBelow)).toBe(basisEpoch(released[index - 1]));
     }
-    expect(liquidityTvlBasisEpoch("6.9")).toBeLessThan(liquidityTvlBasisEpoch("6.91"));
-    expect(liquidityTvlBasisEpoch("6.91")).toBeLessThan(liquidityTvlBasisEpoch("6.92"));
-    expect(liquidityTvlBasisEpoch("6.92")).toBeLessThan(liquidityTvlBasisEpoch("6.93"));
-    expect(liquidityTvlBasisEpoch("6.94")).toBe(liquidityTvlBasisEpoch("6.93"));
-    expect(liquidityTvlBasisEpoch("6.95")).toBe(liquidityTvlBasisEpoch("6.94"));
-    expect(liquidityTvlBasisEpoch("6.95")).toBeLessThan(liquidityTvlBasisEpoch("6.96"));
-    expect(liquidityTvlBasisEpoch("7.51")).toBe(liquidityTvlBasisEpoch("7.5") + 1);
-    expect(liquidityTvlBasisEpoch("7.56")).toBe(liquidityTvlBasisEpoch("7.55") + 1);
-    expect(liquidityTvlBasisEpoch("7.57")).toBe(liquidityTvlBasisEpoch("7.56") + 1);
-    expect(liquidityTvlBasisEpoch("7.62")).toBe(liquidityTvlBasisEpoch("7.61") + 1);
-    expect(liquidityTvlBasisEpoch("7.63")).toBe(liquidityTvlBasisEpoch("7.62"));
-    expect(liquidityTvlBasisEpoch("7.64")).toBe(liquidityTvlBasisEpoch("7.63") + 1);
-    expect(liquidityTvlBasisEpoch("7.65")).toBe(liquidityTvlBasisEpoch("7.64") + 1);
-    expect(liquidityTvlBasisEpoch("7.66")).toBe(liquidityTvlBasisEpoch("7.65") + 1);
-    expect(liquidityTvlBasisEpoch("7.67")).toBe(liquidityTvlBasisEpoch("7.66") + 1);
-    expect(liquidityTvlBasisEpoch("7.68")).toBe(liquidityTvlBasisEpoch("7.67") + 1);
-    expect(liquidityTvlBasisEpoch("7.70")).toBe(liquidityTvlBasisEpoch("7.69") + 1);
+    expect(basisEpoch("6.9")).toBeLessThan(basisEpoch("6.91"));
+    expect(basisEpoch("6.91")).toBeLessThan(basisEpoch("6.92"));
+    expect(basisEpoch("6.92")).toBeLessThan(basisEpoch("6.93"));
+    expect(basisEpoch("6.94")).toBe(basisEpoch("6.93"));
+    expect(basisEpoch("6.95")).toBe(basisEpoch("6.94"));
+    expect(basisEpoch("6.95")).toBeLessThan(basisEpoch("6.96"));
+    expect(basisEpoch("7.51")).toBe(basisEpoch("7.5") + 1);
+    expect(basisEpoch("7.56")).toBe(basisEpoch("7.55") + 1);
+    expect(basisEpoch("7.57")).toBe(basisEpoch("7.56") + 1);
+    expect(basisEpoch("7.62")).toBe(basisEpoch("7.61") + 1);
+    expect(basisEpoch("7.63")).toBe(basisEpoch("7.62"));
+    expect(basisEpoch("7.64")).toBe(basisEpoch("7.63") + 1);
+    expect(basisEpoch("7.65")).toBe(basisEpoch("7.64") + 1);
+    expect(basisEpoch("7.66")).toBe(basisEpoch("7.65") + 1);
+    expect(basisEpoch("7.67")).toBe(basisEpoch("7.66") + 1);
+    expect(basisEpoch("7.68")).toBe(basisEpoch("7.67") + 1);
+    expect(basisEpoch("7.70")).toBe(basisEpoch("7.69") + 1);
   });
 });

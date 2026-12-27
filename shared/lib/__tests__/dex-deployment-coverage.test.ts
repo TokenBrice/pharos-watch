@@ -7,8 +7,8 @@ import {
   DEX_COVERAGE_WAIVERS,
   DEX_DISCOVERY_PROVIDER_EXHAUSTIVENESS,
   getActiveDexCoverageWaiver,
-  getDexDiscoveryProviders,
-  getGeckoTerminalDiscoveryTarget,
+  getDexDiscoveryProviders as getProviders,
+  getGeckoTerminalDiscoveryTarget as discoveryTarget,
   getHorizonDiscoveryAsset,
   isAquariusSorobanDeployment,
   isCensusProviderSetSupersededByRegistry,
@@ -60,19 +60,19 @@ describe("DEX deployment coverage ownership", () => {
       .contracts!.find((contract) => contract.chain === "icon")!.address;
 
     expect(isAquariusSorobanDeployment("stellar", `EUTBL-${aquariusToken}`)).toBe(true);
-    expect(getDexDiscoveryProviders("stellar", `EUTBL-${aquariusToken}`)).toEqual(["aquarius"]);
+    expect(getProviders("stellar", `EUTBL-${aquariusToken}`)).toEqual(["aquarius"]);
     expect(isAquariusSorobanDeployment("stellar", "CDE57N6XTUPBKYYDGQMXX7E7SLNOLFY3JEQB4MULSMR2AKTSAENGX2HC")).toBe(false);
     expect(isTezosDiscoveryDeployment("tezos", tezosAddress)).toBe(true);
-    expect(getDexDiscoveryProviders("tezos", tezosAddress)).toEqual(["tezos"]);
-    expect(getDexDiscoveryProviders("tezos", `${tezosAddress}x`)).toEqual([]);
-    expect(getDexDiscoveryProviders("icon", iconAddress.toUpperCase())).toEqual([]);
-    expect(getDexDiscoveryProviders("cardano", "ab".repeat(30))).toEqual(["coingecko", "geckoterminal", "dexscreener", "sundaeswap"]);
-    expect(getDexDiscoveryProviders("cardano", "ab".repeat(30) + "a")).not.toContain("sundaeswap");
+    expect(getProviders("tezos", tezosAddress)).toEqual(["tezos"]);
+    expect(getProviders("tezos", `${tezosAddress}x`)).toEqual([]);
+    expect(getProviders("icon", iconAddress.toUpperCase())).toEqual([]);
+    expect(getProviders("cardano", "ab".repeat(30))).toEqual(["coingecko", "geckoterminal", "dexscreener", "sundaeswap"]);
+    expect(getProviders("cardano", "ab".repeat(30) + "a")).not.toContain("sundaeswap");
     // Kava's CoinGecko/GeckoTerminal/DexScreener networks only cover Kava EVM.
-    expect(getDexDiscoveryProviders("kava", "usdx")).toEqual([
+    expect(getProviders("kava", "usdx")).toEqual([
       "curve",
     ]);
-    expect(getDexDiscoveryProviders("kava", "0x1111111111111111111111111111111111111111")).toEqual([
+    expect(getProviders("kava", "0x1111111111111111111111111111111111111111")).toEqual([
       "coingecko",
       "geckoterminal",
       "dexscreener",
@@ -86,7 +86,7 @@ describe("DEX deployment coverage ownership", () => {
     for (const coin of spiko) {
       const deployment = coin.contracts?.find((contract) => contract.chain === "stellar");
       expect(deployment, `${coin.id} must retain its reviewed Stellar deployment`).toBeDefined();
-      expect(getDexDiscoveryProviders("stellar", deployment!.address), coin.id).toEqual(["aquarius"]);
+      expect(getProviders("stellar", deployment!.address), coin.id).toEqual(["aquarius"]);
       expect(isAquariusSorobanDeployment("stellar", deployment!.address), coin.id).toBe(true);
     }
     expect(DEX_DISCOVERY_PROVIDER_EXHAUSTIVENESS.aquarius).toBe(false);
@@ -97,17 +97,17 @@ describe("DEX deployment coverage ownership", () => {
       ?.contracts?.find((contract) => contract.chain === "stellar")?.address;
     expect(address).toBeDefined();
     const tokenId = address!.slice(address!.indexOf("-") + 1);
-    expect(getDexDiscoveryProviders("stellar", tokenId)).toEqual(["aquarius"]);
-    expect(getDexDiscoveryProviders("stellar", address!)).toEqual(["aquarius"]);
+    expect(getProviders("stellar", tokenId)).toEqual(["aquarius"]);
+    expect(getProviders("stellar", address!)).toEqual(["aquarius"]);
     expect(isCensusProviderSetSupersededByRegistry("stellar", tokenId, [])).toBe(true);
-    expect(getDexDiscoveryProviders("ethereum", tokenId)).not.toContain("aquarius");
+    expect(getProviders("ethereum", tokenId)).not.toContain("aquarius");
   });
 
   it("registers the Cosmos census providers by chain and denom shape", () => {
     const osmosisUsdx = "ibc/C78F65E1648A3DFE0BAEB6C4CDA69CC2A75437F1793C0E6386DFDA26393790AE";
 
     expect(isOsmosisSqsDiscoveryDeployment("osmosis", osmosisUsdx)).toBe(true);
-    expect(getDexDiscoveryProviders("osmosis", osmosisUsdx)).toEqual(["osmosis-sqs"]);
+    expect(getProviders("osmosis", osmosisUsdx)).toEqual(["osmosis-sqs"]);
     expect(isOsmosisSqsDiscoveryDeployment("osmosis", "uosmo")).toBe(true);
     expect(
       isOsmosisSqsDiscoveryDeployment(
@@ -121,7 +121,7 @@ describe("DEX deployment coverage ownership", () => {
     expect(isOsmosisSqsDiscoveryDeployment("osmosis")).toBe(false);
 
     expect(isNobleSwapDiscoveryDeployment("noble", "uusdn")).toBe(true);
-    expect(getDexDiscoveryProviders("noble", "uusdn")).toEqual(["noble-swap"]);
+    expect(getProviders("noble", "uusdn")).toEqual(["noble-swap"]);
     expect(isNobleSwapDiscoveryDeployment("noble", "ausdy")).toBe(true);
     expect(isNobleSwapDiscoveryDeployment("noble", "UUSDN")).toBe(false);
 
@@ -130,45 +130,45 @@ describe("DEX deployment coverage ownership", () => {
     const mantraIbc = "ibc/6749D16BC09F419C090C330FC751FFF1C96143DB7A4D2FCAEC2F348A3E17618A";
     expect(isOsmosisSqsDiscoveryDeployment("mantra", mantraIbc)).toBe(false);
     expect(isNobleSwapDiscoveryDeployment("mantra", mantraIbc)).toBe(false);
-    expect(getDexDiscoveryProviders("mantra", mantraIbc)).toEqual([]);
+    expect(getProviders("mantra", mantraIbc)).toEqual([]);
   });
 
   it("registers only the exact supplemental GeckoTerminal deployment shapes", () => {
-    expect(getGeckoTerminalDiscoveryTarget("starknet", "0xabc")).toEqual({
+    expect(discoveryTarget("starknet", "0xabc")).toEqual({
       network: "starknet-alpha",
       address: `0x${"abc".padStart(64, "0")}`,
     });
-    expect(getGeckoTerminalDiscoveryTarget("stacks", "SP123.token")).toEqual({
+    expect(discoveryTarget("stacks", "SP123.token")).toEqual({
       network: "stacks",
       address: "SP123.token",
     });
-    expect(getGeckoTerminalDiscoveryTarget("mantra", "0x866A2BF4E572CBCF37D5071A7A58503BFB36BE1B")).toEqual({
+    expect(discoveryTarget("mantra", "0x866A2BF4E572CBCF37D5071A7A58503BFB36BE1B")).toEqual({
       network: "mantra-evm",
       address: "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
     });
-    expect(getGeckoTerminalDiscoveryTarget("hedera", "0.0.6070123")).toEqual({
+    expect(discoveryTarget("hedera", "0.0.6070123")).toEqual({
       network: "hedera-hashgraph",
       address: "0x00000000000000000000000000000000005c9f6b",
     });
-    expect(getGeckoTerminalDiscoveryTarget("hedera", "0x00000000000000000000000000000000009Ce723")).toEqual({
+    expect(discoveryTarget("hedera", "0x00000000000000000000000000000000009Ce723")).toEqual({
       network: "hedera-hashgraph",
       address: "0x00000000000000000000000000000000009ce723",
     });
-    expect(getGeckoTerminalDiscoveryTarget("hedera", "0.0.18446744073709551615")).toEqual({
+    expect(discoveryTarget("hedera", "0.0.18446744073709551615")).toEqual({
       network: "hedera-hashgraph",
       address: "0x000000000000000000000000ffffffffffffffff",
     });
-    expect(getGeckoTerminalDiscoveryTarget("hedera", "0.0.18446744073709551616")).toBeNull();
-    expect(getGeckoTerminalDiscoveryTarget("injective", "0xa00c59ff5a080d2b954d0c75e46e22a0c371235a")).toEqual({
+    expect(discoveryTarget("hedera", "0.0.18446744073709551616")).toBeNull();
+    expect(discoveryTarget("injective", "0xa00c59ff5a080d2b954d0c75e46e22a0c371235a")).toEqual({
       network: "injective",
       address: "erc20:0xa00C59fF5a080D2b954d0c75e46E22a0c371235a",
     });
-    expect(getGeckoTerminalDiscoveryTarget("injective", "peggy0xdAC17F958D2ee523a2206206994597C13D831ec7")).toEqual({
+    expect(discoveryTarget("injective", "peggy0xdAC17F958D2ee523a2206206994597C13D831ec7")).toEqual({
       network: "injective",
       address: "peggy0xdAC17F958D2ee523a2206206994597C13D831ec7",
     });
     expect(
-      getGeckoTerminalDiscoveryTarget(
+      discoveryTarget(
         "injective",
         "ibc/93eae5f9d6c14bfac8dd1afdbe95501055a7b22c5d8fa8c986c31d6efadca8a9",
       ),
@@ -177,7 +177,7 @@ describe("DEX deployment coverage ownership", () => {
       address: "ibc/93EAE5F9D6C14BFAC8DD1AFDBE95501055A7B22C5D8FA8C986C31D6EFADCA8A9",
     });
     expect(
-      getGeckoTerminalDiscoveryTarget(
+      discoveryTarget(
         "injective",
         "factory/inj14ejqjyq8um4p3xfqj74yld5waqljf88f9eneuk/inj1qspaxnztkkzahvp6scq6xfpgafejmj2td83r9j",
       ),
@@ -186,14 +186,14 @@ describe("DEX deployment coverage ownership", () => {
       address: "factory/inj14ejqjyq8um4p3xfqj74yld5waqljf88f9eneuk/inj1qspaxnztkkzahvp6scq6xfpgafejmj2td83r9j",
     });
     expect(
-      getGeckoTerminalDiscoveryTarget(
+      discoveryTarget(
         "mantra",
         "ibc/6749D16BC09F419C090C330FC751FFF1C96143DB7A4D2FCAEC2F348A3E17618A",
       ),
     ).toBeNull();
-    expect(getDexDiscoveryProviders("mantra")).toEqual([]);
-    expect(getGeckoTerminalDiscoveryTarget("hedera", "0.1.6070123")).toBeNull();
-    expect(getGeckoTerminalDiscoveryTarget("injective", "not-a-denom")).toBeNull();
+    expect(getProviders("mantra")).toEqual([]);
+    expect(discoveryTarget("hedera", "0.1.6070123")).toBeNull();
+    expect(discoveryTarget("injective", "not-a-denom")).toBeNull();
   });
 
   it("registers Horizon only for classic Stellar deployment identities", () => {
@@ -201,10 +201,10 @@ describe("DEX deployment coverage ownership", () => {
     const classic = `EURC-${issuer}`;
     const soroban = "CDWOB6T7SVSMMQN5V3P2OPTBAXOP7DAZHGVW3PYTZIKHVFKN6TBSXR6A";
 
-    expect(getDexDiscoveryProviders("stellar", classic)).toEqual(["horizon"]);
+    expect(getProviders("stellar", classic)).toEqual(["horizon"]);
     expect(getHorizonDiscoveryAsset(classic, "EURC")).toBe(`EURC:${issuer}`);
     expect(getHorizonDiscoveryAsset(issuer, "EURC")).toBe(`EURC:${issuer}`);
-    expect(getDexDiscoveryProviders("stellar", soroban)).toEqual(["aquarius"]);
+    expect(getProviders("stellar", soroban)).toEqual(["aquarius"]);
     expect(getHorizonDiscoveryAsset(soroban, "EURSPKCC")).toBeNull();
   });
 
@@ -250,7 +250,7 @@ describe("DEX deployment coverage ownership", () => {
       return (
         deployments.length > 0 &&
         deployments.every(
-          (deployment) => getDexDiscoveryProviders(deployment.chain, deployment.address).length === 0,
+          (deployment) => getProviders(deployment.chain, deployment.address).length === 0,
         )
       );
     });
@@ -270,14 +270,14 @@ describe("DEX deployment coverage ownership", () => {
       const deployments = [...(coin?.contracts ?? []), ...(coin?.tradedContracts ?? [])];
       expect(deployments.length).toBeGreaterThan(0);
       expect(deployments.some((deployment) => deployment.chain === waiver.chain)).toBe(true);
-      expect(deployments.every((deployment) => getDexDiscoveryProviders(deployment.chain, deployment.address).length === 0)).toBe(true);
+      expect(deployments.every((deployment) => getProviders(deployment.chain, deployment.address).length === 0)).toBe(true);
     }
     expect(DEX_COVERAGE_WAIVERS.every((waiver) => waiver.owner.length > 0 && waiver.expiresAt > REVIEW_AT_SEC)).toBe(
       true,
     );
   });
   it("does not waive Arc after its provider registration", () => {
-    expect(getDexDiscoveryProviders("arc")).toContain("geckoterminal");
+    expect(getProviders("arc")).toContain("geckoterminal");
     expect(getActiveDexCoverageWaiver("krusdc-keyrock", "arc", REVIEW_AT_SEC)).toBeNull();
     expect(getActiveDexCoverageWaiver("arcusdc-galaxy", "arc", REVIEW_AT_SEC)).toBeNull();
   });

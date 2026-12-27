@@ -24,7 +24,7 @@ import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
 import { buildReserveTransitions, buildSafetyChanges, planDewsAlerts } from "../../sources/telegram-alert-changes";
 import type { TelegramFanoutPlanEvents } from "../../sources/dispatch-telegram-events";
 import {
-  buildDispatchSnapshotState,
+  buildDispatchSnapshotState as buildSnapshot,
   loadDewsRows,
   loadDispatchSourceData,
   readPresetFailureCount,
@@ -227,7 +227,7 @@ describe("buildDispatchSnapshotState", () => {
         observedIds: ["usdc-circle"], unavailableIds: [],
       },
     );
-    const state = buildDispatchSnapshotState(
+    const state = buildSnapshot(
       sourceData({
         reserveCache: cache(envelope, nowSec),
         reserveDispatchedCache: cache([]),
@@ -243,14 +243,14 @@ describe("buildDispatchSnapshotState", () => {
     const interval = CRON_INTERVALS["sync-live-reserves"];
     const producerOptions = { producerIntervalSec: interval, observedIds: ["coin", "peer"], unavailableIds: [] };
     const first = buildAlertReserveSourceEnvelope(initialDrift ? ["coin"] : [], null, { ...producerOptions, nowSec: nowSec - 2 * interval });
-    const baseline = buildDispatchSnapshotState(sourceData({ reserveCache: cache(first), reserveDispatchedCache: null }), nowSec - 2 * interval);
+    const baseline = buildSnapshot(sourceData({ reserveCache: cache(first), reserveDispatchedCache: null }), nowSec - 2 * interval);
     const gap = buildAlertReserveSourceEnvelope([], cache(first), { ...producerOptions, nowSec: nowSec - interval, observedIds: ["peer"], unavailableIds: ["coin"] });
-    const gapState = buildDispatchSnapshotState(sourceData({
+    const gapState = buildSnapshot(sourceData({
       reserveCache: cache(gap), reserveDispatchedCache: cache(baseline.currentSnapshots.reserveDispatched),
       reserveObservedCache: cache(baseline.currentSnapshots.reserveObserved),
     }), nowSec - interval);
     const recovery = buildAlertReserveSourceEnvelope(["coin", "peer"], cache(gap), { ...producerOptions, nowSec });
-    const recovered = buildDispatchSnapshotState(sourceData({
+    const recovered = buildSnapshot(sourceData({
       reserveCache: cache(recovery), reserveDispatchedCache: cache(gapState.currentSnapshots.reserveDispatched),
       reserveObservedCache: cache(gapState.currentSnapshots.reserveObserved),
     }), nowSec);
@@ -258,7 +258,7 @@ describe("buildDispatchSnapshotState", () => {
       new Map([["coin", { symbol: "COIN", name: "Coin" }], ["peer", { symbol: "PEER", name: "Peer" }]]));
     expect(transitions.map((entry) => entry.stablecoinId)).toEqual(["peer"]);
     // The continuity epoch also protects a dispatcher which missed the gap.
-    const missedGap = buildDispatchSnapshotState(sourceData({
+    const missedGap = buildSnapshot(sourceData({
       reserveCache: cache(recovery), reserveDispatchedCache: cache(baseline.currentSnapshots.reserveDispatched),
       reserveObservedCache: cache(baseline.currentSnapshots.reserveObserved),
     }), nowSec);
@@ -267,7 +267,7 @@ describe("buildDispatchSnapshotState", () => {
 
   it("alerts true observed clear to new drift, accepts enriched or legacy reserve scores, and accepts a complete no-drift result", () => {
     const observedSince = { coin: nowSec - 120 };
-    const legacyState = buildDispatchSnapshotState(sourceData({
+    const legacyState = buildSnapshot(sourceData({
       reserveCache: cache({ generation: ALERT_RESERVE_SOURCE_GENERATION, publishedAt: nowSec, continuous: true, driftIds: ["coin"], observedSince, unavailableIds: [] }),
       reserveDispatchedCache: cache([]), reserveObservedCache: cache(observedSince),
     }), nowSec);
@@ -275,7 +275,7 @@ describe("buildDispatchSnapshotState", () => {
     expect(legacyState.currentReserveDriftIds).toEqual(["coin"]);
     expect(legacyState.currentReserveDriftScores).toEqual({});
 
-    const enrichedState = buildDispatchSnapshotState(sourceData({
+    const enrichedState = buildSnapshot(sourceData({
       reserveCache: cache({
         generation: ALERT_RESERVE_SOURCE_GENERATION, publishedAt: nowSec, continuous: true,
         driftIds: ["coin"], observedSince, unavailableIds: [],
@@ -292,13 +292,13 @@ describe("buildDispatchSnapshotState", () => {
       enrichedState.currentReserveDriftScores,
     )).toEqual([{ stablecoinId: "coin", symbol: "COIN", name: "Coin", liveScore: 62, curatedScore: 84 }]);
 
-    const clear = buildDispatchSnapshotState(sourceData({ reserveCache: reserveSource([]) }), nowSec);
+    const clear = buildSnapshot(sourceData({ reserveCache: reserveSource([]) }), nowSec);
     expect(clear.reserveSourceAssessment.state).toBe("ok");
     expect(clear.currentReserveDriftIds).toEqual([]);
   });
 
   it("fails closed when canonical V9 is unavailable without blocking DEWS", async () => {
-    const state = buildDispatchSnapshotState(
+    const state = buildSnapshot(
       sourceData({
         safetySourceAssessment: await safetyAssessment(null),
         dewsRows: [dewsRow("usdc-circle", 72, "ALERT")],
@@ -328,7 +328,7 @@ describe("buildDispatchSnapshotState", () => {
 
   it("holds a first-seen DEWS escalation and keeps the prior alertable band", () => {
     const row = dewsRow("usdc-circle", 60, "WARNING");
-    const state = buildDispatchSnapshotState(sourceData({
+    const state = buildSnapshot(sourceData({
       dewsRows: [row],
       dewsCache: cache({ "usdc-circle": "ALERT" }),
       dewsAlertableCache: cache({ "usdc-circle": "ALERT" }),
@@ -339,7 +339,7 @@ describe("buildDispatchSnapshotState", () => {
     expect(state.currentSnapshots.dewsCandidates["usdc-circle"]).toEqual({ computedAt: completedDewsAt, computations: 1, fromBand: "ALERT" });
 
     // The persisted candidate round-trips; the next distinct computation alerts.
-    const next = buildDispatchSnapshotState(sourceData({
+    const next = buildSnapshot(sourceData({
       dewsRows: [{ ...row, computed_at: completedDewsAt + 1800 }],
       dewsCache: cache(state.currentSnapshots.dews),
       dewsAlertableCache: cache(state.currentSnapshots.dewsAlertable),
@@ -364,7 +364,7 @@ describe("buildDispatchSnapshotState", () => {
       cards: priorResponse.cards, safetyScoreIdentity: priorResponse.safetyScoreIdentity, publishedAt: priorResponse.updatedAt,
     });
     const current = transition === "entering" ? gap : rated;
-    const state = buildDispatchSnapshotState(sourceData({
+    const state = buildSnapshot(sourceData({
       safetyCache: cache(previous),
       safetySourceAssessment: await safetyAssessment(current),
     }), nowSec);
@@ -375,7 +375,7 @@ describe("buildDispatchSnapshotState", () => {
 
   it("adopts current DEWS bands on a reseed so an existing condition never alerts afterwards", () => {
     const warning = dewsRecord("usdc-circle", 60, "WARNING");
-    const seeded = buildDispatchSnapshotState(sourceData({
+    const seeded = buildSnapshot(sourceData({
       dewsRows: [warning],
       dewsCache: null,
       dewsAlertableCache: null,
@@ -386,7 +386,7 @@ describe("buildDispatchSnapshotState", () => {
       dewsAlertable: { "usdc-circle": "WARNING" },
       dewsCandidates: {},
     });
-    const next = buildDispatchSnapshotState(sourceData({
+    const next = buildSnapshot(sourceData({
       dewsRows: [{ ...warning, computed_at: completedDewsAt + 1800 }],
       dewsCache: cache(seeded.currentSnapshots.dews),
       dewsAlertableCache: cache(seeded.currentSnapshots.dewsAlertable),
@@ -403,7 +403,7 @@ describe("buildDispatchSnapshotState", () => {
       dewsRecord("usdt-tether", 80, "DANGER"),
       dewsRecord("dai-makerdao", 40, "ALERT"),
     ];
-    const state = buildDispatchSnapshotState(sourceData({
+    const state = buildSnapshot(sourceData({
       dewsRows: rows,
       dewsCache: cache({ "usdc-circle": "WARNING", "usdt-tether": "WARNING", "dai-makerdao": "WATCH" }),
       dewsAlertableCache: cache({ "usdc-circle": "WARNING", "usdt-tether": "WARNING", "dai-makerdao": "DANGER" }),
@@ -417,7 +417,7 @@ describe("buildDispatchSnapshotState", () => {
 
   it("keeps DEWS baselines and does not block depeg when the DEWS read is unavailable", () => {
     const staleAt = nowSec - 2 * 24 * 3600;
-    const state = buildDispatchSnapshotState(sourceData({
+    const state = buildSnapshot(sourceData({
       dewsRows: [],
       dewsCache: cache({ "usdc-circle": "WARNING" }, staleAt),
       dewsAlertableCache: cache({ "usdc-circle": "WARNING" }, staleAt),
@@ -442,7 +442,7 @@ describe("buildDispatchSnapshotState", () => {
     }).value);
     if (changeIdentity) previous.safetyScoreIdentity = { ...previous.safetyScoreIdentity, methodologyVersion: "10.25" };
     // Older than two dispatch intervals: continuity is lost either way.
-    const state = buildDispatchSnapshotState(sourceData({
+    const state = buildSnapshot(sourceData({
       safetyCache: cache(previous, nowSec - 3600),
       safetySourceAssessment: await safetyAssessment(response),
     }), nowSec);
@@ -454,20 +454,20 @@ describe("buildDispatchSnapshotState", () => {
 
   it("preserves a pending recovery when stale snapshots are reseeded", () => {
     const pending = { stablecoinId: "usdc-circle", eventId: 7, recoveryPending: true };
-    const state = buildDispatchSnapshotState(sourceData({
+    const state = buildSnapshot(sourceData({
       depegCache: cache({ "usdc-circle": pending }, nowSec - 2 * 24 * 3600),
     }), nowSec);
     expect(state.mustSeedSnapshots).toBe(true);
     expect(state.currentSnapshots.depeg).toEqual({ "usdc-circle": pending });
     const staleAt = nowSec - 2 * 24 * 3600;
     const separateRetry = { depegCache: cache({}, staleAt), depegRecoveriesCache: cache({ "usdc-circle": pending }, staleAt) };
-    expect(buildDispatchSnapshotState(sourceData(separateRetry), nowSec).currentSnapshots.depeg)
+    expect(buildSnapshot(sourceData(separateRetry), nowSec).currentSnapshots.depeg)
       .toEqual({ "usdc-circle": pending });
-    expect(buildDispatchSnapshotState(sourceData({ ...separateRetry, depegCache: cache({}) }), nowSec).safeDepegSnapshot)
+    expect(buildSnapshot(sourceData({ ...separateRetry, depegCache: cache({}) }), nowSec).safeDepegSnapshot)
       .toEqual({});
     const replacement = { event_id: 8, stablecoin_id: "usdc-circle", symbol: "USDC", direction: "below" as const,
       peak_deviation_bps: 190, start_price: 0.981, peak_price: 0.981, peg_reference: 1, started_at: nowSec - 120 };
-    expect(buildDispatchSnapshotState(sourceData({ ...separateRetry, activeDepegRows: [replacement] }), nowSec)
+    expect(buildSnapshot(sourceData({ ...separateRetry, activeDepegRows: [replacement] }), nowSec)
       .currentSnapshots.depeg["usdc-circle"]).toMatchObject({ eventId: 8 });
   });
 
@@ -479,7 +479,7 @@ describe("buildDispatchSnapshotState", () => {
       event_id: 7, stablecoin_id: "usdc-circle", symbol: "USDC", direction: "below" as const,
       peak_deviation_bps: 150, start_price: 0.985, peak_price: 0.985, peg_reference: 1, started_at: nowSec - 120,
     };
-    const state = buildDispatchSnapshotState(sourceData({
+    const state = buildSnapshot(sourceData({
       // A DEWS cache older than 24 h forces a global seed run.
       dewsRows: [dewsRecord("usdc-circle", 10, "CALM")],
       dewsCache: cache({}, staleAt),
@@ -495,7 +495,7 @@ describe("buildDispatchSnapshotState", () => {
     expect(state.currentSnapshots.depeg).toEqual({});
 
     // The next normal run still sees both changes.
-    const next = buildDispatchSnapshotState(sourceData({
+    const next = buildSnapshot(sourceData({
       dewsRows: [dewsRecord("usdc-circle", 10, "CALM")],
       dewsCache: cache(state.currentSnapshots.dews),
       dewsAlertableCache: cache(state.currentSnapshots.dewsAlertable),
@@ -511,7 +511,7 @@ describe("buildDispatchSnapshotState", () => {
 
   it("compares consecutive canonical V9 publications", async () => {
     const response = workerCards("D", 44);
-    const state = buildDispatchSnapshotState(
+    const state = buildSnapshot(
       sourceData({
         safetySourceAssessment: await safetyAssessment(response),
         safetyCache: safetyBaseline(response, "A+", 91, {
@@ -538,7 +538,7 @@ describe("buildDispatchSnapshotState", () => {
 
   it("marks affected rows from matching partial-publication metadata", async () => {
     const response = workerCards("NR", null);
-    const state = buildDispatchSnapshotState(
+    const state = buildSnapshot(
       sourceData({
         safetySourceAssessment: await safetyAssessment(response),
         publicationAttempt: {

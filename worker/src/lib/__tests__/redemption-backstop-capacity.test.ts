@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { resolveCapacityBasis, resolveRedemptionCapacity } from "../redemption-backstop/capacity";
 import { liveSnapshot } from "./redemption-backstop-sources.test-support";
-import { getRedemptionBackstopConfig, resolveV9RedemptionRouteCostBpsAtNotional, type RedemptionCapacityModel } from "@shared/lib/redemption-backstops";
+import { getRedemptionBackstopConfig as getBackstop, resolveV9RedemptionRouteCostBpsAtNotional, type RedemptionCapacityModel } from "@shared/lib/redemption-backstops";
 import { adaptCapVaultState } from "../../cron/reserve-adapters/cap-vault";
 import { makeCapAsset } from "../../cron/reserve-adapters/__tests__/reserve-adapter.test-support";
 import { resolveFeeConfidence, resolveFeeModelKind } from "@shared/lib/redemption-backstop-confidence";
 import { evaluateV9Exit, projectV9ExitEvaluationRoute } from "@shared/lib/safety-score-v9/exit";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { buildRedemptionExitRouteObservation, deriveSupplyModelExitRouteObservation } from "../redemption-exit-route-observations";
-import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
+import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews as buildReviews } from "../safety-score-v9/extension-routes";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { makeV9FixedInput, makeV9Extension } from "../../test-helpers/v9-fixed-input";
 import { compileSafetyScoreV9FactSet, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
@@ -478,7 +478,7 @@ describe("capacity admission reasons and confidence honesty", () => {
   });
 
   it.each([[["usdc-circle"], 100], [undefined, null]])("bounds USDon by its router inventory without scoring its curated mix (outputs %j)", async (outputAssetKeys, usd) => {
-    const { kind: _kind, ...model } = getRedemptionBackstopConfig("usdon-ondo")!.capacityModel as ReserveSyncModel;
+    const { kind: _kind, ...model } = getBackstop("usdon-ondo")!.capacityModel as ReserveSyncModel;
     const { immediateCapacityUsd } = await resolveReserveSync(null, { id: "usdon-ondo", model, supply: 1_000, snapshot: liveSnapshot(
       "usdon-ondo", { freshnessMode: "not-applicable", redemption: { ...nested, outputAssetKeys } },
       { fetchedAt: now - 10, evidenceClass: "static-validated", admission: { eligible: false, reasons: ["non-independent"], freshness: null } },
@@ -537,7 +537,7 @@ describe("capacity admission reasons and confidence honesty", () => {
   );
 
   it.each(["onyc-onre", "nusd-neutrl"])("retains registered %s unquantified capacity without execution evidence", async (id) => {
-    const config = getRedemptionBackstopConfig(id);
+    const config = getBackstop(id);
     expect(config).not.toBeNull();
     const result = await resolveRedemptionCapacity(DB, id, config!.capacityModel, 1_000_000, now);
     expect(result).toMatchObject({ ...MISSING_CAPACITY, eventualCapacityUsd: null });
@@ -571,7 +571,7 @@ describe("async settlement flag survives every reserve capacity branch", () => {
 });
 
 function observerModel(id: string) {
-  const model = getRedemptionBackstopConfig(id)?.capacityModel;
+  const model = getBackstop(id)?.capacityModel;
   expect(model?.kind, id).toBe("executable-observer");
   if (model?.kind !== "executable-observer") throw new Error("Expected direct observer configuration for " + id);
   return model;
@@ -599,7 +599,7 @@ describe("registered executable observer dispatch", () => {
     ["funded receipt valued", 1_000],
   ] as const)("keeps apyUSD %s separate from generic asynchronous idle cash", async (scenario, eventualCapacityUsd) => {
     const stablecoinId = "apyusd-apyx";
-    const config = getRedemptionBackstopConfig(stablecoinId)!;
+    const config = getBackstop(stablecoinId)!;
     const result = await resolveRedemptionCapacity(DB, stablecoinId, config.capacityModel, 10_000, now, {
       reserveSnapshotMetadata: liveSnapshot(stablecoinId, {
         freshnessMode: "not-applicable",
@@ -668,7 +668,7 @@ function fixedInput(row: RedemptionBackstopEntry, clockSec = rd2Now): ReportCard
 }
 
 async function resolve(id: string, supply: number | null = supplyUsd, clockSec = rd2Now) {
-  const config = getRedemptionBackstopConfig(id)!;
+  const config = getBackstop(id)!;
   const capacity = await resolveRedemptionCapacity(DB, id, config.capacityModel, supply, clockSec, { reserveSnapshotMetadata: null });
   const row = makeSupplyFullRedemption({
     stablecoinId: id, updatedAt: clockSec, ...capacity,
@@ -682,7 +682,7 @@ async function resolve(id: string, supply: number | null = supplyUsd, clockSec =
   return { config, capacity, row };
 }
 
-function produceWithoutTelemetry(id: string, clock: number, config = getRedemptionBackstopConfig(id)!) {
+function produceWithoutTelemetry(id: string, clock: number, config = getBackstop(id)!) {
   return buildRedemptionBackstopEntry(mockD1Strict([]), id, config, supplyUsd, null, clock, { reserveSnapshotMetadata: null, exitExecutionReviews: [] });
 }
 
@@ -699,7 +699,7 @@ function compileV9Asset(row: RedemptionBackstopEntry, clockSec = rd2Now, genId =
   draft.inputFreshness.redemptionBackstops = { updatedAt: clockSec, ageSeconds: 0, stale: false };
   const fixed = rebuildFixed(draft);
   const extension = structuredClone(makeV9Extension({ assetId, clockSec, registryFingerprint: fixed.registryFingerprint }));
-  extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, assetId);
+  extension.assets[0]!.routeReviews = buildReviews(fixed, assetId);
   if (withRetained) extension.assets[0]!.retainedRoutes = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, assetId);
   return compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
 }
@@ -736,7 +736,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     ["fusd-finchain", "usdt-tether"],
     ["usdk-kast", "m-m0"],
   ])("preserves %s's reviewed token endpoint through the real producer and Safety review", async (id, outputId) => {
-    const config = getRedemptionBackstopConfig(id)!;
+    const config = getBackstop(id)!;
     const row = await produceWithoutTelemetry(id, rd2Now, config);
     expect(row.outputAssetType).toBe("stable-single");
     expect(row.immediateCapacityUsd).toBeNull();
@@ -744,21 +744,21 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     const observation = row.capacityProfile?.exitRouteObservations?.[0] ?? deriveSupplyModelExitRouteObservation(row, rd2Now, undefined, config);
     expect(observation?.output).toEqual({ kind: "tracked-stablecoin", trackedAssetIds: [outputId] });
     const fixed = fixedInput(row);
-    const unpriced = buildSafetyScoreV9RouteReviews(fixed, id);
+    const unpriced = buildReviews(fixed, id);
     expect(unpriced).toHaveLength(1);
     expect(unpriced[0]!.output).toEqual({ kind: "tracked-stablecoin", assetKeys: [outputId], basketWeights: [], valuation: null });
     fixed.pegDataById[outputId] = {
       ...makeV9FixedInput({ assetId: outputId, clockSec: rd2Now }).pegDataById[outputId]!,
       currentDeviationBps: -100, pegCurrency: "USD", priceObservedAt: rd2Now,
     };
-    const priced = buildSafetyScoreV9RouteReviews(fixed, id);
+    const priced = buildReviews(fixed, id);
     expect(priced[0]!.output).toMatchObject({ kind: "tracked-stablecoin", assetKeys: [outputId], valuation: { referenceAssetKey: outputId } });
     expect(priced[0]!.output?.assetKeys).not.toContain("fiat:USD");
   });
 
   it("withdraws only the reviewed ordinary YieldFi yUSD channel even with retained positive telemetry", () => {
     const id = "yusd-yieldfi";
-    const config = getRedemptionBackstopConfig(id)!;
+    const config = getBackstop(id)!;
     const profile = { scoringUsd: 10_000_000, scoringHorizon: "immediate" as const, capacityProfileConfidence: "documented-bound" as const, modeledExitSizeUsd: 5_000_000 };
     const observation = buildRedemptionExitRouteObservation({
       stablecoinId: id, config, capacityProfile: profile, scoringCapacityUsd: 10_000_000, supplyUsd, routeStatus: "suspended",
@@ -771,7 +771,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
       capacityProfile: { ...profile, exitRouteObservations: [observation] },
       docs: { ...config.docs![0], reviewedAt: config.reviewedAt },
     });
-    const reviews = buildSafetyScoreV9RouteReviews(fixedInput(row), id);
+    const reviews = buildReviews(fixedInput(row), id);
     expect(reviews).toHaveLength(1);
     expect(reviews[0]).toMatchObject({
       routeId: "redemption:yusd-yieldfi:stablecoin-redeem", coverageClass: "diagnostic", physicalResourceKeys: [],
@@ -800,14 +800,14 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
   });
 
   it.each(["usdv-solomon-v2", "bnusd-balanced"])("does not create retained routes for the unconfigured %s composite path", (id) => {
-    expect(getRedemptionBackstopConfig(id)).toBeNull();
+    expect(getBackstop(id)).toBeNull();
     const fixed = { ...fixedInput(makeSupplyFullRedemption()), redemptionBackstopMap: {} };
     expect(buildSafetyScoreV9RetainedRedemptionRoutes(fixed, id)).toEqual([]);
-    expect(buildSafetyScoreV9RouteReviews(fixed, id)).toEqual([]);
+    expect(buildReviews(fixed, id)).toEqual([]);
   });
 
   it.each(eventualClaims)("documents %s without immediate/scoring promotion or broader holder access", async (id, holderAccess) => {
-    const { reviewedAt, v9RouteReviewTerms } = getRedemptionBackstopConfig(id)!;
+    const { reviewedAt, v9RouteReviewTerms } = getBackstop(id)!;
     const termsDate = [reviewedAt, v9RouteReviewTerms?.reviewedAt].filter(Boolean).sort().pop();
     const clockSec = termsDate ? Math.max(rd2Now, Date.parse(termsDate) / 1000 + 86400) : rd2Now;
     const { capacity, row } = await resolve(id, supplyUsd, clockSec);
@@ -819,7 +819,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     const retained = buildSafetyScoreV9RetainedRedemptionRoutes(fixedInput(row, clockSec), id);
     expect(retained).toHaveLength(1);
     expect(retained[0]!.observation).toMatchObject({ routeFamily: "eventual-redemption", scoreEligible: false });
-    expect(buildSafetyScoreV9RouteReviews(fixedInput(row, clockSec), id)).toMatchObject([{ capacityScoringHorizon: "eventual", holderAccess, settlementSlaSec: null }]);
+    expect(buildReviews(fixedInput(row, clockSec), id)).toMatchObject([{ capacityScoringHorizon: "eventual", holderAccess, settlementSlaSec: null }]);
     assertConsumerGaps(row, clockSec);
     for (const routeStatus of ["suspended", "unknown"] as const) {
       expect(deriveSupplyModelExitRouteObservation({ ...row, routeStatus }, clockSec)).toBeNull();
@@ -864,7 +864,7 @@ describe("RD2 issuer-fee and output boundaries", () => {
     })!;
     const capturedRow = { ...row, capacityProfile: { ...row.capacityProfile, exitRouteObservations: [observation] } };
     assertConsumerGaps(capturedRow, clockSec);
-    return { config, observation, reviews: buildSafetyScoreV9RouteReviews(fixedInput(capturedRow, clockSec), id) };
+    return { config, observation, reviews: buildReviews(fixedInput(capturedRow, clockSec), id) };
   }
 
   it("publishes MoonPay's zero issuer fee without an all-in cost bound or downstream-holder entitlement", async () => {

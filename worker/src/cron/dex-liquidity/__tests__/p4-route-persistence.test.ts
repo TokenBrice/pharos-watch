@@ -5,7 +5,7 @@ import { getDexMeasuredExecutionFreshnessMaxSec } from "@shared/types/measured-e
 import { DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE } from "../../measured-execution/valuation-admission";
 import { ExitRouteObservationCoverageSchema, ExitRouteObservationSchema, MAX_DEX_EXIT_ROUTE_OBSERVATIONS, type ExitRouteObservation, type ExitRouteObservationCoverage } from "@shared/types/exit-route";
 import { classifyDexPlaceholderCoverage } from "../deployment-census-coverage";
-import { buildDexScoreDetailsJson, selectStillFreshDexRouteSetHold } from "../persistence";
+import { buildDexScoreDetailsJson, selectStillFreshDexRouteSetHold as selectFreshHold } from "../persistence";
 import { makeDexRouteHoldFixture as makeLegacyRouteHoldFixture, makeP4ScoreResult } from "../../__tests__/dex-liquidity-persistence.test-support";
 import type { DexMeasuredExecutionPublicProfile, DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import { selectDexRouteObservationPools, computeStablecoinScores, publishStablecoinScoreTargets, selectDexRouteObservations } from "../scoring";
@@ -35,7 +35,7 @@ function makeGoldRouteCarryFixture(capacityUsd = 62_875) {
     output: { kind: "tracked-stablecoin" as const, trackedAssetIds: ["paxg-paxos"] },
   };
   candidate.exitRouteObservations = [observation("current-ethereum", 1_000, decision)];
-  const hold = () => selectStillFreshDexRouteSetHold(candidate, JSON.stringify({
+  const hold = () => selectFreshHold(candidate, JSON.stringify({
     exitRouteObservations: [previous], exitRouteObservationCoverage: coverage,
   }), decision, undefined, { stablecoinId: "usdc-circle", rejectedAssetIds: new Set(["paxg-paxos"]) });
   return { previous, close, decision, hold, observation, candidate };
@@ -89,37 +89,37 @@ describe("P4 route observation persistence envelope", () => {
       exitRouteObservations: [previous], exitRouteObservationCoverage: coverage,
     }));
     const failEv = { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api"] };
-    const held = selectStillFreshDexRouteSetHold(candidate, persisted, nowSec, undefined, failEv);
+    const held = selectFreshHold(candidate, persisted, nowSec, undefined, failEv);
     expect(held?.observations[0]).toMatchObject(previous);
     expect(ExitRouteObservationSchema.parse(JSON.parse(persisted).exitRouteObservations[0]).ammExecutionEvidence)
       .toEqual(previous.ammExecutionEvidence);
-    expect(selectStillFreshDexRouteSetHold(candidate, persisted, originalClock + 3601, undefined, failEv)).toBeNull();
-    expect(selectStillFreshDexRouteSetHold(candidate, persisted, nowSec)).toBeNull();
+    expect(selectFreshHold(candidate, persisted, originalClock + 3601, undefined, failEv)).toBeNull();
+    expect(selectFreshHold(candidate, persisted, nowSec)).toBeNull();
   });
 
 
   it("preserves a still-fresh route set only with matching provider/chain read-failure evidence and enforces clocks across all held routes", () => {
     const { candidate, previousRaw, nowSec, previousObservation, observation, coverage } = makeDexRouteHoldFixture();
     const failEv = { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api:ethereum"] };
-    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec)).toBeNull();
+    expect(selectFreshHold(candidate, previousRaw, nowSec)).toBeNull();
     for (const unrelated of [["curve-api:polygon"], ["univ3-subgraph:ethereum"], ["defillama-protocols"]]) {
-      expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec, undefined, { ...failEv, upstreamReadFailures: unrelated })).toBeNull();
+      expect(selectFreshHold(candidate, previousRaw, nowSec, undefined, { ...failEv, upstreamReadFailures: unrelated })).toBeNull();
     }
-    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec, undefined, failEv)).toMatchObject({
+    expect(selectFreshHold(candidate, previousRaw, nowSec, undefined, failEv)).toMatchObject({
       observations: [{ routeId: "dex:usdt:curve:deep" }], previousBestCapacityUsd: 24_600_000, candidateBestCapacityUsd: 1_000,
     });
-    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec, undefined, { ...failEv, upstreamReadFailures: ["curve-liquidity-api:ethereum"] })).not.toBeNull();
-    expect(selectStillFreshDexRouteSetHold(candidate, encodeCurrentRouteSet({
+    expect(selectFreshHold(candidate, previousRaw, nowSec, undefined, { ...failEv, upstreamReadFailures: ["curve-liquidity-api:ethereum"] })).not.toBeNull();
+    expect(selectFreshHold(candidate, encodeCurrentRouteSet({
       exitRouteObservations: [previousObservation, observation("secondary-stale", 50_000, nowSec - 3_601)],
       exitRouteObservationCoverage: coverage,
     }), nowSec, undefined, failEv)).toBeNull();
-    expect(selectStillFreshDexRouteSetHold(candidate, encodeCurrentRouteSet({
+    expect(selectFreshHold(candidate, encodeCurrentRouteSet({
       exitRouteObservations: [{ ...previousObservation, scope: { kind: "chain-contract", chain: "ethereum",
         protocol: "fluid", contractOrPoolId: "ethereum:fluid" } }], exitRouteObservationCoverage: coverage,
     }), nowSec, undefined, failEv)).toBeNull();
-    expect(selectStillFreshDexRouteSetHold({ ...candidate, effectiveDepth: { coverage: "partial",
+    expect(selectFreshHold({ ...candidate, effectiveDepth: { coverage: "partial",
       amountUsd: 1_000, pausedPoolCount: 0, unknownPoolCount: 1 } }, previousRaw, nowSec, undefined, failEv)).toBeNull();
-    expect(selectStillFreshDexRouteSetHold(candidate, encodeCurrentRouteSet({
+    expect(selectFreshHold(candidate, encodeCurrentRouteSet({
       exitRouteObservations: [{ ...previousObservation, observedAt: nowSec - 3_601 }], exitRouteObservationCoverage: coverage,
     }), nowSec, undefined, failEv)).toBeNull();
   });
@@ -127,7 +127,7 @@ describe("P4 route observation persistence envelope", () => {
   it("does not retain falling capacity when route identities are unchanged", () => {
     const { candidate, previousObservation, previousRaw, nowSec } = makeDexRouteHoldFixture();
     candidate.exitRouteObservations[0].routeId = previousObservation.routeId;
-    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec)).toBeNull();
+    expect(selectFreshHold(candidate, previousRaw, nowSec)).toBeNull();
   });
 
   it.each([
@@ -148,7 +148,7 @@ describe("P4 route observation persistence envelope", () => {
       const detail = { exitRouteObservations: [previous], exitRouteObservationCoverage: coverage };
       const raw = mode.startsWith("legacy-") ? JSON.stringify(detail) : encodeCurrentRouteSet(detail);
       const decisions: string[] = [];
-      const held = selectStillFreshDexRouteSetHold(candidate, raw, nowSec, (reason) => decisions.push(reason), {
+      const held = selectFreshHold(candidate, raw, nowSec, (reason) => decisions.push(reason), {
         stablecoinId: "usdc-circle",
         rejectedAssetIds: new Set(["tgbp-token"]),
         upstreamReadFailures: ["univ3-subgraph:ethereum"],
@@ -176,8 +176,8 @@ describe("P4 route observation persistence envelope", () => {
       poolReasons: new Map([[poolKey, DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE]]) };
     const closedAt = Date.parse(closed) / 1000;
     const reopenedAt = Date.parse(reopened) / 1000;
-    const hold = (raw: string, evidence: Parameters<typeof selectStillFreshDexRouteSetHold>[4] = valuation, at = closedAt) =>
-      selectStillFreshDexRouteSetHold(candidate, raw, at, undefined, evidence);
+    const hold = (raw: string, evidence: Parameters<typeof selectFreshHold>[4] = valuation, at = closedAt) =>
+      selectFreshHold(candidate, raw, at, undefined, evidence);
     for (const raw of [encodeCurrentRouteSet(details), JSON.stringify(details)]) {
       expect(hold(raw)?.observations).toEqual([previous]);
       expect(hold(raw, rejectedQuoteHistory)?.observations).toEqual([previous]);
@@ -209,8 +209,8 @@ describe("P4 route observation persistence envelope", () => {
     const raw = encodeCurrentRouteSet({ exitRouteObservations: [prior], exitRouteObservationCoverage: coverage });
     const valuation = { stablecoinId: "crvusd-curve", rejectedAssetIds: new Set(closed ? ["cjpy-yamato"] : []) };
     // Even without an explicit pool reason, a reviewed Curve fiat route is never carried from prior snapshots.
-    expect(selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, valuation)).toBeNull();
-    expect(selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, {
+    expect(selectFreshHold(candidate, raw, now, undefined, valuation)).toBeNull();
+    expect(selectFreshHold(candidate, raw, now, undefined, {
       ...valuation, poolReasons: new Map([[`ethereum:${pool}`, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE]]),
     })).toBeNull();
   });
@@ -238,14 +238,14 @@ describe("P4 route observation persistence envelope", () => {
     });
     const failEv = { stablecoinId: "crvusd-curve", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api"] };
     candidate.exitRouteObservations = [currentFiat];
-    const heldWithCurrentFiat = selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, failEv);
+    const heldWithCurrentFiat = selectFreshHold(candidate, raw, now, undefined, failEv);
     expect(heldWithCurrentFiat?.observations).toEqual([priorOther, currentFiat]);
     expect(heldWithCurrentFiat?.coverage).toMatchObject({ observationCount: 2, scoreEligibleObservationCount: 2, scoreEligiblePoolCount: 2 });
     expect(ExitRouteObservationCoverageSchema.safeParse(heldWithCurrentFiat?.coverage).success).toBe(true);
 
     // If the Curve fiat route dropped, hold only the non-fiat route and update coverage counts.
     candidate.exitRouteObservations = [observation("crvusd-tiny", 1_000, now)];
-    const heldWithoutFiat = selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, failEv);
+    const heldWithoutFiat = selectFreshHold(candidate, raw, now, undefined, failEv);
     expect(heldWithoutFiat?.observations).toEqual([priorOther]);
     expect(heldWithoutFiat?.coverage).toMatchObject({
       observationCount: 1, scoreEligibleObservationCount: 1, scoreEligiblePoolCount: 1,
@@ -260,7 +260,7 @@ describe("P4 route observation persistence envelope", () => {
     });
     candidate.exitRouteObservations = [currentFiat];
     const reasons: string[] = [];
-    expect(selectStillFreshDexRouteSetHold(candidate, priorOnlyOther, now, (reason) => reasons.push(reason))).toBeNull();
+    expect(selectFreshHold(candidate, priorOnlyOther, now, (reason) => reasons.push(reason))).toBeNull();
     expect(reasons).toEqual(["newly-admitted-fiat-route"]);
   });
 
@@ -293,7 +293,7 @@ describe("P4 route observation persistence envelope", () => {
       exitRouteObservationCoverage: coverage,
     });
     const valuation = { stablecoinId: "usdc-circle", rejectedAssetIds: new Set(["paxg-paxos"]) };
-    const held = selectStillFreshDexRouteSetHold(candidate, raw, saturday, undefined, valuation);
+    const held = selectFreshHold(candidate, raw, saturday, undefined, valuation);
     expect(held?.observations).toEqual([...current, missing]);
     expect(held?.coverage).toEqual({
       ...candidate.exitRouteObservationCoverage, observationCount: 24, scoreEligibleObservationCount: 24,
@@ -301,12 +301,12 @@ describe("P4 route observation persistence envelope", () => {
     });
 
     candidate.exitRouteObservations = [...current, observation("new", 25_000_000, saturday)];
-    expect(selectStillFreshDexRouteSetHold(candidate, raw, saturday, undefined, valuation)).toBeNull();
+    expect(selectFreshHold(candidate, raw, saturday, undefined, valuation)).toBeNull();
 
     const classification = classifyDexPlaceholderCoverage({ deployments: [], outcomeRows: [], nowSec: saturday });
     candidate.exitRouteObservations = [];
     candidate.exitRouteObservationCoverage = classification.coverage;
-    const carried = selectStillFreshDexRouteSetHold(candidate, raw, saturday, undefined, valuation);
+    const carried = selectFreshHold(candidate, raw, saturday, undefined, valuation);
     expect(carried?.observations).toEqual([missing]);
     const persisted = {
       ...candidate, exitRouteObservations: carried!.observations, exitRouteObservationCoverage: carried!.coverage,
@@ -322,8 +322,8 @@ describe("P4 route observation persistence envelope", () => {
       { ...missing, observedAt: Date.parse("2026-11-27T18:00Z") / 1000 },
     ] });
     const afterBothClosures = Date.parse("2026-11-28T12:00Z") / 1000;
-    expect(selectStillFreshDexRouteSetHold(candidate, earlyClose, afterBothClosures, undefined, valuation)).not.toBeNull();
-    expect(selectStillFreshDexRouteSetHold(candidate, earlyClose, afterBothClosures, undefined, {
+    expect(selectFreshHold(candidate, earlyClose, afterBothClosures, undefined, valuation)).not.toBeNull();
+    expect(selectFreshHold(candidate, earlyClose, afterBothClosures, undefined, {
       stablecoinId: "eurc-circle", rejectedAssetIds: new Set(["paxg-paxos", "eurc-circle"]),
     })).toBeNull();
   });
@@ -340,7 +340,7 @@ describe("P4 route observation persistence envelope", () => {
     if (previous.scope.kind !== "chain-contract") throw new Error("expected a measured pool");
     const poolKey = canonicalExitRouteScopedKey(previous.scope.chain, previous.scope.contractOrPoolId);
     const raw = encodeCurrentRouteSet({ exitRouteObservations: [previous], exitRouteObservationCoverage: candidate.exitRouteObservationCoverage });
-    expect(selectStillFreshDexRouteSetHold(candidate, raw, decision, undefined, {
+    expect(selectFreshHold(candidate, raw, decision, undefined, {
       stablecoinId: "usdc-circle", rejectedAssetIds: new Set(["paxg-paxos"]), poolReasons: new Map([[poolKey, "target-missing"]]),
     })).toBeNull();
   });
@@ -379,7 +379,7 @@ describe("P4 route observation persistence envelope", () => {
     const failEv = { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api"] };
     for (const [age, held] of [[3_600, true], [3_601, false], [-1, false]] as const) {
       const raw = encodeCurrentRouteSet({ exitRouteObservations: [{ ...previousObservation, observedAt: nowSec - age }], exitRouteObservationCoverage: coverage });
-      expect(selectStillFreshDexRouteSetHold(candidate, raw, nowSec, undefined, failEv) !== null).toBe(held);
+      expect(selectFreshHold(candidate, raw, nowSec, undefined, failEv) !== null).toBe(held);
     }
   });
   it("requires minimum prior capacity and includes exactly half candidate capacity", () => {
@@ -388,7 +388,7 @@ describe("P4 route observation persistence envelope", () => {
     for (const [prior, next, held] of [[99_999, 1_000, false], [100_000, 50_000, true], [100_000, 50_001, false]] as const) {
       const raw = encodeCurrentRouteSet({ exitRouteObservations: [observation("old", prior, nowSec)], exitRouteObservationCoverage: coverage });
       candidate.exitRouteObservations = [observation("new", next, nowSec)];
-      expect(selectStillFreshDexRouteSetHold(candidate, raw, nowSec, undefined, failEv) !== null).toBe(held);
+      expect(selectFreshHold(candidate, raw, nowSec, undefined, failEv) !== null).toBe(held);
     }
   });
 
@@ -398,12 +398,12 @@ describe("P4 route observation persistence envelope", () => {
     previousObservation.executableUsd = 1;
     candidate.exitRouteObservations[0].executableUsd = 25_000_000;
     const raw = () => encodeCurrentRouteSet({ exitRouteObservations: [previousObservation], exitRouteObservationCoverage: coverage });
-    expect(selectStillFreshDexRouteSetHold(candidate, raw(), nowSec, undefined, failEv)).toMatchObject({ previousBestCapacityUsd: 24_600_000, candidateBestCapacityUsd: 1_000 });
+    expect(selectFreshHold(candidate, raw(), nowSec, undefined, failEv)).toMatchObject({ previousBestCapacityUsd: 24_600_000, candidateBestCapacityUsd: 1_000 });
     previousObservation.capacityCurve[0].maxCostBps = 100;
-    expect(selectStillFreshDexRouteSetHold(candidate, raw(), nowSec, undefined, failEv)).toBeNull();
+    expect(selectFreshHold(candidate, raw(), nowSec, undefined, failEv)).toBeNull();
     previousObservation.capacityCurve[0].maxCostBps = 200;
     previousObservation.capacityCurve[0].requestedNotionalUsd = 1_000_000;
-    expect(selectStillFreshDexRouteSetHold(candidate, raw(), nowSec, undefined, failEv)).toBeNull();
+    expect(selectFreshHold(candidate, raw(), nowSec, undefined, failEv)).toBeNull();
   });
 });
 

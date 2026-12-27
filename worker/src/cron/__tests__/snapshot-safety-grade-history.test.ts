@@ -4,7 +4,7 @@ import type { CollectorContext } from "../daily-digest/collectors-shared";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  makeReportCardsV9Response,
+  makeReportCardsV9Response as makeResponse,
   makeWorkerV9Card,
 } from "../../test-helpers/report-cards-v9";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
@@ -46,7 +46,7 @@ const { snapshotSafetyGradeHistory } = await import(
   "../snapshot-safety-grade-history"
 );
 
-function previousGradeRow(current: ReturnType<typeof makeReportCardsV9Response>, stablecoinId: string) {
+function previousGradeRow(current: ReturnType<typeof makeResponse>, stablecoinId: string) {
   const identity = current.safetyScoreIdentity;
   return {
     history_id: `history:${stablecoinId}`, stablecoin_id: stablecoinId, recorded_at: current.updatedAt - 86_400,
@@ -59,7 +59,7 @@ function previousGradeRow(current: ReturnType<typeof makeReportCardsV9Response>,
   };
 }
 
-const usdcSnapshot = () => makeReportCardsV9Response({
+const usdcSnapshot = () => makeResponse({
   updatedAt: Math.floor(Date.now() / 1000),
   cards: [makeWorkerV9Card({ id: "usdc-circle", grade: "A", score: 85 })],
 });
@@ -79,7 +79,7 @@ describe("snapshotSafetyGradeHistory", () => {
   });
 
   it("preserves the last grade across an asset pipeline gap without seeding NR or F", async () => {
-    const current = makeReportCardsV9Response({
+    const current = makeResponse({
       updatedAt: Math.floor(Date.now() / 1000),
       cards: [
         makeWorkerV9Card({ id: "usdc-circle", grade: "A", score: 90 }),
@@ -96,19 +96,19 @@ describe("snapshotSafetyGradeHistory", () => {
     const unseededGap = makeReportCardsV9PipelineGapCard(null, "A", { id: "usdt-tether" });
     const preCutoverRatedFund = makeWorkerV9Card({ id: "buidl-blackrock", grade: "B-", score: 67, ratingStatus: "rated" });
     mockLoadActiveSafetyScoreIndex.mockResolvedValue({
-      kind: "v9", snapshot: makeReportCardsV9Response({ updatedAt: current.updatedAt, cards: [gap, unseededGap, preCutoverRatedFund] }),
+      kind: "v9", snapshot: makeResponse({ updatedAt: current.updatedAt, cards: [gap, unseededGap, preCutoverRatedFund] }),
     });
     expect(await snapshotSafetyGradeHistory(db)).toMatchObject({ itemCount: 0 });
     expect(sqlite.prepare("SELECT * FROM safety_score_history_v2").all()).toEqual(previousRows);
   });
 
   it("skips history writes while the canonical V9 publication is held", async () => {
-    const current = makeReportCardsV9Response();
+    const current = makeResponse();
     mockLoadActiveSafetyScoreIndex.mockResolvedValue({
       kind: "held",
       reason: "v9-publication-held",
       detail: "Canonical Safety Score V9 ratings are held at the last verified snapshot",
-      snapshot: makeReportCardsV9Response({
+      snapshot: makeResponse({
         publicationHealth: {
           ...current.publicationHealth,
           status: "held",
@@ -128,7 +128,7 @@ describe("snapshotSafetyGradeHistory", () => {
   it("skips history writes while the current V9 publication is stale", async () => {
     mockLoadActiveSafetyScoreIndex.mockResolvedValue({
       kind: "v9",
-      snapshot: makeReportCardsV9Response({ updatedAt: 1 }),
+      snapshot: makeResponse({ updatedAt: 1 }),
     });
 
     const result = await snapshotSafetyGradeHistory({} as D1Database);
@@ -157,7 +157,7 @@ describe("snapshotSafetyGradeHistory", () => {
   });
 
   it("does not record an affected NR as an organic grade transition", async () => {
-    const current = makeReportCardsV9Response({
+    const current = makeResponse({
       updatedAt: Math.floor(Date.now() / 1000),
       cards: [
         makeWorkerV9Card({
@@ -228,7 +228,7 @@ describe("snapshotSafetyGradeHistory", () => {
     mockFetchLatestSafetyScoreHistoryV2Rows.mockImplementation(fetchLatestSafetyScoreHistoryV2Rows);
     const publish = (updatedAt: number, grade: "A" | "B" | "C", score: number) => {
       clock.mockReturnValue(updatedAt * 1000);
-      const snapshot = makeReportCardsV9Response({ updatedAt, cards: [makeWorkerV9Card({ grade, score })] });
+      const snapshot = makeResponse({ updatedAt, cards: [makeWorkerV9Card({ grade, score })] });
       mockLoadActiveSafetyScoreIndex.mockResolvedValue({ kind: "v9", snapshot });
       mockLoadSafetyScoreV9PublicationAttempt.mockResolvedValue({
         outcome: "published-clean", publicationGenerationId: snapshot.safetyScoreIdentity.publicationGenerationId,
@@ -276,7 +276,7 @@ describe("snapshotSafetyGradeHistory", () => {
    * an organic transition on its own.
    */
   it("does not treat the native-input projection change as a history boundary", async () => {
-    const current = makeReportCardsV9Response({
+    const current = makeResponse({
       updatedAt: Math.floor(Date.now() / 1000),
       cards: [
         makeWorkerV9Card({ id: "usdc-circle", grade: "A", score: 85 }),
@@ -367,7 +367,7 @@ describe("snapshotSafetyGradeHistory", () => {
   });
 
   it("stores comparable grade transitions but ignores score-only changes", async () => {
-    const current = makeReportCardsV9Response({
+    const current = makeResponse({
       updatedAt: Math.floor(Date.now() / 1000),
       cards: [
         makeWorkerV9Card({ id: "usdc-circle", grade: "A", score: 85 }),
@@ -387,7 +387,7 @@ describe("snapshotSafetyGradeHistory", () => {
   });
 
   it.each(["generation-mismatch", "malformed-marker"])("fails closed for %s", async (fault) => {
-    const current = makeReportCardsV9Response({ updatedAt: Math.floor(Date.now() / 1000) });
+    const current = makeResponse({ updatedAt: Math.floor(Date.now() / 1000) });
     mockLoadActiveSafetyScoreIndex.mockResolvedValue({ kind: "v9", snapshot: current });
     if (fault === "generation-mismatch") {
       mockLoadSafetyScoreV9PublicationAttempt.mockResolvedValue({
@@ -420,7 +420,7 @@ describe("digest grade availability", () => {
     // Load after the source/history mock bindings initialize, as the history entrypoint does.
     const { collectSafetyScores, collectGradeTransitions } = await import("../daily-digest/collectors-risk");
     const nowSec = Math.floor(Date.now() / 1000);
-    const snapshot = makeReportCardsV9Response({
+    const snapshot = makeResponse({
       updatedAt: nowSec,
       cards: [
         makeReportCardsV9PipelineGapCard("control", "A", { id: "gap" }),

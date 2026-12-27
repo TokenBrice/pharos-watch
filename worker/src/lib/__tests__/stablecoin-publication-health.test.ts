@@ -3,7 +3,7 @@ import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  loadStablecoinCoverageHealth,
+  loadStablecoinCoverageHealth as loadCoverage,
   loadStablecoinPublicationHealth,
   unknownActivePriceCoverageHealth,
   unknownStablecoinPublicationHealth,
@@ -12,7 +12,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import {
   STABLECOIN_PRICE_GAP_REVIEWS, parseMissingActivePriceDetail, parsePersistedMissingActivePriceState,
 } from "../stablecoin-publication-coverage";
-import { SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES, SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_COMPRESSED_BYTES,
+import { SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES as MAX_WRITE_UNCOMPRESSED_BYTES, SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_COMPRESSED_BYTES,
   SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_STORED_BYTES, SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES,
   SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES, SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES } from "@shared/lib/safety-score-v9-publication-limits";
 import { transitionHasPublicImpact } from "@shared/lib/status-public-impact";
@@ -102,14 +102,14 @@ describe("stablecoin publication health", () => {
     insertRun(sqlite, "sync-stablecoins", 800, {});
     insertRun(sqlite, "sync-stablecoins", 900, "not json at all");
 
-    const result = await loadStablecoinCoverageHealth(db, 1_000);
+    const result = await loadCoverage(db, 1_000);
     expect(result.publication).toMatchObject({ status: "complete", observedAt: 200 });
     expect(result.activePriceCoverage).toMatchObject({ status: "complete", observedAt: 200 });
   });
 
   it("reports unknown health when no run carries publication or price evidence", async () => {
     const { db } = fixtures.open();
-    const result = await loadStablecoinCoverageHealth(db, 1_000);
+    const result = await loadCoverage(db, 1_000);
     expect(result.publication).toEqual(unknownStablecoinPublicationHealth(null));
     expect(result.activePriceCoverage).toEqual(unknownActivePriceCoverageHealth(null));
   });
@@ -142,7 +142,7 @@ describe("stablecoin publication health", () => {
       [400, '{"activePublicationCoverage":oops,"activePriceCoverage":2}', "unknown", "unknown"],
     ] as const) {
       insertRun(sqlite, "sync-stablecoins", startedAt, metadata);
-      const result = await loadStablecoinCoverageHealth(db, 1_000);
+      const result = await loadCoverage(db, 1_000);
       expect(result.publication).toMatchObject({ status: publication, observedAt: startedAt });
       expect(result.activePriceCoverage).toMatchObject({ status: price, observedAt: startedAt });
     }
@@ -159,7 +159,7 @@ describe("stablecoin publication health", () => {
       },
       activePriceCoverage: priceCoverage(),
     });
-    const result = await loadStablecoinCoverageHealth(db, 1_000);
+    const result = await loadCoverage(db, 1_000);
     expect(result.publication).toEqual({
       status: "incomplete",
       expectedActiveCount: 0,
@@ -185,12 +185,12 @@ describe("stablecoin publication health", () => {
         activePublicationCoverage: publicationCoverage(override),
         activePriceCoverage: priceCoverage(),
       });
-      const { publication } = await loadStablecoinCoverageHealth(db, 1_000);
+      const { publication } = await loadCoverage(db, 1_000);
       expect(publication.status, `override ${JSON.stringify(override)}`).toBe("incomplete");
       startedAt += 100;
     }
     insertCoverage(sqlite, startedAt);
-    expect((await loadStablecoinCoverageHealth(db, 1_000)).publication.status).toBe("complete");
+    expect((await loadCoverage(db, 1_000)).publication.status).toBe("complete");
   });
 
   it.each([
@@ -204,7 +204,7 @@ describe("stablecoin publication health", () => {
       activePublicationCoverage: publicationCoverage({ expectedActiveCount: n, presentActiveCount: n }),
       activePriceCoverage: priceCoverage({ pricedActiveIds: priced }),
     });
-    expect((await loadStablecoinCoverageHealth(db, 1_000)).publication)
+    expect((await loadCoverage(db, 1_000)).publication)
       .toMatchObject({ status: missing?.length === 0 ? "complete" : "incomplete", missingActiveIds: missing ?? [] });
   });
 
@@ -216,7 +216,7 @@ describe("stablecoin publication health", () => {
   ])("withholds malformed coverage rather than zero-filling it: %j", async (override) => {
     const { sqlite, db } = fixtures.open();
     insertCoverage(sqlite, 100, override);
-    expect((await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage).toMatchObject({
+    expect((await loadCoverage(db, 1_000)).activePriceCoverage).toMatchObject({
       status: "unknown",
       unavailableReason: "coverage-malformed",
       expectedActiveCount: null,
@@ -233,7 +233,7 @@ describe("stablecoin publication health", () => {
       missingActiveAssets: 42,
     });
 
-    const price = (await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage;
+    const price = (await loadCoverage(db, 1_000)).activePriceCoverage;
     expect(price.status).toBe("unknown");
     expect(price.unavailableReason).toBe("coverage-malformed");
     expect(price.alertEligibleCount).toBeNull();
@@ -252,7 +252,7 @@ describe("stablecoin publication health", () => {
     ]);
     insertCoverage(sqlite, 100, { complete: false, missingActiveState: state });
 
-    const price = (await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage;
+    const price = (await loadCoverage(db, 1_000)).activePriceCoverage;
     expect(price.missingActiveAssets).toHaveLength(activeIds.length);
     expect(price.missingActiveAssets[0]?.stablecoinId).toBe("overflow-0");
     expect(price.missingActiveAssets[price.missingActiveAssets.length - 1]?.stablecoinId).toBe(
@@ -277,12 +277,12 @@ describe("stablecoin publication health", () => {
     let startedAt = 100;
     for (const override of mutations) {
       insertCoverage(sqlite, startedAt, override);
-      const { activePriceCoverage } = await loadStablecoinCoverageHealth(db, 1_000);
+      const { activePriceCoverage } = await loadCoverage(db, 1_000);
       expect(activePriceCoverage.status, `override ${JSON.stringify(override)}`).toBe("incomplete");
       startedAt += 100;
     }
     insertCoverage(sqlite, startedAt);
-    expect((await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage.status).toBe("complete");
+    expect((await loadCoverage(db, 1_000)).activePriceCoverage.status).toBe("complete");
   });
 
   it("recomputes reviews for compact legacy state and re-arms an acknowledged streak at exact expiry", async () => {
@@ -300,7 +300,7 @@ describe("stablecoin publication health", () => {
       alertEligibleIds: [],
       alertEligibleCount: 0,
     });
-    const before = (await loadStablecoinCoverageHealth(db, review.expiresAt - 1)).activePriceCoverage;
+    const before = (await loadCoverage(db, review.expiresAt - 1)).activePriceCoverage;
     expect(before).toMatchObject({
       status: "incomplete",
       missingPriceCount: 1,
@@ -312,7 +312,7 @@ describe("stablecoin publication health", () => {
       acknowledgedGap: { owner: review.owner, expiresAt: review.expiresAt },
       alertEligible: false,
     });
-    const after = (await loadStablecoinCoverageHealth(db, review.expiresAt)).activePriceCoverage;
+    const after = (await loadCoverage(db, review.expiresAt)).activePriceCoverage;
     expect(after).toMatchObject({
       missingPriceCount: 1,
       acknowledgedGapIds: [],
@@ -342,10 +342,10 @@ describe("stablecoin publication health", () => {
       acknowledgedGapIds: [id], expiredGapReviewIds: [id], scheduledClosureGapIds: [id],
     });
     if (!exempt) {
-      const before = (await loadStablecoinCoverageHealth(db, close - 1)).activePriceCoverage;
+      const before = (await loadCoverage(db, close - 1)).activePriceCoverage;
       expect(before).toMatchObject({ scheduledClosureGapIds: [], alertEligibleIds: [id], acknowledgedGapIds: [] });
     }
-    const during = (await loadStablecoinCoverageHealth(db, close)).activePriceCoverage;
+    const during = (await loadCoverage(db, close)).activePriceCoverage;
     expect(during).toMatchObject({
       status: "incomplete", missingPriceCount: 1, missingActiveIds: [id], scheduledClosureGapIds: exempt ? [id] : [],
       alertEligibleIds: exempt ? [] : [id], alertEligibleCount: exempt ? 0 : 1, acknowledgedGapIds: [],
@@ -359,7 +359,7 @@ describe("stablecoin publication health", () => {
     const interval = CRON_INTERVALS["sync-stablecoins"];
     for (const elapsed of [0, interval, 2 * interval]) {
       const eligible = !exempt || elapsed >= 2 * interval;
-      const after = (await loadStablecoinCoverageHealth(db, reopen + elapsed)).activePriceCoverage;
+      const after = (await loadCoverage(db, reopen + elapsed)).activePriceCoverage;
       expect(after).toMatchObject({ scheduledClosureGapIds: [], alertEligibleIds: eligible ? [id] : [],
         alertEligibleCount: eligible ? 1 : 0, missingActiveIds: [id] });
       expect(after.missingActiveAssets[0]).toMatchObject({ scheduledClosure: null, alertEligible: eligible, consecutiveMissingGenerations: 800 });
@@ -372,7 +372,7 @@ describe("stablecoin publication health", () => {
   ] as const)("exposes %s independently of persisted calendar decisions", async (field, nowSec) => {
     const { sqlite, db } = fixtures.open();
     insertCoverage(sqlite, nowSec - 60);
-    const result = (await loadStablecoinCoverageHealth(db, nowSec)).activePriceCoverage;
+    const result = (await loadCoverage(db, nowSec)).activePriceCoverage;
     expect(result[field]).toEqual(["mento-fx"]);
   });
 
@@ -392,7 +392,7 @@ describe("stablecoin publication health", () => {
         missingActiveState: [[id, 2, null, null, null, "no-accepted-price"], tuple],
         missingActiveAssets: verbose ? [compact, override] : [],
       });
-      const price = (await loadStablecoinCoverageHealth(db, nowSec)).activePriceCoverage;
+      const price = (await loadCoverage(db, nowSec)).activePriceCoverage;
       expect(price.status).toBe("incomplete");
       expect(price.missingActiveIds).toEqual(explicitIds ? [id, "no-detail"] : []);
       expect(price.missingActiveAssets).toEqual([verbose ? parseMissingActivePriceDetail(override, { nowSec }) : compact]);
@@ -404,7 +404,7 @@ describe("stablecoin publication health", () => {
     const { sqlite, db } = fixtures.open();
     const detail = parsePersistedMissingActivePriceState([activeIds[0], 3, null, null, null, "no-accepted-price"])!;
     insertCoverage(sqlite, 100, { missingActiveAssets: [{ ...detail, lastKnownMarketCapSource: source }] });
-    expect((await loadStablecoinCoverageHealth(db, 1_000)).activePriceCoverage)
+    expect((await loadCoverage(db, 1_000)).activePriceCoverage)
       .toMatchObject({ status: "unknown", unavailableReason: "coverage-malformed" });
   });
 
@@ -426,7 +426,7 @@ function observed(storedBytes: number, compressedBytes: number, uncompressedByte
     compressedBytes,
     compressedCapBytes: SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_COMPRESSED_BYTES,
     uncompressedBytes,
-    uncompressedCapBytes: SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES,
+    uncompressedCapBytes: MAX_WRITE_UNCOMPRESSED_BYTES,
   };
 }
 
@@ -463,7 +463,7 @@ describe("Safety Score publication size headroom", () => {
       SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES, SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES));
     expect(evaluateSafetyPublicationSizeCauses(size)).toEqual(expect.arrayContaining([
       expect.objectContaining({ metric: "safetyScorePublicationUncompressedBytes",
-        threshold: SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES - SAFETY_PUBLICATION_SIZE_RAW_HEADROOM_WARN_BYTES }),
+        threshold: MAX_WRITE_UNCOMPRESSED_BYTES - SAFETY_PUBLICATION_SIZE_RAW_HEADROOM_WARN_BYTES }),
     ]));
   });
 
@@ -514,15 +514,15 @@ describe("Safety Score publication size headroom", () => {
   });
 
   it("warns strictly below 150,000 raw bytes remaining, independently of transport ratios", () => {
-    const threshold = SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES - 150_000;
+    const threshold = MAX_WRITE_UNCOMPRESSED_BYTES - 150_000;
     expect(evaluateSafetyPublicationSizeCauses(observed(100, 100, threshold))).toEqual([]);
-    for (const uncompressedBytes of [threshold + 1, SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES, SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES + 1]) {
+    for (const uncompressedBytes of [threshold + 1, MAX_WRITE_UNCOMPRESSED_BYTES, MAX_WRITE_UNCOMPRESSED_BYTES + 1]) {
       const [cause] = evaluateSafetyPublicationSizeCauses(observed(100, 100, uncompressedBytes));
       expect(cause).toMatchObject({
         code: "safety_score_publication_size_headroom_low", severity: "warning",
         metric: "safetyScorePublicationUncompressedBytes", value: uncompressedBytes, threshold,
       });
-      expect(cause!.message).toContain(`${SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES - uncompressedBytes} bytes remaining`);
+      expect(cause!.message).toContain(`${MAX_WRITE_UNCOMPRESSED_BYTES - uncompressedBytes} bytes remaining`);
       expect(transitionHasPublicImpact([cause!])).toBe(false);
     }
     expect(evaluateSafetyPublicationSizeCauses(observed(

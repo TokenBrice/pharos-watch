@@ -10,13 +10,13 @@ import {
   buildSafetyScoreV9ReviewedCuratedFallbackReserveRows,
   buildSafetyScoreV9ReviewedStandaloneReserveRows,
   buildSafetyScoreV9ReviewedAuditedFallbackReserveRows,
-  buildSafetyScoreV9ReviewedStaticReserveRows,
-  type V9ExtensionRegistryMeta,
+  buildSafetyScoreV9ReviewedStaticReserveRows as buildStaticRows,
+  type V9ExtensionRegistryMeta as RegistryMeta,
   buildSafetyScoreV9BaselineExtensionFromNormalizedInput,
   buildSafetyScoreV9BaselineExtension,
 } from "../safety-score-v9/extension";
 import { deriveSafetyScoreV9PegScore } from "../safety-score-v9/fact-set";
-import { hasPublishedReserveReconciliationEvidence, resolveSafetyScoreV9AssetIssuerKey } from "../safety-score-v9/extension-mint";
+import { hasPublishedReserveReconciliationEvidence, resolveSafetyScoreV9AssetIssuerKey as issuerKey } from "../safety-score-v9/extension-mint";
 import { resolveV9MintControlGroupSeverity } from "@shared/lib/safety-score-v9/evaluate-set";
 import { addReviewedStaticReserveEvidence, resolveReviewedReserveAdmission } from "../safety-score-v9/extension-reserves";
 import {
@@ -66,7 +66,7 @@ import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-sup
 const CLOCK_SEC = Date.UTC(2026, 6, 17) / 1_000;
 const WINDOW_SEC = Math.ceil(3 * 365.25 * 86_400);
 
-function eligibleReserveMeta(overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
+function eligibleReserveMeta(overrides: Partial<RegistryMeta> = {}): RegistryMeta {
   const base = reserveMetaFixture();
   return {
     ...base,
@@ -81,11 +81,11 @@ function eligibleReserveMeta(overrides: Partial<V9ExtensionRegistryMeta> = {}): 
   };
 }
 
-const withIssuer = (id: string, issuerEntity: string): [string, V9ExtensionRegistryMeta] =>
-  [id, mintMeta(id, { genius: { issuerEntity } as V9ExtensionRegistryMeta["genius"] })];
+const withIssuer = (id: string, issuerEntity: string): [string, RegistryMeta] =>
+  [id, mintMeta(id, { genius: { issuerEntity } as RegistryMeta["genius"] })];
 
-const issuerMembers = (assetIds: readonly string[], pathKey: string, byId: ReadonlyMap<string, V9ExtensionRegistryMeta>) =>
-  assetIds.map((assetId) => ({ assetId, pathKey, assetIssuerKey: resolveSafetyScoreV9AssetIssuerKey(assetId, byId) }));
+const issuerMembers = (assetIds: readonly string[], pathKey: string, byId: ReadonlyMap<string, RegistryMeta>) =>
+  assetIds.map((assetId) => ({ assetId, pathKey, assetIssuerKey: issuerKey(assetId, byId) }));
 
 describe("shared extension evidence helpers", () => {
   it("keeps limited reviews bounded and resolves year-only evidence through year end", () => {
@@ -111,29 +111,29 @@ function usdgReserveRows(): ReserveSlice[] {
 
 describe("Phase 1 D2 issuer identity adapter", () => {
   it("preserves legal-name normalization, inheritance, and slug fallback", () => {
-    const byId = new Map<string, V9ExtensionRegistryMeta>([
+    const byId = new Map<string, RegistryMeta>([
       withIssuer("usdp-paxos", "Paxos Trust Company, N.A."),
       ["pyusd-paypal", mintMeta("pyusd-paypal", { variantOf: "usdp-paxos" })],
       ["wrapper-family-slug", mintMeta("wrapper-family-slug")],
     ]);
-    expect(resolveSafetyScoreV9AssetIssuerKey("usdp-paxos", byId)).toBe("paxos");
-    expect(resolveSafetyScoreV9AssetIssuerKey("pyusd-paypal", byId)).toBe("paxos");
-    expect(resolveSafetyScoreV9AssetIssuerKey("wrapper-family-slug", byId)).toBe("family-slug");
+    expect(issuerKey("usdp-paxos", byId)).toBe("paxos");
+    expect(issuerKey("pyusd-paypal", byId)).toBe("paxos");
+    expect(issuerKey("wrapper-family-slug", byId)).toBe("family-slug");
   });
 
   it("keeps ordinary same-prefix issuers distinct and legal-name punctuation equivalent", () => {
-    const byId = new Map<string, V9ExtensionRegistryMeta>([
+    const byId = new Map<string, RegistryMeta>([
       withIssuer("alpha-finance", "Alpha Finance Ltd."),
       withIssuer("alpha-payments", "Alpha Payments LLC"),
       withIssuer("paxos-alternate", "Paxos Trust Company N.A."),
     ]);
-    expect(resolveSafetyScoreV9AssetIssuerKey("alpha-finance", byId)).toBe("alpha finance");
-    expect(resolveSafetyScoreV9AssetIssuerKey("alpha-payments", byId)).toBe("alpha payments");
-    expect(resolveSafetyScoreV9AssetIssuerKey("paxos-alternate", byId)).toBe("paxos");
+    expect(issuerKey("alpha-finance", byId)).toBe("alpha finance");
+    expect(issuerKey("alpha-payments", byId)).toBe("alpha payments");
+    expect(issuerKey("paxos-alternate", byId)).toBe("paxos");
   });
 
   it("fails closed on missing records, cycles, and inheritance deeper than five hops", () => {
-    const byId = new Map<string, V9ExtensionRegistryMeta>([
+    const byId = new Map<string, RegistryMeta>([
       ["a-one", mintMeta("a-one", { variantOf: "b-two" })],
       ["b-two", mintMeta("b-two", { variantOf: "a-one" })],
       ["d0-zero", mintMeta("d0-zero", { variantOf: "d1-one" })],
@@ -143,19 +143,19 @@ describe("Phase 1 D2 issuer identity adapter", () => {
       ["d4-four", mintMeta("d4-four", { variantOf: "d5-five" })],
       ["d5-five", mintMeta("d5-five")],
     ]);
-    expect(resolveSafetyScoreV9AssetIssuerKey("missing-asset", byId)).toBeNull();
-    expect(resolveSafetyScoreV9AssetIssuerKey("a-one", byId)).toBeNull();
-    expect(resolveSafetyScoreV9AssetIssuerKey("d0-zero", byId)).toBeNull();
+    expect(issuerKey("missing-asset", byId)).toBeNull();
+    expect(issuerKey("a-one", byId)).toBeNull();
+    expect(issuerKey("d0-zero", byId)).toBeNull();
   });
 
   it("resolves the reviewed Mento issuer instead of inferring issuer keys from id suffixes", () => {
     const reviewedMentoAssets = [ceurComplianceSource, cusdComplianceSource, gbpmComplianceSource, jpymComplianceSource];
-    const byId = new Map<string, V9ExtensionRegistryMeta>(
-      reviewedMentoAssets.map((s) => [s.id, mintMeta(s.id, { genius: s.genius as V9ExtensionRegistryMeta["genius"] })]),
+    const byId = new Map<string, RegistryMeta>(
+      reviewedMentoAssets.map((s) => [s.id, mintMeta(s.id, { genius: s.genius as RegistryMeta["genius"] })]),
     );
     const ids = reviewedMentoAssets.map((s) => s.id);
-    expect(ids.map((id) => resolveSafetyScoreV9AssetIssuerKey(id, byId))).toEqual(["mento protocol", "mento protocol", "mento protocol", "mento protocol"]);
-    expect(resolveSafetyScoreV9AssetIssuerKey("ceur-celo", byId)).not.toBe("celo");
+    expect(ids.map((id) => issuerKey(id, byId))).toEqual(["mento protocol", "mento protocol", "mento protocol", "mento protocol"]);
+    expect(issuerKey("ceur-celo", byId)).not.toBe("celo");
     expect(resolveV9MintControlGroupSeverity({
       controllerIssuerKey: "mento protocol",
       members: issuerMembers(ids, "mint-control:safe:celo:0x58099b74f4acd642da77b4b7966b4138ec5ba458", byId),
@@ -172,7 +172,7 @@ describe("Phase 1 D2 issuer identity adapter", () => {
         [xsgdComplianceSource.genius.issuerEntity, xusdComplianceSource.genius.issuerEntity, "low"],
         [xsgdComplianceSource.genius.issuerEntity, "StraitsX Payment Services Pte. Ltd.", "high"],
       ] as const) {
-        const byId = new Map<string, V9ExtensionRegistryMeta>([withIssuer("beta", betaIssuer), withIssuer("gamma", gammaIssuer)]);
+        const byId = new Map<string, RegistryMeta>([withIssuer("beta", betaIssuer), withIssuer("gamma", gammaIssuer)]);
         const members = issuerMembers(["beta", "gamma"], `${kind}:shared:issuer-controller`, byId);
         expect(resolveV9MintControlGroupSeverity({ controllerIssuerKey: members[0]!.assetIssuerKey, members })).toBe(severity);
       }
@@ -181,9 +181,9 @@ describe("Phase 1 D2 issuer identity adapter", () => {
 });
 
 describe("Phase 1 D2 reviewed StraitsX issuer-group alias", () => {
-  const byId = new Map<string, V9ExtensionRegistryMeta>([
-    ...[xsgdComplianceSource, xusdComplianceSource].map((s): [string, V9ExtensionRegistryMeta] => [
-      s.id, mintMeta(s.id, { genius: s.genius as V9ExtensionRegistryMeta["genius"] }),
+  const byId = new Map<string, RegistryMeta>([
+    ...[xsgdComplianceSource, xusdComplianceSource].map((s): [string, RegistryMeta] => [
+      s.id, mintMeta(s.id, { genius: s.genius as RegistryMeta["genius"] }),
     ]),
     ["wrapped-xsgd", mintMeta("wrapped-xsgd", { variantOf: "xsgd-straitsx" })],
     withIssuer("unlisted-straitsx", "StraitsX Payment Services Pte. Ltd."),
@@ -192,9 +192,9 @@ describe("Phase 1 D2 reviewed StraitsX issuer-group alias", () => {
   it("groups only the reviewed SGD/USD entities and inherited variants without merging legal names", () => {
     expect(xsgdComplianceSource.genius.issuerEntity).not.toBe(xusdComplianceSource.genius.issuerEntity);
     for (const assetId of ["xsgd-straitsx", "xusd-straitsx", "wrapped-xsgd"]) {
-      expect(resolveSafetyScoreV9AssetIssuerKey(assetId, byId)).toBe("straitsx");
+      expect(issuerKey(assetId, byId)).toBe("straitsx");
     }
-    expect(resolveSafetyScoreV9AssetIssuerKey("unlisted-straitsx", byId)).toBe("straitsx payment services");
+    expect(issuerKey("unlisted-straitsx", byId)).toBe("straitsx payment services");
   });
 
   it.each(["mint-control", "upgrade-control"] as const)(
@@ -212,14 +212,14 @@ describe("Phase 1 D2 reviewed StraitsX issuer-group alias", () => {
 });
 
 describe("Phase 1 D2 curated issuer-identity alias (MakerDAO / Sky)", () => {
-  const skyById = new Map<string, V9ExtensionRegistryMeta>([
+  const skyById = new Map<string, RegistryMeta>([
     withIssuer("dai-makerdao", "MakerDAO / Sky Protocol governance"),
     withIssuer("usds-sky", "Sky Protocol governance"),
     ["susds-sky", mintMeta("susds-sky", { variantOf: "usds-sky" })],
   ]);
 
   it("canonicalizes DAI, USDS, and sUSDS to a single issuer key", () => {
-    const keys = ["dai-makerdao", "usds-sky", "susds-sky"].map((id) => resolveSafetyScoreV9AssetIssuerKey(id, skyById));
+    const keys = ["dai-makerdao", "usds-sky", "susds-sky"].map((id) => issuerKey(id, skyById));
     expect(keys).toEqual(["makerdao", "makerdao", "makerdao"]);
     expect(new Set(keys).size).toBe(1);
   });
@@ -230,13 +230,13 @@ describe("Phase 1 D2 curated issuer-identity alias (MakerDAO / Sky)", () => {
   });
 
   it("does NOT merge an unrelated issuer that only shares a leading token", () => {
-    const byId = new Map<string, V9ExtensionRegistryMeta>([
+    const byId = new Map<string, RegistryMeta>([
       withIssuer("skygold-mavis", "Sky Mavis"),
       withIssuer("usds-sky", "Sky Protocol governance"),
     ]);
-    const unrelated = resolveSafetyScoreV9AssetIssuerKey("skygold-mavis", byId);
+    const unrelated = issuerKey("skygold-mavis", byId);
     expect(unrelated).toBe("sky mavis");
-    expect(unrelated).not.toBe(resolveSafetyScoreV9AssetIssuerKey("usds-sky", byId));
+    expect(unrelated).not.toBe(issuerKey("usds-sky", byId));
     expect(resolveV9MintControlGroupSeverity({
       controllerIssuerKey: "makerdao",
       members: [
@@ -266,8 +266,8 @@ describe("Phase 1 R5 V9-only peg adapter", () => {
 
 const POR_BASE = { type: "self-reported", url: "https://example.invalid/por" } as const;
 
-type LatestReportPatch = Partial<NonNullable<NonNullable<V9ExtensionRegistryMeta["proofOfReserves"]>["latestReport"]>>;
-function withLatestReport(reportPatch: LatestReportPatch, metaOverrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
+type LatestReportPatch = Partial<NonNullable<NonNullable<RegistryMeta["proofOfReserves"]>["latestReport"]>>;
+function withLatestReport(reportPatch: LatestReportPatch, metaOverrides: Partial<RegistryMeta> = {}): RegistryMeta {
   const base = eligibleReserveMeta();
   return eligibleReserveMeta({
     ...metaOverrides,
@@ -275,12 +275,12 @@ function withLatestReport(reportPatch: LatestReportPatch, metaOverrides: Partial
   });
 }
 
-function unsupervisedMeta(overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
+function unsupervisedMeta(overrides: Partial<RegistryMeta> = {}): RegistryMeta {
   const base = eligibleReserveMeta();
   return eligibleReserveMeta({ mintAuthority: { ...base.mintAuthority!, supervision: "attestation-only" }, ...overrides });
 }
 
-function collectReserveEvidence(meta: V9ExtensionRegistryMeta, clockSec = CLOCK_SEC) {
+function collectReserveEvidence(meta: RegistryMeta, clockSec = CLOCK_SEC) {
   const evidence = new ReviewEvidenceBuilder(meta.id, clockSec);
   addReviewedStaticReserveEvidence(resolveReviewedReserveAdmission({ meta, clockSec, liveReserveRows: [] }), evidence);
   return evidence.finish();
@@ -289,7 +289,7 @@ function collectReserveEvidence(meta: V9ExtensionRegistryMeta, clockSec = CLOCK_
 describe("Phase 1 D6 issuer-attested reserve admission", () => {
   it("retains issuer publisher and publication dates for an otherwise-admissible expired reserve report", () => {
     const clockSec = Date.UTC(2027, 7, 1) / 1_000, metadata = eligibleReserveMeta();
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(metadata, clockSec)).toBeNull();
+    expect(buildStaticRows(metadata, clockSec)).toBeNull();
     const compiled = collectReserveEvidence(metadata, clockSec);
     const issuerReport = compiled.researchEvidence.find((e) => e.publishedAtSec === Date.parse("2026-07-10T00:00:00.000Z") / 1_000);
     expect(issuerReport).toMatchObject({
@@ -302,14 +302,14 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
   it("rejects an independent audit reviewed before its composition date", () => {
     const base = eligibleReserveMeta();
     const metadata = eligibleReserveMeta({ reserveReview: { ...base.reserveReview!, reviewedAt: "2026-06-29" } });
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(metadata, CLOCK_SEC)).toBeNull();
+    expect(buildStaticRows(metadata, CLOCK_SEC)).toBeNull();
     expect(collectReserveEvidence(metadata, Date.UTC(2027, 7, 1) / 1_000).componentEvidence)
       .not.toContainEqual(expect.objectContaining({ componentKey: "reserve-composition-history" }));
   });
 
   it("admits an unsupervised issuer's audited composition one rung down, never at independent strength", () => {
     const unsupervised = unsupervisedMeta();
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(unsupervised, CLOCK_SEC)).toBeNull();
+    expect(buildStaticRows(unsupervised, CLOCK_SEC)).toBeNull();
     const admitted = buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(unsupervised, CLOCK_SEC);
     expect(admitted).toMatchObject({ evidenceClass: "static-validated" });
     expect(admitted?.rows).toHaveLength(2);
@@ -321,7 +321,7 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
       mintAuthority: { ...base.mintAuthority!, supervision: "attestation-only" },
       reserveReview: { ...base.reserveReview!, sources: [base.proofOfReserves!.latestReport!.sources[0]!] },
     });
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows({ ...directlyAssured, mintAuthority: base.mintAuthority }, CLOCK_SEC))
+    expect(buildStaticRows({ ...directlyAssured, mintAuthority: base.mintAuthority }, CLOCK_SEC))
       .toMatchObject({ evidenceClass: "independent" });
     expect(buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(directlyAssured, CLOCK_SEC))
       .toMatchObject({ evidenceClass: "static-validated" });
@@ -338,7 +338,7 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
       const supervised = eligibleReserveMeta({ proofOfReserves: por });
       const unsupervised = unsupervisedMeta({ proofOfReserves: por });
       const audited = type === "independent-audit" || type === "attestation";
-      expect(buildSafetyScoreV9ReviewedStaticReserveRows(supervised, CLOCK_SEC) !== null).toBe(audited);
+      expect(buildStaticRows(supervised, CLOCK_SEC) !== null).toBe(audited);
       expect(buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(unsupervised, CLOCK_SEC) !== null).toBe(audited);
       expect(collectReserveEvidence(supervised).componentEvidence.some((e) => e.componentKey === "reviewed-static-reserves")).toBe(audited);
     },
@@ -364,7 +364,7 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
       withLatestReport({ assuranceMethod: "attestation" }, { reserveReview: directlySourced }),
       eligibleReserveMeta(),
     ]) {
-      expect(buildSafetyScoreV9ReviewedStaticReserveRows(meta, CLOCK_SEC)).toMatchObject({ evidenceClass: "issuer-attested" });
+      expect(buildStaticRows(meta, CLOCK_SEC)).toMatchObject({ evidenceClass: "issuer-attested" });
     }
   });
 
@@ -372,11 +372,11 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
     const base = eligibleReserveMeta();
     const indexSource = [{ label: "Transparency index", url: base.proofOfReserves!.url }];
     const indexOnly = withLatestReport({ sources: indexSource }, { reserveReview: { ...base.reserveReview!, sources: indexSource } });
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(indexOnly, CLOCK_SEC)).toBeNull();
+    expect(buildStaticRows(indexOnly, CLOCK_SEC)).toBeNull();
   });
 
   it("normalizes the real USDG-shaped 100.01% rounded composition before fact compilation", () => {
-    const admitted = buildSafetyScoreV9ReviewedStaticReserveRows(eligibleReserveMeta({ id: "usdg-paxos", reserves: usdgReserveRows() }), CLOCK_SEC);
+    const admitted = buildStaticRows(eligibleReserveMeta({ id: "usdg-paxos", reserves: usdgReserveRows() }), CLOCK_SEC);
     expect(usdgReserveRows().reduce((sum, r) => sum + r.pct, 0)).toBeCloseTo(100.01, 8);
     expect(admitted).not.toBeNull();
     expect(admitted!.rows.reduce((sum, r) => sum + r.pct, 0)).toBeCloseTo(100, 12);
@@ -390,7 +390,7 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
       withLatestReport({ assuranceMethod: "onchain-proof" }),
       withLatestReport({ sources: [] }),
     ]) {
-      expect(buildSafetyScoreV9ReviewedStaticReserveRows(meta, CLOCK_SEC)).toBeNull();
+      expect(buildStaticRows(meta, CLOCK_SEC)).toBeNull();
     }
   });
 
@@ -398,9 +398,9 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
     const base = eligibleReserveMeta();
     const noneTier = eligibleReserveMeta({ proofOfReserves: { ...base.proofOfReserves!, attestorTier: "none" } });
     const undisclosedTier = eligibleReserveMeta({ proofOfReserves: { ...base.proofOfReserves!, attestorTier: "undisclosed" } });
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(noneTier, CLOCK_SEC)).toBeNull();
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(undisclosedTier, CLOCK_SEC))
-      .toEqual(buildSafetyScoreV9ReviewedStaticReserveRows(noneTier, CLOCK_SEC));
+    expect(buildStaticRows(noneTier, CLOCK_SEC)).toBeNull();
+    expect(buildStaticRows(undisclosedTier, CLOCK_SEC))
+      .toEqual(buildStaticRows(noneTier, CLOCK_SEC));
   });
 
   it("does not infer a periodic reconciliation from a `none` or `undisclosed` cadence", () => {
@@ -427,7 +427,7 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
     const usdai = eligibleReserveMeta({
       id: "usdai-usd-ai", mintAuthority: { ...eligible.mintAuthority!, supervision: "none", reconciliation: "unknown" }, proofOfReserves: undefined,
     });
-    expect(buildSafetyScoreV9ReviewedStaticReserveRows(usdai, CLOCK_SEC)).toBeNull();
+    expect(buildStaticRows(usdai, CLOCK_SEC)).toBeNull();
   });
 
   it("fails closed when rows are not bound to the signed period or report dates are invalid", () => {
@@ -437,18 +437,18 @@ describe("Phase 1 D6 issuer-attested reserve admission", () => {
       withLatestReport({ periodEnd: "2027-06-30", publishedAt: "2027-07-10" }, { reserveReview: { ...base.reserveReview!, compositionAsOf: "2027-06-30" } }),
       withLatestReport({ periodEnd: "2024-06-30", publishedAt: "2026-07-10" }, { reserveReview: { ...base.reserveReview!, compositionAsOf: "2024-06-30" } }),
     ]) {
-      expect(buildSafetyScoreV9ReviewedStaticReserveRows(meta, CLOCK_SEC)).toBeNull();
+      expect(buildStaticRows(meta, CLOCK_SEC)).toBeNull();
     }
   });
 });
 
 describe("Phase 1 D6 reviewed curated fallback admission", () => {
-  const fallbackMeta = (overrides: Partial<V9ExtensionRegistryMeta> = {}) =>
+  const fallbackMeta = (overrides: Partial<RegistryMeta> = {}) =>
     eligibleReserveMeta({ proofOfReserves: undefined, liveReservesConfig: LIVE_RESERVES_CONFIG, ...overrides });
 
   it("fails closed for stale, probable, partial, unsourced, or incomplete compositions", () => {
     const base = fallbackMeta();
-    const withReview = (patch: Partial<NonNullable<V9ExtensionRegistryMeta["reserveReview"]>>) =>
+    const withReview = (patch: Partial<NonNullable<RegistryMeta["reserveReview"]>>) =>
       fallbackMeta({ reserveReview: { ...base.reserveReview!, ...patch } });
     for (const meta of [
       withReview({ compositionAsOf: "2026-06-01" }),
@@ -467,7 +467,7 @@ describe("Phase 1 D6 reviewed curated fallback admission", () => {
 });
 
 describe("Phase 1 D6 reviewed standalone reserve admission", () => {
-  const standaloneMeta = (overrides: Partial<V9ExtensionRegistryMeta> = {}) =>
+  const standaloneMeta = (overrides: Partial<RegistryMeta> = {}) =>
     eligibleReserveMeta({ proofOfReserves: undefined, ...overrides });
 
   it("admits a current verified full composition at static-validated confidence", () => {
@@ -478,7 +478,7 @@ describe("Phase 1 D6 reviewed standalone reserve admission", () => {
 
   it("fails closed for producer-backed assets, wrappers, invalid dates, and incomplete reviews", () => {
     const base = standaloneMeta();
-    const withReview = (patch: Partial<NonNullable<V9ExtensionRegistryMeta["reserveReview"]>>) =>
+    const withReview = (patch: Partial<NonNullable<RegistryMeta["reserveReview"]>>) =>
       standaloneMeta({ reserveReview: { ...base.reserveReview!, ...patch } });
     for (const meta of [
       standaloneMeta({ liveReservesConfig: LIVE_RESERVES_CONFIG }),
@@ -705,9 +705,9 @@ describe("conservative hardware-wallet custody", () => {
 const IMPLEMENTATION_CLOCK_SEC = Date.UTC(2026, 9, 10, 12) / 1_000;
 const AS_OF_DATE_SEC = Date.UTC(2026, 9, 10) / 1_000;
 
-function compileLaunchDate(alpha: Partial<V9ExtensionRegistryMeta>, beta: Partial<V9ExtensionRegistryMeta> = {}, gamma: Partial<V9ExtensionRegistryMeta> = {}) {
+function compileLaunchDate(alpha: Partial<RegistryMeta>, beta: Partial<RegistryMeta> = {}, gamma: Partial<RegistryMeta> = {}) {
   const fixedInput = normalizeSafetyScoreV9CompilerInput(makeV9TwoAssetFixedInput({ clockSec: IMPLEMENTATION_CLOCK_SEC }));
-  const metaById = new Map<string, V9ExtensionRegistryMeta>([
+  const metaById = new Map<string, RegistryMeta>([
     ["alpha", { id: "alpha", mechanismArchetype: "tbill", launchDate: "2020-01-01", ...alpha }],
     ["beta", { id: "beta", mechanismArchetype: "tbill", launchDate: "2019-01-01", ...beta }],
     ["gamma", { id: "gamma", mechanismArchetype: "tbill", launchDate: "2018-01-01", ...gamma }],
@@ -752,7 +752,7 @@ function roleFixture(anchorWeight = 0.001) {
     { name: "Gamma reserve", pct: 30, risk: "low" as const, coinId: "gamma", depType: "collateral" as const },
   ];
   fixedInput.liveReserveMap.alpha = slices;
-  const alpha: V9ExtensionRegistryMeta = {
+  const alpha: RegistryMeta = {
     id: "alpha", mechanismArchetype: "tbill", reserves: slices,
     dependencies: [{ id: "beta", type: "collateral", weight: anchorWeight }],
     dependencyReview: {
@@ -762,7 +762,7 @@ function roleFixture(anchorWeight = 0.001) {
       relationships: [{ id: "beta", type: "collateral", weight: 0.001, economicRole: "control-operator", reason: "Reviewed issuance stack." }],
     },
   };
-  return { fixedInput, metaById: new Map<string, V9ExtensionRegistryMeta>([
+  return { fixedInput, metaById: new Map<string, RegistryMeta>([
     ["alpha", alpha], ["beta", { id: "beta", mechanismArchetype: "tbill" }], ["gamma", { id: "gamma", mechanismArchetype: "tbill" }],
   ]) };
 }
@@ -895,9 +895,9 @@ const mintProfile = (overrides: Partial<MintAuthorityProfile> = {}): MintAuthori
   ...overrides,
 });
 
-const meta = (overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta => ({ id: ASSET_ID, mechanismArchetype: "fiat-cash", ...overrides });
+const meta = (overrides: Partial<RegistryMeta> = {}): RegistryMeta => ({ id: ASSET_ID, mechanismArchetype: "fiat-cash", ...overrides });
 
-function compileFixture(metadata: V9ExtensionRegistryMeta) {
+function compileFixture(metadata: RegistryMeta) {
   const fixed = makeV9FixedInput({ assetId: metadata.id, clockSec: MINT_CLOCK });
   const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: new Map([[metadata.id, metadata]]) });
   return { extension, compiled: compileSafetyScoreV9FactSet(fixed, extension) };

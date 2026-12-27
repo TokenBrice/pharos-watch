@@ -13,7 +13,7 @@ import {
   latestSendMessageBody,
   inlineButtons,
   resetTelegramWebhookTest,
-  makeTelegramWebhookDb,
+  makeTelegramWebhookDb as webhookDb,
   fixtureTelegramApiCallBody,
   handleTelegramWebhook,
   makeMyChatMemberRequest,
@@ -49,7 +49,7 @@ describe("handleTelegramWebhook", () => {
   );
 
   it("handles addressed commands in group chats", async () => {
-    const db = makeTelegramWebhookDb([]);
+    const db = webhookDb([]);
     const res = await deliverMessage(db, -123, "/help@PharosWatchBot", { chatType: "group" });
 
     expect(res.status).toBe(200);
@@ -59,7 +59,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("rejects channel-originated mutating commands without changing subscriptions", async () => {
-    const db = makeTelegramWebhookDb([]);
+    const db = webhookDb([]);
     const res = await deliverMessage(db, -100123, "/subscribe dews USDC", { chatType: "channel", fromId: 222 });
 
     expect(res.status).toBe(200);
@@ -70,7 +70,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("answers addressed /coverage in groups with the status card and a Follow button", async () => {
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       { match: "FROM depeg_events", rows: [] },
       { match: "FROM dex_liquidity", rows: [] },
       matchCacheLookup(),
@@ -97,7 +97,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("ignores commands addressed to the channel handle in group chats", async () => {
-    const db = makeTelegramWebhookDb([]);
+    const db = webhookDb([]);
     const res = await deliverMessage(db, -123, "/help@pharoswatch", { chatType: "supergroup" });
 
     expect(res.status).toBe(200);
@@ -106,7 +106,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("handles /subscribe validation: no tickers", async () => {
-    const db = makeTelegramWebhookDb([]);
+    const db = webhookDb([]);
     await deliverMessage(db, 123, "/subscribe dews");
 
     expect(sentMessageBody().text.toLowerCase()).toContain("ticker");
@@ -114,7 +114,7 @@ describe("handleTelegramWebhook", () => {
 
 
   it("allows non-admin group users to view /list without an admin lookup", async () => {
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       { match: "FROM telegram_subscribers", rows: [], first: null },
       { match: "FROM telegram_subscriptions", rows: [] },
     ]);
@@ -127,7 +127,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("allows non-admin group users to open the read-only group /settings view", async () => {
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       { match: "FROM telegram_subscribers", rows: [], first: null },
     ]);
 
@@ -145,7 +145,7 @@ describe("handleTelegramWebhook", () => {
     ["denies mutating group commands when Telegram omits from.id", "/unsubscribe@PharosWatchBot all", { chatType: "supergroup", includeFrom: false }, "getChatAdministrators", []],
     ["denies /pause for non-admin group users", "/pause@PharosWatchBot", { chatType: "supergroup", fromId: 7 }, "getChatMember", { user: { id: 7, first_name: "member" }, status: "member" }],
   ] as const)("%s", async (_title, text, message, method, result) => {
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       { match: "FROM cache WHERE key = ?", rows: [], first: null },
     ]);
     fetchSpy.mockImplementation(async (url) => {
@@ -170,7 +170,7 @@ describe("handleTelegramWebhook", () => {
       username: "oldadmin",
       firstName: "Old Admin",
     });
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       matchCacheLookup([
         {
           key: "telegram:chat-member:-123:7",
@@ -205,7 +205,7 @@ describe("handleTelegramWebhook", () => {
     const original = TELEGRAM_GROUP_ADMIN_GATING.mode;
     TELEGRAM_GROUP_ADMIN_GATING.mode = "soft";
     try {
-      const db = makeTelegramWebhookDb([
+      const db = webhookDb([
           { match: "FROM cache WHERE key = ?", rows: [], first: null },
         { match: "INSERT INTO telegram_subscribers", rows: [] },
       ]);
@@ -248,7 +248,7 @@ describe("handleTelegramWebhook", () => {
       safety_mode: "downgrade-only",
       depeg_worsening_bps_step: 250,
     }));
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       matchFirst("FROM telegram_subscribers", {
         global_alert_dews: 1,
         global_alert_depeg: 1,
@@ -272,7 +272,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("attaches the Manage Alerts button to /list in private chats", async () => {
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       { match: "FROM telegram_subscribers", rows: [], first: null },
       matchRows("FROM telegram_subscriptions", [
         {
@@ -411,7 +411,7 @@ describe("handleTelegramWebhook", () => {
 
   it("drops callback taps over the ingress flood cap before callback handlers run", async () => {
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       {
         match: "RETURNING value",
         rows: [{ value: "21" }],
@@ -429,7 +429,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("executes private quicksub through the webhook with the expected mutations and Telegram transcript", async () => {
-    const db = makeTelegramWebhookDb([
+    const db = webhookDb([
       { match: "INSERT INTO telegram_subscribers", rows: [] },
       { match: "INSERT INTO telegram_subscriptions", rows: [] },
     ]);
@@ -479,7 +479,7 @@ describe("handleTelegramWebhook", () => {
   });
 
   it("rejects channel-originated mutating callbacks before callback handlers run", async () => {
-    const db = makeTelegramWebhookDb();
+    const db = webhookDb();
 
     const res = await deliverCallback(db, "quicksub:usdc-circle", { chatId: -100123, chatType: "channel" });
 
@@ -518,9 +518,9 @@ const LIFECYCLE_MIGRATION_FALLBACKS = [
 ];
 
 const makeLifecycleDb = (
-  tables: Parameters<typeof makeTelegramWebhookDb>[0] = [],
-  options: Parameters<typeof makeTelegramWebhookDb>[1] = {},
-) => makeTelegramWebhookDb(tables, {
+  tables: Parameters<typeof webhookDb>[0] = [],
+  options: Parameters<typeof webhookDb>[1] = {},
+) => webhookDb(tables, {
   ...options,
   fallbackTables: [...(options.fallbackTables ?? []), ...LIFECYCLE_MIGRATION_FALLBACKS],
 }, "lifecycle");

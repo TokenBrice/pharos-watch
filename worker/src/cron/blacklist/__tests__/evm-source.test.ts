@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { encodeAbiParameters } from "viem/utils";
-import { parseEvmLogsWithCoverage } from "../evm-source";
+import { parseEvmLogsWithCoverage as parseLogs } from "../evm-source";
 import { CONTRACT_CONFIGS, type ContractEventConfig } from "../../../lib/blacklist-contracts";
 import {
   createBudget,
@@ -55,7 +55,7 @@ describe("parseEvmLogs", () => {
     const affectedTopic = "0x" + affected.slice(2).padStart(64, "0");
     const otherTopic = "0x" + other.slice(2).padStart(64, "0");
     const base = { ...makeEtherscanLog(100, 0), address: USDC_CONFIG.contractAddress };
-    const rows = parseEvmLogsWithCoverage(USDC_CONFIG, [{
+    const rows = parseLogs(USDC_CONFIG, [{
       ...base, topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
         direction === "incoming" ? otherTopic : affectedTopic, direction === "incoming" ? affectedTopic : otherTopic],
       data: "0x" + (50_000000n).toString(16).padStart(64, "0"),
@@ -72,7 +72,7 @@ describe("parseEvmLogs", () => {
   it("extracts address from topics[2] when addressTopicIndex is 2 (USD1)", () => {
     const callerAddr = "0x0000000000000000000000001111111111111111111111111111111111111111";
     const frozenAddr = "0x0000000000000000000000002222222222222222222222222222222222222222";
-    const rows = parseEvmLogsWithCoverage(USD1_CONFIG, [{
+    const rows = parseLogs(USD1_CONFIG, [{
       ...makeEtherscanLog(0x1234, 0), address: USD1_CONFIG.contractAddress, transactionHash: "0x" + "ab".repeat(32),
       topics: [USD1_CONFIG.events[0]!.topicHash, callerAddr, frozenAddr],
     }]).rows;
@@ -82,7 +82,7 @@ describe("parseEvmLogs", () => {
 
   it("extracts a non-indexed account address from RLUSD AccountPaused data", () => {
     const pausedAddr = "0x4444444444444444444444444444444444444444";
-    const rows = parseEvmLogsWithCoverage(RLUSD_CONFIG, [{
+    const rows = parseLogs(RLUSD_CONFIG, [{
       ...makeEtherscanLog(0x1234, 1), address: RLUSD_CONFIG.contractAddress, transactionHash: "0x" + "11".repeat(32),
       topics: [RLUSD_CONFIG.events[0]!.topicHash], data: encodeAbiParameters([{ type: "address" }], [pausedAddr]),
     }]).rows;
@@ -94,7 +94,7 @@ describe("parseEvmLogs", () => {
     const firstAddr = "0x5555555555555555555555555555555555555555";
     const secondAddr = "0x6666666666666666666666666666666666666666";
     const tx = "0x" + "22".repeat(32);
-    const rows = parseEvmLogsWithCoverage(USDTB_CONFIG, [{
+    const rows = parseLogs(USDTB_CONFIG, [{
       ...makeEtherscanLog(0x1234, 2), address: USDTB_CONFIG.contractAddress, transactionHash: tx,
       topics: [USDTB_CONFIG.events[0]!.topicHash], data: encodeAbiParameters([{ type: "address[]" }], [[firstAddr, secondAddr]]),
     }]).rows;
@@ -106,7 +106,7 @@ describe("parseEvmLogs", () => {
   it("preserves every address in a batch larger than 500", () => {
     const addresses = Array.from({ length: 501 }, (_, i) => `0x${(i + 1).toString(16).padStart(40, "0")}` as `0x${string}`);
     const tx = "0x" + "33".repeat(32);
-    const rows = parseEvmLogsWithCoverage(USDTB_CONFIG, [{
+    const rows = parseLogs(USDTB_CONFIG, [{
       ...makeEtherscanLog(0x1234, 2), address: USDTB_CONFIG.contractAddress, transactionHash: tx,
       topics: [USDTB_CONFIG.events[0]!.topicHash], data: encodeAbiParameters([{ type: "address[]" }], [addresses]),
     }]).rows;
@@ -116,7 +116,7 @@ describe("parseEvmLogs", () => {
 
   it("extracts non-indexed A7A5 destroy address and emitted amount", () => {
     const destroyedAddr = "0x7777777777777777777777777777777777777777";
-    const rows = parseEvmLogsWithCoverage(A7A5_CONFIG, [{
+    const rows = parseLogs(A7A5_CONFIG, [{
       ...makeEtherscanLog(0x1234, 3), address: A7A5_CONFIG.contractAddress, transactionHash: "0x" + "44".repeat(32),
       topics: [A7A5_CONFIG.events[0]!.topicHash], data: encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [destroyedAddr, 123_000_000n]),
     }]).rows;
@@ -126,7 +126,7 @@ describe("parseEvmLogs", () => {
 
   it("keeps rows recoverable when a configured amount data slot is missing", () => {
     const seizedAddr = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    const rows = parseEvmLogsWithCoverage(BUIDL_CONFIG, [{
+    const rows = parseLogs(BUIDL_CONFIG, [{
       ...makeEtherscanLog(0x1234, 6), address: BUIDL_CONFIG.contractAddress, transactionHash: "0x" + "77".repeat(32),
       topics: [BUIDL_CONFIG.events[0]!.topicHash, "0x000000000000000000000000bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],
       data: encodeAbiParameters([{ type: "address" }], [seizedAddr]),
@@ -136,7 +136,7 @@ describe("parseEvmLogs", () => {
   });
 
   it.each(["0x1234", "0x" + "ff".repeat(32)])("skips malformed scalar address data %s instead of creating a bogus 0x row", (data) => {
-    const parsed = parseEvmLogsWithCoverage(USDC_CONFIG, [{
+    const parsed = parseLogs(USDC_CONFIG, [{
       ...makeEtherscanLog(0x1234, 7), address: USDC_CONFIG.contractAddress, transactionHash: "0x" + "88".repeat(32),
       topics: [USDC_CONFIG.events[0]!.topicHash], data,
     }]);
@@ -148,7 +148,7 @@ describe("parseEvmLogs", () => {
       (candidate) => candidate.stablecoinId === "usdt-tether" && candidate.chain.chainId === "ethereum",
     )!;
     const destroyTopic = "0x61e6e66b0d6339b2980aecc6ccc0039736791f0ccde9ed512e789a7fbdd698c6";
-    const parsed = parseEvmLogsWithCoverage(usdtConfig, [{
+    const parsed = parseLogs(usdtConfig, [{
       address: usdtConfig.contractAddress,
       topics: [destroyTopic],
       data: "0x" + (5_000_000_000n).toString(16).padStart(64, "0"),
@@ -173,7 +173,7 @@ describe("parseEvmLogs", () => {
     const fromAddress = "0x000000000000000000000000" + "a".repeat(40);
     const toAddress = "0x000000000000000000000000" + "b".repeat(40);
     const config = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "buidl-blackrock" && c.chain.chainId === "ethereum")!;
-    const rows = parseEvmLogsWithCoverage(config, [
+    const rows = parseLogs(config, [
       {
         address: config.contractAddress,
         topics: [seizeTopic, fromAddress, toAddress],
@@ -196,21 +196,21 @@ describe("parseEvmLogs", () => {
     const a2 = `0x${"2".repeat(40)}` as const;
     const t0 = usdf.events[0]!.topicHash;
     const b = (v: boolean) => encodeAbiParameters([{ type: "bool" }], [v]);
-    const ok = parseEvmLogsWithCoverage(usdf, [true, false].map((f, i) => (
+    const ok = parseLogs(usdf, [true, false].map((f, i) => (
       { ...makeEtherscanLog(21_818_200, i), address: usdf.contractAddress, topics: [t0, `0x${"0".repeat(24)}${a1.slice(2)}`], data: b(f) }
     )));
     expect([ok.failures, ok.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["USDF", "blacklist", a1], ["USDF", "unblacklist", a1]]]);
 
-    const bad = parseEvmLogsWithCoverage(usdf, [{ ...makeEtherscanLog(21_818_201, 0), address: usdf.contractAddress, topics: [t0], data: b(true) }]);
+    const bad = parseLogs(usdf, [{ ...makeEtherscanLog(21_818_201, 0), address: usdf.contractAddress, topics: [t0], data: b(true) }]);
     expect([bad.rows, bad.failures.map((f) => f.reason)]).toEqual([[], ["invalid-address"]]);
 
-    const batch = parseEvmLogsWithCoverage(usdgo, [
+    const batch = parseLogs(usdgo, [
       { ...makeEtherscanLog(26_000_500, 0), address: usdgo.contractAddress, topics: [usdgo.events[0]!.topicHash], data: encodeAbiParameters([{ type: "address[]" }], [[a1, a2]]) },
     ]);
     expect([batch.failures, batch.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["USDGO", "blacklist", a1], ["USDGO", "blacklist", a2]]]);
 
     const usd0 = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "usd0-usual")!;
-    const usual = parseEvmLogsWithCoverage(usd0, usd0.events.map((e, i) => (
+    const usual = parseLogs(usd0, usd0.events.map((e, i) => (
       { ...makeEtherscanLog(24_641_012, i), address: usd0.contractAddress, topics: [e.topicHash], data: encodeAbiParameters([{ type: "address" }], [a1]) }
     )));
     expect([usual.failures, usual.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["USD0", "blacklist", a1], ["USD0", "unblacklist", a1]]]);
@@ -218,14 +218,14 @@ describe("parseEvmLogs", () => {
     const susde = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "susde-ethena")!;
     const role = susde.events[0]!.indexedTopicFilter!.value;
     const pad = (a: string) => `0x${"0".repeat(24)}${a.slice(2)}`;
-    const susdeParsed = parseEvmLogsWithCoverage(susde, [
+    const susdeParsed = parseLogs(susde, [
       { ...makeEtherscanLog(19_762_268, 0), address: susde.contractAddress, topics: [susde.events[0]!.topicHash, role, pad(a1), pad(a2)], data: "0x" },
       { ...makeEtherscanLog(19_762_269, 1), address: susde.contractAddress, topics: [susde.events[1]!.topicHash, role, pad(a1), pad(a2)], data: "0x" },
       { ...makeEtherscanLog(19_762_270, 2), address: susde.contractAddress, topics: [susde.events[0]!.topicHash, `0x${"0".repeat(64)}`, pad(a2), pad(a1)], data: "0x" },
       { ...makeEtherscanLog(19_762_271, 3), address: susde.contractAddress, topics: [susde.events[0]!.topicHash, "0xf988e4fb62b8e14f4820fed03192306ddf4d7dbfa215595ba1c6ba4b76b369ee", pad(a2), pad(a1)], data: "0x" },
     ]);
     expect([susdeParsed.failures, susdeParsed.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["SUSDE", "blacklist", a1], ["SUSDE", "unblacklist", a1]]]);
-    expect(parseEvmLogsWithCoverage(susde, [{ ...makeEtherscanLog(19_762_272, 0), address: susde.contractAddress, topics: [susde.events[0]!.topicHash, role], data: "0x" }]).failures.map((f) => f.reason)).toEqual(["invalid-address"]);
+    expect(parseLogs(susde, [{ ...makeEtherscanLog(19_762_272, 0), address: susde.contractAddress, topics: [susde.events[0]!.topicHash, role], data: "0x" }]).failures.map((f) => f.reason)).toEqual(["invalid-address"]);
   });
 });
 
@@ -286,7 +286,7 @@ describe("wlfi-freeze destroy events", () => {
     const caller = "0x" + "bb".repeat(20);
     const topic0 = "0x76fa81ac53e82d7102caacc3866ae3ca5684caa4c24d995ff4d76ce8a10fbfef";
     const data = encodeAbiParameters([{ type: "uint256" }], [1_000_000_000_000_000_000n]);
-    const rows = parseEvmLogsWithCoverage(usd1Config, [
+    const rows = parseLogs(usd1Config, [
       {
         address: usd1Config.contractAddress,
         topics: [topic0, ("0x" + "0".repeat(24) + caller.slice(2)) as `0x${string}`, ("0x" + "0".repeat(24) + victim.slice(2)) as `0x${string}`],
@@ -309,7 +309,7 @@ describe("wlfi-freeze destroy events", () => {
     const to = "0x" + "33".repeat(20);
     const topic0 = "0x10aa54b8d21641b161adf6251c11512c46fcf822feaf6f66057c006dc29def4a";
     const data = encodeAbiParameters([{ type: "uint256" }], [2_000_000_000_000_000_000n]);
-    const rows = parseEvmLogsWithCoverage(usd1Config, [
+    const rows = parseLogs(usd1Config, [
       {
         address: usd1Config.contractAddress,
         topics: [
@@ -347,12 +347,12 @@ describe("parseEvmLogs branch coverage", () => {
     ["missing timestamp", { timeStamp: undefined }],
     ["unknown topic hash", { topics: ["0x" + "dd".repeat(32)] }],
   ])("skips logs with %s", (_name, overrides) => {
-    expect(parseEvmLogsWithCoverage(USDC_CONFIG, [makeBlacklistLog()]).rows).toHaveLength(1);
-    expect(parseEvmLogsWithCoverage(USDC_CONFIG, [makeBlacklistLog(overrides)]).rows).toEqual([]);
+    expect(parseLogs(USDC_CONFIG, [makeBlacklistLog()]).rows).toHaveLength(1);
+    expect(parseLogs(USDC_CONFIG, [makeBlacklistLog(overrides)]).rows).toEqual([]);
   });
 
   it("handles malformed address array data gracefully", () => {
-    const parsed = parseEvmLogsWithCoverage(USDTB_CONFIG, [makeBlacklistLog({
+    const parsed = parseLogs(USDTB_CONFIG, [makeBlacklistLog({
       address: USDTB_CONFIG.contractAddress,
       topics: ["0x5444f9841c04ce78987f28701fa07fc4c112840c1c8439e8f52bda50c3788a87"],
       data: "0xdeadbeef",
@@ -364,7 +364,7 @@ describe("parseEvmLogs branch coverage", () => {
 
 
   it("admits a valid empty address array without a frontier fence", () => {
-    const parsed = parseEvmLogsWithCoverage(USDTB_CONFIG, [makeBlacklistLog({
+    const parsed = parseLogs(USDTB_CONFIG, [makeBlacklistLog({
       address: USDTB_CONFIG.contractAddress,
       topics: [USDTB_CONFIG.events[0].topicHash],
       data: encodeAbiParameters([{ type: "address[]" }], [[]]),
@@ -382,7 +382,7 @@ describe("parseEvmLogs branch coverage", () => {
     const address = "0x" + "bb".repeat(20);
     const amount = encodeAbiParameters([{ type: "uint256" }], [5_000_000n]);
     const data = "0x" + "0".repeat(24) + address.slice(2) + amount.slice(2);
-    const rows = parseEvmLogsWithCoverage(usdtConfig, [
+    const rows = parseLogs(usdtConfig, [
       {
         address: usdtConfig.contractAddress,
         topics: [destroyTopic],

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockD1Preset } from "@shared/test-utils/mock-d1";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
-import type { RedemptionBackstopEntry } from "@shared/types/redemption";
+import type { RedemptionBackstopEntry as BackstopEntry } from "@shared/types/redemption";
 import { ConsumedReserveInputSchema, RedemptionReserveRunMetadataSchema } from "@shared/types/reserve-input";
 import type * as SourcesModule from "../../lib/redemption-backstop/sources";
 import type * as RedemptionConfigsModule from "@shared/lib/redemption-backstops";
-import { CRON_INTERVALS, REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY } from "@shared/lib/cron-jobs";
+import { CRON_INTERVALS, REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY as CONCURRENCY } from "@shared/lib/cron-jobs";
 import { createDeferredPromise } from "../../lib/__tests__/deferred.test-support";
 import { compactCronMetadataForPersistence } from "../../lib/cron-metadata-persistence";
 import { EvmCodeIdentityError } from "../../lib/evm-code-identity-error";
@@ -28,7 +28,7 @@ let configuredIdsMock = ["cusd-cap", "iusd-infinifi"];
 let outputAssetsByIdMock: Record<string, string[]> = {};
 const GATE_LOAD_TIMEOUT_MS = 15_000;
 
-function makeResolvedSnapshot(stablecoinId: string, now: number, overrides: Partial<RedemptionBackstopEntry> = {}): RedemptionBackstopEntry {
+function makeResolvedSnapshot(stablecoinId: string, now: number, overrides: Partial<BackstopEntry> = {}): BackstopEntry {
   return {
     stablecoinId, score: 88, dexLiquidityScore: 29, accessScore: 100, settlementScore: 100,
     executionCertaintyScore: 80, capacityScore: 100, outputAssetQualityScore: 80, costScore: 40,
@@ -43,7 +43,7 @@ function makeResolvedSnapshot(stablecoinId: string, now: number, overrides: Part
   };
 }
 
-function makeMissingCapacitySnapshot(stablecoinId: string, now: number, overrides: Partial<RedemptionBackstopEntry> = {}) {
+function makeMissingCapacitySnapshot(stablecoinId: string, now: number, overrides: Partial<BackstopEntry> = {}) {
   return makeResolvedSnapshot(stablecoinId, now, {
     score: null, capacityScore: null, provider: "reserve-sync-metadata", sourceMode: "static",
     resolutionState: "missing-capacity", capacityConfidence: "dynamic", capacitySemantics: "immediate-bounded",
@@ -186,7 +186,7 @@ describe("syncRedemptionBackstops", () => {
           if (stage === "publishing-redemption-backstops") clock.mockReturnValue((reopened ? reopen : reopen - 10) * 1000);
         },
       });
-      const [stored] = upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1] as RedemptionBackstopEntry[];
+      const [stored] = upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1] as BackstopEntry[];
       expect(stored.updatedAt).toBe(assessed);
       expect(stored.resolutionState).toBe(reopened ? "missing-capacity" : "resolved");
       expect(stored.settlementDelaySec).toBe(reopened ? undefined : 60);
@@ -339,18 +339,18 @@ describe("syncRedemptionBackstops", () => {
     });
     const reportProgress = vi.fn().mockResolvedValue(undefined);
     const pending = runSync({ reportProgress });
-    await vi.waitFor(() => expect(started).toHaveLength(REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY));
+    await vi.waitFor(() => expect(started).toHaveLength(CONCURRENCY));
     gates[2].resolve();
-    await vi.waitFor(() => expect(started).toHaveLength(REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY + 1));
+    await vi.waitFor(() => expect(started).toHaveLength(CONCURRENCY + 1));
     gates[1].resolve();
-    await vi.waitFor(() => expect(started).toHaveLength(REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY + 2));
+    await vi.waitFor(() => expect(started).toHaveLength(CONCURRENCY + 2));
     expect(upsertRedemptionBackstopSnapshotsMock).not.toHaveBeenCalled();
     gates[0].resolve();
     for (const gate of gates.slice(3)) gate.resolve();
     const { result, meta } = await pending;
-    expect(peak).toBe(REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY);
+    expect(peak).toBe(CONCURRENCY);
     expect(active).toBe(0);
-    const rows = upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1] as RedemptionBackstopEntry[];
+    const rows = upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1] as BackstopEntry[];
     expect(rows.map((r) => r.stablecoinId)).toEqual(configuredIdsMock);
     expect(rows[1].resolutionState).toBe("failed");
     expect(rows.filter((r) => r.resolutionState === "resolved")).toHaveLength(12);
@@ -362,7 +362,7 @@ describe("syncRedemptionBackstops", () => {
 
   it("stops admitting resolvers on abort, drains in-flight work and never publishes a partial snapshot", async () => {
     const now = Math.floor(Date.now() / 1000);
-    configuredIdsMock = Array.from({ length: REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY + 3 }, (_, i) => `abort-${i}`);
+    configuredIdsMock = Array.from({ length: CONCURRENCY + 3 }, (_, i) => `abort-${i}`);
     mockStablecoins(configuredIdsMock.map((id) => makeAsset({ id })), now);
     const controller = new AbortController();
     const gates = configuredIdsMock.map(() => createDeferredPromise());
@@ -377,17 +377,17 @@ describe("syncRedemptionBackstops", () => {
     });
     let settled = false;
     const observed = runSync({ signal: controller.signal }).catch((e: unknown) => { settled = true; return e; });
-    await vi.waitFor(() => expect(started).toHaveLength(REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY));
+    await vi.waitFor(() => expect(started).toHaveLength(CONCURRENCY));
     const reason = new Error("parent aborted");
     controller.abort(reason);
     gates[0].resolve();
     await vi.waitFor(() => expect(finished).toEqual([0]));
     expect(settled).toBe(false);
-    expect(started).toHaveLength(REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY);
-    for (const gate of gates.slice(1, REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY)) gate.resolve();
+    expect(started).toHaveLength(CONCURRENCY);
+    for (const gate of gates.slice(1, CONCURRENCY)) gate.resolve();
     expect(await observed).toBe(reason);
-    expect(finished).toHaveLength(REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY);
-    expect(started).toHaveLength(REDEMPTION_BACKSTOP_RESOLVE_CONCURRENCY);
+    expect(finished).toHaveLength(CONCURRENCY);
+    expect(started).toHaveLength(CONCURRENCY);
     expect(buildFailedRedemptionBackstopEntryMock).not.toHaveBeenCalled();
     expect(upsertRedemptionBackstopSnapshotsMock).not.toHaveBeenCalled();
   });
@@ -402,7 +402,7 @@ describe("syncRedemptionBackstops", () => {
       return Promise.resolve(upstream);
     });
     await runSync();
-    const persisted = upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1] as RedemptionBackstopEntry[];
+    const persisted = upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1] as BackstopEntry[];
     expect(persisted.find((e) => e.stablecoinId === "cusd-cap")).toEqual({
       ...upstream, outputDependencyResolution: { stablecoinId: "iusd-infinifi", resolutionState: "failed" },
     });
@@ -418,12 +418,12 @@ describe("syncRedemptionBackstops", () => {
       return Promise.resolve(makeResolvedSnapshot(asset.id, now));
     });
     await runSync();
-    const first = upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1] as RedemptionBackstopEntry[];
+    const first = upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1] as BackstopEntry[];
     resolveRedemptionBackstopEntryMock.mockImplementation((_db: unknown, asset: { id: string }) =>
       Promise.resolve(makeResolvedSnapshot(asset.id, now)),
     );
     await runSync();
-    const second = upsertRedemptionBackstopSnapshotsMock.mock.calls[1][1] as RedemptionBackstopEntry[];
+    const second = upsertRedemptionBackstopSnapshotsMock.mock.calls[1][1] as BackstopEntry[];
     expect(first[0].outputDependencyResolution?.resolutionState).toBe("failed");
     expect(second[0]).not.toHaveProperty("outputDependencyResolution");
     expect(first[0].outputDependencyResolution?.resolutionState).toBe("failed");
@@ -549,11 +549,11 @@ describe("syncRedemptionBackstops", () => {
     const forward = [...configuredIdsMock];
     const first = await runSync();
     expect(configuredIdsMock).toEqual(forward);
-    expect(upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1].map((e: RedemptionBackstopEntry) => e.stablecoinId)).toEqual(forward);
+    expect(upsertRedemptionBackstopSnapshotsMock.mock.calls[0][1].map((e: BackstopEntry) => e.stablecoinId)).toEqual(forward);
     configuredIdsMock = [...forward].reverse();
     const second = await runSync();
     expect(second.meta.registryHash).toBe(first.meta.registryHash);
-    expect(upsertRedemptionBackstopSnapshotsMock.mock.calls[1][1].map((e: RedemptionBackstopEntry) => e.stablecoinId)).toEqual([...forward].reverse());
+    expect(upsertRedemptionBackstopSnapshotsMock.mock.calls[1][1].map((e: BackstopEntry) => e.stablecoinId)).toEqual([...forward].reverse());
     outputAssetsByIdMock = { "cusd-cap": ["usdc-circle"] };
     expect((await runSync()).meta.registryHash).not.toBe(first.meta.registryHash);
   });
@@ -760,7 +760,7 @@ describe("syncRedemptionBackstops", () => {
     const now = Math.floor(Date.now() / 1000);
     configuredIdsMock = Array.from({ length: 101 }, (_, i) => `coin-${i + 1}`);
     const reserveSync = { provider: "reserve-sync-metadata", capacityConfidence: "dynamic", capacitySemantics: "immediate-bounded" } as const;
-    const missing: Record<string, Partial<RedemptionBackstopEntry>> = {
+    const missing: Record<string, Partial<BackstopEntry>> = {
       "coin-1": { ...reserveSync, sourceMode: "static", notes: ["Live reserve metadata lacks scoring-grade freshness evidence"] },
       "coin-7": { ...reserveSync, sourceMode: "dynamic", capacityRejectionReason: "settlement-bound-unproven", notes: ["Live redemption settlement completion bound is unproven; capacity is not established"] },
     };
@@ -785,11 +785,11 @@ describe("syncRedemptionBackstops", () => {
     const { getProviderIdForCapacityModelKind } = await import("@shared/lib/redemption-backstop-providers");
     const { structuralMissingCapacityKind } = await import("../sync-redemption-backstops");
     const provider = getProviderIdForCapacityModelKind(REDEMPTION_BACKSTOP_CONFIGS["sfrxusd-frax"]!.capacityModel.kind);
-    expect(structuralMissingCapacityKind({ provider } as RedemptionBackstopEntry)).toBeNull();
-    expect(structuralMissingCapacityKind({ provider, capacityRejectionReason: "settlement-bound-unproven" } as RedemptionBackstopEntry)).toBe("settlement-bound-unproven");
+    expect(structuralMissingCapacityKind({ provider } as BackstopEntry)).toBeNull();
+    expect(structuralMissingCapacityKind({ provider, capacityRejectionReason: "settlement-bound-unproven" } as BackstopEntry)).toBe("settlement-bound-unproven");
     // A failed read is an outage when the coin's params configure one, and a structural gap when they do not.
-    expect(structuralMissingCapacityKind({ provider, stablecoinId: "usdon-ondo" } as RedemptionBackstopEntry)).toBeNull();
-    expect(structuralMissingCapacityKind({ provider, stablecoinId: "dllr-sovryn" } as RedemptionBackstopEntry)).toBe("adapter-without-capacity-telemetry");
+    expect(structuralMissingCapacityKind({ provider, stablecoinId: "usdon-ondo" } as BackstopEntry)).toBeNull();
+    expect(structuralMissingCapacityKind({ provider, stablecoinId: "dllr-sovryn" } as BackstopEntry)).toBe("adapter-without-capacity-telemetry");
   });
 
   it("materializes failed rows instead of leaving the coin absent from the new snapshot", async () => {

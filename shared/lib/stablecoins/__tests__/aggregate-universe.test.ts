@@ -17,7 +17,7 @@ import {
   CORE_STABLECOIN_AGGREGATE_UNIVERSE,
   CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1,
   CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE,
-  CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC,
+  CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC as CUTOVER_SEC,
   filterCoreAggregateStablecoins,
   filterStablecoinsByListingClass,
   filterTokenizedFunds,
@@ -117,11 +117,11 @@ describe("core stablecoin aggregate universe", () => {
     expect(CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1).toBe("core-stablecoins-v1");
     expect(CORE_STABLECOIN_AGGREGATE_UNIVERSE).toBe("core-stablecoins-v2");
     expect(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC).toBe(
+    expect(CUTOVER_SEC).toBe(
       Date.parse(`${CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE}T00:00:00Z`) / 1000,
     );
-    expect(getCoreAggregateUniverseForTimestamp(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC - 1)).toBe("core-stablecoins-v1");
-    expect(getCoreAggregateUniverseForTimestamp(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC)).toBe("core-stablecoins-v2");
+    expect(getCoreAggregateUniverseForTimestamp(CUTOVER_SEC - 1)).toBe("core-stablecoins-v1");
+    expect(getCoreAggregateUniverseForTimestamp(CUTOVER_SEC)).toBe("core-stablecoins-v2");
 
     // Frozen v1 membership at base commit 1b79da4cb must never mutate across v2 listing changes.
     expect(CORE_AGGREGATE_V1_MEMBERS_SNAPSHOT.schemaVersion).toBe(1);
@@ -145,12 +145,12 @@ describe("core stablecoin aggregate universe", () => {
       expect(CORE_AGGREGATE_V1_MEMBER_IDS.has(id) || getCoreAggregatePostCutoverEntrySec(id) != null).toBe(true);
       expect(filterCoreAggregateStablecoins([{ id }])).toEqual([]);
       expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(getCoreAggregatePostCutoverExitSec(id)!).toBeGreaterThan(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC);
+      expect(getCoreAggregatePostCutoverExitSec(id)!).toBeGreaterThan(CUTOVER_SEC);
     }
     for (const [id, date] of Object.entries(CORE_AGGREGATE_V1_NON_ACTIVE_EXIT_DATES)) {
       expect(CORE_AGGREGATE_V1_NON_ACTIVE_MEMBER_IDS.has(id)).toBe(true);
       expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(Date.parse(`${date}T00:00:00Z`) / 1000).toBeLessThanOrEqual(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC);
+      expect(Date.parse(`${date}T00:00:00Z`) / 1000).toBeLessThanOrEqual(CUTOVER_SEC);
     }
   });
 
@@ -229,18 +229,18 @@ describe("core stablecoin aggregate universe", () => {
 
   it("registers the listing-policy v2 market-wide perimeter entry and chart marker from the cutover constant", () => {
     const v2Entry = SUPPLY_PERIMETER_CHANGES.find(
-      (entry) => entry.marketWide && entry.changedAt === CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC,
+      (entry) => entry.marketWide && entry.changedAt === CUTOVER_SEC,
     );
     expect(v2Entry).toBeDefined();
     expect(v2Entry?.stablecoinId).toBeNull();
     expect(getLatestSupplyPerimeterChange(
-      CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC - 1,
-      CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC,
-    )).toBe(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC);
+      CUTOVER_SEC - 1,
+      CUTOVER_SEC,
+    )).toBe(CUTOVER_SEC);
     expect(MARKET_PERIMETER_MARKERS).toContainEqual(expect.objectContaining({
       id: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
       date: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE,
-      tsMs: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC * 1000,
+      tsMs: CUTOVER_SEC * 1000,
     }));
   });
 });

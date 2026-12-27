@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
-import { makeApiRequest, makeApiUrl, readJsonResponse, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
+import { makeApiRequest, makeApiUrl, readJsonResponse as readJson, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
 import { makeNoopD1 } from "../../../src/test-helpers/noop-d1";
 import { mockFetchRetry } from "../../../src/test-helpers/cron";
 import { D1_BATCH_SIZE } from "../../../src/lib/constants";
@@ -92,18 +92,18 @@ function mockSplitRepairDb(rows: Record<string, unknown>[], supplyRows: Record<s
 
 describe("handleAuditDepegHistory method safety", () => {
   it("rejects GET mutations when dry-run is not set", async () => {
-    const body = (await readJsonResponse(await auditTrusted(mockD1([{ match: "depeg_events", rows: [] }]), auditReq("", "GET")), 405)) as { error: string };
+    const body = (await readJson(await auditTrusted(mockD1([{ match: "depeg_events", rows: [] }]), auditReq("", "GET")), 405)) as { error: string };
     expect(body.error).toContain("dry-run=true");
   });
 
   it("rejects limit values above the bounded audit cap", async () => {
-    const body = (await readJsonResponse(await auditTrusted(mockD1([]), auditReq("?dry-run=true&limit=26", "GET")), 400)) as { error: string };
+    const body = (await readJson(await auditTrusted(mockD1([]), auditReq("?dry-run=true&limit=26", "GET")), 400)) as { error: string };
     expect(body.error).toContain("limit");
   });
 
   it("rejects direct delete requests larger than the atomic batch cap", async () => {
     const deleteParam = Array.from({ length: D1_BATCH_SIZE + 1 }, (_v, i) => i + 1).join(",");
-    const body = (await readJsonResponse(await auditTrusted(makeNoopD1(), auditReq(`?delete=${deleteParam}`)), 400)) as { error: string };
+    const body = (await readJson(await auditTrusted(makeNoopD1(), auditReq(`?delete=${deleteParam}`)), 400)) as { error: string };
     expect(body.error).toContain(String(D1_BATCH_SIZE));
     expect(body.error).toContain(String(D1_BATCH_SIZE + 1));
   });
@@ -125,7 +125,7 @@ describe("handleAuditDepegHistory method safety", () => {
       { match: "DELETE FROM stability_index WHERE computed_at", rows: [] },
       { match: "INSERT INTO stability_index", rows: [] },
     ]);
-    const body = (await readJsonResponse(await auditTrusted(db, auditReq("?delete=1")), 400)) as { error: string };
+    const body = (await readJson(await auditTrusted(db, auditReq("?delete=1")), 400)) as { error: string };
     expect(body.error).toContain(String(D1_BATCH_SIZE));
     expect(body.error).toContain("stability recompute");
     expect(hasSql(db, "INSERT INTO stability_index")).toBe(false);
@@ -134,7 +134,7 @@ describe("handleAuditDepegHistory method safety", () => {
   it("rejects malformed direct delete IDs instead of partially parsing them", async () => {
     const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: [], first: null }]);
     for (const deleteParam of ["1abc", "abc,1", ",1"]) {
-      const body = (await readJsonResponse(await auditTrusted(db, auditReq(`?dry-run=true&delete=${encodeURIComponent(deleteParam)}`, "GET")), 400)) as { error: string };
+      const body = (await readJson(await auditTrusted(db, auditReq(`?dry-run=true&delete=${encodeURIComponent(deleteParam)}`, "GET")), 400)) as { error: string };
       expect(body.error).toContain("Invalid delete parameter");
     }
   });
@@ -153,7 +153,7 @@ describe("handleAuditDepegHistory method safety", () => {
       ...additionalReads.map((match) => ({ match, rows })),
       { match: "FROM depeg_resolver_incident_event_links l", rows: [{ event_id: eventId, incident_key: "ddr2:1234567890abcdef1234567890ab", public_prediction_id: publicPredictionId }] },
     ]) as MockD1Database;
-    const body = (await readJsonResponse(await auditTrusted(db, auditReq(query), coingeckoApiKey), 409)) as { error: string; operation: string; conflicts: Array<{ eventId: number }> };
+    const body = (await readJson(await auditTrusted(db, auditReq(query), coingeckoApiKey), 409)) as { error: string; operation: string; conflicts: Array<{ eventId: number }> };
     if (expectedError) expect(body.error).toBe(expectedError);
     expect(body.operation).toBe(operation);
     expect(body.conflicts).toEqual([expect.objectContaining({ eventId })]);
@@ -171,7 +171,7 @@ describe("handleAuditDepegHistory method safety", () => {
       ...additionalReads.map((match) => ({ match, rows })),
       { match: "FROM depeg_resolver_incident_event_links l", rows: [{ event_id: eventId, incident_key: incidentKey, public_prediction_id: null }] },
     ]) as MockD1Database;
-    const body = (await readJsonResponse(await auditTrusted(db, auditReq(query)), 409)) as { error: string; operation: string; conflicts: unknown[] };
+    const body = (await readJson(await auditTrusted(db, auditReq(query)), 409)) as { error: string; operation: string; conflicts: unknown[] };
     expect(body).toMatchObject({ error: "DDR incident member delete refused", operation });
     expect(body.conflicts).toEqual([{ eventId, incidentKey }]);
     for (const frag of mutationSqlFragments) expect(hasSql(db, frag)).toBe(false);
@@ -184,7 +184,7 @@ describe("handleAuditDepegHistory method safety", () => {
       { match: "INSERT INTO depeg_events (stablecoin_id) SELECT NULL WHERE EXISTS", rows: [] },
       { match: "UPDATE depeg_events SET recovery_price = NULL, recovery_peg_reference = NULL", rows: [] },
     ]) as MockD1Database;
-    expect(await readJsonResponse(await auditTrusted(db, auditReq("?repair=contradictory-recovery-price")), 200)).toMatchObject({ repairedEventCount: 1 });
+    expect(await readJson(await auditTrusted(db, auditReq("?repair=contradictory-recovery-price")), 200)).toMatchObject({ repairedEventCount: 1 });
   });
 
   it("returns a clear 500 when direct delete recompute commit fails", async () => {
@@ -200,7 +200,7 @@ describe("handleAuditDepegHistory method safety", () => {
       { match: "DELETE FROM stability_index WHERE computed_at", rows: [] },
       { match: "INSERT INTO stability_index", rows: [], throwError: new Error("insert failed") },
     ]) as MockD1Database;
-    const body = (await readJsonResponse(await auditTrusted(db, auditReq("?delete=1")), 500)) as { error: string };
+    const body = (await readJson(await auditTrusted(db, auditReq("?delete=1")), 500)) as { error: string };
     expect(body.error).toContain("no changes were committed");
     const affectedDay = Math.floor(rows[0].started_at / DAY_SECONDS) * DAY_SECONDS;
     const supplyQuery = db.getHistory().find((e) => e.sql.includes("FROM supply_history"));
@@ -215,7 +215,7 @@ describe("handleAuditDepegHistory method safety", () => {
       [day - 7 * DAY_SECONDS, day].map((snapshot_date) => ({ stablecoin_id: "usdt-tether", snapshot_date, circulating_usd: 1_000_000_000 })),
       [{ stablecoin_id: "usdt-tether", snapshot_date: day, band: "CALM" }],
     );
-    const body = (await readJsonResponse(await auditTrusted(db, auditReq("?repair=synthetic-splits")), 200)) as {
+    const body = (await readJson(await auditTrusted(db, auditReq("?repair=synthetic-splits")), 200)) as {
       dryRun: boolean; repairedEventCount: number; repairedGroups: Array<{ keeperId: number; mergedIds: number[] }>; daysRecomputed: number;
     };
     expect(body).toMatchObject({ dryRun: false, repairedEventCount: 1 });
@@ -230,7 +230,7 @@ describe("handleAuditDepegHistory method safety", () => {
     const rows = makeBackfillLiveHandoffRows();
     if (!differentReferences) rows[1]!.peg_reference = 1;
     const db = mockSplitRepairDb(rows, [{ stablecoin_id: "susd-synthetix", snapshot_date: 1_762_214_400, circulating_usd: 50_000_000 }], []);
-    const body = (await readJsonResponse(await auditTrusted(db, auditReq("?repair=synthetic-splits&symbol=SUSD")), 200)) as {
+    const body = (await readJson(await auditTrusted(db, auditReq("?repair=synthetic-splits&symbol=SUSD")), 200)) as {
       repairedEventCount: number; daysRecomputed: number; repairedGroups: Array<{ keeperId: number; mergedIds: number[] }>;
     };
     if (differentReferences) {
@@ -255,7 +255,7 @@ describe("handleAuditDepegHistory method safety", () => {
       { match: "INSERT INTO depeg_events (stablecoin_id) SELECT NULL WHERE EXISTS", rows: [] },
       { match: "UPDATE depeg_events SET recovery_price = NULL, recovery_peg_reference = NULL", rows: [] },
     ]) as MockD1Database;
-    const body = (await readJsonResponse(await auditTrusted(db, auditReq("?repair=contradictory-recovery-price")), 200)) as {
+    const body = (await readJson(await auditTrusted(db, auditReq("?repair=contradictory-recovery-price")), 200)) as {
       repairedEventCount: number; repairedEvents: Array<{ id: number; symbol: string }>;
     };
     expect(body.repairedEventCount).toBe(1);
@@ -269,7 +269,7 @@ describe("handleAuditDepegHistory method safety", () => {
     seedPsiEvent(sqlite, { ...makeAuditEvent(), ...event, peg_type: "peggedGOLD", peg_reference: 100, recovery_price: 110 });
     sqlite.prepare("UPDATE depeg_events SET recovery_peg_reference = ? WHERE id = ?").run(reference, event.id);
     const repaired = reference === 130;
-    expect(await readJsonResponse(await auditTrusted(db, makeApiRequest("/api/audit-depeg-history?repair=contradictory-recovery-price", { method: "POST" })), 200))
+    expect(await readJson(await auditTrusted(db, makeApiRequest("/api/audit-depeg-history?repair=contradictory-recovery-price", { method: "POST" })), 200))
       .toMatchObject({ repairedEventCount: repaired ? 1 : 0 });
     expect(sqlite.prepare("SELECT recovery_price, recovery_peg_reference FROM depeg_events WHERE id = ?").get(event.id))
       .toEqual({ recovery_price: repaired ? null : 110, recovery_peg_reference: repaired ? null : reference });
@@ -284,7 +284,7 @@ describe("handleAuditDepegHistory method safety", () => {
       close_reason = 'recovered-primary', price_coverage_json = ?, last_trusted_price_at = ? WHERE id = 21`)
       .run(end, ambiguous ? JSON.stringify({ intervals: [], atParIntervals: [[end, end]] }) : null, ambiguous ? end : null);
     const res = await auditTrusted(db, makeApiRequest("/api/audit-depeg-history?repair=contradictory-recovery-price", { method: "POST" }));
-    expect(await readJsonResponse(res, 200)).toMatchObject({
+    expect(await readJson(res, 200)).toMatchObject({
       repairedEventCount: ambiguous ? 0 : 1, skippedEvents: ambiguous ? [{ id: 21, reason: "recovery-evidence-ambiguous" }] : [],
     });
     expect(sqlite.prepare("SELECT ended_at, recovery_price, recovery_first_seen_at, close_reason FROM depeg_events WHERE id = 21").get()).toEqual({
@@ -391,7 +391,7 @@ describe("handleAuditDepegHistory method safety", () => {
   it("reports a machine-readable upstream error reason when the CoinGecko key binding is unset", async () => {
     fetchWithRetryMock.mockReset();
     const db = mockD1([{ match: "WHERE e.ended_at IS NOT NULL ORDER BY e.started_at", rows: [makeLiveBelowEvent(63)] }]) as MockD1Database;
-    const body = (await readJsonResponse(await auditTrusted(db, auditReq("?dry-run=true", "GET")), 200)) as {
+    const body = (await readJson(await auditTrusted(db, auditReq("?dry-run=true", "GET")), 200)) as {
       upstreamErrorReason?: string; upstreamReachable: boolean; auditedEvents: Array<{ verdict: string }>;
     };
     expect(fetchWithRetryMock).not.toHaveBeenCalled();
@@ -478,7 +478,7 @@ describe("audit provenance PSI transaction", () => {
           [{ stablecoin_id: "usdt-tether", snapshot_date: splitDay, band: "CALM" }])
         : (await setup()).db;
       loadHistoricalPsiReferencesMock.mockClear();
-      expect((await readJsonResponse<{ daysRecomputed: number }>(await runAudit(db, query, key), 200)).daysRecomputed).toBeGreaterThan(0);
+      expect((await readJson<{ daysRecomputed: number }>(await runAudit(db, query, key), 200)).daysRecomputed).toBeGreaterThan(0);
       expect(loadHistoricalPsiReferencesMock.mock.calls.at(-1)?.[4]).toBe(expected);
     }
   });
@@ -496,7 +496,7 @@ describe("audit provenance PSI transaction", () => {
       .run(quoteMode, day, day, JSON.stringify({ quoteCurrency }));
     const before = readProv(sqlite);
     fetchWithRetryMock.mockReset().mockImplementation(async () => jsonRes({ prices: [] }));
-    expect(await readJsonResponse(await runAudit(db, "min-supply=0", "cg-test-key"), 200)).toMatchObject({ auditedEvents: [{ verdict: "skipped", reason }], daysRecomputed: 0 });
+    expect(await readJson(await runAudit(db, "min-supply=0", "cg-test-key"), 200)).toMatchObject({ auditedEvents: [{ verdict: "skipped", reason }], daysRecomputed: 0 });
     expect(readProv(sqlite)).toEqual(before);
     expect(fetchWithRetryMock).not.toHaveBeenCalled();
   });
@@ -513,7 +513,7 @@ describe("audit provenance PSI transaction", () => {
     const before = readProv(sqlite);
     fetchWithRetryMock.mockReset();
     setCgPrice(0.97);
-    expect(await readJsonResponse(await runAudit(db, "min-supply=0", "cg-test-key"), 200)).toMatchObject({ auditedEvents: [{ verdict: "skipped", reason }], daysRecomputed: 0 });
+    expect(await readJson(await runAudit(db, "min-supply=0", "cg-test-key"), 200)).toMatchObject({ auditedEvents: [{ verdict: "skipped", reason }], daysRecomputed: 0 });
     expect(readProv(sqlite)).toEqual(before);
     expect(fetchWithRetryMock).not.toHaveBeenCalled();
   });
@@ -525,7 +525,7 @@ describe("audit provenance PSI transaction", () => {
       sqlite.exec("UPDATE depeg_event_provenance SET audit_verdict = 'disputed' WHERE event_id = 1");
       return jsonRes({ prices: [[(day + 3600) * 1000, 0.97]] });
     });
-    await readJsonResponse(await runAudit(db, "min-supply=0", "cg-test-key"), 500);
+    await readJson(await runAudit(db, "min-supply=0", "cg-test-key"), 500);
     expect(readVerdict(sqlite)).toMatchObject({ audit_verdict: "disputed" });
     expect(readPsiDay(sqlite, day)).toEqual(before);
   });
@@ -535,14 +535,14 @@ describe("audit provenance PSI transaction", () => {
     sqlite.exec("UPDATE depeg_events SET direction = 'above', start_price = 1.03, peak_price = 1.03, peak_deviation_bps = 300");
     sqlite.exec("UPDATE depeg_event_provenance SET audit_verdict = 'false_positive'");
     setCgPrice(1.00996);
-    expect(await readJsonResponse(await runAudit(db, "min-supply=0", "cg-test-key"), 200))
+    expect(await readJson(await runAudit(db, "min-supply=0", "cg-test-key"), 200))
       .toMatchObject({ auditedEvents: [{ verdict: "false_positive", cgMaxSameDirectionBps: 100 }] });
     const before = readPsiDay(sqlite, day);
     fetchWithRetryMock.mockImplementation(async () => {
       sqlite.exec("UPDATE depeg_events SET direction = 'below', start_price = 0.97, peak_price = 0.97, peak_deviation_bps = -300");
       return jsonRes({ prices: [[(day + 3600) * 1000, 1.03]] });
     });
-    await readJsonResponse(await runAudit(db, "min-supply=0", "cg-test-key"), 500);
+    await readJson(await runAudit(db, "min-supply=0", "cg-test-key"), 500);
     expect(readVerdict(sqlite)).toMatchObject({ audit_verdict: "false_positive" });
     expect(readPsiDay(sqlite, day)).toEqual(before);
   });
@@ -555,7 +555,7 @@ describe("audit provenance PSI transaction", () => {
       source_table, source_row_id, transition, methodology_version, created_at)
       SELECT 'composite-peak', 'depeg.peak_worsened', severity, ts, title, summary, payload_json,
         source_table, '1:300', 'updated', methodology_version, created_at FROM tape_events WHERE transition = 'opened'`);
-    await readJsonResponse(await runAudit(db, "delete=1"), 200);
+    await readJson(await runAudit(db, "delete=1"), 200);
     expect(sqlite.prepare("SELECT count(*) AS count FROM depeg_events").get()).toEqual({ count: 0 });
     expect(sqlite.prepare("SELECT source_row_id, suppression_reason FROM tape_events WHERE suppressed_at IS NOT NULL ORDER BY source_row_id").all())
       .toEqual(["1", "1", "1:300"].map((source_row_id) => ({ source_row_id, suppression_reason: "depeg-claim-retracted" })));
@@ -589,7 +589,7 @@ describe("audit provenance PSI transaction", () => {
     const dayRows = sqlite.prepare("SELECT * FROM stability_index");
     const before = dayRows.all();
     const racingDb = { ...db, batch<T>(s: D1PreparedStatement[]) { sqlite.exec(`UPDATE depeg_events SET ${change} WHERE id = 1`); return db.batch<T>(s); } };
-    expect(await readJsonResponse(await runAudit(racingDb, query), 500)).toMatchObject({ error: expect.stringContaining("no changes were committed") });
+    expect(await readJson(await runAudit(racingDb, query), 500)).toMatchObject({ error: expect.stringContaining("no changes were committed") });
     expect(sqlite.prepare("SELECT id, recovery_price, disposition FROM depeg_events ORDER BY id").all()).toEqual([
       { id: 1, recovery_price: contradictory ? 0.94 : 0.9998, disposition: change.startsWith("disposition") ? "restored-evidenced" : null },
       { id: 2, recovery_price: 0.9999, disposition: null },
@@ -607,7 +607,7 @@ describe("audit provenance PSI transaction", () => {
     sqlite.exec("UPDATE depeg_events SET disposition = 'restored-evidenced', recovery_price = 0.94 WHERE id = 2");
     const stmt = sqlite.prepare("SELECT * FROM depeg_events ORDER BY id");
     const before = stmt.all();
-    expect(await readJsonResponse(await runAudit(db, query), status)).toMatchObject(result);
+    expect(await readJson(await runAudit(db, query), status)).toMatchObject(result);
     expect(stmt.all()).toEqual(before);
   });
 
@@ -650,7 +650,7 @@ describe("audit provenance PSI transaction", () => {
     const { sqlite, db } = await setup();
     const original = readPsiDay(sqlite, day);
     expect(JSON.parse(original.input_snapshot).depegCount).toBe(1);
-    const run = async () => readJsonResponse(await runAudit(db, "min-supply=0", "cg-test-key"), 200) as Promise<{ daysRecomputed: number }>;
+    const run = async () => readJson(await runAudit(db, "min-supply=0", "cg-test-key"), 200) as Promise<{ daysRecomputed: number }>;
     setCgPrice(1);
     expect((await run()).daysRecomputed).toBe(1);
     expect(readVerdict(sqlite)).toMatchObject({ audit_verdict: "false_positive" });

@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { D1Database, D1PreparedStatement } from "@shared/types/cloudflare-runtime";
-import { projectYieldWarningEmitted, projectYieldPysDropped } from "../yield";
+import { projectYieldWarningEmitted as projectWarning, projectYieldPysDropped } from "../yield";
 
 const SEC = 1_700_000_000;
 
@@ -88,7 +88,7 @@ describe("yield.warning_emitted projector", () => {
     insert.run("usdt-tether", "aave-v3:usdt", SEC, null);
     insert.run("usdt-tether", "aave-v3:usdt", SEC + 900, '["reward-heavy"]');
 
-    expect(await projectYieldWarningEmitted(db)).toEqual({ projected: 1, advanced: SEC + 900 });
+    expect(await projectWarning(db)).toEqual({ projected: 1, advanced: SEC + 900 });
     expect(readEvents(sqlite)).toEqual([{
       type: "yield.warning_emitted",
       severity: "notice",
@@ -109,7 +109,7 @@ describe("yield.warning_emitted projector", () => {
     insertNonBest.run("dai-makerdao", "aave-v3:dai", SEC + 1200, '["negative-trend"]');
     seedCursor(sqlite, "yield.warning_emitted", SEC);
 
-    expect(await projectYieldWarningEmitted(db)).toEqual({ projected: 2, advanced: SEC + 1800 });
+    expect(await projectWarning(db)).toEqual({ projected: 2, advanced: SEC + 1800 });
     expect(readEvents(sqlite)).toEqual([
       {
         type: "yield.warning_emitted",
@@ -137,7 +137,7 @@ describe("yield.warning_emitted projector", () => {
     insert.run("usdc-circle", "aave-v3:usdc", SEC + 900, null);
     insert.run("dai-makerdao", "spark:dai", SEC + 900, "[]");
 
-    const result = await projectYieldWarningEmitted(db);
+    const result = await projectWarning(db);
     expect(readEvents(sqlite)).toEqual([]);
     expect(result).toEqual({ projected: 0, advanced: SEC + 900 });
     expectCursor(sqlite, "yield.warning_emitted", SEC + 900);
@@ -148,7 +148,7 @@ describe("yield.warning_emitted projector", () => {
     prepareWarningHistory(sqlite).run("usdt-tether", "aave-v3:usdt", SEC, '["reward-heavy"]');
     seedCursor(sqlite, "yield.warning_emitted", SEC);
 
-    expect(await projectYieldWarningEmitted(db)).toEqual({ projected: 0, advanced: null });
+    expect(await projectWarning(db)).toEqual({ projected: 0, advanced: null });
     expect(readEvents(sqlite)).toEqual([]);
     expectCursor(sqlite, "yield.warning_emitted", SEC);
   });
@@ -160,7 +160,7 @@ describe("yield.warning_emitted projector", () => {
     for (const source of sources) insert.run(source, source, SEC, '["reward-heavy"]');
     insert.run("later", "src-later", SEC + 900, '["reward-heavy"]');
 
-    expect(await projectYieldWarningEmitted(db, { maxRows: 2 })).toEqual({ projected: 3, advanced: SEC });
+    expect(await projectWarning(db, { maxRows: 2 })).toEqual({ projected: 3, advanced: SEC });
     expect(readEvents(sqlite)).toEqual(sources.map((sourceKey) => ({
       type: "yield.warning_emitted",
       severity: "notice",
@@ -175,12 +175,12 @@ describe("yield.warning_emitted projector", () => {
       VALUES ('usdt-tether', ?, ?, 1, 5, 'defillama', ?)`);
     insert.run("a-source", SEC - 1, '["loser"]');
     insert.run("z-source", SEC - 1, '["existing"]');
-    expect(await projectYieldWarningEmitted(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC - 1 });
+    expect(await projectWarning(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC - 1 });
     expect(readEvents(sqlite)[0]?.payload).toMatchObject({ sourceKey: "z-source", newSignals: ["existing"] });
     sqlite.exec("DELETE FROM tape_events");
     insert.run("a-source", SEC + 900, '["existing","new-signal"]');
 
-    await projectYieldWarningEmitted(db, { since: SEC - 1 });
+    await projectWarning(db, { since: SEC - 1 });
     const events = sqlite.prepare("SELECT payload_json FROM tape_events WHERE type = 'yield.warning_emitted'").all();
     expect(events).toHaveLength(1);
     expect(JSON.parse(String(events[0]!.payload_json))).toEqual({
@@ -351,7 +351,7 @@ describe("yield projector prior-row SQL", () => {
           .run(`generation-${time}`, id, score, time);
       }
     }
-    expect(await projectYieldWarningEmitted(db, { since: SEC, until: SEC + 2 })).toMatchObject({ projected: 0 });
+    expect(await projectWarning(db, { since: SEC, until: SEC + 2 })).toMatchObject({ projected: 0 });
     expect(await projectYieldPysDropped(db, { since: SEC, until: SEC + 2 })).toMatchObject({ projected: 2 });
   });
 });
@@ -382,7 +382,7 @@ describe("yield warning unavailable evidence", () => {
     }
     const reference = openHistory();
     reference.seed(0, reference.length);
-    await projectYieldWarningEmitted(reference.db);
+    await projectWarning(reference.db);
     const expected = reference.events.all();
     expect(expected).toEqual([0, 4].map((index) => ({
       event_id: expect.any(String),
@@ -400,9 +400,9 @@ describe("yield warning unavailable evidence", () => {
       for (const maxRows of [1, 2, 500]) {
         const replay = openHistory();
         replay.seed(0, split);
-        for (let i = 0; i < split; i++) await projectYieldWarningEmitted(replay.db, { maxRows });
+        for (let i = 0; i < split; i++) await projectWarning(replay.db, { maxRows });
         replay.seed(split, replay.length);
-        for (let i = split; i < replay.length; i++) await projectYieldWarningEmitted(replay.db, { maxRows });
+        for (let i = split; i < replay.length; i++) await projectWarning(replay.db, { maxRows });
         expect(replay.events.all()).toEqual(expected);
       }
     }
@@ -425,9 +425,9 @@ describe("yield warning unavailable evidence", () => {
           for (let i = start; i < end; i++) insert.run(SEC + i * 900, signals[i]!);
         };
         seed(0, split);
-        for (let i = 0; i < split; i++) await projectYieldWarningEmitted(db, { maxRows });
+        for (let i = 0; i < split; i++) await projectWarning(db, { maxRows });
         seed(split, signals.length);
-        for (let i = split; i < signals.length; i++) await projectYieldWarningEmitted(db, { maxRows });
+        for (let i = split; i < signals.length; i++) await projectWarning(db, { maxRows });
         const events = sqlite.prepare("SELECT source_row_id, payload_json FROM tape_events ORDER BY ts").all();
         expect(events).toEqual([
           {
@@ -456,7 +456,7 @@ describe("yield warning unavailable evidence", () => {
       VALUES (?, 'source', ?, 1, 5, 'defillama', ?)`);
     for (let i = 0; i < 12; i++) insert.run("bad", SEC + i, "{");
     insert.run("healthy", SEC, '["reward-heavy"]');
-    await projectYieldWarningEmitted(db);
+    await projectWarning(db);
     expect(sqlite.prepare("SELECT coin_id FROM tape_events").all()).toEqual([{ coin_id: "healthy" }]);
     expect(warn).toHaveBeenCalledWith("[tape:yield.warning_emitted]", {
       reason: "warning-evidence-unavailable",
@@ -487,7 +487,7 @@ describe("yield warning unavailable evidence", () => {
     }
     insert.run("zzz-healthy", SEC + 60, JSON.stringify(["tvl-outflow"]));
 
-    const result = await projectYieldWarningEmitted(withInvocationQueryCeiling(db), { since: SEC });
+    const result = await projectWarning(withInvocationQueryCeiling(db), { since: SEC });
 
     expect(result).toMatchObject({ projected: 1 });
     expect(sqlite.prepare("SELECT coin_id, type FROM tape_events ORDER BY coin_id").all()).toEqual([
@@ -506,7 +506,7 @@ describe("yield warning unavailable evidence", () => {
     insert.run("a", SEC + 900, '["reward-heavy"]');
     insert.run("a", SEC + 1800, null);
     insert.run("a", SEC + 2700, '["reward-heavy"]');
-    await projectYieldWarningEmitted(db, { since: SEC });
+    await projectWarning(db, { since: SEC });
     expect(sqlite.prepare("SELECT source_row_id FROM tape_events").all()).toEqual([
       { source_row_id: `usdt-tether:${SEC + 2700}:warning` },
     ]);
@@ -535,7 +535,7 @@ describe("yield historical methodology", () => {
     decision.run("current", 50, timestamp);
     for (const clock of [1792497600, 1824033600]) {
       vi.spyOn(Date, "now").mockReturnValue(clock * 1000);
-      await projectYieldWarningEmitted(db, { since: timestamp - 900, until: timestamp });
+      await projectWarning(db, { since: timestamp - 900, until: timestamp });
       await projectYieldPysDropped(db, { since: timestamp - 900, until: timestamp });
       expect(sqlite.prepare("SELECT type, methodology_version FROM tape_events ORDER BY type").all()).toEqual([
         { type: "yield.pys_dropped", methodology_version: version },

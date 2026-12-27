@@ -4,7 +4,7 @@ import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-sup
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadFreshIndependentLiveReserveMap, loadReserveSyncStateMap } from "../../../lib/live-reserves/store";
 import { resolveReserveResult } from "../../../lib/live-reserves/store-views";
-import { adaptAccountableDashboard } from "../accountable";
+import { adaptAccountableDashboard as adaptDashboard } from "../accountable";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { getReserveAdapter } from "../index";
@@ -18,7 +18,7 @@ import yzusd from "@shared/data/stablecoins/coins/yzusd-yuzu.json";
 import utyxsy from "@shared/data/stablecoins/coins/uty-xsy.json";
 import usn from "@shared/data/stablecoins/coins/usn-noon.json";
 import trusd from "@shared/data/stablecoins/coins/trusd-tori.json";
-type ToriPayload = Parameters<typeof adaptAccountableDashboard>[0] & {
+type ToriPayload = Parameters<typeof adaptDashboard>[0] & {
   data: {
     ts: number | string; collateralization: number;
     assetBreakdown: Record<string, Record<string, unknown>>;
@@ -44,7 +44,7 @@ import {
 import { expectedSlice, adapterCoins, installAdapterNetwork, runAdapter } from "./reserve-adapter.test-support";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 
-const octoberCapture = readGzipJsonFixture<{ yuzu: Parameters<typeof adaptAccountableDashboard>[0] }>(new URL("./fixtures/accountable-oct7-2026.json.gz", import.meta.url));
+const octoberCapture = readGzipJsonFixture<{ yuzu: Parameters<typeof adaptDashboard>[0] }>(new URL("./fixtures/accountable-oct7-2026.json.gz", import.meta.url));
 
 const toriCapture = { ...toriPayload, data: { ...toriPayload.data, ts: String(toriPayload.data.ts) } };
 const toriParams = parseLiveReserveAdapterParams("accountable", trusd.liveReservesConfig.params);
@@ -297,7 +297,7 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it.each(ACCOUNTABLE_MAPPING_CASES)("maps $name into reserve slices", (testCase) => {
-    const result = adaptAccountableDashboard(
+    const result = adaptDashboard(
       dashboardPayload({
         collateralization: testCase.collateralization,
         ts: testCase.ts,
@@ -312,7 +312,7 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it("reconciles signed reserves_split buckets without emitting negative reserve slices", () => {
-    const result = adaptAccountableDashboard(
+    const result = adaptDashboard(
       dashboardPayload({
         collateralization: 1,
         ts: "1785150653410",
@@ -530,7 +530,7 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it("rejects Accountable bucket totals that materially diverge from total_reserves", () => {
-    expect(() => adaptAccountableDashboard(
+    expect(() => adaptDashboard(
       dashboardPayload(yuzuPayload({ reserves_split: [bucket("Cash & Equivalents", 100)] })),
       { bucket: "reserves_split", riskMap: { "Cash & Equivalents": "very-low" } },
     )).toThrow(/bucket total 100 does not match total_reserves 1000/);
@@ -849,7 +849,7 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it("maps the root-level assetBreakdown layout into reserve slices", () => {
-    const result = adaptAccountableDashboard(
+    const result = adaptDashboard(
       TORI_ASSET_BREAKDOWN_CAPTURE,
       {
         layout: "asset-breakdown",
@@ -880,7 +880,7 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it("replays Tori nested holdings without losing the idle buffer or dust", () => {
-    const result = adaptAccountableDashboard(toriCapture, toriParams);
+    const result = adaptDashboard(toriCapture, toriParams);
     const usdc = result.slices.filter((slice) => slice.coinId === "usdc-circle");
     expect(usdc.map((slice) => slice.sourceKey).sort()).toEqual([
       "accountable:tori:ethereum:usdc", "accountable:tori:ethereum:usdc-morpho",
@@ -902,7 +902,7 @@ describe("adaptAccountableDashboard", () => {
       assetBreakdown: { [bucket]: { [bucket]: { status: "private", value: 0 } }, "Money Markets": 73_811_335.88 },
       reserves: { total_reserves: 73_811_335.88, total_supply: 73_811_335.88 },
     });
-    const adapt = (id = "trusd-tori") => adaptAccountableDashboard(payload, toriParams, id);
+    const adapt = (id = "trusd-tori") => adaptDashboard(payload, toriParams, id);
     const result = adapt();
     expect(result.metadata?.privateZeroMappedBucket).toBe(bucket);
     expect(result.slices).toHaveLength(1);
@@ -929,7 +929,7 @@ describe("adaptAccountableDashboard", () => {
       (capture.data.reserves.total_supply as { value: number }).value += monadUsd;
       capture.data.collateralization = 1.007476;
 
-      const result = adaptAccountableDashboard(capture, toriParams);
+      const result = adaptDashboard(capture, toriParams);
       const slice = bySourceKey(result, "accountable:tori:monad:ausd-morpho-unverified");
       expect(slice).toMatchObject({
         name: "AUSD supplied to Morpho on Monad (Tori token collateral)",
@@ -947,10 +947,10 @@ describe("adaptAccountableDashboard", () => {
   it("rejects missing or inconsistent nested constituents instead of restoring an aggregate link", () => {
     const missing = structuredClone(toriCapture);
     delete (missing.data.reserves.nested_split as Record<string, unknown>).Ethereum;
-    expect(() => adaptAccountableDashboard(missing, toriParams)).toThrow("nested holdings unavailable");
+    expect(() => adaptDashboard(missing, toriParams)).toThrow("nested holdings unavailable");
     const inconsistent = structuredClone(toriCapture);
     inconsistent.data.reserves.nested_split.Ethereum.USDC += 1;
-    expect(() => adaptAccountableDashboard(inconsistent, toriParams)).toThrow("nested holdings do not reconcile");
+    expect(() => adaptDashboard(inconsistent, toriParams)).toThrow("nested holdings do not reconcile");
   });
 
   it("preserves large-parent constituents within relative rounding tolerance and rejects larger drift", () => {
@@ -970,13 +970,13 @@ describe("adaptAccountableDashboard", () => {
       coinIdMap: { "Liquidity/USDC": "usdc-circle" },
       depTypeMap: { "Liquidity/USDC": "collateral" as const },
     };
-    const result = adaptAccountableDashboard(payload, params);
+    const result = adaptDashboard(payload, params);
     expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct)
       .toBeCloseTo(600_000_000.125 / 1_000_000_000.125 * 100, 10);
     expect(bySourceKey(result, "accountable:liquidity:eth")?.pct)
       .toBeCloseTo(400_000_000 / 1_000_000_000.125 * 100, 10);
     payload.data.reserves.nested_split.Liquidity.USDC += 2;
-    expect(() => adaptAccountableDashboard(payload, params)).toThrow("nested holdings do not reconcile");
+    expect(() => adaptDashboard(payload, params)).toThrow("nested holdings do not reconcile");
   });
 
   it("preserves a new unreviewed nested holding without inferring its token identity", () => {
@@ -984,7 +984,7 @@ describe("adaptAccountableDashboard", () => {
     const ethereum = changed.data.reserves.nested_split.Ethereum as Record<string, number>;
     ethereum["NEW USD"] = 100;
     ethereum.USDC -= 100;
-    const result = adaptAccountableDashboard(changed, toriParams);
+    const result = adaptDashboard(changed, toriParams);
     const unreviewed = result.slices.find((slice) => slice.name.endsWith("/NEW USD"))!;
     expect(unreviewed.pct).toBeCloseTo(100 / 78485841.65 * 100, 10);
     expect(unreviewed.coinId).toBeUndefined();
@@ -993,7 +993,7 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it("records unknownExposurePct for unmapped asset-breakdown categories", () => {
-    const result = adaptAccountableDashboard(
+    const result = adaptDashboard(
       dashboardPayload({
         collateralization: 1.01,
         ts: "1788968760934",
@@ -1020,11 +1020,11 @@ describe("adaptAccountableDashboard", () => {
 describe("adaptAccountableDashboard collateralization reconciliation", () => {
   function adaptCashDashboard(reserves: Record<string, unknown>, collateralization = 1) {
     const data = yuzuPayload({ reserves_split: [bucket("Cash & Equivalents", 1_000)], ...reserves });
-    return adaptAccountableDashboard(dashboardPayload({ ...data, collateralization }), {
+    return adaptDashboard(dashboardPayload({ ...data, collateralization }), {
       bucket: "reserves_split", riskMap: { "Cash & Equivalents": "very-low" },
     });
   }
-  const julyApyx = () => adaptAccountableDashboard(structuredClone(APYX_2026_07_27_PAYLOAD), structuredClone(APYX_RESERVE_PARAMS));
+  const julyApyx = () => adaptDashboard(structuredClone(APYX_2026_07_27_PAYLOAD), structuredClone(APYX_RESERVE_PARAMS));
 
   it("reconciles the contradicted Apyx snapshot to a net-of-protocol-owned denominator", () => {
     const result = julyApyx();
@@ -1068,7 +1068,7 @@ describe("adaptAccountableDashboard collateralization reconciliation", () => {
 
   it("keeps the gross basis for feeds that report gross collateralization despite publishing protocol-owned liquidity", () => {
     // Verbatim Neutrl dashboard scalars: pol is published, but collateralization is the gross ratio.
-    const result = adaptAccountableDashboard(
+    const result = adaptDashboard(
       dashboardPayload({
         collateralization: 1.033906,
         ts: "1785450200998",
@@ -1125,16 +1125,16 @@ describe("Apyx reviewed external-reserve guards", () => {
     if (kind === "gross-drift") p.data.reserves.total_reserves = 105;
     if (kind === "ratio-drift") p.data.collateralization = 0.9;
     if (kind === "zero-claims") p.data.reserves.total_supply = 30;
-    expect(() => adaptAccountableDashboard(p, params)).toThrow(/Accountable/);
+    expect(() => adaptDashboard(p, params)).toThrow(/Accountable/);
   });
   it("rejects overflowing nested source values", () => {
     const p = makeApyxGuardPayload();
     const reserves = { ...p.data.reserves, inventory: { first: 1e308, second: 1e308 } };
-    expect(() => adaptAccountableDashboard({ ...p, data: { ...p.data, reserves } }, params)).toThrow(/self-claim Inventory/);
+    expect(() => adaptDashboard({ ...p, data: { ...p.data, reserves } }, params)).toThrow(/self-claim Inventory/);
   });
   it("preserves genuine net coverage shortfalls", () => {
     const p = makeApyxGuardPayload(); p.data.reserves.total_supply = 110; p.data.collateralization = 70 / 80;
-    const r = adaptAccountableDashboard(p, params);
+    const r = adaptDashboard(p, params);
     expect(r.warnings?.map((row) => row.code)).toEqual(["reserve-undercollateralized"]);
     expect(r.metadata?.selfIssuedAccounting).toMatchObject({ netExternalReservesUsd: 70, netRedeemableClaimsUsd: 80 });
   });

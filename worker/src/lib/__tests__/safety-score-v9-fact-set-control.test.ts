@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
-import { unknownQuality, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { unknownQuality, V9_CANDIDATE_POLICY_V1 as V9_POLICY } from "@shared/lib/safety-score-v9/policy";
 import { evaluateV9EconomicControl } from "@shared/lib/safety-score-v9/control";
 import { gradeEconomicControlAuthority } from "@shared/lib/safety-score-v9/control-mint-grade";
 import { isV9GovernedIssuanceQualified, isV9VetoGuardedIssuanceQualified, isV9OperationallyGovernedIssuanceQualified } from "@shared/lib/safety-score-v9/control-primitives";
@@ -139,8 +139,8 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const control = review.controls.find((row) => row.controlKey === "upgrade:reviewed")!;
     const date = previousReviewDay(fixed.clockSec);
     control.executionScope = reviewedScope({ controllerDeployment: control.authority!.authorityKey, reviewedAt: date, observedAt: date, inventory: "partial", confidence: "partial" });
-    const before = evaluateV9FactSet(compileFacts(fixed, legacy), V9_CANDIDATE_POLICY_V1).assets[0]!;
-    const after = evaluateV9FactSet(compileFacts(fixed, withScope), V9_CANDIDATE_POLICY_V1).assets[0]!;
+    const before = evaluateV9FactSet(compileFacts(fixed, legacy), V9_POLICY).assets[0]!;
+    const after = evaluateV9FactSet(compileFacts(fixed, withScope), V9_POLICY).assets[0]!;
     expect(after.control.score).toBe(before.control.score);
     expect(after.control.reasons).toEqual(before.control.reasons);
     expect(after.trace.finalScore).toBe(before.trace.finalScore);
@@ -181,7 +181,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
       ["backstop", "known"], ["collateral-parameter", "known"], ["feed", "known"], ["liquidation", "known"], ["shutdown-bad-debt", "known"],
     ]);
     expect(oracle.branches.every((branch) => branch.mechanismKey !== null && branch.controlKey === null)).toBe(true);
-    expect(evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!.trace.finalGrade).not.toBe("NR");
+    expect(evaluateV9FactSet(compiled, V9_POLICY).assets[0]!.trace.finalGrade).not.toBe("NR");
     expect(buildExtension(fixed, { metaById: metaMap(alphaMeta({ mechanismArchetype: "cdp" })) }).assets[0]!.economicControlReview).toBeNull();
   });
 
@@ -226,7 +226,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const compiled = factSet.assets[0]!;
     expect(compiled.controls.find((control) => control.controlKey === "upgrade:reviewed")?.status).toMatchObject({ observationState: "known", gapIds: [] });
     for (const key of ["bridge:unresolved", "mint:unresolved"]) expect(compiled.controls.find((control) => control.controlKey === key)?.status).toMatchObject({ observationState: "bounded-unknown" });
-    const evaluated = evaluateV9FactSet(factSet, V9_CANDIDATE_POLICY_V1).assets[0]!;
+    const evaluated = evaluateV9FactSet(factSet, V9_POLICY).assets[0]!;
     expect(evaluated.control.reasons.map((reason) => reason.code)).not.toContain("missing-upgradeability-review");
     expect(evaluated.control.reasons.some((reason) => reason.path.includes("bridge:unresolved"))).toBe(true);
   });
@@ -275,21 +275,21 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
       assetId: "alpha", code: "fact-build-failed",
       message: `Bridge factor alpha:${route.controlKey} has unknown research evidence unregistered-tier-source`,
     }]);
-    expect(evaluateV9FactSet(compiled.factSet, V9_CANDIDATE_POLICY_V1).assets[0]!.trace).toMatchObject({
+    expect(evaluateV9FactSet(compiled.factSet, V9_POLICY).assets[0]!.trace).toMatchObject({
       ratingStatus: "pipeline-gap", finalGrade: null, finalScore: null,
     });
   });
 
   it("applies deployment and common-mode materiality boundaries", () => {
-    const threshold = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality.deploymentMaterialSharePct / 100;
+    const threshold = V9_POLICY.policy.semantic.materiality.deploymentMaterialSharePct / 100;
     const below = materialityFixture(threshold - 0.001);
     expect(below.asset.controlReview).toMatchObject({ state: "reviewed-controls" });
     expect(controlsOf(below.asset).find((control) => control.deploymentKey.startsWith("polygon:"))).toMatchObject({ materialSupplyShare: threshold - 0.001, capSemantics: { kind: "unknown" } });
-    expect(evaluateV9FactSet(compileFacts(below.fixed, below.extension), V9_CANDIDATE_POLICY_V1).assets[0]!.control.reasons.some((reason) => reason.path.includes("polygon:"))).toBe(false);
+    expect(evaluateV9FactSet(compileFacts(below.fixed, below.extension), V9_POLICY).assets[0]!.control.reasons.some((reason) => reason.path.includes("polygon:"))).toBe(false);
     for (const share of [threshold, threshold + 0.01, null]) {
       const fixture = materialityFixture(share);
       expect(fixture.asset.controlReview).toMatchObject({ state: "partially-reviewed-controls" });
-      expect(evaluateV9FactSet(compileFacts(fixture.fixed, fixture.extension), V9_CANDIDATE_POLICY_V1).assets[0]!.control.reasons.some((reason) => reason.code === "unresolved-control-identity")).toBe(true);
+      expect(evaluateV9FactSet(compileFacts(fixture.fixed, fixture.extension), V9_POLICY).assets[0]!.control.reasons.some((reason) => reason.code === "unresolved-control-identity")).toBe(true);
     }
   });
 
@@ -297,10 +297,10 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const independent = unmatchedFixture({ ethereum: 0.9505, base: 0.0099, polygon: 0.0099, arbitrum: 0.0099, optimism: 0.0099, avalanche: 0.0099 }, []);
     expect(independent.asset.economicControlReview?.bridge.status.observationState).toBe("known");
     expect(controlsOf(independent.asset)).toHaveLength(0);
-    const independentEvaluation = evaluateV9FactSet(compileFacts(independent.fixed, independent.extension), V9_CANDIDATE_POLICY_V1).assets[0]!;
+    const independentEvaluation = evaluateV9FactSet(compileFacts(independent.fixed, independent.extension), V9_POLICY).assets[0]!;
     expect(independentEvaluation.control.reasons.some((reason) => reason.code === "material-bridge-supply-unmatched")).toBe(false);
     const aggregate = unmatchedFixture({ ethereum: 0.5005, base: 0.0999, polygon: 0.0999, arbitrum: 0.0999, optimism: 0.0999, avalanche: 0.0999 }, []);
-    expect(evaluateV9FactSet(compileFacts(aggregate.fixed, aggregate.extension), V9_CANDIDATE_POLICY_V1).assets[0]!.control.reasons.some((reason) => reason.code === "material-bridge-supply-unmatched")).toBe(true);
+    expect(evaluateV9FactSet(compileFacts(aggregate.fixed, aggregate.extension), V9_POLICY).assets[0]!.control.reasons.some((reason) => reason.code === "material-bridge-supply-unmatched")).toBe(true);
     const usdtShape = unmatchedFixture({ ethereum: 0.85, base: 0.1, Starknet: 0.05 }, [{ ...bridgeRoute("base:0x2222222222222222222222222222222222222222", "reviewed"), sourceChain: "ethereum", canonicalChain: "ethereum", issuanceModel: "bridge-representation", routeClass: "canonical", riskTier: "canonical-rollup-bridge", semantics: "lock-mint", scope: "peripheral" }]);
     expect(controlsOf(usdtShape.asset).find((control) => control.deploymentKey.startsWith("base:"))).toBeDefined();
     expect(unmatchedFixture({ ethereum: 0.9, base: 0.1 }).asset.economicControlReview?.bridge.status.observationState).toBe("bounded-unknown");
@@ -314,7 +314,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
   });
 
   it("accepts a subthreshold ambiguous chain row only when every candidate route is reviewed", () => {
-    const threshold = V9_CANDIDATE_POLICY_V1.policy.semantic.materiality.deploymentMaterialSharePct / 100;
+    const threshold = V9_POLICY.policy.semantic.materiality.deploymentMaterialSharePct / 100;
     const ambiguousOutcome = (baseShare: number, secondRouteReviewed: boolean) => {
       const secondBaseRoute = secondRouteReviewed
         ? { ...reviewedLockMintRoute("base:0x3333333333333333333333333333333333333333"), sourceChain: "ethereum", canonicalChain: "ethereum" }
@@ -323,7 +323,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
       return {
         rows: fixture.asset.supplyReview?.selectedBridgeRoutes,
         state: fixture.asset.economicControlReview?.bridge.status.observationState,
-        reasons: evaluateV9FactSet(compileFacts(fixture.fixed, fixture.extension), V9_CANDIDATE_POLICY_V1).assets[0]!.control.reasons.map((reason) => reason.code),
+        reasons: evaluateV9FactSet(compileFacts(fixture.fixed, fixture.extension), V9_POLICY).assets[0]!.control.reasons.map((reason) => reason.code),
       };
     };
     const reviewed = ambiguousOutcome(0.0002, true);
@@ -366,7 +366,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const controlKey = compiled.assets[0]!.controls[0]!.controlKey;
     expect(compiled.assets[0]!.gaps.filter((gap) => gap.reasonCode === "unresolved-control-identity" &&
       gap.causeScope?.componentKey === `control:${controlKey}` && gap.causeScope.factorKey === null)).toEqual([]);
-    expect(evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!.control.score)
+    expect(evaluateV9FactSet(compiled, V9_POLICY).assets[0]!.control.score)
       .toBe(unknownQuality("control", "U"));
   });
 
@@ -387,7 +387,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
       code: "fact-build-failed",
       message: expect.stringMatching(/^accessReview: .*later than the scoring clock/),
     }]);
-    expect(evaluateV9FactSet(futureCompiled.factSet, V9_CANDIDATE_POLICY_V1).assets[0]!.trace).toMatchObject({ ratingStatus: "pipeline-gap", finalGrade: null, finalScore: null });
+    expect(evaluateV9FactSet(futureCompiled.factSet, V9_POLICY).assets[0]!.trace).toMatchObject({ ratingStatus: "pipeline-gap", finalGrade: null, finalScore: null });
     const stale = strategyVaultExtension();
     stale.assets[0]!.researchEvidence = [{ evidenceKey: "stale-control-review", sourceId: "fixture.stale-control-review", observedAtSec: 8_000, publishedAtSec: null, url: "https://example.com/stale", contentSha256: "a".repeat(64), confidence: "verified", maxAgeSec: 500 }];
     stale.assets[0]!.componentEvidence = [{ componentKey: "control", evidenceKeys: ["stale-control-review"] }];
@@ -488,7 +488,7 @@ describe("v10.01 control atomic cause scopes", () => {
       const gap = asset.gaps.find((entry) => entry.gapId === gapId)!;
       const cause = assetId === "reviewed-issuer" ? "C" : "U";
       expect(gap.causeProof.cause).toBe(cause);
-      const result = evaluateV9EconomicControl({ facts: asset, ...asset.economicControlReview, policy: V9_CANDIDATE_POLICY_V1 });
+      const result = evaluateV9EconomicControl({ facts: asset, ...asset.economicControlReview, policy: V9_POLICY });
       expect(result.components.find((component) => component.kind === "mint")).toMatchObject({
         posture: "unbounded-adverse", score: 65, cause, causeGapIds: [gapId],
       });
@@ -503,7 +503,7 @@ describe("v10.01 control atomic cause scopes", () => {
     (assetId) => {
       const asset = compileMint("unknown", "prudential", assetId);
       const gapId = asset.economicControlReview.mint.factorStatuses!.reconciliation!.gapIds[0]!;
-      const result = evaluateV9EconomicControl({ facts: asset, ...asset.economicControlReview, policy: V9_CANDIDATE_POLICY_V1 });
+      const result = evaluateV9EconomicControl({ facts: asset, ...asset.economicControlReview, policy: V9_POLICY });
       expect(result.components.find((component) => component.kind === "mint")).toMatchObject({
         posture: "unbounded-reconciled", score: 80,
         cause: assetId === "reviewed-issuer" ? "C" : "U", causeGapIds: [gapId],
@@ -542,7 +542,7 @@ describe("v10.08 weighted topology and reviewer-scoped control questions", () =>
 
   it.each([
     ["expired", { reviewedAt: "2026-09-01", expiresAt: "2026-10-01" }],
-    ["over-age", { reviewedAt: new Date((SCOPE_CLOCK - V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec - 86400) * 1000).toISOString().slice(0, 10), expiresAt: "2026-12-01" }],
+    ["over-age", { reviewedAt: new Date((SCOPE_CLOCK - V9_POLICY.policy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec - 86400) * 1000).toISOString().slice(0, 10), expiresAt: "2026-12-01" }],
     ["future", { reviewedAt: "2026-10-03", expiresAt: "2026-10-31" }],
     ["unverified", { status: "unknown" as const }],
   ] satisfies [string, Partial<V9WeightedQuorum>][])("keeps %s weighted topology unknown", (_label, patch) => {
@@ -669,7 +669,7 @@ describe("v10.08 weighted topology and reviewer-scoped control questions", () =>
         causeProof: { cause: "U" },
         message: expect.stringContaining("Human independence or approval policy"),
       });
-      const policy = V9_CANDIDATE_POLICY_V1.policy.semantic;
+      const policy = V9_POLICY.policy.semantic;
       const controlPolicy = policy.control;
       const mint = asset.economicControlReview.mint;
       const quality = gradeEconomicControlAuthority(control, mint, policy, asset.gaps);

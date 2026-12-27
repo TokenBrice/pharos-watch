@@ -4,7 +4,7 @@ import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeHealthyHealthResponse, makeHoldRunHealth } from "@shared/test-utils/health-fixtures";
 import type { HealthResponse } from "@shared/types/status";
 import { listRecentStatusTransitions } from "../../status-reliability";
-import { listPublicStatusTransitions, reconcilePublicStatusState } from "../public-status-state";
+import { listPublicStatusTransitions, reconcilePublicStatusState as reconcileStatus } from "../public-status-state";
 
 const NOW = 1_800_000_000;
 const fixtures = setupSqliteFixtures(afterEach);
@@ -16,11 +16,11 @@ function lateCharts(): HealthResponse {
   return health;
 }
 
-const reconcileAt = (db: D1Database, offsetSec: number) => reconcilePublicStatusState(db, NOW + offsetSec, makeHealthyHealthResponse());
+const reconcileAt = (db: D1Database, offsetSec: number) => reconcileStatus(db, NOW + offsetSec, makeHealthyHealthResponse());
 
 async function openHealthyDb() {
   const { db } = fixtures.open();
-  await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
+  await reconcileStatus(db, NOW, makeHealthyHealthResponse());
   return db;
 }
 
@@ -48,18 +48,18 @@ describe("reconcilePublicStatusState", () => {
   it("keeps an in-budget Safety Score hold out of the transition stream, then records its age outage", async () => {
     const { db } = fixtures.open();
     const health = makeHealthyHealthResponse();
-    await reconcilePublicStatusState(db, NOW, health);
+    await reconcileStatus(db, NOW, health);
     health.safetyScorePublication = {
       ...health.safetyScorePublication!, status: "held",
       attemptedAtSec: health.timestamp, heldSinceSec: health.timestamp - 10,
       reasons: [{ code: "redemption-stale" }],
     };
-    const held = await reconcilePublicStatusState(db, NOW + 900, health);
+    const held = await reconcileStatus(db, NOW + 900, health);
     expect(held.projection.headline).toMatchObject({ state: "operational", affected: ["safety-scores"] });
     expect((await listPublicStatusTransitions(db, 50, NOW - 1)).transitions).toHaveLength(1);
     health.safetyScorePublication.acceptedAtSec = health.timestamp - 12 * CRON_INTERVALS["compute-safety-score-v9"] - 1;
     // An age outage bypasses hysteresis on entry; clearing still needs two evaluations.
-    await reconcilePublicStatusState(db, NOW + 1800, health);
+    await reconcileStatus(db, NOW + 1800, health);
     await reconcileAt(db, 2700);
     await reconcileAt(db, 3600);
     const history = await listPublicStatusTransitions(db, 50, NOW - 1);
@@ -74,7 +74,7 @@ describe("reconcilePublicStatusState", () => {
   it("persists an init row, then one row per component change, with since carried forward", async () => {
     const { db } = fixtures.open();
 
-    const first = await reconcilePublicStatusState(db, NOW, makeHealthyHealthResponse());
+    const first = await reconcileStatus(db, NOW, makeHealthyHealthResponse());
     expect(first.persistenceSucceeded).toBe(true);
     expect(first.projection.components.every((component) => component.since == null)).toBe(true);
 
@@ -83,18 +83,18 @@ describe("reconcilePublicStatusState", () => {
     expect(unchanged.projection.components.every((component) => component.since == null)).toBe(true);
 
     // First late evaluation is held (hysteresis); the second confirms it with the first-seen `since`.
-    const pending = await reconcilePublicStatusState(db, NOW + 1800, lateCharts());
+    const pending = await reconcileStatus(db, NOW + 1800, lateCharts());
     expect(pending.projection.headline.state).toBe("operational");
     expect(pending.projection.components.find((component) => component.id === "charts")!.state).toBe("operational");
     const counters = await db.prepare("SELECT consecutive_healthy, consecutive_degraded FROM status_state WHERE scope = 'public'")
       .first<{ consecutive_healthy: number; consecutive_degraded: number }>();
     expect(counters).toEqual({ consecutive_healthy: 0, consecutive_degraded: 1 });
 
-    const degraded = await reconcilePublicStatusState(db, NOW + 2700, lateCharts());
+    const degraded = await reconcileStatus(db, NOW + 2700, lateCharts());
     expect(degraded.projection.headline.state).toBe("delayed");
     expect(degraded.projection.components.find((component) => component.id === "charts")!.since).toBe(NOW + 1800);
 
-    const held = await reconcilePublicStatusState(db, NOW + 3600, lateCharts());
+    const held = await reconcileStatus(db, NOW + 3600, lateCharts());
     expect(held.projection.components.find((component) => component.id === "charts")!.since).toBe(NOW + 1800);
 
     // Clearing also needs two evaluations.
@@ -123,18 +123,18 @@ describe("reconcilePublicStatusState", () => {
   it("drops one-evaluation flaps and gives a failed database check no bypass", async () => {
     const db = await openHealthyDb();
     // A single late evaluation between healthy ones never reaches the transition log.
-    await reconcilePublicStatusState(db, NOW + 900, lateCharts());
+    await reconcileStatus(db, NOW + 900, lateCharts());
     await reconcileAt(db, 1800);
     expect((await listPublicStatusTransitions(db, 50, NOW - 1)).transitions).toHaveLength(1);
     // A direction change restarts the streak: degraded-then-clear is not two degraded evaluations.
-    await reconcilePublicStatusState(db, NOW + 2700, lateCharts());
+    await reconcileStatus(db, NOW + 2700, lateCharts());
     await reconcileAt(db, 3600);
-    await reconcilePublicStatusState(db, NOW + 4500, lateCharts());
+    await reconcileStatus(db, NOW + 4500, lateCharts());
     expect((await listPublicStatusTransitions(db, 50, NOW - 1)).transitions).toHaveLength(1);
 
     await reconcileAt(db, 5400);
     const down = { ...makeHealthyHealthResponse(), status: "stale" as const, warnings: ["db-unhealthy"] };
-    expect((await reconcilePublicStatusState(db, NOW + 6300, down)).projection.headline.state).toBe("operational");
+    expect((await reconcileStatus(db, NOW + 6300, down)).projection.headline.state).toBe("operational");
   });
 
   it("serves history with quality-only components demoted to notices", async () => {
@@ -160,7 +160,7 @@ describe("reconcilePublicStatusState", () => {
     const stored = JSON.parse(row!.causes_json) as { components: Record<string, unknown>[] };
     for (const component of stored.components) delete component.summary;
     await db.prepare("UPDATE status_state SET causes_json = ? WHERE scope = 'public'").bind(JSON.stringify(stored)).run();
-    const next = await reconcilePublicStatusState(db, NOW + 900, lateCharts());
+    const next = await reconcileStatus(db, NOW + 900, lateCharts());
     expect(next.projection.components.find((component) => component.id === "charts")).toMatchObject({ state: "delayed", since: NOW + 900 });
   });
 
@@ -170,11 +170,11 @@ describe("reconcilePublicStatusState", () => {
     const open = { state: "open" as const, consecutiveFailures: 3, lastFailureAt: NOW,
       lastSuccessAt: null, openedAt: NOW };
     health.circuits = { "source-c": open, "source-a": open, "source-b": open };
-    await reconcilePublicStatusState(db, NOW, health);
+    await reconcileStatus(db, NOW, health);
     health.circuits = { "source-b": { ...open, lastFailureAt: NOW + 1 }, "source-c": open, "source-a": open };
-    await reconcilePublicStatusState(db, NOW + 1, health);
+    await reconcileStatus(db, NOW + 1, health);
     health.circuits = { "source-a": open, "source-b": open, "source-d": open };
-    const changed = await reconcilePublicStatusState(db, NOW + 2, health);
+    const changed = await reconcileStatus(db, NOW + 2, health);
     expect(changed.projection.components.find((component) => component.id === "data-refresh")?.since).toBeNull();
     const history = await listPublicStatusTransitions(db, 50, NOW - 1);
     expect(history.transitions).toHaveLength(2);
@@ -184,7 +184,7 @@ describe("reconcilePublicStatusState", () => {
 
   // Hold runs (ADR-42): `makeHoldRunHealth` tokens; data-refresh is component 9.
   const run = async (db: D1Database, at: number, kind: string, snapshot?: object) =>
-    (await reconcilePublicStatusState(db, NOW + at, makeHoldRunHealth(kind), undefined, snapshot)).projection.components[9];
+    (await reconcileStatus(db, NOW + at, makeHoldRunHealth(kind), undefined, snapshot)).projection.components[9];
   const failing = (db: D1Database, patch: Partial<D1Database>) => Object.assign(Object.create(db) as D1Database, patch);
 
   it("stores the hold clock; a missing clock is not confirmed", async () => {
@@ -217,7 +217,7 @@ describe("reconcilePublicStatusState", () => {
     const settled = await stored();
     const health = makeHoldRunHealth("ok");
     health.caches = { ...health.caches, "stablecoin-charts": { ageSeconds: 90_000, maxAge: 3600, healthy: true } };
-    expect(await reconcilePublicStatusState(db, NOW + 3600, health, undefined, {})).toMatchObject({ persistenceSucceeded: true, superseded: true });
+    expect(await reconcileStatus(db, NOW + 3600, health, undefined, {})).toMatchObject({ persistenceSucceeded: true, superseded: true });
     expect(await stored()).toEqual(settled);
   });
 
@@ -245,25 +245,25 @@ describe("reconcilePublicStatusState", () => {
     const health = makeHealthyHealthResponse();
     health.schedulerLiveness = { ...health.schedulerLiveness!, status: "unavailable", ageSeconds: null,
       unavailableReason: "clock-invalid" };
-    await reconcilePublicStatusState(db, NOW, health);
+    await reconcileStatus(db, NOW, health);
     health.schedulerLiveness.unavailableReason = "clock-future";
-    await reconcilePublicStatusState(db, NOW + 1, health);
-    await reconcilePublicStatusState(db, NOW + 2, health);
+    await reconcileStatus(db, NOW + 1, health);
+    await reconcileStatus(db, NOW + 2, health);
     // A failed read changes nothing published (ADR-42).
     Object.assign(health.schedulerLiveness, { unavailableReason: "slot-start-query-failed", readFailed: true });
-    await reconcilePublicStatusState(db, NOW + 3, health);
+    await reconcileStatus(db, NOW + 3, health);
     expect((await listPublicStatusTransitions(db, 50, NOW - 1)).transitions).toHaveLength(2);
   });
 
   it("ignores a persisted component this release does not know instead of resetting every since", async () => {
     const db = await openHealthyDb();
-    await reconcilePublicStatusState(db, NOW + 900, lateCharts());
+    await reconcileStatus(db, NOW + 900, lateCharts());
     const row = await db.prepare("SELECT causes_json FROM status_state WHERE scope = 'public'").first<{ causes_json: string }>();
     const stored = JSON.parse(row!.causes_json) as { components: unknown[] };
     stored.components.push({ id: "future-component", state: "operational", since: null, reasons: [] });
     await db.prepare("UPDATE status_state SET causes_json = ? WHERE scope = 'public'").bind(JSON.stringify(stored)).run();
 
-    const next = await reconcilePublicStatusState(db, NOW + 1800, lateCharts());
+    const next = await reconcileStatus(db, NOW + 1800, lateCharts());
     expect(next.projection.components.find((component) => component.id === "charts")!.since).toBe(NOW + 900);
     const history = await listPublicStatusTransitions(db, 50, NOW - 1);
     expect(history.transitions.filter((transition) => transition.transitionType === "init")).toHaveLength(1);
@@ -271,8 +271,8 @@ describe("reconcilePublicStatusState", () => {
 
   it("bounds the history page and reports more rows (R7)", async () => {
     const db = await openHealthyDb();
-    await reconcilePublicStatusState(db, NOW + 900, lateCharts());
-    await reconcilePublicStatusState(db, NOW + 1800, lateCharts());
+    await reconcileStatus(db, NOW + 900, lateCharts());
+    await reconcileStatus(db, NOW + 1800, lateCharts());
     await reconcileAt(db, 2700);
     await reconcileAt(db, 3600);
     const page = await listPublicStatusTransitions(db, 2, NOW - 1);

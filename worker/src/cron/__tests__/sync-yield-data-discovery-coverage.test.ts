@@ -38,11 +38,11 @@ import {
   cooldownHealth,
   lendingCandidate,
   supplementalCandidate,
-  supplementalFamilyCacheRow,
+  supplementalFamilyCacheRow as familyRow,
   healthyRiskFreeRateCacheRow,
 } from "./yield-cache.test-support";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
-import { getYieldSupplementalFamilyCacheKey } from "../yield-sync/cache";
+import { getYieldSupplementalFamilyCacheKey as familyKey } from "../yield-sync/cache";
 import { loadYieldSyncState } from "../yield-sync/state";
 import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../yield-sync/family-registry";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
@@ -159,15 +159,15 @@ describe("syncYieldData", () => {
     const freshCandidate = supplementalCandidate("protocol-api:morpho:fixture", nowSec);
 
     readCaches({
-      [getYieldSupplementalFamilyCacheKey("morpho")]: supplementalFamilyCacheRow([freshCandidate], nowSec),
-      [getYieldSupplementalFamilyCacheKey("pendle")]: supplementalFamilyCacheRow([], nowSec),
-      [getYieldSupplementalFamilyCacheKey("yearnKong")]: supplementalFamilyCacheRow(
+      [familyKey("morpho")]: familyRow([freshCandidate], nowSec),
+      [familyKey("pendle")]: familyRow([], nowSec),
+      [familyKey("yearnKong")]: familyRow(
         [supplementalCandidate("protocol-api:yearn:fixture", nowSec - 13 * 3600)],
         nowSec - 13 * 3600,
       ),
-      [getYieldSupplementalFamilyCacheKey("compoundV3")]: supplementalFamilyCacheRow([], nowSec),
-      [getYieldSupplementalFamilyCacheKey("aaveV3")]: supplementalFamilyCacheRow([], nowSec),
-      [getYieldSupplementalFamilyCacheKey("roycoDawn")]: supplementalFamilyCacheRow([], nowSec),
+      [familyKey("compoundV3")]: familyRow([], nowSec),
+      [familyKey("aaveV3")]: familyRow([], nowSec),
+      [familyKey("roycoDawn")]: familyRow([], nowSec),
     });
     breakersOpen();
 
@@ -188,8 +188,8 @@ describe("syncYieldData", () => {
     const nowSec = nowSecs();
     const emptyFamilyCaches = Object.fromEntries(
       SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => [
-        getYieldSupplementalFamilyCacheKey(family),
-        supplementalFamilyCacheRow([], nowSec),
+        familyKey(family),
+        familyRow([], nowSec),
       ]),
     );
     readCaches(emptyFamilyCaches);
@@ -221,7 +221,7 @@ describe("syncYieldData", () => {
       // resolve falls back to the hardcoded USD constant (ageSeconds null) and
       // every candidate is a stale-benchmark NR row.
       risk_free_rate: retainedUsdBenchmark(nowSec),
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([lendingCandidate("sDAI", 2.23864, "vault-sdai-prime", 25_000_000, "protocol-api:morpho-vault:ethereum:0xsdai",
+      "yield:supplemental-sources:v1:morpho": familyRow([lendingCandidate("sDAI", 2.23864, "vault-sdai-prime", 25_000_000, "protocol-api:morpho-vault:ethereum:0xsdai",
           "Morpho: sDAI Prime", nowSec)], nowSec),
       stablecoins: cacheRow([{ id: "100", circulating: { peggedUSD: 5_000_000_000 } }], nowSec),
     });
@@ -277,7 +277,7 @@ describe("syncYieldData", () => {
     const nowSec = nowSecs();
 
     readCaches({
-      "yield:supplemental-sources:v1:aaveV3": supplementalFamilyCacheRow([lendingCandidate("USDC", 3.2, null, null, "aave-v3-onchain:ethereum:0xusdc",
+      "yield:supplemental-sources:v1:aaveV3": familyRow([lendingCandidate("USDC", 3.2, null, null, "aave-v3-onchain:ethereum:0xusdc",
           "Aave v3 (ethereum)", nowSec)], nowSec),
     });
     offline();
@@ -322,7 +322,7 @@ describe("syncYieldData", () => {
         makeDlYieldPool({ pool: "pool-lusd-deposit", symbol: "LUSD" }),
         makeDlYieldPool({ pool: "pool-u-venus", chain: "BSC", project: "venus-core-pool", symbol: "U", tvlUsd: 150_000 }),
       ], now),
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([
+      "yield:supplemental-sources:v1:morpho": familyRow([
         lendingCandidate("USDC", 4.1, "vault-usdc-small", 150_000, key, "Morpho: USDC Small", now),
       ], now),
     });

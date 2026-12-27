@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
-import { DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH, parseCommittedEvaluationBuildManifest, resolveDependencyScenarioEvaluatorSource } from "../lib/dependency-scenario-source";
+import { DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH as MANIFEST_PATH, parseCommittedEvaluationBuildManifest, resolveDependencyScenarioEvaluatorSource } from "../lib/dependency-scenario-source";
 
 const directories: string[] = [];
 afterEach(() => directories.splice(0).forEach(directory => rmSync(directory, { recursive: true, force: true })));
@@ -40,10 +40,10 @@ describe("dependency scenario evaluator source resolver", () => {
     const { cwd, commit } = repo();
     commit("before manifest", { "README.md": "x" });
     const accepted = manifestText("a".repeat(64));
-    commit("accepted evaluator", { [DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]: accepted.text });
+    commit("accepted evaluator", { [MANIFEST_PATH]: accepted.text });
     const newestAccepted = commit("reader-only change", { "worker/reader.ts": "export {};" });
     const ahead = manifestText("b".repeat(64));
-    const tip = commit("main ahead", { [DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]: ahead.text });
+    const tip = commit("main ahead", { [MANIFEST_PATH]: ahead.text });
     expect(resolveIn(cwd, accepted.digest)).toEqual({
       schemaVersion: 1, kind: "dependency-scenario-evaluator-source", trustedRefSha: tip, commitSha: newestAccepted,
       evaluationBuildDigest: accepted.digest, manifestDomain: "safety-score-v9.evaluation-build.v1",
@@ -55,20 +55,20 @@ describe("dependency scenario evaluator source resolver", () => {
   it("resolves an older v1 manifest across a v2 canonical-JSON domain change", () => {
     const { cwd, commit } = repo();
     const v1 = manifestText("a".repeat(64));
-    const acceptedV1 = commit("v1 evaluator", { [DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]: v1.text });
+    const acceptedV1 = commit("v1 evaluator", { [MANIFEST_PATH]: v1.text });
     const v2 = manifestText("b".repeat(64), "safety-score-v9.evaluation-build.v2");
-    const tip = commit("v2 domain", { [DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]: v2.text });
+    const tip = commit("v2 domain", { [MANIFEST_PATH]: v2.text });
     expect(resolveIn(cwd, v1.digest)).toMatchObject({ commitSha: acceptedV1, manifestDomain: "safety-score-v9.evaluation-build.v1" });
     expect(resolveIn(cwd, v2.digest)).toMatchObject({ commitSha: tip, manifestDomain: "safety-score-v9.evaluation-build.v2" });
   });
 
   it("ignores manifests reachable only through a merged side parent", () => {
     const { cwd, git, commit } = repo();
-    commit("root", { [DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]: manifestText("a".repeat(64)).text });
+    commit("root", { [MANIFEST_PATH]: manifestText("a".repeat(64)).text });
     git("checkout", "-q", "-b", "side");
     const side = manifestText("c".repeat(64));
-    commit("side evaluator", { [DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]: side.text });
-    commit("side revert", { [DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]: manifestText("a".repeat(64)).text });
+    commit("side evaluator", { [MANIFEST_PATH]: side.text });
+    commit("side revert", { [MANIFEST_PATH]: manifestText("a".repeat(64)).text });
     git("checkout", "-q", "main");
     commit("main work", { "README.md": "y" });
     git("merge", "-q", "--no-ff", "-m", "merge side", "side");
@@ -82,7 +82,7 @@ describe("dependency scenario evaluator source resolver", () => {
   ] as const)("fails closed on an %s match", (label, text, reason) => {
     const { cwd, commit } = repo();
     const target = label === "unknown-domain" ? manifestText("d".repeat(64), "safety-score-v9.evaluation-build.v9").digest : "e".repeat(64);
-    commit("candidate", { [DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]: text(target) });
+    commit("candidate", { [MANIFEST_PATH]: text(target) });
     expect(() => resolveIn(cwd, target)).toThrow(reason);
   });
 
@@ -95,7 +95,7 @@ describe("dependency scenario evaluator source resolver", () => {
   it("refuses a shallow ancestry instead of resolving against a truncated history", () => {
     const { cwd, commit } = repo();
     const accepted = manifestText("a".repeat(64));
-    commit("accepted", { [DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]: accepted.text });
+    commit("accepted", { [MANIFEST_PATH]: accepted.text });
     commit("later", { "README.md": "z" });
     const clone = mkdtempSync(resolve(tmpdir(), "pharos-scenario-source-shallow-"));
     directories.push(clone);

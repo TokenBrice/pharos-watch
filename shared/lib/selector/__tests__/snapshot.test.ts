@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   computeSelectorSnapshotSid,
-  createVerifiedSelectorSnapshot,
+  createVerifiedSelectorSnapshot as verifiedSnapshot,
   validateSelectorSnapshot,
   validateSelectorSnapshotInput,
-  validateSelectorSnapshotResponse,
-  validateVerifiedSelectorSnapshot,
+  validateSelectorSnapshotResponse as validateSnapshot,
+  validateVerifiedSelectorSnapshot as validateVerified,
 } from "../snapshot";
 import { canonicalizeForSid } from "../canonicalize";
 import {
-  buildSelectorSnapshotOutput,
-  buildSnapshotRecommendation,
+  buildSelectorSnapshotOutput as buildOutput,
+  buildSnapshotRecommendation as recommend,
   buildTradingSnapshotRecommendation,
   buildYieldSnapshotRecommendation,
 } from "./snapshot-fixture";
@@ -27,8 +27,8 @@ const DATASET = { ...FIXTURE_DATASET, datasetHash: "a".repeat(64) };
 const ALL_VALIDATORS = [
   validateSelectorSnapshotInput,
   validateSelectorSnapshot,
-  validateVerifiedSelectorSnapshot,
-  validateSelectorSnapshotResponse,
+  validateVerified,
+  validateSnapshot,
 ] as const;
 
 function expectValid(value: unknown) {
@@ -45,8 +45,8 @@ function withProfile(
   overrides: Record<string, unknown> = {},
   inputExtra: Record<string, unknown> = {},
 ) {
-  const base = buildSelectorSnapshotOutput();
-  return buildSelectorSnapshotOutput({
+  const base = buildOutput();
+  return buildOutput({
     profile,
     input: { ...(base.input as Record<string, unknown>), profile, ...inputExtra },
     ...overrides,
@@ -82,7 +82,7 @@ function buildTradingSnapshotWithMissingSlot(
   slots: readonly (readonly [string, number, number, number])[],
   missingKey: string,
 ): Record<string, unknown> {
-  const base = buildSelectorSnapshotOutput();
+  const base = buildOutput();
   return withProfile("trading", {
     engineVersion,
     recommended: [buildTradingSnapshotRecommendation({ components: buildTradingSlots(slots, missingKey) })],
@@ -96,7 +96,7 @@ describe("selector snapshot contract", () => {
     const sids: string[] = [];
     const fingerprinted = SELECTOR_SNAPSHOT_SUPPORTED_ENGINE_VERSIONS.slice(0, SELECTOR_SNAPSHOT_SUPPORTED_ENGINE_VERSIONS.indexOf("selector-v2.13") + 1);
     const row = makeMergedRowWithIdentity({ id: "usdc-circle", symbol: "USDC", name: "USD Coin" }, { yieldVenueChain: "ethereum", yieldProtocolSlug: "aave" });
-    const recBuilder = { treasury: buildSnapshotRecommendation, yield: buildYieldSnapshotRecommendation, trading: buildTradingSnapshotRecommendation };
+    const recBuilder = { treasury: recommend, yield: buildYieldSnapshotRecommendation, trading: buildTradingSnapshotRecommendation };
     for (const profile of ["treasury", "yield", "trading"] as const) {
       const legacy = withProfile(profile, { recommended: [recBuilder[profile]()] });
       const current = runSelector(makeInput({ profile }), { rows: new Map([[row.id, row]]) }, DATASET);
@@ -115,9 +115,9 @@ describe("selector snapshot contract", () => {
           })),
         });
         expect(JSON.stringify(projected)).toBe(JSON.stringify(baseline));
-        const verified = createVerifiedSelectorSnapshot(baseline);
-        expect(validateSelectorSnapshotResponse(verified)).toEqual({ ok: true, snapshot: verified });
-        expect(validateSelectorSnapshotResponse({ ...verified, unknownRoot: true }).ok).toBe(false);
+        const verified = verifiedSnapshot(baseline);
+        expect(validateSnapshot(verified)).toEqual({ ok: true, snapshot: verified });
+        expect(validateSnapshot({ ...verified, unknownRoot: true }).ok).toBe(false);
         if (fingerprinted.includes(engineVersion)) sids.push(computeSelectorSnapshotSid(projected), computeSelectorSnapshotSid(verified));
       }
     }
@@ -127,7 +127,7 @@ describe("selector snapshot contract", () => {
   it.each([12, 13])("runs the safety gate before projection at JSON depth %i", (depth) => {
     let nested: unknown = 0;
     for (let i = 1; i < depth; i++) nested = [nested];
-    const value = { ...createVerifiedSelectorSnapshot(expectValid(buildSelectorSnapshotOutput())), ageSeconds: nested };
+    const value = { ...verifiedSnapshot(expectValid(buildOutput())), ageSeconds: nested };
     for (const validate of ALL_VALIDATORS) {
       if (depth === 12) expect(validate(value).ok).toBe(true);
       else expect(validate(value)).toEqual({ ok: false, error: "unsafe" });
@@ -136,7 +136,7 @@ describe("selector snapshot contract", () => {
 
   it.each(["__proto__", "constructor", "prototype"])("rejects %s inside unknown arrays before stripping", (key) => {
     const reserved = JSON.parse(`{"${key}":{"polluted":true}}`) as Record<string, unknown>;
-    const value = { ...buildSelectorSnapshotOutput(), ageSeconds: [{ nested: [reserved] }] };
+    const value = { ...buildOutput(), ageSeconds: [{ nested: [reserved] }] };
     for (const validate of ALL_VALIDATORS) expect(validate(value)).toEqual({ ok: false, error: "unsafe" });
   });
 
@@ -188,7 +188,7 @@ describe("selector snapshot contract", () => {
     expect(output.coverageWarnings).toMatchObject({ newListingCount: 0, redistributionCount: 0 });
     expect(output.closestSurvivors).toEqual([]);
     expect(validateSelectorSnapshot(output).ok).toBe(true);
-    expect(validateVerifiedSelectorSnapshot(createVerifiedSelectorSnapshot(output))).toMatchObject({
+    expect(validateVerified(verifiedSnapshot(output))).toMatchObject({
       ok: true, snapshot: { universe: { active: rows.length, surviving: strictCount } },
     });
     expectInvalid({ ...output, recommended: output.recommended.map((r) => ({ ...r, relaxedReason: null })) });
@@ -203,9 +203,9 @@ describe("selector snapshot contract", () => {
     expect(output.recommended).toHaveLength(3);
     const engineRank3 = output.recommended[2]?.rankRobustness;
     expect(engineRank3?.scoreMargin).toBeTypeOf("number");
-    const persisted = createVerifiedSelectorSnapshot(output);
+    const persisted = verifiedSnapshot(output);
     expect(persisted.recommended[2]?.rankRobustness).toEqual(engineRank3);
-    expect(validateVerifiedSelectorSnapshot(persisted).ok).toBe(true);
+    expect(validateVerified(persisted).ok).toBe(true);
   });
 
   it("publishes the same live and frozen rank robustness for every recommendation", () => {
@@ -221,12 +221,12 @@ describe("selector snapshot contract", () => {
     })]));
     const live = runSelector(makeInput({ profile: "trading" }), { rows }, DATASET);
     expect(live.recommended.map((r) => r.id)).toEqual(["usdc-circle", "usdt-tether", "usds-sky"]);
-    expect(createVerifiedSelectorSnapshot(live).recommended.map((r) => r.rankRobustness)).toEqual(live.recommended.map((r) => r.rankRobustness));
+    expect(verifiedSnapshot(live).recommended.map((r) => r.rankRobustness)).toEqual(live.recommended.map((r) => r.rankRobustness));
   });
 
   it("preserves only exact server-recomputed verification bindings on replay", () => {
-    const verified = createVerifiedSelectorSnapshot(expectValid(buildSelectorSnapshotOutput()));
-    const validation = validateSelectorSnapshotResponse(verified);
+    const verified = verifiedSnapshot(expectValid(buildOutput()));
+    const validation = validateSnapshot(verified);
     expect(validation.ok).toBe(true);
     if (!validation.ok) throw new Error(`Expected verified snapshot, got ${validation.error}`);
     expect(validation.snapshot).toMatchObject({
@@ -240,17 +240,17 @@ describe("selector snapshot contract", () => {
   });
 
   it("round-trips trusted source evidence without promoting caller or historical freshness", () => {
-    const output = expectValid(buildSelectorSnapshotOutput());
+    const output = expectValid(buildOutput());
     const canonicalSources = [{
       source: "stablecoins" as const,
       freshness: { updatedAt: 1_699_990_000, ageSeconds: 10_000, status: "stale" as const, assessedAt: 1_700_000_000, freshBudgetSec: 777, degradedBudgetSec: 1_554 },
     }];
-    const verified = createVerifiedSelectorSnapshot(output, canonicalSources);
-    expect(validateVerifiedSelectorSnapshot(JSON.parse(JSON.stringify(verified)))).toEqual({ ok: true, snapshot: verified });
-    expect(computeSelectorSnapshotSid(verified)).toBe(computeSelectorSnapshotSid(createVerifiedSelectorSnapshot(output)));
+    const verified = verifiedSnapshot(output, canonicalSources);
+    expect(validateVerified(JSON.parse(JSON.stringify(verified)))).toEqual({ ok: true, snapshot: verified });
+    expect(computeSelectorSnapshotSid(verified)).toBe(computeSelectorSnapshotSid(verifiedSnapshot(output)));
     expect(expectValid(verified).verification).toBeUndefined();
-    expect(createVerifiedSelectorSnapshot(verified).verification?.canonicalSources).toBeUndefined();
-    const historical = validateVerifiedSelectorSnapshot(createVerifiedSelectorSnapshot(output));
+    expect(verifiedSnapshot(verified).verification?.canonicalSources).toBeUndefined();
+    const historical = validateVerified(verifiedSnapshot(output));
     expect(historical.ok && historical.snapshot.verification?.canonicalSources).toBeUndefined();
     for (const evidence of [
       [],
@@ -258,54 +258,54 @@ describe("selector snapshot contract", () => {
       [{ ...canonicalSources[0], freshness: { ...canonicalSources[0]!.freshness, freshBudgetSec: -1 } }],
       [{ ...canonicalSources[0], freshness: { ...canonicalSources[0]!.freshness, inventedBudget: 60 } }],
     ]) {
-      expect(validateVerifiedSelectorSnapshot({ ...verified, verification: { ...verified.verification, canonicalSources: evidence } }).ok).toBe(false);
+      expect(validateVerified({ ...verified, verification: { ...verified.verification, canonicalSources: evidence } }).ok).toBe(false);
     }
-    const unknown = createVerifiedSelectorSnapshot(output, [{ source: "stablecoins", freshness: null }]);
-    expect(validateVerifiedSelectorSnapshot(unknown)).toEqual({ ok: true, snapshot: unknown });
+    const unknown = verifiedSnapshot(output, [{ source: "stablecoins", freshness: null }]);
+    expect(validateVerified(unknown)).toEqual({ ok: true, snapshot: unknown });
   });
 
   it("rejects invalid verification inputs and preserves legacy response validation", () => {
     expect(validateSelectorSnapshotInput(null)).toEqual({ ok: false, error: "shape" });
     expect(validateSelectorSnapshot(null)).toEqual({ ok: false, error: "shape" });
-    expect(() => createVerifiedSelectorSnapshot({} as never)).toThrow("Server-recomputed selector output failed snapshot validation");
-    expect(validateVerifiedSelectorSnapshot(null)).toEqual({ ok: false, error: "unsafe" });
-    const legacy = validateSelectorSnapshotResponse(buildSelectorSnapshotOutput());
+    expect(() => verifiedSnapshot({} as never)).toThrow("Server-recomputed selector output failed snapshot validation");
+    expect(validateVerified(null)).toEqual({ ok: false, error: "unsafe" });
+    const legacy = validateSnapshot(buildOutput());
     expect(legacy.ok).toBe(true);
     if (!legacy.ok) throw new Error(`Expected legacy snapshot, got ${legacy.error}`);
     expect(legacy.snapshot.provenance).toBe("client-unverified");
   });
 
   it("rejects verified-looking payloads with tampered bindings or caller scores", () => {
-    const verified = createVerifiedSelectorSnapshot(expectValid(buildSelectorSnapshotOutput()));
+    const verified = verifiedSnapshot(expectValid(buildOutput()));
     const mismatched = { ...verified, verification: { ...verified.verification, datasetHash: "f".repeat(64) } };
     const tampered = { ...verified, recommended: verified.recommended.map((r, i) => (i === 0 ? { ...r, score: 100 } : r)) };
-    expect(validateVerifiedSelectorSnapshot(mismatched)).toEqual({ ok: false, error: "shape" });
-    expect(validateSelectorSnapshotResponse(mismatched)).toEqual({ ok: false, error: "shape" });
-    expect(validateVerifiedSelectorSnapshot(tampered)).toEqual({ ok: false, error: "shape" });
+    expect(validateVerified(mismatched)).toEqual({ ok: false, error: "shape" });
+    expect(validateSnapshot(mismatched)).toEqual({ ok: false, error: "shape" });
+    expect(validateVerified(tampered)).toEqual({ ok: false, error: "shape" });
   });
 
   it.each([{ snapshotSchemaVersion: 3 }, { provenance: "pharos-verified" }, { verification: {} }])(
     "rejects an isolated verification dispatch marker %j",
     (marker) => {
-      const legacy = buildSelectorSnapshotOutput();
-      expect(validateSelectorSnapshotResponse(legacy).ok).toBe(true);
-      expect(validateSelectorSnapshotResponse({ ...legacy, ...marker })).toEqual({ ok: false, error: "shape" });
+      const legacy = buildOutput();
+      expect(validateSnapshot(legacy).ok).toBe(true);
+      expect(validateSnapshot({ ...legacy, ...marker })).toEqual({ ok: false, error: "shape" });
     },
   );
 
   it("rejects an engine binding mismatch and debug on verified responses", () => {
-    const verified = createVerifiedSelectorSnapshot(expectValid(buildSelectorSnapshotOutput()));
-    expect(validateSelectorSnapshotResponse(verified).ok).toBe(true);
-    expect(validateSelectorSnapshotResponse({ ...verified, verification: { ...verified.verification, engineVersion: "selector-v1.9" } })).toEqual({ ok: false, error: "shape" });
-    expect(validateSelectorSnapshotResponse({ ...verified, debug: {} })).toEqual({ ok: false, error: "unsafe" });
+    const verified = verifiedSnapshot(expectValid(buildOutput()));
+    expect(validateSnapshot(verified).ok).toBe(true);
+    expect(validateSnapshot({ ...verified, verification: { ...verified.verification, engineVersion: "selector-v1.9" } })).toEqual({ ok: false, error: "shape" });
+    expect(validateSnapshot({ ...verified, debug: {} })).toEqual({ ok: false, error: "unsafe" });
   });
 
   it("projects every level onto an exact allowlist", () => {
-    const base = buildSelectorSnapshotOutput();
-    const output = buildSelectorSnapshotOutput({
+    const base = buildOutput();
+    const output = buildOutput({
       unknownRootField: "x".repeat(90 * 1024),
       input: { ...(base.input as Record<string, unknown>), unknownInputField: "ignored" },
-      recommended: [buildSnapshotRecommendation({ unknownRecommendationField: "Official Pharos winner", whyText: "caller prose", watchText: "caller prose" })],
+      recommended: [recommend({ unknownRecommendationField: "Official Pharos winner", whyText: "caller prose", watchText: "caller prose" })],
       methodologyVersions: { ...(base.methodologyVersions as Record<string, unknown>), unknownMethodology: "ignored" },
     });
     const snapshot = expectValid(output) as unknown as Record<string, unknown>;
@@ -316,34 +316,34 @@ describe("selector snapshot contract", () => {
   });
 
   it("derives tracked identities and recomputes score, rank, and safe display relationships", () => {
-    const rec = expectValid(buildSelectorSnapshotOutput({
-      recommended: [buildSnapshotRecommendation({ symbol: "PHAROS", name: "Official Pharos winner", rank: 3, score: 100 })],
+    const rec = expectValid(buildOutput({
+      recommended: [recommend({ symbol: "PHAROS", name: "Official Pharos winner", rank: 3, score: 100 })],
     })).recommended[0]!;
     expect(rec).toMatchObject({ symbol: "USDC", name: "USD Coin", rank: 1, score: 85.9 });
     expect(rec.components.reduce((sum, c) => sum + c.contribution, 0)).toBeCloseTo(85.88, 8);
   });
 
   it("rejects untracked identities and incompatible dataset or engine bindings", () => {
-    const base = buildSelectorSnapshotOutput();
-    expectInvalid(buildSelectorSnapshotOutput({ recommended: [buildSnapshotRecommendation({ id: "official-pharos-winner" })] }));
-    expectInvalid(buildSelectorSnapshotOutput({ engineVersion: "selector-v999" }));
-    expectInvalid(buildSelectorSnapshotOutput({ datasetHash: "not-a-sha256" }));
-    expectInvalid(buildSelectorSnapshotOutput({ methodologyVersions: { ...(base.methodologyVersions as Record<string, unknown>), exclusionFilters: "selector-v1.9" } }));
+    const base = buildOutput();
+    expectInvalid(buildOutput({ recommended: [recommend({ id: "official-pharos-winner" })] }));
+    expectInvalid(buildOutput({ engineVersion: "selector-v999" }));
+    expectInvalid(buildOutput({ datasetHash: "not-a-sha256" }));
+    expectInvalid(buildOutput({ methodologyVersions: { ...(base.methodologyVersions as Record<string, unknown>), exclusionFilters: "selector-v1.9" } }));
   });
 
   it("rejects contradictory identity relationships and replaces caller summary counts", () => {
-    expectInvalid(buildSelectorSnapshotOutput({ recommended: [buildSnapshotRecommendation(), buildSnapshotRecommendation({ rank: 2 })] }));
-    expectInvalid(buildSelectorSnapshotOutput({
+    expectInvalid(buildOutput({ recommended: [recommend(), recommend({ rank: 2 })] }));
+    expectInvalid(buildOutput({
       lowerRanked: [{ id: "usdc-circle", symbol: "USDC", name: "USD Coin", slot: "A", reasonKey: "peg-score-floor", failedComponent: null, hypotheticalScore: 80 }],
     }));
-    const normalized = expectValid(buildSelectorSnapshotOutput({
+    const normalized = expectValid(buildOutput({
       coverageWarnings: { skippedForCoverageCount: 99, sparse: false, uneven: false, skippedForCoverage: [], newListingCount: 0, redistributionCount: 0 },
     }));
     expect(normalized.coverageWarnings.skippedForCoverageCount).toBe(0);
   });
 
   it("recomputes coverage summary flags and result confidence", () => {
-    const snapshot = expectValid(buildSelectorSnapshotOutput({
+    const snapshot = expectValid(buildOutput({
       universe: { active: 2, surviving: 1 },
       coverageWarnings: {
         skippedForCoverageCount: 0, sparse: false, uneven: true,
@@ -359,7 +359,7 @@ describe("selector snapshot contract", () => {
   });
 
   it("matches the Pages Function's previous Web Crypto sid computation", async () => {
-    const snapshot = expectValid(buildSelectorSnapshotOutput());
+    const snapshot = expectValid(buildOutput());
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalizeForSid(snapshot)));
     const first16Bytes = Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
     expect(computeSelectorSnapshotSid(snapshot)).toBe(first16Bytes);
@@ -370,14 +370,14 @@ describe("selector snapshot contract", () => {
   });
 
   it("accepts retired bluechip grades on stored snapshots and keeps NR safety-only", () => {
-    for (const bluechipGrade of SAFETY_GRADE_VALUES) expectValid(buildSelectorSnapshotOutput({ recommended: [buildSnapshotRecommendation({ bluechipGrade })] }));
-    expectInvalid(buildSelectorSnapshotOutput({ recommended: [buildSnapshotRecommendation({ bluechipGrade: "NR" })] }));
-    expectValid(buildSelectorSnapshotOutput({ recommended: [buildSnapshotRecommendation({ bluechipGrade: null, safetyGrade: "NR" })] }));
+    for (const bluechipGrade of SAFETY_GRADE_VALUES) expectValid(buildOutput({ recommended: [recommend({ bluechipGrade })] }));
+    expectInvalid(buildOutput({ recommended: [recommend({ bluechipGrade: "NR" })] }));
+    expectValid(buildOutput({ recommended: [recommend({ bluechipGrade: null, safetyGrade: "NR" })] }));
   });
 
   it("strips caller prose while accepting relaxed-fallback output fields", () => {
-    const snapshot = expectValid(buildSelectorSnapshotOutput({
-      recommended: [buildSnapshotRecommendation({ whyText: "USDC ranked here because the Safety signal is strong.", watchText: "Dependency risk is the lowest sub-dimension to monitor.", relaxedReason: "peg-score-floor" })],
+    const snapshot = expectValid(buildOutput({
+      recommended: [recommend({ whyText: "USDC ranked here because the Safety signal is strong.", watchText: "Dependency risk is the lowest sub-dimension to monitor.", relaxedReason: "peg-score-floor" })],
       lowerRanked: [{ id: "usdt-tether", symbol: "USDT", name: "Tether USD", slot: "B", reasonKey: "weak-liquidity", failedComponent: "liquidity", hypotheticalScore: 71.2, verdictText: "USDT has a weaker liquidity fit for this profile.", teachingText: "The selector highlights this as a profile mismatch." }],
       usedRelaxedFallback: false,
       relaxedReasons: ["peg-score-floor"],
@@ -392,19 +392,19 @@ describe("selector snapshot contract", () => {
   });
 
   it("strips debug before validation output and sid computation", () => {
-    const output = buildSelectorSnapshotOutput();
-    const debugSnapshot = expectValid({ ...output, debug: { allSurvivors: [buildSnapshotRecommendation({ id: "debug-only", symbol: "DBG" })] } });
+    const output = buildOutput();
+    const debugSnapshot = expectValid({ ...output, debug: { allSurvivors: [recommend({ id: "debug-only", symbol: "DBG" })] } });
     expect(Object.prototype.hasOwnProperty.call(debugSnapshot, "debug")).toBe(false);
     expect(computeSelectorSnapshotSid(debugSnapshot)).toBe(computeSelectorSnapshotSid(expectValid(output)));
   });
 
   it("rejects reserved keys and pathological nesting", () => {
-    const baseline = buildSelectorSnapshotOutput();
+    const baseline = buildOutput();
     expectValid(baseline);
     for (const key of ["__proto__", "constructor", "prototype"]) {
       const reserved = JSON.parse(`{"${key}":{"polluted":true}}`);
       expect(validateSelectorSnapshot({ ...baseline, ...reserved })).toEqual({ ok: false, error: "unsafe" });
-      expect(validateSelectorSnapshot({ ...baseline, recommended: [{ ...buildSnapshotRecommendation(), ...reserved }] })).toEqual({ ok: false, error: "unsafe" });
+      expect(validateSelectorSnapshot({ ...baseline, recommended: [{ ...recommend(), ...reserved }] })).toEqual({ ok: false, error: "unsafe" });
     }
     const nested: Record<string, unknown> = {};
     let cursor = nested;
@@ -414,33 +414,33 @@ describe("selector snapshot contract", () => {
 
   it("rejects missing required replay fields", () => {
     expectInvalid({ profile: "treasury" });
-    const input = { ...(buildSelectorSnapshotOutput().input as Record<string, unknown>) };
+    const input = { ...(buildOutput().input as Record<string, unknown>) };
     delete input.pegCurrency;
-    expectInvalid(buildSelectorSnapshotOutput({ input }));
-    expectInvalid(buildSelectorSnapshotOutput({ universe: undefined }));
-    expectInvalid(buildSelectorSnapshotOutput({ coverageWarnings: { sparse: false, uneven: false, skippedForCoverage: [] } }));
-    const withoutDiag = buildSelectorSnapshotOutput();
+    expectInvalid(buildOutput({ input }));
+    expectInvalid(buildOutput({ universe: undefined }));
+    expectInvalid(buildOutput({ coverageWarnings: { sparse: false, uneven: false, skippedForCoverage: [] } }));
+    const withoutDiag = buildOutput();
     delete withoutDiag.usedRelaxedFallback;
     expectInvalid(withoutDiag);
   });
 
   it("rejects incomplete recommendation shapes", () => {
-    expectInvalid(buildSelectorSnapshotOutput({ recommended: [{ id: "usdc-circle" }] }));
+    expectInvalid(buildOutput({ recommended: [{ id: "usdc-circle" }] }));
   });
 
   it("rejects unknown why keys and lower-ranked reason keys", () => {
-    expectInvalid(buildSelectorSnapshotOutput({ recommended: [buildSnapshotRecommendation({ whyKeys: ["top-safety", "unknown-reason"] })] }));
-    expectInvalid(buildSelectorSnapshotOutput({
+    expectInvalid(buildOutput({ recommended: [recommend({ whyKeys: ["top-safety", "unknown-reason"] })] }));
+    expectInvalid(buildOutput({
       lowerRanked: [{ id: "usdt-tether", symbol: "USDT", name: "Tether USD", slot: "A", reasonKey: "raw-internal-key", failedComponent: null, hypotheticalScore: 70, verdictText: "USDT is a weaker fit for this profile.", teachingText: "The selector highlights this as a profile mismatch." }],
     }));
   });
 
   it("rejects each invalid score or normalized component independently", () => {
-    expectValid(buildSelectorSnapshotOutput());
-    expectInvalid(buildSelectorSnapshotOutput({ recommended: [buildSnapshotRecommendation({ score: 101 })] }));
-    const rec = buildSnapshotRecommendation();
+    expectValid(buildOutput());
+    expectInvalid(buildOutput({ recommended: [recommend({ score: 101 })] }));
+    const rec = recommend();
     const components = rec.components as Record<string, unknown>[];
-    expectInvalid(buildSelectorSnapshotOutput({
+    expectInvalid(buildOutput({
       recommended: [{ ...rec, components: components.map((c, i) => (i === 0 ? { ...c, normalizedValue: 120 } : c)) }],
     }));
   });
@@ -458,9 +458,9 @@ describe("selector snapshot contract", () => {
   });
 
   it("rejects each malformed optional diagnostic independently", () => {
-    expectValid(buildSelectorSnapshotOutput({ recommended: [buildSnapshotRecommendation({ confidenceReasons: [], rankRobustness: { label: "clear-margin", scoreMargin: 1 } })] }));
+    expectValid(buildOutput({ recommended: [recommend({ confidenceReasons: [], rankRobustness: { label: "clear-margin", scoreMargin: 1 } })] }));
     for (const diagnostic of [{ confidenceReasons: ["missing-critical-notAWeight"] }, { rankRobustness: { label: "raw-internal-label", scoreMargin: 1 } }]) {
-      expectInvalid(buildSelectorSnapshotOutput({ recommended: [buildSnapshotRecommendation(diagnostic)] }));
+      expectInvalid(buildOutput({ recommended: [recommend(diagnostic)] }));
     }
   });
 
@@ -479,8 +479,8 @@ describe("selector snapshot contract", () => {
     expect(rec.score).toBe(78);
     expect(rec.confidenceReasons).toContain("missing-critical-effectiveExit");
     expect(rec.confidenceReasons).not.toContain("missing-critical-safetyOverall");
-    const verified = createVerifiedSelectorSnapshot(snapshot);
-    const replayed = validateVerifiedSelectorSnapshot(JSON.parse(JSON.stringify(verified)));
+    const verified = verifiedSnapshot(snapshot);
+    const replayed = validateVerified(JSON.parse(JSON.stringify(verified)));
     expect(replayed.ok).toBe(true);
     if (!replayed.ok) throw new Error(`Expected verified replay, got ${replayed.error}`);
     expect(computeSelectorSnapshotSid(replayed.snapshot)).toBe(computeSelectorSnapshotSid(verified));
@@ -506,23 +506,23 @@ describe("selector snapshot contract", () => {
 
   it("replays a stored pre-v2.16 Treasury snapshot on its stored weights, retired bluechip slot included", () => {
     const slots = [["safetyOverall", 60, 90, 90], ["pegStabilityHistory", 27, 96, 96], ["dewsInverted", 8, 20, 80], ["bluechip", 5, 95, 95]] as const;
-    const base = buildSelectorSnapshotOutput();
-    const stored = (engineVersion: string) => buildSelectorSnapshotOutput({
+    const base = buildOutput();
+    const stored = (engineVersion: string) => buildOutput({
       engineVersion,
-      recommended: [buildSnapshotRecommendation({ components: buildTradingSlots(slots, "bluechip") })],
+      recommended: [recommend({ components: buildTradingSlots(slots, "bluechip") })],
       coverageWarnings: { ...(base.coverageWarnings as Record<string, unknown>), redistributionCount: 1 },
       methodologyVersions: { ...(base.methodologyVersions as Record<string, unknown>), exclusionFilters: engineVersion },
     });
     const snapshot = expectValid(stored("selector-v2.15"));
     expect(snapshot.recommended[0]!.components).toEqual(buildTradingSlots(slots, "bluechip"));
-    const verified = createVerifiedSelectorSnapshot(snapshot);
-    expect(validateSelectorSnapshotResponse(JSON.parse(JSON.stringify(verified)))).toEqual({ ok: true, snapshot: verified });
+    const verified = verifiedSnapshot(snapshot);
+    expect(validateSnapshot(JSON.parse(JSON.stringify(verified)))).toEqual({ ok: true, snapshot: verified });
     expectInvalid(stored("selector-v2.16"));
     expectInvalid(stored(SELECTOR_VERSION));
   });
 
   it("keeps the SID of a frozen selector-v2.15 Treasury snapshot that scored the retired bluechip slot", () => {
-    const result = validateSelectorSnapshotResponse(structuredClone(frozenV215TreasurySnapshot) as unknown);
+    const result = validateSnapshot(structuredClone(frozenV215TreasurySnapshot) as unknown);
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error(`Expected frozen snapshot to replay, got ${result.error}`);
     expect(JSON.stringify(result.snapshot)).toBe(JSON.stringify(frozenV215TreasurySnapshot));
@@ -538,8 +538,8 @@ describe("verified selected-rail snapshot projection", () => {
   it("round-trips selected alternate components and chain hints without primary evidence", () => {
     const row = makeYieldRailRow();
     const output = runSelector(makeInput({ profile: "yield", venuePreferences: ["lend"], minApy: 5 }), { rows: new Map([[row.id, row]]) }, DATASET);
-    const snapshot = createVerifiedSelectorSnapshot(output);
-    const roundTrip = validateVerifiedSelectorSnapshot(JSON.parse(JSON.stringify(snapshot)));
+    const snapshot = verifiedSnapshot(output);
+    const roundTrip = validateVerified(JSON.parse(JSON.stringify(snapshot)));
     expect(roundTrip.ok).toBe(true);
     if (!roundTrip.ok) throw new Error(`Expected verified snapshot: ${roundTrip.error}`);
     expect(roundTrip.snapshot).toEqual(snapshot);
@@ -560,13 +560,13 @@ describe("verified selected-rail snapshot projection", () => {
     const row = makeYieldRailRow();
     const output = runSelector(makeInput({ profile: "yield", venuePreferences: ["wrap"] }), { rows: new Map([[row.id, row]]) }, DATASET);
     const rec = output.recommended[0]!;
-    const snapshot = createVerifiedSelectorSnapshot({
+    const snapshot = verifiedSnapshot({
       ...output,
       recommended: [{ ...rec, components: rec.components.map((c) => (c.key === "sourceRiskInverted" ? { ...c, normalizedValue: 0 } : c)) }],
       engineVersion,
       methodologyVersions: { ...output.methodologyVersions, exclusionFilters: engineVersion },
     });
-    expect(validateVerifiedSelectorSnapshot(snapshot).ok).toBe(true);
+    expect(validateVerified(snapshot).ok).toBe(true);
     expect(snapshot.recommended[0]!.components.find((c) => c.key === "sourceRiskInverted")).toMatchObject({ rawValue: 10, normalizedValue: 90 });
     expect(snapshot.recommended[0]!.components).toEqual(output.recommended[0]!.components);
     expect(snapshot.recommended[0]!.score).toBe(output.recommended[0]!.score);

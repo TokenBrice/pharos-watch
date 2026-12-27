@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { MAX_REDEMPTION_OUTPUT_ASSETS } from "../exit-route";
 import {
-  decodeLiveReserveRedemptionTelemetry,
+  decodeLiveReserveRedemptionTelemetry as decodeRedemption,
   LiveReserveDiagnosticsSchema,
-  LiveReserveRedemptionTelemetrySchema,
+  LiveReserveRedemptionTelemetrySchema as TelemetrySchema,
   emptyReserveCompositionOverview,
   ReserveCompositionOverviewSchema,
 } from "../live-reserves";
@@ -13,14 +13,14 @@ import { statusResponse } from "./status.test-support";
 
 describe("live-reserve redemption telemetry numeric policy", () => {
   it("rejects impossible values the producer validator would reject", () => {
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse({ settlementDelaySec: -5 }).success).toBe(false);
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse({ capacityUsd: -1 }).success).toBe(false);
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse({ queueDepthUsd: -1 }).success).toBe(false);
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse({ minRedeemUsd: -1 }).success).toBe(false);
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse({ capacityRatioOfSupply: 1.5 }).success).toBe(false);
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse({ capacityRatioOfSupply: -0.1 }).success).toBe(false);
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse({ feeBps: 10_001 }).success).toBe(false);
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse({ feeBps: -1 }).success).toBe(false);
+    expect(TelemetrySchema.safeParse({ settlementDelaySec: -5 }).success).toBe(false);
+    expect(TelemetrySchema.safeParse({ capacityUsd: -1 }).success).toBe(false);
+    expect(TelemetrySchema.safeParse({ queueDepthUsd: -1 }).success).toBe(false);
+    expect(TelemetrySchema.safeParse({ minRedeemUsd: -1 }).success).toBe(false);
+    expect(TelemetrySchema.safeParse({ capacityRatioOfSupply: 1.5 }).success).toBe(false);
+    expect(TelemetrySchema.safeParse({ capacityRatioOfSupply: -0.1 }).success).toBe(false);
+    expect(TelemetrySchema.safeParse({ feeBps: 10_001 }).success).toBe(false);
+    expect(TelemetrySchema.safeParse({ feeBps: -1 }).success).toBe(false);
   });
 
   it("accepts the boundary values the policy allows", () => {
@@ -33,11 +33,11 @@ describe("live-reserve redemption telemetry numeric policy", () => {
       minRedeemUsd: 0,
       feeBps: 10_000,
     };
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse(boundary).success).toBe(true);
+    expect(TelemetrySchema.safeParse(boundary).success).toBe(true);
     const atCap = Array.from({ length: MAX_REDEMPTION_OUTPUT_ASSETS }, (_, i) => `asset:tok${i}`);
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse({ outputAssetKeys: atCap }).success).toBe(true);
+    expect(TelemetrySchema.safeParse({ outputAssetKeys: atCap }).success).toBe(true);
     expect(
-      LiveReserveRedemptionTelemetrySchema.safeParse({ outputAssetKeys: [...atCap, `asset:tok${MAX_REDEMPTION_OUTPUT_ASSETS}`] }).success,
+      TelemetrySchema.safeParse({ outputAssetKeys: [...atCap, `asset:tok${MAX_REDEMPTION_OUTPUT_ASSETS}`] }).success,
     ).toBe(false);
   });
 
@@ -55,22 +55,22 @@ describe("live-reserve redemption telemetry numeric policy", () => {
     [{ outputValuation: { sourceId: "test", observedAt: 0, unitValueUsd: 1,
       basketWeights: [{ assetId: "a", weight: 0.6 }, { assetId: "b", weight: 0.6 }] } }, false],
   ])("keeps structural decoding aligned with the response schema for %j", (telemetry, valid) => {
-    expect(LiveReserveRedemptionTelemetrySchema.safeParse(telemetry).success).toBe(valid);
-    expect(decodeLiveReserveRedemptionTelemetry({ redemption: telemetry }).status).toBe(valid ? "valid" : "invalid");
+    expect(TelemetrySchema.safeParse(telemetry).success).toBe(valid);
+    expect(decodeRedemption({ redemption: telemetry }).status).toBe(valid ? "valid" : "invalid");
   });
 
   it("distinguishes absence, invalid roots, and valid measured zero with extensions", () => {
-    expect(decodeLiveReserveRedemptionTelemetry({}).status).toBe("absent");
-    expect(decodeLiveReserveRedemptionTelemetry({ redemption: undefined }).status).toBe("absent");
+    expect(decodeRedemption({}).status).toBe("absent");
+    expect(decodeRedemption({ redemption: undefined }).status).toBe("absent");
     for (const redemption of [null, [], "invalid"]) {
-      expect(decodeLiveReserveRedemptionTelemetry({ redemption }).status).toBe("invalid");
+      expect(decodeRedemption({ redemption }).status).toBe("invalid");
     }
     const telemetry = { capacityUsd: 0, v9RouteAttempt: { status: "accepted", state: { measured: 0 } } };
-    expect(decodeLiveReserveRedemptionTelemetry({ redemption: telemetry })).toEqual({ status: "valid", telemetry });
+    expect(decodeRedemption({ redemption: telemetry })).toEqual({ status: "valid", telemetry });
   });
 
   it("preserves stored valid source URL evidence verbatim during decoding", () => {
-    const decoded = decodeLiveReserveRedemptionTelemetry({ redemption: {
+    const decoded = decodeRedemption({ redemption: {
       capacityUsd: 100,
       sourceUrls: ["https://issuer.example", "https://issuer.example/", "https://issuer.example/redeem"],
     } });

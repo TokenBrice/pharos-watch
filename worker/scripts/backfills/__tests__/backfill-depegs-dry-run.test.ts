@@ -1,4 +1,4 @@
-import { readJsonResponse } from "../../../src/test-helpers/__shared/auth";
+import { readJsonResponse as readJson } from "../../../src/test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
@@ -52,7 +52,7 @@ vi.mock("../../../src/lib/backfill-fx", async (importOriginal) => {
 });
 
 import { handleBackfillDepegsTrusted } from "../backfill-depegs";
-import { fetchMarketBackfillPriceSeries, isAdmittedHistoricalNativeQuote } from "../../../src/lib/historical-market-prices";
+import { fetchMarketBackfillPriceSeries as fetchPrices, isAdmittedHistoricalNativeQuote } from "../../../src/lib/historical-market-prices";
 import { fetchHistoricalCommodityPeers, fetchHistoricalFxRates, fetchHistoricalSecondaryFxRates } from "../../../src/lib/backfill-fx";
 
 stubCryptoForAuth();
@@ -157,7 +157,7 @@ describe("handleBackfillDepegs replay windows", () => {
 
     const res = await runTrustedBackfill(db, "/api/backfill-depegs?stablecoin=usdt-tether&dry-run=true");
 
-    const body = await readJsonResponse(res, 200) as {
+    const body = await readJson(res, 200) as {
       dryRun: boolean;
       coinsProcessed: number;
       recomputedBackfillEvents: number;
@@ -211,7 +211,7 @@ describe("handleBackfillDepegs replay windows", () => {
       adminKey: "secret", method: "POST",
     });
     const response = await handleBackfillDepegsTrusted({ db, url: makeApiUrl(req.url) });
-    const body = await readJsonResponse(response, 200) as { eventsCreated: number };
+    const body = await readJson(response, 200) as { eventsCreated: number };
     expect(body.eventsCreated).toBe(0);
     expect(sqlite.prepare("SELECT * FROM depeg_events WHERE id = 1").get()).toEqual(existing);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM depeg_backfill_runs").get()).toEqual({ count: 0 });
@@ -235,7 +235,7 @@ describe("handleBackfillDepegs replay windows", () => {
 
     const res = await handleBackfillDepegsTrusted({ db, url: makeApiUrl(req.url) });
 
-    const body = await readJsonResponse(res, 200) as {
+    const body = await readJson(res, 200) as {
       dryRun: boolean;
       startDay: number | null;
       endDay: number | null;
@@ -246,7 +246,7 @@ describe("handleBackfillDepegs replay windows", () => {
     expect(body.endDay).toBe(day2);
     expect(body.contextDays).toBe(7);
 
-    expect(vi.mocked(fetchMarketBackfillPriceSeries)).toHaveBeenCalledWith(
+    expect(vi.mocked(fetchPrices)).toHaveBeenCalledWith(
       expect.anything(),
       "tether",
       expect.objectContaining({
@@ -283,7 +283,7 @@ describe("handleBackfillDepegs replay windows", () => {
     const res = await runTrustedBackfill(db, "/api/backfill-depegs?stablecoin=eurc-circle&dry-run=true");
     expect(res.status).toBe(200);
 
-    expect(vi.mocked(fetchMarketBackfillPriceSeries)).toHaveBeenCalledWith(
+    expect(vi.mocked(fetchPrices)).toHaveBeenCalledWith(
       expect.objectContaining({ id: "eurc-circle" }),
       "euro-coin",
       expect.objectContaining({
@@ -314,7 +314,7 @@ describe("handleBackfillDepegs replay windows", () => {
       },
     }));
     expect(prices.every((point) => isAdmittedHistoricalNativeQuote(point, "CNH"))).toBe(accepted);
-    vi.mocked(fetchMarketBackfillPriceSeries).mockResolvedValueOnce({
+    vi.mocked(fetchPrices).mockResolvedValueOnce({
       prices, diagnostics: { ...makeReplayDiagnostics(4), quoteMode: "native-peg", quoteCurrency: unit.toLowerCase() },
     });
     const result = await backfillCoin({
@@ -342,7 +342,7 @@ describe("handleBackfillDepegs replay windows", () => {
       },
     ]);
     const closesAt = gap === "midnight-only" ? day1 + 10 * 3600 : day1 + 4 * 3600;
-    vi.mocked(fetchMarketBackfillPriceSeries).mockResolvedValueOnce({
+    vi.mocked(fetchPrices).mockResolvedValueOnce({
       prices: gap === "midnight-only" ? [{ timestamp: day1, price: 1 }, { timestamp: day2, price: 1 }]
         : [1, gap === "off-peg-predecessor" ? 1.2 : 1.02, 1.03, 1.02, 1]
           .map((price, i) => ({ timestamp: day1 + i * 3600, price })),
@@ -363,7 +363,7 @@ describe("handleBackfillDepegs replay windows", () => {
 
     const res = await runTrustedBackfill(db, "/api/backfill-depegs?stablecoin=usdt-tether&startDay=2025-01-01&endDay=2025-01-02");
 
-    const body = await readJsonResponse(res, 200) as {
+    const body = await readJson(res, 200) as {
       eventsCreated: number;
       errors?: string[] | null;
     };
@@ -384,7 +384,7 @@ describe("handleBackfillDepegs replay windows", () => {
   });
 
   it("deletes overlapping backfill rows when a mutating trusted replay finds zero events", async () => {
-    vi.mocked(fetchMarketBackfillPriceSeries).mockResolvedValueOnce({
+    vi.mocked(fetchPrices).mockResolvedValueOnce({
       prices: [
         { timestamp: 1_000, price: 1.0 },
         { timestamp: 2_000, price: 0.999 },
@@ -397,7 +397,7 @@ describe("handleBackfillDepegs replay windows", () => {
       started_at, ended_at, start_price, peg_reference, source)
       VALUES (1, 'usdt-tether', 'USDT', 'peggedUSD', 'below', -300, 1500, 3000, 0.97, 1, 'backfill')`);
     const res = await runTrustedBackfill(db, "/api/backfill-depegs?stablecoin=usdt-tether");
-    const body = await readJsonResponse(res, 200) as { eventsCreated: number; skipped?: string[] };
+    const body = await readJson(res, 200) as { eventsCreated: number; skipped?: string[] };
     expect(body.eventsCreated).toBe(0);
     expect(body.skipped ?? []).toEqual([]);
 
@@ -405,7 +405,7 @@ describe("handleBackfillDepegs replay windows", () => {
   });
 
   function mockPaxgQuotes(prices: PricePoint[], sourceIds: readonly string[] = ["a", "b", "c"]) {
-    vi.mocked(fetchMarketBackfillPriceSeries).mockResolvedValueOnce({ prices, diagnostics: makeReplayDiagnostics(prices.length) });
+    vi.mocked(fetchPrices).mockResolvedValueOnce({ prices, diagnostics: makeReplayDiagnostics(prices.length) });
     vi.mocked(fetchHistoricalCommodityPeers).mockResolvedValueOnce({
       GOLD: sourceIds.map((sourceId, index) => ({
         assetId: `peer-${index}`, sourceId, commodityOunces: 1,
@@ -421,7 +421,7 @@ describe("handleBackfillDepegs replay windows", () => {
   }
 
   const replayPaxg = async (db: D1Database, query: string) =>
-    readJsonResponse(await handleBackfillDepegsTrusted({
+    readJson(await handleBackfillDepegsTrusted({
       db, url: makeApiUrl(`/api/backfill-depegs?stablecoin=paxg-paxos${query}`), coingeckoApiKey: "cg-test-key",
     }), 200);
 
@@ -488,9 +488,9 @@ describe("handleBackfillDepegs replay windows", () => {
       peak_deviation_bps, started_at, start_price, peg_reference, source)
       VALUES (1, 'usdt-tether', 'USDT', 'peggedUSD', 'above', 200, 800, 1.02, 1, 'live') RETURNING id, started_at`).get();
     const query = "/api/backfill-depegs?stablecoin=usdt-tether&startDay=1970-01-01&endDay=1970-01-01&contextDays=0";
-    expect(await readJsonResponse(await handleBackfillDepegsTrusted({ db, url: makeApiUrl(query + "&dry-run=true") }), 200))
+    expect(await readJson(await handleBackfillDepegsTrusted({ db, url: makeApiUrl(query + "&dry-run=true") }), 200))
       .toMatchObject({ previews: [{ addedBackfillEventCount: 0, existingOpenLiveEventCount: 1 }] });
-    expect(await readJsonResponse(await handleBackfillDepegsTrusted({ db, url: makeApiUrl(query) }), 200))
+    expect(await readJson(await handleBackfillDepegsTrusted({ db, url: makeApiUrl(query) }), 200))
       .toMatchObject({ eventsCreated: 0 });
     expect(sqlite.prepare("SELECT id, started_at FROM depeg_events").all()).toEqual([before]);
   });
@@ -503,9 +503,9 @@ describe("handleBackfillDepegs replay windows", () => {
       tokens: prices.map(({ timestamp }) => ({ date: String(timestamp), circulating: { peggedUSD: 2e9 } })),
     } }]);
     const series = { prices, diagnostics: { ...makeReplayDiagnostics(prices.length), granularity: "daily" as const } };
-    vi.mocked(fetchMarketBackfillPriceSeries).mockResolvedValueOnce(series).mockResolvedValueOnce(series);
+    vi.mocked(fetchPrices).mockResolvedValueOnce(series).mockResolvedValueOnce(series);
     const url = makeApiUrl("/api/backfill-depegs?stablecoin=usdt-tether");
-    const apply = async () => readJsonResponse(await handleBackfillDepegsTrusted({ db, url }), 200);
+    const apply = async () => readJson(await handleBackfillDepegsTrusted({ db, url }), 200);
     expect(await apply()).toMatchObject({ eventsCreated: 1 });
     const read = () => sqlite.prepare("SELECT id, started_at, ended_at, peak_deviation_bps FROM depeg_events").all();
     const inserted = read();
@@ -526,7 +526,7 @@ describe("handleBackfillDepegs replay windows", () => {
     vi.mocked(fetchHistoricalSecondaryFxRates).mockImplementationOnce(actualFx.fetchHistoricalSecondaryFxRates);
     mockFetch([{ match: "/stablecoin/", body: { tokens: [{ date: String(at), circulating: { peggedCNH: 1e8 } }] } }]);
     const url = makeApiUrl("/api/backfill-depegs?stablecoin=axcnh-anchorx&dry-run=true&startDay=2026-08-10&endDay=2026-08-10&contextDays=0");
-    expect(await readJsonResponse(await handleBackfillDepegsTrusted({ db, url }), 200)).toMatchObject({
+    expect(await readJson(await handleBackfillDepegsTrusted({ db, url }), 200)).toMatchObject({
       recomputedBackfillEvents: 0, skipReasons: { "axcnh-anchorx": "unclocked-cnh-reference" },
     });
     expect(read()).toEqual(before);
@@ -537,21 +537,21 @@ describe("handleBackfillDepegs replay windows", () => {
     const at = (i: number) => clock + i * 3600;
     mockFetch([{ match: "/stablecoin/", body: { gecko_id: "tether",
       tokens: [{ date: String(clock), circulating: { peggedUSD: 6_000_000 } }] } }]);
-    vi.mocked(fetchMarketBackfillPriceSeries).mockResolvedValueOnce({
+    vi.mocked(fetchPrices).mockResolvedValueOnce({
       prices: [1, 0.45, 1].map((price, i) => ({ timestamp: at(i), price })),
       diagnostics: makeReplayDiagnostics(3),
     });
     const { db, sqlite } = fixtures.open();
     const response = await handleBackfillDepegsTrusted({ db, url: makeApiUrl("/api/backfill-depegs?stablecoin=usdt-tether") });
-    expect(await readJsonResponse(response, 200)).toMatchObject({ eventsCreated: 1 });
+    expect(await readJson(response, 200)).toMatchObject({ eventsCreated: 1 });
     const row = sqlite.prepare("SELECT admitted_coverage_json, price_coverage_json FROM depeg_events").get()!;
     expect(row.admitted_coverage_json).toBe("[]");
     expect(JSON.parse(String(row.price_coverage_json)).intervals).toEqual([[at(1), at(1)]]);
     const url = makeApiUrl("/api/backfill-dews");
-    expect(await readJsonResponse(await handleBackfillDEWS({ db, url }), 200))
+    expect(await readJson(await handleBackfillDEWS({ db, url }), 200))
       .toMatchObject({ events: [{ startedAt: at(1) }], summary: { totalEvents: 1 } });
     sqlite.exec("UPDATE depeg_events SET disposition = 'repaired'");
-    expect(await readJsonResponse(await handleBackfillDEWS({ db, url }), 200))
+    expect(await readJson(await handleBackfillDEWS({ db, url }), 200))
       .toMatchObject({ events: [], summary: { totalEvents: 0, excludedTargets: { auditIneligible: 1 } } });
   });
 
@@ -561,13 +561,13 @@ describe("handleBackfillDepegs replay windows", () => {
     for (const prices of [[{ timestamp: clock, price: 0.9 }], null]) {
       mockFetch([{ match: "/stablecoin/", body: { gecko_id: "tether",
         tokens: [{ date: String(clock), circulating: { peggedUSD: 6_000_000 } }] } }]);
-      vi.mocked(fetchMarketBackfillPriceSeries).mockResolvedValueOnce({
+      vi.mocked(fetchPrices).mockResolvedValueOnce({
         prices,
         diagnostics: { ...makeReplayDiagnostics(prices?.length ?? 0), failedRanges },
       });
       const { db } = fixtures.open();
       const res = await handleBackfillDepegsTrusted({ db, url: makeApiUrl("/api/backfill-depegs?stablecoin=usdt-tether&dry-run=true") });
-      expect(await readJsonResponse(res, 200)).toMatchObject({
+      expect(await readJson(res, 200)).toMatchObject({
         recomputedBackfillEvents: 0,
         skipReasons: { "usdt-tether": "incomplete-market-history" },
       });
@@ -592,7 +592,7 @@ describe("handleBackfillDepegs replay windows", () => {
     );
 
     const res = await handleBackfillDepegsTrusted({ db, url: makeApiUrl(req.url), coingeckoApiKey: "cg-test-key" });
-    expect(await readJsonResponse(res, 404)).toEqual({ error: "Stablecoin not found" });
+    expect(await readJson(res, 404)).toEqual({ error: "Stablecoin not found" });
     expect(fetchHistoricalCommodityPeers).not.toHaveBeenCalled();
   });
 });

@@ -20,15 +20,15 @@ import { validateYieldRankingsPayloadForPublish } from "../yield-sync/publicatio
 import type { PreviousYieldPublicationSnapshot } from "../yield-sync/publication-admission";
 import {
   FIXED_NOW,
-  buildPayloadWithObservedAt,
+  buildPayloadWithObservedAt as observedPayload,
   makeBenchmarkMeta,
-  makeEvaluatedSource,
+  makeEvaluatedSource as makeSource,
   makePublicationViews,
   makeSafetySnapshotMeta,
   makeYieldSourceMeta,
 } from "./yield-publication.test-support";
 
-type Source = ReturnType<typeof makeEvaluatedSource>;
+type Source = ReturnType<typeof makeSource>;
 
 function rankingsFor(evaluatedSources: Source[], selected: Source[]) {
   const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
@@ -69,7 +69,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
     vi.useRealTimers();
   });
 
-  const freshnessBoundaryCases: [label: string, boundary: string, sourceObservedAt: (nowSec: number) => number, overrides: Parameters<typeof buildPayloadWithObservedAt>[1], expectedStale: boolean, expectedRole: string][] = [
+  const freshnessBoundaryCases: [label: string, boundary: string, sourceObservedAt: (nowSec: number) => number, overrides: Parameters<typeof observedPayload>[1], expectedStale: boolean, expectedRole: string][] = [
     [
       "does not add data-stale before the cadence-derived threshold",
       "before threshold",
@@ -240,7 +240,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
     label, boundary, sourceObservedAt, overrides, expectedStale, expectedRole,
   })))("$label — $boundary", ({ sourceObservedAt, overrides, expectedStale, expectedRole }) => {
     const nowSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const payload = buildPayloadWithObservedAt(sourceObservedAt(nowSec), overrides);
+    const payload = observedPayload(sourceObservedAt(nowSec), overrides);
     const ranking = payload.rankings[0];
     const expectedSourceFreshness = expectedStale ? "stale" : "fresh";
 
@@ -262,7 +262,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
 
   it("populates measured source-risk fields and keeps unsupported fields neutral or null", () => {
     const observedAt = Math.floor(FIXED_NOW.getTime() / 1000) - 300;
-    const payload = buildPayloadWithObservedAt(observedAt, {
+    const payload = observedPayload(observedAt, {
       currentApy: 5,
       apyReward: 1,
       sourceRiskPenalty: 1,
@@ -287,7 +287,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
   });
 
   it("keeps reward share null when APY cannot be decomposed reliably", () => {
-    const payload = buildPayloadWithObservedAt(Math.floor(FIXED_NOW.getTime() / 1000), {
+    const payload = observedPayload(Math.floor(FIXED_NOW.getTime() / 1000), {
       currentApy: 5,
       apyReward: null,
     });
@@ -296,7 +296,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
   });
 
   it("populates source-switch APY30d delta when the previous selected source is evaluated", () => {
-    const selected = makeEvaluatedSource({
+    const selected = makeSource({
       sourceKey: "defillama:selected",
       yieldSource: "Selected",
       currentApy: 5.3,
@@ -305,7 +305,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
       confidenceTier: "curated",
       previousBestSourceKey: "price-derived:previous",
     });
-    const previous = makeEvaluatedSource({
+    const previous = makeSource({
       sourceKey: "price-derived:previous",
       yieldSource: "Previous",
       currentApy: 3.4,
@@ -324,7 +324,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
   });
 
   it("keeps a benchmark-degraded row scored and adds the degradation warning", () => {
-    const payload = buildPayloadWithObservedAt(Math.floor(FIXED_NOW.getTime() / 1000), {
+    const payload = observedPayload(Math.floor(FIXED_NOW.getTime() / 1000), {
       benchmarkFreshness: "degraded",
     });
     const ranking = payload.rankings[0];
@@ -342,7 +342,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
   });
 
   it("nulls the score and names the benchmark when the benchmark feed is stale", () => {
-    const payload = buildPayloadWithObservedAt(Math.floor(FIXED_NOW.getTime() / 1000), {
+    const payload = observedPayload(Math.floor(FIXED_NOW.getTime() / 1000), {
       benchmarkFreshness: "stale",
     });
     const ranking = payload.rankings[0];
@@ -388,7 +388,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
   ])(
     "recomputes freshness from the row meta when the row publishes none — $label",
     ({ meta, overrides, expectedFreshness, expectedWarning, expectedScore }) => {
-      const payload = buildPayloadWithObservedAt(Math.floor(FIXED_NOW.getTime() / 1000), {
+      const payload = observedPayload(Math.floor(FIXED_NOW.getTime() / 1000), {
         // A row that publishes no freshness (legacy/absent evaluation output) must
         // be classified from its own benchmark meta.
         benchmarkFreshness: undefined,
@@ -412,7 +412,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
 
   it("prefers the source-stale reason when both the source and the benchmark are stale", () => {
     const nowSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const payload = buildPayloadWithObservedAt(nowSec - STALE_THRESHOLD_MS / 1000 - 60, {
+    const payload = observedPayload(nowSec - STALE_THRESHOLD_MS / 1000 - 60, {
       benchmarkFreshness: "stale",
     });
     const ranking = payload.rankings[0];
@@ -469,7 +469,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       expected: { ok: true, validationFailures: 0 },
     },
   ])("keeps the $label previous snapshot decision stable", async ({ snapshot, currentRankings, expected }) => {
-    const payload = buildPayloadWithObservedAt(Math.floor(FIXED_NOW.getTime() / 1000));
+    const payload = observedPayload(Math.floor(FIXED_NOW.getTime() / 1000));
     payload.rankings = currentRankings === 0 ? [] : [payload.rankings[0]!];
 
     const result = await validateYieldRankingsPayloadForPublish(payload, snapshot);
@@ -480,7 +480,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
 
   it("blocks malformed previous-cache recovery when the replacement has no rows", async () => {
     const payload = {
-      ...buildPayloadWithObservedAt(Math.floor(FIXED_NOW.getTime() / 1000)),
+      ...observedPayload(Math.floor(FIXED_NOW.getTime() / 1000)),
       rankings: [],
     };
 
@@ -497,7 +497,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
   });
 
   it("blocks publish when ranking IDs are duplicated", async () => {
-    const payload = buildPayloadWithObservedAt(Math.floor(FIXED_NOW.getTime() / 1000));
+    const payload = observedPayload(Math.floor(FIXED_NOW.getTime() / 1000));
     payload.rankings = [
       payload.rankings[0]!,
       {
@@ -516,14 +516,14 @@ describe("validateYieldRankingsPayloadForPublish", () => {
   });
 
   it("keeps alternate sources with distinct source keys even when display labels match", () => {
-    const best = makeEvaluatedSource({
+    const best = makeSource({
       sourceKey: "defillama:best",
       yieldSource: "Shared Venue",
       currentApy: 6,
       apy30d: 6,
       pharosYieldScore: 90,
     });
-    const altA = makeEvaluatedSource({
+    const altA = makeSource({
       sourceKey: "defillama:alt-a",
       yieldSource: "Shared Venue",
       currentApy: 5,
@@ -538,7 +538,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       sourceTvlBasis: "coin-supply",
       observationCount30d: 4,
     });
-    const altB = makeEvaluatedSource({
+    const altB = makeSource({
       sourceKey: "defillama:alt-b",
       yieldSource: "Shared Venue",
       currentApy: 4,
@@ -594,14 +594,14 @@ describe("validateYieldRankingsPayloadForPublish", () => {
   });
 
   it("deduplicates alternate source keys using the richer current APY row", () => {
-    const best = makeEvaluatedSource({
+    const best = makeSource({
       sourceKey: "defillama:best",
       yieldSource: "Best Source",
       currentApy: 6,
       apy30d: 6,
       pharosYieldScore: 90,
     });
-    const lowerRankedDuplicate = makeEvaluatedSource({
+    const lowerRankedDuplicate = makeSource({
       sourceKey: "defillama:alt",
       yieldSource: "Alternate Source",
       currentApy: 4,
@@ -610,7 +610,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       dataSource: "defillama",
       pharosYieldScore: 80,
     });
-    const richerDuplicate = makeEvaluatedSource({
+    const richerDuplicate = makeSource({
       sourceKey: "defillama:alt",
       yieldSource: "Alternate Source",
       currentApy: 8,
@@ -655,14 +655,14 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       venueReviewed: false,
       missingCriticalEvidence: ["venue-review" as const, "market-size" as const],
     };
-    const selected = makeEvaluatedSource({
+    const selected = makeSource({
       sourceKey: "defillama:selected-opportunity",
       yieldSource: "Selected Opportunity",
       currentApy: 6,
       pharosYieldScore: 90,
       sourceRisk: { opportunityRisk: selectedOpportunityRisk },
     });
-    const alternate = makeEvaluatedSource({
+    const alternate = makeSource({
       sourceKey: "defillama:alternate-opportunity",
       yieldSource: "Alternate Opportunity",
       currentApy: 5,
@@ -679,7 +679,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
   it("publishes golden source-risk rows only under nested public sourceRisk", () => {
     const rewardHeavyRow = getSourceRiskGoldenRow("reward-heavy");
     const staleAgeRow = getSourceRiskGoldenRow("stale-source-age");
-    const best = makeEvaluatedSource({
+    const best = makeSource({
       sourceKey: "golden:reward-heavy",
       yieldSource: "Golden Reward Heavy",
       currentApy: 10,
@@ -689,7 +689,7 @@ describe("validateYieldRankingsPayloadForPublish", () => {
       sourceRiskPenaltyReason: "provided",
       sourceRiskPenaltyProvided: true,
     });
-    const alt = makeEvaluatedSource({
+    const alt = makeSource({
       sourceKey: "golden:stale-source-age",
       yieldSource: "Golden Stale Source",
       sourceRisk: buildSourceRiskGoldenFixture("stale-source-age"),
@@ -727,7 +727,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources source-risk invariants",
     const venueWeight = 3;
     const venuePenalty = derivePysSourceRiskPenalty({ venueRiskWeighted: venueWeight, venueRiskTier: "medium" });
 
-    const selected = makeEvaluatedSource({
+    const selected = makeSource({
       sourceKey: "golden:reward-heavy",
       yieldSource: "Golden Reward Heavy",
       currentApy: 10,
@@ -736,13 +736,13 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources source-risk invariants",
       sourceRisk: buildSourceRiskGoldenFixture("reward-heavy"),
       sourceRiskPenalty: rewardHeavy.expectedDerivedPenalty,
     });
-    const staleAgeAlt = makeEvaluatedSource({
+    const staleAgeAlt = makeSource({
       sourceKey: "golden:stale-source-age",
       yieldSource: "Golden Stale Source",
       sourceRisk: buildSourceRiskGoldenFixture("stale-source-age"),
       sourceRiskPenalty: staleAge.expectedDerivedPenalty,
     });
-    const thinDepthAlt = makeEvaluatedSource({
+    const thinDepthAlt = makeSource({
       sourceKey: "golden:thin-depth-bootstrap",
       yieldSource: "Golden Thin Depth",
       observationCount30d: 3,
@@ -754,7 +754,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources source-risk invariants",
     // A9: the stored share (0.99) contradicts the row's own decomposition — a base-only
     // payload proves the reward contribution is zero — so the published terms and the
     // published penalty must both come from the re-derived share.
-    const storedRewardShareAlt = makeEvaluatedSource({
+    const storedRewardShareAlt = makeSource({
       sourceKey: "golden:stored-reward-share",
       yieldSource: "Golden Stored Reward Share",
       currentApy: 5,
@@ -766,7 +766,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources source-risk invariants",
       }),
       sourceRiskPenalty: 1,
     });
-    const venueAlt = makeEvaluatedSource({
+    const venueAlt = makeSource({
       sourceKey: "golden:venue-weighted",
       yieldSource: "Golden Venue Weighted",
       sourceRisk: buildSourceRiskGoldenFixture("missing-safety", {
@@ -777,7 +777,7 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources source-risk invariants",
     });
     // B42: only a best row publishes the switch count, and only a best row's penalty
     // may include the churn term.
-    const churnSelected = makeEvaluatedSource({
+    const churnSelected = makeSource({
       id: "churn-coin",
       symbol: "CHN",
       sourceKey: "golden:source-switch-churn",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeRoycoDawnTrancheSafetyScore } from "../royco-tranche-safety";
+import { computeRoycoDawnTrancheSafetyScore as scoreTranche } from "../royco-tranche-safety";
 import type { YieldSourceRisk } from "../../types/yield";
 
 const baseRisk: YieldSourceRisk = {
@@ -25,7 +25,7 @@ const baseRisk: YieldSourceRisk = {
 
 describe("computeRoycoDawnTrancheSafetyScore", () => {
   it("caps senior tranche safety below the underlying score without first-loss uplift", () => {
-    const result = computeRoycoDawnTrancheSafetyScore({
+    const result = scoreTranche({
       underlyingSafetyScore: 82,
       sourceRisk: {
         ...baseRisk,
@@ -40,7 +40,7 @@ describe("computeRoycoDawnTrancheSafetyScore", () => {
   });
 
   it("applies the missing-TVL penalty when tranche TVL is unavailable", () => {
-    const result = computeRoycoDawnTrancheSafetyScore({
+    const result = scoreTranche({
       underlyingSafetyScore: 82,
       sourceRisk: {
         ...baseRisk,
@@ -53,7 +53,7 @@ describe("computeRoycoDawnTrancheSafetyScore", () => {
   });
 
   it("materially penalizes junior tranche safety when utilization is high", () => {
-    const result = computeRoycoDawnTrancheSafetyScore({
+    const result = scoreTranche({
       underlyingSafetyScore: 82,
       sourceRisk: {
         ...baseRisk,
@@ -76,7 +76,7 @@ describe("computeRoycoDawnTrancheSafetyScore", () => {
     ["returns null when tranche side is present without the Royco venue marker", { ...baseRisk, deploymentPlace: "structured-tranche", venueProtocol: "other-protocol", trancheSide: "senior" }],
   ] as const)("%s", (_title, sourceRisk) => {
     expect(
-      computeRoycoDawnTrancheSafetyScore({
+      scoreTranche({
         underlyingSafetyScore: 82,
         sourceRisk,
       }),
@@ -85,11 +85,11 @@ describe("computeRoycoDawnTrancheSafetyScore", () => {
 
   describe("venue derivation (yield v8.33)", () => {
     it("prices the venue from the weighted score, ignoring a stored tier that disagrees", () => {
-      const derived = computeRoycoDawnTrancheSafetyScore({
+      const derived = scoreTranche({
         underlyingSafetyScore: 82,
         sourceRisk: { ...baseRisk, trancheSide: "senior", venueRiskTier: "low", venueRiskWeighted: 3 },
       });
-      const explicit = computeRoycoDawnTrancheSafetyScore({
+      const explicit = scoreTranche({
         underlyingSafetyScore: 82,
         sourceRisk: { ...baseRisk, trancheSide: "senior" },
       });
@@ -98,12 +98,12 @@ describe("computeRoycoDawnTrancheSafetyScore", () => {
 
     it("falls back to unknown on explicit null and uses the registry when omitted", () => {
       const sourceRisk = { ...baseRisk, trancheSide: "senior" as const, venueRiskTier: "medium" as const, venueRiskWeighted: null };
-      expect(computeRoycoDawnTrancheSafetyScore({ underlyingSafetyScore: 82, sourceRisk, venueRiskWeighted: null })?.penalty).toBe(5);
-      expect(computeRoycoDawnTrancheSafetyScore({ underlyingSafetyScore: 82, sourceRisk })?.penalty).toBe(11);
+      expect(scoreTranche({ underlyingSafetyScore: 82, sourceRisk, venueRiskWeighted: null })?.penalty).toBe(5);
+      expect(scoreTranche({ underlyingSafetyScore: 82, sourceRisk })?.penalty).toBe(11);
     });
 
     it("accepts an explicitly resolved weighted score from the caller", () => {
-      const highVenue = computeRoycoDawnTrancheSafetyScore({
+      const highVenue = scoreTranche({
         underlyingSafetyScore: 82,
         sourceRisk: { ...baseRisk, trancheSide: "senior", venueRiskWeighted: null },
         venueRiskWeighted: 4,
@@ -117,15 +117,15 @@ describe("computeRoycoDawnTrancheSafetyScore", () => {
       ["senior", 6, 0.4, 20],
       ["junior", 12, 0.3, 30],
     ] as const)("applies %s drawdown slope and cap", (trancheSide, contribution, capRatio, capContribution) => {
-      const baseline = computeRoycoDawnTrancheSafetyScore({
+      const baseline = scoreTranche({
         underlyingSafetyScore: 100,
         sourceRisk: { ...baseRisk, trancheSide, marketDrawdownRatio: 0 },
       });
-      const uncapped = computeRoycoDawnTrancheSafetyScore({
+      const uncapped = scoreTranche({
         underlyingSafetyScore: 100,
         sourceRisk: { ...baseRisk, trancheSide, marketDrawdownRatio: 0.1 },
       });
-      const capped = computeRoycoDawnTrancheSafetyScore({
+      const capped = scoreTranche({
         underlyingSafetyScore: 100,
         sourceRisk: { ...baseRisk, trancheSide, marketDrawdownRatio: capRatio },
       });
@@ -134,11 +134,11 @@ describe("computeRoycoDawnTrancheSafetyScore", () => {
     });
 
     it("returns zero drawdown penalty when marketDrawdownRatio is null", () => {
-      const rBase = computeRoycoDawnTrancheSafetyScore({
+      const rBase = scoreTranche({
         underlyingSafetyScore: 100,
         sourceRisk: { ...baseRisk, trancheSide: "senior", marketDrawdownRatio: 0 },
       });
-      const rNull = computeRoycoDawnTrancheSafetyScore({
+      const rNull = scoreTranche({
         underlyingSafetyScore: 100,
         sourceRisk: { ...baseRisk, trancheSide: "senior", marketDrawdownRatio: null },
       });

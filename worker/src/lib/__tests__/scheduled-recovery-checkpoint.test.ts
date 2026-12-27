@@ -8,12 +8,12 @@ import {
   claimNextLiveReserveCheckpointRecovery,
   continueLiveReserveCheckpoint,
   finishLiveReserveCheckpoint,
-  loadLiveReserveCheckpoint,
+  loadLiveReserveCheckpoint as loadCheckpoint,
   prepareEligibleLiveReserveCheckpointRecoveries,
-  prepareLiveReserveCheckpointRecoveryForSlot,
+  prepareLiveReserveCheckpointRecoveryForSlot as prepareRecovery,
   retireSupersededLiveReserveCheckpoints,
   releaseUnstartedLiveReserveRecoveryClaim,
-  setLiveReserveCheckpointChildDisposition,
+  setLiveReserveCheckpointChildDisposition as setChildDisposition,
   setLiveReserveCheckpointCohortGrading,
 } from "../reserve-checkpoint";
 import {
@@ -175,7 +175,7 @@ describe("scheduled recovery checkpoint", () => {
     };
     await setLiveReserveCheckpointCohortGrading(db, owner, grading);
     await setLiveReserveCheckpointCohortGrading(db, owner, grading);
-    const loaded = await loadLiveReserveCheckpoint(db, owner);
+    const loaded = await loadCheckpoint(db, owner);
     expect(loaded?.cohortGrading).toEqual(grading);
     expect(loaded?.childDispositions).not.toHaveProperty("_reserveSyncGrading");
     await continueLiveReserveCheckpoint(db, owner);
@@ -189,8 +189,8 @@ describe("scheduled recovery checkpoint", () => {
       .rejects.toBeInstanceOf(ScheduledCheckpointOwnershipLostError);
     await expect(setLiveReserveCheckpointCohortGrading(db, next.checkpoint, { ...grading, itemsDone: 2 }))
       .rejects.toBeInstanceOf(ScheduledCheckpointOwnershipLostError);
-    await prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: 1_700, nowSec: 2_700 });
-    expect((await loadLiveReserveCheckpoint(db, { ...owner, attemptNo: 2 }))?.cohortGrading).toEqual(grading);
+    await prepareRecovery(db, { slotStartedAt: 1_700, nowSec: 2_700 });
+    expect((await loadCheckpoint(db, { ...owner, attemptNo: 2 }))?.cohortGrading).toEqual(grading);
   });
 
   it("hands a producer and two continuations through one frontier and persists the cohort completion clock", async () => {
@@ -200,14 +200,14 @@ describe("scheduled recovery checkpoint", () => {
     });
     for (let index = 0; index < 3; index++) {
       const oldOwner = owner;
-      await setLiveReserveCheckpointChildDisposition(db, owner, "sync-live-reserves", "running", 1_701 + index);
+      await setChildDisposition(db, owner, "sync-live-reserves", "running", 1_701 + index);
       await markItemStarted(db, owner, {
         itemKey: `coin-${index}`, domainAttemptId: `domain-${index}`, itemsDone: index, itemsTotal: 3, nowSec: 1_701 + index,
       });
       await advanceLiveReserveCheckpoint(db, owner, {
         nextItemKey: index === 2 ? null : `coin-${index + 1}`, itemsDone: index + 1, nowSec: 1_702 + index,
       });
-      await setLiveReserveCheckpointChildDisposition(db, owner, "sync-live-reserves",
+      await setChildDisposition(db, owner, "sync-live-reserves",
         index === 2 ? "completed" : "continuation_pending", 1_702 + index);
       if (index === 2) break;
       await continueLiveReserveCheckpoint(db, owner);
@@ -223,10 +223,10 @@ describe("scheduled recovery checkpoint", () => {
       await expect(continueLiveReserveCheckpoint(db, oldOwner)).rejects.toBeInstanceOf(ScheduledCheckpointOwnershipLostError);
     }
     for (const job of CHILD_JOBS) {
-      await setLiveReserveCheckpointChildDisposition(db, owner, job, "completed", 1_749);
+      await setChildDisposition(db, owner, job, "completed", 1_749);
     }
     await finishLiveReserveCheckpoint(db, owner, { state: "completed", nowSec: 1_750 });
-    expect(await loadLiveReserveCheckpoint(db, owner)).toMatchObject({
+    expect(await loadCheckpoint(db, owner)).toMatchObject({
       state: "completed", completedAt: 1_750, slotStartedAt: 1_700, nextItemKey: null, itemsDone: 3,
     });
     expect(countOf(sqlite, "worker_scheduled_checkpoints")).toEqual({ count: 1 });
@@ -242,12 +242,12 @@ describe("scheduled recovery checkpoint", () => {
     });
     await expect(continueLiveReserveCheckpoint(db, owner)).rejects.toBeInstanceOf(ScheduledCheckpointOwnershipLostError);
     await advanceLiveReserveCheckpoint(db, owner, { nextItemKey: null, itemsDone: 1 });
-    await setLiveReserveCheckpointChildDisposition(db, owner, "sync-live-reserves", "running");
+    await setChildDisposition(db, owner, "sync-live-reserves", "running");
     await expect(continueLiveReserveCheckpoint(db, owner)).rejects.toBeInstanceOf(ScheduledCheckpointOwnershipLostError);
     const reason = "reserve-seal-overload:seal-batch";
-    await setLiveReserveCheckpointChildDisposition(db, owner, owner.job, "failed");
+    await setChildDisposition(db, owner, owner.job, "failed");
     await continueLiveReserveCheckpoint(db, owner, reason);
-    expect(await loadLiveReserveCheckpoint(db, owner)).toMatchObject({
+    expect(await loadCheckpoint(db, owner)).toMatchObject({
       state: "ready", error: reason, itemsDone: 1, nextItemKey: null,
       childDispositions: { "sync-live-reserves": "continuation_pending" },
     });
@@ -269,10 +269,10 @@ describe("scheduled recovery checkpoint", () => {
       recoveryOwner: "recovery-owner", recoveryLeaseUntil: 2_611, nextItemKey: "coin-suffix",
     } });
     expect(wasInjected()).toBe(true);
-    const claimed = await loadLiveReserveCheckpoint(db, checkpoint);
+    const claimed = await loadCheckpoint(db, checkpoint);
     expect(claimed).toMatchObject({ invocationId: "recovery-owner", recoveryOwner: "recovery-owner" });
     expect(await claimFixtureRecovery(db, "foreign-owner", 1_712)).toEqual({ disposition: "none" });
-    expect(await loadLiveReserveCheckpoint(db, checkpoint)).toEqual(claimed);
+    expect(await loadCheckpoint(db, checkpoint)).toEqual(claimed);
   });
 
   it.each([
@@ -313,8 +313,8 @@ describe("scheduled recovery checkpoint", () => {
     await markItemStarted(db, checkpoint, {
       itemKey: "coin-suffix", domainAttemptId: "abandoned-domain-attempt", itemsDone: 4, itemsTotal: 10, nowSec: 1_702,
     });
-    await setLiveReserveCheckpointChildDisposition(db, checkpoint, "sync-kinesis-supply", "completed", 1_703);
-    await prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: 1_700, nowSec: 1_710 });
+    await setChildDisposition(db, checkpoint, "sync-kinesis-supply", "completed", 1_703);
+    await prepareRecovery(db, { slotStartedAt: 1_700, nowSec: 1_710 });
     const claim = await claimFixtureRecovery(db, "recovery-owner", 1_711);
     if (claim.disposition !== "claimed") throw new Error("expected recovery claim");
     return claim.checkpoint;
@@ -326,7 +326,7 @@ describe("scheduled recovery checkpoint", () => {
     expect(claimed.currentItemKey).toBeNull();
     expect(claimed.currentDomainAttemptId).toBe("abandoned-domain-attempt");
     expect(await releaseUnstartedLiveReserveRecoveryClaim(db, claimed)).toEqual({ disposition: "released" });
-    expect(await loadLiveReserveCheckpoint(db, claimed)).toEqual({
+    expect(await loadCheckpoint(db, claimed)).toEqual({
       ...claimed, state: "ready", recoveryOwner: null, recoveryLeaseUntil: null, updatedAt: expect.any(Number),
     });
     const nextClaim = await claimFixtureRecovery(db, "next-poll-owner", 1_712);
@@ -338,7 +338,7 @@ describe("scheduled recovery checkpoint", () => {
       invocationId: "next-poll-owner", recoveryOwner: "next-poll-owner",
     } });
     expect(await releaseUnstartedLiveReserveRecoveryClaim(db, claimed)).toEqual({ disposition: "not-owned" });
-    expect(await loadLiveReserveCheckpoint(db, claimed)).toEqual(nextClaim.disposition === "claimed" ? nextClaim.checkpoint : null);
+    expect(await loadCheckpoint(db, claimed)).toEqual(nextClaim.disposition === "claimed" ? nextClaim.checkpoint : null);
     expect(countOf(sqlite, "worker_scheduled_checkpoints")).toEqual({ count: 2 });
   });
 
@@ -384,17 +384,17 @@ describe("scheduled recovery checkpoint", () => {
       ).run();
     } });
     expect(await releaseUnstartedLiveReserveRecoveryClaim(racingDb, claimed)).toEqual({ disposition: "not-owned" });
-    expect(await loadLiveReserveCheckpoint(db, claimed)).toEqual({ ...claimed, itemsDone: 5 });
+    expect(await loadCheckpoint(db, claimed)).toEqual({ ...claimed, itemsDone: 5 });
   });
 
   it("refuses a snapshot of an already-started replay", async () => {
     const { db } = harness();
     const claimed = await claimUnstartedRecovery(db);
-    await setLiveReserveCheckpointChildDisposition(db, claimed, "sync-live-reserves", "running", 1_712);
-    const started = await loadLiveReserveCheckpoint(db, claimed);
+    await setChildDisposition(db, claimed, "sync-live-reserves", "running", 1_712);
+    const started = await loadCheckpoint(db, claimed);
     if (!started) throw new Error("expected started checkpoint");
     expect(await releaseUnstartedLiveReserveRecoveryClaim(db, started)).toEqual({ disposition: "already-started" });
-    expect(await loadLiveReserveCheckpoint(db, claimed)).toEqual(started);
+    expect(await loadCheckpoint(db, claimed)).toEqual(started);
   });
 
   it("retires incompatible debt only after full-cohort supersession and expired leases, fencing exact pending attempts", async () => {
@@ -540,13 +540,13 @@ describe("scheduled recovery checkpoint", () => {
     seedPendingAttempt(sqlite, "domain-attempt-1", { coinId: "coin-b", adapter: "mento", breaker: "live-reserves:mento", attemptedAt: 1_011 });
     seedPendingAttempt(sqlite, "domain-attempt-2", { coinId: "coin-c", adapter: "other", breaker: "live-reserves:other", attemptedAt: 1_012 });
 
-    expect(await prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: 1_000, nowSec: 1_100 })).toEqual({
+    expect(await prepareRecovery(db, { slotStartedAt: 1_000, nowSec: 1_100 })).toEqual({
       abandonedAttemptNo: 1, recoveryAttemptNo: 2, currentItemKey: "coin-b", currentDomainAttemptId: "domain-attempt-1",
     });
     expect(sqlite.prepare("SELECT state FROM worker_scheduled_checkpoints WHERE attempt_no = 1").get())
       .toEqual({ state: "platform_abandoned" });
     const readyDispositions = Object.fromEntries(CHILD_JOBS.map((job) => [job, job === "sync-live-reserves" ? "continuation_pending" : "not_started"]));
-    expect(await loadLiveReserveCheckpoint(db, { slotStartedAt: 1_000, attemptNo: 2 })).toMatchObject({
+    expect(await loadCheckpoint(db, { slotStartedAt: 1_000, attemptNo: 2 })).toMatchObject({
       state: "ready", executionGeneration: 2, nextItemKey: "coin-b",
       currentDomainAttemptId: "domain-attempt-1", itemsDone: 147, childDispositions: readyDispositions,
     });
@@ -596,7 +596,7 @@ describe("scheduled recovery checkpoint", () => {
       onRun(sql) { if (sql.includes("UPDATE reserve_sync_state")) throw new Error("injected reserve abandonment fault"); },
     });
 
-    await expect(prepareLiveReserveCheckpointRecoveryForSlot(faultDb, { slotStartedAt: 1_200, nowSec: 1_300 }))
+    await expect(prepareRecovery(faultDb, { slotStartedAt: 1_200, nowSec: 1_300 }))
       .rejects.toThrow("injected reserve abandonment fault");
 
     expect(sqlite.prepare(
@@ -615,33 +615,33 @@ describe("scheduled recovery checkpoint", () => {
     const { sqlite, db } = harness();
     const checkpoint = await seedFrontier(db, 1_500, 1_501);
     await advanceLiveReserveCheckpoint(db, checkpoint, { nextItemKey: null, itemsDone: 276, nowSec: 1_509 });
-    await setLiveReserveCheckpointChildDisposition(db, checkpoint, "sync-live-reserves", "completed", 1_510);
+    await setChildDisposition(db, checkpoint, "sync-live-reserves", "completed", 1_510);
     const insertRun = sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata, slot_started_at) VALUES (?, ?, 0, ?, ?, 1500)");
     insertRun.run("sync-live-reserves", 1_505, "ok", JSON.stringify({ childDisposition: "completed" }));
     insertRun.run("sync-redemption-backstops", 1_506, "degraded", JSON.stringify({ skippedReason: "upstream-blocked:sync-live-reserves", childDisposition: "not_started" }));
 
-    await expect(prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: checkpoint.slotStartedAt, nowSec: 1_600 }))
+    await expect(prepareRecovery(db, { slotStartedAt: checkpoint.slotStartedAt, nowSec: 1_600 }))
       .resolves.toMatchObject({ abandonedAttemptNo: 1, recoveryAttemptNo: 2 });
 
-    expect((await loadLiveReserveCheckpoint(db, { slotStartedAt: checkpoint.slotStartedAt, attemptNo: 1 }))?.childDispositions).toEqual({
+    expect((await loadCheckpoint(db, { slotStartedAt: checkpoint.slotStartedAt, attemptNo: 1 }))?.childDispositions).toEqual({
       "sync-live-reserves": "completed", "sync-redemption-backstops": "platform_abandoned",
       "sync-kinesis-supply": "platform_abandoned", "cron-sentinel": "platform_abandoned",
     });
-    expect((await loadLiveReserveCheckpoint(db, { slotStartedAt: checkpoint.slotStartedAt, attemptNo: 2 }))?.childDispositions).toEqual({
+    expect((await loadCheckpoint(db, { slotStartedAt: checkpoint.slotStartedAt, attemptNo: 2 }))?.childDispositions).toEqual({
       "sync-live-reserves": "completed", "sync-redemption-backstops": "not_started",
       "sync-kinesis-supply": "not_started", "cron-sentinel": "not_started",
     });
-    await expect(prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: checkpoint.slotStartedAt, nowSec: 1_601 })).resolves.toBeNull();
+    await expect(prepareRecovery(db, { slotStartedAt: checkpoint.slotStartedAt, nowSec: 1_601 })).resolves.toBeNull();
     expect(countOf(sqlite, "worker_scheduled_checkpoints")).toEqual({ count: 2 });
   });
 
   it("preserves completed independent children when the reserve frontier is unfinished", async () => {
     const { db } = harness();
     const checkpoint = await seedFrontier(db, 1_600, 1_601, { nextItemKey: "coin-b" });
-    await setLiveReserveCheckpointChildDisposition(db, checkpoint, "sync-kinesis-supply", "completed", 1_602);
-    await prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: checkpoint.slotStartedAt, nowSec: 1_610 });
+    await setChildDisposition(db, checkpoint, "sync-kinesis-supply", "completed", 1_602);
+    await prepareRecovery(db, { slotStartedAt: checkpoint.slotStartedAt, nowSec: 1_610 });
 
-    expect((await loadLiveReserveCheckpoint(db, { slotStartedAt: checkpoint.slotStartedAt, attemptNo: 2 }))?.childDispositions).toEqual({
+    expect((await loadCheckpoint(db, { slotStartedAt: checkpoint.slotStartedAt, attemptNo: 2 }))?.childDispositions).toEqual({
       "sync-live-reserves": "not_started", "sync-redemption-backstops": "not_started",
       "sync-kinesis-supply": "completed", "cron-sentinel": "not_started",
     });
@@ -650,7 +650,7 @@ describe("scheduled recovery checkpoint", () => {
   it("allows only one recovery owner to win the ready-checkpoint CAS", async () => {
     const { db } = harness();
     const first = await seedFrontier(db, 1_700, 1_701);
-    await prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: first.slotStartedAt, nowSec: 1_710 });
+    await prepareRecovery(db, { slotStartedAt: first.slotStartedAt, nowSec: 1_710 });
 
     const claims = await Promise.all([
       claimFixtureRecovery(db, "recovery-owner-a", 1_711, 60),
@@ -664,7 +664,7 @@ describe("scheduled recovery checkpoint", () => {
     const { sqlite, db } = harness();
     const checkpoint = await seedFrontier(db, 1_800, 1_801, { itemsTotal: 100 });
     await advanceLiveReserveCheckpoint(db, checkpoint, { nextItemKey: "coin-z", itemsDone: 99, nowSec: 1_805 });
-    await setLiveReserveCheckpointChildDisposition(db, checkpoint, "sync-live-reserves", "completed", 1_806);
+    await setChildDisposition(db, checkpoint, "sync-live-reserves", "completed", 1_806);
     seedFinishedSlot(sqlite, 1800, "slot-owner-1", "degraded", 1810);
     sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata, slot_started_at) VALUES (?, ?, 0, 'degraded', ?, ?)")
       .run("sync-live-reserves", 1_805, JSON.stringify({ runBudgetTruncated: true, deferredCoins: 1 }), 1_800);
@@ -690,7 +690,7 @@ describe("scheduled recovery checkpoint", () => {
   it("requeues an expired recovery under the next attempt number", async () => {
     const { sqlite, db } = harness();
     const first = await seedFrontier(db, 2_000, 2_001);
-    await prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: first.slotStartedAt, nowSec: 2_100 });
+    await prepareRecovery(db, { slotStartedAt: first.slotStartedAt, nowSec: 2_100 });
     const second = await claimFixtureRecovery(db, "recovery-owner-2", 2_101, 60);
     expect(second).toMatchObject({ disposition: "claimed", checkpoint: { attemptNo: 2, state: "recovering" } });
     if (second.disposition !== "claimed") throw new Error("expected recovery claim");
@@ -768,7 +768,7 @@ describe("scheduled recovery checkpoint", () => {
   it("filters incompatible ready checkpoints before the bounded claim window", async () => {
     const { db } = harness();
     await seedIncompatibleBatch(db, 7_000, 8_000, async (slot, _owner, index) => {
-      await prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: slot, nowSec: index === null ? 8_100 : 7_100 + index });
+      await prepareRecovery(db, { slotStartedAt: slot, nowSec: index === null ? 8_100 : 7_100 + index });
     });
 
     expect(await claimFixtureRecovery(db, "recovery-owner", 8_101, 60)).toMatchObject({

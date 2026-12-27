@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_REDEMPTION_OUTPUT_ASSETS, RedemptionBackstopConfigSchema } from "@shared/lib/redemption-backstop-configs/schema";
+import { MAX_REDEMPTION_OUTPUT_ASSETS, RedemptionBackstopConfigSchema as ConfigSchema } from "@shared/lib/redemption-backstop-configs/schema";
 import { resolveReviewedRedemptionSettlement } from "@shared/lib/redemption-backstop-configs/settlement";
 import type { RedemptionSettlementModel } from "@shared/types/redemption";
 import {
@@ -103,7 +103,7 @@ describe("redemption backstop schema", () => {
         capacityUse: "diagnostic-only", requiredOutputAssetKeys: ["usdc-circle"],
       },
     };
-    expect(RedemptionBackstopConfigSchema.safeParse(base).success).toBe(true);
+    expect(ConfigSchema.safeParse(base).success).toBe(true);
     for (const capacityModel of [
       { ...base.capacityModel, observerId: "unknown-observer" },
       { ...base.capacityModel, capacityUse: "full-supply" },
@@ -111,7 +111,7 @@ describe("redemption backstop schema", () => {
       { ...base.capacityModel, requiredOutputAssetKeys: ["usdt-tether"] },
       { ...base.capacityModel, fallbackUsd: 100 },
     ]) {
-      expect(RedemptionBackstopConfigSchema.safeParse({ ...base, capacityModel }).success).toBe(false);
+      expect(ConfigSchema.safeParse({ ...base, capacityModel }).success).toBe(false);
     }
   });
   it("requires a dated, sourced exact-channel review for suspension without changing open or unknown admission", () => {
@@ -122,17 +122,17 @@ describe("redemption backstop schema", () => {
       reason: "This portal ceased exchange operations; other channels are independent.",
       sources: [{ url: "https://example.com/notice", quote: "Exchanges suspended June 30." }],
     };
-    expect(RedemptionBackstopConfigSchema.safeParse({ ...base, routeStatus: "suspended", routeSuspension: suspension }).success).toBe(true);
+    expect(ConfigSchema.safeParse({ ...base, routeStatus: "suspended", routeSuspension: suspension }).success).toBe(true);
     for (const routeStatus of ["open", "unknown"]) {
-      expect(RedemptionBackstopConfigSchema.safeParse({ ...base, routeStatus }).success).toBe(true);
-      expect(RedemptionBackstopConfigSchema.safeParse({ ...base, routeStatus, routeSuspension: suspension }).success).toBe(false);
+      expect(ConfigSchema.safeParse({ ...base, routeStatus }).success).toBe(true);
+      expect(ConfigSchema.safeParse({ ...base, routeStatus, routeSuspension: suspension }).success).toBe(false);
     }
-    expect(RedemptionBackstopConfigSchema.safeParse({ ...base, routeStatus: "suspended" }).success).toBe(false);
+    expect(ConfigSchema.safeParse({ ...base, routeStatus: "suspended" }).success).toBe(false);
     for (const overrides of [
       { sources: [] }, { reviewer: "" }, { reason: "" }, { reviewedAt: "2026-02-30" },
       { suspendedAt: "2026-07-02" }, { routeId: "" },
     ]) {
-      expect(RedemptionBackstopConfigSchema.safeParse({
+      expect(ConfigSchema.safeParse({
         ...base, routeStatus: "suspended", routeSuspension: { ...suspension, ...overrides },
       }).success).toBe(false);
     }
@@ -149,7 +149,7 @@ describe("redemption backstop schema", () => {
     ["xagm-matrixdock", 0.997739727, 2100, 50, 0],
     ["cgo-comtech", 1 / 31.1034768, 1000, 50, 0],
   ] as const)("values %s only above its cited lot, with published fees and the unbounded tier", (id, ounces, minimum, bps, flatUsd) => {
-    const config = RedemptionBackstopConfigSchema.parse(getRedemptionBackstopConfig(id));
+    const config = ConfigSchema.parse(getRedemptionBackstopConfig(id));
     const terms = config.physicalCommodityDelivery!;
     const spot = 5000;
     const lotUsd = spot * ounces * minimum;
@@ -163,11 +163,11 @@ describe("redemption backstop schema", () => {
     expect(computeRedemptionOutputAssetQuality(config.outputAssetType, terms.deliveryTermsUnbounded)).toBe(55);
   });
   it("allows a more conservative reviewed settlement without evidence", () => {
-    expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("same-day", { settlementModel: "days" })).success).toBe(true);
+    expect(ConfigSchema.safeParse(settlementReviewConfig("same-day", { settlementModel: "days" })).success).toBe(true);
   });
 
   it("expires a favorable reviewed settlement while retaining conservative corrections", () => {
-    const favorable = RedemptionBackstopConfigSchema.parse(
+    const favorable = ConfigSchema.parse(
       settlementReviewConfig("days", {
         settlementModel: "atomic",
         settlementDelaySec: 0,
@@ -178,7 +178,7 @@ describe("redemption backstop schema", () => {
     expect(resolveReviewedRedemptionSettlement(favorable, Date.UTC(2026, 7, 26) / 1_000)).toBe("atomic");
     expect(resolveReviewedRedemptionSettlement(favorable, Date.UTC(2027, 7, 26) / 1_000)).toBe("days");
 
-    const conservative = RedemptionBackstopConfigSchema.parse(
+    const conservative = ConfigSchema.parse(
       settlementReviewConfig("same-day", { settlementModel: "queued" }),
     );
     expect(resolveReviewedRedemptionSettlement(conservative, Date.UTC(2035, 0, 1) / 1_000)).toBe("queued");
@@ -199,13 +199,13 @@ describe("redemption backstop schema", () => {
       reviewedAt: "2026-07-29",
       docs: [{ label: "Route terms", url: "https://example.com/terms", supports: ["capacity"] }],
     };
-    expect(RedemptionBackstopConfigSchema.safeParse(valid).success).toBe(true);
+    expect(ConfigSchema.safeParse(valid).success).toBe(true);
     for (const override of [
       { reviewedAt: undefined },
       { docs: [{ label: "Fee terms", url: "https://example.com/fees", supports: ["fees"] }] },
     ]) {
       expectRejectedAt(
-        RedemptionBackstopConfigSchema.safeParse({ ...valid, ...override }),
+        ConfigSchema.safeParse({ ...valid, ...override }),
         ["capacityModel", "eventualCapacityModel"], "Expected missing capacity evidence to fail validation",
       );
     }
@@ -218,9 +218,9 @@ describe("redemption backstop schema", () => {
       reviewedAt: "2026-07-29",
       docs: [{ label: "Settlement SLA", url: "https://example.com/settlement", supports: ["settlement"] }],
     };
-    expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", terms)).success).toBe(true);
+    expect(ConfigSchema.safeParse(settlementReviewConfig("days", terms)).success).toBe(true);
     for (const field of ["settlementDelaySec", "reviewedAt", "docs"] as const) {
-      const result = RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", { ...terms, [field]: undefined }));
+      const result = ConfigSchema.safeParse(settlementReviewConfig("days", { ...terms, [field]: undefined }));
       expect(result.success, field).toBe(false);
       expectRejectedAt(result, ["v9RouteReviewTerms", "settlementModel"], "Expected missing SLA evidence to fail validation");
     }
@@ -228,13 +228,13 @@ describe("redemption backstop schema", () => {
 
   it("rejects an uncited explicit reviewed settlement SLA", () => {
     expectRejectedAt(
-      RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", { settlementModel: "days", settlementDelaySec: 2 * 86_400 })),
+      ConfigSchema.safeParse(settlementReviewConfig("days", { settlementModel: "days", settlementDelaySec: 2 * 86_400 })),
       ["v9RouteReviewTerms", "settlementDelaySec"], "Expected uncited reviewed settlement SLA to fail validation",
     );
   });
 
   it("admits an unchanged reviewed settlement with an explicit cited SLA", () => {
-    expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", {
+    expect(ConfigSchema.safeParse(settlementReviewConfig("days", {
       settlementModel: "days", settlementDelaySec: 2 * 86_400, reviewedAt: "2026-07-29",
       docs: [{ label: "Issuer redemption terms", url: "https://example.com/redemption-terms", supports: ["settlement"] }],
     })).success).toBe(true);
@@ -248,8 +248,8 @@ describe("redemption backstop schema", () => {
         reviewedAt: "2026-07-29",
         docs: [{ label: "Route terms", url: "https://example.com/terms", supports: ["route"] }],
       };
-      expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", terms)).success).toBe(false);
-      expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", {
+      expect(ConfigSchema.safeParse(settlementReviewConfig("days", terms)).success).toBe(false);
+      expect(ConfigSchema.safeParse(settlementReviewConfig("days", {
         ...terms,
         docs: [{ label: "Completed payout", url: "https://example.com/payout", supports: ["settlement"] }],
       })).success).toBe(true);
@@ -259,8 +259,8 @@ describe("redemption backstop schema", () => {
         missingScoringFields: ["settlement"],
         rationale: "The stated processing time is not a completed-payout guarantee.",
       };
-      expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", diagnosticTerms)).success).toBe(true);
-      expect(RedemptionBackstopConfigSchema.safeParse(settlementReviewConfig("days", {
+      expect(ConfigSchema.safeParse(settlementReviewConfig("days", diagnosticTerms)).success).toBe(true);
+      expect(ConfigSchema.safeParse(settlementReviewConfig("days", {
         ...diagnosticTerms, missingScoringFields: ["cost"],
       })).success).toBe(false);
     }
@@ -268,7 +268,7 @@ describe("redemption backstop schema", () => {
 
   it("admits fee floors as diagnostics without inventing an authored ceiling", () => {
     for (const floor of [{ feeBpsMin: 25 }, { minFeeUsd: 100 }]) {
-      const parsed = RedemptionBackstopConfigSchema.parse({
+      const parsed = ConfigSchema.parse({
         ...(settlementReviewConfig("days", undefined) as Record<string, unknown>),
         costModel: { kind: "dynamic-or-unclear", ...floor },
       });
@@ -277,7 +277,7 @@ describe("redemption backstop schema", () => {
   });
 
   it("enforces numeric and calendar boundaries independently of the catalog", () => {
-    const base = RedemptionBackstopConfigSchema.parse(settlementReviewConfig("days", undefined));
+    const base = ConfigSchema.parse(settlementReviewConfig("days", undefined));
     const cases = [
       [{ costModel: { kind: "fee-bps", feeBps: 0 } }, { costModel: { kind: "fee-bps", feeBps: -1 } }, ["costModel", "feeBps"]],
       [{ capacityModel: { kind: "supply-ratio", ratio: 1 } }, { capacityModel: { kind: "supply-ratio", ratio: 0 } }, ["capacityModel", "ratio"]],
@@ -289,13 +289,13 @@ describe("redemption backstop schema", () => {
       [{ reviewedAt: "2024-02-29" }, { reviewedAt: "2023-02-29" }, ["reviewedAt"]],
     ] as const;
     for (const [valid, invalid, path] of cases) {
-      expect(RedemptionBackstopConfigSchema.safeParse({ ...base, ...valid }).success).toBe(true);
-      expectRejectedAt(RedemptionBackstopConfigSchema.safeParse({ ...base, ...invalid }), path, "Expected invalid boundary to fail validation");
+      expect(ConfigSchema.safeParse({ ...base, ...valid }).success).toBe(true);
+      expectRejectedAt(ConfigSchema.safeParse({ ...base, ...invalid }), path, "Expected invalid boundary to fail validation");
     }
   });
 
   it("rejects incompatible route access and settlement while admitting neighboring models", () => {
-    const base = RedemptionBackstopConfigSchema.parse(settlementReviewConfig("days", undefined));
+    const base = ConfigSchema.parse(settlementReviewConfig("days", undefined));
     const cases = [
       [{ routeFamily: "offchain-issuer", accessModel: "issuer-api" }, { accessModel: "whitelisted-onchain" }, ["accessModel"]],
       [{ routeFamily: "offchain-issuer", accessModel: "manual" }, { accessModel: "permissionless-onchain" }, ["accessModel"]],
@@ -304,8 +304,8 @@ describe("redemption backstop schema", () => {
       [{ routeFamily: "stablecoin-redeem", accessModel: "permissionless-onchain" }, { accessModel: "issuer-api" }, ["accessModel"]],
     ] as const;
     for (const [valid, invalid, path] of cases) {
-      expect(RedemptionBackstopConfigSchema.safeParse({ ...base, ...valid }).success).toBe(true);
-      expectRejectedAt(RedemptionBackstopConfigSchema.safeParse({ ...base, ...valid, ...invalid }), path, "Expected incompatible route to fail validation");
+      expect(ConfigSchema.safeParse({ ...base, ...valid }).success).toBe(true);
+      expectRejectedAt(ConfigSchema.safeParse({ ...base, ...valid, ...invalid }), path, "Expected incompatible route to fail validation");
     }
   });
 
@@ -319,8 +319,8 @@ describe("redemption backstop schema", () => {
     const overCap = [...atCap, `asset:tok${MAX_REDEMPTION_OUTPUT_ASSETS}`];
     expect(MAX_REDEMPTION_OUTPUT_ASSETS).toBe(32);
     for (const field of ["outputAssets", "unresolvedOutputAssetKeys"] as const) {
-      expect(RedemptionBackstopConfigSchema.safeParse({ ...base, [field]: atCap }).success).toBe(true);
-      const over = RedemptionBackstopConfigSchema.safeParse({ ...base, [field]: overCap });
+      expect(ConfigSchema.safeParse({ ...base, [field]: atCap }).success).toBe(true);
+      const over = ConfigSchema.safeParse({ ...base, [field]: overCap });
       expect(over.success).toBe(false);
       if (!over.success) {
         expect(over.error.issues).toContainEqual(expect.objectContaining({ code: "too_big", path: [field], maximum: MAX_REDEMPTION_OUTPUT_ASSETS }));

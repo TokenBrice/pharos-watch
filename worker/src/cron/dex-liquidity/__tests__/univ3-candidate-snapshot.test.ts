@@ -20,7 +20,7 @@ import { buildRegisteredDirectApiExecutionTarget } from "../process-pool-executi
 import { UNIV3_CANDIDATE_SNAPSHOT_MAX_AGE_SEC } from "../constants";
 import {
   mergeUniV3CandidateSnapshot,
-  reconcileUniV3CandidateSnapshots,
+  reconcileUniV3CandidateSnapshots as reconcileSnapshots,
   univ3CandidateSnapshotCacheKey,
 } from "../univ3-candidate-snapshot";
 
@@ -64,7 +64,7 @@ describe("reconcileUniV3CandidateSnapshots", () => {
     const { db, sqlite } = fixtures.open();
     const candidates = candidateMap(ETH_EURC_USDC, BASE_POOL);
 
-    const telemetry = await reconcileUniV3CandidateSnapshots({
+    const telemetry = await reconcileSnapshots({
       db, nowSec: NOW, chains: ["ethereum", "base"], failedChains: new Set(["base"]), candidates,
     });
 
@@ -83,13 +83,13 @@ describe("reconcileUniV3CandidateSnapshots", () => {
 
   it("readmits the last-known-good candidates of a failed chain and reports the carry", async () => {
     const { db } = fixtures.open();
-    await reconcileUniV3CandidateSnapshots({
+    await reconcileSnapshots({
       db, nowSec: NOW - 3_600, chains: ["ethereum"], failedChains: new Set(),
       candidates: candidateMap(ETH_EURC_USDC, ETH_EURC_USDT),
     });
 
     const candidates = candidateMap(BASE_POOL);
-    const telemetry = await reconcileUniV3CandidateSnapshots({
+    const telemetry = await reconcileSnapshots({
       db, nowSec: NOW, chains: ["ethereum", "base"], failedChains: new Set(["ethereum"]), candidates,
     });
 
@@ -107,11 +107,11 @@ describe("reconcileUniV3CandidateSnapshots", () => {
     const { db } = fixtures.open();
     const unknown = "0x4444444444444444444444444444444444444444";
     const cached = candidate("ethereum", ETH_EURC_USDC.poolAddress, [USDC, unknown]);
-    await reconcileUniV3CandidateSnapshots({
+    await reconcileSnapshots({
       db, nowSec: NOW - 3_600, chains: ["ethereum"], failedChains: new Set(), candidates: candidateMap(cached),
     });
     const candidates = candidateMap();
-    await reconcileUniV3CandidateSnapshots({
+    await reconcileSnapshots({
       db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates,
     });
     const carried = [...candidates.values()][0]![0]!;
@@ -126,14 +126,14 @@ describe("reconcileUniV3CandidateSnapshots", () => {
 
   it("does not overwrite a good snapshot with the partial pages of a failed chain", async () => {
     const { db, sqlite } = fixtures.open();
-    await reconcileUniV3CandidateSnapshots({
+    await reconcileSnapshots({
       db, nowSec: NOW - 3_600, chains: ["ethereum"], failedChains: new Set(),
       candidates: candidateMap(ETH_EURC_USDC, ETH_EURC_USDT),
     });
 
     // Page one answered (the USDC pool), page two timed out: the chain is failed.
     const candidates = candidateMap(ETH_EURC_USDC);
-    const telemetry = await reconcileUniV3CandidateSnapshots({
+    const telemetry = await reconcileSnapshots({
       db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates,
     });
 
@@ -149,12 +149,12 @@ describe("reconcileUniV3CandidateSnapshots", () => {
   it("refuses a snapshot older than the carry bound", async () => {
     const { db } = fixtures.open();
     const fetchedAt = NOW - UNIV3_CANDIDATE_SNAPSHOT_MAX_AGE_SEC - 1;
-    await reconcileUniV3CandidateSnapshots({
+    await reconcileSnapshots({
       db, nowSec: fetchedAt, chains: ["ethereum"], failedChains: new Set(), candidates: candidateMap(ETH_EURC_USDC),
     });
 
     const candidates = new Map<string, UniV3ExecutionCandidate[]>();
-    const telemetry = await reconcileUniV3CandidateSnapshots({
+    const telemetry = await reconcileSnapshots({
       db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates,
     });
 
@@ -169,7 +169,7 @@ describe("reconcileUniV3CandidateSnapshots", () => {
     insert.run(univ3CandidateSnapshotCacheKey("base"), "{not json", NOW);
 
     const candidates = new Map<string, UniV3ExecutionCandidate[]>();
-    const telemetry = await reconcileUniV3CandidateSnapshots({
+    const telemetry = await reconcileSnapshots({
       db, nowSec: NOW, chains: ["ethereum", "base"], failedChains: new Set(["ethereum", "base"]), candidates,
     });
 
@@ -183,7 +183,7 @@ describe("reconcileUniV3CandidateSnapshots", () => {
 
   it("reports a D1 failure on either side without throwing", async () => {
     const db = mockD1([{ match: "cache", rows: [], throwError: new Error("D1_ERROR: no such table: cache") }]);
-    const telemetry = await reconcileUniV3CandidateSnapshots({
+    const telemetry = await reconcileSnapshots({
       db, nowSec: NOW, chains: ["ethereum", "base"], failedChains: new Set(["base"]), candidates: candidateMap(ETH_EURC_USDC),
     });
 
@@ -240,11 +240,11 @@ describe("carried Uni V3 identity through the target and quote join", () => {
 
   async function carriedTarget() {
     const { db } = fixtures.open();
-    await reconcileUniV3CandidateSnapshots({
+    await reconcileSnapshots({
       db, nowSec: NOW - 3_600, chains: ["ethereum"], failedChains: new Set(), candidates: candidateMap(LIVE),
     });
     const carried = new Map<string, UniV3ExecutionCandidate[]>();
-    await reconcileUniV3CandidateSnapshots({
+    await reconcileSnapshots({
       db, nowSec: NOW, chains: ["ethereum"], failedChains: new Set(["ethereum"]), candidates: carried,
     });
     return resolveFingerprintPool(carried)?.measuredExecutionTarget;

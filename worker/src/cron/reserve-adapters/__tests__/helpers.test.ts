@@ -17,7 +17,7 @@ import { fetchWithRetry } from "../../../lib/fetch-retry";
 import { buildAlchemyRpcUrl, type ChainRpcConfig, type RpcEndpoint } from "../../../lib/chain-registry";
 import {
   buildCoverageShortfallWarnings,
-  buildRedemptionSnapshotMetadata,
+  buildRedemptionSnapshotMetadata as buildMetadata,
   buildBucketSlices,
   buildUnknownExposureWarning,
   collectPdfAnchors,
@@ -29,7 +29,7 @@ import {
   normalizeSlices,
   notApplicableFreshnessMetadata,
   parsePositiveNumericLike,
-  parseTimestampLikeToUnixSeconds,
+  parseTimestampLikeToUnixSeconds as parseUnixSec,
   probeTrackedTokenSupply,
   slicesFromPercentages,
   slicesFromValues,
@@ -80,7 +80,7 @@ const expectSolanaPost = (signal: AbortSignal, url: string) => expect(vi.mocked(
 
 describe("buildRedemptionSnapshotMetadata", () => {
   it("nests fee telemetry inside redemption metadata without a legacy top-level field", () => {
-    expect(buildRedemptionSnapshotMetadata({
+    expect(buildMetadata({
       capacityUsd: 1250,
       capacityKind: "live-direct-bounded",
       freshnessKind: "same-run-onchain",
@@ -98,13 +98,13 @@ describe("buildRedemptionSnapshotMetadata", () => {
   });
 
   it("omits a finite capacity share above 1 while keeping capacityUsd, and leaves malformed shares to validation", () => {
-    const over = buildRedemptionSnapshotMetadata({ capacityUsd: 300, capacityRatioOfSupply: 1.5 });
+    const over = buildMetadata({ capacityUsd: 300, capacityRatioOfSupply: 1.5 });
     expect(over).toEqual({ redemption: { capacityUsd: 300 } });
     expect(decodeLiveReserveRedemptionTelemetry(over).status).toBe("valid");
-    expect(buildRedemptionSnapshotMetadata({ capacityUsd: 200, capacityRatioOfSupply: 1 }))
+    expect(buildMetadata({ capacityUsd: 200, capacityRatioOfSupply: 1 }))
       .toEqual({ redemption: { capacityUsd: 200, capacityRatioOfSupply: 1 } });
     for (const malformed of [-0.5, Number.POSITIVE_INFINITY, Number.NaN]) {
-      const metadata = buildRedemptionSnapshotMetadata({ capacityUsd: 1, capacityRatioOfSupply: malformed });
+      const metadata = buildMetadata({ capacityUsd: 1, capacityRatioOfSupply: malformed });
       expect(metadata.redemption?.capacityRatioOfSupply).toBe(malformed);
       expect(decodeLiveReserveRedemptionTelemetry(metadata).status).toBe("invalid");
     }
@@ -112,7 +112,7 @@ describe("buildRedemptionSnapshotMetadata", () => {
 
   it("canonicalizes and deduplicates valid producer URLs before they are persisted", () => {
     const sourceUrls = ["https://issuer.example", "https://issuer.example/", "https://issuer.example/redeem"];
-    const metadata = buildRedemptionSnapshotMetadata({ capacityUsd: 100, sourceUrls });
+    const metadata = buildMetadata({ capacityUsd: 100, sourceUrls });
     expect(metadata.redemption?.sourceUrls).toEqual(["https://issuer.example/", "https://issuer.example/redeem"]);
     expect(sourceUrls).toEqual(["https://issuer.example", "https://issuer.example/", "https://issuer.example/redeem"]);
     const decoded = decodeLiveReserveRedemptionTelemetry(metadata);
@@ -122,13 +122,13 @@ describe("buildRedemptionSnapshotMetadata", () => {
 
   it.each(["ftp://issuer.example/redeem", "not-a-url"])("does not salvage producer telemetry by filtering invalid source URL %s", (invalidUrl) => {
     const sourceUrls = ["https://issuer.example/redeem", invalidUrl];
-    const metadata = buildRedemptionSnapshotMetadata({ capacityUsd: 100, sourceUrls });
+    const metadata = buildMetadata({ capacityUsd: 100, sourceUrls });
     expect(metadata.redemption?.sourceUrls).toEqual(sourceUrls);
     expect(decodeLiveReserveRedemptionTelemetry(metadata).status).toBe("invalid");
   });
 
   it("requires an explicit route observation before publishing live route provenance", () => {
-    expect(buildRedemptionSnapshotMetadata({
+    expect(buildMetadata({
       routeStatus: "open",
       routeStatusSource: "onchain",
     } as never)).toEqual({
@@ -136,7 +136,7 @@ describe("buildRedemptionSnapshotMetadata", () => {
         routeStatus: "open",
       },
     });
-    expect(buildRedemptionSnapshotMetadata({
+    expect(buildMetadata({
       routeStatus: "open",
       routeStatusSource: "onchain",
       routeObserved: true,
@@ -149,14 +149,14 @@ describe("buildRedemptionSnapshotMetadata", () => {
   });
   it("keeps producer fields closed while wire extensions remain a separate contract", () => {
     // @ts-expect-error Live attribution requires an affirmative observed-route claim.
-    buildRedemptionSnapshotMetadata({ routeStatusSource: "onchain", routeStatus: "open" });
+    buildMetadata({ routeStatusSource: "onchain", routeStatus: "open" });
     // @ts-expect-error Known-field producer typing rejects misspelled telemetry keys.
-    buildRedemptionSnapshotMetadata({ capacittyUsd: 1 });
+    buildMetadata({ capacittyUsd: 1 });
     // @ts-expect-error Shared schema literals, not independently copied Worker vocabularies.
-    buildRedemptionSnapshotMetadata({ freshnessKind: "latest-rpc" });
+    buildMetadata({ freshnessKind: "latest-rpc" });
     // @ts-expect-error Genuine diagnostics do not reopen unknown/misspelled common fields.
-    buildRedemptionSnapshotMetadata({ capacityUsd: 0, litePsmAddress: "0xabc", capacittyUsd: 1 });
-    expect(buildRedemptionSnapshotMetadata({
+    buildMetadata({ capacityUsd: 0, litePsmAddress: "0xabc", capacittyUsd: 1 });
+    expect(buildMetadata({
       capacityUsd: 0, feeBps: null, outputAssetKeys: ["usdc-circle"],
       routeStatus: "paused", routeStatusSource: "onchain", routeObserved: true,
     })).toEqual({ redemption: { capacityUsd: 0, outputAssetKeys: ["usdc-circle"],
@@ -599,27 +599,27 @@ describe("buildCoverageShortfallWarnings", () => {
 
 describe("parseTimestampLikeToUnixSeconds", () => {
   it("parses unix seconds, unix milliseconds, natural-language dates, and dd/mm/yy dates", () => {
-    expect(parseTimestampLikeToUnixSeconds(1_773_316_982)).toBe(1_773_316_982);
-    expect(parseTimestampLikeToUnixSeconds("1773337492853")).toBe(1_773_337_492);
-    expect(parseTimestampLikeToUnixSeconds("Feb 28, 2026")).toBe(Date.UTC(2026, 1, 28) / 1000);
-    expect(parseTimestampLikeToUnixSeconds("20/03/26")).toBe(Date.UTC(2026, 2, 20) / 1000);
+    expect(parseUnixSec(1_773_316_982)).toBe(1_773_316_982);
+    expect(parseUnixSec("1773337492853")).toBe(1_773_337_492);
+    expect(parseUnixSec("Feb 28, 2026")).toBe(Date.UTC(2026, 1, 28) / 1000);
+    expect(parseUnixSec("20/03/26")).toBe(Date.UTC(2026, 2, 20) / 1000);
   });
 
   it("returns null for unsupported timestamp values", () => {
-    expect(parseTimestampLikeToUnixSeconds("")).toBeNull();
-    expect(parseTimestampLikeToUnixSeconds("not-a-date")).toBeNull();
-    expect(parseTimestampLikeToUnixSeconds(null)).toBeNull();
+    expect(parseUnixSec("")).toBeNull();
+    expect(parseUnixSec("not-a-date")).toBeNull();
+    expect(parseUnixSec(null)).toBeNull();
   });
 
   it("rejects ambiguous or invalid dd/mm/yy dates", () => {
-    expect(parseTimestampLikeToUnixSeconds("7/05/26")).toBeNull();
-    expect(parseTimestampLikeToUnixSeconds("31/02/26")).toBeNull();
-    expect(parseTimestampLikeToUnixSeconds("20/13/26")).toBeNull();
+    expect(parseUnixSec("7/05/26")).toBeNull();
+    expect(parseUnixSec("31/02/26")).toBeNull();
+    expect(parseUnixSec("20/13/26")).toBeNull();
   });
 
   it.each(["2024-02-29", "February 29, 2024", "Feb 29, 2000"])("accepts real leap dates (%s)", (value) => {
     const year = value.endsWith("2000") ? 2000 : 2024;
-    expect(parseTimestampLikeToUnixSeconds(value)).toBe(Date.UTC(year, 1, 29) / 1000);
+    expect(parseUnixSec(value)).toBe(Date.UTC(year, 1, 29) / 1000);
   });
 
   it.each([
@@ -629,38 +629,38 @@ describe("parseTimestampLikeToUnixSeconds", () => {
     "2026-04-05T24:00:00Z", "2026-04-05T12:60:00Z", "2026-04-05T12:00:60Z",
     "2026-04-05T12:00:00+24:00", "2026-04-05T12:00:00-00:60",
   ])("rejects impossible calendar, time or offset components (%s)", (value) => {
-    expect(parseTimestampLikeToUnixSeconds(value)).toBeNull();
+    expect(parseUnixSec(value)).toBeNull();
   });
 
   it("converts explicit offsets and fractional seconds independently of the host timezone", () => {
     const expected = Date.UTC(2026, 3, 5, 10, 3, 24) / 1000;
-    expect(parseTimestampLikeToUnixSeconds("2026-04-05T12:33:24.053849+02:30")).toBe(expected);
-    expect(parseTimestampLikeToUnixSeconds("2026-04-05T07:03:24-0300")).toBe(expected);
-    expect(parseTimestampLikeToUnixSeconds("2026-04-05T10:03:24Z")).toBe(expected);
+    expect(parseUnixSec("2026-04-05T12:33:24.053849+02:30")).toBe(expected);
+    expect(parseUnixSec("2026-04-05T07:03:24-0300")).toBe(expected);
+    expect(parseUnixSec("2026-04-05T10:03:24Z")).toBe(expected);
   });
 
   it("requires an explicit reviewed UTC policy for zoneless datetimes", () => {
     const value = "2026-04-05T17:33:24.053849";
-    expect(parseTimestampLikeToUnixSeconds(value)).toBeNull();
-    expect(parseTimestampLikeToUnixSeconds(value, "assumed-utc")).toBe(Date.UTC(2026, 3, 5, 17, 33, 24) / 1000);
-    expect(parseTimestampLikeToUnixSeconds("2026-02-30T17:33:24", "assumed-utc")).toBeNull();
+    expect(parseUnixSec(value)).toBeNull();
+    expect(parseUnixSec(value, "assumed-utc")).toBe(Date.UTC(2026, 3, 5, 17, 33, 24) / 1000);
+    expect(parseUnixSec("2026-02-30T17:33:24", "assumed-utc")).toBeNull();
   });
 
   it("retains the reviewed Accountable UTC clock and explicit-zone textual dates", () => {
-    expect(parseTimestampLikeToUnixSeconds("2026.09.09 06:53:39 UTC")).toBe(Date.UTC(2026, 8, 9, 6, 53, 39) / 1000);
-    expect(parseTimestampLikeToUnixSeconds("Thu, 05 Mar 2026 12:00:00 GMT")).toBe(Date.UTC(2026, 2, 5, 12) / 1000);
-    expect(parseTimestampLikeToUnixSeconds("Feb 30, 2026 12:00:00 UTC")).toBeNull();
-    expect(parseTimestampLikeToUnixSeconds("Thu, 31 Apr 2026 12:00:00 GMT")).toBeNull();
-    expect(parseTimestampLikeToUnixSeconds("2026.02.30 06:53:39 UTC")).toBeNull();
+    expect(parseUnixSec("2026.09.09 06:53:39 UTC")).toBe(Date.UTC(2026, 8, 9, 6, 53, 39) / 1000);
+    expect(parseUnixSec("Thu, 05 Mar 2026 12:00:00 GMT")).toBe(Date.UTC(2026, 2, 5, 12) / 1000);
+    expect(parseUnixSec("Feb 30, 2026 12:00:00 UTC")).toBeNull();
+    expect(parseUnixSec("Thu, 31 Apr 2026 12:00:00 GMT")).toBeNull();
+    expect(parseUnixSec("2026.02.30 06:53:39 UTC")).toBeNull();
   });
 
   it("keeps epoch units and rejects missing, nonfinite and nonpositive clocks", () => {
-    expect(parseTimestampLikeToUnixSeconds(1_773_337_492_853)).toBe(1_773_337_492);
-    expect(parseTimestampLikeToUnixSeconds("1773337492")).toBe(1_773_337_492);
-    expect(parseTimestampLikeToUnixSeconds(1_773_337_492.9)).toBe(1_773_337_492);
-    expect(parseTimestampLikeToUnixSeconds("1990-01-01")).toBe(Date.UTC(1990, 0, 1) / 1000);
+    expect(parseUnixSec(1_773_337_492_853)).toBe(1_773_337_492);
+    expect(parseUnixSec("1773337492")).toBe(1_773_337_492);
+    expect(parseUnixSec(1_773_337_492.9)).toBe(1_773_337_492);
+    expect(parseUnixSec("1990-01-01")).toBe(Date.UTC(1990, 0, 1) / 1000);
     for (const value of [0, -1, "0", Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, undefined, "1970-01-01"]) {
-      expect(parseTimestampLikeToUnixSeconds(value)).toBeNull();
+      expect(parseUnixSec(value)).toBeNull();
     }
   });
 });

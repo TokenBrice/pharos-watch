@@ -10,8 +10,8 @@ import { RPC_PARITY_LATEST_MAX_NUMERIC_CALLS, RPC_PARITY_MAX_CALLS_PER_OPERATOR 
 import { buildRpcParityChainSummary, evaluateRpcParityGate, headLagThresholdBlocks, RPC_PARITY_GATE_MIN_RUNS } from "../report";
 import { applyRpcParityGateHistory, captureRpcParityGateRun, isRpcParityGateRun } from "../gate-history";
 import {
-  decodeRpcParityStoreRow,
-  encodeRpcParityStoreRow,
+  decodeRpcParityStoreRow as decodeRow,
+  encodeRpcParityStoreRow as encodeRow,
   mergeRpcParityRun,
   readRpcParityStore,
   recordRpcParityRun,
@@ -78,7 +78,7 @@ describe("rpc parity store merging", () => {
     const replaced = mergeRpcParityRun(row, fullParityRun(200, () => ({ dwellirHead: 201 })), { nowSec: 200 }).row;
     expect(replaced.runs.map((run) => run.atSec)).toEqual([100, 150, 200]);
     expect(replaced.latest.base).toMatchObject({ atSec: 200, dwellirHead: 201 });
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(replaced));
+    const decoded = decodeRow(encodeRow(replaced));
     expect(decoded?.latest.base).toMatchObject({ atSec: 200, dwellirHead: 201 });
   });
 
@@ -121,11 +121,11 @@ describe("rpc parity store merging", () => {
     expect(row?.chains).toHaveLength(RPC_PARITY_TARGETS.length);
     expect(row?.runs).toHaveLength(runCount);
     expect(row?.gateRuns).toHaveLength(runCount);
-    const encoded = encodeRpcParityStoreRow(row!);
+    const encoded = encodeRow(row!);
     expect(encoded.length).toBeLessThan(RPC_PARITY_MAX_ROW_BYTES);
     const envelope = JSON.parse(encoded) as { payload: string };
     expect(gunzipSync(Buffer.from(envelope.payload, "base64")).byteLength).toBeLessThan(RPC_PARITY_MAX_DECOMPRESSED_BYTES);
-    expect(decodeRpcParityStoreRow(encoded)?.runs).toHaveLength(runCount);
+    expect(decodeRow(encoded)?.runs).toHaveLength(runCount);
   });
 
 
@@ -167,7 +167,7 @@ describe("rpc parity store merging", () => {
     const grown = mergeRpcParityRun(prefix, fullParityRun(NOW_SEC + 3600), { nowSec: NOW_SEC + 3600 });
     expect(grown.reset).toBe(false);
     expect(grown.row.chains).toEqual(RPC_PARITY_TARGETS.map((target) => target.chainId));
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(grown.row));
+    const decoded = decodeRow(encodeRow(grown.row));
     const olderRun = decoded?.runs.find((run) => run.atSec === NOW_SEC);
     expect(olderRun?.samples.map((entry) => entry.chainId)).toEqual(prefix.chains);
   });
@@ -195,7 +195,7 @@ describe("rpc parity store wire form", () => {
       call: { to: RPC_PARITY_TARGETS.find((target) => target.chainId === "base")!.contract, data: "0x18160ddd" },
     } });
     const row = mergeRpcParityRun(null, { atSec: NOW_SEC, samples: [sample] }, { nowSec: NOW_SEC }).row;
-    const retained = decodeRpcParityStoreRow(encodeRpcParityStoreRow(row))?.runs[0].samples[0];
+    const retained = decodeRow(encodeRow(row))?.runs[0].samples[0];
     expect(retained?.sentinelFreshness?.verdict).toBe("fresh");
     expect(retained?.tokenFreshness).toMatchObject({ verdict: "indeterminate", reason: "bracket-ancestry-gap" });
     expect(retained?.latestFreshness?.verdict).toBe("indeterminate");
@@ -211,8 +211,8 @@ describe("rpc parity store wire form", () => {
         message: `HeaderNotFound https://secret.example/key api-key=secret ${"x".repeat(300)}`,
       }];
     }
-    const encoded = encodeRpcParityStoreRow(row);
-    const decoded = decodeRpcParityStoreRow(encoded)!;
+    const encoded = encodeRow(row);
+    const decoded = decodeRow(encoded)!;
     const failures = decoded.runs.flatMap((run) => run.samples.flatMap((sample) => sample.failures ?? []));
     expect(failures).toHaveLength(5);
     expect(failures[0].atSec).toBe(row.runs[3].atSec);
@@ -228,10 +228,10 @@ describe("rpc parity store wire form", () => {
       hosts: ["api-base-mainnet-archive.n.dwellir.com"], layouts: [[[112], []]],
       runs: [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100], null])}`]], latest: {},
     };
-    const sample = decodeRpcParityStoreRow(JSON.stringify(legacy))?.runs[0].samples[0];
+    const sample = decodeRow(JSON.stringify(legacy))?.runs[0].samples[0];
     expect(sample?.calls?.dwellir[0].step).toBe("legacy-latest");
-    const row = decodeRpcParityStoreRow(JSON.stringify(legacy))!;
-    expect(decodeRpcParityStoreRow(encodeRpcParityStoreRow(row))?.runs[0].samples[0].calls).toEqual(sample?.calls);
+    const row = decodeRow(JSON.stringify(legacy))!;
+    expect(decodeRow(encodeRow(row))?.runs[0].samples[0].calls).toEqual(sample?.calls);
   });
   it("round-trips every stored field", () => {
     const run = {
@@ -242,7 +242,7 @@ describe("rpc parity store wire form", () => {
       ],
     };
     const merged = mergeRpcParityRun(null, run, { nowSec: NOW_SEC });
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(merged.row));
+    const decoded = decodeRow(encodeRow(merged.row));
     expect(decoded).not.toBeNull();
     const samples = decoded?.runs[0].samples ?? [];
     expect(samples).toHaveLength(2);
@@ -301,7 +301,7 @@ describe("rpc parity store wire form", () => {
     };
     const merged = mergeRpcParityRun(null, run, { nowSec: NOW_SEC });
 
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(merged.row));
+    const decoded = decodeRow(encodeRow(merged.row));
     const samples = decoded?.runs[0].samples ?? [];
     expect(samples[0].failedSteps).toEqual({
       dwellir: stepFailures(),
@@ -333,7 +333,7 @@ describe("rpc parity store wire form", () => {
       runs: [[NOW_SEC, `0|63|${(380_000_000).toString(36)}|1|412|398|0|0|0`]],
       latest: { base: [NOW_SEC, 380_000_000, 380_000_002, 379_999_000] },
     });
-    const decoded = decodeRpcParityStoreRow(legacy);
+    const decoded = decodeRow(legacy);
     expect(decoded).not.toBeNull();
     const [sample] = decoded?.runs[0].samples ?? [];
     expect(sample).toMatchObject({
@@ -363,12 +363,12 @@ describe("rpc parity store wire form", () => {
   });
   it("reads v2 telemetry without fabricating discriminating freshness or skip reasons", () => {
     const legacy = JSON.stringify(legacyBaseWire(2, [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], [0, 0, 0, 0, 0]])}`]]));
-    const decoded = decodeRpcParityStoreRow(legacy);
+    const decoded = decodeRow(legacy);
     expect(decoded?.runs[0].samples[0].latestFreshness).toEqual({
       verdict: "fresh", reason: "matched-numeric-block", headBefore: 100, headAfter: 100, matchedBlock: 100,
     });
     expect(decoded?.runs[0].skipped).toBeUndefined();
-    const rewritten = decodeRpcParityStoreRow(encodeRpcParityStoreRow(decoded!));
+    const rewritten = decodeRow(encodeRow(decoded!));
     expect(rewritten?.runs[0].samples[0].latestFreshness?.discriminating).toBeUndefined();
     expect(rewritten?.runs[0].skipped).toBeUndefined();
   });
@@ -378,18 +378,18 @@ describe("rpc parity store wire form", () => {
     { code: 1, fields: [0, 0, 0, 0, 0, null, null, 1, false, null, null, 0], method: "state-bracket" },
   ])("preserves pre-ArbSys v3 method code $code", ({ fields, method }) => {
     const legacy = JSON.stringify(legacyBaseWire(3, [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], fields])}`]]));
-    expect(decodeRpcParityStoreRow(legacy)?.runs[0].samples[0].latestFreshness?.method).toBe(method);
+    expect(decodeRow(legacy)?.runs[0].samples[0].latestFreshness?.method).toBe(method);
   });
 
   it("reads v4 sentinel evidence without inventing a token check", () => {
     const legacy = JSON.stringify(legacyBaseWire(4, [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([
         0, [100, 100], [0, 5, 0, 0, null, null, null, 0, true, 0, 0, 3],
       ])}`]]));
-    const sample = decodeRpcParityStoreRow(legacy)?.runs[0].samples[0];
+    const sample = decodeRow(legacy)?.runs[0].samples[0];
     expect(sample?.latestFreshness).toMatchObject({ verdict: "fresh", method: "multicall3-block-number", servedBlock: 100 });
     expect(sample?.sentinelFreshness).toBeUndefined();
     expect(sample?.tokenFreshness).toBeUndefined();
-    const rewritten = decodeRpcParityStoreRow(encodeRpcParityStoreRow(decodeRpcParityStoreRow(legacy)!));
+    const rewritten = decodeRow(encodeRow(decodeRow(legacy)!));
     expect(rewritten?.runs[0].samples[0].tokenFreshness).toBeUndefined();
   });
 
@@ -399,10 +399,10 @@ describe("rpc parity store wire form", () => {
       ? [0, 0, 0, 3, 0, "0", values]
       : [0, 0, 0, 3, 0, "0", values, 1, false, null, null, 0];
     const wire = legacyBaseWire(version, [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], fields])}`]]);
-    expect(decodeRpcParityStoreRow(JSON.stringify(wire))).toBeNull();
+    expect(decodeRow(JSON.stringify(wire))).toBeNull();
     values.pop();
     wire.runs[0][1] = `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], fields])}`;
-    expect(decodeRpcParityStoreRow(JSON.stringify(wire))).not.toBeNull();
+    expect(decodeRow(JSON.stringify(wire))).not.toBeNull();
   });
 
   it("rejects nonregressing dual token evidence without its numeric endpoint", () => {
@@ -412,7 +412,7 @@ describe("rpc parity store wire form", () => {
       referenceEndBlock: undefined, matchedBlock: null, numericValues: [], discriminating: false,
     };
     const row = mergeRpcParityRun(null, { atSec: NOW_SEC, samples: [sample] }, { nowSec: NOW_SEC }).row;
-    expect(decodeRpcParityStoreRow(encodeRpcParityStoreRow(row))).toBeNull();
+    expect(decodeRow(encodeRow(row))).toBeNull();
   });
 
   it("retains both freshness checks, exact calls and values even before the newest run", () => {
@@ -428,7 +428,7 @@ describe("rpc parity store wire form", () => {
     expect(merged.reset).toBe(false);
     const row = merged.row;
     expect(row.runs.map((run) => run.atSec)).toEqual([NOW_SEC - 3600, NOW_SEC]);
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(row));
+    const decoded = decodeRow(encodeRow(row));
     const retained = decoded?.runs[0].samples[0];
     expect(retained?.sentinelFreshness).toEqual(sample.sentinelFreshness);
     expect(retained?.tokenFreshness).toEqual(sample.tokenFreshness);
@@ -443,7 +443,7 @@ describe("rpc parity store wire form", () => {
       latestValue: null, numericValues: [], discriminating: false,
     };
     const row = mergeRpcParityRun(null, { atSec: NOW_SEC, samples: [sample] }, { nowSec: NOW_SEC }).row;
-    const retained = decodeRpcParityStoreRow(encodeRpcParityStoreRow(row))?.runs[0].samples[0];
+    const retained = decodeRow(encodeRow(row))?.runs[0].samples[0];
     expect(retained?.tokenFreshness).toMatchObject({ verdict: "indeterminate", latestValue: null, numericValues: [] });
     expect(retained?.latestFreshness?.verdict).toBe("indeterminate");
   });
@@ -464,7 +464,7 @@ describe("rpc parity store wire form", () => {
       },
     });
     const row = mergeRpcParityRun(null, { atSec: NOW_SEC, samples: [sample] }, { nowSec: NOW_SEC }).row;
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(row))?.runs[0].samples[0];
+    const decoded = decodeRow(encodeRow(row))?.runs[0].samples[0];
     expect(decoded?.comparator).toEqual(stateRef);
     expect(decoded?.logsComparator).toEqual(logRef);
     expect(decoded?.calls).toEqual(sample.calls);
@@ -476,10 +476,10 @@ describe("rpc parity store wire form", () => {
       calls: { dwellir: [], comparator: [] },
     });
     const row = mergeRpcParityRun(null, { atSec: NOW_SEC, samples: [sample] }, { nowSec: NOW_SEC }).row;
-    const encoded = encodeRpcParityStoreRow(row);
-    expect(decodeRpcParityStoreRow(encoded)?.runs[0].samples[0].logsComparator).toBeNull();
+    const encoded = encodeRow(row);
+    expect(decodeRow(encoded)?.runs[0].samples[0].logsComparator).toBeNull();
     sample.logChecked = true;
-    expect(decodeRpcParityStoreRow(encodeRpcParityStoreRow({
+    expect(decodeRow(encodeRow({
       ...row, runs: [{ atSec: NOW_SEC, samples: [sample] }],
     }))).toBeNull();
   });
@@ -487,7 +487,7 @@ describe("rpc parity store wire form", () => {
   it("round-trips skip-only runs with their machine-readable reasons", () => {
     const skipped = [{ chainId: "base", reason: "deadline" as const }, { chainId: "astar", reason: "no-comparator" as const }];
     const row = mergeRpcParityRun(null, { atSec: NOW_SEC, samples: [], skipped }, { nowSec: NOW_SEC }).row;
-    expect(decodeRpcParityStoreRow(encodeRpcParityStoreRow(row))?.runs[0].skipped).toEqual(skipped);
+    expect(decodeRow(encodeRow(row))?.runs[0].skipped).toEqual(skipped);
   });
 
   it("uses the same encoder and decoder bound for a maximum fallback layout", () => {
@@ -498,9 +498,9 @@ describe("rpc parity store wire form", () => {
       comparator: [],
     };
     const row = mergeRpcParityRun(null, { atSec: NOW_SEC, samples: [paritySample("xdc", { calls })] }, { nowSec: NOW_SEC }).row;
-    expect(decodeRpcParityStoreRow(encodeRpcParityStoreRow(row))?.runs[0].samples[0].calls).toEqual(calls);
+    expect(decodeRow(encodeRow(row))?.runs[0].samples[0].calls).toEqual(calls);
     calls.dwellir.push({ step: "latest", phase: "warm", latencyMs: 1, errorClass: null });
-    expect(() => encodeRpcParityStoreRow(row)).toThrow("rpc-parity-call-bound:dwellir");
+    expect(() => encodeRow(row)).toThrow("rpc-parity-call-bound:dwellir");
   });
 
 
@@ -523,7 +523,7 @@ describe("rpc parity store wire form", () => {
       latestFreshness: freshness,
     });
     const row = mergeRpcParityRun(null, { atSec: NOW_SEC, samples: [sample] }, { nowSec: NOW_SEC }).row;
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(row));
+    const decoded = decodeRow(encodeRow(row));
     expect(decoded?.runs[0].samples[0].calls).toEqual(sample.calls);
     expect(decoded?.runs[0].samples[0].latestFreshness).toEqual(freshness);
     expect(decoded?.runs[0].samples[0].commonBlock).toBe(98);
@@ -541,7 +541,7 @@ describe("rpc parity store wire form", () => {
     row = mergeRpcParityRun(row, {
       atSec: NOW_SEC, samples: [paritySample("base", { commonBlock: 98, latestFreshness: freshness })],
     }, { nowSec: NOW_SEC }).row;
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(row));
+    const decoded = decodeRow(encodeRow(row));
     expect(decoded?.runs[0].samples[0].latestFreshness).toMatchObject({
       method, servedBlock: 97, lagBlocks: 3, discriminating: true, toleranceBlocks: 2,
     });
@@ -594,8 +594,8 @@ describe("rpc parity store wire form", () => {
       comparators: [], dwellirHosts: [], runs: runs.slice(0, -1), latest: {},
     }, runs[runs.length - 1], { nowSec: NOW_SEC }).row;
     expect(row.chains).toHaveLength(RPC_PARITY_TARGETS.length);
-    expect(encodeRpcParityStoreRow(row).length).toBeLessThan(RPC_PARITY_MAX_ROW_BYTES);
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(row));
+    expect(encodeRow(row).length).toBeLessThan(RPC_PARITY_MAX_ROW_BYTES);
+    const decoded = decodeRow(encodeRow(row));
     expect(decoded?.gateRuns).toHaveLength(runs.length);
     expect(decoded?.gateRuns?.[0][0]).toBe(runs[0].atSec);
     expect(row.runs.length).toBeGreaterThanOrEqual(RPC_PARITY_GATE_MIN_RUNS);
@@ -632,29 +632,29 @@ describe("rpc parity store wire form", () => {
       chains: RPC_PARITY_TARGETS.map((target) => target.chainId),
       comparators: [], dwellirHosts: [], latest: {}, runs,
     };
-    expect(() => encodeRpcParityStoreRow(unpruned)).toThrow("rpc-parity-raw-row-budget");
+    expect(() => encodeRow(unpruned)).toThrow("rpc-parity-raw-row-budget");
     const merged = mergeRpcParityRun({ ...unpruned, runs: runs.slice(0, -1) }, runs[runs.length - 1], { nowSec: NOW_SEC });
-    const encoded = encodeRpcParityStoreRow(merged.row);
+    const encoded = encodeRow(merged.row);
     const envelope = JSON.parse(encoded) as { payload: string };
     expect(gunzipSync(Buffer.from(envelope.payload, "base64")).byteLength).toBeLessThanOrEqual(RPC_PARITY_MAX_DECOMPRESSED_BYTES);
     expect(encoded.length).toBeLessThanOrEqual(RPC_PARITY_MAX_ROW_BYTES);
     expect(merged.droppedOldest).toBeGreaterThan(0);
     expect(merged.row.gateRuns).toHaveLength(runs.length);
-    expect(decodeRpcParityStoreRow(encoded)?.gateRuns).toHaveLength(runs.length);
+    expect(decodeRow(encoded)?.gateRuns).toHaveLength(runs.length);
     expect(merged.row.runs.length).toBeGreaterThanOrEqual(RPC_PARITY_GATE_MIN_RUNS);
-    expect(decodeRpcParityStoreRow(encoded)?.runs).toHaveLength(merged.row.runs.length);
+    expect(decodeRow(encoded)?.runs).toHaveLength(merged.row.runs.length);
     expect(merged.row.runs[0].atSec).toBe(runs[merged.droppedOldest].atSec);
-    expect(decodeRpcParityStoreRow(encoded)?.runs[merged.row.runs.length - 1]?.samples[0].tokenFreshness?.numericValues)
+    expect(decodeRow(encoded)?.runs[merged.row.runs.length - 1]?.samples[0].tokenFreshness?.numericValues)
       .toEqual(runs[runs.length - 1].samples[0].tokenFreshness?.numericValues);
   });
 
   it("rejects payloads it cannot trust", () => {
-    expect(decodeRpcParityStoreRow("not json")).toBeNull();
-    expect(decodeRpcParityStoreRow(JSON.stringify({ v: 2 }))).toBeNull();
+    expect(decodeRow("not json")).toBeNull();
+    expect(decodeRow(JSON.stringify({ v: 2 }))).toBeNull();
     const row = buildParityRow([NOW_SEC]);
-    const wire = storedWire(encodeRpcParityStoreRow(row)) as { runs: [number, string][] };
+    const wire = storedWire(encodeRow(row)) as { runs: [number, string][] };
     wire.runs[0][1] = "0|1|2";
-    expect(decodeRpcParityStoreRow(JSON.stringify(wire))).toBeNull();
+    expect(decodeRow(JSON.stringify(wire))).toBeNull();
   });
 });
 
@@ -745,7 +745,7 @@ describe("independently retained parity gate history", () => {
     expect(exact.row.runs).toHaveLength(2);
     const pruned = mergeRpcParityRun(first.row, fullParityRun(NOW_SEC), { nowSec: NOW_SEC, maxBytes: second.bytes - 1 });
     expect(pruned.row.runs).toHaveLength(1);
-    const decoded = decodeRpcParityStoreRow(encodeRpcParityStoreRow(pruned.row));
+    const decoded = decodeRow(encodeRow(pruned.row));
     expect(decoded?.gateRuns).toHaveLength(2);
     const summary = summaryFor(decoded!);
     expect(summary.windowStartSec).toBe(NOW_SEC);
@@ -805,13 +805,13 @@ describe("independently retained parity gate history", () => {
 
   it("reads v6 evidence without inventing discarded history and rejects damaged v7 counters", () => {
     const row = mergeRpcParityRun(null, fullParityRun(NOW_SEC), { nowSec: NOW_SEC }).row;
-    const envelope = JSON.parse(encodeRpcParityStoreRow(row));
+    const envelope = JSON.parse(encodeRow(row));
     const wire = JSON.parse(gunzipSync(Buffer.from(envelope.payload, "base64")).toString());
     const legacy = { ...wire, v: 6 };
     delete legacy.gateRuns;
-    expect(decodeRpcParityStoreRow(JSON.stringify(legacy))?.gateRuns).toEqual(row.gateRuns);
-    expect(decodeRpcParityStoreRow(JSON.stringify({ ...wire, gateRuns: undefined }))).toBeNull();
+    expect(decodeRow(JSON.stringify(legacy))?.gateRuns).toEqual(row.gateRuns);
+    expect(decodeRow(JSON.stringify({ ...wire, gateRuns: undefined }))).toBeNull();
     wire.gateRuns[0][1][0][5][0] = [1, 2, 0, 0];
-    expect(decodeRpcParityStoreRow(JSON.stringify(wire))).toBeNull();
+    expect(decodeRow(JSON.stringify(wire))).toBeNull();
   });
 });

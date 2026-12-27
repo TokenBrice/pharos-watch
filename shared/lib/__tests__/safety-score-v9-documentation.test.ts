@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import candidatePolicyAsset from "../../data/safety-score-v9/methodology-policy-candidate-v1.json";
 import {
-  classifyV9DocumentationGap,
+  classifyV9DocumentationGap as classifyGap,
   documentationGapIds,
   documentationOnlyLimitedPillars,
   resolveV9DocumentationControl,
@@ -171,7 +171,7 @@ describe("Safety Score v9 documentation classifier", () => {
   it("classifies a custody datum on a 0.5% non-binding control as no-scoring-path, never immaterial-deployment", () => {
     const custody = control({ controlKey: "bridge-meta:fixture", materialSupplyShare: 0.005 });
     const datum = gap({ gapId: "alpha:gap:control:bridge-meta:fixture:keyCustody", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:fixture", factorKey: "keyCustody" });
-    expect(classifyV9DocumentationGap(POLICY, asset({ controls: [custody], gaps: [datum] }), datum)?.reason).toBe("no-scoring-path");
+    expect(classifyGap(POLICY, asset({ controls: [custody], gaps: [datum] }), datum)?.reason).toBe("no-scoring-path");
   });
 
   it("keeps a null deployment share, a global claim and a reserve claim outside immaterial-deployment", () => {
@@ -181,7 +181,7 @@ describe("Safety Score v9 documentation classifier", () => {
       control({ controlKey: "bridge-meta:reserve", economicLossScope: "reserve-claim", materialSupplyShare: 0.005 }),
     ]) {
       const datum = gap({ gapId: `alpha:gap:control:${c.controlKey}:incidentState`, reasonCode: "unresolved-control-identity", componentKey: `control:${c.controlKey}`, factorKey: "incidentState" });
-      expect(classifyV9DocumentationGap(POLICY, asset({ controls: [c], gaps: [datum] }), datum)).toBeNull();
+      expect(classifyGap(POLICY, asset({ controls: [c], gaps: [datum] }), datum)).toBeNull();
     }
   });
 
@@ -191,12 +191,12 @@ describe("Safety Score v9 documentation classifier", () => {
     const insideGap = gap({ gapId: "alpha:gap:control:bridge-meta:inside:incidentState", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:inside", factorKey: "incidentState" });
     const atBarGap = gap({ gapId: "alpha:gap:control:bridge-meta:at-bar:incidentState", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:at-bar", factorKey: "incidentState" });
     const facts = asset({ controls: [inside, atBar], gaps: [insideGap, atBarGap] });
-    expect(classifyV9DocumentationGap(POLICY, facts, insideGap)).toEqual({
+    expect(classifyGap(POLICY, facts, insideGap)).toEqual({
       reason: "immaterial-deployment",
       threshold: { kind: "known-share-pct", value: 0.01, evidenceKind: "exact" },
       policyRef: "semantic.evidence.documentation.reasons.immaterial-deployment",
     });
-    expect(classifyV9DocumentationGap(POLICY, facts, atBarGap)).toBeNull();
+    expect(classifyGap(POLICY, facts, atBarGap)).toBeNull();
   });
 
   it("admits a reconciled upper bound below the bar and requires one at or above it", () => {
@@ -210,9 +210,9 @@ describe("Safety Score v9 documentation classifier", () => {
       ],
       selectedRouteSupplyShare: baseShare, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 1 - baseShare,
     });
-    expect(classifyV9DocumentationGap(POLICY, asset({ controls: [boundedControl], gaps: [datum], supply: partition(0.009) }), datum)?.threshold)
+    expect(classifyGap(POLICY, asset({ controls: [boundedControl], gaps: [datum], supply: partition(0.009) }), datum)?.threshold)
       .toEqual({ kind: "known-share-pct", value: 0.01, evidenceKind: "upper-bound" });
-    expect(classifyV9DocumentationGap(POLICY, asset({ controls: [boundedControl], gaps: [datum], supply: partition(0.01) }), datum)).toBeNull();
+    expect(classifyGap(POLICY, asset({ controls: [boundedControl], gaps: [datum], supply: partition(0.01) }), datum)).toBeNull();
   });
 
   it("classifies a non-binding access-only control but never a binding deployment control", () => {
@@ -221,8 +221,8 @@ describe("Safety Score v9 documentation classifier", () => {
     const accessGap = gap({ gapId: "alpha:gap:deployment-control:mint-meta:access", reasonCode: "scoped-control-question", path: { kind: "deployment-control", deploymentKey: "ethereum", controlKey: "mint-meta:access" } });
     const bindingGap = gap({ gapId: "alpha:gap:deployment-control:bridge-meta:dominant", reasonCode: "unresolved-control-identity", path: { kind: "deployment-control", deploymentKey: "ethereum", controlKey: "bridge-meta:dominant" } });
     const facts = asset({ controls: [accessOnly, binding], gaps: [accessGap, bindingGap] });
-    expect(classifyV9DocumentationGap(POLICY, facts, accessGap)?.reason).toBe("immaterial-deployment");
-    expect(classifyV9DocumentationGap(POLICY, facts, bindingGap)).toBeNull();
+    expect(classifyGap(POLICY, facts, accessGap)?.reason).toBe("immaterial-deployment");
+    expect(classifyGap(POLICY, facts, bindingGap)).toBeNull();
     expect(resolveV9DocumentationControl(facts, accessGap)?.controlKey).toBe("mint-meta:access");
   });
 
@@ -230,11 +230,11 @@ describe("Safety Score v9 documentation classifier", () => {
     const reconciliation = gap({ gapId: "alpha:gap:economic-control:mint::reconciliation", reasonCode: "missing-mint-authority", componentKey: "economic-control:mint", factorKey: "reconciliation" });
     const supervision = gap({ gapId: "alpha:gap:economic-control:mint::supervision", reasonCode: "missing-mint-authority", componentKey: "economic-control:mint", factorKey: "supervision" });
     const unknown = asset({ gaps: [reconciliation, supervision], economicControlReview: mintReview({ reconciliation: "unknown", supervision: "unknown" }) });
-    expect(classifyV9DocumentationGap(POLICY, unknown, reconciliation)?.reason).toBe("unknown-scores-as-no-credit");
-    expect(classifyV9DocumentationGap(POLICY, unknown, supervision)?.reason).toBe("unknown-scores-as-no-credit");
+    expect(classifyGap(POLICY, unknown, reconciliation)?.reason).toBe("unknown-scores-as-no-credit");
+    expect(classifyGap(POLICY, unknown, supervision)?.reason).toBe("unknown-scores-as-no-credit");
     const credited = asset({ gaps: [reconciliation, supervision], economicControlReview: mintReview({ reconciliation: "periodic", supervision: "attestation-only" }) });
-    expect(classifyV9DocumentationGap(POLICY, credited, reconciliation)).toBeNull();
-    expect(classifyV9DocumentationGap(POLICY, credited, supervision)).toBeNull();
+    expect(classifyGap(POLICY, credited, reconciliation)).toBeNull();
+    expect(classifyGap(POLICY, credited, supervision)).toBeNull();
   });
 
   it("classifies a diagnostic datum but vetoes the sole-pillar-gate archetype and pillar-treated rows", () => {
@@ -242,43 +242,43 @@ describe("Safety Score v9 documentation classifier", () => {
     const archetype = gap({ gapId: "alpha:gap:mechanism-risk-review", reasonCode: "missing-archetype", path: { kind: "methodology", componentKey: "mechanism-risk-review" }, causeProof: CAUSE_C });
     const pillarTreated = gap({ gapId: "alpha:gap:route:redemption:output", reasonCode: "missing-same-notional-route", path: { kind: "optional-exit", routeKey: "redemption" }, factorKey: "output" });
     const facts = asset({ gaps: [access, archetype, pillarTreated] });
-    expect(classifyV9DocumentationGap(POLICY, facts, access)?.reason).toBe("unscored-diagnostic");
-    expect(classifyV9DocumentationGap(POLICY, facts, archetype)).toBeNull();
-    expect(classifyV9DocumentationGap(POLICY, facts, pillarTreated)).toBeNull();
+    expect(classifyGap(POLICY, facts, access)?.reason).toBe("unscored-diagnostic");
+    expect(classifyGap(POLICY, facts, archetype)).toBeNull();
+    expect(classifyGap(POLICY, facts, pillarTreated)).toBeNull();
   });
 
   it("classifies the DEX coverage label only on a non-empty route inventory", () => {
     const coverage = gap({ gapId: "alpha:gap:exit-portfolio-coverage", reasonCode: "incomplete-dex-route-coverage", path: { kind: "local-component", componentKey: "exit-portfolio-coverage" }, observationState: "bounded-unknown" });
     expect(baseFacts.exitRoutes.length).toBeGreaterThan(0);
-    expect(classifyV9DocumentationGap(POLICY, asset({ gaps: [coverage], exitRoutes: baseFacts.exitRoutes }), coverage)?.reason).toBe("coverage-label");
-    expect(classifyV9DocumentationGap(POLICY, asset({ gaps: [coverage], exitRoutes: [] }), coverage)).toBeNull();
+    expect(classifyGap(POLICY, asset({ gaps: [coverage], exitRoutes: baseFacts.exitRoutes }), coverage)?.reason).toBe("coverage-label");
+    expect(classifyGap(POLICY, asset({ gaps: [coverage], exitRoutes: [] }), coverage)).toBeNull();
   });
 
   it("applies the reserve dust bar strictly and only to missing factors", () => {
     const dust = gap({ gapId: "alpha:gap:reserve:reserve:row:liquidity", reasonCode: "material-reserve-slice-unstructured", path: { kind: "collateral-exposure", exposureKey: "reserve:row" } });
-    expect(classifyV9DocumentationGap(POLICY, asset({ gaps: [dust], reserveExposures: reserveExposure(0.00009999) }), dust)).toMatchObject({
+    expect(classifyGap(POLICY, asset({ gaps: [dust], reserveExposures: reserveExposure(0.00009999) }), dust)).toMatchObject({
       reason: "reserve-dust", threshold: { kind: "reserve-book-share", value: 0.0001 },
     });
-    expect(classifyV9DocumentationGap(POLICY, asset({ gaps: [dust], reserveExposures: reserveExposure(0.0001) }), dust)).toBeNull();
-    expect(classifyV9DocumentationGap(POLICY, asset({ gaps: [dust], reserveExposures: [] }), dust)).toBeNull();
+    expect(classifyGap(POLICY, asset({ gaps: [dust], reserveExposures: reserveExposure(0.0001) }), dust)).toBeNull();
+    expect(classifyGap(POLICY, asset({ gaps: [dust], reserveExposures: [] }), dust)).toBeNull();
   });
 
   it("keeps stale/partial reserve dust and non-C/U causes outside the class", () => {
     const partial = gap({ gapId: "alpha:gap:reserve:reserve:row:liquidity", reasonCode: "material-reserve-slice-unstructured", path: { kind: "collateral-exposure", exposureKey: "reserve:row" }, observationState: "bounded-unknown" });
     const dust = gap({ gapId: "alpha:gap:reserve:reserve:row:maturity", reasonCode: "material-reserve-slice-unstructured", path: { kind: "collateral-exposure", exposureKey: "reserve:row" }, causeProof: { cause: "D", adverseFactId: "adverse:fixture", evidenceRefIds: ["evidence:doc"] } });
     const facts = asset({ gaps: [partial, dust], reserveExposures: reserveExposure(0.000001) });
-    expect(classifyV9DocumentationGap(POLICY, facts, partial)).toBeNull();
-    expect(classifyV9DocumentationGap(POLICY, facts, dust)).toBeNull();
+    expect(classifyGap(POLICY, facts, partial)).toBeNull();
+    expect(classifyGap(POLICY, facts, dust)).toBeNull();
   });
 
   it("classifies nothing when the policy block is absent", () => {
     const withoutBlock = policyWithoutDocumentationClass();
     const custody = gap({ gapId: "alpha:gap:control:bridge-meta:fixture:keyCustody", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:fixture", factorKey: "keyCustody" });
     const facts = asset({ controls: [control({ controlKey: "bridge-meta:fixture", materialSupplyShare: 0.5 })], gaps: [custody] });
-    expect(classifyV9DocumentationGap(withoutBlock, facts, custody)).toBeNull();
+    expect(classifyGap(withoutBlock, facts, custody)).toBeNull();
     expect(documentationGapIds(withoutBlock, facts).size).toBe(0);
     expect(documentationGapIds(POLICY, facts).get(custody.gapId)?.reason).toBe("no-scoring-path");
-    expect(classifyV9DocumentationGap(POLICY, facts, custody)).not.toBeNull();
+    expect(classifyGap(POLICY, facts, custody)).not.toBeNull();
   });
 });
 
@@ -356,12 +356,12 @@ describe("Safety Score v9 documentation pricing boundaries", () => {
         missingExposure("exposure:above", 0.0002, above.gapId),
       ],
     });
-    expect(classifyV9DocumentationGap(POLICY, facts, dust)).toEqual({
+    expect(classifyGap(POLICY, facts, dust)).toEqual({
       reason: "reserve-dust", policyRef: "semantic.evidence.documentation.reasons.reserve-dust",
       threshold: { kind: "reserve-book-share", value: 0.0001 },
     });
-    expect(classifyV9DocumentationGap(POLICY, facts, atBar)).toBeNull();
-    expect(classifyV9DocumentationGap(POLICY, facts, above)).toBeNull();
+    expect(classifyGap(POLICY, facts, atBar)).toBeNull();
+    expect(classifyGap(POLICY, facts, above)).toBeNull();
     expect([...documentationGapIds(POLICY, facts).keys()]).toEqual([dust.gapId]);
 
     const priced = evaluateV9ReserveExposures(backingAsset(facts.reserveExposures, facts.gaps), POLICY);
@@ -415,7 +415,7 @@ describe("Safety Score v9 documentation pricing boundaries", () => {
     }, POLICY);
     expect(provenEmpty).toMatchObject({ score: 0, aggregationDisposition: "included" });
     expect(undocumented.score).not.toBe(0);
-    expect(classifyV9DocumentationGap(POLICY, factsFor({ gaps: [g], exitRoutes: [] }), g)).toBeNull();
+    expect(classifyGap(POLICY, factsFor({ gaps: [g], exitRoutes: [] }), g)).toBeNull();
   });
 
   it("classifies a route-scoped diagnostic only on a route the evaluator admitted", () => {
@@ -425,9 +425,9 @@ describe("Safety Score v9 documentation pricing boundaries", () => {
     const admitted = admittedRouteKeys({ circulatingUsd: 5_000_000, portfolioStatus: "reviewed-complete", routes: [makeExitRoute()], gaps: [g] });
     expect(excluded.has(routeKey)).toBe(false);
     expect(admitted.has(routeKey)).toBe(true);
-    expect(classifyV9DocumentationGap(POLICY, factsFor({ gaps: [g], admittedExitRouteKeys: excluded }), g)).toBeNull();
-    expect(classifyV9DocumentationGap(POLICY, factsFor({ gaps: [g], admittedExitRouteKeys: admitted }), g)?.reason).toBe("unscored-diagnostic");
-    expect(classifyV9DocumentationGap(POLICY, factsFor({ gaps: [g] }), g)).toBeNull();
+    expect(classifyGap(POLICY, factsFor({ gaps: [g], admittedExitRouteKeys: excluded }), g)).toBeNull();
+    expect(classifyGap(POLICY, factsFor({ gaps: [g], admittedExitRouteKeys: admitted }), g)?.reason).toBe("unscored-diagnostic");
+    expect(classifyGap(POLICY, factsFor({ gaps: [g] }), g)).toBeNull();
   });
 });
 

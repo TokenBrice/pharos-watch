@@ -12,7 +12,7 @@ import {
   expandIds,
   fixedFee,
   NO_PUBLIC_NUMERIC_REDEMPTION_FEE,
-  resolveRedemptionCostBpsAtNotional,
+  resolveRedemptionCostBpsAtNotional as resolveCostBps,
   resolveDefaultHolderEligibility,
   resolveV9RedemptionRouteCostBpsAtNotional,
   sourceRef,
@@ -301,17 +301,17 @@ describe("redemption backstop config helpers", () => {
       feeBpsMax: 10,
       minFeeUsd: 1_000,
     };
-    expect(resolveRedemptionCostBpsAtNotional(reviewedSchedule, 100_000)).toBe(100);
-    expect(resolveRedemptionCostBpsAtNotional(reviewedSchedule, 1_000_000)).toBe(10);
-    expect(resolveRedemptionCostBpsAtNotional(reviewedSchedule, 25_000_000)).toBe(10);
-    expect(resolveRedemptionCostBpsAtNotional(fixedFee(35), 3_793_482.4984454736)).toBe(35);
+    expect(resolveCostBps(reviewedSchedule, 100_000)).toBe(100);
+    expect(resolveCostBps(reviewedSchedule, 1_000_000)).toBe(10);
+    expect(resolveCostBps(reviewedSchedule, 25_000_000)).toBe(10);
+    expect(resolveCostBps(fixedFee(35), 3_793_482.4984454736)).toBe(35);
 
     const fixedCosts = {
       kind: "fee-bps" as const,
       feeBps: 0,
       gasOrBridgeCostUsd: 50,
     };
-    expect(resolveRedemptionCostBpsAtNotional(fixedCosts, 100_000)).toBe(5);
+    expect(resolveCostBps(fixedCosts, 100_000)).toBe(5);
   });
 
   it("prefers current numeric telemetry while preserving separate reviewed minimum charges", () => {
@@ -321,26 +321,26 @@ describe("redemption backstop config helpers", () => {
       feeBpsMax: 75,
       minFeeUsd: 1_000,
     };
-    expect(resolveRedemptionCostBpsAtNotional(reviewedSchedule, 100_000, 5)).toBe(100);
-    expect(resolveRedemptionCostBpsAtNotional(reviewedSchedule, 1_000_000, 5)).toBe(10);
-    expect(resolveRedemptionCostBpsAtNotional(undisclosedReviewedFee(), 1_000_000)).toBeNull();
+    expect(resolveCostBps(reviewedSchedule, 100_000, 5)).toBe(100);
+    expect(resolveCostBps(reviewedSchedule, 1_000_000, 5)).toBe(10);
+    expect(resolveCostBps(undisclosedReviewedFee(), 1_000_000)).toBeNull();
   });
 
   it("requires a ceiling or exact quote instead of treating fee floors as complete costs", () => {
     const minimumBps = { ...documentedVariableFee("Minimum plus unbounded haircut", "documented-variable"), feeBpsMin: 25 };
     const minimumUsd = { ...documentedVariableFee("Minimum dollar charge", "documented-variable"), minFeeUsd: 100 };
-    expect(resolveRedemptionCostBpsAtNotional(minimumBps, 1_000_000)).toBeNull();
-    expect(resolveRedemptionCostBpsAtNotional(minimumUsd, 1_000_000)).toBeNull();
-    expect(resolveRedemptionCostBpsAtNotional({ ...minimumUsd, gasOrBridgeCostUsd: 10 }, 1_000_000)).toBeNull();
-    expect(resolveRedemptionCostBpsAtNotional({ ...minimumBps, feeBpsMax: 75, minFeeUsd: 1_000 }, 100_000)).toBe(100);
-    expect(resolveRedemptionCostBpsAtNotional(fixedFee(0), 1_000_000)).toBe(0);
-    expect(resolveRedemptionCostBpsAtNotional(minimumBps, 1_000_000, 40)).toBe(40);
-    expect(resolveRedemptionCostBpsAtNotional(minimumUsd, 1_000_000, 0)).toBe(1);
+    expect(resolveCostBps(minimumBps, 1_000_000)).toBeNull();
+    expect(resolveCostBps(minimumUsd, 1_000_000)).toBeNull();
+    expect(resolveCostBps({ ...minimumUsd, gasOrBridgeCostUsd: 10 }, 1_000_000)).toBeNull();
+    expect(resolveCostBps({ ...minimumBps, feeBpsMax: 75, minFeeUsd: 1_000 }, 100_000)).toBe(100);
+    expect(resolveCostBps(fixedFee(0), 1_000_000)).toBe(0);
+    expect(resolveCostBps(minimumBps, 1_000_000, 40)).toBe(40);
+    expect(resolveCostBps(minimumUsd, 1_000_000, 0)).toBe(1);
     for (const observed of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
-      expect(resolveRedemptionCostBpsAtNotional(minimumBps, 1_000_000, observed)).toBeNull();
+      expect(resolveCostBps(minimumBps, 1_000_000, observed)).toBeNull();
     }
     for (const notional of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(resolveRedemptionCostBpsAtNotional(fixedFee(0), notional, 0)).toBeNull();
+      expect(resolveCostBps(fixedFee(0), notional, 0)).toBeNull();
     }
   });
 
@@ -355,7 +355,7 @@ describe("redemption backstop config helpers", () => {
       v9RouteReviewTerms: { minRedeemUsd: 100_000, settlementModel: "days" },
     };
 
-    expect(resolveRedemptionCostBpsAtNotional(config.costModel, 100_000)).toBe(10);
+    expect(resolveCostBps(config.costModel, 100_000)).toBe(10);
     expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 100_000)).toBe(100);
     expect(config.settlementModel).toBe("same-day");
   });

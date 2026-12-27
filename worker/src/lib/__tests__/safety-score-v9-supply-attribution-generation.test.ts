@@ -9,11 +9,11 @@ import {
   SUPPLY_ATTRIBUTION_GENERATION_MAX_BYTES,
   SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS,
   createSupplyAttributionJournalV1,
-  type SupplyAttributionJournalV1Payload,
+  type SupplyAttributionJournalV1Payload as JournalPayload,
 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import {
   normalizeFixedInput,
-  type ReportCardsFixedInput,
+  type ReportCardsFixedInput as FixedInput,
 } from "../report-cards-fixed-input";
 import {
   SafetyScoreV9DeploymentSupplyCensusSchema,
@@ -76,16 +76,16 @@ function reparseWithId(base: SafetyScoreV9SupplyAttributionGeneration, patch: Re
 }
 
 function makeJournalPayload(
-  fixedInput: ReportCardsFixedInput,
+  fixedInput: FixedInput,
   completedAtSec: number,
   spec: {
     assetId: string;
     attemptId: string;
-    sourceId: SupplyAttributionJournalV1Payload["sourceId"];
-    sourceOriginClass: SupplyAttributionJournalV1Payload["sourceOriginClass"];
+    sourceId: JournalPayload["sourceId"];
+    sourceOriginClass: JournalPayload["sourceOriginClass"];
     attribution: { routeInventoryDigest: string; observedAtSec: number };
   },
-): SupplyAttributionJournalV1Payload {
+): JournalPayload {
   return {
     schemaVersion: 1,
     lane: "supply-attribution",
@@ -126,10 +126,10 @@ const SOURCE_AGGREGATE_USD = 2_480_000_000;
 const TARGET_AGGREGATE_USD = 3_000_000_000;
 
 function withClockAndAggregate(
-  input: ReportCardsFixedInput,
+  input: FixedInput,
   clockSec: number,
   aggregateSupplyUsd: number,
-): ReportCardsFixedInput {
+): FixedInput {
   const {
     baseInputGenerationId: _baseInputGenerationId,
     ...withoutBaseIdentity
@@ -162,7 +162,7 @@ function xautObservation(): XautLockMintObservation {
   return makeXautObservation({ clockSec: SOURCE_CLOCK_SEC });
 }
 
-function acceptedGenerationFixture(fixedInput: ReportCardsFixedInput) {
+function acceptedGenerationFixture(fixedInput: FixedInput) {
   const attribution = deriveXautRepresentationGroupSupplyAttribution({
     aggregateSupplyUsd: SOURCE_AGGREGATE_USD,
     registryFingerprint: fixedInput.registryFingerprint,
@@ -182,7 +182,7 @@ function acceptedGenerationFixture(fixedInput: ReportCardsFixedInput) {
 
 function createAcceptedGenerationFromFixture(
   fixture: ReturnType<typeof acceptedGenerationFixture>,
-  journalOverrides: Partial<SupplyAttributionJournalV1Payload> = {},
+  journalOverrides: Partial<JournalPayload> = {},
   extra: { attributionById?: Record<string, typeof fixture.attribution>; deploymentSupplyCensus?: unknown } = {},
 ) {
   const journal = createSupplyAttributionJournalV1({ ...fixture.journalPayload, ...journalOverrides });
@@ -288,9 +288,9 @@ function wmObservations(): ReviewedDeploymentSupplyObservation[] {
 
 /** Adds wM to the expected inventory by removing its upstream chain supply. */
 function withWmAggregate(
-  input: ReportCardsFixedInput,
+  input: FixedInput,
   wmAggregateSupplyUsd: number,
-): ReportCardsFixedInput {
+): FixedInput {
   const {
     baseInputGenerationId: _baseInputGenerationId,
     ...withoutBaseIdentity
@@ -321,7 +321,7 @@ function laggedXautObservation(lagSec: number): XautLockMintObservation {
 }
 
 function createCoTenantGeneration(
-  fixedInput: ReportCardsFixedInput,
+  fixedInput: FixedInput,
   xautObservationLagSec = XAUT_OBSERVATION_LAG_SEC,
 ) {
   const xautAttribution = deriveXautRepresentationGroupSupplyAttribution({
@@ -340,8 +340,8 @@ function createCoTenantGeneration(
   const completedAtSec = SOURCE_CLOCK_SEC + 10;
   const journalFor = (
     assetId: string,
-    sourceId: SupplyAttributionJournalV1Payload["sourceId"],
-    sourceOriginClass: SupplyAttributionJournalV1Payload["sourceOriginClass"],
+    sourceId: JournalPayload["sourceId"],
+    sourceOriginClass: JournalPayload["sourceOriginClass"],
     attribution: { routeInventoryDigest: string; observedAtSec: number },
   ) => createSupplyAttributionJournalV1(makeJournalPayload(fixedInput, completedAtSec, {
     assetId, attemptId: `supply-attribution:co-tenant-${assetId}`, sourceId, sourceOriginClass, attribution,
@@ -365,14 +365,14 @@ function createCoTenantGeneration(
 type FixtureCache = {
   acceptedFixture: ReturnType<typeof acceptedGenerationFixture>;
   acceptedGeneration: ReturnType<typeof createGen>;
-  target: ReportCardsFixedInput;
-  staleTarget: ReportCardsFixedInput;
+  target: FixedInput;
+  staleTarget: FixedInput;
   coTenantStaleGeneration: ReturnType<typeof createCoTenantGeneration>;
   coTenantGeneration: ReturnType<typeof createCoTenantGeneration>;
-  coTenantAtXautBoundary: ReportCardsFixedInput;
-  coTenantPastXautBoundary: ReportCardsFixedInput;
-  coTenantAtWmBoundary: ReportCardsFixedInput;
-  coTenantPastWmBoundary: ReportCardsFixedInput;
+  coTenantAtXautBoundary: FixedInput;
+  coTenantPastXautBoundary: FixedInput;
+  coTenantAtWmBoundary: FixedInput;
+  coTenantPastWmBoundary: FixedInput;
 };
 
 let fixtures: FixtureCache;
@@ -421,7 +421,7 @@ function buildFixtureCache(): FixtureCache {
     WM_FRESHNESS_OFFSET_SEC;
   const coTenantTarget = (
     clockSec: number,
-  ): ReportCardsFixedInput =>
+  ): FixedInput =>
     withWmAggregate(
       withClockAndAggregate(source, clockSec, TARGET_AGGREGATE_USD),
       WM_TARGET_AGGREGATE_USD,
@@ -1058,7 +1058,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
   });
 
   it("rejects journal provenance that is not bound to the accepted capture", () => {
-    const mismatches: Array<[string, Partial<SupplyAttributionJournalV1Payload>, RegExp]> = [
+    const mismatches: Array<[string, Partial<JournalPayload>, RegExp]> = [
       ["base input", { baseInputGenerationId: `report-cards-input:v1:${"f".repeat(64)}` }, /source identity mismatch/],
       ["source generation", { sourceGeneration: "report-cards:v8:other" }, /source identity mismatch/],
       ["registry", { registryFingerprint: "f".repeat(64) }, /source identity mismatch/],
