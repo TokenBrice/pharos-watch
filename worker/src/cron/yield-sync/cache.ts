@@ -61,7 +61,7 @@ export {
 
 // UUIDs are case-insensitive. Other provider keys keep their exact spelling.
 function canonicalDlPoolId(id: string): string {
-  return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id.toLowerCase() : id;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id.toLowerCase() : id;
 }
 
 function canonicalDlPoolRow<T extends { pool?: unknown }>(row: T): T {
