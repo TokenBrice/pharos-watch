@@ -121,7 +121,7 @@ function SheetsFormulaRow({ formula, datasetName }: { formula: string; datasetNa
         <CopyButton
           text={formula}
           ariaLabel={`Copy Google Sheets formula for ${datasetName}`}
-          className="size-11 shrink-0 text-[var(--code-surface-fg)]/80 hover:bg-[var(--code-surface-fg)]/10 hover:text-[var(--code-surface-fg)] sm:size-8"
+          className="scheme-dark size-11 shrink-0 text-[var(--code-surface-fg)]/80 hover:bg-[var(--code-surface-fg)]/10 hover:text-[var(--code-surface-fg)] sm:size-8"
         />
       </div>
     </div>

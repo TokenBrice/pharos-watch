@@ -433,8 +433,10 @@ function buildCoinSpecificVerdictSentence(coin: StablecoinMeta): string {
   } else {
     backingClause = `is classified as ${backingLabel} (${reserveEvidence})`;
   }
-  if (hasWeights && unresolved != null && unresolved > 0) {
-    backingClause += `, with underlying exposure ${unresolved === 100 ? "fully" : "partially"} unresolved`;
+  if (hasWeights && unresolved != null && unresolved >= 1) {
+    backingClause += unresolved === 100
+      ? ", with underlying exposure fully unresolved"
+      : `, with ${formatPercent(unresolved)} of underlying exposure unresolved`;
   }
 
   const redemptionConfig = getCurrentRedemptionConfig(coin.id);
