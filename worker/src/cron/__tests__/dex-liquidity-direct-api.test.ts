@@ -321,15 +321,18 @@ describe("direct API pool value", () => {
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:raydium-api'").get()).toEqual({ value: expect.stringContaining('"consecutiveFailures":0') });
     coins = { [home]: quote, [trx]: { price: 1, timestamp: now } };
     expect(await read()).toEqual({ failed: [], tvl: [73_732_020, 4_491], confirmed: [] });
-    coins = { "a:b": quote, "a:c": { ...quote, confidence: 0.1 }, bad: { ...quote, confidence: undefined } };
-    expect([...await load(trx, "a:b", "a:c", "bad")]).toEqual([[trx, null], ["a:b", quote.price], ["a:c", null]]);
-    // The first memo flush races the direct write and must preserve its newer m:a and disjoint m:b.
-    const memo = createIndependentTokenPriceMemo(), t1 = Math.floor(Date.now() / 1000);
+    const memo = createIndependentTokenPriceMemo();
     coins = { "m:a": quote };
-    const readMemo = (key: string) => loadIndependentTokenPrices(db, new Set([key]), undefined, undefined, memo);
+    const readMemo = (...keys: string[]) => loadIndependentTokenPrices(db, new Set(keys), undefined, undefined, memo, "direct");
     vi.spyOn(db, "prepare").mockImplementationOnce(() => { throw Error("D1 offline"); });
     await expect(readMemo("m:a")).rejects.toThrow("D1 offline");
     expect((await readMemo("m:a")).get("m:a")).toBe(quote.price);
+    coins = {};
+    expect([...await readMemo("m:a", trx)]).toEqual([["m:a", quote.price], [trx, null]]);
+    expect(String(mockFetch.mock.calls.at(-1)?.[0]).split("/").pop()).toBe(trx);
+    coins = { "a:b": quote, "a:c": { ...quote, confidence: 0.1 }, bad: { ...quote, confidence: undefined } };
+    expect([...await load(trx, "a:b", "a:c", "bad")]).toEqual([[trx, null], ["a:b", quote.price], ["a:c", null]]);
+    // A racing write has newer m:a and disjoint m:b.
     vi.setSystemTime(Date.now() + 60_000);
     const t2 = Math.floor(Date.now() / 1000);
     quote.timestamp = t2 - 1;
@@ -339,7 +342,7 @@ describe("direct API pool value", () => {
     await readMemo("m:c");
     await flushIndependentTokenPriceMemo(db, memo);
     const cached = JSON.parse((sqlite.prepare("SELECT value FROM cache WHERE key = 'dex-independent-token-prices:v2'").get() as { value: string }).value);
-    expect([cached["m:a"], cached["m:b"], cached["m:c"], t1 < t2]).toEqual([[0.5, t2 - 1], [0.8, t2 - 1], [0.9, t2 - 1], true]);
+    expect([cached["m:a"], cached["m:b"], cached["m:c"], now < t2]).toEqual([[0.5, t2 - 1], [0.8, t2 - 1], [0.9, t2 - 1], true]);
   });
 });
 

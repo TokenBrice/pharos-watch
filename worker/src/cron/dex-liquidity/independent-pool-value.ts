@@ -96,6 +96,7 @@ export function capPoolValueUsd(
 async function fetchIndependentTokenPrices(
   requested: string[],
   lastGood: PriceEntries,
+  memo: IndependentTokenPriceMemo,
   signal?: AbortSignal,
   deadlineMs?: number,
 ): Promise<{ prices: PriceEntries; rejected: Set<string> }> {
@@ -112,7 +113,9 @@ async function fetchIndependentTokenPrices(
     throwIfAborted(signal);
     if (!result?.success || !result.response.ok) break;
     const now = Math.floor(Date.now() / 1000);
-    if (!Object.keys(result.body.coins).length && batch.some((key) => lastGood.get(key)?.[0] != null)) continue;
+    // Earlier batches can account for every priced key shared with this provider.
+    memo.sawNonEmptyResponse ||= Object.keys(result.body.coins).length > 0;
+    if (!memo.sawNonEmptyResponse && batch.some((key) => lastGood.get(key)?.[0] != null)) continue;
     for (const key of batch) {
       if (!Object.hasOwn(result.body.coins, key)) {
         const prior = lastGood.get(key);
@@ -142,12 +145,13 @@ interface PriceSnapshot {
 
 export interface IndependentTokenPriceMemo {
   snapshot?: Promise<PriceSnapshot>;
+  sawNonEmptyResponse: boolean;
   updatedKeys: Set<string>;
   readKeys: Set<string>;
 }
 
 export function createIndependentTokenPriceMemo(): IndependentTokenPriceMemo {
-  return { updatedKeys: new Set(), readKeys: new Set() };
+  return { sawNonEmptyResponse: false, updatedKeys: new Set(), readKeys: new Set() };
 }
 
 async function readPrices(db: D1Database, signal?: AbortSignal): Promise<PriceSnapshot> {
@@ -216,7 +220,7 @@ export async function loadIndependentTokenPrices(
     throw error;
   }));
   const missing = [...keys].filter((key) => !run.readKeys.has(key));
-  const { prices: current, rejected } = await fetchIndependentTokenPrices(missing, entries, signal, deadlineMs);
+  const { prices: current, rejected } = await fetchIndependentTokenPrices(missing, entries, run, signal, deadlineMs);
   for (const [key, entry] of current) {
     if (mergePrice(entries, key, entry)) run.updatedKeys.add(key);
   }
