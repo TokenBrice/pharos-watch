@@ -153,14 +153,15 @@ export async function runCoingeckoLowVolumePass(
       );
       continue;
     }
-    if (quote.observedAt != null && (
+    if (
+      quote.observedAt == null ||
       quote.observedAt <= 0 ||
       !isFreshFallbackObservedAt(
         quote.observedAt,
         getPricingSourceRegistryEntry(COINGECKO_LOW_VOLUME_SOURCE)!.maxTrustedAgeSec!,
         applyNowSec,
       )
-    )) continue;
+    ) continue;
 
     applyResolvedPrice(
       assets[index],

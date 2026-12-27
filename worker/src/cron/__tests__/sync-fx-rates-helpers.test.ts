@@ -51,179 +51,70 @@ function expectSilverAccepted(state: FxSyncRunState, price: number) {
 }
 
 describe("FxSyncRunState realtime overlays", () => {
-  it("leaves an unanchored realtime rate provisional when there is no current or previous reference", () => {
-    const state = createState();
-
-    const applied = state.applyRealtimeOverlayRates({ observedAt: syncStartSec - 600, rates: new Map([["peggedMYR", 0.222222]]) });
-
-    expect(applied).toBe(0);
-    expect(state.usableRates.peggedMYR).toBeUndefined();
-    expect(state.buildResultMetadata([])).toMatchObject({
-      missing: ["peggedMYR"],
-      provisionalRealtimeOverlayPegs: ["peggedMYR"],
-    });
-  });
-
-  it("applies a realtime overlay when the current run already has a reference", () => {
-    const state = createState();
-    state.usableRates.peggedMYR = 0.222222;
-    state.markLive("peggedMYR", syncStartSec - 1200, "calendar-daily", "2025-06-15");
-
-    const applied = state.applyRealtimeOverlayRates({ observedAt: syncStartSec - 600, rates: new Map([["peggedMYR", 0.223333]]) });
-
-    expect(applied).toBe(1);
-    expect(state.usableRates.peggedMYR).toBe(0.223333);
-    expect(state.buildResultMetadata([]).provisionalRealtimeOverlayPegs).toBeUndefined();
-  });
-
-  it("applies a realtime overlay when previous history can corroborate the peg", () => {
-    const state = createState({ peggedMYR: 0.222222 });
-
-    const applied = state.applyRealtimeOverlayRates({ observedAt: syncStartSec - 600, rates: new Map([["peggedMYR", 0.223333]]) });
-
-    expect(applied).toBe(1);
-    expect(state.usableRates.peggedMYR).toBe(0.223333);
-    expect(state.buildResultMetadata([]).provisionalRealtimeOverlayPegs).toBeUndefined();
-  });
-
-  it("records the OXR snapshot time, not the run clock, as overlay provenance", () => {
-    const state = createState({ peggedMYR: 0.222222 });
+  it("handles provisional, anchored, corroborated, and OXR-clocked overlays", () => {
+    const s0 = createState();
+    expect(s0.applyRealtimeOverlayRates({ observedAt: syncStartSec - 600, rates: new Map([["peggedMYR", 0.222222]]) })).toBe(0);
+    expect(s0.usableRates.peggedMYR).toBeUndefined();
+    expect(s0.buildResultMetadata([])).toMatchObject({ missing: ["peggedMYR"], provisionalRealtimeOverlayPegs: ["peggedMYR"] });
+    const s1 = createState();
+    s1.usableRates.peggedMYR = 0.222222;
+    s1.markLive("peggedMYR", syncStartSec - 1200, "calendar-daily", "2025-06-15");
+    expect(s1.applyRealtimeOverlayRates({ observedAt: syncStartSec - 600, rates: new Map([["peggedMYR", 0.223333]]) })).toBe(1);
+    expect([s1.usableRates.peggedMYR, s1.buildResultMetadata([]).provisionalRealtimeOverlayPegs]).toEqual([0.223333, undefined]);
+    const s2 = createState({ peggedMYR: 0.222222 });
     const observedAt = syncStartSec - 40 * 60;
-
-    state.applyRealtimeOverlayRates({ observedAt, rates: new Map([["peggedMYR", 0.223333]]) });
-
-    expect(state.sourceUpdatedAtByPeg.peggedMYR).toBe(observedAt);
-    expect(state.sourceModeByPeg.peggedMYR).toBe("live");
+    expect(s2.applyRealtimeOverlayRates({ observedAt, rates: new Map([["peggedMYR", 0.223333]]) })).toBe(1);
+    expect([s2.usableRates.peggedMYR, s2.sourceUpdatedAtByPeg.peggedMYR, s2.sourceModeByPeg.peggedMYR, s2.buildResultMetadata([]).provisionalRealtimeOverlayPegs])
+      .toEqual([0.223333, observedAt, "live", undefined]);
   });
 
-  it("does not let an older OXR overlay suppress a genuinely fresher Chainlink quote", () => {
-    const state = createState();
-    const ecbUpdatedAt = syncStartSec - 20 * 3600;
-    state.usableRates.peggedEUR = 1.08;
-    state.markLive("peggedEUR", ecbUpdatedAt, "business-daily", "2025-06-14");
-    const oxrObservedAt = syncStartSec - 50 * 60;
-    state.applyRealtimeOverlayRates({ observedAt: oxrObservedAt, rates: new Map([["peggedEUR", 1.081]]) });
-    expect(state.sourceUpdatedAtByPeg.peggedEUR).toBe(oxrObservedAt);
-
-    const chainlinkUpdatedAt = syncStartSec - 10 * 60;
-    const accepted = state.applyChainlinkQuotes(new Map([
-      ["peggedEUR", { pegKey: "peggedEUR", price: 1.0812, updatedAt: chainlinkUpdatedAt, chainId: "base", proxyAddress: "0xfeed" }],
-    ]));
-
-    expect(accepted).toBe(1);
-    expect(state.usableRates.peggedEUR).toBe(1.0812);
-    expect(state.sourceUpdatedAtByPeg.peggedEUR).toBe(chainlinkUpdatedAt);
-  });
-
-  it("still skips a Chainlink quote older than the OXR observation", () => {
-    const state = createState();
-    state.usableRates.peggedEUR = 1.08;
-    state.markLive("peggedEUR", syncStartSec - 20 * 3600, "business-daily", "2025-06-14");
-    const oxrObservedAt = syncStartSec - 10 * 60;
-    state.applyRealtimeOverlayRates({ observedAt: oxrObservedAt, rates: new Map([["peggedEUR", 1.081]]) });
-
-    const accepted = state.applyChainlinkQuotes(new Map([
-      ["peggedEUR", { pegKey: "peggedEUR", price: 1.0812, updatedAt: syncStartSec - 50 * 60, chainId: "base", proxyAddress: "0xfeed" }],
-    ]));
-
-    expect(accepted).toBe(0);
-    expect(state.usableRates.peggedEUR).toBe(1.081);
-    expect(state.sourceUpdatedAtByPeg.peggedEUR).toBe(oxrObservedAt);
+  it("orders OXR overlays against fresher or older Chainlink quotes", () => {
+    const mk = (oxrAge: number) => {
+      const s = createState();
+      s.usableRates.peggedEUR = 1.08;
+      s.markLive("peggedEUR", syncStartSec - 20 * 3600, "business-daily", "2025-06-14");
+      s.applyRealtimeOverlayRates({ observedAt: syncStartSec - oxrAge, rates: new Map([["peggedEUR", 1.081]]) });
+      return s;
+    };
+    const s1 = mk(50 * 60), cl1 = syncStartSec - 10 * 60;
+    expect(s1.applyChainlinkQuotes(chainlinkRound("peggedEUR", 1.0812, cl1, "base"))).toBe(1);
+    expect([s1.usableRates.peggedEUR, s1.sourceUpdatedAtByPeg.peggedEUR]).toEqual([1.0812, cl1]);
+    const s2 = mk(10 * 60);
+    expect(s2.applyChainlinkQuotes(chainlinkRound("peggedEUR", 1.0812, syncStartSec - 50 * 60, "base"))).toBe(0);
+    expect([s2.usableRates.peggedEUR, s2.sourceUpdatedAtByPeg.peggedEUR]).toEqual([1.081, syncStartSec - 10 * 60]);
   });
 });
 
 describe("FxSyncRunState metal references", () => {
   const createMetalState = (prevState: FxRateState | null) => new FxSyncRunState({
-    prevState,
-    syncStartSec,
-    expectedPegKeys: ["peggedSILVER"],
-    initialSources: {},
+    prevState, syncStartSec, expectedPegKeys: ["peggedSILVER"], initialSources: {},
     validateRate: (pegKey, rate, prevRate) => isValidFxRate(pegKey, rate, prevRate, "[sync-fx-rates:test]"),
   });
-
-  const applyCachedSilver = (state: FxSyncRunState, rate = 40.448374) => {
-    state.applyResolvedMetals({
-      resolvedByPeg: { peggedSILVER: { rate, source: "cached", updatedAt: null } },
-      sources: { "gold-api.com": "error", "commodity-peer-median": "unavailable" },
-    });
-  };
-
-  it("keeps a cached metal fallback's original observation clock", () => {
-    const observedAt = syncStartSec - 26 * 3600;
-    const prevState = buildPrevState({ peggedSILVER: 40.448374 });
-    prevState.sourceUpdatedAtByPeg.peggedSILVER = observedAt;
-    const state = createMetalState(prevState);
-
-    applyCachedSilver(state);
-
-    expect(state.usableRates.peggedSILVER).toBe(40.448374);
-    expect(state.sourceUpdatedAtByPeg.peggedSILVER).toBe(observedAt);
-    expect(state.sourceModeByPeg.peggedSILVER).toBe("live");
-    expect(getFxSourceStatus(observedAt, "live", syncStartSec, { pegKey: "peggedSILVER", cadence: "intraday" }))
-      .toBe("stale");
+  const applyCachedSilver = (state: FxSyncRunState, rate = 40.448374) => state.applyResolvedMetals({
+    resolvedByPeg: { peggedSILVER: { rate, source: "cached", updatedAt: null } },
+    sources: { "gold-api.com": "error", "commodity-peer-median": "unavailable" },
   });
 
-  it("lets a fresh Chainlink metal round replace a stale spot reference within the delta bound", () => {
-    const observedAt = syncStartSec - 26 * 3600;
-    const prevState = buildPrevState({ peggedSILVER: 40.448374 });
-    prevState.sourceUpdatedAtByPeg.peggedSILVER = observedAt;
-    const state = createMetalState(prevState);
-    applyCachedSilver(state);
-
-    expectSilverAccepted(state, 45);
-  });
-
-  it("keeps a stale incumbent when a fresh Chainlink round jumps it by more than 20% without corroboration", () => {
-    const observedAt = syncStartSec - 26 * 3600;
-    const prevState = buildPrevState({ peggedSILVER: 40.448374 });
-    prevState.sourceUpdatedAtByPeg.peggedSILVER = observedAt;
-    const state = createMetalState(prevState);
-    applyCachedSilver(state);
-
-    const accepted = state.applyChainlinkQuotes(new Map([
-      ["peggedSILVER", { pegKey: "peggedSILVER", price: 50.378, updatedAt: syncStartSec - 600, chainId: "ethereum", proxyAddress: "0xfeed" }],
-    ]));
-
-    expect(accepted).toBe(0);
-    expect(state.usableRates.peggedSILVER).toBe(40.448374);
-    expect(state.sourceUpdatedAtByPeg.peggedSILVER).toBe(observedAt);
-  });
-
-  it("never moves a metal clock backwards to an older Chainlink round", () => {
-    const observedAt = syncStartSec - 7 * 3600;
-    const prevState = buildPrevState({ peggedSILVER: 50 });
-    prevState.sourceUpdatedAtByPeg.peggedSILVER = observedAt;
-    const state = createMetalState(prevState);
-    applyCachedSilver(state, 50);
-
-    const accepted = state.applyChainlinkQuotes(new Map([
-      ["peggedSILVER", { pegKey: "peggedSILVER", price: 49, updatedAt: syncStartSec - 11 * 3600, chainId: "ethereum", proxyAddress: "0xfeed" }],
-    ]));
-
-    expect(accepted).toBe(0);
-    expect(state.usableRates.peggedSILVER).toBe(50);
-    expect(state.sourceUpdatedAtByPeg.peggedSILVER).toBe(observedAt);
-  });
-
-  it("lets an unknown-clock incumbent accept a fresh Chainlink round within the delta bound", () => {
-    const prevState = buildPrevState({ peggedSILVER: 50 });
-    prevState.sourceUpdatedAtByPeg.peggedSILVER = null;
-    const state = createMetalState(prevState);
-    applyCachedSilver(state, 50);
-
-    expectSilverAccepted(state, 53);
-  });
-
-  it("still rejects a Chainlink metal round that diverges from a fresh spot", () => {
-    const state = createMetalState(buildPrevState({ peggedSILVER: 40.448374 }));
-    applyCachedSilver(state);
-
-    const accepted = state.applyChainlinkQuotes(new Map([
-      ["peggedSILVER", { pegKey: "peggedSILVER", price: 50.378, updatedAt: syncStartSec - 600, chainId: "ethereum", proxyAddress: "0xfeed" }],
-    ]));
-
-    expect(accepted).toBe(0);
-    expect(state.usableRates.peggedSILVER).toBe(40.448374);
+  it("handles cached metal clocks, stale/unknown incumbents, backward clocks, and divergence bounds", () => {
+    const staleAt = syncStartSec - 26 * 3600;
+    const prev = buildPrevState({ peggedSILVER: 40.448374 });
+    prev.sourceUpdatedAtByPeg.peggedSILVER = staleAt;
+    const s1 = createMetalState(prev); applyCachedSilver(s1);
+    expect([s1.usableRates.peggedSILVER, s1.sourceUpdatedAtByPeg.peggedSILVER, s1.sourceModeByPeg.peggedSILVER,
+      getFxSourceStatus(staleAt, "live", syncStartSec, { pegKey: "peggedSILVER", cadence: "intraday" })])
+      .toEqual([40.448374, staleAt, "live", "stale"]);
+    expect(s1.applyChainlinkQuotes(chainlinkRound("peggedSILVER", 50.378, syncStartSec - 600, "ethereum"))).toBe(0);
+    expect([s1.usableRates.peggedSILVER, s1.sourceUpdatedAtByPeg.peggedSILVER]).toEqual([40.448374, staleAt]);
+    expectSilverAccepted(s1, 45);
+    const p2 = buildPrevState({ peggedSILVER: 50 }); p2.sourceUpdatedAtByPeg.peggedSILVER = syncStartSec - 7 * 3600;
+    const s2 = createMetalState(p2); applyCachedSilver(s2, 50);
+    expect(s2.applyChainlinkQuotes(chainlinkRound("peggedSILVER", 49, syncStartSec - 11 * 3600, "ethereum"))).toBe(0);
+    expect([s2.usableRates.peggedSILVER, s2.sourceUpdatedAtByPeg.peggedSILVER]).toEqual([50, syncStartSec - 7 * 3600]);
+    const p3 = buildPrevState({ peggedSILVER: 50 }); p3.sourceUpdatedAtByPeg.peggedSILVER = null;
+    const s3 = createMetalState(p3); applyCachedSilver(s3, 50); expectSilverAccepted(s3, 53);
+    const s4 = createMetalState(buildPrevState({ peggedSILVER: 40.448374 })); applyCachedSilver(s4);
+    expect(s4.applyChainlinkQuotes(chainlinkRound("peggedSILVER", 50.378, syncStartSec - 600, "ethereum"))).toBe(0);
+    expect(s4.usableRates.peggedSILVER).toBe(40.448374);
   });
 });
 
@@ -626,7 +517,7 @@ describe("FX references across publications", () => {
 
   it.each([
     ["2026-11-09T16:00:00Z", 600, null, "reference-not-repriced"],
-    ["2026-11-13T20:00:00Z", 0, 1 / 770, "reference-before-reopen"],
+    ["2026-11-13T20:00:00Z", 0, 1 / 770, "reference-not-repriced"],
   ] as const)("uses the first sample and budgets the prior close from %s", (priorClock, delay, preCloseUsdPerUnit, firstReason) => {
     const previous = publicationAt(priorClock);
     secondaryArs(previous, priorClock.slice(0, 10), 780);
@@ -649,5 +540,57 @@ describe("FX references across publications", () => {
       sessionOpenedAtSec: openingSec, firstInSessionObservedAtSec: openingSec + delay, preCloseUsdPerUnit,
     });
     expect(admit(last).status).toBe("admitted");
+  });
+
+  it("guards contested FX resolution against older Chainlink rounds, resolves via newer daily fixings, and expires after 72h", () => {
+    const fri = publicationAt("2026-11-13T21:00:00Z");
+    fri.applyFrankfurterRates({ EUR: 0.92, BRL: 5.5 }, "2026-11-13", { EUR: "peggedEUR", BRL: "peggedREAL" });
+    overlay(fri, "peggedEUR", fri.syncStartSec, 1 / 0.91);
+    const sat = publicationAt("2026-11-14T12:00:00Z", published(fri));
+    sat.applyFrankfurterRates({ EUR: 0.92, BRL: 5.5 }, "2026-11-13", { EUR: "peggedEUR", BRL: "peggedREAL" });
+    expect(published(sat).observations?.peggedEUR).toMatchObject({ source: "openExchangeRates", observedAtSec: unix("2026-11-13T21:00:00Z") });
+    const wed = publicationAt("2026-11-18T16:00:00Z");
+    wed.applyFrankfurterRates({ TRY: 35, BRL: 5.5 }, "2026-11-18", tryBrlMappings);
+    expect(wed.applyRealtimeOverlayRates({ observedAt: wed.syncStartSec, rates: new Map([["peggedTRY", 1 / 40]]) })).toBe(0);
+    const contested = published(wed);
+    expect([contested.contestedByPeg?.peggedTRY?.source, contested.selectedReferenceEvidence?.peggedTRY]).toEqual(["openExchangeRates", undefined]);
+    // Older 13:00 Chainlink round must never clear 13:10 ECB / 16:00 OXR contest; stale >6h candidate must also reject.
+    const olderCl = publicationAt("2026-11-18T16:30:00Z", contested);
+    expect(olderCl.applyChainlinkQuotes(chainlinkRound("peggedTRY", 1 / 40, unix("2026-11-18T13:00:00Z"), "polygon"))).toBe(0);
+    const stillContested = published(olderCl);
+    expect([stillContested.contestedByPeg?.peggedTRY?.source, stillContested.selectedReferenceEvidence?.peggedTRY, stillContested.rates.peggedTRY])
+      .toEqual(["openExchangeRates", undefined, 1 / 35]);
+    const staleCand = publicationAt("2026-11-18T22:30:00Z", contested);
+    expect(staleCand.applyChainlinkQuotes(chainlinkRound("peggedTRY", 1 / 40, unix("2026-11-18T22:20:00Z"), "polygon"))).toBe(0);
+    expect(published(staleCand).contestedByPeg?.peggedTRY?.source).toBe("openExchangeRates");
+    // Fresh Chainlink round strictly newer than 13:10 ECB confirms candidate after publication order check.
+    const ok = publicationAt("2026-11-18T16:30:00Z", contested);
+    expect(ok.applyChainlinkQuotes(chainlinkRound("peggedTRY", 1 / 40, ok.syncStartSec, "polygon"))).toBe(1);
+    const res = published(ok);
+    expect([res.contestedByPeg, res.observations?.peggedTRY?.source, res.observations?.peggedTRY?.usdPerUnit]).toEqual([undefined, "chainlink", 0.025]);
+    for (const [tryRate, oxrRate] of [[40, null], [40, 1 / 40], [40, 1 / 38.8], [35, null]] as const) {
+      const nextDay = publicationAt("2026-11-19T16:00:00Z", contested);
+      nextDay.applyFrankfurterRates({ TRY: tryRate, BRL: 5.5 }, "2026-11-19", tryBrlMappings);
+      if (oxrRate != null) expect(nextDay.applyRealtimeOverlayRates({ observedAt: nextDay.syncStartSec, rates: new Map([["peggedTRY", oxrRate]]) })).toBe(1);
+      const settled = published(nextDay);
+      expect([settled.contestedByPeg, settled.selectedReferenceEvidence?.peggedTRY?.source, settled.rates.peggedTRY])
+        .toEqual([undefined, oxrRate != null ? "openExchangeRates" : "frankfurter", oxrRate ?? 1 / tryRate]);
+    }
+    // Just-over-5% contest (35 -> 37) must clear when OXR reverts into overlap zone (36, within 5% of both).
+    const small = publicationAt("2026-11-18T16:00:00Z");
+    small.applyFrankfurterRates({ TRY: 35, BRL: 5.5 }, "2026-11-18", tryBrlMappings);
+    expect(small.applyRealtimeOverlayRates({ observedAt: small.syncStartSec, rates: new Map([["peggedTRY", 1 / 37]]) })).toBe(0);
+    const rev = publicationAt("2026-11-18T17:00:00Z", published(small));
+    expect(rev.applyRealtimeOverlayRates({ observedAt: rev.syncStartSec, rates: new Map([["peggedTRY", 1 / 36]]) })).toBe(1);
+    expect([published(rev).contestedByPeg, published(rev).selectedReferenceEvidence?.peggedTRY?.source]).toEqual([undefined, "openExchangeRates"]);
+    const eraRun = publicationAt("2026-11-19T08:00:00Z", contested);
+    expect(eraRun.hasRegimeCandidates()).toBe(true);
+    eraRun.confirmRegimeChanges({ time_last_update_unix: unix("2026-11-19T00:00:00Z"), rates: { TRY: 40 } }, [["TRY", "peggedTRY"]]);
+    expect([published(eraRun).contestedByPeg, published(eraRun).observations?.peggedTRY?.source]).toEqual([undefined, "exchangeRateApi"]);
+    // Extended OXR outage expires stale contest after >72h so peg is not stranded.
+    const expiredRun = publicationAt("2026-11-21T16:01:00Z", contested);
+    expiredRun.applyFrankfurterRates({ TRY: 37.5, BRL: 5.5 }, "2026-11-20", tryBrlMappings);
+    const expired = published(expiredRun);
+    expect([expired.contestedByPeg, expired.selectedReferenceEvidence?.peggedTRY?.source]).toEqual([undefined, "frankfurter"]);
   });
 });

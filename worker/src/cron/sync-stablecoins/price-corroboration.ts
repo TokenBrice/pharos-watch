@@ -1,11 +1,7 @@
-import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
-import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { shouldAttemptFetch, recordOutcomeDecision } from "../../lib/circuit-breaker";
-import { savePriceCache, type PriceCacheWriteEntry } from "../../lib/price-cache";
 import { hasPublishableCurrentPrice } from "../../lib/price-publication-state";
-import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import {
   buildAddressPriceTargets,
   collectAddressPriceProviderQuotes,
@@ -13,9 +9,16 @@ import {
   type AddressPriceProviderRuntimeConfig,
   type AddressPriceQuote,
 } from "../../lib/address-price-providers";
-import { enrichMissingPrices, type EnrichmentStats } from "./enrich-prices";
+import type { PricingProviderAttemptDiagnostic } from "../../lib/pricing-provider-diagnostics";
+import { enrichMissingPrices, hasMissingPrice, type EnrichmentStats } from "./enrich-prices";
+import { loadFxRatesForPriceBounds } from "./enrich-prices-progress";
+import { runDlContractPasses } from "./enrich-prices-defillama-pass";
+import { runCmcPass } from "./enrich-prices-cmc-pass";
+import { runJupiterPass } from "./enrich-prices-jupiter-pass";
+import { runDexScreenerPass } from "./enrich-prices-dexscreener-pass";
+import { runCoingeckoLowVolumePass } from "./enrich-prices-coingecko-low-volume-pass";
 import type { PeggedAsset } from "./enrich-prices-shared";
-import { clearPriceMetadata, loadPreviousStablecoinsById } from "./shared";
+import { clearPriceMetadata, loadPreviousStablecoinsById, stampPriceMetadata } from "./shared";
 import {
   filterStageablePriceObservations,
   writePriceCorroborationObservations,
@@ -23,6 +26,14 @@ import {
 } from "./price-corroboration-observations";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
+
+export interface SharedDexRefreshReceipts {
+  observations: readonly PriceCorroborationObservation[];
+  coveredAddressIds?: ReadonlySet<string>;
+  coveredContractIds?: ReadonlySet<string>;
+  coveredJupiterIds?: ReadonlySet<string>;
+  coveredDexScreenerIds?: ReadonlySet<string>;
+}
 
 export function isPriceCorroborationSlot(scheduledAtSec: number): boolean {
   // Collect after the :09 status checks, before the :15 primary publication.
@@ -69,11 +80,6 @@ export function summarizePriceCorroboration(result: PriceCorroborationResult) {
       } : {}),
     })),
   };
-}
-
-function sourceList(asset: PeggedAsset): string[] {
-  if (asset.consensusSources?.length) return [...new Set(asset.consensusSources)];
-  return asset.priceSource ? splitCompositePriceSource(asset.priceSource) : [];
 }
 
 /**
@@ -133,65 +139,6 @@ function addressObservations(quotes: readonly AddressPriceQuote[] | undefined): 
   }));
 }
 
-/**
- * Convert the hourly observations into price-cache provenance. Existing
- * published prices remain the reference value; a missing row may seed a
- * fallback reference that the next critical publication revalidates.
- */
-export function buildPriceCorroborationCacheEntries(params: {
-  publishedAssets: readonly PeggedAsset[];
-  fallbackProbes: ReadonlyMap<string, PeggedAsset>;
-  addressQuotes: ReadonlyMap<string, AddressPriceQuote[]>;
-  syncedAt: number;
-}): PriceCacheWriteEntry[] {
-  const entries: PriceCacheWriteEntry[] = [];
-  for (const published of params.publishedAssets) {
-    const observations = [
-      fallbackObservation(params.fallbackProbes.get(published.id)),
-      ...addressObservations(params.addressQuotes.get(published.id)),
-    ].filter((observation): observation is CorroborationObservation =>
-      observation != null && (observation.source !== "dexscreener-exact" || observation.observedAt != null));
-    const reference = hasPublishableCurrentPrice(published)
-      ? {
-          source: published.priceSource ?? "unknown",
-          price: published.price as number,
-          observedAt: published.priceObservedAt === undefined ? published.priceUpdatedAt ?? null : published.priceObservedAt,
-          observedAtMode: published.priceObservedAtMode ?? null,
-        }
-      : observations[0];
-    // A clockless exact quote is eligible only through the expiring activity receipt.
-    if (!reference || (reference.source === "dexscreener-exact" && reference.observedAt == null)) continue;
-
-    const priorSources = sourceList(published);
-    const agreeingObservations = observations.filter((observation) =>
-      pricesAgreeWithinBps(reference.price, observation.price, DIVERGENCE_THRESHOLD_BPS),
-    );
-    const consensusSources = [...new Set([
-      ...priorSources,
-      ...observations.map((observation) => observation.source),
-    ])];
-    const agreeSources = [...new Set([
-      ...(published.agreeSources ?? priorSources),
-      reference.source,
-      ...agreeingObservations.map((observation) => observation.source),
-    ])];
-    entries.push({
-      id: published.id,
-      price: reference.price,
-      source: reference.source,
-      confidence: hasPublishableCurrentPrice(published)
-        ? (published.priceConfidence ?? "single-source")
-        : "fallback",
-      observedAt: reference.observedAt,
-      observedAtMode: reference.observedAtMode,
-      syncedAt: params.syncedAt,
-      agreeSources,
-      consensusSources,
-    });
-  }
-  return entries;
-}
-
 export async function runPriceCorroboration(params: {
   db: D1Database;
   syncStartSec: number;
@@ -201,6 +148,8 @@ export async function runPriceCorroboration(params: {
   coingeckoApiKey?: string | null;
   addressProvider?: AddressPriceProviderRuntimeConfig;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  /** Fresh :09 DEX refresh receipts shared into hourly corroboration to avoid duplicate upstream fetches. */
+  sharedDexRefresh?: SharedDexRefreshReceipts;
 }): Promise<PriceCorroborationResult> {
   const { previousAssetsById, cacheState } = await loadPreviousStablecoinsById(params.db);
   if (cacheState.state !== "ok") {
@@ -212,49 +161,164 @@ export async function runPriceCorroboration(params: {
   // Published rows omit provider identifiers and NAV hints needed by fallback validation.
   applyTrackedAssetOverrides(fallbackProbes);
   const dexTargets = new Map<string, Pick<PriceCorroborationObservation, "chain" | "target" | "recentActivity">>();
-  const fallbackStats = await enrichMissingPrices(
-    fallbackProbes,
-    params.cmcApiKey,
-    params.db,
-    params.signal,
-    params.jupiterApiKey,
-    params.coingeckoApiKey,
-    undefined,
-    undefined,
-    originalMissingPriceIds,
-    params.chainRpcs,
-    (outcomes) => {
-      for (const outcome of outcomes) {
-        if (outcome.result === "resolved") dexTargets.set(outcome.assetId, { chain: outcome.chain, target: outcome.target, recentActivity: outcome.recentActivity });
+  const shared = params.sharedDexRefresh;
+
+  let fallbackStats: EnrichmentStats;
+  if (shared) {
+    // Pre-apply already-resolved :09 refresh receipts so hourly passes skip them and
+    // never call DL-contract, Jupiter, or DexScreener a second time for covered assets.
+    const probeById = new Map(fallbackProbes.map((probe) => [probe.id, probe] as const));
+    for (const obs of shared.observations) {
+      if (obs.source === "coingecko-onchain-address") continue;
+      const probe = probeById.get(obs.id);
+      if (!probe || !hasMissingPrice(probe)) continue;
+      probe.price = obs.price;
+      stampPriceMetadata(
+        probe,
+        obs.source,
+        obs.source === "defillama-contract" ? "single-source" : "fallback",
+        obs.observedAt,
+        obs.observedAtMode,
+        [obs.source],
+        undefined,
+        params.syncStartSec,
+        obs.source,
+      );
+      if (obs.source === "dexscreener-exact") {
+        dexTargets.set(obs.id, { chain: obs.chain, target: obs.target, recentActivity: obs.recentActivity });
       }
-    },
-  );
+    }
+    const fxRates = await loadFxRatesForPriceBounds(params.db);
+    const totalMissing = fallbackProbes.filter(hasMissingPrice).length;
+    const failedPasses: string[] = [];
+    const providerDiagnostics: PricingProviderAttemptDiagnostic[] = [];
+    let pass1 = 0;
+    let pass1b = 0;
+    let passCmc = 0;
+    let passJupiter = 0;
+    let passDex = 0;
+    let passCgLowVolume = 0;
+
+    const uncoveredContracts = fallbackProbes.filter((probe) => hasMissingPrice(probe) && !shared.coveredContractIds?.has(probe.id));
+    if (uncoveredContracts.length > 0) {
+      const dlRes = await runDlContractPasses(uncoveredContracts, fxRates, params.signal, params.db);
+      pass1 = dlRes.pass1;
+      pass1b = dlRes.pass1b;
+      failedPasses.push(...dlRes.failures);
+      if (dlRes.diagnostics) providerDiagnostics.push(...dlRes.diagnostics);
+    }
+    const cmcRes = await runCmcPass(fallbackProbes, params.cmcApiKey, fxRates, params.db, params.signal, originalMissingPriceIds);
+    passCmc = cmcRes.resolved;
+    failedPasses.push(...cmcRes.failures);
+    if (cmcRes.diagnostics) providerDiagnostics.push(...cmcRes.diagnostics);
+
+    const uncoveredJupiter = fallbackProbes.filter((probe) => hasMissingPrice(probe) && !shared.coveredJupiterIds?.has(probe.id));
+    if (uncoveredJupiter.length > 0) {
+      const jupRes = await runJupiterPass(uncoveredJupiter, fxRates, params.db, params.signal, params.jupiterApiKey, params.chainRpcs);
+      passJupiter = jupRes.resolved;
+      failedPasses.push(...jupRes.failures);
+      if (jupRes.diagnostics) providerDiagnostics.push(...jupRes.diagnostics);
+    }
+    const uncoveredDex = fallbackProbes.filter((probe) => hasMissingPrice(probe) && !shared.coveredDexScreenerIds?.has(probe.id));
+    if (uncoveredDex.length > 0) {
+      const dexRes = await runDexScreenerPass(uncoveredDex, fxRates, params.db, params.signal, undefined, undefined, originalMissingPriceIds);
+      passDex = dexRes.resolved;
+      failedPasses.push(...dexRes.failures);
+      if (dexRes.diagnostics) providerDiagnostics.push(...dexRes.diagnostics);
+      for (const outcome of dexRes.targetOutcomes ?? []) {
+        if (outcome.result === "resolved") {
+          dexTargets.set(outcome.assetId, { chain: outcome.chain, target: outcome.target, recentActivity: outcome.recentActivity });
+        }
+      }
+    }
+    const cgLvRes = await runCoingeckoLowVolumePass(fallbackProbes, params.coingeckoApiKey, fxRates, params.db, params.signal);
+    passCgLowVolume = cgLvRes.resolved;
+    failedPasses.push(...cgLvRes.failures);
+    if (cgLvRes.diagnostics) providerDiagnostics.push(...cgLvRes.diagnostics);
+
+    fallbackStats = {
+      totalMissing,
+      pass1,
+      pass1b,
+      passCmc,
+      passJupiter,
+      passDex,
+      passCgLowVolume,
+      finalMissing: fallbackProbes.filter(hasMissingPrice).length,
+      failedPasses,
+      providerDiagnostics,
+    };
+  } else {
+    fallbackStats = await enrichMissingPrices(
+      fallbackProbes,
+      params.cmcApiKey,
+      params.db,
+      params.signal,
+      params.jupiterApiKey,
+      params.coingeckoApiKey,
+      undefined,
+      undefined,
+      originalMissingPriceIds,
+      params.chainRpcs,
+      (outcomes) => {
+        for (const outcome of outcomes) {
+          if (outcome.result === "resolved") dexTargets.set(outcome.assetId, { chain: outcome.chain, target: outcome.target, recentActivity: outcome.recentActivity });
+        }
+      },
+    );
+  }
 
   const addressProviderEnabled = isCoingeckoOnchainAddressEnabled(params.addressProvider);
-  let addressQuotes = new Map<string, AddressPriceQuote[]>();
+  const addressQuotes = new Map<string, AddressPriceQuote[]>();
+  if (shared) {
+    for (const obs of shared.observations) {
+      if (obs.source !== "coingecko-onchain-address" || !obs.chain || !obs.target) continue;
+      const list = addressQuotes.get(obs.id) ?? [];
+      list.push({
+        stablecoinId: obs.id,
+        source: "coingecko-onchain-address",
+        chain: obs.chain,
+        address: obs.target,
+        priceUsd: obs.price,
+        observedAt: obs.observedAt,
+        observedAtMode: obs.observedAtMode ?? null,
+      });
+      addressQuotes.set(obs.id, list);
+    }
+  }
   let providerDiagnosticCount = 0;
   if (addressProviderEnabled && params.addressProvider) {
-    const targets = buildAddressPriceTargets({
-      assets: cohort,
-      previousAssetsById,
-      nowSec: params.syncStartSec,
-    });
-    const sourceAllowed = await shouldAttemptFetch(params.db, CIRCUIT_SOURCE.CG_ONCHAIN);
-    const result = await collectAddressPriceProviderQuotes({
-      targets,
-      sourceAllowed,
-      config: params.addressProvider,
-      signal: params.signal,
-      nowSec: Math.floor(Date.now() / 1_000),
-    });
-    addressQuotes = result.quotesByStablecoinId;
-    providerDiagnosticCount = result.diagnostics.length;
-    await recordOutcomeDecision(params.db, CIRCUIT_SOURCE.CG_ONCHAIN, result.providerOutcome);
+    const uncoveredAddressAssets = shared
+      ? cohort.filter((asset) => !shared.coveredAddressIds?.has(asset.id) && !addressQuotes.has(asset.id))
+      : cohort;
+    const targets = uncoveredAddressAssets.length > 0
+      ? buildAddressPriceTargets({
+          assets: uncoveredAddressAssets,
+          previousAssetsById,
+          nowSec: params.syncStartSec,
+        })
+      : [];
+    if (targets.length > 0) {
+      const sourceAllowed = await shouldAttemptFetch(params.db, CIRCUIT_SOURCE.CG_ONCHAIN);
+      const result = await collectAddressPriceProviderQuotes({
+        targets,
+        sourceAllowed,
+        config: params.addressProvider,
+        signal: params.signal,
+        nowSec: Math.floor(Date.now() / 1_000),
+      });
+      for (const [id, quotes] of result.quotesByStablecoinId) {
+        addressQuotes.set(id, [...(addressQuotes.get(id) ?? []), ...quotes]);
+      }
+      providerDiagnosticCount = result.diagnostics.length;
+      await recordOutcomeDecision(params.db, CIRCUIT_SOURCE.CG_ONCHAIN, result.providerOutcome);
+    }
   }
 
   const fallbackProbesById = new Map(fallbackProbes.map((asset) => [asset.id, asset]));
   // Only this run's fetched observations that can survive to the next
   // publication enter the handoff, never published references or already-expiring quotes.
+  // Publication owns `price_cache` exclusively; corroboration stages observations only.
   const observations = filterStageablePriceObservations(
     cohort.flatMap((asset) => {
       const fallback = fallbackObservation(fallbackProbesById.get(asset.id));
@@ -265,16 +329,9 @@ export async function runPriceCorroboration(params: {
     params.syncStartSec,
   );
   await writePriceCorroborationObservations(params.db, observations, params.syncStartSec, params.signal);
-  const entries = buildPriceCorroborationCacheEntries({
-    publishedAssets: cohort,
-    fallbackProbes: fallbackProbesById,
-    addressQuotes,
-    syncedAt: params.syncStartSec,
-  });
-  await savePriceCache(params.db, entries);
   return {
     cohortSize: cohort.length,
-    cacheEntriesWritten: entries.length,
+    cacheEntriesWritten: observations.length,
     fallbackStats,
     addressProviderCount: Number(addressProviderEnabled),
     providerDiagnosticCount,

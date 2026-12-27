@@ -51,6 +51,7 @@ export const CIRCUIT_SOURCE_REGISTRY = {
   USDU_FINANCE_CURVE_POOL: { key: "usdu-finance-curve-pool", scope: "asset-scoped" },
   A7A5_UNISWAP_V2: { key: "a7a5-uniswap-v2", scope: "asset-scoped" },
   HOLLAR_HYDRATION: { key: "hollar-hydration", scope: "asset-scoped" },
+  MOVEUSD_ORCA: { key: "moveusd-orca", scope: "asset-scoped" },
   // Single-asset members share this breaker with multi-asset redemption providers.
   PROTOCOL_REDEEM: { key: "protocol-redeem", scope: "source-wide" },
   CURVE_ONCHAIN: { key: "curve-onchain", scope: "source-wide" },

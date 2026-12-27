@@ -5,11 +5,14 @@ export function pickConservativeObservedAt(
   observedAtBySource: Record<string, number | null> | undefined,
 ): number | null {
   if (!sourceKeys || sourceKeys.length === 0 || !observedAtBySource) return null;
-  const timestamps = sourceKeys
-    .map((source) => observedAtBySource[source])
-    .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
-  if (timestamps.length === 0) return null;
-  return Math.min(...timestamps);
+  let oldest = Infinity;
+  for (const source of sourceKeys) {
+    const value = observedAtBySource[source];
+    // Fail closed: an undated contributor means the composite clock is unknown.
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+    oldest = Math.min(oldest, value);
+  }
+  return oldest === Infinity ? null : oldest;
 }
 
 export function buildObservedAtRecord(

@@ -1,42 +1,59 @@
-import { logWorkerEventArgs } from "./structured-log";
 /**
- * Fetch stablecoin prices via Curve StableSwap get_dy() on-chain calls.
+ * Fetch stablecoin prices via Curve StableSwap / Twocrypto get_dy() on-chain calls.
  *
- * get_dy(i, j, dx) simulates swapping dx of token i for token j,
- * returning the output amount. The ratio is input-token units per output token.
- *
- * Uses the existing `fetchEvmCallHexAtBlock()` from `evm-rpc.ts` which handles
- * chain registry resolution and fallback RPCs.
+ * Uses Multicall3 aggregate3 batching pinned to an opening block header per chain
+ * (bounded to <=2 chains in flight) with closing-block hash verification, mandatory
+ * default sellGuard on all non-metapool routes, Twocrypto buy/sell midpoints, and
+ * multi-anchor USD conversion.
  */
 
-import { fetchEvmBlockNumber, fetchEvmBlockTimestamp, fetchEvmCallHexAtBlock, fetchEvmRpcBatch, fetchEvmUint256AtBlock } from "./evm-rpc";
-import type { ChainRpcConfig } from "./chain-registry";
-import type { FetcherOutcome } from "./fetcher-result";
-
-import { encodeUint256 } from "./evm-selectors";
 import type {
   CurvePoolConfig,
   CurveRouteType,
+  CurveSellGuardConfig,
   CurveSellGuardRejectionReason,
+  CurveTerminalQuoteAsset,
 } from "@shared/lib/curve-pool-configs";
+import { CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC } from "@shared/lib/pricing-source-policy";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { median, weightedMedian } from "@shared/lib/stats";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
+import type { ChainRpcConfig } from "./chain-registry";
+import { mapWithConcurrency } from "./concurrency";
+import { CURVE_USDC_USD_VENUE_KEY } from "./dex-liquidity-price-lineage";
+import {
+  fetchEvmBlockNumber,
+  fetchEvmBlockTimestamp,
+  fetchEvmUint256AtBlock,
+  type EvmMulticall3Call,
+  type EvmMulticall3Result,
+} from "./evm-rpc";
+import type { FetcherOutcome } from "./fetcher-result";
+import {
+  buildPass1ChainCalls,
+  CURVE_CHAIN_CONCURRENCY,
+  decodePass1ChainReadings,
+  encodeGetDy,
+  meetsTokenFloor,
+  openPinnedChainBlocks,
+  parseFirstUint256Word,
+  resolveEffectiveSellGuard,
+  runChainMulticall,
+  scaleTokensToRaw,
+  verifyClosingChainBlock,
+  type Pass1RouteReading,
+  type PinnedCurveChainBlock,
+} from "./curve-onchain-multicall";
+import { logWorkerEventArgs } from "./structured-log";
 
 export type { CurveSellGuardRejectionReason };
 
 /** Maximum accepted block-timestamp staleness for the Curve PriceAggregator EMA oracle (seconds). */
 export const CURVE_ORACLE_MAX_STALENESS_SEC = 300;
+/** Maximum accepted future block-timestamp skew for the Curve PriceAggregator EMA oracle (seconds). */
+export const CURVE_ORACLE_MAX_FUTURE_SKEW_SEC = 30;
 export const CURVE_MAX_QUOTE_IMPACT_RATIO = 0.05;
-const CURVE_BALANCES_SELECTOR = "0x4903b0d1";
-const HEX_UINT256_PREFIX_RE = /^0x[\da-f]{64}/i;
-
-// get_dy(int128,int128,uint256) selector
-const GET_DY_SELECTOR = "0x5e0d443f";
-// get_dy(uint256,uint256,uint256) selector (Twocrypto and Tricrypto pools)
-const GET_DY_UINT256_SELECTOR = "0x556d6e9f";
-// get_dy_underlying(int128,int128,uint256) selector
-const GET_DY_UNDERLYING_SELECTOR = "0x07211ef7";
+const CURVE_MAX_VALID_PRICE_USD = 100_000;
 
 export interface CurveSellGuardRejection {
   stablecoinId: string;
@@ -47,35 +64,117 @@ export interface CurveSellGuardRejection {
   inputBalanceTokens?: number;
 }
 
-/**
- * Fetch implied prices via Curve get_dy for a batch of pool configurations.
- * Uses fetchEvmCallHexAtBlock which resolves RPC URLs via chain-registry.ts.
- *
- * Block number + timestamp are fetched once per distinct chain and all
- * get_dy calls are pinned to that block. Each resolved USD quote carries the
- * oldest block or USDC/USD observation on its route; multiple passing routes
- * for one stablecoin combine via USD quote-depth-weighted median into a single
- * `curve-onchain` observation dated by the oldest contributing clock.
- */
 export interface CurveOnchainBatch {
   prices: Map<string, number>;
   observedAtByCoinId: Map<string, number>;
   pricePoolKeysByCoinId: Map<string, readonly string[]>;
+  /** Single-winner anchor venue/oracle keys contributing to each coin's Curve quote. */
+  anchorVenueKeysByCoinId?: Map<string, readonly string[]>;
   routeTypeByCoinId: Map<string, CurveRouteType>;
   hopDepthByCoinId: Map<string, number>;
   sellGuardRejections?: CurveSellGuardRejection[];
-  /** Chains without a usable block this run; only their own pools (and hops through them) go unpriced. */
+  /** Chains without a usable pinned block this run; only their own pools (and hops through them) go unpriced. */
   unavailableChains?: Record<string, string>;
 }
 
 export interface UsdcUsdMark {
   price: number;
   observedAt: number;
+  venueKey?: string;
+  venueKeys?: readonly string[];
 }
+
+export type CurveAnchorMark = UsdcUsdMark;
+export type CurveAnchorMarks = Partial<Record<CurveTerminalQuoteAsset, CurveAnchorMark>>;
 
 interface RawCurveRouteQuote {
   impliedPrice: number;
   quoteDepthTokens?: number;
+}
+
+function isValidAnchorMark(
+  mark: CurveAnchorMark | null | undefined,
+  nowSec: number,
+  maxAgeSec: number,
+): mark is CurveAnchorMark {
+  return (
+    mark != null &&
+    Number.isFinite(mark.price) &&
+    mark.price > 0 &&
+    Number.isInteger(mark.observedAt) &&
+    mark.observedAt > 0 &&
+    mark.observedAt <= nowSec + CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC &&
+    nowSec - mark.observedAt <= maxAgeSec
+  );
+}
+
+function buildValidAnchorMarks(
+  usdcUsd: UsdcUsdMark | null,
+  anchorMarks: CurveAnchorMarks | undefined,
+  nowSec: number,
+  maxAgeSec: number,
+): CurveAnchorMarks {
+  const merged: CurveAnchorMarks = { ...(anchorMarks ?? {}) };
+  if (usdcUsd != null) merged.USDC = usdcUsd;
+  const valid: CurveAnchorMarks = {};
+  for (const asset of ["USDC", "USDT", "EURC", "PAXG"] as const) {
+    const candidate = merged[asset];
+    if (isValidAnchorMark(candidate, nowSec, maxAgeSec)) {
+      valid[asset] = candidate;
+    }
+  }
+  return valid;
+}
+
+function estimatePass1QuoteUsdPrice(
+  config: CurvePoolConfig,
+  pass1ByCoinId: ReadonlyMap<string, Pass1RouteReading[]>,
+  validAnchors: CurveAnchorMarks,
+  visiting: Set<string>,
+): number | null {
+  if (!config.hop) {
+    return validAnchors[config.terminalQuoteAsset]?.price ?? null;
+  }
+  const viaId = config.hop.viaStablecoinId;
+  if (visiting.has(viaId)) return null;
+  const parentReadings = pass1ByCoinId.get(viaId);
+  if (!parentReadings || parentReadings.length === 0) return null;
+  visiting.add(viaId);
+  const parentUsdPrices: number[] = [];
+  for (const parent of parentReadings) {
+    const parentQuoteUsd = estimatePass1QuoteUsdPrice(parent.config, pass1ByCoinId, validAnchors, visiting);
+    if (parentQuoteUsd != null) {
+      const parentUsd = parent.buyPrice * parentQuoteUsd;
+      if (Number.isFinite(parentUsd) && parentUsd > 0 && parentUsd < CURVE_MAX_VALID_PRICE_USD) {
+        parentUsdPrices.push(parentUsd);
+      }
+    }
+  }
+  visiting.delete(viaId);
+  if (parentUsdPrices.length === 0) return null;
+  return median(parentUsdPrices);
+}
+
+function recordRejection(
+  rejections: CurveSellGuardRejection[],
+  config: CurvePoolConfig,
+  reason: CurveSellGuardRejectionReason,
+  quoteDepthTokens?: number,
+  inputBalanceTokens?: number,
+): void {
+  rejections.push({
+    stablecoinId: config.stablecoinId,
+    chain: config.chain,
+    poolAddress: config.poolAddress,
+    reason,
+    ...(quoteDepthTokens != null ? { quoteDepthTokens } : {}),
+    ...(inputBalanceTokens != null ? { inputBalanceTokens } : {}),
+  });
+  logWorkerEventArgs(
+    "lib",
+    "warn",
+    `[curve-onchain] ${config.stablecoinId} (${config.poolAddress}): sellGuard rejected (${reason})`,
+  );
 }
 
 export async function fetchCurveOnchainPrices(
@@ -83,11 +182,13 @@ export async function fetchCurveOnchainPrices(
   usdcUsd: UsdcUsdMark | null,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  anchorMarks?: CurveAnchorMarks,
 ): Promise<FetcherOutcome<CurveOnchainBatch>> {
   const emptyBatch: CurveOnchainBatch = {
     prices: new Map<string, number>(),
     observedAtByCoinId: new Map<string, number>(),
     pricePoolKeysByCoinId: new Map(),
+    anchorVenueKeysByCoinId: new Map(),
     routeTypeByCoinId: new Map<string, CurveRouteType>(),
     hopDepthByCoinId: new Map<string, number>(),
     sellGuardRejections: [],
@@ -95,121 +196,234 @@ export async function fetchCurveOnchainPrices(
 
   const nowSec = Math.floor(Date.now() / 1000);
   const maxAgeSec = getPricingSourceRegistryEntry("curve-onchain")!.maxTrustedAgeSec!;
-  if (!usdcUsd || !Number.isFinite(usdcUsd.price) || usdcUsd.price <= 0 ||
-      !Number.isInteger(usdcUsd.observedAt) || usdcUsd.observedAt <= 0 ||
-      usdcUsd.observedAt > nowSec || nowSec - usdcUsd.observedAt > maxAgeSec) {
+  const validAnchors = buildValidAnchorMarks(usdcUsd, anchorMarks, nowSec, maxAgeSec);
+
+  const directTerminalAssets = new Set(configs.filter((c) => !c.hop).map((c) => c.terminalQuoteAsset));
+  const hasAnyUsableAnchor = directTerminalAssets.size === 0
+    ? validAnchors.USDC != null
+    : [...directTerminalAssets].some((asset) => validAnchors[asset] != null);
+  if (!hasAnyUsableAnchor) {
     return { kind: "upstream-error", value: emptyBatch, reason: "fresh independent USDC/USD mark unavailable" };
   }
 
-  // Phase 0: resolve block number + timestamp per distinct chain in parallel
-  // so calls are pinned to a single block and callers can enforce upstream freshness.
   const chains = Array.from(new Set(configs.map((c) => c.chain)));
-  const blockByChain = new Map<string, { blockNumber: number; blockTimestamp: number }>();
-  // allSettled: a rejected chain must not leave sibling RPCs in flight while the
-  // caller opens more fetches. Only a caller abort is rethrown once all settle.
-  const settledBlocks = await Promise.allSettled(chains.map(async (chain) => {
-    const blockNumber = await fetchEvmBlockNumber(chain, { chainRpcs, signal });
-    if (blockNumber == null) throw new Error(`eth_blockNumber unavailable for ${chain}`);
-    const blockTimestamp = await fetchEvmBlockTimestamp(chain, blockNumber, { chainRpcs, signal });
-    if (blockTimestamp == null) throw new Error(`eth_getBlockByNumber timestamp unavailable for ${chain}`);
-    const blockAgeSec = Math.floor(Date.now() / 1000) - blockTimestamp;
-    if (blockAgeSec < 0 || blockAgeSec > maxAgeSec) {
-      throw new Error(`block outside freshness budget on ${chain}: age ${blockAgeSec}s, budget ${maxAgeSec}s`);
-    }
-    return { blockNumber, blockTimestamp };
-  }));
-  const unavailableChains: Record<string, string> = {};
-  for (const [index, settled] of settledBlocks.entries()) {
-    const chain = chains[index]!;
-    if (settled.status === "fulfilled") {
-      blockByChain.set(chain, settled.value);
-      continue;
-    }
-    if (signal?.aborted) throw settled.reason;
-    unavailableChains[chain] = settled.reason instanceof Error ? settled.reason.message : String(settled.reason);
-    logWorkerEventArgs("lib", "warn", `[curve-onchain] skipping ${chain}: ${unavailableChains[chain]}`);
-  }
+  const { blockByChain, unavailableChains } = await openPinnedChainBlocks(chains, maxAgeSec, signal, chainRpcs);
   if (chains.length > 0 && blockByChain.size === 0) {
     return { kind: "upstream-error", value: { ...emptyBatch, unavailableChains }, reason: Object.values(unavailableChains)[0]! };
   }
 
+  const configsByChain = new Map<string, CurvePoolConfig[]>();
   const configsById = new Map<string, CurvePoolConfig[]>();
   for (const config of configs) {
-    const list = configsById.get(config.stablecoinId) ?? [];
-    list.push(config);
-    configsById.set(config.stablecoinId, list);
+    const byId = configsById.get(config.stablecoinId) ?? [];
+    byId.push(config);
+    configsById.set(config.stablecoinId, byId);
+    if (!blockByChain.has(config.chain)) continue;
+    const byChain = configsByChain.get(config.chain) ?? [];
+    byChain.push(config);
+    configsByChain.set(config.chain, byChain);
   }
 
-  const rawQuotes = new Map<CurvePoolConfig, RawCurveRouteQuote>();
+  const pass1Readings = new Map<CurvePoolConfig, Pass1RouteReading>();
+  const pass1ByCoinId = new Map<string, Pass1RouteReading[]>();
   const sellGuardRejections: CurveSellGuardRejection[] = [];
-  let rpcAttempts = 0;
-  let rpcThrows = 0;
+  let rpcBatchAttempts = 0;
+  let rpcBatchFailures = 0;
+  let lastRpcFailureReason: string | undefined;
 
-  for (const config of configs) {
-    const block = blockByChain.get(config.chain);
-    if (!block) continue;
-    rpcAttempts++;
-    try {
-      const inputAmount = getDyQuoteAmount(config);
-      const selector = config.useUnderlying ? GET_DY_UNDERLYING_SELECTOR
-        : config.indexAbi === "uint256" ? GET_DY_UINT256_SELECTOR : GET_DY_SELECTOR;
-      const calldata = encodeGetDy(selector, config.inputIndex, config.outputIndex, inputAmount);
+  // Phase 1: Batch buy quotes + non-metapool reserve balances per chain via Multicall3 (concurrency <= 2).
+  const activeChains = Array.from(configsByChain.keys());
+  const pass1Results = await mapWithConcurrency(
+    activeChains,
+    CURVE_CHAIN_CONCURRENCY,
+    async (chain) => {
+      const block = blockByChain.get(chain)!;
+      const { calls, callMeta } = buildPass1ChainCalls(configsByChain.get(chain)!);
+      rpcBatchAttempts++;
+      const batch = await runChainMulticall(chain, block, calls, signal, chainRpcs);
+      return { chain, callMeta, batch };
+    },
+  );
 
-      // Metapool get_dy_underlying makes cross-pool calls requiring more gas
-      const gas = config.useUnderlying ? "0x7A120" : undefined; // 500K gas
-      const resultHex = await fetchEvmCallHexAtBlock(
-        config.chain, config.poolAddress, calldata, block.blockNumber, { signal, gas, chainRpcs },
-      );
-      if (!resultHex) continue;
+  for (const { chain, callMeta, batch } of pass1Results) {
+    if (!batch.ok) {
+      rpcBatchFailures++;
+      lastRpcFailureReason ??= batch.reason;
+      unavailableChains[chain] = batch.reason;
+      blockByChain.delete(chain);
+      logWorkerEventArgs("lib", "warn", `[curve-onchain] Pass 1 Multicall3 failed on ${chain}: ${batch.reason}`);
+      continue;
+    }
+    for (const reading of decodePass1ChainReadings(callMeta, batch.results, CURVE_MAX_VALID_PRICE_USD)) {
+      pass1Readings.set(reading.config, reading);
+      const list = pass1ByCoinId.get(reading.config.stablecoinId) ?? [];
+      list.push(reading);
+      pass1ByCoinId.set(reading.config.stablecoinId, list);
+    }
+  }
 
-      // Vyper contracts (old Curve pools) may return extra memory beyond the
-      // uint256 return value.  Truncate to the first 32-byte word to avoid
-      // BigInt parsing thousands of trailing bytes.
-      const word0 = resultHex.length > 66
-        ? `0x${resultHex.slice(2, 66)}` as `0x${string}`
-        : resultHex;
-      const outputRaw = BigInt(word0);
-      const outputFloat = Number(outputRaw) / Math.pow(10, config.outputDecimals);
-      const inputFloat = Number(inputAmount) / Math.pow(10, config.inputDecimals);
-      const impliedPrice = inputFloat / outputFloat;
+  // Phase 1b: Evaluate Pass 1 balance floors for all non-metapool routes and build
+  // Pass 2 sell-quote Multicall3 calls per chain.
+  const rawQuotes = new Map<CurvePoolConfig, RawCurveRouteQuote>();
+  interface PendingSellProbe {
+    reading: Pass1RouteReading;
+    guard: CurveSellGuardConfig;
+    quoteBalanceRaw: bigint;
+    quoteDepthTokens: number;
+    inputBalanceTokens: number;
+    smallIdx: number;
+    impactIdx: number;
+  }
+  const pass2PlanByChain = new Map<string, { calls: EvmMulticall3Call[]; probes: PendingSellProbe[] }>();
 
-      if (impliedPrice > 0 && impliedPrice < 10_000) {
-        if (config.sellGuard) {
-          const guardResult = await evaluateSellGuard(
-            config, selector, block.blockNumber, impliedPrice, signal, chainRpcs,
-          );
-          if (!guardResult.passed) {
-            sellGuardRejections.push({
-              stablecoinId: config.stablecoinId,
-              chain: config.chain,
-              poolAddress: config.poolAddress,
-              reason: guardResult.reason,
-              ...(guardResult.quoteDepthTokens != null ? { quoteDepthTokens: guardResult.quoteDepthTokens } : {}),
-              ...(guardResult.inputBalanceTokens != null ? { inputBalanceTokens: guardResult.inputBalanceTokens } : {}),
-            });
-            logWorkerEventArgs(
-              "lib",
-              "warn",
-              `[curve-onchain] ${config.stablecoinId} (${config.poolAddress}): sellGuard rejected (${guardResult.reason})`,
-            );
-            continue;
-          }
-          rawQuotes.set(config, { impliedPrice, quoteDepthTokens: guardResult.quoteDepthTokens });
-        } else {
-          const isMultiRoute = (configsById.get(config.stablecoinId)?.length ?? 0) > 1;
-          const quoteDepthTokens = isMultiRoute && !config.useUnderlying
-            ? await fetchQuoteDepthTokens(config, block.blockNumber, signal, chainRpcs)
-            : undefined;
-          rawQuotes.set(config, {
-            impliedPrice,
-            ...(quoteDepthTokens != null ? { quoteDepthTokens } : {}),
-          });
-        }
+  for (const chain of blockByChain.keys()) {
+    pass2PlanByChain.set(chain, { calls: [], probes: [] });
+  }
+
+  for (const reading of pass1Readings.values()) {
+    const { config } = reading;
+    if (!blockByChain.has(config.chain)) continue;
+    // Metapools using get_dy_underlying cannot assume underlying coin indices map
+    // to metapool balances(i), so skip LP-index balance/sellGuard assumptions here.
+    if (config.useUnderlying) {
+      rawQuotes.set(config, { impliedPrice: reading.buyPrice });
+      continue;
+    }
+
+    const quoteUsdPrice = estimatePass1QuoteUsdPrice(config, pass1ByCoinId, validAnchors, new Set());
+    if (quoteUsdPrice == null && !config.sellGuard) {
+      // Unresolvable hop parent or missing terminal anchor; Phase 2 will withhold anyway.
+      continue;
+    }
+    const guard = resolveEffectiveSellGuard(config, reading.buyPrice, quoteUsdPrice ?? 1);
+    if (!guard) continue;
+
+    if (reading.quoteBalanceRaw == null || reading.inputBalanceRaw == null) {
+      recordRejection(sellGuardRejections, config, "rpc");
+      continue;
+    }
+    const inputScale = 10 ** config.inputDecimals;
+    const outputScale = 10 ** config.outputDecimals;
+    const quoteDepthTokens = Number(reading.quoteBalanceRaw) / inputScale;
+    const inputBalanceTokens = Number(reading.inputBalanceRaw) / outputScale;
+
+    if (!meetsTokenFloor(reading.quoteBalanceRaw, config.inputDecimals, guard.minSellDepthQuoteTokens)) {
+      recordRejection(sellGuardRejections, config, "insufficient-sell-depth", quoteDepthTokens, inputBalanceTokens);
+      continue;
+    }
+    if (!meetsTokenFloor(reading.inputBalanceRaw, config.outputDecimals, guard.minSellInputBalanceTokens)) {
+      recordRejection(sellGuardRejections, config, "input-balance", quoteDepthTokens, inputBalanceTokens);
+      continue;
+    }
+
+    const smallDx = scaleTokensToRaw(guard.smallQuoteTokens, config.outputDecimals);
+    const impactDx = scaleTokensToRaw(guard.impactQuoteTokens, config.outputDecimals);
+    if (smallDx == null || impactDx == null) {
+      recordRejection(sellGuardRejections, config, "impact", quoteDepthTokens, inputBalanceTokens);
+      continue;
+    }
+
+    const plan = pass2PlanByChain.get(config.chain)!;
+    const smallIdx = plan.calls.length;
+    plan.calls.push({
+      label: `sellSmall:${config.stablecoinId}:${smallIdx}`,
+      target: config.poolAddress,
+      callData: encodeGetDy(reading.selector, config.outputIndex, config.inputIndex, smallDx),
+      allowFailure: true,
+    });
+    const impactIdx = plan.calls.length;
+    plan.calls.push({
+      label: `sellImpact:${config.stablecoinId}:${impactIdx}`,
+      target: config.poolAddress,
+      callData: encodeGetDy(reading.selector, config.outputIndex, config.inputIndex, impactDx),
+      allowFailure: true,
+    });
+    plan.probes.push({
+      reading,
+      guard,
+      quoteBalanceRaw: reading.quoteBalanceRaw,
+      quoteDepthTokens,
+      inputBalanceTokens,
+      smallIdx,
+      impactIdx,
+    });
+  }
+
+  // Phase 1c: Execute Pass 2 sell-quote Multicall3 + closing-block verification per chain (concurrency <= 2).
+  const chainsToFinalize = Array.from(blockByChain.keys());
+  const pass2Results = await mapWithConcurrency(
+    chainsToFinalize,
+    CURVE_CHAIN_CONCURRENCY,
+    async (chain) => {
+      const block = blockByChain.get(chain)!;
+      const plan = pass2PlanByChain.get(chain)!;
+      let sellBatch: { ok: true; results: EvmMulticall3Result[] } | { ok: false; reason: string } = { ok: true, results: [] };
+      if (plan.calls.length > 0) {
+        rpcBatchAttempts++;
+        sellBatch = await runChainMulticall(chain, block, plan.calls, signal, chainRpcs);
       }
-    } catch (err) {
-      if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
-      logWorkerEventArgs("lib", "warn", `[curve-onchain] get_dy failed for ${config.stablecoinId}:`, err);
-      rpcThrows++;
+      if (!sellBatch.ok) {
+        return { chain, block, probes: plan.probes, sellBatch, closing: { ok: true as const } };
+      }
+      const closing = await verifyClosingChainBlock(chain, block, signal, chainRpcs);
+      return { chain, block, probes: plan.probes, sellBatch, closing };
+    },
+  );
+
+  for (const { chain, probes, sellBatch, closing } of pass2Results) {
+    if (!sellBatch.ok) {
+      rpcBatchFailures++;
+      lastRpcFailureReason ??= sellBatch.reason;
+      unavailableChains[chain] = sellBatch.reason;
+      blockByChain.delete(chain);
+      // Remove any metapool quotes from the failed chain.
+      for (const config of configsByChain.get(chain) ?? []) rawQuotes.delete(config);
+      logWorkerEventArgs("lib", "warn", `[curve-onchain] Pass 2 Multicall3 failed on ${chain}: ${sellBatch.reason}`);
+      continue;
+    }
+    if (!closing.ok) {
+      rpcBatchFailures++;
+      lastRpcFailureReason ??= closing.reason;
+      unavailableChains[chain] = closing.reason;
+      blockByChain.delete(chain);
+      for (const config of configsByChain.get(chain) ?? []) rawQuotes.delete(config);
+      logWorkerEventArgs("lib", "warn", `[curve-onchain] ${closing.reason}`);
+      continue;
+    }
+
+    for (const probe of probes) {
+      const { reading, guard, quoteBalanceRaw, quoteDepthTokens, inputBalanceTokens, smallIdx, impactIdx } = probe;
+      const { config, buyPrice } = reading;
+      const smallRes = sellBatch.results[smallIdx]!;
+      const impactRes = sellBatch.results[impactIdx]!;
+      const smallOutputRaw = smallRes.success ? parseFirstUint256Word(smallRes.returnData) : null;
+      const impactOutputRaw = impactRes.success ? parseFirstUint256Word(impactRes.returnData) : null;
+      if (smallOutputRaw == null || impactOutputRaw == null) {
+        recordRejection(sellGuardRejections, config, "rpc", quoteDepthTokens, inputBalanceTokens);
+        continue;
+      }
+
+      const inputScale = 10 ** config.inputDecimals;
+      const smallPrice = Number(smallOutputRaw) / inputScale / guard.smallQuoteTokens;
+      const impactPrice = Number(impactOutputRaw) / inputScale / guard.impactQuoteTokens;
+      const impactPassed =
+        smallOutputRaw <= quoteBalanceRaw &&
+        impactOutputRaw <= quoteBalanceRaw &&
+        Number.isFinite(smallPrice) && smallPrice > 0 &&
+        Number.isFinite(impactPrice) && impactPrice > 0 &&
+        Math.abs(smallPrice / buyPrice - 1) <= CURVE_MAX_QUOTE_IMPACT_RATIO &&
+        Math.abs(impactPrice / smallPrice - 1) <= CURVE_MAX_QUOTE_IMPACT_RATIO;
+
+      if (!impactPassed) {
+        recordRejection(sellGuardRejections, config, "impact", quoteDepthTokens, inputBalanceTokens);
+        continue;
+      }
+
+      // Use buy/sell midpoint on Twocrypto (uint256 indexAbi) to eliminate one-sided fee bias.
+      const impliedPrice = config.indexAbi === "uint256"
+        ? (buyPrice + smallPrice) / 2
+        : buyPrice;
+      rawQuotes.set(config, { impliedPrice, quoteDepthTokens });
     }
   }
 
@@ -218,6 +432,7 @@ export async function fetchCurveOnchainPrices(
   const prices = new Map<string, number>();
   const observedAtByCoinId = new Map<string, number>();
   const pricePoolKeysByCoinId = new Map<string, readonly string[]>();
+  const anchorVenueKeysByCoinId = new Map<string, readonly string[]>();
   const routeTypeByCoinId = new Map<string, CurveRouteType>();
   const hopDepthByCoinId = new Map<string, number>();
   const resolutionCache = new Map<string, CurveResolvedPrice | null>();
@@ -230,12 +445,13 @@ export async function fetchCurveOnchainPrices(
       rawQuotes,
       resolving,
       resolutionCache,
-      usdcUsd,
+      validAnchors,
     });
     if (!resolved) continue;
     prices.set(stablecoinId, resolved.price);
     observedAtByCoinId.set(stablecoinId, resolved.observedAt);
     if (resolved.pricePoolKeys) pricePoolKeysByCoinId.set(stablecoinId, resolved.pricePoolKeys);
+    if (resolved.anchorVenueKeys.length > 0) anchorVenueKeysByCoinId.set(stablecoinId, resolved.anchorVenueKeys);
     routeTypeByCoinId.set(stablecoinId, resolved.routeType);
     hopDepthByCoinId.set(stablecoinId, resolved.hopDepth);
   }
@@ -244,138 +460,25 @@ export async function fetchCurveOnchainPrices(
     prices,
     observedAtByCoinId,
     pricePoolKeysByCoinId,
+    anchorVenueKeysByCoinId,
     routeTypeByCoinId,
     hopDepthByCoinId,
     sellGuardRejections,
     ...(Object.keys(unavailableChains).length > 0 ? { unavailableChains } : {}),
   };
 
-  if (rpcAttempts > 0 && rpcThrows === rpcAttempts) {
-    return { kind: "upstream-error", value, reason: "all Curve pool RPC calls threw" };
+  if (rpcBatchAttempts > 0 && rpcBatchFailures >= rpcBatchAttempts && prices.size === 0) {
+    return { kind: "upstream-error", value, reason: lastRpcFailureReason ?? "all Curve pool RPC calls failed" };
   }
   if (prices.size === 0) {
-    // An unread chain cannot support a clean "no price" claim for the pools on it.
     const [unavailableReason] = Object.values(unavailableChains);
-    return unavailableReason ? { kind: "upstream-error", value, reason: unavailableReason } : { kind: "no-data", value };
+    if (unavailableReason) return { kind: "upstream-error", value, reason: unavailableReason };
+    if (rpcBatchFailures > 0) {
+      return { kind: "upstream-error", value, reason: lastRpcFailureReason ?? "Curve pool RPC calls failed" };
+    }
+    return { kind: "no-data", value };
   }
   return { kind: "ok", value };
-}
-
-// get_dy floors its return value to whole output quanta. A 1-unit quote
-// against a low-decimal output token loses up to one quantum per unit — for
-// the 2-decimal GUSD metapool output, 1 USDC in quotes exactly 0.99 GUSD out
-// (implied price 1/0.99 = 1.0101). Size the quote so the output spans at
-// least 10_000 quanta, keeping floor quantization under ~0.01% while the
-// trade itself stays negligible against StableSwap pool depth.
-const GET_DY_MIN_OUTPUT_QUANTA = 10_000;
-
-function getDyQuoteAmount(config: CurvePoolConfig): bigint {
-  const units = Math.max(1, Math.ceil(GET_DY_MIN_OUTPUT_QUANTA / 10 ** config.outputDecimals));
-  return BigInt(units) * BigInt(10) ** BigInt(config.inputDecimals);
-}
-
-function encodeGetDy(selector: string, i: number, j: number, dx: bigint): string {
-  return `${selector}${encodeUint256(i)}${encodeUint256(j)}${encodeUint256(dx)}`;
-}
-
-function meetsTokenFloor(rawAmount: bigint, decimals: number, minTokens: number): boolean {
-  if (!Number.isFinite(minTokens) || minTokens < 0) return false;
-  if (Number.isInteger(minTokens)) {
-    return rawAmount >= BigInt(minTokens) * 10n ** BigInt(decimals);
-  }
-  return Number(rawAmount) / 10 ** decimals >= minTokens;
-}
-
-type SellGuardOutcome =
-  | { passed: true; quoteDepthTokens: number; inputBalanceTokens: number }
-  | {
-    passed: false;
-    reason: CurveSellGuardRejectionReason;
-    quoteDepthTokens?: number;
-    inputBalanceTokens?: number;
-  };
-
-async function evaluateSellGuard(
-  config: CurvePoolConfig,
-  selector: string,
-  blockNumber: number,
-  buyPrice: number,
-  signal?: AbortSignal,
-  chainRpcs?: Map<string, ChainRpcConfig>,
-): Promise<SellGuardOutcome> {
-  const guard = config.sellGuard!;
-  const inputScale = 10 ** config.inputDecimals;
-  const outputScale = 10n ** BigInt(config.outputDecimals);
-  const gas = config.useUnderlying ? "0x7A120" : undefined;
-  const encodeSell = (tokens: number) => encodeGetDy(
-    selector, config.outputIndex, config.inputIndex, BigInt(tokens) * outputScale,
-  );
-  let result: unknown[] | null;
-  try {
-    result = await fetchEvmRpcBatch(config.chain, [
-      `${CURVE_BALANCES_SELECTOR}${encodeUint256(config.inputIndex)}`,
-      `${CURVE_BALANCES_SELECTOR}${encodeUint256(config.outputIndex)}`,
-      encodeSell(guard.smallQuoteTokens),
-      encodeSell(guard.impactQuoteTokens),
-    ].map((data) => ({
-      method: "eth_call",
-      params: [{ to: config.poolAddress, data, ...(gas ? { gas } : {}) }, `0x${blockNumber.toString(16)}`],
-    })), { signal, chainRpcs });
-  } catch (err) {
-    if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
-    return { passed: false, reason: "rpc" };
-  }
-  if (!result || result.length !== 4 || !result.every((word) => typeof word === "string" && HEX_UINT256_PREFIX_RE.test(word))) {
-    return { passed: false, reason: "rpc" };
-  }
-  const [quoteBalanceRaw, sellInputBalanceRaw, smallOutputRaw, impactOutputRaw] = result.map(
-    (word) => BigInt((word as string).slice(0, 66)),
-  );
-  const quoteDepthTokens = Number(quoteBalanceRaw) / inputScale;
-  const inputBalanceTokens = Number(sellInputBalanceRaw) / Number(outputScale);
-  if (!meetsTokenFloor(quoteBalanceRaw, config.inputDecimals, guard.minSellDepthQuoteTokens)) {
-    return { passed: false, reason: "insufficient-sell-depth", quoteDepthTokens, inputBalanceTokens };
-  }
-  if (!meetsTokenFloor(sellInputBalanceRaw, config.outputDecimals, guard.minSellInputBalanceTokens)) {
-    return { passed: false, reason: "input-balance", quoteDepthTokens, inputBalanceTokens };
-  }
-  const smallPrice = Number(smallOutputRaw) / inputScale / guard.smallQuoteTokens;
-  const impactPrice = Number(impactOutputRaw) / inputScale / guard.impactQuoteTokens;
-  const impactPassed =
-    smallOutputRaw <= quoteBalanceRaw &&
-    impactOutputRaw <= quoteBalanceRaw &&
-    Number.isFinite(smallPrice) && smallPrice > 0 &&
-    Number.isFinite(impactPrice) && impactPrice > 0 &&
-    Math.abs(smallPrice / buyPrice - 1) <= CURVE_MAX_QUOTE_IMPACT_RATIO &&
-    Math.abs(impactPrice / smallPrice - 1) <= CURVE_MAX_QUOTE_IMPACT_RATIO;
-  if (!impactPassed) {
-    return { passed: false, reason: "impact", quoteDepthTokens, inputBalanceTokens };
-  }
-  return { passed: true, quoteDepthTokens, inputBalanceTokens };
-}
-
-async function fetchQuoteDepthTokens(
-  config: CurvePoolConfig,
-  blockNumber: number,
-  signal?: AbortSignal,
-  chainRpcs?: Map<string, ChainRpcConfig>,
-): Promise<number | undefined> {
-  try {
-    const result = await fetchEvmRpcBatch(config.chain, [{
-      method: "eth_call",
-      params: [
-        { to: config.poolAddress, data: `${CURVE_BALANCES_SELECTOR}${encodeUint256(config.inputIndex)}` },
-        `0x${blockNumber.toString(16)}`,
-      ],
-    }], { signal, chainRpcs });
-    const word = result?.[0];
-    if (typeof word !== "string" || !HEX_UINT256_PREFIX_RE.test(word)) return undefined;
-    const tokens = Number(BigInt(word.slice(0, 66))) / 10 ** config.inputDecimals;
-    return Number.isFinite(tokens) && tokens > 0 ? tokens : undefined;
-  } catch (err) {
-    if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
-    return undefined;
-  }
 }
 
 interface CurveResolvedPrice {
@@ -384,6 +487,7 @@ interface CurveResolvedPrice {
   routeType: CurveRouteType;
   hopDepth: number;
   pricePoolKeys: readonly string[] | null;
+  anchorVenueKeys: readonly string[];
 }
 
 interface CurveResolvedRoute extends CurveResolvedPrice {
@@ -391,12 +495,12 @@ interface CurveResolvedRoute extends CurveResolvedPrice {
 }
 
 interface CurveResolutionContext {
-  blockByChain: Map<string, { blockNumber: number; blockTimestamp: number }>;
+  blockByChain: Map<string, PinnedCurveChainBlock>;
   configsById: Map<string, CurvePoolConfig[]>;
   rawQuotes: Map<CurvePoolConfig, RawCurveRouteQuote>;
   resolving: Set<string>;
   resolutionCache: Map<string, CurveResolvedPrice | null>;
-  usdcUsd: UsdcUsdMark;
+  validAnchors: CurveAnchorMarks;
 }
 
 const ROUTE_TYPE_PRIORITY: Record<CurveRouteType, number> = {
@@ -438,6 +542,14 @@ function resolveCurveStablecoin(
   return combined;
 }
 
+function resolveAnchorVenueKeys(anchor: CurveAnchorMark): readonly string[] {
+  const keys = [
+    ...(anchor.venueKeys ?? []),
+    ...(anchor.venueKey ? [anchor.venueKey] : []),
+  ].filter((key) => key.length > 0);
+  return keys.length > 0 ? [...new Set(keys)] : [CURVE_USDC_USD_VENUE_KEY];
+}
+
 function resolveSingleCurveConfig(
   config: CurvePoolConfig,
   context: CurveResolutionContext,
@@ -453,19 +565,25 @@ function resolveSingleCurveConfig(
     return null;
   }
 
-  // An underlying metapool quote depends on its base pool, whose lineage is not configured here.
-  const poolKey = config.useUnderlying ? null : canonicalExitRouteScopedKey(config.chain, config.poolAddress);
+  const ownPoolKey = canonicalExitRouteScopedKey(config.chain, config.poolAddress);
+  const ownPoolKeys: readonly string[] | null = config.useUnderlying
+    ? (config.basePoolAddress
+      ? [ownPoolKey, canonicalExitRouteScopedKey(config.chain, config.basePoolAddress)]
+      : null)
+    : [ownPoolKey];
 
   if (!config.hop) {
-    if (config.terminalQuoteAsset !== "USDC") return null;
-    const quoteAssetUsdPrice = context.usdcUsd.price;
+    const anchor = context.validAnchors[config.terminalQuoteAsset];
+    if (!anchor) return null;
+    const quoteAssetUsdPrice = anchor.price;
     const quoteDepthUsd = raw.quoteDepthTokens != null ? raw.quoteDepthTokens * quoteAssetUsdPrice : undefined;
     return normalizeResolvedCurveRoute(
       raw.impliedPrice * quoteAssetUsdPrice,
-      Math.min(block.blockTimestamp, context.usdcUsd.observedAt),
+      Math.min(block.blockTimestamp, anchor.observedAt),
       routeType,
       0,
-      poolKey ? [poolKey] : null,
+      ownPoolKeys,
+      resolveAnchorVenueKeys(anchor),
       quoteDepthUsd,
     );
   }
@@ -474,6 +592,7 @@ function resolveSingleCurveConfig(
     return null;
   }
 
+  // Reject any child hop whose parent route failed its sellGuard or returned null.
   const via = resolveCurveStablecoin(config.hop.viaStablecoinId, context);
   if (!via) {
     return null;
@@ -487,9 +606,17 @@ function resolveSingleCurveConfig(
   const quoteAssetUsdPrice = via.price;
   const finalPrice = raw.impliedPrice * quoteAssetUsdPrice;
   const observedAt = Math.min(block.blockTimestamp, via.observedAt);
-  const pricePoolKeys = poolKey && via.pricePoolKeys ? [poolKey, ...via.pricePoolKeys] : null;
+  const pricePoolKeys = ownPoolKeys && via.pricePoolKeys ? [...ownPoolKeys, ...via.pricePoolKeys] : null;
   const quoteDepthUsd = raw.quoteDepthTokens != null ? raw.quoteDepthTokens * quoteAssetUsdPrice : undefined;
-  return normalizeResolvedCurveRoute(finalPrice, observedAt, routeType, hopDepth, pricePoolKeys, quoteDepthUsd);
+  return normalizeResolvedCurveRoute(
+    finalPrice,
+    observedAt,
+    routeType,
+    hopDepth,
+    pricePoolKeys,
+    via.anchorVenueKeys,
+    quoteDepthUsd,
+  );
 }
 
 function combineResolvedCurveRoutes(passing: readonly CurveResolvedRoute[]): CurveResolvedPrice | null {
@@ -502,6 +629,7 @@ function combineResolvedCurveRoutes(passing: readonly CurveResolvedRoute[]): Cur
       routeType: only.routeType,
       hopDepth: only.hopDepth,
       pricePoolKeys: only.pricePoolKeys,
+      anchorVenueKeys: only.anchorVenueKeys,
     };
   }
 
@@ -511,7 +639,7 @@ function combineResolvedCurveRoutes(passing: readonly CurveResolvedRoute[]): Cur
   const combinedPrice = allHaveDepth
     ? weightedMedian(passing.map((route) => ({ value: route.price, weight: route.quoteDepthUsd! })))
     : median(passing.map((route) => route.price));
-  if (combinedPrice == null || !Number.isFinite(combinedPrice) || combinedPrice <= 0 || combinedPrice >= 10_000) {
+  if (combinedPrice == null || !Number.isFinite(combinedPrice) || combinedPrice <= 0 || combinedPrice >= CURVE_MAX_VALID_PRICE_USD) {
     return null;
   }
 
@@ -519,13 +647,14 @@ function combineResolvedCurveRoutes(passing: readonly CurveResolvedRoute[]): Cur
   const pricePoolKeys = passing.every((route) => route.pricePoolKeys != null)
     ? [...new Set(passing.flatMap((route) => route.pricePoolKeys!))]
     : null;
+  const anchorVenueKeys = [...new Set(passing.flatMap((route) => route.anchorVenueKeys))];
   const hopDepth = Math.max(...passing.map((route) => route.hopDepth));
   const routeType = passing.reduce<CurveRouteType>(
     (mostDependent, route) =>
       ROUTE_TYPE_PRIORITY[route.routeType] > ROUTE_TYPE_PRIORITY[mostDependent] ? route.routeType : mostDependent,
     passing[0]!.routeType,
   );
-  return { price: combinedPrice, observedAt, routeType, hopDepth, pricePoolKeys };
+  return { price: combinedPrice, observedAt, routeType, hopDepth, pricePoolKeys, anchorVenueKeys };
 }
 
 function normalizeResolvedCurveRoute(
@@ -534,15 +663,17 @@ function normalizeResolvedCurveRoute(
   routeType: CurveRouteType,
   hopDepth: number,
   pricePoolKeys: readonly string[] | null,
+  anchorVenueKeys: readonly string[],
   quoteDepthUsd: number | undefined,
 ): CurveResolvedRoute | null {
-  if (!Number.isFinite(price) || price <= 0 || price >= 10_000) return null;
+  if (!Number.isFinite(price) || price <= 0 || price >= CURVE_MAX_VALID_PRICE_USD) return null;
   return {
     price,
     observedAt,
     routeType,
     hopDepth,
     pricePoolKeys,
+    anchorVenueKeys,
     ...(quoteDepthUsd != null && Number.isFinite(quoteDepthUsd) && quoteDepthUsd > 0 ? { quoteDepthUsd } : {}),
   };
 }
@@ -568,12 +699,8 @@ function getMaxCurveHopDepth(config: CurvePoolConfig, routeType: CurveRouteType)
 
 /**
  * Fetch the Curve PriceAggregator EMA price stamped with the block number and
- * block timestamp it was read at. The block timestamp lets callers enforce
- * freshness against stale-replica RPCs (the aggregator's price is an EMA
- * updated on each pool transaction, not a heartbeat oracle).
- *
- * Returns null if any RPC leg fails or the parsed price falls outside the
- * sanity band `(0, 10)`.
+ * block timestamp it was read at. Rejects future-skewed (>30s) timestamps as
+ * well as out-of-band prices `(0, 10)`.
  */
 export async function fetchCurveOracleEma(
   chainId: string,
@@ -589,6 +716,8 @@ export async function fetchCurveOracleEma(
     fetchEvmBlockTimestamp(chainId, blockNumber, { chainRpcs, signal }),
   ]);
   if (raw == null || blockTimestamp == null) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (blockTimestamp > nowSec + CURVE_ORACLE_MAX_FUTURE_SKEW_SEC) return null;
   const price = Number(raw) / 1e18;
   if (!Number.isFinite(price) || price <= 0 || price >= 10) return null;
   return { price, blockNumber, blockTimestamp };

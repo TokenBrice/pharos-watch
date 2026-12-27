@@ -265,14 +265,12 @@ describe("commodity peer observation provenance", () => {
     const db = peerCache(peggedAssets, now);
     const median = await loadCommodityPeerMedianReference(db, now);
     const contributors = median.contributorsByPeg.peggedGOLD!;
-    expect(contributors.map(({ derivation }) => derivation)).toEqual(["traded-market", "traded-market", "spot-derived", "nav", "oracle"]);
-    expect(contributors.map(({ provenanceKey }) => provenanceKey).slice(0, 3)).toEqual([
-      "market:coinbase", "market:bitstamp", third === "kraken" ? "market:kraken" : third,
-    ]);
+    expect(contributors.map(({ derivation }) => derivation)).toEqual(["traded-market", "traded-market"]);
+    expect(contributors.map(({ provenanceKey }) => provenanceKey)).toEqual(["market:coinbase", "market:bitstamp"]);
     expect(evaluateReferenceAdmission({
       kind: "median", pegKey: "peggedGOLD", contributors,
       decisionAtSec: now, quoteObservedAtSec: now, rawDeviationBps: asRawDeviationBps(0),
-    }).reason).toBe("reference-market-closed");
+    }).reason).toBe("insufficient-contributors");
   });
 
   it("preserves the oldest admitted quote time instead of cache publication time", async () => {

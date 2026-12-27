@@ -9,7 +9,8 @@ import { makeV3Target } from "../../measured-execution/__tests__/measured-execut
 import { publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
 import type * as AbortModule from "../../../lib/abort";
-import { buildSourceDepthDistribution, createEmptySourceDepthDistribution } from "../../../lib/status/price-source-depth";
+import { buildSourceDepthDistributionFromAssets } from "@shared/lib/price-source-depth";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -65,7 +66,10 @@ const reviewedUsdn: StablecoinPriceGapReview = {
   sources: ["https://api.coingecko.com/api/v3/coins/smardex-usdn/tickers"],
   reviewedAt: Date.UTC(2026, 11, 4, 21, 23) / 1000, expiresAt: Date.UTC(2026, 11, 18, 21, 23) / 1000,
 };
-const observation = (observedAt: number, price = 0.99) => ({ ...target, source: "dexscreener-exact", price, observedAt, observedAtMode: "local_fetch" });
+const observation = (observedAt: number, price = 0.99) => ({
+  ...target, source: "dexscreener-exact", price, observedAt, observedAtMode: "local_fetch" as const,
+  recentActivity: { evidence: "positive-volume-m5" as const, collectedAt: observedAt },
+});
 const published = () => missingAsset(id, "USDaf");
 const allUnpriced = () => [...ACTIVE_META_BY_ID.values()].map(({ id, symbol }) => missingAsset(id, symbol));
 const dexQuote = (price: number) => ({
@@ -145,7 +149,8 @@ function resolveOnly(id: string, price: number, observedAt?: number): typeof dex
       const route = { assetId: entry.asset.id, chain: target.chain, target: target.address, candidateAt: now };
       if (entry.asset.id !== id) return { ...route, result: "empty", rejectionClass: "empty-response" };
       Object.assign(assets[entry.index], dexQuote(price));
-      return { ...route, result: "resolved", observedAt };
+      const collectedAt = observedAt ?? now;
+      return { ...route, result: "resolved", observedAt, recentActivity: { evidence: "positive-volume-m5", collectedAt } };
     });
     return { resolved: targetOutcomes.filter(outcome => outcome.result === "resolved").length,
       failures: [], targetOutcomes, diagnostics: [{ ...dexDiagnostic(),
@@ -367,7 +372,8 @@ describe("DEX refresh continuity", () => {
       checkedAt: at, agrees: true }], consensusSources: ["coingecko"], agreeSources: ["coingecko"] });
     expect(serialized(row)).not.toHaveProperty("priceChecks");
     expect(serialized({ ...coin, price: .97 })).not.toHaveProperty("priceChecks");
-    for (const age of [359, 900, 1260]) expect((await loadAt(age)).jupiterChecks).toBeUndefined();
+    for (const age of [359, 1260]) expect((await loadAt(age)).jupiterChecks).toBeUndefined();
+    expect((await loadAt(900)).jupiterChecks?.get(check.id)).toEqual(check);
     // Still staged for Jupiter, but too old to compare against CoinGecko.
     await seedCache(DEX_REFRESH_CACHE_KEY, { ...state, jupiterChecks: [{ ...check, observedAt: at - 900 }] });
     expect(await publish()).toMatchObject({ singleSourceChecks: {
@@ -480,10 +486,11 @@ describe("DEX refresh continuity", () => {
   });
 
   it("counts an upstream Jupiter quote in the one-source status bucket", () => {
-    expect(buildSourceDepthDistribution([makePeggedAsset({
+    expect(buildSourceDepthDistributionFromAssets([makePeggedAsset({
       id: "xo-exodus", price: 0.999, priceSource: "jupiter", priceObservedAt: now - 30,
       priceObservedAtMode: "upstream", consensusSources: ["jupiter"],
-    })])).toEqual({ ...createEmptySourceDepthDistribution(), "1": 1 });
+    })], { activeIds: WORKER_ACTIVE_IDS, includeAbsentActiveIds: false, includePriceChecks: false }))
+      .toEqual({ "0": 0, "1": 1, "2": 0, "3": 0, "4": 0, "5+": 0 });
   });
 
   it("paces consecutive batches within the lane budget", async () => {
@@ -601,17 +608,17 @@ describe("DEX refresh continuity", () => {
     const result = await loadAt(30);
     expect(result.summary).toMatchObject({ stagingStatus: "ok", hourlyStagingStatus: "future", dexStagingStatus: "ok",
       stagingSlotStartedAt: now, stagingAgeSec: 30, loadedObservationCount: 1, eligibleObservationCount: 1 });
-    expect(result.byId.get(id)?.[0].observedAt).toBe(now);
+    expect(result.byId.get(id)?.[0]).toMatchObject({ observedAt: null, observedAtMode: "unknown", recentActivity: { collectedAt: now } });
   });
 
   it("merges by actual observation time, retains other sources, and never extends the 900-second source TTL", async () => {
     await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, [
-      observation(now - 300), { ...observation(now - 30), source: "coinmarketcap" },
+      observation(now - 300), { id, chain: target.chain, target: target.target, source: "coinmarketcap", price: 0.99, observedAt: now - 30, observedAtMode: "upstream" },
     ]);
     await seedObservation(now, .9891);
     const early = await loadAt(30);
     expect(early.byId.get(id)).toHaveLength(2);
-    expect(early.byId.get(id)?.[0].observedAt).toBe(now);
+    expect(early.byId.get(id)?.[0]).toMatchObject({ observedAt: null, recentActivity: { collectedAt: now } });
     expect(early.summary.discarded.superseded).toBe(1);
     expect(early.summary.loadedObservationCount).toBe(early.summary.eligibleObservationCount + Object.values(early.summary.discarded).reduce((sum, count) => sum + count, 0));
     expect(early.summary.minimumFreshnessHeadroomSec).toBe(870);

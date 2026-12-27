@@ -65,19 +65,57 @@ export function buildReplayRunId(stablecoinId: string): string {
   return `${stablecoinId}:${now}:${suffix}`;
 }
 
+export function resolveHistoricalMarketSourceFamily(provider: string): string {
+  const normalized = provider.trim().toLowerCase();
+  if (normalized === "coingecko" || normalized === "coingecko-native" || normalized === "defillama") {
+    return "coingecko";
+  }
+  return normalized;
+}
+
+export function countIndependentBackfillSources(providers: readonly string[]): number {
+  const families = new Set<string>();
+  for (const provider of providers) {
+    const family = resolveHistoricalMarketSourceFamily(provider);
+    if (family.length > 0) families.add(family);
+  }
+  return families.size;
+}
+
 export function inferBackfillConfidence(input: {
   sourceKind: "market" | "authoritative";
   quoteMode: string | null;
   sourceCount: number;
+  sourcePriceProviders?: readonly string[];
   policyAdjustmentCount: number;
 }): BackfillConfidenceTier {
   if (input.sourceKind === "authoritative") return "high";
-  if (input.quoteMode === "native-peg" && input.sourceCount > 0 && input.policyAdjustmentCount === 0) return "high";
-  if (input.sourceCount >= 2 && input.policyAdjustmentCount <= 1) return "medium";
+  const effectiveSourceCount = input.sourcePriceProviders
+    ? countIndependentBackfillSources(input.sourcePriceProviders)
+    : input.sourceCount;
+  if (input.quoteMode === "native-peg" && effectiveSourceCount > 0 && input.policyAdjustmentCount === 0) return "high";
+  if (effectiveSourceCount >= 2 && input.policyAdjustmentCount <= 1) return "medium";
   return "low";
 }
 
-function buildPublicProvenance(input: BackfillEventProvenanceInput, updatedAt: number): Record<string, unknown> {
+function normalizePersistedConfidenceTier(input: BackfillEventProvenanceInput): BackfillConfidenceTier {
+  if (input.sourceKind !== "market") return input.confidenceTier;
+  const maxTier = inferBackfillConfidence({
+    sourceKind: input.sourceKind,
+    quoteMode: input.quoteMode,
+    sourceCount: input.sourcePriceProviders.length,
+    sourcePriceProviders: input.sourcePriceProviders,
+    policyAdjustmentCount: input.policyAdjustments.length,
+  });
+  const rank: Record<BackfillConfidenceTier, number> = { low: 0, medium: 1, high: 2 };
+  return rank[input.confidenceTier] > rank[maxTier] ? maxTier : input.confidenceTier;
+}
+
+function buildPublicProvenance(
+  input: BackfillEventProvenanceInput,
+  confidenceTier: BackfillConfidenceTier,
+  updatedAt: number,
+): Record<string, unknown> {
   return {
     sourceKind: input.sourceKind,
     replayRunId: input.replayRunId,
@@ -88,7 +126,7 @@ function buildPublicProvenance(input: BackfillEventProvenanceInput, updatedAt: n
     supplySource: input.supplySource,
     confirmationPolicy: input.confirmationPolicy,
     confirmationPointCount: input.confirmationPointCount,
-    confidenceTier: input.confidenceTier,
+    confidenceTier,
     auditVerdict: input.auditVerdict,
     pegScoreEligible: !isPegScoreExcludedAuditVerdict(input.auditVerdict),
     updatedAt,
@@ -144,7 +182,8 @@ export function buildInsertProvenanceStmt(
   provenance: BackfillEventProvenanceInput,
   nowSec: number,
 ): D1PreparedStatement {
-  const publicJson = JSON.stringify(buildPublicProvenance(provenance, nowSec));
+  const confidenceTier = normalizePersistedConfidenceTier(provenance);
+  const publicJson = JSON.stringify(buildPublicProvenance(provenance, confidenceTier, nowSec));
   return db
     .prepare(
       `INSERT OR REPLACE INTO depeg_event_provenance (
@@ -170,7 +209,7 @@ export function buildInsertProvenanceStmt(
       provenance.confirmationPointCount,
       JSON.stringify(provenance.marketDiagnostics),
       JSON.stringify(provenance.policyAdjustments),
-      provenance.confidenceTier,
+      confidenceTier,
       provenance.auditVerdict,
       publicJson,
       nowSec,

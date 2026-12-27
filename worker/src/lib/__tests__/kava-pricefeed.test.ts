@@ -43,19 +43,29 @@ interface FixtureOverrides {
   raw?: unknown;
 }
 
-function ok(body: unknown): { response: Response; body: unknown } {
-  return { response: new Response(null, { status: 200 }), body };
+function ok(body: unknown, heightHeader?: string | Record<string, string>): { response: Response; body: unknown } {
+  const headers = typeof heightHeader === "string"
+    ? { "grpc-metadata-x-cosmos-block-height": heightHeader }
+    : heightHeader;
+  return { response: new Response(null, { status: 200, headers }), body };
 }
 
 function fail(status: number): { response: Response; body: null } {
   return { response: new Response(null, { status }), body: null };
 }
 
-function responseForFamily(url: string, overrides: FixtureOverrides): { response: Response; body: unknown } {
+function blockHeightFrom(block: unknown): string {
+  const rec = block as { result?: { header?: { height?: string } } } | undefined;
+  return rec?.result?.header?.height ?? fixture.block.block.header.height;
+}
+
+function responseForFamily(url: string, overrides: FixtureOverrides, requestInit?: RequestInit): { response: Response; body: unknown } {
   if (url.endsWith("/header")) return ok(overrides.block ?? { result: structuredClone(fixture.block.block) });
-  if (url.endsWith("/markets")) return ok(overrides.markets ?? structuredClone(fixture.markets));
-  if (url.endsWith("/prices/usdx:usd")) return ok(overrides.aggregate ?? structuredClone(fixture.aggregate));
-  if (url.endsWith("/rawprices/usdx:usd")) return ok(overrides.raw ?? structuredClone(fixture.raw));
+  const reqHeaders = new Headers(requestInit?.headers);
+  const pinnedHeight = reqHeaders.get("x-cosmos-block-height") ?? blockHeightFrom(overrides.block);
+  if (url.endsWith("/markets")) return ok(overrides.markets ?? structuredClone(fixture.markets), pinnedHeight);
+  if (url.endsWith("/prices/usdx:usd")) return ok(overrides.aggregate ?? structuredClone(fixture.aggregate), pinnedHeight);
+  if (url.endsWith("/rawprices/usdx:usd")) return ok(overrides.raw ?? structuredClone(fixture.raw), pinnedHeight);
   throw new Error(`unexpected Kava URL: ${url}`);
 }
 
@@ -74,9 +84,9 @@ function installFixtureResponses(
     archive?: FixtureOverrides;
   },
 ): void {
-  fetchJsonWithRetryMock.mockImplementation(async (url: string) => {
-    if (isPruningUrl(url)) return responseForFamily(url, perFamily?.pruning ?? overrides);
-    if (isArchiveUrl(url)) return responseForFamily(url, perFamily?.archive ?? overrides);
+  fetchJsonWithRetryMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (isPruningUrl(url)) return responseForFamily(url, perFamily?.pruning ?? overrides, init);
+    if (isArchiveUrl(url)) return responseForFamily(url, perFamily?.archive ?? overrides, init);
     throw new Error(`unexpected Kava URL: ${url}`);
   });
 }
@@ -104,126 +114,60 @@ describe("Kava USDX pricefeed", () => {
   it("accepts the exact USDX market from the pruning host family first", async () => {
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => undefined);
     installFixtureResponses();
-
     await expect(fetchKavaUsdxPrice()).resolves.toEqual({
-      price: 0.66,
-      observedAt: Math.floor(Date.parse(fixture.block.block.header.time) / 1_000),
-      blockHeight: 21658182,
-      activeOracleCount: 1,
-      newestExpiry: Math.floor(Date.parse(fixture.raw.raw_prices[0]!.expiry) / 1_000),
-      dispersionBps: 0,
+      price: 0.66, observedAt: Math.floor(Date.parse(fixture.block.block.header.time) / 1_000),
+      blockHeight: 21658182, activeOracleCount: 1,
+      newestExpiry: Math.floor(Date.parse(fixture.raw.raw_prices[0]!.expiry) / 1_000), dispersionBps: 0,
     });
-
     expect(fetchJsonWithRetryMock.mock.calls.map(([url]) => url)).toEqual([...PRUNING_URLS]);
     for (const [, , retries, options] of fetchJsonWithRetryMock.mock.calls) {
       expect(retries).toBe(0);
       expect(options).toMatchObject({ timeoutMs: 2_200, maxResponseBytes: 256 * 1024 });
     }
     expect(infoSpy).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(String(infoSpy.mock.calls[0]?.[0]))).toMatchObject({
-      event: "kava_pricefeed_served",
-      metadata: { hostFamily: "pruning", blockHeight: 21658182 },
-    });
+    expect(JSON.parse(String(infoSpy.mock.calls[0]?.[0]))).toMatchObject({ event: "kava_pricefeed_served", metadata: { hostFamily: "pruning", blockHeight: 21658182 } });
   });
 
   it("returns a high-confidence upstream authoritative override for USDX", async () => {
     vi.spyOn(console, "info").mockImplementation(() => undefined);
     installFixtureResponses();
-
     const override = await kavaUsdxPricefeedProvider.fetchLivePrice?.(
-      { id: "usdx-kava", name: "Kava USDX", symbol: "USDX" } as PeggedAsset,
-      { assetsById: new Map() },
+      { id: "usdx-kava", name: "Kava USDX", symbol: "USDX" } as PeggedAsset, { assetsById: new Map() },
     );
-
-    expect(kavaUsdxPricefeedProvider).toMatchObject({
-      source: "kava-pricefeed",
-      liveCircuitSource: "kava-pricefeed",
-      recordNullLiveResultAsCircuitFailure: true,
-    });
+    expect(kavaUsdxPricefeedProvider).toMatchObject({ source: "kava-pricefeed", liveCircuitSource: "kava-pricefeed", recordNullLiveResultAsCircuitFailure: true });
     expect(override).toMatchObject({
-      price: 0.66,
-      source: "kava-pricefeed",
-      confidence: "high",
-      observedAt: Math.floor(Date.parse(fixture.block.block.header.time) / 1_000),
-      observedAtMode: "upstream",
-      metadata: {
-        kavaPricefeed: {
-          marketId: "usdx:usd",
-          blockHeight: 21658182,
-          activeOracleCount: 1,
-          dispersionBps: 0,
-        },
-      },
+      price: 0.66, source: "kava-pricefeed", confidence: "high",
+      observedAt: Math.floor(Date.parse(fixture.block.block.header.time) / 1_000), observedAtMode: "upstream",
+      metadata: { kavaPricefeed: { marketId: "usdx:usd", blockHeight: 21658182, activeOracleCount: 1, dispersionBps: 0 } },
     });
-    expect(kavaUsdxPricefeedProvider.matches("usdx-kava")).toBe(true);
-    expect(kavaUsdxPricefeedProvider.matches("usdx-hex-trust")).toBe(false);
+    expect([kavaUsdxPricefeedProvider.matches("usdx-kava"), kavaUsdxPricefeedProvider.matches("usdx-hex-trust")]).toEqual([true, false]);
   });
 
   it("is wired into the authoritative provider registry for USDX", async () => {
     vi.spyOn(console, "info").mockImplementation(() => undefined);
     installFixtureResponses();
-
-    const overrides = await fetchAuthoritativeLivePriceOverrides([
-      {
-        id: "usdx-kava",
-        name: "Kava USDX",
-        symbol: "USDX",
-        price: null,
-      },
-    ]);
-
-    expect(overrides.get("usdx-kava")).toMatchObject({
-      price: 0.66,
-      source: "kava-pricefeed",
-      confidence: "high",
-    });
+    const overrides = await fetchAuthoritativeLivePriceOverrides([{ id: "usdx-kava", name: "Kava USDX", symbol: "USDX", price: null }]);
+    expect(overrides.get("usdx-kava")).toMatchObject({ price: 0.66, source: "kava-pricefeed", confidence: "high" });
   });
 
   it("admits the current USDX downside through normal fixed-peg publication policy", () => {
-    expect(
-      validatePrimaryPriceCandidate({
-        price: 0.66,
-        source: "kava-pricefeed",
-        confidence: "high",
-        agreeSources: ["kava-pricefeed"],
-        validationContext: buildPriceValidationContext({
-          stablecoinId: "usdx-kava",
-          pegType: "peggedUSD",
-        }),
-      }),
-    ).toMatchObject({ accepted: true });
+    expect(validatePrimaryPriceCandidate({
+      price: 0.66, source: "kava-pricefeed", confidence: "high", agreeSources: ["kava-pricefeed"],
+      validationContext: buildPriceValidationContext({ stablecoinId: "usdx-kava", pegType: "peggedUSD" }),
+    })).toMatchObject({ accepted: true });
   });
 
   it.each<[string, () => FixtureOverrides]>([
-    ["wrong aggregate market identity", () => ({
-      aggregate: { price: { market_id: "usdt:usd", price: "0.660000000000000000" } },
-    })],
-    ["wrong raw market identity", () => ({
-      raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], market_id: "usdt:usd" }] },
-    })],
+    ["wrong aggregate market identity", () => ({ aggregate: { price: { market_id: "usdt:usd", price: "0.660000000000000000" } } })],
+    ["wrong raw market identity", () => ({ raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], market_id: "usdt:usd" }] } })],
     ["year-only expiry", () => ({ raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], expiry: "2027" }] } })],
-    ["unauthorized oracle", () => ({
-      raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], oracle_address: "kava1unauthorized" }] },
-    })],
-    ["inactive market", () => ({
-      markets: { markets: [{ ...fixture.markets.markets[0], active: false }] },
-    })],
-    ["expiry before the replay-safe cache window", () => ({
-      raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], expiry: "2026-07-16T06:30:00Z" }] },
-    })],
-    ["excessive active-oracle dispersion", () => ({
-      raw: { raw_prices: [
-        { ...fixture.raw.raw_prices[0] },
-        { ...fixture.raw.raw_prices[0], oracle_address: fixture.markets.markets[0]!.oracles[1]!, price: "1.100000000000000000" },
-      ] },
-    })],
-    ["aggregate disagreement", () => ({
-      aggregate: { price: { market_id: "usdx:usd", price: "0.800000000000000000" } },
-    })],
+    ["unauthorized oracle", () => ({ raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], oracle_address: "kava1unauthorized" }] } })],
+    ["inactive market", () => ({ markets: { markets: [{ ...fixture.markets.markets[0], active: false }] } })],
+    ["expiry before the replay-safe cache window", () => ({ raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], expiry: "2026-07-16T06:30:00Z" }] } })],
+    ["excessive active-oracle dispersion", () => ({ raw: { raw_prices: [{ ...fixture.raw.raw_prices[0] }, { ...fixture.raw.raw_prices[0], oracle_address: fixture.markets.markets[0]!.oracles[1]!, price: "1.100000000000000000" }] } })],
+    ["aggregate disagreement", () => ({ aggregate: { price: { market_id: "usdx:usd", price: "0.800000000000000000" } } })],
     ["markets schema drift", () => ({ markets: { markets: "unavailable" } })],
-    ["non-positive aggregate price", () => ({
-      aggregate: { price: { market_id: "usdx:usd", price: "0.000000000000000000" } },
-    })],
+    ["non-positive aggregate price", () => ({ aggregate: { price: { market_id: "usdx:usd", price: "0.000000000000000000" } } })],
   ])("fails closed for %s", async (_scenario, makeOverrides) => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     installFixtureResponses(makeOverrides());
@@ -261,61 +205,52 @@ describe("Kava USDX pricefeed", () => {
     async (failedUrl, failIndex) => {
       vi.spyOn(console, "warn").mockImplementation(() => undefined);
       const infoSpy = vi.spyOn(console, "info").mockImplementation(() => undefined);
-      const archiveBlock = {
-        result: { header: { ...fixture.block.block.header, height: "21658999" } },
-      };
-      const archiveAggregate = { price: { market_id: "usdx:usd", price: "0.670000000000000000" } };
-      const archiveRaw = {
-        raw_prices: [{ ...fixture.raw.raw_prices[0], price: "0.670000000000000000" }],
-      };
       installFixtureResponses({}, {
         pruning: {},
-        archive: { block: archiveBlock, aggregate: archiveAggregate, raw: archiveRaw },
+        archive: {
+          block: { result: { header: { ...fixture.block.block.header, height: "21658999" } } },
+          aggregate: { price: { market_id: "usdx:usd", price: "0.670000000000000000" } },
+          raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], price: "0.670000000000000000" }] },
+        },
       });
       const baseImpl = fetchJsonWithRetryMock.getMockImplementation()!;
-      fetchJsonWithRetryMock.mockImplementation(async (url: string) =>
-        url === failedUrl ? fail(502) : baseImpl(url),
-      );
-
-      await expect(fetchKavaUsdxPrice()).resolves.toMatchObject({
-        price: 0.67,
-        blockHeight: 21658999,
-      });
-
-      expect(fetchJsonWithRetryMock.mock.calls.map(([url]) => url)).toEqual([
-        ...PRUNING_URLS.slice(0, failIndex + 1),
-        ...ARCHIVE_URLS,
-      ]);
+      fetchJsonWithRetryMock.mockImplementation(async (url: string, init?: RequestInit) => url === failedUrl ? fail(502) : baseImpl(url, init));
+      await expect(fetchKavaUsdxPrice()).resolves.toMatchObject({ price: 0.67, blockHeight: 21658999 });
+      expect(fetchJsonWithRetryMock.mock.calls.map(([url]) => url)).toEqual([...PRUNING_URLS.slice(0, failIndex + 1), ...ARCHIVE_URLS]);
       expect(infoSpy).toHaveBeenCalledTimes(1);
-      expect(JSON.parse(String(infoSpy.mock.calls[0]?.[0]))).toMatchObject({
-        event: "kava_pricefeed_served",
-        metadata: { hostFamily: "archive", blockHeight: 21658999 },
-      });
+      expect(JSON.parse(String(infoSpy.mock.calls[0]?.[0]))).toMatchObject({ event: "kava_pricefeed_served", metadata: { hostFamily: "archive", blockHeight: 21658999 } });
     },
   );
 
   it("fails over to archive when pruning serves a stale block header and never mixes hosts", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    installFixtureResponses({}, {
-      pruning: {
-        block: { result: { header: { ...fixture.block.block.header, time: "2026-07-16T06:10:00Z" } } },
-      },
-      archive: {},
-    });
+    installFixtureResponses({}, { pruning: { block: { result: { header: { ...fixture.block.block.header, time: "2026-07-16T06:10:00Z" } } } }, archive: {} });
+    await expect(fetchKavaUsdxPrice()).resolves.toMatchObject({ price: 0.66, blockHeight: 21658182 });
+    expect(fetchJsonWithRetryMock.mock.calls.map(([url]) => url)).toEqual(["https://rpc.kava.io/header", ...ARCHIVE_URLS]);
+    expect(JSON.parse(String(infoSpy.mock.calls[0]?.[0]))).toMatchObject({ event: "kava_pricefeed_served", metadata: { hostFamily: "archive" } });
+  });
 
-    await expect(fetchKavaUsdxPrice()).resolves.toMatchObject({
-      price: 0.66,
-      blockHeight: 21658182,
-    });
-    expect(fetchJsonWithRetryMock.mock.calls.map(([url]) => url)).toEqual([
-      "https://rpc.kava.io/header",
-      ...ARCHIVE_URLS,
-    ]);
-    expect(JSON.parse(String(infoSpy.mock.calls[0]?.[0]))).toMatchObject({
-      event: "kava_pricefeed_served",
-      metadata: { hostFamily: "archive" },
-    });
+  it("pins x-cosmos-block-height and rejects mismatched or conflicting LCD response heights", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    installFixtureResponses();
+    const baseImpl = fetchJsonWithRetryMock.getMockImplementation()!;
+    for (const headers of [
+      { "grpc-metadata-x-cosmos-block-height": "21658183" },
+      { "grpc-metadata-x-cosmos-block-height": "21658182", "x-cosmos-block-height": "21658183" },
+    ] as Record<string, string>[]) {
+      fetchJsonWithRetryMock.mockImplementation(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/prices/usdx:usd")) {
+          expect(new Headers(init?.headers).get("x-cosmos-block-height")).toBe("21658182");
+          return ok(structuredClone(fixture.aggregate), headers);
+        }
+        return baseImpl(url, init);
+      });
+      await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
+    }
+    fetchJsonWithRetryMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      url.endsWith("/prices/usdx:usd") ? ok(structuredClone(fixture.aggregate), { "x-cosmos-block-height": "21658182" }) : baseImpl(url, init));
+    await expect(fetchKavaUsdxPrice()).resolves.toMatchObject({ price: 0.66, blockHeight: 21658182 });
   });
 
   it("fails closed returning null when both pruning and archive families return HTTP 502", async () => {

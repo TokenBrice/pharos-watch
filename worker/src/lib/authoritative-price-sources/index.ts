@@ -15,7 +15,12 @@ import {
   errorClassFor,
   type PricingAssetAttemptRecord,
 } from "../pricing-provider-diagnostics";
-import type { PriceValidationReferences } from "../price-validation";
+import {
+  buildPriceValidationContext,
+  type PriceValidationReferences,
+} from "../price-validation";
+import { validatePrimaryPriceCandidate } from "../price-publish-policy";
+import { validateCompositePricingSourceFreshness } from "../pricing-source-freshness";
 import { susdSolayerNavProvider } from "./susd-solayer";
 import { usdafUniswapV4Provider } from "./usdaf-uniswap-v4";
 import { usduFinanceCurvePoolProvider } from "./usdu-finance-curve-pool";
@@ -30,7 +35,12 @@ import { mentoBrokerProvider } from "./mento-broker";
 import { aidUsdcRedeemerProvider } from "./aid-usdc-redeemer";
 import { capCusdProvider } from "./cap-cusd";
 import { deuroEurcBridgeProvider } from "./deuro-eurc-bridge";
-import { erc4626NavProvider, observeVaultNavBatchShadow, previewRedeemProvider, type VaultNavBatchShadowStats } from "./erc4626-nav";
+import {
+  erc4626NavProvider,
+  prefetchVaultNavRatesBatch,
+  previewRedeemProvider,
+  type VaultNavBatchShadowStats,
+} from "./erc4626-nav";
 import { m0ExtensionProvider } from "./m0-extension";
 import { nusdSynapsePoolProvider } from "./nusd-synapse-pool";
 import {
@@ -42,6 +52,7 @@ import {
   type LivePriceReferenceContext,
   type PriceSourceProvider,
   getRegistryLivePriceDiagnosticTarget,
+  isFreshVaultRateTombstone,
   isValidatedLivePriceNoQuote,
   projectPriceDerivation,
 } from "./helpers";
@@ -118,6 +129,17 @@ export interface AuthoritativeLivePriceAdapterStats {
   maxDurationMs: number;
 }
 
+export interface DisplacedMarketComparison {
+  assetId: string;
+  symbol: string;
+  overrideSource: string;
+  overridePrice: number;
+  marketSource: string;
+  marketPrice: number;
+  marketObservedAt: number | null;
+  divergenceBps: number | null;
+}
+
 export interface AuthoritativeLivePriceOverrideStats {
   budgetMs: number;
   candidateCount: number;
@@ -131,6 +153,10 @@ export interface AuthoritativeLivePriceOverrideStats {
   timedOut: boolean;
   assetAttempts: PricingAssetAttemptRecord[];
   perAdapter?: Record<string, AuthoritativeLivePriceAdapterStats>;
+  /** Vault asset IDs whose live read rejected a zero/out-of-bounds rate; blocks generic price_cache replay. */
+  rejectedVaultRateIds?: string[];
+  /** Displaced observed market quotes captured as non-voting comparison telemetry on NAV vaults. */
+  displacedMarketComparisons?: DisplacedMarketComparison[];
   /** Shadow comparison of batched vault reads; absent when no direct read was admitted. */
   vaultNavBatchShadow?: VaultNavBatchShadowStats;
 }
@@ -282,14 +308,39 @@ function applyOverrideToLiveContext(context: LivePriceContext, assetId: string, 
   // Nominal par is not an observation and precedence is decided later by the
   // sync, so it never becomes a same-run parent price for child routes.
   if (!asset || override.observedAtMode === "nominal_reference") return;
+  if (typeof override.price !== "number" || !Number.isFinite(override.price) || override.price <= 0) return;
   const nowSec = Math.floor(Date.now() / 1000);
+  const observedAt = override.observedAt ?? nowSec;
+  const observedAtMode = override.observedAtMode ?? "local_fetch";
+  const freshness = validateCompositePricingSourceFreshness({
+    source: override.source,
+    observedAt,
+    observedAtMode,
+    nowSec,
+    requireObservedAt: true,
+  });
+  if (!freshness.accepted) return;
+  const decision = validatePrimaryPriceCandidate({
+    price: override.price,
+    source: override.source,
+    confidence: override.confidence,
+    agreeSources: [override.source],
+    validationContext: buildPriceValidationContext({
+      stablecoinId: asset.id,
+      pegType: asset.pegType,
+      navToken: asset.navToken,
+      commodityOunces: asset.commodityOunces,
+    }),
+    validationReferences: context.validationReferences,
+  });
+  if (!decision.accepted) return;
   asset.price = override.price;
   asset.priceSource = override.source;
   asset.priceSelectedSource = override.source;
   asset.priceConfidence = override.confidence;
-  asset.priceObservedAt = override.observedAt ?? nowSec;
-  asset.priceObservedAtMode = override.observedAtMode ?? "local_fetch";
-  asset.priceUpdatedAt = override.observedAt ?? nowSec;
+  asset.priceObservedAt = observedAt;
+  asset.priceObservedAtMode = observedAtMode;
+  asset.priceUpdatedAt = observedAt;
   asset.priceSyncedAt = nowSec;
   asset.agreeSources = [override.source];
   asset.consensusSources = [override.source];
@@ -456,6 +507,12 @@ export async function fetchAuthoritativeLivePriceOverrides(
     }
   };
 
+  const recordRejectedVaultRateId = (assetId: string): void => {
+    if (!stats) return;
+    const rejectedIds = stats.rejectedVaultRateIds ?? (stats.rejectedVaultRateIds = []);
+    if (!rejectedIds.includes(assetId)) rejectedIds.push(assetId);
+  };
+
   let budgetExhaustedLogged = false;
   const logBudgetExhaustedOnce = (): void => {
     if (budgetExhaustedLogged) return;
@@ -502,6 +559,7 @@ export async function fetchAuthoritativeLivePriceOverrides(
       ...liveContext,
       lastUntrustedParent: null,
       lastRejectionReason: null,
+      vaultRateLiveRejected: false,
       vaultRateCacheOnly: !liveAllowed,
     };
     let outcome: "resolved" | "empty" | "failed" = "failed";
@@ -534,6 +592,9 @@ export async function fetchAuthoritativeLivePriceOverrides(
         outcome = "empty";
         if (stats) stats.emptyCount += 1;
         const untrustedParent = readLastUntrustedParent(candidateContext);
+        if (candidateContext.lastRejectionReason === "vault-rate-rejected") {
+          recordRejectedVaultRateId(asset.id);
+        }
         recordAttempt(index, asset, provider, {
           state: "attempted",
           result: "empty",
@@ -559,6 +620,9 @@ export async function fetchAuthoritativeLivePriceOverrides(
       }
     } catch (error) {
       rethrowIfAborted(error, signal);
+      if (candidateContext.lastRejectionReason === "vault-rate-rejected") {
+        recordRejectedVaultRateId(asset.id);
+      }
       if (budgetSignal?.aborted && !signal?.aborted) {
         if (stats) {
           stats.timedOut = true;
@@ -620,6 +684,35 @@ export async function fetchAuthoritativeLivePriceOverrides(
     if (parentIndex != null && parentIndex !== index) parentIndexByCandidateIndex.set(index, parentIndex);
   }
 
+  // Primary Multicall3 vault batching: prefetch vault share rates in grouped
+  // per-(chain, rpcUrls) aggregates with atomic block-age validation; omitted
+  // or failed vaults seamlessly fall back to single-call reads in runCandidate.
+  if (!options?.localRepairOnly && !liveSignal?.aborted) {
+    const batchedVaultIds = prioritizedCandidates
+      .filter(({ provider }) => provider === erc4626NavProvider || provider === previewRedeemProvider)
+      .map(({ asset }) => asset.id);
+    if (batchedVaultIds.length > 0) {
+      const protocolRedeemAllowed = options?.db
+        ? await shouldAttemptLiveFetch(options.db, CIRCUIT_SOURCE.PROTOCOL_REDEEM, circuitAttempts)
+        : true;
+      if (protocolRedeemAllowed) {
+        liveContext.prefetchedVaultRates = await prefetchVaultNavRatesBatch({
+          stablecoinIds: batchedVaultIds,
+          stageDeadlineMs: budgetMs > 0 ? stageStartedAtMs + budgetMs : Infinity,
+          chainRpcs: options?.chainRpcs,
+          signal: liveSignal,
+        });
+        // Persist and fence prefetched zero/out-of-bounds rejections BEFORE any
+        // parent-trust or stage-budget skips can bypass candidate execution.
+        for (const [assetId, prefetched] of liveContext.prefetchedVaultRates) {
+          if (prefetched.status !== "rejected") continue;
+          liveContext.vaultRateWrites?.set(assetId, { rate: 0, observedAt: prefetched.observedAt });
+          recordRejectedVaultRateId(assetId);
+        }
+      }
+    }
+  }
+
   // Bounded lanes: each lane pulls the lowest-priority-order candidate that is
   // ready, so the documented dispatch order (alert-eligible missing, then the
   // rest of the missing cohort, then priced refresh candidates) and the
@@ -628,6 +721,17 @@ export async function fetchAuthoritativeLivePriceOverrides(
   const concurrency = resolveLiveCandidateConcurrency(options?.maxConcurrency, prioritizedCandidates.length);
   const dispatched = prioritizedCandidates.map(() => false);
   const settled = prioritizedCandidates.map(() => false);
+  let inFlightCount = 0;
+  let laneWaiters: Array<() => void> = [];
+  const wakeWaitingLanes = (): void => {
+    const pending = laneWaiters;
+    laneWaiters = [];
+    for (const wake of pending) wake();
+  };
+  const waitForParentSettlement = (): Promise<void> => new Promise<void>((resolve) => {
+    laneWaiters.push(resolve);
+  });
+  liveSignal?.addEventListener("abort", wakeWaitingLanes, { once: true });
   const takeNextReadyIndex = (): number | null => {
     for (let index = 0; index < prioritizedCandidates.length; index += 1) {
       if (dispatched[index]) continue;
@@ -637,14 +741,24 @@ export async function fetchAuthoritativeLivePriceOverrides(
     }
     return null;
   };
+  const hasUndispatched = (): boolean => dispatched.some((done) => !done);
   const undispatchedIndices = (): number[] =>
     prioritizedCandidates.map((_candidate, index) => index).filter((index) => !dispatched[index]);
   let outerAbort: unknown = null;
   const runLane = async (): Promise<void> => {
-    while (!liveSignal?.aborted) {
+    while (!liveSignal?.aborted && outerAbort === null) {
       const index = takeNextReadyIndex();
-      if (index === null) return;
+      if (index === null) {
+        // Keep idle lanes alive while parent candidates are still in flight so
+        // concurrency does not collapse (4 -> 1) when children wait on parents.
+        if (inFlightCount > 0 && hasUndispatched()) {
+          await waitForParentSettlement();
+          continue;
+        }
+        return;
+      }
       dispatched[index] = true;
+      inFlightCount += 1;
       try {
         await runCandidate(index);
       } catch (error) {
@@ -654,13 +768,19 @@ export async function fetchAuthoritativeLivePriceOverrides(
         return;
       } finally {
         settled[index] = true;
+        inFlightCount -= 1;
+        wakeWaitingLanes();
       }
     }
   };
 
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, prioritizedCandidates.length) }, () => runLane()),
-  );
+  try {
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, prioritizedCandidates.length) }, () => runLane()),
+    );
+  } finally {
+    liveSignal?.removeEventListener("abort", wakeWaitingLanes);
+  }
 
   const skippedIndices = undispatchedIndices();
   if (outerAbort === null && !signal?.aborted && skippedIndices.length > 0) {
@@ -681,6 +801,23 @@ export async function fetchAuthoritativeLivePriceOverrides(
     }
   }
 
+  // Fence generic price_cache replay for any candidate still carrying an
+  // uncleared fresh tombstone (e.g., skipped by parent-trust or stage budget).
+  if (stats && liveContext.vaultRateCache) {
+    const tombstoneNowSec = Math.floor(Date.now() / 1000);
+    for (const { asset, provider } of prioritizedCandidates) {
+      if (!provider.supportsCachedVaultRate || results.has(asset.id)) continue;
+      const written = liveContext.vaultRateWrites?.get(asset.id);
+      if (written) {
+        if (written.rate === 0) recordRejectedVaultRateId(asset.id);
+        continue;
+      }
+      if (isFreshVaultRateTombstone(liveContext.vaultRateCache.get(asset.id), tombstoneNowSec)) {
+        recordRejectedVaultRateId(asset.id);
+      }
+    }
+  }
+
   // Flush once every lane has settled so the ledger keeps dispatch order and
   // carries the budget skips recorded above.
   flushAttemptRecords();
@@ -695,18 +832,6 @@ export async function fetchAuthoritativeLivePriceOverrides(
 
   if (options?.db && liveContext.vaultRateWrites && liveContext.vaultRateWrites.size > 0) {
     await writeVaultRateCache(options.db, liveContext.vaultRateWrites, Math.floor(Date.now() / 1000));
-  }
-
-  // Compare batched vault reads only after every price, circuit outcome and cached rate is settled.
-  const protocolRedeemAllowed = await circuitAttempts.get(CIRCUIT_SOURCE.PROTOCOL_REDEEM);
-  if (stats && protocolRedeemAllowed && !options?.localRepairOnly && !liveSignal?.aborted) {
-    stats.vaultNavBatchShadow = await observeVaultNavBatchShadow({
-      stablecoinIds: prioritizedCandidates.filter((_candidate, index) => dispatched[index]).map(({ asset }) => asset.id),
-      directRates: liveContext.vaultRateWrites ?? new Map(),
-      stageDeadlineMs: budgetMs > 0 ? stageStartedAtMs + budgetMs : Infinity,
-      chainRpcs: options?.chainRpcs,
-      signal: liveSignal,
-    });
   }
 
   return results;

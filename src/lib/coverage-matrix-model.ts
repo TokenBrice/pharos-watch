@@ -1,4 +1,4 @@
-import { getPricingSourceRegistryEntry, isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
+import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { buildSupplyObservationProvenance, classifySupplyAmountCoverage } from "@shared/lib/supply-provenance";
 import {
@@ -39,7 +39,7 @@ import {
   type CoverageFeatureSummary,
 } from "@/lib/coverage";
 import { buildV9DependencyCoverageFacts } from "@/lib/dependency-coverage-facts";
-import { readPriceSources } from "@/lib/price-source-depth";
+import { hasLiveFamilyAgreement, readPriceSources } from "@/lib/price-source-depth";
 import { countsTowardPriceDepth } from "@/lib/coverage/price";
 
 type CoverageMica = NonNullable<CoverageCoinMeta["mica"]>;
@@ -168,25 +168,13 @@ function buildPricingSourceCounts(pegSummaryData: PegSummaryResponse | undefined
   };
 }
 
-// Agreement is separate evidence. Count only reported candidates with known
-// registry families. An unresolved source cannot establish a negative result.
-function hasFamilyAgreement(candidates: string[], agreeing: string[] | undefined): boolean | null {
-  if (!agreeing) return null;
-  const families = new Set<string>();
-  let unresolved = false;
-  for (const key of agreeing) {
-    const entry = getPricingSourceRegistryEntry(key);
-    if (
-      !entry || !candidates.includes(key) ||
-      entry.trustTier === "nominal_reference" || entry.trustTier === "cached_replay"
-    ) {
-      unresolved = true;
-      continue;
-    }
-    families.add(entry.depegSourceFamily);
-    if (families.size >= 2) return true;
-  }
-  return unresolved ? null : false;
+// Agreement is separate evidence; cached replays and unresolved sources return null.
+function hasFamilyAgreement(
+  candidates: string[],
+  agreeing: string[] | undefined,
+  priceSource?: string | null,
+): boolean | null {
+  return hasLiveFamilyAgreement(candidates, agreeing, priceSource);
 }
 
 export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
@@ -273,7 +261,7 @@ export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
   for (const row of depthRows) {
     const peg = pegCoinById.get(row.id);
     if (row.statuses.price.sourceCount == null || !peg?.consensusSources) continue;
-    const agreement = hasFamilyAgreement(peg.consensusSources, peg.agreeSources);
+    const agreement = hasFamilyAgreement(peg.consensusSources, peg.agreeSources, peg.priceSource);
     if (agreement == null) continue;
     agreementObservedCount++;
     if (agreement) agreementCount++;

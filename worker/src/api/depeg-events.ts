@@ -21,11 +21,13 @@ import {
 } from "../lib/depeg-pending";
 import { isMissingTableError } from "../lib/db";
 import {
+  buildPublicDepegEventsPageQuery,
   EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL,
   decodeActiveIncidentProjections,
   IncidentProjectionUnavailableError,
   prepareActiveIncidentProjections,
   type ActiveIncidentProjectionLoad,
+  type ActiveIncidentProjectionScope,
   type PublicDepegRow,
   rowToPublicDepegEvent,
 } from "../lib/depeg-event-projection";
@@ -386,6 +388,26 @@ export const handleDepegEvents = async (
     let activeIncidentProjectionLoad: Extract<ActiveIncidentProjectionLoad, { available: true }>;
     conditions.push(EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL);
 
+    let projectionScope: ActiveIncidentProjectionScope = stablecoinId;
+    if (stablecoinId === null) {
+      // Page-scope the active incident projection on unfiltered requests so a 100-row
+      // page never materializes and scans the full multi-megabyte active-incident archive.
+      const pageConditions = [...conditions];
+      const pageBindings: (string | number)[] = [...filterBindings];
+      if (parsedPagination.cursorValues) {
+        pageConditions.push("(effective_started_at, id) < (?, ?)");
+        pageBindings.push(...parsedPagination.cursorValues);
+      }
+      const pageWhere = pageConditions.length > 0 ? ` WHERE ${pageConditions.join(" AND ")}` : "";
+      const pageQuery = buildPublicDepegEventsPageQuery(
+        pageWhere,
+        pageBindings,
+        parsedPagination.limit + 1,
+        parsedPagination.cursorValues ? 0 : parsedPagination.offset,
+      );
+      projectionScope = { pageEventIdsSql: pageQuery.sql, bindings: pageQuery.bindings };
+    }
+
     try {
     const response = await buildPaginatedEventResponse<PublicDepegRow, DepegEvent>(db, {
       tableName: "depeg_events_public",
@@ -397,7 +419,7 @@ export const handleDepegEvents = async (
         ? prepareDepegEventsCountStatements(db, stablecoinId, active)
         : undefined,
       snapshot: {
-        statement: prepareActiveIncidentProjections(db, stablecoinId),
+        statement: prepareActiveIncidentProjections(db, projectionScope),
         onResult: (result) => {
           const projection = decodeActiveIncidentProjections(result);
           if (!projection.available) throw new IncidentProjectionUnavailableError(projection.reason);

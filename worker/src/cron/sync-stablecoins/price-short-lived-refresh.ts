@@ -24,6 +24,7 @@ export interface ShortLivedRefreshSummary {
   resolved: number;
   failedPasses: string[];
   timedOut: boolean;
+  completedIds?: string[];
   checks?: JupiterCheckBatch["summary"];
 }
 
@@ -119,6 +120,7 @@ export async function runShortLivedPriceRefresh(params: {
     try {
       const result = await run(assets, timeout.signal);
       summary.failedPasses = result.failures;
+      if (result.completedIds && result.completedIds.length > 0) summary.completedIds = result.completedIds;
       for (const asset of assets) {
         if (!hasPublishableCurrentPrice(asset) || asset.priceSource !== source || asset.priceObservedAt == null) continue;
         observations.push({ id: asset.id, source, price: asset.price!,

@@ -109,11 +109,12 @@ describe("runSharedPriceCompletion authoritative repair", () => {
     else expect(asset.price).toBeNull();
   });
 
-  it("withholds an uncorroborated Curve exact-pool override", async () => {
+  it("withholds an uncorroborated Curve exact-pool override and does not re-apply pass-1 overrides in pass-2", async () => {
     const asset: PeggedAsset = { id: "fixture-usd", name: "Fixture", symbol: "FIX", pegType: "peggedUSD", price: null };
+    authoritativeMocks.fetch.mockResolvedValueOnce(new Map([[asset.id, { price: 0.194, source: "curve-thin-onchain", confidence: "fallback", observedAt: 1_799_999_940, observedAtMode: "upstream" }]]));
     const result = await runSharedPriceCompletion({
       assets: [asset], db: mockD1([]), syncStartSec: 1_800_000_000, validationContexts: createValidationContextResolver(),
-      authoritativeOverrides: new Map([[asset.id, { price: 0.194, source: "curve-thin-onchain", confidence: "fallback", observedAt: 1_799_999_940, observedAtMode: "upstream" }]]),
+      authoritativeOverrides: new Map([[asset.id, { price: 1.0, source: "protocol-redeem", confidence: "high", observedAt: 1_800_000_000, observedAtMode: "local_fetch" }]]),
       previousTrustedPrices: new Map([[asset.id, { price: 1, source: "pyth", confidence: "high", observedAt: 1_799_000_000, agreeSources: ["pyth"] }]]),
       authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map(),
     }, "");

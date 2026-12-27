@@ -14,6 +14,17 @@ import { admittedDeviationBps, evaluateReferenceAdmission, type ReferenceAdmissi
 import { getReferenceMarket, getReferenceSessionState } from "./reference-market-hours";
 import { isRecord } from "./type-guards";
 
+export type DexPriceCheckUnavailableReason =
+  | "missing-price"
+  | "below-tvl-floor"
+  | "aggregate-clock-stale"
+  | "aggregate-clock-unavailable"
+  | "reference-unadmitted";
+
+export type CurrentPegDexPriceMap = ReadonlyMap<string, CurrentPegDexPrice> & {
+  readonly unavailableReasons?: ReadonlyMap<string, DexPriceCheckUnavailableReason>;
+};
+
 export interface CurrentPegObservation extends CurrentPeg {
   currentSignal: DepegSignal | null;
   /**
@@ -21,6 +32,7 @@ export interface CurrentPegObservation extends CurrentPeg {
    * cannot be assessed. This does not withhold an otherwise observed deviation.
    */
   currentSupplyUnavailable: boolean;
+  dexPriceCheckUnavailableReason?: DexPriceCheckUnavailableReason;
 }
 
 /** A clocked generation opts in by default, including pegs without a matching clock. */
@@ -88,7 +100,7 @@ export function deriveCurrentPegObservationMap(options: {
   generation?: string;
   asOf: number;
   now?: number;
-  dexPrices?: ReadonlyMap<string, CurrentPegDexPrice>;
+  dexPrices?: CurrentPegDexPriceMap;
 }): Map<string, CurrentPegObservation> {
   const priceById = new Map(options.peggedAssets.map((asset) => [asset.id, asset]));
   const decisionAtSec = options.now ?? options.asOf;
@@ -170,9 +182,11 @@ export function deriveCurrentPegObservationMap(options: {
     const primaryTrust = asset ? classifyPrimaryDepegTrust(asset, decisionAtSec) : "unusable";
     const dexRow = options.dexPrices?.get(meta.id);
     let dexPriceCheck: CurrentPeg["dexPriceCheck"] = null;
+    let dexPriceCheckUnavailableReason: DexPriceCheckUnavailableReason | undefined;
     const dexUnitComparable = meta.id !== "susd-solayer" || asset?.parityQuoteUnit === undefined;
-    if (!pegReferenceUnavailable && dexUnitComparable && dexRow && supply !== null && supply >= DEPEG_EVENT_MIN_SUPPLY_USD) {
-      const dexUnit = { ...unit, quoteObservedAtSec: dexRow.observedAtSec };
+    const dexEligibleBySupply = supply !== null && supply >= DEPEG_EVENT_MIN_SUPPLY_USD;
+    if (!pegReferenceUnavailable && dexUnitComparable && dexRow && dexEligibleBySupply) {
+      const dexUnit = { ...unit, quoteObservedAtSec: dexRow.observedAtSec, allowSameDayAsOf: true };
       const dexPegType = registryPegType ?? pegType ?? null;
       const dexReference = getPegReference(dexPegType ?? undefined, pegRates, meta.commodityOunces, dexUnit);
       const dexRawSignal = !navToken && dexReference != null ? deriveDepegSignal(dexRow.dex_price_usd, dexReference) : null;
@@ -188,22 +202,33 @@ export function deriveCurrentPegObservationMap(options: {
           : null);
       const quoteDifference = dexAdmission && observedAsset ? relativeBps(dexRow.dex_price_usd, observedAsset.price) : null;
       const comparableToPrimary = quoteDifference != null || navToken || currentDeviationBps != null;
-      if (dexBps != null && comparableToPrimary && (!dexAdmission || (dexAdmission.status === "admitted" && quoteDifference))) dexPriceCheck = {
-        dexPrice: dexRow.dex_price_usd, dexDeviationBps: dexBps,
-        // NAV dexBps is already relative to the primary price; otherwise an
-        // admitted primary deviation is required (R1), never defaulted to par.
-        agrees: quoteDifference ? quoteDifference.absRawBps < 50
-          : navToken ? Math.abs(dexBps) < 50
-            : Math.abs(dexBps - currentDeviationBps!) < 50,
-        sourcePools: dexRow.source_pool_count, sourceTvl: dexRow.source_total_tvl,
-        ...(dexRow.observedAtSec != null ? { observedAtSec: dexRow.observedAtSec } : {}),
-        ...(dexAdmission ? { referenceAdmission: dexAdmission } : {}),
-      };
+      if (dexBps != null && comparableToPrimary && (!dexAdmission || (dexAdmission.status === "admitted" && quoteDifference))) {
+        dexPriceCheck = {
+          dexPrice: dexRow.dex_price_usd, dexDeviationBps: dexBps,
+          // NAV dexBps is already relative to the primary price; otherwise an
+          // admitted primary deviation is required (R1), never defaulted to par.
+          agrees: quoteDifference ? quoteDifference.absRawBps < 50
+            : navToken ? Math.abs(dexBps) < 50
+              : Math.abs(dexBps - currentDeviationBps!) < 50,
+          sourcePools: dexRow.source_pool_count, sourceTvl: dexRow.source_total_tvl,
+          ...(dexRow.observedAtSec != null ? { observedAtSec: dexRow.observedAtSec } : {}),
+          ...(dexAdmission ? { referenceAdmission: dexAdmission } : {}),
+        };
+      } else {
+        dexPriceCheckUnavailableReason = "reference-unadmitted";
+      }
+    } else if (options.dexPrices != null && !currentPriceUnavailable && dexEligibleBySupply) {
+      if (dexRow) {
+        dexPriceCheckUnavailableReason = "reference-unadmitted";
+      } else {
+        dexPriceCheckUnavailableReason = options.dexPrices.unavailableReasons?.get(meta.id) ?? "missing-price";
+      }
     }
 
     result.set(meta.id, {
       primaryTrust,
       dexPriceCheck,
+      ...(dexPriceCheck == null && dexPriceCheckUnavailableReason ? { dexPriceCheckUnavailableReason } : {}),
       dexPriceCheckExpiresAt: dexPriceCheck && !currentPriceUnavailable ? dexRow?.expiresAt ?? null : null,
       currentDeviationBps,
       ...(legacyFxReference && pegReference ? { legacyFxReference: true as const } : {}),

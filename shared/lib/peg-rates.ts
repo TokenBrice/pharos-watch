@@ -77,7 +77,7 @@ function isBullionPeg(peg: string): boolean {
   return peg === "peggedGOLD" || peg === "peggedSILVER";
 }
 
-function isEligibleBullionContributor(row: ReferenceContributor, session: ReferenceSessionState, now: number): boolean {
+export function isEligibleBullionContributor(row: ReferenceContributor, session: ReferenceSessionState, now: number): boolean {
   const at = row.observedAtSec;
   if (at === null || !Number.isSafeInteger(at) || at <= 0 || at > now || now - at > REFERENCE_INTRADAY_BUDGET_SEC) return false;
   if (!session.open) return at >= session.closureStartSec && isClosureBullionContributor(row);
@@ -137,18 +137,50 @@ export function selectedFxMedianContributor(
   observedAtSec = asset.priceObservedAt ?? null,
 ): ReferenceContributor & { assetId: string } {
   const sources = normalizePricingSourceKeys(asset.priceSource);
-  const source = sources.length === 1 ? getPricingSourceRegistryEntry(sources[0]) : undefined;
-  const family = source?.depegSourceFamily;
+  const entries = sources.map((key) => getPricingSourceRegistryEntry(key));
+  const singleSource = sources.length === 1 ? entries[0] : undefined;
+  const family = singleSource?.depegSourceFamily;
+  const isUpstreamHardMarket = (
+    entry: ReturnType<typeof getPricingSourceRegistryEntry>,
+  ): entry is NonNullable<ReturnType<typeof getPricingSourceRegistryEntry>> =>
+    entry != null
+    && entry.trustTier === "hard_market"
+    && entry.depegSourceFamily.startsWith("market:")
+    && entry.supportsUpstreamObservedAt;
+
+  const isNav = Boolean(
+    asset.priceDerivation?.navMethod
+    || entries.some((entry) => entry?.depegSourceFamily.endsWith("-nav")),
+  );
+  const isOracle = singleSource != null
+    ? singleSource.trustTier === "hard_oracle" || singleSource.key.endsWith("-oracle")
+    : entries.length > 0 && entries.every((entry) => entry != null && (entry.trustTier === "hard_oracle" || entry.key.endsWith("-oracle")));
+
+  const upstreamClocked = !asset.priceDerivation
+    && asset.priceObservedAt != null
+    && asset.priceObservedAtMode === "upstream";
+  const hardMarketEntries = entries.filter(isUpstreamHardMarket);
+  const isSingleTradedMarket = singleSource != null && upstreamClocked && isUpstreamHardMarket(singleSource);
+  const isCompositeTradedMarket = sources.length > 1
+    && upstreamClocked
+    && !isNav
+    && !isOracle
+    && hardMarketEntries.length > 0
+    && (asset.priceConfidence === "high" || hardMarketEntries.length === entries.length);
+
+  const provenanceKey = isCompositeTradedMarket
+    ? [...new Set(hardMarketEntries.map((entry) => entry.depegSourceFamily))].sort().join("+")
+    : (family ?? asset.priceSource?.trim() ?? "");
+
   return {
     assetId: asset.id,
     observedAtSec,
     ...(asset.priceObservedAt != null && asset.priceObservedAtMode ? { observedAtMode: asset.priceObservedAtMode } : {}),
-    provenanceKey: family ?? asset.priceSource?.trim() ?? "",
-    derivation: asset.priceDerivation?.navMethod || family?.endsWith("-nav") ? "nav"
-      : source?.trustTier === "hard_oracle" || source?.key.endsWith("-oracle") ? "oracle"
-      : !asset.priceDerivation && source?.trustTier === "hard_market" && family?.startsWith("market:")
-        && source.supportsUpstreamObservedAt && asset.priceObservedAt != null && asset.priceObservedAtMode === "upstream"
-        ? "traded-market" : "spot-derived",
+    provenanceKey,
+    derivation: isNav ? "nav"
+      : isOracle ? "oracle"
+      : isSingleTradedMarket || isCompositeTradedMarket ? "traded-market"
+      : "spot-derived",
   };
 }
 

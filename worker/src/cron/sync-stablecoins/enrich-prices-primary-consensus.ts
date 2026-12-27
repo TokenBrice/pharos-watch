@@ -24,7 +24,12 @@ import {
   isHardPricingTrustTier,
   isListAggregatorOnlyPair,
 } from "@shared/lib/pricing-source-policy";
-import { matchesCuratedCoinbaseAsset, matchesCuratedKrakenAsset } from "@shared/lib/pricing-provider-config";
+import {
+  matchesCuratedBinanceAsset,
+  matchesCuratedBitstampAsset,
+  matchesCuratedCoinbaseAsset,
+  matchesCuratedKrakenAsset,
+} from "@shared/lib/pricing-provider-config";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import {
@@ -87,9 +92,8 @@ export function buildPrimaryConsensusResults(params: {
   const hiveDiagnostic = params.providerDiagnostics?.find((d) => d.source === "hive-native-cg")?.nativeMarket;
 
   for (const asset of params.candidates) {
-    // Resolved once per asset: the caller's resolver is a pure dlListPrices
-    // read, so the quote feeds both candidate building and the dlPrice field.
-    const dlListQuote = params.resolveDlListQuote(asset.id);
+    // Resolved once per asset: strip fill-default intake list quotes before consensus.
+    const dlListQuote = asset.priceListFillDefault ? undefined : params.resolveDlListQuote(asset.id);
     const geckoId = isUsableGeckoId(asset.geckoId) ? asset.geckoId : null;
     const cgQuote = geckoId ? (params.quoteMaps.cgQuotes.get(geckoId) ?? null) : null;
     const rawCgPrice = cgQuote?.price ?? null;
@@ -223,6 +227,8 @@ export function buildPrimaryConsensusResults(params: {
     }
 
     const symbol = asset.symbol.toUpperCase();
+    const binanceAllowedForAsset = matchesCuratedBinanceAsset(symbol, asset.id);
+    const bitstampAllowedForAsset = matchesCuratedBitstampAsset(symbol, asset.id);
     const krakenAllowedForAsset = matchesCuratedKrakenAsset(symbol, asset.id);
     const coinbaseAllowedForAsset = matchesCuratedCoinbaseAsset(symbol, asset.id);
     const krakenUpstreamObservedAt = krakenAllowedForAsset
@@ -244,8 +250,8 @@ export function buildPrimaryConsensusResults(params: {
       cgObservedAt: cgQuote?.observedAt ?? null,
       cgObservedAtMode: cgQuote?.observedAtMode ?? null,
       dlListQuote,
-      binancePrice: params.quoteMaps.binancePrices.get(asset.symbol.toUpperCase()) ?? null,
-      binanceObservedAt: params.quoteMaps.binanceObservedAt,
+      binancePrice: binanceAllowedForAsset ? (params.quoteMaps.binancePrices.get(symbol) ?? null) : null,
+      binanceObservedAt: binanceAllowedForAsset ? params.quoteMaps.binanceObservedAt : null,
       krakenPrice: !krakenAllowedForAsset
         ? null
         : hasKrakenUpstreamClock
@@ -258,13 +264,15 @@ export function buildPrimaryConsensusResults(params: {
         : hasKrakenUpstreamClock
           ? (freshKrakenUpstreamClock != null ? "bid-ask-midpoint" : undefined)
           : params.quoteMaps.krakenQuoteBasisBySymbol.get(symbol),
-      bitstampPrice: params.quoteMaps.bitstampPrices.get(asset.symbol.toUpperCase()) ?? null,
-      bitstampObservedAt: params.quoteMaps.bitstampObservedAtBySymbol.get(asset.symbol.toUpperCase()) ?? null,
+      bitstampPrice: bitstampAllowedForAsset ? (params.quoteMaps.bitstampPrices.get(symbol) ?? null) : null,
+      bitstampObservedAt: bitstampAllowedForAsset ? (params.quoteMaps.bitstampObservedAtBySymbol.get(symbol) ?? null) : null,
       coinbasePrice: coinbaseAllowedForAsset ? (params.quoteMaps.coinbasePrices.get(symbol) ?? null) : null,
       coinbaseObservedAt: coinbaseAllowedForAsset ? (params.quoteMaps.coinbaseObservedAtBySymbol.get(symbol) ?? null) : null,
       curvePrice: params.quoteMaps.curvePrices.get(asset.id) ?? null,
       curveObservedAt: params.quoteMaps.curveObservedAtByCoinId.get(asset.id) ?? null,
       curvePricePoolKeys: params.quoteMaps.curvePricePoolKeysByCoinId.get(asset.id),
+      curveAnchorVenueKeys: params.quoteMaps.curveAnchorVenueKeysByCoinId?.get(asset.id),
+      usdcAnchorVenueKey: params.quoteMaps.usdcAnchorVenueKey,
       curveOraclePrice: params.quoteMaps.curveOraclePrice,
       curveOracleObservedAt: params.quoteMaps.curveOracleObservedAt,
       navQuote: params.quoteMaps.navPrices.get(asset.id),
@@ -314,7 +322,10 @@ export function buildPrimaryConsensusResults(params: {
 
     logDexCandidateTelemetry(dexCandidateTelemetry);
 
-    if (hasPromotedDexProtocolSource && !sources.some((source) => source.source.endsWith("-dex"))) {
+    if (!hasPromotedDexProtocolSource && dexCandidateTelemetry.some((candidate) =>
+      candidate.status === "excluded" &&
+      (candidate.reason === "lacked_corroboration" || candidate.reason === "outside_co_leg_budget")
+    )) {
       const suppressedReasons = [...new Set(dexCandidateTelemetry.flatMap((candidate) =>
         candidate.status === "excluded" &&
         (candidate.reason === "lacked_corroboration" || candidate.reason === "outside_co_leg_budget")

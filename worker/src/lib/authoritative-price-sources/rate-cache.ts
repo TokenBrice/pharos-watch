@@ -26,7 +26,7 @@ export async function readVaultRateCache(db: D1Database, nowSec: number): Promis
     const cache = new Map<string, CachedVaultRate>();
     for (const row of rows.results ?? []) {
       if (typeof row.stablecoin_id !== "string" || row.stablecoin_id.length === 0) continue;
-      if (typeof row.rate !== "number" || !Number.isFinite(row.rate) || row.rate <= 0) continue;
+      if (typeof row.rate !== "number" || !Number.isFinite(row.rate) || row.rate < 0) continue;
       if (typeof row.observed_at !== "number" || !Number.isFinite(row.observed_at) || row.observed_at <= 0) continue;
       cache.set(row.stablecoin_id, { rate: row.rate, observedAt: Math.floor(row.observed_at) });
     }
@@ -50,7 +50,9 @@ export async function writeVaultRateCache(
        ON CONFLICT(stablecoin_id) DO UPDATE SET
          rate = excluded.rate,
          observed_at = excluded.observed_at,
-         updated_at = excluded.updated_at`,
+         updated_at = excluded.updated_at
+       WHERE excluded.observed_at > authoritative_vault_rates.observed_at
+          OR (excluded.rate = 0 AND excluded.observed_at >= authoritative_vault_rates.observed_at)`,
     );
     await db.batch([
       ...[...writes].map(([stablecoinId, entry]) =>

@@ -1,5 +1,6 @@
 import { logWorkerEventArgs } from "./structured-log";
-import { derivePegRates, normalizePegType } from "@shared/lib/peg-rates";
+import { derivePegRates, isEligibleBullionContributor, normalizePegType, selectedFxMedianContributor } from "@shared/lib/peg-rates";
+import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
 import { MIN_PEER_MEDIAN_CONTRIBUTORS } from "@shared/lib/peg-reference-trust";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { validatePayloadWithSchema } from "./api-schema";
@@ -59,6 +60,7 @@ export async function loadCommodityPeerMedianReference(
     return { rates: {}, counts: {}, contributorsByPeg: {} };
   }
 
+  const metalSession = getReferenceSessionState("metal", syncStartSec);
   const quoteClocks = new Map<string, number>();
   const peers = stablecoinsCacheResult.payload.peggedAssets.filter((asset) => {
     const pegKey = normalizePegType(asset.pegType);
@@ -72,6 +74,8 @@ export async function loadCommodityPeerMedianReference(
       maxFutureSkewSec: 0,
     });
     if (!freshness.accepted || freshness.observedAt == null) return false;
+    const contributor = selectedFxMedianContributor(asset, freshness.observedAt);
+    if (!isEligibleBullionContributor(contributor, metalSession, syncStartSec)) return false;
     quoteClocks.set(asset.id, freshness.observedAt);
     return true;
   });
@@ -136,16 +140,18 @@ export async function resolveMetalReferenceRates(
 ): Promise<MetalsResolution> {
   const resolvedByPeg: Partial<Record<MetalPegKey, ResolvedMetalRate>> = {};
 
+  let decisionNowSec = syncStartSec;
+
   const isFreshProviderDated = (pegKey: MetalPegKey, updatedAt: number | null): boolean =>
     updatedAt != null &&
-    isFreshFxObservation(updatedAt, "live", syncStartSec, { pegKey, cadence: "intraday" });
+    isFreshFxObservation(updatedAt, "live", decisionNowSec, { pegKey, cadence: "intraday" });
 
   const getPeerClock = (pegKey: MetalPegKey): number | null => {
     const contributors = commodityPeerMedian.contributorsByPeg[pegKey];
     if (!contributors?.length || contributors.length !== commodityPeerMedian.counts[pegKey] ||
         new Set(contributors.map(({ assetId }) => assetId)).size !== contributors.length) return null;
     const clocks = contributors.flatMap(({ observedAtSec }) =>
-      observedAtSec != null && Number.isSafeInteger(observedAtSec) && observedAtSec > 0 && observedAtSec <= syncStartSec
+      observedAtSec != null && Number.isSafeInteger(observedAtSec) && observedAtSec > 0 && observedAtSec <= decisionNowSec
         ? [observedAtSec] : []);
     return clocks.length === contributors.length ? Math.min(...clocks) : null;
   };
@@ -202,7 +208,7 @@ export async function resolveMetalReferenceRates(
     const candidateRate = candidate?.price;
     const peerMedian = resolvePeerMedian(pegKey);
     const providerTimeMs = candidate?.updatedAt == null ? NaN : Date.parse(candidate.updatedAt);
-    if (typeof candidateRate !== "number" || !(candidateRate > 0) || providerTimeMs > syncStartSec * 1000) {
+    if (typeof candidateRate !== "number" || !(candidateRate > 0) || providerTimeMs > decisionNowSec * 1000) {
       return peerMedian ?? resolveCached(pegKey);
     }
 
@@ -250,10 +256,12 @@ export async function resolveMetalReferenceRates(
   };
 
   try {
+    const startedWallSec = Math.floor(Date.now() / 1000);
     const [goldRes, silverRes] = await Promise.all([
       fetchJsonWithRetry("https://api.gold-api.com/price/XAU", { headers: { "User-Agent": USER_AGENT }, signal }, 2, { returnFinalResponse: true }),
       fetchJsonWithRetry("https://api.gold-api.com/price/XAG", { headers: { "User-Agent": USER_AGENT }, signal }, 2, { returnFinalResponse: true }),
     ]);
+    decisionNowSec = syncStartSec + Math.max(0, Math.floor(Date.now() / 1000) - startedWallSec);
     const goldPayload = goldRes?.response.ok ? goldRes.body : null;
     const silverPayload = silverRes?.response.ok ? silverRes.body : null;
     const goldValidation = goldPayload == null

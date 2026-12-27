@@ -36,52 +36,21 @@ import { makeAsset } from "../../test-helpers/__shared/fixtures";
 
 describe("loadProbeOperatorWatch", () => {
   const NOW = 1_750_000_000;
+  const probeDb = (details: Record<string, unknown> | null) => ({
+    prepare: () => ({ bind: () => ({ first: async () => (details == null ? null : { created_at: NOW, details_json: JSON.stringify(details) }) }) }),
+  }) as unknown as D1Database;
+  const persistentFailure = (path: string) => ({ plane: "external", lane: "external", origin: "https://api.pharos.watch", path, failStreak: 2, lastProbedAt: NOW });
 
-  function probeDb(details: Record<string, unknown> | null): D1Database {
-    return {
-      prepare: () => ({
-        bind: () => ({
-          first: async () => (details == null ? null : {
-            created_at: NOW,
-            details_json: JSON.stringify(details),
-          }),
-        }),
-      }),
-    } as unknown as D1Database;
-  }
-
-  function persistentFailure(path: string) {
-    return {
-      plane: "external", lane: "external", origin: "https://api.pharos.watch",
-      path, failStreak: 2, lastProbedAt: NOW,
-    };
-  }
-
-  it("turns a persistent probe failure into an operator condition", async () => {
-    const evidence = await loadProbeOperatorWatch(probeDb({
-      persistentProbeFailures: [persistentFailure("/api/mint-burn-flows")],
-    }), NOW);
-    expect(evidence.unknown).toBe(false);
-    expect(evidence.conditions).toEqual([expect.objectContaining({
-      id: "external:/api/mint-burn-flows",
-      active: true,
-    })]);
-  });
-
-  it("keeps every reserve, live-reserve and redemption probe path status-level only", async () => {
-    const evidence = await loadProbeOperatorWatch(probeDb({
+  it("turns persistent failures into operator conditions while keeping reserve/redemption paths status-level only", async () => {
+    const single = await loadProbeOperatorWatch(probeDb({ persistentProbeFailures: [persistentFailure("/api/mint-burn-flows")] }), NOW);
+    expect([single.unknown, single.conditions]).toEqual([false, [expect.objectContaining({ id: "external:/api/mint-burn-flows", active: true })]]);
+    const filtered = await loadProbeOperatorWatch(probeDb({
       persistentProbeFailures: [
-        persistentFailure("/api/stablecoin-reserves/iusd-infinifi"),
-        persistentFailure("/api/reserve-attempt-history?coin=usdc-circle&limit=10"),
-        persistentFailure("/api/redemption-backstops"),
-        persistentFailure("/api/redemption-backstop-coin?stablecoin=usdc-circle"),
-        persistentFailure("/api/mint-burn-flows"),
-      ],
+        "/api/stablecoin-reserves/iusd-infinifi", "/api/reserve-attempt-history?coin=usdc-circle&limit=10",
+        "/api/redemption-backstops", "/api/redemption-backstop-coin?stablecoin=usdc-circle", "/api/mint-burn-flows",
+      ].map(persistentFailure),
     }), NOW);
-    expect(evidence.unknown).toBe(false);
-    expect(evidence.conditions.map((condition) => condition.id)).toEqual([
-      "external:/api/mint-burn-flows",
-    ]);
+    expect([filtered.unknown, filtered.conditions.map((c) => c.id)]).toEqual([false, ["external:/api/mint-burn-flows"]]);
   });
 });
 
@@ -89,106 +58,60 @@ describe("blacklist config watch conditions", () => {
   const NOW = 1_775_900_000;
   const config = CONTRACT_CONFIGS.find((candidate) => WORKER_ACTIVE_IDS.has(candidate.stablecoinId))!;
 
-  function syncStateRow(lastSucceededAt: number | null, lastAttemptedAt: number | null) {
-    return {
-      config_key: config.configKey,
-      last_block: 100,
-      cursor_value: null,
-      attempt_generation: 1,
-      last_attempted_at: lastAttemptedAt,
-      last_succeeded_at: lastSucceededAt,
-      last_skipped_at: null,
-      last_failed_at: null,
-      consecutive_skips: 0,
-      consecutive_failures: 0,
-      last_outcome: "attempted",
-    };
-  }
+  const syncStateRow = (lastSucceededAt: number | null, lastAttemptedAt: number | null) => ({
+    config_key: config.configKey, last_block: 100, cursor_value: null, attempt_generation: 1,
+    last_attempted_at: lastAttemptedAt, last_succeeded_at: lastSucceededAt, last_skipped_at: null,
+    last_failed_at: null, consecutive_skips: 0, consecutive_failures: 0, last_outcome: "attempted",
+  });
 
   it.each([
-    ["raises the config that has not succeeded for two producer intervals", NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, config.stablecoin],
-    ["leaves a config that succeeded inside the budget recoverable", NOW - 60, null],
-    ["raises a config that has never succeeded once it has been attempted", null, "never succeeded"],
-    ["does not treat a future last-success clock as fresh evidence", NOW + 10 * 86_400, "in the future"],
-  ])("%s", async (_title, lastSucceededAt, label) => {
-    const db = mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(lastSucceededAt, NOW - 60)])]);
-    const result = await loadBlacklistConfigWatchConditions(db, NOW);
+    ["stale", NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, config.stablecoin],
+    ["fresh", NOW - 60, null],
+    ["never succeeded", null, "never succeeded"],
+    ["future", NOW + 10 * 86_400, "in the future"],
+  ])("evaluates blacklist config (%s)", async (_title, lastSucceededAt, label) => {
+    const result = await loadBlacklistConfigWatchConditions(mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(lastSucceededAt, NOW - 60)])]), NOW);
     expect(result.readFailed).toBe(false);
-    expect(result.conditions.find((condition) => condition.id === config.configKey)).toMatchObject(
+    expect(result.conditions.find((c) => c.id === config.configKey)).toMatchObject(
       label === null ? { active: false } : { section: "blacklist-config", active: true, label: expect.stringContaining(label) });
   });
 
   it("reports a failed config-state read instead of healthy conditions", async () => {
-    const db = mockD1([matchRows("FROM blacklist_sync_state", [], { throwError: new Error("D1 unavailable") })]);
-
-    await expect(loadBlacklistConfigWatchConditions(db, NOW)).resolves.toEqual({
-      conditions: [],
-      readFailed: true,
-    });
+    await expect(loadBlacklistConfigWatchConditions(mockD1([matchRows("FROM blacklist_sync_state", [], { throwError: new Error("D1 unavailable") })]), NOW))
+      .resolves.toEqual({ conditions: [], readFailed: true });
   });
 });
 
 describe("loadCanaryOperatorWatch", () => {
   const NOW = 1_750_000_000;
   const [ERROR_ID, FAILED_ID, HEALTHY_ID, LEGACY_ID] = ACTIVE_CANARY_CHECK_IDS;
+  const unreadableDb = () => ({ prepare: () => { throw new Error("worker_canary_runs unavailable"); } }) as unknown as D1Database;
 
-  function unreadableDb(): D1Database {
-    return {
-      prepare: () => {
-        throw new Error("worker_canary_runs unavailable");
-      },
-    } as unknown as D1Database;
-  }
-
-  /** Persist one fresh row per active check, then override the cases under test. */
   function seedCanaryChecks() {
     const { db, sqlite } = createLatestSchemaSqlite();
-    const insert = sqlite.prepare(`INSERT INTO worker_canary_runs
-      (id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode)
-      VALUES (?, ?, ?, 'ok', 'info', ?, 1, ?, NULL, 'status')`);
-    for (const checkId of ACTIVE_CANARY_CHECK_IDS) {
-      insert.run(`canary:${checkId}:${NOW}`, checkId, `${checkId}:${NOW}`, NOW,
-        JSON.stringify({ executionStatus: "completed" }));
-    }
-    const update = sqlite.prepare(
-      "UPDATE worker_canary_runs SET status = ?, severity = ?, metadata_json = ?, error = ? WHERE check_id = ?",
-    );
-    update.run("error", "error", JSON.stringify({ executionStatus: "completed" }), "e".repeat(800), ERROR_ID);
-    update.run("error", "error",
-      JSON.stringify({ executionStatus: "failed", executionFailureReason: "canary-source-unavailable" }),
-      "D1 read failed", FAILED_ID);
+    const insert = sqlite.prepare("INSERT INTO worker_canary_runs (id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode) VALUES (?, ?, ?, 'ok', 'info', ?, 1, ?, NULL, 'status')");
+    for (const id of ACTIVE_CANARY_CHECK_IDS) insert.run(`canary:${id}:${NOW}`, id, `${id}:${NOW}`, NOW, '{"executionStatus":"completed"}');
+    const update = sqlite.prepare("UPDATE worker_canary_runs SET status = ?, severity = ?, metadata_json = ?, error = ? WHERE check_id = ?");
+    update.run("error", "error", '{"executionStatus":"completed"}', "e".repeat(800), ERROR_ID);
+    update.run("error", "error", '{"executionStatus":"failed","executionFailureReason":"canary-source-unavailable"}', "D1 read failed", FAILED_ID);
     update.run("ok", "info", "{}", null, LEGACY_ID);
     return { db, sqlite };
   }
 
-  it.each([undefined, "off", "shadow"] as const)(
-    "keeps a disabled canary unknown instead of reporting recovery (%s)",
-    async (mode) => {
-      // A disabled canary evaluates nothing: prior findings must hold their
-      // state rather than being reported as recovered (R2).
-      expect(await loadCanaryOperatorWatch(unreadableDb(), NOW, mode)).toEqual({
-        conditions: [], unknown: true, disabled: true,
-      });
-    },
-  );
-  it("keeps an unreadable canary status unknown", async () => {
-    expect(await loadCanaryOperatorWatch(unreadableDb(), NOW, "status")).toEqual({
-      conditions: [], unknown: true, readFailed: true,
-    });
+  it.each([undefined, "off", "shadow"] as const)("keeps disabled canary (%s) unknown", async (mode) => {
+    expect(await loadCanaryOperatorWatch(unreadableDb(), NOW, mode)).toEqual({ conditions: [], unknown: true, disabled: true });
   });
-  it.each([[60, false], [86_400 * 30, true], [-1, true]] as const)(
-    "holds notice membership when depeg coverage is stale (age %ss)",
-    async (age, noticesUnknown) => {
-      const { db, sqlite } = seedCanaryChecks();
-      try {
-        const evidence = await loadCanaryOperatorWatch(db, NOW + age, "status");
-        expect(evidence).toMatchObject({ noticesUnknown, unknown: false });
-        if (noticesUnknown) expect(evidence.conditions).toContainEqual({ id: ERROR_ID, active: false, unknown: true });
-      } finally {
-        sqlite.close();
-      }
-    },
-  );
+  it("keeps an unreadable canary status unknown", async () => {
+    expect(await loadCanaryOperatorWatch(unreadableDb(), NOW, "status")).toEqual({ conditions: [], unknown: true, readFailed: true });
+  });
+  it.each([[60, false], [86_400 * 30, true], [-1, true]] as const)("holds notice membership when depeg coverage is stale (age %ss)", async (age, noticesUnknown) => {
+    const { db, sqlite } = seedCanaryChecks();
+    try {
+      const evidence = await loadCanaryOperatorWatch(db, NOW + age, "status");
+      expect(evidence).toMatchObject({ noticesUnknown, unknown: false });
+      if (noticesUnknown) expect(evidence.conditions).toContainEqual({ id: ERROR_ID, active: false, unknown: true });
+    } finally { sqlite.close(); }
+  });
   it("raises only a completed error finding and holds failed or unknown measurements", async () => {
     const { db, sqlite } = seedCanaryChecks();
     try {
@@ -260,80 +183,30 @@ describe("loadCanaryOperatorWatch", () => {
 
 describe("mint/burn stuck config watch conditions", () => {
   const NOW = 1_775_900_000;
-  const config = MINT_BURN_CONFIGS.find(
-    (candidate) => candidate.enabled !== false && WORKER_ACTIVE_IDS.has(candidate.stablecoinId),
-  )!;
+  const config = MINT_BURN_CONFIGS.find((c) => c.enabled !== false && WORKER_ACTIVE_IDS.has(c.stablecoinId))!;
   const configKey = mintBurnConfigKey(config);
-
-  function attemptState(consecutiveIncomplete: number) {
-    return JSON.stringify({
-      version: 1,
-      updatedAt: NOW - 60,
-      entries: {
-        [configKey]: {
-          firstObservedAt: NOW - 86_400,
-          lastAttemptedAt: NOW - 60,
-          lastDisposition: "attempted",
-          providerDeferredUntil: null,
-          consecutiveIncomplete,
-        },
-      },
-    });
-  }
-
-  function cacheRow(value: string) {
-    return {
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      matchBinds: [MINT_BURN_EXTENDED_ATTEMPT_STATE_KEY],
-      rows: [{ key: MINT_BURN_EXTENDED_ATTEMPT_STATE_KEY, value, updated_at: NOW - 60 }],
-    };
-  }
-
-  it("raises a config attempted twice without advancing", async () => {
-    const db = mockD1([cacheRow(attemptState(2))]);
-
-    const result = await loadMintBurnStuckConfigWatchConditions(db);
-
-    expect(result.readFailed).toBe(false);
-    expect(result.conditions).toEqual([{
-      // A dedicated section lets the absent condition report a recovery.
-      section: "mint-burn-config",
-      id: configKey,
-      label: expect.stringContaining("2 incomplete attempts"),
-      active: true,
-    }]);
+  const attemptState = (consecutiveIncomplete: number) => JSON.stringify({
+    version: 1, updatedAt: NOW - 60,
+    entries: { [configKey]: { firstObservedAt: NOW - 86_400, lastAttemptedAt: NOW - 60, lastDisposition: "attempted", providerDeferredUntil: null, consecutiveIncomplete } },
+  });
+  const cacheRow = (value: string) => ({
+    match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: [MINT_BURN_EXTENDED_ATTEMPT_STATE_KEY],
+    rows: [{ key: MINT_BURN_EXTENDED_ATTEMPT_STATE_KEY, value, updated_at: NOW - 60 }],
   });
 
-  it("reads every stuck config in stored order, beyond the diagnostic sample cap", async () => {
-    const entries = Object.fromEntries(Array.from({ length: 12 }, (_, index) => [
-      `config-${index}`, { consecutiveIncomplete: index + 2 },
-    ]));
-    const db = mockD1([cacheRow(JSON.stringify({ entries }))]);
-    const result = await loadMintBurnStuckConfigs(db);
-    expect(result).toEqual({
-      configs: Object.keys(entries).map((configKey, index) => ({ configKey, streak: index + 2 })),
+  it("raises configs attempted twice, reads beyond the sample cap, ignores single attempts, and reports unreadable state", async () => {
+    const raised = await loadMintBurnStuckConfigWatchConditions(mockD1([cacheRow(attemptState(2))]));
+    expect(raised).toEqual({
       readFailed: false,
+      conditions: [{ section: "mint-burn-config", id: configKey, label: expect.stringContaining("2 incomplete attempts"), active: true }],
     });
-  });
-
-  it("does not raise a single incomplete attempt", async () => {
-    const db = mockD1([cacheRow(attemptState(1))]);
-
-    const result = await loadMintBurnStuckConfigWatchConditions(db);
-
-    expect(result).toMatchObject({ conditions: [], readFailed: false });
-  });
-
-  it("reports a missing or unreadable attempt state instead of healthy configs", async () => {
-    await expect(loadMintBurnStuckConfigWatchConditions(mockD1([]))).resolves.toEqual({
-      conditions: [],
-      readFailed: true,
+    const entries = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`config-${i}`, { consecutiveIncomplete: i + 2 }]));
+    expect(await loadMintBurnStuckConfigs(mockD1([cacheRow(JSON.stringify({ entries }))]))).toEqual({
+      configs: Object.keys(entries).map((k, i) => ({ configKey: k, streak: i + 2 })), readFailed: false,
     });
-    const unreadable = mockD1([cacheRow("{not-json")]);
-    await expect(loadMintBurnStuckConfigWatchConditions(unreadable)).resolves.toEqual({
-      conditions: [],
-      readFailed: true,
-    });
+    expect(await loadMintBurnStuckConfigWatchConditions(mockD1([cacheRow(attemptState(1))]))).toMatchObject({ conditions: [], readFailed: false });
+    await expect(loadMintBurnStuckConfigWatchConditions(mockD1([]))).resolves.toEqual({ conditions: [], readFailed: true });
+    await expect(loadMintBurnStuckConfigWatchConditions(mockD1([cacheRow("{not-json")]))).resolves.toEqual({ conditions: [], readFailed: true });
   });
 });
 
@@ -361,38 +234,45 @@ describe("pricing operator conditions", () => {
     return buildPricingOperatorConditions(pricingDb(), { caches, nowSec: NOW });
   }
 
-  it("pages on two measured FX hours, resetting across missing, superseded, and admitted generations", async () => {
+  it("pages on two measured FX and metal hours, resetting across missing, superseded, and admitted generations", async () => {
     const { db, sqlite } = createLatestSchemaSqlite();
     try {
       const start = Date.parse("2026-11-16T12:00:00Z") / 1000;
       const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)");
       const publish = async (slot: number, id: string, admitted = false, quoteOffset = 0) => {
         const at = start + slot * 900;
-        const asset = makeAsset({ id: "brz-transfero", price: 0.18, priceSource: "coinbase",
-          pegType: "peggedREAL", priceObservedAt: at + quoteOffset, priceObservedAtMode: "upstream" });
-        asset.currentPeg = deriveCurrentPegObservationMap({
-          peggedAssets: [asset], asOf: at, generation: `stablecoins:${at}`, fxFallbackRates: { peggedREAL: 0.18 },
-          fxReferenceObservations: admitted ? { peggedREAL: { pegKey: "peggedREAL", usdPerUnit: 0.18,
-            source: "openExchangeRates", cadence: "intraday", observedAtSec: at, repricing: {
-              sessionOpenedAtSec: Date.parse("2026-11-15T22:00:00Z") / 1000, preCloseUsdPerUnit: 0.179,
-            } } } : {},
-        }).get(asset.id);
+        const assets = [
+          makeAsset({ id: "brz-transfero", price: 0.18, priceSource: "coinbase", pegType: "peggedREAL", priceObservedAt: at + quoteOffset, priceObservedAtMode: "upstream" }),
+          makeAsset({ id: "paxg-paxos", price: 2900, priceSource: "coinbase", pegType: "peggedGOLD", priceObservedAt: at + quoteOffset, priceObservedAtMode: "upstream" }),
+          makeAsset({ id: "kag-kinesis", price: 32, priceSource: "coinbase", pegType: "peggedSILVER", priceObservedAt: at + quoteOffset, priceObservedAtMode: "upstream" }),
+        ];
+        const pegMap = deriveCurrentPegObservationMap({
+          peggedAssets: assets, asOf: at, generation: `stablecoins:${at}`,
+          fxFallbackRates: { peggedREAL: 0.18, peggedGOLD: 2900, peggedSILVER: 32 },
+          fxReferenceObservations: admitted ? {
+            peggedREAL: { pegKey: "peggedREAL", usdPerUnit: 0.18, source: "openExchangeRates", cadence: "intraday", observedAtSec: at, repricing: { sessionOpenedAtSec: Date.parse("2026-11-15T22:00:00Z") / 1000, preCloseUsdPerUnit: 0.179 } },
+            peggedGOLD: { pegKey: "peggedGOLD", usdPerUnit: 2900, source: "gold-api.com", cadence: "intraday", observedAtSec: at, repricing: { sessionOpenedAtSec: Date.parse("2026-11-15T23:00:00Z") / 1000, preCloseUsdPerUnit: 2895 } },
+            peggedSILVER: { pegKey: "peggedSILVER", usdPerUnit: 32, source: "gold-api.com", cadence: "intraday", observedAtSec: at, repricing: { sessionOpenedAtSec: Date.parse("2026-11-15T23:00:00Z") / 1000, preCloseUsdPerUnit: 31.9 } },
+          } : {},
+        });
+        for (const a of assets) a.currentPeg = pegMap.get(a.id);
         await prepareFxAdmissionSuccessor(db, id).run();
         put.run(JSON.stringify({ fxAdmissionCoverageGeneration: id }), at);
-        await recordFxAdmissionCoverage(db, [asset], at, id);
-        return (await buildPricingOperatorConditions(db, { caches: {}, nowSec: at }))
-          .find((condition) => condition.id === "reference-admission-outage:BRL");
+        await recordFxAdmissionCoverage(db, assets, at, id);
+        return buildPricingOperatorConditions(db, { caches: {}, nowSec: at });
       };
+      const byCcy = (conds: Awaited<ReturnType<typeof publish>>, ccy: string) => conds.find((c) => c.id === `reference-admission-outage:${ccy}`);
       for (let i = 0; i <= 8; i++) {
-        expect(await publish(i, String(i))).toMatchObject({ active: i === 8, unknown: false });
+        const conds = await publish(i, String(i));
+        for (const ccy of ["BRL", "GOLD", "SILVER"]) expect(byCcy(conds, ccy)).toMatchObject({ active: i === 8, unknown: false });
       }
       put.run(JSON.stringify({ fxAdmissionCoverageGeneration: "9a" }), start + 8_100);
-      expect(await publish(9, "9b")).toMatchObject({ active: false });
-      expect(await publish(10, "10", true)).toMatchObject({ active: false, unknown: false });
+      expect(byCcy(await publish(9, "9b"), "BRL")).toMatchObject({ active: false });
+      const adm = await publish(10, "10", true);
+      for (const ccy of ["BRL", "GOLD", "SILVER"]) expect(byCcy(adm, ccy)).toMatchObject({ active: false, unknown: false });
       put.run(JSON.stringify({ fxAdmissionCoverageGeneration: "other" }), start + 9_000);
-      expect((await buildPricingOperatorConditions(db, { caches: {}, nowSec: start + 9_000 }))
-        .find((condition) => condition.id === "reference-admission-outage:BRL")).toMatchObject({ unknown: true });
-      expect(await publish(11, "11", false, 60)).toMatchObject({ active: false, unknown: true });
+      expect(byCcy(await buildPricingOperatorConditions(db, { caches: {}, nowSec: start + 9_000 }), "BRL")).toMatchObject({ unknown: true });
+      expect(byCcy(await publish(11, "11", false, 60), "BRL")).toMatchObject({ active: false, unknown: true });
     } finally { sqlite.close(); }
   });
 
@@ -419,85 +299,44 @@ describe("pricing operator conditions", () => {
     } finally { sqlite.close(); }
   });
 
-  it("stays quiet for a healthy FX cache and completed daily lanes", async () => {
-    const conditions = await conditionsFor({
+  it("handles healthy/stale/degraded FX caches and daily-lane completion grace windows", async () => {
+    const quiet = await conditionsFor({
       [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: { publishedAt: NOW - 60, mode: "live", sourceStatus: "fresh", consecutiveFallbackRuns: 0 },
       [CACHE_FRESHNESS_LANES.usdsStatus.cacheKey]: { publishedAt: SLOT_START + 60 },
     });
-    expect(conditions.every((condition) => !condition.active)).toBe(true);
-    expect(conditions.map((condition) => condition.id)).toEqual(expect.arrayContaining([
-      "source-stale",
-      "cached-fallback",
-      "sync-usds-status-slot",
-    ]));
-    expect(pricingOperatorRuleIds(conditions)).toEqual([]);
-  });
+    expect(quiet.every((c) => !c.active)).toBe(true);
+    expect(quiet.map((c) => c.id)).toEqual(expect.arrayContaining(["source-stale", "cached-fallback", "sync-usds-status-slot"]));
+    expect(pricingOperatorRuleIds(quiet)).toEqual([]);
 
-  it("raises the FX source and cached-fallback conditions with the producer detail", async () => {
-    const conditions = await conditionsFor({
+    const stale = await conditionsFor({
       [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: {
-        publishedAt: NOW - 60,
-        mode: "cached-fallback",
-        sourceStatus: "stale",
-        consecutiveFallbackRuns: 3,
+        publishedAt: NOW - 60, mode: "cached-fallback", sourceStatus: "stale", consecutiveFallbackRuns: 3,
         warning: "peggedEUR business-daily reference is 2 publishes behind (latest 2026-08-18, expected 2026-08-21)",
       },
     });
-    const fx = conditions.filter((condition) => condition.section === "fx-rates" && condition.active);
-    expect(fx).toEqual([
-      expect.objectContaining({
-        id: "source-stale",
-        active: true,
-        label: expect.stringContaining("peggedEUR business-daily reference is 2 publishes behind"),
-      }),
-      expect.objectContaining({
-        id: "cached-fallback",
-        active: true,
-        label: expect.stringContaining("3 consecutive runs"),
-      }),
+    expect(stale.filter((c) => c.section === "fx-rates" && c.active)).toEqual([
+      expect.objectContaining({ id: "source-stale", active: true, label: expect.stringContaining("peggedEUR business-daily reference is 2 publishes behind") }),
+      expect.objectContaining({ id: "cached-fallback", active: true, label: expect.stringContaining("3 consecutive runs") }),
     ]);
-    expect(pricingOperatorRuleIds(conditions)).toEqual(
-      expect.arrayContaining(["fx-source-stale", "fx-cached-fallback"]),
-    );
-  });
+    expect(pricingOperatorRuleIds(stale)).toEqual(expect.arrayContaining(["fx-source-stale", "fx-cached-fallback"]));
 
-  it("only alerts a stale source, not a degraded one", async () => {
-    const conditions = await conditionsFor({
-      [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: {
-        publishedAt: NOW - 60,
-        mode: "live",
-        sourceStatus: "degraded",
-        consecutiveFallbackRuns: 0,
-        warning: "peggedCHF intraday reference is 8h old",
-      },
+    const deg = await conditionsFor({
+      [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: { publishedAt: NOW - 60, mode: "live", sourceStatus: "degraded", consecutiveFallbackRuns: 0, warning: "peggedCHF intraday reference is 8h old" },
     });
-    expect(conditions.filter((condition) => condition.section === "fx-rates" && condition.active)).toEqual([]);
-  });
+    expect(deg.filter((c) => c.section === "fx-rates" && c.active)).toEqual([]);
 
-  it("raises a daily lane that has not published since its slot, after the grace period", async () => {
-    const missed = await conditionsFor({
-      [CACHE_FRESHNESS_LANES.usdsStatus.cacheKey]: { publishedAt: SLOT_START - 86_400 + 60 },
-    });
-    const usds = missed.find((condition) => condition.id === "sync-usds-status-slot");
+    const missed = await conditionsFor({ [CACHE_FRESHNESS_LANES.usdsStatus.cacheKey]: { publishedAt: SLOT_START - 86_400 + 60 } });
+    const usds = missed.find((c) => c.id === "sync-usds-status-slot");
     expect(usds).toMatchObject({ section: "daily-lane", active: true, unknown: false });
     expect(usds?.label).toContain("sync-usds-status");
     expect(pricingOperatorRuleIds(missed)).toContain("daily-lane-completion");
-
     const early = await buildPricingOperatorConditions(pricingDb(), {
       caches: { [CACHE_FRESHNESS_LANES.usdsStatus.cacheKey]: { publishedAt: SLOT_START - 86_400 + 60 } },
       nowSec: SLOT_START + getCronJobMeta("sync-usds-status")!.operatorCompletionGraceSec!,
     });
-    expect(early.find((condition) => condition.id === "sync-usds-status-slot")?.active).toBe(false);
-  });
-
-  it("does not page for a missing publication clock", async () => {
-    const conditions = await conditionsFor({
-      [CACHE_FRESHNESS_LANES.usdsStatus.cacheKey]: { publishedAt: null },
-    });
-    expect(conditions.find((condition) => condition.id === "sync-usds-status-slot")).toMatchObject({
-      active: false,
-      unknown: true,
-    });
+    expect(early.find((c) => c.id === "sync-usds-status-slot")?.active).toBe(false);
+    const missingClock = await conditionsFor({ [CACHE_FRESHNESS_LANES.usdsStatus.cacheKey]: { publishedAt: null } });
+    expect(missingClock.find((c) => c.id === "sync-usds-status-slot")).toMatchObject({ active: false, unknown: true });
   });
 
   it("holds fx-rates on unreadable FX evidence; every raisable rule is registered", async () => {
@@ -515,14 +354,30 @@ describe("pricing operator conditions", () => {
   });
 
   it("keeps both FX conditions unknown when the cache carries no parsed state", async () => {
-    const conditions = await conditionsFor({
-      [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: { publishedAt: null },
-    });
-    expect(conditions.filter((condition) => condition.section === "fx-rates")).toEqual(expect.arrayContaining([
+    const conds = await conditionsFor({ [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: { publishedAt: null } });
+    expect(conds.filter((c) => c.section === "fx-rates")).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "source-stale", active: false, unknown: true }),
       expect.objectContaining({ id: "cached-fallback", active: false, unknown: true }),
     ]));
-    expect(pricingOperatorRuleIds(conditions)).toEqual([]);
+    expect(pricingOperatorRuleIds(conds)).toEqual([]);
+  });
+
+  it("watches GOLD/SILVER, skips zero-coin FX, flags 2-cycle tier-1 circuits across probes, and scans reviews", async () => {
+    const wd = Date.UTC(2026, 10, 18, 14) / 1000;
+    const conds = await buildPricingOperatorConditions(mockD1([
+      { match: "FROM cache WHERE key IN", rows: [
+        { key: "circuit:kraken-prices", value: JSON.stringify({ state: "open", consecutiveFailures: 4, lastFailureAt: wd - 60, lastSuccessAt: null, openedAt: wd - 1900 }), updated_at: wd - 60 },
+        { key: "circuit:fx-frankfurter", value: JSON.stringify({ state: "half-open", consecutiveFailures: 5, lastFailureAt: wd - 1800, lastSuccessAt: null, openedAt: wd - 60, firstOpenedAt: wd - 3700 }), updated_at: wd - 60 },
+        { key: "circuit:chainlink-feeds", value: JSON.stringify({ state: "open", consecutiveFailures: 5, lastFailureAt: wd - 60, lastSuccessAt: null, openedAt: wd - 60, firstOpenedAt: wd - 3700 }), updated_at: wd - 60 },
+      ] },
+      { match: "FROM cache AS coverage", rows: [] },
+    ]), { caches: {}, nowSec: wd });
+    const ids = conds.map((c) => c.id);
+    expect(ids).toEqual(expect.arrayContaining(["reference-admission-outage:GOLD", "reference-admission-outage:SILVER"]));
+    expect(ids).not.toContain("reference-admission-outage:CZK");
+    for (const k of ["kraken-prices", "fx-frankfurter", "chainlink-feeds"]) expect(conds.find((c) => c.id === `tier1-pricing-circuit-open:${k}`)?.active).toBe(true);
+    expect(pricingOperatorRuleIds(conds)).toContain("tier1-pricing-circuit-open");
+    expect(pricingOperatorRuleIds(await buildPricingOperatorConditions(pricingDb(), { caches: {}, nowSec: Date.UTC(2027, 0, 7, 12) / 1000 }))).toContain("pricing-review-expiry");
   });
 });
 
@@ -604,176 +459,82 @@ describe("dex/yield operator watch", () => {
   }
 
   it("activates yield coverage only after two consecutive generations below the pre-event baseline", async () => {
-    const options = {
-      yieldRuns: [yieldRow({ rankings: 86 }), yieldRow({ rankings: 100 })],
-    };
-    const { db } = fakeDb(options);
-    const first = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    expect(first.conditions.find((condition) => condition.id === "yield-data-coverage")).toMatchObject({
-      active: false,
-    });
-
-    options.yieldRuns = [yieldRow({ rankings: 80 }), yieldRow({ rankings: 86 })];
-    const second = await loadYieldDataCoverageWatch(db, 1_700_000_900);
-    const coverage = second.conditions.find((condition) => condition.id === "yield-data-coverage");
-    expect(coverage).toMatchObject({ active: true });
-    expect(coverage?.label).toContain("rankings 80 vs 100");
-    expect(coverage?.label).toContain("budget 90%");
-
-    options.yieldRuns = [yieldRow({ rankings: 95 }), yieldRow({ rankings: 80 })];
-    const recovered = await loadYieldDataCoverageWatch(db, 1_700_001_800);
-    expect(recovered.conditions.find((condition) => condition.id === "yield-data-coverage")).toMatchObject({
-      active: false,
-    });
+    const opts = { yieldRuns: [yieldRow({ rankings: 86 }), yieldRow({ rankings: 100 })] }, { db } = fakeDb(opts);
+    const find = (r: Awaited<ReturnType<typeof loadYieldDataCoverageWatch>>) => r.conditions.find((c) => c.id === "yield-data-coverage");
+    expect(find(await loadYieldDataCoverageWatch(db, 1_700_000_000))).toMatchObject({ active: false });
+    opts.yieldRuns = [yieldRow({ rankings: 80 }), yieldRow({ rankings: 86 })];
+    expect(find(await loadYieldDataCoverageWatch(db, 1_700_000_900))).toMatchObject({ active: true, label: expect.stringMatching(/rankings 80 vs 100.*budget 90%/) });
+    opts.yieldRuns = [yieldRow({ rankings: 95 }), yieldRow({ rankings: 80 })];
+    expect(find(await loadYieldDataCoverageWatch(db, 1_700_001_800))).toMatchObject({ active: false });
   });
 
   it("keeps a confirmed coverage loss active until the level recovers", async () => {
-    const state = {
-      version: 1,
-      series: { rankings: { baseline: 100, active: true } },
-    };
-    const { db } = fakeDb({
-      cache: {
-        "operator-watch:yield-data-coverage:v1": { value: JSON.stringify(state), updated_at: 1_700_000_000 },
-      },
-      yieldRuns: [yieldRow({ rankings: 70 }), yieldRow({ rankings: 72 })],
-    });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_900);
-    expect(result.conditions.find((condition) => condition.id === "yield-data-coverage")).toMatchObject({
-      active: true,
-    });
+    const { db } = fakeDb({ cache: { "operator-watch:yield-data-coverage:v1": { value: JSON.stringify({ version: 1, series: { rankings: { baseline: 100, active: true } } }), updated_at: 1_700_000_000 } }, yieldRuns: [yieldRow({ rankings: 70 }), yieldRow({ rankings: 72 })] });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_900)).conditions.find((c) => c.id === "yield-data-coverage")).toMatchObject({ active: true });
   });
 
   it("reports unknown when a yield coverage count cannot be read", async () => {
-    const { db } = fakeDb({
-      yieldRuns: [yieldRow({ rankings: null }), yieldRow({ rankings: 100 })],
-    });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    expect(result.conditions.find((condition) => condition.id === "yield-data-coverage")).toMatchObject({
-      active: false,
-      unknown: true,
-    });
+    const { db } = fakeDb({ yieldRuns: [yieldRow({ rankings: null }), yieldRow({ rankings: 100 })] });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_000)).conditions.find((c) => c.id === "yield-data-coverage")).toMatchObject({ active: false, unknown: true });
   });
 
   it("names a degraded supplemental family from the latest successful yield publication", async () => {
-    const { db } = fakeDb({
-      yieldRuns: [
-        yieldRow({ rankings: 90, reasons: ["yield-supplemental:family-degraded:morpho:family-count-drop"] }),
-        yieldRow({ rankings: 90 }),
-      ],
-    });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    const family = result.conditions.find((condition) => condition.id === "yield-supplemental-family-degraded");
-    expect(family).toMatchObject({ active: true });
-    expect(family?.label).toContain("morpho:family-count-drop");
+    const { db } = fakeDb({ yieldRuns: [yieldRow({ rankings: 90, reasons: ["yield-supplemental:family-degraded:morpho:family-count-drop"] }), yieldRow({ rankings: 90 })] });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_000)).conditions.find((c) => c.id === "yield-supplemental-family-degraded")).toMatchObject({ active: true, label: expect.stringContaining("morpho:family-count-drop") });
   });
 
   it("reports unknown when the yield history read fails", async () => {
-    const { db } = fakeDb({ failQuery: "'sync-yield-data'" });
-    const result = await loadDexYieldWatchConditions(db, 1_700_000_000);
-    expect(result.conditions.find((condition) => condition.id === "yield-data-coverage")?.unknown).toBe(true);
-    expect(result.conditions.find((condition) => condition.id === "yield-supplemental-family-degraded")?.unknown)
-      .toBe(true);
-    // A sibling detector whose own read succeeded keeps its own evidence.
-    expect(result.conditions.find((condition) => condition.id === "measured-execution-chain-coverage"))
-      .toMatchObject({ active: false, unknown: true });
+    const { db } = fakeDb({ failQuery: "'sync-yield-data'" }), res = await loadDexYieldWatchConditions(db, 1_700_000_000);
+    expect(res.conditions.find((c) => c.id === "yield-data-coverage")?.unknown).toBe(true);
+    expect(res.conditions.find((c) => c.id === "yield-supplemental-family-degraded")?.unknown).toBe(true);
+    expect(res.conditions.find((c) => c.id === "measured-execution-chain-coverage")).toMatchObject({ active: false, unknown: true });
   });
 
   it("reports the supplemental family unknown when no successful yield generation exists", async () => {
     const { db } = fakeDb({ yieldRuns: [] });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    expect(result.conditions.find((condition) => condition.id === "yield-supplemental-family-degraded"))
-      .toMatchObject({ active: false, unknown: true });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_000)).conditions.find((c) => c.id === "yield-supplemental-family-degraded")).toMatchObject({ active: false, unknown: true });
   });
 
   it("reports the supplemental family unknown when the latest metadata is unreadable", async () => {
-    const { db } = fakeDb({
-      yieldRuns: [{ ...yieldRow({ rankings: 90 }), metadata_valid: 0 }],
-    });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    expect(result.conditions.find((condition) => condition.id === "yield-supplemental-family-degraded"))
-      .toMatchObject({ active: false, unknown: true });
+    const { db } = fakeDb({ yieldRuns: [{ ...yieldRow({ rankings: 90 }), metadata_valid: 0 }] });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_000)).conditions.find((c) => c.id === "yield-supplemental-family-degraded")).toMatchObject({ active: false, unknown: true });
   });
 
   it("flags a chain with score-eligible targets and no measured quote across two generations", async () => {
-    const chains = { base: { scoreEligibleTargets: 4, measured: 0, failed: 4, deferred: 0 } };
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, chains_json: JSON.stringify(chains) },
-        { started_at: 1, chains_json: JSON.stringify(chains) },
-      ],
-    });
-    const result = await loadMeasuredExecutionChainWatch(db);
-    const condition = result.conditions[0];
-    expect(condition).toMatchObject({ active: true });
-    expect(condition.label).toContain("base 0/4");
+    const c = JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 0, failed: 4, deferred: 0 } });
+    const { db } = fakeDb({ measuredRuns: [{ started_at: 2, chains_json: c }, { started_at: 1, chains_json: c }] });
+    expect((await loadMeasuredExecutionChainWatch(db)).conditions[0]).toMatchObject({ active: true, label: expect.stringContaining("base 0/4") });
   });
 
   it("does not flag a chain that measured in either generation", async () => {
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 0, failed: 4, deferred: 0 } }) },
-        { started_at: 1, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } }) },
-      ],
-    });
+    const { db } = fakeDb({ measuredRuns: [
+      { started_at: 2, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 0, failed: 4, deferred: 0 } }) },
+      { started_at: 1, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } }) },
+    ] });
     expect(await firstMeasured(db)).toMatchObject({ active: false });
   });
 
   it("does not flag chains whose targets were budget-deferred at production scale", async () => {
-    const deferredChains = Object.fromEntries(
-      ["base", "ethereum", "arbitrum", "polygon", "bsc", "optimism"].map((chain) => [
-        chain,
-        { scoreEligibleTargets: 60, measured: 0, failed: 0, deferred: 60 },
-      ]),
-    );
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, lane: "active", chains_json: JSON.stringify(deferredChains) },
-        { started_at: 1, lane: "active", chains_json: JSON.stringify(deferredChains) },
-      ],
-    });
-    const result = await loadMeasuredExecutionChainWatch(db);
-    expect(result.conditions[0]).toMatchObject({ active: false });
-    expect(result.conditions[0].unknown).toBeUndefined();
+    const c = JSON.stringify(Object.fromEntries(["base", "ethereum", "arbitrum", "polygon", "bsc", "optimism"].map((k) => [k, { scoreEligibleTargets: 60, measured: 0, failed: 0, deferred: 60 }])));
+    const { db } = fakeDb({ measuredRuns: [{ started_at: 2, lane: "active", chains_json: c }, { started_at: 1, lane: "active", chains_json: c }] });
+    const res = await firstMeasured(db);
+    expect(res).toMatchObject({ active: false });
+    expect(res.unknown).toBeUndefined();
   });
 
   it("does not flag a chain whose zero is partly explained by budget deferrals", async () => {
-    const chains = { base: { scoreEligibleTargets: 10, measured: 0, failed: 2, deferred: 8 } };
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, lane: "active", chains_json: JSON.stringify(chains) },
-        { started_at: 1, lane: "active", chains_json: JSON.stringify(chains) },
-      ],
-    });
+    const c = JSON.stringify({ base: { scoreEligibleTargets: 10, measured: 0, failed: 2, deferred: 8 } });
+    const { db } = fakeDb({ measuredRuns: [{ started_at: 2, lane: "active", chains_json: c }, { started_at: 1, lane: "active", chains_json: c }] });
     expect(await firstMeasured(db)).toMatchObject({ active: false });
   });
 
-  it("reports unknown when chain evidence is missing from a generation", async () => {
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, chains_json: null },
-        { started_at: 1, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } }) },
-      ],
-    });
-    expect(await firstMeasured(db)).toMatchObject({ active: false, unknown: true });
-  });
-
-  it("reports unknown when a generation carries no chain evidence", async () => {
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, chains_json: "{}" },
-        { started_at: 1, chains_json: "{}" },
-      ],
-    });
-    expect(await firstMeasured(db)).toMatchObject({ active: false, unknown: true });
-  });
-
-  it("reports unknown until two active generations exist", async () => {
-    const chains = { base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } };
-    const { db } = fakeDb({
-      measuredRuns: [{ started_at: 1, lane: "active", chains_json: JSON.stringify(chains) }],
-    });
-    expect(await firstMeasured(db)).toMatchObject({ active: false, unknown: true });
+  it("reports unknown when chain evidence is missing, empty, or fewer than two active generations", async () => {
+    const ok = JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } });
+    for (const measuredRuns of [
+      [{ started_at: 2, chains_json: null }, { started_at: 1, chains_json: ok }],
+      [{ started_at: 2, chains_json: "{}" }, { started_at: 1, chains_json: "{}" }],
+      [{ started_at: 1, lane: "active", chains_json: ok }],
+    ]) expect(await firstMeasured(fakeDb({ measuredRuns }).db)).toMatchObject({ active: false, unknown: true });
   });
 
   it("pairs active generations instead of the daily shadow generation", async () => {

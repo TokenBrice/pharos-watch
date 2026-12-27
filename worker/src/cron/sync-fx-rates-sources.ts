@@ -110,18 +110,6 @@ async function fetchSecondaryCurrencyCandidate(
   }
 }
 
-function chooseSecondaryCurrencyCandidate(
-  primary: SecondaryCurrencyCandidate | null,
-  fallback: SecondaryCurrencyCandidate | null,
-): SecondaryCurrencyCandidate | null {
-  if (!primary) return fallback;
-  if (!fallback) return primary;
-
-  return rankIsoDate(fallback.payload.date) > rankIsoDate(primary.payload.date)
-    ? fallback
-    : primary;
-}
-
 export async function loadFrankfurterPayload(
   primaryCurrencies: readonly string[],
   signal?: AbortSignal,
@@ -177,6 +165,8 @@ const ALL_SECONDARY_ENDPOINTS: readonly SecondaryCurrencyEndpoint[] = [
 
 export type SecondaryCurrencyLoadResult = SecondaryCurrencyCandidate & {
   successfulEndpoints?: readonly SecondaryCurrencyEndpoint[];
+  /** All valid candidate mirrors ordered freshest-first for per-currency selection. */
+  candidates?: readonly SecondaryCurrencyCandidate[];
 };
 
 export async function loadSecondaryCurrencyCandidate(
@@ -206,14 +196,14 @@ export async function loadSecondaryCurrencyCandidate(
   for (const candidate of candidates) {
     if (candidate) candidateByEndpoint[candidate.endpoint] = candidate;
   }
-  const secondaryCandidate = chooseSecondaryCurrencyCandidate(
+  const orderedCandidates = [
     candidateByEndpoint.jsdelivr ?? null,
     candidateByEndpoint["pages.dev"] ?? null,
-  );
-  const selected = chooseSecondaryCurrencyCandidate(
-    secondaryCandidate,
     candidateByEndpoint["jsdelivr-versioned"] ?? null,
-  );
+  ]
+    .filter((candidate): candidate is SecondaryCurrencyCandidate => candidate !== null)
+    .sort((left, right) => rankIsoDate(right.payload.date) - rankIsoDate(left.payload.date));
+  const selected = orderedCandidates[0] ?? null;
   if (
     selected &&
     candidateByEndpoint.jsdelivr &&
@@ -226,7 +216,7 @@ export async function loadSecondaryCurrencyCandidate(
   }
 
   return selected
-    ? { ...selected, successfulEndpoints }
+    ? { ...selected, successfulEndpoints, candidates: orderedCandidates }
     : null;
 }
 

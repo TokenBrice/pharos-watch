@@ -12,6 +12,8 @@ const EPOCH = 1_517_270_400; // 2018-01-30T00:00:00Z
 const NOW = EPOCH + 180 * DAY;
 const BASE = "https://api.coingecko.com/api/v3/coins/test-coin/market_chart";
 const chart = (prices: number[][]) => ({ body: { prices } });
+const cg = (timestamp: number, price: number) => ({ timestamp, price, source: "coingecko" as const, sourceFamily: "coingecko" });
+const dl = (timestamp: number, price: number) => ({ timestamp, price, source: "defillama" as const, sourceFamily: "coingecko" });
 const rangeUrl = (from: number, to: number, currency = "usd") =>
   `${BASE}/range?vs_currency=${currency}&from=${from}&to=${to}&precision=full`;
 const daily = (range?: { startSec?: number; endSec?: number }, signal?: AbortSignal) =>
@@ -64,9 +66,7 @@ describe("screenDailyPriceOutliers", () => {
 describe("historical CoinGecko prices-only transport parity", () => {
   it.each([undefined, { startSec: EPOCH, endSec: NOW }])("retains the daily URL and unpaced positive-price decoding (%j)", async (range) => {
     mocks.fetch.mockResolvedValue(chart([[NOW * 1000 + 999, 1], [NOW * 1000, 2], [NOW * 1000, 0], [NOW * 1000, -1]]));
-    expect((await daily(range)).prices).toEqual([{
-      timestamp: NOW, price: 2, nativeQuote: { currency: "EUR", derivation: { kind: "conversion", lineage: {} } },
-    }]);
+    expect((await daily(range)).prices).toEqual([{ ...cg(NOW, 2), source: "coingecko-native", nativeQuote: { currency: "EUR", derivation: { kind: "conversion", lineage: {} } } }]);
     expect(mocks.fetch.mock.calls).toEqual([[
       range ? rangeUrl(EPOCH, NOW, "eur") : `${BASE}?vs_currency=eur&days=max`,
       { headers: { "User-Agent": USER_AGENT }, signal: undefined }, 2, { timeoutMs: 30_000 },
@@ -189,7 +189,7 @@ describe("historical CoinGecko prices-only transport parity", () => {
       "test-coin",
       { granularity: "daily" },
     );
-    expect(result.prices).toEqual(dlPrices);
+    expect(result.prices).toEqual(dlPrices.map((p) => dl(p.timestamp, p.price)));
     expect(result.diagnostics).toMatchObject({
       sourcesUsed: ["defillama"],
       mergeReasons: ["coingecko-empty"],
@@ -241,7 +241,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
     const result = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
       granularity: "daily", range: { startSec: 1_700_000_000, endSec: 1_700_086_400 },
     });
-    expect(result.prices).toEqual([{ timestamp: 1_700_000_000, price: 0.99 }]);
+    expect(result.prices).toEqual([dl(1_700_000_000, 0.99)]);
     expect(result.diagnostics).toMatchObject({
       quoteMode: "usd", quoteCurrency: "usd", sourcesUsed: ["defillama"],
       mergeReasons: ["coingecko-empty"], finalPointCount: 1,
@@ -267,9 +267,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
     const result = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
       granularity: "daily", range: { startSec: old, endSec: now },
     });
-    expect(result.prices).toEqual([
-      { timestamp: old, price: 0.99 }, { timestamp: recent, price: 0.98 }, { timestamp: now, price: 1.001 },
-    ]);
+    expect(result.prices).toEqual([cg(old, 0.99), cg(recent, 0.97), dl(now, 1.001)]);
     expect(result.diagnostics).toMatchObject({
       sourcesUsed: ["defillama", "coingecko"],
       mergeReasons: ["coingecko-tail-stale", "coingecko-recent-sparse", "coingecko-span-sparse"],
@@ -281,7 +279,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
     });
   });
 
-  it("drops overwritten CoinGecko from sourcesUsed and pages >800-day bounded DefiLlama fallbacks", async () => {
+  it("preserves CoinGecko midnight points over DefiLlama mirrors and pages >800-day bounded DefiLlama fallbacks", async () => {
     const start = 1_704_067_200;
     const end = start + 900 * DAY;
     fetchWithRetryMock
@@ -291,8 +289,8 @@ describe("fetchMarketBackfillPriceSeries", () => {
     const result = await fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
       granularity: "daily", range: { startSec: start, endSec: end },
     });
-    expect(result.prices).toEqual([{ timestamp: start, price: 0.99 }, { timestamp: end, price: 1.01 }]);
-    expect(result.diagnostics.sourcesUsed).toEqual(["defillama"]);
+    expect(result.prices).toEqual([cg(start, 1), dl(end, 1.01)]);
+    expect(result.diagnostics.sourcesUsed).toEqual(["defillama", "coingecko"]);
     expect(fetchWithRetryMock.mock.calls.slice(1).map(([url]) => url)).toEqual([
       `https://coins.llama.fi/chart/coingecko:tether?start=${start}&span=800&period=1d`,
       `https://coins.llama.fi/chart/coingecko:tether?start=${start + 799 * DAY}&span=102&period=1d`,
@@ -314,12 +312,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
         { timestamp: 1_534_000_001, price: 1.021 },
       ],
     });
-    expect(result.prices).toEqual([
-      { timestamp: 1_530_999_999, price: 1.021 },
-      { timestamp: 1_531_000_001, price: 1.02 },
-      { timestamp: 1_533_999_999, price: 1.019 },
-      { timestamp: 1_534_000_001, price: 1.021 },
-    ]);
+    expect(result.prices).toEqual([cg(1_530_999_999, 1.021), cg(1_531_000_001, 1.02), cg(1_533_999_999, 1.019), cg(1_534_000_001, 1.021)]);
     expect(result.diagnostics.policyAdjustments).toEqual([
       { source: "coingecko", adjustment: "above-peg-clamp", removedPoints: 2 },
     ]);
@@ -339,10 +332,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
         { timestamp: 1_532_000_000, price: 1.002 },
       ],
     });
-    expect(result.prices).toEqual([
-      { timestamp: 1_532_000_000, price: 1.002 },
-      { timestamp: 1_533_999_999, price: 1.01 },
-    ]);
+    expect(result.prices).toEqual([cg(1_532_000_000, 1.002), dl(1_533_999_999, 1.01)]);
     expect(result.diagnostics.policyAdjustments).toEqual([
       { source: "coingecko", adjustment: "above-peg-clamp", removedPoints: 1 },
       { source: "defillama", adjustment: "above-peg-clamp", removedPoints: 1 },
@@ -364,99 +354,32 @@ describe("fetchMarketBackfillPriceSeries", () => {
     expect(fetchWithRetryMock).not.toHaveBeenCalled();
   });
 
-  it("prefers CoinGecko native-peg history for supported non-USD fiat assets", async () => {
+  it("prefers CoinGecko native-peg history, skips DefiLlama in native mode, keeps AxCNH on USD, and forwards API key", async () => {
     vi.useFakeTimers();
-    fetchWithRetryMock.mockResolvedValueOnce(jsonResult({
-      prices: [
-        [1_700_000_000_000, 1.001],
-        [1_700_000_360_000, 0.999],
-      ],
-    }));
-
-    const result = await finish(fetchMarketBackfillPriceSeries(makeMeta(), "euro-coin", nativeQuoteOptions("hourly", "EUR")));
-
-    expect(fetchWithRetryMock).toHaveBeenCalledTimes(1);
+    fetchWithRetryMock.mockResolvedValueOnce(jsonResult({ prices: [[1_700_000_000_000, 1.001], [1_700_000_360_000, 0.999]] }));
+    const eur = await finish(fetchMarketBackfillPriceSeries(makeMeta(), "euro-coin", nativeQuoteOptions("hourly", "EUR")));
     expect(fetchWithRetryMock.mock.calls[0]?.[0]).toContain("vs_currency=eur");
-    expect(result.prices).toEqual([
-      { timestamp: 1_700_000_000, price: 1.001, nativeQuote: { currency: "EUR", derivation: { kind: "conversion", lineage: {} } } },
-      { timestamp: 1_700_000_360, price: 0.999, nativeQuote: { currency: "EUR", derivation: { kind: "conversion", lineage: {} } } },
+    expect(eur.prices).toEqual([
+      { ...cg(1_700_000_000, 1.001), source: "coingecko-native", nativeQuote: { currency: "EUR", derivation: { kind: "conversion", lineage: {} } } },
+      { ...cg(1_700_000_360, 0.999), source: "coingecko-native", nativeQuote: { currency: "EUR", derivation: { kind: "conversion", lineage: {} } } },
     ]);
-    expect(result.diagnostics).toMatchObject({
-      quoteMode: "native-peg",
-      quoteCurrency: "eur",
-      sourcesUsed: ["coingecko-native"],
-      finalPointCount: 2,
-    });
-    expect(result.diagnostics.perSourceStats[0]?.source).toBe("coingecko-native");
-  });
+    expect(eur.diagnostics).toMatchObject({ quoteMode: "native-peg", quoteCurrency: "eur", sourcesUsed: ["coingecko-native"], finalPointCount: 2, perSourceStats: [{ source: "coingecko-native" }] });
 
-  it("does not merge DefiLlama USD history into native-peg replay mode", async () => {
-    vi.useFakeTimers();
-    fetchWithRetryMock.mockResolvedValueOnce(jsonResult({ prices: [] }));
+    fetchWithRetryMock.mockReset().mockResolvedValueOnce(jsonResult({ prices: [] }));
+    const emptyEur = await finish(fetchMarketBackfillPriceSeries(makeMeta(), "euro-coin", nativeQuoteOptions("hourly", "EUR")));
+    expect([fetchWithRetryMock.mock.calls.length, emptyEur.prices, emptyEur.diagnostics.perSourceStats.length]).toEqual([2, null, 1]);
+    expect(emptyEur.diagnostics).toMatchObject({ quoteMode: "native-peg", quoteCurrency: "eur", sourcesUsed: [], mergeReasons: [], finalPointCount: 0 });
 
-    const result = await finish(fetchMarketBackfillPriceSeries(makeMeta(), "euro-coin", nativeQuoteOptions("hourly", "EUR")));
+    fetchWithRetryMock.mockReset().mockResolvedValueOnce(jsonResult({ prices: [[1_700_000_000_000, 0.139]] }));
+    const cnh = await fetchMarketBackfillPriceSeries(makeMeta({ id: "axcnh-anchorx", flags: { pegCurrency: "CNH" } }), "anchorx", nativeQuoteOptions("daily", "CNH"));
+    expect(cnh.diagnostics).toMatchObject({ quoteMode: "usd", quoteCurrency: "usd" });
+    expect(fetchWithRetryMock.mock.calls.map(([u]) => String(u)).filter((u) => u.includes("vs_currency="))).toEqual([expect.stringContaining("vs_currency=usd")]);
+    expect(cnh.prices).toEqual([cg(1_700_000_000, 0.139)]);
 
-    expect(fetchWithRetryMock).toHaveBeenCalledTimes(2);
-    expect(fetchWithRetryMock.mock.calls[0]?.[0]).toContain("vs_currency=eur");
-    expect(result.prices).toBeNull();
-    expect(result.diagnostics).toMatchObject({
-      quoteMode: "native-peg",
-      quoteCurrency: "eur",
-      sourcesUsed: [],
-      mergeReasons: [],
-      finalPointCount: 0,
-    });
-    expect(result.diagnostics.perSourceStats[0]?.source).toBe("coingecko-native");
-    expect(result.diagnostics.perSourceStats).toHaveLength(1);
-  });
-
-  it("requests USD history for AxCNH without substituting onshore or offshore yuan", async () => {
-    fetchWithRetryMock
-      .mockResolvedValueOnce(jsonResult({
-        prices: [
-          [1_700_000_000_000, 0.139],
-        ],
-      }));
-
-    const result = await fetchMarketBackfillPriceSeries(
-      makeMeta({
-        id: "axcnh-anchorx",
-        flags: {
-          pegCurrency: "CNH",
-        },
-      }),
-      "anchorx",
-      nativeQuoteOptions("daily", "CNH"),
-    );
-
-    expect(result.diagnostics).toMatchObject({ quoteMode: "usd", quoteCurrency: "usd" });
-    const coinGeckoUrls = fetchWithRetryMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("vs_currency="));
-    expect(coinGeckoUrls).toEqual([expect.stringContaining("vs_currency=usd")]);
-    expect(result.prices).toEqual([
-      { timestamp: 1_700_000_000, price: 0.139 },
-    ]);
-  });
-
-  it("uses the configured CoinGecko API key for historical market-chart fetches", async () => {
-    fetchWithRetryMock.mockResolvedValueOnce(jsonResult({
-      prices: [
-        [1_700_000_000_000, 1.001],
-      ],
-    }));
-
-    await fetchMarketBackfillPriceSeries(
-      makeMeta(),
-      "euro-coin",
-      { ...nativeQuoteOptions("daily", "EUR"), coingeckoApiKey: "cg-pro-key" },
-    );
-
-    expect(fetchWithRetryMock).toHaveBeenCalledTimes(1);
+    fetchWithRetryMock.mockReset().mockResolvedValueOnce(jsonResult({ prices: [[1_700_000_000_000, 1.001]] }));
+    await fetchMarketBackfillPriceSeries(makeMeta(), "euro-coin", { ...nativeQuoteOptions("daily", "EUR"), coingeckoApiKey: "cg-pro-key" });
     expect(fetchWithRetryMock.mock.calls[0]?.[0]).toContain("https://pro-api.coingecko.com/api/v3/");
-    expect(fetchWithRetryMock.mock.calls[0]?.[1]).toMatchObject({
-      headers: expect.objectContaining({
-        "x-cg-pro-api-key": "cg-pro-key",
-      }),
-    });
+    expect(fetchWithRetryMock.mock.calls[0]?.[1]).toMatchObject({ headers: expect.objectContaining({ "x-cg-pro-api-key": "cg-pro-key" }) });
   });
 
   it("filters isolated points for requireIntraday, collapses daily timestamps, and validates native quotes", async () => {
@@ -500,7 +423,7 @@ describe("fetchMarketBackfillPriceSeries", () => {
       const http400 = await finish(fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether" }), "tether", {
         granularity: "daily", range: { startSec, endSec }, quote: { pegCurrency: "USD" },
       }));
-      expect(http400.prices).toEqual([{ timestamp: startSec, price: 1 }]);
+      expect(http400.prices).toEqual([dl(startSec, 1)]);
       expect(http400.diagnostics.failedRanges).toEqual([
         { source: "defillama", start: page2Start, end: endSec, reason: "http-400" },
       ]);
@@ -556,5 +479,15 @@ describe("fetchMarketBackfillPriceSeries", () => {
     expect(unbounded.diagnostics.failedRanges).toEqual([
       { source: "defillama", start: fourYearsAgo, end: fourYearsAgo + 799 * DAY, reason: "http-500" },
     ]);
+  });
+
+  it("tracks CG chunk failedRanges and short-circuits unclocked native-peg fetches", async () => {
+    vi.useFakeTimers();
+    fetchWithRetryMock.mockResolvedValueOnce({ response: { ok: false, status: 429 }, body: null }).mockResolvedValueOnce(chart([[(EPOCH + 100 * DAY) * 1000, 1]]));
+    const partial = await finish(fetchMarketBackfillPriceSeries(makeMeta({ id: "usdt-tether", flags: { pegCurrency: "USD" } }), "tether", { granularity: "hourly", range: { startSec: EPOCH, endSec: EPOCH + 100 * DAY } }));
+    expect(partial.diagnostics.failedRanges).toContainEqual({ source: "coingecko", start: EPOCH, end: EPOCH + 89 * DAY, reason: "http-429" });
+    fetchWithRetryMock.mockReset();
+    expect((await fetchMarketBackfillPriceSeries(makeMeta(), "euro-coin", { ...nativeQuoteOptions("hourly", "EUR"), requireAdmittedNativeQuote: true })).prices).toBeNull();
+    expect(fetchWithRetryMock).not.toHaveBeenCalled();
   });
 });

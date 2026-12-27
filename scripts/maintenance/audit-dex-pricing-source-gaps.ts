@@ -108,7 +108,7 @@ export interface ProviderTargetingGapRow {
   stablecoinId: string;
   symbol: string;
   currentSources: string[];
-  sourceDepth: number;
+  sourceDepth: number | null;
   marketCapUsd: number | null;
   dexTvlUsd: number;
   deploymentCount: number;
@@ -180,8 +180,8 @@ function expandedSources(row: DexGapStablecoinRow): string[] {
   return uniqueStrings(rawSources.flatMap((source) => splitCompositePriceSource(source)));
 }
 
-function sourceDepth(row: DexGapStablecoinRow): number {
-  return row.consensusSources?.length ?? expandedSources(row).length;
+function sourceDepth(row: DexGapStablecoinRow): number | null {
+  return row.consensusSources === undefined ? null : row.consensusSources.length;
 }
 
 function marketCapUsd(row: DexGapStablecoinRow): number | null {
@@ -299,7 +299,7 @@ export function buildDexPricingSourceGapAudit(input: BuildAuditInput): DexPricin
       if (
         deployments > 0 &&
         !hasDexPrimarySource(currentSources, protocols) &&
-        (missingPrice || depth <= LOW_SOURCE_DEPTH) &&
+        (missingPrice || (depth !== null && depth <= LOW_SOURCE_DEPTH)) &&
         (dexTvlUsd >= HIGH_PRIORITY_DEX_TVL_USD || (mcap !== null && mcap >= HIGH_PRIORITY_MCAP_USD))
       ) {
         providerTargetingGaps.push({
@@ -372,8 +372,12 @@ function buildStablecoinRow(
     price: numberValue(row.price),
     priceSource: stringValue(row.priceSource),
     priceConfidence: stringValue(row.priceConfidence),
-    consensusSources: Array.isArray(row.consensusSources) ? uniqueStrings(row.consensusSources.filter((s): s is string => typeof s === "string")) : [],
-    agreeSources: Array.isArray(row.agreeSources) ? uniqueStrings(row.agreeSources.filter((s): s is string => typeof s === "string")) : [],
+    consensusSources: Array.isArray(row.consensusSources)
+      ? uniqueStrings(row.consensusSources.filter((s): s is string => typeof s === "string"))
+      : undefined,
+    agreeSources: Array.isArray(row.agreeSources)
+      ? uniqueStrings(row.agreeSources.filter((s): s is string => typeof s === "string"))
+      : undefined,
     marketCapUsd: numberValue(row.marketCapUsd) ?? undefined,
     ...extras,
   };
@@ -531,7 +535,7 @@ export function renderDexPricingSourceGapMarkdown(audit: DexPricingSourceGapAudi
   } else {
     lines.push("| Asset | Reason | Source depth | Market cap | DEX TVL | Deployments |", "| --- | --- | --- | --- | --- | --- |");
     for (const row of audit.providerTargetingGaps.slice(0, 50)) {
-      lines.push(`| \`${row.stablecoinId}\` / ${row.symbol} | ${row.reason} | ${row.sourceDepth} | ${row.marketCapUsd === null ? "N/A (supply unavailable)" : formatUsd(row.marketCapUsd)} | ${formatUsd(row.dexTvlUsd)} | ${row.deploymentCount} |`);
+      lines.push(`| \`${row.stablecoinId}\` / ${row.symbol} | ${row.reason} | ${row.sourceDepth === null ? "N/A (depth unavailable)" : row.sourceDepth} | ${row.marketCapUsd === null ? "N/A (supply unavailable)" : formatUsd(row.marketCapUsd)} | ${formatUsd(row.dexTvlUsd)} | ${row.deploymentCount} |`);
     }
     lines.push("");
   }

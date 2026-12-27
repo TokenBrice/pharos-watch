@@ -114,7 +114,7 @@ describe("circuit-breaker", () => {
       await expect(getCircuitRecord(db, "test")).rejects.toThrow("Invalid circuit record for test");
     });
 
-    it.each(["consecutiveFailures", "lastFailureAt", "lastSuccessAt", "openedAt"])(
+    it.each(["consecutiveFailures", "lastFailureAt", "lastSuccessAt", "openedAt", "firstOpenedAt"])(
       "rejects persisted JSON overflow in %s",
       async (field) => {
         const stored = JSON.stringify({ ...makeRecord({ state: "open", consecutiveFailures: 3 }), [field]: "overflow" })
@@ -298,18 +298,16 @@ describe("circuit-breaker", () => {
       expect(await shouldAttemptFetch(db, "src")).toBe(false);
     });
 
-    it("stamps openedAt on open → half-open so ancient lastFailureAt does not immediately expire the probe", async () => {
-      const now = Math.floor(Date.now() / 1000);
+    it("stamps openedAt on open → half-open and preserves firstOpenedAt across failed probes until recovery", async () => {
+      const now = Math.floor(Date.now() / 1000), orig = now - CIRCUIT_PROBE_INTERVAL_SEC - 1;
       const { db, sqlite } = fixtures.open();
-      seedCircuitRow(sqlite, "dexscreener-liquidity", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 86_400, openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 1 }, now - CIRCUIT_PROBE_INTERVAL_SEC - 1);
+      seedCircuitRow(sqlite, "dexscreener-liquidity", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 86_400, openedAt: orig }, orig);
       expect(await shouldAttemptFetch(db, "dexscreener-liquidity")).toBe(true);
-      expect(await getCircuitRecord(db, "dexscreener-liquidity")).toMatchObject({
-        state: "half-open",
-        openedAt: now,
-        lastFailureAt: now - 86_400,
-      });
-      // Immediately following call still sees a freshly admitted probe, not an ancient lastFailureAt.
+      expect(await getCircuitRecord(db, "dexscreener-liquidity")).toMatchObject({ state: "half-open", openedAt: now, firstOpenedAt: orig, lastFailureAt: now - 86_400 });
       expect(await shouldAttemptFetch(db, "dexscreener-liquidity")).toBe(true);
+      vi.advanceTimersByTime(60_000);
+      expect((await recordOutcome(db, "dexscreener-liquidity", false)).after).toMatchObject({ state: "open", openedAt: now + 60, firstOpenedAt: orig });
+      expect((await recordOutcome(db, "dexscreener-liquidity", true)).after).toEqual(makeRecord({ lastSuccessAt: now + 60, lastFailureAt: now + 60 }));
     });
 
     it("settles a neutral half-open probe back to open without altering failures or touching closed circuits", async () => {
@@ -342,39 +340,20 @@ describe("circuit-breaker", () => {
       expect(JSON.parse(String(row?.value))).toEqual(expected);
     });
 
-    it("transitions half-open → closed", async () => {
-      const stored = makeRecord({ state: "half-open", consecutiveFailures: 3 });
-      const db = mockDbWithCircuit("src", stored);
-      const outcome = await recordOutcome(db, "src", true);
-      expect(outcome).toBeDefined();
-      expect(outcome!.before.state).toBe("half-open");
-      expect(outcome!.after).toMatchObject({
-        state: "closed",
-        consecutiveFailures: 0,
-      });
-    });
-
-    it("transitions open → closed", async () => {
+    it("transitions half-open and open circuits to closed", async () => {
       const now = Math.floor(Date.now() / 1000);
-      const stored = makeRecord({ state: "open", consecutiveFailures: 5, openedAt: now - 3600 });
-      const db = mockDbWithCircuit("src", stored);
-      const outcome = await recordOutcome(db, "src", true);
-      expect(outcome.after.state).toBe("closed");
+      const ho = await recordOutcome(mockDbWithCircuit("src", makeRecord({ state: "half-open", consecutiveFailures: 3 })), "src", true);
+      expect(ho.before.state).toBe("half-open");
+      expect(ho.after).toMatchObject({ state: "closed", consecutiveFailures: 0 });
+      expect((await recordOutcome(mockDbWithCircuit("src", makeRecord({ state: "open", consecutiveFailures: 5, openedAt: now - 3600 })), "src", true)).after.state).toBe("closed");
     });
-
 
     it("stores only the authoritative circuit record cache row", async () => {
-      const stored = makeRecord({ state: "closed" });
-      const db = mockDbWithCircuit("src", stored);
+      const db = mockDbWithCircuit("src", makeRecord({ state: "closed" }));
       await recordOutcome(db, "src", true);
-
       const write = cacheWrite(db);
       expect(write?.binds[0]).toBe("circuit:src");
-      expect(JSON.parse(String(write?.binds[1]))).toMatchObject({
-        state: "closed",
-        consecutiveFailures: 0,
-        lastSuccessAt: Math.floor(Date.now() / 1000),
-      });
+      expect(JSON.parse(String(write?.binds[1]))).toMatchObject({ state: "closed", consecutiveFailures: 0, lastSuccessAt: Math.floor(Date.now() / 1000) });
       expect(circuitCacheKeysTouched(db)).toEqual(["circuit:src", "circuit:src"]);
     });
 
@@ -417,47 +396,31 @@ describe("circuit-breaker", () => {
       seedCircuitRow(sqlite, "coingecko-prices", "not-json", 100);
       expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
       const repaired = sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:coingecko-prices'").get() as { value: string };
-      expect(JSON.parse(repaired.value)).toMatchObject({
-        state: "open",
-        consecutiveFailures: CIRCUIT_OPEN_THRESHOLD,
-        openedAt: Math.floor(Date.now() / 1000),
-      });
+      expect(JSON.parse(repaired.value)).toMatchObject({ state: "open", consecutiveFailures: CIRCUIT_OPEN_THRESHOLD, openedAt: Math.floor(Date.now() / 1000) });
       vi.advanceTimersByTime((CIRCUIT_PROBE_INTERVAL_SEC + 1) * 1_000);
       expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(true);
     });
 
     it("still denies admission when the fail-closed repair cannot be persisted", async () => {
-      const { db, sqlite } = fixtures.open();
+      const { db, sqlite } = fixtures.open(), prepare = db.prepare.bind(db);
       seedCircuitRow(sqlite, "coingecko-prices", "not-json", 100);
-      const prepare = db.prepare.bind(db);
-      vi.spyOn(db, "prepare").mockImplementation((sql) => {
-        if (sql.includes("INSERT INTO cache")) throw new Error("D1 unavailable");
-        return prepare(sql);
-      });
+      vi.spyOn(db, "prepare").mockImplementation((sql) => { if (sql.includes("INSERT INTO cache")) throw new Error("D1 unavailable"); return prepare(sql); });
       expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
     });
 
-    it("denies a future-dated open record and repairs it without erasing the outage", async () => {
-      const { db, sqlite } = fixtures.open();
-      const now = Math.floor(Date.now() / 1000);
-      seedCircuitRow(sqlite, "coingecko-prices", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 60, openedAt: now - 60 }, now + 120);
-      expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
-      expect((await recordOutcome(db, "coingecko-prices", false)).after).toMatchObject({
-        state: "open",
-        consecutiveFailures: CIRCUIT_OPEN_THRESHOLD + 1,
-        lastFailureAt: now,
-      });
-      expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
-    });
+  it("denies a future-dated open record and repairs it without erasing the outage", async () => {
+    const { db, sqlite } = fixtures.open(), now = Math.floor(Date.now() / 1000);
+    seedCircuitRow(sqlite, "coingecko-prices", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 60, openedAt: now - 60 }, now + 120);
+    expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
+    expect((await recordOutcome(db, "coingecko-prices", false)).after).toMatchObject({ state: "open", consecutiveFailures: CIRCUIT_OPEN_THRESHOLD + 1, lastFailureAt: now });
+    expect(await shouldAttemptFetch(db, "coingecko-prices")).toBe(false);
+  });
 
-    it("labels a future-dated row invalid instead of publishing its stored state", async () => {
-      const { db, sqlite } = fixtures.open();
-      const now = Math.floor(Date.now() / 1000);
-      seedCircuitRow(sqlite, "coingecko-prices", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 60, openedAt: now - 60 }, now + 120);
-      const result = await getCircuitRecordsForSources(db, ["coingecko-prices"]);
-      expect(result.records).toEqual({});
-      expect(result.invalidSources).toEqual(["coingecko-prices"]);
-    });
+  it("labels a future-dated row invalid instead of publishing its stored state", async () => {
+    const { db, sqlite } = fixtures.open(), now = Math.floor(Date.now() / 1000);
+    seedCircuitRow(sqlite, "coingecko-prices", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 60, openedAt: now - 60 }, now + 120);
+    expect(await getCircuitRecordsForSources(db, ["coingecko-prices"])).toEqual({ records: {}, invalidSources: ["coingecko-prices"] });
+  });
   });
 
 
@@ -540,47 +503,34 @@ describe("circuit-breaker", () => {
 
   describe("recoverBreakerOnNoCandidate", () => {
     it("records success when breaker is half-open so it can close on the next read", async () => {
-      const stored = makeRecord({ state: "half-open", consecutiveFailures: 3 });
-      const db = mockDbWithCircuit("src", stored);
+      const db = mockDbWithCircuit("src", makeRecord({ state: "half-open", consecutiveFailures: 3 }));
       await recoverBreakerOnNoCandidate(db, "src");
-      const write = cacheWrite(db);
-      expect(write?.binds[0]).toBe("circuit:src");
-      expect(JSON.parse(String(write?.binds[1]))).toMatchObject({ state: "closed", consecutiveFailures: 0 });
+      const w = cacheWrite(db);
+      expect(w?.binds[0]).toBe("circuit:src");
+      expect(JSON.parse(String(w?.binds[1]))).toMatchObject({ state: "closed", consecutiveFailures: 0 });
     });
 
     it("is a no-op when breaker is already closed", async () => {
-      const stored = makeRecord({ state: "closed" });
-      const db = mockDbWithCircuit("src", stored);
+      const db = mockDbWithCircuit("src", makeRecord({ state: "closed" }));
       await recoverBreakerOnNoCandidate(db, "src");
-      const write = cacheWrite(db);
-      expect(write).toBeUndefined();
+      expect(cacheWrite(db)).toBeUndefined();
     });
 
     it("records success when breaker is open (allowing recovery on next probe window)", async () => {
-      const now = Math.floor(Date.now() / 1000);
-      const stored = makeRecord({ state: "open", consecutiveFailures: 5, openedAt: now - 3600 });
-      const db = mockDbWithCircuit("src", stored);
+      const db = mockDbWithCircuit("src", makeRecord({ state: "open", consecutiveFailures: 5, openedAt: Math.floor(Date.now() / 1000) - 3600 }));
       await recoverBreakerOnNoCandidate(db, "src");
-      const write = cacheWrite(db);
-      expect(write?.binds[0]).toBe("circuit:src");
-      expect(JSON.parse(String(write?.binds[1]))).toMatchObject({ state: "closed", consecutiveFailures: 0 });
+      const w = cacheWrite(db);
+      expect(w?.binds[0]).toBe("circuit:src");
+      expect(JSON.parse(String(w?.binds[1]))).toMatchObject({ state: "closed", consecutiveFailures: 0 });
     });
 
     it("leaves a repaired corrupt row open instead of publishing an unmeasured success", async () => {
       const db = mockD1([matchRows("cache", [{ key: "circuit:src", value: "not-json", updated_at: 100 }])]);
-
       await recoverBreakerOnNoCandidate(db, "src");
-
       const writes = db.getHistory().filter((entry) => entry.sql.includes("INSERT INTO cache"));
-      // Only the fail-closed repair may land; a success write would claim a
-      // measured outcome that never happened (ADR-29) and erase the open row
-      // the half-open probe depends on.
       expect(writes).toHaveLength(1);
       expect(writes[0]?.binds[0]).toBe("circuit:src");
-      expect(JSON.parse(String(writes[0]?.binds[1]))).toMatchObject({
-        state: "open",
-        lastSuccessAt: null,
-      });
+      expect(JSON.parse(String(writes[0]?.binds[1]))).toMatchObject({ state: "open", lastSuccessAt: null });
     });
   });
 });

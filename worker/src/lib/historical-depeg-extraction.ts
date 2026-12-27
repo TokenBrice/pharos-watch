@@ -11,7 +11,7 @@ import { binarySearchNearest } from "./binary-search";
 
 import { deriveDepegSignal, signalCrossesThreshold, type DepegSignal } from "@shared/lib/depeg-signals";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
-import { getReferenceMarket, getReferenceSessionState, isReferenceDeviationHeld, type ReferenceMarket } from "@shared/lib/reference-market-hours";
+import { getReferenceMarket, getReferenceSessionState, isReferenceDeviationHeld, isReferenceMarketClosed, type ReferenceMarket } from "@shared/lib/reference-market-hours";
 import type { DepegAdmittedCoverage, DepegEventQuoteDomain } from "@shared/types/peg";
 import {
   buildPriceValidationContext,
@@ -133,13 +133,46 @@ function isCorroboratedBySample(bps: number, peakBps: number): boolean {
 
 /** True when a nearby sample of the same episode lands within tolerance of the candidate peak. */
 type EvaluatedPoint = PricePoint & DepegSignal & { pegRef: number; supply: number; severeClosureStart: number | null };
+type EvaluationOutcome =
+  | { kind: "admitted"; point: EvaluatedPoint }
+  | { kind: "below-floor"; timestamp: number }
+  | { kind: "closure-held"; timestamp: number }
+  | { kind: "unadmitted"; timestamp: number };
 
 function sharesSevereClosure(left: EvaluatedPoint, right: EvaluatedPoint): boolean {
   return left.severeClosureStart !== null && left.severeClosureStart === right.severeClosureStart;
 }
 
+/**
+ * A cross-source mirror sharing the same upstream family (e.g. DefiLlama's
+ * `coingecko:` mirror beside CoinGecko's own print) cannot corroborate a wick.
+ */
+function isMirroredSameFamilyPair(left: PricePoint, right: PricePoint): boolean {
+  return left.source != null && right.source != null
+    && left.source !== right.source
+    && left.sourceFamily != null && right.sourceFamily != null
+    && left.sourceFamily === right.sourceFamily;
+}
+
+function withinCorroborationGap(
+  left: EvaluatedPoint,
+  right: EvaluatedPoint,
+  maxGapSec: number,
+  market: ReferenceMarket | null,
+): boolean {
+  const fromSec = Math.min(left.timestamp, right.timestamp);
+  const toSec = Math.max(left.timestamp, right.timestamp);
+  const gap = toSec - fromSec;
+  if (gap <= 0) return false;
+  if (left.severeClosureStart !== right.severeClosureStart) return false;
+  if (sharesSevereClosure(left, right)) return gap <= maxGapSec;
+  if (!market) return gap <= maxGapSec;
+  if (gap > maxGapSec + 7 * DAY_SECONDS) return false;
+  return openMarketSeconds(market, fromSec, toSec) <= maxGapSec;
+}
+
 function isCorroboratedPeak(
-  points: readonly (EvaluatedPoint | null)[],
+  outcomes: readonly EvaluationOutcome[],
   index: number,
   candidate: EvaluatedPoint,
   threshold: number,
@@ -147,14 +180,22 @@ function isCorroboratedPeak(
   market: ReferenceMarket | null,
 ): boolean {
   for (const step of [-1, 1]) {
-    for (let offset = 1; offset <= PEAK_CORROBORATION_SAMPLE_WINDOW; offset++) {
-      const neighbour = points[index + offset * step];
-      if (!neighbour || neighbour.direction !== candidate.direction || !signalCrossesThreshold(neighbour, threshold)) break;
-      const gap = Math.abs(neighbour.timestamp - candidate.timestamp);
-      if (gap > maxGapSec || (!sharesSevereClosure(candidate, neighbour) &&
-        openMarketSeconds(market, Math.min(neighbour.timestamp, candidate.timestamp),
-          Math.max(neighbour.timestamp, candidate.timestamp)) !== gap)) break;
-      if (gap > 0 && isCorroboratedBySample(neighbour.rawBps, candidate.rawBps)) return true;
+    let cursor = index + step;
+    let seenAdmitted = 0;
+    let prev = candidate;
+    while (cursor >= 0 && cursor < outcomes.length && seenAdmitted < PEAK_CORROBORATION_SAMPLE_WINDOW) {
+      const outcome = outcomes[cursor]!;
+      cursor += step;
+      if (outcome.kind === "closure-held") continue;
+      if (outcome.kind !== "admitted") break;
+      const neighbour = outcome.point;
+      if (neighbour.direction !== candidate.direction || !signalCrossesThreshold(neighbour, threshold)) break;
+      if (!withinCorroborationGap(prev, neighbour, maxGapSec, market)) break;
+      prev = neighbour;
+      if (!withinCorroborationGap(candidate, neighbour, maxGapSec, market)) break;
+      if (isMirroredSameFamilyPair(candidate, neighbour)) continue;
+      seenAdmitted++;
+      if (isCorroboratedBySample(neighbour.rawBps, candidate.rawBps)) return true;
     }
   }
   return false;
@@ -202,7 +243,9 @@ export function extractDepegEvents(
   // sample corroborates it; otherwise the episode is withheld at close.
   let currentPeakCorroborated = false;
   let currentPeakRawBps = 0;
+  let currentPeakPoint: EvaluatedPoint | null = null;
   let previous: EvaluatedPoint | null = null;
+  let previousContinuous: EvaluatedPoint | null = null;
   let continuousFrom = Infinity;
   const validationContext = buildPriceValidationContext({
     pegType,
@@ -215,8 +258,10 @@ export function extractDepegEvents(
     /** First corroborated (or extreme) sample, used as the published start. */
     startTs: number;
     lastTs: number;
+    lastPoint: EvaluatedPoint;
     peakBps: number;
     peakTs: number;
+    peakPoint: EvaluatedPoint;
     startPrice: number;
     peakPrice: number;
     pegRef: number;
@@ -243,65 +288,104 @@ export function extractDepegEvents(
       admittedCoverage: pending.coverage,
     };
     currentPeakRawBps = pending.peakBps;
+    currentPeakPoint = pending.peakPoint;
     currentPeakCorroborated = pending.peakCorroborated;
     pending = null;
   }
 
-  const evaluated = prices.map((point): EvaluatedPoint | null => {
+  const evaluated = prices.map((point): EvaluationOutcome => {
     const { timestamp, price } = point;
-    if (price <= 0) return null;
+    if (price <= 0) return { kind: "unadmitted", timestamp };
 
     const supply = findAsOfSnapshot(supplyByDate, timestamp, (snapshot) => snapshot.ts, MAX_SUPPLY_SNAPSHOT_DISTANCE_SEC)?.supply;
-    if (supply == null || !Number.isFinite(supply) || supply < DEPEG_EVENT_MIN_SUPPLY_USD) return null;
+    if (supply == null || !Number.isFinite(supply)) return { kind: "unadmitted", timestamp };
+    if (supply < DEPEG_EVENT_MIN_SUPPLY_USD) return { kind: "below-floor", timestamp };
 
     const pegRef = getPegRef(timestamp);
-    if (pegRef == null || !Number.isFinite(pegRef) || pegRef <= 0) return null;
+    if (pegRef == null || !Number.isFinite(pegRef) || pegRef <= 0) return { kind: "unadmitted", timestamp };
     const decision = validatePriceCandidateAgainstReference(price, validationContext, "historical_backfill", {
       price: pegRef,
       type: fxRates ? "fresh" : "none",
     });
     if (!decision.accepted) {
-      if (decision.reasonCode !== FIAT_UPPER_BAND_REQUIRES_CORROBORATION || !pegCurrency) return null;
+      if (decision.reasonCode !== FIAT_UPPER_BAND_REQUIRES_CORROBORATION || !pegCurrency) {
+        return { kind: "unadmitted", timestamp };
+      }
       const evidence = options?.fiatCorroborationAt?.(timestamp);
       if (!evidence || !Number.isSafeInteger(evidence.timestamp) || evidence.timestamp <= 0 ||
           evidence.timestamp > timestamp || timestamp - evidence.timestamp > HISTORICAL_INTRADAY_PAIRING_SEC ||
           evidence.nativeQuote?.derivation.kind !== "traded-pair" || !isAdmittedHistoricalNativeQuote(evidence, pegCurrency) ||
-          !isCorroboratedBySample((evidence.price - 1) * 10_000, (price / pegRef - 1) * 10_000)) return null;
-      const primaryVenue = resolveDepegSourceFamily(point.nativeQuote?.derivation.lineage.venue);
-      if (primaryVenue && primaryVenue === resolveDepegSourceFamily(evidence.nativeQuote.derivation.lineage.venue)) return null;
+          !isCorroboratedBySample((evidence.price - 1) * 10_000, (price / pegRef - 1) * 10_000)) {
+        return { kind: "unadmitted", timestamp };
+      }
+      const primaryFamily = resolveDepegSourceFamily(point.sourceFamily ?? point.nativeQuote?.derivation.lineage.venue);
+      const evidenceFamily = resolveDepegSourceFamily(evidence.sourceFamily ?? evidence.nativeQuote.derivation.lineage.venue);
+      if (primaryFamily && primaryFamily === evidenceFamily) return { kind: "unadmitted", timestamp };
       const confirmation = deriveDepegSignal(evidence.price, 1);
-      if (confirmation?.direction !== "above" || !signalCrossesThreshold(confirmation, threshold)) return null;
+      if (confirmation?.direction !== "above" || !signalCrossesThreshold(confirmation, threshold)) {
+        return { kind: "unadmitted", timestamp };
+      }
     }
 
     const depegSignal = deriveDepegSignal(price, pegRef);
-    if (!depegSignal) return null;
+    if (!depegSignal) return { kind: "unadmitted", timestamp };
     if (options?.admitReference
       ? !options.admitReference(timestamp, depegSignal.rawBps)
-      : isReferenceDeviationHeld(pegCurrency, timestamp, Math.abs(depegSignal.rawBps))) return null;
+      : isReferenceDeviationHeld(pegCurrency, timestamp, Math.abs(depegSignal.rawBps))) {
+      return isReferenceMarketClosed(referenceMarket, timestamp)
+        ? { kind: "closure-held", timestamp }
+        : { kind: "unadmitted", timestamp };
+    }
     const session = options?.admitReference && referenceMarket && depegSignal.absRawBps >= DEPEG_SEVERITY_BPS.severe
       ? getReferenceSessionState(referenceMarket, timestamp) : null;
-    return { ...point, ...depegSignal, pegRef, supply, severeClosureStart: session?.closureStartSec ?? null };
+    return {
+      kind: "admitted",
+      point: { ...point, ...depegSignal, pegRef, supply, severeClosureStart: session?.closureStartSec ?? null },
+    };
   });
 
   for (let index = 0; index < evaluated.length; index++) {
-    const point = evaluated[index];
+    const outcome = evaluated[index]!;
+    const point = outcome.kind === "admitted" ? outcome.point : null;
     const offPeg = signalCrossesThreshold(point, threshold);
     const recovered = point != null && isWithinRecoveryBand(point.absRawBps, recoveryThreshold);
     options?.onEvaluated?.(prices[index]!.timestamp,
       point == null ? null : offPeg ? point.direction : recovered ? "in-band" : "intermediate",
       point?.severeClosureStart != null);
     const preceding = previous;
-    previous = point ?? null;
-    if (!point) continue;
+    const continuousPreceding = previousContinuous;
+    previous = point;
+    if (!point) {
+      if (outcome.kind === "below-floor") {
+        if (current) {
+          current.endedAt = outcome.timestamp;
+          current.recoveryPrice = null;
+          if (currentPeakCorroborated) events.push(current);
+          current = null;
+          currentPeakCorroborated = false;
+          currentPeakPoint = null;
+        }
+        pending = null;
+        previousContinuous = null;
+        continuousFrom = Infinity;
+      } else if (outcome.kind === "unadmitted") {
+        // Interior open-market gaps break pending confirmation and episode peak continuity.
+        pending = null;
+        previousContinuous = null;
+        continuousFrom = Infinity;
+      }
+      continue;
+    }
+    previousContinuous = point;
     const { timestamp, price, pegRef, supply } = point;
     const wallGap = preceding ? timestamp - preceding.timestamp : Infinity;
-    const withinGap = preceding && wallGap > 0 && wallGap <= maxObservationGapSec;
+    const withinGap = preceding != null && wallGap > 0 && wallGap <= maxObservationGapSec;
     const hasCoverage = withinGap && openMarketSeconds(referenceMarket, preceding.timestamp, timestamp) === wallGap;
-    // Severe closure samples can corroborate a peak without proving duration across the closure.
-    const canCorroborate = hasCoverage || (withinGap && sharesSevereClosure(preceding, point));
+    const canCorroborate = continuousPreceding != null
+      && withinCorroborationGap(continuousPreceding, point, maxObservationGapSec, referenceMarket);
     const { bps, rawBps, absRawBps, direction } = point;
-    const sameEpisode = canCorroborate && preceding.direction === direction
-      && signalCrossesThreshold(preceding, threshold) && offPeg;
+    const sameEpisode = canCorroborate && continuousPreceding.direction === direction
+      && signalCrossesThreshold(continuousPreceding, threshold) && offPeg;
     if (!sameEpisode) continuousFrom = timestamp;
     if (hasCoverage && current?.admittedCoverage && current.direction === direction && preceding.direction === direction
       && preceding.timestamp >= current.startedAt && !isWithinRecoveryBand(preceding.absRawBps, recoveryThreshold) && !recovered) {
@@ -316,10 +400,13 @@ export function extractDepegEvents(
           if (currentPeakCorroborated) events.push(current);
           current = null;
           currentPeakCorroborated = false;
+          currentPeakPoint = null;
         } else {
           const peakClock = current.peakObservedAt!;
           const corroboratesStoredPeak = continuousFrom <= peakClock && timestamp > peakClock
-            && timestamp - peakClock <= maxObservationGapSec
+            && currentPeakPoint != null
+            && !isMirroredSameFamilyPair(currentPeakPoint, point)
+            && withinCorroborationGap(currentPeakPoint, point, maxObservationGapSec, referenceMarket)
             && isCorroboratedBySample(rawBps, currentPeakRawBps);
           if (corroboratesStoredPeak) currentPeakCorroborated = true;
           const corroboratesCandidate = isCorroboratedPeak(evaluated, index, point, threshold, maxObservationGapSec, referenceMarket);
@@ -331,6 +418,7 @@ export function extractDepegEvents(
             current.pegRef = pegRef;
             current.peakDeviationBps = bps;
             currentPeakRawBps = rawBps;
+            currentPeakPoint = point;
             current.peakPrice = price;
             current.peakPegReference = pegRef;
             current.peakObservedAt = timestamp;
@@ -339,6 +427,7 @@ export function extractDepegEvents(
           } else if (absRawBps > Math.abs(currentPeakRawBps) && corroboratesCandidate) {
             current.peakDeviationBps = bps;
             currentPeakRawBps = rawBps;
+            currentPeakPoint = point;
             current.peakPrice = price;
             current.peakPegReference = pegRef;
             current.peakObservedAt = timestamp;
@@ -373,6 +462,7 @@ export function extractDepegEvents(
           admittedCoverage: [],
         };
         currentPeakRawBps = rawBps;
+        currentPeakPoint = point;
         currentPeakCorroborated = admittedAsExtreme || isCorroboratedPeak(evaluated, index, point, threshold, maxObservationGapSec, referenceMarket);
         pending = null;
       } else if (!pending || pending.direction !== direction || timestamp <= pending.lastTs
@@ -384,8 +474,10 @@ export function extractDepegEvents(
           count: 1,
           startTs: timestamp,
           lastTs: timestamp,
+          lastPoint: point,
           peakBps: rawBps,
           peakTs: timestamp,
+          peakPoint: point,
           startPrice: price,
           peakPrice: price,
           pegRef,
@@ -393,18 +485,21 @@ export function extractDepegEvents(
           coverage: [],
           peakCorroborated: admittedAsExtreme || isCorroboratedPeak(evaluated, index, point, threshold, maxObservationGapSec, referenceMarket),
         };
+      } else if (isMirroredSameFamilyPair(pending.lastPoint, point)) {
+        // A cross-source mirror sharing the same upstream family cannot confirm a pending wick.
+        continue;
       } else {
         pending.count++;
         pending.lastTs = timestamp;
+        pending.lastPoint = point;
         if (hasCoverage && preceding.timestamp >= pending.startTs && preceding.direction === direction && signalCrossesThreshold(preceding, threshold)) {
           addCoverage(pending.coverage, preceding.timestamp, timestamp);
         }
+        const pendingPeakGapSec = options?.maxObservationGapSec ?? confirmationMaxGapSec;
         const corroboratesStoredPeak = isCorroboratedBySample(rawBps, pending.peakBps)
-          && preceding?.timestamp === pending.peakTs
-          && (options?.maxObservationGapSec == null
-            ? timestamp - pending.peakTs <= confirmationMaxGapSec + 7 * DAY_SECONDS
-              && openMarketSeconds(referenceMarket, pending.peakTs, timestamp) <= confirmationMaxGapSec
-            : canCorroborate);
+          && !isMirroredSameFamilyPair(pending.peakPoint, point)
+          && continuousPreceding?.timestamp === pending.peakTs
+          && withinCorroborationGap(pending.peakPoint, point, pendingPeakGapSec, referenceMarket);
         if (corroboratesStoredPeak) pending.peakCorroborated = true;
         const corroboratesCandidate = isCorroboratedPeak(evaluated, index, point, threshold, maxObservationGapSec, referenceMarket);
         if (!corroboratesStoredPeak && !pending.peakCorroborated && corroboratesCandidate) {
@@ -413,6 +508,7 @@ export function extractDepegEvents(
           pending.pegRef = pegRef;
           pending.peakBps = rawBps;
           pending.peakTs = timestamp;
+          pending.peakPoint = point;
           pending.peakPrice = price;
           pending.peakRef = pegRef;
           pending.coverage = [];
@@ -420,6 +516,7 @@ export function extractDepegEvents(
         } else if (absRawBps > Math.abs(pending.peakBps) && corroboratesCandidate) {
           pending.peakBps = rawBps;
           pending.peakTs = timestamp;
+          pending.peakPoint = point;
           pending.peakPrice = price;
           pending.peakRef = pegRef;
           pending.peakCorroborated = true;
@@ -436,6 +533,7 @@ export function extractDepegEvents(
         if (currentPeakCorroborated) events.push(current);
         current = null;
         currentPeakCorroborated = false;
+        currentPeakPoint = null;
       }
       pending = null;
     }

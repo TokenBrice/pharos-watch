@@ -16,6 +16,8 @@ import { rethrowIfAborted, sleepWithSignal } from "./abort";
 export interface PricePoint {
   timestamp: number;
   price: number;
+  source?: HistoricalMarketSource;
+  sourceFamily?: string;
   nativeQuote?: { currency: string; derivation: QuoteDerivation };
 }
 
@@ -57,7 +59,7 @@ export interface HistoricalMarketPolicyAdjustment {
 }
 
 export interface HistoricalMarketFailedRange {
-  source: "defillama";
+  source: "defillama" | "coingecko" | "coingecko-native";
   start: number;
   end: number;
   reason: string;
@@ -267,21 +269,31 @@ export function collapsePricesToDailyTimestamps(prices: PricePoint[]): number[] 
   return Array.from(byDay.values()).sort((a, b) => a - b);
 }
 
+type CgChartFetchResult =
+  | { ok: true; prices: PricePoint[] }
+  | { ok: false; prices: []; reason: string; parseError?: string };
+
 async function fetchCgChartPrices(
   path: string,
   coingeckoApiKey: string | null,
   signal?: AbortSignal,
-): Promise<{ prices: PricePoint[]; parseError?: string }> {
+): Promise<CgChartFetchResult> {
   const result = await fetchJsonWithRetry(
     cgUrl(path, coingeckoApiKey),
     { headers: cgHeaders({ "User-Agent": USER_AGENT }, coingeckoApiKey), signal },
     2,
     { timeoutMs: 30_000 },
   );
-  if (!result) return { prices: [] };
+  if (!result) return { ok: false, prices: [], reason: "no-response" };
+  if (result.response && !result.response.ok) {
+    return { ok: false, prices: [], reason: `http-${result.response.status}` };
+  }
   const parsed = CoinGeckoMarketChartSchema.safeParse(result.body);
-  if (!parsed.success) return { prices: [], parseError: parsed.error.message };
+  if (!parsed.success) {
+    return { ok: false, prices: [], reason: "invalid-payload", parseError: parsed.error.message };
+  }
   return {
+    ok: true,
     prices: parsed.data.prices
       .filter(([, price]) => price > 0)
       .map(([timestampMs, price]) => ({ timestamp: Math.floor(timestampMs / 1000), price })),
@@ -304,8 +316,10 @@ async function fetchCgPriceHistoryDaily(
         ? `/coins/${geckoId}/market_chart/range?vs_currency=${vsCurrency}&from=${startSec}&to=${endSec}&precision=full`
         : `/coins/${geckoId}/market_chart?vs_currency=${vsCurrency}&days=max`;
     const result = await fetchCgChartPrices(path, coingeckoApiKey, signal);
-    if (result.parseError !== undefined) {
-      logWorkerEventArgs("api", "warn", "[backfill-pricing] CG market chart validation failed:", result.parseError);
+    if (!result.ok) {
+      if (result.parseError !== undefined) {
+        logWorkerEventArgs("api", "warn", "[backfill-pricing] CG market chart validation failed:", result.parseError);
+      }
       return null;
     }
     return result.prices;
@@ -329,6 +343,10 @@ export async function fetchCgPriceHistoryHourly(
   coingeckoApiKey: string | null = null,
   signal?: AbortSignal,
   requireIntraday = false,
+  options?: {
+    failedRanges?: HistoricalMarketFailedRange[];
+    source?: "coingecko" | "coingecko-native";
+  },
 ): Promise<PricePoint[] | null> {
   if (!isCoinGeckoHistoryAllowed(geckoId)) return [];
   const seen = new Map<number, number>();
@@ -337,25 +355,37 @@ export async function fetchCgPriceHistoryHourly(
   const CHUNK_SEC = CHUNK_DAYS * DAY_SECONDS;
   const startSec = Math.max(0, range?.startSec ?? Math.floor(new Date("2014-01-01T00:00:00Z").getTime() / 1000));
   const endSec = range?.endSec ?? Math.floor(Date.now() / 1000);
+  const failedSource = options?.source ?? (vsCurrency.toLowerCase() === "usd" ? "coingecko" : "coingecko-native");
 
   if (startSec >= endSec) {
     return [];
   }
 
+  const phaseOneEnd = Math.min(endSec, HOURLY_EPOCH);
   try {
     if (!requireIntraday && startSec < HOURLY_EPOCH) {
       await sleepWithSignal(RATE_LIMITS.COINGECKO_BACKFILL_MS, signal);
       const phaseOne = await fetchCgChartPrices(
-        `/coins/${geckoId}/market_chart/range?vs_currency=${vsCurrency}&from=${startSec}&to=${Math.min(endSec, HOURLY_EPOCH)}&precision=full`,
+        `/coins/${geckoId}/market_chart/range?vs_currency=${vsCurrency}&from=${startSec}&to=${phaseOneEnd}&precision=full`,
         coingeckoApiKey,
         signal,
       );
-      for (const { timestamp, price } of phaseOne.prices) {
-        seen.set(timestamp, price);
+      if (!phaseOne.ok) {
+        options?.failedRanges?.push({ source: failedSource, start: startSec, end: phaseOneEnd, reason: phaseOne.reason });
+      } else {
+        for (const { timestamp, price } of phaseOne.prices) {
+          seen.set(timestamp, price);
+        }
       }
     }
   } catch (err) {
     rethrowIfAborted(err, signal);
+    options?.failedRanges?.push({
+      source: failedSource,
+      start: startSec,
+      end: phaseOneEnd,
+      reason: err instanceof SyntaxError ? "invalid-payload" : "fetch-error",
+    });
     logWorkerEventArgs("api", "error", `[backfill-pricing] CG hourly phase-1 failed for ${geckoId}:`, err);
   }
 
@@ -368,11 +398,21 @@ export async function fetchCgPriceHistoryHourly(
         coingeckoApiKey,
         signal,
       );
-      for (const { timestamp, price } of result.prices) {
-        seen.set(timestamp, price);
+      if (!result.ok) {
+        options?.failedRanges?.push({ source: failedSource, start: chunkFrom, end: chunkTo, reason: result.reason });
+      } else {
+        for (const { timestamp, price } of result.prices) {
+          seen.set(timestamp, price);
+        }
       }
     } catch (err) {
       rethrowIfAborted(err, signal);
+      options?.failedRanges?.push({
+        source: failedSource,
+        start: chunkFrom,
+        end: chunkTo,
+        reason: err instanceof SyntaxError ? "invalid-payload" : "fetch-error",
+      });
       logWorkerEventArgs("api", "error", `[backfill-pricing] CG hourly chunk failed for ${geckoId}/${vsCurrency} (${chunkFrom}-${chunkTo}):`, err);
     }
   }
@@ -533,6 +573,7 @@ export async function fetchMarketBackfillPriceSeries(
   options?: {
     granularity?: HistoricalMarketBackfillGranularity;
     requireIntraday?: boolean;
+    requireAdmittedNativeQuote?: boolean;
     seedCoinGeckoPrices?: PricePoint[];
     range?: HistoricalMarketBackfillRange;
     quote?: HistoricalMarketQuoteOptions;
@@ -563,26 +604,47 @@ export async function fetchMarketBackfillPriceSeries(
 
   if (!isCoinGeckoHistoryAllowed(geckoId)) return { prices: null, diagnostics };
   let rawCgPrices = options?.seedCoinGeckoPrices ?? null;
+  // CoinGecko native-peg charts never carry a dated FX clock or traded-pair
+  // lineage, so replay callers that require admitted native quotes short-circuit
+  // before issuing 89-day CoinGecko chunks.
+  if (quoteMode === "native-peg" && rawCgPrices == null && options?.requireAdmittedNativeQuote) {
+    diagnostics.perSourceStats.push(buildSeriesStats(primarySource, []));
+    return { prices: null, diagnostics };
+  }
+  let cgFailedRanges: HistoricalMarketFailedRange[] = [];
   if (rawCgPrices == null) {
     const quoteCurrencyCandidates = quoteMode === "native-peg" ? nativeQuoteCurrencies : ["usd"];
     for (let index = 0; index < quoteCurrencyCandidates.length; index++) {
       const candidateCurrency = quoteCurrencyCandidates[index]!;
+      const candidateFailedRanges: HistoricalMarketFailedRange[] = [];
       const candidatePrices = granularity === "daily"
         ? await fetchCgPriceHistoryDaily(geckoId, options?.range, candidateCurrency, options?.coingeckoApiKey ?? null, options?.signal)
-        : await fetchCgPriceHistoryHourly(geckoId, options?.range, candidateCurrency, options?.coingeckoApiKey ?? null,
-          options?.signal, options?.requireIntraday);
+        : await fetchCgPriceHistoryHourly(
+            geckoId,
+            options?.range,
+            candidateCurrency,
+            options?.coingeckoApiKey ?? null,
+            options?.signal,
+            options?.requireIntraday,
+            { failedRanges: candidateFailedRanges, source: primarySource },
+          );
       if (candidatePrices?.length || index === quoteCurrencyCandidates.length - 1) {
         rawCgPrices = candidatePrices;
+        cgFailedRanges = candidateFailedRanges;
         quoteCurrency = candidateCurrency;
         diagnostics.quoteCurrency = candidateCurrency;
         break;
       }
     }
   }
-  const cgAdjusted = applyHistoricalPolicyAdjustments(meta.id, dedupeAndSortPrices(rawCgPrices ?? []).map((point) =>
-    quoteMode === "native-peg" ? {
-      ...point, nativeQuote: { currency: quoteCurrency.toUpperCase(), derivation: { kind: "conversion", lineage: {} } },
-    } : point));
+  const cgAdjusted = applyHistoricalPolicyAdjustments(meta.id, dedupeAndSortPrices(rawCgPrices ?? []).map((point) => ({
+    ...point,
+    source: point.source ?? primarySource,
+    sourceFamily: point.sourceFamily ?? "coingecko",
+    ...(quoteMode === "native-peg" ? {
+      nativeQuote: { currency: quoteCurrency.toUpperCase(), derivation: { kind: "conversion" as const, lineage: {} } },
+    } : {}),
+  })), primarySource);
   const cgPrices = cgAdjusted.prices;
   diagnostics.policyAdjustments.push(...cgAdjusted.adjustments);
   diagnostics.perSourceStats.push(buildSeriesStats(primarySource, cgPrices));
@@ -612,6 +674,7 @@ export async function fetchMarketBackfillPriceSeries(
     mergedByTimestamp.set(point.timestamp, { point, source: primarySource });
   }
 
+  const dlFailedRanges: HistoricalMarketFailedRange[] = [];
   if (shouldMergeDefiLlama) {
     const coinId = `coingecko:${geckoId}`;
     const twoYearsAgo = Math.floor(Date.now() / 1000) - (2 * 365 * DAY_SECONDS);
@@ -619,7 +682,6 @@ export async function fetchMarketBackfillPriceSeries(
     const rangeStart = options?.range?.startSec ?? null;
     const rangeEnd = options?.range?.endSec ?? null;
     const dlRawPrices: PricePoint[] = [];
-    const dlFailedRanges: HistoricalMarketFailedRange[] = [];
     if (rangeStart != null || rangeEnd != null) {
       const bounded = await fetchDlPriceChartBoundedRange(coinId, rangeStart ?? fourYearsAgo, rangeEnd, options?.signal);
       dlRawPrices.push(...bounded.prices);
@@ -631,9 +693,6 @@ export async function fetchMarketBackfillPriceSeries(
         else dlFailedRanges.push(page.failedRange);
       }
     }
-    if (dlFailedRanges.length > 0) {
-      diagnostics.failedRanges = dlFailedRanges;
-    }
     const dlPrices = dedupeAndSortPrices(dlRawPrices);
     // DefiLlama mirrors the same corrupted CoinGecko history, so the policy must
     // hold for the series that is actually returned, not only the CG leg.
@@ -641,8 +700,20 @@ export async function fetchMarketBackfillPriceSeries(
     diagnostics.perSourceStats.push(buildSeriesStats("defillama", dlAdjusted.prices));
     diagnostics.policyAdjustments.push(...dlAdjusted.adjustments);
     for (const point of dlAdjusted.prices) {
-      mergedByTimestamp.set(point.timestamp, { point, source: "defillama" });
+      // Preserve CoinGecko midnight points instead of overwriting them with
+      // DefiLlama's coingecko: mirror, and carry the shared sourceFamily so
+      // extraction and provenance do not treat the mirror as independent.
+      if (!mergedByTimestamp.has(point.timestamp)) {
+        mergedByTimestamp.set(point.timestamp, {
+          point: { ...point, source: "defillama", sourceFamily: "coingecko" },
+          source: "defillama",
+        });
+      }
     }
+  }
+  const allFailedRanges = [...cgFailedRanges, ...dlFailedRanges];
+  if (allFailedRanges.length > 0) {
+    diagnostics.failedRanges = allFailedRanges;
   }
 
   const mergedEntries = [...mergedByTimestamp.values()].sort(

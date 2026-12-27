@@ -383,7 +383,7 @@ export function buildFluidMeasuredExecutionTargets(input: {
 
 interface ClMeasuredExecutionTargetInput {
   stablecoinId: string;
-  candidate: UniV3ExecutionCandidate | SlipstreamExecutionCandidate;
+  candidate: UniV3ExecutionCandidate | (SlipstreamExecutionCandidate & { carriedFromSnapshot?: true });
   stablecoinPriceById: DexValuationPrices | undefined;
   chainAddressToId: Map<string, string>;
   symbolToChainScopedIds?: Map<string, Map<string, string[]>>;
@@ -806,7 +806,10 @@ export function buildUniV3DirectMeasuredExecutionTargets(input: {
 }
 
 export function buildSlipstreamMeasuredExecutionTarget(
-  input: Omit<ClMeasuredExecutionTargetInput, "candidate"> & { candidate: SlipstreamExecutionCandidate; adapterProfileId?: DexMeasuredExecutionDeployment["adapterProfileId"] },
+  input: Omit<ClMeasuredExecutionTargetInput, "candidate"> & {
+    candidate: SlipstreamExecutionCandidate & { carriedFromSnapshot?: true };
+    adapterProfileId?: DexMeasuredExecutionDeployment["adapterProfileId"];
+  },
 ): DexMeasuredExecutionTarget | null {
   const deployment = input.adapterProfileId ? getDexMeasuredExecutionDeployment(input.adapterProfileId, input.candidate.chain) : null;
   if (input.adapterProfileId && (!deployment || !isTickSpacingQuoterV2Profile(input.adapterProfileId))) return null;
@@ -826,6 +829,7 @@ export function buildSlipstreamMeasuredExecutionTargets(input: {
   stablecoinPriceById?: DexValuationPrices;
   capturedAt: number;
   adapterProfileId?: DexMeasuredExecutionDeployment["adapterProfileId"];
+  carriedPoolAddresses?: ReadonlySet<string>;
 }): Map<string, DexMeasuredExecutionTarget> {
   return buildClStyleMeasuredExecutionTargets(input.pools, {
     source: "aerodrome-slipstream",
@@ -842,8 +846,6 @@ export function buildSlipstreamMeasuredExecutionTargets(input: {
       const poolAddress = normalizeEvmAddress(pool.poolAddress);
       const token0Address = normalizeEvmAddress(token0.address);
       const token1Address = normalizeEvmAddress(token1.address);
-      const token0PriceUsd = token0.priceUsd;
-      const token1PriceUsd = token1.priceUsd;
       const spotToken1PerToken0 = pool.price;
       if (
         !poolAddress ||
@@ -858,23 +860,19 @@ export function buildSlipstreamMeasuredExecutionTargets(input: {
         !Number.isInteger(token1.decimals) ||
         token1.decimals < 0 ||
         token1.decimals > 255 ||
-        token0PriceUsd == null ||
-        !Number.isFinite(token0PriceUsd) ||
-        token0PriceUsd <= 0 ||
-        token1PriceUsd == null ||
-        !Number.isFinite(token1PriceUsd) ||
-        token1PriceUsd <= 0 ||
         spotToken1PerToken0 == null ||
         !Number.isFinite(spotToken1PerToken0) ||
         spotToken1PerToken0 <= 0
       ) return null;
-      const candidate: SlipstreamExecutionCandidate = {
+      const carriedFromSnapshot = input.carriedPoolAddresses?.has(poolAddress) ? (true as const) : undefined;
+      const candidate: SlipstreamExecutionCandidate & { carriedFromSnapshot?: true } = {
         chain: pool.chain,
         poolAddress,
         tickSpacing: pool.tickSpacing!,
         tvlUsd: pool.tvlUsd,
         token0Price: 1 / spotToken1PerToken0,
         token1Price: spotToken1PerToken0,
+        ...(carriedFromSnapshot ? { carriedFromSnapshot } : {}),
         tokens: [
           { address: token0Address, symbol: token0.symbol, decimals: token0.decimals },
           { address: token1Address, symbol: token1.symbol, decimals: token1.decimals },

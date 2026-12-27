@@ -137,6 +137,8 @@ export interface DEWSInput {
   referenceAdmission?: SignalResult["referenceAdmission"];
   carriedReferenceDivergence?: DewsReferenceDivergence;
   venueSpreadBps?: number | null;
+  /** False when `dexPriceUsd` comes from a display-only aggregate clock; suppresses synthetic venue spreads. */
+  dexPriceAffirmative?: boolean;
   independentDexDivergence?: boolean;
   pegRateSource?: string | null;
   pegRateContributorCount?: number | null;

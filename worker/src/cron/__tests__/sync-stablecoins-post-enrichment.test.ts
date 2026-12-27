@@ -262,20 +262,21 @@ describe("runPostEnrichmentPricePipeline", () => {
   });
 
   it.each([
-    [null, 1000, "missing"],
-    ["[]", 1002, "future"],
-    ["[]", 1001 - 4500, "expired"],
-    ["not-json", 1000, "invalid"],
-    ['[{"id":"bad"}]', 1000, "invalid"],
-    ["[]", 1000, "ok"],
-  ] as const)("reports staging state for %s at %s", async (value, slot, status) => {
+    [null, 1000, "missing", null, 0],
+    ["[]", 1002, "future", null, 0],
+    ["[]", 1001 - 4500, "expired", null, 0],
+    ["not-json", 1000, "invalid", null, 0],
+    ['[{"id":"bad"}]', 1000, "ok", 1, 1],
+    ["[]", 1000, "ok", 0, 0],
+  ] as const)("reports staging state for %s at %s", async (value, slot, status, loadedCount, sourceIneligible) => {
     const { sqlite, db } = makeCacheDb();
     if (value !== null) sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run("price:corroboration-observations:v1", value, slot);
     try {
       const result = await loadPriceCorroborationObservations(db, 1001);
       expect(result.byId.size).toBe(0);
       expect(result.summary.stagingStatus).toBe(status);
-      expect(result.summary.loadedObservationCount).toBe(status === "ok" ? 0 : null);
+      expect(result.summary.loadedObservationCount).toBe(loadedCount);
+      expect(result.summary.discarded.sourceIneligible).toBe(sourceIneligible);
     } finally {
       sqlite.close();
     }
@@ -442,7 +443,13 @@ describe("runPostEnrichmentPricePipeline", () => {
     try {
       for (const store of source === "protocol-redeem" ? ["cached"] : ["cached", "staged"]) {
         const { sqlite, db } = makeCacheDb();
-        if (store === "staged") await writePriceCorroborationObservations(db, [{ id, source, chain, ...quote }], now - 60);
+        if (store === "staged") {
+          const stagedRow = source === "dexscreener-exact"
+            ? { id, source, chain, target: "0xpool", price: 0.99907, observedAt: null, observedAtMode: "unknown" as const,
+                recentActivity: { evidence: "positive-volume-m5" as const, collectedAt: now - 420 } }
+            : { id, source, chain, ...quote };
+          await writePriceCorroborationObservations(db, [stagedRow], now - 60);
+        }
         const asset = makeAsset({ id, pegType: "peggedUSD", circulating: { peggedUSD: 1_449_615 }, price: null, priceSource: undefined, priceConfidence: null });
         const result = await runPostEnrichmentPricePipeline({
           ...pipelineInput(asset, db), syncStartSec: now,

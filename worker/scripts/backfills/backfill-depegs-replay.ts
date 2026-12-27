@@ -82,6 +82,7 @@ export async function backfillCoin(opts: {
     const series = await fetchMarketBackfillPriceSeries(meta, geckoId, {
       granularity: "hourly",
       requireIntraday: quoteMode === "native-peg",
+      requireAdmittedNativeQuote: quoteMode === "native-peg",
       range: replayWindow
         ? {
             startSec: replayWindow.replayStartSec,
@@ -132,6 +133,8 @@ export async function backfillCoin(opts: {
     coingeckoApiKey: coingeckoApiKey ?? null,
   });
 
+  const referenceMarket = getReferenceMarket(meta.flags.pegCurrency);
+  const canUseUsdMarketSeries = meta.flags.pegCurrency === "USD" || referenceMarket === "metal";
   let prices = authoritativeHistory.prices;
   let sourceKind: BackfillCoinReplayResult["sourceKind"];
   let marketDiagnostics: HistoricalMarketSourceDiagnostics | null = null;
@@ -152,6 +155,24 @@ export async function backfillCoin(opts: {
     sourceKind = "authoritative";
   } else {
     const nativeSeries = nativePegCurrency ? await loadMarketSeries("native-peg") : null;
+    if (nativeSeries?.diagnostics.failedRanges && nativeSeries.diagnostics.failedRanges.length > 0) {
+      return {
+        events: null,
+        sourceKind: "preserve-existing",
+        authoritativeSource: null,
+        marketDiagnostics: nativeSeries.diagnostics,
+        degradedReason: "incomplete-market-history",
+      };
+    }
+    if (nativeSeries != null && (!nativeSeries.prices || nativeSeries.prices.length === 0) && !canUseUsdMarketSeries) {
+      return {
+        events: null,
+        sourceKind: "preserve-existing",
+        authoritativeSource: null,
+        marketDiagnostics: nativeSeries.diagnostics,
+        degradedReason: "unclocked-native-quote",
+      };
+    }
     const series =
       nativeSeries && nativeSeries.prices && nativeSeries.prices.length > 0
         ? nativeSeries
@@ -184,8 +205,7 @@ export async function backfillCoin(opts: {
   }
 
   const quoteMode = marketDiagnostics?.quoteMode ?? "usd";
-  const referenceMarket = getReferenceMarket(meta.flags.pegCurrency);
-  if (quoteMode === "usd" && meta.flags.pegCurrency !== "USD" && referenceMarket !== "metal") {
+  if (quoteMode === "usd" && !canUseUsdMarketSeries) {
     return {
       events: null,
       sourceKind: "preserve-existing",

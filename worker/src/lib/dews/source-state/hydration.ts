@@ -317,16 +317,21 @@ export async function hydrateDexPrices(ctx: HydrationContext): Promise<DexPriceH
     for (const row of dexPriceRows.results ?? []) {
       const decoded = decodeJsonString<{
         observedAt: number;
+        displayOnly: boolean;
         aggregateFamilies: string[];
         independentQuotes: { price: number; observedAtSec: number }[];
       }, PersistedJsonDecodeReason>(row.price_sources_json, {
         updatedAt: row.updated_at, missingReason: "missing", parseErrorReason: "json-parse-failed",
         normalize: (payload) => {
-          const clock = getDexAggregateObservedAt(payload, ctx.nowSec);
+          // Prefer affirmative aggregateObservedAt; fall back to displayAggregateObservedAt
+          // only on confirmed absence so display-only rows never inject venue-spread stress.
+          const affirmativeClock = getDexAggregateObservedAt(payload, ctx.nowSec, "affirmative");
+          const displayOnly = affirmativeClock.aggregateClockReason === "aggregate-clock-unavailable";
+          const clock = displayOnly ? getDexAggregateObservedAt(payload, ctx.nowSec, "display") : affirmativeClock;
           if (clock.aggregateClockReason != null) return { ok: false, reason: clock.aggregateClockReason };
           const entries = getDexPriceSourceEntries(payload) ?? [];
           const aggregateFamilies = readDewsDexAggregateFamilies(getObject(payload)?.aggregateContributors, row.source_pool_count);
-          return { ok: true, payload: { observedAt: clock.aggregateObservedAt!, aggregateFamilies, independentQuotes:
+          return { ok: true, payload: { observedAt: clock.aggregateObservedAt!, displayOnly, aggregateFamilies, independentQuotes:
               entries.flatMap((value) => {
                 if (!value || typeof value !== "object") return [];
                 const source = value as Record<string, unknown>;
@@ -365,6 +370,7 @@ export async function hydrateDexPrices(ctx: HydrationContext): Promise<DexPriceH
         dexPriceUsd: row.dex_price_usd,
         sourceTotalTvl: row.source_total_tvl,
         updatedAt: aggregateObservedAt!,
+        ...(decoded.ok && decoded.payload.displayOnly ? { displayOnly: true } : {}),
         ...(decoded.ok && decoded.payload.aggregateFamilies.length > 0 ? { aggregateFamilies: decoded.payload.aggregateFamilies } : {}),
         ...(decoded.ok && decoded.payload.independentQuotes.length > 0 ? {
           independentQuotes: decoded.payload.independentQuotes,

@@ -324,4 +324,15 @@ describe("computePriceConsensus", () => {
       expect(computePriceConsensus(ordered, peg, 50)!.source).toBe(expected);
     }
   });
+
+  it("fails closed on undated clocks, ranks soft above fallback, separates lineageConflictSources, and prefers curve-onchain over curve-oracle", () => {
+    const q = (source: string, price: number, weight = 1, observedAt: number | null = 100, observedAtMode: "upstream" | "local_fetch" | "unknown" = "upstream", upstreamKeys?: string[]) =>
+      ({ source, price, weight, observedAt, observedAtMode, ...(upstreamKeys ? { upstreamKeys } : {}) });
+    expect(computePriceConsensus([q("pyth", 1, 2), q("binance", 1.001, 2, null, "unknown")], 1, 50)).toMatchObject({ confidence: "high", observedAt: null, observedAtMode: "unknown" });
+    expect(computePriceConsensus([q("alchemy-address", 1), q("alchemy-address", 1.001, 1, null, "unknown")], 1, 50)).toMatchObject({ observedAt: null, observedAtMode: "unknown" });
+    expect(computePriceConsensus([q("coingecko", 0.98), q("dexscreener", 1, 1, 100, "local_fetch")], 1, 50)).toMatchObject({ confidence: "low", selectedSource: "coingecko" });
+    expect(computePriceConsensus([q("curve-onchain", 1, 2, 100, "upstream", ["venue:bitstamp"]), q("bitstamp", 1.0005, 2, 100, "upstream", ["venue:bitstamp"])], 1, 50))
+      .toMatchObject({ confidence: "low", disagreeSources: [], lineageConflictSources: expect.arrayContaining([expect.stringMatching(/^(bitstamp|curve-onchain)$/)]) });
+    expect(computePriceConsensus([q("curve-oracle", 1, 2), q("curve-onchain", 0.96, 2)], 1, 50)).toMatchObject({ selectedSource: "curve-onchain", price: 0.96, diagnosticPrices: { "curve-oracle": 1 } });
+  });
 });

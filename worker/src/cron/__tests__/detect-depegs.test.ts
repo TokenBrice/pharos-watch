@@ -118,16 +118,18 @@ describe("detectDepegEvents", () => {
   });
   afterEach(() => { vi.useRealTimers(); sqliteFixtures.closeAll(); vi.restoreAllMocks(); });
 
-  it("persists the existing native hydration quote for an active event without fetching again", async () => {
+  it("persists a traded-pair native hydration quote for an active event without fetching again", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = nowSec();
     seedOpenEvent(sqlite, { id: 90738, stablecoin_id: "eurc-circle", symbol: "EURC", peg_type: "peggedEUR", started_at: now - 77 * 86400 });
-    vi.mocked(fetchCurrentNativePegQuotes).mockResolvedValueOnce(new Map([["eurc-circle", { stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR", vsCurrency: "eur", price: 0.98, updatedAt: now - 60 }]]));
+    const derivation = { kind: "traded-pair" as const, lineage: { venue: "kraken", pair: "EURC/EUR" } };
+    vi.mocked(fetchCurrentNativePegQuotes).mockResolvedValueOnce(new Map([["eurc-circle", { stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR", vsCurrency: "eur", price: 0.98, updatedAt: now - 60, derivation }]]));
     await detectDepegEvents(db, [makeAsset({ id: "eurc-circle", symbol: "EURC", pegType: "peggedEUR", price: 1.0584, priceConfidence: "high" })]);
     expect(fetchCurrentNativePegQuotes).toHaveBeenCalledTimes(1);
-    const row = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get("depeg-native-indicative:v1:90738") as { value: string; updated_at: number };
-    expect(JSON.parse(row.value)).toEqual({ value: 0.98, observedAt: now - 60, source: "coingecko" });
+    const row = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get("depeg-native-quote:90738") as { value: string; updated_at: number };
+    expect(JSON.parse(row.value)).toEqual({ value: 0.98, observedAt: now - 60, source: "coingecko", derivation });
     expect(row.updated_at).toBe(now - 60);
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("depeg-native-indicative:v1:90738")).toBeUndefined();
   });
 
   it("records a sticky coverage gap for an omitted asset without closing its incident", async () => {

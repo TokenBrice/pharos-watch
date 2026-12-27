@@ -342,7 +342,7 @@ describe("derivePegAnalyticsSnapshot", () => {
         await sealPublicFixture(Object.assign(db2, { sqlite: s2, close: () => {} }) as SqliteD1, sealedInc!.incidentKey, "prediction", { payload: { eventId: 61, stablecoinId: S, symbol: "SOFID", name: "SoFiUSD", pegCurrency: "USD", direction: "below", startedAt: first, lockTimePeakDeviationBps: -200, eligibleAt: first + d, lockedAt: first + d, eventAgeAtLockSec: d } });
         s2.prepare("UPDATE depeg_events SET ended_at = ? WHERE id = 61").run(cur - 1800); addEvt(s2, 62, S, "SOFID", -1_200, cur, null);
         const snap2 = await snap(db2, { peggedAssets: [coin(U, 0.97), coin(S, 0.88), coin(E, 1.07, { pegType: "peggedEUR" })], fxFallbackRates: { peggedEUR: 1.1 }, methodologyAsOf: now, includeNavTokens: true });
-        expect(snap2.openIncidents).toEqual({ [E]: { eventId: 56, startedAt: first, escalatedAt: null }, [S]: { eventId: 62, startedAt: cur, escalatedAt: null } });
+        expect(snap2.openIncidents).toEqual({ [U]: { eventId: 52, startedAt: first, escalatedAt: esc }, [E]: { eventId: 56, startedAt: first, escalatedAt: null }, [S]: { eventId: 62, startedAt: cur, escalatedAt: null } });
         addEvt(s2, 54, E, "EURC", -350, first - 20 * d, first - 1800, null);
         expect((await snap(db2, { peggedAssets: [coin(E, 1.07, { pegType: "peggedEUR" })], fxFallbackRates: { peggedEUR: 1.1 }, methodologyAsOf: now, includeNavTokens: true })).openIncidents?.[E]).toBeUndefined();
 

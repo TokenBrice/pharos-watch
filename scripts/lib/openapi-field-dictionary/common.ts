@@ -108,6 +108,7 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   primaryTrust: "Depeg detection trust tier for the primary price (`authoritative`, `confirm_required`, `unusable`).",
   dexPriceCheck: "Cross-check comparing the primary price against aggregated DEX pool pricing.",
   dexPriceCheckExpiresAt: "Exclusive Unix-second (UTC) expiry after which `dexPriceCheck` must be suppressed as stale.",
+  dexPriceCheckUnavailableReason: "Machine-readable reason why `dexPriceCheck` is unavailable for this coin (such as `below-tvl-floor`, `stale-display-clock`, `missing-dex-row`, or `reference-unadmitted`).",
   dexPrice: "TVL-weighted DEX reference price in USD.",
   dexPriceUsd: "TVL-weighted DEX reference price in USD.",
   dexDeviationBps: "Signed deviation of the DEX price from the peg reference in basis points.",

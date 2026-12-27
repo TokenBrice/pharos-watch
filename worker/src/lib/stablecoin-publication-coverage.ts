@@ -1,7 +1,7 @@
 import { isMentoMarketClosed, mostRecentMentoClosureEnd, resolveMentoFxMarketReopen } from "@shared/lib/reference-market-hours";
 export { resolveMentoFxMarketReopen } from "@shared/lib/reference-market-hours";
-import { STABLECOIN_PUBLICATION_WAIVERS, STABLECOIN_PRICE_GAP_REVIEWS, STABLECOIN_MARKET_HOURS_CALENDARS, type StablecoinPublicationWaiver, type StablecoinPriceGapReview } from "./stablecoin-publication-reviews";
-export { STABLECOIN_PUBLICATION_WAIVERS, STABLECOIN_PRICE_GAP_REVIEWS, STABLECOIN_MARKET_HOURS_CALENDARS } from "./stablecoin-publication-reviews";
+import { STABLECOIN_PUBLICATION_WAIVERS, STABLECOIN_PRICE_GAP_REVIEWS, STABLECOIN_MARKET_HOURS_CALENDARS, STABLECOIN_PRICE_GAP_REVIEW_MAX_DURATION_SEC, type StablecoinPublicationWaiver, type StablecoinPriceGapReview } from "./stablecoin-publication-reviews";
+export { STABLECOIN_PUBLICATION_WAIVERS, STABLECOIN_PRICE_GAP_REVIEWS, STABLECOIN_MARKET_HOURS_CALENDARS, STABLECOIN_PRICE_GAP_REVIEW_MAX_DURATION_SEC } from "./stablecoin-publication-reviews";
 export type { StablecoinPublicationWaiver, StablecoinPriceGapReview } from "./stablecoin-publication-reviews";
 import { logWorkerEventArgs } from "./structured-log";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -172,9 +172,14 @@ export function resolveStablecoinMarketHours(
     while (isMentoMarketClosed(start - 1)) start -= HOUR_SECONDS;
     closureWindow = { start, end: closureEnd };
   }
+  const calendarIdCounts = new Map<string, number>();
+  for (const calendar of calendars) {
+    calendarIdCounts.set(calendar.calendarId, (calendarIdCounts.get(calendar.calendarId) ?? 0) + 1);
+  }
   for (const calendar of calendars) {
     if (!calendar.assets.some((asset) => activeIds.has(asset.stablecoinId))) continue;
-    if (!validReviewSeconds(nowSec) || calendar.calendarId !== "mento-fx"
+    if (!validReviewSeconds(nowSec) || !isNonEmpty(calendar.calendarId)
+      || (calendarIdCounts.get(calendar.calendarId) ?? 0) > 1
       || !isNonEmpty(calendar.owner) || !isNonEmpty(calendar.reviewReason)
       || !calendar.sources.length || !calendar.sources.every(isHttpsSource)
       || !validReviewSeconds(calendar.reviewedAt) || !validReviewSeconds(calendar.reviewDeadline)
@@ -247,9 +252,15 @@ export function resolveStablecoinPriceGapReviews(
   const expiredGapReviewIds = new Set<string>();
   const invalidGapReviewIds = new Set<string>();
 
+  const idCounts = new Map<string, number>();
+  for (const review of reviews) {
+    idCounts.set(review.stablecoinId, (idCounts.get(review.stablecoinId) ?? 0) + 1);
+  }
+
   for (const review of reviews) {
     if (
-      !activeIds.has(review.stablecoinId)
+      (idCounts.get(review.stablecoinId) ?? 0) > 1
+      || !activeIds.has(review.stablecoinId)
       || !isNonEmpty(review.owner)
       || !isNonEmpty(review.reason)
       || !Array.isArray(review.sources)
@@ -258,6 +269,7 @@ export function resolveStablecoinPriceGapReviews(
       || !validReviewSeconds(review.reviewedAt)
       || !validReviewSeconds(review.expiresAt)
       || review.expiresAt <= review.reviewedAt
+      || review.expiresAt - review.reviewedAt > STABLECOIN_PRICE_GAP_REVIEW_MAX_DURATION_SEC
       || review.reviewedAt > nowSec
     ) {
       invalidGapReviewIds.add(review.stablecoinId);

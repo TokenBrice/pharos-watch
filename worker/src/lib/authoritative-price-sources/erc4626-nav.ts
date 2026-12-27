@@ -21,15 +21,19 @@ import {
   ERC4626_NAV_MIN_RATIO,
   ETHEREUM_CHAIN,
   fetchVaultAssetsPerShareViaSelector,
+  isValidatedLivePriceNoQuote,
   PROTOCOL_REDEEM_SOURCE,
   ratioToNumber,
   resolveTrustedOverrideParent,
   resolveVaultAssetsPerShareWithCache,
   USDC_CIRCLE_ID,
+  VALIDATED_LIVE_PRICE_NO_QUOTE,
   type CachedVaultRate,
   type CurrentPriceOverride,
   type Erc4626NavVaultConfig,
   type LivePriceContext,
+  type LivePriceFetchResult,
+  type PrefetchedVaultRate,
   type PriceSourceProvider,
 } from "./helpers";
 
@@ -155,7 +159,7 @@ function createVaultNavProvider(input: {
       asset: PeggedAsset,
       context: LivePriceContext,
       signal?: AbortSignal,
-    ): Promise<CurrentPriceOverride | null> {
+    ): Promise<LivePriceFetchResult> {
       const config = input.vaultsById.get(asset.id);
       if (!config) return null;
       const parent = resolveTrustedOverrideParent(
@@ -169,19 +173,29 @@ function createVaultNavProvider(input: {
         },
       );
       if (!parent) return null;
-      const resolved = await resolveVaultAssetsPerShareWithCache(asset, context, () =>
-        fetchVaultAssetsPerShareViaSelector(
+      const prefetched = context.prefetchedVaultRates?.get(asset.id);
+      const resolved = await resolveVaultAssetsPerShareWithCache(asset, context, () => {
+        if (prefetched) {
+          return Promise.resolve(
+            prefetched.status === "ok"
+              ? { rate: prefetched.rate, observedAt: prefetched.observedAt }
+              : { rate: null, observedAt: prefetched.observedAt },
+          );
+        }
+        return fetchVaultAssetsPerShareViaSelector(
           config,
           input.selector,
           input.methodLabel,
           "latest",
           signal,
           { throwOnNullQuote: true, chainRpcs: context.chainRpcs },
-        ),
-      );
-      if (!resolved) return null;
+        );
+      });
+      if (!resolved) {
+        return context.vaultRateLiveRejected ? VALIDATED_LIVE_PRICE_NO_QUOTE : null;
+      }
       if (resolved.cachedObservedAt != null) return buildCachedRateLiveOverride(parent, resolved.rate, resolved.cachedObservedAt);
-      const override = buildParentDerivedLiveOverride(parent, resolved.rate);
+      const override = buildParentDerivedLiveOverride(parent, resolved.rate, resolved.observedAt);
       // Name the vault method only for this successful live read; cached rates keep their own clock.
       return override && { ...override, metadata: { ...override.metadata, navMethod: input.methodLabel } };
     },
@@ -211,8 +225,11 @@ const VAULT_BATCH_SHADOW = {
   // Both block-metadata reads count toward this ceiling. "latest" is atomic only inside one aggregate.
   maxCallsPerAggregate: 100,
   futureToleranceSec: 60,
+  maxBlockAgeSec: 5 * 60,
   matchToleranceBps: 0.1,
 } as const;
+const VAULT_BATCH_PRIMARY_BUDGET_MS = 3_500;
+const VAULT_BATCH_PRIMARY_REQUEST_TIMEOUT_MS = 1_800;
 const GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR = "0x0f28c97d";
 const GET_BLOCK_NUMBER_SELECTOR = "0x42cbb15c";
 const SINGLE_ABI_WORD = /^0x[0-9a-fA-F]{64}$/;
@@ -255,6 +272,83 @@ function planVaultBatchAggregates(stablecoinIds: readonly string[]) {
   return [...groups.values()].sort((a, b) => b.length - a.length).flatMap((group) =>
     Array.from({ length: Math.ceil(group.length / vaultsPerAggregate) }, (_, index) =>
       group.slice(index * vaultsPerAggregate, (index + 1) * vaultsPerAggregate)));
+}
+
+/**
+ * Primary Multicall3 vault NAV batch prefetch. Groups ERC-4626 and previewRedeem
+ * vaults by (chain, rpcUrls) and reads atomic block metadata (`getCurrentBlockTimestamp`,
+ * `getBlockNumber`) beside vault quotes. Validated rejections become `{ status: "rejected" }`
+ * so callers preserve tombstone semantics (`rate: 0`); indeterminate aggregates or failed
+ * subcalls are omitted so those vaults seamlessly fall back to single-call reads.
+ */
+export async function prefetchVaultNavRatesBatch(input: {
+  stablecoinIds: readonly string[];
+  stageDeadlineMs: number;
+  chainRpcs?: Map<string, ChainRpcConfig>;
+  signal?: AbortSignal;
+}): Promise<Map<string, PrefetchedVaultRate>> {
+  const prefetched = new Map<string, PrefetchedVaultRate>();
+  const aggregates = planVaultBatchAggregates(input.stablecoinIds);
+  if (aggregates.length === 0) return prefetched;
+
+  const startedAtMs = Date.now();
+  const deadlineMs = Math.min(startedAtMs + VAULT_BATCH_PRIMARY_BUDGET_MS, input.stageDeadlineMs);
+
+  const runAggregate = async (vaults: (typeof aggregates)[number]): Promise<void> => {
+    const { chain, rpcUrls } = vaults[0]!.config;
+    if (Date.now() >= deadlineMs || input.signal?.aborted) return;
+    const calls: EvmMulticall3Call[] = [
+      { label: "block-timestamp", target: MULTICALL3_ADDRESS, callData: GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR },
+      { label: "block-number", target: MULTICALL3_ADDRESS, callData: GET_BLOCK_NUMBER_SELECTOR },
+      ...vaults.map(({ config, selector }) => ({
+        label: config.id,
+        target: config.vault,
+        callData: `${selector}${encodeUint256(10n ** BigInt(config.vaultDecimals))}`,
+      })),
+    ];
+    const results = await fetchEvmMulticall3Aggregate3AtBlock(chain, calls, "latest", {
+      signal: input.signal,
+      deadlineMs,
+      timeoutMs: VAULT_BATCH_PRIMARY_REQUEST_TIMEOUT_MS,
+      maxRetries: 0,
+      multicallBatchSize: calls.length,
+      extraRpcUrls: [...(rpcUrls ?? getPublicFallbackRpcUrls(chain))],
+      chainRpcs: rpcUrls ? undefined : input.chainRpcs,
+    });
+    if (!results) return;
+    if (results.length !== calls.length || results.some((row, index) => row.label !== calls[index]!.label)) return;
+    const metadata = results.slice(0, 2);
+    if (metadata.some((row) => !row.success || !SINGLE_ABI_WORD.test(row.returnData))) return;
+    const [timestamp, blockNumber] = metadata.map((row) => BigInt(row.returnData)) as [bigint, bigint];
+    if ([timestamp, blockNumber].some((value) => value <= 0n || value > BigInt(Number.MAX_SAFE_INTEGER))) return;
+    const blockTimestamp = Number(timestamp);
+    const ageSec = Math.floor(Date.now() / 1000) - blockTimestamp;
+    // Reject future-skewed or stale blocks atomically so vaults fall back to single-call reads.
+    if (ageSec < -VAULT_BATCH_SHADOW.futureToleranceSec || ageSec > VAULT_BATCH_SHADOW.maxBlockAgeSec) return;
+
+    for (const [index, { config }] of vaults.entries()) {
+      const row = results[index + 2]!;
+      const output = row.success ? decodeUint256WordBigInt(row.returnData) : null;
+      if (output == null) continue;
+      const ratio = ratioToNumber(output, config.assetDecimals, 10n ** BigInt(config.vaultDecimals), config.vaultDecimals);
+      const bounded = Number.isFinite(ratio) && ratio >= ERC4626_NAV_MIN_RATIO && ratio <= ERC4626_NAV_MAX_RATIO;
+      if (output === 0n || !bounded) {
+        prefetched.set(config.id, { status: "rejected", observedAt: blockTimestamp });
+      } else {
+        prefetched.set(config.id, { status: "ok", rate: ratio, observedAt: blockTimestamp });
+      }
+    }
+  };
+
+  await mapWithConcurrency(aggregates, VAULT_BATCH_SHADOW.maxConcurrency, async (vaults) => {
+    try {
+      await runAggregate(vaults);
+    } catch (error) {
+      if (input.signal?.aborted) throw error;
+      logWorkerEventArgs("lib", "warn", `[authoritative-price-sources] Multicall3 vault batch failed on ${vaults[0]!.config.chain}:`, error);
+    }
+  });
+  return prefetched;
 }
 
 /**
@@ -407,7 +501,11 @@ export async function resolveVaultNavSupplyPrice(
     const override = await provider.fetchLivePrice!(stub, context, signal);
     if (db) {
       if (liveAllowed && override) {
-        await recordOutcomeSafe(db, circuitSource, "source" in override && override.source !== CACHED_VAULT_RATE_SOURCE);
+        await recordOutcomeSafe(
+          db,
+          circuitSource,
+          isValidatedLivePriceNoQuote(override) || ("source" in override && override.source !== CACHED_VAULT_RATE_SOURCE),
+        );
       }
       if (context.vaultRateWrites!.size > 0) {
         await writeVaultRateCache(db, context.vaultRateWrites!, nowSec);

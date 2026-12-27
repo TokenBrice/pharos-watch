@@ -52,12 +52,9 @@ vi.mock("../price-source-depth", async (importOriginal) => ({
   loadSourceDepthDistribution: vi.fn(async () => ({ "1": 1 })),
 }));
 
+import { buildSourceDepthDistributionFromAssets } from "@shared/lib/price-source-depth";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { loadStatusSupplements } from "../supplements";
-import {
-  bucketSourceDepth,
-  buildSourceDepthDistribution,
-  createEmptySourceDepthDistribution,
-} from "../price-source-depth";
 
 const NOW = 1_779_000_000;
 
@@ -296,26 +293,20 @@ describe("loadStatusSupplements", () => {
 });
 
 describe("price source depth status helpers", () => {
-  it("buckets source counts into the status distribution shape", () => {
-    expect(bucketSourceDepth(-1)).toBe("0");
-    expect(bucketSourceDepth(0)).toBe("0");
-    expect(bucketSourceDepth(1)).toBe("1");
-    expect(bucketSourceDepth(4)).toBe("4");
-    expect(bucketSourceDepth(5)).toBe("5+");
-    expect(bucketSourceDepth(7)).toBe("5+");
-  });
-
-  it("counts active canonical assets by raw consensus source depth", () => {
-    expect(buildSourceDepthDistribution([
+  it("counts active canonical assets by deduplicated consensus source depth and absent active IDs", () => {
+    expect(buildSourceDepthDistributionFromAssets([
       { id: "usdt-tether", consensusSources: ["coingecko", "defillama-list", "pyth"] },
       { id: "usdc-circle", consensusSources: ["coingecko", "coingecko", " "] },
       { id: "pyusd-paypal", consensusSources: ["coingecko", "defillama-list", "pyth", "binance", "coinbase"] },
       { id: "not-canonical", consensusSources: ["coingecko", "pyth"] },
-    ])).toEqual({
-      ...createEmptySourceDepthDistribution(),
-      "2": 1,
-      "3": 1,
-      "5+": 1,
+    ], { activeIds: WORKER_ACTIVE_IDS, includeAbsentActiveIds: false, includePriceChecks: false })).toEqual({
+      "0": 0, "1": 1, "2": 0, "3": 1, "4": 0, "5+": 1,
+    });
+    expect(buildSourceDepthDistributionFromAssets(
+      [{ id: "usdt-tether", consensusSources: ["coingecko", "pyth"] }],
+      { activeIds: new Set(["usdt-tether", "usdc-circle"]), includeAbsentActiveIds: true, includePriceChecks: false },
+    )).toEqual({
+      "0": 1, "1": 0, "2": 1, "3": 0, "4": 0, "5+": 0,
     });
   });
 });

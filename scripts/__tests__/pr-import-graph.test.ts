@@ -652,7 +652,6 @@ describe("declared non-import-graph PR test ownership", () => {
     ]],
     ["shared/lib/__tests__/fixtures/curve-expanded-post-a19.json.gz", [
       "shared/lib/__tests__/dex-execution-contracts.test.ts",
-      "worker/src/lib/__tests__/curve-onchain.test.ts",
     ]],
     ["shared/lib/__tests__/fixtures/harbor-chains-2026-10-12.json.gz", [
       "shared/lib/__tests__/harbor-scene-geometry.test.ts",

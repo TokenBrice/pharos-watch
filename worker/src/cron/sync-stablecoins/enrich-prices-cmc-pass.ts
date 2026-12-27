@@ -64,6 +64,8 @@ const CMC_STABLECOIN_CATEGORY_ID = "604f2753ebccdd50cd175fc1";
 const CMC_LAST_FETCH_CACHE_KEY = "cmc_last_fetch";
 // v1 inferred the provider chain from a local address match and folded native case.
 const CMC_VERIFIED_QUOTES_CACHE_KEY = "cmc_verified_targeted_quotes:v2";
+const CMC_BAD_SLUGS_CACHE_KEY = "cmc_bad_slugs:v1";
+const CMC_BAD_SLUG_QUARANTINE_SEC = 24 * 60 * 60;
 const CMC_TARGETED_MAX_SLUGS = 25;
 const CMC_VERIFIED_QUOTES_MAX_ENTRIES = 100;
 // Provider platform slugs are an explicit allowlist, never generic chain aliases.
@@ -277,6 +279,62 @@ function replayVerifiedCmcQuotes(params: {
   };
 }
 
+async function loadQuarantinedCmcSlugs(db: D1Database | undefined, nowSec: number): Promise<Map<string, number>> {
+  const result = new Map<string, number>();
+  if (!db) return result;
+  try {
+    const row = await getCache(db, CMC_BAD_SLUGS_CACHE_KEY);
+    if (!row) return result;
+    const parsed = tryParseJson(row.value, { onFailure: () => undefined });
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return result;
+    for (const [slug, expiresAt] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof expiresAt === "number" && Number.isFinite(expiresAt) && expiresAt > nowSec) {
+        result.set(slug.toLowerCase(), Math.floor(expiresAt));
+      }
+    }
+  } catch (error) {
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "cmc_bad_slugs_load_failed",
+      job: "sync-stablecoins",
+      provider: "coinmarketcap",
+      message: "Failed to load quarantined CMC slugs",
+      error,
+    });
+  }
+  return result;
+}
+
+async function persistQuarantinedCmcSlugs(
+  db: D1Database | undefined,
+  existing: ReadonlyMap<string, number>,
+  newlyRejectedSlugs: readonly string[],
+  nowSec: number,
+): Promise<void> {
+  if (!db || newlyRejectedSlugs.length === 0) return;
+  const merged = new Map<string, number>();
+  for (const [slug, expiresAt] of existing) {
+    if (expiresAt > nowSec) merged.set(slug, expiresAt);
+  }
+  for (const slug of newlyRejectedSlugs) {
+    merged.set(slug.toLowerCase(), nowSec + CMC_BAD_SLUG_QUARANTINE_SEC);
+  }
+  try {
+    await setCache(db, CMC_BAD_SLUGS_CACHE_KEY, JSON.stringify(Object.fromEntries(merged)));
+  } catch (error) {
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "cmc_bad_slugs_persist_failed",
+      job: "sync-stablecoins",
+      provider: "coinmarketcap",
+      message: "Failed to persist quarantined CMC slugs",
+      error,
+    });
+  }
+}
+
 async function persistVerifiedCmcQuotes(
   db: D1Database | undefined,
   previous: readonly CmcVerifiedTargetedQuote[],
@@ -351,6 +409,7 @@ async function fetchTargetedCmcQuotes(params: {
   acceptedQuotes: CmcVerifiedTargetedQuote[];
   diagnostic: PricingProviderAttemptDiagnostic;
   rateLimited: boolean;
+  rejectedSlugs: string[];
 }> {
   const slugs = params.candidates.map((entry) => entry.asset.cmcSlug!.toLowerCase());
   const url = buildCmcQuotesUrl(slugs);
@@ -443,6 +502,7 @@ async function fetchTargetedCmcQuotes(params: {
       acceptedQuotes: [],
       diagnostic: failAllAttempts(nonOkDiagnostic),
       rateLimited: result?.response.status === 429,
+      rejectedSlugs: excludedSlug ? [excludedSlug] : [],
     };
   }
 
@@ -453,6 +513,7 @@ async function fetchTargetedCmcQuotes(params: {
       acceptedQuotes: [],
       diagnostic: failAllAttempts(applyJsonParseFailureDiagnostic(diagnostic, jsonResult.message)),
       rateLimited: false,
+      rejectedSlugs: excludedSlug ? [excludedSlug] : [],
     };
   }
   const json = jsonResult.value;
@@ -472,6 +533,7 @@ async function fetchTargetedCmcQuotes(params: {
         rejectionReasonCounts: { "invalid-shape": 1 },
       }),
       rateLimited: false,
+      rejectedSlugs: excludedSlug ? [excludedSlug] : [],
     };
   }
 
@@ -580,6 +642,7 @@ async function fetchTargetedCmcQuotes(params: {
       ...(Object.keys(rejections).length > 0 ? { rejectionReasonCounts: rejections } : {}),
     },
     rateLimited: false,
+    rejectedSlugs: excludedSlug ? [excludedSlug] : [],
   };
 }
 
@@ -618,15 +681,6 @@ export async function runCmcPass(
     resolved += replay.resolved;
     if (replay.diagnostic) diagnostics.push(replay.diagnostic);
     return { resolved, failures: [], diagnostics };
-  };
-  const recordFailureAndReturn = async (): Promise<EnrichPassResult> => {
-    await recordProviderOutcomeSafe({
-      db,
-      circuitSource: CIRCUIT_SOURCE.CMC_PRICES,
-      attempted: 1,
-      successful: 0,
-    });
-    return finishWithVerifiedContinuity();
   };
 
   const missingAfterPass1b = collectMissingPriceCandidates(assets);
@@ -696,168 +750,131 @@ export async function runCmcPass(
         ok: cmcResult?.response.ok === true,
       });
 
+      let providerAttempts = 1;
+      let providerSuccesses = 0;
+      let categoryRateLimited = false;
+
       if (cmcResult?.response.ok) {
         const cmcJsonResult = parseJson(cmcResult.body, { onFailure: () => undefined });
         if (!cmcJsonResult.ok) {
           diagnostics.push(applyJsonParseFailureDiagnostic(diagnostic, cmcJsonResult.message));
-          return recordFailureAndReturn();
-        }
-        const cmcJson = cmcJsonResult.value;
-        const parsed = CmcCategoryResponseSchema.safeParse(cmcJson);
-        const categoryRows = parsed.success
-          ? quarantineInvalidFallbackRows("coinmarketcap", parsed.data.data.coins.entries(), CmcCategoryCoinSchema)
-          : null;
-        if (!parsed.success || !categoryRows || (categoryRows.invalidKeys.length > 0 && categoryRows.valid.length === 0)) {
-          diagnostics.push({
-            ...diagnostic,
-            errorClass: "invalid-shape",
-            errorMessage: "Expected CoinMarketCap category payload with data.num_tokens and quote timestamps",
-            rejectionReasonCounts: { "invalid-shape": 1 },
-          });
-          return recordFailureAndReturn();
-        }
-        const cmcData = parsed.data;
-        // Truncation and identity census use the raw received rows, so a
-        // quarantined malformed row still counts and still contests its symbol.
-        const rawCoins = cmcData.data.coins;
-        const categoryTruncated =
-          cmcData.data.num_tokens > CMC_CATEGORY_LIMIT ||
-          rawCoins.length < cmcData.data.num_tokens;
-        diagnostic.responseRowCount = rawCoins.length;
-        if (categoryRows.invalidKeys.length > 0) {
-          diagnostic.rejectionReasonCounts = { "invalid-shape": categoryRows.invalidKeys.length };
-        }
-        const cmcBySymbol = new Map<string, CmcFallbackQuote>();
-        const cmcBySlug = new Map<string, CmcFallbackQuote>();
-        const rawSymbolCounts = new Map<string, number>();
-        // A row without a usable symbol means provider-wide uniqueness is unproven.
-        let symbolCensusComplete = true;
-        for (const raw of categoryTruncated ? [] : rawCoins) {
-          const rawSymbol = readRawCmcString(raw, "symbol");
-          if (rawSymbol === null) {
-            symbolCensusComplete = false;
-            continue;
-          }
-          const symbol = rawSymbol.toUpperCase();
-          const count = (rawSymbolCounts.get(symbol) ?? 0) + 1;
-          if (count > 1) {
-            logWorkerEventArgs("handler", "warn", `[enrich] CMC symbol collision: ${symbol}`);
-          }
-          rawSymbolCounts.set(symbol, count);
-        }
-        // A malformed row naming a slug leaves that slug unverified.
-        const invalidSlugs = new Set<string>();
-        for (const index of categoryRows.invalidKeys) {
-          const slug = readRawCmcString(rawCoins[index], "slug");
-          if (slug !== null) invalidSlugs.add(slug.toLowerCase());
-        }
-        for (const [, entry] of categoryTruncated ? [] : categoryRows.valid) {
-          const symbol = entry.symbol.toUpperCase();
-          const price = entry.quote?.USD?.price;
-          const observedAt = parseUnixOrIsoTimestampSec(entry.quote?.USD?.last_updated);
-          if (
-            price != null &&
-            price > 0 &&
-            isFreshFallbackObservedAt(observedAt, CMC_QUOTE_MAX_AGE_SEC)
-          ) {
-            const quote: CmcFallbackQuote = {
-              price,
-              observedAt: observedAt!,
-              observedAtMode: "upstream",
-              symbol,
-            };
-            if (entry.slug) quote.slug = entry.slug;
-            // Even a stale, unpriced or malformed sibling makes symbol-only identity ambiguous.
-            if (rawSymbolCounts.get(symbol) === 1) cmcBySymbol.set(symbol, quote);
-            if (entry.slug && !invalidSlugs.has(entry.slug.toLowerCase())) {
-              cmcBySlug.set(entry.slug.toLowerCase(), quote);
+        } else {
+          const cmcJson = cmcJsonResult.value;
+          const parsed = CmcCategoryResponseSchema.safeParse(cmcJson);
+          const categoryRows = parsed.success
+            ? quarantineInvalidFallbackRows("coinmarketcap", parsed.data.data.coins.entries(), CmcCategoryCoinSchema)
+            : null;
+          if (!parsed.success || !categoryRows || (categoryRows.invalidKeys.length > 0 && categoryRows.valid.length === 0)) {
+            diagnostics.push({
+              ...diagnostic,
+              errorClass: "invalid-shape",
+              errorMessage: "Expected CoinMarketCap category payload with data.num_tokens and quote timestamps",
+              rejectionReasonCounts: { "invalid-shape": 1 },
+            });
+          } else {
+            const cmcData = parsed.data;
+            // Truncation and identity census use the raw received rows, so a
+            // quarantined malformed row still counts and still contests its symbol.
+            const rawCoins = cmcData.data.coins;
+            const categoryTruncated =
+              cmcData.data.num_tokens > CMC_CATEGORY_LIMIT ||
+              rawCoins.length < cmcData.data.num_tokens;
+            diagnostic.responseRowCount = rawCoins.length;
+            if (categoryRows.invalidKeys.length > 0) {
+              diagnostic.rejectionReasonCounts = { "invalid-shape": categoryRows.invalidKeys.length };
             }
+            const cmcBySymbol = new Map<string, CmcFallbackQuote>();
+            const cmcBySlug = new Map<string, CmcFallbackQuote>();
+            const rawSymbolCounts = new Map<string, number>();
+            const rawSlugCounts = new Map<string, number>();
+            // A row without a usable symbol means provider-wide uniqueness is unproven.
+            let symbolCensusComplete = !categoryTruncated;
+            for (const raw of rawCoins) {
+              const rawSlug = readRawCmcString(raw, "slug");
+              if (rawSlug !== null) {
+                const normalizedSlug = rawSlug.toLowerCase();
+                rawSlugCounts.set(normalizedSlug, (rawSlugCounts.get(normalizedSlug) ?? 0) + 1);
+              }
+              if (categoryTruncated) continue;
+              const rawSymbol = readRawCmcString(raw, "symbol");
+              if (rawSymbol === null) {
+                symbolCensusComplete = false;
+                continue;
+              }
+              const symbol = rawSymbol.toUpperCase();
+              const count = (rawSymbolCounts.get(symbol) ?? 0) + 1;
+              if (count > 1) {
+                logWorkerEventArgs("handler", "warn", `[enrich] CMC symbol collision: ${symbol}`);
+              }
+              rawSymbolCounts.set(symbol, count);
+            }
+            // A malformed row naming a slug leaves that slug unverified.
+            const invalidSlugs = new Set<string>();
+            for (const index of categoryRows.invalidKeys) {
+              const slug = readRawCmcString(rawCoins[index], "slug");
+              if (slug !== null) invalidSlugs.add(slug.toLowerCase());
+            }
+            // Keep cmcBySlug usable even when categoryTruncated is true; symbol-only
+            // matching stays gated on a complete category census.
+            for (const [, entry] of categoryRows.valid) {
+              const symbol = entry.symbol.toUpperCase();
+              const price = entry.quote?.USD?.price;
+              const observedAt = parseUnixOrIsoTimestampSec(entry.quote?.USD?.last_updated);
+              if (
+                price != null &&
+                price > 0 &&
+                isFreshFallbackObservedAt(observedAt, CMC_QUOTE_MAX_AGE_SEC)
+              ) {
+                const quote: CmcFallbackQuote = {
+                  price,
+                  observedAt: observedAt!,
+                  observedAtMode: "upstream",
+                  symbol,
+                };
+                if (entry.slug) quote.slug = entry.slug;
+                // Even a stale, unpriced or malformed sibling makes symbol-only identity ambiguous.
+                if (!categoryTruncated && rawSymbolCounts.get(symbol) === 1) cmcBySymbol.set(symbol, quote);
+                const normalizedSlug = entry.slug?.toLowerCase();
+                if (normalizedSlug && !invalidSlugs.has(normalizedSlug) && rawSlugCounts.get(normalizedSlug) === 1) {
+                  cmcBySlug.set(normalizedSlug, quote);
+                }
+              }
+            }
+
+            let categoryResolved = 0;
+            for (const entry of missingAfterPass1b) {
+              const symbolKey = entry.asset.symbol.toUpperCase();
+              const allowSymbolFallback = symbolCensusComplete && UNIQUE_ACTIVE_SYMBOLS.has(symbolKey);
+              const slug = entry.asset.cmcSlug;
+              const cmcQuote = slug
+                ? cmcBySlug.get(slug.toLowerCase())
+                : allowSymbolFallback
+                  ? cmcBySymbol.get(symbolKey)
+                  : undefined;
+              if (cmcQuote != null && isUsableFallbackPrice(entry.asset, cmcQuote.price, fxRates)) {
+                applyResolvedPrice(
+                  assets[entry.index],
+                  cmcQuote.price,
+                  "coinmarketcap",
+                  "fallback",
+                  cmcQuote.observedAt,
+                  cmcQuote.observedAtMode,
+                );
+                resolved += 1;
+                categoryResolved += 1;
+              }
+            }
+            providerSuccesses += 1;
+            diagnostic.resolvedCount = categoryResolved;
+            diagnostic.success = true;
+            if (categoryTruncated) {
+              diagnostic.errorClass = "truncated-response";
+              diagnostic.errorMessage =
+                `CoinMarketCap category response has an unseen tail (${cmcData.data.coins.length}/${cmcData.data.num_tokens}); symbol-only matches were ignored while curated slugs remained eligible`;
+            }
+            diagnostics.push(diagnostic);
           }
         }
-
-        let categoryResolved = 0;
-        for (const entry of missingAfterPass1b) {
-          const symbolKey = entry.asset.symbol.toUpperCase();
-          const allowSymbolFallback = symbolCensusComplete && UNIQUE_ACTIVE_SYMBOLS.has(symbolKey);
-          const slug = entry.asset.cmcSlug;
-          const cmcQuote = slug
-            ? cmcBySlug.get(slug.toLowerCase())
-            : allowSymbolFallback
-              ? cmcBySymbol.get(symbolKey)
-              : undefined;
-          if (cmcQuote != null && isUsableFallbackPrice(entry.asset, cmcQuote.price, fxRates)) {
-            applyResolvedPrice(
-              assets[entry.index],
-              cmcQuote.price,
-              "coinmarketcap",
-              "fallback",
-              cmcQuote.observedAt,
-              cmcQuote.observedAtMode,
-            );
-            resolved += 1;
-            categoryResolved += 1;
-          }
-        }
-        let providerAttempts = 1;
-        let providerSuccesses = 1;
-        diagnostic.resolvedCount = categoryResolved;
-        diagnostic.success = true;
-        if (categoryTruncated) {
-          diagnostic.errorClass = "truncated-response";
-          diagnostic.errorMessage =
-            `CoinMarketCap category response has an unseen tail (${cmcData.data.coins.length}/${cmcData.data.num_tokens}); category rows were ignored pending exact quote validation`;
-        }
-        diagnostics.push(diagnostic);
-
-        const allTargetedCandidates = collectMissingPriceCandidates(assets)
-          .filter((entry) => entry.asset.cmcSlug != null);
-        const targetedCandidates = selectRotatedCmcCandidates(allTargetedCandidates, undefined, originalMissingPriceIds);
-        let targetedRateLimited = false;
-        if (targetedCandidates.length > 0) {
-          providerAttempts += 1;
-          const targeted = await fetchTargetedCmcQuotes({
-            assets,
-            candidates: targetedCandidates,
-            originalMissingPriceIds,
-            cmcApiKey,
-            fxRates,
-            signal,
-          });
-          resolved += targeted.resolved;
-          await persistVerifiedCmcQuotes(db, cachedVerifiedQuotes, targeted.acceptedQuotes);
-          diagnostics.push(targeted.diagnostic);
-          if (targeted.diagnostic.success) providerSuccesses += 1;
-          targetedRateLimited = targeted.rateLimited;
-          if (targetedRateLimited) await markCmcFetchCooldown(db, "targeted 429");
-        }
-        const targetedIds = new Set(targetedCandidates.map((candidate) => candidate.asset.id));
-        const cappedTargetedCandidates = allTargetedCandidates.filter(
-          (candidate) => !targetedIds.has(candidate.asset.id),
-        );
-        if (cappedTargetedCandidates.length > 0) {
-          diagnostics.push(buildPricingProviderDiagnostic({
-            source: "coinmarketcap",
-            stage: "fallback",
-            endpoint: `${CMC_QUOTES_ENDPOINT}:request-cap`,
-            candidateCount: cappedTargetedCandidates.length,
-          }, {
-            ok: true,
-            success: true,
-            errorClass: "cap",
-            errorMessage: `Skipped ${cappedTargetedCandidates.length} targeted CMC slugs after request cap`,
-            assetAttempts: buildSkippedCmcAttempts(cappedTargetedCandidates, "request-cap", "cap"),
-          }));
-        }
-
-        if (providerSuccesses > 0 && !targetedRateLimited) {
-          await markCmcFetchCooldown(db, "success");
-        }
-        await recordProviderOutcomeSafe({
-          db,
-          circuitSource: CIRCUIT_SOURCE.CMC_PRICES,
-          attempted: providerAttempts,
-          successful: providerSuccesses,
-        });
       } else {
         diagnostics.push(await applyNonOkProviderDiagnostic(
           diagnostic,
@@ -865,15 +882,86 @@ export async function runCmcPass(
         ));
         logWorkerEventArgs("handler", "warn", `[enrich] CMC API returned ${cmcResult?.response.status ?? "no response"}`);
         if (cmcResult?.response.status === 429) {
+          categoryRateLimited = true;
           await markCmcFetchCooldown(db, "429");
         }
-        await recordProviderOutcomeSafe({
-          db,
-          circuitSource: CIRCUIT_SOURCE.CMC_PRICES,
-          attempted: 1,
-          successful: 0,
-        });
       }
+
+      // Run targeted lookup independently of category failure (except on 429 rate-limit).
+      const nowSec = Math.floor(Date.now() / 1_000);
+      const quarantinedSlugs = await loadQuarantinedCmcSlugs(db, nowSec);
+      const allSlugCandidates = collectMissingPriceCandidates(assets)
+        .filter((entry) => entry.asset.cmcSlug != null);
+      const quarantinedCandidates = allSlugCandidates.filter((entry) =>
+        quarantinedSlugs.has(entry.asset.cmcSlug!.toLowerCase()),
+      );
+      const allTargetedCandidates = allSlugCandidates.filter((entry) =>
+        !quarantinedSlugs.has(entry.asset.cmcSlug!.toLowerCase()),
+      );
+      if (quarantinedCandidates.length > 0) {
+        diagnostics.push(buildPricingProviderDiagnostic({
+          source: "coinmarketcap",
+          stage: "fallback",
+          endpoint: `${CMC_QUOTES_ENDPOINT}:bad-slug-quarantine`,
+          candidateCount: quarantinedCandidates.length,
+        }, {
+          ok: true,
+          success: true,
+          assetAttempts: buildSkippedCmcAttempts(quarantinedCandidates, "provider-suppressed", "unsupported-quote"),
+        }));
+      }
+      const targetedCandidates = categoryRateLimited
+        ? []
+        : selectRotatedCmcCandidates(allTargetedCandidates, nowSec, originalMissingPriceIds);
+      let targetedRateLimited = false;
+      if (targetedCandidates.length > 0) {
+        providerAttempts += 1;
+        const targeted = await fetchTargetedCmcQuotes({
+          assets,
+          candidates: targetedCandidates,
+          originalMissingPriceIds,
+          cmcApiKey,
+          fxRates,
+          signal,
+        });
+        resolved += targeted.resolved;
+        await persistVerifiedCmcQuotes(db, cachedVerifiedQuotes, targeted.acceptedQuotes);
+        if (targeted.rejectedSlugs.length > 0) {
+          await persistQuarantinedCmcSlugs(db, quarantinedSlugs, targeted.rejectedSlugs, nowSec);
+        }
+        diagnostics.push(targeted.diagnostic);
+        if (targeted.diagnostic.success) providerSuccesses += 1;
+        targetedRateLimited = targeted.rateLimited;
+        if (targetedRateLimited) await markCmcFetchCooldown(db, "targeted 429");
+      }
+      const targetedIds = new Set(targetedCandidates.map((candidate) => candidate.asset.id));
+      const cappedTargetedCandidates = categoryRateLimited
+        ? []
+        : allTargetedCandidates.filter((candidate) => !targetedIds.has(candidate.asset.id));
+      if (cappedTargetedCandidates.length > 0) {
+        diagnostics.push(buildPricingProviderDiagnostic({
+          source: "coinmarketcap",
+          stage: "fallback",
+          endpoint: `${CMC_QUOTES_ENDPOINT}:request-cap`,
+          candidateCount: cappedTargetedCandidates.length,
+        }, {
+          ok: true,
+          success: true,
+          errorClass: "cap",
+          errorMessage: `Skipped ${cappedTargetedCandidates.length} targeted CMC slugs after request cap`,
+          assetAttempts: buildSkippedCmcAttempts(cappedTargetedCandidates, "request-cap", "cap"),
+        }));
+      }
+
+      if (providerSuccesses > 0 && !categoryRateLimited && !targetedRateLimited) {
+        await markCmcFetchCooldown(db, "success");
+      }
+      await recordProviderOutcomeSafe({
+        db,
+        circuitSource: CIRCUIT_SOURCE.CMC_PRICES,
+        attempted: providerAttempts,
+        successful: providerSuccesses,
+      });
     } else {
       const cooldownCandidates = missingAfterPass1b.filter((entry) => entry.asset.cmcSlug != null);
       if (cooldownCandidates.length > 0) {

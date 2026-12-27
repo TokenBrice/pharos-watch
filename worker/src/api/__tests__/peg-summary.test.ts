@@ -57,6 +57,7 @@ function makePegSummaryDb(
 ) {
   return mockD1([
     queryRows("pharos:depeg-event-projection:active-incidents"),
+    queryRows("pharos:peg-analytics:last-admitted-deviations"),
     cacheTable("stablecoins", { peggedAssets: assets, fxFallbackRates, fxReferenceObservations }, updatedAt, false),
     queryRows("depeg_events", depegRows), queryRows("dex_prices", dexRows), queryRows("supply_history"),
   ]);
@@ -216,7 +217,7 @@ describe("handlePegSummary", () => {
     ["absent evidence map", "legacy", 0, 200, undefined, undefined, 1],
     ["empty evidence map", "empty", 0, 200, null, "reference-clock-unavailable", 0],
     ["two-hour pair", "intraday", 7200, 0, 0, "live-reference", 1],
-    ["two hours plus one second", "intraday", 7201, 0, null, "quote-reference-unpaired", 0],
+    ["three hours plus one second", "intraday", 10801, 0, null, "quote-reference-unpaired", 0],
     ["Easter Monday with Thursday's fixing", "fixing", 60, 200, null, "quote-reference-unpaired", 0],
     ["clockless row in a clocked generation", "other-peg", 60, 0, null, "reference-clock-unavailable", 0],
   ] as const)("%s", async (_label, mode, quoteAge, raw, admitted, reason, count) => {
@@ -355,19 +356,29 @@ describe("handlePegSummary", () => {
   });
 
   it.each([
-    ["fresh", 1800, 10_000_000, 1800, true], ["stale publication", DEX_PRICE_CHECK_FRESHNESS_SEC, 10_000_000, 60, false],
-    ["thin", 1800, 200_000, 60, false], ["stale original", 60, 10_000_000, DEX_PRICE_CHECK_FRESHNESS_SEC, false],
-    ["six-hour original", 60, 10_000_000, 21_600, false], ["missing original", 60, 10_000_000, null, false],
-  ] as const)("admits only fresh, thick original DEX observations: %s", async (_l, age, tvl, origAge, accepted) => {
+    ["fresh", 1800, 10_000_000, 1800, true, undefined],
+    ["stale publication", DEX_PRICE_CHECK_FRESHNESS_SEC, 10_000_000, 60, false, "aggregate-clock-stale"],
+    ["thin", 1800, 200_000, 60, false, "below-tvl-floor"],
+    ["stale original", 60, 10_000_000, DEX_PRICE_CHECK_FRESHNESS_SEC, false, "aggregate-clock-stale"],
+    ["six-hour original", 60, 10_000_000, 21_600, false, "aggregate-clock-stale"],
+    ["missing original", 60, 10_000_000, null, false, "aggregate-clock-unavailable"],
+  ] as const)("admits only fresh, thick original DEX observations: %s", async (_l, age, tvl, origAge, accepted, reason) => {
     vi.useFakeTimers(); vi.setSystemTime(nowSec * 1000);
     const db = makeDexDb(usdt(), 1.0002, nowSec - age, { tvl, observedAt: origAge == null ? null : nowSec - origAge, bps: 2 });
-    const decode = vi.spyOn(depegTrustPolicy, "readDexAggregateObservedAt");
-    const body = await readSummary(db);
+    const decode = vi.spyOn(depegTrustPolicy, "getDexAggregateObservedAt");
+    const raw = await readRaw(db);
+    const body = PegSummaryResponseSchema.parse(raw);
     expect(db.getHistory().find(({ sql }) => sql.includes("FROM dex_prices"))?.sql).toContain("price_sources_json");
     expect(decode).toHaveBeenCalledTimes(age < DEX_PRICE_CHECK_FRESHNESS_SEC && tvl >= 250_000 ? 1 : 0);
+    const rawCoin = coinOf(raw, "usdt-tether") as (ReturnType<typeof coinOf> & { dexPriceCheckUnavailableReason?: string }) | undefined;
     const check = coinOf(body, "usdt-tether")?.dexPriceCheck;
-    if (accepted) expect(check).toEqual({ observedAtSec: nowSec - origAge!, dexPrice: 1.0002, dexDeviationBps: 2, agrees: true, sourcePools: 4, sourceTvl: 10_000_000 });
-    else expect(check).toBeUndefined();
+    if (accepted) {
+      expect(check).toEqual({ observedAtSec: nowSec - origAge!, dexPrice: 1.0002, dexDeviationBps: 2, agrees: true, sourcePools: 4, sourceTvl: 10_000_000 });
+      expect(rawCoin?.dexPriceCheckUnavailableReason).toBeUndefined();
+    } else {
+      expect(check).toBeUndefined();
+      expect(rawCoin?.dexPriceCheckUnavailableReason).toBe(reason);
+    }
   });
 
   const dexCoinFor = async (asset: StablecoinData, dexPrice: number) =>

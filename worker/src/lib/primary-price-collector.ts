@@ -9,7 +9,7 @@ import { REVIEWED_COINGECKO_KRAKEN_MIRRORS } from "@shared/lib/pricing-provider-
 import { pricesAgreeWithinBps } from "./price-divergence";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "./dex-cron-constants";
 import { haveDisjointPriceInputs, type SourcePrice } from "./price-consensus";
-import { CURVE_USDC_USD_VENUE_KEY, directUsdVenueKeys } from "./dex-liquidity-price-lineage";
+import { directUsdVenueKeys, resolveCurveAnchorVenueKey } from "./dex-liquidity-price-lineage";
 import { validatePricingSourceFreshness, type PricingSourceFreshnessRejectReason } from "./pricing-source-freshness";
 
 interface PrimaryPriceAssetLike {
@@ -123,6 +123,8 @@ export interface PrimaryCollectedQuotes {
   curvePrice: number | null;
   curveObservedAt: number | null;
   curvePricePoolKeys?: readonly string[];
+  curveAnchorVenueKeys?: readonly string[];
+  usdcAnchorVenueKey?: string | null;
   curveOraclePrice: number | null;
   curveOracleObservedAt: number | null;
   navQuote?: NavTelemetryQuote;
@@ -355,8 +357,14 @@ export function buildPrimarySourceCandidates(
       observedAt: collected.curveObservedAt,
       nowSec,
       metadata: { pricePoolKeys: collected.curvePricePoolKeys },
-      upstreamKeys: collected.curvePricePoolKeys?.length && collected.curvePricePoolKeys.every(isCanonicalPricePoolKey)
-        ? [...collected.curvePricePoolKeys, CURVE_USDC_USD_VENUE_KEY] : undefined,
+      upstreamKeys: (() => {
+        const anchorKeys = collected.curveAnchorVenueKeys?.length
+          ? collected.curveAnchorVenueKeys
+          : [resolveCurveAnchorVenueKey(collected.usdcAnchorVenueKey)];
+        return collected.curvePricePoolKeys?.length && collected.curvePricePoolKeys.every(isCanonicalPricePoolKey)
+          ? [...collected.curvePricePoolKeys, ...anchorKeys]
+          : [...anchorKeys];
+      })(),
     }),
     buildSourcePrice({
       source: "curve-oracle",
@@ -375,7 +383,7 @@ export function buildPrimarySourceCandidates(
     }),
   ].filter((source): source is SourcePrice => source != null);
   for (const source of baseSources) {
-    source.upstreamKeys ??= directUsdVenueKeys(source.source, asset.symbol, asset.id);
+    source.upstreamKeys ??= directUsdVenueKeys(source.source, asset.symbol, asset.id, collected.usdcAnchorVenueKey ?? undefined);
     if (source.source === "kraken" && collected.krakenQuoteBasis === "last-trade" && source.observedAt == null) {
       source.nonVotingReason = "undated-trade";
     }
@@ -475,7 +483,6 @@ export function buildPrimarySourceCandidates(
     promotedDexProtocolCandidates.push(source);
   }
 
-  const hasPromotedDexProtocolSource = promotedDexProtocolCandidates.length > 0;
   const votingBaseSources = baseSources.filter((source) => source.nonVotingReason == null);
   const agreesWithHardSource = (dexSource: SourcePrice): boolean =>
     votingBaseSources.some(
@@ -528,7 +535,8 @@ export function buildPrimarySourceCandidates(
     }
   }
 
-  if (admittedPromotedDexProtocolSources.length > 0) {
+  const hasPromotedDexProtocolSource = admittedPromotedDexProtocolSources.length > 0;
+  if (hasPromotedDexProtocolSource) {
     sources.push(...admittedPromotedDexProtocolSources);
   }
   const coLegHeldDexSources = new Set<string>();

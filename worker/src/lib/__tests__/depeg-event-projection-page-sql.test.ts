@@ -32,74 +32,24 @@ const LEGACY_PUBLIC_DEPEG_EVENTS_SQL = `(
     LEFT JOIN (${LEGACY_PROJECTION_SQL}) projection ON projection.current_event_id = events.id
 )`;
 
-const BASE = 1_700_000_000;
-const incidentKey = (seed: string) => `ddr2:${seed.repeat(32)}`;
-const CANONICAL_A = incidentKey("a");
-const ALIAS_A1 = incidentKey("b");
-const ALIAS_A2 = incidentKey("c");
-const ALIAS_A3 = incidentKey("d");
-const CANONICAL_B = incidentKey("e");
-const CANONICAL_C = incidentKey("f");
-const ALIAS_C = incidentKey("0");
-const MERGED_D = incidentKey("1");
-const CANONICAL_E = incidentKey("2");
-const ALIAS_F = incidentKey("3");
-const ALIAS_G = incidentKey("4");
-const ACTIVE_POINTING_H = incidentKey("5");
-const ACTIVE_POINTING_I = incidentKey("6");
+const BASE = 1_700_000_000, k = (s: string) => `ddr2:${s.repeat(32)}`;
+const [CANONICAL_A, ALIAS_A1, ALIAS_A2, ALIAS_A3, CANONICAL_B, CANONICAL_C, ALIAS_C, MERGED_D, CANONICAL_E, ALIAS_F, ALIAS_G, ACTIVE_POINTING_H, ACTIVE_POINTING_I] =
+  ["a", "b", "c", "d", "e", "f", "0", "1", "2", "3", "4", "5", "6"].map(k);
 
 type Fixture = { sqlite: DatabaseSync; db: ReturnType<typeof createSqliteD1> };
 
-function insertEvent({ sqlite }: Fixture, id: number, startedAt: number, options: { stablecoinId?: string; endedAt?: number } = {}) {
-  sqlite.prepare(`INSERT INTO depeg_events
-    (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference)
-    VALUES (?, ?, 'USDT', 'peggedUSD', 'below', 200, ?, ?, 0.98, 1)`)
-    .run(id, options.stablecoinId ?? "usdt-tether", startedAt, options.endedAt ?? null);
-}
+const insertEvent = ({ sqlite }: Fixture, id: number, startedAt: number, o: { stablecoinId?: string; endedAt?: number } = {}) =>
+  sqlite.prepare("INSERT INTO depeg_events (id,stablecoin_id,symbol,peg_type,direction,peak_deviation_bps,started_at,ended_at,start_price,peg_reference) VALUES (?,?,'USDT','peggedUSD','below',200,?,?,0.98,1)")
+    .run(id, o.stablecoinId ?? "usdt-tether", startedAt, o.endedAt ?? null);
+const insertProvenance = ({ sqlite }: Fixture, id: number, verdict: string | null) =>
+  sqlite.prepare("INSERT INTO depeg_event_provenance (event_id,source_kind,audit_verdict,created_at,updated_at) VALUES (?,'live',?,1700000000,1700000000)").run(id, verdict);
+const insertLink = ({ sqlite }: Fixture, key: string, id: number) =>
+  sqlite.prepare("INSERT INTO depeg_resolver_incident_event_links (incident_key,event_id,relation,linked_at) VALUES (?,?,'observed',1700000100)").run(key, id);
 
-function insertProvenance({ sqlite }: Fixture, eventId: number, auditVerdict: string | null) {
-  sqlite.prepare(`INSERT INTO depeg_event_provenance
-    (event_id, source_kind, audit_verdict, created_at, updated_at)
-    VALUES (?, 'live', ?, 1700000000, 1700000000)`).run(eventId, auditVerdict);
-}
-
-function insertLink({ sqlite }: Fixture, key: string, eventId: number) {
-  sqlite.prepare(`INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, linked_at)
-    VALUES (?, ?, 'observed', 1700000100)`).run(key, eventId);
-}
-
-function insertIncident(
-  fixture: Fixture,
-  incident: {
-    key: string;
-    firstEventId: number;
-    currentEventId: number;
-    firstStartedAt: number;
-    currentStartedAt: number;
-    state?: "active" | "superseded" | "merged";
-    supersededBy?: string;
-    stablecoinId?: string;
-  },
-) {
-  for (const eventId of new Set([incident.firstEventId, incident.currentEventId])) {
-    insertLink(fixture, incident.key, eventId);
-  }
-  fixture.sqlite.prepare(`INSERT INTO depeg_resolver_incidents
-    (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id,
-     first_started_at, current_started_at, first_observed_peak_bucket_bps, incident_state,
-     superseded_by_incident_key, source_fingerprint, created_at, updated_at)
-    VALUES (?, ?, 'USD', 'below', ?, ?, ?, ?, 200, ?, ?, ?, 1700000100, 1700000100)`)
-    .run(
-      incident.key,
-      incident.stablecoinId ?? "usdt-tether",
-      incident.firstEventId,
-      incident.currentEventId,
-      incident.firstStartedAt,
-      incident.currentStartedAt,
-      incident.state ?? "active",
-      incident.supersededBy ?? null,
-      "a".repeat(64),
-    );
+function insertIncident(f: Fixture, inc: { key: string; firstEventId: number; currentEventId: number; firstStartedAt: number; currentStartedAt: number; state?: "active" | "superseded" | "merged"; supersededBy?: string; stablecoinId?: string }) {
+  for (const id of new Set([inc.firstEventId, inc.currentEventId])) insertLink(f, inc.key, id);
+  f.sqlite.prepare("INSERT INTO depeg_resolver_incidents (incident_key,stablecoin_id,peg_currency,direction,first_event_id,current_event_id,first_started_at,current_started_at,first_observed_peak_bucket_bps,incident_state,superseded_by_incident_key,source_fingerprint,created_at,updated_at) VALUES (?,?,'USD','below',?,?,?,?,200,?,?,?,1700000100,1700000100)")
+    .run(inc.key, inc.stablecoinId ?? "usdt-tether", inc.firstEventId, inc.currentEventId, inc.firstStartedAt, inc.currentStartedAt, inc.state ?? "active", inc.supersededBy ?? null, "a".repeat(64));
 }
 
 /** Alias recency/id ties, canonical wins, nested/merged owners and onset ties. */
@@ -149,58 +99,28 @@ function seed(): Fixture {
   return fixture;
 }
 
-interface Query {
-  conditions: string[];
-  bindings: Array<string | number>;
-}
-
+interface Query { conditions: string[]; bindings: Array<string | number>; }
 const FILTERS: Query[] = [
   { conditions: [EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL], bindings: [] },
   { conditions: [EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, "stablecoin_id = ?"], bindings: ["usdt-tether"] },
   { conditions: [EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, "ended_at IS NULL"], bindings: [] },
-  {
-    conditions: [EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, "stablecoin_id = ?", "ended_at IS NULL"],
-    bindings: ["usdc-circle"],
-  },
+  { conditions: [EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, "stablecoin_id = ?", "ended_at IS NULL"], bindings: ["usdc-circle"] },
 ];
-
-function pageSql(fromClause: string | null, { conditions, bindings }: Query, limit: number, offset: number) {
+const pageSql = (from: string | null, { conditions, bindings }: Query, limit: number, offset: number) => {
   const where = conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : "";
-  if (fromClause === null) return buildPublicDepegEventsPageQuery(where, bindings, limit, offset);
-  return {
-    sql: `SELECT * FROM ${fromClause}${where} ORDER BY effective_started_at DESC, id DESC LIMIT ${limit} OFFSET ${offset}`,
-    bindings,
-  };
-}
-
-function rows({ sqlite }: Fixture, fromClause: string | null, query: Query, limit: number, offset: number) {
-  const page = pageSql(fromClause, query, limit, offset);
-  return sqlite.prepare(page.sql).all(...page.bindings) as Array<Record<string, unknown>>;
-}
-
-function queryPlan({ sqlite }: Fixture, sql: string, bindings: unknown[] = []): string[] {
-  return (sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(bindings as never[])) as Array<{ detail: string }>)
-    .map((row) => row.detail);
-}
-
-/** Capture production SQL and bindings. */
+  return from === null ? buildPublicDepegEventsPageQuery(where, bindings, limit, offset) : { sql: `SELECT * FROM ${from}${where} ORDER BY effective_started_at DESC, id DESC LIMIT ${limit} OFFSET ${offset}`, bindings };
+};
+const rows = ({ sqlite }: Fixture, from: string | null, q: Query, limit: number, offset: number) => {
+  const p = pageSql(from, q, limit, offset); return sqlite.prepare(p.sql).all(...p.bindings) as Array<Record<string, unknown>>;
+};
+const queryPlan = ({ sqlite }: Fixture, sql: string, bindings: unknown[] = []): string[] =>
+  (sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(bindings as never[])) as Array<{ detail: string }>).map((r) => r.detail);
 async function handlerPageSql(fixture: Fixture, query: string) {
-  const statements: Array<{ sql: string; bindings: unknown[] }> = [];
-  const db = createSqliteD1(fixture.sqlite);
-  const prepare = db.prepare.bind(db);
-  db.prepare = (sql) => {
-    const statement = prepare(sql);
-    const bind = statement.bind.bind(statement);
-    statement.bind = (...bindings) => {
-      if (sql.includes("pharos:depeg-events:page */")) statements.push({ sql, bindings });
-      return bind(...bindings);
-    };
-    return statement;
-  };
-  const response = await handleDepegEvents(db, new URL(`https://x/api/depeg-events?${query}`));
-  expect(response.status).toBe(200);
-  expect(statements).toHaveLength(1);
-  return statements[0]!;
+  const stmts: Array<{ sql: string; bindings: unknown[] }> = [], db = createSqliteD1(fixture.sqlite), prep = db.prepare.bind(db);
+  db.prepare = (sql) => { const s = prep(sql), bind = s.bind.bind(s); s.bind = (...b) => { if (sql.includes("pharos:depeg-events:page */")) stmts.push({ sql, bindings: b }); return bind(...b); }; return s; };
+  expect((await handleDepegEvents(db, new URL(`https://x/api/depeg-events?${query}`))).status).toBe(200);
+  expect(stmts).toHaveLength(1);
+  return stmts[0]!;
 }
 
 describe("public depeg page effective onset", () => {
@@ -220,81 +140,52 @@ describe("public depeg page effective onset", () => {
   });
 
   it("returns byte-identical pages and counts to the materialized projection", () => {
-    const fixture = seed();
-    const parity = (query: Query, limit: number, offset: number) => {
-      const current = rows(fixture, null, query, limit, offset);
-      for (const reference of [LEGACY_PUBLIC_DEPEG_EVENTS_SQL, PUBLIC_DEPEG_EVENTS_SQL]) {
-        expect(current).toEqual(rows(fixture, reference, query, limit, offset));
-      }
-      return current;
+    const f = seed();
+    const parity = (q: Query, limit: number, offset: number) => {
+      const cur = rows(f, null, q, limit, offset);
+      for (const ref of [LEGACY_PUBLIC_DEPEG_EVENTS_SQL, PUBLIC_DEPEG_EVENTS_SQL]) expect(cur).toEqual(rows(f, ref, q, limit, offset));
+      return cur;
     };
-    for (const query of FILTERS) {
-      const legacy = rows(fixture, LEGACY_PUBLIC_DEPEG_EVENTS_SQL, query, 1000, 0);
-      const current = parity(query, 1000, 0);
-      expect(current.length).toBeGreaterThan(0);
-      expect(current).toEqual(legacy);
-      expect(current.some((row) => row.effective_started_at !== row.started_at)).toBe(true);
-    }
-
-    for (const query of FILTERS) {
-      for (const [limit, offset] of [[1, 0], [1, 1], [3, 0], [3, 3], [2, 5], [100, 0]]) {
-        parity(query, limit, offset);
-      }
-      const first = parity(query, 2, 0);
-      expect(first).toHaveLength(2);
-      for (const last of parity(query, 1000, 0)) {
-        const [time, id] = [last.effective_started_at as number, last.id as number];
-        expect(parity({
-          conditions: [...query.conditions, "(effective_started_at, id) < (?, ?)"],
-          bindings: [...query.bindings, time!, id!],
-        }, 2, 0)).toEqual(parity({
-          conditions: [...query.conditions, "(effective_started_at < ? OR (effective_started_at = ? AND id < ?))"],
-          bindings: [...query.bindings, time!, time!, id!],
-        }, 2, 0));
+    for (const q of FILTERS) {
+      const cur = parity(q, 1000, 0);
+      expect(cur.length).toBeGreaterThan(0);
+      expect(cur).toEqual(rows(f, LEGACY_PUBLIC_DEPEG_EVENTS_SQL, q, 1000, 0));
+      expect(cur.some((r) => r.effective_started_at !== r.started_at)).toBe(true);
+      for (const [lim, off] of [[1, 0], [1, 1], [3, 0], [3, 3], [2, 5], [100, 0]]) parity(q, lim, off);
+      expect(parity(q, 2, 0)).toHaveLength(2);
+      for (const last of cur) {
+        const [t, id] = [last.effective_started_at as number, last.id as number];
+        expect(parity({ conditions: [...q.conditions, "(effective_started_at, id) < (?, ?)"], bindings: [...q.bindings, t!, id!] }, 2, 0))
+          .toEqual(parity({ conditions: [...q.conditions, "(effective_started_at < ? OR (effective_started_at = ? AND id < ?))"], bindings: [...q.bindings, t!, t!, id!] }, 2, 0));
       }
     }
-    for (const [condition, ids] of [["id = 9", [9]], ["id = -1", []], ["provenance_audit_verdict = 'disputed'", [13]]] as const) {
-      expect(parity({ conditions: [condition], bindings: [] }, 3, 0).map((row) => row.id)).toEqual(ids);
+    for (const [c, ids] of [["id = 9", [9]], ["id = -1", []], ["provenance_audit_verdict = 'disputed'", [13]]] as const) {
+      expect(parity({ conditions: [c], bindings: [] }, 3, 0).map((r) => r.id)).toEqual(ids);
     }
-    fixture.sqlite.exec(`WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<50010)
-      INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference)
-      SELECT 100+x, 'usdt-tether', 'USDT', 'peggedUSD', 'below', 200, ${BASE}-x, .98, 1 FROM n`);
-    for (const query of FILTERS) {
-      for (const offset of [0, 5000, 50000]) parity(query, 3, offset);
-    }
+    f.sqlite.exec(`WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<50010)
+      INSERT INTO depeg_events (id,stablecoin_id,symbol,peg_type,direction,peak_deviation_bps,started_at,start_price,peg_reference)
+      SELECT 100+x,'usdt-tether','USDT','peggedUSD','below',200,${BASE}-x,.98,1 FROM n`);
+    for (const q of FILTERS) for (const off of [0, 5000, 50000]) parity(q, 3, off);
   });
 
   it("keeps cached counts equal to the handler's real page membership", async () => {
-    const fixture = seed();
-    insertProvenance(fixture, 12, "false_positive");
-    for (const stablecoinId of [null, "usdt-tether", "usdc-circle", "absent"]) {
+    const f = seed();
+    insertProvenance(f, 12, "false_positive");
+    for (const coin of [null, "usdt-tether", "usdc-circle", "absent"]) {
       for (const active of [false, true]) {
-        const conditions = [EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL];
-        const bindings: Array<string | number> = [];
-        if (stablecoinId) {
-          conditions.push("stablecoin_id = ?");
-          bindings.push(stablecoinId);
-        }
-        if (active) conditions.push("ended_at IS NULL");
-        const expected = fixture.sqlite.prepare(`SELECT COUNT(*) AS total
-          FROM depeg_events_with_provenance WHERE ${conditions.join(" AND ")}`)
-          .get(...bindings) as { total: number };
-        const legacy = rows(fixture, LEGACY_PUBLIC_DEPEG_EVENTS_SQL, { conditions, bindings }, 1000, 0);
-        for (const source of [null, PUBLIC_DEPEG_EVENTS_SQL]) {
-          expect(rows(fixture, source, { conditions, bindings }, 1000, 0)).toEqual(legacy);
-        }
+        const conditions = [EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL, ...(coin ? ["stablecoin_id = ?"] : []), ...(active ? ["ended_at IS NULL"] : [])];
+        const bindings: Array<string | number> = coin ? [coin] : [];
+        const expected = f.sqlite.prepare(`SELECT COUNT(*) AS total FROM depeg_events_with_provenance WHERE ${conditions.join(" AND ")}`).get(...bindings) as { total: number };
+        const legacy = rows(f, LEGACY_PUBLIC_DEPEG_EVENTS_SQL, { conditions, bindings }, 1000, 0);
+        for (const src of [null, PUBLIC_DEPEG_EVENTS_SQL]) expect(rows(f, src, { conditions, bindings }, 1000, 0)).toEqual(legacy);
         expect(expected.total).toBe(legacy.length);
-        const countBatch = await fixture.db.batch<{ total: number }>(
-          prepareDepegEventsCountStatements(fixture.db, stablecoinId, active),
-        );
-        expect(countBatch[1]!.results[0]!.total).toBe(legacy.length);
-        if (stablecoinId === "absent") continue;
+        const batch = await f.db.batch<{ total: number }>(prepareDepegEventsCountStatements(f.db, coin, active));
+        expect(batch[1]!.results[0]!.total).toBe(legacy.length);
+        if (coin === "absent") continue;
         for (const limit of [1, 1000]) {
-          const response = await handleDepegEvents(fixture.db, new URL(`https://x/api/depeg-events?limit=${limit}&active=${active}${stablecoinId ? `&stablecoin=${stablecoinId}` : ""}`));
-          const body = await response.json() as { events: { id: number }[]; total: number };
-          expect(response.status).toBe(200);
-          expect(body.events.map((row) => row.id)).toEqual(legacy.slice(0, limit).map((row) => row.id));
-          expect(body.total).toBe(legacy.length);
+          const res = await handleDepegEvents(f.db, new URL(`https://x/api/depeg-events?limit=${limit}&active=${active}${coin ? `&stablecoin=${coin}` : ""}`));
+          const body = await res.json() as { events: { id: number }[]; total: number };
+          expect([res.status, body.total, body.events.map((r) => r.id)]).toEqual([200, legacy.length, legacy.slice(0, limit).map((r) => r.id)]);
           if (limit === 1000) expect(body.total).toBe(body.events.length);
         }
       }
@@ -400,5 +291,21 @@ describe("public depeg page effective onset", () => {
     const countPlan = queryPlan(fixture, countSql[0]!);
     expect(countPlan.some((detail) => detail === "SCAN alias")).toBe(false);
     expect(countPlan.some((detail) => detail.includes("depeg_events"))).toBe(false);
+  });
+
+  it("invalidates counts on current_started_at, rejects dangling alias links, and unifies disputed ledger/verdict", async () => {
+    const f = fixtures.open();
+    insertEvent(f, 1, BASE + 10); insertEvent(f, 2, BASE + 20);
+    insertIncident(f, { key: CANONICAL_A, firstEventId: 1, currentEventId: 1, firstStartedAt: BASE + 10, currentStartedAt: BASE + 10 });
+    insertIncident(f, { key: ALIAS_A1, firstEventId: 2, currentEventId: 2, firstStartedAt: BASE + 20, currentStartedAt: BASE + 20, state: "superseded", supersededBy: CANONICAL_A });
+    f.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('depeg-events:counts:v1', '{}', ?)").run(BASE);
+    f.sqlite.prepare("UPDATE depeg_resolver_incidents SET current_started_at = ? WHERE incident_key = ?").run(BASE + 25, ALIAS_A1);
+    expect(f.sqlite.prepare("SELECT key FROM cache WHERE key = 'depeg-events:counts:v1'").get()).toBeUndefined();
+    insertProvenance(f, 1, "disputed");
+    f.sqlite.prepare("UPDATE depeg_events SET disposition = 'repaired', admitted_coverage_json = '[ ]', peak_deviation_bps = -900 WHERE id = 1").run();
+    const body = await (await handleDepegEvents(f.db, new URL("https://api.pharos.watch/api/depeg-events?limit=10"))).json() as { events: Array<{ id: number; peakDeviationBps: number; provenance?: { auditVerdict?: string | null } | null }> };
+    expect(body.events[0]).toMatchObject({ id: 2, peakDeviationBps: 200, provenance: { auditVerdict: "disputed" } });
+    insertLink(f, ALIAS_A1, 999);
+    expect(decodeActiveIncidentProjections(await prepareActiveIncidentProjections(f.db, null).all())).toEqual({ available: false, reason: "incident-projection-dangling-reference" });
   });
 });

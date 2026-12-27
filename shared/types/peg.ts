@@ -172,6 +172,15 @@ export const PegSummaryCoinSchema = z.object({
     })
     .nullable()
     .optional(),
+  dexPriceCheckUnavailableReason: z
+    .enum([
+      "missing-price",
+      "below-tvl-floor",
+      "aggregate-clock-stale",
+      "aggregate-clock-unavailable",
+      "reference-unadmitted",
+    ])
+    .optional(),
 });
 export type PegSummaryCoin = z.infer<typeof PegSummaryCoinSchema>;
 

@@ -5,6 +5,8 @@ import {
   BITSTAMP_MARKETS,
   COINBASE_PRODUCTS,
   KRAKEN_MARKETS,
+  binanceMarketMatchesAsset,
+  bitstampMarketMatchesAsset,
   coinbaseProductMatchesAsset,
   krakenMarketMatchesAsset,
 } from "@shared/lib/pricing-provider-config";
@@ -58,7 +60,9 @@ export function readDexPriceLineage(value: unknown): DexPriceLineage {
     Array.isArray(input) && input.every(validate) ? [...new Set<string>(input)] : [];
   const pools = "pricePoolKeys" in value ? keys(value.pricePoolKeys, isCanonicalPricePoolKey) : undefined;
   const upstream = "upstreamKeys" in value ? keys(value.upstreamKeys, (key) =>
-    isCanonicalPricePoolKey(key) || (typeof key === "string" && key.startsWith("venue:") &&
+    isCanonicalPricePoolKey(key) ||
+    key === CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY ||
+    (typeof key === "string" && key.startsWith("venue:") &&
       getPricingSourceRegistryEntry(key.slice(6))?.trustTier === "hard_market")) : undefined;
   if (pools && upstream) {
     const upstreamPools = upstream.filter(isCanonicalPricePoolKey);
@@ -76,6 +80,13 @@ export interface DexObservationLineage {
 }
 
 export const CURVE_USDC_USD_VENUE_KEY = "venue:bitstamp";
+export const CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY = "oracle:chainlink-polygon-usdc";
+
+/** Resolve the dynamic USDC/USD anchor venue/oracle key with legacy Bitstamp default. */
+export function resolveCurveAnchorVenueKey(anchorVenueKey?: string | null): string {
+  const trimmed = anchorVenueKey?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : CURVE_USDC_USD_VENUE_KEY;
+}
 
 const curveConfigsById = new Map<string, CurvePoolConfig[]>();
 for (const config of CURVE_POOL_CONFIGS) {
@@ -85,9 +96,12 @@ for (const config of CURVE_POOL_CONFIGS) {
 }
 const hardMarkets = PRICING_SOURCE_REGISTRY.filter((source) => source.trustTier === "hard_market");
 
-export function configuredPrimaryUpstreamKeys(stablecoinId: string): Set<string> {
+export function configuredPrimaryUpstreamKeys(
+  stablecoinId: string,
+  anchorVenueKey?: string,
+): Set<string> {
   const symbol = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol.toUpperCase();
-  const keys = new Set(hardMarkets.flatMap(({ key }) => directUsdVenueKeys(key, symbol, stablecoinId) ?? []));
+  const keys = new Set(hardMarkets.flatMap(({ key }) => directUsdVenueKeys(key, symbol, stablecoinId, anchorVenueKey) ?? []));
   const visited = new Set<string>();
   const queue = [stablecoinId];
   while (queue.length > 0) {
@@ -96,11 +110,21 @@ export function configuredPrimaryUpstreamKeys(stablecoinId: string): Set<string>
     visited.add(currentId);
     const configs = curveConfigsById.get(currentId);
     if (!configs || configs.length === 0) continue;
-    keys.add(CURVE_USDC_USD_VENUE_KEY);
     for (const config of configs) {
       keys.add(canonicalExitRouteScopedKey(config.chain, config.poolAddress));
-      if (config.hop && !visited.has(config.hop.viaStablecoinId)) {
-        queue.push(config.hop.viaStablecoinId);
+      if (config.basePoolAddress) {
+        keys.add(canonicalExitRouteScopedKey(config.chain, config.basePoolAddress));
+      }
+      if (config.hop) {
+        if (!visited.has(config.hop.viaStablecoinId)) {
+          queue.push(config.hop.viaStablecoinId);
+        }
+      } else if (anchorVenueKey) {
+        keys.add(resolveCurveAnchorVenueKey(anchorVenueKey));
+      } else if (config.terminalQuoteAsset === "EURC" || config.terminalQuoteAsset === "PAXG") {
+        keys.add("venue:kraken");
+      } else {
+        keys.add(CURVE_USDC_USD_VENUE_KEY);
       }
     }
   }
@@ -112,11 +136,19 @@ export function admitsRollbackDexVote(upstreamKeys: readonly string[] | undefine
   return upstreamKeys === undefined || (upstreamKeys.length > 0 && !upstreamKeys.some((key) => claimedKeys.has(key)));
 }
 
-/** Coinbase stablecoin-quoted books also depend on the Bitstamp USD conversion. */
-export function directUsdVenueKeys(source: string, symbol: string | undefined, stablecoinId?: string): string[] | undefined {
+/** Coinbase stablecoin-quoted books also depend on the active USDC/USD anchor conversion. */
+export function directUsdVenueKeys(
+  source: string,
+  symbol: string | undefined,
+  stablecoinId?: string,
+  usdcAnchorVenueKey?: string,
+): string[] | undefined {
   const normalizedSymbol = symbol?.trim().toUpperCase();
   if (!normalizedSymbol) return;
-  if (source === "binance" && BINANCE_MARKETS.some((row) => row.symbol === normalizedSymbol && row.pair === normalizedSymbol + "USD")) {
+  if (
+    source === "binance" &&
+    BINANCE_MARKETS.some((row) => binanceMarketMatchesAsset(row, normalizedSymbol, stablecoinId) && row.pair === normalizedSymbol + "USD")
+  ) {
     return ["venue:binance"];
   }
   if (
@@ -127,13 +159,20 @@ export function directUsdVenueKeys(source: string, symbol: string | undefined, s
   ) {
     return ["venue:kraken"];
   }
-  if (source === "bitstamp" && BITSTAMP_MARKETS.some((row) => row.symbol === normalizedSymbol && row.pair === normalizedSymbol + "/USD")) {
+  if (
+    source === "bitstamp" &&
+    BITSTAMP_MARKETS.some(
+      (row) =>
+        bitstampMarketMatchesAsset(row, normalizedSymbol, stablecoinId) &&
+        (row.pair === normalizedSymbol + "/USD" || row.quoteAsset === "EUR"),
+    )
+  ) {
     return ["venue:bitstamp"];
   }
   if (source !== "coinbase") return;
   const product = COINBASE_PRODUCTS.find((row) => coinbaseProductMatchesAsset(row, normalizedSymbol, stablecoinId));
   if (product?.quoteAsset === "USD") return ["venue:coinbase"];
-  if (product?.quoteAsset === "USDC") return ["venue:coinbase", "venue:bitstamp"];
+  if (product?.quoteAsset === "USDC") return ["venue:coinbase", resolveCurveAnchorVenueKey(usdcAnchorVenueKey)];
 }
 
 /**

@@ -1,6 +1,7 @@
 import { formatIsoDate } from "@shared/lib/format";
 import { evaluateReferenceAdmission, heldCloseBenchmarkExtensionSec, OXR_POLL_INTERVAL_SEC, REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
-import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
+import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
+import { getReferenceMarket, getReferenceSessionState } from "@shared/lib/reference-market-hours";
 import { FxReferenceObservationSchema, type FxReferenceObservation, type FxReferenceObservationMap } from "@shared/types/fx-reference";
 import { CIRCUIT_SOURCE } from "../lib/constants";
 import { fetchRealtimeFxRates, getRealtimeFxTimestampRejection, type RealtimeFxObservation } from "../lib/fx-realtime";
@@ -9,8 +10,8 @@ import type { ChainRpcConfig } from "../lib/chain-registry";
 import { shouldAttemptFetch, recordOutcome } from "../lib/circuit-breaker";
 import { getCache, getCacheUpdatedAt, setCache } from "../lib/db-cache";
 import type { MetalPegKey, MetalsResolution } from "../lib/fx-metals";
-import type { FxRateSourceMode, FxRateState, FxRateSyncMode, FxRatesMeta, FxSourceCadence } from "../lib/fx-rate-state";
-import { assessEcbRelease, getEcbFixingClocks, getFxSourceStatus, hasVerifiedLegacyRate, isAdmissibleFxSourceDate, isFreshFxObservation, persistFxRateState } from "../lib/fx-rate-state";
+import type { FxContestedReference, FxContestedReferences, FxRateSourceMode, FxRateState, FxRateSyncMode, FxRatesMeta, FxSourceCadence } from "../lib/fx-rate-state";
+import { assessEcbRelease, getEcbFixingClocks, getFxSourceStatus, hasVerifiedLegacyRate, isAdmissibleFxSourceDate, isContestedReferenceExpired, isFreshFxObservation, persistFxRateState } from "../lib/fx-rate-state";
 import { fxSourceSampleKey, recordFxSourceSample, type FxBaseline, type FxMedianContributorsByPeg, type FxReferenceSourceSamples } from "../lib/fx-observations";
 import { logCronEvent, type CronEventInput, type CronResult } from "../lib/cron-logger";
 import {
@@ -81,6 +82,7 @@ export type SecondaryCurrencyEndpoint = "jsdelivr" | "jsdelivr-versioned" | "pag
 export interface SecondaryCurrencyCandidate {
   endpoint: SecondaryCurrencyEndpoint;
   payload: SecondaryCurrencyPayload;
+  candidates?: readonly SecondaryCurrencyCandidate[];
 }
 
 export type SecondaryFxMappings = ReadonlyArray<readonly [string, string]>;
@@ -212,6 +214,7 @@ export class FxSyncRunState {
   readonly prevState: FxRateState | null;
   readonly prevRates: Record<string, number>;
   readonly syncStartSec: number;
+  effectiveNowSec: number;
   readonly expectedPegKeys: string[];
   private readonly cronEvents: FxCronEvent[] = [];
   readonly validateRate: FxSyncRunStateParams["validateRate"];
@@ -222,6 +225,7 @@ export class FxSyncRunState {
   readonly sourceDateByPeg: Record<string, string | null> = {};
   private readonly observations: FxReferenceObservationMap = {};
   private readonly legacyDetectionPegs = new Set<string>();
+  private readonly undatedSecondaryPegs = new Set<string>();
   private readonly offeredPegKeys = new Set<string>();
   private readonly referenceMedianContributorsByPeg: FxMedianContributorsByPeg = {};
   private readonly correctedLegacyFixings: FxReferenceObservationMap = {};
@@ -231,6 +235,15 @@ export class FxSyncRunState {
   private readonly pendingRegimePegs = new Set<string>();
   private readonly regimeCandidates: FxReferenceObservationMap = {};
   private readonly previousRegimeByPeg: NonNullable<FxRatesMeta["previousRegimeByPeg"]>;
+  private readonly contestedByPeg: FxContestedReferences;
+  private readonly pendingContestResolutions = new Map<string, {
+    kind: "confirm-candidate" | "confirm-incumbent";
+    expectedObservedAtSec?: number;
+    maxDivergence: number;
+    previous?: FxBaseline;
+    replacement?: FxReferenceObservation;
+    cronEvent?: FxCronEvent;
+  }>();
   private readonly provisionalRealtimeOverlayPegs = new Set<string>();
 
   usableRates: Record<string, number> = {};
@@ -245,19 +258,30 @@ export class FxSyncRunState {
     this.prevState = params.prevState;
     this.prevRates = params.prevState?.rates ?? {};
     this.syncStartSec = params.syncStartSec;
+    this.effectiveNowSec = params.syncStartSec;
     this.expectedPegKeys = [...params.expectedPegKeys];
     this.validateRate = params.validateRate;
     this.sources = { ...params.initialSources };
     const verified = params.prevState?.metadataIdentity === "verified" ? params.prevState : null;
     this.referenceSourceSamples = { ...verified?.referenceSourceSamples };
     this.previousRegimeByPeg = { ...params.prevState?.previousRegimeByPeg };
+    this.contestedByPeg = { ...verified?.contestedByPeg };
     this.dailyObservations = { ...verified?.dailyObservations };
     this.baselines = { ...params.prevState?.lastAcceptedBaselines };
     for (const [pegKey, usdPerUnit] of Object.entries(this.prevRates)) {
-      this.baselines[pegKey] ??= { usdPerUnit, observedAtSec: params.prevState?.sourceUpdatedAtByPeg[pegKey] ?? null };
+      const observedAtSec = params.prevState?.sourceUpdatedAtByPeg[pegKey] ?? null;
+      if (observedAtSec != null) {
+        this.baselines[pegKey] ??= { usdPerUnit, observedAtSec };
+      }
     }
     for (const observation of Object.values(verified?.observations ?? {})) {
       if (observation.cadence !== "intraday") this.rememberDaily(observation);
+    }
+  }
+
+  advanceEffectiveNow(nowSec: number): void {
+    if (Number.isSafeInteger(nowSec) && nowSec > this.effectiveNowSec) {
+      this.effectiveNowSec = nowSec;
     }
   }
 
@@ -296,12 +320,13 @@ export class FxSyncRunState {
     this.sourceCadenceByPeg[pegKey] = cadence;
     this.sourceDateByPeg[pegKey] = sourceDate;
     this.legacyDetectionPegs.delete(pegKey);
+    if (updatedAt != null) this.undatedSecondaryPegs.delete(pegKey);
     delete this.observations[pegKey];
     delete this.referenceMedianContributorsByPeg[pegKey];
     if (source && updatedAt != null) {
       const observation = { pegKey, usdPerUnit: this.usableRates[pegKey], source, cadence, observedAtSec: updatedAt, publishedAtSec };
       const parsed = FxReferenceObservationSchema.safeParse(observation);
-      if (parsed.success && updatedAt <= this.syncStartSec) {
+      if (parsed.success && updatedAt <= this.effectiveNowSec) {
         this.observations[pegKey] = parsed.data;
         recordFxSourceSample(this.referenceSourceSamples, parsed.data, isObservationFreshAt);
         const evidence = this.referenceSourceSamples[fxSourceSampleKey(parsed.data)]?.evidence;
@@ -359,9 +384,85 @@ export class FxSyncRunState {
     return this.correctedLegacyFixings[pegKey]?.observedAtSec ?? this.prevState?.sourceUpdatedAtByPeg[pegKey] ?? null;
   }
 
+  private currentIncumbentClock(pegKey: string): number | null {
+    const currentAt = this.sourceUpdatedAtByPeg[pegKey] ?? null;
+    const prevAt = this.previousReferenceClock(pegKey);
+    if (currentAt == null) return prevAt;
+    if (prevAt == null) return currentAt;
+    return Math.max(currentAt, prevAt);
+  }
+
+  private activeContested(pegKey: string): FxContestedReference | undefined {
+    const contested = this.contestedByPeg[pegKey];
+    return contested && !isContestedReferenceExpired(contested, this.effectiveNowSec)
+      ? contested
+      : undefined;
+  }
+
+  private isContestedCandidateFresh(pegKey: string, contested: FxContestedReference): boolean {
+    return contested.observedAtSec <= this.effectiveNowSec
+      && isFreshFxObservation(contested.observedAtSec, "live", this.effectiveNowSec, {
+        pegKey,
+        cadence: "intraday",
+      });
+  }
+
+  private commitPendingContestResolutions(): void {
+    for (const [pegKey, resolution] of this.pendingContestResolutions) {
+      const contested = this.contestedByPeg[pegKey];
+      if (!contested) continue;
+      const winningRate = this.usableRates[pegKey];
+      const winningAt = this.sourceUpdatedAtByPeg[pegKey];
+      if (winningRate == null || winningAt == null) continue;
+      if (resolution.kind === "confirm-candidate") {
+        const delta = Math.abs(winningRate - contested.candidateUsdPerUnit) / contested.candidateUsdPerUnit;
+        const clockOk = resolution.expectedObservedAtSec == null || winningAt >= resolution.expectedObservedAtSec;
+        if (clockOk && delta <= resolution.maxDivergence) {
+          const acceptedBaseline = this.observations[pegKey] ?? resolution.replacement;
+          if (acceptedBaseline) this.baselines[pegKey] = acceptedBaseline;
+          if (resolution.previous && acceptedBaseline) {
+            this.previousRegimeByPeg[pegKey] = { previous: resolution.previous, replacement: acceptedBaseline };
+          }
+          delete this.contestedByPeg[pegKey];
+          this.pendingRegimePegs.delete(pegKey);
+          if (resolution.cronEvent) this.recordCronEvent(resolution.cronEvent);
+        }
+      } else {
+        const delta = Math.abs(winningRate - contested.incumbentUsdPerUnit) / contested.incumbentUsdPerUnit;
+        if (delta <= resolution.maxDivergence) {
+          delete this.contestedByPeg[pegKey];
+          this.pendingRegimePegs.delete(pegKey);
+          if (resolution.cronEvent) this.recordCronEvent(resolution.cronEvent);
+        }
+      }
+    }
+    this.pendingContestResolutions.clear();
+  }
+
+  private expireStaleContestedReferences(): void {
+    for (const [pegKey, contested] of Object.entries(this.contestedByPeg)) {
+      if (!isContestedReferenceExpired(contested, this.effectiveNowSec)) continue;
+      delete this.contestedByPeg[pegKey];
+      this.pendingRegimePegs.delete(pegKey);
+      this.pendingContestResolutions.delete(pegKey);
+      this.recordCronEvent({
+        eventType: "fx-contested-reference-expired",
+        severity: "warning",
+        message: "Expired stale contested FX reference after maximum age.",
+        metadata: { pegKey, contested, generation: this.effectiveNowSec },
+      });
+    }
+  }
+
+  private isEligibleClosedSessionSample(pegKey: string, observedAtSec: number | null | undefined): boolean {
+    if (observedAtSec == null) return false;
+    const market = getReferenceMarket(getPegTaxonomyByType(pegKey)?.currency);
+    return market != null && heldCloseBenchmarkExtensionSec(market, observedAtSec, this.effectiveNowSec) !== null;
+  }
+
   private previousSourceStatus(pegKey: string) {
     const prev = this.prevState;
-    return getFxSourceStatus(prev?.sourceUpdatedAtByPeg[pegKey] ?? null, prev?.sourceModeByPeg[pegKey], this.syncStartSec, {
+    return getFxSourceStatus(prev?.sourceUpdatedAtByPeg[pegKey] ?? null, prev?.sourceModeByPeg[pegKey], this.effectiveNowSec, {
       pegKey, cadence: prev?.sourceCadenceByPeg[pegKey], sourceDate: prev?.sourceDateByPeg[pegKey],
       legacy: prev?.observations === undefined || hasVerifiedLegacyRate(prev, pegKey),
     });
@@ -369,13 +470,13 @@ export class FxSyncRunState {
 
   private previousIsFresh(pegKey: string): boolean {
     const corrected = this.correctedLegacyFixings[pegKey];
-    if (corrected) return isObservationFreshAt(corrected, this.syncStartSec);
+    if (corrected) return isObservationFreshAt(corrected, this.effectiveNowSec);
     const observedAt = this.previousReferenceClock(pegKey);
-    return observedAt != null && observedAt <= this.syncStartSec && this.previousSourceStatus(pegKey) === "fresh";
+    return observedAt != null && observedAt <= this.effectiveNowSec && this.previousSourceStatus(pegKey) === "fresh";
   }
 
   private currentSourceStatus(pegKey: string) {
-    return getFxSourceStatus(this.sourceUpdatedAtByPeg[pegKey] ?? null, this.sourceModeByPeg[pegKey], this.syncStartSec, {
+    return getFxSourceStatus(this.sourceUpdatedAtByPeg[pegKey] ?? null, this.sourceModeByPeg[pegKey], this.effectiveNowSec, {
       pegKey, cadence: this.sourceCadenceByPeg[pegKey], sourceDate: this.sourceDateByPeg[pegKey],
       legacy: this.legacyDetectionPegs.has(pegKey) && !this.observations[pegKey],
     });
@@ -383,7 +484,7 @@ export class FxSyncRunState {
 
   private currentIsFresh(pegKey: string): boolean {
     const observedAt = this.sourceUpdatedAtByPeg[pegKey];
-    return observedAt != null && observedAt <= this.syncStartSec && this.currentSourceStatus(pegKey) === "fresh";
+    return observedAt != null && observedAt <= this.effectiveNowSec && this.currentSourceStatus(pegKey) === "fresh";
   }
 
   private canCorroborate(pegKey: string, rate: number, observedAtSec: number): boolean {
@@ -393,29 +494,80 @@ export class FxSyncRunState {
   }
 
   hasRegimeCandidates(): boolean {
-    return Object.keys(this.regimeCandidates).length > 0;
+    return Object.keys(this.regimeCandidates).length > 0
+      || Object.keys(this.contestedByPeg).some((pegKey) => this.activeContested(pegKey) != null);
   }
 
   confirmRegimeChanges(payload: ExchangeRateApiPayload | null, mappings: SecondaryFxMappings): void {
     const timestamp = payload?.time_last_update_unix;
-    const confirmedAt = timestamp != null && Number.isSafeInteger(timestamp) && timestamp > 0 && timestamp <= this.syncStartSec
+    const confirmedAt = timestamp != null && Number.isSafeInteger(timestamp) && timestamp > 0 && timestamp <= this.effectiveNowSec
       ? timestamp : null;
     const sourceDate = confirmedAt == null ? null : new Date(confirmedAt * 1000).toISOString().slice(0, 10);
     for (const [currency, pegKey] of mappings) {
       const candidate = this.regimeCandidates[pegKey];
-      if (!candidate) continue;
-      const previous = this.baselines[pegKey];
+      const contested = this.activeContested(pegKey);
+      if (!candidate && !contested) continue;
+      const incumbentAt = this.currentIncumbentClock(pegKey);
+      const previous = this.baselines[pegKey] ?? (contested
+        ? { usdPerUnit: contested.incumbentUsdPerUnit, observedAtSec: incumbentAt }
+        : undefined);
       const perUsd = payload?.rates[currency.toUpperCase()];
-      if (confirmedAt == null || (previous.observedAtSec != null && confirmedAt <= previous.observedAtSec)
-        || !isFreshFxObservation(confirmedAt, "live", this.syncStartSec, { pegKey, cadence: "calendar-daily", sourceDate })
+      if (confirmedAt == null || !previous
+        || (previous.observedAtSec != null && confirmedAt <= previous.observedAtSec)
+        || (incumbentAt != null && confirmedAt <= incumbentAt)
+        || !isFreshFxObservation(confirmedAt, "live", this.effectiveNowSec, { pegKey, cadence: "calendar-daily", sourceDate })
         || perUsd == null || !Number.isFinite(perUsd) || perUsd <= 0) continue;
       const rate = invertUnitsPerUsd(perUsd);
-      if (!this.validateRate(pegKey, rate, undefined)
-        || Math.abs(rate - candidate.usdPerUnit) / candidate.usdPerUnit > FX_REGIME_CORROBORATION_MAX_DIVERGENCE) continue;
+      if (!this.validateRate(pegKey, rate, undefined)) continue;
 
       const confirmation: FxReferenceObservation = {
         pegKey, usdPerUnit: rate, observedAtSec: confirmedAt, source: "exchangeRateApi", cadence: "calendar-daily",
       };
+      if (contested) {
+        const contestedOnset = Math.max(contested.observedAtSec, contested.contestedAtSec ?? contested.observedAtSec);
+        const targetUsd = contested.candidateUsdPerUnit;
+        const deltaFromCandidate = Math.abs(rate - targetUsd) / targetUsd;
+        const candidateEligible = (candidate != null && this.isContestedCandidateFresh(pegKey, contested))
+          || confirmedAt > contestedOnset;
+        if (candidateEligible && deltaFromCandidate <= FX_REGIME_CORROBORATION_MAX_DIVERGENCE) {
+          const replacement = candidate && candidate.observedAtSec > confirmedAt && this.isContestedCandidateFresh(pegKey, contested)
+            ? candidate : confirmation;
+          this.rememberDaily(confirmation);
+          if (candidate) recordFxSourceSample(this.referenceSourceSamples, candidate, isObservationFreshAt);
+          recordFxSourceSample(this.referenceSourceSamples, confirmation, isObservationFreshAt);
+          this.selectObservation(replacement);
+          this.pendingContestResolutions.set(pegKey, {
+            kind: "confirm-candidate",
+            expectedObservedAtSec: replacement.observedAtSec,
+            maxDivergence: FX_REGIME_CORROBORATION_MAX_DIVERGENCE,
+            previous,
+            replacement,
+            cronEvent: {
+              eventType: "fx-regime-shift-confirmed",
+              severity: "warning",
+              message: "Confirmed contested FX regime shift after two current fiat providers agreed.",
+              metadata: { pegKey, previous, candidate: candidate ?? contested, confirmation, generation: this.effectiveNowSec },
+            },
+          });
+          continue;
+        }
+        const deltaFromIncumbent = Math.abs(rate - contested.incumbentUsdPerUnit) / contested.incumbentUsdPerUnit;
+        if (!candidate && confirmedAt > contestedOnset && deltaFromIncumbent <= FX_REGIME_CORROBORATION_MAX_DIVERGENCE) {
+          this.rememberDaily(confirmation);
+          recordFxSourceSample(this.referenceSourceSamples, confirmation, isObservationFreshAt);
+          if (!this.preferIncumbent(pegKey, confirmedAt, "calendar-daily", true)) {
+            this.selectObservation(confirmation);
+          }
+          this.pendingContestResolutions.set(pegKey, {
+            kind: "confirm-incumbent",
+            expectedObservedAtSec: confirmedAt,
+            maxDivergence: FX_REGIME_CORROBORATION_MAX_DIVERGENCE,
+          });
+        }
+        continue;
+      }
+
+      if (!candidate || Math.abs(rate - candidate.usdPerUnit) / candidate.usdPerUnit > FX_REGIME_CORROBORATION_MAX_DIVERGENCE) continue;
       const replacement = confirmedAt > candidate.observedAtSec ? confirmation : candidate;
       this.rememberDaily(confirmation);
       recordFxSourceSample(this.referenceSourceSamples, candidate, isObservationFreshAt);
@@ -428,11 +580,11 @@ export class FxSyncRunState {
         eventType: "fx-regime-shift-confirmed",
         severity: "warning",
         message: "Replaced an expired FX baseline after two current fiat providers agreed.",
-        metadata: { pegKey, previous, candidate, confirmation, generation: this.syncStartSec },
+        metadata: { pegKey, previous, candidate, confirmation, generation: this.effectiveNowSec },
       });
     }
     for (const candidate of Object.values(this.regimeCandidates)) {
-      if (!this.pendingRegimePegs.has(candidate.pegKey)) continue;
+      if (!this.pendingRegimePegs.has(candidate.pegKey) || this.pendingContestResolutions.has(candidate.pegKey)) continue;
       this.recordCronEvent({
         eventType: "fx-regime-shift-unconfirmed",
         severity: "warning",
@@ -474,18 +626,19 @@ export class FxSyncRunState {
     const prevCadence = this.prevState?.sourceCadenceByPeg[pegKey];
     const selectedAt = this.sourceUpdatedAtByPeg[pegKey];
     const selectedCadence = this.sourceCadenceByPeg[pegKey];
-    const selectedFresh = this.currentIsFresh(pegKey);
-    const previousFresh = this.previousIsFresh(pegKey);
-    if (prevAt != null && prevAt <= this.syncStartSec && prevRate > 0
-      && keepDatedIncumbent(observedAt, cadence, candidateFresh, prevAt, prevCadence, previousFresh)) {
-      if (selectedAt == null || keepDatedIncumbent(selectedAt, selectedCadence, selectedFresh, prevAt, prevCadence, previousFresh)) {
+    const selectedEligible = this.currentIsFresh(pegKey) || this.isEligibleClosedSessionSample(pegKey, selectedAt);
+    const previousEligible = this.previousIsFresh(pegKey) || this.isEligibleClosedSessionSample(pegKey, prevAt);
+    const candidateEligible = candidateFresh || this.isEligibleClosedSessionSample(pegKey, observedAt);
+    if (prevAt != null && prevAt <= this.effectiveNowSec && prevRate > 0
+      && keepDatedIncumbent(observedAt, cadence, candidateEligible, prevAt, prevCadence, previousEligible)) {
+      if (selectedAt == null || keepDatedIncumbent(selectedAt, selectedCadence, selectedEligible, prevAt, prevCadence, previousEligible)) {
         this.usableRates[pegKey] = prevRate;
         this.inheritPrevious(pegKey);
       }
       return true;
     }
-    return selectedAt != null && selectedAt <= this.syncStartSec
-      && keepDatedIncumbent(observedAt, cadence, candidateFresh, selectedAt, selectedCadence, selectedFresh);
+    return selectedAt != null && selectedAt <= this.effectiveNowSec
+      && keepDatedIncumbent(observedAt, cadence, candidateEligible, selectedAt, selectedCadence, selectedEligible);
   }
 
   enforcePublicationOrder(): void {
@@ -495,22 +648,26 @@ export class FxSyncRunState {
       const selectedAt = this.sourceUpdatedAtByPeg[pegKey];
       const previousCadence = this.prevState?.sourceCadenceByPeg[pegKey];
       const selected = this.observations[pegKey];
-      const expired = previousCadence === "intraday" && previousAt != null
-        && this.syncStartSec - previousAt > REFERENCE_INTRADAY_BUDGET_SEC;
+      const previousClosedEligible = this.isEligibleClosedSessionSample(pegKey, previousAt);
+      const selectedClosedEligible = this.isEligibleClosedSessionSample(pegKey, selectedAt);
+      const expired = !previousClosedEligible && previousCadence === "intraday" && previousAt != null
+        && this.effectiveNowSec - previousAt > REFERENCE_INTRADAY_BUDGET_SEC;
       if (expired && previousAt != null && (this.prevState?.usableSyncAt ?? 0) - previousAt <= REFERENCE_INTRADAY_BUDGET_SEC) {
         expiredIntradayPegs.push(pegKey);
       }
       const previousFresh = this.previousIsFresh(pegKey);
-      if (previousAt != null && previousAt <= this.syncStartSec
+      const previousEligible = previousFresh || previousClosedEligible;
+      const selectedEligible = this.currentIsFresh(pegKey) || selectedClosedEligible;
+      if (previousAt != null && previousAt <= this.effectiveNowSec
         && (previousFresh || pegKey in this.usableRates)
-        && keepDatedIncumbent(selectedAt, this.sourceCadenceByPeg[pegKey], this.currentIsFresh(pegKey),
-          previousAt, previousCadence, previousFresh)) {
-        if (previousFresh && selectedAt != null && selectedAt < previousAt && pegKey in this.usableRates) {
+        && keepDatedIncumbent(selectedAt, this.sourceCadenceByPeg[pegKey], selectedEligible,
+          previousAt, previousCadence, previousEligible)) {
+        if (previousEligible && selectedAt != null && selectedAt < previousAt && pegKey in this.usableRates) {
           this.recordCronEvent({
             eventType: "fx-reference-regression",
             severity: "error",
             message: "Blocked a publication that regressed an in-budget FX reference.",
-            metadata: { pegKey, previousAt, selectedAt, generation: this.syncStartSec },
+            metadata: { pegKey, previousAt, selectedAt, generation: this.effectiveNowSec },
           });
         }
         this.usableRates[pegKey] = this.prevRates[pegKey];
@@ -519,21 +676,36 @@ export class FxSyncRunState {
         this.clearRate(pegKey);
       }
     }
+    // While a reference market is closed, prefer the latest eligible in-session close sample
+    // (e.g. Friday 21:00 OXR/Chainlink) over an older daily fixing (Friday 13:10 ECB) for
+    // pegs currently populated in `usableRates`, without resurrecting omitted or rejected pegs.
+    for (const { observation } of Object.values(this.referenceSourceSamples)) {
+      const { pegKey, observedAtSec, cadence, usdPerUnit, source } = observation;
+      if (!(pegKey in this.usableRates)) continue;
+      if (source === "peer-median" || !this.isEligibleClosedSessionSample(pegKey, observedAtSec)) continue;
+      const selectedAt = this.sourceUpdatedAtByPeg[pegKey];
+      if (selectedAt != null && !referenceWins(observedAtSec, cadence, selectedAt, this.sourceCadenceByPeg[pegKey])) continue;
+      if (!this.validateRate(pegKey, usdPerUnit, undefined)) continue;
+      this.selectObservation(observation);
+    }
     for (const daily of Object.values(this.dailyObservations)) {
       const { pegKey, observedAtSec, cadence, usdPerUnit } = daily;
       const selectedAt = this.sourceUpdatedAtByPeg[pegKey];
-      if (!isObservationFreshAt(daily, this.syncStartSec)
-        || (selectedAt != null && this.currentIsFresh(pegKey)
+      const selectedEligible = this.currentIsFresh(pegKey) || this.isEligibleClosedSessionSample(pegKey, selectedAt);
+      if (!isObservationFreshAt(daily, this.effectiveNowSec)
+        || (selectedAt != null && selectedEligible
           && !referenceWins(observedAtSec, cadence, selectedAt, this.sourceCadenceByPeg[pegKey]))
         || !this.validateRate(pegKey, usdPerUnit, this.baselines[pegKey]?.usdPerUnit)) continue;
       this.selectObservation(daily);
     }
+    this.commitPendingContestResolutions();
+    this.expireStaleContestedReferences();
     if (expiredIntradayPegs.length > 0) {
       this.recordCronEvent({
         eventType: "fx-intraday-expired",
         severity: "info",
         message: "Previous intraday FX observations exceeded the consumption budget.",
-        metadata: { pegKeys: expiredIntradayPegs, budgetSec: REFERENCE_INTRADAY_BUDGET_SEC, generation: this.syncStartSec },
+        metadata: { pegKeys: expiredIntradayPegs, budgetSec: REFERENCE_INTRADAY_BUDGET_SEC, generation: this.effectiveNowSec },
       });
     }
   }
@@ -595,6 +767,48 @@ export class FxSyncRunState {
       if (perUsd !== undefined) this.offeredPegKeys.add(pegKey);
       if (typeof perUsd === "number" && Number.isFinite(perUsd) && perUsd > 0) {
         const rate = invertUnitsPerUsd(perUsd);
+        const contested = this.activeContested(pegKey);
+        if (contested && cadence !== "intraday" && sourceUpdatedAt != null && candidateFresh
+          && this.validateRate(pegKey, rate, undefined)) {
+          const incumbentAt = this.currentIncumbentClock(pegKey);
+          const contestedOnset = Math.max(contested.observedAtSec, contested.contestedAtSec ?? contested.observedAtSec);
+          if (sourceUpdatedAt > contestedOnset && (incumbentAt == null || sourceUpdatedAt > incumbentAt)) {
+            const deltaFromCandidate = Math.abs(rate - contested.candidateUsdPerUnit) / contested.candidateUsdPerUnit;
+            const deltaFromIncumbent = Math.abs(rate - contested.incumbentUsdPerUnit) / contested.incumbentUsdPerUnit;
+            if (deltaFromCandidate <= FX_REGIME_CORROBORATION_MAX_DIVERGENCE) {
+              const observation: FxReferenceObservation = {
+                pegKey, usdPerUnit: rate, observedAtSec: sourceUpdatedAt, cadence, source, publishedAtSec,
+              };
+              const previous = this.baselines[pegKey] ?? { usdPerUnit: contested.incumbentUsdPerUnit, observedAtSec: incumbentAt };
+              this.correctLegacyFixing(observation);
+              recordFxSourceSample(this.referenceSourceSamples, observation, isObservationFreshAt);
+              this.rememberDaily(observation);
+              this.usableRates[pegKey] = rate;
+              this.markLive(pegKey, sourceUpdatedAt, cadence, sourceDate, source, publishedAtSec);
+              this.pendingContestResolutions.set(pegKey, {
+                kind: "confirm-candidate",
+                expectedObservedAtSec: sourceUpdatedAt,
+                maxDivergence: FX_REGIME_CORROBORATION_MAX_DIVERGENCE,
+                previous,
+                replacement: observation,
+                cronEvent: {
+                  eventType: "fx-regime-shift-confirmed",
+                  severity: "warning",
+                  message: "Confirmed contested FX regime shift with newer daily fixing.",
+                  metadata: { pegKey, previous, contested, confirmation: observation, generation: this.effectiveNowSec },
+                },
+              });
+              continue;
+            }
+            if (deltaFromIncumbent <= FX_REGIME_CORROBORATION_MAX_DIVERGENCE) {
+              this.pendingContestResolutions.set(pegKey, {
+                kind: "confirm-incumbent",
+                expectedObservedAtSec: sourceUpdatedAt,
+                maxDivergence: FX_REGIME_CORROBORATION_MAX_DIVERGENCE,
+              });
+            }
+          }
+        }
         const valid = this.validateRate(pegKey, rate, this.baselines[pegKey]?.usdPerUnit);
         const observation = candidateFresh && sourceUpdatedAt != null
           ? { pegKey, usdPerUnit: rate, observedAtSec: sourceUpdatedAt, cadence, source, publishedAtSec } : undefined;
@@ -646,18 +860,41 @@ export class FxSyncRunState {
     mappings: SecondaryFxMappings,
     options: { includeMissingPrevious?: boolean } = {},
   ): void {
-    const rawDate = candidate.payload.date;
-    if (rawDate != null && !isAdmissibleFxSourceDate(rawDate, this.syncStartSec)) return;
-    const sourceDate = typeof rawDate === "string" && rawDate.length > 0 ? rawDate : null;
-    this.applyInverseRateMappings({
-      mappings,
-      includeMissingPrevious: options.includeMissingPrevious,
-      sourceUpdatedAt: resolveDatedSourceUpdatedAt(sourceDate, this.syncStartSec),
-      sourceDate,
-      cadence: "calendar-daily",
-      source: "fawazahmed0",
-      getPerUsd: (currency) => candidate.payload.usd?.[currency.toLowerCase()],
-    });
+    const mirrors = candidate.candidates?.length ? candidate.candidates : [candidate];
+    // Select the freshest valid mirror per currency so a single mirror missing one
+    // currency does not suppress valid rates from sibling mirrors.
+    for (const [currency, pegKey] of mappings) {
+      let chosen: { mirror: SecondaryCurrencyCandidate; sourceDate: string | null; sourceUpdatedAt: number | null; perUsd: number } | null = null;
+      for (const mirror of mirrors) {
+        const rawDate = mirror.payload.date;
+        if (rawDate != null && !isAdmissibleFxSourceDate(rawDate, this.effectiveNowSec)) continue;
+        const perUsd = mirror.payload.usd?.[currency.toLowerCase()];
+        if (typeof perUsd !== "number" || !Number.isFinite(perUsd) || perUsd <= 0) continue;
+        const sourceDate = typeof rawDate === "string" && rawDate.length > 0 ? rawDate : null;
+        const sourceUpdatedAt = resolveDatedSourceUpdatedAt(sourceDate, this.effectiveNowSec);
+        chosen = { mirror, sourceDate, sourceUpdatedAt, perUsd };
+        break;
+      }
+      if (!chosen) {
+        if (options.includeMissingPrevious && this.prevRates[pegKey]) {
+          this.usableRates[pegKey] = this.prevRates[pegKey]!;
+          this.inheritPrevious(pegKey);
+        }
+        continue;
+      }
+      if (chosen.sourceUpdatedAt == null) {
+        this.undatedSecondaryPegs.add(pegKey);
+      }
+      this.applyInverseRateMappings({
+        mappings: [[currency, pegKey]],
+        includeMissingPrevious: options.includeMissingPrevious,
+        sourceUpdatedAt: chosen.sourceUpdatedAt,
+        sourceDate: chosen.sourceDate,
+        cadence: "calendar-daily",
+        source: "fawazahmed0",
+        getPerUsd: () => chosen.perUsd,
+      });
+    }
   }
 
   applyExchangeRateApiRates(
@@ -697,9 +934,12 @@ export class FxSyncRunState {
       fallbackMode: string,
       sourceKey: "fawazahmed0" | "exchangeRateApi",
       extraSources: Record<string, string> = {},
+      clearExisting = true,
     ): boolean => {
-      for (const pegKey of new Set([...this.expectedPegKeys, ...Object.keys(this.usableRates)])) {
-        this.clearRate(pegKey);
+      if (clearExisting) {
+        for (const pegKey of new Set([...this.expectedPegKeys, ...Object.keys(this.usableRates)])) {
+          this.clearRate(pegKey);
+        }
       }
       apply();
       const freshFull = this.hasFreshFullFxCoverage();
@@ -728,6 +968,7 @@ export class FxSyncRunState {
 
     const exchangeRateApiPayload = await loaders.loadExchangeRateApiPayload();
     if (exchangeRateApiPayload) {
+      // Preserve secondary-only currencies (e.g. fawazahmed0 CNH) that ExchangeRate-API omits.
       const eraFreshFull = applyFullSet(
         () => {
           this.applyExchangeRateApiRates(exchangeRateApiPayload, loaders.primaryMappings);
@@ -736,6 +977,7 @@ export class FxSyncRunState {
         "exchange-rate-api-live-fallback",
         "exchangeRateApi",
         { fawazahmed0: secondaryCandidate ? "partial" : "error" },
+        !secondaryCandidate,
       );
       return eraFreshFull ? "full" : "partial";
     }
@@ -824,6 +1066,27 @@ export class FxSyncRunState {
         observedAtSec: observation.observedAt,
       };
       if (!diverged && this.validateRate(pegKey, realtimeRate, baseline?.usdPerUnit)) {
+        const contested = this.activeContested(pegKey);
+        if (contested && observation.observedAt >= contested.observedAtSec) {
+          const matchesCandidate =
+            Math.abs(realtimeRate - contested.candidateUsdPerUnit) / contested.candidateUsdPerUnit <= REALTIME_OVERLAY_MAX_DIVERGENCE;
+          const matchesIncumbent =
+            Math.abs(realtimeRate - contested.incumbentUsdPerUnit) / contested.incumbentUsdPerUnit <= REALTIME_OVERLAY_MAX_DIVERGENCE;
+          const existingPending = this.pendingContestResolutions.get(pegKey);
+          if (matchesCandidate && existingPending?.kind === "confirm-candidate") {
+            // Preserve prior daily-fixing candidate confirmation when fresh OXR agrees with the candidate;
+            // widen commit tolerance to REALTIME_OVERLAY_MAX_DIVERGENCE so a 2-5% OXR winner still commits.
+            this.pendingContestResolutions.set(pegKey, {
+              ...existingPending,
+              maxDivergence: Math.max(existingPending.maxDivergence, REALTIME_OVERLAY_MAX_DIVERGENCE),
+            });
+          } else if (matchesIncumbent || !matchesCandidate) {
+            this.pendingContestResolutions.set(pegKey, {
+              kind: "confirm-incumbent",
+              maxDivergence: REALTIME_OVERLAY_MAX_DIVERGENCE,
+            });
+          }
+        }
         if (keepIncumbent) recordFxSourceSample(this.referenceSourceSamples, candidate, isObservationFreshAt);
         else {
           this.selectObservation(candidate);
@@ -834,11 +1097,35 @@ export class FxSyncRunState {
         this.regimeCandidates[pegKey] = candidate;
         this.pendingRegimePegs.add(pegKey);
       } else if (diverged) {
+        const inCarryTtl = anchor != null
+          && this.validateRate(pegKey, realtimeRate, undefined)
+          && (this.currentIsFresh(pegKey) || this.previousIsFresh(pegKey));
+        if (inCarryTtl) {
+          const existing = this.activeContested(pegKey);
+          this.contestedByPeg[pegKey] = {
+            candidateUsdPerUnit: realtimeRate,
+            observedAtSec: observation.observedAt,
+            source: "openExchangeRates",
+            incumbentUsdPerUnit: anchor,
+            contestedAtSec: existing?.contestedAtSec ?? existing?.observedAtSec ?? this.effectiveNowSec,
+          };
+          this.pendingContestResolutions.delete(pegKey);
+          this.regimeCandidates[pegKey] = candidate;
+          this.pendingRegimePegs.add(pegKey);
+        }
         this.recordCronEvent({
           eventType: "realtime-rate-diverged",
           severity: "warning",
-          message: "Realtime FX rate diverged from current reference.",
-          metadata: { pegKey, currentRate: anchor, realtimeRate, deltaPct: Number((delta * 100).toFixed(1)) },
+          message: inCarryTtl
+            ? "Realtime FX rate diverged from current reference; marked contested pending corroboration."
+            : "Realtime FX rate diverged from current reference.",
+          metadata: {
+            pegKey,
+            currentRate: anchor,
+            realtimeRate,
+            deltaPct: Number((delta * 100).toFixed(1)),
+            ...(inCarryTtl ? { contested: true } : {}),
+          },
         });
       }
     }
@@ -851,7 +1138,7 @@ export class FxSyncRunState {
 
     for (const [pegKey, quote] of quotes) {
       this.offeredPegKeys.add(pegKey);
-      if (quote.updatedAt > this.syncStartSec) continue;
+      if (quote.updatedAt > this.effectiveNowSec) continue;
       const normalized = Number(quote.price.toFixed(6));
       const candidate: FxReferenceObservation = {
         pegKey, usdPerUnit: normalized, observedAtSec: quote.updatedAt, source: "chainlink", cadence: "intraday",
@@ -863,19 +1150,56 @@ export class FxSyncRunState {
         existingUpdatedAt > 0 &&
         quote.updatedAt < existingUpdatedAt;
       const metalPegKey = isChainlinkMetalPegKey(pegKey);
-      // One incumbent-authority predicate for the spot and Chainlink paths
-      // (R5): an unknown clock is not fresh, so it gets no veto. Non-metal
-      // overlays retain their existing divergence guard.
-      const incumbentIsFresh = metalPegKey
-        ? isFreshFxObservation(existingUpdatedAt, this.sourceModeByPeg[pegKey], this.syncStartSec, {
-          pegKey,
-          cadence: this.sourceCadenceByPeg[pegKey],
-          sourceDate: this.sourceDateByPeg[pegKey] ?? null,
-        })
-        : true;
+      // One incumbent-authority predicate for both metal and fiat Chainlink paths
+      // (R5): an unknown clock or stale incumbent gets no 5% veto.
+      const incumbentIsFresh = isFreshFxObservation(existingUpdatedAt, this.sourceModeByPeg[pegKey], this.effectiveNowSec, {
+        pegKey,
+        cadence: this.sourceCadenceByPeg[pegKey],
+        sourceDate: this.sourceDateByPeg[pegKey] ?? null,
+      });
       const existing = this.usableRates[pegKey];
       const hasExisting = existing != null && existing > 0;
       const divergenceReference = hasExisting ? existing : metalPegKey ? undefined : this.baselines[pegKey]?.usdPerUnit;
+
+      // Check whether a live Chainlink round confirms or resolves a contested >5% FX move.
+      const contested = this.activeContested(pegKey);
+      const incumbentAt = this.currentIncumbentClock(pegKey);
+      const strictlyNewerThanIncumbent = incumbentAt == null || quote.updatedAt > incumbentAt;
+      if (!metalPegKey && contested && strictlyNewerThanIncumbent
+        && isObservationFreshAt(candidate, this.effectiveNowSec)
+        && this.validateRate(pegKey, normalized, undefined)) {
+        const deltaFromCandidate = Math.abs(quote.price - contested.candidateUsdPerUnit) / contested.candidateUsdPerUnit;
+        const timeCompatible = Math.abs(quote.updatedAt - contested.observedAtSec) <= REFERENCE_INTRADAY_BUDGET_SEC;
+        if (this.isContestedCandidateFresh(pegKey, contested) && timeCompatible
+          && this.pendingContestResolutions.get(pegKey)?.kind !== "confirm-incumbent"
+          && deltaFromCandidate <= FX_REGIME_CORROBORATION_MAX_DIVERGENCE) {
+          const previous = this.baselines[pegKey] ?? { usdPerUnit: contested.incumbentUsdPerUnit, observedAtSec: incumbentAt };
+          this.selectObservation(candidate);
+          this.pendingContestResolutions.set(pegKey, {
+            kind: "confirm-candidate",
+            expectedObservedAtSec: candidate.observedAtSec,
+            maxDivergence: FX_REGIME_CORROBORATION_MAX_DIVERGENCE,
+            previous,
+            replacement: candidate,
+            cronEvent: {
+              eventType: "fx-regime-shift-confirmed",
+              severity: "warning",
+              message: "Confirmed contested FX regime shift with live Chainlink reference.",
+              metadata: { pegKey, previous, contested, confirmation: candidate, generation: this.effectiveNowSec },
+            },
+          });
+          accepted++;
+          continue;
+        }
+        const deltaFromIncumbent = Math.abs(quote.price - contested.incumbentUsdPerUnit) / contested.incumbentUsdPerUnit;
+        if (quote.updatedAt > contested.observedAtSec && deltaFromIncumbent <= FX_REGIME_CORROBORATION_MAX_DIVERGENCE) {
+          this.pendingContestResolutions.set(pegKey, {
+            kind: "confirm-incumbent",
+            expectedObservedAtSec: candidate.observedAtSec,
+            maxDivergence: FX_REGIME_CORROBORATION_MAX_DIVERGENCE,
+          });
+        }
+      }
 
       if (quoteOlderThanCurrent && metalPegKey) {
         // A metal clock never moves backwards: an older round may confirm a
@@ -896,7 +1220,7 @@ export class FxSyncRunState {
               },
             });
           } else if (this.validateRate(pegKey, normalized, undefined)) {
-            if (isObservationFreshAt(candidate, this.syncStartSec)) {
+            if (isObservationFreshAt(candidate, this.effectiveNowSec)) {
               recordFxSourceSample(this.referenceSourceSamples, candidate, isObservationFreshAt);
             }
             this.recordCronEvent({
@@ -924,7 +1248,8 @@ export class FxSyncRunState {
         continue;
       }
 
-      if (divergenceReference != null && incumbentIsFresh) {
+      const checkDivergence = divergenceReference != null && (hasExisting ? incumbentIsFresh : !metalPegKey);
+      if (checkDivergence) {
         const delta = Math.abs(quote.price - divergenceReference) / divergenceReference;
         if (delta > CHAINLINK_REFERENCE_MAX_DIVERGENCE) {
           this.recordCronEvent({
@@ -940,13 +1265,14 @@ export class FxSyncRunState {
           });
           continue;
         }
-      } else if (hasExisting && metalPegKey) {
+      } else if (hasExisting) {
         // A stale or unknown-clock incumbent has no 5% veto, but a move past
         // the prior-value delta bound needs an independent fresh corroborator.
-        // The run's metal resolution would already have applied one, so no
-        // such corroboration remains here.
         const delta = Math.abs(quote.price - existing) / existing;
-        if (delta > MAX_FX_RATE_DELTA_PCT) {
+        const regimeCandidate = this.regimeCandidates[pegKey];
+        const corroboratedByRegime = regimeCandidate != null
+          && Math.abs(quote.price - regimeCandidate.usdPerUnit) / regimeCandidate.usdPerUnit <= FX_REGIME_CORROBORATION_MAX_DIVERGENCE;
+        if (delta > MAX_FX_RATE_DELTA_PCT && !corroboratedByRegime) {
           this.recordCronEvent({
             eventType: "chainlink-rate-diverged",
             severity: "warning",
@@ -962,11 +1288,13 @@ export class FxSyncRunState {
         }
       }
 
-      const prevRateForValidation = metalPegKey
-        ? (hasExisting && !incumbentIsFresh ? undefined : this.prevRates[pegKey])
-        : this.baselines[pegKey]?.usdPerUnit;
+      const prevRateForValidation = hasExisting && !incumbentIsFresh
+        ? undefined
+        : metalPegKey
+          ? this.prevRates[pegKey]
+          : this.baselines[pegKey]?.usdPerUnit;
       if (this.validateRate(pegKey, normalized, prevRateForValidation)) {
-        const fresh = isObservationFreshAt(candidate, this.syncStartSec);
+        const fresh = isObservationFreshAt(candidate, this.effectiveNowSec);
         if (quoteOlderThanCurrent || this.preferIncumbent(pegKey, quote.updatedAt, "intraday", fresh)) {
           if (fresh) recordFxSourceSample(this.referenceSourceSamples, candidate, isObservationFreshAt);
           this.recordCronEvent({
@@ -1040,9 +1368,9 @@ export class FxSyncRunState {
       if (!resolved) continue;
       if (resolved.source !== "cached") this.offeredPegKeys.add(pegKey);
       const { updatedAt } = resolved;
-      if (updatedAt != null && updatedAt > this.syncStartSec) continue;
+      if (updatedAt != null && updatedAt > this.effectiveNowSec) continue;
       const source = resolved.source === "commodity-peer-median" ? "peer-median" : resolved.source;
-      const isFresh = updatedAt != null && this.syncStartSec - updatedAt <= REFERENCE_INTRADAY_BUDGET_SEC;
+      const isFresh = updatedAt != null && this.effectiveNowSec - updatedAt <= REFERENCE_INTRADAY_BUDGET_SEC;
       if (this.preferIncumbent(pegKey, updatedAt, "intraday", isFresh)) {
         if (source !== "cached" && updatedAt != null) {
           recordFxSourceSample(this.referenceSourceSamples, {
@@ -1138,12 +1466,15 @@ export class FxSyncRunState {
     for (const [pegKey, usdPerUnit] of Object.entries(this.usableRates)) {
       const baseline = lastAcceptedBaselines[pegKey];
       const observedAtSec = this.sourceUpdatedAtByPeg[pegKey] ?? null;
+      // Quarantine undated secondary rates from mutating accepted baselines.
+      if (this.undatedSecondaryPegs.has(pegKey)) continue;
       if (!baseline || (observedAtSec != null && observedAtSec >= (baseline.observedAtSec ?? 0))) {
         lastAcceptedBaselines[pegKey] = { usdPerUnit, observedAtSec };
       }
     }
+    const usableSyncAt = Math.max(this.syncStartSec, this.effectiveNowSec);
     return {
-      usableSyncAt: this.syncStartSec,
+      usableSyncAt,
       mode: this.mode,
       sourceUpdatedAtByPeg: this.sourceUpdatedAtByPeg,
       sourceModeByPeg: this.sourceModeByPeg,
@@ -1160,6 +1491,7 @@ export class FxSyncRunState {
       lastAcceptedBaselines,
       referenceSourceSamples: this.referenceSourceSamples,
       previousRegimeByPeg: this.previousRegimeByPeg,
+      ...(Object.keys(this.contestedByPeg).length > 0 ? { contestedByPeg: this.contestedByPeg } : {}),
       sources: this.sources,
       ecbDate: this.ecbDate,
       previousCacheUpdatedAt: this.prevState?.usableSyncAt ?? null,
@@ -1207,6 +1539,7 @@ export async function runOpenExchangeRatesOverlay(
   if (!getReferenceSessionState("fx", state.syncStartSec).open) return "skipped";
   const attemptedAt = state.syncStartSec;
   const hourStart = Math.floor(attemptedAt / OXR_POLL_INTERVAL_SEC) * OXR_POLL_INTERVAL_SEC;
+  const halfHourMark = hourStart + Math.floor(OXR_POLL_INTERVAL_SEC / 2);
   const reservationFailed = async (operation: "read" | "write" | "release", error: unknown): Promise<"unavailable"> => {
     if (signal?.aborted) throw error instanceof Error ? error : new Error(String(error));
     await logCronEvent(db, {
@@ -1220,19 +1553,26 @@ export async function runOpenExchangeRatesOverlay(
   };
   try {
     const lastAttemptAt = await getCacheUpdatedAt(db, OXR_LAST_ATTEMPT_KEY);
-    if (lastAttemptAt != null && lastAttemptAt >= hourStart) return "skipped";
+    if (lastAttemptAt != null && lastAttemptAt >= hourStart) {
+      // Allow one :30 retry when the :00 poll only received a prior-hour OXR snapshot.
+      const canRetryHalfHour = attemptedAt >= halfHourMark && lastAttemptAt < halfHourMark;
+      if (!canRetryHalfHour) return "skipped";
+      const priorAttempt = await getCache(db, OXR_LAST_ATTEMPT_KEY);
+      if (!priorAttempt || !priorAttempt.value.includes(":prior-hour:")) return "skipped";
+    }
   } catch (error) {
     return reservationFailed("read", error);
   }
 
   // Keep the epoch prefix readable by the pre-lane rollback code.
   const reservationOwner = `${attemptedAt}:${crypto.randomUUID()}`;
+  const retryPriorHourBefore = attemptedAt >= halfHourMark ? halfHourMark : 0;
   try {
     const attempt = await db.prepare(`
       INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-      WHERE cache.updated_at < ?
-    `).bind(OXR_LAST_ATTEMPT_KEY, reservationOwner, attemptedAt, hourStart).run();
+      WHERE cache.updated_at < ? OR (cache.updated_at < ? AND cache.value LIKE '%:prior-hour:%')
+    `).bind(OXR_LAST_ATTEMPT_KEY, reservationOwner, attemptedAt, hourStart, retryPriorHourBefore).run();
     if (!attempt.meta.changes) return "skipped";
   } catch (error) {
     return reservationFailed("write", error);
@@ -1288,6 +1628,13 @@ export async function runOpenExchangeRatesOverlay(
       const observation = realtimeFetch.observation;
       const availableCount = observation?.rates.size ?? 0;
       const realtimeApplied = observation ? state.applyRealtimeOverlayRates(observation) : 0;
+      if (attemptedAt < halfHourMark && observation && observation.observedAt < hourStart) {
+        await runBestEffort("fx-oxr-mark-prior-hour", async () => {
+          await db.prepare("UPDATE cache SET value = ? WHERE key = ? AND value = ?")
+            .bind(`${attemptedAt}:prior-hour:${reservationOwner.slice(reservationOwner.indexOf(":") + 1)}`, OXR_LAST_ATTEMPT_KEY, reservationOwner)
+            .run();
+        });
+      }
       if (availableCount > 0) {
         await runBestEffort("fx-oxr-last-success-write", async () => {
           await setCache(db, OXR_LAST_SUCCESS_KEY, String(attemptedAt));
@@ -1378,14 +1725,18 @@ export async function prepareChainlinkOverlay(
     runBestEffort,
     run: async () => {
       const previousFailingRuns = await loadChainlinkFailingRuns(db);
-      return await fetchChainlinkReferenceQuoteSnapshot(
+      const startedWallSec = Math.floor(Date.now() / 1000);
+      const snapshot = await fetchChainlinkReferenceQuoteSnapshot(
         signal,
         chainRpcs,
-        state.syncStartSec,
+        state.effectiveNowSec,
         drpcApiKey,
         etherscanApiKey,
         previousFailingRuns,
       );
+      const elapsedSec = Math.max(0, Math.floor(Date.now() / 1000) - startedWallSec);
+      state.advanceEffectiveNow(state.effectiveNowSec + elapsedSec);
+      return snapshot;
     },
   });
   if (snapshot === "unavailable") return snapshot;
@@ -1424,14 +1775,17 @@ export async function runChainlinkOverlay(
     runBestEffort,
     run: async () => {
       const previousFailingRuns = await loadChainlinkFailingRuns(db);
+      const startedWallSec = Math.floor(Date.now() / 1000);
       const snapshot = await fetchChainlinkReferenceQuoteSnapshot(
         signal,
         chainRpcs,
-        state.syncStartSec,
+        state.effectiveNowSec,
         drpcApiKey,
         etherscanApiKey,
         previousFailingRuns,
       );
+      const elapsedSec = Math.max(0, Math.floor(Date.now() / 1000) - startedWallSec);
+      state.advanceEffectiveNow(state.effectiveNowSec + elapsedSec);
       await runBestEffort("setCache:chainlink-failing-runs", async () => {
         await setCache(db, CHAINLINK_FAILING_RUNS_CACHE_KEY, JSON.stringify(snapshot.failingRuns));
       });

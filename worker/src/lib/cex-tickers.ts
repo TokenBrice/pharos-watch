@@ -53,6 +53,10 @@ const KRAKEN_DEPTH_RATE_LIMIT_COOLDOWN_MS = 2_000;
 const BITSTAMP_TICKER_ENDPOINT = "www.bitstamp.net/api/v2/ticker/";
 const COINBASE_TICKER_ENDPOINT = "api.exchange.coinbase.com/products/{product}/ticker";
 const COINBASE_BOOK_ENDPOINT = "api.exchange.coinbase.com/products/{product}/book";
+const COINBASE_V3_BOOK_BASE_URL = "https://api.coinbase.com/api/v3/brokerage/market/product_book";
+const COINBASE_V3_BOOK_ENDPOINT = "api.coinbase.com/api/v3/brokerage/market/product_book";
+const COINBASE_ROTATION_BUCKET_SEC = 900;
+const KRAKEN_INVALID_PAIR_RE = /(?:unknown|invalid) asset pair/i;
 const BINANCE_TICKER_URLS = [
   "https://data-api.binance.vision/api/v3/ticker/price",
   "https://api.binance.com/api/v3/ticker/price",
@@ -91,7 +95,9 @@ const BINANCE_PAIR_TO_MARKET = new Map<string, (typeof BINANCE_MARKETS)[number]>
 const KRAKEN_RESPONSE_KEY_TO_SYMBOL = new Map<string, string>(
   KRAKEN_MARKETS.flatMap((market) => market.responseKeys.map((key) => [key, market.symbol] as const)),
 );
-const BITSTAMP_PAIR_TO_SYMBOL = new Map<string, string>(BITSTAMP_MARKETS.map((market) => [market.pair, market.symbol]));
+const BITSTAMP_PAIR_TO_MARKET = new Map<string, (typeof BITSTAMP_MARKETS)[number]>(
+  BITSTAMP_MARKETS.map((market) => [market.pair, market]),
+);
 
 export const BINANCE_KNOWN_SYMBOLS: readonly string[] = [
   ...new Set(BINANCE_MARKETS.map((market) => market.symbol)),
@@ -142,6 +148,7 @@ interface TickerRowOptions<T> {
   observedAtBySymbol?: Map<string, number>;
   getObservedAt?: (row: T) => number | null;
   rejectionReasonCounts?: Partial<Record<PricingProviderRejectionReason, number>>;
+  onWideSpread?: (symbol: string) => void;
 }
 
 function applyTickerRows<T>(
@@ -160,6 +167,7 @@ function applyTickerRows<T>(
     const quote = midpointFromBidAsk(getBid(row), getAsk(row));
     if (quote?.wideSpread) {
       incrementRejectionReason(options.rejectionReasonCounts, "wide-spread");
+      options.onWideSpread?.(symbol);
       continue;
     }
     const lastTrade = parseCexPrice(getLastTrade(row));
@@ -454,7 +462,9 @@ export function fetchBinancePricesForRun(
     const decision = await readProviderAvailability(db, "binance", nowSec);
     if (!decision.shouldFetch) return suppressedBinanceOutcome(decision);
 
-    const outcome = await fetchBinancePricesDetailed(signal, decision.probeOnly ? { hostLimit: 1 } : undefined);
+    // Probe all configured hosts during recovery too so a geo-blocked primary
+    // host never permanently locks out a healthy secondary host.
+    const outcome = await fetchBinancePricesDetailed(signal);
     const blockedStatus = outcome.kind === "blocked"
       ? outcome.value.diagnostics.find((diagnostic) => diagnostic.status === 403 || diagnostic.status === 451)?.status
       : null;
@@ -469,10 +479,26 @@ export function fetchBinancePricesForRun(
   return session.outcome;
 }
 
+export interface KrakenDepthTimestamps {
+  bidObservedAt: number;
+  askObservedAt: number;
+  observedAt: number;
+}
+
+export type CexSymbolRejectionReason =
+  | "stale"
+  | "wide-spread"
+  | "missing"
+  | "invalid-shape"
+  | "missing-liquidity"
+  | "upstream-error";
+
 export interface CexTickerBatch {
   prices: Map<string, number>;
   quoteBasisBySymbol?: Map<string, "bid-ask-midpoint" | "last-trade">;
   observedAtBySymbol: Map<string, number>;
+  depthTimestampsBySymbol?: Map<string, KrakenDepthTimestamps>;
+  rejectionReasonBySymbol?: Map<string, CexSymbolRejectionReason>;
   diagnostics: PricingProviderAttemptDiagnostic[];
 }
 
@@ -482,8 +508,8 @@ export interface CoinbaseQuoteBatch extends CexTickerBatch {
 }
 
 type KrakenDepthValidationResult =
-  | { ok: true; price: number; observedAt: number }
-  | { ok: false; reason: PricingProviderRejectionReason };
+  | { ok: true; price: number; observedAt: number; bidObservedAt: number; askObservedAt: number }
+  | { ok: false; reason: PricingProviderRejectionReason; bidObservedAt?: number; askObservedAt?: number };
 
 function parseKrakenDepthTimestamp(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
@@ -502,12 +528,14 @@ function validateKrakenDepthBook(
   const topAsk: unknown = Array.isArray(book.asks) ? book.asks[0] : undefined;
   if (!Array.isArray(topBid) || !Array.isArray(topAsk)) return { ok: false, reason: "missing-quote" };
 
-  const quote = midpointFromBidAsk(topBid[0], topAsk[0]);
-  if (!quote || !Number.isFinite(quote.midpoint)) return { ok: false, reason: "invalid-shape" };
-  if (quote.wideSpread) return { ok: false, reason: "wide-spread" };
-
   const bidTs = parseKrakenDepthTimestamp(topBid[2]);
   const askTs = parseKrakenDepthTimestamp(topAsk[2]);
+  const tsMeta = bidTs != null && askTs != null ? { bidObservedAt: bidTs, askObservedAt: askTs } : {};
+
+  const quote = midpointFromBidAsk(topBid[0], topAsk[0]);
+  if (!quote || !Number.isFinite(quote.midpoint)) return { ok: false, reason: "invalid-shape", ...tsMeta };
+  if (quote.wideSpread) return { ok: false, reason: "wide-spread", ...tsMeta };
+
   if (bidTs == null || askTs == null) return { ok: false, reason: "invalid-shape" };
 
   const observedAt = Math.min(bidTs, askTs);
@@ -523,7 +551,7 @@ function validateKrakenDepthBook(
     maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC,
   });
   if (!newestFreshness.accepted) {
-    return { ok: false, reason: newestFreshness.reason === "stale_observed_at" ? "stale" : "invalid-shape" };
+    return { ok: false, reason: newestFreshness.reason === "stale_observed_at" ? "stale" : "invalid-shape", ...tsMeta };
   }
   const freshness = validatePricingSourceFreshness({
     source: "kraken",
@@ -537,9 +565,23 @@ function validateKrakenDepthBook(
     return {
       ok: false,
       reason: !freshness.accepted && freshness.reason === "stale_observed_at" ? "stale" : "invalid-shape",
+      ...tsMeta,
     };
   }
-  return { ok: true, price: quote.midpoint, observedAt: freshness.observedAt };
+  return { ok: true, price: quote.midpoint, observedAt: freshness.observedAt, bidObservedAt: bidTs, askObservedAt: askTs };
+}
+
+function mapProviderRejectionToSymbolReason(reason: PricingProviderRejectionReason): CexSymbolRejectionReason {
+  if (reason === "stale") return "stale";
+  if (reason === "wide-spread") return "wide-spread";
+  if (reason === "missing-quote") return "missing";
+  if (reason === "missing-liquidity") return "missing-liquidity";
+  if (reason === "invalid-shape") return "invalid-shape";
+  return "upstream-error";
+}
+
+function isKrakenInvalidPairError(errors: readonly string[]): boolean {
+  return errors.length > 0 && errors.every((entry) => KRAKEN_INVALID_PAIR_RE.test(entry));
 }
 
 export async function fetchKrakenPrices(
@@ -548,12 +590,21 @@ export async function fetchKrakenPrices(
 ): Promise<FetcherOutcome<CexTickerBatch>> {
   const prices = new Map<string, number>();
   const observedAtBySymbol = new Map<string, number>();
+  const depthTimestampsBySymbol = new Map<string, KrakenDepthTimestamps>();
+  const rejectionReasonBySymbol = new Map<string, CexSymbolRejectionReason>();
   const tickerRejectionReasons: Partial<Record<PricingProviderRejectionReason, number>> = {};
   // The batch Ticker response has no upstream timestamp (last-trade fallback stays
   // undated). Reviewed `clockedDepth` markets read `/0/public/Depth?count=1`
   // exclusively and never fall back to `/0/public/Ticker` or local fetch time.
   const quoteBasisBySymbol = new Map<string, "bid-ask-midpoint" | "last-trade">();
-  const value: CexTickerBatch = { prices, quoteBasisBySymbol, observedAtBySymbol, diagnostics: [] };
+  const value: CexTickerBatch = {
+    prices,
+    quoteBasisBySymbol,
+    observedAtBySymbol,
+    depthTimestampsBySymbol,
+    rejectionReasonBySymbol,
+    diagnostics: [],
+  };
   const requestedMarkets = KRAKEN_MARKETS.filter((market) => symbols.includes(market.symbol));
   if (requestedMarkets.length === 0) return { kind: "no-data", value };
 
@@ -565,46 +616,76 @@ export async function fetchKrakenPrices(
   let lastFailureReason: string | undefined;
 
   if (tickerMarkets.length > 0) {
-    transportAttempts++;
-    const requestedPairs = tickerMarkets.map((market) => market.requestPair);
-    try {
-      const { payload, transportOk, status } = await fetchCexJson<{
-        error?: string[];
-        result?: Record<string, { a?: string[]; b?: string[]; c?: string[] }>;
-      }>(`https://api.kraken.com/0/public/Ticker?pair=${requestedPairs.join(",")}`, signal);
-      if (!transportOk || !payload) {
-        transportFailures++;
-        lastFailureReason ??= "Kraken ticker HTTP error";
-        value.diagnostics.push({
-          source: "kraken",
-          stage: "primary",
-          endpoint: KRAKEN_TICKER_ENDPOINT,
-          status,
-          ok: false,
-          success: false,
-          candidateCount: tickerMarkets.length,
-          resolvedCount: 0,
-          rejectionReasonCounts: { [status != null ? "non-ok" : "upstream-error"]: 1 },
-          errorClass: status != null ? "http_error" : "upstream_error",
-        });
-      } else if (Array.isArray(payload.error) && payload.error.length > 0) {
-        transportFailures++;
-        lastFailureReason ??= payload.error.join("; ");
-        logWorkerEvent({ scope: "lib", level: "warn", event: "cex_kraken_api_error", message: "Kraken ticker API returned an error", provider: "kraken", metadata: { errors: payload.error } });
-        value.diagnostics.push({
-          source: "kraken",
-          stage: "primary",
-          endpoint: KRAKEN_TICKER_ENDPOINT,
-          status,
-          ok: false,
-          success: false,
-          candidateCount: tickerMarkets.length,
-          resolvedCount: 0,
-          rejectionReasonCounts: { "upstream-error": 1 },
-          errorClass: "api_error",
-        });
-      } else {
-        const allowedTickerSymbols = new Set<string>(tickerMarkets.map((market) => market.symbol));
+    let lastTickerStatus: number | null = null;
+    const fetchTickerChunk = async (chunk: typeof tickerMarkets): Promise<void> => {
+      if (chunk.length === 0) return;
+      transportAttempts++;
+      const requestedPairs = chunk.map((market) => market.requestPair);
+      try {
+        const { payload, transportOk, status } = await fetchCexJson<{
+          error?: string[];
+          result?: Record<string, { a?: string[]; b?: string[]; c?: string[] }>;
+        }>(`https://api.kraken.com/0/public/Ticker?pair=${requestedPairs.join(",")}`, signal);
+        if (status != null) lastTickerStatus = status;
+        if (!transportOk || !payload) {
+          transportFailures++;
+          lastFailureReason ??= "Kraken ticker HTTP error";
+          for (const market of chunk) rejectionReasonBySymbol.set(market.symbol, "upstream-error");
+          value.diagnostics.push({
+            source: "kraken",
+            stage: "primary",
+            endpoint: KRAKEN_TICKER_ENDPOINT,
+            status,
+            ok: false,
+            success: false,
+            candidateCount: chunk.length,
+            resolvedCount: 0,
+            rejectionReasonCounts: { [status != null ? "non-ok" : "upstream-error"]: 1 },
+            errorClass: status != null ? "http_error" : "upstream_error",
+          });
+          return;
+        }
+        if (Array.isArray(payload.error) && payload.error.length > 0) {
+          if (isKrakenInvalidPairError(payload.error)) {
+            if (chunk.length === 1) {
+              const badMarket = chunk[0]!;
+              rejectionReasonBySymbol.set(badMarket.symbol, "missing");
+              incrementRejectionReason(tickerRejectionReasons, "missing-quote");
+              logWorkerEvent({
+                scope: "lib",
+                level: "warn",
+                event: "cex_kraken_invalid_pair",
+                message: "Kraken ticker pair rejected as unknown/invalid",
+                provider: "kraken",
+                metadata: { pair: badMarket.requestPair, symbol: badMarket.symbol, errors: payload.error },
+              });
+              return;
+            }
+            const mid = Math.floor(chunk.length / 2);
+            await fetchTickerChunk(chunk.slice(0, mid));
+            await fetchTickerChunk(chunk.slice(mid));
+            return;
+          }
+          transportFailures++;
+          lastFailureReason ??= payload.error.join("; ");
+          for (const market of chunk) rejectionReasonBySymbol.set(market.symbol, "upstream-error");
+          logWorkerEvent({ scope: "lib", level: "warn", event: "cex_kraken_api_error", message: "Kraken ticker API returned an error", provider: "kraken", metadata: { errors: payload.error } });
+          value.diagnostics.push({
+            source: "kraken",
+            stage: "primary",
+            endpoint: KRAKEN_TICKER_ENDPOINT,
+            status,
+            ok: false,
+            success: false,
+            candidateCount: chunk.length,
+            resolvedCount: 0,
+            rejectionReasonCounts: { "upstream-error": 1 },
+            errorClass: "api_error",
+          });
+          return;
+        }
+
+        const allowedTickerSymbols = new Set<string>(chunk.map((market) => market.symbol));
         applyTickerRows(
           Object.entries(payload.result ?? {}),
           prices,
@@ -615,21 +696,48 @@ export async function fetchKrakenPrices(
           ([, market]) => market.b?.[0],
           ([, market]) => market.a?.[0],
           ([, market]) => market.c?.[0],
-          { rejectionReasonCounts: tickerRejectionReasons, quoteBasisBySymbol },
+          {
+            rejectionReasonCounts: tickerRejectionReasons,
+            quoteBasisBySymbol,
+            onWideSpread: (symbol) => {
+              rejectionReasonBySymbol.set(symbol, "wide-spread");
+            },
+          },
         );
-
-        const rejectionCount = tickerRejectionReasons["wide-spread"] ?? 0;
-        if (rejectionCount > 0) {
-          value.diagnostics.push(
-            wideSpreadDiagnostic("kraken", KRAKEN_TICKER_ENDPOINT, rejectionCount, prices.size > 0, status),
-          );
+        for (const market of chunk) {
+          if (!prices.has(market.symbol) && !rejectionReasonBySymbol.has(market.symbol)) {
+            rejectionReasonBySymbol.set(market.symbol, "missing");
+          }
         }
+      } catch (err) {
+        if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
+        transportFailures++;
+        lastFailureReason ??= errorMessageFor(err);
+        for (const market of chunk) rejectionReasonBySymbol.set(market.symbol, "upstream-error");
+        logWorkerEvent({ scope: "lib", level: "warn", event: "cex_kraken_fetch_failed", message: "Kraken ticker fetch failed", provider: "kraken", error: err });
       }
-    } catch (err) {
-      if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
-      transportFailures++;
-      lastFailureReason ??= errorMessageFor(err);
-      logWorkerEvent({ scope: "lib", level: "warn", event: "cex_kraken_fetch_failed", message: "Kraken ticker fetch failed", provider: "kraken", error: err });
+    };
+
+    await fetchTickerChunk(tickerMarkets);
+
+    const wideSpreadCount = tickerRejectionReasons["wide-spread"] ?? 0;
+    const missingPairCount = tickerRejectionReasons["missing-quote"] ?? 0;
+    if (wideSpreadCount > 0 && missingPairCount === 0) {
+      value.diagnostics.push(
+        wideSpreadDiagnostic("kraken", KRAKEN_TICKER_ENDPOINT, wideSpreadCount, prices.size > 0, lastTickerStatus),
+      );
+    } else if (missingPairCount > 0) {
+      value.diagnostics.push({
+        source: "kraken",
+        stage: "primary",
+        endpoint: KRAKEN_TICKER_ENDPOINT,
+        status: lastTickerStatus,
+        ok: true,
+        success: prices.size > 0,
+        candidateCount: tickerMarkets.length,
+        resolvedCount: tickerMarkets.filter((market) => prices.has(market.symbol)).length,
+        rejectionReasonCounts: tickerRejectionReasons,
+      });
     }
   }
 
@@ -665,6 +773,7 @@ export async function fetchKrakenPrices(
           depthTransportErrors++;
           lastFailureReason ??= status != null ? `Kraken depth HTTP ${status}` : "Kraken depth HTTP error";
           depthErrorClass ??= status != null ? "http_error" : "upstream_error";
+          rejectionReasonBySymbol.set(market.symbol, "upstream-error");
           incrementRejectionReason(depthRejectionReasons, status != null ? "non-ok" : "upstream-error");
           continue;
         }
@@ -673,6 +782,7 @@ export async function fetchKrakenPrices(
           depthTransportErrors++;
           lastFailureReason ??= payload.error.join("; ");
           depthErrorClass ??= "api_error";
+          rejectionReasonBySymbol.set(market.symbol, "upstream-error");
           incrementRejectionReason(depthRejectionReasons, "upstream-error");
           logWorkerEvent({
             scope: "lib",
@@ -686,7 +796,15 @@ export async function fetchKrakenPrices(
         }
 
         const validated = validateKrakenDepthBook(payload.result, market.responseKeys);
+        if (validated.bidObservedAt != null && validated.askObservedAt != null) {
+          depthTimestampsBySymbol.set(market.symbol, {
+            bidObservedAt: validated.bidObservedAt,
+            askObservedAt: validated.askObservedAt,
+            observedAt: Math.min(validated.bidObservedAt, validated.askObservedAt),
+          });
+        }
         if (!validated.ok) {
+          rejectionReasonBySymbol.set(market.symbol, mapProviderRejectionToSymbolReason(validated.reason));
           incrementRejectionReason(depthRejectionReasons, validated.reason);
           continue;
         }
@@ -700,6 +818,7 @@ export async function fetchKrakenPrices(
         depthTransportErrors++;
         lastFailureReason ??= errorMessageFor(err);
         depthErrorClass ??= errorClassFor(err);
+        rejectionReasonBySymbol.set(market.symbol, "upstream-error");
         incrementRejectionReason(depthRejectionReasons, "upstream-error");
         logWorkerEvent({
           scope: "lib",
@@ -733,11 +852,49 @@ export async function fetchKrakenPrices(
   return prices.size > 0 ? { kind: "ok", value } : { kind: "no-data", value };
 }
 
+type BitstampRowValidation =
+  | { ok: true; price: number; observedAt: number }
+  | { ok: false; reason: PricingProviderRejectionReason };
+
+function validateBitstampRow(
+  ticker: Record<string, unknown>,
+  nowSec: number,
+): BitstampRowValidation {
+  // Enforce positive 24h volume + two-sided bid/ask; never fall back to `last` on dead books.
+  if (parseCexPrice(ticker.volume) == null) {
+    return { ok: false, reason: "missing-liquidity" };
+  }
+  const quote = midpointFromBidAsk(ticker.bid, ticker.ask);
+  if (!quote) {
+    return { ok: false, reason: "missing-quote" };
+  }
+  if (quote.wideSpread) {
+    return { ok: false, reason: "wide-spread" };
+  }
+  const observedAt = parseBitstampTimestamp(ticker.timestamp);
+  const freshness = validatePricingSourceFreshness({
+    source: "bitstamp",
+    observedAt,
+    observedAtMode: "upstream",
+    nowSec,
+    requireObservedAt: true,
+    maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC,
+  });
+  if (!freshness.accepted || freshness.observedAt == null) {
+    return {
+      ok: false,
+      reason: !freshness.accepted && freshness.reason === "stale_observed_at" ? "stale" : "invalid-shape",
+    };
+  }
+  return { ok: true, price: quote.midpoint, observedAt: freshness.observedAt };
+}
+
 export async function fetchBitstampPrices(signal?: AbortSignal): Promise<FetcherOutcome<CexTickerBatch>> {
   const prices = new Map<string, number>();
   const observedAtBySymbol = new Map<string, number>();
+  const rejectionReasonBySymbol = new Map<string, CexSymbolRejectionReason>();
   const rejectionReasonCounts: Partial<Record<PricingProviderRejectionReason, number>> = {};
-  const value: CexTickerBatch = { prices, observedAtBySymbol, diagnostics: [] };
+  const value: CexTickerBatch = { prices, observedAtBySymbol, rejectionReasonBySymbol, diagnostics: [] };
 
   try {
     const { payload: tickers, transportOk, status } = await fetchCexJson<unknown>("https://www.bitstamp.net/api/v2/ticker/", signal);
@@ -745,28 +902,49 @@ export async function fetchBitstampPrices(signal?: AbortSignal): Promise<Fetcher
       return { kind: "upstream-error", value, reason: "Bitstamp ticker HTTP error" };
     }
 
-    applyTickerRows(
-      tickers.filter(isRecord),
-      prices,
-      (ticker) => {
-        const pair = ticker.pair ?? ticker.market;
-        return typeof pair === "string" ? BITSTAMP_PAIR_TO_SYMBOL.get(pair) : undefined;
-      },
-      (ticker) => ticker.bid,
-      (ticker) => ticker.ask,
-      (ticker) => ticker.last,
-      {
-        observedAtBySymbol,
-        getObservedAt: (ticker) => parseBitstampTimestamp(ticker.timestamp),
-        rejectionReasonCounts,
-      },
-    );
+    const nowSec = Math.floor(Date.now() / 1000);
+    const rows = tickers.filter(isRecord);
+    const eurUsdRow = rows.find((ticker) => (ticker.pair ?? ticker.market) === "EUR/USD");
+    const eurUsdValidated = eurUsdRow ? validateBitstampRow(eurUsdRow, nowSec) : null;
+    const eurUsd = eurUsdValidated?.ok ? eurUsdValidated : null;
 
-    const rejectionCount = rejectionReasonCounts["wide-spread"] ?? 0;
-    if (rejectionCount > 0) {
-      value.diagnostics.push(
-        wideSpreadDiagnostic("bitstamp", BITSTAMP_TICKER_ENDPOINT, rejectionCount, prices.size > 0, status),
-      );
+    for (const ticker of rows) {
+      const pair = ticker.pair ?? ticker.market;
+      const market = typeof pair === "string" ? BITSTAMP_PAIR_TO_MARKET.get(pair) : undefined;
+      if (!market) continue;
+
+      const validated = validateBitstampRow(ticker, nowSec);
+      if (!validated.ok) {
+        incrementRejectionReason(rejectionReasonCounts, validated.reason);
+        rejectionReasonBySymbol.set(market.symbol, mapProviderRejectionToSymbolReason(validated.reason));
+        continue;
+      }
+
+      if (market.quoteAsset === "EUR") {
+        if (!eurUsd) {
+          incrementRejectionReason(rejectionReasonCounts, "missing-quote");
+          rejectionReasonBySymbol.set(market.symbol, "missing");
+          continue;
+        }
+        prices.set(market.symbol, validated.price * eurUsd.price);
+        observedAtBySymbol.set(market.symbol, Math.min(validated.observedAt, eurUsd.observedAt));
+        continue;
+      }
+
+      prices.set(market.symbol, validated.price);
+      observedAtBySymbol.set(market.symbol, validated.observedAt);
+    }
+
+    if (Object.keys(rejectionReasonCounts).length > 0) {
+      value.diagnostics.push({
+        source: "bitstamp",
+        stage: "primary",
+        endpoint: BITSTAMP_TICKER_ENDPOINT,
+        status,
+        ok: true,
+        success: prices.size > 0,
+        rejectionReasonCounts,
+      });
     }
   } catch (err) {
     if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
@@ -775,6 +953,15 @@ export async function fetchBitstampPrices(signal?: AbortSignal): Promise<Fetcher
   }
 
   return prices.size > 0 ? { kind: "ok", value } : { kind: "no-data", value };
+}
+
+interface CoinbaseV3BookPayload {
+  pricebook?: {
+    product_id?: string;
+    bids?: Array<{ price?: string; size?: string }>;
+    asks?: Array<{ price?: string; size?: string }>;
+    time?: string;
+  };
 }
 
 export async function fetchCoinbasePrices(
@@ -789,6 +976,14 @@ export async function fetchCoinbasePrices(
     prices, observedAtBySymbol, diagnostics: [], quoteAssetBySymbol: new Map(), clockBySymbol: new Map(),
   };
   const requestedProducts = COINBASE_PRODUCTS.filter((product) => symbols.includes(product.symbol));
+  // Rotate product fetch order across 15-minute runs so tail FX products aren't chronically starved by 429s.
+  const rotationOffset = requestedProducts.length > 1
+    ? Math.floor(Date.now() / 1000 / COINBASE_ROTATION_BUCKET_SEC) % requestedProducts.length
+    : 0;
+  const orderedProducts = rotationOffset > 0
+    ? [...requestedProducts.slice(rotationOffset), ...requestedProducts.slice(0, rotationOffset)]
+    : requestedProducts;
+
   let transportFailures = 0;
   let transportAttempts = 0;
   const pacer = createCexRequestPacer(
@@ -799,7 +994,7 @@ export async function fetchCoinbasePrices(
   );
 
   await mapWithConcurrency(
-    requestedProducts,
+    orderedProducts,
     COINBASE_PRODUCT_FETCH_CONCURRENCY,
     async (product) => {
       transportAttempts++;
@@ -826,7 +1021,7 @@ export async function fetchCoinbasePrices(
         if (!bookResult.transportOk && bookResult.status === 429) {
           // Shared Cloudflare egress IPs can see multi-second external bursts on
           // Coinbase's per-IP public bucket. Retry `/book?level=1` once after the
-          // Retry-After / cooldown window instead of immediately falling back to `/ticker`.
+          // Retry-After / cooldown window instead of immediately falling back.
           await pacer.wait();
           bookResult = await fetchCexJson<CoinbaseBookPayload>(bookUrl, signal, {
             onResponse: pacer.onResponse,
@@ -855,6 +1050,59 @@ export async function fetchCoinbasePrices(
           storeQuote(bookQuote.midpoint, bookTime!, "book");
           return;
         }
+
+        // On repeated Exchange 429s, fall back to the separate unauthenticated
+        // Coinbase v3 brokerage product_book host instead of dropping the product.
+        if (!bookTransportOk && bookStatus === 429) {
+          const v3Url = `${COINBASE_V3_BOOK_BASE_URL}?product_id=${encodeURIComponent(product.productId)}&limit=1`;
+          const v3Result = await fetchCexJson<CoinbaseV3BookPayload>(v3Url, signal, { retries: 0 });
+          const v3Book = v3Result.payload?.pricebook;
+          const v3Quote = midpointFromBidAsk(v3Book?.bids?.[0]?.price, v3Book?.asks?.[0]?.price);
+          const v3Time = parseCoinbaseTime(v3Book?.time);
+          const v3Freshness = v3Time != null
+            ? validatePricingSourceFreshness({
+              source: "coinbase", observedAt: v3Time, maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC,
+            })
+            : null;
+          if (v3Result.transportOk && v3Quote && v3Freshness?.accepted) {
+            if (v3Quote.wideSpread) {
+              wideBooks++;
+              return;
+            }
+            storeQuote(v3Quote.midpoint, v3Time!, "book");
+            return;
+          }
+          value.diagnostics.push({
+            source: "coinbase",
+            stage: "primary",
+            endpoint: endpointLabel(`${productUrl}/book`),
+            status: bookStatus,
+            ok: false,
+            success: false,
+            candidateCount: 1,
+            resolvedCount: 0,
+            rejectionReasonCounts: { "non-ok": 1 },
+            errorClass: "http_error",
+            ...(bookRetryAfterSec != null ? { retryAfterSec: bookRetryAfterSec } : {}),
+          });
+          if (!v3Result.transportOk) {
+            value.diagnostics.push({
+              source: "coinbase",
+              stage: "primary",
+              endpoint: COINBASE_V3_BOOK_ENDPOINT,
+              status: v3Result.status,
+              ok: false,
+              success: false,
+              candidateCount: 1,
+              resolvedCount: 0,
+              rejectionReasonCounts: { [v3Result.status != null ? "non-ok" : "upstream-error"]: 1 },
+              errorClass: "v3_fallback_http_error",
+            });
+          }
+          transportFailures++;
+          return;
+        }
+
         const bookRejectReason: PricingProviderRejectionReason = !bookTransportOk
           ? (bookStatus != null ? "non-ok" : "upstream-error")
           : book?.auction_mode
@@ -888,14 +1136,6 @@ export async function fetchCoinbasePrices(
           errorClass: bookErrorClass,
           ...(bookRetryAfterSec != null ? { retryAfterSec: bookRetryAfterSec } : {}),
         });
-
-        if (!bookTransportOk && bookStatus === 429) {
-          // `/ticker` shares Coinbase's per-IP public REST bucket with `/book`;
-          // skipping it after repeated 429s avoids extra burst pressure and leaves
-          // the post-429 pacer cooldown armed for the next product.
-          transportFailures++;
-          return;
-        }
 
         await pacer.wait();
         const {

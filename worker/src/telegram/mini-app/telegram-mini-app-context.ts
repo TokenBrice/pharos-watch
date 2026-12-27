@@ -126,7 +126,7 @@ async function loadScopedOpenDepegs(
         )
         .bind(...stablecoinIds)
         .all<ContextDepegRow>(),
-      prepareActiveIncidentProjections(db, stablecoinIds.length === 1 ? stablecoinIds[0]! : null).all(),
+      prepareActiveIncidentProjections(db, stablecoinIds).all(),
     ]);
     const decoded = decodeActiveIncidentProjections(projectionRaw);
     if (!decoded.available) {

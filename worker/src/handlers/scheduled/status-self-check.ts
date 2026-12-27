@@ -60,8 +60,8 @@ export function buildStatusSelfCheckSlotGroups(runtime: ScheduledRuntimeContext)
 }
 
 export async function runStatusSelfCheckSlot(runtime: ScheduledRuntimeContext) {
-  const summary = await runScheduledSlotGroups(runtime, "isolated status self-check slot", buildStatusSelfCheckSlotGroups(runtime));
-  // Collect after the monitors and before the :15 primary, without delaying publication.
+  // Run price corroboration / DEX refresh BEFORE status self-check monitors so a
+  // status-self-check OOM cannot drop the 6-minute handoff to the :15 publication.
   {
     const startedMs = Date.now();
     try {
@@ -92,24 +92,18 @@ export async function runStatusSelfCheckSlot(runtime: ScheduledRuntimeContext) {
                 cmcApiKey: runtime.env.CMC_API_KEY, jupiterApiKey: runtime.env.JUPITER_API_KEY,
                 coingeckoApiKey: runtime.coingeckoApiKey, chainRpcs: runtime.chainRpcs,
                 addressProvider,
+                ...(dex?.sharedRefreshReceipts ? { sharedDexRefresh: dex.sharedRefreshReceipts } : {}),
               })) : null;
           return { dex, corroboration, phaseErrors };
         },
       );
-      const summary = collected.corroboration ? summarizePriceCorroboration(collected.corroboration) : null;
+      const corroborationSummary = collected.corroboration ? summarizePriceCorroboration(collected.corroboration) : null;
       const dex = collected.dex;
+      const dexTelemetry = dex ? (() => {
+        const { sharedRefreshReceipts: _sharedRefreshReceipts, ...serializable } = dex;
+        return serializable;
+      })() : null;
       const phaseFailed = Object.keys(collected.phaseErrors).length > 0;
-      // Cohort composition (assets with no reviewed DEX target or no DEX market)
-      // is not a lane failure: unsupportedAssets and missingQuotes stay telemetry
-      // metadata only. Transport failures, timeouts, budget-exhaustion deferrals,
-      // phase errors, hourly pass/provider failures, and a slot where no
-      // previously resolvable exact route produced a quote still degrade.
-      // A slot refused only by DexScreener's shared-egress throttle is recorded
-      // as a circuit failure instead: three consecutive throttled slots open the
-      // refresh circuit, and the resulting `circuit-open` class degrades.
-      // The address coverage lane degrades on its own terms: its circuit state,
-      // a spent deadline, or a failed request all mean the rows only this lane
-      // can price lose their quote before the next publication.
       const throttledOnly = !!dex && !dex.timedOut && dex.errorClasses.length > 0
         && dex.errorClasses.every((errorClass) => errorClass === "rate-limited");
       const addressRefreshRefused = !!dex?.addressRefresh?.enabled
@@ -121,14 +115,14 @@ export async function runStatusSelfCheckSlot(runtime: ScheduledRuntimeContext) {
           || (dex.hintedAttempted > 0 && dex.hintedResolved === 0))
         || addressRefreshRefused
         || shortLivedRefreshRefused
-        || !!summary && (summary.failedPasses.length > 0 || summary.providerDiagnostics.some((row) => !row.success));
+        || !!corroborationSummary && (corroborationSummary.failedPasses.length > 0 || corroborationSummary.providerDiagnostics.some((row) => !row.success));
       await recordBudgetSurfaceTelemetry(runtime.db, {
         surface: "price-corroboration", durationMs: Date.now() - startedMs,
         dueCount: collected.corroboration?.cohortSize ?? dex?.cohortSize ?? 0, processedCount: collected.corroboration?.cacheEntriesWritten ?? dex?.resolved ?? 0,
         outcome: phaseFailed ? "error" : degraded ? "degraded" : "ok",
         ...(phaseFailed ? { error: Object.values(collected.phaseErrors)[0] } : {}),
         producer: getRuntimeProducerIdentity(runtime, "price-corroboration"),
-        metadata: { slotStartedAt: runtime.slotStartedAt, workerVersion: runtime.workerVersion ?? null, dexRefresh: dex, addressRefresh: dex?.addressRefresh ?? null, phaseErrors: collected.phaseErrors, ...(phaseFailed ? { errorClass: Object.values(collected.phaseErrors)[0] } : {}) },
+        metadata: { slotStartedAt: runtime.slotStartedAt, workerVersion: runtime.workerVersion ?? null, dexRefresh: dexTelemetry, addressRefresh: dex?.addressRefresh ?? null, phaseErrors: collected.phaseErrors, ...(phaseFailed ? { errorClass: Object.values(collected.phaseErrors)[0] } : {}) },
       });
       await logCronEvent(runtime.db, {
         job: "sync-stablecoins",
@@ -137,8 +131,8 @@ export async function runStatusSelfCheckSlot(runtime: ScheduledRuntimeContext) {
         message: `Price observation collection refreshed ${dex?.resolved ?? 0}/${dex?.cohortSize ?? 0} DEX rows`
           + `${dex?.addressRefresh.enabled ? ` and ${dex.addressRefresh.resolved}/${dex.addressRefresh.cohortSize} exact-address rows` : ""}`
           + `${dex ? `, ${dex.contractRefresh.resolved} contract rows and ${dex.jupiterRefresh.resolved} Jupiter rows` : ""}`
-          + `${summary ? " and completed hourly corroboration" : ""}`,
-        metadata: { slotStartedAt: runtime.slotStartedAt, workerVersion: runtime.workerVersion ?? null, ...(summary ?? {}), dexRefresh: dex, addressRefresh: dex?.addressRefresh ?? null, phaseErrors: collected.phaseErrors, ...(phaseFailed ? { errorClass: Object.values(collected.phaseErrors)[0] } : {}) },
+          + `${corroborationSummary ? " and completed hourly corroboration" : ""}`,
+        metadata: { slotStartedAt: runtime.slotStartedAt, workerVersion: runtime.workerVersion ?? null, ...(corroborationSummary ?? {}), dexRefresh: dexTelemetry, addressRefresh: dex?.addressRefresh ?? null, phaseErrors: collected.phaseErrors, ...(phaseFailed ? { errorClass: Object.values(collected.phaseErrors)[0] } : {}) },
       });
     } catch (error) {
       rethrowIfAborted(error, runtime.slotSignal);
@@ -158,5 +152,5 @@ export async function runStatusSelfCheckSlot(runtime: ScheduledRuntimeContext) {
       });
     }
   }
-  return summary;
+  return runScheduledSlotGroups(runtime, "isolated status self-check slot", buildStatusSelfCheckSlotGroups(runtime));
 }

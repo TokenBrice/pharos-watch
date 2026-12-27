@@ -8,7 +8,6 @@ import { batchExecute, keyPrefixRange } from "./d1-primitives";
 import type { NativePegQuote } from "./native-peg-quotes";
 
 export const NATIVE_EVENT_QUOTE_CACHE_PREFIX = "depeg-native-quote:";
-const INDICATIVE_NATIVE_QUOTE_PREFIX = "depeg-native-indicative:v1:";
 
 export function decodeNativeEventQuote(value: string | null): PersistedNativePegQuote | null {
   if (value == null) return null;
@@ -20,7 +19,11 @@ export function decodeNativeEventQuote(value: string | null): PersistedNativePeg
   }
 }
 
-/** Retain the producer's upstream clock, and prevent older runs replacing newer quotes. */
+/**
+ * Retain only traded-pair native quotes under their upstream clock, and
+ * prevent older runs replacing newer quotes. Indicative conversion quotes are
+ * never written to the unread indicative cache.
+ */
 export async function persistActiveNativeEventQuotes(
   db: D1Database,
   quotes: ReadonlyMap<string, NativePegQuote>,
@@ -46,22 +49,19 @@ export async function persistActiveNativeEventQuotes(
     });
     if (!parsed.success || parsed.data.observedAt > now ||
         now - parsed.data.observedAt > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC) continue;
-    // A rolled-back Worker reads the unversioned key as a direct market trade.
     const derivation = parsed.data.derivation;
     const traded = derivation?.kind === "traded-pair" && derivation.lineage.venue && derivation.lineage.pair;
-    const prefix = traded ? NATIVE_EVENT_QUOTE_CACHE_PREFIX : INDICATIVE_NATIVE_QUOTE_PREFIX;
+    if (!traded) continue;
     statements.push(prepareCacheUpsert(db, {
-      key: `${prefix}${event.id}`,
+      key: `${NATIVE_EVENT_QUOTE_CACHE_PREFIX}${event.id}`,
       value: JSON.stringify(parsed.data),
       updatedAt: parsed.data.observedAt,
     }, "if-newer"));
   }
   // Event-specific quotes are live inputs, not a historical archive.
-  for (const prefix of [NATIVE_EVENT_QUOTE_CACHE_PREFIX, INDICATIVE_NATIVE_QUOTE_PREFIX]) {
-    statements.push(db.prepare(
-      `DELETE FROM cache WHERE key >= ? AND key < ?
-       AND key NOT IN (SELECT ? || id FROM depeg_events WHERE ended_at IS NULL)`,
-    ).bind(...keyPrefixRange(prefix), prefix));
-  }
+  statements.push(db.prepare(
+    `DELETE FROM cache WHERE key >= ? AND key < ?
+     AND key NOT IN (SELECT ? || id FROM depeg_events WHERE ended_at IS NULL)`,
+  ).bind(...keyPrefixRange(NATIVE_EVENT_QUOTE_CACHE_PREFIX), NATIVE_EVENT_QUOTE_CACHE_PREFIX));
   await batchExecute(db, statements, { signal });
 }

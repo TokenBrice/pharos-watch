@@ -15,11 +15,16 @@ import { CIRCUIT_OPEN_THRESHOLD, CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/
 import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { CIRCUIT_SOURCE } from "./constants";
 import { WORKER_ACTIVE_LIVE_RESERVE_CIRCUIT_SOURCES } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { z } from "zod";
 import { CircuitRecordSchema, type CircuitRecord as SharedCircuitRecord } from "@shared/types/status";
 import { parseJsonObjectWithSchema } from "./json-parse";
 import { logWorkerEvent } from "./structured-log";
 
-export type CircuitRecord = SharedCircuitRecord;
+const PersistedCircuitRecordSchema = CircuitRecordSchema.extend({
+  firstOpenedAt: z.number().nullable().optional(),
+});
+
+export type CircuitRecord = SharedCircuitRecord & { firstOpenedAt?: number | null };
 export type CircuitState = CircuitRecord["state"];
 export type CircuitOutcomeDecision = "success" | "failure" | "neutral";
 export interface CircuitOutcomeRecord {
@@ -90,7 +95,7 @@ function circuitRecordPolicy(source: string): CachePolicy<CircuitRecord> {
       try {
         const parsed: unknown = JSON.parse(value);
         // Validate with the public contract while retaining forward-compatible cache fields.
-        return CircuitRecordSchema.safeParse(parsed).success ? parsed as CircuitRecord : null;
+        return PersistedCircuitRecordSchema.safeParse(parsed).success ? parsed as CircuitRecord : null;
       } catch {
         return null;
       }
@@ -189,6 +194,7 @@ async function repairInvalidCircuitRecord(
     lastFailureAt: null,
     lastSuccessAt: null,
     openedAt: now,
+    firstOpenedAt: now,
   };
   logWorkerEvent({
     scope: "lib", level: "warn", event: "circuit_record_invalid",
@@ -278,12 +284,14 @@ export async function shouldAttemptFetch(
     if (record.openedAt === null) {
       // Restore the cooldown clock without admitting an immediate probe.
       record.openedAt = now;
+      record.firstOpenedAt ??= now;
       await setCircuitRecord(db, source, record);
       return false;
     }
     if (now - record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
       // Transition to half-open — allow one probe request and stamp probe admission time
       // so unresolved-probe expiry measures time since admission, not an ancient lastFailureAt.
+      record.firstOpenedAt ??= record.openedAt;
       record.state = "half-open";
       record.openedAt = now;
       await setCircuitRecord(db, source, record);
@@ -297,6 +305,7 @@ export async function shouldAttemptFetch(
   if (now - probeReferenceAt >= CIRCUIT_PROBE_INTERVAL_SEC * 2) {
     // The admitted probe never recorded an outcome (aborted caller): restore
     // protection instead of admitting every request from here on.
+    record.firstOpenedAt ??= record.openedAt ?? now;
     record.state = "open";
     record.openedAt = now;
     await setCircuitRecord(db, source, record);
@@ -336,6 +345,7 @@ export async function recordOutcome(
     record.consecutiveFailures = 0;
     record.lastSuccessAt = now;
     record.openedAt = null;
+    delete record.firstOpenedAt;
     await setCircuitRecord(db, source, record);
     if (wasOpen) {
       logWorkerEvent({ scope: "lib", level: "info", event: "circuit_recovered", message: "Circuit closed after recovery", provider: source, metadata: { state: "closed" } });
@@ -347,13 +357,17 @@ export async function recordOutcome(
   record.lastFailureAt = now;
 
   if (record.state === "half-open") {
+    record.firstOpenedAt ??= record.openedAt ?? now;
     record.state = "open";
     record.openedAt = now;
     logWorkerEvent({ scope: "lib", level: "info", event: "circuit_probe_failed", message: "Circuit reopened after a failed probe", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
   } else if (record.consecutiveFailures >= CIRCUIT_OPEN_THRESHOLD && record.state === "closed") {
     record.state = "open";
     record.openedAt = now;
+    record.firstOpenedAt = now;
     logWorkerEvent({ scope: "lib", level: "info", event: "circuit_opened", message: "Circuit opened after consecutive failures", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
+  } else if (record.state === "open") {
+    record.firstOpenedAt ??= record.openedAt ?? now;
   }
 
   await setCircuitRecord(db, source, record);
@@ -384,6 +398,7 @@ export async function settleHalfOpenNeutral(
   if (invalid || record.state !== "half-open") return null;
   const before = { ...record };
   const now = Math.floor(Date.now() / 1000);
+  record.firstOpenedAt ??= record.openedAt ?? now;
   record.state = "open";
   record.openedAt = now;
   await setCircuitRecord(db, source, record);
@@ -464,7 +479,7 @@ export async function getCircuitStates(db: D1Database): Promise<Record<string, C
   const states: Record<string, CircuitRecord> = {};
   for (const row of result.results ?? []) {
     const source = row.key.replace("circuit:", "");
-    const decoded = parseJsonObjectWithSchema(row.value, CircuitRecordSchema);
+    const decoded = parseJsonObjectWithSchema(row.value, PersistedCircuitRecordSchema);
     if (decoded) states[source] = decoded;
     else if (getActiveCircuitSources().has(source)) throw new InvalidCircuitRecordError(`Invalid circuit record for ${source}`);
   }

@@ -46,6 +46,8 @@ export interface ConsensusResult {
   confidence: PriceConfidence;
   agreeSources: string[];
   disagreeSources: string[];
+  /** Sources that agreed numerically within threshold but failed input-lineage disjointness. */
+  lineageConflictSources?: string[];
   allPrices: Record<string, number>;
   upstreamKeysBySource?: UpstreamKeysBySource;
   diagnosticPrices?: Record<string, number>;
@@ -82,9 +84,10 @@ function collapseRepeatedSourceQuotes(sources: readonly SourcePrice[]): SourcePr
 
   return [...bySource.values()].map((entries) => {
     if (entries.length === 1) return entries[0]!;
-    const observedAtValues = entries
-      .map((entry) => entry.observedAt)
-      .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+    const rawObservedAtValues = entries.map((entry) => entry.observedAt);
+    const allDated = rawObservedAtValues.every(
+      (value): value is number => typeof value === "number" && Number.isFinite(value),
+    );
     const observedAtModes = new Set(entries.map((entry) => entry.observedAtMode ?? null));
     const representative = entries.reduce((best, candidate) => (candidate.weight > best.weight ? candidate : best));
     return {
@@ -94,8 +97,8 @@ function collapseRepeatedSourceQuotes(sources: readonly SourcePrice[]): SourcePr
         : undefined,
       price: median(entries.map((entry) => entry.price)) ?? representative.price,
       weight: Math.max(...entries.map((entry) => entry.weight)),
-      observedAt: observedAtValues.length > 0 ? Math.min(...observedAtValues) : null,
-      observedAtMode: observedAtModes.size === 1 ? (entries[0]?.observedAtMode ?? null) : "unknown",
+      observedAt: allDated ? Math.min(...rawObservedAtValues) : null,
+      observedAtMode: allDated && observedAtModes.size === 1 ? (entries[0]?.observedAtMode ?? null) : "unknown",
       metadata: {
         ...representative.metadata,
         collapsedQuoteCount: entries.length,
@@ -104,12 +107,22 @@ function collapseRepeatedSourceQuotes(sources: readonly SourcePrice[]): SourcePr
   });
 }
 
+function getFamilySourcePreference(source: string): number {
+  if (source === "curve-onchain") return 0;
+  if (source === "curve-oracle") return 1;
+  return 2;
+}
+
 function pickIndependentFamilyRepresentative(sources: readonly SourcePrice[], pegRef: number | null): SourcePrice {
   return sources.reduce((best, candidate) => {
     const candidateTrust = getSourceTrustPriority(candidate.source);
     const bestTrust = getSourceTrustPriority(best.source);
     if (candidateTrust !== bestTrust) return candidateTrust < bestTrust ? candidate : best;
     if (candidate.weight !== best.weight) return candidate.weight > best.weight ? candidate : best;
+    // Prefer live spot curve-onchain over lagging EMA curve-oracle before pegRef distance.
+    const candidatePref = getFamilySourcePreference(candidate.source);
+    const bestPref = getFamilySourcePreference(best.source);
+    if (candidatePref !== bestPref) return candidatePref < bestPref ? candidate : best;
     if (pegRef != null && pegRef > 0) {
       const candidateDistance = Math.abs(candidate.price - pegRef);
       const bestDistance = Math.abs(best.price - pegRef);
@@ -122,7 +135,7 @@ function pickIndependentFamilyRepresentative(sources: readonly SourcePrice[], pe
 function collapsePriceSourcesByIndependentFamily(
   sources: readonly SourcePrice[],
   pegRef: number | null,
-): SourcePrice[] {
+): { sources: SourcePrice[]; dropped: SourcePrice[] } {
   const byFamily = new Map<string, SourcePrice[]>();
   for (const source of collapseRepeatedSourceQuotes(sources)) {
     const family = independentSourceFamily(source);
@@ -131,9 +144,20 @@ function collapsePriceSourcesByIndependentFamily(
     byFamily.set(family, entries);
   }
 
-  return [...byFamily.values()].map((entries) =>
-    entries.length === 1 ? entries[0]! : pickIndependentFamilyRepresentative(entries, pegRef),
-  );
+  const kept: SourcePrice[] = [];
+  const dropped: SourcePrice[] = [];
+  for (const entries of byFamily.values()) {
+    if (entries.length === 1) {
+      kept.push(entries[0]!);
+      continue;
+    }
+    const representative = pickIndependentFamilyRepresentative(entries, pegRef);
+    kept.push(representative);
+    for (const entry of entries) {
+      if (entry !== representative) dropped.push(entry);
+    }
+  }
+  return { sources: kept, dropped };
 }
 
 /**
@@ -164,7 +188,7 @@ export function computePriceConsensus(
   thresholdBps: number,
   options?: ConsensusOptions,
 ): ConsensusResult | null {
-  const independentSources = collapsePriceSourcesByIndependentFamily(
+  const { sources: independentSources, dropped: droppedFamilySiblings } = collapsePriceSourcesByIndependentFamily(
     sources.filter((source) => source.nonVotingReason == null), pegRef,
   );
   // A sole undated trade can supply a display mark with its own unknown clock.
@@ -187,8 +211,9 @@ export function computePriceConsensus(
   const observedAtBySource = buildObservedAtRecord(independentSources);
   const observedAtModeBySource = buildObservedAtModeRecord(independentSources);
   const diagnosticSources = sources.filter((source) => source.nonVotingReason != null && source !== undatedDisplay);
-  const diagnosticPrices = diagnosticSources.length > 0
-    ? { diagnosticPrices: Object.fromEntries(diagnosticSources.map(({ source, price }) => [source, price])) }
+  const allDiagnosticSources = [...diagnosticSources, ...droppedFamilySiblings];
+  const diagnosticPrices = allDiagnosticSources.length > 0
+    ? { diagnosticPrices: Object.fromEntries(allDiagnosticSources.map(({ source, price }) => [source, price])) }
     : {};
   const clusterThresholdBps = (options?.mode ?? (pegRef == null || pegRef <= 0 ? "nav" : "fixed")) === "nav"
     ? 500 : thresholdBps;
@@ -222,13 +247,25 @@ export function computePriceConsensus(
   const bestCluster = pickBestCluster(clusters, pegRef);
 
   const clusterSet = new Set(bestCluster.map((s) => s.source));
-  const disagreeSources = independentSources.filter((s) => !clusterSet.has(s.source)).map((s) => s.source);
 
   if (bestCluster.length >= 2) {
     const clusterRef = pegRef != null && pegRef > 0 ? pegRef : medianPrice(bestCluster);
     const clusterPrice = medianPrice(bestCluster);
     const chosen = pickBestClusterSource(bestCluster, clusterRef);
     const agreeSources = bestCluster.map((s) => s.source);
+    const disagreeSources: string[] = [];
+    const lineageConflictSources: string[] = [];
+    for (const s of independentSources) {
+      if (clusterSet.has(s.source)) continue;
+      if (
+        pricesAgreeWithinBps(clusterPrice, s.price, clusterThresholdBps) &&
+        bestCluster.some((member) => !haveDisjointPriceInputs(member, s))
+      ) {
+        lineageConflictSources.push(s.source);
+      } else {
+        disagreeSources.push(s.source);
+      }
+    }
     return {
       price: clusterPrice,
       source: buildSourceLabel(bestCluster),
@@ -237,6 +274,7 @@ export function computePriceConsensus(
       confidence: "high",
       agreeSources,
       disagreeSources: [...disagreeSources, ...diagnosticDisagreements(clusterPrice)],
+      ...(lineageConflictSources.length > 0 ? { lineageConflictSources } : {}),
       ...priceInputs,
       ...diagnosticPrices,
       observedAt: pickConservativeObservedAt(agreeSources, observedAtBySource),
@@ -248,6 +286,19 @@ export function computePriceConsensus(
 
   const fallbackRef = pegRef != null && pegRef > 0 ? pegRef : medianPrice(independentSources);
   const chosen = pickLowConfidenceSource(independentSources, fallbackRef);
+  const disagreeSources: string[] = [];
+  const lineageConflictSources: string[] = [];
+  for (const source of independentSources) {
+    if (source === chosen) continue;
+    if (
+      pricesAgreeWithinBps(chosen.price, source.price, clusterThresholdBps) &&
+      !haveDisjointPriceInputs(chosen, source)
+    ) {
+      lineageConflictSources.push(source.source);
+    } else {
+      disagreeSources.push(source.source);
+    }
+  }
   return {
     price: chosen.price,
     source: chosen.source,
@@ -256,9 +307,10 @@ export function computePriceConsensus(
     confidence: "low",
     agreeSources: [chosen.source],
     disagreeSources: [
-      ...independentSources.filter((source) => source !== chosen).map((source) => source.source),
+      ...disagreeSources,
       ...diagnosticDisagreements(chosen.price),
     ],
+    ...(lineageConflictSources.length > 0 ? { lineageConflictSources } : {}),
     ...priceInputs,
     ...diagnosticPrices,
     observedAt: observedAtBySource[chosen.source] ?? null,
@@ -372,14 +424,14 @@ function clusterSpreadBps(cluster: SourcePrice[]): number {
 /**
  * Ranks a cluster by its strongest trust tier. Higher rank wins the tiebreak.
  * - 2: any member is hard_market, hard_oracle, or hard_protocol
- * - 0: all members are soft_aggregator or soft_dex
- * - 1: mixed (e.g. fallback_search only, or soft + fallback_search)
+ * - 1: all members are soft_aggregator or soft_dex
+ * - 0: fallback_search or mixed soft + fallback_search
  */
 function clusterTierRank(cluster: SourcePrice[]): number {
   const tiers = cluster.map((m) => getPricingSourceRegistryEntry(m.source)?.trustTier ?? "soft_aggregator");
   const anyHard = tiers.some(isHardPricingTrustTier);
   const allSoft = tiers.every((t) => t === "soft_aggregator" || t === "soft_dex");
-  return anyHard ? 2 : allSoft ? 0 : 1;
+  return anyHard ? 2 : allSoft ? 1 : 0;
 }
 
 /**

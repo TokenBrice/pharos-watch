@@ -555,10 +555,22 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     if (!Number.isFinite(price) || price <= 0) return "invalid-price";
     if (Math.abs(price / entry.spot - 1) * 10_000 > PRICE_REFRESH_POLICY.maxTradeSpotDivergenceBps) return "incoherent-trade-price";
     if (!isPlausibleDexObservationPrice(entry.contributor.stablecoinId, price, input.references)) return "implausible-price";
-    // The trade replaces the retained quote, so the old quote's lineage cannot travel with it (R6).
-    delete pool.priceCounterparty;
+    // Preserve cg_onchain provenance instead of clearing lineage to "lineage-absent",
+    // so cg_onchain-refreshed pools cannot falsely self-corroborate alongside CoinGecko.
     delete pool.curveNavSpotQuote;
-    Object.assign(pool, { price, priceObservedAt: latest.blockTimestampSec, priceSource: "cg_onchain", priceEvidenceTvlUsd: entry.support });
+    Object.assign(pool, {
+      price,
+      priceObservedAt: latest.blockTimestampSec,
+      priceSource: "cg_onchain",
+      priceEvidenceTvlUsd: entry.support,
+      priceCounterparty: {
+        stablecoinId: entry.contributor.stablecoinId,
+        priceUsd: price,
+        observedAtSec: latest.blockTimestampSec,
+        source: "cg_onchain",
+        upstreamKeys: [],
+      },
+    });
     summary.refreshed++;
     return null;
   }

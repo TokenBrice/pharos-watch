@@ -104,41 +104,42 @@ describe("buildPrimarySourceCandidates", () => {
   const future = BASE_TS + 1_000;
   it.each([
     [
-      "withholds the aggregate when the only protocol lacks hard corroboration",
+      "admits the aggregate when the only protocol lacks hard corroboration",
       { cgPrice: 1, cgObservedAt: BASE_TS, protocolSources: [balancer], dexAggregateQuote: aggregate(1, 3, 500_000) },
-      30, ["coingecko"], true, [{ ...excluded("lacked_corroboration"), stablecoinId: DUSD.id }],
+      30, ["coingecko", "dex-promoted"], false, [{ ...excluded("lacked_corroboration"), stablecoinId: DUSD.id }],
+      { activeDexLanes: 0, freshestDexLaneAgeSec: 30, aggregateLaneOnly: true },
     ],
     [
       "rejects a lone DEX protocol", { protocolSources: [balancer] },
-      30, [], true, [excluded("lacked_corroboration")],
+      30, [], false, [excluded("lacked_corroboration")], null,
     ],
     [
       "reports unmapped and below-threshold protocols",
       { protocolSources: [protocol("unknown-protocol"), protocol("balancer", 1, 49_999)] },
       30, [], false, [excluded("missing_registry_mapping", "unknown-protocol-dex"),
-        { ...excluded("below_tvl_threshold"), thresholdTvlUsd: 50_000 }],
+        { ...excluded("below_tvl_threshold"), thresholdTvlUsd: 50_000 }], null,
     ],
     [
       "reports invalid prices on fresh mapped protocols", { protocolSources: [protocol("balancer", Number.NaN)] },
-      30, [], false, [{ ...excluded("invalid_price"), price: null }],
+      30, [], false, [{ ...excluded("invalid_price"), price: null }], null,
     ],
     [
       "rejects stale DEX lanes beside a live exchange",
       { binancePrice: 1, binanceObservedAt: BASE_TS, protocolSources: [{ ...balancer, updatedAt: BASE_TS - 4_600 }] },
-      0, ["binance"], false, [excluded("stale_source_age")],
+      0, ["binance"], false, [excluded("stale_source_age")], null,
     ],
     [
       "rejects future CEX, aggregator and DEX clocks",
       { ...cg, cgObservedAt: future, coinbasePrice: 1, coinbaseObservedAt: future, protocolSources: [{ ...balancer, updatedAt: future }] },
-      0, [], false, [excluded("future_source_timestamp")],
+      0, [], false, [excluded("future_source_timestamp")], null,
     ],
-  ])("%s", (_label, patch, elapsed, expectedSources, promoted, telemetry) => {
+  ])("%s", (_label, patch, elapsed, expectedSources, promoted, telemetry, expectedProfile) => {
     const res = collect(patch, { nowSec: BASE_TS + elapsed });
     expect(res.hasPromotedDexProtocolSource).toBe(promoted);
     expect(res.sources.some((s) => s.source.endsWith("-dex"))).toBe(false);
     expectSources(res.sources, expectedSources);
     expect(res.dexCandidateTelemetry).toMatchObject(telemetry);
-    expect(res.priceSourceConfidenceProfile).toBeNull();
+    expect(res.priceSourceConfidenceProfile).toEqual(expectedProfile);
   });
 
   it.each([
@@ -247,7 +248,7 @@ describe("buildPrimarySourceCandidates", () => {
       const { sources, hasPromotedDexProtocolSource, coLegHeldDexSources, dexCandidateTelemetry, priceSourceConfidenceProfile } =
         buildPmusd(2_071, 0.534161, () => true);
       expectSources(sources, ["coingecko", "curve-onchain"]);
-      expect(hasPromotedDexProtocolSource).toBe(true);
+      expect(hasPromotedDexProtocolSource).toBe(false);
       expect(coLegHeldDexSources).toEqual(["curve-dex"]);
       expect(dexCandidateTelemetry).toMatchObject([{ ...excluded("outside_co_leg_budget", "curve-dex"), coLegBudgetSec: 120, ageSec: 2_071 }]);
       expect(priceSourceConfidenceProfile).toBeNull();

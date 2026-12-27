@@ -35,6 +35,8 @@ export interface PriceValidationStats {
   cgVolumeUnavailable?: number;
   hiveDivergenceVetoed?: number;
   hiveVetoUnavailable?: number;
+  /** Max `dex_prices.updated_at` observed when loading primary DEX lanes (identifies the hourly DEX publication). */
+  dexGenerationAt?: number | null;
 }
 
 export interface PrimaryPriceResult extends Pick<StablecoinData, "priceQuoteBasis" | "upstreamKeys" | "pricePoolKeys"> {

@@ -5,16 +5,24 @@ import { currentAdmissionUnavailableReason } from "@shared/lib/reference-admissi
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { StablecoinData } from "@shared/types/supply";
 export { deriveCurrentPegObservationMap, hasUsableCurrentPrice } from "@shared/lib/current-peg-observations";
-export type { CurrentPegObservation } from "@shared/lib/current-peg-observations";
+export type {
+  CurrentPegDexPriceMap,
+  CurrentPegObservation,
+  DexPriceCheckUnavailableReason,
+} from "@shared/lib/current-peg-observations";
 import {
   assessClockedCurveNavPayload,
+  getDexAggregateObservedAt,
+  getDexAggregateRejectionReason,
   getDexTrustPolicy,
-  isAffirmativeDexPriceRow,
   isTrustedDexPriceRow,
   parseDexPricePayload,
-  readDexAggregateObservedAt,
 } from "./depeg-trust-policy";
-import type { CurrentPegDexPrice } from "@shared/lib/current-peg-observations";
+import type {
+  CurrentPegDexPrice,
+  CurrentPegDexPriceMap,
+  DexPriceCheckUnavailableReason,
+} from "@shared/lib/current-peg-observations";
 
 /** Older cache generations can precede the per-asset block. Derive their cohort just once. */
 export function createCurrentPegReader(options: Parameters<typeof deriveCurrentPegObservationMap>[0]) {
@@ -44,19 +52,53 @@ export interface CurrentPegDexRow extends Omit<CurrentPegDexPrice, "expiresAt"> 
   price_sources_json: string | null;
 }
 
-/** Successful reads still need original aggregate-clock admission before an affirmative verdict. */
-export function selectCurrentPegDexPrices(rows: CurrentPegDexRow[], now: number): Map<string, CurrentPegDexPrice> {
+function mapDexRejectionToUnavailableReason(reason: string): DexPriceCheckUnavailableReason {
+  if (reason === "insufficient-tvl" || reason === "tvl-invalid") return "below-tvl-floor";
+  if (reason === "publication-stale" || reason === "aggregate-clock-stale") return "aggregate-clock-stale";
+  return "aggregate-clock-unavailable";
+}
+
+/** UI cross-checks are display-scoped, not consensus votes, while keeping freshness & TVL floors. */
+export function selectCurrentPegDexPrices(
+  rows: CurrentPegDexRow[],
+  now: number,
+): Map<string, CurrentPegDexPrice> & CurrentPegDexPriceMap {
   const prices = new Map<string, CurrentPegDexPrice>();
-  const uiMaxAgeSec = getDexTrustPolicy("ui").maxAgeSec;
+  const unavailableReasons = new Map<string, DexPriceCheckUnavailableReason>();
+  const uiPolicy = getDexTrustPolicy("ui");
+  const uiMaxAgeSec = uiPolicy.maxAgeSec;
   for (const row of rows) {
-    if (!isTrustedDexPriceRow({ updated_at: row.updated_at, source_total_tvl: row.source_total_tvl }, now, "ui")) continue;
-    const aggregateObservedAt = readDexAggregateObservedAt(row.price_sources_json, now);
-    if (aggregateObservedAt == null) continue;
+    if (!Number.isFinite(row.dex_price_usd) || row.dex_price_usd <= 0) {
+      unavailableReasons.set(row.stablecoin_id, "missing-price");
+      continue;
+    }
+    if (!Number.isFinite(row.updated_at) || now - row.updated_at >= uiMaxAgeSec) {
+      unavailableReasons.set(row.stablecoin_id, "aggregate-clock-stale");
+      continue;
+    }
+    if (!Number.isFinite(row.source_total_tvl) || row.source_total_tvl < uiPolicy.minTvlUsd) {
+      unavailableReasons.set(row.stablecoin_id, "below-tvl-floor");
+      continue;
+    }
     const pricePayload = parseDexPricePayload(row.price_sources_json);
-    if (
-      !isTrustedDexPriceRow({ ...row, pricePayload }, now, "ui") ||
-      !isAffirmativeDexPriceRow({ ...row, pricePayload, aggregateObservedAt }, now, "ui")
-    ) {
+    const clock = getDexAggregateObservedAt(pricePayload, now, "display");
+    const rejectionReason = getDexAggregateRejectionReason(
+      {
+        ...row,
+        pricePayload,
+        aggregateObservedAt: clock.aggregateObservedAt,
+        aggregateClockReason: clock.aggregateClockReason,
+      },
+      now,
+      "ui",
+    );
+    if (rejectionReason != null) {
+      unavailableReasons.set(row.stablecoin_id, mapDexRejectionToUnavailableReason(rejectionReason));
+      continue;
+    }
+    const aggregateObservedAt = clock.aggregateObservedAt!;
+    if (!isTrustedDexPriceRow({ ...row, pricePayload, aggregateObservedAt }, now, "ui")) {
+      unavailableReasons.set(row.stablecoin_id, "aggregate-clock-unavailable");
       continue;
     }
     const curveNav = assessClockedCurveNavPayload(pricePayload, {
@@ -76,5 +118,5 @@ export function selectCurrentPegDexPrices(rows: CurrentPegDexRow[], now: number)
       expiresAt: clockFloor + maxAgeSec,
     });
   }
-  return prices;
+  return Object.assign(prices, { unavailableReasons });
 }

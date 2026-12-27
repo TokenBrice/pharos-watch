@@ -44,6 +44,10 @@ export interface CachedVaultRate {
   observedAt: number;
 }
 
+export type PrefetchedVaultRate =
+  | { status: "ok"; rate: number; observedAt: number }
+  | { status: "rejected"; observedAt: number };
+
 export interface Erc4626NavVaultConfig {
   id: string;
   parentId: string;
@@ -276,10 +280,14 @@ export interface LivePriceContext {
   lastUntrustedParent?: { parentId: string; reason: string } | null;
   /** Fixed provider-owned rejection code for the current attempt; never upstream error text. */
   lastRejectionReason?: string | null;
+  /** True only when a completed live vault read measured and rejected an invalid/zero rate (distinct from RPC error + cached tombstone). */
+  vaultRateLiveRejected?: boolean;
   /** Durable last-good vault rates loaded once per stage; read-only for providers. */
   vaultRateCache?: ReadonlyMap<string, CachedVaultRate>;
   /** Fresh live vault rates collected during the stage for one durable post-loop write. */
   vaultRateWrites?: Map<string, CachedVaultRate>;
+  /** Primary Multicall3-batched vault rates prefetched for this run; absent vaults fall back to single-call reads. */
+  prefetchedVaultRates?: ReadonlyMap<string, PrefetchedVaultRate>;
   /** Circuit admission skipped live vault I/O; the bounded offline rate lane remains eligible. */
   vaultRateCacheOnly?: boolean;
 }
@@ -782,6 +790,7 @@ export function resolveTrustedOverrideParent(
 export function buildParentDerivedLiveOverride(
   parent: TrustedOverrideParent,
   parentPriceMultiplier: number,
+  vaultObservedAt?: number | null,
 ): CurrentPriceOverride | null {
   const price = parent.trustedParent.price * parentPriceMultiplier;
   if (!Number.isFinite(price) || price <= 0) return null;
@@ -789,13 +798,20 @@ export function buildParentDerivedLiveOverride(
   const parentObservedAt = parent.parentAsset.priceObservedAt ?? parent.parentAsset.priceUpdatedAt ?? null;
   const inheritsSingleSourceSoftParent =
     parent.trustedParent.confidence === "single-source" && parent.trustedParent.source !== PROTOCOL_REDEEM_SOURCE;
+  const clock =
+    vaultObservedAt != null
+      ? selectOldestObservedClock([
+          { observedAt: parent.trustedParent.observedAt, observedAtMode: parent.trustedParent.observedAtMode },
+          { observedAt: vaultObservedAt, observedAtMode: "upstream" },
+        ])
+      : { observedAt: parent.trustedParent.observedAt, observedAtMode: parent.trustedParent.observedAtMode };
 
   return {
     price,
     source: inheritsSingleSourceSoftParent ? parent.trustedParent.source : PROTOCOL_REDEEM_SOURCE,
     confidence: inheritsSingleSourceSoftParent ? "single-source" : "high",
-    observedAt: parent.trustedParent.observedAt,
-    observedAtMode: parent.trustedParent.observedAtMode,
+    observedAt: clock.observedAt,
+    observedAtMode: clock.observedAtMode,
     metadata: {
       inheritedFrom: parent.parentId,
       parentSource: parent.parentAsset.priceSource ?? null,
@@ -816,6 +832,17 @@ function isTrustedCachedVaultRate(entry: CachedVaultRate | undefined, nowSec: nu
   return nowSec - entry.observedAt <= CACHED_VAULT_RATE_MAX_AGE_SEC;
 }
 
+export function isFreshVaultRateTombstone(entry: CachedVaultRate | undefined, nowSec: number): boolean {
+  return (
+    entry != null &&
+    entry.rate === 0 &&
+    Number.isFinite(entry.observedAt) &&
+    entry.observedAt > 0 &&
+    entry.observedAt <= nowSec + 60 &&
+    nowSec - entry.observedAt <= CACHED_VAULT_RATE_MAX_AGE_SEC
+  );
+}
+
 /**
  * Resolve a vault assets-per-share rate live, falling back to the durable
  * last-good rate when the live read fails. A fresh live rate is recorded for
@@ -826,13 +853,26 @@ function isTrustedCachedVaultRate(entry: CachedVaultRate | undefined, nowSec: nu
 export async function resolveVaultAssetsPerShareWithCache(
   asset: Pick<PeggedAsset, "id" | "price" | "priceSource" | "priceObservedAt" | "priceUpdatedAt" | "priceSyncedAt">,
   context: LivePriceContext,
-  fetchLiveRate: () => Promise<number | null>,
-): Promise<{ rate: number; cachedObservedAt: number | null } | null> {
+  fetchLiveRate: () => Promise<number | { rate: number | null; observedAt?: number } | null>,
+): Promise<{ rate: number; observedAt: number | null; cachedObservedAt: number | null } | null> {
   const nowSec = Math.floor(Date.now() / 1000);
   let liveRate: number | null = null;
+  let liveObservedAt = nowSec;
+  let upstreamObservedAt: number | null = null;
   let liveError: unknown = null;
   try {
-    if (!context.vaultRateCacheOnly) liveRate = await fetchLiveRate();
+    if (!context.vaultRateCacheOnly) {
+      const raw = await fetchLiveRate();
+      if (typeof raw === "number") {
+        liveRate = raw;
+      } else if (raw != null) {
+        liveRate = raw.rate;
+        if (raw.observedAt != null) {
+          liveObservedAt = raw.observedAt;
+          upstreamObservedAt = raw.observedAt;
+        }
+      }
+    }
   } catch (error) {
     // Timeout/RPC failures fall through to the cached rate: the lookup is
     // synchronous, so serving it under an aborted candidate budget costs
@@ -840,24 +880,37 @@ export async function resolveVaultAssetsPerShareWithCache(
     liveError = error;
     logWorkerEventArgs("lib", "warn", `[authoritative-price-sources] ${asset.id}: live vault rate failed; consulting cached rate:`, error);
   }
+  const cached = context.vaultRateWrites?.get(asset.id) ?? context.vaultRateCache?.get(asset.id);
+  const freshTombstone = isFreshVaultRateTombstone(cached, nowSec) ? cached : null;
   if (liveRate != null) {
-    context.vaultRateWrites?.set(asset.id, { rate: liveRate, observedAt: nowSec });
-    return { rate: liveRate, cachedObservedAt: null };
+    // A lagging positive RPC read (older than or equal to a fresh zero tombstone)
+    // must never clear a rejection or resurrect a pre-rejection NAV.
+    if (freshTombstone && liveObservedAt <= freshTombstone.observedAt) {
+      context.lastRejectionReason = "vault-rate-rejected";
+      return null;
+    }
+    context.vaultRateWrites?.set(asset.id, { rate: liveRate, observedAt: liveObservedAt });
+    return { rate: liveRate, observedAt: upstreamObservedAt, cachedObservedAt: null };
   }
   // A completed read that rejected its rate (zero or outside the vault bounds)
-  // contradicts the last-good rate: tombstone it (reads skip rate 0) so no later
+  // contradicts the last-good rate: tombstone it (rate 0) so no later
   // stage or run rescues with it (R2). An exploited vault keeps no pre-exploit price.
   if (liveError == null && !context.vaultRateCacheOnly) {
-    context.vaultRateWrites?.set(asset.id, { rate: 0, observedAt: nowSec });
+    context.vaultRateWrites?.set(asset.id, { rate: 0, observedAt: liveObservedAt });
     context.lastRejectionReason = "vault-rate-rejected";
+    context.vaultRateLiveRejected = true;
     return null;
   }
 
-  if (!hasPublishableCurrentPrice(asset)) {
-    const cached = context.vaultRateWrites?.get(asset.id) ?? context.vaultRateCache?.get(asset.id);
-    if (isTrustedCachedVaultRate(cached, nowSec)) {
-      return { rate: cached.rate, cachedObservedAt: cached.observedAt };
-    }
+  if (freshTombstone) {
+    context.lastRejectionReason = "vault-rate-rejected";
+    // Preserve RPC failure propagation so a cached tombstone never heals or masks
+    // an outage on the shared circuit breaker, while still fencing generic replay.
+    if (liveError != null) throw liveError;
+    return null;
+  }
+  if (!hasPublishableCurrentPrice(asset) && isTrustedCachedVaultRate(cached, nowSec)) {
+    return { rate: cached.rate, observedAt: null, cachedObservedAt: cached.observedAt };
   }
 
   // No rescue happened: preserve the pre-cache failure contract so aborts

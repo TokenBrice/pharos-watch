@@ -55,6 +55,13 @@ export async function fetchPrimaryPrices(
     hiveVetoUnavailable: 0,
   };
   const plan = await buildPrimaryPricePlan(assets, db, dlListPrices);
+  let maxDexUpdatedAt: number | null = null;
+  for (const row of plan.dexRows.values()) {
+    if (typeof row.updated_at === "number" && Number.isFinite(row.updated_at) && row.updated_at > 0) {
+      maxDexUpdatedAt = maxDexUpdatedAt == null ? row.updated_at : Math.max(maxDexUpdatedAt, row.updated_at);
+    }
+  }
+  stats.dexGenerationAt = maxDexUpdatedAt;
 
   if (plan.candidates.length === 0) {
     logDexPriceSourceLoadTelemetry(plan.dexPriceSourceTelemetry);

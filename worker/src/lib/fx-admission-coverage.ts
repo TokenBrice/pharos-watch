@@ -1,5 +1,5 @@
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
+import { getReferenceMarket, getReferenceSessionState } from "@shared/lib/reference-market-hours";
 import { evaluateReferenceAdmission, REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
 import { isParityPrice, type PegRatesResult } from "@shared/lib/peg-rates";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -12,6 +12,11 @@ import { REALTIME_FX_CURRENCY_TO_PEG } from "./fx-config";
 import { prepareStablecoinsGenerationCompanion, stablecoinsGenerationMatchesSql } from "./stablecoins-cache";
 
 const CACHE_KEY = "fx-reference-admission-coverage:v1";
+const ADMISSION_COVERAGE_CURRENCY_TO_PEG: Readonly<Record<string, string>> = {
+  ...REALTIME_FX_CURRENCY_TO_PEG,
+  GOLD: "peggedGOLD",
+  SILVER: "peggedSILVER",
+};
 const second = z.number().int().positive();
 const coverageSchema = z.object({
   generation: z.string().min(1),
@@ -63,8 +68,9 @@ export async function recordFxAdmissionCoverage(
   for (const asset of assets) {
     const flags = WORKER_ACTIVE_META_BY_ID.get(asset.id)?.flags;
     const currency = flags?.pegCurrency;
-    const peg = currency && REALTIME_FX_CURRENCY_TO_PEG[currency];
-    if (flags?.navToken || !currency || !peg) continue;
+    const peg = currency && ADMISSION_COVERAGE_CURRENCY_TO_PEG[currency];
+    const market = getReferenceMarket(currency);
+    if (flags?.navToken || !currency || !peg || !market) continue;
     const verdict = asset.currentPeg?.referenceAdmission;
     const legacy = legacyOptions && verdict === undefined && (!legacyOptions.pegs || legacyOptions.pegs.has(peg)) ? legacyOptions : undefined;
     const decisionAt = legacy?.decisionAt ?? verdict?.decisionAtSec;
@@ -74,7 +80,7 @@ export async function recordFxAdmissionCoverage(
         quoteAt > decisionAt || decisionAt - quoteAt > REFERENCE_INTRADAY_BUDGET_SEC ||
         decisionAt < generationAt || decisionAt - generationAt > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC) continue;
     if (!legacy && (verdict?.generation !== `stablecoins:${generationAt}` || verdict.quoteObservedAtSec !== quoteAt)) continue;
-    const session = getReferenceSessionState("fx", decisionAt);
+    const session = getReferenceSessionState(market, decisionAt);
     if (!session.open || quoteAt < session.sessionOpenedAtSec) continue;
     const reference = asset.currentPeg?.pegReference;
     let admitted = verdict?.status === "admitted" && asset.currentPeg?.admittedDeviationBps != null;
@@ -86,7 +92,8 @@ export async function recordFxAdmissionCoverage(
         evaluateReferenceAdmission({ kind: "median", pegKey: peg, contributors, quoteObservedAtSec: quoteAt,
           decisionAtSec: decisionAt, rawDeviationBps: null, purpose: "current" }).status === "admitted";
     } else if (legacy) {
-      admitted = reference?.source === "fx" && reference.valueUsd === legacy.state?.rates[peg] &&
+      const expectedSource = market === "metal" ? "fallback" : "fx";
+      admitted = reference?.source === expectedSource && reference.valueUsd === legacy.state?.rates[peg] &&
         getFxReferenceTypeFromState(legacy.state, peg, REFERENCE_INTRADAY_BUDGET_SEC, decisionAt) === "fresh";
     }
     const current = currencies[currency];

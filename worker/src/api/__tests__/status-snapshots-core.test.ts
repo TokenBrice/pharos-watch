@@ -593,7 +593,7 @@ describe("handleStatus", () => {
     });
     expect(body.priceSourceHealth).toMatchObject({
       totalAssets: 156,
-      sourceDepthDistribution: { "0": 0, "1": 1, "2": 0, "3": 1, "4": 0, "5+": 1 },
+      sourceDepthDistribution: { "0": WORKER_ACTIVE_IDS.size - 3, "1": 1, "2": 0, "3": 1, "4": 0, "5+": 1 },
     });
     expect(body.coingeckoPriceDiff).toBeNull();
     expect(body.liquidityHealth).toMatchObject({ currentCoverage: 120, failedSources: ["defillama-yields"] });

@@ -158,4 +158,21 @@ describe("silver supplemental supply observation", () => {
       }
     },
   );
+
+  it("isolates null/malformed /coins/markets entries without dropping healthy silver tokens", async () => {
+    const now = nowSec();
+    mockFetch([
+      { match: "/prices/current/", body: { coins: { "coingecko:silver-test": { price: SILVER_PRICE, timestamp: now } } } },
+      {
+        match: "/coins/markets?",
+        body: [null, { id: "bad", circulating_supply: "not-a-number" }, {
+          id: "silver-test",
+          circulating_supply: 100,
+          last_updated: new Date((now - 30) * 1000).toISOString(),
+        }],
+      },
+    ], { requireMatch: true });
+    const [asset] = await fetchSilverTokens({});
+    expect(asset?.circulating?.peggedSILVER).toBe(100 * SILVER_PRICE);
+  });
 });

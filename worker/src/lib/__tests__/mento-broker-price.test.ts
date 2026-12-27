@@ -251,11 +251,13 @@ describe("Mento V2 Broker guarded prices", () => {
     for (const delay of [0, 80]) {
       vi.spyOn(Date, "now").mockReturnValue((now + delay) * 1000);
       const quote = delay ? acquired! : { ...overrides.get(id)!, observedAt: now - 1 };
-      applyProtocolPriceOverrides({ assets: [asset], overrides: new Map([[id, quote]]),
+      const freshAsset: PeggedAsset = { id, name: id, symbol: id, pegType, circulating: { [pegType]: 1e6 }, price: par,
+        priceSource: "protocol-par", priceObservedAtMode: "nominal_reference", priceSyncedAt: now };
+      applyProtocolPriceOverrides({ assets: [freshAsset], overrides: new Map([[id, quote]]),
         validationContexts: createValidationContextResolver(), validationReferences: refs, syncStartSec: now - 100 });
-      settleNominalPriceReferences([asset], now - 100, refs);
-      expect(asset.priceSource).toBe(delay ? "protocol-par" : "mento-broker");
-      expect(asset.priceSyncedAt).toBe(now - 100);
+      settleNominalPriceReferences([freshAsset], now - 100, refs);
+      expect(freshAsset.priceSource).toBe(delay ? "protocol-par" : "mento-broker");
+      expect(freshAsset.priceSyncedAt).toBe(now - 100);
     }
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     apply(new Map([[id, { ...overrides.get(id)!, price: par / 5 }]]));

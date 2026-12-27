@@ -181,4 +181,18 @@ describe("extractDepegEvents peak corroboration", () => {
 
     expect(events).toEqual([]);
   });
+
+  it("blocks mirror self-corroboration, closes below supply floor, and breaks pending on interior gaps", () => {
+    const mirror: PricePoint[] = [
+      { timestamp: 1_000, price: 1, source: "coingecko", sourceFamily: "coingecko" },
+      { timestamp: 4_600, price: 0.85, source: "defillama", sourceFamily: "coingecko" },
+      { timestamp: 4_610, price: 0.85, source: "coingecko", sourceFamily: "coingecko" },
+      { timestamp: 8_200, price: 1, source: "coingecko", sourceFamily: "coingecko" },
+    ];
+    expect(extractDepegEvents(mirror, () => 1, "peggedUSD", SUPPLY)).toEqual([]);
+    expect(extractDepegEvents(mirror, () => 1, "peggedUSD", [{ ts: 1_000, supply: 2e9 }])).toEqual([]);
+    expect(extractDepegEvents(points([0.97, 0.97, 0.96]), () => 1, "peggedUSD", [{ ts: 1_000, supply: 6e6 }, { ts: 8_200, supply: 5e5 }]))
+      .toMatchObject([{ startedAt: 1_000, endedAt: 8_200, recoveryPrice: null, peakDeviationBps: -300 }]);
+    expect(extractDepegEvents([{ timestamp: 1_000, price: 0.97 }, { timestamp: 2_000, price: 0 }, { timestamp: 3_000, price: 0.97 }, { timestamp: 4_000, price: 1 }], () => 1, "peggedUSD", [{ ts: 1_000, supply: 2e9 }])).toEqual([]);
+  });
 });

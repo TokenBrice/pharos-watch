@@ -1,6 +1,8 @@
 import { logWorkerEvent, logWorkerEventArgs } from "../structured-log";
 import { z } from "zod";
 import { median } from "@shared/lib/stats";
+import { createTimeoutSignal } from "@shared/lib/timeout-signal";
+import { rethrowIfAborted } from "../abort";
 import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE, USER_AGENT } from "../constants";
 import { fetchJsonWithRetry } from "../fetch-retry";
@@ -27,6 +29,7 @@ const KAVA_USDX_MARKET_ID = "usdx:usd";
 const KAVA_PRICEFEED_SOURCE = "kava-pricefeed";
 
 const KAVA_REQUEST_TIMEOUT_MS = 2_200;
+const KAVA_PRIMARY_HOST_SUB_DEADLINE_MS = 3_000;
 const KAVA_MAX_RESPONSE_BYTES = 256 * 1024;
 const KAVA_CACHE_TRUST_WINDOW_SEC = 30 * 60;
 const KAVA_MAX_ORACLE_DISPERSION_BPS = 2_000;
@@ -75,15 +78,18 @@ async function fetchKavaJson(
   url: string,
   family: KavaHostFamilyName,
   signal?: AbortSignal,
+  options?: { blockHeight?: number },
 ): Promise<unknown | null> {
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "User-Agent": USER_AGENT,
+    ...(options?.blockHeight != null ? { "x-cosmos-block-height": String(options.blockHeight) } : {}),
+  };
   const result = await fetchJsonWithRetry<unknown>(
     url,
     {
       signal,
-      headers: {
-        Accept: "application/json",
-        "User-Agent": USER_AGENT,
-      },
+      headers,
     },
     0,
     {
@@ -98,6 +104,23 @@ async function fetchKavaJson(
       `[kava-pricefeed] (${family}) request failed with status ${result?.response.status ?? "no response"}`,
     );
     return null;
+  }
+  if (options?.blockHeight != null) {
+    const expectedHeight = String(options.blockHeight);
+    // grpc-gateway commonly prefixes the metadata; require at least one echo,
+    // and reject conflicting echoes instead of trusting the request header.
+    const echoes = [
+      result.response.headers.get("grpc-metadata-x-cosmos-block-height"),
+      result.response.headers.get("x-cosmos-block-height"),
+    ].filter((value): value is string => value !== null);
+    if (echoes.length === 0 || echoes.some((value) => value !== expectedHeight)) {
+      logWorkerEventArgs(
+        "lib",
+        "warn",
+        `[kava-pricefeed] (${family}) response block height mismatch: expected ${expectedHeight}, got ${echoes.length > 0 ? echoes.join(",") : "missing"}`,
+      );
+      return null;
+    }
   }
   return result.body;
 }
@@ -126,7 +149,12 @@ async function fetchKavaUsdxPriceFromFamily(
   }
   const { blockHeight, blockTimeSec: blockTime } = blockPin;
 
-  const marketsPayload = await fetchKavaJson(`${family.api}/kava/pricefeed/v1beta1/markets`, family.name, signal);
+  const marketsPayload = await fetchKavaJson(
+    `${family.api}/kava/pricefeed/v1beta1/markets`,
+    family.name,
+    signal,
+    { blockHeight },
+  );
   if (marketsPayload == null) return null;
   const marketsResult = KavaMarketsSchema.safeParse(marketsPayload);
   if (!marketsResult.success) {
@@ -146,6 +174,7 @@ async function fetchKavaUsdxPriceFromFamily(
     `${family.api}/kava/pricefeed/v1beta1/prices/${KAVA_USDX_MARKET_ID}`,
     family.name,
     signal,
+    { blockHeight },
   );
   if (aggregatePayload == null) return null;
   const aggregateResult = KavaAggregatePriceSchema.safeParse(aggregatePayload);
@@ -163,6 +192,7 @@ async function fetchKavaUsdxPriceFromFamily(
     `${family.api}/kava/pricefeed/v1beta1/rawprices/${KAVA_USDX_MARKET_ID}`,
     family.name,
     signal,
+    { blockHeight },
   );
   if (rawPayload == null) return null;
   const rawResult = KavaRawPricesSchema.safeParse(rawPayload);
@@ -215,9 +245,29 @@ async function fetchKavaUsdxPriceFromFamily(
 }
 
 export async function fetchKavaUsdxPrice(signal?: AbortSignal): Promise<KavaUsdxPriceResult | null> {
-  for (const family of KAVA_HOST_FAMILIES) {
+  for (let index = 0; index < KAVA_HOST_FAMILIES.length; index += 1) {
+    const family = KAVA_HOST_FAMILIES[index]!;
+    const isLastFamily = index === KAVA_HOST_FAMILIES.length - 1;
+    // Cap non-final host families so archive failover remains reachable inside the 6s candidate budget.
+    const subDeadline = isLastFamily
+      ? null
+      : createTimeoutSignal({
+          timeoutMs: KAVA_PRIMARY_HOST_SUB_DEADLINE_MS,
+          timeoutReason: new DOMException(`Kava ${family.name} host family sub-deadline exceeded`, "TimeoutError"),
+          parentSignal: signal,
+        });
+    const familySignal = subDeadline?.signal ?? signal;
     const nowSec = Math.floor(Date.now() / 1_000);
-    const result = await fetchKavaUsdxPriceFromFamily(family, nowSec, signal);
+    let result: KavaUsdxPriceResult | null = null;
+    try {
+      result = await fetchKavaUsdxPriceFromFamily(family, nowSec, familySignal);
+    } catch (error) {
+      rethrowIfAborted(error, signal);
+      if (!subDeadline?.isTimedOut()) throw error;
+      logWorkerEventArgs("lib", "warn", `[kava-pricefeed] (${family.name}) host sub-deadline exceeded; failing over`);
+    } finally {
+      subDeadline?.dispose();
+    }
     if (result) {
       logWorkerEvent({
         scope: "lib",

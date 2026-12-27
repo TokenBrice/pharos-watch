@@ -718,6 +718,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
       { ...review, sources: [] },
       { ...review, sources: ["http://example.com"] },
       { ...review, expiresAt: review.reviewedAt },
+      { ...review, expiresAt: review.reviewedAt + 32 * 86_400 },
       { ...review, reviewedAt: Number.NaN },
       { ...review, stablecoinId: "inactive-unknown" },
     ];
@@ -726,6 +727,11 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
       expect(result.activeById.size).toBe(0);
       expect(result.invalidGapReviewIds).toEqual([invalid.stablecoinId]);
     }
+    expect(resolveGapReviews([review.stablecoinId], review.reviewedAt, [review, review]).invalidGapReviewIds).toEqual([review.stablecoinId]);
+    expect(GAP_REVIEWS.every((e) => e.expiresAt - e.reviewedAt <= 21 * 86_400)).toBe(true);
+    const cal = { ...MARKET_CALENDARS[0], calendarId: "cme-metals" };
+    expect(resolveMarketHours(cal.assets.map((a) => a.stablecoinId), Date.UTC(2026, 9, 31, 12) / 1000, [cal]).closedById.size).toBe(cal.assets.length);
+    expect(resolveMarketHours(cal.assets.map((a) => a.stablecoinId), Date.UTC(2026, 9, 31, 12) / 1000, [{ ...cal, calendarId: " " }]).invalidCalendarIds).toEqual([" "]);
     // Every authored row is valid at the latest review clock; expiry is
     // exercised separately, so rows may already be expired here.
     const latestReviewedAt = Math.max(...GAP_REVIEWS.map((entry) => entry.reviewedAt));

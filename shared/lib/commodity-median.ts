@@ -2,7 +2,10 @@ import { MIN_PEER_MEDIAN_CONTRIBUTORS } from "./peg-reference-trust";
 import { bucketTimestampToUtcDay, findAsOfSnapshot } from "./rate-series";
 import { getReferenceMarketClosureStart } from "./reference-market-hours";
 import { median } from "./stats";
+import { HOUR_SECONDS } from "./time-constants";
 import type { StablecoinData } from "../types/supply";
+
+const XAGM_ENTITLEMENT_MAX_QUOTE_SKEW_SEC = 6 * HOUR_SECONDS;
 
 export type CommodityPeg = "GOLD" | "SILVER";
 
@@ -10,6 +13,8 @@ export type CommodityQuoteUnit = {
   assetId?: string;
   commodityEntitlement?: StablecoinData["commodityEntitlement"];
   quoteObservedAtSec?: number | null;
+  /** Opt-in for secondary DEX cross-checks whose quote clock differs from primary `quoteObservedAtSec`. */
+  allowSameDayAsOf?: boolean;
 };
 
 /** Matrixdock adjusts the represented weight daily. Replay must not borrow a later block. */
@@ -21,10 +26,20 @@ export function getCommodityOuncesAtQuote(staticOunces: number | undefined, unit
     || !Number.isSafeInteger(entitlement.observedAtSec) || entitlement.observedAtSec <= 0
     || entitlement.source !== "matrixdock-frs" || typeof entitlement.generation !== "string"
     || !/^ethereum:[1-9]\d*$/.test(entitlement.generation)
-    || entitlement.quoteObservedAtSec !== quoteAt
     || entitlement.observedAtSec > quoteAt
     || bucketTimestampToUtcDay(entitlement.observedAtSec) !== bucketTimestampToUtcDay(quoteAt)
     || !Number.isFinite(entitlement.ozPerToken) || entitlement.ozPerToken <= 0) return null;
+  if (!unit.allowSameDayAsOf) {
+    if (entitlement.quoteObservedAtSec !== quoteAt) return null;
+  } else if (entitlement.quoteObservedAtSec !== undefined) {
+    if (!Number.isSafeInteger(entitlement.quoteObservedAtSec)
+      || entitlement.quoteObservedAtSec <= 0
+      || entitlement.quoteObservedAtSec < entitlement.observedAtSec
+      || bucketTimestampToUtcDay(entitlement.quoteObservedAtSec) !== bucketTimestampToUtcDay(quoteAt)
+      || Math.abs(quoteAt - entitlement.quoteObservedAtSec) > XAGM_ENTITLEMENT_MAX_QUOTE_SKEW_SEC) {
+      return null;
+    }
+  }
   return entitlement.ozPerToken;
 }
 

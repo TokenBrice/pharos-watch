@@ -16,6 +16,8 @@ export interface EnrichPassResult {
   augmented?: number;
   failures: string[];
   diagnostics?: PricingProviderAttemptDiagnostic[];
+  /** Asset IDs that reached a definitive outcome (resolved, rejected, or confirmed miss) in a succeeded batch/RPC read. */
+  completedIds?: string[];
 }
 
 export interface DlContractPassResult extends EnrichPassResult {
