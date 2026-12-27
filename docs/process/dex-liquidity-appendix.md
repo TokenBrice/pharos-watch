@@ -224,7 +224,10 @@ CG Onchain/GeckoTerminal are isolated discovery sources writing registry observa
 
 `coingecko-onchain-shared.ts` / `geckoterminal-shared.ts` own parsing. Fee/locked context does not measure reserve composition: CG balance stays unmeasured/neutral; locked liquidity is not live durability. Token prices/ratios alone establish no balance health. Inventory/price/volume clocks follow the registry contract.
 
-`coingecko-pool-value.ts` bounds rows of $100K or more, read through `/pools/multi` with `include_composition=true`. Without it the published value stands. Untraded ones add a serial 8 s Multicall3.
+CoinGecko listings of $100K or more require a matching `/pools/multi` reread with `include_composition=true`. The lower reserve caps admission even if the second falls below $100K. Two explicit null balances denote a multi-asset pool. Missing, partial or malformed composition withholds the listing. Eligible quiet pools add a serial 8 s Multicall3. Cached balances follow token addresses across side reversals. Only bounded TVL can suppress ticker fallback.
+
+Discovery and direct APIs each share a per-run DefiLlama price memo. Quotes retain their upstream time for 24 hours. Future, stale or malformed quotes cannot establish an unpriced leg. Confirmed omissions use the response clock. Cache writes compare the exact D1 row and merge changed keys by observation time on contention. The v2 key excludes earlier fetch-clock entries.
+
 ### DexScreener Discovery
 
 DexScreener runs only in isolated discovery against contracts/tradedContracts registered deployments. Exhaustive successful CG/GT queries suppress it, including completed empty; failed/degraded/capped queries do not. Provider registry, not a fixed chain count, owns scope.
@@ -678,7 +681,7 @@ Pack per-network `/pools/multi` batches within the shared client's address and e
 
 An unavailable price read is `transport` here; in the token crawl (`coingecko-pool-value-unavailable`) it cannot certify `verified_no_pools`. The merge drops a `cg_onchain` row of $100K or more without `identityReviewVersion` `cg-pool-v1` 24 hours after its reading (`unvalued_reserve`).
 
-A reserve under $1K stays a `minTvl` refusal, but is stored once, unpriced, if the tracked balance is also under $1K (for a zero reserve, both sides together). The merge then drops the pool's older rows (`below_reserve_floor`) unless this run read it live.
+A reserve under $1K stays a `minTvl` refusal. Retirement requires two finite nonnegative balances and a usable value under $1K for the tracked side (both sides together for zero). The unpriced row carries the CoinGecko review marker. Only marked retirements displace older observations (`below_reserve_floor`) unless this run read the pool live. Retirement rows never count as census evidence.
 
 Backoff applies only when provider answered without an admitted refresh (missing/parse/identity/untracked/policy/write-row refusal). Start eighteen hours (three discovery ticks), double to four days with half-tick slack; transport/unreached and locally rejected `unaddressableId` outcomes do not advance. A refresh/newer external reading clears it. `dex_stale_pool_refresh_backoff` keeps due entries only; cap 1MB, retain highest-TVL entries and count pruning. Backoff-write failure warns/retries future runs; an unread-queue failure (`unreadQueueError`) keeps the saved backoff and the primary refresh; registry read/write failure degrades the run but cohort crawling continues.
 
@@ -736,7 +739,7 @@ Collapse physical pool prices once; canonical source families, not claimed proto
 
 Challengers come from full retained pools. Readers left-join each pointer/exact payload in one snapshot, preserving authoritative empty; concurrent cleanup cannot manufacture missing evidence. Promoted-protocol candidates suppress their overlapping `dex-promoted` aggregate even if subsequently rejected; no aggregate backfill. With none, aggregate also requires no Binance overlap and ordinary trust gates. A lone promoted protocol needs hard market/oracle/protocol agreement unless no non-DEX source exists; independent multi-protocol candidates use consensus.
 
-Challenger admission, ranking, duplicate choice, protocol packing and stored TVL all use `min(retained TVL, priceEvidenceTvlUsd)` with the retained-TVL fallback only when the price-evidence bound is absent. Attribution follows `priceSource ?? source`, not the value-observing row. Readers coherently join v2 heads to exact payloads, ignoring all unaccepted staging; only coins without a v2 head can use retained v1 snapshots. Missing, stale or incomplete selected snapshots retain the explicit JSON legacy fallback; authoritative empty never falls back. Historical completeness markers remain readable, but globally rejected source-incomplete runs never invoke the narrowed writer.
+Challenger admission, ranking, duplicate choice, protocol packing and stored TVL all use `min(retained TVL, priceEvidenceTvlUsd)` with the retained-TVL fallback only when the price-evidence bound is absent. Attribution follows `priceSource ?? source`, not the value-observing row. Readers coherently join v2 heads to exact payloads, ignoring all unaccepted staging; only coins without a v2 head can use retained v1 snapshots. Missing, stale or incomplete snapshots can trigger JSON fallback only for active coins. Authoritative empty never falls back. Snapshot and publication clocks must be positive, ordered and nonfuture across storage versions. Only newer evidence for the same canonical chain and pool can clear a stale pool warning. Solana identifiers retain case. Historical completeness markers remain readable, but globally rejected source-incomplete runs never invoke the narrowed writer.
 
 #### Consumer clocks and unavailable evidence
 

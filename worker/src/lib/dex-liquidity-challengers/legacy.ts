@@ -52,6 +52,10 @@ function decodeLegacyJsonArray<T>(
   return decoded.payload;
 }
 
+export function isValidChallengerClock(at: number, nowSec: number): boolean {
+  return Number.isSafeInteger(at) && at > 0 && at <= nowSec;
+}
+
 export async function loadLegacyDexPoolChallengers(
   db: D1Database,
   minPoolTvlUsd: number,
@@ -82,7 +86,7 @@ export async function loadLegacyDexPoolChallengers(
 
   for (const row of rows.results ?? []) {
     if (skipCoins?.has(row.stablecoin_id)) continue;
-    const isStaleRow = !Number.isFinite(row.updated_at) || row.updated_at < cutoffSec;
+    const isStaleRow = !isValidChallengerClock(row.updated_at, nowSec) || row.updated_at < cutoffSec;
     const qualifying: DexPriceChallengerLoadRow[] = [];
     if (row.challenger_pools_json != null) {
       const stored = decodeLegacyJsonArray<unknown>(
@@ -219,7 +223,7 @@ export async function loadLegacyDexPoolChallengers(
 
   for (const row of priceRows.results ?? []) {
     if (skipCoins?.has(row.stablecoin_id) || challengersByStablecoin.has(row.stablecoin_id)) continue;
-    const isStaleRow = !Number.isFinite(row.updated_at) || row.updated_at < cutoffSec;
+    const isStaleRow = !isValidChallengerClock(row.updated_at, nowSec) || row.updated_at < cutoffSec;
     let aggregateObservedAt: number | null | undefined;
     const sources = decodeLegacyJsonArray<unknown>(row.price_sources_json, {
       stablecoinId: row.stablecoin_id,
