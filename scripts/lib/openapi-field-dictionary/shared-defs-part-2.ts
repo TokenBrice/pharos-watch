@@ -32,30 +32,30 @@ export const SHARED_DEFS_PATH_PART_2: Record<string, string> = {
   "SharedComponents.$defs.Shared_array_114.testedInput.inputCapacityUsd":
     "Observed gross input capacity in USD available at the tested notional size.",
 
-  // Shared_Union_68 — safetySnapshot vs liveSafetyHydration disambiguations
-  "SharedComponents.$defs.Shared_Union_68.safetySnapshot.kind":
+  // Shared_Union_69 — safetySnapshot vs liveSafetyHydration disambiguations
+  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.kind":
     "Availability state of the publish-time Safety Score snapshot (`ok` or `degraded`).",
-  "SharedComponents.$defs.Shared_Union_68.safetySnapshot.coverageRatio":
+  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.coverageRatio":
     "Fraction (0-1) of tracked coins covered by the publish-time Safety Score snapshot, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_68.safetySnapshot.coveredCount":
+  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.coveredCount":
     "Number of tracked coins carrying a Safety Score in the publish-time snapshot.",
-  "SharedComponents.$defs.Shared_Union_68.safetySnapshot.trackedCount":
+  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.trackedCount":
     "Total tracked coins expected in the publish-time Safety Score snapshot, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_68.safetySnapshot.reason":
+  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.reason":
     "Machine-readable degradation reason for the publish-time Safety Score snapshot, or null when `ok`.",
-  "SharedComponents.$defs.Shared_Union_68.safetySnapshot.source":
+  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.source":
     "Upstream authority for the publish-time Safety Score snapshot (`safety-score-v9-publication` or legacy `report-card-cache`).",
-  "SharedComponents.$defs.Shared_Union_68.liveSafetyHydration.kind":
+  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.kind":
     "Availability state of request-time live Safety Score hydration (`ok` or `degraded`).",
-  "SharedComponents.$defs.Shared_Union_68.liveSafetyHydration.coverageRatio":
+  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.coverageRatio":
     "Fraction (0-1) of tracked coins covered by live Safety Score hydration, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_68.liveSafetyHydration.coveredCount":
+  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.coveredCount":
     "Number of tracked coins successfully hydrated with live Safety Scores at request time.",
-  "SharedComponents.$defs.Shared_Union_68.liveSafetyHydration.trackedCount":
+  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.trackedCount":
     "Total tracked coins evaluated during live Safety Score hydration, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_68.liveSafetyHydration.reason":
+  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.reason":
     "Machine-readable reason live Safety Score hydration degraded, or null when `ok`.",
-  "SharedComponents.$defs.Shared_Union_68.liveSafetyHydration.source":
+  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.source":
     "Source backing live Safety Score hydration (`safety-score-v9-publication` or historical cache/snapshot labels).",
 
   // Shared_scopeId_liabilityBookKey_deploymentRefs_2 — denominator digest disambiguation
@@ -385,7 +385,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Optional card-local interned witness-text string table for compact wire transport of repeated strings.",
   },
 
-  Shared_Union_68: {
+  Shared_Union_69: {
     selectionMethod:
       "Algorithm used to pick the primary yield source per coin (`confidence-weighted`).",
     benchmark:
@@ -563,7 +563,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Elapsed age in seconds of `recordDate` at publication time, or null when `recordDate` is absent or unparseable.",
   },
 
-  Shared_Union_242: {
+  Shared_Union_243: {
     method:
       "Pillar aggregation formula identifier (`smooth-bounded-headroom`).",
     score:
@@ -722,7 +722,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Product of `score` and `effectiveScoringWeight` (0-100) contributed to the primary route score.",
   },
 
-  Shared_Union_154: {
+  Shared_Union_155: {
     reviewedAt:
       "Unix-second (UTC) timestamp when this scheduled market-closure calendar review was recorded.",
     calendarId:
@@ -792,7 +792,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Normalized payout asset weights (`assetId`, `symbol`, `weight` in 0-1) for multi-asset basket outputs.",
   },
 
-  Shared_Union_259: {
+  Shared_Union_260: {
     parentKind:
       "Relationship triggering the parent score ceiling (`serial` wrapper or `concentrated-collateral`).",
     parentAssetId:
@@ -936,7 +936,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Total distinct underlying evidence obligations summed across all open-evidence questions.",
   },
 
-  Shared_Union_153: {
+  Shared_Union_154: {
     reviewedAt:
       "Unix-second (UTC) timestamp when this active-price coverage gap acknowledgement was reviewed.",
     owner:
@@ -949,7 +949,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Unix-second (UTC) expiration timestamp after which the price gap resumes alert eligibility.",
   },
 
-  Shared_Union_295: {
+  Shared_Union_296: {
     nativeSupplyRaw:
       "Exact unsigned raw integer circulating native supply denominator used for keeper reward screening, or null.",
     maxFixedRewardRaw:
@@ -1109,14 +1109,14 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Non-operational public status component IDs ordered worst-first; empty when operational.",
   },
 
-  Shared_Union_102: {
+  Shared_Union_103: {
     cohort:
       "Root stablecoin IDs and selection rule defining the stress-test scenario cohort.",
     scenarios:
       "Evaluated contagion stress scenarios (up to 45) with shocks, assumptions, modeled score deltas, and failures.",
   },
 
-  Shared_Union_241: {
+  Shared_Union_242: {
     lower:
       "Lower Wilson confidence interval bound (0-1) on the horizon resolution probability.",
     upper:

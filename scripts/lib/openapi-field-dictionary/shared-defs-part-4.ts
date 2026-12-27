@@ -42,14 +42,14 @@ export const SHARED_DEFS_PATH_PART_4: Record<string, string> = {
   "SharedComponents.$defs.Shared_id_rootId_shock.failures.assetId":
     "Canonical Pharos stablecoin ID of the asset whose hypothetical scenario evaluation failed.",
 
-  // Shared_Union_202 — disambiguate top-level docs label/url vs sources[] label/url
-  "SharedComponents.$defs.Shared_Union_202.label":
+  // Shared_Union_203 — disambiguate top-level docs label/url vs sources[] label/url
+  "SharedComponents.$defs.Shared_Union_203.label":
     "Human-readable title of the primary redemption documentation or backstop reference.",
-  "SharedComponents.$defs.Shared_Union_202.url":
+  "SharedComponents.$defs.Shared_Union_203.url":
     "Primary HTTPS URL documenting the redemption route terms, access rules, or capacity.",
-  "SharedComponents.$defs.Shared_Union_202.sources.label":
+  "SharedComponents.$defs.Shared_Union_203.sources.label":
     "Human-readable citation label identifying an individual supporting redemption documentation source.",
-  "SharedComponents.$defs.Shared_Union_202.sources.url":
+  "SharedComponents.$defs.Shared_Union_203.sources.url":
     "HTTPS URL of an individual supporting redemption documentation source.",
 
   // Shared_mica_genius (`ComplianceRegimesEnvelopeSchema`) MiCA review freshness fields
@@ -333,7 +333,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 4. SafetyScoreV9ExitBreakdownSchema.primaryRoute (29 properties)
-  Shared_Union_277: {
+  Shared_Union_278: {
     key:
       "Stable route identifier key within the asset's Safety Score V9 Exit breakdown.",
     routeId:
@@ -395,7 +395,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 5. ReferenceAdmissionSchema (6 union-wide fields covering 4 branches × 6 = 24 occurrences)
-  Shared_Union_164: {
+  Shared_Union_165: {
     kind:
       "Peg reference source category (`fx`, `median`, `fallback`, or `none` when no reference was available).",
     source:
@@ -581,7 +581,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 11. ExitExecutionCertificateSchema.source (7 union-wide fields covering 2 branches = 11 occurrences)
-  Shared_Union_121: {
+  Shared_Union_122: {
     kind:
       "Execution state anchor discriminator (`block` for on-chain RPC state or `venue` for off-chain orderbook/API snapshots).",
     number:
@@ -719,7 +719,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 17. V9AccessLookthroughSummarySchema (8 properties)
-  Shared_Union_225: {
+  Shared_Union_226: {
     diagnosticOnly:
       "Always `true`, marking freeze lookthrough as a diagnostic-only read that does not alter transfer inheritance or scores.",
     coverageState:
@@ -759,7 +759,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 19. RedemptionDocsSchema (3 unique fields + 4 path overrides = 7)
-  Shared_Union_202: {
+  Shared_Union_203: {
     provenance:
       "Origin of the redemption documentation entry (`config-reviewed`, `live-reserve-display`, `proof-of-reserves`, or `preferred-link`).",
     sources:
@@ -887,7 +887,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 27. PegSummaryCoinSchema.pegReference (5 properties)
-  Shared_Union_175: {
+  Shared_Union_176: {
     valueUsd:
       "Authoritative peg reference value in USD per single token unit (positive number).",
     usdPerTroyOunce:
@@ -1055,7 +1055,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 40. DigestSnapshotResponseSchema.comparison (3 properties)
-  Shared_Union_130: {
+  Shared_Union_131: {
     fromDate:
       "UTC calendar date (`YYYY-MM-DD`) of the earlier captured daily snapshot in the comparison pair.",
     toDate:
@@ -1065,7 +1065,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 41. SafetyScoreV9ExitBreakdownSchema.stressRequest (3 properties)
-  Shared_Union_276: {
+  Shared_Union_277: {
     comparisonWindowSec:
       "Settlement comparison window in seconds used to evaluate exit routes on a common time horizon.",
     supplyObservedAtSec:
@@ -1211,7 +1211,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 57. SafetyScoreV8PublicationIdentitySchema (1 property)
-  Shared_Union_118: {
+  Shared_Union_119: {
     model:
       "Retired Safety Score model discriminator literal (`v8`) retained on historical publication identities.",
   },

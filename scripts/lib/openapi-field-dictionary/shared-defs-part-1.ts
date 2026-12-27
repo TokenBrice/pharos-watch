@@ -28,10 +28,10 @@ export const SHARED_DEFS_PATH_PART_1: Record<string, string> = {
   "SharedComponents.$defs.Shared_array_6.businessDayTerms.stages.businessDays":
     "Non-negative integer business days allocated to this sequential realization or payment stage.",
 
-  // Shared_Union_262 (`SafetyScoreV9BreakdownsSchema`) pillar-specific component lists
-  "SharedComponents.$defs.Shared_Union_262.backing.components":
+  // Shared_Union_263 (`SafetyScoreV9BreakdownsSchema`) pillar-specific component lists
+  "SharedComponents.$defs.Shared_Union_263.backing.components":
     "Sorted Backing pillar reserve-exposure, residual, concentration, and mechanism scoring components.",
-  "SharedComponents.$defs.Shared_Union_262.control.components":
+  "SharedComponents.$defs.Shared_Union_263.control.components":
     "Sorted Control pillar authority components (`mint`, `oracle`, `bridge`, `inventory`) scored by binding minimum.",
 };
 
@@ -96,7 +96,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     name: "Human-readable name of an individual sequential settlement stage within `businessDayTerms.stages`.",
   },
 
-  Shared_Union_262: {
+  Shared_Union_263: {
     backing: "Detailed Backing pillar breakdown covering evaluated and published scores, adjustments, sub-groups, and components.",
     evaluatedScore: "Pillar score (0-100) before pillar-level adjustments, or null when excluded or unavailable.",
     publishedScore: "Published pillar score (0-100) after pillar-level adjustments, or null when excluded or unavailable.",
@@ -176,7 +176,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     instrumentKey: "Canonical identifier of the governing legal or financial instrument defining the standing reserve structure.",
   },
 
-  Shared_Union_113: {
+  Shared_Union_114: {
     kind: "Exit-route scope discriminator (`chain-contract`, `venue`, `issuer`, or `protocol`).",
     chain: "Canonical Pharos blockchain slug where the smart contract, pool, or protocol exit route operates.",
     contractOrPoolId: "On-chain contract address or canonical DEX pool identifier for a `chain-contract` exit route.",
@@ -302,7 +302,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     trainingRowsTruncated: "True when the database query hit its row cap and truncated historical DDR training rows.",
   },
 
-  Shared_Union_312: {
+  Shared_Union_313: {
     semantics: "Fixed counting-semantics discriminator (`open-question-v1`) governing this open-evidence summary.",
     totals: "Publication-wide question and obligation counts partitioned across `open`, `issuer`, and `documentation` buckets.",
     owners: "Headline `open`-bucket question and obligation counts broken down by evidence responsibility owner (and `mixed`).",
@@ -476,13 +476,13 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     unavailableAmountEvents: "Count of blacklist events on the UTC day whose USD amount was unavailable rather than zero.",
   },
 
-  Shared_Union_179: {
+  Shared_Union_180: {
     agrees: "True when the TVL-weighted DEX reference price agrees with the primary price within tolerance.",
     sourcePools: "Number of admitted DEX liquidity pools contributing to the DEX price cross-check.",
     sourceTvl: "Total TVL in USD across the DEX pools contributing to the DEX price cross-check.",
   },
 
-  Shared_Union_280: {
+  Shared_Union_281: {
     routeKey: "Canonical key identifying the secondary independent exit route granting the diversification bonus.",
     routeLabel: "Human-readable label of the secondary independent exit route granting the diversification bonus.",
     bonus: "Additive Exit Capacity pillar score bonus (0-100 points) credited for independent route diversification.",

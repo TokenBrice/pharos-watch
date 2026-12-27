@@ -337,7 +337,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
   },
 
   // V9PublicationHoldReasonSchema (publicationHealth.reasons[])
-  Shared_Union_100: {
+  Shared_Union_101: {
     code: "Machine-readable Safety Score V9 publication hold reason code (stale/unavailable upstream lane, `coverage-floor-failed`, `producer-failed-pipeline-gap`, or `assessment-failed`).",
     floorIds: "Non-empty list (max 8) of coverage-floor gate identifiers that failed and triggered the publication hold.",
     assetId: "Canonical Pharos stablecoin ID whose producer failure caused a pipeline-gap hold.",
@@ -384,7 +384,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
   },
 
   // ApiMetaEnvelopeSchema (_meta union across API responses)
-  Shared_Union_178: {
+  Shared_Union_179: {
     status: "Response freshness verdict (`fresh`, `degraded`, `stale`, or `unknown`) evaluated against producer age budgets.",
     warning: "Human-readable freshness or degradation warning message, or null when no warning applies.",
     dependencies: "Map of named upstream dependency keys to their independent freshness, generation, and status metadata, or null.",
@@ -572,7 +572,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
   },
 
   // V9PartialEvidenceSchema (card.partialEvidence)
-  Shared_Union_214: {
+  Shared_Union_215: {
     reasonCode: "Machine-readable partial-evidence marker (`partial-evidence-pipeline-gap`) for A/B exclusions.",
     excludedPillars: "Sorted list of quality pillars (`backing`, `exit`, `control`) excluded from aggregation due to A/B gaps.",
     excludedComponentKeys: "Sorted unique identifiers of individual pillar components excluded due to A/B pipeline or curation gaps.",
@@ -700,13 +700,13 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
   },
 
   // SafetyScoreV9CardShape.weakestPillar
-  Shared_Union_223: {
+  Shared_Union_224: {
     pillar: "Name of the lowest-scoring included or priced-unknown quality pillar (`backing`, `exit`, or `control`).",
     score: "Numeric score (0-100) of the weakest quality pillar.",
   },
 
   // V9ControlAuthoritySchema.threshold
-  Shared_Union_304: {
+  Shared_Union_305: {
     required: "Minimum number of cryptographic signer approvals (`M` in `M-of-N`) required to execute the control action.",
     total: "Total number of authorized signers (`N` in `M-of-N`) configured on the multisig or quorum.",
   },
