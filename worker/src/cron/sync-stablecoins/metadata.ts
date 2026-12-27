@@ -638,13 +638,11 @@ function buildPricingYieldSummary(input: {
     configured: number,
   ): PricingProviderYieldEntry => {
     const diags = diagsBySource.get(source) ?? [];
-    const blockedDiag = diags.find(
-      (d) =>
-        d.errorClass === "environment-blocked" ||
-        (d.rejectionReasonCounts?.blocked ?? 0) > 0 ||
-        d.status === 403 ||
-        d.status === 451,
-    );
+    const isBlockedDiag = (d: PricingProviderAttemptDiagnostic): boolean =>
+      d.errorClass === "environment-blocked" ||
+      (d.rejectionReasonCounts?.blocked ?? 0) > 0 ||
+      d.status === 403 ||
+      d.status === 451;
     const knownCandidateDiags = diags.filter(
       (d) => typeof d.candidateCount === "number" && Number.isFinite(d.candidateCount) && d.candidateCount >= 0,
     );
@@ -653,14 +651,16 @@ function buildPricingYieldSummary(input: {
       : null;
     const diagResolvedSum = diags.reduce((sum, d) => sum + (d.resolvedCount ?? d.matchedCount ?? 0), 0);
     const resolved = Math.max(activeSourceCounts.get(source) ?? 0, diagResolvedSum);
-    if (blockedDiag) {
-      const suppressed = blockedDiag.endpoint === `${source}:environment-ttl`;
+    if (diags.length > 0 && resolved === 0 && diags.every(isBlockedDiag)) {
+      const suppressed = diags.every((d) => d.endpoint === `${source}:environment-ttl`);
+      const statuses = new Set(diags.map((d) => d.status));
+      const unanimousStatus = statuses.size === 1 ? [...statuses][0] : null;
       return {
         configured,
         attempted: suppressed ? 0 : diagAttempted,
         resolved,
         blocked: true,
-        ...(blockedDiag.status != null ? { blockedStatus: blockedDiag.status } : {}),
+        ...(typeof unanimousStatus === "number" ? { blockedStatus: unanimousStatus } : {}),
         status: "blocked",
       };
     }

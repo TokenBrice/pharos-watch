@@ -369,6 +369,15 @@ describe("stablecoins pricing metadata", () => {
     expect(dsDiag({ status: 500, ok: false, success: false, candidateCount: 3 })).toMatchObject({ configured: 3, attempted: 3, resolved: 0, status: "zero" });
     a1!.priceSource = ds;
     expect(mainMetadata(syncInput(assets)).pricingYield.providers[ds]).toMatchObject({ configured: 1, resolved: 1, status: "ok" });
+    const binanceFor = (...statuses: number[]) => mainMetadata({
+      ...syncInput(assets),
+      providerDiagnostics: statuses.map((status, i) => ({ source: "binance" as const, stage: "primary" as const, endpoint: `h${i}`, status, ok: false, success: false })),
+    }).pricingYield.providers.binance;
+    expect(binanceFor(403, 403)).toMatchObject({ blocked: true, blockedStatus: 403, status: "blocked" });
+    expect(binanceFor(403, 451)).toMatchObject({ blocked: true, status: "blocked" });
+    expect(binanceFor(403, 451).blockedStatus).toBeUndefined();
+    expect(binanceFor(403, 503)).toMatchObject({ status: "zero" });
+    expect(binanceFor(403, 503).blocked).toBeUndefined();
   });
 
   it("keeps health evidence intact after scheduler metadata enrichment and terminal compaction", async () => {

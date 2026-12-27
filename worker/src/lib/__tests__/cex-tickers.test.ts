@@ -138,6 +138,14 @@ describe("fetchBinancePricesForRun", () => {
       ? new Response("blocked", { status: 451 }) : jsonRes([{ symbol: "USDTUSD", price: "1.0001" }]) }]);
     const rec = await fetchBinancePricesForRun(db, createBinanceFetchSession(), undefined, 1_000);
     expect([rec.kind, rec.value.prices.get("USDT"), recMock.mock.calls.length]).toEqual(["ok", 1.0001, 2]);
+
+    const mixedBind = vi.fn((..._args: unknown[]) => ({ first: vi.fn(async () => null), run: vi.fn(async () => ({ meta: { changes: 1 } })) }));
+    const mixedDb = makeNoopD1({ prepare: vi.fn(() => ({ bind: mixedBind })) });
+    mockFetch([{ match: matchAll, respond: (req) => new Response("blocked", { status: req.url.includes("data-api.binance.vision") ? 403 : 451 }) }]);
+    expect((await fetchBinancePricesForRun(mixedDb, createBinanceFetchSession(), undefined, 1_000)).kind).toBe("blocked");
+    expect(mixedBind.mock.calls.find((c) => c[0] === "binance" && c.length > 1)?.[1]).toBeNull();
+    mockFetch([{ match: matchAll, respond: (req) => new Response("err", { status: req.url.includes("data-api.binance.vision") ? 403 : 503 }) }]);
+    expect((await fetchBinancePricesForRun(makeAvailabilityDb(null).db, createBinanceFetchSession(), undefined, 1_000)).kind).toBe("upstream-error");
   });
 });
 

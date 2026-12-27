@@ -738,12 +738,18 @@ describe("pricing canaries", () => {
     expect(early?.error).toMatch(/binance blocked.*kraken resolved 10\/30/);
     expect(early?.metadata?.invalidKnownOutages).toContain("binance");
     const zeroYield = PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-provider-zero-yield")!;
-    const { reviewedAt, expiresAt } = PRICING_PROVIDER_KNOWN_OUTAGES.find(r => r.provider === "binance")!;
-    const check = (entry: unknown, at = reviewedAt) => zeroYield.run(pricingDb(rows(entry, at)), at, {});
-    expect(await check(blocked)).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
-    for (const entry of [py(8, 0), py(8, 3), { ...blocked, blockedStatus: 451 }, { ...blocked, resolved: 3 }])
-      expect((await check(entry)).status).toBe("degraded");
-    expect(await check(blocked, expiresAt)).toMatchObject({ status: "degraded", metadata: { expiredKnownOutages: ["binance"] } });
+    const fixture = (entry: unknown, expiresAt = NOW + 1) => zeroYield.run(pricingDb(rows(entry, NOW)), NOW, { pricingProviderKnownOutages: [{
+      provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt: NOW - 60, expiresAt,
+    }] });
+    expect(await fixture(blocked)).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
+    for (const entry of [py(8, 0), py(8, 3), { ...blocked, blockedStatus: 451 }, { ...blocked, blockedStatus: undefined }, { ...blocked, resolved: 3 }])
+      expect((await fixture(entry)).status).toBe("degraded");
+    expect(await fixture(blocked, NOW)).toMatchObject({ status: "degraded", metadata: { expiredKnownOutages: ["binance"] } });
+    const authored = PRICING_PROVIDER_KNOWN_OUTAGES.find(r => r.provider === "binance");
+    if (authored) {
+      expect(await zeroYield.run(pricingDb(rows(blocked, authored.reviewedAt)), authored.reviewedAt, {})).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
+      expect((await zeroYield.run(pricingDb(rows({ ...blocked, blockedStatus: undefined }, authored.reviewedAt)), authored.reviewedAt, {})).status).toBe("degraded");
+    }
   });
 
   it.each([false, true])("clears the DexScreener latch only for confirmed idle work (%s)", async confirmedNoWork => {
