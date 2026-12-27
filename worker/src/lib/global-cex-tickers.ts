@@ -236,7 +236,7 @@ export async function fetchGlobalCexTickers(options: GlobalCexOptions = {}): Pro
     throwIfAborted(signal);
     const url = GLOBAL_CEX_ENDPOINTS[venue];
     const diagnostic: PricingProviderAttemptDiagnostic = {
-      source: String(venue) as PricingProviderAttemptDiagnostic["source"], stage: "primary", endpoint: endpointLabel(url),
+      source: venue, stage: "primary", endpoint: endpointLabel(url),
       status: null, ok: false, success: false, candidateCount: GLOBAL_CEX_MARKETS[venue].length,
     };
     batch.diagnostics.push(diagnostic);

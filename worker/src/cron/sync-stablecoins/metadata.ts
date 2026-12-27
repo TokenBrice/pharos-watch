@@ -13,8 +13,11 @@ import {
   BINANCE_MARKETS,
   BITSTAMP_MARKETS,
   COINBASE_PRODUCTS,
+  GLOBAL_CEX_MARKETS,
   KRAKEN_MARKETS,
+  type GlobalCexVenueKey,
 } from "@shared/lib/pricing-provider-config";
+import { CHAINLINK_MARKET_FEEDS } from "@shared/lib/chainlink-market-feeds";
 import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import {
   computeNonNavSourceDepth,
@@ -90,6 +93,9 @@ export type CorePricingYieldProvider =
   | "curve-onchain"
   | "dexscreener-exact";
 
+export type Tier2PricingYieldProvider = GlobalCexVenueKey | "chainlink-market";
+export type PricingYieldProvider = CorePricingYieldProvider | Tier2PricingYieldProvider;
+
 export interface PricingProviderYieldEntry {
   configured: number;
   attempted: number | null;
@@ -102,7 +108,8 @@ export interface PricingProviderYieldEntry {
 }
 
 export interface PricingYieldSummary {
-  providers: Record<CorePricingYieldProvider, PricingProviderYieldEntry>;
+  providers: Record<CorePricingYieldProvider, PricingProviderYieldEntry> &
+    Partial<Record<Tier2PricingYieldProvider, PricingProviderYieldEntry>>;
   dex: {
     promotedAggregate: number;
     promotedByProtocol: Record<string, number>;
@@ -592,7 +599,7 @@ function buildPricingYieldSummary(input: {
 
   const hasActiveAssets = input.assets.some((asset) => WORKER_ACTIVE_IDS.has(asset.id));
   const summarizePrimaryProvider = (
-    source: Exclude<CorePricingYieldProvider, "dexscreener-exact">,
+    source: Exclude<PricingYieldProvider, "dexscreener-exact">,
     configured: number,
   ): PricingProviderYieldEntry => {
     const diags = diagsBySource.get(source) ?? [];
@@ -684,6 +691,20 @@ function buildPricingYieldSummary(input: {
                 : "not-run",
         };
 
+  const tier2Specs: ReadonlyArray<[Tier2PricingYieldProvider, number]> = [
+    ["okx", GLOBAL_CEX_MARKETS.okx.length],
+    ["bitget", GLOBAL_CEX_MARKETS.bitget.length],
+    ["bitvavo", GLOBAL_CEX_MARKETS.bitvavo.length],
+    ["gate", GLOBAL_CEX_MARKETS.gate.length],
+    ["kucoin", GLOBAL_CEX_MARKETS.kucoin.length],
+    ["chainlink-market", CHAINLINK_MARKET_FEEDS.length],
+  ];
+  const tier2Providers: Partial<Record<Tier2PricingYieldProvider, PricingProviderYieldEntry>> = {};
+  for (const [source, configured] of tier2Specs) {
+    if ((diagsBySource.get(source)?.length ?? 0) === 0 && (activeSourceCounts.get(source) ?? 0) === 0) continue;
+    tier2Providers[source] = summarizePrimaryProvider(source, configured);
+  }
+
   return {
     providers: {
       binance: summarizePrimaryProvider("binance", BINANCE_MARKETS.length),
@@ -692,6 +713,7 @@ function buildPricingYieldSummary(input: {
       bitstamp: summarizePrimaryProvider("bitstamp", BITSTAMP_MARKETS.length),
       "curve-onchain": summarizePrimaryProvider("curve-onchain", CURVE_CONFIGURED_ASSET_COUNT),
       "dexscreener-exact": dsEntry,
+      ...tier2Providers,
     },
     dex: {
       promotedAggregate,

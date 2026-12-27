@@ -279,6 +279,8 @@ export function buildPrimaryConsensusResults(params: {
       hiveNativeQuote: asset.id === "hbd-hive" ? params.quoteMaps.hiveNativeQuote ?? undefined : undefined,
       protocolSources: params.dexPriceSources.get(asset.id),
       preConsensusAmmQuotes: params.quoteMaps.preConsensusAmmQuotesByCoinId?.get(asset.id),
+      additionalCexQuotes: params.quoteMaps.additionalCexQuotesByCoinId?.get(asset.id),
+      chainlinkMarketQuote: params.quoteMaps.chainlinkMarketQuotesByCoinId?.get(asset.id),
       dexAggregateQuote: undefined,
     };
     const dexRow = params.dexRows.get(asset.id);

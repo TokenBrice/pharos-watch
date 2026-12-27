@@ -1,6 +1,7 @@
 import { readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import type { FxRateState } from "../../lib/fx-rate-state";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
+import type { ChainlinkMarketQuote } from "../../lib/chainlink-market-feeds";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 /**
  * Shared post-enrichment pipeline stages used by both the main DefiLlama
@@ -94,6 +95,7 @@ export interface PostEnrichmentInput {
   primaryPriceResults?: Map<string, PrimaryPriceResult>;
   vetoedQuoteAssetIds?: InRunDepegEvidence["vetoedQuoteAssetIds"];
   preConsensusAmmQuotesByCoinId?: Parameters<typeof checkSingleSourcePrices>[0]["preConsensusAmmQuotesByCoinId"];
+  chainlinkMarketQuotesByCoinId?: ReadonlyMap<string, ChainlinkMarketQuote>;
   previousTrustedPrices?: Map<string, TrustedPriceReference>;
   openConfirmedDepegs?: ReadonlyMap<string, OpenConfirmedDepegReference>;
   authoritativeOverrides: Map<string, ProtocolPriceOverride>;
@@ -524,6 +526,7 @@ export async function runPostEnrichmentPricePipeline(
     db, chainRpcs: input.chainRpcs, assetsById, primary: input.primaryPriceResults, reviewedGaps, jupiterChecks, signal,
     vetoedQuoteAssetIds: input.vetoedQuoteAssetIds,
     preConsensusAmmQuotesByCoinId: input.preConsensusAmmQuotesByCoinId,
+    chainlinkMarketQuotesByCoinId: input.chainlinkMarketQuotesByCoinId,
     syncStartSec: input.syncStartSec, contexts: validationContexts, references: validationReferences,
   }) : undefined;
   const finalNow = Math.floor(Date.now() / 1000);

@@ -339,7 +339,7 @@ export const GLOBAL_CEX_MARKETS: Readonly<Record<GlobalCexVenueKey, readonly Glo
   ],
 };
 
-export const REVIEWED_COINGECKO_VENUE_MIRRORS: Readonly<Record<string, ReadonlySet<string>>> = {
+const REVIEWED_COINGECKO_VENUE_MIRRORS: Readonly<Record<string, ReadonlySet<string>>> = {
   "audx-aussie-dollar-token": new Set(["kraken"]),
   "qcad-stablecorp": new Set(["kraken"]),
   "brl1-brl1": new Set(["okx"]),

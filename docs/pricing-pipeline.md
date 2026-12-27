@@ -37,7 +37,7 @@ USDFC is included in the reviewed CoinGecko low-volume fallback cohort. Its exac
 
 ## Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.76`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.77`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
 - **Canonical version module:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/pricing-pipeline-changelog/`
 - **Longform methodology section:** `/methodology/#pricing-pipeline-methodology`
@@ -174,6 +174,8 @@ When multiple clusters have the same size, the winner is chosen deterministicall
 
 Source labels list agreeing sources alphabetically, joined with `+` without truncation (one source uses its name directly). Internal provenance ranks the cluster's best member by configured weight, trust tier, reference proximity, then alphabetical source key.
 
+Wave B reads 30 pinned Chainlink market feeds via atomic Multicall3 batches with block-timestamp freshness and L2 Sequencer Uptime checks (`arbitrum`/`base`, 3,600s grace): rounds `<=30m` vote as `chainlink-market` (`oracle:chainlink`, weight 2, non-solo); quiet rounds (`30m..heartbeat+300s`) stay outside consensus and attach as `chainlink-heartbeat` checks only when agreeing within `max(50 bps, deviationBps)` (diverging rounds reject `suspect-frozen`). Five serial batch CEXs (`okx`, `bitget`, `bitvavo`, `gate`, `kucoin`) enforce `stablecoinId` pinning, `<=100 bps` two-sided spread, `>=$1,000` 24h volume, self/disjoint USD conversion, `isReviewedCoingeckoMirror()` collapse, and honest clocks (Bitvavo `closeTimestamp` upstream; snapshot venues `local_fetch`), seeding `traded-pair` EUR/BRL native quotes into `NativePegQuoteSession`.
+
 The internal `sync-stablecoins` metadata samples the first ten unique `(stablecoinId, reason)` `rejectedSevereQuotes` per run from primary CoinGecko micro-volume rejections and uncorroborated severe downside at primary selection or intake prevalidation. Each row records the asset ID, price, reference price, absolute deviation in rounded basis points, rejection reason, observation time and 24-hour USD volume. Unknown clocks and volumes stay null. This sample never supplies a price, corroboration or a pending depeg. The terminal metadata size guard can omit it. Authoritative ERC-4626 NAV pricing for `syrupUSDC` remains intentionally deferred pending pricing methodology review.
 
 Severe fixed-peg downside candidate evidence survives prevalidation and post-enrichment validation while price, source and confidence match the selected primary result. If fallback replaces it, post-enrichment validation combines the current fallback quote with same-run primary candidates, so corroborated low-confidence depegs survive without admitting unrelated, correlated list-only or stale prices.
@@ -264,16 +266,14 @@ Directory and Chains recheck a clocked current peg comparison against the quote 
 
 The final cached price can carry one of four confidence states:
 
-| Value           | Meaning                                                                                                                                              |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `high`          | 2 or more independent sources agree, or a validated authoritative override succeeded                                                                 |
-| `single-source` | only one live source produced a usable price, or a 2-source agreeing cluster was downgraded because every agreeing member is a list-style aggregator |
-| `low`           | multiple sources existed but failed to form a strong agreeing cluster, or open confirmed depeg continuity admitted a display quote (`pricePublicationReason: "open-confirmed-depeg-continuity"`) |
-| `fallback`      | price came from enrichment rather than primary consensus                                                                                             |
+| Value | Meaning |
+| --- | --- |
+| `high` | >=2 independent sources agree, or validated authoritative override succeeded |
+| `single-source` | 1 live source, or >=2 agreeing sources all list-style aggregators |
+| `low` | multiple sources without a strong cluster, or open confirmed depeg continuity (`pricePublicationReason: "open-confirmed-depeg-continuity"`) |
+| `fallback` | enrichment quote rather than primary consensus |
 
-Downstream consumers use these tags for display, depeg confirmation, and risk handling.
-
-After consensus, `applyListAggregatorDowngrade()` expands composite source labels and downgrades 2-source clusters made entirely of list-style aggregators such as CoinGecko, DefiLlama-list, DefiLlama-contract, and CoinMarketCap from `high` to `single-source`, because those feeds can re-export overlapping upstream list data and are not treated as independent corroboration by themselves.
+`applyListAggregatorDowngrade()` expands composites and downgrades clusters made solely of list-style aggregators (CoinGecko, DefiLlama-list, DefiLlama-contract, CoinMarketCap) from `high` to `single-source`.
 
 `sync-stablecoins` metadata records circulating-value confidence weights and valid reviewed missing-price counts for status display, plus the depeg observation census as `quality.depegObservation`. Unavailable census inputs add the `depeg-observation-incomplete` quality reason without changing execution status. If detection stops before a census exists, the field is null and `quality.depegObservationUnavailableReason` says why. These diagnostics do not alter price selection, publication or confidence assignment.
 

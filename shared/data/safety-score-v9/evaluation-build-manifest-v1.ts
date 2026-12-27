@@ -358,7 +358,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/pricing-source-registry-market-feeds.ts",
-      "sha256": "791d70ff32cc85de89b5fdb0ee1e6ac3ee27e2e510bdb96060131e63dd91817f"
+      "sha256": "93fd06218e478d7442f8d9ff36d10db9bf5c6ddc3203791a0f87a47cdf71f207"
     },
     {
       "path": "shared/lib/pricing-source-registry-presets.ts",
@@ -998,11 +998,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/price.ts",
-      "sha256": "3a8cf5b28b02a4a45ee16056d3661465710de1d2baae58be584b035783cb910f"
+      "sha256": "323259e49316e8fcb940ecdc306ad9704eb0ea5b7fb056f7ca5cbef4b6228802"
     },
     {
       "path": "shared/types/pricing-source-health.ts",
-      "sha256": "b4e327da16d2e6bcf3c1877b84033ff57b7bd69c4ee7b57357673bd6192845d8"
+      "sha256": "60afec2063d23fd00404b05ec4e1d0b1e8c06aa7b93e1c1d0ba8ba0de8af5a59"
     },
     {
       "path": "shared/types/redemption.ts",
@@ -1503,7 +1503,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "024b868f7420de8508af94dd16d6d8d973332d60afe4100b5dd4651f6af77bbe"
+  "digest": "071a9b618e59d56d9ed261d8949705195b1c6175e3f71f90beb393dce7d8cb50"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

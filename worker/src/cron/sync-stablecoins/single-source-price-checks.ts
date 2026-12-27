@@ -17,7 +17,9 @@ import { directUsdVenueKeys } from "../../lib/dex-liquidity-price-lineage";
 import { pendingPriceChecks, type PeggedAsset } from "../../lib/pegged-asset";
 import { midDivergenceBps, pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { validatePriceCandidate, type PriceValidationReferences } from "../../lib/price-validation";
-import { getDexCoLegBudgetSec, type PreConsensusAmmQuote } from "../../lib/primary-price-collector";
+import { evaluateQuietChainlinkCorroboration, getDexCoLegBudgetSec, type PreConsensusAmmQuote } from "../../lib/primary-price-collector";
+import type { ChainlinkMarketQuote } from "../../lib/chainlink-market-feeds";
+import { logWorkerEventArgs } from "../../lib/structured-log";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import { loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC } from "../measured-execution/persistence";
 import { anchorBooksDisagree, vetoedQuoteAssets, type QuoteAssetId } from "./quote-anchor";
@@ -41,6 +43,7 @@ interface Inputs {
   primary: ReadonlyMap<string, PrimaryPriceResult & { preConsensusAmmQuotes?: readonly PreConsensusAmmQuote[] }>;
   vetoedQuoteAssetIds?: ReadonlySet<QuoteAssetId>;
   preConsensusAmmQuotesByCoinId?: ReadonlyMap<string, readonly PreConsensusAmmQuote[]>;
+  chainlinkMarketQuotesByCoinId?: ReadonlyMap<string, ChainlinkMarketQuote>;
   reviewedGaps: ReadonlyMap<string, unknown>;
   jupiterChecks?: ReadonlyMap<string, JupiterPriceCheck>;
   chainRpcs?: Map<string, ChainRpcConfig>;
@@ -456,6 +459,22 @@ export async function checkSingleSourcePrices(input: Inputs) {
   throwIfAborted(input.signal);
   for (const [id, quotes] of direct) {
     for (const quote of quotes) addQuote(eligible.get(id)!, quote);
+  }
+  const heartbeatCheckedAt = Math.max(input.syncStartSec, Math.floor(Date.now() / 1000));
+  for (const [id, asset] of eligible) {
+    const clQuote = input.chainlinkMarketQuotesByCoinId?.get(id);
+    if (!clQuote || clQuote.mode !== "quiet" || asset.consensusSources?.includes("chainlink-market")) continue;
+    const verdict = evaluateQuietChainlinkCorroboration(clQuote, asset.price, heartbeatCheckedAt);
+    if (verdict.status === "agrees") {
+      admit(asset, verdict.check);
+    } else if (verdict.status === "suspect-frozen") {
+      reject("chainlink-suspect-frozen");
+      logWorkerEventArgs("handler", "warn",
+        `[price-checks] Chainlink quiet round suspect-frozen for ${id}: ${Math.round(verdict.divergenceBps)}bps vs primary $${asset.price.toFixed(6)}`,
+      );
+    } else {
+      reject(`chainlink-${verdict.reason}`);
+    }
   }
   let agreeingAssets = 0;
   for (const [id, checks] of byAsset) {
