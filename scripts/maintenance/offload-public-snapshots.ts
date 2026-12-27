@@ -845,7 +845,7 @@ async function runDeleteInline(values: Record<string, unknown>, deps: OffloadSna
   for (let batchIndex = 0; batchIndex < batches.length; batchIndex += 1) {
     if (batchIndex > 0) await sleep(spacingMs);
     const batch = batches[batchIndex]!;
-    for (const candidate of batch) {
+    for (const [index, candidate] of batch.entries()) {
       const inline = fetchInlineSnapshot(d1, candidate.snapshot_date);
       if (!inline) throw new Error(`delete-inline-missing:${candidate.snapshot_date}`);
       const inlineBytes = Buffer.from(inline.payload_gz_hex, "hex");
@@ -855,6 +855,9 @@ async function runDeleteInline(values: Record<string, unknown>, deps: OffloadSna
       ) {
         throw new Error(`delete-inline-body-drift:${candidate.snapshot_date}`);
       }
+      // The initial full-window preflight predates pacing and inline reads.
+      // Prove each body and manifest again before giving up this batch's copies.
+      await readVerifiedArchive(r2, archiveRows[deleted.length + index]!);
     }
     const batchDates = batch.map((row) => row.snapshot_date);
     // Recheck the whole batch in the DELETE statement. A changed or missing

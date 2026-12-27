@@ -65,6 +65,7 @@ function parseListPage(xml: string, prefix: string) {
     localName: string;
     textContent: string;
     children: ArrayLike<XmlElement>;
+    getElementsByTagNameNS(namespace: string, name: string): ArrayLike<XmlElement>;
   }
   const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
     JSDOM: new (xml: string, options: { contentType: string }) => { window: { document: { documentElement: XmlElement }; close(): void } };
@@ -88,6 +89,8 @@ function parseListPage(xml: string, prefix: string) {
     const continuation = truncated === "true" ? field(root, "NextContinuationToken") : undefined;
     const keys = children(root, "Contents").map((item) => field(item, "Key"));
     if (root.localName !== "ListBucketResult" || !["true", "false"].includes(truncated)
+      || root.getElementsByTagNameNS("*", "Key").length !== keys.length
+      || root.getElementsByTagNameNS("*", "Contents").length !== keys.length
       || (continuation === undefined ? children(root, "NextContinuationToken").length : !continuation.trim())
       || keys.some((key) => !key || !key.startsWith(prefix))
       || (children(root, "KeyCount").length && field(root, "KeyCount") !== String(keys.length))) throw invalid();
@@ -138,10 +141,25 @@ export class SignedR2ObjectClient implements R2ObjectClient {
   }
 
   async put(key: string, body: Uint8Array, options: R2PutOptions = {}): Promise<void> {
-    const response = await this.request("PUT", key, body, options);
-    await response.body?.cancel();
-    if (response.status === 412 && options.ifNoneMatch === "*") throw new R2ObjectExistsError(key);
-    if (!response.ok) throw new Error(`R2 PUT ${key} returned HTTP ${response.status}`);
+    // Only replay conditional creates. A lost acknowledgement can become a
+    // 412 on retry, which must still reach the caller's existing-byte check.
+    const retries = options.ifNoneMatch === "*" ? 2 : 0;
+    for (let attempt = 0; ; attempt++) {
+      if (attempt) await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** (attempt - 1)));
+      let response: Response;
+      try {
+        response = await this.request("PUT", key, body, options);
+        await response.body?.cancel();
+      } catch (error) {
+        if (attempt >= retries || !(error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError"))) throw error;
+        continue;
+      }
+      if (response.ok) return;
+      if (response.status === 412 && options.ifNoneMatch === "*") throw new R2ObjectExistsError(key);
+      if (attempt >= retries || ![408, 429, 500, 502, 503, 504].includes(response.status)) {
+        throw new Error(`R2 PUT ${key} returned HTTP ${response.status}`);
+      }
+    }
   }
 
   async get(key: string): Promise<Buffer | null> {
@@ -231,6 +249,8 @@ export class SignedR2ObjectClient implements R2ObjectClient {
     return this.fetchImpl(`https://${this.host}${canonicalUri}${canonicalQuery ? `?${canonicalQuery}` : ""}`, {
       method, headers, redirect: "error",
       ...(method === "PUT" ? { body: Buffer.from(body.buffer as ArrayBuffer, body.byteOffset, body.byteLength) } : {}),
+      // Bound each replayable create, allowing large archive bodies 50 KB/s.
+      ...(options.ifNoneMatch ? { signal: AbortSignal.timeout(30_000 + Math.ceil(body.byteLength / 50)) } : {}),
     });
   }
 }

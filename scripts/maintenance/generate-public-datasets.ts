@@ -37,6 +37,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 import { PUBLIC_DATASET_TOPICS, type PublicDatasetTopic } from "@shared/lib/api-endpoints/datasets";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { buildPublicDatasetSourceUrl, renderDatasetRows, type PublicDatasetMetadata } from "../lib/public-dataset-artifacts";
@@ -254,21 +255,25 @@ const DEFAULT_ARTIFACT_DIRS: ArtifactDirs = {
   currentDatasetModulePath: CURRENT_DATASET_MODULE_PATH,
 };
 
-function readRedirectRules(path: string): Map<string, { destination: string; status: string }> {
+function readRedirectRules(path: string) {
   const rules = new Map<string, { destination: string; status: string }>();
   for (const rawLine of readFileSync(path, "utf8").split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith("#")) continue;
     const [source, destination, status = "302"] = line.split(/\s+/);
+    if (rules.has(source) && (source.startsWith("/datasets/") || source.startsWith("/sheets/"))) {
+      return { rules, duplicate: `duplicate dataset alias ${source}` };
+    }
     if (source && destination) rules.set(source, { destination, status });
   }
-  return rules;
+  return { rules };
 }
 
 function overwritesCurrentScores(snapshotDate: string, dirs = DEFAULT_ARTIFACT_DIRS): boolean {
   const scoresPath = `/datasets/scores-latest/${snapshotDate}`;
   if (existsSync(dirs.redirectsPath)) {
-    const rules = readRedirectRules(dirs.redirectsPath);
+    const { rules, duplicate } = readRedirectRules(dirs.redirectsPath);
+    if (duplicate) throw new Error(duplicate);
     for (const variant of ["csv", "json", "ndjson"] as const) {
       const rule = rules.get(`/datasets/scores-latest/latest.${variant}`);
       if (rule?.status === "200" && rule.destination === `${scoresPath}.${variant}`) return true;
@@ -307,7 +312,8 @@ function checkTopic(
   topic: PublicDatasetTopic,
   dirs: ArtifactDirs = DEFAULT_ARTIFACT_DIRS,
 ): { ok: boolean; reason?: string } {
-  const rules = readRedirectRules(dirs.redirectsPath);
+  const { rules, duplicate } = readRedirectRules(dirs.redirectsPath);
+  if (duplicate) return { ok: false, reason: duplicate };
   const resolved = new Map<"csv" | "json" | "ndjson", string>();
   for (const variant of ["csv", "json", "ndjson"] as const) {
     const source = `/datasets/${topic}/latest.${variant}`;
@@ -373,7 +379,12 @@ function checkTopic(
   // contract only when the embedded snapshot clock still dates the edition.
   const clock = jsonMetadata.windowSnapshotAsOfISO ?? jsonMetadata.asOfISO;
   const legacy = jsonMetadata.sourceUrl === buildPublicDatasetSourceUrl(SITE_ORIGIN, topic, "json");
-  if (typeof clock !== "string" || clock.slice(0, 10) !== artifactDate || typeof jsonMetadata.methodologyLabel !== "string") {
+  const timestamp = z.iso.datetime();
+  if (!timestamp.safeParse(jsonMetadata.asOfISO).success || !timestamp.safeParse(clock).success
+    || (jsonMetadata.sourceObservationStartedAtISO !== undefined && !timestamp.safeParse(jsonMetadata.sourceObservationStartedAtISO).success)) {
+    return { ok: false, reason: `${topic} invalid ISO timestamp; expected a valid non-future snapshot date` };
+  }
+  if (clock.slice(0, 10) !== artifactDate || typeof jsonMetadata.methodologyLabel !== "string") {
     return { ok: false, reason: `${topic} metadata does not match ${artifactDate}` };
   }
   const headers = rows.length ? Object.keys(rows[0]!) : files.csv.split("\n", 2)[1]?.split(",") ?? [];
@@ -394,7 +405,9 @@ function checkCurrentDatasetModule(
   dirs: ArtifactDirs = DEFAULT_ARTIFACT_DIRS,
   integrityOnly = false,
 ): { ok: boolean; reason?: string } {
-  const rule = readRedirectRules(dirs.redirectsPath).get("/datasets/top-stablecoins/latest.json");
+  const { rules, duplicate } = readRedirectRules(dirs.redirectsPath);
+  if (duplicate) return { ok: false, reason: duplicate };
+  const rule = rules.get("/datasets/top-stablecoins/latest.json");
   const snapshotDate = /^\/datasets\/top-stablecoins\/(\d{4}-\d{2}-\d{2})\.json$/.exec(rule?.destination ?? "")?.[1];
   if (!snapshotDate) {
     return { ok: false, reason: "top-stablecoins latest.json is not a dated rewrite" };
@@ -670,9 +683,10 @@ async function main(): Promise<void> {
 
   const historical = isHistoricalSnapshotDate(requestedSnapshotDate);
   const repointCurrent = !historical || values["repoint-current"] === true;
+  const replacesScores = overwritesCurrentScores(snapshotDate);
   const specs = buildTopicSpecs(envelope, depegEvents, snapshotDate, {
     historical,
-    requireCurrentSafety: values["repoint-current"] === true || overwritesCurrentScores(snapshotDate),
+    requireCurrentSafety: values["repoint-current"] === true || replacesScores,
     depegCapture,
   });
   if (hasLiveSource) {
