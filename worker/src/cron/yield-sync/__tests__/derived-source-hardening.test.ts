@@ -129,7 +129,7 @@ describe("derived source admission", () => {
     try {
       vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
         const body = JSON.parse(String(init?.body));
-        if (body.method === "eth_getBlockByNumber") return Response.json({ id: body.id, jsonrpc: "2.0", result: { number: "0x2a", hash: "0x" + "ab".repeat(32), timestamp: "0x123456" } });
+        if (body.method === "eth_getBlockByNumber") return Response.json({ id: body.id, jsonrpc: "2.0", result: { number: "0x2a", hash: "0x" + "ab".repeat(32), timestamp: "0x" + quote.priceObservedAt.toString(16) } });
         return Response.json(Array.isArray(body) ? net.map(word) : word(body.params[0].data === "0x01e1d114" ? 10n * unit : unit));
       });
       for (const paused of [0n, 1n]) {
