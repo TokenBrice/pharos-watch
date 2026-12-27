@@ -87,4 +87,16 @@ describe("syncStablecoins D1 cost metadata", () => {
     (stage === "intake" ? stages.intake : stages.publish).mockImplementationOnce(execute);
     await expect(syncStablecoins(db)).rejects.toBe(failure);
   });
+
+  it("never overwrites a failed Binance probe or mixed block with stale cached 403 state", async () => {
+    const db = mockD1([{ match: "FROM pricing_provider_runtime_state", rows: [{ availability: "blocked", blocked_status: 403, blocked_at: 100, consecutive_blocked: 5 }] }]);
+    const run = async (input: Record<string, unknown>) => {
+      stages.publish.mockResolvedValueOnce({ status: "ok", itemCount: 1, metadata: JSON.stringify({ cacheWriteMode: "published", pricingYield: { providers: { binance: input } } }) });
+      return JSON.parse((await syncStablecoins(db)).metadata!).pricingYield.providers.binance;
+    };
+    expect(await run({ status: "zero", resolved: 0 })).toEqual({ status: "zero", resolved: 0 });
+    const mixed = await run({ status: "blocked", blocked: true, resolved: 0 });
+    expect(mixed).toMatchObject({ status: "blocked", blocked: true, consecutiveBlocked: 5 });
+    expect(mixed.blockedStatus).toBeUndefined();
+  });
 });

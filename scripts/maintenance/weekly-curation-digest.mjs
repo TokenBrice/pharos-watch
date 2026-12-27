@@ -46,6 +46,7 @@ import {
   DEPEG_BLIND_EVENT_REVIEWS,
   DEPEG_NO_PARITY_QUOTE_REVIEWS,
 } from "../../worker/src/lib/canary-checks-depeg.ts";
+import { PRICING_PROVIDER_KNOWN_OUTAGES } from "../../worker/src/lib/canary-checks-pricing.ts";
 import { DL_CONTRACT_QUOTE_EXCLUSIONS } from "../../worker/src/lib/defillama-contract-quote-exclusions.ts";
 import { RESERVE_FEED_REVIEWS } from "../../worker/src/lib/reserve-feed-reviews.ts";
 import {
@@ -551,6 +552,11 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       registry: "Depeg canary blind-event reviews (DEPEG_BLIND_EVENT_REVIEWS)",
       ownerSkill: "review-registry-renewal",
       entries: DEPEG_BLIND_EVENT_REVIEWS.map((entry) => ({ id: `${entry.stablecoinId}#${entry.eventId}`, expiresAt: entry.expiresAt })),
+    },
+    {
+      registry: "Pricing provider known-outage reviews (PRICING_PROVIDER_KNOWN_OUTAGES)",
+      ownerSkill: "review-registry-renewal",
+      entries: PRICING_PROVIDER_KNOWN_OUTAGES.map((entry) => ({ id: `${entry.provider}:${entry.blockedStatus}`, expiresAt: entry.expiresAt })),
     },
     {
       registry: "Commodity redemption reviews (physicalToUsd.reviewExpiresAt)",

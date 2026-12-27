@@ -52,7 +52,7 @@ export async function readProviderAvailability(
 export async function recordProviderEnvironmentBlocked(
   db: D1Database,
   providerId: string,
-  status: number,
+  status: number | null,
   nowSec: number,
 ): Promise<void> {
   return recordProviderBlockedUntil(db, providerId, status, nowSec, nowSec + BINANCE_ENVIRONMENT_BLOCK_TTL_SEC);
@@ -61,7 +61,7 @@ export async function recordProviderEnvironmentBlocked(
 async function recordProviderBlockedUntil(
   db: D1Database,
   providerId: string,
-  status: number,
+  status: number | null,
   nowSec: number,
   nextProbeAt: number,
 ): Promise<void> {

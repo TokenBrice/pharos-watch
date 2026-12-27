@@ -77,16 +77,13 @@ export async function syncStablecoins(
     const pricingYield = readRecord(parsed.pricingYield);
     const providers = readRecord(pricingYield?.providers);
     const binance = readRecord(providers?.binance);
-    if (parsed.cacheWriteMode === "published" && binance) {
+    if (parsed.cacheWriteMode === "published" && binance && binance.blocked === true) {
       const state = await readBinanceRuntimeBlockedState(db);
       if (state?.availability === "blocked") {
         const blockedAgeSec =
           typeof state.blocked_at === "number" && Number.isFinite(state.blocked_at)
             ? Math.max(0, syncStartSecForMetadata - state.blocked_at)
             : null;
-        binance.blocked = true;
-        binance.status = "blocked";
-        if (state.blocked_status != null) binance.blockedStatus = state.blocked_status;
         if (typeof state.consecutive_blocked === "number" && Number.isFinite(state.consecutive_blocked)) {
           binance.consecutiveBlocked = state.consecutive_blocked;
         }

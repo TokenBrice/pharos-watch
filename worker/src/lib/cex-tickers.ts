@@ -465,10 +465,10 @@ export function fetchBinancePricesForRun(
     // Probe all configured hosts during recovery too so a geo-blocked primary
     // host never permanently locks out a healthy secondary host.
     const outcome = await fetchBinancePricesDetailed(signal);
-    const blockedStatus = outcome.kind === "blocked"
-      ? outcome.value.diagnostics.find((diagnostic) => diagnostic.status === 403 || diagnostic.status === 451)?.status
-      : null;
-    if (blockedStatus === 403 || blockedStatus === 451) {
+    if (outcome.kind === "blocked") {
+      const statuses = new Set(outcome.value.diagnostics.map((diagnostic) => diagnostic.status));
+      const unanimousStatus = statuses.size === 1 ? [...statuses][0] : null;
+      const blockedStatus = unanimousStatus === 403 || unanimousStatus === 451 ? unanimousStatus : null;
       await recordProviderEnvironmentBlocked(db, "binance", blockedStatus, nowSec);
     } else if (outcome.kind === "ok" || outcome.kind === "no-data") {
       await recordProviderEnvironmentAvailable(db, "binance", nowSec);

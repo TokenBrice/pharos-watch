@@ -293,6 +293,21 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 11, 26, 10, 21) / 1000,
     expiresAt: Date.UTC(2027, 0, 9, 10, 21) / 1000,
   },
+  {
+    stablecoinId: "xo-exodus",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-27 11:15 UTC (DEC-20261227-2, #2709). XO Cash stays active with $24.09M on-chain Solana supply and no admissible market price. Jupiter V3 quotes ~$0.9998 (slot 486551167) with omitted liquidity, so the $50K liquidity admission gate rightly rejects it; CoinGecko xo-cash, DefiLlama, DexScreener, and on-chain DEX liquidity report zero admissible pools. Short expiry aligns with XO's suspended live-reserve review deadline (reviewBy 2026-12-30, owned by Ops); this review does not satisfy or extend that reserve/lifecycle review.",
+    sources: [
+      "https://api.jup.ag/price/v3?ids=xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+      "https://api.coingecko.com/api/v3/simple/price?ids=xo-cash&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.dexscreener.com/token-pairs/v1/solana/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+      "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+      "https://github.com/TokenBrice/pharos-watch/issues/2709",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 27, 11, 15) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 23, 59) / 1000,
+  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.

@@ -52,9 +52,36 @@ export interface ReviewedSupplyValueRebaseline {
 const DECEMBER_26_REVIEW_AT = Date.UTC(2026, 11, 26, 10, 12) / 1000;
 const JANUARY_9_EXPIRY_AT = Date.UTC(2027, 0, 9, 10, 12) / 1000;
 const DECEMBER_27_REVIEW_AT = Date.UTC(2026, 11, 27, 9, 45) / 1000;
+const DECEMBER_27_REBASELINE_AT = Date.UTC(2026, 11, 27, 11, 15) / 1000;
+const JANUARY_10_EXPIRY_AT = Date.UTC(2027, 0, 10, 11, 15) / 1000;
 const ethereumSupplyBlock = "https://etherscan.io/block/26713839";
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
+  {
+    reviewedAt: DECEMBER_27_REBASELINE_AT,
+    expiresAt: JANUARY_10_EXPIRY_AT,
+    stablecoinId: "sparkusdtbc-spark",
+    baselineUsd: 24_799_555.99,
+    evidenceUrls: [
+      "https://etherscan.io/block/26720811",
+      "https://etherscan.io/address/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
+      "https://pharos.watch/stablecoin/sparkusdtbc-spark/",
+    ],
+    reason: "DEC-20261227-1. Verified real Ethereum Morpho vault inflows from ~$500k to ~$24.80M. At Ethereum block 26720811 (2026-12-27 09:36:11 UTC, 0x9b8fdf0ca98c82e70fafe4027fff77b8d3ca897bcdae6162ff868d0cdbb5a3ed), publicnode and mevblocker agree on totalSupply 24,339,130.464761 shares, totalAssets 24,877,147.093144 USDT, and convertToAssets(1e18) 1.022104 USDT; Pharos publishes $24.80M.",
+  },
+  {
+    reviewedAt: DECEMBER_27_REBASELINE_AT,
+    expiresAt: JANUARY_10_EXPIRY_AT,
+    stablecoinId: "usda-alpha-partner",
+    baselineUsd: 35_920_152.69,
+    evidenceUrls: [
+      "https://bscscan.com/block/141769431",
+      "https://bscscan.com/token/0x17eafd08994305d8ace37efb82f1523177ec70ee",
+      "https://stablecoins.llama.fi/stablecoin/405",
+      "https://www.coingecko.com/en/coins/usda-3",
+    ],
+    reason: "DEC-20261227-1. Verified real ~50% BSC supply contraction from $74.05M to $35.92M. At BSC block 141769431 (0xb84e3ebb996cb24b28fe1f47efb18f7a0a2701dbc70ae6850700fb9b2a48afab), BSC totalSupply is 43,309,840.231164 USDA, matching DefiLlama detail 405 and CoinGecko usda-3 (~$0.832/USDA).",
+  },
   {
     reviewedAt: DECEMBER_26_REVIEW_AT,
     expiresAt: JANUARY_9_EXPIRY_AT,

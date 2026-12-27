@@ -551,6 +551,10 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
       new AbortController().signal,
       { chainRpcs: network.chainRpcs, nowSec: 1_776_330_494 },
     )).rejects.toThrow(/markets|findIndex/i);
+    const settledRequests = network.requests.length;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(network.requests.length).toBe(settledRequests);
+    expect(network.unmatched).toEqual([]);
   });
 });
 
