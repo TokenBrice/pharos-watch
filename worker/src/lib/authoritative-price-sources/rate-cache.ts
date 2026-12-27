@@ -51,8 +51,8 @@ export async function writeVaultRateCache(
          rate = excluded.rate,
          observed_at = excluded.observed_at,
          updated_at = excluded.updated_at
-       WHERE (excluded.rate = 0 AND excluded.observed_at >= authoritative_vault_rates.observed_at)
-          OR (excluded.rate > 0 AND (authoritative_vault_rates.rate > 0 OR excluded.observed_at > authoritative_vault_rates.observed_at))`,
+       WHERE excluded.observed_at > authoritative_vault_rates.observed_at
+          OR (excluded.rate = 0 AND excluded.observed_at >= authoritative_vault_rates.observed_at)`,
     );
     await db.batch([
       ...[...writes].map(([stablecoinId, entry]) =>

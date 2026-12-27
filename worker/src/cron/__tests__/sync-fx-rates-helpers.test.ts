@@ -568,14 +568,21 @@ describe("FX references across publications", () => {
     expect(ok.applyChainlinkQuotes(chainlinkRound("peggedTRY", 1 / 40, ok.syncStartSec, "polygon"))).toBe(1);
     const res = published(ok);
     expect([res.contestedByPeg, res.observations?.peggedTRY?.source, res.observations?.peggedTRY?.usdPerUnit]).toEqual([undefined, "chainlink", 0.025]);
-    for (const [tryRate, expected, withOxr] of [[40, 1 / 40, false], [40, 1 / 40, true], [35, 1 / 35, false]] as const) {
+    for (const [tryRate, oxrRate] of [[40, null], [40, 1 / 40], [40, 1 / 38.8], [35, null]] as const) {
       const nextDay = publicationAt("2026-11-19T16:00:00Z", contested);
       nextDay.applyFrankfurterRates({ TRY: tryRate, BRL: 5.5 }, "2026-11-19", tryBrlMappings);
-      if (withOxr) expect(nextDay.applyRealtimeOverlayRates({ observedAt: nextDay.syncStartSec, rates: new Map([["peggedTRY", expected]]) })).toBe(1);
+      if (oxrRate != null) expect(nextDay.applyRealtimeOverlayRates({ observedAt: nextDay.syncStartSec, rates: new Map([["peggedTRY", oxrRate]]) })).toBe(1);
       const settled = published(nextDay);
       expect([settled.contestedByPeg, settled.selectedReferenceEvidence?.peggedTRY?.source, settled.rates.peggedTRY])
-        .toEqual([undefined, withOxr ? "openExchangeRates" : "frankfurter", expected]);
+        .toEqual([undefined, oxrRate != null ? "openExchangeRates" : "frankfurter", oxrRate ?? 1 / tryRate]);
     }
+    // Just-over-5% contest (35 -> 37) must clear when OXR reverts into overlap zone (36, within 5% of both).
+    const small = publicationAt("2026-11-18T16:00:00Z");
+    small.applyFrankfurterRates({ TRY: 35, BRL: 5.5 }, "2026-11-18", tryBrlMappings);
+    expect(small.applyRealtimeOverlayRates({ observedAt: small.syncStartSec, rates: new Map([["peggedTRY", 1 / 37]]) })).toBe(0);
+    const rev = publicationAt("2026-11-18T17:00:00Z", published(small));
+    expect(rev.applyRealtimeOverlayRates({ observedAt: rev.syncStartSec, rates: new Map([["peggedTRY", 1 / 36]]) })).toBe(1);
+    expect([published(rev).contestedByPeg, published(rev).selectedReferenceEvidence?.peggedTRY?.source]).toEqual([undefined, "openExchangeRates"]);
     const eraRun = publicationAt("2026-11-19T08:00:00Z", contested);
     expect(eraRun.hasRegimeCandidates()).toBe(true);
     eraRun.confirmRegimeChanges({ time_last_update_unix: unix("2026-11-19T00:00:00Z"), rates: { TRY: 40 } }, [["TRY", "peggedTRY"]]);

@@ -736,8 +736,12 @@ describe("pricing canaries", () => {
       matchFirst("canary-dex-eligible-protocols", { eligible_rows: 15 }), matchCacheLookup(wm !== undefined ? [cacheRow("canary:pricing-dex-promotion-yield:v1", wm)] : [], { allowUnused: wm === undefined }),
       matchRows("INSERT INTO cache", [], { allowUnused: true }),
     ]), { observedAt: NOW, mode: "status" }).then((s) => findCheck(s, "pricing-dex-promotion-yield"));
+    const dexRow = (startedAt: number, dexGenerationAt: number | null) => stablecoinsRunRows({ pricingYield: { ...badD, dex: { ...badD.dex, dexGenerationAt } }, startedAt })[0]!;
     expect(await dexCheck(two({ pricingYield: badD }, NOW - 60, NOW - 3700), dexWm)).toMatchObject({ status: "degraded", error: expect.stringMatching(/aerodrome-dex resolved 0.*outside_co_leg_budget\(12\)/) });
-    expect(await dexCheck(two({ pricingYield: { ...badD, dex: { ...badD.dex, dexGenerationAt: NOW - 1800 } } }, NOW - 60, NOW - 2800), dexWm)).toMatchObject({ status: "ok", metadata: { priorHourlyRunStartedAt: null } });
+    expect(await dexCheck([dexRow(NOW - 60, NOW - 1800), dexRow(NOW - 3700, NOW - 5400)], dexWm)).toMatchObject({ status: "degraded" });
+    for (const [a, b] of [[NOW - 1800, NOW - 1800], [null, null], [null, NOW - 5400], [NOW - 1800, null]] as const) {
+      expect(await dexCheck([dexRow(NOW - 60, a), dexRow(NOW - 3700, b)], dexWm)).toMatchObject({ status: "ok", metadata: { priorHourlyRunStartedAt: null } });
+    }
     expect(await dexCheck(two({ pricingYield: { ...YIELD_OK, dex: { ...YIELD_OK.dex, promotedByProtocol: { ...YIELD_OK.dex.promotedByProtocol, "aerodrome-dex": 0 }, priceChecksByProtocol: { ...YIELD_OK.dex.priceChecksByProtocol, "aerodrome-dex": 0 } } } }, NOW - 60, NOW - 3700))).toMatchObject({ status: "ok" });
     expect(await dexCheck(two({ pricingYield: badD }, NOW - 60, NOW - 960), dexWm)).toMatchObject({ status: "ok", metadata: { priorHourlyRunStartedAt: null } });
     const wd = Date.UTC(2026, 10, 18, 12) / 1000, sat = Date.UTC(2026, 10, 21, 12) / 1000, drop = { ge3: 30, ge2: 95, exact1: 105, missing: 5, agreeingFamiliesGe2: 80 };

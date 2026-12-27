@@ -700,7 +700,7 @@ function buildPricingYieldSummary(input: {
       ),
       priceChecksByProtocol,
       exclusionReasons,
-      ...(input.dexGenerationAt !== undefined ? { dexGenerationAt: input.dexGenerationAt } : {}),
+      dexGenerationAt: input.dexGenerationAt ?? null,
     },
   };
 }
@@ -1151,6 +1151,7 @@ export function buildFallbackStablecoinsSyncResult(input: {
     providerDiagnostics: input.providerDiagnostics,
     singleSourceChecks: input.singleSourceChecks,
     priceObservationEffectiveness: input.priceObservationEffectiveness,
+    dexGenerationAt: null,
     isFallback: true,
   });
   const nonNavSourceDepth = buildNonNavSourceDepth(input.assets);

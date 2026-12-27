@@ -147,9 +147,9 @@ describe("hourly price corroboration", () => {
       expect([receipts.coveredContractIds?.has(missing.id), receipts.coveredContractIds?.has(cmcFallback.id)]).toEqual([true, false]);
       expect([receipts.coveredDexScreenerIds?.has(missing.id), receipts.coveredDexScreenerIds?.has(cmcFallback.id)]).toEqual([undefined, undefined]);
       await runPriceCorroboration({ db, syncStartSec: slot, sharedDexRefresh: receipts });
-      expect(dlSpy.mock.calls[0]?.[0].map((a) => a.id)).toEqual([cmcFallback.id]);
+      expect([dlSpy, jupSpy].map((s) => s.mock.calls[0]?.[0].map((a) => a.id))).toEqual([[cmcFallback.id], [cmcFallback.id]]);
       expect(dexSpy.mock.calls[1]?.[0].map((a) => a.id)).toEqual([cmcFallback.id, missing.id]);
-      expect([cmcSpy, jupSpy, cgSpy].every((s) => s.mock.calls.length === 1)).toBe(true);
+      expect([cmcSpy, cgSpy].every((s) => s.mock.calls.length === 1)).toBe(true);
     } finally {
       for (const s of [...spies, dexSpy, dlSpy, cmcSpy, jupSpy, cgSpy]) s.mockRestore();
       sqlite.close();

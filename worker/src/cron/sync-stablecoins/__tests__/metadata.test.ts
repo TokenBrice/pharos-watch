@@ -381,7 +381,7 @@ describe("stablecoins pricing metadata", () => {
     expect(PriceSourceHealthSchema.parse(terminalMeta.priceSourceHealth).active?.supplyCoverage).toEqual(coverage);
     const fb = buildFallbackStablecoinsSyncResult(pathInput(assets, { enrichStats: diag(36), providerDiagnostics: [{ source: "binance", stage: "health-probe", endpoint: "binance:environment-ttl", status: 451, ok: false, success: false, errorClass: "environment-blocked", rejectionReasonCounts: { blocked: 1 }, ...diag(40) } as never] }));
     expect(byteLength(fb.metadata!)).toBeLessThan(MAX_CRON_METADATA_BEFORE_SCHEDULER_ENRICHMENT_BYTES);
-    expect(metadataOf(fb)).toMatchObject({ priceSourceHealth: { totalAssets: assets.length }, pricingYield: { providers: { binance: { blocked: true, status: "blocked" } } }, nonNavSourceDepth: expect.any(Object) });
+    expect(metadataOf(fb)).toMatchObject({ priceSourceHealth: { totalAssets: assets.length }, pricingYield: { providers: { binance: { blocked: true, status: "blocked" } }, dex: { dexGenerationAt: null } }, nonNavSourceDepth: expect.any(Object) });
 
     for (const runMetadata of [persisted.metadata, terminal]) {
       const report = await loadSupplyIntegrityReport(mockD1([{ match: "WHERE job = 'sync-stablecoins'", rows: [{ started_at: 1_777_000_000, status: "ok", metadata: runMetadata }] }]), 1_777_000_000);

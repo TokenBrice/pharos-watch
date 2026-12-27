@@ -1073,14 +1073,14 @@ export class FxSyncRunState {
           const matchesIncumbent =
             Math.abs(realtimeRate - contested.incumbentUsdPerUnit) / contested.incumbentUsdPerUnit <= REALTIME_OVERLAY_MAX_DIVERGENCE;
           const existingPending = this.pendingContestResolutions.get(pegKey);
-          if (matchesCandidate && !matchesIncumbent && existingPending?.kind === "confirm-candidate") {
-            // Preserve prior daily-fixing candidate confirmation when fresh OXR also agrees with the candidate.
-          } else if (matchesIncumbent && !matchesCandidate) {
+          if (matchesCandidate && existingPending?.kind === "confirm-candidate") {
+            // Preserve prior daily-fixing candidate confirmation when fresh OXR agrees with the candidate;
+            // widen commit tolerance to REALTIME_OVERLAY_MAX_DIVERGENCE so a 2-5% OXR winner still commits.
             this.pendingContestResolutions.set(pegKey, {
-              kind: "confirm-incumbent",
-              maxDivergence: REALTIME_OVERLAY_MAX_DIVERGENCE,
+              ...existingPending,
+              maxDivergence: Math.max(existingPending.maxDivergence, REALTIME_OVERLAY_MAX_DIVERGENCE),
             });
-          } else if (!matchesCandidate) {
+          } else if (matchesIncumbent || !matchesCandidate) {
             this.pendingContestResolutions.set(pegKey, {
               kind: "confirm-incumbent",
               maxDivergence: REALTIME_OVERLAY_MAX_DIVERGENCE,

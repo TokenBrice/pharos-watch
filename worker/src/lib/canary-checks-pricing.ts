@@ -659,6 +659,7 @@ interface ParsedDexYield {
   priceChecksByProtocol: Record<string, number>;
   exclusionReasons: Record<string, number>;
   dexGenerationAt: number | null;
+  dexGenerationState: "timestamp" | "unavailable" | "legacy";
 }
 
 function parseNumberRecord(value: unknown): Record<string, number> {
@@ -677,12 +678,20 @@ function parseDexYield(metadata: Record<string, unknown> | undefined): ParsedDex
   if (!dex) return null;
   const promotedAggregate = integerOrNull(dex.promotedAggregate);
   if (promotedAggregate == null) return null;
+  const hasGenKey = "dexGenerationAt" in dex;
+  const rawGen = hasGenKey ? integerOrNull(dex.dexGenerationAt) : null;
+  const dexGenerationState: ParsedDexYield["dexGenerationState"] = !hasGenKey
+    ? "legacy"
+    : rawGen != null && rawGen > 0
+      ? "timestamp"
+      : "unavailable";
   return {
     promotedAggregate,
     promotedByProtocol: parseNumberRecord(dex.promotedByProtocol),
     priceChecksByProtocol: parseNumberRecord(dex.priceChecksByProtocol),
     exclusionReasons: parseNumberRecord(dex.exclusionReasons),
-    dexGenerationAt: integerOrNull(dex.dexGenerationAt),
+    dexGenerationAt: dexGenerationState === "timestamp" ? rawGen : null,
+    dexGenerationState,
   };
 }
 
@@ -754,17 +763,20 @@ async function checkPricingDexPromotionYield(
     }
 
     const findPriorDistinctGeneration = (rows: readonly StablecoinsRunRow[]): { row: StablecoinsRunRow; dex: ParsedDexYield } | null => {
+      if (currentDex.dexGenerationState === "unavailable") return null;
       for (const row of rows) {
         if (row.started_at >= latestRow.started_at) continue;
         const parsed = parseDexYield(parseObjectMetadata(row.metadata));
         if (!parsed) continue;
-        if (currentDex.dexGenerationAt != null) {
-          if (parsed.dexGenerationAt != null && parsed.dexGenerationAt < currentDex.dexGenerationAt) {
+        if (currentDex.dexGenerationState === "timestamp") {
+          if (parsed.dexGenerationState === "timestamp" && parsed.dexGenerationAt! < currentDex.dexGenerationAt!) {
             return { row, dex: parsed };
           }
           continue;
         }
-        if (latestRow.started_at - row.started_at >= 3_600) return { row, dex: parsed };
+        if (parsed.dexGenerationState === "legacy" && latestRow.started_at - row.started_at >= 3_600) {
+          return { row, dex: parsed };
+        }
       }
       return null;
     };

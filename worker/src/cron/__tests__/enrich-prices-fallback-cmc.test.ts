@@ -1149,6 +1149,7 @@ describe("enrichMissingPrices", () => {
       await vi.advanceTimersByTimeAsync(21_000);
       const result = await refresh;
       expect(result.jupiterRefresh).toMatchObject({ resolved: Number(completed), timedOut: false, failedPasses: ["jupiter-read-budget-exhausted"] });
+      expect(result.jupiterRefresh.completedIds ?? []).toEqual(completed ? [ids[0]] : []);
       expect(result.observations).toEqual(completed ? [{ id: ids[0], source: "jupiter", price: 1,
         observedAt: now - 10, observedAtMode: "upstream" }] : []);
       expect(fetchSpy.getHistory().filter(({ body }) => body?.includes('"getBlockTime"'))).toHaveLength(completed ? 8 : 0);
@@ -1244,7 +1245,7 @@ describe("enrichMissingPrices", () => {
       { match: "api.jup.ag/price/v3", body: jupBody(jupQuote(currentSlot - 20, { liquidity: 100_000 })) },
     ]);
     const result = await runJupiter(assets);
-    expect(result.resolved).toBe(resolved);
+    expect([result.resolved, result.completedIds]).toEqual([resolved, resolved ? ["usdg-paxos"] : []]);
     expect(assets[0].price).toBe(price);
     expect(fetchSpy.getHistory()
       .filter((entry) => entry.body?.includes('"method":"getSlot"'))
