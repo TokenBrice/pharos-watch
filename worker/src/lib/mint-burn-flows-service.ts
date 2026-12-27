@@ -22,7 +22,7 @@ import { decodeJsonString } from "./cache-json";
 import { logMalformedJsonPath } from "./json-decode-observability";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
-import { CHAIN_META } from "@shared/types/chain-identity";
+import { CHAIN_META, getNominalBlockIntervalSec } from "@shared/types/chain-identity";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   addMintBurnValuationTally,
@@ -281,27 +281,11 @@ export const ETHEREUM_CHAIN_ID = "ethereum";
 export const FLOW_DEFAULT_WINDOW_HOURS = 24;
 export const MINT_BURN_AGGREGATE_PUBLISH_WINDOWS = [FLOW_DEFAULT_WINDOW_HOURS, 168] as const;
 export const MINT_BURN_CRON_JOB = "sync-mint-burn";
-const MINT_BURN_EXPECTED_BLOCK_TIME_SEC_BY_EVM_CHAIN_ID: Readonly<Record<number, number>> = {
-  1: 12,
-  10: 2,
-  56: 3,
-  100: 5,
-  137: 2,
-  8453: 2,
-  42161: 0.25,
-  43114: 2,
-};
-// For registry-known EVM chains without a reviewed value, one second is a
-// conservative coverage default: it may delay declaring a complete window,
-// but cannot inflate one. IDs absent from the registry remain unknown.
-const CONSERVATIVE_EVM_BLOCK_TIME_SEC = 1;
 
 function expectedBlockTimeSec(chainId: string): number | null {
   if (chainId === "tron") return 3;
-  const evmChainId = CHAIN_META[chainId]?.evmChainId;
-  if (evmChainId == null) return null;
-  return MINT_BURN_EXPECTED_BLOCK_TIME_SEC_BY_EVM_CHAIN_ID[evmChainId]
-    ?? CONSERVATIVE_EVM_BLOCK_TIME_SEC;
+  if (CHAIN_META[chainId]?.evmChainId == null) return null;
+  return getNominalBlockIntervalSec(chainId) ?? 1;
 }
 
 // Each config is judged by its own lane's cadence: the extended lane rotates
