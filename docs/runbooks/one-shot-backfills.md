@@ -180,11 +180,11 @@ The replay supply window includes the full 21-day lookback needed by target/prio
 
 **Query parameters**
 
-| Param      | Type                               | Default                | Description                                                                      |
-| ---------- | ---------------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
-| `dry-run`  | `"true"`                           | —                      | Preview the rebuild window and change summary without mutating `stability_index` |
-| `startDay` | `integer \| ISO date (YYYY-MM-DD)` | earliest depeg day     | Lower bound for rebuilt UTC days                                                 |
-| `endDay`   | `integer \| ISO date (YYYY-MM-DD)` | last completed UTC day | Upper bound for rebuilt UTC days                                                 |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `dry-run` | `"true"` | — | Preview the rebuild window and change summary without mutating `stability_index` |
+| `startDay` | `integer \| ISO date (YYYY-MM-DD)` | earliest depeg day | Lower bound for rebuilt UTC days |
+| `endDay` | `integer \| ISO date (YYYY-MM-DD)` | last completed UTC day | Upper bound for rebuilt UTC days |
 
 ## backfill-cg-prices
 
@@ -192,11 +192,11 @@ Backfills market prices for the PSI-eligible universe, including off-catalog his
 
 **Query parameters**
 
-| Param        | Type      | Default | Description                         |
-| ------------ | --------- | ------- | ----------------------------------- |
-| `stablecoin` | `string`  | —       | Process a single stablecoin ID      |
-| `batchSize`  | `integer` | `10`    | Coins per batch                     |
-| `batch`      | `integer` | `0`     | Batch offset for chunked processing |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Process a single stablecoin ID |
+| `batchSize` | `integer` | `10` | Coins per batch |
+| `batch` | `integer` | `0` | Batch offset for chunked processing |
 
 ## backfill-yield-history
 
@@ -204,11 +204,11 @@ Backfills protocol API yield-history rows for the curated `TARGET_YIELD_HISTORY_
 
 **Query parameters**
 
-| Param        | Type      | Default | Description                              |
-| ------------ | --------- | ------- | ---------------------------------------- |
-| `stablecoin` | `string`  | —       | Process a single supported stablecoin ID |
-| `batchSize`  | `integer` | `10`    | Coins per batch                          |
-| `batch`      | `integer` | `0`     | Batch offset for chunked processing      |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Process a single supported stablecoin ID |
+| `batchSize` | `integer` | `10` | Coins per batch |
+| `batch` | `integer` | `0` | Batch offset for chunked processing |
 
 ## backfill-tape
 
@@ -218,14 +218,14 @@ Runs the same TAPE projectors as `project-tape` with operator window/limit overr
 
 Query parameters win when the same field is supplied in both places.
 
-| Param     | Type      | Default | Description                                                            |
-| --------- | --------- | ------- | ---------------------------------------------------------------------- |
-| `class`   | `string`  | all     | Query-only repeatable projector filter, for example `class=depeg.opened` |
-| `since`   | `integer` | none    | Lower source-row timestamp bound in Unix seconds                       |
-| `until`   | `integer` | none    | Upper source-row timestamp bound in Unix seconds                       |
-| `maxRows` | `integer` | `5000`  | Per-class scan cap, min `1`, max `50000`                               |
-| `dryRun`  | `boolean` | `false` | Compute results without writing rows or advancing projector watermarks |
-| `dry-run` | `boolean` | `false` | Query/body alias for `dryRun`                                          |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `class` | `string` | all | Query-only repeatable projector filter, for example `class=depeg.opened` |
+| `since` | `integer` | none | Lower source-row timestamp bound in Unix seconds |
+| `until` | `integer` | none | Upper source-row timestamp bound in Unix seconds |
+| `maxRows` | `integer` | `5000` | Per-class scan cap, min `1`, max `50000` |
+| `dryRun` | `boolean` | `false` | Compute results without writing rows or advancing projector watermarks |
+| `dry-run` | `boolean` | `false` | Query/body alias for `dryRun` |
 
 Supported classes come from `TAPE_PROJECTOR_JOBS` in `worker/src/lib/tape-projectors/registry.ts`. `dews.band_transitions` emits both `dews.escalated` and `dews.deescalated` events. `depeg.resolved` projects only recovery-backed closures, not coverage-loss, orphan, or superseded-direction terminal rows.
 
@@ -299,13 +299,13 @@ If `configKey` is omitted, the job auto-selects one tracked EVM config using a c
 
 **Request body or query parameters**
 
-| Param       | Type      | Default         | Description                                                                              |
-| ----------- | --------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `configKey` | `string`  | auto-selected   | Optional config key: `{chainId}-{contractAddress}` across the tracked EVM issuance-chain set |
-| `fromBlock` | `integer` | from sync state | Start block override                                                                     |
-| `toBlock`   | `integer` | finalized head  | End block override (clamped to the validated chain-specific finalized head)              |
-| `chunkSize` | `integer` | `50000`         | Block span per fetch chunk (max 50000)                                                   |
-| `maxChunks` | `integer` | `24`            | Maximum chunks to process per request                                                    |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `configKey` | `string` | auto-selected | Optional config key: `{chainId}-{contractAddress}` across the tracked EVM issuance-chain set |
+| `fromBlock` | `integer` | from sync state | Start block override |
+| `toBlock` | `integer` | finalized head | End block override (clamped to the validated chain-specific finalized head) |
+| `chunkSize` | `integer` | `50000` | Block span per fetch chunk (max 50000) |
+| `maxChunks` | `integer` | `24` | Maximum chunks to process per request |
 
 Every EVM response uses the cron's shared identity validator regardless of conservation-law support. Removed logs, wrong emitters or topics/direction, out-of-range blocks, inconsistent block hashes and conflicting duplicate identities fail the chunk with `502` before ingestion writes; retry the range after the provider response is corrected.
 
@@ -327,10 +327,10 @@ After any failure, reconcile uncertain atomic-import receipts using [Interruptio
 
 **Query parameters**
 
-| Param          | Type      | Default         | Description                                                                                                                                 |
-| -------------- | --------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `since`        | `integer` | `now - 90 days` | Unix seconds cutoff for group discovery; `0` requests a full-table sweep and may exceed D1 CPU limits without `stablecoinId` |
-| `stablecoinId` | `string`  | —               | Optional Pharos stablecoin ID filter applied to group discovery                                                                                  |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `since` | `integer` | `now - 90 days` | Unix seconds cutoff for group discovery; `0` requests a full-table sweep and may exceed D1 CPU limits without `stablecoinId` |
+| `stablecoinId` | `string` | — | Optional Pharos stablecoin ID filter applied to group discovery |
 | `cursor` | `string` | — | JSON string returned as `nextCursor`; continue with the same `since` and `stablecoinId` |
 
 **Response**
@@ -387,15 +387,15 @@ The audit can only rule on episodes whose stored move CoinGecko's own history do
 
 **Query parameters**
 
-| Param        | Type                                                   | Default  | Description                                                                                                                 |
-| ------------ | ------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `limit`      | `integer`                                              | `25`     | Max events or repair candidates to inspect per request (`max 25`)                                                           |
-| `offset`     | `integer`                                              | `0`      | Pagination offset                                                                                                           |
-| `dry-run`    | `"true"`                                               | GET required; POST optional | Preview only; POST without it may mutate |
-| `min-supply` | `integer`                                              | `0`      | Minimum audit supply (USD) |
-| `symbol`     | `string`                                               | —        | Case-insensitive filter |
-| `repair`     | `"synthetic-splits" \| "contradictory-recovery-price"` | —        | Preview or execute the selected repair instead of CG audit |
-| `delete`     | `string`                                               | —        | POST-only comma-separated exact IDs; skips CG audit; `dry-run=true` previews deletion |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `limit` | `integer` | `25` | Max events or repair candidates to inspect per request (`max 25`) |
+| `offset` | `integer` | `0` | Pagination offset |
+| `dry-run` | `"true"` | GET required; POST optional | Preview only; POST without it may mutate |
+| `min-supply` | `integer` | `0` | Minimum audit supply (USD) |
+| `symbol` | `string` | — | Case-insensitive filter |
+| `repair` | `"synthetic-splits" \| "contradictory-recovery-price"` | — | Preview or execute the selected repair instead of CG audit |
+| `delete` | `string` | — | POST-only comma-separated exact IDs; skips CG audit; `dry-run=true` previews deletion |
 
 ### Live audit and repair
 
