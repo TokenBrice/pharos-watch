@@ -14,6 +14,7 @@ import {
   enrichRowBalances,
   extractDestroyAmountFromReceiptLogs,
 } from "../../../lib/blacklist/amount-recovery";
+import { buildChainRpcs } from "../../../lib/chain-registry";
 import { fetchJsonWithRetry } from "../../../lib/fetch-retry";
 import { parseEvmLogsWithCoverage } from "../evm-source";
 import { shouldSuppressAsMirrorZero } from "../../../lib/blacklist/shared";
@@ -35,6 +36,7 @@ import {
   BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
 } from "../../../lib/blacklist-cache-keys";
 import { captureBlacklistSummaryFence } from "../../../lib/blacklist-cache-invalidation";
+import { D1_BATCH_SIZE } from "../../../lib/constants";
 import { backfillBlacklistHistoricalUsdFromD1 } from "../../../lib/blacklist/d1-historical-usd";
 import { loadEventTimePriceContextBatch, resolveEventTimePrice } from "../../../lib/event-time-price";
 import { repairHistoricalBlacklistUsdPrices } from "../../../../scripts/backfills/backfill-blacklist-historical-usd";
@@ -112,6 +114,20 @@ describe("enrichRowBalances", () => {
     expect(vi.mocked(fetchJsonWithRetry).mock.calls.every(([, , retries]) => retries === 0)).toBe(true);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get())
       .toEqual({ n: rows - attempted });
+  });
+
+  it("repairs only RPC-provable rows while the explorer breaker is open", async () => {
+    const { db, sqlite } = sqliteFixtures.open();
+    const deferred = pendingDestroy();
+    expect(await enrichRowBalances({ rows: [deferred], config: recoveryConfig, etherscanApiKey: null, explorerAllowed: false,
+      etherscanLimiter: throwLimiter, runBudget: makeRunBudget() })).toEqual({ attempted: 0, succeeded: 0, failed: 0 });
+    // Newer blocked rows sort first, so the breaker must apply before the one-row limit.
+    await insertBlacklistRows(db, [deferred,
+      pendingDestroy("no-rpc", { event_type: "blacklist", chain_id: "linea" }),
+      pendingDestroy("rpc", { event_type: "blacklist", timestamp: 1 })]);
+    expect(await backfillAmounts(db, null, throwLimiter, makeRunBudget(), undefined, { explorerAllowed: false, maxRows: 1,
+      chainRpcs: buildChainRpcs() })).toMatchObject({ attempted: 1 });
+    expect(sqlite.prepare("SELECT id FROM blacklist_events WHERE amount_attempt_count > 0").all()).toEqual([{ id: "rpc" }]);
   });
 
   it("caps multi-call EVM proofs at 2,600 without charging a failed attempt or spending post-EVM reserve", async () => {
@@ -338,7 +354,7 @@ describe("enrichRowBalances", () => {
     const db = mockD1([{ match: "blacklist-amount-recovery-evm-candidates", rows: candidates }]);
     expect(await backfillAmounts(db, null, noopLimiter, makeRunBudget({ subrequestBudget: { count: 0, limit: 100 } }), undefined, { maxRows: 10 }))
       .toEqual({ runtimeBudgetReached: false, attempted: 10, resolved: 0, retried: 0, unrecoverable: 10 });
-    expect(db.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates"))?.binds).toEqual([3, "[]", 10]);
+    expect(db.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates"))?.binds).toEqual([null, 3, "[]", 10]);
   });
 
   it("marks exhausted legacy derived-zero rows permanently unavailable when config cannot be resolved", async () => {
@@ -447,7 +463,7 @@ describe("blacklist historical event-time USD valuation", () => {
 
   it("enforces CAS guards, rejects stale price_cache fallback, and dry-run/applies chart repair", async () => {
     const { db } = sqliteFixtures.open();
-    const now = Math.floor(Date.now() / 1000), oldTs = now - 30 * DAY;
+    const now = 20_000 * DAY + 3600, oldTs = now - 30 * DAY;
     await seed(db, "xaut-old", "XAUT", 10, oldTs);
     await seed(db, "xaut-suppressed", "XAUT", 5, now - 100, "circle_mirror_zero_balance");
     await db.prepare(`INSERT INTO price_cache (asset_id,price,updated_at,observed_at,observed_at_mode,source) VALUES ('xaut-tether',2700,?,?,'upstream','coingecko')`).bind(now, now - 60).run();
@@ -456,18 +472,57 @@ describe("blacklist historical event-time USD valuation", () => {
     expect(resolveEventTimePrice("xaut-tether", oldTs, ctx)).toBeNull();
     expect((await backfillBlacklistHistoricalUsdFromD1(db, createBlacklistRunBudget({ subrequestLimit: 10, runtimeBudgetMs: 60_000, minimumConfigWindowMs: 0 }))).updated).toBe(0);
 
+    const point = { timestamp: oldTs + 120, price: 2510 };
     const sourceLoader = {
-      loadCoinGecko: vi.fn(async () => ({ source: "repair:coingecko-market-chart-event-day:tether-gold", status: "available" as const, points: [{ timestamp: oldTs + 120, price: 2510 }] })),
-      loadDefiLlama: vi.fn(async () => ({ source: "dl", status: "empty" as const, points: [] })),
+      loadCoinGecko: async () => ({ source: "cg", status: "available" as const, points: [point] }),
+      loadDefiLlama: async () => ({ source: "dl", status: "empty" as const, points: [] }),
     };
     const page = (afterId: string) => repairHistoricalBlacklistUsdPrices(db, { afterId, sourceLoader });
     await expect(page("missing")).rejects.toThrow("afterId");
     expect((await page("xaut-old")).selected).toBe(0);
-    const readUsd = async () => (await db.prepare("SELECT amount_usd_at_event FROM blacklist_events WHERE id='xaut-old'").first<{ amount_usd_at_event: number | null }>())?.amount_usd_at_event;
-    expect(await repairHistoricalBlacklistUsdPrices(db, { stablecoin: "XAUT", sourceLoader })).toMatchObject({ dryRun: true, recovered: 1, updated: 0 });
+    const readUsd = () => db.prepare("SELECT amount_usd_at_event FROM blacklist_events WHERE id='xaut-old'").first<number>("amount_usd_at_event");
+    const options = { sourceLoader, limit: 1, stablecoin: "XAUT" as const };
+    const preview = await repairHistoricalBlacklistUsdPrices(db, options);
+    expect(preview).toMatchObject({ dryRun: true, recovered: 1, updated: 0 });
+    const apply = () => repairHistoricalBlacklistUsdPrices(db, { ...options, dryRun: false, planDigest: preview.planDigest });
+    point.price++;
+    await expect(apply()).rejects.toThrow("plan changed");
     expect(await readUsd()).toBeNull();
-    expect(await repairHistoricalBlacklistUsdPrices(db, { dryRun: false, stablecoin: "XAUT", sourceLoader })).toMatchObject({ dryRun: false, updated: 1 });
+    point.price--;
+    await seed(db, "z", "XAUT", 10, oldTs);
+    expect((await apply()).updated).toBe(1);
     expect(await readUsd()).toBeCloseTo(25_100, 6);
+    await expect(apply()).rejects.toThrow("plan changed");
+  });
+
+  it("isolates contract charts by chain and ignores future observations", async () => {
+    const { db, sqlite } = sqliteFixtures.open();
+    const nowSec = 20_000 * DAY + 3600;
+    for (const id of ["a", "b"]) await seed(db, id, "EURC", 1, nowSec);
+    sqlite.exec("UPDATE blacklist_events SET chain_id='avalanche' WHERE id='b'");
+    const chart = async (source: string) => ({
+      source, status: "available" as const,
+      points: [{ timestamp: source.startsWith("ethereum:") ? nowSec : nowSec + 1, price: 1.1 }],
+    });
+    const result = await repairHistoricalBlacklistUsdPrices(db, { nowSec, sourceLoader: {
+      loadCoinGecko: () => chart("cg"), loadDefiLlama: ({ coinId }) => chart(coinId),
+    } });
+    expect(result.dispositions.map((d) => d.amountUsd)).toEqual([1.1, null]);
+    expect(result.dispositions[1].reason).toContain("avalanche:");
+  });
+
+  it("rotates the generation after a later batch fails", async () => {
+    const { db, sqlite } = sqliteFixtures.open();
+    const limit = D1_BATCH_SIZE + 1;
+    for (let i = 1; i <= limit; i++) await seed(db, String(i), "EURC", 1, DAY + i);
+    sqlite.exec(`INSERT INTO supply_history(stablecoin_id,snapshot_date,circulating_usd,price,price_observed_at)
+      VALUES('eurc-circle',86400,1e6,1.1,86400);
+      CREATE TRIGGER fail BEFORE UPDATE ON blacklist_events WHEN OLD.timestamp = (SELECT MAX(timestamp) FROM blacklist_events)
+      BEGIN SELECT RAISE(ABORT,'injected'); END;`);
+    const { planDigest } = await repairHistoricalBlacklistUsdPrices(db, { limit });
+    await expect(repairHistoricalBlacklistUsdPrices(db, { limit, planDigest, dryRun: false })).rejects.toThrow("injected");
+    expect(sqlite.prepare("SELECT COUNT(amount_usd_at_event) n FROM blacklist_events").get()).toEqual({ n: D1_BATCH_SIZE });
+    expect((await captureBlacklistSummaryFence(db)).generation).toBeTruthy();
   });
 
   it("retries loadEventTimePriceContextBatch across D1 windows only with a bound and aborts mid-sleep", async () => {

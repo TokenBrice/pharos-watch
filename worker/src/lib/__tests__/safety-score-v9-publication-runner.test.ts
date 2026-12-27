@@ -21,7 +21,7 @@ import type * as AcceptedProjectionReaders from "../safety-score-v9/accepted-pro
 import { buildSafetyScoreV9AcceptedBaselineProjection } from "../safety-score-v9/accepted-projections";
 import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
 import { runSafetyScoreV9Publication as runPublication, getSafetyScoreV9PublicationBudgetMs } from "../safety-score-v9/publication-runner";
-import { heldPublicationHealth, observationCoverageFloors, publicationAttempt } from "../safety-score-v9/publication-lifecycle-helpers";
+import { logPublicationGenerationDeltas, heldPublicationHealth, observationCoverageFloors, publicationAttempt } from "../safety-score-v9/publication-lifecycle-helpers";
 import { retryPendingSafetyScoreV9PublicMaterialization, recoverSafetyScoreV9PublicMaterialization } from "../safety-score-v9/publication-materialization";
 import { safeFailure, SafetyScoreV9AcceptedBaselineProjectionError } from "../safety-score-v9/publication-failure";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY } from "@shared/types/report-cards-v9-materialization";
@@ -294,6 +294,19 @@ describe("Safety Score V9 publication runner", () => {
     expect(replayLaneIncidentCertificates(capture.laneScreening!)).toEqual(expectedCertificates);
     expect(capture.laneScreening!.descriptors).toEqual(descriptors);
     expect(result.warnings).toEqual(missingLaneCertificateWarnings.filter((warning) => !warning.endsWith(descriptor.subjectDeploymentKey)));
+  });
+
+  it("ignores generation churn and warns beyond the sample", () => {
+    const pub = makePublication({ cards: Array.from({ length: 22 }, (_, i) => makeWorkerV9Card({ id: `coin-${100 + i}` })) });
+    const prior = acceptedBaseline(pub).projection.baseline;
+    prior.cards.forEach((c, i) => {
+      c.primaryRouteKey = i ? "dex:old:pool" : "redemption:old:reviewed";
+      if (i === 21) c.pillarScores!.exit = 0;
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    logPublicationGenerationDeltas(pub, prior);
+    expect(JSON.parse(warn.mock.calls[0]![0]).metadata.primaryRouteChurnCount).toBe(21);
+    warn.mockRestore();
   });
 
   it("retries an unselected acceptance without changing canonical bytes", async () => {

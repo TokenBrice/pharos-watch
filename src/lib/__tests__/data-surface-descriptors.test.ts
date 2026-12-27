@@ -50,7 +50,7 @@ const EXPECTED_SURFACE_POLICY: Record<string, Record<string, unknown>> = {
   yieldRankings: {
     apiPath: "/api/yield-rankings",
     queryKey: ["yield-rankings"],
-    summaryApiPath: "/api/yield-rankings?projection=summary",
+    summaryApiPath: "/api/yield-rankings?projection=summary&sourceClock=1",
     summaryQueryKey: ["yield-rankings", "summary"],
     producerIntervalSec: 7200,
     endpointMaxAgeSec: 7200,

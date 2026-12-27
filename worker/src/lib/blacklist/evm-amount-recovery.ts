@@ -28,6 +28,14 @@ export function evmBracketProofAdmitted(runBudget: BlacklistRunBudget): boolean 
   return runBudget.subrequestBudget.count < evmBracketProofSubrequestCeiling(runBudget);
 }
 
+/** Whether a bracket proof can read its transfer logs without the Etherscan fallback. */
+export function hasRpcBracketLogSource(
+  chainId: string, chainRpcs: Map<string, ChainRpcConfig> | undefined, drpcApiKey: string | null | undefined,
+): boolean {
+  return (!!drpcApiKey && DRPC_NETWORK[chainId] != null)
+    || (chainRpcs != null && logScanRpcEndpoints(getChainRpc(chainRpcs, chainId)).length > 0);
+}
+
 export interface EvmBracketRow {
   id: string;
   address: string;

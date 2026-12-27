@@ -4,6 +4,8 @@ type YieldOpportunityExclusion = {
   projects: readonly string[];
   /** Exact DeFiLlama UUIDs keep replacement deployments outside the hold. */
   poolIds?: readonly string[];
+  /** Also hold known contracts if the feed changes their project slug. */
+  legacyPoolIds?: readonly string[];
   assetSources?: {
     stablecoinId: string;
     sourceKeys: readonly string[];
@@ -38,7 +40,7 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
   {
     projects: ["truefi"],
     // Legacy BUSD, USDT, TUSD and USDC contracts, mapped by https://yields.llama.fi/distinctID.
-    poolIds: [
+    legacyPoolIds: [
       "51752c3a-a277-4c54-b07f-5023bc476b71", "64bb6a50-3ace-4c90-960a-7e1e828e944f",
       "53406189-a08c-4654-8588-2eb4e83a44c9", "ca6ed758-967b-46ec-9e88-8fe50d7cc188",
     ],
@@ -149,21 +151,46 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
   },
 ];
 
+function normalizePoolId(pool: string | null | undefined): string {
+  const trimmed = pool?.trim() ?? "";
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)
+    ? trimmed.toLowerCase()
+    : trimmed;
+}
+
+function publishedPoolIdFromSourceKey(sourceKey: string): string | undefined {
+  const withoutLink = sourceKey.replace(/^linked-variant:[^:]+:/, "");
+  const candidate = withoutLink.startsWith("defillama-auto:")
+    ? withoutLink.slice("defillama-auto:".length)
+    : withoutLink.startsWith("defillama:")
+      ? withoutLink.slice("defillama:".length)
+      : withoutLink;
+  const normalized = normalizePoolId(candidate);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(normalized)
+    ? normalized
+    : undefined;
+}
+
 export function findReviewedYieldSourceExclusion(params: {
   stablecoinId?: string;
   sourceKey?: string | null;
   project?: string | null;
   pool?: string | null;
 }): YieldOpportunityExclusion | undefined {
-  return YIELD_OPPORTUNITY_EXCLUSIONS.find(({ assetSources, poolIds, projects }) => {
+  const normalizedPool = normalizePoolId(params.pool);
+  return YIELD_OPPORTUNITY_EXCLUSIONS.find(({ assetSources, poolIds, legacyPoolIds, projects }) => {
+    if (legacyPoolIds?.includes(normalizedPool)) return true;
     if (assetSources) {
       const { sourceKey } = params;
       return assetSources.stablecoinId === params.stablecoinId && sourceKey != null &&
-        (assetSources.sourceKeys.includes(sourceKey) || assetSources.legacyParent?.poolId === sourceKey
+        (assetSources.sourceKeys.includes(sourceKey)
+          || (normalizedPool !== "" && assetSources.sourceKeys.includes(normalizedPool))
+          || assetSources.legacyParent?.poolId === sourceKey
+          || (normalizedPool !== "" && assetSources.legacyParent?.poolId === normalizedPool)
           || assetSources.sourceKeyPrefixes?.some((prefix) => sourceKey.startsWith(prefix)) === true);
     }
     return poolIds
-      ? poolIds.includes(params.pool ?? "")
+      ? poolIds.includes(normalizedPool)
       : projects.includes(params.project?.trim().toLowerCase() ?? "");
   });
 }
@@ -181,10 +208,15 @@ export function isReviewedPublishedYieldSourceExcluded(
       && assetSources.sourceLabels?.includes(yieldSource) === true);
   }
   const ownerId = resolveLinkedVariantSourceOwnerId(stablecoinId, sourceKey);
+  const unwrappedKey = ownerId ? sourceKey.slice(`linked-variant:${ownerId}:`.length) : sourceKey;
+  const pool = publishedPoolIdFromSourceKey(unwrappedKey);
   return isReviewedYieldSourceExcluded({
     stablecoinId: ownerId ?? stablecoinId,
-    sourceKey: ownerId ? sourceKey.slice(`linked-variant:${ownerId}:`.length) : sourceKey,
+    sourceKey: unwrappedKey,
+    pool,
   }) || (!ownerId && YIELD_OPPORTUNITY_EXCLUSIONS.some(({ assetSources }) =>
     assetSources?.legacyParent?.stablecoinId === stablecoinId &&
-    (assetSources.legacyParent.poolId === sourceKey || assetSources.sourceKeyPrefixes?.some((prefix) => sourceKey.startsWith(prefix)))));
+    (assetSources.legacyParent.poolId === sourceKey
+      || (pool !== undefined && assetSources.legacyParent.poolId === pool)
+      || assetSources.sourceKeyPrefixes?.some((prefix) => sourceKey.startsWith(prefix)))));
 }

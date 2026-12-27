@@ -153,7 +153,8 @@ Scoped tracked-base inheritance from a fresh replay-safe single-source parent ke
 upstream provenance instead of treating it as depeg-authoritative protocol redemption.
 
 Vault NAV routes (ERC-4626 `convertToAssets`, Aave `previewRedeem`, Idle CDO `virtualPrice`) persist their last-good
-assets-per-share rate to `authoritative_vault_rates` on every live read. When a live read fails with no publishable
+assets-per-share rate to `authoritative_vault_rates` on every live read. If that ledger is unreadable, live and supply
+vault rates are withheld and cached replay is blocked with `vault-rate-ledger-unreadable`. When a live read fails with no publishable
 incumbent, the route publishes `cached rate × fresh trusted parent` as `protocol-redeem-cached-rate` (`low`). A zero or
 out-of-bounds rate is rejected evidence, not a failure: it skips cached fallback, records `vault-rate-rejected`, and
 writes a monotonic zero-rate tombstone returned by cache reads as a rejection fence while fresh, blocking cached-rate

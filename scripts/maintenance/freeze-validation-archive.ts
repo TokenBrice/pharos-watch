@@ -11,7 +11,9 @@ import { z } from "zod";
 import { compareCodeUnits } from "@shared/lib/compare";
 import { GENIUS_REGIME_STATE, MICA_CLIFF_EVENT_DATE } from "@shared/lib/compliance-regime-state";
 import { KRAKEN_MARKETS } from "@shared/lib/pricing-provider-config";
+import { assessSafetyScoreAcceptedEvidence } from "@shared/lib/safety-score-publication";
 import { readRecord } from "@shared/lib/type-guards";
+import { isFreshnessWarningHeader } from "@shared/lib/warning-headers";
 import {
   GENIUS_APPLICABILITY_VALUES,
   GENIUS_AUTHORIZATION_STATUS_VALUES,
@@ -22,6 +24,8 @@ import {
   GENIUS_PRIMARY_FEDERAL_REGULATOR_VALUES,
   MICA_STATUS_VALUES,
 } from "@shared/types/compliance-vocabulary";
+import { PCT_SUM_ERROR_TOLERANCE } from "@shared/types/live-reserve-adapter-policy";
+import { ReserveSliceSchema } from "@shared/types/reserves";
 import { Sha256Schema, StrictIsoDateSchema } from "@shared/types/safety-schema-primitives";
 import { SafetyScoreCaptureArchiveObjectSchema } from "@shared/types/safety-score-capture-archive";
 import { SafetyScoreV9PublicationIdentitySchema } from "@shared/types/safety-score-publication";
@@ -301,6 +305,8 @@ export const RollingDayManifestSchema = z.object({
   rowCounts: z.object({
     "reserve-composition-history": RowCountSchema, // One NDJSON row per sync attempt, including missed joins.
     "reserve-compositions": RowCountSchema.optional(), // Older immutable v1 manifests omit the subset count.
+    "reserve-compositions-usable": RowCountSchema.optional(),
+    "reserve-compositions-omitted": RowCountSchema.optional(),
     "report-card-evidence-journal": RowCountSchema,
     "v9-accepted": RowCountSchema,
     markets: RowCountSchema,
@@ -550,7 +556,8 @@ export function collectRollingCompletenessIssues(
   for (const role of ["reserve-composition-history", "report-card-evidence-journal", "v9-accepted"] as const) {
     if (!roles.has(role) && (!manifest.partial || manifest.rowCounts[role] !== 0)) issues.push(`missing ${role}`);
   }
-  if (!roles.has("reserve-composition-history") && manifest.rowCounts["reserve-compositions"]) {
+  if (!roles.has("reserve-composition-history") && (manifest.rowCounts["reserve-compositions"]
+    || manifest.rowCounts["reserve-compositions-usable"] || manifest.rowCounts["reserve-compositions-omitted"])) {
     issues.push("reserve compositions without reserve history");
   }
   const marketsObj = manifest.objects.find((obj) => obj.role === "markets");
@@ -923,82 +930,54 @@ function unavailableBook(reason: string, empty = false): BandMeasurementResult {
 
 /**
  * Measure +-1% orderbook depth strictly in quote currency.
- * Never silently drops malformed in-band levels and explicitly flags truncation
+ * Validate even the out-of-band tail and explicitly flag truncation
  * when the last returned level still falls inside the +-1% band.
  */
 export function measureOrderbookBand(rawBids: unknown, rawAsks: unknown): BandMeasurementResult {
   if (!Array.isArray(rawBids) || !Array.isArray(rawAsks)) {
     return unavailableBook("malformed-orderbook-payload");
   }
-  if (rawBids.length === 0 || rawAsks.length === 0) {
-    return unavailableBook("empty-orderbook", true);
-  }
-  const bestBidLevel = parseBookLevel(rawBids[0]);
-  const bestAskLevel = parseBookLevel(rawAsks[0]);
-  if (!bestBidLevel || !bestAskLevel) {
+  const bestBid = parseBookLevel(rawBids[0])?.[0];
+  const bestAsk = parseBookLevel(rawAsks[0])?.[0];
+  if ((rawBids.length && !bestBid) || (rawAsks.length && !bestAsk)) {
     return unavailableBook("malformed-top-of-book");
   }
-  const [bestBid] = bestBidLevel;
-  const [bestAsk] = bestAskLevel;
-  if (bestBid > bestAsk) {
+  if (bestBid !== undefined && bestAsk !== undefined && bestBid > bestAsk) {
     return unavailableBook("crossed-orderbook");
   }
 
-  const mid = (bestBid + bestAsk) / 2;
-  const bidFloor = mid * 0.99;
-  const askCeil = mid * 1.01;
-
-  let bidDepth: number | null = 0;
-  let bidTruncated: boolean | null = true;
-  let bidReason: string | null = null;
+  const mid = bestBid === undefined || bestAsk === undefined ? null : (bestBid + bestAsk) / 2;
+  const bidFloor = mid === null ? null : mid * 0.99;
+  const askCeil = mid === null ? null : mid * 1.01;
+  let bidDepth = 0;
   let prevBidPrice = Number.POSITIVE_INFINITY;
   for (const rawLevel of rawBids) {
     const parsed = parseBookLevel(rawLevel);
-    if (!parsed || parsed[0] > prevBidPrice) {
-      bidDepth = null;
-      bidTruncated = null;
-      bidReason = "malformed-bid-level";
-      break;
-    }
+    if (!parsed || parsed[0] >= prevBidPrice) return unavailableBook("malformed-bid-level");
     const [price, qty] = parsed;
     prevBidPrice = price;
-    if (price < bidFloor) {
-      bidTruncated = false;
-      break;
-    }
-    bidDepth += price * qty;
+    if (bidFloor !== null && price >= bidFloor) bidDepth += price * qty;
   }
 
-  let askDepth: number | null = 0;
-  let askTruncated: boolean | null = true;
-  let askReason: string | null = null;
+  let askDepth = 0;
   let prevAskPrice = 0;
   for (const rawLevel of rawAsks) {
     const parsed = parseBookLevel(rawLevel);
-    if (!parsed || parsed[0] < prevAskPrice) {
-      askDepth = null;
-      askTruncated = null;
-      askReason = "malformed-ask-level";
-      break;
-    }
+    if (!parsed || parsed[0] <= prevAskPrice) return unavailableBook("malformed-ask-level");
     const [price, qty] = parsed;
     prevAskPrice = price;
-    if (price > askCeil) {
-      askTruncated = false;
-      break;
-    }
-    askDepth += price * qty;
+    if (askCeil !== null && price <= askCeil) askDepth += price * qty;
   }
 
-  const levelError = bidReason ?? askReason;
+  if (bidFloor === null || askCeil === null) return unavailableBook("empty-orderbook", true);
   return {
-    schemaOk: levelError === null,
+    schemaOk: true,
     empty: false,
-    bidDepthQuote1pct: bidDepth === null ? null : Math.round(bidDepth * 100) / 100,
-    askDepthQuote1pct: askDepth === null ? null : Math.round(askDepth * 100) / 100,
-    bidDepthTruncated: bidTruncated,
-    askDepthTruncated: askTruncated,
-    reason: levelError,
+    bidDepthQuote1pct: Math.round(bidDepth * 100) / 100,
+    askDepthQuote1pct: Math.round(askDepth * 100) / 100,
+    bidDepthTruncated: prevBidPrice >= bidFloor,
+    askDepthTruncated: prevAskPrice <= askCeil,
+    reason: null,
   };
 }
 
@@ -1045,7 +1024,8 @@ async function fetchKrakenMidRate(
     const bid = parsePositiveDecimalField(ticker.b[0]);
     if (ask === null || bid === null || bid > ask) return null;
     const source = `kraken:${pair === "EURUSD" ? KRAKEN_EUR_USD : pair}`;
-    return { rate: Math.round(((ask + bid) / 2) * 1e6) / 1e6, source, observedAt };
+    const rate = Math.round(((ask + bid) / 2) * 1e6) / 1e6;
+    return Number.isFinite(rate) && rate > 0 ? { rate, source, observedAt } : null;
   } catch {
     return null;
   }
@@ -1058,7 +1038,7 @@ interface ExchangeCatalogEntry {
 }
 
 type ExchangeCatalogResult =
-  | { kind: "ok"; entries: Map<string, ExchangeCatalogEntry>; hasMalformedEntries: boolean }
+  | { kind: "ok"; entries: Map<string, ExchangeCatalogEntry[]>; hasMalformedEntries: boolean }
   | { kind: "empty" }
   | { kind: "unavailable" };
 
@@ -1075,7 +1055,7 @@ async function fetchCoinbaseCatalog(fetchImpl: typeof fetch): Promise<ExchangeCa
     const payload = await response.json();
     if (!Array.isArray(payload)) return { kind: "unavailable" };
     if (payload.length === 0) return { kind: "empty" };
-    const entries = new Map<string, ExchangeCatalogEntry>();
+    const entries = new Map<string, ExchangeCatalogEntry[]>();
     let hasMalformedEntries = false;
     for (const item of payload) {
       if (!item || typeof item !== "object" || Array.isArray(item)) {
@@ -1107,7 +1087,7 @@ async function fetchCoinbaseCatalog(fetchImpl: typeof fetch): Promise<ExchangeCa
         listingState = "unavailable";
         unavailableReason = `coinbase-product-${status}`;
       }
-      entries.set(entry.id, { canonicalPair: entry.id, listingState, unavailableReason });
+      entries.set(entry.id, [{ canonicalPair: entry.id, listingState, unavailableReason }]);
     }
     return entries.size === 0 ? { kind: "unavailable" } : { kind: "ok", entries, hasMalformedEntries };
   } catch {
@@ -1131,12 +1111,17 @@ async function fetchKrakenCatalog(fetchImpl: typeof fetch): Promise<ExchangeCata
     }
     const resultEntries = Object.entries(payload.result);
     if (resultEntries.length === 0) return { kind: "empty" };
-    const entries = new Map<string, ExchangeCatalogEntry>();
+    const entries = new Map<string, ExchangeCatalogEntry[]>();
+    const claim = (alias: string, record: ExchangeCatalogEntry) => {
+      const claims = entries.get(alias);
+      if (claims) claims.push(record);
+      else entries.set(alias, [record]);
+    };
     let hasMalformedEntries = false;
     for (const [key, item] of resultEntries) {
       if (!item || typeof item !== "object" || Array.isArray(item)) {
         hasMalformedEntries = true;
-        entries.set(key, {
+        claim(key, {
           canonicalPair: key,
           listingState: "unavailable",
           unavailableReason: "kraken-catalog-entry-malformed",
@@ -1160,14 +1145,14 @@ async function fetchKrakenCatalog(fetchImpl: typeof fetch): Promise<ExchangeCata
         unavailableReason = `kraken-product-${status}`;
       }
       const record: ExchangeCatalogEntry = { canonicalPair: key, listingState, unavailableReason };
-      entries.set(key, record);
+      claim(key, record);
       if (typeof item.altname === "string" && item.altname.length > 0) {
-        entries.set(item.altname, record);
+        claim(item.altname, record);
       } else if (item.altname !== undefined) {
         hasMalformedEntries = true;
       }
       if (typeof item.wsname === "string" && item.wsname.length > 0) {
-        entries.set(item.wsname, record);
+        claim(item.wsname, record);
       } else if (item.wsname !== undefined) {
         hasMalformedEntries = true;
       }
@@ -1247,7 +1232,7 @@ export async function collectGlobalOrderbooks(
       continue;
     }
     if (catalog.kind === "ok") {
-      const matches = new Set(pairKeys.map((key) => catalog.entries.get(key)).filter((entry) => entry !== undefined));
+      const matches = new Set(pairKeys.flatMap((key) => catalog.entries.get(key) ?? []));
       const [catalogEntry] = matches;
       if (!catalogEntry) {
         rows.push(buildDepthRow(
@@ -1402,6 +1387,15 @@ export function extractKrakenEeaRestrictedSymbols(html: string): string[] | null
   const windowText = end > start ? plain.slice(start, end) : plain.slice(start, start + 600);
   const matches = [...windowText.matchAll(/\(([A-Z0-9]{2,10})\)/g)].map((m) => m[1]!);
   return matches.length > 0 ? [...new Set(matches)].sort(compareCodeUnits) : null;
+}
+
+function unavailableObservations(markets: MarketDepthRow[], notices: RegionalEligibilityObservation[]) {
+  return {
+    unavailableMarkets: markets.filter((row) => row.unavailableReason !== null)
+      .map(({ id, venueId, pair, listed, unavailableReason }) => ({ id, venueId, pair, listed, unavailableReason })),
+    unavailableNotices: notices.filter((row) => row.status === "unavailable")
+      .map(({ sourceId, venueId, httpStatus, unavailableReason }) => ({ sourceId, venueId, httpStatus, unavailableReason })),
+  };
 }
 
 async function collectRegionalEligibility(
@@ -1598,12 +1592,32 @@ function summarizeZodError(error: z.ZodError): string {
     .slice(0, 140);
 }
 
+function safetyScoreFreshnessIssue(headers: Headers, generationId: string, nowSec: number): string | null {
+  const status = headers.get("X-Safety-Score-Status");
+  if (status !== "current") return status === "stale" || status === "held" ? `safety-score-${status}` : "invalid-safety-score-status";
+  if (headers.get("X-Safety-Score-Generation") !== generationId) return "safety-score-generation-mismatch";
+  const seconds = (name: string, fallback = "") => {
+    const value = headers.get(name) ?? fallback;
+    return /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : NaN;
+  };
+  const budget = seconds("X-Safety-Score-Freshness-Budget");
+  const age = seconds("X-Data-Age") + seconds("Age", "0");
+  const updatedAt = seconds("X-Data-Updated-At");
+  if (!(budget > 0) || budget !== seconds("X-Data-Freshness-Budget") || !Number.isFinite(age) || !(updatedAt > 0)) {
+    return "invalid-safety-score-freshness";
+  }
+  if (headers.get("X-Data-Freshness") !== "fresh" || isFreshnessWarningHeader(headers.get("Warning") ?? "")
+    || age > budget) return "safety-score-stale";
+  // Reassess at the end of collection: the edge verdict may have expired while collecting books.
+  return assessSafetyScoreAcceptedEvidence({ acceptedAtSec: updatedAt, nowSec, maxAgeSec: budget }).reason;
+}
+
 async function fetchPharosJsonBytes(
   apiBase: string,
   apiPath: string,
   fetchImpl?: typeof fetch,
   env: Record<string, string | undefined> = process.env,
-): Promise<{ ok: true; bytes: Buffer; parsed: unknown } | { ok: false; reason: string }> {
+): Promise<{ ok: true; bytes: Buffer; parsed: unknown; headers: Headers } | { ok: false; reason: string }> {
   const url = `${apiBase.replace(/\/+$/, "")}${apiPath}`;
   const headers = buildPharosApiHeaders(url, env);
   try {
@@ -1624,7 +1638,7 @@ async function fetchPharosJsonBytes(
     }
     const bytes = Buffer.from(await response.arrayBuffer());
     try {
-      return { ok: true, bytes, parsed: JSON.parse(bytes.toString("utf8")) };
+      return { ok: true, bytes, parsed: JSON.parse(bytes.toString("utf8")), headers: response.headers };
     } catch {
       return { ok: false, reason: "invalid-json" };
     }
@@ -1669,6 +1683,15 @@ function selectD1Rows<T>(client: Pick<D1Client, "queryRaw">, sql: string, schema
   return selectSingleD1Statement(client, sql, "d1-validation-archive").map((row) => schema.parse(row));
 }
 
+function decodeReserveJson(raw: string): unknown {
+  try { return JSON.parse(raw); } catch { return undefined; }
+}
+
+const ReserveMetadata = z.string().refine((raw) => readRecord(decodeReserveJson(raw)) !== null, "Invalid reserve metadata");
+const ReserveWarnings = z.string().refine((raw) => Array.isArray(decodeReserveJson(raw)), "Invalid reserve warnings").nullable();
+const ReserveSlices = z.array(ReserveSliceSchema).min(1).refine((slices) =>
+  Math.abs(slices.reduce((sum, slice) => sum + slice.pct, 0) - 100) <= PCT_SUM_ERROR_TOLERANCE);
+
 const ReserveHistoryArchiveRowSchema = z.object({
   attempt_row_id: z.number().int().nonnegative(),
   stablecoin_id: z.string().min(1),
@@ -1678,25 +1701,39 @@ const ReserveHistoryArchiveRowSchema = z.object({
   attempt_id: z.string().min(1).nullable(),
   attempt_status: z.string().min(1),
   attempt_warning_count: z.number().int().nonnegative(),
-  attempt_warnings: z.string().nullable(),
+  attempt_warnings: ReserveWarnings,
   attempt_last_error: z.string().nullable(),
-  attempt_metadata: z.string(),
+  attempt_metadata: ReserveMetadata,
   composition_row_id: z.number().int().nonnegative().nullable(),
   fetched_at: z.number().int().nonnegative().nullable(),
   payload_sha256: Sha256Schema.nullable(),
   slices: z.string().nullable(),
   metadata: z.string().nullable(),
-  warnings: z.string().nullable(),
+  warnings: ReserveWarnings,
   warning_count: z.number().int().nonnegative().nullable(),
   adapter_source_model: z.string().nullable(),
   adapter_evidence_class: z.string().nullable(),
-}).strict().refine((row) => row.composition_row_id === null || (
-  row.attempt_id !== null && row.fetched_at !== null && row.slices !== null &&
-  row.metadata !== null && row.warning_count !== null
-), "Incomplete joined reserve composition");
+}).strict().refine((row) => {
+  if (row.composition_row_id === null) return row.slices === null && row.metadata === null && row.warnings === null;
+  if (row.attempt_id === null || row.fetched_at === null || row.slices === null ||
+    row.metadata === null || row.warning_count === null) return false;
+  const metadata = readRecord(decodeReserveJson(row.metadata));
+  if (!metadata) return false;
+  // Index-only rows: "{}" from the writer before 2026-12-18, a size marker for oversized payloads since.
+  if (row.slices === "") return row.warnings === null && (row.metadata === "{}" || (metadata.payloadOmitted === "size-limit"
+    && typeof metadata.bytes === "number" && Number.isSafeInteger(metadata.bytes) && metadata.bytes > 0));
+  return metadata.payloadOmitted === undefined && ReserveSlices.safeParse(decodeReserveJson(row.slices)).success;
+}, "Invalid joined reserve composition");
 
-function countReserveCompositions(rows: readonly z.output<typeof ReserveHistoryArchiveRowSchema>[]): number {
-  return rows.filter((row) => row.composition_row_id !== null).length;
+function countReserveCompositions(rows: readonly z.output<typeof ReserveHistoryArchiveRowSchema>[]) {
+  let joined = 0;
+  let omitted = 0;
+  for (const row of rows) {
+    if (row.composition_row_id === null) continue;
+    joined++;
+    if (row.slices === "") omitted++;
+  }
+  return { "reserve-compositions": joined, "reserve-compositions-usable": joined - omitted, "reserve-compositions-omitted": omitted };
 }
 
 /**
@@ -1801,8 +1838,8 @@ function verifyRollingPayloads(
         const rows = decodeNdjson(text, ReserveHistoryArchiveRowSchema);
         const compositions = countReserveCompositions(rows);
         checkCount(role, rows.length);
-        checkCount("reserve-compositions", compositions);
-        if (!manifest.partial && compositions === 0) issues.push("no reserve compositions for day");
+        for (const key of Object.keys(compositions) as Array<keyof typeof compositions>) checkCount(key, compositions[key]);
+        if (!manifest.partial && compositions["reserve-compositions"] === 0) issues.push("no reserve compositions for day");
         if (rows.some((row) => outsideDay(row.attempted_at))) bindingIssues.push("reserve attempt outside manifest day");
       } else if (role === "report-card-evidence-journal") {
         const rows = decodeNdjson(text, EvidenceJournalArchiveRowSchema);
@@ -2146,20 +2183,6 @@ export async function runFreezeValidationArchiveCli(
       }
     }
 
-    let safetyScoreIdentity: z.output<typeof SafetyScoreV9PublicationIdentitySchema> | null = null;
-    const cards = await fetchPharosJsonBytes(apiBase, "/api/report-cards/v9", deps.fetch, env);
-    if (!cards.ok) {
-      skipped.push({ role: "report-cards-v9", date: capturedDate, reason: cards.reason });
-    } else {
-      const validated = BaselineReportCardsV9PayloadSchema.safeParse(cards.parsed);
-      if (!validated.success) {
-        skipped.push({ role: "report-cards-v9", date: capturedDate, reason: `invalid-payload:${summarizeZodError(validated.error)}` });
-      } else {
-        safetyScoreIdentity = validated.data.safetyScoreIdentity;
-        stageGzipPayload("report-cards-v9", cards.bytes, capturedDate);
-      }
-    }
-
     const fetchImpl = deps.fetch ?? fetch;
     const markets = await collectGlobalOrderbooks(fetchImpl, nowDate);
     const eligibility = await collectRegionalEligibility(
@@ -2167,15 +2190,39 @@ export async function runFreezeValidationArchiveCli(
       capturedAt,
       (_source, gzDigest) => `${prefix}${gzDigest}.bin.gz`,
     );
+    const unavailable = unavailableObservations(markets, eligibility.observations);
+    let safetyScoreIdentity: z.output<typeof SafetyScoreV9PublicationIdentitySchema> | null = null;
+    let freshnessIssue: string | null = null;
+    const cards = await fetchPharosJsonBytes(apiBase, "/api/report-cards/v9", deps.fetch, env);
+    const finishedAt = now();
+    if (!cards.ok) {
+      skipped.push({ role: "report-cards-v9", date: capturedDate, reason: cards.reason });
+    } else {
+      const validated = BaselineReportCardsV9PayloadSchema.safeParse(cards.parsed);
+      if (!validated.success) {
+        skipped.push({ role: "report-cards-v9", date: capturedDate, reason: `invalid-payload:${summarizeZodError(validated.error)}` });
+      } else {
+        const identity = validated.data.safetyScoreIdentity;
+        freshnessIssue = safetyScoreFreshnessIssue(cards.headers, identity.publicationGenerationId, Math.floor(finishedAt.getTime() / 1000));
+        if (freshnessIssue) {
+          skipped.push({ role: "report-cards-v9", date: capturedDate, reason: freshnessIssue });
+        } else {
+          safetyScoreIdentity = identity;
+          stageGzipPayload("report-cards-v9", cards.bytes, capturedDate);
+        }
+      }
+    }
+
     for (const blob of eligibility.stagedBlobs) {
       stagedObjects.push({ ...blob, date: capturedDate });
     }
-    const finishedDate = now().toISOString().slice(0, 10);
+    const finishedDate = finishedAt.toISOString().slice(0, 10);
     if (sealing && finishedDate !== date) {
       stdout.write(`${JSON.stringify({
         ok: false,
         sealed: false,
         reason: "baseline-collection-crossed-utc-midnight",
+        ...unavailable,
         baselineDate: date,
         finishedDate,
         manifestKey: `${prefix}manifest.json`,
@@ -2184,11 +2231,12 @@ export async function runFreezeValidationArchiveCli(
     }
 
     const isIncomplete = skipped.length > 0 || safetyScoreIdentity === null;
-    if (sealing && isIncomplete && !allowPartial) {
+    if (sealing && isIncomplete && (!allowPartial || freshnessIssue)) {
       stdout.write(`${JSON.stringify({
         ok: false,
         sealed: false,
         reason: "incomplete-baseline",
+        ...unavailable,
         manifestKey: `${prefix}manifest.json`,
         skipped,
       }, null, 2)}\n`);
@@ -2258,6 +2306,7 @@ export async function runFreezeValidationArchiveCli(
       objectsCount: manifest.objects.length,
       marketsCount: manifest.markets.length,
       regionalEligibilityCount: manifest.regionalEligibility.length,
+      ...unavailable,
       skipped,
       out: typeof values.out === "string" ? values.out : null,
     }, null, 2)}\n`);
@@ -2321,7 +2370,7 @@ export async function runFreezeValidationArchiveCli(
         skippedFamilies.push({ role: "d1-retention-window", reason: "day-older-than-full-d1-retention" });
       }
       const reserveCompositions = countReserveCompositions(reserveRows);
-      if (reserveCompositions === 0) {
+      if (reserveCompositions["reserve-compositions"] === 0) {
         skippedFamilies.push({ role: "reserve-composition-history", reason: "no-reserve-compositions-for-day" });
         missingRequiredSource = true;
       }
@@ -2375,6 +2424,7 @@ export async function runFreezeValidationArchiveCli(
 
       let marketsCount = 0;
       let eligibilityCount = 0;
+      let unavailable = unavailableObservations([], []);
       let manifestObservedDate: string | null = null;
       let manifestCapturedAt = liveObservedAt;
 
@@ -2477,6 +2527,7 @@ export async function runFreezeValidationArchiveCli(
           });
           marketsCount = selectedRecovery.payload.markets.length;
           eligibilityCount = selectedRecovery.payload.regionalEligibility.length;
+          unavailable = unavailableObservations(selectedRecovery.payload.markets, selectedRecovery.payload.regionalEligibility);
           manifestObservedDate = expectedPriorObsDate;
           manifestCapturedAt = selectedRecovery.payload.observedAt;
         } else {
@@ -2489,6 +2540,7 @@ export async function runFreezeValidationArchiveCli(
           liveObservedAt,
           (source, gzDigest) => `${rollPrefix}eligibility/${liveObservedDate}/${source.sourceId}.${gzDigest.slice(0, 8)}.${source.ext}.gz`,
         );
+        unavailable = unavailableObservations(markets, eligibility.observations);
         const afterLiveDate = now().toISOString().slice(0, 10);
         if (afterLiveDate !== liveObservedDate) {
           skippedFamilies.push({ role: "markets", reason: "live-collection-crossed-utc-midnight" });
@@ -2528,7 +2580,7 @@ export async function runFreezeValidationArchiveCli(
 
       const rowCounts: RollingDayManifest["rowCounts"] = {
         "reserve-composition-history": reserveRows.length,
-        "reserve-compositions": reserveCompositions,
+        ...reserveCompositions,
         "report-card-evidence-journal": journalRows.length,
         "v9-accepted": v9Archived,
         markets: marketsCount,
@@ -2541,6 +2593,7 @@ export async function runFreezeValidationArchiveCli(
           ok: false,
           sealed: false,
           reason: "missing-required-roll-source",
+          ...unavailable,
           day,
           observedDate: manifestObservedDate,
           dryRun,
@@ -2600,6 +2653,7 @@ export async function runFreezeValidationArchiveCli(
         manifestKey,
         rowCounts,
         reserveRows: reserveRows.length,
+        ...unavailable,
         journalRows: journalRows.length,
         v9GenerationId: dailyFirst?.capture.generation_id ?? null,
         objects: manifest.objects,

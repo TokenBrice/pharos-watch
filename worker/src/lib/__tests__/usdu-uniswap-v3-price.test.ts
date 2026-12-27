@@ -1,3 +1,8 @@
+import {
+  fetchEvmBlockNumberMock as blockNumber, fetchEvmBlockHeaderMock as blockHeader, fetchEvmRpcBatchMock as rpcBatch,
+  fetchEvmBlockTimestampMock, createAidRedeemerFixture, createDeuroBridgeFixtures, WAVE2_NUSD_GOOD, WAVE2_USDU_POOL,
+  mockWave2Batch, wave2Head, fetchLiveOverrides, unpricedChild, freshParent,
+} from "./authoritative-price-sources.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, parseAbiParameters, keccak256 } from "viem/utils";
 import type { PeggedAsset } from "../pegged-asset";
@@ -5,7 +10,6 @@ import type { LivePriceContext } from "../authoritative-price-sources/helpers";
 import { isPublicImpactCircuitKey } from "@shared/lib/public-health";
 import { fetchUsduUniswapV3Price, usduUniswapV3Provider } from "../authoritative-price-sources/usdu-uniswap-v3";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { fetchUsdafUniswapV4Price, usdafUniswapV4Provider } from "../authoritative-price-sources/usdaf-uniswap-v4";
 import { fetchCanonicalPinnedEthereumState } from "../authoritative-price-sources/pinned-ethereum-runtime";
 
@@ -16,50 +20,77 @@ const usdafReviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
   new URL("./fixtures/usdaf-uniswap-v4-runtime.json.gz", import.meta.url),
 );
 
-const { blockNumber, blockHeader, rpcBatch } = vi.hoisted(() => ({
-  blockNumber: vi.fn(),
-  blockHeader: vi.fn(),
-  rpcBatch: vi.fn(),
-}));
+// The nUSD fixture stores the four reviewed runtime hashes in place of bytecode.
+vi.mock("viem/utils", async (original) => {
+  const actual = await original<typeof import("viem/utils")>();
+  return { ...actual, keccak256: (v: `0x${string}`) => WAVE2_NUSD_GOOD.slice(0, 4).includes(v) ? v : actual.keccak256(v) };
+});
 
-vi.mock("../evm-rpc", () => ({
-  fetchEvmBlockNumber: blockNumber,
-  fetchEvmBlockHeader: blockHeader,
-  fetchEvmRpcBatch: rpcBatch,
-}));
+const USDU = "0xe4ca6596d2c28014c6f89964f57838e0be9f369b", USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+const POOL = "0x30bc4854086128ebb69ee6e67e2a51a87a0b41b0", FACTORY = "0x1f98431c8ad98523631ae4a59f267346ea31f984";
+const IMPLEMENTATION = "0x7df0b1f63e0a467b6aa95b4ed6d299dab9f73750";
+const SQRT = 79202244840415053109981579744n;
+const SMALL_SQRT = 79205237831673328560433859375n;
+const DEPTH_SQRT = 79259423742864703010706301454n;
+const encode = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values);
+function usduFixture(overrides: Record<number, `0x${string}`> = {}) {
+  const rows = [
+    encode("address", [USDT]), encode("address", [USDU]), encode("address", [FACTORY]), encode("uint256", [100n]),
+    encode("address", [POOL]), encode("address", [FACTORY]),
+    encode("uint160,int24,uint16,uint16,uint16,uint8,bool", [SQRT, -7, 0, 1, 1, 68, true]), encode("uint256", [26468583721711n]),
+    encode("uint256", [6n]), encode("uint256", [6n]),
+    encode("bool", [false]), encode("bool", [false]), encode("bool", [false]), encode("bool", [false]), encode("bool", [false]),
+    encode("address", ["0x91462fc34e6b1fda7675e3729eeb1e762f5ac80d"]),
+    encode("uint256", [313574426051n]), encode("uint256", [448864134050n]),
+    encode("uint256,uint160,uint32,uint256", [1000516701n, SMALL_SQRT, 0, 103297n]),
+    encode("uint256,uint160,uint32,uint256", [99956810760n, DEPTH_SQRT, 1, 141976n]),
+    encode("address", [IMPLEMENTATION]),
+  ];
+  for (const [index, value] of Object.entries(overrides)) rows[Number(index)] = value;
+  rpcBatch.mockImplementation(async (_chain, calls) => calls[0].method === "eth_getCode" ? reviewedRuntime.map((r) => r.code) : rows);
+}
+function usdafFixture(options: { reserve0?: bigint; depth?: bigint; snapshotBlock?: bigint; paused?: bigint; decimals?: bigint } = {}) {
+  const rows = [
+    encode("uint256,uint256,uint256,uint256,uint256,uint256,uint160,int24,uint128,uint256,address,uint16,bool,uint8", [
+      options.reserve0 ?? 59690168536518584288795n, 28940292033n, 0n, 0n, 0n, 0n, 78796397255653201970872n, -276434,
+      2973670129869840919n, options.snapshotBlock ?? 1n, "0x0000000000000000000000000000000000000000", 0, false, 0,
+    ]),
+    encode("uint256,uint256", [988511n, 43041n]), encode("uint256,uint256", [options.depth ?? 988181911n, 43073n]),
+    encode("uint256", [options.decimals ?? 18n]), encode("uint256", [6n]), encode("uint256", [options.paused ?? 0n]), encode("uint256", [0n]),
+  ];
+  rpcBatch.mockImplementation(async (_chain, calls) => calls[0].method === "eth_getCode" ? usdafReviewedRuntime.map((r) => r.code) : rows);
+}
+
+describe("pinned clocks", () => {
+  const now = 1_800_000_000, at = now - 12, bridge = createDeuroBridgeFixtures(now);
+  afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
+  it.each([
+    ["nusd-nexus", "usdc-circle", () => mockWave2Batch(WAVE2_NUSD_GOOD, wave2Head(at))],
+    ["usdu-usdu-finance", "usdc-circle", () => rpcBatch.mockResolvedValue(WAVE2_USDU_POOL)],
+    ["aid-gaib", "usdc-circle", () => createAidRedeemerFixture(now).mockHealthy()],
+    ["deuro-deuro", "eurc-circle", () => bridge.mockHealthy()],
+    ["deuro-deuro", "eurs-stasis", () => bridge.mockHealthy(bridge.eursState)],
+    ["usdu-universal", "usdt-tether", usduFixture],
+    ["usdaf-asymmetry", "usdt-tether", usdafFixture],
+  ] as const)("keeps local_fetch on a %s / %s tie", async (id, parent, setup) => {
+    vi.useFakeTimers(); vi.setSystemTime(now * 1000);
+    blockNumber.mockResolvedValue(1); blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: at });
+    fetchEvmBlockTimestampMock.mockResolvedValue(at);
+    setup();
+    const asset = freshParent(parent, 1, "coingecko+kraken", { observedAt: at, priceObservedAtMode: "local_fetch" });
+    expect((await fetchLiveOverrides([unpricedChild(id), asset])).get(id)).toMatchObject({ observedAt: at, observedAtMode: "local_fetch" });
+  });
+});
 
 describe("Universal USD exact Uniswap v3 recovery", () => {
   const NOW = 1_790_981_071;
-  const USDU = "0xe4ca6596d2c28014c6f89964f57838e0be9f369b", USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
-  const POOL = "0x30bc4854086128ebb69ee6e67e2a51a87a0b41b0", FACTORY = "0x1f98431c8ad98523631ae4a59f267346ea31f984";
-  const IMPLEMENTATION = "0x7df0b1f63e0a467b6aa95b4ed6d299dab9f73750";
-  const SQRT = 79202244840415053109981579744n;
-  const SMALL_SQRT = 79205237831673328560433859375n;
-  const DEPTH_SQRT = 79259423742864703010706301454n;
-  const encode = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values);
   function context(overrides: Partial<PeggedAsset> = {}): LivePriceContext {
     return { assetsById: new Map([["usdt-tether", { id: "usdt-tether", price: 0.999782, priceSource: "coingecko", priceConfidence: "single-source",
       priceObservedAt: NOW - 20, priceObservedAtMode: "upstream", ...overrides } as PeggedAsset]]) };
   }
-  function fixture(overrides: Record<number, `0x${string}`> = {}) {
-    const rows = [
-      encode("address", [USDT]), encode("address", [USDU]), encode("address", [FACTORY]), encode("uint256", [100n]),
-      encode("address", [POOL]), encode("address", [FACTORY]),
-      encode("uint160,int24,uint16,uint16,uint16,uint8,bool", [SQRT, -7, 0, 1, 1, 68, true]), encode("uint256", [26468583721711n]),
-      encode("uint256", [6n]), encode("uint256", [6n]),
-      encode("bool", [false]), encode("bool", [false]), encode("bool", [false]), encode("bool", [false]), encode("bool", [false]),
-      encode("address", ["0x91462fc34e6b1fda7675e3729eeb1e762f5ac80d"]),
-      encode("uint256", [313574426051n]), encode("uint256", [448864134050n]),
-      encode("uint256,uint160,uint32,uint256", [1000516701n, SMALL_SQRT, 0, 103297n]),
-      encode("uint256,uint160,uint32,uint256", [99956810760n, DEPTH_SQRT, 1, 141976n]),
-      encode("address", [IMPLEMENTATION]),
-    ];
-    for (const [index, value] of Object.entries(overrides)) rows[Number(index)] = value;
-    rpcBatch.mockImplementation(async (_chain, calls) => calls[0].method === "eth_getCode" ? reviewedRuntime.map((r) => r.code) : rows);
-  }
   beforeEach(() => {
     vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
-    blockNumber.mockResolvedValue(26107704); blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: NOW - 5 }); fixture();
+    blockNumber.mockResolvedValue(26107704); blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: NOW - 5 }); usduFixture();
   });
   afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
 
@@ -97,7 +128,7 @@ describe("Universal USD exact Uniswap v3 recovery", () => {
       19: encode("uint256,uint160,uint32,uint256", [20000000000n, DEPTH_SQRT, 1, 140000n]) }, reason: "tvl-floor" },
     { overrides: { 6: encode("uint256", [1n]) }, reason: "state-malformed" },
   ])("fails closed for $reason", async ({ overrides, reason }) => {
-    fixture(overrides); const ctx = context();
+    usduFixture(overrides); const ctx = context();
     expect(await fetchUsduUniswapV3Price(ctx)).toBeNull();
     expect(ctx.lastRejectionReason).toBe(`uniswap-v3-exact:${reason}`);
   });
@@ -142,31 +173,20 @@ describe("Universal USD exact Uniswap v3 recovery", () => {
 
 describe("USDaf exact Uniswap v4 recovery", () => {
   const NOW = 1_790_117_350;
-  const encode = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values);
   function context(): LivePriceContext {
     return { assetsById: new Map([["usdt-tether", { id: "usdt-tether", price: 0.999914, priceSource: "coingecko", priceConfidence: "single-source",
       priceObservedAt: NOW - 20, priceObservedAtMode: "upstream" } as PeggedAsset]]) };
   }
-  function fixture(options: { reserve0?: bigint; depth?: bigint; snapshotBlock?: bigint; paused?: bigint; decimals?: bigint } = {}) {
-    const rows = [
-      encode("uint256,uint256,uint256,uint256,uint256,uint256,uint160,int24,uint128,uint256,address,uint16,bool,uint8", [
-        options.reserve0 ?? 59690168536518584288795n, 28940292033n, 0n, 0n, 0n, 0n, 78796397255653201970872n, -276434,
-        2973670129869840919n, options.snapshotBlock ?? 1n, "0x0000000000000000000000000000000000000000", 0, false, 0,
-      ]),
-      encode("uint256,uint256", [988511n, 43041n]), encode("uint256,uint256", [options.depth ?? 988181911n, 43073n]),
-      encode("uint256", [options.decimals ?? 18n]), encode("uint256", [6n]), encode("uint256", [options.paused ?? 0n]), encode("uint256", [0n]),
-    ];
-    rpcBatch.mockImplementation(async (_chain, calls) => calls[0].method === "eth_getCode" ? usdafReviewedRuntime.map((r) => r.code) : rows);
-  }
   beforeEach(() => {
     vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
-    blockNumber.mockResolvedValue(1); blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: NOW - 5 }); fixture();
+    blockNumber.mockResolvedValue(1); blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: NOW - 5 }); usdafFixture();
   });
   afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
 
   it("recovers the registered USDaf deployment with trusted USDT normalization and conservative provenance", async () => {
     expect(usdafUniswapV4Provider.matches("usdaf-asymmetry")).toBe(true);
     expect(usdafUniswapV4Provider.matches("usdt-tether")).toBe(false);
+    const { TRACKED_META_BY_ID } = await vi.importActual<typeof import("@shared/lib/stablecoins/registry")>("@shared/lib/stablecoins/registry");
     expect(TRACKED_META_BY_ID.get("usdaf-asymmetry")?.contracts).toContainEqual(expect.objectContaining({
       chain: "ethereum", address: "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8", decimals: 18,
     }));
@@ -181,7 +201,7 @@ describe("USDaf exact Uniswap v4 recovery", () => {
     { options: { paused: 1n }, reason: "execution-disabled" },
     { options: { decimals: 6n }, reason: "decimals" },
   ])("rejects $reason without relaxing the guard", async ({ options, reason }) => {
-    fixture(options); const ctx = context();
+    usdafFixture(options); const ctx = context();
     expect(await fetchUsdafUniswapV4Price(ctx)).toBeNull();
     expect(ctx.lastRejectionReason).toBe(`uniswap-v4-exact:${reason}`);
   });

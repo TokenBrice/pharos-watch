@@ -324,9 +324,23 @@ describe("StablecoinDetailSeoContent", () => {
       expect(items[1].answer).toContain("its reviewed redemption route is suspended");
     });
 
-    it("withholds internal fee notes, unresolved non-fiat payouts, expired reviews, and frozen records", () => {
-      expect(getRedeemAnswer({ ...reviewedRoute, outputAssetType: "stable-single", physicalCommodityDelivery: undefined, costModel: { kind: "dynamic-or-unclear", feeDescription: "Internal reviewer note: 0.10% with a $1,000 minimum", feeBpsMax: 10 }, v9RouteCostTerms: { minFeeUsd: 1_000 }, v9RouteReviewTerms: { minRedeemUsd: 100_000 } }).answer).not.toContain("Internal reviewer note");
+    it("keeps reviewer jargon out of registry fee notes and cites only readable access docs", async () => {
+      const { REDEMPTION_BACKSTOP_CONFIGS: configs, COMPACT_REDEMPTION_FEE_TERMS: compact } = await vi.importActual<typeof import("@shared/lib/redemption-backstop-configs")>("@shared/lib/redemption-backstop-configs");
+      const jargon = /\b(telemetry|notional|producer|runbook|same-run|fallback|dwellir|pinned|probe[sd]?|payout cardinality|outputAssets|machine-readable|scored|(not|is) modeled|rpc)\b|0x[\da-f]{40}|https?:/i;
+      const answerFor = (id: string) => getRedeemAnswer(configs[id], "2026-12-27T00:00:00Z", get(id)).answer;
+      const bases = Object.keys(configs).map((id) => answerFor(id)?.split("Fee basis — ")[1]?.split(" Sources: ")[0]);
+      const notes = Object.entries(configs).flatMap(([id, c]) => [c.costModel.feeDescription, compact[id]?.feeBasis]);
+      expect([...bases, ...notes].filter((note) => note && jargon.test(note))).toEqual([]);
+      expect(bases.filter(Boolean).length).toBeGreaterThan(200);
+      for (const id of ["audf-forte", "idrx-idrx"]) expect(answerFor(id)).toContain("“Verified customers (reviewed ");
 
+      const docs = (url: string) => [{ label: "T", url, supports: ["access"] }];
+      const route = { ...reviewedRoute, docs: docs("https://explorer.example/api/v2/0x1") };
+      expect(getRedeemAnswer(route).answer).toContain("Pharos has not linked a public source for who qualifies.");
+      expect(getRedeemAnswer({ ...route, v9RouteReviewTerms: { docs: docs("https://example.com"), reviewedAt: "2026-10-01" } }).answer).toContain("“Verified customers (reviewed 2026-10-01)”");
+    });
+
+    it("withholds unresolved non-fiat payouts, expired reviews, and frozen records", () => {
       const unresolved = getRedeemAnswer({ ...reviewedRoute, outputAssetType: "bluechip-collateral", outputAssets: undefined, physicalCommodityDelivery: undefined, unresolvedOutputAssetKeys: ["fiat:USD", "stablecoin:identity-unspecified", "physical:XAU"], unresolvedOutputDisposition: "reviewed-external" }).answer;
       expect(unresolved).toContain("TSTD redeems for an unresolved output asset");
       expect(unresolved).not.toContain("blue-chip crypto collateral");

@@ -94,7 +94,8 @@ const prices = (id: string, price = 1.2, priceSource = "coingecko") =>
   new Map([[id, { price, priceSource, priceObservedAt: Math.floor(Date.now() / 1000), priceObservedAtMode: "upstream" as const, priceUpdatedAt: null }]]);
 const word = (value: bigint, id = 1) => ({ id, jsonrpc: "2.0", result: "0x" + value.toString(16).padStart(64, "0") });
 const unit = 10n ** 18n;
-const header = { jsonrpc: "2.0", id: 1, result: { number: "0x2a", timestamp: "0x123456", hash: "0x" + "ab".repeat(32) } };
+const headTime = Math.floor(Date.now() / 1000) - 12;
+const header = { jsonrpc: "2.0", id: 1, result: { number: "0x2a", timestamp: "0x" + headTime.toString(16), hash: "0x" + "ab".repeat(32) } };
 
 describe("fetchOnChainRates", () => {
   it("records unbound TVL without a partial-fetch warning", async () => {
@@ -138,7 +139,7 @@ describe("fetchOnChainRates", () => {
     expect(finished.filter((id) => id === "header")).toHaveLength(3);
     expect(finished.filter((id) => id !== "header")).toEqual(["batch", "explorer", "queued", "slow", "tvl"]);
     expect([...result.rates.keys()]).toEqual(["slow", "stusds-sky", "retry", "queued"]);
-    expect(result.rates.get("stusds-sky")).toMatchObject({ sourceTvlUsd: 2.4, sourceObservedAt: 0x123456 });
+    expect(result.rates.get("stusds-sky")).toMatchObject({ sourceTvlUsd: 2.4, sourceObservedAt: headTime });
     expect(result).toMatchObject({
       failureBreakdown: { rejected: 1 }, attemptedCount: 5, explorerAttemptedCount: 1, explorerResolvedCount: 1,
     });

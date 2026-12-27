@@ -19,7 +19,8 @@ import { loadFxRateState, persistFxRateState, type FxRatesMeta } from "../../../
 import { makePendingDepegRow } from "../../../test-helpers/pending-depeg-fixtures";
 import { buildConfirmationPlan } from "../../pending-depeg-confirmation";
 import { normalizePendingDepegRow, SELECT_PENDING_DEPEGS_SQL } from "../../../lib/depeg-pending";
-import { referenceState, tradedPair } from "./reference-fixtures";
+import * as dex from "../../../lib/depeg-helpers";
+import { pool, referenceState, tradedPair } from "./reference-fixtures";
 import { resolveDirectRecovery, resolvePeakUpdateCommand } from "../native-quote-policy";
 import { persistDepegCommands } from "../persistence";
 import { deriveDetectionPegRates } from "../reference-policy";
@@ -380,6 +381,23 @@ describe("hydrateDepegDetection", () => {
     expect(fb.get(2)?.escalation_metadata_hydrated).toBe(false);
     noWipe(fb.get(5)!);
     await expect(loadReopenEscalationCandidate(db, { stablecoinId: "usdc-circle", direction: "below", startedAt: NOW - 1_200 })).resolves.toBeNull();
+  });
+
+  it("keeps quotes without inventing activity when optional I/O fails", async () => {
+    const { db, sqlite } = fixtures.open();
+    seedEvents(sqlite);
+    const challenger = { ...pool(1, 6e6, "curve"), poolId: "p", observedAt: NOW };
+    vi.spyOn(dex, "loadDexPoolChallengers").mockResolvedValue(new Map([[BRZ, [challenger]]]));
+    await hyd(db, []);
+    sqlite.exec("DROP TABLE dex_pool_registry");
+    vi.spyOn(db, "batch").mockRejectedValueOnce(new Error("cache"));
+    const warn = vi.spyOn(console, "warn");
+    const quote = { stablecoinId: BRZ, geckoId: "brz", pegCurrency: "BRL", price: 1, updatedAt: NOW, derivation: tradedPair };
+    const h = await hyd(db, [asset], undefined, undefined, undefined, { batches: new Map(), tradedPairQuotes: new Map([[BRZ, quote]]) });
+    expect(h.nativePegQuotes.get(BRZ)).toEqual(quote);
+    expect(challenger).not.toHaveProperty("volume24hUsd");
+    for (const reason of ["pool-activity-unavailable", "native-quote-cache-write-failed"])
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(reason));
   });
 
   it("propagates missing required tables, unexpected DEX errors, and cancellation", async () => {

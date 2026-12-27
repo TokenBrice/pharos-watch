@@ -764,6 +764,18 @@ function addWaveObservation(waves: Map<string, FreezeWaveMerge>, candidate: Cand
   }
 }
 
+// A legacy replay may have been rendered long after its last source read.
+function legacyObservationClock(candidate: Candidate, coverage: Iterable<SourceCoverage>, generatedAt: string): string {
+  const source = candidate.sourceIds?.length || candidate.source.startsWith("freeze tape") ? "freeze"
+    : candidate.id?.startsWith("tape:") || candidate.source.startsWith("depeg tape") ? "depeg" : "registry";
+  let latest: string | undefined;
+  for (const window of coverage) {
+    if (window.source !== source) continue;
+    if (!latest || Date.parse(window.until) > Date.parse(latest)) latest = window.until;
+  }
+  return latest && Date.parse(latest) < Date.parse(generatedAt) ? latest : generatedAt;
+}
+
 export function mergeSnapshots(
   snapshots: AnnotationSnapshot[],
   existingBody: string,
@@ -780,7 +792,7 @@ export function mergeSnapshots(
       coverage.set(JSON.stringify(entry), entry);
     }
     for (const raw of snapshot.candidates) {
-      const observedAt = raw.observedAt ?? snapshot.generatedAt;
+      const observedAt = raw.observedAt ?? legacyObservationClock(raw, snapshot.coverage, snapshot.generatedAt);
       const id = candidateId(raw);
       const candidate = CandidateSchema.parse({ ...raw, id, observedAt });
       if (candidate.sourceIds?.length) {
@@ -794,7 +806,10 @@ export function mergeSnapshots(
   // Markdown is a projection. Only import rows absent from the structured history.
   for (const candidate of readQueueCandidates(existingBody)) {
     const id = candidateId(candidate);
-    if (!candidates.has(id)) candidates.set(id, CandidateSchema.parse({ ...candidate, id, observedAt: generatedAt }));
+    if (!candidates.has(id)) {
+      const observedAt = legacyObservationClock(candidate, coverage.values(), generatedAt);
+      candidates.set(id, CandidateSchema.parse({ ...candidate, id, observedAt }));
+    }
   }
   // Collected waves replace their rendered queue rows, which carry no per-event facts.
   for (const [id, wave] of waves) {

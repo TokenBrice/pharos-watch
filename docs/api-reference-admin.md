@@ -764,7 +764,12 @@ Admin-only bounded remediation endpoint for recoverable **EVM** blacklist rows. 
 
 For chains in `DWELLIR_ONLY_REGISTRY_CHAINS` (e.g. `linea`) without HTTP log-scan RPC, explicit `chainId` returns `400` before event reads or writes. Scheduled `sync-blacklist` repair handles these gaps with Dwellir.
 
-Any freeze or release with a known config but no HTTP log-scan RPC counts as `unsupported_rpc` in `resolutionCounts` and dry-run `sample[].resolution`. Writes report `applied.skippedUnsupportedRpc` and leave those rows and attempt counts unchanged. If an unfiltered call returns `truncated: true` with only `unsupported_rpc` rows, scope by `chainId` to reach actionable chains. Destroy events use Etherscan receipts.
+Selection skips two groups before applying `limit`, so they never crowd out actionable gaps:
+
+- `unsupported`: destroy events. Their receipts need Etherscan, which only scheduled `sync-blacklist` repair uses, under its circuit breaker.
+- `unsupported_rpc`: freezes and releases on chains without HTTP log-scan RPC.
+
+`resolutionCounts` reports every matching skipped row, while `candidateCount` and `truncated` cover actionable rows only. Dry-run `sample` lists skipped rows after actionable ones. Writes report `applied.skippedUnsupported` and `applied.skippedUnsupportedRpc`, and leave those rows and attempt counts unchanged.
 
 **Authentication:** same admin auth as other ops endpoints.
 
@@ -790,6 +795,7 @@ Any freeze or release with a known config but no HTTP log-scan RPC counts as `un
     "resolved": 26,
     "missing_config": 0,
     "ambiguous_config": 0,
+    "unsupported": 0,
     "unsupported_rpc": 0
   }
 }
@@ -807,6 +813,7 @@ Any freeze or release with a known config but no HTTP log-scan RPC counts as `un
     "providerFailed": 0,
     "configMissing": 0,
     "configAmbiguous": 0,
+    "skippedUnsupported": 0,
     "skippedUnsupportedRpc": 0,
     "budgetUsed": 26,
     "budgetLimit": 900

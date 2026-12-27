@@ -27,7 +27,7 @@ describe("public blacklist analytics eligibility", () => {
     const stamp = sqlite.prepare("INSERT INTO blacklist_sync_state (config_key,last_succeeded_at) VALUES (?,?)");
     for (const [i, c] of scans.entries()) stamp.run(c.configKey, NOW - i);
     expect((await hydrate()).scanAgeSecById.get("eurc-circle")).toBe(scans.length - 1);
-    sqlite.prepare("DELETE FROM blacklist_sync_state WHERE config_key=?").run(scans[0].configKey);
+    sqlite.prepare("UPDATE blacklist_sync_state SET last_succeeded_at=0 WHERE config_key=?").run(scans[0].configKey);
     expect((await hydrate()).scanAgeSecById.get("eurc-circle")).toBeNull();
     expect.soft(await hydrate()).toMatchObject({ blacklistCounts: new Map(), blacklistSourceOk: true, rowsRead: 0 });
     expect.soft(await collect()).toEqual({

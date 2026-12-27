@@ -562,11 +562,12 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
     : unresolved.length || jobs.some(({ outcome }) => outcome === "pending") ? "pending"
     : jobs.some(entry => entry.active && entry.outcome === "recovered") ? "recovered"
     : jobs.some(({ outcome }) => outcome === "passed") ? "passed" : "skip";
-  const canCloseIssue = affectedJobs.length > 0 && (status === "passed" || status === "recovered");
+  // A pending rollout on a different Worker still warns, but cannot hold a recovered incident open.
+  const canCloseIssue = affectedJobs.length > 0 && !unresolved.length && status !== "failed" && status !== "unavailable";
   const pendingWarning = status === "pending"
     ? "First execution pending." +
       (repeatedSuperseded.length ? ` Repeated superseded failures: ${repeatedSuperseded.join(", ")}.` : "") +
-      (issue.jobs.length ? ` Open failure scope retained: ${issue.jobs.join(", ")}.` : "")
+      (issue.jobs.length && !canCloseIssue ? ` Open failure scope retained: ${issue.jobs.join(", ")}.` : "")
     : undefined;
   return { status, jobs, issue: nextIssue, canCloseIssue, pendingWarning, ...(reason ? { reason } : {}) };
 }

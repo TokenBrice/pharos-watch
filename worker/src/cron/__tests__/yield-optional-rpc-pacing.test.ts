@@ -48,10 +48,11 @@ function buildAaveReserveDataHex(): string {
   return `0x${words.join("")}`;
 }
 
-function rpcResponse(init: RequestInit | undefined, resolve: (data: string) => string) {
+const headTime = Math.floor(Date.now() / 1000) - 12;
+function rpcResponse(init: RequestInit | undefined, resolve: (data: string) => string, timestamp = headTime) {
   const { method, params } = JSON.parse(String(init?.body));
   const result = method === "eth_getBlockByNumber"
-    ? { number: "0x2a", timestamp: "0x123456", hash: "0x" + "ab".repeat(32) }
+    ? { number: "0x2a", timestamp: "0x" + timestamp.toString(16), hash: "0x" + "ab".repeat(32) }
     : params[1] === "0x2a" ? resolve(params[0].data) : null;
   return jsonResponse({ jsonrpc: "2.0", id: 1, result });
 }
@@ -206,6 +207,18 @@ describe("optional RPC family endpoint pacing", () => {
     expect(await read(rpc(head))).toBeNull();
   });
 
+  it.each([0, 1, -86400])("rejects a future head and checks the alternate clock (%is)", async offset => {
+    const now = Math.floor(Date.now() / 1000);
+    let first: string | undefined;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      first ??= url;
+      return rpcResponse(init, resolveAaveResult, now + (url === first ? 1 : offset));
+    });
+    const { results, telemetry } = await fetchAaveV3SupplyRates([AAVE_TARGETS[0]], undefined, makeChainRpcs(["ethereum"]));
+    expect(results.map(r => r.sourceObservedAt)).toEqual(offset ? [] : [now]);
+    expect(telemetry.missingReasonCounts["block-header-unavailable"] ?? 0).toBe(offset ? 1 : 0);
+  });
+
   it("bounds delayed Aave header waits at three and completes six targets inside the deadline", async () => {
     let active = 0;
     let peak = 0;
@@ -221,7 +234,7 @@ describe("optional RPC family endpoint pacing", () => {
       28_000,
     );
     expect(peak).toBe(3);
-    expect(value.results.every(row => row.sourceObservedAt === 0x123456)).toBe(true);
+    expect(value.results.every(row => row.sourceObservedAt === headTime)).toBe(true);
     expect(active).toBe(0);
     expect(value.results.map((row) => `${row.chain}:${row.symbol}`).sort()).toEqual(
       AAVE_TARGETS.map((row) => `${row.chain}:${row.symbol}`).sort(),

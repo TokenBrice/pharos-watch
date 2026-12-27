@@ -768,8 +768,8 @@ describe("siUSD gateway unstake capacity", () => {
       } },
     });
     expectWarnings(report);
-    expect(result.slices).toEqual([expect.objectContaining({ coinId: "iusd-infinifi", pct: 100 })]);
-    return { redemption: result.metadata?.redemption, network, blocked: result.redemptionHoldBlocked };
+    if (!(`${asset}:balanceOf(address)` in overrides)) expect(result.slices).toEqual([expect.objectContaining({ coinId: "iusd-infinifi", pct: 100 })]);
+    return { redemption: result.metadata?.redemption, network, blocked: result.redemptionHoldBlocked, limits: result.redemptionHoldLimits };
   }
 
   it("admits atomic iUSD capacity from two hash-pinned batches", async () => {
@@ -805,6 +805,11 @@ describe("siUSD gateway unstake capacity", () => {
       routeStatus: "paused", capacityUsd: 0, capacityRatioOfSupply: 0,
       routeStatusReason: expect.stringContaining(reason),
     });
+  });
+
+  it("bounds a hold by vault cash beside an unread gate", async () => {
+    const { limits } = await runUnstake({ [gatewayPauseKey]: null, [`${asset}:balanceOf(address)`]: assets / 2n });
+    expect(limits?.capacityRatioOfSupply).toBeCloseTo(0.5);
   });
 
   it.each([

@@ -135,6 +135,7 @@ describe("crisis replay", () => {
     sqlite.prepare(`UPDATE depeg_events SET started_at=?, recovery_primary_first_seen_at=?,
       recovery_primary_last_seen_at=?, recovery_primary_observed_at=?`).run(first-60, first, NOW_SEC-1800, NOW_SEC-1800);
     twoDex(sqlite, id, symbol, 1, NOW_SEC - 900);
+    seedChallenger(sqlite, id, NOW_SEC - 900);
     for (const now of [NOW_SEC-900, NOW_SEC]) {
       setClock(now);
       await detectDepegEvents(db, [makeAsset({ id, symbol, price: 1, priceConfidence: "single-source",

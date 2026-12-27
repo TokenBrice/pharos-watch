@@ -16,6 +16,85 @@ import { SAFETY_SCORE_V9_CACHE_KEYS } from "./safety-score-v9/publication-cache-
 import type { CronResult } from "./cron-logger";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY, V9_PUBLIC_REPRESENTATION_VERSION } from "@shared/types/report-cards-v9-materialization";
 
+// Both selection and recovery require an exact census and matching fragment byte lengths.
+export const V9_PUBLIC_MATERIALIZATION_CENSUS_SQL = `
+  (SELECT count(*) = json_array_length(pub.manifest, '$.fragments')
+      AND min(ordinal) = 0 AND max(ordinal) = count(*) - 1 AND min(typeof(ordinal) = 'integer')
+      AND sum(CASE WHEN typeof(ordinal) = 'integer' AND ordinal >= 0
+        THEN length(CAST(body AS BLOB)) IS json_extract(pub.manifest, '$.fragments[' || ordinal || '].bytes')
+        ELSE 0 END) = count(*)
+    FROM safety_score_public_fragments
+    WHERE generation_id = pub.generation_id AND projection_version = pub.projection_version
+      AND payload_sha256 = pub.payload_sha256)
+  AND NOT EXISTS (SELECT 1 FROM safety_score_site_manifests s
+    WHERE s.generation_id = pub.generation_id AND s.projection_version = pub.projection_version
+      AND s.payload_sha256 = pub.payload_sha256 AND (
+        CASE WHEN NOT json_valid(s.manifest) THEN 1 ELSE
+        json_extract(s.manifest, '$.representationKey') IS NOT s.representation_key
+        OR json_extract(s.manifest, '$.safetyScoreIdentity', '$.version', '$.payloadSha256', '$.candidateId',
+          '$.factSetDigest', '$.resultDigest', '$.publishedAtSec', '$.asOfSec', '$.encoding')
+          IS NOT json_extract(pub.manifest, '$.safetyScoreIdentity', '$.version', '$.payloadSha256', '$.candidateId',
+          '$.factSetDigest', '$.resultDigest', '$.publishedAtSec', '$.asOfSec', '$.encoding')
+        OR (SELECT count(*) = json_array_length(s.manifest, '$.fragments')
+              AND min(ordinal) = 0 AND max(ordinal) = count(*) - 1 AND min(typeof(ordinal) = 'integer')
+              AND sum(CASE WHEN typeof(f.ordinal) = 'integer' AND f.ordinal >= 0
+                THEN length(CAST(f.body AS BLOB)) IS json_extract(s.manifest, '$.fragments[' || f.ordinal || '].bytes')
+                ELSE 0 END) = count(*)
+            FROM safety_score_site_fragments f
+            WHERE f.generation_id = s.generation_id AND f.projection_version = s.projection_version
+              AND f.payload_sha256 = s.payload_sha256 AND f.representation_key = s.representation_key) IS NOT 1 END))`;
+
+// Canonical JSON order matches stableJsonStringifyV1 for the ASCII site keys.
+// The primary key supports this ordered lookup without scanning other generations.
+export const V9_SITE_DIGESTS_SQL = `(SELECT json_group_object(representation_key, digest) FROM (
+  SELECT representation_key, CASE WHEN json_valid(manifest) THEN json_extract(manifest, '$.sha256') END AS digest
+  FROM safety_score_site_manifests
+  WHERE generation_id = pub.generation_id AND projection_version = pub.projection_version
+    AND payload_sha256 = pub.payload_sha256 ORDER BY representation_key))`;
+
+/** Slot election and the post-lease recheck must agree, without loading the evaluator. */
+export function readV9MaterializationState(db: D1Database) {
+  return db.prepare(`SELECT p.updated_at AS published_at,
+    json_extract(p.value, '$.identity.publicationGenerationId') AS generation_id,
+    json_extract(p.value, '$.payloadSha256') AS payload_sha256,
+    CASE WHEN (c.value IS NULL OR NOT (
+      json_extract(c.value, '$.publicationGenerationId') IS json_extract(p.value, '$.identity.publicationGenerationId')
+      AND json_extract(c.value, '$.payloadSha256') IS json_extract(p.value, '$.payloadSha256')
+      AND json_extract(c.value, '$.projectionVersion') IS ?
+    ))
+      AND json_extract(m.value, '$.publicationGenerationId') = json_extract(p.value, '$.identity.publicationGenerationId')
+      AND json_extract(m.value, '$.payloadSha256') = json_extract(p.value, '$.payloadSha256')
+      AND json_extract(m.value, '$.projectionVersion') = ?
+      AND json_extract(m.value, '$.publishedAtSec') = p.updated_at
+      AND EXISTS (SELECT 1 FROM safety_score_public_manifests pub
+        WHERE pub.generation_id = json_extract(m.value, '$.publicationGenerationId')
+          AND pub.projection_version = json_extract(m.value, '$.projectionVersion')
+          AND pub.payload_sha256 = json_extract(m.value, '$.payloadSha256') AND pub.retired_at IS NULL
+          AND CASE WHEN json_valid(pub.manifest) THEN
+          json_extract(pub.manifest, '$.safetyScoreIdentity.publicationGenerationId') = pub.generation_id
+          AND json_extract(pub.manifest, '$.payloadSha256') = pub.payload_sha256
+          AND json_extract(pub.manifest, '$.version') = pub.projection_version
+          AND json_extract(pub.manifest, '$.publishedAtSec') = p.updated_at
+          AND (SELECT count(*) FROM safety_score_site_manifests s
+            WHERE s.generation_id = pub.generation_id AND s.projection_version = pub.projection_version
+              AND s.payload_sha256 = pub.payload_sha256 AND s.retired_at IS NULL) = json_extract(m.value, '$.siteRepresentationCount')
+          AND json_extract(pub.manifest, '$.sha256') = json_extract(m.value, '$.sha256')
+          AND ${V9_PUBLIC_MATERIALIZATION_CENSUS_SQL}
+          AND ${V9_SITE_DIGESTS_SQL} = json_extract(m.value, '$.siteDigests') END) THEN 0 ELSE 1 END AS pending,
+    CASE WHEN json_extract(f.value, '$.publicationGenerationId') = json_extract(p.value, '$.identity.publicationGenerationId')
+      THEN 1 ELSE 0 END AS failed
+    FROM cache p LEFT JOIN cache m ON m.key = ? AND json_valid(m.value) LEFT JOIN cache f ON f.key = ? AND json_valid(f.value) LEFT JOIN cache c ON c.key = ? AND json_valid(c.value) WHERE p.key = ?`)
+    .bind(
+      V9_PUBLIC_REPRESENTATION_VERSION,
+      V9_PUBLIC_REPRESENTATION_VERSION,
+      V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
+      SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationFailure,
+      SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationCorrupt,
+      SAFETY_SCORE_V9_CACHE_KEYS.publication,
+    )
+    .first<{ published_at: number; generation_id: string; payload_sha256: string; pending: number; failed: number }>();
+}
+
 interface CoreSlotRow {
   state: string;
   result_status: string | null;
@@ -378,20 +457,7 @@ export async function runV9AfterCoreWithinWindow(
     try {
       acceptedAtSec = await loadV9PublicationHourAcceptedAtSec(options.db, options.slotStartedAt, options.signal);
       if (options.onV9PublicationAlreadyAccepted) {
-        const recovery = await options.db.prepare(`SELECT
-          json_extract(p.value, '$.identity.publicationGenerationId') AS generation_id,
-          CASE WHEN json_extract(m.value, '$.publicationGenerationId') = json_extract(p.value, '$.identity.publicationGenerationId')
-            AND json_extract(m.value, '$.payloadSha256') = json_extract(p.value, '$.payloadSha256')
-            AND json_extract(m.value, '$.projectionVersion') = ? THEN 0 ELSE 1 END AS pending,
-          CASE WHEN json_extract(f.value, '$.publicationGenerationId') = json_extract(p.value, '$.identity.publicationGenerationId')
-            THEN 1 ELSE 0 END AS failed
-          FROM cache p
-          LEFT JOIN cache m ON m.key = ? AND json_valid(m.value)
-          LEFT JOIN cache f ON f.key = ? AND json_valid(f.value)
-          WHERE p.key = ?`)
-          .bind(V9_PUBLIC_REPRESENTATION_VERSION, V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
-            SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationFailure, SAFETY_SCORE_V9_CACHE_KEYS.publication)
-          .first<{ generation_id: string; pending: number; failed: number }>();
+        const recovery = await readV9MaterializationState(options.db);
         if (recovery) {
           if (!recovery.generation_id) throw new Error("Missing V9 recovery generation");
           secondChance = {

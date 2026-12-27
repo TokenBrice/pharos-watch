@@ -73,6 +73,7 @@ describe("tracked additions after a degraded fallback publication", () => {
     syncStartSec: number,
     validationContext: "main" | "fallback",
   ): Promise<string[]> {
+    vi.spyOn(Date, "now").mockReturnValue(syncStartSec * 1000);
     const result = await validateAndWriteStablecoinsCache({
       assets, db, syncStartSec, validationContext,
     }, () => ({ metadata: "blocked" }));

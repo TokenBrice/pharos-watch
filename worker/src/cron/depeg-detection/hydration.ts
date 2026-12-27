@@ -70,7 +70,10 @@ export async function hydrateDepegDetection(
   throwIfAborted(signal);
   const { dexPriceRows, dexPriceSources } = await loadDexPrices(db, now, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC);
   throwIfAborted(signal);
-  const dexPoolChallengers = await loadDexPoolChallengers(db, POOL_CHALLENGE_MIN_TVL, DEX_FRESHNESS_SEC, now);
+  const unreadableChallengerCoins = new Set<string>();
+  const dexPoolChallengers = await loadDexPoolChallengers(
+    db, POOL_CHALLENGE_MIN_TVL, DEX_FRESHNESS_SEC, now, unreadableChallengerCoins,
+  );
   throwIfAborted(signal);
   const nativePegQuotes = await fetchCurrentNativePegQuotes(
     assets.map((asset) => nativePegQuoteRequest(asset.id)),
@@ -158,6 +161,7 @@ export async function hydrateDepegDetection(
     dexPriceRows,
     dexPriceSources,
     dexPoolChallengers,
+    unreadableChallengerCoins,
     nativePegQuotes,
     openRows,
     openRowsLimitReached,

@@ -325,6 +325,8 @@ export function adaptCapVaultState(args: {
     (sum, asset) => sum + (asset.paused ? 0 : Math.max(0, asset.available) * priceForCapAsset(asset)),
     0,
   );
+  const capacityRatioOfSupply = args.supplyUsd != null && args.supplyUsd > 0
+    ? immediateRedeemableUsd / args.supplyUsd : undefined;
   const pausedAssets = activeAssets.filter((asset) => asset.paused === true);
   for (const asset of pausedAssets) {
     warnings.push(reserveDegradedWarning(
@@ -357,6 +359,10 @@ export function adaptCapVaultState(args: {
   });
 
   return {
+    // With a missing pause flag, counting every possibly open asset is only an upper bound.
+    ...(statusUnavailableAssets.length ? { redemptionHoldLimits: {
+      capacityUsd: immediateRedeemableUsd, capacityRatioOfSupply, feeBps: args.redemptionFeeBps ?? undefined,
+    } } : {}),
     ...(immediateRedeemableUsd === 0 ? { redemptionHoldBlocked: true } : {}),
     slices: slicesFromValues(rows.map(({ sourceKey, name, units, exposure, asset }: {
       sourceKey: string; name: string; units: number; asset: CapVaultAssetState;
@@ -392,9 +398,7 @@ export function adaptCapVaultState(args: {
       })),
       ...(statusUnavailableAssets.length === 0 ? buildRedemptionSnapshotMetadata({
         capacityUsd: immediateRedeemableUsd,
-        ...(args.supplyUsd != null && args.supplyUsd > 0
-          ? { capacityRatioOfSupply: immediateRedeemableUsd / args.supplyUsd }
-          : {}),
+        capacityRatioOfSupply,
         capacityKind: "live-direct-bounded",
         freshnessKind: "same-run-onchain",
         routeStatus: immediateRedeemableUsd > 0 && pausedAssets.length === 0

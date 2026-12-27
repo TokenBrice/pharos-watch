@@ -23,6 +23,8 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { conditionalGetResponse, scopeResponseEtag } from "../../lib/api-response";
 import { handleYieldRankingsCoin } from "../yield-rankings-cache";
 import { admitYieldPublication } from "../yield-rankings-cache-freshness";
+import { applyReviewedYieldHolds } from "../yield-rankings-cache-read";
+import { isReviewedPublishedYieldSourceExcluded } from "../../lib/yield-config/yield-opportunity-exclusions";
 import { MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC } from "../../lib/api-freshness-age";
 import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "@shared/lib/status-thresholds";
@@ -670,5 +672,25 @@ describe("VERITAS-II finding: degraded yield rows retain nested safety numbers",
       expect(row.apy7d).toBeNull();
       expect(row.provenance?.sourceFreshness).toBe(exp);
     }
+  });
+
+  it("drops cached rankings, alternates, and history matching legacy TrueFi pool UUIDs", () => {
+    const at = nowS(), uuid = "51752c3a-a277-4c54-b07f-5023bc476b71";
+    const held = applyReviewedYieldHolds({
+      rankings: [
+        mkRank({ id: "usdc-circle", provenance: mkProv({ sourceKey: uuid.toUpperCase() }) }),
+        mkRank({ id: "usdt-tether", provenance: mkProv({ sourceKey: "aave-v3:usdt" }), altSources: [mkAlt({ sourceKey: `defillama-auto:${uuid}` })] }),
+      ],
+      riskFreeRate: 4.5, scalingFactor: 8, medianApy: 4.8, updatedAt: at, publication: pub(at), provenance: null,
+    });
+    expect(held.rankings.map((r) => r.id)).toEqual(["usdt-tether"]);
+    expect(held.rankings[0]!.altSources).toEqual([]);
+    expect(isReviewedPublishedYieldSourceExcluded("usdc-circle", uuid)).toBe(true);
+    expect(isReviewedPublishedYieldSourceExcluded("usds-sky", `linked-variant:susds-sky:${uuid}`)).toBe(true);
+    for (const [id, pool] of [
+      ["sbold-k3-capital", "2CE146C4-4443-50EB-851B-FC7D37A3CD0A"],
+      ["bold-liquity", "defillama-auto:DAC71F4F-7B97-463A-B19F-9796C56C21F1"],
+      ["ybold-yearn", "defillama:4C29F645-12DB-461F-A1D7-16900D624271"],
+    ] as const) expect(isReviewedPublishedYieldSourceExcluded(id, pool)).toBe(true);
   });
 });

@@ -9,6 +9,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { R2ObjectExistsError, SignedR2ObjectClient, type R2PutOptions } from "../lib/r2-object-client";
+import { onRequest } from "../../functions/datasets/[[path]]";
+import { renderDatasetRows } from "../lib/public-dataset-artifacts";
 import { publishDatasetEditions, runDatasetEditionPublisherCli } from "../maintenance/publish-dataset-editions";
 import { publishSocialPreviews, runSocialPreviewPublisherCli } from "../maintenance/publish-social-previews";
 import { SOCIAL_PREVIEW_MAP_PATH } from "../lib/social-preview-build";
@@ -159,6 +161,9 @@ describe("shared R2 object transport", () => {
       .mockResolvedValueOnce(page([], "a")).mockResolvedValueOnce(page([], "b")).mockResolvedValueOnce(page([], "a"));
     await expect(client.list("x")).rejects.toThrow("malformed XML");
     await expect(client.list("x")).rejects.toThrow("repeated");
+    fetchMock.mockResolvedValueOnce(page(["x/a"], "next")).mockResolvedValueOnce(new Response(
+      "<ListBucketResult><Key>x/b</Key><IsTruncated>false</IsTruncated></ListBucketResult>"));
+    await expect(client.list("x")).rejects.toThrow("malformed XML");
   });
 });
 
@@ -400,30 +405,47 @@ describe("permanent social preview publication", () => {
 describe("dated dataset edition archive", () => {
   const topics = ["top-stablecoins", "depeg-history", "scores-latest", "peg-mechanism-distribution"];
   // One record whose quoted field holds a comma, a quote and a line break.
-  const body = (topic: string, extension: string, date = "2026-12-24") => {
-    const _meta = { endpoint: topic, asOfISO: `${date}T08:00:00Z`, rowCount: 1 };
-    return extension === "csv" ? `# Pharos pharos.watch | Endpoint: ${topic} | As of: ${_meta.asOfISO} | x\nid,name\na,"b,""\nc"\n`
-      : extension === "json" ? JSON.stringify({ _meta, rows: [{}] }) : `${JSON.stringify({ _meta })}\n{}\n`;
-  };
+  const body = (topic: string, extension: string, date = "2026-12-24", id = "a") =>
+    renderDatasetRows([{ id, name: 'b,"\nc' }], ["id", "name"], {
+      endpoint: topic, asOfISO: `${date}T08:00:00Z`, methodologyLabel: "fixture",
+      sourceUrl: (ext) => `https://pharos.watch/datasets/${topic}/${date}.${ext}`,
+    })[extension as "csv" | "json" | "ndjson"];
 
   it("archives an export once, dry by default, and refuses a malformed edition", async () => {
     const { repoRoot, write, client, stored, env, fetchImpl, noS3 } = await publicationFixture();
-    for (const topic of topics) for (const extension of ["csv", "json", "ndjson"]) write(`out/datasets/${topic}/2026-12-24.${extension}`, body(topic, extension));
-    const publish = (execute = false) => publishDatasetEditions({ repoRoot, client, env, fetchImpl, execute });
+    const date = "2026-12-24";
+    const writeEdition = (id: string, dir = "out") => {
+      for (const topic of topics) for (const ext of ["csv", "json", "ndjson"]) {
+        write(`${dir}/datasets/${topic}/${date}.${ext}`, body(topic, ext, date, id));
+      }
+    };
+    writeEdition("a");
+    const options = { repoRoot, client, env, fetchImpl };
+    const publish = (execute = false) => publishDatasetEditions({ ...options, execute });
     await expect(publish()).resolves.toEqual({ files: 12, created: 0, existing: 0, missing: [], dryRun: true });
     noS3();
     await expect(publish(true)).resolves.toMatchObject({ created: 12, existing: 0 });
-    write("out/datasets/scores-latest/2026-12-24.csv", body("scores-latest", "csv").replace("\na,", "\nchanged,"));
+    writeEdition("changed");
     await expect(publish(true)).resolves.toMatchObject({ created: 0, existing: 12 });
     expect(stored.get("datasets/v1/scores-latest/2026-12-24.csv")?.bytes.toString()).toBe(body("scores-latest", "csv"));
     const missing = "datasets/v1/scores-latest/2026-12-24.json";
     stored.delete(missing);
     await expect(publish(true)).rejects.toThrow(/byte mismatch.*original export or backfill.*Never overwrite R2/);
-    client.list.mockResolvedValueOnce([...stored.keys()].filter((key) => !key.endsWith("24.csv")));
-    await expect(publish(true)).rejects.toThrow("byte mismatch");
+    const transport = previewClient(vi.fn().mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 412 })));
+    client.list.mockResolvedValueOnce([]);
+    client.put.mockImplementationOnce(transport.put.bind(transport));
+    vi.useFakeTimers();
+    try {
+      const failed = expect(publish(true)).rejects.toThrow("byte mismatch");
+      await vi.runAllTimersAsync();
+      await failed;
+    } finally { vi.useRealTimers(); }
     expect(stored.has(missing)).toBe(false);
-    write("out/datasets/scores-latest/2026-12-24.csv", body("scores-latest", "csv"));
-    await expect(publish(true)).resolves.toMatchObject({ created: 1 });
+    writeEdition("a");
+    writeEdition("a", "public");
+    await expect(publishDatasetEditions({ ...options, execute: true, backfill: { from: date, to: date, releaseDataDir: "." } }))
+      .resolves.toMatchObject({ created: 1 });
     const refuse = async (extension: string, value: string, message: string) => {
       write(`out/datasets/depeg-history/2026-12-24.${extension}`, value);
       await expect(publish(true)).rejects.toThrow(message);
@@ -433,27 +455,35 @@ describe("dated dataset edition archive", () => {
     for (const extension of ["csv", "json", "ndjson"]) await refuse(extension, body("depeg-history", extension, "2026-11-07"), "dated 2026-11-07");
     const csv = body("depeg-history", "csv");
     for (const broken of [`${csv}d\n`, csv.slice(0, -1), csv.slice(0, -3)]) await refuse("csv", broken, "truncated or uneven CSV records");
+    for (const ext of ["csv", "ndjson"]) await refuse(ext, body("depeg-history", ext, date, "b"), "format parity");
     await refuse("csv", `${csv}d,e\n`, "Inconsistent dataset edition depeg-history/2026-12-24");
     rmSync(join(repoRoot, "out/datasets/depeg-history/2026-12-24.ndjson"));
     await expect(publish(true)).rejects.toThrow("Incomplete dataset edition depeg-history/2026-12-24: only csv, json");
   });
 
   it("recovers the first release's bytes and names dates without a deployment", async () => {
-    const { repoRoot, client, env } = await publicationFixture();
+    const { repoRoot, client, env, fetchImpl: config, stored } = await publicationFixture();
     const deployment = (id: string, created_on: string, status = "success") =>
       ({ url: `https://${id}.stablecoin-dashboard.pages.dev`, created_on, latest_stage: { name: "deploy", status } });
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
+      if (url.hostname === "api.cloudflare.com" && !url.pathname.endsWith("/deployments")) return config(input);
       if (url.hostname === "api.cloudflare.com") return Response.json({ success: true, result: [
         deployment("late", "2026-12-02T15:00:00Z"), deployment("first", "2026-12-02T09:00:00Z"),
         deployment("failed", "2026-12-02T08:00:00Z", "failure"), deployment("old", "2026-12-01T09:00:00Z"),
       ] });
       const [, , topic, file] = url.pathname.split("/");
-      return url.hostname.startsWith("first.") && file!.startsWith("2026-12-01.")
-        ? new Response(body(topic!, file!.split(".")[1]!, "2026-12-01")) : new Response("<html>", { status: 404 });
+      const get = async (key: string) => stored.has(key) ? new Response(stored.get(key)!.bytes.toString()) : null;
+      return onRequest({ request: new Request(url), env: { SOCIAL_PREVIEWS: { get, put: vi.fn() } },
+        next: async () => new Response(body(topic!, file!.split(".")[1]!, "2026-12-01")) });
     });
-    await expect(publishDatasetEditions({ repoRoot, client, env, fetchImpl, backfill: { from: "2026-12-01", to: "2026-12-02" } }))
+    const options = { repoRoot, client, env, fetchImpl, backfill: { from: "2026-12-01", to: "2026-12-02" } };
+    await expect(publishDatasetEditions(options))
       .resolves.toEqual({ files: 12, created: 0, existing: 0, missing: ["2026-12-02"], dryRun: true });
+    const key = "datasets/v1/top-stablecoins/2026-12-01.csv";
+    stored.set(key, { bytes: Buffer.from(body("top-stablecoins", "csv", "2026-12-01", "old")), options: {} });
+    await expect(publishDatasetEditions({ ...options, execute: true })).rejects.toThrow("byte mismatch");
+    expect(client.put).not.toHaveBeenCalled();
     expect(new Set(fetchImpl.mock.calls.map(([url]) => new URL(String(url)).hostname.split(".")[0]))).toEqual(new Set(["api", "first"]));
   });
 
@@ -626,6 +656,13 @@ describe("public snapshot archive CLI", () => {
         { ...deps, d1: { ...raced.d1, executeStatements } })).rejects.toThrow("ack-drift");
       expect(raced.db.prepare("SELECT snapshot_date FROM public_snapshots").all()).toHaveLength(dates.length);
     }
+    const interrupted = createSnapshotD1(rows);
+    const last = rows[5]!.row.object_key;
+    const copy = new Map(objects);
+    await expect(runPublicSnapshotOffloadCli(deleteInlineArgs(gates, receiptPath, dates), {
+      ...deps, d1: interrupted.d1, r2: r2For(copy), sleep: async () => { copy.delete(last); },
+    })).rejects.toThrow("archive-object-missing");
+    expect(interrupted.deleteStatements).toHaveLength(1);
     out = "";
     const sleep = vi.fn(async (_ms: number) => {
       expect(db.prepare("SELECT snapshot_date FROM public_snapshots").all()).toEqual([{ snapshot_date: dates[5] }]);

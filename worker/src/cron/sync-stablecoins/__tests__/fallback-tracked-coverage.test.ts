@@ -20,6 +20,7 @@ import { parseStablecoinsCapabilities } from "../../../handlers/scheduled/contex
 import { snapshotSupply } from "../../snapshot-supply";
 import * as enrichment from "../enrich-prices";
 import * as post from "../post-enrichment";
+import * as shared from "../shared";
 import * as onchain from "../supplemental-assets/onchain-supply";
 import { validateAndWriteStablecoinsCache } from "../cache-publication";
 import { syncViaCoingeckoFallback } from "../fallback";
@@ -56,9 +57,11 @@ function previousMainRow(meta: (typeof ACTIVE_STABLECOINS)[number], restored = f
   };
 }
 
+const feedPrice = (meta: (typeof ACTIVE_STABLECOINS)[number]) => Math.min(1, (PEG_HARDCODED_PRICE_BOUNDS[meta.flags.pegCurrency]?.[1] ?? 2) / 2);
+
 function coingeckoFeed(observedAt: number) {
   return Object.fromEntries(COINGECKO_FEED.map((meta) => [meta.geckoId!, {
-    usd: Math.min(1, (PEG_HARDCODED_PRICE_BOUNDS[meta.flags.pegCurrency]?.[1] ?? 2) / 2), usd_market_cap: 5_000_000, last_updated_at: observedAt,
+    usd: feedPrice(meta), usd_market_cap: 5_000_000, last_updated_at: observedAt,
   }]));
 }
 
@@ -218,6 +221,13 @@ describe("DefiLlama outage publication with a complete previous publication", ()
       observedAt: MAIN_SEC + 870, observedAtKind: "pinned-state",
       chainCirculating: { Ethereum: { chainId: "ethereum", current: 5_000_000 } },
     } : null);
+    // Only DefiLlama is down: native supply in other currencies still needs a fresh FX reference per peg.
+    const byPeg = <T>(value: (meta: (typeof ACTIVE_STABLECOINS)[number]) => T) =>
+      Object.fromEntries(ACTIVE_STABLECOINS.map((meta) => [pegTypeFromCurrency(meta.flags.pegCurrency)!, value(meta)]));
+    vi.spyOn(shared, "loadFreshFxRates").mockResolvedValue({ detectionFxState: null, validationReferences: {
+      rates: byPeg(feedPrice), type: "fresh", updatedAt: MAIN_SEC,
+      typeByPeg: byPeg(() => "fresh"), updatedAtByPeg: byPeg(() => MAIN_SEC), sourceModeByPeg: byPeg(() => "live"),
+    } });
     const outage = await runOutage(db, MAIN_SEC + 900);
     expect(parseStablecoinsCapabilities(outage).stablecoinsCache).toBe(false);
     await snapshotSupply(db, undefined, { nowSec: MAIN_SEC + 960, minStablecoinsCacheUpdatedAtSec: MAIN_SEC + 900 });

@@ -52,6 +52,7 @@ import {
   type PriceSourceProvider,
   getRegistryLivePriceDiagnosticTarget,
   isFreshVaultRateTombstone,
+  VAULT_RATE_LEDGER_UNREADABLE,
   isValidatedLivePriceNoQuote,
   projectPriceDerivation,
 } from "./helpers";
@@ -101,6 +102,10 @@ const AUTHORITATIVE_PRICE_PROVIDERS: PriceSourceProvider[] = [
 /** False once a coin's protocol route is retired. */
 export function hasAuthoritativePriceRoute(stablecoinId: string): boolean {
   return AUTHORITATIVE_PRICE_PROVIDERS.some((provider) => provider.matches(stablecoinId));
+}
+
+export function usesVaultRateLedger(stablecoinId: string): boolean {
+  return AUTHORITATIVE_PRICE_PROVIDERS.some((provider) => provider.supportsCachedVaultRate && provider.matches(stablecoinId));
 }
 
 export const AUTHORITATIVE_LIVE_OVERRIDE_BUDGET_MS = 10_000;
@@ -154,6 +159,8 @@ export interface AuthoritativeLivePriceOverrideStats {
   perAdapter?: Record<string, AuthoritativeLivePriceAdapterStats>;
   /** Vault asset IDs whose live read rejected a zero/out-of-bounds rate; blocks generic price_cache replay. */
   rejectedVaultRateIds?: string[];
+  /** Blocks replay for vault routes even when a candidate was skipped before its rate read. */
+  vaultRateLedgerReason?: typeof VAULT_RATE_LEDGER_UNREADABLE;
   /** Displaced observed market quotes captured as non-voting comparison telemetry on NAV vaults. */
   displacedMarketComparisons?: DisplacedMarketComparison[];
 }
@@ -600,9 +607,10 @@ export async function fetchAuthoritativeLivePriceOverrides(
             : candidateContext.lastRejectionReason ?? "missing-quote",
           candidateAt,
         });
+        // The RPC answered; only D1 withheld its rate, so the outage must not count against the RPC circuit.
         const explicitCircuitOutcome = isValidatedLivePriceNoQuote(liveResult)
           ? liveResult.circuitOutcome
-          : null;
+          : candidateContext.lastRejectionReason === VAULT_RATE_LEDGER_UNREADABLE ? "success" : null;
         if (liveAllowed && circuitSource && options?.db && explicitCircuitOutcome === "success") {
           recordLiveOutcome(circuitSource, true);
         } else if (
@@ -804,9 +812,8 @@ export async function fetchAuthoritativeLivePriceOverrides(
     const tombstoneNowSec = Math.floor(Date.now() / 1000);
     for (const { asset, provider } of prioritizedCandidates) {
       if (!provider.supportsCachedVaultRate || results.has(asset.id)) continue;
-      // A failed D1 read cannot rule out a fresh rejection for an unresolved vault.
       if (liveContext.vaultRateCache === null) {
-        recordRejectedVaultRateId(asset.id);
+        stats.vaultRateLedgerReason = VAULT_RATE_LEDGER_UNREADABLE;
         continue;
       }
       const written = liveContext.vaultRateWrites?.get(asset.id);

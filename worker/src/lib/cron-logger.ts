@@ -447,17 +447,27 @@ export async function logCronRun(
   const reportProgress: CronProgressReporter = (update) => {
     // Keep valid evidence even when this job skips D1 progress or coalesces this update.
     latestResourcePressure = selectLatestResourcePressure(latestResourcePressure, update.metadata?.resourcePressure);
+    const admission = scheduledIdentity != null && update.stage === "lease-acquired";
+    if (admission && !update.leaseOwner) throw new Error("scheduled-child-lease-owner-missing");
     if (update.leaseOwner !== undefined) {
       lastProgressLeaseOwner = update.leaseOwner ?? null;
       if (scheduledAttemptKey) {
         const owner = lastProgressLeaseOwner;
         progressWriteTail = progressWriteTail.then(async () => {
           try {
-            await runWithOverloadRetry(() => db.prepare(
+            const result = await runWithOverloadRetry(() => db.prepare(
               // SAFETY: childAttemptTable selects between two fixed table names. The fallback is one of them.
               `UPDATE ${scheduledIdentity ? childAttemptTable(scheduledIdentity.executionFence) : "scheduled_child_attempts"} SET lease_owner = ? WHERE attempt_key = ? AND terminal_token IS NULL AND lease_owner IS NOT ?`,
             ).bind(owner, scheduledAttemptKey, owner).run());
+            // A wait report or retried write can already have set this owner.
+            if (admission && result.meta.changes !== 1 && !await runWithOverloadRetry(() => db.prepare(
+              // Attempt keys hash the fence kind, so a key exists in at most one table.
+              `SELECT 1 FROM scheduled_child_attempts WHERE attempt_key = ?1 AND terminal_token IS NULL AND lease_owner = ?2
+              UNION ALL SELECT 1 FROM reserve_continuation_child_attempts
+                WHERE attempt_key = ?1 AND terminal_token IS NULL AND lease_owner = ?2`,
+            ).bind(scheduledAttemptKey, owner).first())) throw new Error("scheduled-child-lease-owner-unconfirmed");
           } catch (err) {
+            if (admission) throw err;
             // Diagnostic ownership evidence never turns a completed run into a failed one.
             console.warn(`[db] Failed to record scheduled-child lease owner for ${job}:`, err);
           }

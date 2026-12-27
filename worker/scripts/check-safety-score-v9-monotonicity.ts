@@ -49,7 +49,8 @@
  *      each asset's own DEX routes while the feed stays current, every admitted
  *      lender book past its age budget, and every authored reserve bound past
  *      its own. Rises are known and reported per pillar, before caps and as
- *      published; a sweep that loses nothing, or moves no pillar, fails. `--only-extended` runs 8 to 11 alone.
+ *      published. Require adverse evidence loss and pillar movement, except
+ *      when every expired book retains its ceiling. `--only-extended` runs 8 to 11 alone.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -1008,6 +1009,15 @@ function independentRounds(assetIds: readonly string[], compiledAssets: readonly
   return rounds;
 }
 
+export function evidenceLossVacuity(outcome: Pick<SweepOutcome,
+  "name" | "mutatedAssets" | "baselineWitnesses" | "movedAssets" | "retainedLenderCeilings">) {
+  if (!outcome.mutatedAssets) return "no-evidence-lost";
+  if (!outcome.baselineWitnesses) return "no-adverse-baseline";
+  // An expired book that remains a downward-only ceiling can leave every pillar unchanged.
+  const retainedAll = outcome.name === "lender-book-expiry" && outcome.retainedLenderCeilings === outcome.mutatedAssets;
+  return outcome.movedAssets || retainedAll ? undefined : "no-pillar-movement";
+}
+
 /** Sweep 11: lose one evidence class at a time from adverse measured evidence. */
 async function runEvidenceLossSweeps(
   captured: Readonly<SafetyScoreV9CompilerInput>,
@@ -1074,10 +1084,7 @@ async function runEvidenceLossSweeps(
       }
     }
     outcome.movedAssets = moved.size;
-    if (!outcome.mutatedAssets || !outcome.baselineWitnesses || !outcome.movedAssets) {
-      outcome.vacuity = !outcome.mutatedAssets ? "no-evidence-lost"
-        : !outcome.baselineWitnesses ? "no-adverse-baseline" : "no-pillar-movement";
-    }
+    outcome.vacuity = evidenceLossVacuity(outcome);
     return outcome;
   };
 

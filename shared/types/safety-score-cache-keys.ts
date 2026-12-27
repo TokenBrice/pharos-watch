@@ -10,6 +10,7 @@ export const SAFETY_SCORE_V9_CACHE_KEYS = {
   publicationAttempt: "report-cards:v9:last-attempt",
   failedPublicationAttempt: "report-cards:v9:last-failed-attempt",
   publicMaterializationFailure: "report-cards:v9:public-materialization-failure",
+  publicMaterializationCorrupt: "report-cards:v9:public-materialization-corrupt",
 } as const;
 
 export const SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY = "report-cards:v9:accepted-replay:v1";

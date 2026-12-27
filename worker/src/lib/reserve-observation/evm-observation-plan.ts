@@ -5,7 +5,7 @@ import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import type { Abi } from "abitype";
 import { decodeFunctionResult, encodeFunctionData } from "viem/utils";
 import { fetchEvmBlockHeader, fetchEvmBlockHeaderAtTag, type EvmRpcOptions } from "../evm-rpc";
-import type { ReserveObservationContext } from "./types";
+import { RedemptionReadUnavailableError, type ReserveObservationContext } from "./types";
 import { runAdapterIo } from "./concurrency";
 import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../evm-abi-codec";
 import { EIP1967_IMPLEMENTATION_SLOT, implementationAddressFromSlot } from "./onchain-identity";
@@ -49,7 +49,10 @@ export async function pinnedBlockPlan(
   }
   // A validated header supplies the identity in one round trip without proving finality.
   const header = await readObservationBlockHeader(options, existing?.number ?? "latest");
-  if (header == null || (existing && existing.timestamp !== header.timestamp)) {
+  if (header == null) {
+    throw new RedemptionReadUnavailableError(`Unable to read ${options.chain} observation block header`);
+  }
+  if (existing && existing.timestamp !== header.timestamp) {
     throw new Error(`Unable to read ${options.chain} observation block header`);
   }
   const observedBlock = {

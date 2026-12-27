@@ -37,7 +37,7 @@ export interface TelegramFanoutResult {
   pages: number;
   deliveriesPlanned: number;
   pending: number;
-  byJob: Map<string, { kind: TelegramJobRow["kind"]; pending: number; duplicates: number; pages: number }>;
+  byJob: Map<string, { kind: TelegramJobRow["kind"]; pending: number; duplicates: number; pages: number; failed: boolean }>;
   suppressedDuplicate: number;
   jobsReady: number;
   jobsFailedClosed: number;
@@ -135,12 +135,13 @@ export async function fanOutPlanningTelegramJobs(
         ).bind(nowSec, job.job_id));
         continue;
       }
-      const counts = { kind: job.kind, pending: 0, duplicates: 0, pages: 0 };
+      const counts = { kind: job.kind, pending: 0, duplicates: 0, pages: 0, failed: false };
       result.byJob.set(job.job_id, counts);
       let cursor = job.cursor;
       let plannedCount = Number(job.planned_count);
       const failClosed = async (error: unknown) => {
         // Fail closed: keep the job planning (retried next run; cancelled at expiry).
+        counts.failed = true;
         result.jobsFailedClosed += 1;
         if (error instanceof TelegramPresetFanoutError) {
           if (error.mode === "query") result.presetQueryFailures += 1;

@@ -50,6 +50,7 @@ import {
   TOTAL_SUPPLY_SELECTOR,
 } from "../../lib/evm-selectors";
 import { readFreshPinnedHead } from "../../lib/evm-pinned-head";
+import { STALE_THRESHOLD_MS, SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { MIN_LENDING_POOL_APY } from "../../lib/yield-config/policy";
 import { ON_CHAIN_RATE_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import type {
@@ -556,6 +557,12 @@ const ExplorerHead = z.object({
   result: z.object({ number: BlockQuantity, timestamp: BlockQuantity.refine((n) => n > 0), hash: z.string().regex(/^0x[0-9a-f]{64}$/i) }),
 });
 
+// A future observation is inadmissible in the snapshot reader. Reject it while
+// the RPC transport can still try the next endpoint.
+function rateHeadWindow(maxAgeMs: number) {
+  return { minTimestampSec: Math.floor(Date.now() / 1000) - maxAgeMs / 1000, maxFutureSkewSec: 0 };
+}
+
 async function fetchRateHead(chain: string, rpc: ChainRpcConfig | undefined, apiKey: string | null | undefined, budget: RateBudget) {
   const options = requestOptions(budget);
   if (!options) return null;
@@ -563,6 +570,7 @@ async function fetchRateHead(chain: string, rpc: ChainRpcConfig | undefined, api
     const urls = resolveRpcUrls(rpc);
     const endpoints = urls.flatMap((url) => registryRpcEndpoints(rpc).filter((candidate) => candidate.url === url));
     const head = await fetchEvmBlockHeaderAtTag(chain, "latest", {
+      ...rateHeadWindow(STALE_THRESHOLD_MS),
       ...options, chainRpcs: new Map([[chain, { ...rpc, endpoints }]]), excludeSupplementalRpc: true,
     }).catch(() => null);
     if (head) return head;
@@ -577,7 +585,10 @@ async function fetchRateHead(chain: string, rpc: ChainRpcConfig | undefined, api
     .catch(() => null);
   if (!result?.response.ok) return null;
   const parsed = ExplorerHead.safeParse(result.body);
-  return parsed.success ? parsed.data.result : null;
+  if (!parsed.success) return null;
+  const head = parsed.data.result;
+  return head.timestamp >= rateHeadWindow(STALE_THRESHOLD_MS).minTimestampSec &&
+    head.timestamp <= Math.floor(Date.now() / 1000) ? head : null;
 }
 
 // Run-local promises share both the pin and a failed admission across targets.
@@ -599,6 +610,7 @@ function createOptionalRateHeadReader(signal: AbortSignal, stateReads: number) {
     const shareMs = Math.floor((deadlineMs - Date.now()) / (1 + stateReads));
     return runOptionalRpcEndpointPasses(urls, deadlineMs, (attempt) =>
       fetchEvmBlockHeaderAtTag(chain, "latest", {
+        ...rateHeadWindow(SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS),
         ...attempt, timeoutMs: Math.min(attempt.timeoutMs, shareMs), extraRpcUrls: urls, signal, maxRetries: 0,
       }),
     );

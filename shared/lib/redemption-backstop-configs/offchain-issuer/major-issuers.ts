@@ -161,7 +161,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     },
     routeStatus: "open",
     costModel: documentedVariableFee(
-      "Crown terms describe standard and instant BRL redemption routes, but public materials reviewed do not expose a machine-readable fixed fee schedule", "documented-variable",
+      "Crown's terms describe standard and instant BRL redemptions. The public materials Pharos reviewed do not list a fixed fee.", "documented-variable",
     ),
     docs: [
       sourceRef("Crown BRLV website", "https://www.crown-brlv.com/en/", ["route"]),

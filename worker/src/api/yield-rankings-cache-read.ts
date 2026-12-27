@@ -3,6 +3,7 @@ import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { YieldRankingsResponseSchema, type YieldRankingsResponse } from "@shared/types/yield";
+import { YIELD_SUMMARY_QUERY } from "@shared/lib/api-endpoints/queries";
 import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
 import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
 import { isDefiLlamaDataSource, STALE_THRESHOLD_MS } from "../lib/yield-ranking-helpers";
@@ -114,10 +115,11 @@ export function applyReviewedYieldHolds<T extends YieldRankingsResponse>(payload
  * complete published compact Safety Score snapshot.
  */
 function createYieldRankingsCacheHandler(
-  endpoint: "yield-rankings" | "yield-rankings-summary",
-  projection: "detailed" | "summary",
+  projection: "detailed" | "legacy-summary" | "summary",
 ) {
-  const project = (payload: YieldRankingsResponse) => projection === "summary" ? projectYieldRankingsSummary(payload) : payload;
+  const endpoint = projection === "detailed" ? "yield-rankings" : "yield-rankings-summary";
+  const project = (payload: YieldRankingsResponse) => projection === "detailed"
+    ? payload : projectYieldRankingsSummary(payload, projection === "summary");
 
   return createCacheHandler(endpoint, "yield-rankings", CACHE_PROFILES.standard, YIELD_RANKINGS_MAX_AGE_SEC, {
     readCache: readYieldRankingsCache,
@@ -150,16 +152,17 @@ function createYieldRankingsCacheHandler(
   });
 }
 
-const handleDetailedYieldRankings = createYieldRankingsCacheHandler("yield-rankings", "detailed");
-const handleSummaryYieldRankings = createYieldRankingsCacheHandler("yield-rankings-summary", "summary");
+const handleDetailedYieldRankings = createYieldRankingsCacheHandler("detailed");
+const handleLegacySummary = createYieldRankingsCacheHandler("legacy-summary");
+const handleSummaryYieldRankings = createYieldRankingsCacheHandler("summary");
 
 export async function handleYieldRankings(db: D1Database, url?: URL): Promise<Response> {
-  const projectionValues = url?.searchParams.getAll("projection") ?? [];
-  if (projectionValues.length === 0) {
-    return handleDetailedYieldRankings(db);
+  for (const [name, expected] of Object.entries(YIELD_SUMMARY_QUERY)) {
+    const values = url?.searchParams.getAll(name) ?? [];
+    if (values.length > 1 || (values.length === 1 && values[0] !== expected)) {
+      return errorResponse(400, `Invalid ${name} parameter: expected "${expected}"`, { noStore: true });
+    }
   }
-  if (projectionValues.length === 1 && projectionValues[0] === "summary") {
-    return handleSummaryYieldRankings(db);
-  }
-  return errorResponse(400, 'Invalid projection parameter: expected "summary"', { noStore: true });
+  if (!url?.searchParams.has("projection")) return handleDetailedYieldRankings(db);
+  return url.searchParams.has("sourceClock") ? handleSummaryYieldRankings(db) : handleLegacySummary(db);
 }

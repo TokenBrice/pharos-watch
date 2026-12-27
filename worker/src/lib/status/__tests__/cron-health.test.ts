@@ -544,9 +544,14 @@ describe("loadCronHealth — watch-tier bootstrap guard", () => {
     const { sqlite, db } = openSqliteFixture();
     const job = "yield-coverage-audit";
     sqlite.prepare(`INSERT INTO worker_producer_heads
-      (job,schedule_key,producer_path,producer_kind,last_invocation_id,last_invoked_at,last_completed_at,last_outcome,updated_at)
-      VALUES (?, 's', 's', 'scheduled-job', 'i', 1, 2, 'error', 2)`).run(job);
-    expect((await loadCronHealth(db, NOW, { jobs: [job] })).crons[job].healthy).toBe(false);
+      (job,schedule_key,producer_path,producer_kind,last_invocation_id,last_invoked_at,last_completed_at,last_outcome,updated_at,last_productive_invocation_id)
+      VALUES (?, 'monthlyYieldAudit', 's', 'scheduled-job', 'i', ?, ?, 'ok', ?, 'i')`).run(job, NOW, NOW + 5, NOW);
+    sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run(job, JSON.stringify({ reportedAt: NOW }), NOW);
+    const health = async (days: number) => (await loadCronHealth(db, NOW + days * 86400, { jobs: [job] })).crons[job];
+    expect(await health(8)).toMatchObject({ healthy: true, confirmedOutputAt: NOW });
+    expect((await health(61)).healthy).toBe(false);
+    sqlite.exec("UPDATE worker_producer_heads SET last_outcome='error'");
+    expect((await health(8)).healthy).toBe(false);
     const failed = await loadHealth([], [{ match: "FROM worker_producer_heads", rows: [], throwError: Error() }], { jobs: [job] });
     expect(failed.crons[job]).toMatchObject({ healthy: null, telemetryUnknownReason: "cron-producer-history-unavailable" });
   });

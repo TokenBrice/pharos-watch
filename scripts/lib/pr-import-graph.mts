@@ -10,7 +10,7 @@
  * `export ... from` re-exports are.
  *
  * Fail closed: a changed toolchain input (package manifest, Vitest/TypeScript
- * config or the Vitest setup/globalSetup tree) selects the whole executable
+ * config or the global setup tree) selects the whole executable
  * test universe, and any local specifier this resolver cannot place reports a
  * fallback reason so the caller can run the authoritative `vitest list`
  * selection instead. Nothing is cached on disk.
@@ -20,12 +20,12 @@ import { isBuiltin } from "node:module";
 import { dirname, extname, isAbsolute, join, matchesGlob, relative, resolve } from "node:path";
 
 import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
-import { EXECUTABLE_TEST_PROJECTS, normalizeOwnershipPath } from "./critical-ownership.mts";
+import { EXECUTABLE_TEST_PROJECTS, WORKER_SHARED_TEST_FILES, normalizeOwnershipPath } from "./critical-ownership.mts";
 import { compileGlobMatcher } from "./glob-matcher.mts";
 import { isNightlyTestFile } from "./nightly-test-tier.mts";
 import { resolveLocalPackageImport } from "./package-imports.mts";
 import { collectSourceFilesUnderRoots } from "./source-files.mts";
-import { VITEST_SETUP_FILES } from "./vitest-setup-files.mts";
+import { VITEST_PROJECT_SETUP_FILES, VITEST_SETUP_FILES } from "./vitest-setup-files.mts";
 
 export const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
@@ -74,11 +74,11 @@ const PLANNER_SOURCE_FILES = [
   "docs/doc-ownership.json",
 ] as const;
 
-/**
- * Vitest `setupFiles`/`globalSetup` (one constant consumed by
- * `vitest.config.ts`) and planner sources force a full run.
- */
-const FORCE_RERUN_FILES = new Set<string>([...VITEST_SETUP_FILES, ...PLANNER_SOURCE_FILES]);
+// Only the shared Worker project installs its isolation hooks.
+const WORKER_SHARED_SETUP = new Set(VITEST_PROJECT_SETUP_FILES["worker-shared"]);
+const FORCE_RERUN_FILES = new Set<string>([
+  ...VITEST_SETUP_FILES.filter(file => !WORKER_SHARED_SETUP.has(file)), ...PLANNER_SOURCE_FILES,
+]);
 const FORCE_RERUN_PREFIXES = ["scripts/test/"] as const;
 const FORCE_RERUN_PATTERNS = [
   /(^|\/)package(?:-lock)?\.json$/,
@@ -124,6 +124,7 @@ export interface PrImportGraph {
   importers: ReadonlyMap<string, readonly string[]>;
   /** Toolchain inputs (Vitest config closure, setup files): any change reruns everything. */
   forceRerunFiles: ReadonlySet<string>;
+  workerSharedInputs: ReadonlySet<string>;
   /** Local specifiers that could not be placed; non-empty means "fall back". */
   unresolved: string[];
 }
@@ -776,15 +777,17 @@ export function buildPrImportGraph({
   }
 
   const forceRerunFiles = new Set<string>(FORCE_RERUN_FILES);
+  const workerSharedInputs = new Set(WORKER_SHARED_SETUP);
   // The config/setup import closures are toolchain inputs: changing any module
   // they load changes how Vitest resolves and runs the tests they cover.
   for (const root of TOOLCHAIN_ROOTS) {
     if (!dependencies.has(root)) continue;
+    const inputs = WORKER_SHARED_SETUP.has(root) ? workerSharedInputs : forceRerunFiles;
     const seen = new Set<string>([root]);
     const pending: string[] = [root];
     while (pending.length > 0) {
       const current = pending.pop()!;
-      forceRerunFiles.add(current);
+      inputs.add(current);
       for (const dependency of dependencies.get(current) ?? []) {
         if (seen.has(dependency)) continue;
         seen.add(dependency);
@@ -800,6 +803,7 @@ export function buildPrImportGraph({
     dependencies,
     importers: buildReverseIndex(dependencies),
     forceRerunFiles,
+    workerSharedInputs,
     unresolved: [...unresolved.values()].sort(),
   };
 }
@@ -892,10 +896,14 @@ export function planPrTestSelection(
   // Entry modules need not import the edited JSON. Their owners supplement
   // both the ordinary import closure and Vitest's unresolved-import fallback.
   const catalog = changed.filter(isStablecoinCatalogDataFile);
-  const owners = catalog.length ? [...new Set([
-    ...selectImportersWithinHops(built, catalog, 2),
-    ...selectDirectImporters(built, STABLECOIN_CATALOG_ENTRY_MODULES),
-  ])].sort() : [];
+  const owners = [...new Set([
+    ...(changed.some(file => built.workerSharedInputs.has(file))
+      ? WORKER_SHARED_TEST_FILES.filter(file => built.testFileSet.has(file)) : []),
+    ...(catalog.length ? [
+      ...selectImportersWithinHops(built, catalog, 2),
+      ...selectDirectImporters(built, STABLECOIN_CATALOG_ENTRY_MODULES),
+    ] : []),
+  ])].sort();
   if (built.unresolved.length > 0) {
     return {
       files: owners,
@@ -908,7 +916,7 @@ export function planPrTestSelection(
   }
   if (dataOnly) return { files: owners, mode };
   const closureFiles = selectImportGraphTests(built, changed);
-  if (!catalog.length) return { files: closureFiles, mode };
+  if (!owners.length) return { files: closureFiles, mode };
   return { files: [...new Set([...closureFiles, ...owners])].sort(), closureFiles, mode };
 }
 

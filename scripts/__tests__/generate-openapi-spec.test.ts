@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import Ajv from "ajv";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { getEndpointDefinitionByKey } from "@shared/lib/api-endpoints/definitions";
@@ -44,6 +44,15 @@ const collectProp = (s: unknown, p: string): JsonSchemaObject[] => {
 };
 
 describe("OpenAPI runtime response contracts", () => {
+  it("serializes identically across locales", () => {
+    using spy = vi.spyOn(String.prototype, "localeCompare");
+    for (const locale of ["en", "sv"]) {
+      const { compare } = new Intl.Collator(locale);
+      spy.mockImplementation(function (this: string, other) { return compare(this, other); });
+      expect(JSON.stringify(buildOpenApiDocument())).toBe(JSON.stringify(doc));
+    }
+  });
+
   it("derives response components, security, error bodies, retry headers, and query/cursor contracts", () => {
     const hist = docSchemas.YieldHistoryResponse as { properties: { history: { items: Record<string, unknown> } } };
     const man = docSchemas.YieldAdapterManifestResponse as { properties: { entries: { items: { properties: { lifecycle: { enum: readonly string[] } } } } } };

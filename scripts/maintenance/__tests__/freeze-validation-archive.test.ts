@@ -4,8 +4,27 @@ import { R2ObjectExistsError } from "../../lib/r2-object-client";
 import * as archive from "../freeze-validation-archive";
 import {
   cexFetch, createEnv, createRollEnv, DAY, EMPTY_SPECS, emptyFetch, EXPECTED_MATRIX_LISTED,
-  jsonFetch, malformedCatalogFetch, marketFetch, MATRIX_SPECS, NOW, PREFIX, readJson, validFetch,
+  jsonFetch, malformedCatalogFetch, marketFetch, MATRIX_SPECS, NOW, PREFIX, readJson, validFetch as baseFetch,
 } from "./fixtures/freeze-validation-archive-fixtures";
+
+function validFetch(options?: Parameters<typeof baseFetch>[0], status = "current"): typeof fetch {
+  const load = baseFetch(options);
+  return async (url, init) => {
+    if (String(url).includes("esma.europa")) return new Response("", { status: 503 });
+    const res = await load(url, init);
+    if (String(url).endsWith("/v9")) {
+      const set = res.headers.set.bind(res.headers);
+      set("X-Safety-Score-Status", status);
+      set("X-Safety-Score-Generation", "v9-pub-1");
+      set("X-Safety-Score-Freshness-Budget", "60");
+      set("X-Data-Freshness-Budget", "60");
+      set("X-Data-Freshness", "fresh");
+      set("X-Data-Updated-At", String(+NOW / 1000));
+      set("X-Data-Age", "0");
+    }
+    return res;
+  };
+}
 
 it("extracts EEA restrictions from notice text while skipping raw-text elements and comments", () => {
   const extract = archive.extractKrakenEeaRestrictedSymbols;
@@ -36,6 +55,10 @@ it("enforces orderbook validity and strict R2 tri-state listed", async () => {
   expect(band([["1", "10"], ["bad", "5"]], asks)).toMatchObject({ schemaOk: false, bidDepthQuote1pct: null, reason: "malformed-bid-level" });
   for (const bad of [true, "0x1"]) expect(band([[bad, "10"]], asks)).toMatchObject({ schemaOk: false, reason: "malformed-top-of-book" });
   expect(band([["1.05", "10"]], asks)).toMatchObject({ schemaOk: false, reason: "crossed-orderbook" });
+  const top = [1, 1];
+  for (const [b, a] of [[[], [[]]], [[top, top], asks], [[top, [0.9, 1], [0.95, 1]], asks], [[top], [...asks, top]]]) {
+    expect(band(b, a).schemaOk).toBe(false);
+  }
 
   const listed = (rows: archive.MarketDepthRow[]) => rows.map((r) => [r.listed, r.unavailableReason]);
   expect(listed(await archive.collectGlobalOrderbooks(emptyFetch(), NOW, EMPTY_SPECS))).toEqual([
@@ -51,6 +74,15 @@ it("enforces orderbook validity and strict R2 tri-state listed", async () => {
 
 it("binds Kraken books and both FX tickers to a single admitted pair", async () => {
   const specs = archive.GLOBAL_MARKET_SPECS;
+  const claims = { USDCUSD: { status: "online" }, OTHER: { altname: "USDCUSD" } };
+  for (const result of [claims, Object.fromEntries(Object.entries(claims).reverse())]) {
+    expect(await archive.collectGlobalOrderbooks(jsonFetch(() => ({ result })), NOW, specs.slice(0, 1)))
+      .toMatchObject([{ listed: null, unavailableReason: "kraken-catalog-pair-mismatch" }]);
+  }
+  const tiny = [1e-8];
+  const fx = jsonFetch(u => u.includes("Ticker") ? { result: { EURUSD: { a: tiny, b: tiny } } } : { bids: [[1, 1]], asks: [[1, 1]] });
+  expect(await archive.collectGlobalOrderbooks(fx, NOW, EMPTY_SPECS.slice(0, 1)))
+    .toMatchObject([{ fxRate: null, listed: true, unavailableReason: "fx-rate-unavailable:EUR" }]);
   for (const mode of ["canonical", "altname", "wsname"]) {
     const rows = await archive.collectGlobalOrderbooks(marketFetch(mode), NOW);
     expect(rows.map(r => [r.pair, r.listed, r.bidDepthUsd1pct])).toEqual(
@@ -77,6 +109,8 @@ it("enforces conditional PUTs, origin-locked key, and baseline guards", async ()
   expect([hdr("https://api.pharos.watch/api/peg-summary"), hdr("https://evil.example/api/peg-summary")]).toEqual(["k", undefined]);
 
   const missingStudy = createEnv({ fetch: validFetch({ omitStudyFields: true }) });
+  const stale = createEnv({ fetch: validFetch({}, "stale") });
+  expect([await stale.seal(), stale.puts, stale.rawOut()]).toEqual([1, [], expect.stringContaining("safety-score-stale")]);
   expect([await missingStudy.seal(), missingStudy.puts.length]).toEqual([1, 0]);
   await expect(missingStudy.seal(DAY, "--api-base", "https://evil.example")).rejects.toThrow(/non-production/);
   await expect(missingStudy.seal(DAY, "--allow-partial")).rejects.toThrow(/canonical prefix/);
@@ -128,6 +162,10 @@ it("requires canonical seal months and allows scratch prefixes", async () => {
   await expect(monthEnv.seal(DAY, "--prefix", `${PREFIX}pre-cliff-2026-11/`)).rejects.toThrow(/must seal under pinned\/validation\/pre-cliff-2026-12\//);
   expect(monthEnv.puts).toEqual([]);
   expect(await monthEnv.seal(DAY, "--prefix", `${PREFIX}scratch-2026-11/`)).toBe(0);
+  expect(monthEnv.jsonOut()).toMatchObject({
+    unavailableMarkets: expect.arrayContaining([expect.objectContaining({ unavailableReason: expect.any(String) })]),
+    unavailableNotices: [{ sourceId: "esma-emtwp-register", unavailableReason: "http-503" }],
+  });
   expect([monthEnv.puts.length > 0, monthEnv.puts.every((flag) => flag === "*"), monthEnv.store.has(`${PREFIX}scratch-2026-11/manifest.json`)]).toEqual([true, true, true]);
 });
 
@@ -153,7 +191,8 @@ it("guards retention and partial rolls, recovers interrupted uploads and verifie
     const { env } = createRollEnv(day, now, rows);
     expect([await env.roll(day), env.puts, env.rawOut()]).toEqual([1, [], expect.stringContaining("no-reserve-compositions")]);
   }
-  const { env, setNow } = createRollEnv(day, now, [attempt, composition]);
+  const omitted = { ...composition, slices: "", metadata: '{"payloadOmitted":"size-limit","bytes":5000}' };
+  const { env, setNow } = createRollEnv(day, now, [attempt, composition, omitted, { ...omitted, metadata: "{}" }]);
   await expect(env.roll(day)).rejects.toThrow(/manifest-put-interrupted/);
   const first = [...env.store.keys()].filter((k) => k.startsWith(`${PREFIX}rolling/markets/${obs}.`));
   expect(first).toHaveLength(1);
@@ -169,7 +208,8 @@ it("guards retention and partial rolls, recovers interrupted uploads and verifie
   expect((env.jsonOut().days as Array<{ alreadySealed?: boolean }>)[0]?.alreadySealed).toBe(true);
 
   const counts = doc.rowCounts, reserve = "reserve-composition-history";
-  expect(counts).toMatchObject({ [reserve]: 2, "reserve-compositions": 1, "report-card-evidence-journal": 0 });
+  expect(counts).toMatchObject({ [reserve]: 4, "reserve-compositions": 3, "reserve-compositions-usable": 1,
+    "reserve-compositions-omitted": 2, "report-card-evidence-journal": 0 });
   const verify = verifier(env, doc, mKey);
   const object = (role: string) => doc.objects.find(o => o.role === role)!;
   const replace = (entry: archive.ArchiveObjectEntry) => doc.objects.map(o => o.role === entry.role ? entry : o);
@@ -205,12 +245,13 @@ it("guards retention and partial rolls, recovers interrupted uploads and verifie
   for (const role of Object.keys(counts)) {
     await verify({ rowCounts: { ...counts, [role]: 9999 } }, `rowCounts.${role} declared 9999`);
   }
-  const legacy = { ...counts, "reserve-compositions": undefined };
+  const legacy = { ...counts, "reserve-compositions": undefined, "reserve-compositions-usable": undefined, "reserve-compositions-omitted": undefined };
   await verify({ rowCounts: legacy });
   const entry = object(reserve);
   for (const [text, declared, error] of [
     ["", 0, "no reserve compositions"], ["", 9999, "declared 9999, decoded 0"],
     [JSON.stringify(attempt), 1, "no reserve compositions"], ["{}", 1, "malformed rolling"],
+    [JSON.stringify({ ...composition, slices: "[" }), 1, "malformed rolling"],
   ] as const) {
     const bytes = gzipSync(text);
     env.store.set(entry.r2Key, bytes);

@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseArgs } from "node:util";
 import {
   getIndependentAssuranceManifest,
   IndependentAssuranceManifestSchema,
@@ -13,6 +12,7 @@ import {
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
 import { MANIFEST_SOURCES } from "../../shared/data/live-reserves/independent-assurance";
 import { COMPILER_PROFILES } from "../lib/independent-assurance-profiles/registry";
+import { parseStrictCliArgs, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { amountFromMatch, assertProfileText, prepareAssuranceExtractionText, type CompilerProfile } from "../lib/independent-assurance-profiles/shared";
 
 const MANIFEST_DIR = resolve("shared/data/live-reserves/independent-assurance");
@@ -91,7 +91,7 @@ function compile(pdfPath: string, config: CompilerProfile): IndependentAssurance
   return manifest;
 }
 
-const { values } = parseArgs({
+const { values: parsed } = parseStrictCliArgs(process.argv.slice(2), {
   options: {
     check: { type: "boolean", default: false },
     write: { type: "boolean", default: false },
@@ -99,9 +99,12 @@ const { values } = parseArgs({
     pdf: { type: "string" },
     out: { type: "string" },
   },
-  strict: true,
-  allowPositionals: false,
 });
+if (writeCliHelpIfRequested(parsed, `Usage: npm run refresh:assurance-reports -- --check
+       npm run refresh:assurance-reports -- --product <${PRODUCTS.join("|")}> --pdf <report.pdf> [--check | --write] [--out <manifest.json>]`)) {
+  process.exit(0);
+}
+const values = parsed as { check: boolean; write: boolean; product?: string; pdf?: string; out?: string };
 
 function requireProduct(): IndependentAssuranceProduct {
   const value = values.product;

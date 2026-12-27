@@ -49,7 +49,7 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
       holderEligibility: "any-holder" as const,
       executionModel: "rules-based-nav" as const,
       costModel: documentedVariableFee(
-        "The deployed Savingcoin wsrUSD wrapper redeems directly into its immutable rUSD asset, then the PSM burns rUSD for USDC. Fresh identity and rounded-conversion reads quantify this branch; no static fee fallback is declared and the separate srUSD SavingModule fee is not charged on this route",
+        "The vault converts wsrUSD to rUSD, which holders can then swap for USDC. The payout depends on the current conversion rate and rounding. The separate srUSD withdrawal fee does not apply.",
         "formula",
       ),
       docs: [
@@ -106,7 +106,7 @@ const RESERVOIR_REDEEM_CONFIGS = defineConfigFamily(
       holderEligibility: "any-holder" as const,
       executionModel: "rules-based-nav" as const,
       costModel: documentedVariableFee(
-        "srUSD exits to rUSD through SavingModule.redeem at `previewRedeem(amount) * (1e6 + redeemFee) / 1e6`; redeemFee is a live on-chain parameter read each run, governance-settable below 1e6, and the downstream rUSD-to-USDC PSM redeem is 1:1 with no fee",
+        "The cost of converting srUSD to rUSD depends on the current vault rate and the withdrawal fee set by governance, which must stay below 100%. Converting rUSD to USDC through the peg stability module is 1:1 with no fee.",
         "formula",
       ),
       docs: [
@@ -195,7 +195,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     },
     costModel: fixedFee(
       0,
-      "The exact Forest Road par-controller redemption burns USDfr and releases USDC 1:1 without a deducted protocol fee; Ethereum gas and other all-in execution costs are not declared zero",
+      "Forest Road redeems USDfr for USDC 1:1 with no protocol fee. Ethereum gas and other transaction costs are extra.",
     ),
     v9RouteReviewTerms: {
       settlementModel: "atomic",
@@ -296,7 +296,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["wm-m0"] },
     costModel: fixedFee(
       0,
-      "Verified RISE SwapFacility _swapExtensions (0xf7f9638cb444d65e5a40bf5ff98ebe4ff319f04e) and JMIExtension/MExtension _unwrap (0xF9733d0BF530b02929AB81cf78E7d0beFD3a2d7b) apply no protocol fee deduction (0 bps); M0 Swap Facility docs confirm direct extension-to-extension conversions carry no slippage or trading fees. Gas and M earning-index wei rounding still require same-notional observation.",
+      "RISE charges no protocol fee (0 bps) for direct conversions between M0 extensions. M0 lists no slippage or trading fees. Gas and rounding of accrued earnings can affect the net amount.",
     ),
     v9RouteReviewTerms: {
       settlementModel: "atomic",
@@ -368,7 +368,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
         executionModel: "rules-based-nav",
         routeExitCorrelation: "wrapper-to-parent-dependency",
         costModel: documentedVariableFee(
-          "Pinned convertToAssets/previewRedeem and the actual synchronous underlying receipt quantify the withdrawal haircut; no static fee or cost ceiling is assumed. Network gas is excluded as for exact DEX routes.",
+          "The withdrawal cost is the difference between the value of the vault shares and the assets received on withdrawal. It can vary with the amount. Network gas is extra.",
           "formula",
         ),
         reviewedAt,
@@ -522,7 +522,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     settlementModel: "immediate",
     executionModel: "deterministic-onchain",
     capacityModel: { kind: "reserve-sync-metadata", basis: "hot-buffer" },
-    costModel: fixedFee(10, "Reviewed ThUSDMinter MAX_FEE_BPS ceiling; same-run redeemFeeBps supersedes it"),
+    costModel: fixedFee(10, "Theo caps the redemption fee at 10 bps. The fee in effect at redemption may be lower."),
     reviewedAt: "2026-09-30",
     v9RouteReviewTerms: { minRedeemUsd: 1 },
     docs: [
@@ -665,7 +665,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     settlementModel: "queued",
     executionModel: "rules-based-nav",
     costModel: documentedVariableFee(
-      "Frax's Ethereum unstaking guide exposes RemoteHop.quote() nativeFee for the outbound and return LayerZero messages; the existing route also applies the Fraxtal MintRedeemer fee. These are public variable protocol/message fees, not an undisclosed issuer schedule. Exact-request quotes and Ethereum transaction gas must be measured at the producer's observation clock; all-in cost remains unbounded until then.",
+      "Unstaking from Ethereum incurs variable LayerZero messaging fees in both directions, plus the Fraxtal MintRedeemer fee and Ethereum gas. The total depends on the current quote.",
       "formula",
     ),
     reviewedAt: "2026-07-24",
@@ -718,7 +718,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     symbol: "USDO",
     reviewedAt: REVIEWED_WRAPPER_WAVE_AT,
     feeDescription:
-      "OpenEden integration docs route cUSDO redeem through the wrapper into USDO at convertToAssets; the separate USDO primary redemption fee is downstream of this wrapper leg.",
+      "Converting cUSDO to USDO uses the vault's current rate. OpenEden's separate redemption fee applies only when USDO is redeemed.",
     docs: [
       sourceRefRouteCapacity("OpenEden cUSDO token docs", "https://docs.openeden.com/usdo/cusdo-token"),
       sourceRef("OpenEden integration guide", "https://docs.openeden.com/usdo/developers/integration-guide", ["route"]),
@@ -897,7 +897,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     outputAssetType: "mixed-collateral",
     costModel: fixedFee(
       5,
-      "USD0's live DaoCollateral (0xde6e1F680C4816446C8D515989E2358636A38b04) returned redeemFee()=5 bps at Ethereum block 26114898 (2026-10-03), superseding the February factsheet zero and older 10 bps metadata; the fee is governance-mutable and network gas applies",
+      "The Ethereum contract charged 5 bps on 2026-10-03. Earlier figures of zero and 10 bps are outdated. Governance can change the rate. Network gas is extra.",
     ),
     docs: [
       sourceRef(
@@ -934,7 +934,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     holderEligibility: "any-holder",
     costModel: fixedFee(
       0,
-      "The pinned canonical USDai v1.7 withdraw burns USDai and transfers the decimal-scaled PYUSD amount without an issuer fee or market-maker deduction. This is protocol-only; integer rounding, transaction gas, bridge costs and downstream PYUSD redemption remain separate.",
+      "USDai v1.7 withdrawals pay PYUSD without an issuer fee or market maker deduction. Rounding, gas, bridging and any fees for redeeming PYUSD can affect the net payout.",
     ),
     docs: [
       sourceRefRouteCapacity("USD.AI buy / stake", "https://docs.usd.ai/app-guide/depositor/buy-stake.md"),
@@ -965,7 +965,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     routeExitCorrelation: "same-stablecoin-pool-backing",
     capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle"] },
     costModel: documentedVariableFee(
-      "NexusPool calculateRemoveLiquidityOneToken prices the USDC withdrawal at the requested LP amount using current pool balances, amplification and swap fee. Live reserve telemetry probes calculateRemoveLiquidityOneToken on Ethereum at a pinned block for the largest executable USDC quote below 200 bps. Approval and withdrawal gas are separate.",
+      "The amount of USDC received depends on the number of shares redeemed, pool balances, the pool's pricing curve and the swap fee. Pharos checks how much can be withdrawn on Ethereum at a cost below 200 bps. Approval and withdrawal gas are extra.",
       "formula",
     ),
     docs: NEXUS_POOL_DOCS,
@@ -987,7 +987,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     outputAssets: ["usdc-circle"],
     capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle"] },
     costModel: documentedVariableFee(
-      "The verified Ethereum USDC custodian implementation exposes redeemFee as an 18-decimal fraction. The holder-facing proxy 0x4f95c5ba0c7c69fb2f9340e190ccee890b3bd87c returned redeemFee zero at block 26691844 (2026-12-23T08:16:59Z), and its owner can change it. setMintRedeemFee requires redeemFee < 1e18, giving a conservative 100% issuer-fee ceiling, not a fixed/current fee. previewRedeem floors decimal conversion and the fee deduction; transaction gas is separate.",
+      "The Ethereum USDC custodian charged no redemption fee on 2026-12-23. The owner can set any rate below 100%. The contract rounds down the converted amount and fee. Gas is extra.",
       "formula",
     ),
     docs: [
@@ -1181,7 +1181,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     totalScoreCap: 70,
     costModel: fixedFee(
       0,
-      "The reviewed Ethereum WrappedMToken unwrap transfers the nominal M principal to SwapFacility without a protocol deduction; SwapFacility conversions are documented without trading fees. Gas and earning-index rounding still need exact same-notional observation",
+      "Unwrapping on Ethereum releases the full M principal without a protocol fee. M0 lists no trading fees for these conversions. Gas and rounding of accrued earnings can affect the net amount.",
     ),
     docs: [
       sourceRef(
@@ -1215,7 +1215,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     outputAssets: ["usdc-circle", "usdt-tether", "crvusd-curve", "usde-ethena", "usdg-paxos", "ussd-sonic-labs"],
     capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "heuristic", basis: "strategy-buffer" },
     costModel: documentedVariableFee(
-      "The verified Ethereum MintAndRedeem implementation deducts ceil(ftUSDAmount * collateralInfo(collateralToken).redeemFeeBps / 10000), then converts the post-fee amount at the current redeem factor with floor rounding. The collateral fee is mutable and must be read at the producer's common block; a pinned 7-bps observation is not a perpetual or all-chain fee schedule. Current oracle/output valuation, gas and optional relayer charges remain separate, and the formula guarantees neither executable availability nor funded capacity.",
+      "On Ethereum, the contract rounds the collateral fee up, then converts the remaining amount at the current rate and rounds the payout down. The observed fee was 7 bps and can change. Other chains may differ. The value received depends on the collateral price, available funds, gas and any relayer fees.",
       "formula",
     ),
     reviewedAt: "2026-10-09",
@@ -1366,7 +1366,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     settlementModel: "immediate",
     costModel: fixedFee(
       0,
-      "The canonical xDAI native Home Bridge has feeManagerContract() at the zero address at Gnosis block 48574355 (2026-10-03), and the Foreign Bridge transfers the full signed amount in USDS or swaps to the same DAI amount; the general OmniBridge 0.1% fee does not apply to this rail, while network gas and validator delay remain",
+      "On 2026-10-03, the native xDAI bridge charged no fee and paid the full amount in USDS or DAI on Ethereum. The 0.1% fee on the separate OmniBridge does not apply. Network gas is extra and bridge validators can take time to process the transfer.",
     ),
     docs: [
       sourceRef("Gnosis xDAI bridge", "https://docs.gnosischain.com/bridges/About%20Token%20Bridges/xdai-bridge", [
@@ -1411,7 +1411,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     symbol: "yzUSD",
     reviewedAt: REVIEWED_YIELD_COVERAGE_WAVE_AT,
     totalScoreCap: 65,
-    feeDescription: "StakedYuzuUSDV3 exposes instantRedeemFeePpm and redeemFeePpm, with role-managed setters and account fee exemptions. Both fees were zero at Plasma block 35592500 (2026-10-20T22:04:49Z), but that observation is not an immutable zero-fee schedule or a current request-sized execution certificate.",
+    feeDescription: "Instant and standard redemptions both carried zero fees on Plasma on 2026-10-20. Administrators can change either fee and can exempt individual accounts.",
     docs: [
       sourceRef("Yuzu syzUSD wrapper and unstaking description", "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd.md", ["route"]),
       sourceRef("Yuzu terms: eligibility, mutable fees, pauses and discretionary settlement", "https://yuzu-money.gitbook.io/yuzu-money/terms-and-conditions.md", ["route", "access", "fees", "settlement"]),
@@ -1657,7 +1657,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     reviewedAt: "2026-10-02",
     costModel: fixedFee(
       4900,
-      "The September 17 Neutrl redemption programme pays 0.51 USDC per NUSD: redemptionRate() = 510000000000000000 and quoteRedeem(1e18) = 510000 USDC units at Ethereum block 26105308 on 2026-10-02, a measured 4,900 bps discount to the $1 target rather than a separate transaction fee",
+      "The September 17 Neutrl redemption programme pays 0.51 USDC per NUSD, a 49% discount to the $1 target rather than a separate transaction fee. This rate was confirmed on Ethereum on 2026-10-02.",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
@@ -1843,7 +1843,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     executionModel: "rules-based-nav",
     v9RouteReviewTerms: { settlementModel: "queued" },
     costModel: documentedVariableFee(
-      "The request-based eEARN exit charges the admin-set withdrawal-validator fee; previewRedeem conversion equality does not establish that fee. Only fresh admitted validator telemetry quantifies the current charge, with no static zero or permanent 5 bps fallback",
+      "The administrator sets the withdrawal fee and can change it. The vault's share conversion preview does not show this charge.",
       "formula",
     ),
     reviewedAt: "2026-10-07",
@@ -1940,7 +1940,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     executionModel: "rules-based-nav",
     costModel: fixedFee(
       0,
-      "The pinned Optimism UsdtDepositManager and Base UsdcDepositManager withdrawal paths deduct no local protocol redemption fee: protocolFeeBps applies only to deposits. Gas, integer rounding and the average Lock-In Exchange Rate versus current JPY/USD remain separate costs or output-valuation constraints; both managers are upgradeable.",
+      "The Optimism and Base contracts charge a fee only on deposits. Withdrawal proceeds depend on rounding and the average locked exchange rate relative to the current JPY/USD rate. Gas is extra. Both contracts can be upgraded.",
     ),
     routeStatus: "open",
     routeExitCorrelation: "same-protocol-liquidity",
@@ -1989,7 +1989,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     capacityModel: { kind: "supply-ratio", ratio: 0.0146, confidence: "heuristic", basis: "strategy-buffer" },
     costModel: {
       ...documentedVariableFee(
-        "On-chain CollateralConfig.default_fee for USDC is currently 10 bps (0.10%) and all 12 benefactors have no overrides at Sui checkpoint 348506669; deployed Move package constants::max_fee_bps() enforces a hard 100 bps (1.00%) ceiling across both default and per-benefactor fees.",
+        "The USDC redemption fee is currently 10 bps (0.10%) for all approved accounts. The contract caps the fee at 100 bps (1.00%).",
         "documented-variable",
       ),
       feeBpsMin: 0,
@@ -2229,7 +2229,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     },
     costModel: fixedFee(
       0,
-      "InfiniFiGatewayV4.unstake() redeems siUSD into canonical iUSD at the vault exchange rate with zero wrapper exit fee; direct StakedToken.redeem() reverts StakedTokenNotAvailable outside the gateway, and exits halt while paused or when YieldSharing.unaccruedYield() is negative.",
+      "Converting siUSD to iUSD through the infiniFi gateway uses the vault's current rate with no exit fee. Withdrawals stop while the protocol is paused or has unallocated losses.",
     ),
     v9RouteReviewTerms: {
       settlementModel: "atomic",

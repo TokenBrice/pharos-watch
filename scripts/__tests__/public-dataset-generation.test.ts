@@ -917,6 +917,8 @@ describe("PR mirror integrity mode", () => {
 
   it.each([
     ["redirect", "redirects", " 200\n", " 301\n", "200 rewrite"],
+    ["duplicate", "redirects", "/sheets/top-stablecoins.csv ", "/sheets/top-stablecoins.csv /wrong 200\n/sheets/top-stablecoins.csv ", "duplicate"],
+    ["clock", "json", AS_OF, AS_OF + "bad", "ISO timestamp"],
     ["Sheets chain", "redirects", "/sheets/top-stablecoins.csv /datasets/top-stablecoins/2026-05-16.csv", "/sheets/top-stablecoins.csv /datasets/top-stablecoins/latest.csv", "rewrite directly"],
     ...["csv", "json", "ndjson"].map((ext) => [`${ext} preamble`, ext, "", "broken", "missing preamble"] as const),
     ["CSV drift", "csv", "\n0\n", "\n1\n", "parity"],

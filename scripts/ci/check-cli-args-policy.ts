@@ -12,7 +12,7 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 import { getScriptKind } from "../lib/ts-ast.mts";
 
 // Lower this ceiling whenever exemptions graduate to strict parsing.
-export const MAX_CLI_ARGV_EXEMPTIONS = 60;
+export const MAX_CLI_ARGV_EXEMPTIONS = 56;
 
 const SOURCE_EXTENSIONS = new Set([".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"]);
 
@@ -36,14 +36,20 @@ function normalizeRepoPath(path: string): string {
 
 export function sourceUsesProcessArgv(source: string, path = "source.ts"): boolean {
   // Parse escaped spellings as well as the global and imported process forms.
-  if (!source.includes("process") && !/\\u(?:[0-9a-f]{4}|\{[0-9a-f]{1,6}\})/i.test(source)) return false;
+  if (!source.includes("process") && !source.includes("parseArgs") && !/\\u(?:[0-9a-f]{4}|\{[0-9a-f]{1,6}\})/i.test(source)) return false;
   const sourceFile = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, false, getScriptKind(path));
+  const parsers = new Set(["parseArgs"]);
   const processNames = new Set(["process"]);
   for (const statement of sourceFile.statements) {
-    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteralLike(statement.moduleSpecifier)
-      || !["node:process", "process"].includes(statement.moduleSpecifier.text)) continue;
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteralLike(statement.moduleSpecifier)) continue;
     const clause = statement.importClause;
     if (!clause || clause.isTypeOnly) continue;
+    if (["node:util", "util"].includes(statement.moduleSpecifier.text) && clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+      for (const binding of clause.namedBindings.elements) {
+        if (!binding.isTypeOnly && binding.propertyName?.text === "parseArgs") parsers.add(binding.name.text);
+      }
+    }
+    if (!["node:process", "process"].includes(statement.moduleSpecifier.text)) continue;
     if (clause.name) processNames.add(clause.name.text);
     const bindings = clause.namedBindings;
     if (!bindings) continue;
@@ -75,6 +81,13 @@ export function sourceUsesProcessArgv(source: string, path = "source.ts"): boole
   let found = false;
   function visit(node: ts.Node): void {
     if (found) return;
+    // Node's parseArgs defaults to process.argv unless args is supplied.
+    if (ts.isCallExpression(node) && (ts.isIdentifier(node.expression) ? parsers.has(node.expression.text)
+      : ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "parseArgs")) {
+      const options = node.arguments[0];
+      if (!options || (ts.isObjectLiteralExpression(options) && !options.properties.some(({ name }) =>
+        name && (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) && name.text === "args"))) found = true;
+    }
     if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
       && isProcess(node.expression)) {
       found = ts.isPropertyAccessExpression(node)

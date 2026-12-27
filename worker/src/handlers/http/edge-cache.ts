@@ -3,6 +3,7 @@ import {
   findDynamicEndpointDescriptor,
   getEndpointCacheKeyQueryParams,
 } from "@shared/lib/api-endpoints";
+import { YIELD_SUMMARY_QUERY } from "@shared/lib/api-endpoints/queries";
 import { YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
 import { isCacheableGetRequest } from "./cache-eligibility";
 import { logWorkerEvent } from "../../lib/structured-log";
@@ -32,7 +33,7 @@ const SORTED_CSV_CACHE_QUERY_PARAMS: Readonly<Record<string, ReadonlySet<string>
  */
 const MULTI_VALUE_CACHE_QUERY_PARAMS: Readonly<Record<string, ReadonlySet<string>>> = {
   [API_PATHS.events()]: new Set(["type", "class", "coin"]),
-  [API_PATHS.yieldRankings()]: new Set(["projection"]),
+  [API_PATHS.yieldRankings()]: new Set(["projection", "sourceClock"]),
   [API_PATHS.dexLiquidityCoin()]: new Set(["stablecoin"]),
   [API_PATHS.yieldRankingsCoin()]: new Set(["stablecoin"]),
   [API_PATHS.redemptionBackstopCoin()]: new Set(["stablecoin"]),
@@ -48,7 +49,11 @@ function createCacheKeyRequest(request: Request, url: URL): Request {
   const canonicalUrl = new URL(request.url);
   // A separate path keeps older keys with arbitrary query strings out of the new namespace.
   if (YIELD_CACHE_PATHS.has(url.pathname)) {
-    canonicalUrl.pathname = `${EDGE_CACHE_NAMESPACE}/${YIELD_METHODOLOGY_VERSION_LABEL}${url.pathname}`;
+    // Summaries without the clock opt-in cached before negotiation may include keys older clients reject.
+    const legacy = url.pathname === API_PATHS.yieldRankings()
+      && url.searchParams.get("projection") === YIELD_SUMMARY_QUERY.projection
+      && !url.searchParams.has("sourceClock");
+    canonicalUrl.pathname = `${EDGE_CACHE_NAMESPACE}/${YIELD_METHODOLOGY_VERSION_LABEL}${legacy ? "/legacy" : ""}${url.pathname}`;
   }
   // A bare GET strips Range and all conditionals. Cache API must return the
   // complete stored 200 so our own lifetime admission precedes any 304 decision.

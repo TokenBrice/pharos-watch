@@ -10,6 +10,7 @@ import { isDewsAlertBand, THREAT_BAND_LABELS, THREAT_BAND_STYLES } from "@shared
 import { DEWS_THREAT_BANDS } from "@shared/lib/dews-config";
 import { THREAT_BAND_HEX, SIGNAL_CHART_COLORS } from "@/lib/chart-colors";
 import { CHART_TICK_FILL } from "@/lib/chart-theme";
+import type { ReferenceAdmission } from "@shared/types/reference-admission";
 import type { ThreatBand } from "@shared/lib/classification";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { StaleDataBanner } from "@/components/stale-data-banner";
@@ -47,8 +48,9 @@ function sentenceCase(label: string): string {
  * producer code in worker/src/lib/dews is mapped; an unknown code falls back to
  * a generic phrase so a raw machine key never reaches the page.
  */
-const UNSCORED_REASON_TEXT: Record<string, string> = {
+const UNSCORED_REASON_TEXT: Record<string, string> & Record<Exclude<ReferenceAdmission, { status: "admitted" }>["reason"], string> = {
   "not-applicable": "not applicable",
+  "supply-native-quantity-unavailable": "token supply unavailable",
   "supply-history-anchors-missing": "no supply history yet",
   "price-evidence-unavailable": "no price evidence",
   "invalid-price": "no valid price",
@@ -57,7 +59,26 @@ const UNSCORED_REASON_TEXT: Record<string, string> = {
   "peg-reference-unavailable": "no peg reference rate",
   "peg-reference-untrusted": "peg reference rate not trusted",
   "thin-reference": "too few reference rates",
+  "commodity-entitlement-unavailable": "metal quantity per token unavailable",
+  "reference-market-closed": "reference market closed",
+  "no-reference": "no peg reference rate",
+  "reference-clock-unavailable": "reference time unknown",
+  "quote-clock-unavailable": "quote time unknown",
+  "insufficient-contributors": "too few reference rates",
+  "invalid-reference": "no valid reference rate",
+  "reference-before-reopen": "reference predates market reopening",
+  "quote-before-reopen": "quote predates market reopening",
+  "reference-over-budget": "reference rate out of date",
+  "quote-over-budget": "quote out of date",
+  "quote-reference-unpaired": "quote and reference too far apart in time",
+  "reference-not-repriced": "reference has not updated since reopening",
+  "daily-fixing-only": "only a daily fixing available",
+  "blacklist-scan-stale": "Freeze-scan coverage incomplete",
   "blacklist-source-failed": "freeze tracker read failed",
+  "mint-burn-usdt-holder-pressure-unavailable": "USDT holder pressure unavailable",
+  "mint-burn-current-accounting-transition": "mint/burn accounting changed during the day",
+  "mint-burn-current-accounting-epoch-mixed": "mint/burn accounting periods differ",
+  "mint-burn-current-accounting-epoch-missing": "mint/burn accounting period unknown",
   "mint-burn-data-missing": "no mint/burn data",
   "mint-burn-baseline-too-short": "under 7 days of mint/burn history",
   "mint-burn-stale": "mint/burn data out of date",

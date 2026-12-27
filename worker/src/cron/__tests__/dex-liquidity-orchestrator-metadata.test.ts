@@ -186,6 +186,7 @@ describe("dex liquidity cron metadata", () => {
       analysis,
       persistence: params.persistenceState.persistence,
       dexPriceDiagnostics: params.persistenceState.dexPriceDiagnostics,
+      challengerPublication: params.persistenceState.challengerPublication,
       historicalSnapshot: params.persistenceState.historicalSnapshot,
     });
   }
@@ -208,6 +209,7 @@ describe("dex liquidity cron metadata", () => {
         expected: "orphan-cleanup-failed",
         mutate: (params) => Object.assign(params.persistenceState.persistence, { orphanRowsDeleted: 6, orphanCleanupFailed: true }),
       },
+      { expected: "challenger-publication-skipped", mutate: (params) => { params.persistenceState.challengerPublication.skippedStablecoins = 1; } },
       {
         expected: "historical-snapshot-write-failed",
         mutate: (params) => Object.assign(params.persistenceState.historicalSnapshot, { snapshotRowsWritten: 0, writeFailed: true }),

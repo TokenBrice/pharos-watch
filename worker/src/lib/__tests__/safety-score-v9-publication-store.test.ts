@@ -34,6 +34,7 @@ import {
   loadV9PublicMaterializedResponse as loadMat,
   materializeV9AcceptedPublication as materializePub, stageV9PublicMaterialization, v9StagedPublicMaterializationStatements,
 } from "../report-cards-v9-materialization";
+import { readV9MaterializationState } from "../v9-slot-window";
 import {
   buildSafetyScoreV9AcceptedProjections as buildProj,
   parseSafetyScoreV9AcceptedBaselineProjection as parseBaseProj,
@@ -550,13 +551,18 @@ describe("Safety Score V9 publication store", () => {
     const { acceptedMaterialization: m } = await persist(db, { ...currentInput(mkPub()), deferPublicMaterialization: true });
     const staged = await stageV9PublicMaterialization(db, m!.publication, m!.health, m!.payloadSha256);
     const select = () => db.batch(v9StagedPublicMaterializationStatements(db, staged));
-    sqlite.exec("UPDATE safety_score_site_fragments SET ordinal = 99 WHERE representation_key = 'table'");
+    sqlite.exec("SAVEPOINT bad; UPDATE safety_score_site_manifests SET manifest=json_set(manifest,'$.sha256','bad')");
+    await expect(select()).rejects.toThrow();
+    sqlite.exec("ROLLBACK TO bad; RELEASE bad; UPDATE safety_score_site_fragments SET ordinal = 99 WHERE representation_key = 'table'");
     await expect(select()).rejects.toThrow();
     sqlite.exec("UPDATE safety_score_site_fragments SET ordinal = 0 WHERE representation_key = 'table'; UPDATE safety_score_public_manifests SET manifest = '{}'");
     await expect(select()).rejects.toThrow();
     sqlite.exec("UPDATE safety_score_public_fragments SET body = 'bad'");
     await materializePub(db, m!);
     expect((await loadMat(db)).representationIdentity.generationId).toBe(m!.publication.publicationGenerationId);
+    sqlite.exec("UPDATE safety_score_public_fragments SET ordinal=99; UPDATE safety_score_site_fragments SET body='bad'");
+    await materializePub(db, m!);
+    for (const key of [undefined, "table"]) await (await loadMat(db, key)).body.cancel();
   });
 
   function cloneGenVersion(s: DatabaseSync, genId: string, fromVer: 3 | 4, toVer: 3 | 4, deleteFrom = false) {
@@ -752,6 +758,29 @@ describe("Safety Score V9 publication payload chunks", () => {
     const restoredDetail = await hDetail(db, detailUrl);
     expect(restoredDetail.status).toBe(200);
     expect(await restoredDetail.text()).toBe(expectedDetail);
+    // Body-only corruption (different length and equal-byte SHA mismatch) marks pending=1; recovery repairs atomically.
+    const tableFrag = sqlite.prepare("SELECT body FROM safety_score_site_fragments WHERE representation_key = 'table' AND ordinal = 0").get() as { body: string };
+    const flipped = `${tableFrag.body[0] === "{" ? "[" : "{"}${tableFrag.body.slice(1)}`;
+    sqlite.prepare("UPDATE safety_score_site_fragments SET body = ? WHERE representation_key = 'table' AND ordinal = 0").run(flipped);
+    await expect(loadMat(db, "table")).rejects.toThrow(/v9-public-fragment-integrity-invalid/);
+    expect((await readV9MaterializationState(db))?.pending).toBe(1);
+    await materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 });
+    expect((await readV9MaterializationState(db))?.pending).toBe(0);
+    expect(getV(sqlite, K.publicMaterializationCorrupt)).toBeUndefined();
+    sqlite.exec("UPDATE safety_score_site_fragments SET body = 'bad' WHERE representation_key = 'table' AND ordinal = 0");
+    expect((await readV9MaterializationState(db))?.pending).toBe(1);
+    // Float ordinal returns pending=1 rather than throwing a SQLite JSON path error.
+    sqlite.exec("UPDATE safety_score_site_fragments SET ordinal = 0.5 WHERE representation_key = 'table' AND ordinal = 0");
+    expect((await readV9MaterializationState(db))?.pending).toBe(1);
+    // Rolled-back replacement against a pre-upgrade marker lacking sha256/siteDigests must reject, not report materialized.
+    await materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 });
+    const legacyMarker = JSON.parse(getV(sqlite, MAT_KEY)!);
+    delete legacyMarker.sha256; delete legacyMarker.siteDigests;
+    setV(sqlite, MAT_KEY, JSON.stringify(legacyMarker));
+    sqlite.exec(`CREATE TRIGGER abort_mat BEFORE UPDATE ON cache WHEN NEW.key = '${MAT_KEY}' BEGIN SELECT RAISE(ABORT, 'rollback'); END`);
+    await expect(materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 })).rejects.toThrow(/rollback/);
+    expect((await readV9MaterializationState(db))?.pending).toBe(1);
+    sqlite.exec("DROP TRIGGER abort_mat");
     sqlite.prepare("DELETE FROM cache WHERE key = ?").run(historical.chunks[historical.chunks.length - 1]!.key);
     await expect(loadPub(db)).rejects.toThrow(/payload chunks/);
   });

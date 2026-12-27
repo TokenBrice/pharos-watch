@@ -19,7 +19,7 @@ import {
   reserveDegradedWarning,
   reserveInfoWarning,
 } from "./helpers";
-import type { AdapterFn } from "./types";
+import { RedemptionReadUnavailableError, type AdapterFn } from "./types";
 
 const ADAPTER = "escrow-balance";
 const MAX_MULTI_READS = 16;
@@ -205,7 +205,7 @@ export const fetchEscrowBalanceReserves: AdapterFn = async (coin, config, signal
     const decimals = validateDecimals(contract.decimals, `${ADAPTER} coin supply decimals`);
     const supplyRaw = await onchain.uint256(contract.address, TOTAL_SUPPLY_SELECTOR);
     if (supplyRaw == null) {
-      throw new Error(`${ADAPTER}: totalSupply() failed for ${coin.id}`);
+      throw new RedemptionReadUnavailableError(`${ADAPTER}: totalSupply() failed for ${coin.id}`);
     }
     supplyUsd = decimalNumberFromBigInt(supplyRaw, decimals);
   }
@@ -229,7 +229,7 @@ export const fetchEscrowBalanceReserves: AdapterFn = async (coin, config, signal
     };
   } else {
     const raw = await onchain.uint256(params.contract, encodeSelectorCall(params.selector, params.args));
-    if (raw == null) throw new Error(`${ADAPTER}: escrow balance call failed for ${coin.id}`);
+    if (raw == null) throw new RedemptionReadUnavailableError(`${ADAPTER}: escrow balance call failed for ${coin.id}`);
     escrowBalanceUsd = decimalNumberFromBigInt(raw, params.decimals);
     observation = { contractAddress: params.contract, escrowBalanceRaw: raw.toString() };
     observedPause = !!params.pausedSelector;

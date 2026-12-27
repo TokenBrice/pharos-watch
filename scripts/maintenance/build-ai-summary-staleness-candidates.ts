@@ -453,12 +453,16 @@ type NumericClaim = Pick<Finding, "kind" | "claim" | "claimed"> & {
 
 type ReserveSlice = NonNullable<Current["reserveShares"]>[number];
 const SHARE_WORDS: Record<string, number> = {
-  "a quarter": 25, "a third": 100 / 3, half: 50, "two thirds": 200 / 3, "three quarters": 75, "four fifths": 80,
+  "a fifth": 20, "a quarter": 25, "a third": 100 / 3, half: 50,
+  "two fifths": 40, "three fifths": 60, "two thirds": 200 / 3, "three quarters": 75, "four fifths": 80,
 };
+const SHARE_PHRASES = Object.keys(SHARE_WORDS).join("|").replace(/\ba /g, "(?:a|one) ").replaceAll(" ", "[ -]");
 const SHARE = new RegExp(
-  `(?<![\\w.])(\\d+(?:\\.\\d+)?)\\s*(?:%|percent\\b)|\\b(${Object.keys(SHARE_WORDS).join("|")})\\b(?!-)`, "gi",
+  `(?<![\\w.])(\\d+(?:\\.\\d+)?)\\s*(?:%|percent\\b)|\\b(${SHARE_PHRASES})\\b(?!-)`, "gi",
 );
-const NOT_COMPOSITION = /\b(?:factors?|ratios?|ltv|loan-to-value|fees?|penalt(?:y|ies)|apy|apr|refills?|targets?|up to)\b/i;
+const NOT_COMPOSITION = /\b(?:borrow(?:ing)?|limits?|factors?|ratios?|ltv|loan-to-value|fees?|penalt(?:y|ies)|apy|apr|refills?|targets?|up to)\b/i;
+// "Just over half" is a point estimate, so only unhedged bounds are directional.
+const SHARE_BOUND = /(?<!\b(?:just|slightly|little) )\b(?:(at least|no less than)|(at most|no more than)|(more than|over|above)|(?:less than|under|below)) $/i;
 const CLAUSE_BREAK = /[,;:]|\b(?:and|while|with|but|alongside|versus|inside|outside)\b/i;
 
 // Match the longest unique name. A shared prefix or ticker cannot identify a slice.
@@ -475,6 +479,7 @@ function reserveAliases(shares: readonly ReserveSlice[]) {
     if (/^(?:bitcoin|btc)\b/i.test(base)) names.push("bitcoin", "btc");
     if (/\bidle\b/i.test(base)) names.push("idle");
     if (/\bdeployed strateg/i.test(base)) names.push("deployed");
+    if (/^sINV\b/.test(base)) names.push("Inverse Finance's own staked governance token");
     if (/^precious metals$/i.test(base)) names.push("physical gold bars");
     for (const name of new Set(names.map((value) => value.toLowerCase()))) {
       if (name) aliases.set(name, aliases.has(name) ? null : slice);
@@ -509,6 +514,8 @@ function assessReserves(
     if (!slice || shares.length < 2) continue;
     const leader = sentence.slice(0, name.index).match(/\b(?:led by|dominated by|largest (?:reserve )?(?:slice|component|holding|position|share)(?: is|,)?) (?:the )?$/i);
     if (!leader) continue;
+    const scope = sentence.slice(0, leader.index).replace(/,\s*$/, "").split(CLAUSE_BREAK).at(-1)!;
+    if (/\b(?:branch|sleeve|remainder|subset)\b/i.test(scope)) continue;
     const top = shares.reduce((a, b) => b.pct > a.pct ? b : a);
     if (slice.pct < top.pct) push({
       kind: "reserve-leader", claim: leader[0] + name[0], claimed: slice.label, current: top.label, severity: "medium",
@@ -521,7 +528,8 @@ function assessReserves(
     const before = sentence.slice(0, start).split(CLAUSE_BREAK).at(-1)!;
     const after = sentence.slice(end).split(CLAUSE_BREAK)[0];
     if (NOT_COMPOSITION.test(before) || NOT_COMPOSITION.test(after)) continue;
-    const claimed = amount[1] ? Number(amount[1]) : SHARE_WORDS[amount[2].toLowerCase()];
+    const bound = before.match(SHARE_BOUND);
+    const claimed = amount[1] ? Number(amount[1]) : SHARE_WORDS[amount[2].toLowerCase().replace("-", " ").replace(/^one /, "a ")];
     // Stop at another number or clause. A parenthetical label qualifier
     // may intervene, as in "ysyBOLD (a Yearn position) made up 56%".
     const nearby = names.flatMap((name) => {
@@ -538,12 +546,18 @@ function assessReserves(
       Math.min(start, nearest.name.index),
       Math.max(amountEnd, nearest.name.index + nearest.name[0].length),
     ) : amount[0];
-    const value = `${Number(claimed.toFixed(2))}%`;
+    const value = `${bound?.[0].toLowerCase() ?? ""}${Number(claimed.toFixed(2))}%`;
     // "EURC and EURS covering 7.6%" does not assign that share to EURS.
-    const grouped = amounts.length === 1 && nearest && names.some((name) => {
-      const first = name.index + name[0].length;
-      return (nearest.name.index < start && /^ and $/i.test(sentence.slice(first, nearest.name.index)))
-        || (nearest.name.index > start && /^ and $/i.test(sentence.slice(nearest.name.index + nearest.name[0].length, name.index)));
+    const grouped = nearest && names.some((name) => {
+      const endOfName = name.index + name[0].length;
+      if (nearest.name.index < start && /^ and $/i.test(sentence.slice(endOfName, nearest.name.index))) {
+        return !sentence.slice(0, name.index).split(CLAUSE_BREAK).at(-1)!.match(SHARE);
+      }
+      const nearestEnd = nearest.name.index + nearest.name[0].length;
+      if (nearest.name.index > start && /^ and $/i.test(sentence.slice(nearestEnd, name.index))) {
+        return !sentence.slice(endOfName).split(CLAUSE_BREAK)[0].match(SHARE);
+      }
+      return false;
     });
     if (!slice || shares.length < 2 || grouped || nearby[1]?.distance === nearest.distance) {
       numeric("reserve-share", claim, value, null, null, liveGap ?? (shares.length < 2
@@ -552,8 +566,12 @@ function assessReserves(
     }
     // Keep the ten-point ceiling, but catch relative moves in smaller slices.
     const tolerance = Math.max(1, Math.min(10, slice.pct * 0.2));
-    numeric("reserve-share", claim, value, `${slice.pct.toFixed(1)}%`,
-      Math.abs(claimed - slice.pct) >= tolerance ? "medium" : null);
+    const contradicted = !bound ? Math.abs(claimed - slice.pct) >= tolerance
+      : bound[1] ? slice.pct < claimed
+      : bound[2] ? slice.pct > claimed
+      : bound[3] ? slice.pct <= claimed
+      : slice.pct >= claimed;
+    numeric("reserve-share", claim, value, `${slice.pct.toFixed(1)}%`, contradicted ? "medium" : null);
   }
 }
 

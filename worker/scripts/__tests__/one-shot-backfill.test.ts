@@ -67,7 +67,11 @@ describe("one-shot backfill operator lane", () => {
     const args = ["backfill-blacklist-historical-usd", "--query"];
     await expect(runOneShotBackfillCli([...args, "dryRun=false"], { client })).rejects.toThrow("--execute");
     await runOneShotBackfillCli([...args, "dryRun=true"], { client, write });
-    expect(JSON.parse(write.mock.calls[0][0])).toMatchObject({ dryRun: true, updated: 0 });
+    const preview = JSON.parse(write.mock.calls[0][0]);
+    expect(preview).toMatchObject({ dryRun: true, updated: 0 });
+    const live = [...args, "dryRun=false", "--execute", "--allow-atomic-import"];
+    await expect(runOneShotBackfillCli(live, { client })).rejects.toThrow("--plan-digest");
+    await runOneShotBackfillCli([...live, "--plan-digest", preview.planDigest], { client, write });
     expect(client.executeStatementsRaw).not.toHaveBeenCalled();
   });
 

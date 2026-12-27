@@ -408,17 +408,17 @@ async function readD1TableGrowthMeasurement(
   const column = timestampColumn && quoteD1Identifier(indexed ? timestampColumn.indexed : timestampColumn);
   // SQLite can seek each indexed extreme and fast-count independently. Keep
   // the combined scan for unindexed clocks to avoid scanning them twice.
-  const extreme = (fn: "MIN" | "MAX") => indexed
-    ? `(SELECT ${fn}(${column}) FROM ${quotedTableName})`
-    : `${fn}(${column})`;
+  const aggregate = (fn: "COUNT" | "MIN" | "MAX", field = column) => indexed
+    ? `(SELECT ${fn}(${field}) FROM ${quotedTableName})`
+    : `${fn}(${field})`;
   const timestampProjection = column
-    ? `, ${extreme("MIN")} AS oldest_timestamp, ${extreme("MAX")} AS newest_timestamp`
+    ? `, ${aggregate("MIN")} AS oldest_timestamp, ${aggregate("MAX")} AS newest_timestamp`
     : "";
   return db
     // SAFETY: quotedTableName comes from the sqlite_master allowlist discovery and
     // quoteD1Identifier's strict [A-Za-z_][A-Za-z0-9_]* validation; the timestamp
     // column is a literal from D1_TABLE_GROWTH_TIMESTAMP_COLUMNS, same validation.
-    .prepare(`SELECT COUNT(*) AS row_count${timestampProjection} FROM ${quotedTableName}`)
+    .prepare(`SELECT ${aggregate("COUNT", "*")} AS row_count${timestampProjection}${indexed ? "" : ` FROM ${quotedTableName}`}`)
     .first<D1TableGrowthMeasurement>();
 }
 

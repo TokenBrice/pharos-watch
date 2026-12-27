@@ -133,7 +133,7 @@ const mentoBrokerPoolRedeemConfig: RedemptionBackstopConfig = defineLiveCollater
   outputAssetType: "stable-single",
   outputAssets: ["cusd-celo"],
   costModel: documentedVariableFee(
-    "Mento broker pool spread, set on-chain per exchange (PoolConfig.spread); live telemetry supplies the current bps",
+    "Mento sets a separate spread for each pool. The cost of swapping into USDm depends on that pool's current spread.",
     "formula",
   ),
   docs: [
@@ -164,7 +164,7 @@ const MENTO_ROUTE_CONFIGS = defineConfigFamily(
       reviewedAt: REVIEWED_REDEMPTION_OUTPUTS_AT,
       outputAssetType: "stable-basket" as const,
       costModel: documentedVariableFee(
-        "Mento V3 FPMM lpFee plus protocolFee, read on-chain for each admitted USDC/USDT pool; the highest fee is reported",
+        "Mento adds the liquidity provider fee and the protocol fee. Pharos shows the higher combined fee across the USDC and USDT pools.",
         "formula",
       ),
       docs: [
@@ -274,7 +274,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         docs: [sourceRefFull("USD Somnia holder redemption", "https://somnia.network/usdso-stablecoin")],
       },
       costModel: documentedVariableFee(
-        "BrandedCustodian redeemFee() is owner-configurable (<100%) with no contract fee cap; it read 0 at Somnia block 480098756 (2026-12-01T23:06:16Z). Live escrow-balance telemetry reads redeemFee() each run rather than assuming a permanent zero bound. Gas and downstream frxUSD issuer costs are separate.",
+        "The Somnia custodian charged no redemption fee on 2026-12-01. The owner can set any fee below 100%. Gas and any fees to redeem frxUSD are extra.",
         "formula",
       ),
       reviewedAt: "2026-10-15",
@@ -445,7 +445,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       outputAssets: ["frxusd-frax"],
       reviewedAt: REVIEWED_EXIT_CREDIT_AT,
       costModel: documentedVariableFee(
-        "The verified Sonic BrandedCustodian exposes an owner-settable redeemFee() (<100%) with no contract fee cap; live escrow-balance telemetry reads redeemFee() each run (0 at Sonic block 77432523 and re-verified 2026-12-01) rather than assuming a permanent zero bound. Gas and downstream frxUSD issuer costs are separate.",
+        "The Sonic custodian charged no redemption fee on 2026-12-01. The owner can set any fee below 100%. Gas and any fees to redeem frxUSD are extra.",
         "formula",
       ),
       docs: [
@@ -513,7 +513,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "asset:ygamiusdc",
       ],
       costModel: documentedVariableFee(
-        "Parallelizer proportional basket redemption returns collateral valued at amount x yRedemptionCurve[last] at collateral ratio >= 100% (0.995 across all four deployments at 2026-12-01 pinned blocks, a 50 bps haircut despite the docs' 'fair value' wording) and amount x CR x piecewise penalty below 100%. Curves are DAO-set; live reserve telemetry prices a 1,000-USDp quoteRedemptionCurve() at each vault's redemption oracle values and publishes the maximum across unpaused deployments.",
+        "On 2026-12-01, all four Parallelizer vaults paid 0.995 of face value in collateral at or above 100% collateralization, a 50 bps discount. Below 100%, the payout also depends on the collateral ratio and a variable penalty. Governance can change these terms. Pharos shows the largest discount quoted for 1,000 USDp across active vaults.",
         "formula",
       ),
       docs: [
@@ -639,7 +639,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.95, confidence: "documented-bound" },
       reviewedAt: REVIEWED_EXIT_CREDIT_AT,
       costModel: documentedVariableFee(
-        "Any holder can call MoC.redeemFreeDoc(uint256), which routes through MoCExchange.redeemFreeDoc with vendorAccount = address(0): vendor markup is zero and no interest applies, so the RBTC deduction is MoCInrate.commissionRatesByTxType(REDEEM_DOC_FEES_RBTC = 4) of the oracle-valued BTC amount (the MoC-token path, tx type 10, applies only with MoC balance and allowance). Rates are governance-set with no contract cap; live reserve telemetry reads both rates each run and publishes the larger.",
+        "Direct redemption carries no vendor markup or interest. The commission depends on the BTC value and whether the holder pays in RBTC or has enough MoC and has approved its use. Governance can change either rate without a cap. Pharos shows the higher rate.",
         "formula",
       ),
       docs: [
@@ -693,7 +693,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       outputAssets: ["asset:btc"],
       outputAssetType: "mixed-collateral",
       costModel: documentedVariableFee(
-        "Collateral redemption fee = min(redemptionFeeFloor + updated baseRate, maxRedemptionFee); baseRate decays using the branch's minuteDecayFactor and increases by half the redeemed debt fraction before the fee is charged. Sunsetting branches charge zero. Current branch parameters and same-notional execution must be observed; no fixed floor or half-life is assumed",
+        "The redemption fee is a minimum rate plus a base rate, up to a maximum. The base rate rises with the share of debt redeemed and falls over time. Branches being wound down charge no fee. Rates differ by branch and can change.",
         "formula",
       ),
       v9RouteCostTerms: {
@@ -782,7 +782,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       outputAssetType: "bluechip-collateral",
       costModel: fixedFee(
         0,
-        "YamatoRedeemerV5 (verified source behind Yamato.redeemer() at Ethereum block 26114984, reviewed 2026-10-03): ordinary holder redemption returns both the effective ETH payout and the gas compensation to the redeeming sender, so there is no net protocol redemption haircut; network gas and base-unit rounding apply",
+        "Yamato charges no net protocol fee on ordinary redemptions, as reviewed on 2026-10-03. The redeemer receives both the ETH payout and the gas compensation. Network gas and rounding still apply.",
       ),
       docs: [
         sourceRef("Yamato Protocol", "https://yamato.jp/", ["route"]),
@@ -907,7 +907,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       executionModel: "rules-based-nav",
       outputAssetType: "bluechip-collateral",
       costModel: documentedVariableFee(
-        "SMARDEX UsdnProtocol.getVaultFeeBps() charges a live vault fee (4 bps at Ethereum block 26709462; governance-mutable up to MAX_VAULT_FEE_BPS = 2,000 bps in UsdnProtocolConstantsLibrary.sol). Gas, Pyth oracle fees, and the refundable 0.15 ETH security deposit are separate.",
+        "The SMARDEX vault charged 4 bps at Ethereum block 26709462. Governance can raise the fee to 2,000 bps. Gas, Pyth oracle fees and the refundable 0.15 ETH security deposit are separate.",
         "formula",
       ),
       docs: [
@@ -935,7 +935,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       outputAssetType: "mixed-collateral",
       outputAssets: ["asset:dusdc", "asset:dwsteth"],
       costModel: documentedVariableFee(
-        "Liquity v2 dynamic redemption fee: 50 bps (0.50%) floor plus decaying baseRate (6-hour half-life), capped at 100% (CollateralRegistry.getRedemptionRateWithDecay() read 50 bps at Ethereum block 26504779 on 2026-11-27); redemptions pay out branch dTokens (dUSDC or dwstETH), and in-kind conversion to underlying USDC/wstETH may require a 3-day waiting period when Vault buffer liquidity is exhausted",
+        "The redemption fee is a 50 bps (0.50%) minimum plus a base rate that halves every 6 hours, up to 100%. It was 50 bps on 2026-11-27. Redemptions pay dUSDC or dwstETH. Converting these to USDC or wstETH may take 3 days when vault funds run short.",
         "formula",
       ),
       routeStatus: "open",
@@ -985,7 +985,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       outputAssets: ["asset:slisbnb"],
       costModel: fixedFee(
         50,
-        "Sigma Money PoolManager.getRedeemFeeRatio() reads 5,000,000 on a 1e9 scale (50 bps / 0.5%), matching published Risk Parameters; gas and SY-clisBNB unwrapping to slisBNB are separate.",
+        "Sigma Money charges a 0.5% (50 bps) redemption fee, matching its published risk parameters. Gas and the cost of converting the payout to slisBNB are separate.",
       ),
       docs: [
         sourceRefFull("Sigma Money Redemption mechanics", "https://docs.sigma.money/risk-management/peg-protection/redemption"),

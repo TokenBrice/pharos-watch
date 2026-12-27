@@ -5,10 +5,10 @@ import { CIRCUIT_SOURCE, DEFILLAMA_BASE } from "../../lib/constants";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { ScheduledFetchBudget } from "../../lib/scheduled-fetch-budget";
-import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import {
   type DetailResponseHelpers,
+  DetailHistoryCheckpointSchema,
   DETAIL_UPSTREAM_MAX_RETRIES,
   DETAIL_UPSTREAM_TIMEOUT_MS,
   logUpstreamException,
@@ -62,27 +62,9 @@ interface DefiLlamaDetailConfig {
  * Validates essential fields used by normalizeDefiLlamaDetailBody.
  * Extra fields are allowed via passthrough so new DL fields don't cause failures.
  */
-const DlSupplyBucketsSchema = z.record(z.string(), z.number().finite().nonnegative());
-const DlTokenEntrySchema = z
-  .object({
-    date: z.number().int().positive().refine(
-      (date) => assessFreshnessTimestamp(Math.floor(Date.now() / 1000), date).reason == null,
-      "History date must be an admitted observation timestamp",
-    ),
-    totalCirculatingUSD: DlSupplyBucketsSchema.optional(),
-    totalCirculating: DlSupplyBucketsSchema.optional(),
-    circulating: DlSupplyBucketsSchema.optional(),
-  })
-  .passthrough()
-  .refine(
-    (entry) => [entry.totalCirculatingUSD, entry.totalCirculating, entry.circulating]
-      .some((buckets) => buckets != null && Object.keys(buckets).length > 0),
-    "History checkpoint must contain observed supply",
-  );
-
 const DlDetailResponseSchema = z
   .object({
-    tokens: z.array(DlTokenEntrySchema),
+    tokens: z.array(DetailHistoryCheckpointSchema),
   })
   .passthrough();
 

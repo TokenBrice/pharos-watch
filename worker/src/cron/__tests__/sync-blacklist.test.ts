@@ -73,7 +73,7 @@ import { batchExecute } from "../../lib/db";
 import { fetchAlchemyLogs, getAlchemyBlockNumber, resolveBlockTimestamps } from "../../lib/alchemy-logs";
 import { getChainRpc, type ChainRpcConfig } from "../../lib/chain-registry";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
-import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS } from "../blacklist/config-scan";
+import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS, blockedEtherscanFetch } from "../blacklist/config-scan";
 import { backfillAmounts } from "../../lib/blacklist/amount-recovery";
 import { insertBlacklistRows } from "../blacklist/persistence";
 import { makePendingBlacklistRow } from "../blacklist/__tests__/balance.test-support";
@@ -376,9 +376,10 @@ describe("syncBlacklist", () => {
         amount_native: 0, amount_status: "resolved", amount_attempt_count: 2 }),
     ]);
     const { meta } = await runSync({ db });
-    expect(mBackfill).not.toHaveBeenCalled();
-    expect(meta).toMatchObject({ amountRepairOutcome: "skipped", amountRepairReason: "provider-circuit-open",
-      amountRepairAttempted: null, currentBalanceDebtOutcome: "ok" });
+    expect(mBackfill).toHaveBeenCalledWith(db, null, blockedEtherscanFetch, expect.anything(), undefined,
+      expect.objectContaining({ explorerAllowed: false }));
+    expect(meta).toMatchObject({ amountRepairOutcome: "partial", amountRepairReason: "provider-circuit-open", amountRepairAttempted: 0,
+      currentBalanceDebtOutcome: "ok", currentBalanceDebtPending: 0, currentBalanceDebtDrained: 0, currentBalanceDebtOldestAgeSec: null });
     expect(reads.some((sql) => sql.includes("FROM cache AS debt"))).toBe(true);
     expect(sqlite.prepare("SELECT id, amount_attempt_count, amount_status FROM blacklist_events ORDER BY id").all()).toEqual([
       { id: "legacy", amount_attempt_count: 2, amount_status: "resolved" },

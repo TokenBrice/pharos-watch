@@ -291,7 +291,14 @@ describe("authoritative-price-sources", () => {
     const overrides = await fetchLiveOverrides([unpricedChild(id), parent], { db, stats });
     expect(callAtBlockMock).toHaveBeenCalledTimes(2);
     expect(overrides.has(id)).toBe(false);
-    expect(stats.rejectedVaultRateIds).toEqual([id]);
+    expect(stats.rejectedVaultRateIds).toEqual(readable ? [id] : undefined);
+    if (!readable) {
+      expect(stats.vaultRateLedgerReason).toBe("vault-rate-ledger-unreadable");
+      callAtBlockMock.mockResolvedValue(`0x${encodeUint256(10n ** 18n)}`);
+      expect(await resolveVaultNavSupplyPrice(id, new Map([[parent.id, parent]]), db)).toBeNull();
+      expect((await fetchLiveOverrides([unpricedChild(id), parent], { db, stats })).size).toBe(0);
+      expect(stats.assetAttempts.at(-1)?.rejectionClass).toBe(stats.vaultRateLedgerReason);
+    }
   });
 
   it.each(["fresh", "stale", "incumbent"] as const)("evaluates the bounded offline vault rate with an open circuit (%s)", async (kind) => {

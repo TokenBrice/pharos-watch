@@ -215,7 +215,7 @@ describe("useYieldRankingsSummary", () => {
     let releaseSecondFetch: ((payload: YieldRankingsSummaryResponse) => void) | null = null;
     mockFetch([
       {
-        match: "/api/yield-rankings?projection=summary",
+        match: "/api/yield-rankings?projection=summary&sourceClock=1",
         respond: () => {
           fetchCount += 1;
           if (fetchCount === 1) return { body: summaryPayload("usdc-circle") };

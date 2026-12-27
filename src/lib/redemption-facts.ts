@@ -34,7 +34,7 @@ function isHttpSourceUrl(url: string): boolean {
 
 /**
  * Citations point readers at a human-readable page. Machine JSON endpoints
- * (an `/api/` path segment, an `api.` host or a `.json` file) are never
+ * (typically an `/api/` path, an `api.` host or a `.json` file) are never
  * rendered as a public source: a fact whose only citation is one of those is
  * withheld rather than published with an unreadable link.
  */
@@ -45,6 +45,9 @@ function isCitationPageUrl(url: string): boolean {
     if (/\.json$/i.test(parsed.pathname)) return false;
     // Bridge serves raw JSON on this host. Its reserves dashboard is a separate source.
     if (parsed.hostname.startsWith("api.") || parsed.hostname === "transparency.bridge.xyz") return false;
+    // These issuer documents and HTML developer guides share an API prefix.
+    if (parsed.hostname === "www.forteaud.com" && parsed.pathname.startsWith("/api/documents/view/")) return true;
+    if (parsed.hostname === "docs.idrx.co" && parsed.pathname.startsWith("/api/transaction-api/")) return true;
     return !parsed.pathname.toLowerCase().split("/").includes("api");
   } catch {
     return false;
@@ -120,6 +123,13 @@ function resolvePhysicalMinimumTokens(
   return { tokens, reviewedAt: config.reviewedAt };
 }
 
+function latestSupportingReview(config: RedemptionBackstopConfig, configSources: FactSource[], routeSources: FactSource[]) {
+  return [
+    configSources.length ? config.reviewedAt : undefined,
+    routeSources.length ? config.v9RouteReviewTerms?.reviewedAt : undefined,
+  ].filter((date): date is string => Boolean(date)).sort().at(-1);
+}
+
 function resolveRedemptionEligibility(config: RedemptionBackstopConfig, today: string): EligibilityFact | null {
   if (config.routeStatus === "suspended") {
     const suspension = config.routeSuspension;
@@ -129,7 +139,9 @@ function resolveRedemptionEligibility(config: RedemptionBackstopConfig, today: s
       .map((source) => ({ label: sourceLabelFromUrl(source.url), href: source.url }));
     return sources.length ? { holder: null, value: "Route suspended", reviewedAt: suspension.reviewedAt, sources } : null;
   }
-  const accessSources = mergeRowSources(docsSupporting(config.docs, "access"));
+  const configSources = docsSupporting(config.docs, "access");
+  const routeSources = docsSupporting(config.v9RouteReviewTerms?.docs, "access");
+  const accessSources = mergeRowSources(configSources, routeSources);
   if (accessSources.length === 0) return null;
   const physicalRoute = config.physicalToUsd;
   if (physicalRoute) {
@@ -145,11 +157,12 @@ function resolveRedemptionEligibility(config: RedemptionBackstopConfig, today: s
     };
   }
   const eligibility = config.holderEligibility ?? resolveDefaultHolderEligibility(config);
-  if (eligibility === "unknown" || !config.reviewedAt) return null;
+  const reviewedAt = latestSupportingReview(config, configSources, routeSources);
+  if (eligibility === "unknown" || !reviewedAt) return null;
   return {
     holder: eligibility,
     value: REDEMPTION_HOLDER_ELIGIBILITY_LABELS[eligibility],
-    reviewedAt: config.reviewedAt,
+    reviewedAt,
     sources: accessSources,
   };
 }
@@ -223,10 +236,7 @@ function resolveRedemptionFeeBasis(
   }
   // Only a fee-scoped review can date this claim. An effective date or a
   // contract read in the prose can rule out an older review, never supply one.
-  const reviewedAt = [
-    configSources.length ? config.reviewedAt : undefined,
-    routeSources.length ? config.v9RouteReviewTerms?.reviewedAt : undefined,
-  ].filter((date): date is string => Boolean(date)).sort().at(-1);
+  const reviewedAt = latestSupportingReview(config, configSources, routeSources);
   const citedDates = feeDescription.match(/\b(?:\d{4}-\d{2}-\d{2}|[A-Za-z]{3,9} \d{1,2},? \d{4}|\d{1,2} [A-Za-z]{3,9} \d{4})\b/g) ?? [];
   const dated = reviewedAt && citedDates.every((date) => Date.parse(`${date} UTC`) <= Date.parse(reviewedAt));
   return { value: feeDescription, reviewedAt: dated ? reviewedAt : null, sources };
@@ -376,7 +386,7 @@ export function buildRedemptionAnswer(coin: StablecoinMeta): string | null {
       ? `Under the route Pharos reviewed, ${qualification.route}.`
       : `${coin.symbol} redeems ${output}. ${access
           ? `Pharos lists direct access as “${access}”.`
-          : "This review does not establish who qualifies."}`,
+          : "Pharos has not linked a public source for who qualifies."}`,
     minimum ? `The redemption minimum is ${minimumArticle}${formatRedemptionFact(minimum)}.` : null,
     qualification?.settlement ?? settlement,
     fee ? `Fee basis — ${fee.replace(/\.$/, "")}.` : null,

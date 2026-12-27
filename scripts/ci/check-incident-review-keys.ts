@@ -15,6 +15,7 @@ import {
 import {
   V9AuthoredControlReviewScopeSchema,
   V9IncidentReviewRetirementSchema,
+  V9ReviewedIncidentSchema,
   V9IssuerSurfaceIncidentReviewScopeSchema,
   V9NegativeIncidentReviewScopeSchema,
   V9ProviderIncidentDisclosureSchema,
@@ -22,6 +23,7 @@ import {
   v9ProviderExposureIntersectsWindow,
 } from "@shared/types/safety-score-v9-incidents";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
+import { compileBridgeControlKeys } from "../../worker/scripts/lib/bridge-control-keys.mjs";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -315,9 +317,24 @@ export function checkIncidentReviewKeys(root: string): IncidentReviewKeyReport {
     findings.push({ code, reviewId, detail });
   };
 
-  const envelope = readJson(root, INCIDENT_REVIEWS_PATH) as { negativeReviews?: unknown };
+  const envelope = readJson(root, INCIDENT_REVIEWS_PATH) as { negativeReviews?: unknown; incidents?: unknown };
   if (!Array.isArray(envelope.negativeReviews)) {
     throw new Error(`${INCIDENT_REVIEWS_PATH} has no negativeReviews array`);
+  }
+  const incidents = z.array(V9ReviewedIncidentSchema).parse(envelope.incidents);
+  const clock = Math.floor(Date.now() / 1_000);
+  for (const [assetId, rows] of Map.groupBy(incidents.filter(row => row.scope.kind === "control"), row => row.assetId)) {
+    const path = `${RISK_REVIEW_DIR}/${assetId}.json`;
+    const meta = existsSync(resolve(root, path)) ? readJson(root, path) as { id: string } : null;
+    const keys = meta?.id === assetId ? compileBridgeControlKeys(meta, rows, clock) : new Set<string>();
+    for (const { incidentId, scope } of rows) {
+      if (scope.kind !== "control" || keys.has(scope.controlKey)) continue;
+      // Pending Operator replay of the Orbit Bridge rebind. Never exempt a second change to either key.
+      if (assetId === "cusd-celo" && incidentId === "cusd-celo-orbit-bridge-2023-12-31"
+        && scope.controlKey === "bridge-meta:cusd-celo:b080f6ebfc8a5d0bfbfd"
+        && keys.has("bridge-meta:cusd-celo:b67171035dcf654b5821")) continue;
+      emit("orphan-key", incidentId, `incident control ${scope.controlKey} is not compiled for ${assetId}`);
+    }
   }
   const reviews: ReviewIdentityRow[] = [];
   for (const [index, raw] of envelope.negativeReviews.entries()) {

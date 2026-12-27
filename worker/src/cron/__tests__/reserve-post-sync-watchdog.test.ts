@@ -38,6 +38,7 @@ vi.mock("../../lib/db-cache", () => ({
   }),
 }));
 
+import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import {
   evaluateReserveAdapterAlerts,
   runReservePostSyncWatchdog,
@@ -46,7 +47,7 @@ import {
   type ReserveAdapterAlertEvaluation,
 } from "../reserve-post-sync-watchdog";
 import { SNAPSHOT_KEYS } from "../telegram/sources/telegram-alert-snapshots";
-import { CONFIGURED_COINS, SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
+import { CONFIGURED_COINS, REDEMPTION_INFO_ADAPTERS, SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
 import { setCache } from "../../lib/db-cache";
 
 const COIN = "iusd-infinifi";
@@ -308,6 +309,16 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
     mocks.acknowledged.mockResolvedValue(new Set<string>());
     mocks.scoringEvidence.mockResolvedValue(scoringEvidence());
     mocks.redemption.mockImplementation(async () => publication("resolved"));
+  });
+
+  it("rosters every adapter that can quietly lose redemption", () => {
+    const eligible = CONFIGURED_COINS.filter(({ id }) => getRedemptionBackstopConfig(id)?.capacityModel.kind === "reserve-sync-metadata");
+    // The rest fail, degrade or publish an unknown route instead. Classify any new adapter here or in the roster.
+    expect([...new Set(eligible.map(c => c.liveReservesConfig.adapter))].filter(a => !REDEMPTION_INFO_ADAPTERS.has(a)).sort()).toEqual([
+      "3jane-usd3", "collateral-positions-api", "escrow-balance", "falcon", "frax-balance-sheet", "gho", "jupusd",
+      "liquity-native-active-pool", "liquity-v1", "liquity-v2-branches", "m0-wrapper-underlying", "maple-syrup-pool", "mento",
+      "moc-doc", "parallelizer-balances", "resupply-pairs", "superstate-liquidity", "theo-thusd-redemption", "usdai-hub", "usdd-data-platform",
+    ]);
   });
 
   it("ignores malformed metadata outside the ranked history window", async () => {

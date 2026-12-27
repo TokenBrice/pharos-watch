@@ -22,6 +22,9 @@ const SUMMARY_PROVENANCE_FIELDS = Object.keys(
   YieldRankingSummaryProvenanceSchema.shape,
 ) as readonly (keyof YieldRankingSummaryProvenance)[];
 
+// Older Pages clients reject unknown keys, even when the fetch clock is null.
+const LEGACY_PROVENANCE_FIELDS = SUMMARY_PROVENANCE_FIELDS.filter(field => field !== "sourceFetchedAt");
+
 const SUMMARY_SOURCE_RISK_FIELDS = Object.keys(
   YieldRankingSummarySourceRiskSchema.shape,
 ) as readonly (keyof YieldRankingSummarySourceRisk)[];
@@ -34,10 +37,13 @@ const SUMMARY_RANKING_FIELDS = Object.keys(
   YieldRankingSummarySchema.shape,
 ) as readonly (keyof YieldRankingSummary)[];
 
-function projectProvenance(provenance: YieldRanking["provenance"]): YieldRankingSummaryProvenance | null | undefined {
+function projectProvenance(
+  provenance: YieldRanking["provenance"],
+  fields: typeof SUMMARY_PROVENANCE_FIELDS,
+): YieldRankingSummaryProvenance | null | undefined {
   if (provenance == null) return provenance;
   const projected: Record<string, unknown> = {};
-  for (const field of SUMMARY_PROVENANCE_FIELDS) {
+  for (const field of fields) {
     projected[field] = (provenance as Record<string, unknown>)[field];
   }
   return projected as YieldRankingSummaryProvenance;
@@ -60,7 +66,7 @@ function projectAltSource(altSource: YieldRanking["altSources"][number]): YieldR
   return projected as YieldRankingSummaryAltSource;
 }
 
-function projectRanking(row: YieldRanking): YieldRankingSummary {
+function projectRanking(row: YieldRanking, provenanceFields: typeof SUMMARY_PROVENANCE_FIELDS): YieldRankingSummary {
   // Summary fields that are NOT a straight copy of the same-named detail field.
   // Everything else is copied verbatim off the schema's own key list.
   const derived: Partial<Record<keyof YieldRankingSummary, unknown>> = {
@@ -72,7 +78,7 @@ function projectRanking(row: YieldRanking): YieldRankingSummary {
     rankDelta: row.rankChangeAttribution?.rankDelta,
     rankChangeDriver: row.rankChangeAttribution?.primaryDriver,
     rankPysDelta: row.rankChangeAttribution?.pysDelta,
-    provenance: projectProvenance(row.provenance),
+    provenance: projectProvenance(row.provenance, provenanceFields),
     sourceRisk: projectSourceRisk(row.sourceRisk),
   };
 
@@ -84,10 +90,14 @@ function projectRanking(row: YieldRanking): YieldRankingSummary {
   return projected as YieldRankingSummary;
 }
 
-export function projectYieldRankingsSummary(payload: YieldRankingsResponse): YieldRankingsSummaryResponse {
+export function projectYieldRankingsSummary(
+  payload: YieldRankingsResponse,
+  includeSourceClock = true,
+): YieldRankingsSummaryResponse {
+  const fields = includeSourceClock ? SUMMARY_PROVENANCE_FIELDS : LEGACY_PROVENANCE_FIELDS;
   return {
     projection: YIELD_RANKINGS_SUMMARY_PROJECTION,
-    rankings: payload.rankings.map(projectRanking),
+    rankings: payload.rankings.map(row => projectRanking(row, fields)),
     riskFreeRate: payload.riskFreeRate,
     benchmarks: payload.benchmarks,
     scalingFactor: payload.scalingFactor,

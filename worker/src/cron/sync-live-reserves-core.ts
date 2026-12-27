@@ -5,7 +5,7 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
-import { RedemptionReadUnavailableError, type AdapterResult, type ReserveAdapterDefinition } from "./reserve-adapters/types";
+import { RedemptionHoldBlockedError, RedemptionHoldLimitedError, RedemptionReadUnavailableError, type AdapterResult, type ReserveAdapterDefinition } from "./reserve-adapters/types";
 import { shouldAttemptFetch } from "../lib/circuit-breaker";
 import { hasDegradingWarnings, hasFatalWarnings, validateAdapterOutput } from "./reserve-adapters/validate";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -565,6 +565,7 @@ export async function syncReserveCoin(args: {
         ...(result.metadata?.freshnessMode !== undefined
           ? { freshnessMode: result.metadata.freshnessMode }
           : {}),
+        ...(result.redemptionHoldLimits ? { redemptionHoldLimits: result.redemptionHoldLimits } : {}),
         ...(result.redemptionHoldBlocked ? { redemptionHoldBlocked: true } : {}),
         warningEffects: countWarningEffects(warnings),
         durationMs,
@@ -610,12 +611,21 @@ export async function syncReserveCoin(args: {
           };
           const attemptWarnings = [...warnings, withheldWarning];
           logWorkerEventArgs("handler", "warn", `[sync-live-reserves] ${coin.id}: ${withheldWarning.message}`);
+          // A degraded attempt can still serve an already held packet. An observed
+          // veto or tighter limit must close it even when the old composition stays authoritative.
+          let holdBlocked = result.redemptionHoldBlocked === true;
+          if (!holdBlocked && result.redemptionHoldLimits && retained.metadata.redemption) {
+            const { exceedsRedemptionLimits } = await import("../lib/redemption-backstop/reserve-reading");
+            holdBlocked = exceedsRedemptionLimits(retained.metadata.redemption, result.redemptionHoldLimits);
+          }
+          const attemptStatus = holdBlocked ? "error" : "degraded";
           const { finalized } = await recordFailure(
-            "degraded",
+            attemptStatus,
             primaryFallbackWarning.message,
             FALLBACK_WITHHELD_WARNING_CODE,
             attemptWarnings,
             {
+              ...(holdBlocked ? { redemptionHoldBlocked: true } : {}),
               withheldFallback: {
                 admissionReasons: fallbackAdmission.reasons,
                 retainedSnapshotAttemptId: retained.attemptId ?? null,
@@ -630,8 +640,8 @@ export async function syncReserveCoin(args: {
           }
           return timedResult({
             breakerKey,
-            status: "synced",
-            attemptStatus: "degraded",
+            status: holdBlocked ? "failed" : "synced",
+            attemptStatus,
             breakerOutcome: true,
             warningMessages: attemptWarnings.map((warning) => `${coin.id}:${warning.code}`),
             hasWarnings: true,
@@ -656,7 +666,7 @@ export async function syncReserveCoin(args: {
           logWorkerEventArgs("handler", "warn", `[sync-live-reserves] Previous redemption unavailable for ${coin.id}`, error);
           return null;
         }
-      });
+      }, result.redemptionHoldLimits);
       if (packet) {
         compositionRecord.metadata.redemption = packet;
         if (packet.heldReading) successState.metadata.heldRedemption = packet.heldReading;
@@ -748,14 +758,36 @@ export async function syncReserveCoin(args: {
       extras.durationMs = elapsed;
     }
     // Never revive an older success across an intervening adverse attempt.
-    if (failureStage === "adapter-exception" && adapter?.redemptionTelemetry?.capacity !== "none" &&
+    const measured = isReserveAdapterAttemptChainError(error) ? error.cause : error;
+    if (measured instanceof RedemptionHoldBlockedError) {
+      extras.redemptionHoldBlocked = true;
+    } else if (failureStage === "adapter-exception" && adapter?.redemptionTelemetry?.capacity !== "none" &&
         prevSuccessAttemptId && previousState &&
         (previousState.lastAttemptId === prevSuccessAttemptId || previousState.metadata.redemptionReadFailed === true)) {
       const unavailable = (message: string) => ["network", "upstream-http"].includes(classifyFailure(failureStage, message));
-      if (error instanceof RedemptionReadUnavailableError || (isReserveAdapterAttemptChainError(error)
+      const readUnavailableLimited = measured instanceof RedemptionHoldLimitedError
+        && measured.cause instanceof RedemptionReadUnavailableError;
+      if (error instanceof RedemptionReadUnavailableError || readUnavailableLimited || (isReserveAdapterAttemptChainError(error)
         ? error.cause instanceof RedemptionReadUnavailableError ||
           (error.attemptSummaries.length > 0 && error.attemptSummaries.every(({ message }) => unavailable(message)))
         : unavailable(toErrorMessage(error)))) extras.redemptionReadFailed = true;
+      if (extras.redemptionReadFailed && measured instanceof RedemptionHoldLimitedError) {
+        // The book failed, but its sibling probe may have disproved the packet a hold would keep serving.
+        // A packet that cannot be read back cannot be cleared either.
+        let disproved = true;
+        try {
+          const { exceedsRedemptionLimits } = await import("../lib/redemption-backstop/reserve-reading");
+          const row = await timeStage(null, () => getReserveCompositionRow(db, coin.id));
+          const packet = row && parseReserveCompositionRow(row, previousState).record?.metadata.redemption;
+          disproved = !!packet && exceedsRedemptionLimits(packet, measured.limits);
+        } catch (readError) {
+          logWorkerEventArgs("handler", "warn", `[sync-live-reserves] Previous redemption unavailable for ${coin.id}`, readError);
+        }
+        if (disproved) {
+          delete extras.redemptionReadFailed;
+          extras.redemptionHoldBlocked = true;
+        }
+      }
     }
     await recordFailure(
       "error",

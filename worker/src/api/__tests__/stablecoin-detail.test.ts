@@ -10,7 +10,6 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { buildFreshnessMeta } from "../../lib/api-freshness";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { claimDetailCacheGeneration, publishDetailCacheGeneration } from "../../lib/detail-cache-generation";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { createStaleCacheHitHeaders } from "../stablecoin-detail/shared";
 
@@ -698,7 +697,7 @@ describe("handleStablecoinDetail", () => {
       .toEqual({ count: 0 });
   });
 
-  it.each([[600, false], [600, true], [18_000, false], [18_000, true]] as const)(
+  it.each([[600, false], [600, true], [18_000, false], [18_000, true], [90_000, true], [90_000, false]] as const)(
     "keeps the failed-refresh cooldown for a %ss cache with supply fallback=%s",
     async (age, supplyFallback) => {
       const now = nowSec();
@@ -718,10 +717,14 @@ describe("handleStablecoinDetail", () => {
           const { ctx, waits } = makeCtx();
           const response = await usdtDetail(db, ctx);
           await Promise.all(waits);
-          expect(response.status).toBe(200);
           expectNoStore(response);
           expect(fetchSpy).toHaveBeenCalledTimes(offset === 60 ? 2 : 1);
-          const usedSupply = supplyFallback && age === 18_000 && refresh;
+          if (age === 90_000 && !supplyFallback) {
+            expect(response.status).toBe(refresh ? 502 : 503);
+            continue;
+          }
+          expect(response.status).toBe(200);
+          const usedSupply = supplyFallback && (age === 90_000 || (age === 18_000 && refresh));
           expect(response.headers.get("X-Data-Updated-At")).toBe(String(now - (usedSupply ? 86_400 : age)));
         }
         expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = 'detail:usdt-tether'").get())
@@ -784,17 +787,36 @@ describe("handleStablecoinDetail", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps newer published tokens visible when an older generation writes last", async () => {
-    const { db } = fixtures.open();
-    const oldClaim = await claimDetailCacheGeneration(db, "usdt-tether");
-    const newClaim = await claimDetailCacheGeneration(db, "usdt-tether");
-    const oldBody = makeDLDetailBody({ tokens: [{ date: 1, totalCirculatingUSD: { peggedUSD: 80 } }] });
-    const newBody = makeDLDetailBody({ tokens: [{ date: 2, totalCirculatingUSD: { peggedUSD: 120 } }] });
-    await publishDetailCacheGeneration(db, "detail:usdt-tether", newBody, newClaim);
-    await publishDetailCacheGeneration(db, "detail:usdt-tether", oldBody, oldClaim);
-    const response = await usdtDetail(db);
-    expect(await readJsonResponse(response, 200)).toMatchObject(JSON.parse(newBody));
-    expect(fetchSpy).not.toHaveBeenCalled();
+  it("respects busy leases at 24h and fences a slow refresh after takeover", async () => {
+    const now = nowSec();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    try {
+      const { db } = seedUsdtDetail(now - 86_400);
+      const { fetchEntered, resolveFetch } = pendingDetailFetch();
+      const first = makeCtx(), second = makeCtx();
+      const slow = usdtDetail(db, first.ctx);
+      await fetchEntered;
+      const joined = usdtDetail(db);
+      await new Promise((resolve) => setTimeout(resolve));
+      resetStablecoinDetailStateForTests();
+      const busy = await usdtDetail(db);
+      expect(busy.status).toBe(503);
+      expectNoStore(busy);
+      expect(fetchSpy).toHaveBeenCalledOnce();
+      clock.mockReturnValue((now + 60) * 1000);
+      const fresh = detailBodyAt(now + 60, 120);
+      queueFetch(new Response(fresh));
+      await usdtDetail(db, second.ctx);
+      await Promise.all(second.waits);
+      resolveFetch(new Response(detailBodyAt(now, 80)));
+      await slow;
+      expect((await joined).status).toBe(200);
+      await Promise.all(first.waits);
+      expect(await readJsonResponse(await usdtDetail(db), 200)).toMatchObject(JSON.parse(fresh));
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("does not claim a detail cache generation before a fresh body is ready", async () => {

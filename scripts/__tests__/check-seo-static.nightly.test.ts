@@ -302,7 +302,7 @@ describe("check-seo-static", () => {
     { name: "fails missing og:type on indexable pages", overrides: { "/": { ogType: null } }, errors: ["/: missing og:type"] },
     { name: "fails missing og:site_name on indexable pages", overrides: { "/": { ogSiteName: null } }, errors: ["/: missing og:site_name"] },
     { name: "fails missing or empty og:image", overrides: { "/": { ogImage: "" }, "/stability-index/": { ogImage: null } }, errors: ["/: missing or empty og:image", "/stability-index/: missing or empty og:image"] },
-    { name: "fails an og:image tag past byte 32,768", overrides: { "/": { extraHead: `<style>${"a".repeat(32_768)}</style>` } }, errors: ["/: first og:image tag starts at byte "] },
+    { name: "fails an og:image tag past byte 32,768", overrides: { "/": { extraHead: `<meta property="og:image" content=""><style>${"a".repeat(32_768)}</style>` } }, errors: ["/: first og:image tag starts at byte "] },
     { name: "warns on decoded HTML over 1 MB", overrides: { "/": { extraMain: "x".repeat(1_000_000) } }, warnings: ["1 HTML pages exceed 1000000 decoded bytes"] },
     { name: "allows noindex pages to omit canonical", extraPages: { "/404/": { h1: "Not Found", robots: ["noindex, follow"], canonical: null } }, absentErrors: ["/404/: missing canonical"] },
     { name: "fails when static X-Robots header rules drift", headers: "/llms.txt\n  X-Robots-Tag: noindex, nofollow\n", errors: ["static headers missing raw .txt payloads rule for /*.txt", "static headers LLM-facing index rule /llms.txt must reset X-Robots-Tag"] },
@@ -359,6 +359,9 @@ describe("check-seo-static", () => {
       return collectFixtureSeoResult(root).errors.filter((e: string) => e.includes("History preview") || e.includes("NAV profile"));
     };
     expect(await collect("/stablecoin/usdt-tether/", historyPreview())).toEqual([]);
+    const decoy = historyPreview({ rows: 0, withCaption: false }).replace("<tbody>", `<template><caption>${streamedCaption}</caption></template><tbody><!--<tr/>--><template><tr/></template>`);
+    expect(await collect("/stablecoin/usdt-tether/", decoy + streamedCaption)).toHaveLength(2);
+    expect(await collect("/stablecoin/usdt-tether/", historyPreview().replace("<table>", "</div><table>"))).toContainEqual(expect.stringContaining("not parseable"));
     expect(await collect("/stablecoin/usdt-tether/", "")).toContainEqual(expect.stringContaining("missing its History shell"));
     expect(await collect("/stablecoin/usdt-tether/", historyPreview({ anchors: 2 }))).toEqual(expect.arrayContaining([expect.stringContaining("History preview must own exactly one #depeg-history (found 2)"), expect.stringContaining("History preview must render exactly once (found 2)")]));
     expect(await collect("/stablecoin/usdt-tether/", historyPreview({ rows: 7 }))).toEqual([expect.stringContaining("History preview renders 7 incident rows (maximum 6)")]);

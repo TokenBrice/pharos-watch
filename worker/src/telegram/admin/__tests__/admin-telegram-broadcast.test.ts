@@ -5,7 +5,7 @@ import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { TELEGRAM_ALERT_TYPES } from "@shared/types/status";
-import { shouldAttemptFetch } from "../../../lib/circuit-breaker";
+import { getCircuitRecord, shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import { fanOutPlanningTelegramJobs } from "../../../cron/telegram/jobs/run-jobs";
 
 vi.mock("../../../lib/circuit-breaker", async (importOriginal) => ({
@@ -197,6 +197,7 @@ describe("handleAdminTelegramBroadcast canary gate", () => {
   it("sends the exact silent canary before enqueuing the remaining fleet", async () => {
     const { sqlite, db } = latestDb("10", "20", "30");
     const response = await broadcast(db, liveNotice, "token");
+    expect((await getCircuitRecord(db, "telegram-api")).lastSuccessAt).toBeTypeOf("number");
     expect(await readJsonResponse(response, 200)).toMatchObject({
       enqueued: 2,
       canary: { chatId: "private:***", chunksSent: 1 },

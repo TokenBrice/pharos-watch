@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { createPublicClient, ExecutionRevertedError, fallback, http } from "viem";
+import { createPublicClient, ExecutionRevertedError, fallback, http, InvalidParamsRpcError } from "viem";
 import type { Transport } from "viem";
 import { arbitrum, bsc, mainnet, polygon } from "viem/chains";
 import { z } from "zod";
@@ -161,22 +161,34 @@ const minedBlock = z.object({
   number: rpcQuantity, hash: z.string().regex(/^0x[0-9a-f]{64}$/i).toLowerCase(), timestamp: rpcQuantity,
 });
 
+type ScenarioPin = z.infer<typeof minedBlock>;
+
+async function readScenarioPin(
+  request: ReturnType<Transport>["request"], chainId: number, pin?: ScenarioPin, override?: bigint,
+) {
+  if (rpcQuantity.parse(await request({ method: "eth_chainId" })) !== BigInt(chainId)) {
+    throw new Error("Scenario RPC chain mismatch");
+  }
+  const height = pin?.number ?? override;
+  const block = minedBlock.parse(await request({
+    method: "eth_getBlockByNumber", params: [height === undefined ? "latest" : `0x${height.toString(16)}`, false],
+  }));
+  if ((height !== undefined && block.number !== height) || (pin && block.hash !== pin.hash)
+    || !Number.isFinite(new Date(Number(block.timestamp) * 1000).getTime())) {
+    throw new Error("Scenario RPC block mismatch");
+  }
+  return block;
+}
+
 /** Establish one pin using the first usable provider. Every fallback must
  * independently attest to that chain and that exact block before any reads. */
 export async function pinScenarioChain(chainId: number, urls: string[], override?: bigint) {
   const { chain } = supportedChain(chainId);
-  let pin: z.infer<typeof minedBlock> | undefined;
+  let pin: ScenarioPin | undefined;
   const admitted: string[] = [];
   for (const url of urls) {
-    const client = createPublicClient({ chain, transport: scenarioHttp(url) });
     try {
-      if (rpcQuantity.parse(await client.request({ method: "eth_chainId" })) !== BigInt(chainId)) continue;
-      const height = pin?.number ?? override;
-      const block = minedBlock.parse(await client.request({
-        method: "eth_getBlockByNumber", params: [height === undefined ? "latest" : `0x${height.toString(16)}`, false],
-      }));
-      if ((height !== undefined && block.number !== height) || (pin && block.hash !== pin.hash)) continue;
-      if (!Number.isFinite(new Date(Number(block.timestamp) * 1000).getTime())) continue;
+      const block = await readScenarioPin(scenarioHttp(url)({ chain }).request, chainId, pin, override);
       pin ??= block;
       admitted.push(url);
     } catch {
@@ -187,13 +199,43 @@ export async function pinScenarioChain(chainId: number, urls: string[], override
   if (!pin) throw new Error(`No provider verified chain ${chainId} and the requested block`);
   return {
     block: pin, providers: admitted.map((url) => new URL(url).hostname),
-    client: createPublicClient({ chain, transport: providerTransport(chainId, admitted) }),
+    client: createPublicClient({ chain, transport: providerTransport(chainId, admitted, pin) }),
   };
 }
 
 /** Fall back per request, including archive reads and bounded historical log queries. */
-function providerTransport(chainId: number, urls: string[]): Transport {
-  const ordered = fallback(urls.map(scenarioHttp), {
+function providerTransport(chainId: number, urls: string[], pin: ScenarioPin): Transport {
+  const height = `0x${pin.number.toString(16)}`;
+  const providers = urls.map((url, index): Transport => (config) => {
+    const transport = scenarioHttp(url)(config);
+    const verify = () => readScenarioPin(transport.request, chainId, pin);
+    return {
+      ...transport,
+      async request(args, options) {
+        // Attest on this endpoint, never through fallback, before each failover.
+        if (index > 0) await verify();
+        const blockIndex = args.method === "eth_getStorageAt" ? 2
+          : args.method === "eth_call" || args.method === "eth_getCode" ? 1 : -1;
+        if (blockIndex >= 0 && Array.isArray(args.params) && args.params[blockIndex] === height) {
+          const params = [...args.params];
+          params[blockIndex] = { blockHash: pin.hash, requireCanonical: true };
+          try {
+            return await transport.request({ ...args, params } as typeof args, options);
+          } catch (error) {
+            // Only an unsupported EIP-1898 selector permits a height retry.
+            if (!(error instanceof InvalidParamsRpcError) || ExecutionRevertedError.nodeMessage.test(error.message)) throw error;
+            await verify();
+          }
+          const result = await transport.request(args, options);
+          await verify();
+          // The awaited local loses viem's caller-selected return type.
+          return result as never;
+        }
+        return transport.request(args, options);
+      },
+    };
+  });
+  const ordered = fallback(providers, {
     rank: false, retryCount: 0,
   });
   return (config) => {

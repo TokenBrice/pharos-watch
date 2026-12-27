@@ -265,7 +265,12 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     fireEvent.change(usdcInput, { target: { value: "1250" } });
     expect(portfolioState.setAmount).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(260); });
-    expect(portfolioState.setAmount).toHaveBeenCalledWith(USDC, 1250);
+    expect(portfolioState.setAmount).toHaveBeenCalledWith(USDC, 1250, 750);
+    fireEvent.change(usdcInput, { target: { value: "900" } });
+    portfolioState.holdings = [h(USDC, 800)];
+    rerender(<PortfolioClient />);
+    fireEvent.blur(usdcInput);
+    expect(portfolioState.setAmount).toHaveBeenLastCalledWith(USDC, 900, 750);
 
     // Invalid numeric text is rejected on both the debounce and blur paths.
     portfolioState.setAmount.mockClear();
@@ -275,7 +280,7 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     fireEvent.blur(usdcInput);
     act(() => { vi.advanceTimersByTime(260); });
     expect(portfolioState.setAmount).not.toHaveBeenCalled();
-    expect((usdcInput as HTMLInputElement).value).toBe("750.00");
+    expect((usdcInput as HTMLInputElement).value).toBe("800.00");
   });
 
   it("renders grouped dependencyExposure[], concentration strips, and outbound Compare / Dependency / Telegram links", () => {

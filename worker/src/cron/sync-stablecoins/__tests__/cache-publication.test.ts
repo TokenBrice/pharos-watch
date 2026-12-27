@@ -646,6 +646,17 @@ describe("validateAndWriteStablecoinsCache", () => {
       expect(await getCache(db, "stablecoins")).toEqual(prior);
     }
 
+    const at = syncStartSec - 900;
+    const fresh = healthy.map(({ id }) => marketAsset(syncStartSec, 1, id, "peggedUSD", {
+      supplySource: "coingecko-fallback", supplyObservedAt: syncStartSec,
+    }));
+    vi.spyOn(Date, "now").mockReturnValue((syncStartSec + 1) * 1000);
+    for (const field of ["priceObservedAt", "supplyObservedAt"] as const) {
+      const blocked = vi.fn(degradedResult);
+      await publishCohort({ db, validationContext: "fallback", assets: [{ ...fresh[0], [field]: at }, ...fresh.slice(1)] }, blocked);
+      expect(blocked).toHaveBeenCalledWith(1, 49);
+      expect(await getCache(db, "stablecoins")).toEqual(prior);
+    }
     const floorDb = fixtures.open().db;
     const frozenId = [...FROZEN_IDS][0];
     const nonObserved = [

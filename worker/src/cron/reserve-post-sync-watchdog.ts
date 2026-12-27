@@ -7,7 +7,7 @@ import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapte
 import { STATUS_RESERVE_ADAPTER_ALERT_THRESHOLDS } from "@shared/lib/status-thresholds";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { isRecord } from "@shared/lib/type-guards";
-import type { LiveReserveAdapterKey, LiveReserveAdapterValidationPolicy } from "@shared/types/live-reserve-core";
+import type { LiveReserveAdapterValidationPolicy } from "@shared/types/live-reserve-core";
 import { buildAlertReserveSourceEnvelope } from "../lib/alert-reserve-source-cache";
 import { rethrowIfAborted, throwIfAborted } from "../lib/abort";
 import { checkCollateralDrift, type CollateralDriftCheckResult } from "../lib/collateral-drift";
@@ -27,7 +27,7 @@ import {
 } from "../lib/live-reserves/store-shared";
 import { resolveAcknowledgedReserveFeedIds } from "../lib/reserve-feed-reviews";
 import { logWorkerEventArgs } from "../lib/structured-log";
-import { SYNC_ORDERED_CONFIGURED_COINS } from "./sync-live-reserves-shared";
+import { REDEMPTION_INFO_ADAPTERS, SYNC_ORDERED_CONFIGURED_COINS } from "./sync-live-reserves-shared";
 import { SNAPSHOT_KEYS, buildReserveDriftScoreMap } from "./telegram/sources/telegram-alert-snapshots";
 import { resolveScheduledSlotPolicy } from "../lib/scheduled-slot-policy";
 
@@ -43,12 +43,6 @@ const RedemptionBaselineSchema = z.object({
   updatedAt: z.int().positive(),
   resolved: z.array(z.string().min(1)),
 });
-// These adapters can publish composition when the separate redemption read
-// fails. evm-branch-balances also owns the evm-branch-redemptions probes.
-const REDEMPTION_INFO_ADAPTERS = new Set<LiveReserveAdapterKey>([
-  "dola-inverse", "reservoir", "infinifi", "erc4626-single-asset", "yamato", "river-protocol-info", "makina-strategy",
-  "re-metrics", "krwq-custodian", "usdxl-facilitators", "curated-validated", "evm-branch-balances",
-]);
 
 async function checkRedemptionTransitions(
   db: D1Database,

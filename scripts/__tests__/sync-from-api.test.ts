@@ -345,7 +345,10 @@ describe("AI summary claims", () => {
     ["The grade is held at a structural cap.", "retired-cap"],
     ["The rating reflects a wrapper limit.", "score-cap"],
     ["The track-record cap binds the grade.", "score-cap"],
-    ["The Smart Allocator sleeve, more than a third of the book, is opaque.", "reserve-share"],
+    ["Smart Allocator under one-third", "reserve-share"],
+    ["TRX at two-thirds", "reserve-share"],
+    ["TRX at just over a quarter", "reserve-share"],
+    ["USDC at a fifth", "reserve-share"],
     ["About 20% is held in TRX.", "reserve-share"],
     ["The basket is led by USDC.", "reserve-leader"],
   ])("flags a contradicted pillar, cap or reserve claim: %s", (text, kind) => {
@@ -353,6 +356,7 @@ describe("AI summary claims", () => {
   });
 
   it.each<[string, string, string?, number?]>([
+    ["invusd", "Three-quarters of measured reserve value sits in Inverse Finance's own staked governance token", "sINV collateral", 99],
     ["cusd-celo", "AUSD made up just over half"],
     ["ceur-celo", "AUSD at about half"],
     ["brlm-mento", "AUSD at just over half"],
@@ -380,6 +384,10 @@ describe("AI summary claims", () => {
       "Exit is the strongest pillar.", "The grade is held down by economic control.",
       "The card carries a track-record cap.", "The basket is led by Smart Allocator.", "TRX is 40% of it.",
       "In 2026 holders redeemed at par.",
+      "The Smart Allocator sleeve, more than a third of the book, is opaque.",
+      "50% borrow limit on USDC, with the CDP branch a remainder led by USDC.",
+      "Smart Allocator at least 51%, while TRX and USDC cover 20%.",
+      "USDC under 20%, TRX over 20%.", "USDC no more than 20%.",
     ]) expect(extractFindings(text, card)).toEqual([]);
     const audit = assessSummary({ text: "About 20% is held in TRX." }, { ...card, reserveShares: [{ label: "TRX", pct: 100 }] });
     expect(audit.findings).toEqual([]);

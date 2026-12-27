@@ -155,7 +155,7 @@ The shared Depeg/DEWS release changes new admission only and does not relabel st
 
 For directly tracked coins, DEWS compares the 24h event count with the 7d daily average. It maps `blacklist_events` to canonical IDs by `config_key` or `contract_address`. Legacy rows without provenance require a symbol unique to one tracked ID.
 
-Every count, including zero, requires a successful event read and a successful scan of every active deployment within two cycles (12h). The oldest `blacklist_sync_state.last_succeeded_at` sets scan age. Missing, invalid, future or expired clocks (`blacklist-scan-stale`) and failed reads (`blacklist-source-failed`) make the signal unavailable. DEWS redistributes its weight across the remaining signals.
+Every count, including zero, requires a successful event read and a successful scan of every previously succeeded active deployment within two cycles (12h); never-succeeded onboarding deployments (`last_succeeded_at IS NULL`) are excluded unless no deployment has succeeded yet. The oldest active `last_succeeded_at` sets scan age. Missing, invalid, future or expired clocks (`blacklist-scan-stale`) and failed reads (`blacklist-source-failed`) make the signal unavailable. DEWS redistributes its weight across the remaining signals.
 
 Both windows and the daily digest's 24h count and candidate selection include only public events (`suppression_reason IS NULL`), even at zero value. Suppressed EURC mirror-zero rows remain for provenance. Exclusions affect both the count and baseline, so scores can move either way.
 

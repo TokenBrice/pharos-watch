@@ -1,3 +1,4 @@
+import { readV9MaterializationState, V9_PUBLIC_MATERIALIZATION_CENSUS_SQL, V9_SITE_DIGESTS_SQL } from "./v9-slot-window";
 import { SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES } from "@shared/lib/safety-score-v9-publication-limits";
 import { createHash } from "node:crypto";
 import { Buffer as NodeBuffer } from "node:buffer";
@@ -46,6 +47,8 @@ export interface V9PublicMaterialization {
 export interface V9StagedPublicMaterialization {
   manifest: V9PublicRepresentationManifest;
   siteCount: number;
+  siteDigests: Record<string, string>;
+  replacement: boolean;
 }
 
 export class V9PublicMaterializationUnavailableError extends Error {
@@ -97,7 +100,8 @@ export async function stageV9PublicMaterialization(
   work?: V9PublicMaterializationWork,
 ): Promise<V9StagedPublicMaterialization> {
   let manifest: V9PublicRepresentationManifest | undefined;
-  let siteCount = 0;
+  const siteDigests: Record<string, string> = {};
+  let replacement = false;
   const groups = [
     { sql: `INSERT OR IGNORE INTO safety_score_public_manifests
       (generation_id, projection_version, payload_sha256, manifest, created_at, retired_at)`, columns: 6, rows: [] as (string | number)[][] },
@@ -150,17 +154,25 @@ export async function stageV9PublicMaterialization(
     throwIfAborted(signal);
     const m = artifact.manifest;
     const key = m.representationKey;
-    const identity = [m.safetyScoreIdentity.publicationGenerationId, m.version, m.payloadSha256];
+    const identity: (string | number)[] = [m.safetyScoreIdentity.publicationGenerationId, m.version, m.payloadSha256];
     if (key === undefined) {
-      // Discard interrupted staging for this exact representation. Foreign keys
-      // cascade to stale bodies and surplus ordinals, never to selected manifests.
-      await executeAtomicBatch(db, [
+      // A selected row may itself be damaged. Stage repairs under a private
+      // negative version so neither pass modifies anything visible to readers.
+      const results = await executeAtomicBatch(db, [
         db.prepare(`DELETE FROM safety_score_public_manifests WHERE generation_id = ?
-          AND projection_version = ? AND payload_sha256 = ? AND retired_at IS NOT NULL`).bind(...identity),
+          AND projection_version IN (?, -?) AND payload_sha256 = ? AND retired_at IS NOT NULL`)
+          .bind(identity[0], m.version, m.version, m.payloadSha256),
         db.prepare(`DELETE FROM safety_score_site_manifests WHERE generation_id = ?
-          AND projection_version = ? AND payload_sha256 = ? AND retired_at IS NOT NULL`).bind(...identity),
-      ], { signal });
+          AND projection_version IN (?, -?) AND payload_sha256 = ? AND retired_at IS NOT NULL`)
+          .bind(identity[0], m.version, m.version, m.payloadSha256),
+        db.prepare(`SELECT 1 FROM safety_score_public_manifests WHERE generation_id = ?
+            AND projection_version = ? AND payload_sha256 = ?
+          UNION ALL SELECT 1 FROM safety_score_site_manifests WHERE generation_id = ?
+            AND projection_version = ? AND payload_sha256 = ? LIMIT 1`).bind(...identity, ...identity),
+      ], { signal, returnResults: true });
+      replacement = results[2]!.results.length > 0;
     }
+    if (replacement) identity[1] = -m.version;
     const now = Math.floor(Date.now() / 1000);
     const manifestGroup = key === undefined ? groups[0]! : groups[2]!;
     const fragmentGroup = key === undefined ? groups[1]! : groups[3]!;
@@ -178,34 +190,12 @@ export async function stageV9PublicMaterialization(
       throw new Error("v9-public-materialization-source-changed");
     }
     if (key === undefined) manifest = m;
-    else siteCount++;
+    else siteDigests[key] = m.sha256;
   }
   await flush();
   if (!manifest) throw new Error("v9-public-materialization-missing");
-  return { manifest, siteCount };
+  return { manifest, siteCount: Object.keys(siteDigests).length, siteDigests, replacement };
 }
-
-// Both selection and recovery require an exact census. The primary keys
-// guarantee unique ordinals, so integer min/max and count prove continuity.
-export const V9_PUBLIC_MATERIALIZATION_CENSUS_SQL = `
-  (SELECT count(*) = json_array_length(pub.manifest, '$.fragments')
-      AND min(ordinal) = 0 AND max(ordinal) = count(*) - 1 AND min(typeof(ordinal) = 'integer')
-    FROM safety_score_public_fragments
-    WHERE generation_id = pub.generation_id AND projection_version = pub.projection_version
-      AND payload_sha256 = pub.payload_sha256)
-  AND NOT EXISTS (SELECT 1 FROM safety_score_site_manifests s
-    WHERE s.generation_id = pub.generation_id AND s.projection_version = pub.projection_version
-      AND s.payload_sha256 = pub.payload_sha256 AND (
-        json_extract(s.manifest, '$.representationKey') IS NOT s.representation_key
-        OR json_extract(s.manifest, '$.safetyScoreIdentity', '$.version', '$.payloadSha256', '$.candidateId',
-          '$.factSetDigest', '$.resultDigest', '$.publishedAtSec', '$.asOfSec', '$.encoding')
-          IS NOT json_extract(pub.manifest, '$.safetyScoreIdentity', '$.version', '$.payloadSha256', '$.candidateId',
-          '$.factSetDigest', '$.resultDigest', '$.publishedAtSec', '$.asOfSec', '$.encoding')
-        OR (SELECT count(*) = json_array_length(s.manifest, '$.fragments')
-              AND min(ordinal) = 0 AND max(ordinal) = count(*) - 1 AND min(typeof(ordinal) = 'integer')
-            FROM safety_score_site_fragments f
-            WHERE f.generation_id = s.generation_id AND f.projection_version = s.projection_version
-              AND f.payload_sha256 = s.payload_sha256 AND f.representation_key = s.representation_key) IS NOT 1))`;
 
 /**
  * Select only a fully staged generation, and only while it is still the
@@ -224,21 +214,56 @@ export function v9StagedPublicMaterializationStatements(
     schemaVersion: 1, publicationGenerationId: m.safetyScoreIdentity.publicationGenerationId,
     projectionVersion: m.version, payloadSha256: m.payloadSha256, publishedAtSec: m.publishedAtSec,
     siteRepresentationCount: staged.siteCount, materializedAtSec: now,
+    sha256: m.sha256, siteDigests: staged.siteDigests,
   });
-  const statements = [db.prepare(`INSERT INTO cache (key, value, updated_at) VALUES (?, CASE WHEN
+  const statements: D1PreparedStatement[] = [];
+  if (staged.replacement) {
+    // Copy entirely inside D1. The canonical pointer and census guard below
+    // roll these deletes and inserts back together on a race or incomplete repair.
+    const copy = [m.version, identity[0], -m.version, m.payloadSha256];
+    const staging = copy.slice(1);
+    statements.push(
+      db.prepare(`DELETE FROM safety_score_public_manifests
+        WHERE generation_id = ? AND projection_version = ? AND payload_sha256 = ?`).bind(...identity),
+      db.prepare(`INSERT INTO safety_score_public_manifests
+        (generation_id, projection_version, payload_sha256, manifest, created_at, retired_at)
+        SELECT generation_id, ?, payload_sha256, manifest, created_at, retired_at FROM safety_score_public_manifests
+        WHERE generation_id = ? AND projection_version = ? AND payload_sha256 = ?`).bind(...copy),
+      db.prepare(`INSERT INTO safety_score_public_fragments
+        (generation_id, projection_version, payload_sha256, ordinal, body)
+        SELECT generation_id, ?, payload_sha256, ordinal, body FROM safety_score_public_fragments
+        WHERE generation_id = ? AND projection_version = ? AND payload_sha256 = ?`).bind(...copy),
+      db.prepare(`DELETE FROM safety_score_public_manifests
+        WHERE generation_id = ? AND projection_version = ? AND payload_sha256 = ?`).bind(...staging),
+      db.prepare(`DELETE FROM safety_score_site_manifests
+        WHERE generation_id = ? AND projection_version = ? AND payload_sha256 = ?`).bind(...identity),
+      db.prepare(`INSERT INTO safety_score_site_manifests
+        (generation_id, projection_version, payload_sha256, representation_key, manifest, created_at, retired_at)
+        SELECT generation_id, ?, payload_sha256, representation_key, manifest, created_at, retired_at
+        FROM safety_score_site_manifests
+        WHERE generation_id = ? AND projection_version = ? AND payload_sha256 = ?`).bind(...copy),
+      db.prepare(`INSERT INTO safety_score_site_fragments
+        (generation_id, projection_version, payload_sha256, representation_key, ordinal, body)
+        SELECT generation_id, ?, payload_sha256, representation_key, ordinal, body FROM safety_score_site_fragments
+        WHERE generation_id = ? AND projection_version = ? AND payload_sha256 = ?`).bind(...copy),
+      db.prepare(`DELETE FROM safety_score_site_manifests
+        WHERE generation_id = ? AND projection_version = ? AND payload_sha256 = ?`).bind(...staging),
+    );
+  }
+  statements.push(db.prepare(`INSERT INTO cache (key, value, updated_at) VALUES (?, CASE WHEN
     EXISTS (SELECT 1 FROM cache WHERE key = ? AND updated_at = ?
       AND json_extract(value, '$.identity.publicationGenerationId') = ?
       AND json_extract(value, '$.payloadSha256') = ?)
     AND EXISTS (SELECT 1 FROM safety_score_public_manifests pub
       WHERE pub.generation_id = ? AND pub.projection_version = ? AND pub.payload_sha256 = ?
-        AND pub.manifest = ? AND ${V9_PUBLIC_MATERIALIZATION_CENSUS_SQL})
+        AND pub.manifest = ? AND ${V9_PUBLIC_MATERIALIZATION_CENSUS_SQL} AND ${V9_SITE_DIGESTS_SQL} = ?)
     AND (SELECT count(*) FROM safety_score_site_manifests
       WHERE generation_id = ? AND projection_version = ? AND payload_sha256 = ?) = ?
     THEN ? ELSE NULL END, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
     .bind(V9_PUBLIC_MATERIALIZATION_CACHE_KEY, SAFETY_SCORE_V9_CACHE_KEYS.publication, m.publishedAtSec,
       m.safetyScoreIdentity.publicationGenerationId, m.payloadSha256,
-      ...identity, stableJsonStringifyV1(m), ...identity, staged.siteCount, marker, now)];
+      ...identity, stableJsonStringifyV1(m), stableJsonStringifyV1(staged.siteDigests), ...identity, staged.siteCount, marker, now));
   for (const table of ["safety_score_public_manifests", "safety_score_site_manifests"] as const) {
     // SAFETY: Table identifiers come only from the fixed literal list above.
     // Match only rows whose value changes: rewriting the selected generation's live rows
@@ -253,6 +278,7 @@ export function v9StagedPublicMaterializationStatements(
     statements.push(db.prepare(`DELETE FROM ${table} WHERE retired_at < ? AND generation_id != ?`)
       .bind(now - V9_PUBLIC_READ_GRACE_SEC, m.safetyScoreIdentity.publicationGenerationId));
   }
+  statements.push(db.prepare("DELETE FROM cache WHERE key = ?").bind(SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationCorrupt));
   return statements;
 }
 
@@ -307,24 +333,31 @@ export async function materializeV9AcceptedPublication(
   } finally {
     if (timing) timing.materializeSelect = Date.now() - startedAtMs;
   }
-  // A committed selection wins over a late abort or an ambiguous batch response.
+  // A committed selection wins over a late abort or an ambiguous batch response,
+  // but only when the canonical publication and complete marker pass the exact slot predicate.
+  const stagedSiteDigestsJson = stableJsonStringifyV1(staged.siteDigests);
   const selected = await db.prepare(`SELECT 1 FROM cache m JOIN safety_score_public_manifests pub
     ON pub.generation_id = json_extract(m.value, '$.publicationGenerationId')
       AND pub.payload_sha256 = json_extract(m.value, '$.payloadSha256')
       AND pub.projection_version = json_extract(m.value, '$.projectionVersion')
-    WHERE m.key = ? AND pub.generation_id = ? AND pub.payload_sha256 = ? AND pub.projection_version = ?
+    WHERE m.key = ? AND json_valid(m.value)
+      AND json_extract(m.value, '$.publishedAtSec') = ?
+      AND json_extract(m.value, '$.siteRepresentationCount') = ?
+      AND json_extract(m.value, '$.sha256') = ?
+      AND json_extract(m.value, '$.siteDigests') = ?
+      AND pub.generation_id = ? AND pub.payload_sha256 = ? AND pub.projection_version = ?
       AND pub.manifest = ? AND pub.retired_at IS NULL
       AND (SELECT count(*) FROM safety_score_site_manifests s WHERE s.generation_id = pub.generation_id
         AND s.projection_version = pub.projection_version AND s.payload_sha256 = pub.payload_sha256
-        AND s.retired_at IS NULL) = ? AND ${V9_PUBLIC_MATERIALIZATION_CENSUS_SQL}`)
-    .bind(V9_PUBLIC_MATERIALIZATION_CACHE_KEY, generationId, source.payloadSha256, V9_PUBLIC_REPRESENTATION_VERSION,
-      stableJsonStringifyV1(staged.manifest), staged.siteCount).first();
-  if (selected) {
+        AND s.retired_at IS NULL) = ? AND ${V9_PUBLIC_MATERIALIZATION_CENSUS_SQL} AND ${V9_SITE_DIGESTS_SQL} = ?`)
+    .bind(V9_PUBLIC_MATERIALIZATION_CACHE_KEY, staged.manifest.publishedAtSec, staged.siteCount,
+      staged.manifest.sha256, stagedSiteDigestsJson, generationId, source.payloadSha256, V9_PUBLIC_REPRESENTATION_VERSION,
+      stableJsonStringifyV1(staged.manifest), staged.siteCount, stagedSiteDigestsJson).first();
+  const state = await readV9MaterializationState(db);
+  if (selected && state?.generation_id === generationId && state.payload_sha256 === source.payloadSha256 && state.pending === 0) {
     return { status: "materialized", publicationGenerationId: generationId, siteRepresentationCount: staged.siteCount };
   }
-  const canonical = await db.prepare(`SELECT json_extract(value, '$.identity.publicationGenerationId') AS generation_id
-    FROM cache WHERE key = ?`).bind(SAFETY_SCORE_V9_CACHE_KEYS.publication).first<{ generation_id: string | null }>();
-  if (canonical !== null && canonical.generation_id !== generationId) return { status: "superseded", publicationGenerationId: generationId };
+  if (state !== null && state.generation_id !== generationId) return { status: "superseded", publicationGenerationId: generationId };
   throwIfAborted(signal);
   throw selectionError ?? new Error("v9-public-materialization-selection-unconfirmed");
 }
@@ -522,6 +555,43 @@ function admitSelection(row: Selection) {
   return { metadata, identity, health };
 }
 
+async function recordV9PublicMaterializationCorrupt(
+  db: D1Database,
+  publicationGenerationId: string,
+  payloadSha256: string,
+  projectionVersion: number,
+  representationKey: string,
+): Promise<void> {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    await db.prepare(
+      `INSERT INTO cache (key, value, updated_at)
+       SELECT ?, ?, ?
+       WHERE EXISTS (SELECT 1 FROM cache p JOIN cache m ON m.key = ? AND json_valid(m.value)
+         WHERE p.key = ?
+           AND json_extract(p.value, '$.identity.publicationGenerationId') = ?
+           AND json_extract(p.value, '$.payloadSha256') = ?
+           AND json_extract(m.value, '$.publicationGenerationId') = ?
+           AND json_extract(m.value, '$.payloadSha256') = ?
+           AND json_extract(m.value, '$.projectionVersion') = ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    ).bind(
+      SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationCorrupt,
+      stableJsonStringifyV1({ publicationGenerationId, payloadSha256, projectionVersion, representationKey, detectedAtSec: now }),
+      now,
+      V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
+      SAFETY_SCORE_V9_CACHE_KEYS.publication,
+      publicationGenerationId,
+      payloadSha256,
+      publicationGenerationId,
+      payloadSha256,
+      projectionVersion,
+    ).run();
+  } catch {
+    // Best-effort repair signal; the reader still fails closed immediately.
+  }
+}
+
 export async function loadV9PublicMaterializedResponse(db: D1Database, representationKey?: string): Promise<{
   body: ReadableStream<Uint8Array>; updatedAt: number; publicationHealth: V9PublicationHealth;
   representationIdentity: { version: number; generationId: string; sha256: string };
@@ -611,14 +681,24 @@ export async function loadV9PublicMaterializedResponse(db: D1Database, represent
         const expected = manifest.fragments[fragments.length];
         if (!expected || fragment.ordinal !== fragments.length || typeof fragment.body !== "string") return unavailable("v9-public-fragments-order-invalid");
         const size = Buffer.byteLength(fragment.body, "utf8");
-        if (size !== expected.bytes || size > V9_PUBLIC_FRAGMENT_MAX_BYTES || sha256HexFromUtf8Chunks([fragment.body]) !== expected.sha256) return unavailable("v9-public-fragment-integrity-invalid");
+        if (size !== expected.bytes || size > V9_PUBLIC_FRAGMENT_MAX_BYTES || sha256HexFromUtf8Chunks([fragment.body]) !== expected.sha256) {
+          if (lagging === null) {
+            await recordV9PublicMaterializationCorrupt(db, servedGenerationId, manifest.payloadSha256, manifest.version, representationKey ?? "public");
+          }
+          return unavailable("v9-public-fragment-integrity-invalid");
+        }
         bytes += size;
         hash.update(fragment.body);
         fragments.push(fragment.body);
       }
       offset = end;
     }
-    if (bytes !== manifest.bytes || hash.digest("hex") !== manifest.sha256) return unavailable("v9-public-body-integrity-invalid");
+    if (bytes !== manifest.bytes || hash.digest("hex") !== manifest.sha256) {
+      if (lagging === null) {
+        await recordV9PublicMaterializationCorrupt(db, servedGenerationId, manifest.payloadSha256, manifest.version, representationKey ?? "public");
+      }
+      return unavailable("v9-public-body-integrity-invalid");
+    }
     const served = { publicationGenerationId: servedGenerationId, publishedAtSec: manifest.publishedAtSec };
     // Within one cadence the previous selected generation carries accepted health re-anchored to itself.
     const effectiveHealth = lagging !== null && withinLagBudget &&

@@ -361,6 +361,8 @@ describe("post-deploy first-execution monitor", () => {
     // Even for a DEX-only issue, every tracked job on the affected Worker must pass before closing.
     expect(state({ ...byJob(recent, error, healthy), [v9.job]: [] }).canCloseIssue).toBe(false);
     expect(state(byJob(recent, error, healthy, { ...v9, started_at: later })).canCloseIssue).toBe(true);
+    expect(state({ ...byJob(healthy, { ...v9, started_at: later }), [job]: [] }))
+      .toMatchObject({ status: "pending", canCloseIssue: true, pendingWarning: "First execution pending." });
     // Same-second runs follow D1's id order: a newer error outranks an older success.
     expect(state(byJob(recent, error, { ...healthy, id: 2, status: "error" }, { ...healthy, id: 1 }, { ...v9, started_at: later })))
       .toMatchObject({ status: "failed", canCloseIssue: false });

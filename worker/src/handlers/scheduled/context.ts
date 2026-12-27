@@ -366,11 +366,11 @@ export function createScheduledRuntimeContext(
                 }),
               };
             }
-            const lease = await runCronWithLease(db, job, async ({ signal: leaseSignal }) => {
+            const lease = await runCronWithLease(db, job, async ({ signal: leaseSignal, leaseOwner: acquiredOwner }) => {
               // This update also persists the required attempt's lease owner;
               // unlike optional progress detail, it must precede child work.
               await reportProgress({
-                stage: "lease-acquired", message: `Lease acquired for ${job}`, leaseOwner, metadata: slotMeta,
+                stage: "lease-acquired", message: `Lease acquired for ${job}`, leaseOwner: acquiredOwner, metadata: slotMeta,
               });
               assertSlotDeadline(deadline, leaseSignal);
               childWork = fn(leaseSignal, reportProgress);

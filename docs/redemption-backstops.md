@@ -8,7 +8,7 @@ Modeled redemption-route coverage for tracked stablecoins. This subsystem estima
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-redemption-backstop -->`v4.71`<!-- GENERATED-END: methodology-version-redemption-backstop -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-redemption-backstop -->`v4.72`<!-- GENERATED-END: methodology-version-redemption-backstop -->
 - **Public methodology anchor:** `/methodology/#redemption-backstop-methodology`
 - **Canonical source files:** `shared/lib/redemption-backstops.ts`, `shared/lib/redemption-backstop-configs/*`, `shared/lib/exit-route-scoring.ts`, `shared/lib/redemption-backstop-scoring.ts`, `shared/lib/methodology-versions/registry.ts`
 - **Structured changelog:** `shared/data/methodology-changelogs/redemption-backstop/`
@@ -266,7 +266,7 @@ Exit uses the original `evidenceObservedAt` for observation and age. This is the
 
 At persistence, nested source age must meet the tighter coin/adapter cap (default 48h). At each run, `verified-source-timestamp` requires that cap and a fetch within 48h. An admitted disclosure lasts through that run's 8h budget even if either cap lapses in between.
 
-Of 84 non-vault `reserve-sync-metadata` routes, 82 qualify. DLLR and yUSD are suspended. A failed probe, transport outage or unreadable Liquity debt may retain the last positive reading for less than 13h from observation. A pause, suspension, measured zero, changed payout or route, or tighter constraint stops reuse. Unbound legacy packets cannot seed a hold. `reserveInput.heldRedemption` records the original attempt, observation, route fingerprint and limit. Safety checks expiry again at scoring without extending the hold. Held evidence cannot override a market impairment.
+The standalone route score can reuse the last verified redemption capacity for 82 of 84 non-vault `reserve-sync-metadata` routes. DLLR and yUSD are suspended. A failed probe, transport outage or unreadable Liquity debt may retain the last positive reading for less than 13h from observation. A pause, suspension, measured zero, changed payout or route, or tighter constraint stops reuse. That holds even when the measurement came from a partial probe or beside a failed reserve-book read. Unbound legacy packets cannot seed a hold. `reserveInput.heldRedemption` records the original attempt, observation, route fingerprint and limit. Safety checks expiry again at scoring without extending the hold. Held evidence cannot override a market impairment.
 
 Adapters emit `metadata.redemption`. Validation rejects malformed or undeclared capacity and fee claims, including negative amounts, ratios outside 0..1 and direct tiers from proxy-only adapters. Only the historical decoder maps legacy flat fields (30-day retention). `live-metadata.ts` distinguishes missing from invalid packets and parses legacy buy-fee bounds separately. Capacity, fee, time, payout and adverse constraints retain separate checks.
 

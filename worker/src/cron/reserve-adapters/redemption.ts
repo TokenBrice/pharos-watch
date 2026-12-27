@@ -1,3 +1,4 @@
+import { toErrorMessage } from "@shared/lib/error-utils";
 import type {
   LiveReserveInput,
   LiveReserveRedemptionTelemetry,
@@ -6,8 +7,17 @@ import type {
 } from "@shared/types/live-reserves";
 import { LiveReserveRedemptionTelemetrySchema } from "@shared/types/live-reserves";
 import type { RedemptionHolderEligibility } from "@shared/types/redemption";
-import type { AdapterContext } from "./types";
+import type { RedemptionHoldLimits } from "../../lib/redemption-backstop/reserve-reading";
+import { RedemptionHoldBlockedError, RedemptionHoldLimitedError, type AdapterContext } from "./types";
 import { fetchOnchainRateBps, type OnchainRateProbe } from "./onchain";
+
+/** Inspect the settled probe before propagating a concurrent book failure. */
+export function requireReserveRead<T>(result: PromiseSettledResult<T>, blocked = false, limits?: RedemptionHoldLimits): T {
+  if (result.status === "fulfilled") return result.value;
+  if (blocked) throw new RedemptionHoldBlockedError(toErrorMessage(result.reason), { cause: result.reason });
+  if (limits && Object.values(limits).some((limit) => limit != null)) throw new RedemptionHoldLimitedError(toErrorMessage(result.reason), limits, { cause: result.reason });
+  throw result.reason;
+}
 
 type EvmInput = Extract<LiveReserveInput, { kind: "onchain-evm" }>;
 

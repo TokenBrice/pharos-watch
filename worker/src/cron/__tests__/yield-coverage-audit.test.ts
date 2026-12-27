@@ -661,7 +661,11 @@ describe("runYieldCoverageAudit", () => {
 
 describe("identifyCoverageGaps", () => {
   it("does not recommend owner-excluded opportunities", () => {
-    const gaps = identifyCoverageGaps([lendingPool({ pool: "loopscale-hold", project: "loopscale-lending", tvlUsd: 50_000_000 })], new Set());
+    const gaps = identifyCoverageGaps(["loopscale-lending", "TrueFi", "truefi"].map((project, i) =>
+      lendingPool({ pool: String(i), project, tvlUsd: 50_000_000 })), new Set());
+    const queue = buildCoverageAuditOperatorQueue({ gaps, manifestMissingIds: [], yieldBearingMissingFromRankings: [], staleVenueRiskScores: [] });
+    expect(queue).toMatchObject({ headlineGaps: [], recommendationCandidates: [],
+      terminalHoldAdvisories: [{ project: "truefi", poolCount: 2, examplePool: "1", reopenTrigger: expect.stringContaining("TrueFi") }] });
     expect(gaps.unmatchedHighTvlPools).toEqual([]);
     expect(gaps.missingProtocols).toEqual([]);
     expect(gaps.venueRiskConfigMissing).toEqual([]);

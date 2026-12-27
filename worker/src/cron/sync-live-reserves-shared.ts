@@ -1,5 +1,7 @@
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
-import { RedemptionReadUnavailableError, type ReserveAdapterDefinition } from "./reserve-adapters/types";
+import type { LiveReserveAdapterKey } from "@shared/types/live-reserve-core";
+import { RedemptionHoldBlockedError, RedemptionHoldLimitedError, RedemptionReadUnavailableError, type ReserveAdapterDefinition } from "./reserve-adapters/types";
+import { mergeRedemptionHoldLimits } from "../lib/redemption-backstop/reserve-reading";
 import type { ReserveSyncStateRecord } from "../lib/live-reserves/store";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -18,6 +20,14 @@ export const LIVE_RESERVE_ARTIFACT_KEEP_COIN_IDS = CONFIGURED_COINS.map((coin) =
 export const CONFIGURED_LIVE_RESERVE_BREAKER_KEYS = new Set(
   CONFIGURED_COINS.map((coin) => breakerKeyForConfig(coin.liveReservesConfig!)),
 );
+// These adapters can publish an otherwise healthy composition, silently or with
+// only an informational warning, when the separate redemption read fails.
+// evm-branch-balances also owns the evm-branch-redemptions probes.
+export const REDEMPTION_INFO_ADAPTERS = new Set<LiveReserveAdapterKey>([
+  "cap-vault", "monolith-lender", "dola-inverse", "reservoir", "infinifi", "erc4626-single-asset", "yamato", "river-protocol-info", "makina-strategy",
+  "re-metrics", "krwq-custodian", "usdxl-facilitators", "curated-validated", "evm-branch-balances",
+  "sky-makercore", "fx", "ethena", "reserve-protocol-dtf",
+]);
 
 export interface ReserveAttemptFailureSummary {
   source: "primary" | "fallback";
@@ -235,7 +245,25 @@ export function buildReserveAdapterAttemptChainError(
   ) as ReserveAdapterAttemptChainError;
   error.name = "ReserveAdapterAttemptChainError";
   error.attemptSummaries = attemptSummaries;
-  if (primaryError instanceof RedemptionReadUnavailableError && fallbackAttempts.length === 0) error.cause = primaryError;
+  const causes = [primaryError, ...fallbackAttempts.map((attempt) => attempt.error)];
+  const blocked = causes.find((cause) => cause instanceof RedemptionHoldBlockedError);
+  if (blocked) {
+    error.cause = blocked;
+  } else {
+    const limited = causes.filter((cause): cause is RedemptionHoldLimitedError => cause instanceof RedemptionHoldLimitedError);
+    if (limited.length > 0) {
+      const merged = mergeRedemptionHoldLimits(limited.map((item) => item.limits))!;
+      const readUnavailable = causes.every((cause) =>
+        cause instanceof RedemptionReadUnavailableError ||
+        (cause instanceof RedemptionHoldLimitedError && cause.cause instanceof RedemptionReadUnavailableError));
+      const nonOutageCause = limited[0]!.cause instanceof RedemptionReadUnavailableError ? undefined : limited[0]!.cause;
+      error.cause = new RedemptionHoldLimitedError(limited[0]!.message, merged, {
+        cause: readUnavailable ? new RedemptionReadUnavailableError(error.message) : nonOutageCause,
+      });
+    } else if (primaryError instanceof RedemptionReadUnavailableError && fallbackAttempts.length === 0) {
+      error.cause = primaryError;
+    }
+  }
   return error;
 }
 

@@ -275,14 +275,14 @@ export async function compareControls(
       const state = await read(url, rows[0]!.address, facts).catch(() => null);
       if (!state) continue;
       for (const [row, seen] of answers) seen.push({ verdict: row.judge(state), value: observed(row.fact, state) });
-      if (++answered === 2 || ![...answers].some(([{ key }, [first]]) => typeof first?.verdict === "string" || inIssue.has(key))) break;
+      if (++answered === 2 || ![...answers].some(([{ key }, [first]]) => first?.verdict == null || typeof first.verdict === "string" || inIssue.has(key))) break;
     }
     for (const [row, [answer, second]] of answers) {
       const first = answer?.verdict;
       const empty = !first && first !== false;
       if (empty || second?.value !== answer?.value) unsettled.add(row.key);
       else unsettled.delete(row.key);
-      if (first === undefined || (second === undefined ? first === "" : second.value !== answer?.value)) unread.set(row.key, row.chain);
+      if (first === undefined || (second === undefined ? empty : second.value !== answer?.value)) unread.set(row.key, row.chain);
       else if (empty) nothing += 1;
       else if (first === false) elsewhere += 1;
       else {
@@ -309,6 +309,6 @@ export async function compareControls(
   return {
     compared, note: notes.join("; ") || undefined, findings: findings.sort((a, b) => a.key.localeCompare(b.key)),
     unread: (key) => unsettled.has(claimOf(key)) && !findings.some((finding) => finding.key === key),
-    mostlyUnread: belowComparisonFloor(claims.length - unread.size, claims.length + ambiguous),
+    mostlyUnread: belowComparisonFloor(compared + elsewhere, claims.length + ambiguous),
   };
 }

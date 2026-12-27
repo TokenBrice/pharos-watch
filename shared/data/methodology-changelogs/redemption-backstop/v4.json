@@ -1,5 +1,18 @@
 [
   {
+    "version": "4.72",
+    "title": "A missed redemption check can use the last verified amount",
+    "date": "2026-12-27",
+    "effectiveAt": 1798391880,
+    "summary": "For 82 coins outside vaults, Pharos checks redemption capacity when it updates reserves. If the check fails, the route score can use the last verified positive amount until the reading is 13 hours old.",
+    "impact": [
+      "The clock starts at the original observation. Further missed checks cannot extend it. Fresh reserve balances still count immediately.",
+      "A measured zero, a pause, a suspension, a change of route or payout, or a tighter limit rules out reuse. Sovryn Dollar (DLLR) and YieldFi yUSD are suspended and remain ineligible."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.71",
     "title": "More redemption exits are measured on chain",
     "date": "2026-12-24",

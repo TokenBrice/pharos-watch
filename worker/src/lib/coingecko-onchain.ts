@@ -4,7 +4,7 @@
  * The liquidity cron uses these endpoints for canonical chains that have an
  * explicit CoinGecko network mapping and keeps GeckoTerminal for GT-only chains.
  */
-import { isRecord } from "@shared/lib/type-guards";
+import { coerceNonNegativeNumber, isRecord } from "@shared/lib/type-guards";
 import { cgUrl, cgHeaders } from "./coingecko";
 import { fetchWithRetry } from "./fetch-retry";
 import { USER_AGENT } from "./constants";
@@ -356,22 +356,21 @@ export async function fetchCgPoolTradesWithStatus(
   return { transportOk: true, schemaDegraded: trades.includes(null), trades: trades.filter((row) => row !== null) };
 }
 
-/**
- * Parse a CoinGecko pool's volume. The CG Pro API uses flat `h24_volume_usd`,
- * while the GT-compat format uses nested `volume_usd.h24`. Handle both.
- */
+/** Flat Pro volume wins when positive, then the GT-compatible nested field. */
+function cgPoolVolume(attrs: CgPoolAttributes): number | null {
+  let zero: 0 | null = null;
+  for (const raw of [attrs.h24_volume_usd, attrs.volume_usd?.h24]) {
+    if (typeof raw !== "string" || /^\s*0[xbo]/i.test(raw)) continue;
+    const volume = coerceNonNegativeNumber(raw);
+    if (volume == null) continue;
+    if (volume > 0) return volume;
+    zero = 0;
+  }
+  return zero;
+}
+
 export function parseCgPoolVolume(attrs: CgPoolAttributes): number {
-  // Try CG Pro flat field first
-  if (attrs.h24_volume_usd != null) {
-    const v = parseFloat(attrs.h24_volume_usd);
-    if (!isNaN(v) && v > 0) return v;
-  }
-  // Fallback to GT-compat nested field
-  if (attrs.volume_usd?.h24 != null) {
-    const v = parseFloat(attrs.volume_usd.h24);
-    if (!isNaN(v) && v > 0) return v;
-  }
-  return 0;
+  return cgPoolVolume(attrs) ?? 0;
 }
 
 /**
@@ -382,12 +381,10 @@ export function parseCgPoolVolume(attrs: CgPoolAttributes): number {
  * a pool that did not trade.
  */
 export function cgPoolVolume24hReading(attrs: CgPoolAttributes): number | null {
-  const positive = parseCgPoolVolume(attrs);
-  if (positive > 0) return positive;
-  const publishedZero = [attrs.h24_volume_usd, attrs.volume_usd?.h24]
-    .some((value) => value != null && Number.parseFloat(value) === 0);
+  const volume = cgPoolVolume(attrs);
+  if (volume !== 0) return volume;
   const trades = attrs.transactions?.h24;
   const noTrades = typeof trades?.buys === "number" && typeof trades.sells === "number" &&
     trades.buys === 0 && trades.sells === 0;
-  return publishedZero && noTrades ? 0 : null;
+  return noTrades ? 0 : null;
 }

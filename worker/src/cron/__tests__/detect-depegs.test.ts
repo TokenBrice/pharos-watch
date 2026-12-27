@@ -179,15 +179,15 @@ describe("detectDepegEvents", () => {
     await expect(run()).rejects.toHaveProperty("failures.size", 2);
   });
 
-  it("rejects main persistence failure without continuing orphan cleanup", async () => {
+  it("closes unrelated orphans before reporting failed writes", async () => {
     const { sqlite, db } = openDb();
-    seedOpenEvent(sqlite);
-    seedOpenEvent(sqlite, { id: 99, stablecoin_id: "removed-coin" });
-    sqlite.exec("CREATE TRIGGER fail_peak BEFORE UPDATE OF peak_deviation_bps ON depeg_events BEGIN SELECT RAISE(ABORT, 'peak write failed'); END");
-    await expect(detectDepegEvents(db, [usdt(0.96)])).rejects.toThrow("peak write failed");
-    expect(qAll(sqlite, "SELECT id, peak_deviation_bps, ended_at FROM depeg_events ORDER BY id")).toEqual([
-      { id: 1, peak_deviation_bps: -200, ended_at: null }, { id: 99, peak_deviation_bps: -200, ended_at: null },
-    ]);
+    for (const id of [1, 2, 3]) seedOpenEvent(sqlite, { id, stablecoin_id: `removed-${id}` });
+    sqlite.exec(`
+      CREATE TRIGGER fail_main BEFORE UPDATE OF price_coverage_json ON depeg_events WHEN OLD.id=1 BEGIN SELECT RAISE(ABORT,'main'); END;
+      CREATE TRIGGER fail_close BEFORE UPDATE OF ended_at ON depeg_events WHEN OLD.id=2 BEGIN SELECT RAISE(ABORT,'close'); END`);
+    await expect(detectDepegEvents(db, [])).rejects.toHaveProperty("failures.size", 2);
+    expect(qAll(sqlite, "SELECT ended_at FROM depeg_events ORDER BY id")).toEqual(
+      [null, null, nowSec()].map(ended_at => ({ ended_at })));
   });
 
   it("skips new pending writes and emits a degraded warning when open-event hydration reaches its limit", async () => {
@@ -314,23 +314,28 @@ describe("detectDepegEvents", () => {
       .toEqual([{ id: 1, started_at: now - 600, start_price: 0.98, peak_deviation_bps: -400, peak_price: 0.96, ended_at: null }]);
   });
 
-  it("persists sustained recovery at the observed price and time", async () => {
+  function seedHead(sqlite: ReturnType<typeof openDb>["sqlite"], now: number, hasRows = 0) {
+    sqlite.exec(`INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed)
+        VALUES (1, 'liq', ${now}, ${now}, 1);
+      INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES ('usdt-tether', 1, ${hasRows});`);
+  }
+
+  it.each([true, false])("requires a readable head for sustained recovery (published=%s)", async (published) => {
     const now = nowSec();
     const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 900, recovery_last_seen_at: now - 900 });
+    if (published) seedHead(sqlite, now);
     await detectDepegEvents(db, [usdt(1.001)]);
     expect(qAll(sqlite, "SELECT id, ended_at, recovery_price, recovery_first_seen_at FROM depeg_events"))
-      .toEqual([{ id: 1, ended_at: now, recovery_price: 1.001, recovery_first_seen_at: now - 900 }]);
+      .toEqual([{ id: 1, ended_at: published ? now : null, recovery_price: published ? 1.001 : null, recovery_first_seen_at: published ? now - 900 : null }]);
   });
 
   it("keeps the recovery veto from qualifying published pools", async () => {
     const now = nowSec();
     const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 900, recovery_last_seen_at: now - 900 });
-    sqlite.exec(`INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed)
-        VALUES (1, 'liq', ${now}, ${now}, 1);
-      INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES ('usdt-tether', 1, 1);
-      INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd, price_observed_at)
+    seedHead(sqlite, now, 1);
+    sqlite.exec(`INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd, price_observed_at)
         VALUES (1, 'usdt-tether', 'pool', 'ethereum', 'curve', 'curve', 0.92, 2000000, ${now - 60}),
                (1, 'usdt-tether', 'pool2', 'ethereum', 'balancer', 'balancer', 0.92, 2000000, ${now - 60});`);
     await detectDepegEvents(db, [usdt(1)]);
@@ -378,13 +383,16 @@ describe("detectDepegEvents", () => {
     const now = nowSec();
     const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 960, recovery_last_seen_at: now - 960, recovery_evidence_source: "dex" });
+    seedHead(sqlite, now);
     seedDexEvidence(sqlite, 0.9998, [{ protocol: "fluid", price: 0.9997, tvl: 900_000 }, { protocol: "balancer", price: 1.0001, tvl: 700_000 }, { protocol: "curve", price: 0.9999, tvl: 300_000 }]);
     await detectDepegEvents(db, [usdt(0.9999, { priceSource: "cached", priceConfidence: "fallback", priceUpdatedAt: now - 600 })]);
     expect(qAll(sqlite, "SELECT id, ended_at, recovery_price, close_reason FROM depeg_events")).toEqual([{ id: 1, ended_at: now, recovery_price: 0.9998, close_reason: "recovered-dex" }]);
   });
 
   const runMock = async (rows: Record<string, unknown>[], dex: Record<string, unknown>[], assets: ReturnType<typeof makeAsset>[], fx?: Record<string, number>) => {
-    const db = mockD1([{ match: "depeg_events", rows }, { match: "dex_prices", rows: dex }]);
+    const db = mockD1([{ match: "depeg_events", rows }, { match: "dex_prices", rows: dex },
+      { match: "FROM dex_price_challenger_heads_v2", rows: rows.map(({ stablecoin_id }) =>
+        ({ stablecoin_id, has_rows: 0, source_coverage_complete: 1, snapshot_at: nowSec(), published_at: nowSec() })) }]);
     const sqls = trackPrepare(db);
     await detectDepegEvents(db, assets, fx);
     return { db, sqls };

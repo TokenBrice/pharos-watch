@@ -124,10 +124,14 @@ export function isCgPoolRetirement(pool: Pick<StagedPool, "source" | "tvlUsd">):
   return pool.source === "cg_onchain" && pool.tvlUsd != null && pool.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD;
 }
 
-/** CoinGecko explicitly sends two nulls for pools of three or more tokens. */
-export function cgPoolComposition({ attributes }: CgPool): readonly [number, number] | "multi" | null {
+/** Two nulls denote three or more assets only where the venue supports them. */
+export function cgPoolComposition({ attributes, relationships }: CgPool): readonly [number, number] | "multi" | null {
   const { base_token_balance: base, quote_token_balance: quote } = attributes;
-  if (base === null && quote === null) return "multi";
+  if (base === null && quote === null) {
+    const dex = relationships.dex.data.id.toLowerCase();
+    return isPriceStrippedSelfCustodyDexId(dex) || /^(?:uniswap[-_]v4|orca|raydium|meteora)(?=$|[-_])/.test(dex)
+      ? null : "multi";
+  }
   const amounts = [cgTokenBalance(base), cgTokenBalance(quote)] as const;
   return amounts.every(Number.isFinite) ? amounts : null;
 }

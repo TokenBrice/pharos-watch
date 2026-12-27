@@ -17,7 +17,7 @@ Load only when the snapshot has queue items or due reviews. The kind column mirr
 | `manifest-missing`, `ranking-missing` | Classify as source gap, publication gate, safety gate, stale benchmark or intentional gap before touching config. |
 | `quarantine-ready-to-restore` (historical) | Follow [retired-reader boundaries](../../../../docs/yield-intelligence.md#tier-1-on-chain-reads) and the remediation runbook before interpreting retained items. |
 | `reviewDueAdapters` | Classify every due `YIELD_ADAPTER_LIFECYCLE` review in this cycle per [Adapter lifecycle states](../../../../docs/yield-intelligence-operations.md#adapter-lifecycle-states): update the typed reason note and move `nextReviewAt`. No past-due date survives a drain. |
-| Exclusions | Re-review entries in `YIELD_OPPORTUNITY_EXCLUSIONS` that are due per [Dated opportunity exclusions](../../../../docs/yield-intelligence-operations.md#dated-opportunity-exclusions); an active hold suppresses gap detection for its scope. |
+| Exclusions | Re-review due temporary holds in `YIELD_OPPORTUNITY_EXCLUSIONS` per [Dated opportunity exclusions](../../../../docs/yield-intelligence-operations.md#dated-opportunity-exclusions). Check the cached `operatorQueue.terminalHoldAdvisories` separately from queue totals. Verify each example pool and the terminal hold’s `reopenTrigger`. Reopen review only and keep publication blocked until recovery is verified and the registry changes. |
 
 Retired protocol-native sources are owned by [Tier 2.5](../../../../docs/yield-intelligence.md#tier-25-protocol-native-yield-apis); do not re-add one from a queue row.
 

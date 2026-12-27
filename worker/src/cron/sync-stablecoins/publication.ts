@@ -292,7 +292,8 @@ export async function runStablecoinsPostIntakePublication(
     syncStartSec: input.syncStartSec,
     signal: input.signal,
     validationContext: input.metadata.path,
-  }, (stablecoinsCacheAgeSec) => buildBlockedInvalidPayloadResult({
+  }, (stablecoinsCacheAgeSec, observedAdmittedCount) => buildBlockedInvalidPayloadResult({
+    observedAdmittedCount,
     rowsRead, rowsDropped, sourceCoverage, fallbackMode,
     validationContext: input.metadata.path, stablecoinsCacheAgeSec, itemCount: input.assets.length,
   }));

@@ -306,16 +306,21 @@ export async function dispatchTelegramAlerts(
     },
   });
   // Only newly inserted rows from this detection can establish zero-send workload.
+  let freezeTargetCount: number | undefined = 0;
   for (const jobId of freeze.jobIds) {
     const job = fanout.byJob.get(jobId);
-    if (job?.kind === "freeze") result.freezeTargetCount += job.pending;
+    if (job?.failed) {
+      freezeTargetCount = undefined;
+      break;
+    }
+    if (job?.kind === "freeze") freezeTargetCount += job.pending;
   }
   const current = alertJobId == null ? undefined : fanout.byJob.get(alertJobId);
   const alert = current?.kind === "alert" ? current : undefined;
-  result.authoritativePlanning = {
+  const authoritativePlanning = {
     sourceEventId: alertJobId,
     sourceEventFamilies: alertFamilies,
-    plannedTargetCount: alert?.pending ?? 0,
+    plannedTargetCount: alert?.failed ? null : alert?.pending ?? 0,
     duplicateSuppressedTargetCount: alert?.duplicates ?? 0,
     handoffEnqueuedCount: alert?.pending ?? 0,
     handoffPageCount: alert?.pages ?? 0,
@@ -332,6 +337,8 @@ export async function dispatchTelegramAlerts(
   if (rollup?.freezeBatch.state === "failed") reasons.push("telegram-freeze-batch-failed");
   const metadata = {
     ...result,
+    freezeTargetCount,
+    authoritativePlanning,
     ...(reasons.length > 0 ? { reason: reasons[0], reasons } : {}),
     deliveryV2: {
       alertJobId,

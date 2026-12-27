@@ -2,6 +2,7 @@ import { expectHeaders, expectNoStore } from "./p4-route-response.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { writeEdgeCache } from "../../handlers/http/edge-cache";
 import { overlayCanonicalDetail } from "../stablecoin-detail/price";
 import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summary";
 import { StablecoinDetailResponseSchema } from "@shared/types/supply";
@@ -280,7 +281,11 @@ describe("missing detail price enrichment", () => {
   });
 
   it("keeps a stale published quote visible while warning and disabling reuse", async () => {
-    const result = await handleStablecoinDetail(makeDb({}, NOW - 6000, 60), "usdt-tether", makeCtx().ctx);
+    const db = makeDb({}, NOW - 6000, 60, JSON.stringify({ tokens, _meta: { status: "fresh", updatedAt: NOW, ageSeconds: 0 } }));
+    const compact = await handleStablecoinLiveSummary(db, "usdt-tether", makeCtx().ctx);
+    expect(await compact.json()).toMatchObject({ _meta: { updatedAt: NOW - 6000, status: "degraded" } });
+    expectHeaders(compact, { "X-Data-Freshness": "degraded", "X-Data-Freshness-Reason": "degraded-generation" });
+    const result = await handleStablecoinDetail(db, "usdt-tether", makeCtx().ctx);
     expectHeaders(result, {
       "X-Data-Freshness": "degraded", "X-Data-Freshness-Reason": "degraded-generation",
       "X-Data-Freshness-Budget": "4800", "X-Data-Updated-At": String(NOW - 6000),
@@ -297,10 +302,15 @@ describe("missing detail price enrichment", () => {
     expect(response.bodyUsed).toBe(false);
   });
 
-  it.each(["{invalid", "null", "[]", '{"tokens":false}'])("rejects malformed detail cache %s", async (body) => {
+  it.each(["{invalid", "null", "[]", '{"tokens":false}', '{"error":"bad provider response"}', '{"tokens":[{}]}',
+    JSON.stringify({ tokens: [{ ...tokens[0], totalCirculatingUSD: { peggedUSD: -1 } }] }),
+  ])("rejects malformed detail cache %s", async (body) => {
     vi.mocked(routeStablecoinDetail).mockImplementation(async (_, helper) => helper.staleCacheOrError(502, "offline"));
     for (const read of [handleStablecoinDetail, handleStablecoinLiveSummary]) {
-      const result = await read(makeDb({}, NOW, 60, body), "usdt-tether", makeCtx().ctx);
+      const { ctx } = makeCtx();
+      const result = await read(makeDb({}, NOW, 60, body), "usdt-tether", ctx);
+      writeEdgeCache({ cacheKey: new Request("https://api.pharos.watch/"), skipCache: false }, result, ctx);
+      expect(ctx.waitUntil).not.toHaveBeenCalled();
       expect(result.status).toBe(502);
       expectNoStore(result);
     }

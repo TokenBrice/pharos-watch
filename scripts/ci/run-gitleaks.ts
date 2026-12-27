@@ -891,10 +891,20 @@ export function runGitleaksConfigSelfTest(
       ...[
         "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
         "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
+        "shared/data/safety-score-v9/incident-review-key-migration-v1.generated.json",
       ].map((path) => ({
         path,
         value: { routeIds: ["susds-base-l1-token-bridge", "susds-base-l2-governance-relay"] },
       })),
+      {
+        path: "shared/data/safety-score-v9/incident-review-key-migration-v1.generated.json",
+        value: {
+          controlKeys: [
+            ["gldt", "gold", "dao", "0123456789a"].join("-"),
+            ["mint", "token"].join("-") + ":" + ["0123456789", "abcdef0123"].join(""),
+          ],
+        },
+      },
       {
         path: "shared/data/stablecoins/domains/reserves/apyusd-apyx.json",
         value: { url: `https://1731598137-files.gitbook.io/a.pdf?alt=media&token=${apyxAttestationUuid}` },

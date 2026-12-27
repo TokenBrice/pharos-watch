@@ -373,7 +373,8 @@ describe("runV9AfterCoreWithinWindow", () => {
       vi.useFakeTimers({ toFake: ["Date"] });
       const error = new ZodError([{ code: "custom", path: ["cards", 0], message: "Invalid public projection" }]);
       try {
-        await persistSafetyScoreV9Publication(db, { ...currentInput(publication), deferPublicMaterialization: true });
+        await persistSafetyScoreV9Publication(db, { ...currentInput(publication), deferPublicMaterialization: failureStage === "decode" });
+        if (failureStage === "staging") sqlite.exec("DELETE FROM safety_score_site_fragments");
         if (failureStage === "decode") sqlite.prepare("UPDATE cache SET value = json_set(value, '$.payloadSha256', ?) WHERE key = ?")
           .run("0".repeat(64), SAFETY_SCORE_V9_CACHE_KEYS.publication);
         const materialize = vi.spyOn(publicMaterialization, "materializeV9AcceptedPublication").mockRejectedValue(error);

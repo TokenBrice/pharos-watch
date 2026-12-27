@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkIncidentReviewKeys,
@@ -73,9 +73,27 @@ describe("incident review keys pass on authored rows", () => {
     });
     expect(checkIncidentReviewKeys(dir).findings).toEqual([]);
   });
+
+  it("pins bridge control-key compilation to authored review dates instead of wall-clock or expiry dates", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2028-12-27T00:00:00Z"));
+    try {
+      expect(checkIncidentReviewKeys(process.cwd()).findings).toEqual([]);
+      const { compileBridgeControlKeys } = await import("../../worker/scripts/lib/bridge-control-keys.mjs");
+      const meta = JSON.parse(readFileSync("shared/data/stablecoins/domains/risk-review/wsrusd-reservoir.json", "utf8"));
+      expect(compileBridgeControlKeys(meta, [], Math.floor(Date.now() / 1000)).size).toBeGreaterThan(0);
+    } finally {
+      now.mockRestore();
+    }
+  });
 });
 
 describe("incident review keys reject invalid identities, retirements, and stable ids", () => {
+  it("rejects unmatched incident digests", () => {
+    const root = fixtureRoot();
+    const { incidents } = JSON.parse(readFileSync(INCIDENT_REVIEWS_PATH, "utf8"));
+    writeJson(root, INCIDENT_REVIEWS_PATH, { incidents, negativeReviews: [] });
+    expect(codes(root)).toContain("orphan-key");
+  });
   const BAD_ROUTE = "base:0x2222222222222222222222222222222222222222";
   it.each<[string, FixtureOptions, string[] | ReturnType<typeof expect.arrayContaining>]>([
     ["uncompiled lane route", { reviews: [makeReview("review-lane", { kind: "control", routeId: BAD_ROUTE, controlId: "*" })] }, ["orphan-key"]],

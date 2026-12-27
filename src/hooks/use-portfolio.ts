@@ -30,7 +30,7 @@ interface PortfolioState {
   mergeHoldings: (holdings: readonly PortfolioHolding[]) => Promise<number>;
   addCoin: (coinId: string, amount: number) => void;
   removeCoin: (coinId: string) => void;
-  setAmount: (coinId: string, amount: number) => void;
+  setAmount: (coinId: string, amount: number, originalAmount?: number) => void;
   clearAll: () => void;
   shareUrl: () => string;
 }
@@ -143,13 +143,15 @@ export function usePortfolio(
     });
   }, [editHoldings]);
 
-  const setAmount = useCallback((coinId: string, amount: number) => {
+  const setAmount = useCallback((coinId: string, amount: number, originalAmount?: number) => {
     const holding = normalizePortfolioHolding({ coinId, amount });
     if (!holding) return;
 
     void editHoldings((prev) => {
       const existing = prev.find((h) => h.coinId === holding.coinId);
+      // Absolute edits cannot be rebased over a newer value, even on a storage retry.
       if (!existing || existing.amount === holding.amount) return prev;
+      if (originalAmount !== undefined && existing.amount !== originalAmount) return prev;
       return prev.map((h) => h === existing ? holding : h);
     });
   }, [editHoldings]);

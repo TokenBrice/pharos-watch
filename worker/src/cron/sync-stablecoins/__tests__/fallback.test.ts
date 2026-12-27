@@ -11,7 +11,7 @@ import { ACTIVE_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry
 import { FROZEN_SNAPSHOTS, FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
 import { getCirculatingRawOrNull, getPrevDayRawOrNull, getPrevWeekRawOrNull, getPrevMonthRawOrNull, SUPPLEMENTAL_RESTORE_MAX_AGE_SEC } from "@shared/lib/supply";
 import { StablecoinListResponseSchema } from "@shared/types/supply";
-import { buildFallbackAssetsFromCoinGecko } from "../fallback-intake";
+import { buildFallbackAssetsFromCoinGecko, deriveFallbackCapQuantities } from "../fallback-intake";
 import { NAV_PARENT_ONLY_GECKO_IDS } from "../supplemental-assets";
 import type { PeggedAsset } from "../enrich-prices";
 import type { PreviousStablecoinsLoadResult } from "../shared";
@@ -436,24 +436,28 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
       .toEqual(frozenRow.chainCirculating);
   });
 
-  it.each([1.07, 0.3])("keeps EURQ's USD cap and admits only a validated conversion at %s", (usd) => {
-    const cap = 100_000_000;
-    const assets = buildFallbackAssetsFromCoinGecko({
-      syncStartSec: NOW_SEC,
-      cgData: { "quantoz-eurq": { usd, usd_market_cap: cap, last_updated_at: NOW_SEC } },
-      validationReferences: { rates: { peggedEUR: 1.1 }, type: "fresh", updatedAt: NOW_SEC },
-      stablecoins: [ACTIVE_META_BY_ID.get("eurq-quantoz")!],
+  it.each([[1.07, true], [0.3, true], [1.07, false]] as const)("keeps EURQ cap at %s with per-peg FX %s", (usd, fresh) => {
+    const cap = 1e8, meta = ACTIVE_META_BY_ID.get("eurq-quantoz")!;
+    const cgData = { [meta.geckoId!]: { usd, usd_market_cap: cap, last_updated_at: NOW_SEC } };
+    const assets = buildFallbackAssetsFromCoinGecko({ syncStartSec: NOW_SEC, cgData, stablecoins: [meta] });
+    deriveFallbackCapQuantities(assets, cgData, new Map(), {
+      rates: { peggedEUR: 1.1 }, type: "fresh", updatedAt: NOW_SEC,
+      typeByPeg: { peggedEUR: fresh ? "fresh" : "stale" }, updatedAtByPeg: { peggedEUR: NOW_SEC },
+      sourceModeByPeg: { peggedEUR: "live" },
     });
-    expect(assets).toHaveLength(1);
     const [asset] = assets;
-    expect(asset.pegType).toBe("peggedEUR");
-    expect(asset.circulating).toBeDefined();
-    const stored = asset.circulating!.peggedEUR;
-    expect(stored).toBe(cap);
-    expect(stored).toBeGreaterThan(0);
-    expect(stored).not.toBeCloseTo(cap * usd, 0);
+    expect(asset.circulating).toEqual({ peggedEUR: cap });
     expect([asset.circulatingNative, asset.valuationPriceUsd, asset.valuationObservedAtSec])
-      .toEqual(usd === 0.3 ? [null, null, null] : [cap / usd, usd, NOW_SEC]);
+      .toEqual(fresh && usd === 1.07 ? [cap / usd, usd, NOW_SEC] : [null, null, null]);
+  });
+
+  it("never converts a rejected jump into native units", async () => {
+    const { prevalidatePrices } = await vi.importActual<typeof pricing>("../pricing");
+    subPhaseMocks.prevalidatePrices.mockImplementationOnce(prevalidatePrices);
+    subPhaseMocks.buildPreviousTrustedPriceLookup.mockReturnValueOnce(new Map([["usdt-tether", { price: 0.4 }]]));
+    await syncViaCoingeckoFallback(mockD1([]), buildRealCgData(100), undefined, NOW_SEC);
+    expect(subPhaseMocks.validateAndWriteStablecoinsCache.mock.calls[0][0].assets.find(a => a.id === "usdt-tether"))
+      .toMatchObject({ price: null, circulating: { peggedUSD: 5e6 }, circulatingNative: null, valuationPriceUsd: null, valuationObservedAtSec: null });
   });
 
   it("(d) skips absent identity and zero supply while retaining the valid peer", () => {

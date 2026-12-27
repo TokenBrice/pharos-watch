@@ -11,7 +11,7 @@ import {
 } from "../handlers/scheduled/context";
 
 /**
- * Hourly `workflow_dispatch` kick for `.github/workflows/cron-liveness.yml`.
+ * Hourly `workflow_dispatch` kick for cron liveness and post-deploy first execution.
  *
  * GitHub starts that monitor's own `schedule` hours late, so both Workers ask
  * for one dispatch per UTC hour from their fastest owned lane: either role
@@ -74,15 +74,17 @@ async function runCronLivenessKick({
   if (!await claimCacheWindow(db, CLAIM_KEY, value, { updatedAt: nowSec, windowStartSec: hourStart, signal })) {
     return claimed;
   }
-  const dispatch = await dispatchGithubWorkflow({
-    token,
-    workflowFile: "cron-liveness.yml",
-    userAgent: `pharos-worker-cron-liveness-kick/1.0 (${worker})`,
-    signal,
-  });
-  return dispatch.ok
-    ? { ...base, action: "dispatched", outcome: "ok" }
-    : { ...base, action: "dispatch-failed", outcome: "degraded", error: dispatch.reason };
+  // Share the hourly claim and one connection. Either monitor can still run if its sibling fails.
+  const failures: string[] = [];
+  for (const workflowFile of ["cron-liveness.yml", "post-deploy-first-execution.yml"]) {
+    const dispatch = await dispatchGithubWorkflow({
+      token, workflowFile, userAgent: `pharos-worker-cron-liveness-kick/1.0 (${worker})`, signal,
+    });
+    if (!dispatch.ok) failures.push(`${workflowFile}: ${dispatch.reason}`);
+  }
+  return failures.length
+    ? { ...base, action: "dispatch-failed", outcome: "degraded", error: failures.join("; ") }
+    : { ...base, action: "dispatched", outcome: "ok" };
 }
 
 /** Budget-only side stage; never throws, so a kick failure cannot fail its slot. */

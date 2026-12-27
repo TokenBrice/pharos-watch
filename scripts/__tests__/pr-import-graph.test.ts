@@ -177,7 +177,7 @@ describe("static import-graph PR test selection", () => {
       "scripts/maintenance/run-pr-tests.ts", "scripts/lib/critical-ownership.mts", "scripts/lib/critical-test-files.mts",
       "scripts/lib/doc-ownership-registry.mts", "docs/doc-ownership.json", "scripts/lib/glob-matcher.mts",
       "scripts/lib/nightly-test-tier.mts",
-      ...VITEST_SETUP_FILES,
+      ...VITEST_SETUP_FILES.filter(file => !file.startsWith("worker/")),
     ]) {
       expect(planPrTestSelection([changed], { graph }), changed).toEqual({ files: TEST_FILES, mode: "closure" });
     }

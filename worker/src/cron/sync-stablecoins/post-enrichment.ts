@@ -29,6 +29,7 @@ import { WORKER_ACTIVE_META_BY_ID, WORKER_FROZEN_IDS } from "@shared/lib/stablec
 import {
   type AuthoritativeLivePriceOverrideStats,
   fetchAuthoritativeLivePriceOverrides,
+  usesVaultRateLedger,
 } from "../../lib/authoritative-price-sources";
 import { priceCacheObservationClock, type PriceCacheEntry, type PriceCacheWriteEntry } from "../../lib/price-cache";
 import { detectDepegEvents } from "../detect-depegs";
@@ -330,7 +331,8 @@ export async function runPostEnrichmentPricePipeline(
       if (attempt.rejectionClass === "vault-rate-rejected") rejectedVaultRateIds.add(attempt.assetId);
     }
     const replayableQuote = (assetId: string): PriceCacheEntry | undefined => {
-      if (rejectedVaultRateIds.has(assetId)) return undefined;
+      if (rejectedVaultRateIds.has(assetId) ||
+        (input.authoritativeOverrideStats?.vaultRateLedgerReason && usesVaultRateLedger(assetId))) return undefined;
       const cached = input.priceCache.get(assetId);
       const replayNow = Math.floor(Date.now() / 1000);
       if (!cached) return undefined;
@@ -467,6 +469,13 @@ export async function runPostEnrichmentPricePipeline(
       if (!hasMissingPrice(asset)) continue;
       const cached = replayableQuote(asset.id);
       if (!cached) continue;
+      // A cached blend has no per-leg prices. Its median cannot clear a veto on a contributing quote.
+      const contributors = new Set([
+        ...splitCompositePriceSource(cached.source ?? ""),
+        ...(cached.agreeSources?.length ? cached.agreeSources : cached.consensusSources ?? []),
+      ]);
+      if (contributors.size > 1 && [...contributors].some((source) => isCoingeckoAggregatorSource(source)) &&
+        (input.rejectedCgReasons?.has(asset.id) || isWithheldByPrimaryQualityGate(asset, "coingecko", cached.price))) continue;
       if (isWithheldByPrimaryQualityGate(asset, cached.source, cached.price)) continue;
       const observedAt = priceCacheObservationClock(cached);
       if ((cached.source === "defillama" || cached.source === "defillama-list" || cached.source === "defillama-contract") &&

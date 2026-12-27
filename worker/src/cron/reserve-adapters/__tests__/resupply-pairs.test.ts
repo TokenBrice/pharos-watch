@@ -15,7 +15,7 @@ import usdfc from "@shared/data/stablecoins/coins/usdfc-secured-finance.json";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { NOW_SEC, WAD, v1Network } from "./fixtures/numeric-corpus-fixtures";
-import type { AdapterResult } from "../types";
+import { RedemptionHoldBlockedError, RedemptionHoldLimitedError, RedemptionReadUnavailableError, type AdapterResult } from "../types";
 
 function expectNoRedemptionFields(result: AdapterResult, ...fields: string[]) {
   for (const field of fields) expect(result.metadata?.redemption).not.toHaveProperty(field);
@@ -793,6 +793,37 @@ describe("fx", () => {
     await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing: { pool: WSTETH_POOL, selector } }), nowSec: 1_757_000_000, validate: false })).rejects.toThrow(`fx on-chain ${kind} read failed for wstETH`);
   });
 
+  it("preserves measured debt veto and ceiling when a collateral or price read fails", async () => {
+    const missing = { pool: WSTETH_POOL, selector: FX_COLLATERAL_SELECTOR };
+    await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing, wstEthDebt: 0n, wbtcDebt: 0n }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+    await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing, wstEthDebt: 2n * WAD, wbtcDebt: 1n * WAD }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 3 }, cause: expect.any(Error) });
+    const withPrice404 = (o: Parameters<typeof onchainNetwork>[0]) => {
+      const net = onchainNetwork(o);
+      return { ...net, json: { [ONCHAIN_PRICE_ENDPOINT]: { status: 404, body: "Not found" } } };
+    };
+    await expect(runAdapter("fx", fxCoin, { network: withPrice404({ wstEthDebt: 0n, wbtcDebt: 0n }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+    await expect(runAdapter("fx", fxCoin, { network: withPrice404({ managerPaused: true }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+    await expect(runAdapter("fx", fxCoin, { network: withPrice404({ wstEthDebt: 1n * WAD, wbtcDebt: 1n * WAD }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 2 } });
+    // Debt in zero-collateral pools is excluded from failure ceilings (including partial-read branches).
+    await expect(runAdapter("fx", fxCoin, { network: withPrice404({ wstEthRaw: 0n, wbtcRaw: 0n, wstEthDebt: 12n * WAD, wbtcDebt: 0n }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+    const missingWbtcColl = { pool: WBTC_POOL, selector: FX_COLLATERAL_SELECTOR };
+    await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing: missingWbtcColl, wstEthRaw: 0n, wstEthDebt: 1200n * WAD, wbtcDebt: 0n }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+    await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing: missingWbtcColl, wstEthRaw: 0n, wstEthDebt: 1200n * WAD, wbtcDebt: 2n * WAD }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 2 }, cause: expect.any(RedemptionReadUnavailableError) });
+    const missingWstEthDebt = { pool: WSTETH_POOL, selector: FX_DEBT_SELECTOR };
+    await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing: missingWstEthDebt, wstEthRaw: 0n, wbtcDebt: 2n * WAD }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 2 }, cause: expect.any(RedemptionReadUnavailableError) });
+    await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing: missingWstEthDebt, wstEthRaw: 0n, wbtcDebt: 0n }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+  });
+
   it("values on-chain pool raw collateral in each pool's raw unit (stETH for the wstETH pool)", async () => {
     const wstEthRaw = 6498117380312973051552n, wstEthDebt = 8408069477417882708446823n, wbtcRaw = 1256573802172773285735n, wbtcDebt = 71492785220689011149058249n;
     const stEthPrice = 2485.83, wbtcPrice = 78966.15;
@@ -819,6 +850,7 @@ describe("fx", () => {
     const { result } = await runAdapter("fx", fxCoin, { network: onchainNetwork(options), nowSec: 1_757_000_000 });
     expect(result.redemptionHoldBlocked).toBe(veto);
     expect(result.metadata?.redemption).toMatchObject({ routeStatus });
+    expect(!!result.redemptionHoldLimits?.capacityUsd).toBe(routeStatus === "unknown");
     expect(result.metadata?.redemption?.capacityUsd).toBe(capacityUsd);
   });
 });

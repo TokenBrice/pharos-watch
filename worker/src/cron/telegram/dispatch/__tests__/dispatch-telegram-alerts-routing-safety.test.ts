@@ -799,6 +799,8 @@ describe("dispatchTelegramAlerts", () => {
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata.deliveryV2.jobsFailedClosed).toBe(1);
+    expect(metadata.authoritativePlanning.plannedTargetCount).toBeNull();
+    expect(metadata.freezeTargetCount).toBe(0);
     expect(metadata.presetFailure).toBe(true);
     expect(metadata.presetQueryFailures + metadata.presetResolutionFailures).toBeGreaterThanOrEqual(1);
     // /api/status.telegramBot.presetQueryFailures reads this durable counter.
@@ -1256,6 +1258,17 @@ describe("dispatchTelegramAlerts", () => {
     expect(result.itemCount).toBe(0);
     expectNoSends();
     expect(mockRecordOutcome).not.toHaveBeenCalled();
+  });
+
+  it("keeps failed freeze fan-out workload unknown", async () => {
+    const harness = createBaseDispatchHarness();
+    insertJobs(harness, nowS(), ["freeze:x", "freeze", "{", "planning"]);
+    vi.spyOn(freezeJob, "detectTelegramFreezeJobs").mockResolvedValueOnce({
+      state: "queued", observed: 1, jobsCreated: 1, jobIds: ["freeze:x"], skippedNoAudience: 0, belowRealtimeThreshold: [], droppedUnparsed: 0,
+    });
+    const metadata = await dispatchMetadata(harness);
+    expect(metadata.reason).toBe("fanout-page-failed");
+    expect(metadata.freezeTargetCount).toBeUndefined();
   });
 
   it("excludes broadcast failures from the observed freeze workload", async () => {

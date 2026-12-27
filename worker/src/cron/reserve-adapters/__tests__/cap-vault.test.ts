@@ -211,6 +211,11 @@ describe("adaptCapVaultState", () => {
     expectValidAdapterOutput("cap-vault", result);
   });
 
+  it("bounds a hold by the float and fee read beside a missing pause flag", () => {
+    const result = adaptCap({ redemptionFeeBps: 7, supplyUsd: 200, assets: [makeCapAsset({ available: 40, paused: null, priceUsd: 1 })] });
+    expect(result.redemptionHoldLimits).toEqual({ capacityUsd: 40, capacityRatioOfSupply: 0.2, feeBps: 7 });
+  });
+
   it("retains measured zero float without inventing a pause", () => {
     const result = adaptCap({
       assets: [makeCapAsset({ totalBorrowed: 100, available: 0 })],

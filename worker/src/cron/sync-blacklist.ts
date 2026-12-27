@@ -35,7 +35,7 @@ import { DEFAULT_BLACKLIST_SHARD_COUNT } from "../lib/blacklist/sharding";
 import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS, blockedEtherscanFetch, scanBlacklistConfigs } from "./blacklist/config-scan";
 import type { DwellirNativeCapability } from "../lib/dwellir-native";
 import { refreshBlacklistAmountRepairQueue } from "../lib/blacklist/amount-repair-queue";
-import { reconcileCurrentBalanceDebt } from "../lib/blacklist/current-balance-debt";
+import { reconcileCurrentBalanceDebt, type CurrentBalanceDebtProgress } from "../lib/blacklist/current-balance-debt";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { BLACKLIST_CONFIG_STALE_AGE_SEC } from "./operator-watch-blacklist";
 
@@ -196,6 +196,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   let amountBackfill: BlacklistAmountBackfillResult | null = null;
   let tronAmountBackfill: TronAmountBackfillResult | null = null;
   let tronOrderBackfill: TronOrderBackfillResult | null = null;
+  let balanceDebt: CurrentBalanceDebtProgress | null = null;
   let historicalUsdBackfill: BlacklistD1HistoricalUsdBackfillResult | null = null;
   let amountRepair: RepairStageOutcome = REPAIR_OK;
   let tronOrderRepair: RepairStageOutcome = REPAIR_OK;
@@ -220,19 +221,18 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   // separately capped tail window lets the durable repair queue make progress
   // after scan-budget exhaustion without taking time away from event scans.
   const scanBudgetExhausted = blacklistRuntimeBudgetReached(runBudget);
-  // Destroy proofs require explorer receipts. A blocked request must not spend a repair attempt.
-  if (!etherscanCircuitAllowed) {
-    amountRepair = skippedRepair("provider-circuit-open");
-    etherscanCircuitSkips++;
-  } else if (
+  // Destroy proofs require explorer receipts. While the breaker is open, freeze and release
+  // proofs still run on RPC chains, and blocked rows spend no repair attempt.
+  if (!etherscanCircuitAllowed) etherscanCircuitSkips++;
+  if (
     !blacklistRuntimeBudgetReached(maintenanceRunBudget) &&
     !blacklistSubrequestBudgetReached(maintenanceRunBudget)
   ) {
     try {
       amountBackfill = await backfillAmounts(
         db,
-        etherscanApiKey,
-        etherscanLimiter,
+        etherscanCircuitAllowed ? etherscanApiKey : null,
+        etherscanCircuitAllowed ? etherscanLimiter : blockedEtherscanFetch,
         evmRepairRunBudget,
         signal,
         {
@@ -240,6 +240,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
           attemptDeadlineMs: maintenanceRunBudget.deadlineMs - BLACKLIST_POST_EVM_REPAIR_RESERVE_MS,
           attemptSubrequestLimit: SYNC_BLACKLIST_EVM_REPAIR_SUBREQUEST_LIMIT,
           queueRefreshed,
+          explorerAllowed: etherscanCircuitAllowed,
           queueWaitLimitMs: preRepairWaitLimitMs,
           drpcApiKey,
           chainRpcs,
@@ -248,7 +249,9 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
       runtimeBudgetHit ||= amountBackfill.runtimeBudgetReached;
       amountRepair = amountBackfill.repairWindowExhausted
         ? { outcome: "partial", reason: "maintenance-tail-reserved" }
-        : measuredRepair(amountBackfill.runtimeBudgetReached);
+        : !etherscanCircuitAllowed && !amountBackfill.runtimeBudgetReached
+          ? { outcome: "partial", reason: "provider-circuit-open" }
+          : measuredRepair(amountBackfill.runtimeBudgetReached);
     } catch (err) {
       amountRepair = { outcome: "failed", reason: REPAIR_EXCEPTION_REASON };
       logWorkerEventArgs("handler", "warn", "[sync-blacklist] Backfill failed:", err);
@@ -312,7 +315,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   }
   if (!blacklistRuntimeBudgetReached(maintenanceRunBudget) && !blacklistSubrequestBudgetReached(maintenanceRunBudget)) {
     try {
-      await reconcileCurrentBalanceDebt(db, {
+      balanceDebt = await reconcileCurrentBalanceDebt(db, {
         etherscanApiKey: etherscanCircuitAllowed ? etherscanApiKey : null,
         etherscanLimiter: etherscanCircuitAllowed ? etherscanLimiter : blockedEtherscanFetch,
         drpcApiKey, trongridApiKey, tronLimiter,
@@ -610,6 +613,9 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         tronOrderBlocksDeferred: tronOrderBackfill?.blocksDeferred ?? null,
         currentBalanceDebtOutcome: debtRepair.outcome,
         currentBalanceDebtReason: debtRepair.reason,
+        currentBalanceDebtPending: balanceDebt?.pending ?? null,
+        currentBalanceDebtDrained: balanceDebt?.drained ?? null,
+        currentBalanceDebtOldestAgeSec: balanceDebt?.oldestAgeSec ?? null,
         historicalUsdRepairOutcome: historicalUsdRepair.outcome,
         historicalUsdRepairReason: historicalUsdRepair.reason,
         historicalUsdUpdated: historicalUsdBackfill?.updated ?? null,

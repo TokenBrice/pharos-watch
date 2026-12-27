@@ -86,19 +86,21 @@ describe("loadDlStablecoinPools", () => {
     expect([parsed?.pools.map((p) => p.pool), parsed?.envelopeRejectedCount]).toEqual([["plausible"], 1]);
   });
 
-  it.each(["dex-cache", "direct-fetch"] as const)(
-    "names a malformed pinned row as unavailable, not a dead pin, via %s",
-    async (mode) => {
+  it.each(["dex-cache", "direct-fetch"].flatMap(mode => [false, true].map(reverse => ({ mode, reverse }))))(
+    "quarantines mixed-case UUIDs and malformed pins via $mode (reverse=$reverse)",
+    async ({ mode, reverse }) => {
       const pinnedPool = YIELD_POOL_MAP["susde-ethena"]!;
       // The DEX producer keeps a relevant row whose symbol is missing (and TVL
       // null) and an identifiable row without `exposure`; either ingestion path
       // then rejects both with their ids named.
-      const { symbol: _symbol, ...malformed } = makeDlYieldPool({ pool: pinnedPool, stablecoin: false });
+      const { symbol: _symbol, ...malformed } = makeDlYieldPool({ pool: pinnedPool.toUpperCase(), stablecoin: false });
       const { exposure: _exposure, ...noExposure } = makeDlYieldPool({ pool: "no-exposure" });
       const valid = makeDlYieldPool({ pool: "valid" });
-      const aave = makeDlYieldPool({ pool: "conflict", symbol: "USDC", project: "aave-v3" });
+      const conflict = "cafebabe-abcd-4000-8000-123456789abc";
+      const aave = makeDlYieldPool({ pool: conflict, symbol: "USDC", project: "aave-v3" });
+      const pair = [aave, { ...aave, pool: conflict.toUpperCase(), symbol: "ETH", project: "unknown", stablecoin: false }];
       const rows = [valid, { ...valid }, { ...malformed, tvlUsd: null }, noExposure, { symbol: "anonymous" },
-        { ...aave, symbol: "USDT", project: "unknown", stablecoin: false }, aave];
+        ...(reverse ? pair.reverse() : pair)];
       if (mode === "dex-cache") {
         const data = rows.filter(createDlStablecoinPoolsCacheRowPredicate());
         vi.mocked(getCache).mockResolvedValue({ value: JSON.stringify({ updatedAt: nowSec, data }), updatedAt: nowSec });
@@ -109,7 +111,7 @@ describe("loadDlStablecoinPools", () => {
       const result = await loadDlStablecoinPools({} as D1Database);
       expect(result.meta.mode).toBe(mode);
       expect(result.pools.map((pool) => pool.pool)).toEqual(["valid"]);
-      expect(result).toMatchObject({ rejectedPoolIds: [pinnedPool, "no-exposure", "conflict"], envelopeRejectedCount: 0, envelopeRejectedPoolIds: [] });
+      expect(result).toMatchObject({ rejectedPoolIds: [pinnedPool, "no-exposure", conflict], envelopeRejectedCount: 0, envelopeRejectedPoolIds: [] });
       const pins = identifyDeadCuratedPins(result.pools, { unavailablePoolIds: new Set(result.rejectedPoolIds) });
       expect(pins.some((pin) => pin.missingPoolIds.includes(pinnedPool))).toBe(false);
     },

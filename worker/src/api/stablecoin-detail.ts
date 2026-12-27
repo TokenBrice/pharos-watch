@@ -2,6 +2,7 @@ import { logWorkerEventArgs } from "../lib/structured-log";
 import { readRecord } from "@shared/lib/type-guards";
 import { parseJson } from "../lib/json-parse";
 import { runFencedBestEffort } from "../lib/db";
+import { claimDetailCacheGeneration } from "../lib/detail-cache-generation";
 import { getCache } from "../lib/db-cache";
 import { errorResponse } from "../lib/api-response";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -13,9 +14,11 @@ import {
   CACHE_TTL_SECONDS,
   DETAIL_STALE_CACHE_MAX_AGE_SECONDS,
   admitCommodityDetailCache,
+  createDetailHistoryUnavailableResponse,
   createDetailResponseHelpers,
   createFreshCacheHitHeaders,
   createStaleCacheHitHeaders,
+  logUpstreamException,
 } from "./stablecoin-detail/shared";
 import { applyCuratedDetailAddress, resetDefiLlamaDetailStateForTests } from "./stablecoin-detail/defillama";
 import { routeStablecoinDetail } from "./stablecoin-detail/router";
@@ -76,6 +79,7 @@ function startStablecoinDetailRefresh(config: {
   id: string;
   pegType: string;
   cached: { value: string; updatedAt: number } | null;
+  refreshing?: boolean;
   ctx: ExecutionContext;
   coingeckoApiKey?: string | null;
 }): Promise<SharedDetailRefreshResponse> {
@@ -86,7 +90,15 @@ function startStablecoinDetailRefresh(config: {
 
   const refresh = (async () => {
     let published: Promise<boolean> | undefined;
+    // Reserve the generation before provider I/O. A lease can expire mid-fetch,
+    // and a slow former owner must never reclaim publication on completion.
+    // Cold misses keep their existing claim-on-success policy.
+    const generation = config.refreshing
+      ? await claimDetailCacheGeneration(config.db, config.id).catch((error: unknown) =>
+        error instanceof Error ? error : new Error(String(error)))
+      : undefined;
     const detail = createDetailResponseHelpers({
+      generation,
       db: config.db,
       stablecoinId: config.id,
       pegType: config.pegType,
@@ -199,7 +211,7 @@ function scheduleStablecoinDetailRefresh(config: {
   ctx: ExecutionContext;
   coingeckoApiKey?: string | null;
 }, lease?: DetailRefreshLease): void {
-  const refresh = startStablecoinDetailRefresh(config);
+  const refresh = startStablecoinDetailRefresh({ ...config, refreshing: true });
   const settled = lease ? releaseAfterDetailPublication(refresh, config.db, lease) : refresh;
   config.ctx.waitUntil(
     settled.catch((err) => {
@@ -240,7 +252,21 @@ async function readStablecoinDetail(
     const freshness = buildFreshnessMeta(cached.updatedAt, API_FRESHNESS_MAX_AGE_SEC.stablecoins, "stablecoin-detail");
     if (freshness.status !== "fresh") {
       const leaseClaim = await claimDetailRefreshLease(db, id);
-      if (leaseClaim.state === "busy" && withinStaleWindow) return hit;
+      if (leaseClaim.state === "busy") {
+        if (withinStaleWindow) return hit;
+        // The owner may be this isolate, so share its result. Otherwise serve D1 history without hitting the provider.
+        const inFlight = detailRefreshesInFlight.get(cacheKey);
+        if (inFlight) return readSharedDetail(await inFlight);
+        try {
+          const fallback = await createDetailResponseHelpers({
+            db, stablecoinId: id, pegType, cached: null, execCtx: ctx,
+          }).trySupplyHistoryFallback("detail-refresh-busy");
+          if (fallback) return readSharedDetail(await materializeSharedResponse(fallback));
+        } catch (err) {
+          logUpstreamException("supply-history", id, err);
+        }
+        return createDetailHistoryUnavailableResponse("detail-refresh-busy");
+      }
       logWorkerEventArgs("api", "warn",
         `[detail] cache past freshness budget stablecoin=${id} age=${age}; refreshing synchronously`,
       );
@@ -248,6 +274,7 @@ async function readStablecoinDetail(
         db,
         id,
         pegType,
+        refreshing: true,
         cached: withinStaleWindow ? refreshCache() : null,
         ctx,
         coingeckoApiKey,

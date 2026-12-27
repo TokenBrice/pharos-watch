@@ -62,7 +62,10 @@ export async function crawlGeckoTerminalPoolsStage({
   for (const { chain, address, target } of targets) {
     throwIfAborted(context.signal);
     if (context.timeExceeded()) break;
-    if (!first) await dependencies.sleepWithSignal(RATE_LIMITS.GECKO_TERMINAL_MS, context.signal);
+    if (!first) {
+      await dependencies.sleepWithSignal(RATE_LIMITS.GECKO_TERMINAL_MS, context.signal);
+      if (context.timeExceeded()) break;
+    }
     first = false;
     try {
       const page = await dependencies.fetchGtTokenPools(
@@ -99,12 +102,12 @@ export async function crawlGeckoTerminalPoolsStage({
         const price = side === "base" ? pool.baseTokenPriceUsd : pool.quoteTokenPriceUsd;
         const hasPrice = Number.isFinite(price) && price > 0;
         if (hasPrice && !isPlausibleDexObservationPrice(context.stablecoinId, price, context.references)) continue;
+        if (exceedsPoolTurnoverLimit(tvlUsd, volume24hUsd)) continue;
         if (hasPrice && tvlUsd >= DEX_PRICE_OBSERVATION_MIN_TVL_USD) context.hasUsablePoolPrice = true;
 
         const poolId = canonicalExitRouteScopedKey(chain, pool.poolAddress);
         const fingerprint = buildPoolFingerprint(chain, dexId, [baseTokenAddress, quoteTokenAddress]);
         if (context.hasKnownPool(poolId) || (fingerprint != null && context.hasKnownPool(fingerprint))) continue;
-        if (exceedsPoolTurnoverLimit(tvlUsd, volume24hUsd)) continue;
         if (!(volume24hUsd != null && volume24hUsd > 0) && tvlUsd < 10_000) continue;
         context.addPool(toStagedPool(context, {
           poolId, chain, source: "gecko_terminal", protocol: normalizeProtocol(dexId), dexId,

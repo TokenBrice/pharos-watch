@@ -523,9 +523,11 @@ export async function hydrateBlacklistEvents(ctx: HydrationContext): Promise<Bla
       blacklistCounts.set(stablecoinId, counts);
     }
     for (const { config, lastSucceededAt } of configStates) {
+      // Onboarding starts contributing at first success. No admitted scans still means no proof.
+      if (lastSucceededAt == null) continue;
       const id = config.stablecoinId;
       const previous = scanAgeSecById.get(id);
-      const age = lastSucceededAt != null && Number.isSafeInteger(lastSucceededAt) && lastSucceededAt > 0
+      const age = Number.isSafeInteger(lastSucceededAt) && lastSucceededAt > 0
         ? assessFreshnessTimestamp(ctx.nowSec, lastSucceededAt, 0).ageSeconds : null;
       scanAgeSecById.set(id, previous === null || age == null ? null : Math.max(previous ?? 0, age));
     }

@@ -4,6 +4,7 @@ import {
   getNonUsdBlacklistStablecoins,
   isBlacklistStablecoin,
 } from "@shared/lib/blacklist";
+import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -20,6 +21,7 @@ import {
   projectEventTimePriceHistory,
   type EventTimePriceHistoryPoint,
 } from "../../src/lib/event-time-price";
+import { sha256Hex } from "../../src/lib/hash";
 import {
   productionHistoricalMintPriceSourceLoader,
   resolveHistoricalMintPrice,
@@ -64,6 +66,8 @@ export interface HistoricalBlacklistUsdRepairDisposition {
 export interface HistoricalBlacklistUsdRepairOptions {
   /** Defaults to `true`; set `false` to persist CAS updates. */
   dryRun?: boolean;
+  planDigest?: string;
+  target?: { database: string; location: "local" | "remote" };
   limit?: number;
   stablecoin?: BlacklistStablecoin | null;
   afterId?: string | null;
@@ -75,6 +79,8 @@ export interface HistoricalBlacklistUsdRepairOptions {
 
 export interface HistoricalBlacklistUsdRepairResult {
   dryRun: boolean;
+  planDigest: string;
+  assessedAtSec: number;
   limit: number;
   selected: number;
   recovered: number;
@@ -96,16 +102,25 @@ function eventDay(timestamp: number): number {
   return bucketUnixSecondsToUtcDay(timestamp);
 }
 
-function contractCoinIds(meta: StablecoinMeta, chainIds: Set<string>): string[] {
+function contractCoinIds(meta: StablecoinMeta, chainId: string): string[] {
   if (isDefiLlamaContractQuoteExcluded(meta.id)) return [];
   const ids = new Set<string>();
   for (const contract of meta.contracts ?? []) {
-    if (!chainIds.has(contract.chain)) continue;
+    if (contract.chain !== chainId) continue;
     const address = contract.address.trim();
     if (!address || !address.startsWith("0x")) continue;
     ids.add(`${contract.chain}:${address}`);
   }
   return [...ids];
+}
+
+function sourceRange(events: BlacklistHistoricalUsdCandidateRow[]) {
+  const days = events.map((event) => eventDay(event.timestamp));
+  return { startSec: Math.min(...days), endSec: Math.max(...days) + DAY_SECONDS };
+}
+
+function admitChart(series: HistoricalPriceSeriesResult, assessedAtSec: number): HistoricalPriceSeriesResult {
+  return { ...series, points: series.points.filter((point) => point.timestamp <= assessedAtSec) };
 }
 
 async function loadRepairSupplyHistory(
@@ -150,14 +165,15 @@ async function loadRepairSupplyHistory(
  *
  * Precedence: `supply_history` (DEC-08) -> CoinGecko `market_chart/range` ->
  * DefiLlama `coingecko:{geckoId}` chart -> DefiLlama `{chain}:{address}` chart.
- * Defaults to `dryRun: true`; `dryRun: false` commits CAS-guarded updates and
- * performs a single derived-cache invalidation when rows change.
+ * Live runs require the digest of the reviewed preview before CAS-guarded updates.
+ * Retire derived caches once if any batch changed rows, including on partial failure.
  */
 export async function repairHistoricalBlacklistUsdPrices(
   db: D1Database,
   options: HistoricalBlacklistUsdRepairOptions = {},
 ): Promise<HistoricalBlacklistUsdRepairResult> {
   const dryRun = options.dryRun ?? true;
+  if (!dryRun && !options.planDigest) throw new Error("Execution requires --plan-digest from a reviewed preview");
   const limit = normalizeRepairLimit(options.limit);
   const nowSec = options.nowSec ?? Math.floor(Date.now() / 1000);
   const targetSymbols = options.stablecoin
@@ -176,9 +192,7 @@ export async function repairHistoricalBlacklistUsdPrices(
     throw new Error("Unknown afterId: no matching event in blacklist_events");
   }
 
-  if (targetSymbols.length === 0) {
-    return { dryRun, limit, selected: 0, recovered: 0, updated: 0, irreducible: 0, deferredForRetry: 0, dispositions: [] };
-  }
+  if (targetSymbols.length === 0) throw new Error("No historical blacklist price assets configured");
 
   const symbolIn = buildInClause(targetSymbols);
   const candidateRows = (
@@ -199,114 +213,64 @@ export async function repairHistoricalBlacklistUsdPrices(
       .all<BlacklistHistoricalUsdCandidateRow>()
   ).results ?? [];
 
-  if (candidateRows.length === 0) {
-    return { dryRun, limit, selected: 0, recovered: 0, updated: 0, irreducible: 0, deferredForRetry: 0, dispositions: [] };
-  }
-
-  const assetIds = [
-    ...new Set(
-      candidateRows
-        .map((row) => (isBlacklistStablecoin(row.stablecoin) ? getBlacklistPriceAssetId(row.stablecoin) : null))
-        .filter((id): id is string => id != null),
-    ),
-  ];
-  const supplyHistory = await loadRepairSupplyHistory(
-    db,
-    assetIds,
-    candidateRows.map((row) => row.timestamp),
-    nowSec,
-  );
-
-  const byAssetId = new Map<string, {
-    meta: StablecoinMeta | null;
-    events: BlacklistHistoricalUsdCandidateRow[];
-    supplyHistory: EventTimePriceHistoryPoint[];
-    sourceResults: HistoricalPriceSeriesResult[];
-  }>();
-
+  const byAssetId = new Map<string, BlacklistHistoricalUsdCandidateRow[]>();
   for (const row of candidateRows) {
-    if (!isBlacklistStablecoin(row.stablecoin)) continue;
-    const assetId = getBlacklistPriceAssetId(row.stablecoin);
-    if (!assetId) continue;
-    const existing = byAssetId.get(assetId);
-    if (existing) {
-      existing.events.push(row);
-    } else {
-      byAssetId.set(assetId, {
-        meta: TRACKED_META_BY_ID.get(assetId) ?? null,
-        events: [row],
-        supplyHistory: supplyHistory.get(assetId) ?? [],
-        sourceResults: [],
-      });
-    }
+    const assetId = isBlacklistStablecoin(row.stablecoin) && getBlacklistPriceAssetId(row.stablecoin);
+    if (!assetId) throw new Error("Unexpected historical blacklist asset");
+    const events = byAssetId.get(assetId) ?? [];
+    events.push(row);
+    byAssetId.set(assetId, events);
   }
 
+  const supplyHistory = await loadRepairSupplyHistory(
+    db, [...byAssetId.keys()], candidateRows.map((row) => row.timestamp), nowSec,
+  );
   const sourceLoader = options.sourceLoader ?? productionHistoricalMintPriceSourceLoader;
-  for (const context of byAssetId.values()) {
+  const outcomes = new Map<string, ReturnType<typeof resolveHistoricalMintPrice>>();
+  for (const [assetId, events] of byAssetId) {
     throwIfAborted(options.signal);
-    if (!context.meta) continue;
-    const meta = context.meta;
-    let remaining = context.events.filter(
-      (event) =>
-        resolveHistoricalMintPrice({
-          meta,
-          eventTimestamp: event.timestamp,
-          supplyHistory: context.supplyHistory,
-          sourceResults: [],
-        }).disposition !== "recover",
-    );
+    const meta = TRACKED_META_BY_ID.get(assetId);
+    if (!meta) continue;
+
+    // Use the same admitted evidence for deciding which fallback to fetch and for the final plan.
+    const unresolved = (rows: BlacklistHistoricalUsdCandidateRow[], sourceResults: HistoricalPriceSeriesResult[]) =>
+      rows.filter((event) => {
+        const outcome = resolveHistoricalMintPrice({
+          meta, eventTimestamp: event.timestamp, supplyHistory: supplyHistory.get(assetId), sourceResults,
+        });
+        outcomes.set(event.id, outcome);
+        return outcome.disposition !== "recover";
+      });
+    const sources: HistoricalPriceSeriesResult[] = [];
+    let remaining = unresolved(events, sources);
     if (remaining.length === 0) continue;
 
-    const pruneResolved = (): void => {
-      remaining = remaining.filter(
-        (event) =>
-          resolveHistoricalMintPrice({
-            meta,
-            eventTimestamp: event.timestamp,
-            supplyHistory: context.supplyHistory,
-            sourceResults: context.sourceResults,
-          }).disposition !== "recover",
-      );
-    };
-
-    const sourceRange = (): { startSec: number; endSec: number } => ({
-      startSec: Math.min(...remaining.map((event) => eventDay(event.timestamp))),
-      endSec: Math.max(...remaining.map((event) => eventDay(event.timestamp))) + DAY_SECONDS,
-    });
-
     if (meta.geckoId) {
-      context.sourceResults.push(
-        await sourceLoader.loadCoinGecko({
-          meta,
-          ...sourceRange(),
-          coingeckoApiKey: options.coingeckoApiKey ?? null,
-        }),
-      );
-      pruneResolved();
+      sources.push(admitChart(await sourceLoader.loadCoinGecko({
+        meta, ...sourceRange(remaining), coingeckoApiKey: options.coingeckoApiKey ?? null,
+      }), nowSec));
+      remaining = unresolved(remaining, sources);
       if (remaining.length > 0) {
-        context.sourceResults.push(
-          await sourceLoader.loadDefiLlama({
-            coinId: `coingecko:${meta.geckoId}`,
-            source: `${DEFILLAMA_GECKO_SOURCE}:${meta.geckoId}`,
-            ...sourceRange(),
-          }),
-        );
-        pruneResolved();
+        sources.push(admitChart(await sourceLoader.loadDefiLlama({
+          coinId: `coingecko:${meta.geckoId}`,
+          source: `${DEFILLAMA_GECKO_SOURCE}:${meta.geckoId}`,
+          ...sourceRange(remaining),
+        }), nowSec));
+        remaining = unresolved(remaining, sources);
       }
     }
 
-    if (remaining.length === 0) continue;
-    const chainIds = new Set(remaining.map((event) => event.chain_id));
-    for (const coinId of contractCoinIds(meta, chainIds)) {
-      context.sourceResults.push(
-        await sourceLoader.loadDefiLlama({
-          coinId,
-          source: `${DEFILLAMA_CONTRACT_SOURCE}:${coinId}`,
-          ...sourceRange(),
-        }),
-      );
-      pruneResolved();
-      if (remaining.length === 0) break;
+    for (const chainId of new Set(remaining.map((event) => event.chain_id))) {
+      let chainEvents = remaining.filter((event) => event.chain_id === chainId);
+      const chainSources = [...sources];
+      for (const coinId of contractCoinIds(meta, chainId)) {
+        throwIfAborted(options.signal);
+        chainSources.push(admitChart(await sourceLoader.loadDefiLlama({
+          coinId, source: `${DEFILLAMA_CONTRACT_SOURCE}:${coinId}`, ...sourceRange(chainEvents),
+        }), nowSec));
+        chainEvents = unresolved(chainEvents, chainSources);
+        if (chainEvents.length === 0) break;
+      }
     }
   }
 
@@ -320,8 +284,8 @@ export async function repairHistoricalBlacklistUsdPrices(
     if (!isBlacklistStablecoin(row.stablecoin)) continue;
     const assetId = getBlacklistPriceAssetId(row.stablecoin);
     if (!assetId) continue;
-    const context = byAssetId.get(assetId);
-    if (!context?.meta) {
+    const outcome = outcomes.get(row.id);
+    if (!outcome) {
       irreducible++;
       dispositions.push({
         eventId: row.id,
@@ -340,12 +304,6 @@ export async function repairHistoricalBlacklistUsdPrices(
       continue;
     }
 
-    const outcome = resolveHistoricalMintPrice({
-      meta: context.meta,
-      eventTimestamp: row.timestamp,
-      supplyHistory: context.supplyHistory,
-      sourceResults: context.sourceResults,
-    });
     const amountUsd = outcome.resolution
       ? computeBlacklistAmountUsdAtEvent(row.stablecoin, row.amount_native, outcome.resolution.price)
       : null;
@@ -416,26 +374,36 @@ export async function repairHistoricalBlacklistUsdPrices(
     }
   }
 
-  let updated = 0;
-  if (!dryRun && updateStatements.length > 0) {
-    for (let offset = 0; offset < updateStatements.length; offset += D1_BATCH_SIZE) {
-      throwIfAborted(options.signal);
-      const results = await executeAtomicBatch(db, updateStatements.slice(offset, offset + D1_BATCH_SIZE), {
-        signal: options.signal,
-        returnResults: true,
-      });
-      for (const entry of results) {
-        if (Number(entry?.meta?.changes ?? 0) > 0) updated++;
-      }
-    }
-    if (updated > 0) {
-      const invalidation = await invalidateBlacklistDerivedCaches(db);
-      if (invalidation.failed) throw new Error("blacklist-historical-usd-cache-invalidation-failed");
-    }
+  const planDigest = await sha256Hex(stableJsonStringifyV1({
+    domain: "blacklist-historical-usd.v1", target: options.target ?? null,
+    stablecoin: options.stablecoin ?? null, limit, afterId: options.afterId ?? null, afterTimestamp, dispositions,
+  }));
+  if (!dryRun && planDigest !== options.planDigest) {
+    throw new Error("Historical USD plan changed. Preview and review the scope and evidence again.");
   }
+
+  let updated = 0;
+  let invalidationFailed = false;
+  try {
+    for (const batch of chunkArray(updateStatements, D1_BATCH_SIZE)) {
+      // Check before each attempt. A post-commit abort must not hide the receipt from finally.
+      const changes = await executeAtomicBatch(db, () => {
+        throwIfAborted(options.signal);
+        return batch;
+      });
+      updated += changes;
+      throwIfAborted(options.signal);
+      if (changes !== batch.length) throw new Error("Historical USD events changed during execution. Reconcile and preview again.");
+    }
+  } finally {
+    if (updated > 0) invalidationFailed = (await invalidateBlacklistDerivedCaches(db)).failed > 0;
+  }
+  if (invalidationFailed) throw new Error("blacklist-historical-usd-cache-invalidation-failed");
 
   return {
     dryRun,
+    planDigest,
+    assessedAtSec: nowSec,
     limit,
     selected: candidateRows.length,
     recovered,
@@ -447,8 +415,11 @@ export async function repairHistoricalBlacklistUsdPrices(
 }
 
 export async function handleBackfillBlacklistHistoricalUsd({
-  db, url, coingeckoApiKey, request,
-}: { db: D1Database; url: URL; coingeckoApiKey: string | null; request: Request }): Promise<Response> {
+  db, url, coingeckoApiKey, request, planDigest, target,
+}: {
+  db: D1Database; url: URL; coingeckoApiKey: string | null; request: Request;
+  planDigest?: string; target: HistoricalBlacklistUsdRepairOptions["target"];
+}): Promise<Response> {
   const params = url.searchParams;
   for (const key of params.keys()) {
     if (!["dryRun", "stablecoin", "limit", "afterId"].includes(key) || params.getAll(key).length !== 1 || !params.get(key)) {
@@ -462,7 +433,7 @@ export async function handleBackfillBlacklistHistoricalUsd({
   const limit = params.get("limit");
   if (limit != null && !/^[0-9]+$/.test(limit)) throw new Error("Invalid limit");
   return Response.json(await repairHistoricalBlacklistUsdPrices(db, {
-    dryRun: dryRun !== "false", stablecoin, coingeckoApiKey, signal: request.signal,
+    dryRun: dryRun !== "false", planDigest, target, stablecoin, coingeckoApiKey, signal: request.signal,
     limit: limit == null ? undefined : Number(limit), afterId: params.get("afterId"),
   }));
 }

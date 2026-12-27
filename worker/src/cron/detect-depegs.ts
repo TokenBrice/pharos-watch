@@ -128,17 +128,20 @@ export async function detectDepegEvents(
   );
 
   const duplicateRepair = buildDuplicateOpenEventRepair(hydrated.openRows);
-  let repairError: DepegPersistenceError | undefined;
+  const failures = new Map<string, Error>();
+  function deferAssetFailures(error: unknown) {
+    if (!(error instanceof DepegPersistenceError)) throw error;
+    for (const [id, failure] of error.failures) failures.set(id, failure);
+  }
   if (duplicateRepair.commands.length > 0) {
     throwIfAborted(signal);
     try {
       const operationCount = await persistDepegCommands(db, duplicateRepair.commands, undefined, signal);
       logWorkerEventArgs("handler", "info", `[depeg] Merged duplicate open events, ${operationCount} DB ops`);
     } catch (error) {
-      if (!(error instanceof DepegPersistenceError)) throw error;
       // A failed batch rolled back its keeper, including any merged coverage.
-      repairError = error;
-      for (const id of error.failures.keys()) duplicateRepair.openEvents.delete(id);
+      deferAssetFailures(error);
+      for (const id of failures.keys()) duplicateRepair.openEvents.delete(id);
     }
   }
 
@@ -147,7 +150,6 @@ export async function detectDepegEvents(
   // Track coins that are still part of the current PSI universe, even when a
   // partial upstream payload omits them entirely for this run.
   const trackedCoinIds = new Set<string>(PSI_ELIGIBLE_META_BY_ID.keys());
-  repairError?.failures.forEach((_, id) => trackedCoinIds.add(id));
   const commands: DepegPersistenceCommand[] = [];
   const observations = new Map<string, DepegObservationOutcome>();
   const nominalReferenceIds = new Set<string>();
@@ -156,7 +158,7 @@ export async function detectDepegEvents(
 
   for (const asset of assets) {
     throwIfAborted(signal);
-    if (repairError?.failures.has(asset.id)) continue;
+    if (failures.has(asset.id)) continue;
     const existing = duplicateRepair.openEvents.get(asset.id);
     const withheld = withheldSevereQuotes?.get(asset.id);
     const quarantine = !existing && withheld && (asset.price == null || asset.priceSource === "cached") &&
@@ -177,6 +179,7 @@ export async function detectDepegEvents(
       dexRow: hydrated.dexPriceRows.get(asset.id),
       protocolSources: hydrated.dexPriceSources.get(asset.id),
       challengerPools: hydrated.dexPoolChallengers.get(asset.id),
+      challengersUnreadable: hydrated.unreadableChallengerCoins.has(asset.id),
       nativePegQuote: hydrated.nativePegQuotes.get(asset.id),
     });
 
@@ -239,16 +242,11 @@ export async function detectDepegEvents(
     });
   }
 
-  function rethrowWithRepairFailures(error: unknown): never {
-    if (!repairError || !(error instanceof DepegPersistenceError)) throw error;
-    throw new DepegPersistenceError(new Map([...repairError.failures, ...error.failures]));
-  }
-
   // Execute main loop statements before orphan cleanup.
   if (commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, commands, hydrated.now, signal).catch(rethrowWithRepairFailures);
-    logWorkerEventArgs("handler", "info", `[depeg] Wrote ${operationCount} depeg event updates`);
+    const operationCount = await persistDepegCommands(db, commands, hydrated.now, signal).catch(deferAssetFailures);
+    if (operationCount != null) logWorkerEventArgs("handler", "info", `[depeg] Wrote ${operationCount} depeg event updates`);
   }
 
   // Close orphaned open events: events that remain open but were not
@@ -259,6 +257,12 @@ export async function detectDepegEvents(
     "SELECT id, stablecoin_id, started_at FROM depeg_events WHERE ended_at IS NULL AND +id > ? ORDER BY +id LIMIT ?",
   ), signal);
 
+  // Without a live close/delete, persistence keys updates by event ID. Protect the whole asset.
+  if (failures.size) {
+    for (const row of orphanRows) {
+      if (failures.has(row.stablecoin_id) || failures.has(`event:${row.id}`)) trackedCoinIds.add(row.stablecoin_id);
+    }
+  }
   const orphanRepair = buildOrphanCloseRepair({
     rows: orphanRows,
     seenEventIds: seen,
@@ -269,10 +273,10 @@ export async function detectDepegEvents(
   emitDepegDiagnostics(orphanRepair.diagnostics);
   if (orphanRepair.commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, orphanRepair.commands, undefined, signal).catch(rethrowWithRepairFailures);
-    logWorkerEventArgs("handler", "info", `[depeg] Closed ${operationCount} orphaned depeg events`);
+    const operationCount = await persistDepegCommands(db, orphanRepair.commands, undefined, signal).catch(deferAssetFailures);
+    if (operationCount != null) logWorkerEventArgs("handler", "info", `[depeg] Closed ${operationCount} orphaned depeg events`);
   }
-  if (repairError) throw repairError;
+  if (failures.size) throw new DepegPersistenceError(failures);
   if (hydrated.openRowsLimitReached || orphanRows.length >= MAX_OPEN_DEPEG_EVENTS) {
     if (!hydrated.openRowsLimitReached) logOpenDepegEventLimitReached("orphan-cleanup");
     return { status: "held", reason: "depeg-open-event-limit-reached", census };

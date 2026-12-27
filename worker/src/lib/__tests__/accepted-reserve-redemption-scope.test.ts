@@ -1,4 +1,5 @@
-import { redemptionRouteFingerprint } from "../redemption-backstop/reserve-reading";
+import { currentRedemptionHold, redemptionRouteFingerprint } from "../redemption-backstop/reserve-reading";
+import { PRIOR_REDEMPTION_HOLD_FINGERPRINTS } from "../redemption-backstop/prior-route-fingerprints";
 import { describe, expect, it } from "vitest";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
@@ -67,6 +68,10 @@ describe("independent redemption evidence in consumed reserve bindings", () => {
     input.heldRedemption = { attemptId: "prior", observedAt: clock - 46799, routeFingerprint: redemptionRouteFingerprint(id)!, maxAgeSec: 46800 };
     const read = (at: number) => assessConsumedRedemptionReserves([row], metadata, clock, at).quarantined[id];
     expect([read(clock), read(clock + 1)]).toEqual([undefined, "stale"]);
+    for (const [coinId, [, legacy]] of Object.entries(PRIOR_REDEMPTION_HOLD_FINGERPRINTS)) {
+      expect(currentRedemptionHold(coinId, { attemptId: "p", observedAt: clock - 60, routeFingerprint: legacy, maxAgeSec: 46800 }, clock)).toBe(true);
+    }
+    expect(currentRedemptionHold("gho-aave", { attemptId: "p", observedAt: clock - 60, routeFingerprint: "0".repeat(64), maxAgeSec: 46800 }, clock)).toBe(false);
   });
 
   it("cannot rescue fatal retained evidence with independently fresh nested capacity", () => {

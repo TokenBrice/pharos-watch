@@ -565,7 +565,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     key: "yield-rankings",
     path: API_PATHS.yieldRankings(),
     probeGroup: "public",
-    cacheKeyQueryParams: ["projection"],
+    cacheKeyQueryParams: ["projection", "sourceClock"],
   }),
   publicGet({
     key: "yield-rankings-coin",

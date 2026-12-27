@@ -5,6 +5,8 @@ import { BLACKLIST_POST_WIPE_CONTRACT } from "@shared/lib/blacklist-active-recor
 import { BLACKLIST_POST_WIPE_BALANCE_PREFIX, BLACKLIST_POST_WIPE_MAX_AGE_SEC } from "../blacklist-cache-keys";
 import { fetchEvmBlockHeader } from "../evm-rpc";
 import { batchExecute } from "../db";
+import { rethrowIfAborted } from "../abort";
+import { logWorkerEventArgs } from "../structured-log";
 import { runWithOverloadRetry } from "../d1-overload-retry";
 import { fetchEvmTokenBalance } from "./balance-providers";
 import {
@@ -123,7 +125,44 @@ async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFe
   return attempted;
 }
 
+export interface CurrentBalanceDebtProgress {
+  /** Debt rows left after the pass, including provider-gated rows. */
+  pending: number;
+  /** Debt rows retired by the pass. */
+  drained: number;
+  /** Longest wait since a remaining row was queued or last retried; null when none remain. */
+  oldestAgeSec: number | null;
+}
+
+/** Telemetry only: an unreadable backlog reports null and never fails the repair stage. */
+async function readDebtBacklog(db: D1Database, signal?: AbortSignal) {
+  try {
+    return await db.prepare(`SELECT COUNT(*) AS pending, MIN(updated_at) AS oldest FROM cache
+      WHERE key GLOB '${CURRENT_BALANCE_DEBT_PREFIX}*'`).first<{ pending: number; oldest: number | null }>();
+  } catch (error) {
+    rethrowIfAborted(error, signal);
+    logWorkerEventArgs("lib", "warn", "[sync-blacklist] Current-balance debt backlog read failed:", error);
+    return null;
+  }
+}
+
 export async function reconcileCurrentBalanceDebt(
+  db: D1Database,
+  context: CurrentBalanceFetchContext,
+  circuits: { tronGridAllowed: boolean },
+): Promise<CurrentBalanceDebtProgress | null> {
+  const before = await readDebtBacklog(db, context.signal);
+  await drainCurrentBalanceDebt(db, context, circuits);
+  const after = await readDebtBacklog(db, context.signal);
+  if (!before || !after) return null;
+  return {
+    pending: after.pending,
+    drained: Math.max(0, before.pending - after.pending),
+    oldestAgeSec: after.oldest == null ? null : Math.max(0, Math.floor(Date.now() / 1000) - after.oldest),
+  };
+}
+
+async function drainCurrentBalanceDebt(
   db: D1Database,
   context: CurrentBalanceFetchContext,
   circuits: { tronGridAllowed: boolean },
@@ -172,8 +211,11 @@ export async function reconcileCurrentBalanceDebt(
       );
       await syncCurrentBalanceCacheForRows(db, config, history.results ?? [], { ...context, reconcilingDebt: true });
       // Rotate unresolved/provider-failed work behind untouched debt. No TTL.
-      rotations.push(db.prepare(`UPDATE cache SET updated_at = ? WHERE key = ?`)
-        .bind(Math.floor(Date.now() / 1000), `${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`));
+      // One read covers the address, so its sibling rows must not fill the next run's slots.
+      const siblings = new Set([row.id, ...(history.results ?? []).map((event) => event.id)]);
+      rotations.push(db.prepare(`UPDATE cache SET updated_at = ? WHERE key IN (
+          SELECT '${CURRENT_BALANCE_DEBT_PREFIX}' || value FROM json_each(?))`)
+        .bind(Math.floor(Date.now() / 1000), JSON.stringify([...siblings])));
     }
   } catch (error) {
     threw = true;

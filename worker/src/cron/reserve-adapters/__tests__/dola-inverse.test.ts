@@ -12,6 +12,7 @@ import {
   listUnexpectedDolaAssets,
   type FirmMarket,
 } from "../dola-inverse";
+import { RedemptionHoldBlockedError } from "../types";
 import {
   addressWord,
   expectAdapterWarning,
@@ -70,6 +71,7 @@ function dolaNetwork(options: {
   sellFeeBps?: bigint | null;
   repayments?: unknown;
   markets?: FirmMarket[];
+  firm?: unknown;
   marketRpc?: Record<string, bigint | null>;
 } = {}) {
   // Destructuring defaults apply only to `undefined`, so an explicit `null` still models a failed read.
@@ -80,7 +82,7 @@ function dolaNetwork(options: {
   return installAdapterNetwork({
     chains: { ethereum: "https://rpc.example" },
     json: {
-      [DOLA_ENDPOINT]: { markets: options.markets ?? [makeMarket("wstETH", 1_000_000)], timestamp: 1_776_330_494 },
+      [DOLA_ENDPOINT]: options.firm ?? { markets: options.markets ?? [makeMarket("wstETH", 1_000_000)], timestamp: 1_776_330_494 },
       [REPAYMENTS_ENDPOINT]: options.repayments ?? {
         timestamp: 1_776_330_494,
         lastBlock: 23_000_000,
@@ -483,6 +485,16 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
       expect.arrayContaining([expect.objectContaining({ code: "dola-psm-unreadable", effect: "info" })]),
     );
     expectValidDola(result);
+  });
+
+  it("carries a PSM veto or measured limits through a FiRM outage and partial PSM reads", async () => {
+    const firm = { status: 503, body: "" }, supply = 5n * 10n ** 18n;
+    await expect(runDola({ firm, fed: addressWord(DOLA_ADDRESS) })).rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+    const limits = { capacityUsd: 5, feeBps: 20 };
+    await expect(runDola({ firm, supply, maxWithdraw: supply })).rejects.toMatchObject({ limits });
+    const { result } = await runDola({ supply, maxWithdraw: null });
+    expect(result).toMatchObject({ redemptionHoldLimits: limits });
+    expect(result.metadata?.redemption).toBeUndefined();
   });
 
   it("measures non-FiRM issuance from the fresh stablecoins cache instead of degrading", async () => {

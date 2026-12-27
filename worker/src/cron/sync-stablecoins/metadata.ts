@@ -1432,9 +1432,11 @@ export function buildBlockedInvalidPayloadResult(input: CachePublicationMetadata
   itemCount: number;
   validationContext: "main" | "fallback";
   stablecoinsCacheAgeSec: number | null;
+  observedAdmittedCount?: number;
 }): CronResult {
   return createDegradedSyncResult(input.itemCount, {
-    reason: "stablecoins-payload-invalid",
+    reason: input.observedAdmittedCount == null ? "stablecoins-payload-invalid" : "observed-floor-not-met",
+    observedAdmittedCount: input.observedAdmittedCount,
     rowsRead: input.rowsRead,
     rowsWritten: 0,
     rowsDropped: input.rowsDropped,

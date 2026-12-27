@@ -179,7 +179,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
         { url: "https://cgold.ae/assets/pdf/ComTech_Gold_FAQ_Final.pdf", quote: "ComTech Gold provides a sell price quote on their ComTech Gold app during international market hours You can choose to sell any amount to a maximum of the amount of gold that you own. Retail Customers are required to provide us with the requisite KYC documents and enter the basic personal information" },
       ],
     },
-    costModel: documentedVariableFee("The issuer's fee table lists a 0.50% physical redemption fee and a 0.50% transfer fee. Contractual 1,000 CGO minimum is used conservatively over the FAQ's 10 CGO; making, delivery and applicable storage remain unpriced", "documented-variable"),
+    costModel: documentedVariableFee("The issuer's fee table lists a 0.50% physical redemption fee and a 0.50% transfer fee. The contract terms set a 1,000 CGO minimum, while the FAQ lists 10 CGO. Making, delivery and any storage charges are extra.", "documented-variable"),
     docs: [
       sourceRef("CGO FAQ: 10 CGO minimum", "https://cgold.ae/assets/pdf/ComTech_Gold_FAQ_Final.pdf", ["route", "access", "fees"]),
       sourceRef("CGO contractual terms: 1,000 CGO minimum", "https://cgold.ae/assets/pdf/Terms_and_Conditions.pdf", ["route", "capacity", "access", "fees"]),
@@ -215,7 +215,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
       ],
     },
     costModel: documentedVariableFee(
-      "Custody and routine administration are embedded services, not proof of cost-free physical exit. DGLD terms disclose an initially 0.25% burning fee under section 10.3 for direct issuer delivery plus holder-paid delivery expenses. Under section 8.2.2, an approved third-party delivery does not burn tokens or charge the issuer burning fee, but independent provider premiums, logistics, handling, insurance, customs and taxes remain separately quoted. Neither delivery method establishes an all-in same-notional USD liquidation cost.", "documented-variable",
+      "DGLD terms section 10.3 lists an initial 0.25% token burning fee for direct issuer delivery, plus delivery expenses. Approved third-party delivery under section 8.2.2 avoids the burning fee. Provider premiums, handling, shipping, insurance, customs and taxes vary. Neither option sets a total cost for selling the gold for US dollars.", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacity("DGLD homepage", "https://dgld.ch/"),
@@ -276,7 +276,7 @@ export const REMEDIATION_AND_LATE_AUDIT_OFFCHAIN_CONFIGS: Record<string, Redempt
     settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: documentedVariableFee(
-      "AUDC's platform mint/redeem fee is zero, but the 10 February 2026 PDS section 3.1(b) specifies 0.10%-1.00% external-bank payout fees through AUDD Digital or direct AUDC fallback. Distributor fees vary; fees may be waived or changed with notice. No applicable fee at the scored notional is selected; gas and third-party charges remain additional", "documented-variable",
+      "AUDC charges no platform fee to mint or redeem. Section 3.1(b) of the 10 February 2026 product disclosure statement lists external bank payout fees of 0.10%-1.00% through AUDD Digital or directly through AUDC. Distributor fees vary. Fees may be waived or changed with notice. Gas and third-party charges are extra.", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacity("AUDD home", "https://www.audd.digital/"),

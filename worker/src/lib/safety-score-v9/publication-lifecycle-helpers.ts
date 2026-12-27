@@ -1,3 +1,4 @@
+import { canonicalV9RouteKey } from "@shared/lib/safety-score-v9/facts";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { V9_MINIMUM_RATEABLE_ASSETS } from "@shared/types/safety-score-v9-coverage";
 import type {
@@ -115,6 +116,10 @@ export function logPublicationGenerationDeltas(
 ): void {
   if (accepted === null) return;
   const acceptedById = new Map(accepted.cards.map((card) => [card.id, card]));
+  let warn = false;
+  let primaryRouteChurnCount = 0;
+  let capacityChangesCount = 0;
+  let pillarChangesCount = 0;
   const primaryRouteChurn: Array<Record<string, unknown>> = [];
   const capacityChanges: Array<Record<string, unknown>> = [];
   const pillarChanges: Array<Record<string, unknown>> = [];
@@ -128,29 +133,33 @@ export function logPublicationGenerationDeltas(
     ) {
       continue;
     }
-    const candidatePrimary = card.breakdowns.exit.primaryRoute?.key ?? null;
+    const route = card.breakdowns.exit.primaryRoute;
+    const candidatePrimary = route?.key ?? null;
     const acceptedPrimary = prior.primaryRouteKey;
-    const candidateCapacity =
-      card.breakdowns.exit.primaryRoute?.capacity?.executableUsd ?? null;
+    const candidateCapacity = route?.capacity?.executableUsd ?? null;
     const acceptedCapacity = prior.primaryRouteCapacityUsd;
-    if (
-      candidatePrimary !== acceptedPrimary &&
-      primaryRouteChurn.length < 20
-    ) {
-      primaryRouteChurn.push({
-        assetId: card.id,
-        acceptedPrimary,
-        candidatePrimary,
-        exitScoreDelta:
-          card.breakdowns.exit.publishedScore === null || prior.pillarScores.exit === null
-            ? null : card.breakdowns.exit.publishedScore - prior.pillarScores.exit,
+    // Canonical keys include the source generation. The compact baseline
+    // retains the DEX generation only. Both generation and route IDs may
+    // contain colons, so match the complete lane and route without splitting.
+    const sameRoute = candidatePrimary === acceptedPrimary || (route != null && acceptedPrimary != null && (
+      route.lane === "dex" && accepted.dexGenerationId != null
+        ? acceptedPrimary === canonicalV9RouteKey("dex", accepted.dexGenerationId, route.routeId)
+        : acceptedPrimary.startsWith(`${route.lane}:`) && acceptedPrimary.endsWith(`:${route.routeId}`)
+    ));
+    if (!sameRoute) {
+      const exitScoreDelta = card.breakdowns.exit.publishedScore === null || prior.pillarScores.exit === null
+        ? null : card.breakdowns.exit.publishedScore - prior.pillarScores.exit;
+      if (exitScoreDelta != null && Math.abs(exitScoreDelta) >= 10) warn = true;
+      primaryRouteChurnCount++;
+      if (primaryRouteChurn.length < 20) primaryRouteChurn.push({
+        assetId: card.id, acceptedPrimary, candidatePrimary, exitScoreDelta,
       });
     }
-    if (
-      candidateCapacity !== acceptedCapacity &&
-      capacityChanges.length < 20
-    ) {
-      capacityChanges.push({
+    if (candidateCapacity !== acceptedCapacity) {
+      if (acceptedCapacity != null && acceptedCapacity >= 100_000
+        && candidateCapacity != null && candidateCapacity <= acceptedCapacity * 0.5) warn = true;
+      capacityChangesCount++;
+      if (capacityChanges.length < 20) capacityChanges.push({
         assetId: card.id,
         acceptedCapacityUsd: acceptedCapacity,
         candidateCapacityUsd: candidateCapacity,
@@ -164,8 +173,9 @@ export function logPublicationGenerationDeltas(
       const currentScore = card.breakdowns[pillar].publishedScore;
       const priorScore = prior.pillarScores[pillar];
       const delta = currentScore === null || priorScore === null ? null : currentScore - priorScore;
-      if (delta !== null && Math.abs(delta) >= 1 && pillarChanges.length < 20) {
-        pillarChanges.push({ assetId: card.id, pillar, delta });
+      if (delta !== null && Math.abs(delta) >= 1) {
+        pillarChangesCount++;
+        if (pillarChanges.length < 20) pillarChanges.push({ assetId: card.id, pillar, delta });
       }
     }
   }
@@ -176,30 +186,14 @@ export function logPublicationGenerationDeltas(
   ) return;
   logWorkerEvent({
     scope: "lib",
-    level:
-      primaryRouteChurn.some(
-        (item) =>
-          typeof item.exitScoreDelta === "number" &&
-          Math.abs(item.exitScoreDelta) >= 10,
-      ) ||
-      capacityChanges.some((item) => {
-        const acceptedCapacity = item.acceptedCapacityUsd;
-        const candidateCapacity = item.candidateCapacityUsd;
-        return (
-          typeof acceptedCapacity === "number" &&
-          acceptedCapacity >= 100_000 &&
-          typeof candidateCapacity === "number" &&
-          candidateCapacity <= acceptedCapacity * 0.5
-        );
-      })
-        ? "warn"
-        : "info",
+    level: warn ? "warn" : "info",
     event: "safety_score_v9_generation_delta",
     job: "compute-safety-score-v9",
     message: "Safety Score V9 route or pillar state changed between accepted generations",
     metadata: {
       acceptedPublicationGenerationId: accepted.publicationGenerationId,
       candidatePublicationGenerationId: candidate.publicationGenerationId,
+      primaryRouteChurnCount, capacityChangesCount, pillarChangesCount,
       primaryRouteChurn,
       capacityChanges,
       pillarChanges,

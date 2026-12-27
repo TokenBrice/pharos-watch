@@ -67,7 +67,7 @@ const MIDAS_LYT_VAULTS: readonly {
     id: "mglobal-midas-fasanara", ticker: "mGLOBAL", productUrl: "https://midas.app/mglobal",
     feeDisclosure: {
       statement:
-        "Standard redemption, settled monthly at the official NAV with no fee; this does not apply to instant-liquidity routes. When read on December 23, 2026, instant redemption for greenlisted holders priced off a separate Midas feed at 93% of NAV and charged a 50 bps fee, about 7.5% under NAV in total. That is above the 2% cost limit of the exit test, so the instant vault is not modeled.",
+        "Standard redemptions settle monthly at the official net asset value (NAV) with no fee. On December 23, 2026, the instant option for approved holders paid 93% of NAV before a 50 bps fee, leaving holders about 7.5% below NAV.",
       feeBpsMax: 0,
       label: "Midas mGLOBAL Aave Horizon launch (2026-06-23; reviewed 2026-10-03)",
       url: "https://blog.midas.app/mglobal-is-now-live-on-the-aave-horizon-rwa-market/",
@@ -379,7 +379,7 @@ export const COVERAGE_AND_STABLECOIN_AUDIT_OFFCHAIN_CONFIGS: Record<string, Rede
     outputAssetType: "nav",
     unresolvedOutputAssetKeys: ["usdc-circle", "usdg-paxos"],
     costModel: undisclosedReviewedFee(
-      "On-chain mGLO redemption vaults keep fiat redemption paused (configured 10 bps plus 30 mGLO flat fee) and leave instant redemption and standard token requests open to greenlisted holders (USDC; USDG on Robinhood Chain). Vaults price redemptions off a separate, lower Midas redemption feed, 2% below the published NAV when read on 2026-12-22. Instant redemption also charges a 50 bps fee, about 2.5% under NAV in total, subject to available vault liquidity. That is above the 2% cost limit of the exit test, so the instant vault is not modeled. Standard requests carry no configured token fee, and a vault admin sets the final rate at approval. No offering prospectus establishing binding all-in fees or settlement deadlines was recovered.",
+      "Approved holders can request USDC, or USDG on Robinhood Chain. Standard requests have no token fee. A vault administrator sets the final rate at approval. On 2026-12-22, the Midas redemption price was 2% below net asset value (NAV). Instant redemption added a 50 bps fee, bringing the total discount to about 2.5%, subject to available funds. Fiat redemption is paused and carries a stated fee of 10 bps plus 30 mGLO. Total costs and settlement deadlines remain uncertain.",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",

@@ -1730,6 +1730,7 @@ function buildDexLiquidityCronResult(
     analysis: scoreState.analysis,
     persistence: persistenceState.persistence,
     dexPriceDiagnostics: persistenceState.dexPriceDiagnostics,
+    challengerPublication: persistenceState.challengerPublication,
     historicalSnapshot: persistenceState.historicalSnapshot,
   });
 

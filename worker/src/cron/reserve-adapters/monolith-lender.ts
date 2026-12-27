@@ -409,6 +409,9 @@ export const fetchMonolithLenderReserves: AdapterFn = async (coin, config, signa
       : "Lender.freePsmAssets() is zero, so the 1:1 PSM sell currently pays out nothing";
 
   return {
+    ...(psmVaultCeiling == null ? { redemptionHoldLimits: {
+      capacityUsd: psmReserveUsd, capacityRatioOfSupply: ratioFromRaw(freePsmAssetsInCoinUnits, totalSupplyRaw),
+    } } : {}),
     ...(freePsmAssets === 0n ? { redemptionHoldBlocked: true } : {}),
     slices: slicesFromValues([
       {

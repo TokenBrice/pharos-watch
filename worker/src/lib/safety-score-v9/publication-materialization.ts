@@ -2,8 +2,8 @@ import { setCache } from "../db-cache";
 import { createCronResult } from "../cron-result";
 import { logWorkerEvent } from "../structured-log";
 import type { CronResult } from "../cron-logger";
-import { materializeV9AcceptedPublication, V9_PUBLIC_MATERIALIZATION_CENSUS_SQL, type V9AcceptedPublicMaterializationSource, type V9PublicMaterializationResult, type V9PublicMaterializationTiming, type V9PublicMaterializationWork } from "../report-cards-v9-materialization";
-import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY, V9_PUBLIC_REPRESENTATION_VERSION } from "@shared/types/report-cards-v9-materialization";
+import { materializeV9AcceptedPublication, type V9AcceptedPublicMaterializationSource, type V9PublicMaterializationResult, type V9PublicMaterializationTiming, type V9PublicMaterializationWork } from "../report-cards-v9-materialization";
+import { readV9MaterializationState } from "../v9-slot-window";
 import { z } from "zod";
 import { throwIfAborted } from "../abort";
 import { loadSafetyScoreV9PublicationStoredRow } from "./publication-chunks";
@@ -107,35 +107,7 @@ export async function retryPendingSafetyScoreV9PublicMaterialization(
     throwIfAborted(retrySignal);
   };
   checkBudget();
-  const row = await db.prepare(`SELECT p.updated_at AS published_at,
-    json_extract(p.value, '$.identity.publicationGenerationId') AS generation_id,
-    json_extract(p.value, '$.payloadSha256') AS payload_sha256,
-    CASE WHEN json_extract(m.value, '$.publicationGenerationId') = json_extract(p.value, '$.identity.publicationGenerationId')
-      AND json_extract(m.value, '$.payloadSha256') = json_extract(p.value, '$.payloadSha256')
-      AND json_extract(m.value, '$.projectionVersion') = ?
-      AND json_extract(m.value, '$.publishedAtSec') = p.updated_at
-      AND EXISTS (SELECT 1 FROM safety_score_public_manifests pub
-        WHERE pub.generation_id = json_extract(m.value, '$.publicationGenerationId')
-          AND pub.projection_version = json_extract(m.value, '$.projectionVersion')
-          AND pub.payload_sha256 = json_extract(m.value, '$.payloadSha256') AND pub.retired_at IS NULL
-          AND json_extract(pub.manifest, '$.safetyScoreIdentity.publicationGenerationId') = pub.generation_id
-          AND json_extract(pub.manifest, '$.payloadSha256') = pub.payload_sha256
-          AND json_extract(pub.manifest, '$.version') = pub.projection_version
-          AND json_extract(pub.manifest, '$.publishedAtSec') = p.updated_at
-          AND (SELECT count(*) FROM safety_score_site_manifests s
-            WHERE s.generation_id = pub.generation_id AND s.projection_version = pub.projection_version
-              AND s.payload_sha256 = pub.payload_sha256 AND s.retired_at IS NULL) = json_extract(m.value, '$.siteRepresentationCount')
-          AND ${V9_PUBLIC_MATERIALIZATION_CENSUS_SQL}) THEN 1 ELSE 0 END AS materialized,
-    CASE WHEN json_extract(f.value, '$.publicationGenerationId') = json_extract(p.value, '$.identity.publicationGenerationId')
-      THEN 1 ELSE 0 END AS failed
-    FROM cache p LEFT JOIN cache m ON m.key = ? LEFT JOIN cache f ON f.key = ? WHERE p.key = ?`)
-    .bind(
-      V9_PUBLIC_REPRESENTATION_VERSION,
-      V9_PUBLIC_MATERIALIZATION_CACHE_KEY,
-      SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationFailure,
-      SAFETY_SCORE_V9_CACHE_KEYS.publication,
-    )
-    .first<{ published_at: number; generation_id: string; payload_sha256: string; materialized: number; failed: number }>();
+  const row = await readV9MaterializationState(db);
   if (!row) {
     checkBudget();
     return { status: "skipped", publishedAtSec: null, publicationGenerationId: null,
@@ -146,7 +118,7 @@ export async function retryPendingSafetyScoreV9PublicMaterialization(
     return { status: "superseded", publishedAtSec: null, publicationGenerationId: options.expectedPublicationGenerationId,
       reason: "v9-public-materialization-retry-superseded", budgetMs };
   }
-  if (row.materialized === 1) return null;
+  if (row.pending === 0) return null;
   if (options?.skipPriorFailedGeneration && row.failed === 1) {
     return {
       status: "skipped",

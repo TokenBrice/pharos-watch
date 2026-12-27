@@ -13,6 +13,7 @@ import { CIRCUIT_SOURCE, DEFILLAMA_COINS } from "../../../lib/constants";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import {
   buildPriceValidationContext,
+  getFreshReferencePriceForContext,
   buildPriceReasonablenessOptions,
   isReasonablePrice,
   type PriceValidationReferences,
@@ -92,6 +93,8 @@ export function admitsSupplementalValuation(
   previousTrustedPrice?: TrustedPriceReference,
 ): boolean {
   const validationContext = buildPriceValidationContext({ stablecoinId: meta.id, pegCurrency: meta.flags.pegCurrency });
+  if (validationContext.pegClass === "fiat_fx" &&
+    getFreshReferencePriceForContext(validationContext, validationReferences, Math.floor(Date.now() / 1000)) == null) return false;
   return validatePublishedAssetPrice({ asset, validationContext, validationReferences, previousTrustedPrice }).accepted;
 }
 
