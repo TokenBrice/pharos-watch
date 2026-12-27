@@ -118,6 +118,8 @@ export interface PricingYieldSummary {
     priceChecksByProtocol: Record<string, number>;
     exclusionReasons: Record<string, number>;
     dexGenerationAt?: number | null;
+    ammCandidateCount?: number;
+    ammResolvedCount?: number;
   };
 }
 
@@ -556,11 +558,13 @@ function buildPricingYieldSummary(input: {
   const priceChecksByProtocol: Record<string, number> = Object.fromEntries(
     EXECUTION_CHECK_PROTOCOLS.map((protocol) => [protocol, 0]),
   );
+  const overlappingCheckCountsByProtocol: Record<string, number> = {};
   let promotedAggregate = 0;
   let heartbeatChecks = 0;
 
   for (const asset of input.assets) {
     if (!WORKER_ACTIVE_IDS.has(asset.id)) continue;
+    const promotedProtocolsForAsset = new Set<string>();
     if (!hasMissingPrice(asset) && isObservedPrice(asset)) {
       const seen = new Set<string>([
         ...(asset.consensusSources ?? []),
@@ -571,18 +575,30 @@ function buildPricingYieldSummary(input: {
         if (!key) continue;
         activeSourceCounts.set(key, (activeSourceCounts.get(key) ?? 0) + 1);
         if (key === "dex-promoted") promotedAggregate += 1;
-        else if (key.endsWith("-dex")) promotedByProtocol[key] = (promotedByProtocol[key] ?? 0) + 1;
+        else if (key.endsWith("-dex")) {
+          promotedByProtocol[key] = (promotedByProtocol[key] ?? 0) + 1;
+          promotedProtocolsForAsset.add(key);
+        }
       }
     }
+    const seenCheckProtocolsForAsset = new Set<string>();
     for (const check of asset[pendingPriceChecks]?.checks ?? []) {
       if (check.kind === "chainlink-heartbeat") { heartbeatChecks++; continue; }
+      if (promotedProtocolsForAsset.has(check.source) || seenCheckProtocolsForAsset.has(check.source)) {
+        overlappingCheckCountsByProtocol[check.source] = (overlappingCheckCountsByProtocol[check.source] ?? 0) + 1;
+        continue;
+      }
+      seenCheckProtocolsForAsset.add(check.source);
       priceChecksByProtocol[check.source] = (priceChecksByProtocol[check.source] ?? 0) + 1;
     }
   }
   for (const [source, count] of Object.entries(input.singleSourceChecks?.sources ?? {})) {
     if (typeof count === "number" && Number.isFinite(count) && count >= 0) {
       if (source === "chainlink-market") heartbeatChecks = Math.max(heartbeatChecks, count);
-      else priceChecksByProtocol[source] = Math.max(priceChecksByProtocol[source] ?? 0, count);
+      else {
+        const dedupedCount = Math.max(0, count - (overlappingCheckCountsByProtocol[source] ?? 0));
+        priceChecksByProtocol[source] = Math.max(priceChecksByProtocol[source] ?? 0, dedupedCount);
+      }
     }
   }
 
@@ -667,19 +683,13 @@ function buildPricingYieldSummary(input: {
   const dsCandidateSum = dsKnownCandidateDiags.reduce((sum, d) => sum + d.candidateCount!, 0);
   const dsResolvedSum = dsDiags.reduce((sum, d) => sum + (d.resolvedCount ?? d.matchedCount ?? 0), 0);
   const dsResolved = Math.max(activeSourceCounts.get("dexscreener-exact") ?? 0, dsResolvedSum);
-  const dsLoaded = input.priceObservationEffectiveness?.loadedObservationCount ?? 0;
-  const dsEligible = input.priceObservationEffectiveness?.eligibleObservationCount ?? 0;
-  const dsRan = dsDiags.length > 0 || dsResolved > 0 || dsLoaded > 0 || dsEligible > 0;
-  const dsConfigured = Math.max(dsCandidateSum, dsLoaded, dsResolved);
-  const dsAttempted: number | null = dsKnownCandidateDiags.length > 0
-    ? dsCandidateSum
-    : dsLoaded > 0
-      ? dsLoaded
-      : null;
+  const dsRan = dsDiags.length > 0 || dsResolved > 0;
+  const dsConfigured = Math.max(dsCandidateSum, dsResolved);
+  const dsAttempted: number | null = dsKnownCandidateDiags.length > 0 ? dsCandidateSum : null;
   const dsEntry: PricingProviderYieldEntry = dsBlockedDiag
     ? {
         configured: dsConfigured,
-        attempted: dsKnownCandidateDiags.length > 0 ? dsCandidateSum : null,
+        attempted: dsAttempted,
         resolved: dsResolved,
         blocked: true,
         ...(dsBlockedDiag.status != null ? { blockedStatus: dsBlockedDiag.status } : {}),
@@ -694,10 +704,24 @@ function buildPricingYieldSummary(input: {
           status:
             dsResolved > 0
               ? "ok"
-              : dsDiags.some((d) => !d.ok || !d.success) || dsEligible > 0
+              : dsDiags.some((d) => !d.ok || !d.success)
                 ? "zero"
                 : "not-run",
         };
+
+  const protocolDexDiags = diagsBySource.get("protocol-dex") ?? [];
+  const protocolDexCandidateDiags = protocolDexDiags.filter(
+    (d) => typeof d.candidateCount === "number" && Number.isFinite(d.candidateCount) && d.candidateCount >= 0,
+  );
+  const ammCandidateCount = protocolDexCandidateDiags.length > 0
+    ? protocolDexCandidateDiags.reduce((sum, d) => sum + d.candidateCount!, 0)
+    : undefined;
+  const protocolDexResolvedDiags = protocolDexDiags.filter(
+    (d) => typeof d.resolvedCount === "number" && Number.isFinite(d.resolvedCount) && d.resolvedCount >= 0,
+  );
+  const ammResolvedCount = protocolDexResolvedDiags.length > 0
+    ? protocolDexResolvedDiags.reduce((sum, d) => sum + d.resolvedCount!, 0)
+    : undefined;
 
   const tier2Specs: ReadonlyArray<[Tier2PricingYieldProvider, number]> = [
     ["okx", GLOBAL_CEX_MARKETS.okx.length],
@@ -737,6 +761,8 @@ function buildPricingYieldSummary(input: {
       priceChecksByProtocol,
       exclusionReasons,
       dexGenerationAt: input.dexGenerationAt ?? null,
+      ...(ammCandidateCount != null ? { ammCandidateCount } : {}),
+      ...(ammResolvedCount != null ? { ammResolvedCount } : {}),
     },
   };
 }

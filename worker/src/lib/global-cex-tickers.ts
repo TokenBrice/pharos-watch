@@ -11,6 +11,7 @@ import {
   type GlobalCexVenueKey,
 } from "@shared/lib/pricing-provider-config";
 import { CEX_MAX_BID_ASK_SPREAD_BPS, CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC } from "@shared/lib/pricing-source-policy";
+import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isRecord, readRecord } from "@shared/lib/type-guards";
 import { throwIfAborted } from "./abort";
@@ -39,7 +40,7 @@ export interface GlobalCexQuote {
 }
 
 export interface GlobalCexVenueOutcome {
-  kind: "ok" | "no-data" | "skipped" | "blocked" | "upstream-error";
+  kind: "ok" | "no-data" | "skipped" | "blocked" | "rate-limited" | "upstream-error";
   status: number | null;
 }
 
@@ -266,11 +267,18 @@ export async function fetchGlobalCexTickers(options: GlobalCexOptions = {}): Pro
         signal, headers: { Accept: "application/json", "User-Agent": USER_AGENT },
       }, 0, {
         timeoutMs: 8_000, maxResponseBytes: 4 * 1024 * 1024, returnFinalResponse: true,
-        passthroughStatuses: [403, 451], throwOnFinalNetworkError: true,
+        passthroughStatuses: [403, 429, 451], waitOnPassthrough429: false, throwOnFinalNetworkError: true,
         onResponse: ({ status }) => { diagnostic.status = status; },
       });
       throwIfAborted(signal);
       diagnostic.status = result?.response.status ?? diagnostic.status;
+      if (result?.response.status === 429) {
+        const retryAfterSec = parseRetryAfterSeconds(result.response.headers?.get?.("Retry-After"), {
+          allowNumericPrefix: true,
+          numericRounding: "floor",
+        });
+        if (retryAfterSec != null) diagnostic.retryAfterSec = retryAfterSec;
+      }
       if (result?.response.ok) {
         diagnostic.ok = true;
         const rows = tickerRows(venue, JSON.parse(result.body));
@@ -284,13 +292,17 @@ export async function fetchGlobalCexTickers(options: GlobalCexOptions = {}): Pro
     }
     const status = diagnostic.status;
     const blocked = status === 403 || status === 451;
+    const rateLimited = status === 429 && !diagnostic.errorClass;
     if (!diagnostic.success) {
+      if (blocked) diagnostic.errorClass ??= "environment-blocked";
+      else if (rateLimited) diagnostic.errorClass = "rate-limited";
       const reason = diagnostic.errorClass;
       diagnostic.rejectionReasonCounts = blocked ? { blocked: 1 } :
+        rateLimited ? { "non-ok": 1 } :
         reason === "invalid-shape" || reason === "malformed-json" ? { [reason]: 1 } : { "upstream-error": 1 };
     }
     batch.venueOutcomes[venue] = {
-      status, kind: blocked ? "blocked" : diagnostic.success ? "no-data" : "upstream-error",
+      status, kind: blocked ? "blocked" : rateLimited ? "rate-limited" : diagnostic.success ? "no-data" : "upstream-error",
     };
   }
   // Retain only reviewed books while fetching. No conversion precedes the last self-anchor.

@@ -31,7 +31,7 @@ const DEX_ELIGIBLE_MIN_TVL_USD = 50_000;
 const KNOWN_OUTAGE_MAX_DURATION_SEC = 31 * 86_400;
 
 const PRICING_PROVIDER_YIELD_STATE_KEY = "canary:pricing-provider-yield:v1";
-const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v1";
+const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v2";
 const PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v1";
 
 const CORE_PRICING_YIELD_PROVIDERS = [
@@ -62,7 +62,20 @@ interface PricingProviderKnownOutageReview {
 }
 
 /** Explicit owned, expiring exemptions for reviewed provider outages. */
-const PRICING_PROVIDER_KNOWN_OUTAGES: readonly PricingProviderKnownOutageReview[] = [];
+const PRICING_PROVIDER_KNOWN_OUTAGES: readonly PricingProviderKnownOutageReview[] = [
+  {
+    provider: "binance",
+    owner: "ops",
+    reason:
+      "Binance spot ticker hosts permanently return HTTP 403 geo-block from Cloudflare Workers shared egress (consecutive_blocked = 665, baseline = 0); suppressed via pricing_provider_runtime_state environment-ttl.",
+    sources: [
+      "https://developers.binance.com/docs/binance-spot-api-docs/rest-api/general-api-information",
+      "https://api.pharos.watch/api/health",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 27, 9, 45) / 1000,
+    expiresAt: Date.UTC(2027, 0, 26, 9, 45) / 1000,
+  },
+];
 
 function resolvePricingProviderKnownOutages(
   nowSec: number,
@@ -578,7 +591,14 @@ async function checkPricingProviderZeroYield(
 
     for (const provider of CORE_PRICING_YIELD_PROVIDERS) {
       const cur = currentMap[provider];
-      if (!cur || cur.status === "not-run") continue;
+      if (!cur) continue;
+      if (cur.status === "not-run") {
+        // Unlatch a previously active fallback-only watermark when the fallback did not need to run.
+        if (cur.configured === 0 && priorWatermarks[provider]?.active === true) {
+          nextWatermarks[provider] = { baseline: priorWatermarks[provider].baseline, active: false };
+        }
+        continue;
+      }
       const prev = previousMap?.[provider];
       const prevRan = prev != null && prev.status !== "not-run";
       const stored = priorWatermarks[provider];
@@ -660,6 +680,70 @@ interface ParsedDexYield {
   exclusionReasons: Record<string, number>;
   dexGenerationAt: number | null;
   dexGenerationState: "timestamp" | "unavailable" | "legacy";
+  ammCandidateCount: number | null;
+  ammResolvedCount: number | null;
+}
+
+interface DexCohortWatermark {
+  ammCandidates: number;
+  ammResolutionRate: number;
+  totalPerAmmCandidate: number;
+}
+
+function parseDexCohortWatermarkStrict(value: unknown): DexCohortWatermark | null {
+  const entry = asRecord(value);
+  if (
+    !entry ||
+    typeof entry.ammCandidates !== "number" ||
+    !Number.isSafeInteger(entry.ammCandidates) ||
+    entry.ammCandidates <= 0 ||
+    typeof entry.ammResolutionRate !== "number" ||
+    !Number.isFinite(entry.ammResolutionRate) ||
+    entry.ammResolutionRate < 0 ||
+    typeof entry.totalPerAmmCandidate !== "number" ||
+    !Number.isFinite(entry.totalPerAmmCandidate) ||
+    entry.totalPerAmmCandidate < 0
+  ) {
+    return null;
+  }
+  return {
+    ammCandidates: entry.ammCandidates,
+    ammResolutionRate: entry.ammResolutionRate,
+    totalPerAmmCandidate: entry.totalPerAmmCandidate,
+  };
+}
+
+function buildDexCohortSnapshot(dex: ParsedDexYield, total: number): DexCohortWatermark | null {
+  if (dex.ammCandidateCount == null || dex.ammCandidateCount <= 0 || dex.ammResolvedCount == null) {
+    return null;
+  }
+  return {
+    ammCandidates: dex.ammCandidateCount,
+    ammResolutionRate: dex.ammResolvedCount / dex.ammCandidateCount,
+    totalPerAmmCandidate: total / dex.ammCandidateCount,
+  };
+}
+
+function isHealthyAmmCohortShrinkage(
+  dex: ParsedDexYield,
+  total: number,
+  cohort: DexCohortWatermark | null,
+): boolean {
+  if (!cohort || cohort.ammCandidates <= 0) return false;
+  if (
+    dex.ammCandidateCount == null ||
+    dex.ammCandidateCount <= 0 ||
+    dex.ammCandidateCount >= cohort.ammCandidates ||
+    dex.ammResolvedCount == null ||
+    dex.ammResolvedCount <= 0 ||
+    total <= 0
+  ) {
+    return false;
+  }
+  return (
+    dex.ammResolvedCount / dex.ammCandidateCount >= cohort.ammResolutionRate * 0.5 &&
+    total / dex.ammCandidateCount >= cohort.totalPerAmmCandidate * 0.5
+  );
 }
 
 function parseNumberRecord(value: unknown): Record<string, number> {
@@ -692,6 +776,8 @@ function parseDexYield(metadata: Record<string, unknown> | undefined): ParsedDex
     exclusionReasons: parseNumberRecord(dex.exclusionReasons),
     dexGenerationAt: dexGenerationState === "timestamp" ? rawGen : null,
     dexGenerationState,
+    ammCandidateCount: integerOrNull(dex.ammCandidateCount),
+    ammResolvedCount: integerOrNull(dex.ammResolvedCount),
   };
 }
 
@@ -796,7 +882,13 @@ async function checkPricingDexPromotionYield(
         (raw) => {
           const total = parseWatermarkEntryStrict(raw.total);
           const adapters = parseWatermarkMapStrict(raw.adapters);
-          return total && adapters ? { total, adapters } : null;
+          if (!total || !adapters) return null;
+          if (raw.cohort !== undefined) {
+            const cohort = parseDexCohortWatermarkStrict(raw.cohort);
+            if (!cohort) return null;
+            return { total, adapters, cohort };
+          }
+          return { total, adapters, cohort: null as DexCohortWatermark | null };
         },
         signal,
       ),
@@ -820,20 +912,37 @@ async function checkPricingDexPromotionYield(
 
     const priorTotalEntry = watermarkRead.kind === "ok" ? watermarkRead.value.total : undefined;
     const priorAdapters = watermarkRead.kind === "ok" ? watermarkRead.value.adapters : {};
+    const priorCohort = watermarkRead.kind === "ok" ? watermarkRead.value.cohort : null;
     const nextAdapters: Record<string, WatermarkEntry> = { ...priorAdapters };
 
     const totalBaseline = priorTotalEntry?.baseline ?? Math.max(currentTotal, priorTotal ?? currentTotal);
+    const currentCohort = buildDexCohortSnapshot(currentDex, currentTotal);
+    const priorRunCohort = priorDex && priorTotal != null ? buildDexCohortSnapshot(priorDex, priorTotal) : null;
+    const cohortBaseline =
+      priorCohort ??
+      (priorRunCohort && (!currentCohort || priorRunCohort.ammCandidates >= currentCohort.ammCandidates)
+        ? priorRunCohort
+        : currentCohort);
+    const currentCohortShrinkageHealthy = isHealthyAmmCohortShrinkage(currentDex, currentTotal, cohortBaseline);
+    const priorCohortShrinkageHealthy =
+      priorDex != null && priorTotal != null && isHealthyAmmCohortShrinkage(priorDex, priorTotal, cohortBaseline);
+
     const totalCollapsedNow =
-      (totalBaseline >= 5 && currentTotal < totalBaseline * 0.5) ||
+      (!currentCohortShrinkageHealthy && totalBaseline >= 5 && currentTotal < totalBaseline * 0.5) ||
       (eligibleDexRows != null && eligibleDexRows > 0 && currentTotal === 0);
     const totalCollapsedPrev =
       priorTotal != null &&
-      ((totalBaseline >= 5 && priorTotal < totalBaseline * 0.5) ||
+      ((!priorCohortShrinkageHealthy && totalBaseline >= 5 && priorTotal < totalBaseline * 0.5) ||
         (eligibleDexRows != null && eligibleDexRows > 0 && priorTotal === 0));
     const totalActive = priorTotalEntry?.active === true ? totalCollapsedNow : totalCollapsedNow && totalCollapsedPrev;
     const nextTotalEntry: WatermarkEntry = totalActive
       ? { baseline: totalBaseline, active: true }
       : { baseline: Math.max(totalBaseline, currentTotal), active: false };
+    const nextCohort: DexCohortWatermark | null = totalActive
+      ? cohortBaseline
+      : currentCohort && (!cohortBaseline || currentTotal >= totalBaseline)
+        ? currentCohort
+        : cohortBaseline;
 
     const issues: string[] = [];
     if (totalActive) {
@@ -862,13 +971,19 @@ async function checkPricingDexPromotionYield(
       }
     }
 
-    const prevStateShape = JSON.stringify({ total: priorTotalEntry ?? null, adapters: priorAdapters });
-    const nextStateShape = JSON.stringify({ total: nextTotalEntry, adapters: nextAdapters });
+    const prevStateShape = JSON.stringify({ total: priorTotalEntry ?? null, adapters: priorAdapters, cohort: priorCohort });
+    const nextStateShape = JSON.stringify({ total: nextTotalEntry, adapters: nextAdapters, cohort: nextCohort });
     if (nextStateShape !== prevStateShape) {
       await writeCanaryWatermarkJson(
         db,
         PRICING_DEX_PROMOTION_STATE_KEY,
-        { version: 1, checkedAt: observedAt, total: nextTotalEntry, adapters: nextAdapters },
+        {
+          version: 1,
+          checkedAt: observedAt,
+          total: nextTotalEntry,
+          adapters: nextAdapters,
+          ...(nextCohort ? { cohort: nextCohort } : {}),
+        },
         signal,
       );
     }
@@ -879,6 +994,9 @@ async function checkPricingDexPromotionYield(
       currentTotal,
       priorTotal,
       totalBaseline,
+      ...(currentDex.ammCandidateCount != null ? { ammCandidateCount: currentDex.ammCandidateCount } : {}),
+      ...(currentDex.ammResolvedCount != null ? { ammResolvedCount: currentDex.ammResolvedCount } : {}),
+      ...(currentCohortShrinkageHealthy ? { cohortAdjusted: true } : {}),
       adapterYields,
       dominantExclusionReason: dominant,
       exclusionReasons: currentDex.exclusionReasons,

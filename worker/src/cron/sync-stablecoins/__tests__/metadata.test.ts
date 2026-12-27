@@ -19,6 +19,7 @@ import {
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import type { PriceObservationEffectiveness } from "../price-corroboration-observations";
 import type { PeggedAsset } from "../enrich-prices";
+import { pendingPriceChecks } from "../../../lib/pegged-asset";
 import { normalizeCronMetadataWithLease } from "../../../lib/cron-metadata";
 import {
   compactCronMetadataForPersistence,
@@ -336,14 +337,26 @@ describe("stablecoins pricing metadata", () => {
   });
 
   it("separates oracle checks and environment blocks from DEX yield", () => {
-    const { providers, dex } = mainMetadata({ ...syncInput(pricedAssets()), providerDiagnostics: [
+    const assets = pricedAssets();
+    const [a0, a1] = assets;
+    const mkCheck = (source: "uniswap-v3-dex") => ({ kind: "dex-execution" as const, source, poolKey: "ethereum:0x0000000000000000000000000000000000000001", quoteSource: "coinbase" as const, quoteAssetId: "usdc-circle" as const, priceUsd: 1, observedAt: 1, blockTimestamp: 1, quoteObservedAt: 1, checkedAt: 1, freshnessBudgetSec: 900, agrees: true });
+    Object.assign(a0!, { priceSource: "coingecko+uniswap-v3-dex", consensusSources: ["coingecko", "uniswap-v3-dex"], [pendingPriceChecks]: { syncedAt: 1, price: 1, source: "coingecko+uniswap-v3-dex", observedAt: 1, checks: [mkCheck("uniswap-v3-dex")] } });
+    Object.assign(a1!, { [pendingPriceChecks]: { syncedAt: 1, price: 1, source: "coingecko", observedAt: 1, checks: [mkCheck("uniswap-v3-dex")] } });
+    const { providers, dex } = mainMetadata({ ...syncInput(assets), providerDiagnostics: [
       { source: "gate", endpoint: "gate:environment-ttl", stage: "health-probe", ok: false, success: false, status: 403 },
-    ], singleSourceChecks: { sources: { "chainlink-market": 2 }, rejects: { "chainlink-suspect-frozen": 1 },
+      { source: "protocol-dex", endpoint: "multicall3-price-probes", stage: "primary", ok: true, success: true, status: null, candidateCount: 34, resolvedCount: 28 },
+    ], priceObservationEffectiveness: { ...observationEffectiveness, stagingStatus: "ok", loadedObservationCount: 44, eligibleObservationCount: 38 },
+    singleSourceChecks: { sources: { "chainlink-market": 2, "uniswap-v3-dex": 2 }, rejects: { "chainlink-suspect-frozen": 1 },
       eligibleAssets: 2, checkedAt: 1, checkedAssets: 2, agreeingAssets: 2, execution: { status: "not-needed" }, jupiterObservations: null },
     }).pricingYield;
-    expect(providers).toMatchObject({ gate: { attempted: 0, status: "blocked" }, "chainlink-market": { heartbeatChecks: 2 } });
+    expect(providers).toMatchObject({ gate: { attempted: 0, status: "blocked" }, "chainlink-market": { heartbeatChecks: 2 }, "dexscreener-exact": { configured: 0, attempted: 0, resolved: 0, status: "not-run" } });
+    expect(dex).toMatchObject({ promotedByProtocol: { "uniswap-v3-dex": 1 }, priceChecksByProtocol: { "uniswap-v3-dex": 1 }, ammCandidateCount: 34, ammResolvedCount: 28 });
     expect(dex.priceChecksByProtocol).not.toHaveProperty("chainlink-market");
     expect(dex.exclusionReasons).not.toHaveProperty("chainlink-suspect-frozen");
+    const dsAssets = pricedAssets();
+    dsAssets[0]!.priceSource = "dexscreener-exact";
+    expect(mainMetadata(syncInput(dsAssets)).pricingYield.providers["dexscreener-exact"]).toMatchObject({ configured: 1, resolved: 1, status: "ok" });
+    expect(mainMetadata({ ...syncInput(pricedAssets()), providerDiagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "api.dexscreener.com", status: 500, ok: false, success: false, candidateCount: 3, resolvedCount: 0 }] }).pricingYield.providers["dexscreener-exact"]).toMatchObject({ configured: 3, attempted: 3, resolved: 0, status: "zero" });
   });
 
   it("keeps health evidence intact after scheduler metadata enrichment and terminal compaction", async () => {
