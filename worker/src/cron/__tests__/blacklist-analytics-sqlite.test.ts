@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { hydrateBlacklistEvents } from "../../lib/dews/source-state/hydration";
 import { collectBlacklistActivity } from "../daily-digest/collectors-market";
 
@@ -22,7 +23,13 @@ describe("public blacklist analytics eligibility", () => {
       trackedStablecoinAssets: [], trackedStablecoinIds: new Set(), coreAggregateStablecoinAssets: [],
       coreAggregateStablecoinIds: new Set(), stablecoinAssetById: new Map(), mcapById: new Map(),
       currentPegObservationById: new Map(), stablecoinsCacheIsFresh: true });
-    expect.soft(await hydrate()).toEqual({ blacklistCounts: new Map(), blacklistSourceOk: true, rowsRead: 0 });
+    const scans = CONTRACT_CONFIGS.filter((c) => c.stablecoinId === "eurc-circle");
+    const stamp = sqlite.prepare("INSERT INTO blacklist_sync_state (config_key,last_succeeded_at) VALUES (?,?)");
+    for (const [i, c] of scans.entries()) stamp.run(c.configKey, NOW - i);
+    expect((await hydrate()).scanAgeSecById.get("eurc-circle")).toBe(scans.length - 1);
+    sqlite.prepare("DELETE FROM blacklist_sync_state WHERE config_key=?").run(scans[0].configKey);
+    expect((await hydrate()).scanAgeSecById.get("eurc-circle")).toBeNull();
+    expect.soft(await hydrate()).toMatchObject({ blacklistCounts: new Map(), blacklistSourceOk: true, rowsRead: 0 });
     expect.soft(await collect()).toEqual({
       value: { eventCount: 0, totalAmountUsd: 0, unpricedEventCount: 0, editorialEligible: false, topEvents: [] },
       degradedReasons: [],
@@ -31,7 +38,7 @@ describe("public blacklist analytics eligibility", () => {
 
     insert.run("public-1", "0xtx3", NOW - 30, null);
     insert.run("public-2", "0xtx4", NOW - 40, null);
-    expect(await hydrate()).toEqual({
+    expect(await hydrate()).toMatchObject({
       blacklistCounts: new Map([["eurc-circle", { count24h: 2, count7d: 2 }]]),
       blacklistSourceOk: true,
       rowsRead: 2,
@@ -53,7 +60,7 @@ describe("public blacklist analytics eligibility", () => {
     const hydrated = await hydrateBlacklistEvents({ db, nowSec: NOW,
       registerSourceFailure, registerMalformedPersistedInput: vi.fn() });
     // "USDC.E" is not a tracked symbol, so only the contract-address lookup can name the asset.
-    expect(hydrated).toEqual({
+    expect(hydrated).toMatchObject({
       blacklistCounts: new Map([["usdc-circle", { count24h: 1, count7d: 1 }]]),
       blacklistSourceOk: true,
       rowsRead: 1,

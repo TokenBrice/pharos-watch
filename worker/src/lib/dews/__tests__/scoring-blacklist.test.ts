@@ -20,7 +20,9 @@ const scoreRows = (assetById: Map<string, StablecoinData>, sourceState: DewsSour
   buildDewsScoringResult({ assetById, pegRates: {}, sourceState, registerMalformedPersistedInput: () => {} }).results;
 
 function createSourceState(): DewsSourceState {
-  return makeDewsSourceState({ blacklistCounts: new Map([["xusd-straitsx", { count24h: 10, count7d: 10 }]]) });
+  const state = makeDewsSourceState({ blacklistCounts: new Map([["xusd-straitsx", { count24h: 10, count7d: 10 }]]) });
+  for (const id of ["xusd-straitsx", "usdt-tether", "usdc-circle"]) state.blacklist.scanAgeSecById.set(id, 43200);
+  return state;
 }
 
 function silverAsset(now: number, withEntitlement = true): StablecoinData {
@@ -293,5 +295,7 @@ describe("buildDewsScoringResult blacklist attribution", () => {
     expect(failed.signals.black).toMatchObject({ value: 0, available: false, unavailableReason: "blacklist-source-failed" });
     expect(failed.availableWeight).toBeCloseTo(obsZero.availableWeight - 0.1);
     expect(failed.effectiveWeights.black).toBeUndefined();
+    zeroState.blacklist.scanAgeSecById.set("xusd-straitsx", 43201);
+    expect(scoreRows(byId, zeroState)[0].signals.black).toMatchObject({ available: false, unavailableReason: "blacklist-scan-stale" });
   });
 });

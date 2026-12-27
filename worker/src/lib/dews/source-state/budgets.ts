@@ -7,6 +7,8 @@ import { DAY_SECONDS } from "@shared/lib/time-constants";
  * (Telegram alert context) can reuse them without importing hydration loaders.
  */
 export const DEWS_STALE_DEX_LIQUIDITY_SEC = 2 * 3600;
+// Allow two complete sharded scans, independent of event frequency.
+export const DEWS_BLACKLIST_FRESHNESS_BUDGET_SEC = 2 * CRON_INTERVALS["sync-blacklist"];
 export const DEWS_MINT_BURN_FRESHNESS_BUDGET_SEC = DAY_SECONDS;
 export const DEWS_PSI_FRESHNESS_BUDGET_SEC = API_FRESHNESS_MAX_AGE_SEC.stabilityIndex;
 /**

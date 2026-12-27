@@ -20,7 +20,8 @@ import { isAuthoritativeDepegPegReference } from "../depeg-trust-policy";
 import type { DewsScoringResult, DewsScoringState, PersistedJsonDecodeReason } from "./contracts";
 import { decodeJsonString } from "../cache-json";
 import { CONTAGION_BUMP_DANGER, CONTAGION_BUMP_WARNING } from "../dews-contagion-policy";
-import { CONTRACT_CONFIGS } from "../blacklist-contracts";
+import { BLACKLIST_TRACKED_STABLECOIN_IDS } from "../blacklist-contracts";
+import { DEWS_BLACKLIST_FRESHNESS_BUDGET_SEC } from "./source-state/budgets";
 import { numberValue } from "@shared/lib/type-guards";
 import { getDewsPrimaryQuoteClock, hasIndependentDewsVenues } from "./reference-evidence";
 import { computeDivergSignal } from "./signal-families";
@@ -38,8 +39,6 @@ const RawPoolDataSchema = z.object({
     })
     .nullish(),
 });
-
-const BLACKLIST_TRACKED_ID_SET = new Set(CONTRACT_CONFIGS.map((config) => config.stablecoinId));
 
 interface BuildDewsScoringResultOptions extends DewsScoringState {
   registerMalformedPersistedInput: (options: {
@@ -176,8 +175,12 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
     const yieldRankChangeAttribution = sourceState.yieldRankings.yieldRankChangeAttribution.get(meta.id) ?? null;
     const hasYieldRankingEvidence = yieldSourceOverdue || yieldSourceRisk != null || yieldRankChangeAttribution != null;
 
-    const hasBlacklistTracking = BLACKLIST_TRACKED_ID_SET.has(meta.id);
-    const blacklistCounts = hasBlacklistTracking ? sourceState.blacklist.blacklistCounts.get(meta.id) : undefined;
+    const hasBlacklistTracking = BLACKLIST_TRACKED_STABLECOIN_IDS.has(meta.id);
+    const { blacklistCounts, blacklistSourceOk, scanAgeSecById } = sourceState.blacklist;
+    const scanAge = scanAgeSecById.get(meta.id) ?? null;
+    const scanStale = hasBlacklistTracking && (scanAge == null || scanAge > DEWS_BLACKLIST_FRESHNESS_BUDGET_SEC);
+    const counts = hasBlacklistTracking && blacklistSourceOk && !scanStale
+      ? blacklistCounts.get(meta.id) ?? { count24h: 0, count7d: 0 } : null;
 
     const topPools = readTopPools(
       meta.id,
@@ -298,10 +301,10 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
       dexPriceUsd,
       independentDexPrices: hasEntitlement ? dexPrice?.independentQuotes
         ?.filter(({ observedAtSec }) => ouncesAt(observedAtSec) != null).map(({ price }) => price) : dexPrice?.independentPrices,
-      blacklistEvents24h: blacklistCounts?.count24h ?? 0,
-      blacklistEvents7d: blacklistCounts?.count7d ?? 0,
+      blacklistEvents24h: counts?.count24h ?? null,
+      blacklistEvents7d: counts?.count7d ?? null,
       hasBlacklistTracking,
-      blacklistSourceOk: sourceState.blacklist.blacklistSourceOk,
+      blacklistSourceOk,
       burnVolume24hUsd: mintBurn?.burn24h ?? null,
       flowIsolated: mintBurn?.isolated === true,
       flowScope: mintBurn?.scope,
@@ -328,6 +331,7 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
       prevDivergAvailable: prev?.diverg?.available === true,
       contagionAmplifier: 1,
       sourceAges: {
+        blacklist: scanAge,
         dexLiquidity: sourceState.dexLiquidity.dexLiqAgeSecById.get(meta.id) ?? null,
         dexPrice: sourceState.dexPrices.dexPriceAgeSecById.get(meta.id) ?? null,
         previousSignals: prevSnapshot?.ageSec ?? null,
@@ -335,6 +339,7 @@ export function buildDewsScoringResult(options: BuildDewsScoringResultOptions): 
         yieldRankings: hasYieldRankingEvidence ? sourceState.yieldRankings.yieldRankingsAgeSec : null,
       },
       staleFlags: {
+        blacklist: scanStale,
         dexLiquidity: sourceState.dexLiquidity.dexLiqStaleIds.has(meta.id),
         dexPrice: sourceState.dexPrices.dexPriceStaleIds.has(meta.id),
         previousSignals: sourceState.previousSignals.prevSignalStaleIds.has(meta.id),

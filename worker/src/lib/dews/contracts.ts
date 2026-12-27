@@ -137,6 +137,8 @@ export interface DexLiquidityHistoryHydration {
 export interface BlacklistHydration {
   blacklistCounts: BlacklistCountByStablecoinId;
   blacklistSourceOk: boolean;
+  /** Oldest successful deployment scan, or null if any deployment lacks proof. */
+  scanAgeSecById: Map<string, number | null>;
   rowsRead: number;
 }
 

@@ -20,7 +20,7 @@ import { asRawDeviationBps, type ReferenceAdmission } from "@shared/types/refere
 import type { DEWSInput, SignalResult, WorstPoolComponentStatus, WorstPoolUnavailableReason } from "./types";
 import { piecewiseLinear } from "./compatibility";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
-import { DEWS_MINT_BURN_FRESHNESS_BUDGET_SEC } from "./source-state/budgets";
+import { DEWS_BLACKLIST_FRESHNESS_BUDGET_SEC, DEWS_MINT_BURN_FRESHNESS_BUDGET_SEC } from "./source-state/budgets";
 
 const CONFIDENCE_SCORES: Record<string, number> = {
   high: 0,
@@ -410,15 +410,15 @@ export function computeDivergSignal(input: DEWSInput): SignalResult {
 }
 
 export function computeBlacklistSignal(input: DEWSInput): SignalResult {
-  if (!input.hasBlacklistTracking || input.blacklistSourceOk === false) {
+  if (!input.hasBlacklistTracking) return { value: 0, available: false };
+  const { blacklistEvents24h, blacklistEvents7d } = input;
+  const freshnessBudgetSec = DEWS_BLACKLIST_FRESHNESS_BUDGET_SEC;
+  if (input.blacklistSourceOk === false || blacklistEvents24h == null || blacklistEvents7d == null) {
     return {
-      value: 0,
-      available: false,
-      ...(!input.hasBlacklistTracking ? {} : { unavailableReason: "blacklist-source-failed" }),
+      value: 0, available: false, freshnessBudgetSec,
+      unavailableReason: input.blacklistSourceOk === false ? "blacklist-source-failed" : "blacklist-scan-stale",
     };
   }
-
-  const { blacklistEvents24h, blacklistEvents7d } = input;
   const dailyRate7d = blacklistEvents7d / 7;
 
   const spikeRatio = dailyRate7d > 0 ? blacklistEvents24h / dailyRate7d : blacklistEvents24h;
@@ -454,6 +454,7 @@ export function computeBlacklistSignal(input: DEWSInput): SignalResult {
   return {
     value,
     available: true,
+    freshnessBudgetSec,
     events24h: blacklistEvents24h,
     events7d: blacklistEvents7d,
     spikeRatio: Math.round(spikeRatio * 100) / 100,
