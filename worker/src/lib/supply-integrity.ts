@@ -51,9 +51,49 @@ export interface ReviewedSupplyValueRebaseline {
 
 const DECEMBER_26_REVIEW_AT = Date.UTC(2026, 11, 26, 10, 12) / 1000;
 const JANUARY_9_EXPIRY_AT = Date.UTC(2027, 0, 9, 10, 12) / 1000;
+const DECEMBER_27_REVIEW_AT = Date.UTC(2026, 11, 27, 9, 45) / 1000;
+const JANUARY_10_EXPIRY_AT = Date.UTC(2027, 0, 10, 9, 45) / 1000;
 const ethereumSupplyBlock = "https://etherscan.io/block/26713839";
+const ethereumDec27SupplyBlock = "https://etherscan.io/block/26720811";
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
+  {
+    reviewedAt: DECEMBER_27_REVIEW_AT,
+    expiresAt: JANUARY_10_EXPIRY_AT,
+    stablecoinId: "sparkusdtbc-spark",
+    baselineUsd: 24_862_688.46,
+    evidenceUrls: [
+      "https://etherscan.io/address/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
+      ethereumDec27SupplyBlock,
+      "https://pharos.watch/stablecoin/sparkusdtbc-spark/",
+    ],
+    reason: "Reviewed 2026-12-27 09:45 UTC. Verified real USDT vault inflows at Ethereum block 26720811 (0x9b8fdf0ca98c82e70fafe4027fff77b8d3ca897bcdae6162ff868d0cdbb5a3ed): totalSupply is 24,339,130.464761 shares and totalAssets is 24,877,147.093144 USDT. Live /api/stablecoins publishes $24,862,688.46.",
+  },
+  {
+    reviewedAt: DECEMBER_27_REVIEW_AT,
+    expiresAt: JANUARY_10_EXPIRY_AT,
+    stablecoinId: "usdcx-movement",
+    baselineUsd: 242_798.03,
+    evidenceUrls: [
+      ethereumDec27SupplyBlock,
+      "https://github.com/TokenBrice/pharos-watch/issues/2710",
+      "https://pharos.watch/stablecoin/usdcx-movement/",
+    ],
+    reason: "Reviewed 2026-12-27 09:45 UTC (#2710). Verified real ~2.05M redemption: Movement ledger 246639966 ConcurrentSupply is 242,798.028722 USDCx, matching Ethereum block 26720811 Circle xReserve domain 10005 backing of 244,697.022656 USDC. Live /api/stablecoins publishes $242,798.03.",
+  },
+  {
+    reviewedAt: DECEMBER_27_REVIEW_AT,
+    expiresAt: JANUARY_10_EXPIRY_AT,
+    stablecoinId: "usda-alpha-partner",
+    baselineUsd: 36_169_928.73,
+    evidenceUrls: [
+      "https://bscscan.com/block/141769431",
+      "https://bscscan.com/token/0x17eafd08994305d8ace37efb82f1523177ec70ee",
+      "https://stablecoins.llama.fi/stablecoin/405",
+      "https://www.coingecko.com/en/coins/usda-3",
+    ],
+    reason: "Reviewed 2026-12-27 09:45 UTC. Verified real ~50.2% burn at BSC block 141769431 (0xb84e3ebb996cb24b28fe1f47efb18f7a0a2701dbc70ae6850700fb9b2a48afab): totalSupply is 43,309,840.231164 USDA, matching DefiLlama detail 405 ($0.835143) and CoinGecko usda-3 ($0.829079, $36.09M cap). Live /api/stablecoins publishes $36,169,928.73.",
+  },
   {
     reviewedAt: DECEMBER_26_REVIEW_AT,
     expiresAt: JANUARY_9_EXPIRY_AT,
@@ -133,19 +173,19 @@ export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [
     stablecoinId: "susd1plus-lorenzo",
     owner: "ops",
     reason: "coingecko-cap-carry",
-    reviewedAt: DECEMBER_26_REVIEW_AT,
-    expiresAt: Date.UTC(2026, 11, 28, 10, 12) / 1000,
+    reviewedAt: DECEMBER_27_REVIEW_AT,
+    expiresAt: Date.UTC(2026, 11, 30, 6, 47, 13) / 1000,
     supplyObservedAt: Date.UTC(2026, 11, 23, 6, 47, 13) / 1000,
-    evidence: "DEC-20261226-6. CoinGecko staked-usd1 still reports the Dec 23 06:47:13 UTC cap of $78,048,119. Pharos carries that observation despite a separate live price. https://www.coingecko.com/en/coins/staked-usd1",
+    evidence: "Renewed 2026-12-27 09:45 UTC (DEC-20261226-6, 7d carry ceiling). CoinGecko staked-usd1 still reports last_updated_at 1798008433 (2026-12-23T06:47:13Z, $78,048,119.21 cap); Pharos carries that observation alongside BSC/ETH on-chain stock. https://www.coingecko.com/en/coins/staked-usd1 https://api.coingecko.com/api/v3/simple/price?ids=staked-usd1&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_last_updated_at=true https://bscscan.com/token/0x4f2760b32720f013e900dc92f65480137391199b https://etherscan.io/token/0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972",
   },
   {
     stablecoinId: "stt-silvertimes",
     owner: "ops",
     reason: "coingecko-cap-carry",
-    reviewedAt: DECEMBER_26_REVIEW_AT,
-    expiresAt: Date.UTC(2026, 11, 28, 10, 12) / 1000,
+    reviewedAt: DECEMBER_27_REVIEW_AT,
+    expiresAt: Date.UTC(2027, 0, 1, 18, 35, 43) / 1000,
     supplyObservedAt: Date.UTC(2026, 11, 25, 18, 35, 43) / 1000,
-    evidence: "DEC-20261226-6. CoinGecko silvertimes-token still reports the Dec 25 18:35:43 UTC cap of $1,409,146. Pharos carries that observation independently of D1 price coverage. https://www.coingecko.com/en/coins/silvertimes-token",
+    evidence: "Renewed 2026-12-27 09:45 UTC (DEC-20261226-6, 7d carry ceiling before DEC-20261226-9 2027-01-02 cutoff). CoinGecko silvertimes-token still reports last_updated_at 1798223743 (2026-12-25T18:35:43Z, $1,409,146.28 cap), matching Ethereum block 26720811 stock of 32,771.957 STT. https://www.coingecko.com/en/coins/silvertimes-token https://api.coingecko.com/api/v3/simple/price?ids=silvertimes-token&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_last_updated_at=true https://etherscan.io/block/26720811 https://etherscan.io/token/0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce",
   },
 ];
 

@@ -293,6 +293,21 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 11, 26, 10, 21) / 1000,
     expiresAt: Date.UTC(2027, 0, 9, 10, 21) / 1000,
   },
+  {
+    stablecoinId: "xo-exodus",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-27 09:45 UTC. Pharos publishes no live price for XO ($24.09M on-chain Solana supply). CoinGecko xo-cash has no price or tickers, DefiLlama coins API returns empty for Solana mint and CoinGecko ID, DexScreener returns no pairs, and D1 dex_liquidity records $0 TVL across 0 pools. Jupiter V3 quotes $0.999843 at Solana block 486551167 (also $0.999751 at block 486549693) with omitted liquidity, rejected under the $50K liquidity admission rule. Expiry aligns with the separate 2026-12-30 reserve and migration lifecycle review deadline (liveReservesConfig.suspended.reviewBy: 2026-12-30), which this acknowledgement neither satisfies nor extends.",
+    sources: [
+      "https://api.jup.ag/price/v3?ids=xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+      "https://api.dexscreener.com/latest/dex/tokens/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+      "https://coins.llama.fi/prices/current/solana:xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y,coingecko:xo-cash",
+      "https://api.coingecko.com/api/v3/coins/xo-cash",
+      "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 27, 9, 45) / 1000,
+    expiresAt: Date.UTC(2026, 11, 30, 23, 59) / 1000,
+  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.
