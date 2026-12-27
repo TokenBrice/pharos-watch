@@ -8,7 +8,10 @@ import { runDepegPipeline, runPostEnrichmentPricePipeline, type PostEnrichmentIn
 import * as checks from "../single-source-price-checks";
 import { anchorBooksDisagree, freshMark, vetoedQuoteAssets } from "../quote-anchor";
 import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
-import { loadPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
+import { buildPancakeMeasuredExecutionTargets, buildUniV3ExecutionCandidateKey, createPricingOnlyCapture } from "../../measured-execution/inventory";
+import { computeUniswapV4PoolId, UNISWAP_V4_HOOK_FREE_ADDRESS as hookAddress } from "../../measured-execution/uniswap-v4";
+import { capturePricingOnlyPrimaryTargets } from "../../dex-liquidity/execution-target-registry";
+import { loadPricingProbeTargets, rememberPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
 import type * as AbortModule from "../../../lib/abort";
 import { buildSourceDepthDistributionFromAssets, hasLiveFamilyAgreement } from "@shared/lib/price-source-depth";
@@ -482,6 +485,38 @@ describe("DEX refresh continuity", () => {
     const probe = vi.spyOn(probes, "probePriceRoutes").mockResolvedValue(response);
     return { route, reverse, probe, quote, point };
   }
+
+  it.each(["uniswap-v3", "uniswap-v4", "pancakeswap"])("probes an unscored single-source coin on %s", async project => {
+    vi.useFakeTimers().setSystemTime(now * 1000);
+    const id = "usd0-usual", { route, quote, probe } = setupSell(id), { chain, poolTokenAddresses: pair = [] } = route;
+    const trusted = new Map([["usdc-circle", 1]]), chainAddressToId = new Map(pair.map((token, i) => [`${chain}:${token}`, [id, "usdc-circle"][i]]));
+    const key = { feePips: 100, tickSpacing: 1, hookAddress }, [currency0, currency1] = pair as `0x${string}`[];
+    const pool = computeUniswapV4PoolId({ ...key, currency0, currency1 });
+    const pools = [{ ...key, chain, project, source: project, poolType: "pancakeswap-v3", pool, poolId: pool, poolAddress: route.poolId.slice(9),
+      poolMeta: "0.01%", tvlUsd: 150_000, price: 1, feeRate: .0001, token0Price: 1, token1Price: 1, activeLiquidity: "1",
+      tokens: [route.tokenIn, route.tokenOut], underlyingTokens: pair }] as never[];
+    const candidates = new Map([[buildUniV3ExecutionCandidateKey(chain, pair, 100)!, pools]]);
+    const input = { pools, chainAddressToId, symbolToChainScopedIds: new Map(), capturedAt: now, measuredTargetCapturedAt: now,
+      uniV3ExecutionCandidates: candidates, uniswapV4ExecutionCandidates: candidates };
+    const capture = createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map([[id, .99]]), chainAddressToId });
+    const collect = (builderPrices: typeof capture.builderPrices) => {
+      capturePricingOnlyPrimaryTargets({ ...capture, builderPrices }, pools, input);
+      if (project === "pancakeswap") buildPancakeMeasuredExecutionTargets({ ...input, ...builderPrices }).forEach(target => capture.add(target));
+      return [...capture.targets.values()];
+    };
+    expect(collect({ stablecoinPriceById: trusted, minOutputValueRatio: 0 })).toEqual([]);
+    const targets = collect(capture.builderPrices);
+    await rememberPricingProbeTargets(db, "liq", targets, now);
+    expect(await db.prepare("SELECT 1 FROM dex_measured_execution_targets").first()).toBeNull();
+    expect((await loadPricingProbeTargets(db, now)).telemetry.status).toBe("ok");
+    quote.target = targets[0];
+    const wave = createEmptyPrimaryConsensusQuoteMaps();
+    wave.krakenPrices.set("USDC", 1);
+    wave.krakenObservedAtBySymbol.set("USDC", now);
+    const { quotes } = await checks.runPreConsensusAmmProbes({ db, chainRpcs: buildChainRpcs(), syncStartSec: now }, [cg(id, "USD0", now)], wave);
+    expect(probe.mock.calls[0][0].targets).toEqual(targets);
+    expect(quotes.get(id)).toMatchObject([{ poolKey: targets[0].poolId, generationId: "liq", tvlUsd: 150_000 }]);
+  });
 
   it.each(["forward", "reverse", "plain", "Jupiter", "opposed", "veto", "direct", "USDC", "USDT"])("hands off two execution slots (%s)", async mode => {
     vi.useFakeTimers();

@@ -6,9 +6,10 @@ import {
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
 import { SolanaDexNativeTargetSchema, type SolanaDexNativeTarget, type SolanaDexShadowTarget } from "@shared/types/solana-dex-bank";
-import type { PriceValidationReferences } from "../../lib/price-validation";
+import { buildPriceValidationContext, type PriceValidationReferences } from "../../lib/price-validation";
 import type { DexApiPool, FluidPoolTokenMeta } from "../../lib/dex-api-types";
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import type { FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
 import { getAdmittedDexMarketMark, getClosedReferenceDexValuation, getMeasuredTokenReferenceUsdPrice, type DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import { logWorkerEvent } from "../../lib/structured-log";
@@ -34,6 +35,69 @@ import {
   computeUniswapV4PoolId,
   getUniswapV4Deployment,
 } from "./uniswap-v4";
+
+/** Rejects broken spots only; a tighter floor would keep just the pools that agree with the sizing price. */
+const PRICING_ONLY_MIN_OUTPUT_VALUE_RATIO = 0.5;
+
+/**
+ * Collects descriptors for USD coins whose only current price is not trusted
+ * enough to value a scored target (#2875). They seed live corroboration probes
+ * and never enter a scored inventory. The builder prices carry no market marks,
+ * so an observed price can size a probe but cannot value a leg.
+ */
+export function createPricingOnlyCapture(input: {
+  trustedPriceById: DexValuationPrices;
+  /** Fresh observed prices, never a par default. */
+  pricingOnlySizingPriceById: ReadonlyMap<string, number>;
+  chainAddressToId: Map<string, string>;
+}) {
+  const stablecoinPriceById = new Map<string, number>();
+  const quoteIds = new Set<string>();
+  const sizedIds = new Set<string>();
+  for (const id of ["usdc-circle", "usdt-tether"]) {
+    const price = input.trustedPriceById.get(id);
+    if (price == null) continue;
+    stablecoinPriceById.set(id, price);
+    quoteIds.add(id);
+  }
+  for (const [id, price] of input.pricingOnlySizingPriceById) {
+    const { pegClass, navToken } = buildPriceValidationContext({ stablecoinId: id });
+    if (input.trustedPriceById.has(id) || pegClass !== "usd" || navToken || !Number.isFinite(price) || price <= 0) continue;
+    stablecoinPriceById.set(id, price);
+    sizedIds.add(id);
+  }
+  const targets = new Map<string, DexMeasuredExecutionTarget>();
+  const builderPrices = { stablecoinPriceById, minOutputValueRatio: PRICING_ONLY_MIN_OUTPUT_VALUE_RATIO };
+  /** The sized coin of a pair quoted in trusted USDC or USDT. */
+  const resolveInputId = (chain: string, addresses: readonly string[]): string | null => {
+    const ids = addresses.map((address) => input.chainAddressToId.get(buildChainAddressKey(chain, address)) ?? "");
+    return ids.length === 2 && ids.some((id) => quoteIds.has(id)) ? ids.find((id) => sizedIds.has(id)) ?? null : null;
+  };
+  return {
+    targets,
+    builderPrices,
+    resolveInputId,
+    buildFromPools<T extends { pools: readonly DexApiPool[] }>(
+      build: (poolInput: T & typeof builderPrices) => Map<string, DexMeasuredExecutionTarget>,
+      poolInput: T,
+    ): Map<string, DexMeasuredExecutionTarget> {
+      const pools = poolInput.pools.filter((pool) => resolveInputId(pool.chain, pool.tokens.map((token) => token.address)));
+      return pools.length > 0 ? build({ ...poolInput, pools, ...builderPrices }) : new Map<string, DexMeasuredExecutionTarget>();
+    },
+    buildV4(v4Input: Parameters<typeof buildUniswapV4MeasuredExecutionTarget>[0]): DexMeasuredExecutionTarget | null {
+      const { chain, tokens } = v4Input.candidate;
+      return resolveInputId(chain, tokens.map((token) => token.address)) === v4Input.stablecoinId
+        ? buildUniswapV4MeasuredExecutionTarget({ ...v4Input, ...builderPrices })
+        : null;
+    },
+    add(target: DexMeasuredExecutionTarget | null | undefined, retainedTvlUsd = target?.retainedTvlUsd ?? 0): void {
+      if (!target || target.carriedFromSnapshot || !(retainedTvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD) ||
+        !sizedIds.has(target.stablecoinId) || !quoteIds.has(target.tokenOut.trackedAssetId ?? "")) return;
+      targets.set(buildMeasuredPoolDirectionKey(target.stablecoinId, target.poolId), { ...target, retainedTvlUsd });
+    },
+  };
+}
+export type PricingOnlyCapture = ReturnType<typeof createPricingOnlyCapture>;
 
 /** Separate native identity; never cast a Solana mint into the V1 EVM target schema. */
 export function buildNativeDexExecutionTarget(input: SolanaDexShadowTarget & { stablecoinId: string }): SolanaDexNativeTarget {
@@ -101,11 +165,13 @@ function hasCoherentPancakeSpotPrice(
   inputIndex: number,
   inputReferencePriceUsd: number,
   outputReferencePriceUsd: number,
+  minOutputValueRatio = 0,
 ): boolean {
   if (pool.price == null || !Number.isFinite(pool.price) || pool.price <= 0) return false;
   const outputPerInput = inputIndex === 0 ? pool.price : 1 / pool.price;
   const outputValueRatio = (outputPerInput * outputReferencePriceUsd) / inputReferencePriceUsd;
-  return Number.isFinite(outputValueRatio) && outputValueRatio <= DEX_MEASURED_MAX_FAVORABLE_OUTPUT_RATIO;
+  return Number.isFinite(outputValueRatio) && outputValueRatio <= DEX_MEASURED_MAX_FAVORABLE_OUTPUT_RATIO &&
+    outputValueRatio >= minOutputValueRatio;
 }
 
 function hasCoherentClSpotPrice(
@@ -113,10 +179,12 @@ function hasCoherentClSpotPrice(
   inputIndex: number,
   inputReferencePriceUsd: number,
   outputReferencePriceUsd: number,
+  minOutputValueRatio = 0,
 ): boolean {
   const spotInputPerOutput = inputIndex === 0 ? candidate.token0Price : candidate.token1Price;
   const outputValueRatio = outputReferencePriceUsd / (inputReferencePriceUsd * spotInputPerOutput);
-  return Number.isFinite(outputValueRatio) && outputValueRatio <= DEX_MEASURED_MAX_FAVORABLE_OUTPUT_RATIO;
+  return Number.isFinite(outputValueRatio) && outputValueRatio <= DEX_MEASURED_MAX_FAVORABLE_OUTPUT_RATIO &&
+    outputValueRatio >= minOutputValueRatio;
 }
 export function buildMeasuredExecutionTargetValue(
   input: Omit<DexMeasuredExecutionTarget, "schemaVersion" | "targetId">,
@@ -174,6 +242,7 @@ export function buildPancakeMeasuredExecutionTargets(input: {
   symbolToChainScopedIds: Map<string, Map<string, string[]>>;
   validationReferences?: PriceValidationReferences;
   stablecoinPriceById?: DexValuationPrices;
+  minOutputValueRatio?: number;
   capturedAt: number;
 }): Map<string, DexMeasuredExecutionTarget> {
   const targets = new Map<string, DexMeasuredExecutionTarget>();
@@ -219,7 +288,7 @@ export function buildPancakeMeasuredExecutionTargets(input: {
         input.stablecoinPriceById,
       );
       if (inputPrice == null || outputPrice == null || inputPrice <= 0 || outputPrice <= 0) continue;
-      if (!hasCoherentPancakeSpotPrice(pool, inputIndex, inputPrice, outputPrice)) continue;
+      if (!hasCoherentPancakeSpotPrice(pool, inputIndex, inputPrice, outputPrice, input.minOutputValueRatio)) continue;
       const outputStablecoinId = input.chainAddressToId.get(buildChainAddressKey(chain, tokenOut.address));
       if (outputStablecoinId === stablecoinId) continue;
       const target = buildMeasuredExecutionTargetValue({
@@ -385,6 +454,8 @@ interface ClMeasuredExecutionTargetInput {
   stablecoinId: string;
   candidate: UniV3ExecutionCandidate | (SlipstreamExecutionCandidate & { carriedFromSnapshot?: true });
   stablecoinPriceById: DexValuationPrices | undefined;
+  /** Pricing-only opt-in; scored builds leave the spot check one-sided. */
+  minOutputValueRatio?: number;
   chainAddressToId: Map<string, string>;
   symbolToChainScopedIds?: Map<string, Map<string, string[]>>;
   validationReferences?: PriceValidationReferences;
@@ -504,7 +575,7 @@ function buildClMeasuredExecutionTarget(
     source: adapter.source,
   });
   if (outputPrice == null || !Number.isFinite(outputPrice) || outputPrice <= 0) return null;
-  if (!hasCoherentClSpotPrice(candidate, inputIndex, inputPrice, outputPrice)) {
+  if (!hasCoherentClSpotPrice(candidate, inputIndex, inputPrice, outputPrice, input.minOutputValueRatio)) {
     return null;
   }
   const chain = canonicalExitRouteChain(candidate.chain);
@@ -547,6 +618,8 @@ export function buildUniswapV4MeasuredExecutionTarget(input: {
   stablecoinId: string;
   candidate: UniswapV4ExecutionCandidate;
   stablecoinPriceById: DexValuationPrices | undefined;
+  /** Pricing-only opt-in; scored builds leave the spot check one-sided. */
+  minOutputValueRatio?: number;
   chainAddressToId: Map<string, string>;
   symbolToChainScopedIds?: Map<string, Map<string, string[]>>;
   validationReferences?: PriceValidationReferences;
@@ -653,7 +726,8 @@ export function buildUniswapV4MeasuredExecutionTarget(input: {
   const outputValueRatio = outputPrice / (inputPrice * spotInputPerOutput);
   if (
     !Number.isFinite(outputValueRatio) ||
-    outputValueRatio > DEX_MEASURED_MAX_FAVORABLE_OUTPUT_RATIO
+    outputValueRatio > DEX_MEASURED_MAX_FAVORABLE_OUTPUT_RATIO ||
+    outputValueRatio < (input.minOutputValueRatio ?? 0)
   ) {
     return null;
   }
@@ -735,6 +809,7 @@ export function buildUniV3DirectMeasuredExecutionTargets(input: {
   symbolToChainScopedIds: Map<string, Map<string, string[]>>;
   validationReferences?: PriceValidationReferences;
   stablecoinPriceById?: DexValuationPrices;
+  minOutputValueRatio?: number;
   capturedAt: number;
   adapterProfileId?: DexMeasuredExecutionDeployment["adapterProfileId"];
 }): Map<string, DexMeasuredExecutionTarget> {
@@ -796,6 +871,7 @@ export function buildUniV3DirectMeasuredExecutionTargets(input: {
         adapterProfileId: input.adapterProfileId,
         candidate,
         stablecoinPriceById: input.stablecoinPriceById,
+        minOutputValueRatio: input.minOutputValueRatio,
         chainAddressToId: input.chainAddressToId,
         symbolToChainScopedIds: input.symbolToChainScopedIds,
         validationReferences: input.validationReferences,
@@ -827,6 +903,7 @@ export function buildSlipstreamMeasuredExecutionTargets(input: {
   symbolToChainScopedIds: Map<string, Map<string, string[]>>;
   validationReferences?: PriceValidationReferences;
   stablecoinPriceById?: DexValuationPrices;
+  minOutputValueRatio?: number;
   capturedAt: number;
   adapterProfileId?: DexMeasuredExecutionDeployment["adapterProfileId"];
   carriedPoolAddresses?: ReadonlySet<string>;
@@ -891,6 +968,7 @@ export function buildSlipstreamMeasuredExecutionTargets(input: {
         adapterProfileId: input.adapterProfileId,
         candidate,
         stablecoinPriceById: input.stablecoinPriceById,
+        minOutputValueRatio: input.minOutputValueRatio,
         chainAddressToId: input.chainAddressToId,
         symbolToChainScopedIds: input.symbolToChainScopedIds,
         validationReferences: input.validationReferences,

@@ -30,6 +30,8 @@ const V4_POOL = computeUniswapV4PoolId({
   tickSpacing: 1,
   hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
 });
+const V3_KEY = buildUniV3ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 100)!;
+const V4_KEY = buildUniswapV4ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 100)!;
 
 function stablePair() {
   return {
@@ -109,12 +111,11 @@ describe("registered concentrated execution-target factories", () => {
     const input = factoryInput(protocol, protocol === "uniswap-v3" ? V3_POOL : V4_POOL);
     if (resolved) {
       if (protocol === "uniswap-v3") {
-        input.context.uniV3ExecutionCandidates.set(buildUniV3ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 100)!, [
+        input.context.uniV3ExecutionCandidates.set(V3_KEY, [
           v3Candidate(V3_POOL),
         ]);
       } else {
-        const key = buildUniswapV4ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 100)!;
-        input.context.uniswapV4ExecutionCandidates = new Map([[key, [v4Candidate()]]]);
+        input.context.uniswapV4ExecutionCandidates = new Map([[V4_KEY, [v4Candidate()]]]);
       }
     }
     const leaf = protocol === "uniswap-v3" ? buildQuoterV2RegisteredExecutionTarget : buildV4Target;
@@ -177,20 +178,19 @@ describe("registered concentrated execution-target factories", () => {
 
   it("keeps the two-percent affinity boundary and collision guard on token-fee fallback", () => {
     const input = factoryInput("uniswap-v4", "unresolved-uuid");
-    const key = buildUniswapV4ExecutionCandidateKey("ethereum", [TOKEN0, TOKEN1], 100)!;
     const candidate = v4Candidate({ tvlUsd: 1_019_999 });
     input.context.uniswapV4ExecutionCandidates = new Map([
-      [key, [{ ...candidate, tokens: [...candidate.tokens] }]],
+      [V4_KEY, [{ ...candidate, tokens: [...candidate.tokens] }]],
     ]);
     expect(buildV4Target(input)?.measuredExecutionTarget?.poolId)
       .toBe(`ethereum:${V4_POOL}`);
     input.context.uniswapV4ExecutionCandidates = new Map([
-      [key, [{ ...candidate, tvlUsd: 1_020_001, tokens: [...candidate.tokens] }]],
+      [V4_KEY, [{ ...candidate, tvlUsd: 1_020_001, tokens: [...candidate.tokens] }]],
     ]);
     expect(buildV4Target(input)?.executionCapabilityGate?.reason)
       .toBe("target-unresolved");
     input.context.uniswapV4ExecutionCandidates = new Map([
-      [key, [
+      [V4_KEY, [
         { ...candidate, tokens: [...candidate.tokens] },
         { ...candidate, tokens: [...candidate.tokens],
           hookAddress: "0x0000000000000000000000000000000000000001", activeLiquidity: "0" },
@@ -201,12 +201,7 @@ describe("registered concentrated execution-target factories", () => {
   });
   it("joins an exact retained V3 pool when the token/fee key has siblings", () => {
     const input = factoryInput("uniswap-v3", `ethereum:${V3_POOL}`);
-    const key = buildUniV3ExecutionCandidateKey(
-      "ethereum",
-      [TOKEN0, TOKEN1],
-      100,
-    )!;
-    input.context.uniV3ExecutionCandidates.set(key, [
+    input.context.uniV3ExecutionCandidates.set(V3_KEY, [
       v3Candidate("0x1111111111111111111111111111111111111111"),
       v3Candidate(V3_POOL),
     ]);
@@ -226,12 +221,7 @@ describe("registered concentrated execution-target factories", () => {
       "uniswap-v3",
       "ethereum:0x2222222222222222222222222222222222222222",
     );
-    const key = buildUniV3ExecutionCandidateKey(
-      "ethereum",
-      [TOKEN0, TOKEN1],
-      100,
-    )!;
-    input.context.uniV3ExecutionCandidates.set(key, [v3Candidate(V3_POOL)]);
+    input.context.uniV3ExecutionCandidates.set(V3_KEY, [v3Candidate(V3_POOL)]);
 
     expect(buildQuoterV2RegisteredExecutionTarget(input)).toEqual({
       executionCapabilityGate: {
@@ -268,12 +258,7 @@ describe("registered concentrated execution-target factories", () => {
       tickSpacing: 1,
       hookAddress: "0x0000000000000000000000000000000000000001",
     });
-    const key = buildUniswapV4ExecutionCandidateKey(
-      "ethereum",
-      [TOKEN0, TOKEN1],
-      100,
-    )!;
-    input.context.uniswapV4ExecutionCandidates = new Map([[key, [
+    input.context.uniswapV4ExecutionCandidates = new Map([[V4_KEY, [
       v4Candidate({ poolId: hookedPool, hookAddress: "0x0000000000000000000000000000000000000001" }),
       v4Candidate(),
     ]] as const]);

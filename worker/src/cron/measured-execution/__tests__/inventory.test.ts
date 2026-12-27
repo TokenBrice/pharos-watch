@@ -57,6 +57,18 @@ function directPool(
   };
 }
 
+const sugarPool = (usdcPrice?: number, usdbcPrice?: number): DexApiPool => ({
+  ...directPool("aerodrome-slipstream", [
+    { address: BASE_USDC, symbol: "USDC", decimals: 6, ...(usdcPrice && { priceUsd: usdcPrice }) },
+    { address: BASE_USDBC, symbol: "USDbC", decimals: 6, ...(usdbcPrice && { priceUsd: usdbcPrice }) },
+  ]), chain: "base", tickSpacing: 50,
+});
+
+const v3Pool = (token0Price: number, token1Price: number, output = { address: USDT, symbol: "USDT", decimals: 6 }): UniV3ExecutionCandidate => ({
+  chain: "ethereum", poolAddress: POOL, feePips: 100, tvlUsd: 4_000_000, token0Price, token1Price,
+  tokens: [{ address: USDC, symbol: "USDC", decimals: 6 }, output],
+});
+
 const uniV3Target = (candidate: UniV3ExecutionCandidate, usdcPrice: number, usdtPrice: number) => buildUniV3MeasuredExecutionTarget({
   stablecoinId: "usdc-circle",
   candidate,
@@ -267,14 +279,7 @@ describe("measured execution target inventory", () => {
   });
 
   it("builds Slipstream targets from exact Sugar pool metadata", () => {
-    const pool = directPool("aerodrome-slipstream", [
-      { address: BASE_USDC, symbol: "USDC", decimals: 6, priceUsd: 0.99 },
-      { address: BASE_USDBC, symbol: "USDbC", decimals: 6, priceUsd: 1.01 },
-    ]);
-    pool.chain = "base";
-    pool.tickSpacing = 50;
-
-    const targets = slipstreamTargets(pool, 0.99, 1.01);
+    const targets = slipstreamTargets(sugarPool(0.99, 1.01), 0.99, 1.01);
 
     expect(targets.size).toBe(2);
     expect(targets.get(`usdc-circle|base:${POOL}`)).toMatchObject({
@@ -286,25 +291,11 @@ describe("measured execution target inventory", () => {
     });
 
     // Direct Sugar pools omit per-token priceUsd; target builder must not require them.
-    const sugarPool = directPool("aerodrome-slipstream", [
-      { address: BASE_USDC, symbol: "USDC", decimals: 6 },
-      { address: BASE_USDBC, symbol: "USDbC", decimals: 6 },
-    ]);
-    sugarPool.chain = "base";
-    sugarPool.tickSpacing = 50;
-    expect(slipstreamTargets(sugarPool, 0.99, 1.01).size).toBe(2);
+    expect(slipstreamTargets(sugarPool(), 0.99, 1.01).size).toBe(2);
   });
 
   it("uses Sugar spot for Slipstream target coherence instead of token reference ratios", () => {
-    const pool = directPool("aerodrome-slipstream", [
-      { address: BASE_USDC, symbol: "USDC", decimals: 6, priceUsd: 1 },
-      { address: BASE_USDBC, symbol: "USDbC", decimals: 6, priceUsd: 1 },
-    ]);
-    pool.chain = "base";
-    pool.tickSpacing = 50;
-    pool.price = 1.1;
-
-    const targets = slipstreamTargets(pool, 1, 1);
+    const targets = slipstreamTargets({ ...sugarPool(1, 1), price: 1.1 }, 1, 1);
 
     expect(targets.get(`usdc-circle|base:${POOL}`)).toBeUndefined();
     expect(targets.get(`usdbc-bridged|base:${POOL}`)).toMatchObject({
@@ -314,19 +305,7 @@ describe("measured execution target inventory", () => {
   });
 
   it.each([false, true])("uses independent tracked references for a uniquely joined Uniswap v3 target (carried: %s)", (carried) => {
-    const candidate: UniV3ExecutionCandidate = {
-      chain: "ethereum",
-      poolAddress: POOL,
-      feePips: 100,
-      tvlUsd: 4_000_000,
-      token0Price: 999,
-      token1Price: 0.001,
-      ...(carried ? { carriedFromSnapshot: true as const } : {}),
-      tokens: [
-        { address: USDC, symbol: "USDC", decimals: 6 },
-        { address: USDT, symbol: "USDT", decimals: 6 },
-      ],
-    };
+    const candidate = { ...v3Pool(999, 0.001), ...(carried ? { carriedFromSnapshot: true as const } : {}) };
     const target = uniV3Target(candidate, 0.99, 1.01);
 
     expect(target).toMatchObject({
@@ -343,33 +322,11 @@ describe("measured execution target inventory", () => {
   });
 
   it("rejects CL targets whose independent output reference is too favorable for the source spot", () => {
-    const candidate: UniV3ExecutionCandidate = {
-      chain: "ethereum",
-      poolAddress: POOL,
-      feePips: 100,
-      tvlUsd: 4_000_000,
-      token0Price: 0.95,
-      token1Price: 1 / 0.95,
-      tokens: [
-        { address: USDC, symbol: "USDC", decimals: 6 },
-        { address: USDT, symbol: "USDT", decimals: 6 },
-      ],
-    };
-
-    expect(
-      uniV3Target(candidate, 1, 1),
-    ).toBeNull();
+    expect(uniV3Target(v3Pool(0.95, 1 / 0.95), 1, 1)).toBeNull();
   });
 
-  function wethPool(token0Price: number, token1Price: number): UniV3ExecutionCandidate {
-    return {
-      chain: "ethereum", poolAddress: POOL, feePips: 100, tvlUsd: 4_000_000, token0Price, token1Price,
-      tokens: [
-        { address: USDC, symbol: "USDC", decimals: 6 },
-        { address: "0x4444444444444444444444444444444444444444", symbol: "WETH", decimals: 18 },
-      ],
-    };
-  }
+  const wethPool = (token0Price: number, token1Price: number) =>
+    v3Pool(token0Price, token1Price, { address: "0x4444444444444444444444444444444444444444", symbol: "WETH", decimals: 18 });
 
   function usdcOnlyTarget(candidate: UniV3ExecutionCandidate) {
     return buildUniV3MeasuredExecutionTarget({
@@ -414,18 +371,7 @@ describe("measured execution target inventory", () => {
   });
 
   it("rejects pool-implied references below measured-execution price precision", () => {
-    const baseCandidate: UniV3ExecutionCandidate = {
-      chain: "ethereum",
-      poolAddress: POOL,
-      feePips: 10_000,
-      tvlUsd: 20_000,
-      token0Price: 2.9386629316549423e-27,
-      token1Price: 3.402908008205777e26,
-      tokens: [
-        { address: USDC, symbol: "USDC", decimals: 6 },
-        { address: "0x4444444444444444444444444444444444444444", symbol: "ENS", decimals: 18 },
-      ],
-    };
+    const baseCandidate = { ...wethPool(2.9386629316549423e-27, 3.402908008205777e26), feePips: 10_000, tvlUsd: 20_000 };
     const base = {
       stablecoinId: "usdc-circle",
       stablecoinPriceById: new Map([["usdc-circle", 1]]),

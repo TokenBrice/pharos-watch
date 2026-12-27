@@ -508,13 +508,14 @@ describe("DEX liquidity scoring stage", () => {
     const harness = openDatabase();
     const source = sourceState();
     const pool = poolState(40);
+    const pricingOnlyTargets = [makeV3Target({ stablecoinId: "major" })];
     const expectedMajorPoolIds = pool.metrics.get("major")?.pools.map((entry) => entry.poolId);
     const sourceSlotStartedAt = 10_000;
     const previousSlotStartedAt = sourceSlotStartedAt - 30 * 60;
     const onChunkBatchPersisted = vi.fn(async (_progress: { chunkCount: number; recordCount: number; payloadBytes: number; }) => {});
 
     const previous = await persistAt(harness.db, previousSlotStartedAt, 40);
-    const stored = await persistAt(harness.db, sourceSlotStartedAt, 40, { sourceState: source, poolState: pool, onChunkBatchPersisted });
+    const stored = await persistAt(harness.db, sourceSlotStartedAt, 40, { sourceState: source, poolState: pool, onChunkBatchPersisted, pricingOnlyTargets });
     expect(stored.chunkCount).toBeGreaterThan(0);
     expect(onChunkBatchPersisted).toHaveBeenLastCalledWith({
       chunkCount: stored.chunkCount,
@@ -533,6 +534,8 @@ describe("DEX liquidity scoring stage", () => {
     const loaded = await loadAt(harness.db, sourceSlotStartedAt);
     expect(loaded.generationId).toBe(stored.generationId);
     expect(loaded.syncStartSec).toBe(sourceSlotStartedAt + 10);
+    expect(loaded.pricingOnlyTargets).toEqual(pricingOnlyTargets);
+    expect(JSON.stringify([...loaded.poolState.metrics])).not.toContain(pricingOnlyTargets[0].targetId);
     expect(loaded.sourceState.validationReferences).toMatchObject({
       updatedAtByPeg: { peggedEUR: 1_000 },
       sourceModeByPeg: { peggedEUR: "cached" },
@@ -616,36 +619,21 @@ describe("DEX liquidity scoring stage", () => {
     expect(wait).not.toHaveBeenCalled();
   });
 
-  it("recognizes a missing stage independently of its diagnostic wording", async () => {
+  it("lets a caller stop waiting on a missing stage regardless of its diagnostic wording", async () => {
     const error = new MissingStageError(15_000);
     error.message = "Source generation has not arrived";
     const db = makeNoopD1({
       prepare: () => ({ bind: () => ({ first: async () => { throw error; } }) }),
     });
+    const wait = vi.fn(async () => {});
     const onMissing = vi.fn(() => "stop" as const);
     await expect(waitForStage(db, {
       expectedSourceSlotStartedAt: 15_000,
       readyDeadlineMs: 16_000_000,
       nowMs: () => 15_000_000,
-      onMissing,
-    })).rejects.toBe(error);
-    expect(onMissing).toHaveBeenCalledOnce();
-  });
-
-  it("lets a caller stop waiting on a missing stage instead of burning the deadline", async () => {
-    const harness = openDatabase();
-    const sourceSlotStartedAt = 15_000;
-    const deadlineMs = (sourceSlotStartedAt + 6 * 60) * 1_000;
-    const wait = vi.fn(async () => {});
-    const onMissing = vi.fn(() => "stop" as const);
-
-    await expect(waitForStage(harness.db, {
-      expectedSourceSlotStartedAt: sourceSlotStartedAt,
-      readyDeadlineMs: deadlineMs,
-      nowMs: () => deadlineMs - 30_000,
       wait,
       onMissing,
-    })).rejects.toBeInstanceOf(MissingStageError);
+    })).rejects.toBe(error);
     expect(onMissing).toHaveBeenCalledOnce();
     expect(wait).not.toHaveBeenCalled();
   });

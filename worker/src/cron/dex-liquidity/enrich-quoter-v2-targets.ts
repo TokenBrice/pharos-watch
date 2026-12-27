@@ -9,7 +9,7 @@ import type { SlotDeadline } from "../../lib/cron-timeouts";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { buildMeasuredPoolDirectionKey, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3DirectMeasuredExecutionTargets } from "../measured-execution/inventory";
+import { buildMeasuredPoolDirectionKey, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3DirectMeasuredExecutionTargets, type PricingOnlyCapture } from "../measured-execution/inventory";
 import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "../measured-execution/registry";
 import { createDexMeasuredExecutionRpcBudget } from "../measured-execution/profiles";
 import { captureQuoterV2Pools, QUOTER_V2_CAPTURE_MAX_POOLS, QUOTER_V2_CAPTURE_MAX_REQUESTS, QUOTER_V2_CAPTURE_MAX_WALL_MS } from "./quoter-v2-pool-capture";
@@ -171,6 +171,8 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   untrackedCounterpartyPoolKeys?: ReadonlySet<string>;
   /** When false, skip score-ineligible shadow deployments whose targets are discarded outside the daily shadow slot. */
   includeShadowDeployments?: boolean;
+  /** Receives freshly read pools that cannot back a scored target. */
+  pricingOnly?: PricingOnlyCapture;
 }): Promise<{
   exactPoolCount: number; exactCapableAssets: string[]; telemetry: TargetEnrichmentTelemetry;
   /** Acknowledge only once the stage that carries this run's targets is durable. */
@@ -281,9 +283,11 @@ export async function enrichQuoterV2ExecutionTargets(input: {
     const builderInput = { pools: result.pools, chainAddressToId: input.chainAddressToId,
       symbolToChainScopedIds: new Map<string, Map<string, string[]>>(),
       stablecoinPriceById: input.stablecoinPriceById, capturedAt: input.capturedAt, adapterProfileId: group.adapterProfileId };
-    const targets = group.adapterProfileId === "pancakeswap-v3-quoter-v2" ? buildPancakeMeasuredExecutionTargets(builderInput)
-      : isTickSpacingQuoterV2Profile(group.adapterProfileId) ? buildSlipstreamMeasuredExecutionTargets(builderInput)
-      : buildUniV3DirectMeasuredExecutionTargets(builderInput);
+    const buildTargets = group.adapterProfileId === "pancakeswap-v3-quoter-v2" ? buildPancakeMeasuredExecutionTargets
+      : isTickSpacingQuoterV2Profile(group.adapterProfileId) ? buildSlipstreamMeasuredExecutionTargets
+      : buildUniV3DirectMeasuredExecutionTargets;
+    const targets = buildTargets(builderInput);
+    const pricingOnlyTargets = input.pricingOnly?.buildFromPools(buildTargets, builderInput);
     const descriptorCache = slipstreamDescriptorsByGroup.get(key);
     if (descriptorCache) {
       const verifiedPoolByAddress = new Map<`0x${string}`, DexApiPool>();
@@ -329,8 +333,10 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       for (const reference of group.pools.get(address)!) {
         answered.add(reference.pool);
         const physicalId = canonicalExitRouteAssetKey(group.chain, address);
-        const target = targets.get(buildMeasuredPoolDirectionKey(reference.stablecoinId, physicalId));
+        const directionKey = buildMeasuredPoolDirectionKey(reference.stablecoinId, physicalId);
+        const target = targets.get(directionKey);
         if (!target) {
+          input.pricingOnly?.add(pricingOnlyTargets?.get(directionKey), reference.pool.tvlUsd);
           incrementReason(groupTelemetry.dropReasons, "descriptor-builder-unresolved");
           continue;
         }
@@ -343,7 +349,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
         extra.measuredExecutionPhysicalPoolId = physicalId;
         reference.pool.extra = extra;
         const accumulator = group.adapterProfileId === "pancakeswap-v3-quoter-v2" ? input.pancakeMeasuredTargets : input.slipstreamMeasuredTargets;
-        accumulator.set(buildMeasuredPoolDirectionKey(reference.stablecoinId, physicalId), retainedTarget);
+        accumulator.set(directionKey, retainedTarget);
         if (isDexMeasuredExecutionDeploymentScoreEligible(group.adapterProfileId, group.chain)) assets.add(reference.stablecoinId);
         attached = true;
         groupTelemetry.enriched++;

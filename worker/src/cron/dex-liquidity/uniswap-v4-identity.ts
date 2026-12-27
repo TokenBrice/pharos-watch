@@ -9,7 +9,7 @@ import { fetchEvmBlockHeader, fetchEvmBlockNumber, fetchEvmMulticall3Aggregate3A
 import { rethrowIfAborted } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
-import { buildUniswapV4MeasuredExecutionTarget } from "../measured-execution/inventory";
+import { buildUniswapV4MeasuredExecutionTarget, type PricingOnlyCapture } from "../measured-execution/inventory";
 import { computeUniswapV4PoolId, getUniswapV4Deployment, UNISWAP_V4_ADAPTER_PROFILE_ID, UNISWAP_V4_HOOK_FREE_ADDRESS, verifyUniswapV4Deployment, type UniswapV4Deployment } from "../measured-execution/uniswap-v4";
 import { createDexMeasuredExecutionRpcBudget } from "../measured-execution/profiles";
 import type { UniswapV4ExecutionCandidate } from "../measured-execution/candidate-types";
@@ -314,6 +314,7 @@ export function attachSubgraphUniswapV4ExecutionTargets(input: {
   stablecoinPriceById: Map<string, number>;
   capturedAt: number;
   includeShadowDeployments?: boolean;
+  pricingOnly?: PricingOnlyCapture;
 }): number {
   if (!input.uniswapV4ExecutionCandidates.size) return 0;
   const byPoolKey = new Map<string, UniswapV4ExecutionCandidate | null>();
@@ -339,14 +340,18 @@ export function attachSubgraphUniswapV4ExecutionTargets(input: {
       if (!poolId) continue;
       const candidate = byPoolKey.get(canonicalExitRouteAssetKey(chain, poolId));
       if (!candidate) continue;
-      const target = buildUniswapV4MeasuredExecutionTarget({
+      const targetInput = {
         candidate, stablecoinId, chainAddressToId: input.chainAddressToId,
         symbolToChainScopedIds: input.symbolToChainScopedIds,
         validationReferences: input.validationReferences,
         stablecoinPriceById: input.stablecoinPriceById,
-        retainedTvlUsd: pool.tvlUsd, identityMatch: "exact-pool-id", capturedAt: input.capturedAt,
-      });
-      if (!target) continue;
+        retainedTvlUsd: pool.tvlUsd, identityMatch: "exact-pool-id" as const, capturedAt: input.capturedAt,
+      };
+      const target = buildUniswapV4MeasuredExecutionTarget(targetInput);
+      if (!target) {
+        input.pricingOnly?.add(input.pricingOnly.buildV4(targetInput));
+        continue;
+      }
       pool.extra ??= {};
       pool.extra.measuredExecutionTarget = target;
       delete pool.extra.executionCapabilityGate;
@@ -373,6 +378,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
   deadline?: SlotDeadline;
   /** When false, skip score-ineligible shadow deployments whose targets are discarded outside the daily shadow slot. */
   includeShadowDeployments?: boolean;
+  pricingOnly?: PricingOnlyCapture;
   dependencies?: Dependencies;
 }): Promise<TargetEnrichmentTelemetry> {
   const probes = new Map<string, PoolProbe>();
@@ -513,18 +519,22 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         },
       };
       const pending: { pool: PoolEntry; target: DexMeasuredExecutionTarget }[] = [];
+      const pendingPricingOnly: DexMeasuredExecutionTarget[] = [];
       const newlyResolvedKeys = new Map<string, PoolKey>();
       const recordProbeCandidate = (probe: PoolProbe, candidate: UniswapV4ExecutionCandidate | null) => {
         for (const { stablecoinId, pool } of probe.references) {
-          const target = candidate && buildUniswapV4MeasuredExecutionTarget({
+          const targetInput = candidate && {
             candidate, stablecoinId, chainAddressToId: input.chainAddressToId,
             validationReferences: input.validationReferences,
             symbolToChainScopedIds: input.symbolToChainScopedIds,
             stablecoinPriceById: input.stablecoinPriceById,
-            retainedTvlUsd: pool.tvlUsd, identityMatch: "exact-pool-id", capturedAt: header.timestamp,
-          });
+            retainedTvlUsd: pool.tvlUsd, identityMatch: "exact-pool-id" as const, capturedAt: header.timestamp,
+          };
+          const target = targetInput && buildUniswapV4MeasuredExecutionTarget(targetInput);
           if (target) pending.push({ pool, target });
           else {
+            const pricingOnlyTarget = targetInput && input.pricingOnly?.buildV4(targetInput);
+            if (pricingOnlyTarget) pendingPricingOnly.push(pricingOnlyTarget);
             pool.extra!.measuredExecutionDiagnostic = { adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, detail: "initialize-or-state-unresolved" };
             incrementReason(entryForChain(chain).dropReasons, "initialize-or-state-unresolved");
           }
@@ -697,6 +707,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       }
       const finalHeader = await deps.header(chain, header.number, rpcOptions);
       if (!finalHeader || finalHeader.hash !== header.hash) { mark(budget.stopReason ?? "identity-block-reorg-or-unavailable"); continue; }
+      for (const target of pendingPricingOnly) input.pricingOnly?.add(target);
       for (const { pool, target } of pending) {
         pool.extra!.measuredExecutionTarget = target;
         delete pool.extra!.executionCapabilityGate;

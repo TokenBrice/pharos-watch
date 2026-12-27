@@ -98,7 +98,12 @@ import {
   buildPancakeMeasuredExecutionTargets,
   buildSlipstreamMeasuredExecutionTargets,
   buildUniV3DirectMeasuredExecutionTargets,
+  createPricingOnlyCapture,
+  type PricingOnlyCapture,
 } from "../measured-execution/inventory";
+import { rememberPricingProbeTargets } from "../measured-execution/persistence";
+import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
+import { capturePricingOnlyPrimaryTargets } from "./execution-target-registry";
 import { enrichEvmV2ExecutionModels, refreshUsdaV2Price } from "./constant-product-v2";
 import { hasTempoPathUsdCandidate, refreshTempoPathUsdPrice } from "./tempo-price";
 import { enrichQuoterV2ExecutionTargets } from "./enrich-quoter-v2-targets";
@@ -227,6 +232,7 @@ async function buildDexLiquidityScoringStageState(
 ): Promise<{
   scoringSourceState: DexLiquidityScoringSourceState;
   poolState: DexLiquidityPoolState;
+  pricingOnlyTargets: DexMeasuredExecutionTarget[];
   cursorUpdates: PendingDexSourcePaginationUpdate[];
 }> {
   const sourceStartedAtMs = Date.now();
@@ -238,6 +244,7 @@ async function buildDexLiquidityScoringStageState(
   return {
     scoringSourceState: buildDexLiquidityScoringSourceState(sourceState),
     poolState,
+    pricingOnlyTargets: [...sourceState.pricingOnly.targets.values()],
     // Probe positions rest on this stage's own targets, not on registry memory.
     cursorUpdates: [...(registryWriteback === "durable" ? sourceState.pendingPaginationUpdates : []), ...probePositionUpdates],
   };
@@ -282,7 +289,7 @@ export async function stageDexLiquidityScoring(
     fallbackCounters,
     phaseTimingsMs,
   };
-  const { scoringSourceState, poolState, cursorUpdates } = await buildDexLiquidityScoringStageState(ctx);
+  const { scoringSourceState, poolState, pricingOnlyTargets, cursorUpdates } = await buildDexLiquidityScoringStageState(ctx);
   const itemCount = poolState.metrics.size;
   const persistenceStartedAtMs = Date.now();
   const stored = await persistDexLiquidityScoringStage(
@@ -292,6 +299,7 @@ export async function stageDexLiquidityScoring(
       syncStartSec,
       sourceState: scoringSourceState,
       poolState,
+      pricingOnlyTargets,
       onChunkBatchPersisted: async ({ chunkCount, recordCount, payloadBytes }) => {
         await ctx.reportDexProgress("scoring-stage-persistence", {
           message: "Persisting bounded DEX scoring-stage chunks", providerFamily: "d1", done: recordCount, total: undefined,
@@ -480,6 +488,7 @@ async function consumeLoadedDexLiquidityScoringStage(
     staged.sourceState,
     staged.poolState,
     scoreState,
+    staged.pricingOnlyTargets,
   );
   const result = buildDexLiquidityCronResult(
     staged.sourceState,
@@ -582,6 +591,7 @@ interface DexLiquiditySourceState {
   directApiPools: DexApiPool[];
   pancakeMeasuredExecutionTargets: ReturnType<typeof buildPancakeMeasuredExecutionTargets>;
   slipstreamMeasuredExecutionTargets: ReturnType<typeof buildSlipstreamMeasuredExecutionTargets>;
+  pricingOnly: PricingOnlyCapture;
   primaryPoolCounts: Pick<PrimaryPoolCompactionResult, "pools" | "rawPoolCount" | "retainedPoolCount">;
   directApiPoolCounts: DirectApiPoolCompactionCounts;
   authoritativeConfirmation: ReturnType<typeof buildAuthoritativeStagedPoolConfirmationIndex>;
@@ -761,6 +771,16 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   const pancakeMeasuredExecutionTargets = buildPancakeMeasuredExecutionTargets(directTargetInput);
   const slipstreamMeasuredExecutionTargets = buildSlipstreamMeasuredExecutionTargets(directTargetInput);
   const uniswapV3BscShadowTargets = buildUniV3DirectMeasuredExecutionTargets(directTargetInput);
+  const pricingOnly = createPricingOnlyCapture({
+    trustedPriceById: stablecoinPriceById,
+    pricingOnlySizingPriceById: primaryPriceById,
+    chainAddressToId: lookups.chainAddressToId,
+  });
+  for (const build of [
+    buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3DirectMeasuredExecutionTargets,
+  ]) {
+    for (const target of pricingOnly.buildFromPools(build, directTargetInput).values()) pricingOnly.add(target);
+  }
   const fluidDirectResult = directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result;
   const fluidMeasuredExecutionTargets = buildFluidMeasuredExecutionTargets({
     ...directTargetInput,
@@ -951,6 +971,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     directApiPools: directApiPhase.pools,
     pancakeMeasuredExecutionTargets,
     slipstreamMeasuredExecutionTargets,
+    pricingOnly,
     primaryPoolCounts,
     directApiPoolCounts: directApiPhase.counts,
     authoritativeConfirmation,
@@ -1074,6 +1095,14 @@ async function buildDexLiquidityPoolState(
       sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates,
     fallbackCounters: ctx.fallbackCounters,
   });
+  capturePricingOnlyPrimaryTargets(sourceState.pricingOnly, preferredPrimaryPools, {
+    chainAddressToId: sourceState.lookups.chainAddressToId,
+    symbolToChainScopedIds: sourceState.lookups.symbolToChainScopedIds,
+    validationReferences: sourceState.validationReferences,
+    measuredTargetCapturedAt: ctx.syncStartSec,
+    uniV3ExecutionCandidates: sourceState.subgraphEnrichment.uniV3ExecutionCandidates,
+    uniswapV4ExecutionCandidates: sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates,
+  });
   const poolRejections = scopePoolRejections(
     [...sourceState.dataSources.poolRejections, ...rejections], sourceState.dataSources.dexProjects,
     sourceState.dataSources.nonDexProjects,
@@ -1168,6 +1197,7 @@ async function buildDexLiquidityPoolState(
     stablecoinPriceById: sourceState.stablecoinPriceById,
     capturedAt: ctx.syncStartSec,
     includeShadowDeployments: includeShadowMeasuredDeployments,
+    pricingOnly: sourceState.pricingOnly,
   });
   sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates = new Map();
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.poolMergeMs = Date.now() - poolMergeStartedAtMs;
@@ -1234,6 +1264,7 @@ async function buildDexLiquidityPoolState(
       slipstreamMeasuredTargets: sourceState.slipstreamMeasuredExecutionTargets,
       untrackedCounterpartyPoolKeys: staged.untrackedCounterpartyPoolKeys,
       includeShadowDeployments: includeShadowMeasuredDeployments,
+      pricingOnly: sourceState.pricingOnly,
     }),
     enrichUniswapV4ExecutionTargets({
       metrics,
@@ -1246,6 +1277,7 @@ async function buildDexLiquidityPoolState(
       signal: ctx.signal,
       deadline: ctx.deadline,
       includeShadowDeployments: includeShadowMeasuredDeployments,
+      pricingOnly: sourceState.pricingOnly,
     }),
   ]);
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.targetEnrichmentMs = Date.now() - targetEnrichmentStartedAtMs;
@@ -1546,6 +1578,7 @@ async function persistDexLiquidityScoreState(
   sourceState: DexLiquidityScoringSourceState,
   poolState: DexLiquidityPoolState,
   scoreState: DexLiquidityScoreState,
+  pricingOnlyTargets: readonly DexMeasuredExecutionTarget[] = [],
 ): Promise<DexLiquidityPersistenceState> {
   const skippedReason = scoreState.analysis.requiredBaselineUnavailable
     ? "required-baseline-read-failed"
@@ -1635,6 +1668,11 @@ async function persistDexLiquidityScoreState(
     ctx.syncStartSec,
     ctx.signal,
   );
+  if (pricingOnlyTargets.length > 0) {
+    // On-chain identity reads run after the source clock, so date the catalog by its newest descriptor.
+    const catalogAt = Math.max(ctx.syncStartSec, ...pricingOnlyTargets.map((target) => target.capturedAt));
+    await rememberPricingProbeTargets(ctx.db, publicationGenerationId, pricingOnlyTargets, catalogAt, ctx.signal);
+  }
   await ctx.reportDexProgress("persistence-generation-complete", {
     message: "Staged bounded DEX liquidity generation batches",
     providerFamily: "d1", done: persistence.candidateRowsWritten ?? 0, total: persistence.expectedRowCount ?? scoreState.scoreResults.size,

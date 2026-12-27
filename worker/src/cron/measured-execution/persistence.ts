@@ -9,6 +9,7 @@ import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { readRecord } from "@shared/lib/type-guards";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import {
@@ -432,7 +433,14 @@ export function loadActivePriceTargets(
 
 export const PRICING_CATALOG_TTL_SEC = 24 * 3600;
 const SLIPSTREAM_CACHE_PREFIX = "price:slipstream-targets:v1:";
+const PRICING_ONLY_CATALOG_CACHE_KEY = "dex-measured-pricing-only-catalog:v1";
+const PRICING_QUOTE_ASSET_IDS: ReadonlySet<string> = new Set(["usdc-circle", "usdt-tether"]);
 type CatalogEntry = { target: DexMeasuredExecutionTarget; generationId: string };
+interface PricingCatalog {
+  key: string;
+  label: string;
+  admits(target: DexMeasuredExecutionTarget, generationId: string): boolean;
+}
 
 function catalogKey(target: DexMeasuredExecutionTarget) {
   return [target.chain, target.poolId, target.adapterProfileId].join("|");
@@ -446,18 +454,33 @@ function slipstream(target: DexMeasuredExecutionTarget) {
   return target.adapterProfileId === "aerodrome-slipstream-quoter-v2" || target.adapterProfileId === "aero-slipstream-metaquoter";
 }
 
-async function readSlipstreamCatalog(db: D1Database, lane: EvmMeasuredPersistenceLane, nowSec: number, signal?: AbortSignal) {
+const slipstreamCatalog = (lane: EvmMeasuredPersistenceLane): PricingCatalog => ({
+  key: SLIPSTREAM_CACHE_PREFIX + lane.activation,
+  label: "Slipstream",
+  admits: (target, generationId) => slipstream(target) && generationId.startsWith(lane.targetGenerationPrefix + "-"),
+});
+
+// Coins without a trusted USD price have no scored target (#2875). Their
+// descriptors live only here and only locate pools for live price probes.
+const PRICING_ONLY_CATALOG: PricingCatalog = {
+  key: PRICING_ONLY_CATALOG_CACHE_KEY,
+  label: "Pricing-only",
+  admits: ({ stablecoinId, tokenIn, tokenOut, retainedTvlUsd }, generationId) => generationId.length > 0 &&
+    tokenIn.trackedAssetId === stablecoinId && !tokenIn.marketMark && tokenOut.trackedAssetId !== stablecoinId &&
+    PRICING_QUOTE_ASSET_IDS.has(tokenOut.trackedAssetId ?? "") && retainedTvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD,
+};
+
+async function readPricingCatalog(db: D1Database, catalog: PricingCatalog, nowSec: number, signal?: AbortSignal) {
   const entries = new Map<string, CatalogEntry>();
-  const row = await getCache(db, SLIPSTREAM_CACHE_PREFIX + lane.activation, signal);
+  const row = await getCache(db, catalog.key, signal);
   if (!row || row.updatedAt > nowSec || nowSec - row.updatedAt > PRICING_CATALOG_TTL_SEC) return entries;
-  const raw = parsePersistedJson(row.value, "Slipstream catalog");
-  if (!Array.isArray(raw)) throw new Error("Invalid Slipstream catalog");
+  const raw = parsePersistedJson(row.value, `${catalog.label} catalog`);
+  if (!Array.isArray(raw)) throw new Error(`Invalid ${catalog.label} catalog`);
   for (const item of raw) {
     const record = readRecord(item);
     const target = DexMeasuredExecutionTargetSchema.safeParse(record?.target).data;
     const generationId = record?.generationId;
-    if (target && slipstream(target) && freshDescriptor(target, nowSec) &&
-        typeof generationId === "string" && generationId.startsWith(lane.targetGenerationPrefix + "-")) {
+    if (target && freshDescriptor(target, nowSec) && typeof generationId === "string" && catalog.admits(target, generationId)) {
       entries.set(catalogKey(target), { target, generationId });
     }
   }
@@ -466,27 +489,35 @@ async function readSlipstreamCatalog(db: D1Database, lane: EvmMeasuredPersistenc
 
 // The hourly cursor rotates immutable pool identities. Retain descriptors only
 // after publication, on their original clocks, outside the scoring inventory.
-async function rememberSlipstreamTargets(
-  db: D1Database, lane: EvmMeasuredPersistenceLane, generationId: string,
-  targets: DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
+async function rememberCatalogTargets(
+  db: D1Database, catalog: PricingCatalog, generationId: string,
+  targets: readonly DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
 ) {
   // A carried inventory row neither supersedes nor renews the original descriptor.
-  const observed = targets.filter(target => slipstream(target) && freshDescriptor(target, capturedAt));
+  const observed = targets.filter(target => freshDescriptor(target, capturedAt) && catalog.admits(target, generationId));
   if (!observed.length) return;
   try {
-    const entries = await readSlipstreamCatalog(db, lane, capturedAt, signal);
+    const entries = await readPricingCatalog(db, catalog, capturedAt, signal);
     for (const target of observed) {
       entries.set(catalogKey(target), { target, generationId });
     }
     const value = JSON.stringify([...entries.values()]);
     if (new TextEncoder().encode(value).length > 3 * DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES) {
-      throw new MeasuredTargetReadLimitError("Slipstream catalog exceeds its byte budget");
+      throw new MeasuredTargetReadLimitError(`${catalog.label} catalog exceeds its byte budget`);
     }
-    await setCacheIfNewer(db, SLIPSTREAM_CACHE_PREFIX + lane.activation, value, capturedAt, signal);
+    await setCacheIfNewer(db, catalog.key, value, capturedAt, signal);
   } catch (error) {
     throwIfAborted(signal);
-    logWorkerEventArgs("handler", "warn", "[pricing] Slipstream catalog unavailable", error);
+    logWorkerEventArgs("handler", "warn", `[pricing] ${catalog.label} catalog unavailable`, error);
   }
+}
+
+/** Retain pricing-only descriptors once their liquidity generation is staged. Malformed rows are dropped alone. */
+export async function rememberPricingProbeTargets(
+  db: D1Database, generationId: string, targets: readonly DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
+): Promise<void> {
+  const valid = targets.flatMap(target => DexMeasuredExecutionTargetSchema.safeParse(target).data ?? []);
+  await rememberCatalogTargets(db, PRICING_ONLY_CATALOG, generationId, valid, capturedAt, signal);
 }
 
 export async function loadPricingProbeTargets(
@@ -503,7 +534,7 @@ export async function loadPricingProbeTargets(
       const generation = await latestPublishedGeneration(db, lane.targetSurface, signal);
       if (!generation) return "missing-generation";
       inventory = await readPublishedEvmMeasuredTargets(lane, db, generation, signal, {
-        stablecoinIds, quoteAssetIds: new Set(["usdc-circle", "usdt-tether"]), nowSec, pricingCatalog: true,
+        stablecoinIds, quoteAssetIds: PRICING_QUOTE_ASSET_IDS, nowSec, pricingCatalog: true,
       });
       if (!inventory) return "expired";
     } catch (error) {
@@ -513,7 +544,7 @@ export async function loadPricingProbeTargets(
     generations[lane.activation] = inventory.generationId;
     let rotated;
     try {
-      rotated = await readSlipstreamCatalog(db, lane, nowSec, signal);
+      rotated = await readPricingCatalog(db, slipstreamCatalog(lane), nowSec, signal);
     } catch (error) {
       throwIfAborted(signal);
       logWorkerEventArgs("handler", "warn", `[pricing] ${lane.activation} Slipstream catalog unavailable`, error);
@@ -536,12 +567,24 @@ export async function loadPricingProbeTargets(
   // Serial reads keep active precedence for duplicate pools and bound D1 pressure.
   const lanes = { active: await loadLane(DEX_PERSISTENCE), shadow: await loadLane(DEX_SHADOW_PERSISTENCE) };
   const outcomes = Object.values(lanes);
-  const status = (["ok", "read-error", "inventory-limit"] as const).find(value => outcomes.includes(value)) ?? "missing-generation";
+  let status: Exclude<LaneStatus, "expired"> =
+    (["ok", "read-error", "inventory-limit"] as const).find(value => outcomes.includes(value)) ?? "missing-generation";
+  try {
+    // Scored descriptors always win; these stay usable when neither lane has one.
+    for (const [key, row] of await readPricingCatalog(db, PRICING_ONLY_CATALOG, nowSec, signal)) {
+      if (entries.has(key) || !stablecoinIds.has(row.target.stablecoinId)) continue;
+      entries.set(key, row);
+      status = "ok";
+    }
+  } catch (error) {
+    throwIfAborted(signal);
+    logWorkerEventArgs("handler", "warn", "[pricing] Pricing-only catalog unavailable", error);
+  }
   const rows = [...entries.values()];
   return {
     targets: rows.map(row => row.target),
     generationByTargetId: new Map(rows.map(row => [row.target.targetId, row.generationId])),
-    telemetry: { status, lanes, generations, expired } as const,
+    telemetry: { status, lanes, generations, expired },
   };
 }
 
@@ -729,7 +772,7 @@ async function publishEvmMeasuredTargetInventory(
     await store.markFailed(error);
     throw error;
   }
-  await rememberSlipstreamTargets(input.db, config, id, targets, input.capturedAt, input.signal);
+  await rememberCatalogTargets(input.db, slipstreamCatalog(config), id, targets, input.capturedAt, input.signal);
   return { generationId: id, rowCount: targets.length };
 }
 
