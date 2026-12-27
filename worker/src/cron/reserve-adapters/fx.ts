@@ -162,10 +162,11 @@ export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => 
   const missing = reads.find(({ amountRaw, debtRaw }) => amountRaw == null || debtRaw == null);
   if (missing) {
     const msg = `fx on-chain ${missing.amountRaw == null ? "collateral" : "debt"} read failed for ${missing.key}`;
-    if (reads.every(({ debtRaw }) => debtRaw != null)) {
-      if (reads.every(({ debtRaw }) => debtRaw === 0n)) throw new RedemptionHoldBlockedError(msg);
+    const eligibleReads = reads.filter(({ amountRaw }) => amountRaw !== 0n);
+    if (eligibleReads.every(({ debtRaw }) => debtRaw != null)) {
+      if (eligibleReads.every(({ debtRaw }) => debtRaw === 0n)) throw new RedemptionHoldBlockedError(msg);
       throw new RedemptionHoldLimitedError(msg, {
-        capacityUsd: reads.reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw!, 18), 0),
+        capacityUsd: eligibleReads.reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw!, 18), 0),
       }, { cause: new RedemptionReadUnavailableError(msg) });
     }
     throw new RedemptionReadUnavailableError(msg);
