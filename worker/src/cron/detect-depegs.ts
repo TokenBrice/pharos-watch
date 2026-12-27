@@ -239,10 +239,15 @@ export async function detectDepegEvents(
     });
   }
 
+  function rethrowWithRepairFailures(error: unknown): never {
+    if (!repairError || !(error instanceof DepegPersistenceError)) throw error;
+    throw new DepegPersistenceError(new Map([...repairError.failures, ...error.failures]));
+  }
+
   // Execute main loop statements before orphan cleanup.
   if (commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, commands, hydrated.now, signal);
+    const operationCount = await persistDepegCommands(db, commands, hydrated.now, signal).catch(rethrowWithRepairFailures);
     logWorkerEventArgs("handler", "info", `[depeg] Wrote ${operationCount} depeg event updates`);
   }
 
@@ -264,7 +269,7 @@ export async function detectDepegEvents(
   emitDepegDiagnostics(orphanRepair.diagnostics);
   if (orphanRepair.commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, orphanRepair.commands, undefined, signal);
+    const operationCount = await persistDepegCommands(db, orphanRepair.commands, undefined, signal).catch(rethrowWithRepairFailures);
     logWorkerEventArgs("handler", "info", `[depeg] Closed ${operationCount} orphaned depeg events`);
   }
   if (repairError) throw repairError;

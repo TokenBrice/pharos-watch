@@ -174,9 +174,12 @@ describe("detectDepegEvents", () => {
     seedOpenEvent(sqlite);
     seedOpenEvent(sqlite, { id: 2, started_at: nowSec() - 7200 });
     sqlite.exec("CREATE TRIGGER stop BEFORE DELETE ON depeg_events BEGIN SELECT RAISE(ABORT,'dupe'); END");
-    await expect(detectDepegEvents(db, [usdt(0.9), usdc(0.9)])).rejects.toThrow("dupe");
+    const run = () => detectDepegEvents(db, [usdt(0.9), usdc(0.9)]);
+    await expect(run()).rejects.toThrow("dupe");
     expect(qAll(sqlite, "SELECT stablecoin_id FROM depeg_pending")).toEqual([{ stablecoin_id: "usdc-circle" }]);
     expect(qAll(sqlite, "SELECT peak_price FROM depeg_events")).toEqual([{ peak_price: 0.98 }, { peak_price: 0.98 }]);
+    sqlite.exec("CREATE TRIGGER fail BEFORE INSERT ON depeg_pending BEGIN SELECT RAISE(ABORT,'main'); END");
+    await expect(run()).rejects.toHaveProperty("failures.size", 2);
   });
 
   it("rejects main persistence failure without continuing orphan cleanup", async () => {
