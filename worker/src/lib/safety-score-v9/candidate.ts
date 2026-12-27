@@ -533,22 +533,8 @@ export function extractV9InternalTokenizedFundState(
   let verifiedEmptyExitState: "verified-empty" | "positive-route" | null = null;
   if (isVerifiedEmpty) {
     verifiedEmptyExitState = "verified-empty";
-  } else {
-    const hasPositiveExitRoute =
-      asset.exit.primaryRouteKey !== null ||
-      asset.exit.routes.some(
-        (route) => route.included || (route.capacityPoint !== null && route.capacityPoint.executableUsd > 0),
-      ) ||
-      (exitPillar.score !== null &&
-        exitPillar.score > 0 &&
-        !exitPillar.reasons.some(
-          (reason) =>
-            reason.code === "missing-same-notional-route" ||
-            reason.code === "missing-runtime-route-evidence",
-        ));
-    if (hasPositiveExitRoute) {
-      verifiedEmptyExitState = "positive-route";
-    }
+  } else if (asset.exit.primaryRouteKey !== null || asset.exit.routes.some((route) => route.included)) {
+    verifiedEmptyExitState = "positive-route";
   }
   return {
     lenderBackingScore,

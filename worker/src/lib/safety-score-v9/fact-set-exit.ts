@@ -1771,13 +1771,9 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
       ),
     );
   }
-  const priorCeiling = !routes.some((route) =>
-    route.scoreEligible &&
-    route.status.observationState === "known" &&
-    !route.routeSuspension &&
-    !projectV9ExitEvaluationRoute(route).settlementBoundUnproven)
-    ? resolvePriorVerifiedEmptyExitCeiling()
-    : undefined;
+  // Eligible observations can still be excluded as dust. Only evaluateV9Exit
+  // knows whether a route replaces the unavailable Exit price.
+  const priorCeiling = resolvePriorVerifiedEmptyExitCeiling();
   return {
     exitStatus: createV9FactStatus({
       applicability: requiredV9Applicability("v9.exit.same-notional-route"),

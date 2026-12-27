@@ -1,5 +1,19 @@
 [
   {
+    "version": "10.76",
+    "title": "Tiny trades and redemptions no longer erase a weak Exit reading",
+    "date": "2026-12-27",
+    "effectiveAt": 1798385400,
+    "summary": "When the available evidence cannot establish a usable exit, a trade or redemption too small to count no longer clears the last verified limit. The original 48-hour clock keeps running.",
+    "impact": [
+      "An excluded route still shows its measured capacity. It cannot lift the score for a stablecoin or the internal score used for a tokenized fund.",
+      "In a simulation with $10 million in circulation and no previously viable exit, a $1 route raised the score from 20 F to 67 B-. The score now stays at 20 F. If the evidence is still missing after 48 hours, the coin becomes Not rated (NR).",
+      "The size threshold is unchanged. A qualifying route still replaces the previous limit even when coverage of other routes is incomplete."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.75",
     "title": "Single-custodian reserve concentration scoring and shared custodian/oracle Dependency Map groups",
     "date": "2026-12-25",
