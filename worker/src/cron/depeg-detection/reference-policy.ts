@@ -53,10 +53,34 @@ export function hasIncompatibleParityPrice(asset: PegAssetBase): boolean {
   return !isParityPrice(asset);
 }
 
+export const knownPrimaryUpstreamKeys = Symbol("known-primary-upstream-keys");
+type AssetWithKnownInputs = PegAssetBase & { [knownPrimaryUpstreamKeys]?: readonly string[] };
+
+export function getKnownPrimaryUpstreamKeys(asset: PegAssetBase | undefined): readonly string[] {
+  const keys = (asset as AssetWithKnownInputs | undefined)?.[knownPrimaryUpstreamKeys];
+  return keys?.length ? (readDexPriceLineage({ upstreamKeys: keys }).upstreamKeys ?? []) : [];
+}
+
+export function selectedKnownUpstreamKeys(
+  quote: {
+    agreeSources?: readonly string[];
+    selectedSource?: string;
+    source?: string;
+    upstreamKeysBySource?: Record<string, readonly string[] | undefined>;
+  } | undefined,
+): readonly string[] {
+  if (!quote?.upstreamKeysBySource) return [];
+  const selected = quote.agreeSources?.length ? quote.agreeSources
+    : quote.selectedSource ? [quote.selectedSource] : quote.source ? [quote.source] : [];
+  const raw = [...new Set(selected.flatMap((source) => quote.upstreamKeysBySource?.[source] ?? []))];
+  return raw.length ? (readDexPriceLineage({ upstreamKeys: raw }).upstreamKeys ?? []) : [];
+}
+
 export interface PrimaryQuoteLegs {
   allPrices?: Record<string, number>;
   observedAtBySource?: Record<string, number | null>;
   observedAtModeBySource?: Record<string, PegAssetBase["priceObservedAtMode"]>;
+  upstreamKeysBySource?: Record<string, readonly string[] | undefined>;
 }
 
 /** Use an actual agreeing upstream trade beside a locally dated FX/commodity
@@ -65,9 +89,13 @@ export function detectionPrice<T extends DepegPricingAsset>(
   asset: T, quote: (PrimaryQuoteLegs & { source: string; price: number; agreeSources: string[]; selectedSource?: string }) | undefined,
   now: number,
 ): T {
-  if (!quote || asset.priceSource !== quote.source || asset.price !== quote.price ||
-      asset.priceObservedAtMode !== "local_fetch" || normalizePegType(asset.pegType) === "peggedUSD" ||
-      quote.agreeSources.length < 2 || asset.priceConfidence === "fallback") return asset;
+  if (!quote || asset.priceSource !== quote.source || asset.price !== quote.price) return asset;
+  const withKnown = <U extends DepegPricingAsset>(target: U, sources?: readonly string[]): U => {
+    const known = selectedKnownUpstreamKeys(sources ? { agreeSources: sources, upstreamKeysBySource: quote.upstreamKeysBySource } : quote);
+    return known.length ? { ...target, [knownPrimaryUpstreamKeys]: known } : target;
+  };
+  if (asset.priceObservedAtMode !== "local_fetch" || normalizePegType(asset.pegType) === "peggedUSD" ||
+      quote.agreeSources.length < 2 || asset.priceConfidence === "fallback") return withKnown(asset);
   const sources = [...quote.agreeSources].sort((a, b) => Number(b === quote.selectedSource) - Number(a === quote.selectedSource));
   for (const source of sources) {
     const at = quote.observedAtBySource?.[source], price = quote.allPrices?.[source];
@@ -75,10 +103,10 @@ export function detectionPrice<T extends DepegPricingAsset>(
     if (!entry || entry.isRetired || entry.trustTier === "cached_replay" || entry.trustTier === "nominal_reference" ||
         quote.observedAtModeBySource?.[source] !== "upstream" || !at || !Number.isSafeInteger(at) || at > now ||
         now - at > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC || !price || !Number.isFinite(price) || price <= 0) continue;
-    return { ...asset, price, priceSource: source, agreeSources: [source], priceObservedAt: at, priceObservedAtMode: "upstream",
-      priceConfidence: asset.priceConfidence === "low" ? "low" : "single-source" };
+    return withKnown({ ...asset, price, priceSource: source, agreeSources: [source], priceObservedAt: at, priceObservedAtMode: "upstream",
+      priceConfidence: asset.priceConfidence === "low" ? "low" : "single-source" }, [source]);
   }
-  return asset;
+  return withKnown(asset);
 }
 
 export function sourceObservationClock(asset: PegAssetBase | undefined): number | null {
@@ -123,7 +151,9 @@ export function primaryVenueKeys(asset: PegAssetBase): Set<string> | null {
   if (sources.includes("coingecko")) for (const venue of getReviewedCoingeckoMirrorVenues(asset.id)) keys.add(venue);
   if (keys.has("") || !keys.size) return null;
   const upstream = readDexPriceLineage(asset).upstreamKeys;
-  if (upstream) for (const key of upstream) if (key.startsWith("venue:")) keys.add(independenceKey(key.slice(6), asset.id));
+  for (const key of [...(upstream ?? []), ...getKnownPrimaryUpstreamKeys(asset)]) {
+    if (key.startsWith("venue:")) keys.add(independenceKey(key.slice(6), asset.id));
+  }
   if (["aggregate", "pool-tvl-weighted", "dex-promoted"].some((key) => keys.has(key))) {
     if (!upstream?.length) return null;
   }
@@ -150,6 +180,12 @@ export function isIndependentDexObservation(asset: PegAssetBase | undefined, sam
   if (primary.upstreamKeys?.length === 0 || primary.pricePoolKeys?.length === 0) return false;
   const own = primary.upstreamKeys ?? primary.pricePoolKeys;
   const other = lineage.upstreamKeys ?? lineage.pricePoolKeys;
+  const known = getKnownPrimaryUpstreamKeys(asset);
+  if (known.length) {
+    if (known.some((key) => other?.includes(key))) return false;
+    const knownVenues = known.filter((key) => key.startsWith("venue:")).map((key) => independenceKey(key.slice(6), asset.id));
+    if (venues.some((venue) => knownVenues.includes(independenceKey(venue, asset.id)))) return false;
+  }
   // Legacy USD rows used the DEX protocol quorum before either writer published pool ancestry.
   if (!excludedVenue && normalizePegType(asset.pegType) === "peggedUSD" && (own == null || other == null)) {
     const sources = [...getPrimaryTrustSources(asset), ...(asset.priceSource?.split("+") ?? [])];

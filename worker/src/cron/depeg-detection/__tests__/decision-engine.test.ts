@@ -21,7 +21,7 @@ import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
 import { admittedDepegRecoveryAt } from "../../../lib/tape-projectors/depeg";
 import { decideDepegAsset, emitDepegDiagnostics } from "../decision-engine";
 import type { DepegDetectionRow } from "../types";
-import { assessDetectionReference, attachDetectionReferenceContext, sourceObservationClock } from "../reference-policy";
+import { assessDetectionReference, attachDetectionReferenceContext, detectionPrice, sourceObservationClock } from "../reference-policy";
 import {
   BRZ, D, T0, T0_60, T1, T1_60, T2, T3, USDT, cgDlAsset, cgUpAsset, makeAsset, makeDexRow,
   pool, proto, recWin, referenceState, tradedPair, twoProtos, upAt, usdPeg,
@@ -264,6 +264,25 @@ describe("decideDepegAsset", () => {
       expect(d.commands).toMatchObject([{ type: "update-peak", peakDeviationBps: -700, peakPrice: 0.93, peakPegReference: 1, peakQuoteDomain: "usd", peakReceipt: expect.stringContaining('"basis":"peer-relative"') }]);
     } else if (pending) expect(d.commands).toMatchObject([pendingCommand({ pegReference: 1, reason: expect.stringContaining("low-confidence+peer-relative"), peerBasis: expect.stringContaining("coinbase") })]);
     else expect(d.commands).toEqual([]);
+  });
+
+  it("blocks shared Coinbase DEX veto for coingecko+gate while allowing disjoint pools", () => {
+    const id = "fdusd-first-digital", meta = makeMeta(id, "FDUSD", "USD"), at = T0 - 30, src = ["coingecko", "gate"];
+    const mk = (price: number) => detectionPrice(
+      makeAsset({ id, symbol: "FDUSD", price, priceSource: "coingecko+gate", priceConfidence: "high", agreeSources: src, priceObservedAt: at, priceObservedAtMode: "local_fetch" }),
+      { source: "coingecko+gate", price, agreeSources: src, upstreamKeysBySource: { gate: ["venue:gate", "venue:coinbase"] } }, T0,
+    );
+    const asset = mk(1);
+    expect(asset).not.toHaveProperty("upstreamKeys");
+    const existing = makeUsdEvent({ stablecoin_id: id, symbol: "FDUSD", started_at: T0 - 3600, recovery_primary_first_seen_at: T0 - 1000, recovery_primary_last_seen_at: T0 - 100, recovery_primary_observed_at: T0 - 1000 });
+    const p = (proto: string, n: number, v: string) => {
+      const k = `ethereum:0x${String(n).padStart(40, "0")}`;
+      return { ...pool(0.95, 2_000_000, proto, "ethereum", "direct_api", at), pricePoolKeys: [k], upstreamKeys: [k, `venue:${v}`] };
+    };
+    const [shared, dis1, dis2] = [p("uniswap-v3", 1, "coinbase"), p("curve", 2, "bitstamp"), p("balancer", 3, "kraken")];
+    expect(decide({ ...usdPeg, meta, now: T0, asset, existing, challengerPools: [shared, dis1] }).commands).toContainEqual(expect.objectContaining({ type: "close-event" }));
+    expect(decide({ ...usdPeg, meta, now: T0, asset, existing, challengerPools: [dis1, dis2] }).commands).toContainEqual(expect.objectContaining({ type: "clear-recovery" }));
+    expect(decide({ ...usdPeg, meta, now: T0, asset: mk(0.95) }).commands).toMatchObject([pendingCommand({ sourceKeys: ["coinbase", "coingecko", "gate"] })]);
   });
 
   it.each([["paxg-paxos", "PAXG", "GOLD"], ["eurc-circle", "EURC", "EUR"]] as const)(

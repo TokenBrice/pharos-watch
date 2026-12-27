@@ -363,22 +363,16 @@ export function buildPrimaryConsensusResults(params: {
     const needsPremiumEvidence = context.pegClass === "fiat_fx" &&
       validatePriceCandidate(consensus.price, context, "primary_authoritative", params.references).reasonCode === FIAT_UPPER_BAND_REQUIRES_CORROBORATION;
     const selected = consensus.priceEstimator === "cluster_median" ? consensus.agreeSources : [consensus.selectedSource];
-    const selectedUpstreamKeysBySource = consensus.upstreamKeysBySource;
-    if (consensus.observedAt != null && selected.length > 0 && selectedUpstreamKeysBySource &&
-        selected.every((key) => (selectedUpstreamKeysBySource[key]?.length ?? 0) > 0)) {
-      result.upstreamKeys = [...new Set(selected.flatMap((key) => selectedUpstreamKeysBySource[key]!))].sort();
-      const pools = result.upstreamKeys.filter(isCanonicalPricePoolKey);
-      if (pools.length) result.pricePoolKeys = pools;
-    }
-    if (needsPremiumEvidence) {
+    if (needsPremiumEvidence || consensus.observedAt != null) {
       const inputs = params.dexPriceSources.get(asset.id) ?? [];
-      const evidence = sources.flatMap((quote) => {
+      const resolvedRows = sources.flatMap((quote) => {
         const at = quote.observedAt;
         if (sources.some((other) => other !== quote && !other.nonVotingReason && other.source === quote.source &&
           other.observedAt === at && other.price === quote.price)) return [];
         if (quote.nonVotingReason || !at || consensus.observedAtBySource[quote.source] !== at ||
           consensus.allPrices[quote.source] !== quote.price) return [];
         let upstreamKeys: readonly string[] | undefined;
+        let premiumEligible = true;
         if (quote.source === "dex-promoted") {
           upstreamKeys = eligibleDexAggregate?.upstreamKeys;
         } else if (quote.metadata?.executableDepthVerified === true) {
@@ -387,13 +381,22 @@ export function buildPrimaryConsensusResults(params: {
           const matching = inputs.filter((row) => `${row.protocol}-dex` === quote.source &&
             row.price === quote.price && row.observedAt === at && row.pricePoolKeys === quote.metadata?.pricePoolKeys);
           if (matching.length === 1) upstreamKeys = matching[0]?.upstreamKeys;
-        } else if (quote.source === "curve-onchain" || quote.observedAtMode === "upstream") {
+        } else {
           upstreamKeys = quote.upstreamKeys;
+          premiumEligible = quote.source === "curve-onchain" || quote.observedAtMode === "upstream";
         }
-        return upstreamKeys?.length
-          ? [[quote.source, { priceUsd: quote.price, observedAtSec: at, upstreamKeys }] as const] : [];
+        return upstreamKeys?.length ? [{ source: quote.source, priceUsd: quote.price, observedAtSec: at, upstreamKeys, premiumEligible }] : [];
       });
-      result.fiatPremiumEvidence = Object.fromEntries(evidence);
+      const bySource = Object.fromEntries(resolvedRows.map((row) => [row.source, row]));
+      if (consensus.observedAt != null && selected.length > 0 && selected.every((key) => bySource[key]?.upstreamKeys.length)) {
+        result.upstreamKeys = [...new Set(selected.flatMap((key) => bySource[key]!.upstreamKeys))].sort();
+        const pools = result.upstreamKeys.filter(isCanonicalPricePoolKey);
+        if (pools.length) result.pricePoolKeys = pools;
+      }
+      if (needsPremiumEvidence) {
+        result.fiatPremiumEvidence = Object.fromEntries(resolvedRows.filter((row) => row.premiumEligible)
+          .map(({ source, priceUsd, observedAtSec, upstreamKeys }) => [source, { priceUsd, observedAtSec, upstreamKeys }]));
+      }
     }
     params.results.set(asset.id, result);
 
