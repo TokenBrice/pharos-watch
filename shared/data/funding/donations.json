@@ -1,5 +1,5 @@
 {
-  "last_updated_at": 1797757720,
+  "last_updated_at": 1798368771,
   "donations": [
     {
       "chain": "ethereum",
@@ -1208,6 +1208,34 @@
       "token_address": "0xdac17f958d2ee523a2206206994597c13d831ec7",
       "amount_decimal": 1,
       "usd_at_receipt": 1,
+      "price_note": "stablecoin-1-to-1"
+    },
+    {
+      "chain": "ethereum",
+      "tx_hash": "0xfa1d37fcab37bdf8ce4ea3a492c5f8856412af25e1756a12cc5295d6efb63103",
+      "transfer_discriminator": "log:157",
+      "block_timestamp": 1797869627,
+      "from_address": "0xddc9ee3be2b39c07973bc5dd99cafbe9dcbaf623",
+      "display": "0xddc9ee...f623",
+      "kind": "community",
+      "asset_symbol": "USDC",
+      "token_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "amount_decimal": 5,
+      "usd_at_receipt": 5,
+      "price_note": "stablecoin-1-to-1"
+    },
+    {
+      "chain": "base",
+      "tx_hash": "0x433f52e56c067d8cde1c36485f87e45ff4e76d60757448f83674701d703ae006",
+      "transfer_discriminator": "log:38",
+      "block_timestamp": 1797874150,
+      "from_address": "0x3c5aac016ef2f178e8699d6208796a2d67557fe2",
+      "display": "ceazor.eth",
+      "kind": "community",
+      "asset_symbol": "USDC",
+      "token_address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "amount_decimal": 5,
+      "usd_at_receipt": 5,
       "price_note": "stablecoin-1-to-1"
     }
   ]
