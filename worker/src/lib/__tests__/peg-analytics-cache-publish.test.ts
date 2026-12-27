@@ -118,17 +118,16 @@ describe("publishPegAnalyticsCache", () => {
 
     await seedCache(validPayload(NOW_SEC + 120, { openIncidents: { "usdt-tether": { eventId: -1, startedAt: "bad", escalatedAt: null } } }), NOW_SEC + 120);
     const malformed = await loadPegAnalyticsCache(db, { maxAgeMs: Number.MAX_SAFE_INTEGER });
-    expect(malformed.kind).toBe("ok");
-    if (malformed.kind === "ok") {
-      expect(malformed.payload.pegData).toHaveLength(1);
-      expect(malformed.payload.openIncidents).toBeUndefined();
-    }
+    expect(malformed.kind === "ok" && [malformed.payload.pegData.length, malformed.payload.openIncidents]).toEqual([1, undefined]);
 
     await seedCache(validPayload(NOW_SEC + 180), NOW_SEC + 180);
     expect(await loadLastAdmittedDeviations(db)).toEqual({});
     for (const bad of ["{corrupt", validPayload(NOW_SEC + 240, { lastAdmittedDeviations: "bad" })]) {
       await seedCache(bad, NOW_SEC + 300);
       await expect(loadLastAdmittedDeviations(db)).rejects.toThrow(/corrupt/i);
+      expect(await loadLastAdmittedDeviations(db, { allowCorruptRecovery: true })).toEqual({});
     }
+    expect(await publishPegAnalyticsCache(db, snapshot([], NOW_SEC + 360))).toBe(true);
+    expect(await loadPegAnalyticsCache(db, { maxAgeMs: Number.MAX_SAFE_INTEGER })).toMatchObject({ kind: "ok", payload: { computedAtSec: NOW_SEC + 360 } });
   });
 });

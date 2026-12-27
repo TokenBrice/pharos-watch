@@ -156,12 +156,18 @@ function staleSilverDb(now: number) {
   return makePrevFxDb(prev, meta, now - 60);
 }
 
+const polyBlockRoute = (now: number) => ({
+  match: "https://rpc.polygon.test", matchBody: '"method":"eth_getBlockByNumber"',
+  body: { jsonrpc: "2.0", id: 1, result: { number: "0x1", timestamp: `0x${now.toString(16)}`, hash: `0x${"1".repeat(64)}` } },
+});
+
 function mockSilverChainlinkCorroboration(now: number, roundAgeSec: number) {
   const silverObservedAt = now - 30;
   const { routes, chainRpcs } = makeChainlinkFxFeed({
     chain: "polygon", feedAddress: POLY_SILVER_FEED, answer: 5_037_800_000n, updatedAt: now - roundAgeSec,
   });
   mockFetch([
+    polyBlockRoute(now),
     ...routes.filter((r) => !(typeof r.match === "string" && r.match.includes("gold-api.com/price/XAG"))),
     { match: "gold-api.com/price/XAG", body: { price: 50.39, updatedAt: new Date(silverObservedAt * 1000).toISOString() } },
   ], { requireMatch: true });
@@ -173,7 +179,7 @@ function mockOlderSilverChainlink(now: number, answer: bigint) {
   const { routes, chainRpcs } = makeChainlinkFxFeed({
     chain: "polygon", feedAddress: POLY_SILVER_FEED, answer, updatedAt: olderUpdatedAt,
   });
-  mockFetch(routes, { requireMatch: true });
+  mockFetch([polyBlockRoute(now), ...routes], { requireMatch: true });
   return { chainRpcs, olderUpdatedAt };
 }
 
@@ -692,7 +698,7 @@ describe("syncFxRates", () => {
       chain: "polygon", feedAddress: "0x73366Fe0AA0Ded304479862808e02506FE556a98",
       answer: 108_101_000n, updatedAt: now - age,
     });
-    mockFetch(routes, { requireMatch: true });
+    mockFetch([polyBlockRoute(now), ...routes], { requireMatch: true });
     const db = makeFxRatesDb();
     const result = await syncFxRates(db, undefined, undefined, chainRpcs);
     expect(parseMeta(result).sources.chainlink).toBe("partial");
@@ -813,7 +819,7 @@ describe("syncFxRates", () => {
       chain: "polygon", feedAddress: "0x0C466540B2ee1a31b441671eac0ca886e051E410",
       answer: 291_000_000_000n, updatedAt: now - 15,
     });
-    mockFetch([{ match: "gold-api.com/price/XAU", body: { price: 2900, updatedAt: new Date((now + 1) * 1000).toISOString() } }, ...routes], { requireMatch: true });
+    mockFetch([polyBlockRoute(now), { match: "gold-api.com/price/XAU", body: { price: 2900, updatedAt: new Date((now + 1) * 1000).toISOString() } }, ...routes], { requireMatch: true });
     const db = makeFxRatesDb();
     await syncFxRates(db, undefined, undefined, chainRpcs);
     const state = hydratePublished(db, now);

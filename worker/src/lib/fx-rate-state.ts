@@ -58,14 +58,25 @@ export type FxPegAdmissionIssue =
   | "source-date-future"
   | "reference-contested";
 
+const FX_CONTESTED_REFERENCE_MAX_AGE_SEC = 72 * HOUR_SECONDS;
+
 const contestedReferenceSchema = z.object({
   candidateUsdPerUnit: z.number().finite().positive(),
   observedAtSec: z.number().int().positive(),
   source: FxReferenceSourceSchema,
   incumbentUsdPerUnit: z.number().finite().positive(),
+  contestedAtSec: z.number().int().positive().optional(),
 });
 export type FxContestedReference = z.output<typeof contestedReferenceSchema>;
 export type FxContestedReferences = Record<string, FxContestedReference>;
+
+export function isContestedReferenceExpired(
+  contested: FxContestedReference,
+  nowSec: number,
+): boolean {
+  const onsetSec = contested.contestedAtSec ?? contested.observedAtSec;
+  return nowSec - onsetSec > FX_CONTESTED_REFERENCE_MAX_AGE_SEC;
+}
 
 const legacyRepricingSchema = z.object({
   source: FxReferenceSourceSchema,
@@ -542,7 +553,8 @@ function assessFxPegAdmission(state: FxRateState, pegKey: string, nowSec: number
     };
   }
   const updatedAt = state.sourceUpdatedAtByPeg[pegKey] ?? null;
-  if (state.contestedByPeg?.[pegKey]) {
+  const contested = state.contestedByPeg?.[pegKey];
+  if (contested && !isContestedReferenceExpired(contested, nowSec)) {
     return {
       status: "none",
       issue: "reference-contested",
@@ -672,7 +684,9 @@ export function hydrateFxRateState(
     if (sample?.observation.observedAtSec === row.observedAtSec && sample.observation.usdPerUnit === row.usdPerUnit) {
       referenceSessionEvidenceByPeg[pegKey] = sample.evidence;
     }
-    if (identity === "verified" && meta.usableSyncAt === ratesCache.updatedAt && !meta.contestedByPeg?.[pegKey]) {
+    const contested = meta.contestedByPeg?.[pegKey];
+    const activelyContested = contested != null && !isContestedReferenceExpired(contested, meta.usableSyncAt);
+    if (identity === "verified" && meta.usableSyncAt === ratesCache.updatedAt && !activelyContested) {
       const evidence = referenceSessionEvidenceByPeg[pegKey];
       selectedReferenceEvidence[pegKey] = {
         ...row,

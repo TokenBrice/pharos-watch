@@ -71,13 +71,17 @@ export interface DuplicateRepairOptions {
   allowUnverifiedRows?: boolean;
 }
 
-function clipAdmittedCoverageAtClose(
+export function clipAdmittedCoverageToInterval(
   ledger: DepegAdmittedCoverage,
+  startedAt: number,
   endedAt: number,
 ): DepegAdmittedCoverage {
   return ledger
-    .filter(({ fromSec }) => fromSec < endedAt)
-    .map(({ fromSec, toSec }) => ({ fromSec, toSec: Math.min(toSec, endedAt) }));
+    .map(({ fromSec, toSec }) => ({
+      fromSec: Math.max(fromSec, startedAt),
+      toSec: Math.min(toSec, endedAt),
+    }))
+    .filter(({ fromSec, toSec }) => fromSec < toSec);
 }
 
 function normalizeCoverageForCompare(
@@ -407,7 +411,7 @@ export function buildDuplicateOpenEventRepair<T extends DepegRow>(
         // Clip admitted coverage intervals on retroactive closure so the ledger stays readable.
         const staleLedger = readDepegCoverageLedger(stale);
         if (staleLedger != null) {
-          const clipped = clipAdmittedCoverageAtClose(staleLedger, endedAt);
+          const clipped = clipAdmittedCoverageToInterval(staleLedger, stale.started_at, endedAt);
           if (JSON.stringify(clipped) !== JSON.stringify(staleLedger)) {
             stale.admitted_coverage_json = JSON.stringify(clipped);
             commands.push({ type: "repair-coverage", id: stale.id, admittedCoverage: clipped });

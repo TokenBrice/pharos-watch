@@ -1,4 +1,4 @@
-import { logWorkerEventArgs } from "./structured-log";
+import { logWorkerEvent, logWorkerEventArgs } from "./structured-log";
 import { getCache, setCacheIfNewer, type CacheWriteResult } from "./db-cache";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
@@ -123,8 +123,13 @@ export async function publishPegAnalyticsCache(
  * Last admitted deviations of the previous publish, at any age: an outage outlives the cache budget.
  * An absent cache row or absent sidecar field holds nothing (`{}`); corrupt JSON or a malformed
  * sidecar fails closed by throwing so scoring never raises a score on lost state.
+ * Only explicit cron publisher recovery (`allowCorruptRecovery: true`) quarantines a corrupt row
+ * with a structured warning and returns `{}` so the next scheduled sync can overwrite it cleanly.
  */
-export async function loadLastAdmittedDeviations(db: D1Database): Promise<Record<string, LastAdmittedDeviation>> {
+export async function loadLastAdmittedDeviations(
+  db: D1Database,
+  { allowCorruptRecovery = false }: { allowCorruptRecovery?: boolean } = {},
+): Promise<Record<string, LastAdmittedDeviation>> {
   const row = await runWithOverloadRetry(() => db
     .prepare(`SELECT /* pharos:peg-analytics:last-admitted-deviations */
         json_valid(value) AS valid_json,
@@ -134,20 +139,43 @@ export async function loadLastAdmittedDeviations(db: D1Database): Promise<Record
     .bind(PEG_ANALYTICS_CACHE_KEY)
     .first<{ valid_json: number | null; held_type: string | null; held: string | null }>());
   if (!row) return {};
+  const handleCorrupt = (reason: string, message: string): Record<string, LastAdmittedDeviation> => {
+    if (!allowCorruptRecovery) throw new Error(message);
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "peg_analytics_corrupt_sidecar_quarantined",
+      message,
+      metadata: { key: PEG_ANALYTICS_CACHE_KEY, reason },
+    });
+    return {};
+  };
   if (row.valid_json !== 1) {
-    throw new Error("[peg-analytics-cache] Corrupt JSON in peg-analytics cache row while loading lastAdmittedDeviations");
+    return handleCorrupt(
+      "corrupt-row-json",
+      "[peg-analytics-cache] Corrupt JSON in peg-analytics cache row while loading lastAdmittedDeviations",
+    );
   }
   if (row.held_type == null) return {};
   if (row.held_type !== "object" || typeof row.held !== "string") {
-    throw new Error(`[peg-analytics-cache] Corrupt lastAdmittedDeviations sidecar type: ${row.held_type}`);
+    return handleCorrupt(
+      "corrupt-sidecar-type",
+      `[peg-analytics-cache] Corrupt lastAdmittedDeviations sidecar type: ${row.held_type}`,
+    );
   }
   const decoded = parseJson(row.held, "peg-analytics:lastAdmittedDeviations");
   if (!decoded.ok) {
-    throw new Error("[peg-analytics-cache] Failed to parse lastAdmittedDeviations sidecar JSON");
+    return handleCorrupt(
+      "corrupt-sidecar-json",
+      "[peg-analytics-cache] Failed to parse lastAdmittedDeviations sidecar JSON",
+    );
   }
   const parsed = LastAdmittedDeviationsSchema.safeParse(decoded.value);
   if (!parsed.success) {
-    throw new Error(`[peg-analytics-cache] Invalid lastAdmittedDeviations sidecar payload: ${parsed.error.message}`);
+    return handleCorrupt(
+      "invalid-sidecar-payload",
+      `[peg-analytics-cache] Invalid lastAdmittedDeviations sidecar payload: ${parsed.error.message}`,
+    );
   }
   return parsed.data;
 }
