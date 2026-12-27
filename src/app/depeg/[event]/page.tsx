@@ -35,10 +35,11 @@ import {
   NOINDEX_DEPEG_EVENT_SLUGS,
   type DepegEventEntry,
 } from "@/lib/depeg-event-page-data";
+import { buildDepegEventMetaTitle } from "@/lib/depeg-event-meta-title";
 import {
   buildDepegEventDescription,
   buildDepegEventSynopsis,
-  buildDepegEventMetaTitle, buildDepegEventTitle,
+  buildDepegEventTitle,
   depegDirectionLabel,
   formatEventNavigationLabel,
   formatEventPrice,
@@ -48,7 +49,7 @@ import {
   getDepegEventOnset,
   hasUnverifiedAnalyticRecovery,
 } from "@/lib/depeg-event-display";
-import { getDepegEditorial } from "./editorials";
+import { getDepegEditorial } from "@/lib/depeg-event-editorials";
 import { DepegEventNowStrip } from "./now-strip";
 import { CASE_STUDY_BY_DEPEG_SLUG } from "@/lib/case-studies";
 import {

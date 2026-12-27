@@ -31,7 +31,7 @@ describe("UpcomingPegCoinsSection", () => {
     render(<UpcomingPegCoinsSection shortLabel="Euro" entries={entries} />);
 
     expect(screen.getByRole("heading", { name: "Upcoming Euro stablecoins" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 3, name: "Launched – not yet tracked" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Launched (awaiting tracking)" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Alpha (ALP)" }).getAttribute("href")).toBe("/stablecoins/alpha-pre/");
     expect(screen.getByRole("link", { name: "Beta (BET)" }).getAttribute("href")).toBe("/stablecoins/beta-live/");
   });
@@ -41,7 +41,7 @@ describe("UpcomingPegCoinsSection", () => {
 
     expect(screen.queryByRole("heading", { name: "Upcoming Euro stablecoins" })).toBeNull();
     expect(screen.queryByText(/Announced coins Pharos tracks/)).toBeNull();
-    expect(screen.getByRole("heading", { level: 2, name: "Launched – not yet tracked" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Launched (awaiting tracking)" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Beta (BET)" })).toBeTruthy();
   });
 });

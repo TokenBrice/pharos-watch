@@ -594,7 +594,8 @@ describe("handleDepegEvents", () => {
       peakPrice: 0.60568, peakPegReference: 0.67, peakQuoteDomain: "usd" });
     const pages = execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `
       import { readFileSync } from "node:fs";
-      import { buildNoindexDepegEventSlugs, selectStaticDepegEventPages } from "./src/lib/depeg-event-config.ts";
+      import { selectStaticDepegEventPages } from "./src/lib/depeg-event-config.ts";
+      import { buildNoindexDepegEventSlugs } from "./src/lib/depeg-event-noindex.ts";
       import { buildDepegEventDescription } from "./src/lib/depeg-event-display.ts";
       const events = JSON.parse(readFileSync(0, "utf8"));
       console.log(JSON.stringify(events.map(event => [

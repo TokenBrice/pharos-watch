@@ -1,3 +1,5 @@
+import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "./compare-pairs.ts";
+
 /** PT1's five-profile cohort. Other profiles keep their live-only History. */
 /** @type {ReadonlySet<string>} */
 export const STABLECOIN_DETAIL_HISTORY_PILOT_IDS = new Set([
@@ -8,16 +10,11 @@ export const STABLECOIN_DETAIL_HISTORY_PILOT_IDS = new Set([
   "fdusd-first-digital",
 ]);
 
-/** Bounded W2/C8 pairs with reviewed source-linked evidence rows. */
+/** The sitemap uses this legacy export to date all briefs against redemption evidence. */
 /** @type {ReadonlySet<string>} */
-export const COMPARISON_EVIDENCE_PILOT_SLUGS = new Set([
-  "usdc-circle-vs-usdg-paxos",
-  "usdt-tether-vs-usdg-paxos",
-  "rlusd-ripple-vs-usdc-circle",
-  "paxg-paxos-vs-xaut-tether",
-  "usdt-tether-vs-usdc-circle",
-  "usde-ethena-vs-usds-sky",
-]);
+export const COMPARISON_EVIDENCE_PILOT_SLUGS = new Set(
+  STATIC_COMPARE_PAIRS.map(([left, right]) => buildStaticComparisonSlug(left, right)),
+);
 
 /**
  * Chain profiles with the bounded (20-row) recorded-contract table.

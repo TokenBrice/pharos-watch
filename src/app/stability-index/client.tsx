@@ -129,7 +129,7 @@ function PsiHistoryChart({
   );
 }
 
-export function StabilityIndexClient() {
+export function StabilityIndexClient({ preview }: { preview?: React.ReactNode } = {}) {
   const { data, isLoading, error, dataUpdatedAt, refetch, meta } = useStabilityIndexDetail();
   const logos = logosById;
   const history = data?.history;
@@ -184,25 +184,22 @@ export function StabilityIndexClient() {
   }, []);
 
   if (isLoading) {
-    return <StabilityIndexLoadingState />;
+    return preview ?? <StabilityIndexLoadingState />;
   }
 
   // A failed refetch over a retained coherent generation keeps the page; the banner ages it.
   if (!current || !headlineAggregates || headlineAggregates.computedAt !== current.computedAt) {
     const uiError = error ?? new Error("Stability Index data is temporarily unavailable.");
     return (
-      <QueryErrorNotice
-        error={uiError}
-        hasData={false}
-        onRetry={() => {
-          void refetch();
-        }}
-      />
+      <>
+        {preview}
+        <QueryErrorNotice error={uiError} hasData={false} onRetry={() => void refetch()} />
+      </>
     );
   }
 
   if (!current || !displayPsi || !methodology || !headlineAggregates) {
-    return <StabilityIndexEmptyState />;
+    return preview ?? <StabilityIndexEmptyState />;
   }
 
   return (

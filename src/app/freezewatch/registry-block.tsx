@@ -1,6 +1,13 @@
 import Link from "next/link";
+import { getCuratedAnnotations } from "@shared/data/annotations/curated-annotations";
+import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
+import { getClientEntityLinksForCoin } from "@shared/lib/entities/client-registry";
+import { formatCompactUsd, formatUtcDateOnly } from "@shared/lib/format";
+import { CORE_AGGREGATE_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/aggregate-registry";
+import { readHubSupply } from "@/lib/hub-static-snapshots";
 import { buildBlacklistStatusBuckets } from "@shared/lib/blacklist-status-buckets";
 import {
+  BLACKLIST_CONTRACT_SPECS,
   BLACKLIST_RETIRED_LEDGER_SPECS,
   BLACKLIST_TRACKED_STABLECOIN_ID_LIST,
   getBlacklistStablecoinById,
@@ -21,6 +28,61 @@ export function FreezeWatchRelatedLinks({ current }: { current?: string }) {
       ))}
       <Link href="/stablecoins/freeze-free/" className="pharos-prose-link">Freeze-free stablecoins</Link>
     </nav>
+  );
+}
+
+export function FreezeWatchPreview() {
+  const supply = readHubSupply();
+  const direct = new Set(CORE_AGGREGATE_ACTIVE_STABLECOINS
+    .filter(({ id }) => getResolvedBlacklistStatus(id) === true).map(({ id }) => id));
+  const rows = supply?.ranked.filter(({ id }) => direct.has(id));
+  const issuers = new Set(BLACKLIST_TRACKED_STABLECOIN_ID_LIST.flatMap((id) =>
+    getClientEntityLinksForCoin(id)
+      .filter((link) => link.exposureLayer === "direct" && link.roles.includes("issuer"))
+      .map((link) => link.entityId)));
+  const chains = new Set(BLACKLIST_CONTRACT_SPECS.map((spec) => spec.chainId));
+  const highlights = FREEZEWATCH_SUBHUBS.flatMap(({ id }) =>
+    getCuratedAnnotations(id).filter((entry) => entry.kind === "blacklist-surge" && entry.href)
+      .sort((a, b) => b.ts - a.ts).slice(0, 1));
+  return (
+    <section aria-labelledby="freeze-preview" className="pharos-card-shell space-y-3 p-4 text-sm">
+      <h2 id="freeze-preview" className="pharos-section-title">Issuer freeze coverage</h2>
+      <p>
+        The event registry covers {BLACKLIST_TRACKED_STABLECOIN_ID_LIST.length} assets across {chains.size} chains.
+        Pharos links these assets to {issuers.size} distinct named issuers in its entity registry.
+      </p>
+      {supply && rows?.length ? (
+        <>
+          <p>
+            Supply as of <time dateTime={supply.date}>{supply.date}</time> across {rows.length} of {direct.size} core stablecoins with direct freeze controls
+            totaled <strong>{formatCompactUsd(rows.reduce((sum, row) => sum + row.supplyUsd, 0))}</strong>.
+            This measures exposure to freeze powers. The ledger tracks amounts actually frozen.
+          </p>
+          <p className="pharos-meta">Top {Math.min(5, rows.length)} of {rows.length} by observed supply</p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Largest stablecoins with direct freeze controls">
+            {rows.slice(0, 5).map(({ coin, href, supplyUsd }) => (
+              <li key={coin.id}>
+                <Link href={href} prefetch={false} className="pharos-prose-link">{coin.symbol}</Link>{" "}
+                <span className="pharos-numeric">{formatCompactUsd(supplyUsd)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {highlights.length > 0 && (
+        <ul className="space-y-1">
+          {highlights.map(({ label, href, ts }) => {
+            const date = formatUtcDateOnly(new Date(ts));
+            return (
+              <li key={href}>
+                <time dateTime={date} className="pharos-meta">{date}</time>{" "}
+                <a href={href} target="_blank" rel="noopener noreferrer" className="pharos-prose-link">{label}</a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 

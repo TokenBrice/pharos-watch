@@ -1,6 +1,6 @@
 # Alt-Pegs Page
 
-Public `/alt-pegs/` (H1 and navigation label **Non-USD Pegs**) explains growth/structure beyond dollar pegs and links crawlable [peg taxonomy](./stablecoin-taxonomy-pages.md) cohorts. It is not a second Screener. `src/app/alt-pegs/` owns shell/client/chart; `shared/lib/alt-peg-snapshot.ts` (`buildNonUsdMarketSnapshot`) is the one current-snapshot reducer, shared by the page (`src/lib/alt-peg-market.ts` adds labels, links and colours) and the compatibility numerical Worker card. Shared tables reuse ordinary peg/liquidity/report-card overlays; no dedicated Worker endpoint is needed while existing joins suffice.
+Public `/alt-pegs/` (`<title>` **Non-USD Stablecoins: EUR, GBP, JPY, Gold & Regional Pegs**, H1/breadcrumb **Non-USD Stablecoins**, navigation label **Non-USD Pegs**) explains growth/structure beyond dollar pegs and links crawlable [peg taxonomy](./stablecoin-taxonomy-pages.md) cohorts. It is not a second Screener. `src/app/alt-pegs/` owns shell/client/chart; `shared/lib/alt-peg-snapshot.ts` (`buildNonUsdMarketSnapshot`) is the one current-snapshot reducer, shared by the page (`src/lib/alt-peg-market.ts` adds labels, links and colours) and the compatibility numerical Worker card. Shared tables reuse ordinary peg/liquidity/report-card overlays; no dedicated Worker endpoint is needed while existing joins suffice.
 
 ## Route Shape
 
@@ -48,7 +48,7 @@ Canonical metadata and the ordinary Share menu use the generated immutable everg
 
 ## Crawlability And Discoverability
 
-Keep indexability, sitemap and shared nav/command palette/LLM-index discovery. The H1 matches the navigation label (Non-USD Pegs); the canonical path is unchanged. All cohort hrefs derive from shared taxonomy, not route-local templates or copied route lists.
+Keep indexability, sitemap and shared nav/command palette/LLM-index discovery. The page uses title `Non-USD Stablecoins: EUR, GBP, JPY, Gold & Regional Pegs` and H1/breadcrumb `Non-USD Stablecoins` (shared nav remains `Non-USD Pegs`); the canonical path is unchanged. All cohort hrefs derive from shared taxonomy, not route-local templates or copied route lists.
 
 ## Homepage Integration
 

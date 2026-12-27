@@ -8,7 +8,7 @@
   "name": "JPYSC",
   "symbol": "JPYSC",
   "brand": "SBI",
-  "oneLiner": "JPYSC is Shinsei Trust & Banking's Ethereum-issued, closed-loop yen stablecoin for verified SBI VC Trade users; external-wallet withdrawals remain disabled.",
+  "oneLiner": "JPYSC remains a closed-loop yen token at SBI VC Trade. Public Ethereum deposits and withdrawals are scheduled for January 6, 2027.",
   "flags": {
     "backing": "rwa-backed",
     "pegCurrency": "JPY",

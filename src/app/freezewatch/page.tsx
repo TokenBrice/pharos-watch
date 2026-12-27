@@ -10,8 +10,9 @@ import {
   BLACKLIST_TRACKER_METHODOLOGY_VERSION_LABEL,
 } from "@shared/lib/methodology-versions/constants";
 import FreezeWatchClient from "./client";
-import { FreezeWatchRegistryBlock, FreezeWatchRelatedLinks } from "./registry-block";
+import { FreezeWatchPreview, FreezeWatchRegistryBlock, FreezeWatchRelatedLinks } from "./registry-block";
 
+const FREEZEWATCH_TITLE = "Stablecoin Freeze Tracker & Blacklist Monitor";
 const FREEZEWATCH_DESCRIPTION =
   "Live log of issuer freezes, unfreezes and token wipes across tracked stablecoins, including USDT, USDC and PAXG, with frozen value, addresses and transactions.";
 
@@ -39,7 +40,7 @@ const FREEZEWATCH_FAQ_ITEMS = [
 ] as const satisfies readonly FaqItem[];
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "USDT & USDC Freeze Tracker & Address Checker",
+  title: FREEZEWATCH_TITLE,
   description: FREEZEWATCH_DESCRIPTION,
   canonical: "/freezewatch/",
 });
@@ -49,7 +50,7 @@ export default function FreezeWatchPage() {
     <FeaturePageShell
       breadcrumbName="FreezeWatch"
       path="/freezewatch/"
-      title="FreezeWatch"
+      title={FREEZEWATCH_TITLE}
       methodology={{
         version: BLACKLIST_TRACKER_METHODOLOGY_VERSION_LABEL,
         changelogPath: BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG_PATH,
@@ -70,7 +71,7 @@ export default function FreezeWatchPage() {
       ]}
     >
       <FreezeWatchRelatedLinks />
-      <FreezeWatchClient>
+      <FreezeWatchClient preview={<FreezeWatchPreview />}>
         <FreezeWatchRegistryBlock />
       </FreezeWatchClient>
       <FaqSection items={FREEZEWATCH_FAQ_ITEMS} includeJsonLd />

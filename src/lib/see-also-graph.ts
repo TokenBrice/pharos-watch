@@ -34,9 +34,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Aggregate market regime across active peg stress.",
     },
     {
-      href: "/timeline/",
-      label: "Timeline",
-      description: "Live wire of depegs, freezes, and grade changes.",
+      href: "/cemetery/",
+      label: "Cemetery",
+      description: "Archived register of defunct stablecoins and collapses.",
     },
     {
       href: "/liquidity/",
@@ -78,9 +78,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Inspect the safety grades backing every PYS rank.",
     },
     {
-      href: "/portfolio/",
-      label: "Portfolio",
-      description: "Model weighted safety and exposure across holdings.",
+      href: "/compare/",
+      label: "Compare",
+      description: "Put yield-bearing stablecoins side by side on risk and exit.",
     },
     {
       href: "/screener/",
@@ -149,9 +149,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Check MiCA and GENIUS regulatory posture coin by coin.",
     },
     {
-      href: "/portfolio/",
-      label: "Portfolio",
-      description: "Roll up direct custodian and rail concentration across your book.",
+      href: "/stablecoins/",
+      label: "Stablecoins",
+      description: "Browse every active stablecoin by peg, backing, and governance.",
     },
     {
       href: "/screener/",
@@ -166,9 +166,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "See how dependency caps affect coin grades.",
     },
     {
-      href: "/portfolio/",
-      label: "Portfolio",
-      description: "Roll up shared upstream exposure across your book.",
+      href: "/stablecoins/freeze-free/",
+      label: "Freeze-Free Stablecoins",
+      description: "Active stablecoins with a reviewed negative freeze-exposure verdict.",
     },
     {
       href: "/entities/",
@@ -210,9 +210,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Narrow the field before side-by-side comparison.",
     },
     {
-      href: "/portfolio/",
-      label: "Portfolio",
-      description: "Combine shortlisted coins into one weighted book.",
+      href: "/stablecoins/",
+      label: "Stablecoins",
+      description: "Browse tracked stablecoin cohorts by peg, backing, and governance.",
     },
     {
       href: "/safety-scores/",
@@ -232,9 +232,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Open shortlisted stablecoins side by side.",
     },
     {
-      href: "/portfolio/",
-      label: "Portfolio",
-      description: "Load filtered stablecoins into a portfolio stress test.",
+      href: "/stablecoins/",
+      label: "Stablecoins",
+      description: "Browse stablecoins by peg currency, backing, and freeze control.",
     },
     {
       href: "/safety-scores/",
@@ -271,19 +271,19 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
   ],
   "/learn/mechanisms/": [
     {
+      href: "/learn/",
+      label: "Learn Hub",
+      description: "Browse all explainers, case studies, failure scenarios, and research.",
+    },
+    {
       href: "/learn/case-studies/",
       label: "Case Studies",
-      description: "Retrospectives of how these designs behaved under stress.",
+      description: "Historical post-mortems of how these designs behaved under stress.",
     },
     {
       href: "/methodology/",
       label: "Methodology",
       description: "How Pharos scores each mechanism's backing, exit, and control.",
-    },
-    {
-      href: "/screener/",
-      label: "Screener",
-      description: "Filter tracked stablecoins by mechanism archetype and grade.",
     },
     {
       href: "/learn/scenarios/",
@@ -293,14 +293,14 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
   ],
   "/learn/case-studies/": [
     {
+      href: "/learn/",
+      label: "Learn Hub",
+      description: "Return to the full Pharos stablecoin research and learning index.",
+    },
+    {
       href: "/cemetery/",
       label: "Cemetery",
       description: "Full register of defunct stablecoins and peak market caps.",
-    },
-    {
-      href: "/depeg/",
-      label: "Depeg & Recovery",
-      description: "Live peg dislocations, DEWS alerts, and recovery windows.",
     },
     {
       href: "/learn/mechanisms/",
@@ -315,9 +315,14 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
   ],
   "/learn/scenarios/": [
     {
+      href: "/learn/",
+      label: "Learn Hub",
+      description: "Return to the full Pharos stablecoin research and learning index.",
+    },
+    {
       href: "/learn/case-studies/",
       label: "Case Studies",
-      description: "Historical retrospectives of depegs and failures that happened.",
+      description: "Historical post-mortems of depegs and failures that happened.",
     },
     {
       href: "/learn/mechanisms/",
@@ -328,11 +333,6 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       href: "/dependency-map/",
       label: "Dependency Map",
       description: "Collateral and wrapper dependencies across tracked stablecoins.",
-    },
-    {
-      href: "/portfolio/",
-      label: "Portfolio",
-      description: "Check which holdings in your book have published failure scenarios.",
     },
   ],
   "/methodology/": [

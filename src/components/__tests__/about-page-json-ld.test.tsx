@@ -59,6 +59,8 @@ describe("About disclosure and reuse copy", () => {
     expect(teamStart).toBeGreaterThan(-1);
     expect(mediaStart).toBeGreaterThan(teamStart);
     const teamHtml = html.slice(teamStart, mediaStart);
+    expect(html).toContain("not affiliated with Pharos Network or any blockchain token");
+    expect(teamHtml).toMatch(/Founder and editorial lead.*AI &amp; Open-Source Tooling.*Claude.*Codex/s);
     expect(teamHtml.split(POLARIS_SENTENCE)).toHaveLength(2);
   });
 

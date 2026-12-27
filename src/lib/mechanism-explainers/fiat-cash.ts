@@ -2,6 +2,21 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "fiat-cash",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "Paxos US dollar-backed stablecoin terms",
+      href: "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions",
+    },
+    {
+      label: "Paxos PYUSD reserve reports",
+      href: "https://www.paxos.com/transparency/pyusd",
+    },
+    {
+      label: "OCC directory of national trust banks",
+      href: "https://www.occ.gov/topics/charters-and-licensing/financial-institution-lists/trust-by-name.pdf",
+    },
+  ],
   headline: "Cash and Treasuries, tokenized 1:1",
   subtitle:
     "Centralized issuers custody dollars in bank accounts and short-term Treasuries; tokens are minted and redeemed on demand.",
@@ -59,7 +74,7 @@ export const content: ArchetypeContent = {
     },
     {
       coinId: "pyusd-paypal",
-      note: "Issued by Paxos Trust under NYDFS oversight. Backing is USD deposits, Treasury repos, and short Treasuries; KPMG attests monthly.",
+      note: "Paxos Trust Company, N.A. issues PYUSD under an OCC national trust bank charter. PayPal distributes the token. Paxos publishes monthly reports on the dollar deposits, reverse repurchase agreements and short-term Treasuries backing PYUSD.",
     },
     {
       coinId: "eurc-circle",

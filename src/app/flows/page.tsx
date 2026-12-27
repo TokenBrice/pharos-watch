@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { getHubSupplyPreview } from "@/lib/hub-static-snapshots";
+import { MINT_BURN_TRACKED_STABLECOIN_ID_SET } from "@/lib/stablecoin-static-data";
+import { formatCompactUsd } from "@shared/lib/format";
 import type { Metadata } from "next";
 import type { FaqItem } from "@/lib/faq";
 import { buildPageMetadata } from "@/lib/page-metadata";
@@ -31,10 +35,36 @@ const FLOW_FAQ_ITEMS = [
   },
 ] as const satisfies readonly FaqItem[];
 
+function buildFlowCoverage() {
+  const preview = getHubSupplyPreview(8, ({ id }) => MINT_BURN_TRACKED_STABLECOIN_ID_SET.has(id));
+  if (!preview) return null;
+  return (
+    <section aria-labelledby="flows-preview" className="pharos-card-shell space-y-3 p-4">
+      <h2 id="flows-preview" className="pharos-section-title">Mint and burn coverage</h2>
+      <p className="text-sm text-muted-foreground">
+        Pharos tracks Tether issuance and redemption on Ethereum and Tron. For USDC on Ethereum,
+        the tracker separates Circle CCTP and Gateway bridge transfers from issuance.
+        The amounts below show global circulating supply, before any comparison of hourly flows.
+      </p>
+      <p className="pharos-meta">
+        Top {preview.rows.length} of {preview.count} configured stablecoins with observed supply as of <time>{preview.date}</time>
+      </p>
+      <ul className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+        {preview.rows.map(({ coin, href, supplyUsd }) => (
+          <li key={coin.id} className="flex flex-wrap justify-between gap-1 border-t pt-2">
+            <Link href={href} prefetch={false} className="pharos-prose-link">{coin.symbol}</Link>
+            <span className="pharos-numeric">{formatCompactUsd(supplyUsd)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 // No page-level Suspense: a boundary here made the prerender outline the whole
 // client tree (h1, lead copy, JSON-LD) into a hidden streamed segment behind a
 // skeleton. Nothing below needs one (no useSearchParams, lazy or suspense
 // query); data loading is handled by each section's own skeleton.
 export default function FlowsPage() {
-  return <FlowsClient faqItems={FLOW_FAQ_ITEMS} />;
+  return <FlowsClient faqItems={FLOW_FAQ_ITEMS} preview={buildFlowCoverage()} />;
 }

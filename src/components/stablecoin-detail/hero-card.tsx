@@ -30,7 +30,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MethodologyHint } from "@/components/methodology-hint";
 import { CoinStateChip } from "@/components/coin-state-chip";
-import { ShareButton } from "@/components/share-button";
+import { EmbedBadgeButton, ShareButton } from "@/components/share-button";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { StablecoinIdentityTransition } from "@/components/view-transitions";
 import { STABLECOIN_DETAIL_IDENTITY_LOGO_SIZE } from "@/components/stablecoin-detail/constants";
@@ -535,6 +535,9 @@ export function HeroIdentityHeader({
       })
     : null;
   const showYieldWorkbench = hasExpectedYieldCoverage(coin);
+  const showSavedGrade = !reportCard && gradeRead !== "settled" && Boolean(model.savedGrade?.grade);
+  const hasDatedMobileGrade = !isTokenizedFund && (reportCard?.ratingStatus === "rated" || showSavedGrade);
+  const showEmbedBadge = activeCoin && !isTokenizedFund && (reportCard ? reportCard.ratingStatus === "rated" : showSavedGrade);
   const verdictId = model.state || isHeroVerdictShown(verdict) ? `hero-verdict-${coin.id}` : null;
   const verdictLine = isTokenizedFund ? null : buildSafetyVerdictLine(reportCard);
   const comparePrefillHref = buildComparePrefillUrl([coin.id]);
@@ -581,8 +584,8 @@ export function HeroIdentityHeader({
             </div>
           ) : null}
         </div>
-        {/* Below xl the summary rail is absent, so the grade sits beside the name. */}
-        <div data-nosnippet className="sm:row-span-3 xl:hidden">
+        {/* Below xl the summary rail is absent, so the grade sits beside the name. Keep loading/unavailable chrome out of snippets, not the dated grade. */}
+        <div data-nosnippet={hasDatedMobileGrade ? undefined : true} className="sm:row-span-3 xl:hidden">
           <SafetyGradeHero liveAsOf={liveAsOf} reportCard={reportCard} savedGrade={model.savedGrade} read={gradeRead} mobile tokenizedFund={isTokenizedFund} />
         </div>
         {variantParent && variantChipClass ? (
@@ -691,6 +694,13 @@ export function HeroIdentityHeader({
                 <span>Yield workbench</span>
                 <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
               </IntentLink>
+            ) : null}
+            {showEmbedBadge ? (
+              <EmbedBadgeButton
+                stablecoinId={header.coinId}
+                coinSymbol={coin.symbol}
+                triggerClassName={labelledActionClass}
+              />
             ) : null}
             <ShareButton stablecoinId={header.coinId} coinSymbol={coin.symbol} label="Share" datedScorecard={!isTokenizedFund && reportCard?.ratingStatus === "rated"} />
             <button

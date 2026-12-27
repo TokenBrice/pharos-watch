@@ -152,7 +152,7 @@ describe("ExploreNextSection", () => {
     expect(screen.queryByText(/more comparison briefs/)).toBeNull();
   });
 
-  it("renders every brief, unhidden through the fourth and hidden below lg past it", () => {
+  it("renders every static comparison brief visibly on mobile and desktop without hidden overflow", () => {
     const pages = Array.from({ length: 6 }, (_, i) => ({
       href: `/compare/test-cdp-dollar-vs-peer-${i}/`,
       shortTitle: `TCDP vs P${i}`,
@@ -165,36 +165,27 @@ describe("ExploreNextSection", () => {
 
     render(<ExploreNextSection coin={coin} related={[]} staticComparisonPages={pages} logos={{}} />);
 
-    // Counted from the DOM, not from the input array: a dropped tile must fail.
     const tiles = screen.getAllByRole("link", { name: /^Open static comparison brief:/ });
     expect(tiles.map((tile) => tile.getAttribute("aria-label"))).toEqual(
       pages.map((page) => `Open static comparison brief: ${page.shortTitle}`),
     );
-
-    // Every tile up to the cap renders unhidden; each one past it keeps the
-    // link in the DOM behind `hidden lg:inline-flex` so it stays crawlable. Asserted
-    // per tile, so hiding any single card inside the cap fails.
-    for (const tile of tiles.slice(0, 4)) {
+    for (const tile of tiles) {
       expect(tile.className).not.toContain("hidden");
+      expect(tile.className).toContain("inline-flex");
     }
-    for (const tile of tiles.slice(4)) {
-      expect(tile.className).toContain("hidden lg:inline-flex");
-    }
-
-    // The overflow link closes the chip row (lg:hidden) and leads to the comparisons hub.
-    const overflow = screen.getByRole("link", { name: "2 more comparison briefs" });
-    expect(overflow.getAttribute("href")).toBe("/compare/");
-    expect(overflow.textContent).toBe("+2 more");
-    expect(overflow.className).toContain("lg:hidden");
-    expect(overflow.parentElement).toBe(tiles[0].parentElement);
+    expect(screen.queryByText(/more comparison briefs/)).toBeNull();
   });
 
-  it("names cohorts as the hero chips do and leaves the case study to the hero", () => {
-    const usdc = { ...coin, id: "usdc-circle", flags: { ...coin.flags, governance: "centralized-dependent" } } as StablecoinMeta;
-    render(<ExploreNextSection coin={usdc} related={[]} staticComparisonPages={[]} logos={{}} />);
+  it("names cohorts as the hero chips do, links /stablecoins/ and indexable issuer entities, and disambiguates shared tickers", () => {
+    const usdt = { ...coin, id: "usdt-tether", flags: { ...coin.flags, governance: "centralized-dependent" } } as StablecoinMeta;
+    const usdfFalcon = CLIENT_ACTIVE_STABLECOINS.find((c) => c.id === "usdf-falcon")!;
+    render(<ExploreNextSection coin={usdt} related={[usdfFalcon]} staticComparisonPages={[]} logos={{}} />);
 
+    expect(screen.getByRole("link", { name: "All tracked stablecoins" }).getAttribute("href")).toBe("/stablecoins/");
     expect(screen.getByRole("link", { name: "Centralized-Dependent stablecoins" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Crypto-Backed stablecoins" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Issuer: Tether International/ }).getAttribute("href")).toBe("/entities/tether-international-sa-de-cv/");
+    expect(screen.getByTitle(usdfFalcon.name).textContent).toContain("USDf (Falcon)");
     expect(screen.queryByText(/CeFi-Dependent|Crypto-Collateralized/)).toBeNull();
     expect(screen.queryByText("Case study")).toBeNull();
   });

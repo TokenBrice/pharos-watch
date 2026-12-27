@@ -3,7 +3,12 @@ import type { MintAuthorityClientSummary } from "@shared/types/stablecoin-client
 import { lacksVerifiedReserveReport, resolveMechanismArchetype } from "@shared/lib/classification";
 import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
 import { getReserves } from "@shared/lib/reserve-templates";
-import { resolveDirectEntity, resolveDirectEntityId } from "@/lib/entities/server-resolve";
+import {
+  resolveDirectEntity,
+  resolveDirectEntityId,
+  resolveIndexableIssuerEntities,
+  type ResolvedDirectEntity,
+} from "@/lib/entities/server-resolve";
 import { projectMintAuthorityClientSummary } from "@/lib/stablecoin-detail-mint-authority-client";
 import {
   projectBlacklistabilityClientSummary,
@@ -57,6 +62,8 @@ export type StablecoinDetailCoinMeta = Omit<StablecoinMeta, StablecoinDetailServ
   mintAuthoritySummary?: MintAuthorityClientSummary | null;
   /** Canonical entity ID for the coin's verified Proof-of-Reserves attestor (direct exposure only). */
   attestorEntityId?: string;
+  /** Indexable direct issuer entity hubs resolved server-side for the rail's Key links card. */
+  issuerEntities?: readonly ResolvedDirectEntity[];
   /** True when the coin's live-reserve adapter enters the Telegram reserve-drift producer (`checkCollateralDrift`). */
   reserveDriftAlertEligible?: boolean;
 };
@@ -114,6 +121,7 @@ export function buildStablecoinDetailClientCoin(
     coin.proofOfReserves && !lacksVerifiedReserveReport(coin.proofOfReserves)
       ? resolveDirectEntityId("attestor", coin.proofOfReserves.provider, coin.id)
       : undefined;
+  const issuerEntities = resolveIndexableIssuerEntities(coin.id);
   const curatedReserves = coin.reserves?.length ? getReserves(coin) : null;
   const reserveQualitySummary = projectReserveQualityClientSummary(
     curatedReserves ? { ...coin, reserves: curatedReserves.reserves } : coin,
@@ -134,6 +142,7 @@ export function buildStablecoinDetailClientCoin(
     ...(reserveAdmissionSummary ? { reserveAdmissionSummary } : {}),
     ...(mintAuthoritySummary ? { mintAuthoritySummary } : {}),
     ...(attestorEntityId ? { attestorEntityId } : {}),
+    ...(issuerEntities.length > 0 ? { issuerEntities } : {}),
     ...(reserveDriftAlertEligible ? { reserveDriftAlertEligible: true } : {}),
   };
 }

@@ -31,10 +31,14 @@ describe("sitemap", () => {
   it("is the machine-readable projection of the canonical public route inventory", () => {
     const sitemapPaths = entries.map((entry) => new URL(entry.url).pathname).sort();
     expect(sitemapPaths).toEqual([...PUBLIC_ROUTE_PATHS].sort());
+    expect(urls.has(`${SITE_ORIGIN}/datasets/`)).toBe(true);
   });
 
-  it("includes every history archive and the canonical Reference document", () => {
-    for (const archive of [...METHODOLOGY_HISTORY_ARCHIVES, ...INDEXABLE_CHANGELOG_MONTH_ARCHIVES]) {
+  it("excludes noindex methodology history archives and includes indexable changelog archives and Reference", () => {
+    for (const archive of METHODOLOGY_HISTORY_ARCHIVES) {
+      expect(urls.has(`${SITE_ORIGIN}${archive.path}`), archive.path).toBe(false);
+    }
+    for (const archive of INDEXABLE_CHANGELOG_MONTH_ARCHIVES) {
       expect(urls.has(`${SITE_ORIGIN}${archive.path}`), archive.path).toBe(true);
     }
     expect(CHANGELOG_MONTH_ARCHIVES.filter(({ path }) => urls.has(`${SITE_ORIGIN}${path}`))).toEqual(INDEXABLE_CHANGELOG_MONTH_ARCHIVES);
@@ -64,9 +68,6 @@ describe("sitemap", () => {
     const newestDay = (days: readonly string[]) => new Date(`${[...days].sort().at(-1)}T00:00:00Z`);
     for (const archive of CHANGELOG_MONTH_ARCHIVES.filter(({ path }) => lastmod(path))) {
       expect(lastmod(archive.path), archive.path).toEqual(newestDay(archive.entries.map((entry) => entry.dateRange.to)));
-    }
-    for (const archive of METHODOLOGY_HISTORY_ARCHIVES) {
-      expect(lastmod(archive.path), archive.path).toEqual(newestDay(archive.entries.map((entry) => entry.date)));
     }
     for (const page of STATIC_COMPARISON_PAGES) {
       const editorialMs = page.editorial ? Date.parse(page.editorial.updatedAt) : 0;

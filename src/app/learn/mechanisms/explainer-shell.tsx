@@ -90,6 +90,7 @@ export function ArchetypeExplainerBody({
     ...(content.whatToWatch.length > 0 ? [{ id: "what-to-watch", label: "What to watch" }] : []),
     ...(hasTrackedUniverse ? [{ id: "tracked-coins", label: "Tracked universe" }] : []),
     ...(studies.length > 0 ? [{ id: "case-studies", label: "Case studies" }] : []),
+    { id: "sources", label: "Sources" },
   ];
 
   return (
@@ -126,6 +127,16 @@ export function ArchetypeExplainerBody({
         />
       ) : null}
       {studies.length > 0 ? <MechanismCaseStudies studies={studies} /> : null}
+      <section id="sources" className="pharos-subtle-band scroll-mt-36 space-y-4 p-5 sm:p-6">
+        <SectionHeading>Primary sources</SectionHeading>
+        <ol className="pharos-source-list pharos-source-list-numbered space-y-2.5 text-sm leading-snug text-foreground/90">
+          {content.sources.map(({ label, href }) => (
+            <li key={href}>
+              <a href={href} className="pharos-prose-link">{label}</a>
+            </li>
+          ))}
+        </ol>
+      </section>
       <PrevNextArchetypePager archetype={archetype} />
       <CrossLinksFooter
         links={content.crossLinks.map((link) => ({

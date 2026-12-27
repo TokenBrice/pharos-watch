@@ -348,7 +348,7 @@ describe("SEO render audit sentinels", () => {
     for (const [options, reason] of [
       [{ date: false }, "grade-date-time-missing"],
       [{ caption: false }, "preview-caption-missing"],
-      [{ rowsShown: 21 }, "preview-row-bound-exceeded"],
+      [{ rowsShown: 51 }, "preview-row-bound-exceeded"],
       [{ badges: 0 }, "preview-grade-facts-missing"],
     ] as const) {
       expectSentinel(evaluate(healthy, { surface, raw: snapshot(options, "raw") }), sentinel, { status: "missing", reason });

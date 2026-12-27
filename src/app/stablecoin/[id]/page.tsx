@@ -52,7 +52,7 @@ import { projectFrozenSnapshotLiveSummary } from "@/lib/frozen-snapshot-live-sum
 import { getStablecoinDetailDataBootstrapJson } from "@/lib/data-bootstrap-script";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
-import { resolveDirectEntityId } from "@/lib/entities/server-resolve";
+import { resolveDirectEntityId, resolveIndexableIssuerEntities } from "@/lib/entities/server-resolve";
 import {
   formatRedemptionRouteStatus,
   lacksVerifiedReserveReport,
@@ -218,6 +218,7 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
       coin.proofOfReserves && !lacksVerifiedReserveReport(coin.proofOfReserves)
         ? resolveDirectEntityId("attestor", coin.proofOfReserves.provider, coin.id)
         : undefined;
+    const issuerEntities = resolveIndexableIssuerEntities(coin.id);
     return (
       <>
         {/* The pre-launch dossier has no first-fold slot; a shared ticker is disambiguated before it. */}
@@ -227,6 +228,7 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
           logoSrc={getLogoSrc(logosById, coin.id)}
           summary={summary}
           attestorEntityId={attestorEntityId}
+          issuerEntities={issuerEntities}
         />
         {citation}
         <BreadcrumbJsonLd items={buildStablecoinBreadcrumbItems(coin)} />
@@ -371,17 +373,17 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
       />
       {/* Outside the client dossier, so the static profile and the FAQ (with
           its FAQPage JSON-LD, once) are plain HTML for every crawler and
-          survive the dossier's hydration. The FAQ folds behind one counted
-          disclosure (answers stay in the HTML) so it costs one line. The
-          dossier already renders the AI summary and next actions, and the FAQ
-          below repeats the answer-first questions, so neither repeats here. */}
+          survive the dossier's hydration. The FAQ renders visibly unfolded
+          with individual collapsible questions (not double-folded behind an
+          outer disclosure). The dossier already renders the AI summary and
+          next actions, and the FAQ below repeats the answer-first questions,
+          so neither repeats here. */}
       <div className="mt-6">
         <StablecoinDetailSeoContent coin={coin} summary={null} includeHeading={false} afterDossier />
         <FaqSection
           items={buildStablecoinFaqItems(coin)}
           title={`${coin.symbol} quick answers`}
           includeJsonLd
-          collapsed
           renderAnswer={renderStablecoinFaqAnswer}
         />
         {citation}

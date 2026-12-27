@@ -176,7 +176,7 @@ describe("HomeAltHero producer freshness", () => {
     };
     mockFreshStablecoins();
     const view = render(<HomeAltHero snapshot={snapshotWithHistory} fallbackSelectedAtMs={NOW} />);
-    expect(view.container.textContent).toMatch(/Independent safety grades, peg stress, freeze risk, and liquidity across \d+ active stablecoins\./);
+    expect(view.container.textContent).toMatch(/Pharos Watch.*stablecoin analytics.*\d+ active stablecoins\./);
     expectText("+4.8%");
     expectText("+10.0%");
     expect(screen.getByRole("link", { name: /USDT/ }).getAttribute("href")).toMatch(/^\/stablecoin\/usdt-tether\/?$/);

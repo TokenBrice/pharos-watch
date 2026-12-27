@@ -2,6 +2,17 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "shared-reserve",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "Mento Reserve assets and liabilities",
+      href: "https://reserve.mento.org/",
+    },
+    {
+      label: "Mento governance proposal MGP-18 on retiring V2",
+      href: "https://forum.celo.org/t/mgp-18-mento-v2-deprecation/13740",
+    },
+  ],
   headline: "Several liabilities, one shared reserve",
   subtitle:
     "Protocol exchange access is an operational claim, not proof that each token owns an exclusive slice of the pool.",

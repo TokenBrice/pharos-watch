@@ -93,7 +93,7 @@ describe("BlacklistSection", () => {
     // Freeze events are labelled with the user-facing verb, never the raw event type.
     expect(screen.getByText("Freeze")).toBeTruthy();
     expect(screen.queryByText("Blacklist")).toBeNull();
-    expect(getByRole("link", { name: "See all events →" }).getAttribute("href")).toBe("/freezewatch/?stablecoin=USDC");
+    expect(getByRole("link", { name: "See all events →" }).getAttribute("href")).toBe("/freezewatch/usdc/");
   });
 
   it("shows the event log open and tags a shared amount source once", () => {

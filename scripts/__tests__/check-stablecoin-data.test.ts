@@ -23,6 +23,7 @@ import { buildMapSummary, projectSafetyMapCoin, radiusForMcap, summarizeMapCoins
 import { DigestSafetyMapSummarySchema, parseDigestSafetyMapSummary } from "@shared/types/digest-safety-map-contract";
 import { analyzeMechanismArchetypeCoverage } from "../lib/mechanism-archetype-coverage";
 import * as comparePages from "../../src/lib/compare-pages";
+import { STATIC_COMPARE_PAIRS } from "../../src/lib/compare-pairs";
 import { getTrackedAlgorithmicBackingIssue } from "../lib/stablecoin-data-gate-issues";
 import aaveEulerShard from "@shared/data/loan-collateral-exposure/aave-euler-markets.json";
 import morphoShard from "@shared/data/loan-collateral-exposure/morpho-vaults.json";
@@ -414,7 +415,7 @@ describe("supply publication contracts", () => {
 describe("mechanism archetype coverage & frozen comparison invariants", () => {
   const archReview = (disposition: "resolved" | "unresolved", rationale: string) => ({ disposition, reviewedAt: "2026-07-13", reviewer: "test", rationale, sources: [{ label: "D", url: "https://example.com" }] });
   const kinds = (r: ReturnType<typeof analyzeMechanismArchetypeCoverage>) => r.findings.map(({ id, kind }) => ({ id, kind }));
-  const pairs = comparePages.STATIC_COMPARE_PAIRS as unknown as [string, string][], origPairs = [...pairs];
+  const pairs = STATIC_COMPARE_PAIRS as unknown as [string, string][], origPairs = [...pairs];
   afterEach(() => { pairs.splice(0, pairs.length, ...origPairs); });
 
   it("enforces mechanism archetype coverage and frozen static comparison invariants", async () => {

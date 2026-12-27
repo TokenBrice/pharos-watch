@@ -2,6 +2,17 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "tbill",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "Superstate USTB fund details",
+      href: "https://superstate.com/assets/ustb",
+    },
+    {
+      label: "Securitize and BlackRock BUIDL fund details",
+      href: "https://securitize.io/funds/blackrock-buidl",
+    },
+  ],
   headline: "Treasury-backed tokens: rising NAV or stable $1 units",
   subtitle:
     "Short-duration Treasuries support two families: NAV-accreting tokens and par-stable $1 tokens with separately distributed or retained yield.",

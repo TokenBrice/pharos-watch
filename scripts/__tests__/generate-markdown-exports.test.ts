@@ -18,6 +18,7 @@ import { getCurrentRedemptionConfig } from "../../src/lib/redemption-review-curr
 import { changelogs } from "../../src/data/changelogs";
 import { CHANGELOG_MONTH_ARCHIVES, RECENT_CHANGELOGS } from "../../src/lib/changelog-history";
 import { getListedDefinitions } from "../../src/lib/definitions";
+import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
 import { METHODOLOGY_INDEX_SECTION_CONTENT } from "../../src/lib/methodology-content";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
@@ -170,6 +171,7 @@ describe("stablecoin markdown", () => {
     }
     vi.restoreAllMocks();
 
+    expect(renderStablecoinDetail("btd-alpen")).toMatch(/AI summary .*facts as of .*#editorial-ai-policy/);
     const actual = await vi.importActual<typeof import("../../src/lib/datasets/public-dataset-current")>("../../src/lib/datasets/public-dataset-current");
     const md = renderStablecoinDetail("usdt-tether", {}), redirs = readFileSync(new URL("../../public/_redirects", import.meta.url), "utf8");
     expect([md.includes('canonical: "https://pharos.watch/stablecoin/usdt-tether/"'), md.includes("https://api.pharos.watch/api/stablecoin/")]).toEqual([true, false]);
@@ -203,17 +205,26 @@ describe("stablecoin markdown", () => {
       expect([isNegotiableMarkdownRoute(b), isExportedMarkdownFamilyRoute(b), getCanonicalPathForMarkdownAsset(`${b}index.md`)], b).toEqual([false, false, null]);
     expect(renderLlmsTxt()).toContain(MARKDOWN_ROUTE_PREFIXES.join("`, `"));
 
-    const md = new Map([...iterateExportedFamilyRoutes()].map((r) => [r.path, r.body]));
+    const families = [...iterateExportedFamilyRoutes()];
+    const md = new Map(families.map((r) => [r.path, r.body]));
     for (const [path, body] of md) { expect(isExportedMarkdownFamilyRoute(path)).toBe(true); expect(body).toMatch(`canonical: "https://pharos.watch${path}"\ndescription: "`); }
     const funds = (p: string, h: string) => [...markdownSection(md.get(p)!, h).matchAll(/stablecoin\/([^/]+)/g)].filter(([, id]) => isTokenizedFundId(id));
     for (const id of Object.keys(CHAIN_META)) { const p = `/chains/${id}/`; if (md.has(p)) expect([funds(p, "## Tracked stablecoins"), md.get(p)!.includes("robots:")]).toEqual([[], !isChainProfileIndexable(id)]); }
+    const hkd = md.get("/stablecoins/hkd/")!;
+    expect(markdownSection(hkd, "## Launched (awaiting tracking)")).toContain("hkdap-anchorpoint");
+    expect(markdownSection(hkd, "## Announced projects (2)")).toContain("hkdr-rd-technologies");
+    expect(hkd).not.toContain("is pre-launch");
+    for (const { archetype, sources, lastChecked } of Object.values(ARCHETYPE_CONTENT)) {
+      const body = md.get(`/learn/mechanisms/${archetype}/`)!;
+      for (const s of ["TokenBrice", "#editorial-ai-policy", `Sources checked ${lastChecked}`, ...sources.map(x => x.href)]) expect(body).toContain(s);
+    }
     expect(funds("/learn/mechanisms/tbill/", "## Representative stablecoins")).toEqual([]);
     expect(md.get("/compliance/mica/")).toMatch(/and \d+ tokenized funds \(not stablecoins\) are out/);
 
-    const scen = [...iterateExportedFamilyRoutes()].find((r) => /^\/learn\/scenarios\/.+\//.test(r.path))!;
+    const scen = families.find((r) => /^\/learn\/scenarios\/.+\//.test(r.path))!;
     expect(scen.body).toMatch(/^---\ntitle: "How Could .+ Break\?[^]+## Sources[^]+#how-it-breaks/);
     expect([scen.body.includes(`${scen.path.split("/")[3]}/#how-it-breaks`), scen.body.includes("robots:"), renderWithdrawnFailureScenarioMarkdown(coin({ id: "x" })).includes('robots: "noindex, follow"')]).toEqual([true, false, true]);
-    const rows = [...iterateExportedFamilyRoutes()].filter((r) => r.path.startsWith("/learn/scenarios/")).flatMap((r) => ["## Who could stop it?", "## Who holds the loss?"].flatMap((h) => markdownSection(r.body, h).split("\n").filter((l) => l.startsWith("- "))));
+    const rows = families.filter((r) => r.path.startsWith("/learn/scenarios/")).flatMap((r) => ["## Who could stop it?", "## Who holds the loss?"].flatMap((h) => markdownSection(r.body, h).split("\n").filter((l) => l.startsWith("- "))));
     expect([rows.length > 0, rows.filter((l) => !/\bevidence: (?:Verified onchain|Documented|Inferred|Unverified)\): /.test(l))]).toEqual([true, []]);
 
     const fixtures = new Map(["first-fixture", "second-fixture"].map((id) => [id, coin({ id, name: id })]));
@@ -249,6 +260,10 @@ describe("fixed Markdown examples, llms.txt, and partitioned history", () => {
       "- [Depeg history dataset (JSON)](https://pharos.watch/datasets/depeg-history/latest.json): Retrospective depeg-event snapshot with source dates and historical coverage; current depegs are shown on the Depeg Tracker.",
     ]) expect(llms).toContain(s);
     const rendered = renderLlmsTxt();
+    expect(rendered.indexOf("https://pharos.watch/datasets/")).toBeGreaterThan(0);
+    expect(rendered.indexOf("https://pharos.watch/datasets/")).toBeLessThan(rendered.indexOf("## Methodology"));
+    expect(rendered.indexOf("Accept: text/markdown")).toBeGreaterThan(0);
+    expect(rendered.indexOf("Accept: text/markdown")).toBeLessThan(rendered.indexOf("## Core Data"));
     expect(rendered).toContain(`> Pharos tracks ${ACTIVE_STABLECOINS.filter((c) => !isTokenizedFundId(c.id)).length} active stablecoins and ${ACTIVE_STABLECOINS.filter((c) => isTokenizedFundId(c.id)).length} tokenized funds`);
     const scIdx = markdownSection(rendered, "## Stablecoins Index"), fIdx = markdownSection(rendered, "## Tokenized Funds Index");
     const buidlDesc = fIdx.split("\n").find((l) => l.includes("/stablecoin/buidl-blackrock/"))?.split("): ")[1] ?? "";

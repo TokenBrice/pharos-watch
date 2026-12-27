@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FaqSection } from "@/components/faq-section";
 import {
   FormerPegCoinsSection,
@@ -10,7 +11,7 @@ import { StablecoinTaxonomyShell } from "@/components/taxonomy/stablecoin-taxono
 import { TaxonomyHeaderActions } from "@/components/taxonomy/taxonomy-header-actions";
 import { STATIC_COMPARISON_PAGES } from "@/lib/compare-pages";
 import { buildFormerPegCoinEntries, buildPegAtAGlanceRows, buildUpcomingPegCoinEntries } from "@/lib/peg-hub-content";
-import { getRelatedPegHubs, PEG_HUB_PAGES, PEG_TAXONOMY_PAGE_BY_SLUG } from "@/lib/peg-taxonomy";
+import { getPegLaunchFaq, getRelatedPegHubs, PEG_HUB_PAGES, PEG_TAXONOMY_PAGE_BY_SLUG } from "@/lib/peg-taxonomy";
 import {
   BACKING_TAXONOMY_PAGES,
   GOVERNANCE_TAXONOMY_PAGES,
@@ -19,7 +20,11 @@ import {
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { PegLandingClient } from "./client";
 import { PhysicalDeliveryTermsTable } from "@/components/liquidity/physical-delivery-terms-table";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { PegCurrency } from "@shared/types/core";
+
+const DIRECTORY_NOTE =
+  "Membership comes from the Pharos stablecoin registry in this build. Counts are static directory context; the live table above carries current market, coverage, and risk data.";
 
 const MICA_HUB_LINK = { href: "/compliance/mica/", title: "MiCA-Authorized Stablecoins" };
 /** Regime hubs for the pegs they mainly govern; listed ahead of the taxonomy links. */
@@ -47,20 +52,7 @@ const route = createStaticSlugRoute({
     const comparisons = STATIC_COMPARISON_PAGES
       .filter((comparison) => cohortIds.has(comparison.left.id) && cohortIds.has(comparison.right.id))
       .map(({ href, shortTitle }) => ({ href, shortTitle }));
-    const faq = page.preLaunchOnly ? [
-      {
-        question: `Which ${page.shortLabel} stablecoins does Pharos track before launch?`,
-        answer: `Pharos follows ${page.coins.length} announced projects. Each profile records the issuer, the stated peg and the reported launch phase.`,
-      },
-      {
-        question: `What do target launch dates mean for ${page.shortLabel} stablecoins?`,
-        answer: `The launch profiles for ${examples} record each issuer’s reported schedule. Target dates can change, and restricted access and testing may precede a public release.`,
-      },
-      {
-        question: `When will the ${page.shortLabel} hub show market data?`,
-        answer: `Pharos follows ${page.coins.length} announced ${page.shortLabel} projects. The market table opens once a project on this peg qualifies for active tracking.`,
-      },
-    ] : [
+    const faq = page.preLaunchOnly ? getPegLaunchFaq(page) : [
       {
         question: `What does the ${page.shortLabel} stablecoin hub track?`,
         answer: `The hub covers ${page.coins.length} active stablecoin${page.coins.length === 1 ? "" : "s"} with this reference. Where data is available, the market table shows how closely each token follows its target and what liquidity is available.`,
@@ -87,8 +79,8 @@ const route = createStaticSlugRoute({
         description={page.description}
         aboutParagraphs={[page.intro, page.riskSummary]}
         shortLabel={page.shortLabel}
-        coins={page.coins}
-        directoryCoins={directoryCoins}
+        coins={page.preLaunchOnly ? page.upcomingCoins : page.coins}
+        directoryCoins={[]}
         directoryDescription={`Browse the other ${directoryCoins.length} tracked ${page.shortLabel} stablecoins by profile.`}
         showUsageGuide={!page.preLaunchOnly}
         definedTermCode={String(page.value)}
@@ -115,6 +107,29 @@ const route = createStaticSlugRoute({
               <>
                 <PegAtAGlanceSection shortLabel={page.shortLabel} {...atAGlance} />
                 <TrackedPegFundsNote shortLabel={page.shortLabel} funds={page.trackedFunds} />
+                {directoryCoins.length > 0 && (
+                  <section className="space-y-3">
+                    <div className="space-y-1.5">
+                      <h2 className="pharos-label">Stablecoin directory</h2>
+                      <p className="text-sm text-muted-foreground">
+                        {`Browse the other ${directoryCoins.length} tracked ${page.shortLabel} stablecoins by profile.`}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {directoryCoins.map((coin) => (
+                        <Link
+                          key={coin.id}
+                          href={buildStablecoinUrl(coin.id)}
+                          prefetch={false}
+                          className="pharos-focus-ring inline-flex items-center rounded-full border border-border/60 bg-background px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
+                        >
+                          {coin.name} ({coin.symbol})
+                        </Link>
+                      ))}
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{DIRECTORY_NOTE}</p>
+                  </section>
+                )}
                 <PegComparisonsSection shortLabel={page.shortLabel} pages={comparisons} />
                 {upcoming}
               </>

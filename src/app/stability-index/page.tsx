@@ -1,3 +1,7 @@
+import Link from "next/link";
+import { DIGEST_CORRECTIONS, DIGEST_ENTRIES, resolveDigestHref } from "@/lib/digest-registry";
+import { getHubSupplyPreview } from "@/lib/hub-static-snapshots";
+import { CORE_AGGREGATE_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/aggregate-registry";
 import { AlertsHeaderLink } from "@/components/alerts-header-link";
 import { ChartSkeleton } from "@/components/chart-skeleton";
 import { FaqSection } from "@/components/faq-section";
@@ -27,6 +31,36 @@ const FAQ_ITEMS = [
   },
 ] as const satisfies readonly FaqItem[];
 
+function buildIndexPreview() {
+  const digest = DIGEST_ENTRIES.find((entry) =>
+    !DIGEST_CORRECTIONS.has(entry.date) && /\bPSI\b/.test(entry.text) && entry.generatedAt * 1000 <= Date.now());
+  const core = new Set(CORE_AGGREGATE_ACTIVE_STABLECOINS.map(({ id }) => id));
+  const perimeter = getHubSupplyPreview(5, ({ id }) => core.has(id));
+  if (!digest && !perimeter) return null;
+  return (
+    <section aria-labelledby="psi-preview" className="pharos-card-shell space-y-3 p-4">
+      <h2 id="psi-preview" className="pharos-section-title">Stability Index snapshot</h2>
+      {digest && (
+        <div className="space-y-1 text-sm">
+          <Link href={resolveDigestHref(digest.date)} prefetch={false} className="pharos-prose-link">
+            {digest.digestType === "weekly" ? "Weekly" : "Daily"} digest as of <time>{digest.date.slice(0, 10)}</time>
+          </Link>
+          <p>{digest.text}</p>
+        </div>
+      )}
+      {perimeter && (
+        <p className="text-sm text-muted-foreground">
+          Top {perimeter.rows.length} of {perimeter.count} core stablecoins by observed supply as of <time>{perimeter.date}</time>
+          {perimeter.rows.map(({ coin, href }) => (
+            <Link key={coin.id} href={href} prefetch={false} className="pharos-prose-link ml-3">{coin.symbol}</Link>
+          ))}
+        </p>
+      )}
+    </section>
+  );
+}
+
+const preview = buildIndexPreview();
 const route = createClientFeaturePage({
   path: "/stability-index/",
   metadata: {
@@ -34,7 +68,8 @@ const route = createClientFeaturePage({
     description,
   },
   loadClient: () => import("./client").then((m) => ({ default: m.StabilityIndexClient })),
-  loading: (
+  clientProps: { preview },
+  loading: preview ?? (
     <div className="space-y-6">
       <PageLoadingSplitHero visualClassName="min-h-[260px]" visualVariant="area" />
       <div className="pharos-card-shell p-5 sm:p-6">

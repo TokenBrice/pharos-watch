@@ -506,6 +506,29 @@
         "worker/src/lib/stablecoin-publication-reviews.ts"
       ],
       "origin": "Production Health Pass Operator Decision Pack D3 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-12",
+      "date": "2026-12-26",
+      "domain": "seo",
+      "question": "Does the owner approve the 10 SEO and content-architecture decisions (A1 to A10) in the 2026-12-26 60-Agent Tri-Model SEO Audit & Execution Pack?",
+      "decision": "Approve all 10 decisions (A1 through A10) for consolidated PR #2 delivery and post-rollout measurement. Dated hub previews render from committed release snapshots with explicit observation and publication clocks while preserving ADR-28 unavailability rules. Index hygiene enforces a >= 3 exposed coin family indexing floor on /entities/[slug]/ with an issuer exception, sets historical methodology archive shards to noindex, follow while keeping HTTP 200 citation availability, and collapses duplicate same-episode depeg windows. E-E-A-T and brand identity clarify Pharos Watch (pharos.watch) disambiguation across /about/ and site identity surfaces. Title and H1 retargeting (A6) updates /alt-pegs/ to Non-USD Stablecoins: EUR, GBP, JPY, Gold & Regional Pegs (H1: Non-USD Stablecoins) and keeps /freezewatch/[coin]/ sharply scoped to {SYMBOL} Freeze History & Address Checker so it complements the hub's Stablecoin Freeze Tracker & Blacklist Monitor. Navigation, footer discoverability, and static /compare/ editorial and evidence-row coverage expand under #1730. Dataset distribution and live keyless badge embeds (A9) launch the indexable /datasets/ MIT public dataset hub with DataCatalog, Dataset, and BreadcrumbList JSON-LD, direct JSON/CSV/NDJSON/Sheets links, permanent dated archive URLs, URNs, and CiteThisPage; surface a top-level Embed badge trigger beside coin Safety Grades while removing unnecessary data-nosnippet from dated mobile SafetyGradeHero renders; add an interactive coin picker on /api/#badges; and surface /datasets/ plus Markdown content-negotiation guidance near the top of llms.txt.",
+      "bindsTo": [
+        "docs/about-page.md",
+        "docs/api-page.md",
+        "docs/cemetery-and-compare.md",
+        "docs/entity-registry.md",
+        "docs/frontend-runtime-and-seo.md",
+        "docs/stablecoin-detail-page.md",
+        "scripts/maintenance/generate-llms-txt.ts",
+        "src/app/alt-pegs/page.tsx",
+        "src/app/api/api-landing-sections.tsx",
+        "src/app/datasets/page.tsx",
+        "src/app/freezewatch/[coin]/page.tsx",
+        "src/components/share-button.tsx",
+        "src/components/stablecoin-detail/hero-card.tsx"
+      ],
+      "origin": "2026-12-26 60-Agent Tri-Model SEO Audit & Execution Pack (A1-A10; #2821, #1730, #2830)"
     }
   ]
 }

@@ -156,7 +156,7 @@ export function HomeAltHero({
         </h1>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <p className="text-sm text-muted-foreground">
-            Independent safety grades, peg stress, freeze risk, and liquidity across{" "}
+            Pharos Watch provides independent stablecoin analytics, safety scores, and risk ratings for{" "}
             <span className="pharos-numeric font-medium text-foreground">{HEADLINE_STABLECOIN_COUNT}</span>{" "}
             {HEADLINE_STABLECOIN_LABEL}.
           </p>

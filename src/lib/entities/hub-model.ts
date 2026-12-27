@@ -38,11 +38,9 @@ import type {
 import type { LoanCollateralSummaryRecord } from "@shared/types/loan-collateral-exposure";
 import { buildBulkheadPlanModel, type BulkheadPlanModel } from "./bulkhead-model";
 import {
-  MIN_INDEXABLE_ENTITY_ACTIVE_COINS,
   getActiveBorrowMarketCoinIdsForEntity,
   getActiveDirectCoinIdsForEntity,
   getActiveDirectCustodianCoinIdsForEntity,
-  getActiveExposedCoinIdsForEntity,
   isEntityHubIndexable,
 } from "./entity-indexing";
 import {
@@ -718,7 +716,7 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
     indirectRows,
     sharedOracleFeeds,
     borrowMarketRows,
-    indexable: getActiveExposedCoinIdsForEntity(entity.id).length >= MIN_INDEXABLE_ENTITY_ACTIVE_COINS,
+    indexable: isEntityHubIndexable(entity.id),
     reviewedAt: entity.reviewedAt,
   };
 }

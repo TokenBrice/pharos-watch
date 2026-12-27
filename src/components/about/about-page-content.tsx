@@ -437,7 +437,9 @@ export function AboutPageContent() {
       breadcrumbName="About Pharos"
       path="/about/"
       title="About Pharos"
-      leadParagraphs={["Most trackers show price. Pharos shows risk."]}
+      leadParagraphs={[
+        "Pharos Watch (pharos.watch) is an independent stablecoin analytics and risk-rating platform — it is not affiliated with Pharos Network or any blockchain token.",
+      ]}
       preface={<JsonLdScript json={safeJsonLd(ABOUT_PAGE_JSON_LD)} />}
     >
       <div className="space-y-10">
@@ -658,15 +660,9 @@ export function AboutPageContent() {
             <CardHeader className="px-5 sm:px-6" kicker="The team" heading="Who is building Pharos?" />
             <CardContent className="px-5 text-sm leading-relaxed text-muted-foreground sm:px-6">
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-                  {TEAM_MEMBERS.map((member, index) => (
-                    <figure
-                      key={member.name}
-                      className={cn(
-                        "pharos-inset flex items-center gap-3 p-3",
-                        index === 0 && "col-span-2 sm:col-span-1 lg:col-span-2",
-                      )}
-                    >
+                <div className="space-y-3">
+                  {TEAM_MEMBERS.map((member) => (
+                    <figure key={member.name} className="pharos-inset flex items-center gap-3 p-3">
                       <Image
                         src={member.imageSrc}
                         alt={member.name}
@@ -676,7 +672,7 @@ export function AboutPageContent() {
                       />
                       <figcaption className="min-w-0 space-y-0.5">
                         <p className="truncate text-sm font-semibold text-foreground">{member.name}</p>
-                        <p className="pharos-label truncate">{member.role}</p>
+                        <p className="pharos-label">{member.role}</p>
                       </figcaption>
                     </figure>
                   ))}
@@ -692,32 +688,43 @@ export function AboutPageContent() {
                       TokenBrice
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>{" "}
-                    created Pharos and leads product direction, scoring methodology, and the data pipeline. TokenBrice
-                    also works on Polaris, and Polaris-related coverage, like everything else on Pharos, remains purely
-                    data-driven. Most of the codebase is written and maintained by{" "}
-                    <a
-                      href="https://www.anthropic.com/claude-code"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={INLINE_EXTERNAL_LINK_CLASS}
-                    >
-                      Claude
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>{" "}
-                    and{" "}
-                    <a
-                      href="https://openai.com/codex/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={INLINE_EXTERNAL_LINK_CLASS}
-                    >
-                      Codex
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                    , from the worker pipeline and scoring engine to the frontend and daily digest.
+                    leads editorial decisions, scoring methodology and the data pipeline. His DeFi risk research
+                    focuses on stablecoin liquidity and how different mechanisms hold their peg. He maintains Pharos
+                    as an independent public good.
+                  </p>
+                  <p>
+                    TokenBrice also works on Polaris, and Polaris-related coverage, like everything else on Pharos,
+                    remains purely data-driven.
                   </p>
                 </div>
               </div>
+              <section className="mt-5 space-y-2 border-t border-border/60 pt-5">
+                <h3 className="font-semibold text-foreground">AI &amp; Open-Source Tooling</h3>
+                <p>
+                  <a
+                    href="https://www.anthropic.com/claude-code"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={INLINE_EXTERNAL_LINK_CLASS}
+                  >
+                    Claude
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>{" "}
+                  and{" "}
+                  <a
+                    href="https://openai.com/codex/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={INLINE_EXTERNAL_LINK_CLASS}
+                  >
+                    Codex
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>{" "}
+                  write and maintain much of the open-source code for the data pipeline, scoring engine and
+                  website. Claude also drafts the daily digest and weekly recap from Pharos data. See the{" "}
+                  <Link href="#editorial-ai-policy" className={INLINE_PROSE_LINK_CLASS}>editorial AI policy</Link>.
+                </p>
+              </section>
             </CardContent>
           </Card>
         </section>

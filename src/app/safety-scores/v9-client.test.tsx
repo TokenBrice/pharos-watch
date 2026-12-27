@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanupFrontendTest, createNextLinkMock, installMatchMediaMock, renderWithQueryClient } from "@/test-utils/frontend";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
+import { ApiFetchError, SiteSessionRequiredError } from "@/lib/api";
 import type { SafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 
 const mocks = vi.hoisted(() => ({ useReportCardsV9: vi.fn(), useStablecoins: vi.fn(), freshnessNotices: vi.fn((_props: unknown) => null) }));
@@ -395,13 +396,18 @@ describe("ReportCardsV9Client", () => {
     expect(document.activeElement).toBe(link);
   });
 
-  it("retains the preview through an initial API failure", async () => {
-    holdPreviewClock();
-    mocks.useReportCardsV9.mockReturnValue(query(undefined, { error: new Error("Ratings unavailable") }));
-    await renderPreview();
-    expectPreviewFacts();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
+  it.each([new SiteSessionRequiredError("/ratings", 401, null), new ApiFetchError("/ratings", 401, null), new Error("Ratings unavailable")])(
+    "retains the preview on %s", async (error) => {
+      mocks.freshnessNotices.mockClear();
+      holdPreviewClock();
+      mocks.useReportCardsV9.mockReturnValue(query(undefined, { error }));
+      await renderPreview();
+      expectPreviewFacts();
+      expect(screen.queryByRole("alert")).toBeNull();
+      if (error instanceof SiteSessionRequiredError) expect(mocks.freshnessNotices).not.toHaveBeenCalled();
+      else expect(mocks.freshnessNotices).toHaveBeenCalledWith(expect.objectContaining({ error, onRetry: expect.any(Function) }));
+    },
+  );
 
   it.each([
     ["empty publication", [], PREVIEW_PUBLISHED_AT_SEC, {}, true],

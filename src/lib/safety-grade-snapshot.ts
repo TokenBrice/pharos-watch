@@ -285,6 +285,7 @@ export interface SafetyScoresPreviewCompleteness {
 export interface SafetyScoresPreview {
   kind: "safety-grade-preview";
   rows: readonly SafetyScoresPreviewRow[];
+  relatedProfiles?: readonly { symbol: string; href: string; rank: number }[];
   shownCount: number;
   eligibleRatedCount: number;
   publicationCompleteness: SafetyScoresPreviewCompleteness;
@@ -327,7 +328,13 @@ const SAFETY_SCORES_PREVIEW_PROJECTION_FIELDS = {
  * instead of quietly dropping the preview.
  */
 export const SAFETY_SCORES_PREVIEW_PROJECTION_VERSIONS = [1, 2] as const;
-export const SAFETY_SCORES_PREVIEW_MAX_ROWS = 20;
+export const SAFETY_SCORES_PREVIEW_MAX_ROWS = 50;
+
+// Keep frequently compared coins discoverable without changing the ranked cohort.
+const RELATED_PROFILE_IDS = new Set([
+  "dai-makerdao", "usde-ethena", "usds-sky", "fdusd-first-digital",
+  "tusd-trueusd", "crvusd-curve", "gho-aave", "frax-frax",
+]);
 
 const SafetyScoresPreviewDisplayProjectionSchema = z.discriminatedUnion("version", [
   z
@@ -548,6 +555,8 @@ function admitSafetyScoresPreview(
     preview: {
       kind: "safety-grade-preview",
       rows,
+      relatedProfiles: eligible.slice(rows.length).flatMap(({ id, symbol, href }, index) =>
+        RELATED_PROFILE_IDS.has(id) ? [{ symbol, href, rank: rows.length + index + 1 }] : []),
       shownCount: rows.length,
       eligibleRatedCount: eligible.length,
       publicationCompleteness: {
@@ -568,7 +577,7 @@ function admitSafetyScoresPreview(
 }
 
 /**
- * Builds the bounded dated top-20 Safety preview from the exported
+ * Builds the bounded dated top-50 Safety preview from the exported
  * scores-latest dataset. Returns null when the global contract fails, the
  * dataset predates the display projection, or no rated active asset survives.
  */

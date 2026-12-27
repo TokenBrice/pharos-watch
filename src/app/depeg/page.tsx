@@ -1,3 +1,8 @@
+import Link from "next/link";
+import { getPegHealthPreview } from "@/lib/hub-static-snapshots";
+import { depegDirectionLabel } from "@/lib/depeg-event-display";
+import { hasUnverifiedDepegPeak } from "@/lib/depeg-event-config";
+import { formatDeviationBps, formatIsoDate } from "@shared/lib/format";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { API_ORIGIN } from "@shared/lib/runtime-origins";
 import { AlertsHeaderLink } from "@/components/alerts-header-link";
@@ -51,14 +56,64 @@ const FAQ_ITEMS = [
   },
 ] as const satisfies readonly FaqItem[];
 
+function buildPegHealthPreview() {
+  const monitored = getPegHealthPreview();
+  const events = DEPEG_EVENT_ENTRIES.filter((event) =>
+    !isDisputedAuditVerdict(event.provenance?.auditVerdict) && !hasUnverifiedDepegPeak(event)
+    && (event.confirmationSources || event.provenance?.auditVerdict === "confirmed")
+    && Number.isFinite(event.startedAt) && Number.isFinite(event.peakDeviationBps));
+  const recent = events.slice(0, 3);
+  if (!monitored && !recent.length) return null;
+  return (
+    <section aria-labelledby="peg-preview" className="pharos-card-shell space-y-3 p-4 text-sm">
+      <h2 id="peg-preview" className="pharos-section-title">Peg monitoring and confirmed depegs</h2>
+      {monitored && (
+        <>
+          <p className="pharos-meta">
+            Top {monitored.rows.length} of {monitored.count} tracked pegged coins by observed supply as of{" "}
+            <time>{monitored.date}</time>. DEWS bands measure stress and can change before a price breaks its peg.
+          </p>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {monitored.rows.map(({ coin, href, dews }) => (
+              <li key={coin.id}>
+                <Link href={href} prefetch={false} className="pharos-prose-link">{coin.symbol}</Link>{" "}
+                {dews ? <>{dews.label}<time className="pharos-meta block">{dews.date}</time></> : "DEWS unavailable"}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {events.length > 0 && (
+        <>
+          <p className="pharos-meta">Showing the latest {recent.length} of {events.length} confirmed archive events with recorded peak deviations, by start date</p>
+          <ul className="grid gap-2 sm:grid-cols-3">
+            {recent.map((event) => (
+              <li key={event.slug}>
+                <time className="pharos-meta block">{formatIsoDate(event.startedAt)}</time>
+                <Link href={`/depeg/${event.slug}/`} prefetch={false} className="pharos-prose-link">
+                  {event.symbol} · {formatDeviationBps(event.peakDeviationBps)} {depegDirectionLabel(event.direction, event.peakBasis)}
+                  {event.peakBasis === "peer-relative" && " (lower confidence)"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+const DEPEG_STAGE_CLASS = "min-h-[68rem] space-y-6";
+const preview = buildPegHealthPreview();
 const route = createClientFeaturePage({
   path: "/depeg/",
   metadata: {
-    title: "Stablecoin Depeg Tracker: Live Alerts & History",
+    title: "Live Stablecoin Depeg Tracker & Alerts",
     description: depegDescription,
   },
   loadClient: () => import("./client").then((m) => ({ default: m.DepegClient })),
-  loading: <DepegContentLoadingState />,
+  clientProps: { preview, stageClassName: DEPEG_STAGE_CLASS },
+  loading: <div className={DEPEG_STAGE_CLASS}>{preview ?? <DepegContentLoadingState />}</div>,
   shell: {
     breadcrumbName: "Depeg Tracker",
     title: "Depeg Tracker",
