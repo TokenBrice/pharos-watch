@@ -2,10 +2,8 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import { decodeAbiParameters, encodeAbiParameters, parseAbiParameters, toFunctionSelector } from "viem/utils";
 import { CIRCUIT_SOURCE } from "../constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../dex-cron-constants";
-import { fetchEvmBlockHeader, fetchEvmRpcBatch } from "../evm-rpc";
-import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import { fetchPinnedEthereumRuntime } from "./pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
 import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 
 const USDU = "0xe4ca6596d2c28014c6f89964f57838e0be9f369b";
@@ -45,33 +43,30 @@ export async function fetchUsduUniswapV3Price(context: LivePriceContext, signal?
   const age = Math.floor(Date.now() / 1000) - parent.trustedParent.observedAt;
   const maxAgeSec = getPricingSourceRegistryEntry("uniswap-v3-exact")?.maxTrustedAgeSec;
   if (maxAgeSec == null || age < 0 || age >= maxAgeSec) return reject("parent-age");
-  const pinned = await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject, signal);
-  if (!pinned) return null;
-  const { options, block, head, tag } = pinned;
   // Direct eth_call preserves QuoterV2 callback/sender semantics. V3 pool balances
   // are real token inventory (including fees), never virtual sqrtPrice/L reserves.
-  const calls = [
-    [POOL, toFunctionSelector("token0()")], [POOL, toFunctionSelector("token1()")],
-    [POOL, toFunctionSelector("factory()")], [POOL, toFunctionSelector("fee()")],
-    [FACTORY, toFunctionSelector("getPool(address,address,uint24)") + encodeAbiParameters(parseAbiParameters("address,address,uint24"), [USDU, USDT, 100]).slice(2)],
-    [QUOTER, toFunctionSelector("factory()")], [POOL, toFunctionSelector("slot0()")], [POOL, toFunctionSelector("liquidity()")],
-    [USDU, toFunctionSelector("decimals()")], [USDT, toFunctionSelector("decimals()")],
-    [USDU, toFunctionSelector("paused()")], [USDT, toFunctionSelector("paused()")],
-    [USDU, addressCalldata("isBlacklisted(address)", POOL)], [USDT, addressCalldata("isBlackListed(address)", POOL)],
-    [USDT, addressCalldata("isBlackListed(address)", QUOTER)], [USDU, toFunctionSelector("getBlacklister()")],
-    [USDU, addressCalldata("balanceOf(address)", POOL)], [USDT, addressCalldata("balanceOf(address)", POOL)],
-    [QUOTER, quoteCalldata(SAMPLE_UNITS * UNIT)], [QUOTER, quoteCalldata(SAMPLE_UNITS * DEPTH_MULTIPLE * UNIT)],
-  ].map(([to, data]) => ({ method: "eth_call", params: [{ to, data }, tag] }));
-  calls.push({ method: "eth_getStorageAt", params: [USDU, IMPLEMENTATION_SLOT, tag] });
-  const rows = await fetchEvmRpcBatch("ethereum", calls, options);
-  throwIfAborted(signal);
-  if (!rows || rows.length !== calls.length || rows.some((r) => typeof r !== "string" ||
-    !/^0x[0-9a-fA-F]+$/.test(r) || (r.length - 2) % 64 !== 0 || r.length === 2)) return reject("state-unavailable");
-  const closing = await fetchEvmBlockHeader("ethereum", block, options);
-  throwIfAborted(signal);
-  if (closing?.hash !== head.hash) return reject("canonical-check");
+  const pinned = await fetchCanonicalPinnedEthereumState({
+    mode: "number",
+    context, signal, reject,
+    maxBlockAgeSec: maxAgeSec,
+    reviewedCodeHashes: REVIEWED_RUNTIME,
+    buildCalls: (tag, call) => [
+      call(POOL, toFunctionSelector("token0()")), call(POOL, toFunctionSelector("token1()")),
+      call(POOL, toFunctionSelector("factory()")), call(POOL, toFunctionSelector("fee()")),
+      call(FACTORY, toFunctionSelector("getPool(address,address,uint24)") + encodeAbiParameters(parseAbiParameters("address,address,uint24"), [USDU, USDT, 100]).slice(2)),
+      call(QUOTER, toFunctionSelector("factory()")), call(POOL, toFunctionSelector("slot0()")), call(POOL, toFunctionSelector("liquidity()")),
+      call(USDU, toFunctionSelector("decimals()")), call(USDT, toFunctionSelector("decimals()")),
+      call(USDU, toFunctionSelector("paused()")), call(USDT, toFunctionSelector("paused()")),
+      call(USDU, addressCalldata("isBlacklisted(address)", POOL)), call(USDT, addressCalldata("isBlackListed(address)", POOL)),
+      call(USDT, addressCalldata("isBlackListed(address)", QUOTER)), call(USDU, toFunctionSelector("getBlacklister()")),
+      call(USDU, addressCalldata("balanceOf(address)", POOL)), call(USDT, addressCalldata("balanceOf(address)", POOL)),
+      call(QUOTER, quoteCalldata(SAMPLE_UNITS * UNIT)), call(QUOTER, quoteCalldata(SAMPLE_UNITS * DEPTH_MULTIPLE * UNIT)),
+      { method: "eth_getStorageAt", params: [USDU, IMPLEMENTATION_SLOT, tag] },
+    ],
+  });
+  if (!pinned) return null;
+  const { blockTs, callResults: data } = pinned;
   try {
-    const data = rows as `0x${string}`[];
     const uint = (i: number) => decodeAbiParameters(UINT_TYPES, data[i])[0];
     const address = (i: number) => decodeAbiParameters(ADDRESS_TYPES, data[i])[0].toLowerCase();
     const bool = (i: number) => decodeAbiParameters(BOOL_TYPES, data[i])[0];
@@ -96,7 +91,7 @@ export async function fetchUsduUniswapV3Price(context: LivePriceContext, signal?
     const tvlUsd = Number(inputBalance) / 1e6 * price + Number(outputBalance) / 1e6 * parent.trustedParent.price;
     if (!Number.isFinite(tvlUsd) || tvlUsd < DEX_PRICE_OBSERVATION_MIN_TVL_USD) return reject("tvl-floor");
     const { observedAt, observedAtMode } = selectOldestObservedClock([
-      { observedAt: head.timestamp, observedAtMode: "upstream" },
+      { observedAt: blockTs, observedAtMode: "upstream" },
       parent.trustedParent,
     ]);
     if (Math.floor(Date.now() / 1000) - observedAt >= maxAgeSec) return reject("dependency-age");
