@@ -4,7 +4,6 @@ import { safetyScorePublicationIdentitiesMatch } from "@shared/lib/safety-score-
 import type {
   V9PublicationHoldReason,
 } from "@shared/types/report-cards-v9";
-import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
 import type { SafetyScoreV9PublicationIdentity } from "@shared/types/safety-score-publication";
 import { z } from "zod";
 import {
@@ -19,7 +18,6 @@ import {
 import {
   expiredMeasuredExitAssetIdsFromRoutes,
   projectExpiredMeasuredExitRoutes,
-  type SafetyScoreV9AcceptedPublicationBaseline,
   type V9PublicationCoverageFloor,
 } from "./publication-assessment";
 import {
@@ -48,6 +46,7 @@ import {
   extractReplayCaptureInput,
   heldPublicationHealth,
   loadReviewedLaneCertificatesForClock,
+  logPublicationGenerationDeltas,
   observationCoverageFloors,
   persistAlertEnvelopeBestEffort,
   persistFailedPublicationAttemptBestEffort,
@@ -285,104 +284,6 @@ export function getSafetyScoreV9PublicationBudgetMs(
   // Refuse late admission instead of extending a caller's absolute deadline.
   return availableMs >= SAFETY_SCORE_V9_PUBLICATION_MINIMUM_BUDGET_MS
     ? Math.floor(availableMs) : 0;
-}
-
-function logPublicationGenerationDeltas(
-  candidate: SafetyScoreV9CurrentResponse,
-  accepted: SafetyScoreV9AcceptedPublicationBaseline | null,
-): void {
-  if (accepted === null) return;
-  const acceptedById = new Map(accepted.cards.map((card) => [card.id, card]));
-  const primaryRouteChurn: Array<Record<string, unknown>> = [];
-  const capacityChanges: Array<Record<string, unknown>> = [];
-  const pillarChanges: Array<Record<string, unknown>> = [];
-  for (const card of candidate.cards) {
-    const prior = acceptedById.get(card.id);
-    if (
-      prior === undefined ||
-      !("breakdowns" in card) ||
-      card.breakdowns === null ||
-      prior.pillarScores === null
-    ) {
-      continue;
-    }
-    const candidatePrimary = card.breakdowns.exit.primaryRoute?.key ?? null;
-    const acceptedPrimary = prior.primaryRouteKey;
-    const candidateCapacity =
-      card.breakdowns.exit.primaryRoute?.capacity?.executableUsd ?? null;
-    const acceptedCapacity = prior.primaryRouteCapacityUsd;
-    if (
-      candidatePrimary !== acceptedPrimary &&
-      primaryRouteChurn.length < 20
-    ) {
-      primaryRouteChurn.push({
-        assetId: card.id,
-        acceptedPrimary,
-        candidatePrimary,
-        exitScoreDelta:
-          card.breakdowns.exit.publishedScore === null || prior.pillarScores.exit === null
-            ? null : card.breakdowns.exit.publishedScore - prior.pillarScores.exit,
-      });
-    }
-    if (
-      candidateCapacity !== acceptedCapacity &&
-      capacityChanges.length < 20
-    ) {
-      capacityChanges.push({
-        assetId: card.id,
-        acceptedCapacityUsd: acceptedCapacity,
-        candidateCapacityUsd: candidateCapacity,
-        deltaUsd:
-          candidateCapacity === null || acceptedCapacity === null
-            ? null
-            : candidateCapacity - acceptedCapacity,
-      });
-    }
-    for (const pillar of ["backing", "exit", "control"] as const) {
-      const currentScore = card.breakdowns[pillar].publishedScore;
-      const priorScore = prior.pillarScores[pillar];
-      const delta = currentScore === null || priorScore === null ? null : currentScore - priorScore;
-      if (delta !== null && Math.abs(delta) >= 1 && pillarChanges.length < 20) {
-        pillarChanges.push({ assetId: card.id, pillar, delta });
-      }
-    }
-  }
-  if (
-    primaryRouteChurn.length === 0 &&
-    capacityChanges.length === 0 &&
-    pillarChanges.length === 0
-  ) return;
-  logWorkerEvent({
-    scope: "lib",
-    level:
-      primaryRouteChurn.some(
-        (item) =>
-          typeof item.exitScoreDelta === "number" &&
-          Math.abs(item.exitScoreDelta) >= 10,
-      ) ||
-      capacityChanges.some((item) => {
-        const acceptedCapacity = item.acceptedCapacityUsd;
-        const candidateCapacity = item.candidateCapacityUsd;
-        return (
-          typeof acceptedCapacity === "number" &&
-          acceptedCapacity >= 100_000 &&
-          typeof candidateCapacity === "number" &&
-          candidateCapacity <= acceptedCapacity * 0.5
-        );
-      })
-        ? "warn"
-        : "info",
-    event: "safety_score_v9_generation_delta",
-    job: "compute-safety-score-v9",
-    message: "Safety Score V9 route or pillar state changed between accepted generations",
-    metadata: {
-      acceptedPublicationGenerationId: accepted.publicationGenerationId,
-      candidatePublicationGenerationId: candidate.publicationGenerationId,
-      primaryRouteChurn,
-      capacityChanges,
-      pillarChanges,
-    },
-  });
 }
 
 export async function runSafetyScoreV9Publication(

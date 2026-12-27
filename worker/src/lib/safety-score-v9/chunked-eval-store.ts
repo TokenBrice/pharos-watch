@@ -1,4 +1,5 @@
-import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
+import { inflateRawSync } from "node:zlib";
+import { deflateSync, strToU8 } from "fflate";
 import { base64ToBytes, bytesToBase64 } from "@shared/lib/base64";
 import { sha256Hex } from "@shared/lib/sha256";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
@@ -348,9 +349,13 @@ export async function readV9EvalChunk<T>(
   }
   let raw: unknown;
   if (encoding === "json") {
+    if (new TextEncoder().encode(combined).byteLength > V9_EVAL_CHUNK_MAX_JSON_BYTES) {
+      throw new Error("V9 eval chunk exceeds JSON byte ceiling");
+    }
     raw = JSON.parse(combined);
   } else if (encoding === "deflate-base64") {
-    raw = JSON.parse(strFromU8(inflateSync(base64ToBytes(combined))));
+    const bytes = inflateRawSync(base64ToBytes(combined), { maxOutputLength: V9_EVAL_CHUNK_MAX_JSON_BYTES });
+    raw = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes));
   } else {
     throw new Error(`Unsupported V9 eval chunk encoding: ${encoding}`);
   }

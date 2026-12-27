@@ -27,7 +27,7 @@ import {
 import { runSafetyScoreV9Publication } from "../lib/safety-score-v9/publication-runner";
 import type { V9PublicationAbortCause } from "../lib/safety-score-v9/publication-attempts";
 import { safeFailure } from "../lib/safety-score-v9/publication-failure";
-import { persistFailedPublicationAttemptBestEffort } from "../lib/safety-score-v9/publication-lifecycle-helpers";
+import { persistFailedPublicationAttemptBestEffort, summarizeBridgeJoinDiagnostics, summarizeCoverageFloors, summarizeHoldReasons } from "../lib/safety-score-v9/publication-lifecycle-helpers";
 import { loadSafetyScoreV9PublicationHealth, SAFETY_SCORE_V9_CACHE_KEYS } from "../lib/safety-score-v9/publication-health";
 import {
   SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS,
@@ -43,15 +43,12 @@ import {
 } from "../lib/safety-score-v9/supply-attribution-generation";
 import { loadSupplyAttributionJournalByIdV1 } from "../lib/safety-score-v9/supply-attribution-journal-store";
 import { loadExactDexPublicationGeneration } from "../lib/report-cards-snapshot";
-import type { SafetyScoreV9BridgeJoinDiagnostic } from "../lib/safety-score-v9/candidate";
 import {
   parseSafetyScoreV9TransferMaterialityGeneration,
   SAFETY_SCORE_V9_TRANSFER_MATERIALITY_CACHE_KEY,
   type SafetyScoreV9TransferMaterialityGeneration,
 } from "../lib/safety-score-v9/transfer-materiality";
-import type { V9PublicationHoldReason } from "@shared/types/report-cards-v9";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
-import type { V9PublicationCoverageFloor } from "../lib/safety-score-v9/publication-assessment";
 import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import {
@@ -63,80 +60,6 @@ import { waitForInFlightV9InputCapture, type V9ExecutionWindow } from "../lib/v9
 import { TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import { assessSafetyScoreV9ResourceBudget } from "../lib/safety-score-v9/resource-budget";
 import { admitV9Capture, assessCapturedDexGeneration } from "../lib/safety-score-v9/input-admission";
-
-/**
- * A held attempt is only attributable if the numbers it was decided on reach
- * `cron_runs.metadata`. The metadata compactor reduces every array diagnostic to
- * a `<key>Count` scalar once the payload crosses the 64 KiB cap — which this
- * producer always does — so `coverageFloors` and `reasons` arrive as bare counts
- * and a `coverage-floor-failed` hold shows no observed-vs-required value at all.
- * These two formatters mirror the same verdicts as bounded scalars that survive
- * compaction.
- */
-function summarizeCoverageFloors(
-  floors: readonly V9PublicationCoverageFloor[],
-): string {
-  return floors
-    .map(
-      (floor) =>
-        `${floor.id}:${floor.status}:observed=${floor.observed ?? "null"},required=${floor.required}`,
-    )
-    .join(";");
-}
-
-function summarizeHoldReasons(
-  reasons: readonly V9PublicationHoldReason[],
-): string {
-  return reasons
-    .map((reason) => {
-      if (reason.code === "coverage-floor-failed") {
-        return `${reason.code}:${reason.floorIds.join("|")}`;
-      }
-      if (reason.code === "producer-failed-pipeline-gap") {
-        return `${reason.code}:${reason.assetId}:${reason.reasonCode}:${reason.effect}`;
-      }
-      if (reason.code === "assessment-failed") {
-        return `${reason.code}:${reason.detail}`;
-      }
-      return reason.code;
-    })
-    .join(",");
-}
-
-/**
- * Per-asset bridge-join diagnostics are the largest field this producer emits
- * (~240 assets carrying nested join arrays) and alone hold the row past the
- * 64 KiB persistence cap — where the compactor rewrote the whole array as a
- * single count anyway and stamped the run `cron-metadata-over-64-kib`,
- * masking its real degradation reason. Emit the bounded aggregate eagerly so
- * the counts survive under the cap; per-asset detail stays replayable from the
- * publication candidate.
- */
-function summarizeBridgeJoinDiagnostics(
-  diagnostics: readonly SafetyScoreV9BridgeJoinDiagnostic[],
-): {
-  assetCount: number;
-  applicableAssetCount: number;
-  unmatchedRowIdentityCount: number;
-  unprovenRouteJoinCount: number;
-} {
-  let applicableAssetCount = 0;
-  let unmatchedRowIdentityCount = 0;
-  let unprovenRouteJoinCount = 0;
-  for (const diagnostic of diagnostics) {
-    if (diagnostic.applicabilityBranch === "applicable") {
-      applicableAssetCount += 1;
-    }
-    unmatchedRowIdentityCount += diagnostic.unmatchedRowIdentities.length;
-    unprovenRouteJoinCount += diagnostic.unprovenRouteJoins.length;
-  }
-  return {
-    assetCount: diagnostics.length,
-    applicableAssetCount,
-    unmatchedRowIdentityCount,
-    unprovenRouteJoinCount,
-  };
-}
 
 function unavailable(
   reason: string,
@@ -208,6 +131,7 @@ export async function computeSafetyScoreV9(
           runId: resumed.runId,
           stage: res.stage,
           outcome: res.status,
+          ...("diagnostics" in res ? res.diagnostics : {}),
           ...(isHeld ? { reason: "v9-publication-held" } : {}),
           ...(isAborted ? { reason: res.reason } : {}),
           ...(res.nextMessage ? { nextStage: res.nextMessage.stage, nextChunkIndex: res.nextMessage.chunkIndex } : {}),
