@@ -16,6 +16,7 @@ import {
   SHARED_SCHEDULED_JOB_IDENTITIES,
   SCHEDULED_SLOT_PLANS,
 } from "@shared/lib/scheduled-runner-registry";
+import { CRON_LEASE_TTL_ALLOWANCE_SEC, defaultLeaseHeartbeatSec, leaseOwnershipBoundaryMs } from "../../../lib/cron-lease-primitives";
 import { CRON_TIMEOUT_MS } from "../../../lib/cron-timeouts";
 import {
   PUBLIC_DATASET_CRON_TIMEOUT_MS,
@@ -50,6 +51,7 @@ describe("scheduled runner contract", () => {
 
   it("projects lease policies from every executable descriptor without changing job caps", () => {
     const longRunningJobs = [
+      "cron-sentinel",
       "sync-stablecoins",
       "reserve-recovery",
       "sync-live-reserves",
@@ -72,6 +74,9 @@ describe("scheduled runner contract", () => {
       expect(getScheduledTaskDescriptor(descriptor.scheduleKey, descriptor.job)).toBe(descriptor);
       expect(descriptor.leaseOptions).toEqual(longRunningJobs.includes(descriptor.job)
         ? { heartbeatSec: 30, maxRenewFailures: 3 } : {});
+      const ttl = Math.ceil(descriptor.timeoutMs / 1000) + CRON_LEASE_TTL_ALLOWANCE_SEC;
+      const heartbeat = descriptor.leaseOptions.heartbeatSec ?? defaultLeaseHeartbeatSec(ttl);
+      expect(3 * heartbeat * 1000, descriptor.job).toBeLessThan(leaseOwnershipBoundaryMs({ heartbeatAt: 0, leaseUntil: ttl }));
       if (descriptor.statusTracked) expect(CRON_TIMEOUT_MS[descriptor.job]).toBe(descriptor.timeoutMs);
     }
   });

@@ -27,26 +27,16 @@ describe("createEdgeCacheContext", () => {
     expect(Array.from(context.cacheKey.headers.keys())).toEqual([]);
   });
 
-  it("canonicalizes OG image cache keys by stripping arbitrary query strings", () => {
-    const request = new Request("https://api.pharos.watch/api/og/chain/ethereum?bust=random");
-    const context = createEdgeCacheContext(request, new URL(request.url));
-
-    expect(context.skipCache).toBe(false);
-    expect(context.cacheKey.url).toBe("https://api.pharos.watch/api/og/chain/ethereum");
-  });
-
   it.each([
+    "/api/og/chain/ethereum", "/api/stablecoin/usdt-tether", "/api/stablecoin-live-summary/usdt-tether",
     "/api/stablecoins", "/api/homepage-snapshot", "/api/homepage-history",
     "/api/stablecoin-summary/usdt-tether", "/api/stablecoin-reserves/iusd-infinifi",
     "/api/snapshots/2026-05-16.json", "/api/snapshot/2026-05-16/stablecoin/usdt-tether",
   ])("coalesces tracking-query variants for query-free %s", (path) => {
-    const bareRequest = new Request(`https://api.pharos.watch${path}`);
-    const trackedRequest = new Request(`${bareRequest.url}?utm_source=campaign`);
-
-    const bare = createEdgeCacheContext(bareRequest, new URL(bareRequest.url));
-    const tracked = createEdgeCacheContext(trackedRequest, new URL(trackedRequest.url));
-
-    expect(tracked.cacheKey.url).toBe(bare.cacheKey.url);
+    const url = new URL(path, "https://api.pharos.watch");
+    const tracked = new URL("?utm_source=campaign", url);
+    const context = createEdgeCacheContext(new Request(tracked), tracked);
+    expect([context.cacheKey.url, context.skipCache]).toEqual([url.href, false]);
   });
 
   it.each([
@@ -57,8 +47,6 @@ describe("createEdgeCacheContext", () => {
     ["/api/depeg-events?stablecoin=usdc-circle", "/api/depeg-events?stablecoin=usdc-circle"],
     ["/api/chains?chain=tron&x=1", "/api/chains?chain=tron"],
     ["/api/badge/usdc-circle.svg?theme=dark&style=flat&utm=foo", "/api/badge/usdc-circle.svg?style=flat&theme=dark"],
-    ["/api/stablecoin/usdt-tether?cb=random", "/api/stablecoin/usdt-tether"],
-    ["/api/stablecoin-live-summary/usdt-tether?cb=random", "/api/stablecoin-live-summary/usdt-tether"],
     // Repeatable /api/events filters keep every value in order.
     ["/api/events?coin=a&type=x&coin=b&q=1&q=2&utm=z", "/api/events?coin=a&coin=b&q=1&type=x"],
     ["/api/events?coin=b&coin=a", "/api/events?coin=b&coin=a"],
@@ -160,7 +148,14 @@ describe("writeEdgeCache", () => {
   });
 
   it.each([206, 304])("rejects unexpected Cache API status %s before reuse", async (status) => {
-    match.mockResolvedValue(new Response(status === 304 ? null : "partial", { status }));
+    const cancel = vi.fn();
+    match.mockResolvedValue(new Response(status === 304 ? null : new ReadableStream({ cancel }), { status }));
+    await expect(readEdgeCache(makeContext())).resolves.toBeNull();
+    expect(cancel).toHaveBeenCalledTimes(status === 304 ? 0 : 1);
+  });
+
+  it("treats cache failures as misses", async () => {
+    match.mockRejectedValueOnce(new Error("cache unavailable"));
     await expect(readEdgeCache(makeContext())).resolves.toBeNull();
   });
 

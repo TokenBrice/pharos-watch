@@ -2,6 +2,7 @@ import { decodeFunctionResult, encodeFunctionData, formatUnits, keccak256, parse
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext } from "./context";
 import {
+  ERC1967_SLOTS,
   compareEvidence,
   isExecutionRevert as isStandardExecutionRevert,
   memoizeRead,
@@ -20,8 +21,6 @@ import {
 // ZeppelinOS AdminUpgradeabilityProxy slots (keccak256("org.zeppelinos.proxy.admin" / ".implementation")).
 const zosAdminSlot: Hex = "0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b";
 const zosImplementationSlot: Hex = "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3";
-// SupplyControl is a UUPS ERC-1967 proxy.
-const erc1967ImplementationSlot: Hex = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 
 const defaultAdminRole: Hex = "0x0000000000000000000000000000000000000000000000000000000000000000";
 const managerRole = keccak256(toHex("SUPPLY_CONTROLLER_MANAGER_ROLE"));
@@ -137,7 +136,7 @@ function controlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
       defaultAdminTl,
     ] = await Promise.all([
       readScenarioCodeHash(context, 1, implementation, blockNumber, keccak256),
-      readScenarioStoredAddress(context, 1, supplyControl, erc1967ImplementationSlot, blockNumber),
+      readScenarioStoredAddress(context, 1, supplyControl, ERC1967_SLOTS.implementation, blockNumber),
       client.readContract({ address: supplyControl, abi, functionName: "defaultAdmin", blockNumber }),
       client.readContract({ address: token, abi, functionName: "hasRole", args: [pauseRole, controlAddress], blockNumber }),
       client.readContract({ address: token, abi, functionName: "hasRole", args: [assetProtectionRole, controlAddress], blockNumber }),

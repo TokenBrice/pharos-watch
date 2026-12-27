@@ -6,10 +6,8 @@ export function normalizeComputeOptions(
   input: D1Database | ComputeDepegResolverV2Options,
   signal?: AbortSignal,
 ): NormalizedComputeDepegResolverOptions {
-  const hasDb = typeof input === "object" && input != null && "db" in input;
-  const nowSec = Math.floor(Date.now() / 1000);
-  const options = hasDb ? input as ComputeDepegResolverV2Options : { db: input, signal };
-  const runAt = options.runAt ?? nowSec;
+  const options: ComputeDepegResolverV2Options = "db" in input ? input : { db: input };
+  const runAt = options.runAt ?? Math.floor(Date.now() / 1000);
   const slot = options.slot ?? "quarter-hour";
   return {
     db: options.db,

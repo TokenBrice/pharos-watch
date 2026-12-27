@@ -302,7 +302,7 @@ describe("mint-burn shared pipeline modules", () => {
       tx_hash: tx, block_number: blockNumber, amount_raw: String(index === feeIndex ? feeRaw : ordinaryRaw),
       ...(replay ? { amount_usd: index === feeIndex ? 7_000 : 200_000 } : {}),
       direction: "mint", counterparty: trustee }));
-    const cache = new Map([[`${tx}:unverified`, { to: vault, inputSelector: "0x", logTopics: [], logAddresses: [], receiptLogs,
+    const cache = new Map([[`${tx}:unverified`, { to: vault, receiptLogs,
       supplyProofContext: { from: trustee, input: "0x", blockNumber, blockHash: tx, success: true } }]]);
     await classifyBridgeBurnRows(rows, config, rpc, { count: 0, limit: 10 }, cache);
     expect(rows[0]).toMatchObject(variant === "missing-checkpoint"

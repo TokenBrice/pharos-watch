@@ -22,7 +22,7 @@ import { mockFetch } from "@shared/test-utils/mock-fetch";
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const action = (ov: Partial<StatusPageAction> = {}): StatusPageAction => ({
   label: "Backfill Supply", path: "/api/remediate-blacklist-amount-gaps", confirm: "Run it?", destructive: false, method: "POST",
-  acceptsStablecoinFilter: true, group: "recovery", kind: "backfill", risk: "moderate",
+  group: "recovery", kind: "backfill", risk: "moderate",
   scope: { type: "asset-or-batch", assetIdentifier: "stablecoin-id", assetLabel: "Stablecoin ID", assetPlaceholder: "e.g. usdc-circle", batchLabel: "Bounded registry batch", queryParam: "stablecoin" },
   dryRun: { supported: false, default: false, liveSupported: true }, expectedDuration: "Several minutes",
   preconditions: ["Inspect the missing range."], blockedBy: ["D1 is unavailable."], resultMode: "continuation", ...ov,

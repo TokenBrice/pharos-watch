@@ -245,7 +245,14 @@ function stopBeforeNextRead(runBudget: BlacklistRunBudget): BlacklistBudgetStop 
   return blacklistShouldStopBeforeNextConfig(runBudget) ? "runtime-budget" : blacklistBudgetStop(runBudget);
 }
 
+interface EvmScanProviders {
+  explorerAllowed: boolean;
+  rpcHeads: Map<string, number>;
+}
+
 export interface FetchEvmEventsIncrementalResult {
+  /** Only observed explorer reads count. A failure survives RPC rescue and later windows. */
+  explorerOutcome?: boolean;
   rows: BlacklistRow[];
   maxBlock: number;
   apiError: boolean;
@@ -434,6 +441,7 @@ async function resolveRpcLogTarget(
   signal: AbortSignal | undefined,
   chainRpcs: Map<string, ChainRpcConfig> | undefined,
   onboarding: boolean,
+  rpcHeads: Map<string, number>,
   excludedUrls: ReadonlySet<string> = new Set(),
 ): Promise<RpcLogTarget | BlacklistBudgetStop | null> {
   for (const target of getRpcLogCandidates(chainId, chainRpcs, onboarding)) {
@@ -441,8 +449,11 @@ async function resolveRpcLogTarget(
     if (excludedUrls.has(target.url)) continue;
     const stop = blacklistBudgetStop(runBudget);
     if (stop) return stop;
-    const chainHead = await getAlchemyBlockNumber(target.url, runBudget.subrequestBudget, signal, runBudget.deadlineMs);
+    const key = `${chainId}:${target.url}`;
+    const chainHead = rpcHeads.get(key)
+      ?? await getAlchemyBlockNumber(target.url, runBudget.subrequestBudget, signal, runBudget.deadlineMs);
     if (chainHead != null) {
+      rpcHeads.set(key, chainHead);
       return {
         rpcUrl: target.url,
         endpoint: target.endpoint,
@@ -463,6 +474,7 @@ function mergeBootstrapWindow(
   const samples = [...prev.failureSamples, ...next.failureSamples];
   const merged: FetchEvmEventsIncrementalResult = {
     ...next,
+    explorerOutcome: prev.explorerOutcome === false ? false : next.explorerOutcome ?? prev.explorerOutcome,
     rows: [...prev.rows, ...next.rows],
     maxBlock: Math.max(prev.maxBlock, next.maxBlock),
     usedRpcLogs: prev.usedRpcLogs || next.usedRpcLogs,
@@ -502,6 +514,7 @@ export async function fetchEvmEventsIncremental(
   chainRpcs?: Map<string, ChainRpcConfig>,
   knownChainHead?: number | null,
   onboarding = false,
+  providers: EvmScanProviders = { explorerAllowed: true, rpcHeads: new Map() },
 ): Promise<FetchEvmEventsIncrementalResult> {
   const bootstrapCeilings = (config.bootstrapWindows ?? []).map(([, to]) => to);
   const explorerWindow = EXPLORER_LOG_SCAN_WINDOWS[config.chain.chainId];
@@ -531,11 +544,12 @@ export async function fetchEvmEventsIncremental(
       }
     }
     const result = await scanEvmEventRange(db, config, apiKey, cursor, timestampCache, runBudget, rateLimit,
-      signal, chainRpcs, chainHead, ceiling, admission, merged == null, onboarding, catchUpSpend);
+      signal, chainRpcs, chainHead, ceiling, admission, merged == null, onboarding, catchUpSpend, providers);
     // Fail closed over the whole range, even when only a later window's logs disagree: one admission binds every
     // window's identities, so a conflict cannot clear the earlier windows. The next run rereads them all.
     if (result.coverageOutcome === "incomplete" && result.scannedToBlock == null) {
       return { ...result, maxBlock: fromBlock - 1, scannedToBlock: fromBlock - 1,
+        explorerOutcome: merged?.explorerOutcome === false ? false : result.explorerOutcome ?? merged?.explorerOutcome,
         maxSplitDepth: Math.max(merged?.maxSplitDepth ?? 0, result.maxSplitDepth),
         providerCalls: (merged?.providerCalls ?? 0) + result.providerCalls };
     }
@@ -563,6 +577,7 @@ async function scanEvmEventRange(
   rereadIndex: boolean,
   onboarding: boolean,
   catchUpSpend: { calls: number; capped: boolean },
+  providers: EvmScanProviders,
 ): Promise<FetchEvmEventsIncrementalResult> {
   const evmChainId = config.chain.evmChainId;
   if (evmChainId == null) {
@@ -600,10 +615,11 @@ async function scanEvmEventRange(
   let maxSplitDepth = 0;
   const failureSamples: string[] = [];
   let budgetStop: BlacklistBudgetStop | null = null;
-  let explorerUnavailable = false;
+  let explorerUnavailable = !providers.explorerAllowed;
+  let explorerOutcome: boolean | undefined;
   let rpcTargetPromise: ReturnType<typeof resolveRpcLogTarget> | null = null;
   const getRpcTarget = (): ReturnType<typeof resolveRpcLogTarget> => {
-    rpcTargetPromise ??= resolveRpcLogTarget(config.chain.chainId, runBudget, signal, chainRpcs, onboarding);
+    rpcTargetPromise ??= resolveRpcLogTarget(config.chain.chainId, runBudget, signal, chainRpcs, onboarding, providers.rpcHeads);
     return rpcTargetPromise;
   };
   const topicQueries = getBlacklistTopicQueries(config);
@@ -736,7 +752,7 @@ async function scanEvmEventRange(
 
   throwIfAborted(signal);
   const failedRange = (reason: "cursor_ahead" | "invalid-log-identity"): FetchEvmEventsIncrementalResult => ({
-    rows: [], maxBlock: fromBlock - 1, apiError: true, chainHead, usedRpcLogs, scannedToBlock: null,
+    rows: [], maxBlock: fromBlock - 1, apiError: true, chainHead, usedRpcLogs, explorerOutcome, scannedToBlock: null,
     safeHead, incomplete: true, coverageOutcome: reason === "cursor_ahead" ? reason : "incomplete",
     topicCount: topicQueries.length, coveredTopicCount: 0, providerCalls, maxSplitDepth, failureSamples: [reason],
   });
@@ -786,6 +802,9 @@ async function scanEvmEventRange(
         }
         maxSplitDepth = Math.max(maxSplitDepth, fetchedLogs.maxDepth);
         const cutShort = fetchedLogs.complete ? null : localReadStop(fetchedLogs, runBudget);
+        // Tentatively fail until identity admission succeeds. Local cutoffs carry no verdict.
+        const priorOutcome = explorerOutcome;
+        if (!cutShort) explorerOutcome = false;
         if (!cutShort && fetchedLogs.failureReason && failureSamples.length < 4) {
           failureSamples.push(fetchedLogs.failureReason.slice(0, 120));
         }
@@ -830,6 +849,9 @@ async function scanEvmEventRange(
           // As on RPC, a local stop after a proven prefix is a shorter target, not an explorer gap.
           if (cutShort && cutShort !== "split-call-cap") budgetStop ??= cutShort;
           sourceHadGap = (!intakeComplete && !cutShort) || parsed.coverageCeiling != null;
+          if (fetchedLogs.complete && !sourceHadGap && rejectedLogs.length === 0) {
+            explorerOutcome = priorOutcome ?? true;
+          }
         } else if (cutShort) {
           stop = cutShort;
         } else if (!fetchedLogs.complete) {
@@ -872,6 +894,7 @@ async function scanEvmEventRange(
             signal,
             chainRpcs,
             onboarding,
+            providers.rpcHeads,
             new Set([rpcTarget.rpcUrl]),
           );
           if (fallbackTarget && typeof fallbackTarget !== "string") {
@@ -1022,6 +1045,7 @@ async function scanEvmEventRange(
           : "complete";
 
   return {
+    explorerOutcome,
     rows: coveredRows,
     maxBlock: coveredMaxBlock,
     apiError,

@@ -1003,7 +1003,7 @@ describe("measured execution generation prune", () => {
     ] as const) {
       seedGeneration(sqlite, { generationId, targetGenerationId: `targets-${generationId}`, publishedAt, state, rows: [fail(target)] });
     }
-    expect(await prune(db)).toMatchObject({ cutoff, deletedQuoteRows: 16, deletedTargetRows: 14, deletedGenerationRows: 16, deletedRows: 46, error: null });
+    expect(await prune(db)).toMatchObject({ cutoff, deletedQuoteRows: 16, deletedTargetRows: 16, deletedGenerationRows: 16, deletedRows: 48, error: null });
     expect(rowIds(sqlite, quoteCohorts)).toEqual(["candidate", "cutoff", "old-16", "old-17", "published", "recent"]);
     for (let pass = 0; pass < 3; pass++) await prune(db);
     const kept = ["candidate", "cutoff", "published", "recent"];

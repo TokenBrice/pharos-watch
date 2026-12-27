@@ -6,6 +6,7 @@ import {
   aggregateFreezeWaveCandidates, candidateId, collectLocalRegistryCandidates,
   fetchTapeEvents, fetchTapeJson, mergeSnapshots, runAnnotationCandidates, type AnnotationSnapshot,
 } from "../build-annotation-candidates";
+import { renderDigest } from "../../__tests__/weekly-curation-digest.test-support";
 import { makeCoin } from "../../__tests__/stablecoin-catalog.test-support";
 
 describe("bounded tape collection", () => {
@@ -57,6 +58,13 @@ describe("retained annotation replay", () => {
   const roots: string[] = [];
   const mkRoot = (p: string) => { const d = mkdtempSync(join(tmpdir(), p)); roots.push(d); return d; };
   afterEach(() => { for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true }); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.useRealTimers(); });
+
+  it("dates replayed queues by collection time even when the merge is fresh", () => {
+    const snapshot = { generatedAt: "2026-07-01T00:00:00Z", coverage: [{ source: "depeg", until: "2026-06-01T00:00:00Z" }],
+      collection: { status: "degraded", unresolvedGaps: [{}] } };
+    expect(renderDigest({ snapshot, queue: "## 2026-06-15\n- a | depeg | x\n" }))
+      .toContain("**STALE + DEGRADED** — generation 2026-06-01T00:00:00.000Z is 30d old");
+  });
 
   it("bounds local launch signals and coverage to the captured run clock even after slow collection", async () => {
     const root = mkRoot("pharos-ann-w-"), coinDir = join(root, "shared/data/stablecoins/coins");
@@ -122,9 +130,14 @@ describe("retained annotation replay", () => {
     await decide("tape:2", "deferred", "--trigger", "T"); await decide("tape:1", "dismissed"); await decide("tape:0", "promoted");
     const review = join(root, "shared/data/annotations/review-ledger.json"), decisions = readFileSync(review, "utf8");
     writeSnap("run-2", { ...first, generatedAt: "2026-09-07T16:00:00.000Z", coverage: [], candidates: [first.candidates[0], { ...first.candidates[0], id: "tape:afternoon" }] });
+    let previous: string | undefined;
     for (let i = 0; i < 2; i++) {
       await runAnnotationCandidates(["--replay", history], root);
       const body = readFileSync(queue, "utf8");
+      const json = readFileSync(join(root, "agents/annotation-candidates.json"), "utf8");
+      expect(JSON.parse(json).generatedAt).toBe("2026-09-07T16:00:00.000Z");
+      if (previous) expect(json + body).toBe(previous);
+      previous = json + body;
       expect(body).not.toMatch(/ \| id: tape:[01](?:\n| \|)/);
       expect([body.includes("id: tape:2 | review: deferred — R; trigger: T"), body.match(/id: tape:afternoon/g)?.length, body.match(/id: tape:179/g)?.length, body.includes("> Missing source: freeze"), body.includes("last_swept_at: 2026-09-07"), body.match(/\[original queue\]\(annotation-candidates\.legacy\.md\)/g)?.length, readFileSync(join(root, "agents/annotation-candidates.legacy.md"), "utf8"), readFileSync(review, "utf8")]).toEqual([true, 1, 1, true, true, 1, legacy, decisions]);
     }
@@ -182,7 +195,7 @@ describe("retained annotation replay", () => {
     const snap = (hour: string, ...e: Parameters<typeof mk>[]): AnnotationSnapshot => ({ version: 1, generatedAt: `2026-09-07T${hour}:00:00.000Z`, coverage: [], candidates: aggregateFreezeWaveCandidates(e.map((x) => mk(...x)), () => null) });
     const old = snap("08", ["a", "freeze.destroyed", "critical", 9e6, "Tron"], ["b", "freeze.blocked", "warning", 5e5, "Tron"]);
     const fresh = snap("16", ["a", "freeze.blocked", "warning", null, "Base"]);
-    const merged = (...s: AnnotationSnapshot[]) => mergeSnapshots(s, "", "2026-09-07T20:00:00.000Z");
+    const merged = (...s: AnnotationSnapshot[]) => mergeSnapshots(s, "");
     for (const m of [merged(old, fresh), merged(fresh, old), merged(merged(old), fresh)]) expect(m.candidates[0]).toMatchObject({ description: "2 freeze events · amount unavailable · Base, Tron", severity: "med", sourceEvents: [{ id: "tape:a", amountUsd: null, destroyed: false }, { id: "tape:b", amountUsd: 5e5 }] });
   });
 });

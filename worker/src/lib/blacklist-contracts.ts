@@ -7,7 +7,6 @@ import {
   BLACKLIST_CONTRACT_SPECS,
   type BlacklistContractSpec,
   type BlacklistEventFamilyId,
-  type BlacklistTrackedChainId,
 } from "@shared/lib/blacklist-contract-specs";
 import { requireChainConfig, type ChainConfig } from "./chain-config";
 import { resolveRequiredTrackedContractConfig } from "./tracked-contract-resolution";
@@ -59,26 +58,6 @@ export interface BlacklistEventDef {
    *  `eventType` for the produced row. */
   eventTypeFromDataBoolIndex?: number;
 }
-
-const BLACKLIST_CHAIN_CONFIGS: Record<BlacklistTrackedChainId, ChainConfig> = {
-  ethereum: requireChainConfig("ethereum"),
-  arbitrum: requireChainConfig("arbitrum"),
-  base: requireChainConfig("base"),
-  optimism: requireChainConfig("optimism"),
-  polygon: requireChainConfig("polygon"),
-  avalanche: requireChainConfig("avalanche"),
-  bsc: requireChainConfig("bsc"),
-  gnosis: requireChainConfig("gnosis"),
-  tron: requireChainConfig("tron"),
-  arc: requireChainConfig("arc"),
-  celo: requireChainConfig("celo"),
-  ink: requireChainConfig("ink"),
-  linea: requireChainConfig("linea"),
-  mantle: requireChainConfig("mantle"),
-  plasma: requireChainConfig("plasma"),
-  robinhood: requireChainConfig("robinhood"),
-  xlayer: requireChainConfig("xlayer"),
-};
 
 // --- Event topic hashes (Keccak256) ---
 
@@ -824,7 +803,7 @@ function resolveBlacklistContractConfig(
   spec: BlacklistContractSpec,
 ): ContractEventConfig {
   validateBootstrapWindows(spec);
-  const chain = BLACKLIST_CHAIN_CONFIGS[spec.chainId];
+  const chain = requireChainConfig(spec.chainId);
   const resolvedContract = resolveRequiredTrackedContractConfig(spec.stablecoinId, spec.chainId, {
     source: spec.contractSource,
     addressOverride: spec.contractAddressOverride,

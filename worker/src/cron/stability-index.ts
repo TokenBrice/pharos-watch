@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { getPublishedLegacyPegReference } from "@shared/lib/current-peg-observations";
-import { includePsiEventDeviation } from "../lib/psi-recompute";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { getCirculatingRawOrNull, getUsdMarketCapBaselineOrNull, hasDatedUsdValuation, isOutageFallbackCarry, matchesSupplySnapshotDay } from "@shared/lib/supply";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
@@ -15,7 +14,6 @@ import { deriveAuthoritativePegSignal } from "./authoritative-peg-signal";
 import { assessDetectionReference, assessIndependentPeerMove, attachDetectionReferenceContext, sourceObservationClock } from "./depeg-detection/reference-policy";
 import { admittedDeviationBps, evaluateReferenceAdmission } from "@shared/lib/reference-admission";
 import { getPublishedReferenceEvidence, readAdmittedNativeEventObservation } from "../lib/psi-reference";
-import { computePsiStressBreadth } from "../lib/psi-replay";
 import { asRawDeviationBps, type ReferenceAdmission } from "@shared/types/reference-admission";
 import { PSI_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { round1 } from "@shared/lib/math";
@@ -24,7 +22,10 @@ import type { CronResult } from "../lib/cron-logger";
 import { createCronResult } from "../lib/cron-result";
 import { getPriceCache } from "../lib/price-cache";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
-import { computeStabilityIndex, getDepreciationFactor } from "../lib/stability-index";
+import {
+  buildPsiStressWeights, computePsiStressBreadth, includePsiEventDeviation,
+  computeStabilityIndex, getDepreciationFactor,
+} from "../lib/stability-index";
 import { loadStablecoinsCache } from "../lib/stablecoins-cache";
 import { loadPublishedStressSignalGeneration } from "../lib/stress-signals-current-rows";
 import { canonicalizePsiStablecoinId } from "@shared/lib/stablecoin-id-registry";
@@ -455,9 +456,11 @@ export async function computeAndStoreStabilityIndex(
   const peerAssetById = new Map(peerAssets.filter((asset) => peerSubjectIds.has(asset.id)).map((asset) => [asset.id, asset]));
   const peerRates = derivePegRates(peerAssets, WORKER_TRACKED_META_BY_ID, undefined);
   let peerPools: Awaited<ReturnType<typeof loadDexPoolChallengers>> | undefined;
-  if (peerAssetById.size > 0) {
-    attachDetectionReferenceContext(peerRates.rates, peerAssets, WORKER_TRACKED_META_BY_ID,
-      new Set((activeDepegs.results ?? []).map(({ stablecoin_id }) => stablecoin_id)), null);
+  const referenceContext = peerAssetById.size > 0
+    ? attachDetectionReferenceContext(peerRates.rates, peerAssets, WORKER_TRACKED_META_BY_ID,
+      new Set((activeDepegs.results ?? []).map(({ stablecoin_id }) => stablecoin_id)), null)
+    : undefined;
+  if (referenceContext) {
     try {
       peerPools = await loadDexPoolChallengers(db, POOL_CHALLENGE_MIN_TVL, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, now);
     } catch (error) {
@@ -544,7 +547,7 @@ export async function computeAndStoreStabilityIndex(
         const asset = peerAssetById.get(coinId);
         if (stored && asset && meta && peerPools?.has(coinId)) {
           const reference = assessDetectionReference({
-            asset, meta, pegRates: peerRates.rates, pegRateSources: peerRates.sources, now, signal: null,
+            asset, meta, referenceContext, pegRates: peerRates.rates, pegRateSources: peerRates.sources, now, signal: null,
           });
           const current = reference && assessIndependentPeerMove({
             asset, reference, native: null, pools: peerPools.get(coinId), now,
@@ -671,7 +674,7 @@ export async function computeAndStoreStabilityIndex(
     ...(universeCoverageStatus !== "ok" ? ["universe-coverage"] : []),
   ];
 
-  const dewsStressBreadth = computePsiStressBreadth(dewsRows, mcapById, new Set(contributors.map(({ id }) => id)));
+  const dewsStressBreadth = computePsiStressBreadth(buildPsiStressWeights(dewsRows, mcapById), new Set(contributors.map(({ id }) => id)));
   const result = computeStabilityIndex({ depegs, totalMcapUsd, mcap7dChangePct, dewsStressBreadth });
   if (!result) {
     logWorkerEventArgs("handler", "warn",

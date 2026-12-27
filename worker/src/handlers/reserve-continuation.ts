@@ -1,3 +1,4 @@
+import { LONG_RUNNING_LEASE_OPTIONS } from "@shared/lib/scheduled-runner-registry";
 import { ReserveContinuationMessageSchema } from "@shared/types/reserve-continuation";
 import type { ReserveContinuationMessage } from "@shared/types/reserve-continuation";
 import type { Env } from "../lib/env";
@@ -62,7 +63,10 @@ export async function handleReserveContinuationBatch(
           summary = await consumer.runWork(() => runFourHourlyReserveSyncSlot(runtime), signal);
           pending = summary.reserveContinuation;
         });
-      }, { owner: leaseOwner, abortSignal: consumer.signal, deadline, admissionPolicy: reserveRecoveryLeaseAdmission });
+      }, {
+        ...LONG_RUNNING_LEASE_OPTIONS, owner: leaseOwner, abortSignal: consumer.signal, deadline,
+        admissionPolicy: reserveRecoveryLeaseAdmission,
+      });
       // Global lease release precedes event terminal and the next send.
       if (leased.status !== "ok" || !claim) return;
       const status = summary?.jobsErrored ? "error" : summary?.jobsDegraded || summary?.jobsSkipped ? "degraded" : "ok";

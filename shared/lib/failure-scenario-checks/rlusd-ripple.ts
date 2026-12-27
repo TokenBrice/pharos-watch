@@ -9,6 +9,7 @@ import {
 } from "viem";
 import type { Address, Hex } from "viem";
 import {
+  ERC1967_SLOTS,
   compareEvidence,
   comparePublishedFigure,
   memoizeRead,
@@ -25,11 +26,6 @@ import {
   type ScenarioCheck,
   type ScenarioCheckContext,
 } from "./context";
-
-const ERC1967_IMPLEMENTATION_SLOT: Hex =
-  "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const ERC1967_ADMIN_SLOT: Hex =
-  "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
 
 const EXPECTED_ROLES = {
   DEFAULT_ADMIN_ROLE: "0x0000000000000000000000000000000000000000000000000000000000000000",
@@ -199,8 +195,8 @@ function readTokenControlPlane(context: ScenarioCheckContext, blockNumber: bigin
 
     const [proxyCodeHash, implementation, adminSlot] = await Promise.all([
       readScenarioCodeHash(context, 1, token, blockNumber, keccak256),
-      readScenarioStoredAddress(context, 1, token, ERC1967_IMPLEMENTATION_SLOT, blockNumber),
-      readScenarioStoredAddress(context, 1, token, ERC1967_ADMIN_SLOT, blockNumber),
+      readScenarioStoredAddress(context, 1, token, ERC1967_SLOTS.implementation, blockNumber),
+      readScenarioStoredAddress(context, 1, token, ERC1967_SLOTS.admin, blockNumber),
     ]);
     const implementationCodeHash = await readScenarioCodeHash(context, 1, implementation, blockNumber, keccak256);
 

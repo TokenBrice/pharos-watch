@@ -133,7 +133,7 @@ export function classifyTelegramResponseFailure(
   const description = payload.description ?? responseBody;
   const retryAfterSec = payload.retryAfterSec ?? retryAfterHeaderSec;
 
-  if (statusCode === 401) return failure("auth_error");
+  if (statusCode === 401 || statusCode === 404) return failure("auth_error", { retryable: true });
   if (payload.migrateToChatId != null) {
     return failure("chat_migrated", { migrateToChatId: payload.migrateToChatId });
   }

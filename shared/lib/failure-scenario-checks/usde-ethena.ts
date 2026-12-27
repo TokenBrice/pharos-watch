@@ -1,6 +1,8 @@
 import { decodeFunctionData, decodeFunctionResult, encodeFunctionData, formatUnits, keccak256, parseAbi, parseEther, toFunctionSelector, toHex, type Address, type Hex } from "viem";
 import timelockHistory from "../../data/failure-scenarios/usde-timelock-history.json";
 import {
+  SAFE_SENTINEL,
+  SAFE_SLOTS,
   memoizeRead,
   readScenarioCodeHash,
   readScenarioStoredAddress,
@@ -51,8 +53,6 @@ const ROLES = {
 };
 const MINTER_SELECTOR = toFunctionSelector("setMinter(address)");
 const MINTER_ABI = parseAbi(["function setMinter(address newMinter)"]);
-const SENTINEL = "0x0000000000000000000000000000000000000001";
-const GUARD_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const THRESHOLD_FIGURE = "Signatures to repoint the minter";
 const QUOTES_FIGURE = "Payout for 9M USDe in three sampled pools";
@@ -79,7 +79,7 @@ async function safeGuardAddress(context: ScenarioCheckContext): Promise<Address>
   const { blockNumber } = requireScenarioChain(context);
   const address = scenarioSourceAddress(context.record, "safe");
   return memoizeRead(context, `usde-safe-guard:${blockNumber}:${address}`, () =>
-    readScenarioStoredAddress(context, 1, address, GUARD_SLOT, blockNumber));
+    readScenarioStoredAddress(context, 1, address, SAFE_SLOTS.guard, blockNumber));
 }
 
 type RoleChange = { event: string; block: number; transaction: string; role: string; account: string; sender: string };
@@ -340,8 +340,8 @@ const checks: readonly ScenarioCheck[] = [
     label: "Governance Safe has no enabled modules",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
-      const [modules, next] = await client.readContract({ address: scenarioSourceAddress(context.record, "safe"), abi: ABI, functionName: "getModulesPaginated", args: [SENTINEL, 1n], blockNumber });
-      return { verdict: modules.length === 0 && next.toLowerCase() === SENTINEL ? "holds" : "changed", recorded: { modules: [], next: SENTINEL }, observed: { modules: [...modules], next }, reason: "One enabled module is enough to require review; nonempty inventories are not claimed complete" };
+      const [modules, next] = await client.readContract({ address: scenarioSourceAddress(context.record, "safe"), abi: ABI, functionName: "getModulesPaginated", args: [SAFE_SENTINEL, 1n], blockNumber });
+      return { verdict: modules.length === 0 && next.toLowerCase() === SAFE_SENTINEL ? "holds" : "changed", recorded: { modules: [], next: SAFE_SENTINEL }, observed: { modules: [...modules], next }, reason: "One enabled module is enough to require review; nonempty inventories are not claimed complete" };
     },
   },
   {

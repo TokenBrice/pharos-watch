@@ -20,6 +20,7 @@ import { buildRpcParityChainSummary } from "../../../lib/rpc-provider-parity/rep
 import { decodeRpcParityStoreRow, encodeRpcParityStoreRow, mergeRpcParityRun } from "../../../lib/rpc-provider-parity/store";
 import { stepFailures } from "../../../lib/rpc-provider-parity/__tests__/rpc-parity-test-support";
 
+const tx = (byte = "aa") => `0x${byte.repeat(32)}`;
 const API_KEY = "dwellir-parity-test-key";
 const START_MS = 1_789_000_000_000;
 
@@ -264,8 +265,8 @@ describe("rpc parity probe", () => {
       );
       return rpcResult(
         dwellir
-          ? [{ transactionHash: "0xAA", logIndex: "0x1" }, { transactionHash: "0xaa", logIndex: "0x0" }]
-          : [{ transactionHash: "0xaa", logIndex: "0x0" }, { transactionHash: "0xAA", logIndex: "0x1" }],
+          ? [{ transactionHash: tx("AA"), logIndex: "0x1" }, { transactionHash: tx(), logIndex: "0x0" }]
+          : [{ transactionHash: tx(), logIndex: "0x0" }, { transactionHash: tx("AA"), logIndex: "0x01" }],
       );
     });
 
@@ -419,14 +420,12 @@ describe("rpc parity probe", () => {
 
   it("attributes a mid-step comparator failure without blaming the Dwellir side", async () => {
     let comparatorStateCalls = 0;
-    const transport = createFakeTransport((call) => {
+    const transport = headAt100Transport((call) => {
       const comparator = !isDwellir(call.url);
       if (comparator && call.method === "eth_call") {
         comparatorStateCalls += 1;
         return { kind: "raw", body: "error code: 1010", status: 403 };
       }
-      const header = headAt100(call);
-      if (header) return header;
       if (call.method === "eth_call") return rpcResult("0x1");
       return rpcResult([]);
     });
@@ -449,7 +448,7 @@ describe("rpc parity probe", () => {
   });
 
   it("treats an unavailable operator read as unchecked rather than as a mismatch (R1)", async () => {
-    const transport = createFakeTransport((call) => {
+    const transport = headAt100Transport((call) => {
       // base: Dwellir's log read never answers; megaeth: its state read does not.
       if (isDwellir(call.url) && call.url.includes("api-base-mainnet") && call.method === "eth_getLogs") {
         return { kind: "throw", error: new DOMException("fetch timed out after 8000ms", "TimeoutError") };
@@ -457,10 +456,8 @@ describe("rpc parity probe", () => {
       if (isDwellir(call.url) && call.url.includes("api-megaeth-mainnet") && call.method === "eth_call") {
         return { kind: "throw", error: new DOMException("fetch timed out after 8000ms", "TimeoutError") };
       }
-      const header = headAt100(call);
-      if (header) return header;
       if (call.method === "eth_call") return rpcResult("0x1");
-      return rpcResult([{ transactionHash: "0xaa", logIndex: "0x0" }]);
+      return rpcResult([{ transactionHash: tx(), logIndex: "0x0" }]);
     });
 
     const result = await runProbe({ targets: [target("base"), target("megaeth")], fetchText: transport.fetchText });
@@ -551,15 +548,19 @@ describe("rpc parity probe", () => {
     }
   });
 
+  it.each([["0xaa", "0x0"], [tx(), "0x"], [tx(), "0x20000000000000"]])("rejects invalid log identities %s:%s", async (transactionHash, logIndex) => {
+    const transport = headAt100Transport(call => rpcResult(call.method === "eth_getLogs" ? [{ transactionHash, logIndex }] : "0x64"));
+    const { samples: [sample] } = await runProbe({ targets: [target("base")], fetchText: transport.fetchText });
+    expect(sample).toMatchObject({ logChecked: false, logMatched: false, comparatorErrorClass: "invalid-response" });
+  });
+
   it("records a mismatch without blaming the provider for returning an answer", async () => {
-    const transport = createFakeTransport((call) => {
+    const transport = headAt100Transport((call) => {
       const dwellir = isDwellir(call.url);
-      const header = headAt100(call);
-      if (header) return header;
       if (call.method === "eth_call") return rpcResult(dwellir ? "0x1" : "0x2");
-      return rpcResult(dwellir ? [{ transactionHash: "0xaa", logIndex: "0x0" }] : [
-        { transactionHash: "0xaa", logIndex: "0x0" },
-        { transactionHash: "0xbb", logIndex: "0x1" },
+      return rpcResult(dwellir ? [{ transactionHash: tx(), logIndex: "0x0" }] : [
+        { transactionHash: tx(), logIndex: "0x0" },
+        { transactionHash: tx("bb"), logIndex: "0x1" },
       ]);
     });
 
@@ -610,8 +611,8 @@ describe("rpc parity probe", () => {
       if (call.method === "eth_call") return rpcResult("0x1");
       if (dwellir) return rpcResult([]);
       return rpcResult([
-        { transactionHash: "0xaa", logIndex: "0x0" },
-        { transactionHash: "0xbb", logIndex: "0x1" },
+        { transactionHash: tx(), logIndex: "0x0" },
+        { transactionHash: tx("bb"), logIndex: "0x1" },
       ]);
     });
 
@@ -988,7 +989,7 @@ describe("rpc parity probe", () => {
     });
   });
 
-  it.each(["0x11", "0x10"])("splits HyperEVM state/logs baselines without normalizing log indices (%s)", async (alchemyIndex) => {
+  it.each(["0x11", "0x10"])("splits HyperEVM state/logs baselines without shifting log indices (%s)", async (alchemyIndex) => {
     const alchemyKey = "hyper-parity-test-alchemy-key";
     const alchemyUrl = "https://hyperliquid-mainnet.g.alchemy.com/v2/";
     const logRef = { operator: "alchemy", host: "hyperliquid-mainnet.g.alchemy.com", source: "pin" };
@@ -997,7 +998,7 @@ describe("rpc parity probe", () => {
       if (call.method === "eth_call") return rpcResult(
         call.params[1] === "latest" ? "0x64" : call.url === alchemyUrl ? "0x999" : "0x7",
       );
-      return rpcResult([{ transactionHash: "0x6ff9", logIndex: isDwellir(call.url) ? "0x11" : alchemyIndex }]);
+      return rpcResult([{ transactionHash: tx(), logIndex: isDwellir(call.url) ? "0x11" : alchemyIndex }]);
     });
     const { samples: [sample] } = await runProbe({
       targets: [target("hyperevm")], fetchText: transport.fetchText, chainRpcs: buildChainRpcs(alchemyKey),

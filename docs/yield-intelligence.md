@@ -26,10 +26,10 @@ Every stablecoin with `flags.yieldBearing: true` and `active` or `pre-launch` li
 
 Open USD (`ousd-open-standard`) is not a holder-yield asset: its [reserve page](https://reserves.bridge.xyz/ousd) describes earnings shared with platforms, not on-chain holder return (no intentional gap needed). Origin Dollar's `OUSD` native pool belongs to `ousd-origin-protocol`; address or chain-scoped symbol evidence cannot transfer it to Open USD. Revisit if a holder-return instrument or identity-bound lending market appears.
 
-| Field         | Type        | Description                                                                                   |
-| ------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `yieldSource` | `string`    | Human-readable source name (e.g. "Ethena staking"). Optional for auto-discovered lending rows |
-| `yieldType`   | `YieldType` | Mechanism classification (see below). Optional for auto-discovered lending rows               |
+| Field | Type | Description |
+| --- | --- | --- |
+| `yieldSource` | `string` | Human-readable source name (e.g. "Ethena staking"). Optional for auto-discovered lending rows |
+| `yieldType` | `YieldType` | Mechanism classification (see below). Optional for auto-discovered lending rows |
 
 ### Yield Types
 
@@ -198,7 +198,7 @@ Protocol-specific lending-market readers that query protocol state directly also
 
 This tier can carry wrapper-over-wrapper native sources when the upstream venue measures the managed wrapper's own return. Yearn `yBOLD` has a first-party holder path. Base BOLD publishes its own deterministic Liquity V2 Stability Pool aggregate, with eligible wrapper projections retained as external opportunities. The reviewed sBOLD incident hold suppresses the K3-tagged Yearn/Kong row and its known vault-rate alternatives before linked projection. Any new mapping requires independent holder-ownership proof.
 
-Royco Dawn markets also live in this tier: the Dawn explorer API emits `structured-tranche` senior and junior rows above the local TVL floor (`royco-dawn:<chainId>:<marketId>:{senior,junior}`), without adding tranche tokens to the stablecoin registry. Deposit tokens map to tracked stablecoins by chain/address first, attaching unindexed wrappers such as Neutrl `sNUSD` to their parent. Their `discovered` tier keeps them from displacing the coin's own vault.
+The Royco Dawn adapter skips fetches and required-cache checks while its project-wide hold is active. When enabled, the Dawn explorer API emits `structured-tranche` senior and junior rows above the local TVL floor (`royco-dawn:<chainId>:<marketId>:{senior,junior}`), without adding tranche tokens to the stablecoin registry. Deposit tokens map to tracked stablecoins by chain/address first, attaching unindexed wrappers such as Neutrl `sNUSD` to their parent. Their `discovered` tier keeps them from displacing the coin's own vault.
 
 Pendle supplemental PT markets also live in this tier. The Pendle REST reader emits active stable-category principal-token markets as `fixed-yield` protocol-API rows using implied APY, the PT market address as `sourcePool`, and source keys shaped as `protocol-api:pendle:<chain>:<marketAddress>`. Identity resolution keeps the PT market's underlying asset symbol/address for stablecoin matching. These rows are external opportunity alternatives: they can attach to the matched underlying stablecoin for comparison, but they do not replace native holder-yield rows or project through variant inheritance.
 
@@ -316,7 +316,7 @@ Discovery evaluates the candidate venue's chain, not the stablecoin's first depl
 
 **Explicit venue exclusion:** Even when a pool clears the generic quality gates above, published lending-opportunity suggestions exclude venues whose DeFiLlama `poolMeta` or supplemental source label identifies them as Resolv / `USR`, `stUSR`, or `wstUSR` linked.
 
-Owner-reviewed operational holds in `YIELD_OPPORTUNITY_EXCLUSIONS` exclude exact venues, pools or asset/source pairs across discovery, curated pins and supplemental candidates. A missed review keeps the hold closed and surfaces operator-only quality findings.
+Owner-reviewed operational holds in `YIELD_OPPORTUNITY_EXCLUSIONS` exclude exact venues, pools or asset/source pairs across discovery, curated pins and supplemental candidates. An overdue temporary review keeps the hold closed and adds an operator advisory. Terminal holds stay closed until evidence triggers a new review.
 
 **Yield type:** `lending-opportunity` — distinguishes these from native yield coins on the frontend. The direct Aave v3 on-chain supply-rate path uses the same classification so rankings/cache schema validation stays aligned across deterministic and auto-discovered lending rows.
 

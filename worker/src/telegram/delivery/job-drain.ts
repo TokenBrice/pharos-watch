@@ -5,7 +5,8 @@ import {
   isTelegramSnoozeActive,
 } from "@shared/lib/telegram-delivery-policy";
 import { buildInClause, chunkArray, executeAtomicBatch } from "../../lib/db";
-import { D1_BATCH_SIZE } from "../../lib/constants";
+import { recordOutcome } from "../../lib/circuit-breaker";
+import { CIRCUIT_SOURCE, D1_BATCH_SIZE } from "../../lib/constants";
 import { logTelegramEvent } from "../common/log";
 import { isQuietHoursActive } from "../common/quiet-hours";
 import { recordTelegramDeliveryOutcomes } from "../store/usage-analytics";
@@ -83,7 +84,7 @@ export interface TelegramDeliveryDrainResult {
   /** Distinct chats with at least one Bot API-accepted message. */
   acceptedChats: number;
   globalBackoffUntil: number | null;
-  stoppedReason: "empty" | "deadline" | "aborted" | "global-backoff" | "global-backoff-unreadable" | null;
+  stoppedReason: "empty" | "deadline" | "aborted" | "global-backoff" | "global-backoff-unreadable" | "auth-error" | null;
 }
 
 function emptyTelegramDeliveryDrainResult(): TelegramDeliveryDrainResult {
@@ -279,7 +280,7 @@ function settleStatement(db: D1Database, settlement: Settlement, nowSec: number,
       WHERE id = ? AND state = 'sending' AND claim_owner = ?`,
   ).bind(
     settlement.state,
-    settlement.attempted ? 1 : 0,
+    settlement.attempted && settlement.errorClass !== "auth_error" ? 1 : 0,
     settlement.nextAttemptAt ?? null,
     terminal ? nowSec : null,
     terminal ? 1 : 0,
@@ -336,6 +337,10 @@ function classifyAttempt(
     errorClass: result.errorClass ?? null,
     statusCode: result.statusCode ?? null,
   };
+  // Token rejection is bot-wide. Neither the head nor its unsent tails are defective.
+  if (result.errorClass === "auth_error") {
+    return { ...base, state: "retry", nextAttemptAt: nowSec + pendingBackoffSec(row.attempts, null), reason: "auth_error" };
+  }
   if (result.attempted === false) {
     // Never crossed the send boundary: predecessor failure, deadline, abort,
     // global stop. A blocked chat or a terminal head of the same message
@@ -583,6 +588,9 @@ export async function drainTelegramDeliveries(
             signal: options.signal,
             softDeadlineAtMs: options.softDeadlineAtMs ?? null,
             beforeSendBatch: async (entries) => {
+              if (result.stoppedReason === "auth-error") {
+                return new Map(entries.map(({ index }) => [index, { ...PRE_SEND_SKIP, errorClass: "auth_error" as const }]));
+              }
               if (globalStop == null) {
                 await revalidateFreezeClaims(
                   entries.map((entry) => entry.item.row), options.validateFreezeClaims, now(), freezeVerdicts,
@@ -639,6 +647,10 @@ export async function drainTelegramDeliveries(
               }
               await persistSettlements(db, remaining, settleNow, owner);
               for (const settlement of settlements) settledIds.add(settlement.row.id);
+              if (waveResults.some((wave) => wave.attempted && wave.errorClass === "auth_error")) {
+                result.stoppedReason = "auth-error";
+                await recordOutcome(db, CIRCUIT_SOURCE.TELEGRAM_API, false, { openImmediately: true });
+              }
               const rateLimited = waveResults.filter((wave) => wave.attempted !== false && wave.errorClass === "rate_limit");
               const rateLimitedChats = new Set(rateLimited.map((wave) => wave.chatId));
               const chatBackoffs: D1PreparedStatement[] = [];
@@ -746,6 +758,7 @@ export async function drainTelegramDeliveries(
         releaseNow, owner).catch(() => undefined);
         throw error;
       }
+      if (result.stoppedReason === "auth-error") break;
       // `beforeSendBatch` short-circuits once a flood is inferred; those rows
       // are settled as unattempted retries by `afterSendBatch` above.
       if (globalStop != null) {

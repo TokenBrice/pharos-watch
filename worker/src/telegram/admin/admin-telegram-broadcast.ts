@@ -23,7 +23,7 @@ import {
 } from "../common/constants";
 import { splitMessage } from "../common/alerts-formatting";
 import {
-  loadBroadcastTargetChatIds,
+  summarizeBroadcastTargets,
   type TelegramBroadcastJobPayload,
 } from "../delivery/broadcast-targets";
 import { sendToChat } from "../delivery/telegram";
@@ -31,7 +31,7 @@ import {
   TelegramBroadcastRequestSchema,
   type TelegramBroadcastRequest,
 } from "@shared/lib/telegram-broadcast-contract";
-import { shouldAttemptFetch } from "../../lib/circuit-breaker";
+import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { sha256Hex } from "../../lib/hash";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -213,7 +213,6 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
       );
     }
 
-    const chatIds = await loadBroadcastTargetChatIds(db, scope);
     let chunks: string[];
     try {
       chunks = splitMessage(messageHtml);
@@ -242,11 +241,11 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
         { status: 422 },
       );
     }
-    const fleetChatIds = canaryChatId == null ? chatIds : chatIds.filter((chatId) => chatId !== canaryChatId);
-    const targetMessageCount = fleetChatIds.length * chunks.length;
+    const { total: targetChatCount, fleet, sample } = await summarizeBroadcastTargets(db, scope, canaryChatId ?? null, SAMPLE_SIZE);
+    const targetMessageCount = fleet * chunks.length;
     const nowSec = Math.floor(Date.now() / 1000);
     const pendingCapacity = await readTelegramPendingCapacitySnapshot(db, nowSec);
-    const deliveryEstimate = buildDeliveryEstimate(pendingCapacity.active, targetMessageCount, fleetChatIds.length);
+    const deliveryEstimate = buildDeliveryEstimate(pendingCapacity.active, targetMessageCount, fleet);
 
     if (dryRun) {
       await logAdminAction(
@@ -259,7 +258,7 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
           details: {
             scope,
             dryRun: true,
-            targetChatCount: chatIds.length,
+            targetChatCount,
             chunkCount: chunks.length,
             targetMessageCount,
             deliveryEstimate,
@@ -270,7 +269,7 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
       );
       return adminJsonResponse(
         {
-          targetChatCount: chatIds.length,
+          targetChatCount,
           chunkCount: chunks.length,
           targetMessageCount,
           pendingCapacity,
@@ -281,7 +280,7 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
             chatId: canaryChatId ? maskBroadcastChatId(canaryChatId) : null,
             wouldSendChunkCount: chunks.length,
           },
-          sample: chatIds.slice(0, SAMPLE_SIZE).map(maskBroadcastChatId),
+          sample: sample.map(maskBroadcastChatId),
         },
         { status: 200 },
       );
@@ -298,7 +297,7 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
           details: {
             scope,
             dryRun: false,
-            targetChatCount: chatIds.length,
+            targetChatCount,
             chunkCount: chunks.length,
             targetMessageCount,
             deliveryEstimate,
@@ -311,7 +310,7 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
       return adminJsonResponse(
         {
           error: "Projected admin broadcast backlog does not retain the required TTL reserve",
-          targetChatCount: chatIds.length,
+          targetChatCount,
           chunkCount: chunks.length,
           targetMessageCount,
           pendingCapacity,
@@ -339,7 +338,7 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
           details: {
             scope,
             dryRun: false,
-            targetChatCount: chatIds.length,
+            targetChatCount,
             targetMessageCount,
             rejectedReason: "transport-outage",
           },
@@ -366,6 +365,9 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
     }
     const canaryFailure = canaryResults.find((result) => !result.ok);
     if (canaryFailure || canaryResults.length !== chunks.length) {
+      if (canaryFailure?.errorClass === "auth_error") {
+        await recordOutcome(db, CIRCUIT_SOURCE.TELEGRAM_API, false, { openImmediately: true });
+      }
       const status = canaryFailure?.errorClass === "bad_request"
           || canaryFailure?.errorClass === "formatting_error"
         ? 422
@@ -412,7 +414,7 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
         httpStatus: 200,
         details: {
           scope,
-          targetChatCount: chatIds.length,
+          targetChatCount,
           chunkCount: chunks.length,
           targetMessageCount,
           deliveryEstimate,

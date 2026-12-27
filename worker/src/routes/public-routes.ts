@@ -67,7 +67,8 @@ export const PUBLIC_STATIC_ROUTES = [
   defineLazyDbUrlRoute("risk-check", () => import("../api/risk-check").then(({ handleRiskCheck }) => handleRiskCheck)),
   defineLazyStaticRoute("mcp", async () => {
     const { handleMcp } = await import("../api/mcp");
-    return ({ db, request, execCtx, apiKey, trustedAdmin }) => handleMcp(db, request, execCtx, apiKey, trustedAdmin);
+    return ({ db, request, execCtx, apiKey, trustedAdmin, publicSnapshotArchiveBucket }) =>
+      handleMcp(db, request, execCtx, apiKey, trustedAdmin, publicSnapshotArchiveBucket);
   }),
   defineLazyDbRoute("depeg-resolver", () => import("../api/depeg-resolver").then(({ handleDepegResolver }) => handleDepegResolver)),
   defineLazyDbRoute("depeg-resolver-review", () => import("../api/depeg-resolver-review").then(({ handleDepegResolverReview }) => handleDepegResolverReview)),

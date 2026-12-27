@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { z } from "zod";
+import reviewedLedger from "@shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json";
+import { DependencyCoverageReviewedLedgerSchema, type DependencyCoverageDecision } from "@shared/types/dependency-coverage-review";
 import {
   buildDependencyGraphEdges,
   diagnoseDependencyGraph,
@@ -275,7 +277,36 @@ export function readDependencyCheckoutRevision(cwd = process.cwd()): string | nu
   }
 }
 
+/** Dated decisions outrank seeds. The last append wins a same-day correction. */
+export function latestDecisionPerClaim(decisions: readonly DependencyCoverageDecision[]) {
+  const latest = new Map<string, DependencyCoverageDecision>();
+  for (const row of decisions) {
+    const prior = latest.get(row.claimGroupId);
+    if (!prior || (row.reviewedAt ?? "") >= (prior.reviewedAt ?? "")) latest.set(row.claimGroupId, row);
+  }
+  return latest;
+}
+
+function joinReviewLedger(
+  raw: unknown,
+  edges: readonly DependencyEdgeCoverageRow[],
+  marketCapById: ReadonlyMap<string, number> | null,
+) {
+  const { decisions } = DependencyCoverageReviewedLedgerSchema.parse(raw);
+  const claims = [...latestDecisionPerClaim(decisions).values()].map((row) => ({
+    ...row,
+    marketCapUsd: marketCapForId(marketCapById, row.dependentId),
+    // A matching pair is context only. Never infer review closure or a new edge.
+    edgePresent: row.upstreamId == null ? null
+      : edges.some((edge) => edge.to === row.dependentId && edge.from === row.upstreamId),
+  })).sort((a, b) => (b.marketCapUsd ?? -1) - (a.marketCapUsd ?? -1) || a.claimGroupId.localeCompare(b.claimGroupId));
+  const counts = { open: 0, deferred: 0, rejected: 0, resolved: 0 };
+  for (const claim of claims) counts[claim.status]++;
+  return { decisionCount: decisions.length, counts, claims };
+}
+
 export interface DependencyCoverageAudit {
+  reviewLedger: ReturnType<typeof joinReviewLedger>;
   generatedAt: string;
   mode: "static" | "input" | "api" | "prod";
   provenance: DependencyCoverageProvenance;
@@ -362,6 +393,7 @@ export interface DependencyCoverageAudit {
 }
 
 export interface DependencyCoverageAuditInput {
+  reviewLedger?: unknown;
   activeCoins?: readonly StablecoinMeta[];
   trackedCoins?: readonly StablecoinMeta[];
   /** Authored bindings before suspension stripping; never consumed as live evidence. */
@@ -1394,6 +1426,7 @@ export function buildDependencyCoverageAudit(input: DependencyCoverageAuditInput
   ));
 
   return {
+    reviewLedger: joinReviewLedger(input.reviewLedger === undefined ? reviewedLedger : input.reviewLedger, dependencyEdges, marketCapById),
     generatedAt: input.generatedAt ?? new Date().toISOString(),
     mode: input.mode ?? "static",
     provenance: DependencyCoverageProvenanceSchema.parse({
@@ -1710,6 +1743,19 @@ export function renderDependencyCoverageAuditMarkdown(audit: DependencyCoverageA
     `- L2BEAT under-review context rows: ${audit.summary.l2beatUnderReviewDeploymentContextCount}`,
     `- Missing candidate graph source: ${audit.summary.missingCandidateGraphSource}`,
     `- Missing candidate rank source: ${audit.summary.missingCandidateRankSource}`,
+    "",
+    "## Latest Dependency Reviews",
+    "",
+    `Across ${audit.reviewLedger.decisionCount} decisions, ${audit.reviewLedger.claims.length} claims have a current status.`,
+    Object.entries(audit.reviewLedger.counts).map(([status, count]) => `${count} ${status}`).join(", "),
+    "",
+    ...renderBoundedTable(
+      ["unresolved claim", "mcap", "status", "first seen", "reviewed", "next review trigger"],
+      audit.reviewLedger.claims.filter((row) => row.status === "open" || row.status === "deferred"),
+      (row) => [row.claimGroupId, formatUsd(row.marketCapUsd), row.status, row.firstSeenAt, row.reviewedAt, row.nextReviewTrigger],
+      FINDING_LIMIT,
+      true,
+    ),
     "",
     "## Graph Diagnostics",
     "",

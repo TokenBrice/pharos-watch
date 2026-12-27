@@ -80,7 +80,7 @@ export async function bufferReadableStream(
   if (options.signal) {
     if (options.signal.aborted) {
       const reason = resolveAbortReason(options.signal);
-      await cancelReaderQuietly(reader, reason);
+      void cancelReaderQuietly(reader, reason);
       throw reason;
     }
     abortPromise = new Promise<never>((_resolve, reject) => {
@@ -101,13 +101,13 @@ export async function bufferReadableStream(
           ? await Promise.race([reader.read(), abortPromise])
           : await reader.read();
       } catch (error) {
-        await cancelReaderQuietly(reader, error);
+        void cancelReaderQuietly(reader, error);
         throw error;
       }
       if (result.done) break;
       if (!(result.value instanceof Uint8Array)) {
         const error = new TypeError("Stream returned a non-byte chunk");
-        await cancelReaderQuietly(reader, error);
+        void cancelReaderQuietly(reader, error);
         throw error;
       }
       options.onChunk?.(result.value.byteLength);
@@ -118,21 +118,21 @@ export async function bufferReadableStream(
           const remaining = options.maxBytes - totalBytes;
           if (remaining > 0) chunks.push(result.value.slice(0, remaining));
           totalBytes += Math.max(remaining, 0);
-          await cancelReaderQuietly(reader);
+          void cancelReaderQuietly(reader);
           return { bytes: combineChunks(chunks, totalBytes), truncated: true };
         }
 
         const error = options.createOverflowError?.(options.maxBytes, observedBytes)
           ?? new BoundedStreamOverflowError(options.maxBytes, observedBytes);
         const cancelReason = options.overflowCancelReason?.(error);
-        await cancelReaderQuietly(reader, cancelReason);
+        void cancelReaderQuietly(reader, cancelReason);
         throw error;
       }
 
       totalBytes = observedBytes;
       chunks.push(result.value);
       if (overflowMode === "truncate" && totalBytes === options.maxBytes) {
-        await cancelReaderQuietly(reader);
+        void cancelReaderQuietly(reader);
         return { bytes: combineChunks(chunks, totalBytes), truncated: true };
       }
     }

@@ -2,6 +2,7 @@ import { encodeFunctionData, keccak256, parseAbi, toHex } from "viem";
 import type { Address } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext } from "./context";
 import {
+  ERC1967_SLOTS,
   compareEvidence,
   memoizeRead,
   readScenarioCodeBytes,
@@ -18,8 +19,6 @@ import {
 // ZeppelinOS AdminUpgradeabilityProxy slots (keccak256("org.zeppelinos.proxy.admin" / ".implementation")).
 const adminSlot = "0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b";
 const implementationSlot = "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3";
-// SupplyControl is a UUPS ERC-1967 proxy.
-const erc1967ImplementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const managerRole = keccak256(toHex("SUPPLY_CONTROLLER_MANAGER_ROLE"));
 const pauseRole = keccak256(toHex("PAUSE_ROLE"));
 const assetProtectionRole = keccak256(toHex("ASSET_PROTECTION_ROLE"));
@@ -52,7 +51,7 @@ function controlPlane(context: ScenarioCheckContext, chain: Chain, blockNumber: 
     const admin = await readScenarioStoredAddress(context, chain.chainId, token, adminSlot, blockNumber);
     const implementation = await readScenarioStoredAddress(context, chain.chainId, token, implementationSlot, blockNumber);
     const supplyControl = (await client.readContract({ address: token, abi, functionName: "supplyControl", blockNumber })).toLowerCase() as Address;
-    const supplyControlImplementation = await readScenarioStoredAddress(context, chain.chainId, supplyControl, erc1967ImplementationSlot, blockNumber);
+    const supplyControlImplementation = await readScenarioStoredAddress(context, chain.chainId, supplyControl, ERC1967_SLOTS.implementation, blockNumber);
     return {
       admin,
       adminCodeBytes: await readScenarioCodeBytes(context, chain.chainId, admin, blockNumber),

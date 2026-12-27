@@ -5,25 +5,24 @@ import { reportCronProgress } from "../../lib/cron-progress";
 import { budgetExhausted } from "../../lib/evm-logs";
 import { rethrowIfAborted } from "../../lib/abort";
 import { withRpcRequestScope } from "../../lib/rpc-request-observer";
-import { mintBurnConfigKey as configKey } from "../../lib/mint-burn-contract-identity";
+import { isCanonicalTransferPair, mintBurnConfigKey as configKey } from "../../lib/mint-burn-contract-identity";
 import type { MintBurnAffectedHour, MintBurnPriceContext } from "../../lib/mint-burn-pipeline/types";
 import type { MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
 import type { MintBurnContractConfig, MintBurnTier } from "../../lib/mint-burn-contracts";
 import { deferConfig, loadActiveConfigDeferrals, shouldDeferConfig } from "./run-state";
 import { createMintBurnConfigSummary, eventDefLabel, eventDefTopicFilters, hasTerminalMintBurnRpcFailure, type MintBurnConfigSummary, type MintBurnPrefetchedLogs } from "./sync-config";
 import { mintBurnScanRequestFloor, MINT_BURN_RETRY_BOUNDARY_REQUESTS, syncMintBurnConfigWithRetries } from "./scan-with-retry";
-import type { MintBurnChainContext } from "./chain-context";
+import { MINT_BURN_RUNTIME_BUDGET_MS, type MintBurnChainContext } from "./chain-context";
 import { TronRpcError } from "../../lib/tron-jsonrpc";
 import type { MintBurnCoverageRepairSummary } from "./repair-coverage";
 import { fetchMintBurnLogsMultiAddress } from "../../lib/mint-burn-pipeline/rpc";
-import { createMintBurnLogIdentityValidator, MINT_BURN_TRANSFER_TOPIC } from "../../lib/mint-burn-log-identity";
+import { createMintBurnLogIdentityValidator } from "../../lib/mint-burn-log-identity";
 import type { AlchemyLogsFetchResult } from "../../lib/alchemy-logs";
 import {
   conservationOnlyEventDefsFor, fetchConservationBoundaries, needsMintBurnConservationBoundaries, MINT_BURN_CONSERVATION_PREPASS_MAX_MS,
   type ConservationBoundaryRequest,
 } from "../../lib/mint-burn-conservation";
 
-const MINT_BURN_RUNTIME_BUDGET_MS = 9 * 60_000;
 export const MINT_BURN_PENDING_RUNTIME_BUDGET_MS = 6 * 60_000;
 export const MINT_BURN_REQUEST_RESERVE = 10;
 const MINT_BURN_MULTI_ADDRESS_BATCH_SIZE = 16;
@@ -32,17 +31,11 @@ const MINT_BURN_PREFETCH_MAX_MS = MINT_BURN_CONSERVATION_PREPASS_MAX_MS;
 const MINT_BURN_MIN_CONFIG_WINDOW_MS = 60_000;
 const MINT_BURN_PENDING_MAX_SCAN_RANGE = 500_000;
 const MINT_BURN_EXTENDED_PENDING_TURNS_PER_RUN = 1;
-const ZERO_WORD = `0x${"0".repeat(64)}`;
 
 function isMultiAddressPrefetchEligible(config: MintBurnContractConfig): boolean {
   return config.chain.type === "evm"
     && config.adapterKind === "transfer-zero-address"
-    && config.events.length > 0
-    && config.events.every((eventDef) =>
-      eventDef.topicHash.toLowerCase() === MINT_BURN_TRANSFER_TOPIC
-      && eventDef.filterTopic != null
-      && (eventDef.filterTopic.index === 1 || eventDef.filterTopic.index === 2)
-      && eventDef.filterTopic.value.toLowerCase() === ZERO_WORD);
+    && isCanonicalTransferPair(config.events);
 }
 
 function configCoverageRatio(summary: MintBurnConfigSummary): number | null {

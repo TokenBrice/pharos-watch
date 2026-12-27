@@ -146,6 +146,7 @@ export function classifyRpcParityTransportError(error: unknown): RpcParityErrorC
 type RpcCallStop = "aborted" | "deadline";
 
 interface RpcCallResult {
+  logIdentities?: string[];
   status: "ok" | "error" | RpcCallStop;
   result: unknown;
   latencyMs: number | null;
@@ -277,6 +278,7 @@ async function callRpcEndpoint(input: Parameters<typeof transportRpcEndpoint>[0]
   const call = await transportRpcEndpoint(input);
   // A JSON-RPC envelope is not a successful method read until its result is usable.
   if (call.status === "ok") {
+    if (input.method === "eth_getLogs") call.logIdentities = sortedLogIdentities(call.result) ?? undefined;
     const valid = input.method === "eth_blockNumber"
       ? normalizeBlockNumber(call.result) !== null
       : input.method === "eth_getBlockByNumber"
@@ -284,7 +286,7 @@ async function callRpcEndpoint(input: Parameters<typeof transportRpcEndpoint>[0]
         : input.method === "eth_call"
           ? normalizeRpcQuantity(call.result) !== null && (!isBlockSentinelParams(input.params)
             || normalizeBlockNumber(call.result) !== null)
-          : sortedLogIdentities(call.result) !== null;
+          : call.logIdentities != null;
     if (!valid) {
       call.status = "error";
       call.errorClass = "invalid-response";
@@ -337,9 +339,11 @@ function toHexQuantity(value: number): string {
 
 function logIdentity(entry: unknown): string | null {
   if (!entry || typeof entry !== "object") return null;
-  const value = entry as { transactionHash?: unknown; logIndex?: unknown };
-  if (typeof value.transactionHash !== "string" || typeof value.logIndex !== "string") return null;
-  return `${value.transactionHash.toLowerCase()}:${value.logIndex.toLowerCase()}`;
+  if (!("transactionHash" in entry) || !("logIndex" in entry)) return null;
+  const hash = entry.transactionHash;
+  const index = normalizeBlockNumber(entry.logIndex);
+  if (typeof hash !== "string" || !/^0x[0-9a-f]{64}$/i.test(hash) || /^0x0{64}$/i.test(hash) || index == null) return null;
+  return `${hash.toLowerCase()}:${index}`;
 }
 
 function sortedLogIdentities(result: unknown): string[] | null {
@@ -846,7 +850,7 @@ async function probeLogParity(
   }
   // The comparator's own logs read is the window's reference: without it there
   // is nothing to compare against, so the sample records no log parity claim.
-  const comparatorIdentities = comparatorLogs.status === "ok" ? sortedLogIdentities(comparatorLogs.result) : null;
+  const comparatorIdentities = comparatorLogs.logIdentities ?? null;
 
   const dwellirLogs = await probeRpc(context, {
     url: input.dwellirUrl, headers: { "X-Api-Key": input.dwellirApiKey }, metered: true,
@@ -855,7 +859,7 @@ async function probeLogParity(
   if (dwellirLogs.status === "aborted" || dwellirLogs.status === "deadline") {
     return { checked: false, matched: false, stop: dwellirLogs.status, comparatorCall: comparatorLogs, dwellirCall: dwellirLogs };
   }
-  const dwellirIdentities = dwellirLogs.status === "ok" ? sortedLogIdentities(dwellirLogs.result) : null;
+  const dwellirIdentities = dwellirLogs.logIdentities ?? null;
   const checked = dwellirIdentities !== null && comparatorIdentities !== null;
   return {
     checked,
@@ -892,7 +896,7 @@ async function probePrunedLogTrap(
   if (comparatorLogs.status === "aborted" || comparatorLogs.status === "deadline") {
     return { checked: false, trap: false, stop: comparatorLogs.status, comparatorCall: comparatorLogs, dwellirCall: null };
   }
-  const comparatorCount = comparatorLogs.status === "ok" && Array.isArray(comparatorLogs.result) ? comparatorLogs.result.length : null;
+  const comparatorCount = comparatorLogs.logIdentities?.length ?? null;
 
   const dwellirLogs = await probeRpc(context, {
     url: input.dwellirUrl, headers: { "X-Api-Key": input.dwellirApiKey }, metered: true,
@@ -901,7 +905,7 @@ async function probePrunedLogTrap(
   if (dwellirLogs.status === "aborted" || dwellirLogs.status === "deadline") {
     return { checked: false, trap: false, stop: dwellirLogs.status, comparatorCall: comparatorLogs, dwellirCall: dwellirLogs };
   }
-  const dwellirCount = dwellirLogs.status === "ok" && Array.isArray(dwellirLogs.result) ? dwellirLogs.result.length : null;
+  const dwellirCount = dwellirLogs.logIdentities?.length ?? null;
   const checked = dwellirCount !== null && comparatorCount !== null;
   return {
     checked,

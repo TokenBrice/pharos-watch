@@ -194,12 +194,11 @@ export async function recordApiKeyRequestAttribution(
 
 
 export interface SourceAggregateRow {
-  dimension: "total" | "route" | "bucket" | "lane" | "delivery" | "legacy-public" | "unkeyed";
+  dimension: "total" | "route" | "bucket" | "lane" | "delivery" | "unkeyed";
   dimension_key: string;
   route_path: string;
   consumer_class: ApiRequestConsumerClass;
   inverse_rate: number;
-  legacy: number;
   observed_count: number;
 }
 
@@ -223,17 +222,17 @@ export interface SourceKeySummaryRow {
 
 interface CountEvidence {
   value: number;
-  legacy: number;
+  recorded: number;
   strata: Map<number, number>;
 }
 
 function emptyEvidence(): CountEvidence {
-  return { value: 0, legacy: 0, strata: new Map() };
+  return { value: 0, recorded: 0, strata: new Map() };
 }
 
 function addEvidence(target: CountEvidence, source: CountEvidence): void {
   target.value += source.value;
-  target.legacy += source.legacy;
+  target.recorded += source.recorded;
   for (const [rate, count] of source.strata) {
     target.strata.set(rate, (target.strata.get(rate) ?? 0) + count);
   }
@@ -252,7 +251,7 @@ function variance(evidence: CountEvidence): number {
 }
 
 function recordedEvidence(count: number): CountEvidence {
-  return { value: count, legacy: count, strata: new Map() };
+  return { value: count, recorded: count, strata: new Map() };
 }
 
 function measurement(evidence: CountEvidence, sampledRegime = false): AttributionMeasurement {
@@ -265,11 +264,11 @@ function measurement(evidence: CountEvidence, sampledRegime = false): Attributio
     probabilityStrata.push({ inverseRate: REQUEST_SOURCE_SAMPLE_INVERSE_RATE, observedSampleCount: 0 });
   }
   const lowSample = estimated && sampledCount < REQUEST_SOURCE_LOW_SAMPLE_MINIMUM;
-  const noObservations = evidence.legacy + observedSampleCount === 0;
+  const noObservations = evidence.recorded + observedSampleCount === 0;
   return {
-    kind: estimated ? evidence.legacy > 0 ? "mixed" : "estimated" : "observed",
+    kind: estimated ? evidence.recorded > 0 ? "mixed" : "estimated" : "observed",
     observedSampleCount,
-    recordedCount: evidence.legacy,
+    recordedCount: evidence.recorded,
     probabilityStrata,
     coverage: noObservations ? "unknown" : "best-effort",
     reason: lowSample ? "low-sample" : noObservations ? "no-observations" : null,
@@ -310,7 +309,7 @@ export function buildApiRequestAttributionResponse(config: {
   rows: SourceAggregateRow[]; keySummary: SourceKeySummaryRow; keyRows: SourceKeyRow[];
 }): ApiRequestAttributionResponse {
   const groups = new Map<string, { key: string; path: string; site: CountEvidence; external: CountEvidence }>();
-  const sampledRegime = config.rows.some((row) => row.legacy === 0)
+  const sampledRegime = config.rows.length > 0
     || config.keySummary.keyed_requests > config.keySummary.legacy_keyed_requests;
   for (const row of config.rows) {
     const id = `${row.dimension}:${row.dimension_key}`;
@@ -321,8 +320,7 @@ export function buildApiRequestAttributionResponse(config: {
     }
     const target = row.consumer_class === "site" ? group.site : group.external;
     target.value += row.observed_count * row.inverse_rate;
-    if (row.legacy === 1) target.legacy += row.observed_count;
-    else target.strata.set(row.inverse_rate, (target.strata.get(row.inverse_rate) ?? 0) + row.observed_count);
+    target.strata.set(row.inverse_rate, (target.strata.get(row.inverse_rate) ?? 0) + row.observed_count);
   }
   const get = (dimension: string, key = "") => groups.get(`${dimension}:${key}`)
     ?? { key, path: "", site: emptyEvidence(), external: emptyEvidence() };
@@ -332,11 +330,10 @@ export function buildApiRequestAttributionResponse(config: {
   const delivery = (key: string) => get("delivery", key).site;
   const publicSite = delivery("public-api-site");
   const keyed = recordedEvidence(config.keySummary.keyed_requests);
-  const legacyPublic = get("legacy-public");
-  const legacyUnkeyed = legacyPublic.site.value + legacyPublic.external.value - config.keySummary.legacy_keyed_requests;
+  // No legacy source rows remain to reconcile unmarked key traffic.
   const invalidReason = config.keySummary.invalid_markers > 0 ? "invalid-key-regime"
-    : legacyUnkeyed < 0 ? "legacy-keyed-exceeds-source" : null;
-  const unkeyed = combineEvidence(recordedEvidence(invalidReason ? 0 : legacyUnkeyed), get("unkeyed").site, get("unkeyed").external);
+    : config.keySummary.legacy_keyed_requests > 0 ? "legacy-keyed-exceeds-source" : null;
+  const unkeyed = combineEvidence(get("unkeyed").site, get("unkeyed").external);
   const keySplit = split(keyed, unkeyed, sampledRegime);
   const unavailable: AttributionMeasurement = {
     ...keySplit.measurement.totalRequests, kind: "unavailable", coverage: "unknown",

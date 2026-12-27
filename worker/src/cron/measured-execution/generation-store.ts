@@ -41,21 +41,23 @@ function isMeasuredExecutionStorageFormat(value: unknown): value is MeasuredExec
     && (MEASURED_EXECUTION_STORAGE_FORMATS as readonly string[]).includes(value);
 }
 
-function readStorageFormatFromMetadataJson(
+function readGenerationMetadata(
   jsonText: string | null,
   context: string,
-): MeasuredExecutionStorageFormat | undefined {
-  if (jsonText == null) return undefined;
+): { storageFormat?: MeasuredExecutionStorageFormat; targetGenerationId?: string } {
+  if (jsonText == null) return {};
   const parsed = parsePersistedJson(jsonText, context);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error(`Invalid ${context}: expected a JSON object`);
   }
-  const raw = (parsed as Record<string, unknown>).storageFormat;
-  if (raw === undefined || raw === null) return undefined;
-  if (!isMeasuredExecutionStorageFormat(raw)) {
+  const { storageFormat: raw, targetGenerationId } = parsed as Record<string, unknown>;
+  if (raw != null && !isMeasuredExecutionStorageFormat(raw)) {
     throw new Error(`Unsupported ${context} storage format: ${String(raw)}`);
   }
-  return raw;
+  return {
+    storageFormat: raw ?? undefined,
+    targetGenerationId: typeof targetGenerationId === "string" && targetGenerationId ? targetGenerationId : undefined,
+  };
 }
 
 /**
@@ -63,15 +65,15 @@ function readStorageFormatFromMetadataJson(
  * conflicting storage-format markers fail closed so unreadable generations
  * never masquerade as empty.
  */
-export function resolveMeasuredExecutionStorageFormat(
+function readGenerationStorage(
   row: Pick<SurfaceGenerationRow, "validation_summary_json" | "dependency_snapshot_json">,
   context: string,
-): MeasuredExecutionStorageFormat {
-  const fromValidation = readStorageFormatFromMetadataJson(
+) {
+  const { storageFormat: fromValidation } = readGenerationMetadata(
     row.validation_summary_json,
     `${context} validation summary JSON`,
   );
-  const fromDependency = readStorageFormatFromMetadataJson(
+  const { storageFormat: fromDependency, targetGenerationId } = readGenerationMetadata(
     row.dependency_snapshot_json,
     `${context} dependency JSON`,
   );
@@ -84,7 +86,14 @@ export function resolveMeasuredExecutionStorageFormat(
   if (resolved === undefined) {
     throw new Error(`Unsupported ${context} storage format: missing`);
   }
-  return resolved;
+  return { storageFormat: resolved, targetGenerationId: targetGenerationId ?? null };
+}
+
+export function resolveMeasuredExecutionStorageFormat(
+  row: Pick<SurfaceGenerationRow, "validation_summary_json" | "dependency_snapshot_json">,
+  context: string,
+): MeasuredExecutionStorageFormat {
+  return readGenerationStorage(row, context).storageFormat;
 }
 
 export function measuredGenerationId(prefix: string, nowSec: number): string {
@@ -235,28 +244,15 @@ export async function loadSupersededQuoteGenerations(input: {
   );
   const generations: SupersededQuoteGeneration[] = [];
   for (const row of result.results ?? []) {
-    let storageFormat: MeasuredExecutionStorageFormat;
     try {
-      storageFormat = resolveMeasuredExecutionStorageFormat(row, `superseded quote generation ${row.generation_id}`);
+      generations.push({
+        generationId: row.generation_id,
+        publishedAt: row.published_at,
+        ...readGenerationStorage(row, `superseded quote generation ${row.generation_id}`),
+      });
     } catch {
       continue;
     }
-    let targetGenerationId: string | null = null;
-    if (row.dependency_snapshot_json != null) {
-      const parsed = parseJson(row.dependency_snapshot_json, { onFailure: () => undefined });
-      if (parsed.ok && parsed.value && typeof parsed.value === "object" && !Array.isArray(parsed.value)) {
-        const candidate = (parsed.value as Record<string, unknown>).targetGenerationId;
-        if (typeof candidate === "string" && candidate.length > 0) {
-          targetGenerationId = candidate;
-        }
-      }
-    }
-    generations.push({
-      generationId: row.generation_id,
-      publishedAt: row.published_at,
-      targetGenerationId,
-      storageFormat,
-    });
   }
   return generations;
 }

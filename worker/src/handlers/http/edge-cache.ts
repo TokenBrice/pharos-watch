@@ -2,7 +2,6 @@ import {
   API_PATHS,
   findDynamicEndpointDescriptor,
   getEndpointCacheKeyQueryParams,
-  isCacheKeyQueryFreePath,
 } from "@shared/lib/api-endpoints";
 import { YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
 import { isCacheableGetRequest } from "./cache-eligibility";
@@ -45,11 +44,6 @@ function canonicalizeCsvQueryValue(raw: string): string {
     .join(",");
 }
 
-function isQueryFreeCacheKeyPath(pathname: string): boolean {
-  return isCacheKeyQueryFreePath(pathname)
-    || findDynamicEndpointDescriptor(pathname)?.cacheKeyIgnoresQuery === true;
-}
-
 function createCacheKeyRequest(request: Request, url: URL): Request {
   const canonicalUrl = new URL(request.url);
   // A separate path keeps older keys with arbitrary query strings out of the new namespace.
@@ -58,12 +52,6 @@ function createCacheKeyRequest(request: Request, url: URL): Request {
   }
   // A bare GET strips Range and all conditionals. Cache API must return the
   // complete stored 200 so our own lifetime admission precedes any 304 decision.
-  if (url.pathname.startsWith("/api/og/") || isQueryFreeCacheKeyPath(url.pathname)) {
-    canonicalUrl.search = "";
-    canonicalUrl.hash = "";
-    return new Request(canonicalUrl.toString(), { method: "GET" });
-  }
-
   const allowedQueryParams =
     getEndpointCacheKeyQueryParams(url.pathname)
     ?? findDynamicEndpointDescriptor(url.pathname)?.cacheKeyQueryParams
@@ -103,13 +91,24 @@ export function createEdgeCacheContext(request: Request, url: URL): EdgeCacheCon
 
 export async function readEdgeCache(context: EdgeCacheContext): Promise<Response | null> {
   if (context.skipCache) return null;
-  const response = await caches.default.match(context.cacheKey);
+  let response: Response | undefined;
+  try {
+    response = await caches.default.match(context.cacheKey);
+  } catch (error) {
+    logWorkerEvent({
+      scope: "http", level: "warn", event: "edge_cache_read_failed",
+      route: new URL(context.cacheKey.url).pathname, message: "Edge cache read failed", error,
+    });
+    return null;
+  }
   if (!response) return null;
-  if (response.status !== 200) return null;
-  const cacheControl = response.headers.get("Cache-Control") ?? "";
-  if (/\b(?:no-store|no-cache|private)\b/i.test(cacheControl)) return null;
   // Retain the original assessment Date/Age, including multi-producer bounds.
-  if (!isResponseWithinFreshLifetime(response)) return null;
+  if (response.status !== 200 ||
+      /\b(?:no-store|no-cache|private)\b/i.test(response.headers.get("Cache-Control") ?? "") ||
+      !isResponseWithinFreshLifetime(response)) {
+    void response.body?.cancel().catch(() => undefined);
+    return null;
+  }
   return response;
 }
 

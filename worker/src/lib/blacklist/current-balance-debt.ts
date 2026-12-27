@@ -126,10 +126,10 @@ async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFe
 export async function reconcileCurrentBalanceDebt(
   db: D1Database,
   context: CurrentBalanceFetchContext,
-  circuits: { etherscanAllowed: boolean; tronGridAllowed: boolean },
+  circuits: { tronGridAllowed: boolean },
 ): Promise<void> {
   const eligibleConfigKeys = CONTRACT_CONFIGS
-    .filter((config) => config.chain.type === "tron" ? circuits.tronGridAllowed : circuits.etherscanAllowed)
+    .filter((config) => config.chain.type !== "tron" || circuits.tronGridAllowed)
     .map((config) => config.configKey);
   if (eligibleConfigKeys.length === 0) return;
   // Apply provider gates before the limit so blocked debt cannot starve eligible work.
@@ -148,7 +148,7 @@ export async function reconcileCurrentBalanceDebt(
   // Share the existing serial cap with new capture debt and use its spare slots.
   const debt = candidates.results ?? [];
   const postWipeLimit = Math.max(RESERVED_POST_WIPE_CAPTURES, MAX_SCAN_PHASE_BALANCE_CAPTURES - debt.length);
-  const postWipeAttempts = circuits.etherscanAllowed ? await refreshPostWipeBalances(db, context, postWipeLimit) : 0;
+  const postWipeAttempts = await refreshPostWipeBalances(db, context, postWipeLimit);
   const seen = new Set<string>();
   const rotations: D1PreparedStatement[] = [];
   let threw = false;
@@ -170,7 +170,7 @@ export async function reconcileCurrentBalanceDebt(
         context.signal,
         { waitOutResourceWindow: true },
       );
-      await syncCurrentBalanceCacheForRows(db, config, history.results ?? [], context);
+      await syncCurrentBalanceCacheForRows(db, config, history.results ?? [], { ...context, reconcilingDebt: true });
       // Rotate unresolved/provider-failed work behind untouched debt. No TTL.
       rotations.push(db.prepare(`UPDATE cache SET updated_at = ? WHERE key = ?`)
         .bind(Math.floor(Date.now() / 1000), `${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`));

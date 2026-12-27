@@ -14,7 +14,8 @@ import {
   SLOT_CATCH_UP_SCHEDULE_KEYS,
   type SlotCatchUpScheduleKey,
 } from "@shared/lib/scheduled-slot-catch-up-policy";
-import { armDueSlotCatchUps } from "../scheduled-slot-catch-up";
+import { loadCronHealth } from "../status/cron-health";
+import { armDueSlotCatchUps, recordSlotCatchUpDisposition } from "../scheduled-slot-catch-up";
 import { runScheduledSlotWithFence as runFencedSlot, sweepStaleScheduledSlotExecutions as sweepStaleSlots } from "../scheduled-slot-fence";
 import { resolveScheduledSlotPolicy } from "../scheduled-slot-policy";
 import { STALE_SLOT_ERROR } from "../scheduled-slot-reconciliation";
@@ -206,6 +207,16 @@ describe("one-shot scheduled slot catch-up", () => {
 
     await expect(arm(db, queue, QUARTER_SLOT + 660)).resolves.toEqual([]);
     expect(sent).toHaveLength(1);
+    const status = async () => (await loadCronHealth(db, QUARTER_SLOT + 700, { jobs: ["sync-stablecoins"] }))
+      .crons["sync-stablecoins"].slotCatchUp?.[0]?.disposition;
+    expect(await status()).toBe("sent");
+    await recordSlotCatchUpDisposition(db, sent[0], "expired");
+    await recordSlotCatchUpDisposition(db, sent[0], "sent");
+    expect(await status()).toBe("expired");
+    vi.mocked(queue.send).mockRejectedValueOnce(Error());
+    await arm(db, queue, QUARTER_SLOT + 1500);
+    await recordSlotCatchUpDisposition(db, sent[0], "expired");
+    expect(await status()).toBe("send-failed");
   });
 
   it("never arms when disabled, live, or finished by the original", async () => {

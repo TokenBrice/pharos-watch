@@ -31,6 +31,7 @@ import {
   MORPHO_V2_VAULTS,
   AAVE_V3_PINNED_RESERVES,
   SOMNIALEND_RESERVE,
+  activeSupplementalFamilies,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   getSupplementalFamilyStaleThresholdSec,
@@ -732,7 +733,7 @@ function runSupplementalFamiliesWithConcurrency(
   context: SupplementalSourceFamilyContext,
 ): Promise<SupplementalSourceFamilyResult[]> {
   return mapWithConcurrency(
-    context.families ?? SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
+    activeSupplementalFamilies(context.families),
     SUPPLEMENTAL_SOURCE_FAMILY_CONCURRENCY,
     (family) => SUPPLEMENTAL_SOURCE_FAMILY_RUNNERS[family](context),
   );

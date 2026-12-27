@@ -557,17 +557,8 @@ const FAMILY_GROUP_LABEL: Record<AlertFamilyKey, string> = {
   reserve: "Reserves",
 };
 
-/** Family names for single-family compact batch headlines ("3 depeg alerts"). */
+/** Family names for provenance footers and single-family compact batch headlines ("3 depeg alerts"). */
 const FAMILY_COUNT_LABEL: Record<AlertFamilyKey, string> = {
-  depeg: "depeg alerts",
-  dews: "DEWS alerts",
-  safety: "Safety alerts",
-  freeze: "freeze alerts",
-  reserve: "reserve alerts",
-};
-
-/** Family names for the provenance footer. */
-const FAMILY_FOOTER_LABEL: Record<AlertFamilyKey, string> = {
   depeg: "depeg alerts",
   dews: "DEWS alerts",
   safety: "Safety alerts",
@@ -627,7 +618,7 @@ function formatViaFooter(via: AlertVia | null | undefined, families: readonly Al
     ...(via.allStablecoins ? ["all stablecoins"] : []),
   ];
   if (sources.length === 0) return "";
-  const familyText = joinWithAnd(families.map((family) => FAMILY_FOOTER_LABEL[family]));
+  const familyText = joinWithAnd(families.map((family) => FAMILY_COUNT_LABEL[family]));
   return `<i>Via ${escapeHtml(joinWithAnd(sources))}${familyText ? ` · ${familyText}` : ""}</i>`;
 }
 

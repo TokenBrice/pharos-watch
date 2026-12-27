@@ -297,213 +297,513 @@ const DigestsToolArgsSchema = z.object({
   cursor: z.string().trim().min(1).describe("Opaque archive cursor from pagination.nextCursor (archiveCursor) to fetch the next 365-row history chunk; limit/offset slice within the current chunk.").optional(),
 }).strict();
 
-/**
- * Single tool authority: name, title, Zod argument contract (the published JSON
- * Schema is derived from it), and the public REST path whose route policy gates it.
- */
+interface ToolContext {
+  db: D1Database;
+  id: string | number | null;
+  run: (
+    path: string,
+    handler: (url: URL) => Promise<Response>,
+    project?: (response: Response) => Promise<Response>,
+    options?: { uncached?: boolean },
+  ) => Promise<Response>;
+}
+
+// Bind each executor to the same schema used for discovery, before combining
+// heterogeneous argument types into a single dispatch table.
+function defineTool<Name extends string, Schema extends z.ZodObject>(definition: {
+  name: Name;
+  title: string;
+  description: string;
+  args: Schema;
+  restPath: string;
+  execute: (context: ToolContext, args: z.output<Schema>) => Response | Promise<Response>;
+}) {
+  return {
+    ...definition,
+    execute(context: ToolContext, raw: unknown) {
+      const parsed = definition.args.safeParse(raw ?? {});
+      return parsed.success
+        ? definition.execute(context, parsed.data)
+        : invalidToolArgsResponse(context.id, parsed.error.issues[0]?.message ?? "Invalid arguments");
+    },
+  };
+}
+
+function withCoinUrn(response: Response, coinId: string): Promise<Response> {
+  return transformJsonResponse(response, (record) => {
+    const urn = safeCoinUrn(coinId);
+    return { body: { ...record, ...(urn ? { urn } : {}) } };
+  });
+}
+
 const MCP_TOOL_DEFINITIONS = [
   // Keyless tier (3 tools)
-  {
+  defineTool({
     name: "get_safety_grades",
     title: "Safety Score Grades",
     description:
       "Fetch current Safety Score grades, scores, and rating status for all tracked stablecoins or filtered by stablecoin, symbol, name, grade, ratingStatus, or listingClass.",
     args: SafetyGradesToolArgsSchema,
     restPath: API_PATHS.safetyGrades(),
-  },
-  {
+    execute({ db, run }, args) {
+      return run(API_PATHS.safetyGrades(), async () => {
+        const { handleSafetyGrades } = await import("./safety-grades");
+        return handleSafetyGrades(db);
+      }, (response) => projectSafetyGradesResponse(response, args));
+    },
+  }),
+  defineTool({
     name: "get_dependency_graph",
     title: "Stablecoin Dependency Graph",
     description:
       "Fetch the Safety Score V9 dependency graph across tracked stablecoins or a 1-hop upstream/downstream neighborhood for one focal stablecoin.",
     args: DependencyGraphToolArgsSchema,
     restPath: API_PATHS.dependencyGraph(),
-  },
-  {
+    execute({ db, run }, args) {
+      return run(API_PATHS.dependencyGraph(), async () => {
+        const { handleDependencyGraph } = await import("./dependency-graph");
+        return handleDependencyGraph(db);
+      }, (response) => projectDependencyGraphResponse(response, args));
+    },
+  }),
+  defineTool({
     name: "get_dependency_scenarios",
     title: "Modeled Dependency Contagion Scenarios",
     description:
       "Fetch hypothetical dependency contagion shock scenarios and impacted coin score deltas from the current V9 scenario artifact.",
     args: DependencyScenariosToolArgsSchema,
     restPath: API_PATHS.dependencyScenarios(),
-  },
+    execute({ db, run }, args) {
+      return run(API_PATHS.dependencyScenarios(), async () => {
+        const { handleDependencyScenarios } = await import("./dependency-scenarios");
+        return handleDependencyScenarios(db);
+      }, (response) => projectDependencyScenariosResponse(response, args));
+    },
+  }),
   // Commercial / Institutional tier (2 tools)
-  {
+  defineTool({
     name: "get_risk_check",
     title: "Unified Multi-Signal Risk Check",
     description:
       `Fetch a unified risk-gate snapshot for up to ${RISK_CHECK_MAX_ASSETS} stablecoins by canonical ID or chain:address contract: Safety Score and pillars, DEWS, peg/depeg state, DDR outlook, DEX liquidity, redemption backstop, freeze controls, and MiCA/GENIUS compliance.`,
     args: RiskCheckToolArgsSchema,
     restPath: API_PATHS.riskCheck(),
-  },
-  {
+    execute({ db, run }, args) {
+      const query = API_PATHS.riskCheck({
+        ids: args.ids,
+        contracts: args.contracts,
+      });
+      return run(query, async (url) => {
+        const { handleRiskCheck } = await import("./risk-check");
+        return handleRiskCheck(db, url);
+      }, projectRiskCheckResponse);
+    },
+  }),
+  defineTool({
     name: "get_compliance",
     title: "MiCA and GENIUS Compliance Assessment",
     description:
       "Read structured EU MiCA and U.S. GENIUS Act compliance assessments for one canonical stablecoin ID or across the tracked stablecoin registry with optional filters and optional limit/offset pagination (returns total and nextOffset; omit limit to return all matching rows).",
     args: ComplianceToolArgsSchema,
     restPath: API_PATHS.compliance(),
-  },
+    execute({ id, run }, args) {
+      if (args.id) {
+        if (Object.keys(args).some((key) => key !== "id")) {
+          return invalidToolArgsResponse(id, "get_compliance id cannot be combined with list filters");
+        }
+        const coinId = args.id;
+        const path = API_PATHS.complianceCoin(coinId);
+        return run(path, async () => {
+          const { handleComplianceCoin } = await import("./compliance");
+          return handleComplianceCoin(coinId);
+        }, (response) => projectComplianceResponse(response, { id: coinId }));
+      }
+      const query = API_PATHS.compliance({
+        regime: args.regime,
+        micaStatus: args.micaStatus,
+        geniusStatus: args.geniusStatus,
+        tokenType: args.tokenType,
+        peg: args.peg,
+        includePreLaunch: args.includePreLaunch,
+      });
+      return run(query, async (url) => {
+        const { handleCompliance } = await import("./compliance");
+        return handleCompliance(url);
+      }, (response) => projectComplianceResponse(response, args));
+    },
+  }),
   // Any authenticated API key tier (19 tools)
-  {
+  defineTool({
     name: "resolve_stablecoin",
     title: "Resolve Stablecoin Contract or ID",
     description:
       "Resolve a contract address (with or without chain), a batch of chain:address tuples, a canonical Pharos ID, or a CoinGecko ID to Pharos stablecoin identities and deployments.",
     args: ResolveToolArgsSchema,
     restPath: API_PATHS.resolve(),
-  },
-  {
+    execute({ run }, args) {
+      const query = API_PATHS.resolve({
+        chain: args.chain,
+        address: args.address,
+        id: args.id,
+        geckoId: args.geckoId,
+        contracts: args.contracts?.length ? args.contracts.join(",") : undefined,
+      });
+      return run(query, async (url) => {
+        const { handleResolve } = await import("./resolve");
+        return handleResolve(url);
+      }, projectResolveResponse);
+    },
+  }),
+  defineTool({
     name: "get_safety_report_card",
     title: "Safety Score Report Card Detail",
     description:
       `Fetch the compact Safety Score ${SAFETY_SCORE_METHODOLOGY_VERSION_LABEL} report card detail for one canonical stablecoin ID, including pillar scores, evidence, and publication freshness.`,
     args: SafetyReportCardToolArgsSchema,
     restPath: new URL(API_PATHS.reportCardsV9Detail("usdc-circle"), API_ORIGIN).pathname,
-  },
-  {
+    execute({ db, run }, args) {
+      const { stablecoin, ...optIns } = args;
+      const query = `${API_PATHS.reportCardsV9Detail(stablecoin)}${
+        Object.entries(optIns).filter(([, value]) => value !== undefined)
+          .map(([name, value]) => `&${name}=${encodeURIComponent(value)}`).join("")}`;
+      return run(query, async (url) => {
+        const { handleReportCardsV9Detail } = await import("./report-cards-v9-projections");
+        return handleReportCardsV9Detail(db, url);
+      }, (response) => projectReportCardDetailResponse(response, stablecoin));
+    },
+  }),
+  defineTool({
     name: "get_depeg_events",
     title: "Depeg Incidents",
     description:
       "Fetch active or historical depeg incidents with bounded pagination (default 20, max 50 rows per call).",
     args: DepegEventsToolArgsSchema,
     restPath: API_PATHS.depegEvents(),
-  },
-  {
+    execute({ db, run }, args) {
+      const query = API_PATHS.depegEvents({
+        stablecoinId: args.stablecoin,
+        active: args.active,
+        limit: args.limit ?? 20,
+        cursor: args.cursor,
+        includePending: args.includePending,
+      });
+      return run(query, async (url) => {
+        const { handleDepegEvents } = await import("./depeg-events");
+        return handleDepegEvents(db, url);
+      }, projectDepegEventsResponse);
+    },
+  }),
+  defineTool({
     name: "get_stress_signals",
     title: "DEWS Stress Signals",
     description:
       "Fetch DEWS early-warning stress signals for the stablecoin universe (filterable by band) or one stablecoin with bounded history.",
     args: StressSignalsToolArgsSchema,
     restPath: API_PATHS.stressSignals(),
-  },
-  {
+    execute({ db, run }, args) {
+      const query = API_PATHS.stressSignals(
+        args.stablecoin,
+        args.stablecoin ? (args.days ?? 7) : undefined,
+      );
+      return run(query, async (url) => {
+        const { handleStressSignals } = await import("./stress-signals");
+        return handleStressSignals(db, url);
+      }, (response) => projectStressSignalsResponse(response, args));
+    },
+  }),
+  defineTool({
     name: "get_stablecoin_reserves",
     title: "Stablecoin Reserve Composition",
     description:
       "Fetch live reserve composition and provenance for a live-reserve-enabled stablecoin, or curated reserve composition for curated-only stablecoins without live feeds.",
     args: StablecoinReservesToolArgsSchema,
     restPath: API_PATHS.stablecoinReserves("usdc-circle"),
-  },
-  {
+    execute({ db, run }, args) {
+      const coinId = args.stablecoin;
+      const path = API_PATHS.stablecoinReserves(coinId);
+      return run(path, async () => {
+        const { handleStablecoinReserves } = await import("./stablecoin-reserves");
+        return handleStablecoinReserves(db, coinId);
+      }, async (response) => {
+        // The curated fallback must never enter the REST cache.
+        if (response.status === 404) {
+          const fallback = buildCuratedReserveFallbackResponse(coinId);
+          if (fallback) {
+            void response.body?.cancel().catch(() => undefined);
+            return fallback;
+          }
+        }
+        return response.ok ? withCoinUrn(response, coinId) : response;
+      });
+    },
+  }),
+  defineTool({
     name: "list_stablecoins",
     title: "List Tracked Stablecoins",
     description:
       "List tracked stablecoins with compact price, peg, circulating supply, and chain counts, supporting peg, backing, governance, listingClass, market-cap, search, and sort filters.",
     args: ListStablecoinsToolArgsSchema,
     restPath: API_PATHS.stablecoins(),
-  },
-  {
+    execute({ db, run }, args) {
+      return run(API_PATHS.stablecoins(), async () => {
+        const { handleStablecoins } = await import("./cache-handlers");
+        return handleStablecoins(db);
+      }, (response) => projectListStablecoinsResponse(response, args));
+    },
+  }),
+  defineTool({
     name: "get_stablecoin_summary",
     title: "Stablecoin Price and Supply Summary",
     description:
       "Fetch a single stablecoin's observed price, confidence, circulating supply by peg bucket, and 1d/7d/30d supply deltas.",
     args: StablecoinSummaryToolArgsSchema,
     restPath: API_PATHS.stablecoinSummary("usdc-circle"),
-  },
-  {
+    execute({ db, run }, args) {
+      const coinId = args.stablecoin;
+      return run(API_PATHS.stablecoinSummary(coinId), async () => {
+        const { handleStablecoinSummary } = await import("./stablecoin-summary");
+        return handleStablecoinSummary(db, coinId);
+      }, (response) => withCoinUrn(response, coinId));
+    },
+  }),
+  defineTool({
     name: "get_peg_summary",
     title: "Peg Stability and Deviation Summary",
     description:
       "Fetch market-wide peg stability summary metrics and filtered per-coin peg scores, active depeg flags, and current deviations.",
     args: PegSummaryToolArgsSchema,
     restPath: API_PATHS.pegSummary(),
-  },
-  {
+    execute({ db, run }, args) {
+      return run(API_PATHS.pegSummary(), async () => {
+        const { handlePegSummary } = await import("./peg-summary");
+        return handlePegSummary(db);
+      }, (response) => projectPegSummaryResponse(response, args));
+    },
+  }),
+  defineTool({
     name: "get_depeg_resolver",
     title: "Active Depeg Duration and Recovery Outlook",
     description:
       "Fetch calibrated Depeg Duration and Recovery (DDR) forecasts and resolution tiers for currently active depegs.",
     args: DepegResolverToolArgsSchema,
     restPath: API_PATHS.depegResolver(),
-  },
-  {
+    execute({ db, run }, args) {
+      return run(API_PATHS.depegResolver(), async () => {
+        const { handleDepegResolver } = await import("./depeg-resolver");
+        return handleDepegResolver(db);
+      }, (response) => projectDepegResolverResponse(response, args));
+    },
+  }),
+  defineTool({
     name: "get_dex_liquidity",
     title: "DEX Liquidity Depth and Pool Quality",
     description:
       "Fetch DEX liquidity TVL, volume, pool quality scores, and coverage for one stablecoin or a filtered universe page.",
     args: DexLiquidityToolArgsSchema,
     restPath: API_PATHS.dexLiquidity(),
-  },
-  {
+    execute({ db, run }, args) {
+      const coinId = args.stablecoin;
+      // Single-coin mode runs uncached so a 1-coin projection can never poison
+      // the full-universe /api/dex-liquidity edge cache entry.
+      return run(API_PATHS.dexLiquidity(), async () => {
+        const { handleDexLiquidity } = await import("./dex-liquidity");
+        return handleDexLiquidity(db, coinId);
+      }, (response) => projectDexLiquidityResponse(response, args), { uncached: coinId !== undefined });
+    },
+  }),
+  defineTool({
     name: "get_redemption_backstops",
     title: "Primary Redemption Backstops",
     description:
       "Fetch primary-market redemption route scores, access models, settlement models, and capacity bounds for one stablecoin or a filtered universe page.",
     args: RedemptionBackstopsToolArgsSchema,
     restPath: API_PATHS.redemptionBackstops(),
-  },
-  {
+    execute({ db, run }, args) {
+      const coinId = args.stablecoin;
+      // Single-coin mode runs uncached so a 1-coin projection can never poison
+      // the full-universe /api/redemption-backstops edge cache entry.
+      return run(API_PATHS.redemptionBackstops(), async () => {
+        const { handleRedemptionBackstops } = await import("./redemption-backstops");
+        return handleRedemptionBackstops(db, coinId);
+      }, (response) => projectRedemptionBackstopsResponse(response, args), { uncached: coinId !== undefined });
+    },
+  }),
+  defineTool({
     name: "get_yield_rankings",
     title: "Stablecoin Yield Rankings",
     description:
       "Fetch Pharos Yield Score (PYS) rankings, APYs, source TVL, and safety hydration across yield-bearing stablecoins.",
     args: YieldRankingsToolArgsSchema,
     restPath: API_PATHS.yieldRankings(),
-  },
-  {
+    execute({ db, id, run }, args) {
+      if (args.detailed === true && !args.stablecoin) {
+        return invalidToolArgsResponse(id, "get_yield_rankings detailed=true requires stablecoin");
+      }
+      const query = args.detailed === true ? API_PATHS.yieldRankings() : API_PATHS.yieldRankingsSummary();
+      return run(query, async (url) => {
+        const { handleYieldRankings } = await import("./cache-handlers");
+        return handleYieldRankings(db, url);
+      }, (response) => projectYieldRankingsResponse(response, args));
+    },
+  }),
+  defineTool({
     name: "get_yield_history",
     title: "Stablecoin Yield History",
     description:
       "Fetch historical APY, TVL, and publish-time PYS observations for one stablecoin in best-source or specific sourceKey mode.",
     args: YieldHistoryToolArgsSchema,
     restPath: API_PATHS.yieldHistoryBase(),
-  },
-  {
+    execute({ db, run }, args) {
+      const query = API_PATHS.yieldHistory(
+        args.stablecoin,
+        args.days ?? 30,
+        args.mode,
+        args.sourceKey,
+      );
+      return run(query, async (url) => {
+        const { handleYieldHistory } = await import("./yield-history");
+        return handleYieldHistory(db, url);
+      }, (response) => withCoinUrn(response, args.stablecoin));
+    },
+  }),
+  defineTool({
     name: "get_blacklist_events",
     title: "Issuer Freeze and Blacklist Events",
     description:
       "Fetch issuer freeze, unfreeze, and destroy events with cursor pagination and symbol, chain, eventType, or address filters.",
     args: BlacklistEventsToolArgsSchema,
     restPath: API_PATHS.blacklist(),
-  },
-  {
+    execute({ db, run }, args) {
+      const query = API_PATHS.blacklist({
+        stablecoin: args.stablecoin,
+        chainId: args.chainId,
+        eventType: args.eventType,
+        q: args.address,
+        sortBy: args.sortBy,
+        sortDirection: args.sortDirection,
+        limit: args.limit ?? 20,
+        cursor: args.cursor,
+      });
+      return run(query, async (url) => {
+        const { handleBlacklist } = await import("./blacklist");
+        return handleBlacklist(db, url);
+      });
+    },
+  }),
+  defineTool({
     name: "get_mint_burn_flows",
     title: "Mint and Burn Issuance Flows",
     description:
       "Fetch aggregate or per-coin on-chain mint and burn issuance volumes, net flows, and valuation/scan coverage.",
     args: MintBurnFlowsToolArgsSchema,
     restPath: API_PATHS.mintBurnFlowsBase(),
-  },
-  {
+    execute({ db, run }, args) {
+      const query = API_PATHS.mintBurnFlows({
+        stablecoin: args.stablecoin,
+        hours: args.hours ?? 24,
+      });
+      return run(query, async (url) => {
+        const { handleMintBurnFlows } = await import("./mint-burn-flows");
+        return handleMintBurnFlows(db, url);
+      }, (response) => projectMintBurnFlowsResponse(response, args));
+    },
+  }),
+  defineTool({
     name: "get_tape_events",
     title: "Unified Risk Tape Event Feed",
     description:
       "Fetch chronological Pharos Risk Tape events filtered by event ID, type, class, coin, pegCurrency, chain, severityFloor, time range, or search query.",
     args: TapeEventsToolArgsSchema,
     restPath: API_PATHS.events(),
-  },
-  {
+    execute({ db, run }, args) {
+      const query = buildTapeEventsQueryPath(args);
+      return run(query, async (url) => {
+        const { handleEvents } = await import("./events");
+        return handleEvents(db, url);
+      }, projectTapeEventsResponse);
+    },
+  }),
+  defineTool({
     name: "get_stability_index",
     title: "Pharos Stability Index",
     description:
       "Fetch the Pharos Stability Index (PSI) current score, condition band, components, and bounded daily history.",
     args: StabilityIndexToolArgsSchema,
     restPath: API_PATHS.stabilityIndex(),
-  },
-  {
+    execute({ db, id, run }, args) {
+      if (args.days !== undefined && args.detail !== true) {
+        return invalidToolArgsResponse(id, "get_stability_index days requires detail=true");
+      }
+      const query = API_PATHS.stabilityIndex(
+        args.detail === true,
+        args.detail === true ? (args.days ?? 30) : undefined,
+      );
+      return run(query, async (url) => {
+        const { handleStabilityIndex } = await import("./stability-index");
+        return handleStabilityIndex(db, url);
+      });
+    },
+  }),
+  defineTool({
     name: "get_chains",
     title: "Per-Chain Stablecoin Distribution and Health",
     description:
       "Fetch per-chain stablecoin supply, dominance, and health scores, or a single chain's paginated stablecoin breakdown.",
     args: ChainsToolArgsSchema,
     restPath: API_PATHS.chains(),
-  },
-  {
+    execute({ db, run }, args) {
+      const query = args.chain ? API_PATHS.chainsDetail(args.chain) : API_PATHS.chains();
+      return run(query, async (url) => {
+        const { handleChains } = await import("./chains");
+        return handleChains(db, url);
+      }, (response) => projectChainsResponse(response, args));
+    },
+  }),
+  defineTool({
     name: "get_digests",
     title: "Daily and Weekly Market Digests",
     description:
       "Fetch the latest Pharos daily digest, a paginated digest archive, or a dated digest snapshot.",
     args: DigestsToolArgsSchema,
     restPath: API_PATHS.dailyDigest(),
-  },
-] as const satisfies readonly { name: string; title: string; description: string; args: z.ZodObject; restPath: string }[];
+    execute({ db, id, run }, args) {
+      const mode = args.mode ?? (args.date ? "snapshot" : "latest");
+      if (mode === "snapshot") {
+        if (!args.date) {
+          return invalidToolArgsResponse(id, "get_digests mode=snapshot requires date");
+        }
+        const query = API_PATHS.digestSnapshot(args.date);
+        return run(query, async (url) => {
+          const { handleDigestSnapshot } = await import("./digest-snapshot");
+          return handleDigestSnapshot(db, url);
+        }, (response) => projectDigestsResponse(response, { mode, date: args.date }));
+      }
+      if (mode === "archive") {
+        const query = args.cursor
+          ? `${API_PATHS.digestArchive()}?history=all&cursor=${encodeURIComponent(args.cursor)}`
+          : `${API_PATHS.digestArchive()}?history=all`;
+        return run(query, async (url) => {
+          const { handleDigestArchive } = await import("./digest-archive");
+          return handleDigestArchive(db, url);
+        }, (response) => projectDigestsResponse(response, {
+          mode,
+          limit: args.limit,
+          offset: args.offset,
+        }));
+      }
+      return run(API_PATHS.dailyDigest(), async () => {
+        const { handleDailyDigest } = await import("./daily-digest");
+        return handleDailyDigest(db);
+      }, (response) => projectDigestsResponse(response, { mode }));
+    },
+  }),
+] as const;
 
 type McpToolName = (typeof MCP_TOOL_DEFINITIONS)[number]["name"];
 type McpToolAccess = { kind: "keyless" } | { kind: "any-key" } | { kind: "plans"; plans: readonly ApiKeyPlan[] };
 
-const MCP_TOOL_REST_PATH: Record<string, string> = Object.fromEntries(
-  MCP_TOOL_DEFINITIONS.map((tool) => [tool.name, tool.restPath]),
+const MCP_TOOLS = new Map<string, (typeof MCP_TOOL_DEFINITIONS)[number]>(
+  MCP_TOOL_DEFINITIONS.map((tool) => [tool.name, tool]),
 );
 
 interface McpStaticResourceDefinition {
@@ -766,12 +1066,8 @@ async function runCachedRestTool(
   const edgeCache = useCache ? createEdgeCacheContext(syntheticRequest, syntheticUrl) : null;
 
   if (edgeCache) {
-    try {
-      const cached = await readEdgeCache(edgeCache);
-      if (cached) return { response: cached, planDenied: false };
-    } catch {
-      // Cache lookup failures never break tool execution.
-    }
+    const cached = await readEdgeCache(edgeCache);
+    if (cached) return { response: cached, planDenied: false };
   }
 
   // Same producer-clock finalization as the REST dispatcher, on both return paths.
@@ -876,12 +1172,6 @@ function invalidToolArgsResponse(id: string | number | null, detail: string): Re
   });
 }
 
-function resolveMcpToolRestPath(toolName: string): string | null {
-  return Object.prototype.hasOwnProperty.call(MCP_TOOL_REST_PATH, toolName)
-    ? MCP_TOOL_REST_PATH[toolName]!
-    : null;
-}
-
 function isMcpPathEntitled(
   apiKey: AuthenticatedApiKey | null | undefined,
   restPath: string | null,
@@ -897,7 +1187,7 @@ function isMcpToolEntitled(
   toolName: string,
   trustedAdmin = false,
 ): boolean {
-  const restPath = resolveMcpToolRestPath(toolName);
+  const restPath = MCP_TOOLS.get(toolName)?.restPath;
   if (!restPath) return false;
   return isMcpPathEntitled(apiKey, restPath, trustedAdmin);
 }
@@ -929,432 +1219,25 @@ async function executeToolCall(
   toolName: string,
   rawArgs: unknown,
 ): Promise<Response> {
-  const argsInput = rawArgs ?? {};
-  const restPath = resolveMcpToolRestPath(toolName);
-  if (restPath) {
-    const accessFailure = checkMcpRestPathAccess(apiKey, restPath, trustedAdmin);
-    if (accessFailure) {
-      const formatted = await formatToolResponse(id, accessFailure.response);
-      return accessFailure.planDenied ? markMcpPlanDeniedResponse(formatted) : formatted;
-    }
-  }
+  const tool = MCP_TOOLS.get(toolName);
+  if (!tool) return jsonRpcError(id, -32602, `Unknown tool: ${toolName}`);
 
-  const auth = { apiKey, trustedAdmin };
-  const formatRestToolResult = async (result: { response: Response; planDenied: boolean }) => {
-    const formatted = await formatToolResponse(id, result.response);
-    return result.planDenied ? markMcpPlanDeniedResponse(formatted) : formatted;
+  const format = async ({ response, planDenied }: { response: Response; planDenied: boolean }) => {
+    const formatted = await formatToolResponse(id, response);
+    return planDenied ? markMcpPlanDeniedResponse(formatted) : formatted;
   };
+  const denied = checkMcpRestPathAccess(apiKey, tool.restPath, trustedAdmin);
+  if (denied) return format(denied);
 
-  switch (toolName) {
-    case "get_safety_grades": {
-      const parsed = SafetyGradesToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const result = await runCachedRestTool(API_PATHS.safetyGrades(), execCtx, auth, async () => {
-        const { handleSafetyGrades } = await import("./safety-grades");
-        return handleSafetyGrades(db);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectSafetyGradesResponse(result.response, parsed.data));
-    }
-
-    case "get_dependency_graph": {
-      const parsed = DependencyGraphToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const result = await runCachedRestTool(API_PATHS.dependencyGraph(), execCtx, auth, async () => {
-        const { handleDependencyGraph } = await import("./dependency-graph");
-        return handleDependencyGraph(db);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectDependencyGraphResponse(result.response, parsed.data));
-    }
-
-    case "get_dependency_scenarios": {
-      const parsed = DependencyScenariosToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const result = await runCachedRestTool(API_PATHS.dependencyScenarios(), execCtx, auth, async () => {
-        const { handleDependencyScenarios } = await import("./dependency-scenarios");
-        return handleDependencyScenarios(db);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectDependencyScenariosResponse(result.response, parsed.data));
-    }
-
-    case "resolve_stablecoin": {
-      const parsed = ResolveToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = API_PATHS.resolve({
-        chain: parsed.data.chain,
-        address: parsed.data.address,
-        id: parsed.data.id,
-        geckoId: parsed.data.geckoId,
-        contracts: parsed.data.contracts?.length ? parsed.data.contracts.join(",") : undefined,
-      });
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleResolve } = await import("./resolve");
-        return handleResolve(url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectResolveResponse(result.response));
-    }
-
-    case "get_risk_check": {
-      const parsed = RiskCheckToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = API_PATHS.riskCheck({
-        ids: parsed.data.ids,
-        contracts: parsed.data.contracts,
-      });
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleRiskCheck } = await import("./risk-check");
-        return handleRiskCheck(db, url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectRiskCheckResponse(result.response));
-    }
-
-    case "get_compliance": {
-      const parsed = ComplianceToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      if (parsed.data.id) {
-        if (Object.keys(parsed.data).some((key) => key !== "id")) {
-          return invalidToolArgsResponse(id, "get_compliance id cannot be combined with list filters");
-        }
-        const coinId = parsed.data.id;
-        const path = API_PATHS.complianceCoin(coinId);
-        const result = await runCachedRestTool(path, execCtx, auth, async () => {
-          const { handleComplianceCoin } = await import("./compliance");
-          return handleComplianceCoin(coinId);
-        });
-        if (result.planDenied) return formatRestToolResult(result);
-        return formatToolResponse(id, await projectComplianceResponse(result.response, { id: coinId }));
-      }
-      const query = API_PATHS.compliance({
-        regime: parsed.data.regime,
-        micaStatus: parsed.data.micaStatus,
-        geniusStatus: parsed.data.geniusStatus,
-        tokenType: parsed.data.tokenType,
-        peg: parsed.data.peg,
-        includePreLaunch: parsed.data.includePreLaunch,
-      });
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleCompliance } = await import("./compliance");
-        return handleCompliance(url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectComplianceResponse(result.response, parsed.data));
-    }
-
-    case "get_safety_report_card": {
-      const parsed = SafetyReportCardToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const { stablecoin, ...optIns } = parsed.data;
-      const query = `${API_PATHS.reportCardsV9Detail(stablecoin)}${
-        Object.entries(optIns).filter(([, value]) => value !== undefined)
-          .map(([name, value]) => `&${name}=${encodeURIComponent(value)}`).join("")}`;
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleReportCardsV9Detail } = await import("./report-cards-v9-projections");
-        return handleReportCardsV9Detail(db, url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectReportCardDetailResponse(result.response, stablecoin));
-    }
-
-    case "get_depeg_events": {
-      const parsed = DepegEventsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = API_PATHS.depegEvents({
-        stablecoinId: parsed.data.stablecoin,
-        active: parsed.data.active,
-        limit: parsed.data.limit ?? 20,
-        cursor: parsed.data.cursor,
-        includePending: parsed.data.includePending,
-      });
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleDepegEvents } = await import("./depeg-events");
-        return handleDepegEvents(db, url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectDepegEventsResponse(result.response));
-    }
-
-    case "get_stress_signals": {
-      const parsed = StressSignalsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = API_PATHS.stressSignals(
-        parsed.data.stablecoin,
-        parsed.data.stablecoin ? (parsed.data.days ?? 7) : undefined,
-      );
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleStressSignals } = await import("./stress-signals");
-        return handleStressSignals(db, url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectStressSignalsResponse(result.response, parsed.data));
-    }
-
-    case "get_stablecoin_reserves": {
-      const parsed = StablecoinReservesToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const coinId = parsed.data.stablecoin;
-      const path = API_PATHS.stablecoinReserves(coinId);
-      const result = await runCachedRestTool(path, execCtx, auth, async () => {
-        const { handleStablecoinReserves } = await import("./stablecoin-reserves");
-        return handleStablecoinReserves(db, coinId);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      if (result.response.status === 404) {
-        // Apply curated-only fallback AFTER runCachedRestTool so it is never edge-cached.
-        const fallback = buildCuratedReserveFallbackResponse(coinId);
-        if (fallback) {
-          return formatToolResponse(id, fallback);
-        }
-      }
-      if (!result.response.ok) return formatRestToolResult(result);
-      return formatToolResponse(id, await transformJsonResponse(result.response, (record) => {
-        const urn = safeCoinUrn(coinId);
-        return { body: { ...record, ...(urn ? { urn } : {}) } };
-      }));
-    }
-
-    case "list_stablecoins": {
-      const parsed = ListStablecoinsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const result = await runCachedRestTool(API_PATHS.stablecoins(), execCtx, auth, async () => {
-        const { handleStablecoins } = await import("./cache-handlers");
-        return handleStablecoins(db);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectListStablecoinsResponse(result.response, parsed.data));
-    }
-
-    case "get_stablecoin_summary": {
-      const parsed = StablecoinSummaryToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const coinId = parsed.data.stablecoin;
-      const result = await runCachedRestTool(API_PATHS.stablecoinSummary(coinId), execCtx, auth, async () => {
-        const { handleStablecoinSummary } = await import("./stablecoin-summary");
-        return handleStablecoinSummary(db, coinId);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await transformJsonResponse(result.response, (record) => {
-        const urn = safeCoinUrn(coinId);
-        return { body: { ...record, ...(urn ? { urn } : {}) } };
-      }));
-    }
-
-    case "get_peg_summary": {
-      const parsed = PegSummaryToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const result = await runCachedRestTool(API_PATHS.pegSummary(), execCtx, auth, async () => {
-        const { handlePegSummary } = await import("./peg-summary");
-        return handlePegSummary(db);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectPegSummaryResponse(result.response, parsed.data));
-    }
-
-    case "get_depeg_resolver": {
-      const parsed = DepegResolverToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const result = await runCachedRestTool(API_PATHS.depegResolver(), execCtx, auth, async () => {
-        const { handleDepegResolver } = await import("./depeg-resolver");
-        return handleDepegResolver(db);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectDepegResolverResponse(result.response, parsed.data));
-    }
-
-    case "get_dex_liquidity": {
-      const parsed = DexLiquidityToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const coinId = parsed.data.stablecoin;
-      // Single-coin mode runs uncached so a 1-coin projection can never poison
-      // the full-universe /api/dex-liquidity edge cache entry.
-      const result = await runCachedRestTool(
-        API_PATHS.dexLiquidity(),
-        execCtx,
-        auth,
-        async () => {
-          const { handleDexLiquidity } = await import("./dex-liquidity");
-          return handleDexLiquidity(db, coinId);
-        },
-        { uncached: coinId !== undefined },
-      );
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectDexLiquidityResponse(result.response, parsed.data));
-    }
-
-    case "get_redemption_backstops": {
-      const parsed = RedemptionBackstopsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const coinId = parsed.data.stablecoin;
-      // Single-coin mode runs uncached so a 1-coin projection can never poison
-      // the full-universe /api/redemption-backstops edge cache entry.
-      const result = await runCachedRestTool(
-        API_PATHS.redemptionBackstops(),
-        execCtx,
-        auth,
-        async () => {
-          const { handleRedemptionBackstops } = await import("./redemption-backstops");
-          return handleRedemptionBackstops(db, coinId);
-        },
-        { uncached: coinId !== undefined },
-      );
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectRedemptionBackstopsResponse(result.response, parsed.data));
-    }
-
-    case "get_yield_rankings": {
-      const parsed = YieldRankingsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      if (parsed.data.detailed === true && !parsed.data.stablecoin) {
-        return invalidToolArgsResponse(id, "get_yield_rankings detailed=true requires stablecoin");
-      }
-      const query = parsed.data.detailed === true ? API_PATHS.yieldRankings() : API_PATHS.yieldRankingsSummary();
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleYieldRankings } = await import("./cache-handlers");
-        return handleYieldRankings(db, url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectYieldRankingsResponse(result.response, parsed.data));
-    }
-
-    case "get_yield_history": {
-      const parsed = YieldHistoryToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = API_PATHS.yieldHistory(
-        parsed.data.stablecoin,
-        parsed.data.days ?? 30,
-        parsed.data.mode,
-        parsed.data.sourceKey,
-      );
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleYieldHistory } = await import("./yield-history");
-        return handleYieldHistory(db, url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await transformJsonResponse(result.response, (record) => {
-        const urn = safeCoinUrn(parsed.data.stablecoin);
-        return { body: { ...record, ...(urn ? { urn } : {}) } };
-      }));
-    }
-
-    case "get_blacklist_events": {
-      const parsed = BlacklistEventsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = API_PATHS.blacklist({
-        stablecoin: parsed.data.stablecoin,
-        chainId: parsed.data.chainId,
-        eventType: parsed.data.eventType,
-        q: parsed.data.address,
-        sortBy: parsed.data.sortBy,
-        sortDirection: parsed.data.sortDirection,
-        limit: parsed.data.limit ?? 20,
-        cursor: parsed.data.cursor,
-      });
-      return formatRestToolResult(await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleBlacklist } = await import("./blacklist");
-        return handleBlacklist(db, url);
-      }));
-    }
-
-    case "get_mint_burn_flows": {
-      const parsed = MintBurnFlowsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = API_PATHS.mintBurnFlows({
-        stablecoin: parsed.data.stablecoin,
-        hours: parsed.data.hours ?? 24,
-      });
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleMintBurnFlows } = await import("./mint-burn-flows");
-        return handleMintBurnFlows(db, url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectMintBurnFlowsResponse(result.response, parsed.data));
-    }
-
-    case "get_tape_events": {
-      const parsed = TapeEventsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = buildTapeEventsQueryPath(parsed.data);
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleEvents } = await import("./events");
-        return handleEvents(db, url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectTapeEventsResponse(result.response));
-    }
-
-    case "get_stability_index": {
-      const parsed = StabilityIndexToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      if (parsed.data.days !== undefined && parsed.data.detail !== true) {
-        return invalidToolArgsResponse(id, "get_stability_index days requires detail=true");
-      }
-      const query = API_PATHS.stabilityIndex(
-        parsed.data.detail === true,
-        parsed.data.detail === true ? (parsed.data.days ?? 30) : undefined,
-      );
-      return formatRestToolResult(await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleStabilityIndex } = await import("./stability-index");
-        return handleStabilityIndex(db, url);
-      }));
-    }
-
-    case "get_chains": {
-      const parsed = ChainsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = parsed.data.chain ? API_PATHS.chainsDetail(parsed.data.chain) : API_PATHS.chains();
-      const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-        const { handleChains } = await import("./chains");
-        return handleChains(db, url);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectChainsResponse(result.response, parsed.data));
-    }
-
-    case "get_digests": {
-      const parsed = DigestsToolArgsSchema.safeParse(argsInput);
-      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const mode = parsed.data.mode ?? (parsed.data.date ? "snapshot" : "latest");
-      if (mode === "snapshot") {
-        if (!parsed.data.date) {
-          return invalidToolArgsResponse(id, "get_digests mode=snapshot requires date");
-        }
-        const query = API_PATHS.digestSnapshot(parsed.data.date);
-        const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-          const { handleDigestSnapshot } = await import("./digest-snapshot");
-          return handleDigestSnapshot(db, url);
-        });
-        if (result.planDenied) return formatRestToolResult(result);
-        return formatToolResponse(id, await projectDigestsResponse(result.response, { mode, date: parsed.data.date }));
-      }
-      if (mode === "archive") {
-        const query = parsed.data.cursor
-          ? `${API_PATHS.digestArchive()}?history=all&cursor=${encodeURIComponent(parsed.data.cursor)}`
-          : `${API_PATHS.digestArchive()}?history=all`;
-        const result = await runCachedRestTool(query, execCtx, auth, async (url) => {
-          const { handleDigestArchive } = await import("./digest-archive");
-          return handleDigestArchive(db, url);
-        });
-        if (result.planDenied) return formatRestToolResult(result);
-        return formatToolResponse(id, await projectDigestsResponse(result.response, {
-          mode,
-          limit: parsed.data.limit,
-          offset: parsed.data.offset,
-        }));
-      }
-      const result = await runCachedRestTool(API_PATHS.dailyDigest(), execCtx, auth, async () => {
-        const { handleDailyDigest } = await import("./daily-digest");
-        return handleDailyDigest(db);
-      });
-      if (result.planDenied) return formatRestToolResult(result);
-      return formatToolResponse(id, await projectDigestsResponse(result.response, { mode }));
-    }
-
-    default:
-      return jsonRpcError(id, -32602, `Unknown tool: ${toolName}`);
-  }
+  return tool.execute({
+    db,
+    id,
+    async run(path, handler, project, options) {
+      const result = await runCachedRestTool(path, execCtx, { apiKey, trustedAdmin }, handler, options);
+      if (result.planDenied || !project) return format(result);
+      return formatToolResponse(id, await project(result.response));
+    },
+  }, rawArgs);
 }
 
 async function formatResourceReadResult(
@@ -1400,6 +1283,8 @@ async function executeResourceRead(
   trustedAdmin: boolean,
   id: string | number | null,
   rawParams: unknown,
+  publicSnapshotArchiveBucket: R2Bucket | undefined,
+  signal: AbortSignal,
 ): Promise<Response> {
   const parsedParams = z.object({
     uri: z.string().trim().min(1),
@@ -1495,7 +1380,7 @@ async function executeResourceRead(
     const coinId = urn.qualifier;
     const res = await runCachedRestTool(API_PATHS.snapshotCoin(date, coinId), execCtx, auth, async () => {
       const { handleSnapshotCoin } = await import("./snapshot");
-      return handleSnapshotCoin(db, date, coinId);
+      return handleSnapshotCoin(db, date, coinId, undefined, publicSnapshotArchiveBucket, signal);
     });
     return formatResourceReadResult(id, uri, res.response, res.planDenied);
   }
@@ -1509,6 +1394,7 @@ export async function handleMcp(
   execCtx?: ExecutionContext,
   apiKey?: AuthenticatedApiKey | null,
   trustedAdmin = false,
+  publicSnapshotArchiveBucket?: R2Bucket,
 ): Promise<Response> {
   const rawBody = await readRequestTextBounded(request, MCP_MAX_BODY_BYTES, {
     bodyTooLargeMessage: "MCP request body exceeds 16 KiB limit",
@@ -1611,7 +1497,7 @@ export async function handleMcp(
 
     case "resources/read":
       try {
-        return await executeResourceRead(db, execCtx, apiKey, trustedAdmin, requestId, rpc.params);
+        return await executeResourceRead(db, execCtx, apiKey, trustedAdmin, requestId, rpc.params, publicSnapshotArchiveBucket, request.signal);
       } catch (error) {
         logWorkerEvent({
           scope: "api", level: "error", event: "mcp_resource_error", route: API_PATHS.mcp(),

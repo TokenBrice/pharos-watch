@@ -256,6 +256,16 @@ function toPrefixedLowerHex(value: string): string {
   return `0x${bare.toLowerCase()}`;
 }
 
+// Each validated window fixes every parameter except the continuation fingerprint.
+function paginationGuard() {
+  const seen = new Set<string>();
+  return (url: URL) => {
+    const fingerprint = url.searchParams.get("fingerprint") ?? "";
+    if (seen.has(fingerprint)) throw new TronReplayProviderError("provider_null", "pagination cycle");
+    seen.add(fingerprint);
+  };
+}
+
 export function validateTronTransferPaginationUrl(
   candidate: string,
   expectedPathname: string,
@@ -312,6 +322,7 @@ export async function fetchTronTransferWindow(
   const transfers: TronTrc20Transfer[] = [];
   let watermarkMs = 0;
   let pages = 0;
+  const checkPage = paginationGuard();
   let next: string | null = initial.toString();
   while (next != null && pages < Math.max(1, maxPages)) {
     if (ctx.shouldStop?.()) {
@@ -319,6 +330,7 @@ export async function fetchTronTransferWindow(
     }
     const validated = validateTronTransferPaginationUrl(next, initial.pathname, contractBase58, windowStartMs, windowEndMs);
     if (!validated) throw new TronReplayProviderError("provider_null", "pagination URL rejected");
+    checkPage(new URL(validated));
     ctx.pagesFetched.count++;
     pages++;
     const body = await readTronJson<unknown>(ctx, {
@@ -403,6 +415,7 @@ export async function fetchTronDestroyWindowClear(
       event_name: eventName, only_confirmed: "true", min_timestamp: String(fromMs),
       max_timestamp: String(throughMs), order_by: "block_timestamp,asc", limit: "200",
     })) initial.searchParams.set(key, value);
+    const checkPage = paginationGuard();
     let next: string | undefined = initial.toString();
     while (next) {
       if (ctx.shouldStop?.()) return finish("runtime_budget");
@@ -426,6 +439,7 @@ export async function fetchTronDestroyWindowClear(
       } catch {
         throw new TronReplayProviderError("provider_null", "destroy pagination URL rejected");
       }
+      checkPage(url);
       observation.urls.push(url.toString());
       const parsed = DestroyWindowSchema.safeParse(await readTronJson<unknown>(ctx, {
         url: url.toString(), label: "tron-destroy-window", failed: "destroy window unreadable",

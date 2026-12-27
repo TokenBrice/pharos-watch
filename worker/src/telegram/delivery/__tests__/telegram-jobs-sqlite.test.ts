@@ -164,6 +164,18 @@ describe("telegram delivery v2 queue", () => {
     expect(qGet(sqlite, "SELECT state FROM telegram_jobs")).toEqual({ state: "done" });
   });
 
+  it("requeues token failures, tails and later waves without erasing bodies", async () => {
+    const { sqlite, db } = setup();
+    const ids = ["1", "2", "3", "4", "5"];
+    addSubscribers(sqlite, ids);
+    await enqueue(db, job("broadcast:auth", [...ids.map((id) => notice(id)), notice("1", "tail", { seq: 1 })]));
+    const sendMessage = vi.fn(async () => failure({ statusCode: 404, errorClass: "auth_error" }));
+    expect(await drain(db, { sendMessage })).toMatchObject({ attempted: 4, stoppedReason: "auth-error" });
+    expect(rows(sqlite).filter((row) => row.state === "retry" && row.body && row.attempts === 0)).toHaveLength(6);
+    expect(qGet(sqlite, "SELECT json_extract(value,'$.state') AS state FROM cache WHERE key='circuit:telegram-api'"))
+      .toEqual({ state: "open" });
+  });
+
   it("records per-chat delivery diagnostics for attempted sends", async () => {
     const { sqlite, db } = setup();
     addSubscribers(sqlite, ["1", "2"]);

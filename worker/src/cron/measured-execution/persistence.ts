@@ -1022,32 +1022,9 @@ export async function pruneDexMeasuredExecutionGenerations(
             WHEN json_valid(reference.dependency_snapshot_json)
             THEN json_extract(reference.dependency_snapshot_json, '$.targetGenerationId') = candidate.generation_id
             ELSE 1 END)))`;
-  const retiredGenerationCandidates = `
-         SELECT candidate.generation_id FROM surface_publication_generations candidate
-         WHERE candidate.surface IN (?, ?) AND candidate.started_at < ?
-           AND (candidate.state IN ('failed', 'rejected', 'superseded') OR (${abandonedCandidate}))
-         ORDER BY candidate.started_at ASC, candidate.generation_id ASC LIMIT ?`;
   // Cohort quote rows do not carry a secondary target_generation_id index; check
   // active, validated, in-window superseded, or populated quote-surface generations
   // via the surface-leading ledger PK plus a PK prefix seek on quote cohorts.
-  const quoteCohortReferencesRowTarget = `EXISTS (
-    SELECT 1 FROM surface_publication_generations quote_ref
-    WHERE quote_ref.surface IN (?, ?)
-      AND quote_ref.dependency_snapshot_json IS NOT NULL
-      AND CASE
-        WHEN json_valid(quote_ref.dependency_snapshot_json)
-        THEN json_extract(quote_ref.dependency_snapshot_json, '$.targetGenerationId') = row.generation_id
-        ELSE 1
-      END
-      AND (
-        quote_ref.state IN ('published', 'candidate', 'validated')
-        OR (quote_ref.state = 'superseded' AND quote_ref.started_at >= ?)
-        OR EXISTS (
-          SELECT 1 FROM dex_measured_execution_quote_cohorts qc_ref
-          WHERE qc_ref.generation_id = quote_ref.generation_id
-        )
-      )
-  )`;
   const quoteCohortReferencesCandidateTarget = `EXISTS (
     SELECT 1 FROM surface_publication_generations quote_ref
     WHERE quote_ref.surface IN (?, ?)
@@ -1066,24 +1043,35 @@ export async function pruneDexMeasuredExecutionGenerations(
         )
       )
   )`;
+  // Apply the generation cap only to work we can drain. Empty ledgers and
+  // referenced targets can otherwise occupy the entire window indefinitely.
+  const retiredGenerationCandidates = `
+         SELECT candidate.generation_id, candidate.started_at FROM surface_publication_generations candidate
+         WHERE candidate.surface IN (?, ?) AND candidate.started_at < ?
+           AND (candidate.state IN ('failed', 'rejected', 'superseded') OR (${abandonedCandidate}))`;
+  const retiredQuotes = `${retiredGenerationCandidates}
+           AND EXISTS (SELECT 1 FROM dex_measured_execution_quote_cohorts cohort
+                        WHERE cohort.generation_id = candidate.generation_id)
+         ORDER BY candidate.started_at ASC, candidate.generation_id ASC LIMIT ?`;
+  const retiredTargets = `${retiredGenerationCandidates}
+           AND EXISTS (SELECT 1 FROM dex_measured_execution_target_cohorts cohort
+                        WHERE cohort.generation_id = candidate.generation_id)
+           AND NOT ${quoteCohortReferencesCandidateTarget}
+         ORDER BY candidate.started_at ASC, candidate.generation_id ASC LIMIT ?`;
   const family = await runCappedPruneFamily({
     db,
     signal,
     statements: {
-      // The ledger key leads with `surface`; naming it lets each join seek
-      // instead of scanning the whole ledger per batch (~30k rows, 2026-11-03).
+      // Drive each cohort PK seek from the bounded generation list. Reuse
+      // its start clock for row ordering without a second ledger join.
       quoteCohorts: {
         sql: `DELETE FROM dex_measured_execution_quote_cohorts
        WHERE rowid IN (
-         SELECT row.rowid FROM dex_measured_execution_quote_cohorts row
-         JOIN surface_publication_generations generation ON generation.surface IN (?, ?)
-           AND generation.generation_id = row.generation_id
-         WHERE row.generation_id IN (${retiredGenerationCandidates})
+         SELECT row.rowid FROM (${retiredQuotes}) generation
+         JOIN dex_measured_execution_quote_cohorts row ON row.generation_id = generation.generation_id
          ORDER BY generation.started_at ASC, row.generation_id ASC, row.rowid ASC LIMIT ?
        )`,
         bindsForLimit: (limit) => [
-          DEX_MEASURED_QUOTE_SURFACE,
-          DEX_SHADOW_MEASURED_QUOTE_SURFACE,
           DEX_MEASURED_QUOTE_SURFACE,
           DEX_SHADOW_MEASURED_QUOTE_SURFACE,
           cutoff,
@@ -1126,24 +1114,19 @@ export async function pruneDexMeasuredExecutionGenerations(
       targetCohorts: {
         sql: `DELETE FROM dex_measured_execution_target_cohorts
        WHERE rowid IN (
-         SELECT row.rowid FROM dex_measured_execution_target_cohorts row
-         JOIN surface_publication_generations generation ON generation.surface IN (?, ?)
-           AND generation.generation_id = row.generation_id
-         WHERE row.generation_id IN (${retiredGenerationCandidates})
-           AND NOT ${quoteCohortReferencesRowTarget}
+         SELECT row.rowid FROM (${retiredTargets}) generation
+         JOIN dex_measured_execution_target_cohorts row ON row.generation_id = generation.generation_id
          ORDER BY generation.started_at ASC, row.generation_id ASC, row.rowid ASC LIMIT ?
        )`,
         bindsForLimit: (limit) => [
           DEX_MEASURED_TARGET_SURFACE,
           DEX_SHADOW_MEASURED_TARGET_SURFACE,
-          DEX_MEASURED_TARGET_SURFACE,
-          DEX_SHADOW_MEASURED_TARGET_SURFACE,
           cutoff,
           nowSec,
-          GENERATION_PRUNE_MAX_PER_RUN,
           DEX_MEASURED_QUOTE_SURFACE,
           DEX_SHADOW_MEASURED_QUOTE_SURFACE,
           cutoff,
+          GENERATION_PRUNE_MAX_PER_RUN,
           limit,
         ],
         batchLimit: GENERATION_ROW_PRUNE_BATCH_LIMIT,
@@ -1152,8 +1135,8 @@ export async function pruneDexMeasuredExecutionGenerations(
       orphanTargetCohorts: {
         sql: `DELETE FROM dex_measured_execution_target_cohorts
        WHERE rowid IN (
-         SELECT row.rowid FROM dex_measured_execution_target_cohorts row
-         WHERE row.generation_id IN (
+         SELECT candidate.rowid FROM dex_measured_execution_target_cohorts candidate
+         WHERE candidate.generation_id IN (
            SELECT orphan.generation_id
            FROM dex_measured_execution_target_cohorts orphan
            GROUP BY orphan.generation_id
@@ -1163,9 +1146,9 @@ export async function pruneDexMeasuredExecutionGenerations(
                AND spg.generation_id = orphan.generation_id
            )
          )
-           AND row.created_at < ?
-           AND NOT ${quoteCohortReferencesRowTarget}
-         ORDER BY row.generation_id ASC, row.stablecoin_id ASC, row.part ASC LIMIT ?
+           AND candidate.created_at < ?
+           AND NOT ${quoteCohortReferencesCandidateTarget}
+         ORDER BY candidate.generation_id ASC, candidate.stablecoin_id ASC, candidate.part ASC LIMIT ?
        )`,
         bindsForLimit: (limit) => [
           DEX_MEASURED_TARGET_SURFACE,

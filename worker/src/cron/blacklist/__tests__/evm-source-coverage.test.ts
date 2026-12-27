@@ -458,11 +458,22 @@ describe("EVM blacklist contiguous coverage", () => {
     mEvm.mockResolvedValueOnce(emptyPage(origSafe)).mockResolvedValueOnce(gapPage(5_999));
     const res = await scanExp(config, 6_000, head, undefined, undefined, rpcs);
     expect([mEvm.mock.calls.map((c) => c[5]), mAlc.mock.calls[0]?.[4]]).toEqual([[origSafe, origSafe], availSafe]);
-    expect(res).toMatchObject({ safeHead: origSafe, scannedToBlock: availSafe, coveredTopicCount: 2, apiError: false, usedRpcLogs: true, coverageOutcome: delta > 0 ? "quiet" : "incomplete", incomplete: delta < 0, failureSamples: delta > 0 ? [] : ["behind-safe-head"] });
+    expect(res).toMatchObject({ explorerOutcome: false, safeHead: origSafe, scannedToBlock: availSafe, coveredTopicCount: 2, apiError: false, usedRpcLogs: true, coverageOutcome: delta > 0 ? "quiet" : "incomplete", incomplete: delta < 0, failureSamples: delta > 0 ? [] : ["behind-safe-head"] });
     // A window that RPC finishes under its own head must not lower the target of the windows after it.
     mEvm.mockResolvedValue(gapPage(0));
     expect(await scanExp({ ...config, bootstrapWindows: [[6_000, 6_099]] }, 6_000, head, undefined, undefined, rpcs))
       .toMatchObject({ safeHead: origSafe, scannedToBlock: availSafe, incomplete: delta < 0 });
+  });
+
+  it("shares only successful endpoint heads and keeps cached heads behind the explorer gate", async () => {
+    serve("arbitrum", [pubEp("https://arb.example")], 10_000);
+    const providers = { explorerAllowed: false, rpcHeads: new Map() };
+    mBlk.mockResolvedValueOnce(null);
+    const scan = () => fetchEvmEventsIncremental(mockD1(), makeConfig("arbitrum", BOTH), "key", 6_000,
+      new Map(), makeBudget(), limiter, undefined, new Map(), 10_000, false, providers);
+    expect((await scan()).apiError).toBe(true);
+    for (let i = 0; i < 2; i++) expect(await scan()).toMatchObject({ usedRpcLogs: true, apiError: false, explorerOutcome: undefined });
+    expect([mBlk.mock.calls.length, mEvm.mock.calls.length]).toEqual([2, 0]);
   });
 
   it("handles RPC fallback on missing explorer head, primary failover, abort, and role-filtered logs", async () => {

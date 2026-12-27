@@ -1,3 +1,4 @@
+import { isCanonicalTransferPair, MINT_BURN_TRANSFER_TOPIC as TRANSFER_TOPIC, ZERO_ADDRESS_PADDED } from "./mint-burn-contract-identity";
 import { resolveRequiredTrackedContractConfig } from "./tracked-contract-resolution";
 import type {
   MintBurnAdapterKind,
@@ -12,9 +13,6 @@ import type {
   MintBurnSecuritizeWormholeBridgeDetectionConfig,
   MintBurnWormholeNttBridgeDetectionConfig,
 } from "./mint-burn-contracts-types";
-
-const ZERO_ADDRESS_PADDED = "0x0000000000000000000000000000000000000000000000000000000000000000";
-const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
 export function transferMintBurn(): MintBurnEventDef[] {
   return [
@@ -269,16 +267,7 @@ export function circleGatewayBridgeDetection(
 }
 
 function inferAdapterKind(events: MintBurnEventDef[]): MintBurnAdapterKind {
-  const hasTransferZeroAddressOnly = events.length === 2
-    && events.every((event) =>
-      event.signature === "Transfer(address,address,uint256)"
-      && event.amountEncoding === "transfer-value"
-      && (
-        (event.direction === "mint" && event.filterTopic?.index === 1 && event.filterTopic.value === ZERO_ADDRESS_PADDED)
-        || (event.direction === "burn" && event.filterTopic?.index === 2 && event.filterTopic.value === ZERO_ADDRESS_PADDED)
-      ),
-    );
-  if (hasTransferZeroAddressOnly) return "transfer-zero-address";
+  if (isCanonicalTransferPair(events)) return "transfer-zero-address";
 
   const hasTransfer = events.some((event) => event.signature === "Transfer(address,address,uint256)");
   return hasTransfer ? "mixed" : "custom-events";

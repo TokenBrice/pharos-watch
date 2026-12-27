@@ -1,9 +1,12 @@
 import {
-  concat, encodeFunctionData, keccak256, pad, parseAbi, parseAbiItem, toHex,
+  encodeFunctionData, keccak256, parseAbi, parseAbiItem, toHex,
   type Address, type Hex,
 } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import {
+  ERC1967_SLOTS,
+  SAFE_SENTINEL,
+  SAFE_SLOTS,
   isExecutionRevert as isStandardExecutionRevert,
   memoizeRead,
   readScenarioCodeBytes,
@@ -21,14 +24,8 @@ import {
 // BNB Chain: 141,410,235 (2026-12-25T12:41:06Z)
 const ETH_PIN_BLOCK = 26707437n;
 
-const EIP1967_IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" as Hex;
-const EIP1967_ADMIN_SLOT = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103" as Hex;
-const SAFE_GUARD_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8" as Hex;
-const SENTINEL = "0x0000000000000000000000000000000000000001" as Address;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as Address;
 const PROBE_ACCOUNT = "0x00000000000000000000000000000000000a77ac" as Address;
-
-const SAFE_MODULE_HEAD_SLOT = keccak256(concat([pad(SENTINEL, { size: 32 }), pad("0x1", { size: 32 })]));
 
 // Core Ethereum contracts
 const USD0 = "0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5" as Address;
@@ -310,8 +307,8 @@ async function safeState(context: ScenarioCheckContext, chainId: number, address
     const [threshold, owners, guard, moduleHeadRaw] = await Promise.all([
       client.readContract({ address, abi, functionName: "getThreshold", blockNumber }),
       client.readContract({ address, abi, functionName: "getOwners", blockNumber }),
-      storedAddress(context, chainId, address, SAFE_GUARD_SLOT),
-      requireScenarioStorageWord(context, chainId, address, SAFE_MODULE_HEAD_SLOT, blockNumber),
+      storedAddress(context, chainId, address, SAFE_SLOTS.guard),
+      requireScenarioStorageWord(context, chainId, address, SAFE_SLOTS.moduleHead, blockNumber),
     ]);
     if (threshold < 1n) throw new Error(`Safe ${address} on chain ${chainId} reported invalid zero threshold`);
     const moduleHead = BigInt(moduleHeadRaw);
@@ -319,7 +316,7 @@ async function safeState(context: ScenarioCheckContext, chainId: number, address
       threshold: Number(threshold),
       owners: owners.map((owner) => owner.toLowerCase()).sort(),
       guard,
-      moduleHead: moduleHead === 0n || moduleHead === BigInt(SENTINEL) ? "none" : "present",
+      moduleHead: moduleHead === 0n || moduleHead === BigInt(SAFE_SENTINEL) ? "none" : "present",
     };
   });
 }
@@ -380,8 +377,8 @@ const checks: readonly ScenarioCheck[] = [
       const maxThreshold = Math.max(paSafe.threshold, raSafe.threshold, trSafe.threshold);
       const allUnguarded = paSafe.guard === ZERO_ADDRESS && raSafe.guard === ZERO_ADDRESS && trSafe.guard === ZERO_ADDRESS;
 
-      const usd0ProxyAdmin = await storedAddress(context, 1, USD0, EIP1967_ADMIN_SLOT);
-      const usd0Impl = await storedAddress(context, 1, USD0, EIP1967_IMPL_SLOT);
+      const usd0ProxyAdmin = await storedAddress(context, 1, USD0, ERC1967_SLOTS.admin);
+      const usd0Impl = await storedAddress(context, 1, USD0, ERC1967_SLOTS.implementation);
 
       const [upgradeSim, grantMintSim, swapOracleSim, emergencyWithdrawSim] = await Promise.all([
         simulate(
@@ -546,8 +543,8 @@ const checks: readonly ScenarioCheck[] = [
       let allMatch = true;
       for (const item of PINNED_PROXIES) {
         const [impl, admin] = await Promise.all([
-          storedAddress(context, 1, item.proxy, EIP1967_IMPL_SLOT),
-          storedAddress(context, 1, item.proxy, EIP1967_ADMIN_SLOT),
+          storedAddress(context, 1, item.proxy, ERC1967_SLOTS.implementation),
+          storedAddress(context, 1, item.proxy, ERC1967_SLOTS.admin),
         ]);
         const [implCodeHash, owner] = await Promise.all([
           codeHash(context, 1, impl),
@@ -652,12 +649,12 @@ const checks: readonly ScenarioCheck[] = [
       const arb = requireScenarioChain(context, 42161);
       const bsc = requireScenarioChain(context, 56);
       const [arbImpl, arbAdmin, arbSafe, bscImpl, bscAdmin, bscSafe] = await Promise.all([
-        storedAddress(context, 42161, ARB_USD0, EIP1967_IMPL_SLOT),
+        storedAddress(context, 42161, ARB_USD0, ERC1967_SLOTS.implementation),
         arb.client.readContract({
           address: ARB_REGISTRY_ACCESS, abi, functionName: "defaultAdmin", blockNumber: arb.blockNumber,
         }),
         safeState(context, 42161, ARB_ADMIN_SAFE),
-        storedAddress(context, 56, BSC_USD0, EIP1967_IMPL_SLOT),
+        storedAddress(context, 56, BSC_USD0, ERC1967_SLOTS.implementation),
         bsc.client.readContract({
           address: BSC_REGISTRY_ACCESS, abi, functionName: "defaultAdmin", blockNumber: bsc.blockNumber,
         }),

@@ -76,7 +76,7 @@ export { escapeHtml } from "../common/html";
  * the expandable blockquote, so callers that mask model copy must use these
  * spans rather than the unrendered extended text.
  */
-export function renderTelegramDigestBody(extended: string): { bodyHtml: string; standingHtml: string } {
+function renderTelegramDigestBody(extended: string): { bodyHtml: string; standingHtml: string } {
   const extendedSections = extended.split("\n\n");
   let standingLine: string | null = null;
   const editorialSections: string[] = [];
@@ -102,6 +102,11 @@ export interface DigestTelegramDetails {
   standing?: string;
 }
 
+export interface TelegramTextSpan {
+  start: number;
+  end: number;
+}
+
 export function buildTelegramMessage(
   title: string,
   extended: string,
@@ -109,7 +114,8 @@ export function buildTelegramMessage(
   editionNumber?: number | null,
   appendixHtml?: string | null,
   details?: DigestTelegramDetails | null,
-): string {
+  cemetery?: TelegramTextSpan,
+) {
   // Escape HTML first, then convert markdown bold **text** to <b>text</b>
   const { bodyHtml: body, standingHtml: standing } = renderTelegramDigestBody(extended);
   const weekly = date.endsWith("-weekly");
@@ -117,15 +123,33 @@ export function buildTelegramMessage(
   const tape = [editionNumber ? `${label} #${editionNumber}` : weekly ? label : "", ...(details?.tape ?? [])]
     .filter(Boolean).join(" · ");
   const notes = details?.dataNotes?.filter(Boolean).map(formatDigestDataNote).join("\n");
-  const sections = [
-    `<b>${escapeHtml(title)}</b>${tape ? `\n${escapeHtml(tape)}` : ""}`,
-    body,
-    notes ? `<blockquote expandable><b>Data notes</b>\n${escapeHtml(notes)}</blockquote>` : "",
-    details?.standing ? `<blockquote expandable><b>Standing</b>\n${escapeHtml(details.standing)}</blockquote>` : standing,
-    appendixHtml ?? "",
-    `<a href="${SITE_ORIGIN}/digest/${date}/">Read on Pharos →</a>`,
-  ].filter((section) => section.trim().length > 0);
-  return sections.join("\n\n");
+  const escapedTitle = escapeHtml(title);
+  let html = "<b>";
+  const modelSpans: TelegramTextSpan[] = [{ start: html.length, end: html.length + escapedTitle.length }];
+  html += `${escapedTitle}</b>${tape ? `\n${escapeHtml(tape)}` : ""}`;
+  function append(section: string, modelOwned = false) {
+    if (!section.trim()) return;
+    const start = html.length + 2;
+    html += `\n\n${section}`;
+    if (modelOwned) modelSpans.push({ start, end: html.length });
+    return start;
+  }
+  append(body, true);
+  if (notes) append(`<blockquote expandable><b>Data notes</b>\n${escapeHtml(notes)}</blockquote>`);
+  if (details?.standing) append(`<blockquote expandable><b>Standing</b>\n${escapeHtml(details.standing)}</blockquote>`);
+  else append(standing, true);
+  const appendixStart = append(appendixHtml ?? "");
+  const cemeterySpan = cemetery && appendixStart != null
+    ? { start: appendixStart + cemetery.start, end: appendixStart + cemetery.end }
+    : undefined;
+  append(`<a href="${SITE_ORIGIN}/digest/${date}/">Read on Pharos →</a>`);
+  return { html, title, extended, modelSpans, appendixStart, cemeterySpan };
+}
+
+export type RenderedTelegramMessage = ReturnType<typeof buildTelegramMessage>;
+
+export function defaultDigestMapCaption(date: string): string {
+  return `<b>Safety Score map · ${date}</b>`;
 }
 
 /**
@@ -262,8 +286,8 @@ async function sendTelegramPayload(
 function classifyCallbackAcknowledgementFailure(statusCode: number): TelegramSendErrorClass {
   if (statusCode === 429) return "rate_limit";
   if (statusCode >= 500) return "server_error";
-  if (statusCode === 401 || statusCode === 403) return "auth_error";
-  if (statusCode === 400 || statusCode === 404 || statusCode === 413) return "bad_request";
+  if (statusCode === 401 || statusCode === 403 || statusCode === 404) return "auth_error";
+  if (statusCode === 400 || statusCode === 413) return "bad_request";
   return "unknown";
 }
 

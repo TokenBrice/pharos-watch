@@ -172,7 +172,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 
 <!-- GENERATED-END: scripts-routing-index -->
 
-### Validation Command Index
+## Validation Command Index
 
 See [testing commands](./testing.md#commands) and [focused selection](./testing.md#smallest-adequate-check-per-area). Use `agent:route` for required reading and `check:focused -- --plan-only` for checks. Resolve unmapped production paths before relying on a plan.
 
@@ -226,6 +226,8 @@ For memory collection export `CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN` and `CLOUD
 Night Watch checkpoints bind database, environment, normalized origins, lanes, sampling and window. Keep credentials outside checkpoints. Preserve mismatched or identity-less checkpoints and use a fresh path even with `--no-resume`. Offline fixtures retain their original scope, clock and collection identity.
 
 ### Curation Audits
+
+Annotation replays retain the newest input generation and resolve repeated observations by source time, breaking ties by content. Structured evidence takes precedence over rendered queue rows. Weekly queue freshness is bounded by each source’s latest collection window.
 
 Reports, drafts and candidate queues supply evidence for review only. Retain input identity, source clocks, completeness, replay registry and nullable supply. Coverage proposals do not establish independent trust. Separate unrated cards from technical gaps. Count unknown data separately. Admission, approved scenario changes and publication require their respective owners. Use explicit live modes only when current evidence is required. Review mint/burn conservation evidence before any explicit sidecar merge.
 

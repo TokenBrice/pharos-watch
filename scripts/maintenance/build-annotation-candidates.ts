@@ -80,6 +80,7 @@ const CandidateSchema = z.object({
   source: z.string(),
   severity: z.string().optional(),
   queueRow: z.string().optional(),
+  observedAt: z.string().datetime().optional(),
   sourceIds: z.array(z.string().min(1)).optional(),
   sourceEvents: z.array(FreezeWaveEventFactSchema).optional(),
 });
@@ -739,7 +740,7 @@ interface FreezeWaveMerge {
 }
 
 /** The newest observation wins whole; equal generations break ties on content, so input order never matters. */
-function supersedesFact(next: FreezeWaveEventFact, prior: FreezeWaveEventFact): boolean {
+function supersedes(next: Candidate | FreezeWaveEventFact, prior: Candidate | FreezeWaveEventFact): boolean {
   const ageDelta = Date.parse(next.observedAt ?? "") - Date.parse(prior.observedAt ?? "");
   return ageDelta === 0 ? JSON.stringify(next) > JSON.stringify(prior) : ageDelta > 0;
 }
@@ -747,12 +748,13 @@ function supersedesFact(next: FreezeWaveEventFact, prior: FreezeWaveEventFact): 
 function addWaveObservation(waves: Map<string, FreezeWaveMerge>, candidate: Candidate, generatedAt: string): void {
   const id = candidateId(candidate);
   const wave: FreezeWaveMerge = waves.get(id) ?? { base: candidate, sourceIds: new Set(), eventsById: new Map() };
+  if (candidate !== wave.base && supersedes(candidate, wave.base)) wave.base = candidate;
   waves.set(id, wave);
   const facts = candidate.sourceEvents ?? [];
   for (const fact of facts) {
     const observed = { ...fact, observedAt: fact.observedAt ?? generatedAt };
     const prior = wave.eventsById.get(fact.id);
-    if (!prior || supersedesFact(observed, prior)) wave.eventsById.set(fact.id, observed);
+    if (!prior || supersedes(observed, prior)) wave.eventsById.set(fact.id, observed);
   }
   for (const sourceId of candidate.sourceIds ?? []) {
     wave.sourceIds.add(sourceId);
@@ -765,40 +767,57 @@ function addWaveObservation(waves: Map<string, FreezeWaveMerge>, candidate: Cand
 export function mergeSnapshots(
   snapshots: AnnotationSnapshot[],
   existingBody: string,
-  generatedAt: string,
 ): AnnotationSnapshot & { collection: AnnotationCollection } {
+  // Re-rendering history must never advance the collection clock.
+  if (!snapshots.length) throw new Error("Missing annotation snapshots");
+  const generatedAt = new Date(snapshots.reduce((latest, s) => Math.max(latest, Date.parse(s.generatedAt)), -Infinity)).toISOString();
   const candidates = new Map<string, Candidate>();
   const coverage = new Map<string, AnnotationSnapshot["coverage"][number]>();
   const waves = new Map<string, FreezeWaveMerge>();
   for (const snapshot of snapshots) {
-    for (const entry of snapshot.coverage) coverage.set(JSON.stringify(entry), entry);
-    for (const candidate of snapshot.candidates) {
-      if (candidate.sourceIds?.length) addWaveObservation(waves, candidate, snapshot.generatedAt);
-      else candidates.set(candidateId(candidate), candidate);
+    for (const window of snapshot.coverage) {
+      const entry = SourceCoverageSchema.parse(window);
+      coverage.set(JSON.stringify(entry), entry);
+    }
+    for (const raw of snapshot.candidates) {
+      const observedAt = raw.observedAt ?? snapshot.generatedAt;
+      const id = candidateId(raw);
+      const candidate = CandidateSchema.parse({ ...raw, id, observedAt });
+      if (candidate.sourceIds?.length) {
+        addWaveObservation(waves, candidate, observedAt);
+      } else {
+        const prior = candidates.get(id);
+        if (!prior || supersedes(candidate, prior)) candidates.set(id, candidate);
+      }
     }
   }
-  for (const candidate of readQueueCandidates(existingBody)) candidates.set(candidateId(candidate), candidate);
+  // Markdown is a projection. Only import rows absent from the structured history.
+  for (const candidate of readQueueCandidates(existingBody)) {
+    const id = candidateId(candidate);
+    if (!candidates.has(id)) candidates.set(id, CandidateSchema.parse({ ...candidate, id, observedAt: generatedAt }));
+  }
   // Collected waves replace their rendered queue rows, which carry no per-event facts.
   for (const [id, wave] of waves) {
     const { sourceEvents, ...summary } = summarizeFreezeWave([...wave.sourceIds], wave.eventsById, wave.fallbackSeverity);
-    candidates.set(id, {
+    candidates.set(id, CandidateSchema.parse({
       ...wave.base,
       id,
       queueRow: undefined,
       ...summary,
       sourceEvents: sourceEvents.length > 0 ? sourceEvents : undefined,
-    });
+    }));
   }
   const subsumedIds = new Set<string>();
   for (const candidate of candidates.values()) {
     for (const sourceId of candidate.sourceIds ?? []) subsumedIds.add(sourceId);
   }
   for (const sourceId of subsumedIds) candidates.delete(sourceId);
+  const windows = [...coverage.keys()].sort().map((key) => coverage.get(key)!);
   return {
     version: 1,
     generatedAt,
-    coverage: [...coverage.values()],
-    collection: summarizeCollection([...coverage.values()]),
+    coverage: windows,
+    collection: summarizeCollection(windows),
     candidates: [...candidates.values()].map((candidate) => ({ ...candidate, id: candidateId(candidate) }))
       .sort((a, b) => a.date.localeCompare(b.date) || a.coinId.localeCompare(b.coinId) || a.id.localeCompare(b.id)),
   };
@@ -1033,7 +1052,6 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT,
   const snapshots: AnnotationSnapshot[] = hasSnapshot
     ? [AnnotationSnapshotSchema.parse(JSON.parse(readFileSync(snapshotPath, "utf8")))]
     : [];
-  const generatedAt = new Date().toISOString();
   let historyGaps: string[] = [];
   if (values["fetch-history"]) {
     const directory = resolve(root, String(values["history-dir"] ?? "agents/annotation-history"));
@@ -1042,6 +1060,7 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT,
   } else if (typeof values.replay === "string") {
     snapshots.push(...readSnapshotHistory(resolve(root, values.replay)));
   } else {
+    const generatedAt = new Date().toISOString();
     const untilMs = Date.parse(generatedAt);
     const sinceMs = untilMs - DEFAULT_LOOKBACK_DAYS * 86_400_000;
     const coins = loadPerCoinStablecoinEntries(root).map((entry) => entry.coin);
@@ -1071,7 +1090,7 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT,
       candidates,
     });
   }
-  const snapshot = mergeSnapshots(snapshots, existingBody, generatedAt);
+  const snapshot = mergeSnapshots(snapshots, existingBody);
   // Rows are structured; historical free-form notes are not. Save the entire
   // original before migration so indented evidence and gap notes cannot vanish.
   const migrating = !hasSnapshot && existingBody.trim().length > 0;

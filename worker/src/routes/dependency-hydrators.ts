@@ -64,6 +64,5 @@ export const ROUTE_DEPENDENCY_HYDRATORS = {
     routeCtx.telegramBotToken = env.TELEGRAM_BOT_TOKEN;
     routeCtx.telegramBotTokenPrevious = env.TELEGRAM_BOT_TOKEN_PREVIOUS;
   },
-  // The `satisfies Record<EndpointDependency, …>` above is the coverage proof:
-  // a declared dependency without a hydrator fails to typecheck.
+  // The constraint below requires a hydrator for every declared dependency.
 } satisfies Record<EndpointDependency, RouteDependencyHydrator>;

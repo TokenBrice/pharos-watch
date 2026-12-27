@@ -277,14 +277,9 @@ describe("prepareTelegramDigestAppendices", () => {
     expect(prepared.appendixHtml).toContain("<code>EURX</code> Example Euro");
     // Curated names are wrapper copy too: a forbidden dash in a cemetery or
     // tracked name must not re-block every edition through the hard gate.
-    expect(
-      scanTelegramDigestWrapper({
-        rendered: `Title\n\nBody\n\n${prepared.appendixHtml}`,
-        modelTitle: "Title",
-        modelExtended: "Body",
-        cemeteryAppendixHtml: prepared.appendixHtml,
-      }),
-    ).toEqual([]);
+    expect(scanTelegramDigestWrapper(buildTelegramMessage(
+      "Title", "Body", "2026-11-01", null, prepared.appendixHtml, null, prepared.cemeterySpan,
+    ))).toEqual([]);
 
     expect(mockSetCache).toHaveBeenCalledTimes(1);
     expect(mockSetCache.mock.calls[0]).toEqual([
@@ -344,14 +339,9 @@ describe("prepareTelegramDigestAppendices", () => {
 
     expect(prepared.metadata).toMatchObject({ hasAppendix: true, frozenDetected: 1, frozenSymbols: ["DUSD"] });
     expect(prepared.appendixHtml).toContain("<code>DUSD</code> Fluid Dollar: <i>Bankruptcy closed the rail, redemptions halted; holders stranded</i>");
-    expect(
-      scanTelegramDigestWrapper({
-        rendered: `Title\n\nBody\n\n${prepared.appendixHtml}`,
-        modelTitle: "Title",
-        modelExtended: "Body",
-        cemeteryAppendixHtml: null,
-      }),
-    ).toEqual([]);
+    expect(scanTelegramDigestWrapper(buildTelegramMessage(
+      "Title", "Body", "2026-11-01", null, prepared.appendixHtml, null, prepared.cemeterySpan,
+    ))).toEqual([]);
 
     expect(mockSetCache).not.toHaveBeenCalled();
     expect(prepared.successActions).toEqual([
@@ -418,11 +408,9 @@ describe("scanTelegramDigestWrapper", () => {
       + "USDT is a safe haven claim the desk will not repeat.";
     const rendered = buildTelegramMessage("Calm Drift", extended, "2026-11-01", 179, null, null);
 
-    expect(scanTelegramDigestWrapper({
-      rendered,
-      modelTitle: "Calm Drift",
-      modelExtended: extended,
-      cemeteryAppendixHtml: null,
-    })).toEqual([]);
+    expect(scanTelegramDigestWrapper(rendered)).toEqual([]);
+    const repeated = "This wrapper is safe.";
+    expect(scanTelegramDigestWrapper(buildTelegramMessage(repeated, extended, "2026-11-01", 179, repeated)))
+      .not.toEqual([]);
   });
 });

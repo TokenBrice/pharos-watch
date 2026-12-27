@@ -130,6 +130,7 @@ const eurcAsset = (now: number, overrides: Parameters<typeof makeAsset>[0]) => m
   id: eurc.id, pegType: "peggedEUR", priceObservedAt: now - 30, priceObservedAtMode: "upstream", ...overrides,
 });
 const eurcInputs = (now: number, asset: ReturnType<typeof makeAsset>, pegRates = { peggedEUR: 1.1 }) => ({
+  referenceContext: undefined as ConfirmationPlanInput["referenceContext"],
   now, asset, meta: eurc, pegRates, pegRateSources: { peggedEUR: "fx" as const }, pegRateCounts: {},
 });
 const eurcQuote = (price: number, updatedAt: number, venue?: string) => ({
@@ -441,7 +442,7 @@ describe("evaluatePromotionDecision opposite-direction corroboration", () => {
       first_price: price, last_price: price, first_seen_bps: bps, last_seen_bps: bps });
     insertPending(sqlite, row);
     const input = eurcInputs(now, eurcAsset(now, { price, priceSource: closed ? "pyth" : "defillama" }));
-    attachFx(input.pegRates, closed ? Date.UTC(2026, 10, 13, 21, 55) / 1_000 : now - 60);
+    input.referenceContext = attachFx(input.pegRates, closed ? Date.UTC(2026, 10, 13, 21, 55) / 1_000 : now - 60);
     const plan = planFor(db, row, { ...input, nativePegQuote: closed ? eurcQuote(0.755, now - 60) : undefined });
     if (plan.kind !== "ready") throw new Error("Expected to evaluate other evidence");
     const pools = (closed ? ["curve"] : ["sushiswap", "aerodrome"]).map((protocol) => ({
@@ -564,6 +565,7 @@ describe("evaluatePromotionDecision promotion peak aggregation across channels",
     const challengerPools = [eurcPool(1.02, now - 30, 5e5)];
     const inputs = { ...eurcInputs(now, asset), challengerPools };
     const context = attachDetectionReferenceContext(inputs.pegRates, [asset, ...peers], peerMeta, new Set(), null);
+    inputs.referenceContext = context;
     const planPending = () => planFor(db, readPending(sqlite), inputs);
     expect(decideDepegAsset(inputs).commands).toEqual([]);
     expect(planPending().kind).toBe("wait");
@@ -611,7 +613,8 @@ describe("evaluatePromotionDecision promotion peak aggregation across channels",
       price: 1.092, priceSource: "pyth+chainlink", agreeSources: ["pyth", "chainlink"],
       priceConfidence: "high", priceObservedAt: now - 45,
     }), { peggedEUR: 1.12 });
-    attachFx(input.pegRates, now - 60).rollbackSupportsPeerEvents = supported;
+    input.referenceContext = attachFx(input.pegRates, now - 60);
+    input.referenceContext.rollbackSupportsPeerEvents = supported;
     const plan = planFor(db, row, input);
     if (!supported) {
       if (plan.kind !== "mutate") throw new Error("Expected rejection of the stored peer onset");
@@ -651,7 +654,7 @@ describe("evaluatePromotionDecision promotion peak aggregation across channels",
       price: price * 1.10, priceSource: "coinbase", agreeSources: ["coinbase"],
       priceConfidence: "single-source", priceObservedAt: now - 45,
     }));
-    attachFx(input.pegRates, now - 60);
+    input.referenceContext = attachFx(input.pegRates, now - 60);
     const plan = planFor(db, row, { ...input, nativePegQuote: eurcQuote(price, now - 60, second) });
     if (plan.kind !== "ready") throw new Error("Expected a candidate ready to assess its evidence");
     await settle(db, plan, plan.evidence, now);
@@ -683,11 +686,11 @@ describe("evaluatePromotionDecision promotion peak aggregation across channels",
           ...asset, id: venue, price: sharedMove ? 0.74 : 1.10, priceSource: venue, agreeSources: [venue],
         })) : [];
         const fx = referenceState(pegRates, open ? at - 30 : Date.UTC(2026, 10, 13, 21, 55) / 1_000);
-        attachDetectionReferenceContext(pegRates, [asset, ...peers], new Map([asset, ...peers].map((item) => [item.id, eurc])),
+        const referenceContext = attachDetectionReferenceContext(pegRates, [asset, ...peers], new Map([asset, ...peers].map((item) => [item.id, eurc])),
           new Set(), fx, fx.repricingByPeg);
         const nativePrice = sharedMove || (open && first) ? 0.98 : retained ? 0.93 : 0.40;
         const venue = first ? (open ? "kraken" : "bitso") : open ? "coinbase" : scenario === "distinct-extremes" ? "kraken" : "bitso";
-        return { ...eurcInputs(at, asset, pegRates),
+        return { ...eurcInputs(at, asset, pegRates), referenceContext,
           challengerPools: hasPeers && !first ? [eurcPool(sharedMove ? 0.73 : 1.02, at)] : [],
           nativePegQuote: eurcQuote(nativePrice, at, venue),
         };
@@ -731,7 +734,8 @@ describe("evaluatePromotionDecision promotion peak aggregation across channels",
       peg_reference: 1.10 });
     insertPending(sqlite, row);
     const input = eurcInputs(now, eurcAsset(now, { price: 1.05, priceSource: "pyth" }));
-    attachFx(input.pegRates, now - 60).rollbackSupportsPeerEvents = true;
+    input.referenceContext = attachFx(input.pegRates, now - 60);
+    input.referenceContext.rollbackSupportsPeerEvents = true;
     const plan = planFor(db, row, input);
     if (plan.kind !== "ready") throw new Error("Expected admission to reach the bounded expiry decision");
     await settle(db, plan, plan.evidence, now);

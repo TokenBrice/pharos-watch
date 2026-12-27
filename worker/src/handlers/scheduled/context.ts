@@ -370,9 +370,6 @@ export function createScheduledRuntimeContext(
               // This update also persists the required attempt's lease owner;
               // unlike optional progress detail, it must precede child work.
               await reportProgress({
-                stage: "started", message: `Starting ${job}`, leaseOwner, metadata: slotMeta,
-              });
-              await reportProgress({
                 stage: "lease-acquired", message: `Lease acquired for ${job}`, leaseOwner, metadata: slotMeta,
               });
               assertSlotDeadline(deadline, leaseSignal);

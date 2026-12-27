@@ -18,10 +18,13 @@ const worker = {
   },
   async queue(batch: MessageBatch<unknown>, env: HeavyEnv, ctx: ExecutionContext): Promise<void> {
     const eventEntryMs = Date.now();
+    const { admitV9Continuation } = await import("./handlers/v9-continuation-admission");
+    const admitted = admitV9Continuation(batch, env);
+    if (!admitted) return;
     const { loadWorkerCatalogExtensions } = await import("./lib/full-stablecoin-catalog");
     await loadWorkerCatalogExtensions(env, AbortSignal.timeout(15_000));
-    const { handleV9ContinuationBatch } = await import("./handlers/v9-continuation");
-    return handleV9ContinuationBatch(batch, env, ctx, eventEntryMs);
+    const { handleV9Continuation } = await import("./handlers/v9-continuation");
+    return handleV9Continuation(admitted, env, ctx, eventEntryMs);
   },
 };
 

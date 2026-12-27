@@ -125,6 +125,19 @@ describe("project-tape placed-fetch canary", () => {
     },
   );
 
+  it.each([0, 401, 404, 403, 503])("limits local fallback to pre-admission failures (%i)", async (status) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fetch = vi.fn(async () => new Response("denied", { status }));
+    const runtime = driver(fetch);
+    if (!status) delete runtime.env.HEAVY_EXECUTOR_SHARED_SECRET;
+    const result = await runProjectTapeCanary(runtime, new AbortController().signal, vi.fn());
+    const local = !status || status === 401 || status === 404;
+    expect(result.status).toBe(local ? "ok" : "error");
+    expect(mocks.projectTape).toHaveBeenCalledTimes(Number(local));
+    expect(fetch).toHaveBeenCalledTimes(Number(!!status));
+    if (status) expect(JSON.parse(warn.mock.calls[0][0]).metadata.status).toBe(status);
+  });
+
   it("names transport failure without retrying or executing in-process", async () => {
     const fetch = vi.fn().mockRejectedValue(new Error("lost response after remote commit"));
     const result = await runProjectTapeCanary(driver(fetch), new AbortController().signal, vi.fn());

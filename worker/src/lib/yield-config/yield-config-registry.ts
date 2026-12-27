@@ -77,13 +77,11 @@ export interface RateDerivedConfig {
 export type YieldStrategyKind =
   | "native-pool"
   | "variant-pool"
-  | "weighted-pool"
   | "deterministic-onchain"
   | "protocol-api"
   | "price-derived"
   | "rate-derived"
   | "auto-discovery-override"
-  | "quarantined"
   | "intentional-gap";
 
 // Only standalone opportunities dispatch outside the holder cohort. A coin
@@ -97,9 +95,7 @@ export const NON_HOLDER_YIELD_SOURCES = {
   "deterministic-onchain:usg-tangent": "standalone-opportunity",
   "deterministic-onchain:deuro-deuro": "standalone-opportunity",
   "deterministic-onchain:usdu-unitas": "standalone-opportunity",
-  "price-derived:usda-avalon": "dormant-frozen",
-  "price-derived:usdb-blast": "dormant-frozen",
-} as const satisfies Record<`${YieldStrategyKind}:${string}`, "standalone-opportunity" | "dormant-frozen">;
+} as const satisfies Record<`${YieldStrategyKind}:${string}`, "standalone-opportunity">;
 
 export function isStandaloneYieldOpportunity(id: string, kind: "deterministic-onchain" | "variant-pool"): boolean {
   const owners: Readonly<Record<string, string>> = NON_HOLDER_YIELD_SOURCES;
@@ -127,7 +123,6 @@ export interface YieldAdapterManifestEntry {
   priceDerivedFallback?: boolean;
   rateDerived?: RateDerivedConfig;
   autoLendingPoolId?: string;
-  bypassesAutoLendingSafety?: boolean;
 }
 
 export function buildYieldAdapterManifest(args: {
@@ -140,7 +135,6 @@ export function buildYieldAdapterManifest(args: {
   priceDerivedFallbackIds: Set<string>;
   rateDerivedConfigs: RateDerivedConfig[];
   autoLendingPoolMap: Record<string, string>;
-  autoLendingSafetyBypassIds: Set<string>;
   intentionalGapReasons: Record<string, string>;
   /**
    * Typed lifecycle state per stablecoin ID. Unlisted IDs default to
@@ -252,7 +246,6 @@ export function buildYieldAdapterManifest(args: {
         priceDerivedFallback: priceDerivedEligible || undefined,
         rateDerived,
         autoLendingPoolId,
-        bypassesAutoLendingSafety: args.autoLendingSafetyBypassIds.has(stablecoinId) || undefined,
       };
     })
     .sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));

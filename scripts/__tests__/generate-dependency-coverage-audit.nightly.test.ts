@@ -13,6 +13,7 @@ import {
 import { makeCoverageCoin as coin } from "./helpers/coverage-coin";
 import { dependencyReview, reserveReview, targetDisposition } from "./generate-dependency-coverage-audit.test-support";
 import { buildDependencyCoverageAudit as runAudit, evaluateDependencyCoverageStructure as evalStruct } from "../lib/dependency-coverage-audit";
+import ledger from "@shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json";
 import { runCli } from "../maintenance/generate-dependency-coverage-audit";
 import { reconcileDependencyGraph, renderDependencyGraphReconciliationMarkdown } from "../maintenance/reconcile-dependency-graph";
 
@@ -92,6 +93,23 @@ const activeCoins: StablecoinMeta[] = [
 ];
 
 describe("generate-dependency-coverage-audit", () => {
+  it("joins the latest dated review per claim without admitting edges or counting superseded seeds", () => {
+    const row = { ...ledger.decisions.find((item) => item.status === "resolved")!, dependentId: "wrap-usdc", upstreamId: "usdc-circle" };
+    const seed = { ...ledger.decisions[0], claimGroupId: row.claimGroupId };
+    const reviewLedger = { ...ledger, decisions: [
+      row, { ...row, rationale: "Same-day update" }, seed, { ...row, firstSeenAt: "2025-01-01", reviewedAt: "2025-01-02" },
+    ] };
+    const input = { activeCoins: [], reviewLedger };
+    const audit = runAudit(input);
+    expect(audit.reviewLedger).toMatchObject({
+      decisionCount: 4, counts: { open: 0, resolved: 1 },
+      claims: [{ rationale: "Same-day update", edgePresent: false, marketCapUsd: null }],
+    });
+    expect(audit.dependencyEdges).toEqual([]);
+    expect(runAudit({ activeCoins, reviewLedger }).reviewLedger.claims[0].edgePresent).toBe(true);
+    expect(() => runAudit({ ...input, reviewLedger: { ...ledger, decisions: [{ ...row, reviewedAt: null }] } })).toThrow();
+  });
+
   it("reconciles published dependency origins independently of live backing and retains unknown set-level facts", () => {
     const runtimeCoins = ["parent", "variant", "manual", "live", "mixed", "legacy"].map((id) => coin({ id }));
     const reportCards = reportCardFixture(runtimeCoins.map(({ id }) => ({ id, score: 80, backingFromLiveReserves: true })), [

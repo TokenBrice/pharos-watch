@@ -163,18 +163,16 @@ describe("cache-passthrough: handleStablecoins", () => {
     expect(body.peggedAssets.map((a) => a.listingClass)).toEqual(["core-stablecoin", "tokenized-fund", null]);
   });
 
-  it("ignores untrusted response-ready stablecoins rows and validates the canonical cache", async () => {
-    const nowSec = unixNowSec();
-    const db = mockD1([
-      queryRows("cache", [
-        { key: "stablecoins", value: JSON.stringify({ peggedAssets: "not-an-array" }), updated_at: nowSec },
-        { key: getResponseReadyCacheKey("stablecoins"), value: JSON.stringify({ peggedAssets: [] }), updated_at: nowSec },
-      ]),
-    ]);
-
-    const res = await handleStablecoins(db);
-
-    expect(await readJsonResponse(res, 503)).toEqual({ error: "Cached stablecoins payload is malformed" });
+  const companion = encodeResponseReadyCacheValue('{"peggedAssets":[]}', RESPONSE_READY_CACHE_SCHEMA_IDS.stablecoins);
+  it.each([
+    ["unmarked", "{}", 0], ["tampered", companion.replace("peggedAssets", "tampered"), 0], ["stale", companion, 1],
+  ] as const)("validates canonical data when the companion is %s", async (_, value, age) => {
+    const now = unixNowSec();
+    const db = mockD1([queryRows("cache", [
+      { key: "stablecoins", value: '{"peggedAssets":false}', updated_at: now },
+      { key: getResponseReadyCacheKey("stablecoins"), value, updated_at: now - age },
+    ])]);
+    expect(await readJsonResponse(await handleStablecoins(db), 503)).toEqual({ error: "Cached stablecoins payload is malformed" });
   });
 
   it("falls back to canonical stablecoins cache when response-ready lookup fails", async () => {
@@ -203,22 +201,6 @@ describe("cache-passthrough: handleStablecoins", () => {
     expect(body._meta.updatedAt).toBe(nowSec);
   });
 
-  it("ignores stale response-ready stablecoins body and keeps canonical schema validation", async () => {
-    const nowSec = unixNowSec();
-    const responseReadyValue = encodeResponseReadyCacheValue(
-      JSON.stringify({ peggedAssets: [] }), RESPONSE_READY_CACHE_SCHEMA_IDS.stablecoins,
-    );
-    const db = mockD1([
-      queryRows("cache", [
-        { key: "stablecoins", value: JSON.stringify({ peggedAssets: "not-an-array" }), updated_at: nowSec },
-        { key: getResponseReadyCacheKey("stablecoins"), value: responseReadyValue, updated_at: nowSec - 1 },
-      ]),
-    ]);
-
-    const res = await handleStablecoins(db);
-
-    expect(await readJsonResponse(res, 503)).toEqual({ error: "Cached stablecoins payload is malformed" });
-  });
 });
 
 describe("cache-passthrough: handleStablecoinCharts", () => {

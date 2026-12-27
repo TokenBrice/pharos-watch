@@ -548,14 +548,14 @@ describe("syncYieldSupplemental", () => {
     expect(meta.degradedFamilies).not.toContain("aaveV3");
   });
 
-  it("retains the previous Royco snapshot when pagination ends early", async () => {
-    vi.mocked(fetchRoycoDawnSources).mockResolvedValue({
-      candidates: [beefyCandidate({}, { sourceKey: "royco-dawn:1:survivor:senior" })], degraded: true,
-    });
-    const { meta } = await runSync();
+  it("skips project-wide holds even for explicit refreshes", async () => {
+    const { meta } = await runSync({ families: ["roycoDawn", "yearnKong"] });
+    expect(fetchYearnKongSources).toHaveBeenCalledOnce();
+    expect(fetchRoycoDawnSources).not.toHaveBeenCalled();
     expect(hasNewerWrite("yield:supplemental-sources:v1:roycoDawn")).toBe(false);
-    expect(meta.familyCacheResults?.roycoDawn).toBe("retained-previous");
-    expect(meta.degradedFamilies).toContain("roycoDawn");
+    expect(meta.familyCacheResults).not.toHaveProperty("roycoDawn");
+    expect(meta.degradedFamilies).not.toContain("roycoDawn");
+    expect((await runSync({ families: ["roycoDawn"] })).result.status).toBe("skipped_neutral");
   });
 
   it("retains the previous snapshot when a family callback fails outright", async () => {

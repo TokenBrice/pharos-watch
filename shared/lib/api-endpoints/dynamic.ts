@@ -29,8 +29,6 @@ export interface DynamicEndpointDescriptor {
   publicApiAccess: EndpointPublicApiAccess;
   siteDataAccess: EndpointSiteDataAccess;
   adminRequired: boolean;
-  /** Mirrors the owning definition: the handler consumes no query string. */
-  cacheKeyIgnoresQuery?: boolean;
   /** Query parameters that participate in the edge-cache identity. */
   cacheKeyQueryParams?: readonly string[];
   /** Standard-key plans entitled to call this protected dynamic route. */
@@ -91,7 +89,6 @@ function publicDynamic<Key extends DynamicEndpointDescriptorKey & EndpointKey>(
     publicApiAccess: definition.publicApiAccess,
     siteDataAccess: definition.siteDataAccess,
     adminRequired: definition.adminRequired,
-    cacheKeyIgnoresQuery: definition.cacheKeyIgnoresQuery,
     cacheKeyQueryParams: definition.cacheKeyQueryParams,
     requiredKeyPlans: definition.requiredKeyPlans,
     routeDependencies: definition.routeDependencies ?? [],
@@ -121,6 +118,7 @@ export const DYNAMIC_ENDPOINT_DESCRIPTORS = [
   },
   {
     key: "og-image",
+    cacheKeyQueryParams: [],
     pattern: /^\/api\/og\//,
     methods: ["GET", "HEAD"],
     publicApiAccess: "exempt",

@@ -332,6 +332,7 @@ export async function recordOutcome(
   db: D1Database,
   source: string,
   success: boolean,
+  options?: { openImmediately?: boolean },
 ): Promise<CircuitOutcomeRecord> {
   // A corrupt row is repaired to a fail-closed open record before the measured
   // outcome is applied; it never falls back to a closed/default record.
@@ -361,11 +362,11 @@ export async function recordOutcome(
     record.state = "open";
     record.openedAt = now;
     logWorkerEvent({ scope: "lib", level: "info", event: "circuit_probe_failed", message: "Circuit reopened after a failed probe", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
-  } else if (record.consecutiveFailures >= CIRCUIT_OPEN_THRESHOLD && record.state === "closed") {
+  } else if ((options?.openImmediately || record.consecutiveFailures >= CIRCUIT_OPEN_THRESHOLD) && record.state === "closed") {
     record.state = "open";
     record.openedAt = now;
     record.firstOpenedAt = now;
-    logWorkerEvent({ scope: "lib", level: "info", event: "circuit_opened", message: "Circuit opened after consecutive failures", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
+    logWorkerEvent({ scope: "lib", level: "info", event: "circuit_opened", message: "Circuit opened after upstream failure", provider: source, metadata: { state: "open", consecutiveFailures: record.consecutiveFailures } });
   } else if (record.state === "open") {
     record.firstOpenedAt ??= record.openedAt ?? now;
   }

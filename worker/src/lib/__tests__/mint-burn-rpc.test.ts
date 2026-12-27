@@ -16,14 +16,13 @@ import { loadMintBurnChainContexts } from "../../cron/mint-burn/chain-context";
 import { DWELLIR_CHAINS } from "@shared/lib/dwellir-chains";
 import type { AlchemyLogEntry } from "../alchemy-logs";
 import { parseMintBurnLogs } from "../mint-burn-pipeline/parse";
-import { MINT_BURN_TRANSFER_TOPIC } from "../mint-burn-log-identity";
 import { buildAlchemyUrl } from "../alchemy-logs";
 import type { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { makeMintBurnConfig } from "../../test-helpers/__shared/mint-burn-config";
 import { hasMintBurnScanCoverage, mintBurnScanFingerprint, type MintBurnScanCoverage } from "../mint-burn-pipeline/scan-coverage";
-import { mintBurnConfigKey } from "../mint-burn-contract-identity";
+import { mintBurnConfigKey, MINT_BURN_TRANSFER_TOPIC } from "../mint-burn-contract-identity";
 import { upsertMintBurnSyncState } from "../mint-burn-pipeline/sync-state";
 
 type Call = { id: number; method: string; params: unknown[] };
@@ -467,8 +466,7 @@ describe("mint/burn ordered RPC fallback", () => {
     expect(await classifyBridgeBurnRows([r1], usdc, admitted("ethereum"), createBudget(20), new Map(), undefined, { scannedLogs: [scanned] }))
       .toMatchObject({ txContextShortfalls: 1, deferredTxHashes: [txHash] });
     expect(r1.burn_type).toBe("review_required");
-    const cache = new Map([[`${txHash}:${blockHash}`, { to: usdc.contractAddress, inputSelector: "0x", logTopics: [word(7)],
-      logAddresses: [unrelated.address], receiptLogs: [{ address: unrelated.address, topics: unrelated.topics, data: unrelated.data, logIndex: "0x2" }] }]]);
+    const cache = new Map([[`${txHash}:${blockHash}`, { to: usdc.contractAddress, receiptLogs: [{ address: unrelated.address, topics: unrelated.topics, data: unrelated.data, logIndex: "0x2" }] }]]);
     const r2 = mkRow();
     expect(await classifyBridgeBurnRows([r2], usdc, [], createBudget(20), cache, undefined, { scannedLogs: [scanned] }))
       .toMatchObject({ txContextShortfalls: 1, deferredTxHashes: [txHash] });

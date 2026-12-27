@@ -103,14 +103,8 @@ export interface EndpointDefinition {
   probeGroup?: EndpointProbeGroup;
   probePath?: string;
   /**
-   * True when the edge-cache identity may ignore URL query parameters because
-   * the route handler does not consume them. Query-bearing routes must leave
-   * this unset so meaningful dimensions stay in the cache key.
-   */
-  cacheKeyIgnoresQuery?: boolean;
-  /**
-   * Query parameters that participate in the edge-cache identity. The handler
-   * must read only these names; repeated or unknown parameters are ignored.
+   * Allowlisted edge-cache parameters. An empty list strips the entire query.
+   * Omit only when the full query participates or caching is bypassed.
    */
   cacheKeyQueryParams?: readonly string[];
   /** Optional Pages ops-admin proxy timeout override for slow admin endpoints. */
@@ -287,8 +281,6 @@ export interface StatusPageAction {
   confirm: string;
   destructive: boolean;
   method: EndpointMethod;
-  /** Compatibility projection for callers that only need to know whether an asset filter exists. */
-  acceptsStablecoinFilter: boolean;
   group: StatusPageActionGroup;
   kind: StatusPageActionKind;
   risk: StatusPageActionRisk;
@@ -348,7 +340,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "stablecoins",
     path: API_PATHS.stablecoins(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     strictContract: true,
     probeGroup: "public",
   }),
@@ -356,7 +348,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     key: "stablecoin-mcaps",
     path: API_PATHS.stablecoinMcaps(),
     publicApiAccess: "site-only",
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     strictContract: true,
   }),
   publicGet({
@@ -369,7 +361,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     probePath: API_PATHS.stablecoinDetail("pyusd-paypal"),
     // The handler consumes only the path parameter; unknown query parameters
     // must not create fresh provider-refresh cache keys.
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
   }),
   publicGet({
     key: "stablecoin-live-summary",
@@ -377,7 +369,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     routeDependencies: ["coingeckoApiKey"],
     publicApiAccess: "site-only",
     strictContract: true,
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
   }),
   publicGet({
     key: "stablecoin-detail-snapshot-inputs",
@@ -390,7 +382,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     // Dynamic shape; runtime routing is registered via DYNAMIC_ENDPOINT_DESCRIPTORS.
     key: "stablecoin-summary",
     path: DYNAMIC_API_PATHS.stablecoinSummary.template,
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     probeGroup: "public",
     probePath: API_PATHS.stablecoinSummary("usdt-tether"),
   }),
@@ -398,27 +390,27 @@ const BASE_ENDPOINT_DEFINITIONS = [
     // Dynamic shape; runtime routing is registered via DYNAMIC_ENDPOINT_DESCRIPTORS.
     key: "stablecoin-reserves",
     path: DYNAMIC_API_PATHS.stablecoinReserves.template,
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     probeGroup: "public",
     probePath: API_PATHS.stablecoinReserves("iusd-infinifi"),
   }),
   publicGet({
     key: "stablecoin-charts",
     path: API_PATHS.stablecoinCharts(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     probeGroup: "public",
   }),
   publicGet({
     key: "homepage-snapshot",
     path: API_PATHS.homepageSnapshot(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     publicApiAccess: "site-only",
     strictContract: true,
   }),
   publicGet({
     key: "homepage-history",
     path: API_PATHS.homepageHistory(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     publicApiAccess: "site-only",
     strictContract: true,
   }),
@@ -432,7 +424,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "health",
     path: API_PATHS.health(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     publicApiAccess: "exempt",
     probeGroup: "public",
     probeSemanticKind: "health",
@@ -455,7 +447,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "blacklist-summary",
     path: API_PATHS.blacklistSummary(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     strictContract: true,
     probeGroup: "public",
   }),
@@ -476,13 +468,13 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "usds-status",
     path: API_PATHS.usdsStatus(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     probeGroup: "public",
   }),
   publicGet({
     key: "dex-liquidity",
     path: API_PATHS.dexLiquidity(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     strictContract: true,
     probeGroup: "public",
   }),
@@ -497,7 +489,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     key: "dex-liquidity-table",
     path: API_PATHS.dexLiquidityTable(),
     publicApiAccess: "site-only",
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     strictContract: true,
   }),
   publicGet({
@@ -527,7 +519,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "daily-digest",
     path: API_PATHS.dailyDigest(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     probeGroup: "public",
   }),
   publicGet({
@@ -540,7 +532,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     key: "digest-promo",
     path: API_PATHS.digestPromo(),
     publicApiAccess: "site-only",
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     strictContract: true,
   }),
   publicGet({
@@ -560,14 +552,14 @@ const BASE_ENDPOINT_DEFINITIONS = [
     // Keep this out of public probes because valid dates come from /api/snapshots/index.
     key: "snapshot-day",
     path: DYNAMIC_API_PATHS.snapshotDay.template,
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
   }),
   publicGet({
     // Dynamic shape; runtime routing is registered via DYNAMIC_ENDPOINT_DESCRIPTORS.
     // Keep this out of public probes because valid dates come from /api/snapshots/index.
     key: "snapshot-coin",
     path: DYNAMIC_API_PATHS.snapshotCoin.template,
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
   }),
   publicGet({
     key: "yield-rankings",
@@ -585,7 +577,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "yield-adapter-manifest",
     path: API_PATHS.yieldAdapterManifest(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     probeGroup: "public",
   }),
   publicGet({
@@ -642,14 +634,14 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "safety-grades",
     path: API_PATHS.safetyGrades(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     publicApiAccess: "exempt",
     probeGroup: "public",
   }),
   publicGet({
     key: "dependency-graph-v1",
     path: API_PATHS.dependencyGraph(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     publicApiAccess: "exempt",
     strictContract: true,
     probeGroup: "public",
@@ -657,7 +649,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "dependency-scenarios",
     path: API_PATHS.dependencyScenarios(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     cacheBypass: true,
     publicApiAccess: "exempt",
     strictContract: true,
@@ -678,7 +670,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     path: DYNAMIC_API_PATHS.complianceCoin.template,
     requiredKeyPlans: ["commercial", "institutional"],
     siteDataAccess: "denied",
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     probeGroup: "public",
     probePath: API_PATHS.complianceCoin("usdc-circle"),
   }),
@@ -709,21 +701,21 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "depeg-resolver",
     path: API_PATHS.depegResolver(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     strictContract: true,
     probeGroup: "public",
   }),
   publicGet({
     key: "depeg-resolver-review",
     path: API_PATHS.depegResolverReview(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     strictContract: true,
     probeGroup: "public",
   }),
   publicGet({
     key: "redemption-backstops",
     path: API_PATHS.redemptionBackstops(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     strictContract: true,
     probeGroup: "public",
   }),
@@ -771,7 +763,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "telegram-pulse",
     path: API_PATHS.telegramPulse(),
-    cacheKeyIgnoresQuery: true,
+    cacheKeyQueryParams: [],
     probeGroup: "public",
   }),
   publicPostExempt({
@@ -1057,9 +1049,6 @@ const ENDPOINT_DEFINITION_BY_KEY = new Map<EndpointKey, EndpointDefinition>(
 const CACHE_BYPASS_PATHS = new Set<string>(
   ENDPOINT_DEFINITIONS.filter((endpoint) => endpoint.cacheBypass).map((endpoint) => endpoint.path),
 );
-const QUERY_FREE_CACHE_KEY_PATHS = new Set<string>(
-  ENDPOINT_DEFINITIONS.filter((endpoint) => endpoint.cacheKeyIgnoresQuery).map((endpoint) => endpoint.path),
-);
 
 const STRICT_CONTRACT_PATHS = ENDPOINT_DEFINITIONS.filter((endpoint) => endpoint.strictContract).map(
   (endpoint) => endpoint.path,
@@ -1067,10 +1056,6 @@ const STRICT_CONTRACT_PATHS = ENDPOINT_DEFINITIONS.filter((endpoint) => endpoint
 
 export function isCacheBypassPath(path: string): boolean {
   return CACHE_BYPASS_PATHS.has(path);
-}
-
-export function isCacheKeyQueryFreePath(path: string): boolean {
-  return QUERY_FREE_CACHE_KEY_PATHS.has(path);
 }
 
 export function getEndpointCacheKeyQueryParams(path: string): readonly string[] | null {

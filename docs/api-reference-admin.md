@@ -228,7 +228,7 @@ Admin-only per-coin attempt timeline for the live-reserve sync lane, querying `r
 
 ### `GET /api/request-source-stats`
 
-Admin-only, Access-protected, `no-store` operational demand measurement. Worker source events and ordinary Pages upstream responses are sampled independently per eligible request at 1/64; only Pages transport timeout/error observations use certainty capture. Legacy recorded counters remain historical inputs during their 35-day drain. This is not a public scoring methodology change.
+Admin-only, Access-protected, `no-store` operational demand measurement. Worker source events and ordinary Pages upstream responses are sampled independently per eligible request at 1/64; only Pages transport timeout/error observations use certainty capture. The reader uses only v2 source samples and recorded per-key counts.
 
 The top-line `site` bucket combines:
 
@@ -253,13 +253,13 @@ Malformed numeric params return `400`; out-of-range numeric params are clamped t
 **Response shape:** `ApiRequestAttributionResponse` in `shared/contracts/request-source.ts` (`@pharos/contracts/request-source`). Required `measurementVersion: 2` and `policyId: "request-source-bernoulli-64-v1"` identify operational telemetry, not scoring methodology. Each aggregate/row has a required `measurement` object keyed by its count/share fields:
 
 - `kind`: `observed`, `estimated`, `mixed`, or `unavailable`; sampled contributions can never be labeled observed.
-- `recordedCount`: unsampled legacy/per-key observations; `observedSampleCount` and `probabilityStrata[{inverseRate,observedSampleCount}]`: selected observations, not expanded counts. Weighted count = recorded count + `SUM(sample_count * inverse_rate)`; variance estimate = `SUM(sample_count * inverse_rate * (inverse_rate - 1))`.
+- `recordedCount`: unsampled per-key observations; `observedSampleCount` and `probabilityStrata[{inverseRate,observedSampleCount}]`: selected observations, not expanded counts. Weighted count = recorded count + `SUM(sample_count * inverse_rate)`; variance estimate = `SUM(sample_count * inverse_rate * (inverse_rate - 1))`.
 - `coverage`: `best-effort` or `unknown`, never a capture-completeness guarantee. `reason` is nullable and machine-readable (`low-sample`, `no-observations`, `invalid-key-regime`, `legacy-keyed-exceeds-source`). `standardError` is null for unavailable or fewer than 30 sampled events; otherwise counts use square-root variance and shares use a delta-method percentage-point error.
 - Empty sampled observations may have point estimate zero with `estimated/low-sample`, not proof of zero requests. Failed reads return an error, never a populated zero response. Pages transport timeout/error observations and per-key counts remain unsampled; upstream HTTP responses, including non-2xx responses, remain ordinary 1/64 delivery observations.
 
 All queries use the same `[from,to)` observation window and preserve minute resolution. Full-window totals do not depend on route/key limits or the UI's latest-eight-bucket display. Shares are derived after summing weighted inputs, not averaged or clamped.
 
-The seven aggregate dimensions share one bounded SQL source read. Dimension expansion uses a `VALUES` relation rather than a seven-arm compound `SELECT`, because production D1 permits at most five terms in a compound `SELECT`; the four legacy/sample source arms remain within that limit.
+The reader combines Worker and Pages samples with one bounded `UNION ALL`. A `VALUES` relation expands six dimensions within D1's five-term compound `SELECT` limit.
 
 `ApiRequestAttributionResponse` includes:
 
@@ -274,7 +274,7 @@ The seven aggregate dimensions share one bounded SQL source read. Dimension expa
 - `apiKeys[]` — top API keys by keyed request volume with masked token, traffic class, active/expiry metadata, rate limit, request count, and keyed/public-api share percentages
 - `scope` — measurement-inclusion flags for total site demand, worker load, and retired Pages cache-hit telemetry; `includesPagesProxyCacheHits` is always `true`, not evidence that cache-hit rows exist in the window
 
-Key summaries use recorded `api_key_request_stats.request_count`. Each new writer increments `request_count` and `source_v2_request_count` atomically in its existing upsert, even when the independent source sample is rejected; old writers leave the default-zero marker unchanged. Legacy unkeyed demand is legacy public traffic minus `SUM(request_count-source_v2_request_count)`; new unkeyed demand comes directly from sampled `authentication_class='unkeyed'` rows. Their sum plus recorded keyed load owns each key's public share denominator, which can differ from the independently estimated Worker lane total. Impossible legacy subtraction or a marker outside `0..request_count` makes unkeyed/total/share values null with typed unavailable metadata; recorded key counts, keyed shares, omission totals and unrelated demand remain visible. No subtraction-and-clamp fallback exists.
+Key summaries use recorded `api_key_request_stats.request_count`. Each upsert increments `request_count` and `source_v2_request_count` atomically, even when sampling skips the source event. Recorded keyed load plus weighted `authentication_class='unkeyed'` samples form each key's public share denominator. This can differ from the independently estimated Worker lane total. A marker outside `0..request_count` yields `invalid-key-regime`. Any remaining unmarked requests yield `legacy-keyed-exceeds-source` because the reader has no v1 source counts to reconcile them. Both errors make unkeyed demand, total public demand and dependent shares unavailable. Recorded key counts, keyed shares, omission totals and unrelated demand remain visible.
 
 ### `GET /api/api-keys`
 
@@ -442,6 +442,8 @@ Use `Idempotency-Key` to replay the same terminal result without sending another
 Send `{ deliveryId }` with a 32-character lowercase hexadecimal ID. Returns `200` with `{ "ok": true }` if an unredeemed, unrevoked delivery was revoked for reason `operator`. Live API keys are unaffected. A successful revoke writes an `admin_action_audit` row (action `api-key-email-delivery-revoke`) with the same detail fields. Returns `409` with `reason: "delivery_not_revocable"` when the ID is absent, redeemed, or already revoked. Invalid JSON or schema returns 400, and bodies over the admin cap return 413. Uses the standard Access gate, mutation header, `Idempotency-Key` replay, and `no-store` response policy.
 
 ### `GET /api/backfill-dews`
+
+For `repair=refresh-current`, preview excludes assets quarantined for malformed core inputs. POST prepares the scores once under the scheduled job's lease and uses those same rows for preview and execution. Preview targets are candidates. Check execution metadata for publication status.
 
 Backtest targets use effective reviewed-eligible incidents and their admitted onsets. For a peer-confirmed event with a benchmark opening, the backtest checks the receipt against the stored opening price, reference, direction and time. Review exclusion counters before interpreting metrics.
 

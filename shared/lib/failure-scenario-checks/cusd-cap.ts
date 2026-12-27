@@ -1,7 +1,10 @@
-import { concat, keccak256, pad, parseAbi, parseAbiItem, toHex, type Address, type Hex } from "viem";
+import { keccak256, parseAbi, parseAbiItem, toHex, type Address, type Hex } from "viem";
 import proposerCheckpoint from "../../data/failure-scenarios/cusd-timelock-proposers.json";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import {
+  ERC1967_SLOTS,
+  SAFE_SENTINEL,
+  SAFE_SLOTS,
   memoizeRead,
   readScenarioStoredAddress,
   requireScenarioChain,
@@ -9,10 +12,6 @@ import {
   scenarioDocumentWatch,
   ScenarioReadUnavailableError,
 } from "./context";
-
-const implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const safeGuardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
-const sentinel = "0x0000000000000000000000000000000000000001";
 
 // Evidence pin: Ethereum block 26521648 (2026-11-29).
 const devSafe = "0xb8fc49402df3ee4f8587268fb89fda4d621a8793" as Address;
@@ -89,14 +88,10 @@ async function safeState(context: ScenarioCheckContext) {
       address: devSafe, abi: safeAbi, functionName: "getOwners", blockNumber: chain.blockNumber,
     })),
     memoizeRead(context, `eth:${devSafe}:module-head`, async () => {
-      // Gnosis Safe 1.4.x keeps the modules linked-list mapping at storage slot 1;
-      // its head is storage[keccak256(pad(sentinel) . pad(slot 1))], equal to the
-      // sentinel itself when no module is enabled.
-      const headSlot = keccak256(concat([pad(sentinel, { size: 32 }), pad("0x1", { size: 32 })]));
-      const raw = await requireScenarioStorageWord(context, 1, devSafe, headSlot, chain.blockNumber);
+      const raw = await requireScenarioStorageWord(context, 1, devSafe, SAFE_SLOTS.moduleHead, chain.blockNumber);
       return BigInt(raw);
     }),
-    storageAddress(context, devSafe, safeGuardSlot),
+    storageAddress(context, devSafe, SAFE_SLOTS.guard),
   ]);
   return { threshold, owners, modules, guard };
 }
@@ -202,7 +197,7 @@ const checks: readonly ScenarioCheck[] = [
         threshold: Number(state.threshold),
         owners: state.owners.map((owner) => owner.toLowerCase()).sort(),
         guard: state.guard,
-        moduleHead: state.modules === 0n || state.modules === BigInt(sentinel) ? "none" : "present",
+        moduleHead: state.modules === 0n || state.modules === BigInt(SAFE_SENTINEL) ? "none" : "present",
       };
       const recorded = { threshold: 3, owners: devOwnersAtPin, guard: "0x0000000000000000000000000000000000000000", moduleHead: "none" };
       return verdict(
@@ -269,10 +264,10 @@ const checks: readonly ScenarioCheck[] = [
     label: "Delegation, EigenAgentManager, Lender and cUSD vault implementation pointers",
     async run(context) {
       const [delegationImpl, eigenAgentManagerImpl, lenderImpl, cusdImpl] = await Promise.all([
-        storageAddress(context, delegation, implementationSlot),
-        storageAddress(context, eigenAgentManager, implementationSlot),
-        storageAddress(context, lender, implementationSlot),
-        storageAddress(context, cusd, implementationSlot),
+        storageAddress(context, delegation, ERC1967_SLOTS.implementation),
+        storageAddress(context, eigenAgentManager, ERC1967_SLOTS.implementation),
+        storageAddress(context, lender, ERC1967_SLOTS.implementation),
+        storageAddress(context, cusd, ERC1967_SLOTS.implementation),
       ]);
       const observed = { delegationImpl, eigenAgentManagerImpl, lenderImpl, cusdImpl };
       const recorded = {

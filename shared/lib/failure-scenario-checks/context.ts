@@ -1,4 +1,4 @@
-import type { PublicClient } from "viem";
+import type { Address, Hex, PublicClient } from "viem";
 import type { FailureScenario } from "../../types/failure-scenarios";
 
 /** Injected read-only viem actions. No wallet, transaction, transport or Node APIs. */
@@ -575,11 +575,101 @@ export async function readScenarioCodeHash(
   return hashHex(code as `0x${string}`);
 }
 
-export async function paginateScenarioSafeModules(
+export const ERC1967_SLOTS = {
+  implementation: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc",
+  admin: "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103",
+  beacon: "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50",
+} as const;
+
+export const SAFE_SENTINEL = "0x0000000000000000000000000000000000000001";
+export const SAFE_SLOTS = {
+  singleton: "0x0000000000000000000000000000000000000000000000000000000000000000",
+  guard: "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8",
+  moduleGuard: "0xb104e0b93118902c651344349b610029d694cfdec91c589c91ebafbcd0289947",
+  fallback: "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5",
+  // Safe's linked-list head is keccak256(abi.encode(SENTINEL_MODULES, uint256(1))).
+  moduleHead: "0xcc69885fda6bcc1a4ace058b4a62bf5e179ea78fd58a1ccd71c22cc9b688792f",
+} as const;
+
+// Keep the common selectors typed without a runtime viem import.
+const SAFE_ABI = [
+  { type: "function", name: "getThreshold", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "getOwners", stateMutability: "view", inputs: [], outputs: [{ type: "address[]" }] },
+  {
+    type: "function", name: "getModulesPaginated", stateMutability: "view",
+    inputs: [{ type: "address" }, { type: "uint256" }], outputs: [{ type: "address[]" }, { type: "address" }],
+  },
+] as const;
+
+function safeReads(context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint) {
+  const { client } = requireScenarioChain(context, chainId);
+  const target = { address, blockNumber, abi: SAFE_ABI };
+  return {
+    threshold: () => client.readContract({ ...target, functionName: "getThreshold" }),
+    owners: () => client.readContract({ ...target, functionName: "getOwners" }),
+    modules: (cursor: Address, size: bigint) =>
+      client.readContract({ ...target, functionName: "getModulesPaginated", args: [cursor, size] }),
+  };
+}
+
+/** Bounded probes retain the next cursor. They do not establish a full module inventory. */
+export function readSafeFirstPage(
+  context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint, pageSize: bigint,
+) {
+  const read = safeReads(context, chainId, safe, blockNumber);
+  return Promise.all([read.threshold(), read.owners(), read.modules(SAFE_SENTINEL, pageSize)]);
+}
+
+/** Read the complete pinned inventory. Some records also require a nonempty signer roster. */
+export async function readSafeState(
+  context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint,
+  options: { requireOwners?: boolean } = {},
+) {
+  const read = safeReads(context, chainId, safe, blockNumber);
+  const threshold = await read.threshold();
+  if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} reported invalid zero threshold`);
+  const owners = await read.owners();
+  if (options.requireOwners && owners.length === 0) throw new Error(`Safe ${safe} on chain ${chainId} reported empty signer roster`);
+  const guard = await requireScenarioStorageWord(context, chainId, safe, SAFE_SLOTS.guard, blockNumber);
+  const modules = await paginateScenarioSafeModules(
+    (cursor) => read.modules(cursor, 100n),
+    { cycleMessage: `Safe module pagination cycles at ${safe} on chain ${chainId}` },
+  );
+  const singleton = await readScenarioStoredAddress(context, chainId, safe, SAFE_SLOTS.singleton, blockNumber);
+  return {
+    threshold: threshold.toString(),
+    owners: owners.map((owner) => owner.toLowerCase() as Address).sort(),
+    modules: modules.sort(),
+    guard,
+    singleton,
+  };
+}
+
+/** Pin both Safe runtimes and collect the owner evidence required by the record. */
+export async function readSafeCodeState<T extends ScenarioCheckValue>(
+  context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint,
+  options: {
+    hashHex: (value: Hex) => Hex;
+    requireOwners?: boolean;
+    readOwner: (address: Address) => Promise<T>;
+  },
+) {
+  const { threshold, owners, modules, guard, singleton } = await readSafeState(context, chainId, safe, blockNumber, options);
+  const ownerCodes: T[] = [];
+  for (const address of owners) ownerCodes.push(await options.readOwner(address));
+  return {
+    threshold, ownerCount: owners.length, owners: ownerCodes, modules, guard,
+    safeCodeHash: await readScenarioCodeHash(context, chainId, safe, blockNumber, options.hashHex),
+    singleton,
+    singletonCodeHash: await readScenarioCodeHash(context, chainId, singleton, blockNumber, options.hashHex),
+  };
+}
+
+async function paginateScenarioSafeModules(
   readPage: (cursor: `0x${string}`) => Promise<readonly [readonly `0x${string}`[], `0x${string}`]>,
   options: { sentinel?: `0x${string}`; cycleMessage: string },
 ): Promise<string[]> {
-  const sentinel = (options.sentinel ?? "0x0000000000000000000000000000000000000001").toLowerCase();
+  const sentinel = (options.sentinel ?? SAFE_SENTINEL).toLowerCase();
   const modules: string[] = [];
   let cursor = sentinel as `0x${string}`;
   const seen = new Set<string>();
