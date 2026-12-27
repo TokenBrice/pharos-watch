@@ -269,22 +269,25 @@ describe("adapter request cache", () => {
     }));
   });
 
-  it.each([false, true])("drains failed sibling reads with bounded cleanup (timeout=%s)", async (timeout) => {
+  it.each(["first", "adapter-timeout", "success"])("bounds sibling cleanup on %s", async (outcome) => {
     const coin = CONFIGURED_COINS.find(row => row.liveReservesConfig.adapter === "falcon")!;
     const signal = new AbortController().signal;
     const run = createReserveAdapterRunner({ signal, adapterCtx: {}, adapterTimeoutMs: 20, telemetry: createAdapterLatencyCollector() });
     let drained = false;
     const config = coin.liveReservesConfig;
-    await expect(run(coin, { ...config, inputs: { primary: config.inputs.primary } }, {
+    const result = run(coin, { ...config, inputs: { primary: config.inputs.primary } }, {
       ...getReserveAdapter("falcon")!,
       async fetch(_coin, _config, attempt, ctx) {
         const sibling = ctx!.ioLimiter!.run("read", () => new Promise<never>((_, reject) => {
           attempt.addEventListener("abort", () => setTimeout(() => { drained = true; reject(Error("late")); }, 1));
         }));
-        const other = ctx!.ioLimiter!.run("other", () => timeout ? new Promise<never>(() => {}) : Promise.reject(Error("first")));
+        if (outcome === "success") return { slices: [] };
+        const other = ctx!.ioLimiter!.run("other", () => outcome === "first" ? Promise.reject(Error("first")) : new Promise<never>(() => {}));
         return Promise.all([sibling, other]).then(() => ({ slices: [] }));
       },
-    })).rejects.toThrow(timeout ? "adapter-timeout" : "first");
+    });
+    if (outcome === "success") await expect(result).resolves.toEqual({ slices: [] });
+    else await expect(result).rejects.toThrow(outcome);
     expect(drained).toBe(true);
     expect(signal.aborted).toBe(false);
   });

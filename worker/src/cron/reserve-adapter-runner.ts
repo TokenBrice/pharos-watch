@@ -32,12 +32,12 @@ function createAbortableAttemptSignal(
     parentSignal: parent.signal,
   });
   const cleanup = async (failed: boolean, pendingIo: Set<Promise<unknown>>) => {
-    if (failed) controller.abort();
+    if (failed || pendingIo.size > 0) controller.abort();
     timeout.dispose();
     parent.dispose();
-    // Promise.all can reject while other reads still own connections. Bound
-    // settlement so a transport ignoring cancellation cannot stall the run.
-    if (failed && pendingIo.size > 0) {
+    // An early return or rejection can leave sibling reads holding connections.
+    // Bound settlement even when a transport ignores cancellation.
+    if (pendingIo.size > 0) {
       await retainUntilDeadline(Promise.allSettled(pendingIo), Date.now() + ADAPTER_IO_DRAIN_MS);
     }
   };
