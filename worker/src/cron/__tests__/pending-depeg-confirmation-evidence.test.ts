@@ -12,7 +12,7 @@ import { collectConfirmationEvidence } from "../pending-depeg-confirmation-evide
 import { emptyEvidence, makePendingDepegRow } from "../../test-helpers/pending-depeg-fixtures";
 import { tradedPair } from "../depeg-detection/__tests__/reference-fixtures";
 import { loadDexPrices } from "../../lib/depeg-helpers";
-import { buildStoredChallengerPoolsJson } from "../dex-liquidity/challenger-publish";
+import { selectDexPriceChallengerRowsFromPools } from "../dex-liquidity/challenger-publish";
 import type { PoolEntry } from "../dex-liquidity/types";
 import * as trustPolicy from "../../lib/depeg-trust-policy";
 
@@ -296,10 +296,10 @@ describe("collectConfirmationEvidence pool challenger status classification", ()
         row: pending, asset,
         poolChallengers: new Map([[coin, indices.map((index) => samples[index]!)]]),
       }));
-      const stored = JSON.parse(buildStoredChallengerPoolsJson(coin, indices.map((index) => retained[index]!), 100_000, NOW_SEC)!);
+      const stored = selectDexPriceChallengerRowsFromPools(coin, indices.map((index) => retained[index]!), 100_000, NOW_SEC);
       expect(evidence.poolStatus).toBe(expected);
       expect(stored.map((pool: { poolId: string }) => pool.poolId).sort()).toEqual([...indices].sort().map((index) => poolKeys[index]));
-      expect(stored.every((pool: { priceUsd?: number }) => pool.priceUsd === undefined)).toBe(true);
+      expect(stored.every((pool) => pool.upstreamKeys?.length)).toBe(true);
     }
   });
 

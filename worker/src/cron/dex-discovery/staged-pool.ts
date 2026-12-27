@@ -22,7 +22,6 @@ export interface CrawlStageContext {
   timeExceeded(): boolean;
   buildStageSignal(timeoutMs: number): AbortSignal;
   hasKnownPool(poolId: string): boolean;
-  knownPoolIdsForStablecoin(): Set<string>;
   addPool(pool: StagedPool): void;
 }
 
@@ -48,17 +47,6 @@ function hasKnownPoolId(knownPoolIds: Set<string>, stablecoinId: string, poolId:
 
 function rememberKnownPoolId(knownPoolIds: Set<string>, stablecoinId: string, poolId: string): void {
   knownPoolIds.add(knownPoolIdKey(stablecoinId, poolId));
-}
-
-function collectKnownPoolIdsForStablecoin(knownPoolIds: Set<string>, stablecoinId: string): Set<string> {
-  const prefix = `${stablecoinId}:`;
-  const poolIds = new Set<string>();
-  for (const key of knownPoolIds) {
-    if (key.startsWith(prefix)) {
-      poolIds.add(key.slice(prefix.length));
-    }
-  }
-  return poolIds;
 }
 
 export function buildStageSignal(
@@ -92,7 +80,6 @@ export function createCrawlStageContext({
     timeExceeded: () => !!deadlineMs && Date.now() >= deadlineMs,
     buildStageSignal: (timeoutMs) => buildStageSignal(signal, deadlineMs, timeoutMs),
     hasKnownPool: (poolId) => hasKnownPoolId(knownPoolIds, stablecoinId, poolId),
-    knownPoolIdsForStablecoin: () => collectKnownPoolIdsForStablecoin(knownPoolIds, stablecoinId),
     addPool(pool) {
       pools.push(pool);
       rememberKnownPoolId(knownPoolIds, stablecoinId, pool.poolId);

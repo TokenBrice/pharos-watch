@@ -8,7 +8,6 @@
 import { syncDexMeasuredExecution } from "../../cron/measured-execution/sync";
 import { collectWhirlpoolShadowQuotes, collectRaydiumShadowQuotes } from "../../cron/dex-liquidity/solana/whirlpool-shadow";
 import { collectSuiClmmShadowQuotes } from "../../cron/dex-liquidity/sui/shadow";
-import { loadNativeDexExecutionDiagnostic } from "../../cron/measured-execution/join";
 import { throwIfAborted } from "../../lib/abort";
 import type { CronResult } from "../../lib/cron-logger";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -63,12 +62,6 @@ export async function runHalfHourlyMeasuredExecutionSlot(runtime: ScheduledRunti
         throwIfAborted(signal);
         raydiumShadow = { error: toErrorMessage(error).slice(0, 240), scoreEligible: false, durationMs: Date.now() - raydiumStartedAt };
       }
-      const nativeDiagnostics = [];
-      for (const profileId of ["orca-whirlpool-exact-v1", "raydium-clmm-exact-v1"] as const) {
-        nativeDiagnostics.push(await loadNativeDexExecutionDiagnostic({
-          db: runtime.db, profileId, nowSec: Math.floor(Date.now() / 1_000), signal,
-        }));
-      }
       throwIfAborted(signal);
       let suiShadow: unknown;
       const suiStartedAt = Date.now();
@@ -79,7 +72,7 @@ export async function runHalfHourlyMeasuredExecutionSlot(runtime: ScheduledRunti
         suiShadow = { error: toErrorMessage(error).slice(0, 240), scoreEligible: false, durationMs: Date.now() - suiStartedAt };
       }
       throwIfAborted(signal);
-      return { ...evm, metadata: JSON.stringify({ ...JSON.parse(evm.metadata ?? "{}"), orcaShadow, raydiumShadow, nativeDiagnostics, suiShadow }) };
+      return { ...evm, metadata: JSON.stringify({ ...JSON.parse(evm.metadata ?? "{}"), orcaShadow, raydiumShadow, suiShadow }) };
     },
   });
 }
@@ -87,7 +80,7 @@ export async function runHalfHourlyMeasuredExecutionSlot(runtime: ScheduledRunti
 /**
  * Additional active EVM admission opportunities at :20/:50 (logical :15/:45).
  * Reuse the same job lease, active publication surface and durable cursor;
- * native diagnostics retain their existing :05/:35 cadence.
+ * native collectors retain their existing :05/:35 cadence.
  */
 export async function runSupplementalMeasuredExecutionSlot(runtime: ScheduledRuntimeContext) {
   return runSingleScheduledJob(runtime, "supplemental measured execution slot", {

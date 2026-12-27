@@ -2,11 +2,15 @@ const POOL_VOL_TO_TVL_RATIO_MAX = 50;
 const LARGE_POOL_TVL_MIN_USD = 100_000_000;
 const LARGE_POOL_MIN_VOLUME_USD = 50_000;
 
+export function exceedsPoolTurnoverLimit(tvlUsd: number, volume24hUsd: number | null): boolean {
+  return volume24hUsd != null && tvlUsd > 0 && volume24hUsd / tvlUsd > POOL_VOL_TO_TVL_RATIO_MAX;
+}
+
 export function retainedPoolVolumeSanityRejection(
   tvlUsd: number,
   volumeUsd1d: number | null,
 ): "volume-to-tvl-ratio" | "large-pool-low-volume" | null {
-  if (volumeUsd1d != null && tvlUsd > 0 && volumeUsd1d / tvlUsd > POOL_VOL_TO_TVL_RATIO_MAX) {
+  if (exceedsPoolTurnoverLimit(tvlUsd, volumeUsd1d)) {
     return "volume-to-tvl-ratio";
   }
   if (tvlUsd > LARGE_POOL_TVL_MIN_USD && !(volumeUsd1d != null && volumeUsd1d >= LARGE_POOL_MIN_VOLUME_USD)) {

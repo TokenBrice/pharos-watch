@@ -325,8 +325,6 @@ describe("DEX liquidity history atomic identity replacement", () => {
       snapshotRowsWritten: 0,
       skipped: true,
       writeFailed: false,
-      historyRowsPruned: 0,
-      retentionPruneFailed: false,
     });
     expect(batchSpy).not.toHaveBeenCalled();
     expect(loadSnapshotIdentity(sqlite)).toEqual(before);
@@ -375,8 +373,6 @@ describe("DEX liquidity history atomic identity replacement", () => {
       snapshotRowsWritten: 0,
       skipped: false,
       writeFailed: true,
-      historyRowsPruned: 0,
-      retentionPruneFailed: false,
     });
     expect(loadSnapshotIdentity(sqlite)).toEqual(before);
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("[dex-liquidity] Daily snapshot failed:"));

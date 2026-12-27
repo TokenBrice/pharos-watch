@@ -59,8 +59,6 @@ function metadataParams(): Parameters<typeof buildDexLiquidityCronMetadata>[0] {
         snapshotRowsWritten: 0,
         skipped: false,
         writeFailed: false,
-        historyRowsPruned: 0,
-        retentionPruneFailed: false,
       },
     },
   };

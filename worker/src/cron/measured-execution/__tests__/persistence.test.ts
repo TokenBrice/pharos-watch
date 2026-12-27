@@ -3,12 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-capacity";
-import nativeFixture from "../../dex-liquidity/__tests__/fixtures/whirlpool-slot-449058549.json";
 import { createDexMeasuredValuationAdmission, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE, hasCurveFiatMarketValuation } from "../valuation-admission";
 import { buildFxReferenceClosureMarks } from "../../../lib/dex-api-token-pricing";
 import { buildMeasuredExecutionTargetValue } from "../inventory";
-import { captureNativeDexPublisherFence, loadCurrentNativeDexGeneration, publishNativeDexGeneration, pruneNativeDexGenerations } from "../native-generation-store";
-import { joinDexMeasuredExecutionEvidence, loadNativeDexExecutionDiagnostic } from "../join";
+import { captureNativeDexPublisherFence, publishNativeDexGeneration, pruneNativeDexGenerations } from "../native-generation-store";
+import { joinDexMeasuredExecutionEvidence } from "../join";
 import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, encodeCurveCryptoSwapGetDy } from "../curve-cryptoswap";
 
 import {
@@ -39,7 +38,7 @@ import { makeV3Target } from "./measured-execution.test-support";
 import { makeJoinPool, makeObservationHistory } from "./join.test-support";
 import {
   databases, evidenceDb, failedQuote, fixtureProfile, fixtureTarget, lkgProfile, loadEvidenceAt2010,
-  makeNativeGenerationFixture as generation, NATIVE_TEST_PROFILE as PROFILE, patchQuoteCohorts,
+  readNativePublication, makeNativeGenerationFixture as generation, NATIVE_TEST_PROFILE as PROFILE, patchQuoteCohorts,
   quoteIdentity, seedGeneration, seedMeasuredProducerAttempt, seedTargetCandidate,
 } from "./persistence.test-support";
 
@@ -1102,15 +1101,14 @@ describe("measured execution generation prune", () => {
 describe("authoritative native diagnostic generations", () => {
   const openNative = () => {
     const { db, sqlite } = databases.open();
-    return { db, sqlite, publish: publishNativeDexGeneration.bind(null, db), current: () => loadCurrentNativeDexGeneration(db, PROFILE) };
+    return { db, sqlite, publish: publishNativeDexGeneration.bind(null, db), current: () => readNativePublication(db, PROFILE) };
   };
 
   it("atomically publishes original native bank, proof and local-output references without EVM writes", async () => {
     const { db, sqlite, publish, current } = openNative(), value = generation();
     expect(await publish(value)).toBe(true);
     expect(await current()).toEqual(value);
-    expect(await loadNativeDexExecutionDiagnostic({ db, profileId: PROFILE, nowSec: value.publishedAt }))
-      .toMatchObject({ status: "current", scoreEligible: false, generationId: value.generationId, quotes: [{ status: "current", slot: nativeFixture.slot }] });
+    expect(await readNativePublication(db, "raydium-clmm-exact-v1")).toBeNull();
     for (const table of ["dex_measured_execution_quotes", "dex_measured_execution_targets", quoteCohorts, targetCohorts, ledger]) expectRowCount(sqlite, table, 0);
     expect(() => sqlite.prepare("UPDATE dex_native_generations SET score_eligible = 1").run()).toThrow();
   });
@@ -1162,14 +1160,6 @@ describe("authoritative native diagnostic generations", () => {
       { status: "unavailable", reason: "native-bank-unavailable", notionalUsd: 100_000, quotedAt: 2_010 }];
     await publish(value);
     expect(await current()).toEqual(value);
-  });
-
-  it("isolates both family pointers and rejects a retained row count mismatch on read", async () => {
-    const { db, sqlite, publish, current } = openNative();
-    await publish(generation());
-    expect(await loadCurrentNativeDexGeneration(db, "raydium-clmm-exact-v1")).toBeNull();
-    sqlite.prepare("DELETE FROM dex_native_generation_quotes").run();
-    await expect(current()).rejects.toThrow("native-generation-incomplete");
   });
 
   it("uses bounded indexed seven-day retention, cascades quote rows, and protects stale current pointers", async () => {

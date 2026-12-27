@@ -489,6 +489,9 @@ describe("DEX refresh continuity", () => {
     const id = "usd0-usual", { route, reverse, quote } = setupSell(id, 1e6, 970000, mode === "USDT");
     await publishDexMeasuredTargetInventory({ db, capturedAt: now, targets: [mode === "reverse" ? reverse : route] });
     const chainRpcs = buildChainRpcs(), wave = createEmptyPrimaryConsensusQuoteMaps();
+    // An explicit empty publication clears the pool veto for the execution-only path.
+    await db.prepare("INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed) VALUES (1, 'liq', ?, ?, 1)").bind(now, now).run();
+    await db.prepare("INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES (?, 1, 0)").bind(id).run();
     const conflict = mode.startsWith("USD"), direct = conflict || mode === "direct";
     const blocked = mode === "veto" || conflict;
     for (const at of [now, now + 900]) {

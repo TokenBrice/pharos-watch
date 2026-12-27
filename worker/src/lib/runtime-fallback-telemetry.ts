@@ -1,7 +1,6 @@
 import { logWorkerEventArgs } from "./structured-log";
-export type RuntimeFallbackFamily =
-  | "dex-challenger-legacy"
-  | "blacklist-current-balance-legacy-identity";
+
+export type RuntimeFallbackFamily = "blacklist-current-balance-legacy-identity";
 
 export function recordRuntimeFallbackUsage(
   family: RuntimeFallbackFamily,

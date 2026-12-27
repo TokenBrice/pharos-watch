@@ -1,10 +1,3 @@
-/**
- * Shared types for the DEX price challenger load path.
- *
- * Kept in a leaf module so both `load` and `legacy` can import them
- * without creating a runtime/type import cycle.
- */
-
 import type { DexPriceLineage } from "../dex-liquidity-price-lineage";
 import type { CurveNavSpotQuoteEvidence } from "../dex-liquidity-curve-policy";
 
@@ -19,6 +12,11 @@ export async function hasChallengerPriceLineageColumn(db: D1Database): Promise<b
   return column?.name === "price_lineage_json";
 }
 
+export function hasValidChallengerClocks(snapshotAt: number, publishedAt: number, nowSec: number): boolean {
+  return Number.isSafeInteger(snapshotAt) && snapshotAt > 0 &&
+    Number.isSafeInteger(publishedAt) && publishedAt >= snapshotAt && publishedAt <= nowSec;
+}
+
 export interface DexPriceChallengerLoadRow extends DexPriceLineage {
   stablecoinId: string;
   poolId: string;
@@ -31,21 +29,18 @@ export interface DexPriceChallengerLoadRow extends DexPriceLineage {
   publishedAt: number;
   /** Present for v2 payloads; null is unknown, never the publication clock. */
   priceObservedAt?: number | null;
-  /** Fallback clock for undated legacy price sources only. Null marks invalid clock evidence. */
-  legacyAggregateObservedAt?: number | null;
   /** Clocked Curve StableSwap-NG spot quote receipt carried for reader freshness enforcement. */
   curveNavSpotQuote?: CurveNavSpotQuoteEvidence;
   quotePublishedAtSec?: number;
   quoteExpiresAtSec?: number;
 }
 
-export interface DexPriceChallengerLoadDiagnostics {
-  mode: "published" | "legacy" | "mixed" | "absent";
+interface DexPriceChallengerLoadDiagnostics {
+  mode: "published" | "absent";
   emptyPublishedCoins: string[];
   incompletePublishedCoins: string[];
-  legacyFallbackCoins: string[];
   staleSnapshotCoins: string[];
-  /** Coins with known >=minPoolTvlUsd challenger pools whose snapshot/observations are stale, incomplete, or unreadable. */
+  /** Missing active heads and coins with incomplete coverage or unreadable qualifying evidence. */
   unreadableAtMinTvlCoins?: string[];
   /** Readable rows past the 35-minute affirmative budget but inside the hourly publication budget; never challengers. */
   agedAtMinTvlRows?: DexPriceChallengerLoadRow[];

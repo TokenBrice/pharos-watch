@@ -406,7 +406,7 @@ describe("confirmPendingDepegs", () => {
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("[depeg-confirm] Failed to load reopen escalation carry-forward"));
   });
 
-  it.each(["bad-tvl", "stale-head", "stale-legacy", "null-chal", "empty-head"] as const)(
+  it.each(["bad-tvl", "stale-head", "missing-head", "missing-payload", "empty-head"] as const)(
     "blocks sustained single-source promotion through unreadable challenger veto (%s)",
     async (mode) => {
       disableFetch();
@@ -420,15 +420,18 @@ describe("confirmPendingDepegs", () => {
       const assets = [seed("usdt-tether", "USDT", 601)];
       const putV2 = (at: number, pool?: string, tvl: number | string = 80_000) =>
         seedChallenger(sqlite, "usdt-tether", at, pool ? [pool, "Base", "curve", "direct_api", 1, tvl] : undefined);
-      const putLiq = (top: string | null, chal: string | null, at: number) => sqlite.prepare("INSERT INTO dex_liquidity (stablecoin_id, symbol, total_tvl_usd, pool_count, top_pools_json, challenger_pools_json, updated_at) VALUES ('usdt-tether', 'USDT', 80000, 1, ?, ?, ?)").run(top, chal, at);
       if (mode === "bad-tvl") putV2(fresh, "p1", "bad");
       else if (mode === "empty-head") putV2(fresh);
-      else if (mode === "stale-head") { putV2(stale, "eth:curve"); putLiq(null, JSON.stringify([{ poolId: "base:aero", chain: "Base", protocol: "aero", priceUsd: 0.97, tvlUsd: 80_000, priceObservedAt: fresh }]), fresh); }
-      else if (mode === "stale-legacy") putLiq(JSON.stringify([{ poolId: "eth:curve", chain: "Ethereum", project: "curve", price: 1, tvlUsd: 80_000, priceObservedAt: stale }]), null, stale);
-      else { assets.push(seed("dai-makerdao", "DAI", 602)); putLiq(null, "[null]", fresh); }
+      else if (mode === "stale-head") putV2(stale, "eth:curve");
+      else if (mode === "missing-payload") {
+        putV2(fresh, "p1");
+        sqlite.exec("DELETE FROM dex_price_challenger_payloads_v2");
+        assets.push(seed("dai-makerdao", "DAI", 602));
+        sqlite.exec("INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES ('dai-makerdao', 1, 0)");
+      }
       await confirmPendingDepegs(db, assets);
       expect(lifecycle(sqlite, { stablecoin_id: "usdt-tether", id: 601 }).events).toHaveLength(mode === "empty-head" ? 1 : 0);
-      if (mode === "null-chal") expect(lifecycle(sqlite, { stablecoin_id: "dai-makerdao", id: 602 }).events).toHaveLength(1);
+      if (mode === "missing-payload") expect(lifecycle(sqlite, { stablecoin_id: "dai-makerdao", id: 602 }).events).toHaveLength(1);
     },
   );
 });

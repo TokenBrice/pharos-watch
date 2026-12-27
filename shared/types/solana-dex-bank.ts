@@ -61,7 +61,6 @@ const SolanaDexNativePointSchema = /* @__PURE__ */ (() => z.discriminatedUnion("
     reason: z.string().min(1).max(240),
   }),
 ]))();
-export type SolanaDexNativePoint = z.output<typeof SolanaDexNativePointSchema>;
 
 /** Local-model output and final RPC bytes, explicitly not independent program execution. */
 const SolanaDexNativeQuoteSchema = /* @__PURE__ */ (() => z.object({

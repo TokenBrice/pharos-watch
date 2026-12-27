@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { base64ToBytes, bytesToBase64 } from "@shared/lib/base64";
 import { computeLiveReserveConfigFingerprint, LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
-import { programAddress, publicKeyBytes } from "../../dex-liquidity/solana/program-address";
+import { programAddress, publicKeyBytes } from "../../../lib/solana-whirlpool/program-address";
 import { decodeM0SolanaGlobal, fetchM0SolanaWrapperReserves } from "../m0-solana-wrapper";
 import { readSolanaMint, scaledSolanaRawAmount, SOLANA_TOKEN_PROGRAM, SOLANA_TOKEN_2022_PROGRAM } from "../../../lib/solana-observation";
 import { validateAdapterOutput } from "../validate";
