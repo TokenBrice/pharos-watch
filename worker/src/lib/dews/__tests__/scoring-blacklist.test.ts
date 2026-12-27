@@ -4,7 +4,7 @@ import type { StablecoinData } from "@shared/types/supply";
 import { buildDewsScoringResult } from "../scoring";
 import { hydrateDexPrices } from "../source-state/hydration";
 import type { DewsSourceState } from "../contracts";
-import { makeDewsSourceState } from "./source-state.test-support";
+import { makeDewsSourceState } from "../../__tests__/dews.test-support";
 
 function createAsset(id: string, symbol = "USDA"): StablecoinData {
   return {
