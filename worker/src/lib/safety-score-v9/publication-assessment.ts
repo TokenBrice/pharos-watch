@@ -330,12 +330,8 @@ function isCardVerifiedEmptyExit(card: SafetyScoreV9CurrentResponse["cards"][num
 function hasCardPositiveExitRoute(card: SafetyScoreV9CurrentResponse["cards"][number]): boolean {
   const breakdowns = "breakdowns" in card && card.breakdowns !== null ? card.breakdowns : null;
   if (breakdowns !== null) {
-    if (breakdowns.exit.primaryRoute !== null) return true;
-    if (breakdowns.exit.alternatives.some((route) =>
-      route.included || (route.capacity !== null && route.capacity !== undefined && route.capacity.executableUsd > 0),
-    )) {
-      return true;
-    }
+    // Excluded alternatives retain their measured capacity for display.
+    return breakdowns.exit.primaryRoute !== null || breakdowns.exit.alternatives.some((route) => route.included);
   }
   return (
     card.pillars.exit.score !== null &&

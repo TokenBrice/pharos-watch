@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import * as listing from "@shared/lib/stablecoins/listing-governance";
 import { fixedFee, type RedemptionBackstopConfig } from "@shared/lib/redemption-backstop-configs/shared";
 import * as redemptionBackstops from "@shared/lib/redemption-backstops";
 import { deriveReportCardsBaseInputGenerationId } from "@shared/lib/report-cards-base-input-identity";
@@ -1138,8 +1139,49 @@ describe("direct exit fact builder", () => {
     expectExpired(run(t0 + 49 * 3_600, "unknown", withW({ scoreCeiling: 27, completeMeasured: true as const }), undefined, { totalOnly: true }));
     const posFixed = exactFixedInput({ clockSec: t1 });
     const recovered = buildSafetyScoreV9Candidate({ fixedInput: posFixed, extension: extension({ clockSec: t1, registryFingerprint: posFixed.registryFingerprint }), publishedAtSec: t1, acceptedPublication: accepted });
-    expect(recovered.compiledFacts.assets[0]!.priorVerifiedEmptyExitCeiling).toBeUndefined();
+    expect(recovered.evaluatedSet.assets[0]!.exit.priorVerifiedEmptyExitCeiling).toBeUndefined();
     expect(buildSafetyScoreV9AcceptedPublicationBaseline(recovered.candidate, {}, { priorVerifiedEmptyExitByAssetId: accepted.verifiedEmptyExitByAssetId }).verifiedEmptyExitByAssetId).toBeUndefined();
+  });
+
+  it.each([false, true])("keeps the verified Exit clock through excluded DEX dust (tokenized fund: %s)", (fund) => {
+    const classify = vi.spyOn(listing, "isTokenizedFundId").mockReturnValue(fund);
+    const run = (hour: number, capacity: number | "empty" | "missing", acceptedPublication?: ReturnType<typeof buildSafetyScoreV9AcceptedPublicationBaseline>) => {
+      const clockSec = 1_800_000_000 + hour * 3_600, measured = typeof capacity === "number";
+      const d = exactFixedInput({ clockSec, includeDexObservations: measured, includeDexCoverage: false });
+      if (capacity === "empty") {
+        d.dexLiqMap.alpha!.exitRouteObservationCoverage = emptyDexCov();
+        d.dexDeploymentSupplyCoverageById.alpha = { ...VERIFIED_NO_POOLS };
+      } else if (measured) {
+        const route = capturedDex(d);
+        for (const point of [route, ...route.capacityCurve!]) {
+          point.executableUsd = capacity;
+          point.completionRatio = capacity / point.requestedNotionalUsd;
+        }
+      }
+      const fixedInput = rebuildFixed(d), extension = reviewedFor(fixedInput, { withClock: true, emptyRoutes: !measured });
+      const result = buildSafetyScoreV9Candidate({ fixedInput, extension, publishedAtSec: clockSec, acceptedPublication });
+      const baseline = buildSafetyScoreV9AcceptedPublicationBaseline(result.candidate, {}, result.verifiedEmptyExitBaselineOptions);
+      if (fund) expect(result.candidate.cards[0]).toMatchObject({ score: null, grade: "NR" });
+      return { ...result.evaluatedSet.assets[0]!, baseline };
+    };
+    try {
+      const base = run(0, "empty"), held = { finalScore: 20, finalGrade: "F" };
+      expect(base.trace).toMatchObject(held);
+      for (const capacity of [0, 1, 4_999]) {
+        const seen = run(1, capacity, base.baseline), next = run(2, "missing", seen.baseline);
+        expect(seen.exit.routes[0]).toMatchObject({ included: false, capacityPoint: { executableUsd: capacity } });
+        expect([seen.trace, next.trace]).toMatchObject([held, held]);
+        expect(seen.baseline.verifiedEmptyExitByAssetId).toEqual(base.baseline.verifiedEmptyExitByAssetId);
+        expect(run(49, capacity, next.baseline).trace).toMatchObject({ finalScore: null, finalGrade: "NR" });
+      }
+      const recovered = run(1, 5_000, base.baseline);
+      expect(recovered.trace).toMatchObject({ finalScore: 56, finalGrade: "C" });
+      expect(recovered.exit.priorVerifiedEmptyExitCeiling).toBeUndefined();
+      const next = run(2, "missing", recovered.baseline);
+      expect(next.exit.priorVerifiedEmptyExitCeiling).toBeUndefined();
+      expect(next.trace).toMatchObject({ finalScore: 67, finalGrade: "B-" });
+      expect(run(49, "missing", next.baseline).trace).toMatchObject({ finalScore: 67, finalGrade: "B-" });
+    } finally { classify.mockRestore(); }
   });
 
   it("holds a weak Exit, with its own date, while a payout price or the chain rows are missing (v10.73)", () => {

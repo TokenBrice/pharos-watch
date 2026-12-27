@@ -882,6 +882,13 @@ describe("Exit exhaustion requires an exhaustive measurement", () => {
   const exhaustRoute = (executableUsd: number, overrides: Partial<V9ExitEvaluationRoute> = {}) =>
     makeExitRoute({ capacityCurve: [point(executableUsd)], ...overrides });
 
+  it("excludes an exact-complete tiny redemption from recovery when the inventory is incomplete", () => {
+    const missing = gap("U", "unavailable-census");
+    const result = evalRoutes([exhaustRoute(1)], { portfolioFactStatus: missing.status, gaps: [missing.gap] });
+    expect(result).toMatchObject({ score: 50, primaryRouteKey: null, supportedComponentKeys: [] });
+    expect(result.routes[0]).toMatchObject({ included: false, effectiveScoringWeight: 0, capacityPoint: { executableUsd: 1 } });
+  });
+
   it("separates unexhaustive bounds, documented zeros, exact-complete measurements, and stale exhaustion", () => {
     for (const usd of [0, 667.62]) {
       const lb = evaluateInventory([exhaustRoute(usd, { coverageClass: "exact-lower-bound" })]);

@@ -1349,6 +1349,12 @@ export function evaluateV9Exit(
         const causal = excludedCause(trace);
         return causal.cause !== "D" && (!causal.excluded || causal.cause === "A");
       }))) {
+    // Both publication paths use inclusion to distinguish recovery from a diagnostic measurement.
+    for (const { trace } of evaluated) {
+      trace.included = false;
+      trace.effectiveScoringWeight = 0;
+      trace.exclusionReason = "missing-same-notional-route";
+    }
     evaluated = [];
     pillarMetadata.supportedComponentKeys = [];
   }
