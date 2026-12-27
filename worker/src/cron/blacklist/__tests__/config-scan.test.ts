@@ -7,23 +7,18 @@ import type { FetchTronEventsIncrementalResult } from "../tron-source";
 
 const mocks = vi.hoisted(() => ({
   loadBlacklistConfigStates: vi.fn(),
-  recordApiErrorConfig: vi.fn((entries: Array<Record<string, unknown>>, configKey: string, stablecoin: string, chainId: string, reason: string) => { entries.push({ configKey, stablecoin, chainId, reason }); }),
-  recordProcessedRows: vi.fn(), claimBlacklistConfigAttempt: vi.fn(), finalizeBlacklistConfigAttempt: vi.fn(),
-  orderBlacklistConfigStatesFairly: vi.fn((states: BlacklistConfigState[]) => [...states]),
+  claimBlacklistConfigAttempt: vi.fn(), finalizeBlacklistConfigAttempt: vi.fn(),
   recordBlacklistConfigSkips: vi.fn(), shouldAttemptFetch: vi.fn(), recordOutcomeSafe: vi.fn(),
   fetchEvmEventsIncremental: vi.fn(), fetchTronEventsIncremental: vi.fn(), fetchTronEventsWithRpc: vi.fn(),
-  processFetchedBlacklistRows: vi.fn(), blacklistShouldStopBeforeNextConfig: vi.fn(), blacklistSubrequestBudgetReached: vi.fn(),
+  processFetchedBlacklistRows: vi.fn(),
 }));
-vi.mock("../../../lib/blacklist/config-states", () => ({ loadBlacklistConfigStates: mocks.loadBlacklistConfigStates }));
-vi.mock("../sync-support", () => ({ recordApiErrorConfig: mocks.recordApiErrorConfig, recordProcessedRows: mocks.recordProcessedRows }));
-vi.mock("../../../lib/blacklist/state", () => ({ claimBlacklistConfigAttempt: mocks.claimBlacklistConfigAttempt, finalizeBlacklistConfigAttempt: mocks.finalizeBlacklistConfigAttempt, isBlacklistConfigOnboarding: (s: { lastSucceededAt: number | null }) => s.lastSucceededAt == null || s.lastSucceededAt <= 0, orderBlacklistConfigStatesFairly: mocks.orderBlacklistConfigStatesFairly, recordBlacklistConfigSkips: mocks.recordBlacklistConfigSkips }));
-vi.mock("../../../lib/circuit-breaker", () => ({ shouldAttemptFetch: mocks.shouldAttemptFetch, recordOutcomeSafe: mocks.recordOutcomeSafe }));
+vi.mock("../../../lib/blacklist/config-states", () => mocks);
+vi.mock("../../../lib/blacklist/state", async (imp) => ({ ...await imp<typeof import("../../../lib/blacklist/state")>(), ...mocks }));
+vi.mock("../../../lib/circuit-breaker", () => mocks);
 vi.mock("../evm-source", () => ({ fetchEvmEventsIncremental: mocks.fetchEvmEventsIncremental, shouldPreferRpcLogScan: vi.fn(() => true) }));
-vi.mock("../tron-source", () => ({ fetchTronEventsIncremental: mocks.fetchTronEventsIncremental }));
-vi.mock("../tron-rpc-source", () => ({ fetchTronEventsWithRpc: mocks.fetchTronEventsWithRpc }));
-vi.mock("../post-fetch", () => ({ processFetchedBlacklistRows: mocks.processFetchedBlacklistRows }));
-vi.mock("../../../lib/blacklist/run-budget", () => ({ blacklistShouldStopBeforeNextConfig: mocks.blacklistShouldStopBeforeNextConfig, blacklistSubrequestBudgetReached: mocks.blacklistSubrequestBudgetReached }));
-vi.mock("../../../lib/cron-progress", () => ({ reportCronProgress: vi.fn() }));
+vi.mock("../tron-source", () => mocks);
+vi.mock("../tron-rpc-source", () => mocks);
+vi.mock("../post-fetch", () => mocks);
 vi.mock("../../../lib/structured-log", () => ({ logWorkerEventArgs: vi.fn() }));
 
 import { shouldPreferRpcLogScan } from "../evm-source";
@@ -55,8 +50,6 @@ const behind = (overrides = {}) => ({ ...evmResult(), safeHead: 900, incomplete:
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.shouldAttemptFetch.mockResolvedValue(true);
-  mocks.blacklistShouldStopBeforeNextConfig.mockReturnValue(false);
-  mocks.blacklistSubrequestBudgetReached.mockReturnValue(false);
   mocks.claimBlacklistConfigAttempt.mockImplementation(async (_db: D1Database, s: BlacklistConfigState, attemptedAt: number) => ({
     configKey: s.configKey, cursorKind: s.cursorKind, expectedCursor: s.cursorValue, generation: s.attemptGeneration + 1, attemptedAt,
   }));
@@ -126,11 +119,33 @@ describe("blacklist config scan accounting", () => {
     expect(result).toMatchObject({ configsAttempted: 1, configsSucceeded: 0, incompleteRuntimeConfigs: 1, runtimeBudgetHit: true });
     expect(result.coverageFailureConfigs).toEqual([{ configKey: state.configKey, outcome: "incomplete", cursorKind: "tron_timestamp_ms", frontier: 120_000, safeHead: 900_000, lag: 780_000, samples: ["trongrid-incomplete"] }]);
   });
+  it("shares the scan counter across native Tron, EVM and the last Robinhood bootstrap", async () => {
+    const states = [makeState(TRON_CONFIG), ...CONTRACT_CONFIGS.filter(c => c.chain.chainId === "robinhood")
+      .map(c => makeState(c, { cursorValue: 0, lastAttemptedAt: c.configKey.startsWith("robinhood-0xce244") ? 2 : 1 }))];
+    loadOnlyConfigState(...states);
+    const { runBudget } = scanArgs(), b = runBudget.subrequestBudget;
+    b.limit = 2_000; b.count = 200;
+    mocks.fetchTronEventsWithRpc.mockImplementationOnce(async ({ reader, runBudget: phase }) => {
+      phase.subrequestBudget.count = phase.subrequestBudget.limit;
+      await expect(reader.getBlock(1)).rejects.toThrow("tron-rpc-budget-exhausted");
+      return { ...behind(), scannedToTimestamp: 120, failureSamples: ["tron-rpc-budget-exhausted"] };
+    });
+    const shares: number[] = [];
+    mocks.fetchEvmEventsIncremental.mockImplementation((_d, _c, _k, from, _t, { subrequestBudget: cap }) => {
+      shares.push(cap.limit - b.count); cap.count = cap.limit - 1;
+      return behind({ scannedToBlock: from });
+    });
+    const result = await scan({ runBudget, dwellirNative });
+    expect(result).toMatchObject({ configsAttempted: 6, contractsSkipped: 0, runtimeBudgetHit: false, apiErrors: 0 });
+    expect([shares, b.count, result.shardConfigStates.at(-1)?.cursorValue]).toEqual([[300, 300, 300, 301, 303], 1999, 53_925_982]);
+  });
   it("records every remaining config when the budget is reached mid-loop", async () => {
     const states = [makeState(), makeState(EVM_CONFIG, { configKey: `${EVM_CONFIG.configKey}-2` }), makeState(EVM_CONFIG, { configKey: `${EVM_CONFIG.configKey}-3` })];
     loadOnlyConfigState(...states);
-    mocks.blacklistShouldStopBeforeNextConfig.mockReturnValueOnce(false).mockReturnValueOnce(true);
-    expect(await scan()).toMatchObject({ runtimeBudgetHit: true, contractsSkipped: 2, configsAttempted: 1 });
+    const { runBudget } = scanArgs();
+    mocks.fetchEvmEventsIncremental.mockImplementationOnce(() => { runBudget.deadlineMs = 0; return evmResult(); });
+    expect(await scan({ runBudget })).toMatchObject({ runtimeBudgetHit: true, contractsSkipped: 2, configsAttempted: 1,
+      coverageFailureConfigs: states.slice(1).map(({ configKey }) => ({ configKey, samples: ["runtime-budget"] })) });
     expect(mocks.recordBlacklistConfigSkips).toHaveBeenCalledWith(expect.anything(), states.slice(1), expect.any(Number), undefined, 7);
     expect(states.slice(1).map((s) => s.lastOutcome)).toEqual(["budget_skipped", "budget_skipped"]);
   });

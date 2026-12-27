@@ -4,6 +4,8 @@ export interface BlacklistRunBudget {
   subrequestBudget: SubrequestBudget;
   deadlineMs: number;
   minimumConfigWindowMs: number;
+  /** Planned stop between pages in a queue-allocated config, before the hard scan deadline. */
+  catchUpDeadlineMs?: number;
   /** Latest instant a D1 resource-window wait in this phase may end, so it cannot use up the next phase's time. */
   windowWaitLimitMs?: number;
 }
@@ -66,11 +68,39 @@ export function blacklistShouldStopBeforeNextConfig(
   return Date.now() + runBudget.minimumConfigWindowMs >= runBudget.deadlineMs;
 }
 
+export const RPC_CATCH_UP_BASE_CALLS = 100;
+
+/** Established configs run first. Protect a head and base log allowance per queued config
+ * where possible, sharing scarce capacity evenly. Recompute after every attempt so unused
+ * requests and paging time flow to the tail. The parent already excludes maintenance. */
+export function createBlacklistConfigBudget(
+  scan: BlacklistRunBudget,
+  remainingConfigs: number,
+  onboarding: boolean,
+): BlacklistRunBudget {
+  const { count, limit } = scan.subrequestBudget;
+  const remaining = limit - count;
+  const share = Math.floor(remaining / remainingConfigs);
+  const baseWithHead = RPC_CATCH_UP_BASE_CALLS + 1;
+  const allowance = onboarding || share <= baseWithHead ? share : remaining - baseWithHead * (remainingConfigs - 1);
+  const now = Date.now();
+  return {
+    ...scan,
+    subrequestBudget: createCappedBlacklistSubrequestBudget(scan.subrequestBudget, count + allowance),
+    catchUpDeadlineMs: onboarding
+      ? now + Math.floor((scan.deadlineMs - scan.minimumConfigWindowMs - now) / remainingConfigs)
+      : scan.deadlineMs - CATCH_UP_RUNTIME_RESERVE_MS,
+  };
+}
+
 /** Subrequests and runtime kept for configs still queued behind one config's extended catch-up. */
 const CATCH_UP_SUBREQUEST_RESERVE = 150;
 const CATCH_UP_RUNTIME_RESERVE_MS = 240_000;
 
 export function blacklistCatchUpReserveReached(runBudget: BlacklistRunBudget): boolean {
   const { count, limit } = runBudget.subrequestBudget;
+  // The queue is already protected by each config's cap. Leave room for a boundary header
+  // and block dating instead of subtracting the whole queue reserve from every share.
+  if (runBudget.catchUpDeadlineMs != null) return limit - count <= 2 || Date.now() >= runBudget.catchUpDeadlineMs;
   return limit - count <= CATCH_UP_SUBREQUEST_RESERVE || Date.now() + CATCH_UP_RUNTIME_RESERVE_MS >= runBudget.deadlineMs;
 }

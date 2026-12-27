@@ -10,7 +10,7 @@ vi.mock("../../../lib/alchemy-logs", async (imp) => ({ ...await imp<typeof impor
 vi.mock("../../../lib/chain-registry", async (imp) => ({ ...await imp<typeof import("../../../lib/chain-registry")>(), getChainRpc: vi.fn() }));
 
 import { fetchEvmEventsIncremental, getEvmSafeHead, shouldPreferRpcLogScan } from "../evm-source";
-import { createBlacklistRunBudget } from "../../../lib/blacklist/run-budget";
+import { createBlacklistRunBudget, createBlacklistConfigBudget } from "../../../lib/blacklist/run-budget";
 import { fetchEvmLogsForTopicWithCompleteness } from "../../../lib/evm-logs";
 import { fetchAlchemyLogs, getAlchemyBlockNumber, resolveBlockTimestamps } from "../../../lib/alchemy-logs";
 import { buildChainRpcs, getChainRpc, type ChainRpcConfig } from "../../../lib/chain-registry";
@@ -247,6 +247,15 @@ describe("EVM blacklist contiguous coverage", () => {
       return makeConfig("gnosis", BOTH, 100);
     }
 
+    it("shares one RPC walk across compatible Linea topics when the explorer head is missing", async () => {
+      serve("linea", [dwellirEp("https://linea.invalid")], 20_000_000);
+      const b = createBlacklistConfigBudget(makeBudget(600), 6, true);
+      mBlk.mockImplementationOnce(async (_, budget) => { budget.count++; return 20_000_000; });
+      mAlc.mockImplementation(async (_r, _a, _t, _f, to, budget) => { budget.count++; return emptyPage(to); });
+      expect(await scanRpc(makeConfig("linea", BOTH), undefined, b, true)).toMatchObject({
+        scannedToBlock: 970_000, coveredTopicCount: 2, providerCalls: 97, failureSamples: ["behind-safe-head"] });
+      expect(mAlc.mock.calls[0][2]).toEqual([{ index: 0, value: BOTH }]);
+    });
     it("enforces 600-page cap, reserve stops, budget boundaries, mid-loop failures, and final short page", async () => {
       const config = setup();
       expect(await scanRpc(config, undefined, makeBudget(2_000))).toMatchObject({ scannedToBlock: 5_400_000, safeHead: 20_000_000, coverageOutcome: "incomplete", providerCalls: 600, coveredTopicCount: 2 });

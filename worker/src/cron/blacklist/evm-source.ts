@@ -35,6 +35,7 @@ import {
 } from "../../lib/blacklist/shared";
 export { shouldPreferRpcLogScan };
 import {
+  RPC_CATCH_UP_BASE_CALLS,
   blacklistBudgetStop,
   blacklistCatchUpReserveReached,
   blacklistRuntimeBudgetReached,
@@ -78,8 +79,6 @@ const AVALANCHE_INCUMBENT_PAGES = 8;
 /** Serial catch-up calls per config on admitted Dwellir log endpoints and onboarding configs. Splits,
  *  failovers, windows and separately scanned topics all draw on this one allowance. */
 const RPC_CATCH_UP_MAX_CALLS = 600;
-/** Calls admitted unconditionally per config; calls beyond this must leave the shared catch-up reserve intact. */
-const RPC_CATCH_UP_BASE_CALLS = 100;
 
 type EvmLogLike = Pick<
   EtherscanLogEntry,
@@ -607,14 +606,19 @@ async function scanEvmEventRange(
   };
   const topicQueries = getBlacklistTopicQueries(config);
   const preferRpcLogs = shouldPreferRpcLogScan(config.chain.chainId);
-  const canBatchRpcQueries = preferRpcLogs && topicQueries.every(
+  // Without an explorer head every topic goes straight to RPC. Use the same OR proof as
+  // RPC-first chains so onboarding need not walk identical history once per topic.
+  const canBatchRpcQueries = (preferRpcLogs || (onboarding && knownChainHead == null)) && topicQueries.every(
     (query) => query.indexedTopic?.index === topicQueries[0]?.indexedTopic?.index
       && query.indexedTopic?.value === topicQueries[0]?.indexedTopic?.value,
   );
   // The cursor only reaches the slowest topic, so topics scanned one by one split what the config has left evenly.
-  const topicShare = (limit: number): number => Math.max(0,
-    Math.floor((limit - catchUpSpend.calls) / (canBatchRpcQueries ? 1 : Math.max(1, topicQueries.length))));
-  const topicMaxCalls = topicShare(RPC_CATCH_UP_MAX_CALLS);
+  const groups = canBatchRpcQueries ? 1 : Math.max(1, topicQueries.length);
+  const topicShare = (limit: number): number => Math.max(0, Math.floor((limit - catchUpSpend.calls) / groups));
+  // Leave a head read and a timestamp batch per group inside the physical request cap.
+  const { count, limit } = runBudget.subrequestBudget;
+  const topicMaxCalls = runBudget.catchUpDeadlineMs == null ? topicShare(RPC_CATCH_UP_MAX_CALLS)
+    : Math.min(topicShare(RPC_CATCH_UP_MAX_CALLS), Math.max(1, Math.floor((limit - count - 1) / groups) - 1));
   const topicBaseCalls = topicShare(RPC_CATCH_UP_BASE_CALLS);
   let topicCalls = 0;
   const allowanceSpent = (): boolean => catchUpSpend.capped && topicCalls >= topicMaxCalls;
@@ -705,7 +709,8 @@ async function scanEvmEventRange(
       const exhausted = end < finalBlock ? stopBeforeNextRead(runBudget) : null;
       budgetStop ??= exhausted;
       if (exhausted || calls >= allowance
-        || (catchUp && topicCalls >= topicBaseCalls && blacklistCatchUpReserveReached(runBudget))) {
+        || (catchUp && (topicCalls >= topicBaseCalls || (onboarding && runBudget.catchUpDeadlineMs != null))
+          && blacklistCatchUpReserveReached(runBudget))) {
         finalBlock = end;
         break;
       }

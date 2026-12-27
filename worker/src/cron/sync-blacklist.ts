@@ -162,6 +162,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     shardCount: opts.shardCount ?? DEFAULT_BLACKLIST_SHARD_COUNT,
   });
   // Capture scan-ceiling saturation before maintenance consumes reserved subrequests.
+  const scanSubrequestsUsed = budget.count;
   const scanSubrequestBudgetReached = blacklistSubrequestBudgetReached(scanRunBudget);
   const {
     totalFetchedEvents,
@@ -380,8 +381,8 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
 
   // Refresh observed totals during catch-up without advancing the full-coverage freshness clock.
   // Neither a scan that ran to its deadline nor a bounded repair tail withholds publication while these checks pass.
-  // Subrequests gate on the total budget: a saturated scan cap or a per-config catch-up cap also sets
-  // the scan's budget flags but leaves the maintenance reserve intact. Status still degrades on both.
+  // Scan exhaustion leaves the maintenance reserve intact. Planned config stops are
+  // coverage backlog and do not by themselves exhaust the scan budget.
   if (
     blacklistRuntimeBudgetReached(maintenanceRunBudget) ||
     blacklistSubrequestBudgetReached(maintenanceRunBudget) ||
@@ -609,6 +610,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         historicalUsdUpdated: historicalUsdBackfill?.updated ?? null,
         historicalUsdUnpriced: historicalUsdBackfill?.unpriced ?? null,
         maintenanceRuntimeBudgetMs: SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS,
+        scanSubrequestsUsed,
         scanSubrequestBudgetLimit: SYNC_BLACKLIST_SCAN_SUBREQUEST_LIMIT,
         maintenanceSubrequestReserve: SYNC_BLACKLIST_MAINTENANCE_SUBREQUEST_RESERVE,
         runtimeBudgetReached: runtimeBudgetHit,

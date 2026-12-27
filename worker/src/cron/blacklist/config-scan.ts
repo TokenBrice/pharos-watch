@@ -22,6 +22,7 @@ import { isRereadBlacklistRow, processFetchedBlacklistRows } from "./post-fetch"
 import {
   blacklistShouldStopBeforeNextConfig,
   blacklistSubrequestBudgetReached,
+  createBlacklistConfigBudget,
   type BlacklistRunBudget,
 } from "../../lib/blacklist/run-budget";
 import { loadBlacklistConfigStates } from "../../lib/blacklist/config-states";
@@ -40,8 +41,7 @@ import {
   type BlacklistConfigState,
 } from "../../lib/blacklist/state";
 import { selectBlacklistShardStates, type BlacklistShardSelection } from "../../lib/blacklist/sharding";
-
-const COVERAGE_FAILURE_CONFIG_SAMPLE_LIMIT = 6;
+import { BLACKLIST_COVERAGE_FAILURE_CONFIG_LIMIT } from "../../lib/cron-metadata-persistence";
 
 // MB-3 observed otherwise-complete scans ending 2-52 blocks below safe head.
 // Tolerance changes the run verdict only, never the full-coverage success clock.
@@ -96,7 +96,7 @@ type ScanState = {
   tronRpc: Record<string, TronScanTelemetry>;
   coverageFailureConfigs: Array<{
     configKey: string;
-    outcome: BlacklistScanResult["coverageOutcome"];
+    outcome: BlacklistScanResult["coverageOutcome"] | "budget_skipped";
     cursorKind: string;
     frontier: number | null;
     safeHead: number | null;
@@ -130,6 +130,7 @@ type ScanBlacklistConfigsArgs = {
 
 type ScanSingleConfigArgs = ScanBlacklistConfigsArgs & {
   state: ScanState;
+  scanSubrequestLimit: number;
   configState: BlacklistConfigState;
   attempt: BlacklistConfigAttempt;
   etherscanCircuitAllowed: boolean;
@@ -357,7 +358,8 @@ function recordIncompleteConfigScan(
   state: ScanState,
 ): void {
   // A planned per-config window stop is backlog. Sources name real exhaustion with its own reason instead.
-  const plannedStop = result.failureSamples.includes("behind-safe-head")
+  const plannedStop = result.failureSamples.includes("config-subrequest-limit")
+    || result.failureSamples.includes("behind-safe-head")
     || result.failureSamples.includes("tron-rpc-range-budget");
   state.runtimeBudgetHit ||= !result.apiError && !plannedStop;
   if (!result.apiError && !plannedStop) state.incompleteRuntimeConfigs++;
@@ -422,6 +424,13 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       onboarding: isBlacklistConfigOnboarding(configState),
     });
 
+    if (result.incomplete && !result.apiError && args.runBudget.subrequestBudget.limit < args.scanSubrequestLimit
+      && blacklistSubrequestBudgetReached(args.runBudget) && Date.now() < args.runBudget.deadlineMs
+      && (result.localBudgetStop || result.failureSamples.some((reason) =>
+        reason === "subrequest-budget-exhausted" || reason === "tron-rpc-budget-exhausted"))) {
+      result.failureSamples.splice(3, Infinity, "config-subrequest-limit");
+    }
+
     if (config.chain.type === "tron") {
       if (result.tronRpc) state.tronRpc[configKey] = result.tronRpc;
       if ((!result.tronRpc || result.tronRpc.trongridRpcCalls > 0 || result.tronRpc.eventApiCalls > 0)
@@ -478,7 +487,7 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
     if (
       result.coverageOutcome !== "complete"
       && result.coverageOutcome !== "quiet"
-      && state.coverageFailureConfigs.length < COVERAGE_FAILURE_CONFIG_SAMPLE_LIMIT
+      && state.coverageFailureConfigs.length < BLACKLIST_COVERAGE_FAILURE_CONFIG_LIMIT
     ) {
       state.coverageFailureConfigs.push({
         configKey,
@@ -615,7 +624,7 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     args.runBudget.subrequestBudget,
   );
   const chainHeadCache = new Map<number, number>();
-  const tronReader = args.dwellirNative && args.dwellirNative.isNetworkEnabled?.("tron") !== false ? new TronJsonRpcReader({
+  let tronReader = args.dwellirNative && args.dwellirNative.isNetworkEnabled?.("tron") !== false ? new TronJsonRpcReader({
     dwellirNative: args.dwellirNative, trongridApiKey: args.trongridApiKey, trongridAllowed: false,
     budget: args.runBudget.subrequestBudget, deadlineMs: args.runBudget.deadlineMs,
     rateLimit: args.tronLimiter, signal: args.signal ?? new AbortController().signal,
@@ -629,7 +638,14 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
       state.contractsSkipped += skippedStates.length;
       await recordBlacklistConfigSkips(args.db, skippedStates, Math.floor(Date.now() / 1000), args.signal,
         args.runBudget.windowWaitLimitMs);
+      const stop = blacklistSubrequestBudgetReached(args.runBudget) ? "subrequest-budget-exhausted" : "runtime-budget";
       for (const skippedState of skippedStates) {
+        if (state.coverageFailureConfigs.length < BLACKLIST_COVERAGE_FAILURE_CONFIG_LIMIT) {
+          state.coverageFailureConfigs.push({
+            configKey: skippedState.configKey, outcome: "budget_skipped", cursorKind: skippedState.cursorKind,
+            frontier: null, safeHead: null, lag: null, samples: [stop],
+          });
+        }
         skippedState.lastSkippedAt = Math.floor(Date.now() / 1000);
         skippedState.consecutiveSkips++;
         skippedState.lastOutcome = "budget_skipped";
@@ -667,9 +683,18 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     configState.lastOutcome = "running";
 
     const tronGridAllowed = config.chain.type === "tron" && await shouldAttemptFetch(args.db, CIRCUIT_SOURCE.TRONGRID);
-    if (config.chain.type === "tron") tronReader?.setTronGridAllowed(tronGridAllowed);
+    const runBudget = shardSelection.onboardingSelectedCount > 0
+      ? createBlacklistConfigBudget(args.runBudget, orderedConfigStates.length - ci, isBlacklistConfigOnboarding(configState))
+      : args.runBudget;
+    if (config.chain.type === "tron" && tronReader) {
+      // Carry the verified head and header cache forward when rebinding the request cap.
+      if (runBudget !== args.runBudget) tronReader = tronReader.withBudget(runBudget.subrequestBudget);
+      tronReader.setTronGridAllowed(tronGridAllowed);
+    }
     const singleConfigArgs: ScanSingleConfigArgs = {
       ...args,
+      runBudget,
+      scanSubrequestLimit: args.runBudget.subrequestBudget.limit,
       state,
       configState,
       attempt,

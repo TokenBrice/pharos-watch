@@ -11,6 +11,11 @@ import type { CronResult } from "../cron-logger";
 
 describe("compactCronMetadataForPersistence", () => {
   afterEach(() => vi.restoreAllMocks());
+  it("retains six config keys and final stop reasons under blacklist compaction", () => {
+    const rows = Array.from({ length: 9 }, (_, i) => ({ configKey: "cfg-" + i, outcome: "incomplete", samples: ["x".repeat(1000), "behind-safe-head"] }));
+    const packed = compactCronMetadataForPersistence(JSON.stringify({ coverageFailureConfigs: rows }), undefined, "sync-blacklist");
+    expect(JSON.parse(packed.metadata!).coverageFailureConfigs).toEqual(rows.slice(0, 6).map(r => ({ ...r, samples: ["behind-safe-head"] })));
+  });
   it("uses explicit per-job exceptions without raising the default budget", () => {
     expect(getCronMetadataBudgetBytes("unregistered-job")).toBe(DEFAULT_CRON_METADATA_BUDGET_BYTES);
     expect(getCronMetadataBudgetBytes("sync-dex-liquidity")).toBe(16 * 1_024);
