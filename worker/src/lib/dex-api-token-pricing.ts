@@ -41,7 +41,7 @@ export function isEligibleDexMarketMarkSource(source: string): boolean {
   return (
     entry != null &&
     !entry.isRetired &&
-    (entry.trustTier === "hard_market" || entry.trustTier === "soft_aggregator") &&
+    (entry.trustTier === "hard_market" || entry.trustTier === "soft_aggregator" || source === "chainlink-market") &&
     !entry.depegSourceFamily.startsWith("dex:") &&
     entry.maxTrustedAgeSec != null &&
     entry.maxTrustedAgeSec <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC

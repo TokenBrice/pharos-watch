@@ -18,6 +18,7 @@ import { USER_AGENT } from "./constants";
 import type { CurveAnchorMark } from "./curve-onchain";
 import { fetchTextWithRetry } from "./fetch-retry";
 import type { NativePegQuote } from "./native-peg-quotes";
+import { anchorBooksDisagree } from "./price-divergence";
 import { parsePositiveNumber } from "./number-utils";
 import {
   endpointLabel,
@@ -44,6 +45,7 @@ export interface GlobalCexVenueOutcome {
 export interface GlobalCexOptions {
   signal?: AbortSignal;
   nowSec?: number;
+  fxRates?: Readonly<Record<string, number>>;
   allowedVenues?: ReadonlySet<GlobalCexVenueKey>;
   /** Caller-admitted direct USD marks, before any stablecoin conversions. */
   externalAnchors?: { usdcUsd?: CurveAnchorMark | null; usdtUsd?: readonly CurveAnchorMark[] };
@@ -102,7 +104,7 @@ function readBook(venue: GlobalCexVenueKey, row: Record<string, unknown>, nowSec
   return { price, observedAt, quoteVolume };
 }
 
-function validAnchor(mark: CurveAnchorMark | null | undefined, venue: GlobalCexVenueKey, nowSec: number): mark is Anchor {
+function validAnchor(mark: CurveAnchorMark | null | undefined, venue: string, nowSec: number): mark is Anchor {
   return !!mark?.venueKey && Number.isFinite(mark.price) && mark.price > 0 &&
     validatePricingSourceFreshness({
       source: venue, observedAt: mark.observedAt, nowSec, requireObservedAt: true,
@@ -117,15 +119,13 @@ function fiatAnchor(book: Book | undefined, anchor: Anchor | undefined): Anchor 
   return { ...anchor, price, observedAt: Math.min(anchor.observedAt, book.observedAt) };
 }
 
-function collectVenue(
+function readVenue(
   venue: GlobalCexVenueKey,
   rows: unknown[],
   nowSec: number,
-  options: GlobalCexOptions,
   usdtMarks: Map<string, Anchor>,
-  batch: GlobalCexBatch,
   diagnostic: PricingProviderAttemptDiagnostic,
-): void {
+) {
   const venueKey = `venue:${venue}`;
   const markets = GLOBAL_CEX_MARKETS[venue];
   const self = venue === "okx" || venue === "bitget" ? GLOBAL_CEX_ANCHORS[venue] : undefined;
@@ -155,6 +155,23 @@ function collectVenue(
     else reject("missing-liquidity");
   }
 
+  diagnostic.success = true;
+  diagnostic.rejectionReasonCounts = reasons;
+  return { venue, venueKey, markets, books, reject, diagnostic };
+}
+
+function collectVenue(
+  { venue, venueKey, markets, books, reject, diagnostic }: ReturnType<typeof readVenue>,
+  nowSec: number, options: GlobalCexOptions, usdtMarks: ReadonlyMap<string, Anchor>, batch: GlobalCexBatch,
+): void {
+  // Serial request latency may have aged the fiat cross or the instrument out of budget.
+  for (const [pair, book] of books) {
+    if (!validatePricingSourceFreshness({ source: venue, observedAt: book.observedAt, nowSec,
+      maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC }).accepted) {
+      reject("stale");
+      books.delete(pair);
+    }
+  }
   const usdc = options.externalAnchors?.usdcUsd;
   const usdcUsd = !options.vetoedQuoteAssetIds?.has("usdc-circle") && validAnchor(usdc, venue, nowSec) ? usdc : undefined;
   const usdtUsd = venue === "bitvavo" || options.vetoedQuoteAssetIds?.has("usdt-tether") ? undefined :
@@ -166,6 +183,7 @@ function collectVenue(
     BRL: fiatAnchor(books.get(GLOBAL_CEX_FIAT_CROSSES.okx), usdtUsd),
   };
 
+  const eurUsd = rates.EUR?.price ?? options.fxRates?.peggedEUR;
   let resolved = 0;
   for (const { pair, stablecoinId, quoteAsset, nativePegCurrency } of markets) {
     const book = books.get(pair);
@@ -175,10 +193,9 @@ function collectVenue(
       reject("unsupported-quote");
       continue;
     }
-    // A native trade has no USD dependency. Screen its turnover in the traded fiat
-    // currency, then separately require USD-valued turnover on every USD vote.
-    if (nativePegCurrency && meta.pegCurrency === nativePegCurrency && (venue === "bitvavo" || venue === "okx") && meta.geckoId &&
-        book.quoteVolume >= GLOBAL_CEX_MIN_VOLUME_24H_USD) {
+    // FX can establish turnover without becoming a price-forming leg of the native trade.
+    if (venue === "bitvavo" && nativePegCurrency && meta.pegCurrency === nativePegCurrency && meta.geckoId &&
+        eurUsd != null && Number.isFinite(eurUsd) && eurUsd > 0 && book.quoteVolume * eurUsd >= GLOBAL_CEX_MIN_VOLUME_24H_USD) {
       batch.nativePegQuotes.set(stablecoinId, {
         stablecoinId, geckoId: meta.geckoId, source: venue, pegCurrency: nativePegCurrency,
         vsCurrency: nativePegCurrency.toLowerCase(), price: book.price, updatedAt: book.observedAt,
@@ -210,8 +227,6 @@ function collectVenue(
     resolved++;
   }
   diagnostic.resolvedCount = resolved;
-  diagnostic.rejectionReasonCounts = reasons;
-  diagnostic.success = true;
 }
 
 /** One bounded, fully consumed GET at a time, including HTTP errors and blocked responses. */
@@ -222,6 +237,7 @@ export async function fetchGlobalCexTickers(options: GlobalCexOptions = {}): Pro
     quotesByCoinId: new Map(), nativePegQuotes: new Map(), diagnostics: [],
     venueOutcomes: {} as GlobalCexBatch["venueOutcomes"],
   };
+  const venues: ReturnType<typeof readVenue>[] = [];
   const usdtMarks = new Map<string, Anchor>();
   for (const mark of options.externalAnchors?.usdtUsd ?? []) {
     if (mark.venueKey && ["venue:coinbase", "venue:kraken", "venue:bitstamp"].includes(mark.venueKey)) {
@@ -246,14 +262,15 @@ export async function fetchGlobalCexTickers(options: GlobalCexOptions = {}): Pro
       }, 0, {
         timeoutMs: 8_000, maxResponseBytes: 4 * 1024 * 1024, returnFinalResponse: true,
         passthroughStatuses: [403, 451], throwOnFinalNetworkError: true,
+        onResponse: ({ status }) => { diagnostic.status = status; },
       });
       throwIfAborted(signal);
-      diagnostic.status = result?.response.status ?? null;
+      diagnostic.status = result?.response.status ?? diagnostic.status;
       if (result?.response.ok) {
         diagnostic.ok = true;
         const rows = tickerRows(venue, JSON.parse(result.body));
         if (rows) {
-          collectVenue(venue, rows, options.nowSec ?? Math.floor(Date.now() / 1000), options, usdtMarks, batch, diagnostic);
+          venues.push(readVenue(venue, rows, options.nowSec ?? Math.floor(Date.now() / 1000), usdtMarks, diagnostic));
         } else diagnostic.errorClass = "invalid-shape";
       }
     } catch (error) {
@@ -268,8 +285,18 @@ export async function fetchGlobalCexTickers(options: GlobalCexOptions = {}): Pro
         reason === "invalid-shape" || reason === "malformed-json" ? { [reason]: 1 } : { "upstream-error": 1 };
     }
     batch.venueOutcomes[venue] = {
-      status, kind: blocked ? "blocked" : !diagnostic.success ? "upstream-error" : diagnostic.resolvedCount ? "ok" : "no-data",
+      status, kind: blocked ? "blocked" : diagnostic.success ? "no-data" : "upstream-error",
     };
+  }
+  // Retain only reviewed books while fetching. No conversion precedes the last self-anchor.
+  const nowSec = options.nowSec ?? Math.floor(Date.now() / 1000);
+  for (const [key, mark] of usdtMarks) {
+    if (!validAnchor(mark, key.slice("venue:".length), nowSec)) usdtMarks.delete(key);
+  }
+  if (anchorBooksDisagree([...usdtMarks.values()].map(mark => mark.price))) usdtMarks.clear();
+  for (const venue of venues) {
+    collectVenue(venue, nowSec, options, usdtMarks, batch);
+    if (venue.diagnostic.resolvedCount) batch.venueOutcomes[venue.venue].kind = "ok";
   }
   return batch;
 }

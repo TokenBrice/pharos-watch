@@ -5,7 +5,7 @@ export const CHAINLINK_L2_SEQUENCER_UPTIME_FEEDS: Readonly<Partial<Record<string
 export const CHAINLINK_L2_SEQUENCER_GRACE_PERIOD_SEC = 3600;
 export const CHAINLINK_MARKET_FRESH_MAX_AGE_SEC = 1800;
 export const CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC = 300;
-export const CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC = 30;
+export { CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC } from "../types/price";
 export const CHAINLINK_MARKET_BLOCK_MAX_AGE_SEC = 300;
 
 export interface ChainlinkMarketFeedConfig {
@@ -62,3 +62,21 @@ export const CHAINLINK_MARKET_FEEDS: readonly ChainlinkMarketFeedConfig[] = [
   feed("usd0-usual", "ethereum", "0x7e891DEbD8FA0A4Cf6BE58Ddff5a8ca174FebDCB", 8, 86400, 50),
   feed("usdp-paxos", "ethereum", "0x09023c0DA49Aaf8fc3fA3ADF34C6A7016D38D5e3", 8, 86400, 100),
 ];
+
+export const CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY = "oracle:chainlink-polygon-usdc";
+export const CHAINLINK_MARKET_FEED_BY_ID = new Map(CHAINLINK_MARKET_FEEDS.map(feed => [feed.stablecoinId, feed]));
+
+function proxyKey(feed: ChainlinkMarketFeedConfig): string {
+  return `oracle:chainlink:${feed.chainId}:${feed.proxyAddress.toLowerCase()}`;
+}
+
+export function chainlinkMarketUpstreamKey(feed: ChainlinkMarketFeedConfig): string {
+  return feed.chainId === "polygon" && feed.stablecoinId === "usdc-circle"
+    ? CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY : proxyKey(feed);
+}
+
+const oracleKeys = new Set([CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY, ...CHAINLINK_MARKET_FEEDS.map(proxyKey)]);
+
+export function isCanonicalChainlinkOracleKey(key: unknown): key is string {
+  return typeof key === "string" && oracleKeys.has(key);
+}

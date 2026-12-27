@@ -1,3 +1,4 @@
+import { readProviderAvailability, recordProviderEnvironmentAvailable, recordProviderEnvironmentBlocked } from "../../lib/pricing-provider-runtime-state";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
@@ -101,6 +102,7 @@ export interface PrimaryPricePlan {
   coinbaseSymbols: string[];
   krakenSymbols: string[];
   shouldFetchBitstamp: boolean;
+  needsUsdcAnchor: boolean;
   navPriceIds: string[];
   sourceAllowed: {
     cg: boolean;
@@ -369,6 +371,7 @@ export async function buildPrimaryPricePlan(
       coinbaseSymbols: [],
       krakenSymbols: [],
       shouldFetchBitstamp: false,
+      needsUsdcAnchor: false,
       navPriceIds,
       sourceAllowed: {
         cg: false,
@@ -419,7 +422,8 @@ export async function buildPrimaryPricePlan(
     !bitstampAllowed &&
     !coinbaseAllowed &&
     !curveAllowed &&
-    !curveOracleAllowed
+    !curveOracleAllowed && !hiveMarketAllowed && !chainlinkMarketAllowed &&
+    !okxAllowed && !bitgetAllowed && !bitvavoAllowed && !gateAllowed && !kucoinAllowed
   ) {
     logWorkerEventArgs("handler", "warn", "[primary-prices] All live primary fetch circuits are open; continuing with local DL/DEX inputs only");
   }
@@ -447,6 +451,8 @@ export async function buildPrimaryPricePlan(
     kucoin: GLOBAL_CEX_MARKETS.kucoin.some((m) => candidateIdSet.has(m.stablecoinId)),
   };
   const chainlinkMarketRequested = CHAINLINK_MARKET_FEEDS.some((f) => candidateIdSet.has(f.stablecoinId));
+  let needsUsdtAnchor = (gateAllowed && globalCexRequested.gate) || (kucoinAllowed && globalCexRequested.kucoin) ||
+    (bitgetAllowed && globalCexRequested.bitget) || (okxAllowed && globalCexRequested.okx);
   if (curveAllowed && curveRequested) {
     for (const config of CURVE_POOL_CONFIGS) {
       if (!candidateIdSet.has(config.stablecoinId)) continue;
@@ -458,27 +464,23 @@ export async function buildPrimaryPricePlan(
         if (krakenAllowed) krakenSymbolSet.add("PAXG");
         if (coinbaseAllowed) coinbaseSymbolSet.add("PAXG");
       }
-      if (config.terminalQuoteAsset === "USDT" && coinbaseAllowed) {
-        coinbaseSymbolSet.add("USDT");
-      }
+      if (config.terminalQuoteAsset === "USDT") needsUsdtAnchor = true;
     }
   }
-  if ((gateAllowed && globalCexRequested.gate) || (kucoinAllowed && globalCexRequested.kucoin) || (bitgetAllowed && globalCexRequested.bitget)) {
+  if (needsUsdtAnchor) {
     if (coinbaseAllowed) coinbaseSymbolSet.add("USDT");
     if (krakenAllowed) krakenSymbolSet.add("USDT");
   }
   const coinbaseSymbols = [...coinbaseSymbolSet];
   const coinbaseNeedsUsdcAnchor = coinbaseAllowed && coinbaseSymbols.some((symbol) => COINBASE_PRODUCTS.some((product) =>
     product.symbol === symbol && product.quoteAsset === "USDC"));
-  const bitvavoNeedsUsdcAnchor = bitvavoAllowed && globalCexRequested.bitvavo;
-  if (krakenAllowed && ((curveAllowed && curveRequested) || coinbaseNeedsUsdcAnchor || bitvavoNeedsUsdcAnchor)) {
-    krakenSymbolSet.add("USDC");
-  }
+  const needsUsdcAnchor = (curveAllowed && curveRequested) || coinbaseNeedsUsdcAnchor ||
+    (bitvavoAllowed && globalCexRequested.bitvavo) ||
+    (okxAllowed && GLOBAL_CEX_MARKETS.okx.some(m => m.quoteAsset === "USDC" && candidateIdSet.has(m.stablecoinId)));
+  if (krakenAllowed && needsUsdcAnchor) krakenSymbolSet.add("USDC");
   const krakenSymbols = [...krakenSymbolSet];
-  const shouldFetchBitstamp = candidates.some((asset) => matchesCuratedBitstampAsset(asset.symbol, asset.id)) ||
-    (curveAllowed && curveRequested) ||
-    coinbaseNeedsUsdcAnchor ||
-    bitvavoNeedsUsdcAnchor;
+  const shouldFetchBitstamp = needsUsdcAnchor || needsUsdtAnchor ||
+    candidates.some((asset) => matchesCuratedBitstampAsset(asset.symbol, asset.id));
 
   return {
     candidates,
@@ -490,6 +492,7 @@ export async function buildPrimaryPricePlan(
     coinbaseSymbols,
     krakenSymbols,
     shouldFetchBitstamp,
+    needsUsdcAnchor,
     navPriceIds,
     sourceAllowed: {
       cg: cgAllowed,
@@ -721,9 +724,7 @@ export async function collectPrimaryProviderQuotes(params: {
   let usdcUsd: CurveAnchorMark | null = null;
   if (!usdcAnchorVetoReason) {
     usdcUsd = bitstampUsdc ?? krakenUsdc;
-    const needsUsdcAnchor = sourceAllowed.curve || (sourceAllowed.coinbase && coinbaseSymbols.some((symbol) =>
-      COINBASE_PRODUCTS.some((product) => product.symbol === symbol && product.quoteAsset === "USDC")));
-    if (!usdcUsd && needsUsdcAnchor && chainRpcs?.has("polygon")) {
+    if (!usdcUsd && plan.needsUsdcAnchor && chainRpcs?.has("polygon")) {
       usdcUsd = await fetchPolygonChainlinkUsdcUsdAnchor(
         anchorCheckNowSec,
         getPricingSourceRegistryEntry("curve-onchain")!.maxTrustedAgeSec!,
@@ -821,6 +822,7 @@ export async function collectPrimaryProviderQuotes(params: {
       const usdtAnchor = pickCurveAnchor([
         { source: "bitstamp", price: quoteMaps.bitstampPrices.get("USDT"), observedAt: quoteMaps.bitstampObservedAtBySymbol.get("USDT"), venueKey: "venue:bitstamp" },
         { source: "coinbase", price: quoteMaps.coinbasePrices.get("USDT"), observedAt: quoteMaps.coinbaseObservedAtBySymbol.get("USDT"), venueKey: "venue:coinbase" },
+        { source: "kraken", price: quoteMaps.krakenPrices.get("USDT"), observedAt: quoteMaps.krakenObservedAtBySymbol.get("USDT"), venueKey: "venue:kraken" },
       ]);
       if (usdtAnchor && !waveAnchors.vetoedQuoteAssetIds.has("usdt-tether")) anchorUsdMarks.USDT = usdtAnchor;
 
@@ -991,9 +993,9 @@ export async function collectPrimaryProviderQuotes(params: {
     });
   };
   const collectChainlinkMarket = async () => {
-    if (!sourceAllowed.chainlinkMarket || !chainRpcs?.size) return;
+    if (!sourceAllowed.chainlinkMarket) return;
     const candidateIdSet = new Set(plan.candidates.map((asset) => asset.id));
-    const feeds = CHAINLINK_MARKET_FEEDS.filter((f) => candidateIdSet.has(f.stablecoinId) && chainRpcs.has(f.chainId));
+    const feeds = CHAINLINK_MARKET_FEEDS.filter((f) => candidateIdSet.has(f.stablecoinId));
     if (feeds.length === 0) return;
     const { quotes, summary } = await fetchChainlinkMarketPrices(chainRpcs, signal, undefined, feeds);
     quoteMaps.chainlinkMarketQuotesByCoinId = quotes;
@@ -1001,7 +1003,7 @@ export async function collectPrimaryProviderQuotes(params: {
     const ok = summary.chainsSucceeded > 0 || summary.chainsQueried === 0;
     const rejectionReasonCounts: Partial<Record<PricingProviderRejectionReason, number>> = {};
     for (const [reason, count] of Object.entries(summary.rejectedCounts)) {
-      const mapped: PricingProviderRejectionReason = reason === "stale" ? "stale"
+      const mapped: PricingProviderRejectionReason = reason === "stale" || reason === "missing-rpc" ? reason
         : reason.includes("rpc") || reason.includes("multicall") ? "upstream-error"
         : "price-rejected";
       rejectionReasonCounts[mapped] = (rejectionReasonCounts[mapped] ?? 0) + count;
@@ -1026,6 +1028,18 @@ export async function collectPrimaryProviderQuotes(params: {
     const allowedVenues = new Set<GlobalCexVenueKey>(
       GLOBAL_CEX_VENUES.filter((venue) => sourceAllowed[venue] === true),
     );
+    const probes = new Set<GlobalCexVenueKey>();
+    for (const venue of allowedVenues) {
+      const state = await readProviderAvailability(db, venue, Math.floor(Date.now() / 1000));
+      if (state.probeOnly) probes.add(venue);
+      if (state.shouldFetch) continue;
+      allowedVenues.delete(venue);
+      providerDiagnostics.push({
+        source: venue, stage: "health-probe", endpoint: `${venue}:environment-ttl`,
+        status: state.blockedStatus, ok: false, success: false, candidateCount: 0,
+        errorClass: "environment-blocked", rejectionReasonCounts: { blocked: 1 },
+      });
+    }
     if (allowedVenues.size === 0) return;
     const checkNowSec = Math.floor(Date.now() / 1000);
     const usdtUsd: CurveAnchorMark[] = [];
@@ -1046,6 +1060,7 @@ export async function collectPrimaryProviderQuotes(params: {
     const batch = await fetchGlobalCexTickers({
       signal,
       allowedVenues,
+      fxRates: references?.rates,
       externalAnchors: { usdcUsd, usdtUsd },
       vetoedQuoteAssetIds: quoteMaps.vetoedQuoteAssetIds,
     });
@@ -1062,6 +1077,12 @@ export async function collectPrimaryProviderQuotes(params: {
     for (const venue of allowedVenues) {
       const outcome = batch.venueOutcomes[venue];
       if (!outcome || outcome.kind === "skipped") continue;
+      const observedAt = Math.floor(Date.now() / 1000);
+      if (outcome.kind === "blocked" && outcome.status != null) {
+        await recordProviderEnvironmentBlocked(db, venue, outcome.status, observedAt);
+      } else if (probes.has(venue) && (outcome.kind === "ok" || outcome.kind === "no-data")) {
+        await recordProviderEnvironmentAvailable(db, venue, observedAt);
+      }
       // HTTP 403/451 environment blocks surface in pricingYield without masking transport health.
       await recordOutcomeSafe(db, venueCircuit[venue], outcome.kind !== "upstream-error");
     }
@@ -1070,11 +1091,9 @@ export async function collectPrimaryProviderQuotes(params: {
     await collectCurve();
     await collectChainlinkMarket();
   };
-  const collectGlobalCexAndAmm = async () => {
-    await collectGlobalCex();
-    await collectAmm();
-  };
-  await mapWithConcurrency([collectCurveAndChainlink, collectGlobalCexAndAmm], 2, run => run(), { signal });
+  await mapWithConcurrency([collectCurveAndChainlink, collectGlobalCex], 2, run => run(), { signal });
+  throwIfAborted(signal);
+  await collectAmm();
   throwIfAborted(signal);
 
   // The native observer starts only after every earlier provider/body drains.

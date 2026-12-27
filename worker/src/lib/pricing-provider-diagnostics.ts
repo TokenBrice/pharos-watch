@@ -45,6 +45,7 @@ export type PricingProviderRejectionReason =
   | "invalid-shape"
   | "malformed-json"
   | "missing-quote"
+  | "missing-rpc"
   | "missing-provider"
   | "missing-liquidity"
   | "no-candidates"

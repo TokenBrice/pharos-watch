@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { admitsRollbackDexVote, directUsdVenueKeys, getDexGroupLineage, readDexPriceLineage, selectIndependentChallengerPools } from "../dex-liquidity-price-lineage";
+import { configuredPrimaryUpstreamKeys, admitsRollbackDexVote, directUsdVenueKeys, getDexGroupLineage, readDexPriceLineage, selectIndependentChallengerPools } from "../dex-liquidity-price-lineage";
 import { evaluateQuietChainlinkCorroboration as check, buildPrimarySourceCandidates, getDexCoLegBudgetSec, isDexLegWithinCoLegBudget, type PrimaryCollectedQuotes } from "../primary-price-collector";
 
 const emptyQuotes: PrimaryCollectedQuotes = {
@@ -102,7 +102,14 @@ describe("buildPrimarySourceCandidates", () => {
     expect(check(quote, 0.993, BASE_TS)).toMatchObject({ status: "agrees", check: {
       kind: "chainlink-heartbeat", observedAt: quote.updatedAt, checkedAt: BASE_TS, freshnessBudgetSec: 3900 } });
     expect(check(quote, 0.8, BASE_TS).status).toBe("suspect-frozen");
+    expect(check({ ...fresh, updatedAt: BASE_TS + 30 }, 1, BASE_TS).status).toBe("agrees");
     expect(check(quote, 1, BASE_TS + 1901).status).toBe("excluded");
+    const kraken = { krakenPrice: 1, krakenMarketObservedAt: BASE_TS };
+    for (const [age, legs] of [[329, {}], [700, kraken], [1000, cg], [1500, { ...cg, ...kraken }]] as const) {
+      const chainlinkMarketQuote = { ...fresh, stablecoinId: USDC.id, updatedAt: BASE_TS - age, heartbeatSec: age === 329 ? 27 : 3600 };
+      expect(collect({ ...legs, chainlinkMarketQuote }, clock, USDC).sources).toEqual(collect(legs, clock, USDC).sources);
+      expect(check(chainlinkMarketQuote, 1, BASE_TS).status).toBe(age === 329 ? "excluded" : "agrees");
+    }
   });
 
   it("collapses only admitted venue mirrors", () => {
@@ -336,6 +343,11 @@ describe("buildPrimarySourceCandidates", () => {
   });
 
   it("normalizes mixed-case symbols in directUsdVenueKeys and primary source lineage", () => {
+    const id = "fdusd-first-digital", upstreamKeys = directUsdVenueKeys("chainlink-market", "FDUSD", id)!;
+    expect(readDexPriceLineage({ upstreamKeys })).toEqual({ upstreamKeys });
+    expect(readDexPriceLineage({ upstreamKeys: [upstreamKeys[0] + "0"] }).upstreamKeys).toEqual([]);
+    expect([...configuredPrimaryUpstreamKeys(id)]).toEqual(expect.arrayContaining([...upstreamKeys, "venue:gate"]));
+    expect(configuredPrimaryUpstreamKeys(id).has("venue:coinbase")).toBe(false);
     for (const [venue, sym, id, expected] of [
       ["coinbase", "tGBP", undefined, ["venue:coinbase", "venue:bitstamp"]],
       ["kraken", "tGBP", undefined, ["venue:kraken"]],

@@ -361,13 +361,23 @@ export function buildPrimaryConsensusResults(params: {
     }
     const needsPremiumEvidence = context.pegClass === "fiat_fx" &&
       validatePriceCandidate(consensus.price, context, "primary_authoritative", params.references).reasonCode === FIAT_UPPER_BAND_REQUIRES_CORROBORATION;
-    if (needsPremiumEvidence || consensus.observedAt != null) {
+    const selected = consensus.priceEstimator === "cluster_median" ? consensus.agreeSources : [consensus.selectedSource];
+    const selectedUpstreamKeysBySource = consensus.upstreamKeysBySource;
+    if (selectedUpstreamKeysBySource) {
+      const keys = selected.flatMap(source => selectedUpstreamKeysBySource[source] ?? []);
+      if (keys.length) {
+        result.upstreamKeys = [...new Set(keys)].sort();
+        const pools = result.upstreamKeys.filter(isCanonicalPricePoolKey);
+        if (pools.length) result.pricePoolKeys = pools;
+      }
+    }
+    if (needsPremiumEvidence) {
       const inputs = params.dexPriceSources.get(asset.id) ?? [];
       const evidence = sources.flatMap((quote) => {
         const at = quote.observedAt;
         if (sources.some((other) => other !== quote && !other.nonVotingReason && other.source === quote.source &&
           other.observedAt === at && other.price === quote.price)) return [];
-        if (quote.nonVotingReason || !at || consensus.observedAtBySource[quote.source] !== at ||
+        if (quote.observedAtMode !== "upstream" || quote.nonVotingReason || !at || consensus.observedAtBySource[quote.source] !== at ||
           consensus.allPrices[quote.source] !== quote.price) return [];
         let upstreamKeys: readonly string[] | undefined;
         if (quote.source === "dex-promoted") {
@@ -378,20 +388,13 @@ export function buildPrimaryConsensusResults(params: {
           const matching = inputs.filter((row) => `${row.protocol}-dex` === quote.source &&
             row.price === quote.price && row.observedAt === at && row.pricePoolKeys === quote.metadata?.pricePoolKeys);
           if (matching.length === 1) upstreamKeys = matching[0]?.upstreamKeys;
-        } else if (quote.source === "curve-onchain" || quote.observedAtMode === "upstream") {
+        } else {
           upstreamKeys = quote.upstreamKeys;
         }
         return upstreamKeys?.length
           ? [[quote.source, { priceUsd: quote.price, observedAtSec: at, upstreamKeys }] as const] : [];
       });
-      const bySource = Object.fromEntries(evidence);
-      if (needsPremiumEvidence) result.fiatPremiumEvidence = bySource;
-      const selected = consensus.priceEstimator === "cluster_median" ? consensus.agreeSources : [consensus.selectedSource];
-      if (consensus.observedAt != null && selected.length && selected.every((key) => bySource[key]?.upstreamKeys.length)) {
-        result.upstreamKeys = [...new Set(selected.flatMap((key) => bySource[key]!.upstreamKeys))].sort();
-        const pools = result.upstreamKeys.filter(isCanonicalPricePoolKey);
-        if (pools.length) result.pricePoolKeys = pools;
-      }
+      result.fiatPremiumEvidence = Object.fromEntries(evidence);
     }
     params.results.set(asset.id, result);
 

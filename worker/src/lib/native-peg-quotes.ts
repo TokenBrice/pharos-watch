@@ -1,3 +1,6 @@
+import { GLOBAL_CEX_MARKETS } from "@shared/lib/pricing-provider-config";
+import { CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC } from "@shared/lib/pricing-source-policy";
+import { validatePricingSourceFreshness } from "./pricing-source-freshness";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import type { PersistedNativePegQuote, QuoteDerivation } from "@shared/types/native-peg-quote";
 import { throwIfAborted } from "./abort";
@@ -96,24 +99,32 @@ export async function fetchCurrentNativePegQuotes(
   const quotes = new Map<string, NativePegQuote>();
   if (!session?.tradedPairQuotes && !(session?.disableConversionFallback && options?.diagnostics)) return quotes;
   const nowSec = Math.floor(Date.now() / 1000);
+  const requested = new Map<string, string>();
   for (const { stablecoinId, pegCurrency } of requests) {
-    const quote = session?.tradedPairQuotes?.get(stablecoinId);
-    if (quote?.stablecoinId === stablecoinId && quote.pegCurrency === pegCurrency?.trim().toUpperCase() &&
-        quote.derivation?.kind === "traded-pair" && Number.isFinite(quote.price) && quote.price > 0 &&
-        Number.isSafeInteger(quote.updatedAt) && quote.updatedAt >= nowSec - DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
-        quote.updatedAt <= nowSec + 300) {
-      quotes.set(stablecoinId, quote);
-    }
+    const currency = normalizeSupportedPegCurrency(pegCurrency);
+    if (currency) requested.set(stablecoinId, currency);
   }
-  if (session?.disableConversionFallback && options?.diagnostics) {
-    const remaining = new Set(requests.map((request) => request.stablecoinId)).size - quotes.size;
-    if (remaining > 0) {
-      const rejectionReasonCounts: Record<string, number> = { "unsupported-derivation": remaining };
-      options.diagnostics.push({
-        source: "native-peg", stage: options.stage ?? "depeg-confirmation", endpoint: "traded-pair",
-        status: null, ok: true, success: true, candidateCount: remaining, resolvedCount: 0, rejectionReasonCounts,
-      });
+  const rejectionReasonCounts: Record<string, number> = {};
+  for (const [stablecoinId, currency] of requested) {
+    const quote = session?.tradedPairQuotes?.get(stablecoinId);
+    const supported = GLOBAL_CEX_MARKETS.bitvavo.some(m => m.stablecoinId === stablecoinId && m.nativePegCurrency === currency);
+    const fresh = quote && Number.isSafeInteger(quote.updatedAt) && (supported
+      ? validatePricingSourceFreshness({ source: "bitvavo", observedAt: quote.updatedAt, nowSec,
+          maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC }).accepted
+      : quote.updatedAt >= nowSec - DEPEG_PRIMARY_PRICE_MAX_AGE_SEC && quote.updatedAt <= nowSec + 300);
+    if (quote?.stablecoinId === stablecoinId && quote.pegCurrency === currency &&
+        quote.derivation?.kind === "traded-pair" && Number.isFinite(quote.price) && quote.price > 0 && fresh) {
+      quotes.set(stablecoinId, quote);
+      continue;
     }
+    const reason = !supported ? "unsupported-derivation" : quote && !fresh ? "stale" : "missing-quote";
+    rejectionReasonCounts[reason] = (rejectionReasonCounts[reason] ?? 0) + 1;
+  }
+  if (session?.disableConversionFallback && options?.diagnostics && requested.size > quotes.size) {
+    options.diagnostics.push({
+      source: "native-peg", stage: options.stage ?? "depeg-confirmation", endpoint: "traded-pair",
+      status: null, ok: true, success: true, candidateCount: requested.size, resolvedCount: quotes.size, rejectionReasonCounts,
+    });
   }
   return quotes;
 }

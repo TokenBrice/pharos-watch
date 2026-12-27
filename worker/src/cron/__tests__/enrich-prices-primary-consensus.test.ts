@@ -143,41 +143,15 @@ describe("fetchPrimaryPrices", () => {
   it("admits only fresh retained VUSD aggregate liquidity at the UI floor", async () => {
     installPrimaryPriceRoutes({});
     const nowSec = Math.floor(Date.now() / 1000);
-    const cases = [
-      {
-        asset: makePeggedAsset({ id: "vusd-virtue", name: "Virtue USD", symbol: "VUSD" }),
-        tvl: 725_586,
-        updatedAt: nowSec - 60,
-        accepted: true,
-      },
-      {
-        asset: makePeggedAsset({ id: "dusd-test", name: "Test USD", symbol: "DUSD" }),
-        tvl: 725_586,
-        updatedAt: nowSec - 60,
-        accepted: false,
-      },
-      {
-        asset: makePeggedAsset({ id: "vusd-virtue", name: "Virtue USD", symbol: "VUSD" }),
-        tvl: 249_999,
-        updatedAt: nowSec - 60,
-        accepted: false,
-      },
-      {
-        asset: makePeggedAsset({ id: "vusd-virtue", name: "Virtue USD", symbol: "VUSD" }),
-        tvl: 725_586,
-        // One second past the UI freshness window (two hourly producer
-        // intervals plus the stage lead) is no longer eligible.
-        updatedAt: nowSec - (DEX_PRICE_CHECK_FRESHNESS_SEC + 1),
-        accepted: false,
-      },
-    ];
-
-    for (const testCase of cases) {
-      const db = makeDexBridgeDb(testCase.asset.id, 0.99093, 3, testCase.tvl, testCase.updatedAt);
-
-      const { results } = await fetchPrimaryPrices([testCase.asset], db);
-      const result = results.get(testCase.asset.id);
-      if (testCase.accepted) {
+    const vusd = makePeggedAsset({ id: "vusd-virtue", name: "Virtue USD", symbol: "VUSD" });
+    const other = makePeggedAsset({ id: "dusd-test", name: "Test USD", symbol: "DUSD" });
+    for (const [asset, tvl, age, accepted] of [
+      [vusd, 725_586, 60, true], [other, 725_586, 60, false],
+      [vusd, 249_999, 60, false], [vusd, 725_586, DEX_PRICE_CHECK_FRESHNESS_SEC + 1, false],
+    ] as const) {
+      const db = makeDexBridgeDb(asset.id, 0.99093, 3, tvl, nowSec - age);
+      const result = (await fetchPrimaryPrices([asset], db)).results.get(asset.id);
+      if (accepted) {
         expect(result).toMatchObject({
           price: 0.99093,
           source: "dex-promoted",
@@ -191,13 +165,10 @@ describe("fetchPrimaryPrices", () => {
   });
 
   it("downgrades CG+DL-only consensus to single-source (DESIGN-4)", async () => {
-    const assets = tetherAssets();
-
     installPrimaryPriceRoutes({ coingecko: { body: { tether: freshCgQuote(1.0001) } } });
 
-    const db = makeTestDb();
     const dlListPrices = makeFreshDlListPrices([["usdt-tether", 1.0002]]);
-    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices);
+    const { results, stats } = await fetchWithDlList(tetherAssets(), makeTestDb(), dlListPrices);
 
     expect(results.size).toBe(1);
     const result = results.get("usdt-tether")!;
@@ -211,12 +182,9 @@ describe("fetchPrimaryPrices", () => {
   });
 
   it("returns single-source when CG is the only source (no DL list price)", async () => {
-    const assets = tetherAssets();
-
     installPrimaryPriceRoutes({ coingecko: { body: { tether: freshCgQuote(1.0001) } } });
 
-    const db = makeTestDb();
-    const { results, stats } = await fetchPrimaryPrices(assets, db);
+    const { results, stats } = await fetchPrimaryPrices(tetherAssets(), makeTestDb());
 
     expect(results.size).toBe(1);
     const result = results.get("usdt-tether")!;
@@ -263,12 +231,9 @@ describe("fetchPrimaryPrices", () => {
   it("keeps fresh CoinGecko simple-price upstream observation timestamps", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const observedAt = nowSec - 60;
-    const assets = tetherAssets();
-
     installPrimaryPriceRoutes({ coingecko: { body: { tether: { usd: 1.0001, last_updated_at: observedAt } } } });
 
-    const db = makeTestDb();
-    const { results } = await fetchPrimaryPrices(assets, db);
+    const { results } = await fetchPrimaryPrices(tetherAssets(), makeTestDb());
 
     expect(results.get("usdt-tether")).toMatchObject({
       source: "coingecko",
@@ -279,16 +244,13 @@ describe("fetchPrimaryPrices", () => {
 
   it("includes Kraken and Bitstamp in the consensus cluster when they agree", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
-    const assets = tetherAssets();
-
     installPrimaryPriceRoutes({
       coingecko: { body: { tether: freshCgQuote(1.0001) } },
-      "api.kraken.com": { body: { error: [], result: { USDTZUSD: { a: ["1.0001"], b: ["0.9999"], c: ["1.0000"] } } } },
+      "api.kraken.com": { body: { error: [], result: { USDTZUSD: { asks: [["1.0001", 1, nowSec]], bids: [["0.9999", 1, nowSec]] } } } },
       "bitstamp.net": { body: [{ pair: "USDT/USD", market: "USDT/USD", bid: "1.0001", ask: "1.0003", last: "1.0002", volume: "500000", timestamp: String(nowSec - 60) }] },
     });
 
-    const db = makeTestDb();
-    const { results } = await fetchPrimaryPrices(assets, db);
+    const { results } = await fetchPrimaryPrices(tetherAssets(), makeTestDb());
     const result = results.get("usdt-tether");
 
     expect(result).toBeDefined();
@@ -296,78 +258,27 @@ describe("fetchPrimaryPrices", () => {
     expect(result!.confidence).toBe("high");
   });
 
-  it("returns low confidence when CG and DL list prices diverge beyond 50bps", async () => {
-    const assets = tetherAssets();
-
-    installPrimaryPriceRoutes({ coingecko: { body: { tether: freshCgQuote(0.99) } } });
-
-    const db = makeTestDb();
-    const dlListPrices = makeFreshDlListPrices([["usdt-tether", 1.05]]);
-    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices);
-
+  it.each([
+    ["usdt-tether", "USDT", "tether", 0.99, 1.05, "coingecko"],
+    ["eurc-circle", "EURC", "euro-coin", 1.08, 1.8, "coingecko"],
+    ["ousg-ondo-finance", "OUSG", "ousg", 1.01, 110, "defillama-list"],
+  ] as const)("selects divergent %s with its own peg policy", async (id, symbol, geckoId, cg, dl, source) => {
+    const eur = symbol === "EURC";
+    const assets = [makePeggedAsset({ id, name: symbol, symbol, geckoId, navToken: symbol === "OUSG",
+      ...(eur && { pegType: "peggedEUR" }) })];
+    installPrimaryPriceRoutes({ coingecko: { body: { [geckoId]: freshCgQuote(cg) } } });
+    const { results, stats } = await fetchWithDlList(assets, makeTestDb(), makeFreshDlListPrices([[id, dl]]),
+      eur ? { rates: { peggedEUR: cg }, type: "fresh", updatedAt: Math.floor(Date.now() / 1000) } : undefined);
     expect(results.size).toBe(1);
-    const result = results.get("usdt-tether")!;
-    expect(result.confidence).toBe("low");
-    expect(stats.low).toBe(1);
-  });
-
-  it("chooses the peg-closer candidate for non-USD divergences when references are available", async () => {
-    const assets = [makePeggedAsset({
-      id: "eurc-circle",
-      name: "EURC",
-      symbol: "EURC",
-      geckoId: "euro-coin",
-      pegType: "peggedEUR",
-    })];
-
-    installPrimaryPriceRoutes({ coingecko: { body: { "euro-coin": freshCgQuote(1.08) } } });
-
-    const db = makeTestDb();
-    const dlListPrices = makeFreshDlListPrices([["eurc-circle", 1.8]]);
-    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices, {
-      rates: { peggedEUR: 1.08 }, type: "fresh", updatedAt: Math.floor(Date.now() / 1000),
-    });
-
-    expect(results.size).toBe(1);
-    const result = results.get("eurc-circle")!;
-    expect(result.confidence).toBe("low");
-    expect(result.source).toBe("coingecko");
-    expect(result.price).toBe(1.08);
-    expect(result.cgPrice).toBe(1.08);
-    expect(stats.low).toBe(1);
-  });
-
-  it("does not force closer-to-$1 selection for NAV tokens during divergence", async () => {
-    const assets = [makePeggedAsset({
-      id: "ousg-ondo-finance",
-      name: "OUSG",
-      symbol: "OUSG",
-      geckoId: "ousg",
-      navToken: true,
-    })];
-
-    installPrimaryPriceRoutes({ coingecko: { body: { ousg: freshCgQuote(1.01) } } });
-
-    const db = makeTestDb();
-    const dlListPrices = makeFreshDlListPrices([["ousg-ondo-finance", 110]]);
-    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices);
-
-    expect(results.size).toBe(1);
-    const result = results.get("ousg-ondo-finance")!;
-    expect(result.confidence).toBe("low");
-    expect(result.source).toBe("defillama-list");
-    expect(result.price).toBe(110);
+    expect(results.get(id)).toMatchObject({ confidence: "low", source, price: source === "coingecko" ? cg : dl, cgPrice: cg });
     expect(stats.low).toBe(1);
   });
 
   it("returns single-source when DL list is the only source", async () => {
-    const assets = tetherAssets();
-
     installPrimaryPriceRoutes({ coingecko: { body: {} } });
 
-    const db = makeTestDb();
     const dlListPrices = makeFreshDlListPrices([["usdt-tether", 1.0]]);
-    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices);
+    const { results, stats } = await fetchWithDlList(tetherAssets(), makeTestDb(), dlListPrices);
 
     expect(results.size).toBe(1);
     const result = results.get("usdt-tether")!;
@@ -376,35 +287,14 @@ describe("fetchPrimaryPrices", () => {
     expect(stats.singleSource).toBe(1);
   });
 
-  it("can still evaluate assets without geckoId when other primary-source metadata exists", async () => {
-    const assets = [makePeggedAsset({ id: "usdt-tether", name: "NoGecko", symbol: "USDT" })];
-
+  it.each([undefined, "wrong"])("ignores unusable geckoId %s without losing Binance", async geckoId => {
+    const assets = [makePeggedAsset({ id: "usdt-tether", name: "NoGecko", symbol: "USDT", geckoId })];
     const fetchSpy = installPrimaryPriceRoutes({ binance: { body: [{ symbol: "USDTUSD", price: "1.0004" }] } });
-
-    const db = makeTestDb();
-    const { results, stats } = await fetchPrimaryPrices(assets, db);
-
+    const { results, stats } = await fetchPrimaryPrices(assets, makeTestDb());
     expect(results.get("usdt-tether")).toMatchObject({ price: 1.0004, source: "binance" });
-    expect(fetchSpy.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/simple/price"))).toEqual([]);
-    expect(stats.attempted).toBe(1);
-  });
-
-  it("filters wrong geckoIds out of CoinGecko fetches while still allowing other primary sources", async () => {
-    const assets = [makePeggedAsset({
-      id: "usdt-tether",
-      name: "BadGecko",
-      symbol: "USDT",
-      geckoId: "wrong",
-    })];
-
-    const fetchSpy = installPrimaryPriceRoutes({ binance: { body: [{ symbol: "USDTUSD", price: "1.0004" }] } });
-
-    const db = makeTestDb();
-    const { results, stats } = await fetchPrimaryPrices(assets, db);
-
-    expect(results.get("usdt-tether")).toMatchObject({ price: 1.0004, source: "binance" });
-    expect(fetchSpy.mock.calls.map(([url]) => new URL(String(url)).searchParams.get("ids"))
-      .filter((ids) => ids?.split(",").includes("wrong"))).toEqual([]);
+    const urls = fetchSpy.mock.calls.map(([url]) => new URL(String(url)));
+    expect(urls.filter(u => geckoId ? u.searchParams.get("ids")?.split(",").includes(geckoId) :
+      u.pathname.includes("/simple/price"))).toEqual([]);
     expect(stats.attempted).toBe(1);
   });
 

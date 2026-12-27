@@ -19,7 +19,7 @@ import {
   isEligibleDexMarketMarkSource,
   type DexMarketMark,
 } from "../../lib/dex-api-token-pricing";
-import { CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY } from "../../lib/dex-liquidity-price-lineage";
+import { isCanonicalChainlinkOracleKey } from "@shared/lib/chainlink-market-feeds";
 import { getNaturalFxCadence } from "../../lib/fx-cadence";
 import { DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC } from "../dex-liquidity/scoring-stage-contract";
 import { buildPriceValidationContext } from "../../lib/price-validation";
@@ -94,8 +94,8 @@ export function hasIndependentCurveFiatMarkProvenance(
   if (!isCanonicalPricePoolKey(poolKey)) return false;
   if (mark.upstreamKeys !== undefined || mark.pricePoolKeys !== undefined) {
     if (mark.upstreamKeys !== undefined && (mark.upstreamKeys.length === 0 || !mark.upstreamKeys.every((key) =>
-      key === CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY ||
-      (key.startsWith("venue:") ? getPricingSourceRegistryEntry(key.slice(6))?.trustTier === "hard_market" : isCanonicalPricePoolKey(key))))) {
+      (key.startsWith("venue:") ? getPricingSourceRegistryEntry(key.slice(6))?.trustTier === "hard_market" :
+        isCanonicalPricePoolKey(key) || isCanonicalChainlinkOracleKey(key))))) {
       return false;
     }
     if (mark.pricePoolKeys !== undefined && !mark.pricePoolKeys.every(isCanonicalPricePoolKey)) return false;

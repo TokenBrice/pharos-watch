@@ -88,7 +88,7 @@ export async function confirmPendingDepegs(
     rows.map((row) => nativePegQuoteRequest(row.stablecoin_id)),
     signal,
     coingeckoApiKey,
-    undefined,
+    { diagnostics: providerDiagnostics, stage: "depeg-confirmation" },
     nativePegSession,
   );
 

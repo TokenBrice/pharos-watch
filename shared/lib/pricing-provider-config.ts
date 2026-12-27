@@ -126,7 +126,7 @@ export const KRAKEN_MARKETS: readonly KrakenMarketConfig[] = [
   // 2026-10-30: Kraken's USDSUI/USD book is Sui Dollar (Bridge); CoinGecko's
   // `usdsui` ticker set pins this exact market. Quoted but barely traded.
   { symbol: "USDSUI", requestPair: "USDSUIUSD", responseKeys: ["USDSUIUSD"] },
-  { symbol: "USDT", requestPair: "USDTUSD", responseKeys: ["USDTUSD", "USDTZUSD"] },
+  { symbol: "USDT", requestPair: "USDTUSD", responseKeys: ["USDTUSD", "USDTZUSD"], clockedDepth: true },
   // 2026-10-30: Kraken's online XAUT/USD book is the Tether Gold token in
   // CoinGecko's xaut-tether ticker set, mirroring PAXG's hard-market voice.
   { symbol: "XAUT", requestPair: "XAUTUSD", responseKeys: ["XAUTUSD"], clockedDepth: true },
@@ -258,7 +258,7 @@ export interface GlobalCexMarketConfig {
   readonly stablecoinId: string;
   readonly pair: string;
   readonly quoteAsset: "USDT" | "USDC" | "EUR" | "BRL";
-  readonly nativePegCurrency?: "EUR" | "BRL";
+  readonly nativePegCurrency?: "EUR";
 }
 
 export const GLOBAL_CEX_ANCHORS = {
@@ -271,7 +271,7 @@ export const GLOBAL_CEX_FIAT_CROSSES = {
   bitvavo: "USDC-EUR",
 } as const;
 
-// Read self-anchored batches first. Preserve independent first choices for Gate and KuCoin.
+// Select only after checking all self and external anchors for disagreement.
 export const GLOBAL_CEX_USDT_ANCHOR_ORDER = {
   okx: ["okx"],
   bitget: ["bitget", "coinbase", "okx", "kraken", "bitstamp"],
@@ -292,7 +292,7 @@ export const GLOBAL_CEX_MARKETS: Readonly<Record<GlobalCexVenueKey, readonly Glo
     { pair: "PAXG-USDT", stablecoinId: "paxg-paxos", quoteAsset: "USDT" },
     { pair: "XAUT-USDT", stablecoinId: "xaut-tether", quoteAsset: "USDT" },
     { pair: "EURC-USDC", stablecoinId: "eurc-circle", quoteAsset: "USDC" },
-    { pair: "BRL1-BRL", stablecoinId: "brl1-brl1", quoteAsset: "BRL", nativePegCurrency: "BRL" },
+    { pair: "BRL1-BRL", stablecoinId: "brl1-brl1", quoteAsset: "BRL" },
   ],
   bitget: [
     { pair: "USDGOUSDT", stablecoinId: "usdgo-osl", quoteAsset: "USDT" },
@@ -339,22 +339,22 @@ export const GLOBAL_CEX_MARKETS: Readonly<Record<GlobalCexVenueKey, readonly Glo
   ],
 };
 
-const REVIEWED_COINGECKO_VENUE_MIRRORS: Readonly<Record<string, ReadonlySet<string>>> = {
-  "audx-aussie-dollar-token": new Set(["kraken"]),
-  "qcad-stablecorp": new Set(["kraken"]),
-  "brl1-brl1": new Set(["okx"]),
-  "usdgo-osl": new Set(["bitget"]),
-  "xaum-matrixdock": new Set(["kucoin"]),
+const REVIEWED_COINGECKO_VENUE_MIRRORS: Readonly<Record<string, readonly string[]>> = {
+  "audx-aussie-dollar-token": ["kraken"],
+  "qcad-stablecorp": ["kraken"],
+  "brl1-brl1": ["okx"],
+  "usdgo-osl": ["bitget"],
+  "xaum-matrixdock": ["kucoin"],
 };
 
-export function isReviewedCoingeckoMirror(stablecoinId: string, source: string): boolean {
-  return Object.hasOwn(REVIEWED_COINGECKO_VENUE_MIRRORS, stablecoinId) &&
-    REVIEWED_COINGECKO_VENUE_MIRRORS[stablecoinId].has(source);
+export function getReviewedCoingeckoMirrorVenues(stablecoinId: string): readonly string[] {
+  return Object.hasOwn(REVIEWED_COINGECKO_VENUE_MIRRORS, stablecoinId)
+    ? REVIEWED_COINGECKO_VENUE_MIRRORS[stablecoinId] : [];
 }
 
-export const REVIEWED_COINGECKO_KRAKEN_MIRRORS: ReadonlySet<string> = new Set(
-  Object.keys(REVIEWED_COINGECKO_VENUE_MIRRORS).filter((id) => isReviewedCoingeckoMirror(id, "kraken")),
-);
+export function isReviewedCoingeckoMirror(stablecoinId: string, source: string): boolean {
+  return getReviewedCoingeckoMirrorVenues(stablecoinId).includes(source);
+}
 
 export const CEX_PROVIDER_AUDIT_CONFIG = {
   binance: { metadataUrl: "https://api.binance.com/api/v3/exchangeInfo" },

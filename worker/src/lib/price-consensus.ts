@@ -253,6 +253,11 @@ export function computePriceConsensus(
     const clusterPrice = medianPrice(bestCluster);
     const chosen = pickBestClusterSource(bestCluster, clusterRef);
     const agreeSources = bestCluster.map((s) => s.source);
+    // Snapshot legs can corroborate an independently clocked consensus.
+    const upstreamMembers = bestCluster.filter(({ source }) =>
+      observedAtModeBySource[source] === "upstream" && observedAtBySource[source] != null);
+    const clockSources = new Set(upstreamMembers.map(independentSourceFamily)).size >= 2
+      ? upstreamMembers.map(({ source }) => source) : agreeSources;
     const disagreeSources: string[] = [];
     const lineageConflictSources: string[] = [];
     for (const s of independentSources) {
@@ -277,8 +282,8 @@ export function computePriceConsensus(
       ...(lineageConflictSources.length > 0 ? { lineageConflictSources } : {}),
       ...priceInputs,
       ...diagnosticPrices,
-      observedAt: pickConservativeObservedAt(agreeSources, observedAtBySource),
-      observedAtMode: pickConservativeObservedAtMode(agreeSources, observedAtModeBySource),
+      observedAt: pickConservativeObservedAt(clockSources, observedAtBySource),
+      observedAtMode: pickConservativeObservedAtMode(clockSources, observedAtModeBySource),
       observedAtBySource,
       observedAtModeBySource,
     };
@@ -491,9 +496,10 @@ const TRUST_TIER_PRIORITY = {
 } as const;
 
 function getSourceTrustPriority(source: string): number {
-  const trustTier = getPricingSourceRegistryEntry(source)?.trustTier;
-  if (!trustTier) return Number.MAX_SAFE_INTEGER;
-  return TRUST_TIER_PRIORITY[trustTier];
+  const entry = getPricingSourceRegistryEntry(source);
+  if (!entry) return Number.MAX_SAFE_INTEGER;
+  if (entry.trustTier === "hard_oracle" && !entry.canSingleSourceDepegAuthoritative) return 1.5;
+  return TRUST_TIER_PRIORITY[entry.trustTier];
 }
 
 function pickBestClusterSource(cluster: SourcePrice[], ref: number): SourcePrice {

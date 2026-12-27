@@ -1,3 +1,4 @@
+import { CHAINLINK_MARKET_FRESH_MAX_AGE_SEC } from "./chainlink-market-feeds";
 import type { PricingSourceRegistryEntry } from "./pricing-source-registry-types";
 import { definePricingSource, PRICING_SOURCE_PRESETS } from "./pricing-source-registry-presets";
 import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "../types/live-reserve-adapter-policy";
@@ -192,12 +193,12 @@ export const PRICING_SOURCE_REGISTRY_MARKET_FEEDS = [
       isLastTradeOnly: false,
     },
   }),
-  definePricingSource(PRICING_SOURCE_PRESETS.hardMarket, {
+  definePricingSource(PRICING_SOURCE_PRESETS.hardOracle, {
     key: "chainlink-market",
     label: "Chainlink Data Feeds",
     shortLabel: "Chainlink",
     depegSourceFamily: "oracle:chainlink",
-    maxTrustedAgeSec: 30 * 60,
+    maxTrustedAgeSec: CHAINLINK_MARKET_FRESH_MAX_AGE_SEC,
     defaultWeight: 2,
     freshnessKind: "upstream",
     supportsUpstreamObservedAt: true,

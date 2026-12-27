@@ -188,10 +188,11 @@ it("checks market rounds and gates the entire batch on block and sequencer healt
   expect([...quotes.values()].map(q => [q.mode, q.price])).toEqual([["fresh", 1], ["quiet", 1]]);
   expect(summary.rejectedCounts).toEqual({ stale: 2, "decimals-mismatch": 1, "malformed-round": 1,
     "zero-round-id": 1, "future-round": 1 });
-  for (const [time, status] of [[[NOW - 301], up], [[NOW], [1, 1, 1, 0, 0]], [[NOW], [1, 0, NOW - 3600, 0, 0]]]) {
+  for (const [time, status] of [[[NOW - 301], up], [[NOW - 1], up], [[NOW + 31], up],
+    [[NOW], [0, ...up.slice(1)]], [[NOW], [1, 0, NOW + 1, 0, 0]], [[NOW], [1, 1, 1, 0, 0]], [[NOW], [1, 0, NOW - 3600, 0, 0]]]) {
     expect((await read(time, status, [8], round(0))).quotes.size).toBe(0);
   }
-  expect(mMc).toHaveBeenCalledTimes(4);
+  expect(mMc).toHaveBeenCalledTimes(8);
   expect(mMc.mock.calls[0][3]?.multicallBatchSize).toBe(18);
   mMc.mockRejectedValue(new Error());
   expect((await fetchPrices(rpcs)).summary.rejectedCounts["rpc-failure"]).toBe(feeds.length);

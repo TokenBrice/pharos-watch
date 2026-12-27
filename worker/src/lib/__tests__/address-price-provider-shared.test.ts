@@ -209,7 +209,7 @@ describe("native-peg-quotes", () => {
   it("executes zero CoinGecko conversion fetches while honoring abort signals and session API", async () => {
     const diagnostics: PricingProviderAttemptDiagnostic[] = [];
     const eur = { stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR" };
-    const requests = [eur, { stablecoinId: "axcnh-anchorx", geckoId: "anchorx", pegCurrency: "CNH" }];
+    const requests = [eur, { stablecoinId: "usd", pegCurrency: "USD" }, { stablecoinId: "brl1-brl1", pegCurrency: "BRL" }];
     const run = (session = createNativePegQuoteSession()) =>
       fetchCurrentNativePegQuotes(requests, undefined, undefined, { diagnostics }, session);
     expect((await run()).size).toBe(0);
@@ -224,6 +224,10 @@ describe("native-peg-quotes", () => {
     expect(diagnostics).toMatchObject([{ ok: true, success: true, rejectionReasonCounts: { "unsupported-derivation": 1 } }]);
     nowMs += 3_600_000;
     expect((await run(session)).size).toBe(0);
+    expect(diagnostics[1].rejectionReasonCounts).toEqual({ stale: 1, "unsupported-derivation": 1 });
+    session.tradedPairQuotes!.clear();
+    await run(session);
+    expect(diagnostics[2].rejectionReasonCounts?.["missing-quote"]).toBe(1);
     expect(fetchWithRetryMock).not.toHaveBeenCalled();
 
     const controller = new AbortController();

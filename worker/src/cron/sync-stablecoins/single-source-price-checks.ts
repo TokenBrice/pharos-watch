@@ -1,5 +1,5 @@
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
-import { matchesCuratedBinanceAsset, matchesCuratedBitstampAsset, matchesCuratedCoinbaseAsset, matchesCuratedKrakenAsset, REVIEWED_COINGECKO_KRAKEN_MIRRORS } from "@shared/lib/pricing-provider-config";
+import { matchesCuratedBinanceAsset, matchesCuratedBitstampAsset, matchesCuratedCoinbaseAsset, matchesCuratedKrakenAsset, getReviewedCoingeckoMirrorVenues } from "@shared/lib/pricing-provider-config";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { toTokenUnits } from "@shared/lib/math";
 import { getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
@@ -17,7 +17,7 @@ import { directUsdVenueKeys } from "../../lib/dex-liquidity-price-lineage";
 import { pendingPriceChecks, type PeggedAsset } from "../../lib/pegged-asset";
 import { midDivergenceBps, pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { validatePriceCandidate, type PriceValidationReferences } from "../../lib/price-validation";
-import { evaluateQuietChainlinkCorroboration, getDexCoLegBudgetSec, type PreConsensusAmmQuote } from "../../lib/primary-price-collector";
+import { buildChainlinkMarketVote, evaluateQuietChainlinkCorroboration, getDexCoLegBudgetSec, type PreConsensusAmmQuote } from "../../lib/primary-price-collector";
 import type { ChainlinkMarketQuote } from "../../lib/chainlink-market-feeds";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
@@ -96,7 +96,7 @@ function claimedInputs(asset: Incumbent, input: Inputs) {
   const result = input.primary.get(asset.id);
   return new Set([...(result?.upstreamKeys ?? []), ...(result?.pricePoolKeys ?? []),
     ...(asset.upstreamKeys ?? []), ...(asset.pricePoolKeys ?? []),
-    ...(REVIEWED_COINGECKO_KRAKEN_MIRRORS.has(asset.id) ? ["venue:kraken"] : []),
+    ...getReviewedCoingeckoMirrorVenues(asset.id).map(venue => `venue:${venue}`),
     ...asset.consensusSources!.flatMap(source => result?.upstreamKeysBySource?.[source] ??
       directUsdVenueKeys(source, asset.symbol, asset.id) ?? [])]);
 }
@@ -342,15 +342,28 @@ export async function runPreConsensusAmmProbes(
         asset.supplySource === "onchain-supply-withheld") continue;
     const symbol = asset.symbol.toUpperCase();
     const claimed = new Set<string>();
-    let depth = Number(!!asset.geckoId && wave.cgQuotes.get(asset.geckoId)?.observedAtMode === "upstream");
-    if (depth && REVIEWED_COINGECKO_KRAKEN_MIRRORS.has(asset.id)) claimed.add("venue:kraken");
-    if (matchesCuratedBinanceAsset(symbol, asset.id) && wave.binancePrices.has(symbol)) depth++;
+    const coLegs: { source: string }[] = [];
+    const claim = (source: string, keys: readonly string[] = []) => {
+      if (!keys.some(key => claimed.has(key))) coLegs.push({ source });
+      for (const key of keys) claimed.add(key);
+    };
+    if (asset.geckoId && wave.cgQuotes.get(asset.geckoId)?.observedAtMode === "upstream") {
+      claim("coingecko", getReviewedCoingeckoMirrorVenues(asset.id).map(venue => `venue:${venue}`));
+    }
+    if (matchesCuratedBinanceAsset(symbol, asset.id) && wave.binancePrices.has(symbol)) claim("binance", ["venue:binance"]);
     for (const [source, prices, , matches] of books) {
       if (!matches(symbol, asset.id) || !prices.has(symbol)) continue;
-      depth++;
-      for (const key of directUsdVenueKeys(source, symbol, asset.id, wave.usdcAnchorVenueKey ?? undefined) ?? []) claimed.add(key);
+      claim(source, directUsdVenueKeys(source, symbol, asset.id, wave.usdcAnchorVenueKey ?? undefined));
     }
-    if (depth <= 2) eligible.set(asset.id, { depth, claimed });
+    const nowSec = Math.floor(Date.now() / 1000);
+    for (const quote of wave.additionalCexQuotesByCoinId?.get(asset.id) ?? []) {
+      if (quote.upstreamKeys.length && validatePricingSourceFreshness({ ...quote, nowSec }).accepted) {
+        claim(quote.source, quote.upstreamKeys);
+      }
+    }
+    const market = buildChainlinkMarketVote(asset.id, wave.chainlinkMarketQuotesByCoinId?.get(asset.id), coLegs, nowSec);
+    if (market) claim(market.source, market.upstreamKeys);
+    if (coLegs.length <= 2) eligible.set(asset.id, { depth: coLegs.length, claimed });
   }
   const rejects: Record<string, number> = {};
   const { marks, vetoedQuoteAssetIds } = waveAnchorMarks(wave, vetoUsdc);
@@ -463,14 +476,15 @@ export async function checkSingleSourcePrices(input: Inputs) {
   const heartbeatCheckedAt = Math.max(input.syncStartSec, Math.floor(Date.now() / 1000));
   for (const [id, asset] of eligible) {
     const clQuote = input.chainlinkMarketQuotesByCoinId?.get(id);
-    if (!clQuote || clQuote.mode !== "quiet" || asset.consensusSources?.includes("chainlink-market")) continue;
+    if (!clQuote || clQuote.stablecoinId !== id || asset.consensusSources?.includes("chainlink-market") ||
+        input.primary.get(id)?.allPrices?.["chainlink-market"] != null) continue;
     const verdict = evaluateQuietChainlinkCorroboration(clQuote, asset.price, heartbeatCheckedAt);
     if (verdict.status === "agrees") {
       admit(asset, verdict.check);
     } else if (verdict.status === "suspect-frozen") {
       reject("chainlink-suspect-frozen");
       logWorkerEventArgs("handler", "warn",
-        `[price-checks] Chainlink quiet round suspect-frozen for ${id}: ${Math.round(verdict.divergenceBps)}bps vs primary $${asset.price.toFixed(6)}`,
+        `[price-checks] Chainlink held round suspect-frozen for ${id}: ${Math.round(verdict.divergenceBps)}bps vs primary $${asset.price.toFixed(6)}`,
       );
     } else {
       reject(`chainlink-${verdict.reason}`);

@@ -1,3 +1,4 @@
+import { CHAINLINK_MARKET_FEED_BY_ID, chainlinkMarketUpstreamKey, isCanonicalChainlinkOracleKey } from "@shared/lib/chainlink-market-feeds";
 import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import { getPricingSourceRegistryEntry, PRICING_SOURCE_REGISTRY } from "@shared/lib/pricing-source-registry";
 import {
@@ -5,7 +6,6 @@ import {
   BITSTAMP_MARKETS,
   COINBASE_PRODUCTS,
   GLOBAL_CEX_MARKETS,
-  GLOBAL_CEX_USDT_ANCHOR_ORDER,
   GLOBAL_CEX_VENUES,
   KRAKEN_MARKETS,
   binanceMarketMatchesAsset,
@@ -64,7 +64,7 @@ export function readDexPriceLineage(value: unknown): DexPriceLineage {
   const pools = "pricePoolKeys" in value ? keys(value.pricePoolKeys, isCanonicalPricePoolKey) : undefined;
   const upstream = "upstreamKeys" in value ? keys(value.upstreamKeys, (key) =>
     isCanonicalPricePoolKey(key) ||
-    key === CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY ||
+    isCanonicalChainlinkOracleKey(key) ||
     (typeof key === "string" && key.startsWith("venue:") &&
       getPricingSourceRegistryEntry(key.slice(6))?.trustTier === "hard_market")) : undefined;
   if (pools && upstream) {
@@ -83,7 +83,7 @@ export interface DexObservationLineage {
 }
 
 export const CURVE_USDC_USD_VENUE_KEY = "venue:bitstamp";
-export const CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY = "oracle:chainlink-polygon-usdc";
+export { CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY } from "@shared/lib/chainlink-market-feeds";
 
 /** Resolve the dynamic USDC/USD anchor venue/oracle key with legacy Bitstamp default. */
 export function resolveCurveAnchorVenueKey(anchorVenueKey?: string | null): string {
@@ -97,14 +97,14 @@ for (const config of CURVE_POOL_CONFIGS) {
   existing.push(config);
   curveConfigsById.set(config.stablecoinId, existing);
 }
-const hardMarkets = PRICING_SOURCE_REGISTRY.filter((source) => source.trustTier === "hard_market");
+const primaryMarkets = PRICING_SOURCE_REGISTRY.filter((source) => source.trustTier === "hard_market" || source.key === "chainlink-market");
 
 export function configuredPrimaryUpstreamKeys(
   stablecoinId: string,
   anchorVenueKey?: string,
 ): Set<string> {
   const symbol = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol.toUpperCase();
-  const keys = new Set(hardMarkets.flatMap(({ key }) => directUsdVenueKeys(key, symbol, stablecoinId, anchorVenueKey) ?? []));
+  const keys = new Set(primaryMarkets.flatMap(({ key }) => directUsdVenueKeys(key, symbol, stablecoinId, anchorVenueKey) ?? []));
   const visited = new Set<string>();
   const queue = [stablecoinId];
   while (queue.length > 0) {
@@ -146,6 +146,10 @@ export function directUsdVenueKeys(
   stablecoinId?: string,
   usdcAnchorVenueKey?: string,
 ): string[] | undefined {
+  if (source === "chainlink-market" && stablecoinId) {
+    const feed = CHAINLINK_MARKET_FEED_BY_ID.get(stablecoinId);
+    return feed ? [chainlinkMarketUpstreamKey(feed)] : undefined;
+  }
   const normalizedSymbol = symbol?.trim().toUpperCase();
   if (!normalizedSymbol) return;
   const venue = GLOBAL_CEX_VENUES.find((key) => key === source);
@@ -153,11 +157,8 @@ export function directUsdVenueKeys(
     if (!stablecoinId || WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol.toUpperCase() !== normalizedSymbol) return;
     const market = GLOBAL_CEX_MARKETS[venue].find((row) => row.stablecoinId === stablecoinId);
     if (!market) return;
-    if (market.quoteAsset === "USDC" || venue === "bitvavo") {
-      return [`venue:${venue}`, resolveCurveAnchorVenueKey(usdcAnchorVenueKey)];
-    }
-    // Without a run receipt, reserve every possible conversion venue for overlap checks.
-    return [...new Set([venue, ...GLOBAL_CEX_USDT_ANCHOR_ORDER[venue]])].map((key) => `venue:${key}`);
+    // The published run receipt identifies the actual conversion anchor.
+    return [`venue:${venue}`];
   }
   if (
     source === "binance" &&

@@ -6,13 +6,13 @@ import {
   CHAINLINK_MARKET_FRESH_MAX_AGE_SEC,
   CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC,
   CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC,
+  chainlinkMarketUpstreamKey,
   type ChainlinkMarketFeedConfig,
 } from "@shared/lib/chainlink-market-feeds";
 import { mapWithConcurrency } from "@shared/lib/concurrency";
 import { throwIfAborted } from "./abort";
 import type { ChainRpcConfig } from "./chain-registry";
 import { parseChainlinkLatestRoundData } from "./chainlink-round-data";
-import { CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY } from "./dex-liquidity-price-lineage";
 import { decodeAbiWordAt, decodeUint256Word } from "./evm-abi-codec";
 import { fetchEvmMulticall3Aggregate3AtBlock, MULTICALL3_ADDRESS, type EvmMulticall3Call } from "./evm-rpc";
 import { DECIMALS_SELECTOR, LATEST_ROUND_DATA_SELECTOR } from "./evm-selectors";
@@ -31,7 +31,8 @@ function sequencerReady(data: string | undefined, blockTimestamp: number): boole
   if (!data || !ROUND_DATA.test(data)) return false;
   // An uptime answer of zero means up. Price-answer validation does not apply here.
   const startedAt = Number(decodeAbiWordAt(data, 2));
-  return parseChainlinkLatestRoundData(data).answer === 0n && startedAt > 0 &&
+  const { roundId, answer } = parseChainlinkLatestRoundData(data);
+  return roundId > 0n && answer === 0n && startedAt > 0 && startedAt <= blockTimestamp &&
     blockTimestamp - startedAt > CHAINLINK_L2_SEQUENCER_GRACE_PERIOD_SEC;
 }
 
@@ -48,15 +49,13 @@ function decodeQuote(
   const { invalidReason, answer, roundId, updatedAt } = parseChainlinkLatestRoundData(data);
   if (invalidReason || roundId === 0n) return invalidReason ?? "zero-round-id";
   const ageSec = Math.max(readNowSec, blockTimestamp) - updatedAt;
-  if (ageSec < -CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC) return "future-round";
+  if (updatedAt > blockTimestamp || updatedAt > readNowSec + CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC) return "future-round";
   // A missed short heartbeat can invalidate a round inside the primary voting window.
   if (ageSec > feed.heartbeatSec + CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC) return "stale";
   const price = Number(answer) / 10 ** decimals;
   if (!Number.isFinite(price) || price <= 0) return "invalid-price";
   const mode = ageSec <= CHAINLINK_MARKET_FRESH_MAX_AGE_SEC ? "fresh" : "quiet";
-  const upstreamKey = feed.chainId === "polygon" && feed.stablecoinId === "usdc-circle"
-    ? CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY
-    : `oracle:chainlink:${feed.chainId}:${feed.proxyAddress.toLowerCase()}`;
+  const upstreamKey = chainlinkMarketUpstreamKey({ ...feed, decimals });
   return { ...feed, price, updatedAt, blockTimestamp, mode, upstreamKey };
 }
 

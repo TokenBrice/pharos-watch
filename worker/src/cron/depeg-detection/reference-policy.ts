@@ -8,7 +8,7 @@ import { admittedDeviationBps, evaluateReferenceAdmission, getClosureBenchmarkBa
 import { HOUR_SECONDS } from "@shared/lib/time-constants";
 import { classifyDirectionalSignal, deriveDepegSignal, signalCrossesThreshold, type DepegSignal } from "@shared/lib/depeg-signals";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { REVIEWED_COINGECKO_KRAKEN_MIRRORS } from "@shared/lib/pricing-provider-config";
+import { getReviewedCoingeckoMirrorVenues } from "@shared/lib/pricing-provider-config";
 import { getPrimaryTrustSources } from "@shared/lib/depeg-primary-trust";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
@@ -108,9 +108,10 @@ export function observationPegMeta(asset: DepegPricingAsset, meta: WorkerStablec
 }
 
 export function independentPrimaryTrustInput(asset: PegAssetBase): PegAssetBase {
-  if (!REVIEWED_COINGECKO_KRAKEN_MIRRORS.has(asset.id)) return asset;
+  const mirrors = getReviewedCoingeckoMirrorVenues(asset.id);
+  if (!mirrors.length) return asset;
   const sources = getPrimaryTrustSources(asset);
-  if (!sources.includes("kraken") || !sources.includes("coingecko")) return asset;
+  if (!mirrors.some(venue => sources.includes(venue)) || !sources.includes("coingecko")) return asset;
   const agreeSources = sources.filter((source) => source !== "coingecko");
   return { ...asset, agreeSources, priceConfidence: asset.priceConfidence === "high" && agreeSources.length === 1
     ? "single-source" : asset.priceConfidence };
@@ -119,6 +120,7 @@ export function independentPrimaryTrustInput(asset: PegAssetBase): PegAssetBase 
 export function primaryVenueKeys(asset: PegAssetBase): Set<string> | null {
   const sources = [...getPrimaryTrustSources(asset), ...(asset.priceSource?.split("+") ?? [])];
   const keys = new Set(sources.map((source) => independenceKey(source, asset.id)));
+  if (sources.includes("coingecko")) for (const venue of getReviewedCoingeckoMirrorVenues(asset.id)) keys.add(venue);
   if (keys.has("") || !keys.size) return null;
   const upstream = readDexPriceLineage(asset).upstreamKeys;
   if (upstream) for (const key of upstream) if (key.startsWith("venue:")) keys.add(independenceKey(key.slice(6), asset.id));
@@ -164,7 +166,7 @@ export function isIndependentDexObservation(asset: PegAssetBase | undefined, sam
 export function independenceKey(source: string | undefined, assetId?: string): string {
   const family = resolveDepegSourceFamily(source) ?? "";
   const name = family.slice(family.lastIndexOf(":") + 1).replace(/[-_ ](?:exchange|spot|pro)$/, "");
-  if (name === "coingecko" && assetId && REVIEWED_COINGECKO_KRAKEN_MIRRORS.has(assetId)) return "kraken";
+  if (name === "coingecko" && assetId) return getReviewedCoingeckoMirrorVenues(assetId)[0] ?? name;
   if (name === "cg_onchain" || name === "gecko_terminal" || name === "geckoterminal") return "coingecko";
   if (name === "dl") return "defillama";
   if (name === "unknown" || name === "legacy-challenger-pools") return "";

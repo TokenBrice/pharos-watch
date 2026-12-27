@@ -463,9 +463,27 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     ? { ...suppliedAsset, price: null, priceObservedAt: null } : suppliedAsset;
   const pegType = registryPeg;
   const market = getReferenceMarket(registryMeta?.flags.pegCurrency);
-  const native = isNativeQuoteForPending(row, suppliedNativePegQuote) ? getTradedNativeEvidence(suppliedNativePegQuote, now) : null;
-  const nativePegQuote = isNativeQuoteForPending(row, suppliedNativePegQuote)
-    ? getClockedTradedNativeQuote(suppliedNativePegQuote, now) : undefined;
+  const onsetSourceMatch = onset != null && (onset.seenAt ?? onset.observedAt) === seenState.firstSeenAt &&
+    onset.price === seenState.firstPrice && onset.bps === seenState.firstSeenBps;
+  const latestSourceMatch = latestMatches && latest.bps === seenState.lastSeenBps;
+  // Older receipts had a single union. It identifies the onset by itself only
+  // when the two receipt observations are the same.
+  const legacyOnsetKeys = onsetSourceMatch && latest != null && latest.seenAt === onset.seenAt &&
+    latest.observedAt === onset.observedAt && latest.price === onset.price && latest.bps === onset.bps
+    ? pendingReceipt?.sourceFamilies : undefined;
+  const onsetSourceKeys = onsetSourceMatch ? onset.sourceKeys ?? legacyOnsetKeys ?? [] : [];
+  const pendingSourceKeys = new Set([
+    ...onsetSourceKeys,
+    ...(latestSourceMatch ? latest.sourceKeys ?? [] : []),
+    ...(latestSourceMatch && (onset == null || onsetSourceMatch)
+      ? pendingReceipt?.sourceKeys ?? pendingReceipt?.sourceFamilies ?? [] : []),
+  ]);
+
+  // A primary switch cannot turn the onset venue into an independent native witness.
+  const nativeEligible = isNativeQuoteForPending(row, suppliedNativePegQuote) &&
+    (isNativeOrigin || !pendingSourceKeys.has(independenceKey(suppliedNativePegQuote?.derivation?.lineage.venue, row.stablecoin_id)));
+  const native = nativeEligible ? getTradedNativeEvidence(suppliedNativePegQuote, now) : null;
+  const nativePegQuote = nativeEligible ? getClockedTradedNativeQuote(suppliedNativePegQuote, now) : undefined;
   const refreshedPegReferenceIsAuthoritative =
     meta && (asset || (market && !silverEntitlementRequired))
       ? isAuthoritativeDepegPegReference({
@@ -832,22 +850,6 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
       ),
     };
   }
-
-  const onsetSourceMatch = onset != null && (onset.seenAt ?? onset.observedAt) === seenState.firstSeenAt &&
-    onset.price === seenState.firstPrice && onset.bps === seenState.firstSeenBps;
-  const latestSourceMatch = latestMatches && latest.bps === seenState.lastSeenBps;
-  // Older receipts had a single union. It identifies the onset by itself only
-  // when the two receipt observations are the same.
-  const legacyOnsetKeys = onsetSourceMatch && latest != null && latest.seenAt === onset.seenAt &&
-    latest.observedAt === onset.observedAt && latest.price === onset.price && latest.bps === onset.bps
-    ? pendingReceipt?.sourceFamilies : undefined;
-  const onsetSourceKeys = onsetSourceMatch ? onset.sourceKeys ?? legacyOnsetKeys ?? [] : [];
-  const pendingSourceKeys = new Set([
-    ...onsetSourceKeys,
-    ...(latestSourceMatch ? latest.sourceKeys ?? [] : []),
-    ...(latestSourceMatch && (onset == null || onsetSourceMatch)
-      ? pendingReceipt?.sourceKeys ?? pendingReceipt?.sourceFamilies ?? [] : []),
-  ]);
 
   return {
     kind: "ready",

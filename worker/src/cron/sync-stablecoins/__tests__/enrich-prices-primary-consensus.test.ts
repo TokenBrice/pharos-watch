@@ -77,6 +77,13 @@ const usgObservation: DexPriceObs = {
 const expectFresh = (result: PrimaryPriceResult, nowSec: number) => expect(validateCompositePricingSourceFreshness({ source: result.source, observedAt: result.observedAt, observedAtMode: result.observedAtMode, nowSec, requireObservedAt: true }).accepted).toBe(true);
 
 describe("buildPrimaryConsensusResults", () => {
+  it("publishes the actual snapshot anchor", () => {
+    const id = "fdusd-first-digital", maps = emptyQuotes(), upstreamKeys = ["venue:coinbase", "venue:gate"];
+    maps.additionalCexQuotesByCoinId = new Map([[id, [{ source: "gate", price: 1, observedAt: usgNow,
+      observedAtMode: "local_fetch", upstreamKeys }]]]);
+    expect(consensusFor({ ...usg, id, symbol: "FDUSD" }, maps)?.upstreamKeys).toEqual(upstreamKeys);
+  });
+
   it.each(["independent", "shared pool", "shared conversion", "shared conversion pool"] as const)(
     "requires disjoint dated DEX evidence for a BRZ premium (%s)", async (mode) => {
       const nowSec = Math.floor(Date.now() / 1000);
@@ -123,13 +130,19 @@ describe("buildPrimaryConsensusResults", () => {
           expect(result).toBeUndefined();
           return;
         }
-        expect(result!.fiatPremiumEvidence).toEqual({
+        expect(result!.fiatPremiumEvidence).toEqual({});
+        const dated = Object.fromEntries(Object.entries(result!.upstreamKeysBySource!).map(([key, upstreamKeys]) =>
+          [key, { upstreamKeys: upstreamKeys!, priceUsd: result!.allPrices![key], observedAtSec: result!.observedAtBySource![key]! }]));
+        expect(dated).toEqual({
           "fluid-dex": { priceUsd: price, observedAtSec: at, upstreamKeys: [`ethereum:${address(4)}`, "venue:bitstamp"] },
           "balancer-dex": { priceUsd: price, observedAtSec: at + 10, upstreamKeys: [`ethereum:${address(5)}`, "venue:coinbase"] },
         });
-        expect(validatePrimaryPriceCandidate({ ...result!, candidatePrices: result!.allPrices, validationReferences: refs,
+        const candidate = { ...result!, candidatePrices: result!.allPrices, validationReferences: refs,
           validationContext: buildPriceValidationContext({ stablecoinId: id, pegType: "peggedREAL" }),
-        })).toMatchObject({ accepted: true, reason: "corroborated_fiat_premium" });
+        };
+        expect(validatePrimaryPriceCandidate(candidate).accepted).toBe(false);
+        expect(validatePrimaryPriceCandidate({ ...candidate, fiatPremiumEvidence: dated }))
+          .toMatchObject({ accepted: true, reason: "corroborated_fiat_premium" });
       } finally {
         sqlite.close();
       }
@@ -369,7 +382,8 @@ describe("buildPrimaryConsensusResults", () => {
             agreeSources: primary.agreeSources } }).observation,
       };
     };
-    expect(detectorVerdict(1795135120, baselinePrice).observation).toEqual({ kind: "unavailable", reason: "invalid-reference" });
+    expect(detectorVerdict(1795135120, baselinePrice).observation).toEqual(coLegs === "cg+cb"
+      ? { kind: "observed" } : { kind: "unavailable", reason: "invalid-reference" });
     quotes.krakenPrices.set(symbol, price);
     quotes.krakenObservedAtBySymbol.set(symbol, observedAt);
     const clocked = detectorVerdict(bookCaptureAt, price);
@@ -556,24 +570,19 @@ describe("buildPrimaryConsensusResults", () => {
       expect(trustOf(build(90, 0.545, null, "uniswap-v3")!)).toBe("authoritative");
     });
 
-    it("keeps a lane past the strictest co-leg window from ageing fresh hard agreement past the depeg budget", () => {
-      const result = build(2_071)!;
+    it.each([1500, 2071])("holds a %ss lane outside the co-leg budget during hard agreement", age => {
+      const result = build(age)!;
       expect(result).toMatchObject({ source: "coingecko+curve-onchain", confidence: "high", observedAt: nowSec - 30, candidateSources: ["coingecko", "curve-onchain", "curve-dex"] });
       expect(trustOf(result)).toBe("authoritative");
       expectFresh(result, nowSec);
       expect(result.agreeSources).not.toContain("curve-dex");
     });
 
-    it("drops a lane inside the primary budget too while the fresh legs agree", () => {
-      const result = build(1_500)!;
-      expect(result).toMatchObject({ source: "coingecko+curve-onchain", observedAt: nowSec - 30 });
-      expect(result.candidateSources).toContain("curve-dex");
-    });
-
     it("admits a lane inside the strictest co-leg window as an agreeing leg", () => {
       const result = build(100);
       expect(result?.agreeSources).toContain("curve-dex");
-      expect(result?.observedAt).toBe(nowSec - 100);
+      expect(result?.observedAtBySource?.["curve-dex"]).toBe(nowSec - 100);
+      expect(result?.observedAt).toBe(nowSec - 30);
     });
 
     it.each([[null, false], [0.545, true]] as const)("keeps Curve agreement through missing/divergent CG (%s), dated by the older lane", (cgPrice, hasDisagree) => {

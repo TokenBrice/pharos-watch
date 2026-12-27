@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CanonicalTextSchema, UnixSecondsSchema } from "./safety-schema-primitives";
 
 export const PRICE_PROBE_MAX_AGE_SEC = 5 * 60;
+export const CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC = 30;
 const checkClock = UnixSecondsSchema.positive();
 const checkFields = {
   priceUsd: z.number().finite().positive(),
@@ -45,7 +46,8 @@ export const PriceCheckSchema = z.discriminatedUnion("kind", [
     ...checkFields,
   }),
 ]).refine((check) =>
-  check.observedAt <= check.checkedAt && check.checkedAt - check.observedAt <= check.freshnessBudgetSec &&
+  check.observedAt <= check.checkedAt + (check.kind === "chainlink-heartbeat" ? CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC : 0) &&
+  check.checkedAt - check.observedAt <= check.freshnessBudgetSec &&
   (check.kind !== "dex-execution" || (
     check.observedAt === Math.min(check.blockTimestamp, check.quoteObservedAt) &&
     Math.max(check.blockTimestamp, check.quoteObservedAt) <= check.checkedAt
