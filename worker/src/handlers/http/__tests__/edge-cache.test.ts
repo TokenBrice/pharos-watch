@@ -51,7 +51,7 @@ describe("createEdgeCacheContext", () => {
     ["/api/events?coin=a&type=x&coin=b&q=1&q=2&utm=z", "/api/events?coin=a&coin=b&q=1&type=x"],
     ["/api/events?coin=b&coin=a", "/api/events?coin=b&coin=a"],
     // Rejecting singletons keep the duplicate, so a 400 request never shares the valid key.
-    ["/api/yield-rankings?projection=summary&projection=summary", `${EDGE_CACHE_NAMESPACE}/${YIELD_METHODOLOGY_VERSION_LABEL}/api/yield-rankings?projection=summary&projection=summary`],
+    ["/api/yield-rankings?projection=summary&projection=summary", `${EDGE_CACHE_NAMESPACE}/${YIELD_METHODOLOGY_VERSION_LABEL}/legacy/api/yield-rankings?projection=summary&projection=summary`],
     ["/api/dex-liquidity-coin?stablecoin=usdt-tether&stablecoin=usdt-tether", "/api/dex-liquidity-coin?stablecoin=usdt-tether&stablecoin=usdt-tether"],
     ["/api/redemption-backstop-coin?cb=1&stablecoin=usdt-tether", "/api/redemption-backstop-coin?stablecoin=usdt-tether"],
   ])("normalizes the cache-key query of %s", (path, expected) => {
@@ -98,7 +98,7 @@ describe("writeEdgeCache", () => {
   });
 
   it.each([
-    "/api/yield-rankings", "/api/yield-rankings?projection=summary",
+    "/api/yield-rankings", "/api/yield-rankings?projection=summary", "/api/yield-rankings?projection=summary&sourceClock=1",
     "/api/yield-rankings-coin?stablecoin=bold-liquity", "/api/yield-history?days=30&stablecoin=sbold-k3-capital",
   ])("misses a fresh pre-hold edge response for %s", async (path) => {
     const url = new URL(path, "https://site-api.pharos.watch");

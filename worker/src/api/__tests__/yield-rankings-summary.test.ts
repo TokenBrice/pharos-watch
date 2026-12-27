@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { YieldRankingsSummaryResponseSchema } from "@shared/types/yield-summary";
@@ -7,6 +10,37 @@ import { mockD1 } from "@shared/test-utils/mock-d1";
 import { buildSelectorRows } from "@shared/lib/selector/data-adapter";
 
 import { handleYieldRankings } from "../cache-handlers";
+
+// Pages ac0fb10558. Pin every strict key set independently of the evolving summary schemas.
+function strict(schema: z.ZodObject, keys: string) {
+  return schema.pick(Object.fromEntries(keys.split(" ").map(key => [key, true])) as Record<string, never>).strict();
+}
+const row = YieldRankingsResponseSchema.shape.rankings.element;
+const detail = row.shape;
+const rank = detail.rankChangeAttribution.unwrap().unwrap().shape;
+const legacy = strict(YieldRankingsResponseSchema,
+  "riskFreeRate benchmarks scalingFactor medianApy updatedAt _meta provenance warnings publication methodology",
+).extend({
+  projection: z.literal("summary"),
+  rankings: strict(row,
+    "id symbol name listingClass currentApy apy30d yieldSource yieldSourceUrl yieldType dataSource sourceTvlUsd pharosYieldScore pysNullReason safetyScore safetyGrade benchmarkKey benchmarkLabel benchmarkRate benchmarkIsFallback benchmarkSelectionMode yieldStability apyMin30d apyMax30d warningSignals sourceRole",
+  ).partial({ dataSource: true }).extend({
+    alternateSourceCount: z.number().int().nonnegative(),
+    altSources: strict(detail.altSources.unwrap().unwrap().element,
+      "sourceKey dataSource confidenceTier currentApy sourceTvlUsd yieldType yieldSource apy30d",
+    ).partial({ yieldType: true, yieldSource: true, apy30d: true }).array().max(8).optional(),
+    decisionReasonCode: detail.decisionLedger.unwrap().unwrap().shape.selectedReasonCode.optional(),
+    rankDelta: rank.rankDelta.optional(),
+    rankChangeDriver: rank.primaryDriver.optional(),
+    rankPysDelta: rank.pysDelta.optional(),
+    provenance: strict(detail.provenance.unwrap().unwrap(),
+      "sourceKey confidenceTier calculationMode evidenceClass evidenceCompleteness scoreQualification sourceFreshness sourceMaxAgeSeconds sourceSwitch usedDefaultSafety safetyProvenance safetyReason anomalies",
+    ).partial({ anomalies: true }).nullish(),
+    sourceRisk: strict(detail.sourceRisk.unwrap().unwrap(),
+      "sourceRiskScore sourceRiskPenalty sourceDepthRatio rewardShare sourceAgeSeconds observationCount30d sourceSwitchCount30d venueRiskTier venueRiskWeighted venueRiskConfidence dependencyConcentration",
+    ).nullish(),
+  }).array(),
+});
 
 const UPDATED_AT = 1_783_632_600;
 
@@ -90,15 +124,13 @@ function makePayload(): YieldRankingsResponse {
 }
 
 function makeCacheDb(payload: YieldRankingsResponse): D1Database {
-  const value = JSON.stringify(payload);
-  return mockD1([
-    {
-      match: "cache",
-      rows: [{ key: "yield-rankings", value, updated_at: UPDATED_AT }],
-      first: { key: "yield-rankings", value, updated_at: UPDATED_AT },
-    },
-  ]);
+  const cached = { key: "yield-rankings", value: JSON.stringify(payload), updated_at: UPDATED_AT };
+  return mockD1([{ match: "cache", rows: [cached], first: cached }]);
 }
+
+const legacyUrl = new URL("https://x/api/yield-rankings?projection=summary");
+const readSummary = async (db: D1Database) =>
+  YieldRankingsSummaryResponseSchema.parse(await (await handleYieldRankings(db, legacyUrl)).json());
 
 describe("handleYieldRankings summary projection", () => {
   beforeEach(() => {
@@ -110,13 +142,17 @@ describe("handleYieldRankings summary projection", () => {
     vi.useRealTimers();
   });
 
-  it("returns the compact contract only for projection=summary", async () => {
-    const response = await handleYieldRankings(
-      makeCacheDb(makePayload()),
-      new URL("https://api.pharos.watch/api/yield-rankings?projection=summary"),
-    );
+  it.each([UPDATED_AT, null, undefined])("negotiates sourceFetchedAt=%s", async sourceFetchedAt => {
+    const payload = makePayload();
+    payload.rankings[0].provenance!.sourceFetchedAt = sourceFetchedAt;
+    legacy.parse(projectYieldRankingsSummary(payload, false)); // Include keys JSON drops.
+    const db = makeCacheDb(payload);
+    legacy.parse(await readJsonResponse(await handleYieldRankings(db, legacyUrl), 200));
+    const response = await handleYieldRankings(db, new URL(API_PATHS.yieldRankingsSummary(), "https://x"));
     const body = YieldRankingsSummaryResponseSchema.parse(await readJsonResponse(response, 200));
 
+    expect(legacy.safeParse(body).success).toBe(sourceFetchedAt === undefined);
+    expect(body.rankings[0].provenance?.sourceFetchedAt).toBe(sourceFetchedAt);
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=300");
     expect(body).toMatchObject({
       projection: "summary",
@@ -139,8 +175,6 @@ describe("handleYieldRankings summary projection", () => {
         assessedAt: UPDATED_AT + 60, freshBudgetSec: 21600, degradedBudgetSec: 43200,
       },
     });
-    // B36: the lane, the role, the bounded alternate list and the dependency
-    // evidence ship with the compact row instead of being re-derived client-side.
     expect(body.rankings[0]).toMatchObject({
       dataSource: "protocol-api",
       sourceRole: "external-opportunity",
@@ -174,9 +208,7 @@ describe("handleYieldRankings summary projection", () => {
     });
     const db = makeCacheDb(payload);
     const full = YieldRankingsResponseSchema.parse(await (await handleYieldRankings(db)).json());
-    const summary = YieldRankingsSummaryResponseSchema.parse(await (await handleYieldRankings(
-      db, new URL("https://x/api/yield-rankings?projection=summary"),
-    )).json());
+    const summary = await readSummary(db);
 
     for (const body of [full, summary]) {
       expect(body.medianApy).toBeNull();
@@ -203,9 +235,7 @@ describe("handleYieldRankings summary projection", () => {
     const db = makeCacheDb(payload);
     vi.setSystemTime((UPDATED_AT + 14401) * 1000);
     const full = await (await handleYieldRankings(db)).json() as YieldRankingsResponse;
-    const summary = YieldRankingsSummaryResponseSchema.parse(await (await handleYieldRankings(
-      db, new URL("https://x/api/yield-rankings?projection=summary"),
-    )).json());
+    const summary = await readSummary(db);
     expect(full.rankings[0].provenance?.sourceAgeSeconds).toBe(15301);
     for (const row of [full.rankings[0], summary.rankings[0]]) {
       expect(row.sourceRisk?.sourceAgeSeconds).toBe(15301);
@@ -224,10 +254,7 @@ describe("handleYieldRankings summary projection", () => {
   });
 
   it("preserves the detailed default response", async () => {
-    const response = await handleYieldRankings(
-      makeCacheDb(makePayload()),
-      new URL("https://api.pharos.watch/api/yield-rankings"),
-    );
+    const response = await handleYieldRankings(makeCacheDb(makePayload()));
     const body = (await readJsonResponse(response, 200)) as YieldRankingsResponse;
 
     expect(body).not.toHaveProperty("projection");
@@ -235,22 +262,17 @@ describe("handleYieldRankings summary projection", () => {
     expect(body.rankings[0].decisionLedger?.alternatives).toHaveLength(1);
     expect(body.rankings[0].sourceRisk?.venueProtocol).toBe("Detail-only protocol");
     const db = makeCacheDb({ ...makePayload(), rankings: [...makePayload().rankings, makeYieldRanking({ id: "buidl-blackrock" })] });
-    for (const [s, u] of [[YieldRankingsResponseSchema], [YieldRankingsSummaryResponseSchema, new URL("https://x/y?projection=summary")]] as const) {
+    for (const [s, u] of [[YieldRankingsResponseSchema], [YieldRankingsSummaryResponseSchema, legacyUrl]] as const) {
       expect(s.parse(await (await handleYieldRankings(db, u)).json()).rankings.map((r) => r.listingClass)).toEqual(["core-stablecoin", "tokenized-fund"]);
     }
   });
 
-  it("rejects unknown, blank, and repeated projection values without reading cache", async () => {
-    for (const search of ["?projection=full", "?projection=", "?projection=summary&projection=summary"]) {
-      const response = await handleYieldRankings(
-        mockD1(),
-        new URL(`https://api.pharos.watch/api/yield-rankings${search}`),
-      );
+  it("rejects unknown, blank, and repeated query values without reading cache", async () => {
+    for (const search of ["?projection=full", "?projection=", "?projection=summary&projection=summary", "?sourceClock=0", "?sourceClock=1&sourceClock=1"]) {
+      const response = await handleYieldRankings(mockD1(), new URL(search, "https://x"));
       expect(response.status).toBe(400);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
-      await expect(response.json()).resolves.toEqual({
-        error: 'Invalid projection parameter: expected "summary"',
-      });
+      await expect(response.text()).resolves.toContain(`Invalid ${/\w+/.exec(search)![0]} parameter: expected`);
     }
   });
 });

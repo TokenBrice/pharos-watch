@@ -335,7 +335,7 @@ describe("frontend API query descriptors", () => {
     });
     expect(FRONTEND_API_QUERY_DESCRIPTORS.yieldRankingsSummary).toMatchObject({
       queryKey: ["yield-rankings", "summary"],
-      path: "/api/yield-rankings?projection=summary",
+      path: "/api/yield-rankings?projection=summary&sourceClock=1",
     });
     expect(FRONTEND_API_QUERY_DESCRIPTORS.yieldRankingsSummary.queryKey).not.toEqual(
       FRONTEND_API_QUERY_DESCRIPTORS.yieldRankings.queryKey,

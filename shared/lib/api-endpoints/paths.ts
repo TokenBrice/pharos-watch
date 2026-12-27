@@ -1,4 +1,5 @@
 import { STABLECOIN_HISTORY_QUERY_CONTRACTS, type SupplyHistoryWindow } from "../api-query-history";
+import { YIELD_SUMMARY_QUERY } from "./queries";
 
 const DEX_HISTORY_DEFAULT_DAYS = STABLECOIN_HISTORY_QUERY_CONTRACTS.dexLiquidity.defaultDays;
 const YIELD_HISTORY_DEFAULT_DAYS = STABLECOIN_HISTORY_QUERY_CONTRACTS.yield.defaultDays;
@@ -122,7 +123,7 @@ export const API_PATHS = {
   snapshotCoin: (date: string, stablecoinId: string) =>
     DYNAMIC_API_PATHS.snapshotCoin.build({ date, id: stablecoinId }),
   yieldRankings: () => "/api/yield-rankings",
-  yieldRankingsSummary: () => buildQueryPath("/api/yield-rankings", { projection: "summary" }),
+  yieldRankingsSummary: () => buildQueryPath("/api/yield-rankings", YIELD_SUMMARY_QUERY),
   yieldRankingsCoin: (stablecoinId?: string) => buildQueryPath("/api/yield-rankings-coin", { stablecoin: stablecoinId }),
   yieldAdapterManifest: () => "/api/yield-adapter-manifest",
   yieldHistoryBase: () => "/api/yield-history",

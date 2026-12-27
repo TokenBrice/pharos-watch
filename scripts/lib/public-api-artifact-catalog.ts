@@ -1,7 +1,7 @@
 import { type PublicApiEndpointKey } from "@shared/lib/api-endpoints/definitions";
 import { DYNAMIC_API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { STABLECOIN_HISTORY_QUERY_CONTRACTS } from "@shared/lib/api-query-history";
-import { MINT_BURN_FLOWS_HOURS_QUERY, NON_USD_SHARE_MIN_DAYS, NON_USD_SHARE_MAX_DAYS, RESOLVE_MAX_CONTRACTS, RISK_CHECK_MAX_ASSETS, SNAPSHOT_INDEX_LIMIT_QUERY } from "@shared/lib/api-endpoints/queries";
+import { MINT_BURN_FLOWS_HOURS_QUERY, NON_USD_SHARE_MIN_DAYS, NON_USD_SHARE_MAX_DAYS, RESOLVE_MAX_CONTRACTS, RISK_CHECK_MAX_ASSETS, SNAPSHOT_INDEX_LIMIT_QUERY, YIELD_SUMMARY_QUERY } from "@shared/lib/api-endpoints/queries";
 import { GENIUS_AUTHORIZATION_STATUS_VALUES, MICA_STATUS_VALUES, MICA_TOKEN_TYPE_VALUES } from "@shared/types/compliance-vocabulary";
 import { BLACKLIST_STABLECOINS } from "@shared/types/blacklist";
 import { PEG_COVERAGE_COMPOSITE_MIN } from "@shared/lib/chains/health";
@@ -788,12 +788,18 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
       {
         name: "projection",
         in: "query",
-        schema: { type: "string", enum: ["summary"] },
+        schema: { type: "string", enum: [YIELD_SUMMARY_QUERY.projection] },
         description: "Returns the compact Yield workbench contract while preserving the detailed response as the default.",
+      },
+      {
+        name: "sourceClock",
+        in: "query",
+        schema: { type: "string", enum: [YIELD_SUMMARY_QUERY.sourceClock] },
+        description: "With `projection=summary`, includes the selected source fetch clock (`provenance.sourceFetchedAt`) when published. Detailed rows always include it.",
       },
     ],
     postman: {
-      query: { projection: "" },
+      query: { projection: "", sourceClock: "" },
     },
   },
   "yield-adapter-manifest": {

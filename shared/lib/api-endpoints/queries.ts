@@ -12,5 +12,9 @@ export const DEPEG_EVENTS_SITE_API_MAX_LIMIT = 5000;
 // Parameterless reads return the full index until it outgrows the page bound.
 export const SNAPSHOT_INDEX_LIMIT_QUERY = { min: 1, max: 500, default: 500 } as const;
 
+// `sourceClock` opts in to `provenance.sourceFetchedAt`, which older strict Pages clients reject.
+// It is additive so Workers that predate it ignore it instead of rejecting the request.
+export const YIELD_SUMMARY_QUERY = { projection: "summary", sourceClock: "1" } as const;
+
 export const RESOLVE_MAX_CONTRACTS = 50;
 export const RISK_CHECK_MAX_ASSETS = 25;

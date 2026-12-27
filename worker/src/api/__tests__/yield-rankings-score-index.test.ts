@@ -132,7 +132,7 @@ const parseCoin = async (response: Response) => YieldRankingsCoinResponseSchema.
 const readCoin = async (db: D1Database, url: URL) => parseCoin(await requestCoin(db, url));
 const readFull = async (db: D1Database) => YieldRankingsResponseSchema.parse(await (await requestRankings(db)).json());
 const summaryResponse = (db: D1Database) =>
-  requestRankings(db, new URL("https://api.pharos.watch/api/yield-rankings?projection=summary"));
+  requestRankings(db, new URL("https://api.pharos.watch/api/yield-rankings?projection=summary&sourceClock=1"));
 const projections = async (db: D1Database, url: URL) =>
   [await requestRankings(db), await summaryResponse(db), await requestCoin(db, url)];
 const projectionUrl = (mode: string) => new URL(`https://x/api/yield-rankings${mode === "summary" ? "?projection=summary" : ""}`);
