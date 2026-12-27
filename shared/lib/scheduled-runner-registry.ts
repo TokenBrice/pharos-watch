@@ -1,6 +1,5 @@
 import {
   CRON_CONNECTION_BUDGET_ENTRIES,
-  CRON_JOB_DEFINITIONS,
   CRON_SCHEDULE_DEFINITIONS,
   CRON_SCHEDULES,
   CRON_TRIGGER_SCHEDULES,
@@ -29,8 +28,8 @@ interface ScheduledTaskPolicy {
 
 // Tighter renewal detects lease loss within long-running jobs' own timeout.
 // Unspecified options retain runCronWithLease's TTL-derived defaults.
-const LONG_RUNNING_LEASE_OPTIONS = { heartbeatSec: 30, maxRenewFailures: 3 } as const;
-const SENTINEL_TASK_POLICY = { timeoutMs: 13 * 60_000 } as const;
+export const LONG_RUNNING_LEASE_OPTIONS = { heartbeatSec: 30, maxRenewFailures: 3 } as const;
+const SENTINEL_TASK_POLICY = { timeoutMs: 13 * 60_000, leaseOptions: LONG_RUNNING_LEASE_OPTIONS } as const;
 // Eight minutes of RPC work leaves one minute to publish a complete generation.
 const MEASURED_EXECUTION_TASK_POLICY = {
   timeoutMs: 9 * 60_000, leaseOptions: LONG_RUNNING_LEASE_OPTIONS,
@@ -466,69 +465,31 @@ function buildScheduledTaskDescriptors(): ScheduledTaskDescriptor[] {
     for (const job of Object.keys(policies)) {
       if (!plannedJobs.has(job)) throw new Error(`Scheduled task policy references unplanned job ${plan.scheduleKey}/${job}`);
     }
-    for (let chainIndex = 0; chainIndex < plan.jobChains.length; chainIndex += 1) {
-      const chain = plan.jobChains[chainIndex] ?? [];
-      for (let taskIndex = 0; taskIndex < chain.length; taskIndex += 1) {
-        const job = chain[taskIndex]!;
-        const exactDefinition = CRON_JOB_DEFINITIONS.find((candidate) => (
-          candidate.scheduleKey === plan.scheduleKey && candidate.job === job
-        ));
-        const sharedSchedules = (SHARED_SCHEDULED_JOB_IDENTITIES as Partial<
-          Record<string, readonly CronScheduleKey[]>
-        >)[job];
-        const definition = exactDefinition ?? (
-          sharedSchedules?.includes(plan.scheduleKey)
-            ? CRON_JOB_DEFINITIONS.find((candidate) => candidate.job === job)
-            : undefined
-        );
-        if (!definition) {
-          throw new Error(`Missing cron definition for ${plan.scheduleKey}/${job}`);
-        }
-        descriptors.push({
-          scheduleKey: plan.scheduleKey,
-          schedule: plan.schedule,
-          job,
-          producerPath: plan.scheduleKey,
-          producerKind: "scheduled-job",
-          statusTracked: true,
-          maxConnections: definition.maxConnections ?? 0,
-          ...(definition.connectionGroup ? { connectionGroup: definition.connectionGroup } : {}),
-          chainIndex,
-          taskIndex,
-          ...calendarIdentity,
-          timeoutMs: policies[job]?.timeoutMs ?? DEFAULT_CRON_TIMEOUT_MS,
-          leaseOptions: policies[job]?.leaseOptions ?? {},
-          due: policies[job]?.due ?? "always",
-        });
-      }
-    }
-
-    const budgetOnlyJobs = plan.budgetOnlyJobs ?? [];
-    for (let taskIndex = 0; taskIndex < budgetOnlyJobs.length; taskIndex += 1) {
-      const job = budgetOnlyJobs[taskIndex]!;
-      const definition = CRON_CONNECTION_BUDGET_ENTRIES.find((candidate) => (
-        candidate.scheduleKey === plan.scheduleKey && candidate.job === job && !candidate.statusTracked
-      ));
-      if (!definition) {
-        throw new Error(`Missing budget-only cron definition for ${plan.scheduleKey}/${job}`);
-      }
+    const append = (job: string, taskIndex: number, chainIndex: number | null) => {
+      const statusTracked = chainIndex != null;
+      const definition = CRON_CONNECTION_BUDGET_ENTRIES.find((entry) =>
+        entry.scheduleKey === plan.scheduleKey && entry.job === job && entry.statusTracked === statusTracked);
+      if (!definition) throw new Error(`Missing cron budget for ${plan.scheduleKey}/${job}`);
+      const policy = policies[job];
       descriptors.push({
         scheduleKey: plan.scheduleKey,
         schedule: plan.schedule,
         job,
         producerPath: plan.scheduleKey,
-        producerKind: "budget-only",
-        statusTracked: false,
+        producerKind: statusTracked ? "scheduled-job" : "budget-only",
+        statusTracked,
         maxConnections: definition.maxConnections,
         ...(definition.connectionGroup ? { connectionGroup: definition.connectionGroup } : {}),
-        chainIndex: null,
+        chainIndex,
         taskIndex,
         ...calendarIdentity,
-        timeoutMs: policies[job]?.timeoutMs ?? DEFAULT_CRON_TIMEOUT_MS,
-        leaseOptions: policies[job]?.leaseOptions ?? {},
-        due: policies[job]?.due ?? "always",
+        timeoutMs: policy?.timeoutMs ?? DEFAULT_CRON_TIMEOUT_MS,
+        leaseOptions: policy?.leaseOptions ?? {},
+        due: policy?.due ?? "always",
       });
-    }
+    };
+    plan.jobChains.forEach((chain, index) => chain.forEach((job, task) => append(job, task, index)));
+    plan.budgetOnlyJobs?.forEach((job, task) => append(job, task, null));
   }
   return descriptors;
 }

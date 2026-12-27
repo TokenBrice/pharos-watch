@@ -1,4 +1,5 @@
 import {
+  getSlotCatchUpCacheKey,
   resolveSlotCatchUpCandidate,
   SLOT_CATCH_UP_SCHEDULE_KEYS,
   type SlotCatchUpScheduleKey,
@@ -7,6 +8,7 @@ import {
   SLOT_CATCH_UP_MESSAGE_KIND,
   type SlotCatchUpMessage,
   type SlotCatchUpTrigger,
+  type SlotCatchUpStatus,
 } from "@shared/types/slot-catch-up";
 import type { ScheduledEnv } from "./env";
 import { runWithOverloadRetry } from "./d1-overload-retry";
@@ -15,8 +17,25 @@ import { sweepStaleScheduledSlotExecutions } from "./scheduled-slot-fence";
 import { resolveScheduledSlotPolicy } from "./scheduled-slot-policy";
 import { logWorkerEvent } from "./structured-log";
 
-function getSlotCatchUpCacheKey(scheduleKey: SlotCatchUpScheduleKey): string {
-  return `scheduled-catch-up:${scheduleKey}`;
+/** A fast consumer can record expiry before send resolves. Never regress it or a newer claim. */
+export async function recordSlotCatchUpDisposition(
+  db: D1Database, message: SlotCatchUpMessage, disposition: SlotCatchUpStatus["disposition"],
+): Promise<void> {
+  try {
+    await runWithOverloadRetry(() => db.prepare(
+      `UPDATE cache SET value = json_set(value, '$.disposition', ?), updated_at = unixepoch()
+       WHERE key = ? AND json_valid(value)
+         AND json_extract(value, '$.slotStartedAt') = ?
+         AND json_extract(value, '$.armedAt') = ?
+         AND json_extract(value, '$.armedByInvocationId') = ?
+         AND json_extract(value, '$.disposition') IS NOT 'expired'`,
+    ).bind(disposition, getSlotCatchUpCacheKey(message.scheduleKey), message.slotStartedAt,
+      message.armedAt, message.armedByInvocationId).run());
+  } catch (error) {
+    logWorkerEvent({ scope: "handler", level: "warn", event: "scheduled-slot-catch-up-record-failed",
+      message: "Could not persist catch-up disposition", error,
+      metadata: { scheduleKey: message.scheduleKey, slotStartedAt: message.slotStartedAt, disposition } });
+  }
 }
 
 interface DueSlotProbeRow {
@@ -169,6 +188,7 @@ export async function armDueSlotCatchUps(
         message: "Slot catch-up hint could not be queued", metadata: { reason: "slot-catch-up-send-failed",
           scheduleKey, slotStartedAt, trigger }, error });
     }
+    await recordSlotCatchUpDisposition(env.DB, message, disposition);
     outcomes.push({ scheduleKey, slotStartedAt, trigger, disposition });
   }
   return outcomes;

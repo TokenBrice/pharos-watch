@@ -16,3 +16,11 @@ export const SlotCatchUpMessageSchema = z.object({
   armedByInvocationId: z.string().min(1).max(256),
 }).strict();
 export type SlotCatchUpMessage = z.output<typeof SlotCatchUpMessageSchema>;
+
+/** Cache evidence is separate from the strict Queue wire message. */
+export const SlotCatchUpStatusSchema = SlotCatchUpMessageSchema.pick({
+  scheduleKey: true, slotStartedAt: true, trigger: true, armedAt: true,
+}).strip().extend({
+  disposition: z.enum(["sent", "send-failed", "expired"]),
+});
+export type SlotCatchUpStatus = z.output<typeof SlotCatchUpStatusSchema>;

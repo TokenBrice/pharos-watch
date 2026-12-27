@@ -239,23 +239,25 @@ describe("runCronWithLease", () => {
       signal.addEventListener("abort", () => { clearTimeout(t); rej(signal.reason); }, { once: true });
     });
     const failed = vi.fn((e: unknown) => e);
-    const p = runCronWithLease(makeRenewalDb([new Error("D1 renewal error")]).db, "cron-sentinel", work400s, { owner: "s1" }).catch(failed);
+    const failing = makeRenewalDb(Array.from({ length: 4 }, () => new Error("D1 renewal error")));
+    const p = runCronWithLease(failing.db, "cron-sentinel", work400s, { owner: "s1", maxRenewFailures: 5 }).catch(failed);
     await tick(294_999);
+    expect(failing.observations.renewals).toBe(4);
     expect(failed).not.toHaveBeenCalled();
     await tick(1);
     expect(await p).toBeInstanceOf(CronLeaseLostError);
     expect(vi.getTimerCount()).toBe(0);
-    const ok = runCronWithLease(makeRenewalDb([1]).db, "cron-sentinel", work400s, { owner: "s2" });
+    const ok = runCronWithLease(makeRenewalDb([1, 1, 1, 1, 1, 1]).db, "cron-sentinel", work400s, { owner: "s2" });
     await tick(400_000);
-    expect(await ok).toMatchObject({ status: "ok", result: "done", leaseRenewSuccesses: 1 });
+    expect(await ok).toMatchObject({ status: "ok", result: "done", leaseRenewSuccesses: 6 });
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it("aborts pending D1 resource-window renewal retry on settlement without post-settlement UPDATE", async () => {
     const { db, observations } = makeRenewalDb([new Error("D1_ERROR: resources consumed within a 10 second window"), 1]);
     zeroRand();
-    const p = runCronWithLease(db, "cron-sentinel", finishAfter(280_500), { owner: "s4" });
-    await tick(280_500);
+    const p = runCronWithLease(db, "cron-sentinel", finishAfter(60_500), { owner: "s4" });
+    await tick(60_500);
     expect(await p).toMatchObject({ status: "ok", result: "done" });
     await tick(20_000);
     expect([observations, vi.getTimerCount()]).toEqual([{ renewals: 1, releases: 1 }, 0]);

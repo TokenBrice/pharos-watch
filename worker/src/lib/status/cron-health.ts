@@ -15,6 +15,8 @@ import {
   SCHEDULED_SLOT_DISPATCH_OFFSET_SEC,
   SCHEDULED_SLOT_PLANS,
 } from "@shared/lib/scheduled-runner-registry";
+import { SLOT_CATCH_UP_SCHEDULE_KEYS, getSlotCatchUpCacheKey } from "@shared/lib/scheduled-slot-catch-up-policy";
+import { SlotCatchUpStatusSchema, type SlotCatchUpStatus } from "@shared/types/slot-catch-up";
 import { CronRunStatusSchema } from "@shared/types/status";
 import { getPublicProducerGraceBudget } from "@shared/lib/public-health";
 import type { CronEvent, CronInFlight, CronRunDetail, CronStaleArtifact, CronStatusDetail } from "@shared/types/status";
@@ -118,7 +120,7 @@ const CRON_HISTORY_QUERY_JOB_BATCH_SIZE = 5;
 const CRON_HISTORY_READ_CONCURRENCY = 3;
 
 const CRON_HISTORY_SELECT_COLUMNS =
-  "job, started_at, duration_ms, status, error, item_count, metadata, schedule_key, degraded_reason";
+  "job, started_at, duration_ms, status, error, item_count, metadata, schedule_key, degraded_reason, id";
 const LEGACY_UNADMITTED_RECONCILIATION_SQL_FILTER = `NOT (
   status = 'error'
   AND COALESCE((${
@@ -261,7 +263,7 @@ function buildCronHistoryQuery(jobCount: number, mode: CronHistoryQueryMode = "d
           WHERE job = ?
             AND ${LEGACY_UNADMITTED_RECONCILIATION_SQL_FILTER}
             ${CRON_HISTORY_MODE_SQL_FILTER[mode]}
-          ORDER BY started_at DESC
+          ORDER BY started_at DESC, id DESC
           LIMIT ${mode === "display" ? CRON_HISTORY_ROWS_PER_JOB : mode === "latest-required" ? 2 : 1}
        )`
   ));
@@ -270,10 +272,11 @@ function buildCronHistoryQuery(jobCount: number, mode: CronHistoryQueryMode = "d
           FROM (
             ${perJobQueries.join("\n            UNION ALL\n            ")}
           )
-          ORDER BY started_at DESC`;
+          ORDER BY started_at DESC, id DESC`;
 }
 
 interface CronHistoryRow {
+  id?: number; // Parent-slot observations have no cron_runs identity.
   job: string;
   started_at: number;
   duration_ms: number;
@@ -442,11 +445,10 @@ async function fetchCronHistoryRows(
           && isProvenSatisfiedNeutralSkipReason(parseMetadataObject(row.metadata)?.reason));
       }),
     ]);
-    const seenRuns = new Set(rows.map((row) => `${row.job}:${row.started_at}`));
+    const seenRuns = new Set(rows.map((row) => row.id));
     for (const row of [...requiredBatches.flat(), ...provenBatches.flat()]) {
-      const key = `${row.job}:${row.started_at}`;
-      if (!seenRuns.has(key)) {
-        seenRuns.add(key);
+      if (!seenRuns.has(row.id)) {
+        seenRuns.add(row.id);
         rows.push(row);
       }
     }
@@ -497,7 +499,7 @@ async function fetchCronHistoryRows(
         freshOkOutputJobs.add(job);
       }
     });
-    rows.sort((a, b) => b.started_at - a.started_at);
+    rows.sort((a, b) => b.started_at - a.started_at || (b.id ?? 0) - (a.id ?? 0));
     return { value: rows, error: null, freshOutputJobs, freshOkOutputJobs, confirmedOutputAtByJob };
   } catch (err) {
     logWorkerEvent({
@@ -688,7 +690,8 @@ export async function loadCronHealth(
   const scheduleKeys = Object.keys(SCHEDULED_SLOT_PLANS) as Array<keyof typeof SCHEDULED_SLOT_PLANS>;
   const slotEventKeys = scheduleKeys.map(staleSlotEventCacheKey);
   const corroborationEventKey = cronEventCacheKey("sync-stablecoins", "price-corroboration");
-  const eventKeyInClause = buildInClause([...slotEventKeys, corroborationEventKey]);
+  const catchUpKeys = new Map(SLOT_CATCH_UP_SCHEDULE_KEYS.map((key) => [getSlotCatchUpCacheKey(key), key]));
+  const eventKeyInClause = buildInClause([...slotEventKeys, corroborationEventKey, ...catchUpKeys.keys()]);
   const scheduleKeyByEventKey = new Map(slotEventKeys.map((key, index) => [key, scheduleKeys[index]]));
 
   // Fire independent query groups concurrently. The lease→progress
@@ -801,7 +804,20 @@ export async function loadCronHealth(
     }
   }
 
+  const catchUpsByJob = new Map<string, SlotCatchUpStatus[]>();
   for (const row of slotEventResult.rows) {
+    const lane = catchUpKeys.get(row.key);
+    if (lane) {
+      const marker = SlotCatchUpStatusSchema.safeParse(parseMetadataObject(row.value));
+      if (marker.success && marker.data.scheduleKey === lane) {
+        for (const job of flattenScheduledSlotPlanJobs(SCHEDULED_SLOT_PLANS[lane])) {
+          const markers = catchUpsByJob.get(job) ?? [];
+          markers.push(marker.data);
+          catchUpsByJob.set(job, markers);
+        }
+      }
+      continue;
+    }
     const scheduleKey = scheduleKeyByEventKey.get(row.key);
     const event = parseCronEvent(row.value);
     if (!event) continue;
@@ -858,6 +874,23 @@ export async function loadCronHealth(
     }
   }
 
+  // Retention can empty cron_runs while a producer still has durable evidence.
+  // Consult only the compact heads/counters, never scan invocation history.
+  const bootstrapCandidates = new Set(cronJobs.filter((job) => {
+    const runs = cronByJob.get(job) ?? [];
+    return !cronHistoryQueryFailed && getCronStatusImpact(job) === "watch"
+      && (runs.length === 0 || (runs.length === 1 && runs[0].status === NEUTRAL_CRON_RUN_STATUS));
+  }));
+  const retained = bootstrapCandidates.size ? await readOptionalCronRows(
+    () => db.prepare(`SELECT job FROM worker_producer_heads
+      WHERE last_outcome <> 'skipped_neutral' OR last_productive_at IS NOT NULL OR last_publication_at IS NOT NULL
+      UNION SELECT job FROM worker_producer_retained_counts
+      GROUP BY job HAVING SUM(invocation_count) > 1 OR SUM(productive_count) > 0`).all<{ job: string }>(),
+    { event: "cron_producer_history_unavailable", source: "worker_producer_heads",
+      message: "Could not verify watch-tier bootstrap" },
+  ) : { rows: [], failed: false };
+  const establishedJobs = new Set(retained.rows.map(({ job }) => job));
+
   const crons: Record<string, CronStatusDetail> = {};
   let unhealthyCrons = 0;
   let availabilityImpactingUnhealthyCrons = 0;
@@ -883,7 +916,9 @@ export async function loadCronHealth(
     const runs = cronByJob.get(job) ?? [];
     const lastRun = runs.length > 0 ? runs[0] : null;
     const inFlight = cronProgressByJob.get(job);
-    const telemetryUnknown = cronHistoryQueryFailed;
+    const telemetryUnknownReason = cronHistoryQueryError ??
+      (retained.failed && bootstrapCandidates.has(job) ? "cron-producer-history-unavailable" : null);
+    const telemetryUnknown = telemetryUnknownReason != null;
     const progressStartedAt = inFlight ? assessFreshnessTimestamp(progressReadNow, inFlight.startedAt) : null;
     const progressUpdatedAt = inFlight ? assessFreshnessTimestamp(progressReadNow, inFlight.updatedAt) : null;
     const progressTimestampReason = progressStartedAt?.reason ?? progressUpdatedAt?.reason ?? null;
@@ -909,7 +944,7 @@ export async function loadCronHealth(
     const satisfiedRun = runs.find((run) => run.status === NEUTRAL_CRON_RUN_STATUS
       && isProvenSatisfiedNeutralSkipReason(run.metadata?.reason));
     const periodSatisfiedSinceRequiredAttempt = isFreshCronRun(satisfiedRun, now, interval)
-      && (latestExecutedRun == null || satisfiedRun.startedAt >= latestExecutedRun.startedAt);
+      && (latestExecutedRun == null || runs.indexOf(satisfiedRun) < runs.indexOf(latestExecutedRun));
     const hasFreshConfirmedOutput = historyResult.freshOutputJobs?.has(job) === true;
     const latestExecutedAttemptCompleted = latestExecutedRun?.status === "ok" || latestExecutedRun?.status === "degraded";
     const hasFreshRequiredAvailability = latestExecutedRunFresh && latestExecutedAttemptCompleted
@@ -930,16 +965,7 @@ export async function loadCronHealth(
         (lastRun.status === NEUTRAL_CRON_RUN_STATUS && (hasFreshRequiredAvailability || periodSatisfiedSinceRequiredAttempt)) ||
         (lastRun.status === "skipped_locked" && (hasFreshOk || liveContentionWithinGrace)));
     const statusImpact = getCronStatusImpact(job);
-    // Bootstrap = no required attempt yet. Watch-tier crons can legitimately
-    // have no rows or one neutral admission skip while a just-deployed
-    // prerequisite generation/version is not ready. A second neutral-only run
-    // proves the prerequisite remained unavailable for a full interval and
-    // must not stay healthy forever. Critical-tier crons always require real
-    // availability evidence.
-    const watchBootstrap =
-      nonNeutralRuns.length === 0 &&
-      runs.length <= 1 &&
-      statusImpact === "watch";
+    const watchBootstrap = !telemetryUnknown && bootstrapCandidates.has(job) && !establishedJobs.has(job);
     // A failed history read proves nothing about the job (rule R2): publish an
     // explicit unknown with its reason rather than a positive claim.
     const healthy = telemetryUnknown
@@ -1010,7 +1036,7 @@ export async function loadCronHealth(
       confirmedOutputAt: telemetryUnknown ? null : historyResult.confirmedOutputAtByJob?.get(job) ?? null,
       healthy,
       telemetryUnknown,
-      ...(cronHistoryQueryError ? { telemetryUnknownReason: cronHistoryQueryError } : {}),
+      ...(telemetryUnknownReason ? { telemetryUnknownReason } : {}),
       ...(inFlight && progressTimestampReason ? {
         inFlightUnavailable: (() => {
           const { metadata: _metadata, ...progress } = inFlight;
@@ -1025,6 +1051,7 @@ export async function loadCronHealth(
         };
       })(),
       ...(staleArtifactsByJob.has(job) ? { staleArtifacts: staleArtifactsByJob.get(job) } : {}),
+      ...(catchUpsByJob.has(job) ? { slotCatchUp: catchUpsByJob.get(job) } : {}),
       ...(latestEventByJob.has(job) ? { latestEvent: latestEventByJob.get(job) } : {}),
       ...(watchBootstrap ? { bootstrap: true } : {}),
     };
@@ -1052,7 +1079,7 @@ export async function loadCronHealth(
     staleCronArtifacts,
     expiredCronLeases,
     orphanedCronProgressRows,
-    cronHistoryQueryFailed,
+    cronHistoryQueryFailed: cronHistoryQueryFailed || retained.failed,
     cronProgressQueryFailed,
     cronLeaseQueryFailed,
     scheduledSlotEventMarkerQueryFailed,

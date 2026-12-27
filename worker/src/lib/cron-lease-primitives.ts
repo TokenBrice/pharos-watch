@@ -16,6 +16,10 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseJsonObject } from "./json-parse";
 
 export const CRON_LEASE_TTL_ALLOWANCE_SEC = 60;
+
+export function defaultLeaseHeartbeatSec(ttlSec: number): number {
+  return Math.min(DEFAULT_SCHEDULED_SLOT_POLICY.heartbeatSec, Math.max(15, Math.floor(ttlSec / 3)));
+}
 /** Default sleep between `acquisitionWait` attempts (the long reserve-writer wait). */
 const DEFAULT_LEASE_ACQUISITION_POLL_MS = 15_000;
 
@@ -263,7 +267,7 @@ export async function releaseCronLease(
  * Instant after which another reader may treat this lease as dead. Reconcilers
  * use TTL expiry or heartbeat silence, so the earlier one governs, less a margin.
  */
-function leaseOwnershipBoundaryMs(lease: { leaseUntil: number; heartbeatAt: number }): number {
+export function leaseOwnershipBoundaryMs(lease: { leaseUntil: number; heartbeatAt: number }): number {
   const deadAtSec = Math.min(lease.leaseUntil, lease.heartbeatAt + DEFAULT_SCHEDULED_SLOT_POLICY.childSilenceSec);
   // A tenth of a short lease, capped at 5 s, still leaves room to renew.
   return deadAtSec * 1000 - Math.min(5_000, (deadAtSec - lease.heartbeatAt) * 100);
@@ -310,7 +314,7 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
   const timeoutMetadata = getCronTimeoutBudgetMetadata(timeoutBudget);
   const timeoutSec = Math.ceil(timeoutMs / 1000);
   const ttlSec = opts?.ttlSec ?? timeoutSec + CRON_LEASE_TTL_ALLOWANCE_SEC;
-  const heartbeatSec = opts?.heartbeatSec ?? Math.max(15, Math.floor(ttlSec / 3));
+  const heartbeatSec = opts?.heartbeatSec ?? defaultLeaseHeartbeatSec(ttlSec);
   const maxRenewFailures = opts?.maxRenewFailures ?? 2;
   const owner = opts?.owner ?? createLeaseOwner(job);
   const buildLeaseTelemetry = () => ({

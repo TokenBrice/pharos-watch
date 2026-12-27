@@ -108,15 +108,16 @@ export const D1_TABLES_WITHOUT_GROWTH_TRACKING: ReadonlySet<string> = new Set([
 
 // Only query timestamp columns verified in the migration schema. Tables in a
 // matched family without an entry here still receive row-count telemetry.
-const D1_TABLE_GROWTH_TIMESTAMP_COLUMNS: Record<string, string> = {
-  blacklist_events: "timestamp",
+// Mark only leading columns of non-partial indexes in the deployed schema.
+const D1_TABLE_GROWTH_TIMESTAMP_COLUMNS: Record<string, string | { indexed: string }> = {
+  blacklist_events: { indexed: "timestamp" },
   chain_supply_history: "snapshot_date",
-  cron_runs: "started_at",
+  cron_runs: { indexed: "started_at" },
   cron_run_progress: "started_at",
-  cron_slot_executions: "started_at",
+  cron_slot_executions: { indexed: "started_at" },
   depeg_backfill_runs: "started_at",
   depeg_event_provenance: "created_at",
-  depeg_events: "started_at",
+  depeg_events: { indexed: "started_at" },
   depeg_pending: "first_seen_at",
   depeg_pending_outcomes: "outcome_at",
   depeg_resolver_assessments: "created_at",
@@ -126,43 +127,43 @@ const D1_TABLE_GROWTH_TIMESTAMP_COLUMNS: Record<string, string> = {
   dex_deployment_outcomes: "observed_at",
   dex_discovery_meta: "last_crawl_at",
   dex_liquidity: "updated_at",
-  dex_liquidity_history: "snapshot_date",
+  dex_liquidity_history: { indexed: "snapshot_date" },
   dex_measured_execution_quote_cohorts: "created_at",
   dex_measured_execution_target_cohorts: "created_at",
   dex_price_challenger_snapshots: "snapshot_at",
   dex_price_challengers: "snapshot_at",
-  dex_prices: "updated_at",
-  mint_burn_events: "timestamp",
-  mint_burn_hourly: "hour_ts",
-  reserve_composition_history: "fetched_at",
+  dex_prices: { indexed: "updated_at" },
+  mint_burn_events: { indexed: "timestamp" },
+  mint_burn_hourly: { indexed: "hour_ts" },
+  reserve_composition_history: { indexed: "fetched_at" },
   reserve_continuation_child_attempts: "started_at",
   reserve_continuation_executions: "started_at",
-  reserve_sync_attempt_history: "attempted_at",
+  reserve_sync_attempt_history: { indexed: "attempted_at" },
   safety_score_capture_archive: "archived_at",
   safety_score_history_v2: "created_at",
-  safety_score_publication_attempts: "attempted_at",
-  safety_score_publication_journal: "published_at",
-  safety_score_v9_supply_attribution_journal: "recorded_at",
+  safety_score_publication_attempts: { indexed: "attempted_at" },
+  safety_score_publication_journal: { indexed: "published_at" },
+  safety_score_v9_supply_attribution_journal: { indexed: "recorded_at" },
   scheduled_child_attempts: "started_at",
   stability_index_samples: "stored_at",
-  stress_signal_history: "snapshot_date",
-  stress_signals: "computed_at",
-  supply_history: "snapshot_date",
-  tape_events: "ts",
+  stress_signal_history: { indexed: "snapshot_date" },
+  stress_signals: { indexed: "computed_at" },
+  supply_history: { indexed: "snapshot_date" },
+  tape_events: { indexed: "ts" },
   telegram_deliveries: "created_at",
-  telegram_processed_updates: "received_at",
+  telegram_processed_updates: { indexed: "received_at" },
   telegram_subscribers: "created_at",
   telegram_usage_daily: "last_seen_at",
-  telegram_watcher_lifecycle_daily: "snapshot_at",
-  v9_eval_chunks: "created_at",
+  telegram_watcher_lifecycle_daily: { indexed: "snapshot_at" },
+  v9_eval_chunks: { indexed: "created_at" },
   v9_eval_queue_executions: "started_at",
   v9_eval_runs: "created_at",
   worker_producer_history: "created_at",
   yield_data: "updated_at",
-  yield_history: "recorded_at",
+  yield_history: { indexed: "recorded_at" },
   yield_publication_generations: "created_at",
-  yield_source_decision_alternatives: "recorded_at",
-  yield_source_decisions: "created_at",
+  yield_source_decision_alternatives: { indexed: "recorded_at" },
+  yield_source_decisions: { indexed: "created_at" },
 };
 
 interface D1TableGrowthMeasurement {
@@ -403,9 +404,15 @@ async function readD1TableGrowthMeasurement(
   const quotedTableName = quoteD1Identifier(tableName);
   if (!quotedTableName) return null;
   const timestampColumn = D1_TABLE_GROWTH_TIMESTAMP_COLUMNS[tableName];
-  const quotedTimestampColumn = timestampColumn ? quoteD1Identifier(timestampColumn) : null;
-  const timestampProjection = quotedTimestampColumn
-    ? `, MIN(${quotedTimestampColumn}) AS oldest_timestamp, MAX(${quotedTimestampColumn}) AS newest_timestamp`
+  const indexed = typeof timestampColumn === "object";
+  const column = timestampColumn && quoteD1Identifier(indexed ? timestampColumn.indexed : timestampColumn);
+  // SQLite can seek each indexed extreme and fast-count independently. Keep
+  // the combined scan for unindexed clocks to avoid scanning them twice.
+  const extreme = (fn: "MIN" | "MAX") => indexed
+    ? `(SELECT ${fn}(${column}) FROM ${quotedTableName})`
+    : `${fn}(${column})`;
+  const timestampProjection = column
+    ? `, ${extreme("MIN")} AS oldest_timestamp, ${extreme("MAX")} AS newest_timestamp`
     : "";
   return db
     // SAFETY: quotedTableName comes from the sqlite_master allowlist discovery and

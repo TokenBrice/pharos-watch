@@ -643,7 +643,7 @@ Chain/task positions below are one-based. Separate chains run independently; tas
 | `depegResolverOffset` | `compute-depeg-resolver` | chain 1, task 1 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
 | `v9PublicationOffset` | `compute-safety-score-v9` | chain 1, task 1 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
 | `statusSelfCheckOffset` | `data-invariant-canary` | chain 1, task 1 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
-| `statusSelfCheckOffset` | `cron-sentinel` | chain 1, task 2 | scheduled-job | 1 | 780 | TTL-derived defaults | every occurrence |
+| `statusSelfCheckOffset` | `cron-sentinel` | chain 1, task 2 | scheduled-job | 1 | 780 | 30 / 3 | every occurrence |
 | `statusSelfCheckOffset` | `status-self-check` | chain 1, task 3 | scheduled-job | 2 | 300 | TTL-derived defaults | every occurrence |
 | `statusSelfCheckOffset` | `price-corroboration` | side stage, task 1 | budget-only | 4 | 300 | not leased by the scheduled wrapper | every occurrence |
 | `sixHourlyBlacklist` | `sync-blacklist` | chain 1, task 1 | scheduled-job | 1 | 720 | 30 / 3 | every occurrence |
@@ -654,7 +654,7 @@ Chain/task positions below are one-based. Separate chains run independently; tas
 | `halfHourlyMeasuredExecutionSupplemental` | `sync-cl-exit-depth` | chain 1, task 1 | scheduled-job | 3 | 540 | 30 / 3 | every occurrence |
 | `halfHourlyOffset` | `sync-dex-liquidity-stage` | chain 1, task 1 | scheduled-job | 4 | 780 | 30 / 3 | every occurrence |
 | `halfHourlyChartsOffset` | `sync-dex-liquidity` | chain 1, task 1 | scheduled-job | 4 | 780 | 30 / 3 | every occurrence |
-| `halfHourlyChartsOffset` | `cron-sentinel` | chain 1, task 2 | scheduled-job | 1 | 780 | TTL-derived defaults | DEX publication slot |
+| `halfHourlyChartsOffset` | `cron-sentinel` | chain 1, task 2 | scheduled-job | 1 | 780 | 30 / 3 | DEX publication slot |
 | `halfHourlyChartsOffset` | `prepare-safety-score-v9-input` | chain 1, task 3 | scheduled-job | 3 | 300 | TTL-derived defaults | DEX publication slot |
 | `halfHourlyChartsOffset` | `sync-stablecoin-charts` | chain 1, task 4 | scheduled-job | 1 | 300 | TTL-derived defaults | every occurrence |
 | `dewsPsiOffset` | `compute-dews` | chain 1, task 1 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
@@ -662,7 +662,7 @@ Chain/task positions below are one-based. Separate chains run independently; tas
 | `dewsPsiOffset` | `project-tape` | chain 1, task 3 | scheduled-job | 1 | 300 | TTL-derived defaults | every occurrence |
 | `fourHourlyReserveSync` | `sync-live-reserves` | chain 1, task 1 | scheduled-job | 2 | 720 | 30 / 3 | every occurrence |
 | `fourHourlyReserveSync` | `sync-redemption-backstops` | chain 1, task 2 | scheduled-job | 3 | 300 | TTL-derived defaults | every occurrence |
-| `fourHourlyReserveSync` | `cron-sentinel` | chain 1, task 3 | scheduled-job | 1 | 780 | TTL-derived defaults | every occurrence |
+| `fourHourlyReserveSync` | `cron-sentinel` | chain 1, task 3 | scheduled-job | 1 | 780 | 30 / 3 | every occurrence |
 | `fourHourlyReserveSync` | `sync-kinesis-supply` | chain 2, task 1 | scheduled-job | 1 | 300 | TTL-derived defaults | every occurrence |
 | `hourlyYieldSync` | `sync-yield-supplemental` | chain 1, task 1 | scheduled-job | 3 | 720 | 30 / 3 | admission evidence required |
 | `hourlyYieldSync` | `fetch-tbill-rate` | chain 1, task 2 | scheduled-job | 1 | 300 | TTL-derived defaults | admission evidence required |
@@ -685,7 +685,7 @@ Chain/task positions below are one-based. Separate chains run independently; tas
 | `daily0300Utc` | `prune-detail-cache` | chain 1, task 3 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
 | `daily0300Utc` | `telegram-inactive-cleanup` | chain 1, task 4 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
 | `daily0300Utc` | `telegram-retention-cleanup` | chain 1, task 5 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
-| `daily0300Utc` | `cron-sentinel` | chain 1, task 6 | scheduled-job | 1 | 780 | TTL-derived defaults | every occurrence |
+| `daily0300Utc` | `cron-sentinel` | chain 1, task 6 | scheduled-job | 1 | 780 | 30 / 3 | every occurrence |
 | `daily0800Utc` | `snapshot-supply` | chain 1, task 1 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
 | `daily0800Utc` | `snapshot-safety-grade-history` | chain 2, task 1 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
 | `daily0800Utc` | `snapshot-psi` | chain 2, task 2 | scheduled-job | 0 | 300 | TTL-derived defaults | every occurrence |
@@ -1265,13 +1265,13 @@ Provider URLs that may embed credentials must pass through `redactProviderUrls()
 
 Only `project-tape` on the public-owned `dewsPsiOffset` plan may delegate through `env.HEAVY_EXECUTOR.fetch()`. DEWS and PSI remain in-process, in their original serial order. Checked-in `PROJECT_TAPE_PLACED_EXECUTOR = "on"` enables the canary; only exact `on` and `off` values are accepted. Literal `off` restores in-process projection for future slots; missing, empty or any other value also selects in-process execution and emits the named warning `placed-executor-invalid-mode` (no trimming or truthy aliases). The public driver still owns slot claim, job lease/heartbeat, deadline, child marker and terminal accounting. Heavy does not acquire another lease or write a second cron result.
 
-The public service binding targets heavy's **default fetch** handler, never RPC or a named entrypoint. Matching Wrangler-managed `HEAVY_EXECUTOR_SHARED_SECRET` values must be provisioned on **both** scripts before enabling the canary; absence/mismatch fails closed, without local execution. Heavy has `workers_dev = false`, preview URLs disabled and no routes. Its only accepted operation is an authenticated POST of the shared project-tape protocol to the internal binding URL, not a registered public API route.
+The public service binding targets heavy's **default fetch** handler, never RPC or a named entrypoint. Matching Wrangler-managed `HEAVY_EXECUTOR_SHARED_SECRET` values must be provisioned on **both** scripts before enabling the canary; missing local configuration or rejected authentication prevents remote admission and the driver runs locally. Heavy has `workers_dev = false`, preview URLs disabled and no routes. Its only accepted operation is an authenticated POST of the shared project-tape protocol to the internal binding URL, not a registered public API route.
 
 **Provisioning and recovery (operator-only):** from `worker/`, run `npx --no-install wrangler secret put HEAVY_EXECUTOR_SHARED_SECRET --config wrangler.heavy.toml` for `stablecoin-heavy`, then `npx --no-install wrangler secret put HEAVY_EXECUTOR_SHARED_SECRET --config wrangler.toml` for `stablecoin-api`. Supply the same dedicated vault secret at both interactive prompts; never print it, put it in arguments or reuse a site/admin/API credential. These commands deploy new Worker versions immediately, so use the paired-release identity/activation procedure. If the lane reports `placed-executor-not-configured` or `placed-executor-http-error` from missing/mismatched auth, reprovision the secret on **both** Workers, or set `PROJECT_TAPE_PLACED_EXECUTOR = "off"` on public and deploy the rollback configuration before the next slot. Neither action authorizes an in-slot local retry or lease/fence reset. See [deployment prerequisites](../deployment-process.md#first-heavy-deployment-prerequisites-adr-38).
 
 The request carries the original `slotStartedAt`, event-entry clock, absolute deadline, owner, invocation and execution generation. A durable one-shot marker in the existing slot metadata admits at most one executor delivery per generation; duplicate/stale requests return `placed-executor-duplicate-or-stale`. Every projector write batch atomically checks the original live slot generation, nonterminal child and matching unexpired driver lease, plus the original child-start-based timeout. The marker is never cleared on transport/execution failure and follows existing slot retention. The projector's source-row uniqueness remains the output idempotency authority. Heavy returns the real `PlacedProjectTapeResult`, derived from `PlacedProjectTapeResultSchema`, including per-class counts and D1 cost; only the driver records it. The projector suite parses actual productive, quiet and degraded results against that strict wire schema and rejects an actual result against the historical strict productivity shape without `reason`. Executor guard SQL is control-plane overhead outside the projector's `d1Cost` block.
 
-Transport failure/timeout returns `placed-executor-transport-failed` / `placed-executor-timeout`; non-2xx and invalid-result responses have separate named errors. There is **no retry or in-process fallback in that slot**: a lost response may follow a committed projection. A later normal slot resumes from the existing watermarks. Rollback changes only the flag; it never clears a live lease, resets a generation or starts a second owner.
+Transport failure/timeout returns `placed-executor-transport-failed` / `placed-executor-timeout`; the driver logs the HTTP status on non-2xx responses. Only HTTP 401 and 404 establish rejection before the remote claim and allow local execution within the remaining deadline. Other HTTP errors, invalid results, timeouts and transport failures end the attempt because remote work may have committed. A later normal slot resumes from the existing watermarks. Rollback changes only the flag; it never clears a live lease, resets a generation or starts a second owner.
 
 Admission, execution and final acceptance share the inherited event-entry deadline, including a stalled executor claim. Already-started transport/executor tails are retained through `waitUntil` only to the original slot deadline plus its controlled-error reserve, subject to platform fetch-lifetime limits; they never receive a fresh work budget. Late D1 writes still face transaction-local live-driver/deadline guards. Metadata compaction explicitly preserves executor mode, colo/source, placement header, heavy version and execution generation at their original paths.
 

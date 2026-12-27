@@ -120,6 +120,7 @@ export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "shared/types/reserves.ts",
   "shared/types/safety-schema-primitives.ts",
   "shared/types/sfrax-supply.ts",
+  "shared/types/slot-catch-up.ts",
   "shared/types/stablecoin-lifecycle.ts",
   "shared/types/stablecoin-taxonomy.ts",
   "shared/types/status/",

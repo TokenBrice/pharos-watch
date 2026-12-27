@@ -3,10 +3,12 @@ import type { Env } from "../lib/env";
 import worker from "../index";
 
 const state = vi.hoisted(() => ({
+  disposition: vi.fn(),
   scheduled: vi.fn(async () => undefined),
   reserve: vi.fn(async () => undefined),
   clock: 1_000,
 }));
+vi.mock("../lib/scheduled-slot-catch-up", () => ({ recordSlotCatchUpDisposition: state.disposition }));
 vi.mock("../handlers/scheduled", () => ({ handleScheduledEvent: state.scheduled }));
 vi.mock("../handlers/reserve-continuation", () => {
   // Model lazy module initialization consuming event wall time.
@@ -33,6 +35,7 @@ const ctx = {} as ExecutionContext;
 describe("slot catch-up Queue consumer", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    state.disposition.mockClear();
     state.scheduled.mockClear();
     state.reserve.mockClear();
   });
@@ -84,10 +87,13 @@ describe("slot catch-up Queue consumer", () => {
     ["next natural slot imminent", { ...message }, env, SLOT + 106 * 60],
     ["lane not opted in", { ...message, scheduleKey: "statusSelfCheckOffset" }, env, SLOT + 610],
     ["malformed hint", { ...message, extra: true }, env, SLOT + 610],
-  ])("acknowledges without running when %s", async (_label, body, runtimeEnv, nowSec) => {
+  ])("acknowledges without running when %s", async (label, body, runtimeEnv, nowSec) => {
     vi.spyOn(Date, "now").mockReturnValue(nowSec * 1000);
     const batch = batchOf(body);
     await worker.queue(batch, runtimeEnv, ctx);
+    if (label === "next natural slot imminent") {
+      expect(state.disposition).toHaveBeenCalledWith(env.DB, body, "expired");
+    }
     expect(batch.ackAll).toHaveBeenCalledTimes(1);
     expect(state.scheduled).not.toHaveBeenCalled();
     expect(state.reserve).not.toHaveBeenCalled();

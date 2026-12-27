@@ -434,17 +434,6 @@
           ]
         }
       },
-      "worker/src/cron/measured-execution/persistence.ts": {
-        "interpolation": {
-          "count": 2,
-          "kind": "debt",
-          "reason": "Reviewed V08-B08 baseline: static SQL fragment, internal SQL helper, or legacy array-returning helper passed into enclosing clause.",
-          "fingerprints": [
-            "2657b1c5636d6066d65c1672",
-            "f354c31d05912f4d170f15c9"
-          ]
-        }
-      },
       "worker/src/cron/mint-burn/retention.ts": {
         "d1-heavy-table-scan": {
           "count": 1,
