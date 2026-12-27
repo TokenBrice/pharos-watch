@@ -9,6 +9,7 @@ import {
   OPEN_DEPEG_CONTINUITY_MAX_SPREAD_BPS,
   WEAK_FALLBACK_FIXED_PEG_DEPEG_BPS,
   hasDepegAuthoritativeSource,
+  isHardPricingTrustTier,
   isUncorroboratedDefiLlamaContractFillQuote,
   isUncorroboratedDefiLlamaListFillQuote,
   isUncorroboratedDefiLlamaReferenceQuote,
@@ -115,7 +116,17 @@ export interface TrustedPriceReference {
   agreeSources: string[];
 }
 
+export interface WithheldSevereQuote {
+  price: number;
+  source: string;
+  observedAt: number | null;
+  observedAtMode: PriceObservedAtMode | null;
+  reason: "severe_downside_requires_corroboration";
+  upstreamKeys?: readonly string[];
+}
+
 export interface PublishablePriceDecision {
+  withheldSevereQuote?: WithheldSevereQuote;
   accepted: boolean;
   reason: string;
   /** Present only when open confirmed depeg continuity admitted a quote that must publish at `low` confidence. */
@@ -133,11 +144,16 @@ interface PricePublicationDecision extends PublishablePriceDecision {
 }
 
 export interface PublishablePriceInput {
+  selectedSource?: string | null;
+  observedAt?: number | null;
+  observedAtMode?: PriceObservedAtMode | null;
   price: number;
   source: string | null | undefined;
   confidence: PriceConfidence | null | undefined;
   agreeSources?: string[];
   candidatePrices?: Record<string, number>;
+  observedAtBySource?: Record<string, number | null>;
+  observedAtModeBySource?: Record<string, PriceObservedAtMode | null>;
   upstreamKeysBySource?: UpstreamKeysBySource;
   fiatPremiumEvidence?: FiatPremiumEvidence;
   mode: "primary_authoritative" | "fallback_enrichment";
@@ -277,13 +293,11 @@ export function hasIndependentSevereCandidateCorroboration(
     .map(([source]) => source);
 
   const keys = input.upstreamKeysBySource;
-  if (!keys) return hasIndependentSevereSourceFamilyCorroboration(severeSources);
-
-  const candidates = severeSources.filter((source) => keys[source]?.length !== 0);
+  const candidates = severeSources.filter((source) => keys?.[source]?.length !== 0);
   return candidates.some((source, index) => candidates.slice(index + 1).some((other) =>
     hasIndependentSevereSourceFamilyCorroboration([source, other]) &&
     (!requireAuthoritative || hasDepegAuthoritativeSource([source, other])) &&
-    haveDisjointPriceInputs({ upstreamKeys: keys[source] }, { upstreamKeys: keys[other] })));
+    independentMoveInputs(source, other, keys)));
 }
 
 function hasSevereDownsidePublicationCorroboration(input: PublishablePriceInput): boolean {
@@ -309,6 +323,9 @@ function hasSevereDownsidePublicationCorroboration(input: PublishablePriceInput)
 
   if (
     input.previousTrustedPrice &&
+    hasIndependentSevereSourceFamilyCorroboration([
+      ...sourceParts(input.selectedSource ?? input.source), ...input.previousTrustedPrice.agreeSources,
+    ]) &&
     isSevereFixedPegDownside(
       input.previousTrustedPrice.price,
       input.validationContext,
@@ -334,10 +351,59 @@ function allowsSevereDownsidePublication(input: PublishablePriceInput): boolean 
   return hasSevereDownsidePublicationCorroboration(input);
 }
 
+// V3 supplies a mint and block, but no pool receipt. It cannot prove
+// independence from a Solana pool or an aggregate with unknown constituents.
+export function overlapsJupiter(sources: readonly string[], upstreamKeys: Iterable<string>): boolean {
+  const keys = [...upstreamKeys];
+  const nonSolanaKeyed = keys.length > 0 && keys.every((key) => !key.startsWith("solana:"));
+  return sources.some((source) => {
+    if (source === "jupiter" || source === "dex-promoted") return true;
+    const family = getPricingSourceRegistryEntry(source)?.depegSourceFamily ?? "";
+    if (["dex:orca", "dex:raydium", "dex:meteora"].includes(family)) return true;
+    const onchainAddress = source === "coingecko-onchain-address" || source.endsWith("-address") || source.startsWith("dexscreener");
+    return onchainAddress && !nonSolanaKeyed;
+  }) || keys.some((key) => key.startsWith("solana:"));
+}
+
+function independentMoveInputs(a: string, b: string, keys?: UpstreamKeysBySource): boolean {
+  for (const source of [a, b]) {
+    const entry = getPricingSourceRegistryEntry(source);
+    const poolDerived = source === "curve-onchain" || entry?.trustTier === "soft_dex" ||
+      entry?.depegSourceFamily.startsWith("dex:");
+    if (poolDerived && !keys?.[source]?.length) return false;
+  }
+  if ((a === "jupiter" && overlapsJupiter([b], keys?.[b] ?? [])) ||
+      (b === "jupiter" && overlapsJupiter([a], keys?.[a] ?? []))) return false;
+  return haveDisjointPriceInputs({ upstreamKeys: keys?.[a] }, { upstreamKeys: keys?.[b] });
+}
+
+function supportedMove(input: PublishablePriceInput, matches: (price: number) => boolean): boolean {
+  const keys = input.upstreamKeysBySource;
+  const prices = { ...input.candidatePrices };
+  const selected = sourceParts(input.selectedSource ?? input.source);
+  if (selected.length === 1) prices[selected[0]] ??= input.price;
+  const now = Math.floor(Date.now() / 1000);
+  const candidates = Object.keys(prices).filter((key) => {
+    const entry = getPricingSourceRegistryEntry(key);
+    const at = input.observedAtBySource?.[key];
+    if (input.observedAtBySource && (!at || !Number.isSafeInteger(at) || at > now ||
+        now - at > (entry?.maxTrustedAgeSec ?? 0))) return false;
+    return entry && !entry.isRetired && entry.trustTier !== "cached_replay" && entry.trustTier !== "nominal_reference" &&
+      keys?.[key]?.length !== 0 && prices[key] > 0 && Number.isFinite(prices[key]) && matches(prices[key]);
+  });
+  return candidates.some((a) => selected.includes(a) && candidates.some((b) =>
+    hasIndependentSevereSourceFamilyCorroboration([a, b]) &&
+    independentMoveInputs(a, b, keys)));
+}
+
+function fallbackAgreement(input: PublishablePriceInput) {
+  return supportedMove(input, (price) => pricesAgreeWithinBps(price, input.price, DIVERGENCE_THRESHOLD_BPS));
+}
+
 function allowsWeakFallbackFixedPegDepegPublication(input: PublishablePriceInput): boolean {
   if (!isFallbackSearchOnlySource(input.source)) return true;
   if (isPricingSourceSoftGuardrailExempt(input.source)) return true;
-  if (hasDepegAuthoritativeSource(input.agreeSources ?? sourceParts(input.source))) return true;
+  if (!input.upstreamKeysBySource && hasDepegAuthoritativeSource(input.agreeSources ?? sourceParts(input.source))) return true;
   if (
     isSevereFixedPegDownside(
       input.price,
@@ -351,7 +417,8 @@ function allowsWeakFallbackFixedPegDepegPublication(input: PublishablePriceInput
   }
 
   const deviationBps = fixedPegDeviationBps(input);
-  return deviationBps == null || deviationBps < WEAK_FALLBACK_FIXED_PEG_DEPEG_BPS;
+  return deviationBps == null || deviationBps < WEAK_FALLBACK_FIXED_PEG_DEPEG_BPS ||
+    (deviationBps <= 5000 && fallbackAgreement(input));
 }
 
 export function shouldWithholdTemporalJump(input: PublishablePriceInput): boolean {
@@ -382,7 +449,22 @@ export function shouldWithholdTemporalJump(input: PublishablePriceInput): boolea
   const mid = (input.price + previousTrustedPrice) / 2;
   if (mid <= 0) return false;
   const moveBps = Math.abs(input.price - previousTrustedPrice) / mid * 10_000;
-  return moveBps >= WEAK_FIXED_PEG_JUMP_WITHHOLD_BPS;
+  if (moveBps < WEAK_FIXED_PEG_JUMP_WITHHOLD_BPS) return false;
+  const reference = getReferencePriceForContext(input.validationContext, input.validationReferences);
+  if (reference == null || input.price >= reference || input.price >= previousTrustedPrice ||
+      input.price < reference * FIXED_PEG_SEVERE_DOWNSIDE_RATIO) return true;
+  if (isFallbackSearchOnlySource(input.source) && fallbackAgreement(input)) return false;
+  if (input.confidence !== "low") return true;
+  const selected = input.selectedSource ?? input.source ?? "";
+  const source = getPricingSourceRegistryEntry(selected);
+  const at = input.observedAtBySource ? input.observedAtBySource[selected] : input.observedAt;
+  const mode = input.observedAtModeBySource ? input.observedAtModeBySource[selected] : input.observedAtMode;
+  const now = Math.floor(Date.now() / 1000);
+  if (source && !source.isRetired && isHardPricingTrustTier(source.trustTier) &&
+      mode === "upstream" && at != null && Number.isSafeInteger(at) && at > 0 &&
+      at <= now && now - at <= (source.maxTrustedAgeSec ?? 0)) return false;
+  return !supportedMove(input, (price) => price < previousTrustedPrice &&
+    (previousTrustedPrice - price) * 20_000 / (previousTrustedPrice + price) >= WEAK_FIXED_PEG_JUMP_WITHHOLD_BPS);
 }
 
 function isOpenConfirmedDepegDirectionConfirmed(
@@ -460,7 +542,7 @@ function hasOpenConfirmedDepegContinuity(
     left.family !== right.family &&
     (selectedSources.has(left.source) || selectedSources.has(right.source)) &&
     pricesAgreeWithinBps(left.price, right.price, OPEN_DEPEG_CONTINUITY_MAX_SPREAD_BPS) &&
-    (!keys || haveDisjointPriceInputs({ upstreamKeys: left.upstreamKeys }, { upstreamKeys: right.upstreamKeys })),
+    independentMoveInputs(left.source, right.source, keys),
   ));
 }
 
@@ -557,6 +639,13 @@ function validatePriceForPublication(input: PublishablePriceInput): PublishableP
   }
   const decision = evaluatePriceForPublication(input);
   return {
+    ...(decision.reason === "severe_downside_requires_corroboration" && input.source ? {
+      withheldSevereQuote: {
+        price: input.price, source: input.selectedSource ?? input.source,
+        observedAt: input.observedAt ?? null, observedAtMode: input.observedAtMode ?? null,
+        reason: decision.reason, upstreamKeys: input.upstreamKeysBySource?.[input.selectedSource ?? input.source],
+      },
+    } : {}),
     accepted: decision.accepted,
     reason: decision.reason,
     ...(decision.confidenceCap ? { confidenceCap: decision.confidenceCap } : {}),
@@ -585,12 +674,17 @@ export function validatePublishedAssetPrice(input: {
   asset: {
     price?: number | null | undefined;
     priceSource?: string | null;
+    priceSelectedSource?: string | null;
+    priceObservedAt?: number | null;
+    priceObservedAtMode?: PriceObservedAtMode | null;
     priceConfidence?: PriceConfidence | null;
     agreeSources?: string[];
     priceListFillDefault?: DefiLlamaListFillDefaultQuote | null;
     priceContractFillDefault?: DefiLlamaContractFillDefaultQuote | null;
   };
   candidatePrices?: Record<string, number>;
+  observedAtBySource?: Record<string, number | null>;
+  observedAtModeBySource?: Record<string, PriceObservedAtMode | null>;
   upstreamKeysBySource?: UpstreamKeysBySource;
   fiatPremiumEvidence?: FiatPremiumEvidence;
   contractFillDefault?: DefiLlamaContractFillDefaultQuote | null;
@@ -602,9 +696,14 @@ export function validatePublishedAssetPrice(input: {
   return validatePriceForPublication({
     price: input.asset.price ?? 0,
     source: input.asset.priceSource,
+    selectedSource: input.asset.priceSelectedSource,
+    observedAt: input.asset.priceObservedAt,
+    observedAtMode: input.asset.priceObservedAtMode,
     confidence: input.asset.priceConfidence ?? null,
     agreeSources: input.asset.agreeSources,
     candidatePrices: input.candidatePrices,
+    observedAtBySource: input.observedAtBySource,
+    observedAtModeBySource: input.observedAtModeBySource,
     upstreamKeysBySource: input.upstreamKeysBySource,
     fiatPremiumEvidence: input.fiatPremiumEvidence,
     mode: priceValidationModeForAsset(input.asset),

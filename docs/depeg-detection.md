@@ -1,17 +1,17 @@
 # Depeg Detection Pipeline
 
-Two-stage depeg detection pipeline for stablecoins. Stage 1 runs every 15 minutes within `sync-stablecoins` and writes admitted, unsuppressed onsets to `depeg_pending`. Stage 2 runs immediately after; promotion requires at least 15 minutes beyond the full trigger threshold and the applicable source-trust rule.
+Two-stage depeg detection in `sync-stablecoins` (every 15m). Stage 1 writes admitted onsets to `depeg_pending`; Stage 2 promotes after a progressing second slot (`>=780s` jitter-tolerant floor, `900s` nominal) beyond the trigger threshold and source-trust rule.
 
 > **Agent navigation** — [Methodology Versioning](#methodology-versioning) · [Thresholds & Constants](#thresholds--constants) ~13 KB · [Reference admission](#reference-admission-and-calibration) · [Stage 1 -- Detection](#stage-1----detection) ~10 KB · [Long-running re-escalation](#long-running-re-escalation) ~10 KB · [Stage 2 -- Confirmation](#stage-2----confirmation) ~12 KB · [Event Lifecycle](#event-lifecycle) · [API](#api) ~9 KB · [Peg Score](#peg-score-peg-scorets) · [Edge Cases & Guardrails](#edge-cases--guardrails).
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-detection -->`v6.64`<!-- GENERATED-END: methodology-version-depeg-detection -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-detection -->`v6.65`<!-- GENERATED-END: methodology-version-depeg-detection -->
 - **Runtime/version source:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/depeg-changelog/`
 - **Structured changelog:** `shared/data/methodology-changelogs/depeg-dews/`
 
-DEWS v6.45 admits independently proven isolated canonical-leg outflows only when they raise stress; v6.46 caps a lone Mento Broker observation at WATCH unless independent qualifying evidence releases the cap. See [DEWS](./dews.md) for both evidence rules. Shared Depeg/DEWS v6.55 registered `NZD` (`peggedNZD`) in `REFERENCE_CLOSURE_HOLD_BANDS_BPS` and `CALIBRATED_FIXING_BANDS`. Shared Depeg/DEWS v6.56 adds the 30-day long-running open-incident horizon split (`DEPEG_LONG_RUNNING_AGE_DAYS = 30`), a Day-30-seeded upward-ratcheting two-sample re-escalation rule (`0323_depeg_event_peak_escalation.sql`, `DEPEG_REESCALATION_*`), and two-tier materiality ranking (`shared/lib/active-depegs.ts`) without changing PegScore, Safety Score V10, PSI, DEWS, or DDR/DDRR core scoring. Shared Depeg/DEWS v6.57 stops a retained duplicate's superseded coverage gap from reopening its keeper during duplicate repair, while newer duplicate at-par or blind evidence keeps the gap open, and treats a replayed pre-Day-30 quote as a re-escalation no-op; the Long-Running Re-Escalation section below records the replay rule. Shared Depeg/DEWS v6.59 merges duplicate admitted-coverage ledgers independently of price coverage and stops the duplicate-repair coverage write from clearing the keeper's reference hold. DEWS v6.60 records the daily-history generation clock (`observed_at`, migration 0325) and makes the backtest harness causal; see [DEWS](./dews.md).
+DEWS v6.45–v6.46 cover isolated outflows and Mento Broker caps ([DEWS](./dews.md)). v6.55–v6.60 cover NZD bands, 30-day re-escalation (`0323`), duplicate-repair holds, and daily DEWS `observed_at` (`0325`). v6.65 (`0333_depeg_pending_quarantine_and_clock_columns.sql`) makes upstream `coingecko+kraken` clocked-depth authoritative (`OP-08`), separates primary vs DEX/native recovery clocks across two-clock continuity (`B-06`/`B-07`), quarantines withheld `>50%` single-source crashes (`pending_class='withheld-severe'`, `OP-09`), adds 780s slot-based Stage 2 persistence, episode-aligned (`>= firstSeenAt`) votes, in-run/on-demand confirmation (`pending-depeg-ondemand.ts`, `OP-11`: CG + 1 fresh `>=$100K` executable pool over 2 slots), raises `MAX_OPEN_DEPEG_EVENTS` to `500`, fails closed on weak/missing tracked USD quote-token DEX marks, and wires `recovery_confirmed_first_in_band_at` into `admittedDepegRecoveryAt`.
 
 Pending release obligations are tracked by [DEWS](./dews.md#methodology-versioning).
 
@@ -243,8 +243,8 @@ If the primary disappears in an open session, confirmation can pair an eligible 
 
 Age checks:
 
-- If age < 15 minutes: skip (wait for next cycle)
-- If age is past the 45-minute base expiry, delete only when the dynamic final limit is also exceeded. The limit extends to 135 minutes when the current authoritative primary still points in the pending direction or confirmation sources are unavailable/circuit-open, and to 180 minutes for extreme-move pending rows.
+- Wait while age < `900s`, except progressing two-slot observations (including pending recovery clears) qualify at `>=780s` (`DEPEG_PENDING_SLOT_MIN_SEC`; open-event recovery and re-escalation keep `900s`). Invalid/superseded rows clear at any age; immature Slot-1 rows record only an executable-AMM receipt without promotion/rejection decisions.
+- Past `45m` base expiry, delete only past the dynamic limit (`135m` if authoritative primary stays same-direction or confirmers are unavailable/circuit-open; `180m` for extreme moves).
 
 ### Secondary Source Checks
 
@@ -288,14 +288,14 @@ Every off-chain, CEX and aggregate DEX confirmation requires a same-direction de
 
 | Temporal persistence | Source confirmation | Contradiction | Action |
 |----------------------|---------------------|---------------|--------|
-| Less than 15 minutes | any | no terminal guard or recovery | Keep pending |
-| Full 15 minutes beyond the trigger threshold | fresh primary cluster spanning at least 2 independent families | none decisive | PROMOTE |
-| Full 15 minutes beyond the trigger threshold | independent CoinGecko, CEX, corroborated aggregate DEX, or qualifying pool evidence | none decisive | PROMOTE |
-| Full 15 minutes beyond the trigger threshold | native-origin candidate plus a fresh non-CoinGecko canonical USD family normalized through authoritative FX, both beyond threshold in the same direction | none decisive | PROMOTE |
-| Full 15 minutes beyond the trigger threshold | native-origin candidate only | normalized independent canonical price is at peg or points in the opposite direction | REJECT |
-| Full 15 minutes | only soft off-chain evidence on a `low-confidence` row | none | Keep pending; require CEX, aggregate DEX, or pool confirmation |
-| Full 24 hours continuously at `>=200 bps` USD / `>=300 bps` non-USD | fresh upstream-dated `single-source` primary on a `$1M–$500M` USD-domain coin | no opposing secondary source, and no veto: a clocked `$50K+` DEX pool inside threshold or opposite direction vetoes up to 75 min old; any older, clockless, incomplete or malformed one blocks promotion only (ADR-28) | PROMOTE (`temporal:24h+sustained-single-source`, low severity weight, blind coverage) |
-| At least 15 minutes | any | decisive opposing evidence with no same-direction rescue | REJECT under the safeguards below |
+| Less than persistence floor (`780s` progressing / `900s` static) | any | no invalid/superseded guard or recovery | Keep pending |
+| Persistence floor met (`>=780s` progressing / `>=900s` static) | fresh primary cluster spanning >=2 independent families | none decisive | PROMOTE |
+| Persistence floor met | independent CG, CEX, corroborated DEX, or qualifying pool evidence | none decisive | PROMOTE |
+| Persistence floor met | native-origin + fresh non-CG canonical USD normalized via FX, same direction | none decisive | PROMOTE |
+| Persistence floor met | native-origin only | normalized independent canonical price at peg or opposite | REJECT |
+| Persistence floor met | only soft off-chain evidence on `low-confidence` row | none | Keep pending; require CEX, DEX, or pool |
+| 24h continuously at `>=200 bps` USD / `>=300 bps` non-USD | fresh upstream `single-source` primary (`$1M–$500M` USD-domain) | no opposing source, no `$50K+` at-par/opposite DEX veto (<=75m) or unreadable DEX block (ADR-28) | PROMOTE (`temporal:24h+sustained-single-source`, low weight, blind) |
+| Persistence floor met | any | decisive opposing evidence with no same-direction rescue | REJECT under safeguards below |
 | any | none | none | Keep pending until dynamic expiry, then expire or record `unconfirmed-severe` |
 
 **Primary-still-depegged safeguard:** the REJECT rows above assume the refreshed authoritative primary price no longer shows the pending direction. When it still does (`primarySameDirectionDepegged`), a single opposing secondary source cannot reject the row -- rejection then requires at least two independent hard-opposing sources (reason `two-hard-opposing-sources:...`); otherwise one opposing source suffices (reason `secondary-evidence-opposes`).
@@ -316,7 +316,7 @@ Price crosses threshold
         +-- Otherwise --> INSERT/UPDATE depeg_pending
                               |
                    remain beyond full threshold
-                      for at least 15 minutes?
+                      for >=780s (2 slots) / 900s?
                               |
                    yes -------+------- no
                     |                  |

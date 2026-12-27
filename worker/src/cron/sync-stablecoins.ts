@@ -188,7 +188,14 @@ export async function syncStablecoins(
     exactParUsdListObservations,
     Math.max(syncStartSec, Math.floor(Date.now() / 1000)),
   );
-  const { metadata: pricingMetadata, priceCacheEntries, providerDiagnostics } = pricingStage;
+  const {
+    metadata: pricingMetadata,
+    priceCacheEntries,
+    providerDiagnostics,
+    primaryPriceResults,
+    vetoedQuoteAssetIds,
+    withheldSevereQuotes,
+  } = pricingStage;
   return runStablecoinsPostIntakePublication({
     assets,
     previousAssetsById,
@@ -201,9 +208,13 @@ export async function syncStablecoins(
     syncStartSec,
     signal,
     coingeckoApiKey,
+    chainRpcs,
     priceCacheEntries,
     supplyChainGuard,
     providerDiagnostics,
+    primaryPriceResults,
+    vetoedQuoteAssetIds,
+    withheldSevereQuotes,
     reportProgress,
     binanceSession,
     nativePegSession,

@@ -12,6 +12,9 @@ import { isFreshDexPoolObservation } from "./depeg-trust-policy";
 import { parseJsonObject } from "./json-parse";
 
 export interface PendingDepegRow {
+  pending_class?: string | null;
+  last_observed_at?: number | null;
+  confirmation_evidence_json?: string | null;
   id: number;
   stablecoin_id: string;
   symbol: string;
@@ -58,6 +61,7 @@ export interface PendingDepegUpsertParams {
   rawBps?: number;
   seenAt: number;
   quoteObservedAt?: number;
+  pendingClass?: "withheld-severe";
   price: number;
   pegReference: number;
   reason: PendingDepegReason;
@@ -275,8 +279,9 @@ export function buildUpsertPendingDepegStmt(
   const preservesEpisode =
     `depeg_pending.direction = excluded.direction AND ` +
     `depeg_pending.peg_type = excluded.peg_type AND ` +
+    `COALESCE(depeg_pending.pending_class, 'standard') = COALESCE(excluded.pending_class, 'standard') AND ` +
     `excluded.last_seen_at - depeg_pending.last_seen_at <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC} AND ` +
-    `${nextQuoteClock} - (${lastQuoteClock}) <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC} AND ` +
+    `${nextQuoteClock} - (${lastQuoteClock}) BETWEEN 1 AND ${DEPEG_PRIMARY_PRICE_MAX_AGE_SEC} AND ` +
     `(instr('+' || COALESCE(depeg_pending.reason, '') || '+', '+${NATIVE_ORIGIN_PENDING_REASON_FLAG}+') > 0) = ` +
     `(instr('+' || excluded.reason || '+', '+${NATIVE_ORIGIN_PENDING_REASON_FLAG}+') > 0)`;
   // Equal displayed bps can still have different peaks. Compare their original price/reference pairs.
@@ -334,14 +339,17 @@ export function buildUpsertPendingDepegStmt(
        reason,
        updated_at,
        peak_peg_reference,
-       peer_basis_json
+       peer_basis_json, pending_class, last_observed_at
      )
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(stablecoin_id) DO UPDATE SET
        symbol = excluded.symbol,
        peg_type = excluded.peg_type,
        reason = excluded.reason,
        updated_at = excluded.updated_at,
+       pending_class = excluded.pending_class,
+       last_observed_at = excluded.last_observed_at,
+       confirmation_evidence_json = CASE WHEN ${preservesEpisode} THEN depeg_pending.confirmation_evidence_json END,
        reference_market_held_at = NULL,
        peer_basis_json = CASE WHEN ${preservesEpisode} THEN json_object(
          'onset', CASE WHEN json_valid(depeg_pending.peer_basis_json) THEN
@@ -377,8 +385,8 @@ export function buildUpsertPendingDepegStmt(
                WHEN json_valid(depeg_pending.peer_basis_json)
                  AND json_type(depeg_pending.peer_basis_json, '$.sustainedSingleSource') = 'object'
                  AND json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') = depeg_pending.last_seen_at
-                 AND excluded.last_seen_at - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC}
-                 AND json_extract(excluded.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC}
+                 AND excluded.last_seen_at - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') <= ?
+                 AND json_extract(excluded.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') BETWEEN 1 AND ?
                THEN json_object(
                  'sinceSeenAt', json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.sinceSeenAt'),
                  'sinceObservedAt', json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.sinceObservedAt'),
@@ -475,6 +483,10 @@ export function buildUpsertPendingDepegStmt(
       sourceKeys: params.sourceKeys,
       ...(sustainedObservation ? { sustainedSingleSource: sustainedObservation } : {}),
     }),
+    params.pendingClass ?? null,
+    params.quoteObservedAt ?? null,
+    DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC,
+    DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC,
   );
 }
 

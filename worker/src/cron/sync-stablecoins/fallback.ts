@@ -28,6 +28,7 @@ import {
   applyProtocolPriceOverrides,
   prevalidatePrices,
 } from "./pricing";
+import type { WithheldSevereQuote } from "../../lib/price-publish-policy";
 import { createAuthoritativeLivePriceOverrideStats, fetchAuthoritativeLivePriceOverrides } from "../../lib/authoritative-price-sources";
 import { loadOpenConfirmedDepegs, summarizeOpenDepegContinuity } from "../../lib/open-confirmed-depegs";
 import { isAbortResult, runSharedPriceCompletion } from "./post-enrichment";
@@ -198,8 +199,10 @@ export async function syncViaCoingeckoFallback(
   }
   const openConfirmedDepegs = await loadOpenConfirmedDepegs(db);
   const rejectedSevereQuotes: RejectedSevereQuote[] = [];
+  const withheldSevereQuotes = new Map<string, WithheldSevereQuote>();
   prevalidatePrices({
     rejectedSevereQuotes,
+    withheldSevereQuotes,
     assets, previousTrustedPrices, openConfirmedDepegs: openConfirmedDepegs.byId, validationContexts, validationReferences,
     logLabel: "Pre-rejected fallback price",
   });
@@ -261,6 +264,8 @@ export async function syncViaCoingeckoFallback(
     fxReferenceObservations,
     publishFxReferenceEvidence,
     coingeckoApiKey,
+    chainRpcs,
+    withheldSevereQuotes,
     providerDiagnostics: [...(enrichStats.providerDiagnostics ?? [])],
     metadata: {
       path: "fallback",

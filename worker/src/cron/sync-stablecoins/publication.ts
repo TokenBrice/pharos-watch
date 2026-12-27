@@ -8,6 +8,7 @@ import type { PriceCacheWriteEntry } from "../../lib/price-cache";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import type { BinanceFetchSession } from "../../lib/cex-tickers";
 import type { NativePegQuoteSession } from "../../lib/native-peg-quotes";
+import type { InRunDepegEvidence } from "../pending-depeg-ondemand";
 import {
   ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS,
   resolveStablecoinPriceGapReviews,
@@ -167,7 +168,7 @@ function publicationLabels(path: "main" | "fallback"): StablecoinsPublicationLab
     };
 }
 
-interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection {
+interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection, Omit<InRunDepegEvidence, "pendingPriceChecks"> {
   publishFxReferenceEvidence?: boolean;
   db: D1Database;
   assets: PeggedAsset[];
@@ -412,18 +413,41 @@ export async function runStablecoinsPostIntakePublication(
       labels.depegProgressMessage,
       { itemsTotal: input.assets.length },
     );
-    const depegResult = await runDepegPipeline(
-      input.db,
-      input.assets,
-      input.fxFallbackRates,
-      input.signal,
-      input.coingeckoApiKey,
-      labels.depegAbortStagePrefix,
-      labels.depegLogContext,
-      input.binanceSession,
-      input.nativePegSession,
-      input.detectionFxState,
-    );
+    const hasDepegInRunEvidence =
+      input.primaryPriceResults != null || (input.vetoedQuoteAssetIds?.size ?? 0) > 0 ||
+      (input.withheldSevereQuotes != null && input.withheldSevereQuotes.size > 0) ||
+      input.chainRpcs != null;
+    const depegResult = hasDepegInRunEvidence
+      ? await runDepegPipeline(
+          input.db,
+          input.assets,
+          input.fxFallbackRates,
+          input.signal,
+          input.coingeckoApiKey,
+          labels.depegAbortStagePrefix,
+          labels.depegLogContext,
+          input.binanceSession,
+          input.nativePegSession,
+          input.detectionFxState,
+          {
+            vetoedQuoteAssetIds: input.vetoedQuoteAssetIds,
+            primaryPriceResults: input.primaryPriceResults,
+            withheldSevereQuotes: input.withheldSevereQuotes,
+            chainRpcs: input.chainRpcs,
+          },
+        )
+      : await runDepegPipeline(
+          input.db,
+          input.assets,
+          input.fxFallbackRates,
+          input.signal,
+          input.coingeckoApiKey,
+          labels.depegAbortStagePrefix,
+          labels.depegLogContext,
+          input.binanceSession,
+          input.nativePegSession,
+          input.detectionFxState,
+        );
     if (isAbortResult(depegResult)) return publishedAbort(depegResult);
 
     const result = publishedResult(depegResult);

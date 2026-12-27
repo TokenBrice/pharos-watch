@@ -233,6 +233,9 @@ function resolveTokenReferenceUsdPrice(
       return trackedPrice;
     }
 
+    // A missing or rejected tracked USD mark cannot price another pool at par.
+    if (context.pegClass === "usd") return null;
+
     // navToken legs price only from a guarded NAV reference carried in the
     // trusted map (orchestrator-phases/lookups admits fresh protocol-redeem
     // NAV overrides). Missing NAV stays null — never a peg/reference print.

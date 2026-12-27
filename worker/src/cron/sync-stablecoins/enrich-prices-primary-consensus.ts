@@ -278,6 +278,7 @@ export function buildPrimaryConsensusResults(params: {
       navQuote: params.quoteMaps.navPrices.get(asset.id),
       hiveNativeQuote: asset.id === "hbd-hive" ? params.quoteMaps.hiveNativeQuote ?? undefined : undefined,
       protocolSources: params.dexPriceSources.get(asset.id),
+      preConsensusAmmQuotes: params.quoteMaps.preConsensusAmmQuotesByCoinId?.get(asset.id),
       dexAggregateQuote: undefined,
     };
     const dexRow = params.dexRows.get(asset.id);
@@ -343,6 +344,7 @@ export function buildPrimaryConsensusResults(params: {
 
     const result: PrimaryPriceWithFiatPremiumEvidence = {
       ...consensus,
+      ...(collectedQuotes.preConsensusAmmQuotes && { preConsensusAmmQuotes: collectedQuotes.preConsensusAmmQuotes }),
       dlPrice: dlListQuote?.price ?? null,
       cgPrice,
       // A lane held out only by the co-leg budget was still read this run: it
@@ -368,6 +370,8 @@ export function buildPrimaryConsensusResults(params: {
         let upstreamKeys: readonly string[] | undefined;
         if (quote.source === "dex-promoted") {
           upstreamKeys = eligibleDexAggregate?.upstreamKeys;
+        } else if (quote.metadata?.executableDepthVerified === true) {
+          upstreamKeys = quote.upstreamKeys;
         } else if (quote.source.endsWith("-dex")) {
           const matching = inputs.filter((row) => `${row.protocol}-dex` === quote.source &&
             row.price === quote.price && row.observedAt === at && row.pricePoolKeys === quote.metadata?.pricePoolKeys);

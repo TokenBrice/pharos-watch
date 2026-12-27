@@ -57,15 +57,7 @@ type Spec = {
 const usdPyth: Partial<StablecoinData> = { geckoId: undefined, price: 1, priceSource: "pyth", priceConfidence: "single-source", priceObservedAt: NOW_SEC - 30, priceUpdatedAt: NOW_SEC - 30, priceSyncedAt: NOW_SEC - 30, consensusSources: ["pyth"], agreeSources: ["pyth"] };
 const brz: Partial<StablecoinData> = { id: "brz-transfero", name: "Brazilian Digital", symbol: "BRZ", geckoId: "brz", pegType: "peggedREAL", price: 0.3 };
 const nativeBrz = (price: number): Partial<StablecoinData> => ({
-  ...brz,
-  price,
-  priceSource: "pyth",
-  priceConfidence: "single-source",
-  priceObservedAt: NOW_SEC - 30,
-  priceUpdatedAt: NOW_SEC - 30,
-  priceSyncedAt: NOW_SEC - 30,
-  consensusSources: ["pyth"],
-  agreeSources: ["pyth"],
+  ...usdPyth, ...brz, price,
 });
 const brzRow = { stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL" } as const;
 const nativeBrzRow = { ...brzRow, peg_reference: 1, reason: "large-cap+native-origin" } as const;
@@ -257,7 +249,7 @@ describe("buildConfirmationPlan", () => {
         seenAt, quoteObservedAt: seenAt - 30, sourceKeys: ["coingecko"] }).run();
     }
     const pending = sqlite.prepare(SELECT_PENDING_CONFIRMATION_SQL).get() as unknown as PendingDepegRow;
-    const input = makeInput(db, { kind: "ready", meta, now, row: pending, rates: { peggedEUR: 1.1 }, rateSources: { peggedEUR: "fx" } });
+    const input = makeInput(db, { kind: "ready", meta, now, row: pending, asset: { pegType: "peggedEUR", price: null }, rates: { peggedEUR: 1.1 }, rateSources: { peggedEUR: "fx" } });
     const fx = referenceState(input.pegRates, now - 60);
     attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
     const plan = buildConfirmationPlan(input);
@@ -285,7 +277,7 @@ describe("buildConfirmationPlan", () => {
     const pending = row({ stablecoin_id: meta.id, peg_type: peg, peg_reference: ref, first_seen_at: now - 1000,
       last_seen_at: now - 100, first_price: price, last_price: price });
     seed(sqlite, pending);
-    const input = makeInput(db, { kind: "ready", row: pending, now, meta });
+    const input = makeInput(db, { kind: "ready", row: pending, now, meta, asset: { pegType: peg, price: null } });
     if (refresh) expect(await planWithFx(input, null, { [peg]: 1.2 })).toMatchObject({ kind: "wait" });
     expect(await planWithFx(input, emptyFx(now), {})).toMatchObject({ kind: "wait" });
     const plan = await planWithFx(input, null, refresh ? { [peg]: ref } : {});
@@ -368,6 +360,7 @@ describe("buildConfirmationPlan", () => {
     const plan = buildConfirmationPlan(input);
     if (plan.kind !== "ready") throw new Error("Expected a confirmable pending episode");
     expect(plan.pendingState.firstSeenAt).toBe(quote);
+    expect(plan.voteFloorAt).toBe(first);
     await db.batch(evaluatePromotionDecision({ db, plan, evidence: { ...plan.evidence, poolStatus: "confirm" }, now }).statements);
     expect(sqlite.prepare("SELECT started_at FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL").get(id)).toEqual({ started_at: first });
   });
@@ -577,7 +570,7 @@ describe("buildConfirmationPlan", () => {
     }
   });
 
-  it("tracks sustainedSingleSource continuity in peer_basis_json and resets on any dip below threshold", async () => {
+  it("resets sustainedSingleSource on every dip", async () => {
     const { sqlite, db } = fixture();
     const put = (at: number, bps: number, eligible: boolean, clock: number | undefined = at - 30) => buildUpsertPendingDepegStmt(db, {
       stablecoinId: "cgusd-cygnus-finance", symbol: "cgUSD", pegType: "peggedUSD", direction: "below",
@@ -588,10 +581,13 @@ describe("buildConfirmationPlan", () => {
     await put(NOW_SEC, -260, true);
     await put(NOW_SEC + 900, -240, true);
     expect(read()).toMatchObject({ sinceSeenAt: NOW_SEC, sinceObservedAt: NOW_SEC - 30, lastSeenAt: NOW_SEC + 900, lastObservedAt: NOW_SEC + 870, minAbsBps: 240 });
-    await put(NOW_SEC + 1_800, -150, false);
-    expect(read()).toBeNull();
-    await put(NOW_SEC + 2_700, -250, true);
-    expect(read()).toMatchObject({ sinceSeenAt: NOW_SEC + 2_700, lastSeenAt: NOW_SEC + 2_700, minAbsBps: 250 });
+    for (let i = 2; i <= 98; i += 2) {
+      const at = NOW_SEC + i * 900;
+      await put(at, -150, false);
+      expect(read()).toBeNull();
+      await put(at + 900, -250, true);
+      expect(read()).toMatchObject({ sinceSeenAt: at + 900, lastSeenAt: at + 900, minAbsBps: 250 });
+    }
   });
 
   it.each(PLAN_CASES)("$label", async (spec) => {

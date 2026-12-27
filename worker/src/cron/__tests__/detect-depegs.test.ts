@@ -1,3 +1,4 @@
+import { MAX_OPEN_DEPEG_EVENTS as CAP } from "../../lib/depeg-threshold-policy";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { createMockD1Preset } from "@shared/test-utils/mock-d1";
@@ -7,6 +8,7 @@ import { seedOpenEvent, seedDexEvidence } from "./detect-depegs.test-support";
 const sqliteFixtures = createLatestSchemaFixtureTracker();
 const mockD1 = createMockD1Preset([
   { match: "FROM cache WHERE key IN", rows: [] },
+  { match: "FROM dex_pool_registry", rows: [] },
   { match: "FROM dex_price_challenger_snapshots", rows: [] },
   { match: "FROM dex_price_challengers", rows: [] },
   { match: "SELECT stablecoin_id, top_pools_json", rows: [] },
@@ -180,7 +182,7 @@ describe("detectDepegEvents", () => {
 
   it("skips new pending writes and emits a degraded warning when open-event hydration reaches its limit", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const db = mockD1([{ match: "depeg_events", rows: Array.from({ length: 200 }, (_, id) => openRow({ id, stablecoin_id: `open-${id}`, symbol: `OPEN${id}`, started_at: 1_700_000_000, recovery_first_seen_at: null })) }, { match: "dex_prices", rows: [] }]);
+    const db = mockD1([{ match: "depeg_events", rows: Array.from({ length: CAP }, (_, id) => openRow({ id, stablecoin_id: `open-${id}`, symbol: `OPEN${id}`, started_at: 1_700_000_000, recovery_first_seen_at: null })) }, { match: "dex_prices", rows: [] }]);
     const sqls = trackPrepare(db);
     await detectDepegEvents(db, [usdt(0.98)]);
     expect(sqls.some((s) => s.includes("INSERT INTO depeg_pending"))).toBe(false);
@@ -189,10 +191,10 @@ describe("detectDepegEvents", () => {
 
   it("continues orphan cleanup and emits a degraded warning when its open-event query reaches the limit", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const db = mockD1([{ match: "SELECT open_event.*", rows: [] }, { match: "UPDATE depeg_events SET ended_at", rows: [] }, { match: "SELECT id, stablecoin_id FROM depeg_events", rows: [] }, { match: "SELECT id, stablecoin_id, started_at FROM depeg_events", rows: Array.from({ length: 200 }, (_, id) => ({ id, stablecoin_id: `orphan-${id}`, started_at: 1_700_000_000 })) }, { match: "dex_prices", rows: [] }]);
+    const db = mockD1([{ match: "SELECT open_event.*", rows: [] }, { match: "UPDATE depeg_events SET ended_at", rows: [] }, { match: "SELECT id, stablecoin_id FROM depeg_events", rows: [] }, { match: "SELECT id, stablecoin_id, started_at FROM depeg_events", rows: Array.from({ length: CAP }, (_, id) => ({ id, stablecoin_id: `orphan-${id}`, started_at: 1_700_000_000 })) }, { match: "dex_prices", rows: [] }]);
     const sqls = trackPrepare(db);
     await detectDepegEvents(db, [usdt(1.001)]);
-    expect(sqls.filter(isCloseEventUpdate)).toHaveLength(200);
+    expect(sqls.filter(isCloseEventUpdate)).toHaveLength(CAP);
     expect(warnSpy.mock.calls.map(([m]) => String(m))).toContainEqual(expect.stringContaining('"pass":"orphan-cleanup"'));
   });
 
@@ -308,7 +310,7 @@ describe("detectDepegEvents", () => {
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 900, recovery_last_seen_at: now - 900 });
     await detectDepegEvents(db, [usdt(1.001)]);
     expect(qAll(sqlite, "SELECT id, ended_at, recovery_price, recovery_first_seen_at FROM depeg_events"))
-      .toEqual([{ id: 1, ended_at: now, recovery_price: 1.001, recovery_first_seen_at: null }]);
+      .toEqual([{ id: 1, ended_at: now, recovery_price: 1.001, recovery_first_seen_at: now - 900 }]);
   });
 
   it("keeps the recovery veto at the legacy aggregate's pricing deadline", async () => {
@@ -412,14 +414,14 @@ describe("detectDepegEvents", () => {
   it("does not open a live event from cached fallback prices", async () => {
     const now = nowSec();
     const rCached = await runMock([], [], [usdt(0.98, { priceSource: "cached", priceConfidence: "fallback", priceUpdatedAt: now - 600 })]);
-    expect([hasSql(rCached.sqls, "INSERT INTO depeg_events"), hasSql(rCached.sqls, "INSERT INTO depeg_pending")]).toEqual([false, true]);
+    expect([hasSql(rCached.sqls, "INSERT INTO depeg_events"), hasSql(rCached.sqls, "INSERT INTO depeg_pending")]).toEqual([false, false]);
   });
 
   it("starts a native recovery from a fresh BRL quote without counting legacy detector timestamps", async () => {
     const now = nowSec();
     vi.mocked(fetchCurrentNativePegQuotes).mockResolvedValueOnce(new Map([["brz-transfero", { stablecoinId: "brz-transfero", geckoId: "brz", pegCurrency: "BRL", price: 0.995, updatedAt: now - 60, derivation: tradedPair }]]));
     const rBrl = await runMock([openRow({ stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", direction: "above", peak_deviation_bps: 180, start_price: 0.1909, peak_price: 0.191, recovery_first_seen_at: now - 900, recovery_last_seen_at: now - 900 })], [], [brz(0.190587)], { peggedREAL: 0.18765951 });
-    expect([rBrl.sqls.some(isCloseEventUpdate), hasSql(rBrl.sqls, "SET recovery_first_seen_at = ?")]).toEqual([false, true]);
+    expect([rBrl.sqls.some(isCloseEventUpdate), hasSql(rBrl.sqls, "SET recovery_first_seen_at = COALESCE")]).toEqual([false, true]);
   });
 
   it("updates peak for confirmed extreme moves below 50% of peg on an ongoing event", async () => {
@@ -474,7 +476,7 @@ describe("detectDepegEvents", () => {
   it("still orphan-closes open events for coins removed from the tracked universe", async () => {
     const now = nowSec();
     const rOrphan = await runMock([openRow({ id: 99, stablecoin_id: "removed-coin", symbol: "OLD", peak_deviation_bps: -240, started_at: now - 7200 })], [], [usdc(1)]);
-    expect(rOrphan.db.getHistory().find((e) => isCloseEventUpdate(e.sql))?.binds).toEqual([now, null, "orphan-tracking-removed", null, 99]);
+    expect(rOrphan.db.getHistory().find((e) => isCloseEventUpdate(e.sql))?.binds).toEqual([now, null, "orphan-tracking-removed", null, null, null, null, null, 99]);
   });
 
   describe("long-running (>30d) re-escalation", () => {

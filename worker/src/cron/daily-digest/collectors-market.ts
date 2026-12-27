@@ -615,6 +615,7 @@ export async function collectResolvedDepegs(
       .prepare(
         `SELECT e.id, e.symbol, e.direction, e.peak_deviation_bps, e.started_at, e.ended_at,
                 e.stablecoin_id, e.peg_type, e.close_reason, e.recovery_price, e.recovery_peg_reference,
+                e.recovery_first_seen_at, e.recovery_confirmed_first_in_band_at,
                 e.price_coverage_json, e.last_trusted_price_at, e.price_coverage_gap_started_at,
                 e.admitted_coverage_json, e.disposition
          FROM depeg_events e
@@ -637,7 +638,7 @@ export async function collectResolvedDepegs(
     const recoveredRows = resolvedRows.results.flatMap((row) => {
       if (!ctx.trackedStablecoinIds.has(row.stablecoin_id) || WORKER_FROZEN_IDS.has(row.stablecoin_id)) return [];
       const recoveryAt = admittedDepegRecoveryAt(row, { inferLegacyClose: true });
-      return recoveryAt != null && recoveryAt >= cutoff24h && recoveryAt <= ctx.nowSec
+      return recoveryAt != null && row.ended_at != null && row.ended_at >= cutoff24h && row.ended_at <= ctx.nowSec
         ? [{ ...row, recoveryAt }] : [];
     });
     const recovered = recoveredRows.flatMap((row) => {

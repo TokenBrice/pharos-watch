@@ -52,11 +52,16 @@ vi.mock("../../../lib/depeg-helpers", () => ({
   loadDexPoolChallengers: vi.fn(async () => new Map()),
 }));
 
+const CS = CIRCUIT_SOURCE;
 const TEST_ASSET: PeggedAsset = { id: "test-usd", name: "Test USD", symbol: "TUSD", geckoId: "test-usd", pegType: "peggedUSD" };
 const EMPTY_BOOK = { kind: "no-data" as const, value: { prices: new Map(), observedAtBySymbol: new Map(), diagnostics: [] } };
 const allowSources = (...keys: string[]) => vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, k) => keys.includes(k));
-const mockBitstampUsdc = (price: number, observedAt: number | null) =>
-  vi.mocked(fetchBitstampPrices).mockResolvedValue({ kind: "ok", value: { prices: new Map([["USDC", price]]), observedAtBySymbol: new Map(observedAt == null ? [] : [["USDC", observedAt]]), diagnostics: [] } });
+const mockBitstamp = (entries: readonly [string, number, number | null][]) =>
+  vi.mocked(fetchBitstampPrices).mockResolvedValue({ kind: "ok", value: {
+    prices: new Map(entries.map(([s, p]) => [s, p])),
+    observedAtBySymbol: new Map(entries.flatMap(([s, , t]) => t == null ? [] : [[s, t] as const])), diagnostics: [],
+  } });
+const mockBitstampUsdc = (price: number, observedAt: number | null) => mockBitstamp([["USDC", price, observedAt]]);
 const mockKrakenUsdc = (price: number, observedAt: number) =>
   vi.mocked(fetchKrakenPrices).mockResolvedValue({ kind: "ok", value: { prices: new Map([["USDC", price]]), observedAtBySymbol: new Map([["USDC", observedAt]]), diagnostics: [] } });
 const mockCoinbaseOk = (entries: readonly [string, number, number, "USD" | "USDC", "book" | "trade"][], diagnostics: NonNullable<Awaited<ReturnType<typeof fetchCoinbasePrices>>["value"]["diagnostics"]> = []) =>
@@ -65,7 +70,7 @@ const mockCurveOk = (coinId: string, price: number, at: number, extra: Record<st
   vi.mocked(fetchCurveOnchainPrices).mockResolvedValue({ kind: "ok", value: { prices: new Map([[coinId, price]]), observedAtByCoinId: new Map([[coinId, at]]), pricePoolKeysByCoinId: new Map(), routeTypeByCoinId: new Map(), hopDepthByCoinId: new Map(), ...extra } });
 
 describe("critical publication provider collection", () => {
-  it("adds one HIVE batch dependency only for eligible HBD, never a candidate row", async () => {
+  it("adds HIVE batch dependency only for eligible HBD", async () => {
     const plain = await buildPrimaryPricePlan([TEST_ASSET], mockD1([]));
     expect(plain.geckoIds).not.toContain("hive");
     const hbd = { ...TEST_ASSET, id: "hbd-hive", geckoId: "hive_dollar" };
@@ -74,9 +79,9 @@ describe("critical publication provider collection", () => {
     expect(plan.candidates.map((asset) => asset.id)).toEqual(["hbd-hive", "test-usd"]);
   });
 
-  it("serializes native collection behind CG and records one healthy outcome for shallow market evidence", async () => {
+  it("serializes native collection behind CG and records one healthy outcome", async () => {
     const db = mockD1([]);
-    allowSources(CIRCUIT_SOURCE.CG_PRICES, CIRCUIT_SOURCE.HIVE_MARKET);
+    allowSources(CS.CG_PRICES, CS.HIVE_MARKET);
     const plan = await buildPrimaryPricePlan([{ ...TEST_ASSET, id: "hbd-hive", geckoId: "hive_dollar" }, TEST_ASSET], db);
     const evidence = await hive.fetchHiveNativeHbdPrice(undefined);
     evidence.diagnostic.rpcCount = 2; evidence.diagnostic.rejectionReason = "insufficient_depth";
@@ -90,15 +95,15 @@ describe("critical publication provider collection", () => {
     });
     const outcomes = vi.spyOn(circuit, "recordOutcomeSafe");
     const result = await collectPrimaryProviderQuotes({ db, plan });
-    expect([order, outcomes.mock.calls.map(([, k, ok]) => [k, ok])]).toEqual([["cg", "hive"], [[CIRCUIT_SOURCE.CG_PRICES, true], [CIRCUIT_SOURCE.HIVE_MARKET, true]]]);
+    expect([order, outcomes.mock.calls.map(([, k, ok]) => [k, ok])]).toEqual([["cg", "hive"], [[CS.CG_PRICES, true], [CS.HIVE_MARKET, true]]]);
     expect(native).toHaveBeenCalledOnce();
     expect([result.quoteMaps.cgQuotes.get("test-usd")?.price, result.quoteMaps.hiveNativeQuote]).toEqual([1, null]);
     expect(result.providerDiagnostics[0].assetAttempts?.[0]).toMatchObject({ result: "rejected", rejectionClass: "insufficient_depth" });
   });
 
-  it("does not start a native request with denied CG or after inherited abort", async () => {
+  it("skips native request with denied CG or inherited abort", async () => {
     const db = mockD1([]);
-    allowSources(CIRCUIT_SOURCE.HIVE_MARKET);
+    allowSources(CS.HIVE_MARKET);
     const plan = await buildPrimaryPricePlan([{ ...TEST_ASSET, id: "hbd-hive", geckoId: "hive_dollar" }], db);
     expect((await collectPrimaryProviderQuotes({ db, plan })).providerDiagnostics[0].nativeMarket).toMatchObject({ rpcCount: 0, rejectionReason: "hive_usd_unavailable" });
     const native = vi.spyOn(hive, "fetchHiveNativeHbdPrice");
@@ -113,15 +118,15 @@ describe("critical publication provider collection", () => {
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it("only checks the eight active primary provider circuits in the 15-minute plan", async () => {
+  it("checks only the eight active primary circuits", async () => {
     await buildPrimaryPricePlan([TEST_ASSET], {} as D1Database);
     expect(vi.mocked(shouldAttemptFetch).mock.calls.map(([, s]) => s)).toEqual([
-      CIRCUIT_SOURCE.CG_PRICES, CIRCUIT_SOURCE.BINANCE_PRICES, CIRCUIT_SOURCE.KRAKEN_PRICES, CIRCUIT_SOURCE.BITSTAMP_PRICES,
-      CIRCUIT_SOURCE.COINBASE_PRICES, CIRCUIT_SOURCE.CURVE_ONCHAIN, CIRCUIT_SOURCE.CURVE_ORACLE, CIRCUIT_SOURCE.HIVE_MARKET,
+      CS.CG_PRICES, CS.BINANCE_PRICES, CS.KRAKEN_PRICES, CS.BITSTAMP_PRICES,
+      CS.COINBASE_PRICES, CS.CURVE_ONCHAIN, CS.CURVE_ORACLE, CS.HIVE_MARKET,
     ]);
   });
 
-  const admittedCgPlan = (db: D1Database) => { allowSources(CIRCUIT_SOURCE.CG_PRICES); return buildPrimaryPricePlan([TEST_ASSET], db); };
+  const admittedCgPlan = (db: D1Database) => { allowSources(CS.CG_PRICES); return buildPrimaryPricePlan([TEST_ASSET], db); };
 
   function failingBookkeepingDb() {
     const db = mockD1([]);
@@ -133,7 +138,7 @@ describe("critical publication provider collection", () => {
     ["ok", { kind: "ok" as const, value: new Map([["test-usd", { price: 1.002, observedAt: 1, observedAtMode: "upstream" as const }]]) }, true, false],
     ["throw", new Error("provider unavailable"), false, true],
     ["upstream-error", { kind: "upstream-error" as const, value: new Map(), reason: "upstream-unavailable" }, false, false],
-  ] as const)("handles CG %s outcome cleanly when circuit bookkeeping fails", async (_mode, response, ok, warnsFetchFail) => {
+  ] as const)("handles CG %s when circuit bookkeeping fails", async (_mode, response, ok, warnsFetchFail) => {
     const db = failingBookkeepingDb(), plan = await admittedCgPlan(db);
     if (response instanceof Error) vi.mocked(fetchCoingeckoSimplePrices).mockRejectedValue(response);
     else vi.mocked(fetchCoingeckoSimplePrices).mockResolvedValue(response);
@@ -141,17 +146,17 @@ describe("critical publication provider collection", () => {
     const result = await collectPrimaryProviderQuotes({ db, plan });
     expect(result.quoteMaps.cgQuotes.size).toBe(ok ? 1 : 0);
     if (ok) expect(result.providerDiagnostics).toEqual([]);
-    expect(outcomes.mock.calls.map(([, s, v]) => [s, v])).toEqual([[CIRCUIT_SOURCE.CG_PRICES, ok]]);
+    expect(outcomes.mock.calls.map(([, s, v]) => [s, v])).toEqual([[CS.CG_PRICES, ok]]);
     expect(fetchCoingeckoSimplePrices).toHaveBeenCalledOnce();
     const messages = warnings.mock.calls.flat().join(" ");
     expect(messages).toContain("circuit_outcome_write_failed");
     expect(messages.includes("[primary-prices] CG price API failed:")).toBe(warnsFetchFail);
   });
 
-  it("carries Kraken Depth upstream clocks and scopes colliding OUSD and USDS symbols", async () => {
+  it("carries Kraken Depth clocks and scopes colliding OUSD/USDS", async () => {
     const db = mockD1([]), now = 1_800_000_000, observedAt = now - 12;
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, k) => k === CIRCUIT_SOURCE.KRAKEN_PRICES || k === CIRCUIT_SOURCE.COINBASE_PRICES);
+    allowSources(CS.KRAKEN_PRICES, CS.COINBASE_PRICES);
     expect((await buildPrimaryPricePlan([{ id: "ousd-origin-protocol", name: "Origin Dollar", symbol: "OUSD" }], db)).krakenSymbols).toEqual([]);
     const arqOnly = await buildPrimaryPricePlan([{ id: "usds-arq", name: "ARQ USDs", symbol: "USDS" }], db);
     expect([arqOnly.krakenSymbols, arqOnly.coinbaseSymbols]).toEqual([[], []]);
@@ -168,7 +173,7 @@ describe("critical publication provider collection", () => {
     mockCoinbaseOk([["USDS", 1.0001, observedAt, "USD", "book"]]);
     const outcomes = vi.spyOn(circuit, "recordOutcomeSafe");
     expect((await collectPrimaryProviderQuotes({ db, plan })).quoteMaps.krakenObservedAt).toBeNull();
-    expect(outcomes.mock.calls.map(([, k, ok]) => [k, ok])).toEqual([[CIRCUIT_SOURCE.KRAKEN_PRICES, true], [CIRCUIT_SOURCE.COINBASE_PRICES, true]]);
+    expect(outcomes.mock.calls.map(([, k, ok]) => [k, ok]).sort()).toEqual([[CS.COINBASE_PRICES, true], [CS.KRAKEN_PRICES, true]]);
     const { results } = await fetchPrimaryPrices(assets, db);
     expect(results.get("eurcv-societe-generale-forge")).toMatchObject({ source: "kraken", observedAt, observedAtMode: "upstream" });
     expect(results.get("ousd-open-standard")).toMatchObject({ source: "kraken", observedAt, observedAtMode: "upstream" });
@@ -176,13 +181,13 @@ describe("critical publication provider collection", () => {
     expect([results.has("ousd-origin-protocol"), results.has("usds-arq")]).toEqual([false, false]);
   });
 
-  it("keeps a collected quote when no-candidate breaker recovery cannot persist its circuit record", async () => {
+  it("keeps quote when no-candidate breaker recovery write fails", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const db = mockD1([
-      matchCacheLookup([{ key: `circuit:${CIRCUIT_SOURCE.KRAKEN_PRICES}`, value: JSON.stringify({ state: "half-open", consecutiveFailures: 3, lastFailureAt: nowSec - 900, lastSuccessAt: null, openedAt: nowSec - 1800 }), updated_at: nowSec }]),
+      matchCacheLookup([{ key: `circuit:${CS.KRAKEN_PRICES}`, value: JSON.stringify({ state: "half-open", consecutiveFailures: 3, lastFailureAt: nowSec - 900, lastSuccessAt: null, openedAt: nowSec - 1800 }), updated_at: nowSec }]),
       { match: "INSERT INTO cache", rows: [], throwError: new Error("circuit cache write unavailable") },
     ]);
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source === CIRCUIT_SOURCE.CG_PRICES);
+    allowSources(CS.CG_PRICES);
     const actualCircuit = await vi.importActual<typeof circuit>("../../../lib/circuit-breaker");
     const directRecovery = vi.mocked(circuit.recoverBreakerOnNoCandidate), safeRecovery = vi.mocked(circuit.recoverBreakerOnNoCandidateSafe);
     directRecovery.mockImplementation(actualCircuit.recoverBreakerOnNoCandidate);
@@ -199,7 +204,7 @@ describe("critical publication provider collection", () => {
     }
   });
 
-  it("propagates an aborted provider rejection without recording a failed observation", async () => {
+  it("propagates aborted provider rejection without recording failure", async () => {
     const db = mockD1([]), plan = await admittedCgPlan(db), controller = new AbortController(), failure = new Error("provider cancelled");
     vi.mocked(fetchCoingeckoSimplePrices).mockImplementation(async () => { controller.abort(failure); throw failure; });
     const outcomes = vi.spyOn(circuit, "recordOutcomeSafe");
@@ -207,7 +212,7 @@ describe("critical publication provider collection", () => {
     expect(outcomes).not.toHaveBeenCalled();
   });
 
-  it("returns an inert plan when no asset qualifies for any primary source", async () => {
+  it("returns inert plan when no asset qualifies", async () => {
     const plan = await buildPrimaryPricePlan([
       { id: "unlisted-test", name: "Unlisted", symbol: "ZZZZ" }, { ...TEST_ASSET, id: "fpi-frax" }, { ...TEST_ASSET, frozen: true },
     ], mockD1([]));
@@ -216,7 +221,7 @@ describe("critical publication provider collection", () => {
     expect(shouldAttemptFetch).not.toHaveBeenCalled();
   });
 
-  it("values a non-USD reserve NAV quote at its admitted FX reference rate", async () => {
+  it("values non-USD reserve NAV at admitted FX rate", async () => {
     const meta = TRACKED_META_BY_ID.get("eutbl-spiko")!, config = meta.liveReservesConfig!, fetchedAt = Math.floor(Date.now() / 1000) - 60;
     const fp = computeLiveReserveConfigFingerprint(config);
     const db = mockD1([{ match: "FROM reserve_composition", rows: [{ stablecoin_id: "eutbl-spiko", fetched_at: fetchedAt, source: config.adapter, metadata: JSON.stringify({ navPerToken: 1.25, sourceTimestamp: fetchedAt }), config_fingerprint: fp, attempt_id: "a1", last_success_at: fetchedAt, last_success_attempt_id: "a1", state_config_fingerprint: fp, last_attempt_id: "a1", pending_attempt_id: null }] }]);
@@ -226,7 +231,7 @@ describe("critical publication provider collection", () => {
     expect(result.quoteMaps.navPrices.get("eutbl-spiko")).toMatchObject({ source: config.adapter, price: 1.25 * 1.08, metadata: { reserveFetchedAt: fetchedAt, navPerToken: 1.25, navUsdRate: 1.08 } });
   });
 
-  it("keeps provider quotes when the reserve NAV telemetry query fails", async () => {
+  it("keeps quotes when reserve NAV query fails", async () => {
     const db = mockD1([{ match: "FROM reserve_composition", rows: [], throwError: new Error("reserve database unavailable") }]);
     const plan = await buildPrimaryPricePlan([{ id: "eutbl-spiko", name: "EUTBL", symbol: "EUTBL", pegType: "peggedEUR" }], db);
     const warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -234,8 +239,8 @@ describe("critical publication provider collection", () => {
     expect(warnings.mock.calls.flat().join(" ")).toContain("[primary-prices] Failed to load reserve NAV telemetry: reserve database unavailable");
   });
 
-  it("collects Coinbase quotes with their per-symbol observation clocks", async () => {
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source === CIRCUIT_SOURCE.COINBASE_PRICES);
+  it("collects Coinbase quotes with per-symbol clocks", async () => {
+    allowSources(CS.COINBASE_PRICES);
     const db = mockD1([]), plan = await buildPrimaryPricePlan([{ id: "test-usdt", name: "Test USDT", symbol: "USDT" }], db);
     expect(plan.coinbaseSymbols).toEqual(["USDT"]);
     mockCoinbaseOk([["USDT", 1.0004, 1_700_000_000, "USD", "trade"]], [{ source: "coinbase", stage: "primary", endpoint: "api.exchange.coinbase.com/products", status: null, ok: true, success: true, rejectionReasonCounts: { "wide-spread": 1 } }]);
@@ -245,8 +250,8 @@ describe("critical publication provider collection", () => {
   });
 
   it.each([[60, true], [-1, true], [-6, false], [601, false], [null, false]] as const)(
-    "requires a fresh independent USDC/USD anchor for Coinbase (anchor age %s)", async (age, accepted) => {
-      vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source === CIRCUIT_SOURCE.COINBASE_PRICES || source === CIRCUIT_SOURCE.BITSTAMP_PRICES);
+    "requires fresh USDC anchor for Coinbase (%s)", async (age, accepted) => {
+      allowSources(CS.COINBASE_PRICES, CS.BITSTAMP_PRICES);
       const db = mockD1([]), plan = await buildPrimaryPricePlan([{ ...TEST_ASSET, id: "audd-novatti", symbol: "AUDD" }], db), now = Math.floor(Date.now() / 1000);
       mockBitstampUsdc(0.87, age == null ? null : now - age);
       mockCoinbaseOk([["AUDD", 0.65 / 0.87, now - 20, "USDC", "book"]]);
@@ -261,11 +266,11 @@ describe("critical publication provider collection", () => {
     },
   );
 
-  it("collects and converts Coinbase EURC-USDC and TGBP-USDC book quotes with upstream clocks", async () => {
+  it("converts Coinbase EURC-USDC and TGBP-USDC with upstream clocks", async () => {
     const now = 1_800_000_000;
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source === CIRCUIT_SOURCE.COINBASE_PRICES || source === CIRCUIT_SOURCE.BITSTAMP_PRICES);
+    allowSources(CS.COINBASE_PRICES, CS.BITSTAMP_PRICES);
     const db = mockD1([]), assets: PeggedAsset[] = [{ id: "eurc-circle", name: "EURC", symbol: "EURC", pegType: "peggedEUR" }, { id: "tgbp-tokenised", name: "Tokenised GBP", symbol: "tGBP", pegType: "peggedGBP" }];
     const plan = await buildPrimaryPricePlan(assets, db);
     expect([plan.coinbaseSymbols, plan.shouldFetchBitstamp]).toEqual([["EURC", "TGBP"], true]);
@@ -285,16 +290,16 @@ describe("critical publication provider collection", () => {
   it.each([
     ["coinbase", "book", 1], ["coinbase", "trade", 1], ["coinbase", "trade", 2],
     ["curve-onchain", null, 1], ["curve-onchain", null, 2],
-  ] as const)("checks the %s anchor at decision time (%s, %s seconds of fetch latency)", async (source, clock, delay) => {
+  ] as const)("checks %s anchor at decision time (%s, %ss)", async (source, clock, delay) => {
     const now = 1_800_000_000;
     const date = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    const circuitSource = source === "coinbase" ? CIRCUIT_SOURCE.COINBASE_PRICES : CIRCUIT_SOURCE.CURVE_ONCHAIN;
+    const circuitSource = source === "coinbase" ? CS.COINBASE_PRICES : CS.CURVE_ONCHAIN;
     const asset = clock ? { ...TEST_ASSET, id: "audd-novatti", symbol: "AUDD" }
       : { ...TEST_ASSET, id: "frxusd-frax", symbol: "FRXUSD" };
     const budget = getPricingSourceRegistryEntry(source)!.maxTrustedAgeSec!;
     const anchorAt = now - budget + 1;
     vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, key) => key === CIRCUIT_SOURCE.BITSTAMP_PRICES || key === circuitSource);
+    allowSources(CS.BITSTAMP_PRICES, circuitSource);
     mockBitstampUsdc(0.87, anchorAt);
     if (clock) vi.mocked(fetchCoinbasePrices).mockImplementation(async () => {
       date.mockReturnValue((now + delay) * 1000);
@@ -319,8 +324,8 @@ describe("critical publication provider collection", () => {
     }));
   });
 
-  it.each([undefined, { base: "eth_blockNumber unavailable for base" }])("collects Curve pool quotes with their own clocks and names unavailable chains (%o)", async (unavailableChains) => {
-    allowSources(CIRCUIT_SOURCE.CURVE_ONCHAIN, CIRCUIT_SOURCE.BITSTAMP_PRICES);
+  it.each([undefined, { base: "eth_blockNumber unavailable for base" }])("collects Curve quotes and unavailable chains (%o)", async (unavailableChains) => {
+    allowSources(CS.CURVE_ONCHAIN, CS.BITSTAMP_PRICES);
     const coinId = CURVE_POOL_CONFIGS[0].stablecoinId, db = mockD1([]), plan = await buildPrimaryPricePlan([{ id: coinId, name: "Curve coin", symbol: "CRVCOIN" }], db), anchorAt = Math.floor(Date.now() / 1000) - 60;
     mockBitstampUsdc(0.87, anchorAt);
     mockCurveOk(coinId, 0.9995, 1_700_000_000, { sellGuardRejections: [{ stablecoinId: "pmusd-precious-metals", chain: "ethereum", poolAddress: "0xEcb0F0d68C19BdAaDAEbE24f6752A4Db34e2c2cb", reason: "insufficient-sell-depth" }], unavailableChains });
@@ -336,11 +341,11 @@ describe("critical publication provider collection", () => {
     }));
   });
 
-  it("fails over USDC/USD anchor Bitstamp -> Kraken -> Polygon Chainlink, propagates Coinbase EURC nested lineage, vetoes >100bps divergence, and spares Curve breaker on lag", async () => {
+  it("handles USDC/USDT anchor failover, nested EURC lineage, >100bps vetoes, and lag", async () => {
     const now = 1_800_000_000, db = mockD1([]), coinId = CURVE_POOL_CONFIGS[0].stablecoinId;
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const outcomes = vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
-    allowSources(CIRCUIT_SOURCE.CURVE_ONCHAIN, CIRCUIT_SOURCE.BITSTAMP_PRICES, CIRCUIT_SOURCE.KRAKEN_PRICES, CIRCUIT_SOURCE.COINBASE_PRICES);
+    allowSources(CS.CURVE_ONCHAIN, CS.BITSTAMP_PRICES, CS.KRAKEN_PRICES, CS.COINBASE_PRICES);
     const plan = await buildPrimaryPricePlan([{ id: coinId, name: "Curve coin", symbol: "CRVCOIN" }, { id: "europ-schuman", name: "EUROP", symbol: "EUROP", pegType: "peggedEUR" }], db);
     expect(plan.krakenSymbols).toContain("USDC");
     vi.mocked(fetchBitstampPrices).mockResolvedValue(EMPTY_BOOK);
@@ -357,16 +362,24 @@ describe("critical publication provider collection", () => {
     vi.mocked(fetchCurveOnchainPrices).mockClear(); outcomes.mockClear();
     mockBitstampUsdc(1.0, now - 10); mockKrakenUsdc(0.98, now - 10);
     const veto = await collectPrimaryProviderQuotes({ db, plan });
-    expect([veto.quoteMaps.usdcAnchorVenueKey, vi.mocked(fetchCurveOnchainPrices).mock.calls.length, outcomes.mock.calls.some(([, s]) => s === CIRCUIT_SOURCE.CURVE_ONCHAIN)]).toEqual([null, 0, false]);
+    expect([veto.quoteMaps.usdcAnchorVenueKey, vi.mocked(fetchCurveOnchainPrices).mock.calls.length, outcomes.mock.calls.some(([, s]) => s === CS.CURVE_ONCHAIN)]).toEqual([null, 0, false]);
     expect(veto.providerDiagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ errorClass: "anchor_venue_disagreement" }), expect.objectContaining({ source: "curve-onchain", errorClass: "dependency-unavailable" })]));
+    vi.mocked(fetchCurveOnchainPrices).mockClear();
+    mockBitstamp([["USDC", 1, now - 10], ["USDT", 1, now - 10]]);
+    vi.mocked(fetchKrakenPrices).mockResolvedValue(EMPTY_BOOK);
+    mockCoinbaseOk([["USDT", 0.98, now - 10, "USD", "book"]]);
+    mockCurveOk(coinId, 0.9999, now - 10);
+    await collectPrimaryProviderQuotes({ db, plan });
+    expect(vi.mocked(fetchCurveOnchainPrices).mock.calls[0]?.[4]).not.toHaveProperty("USDT");
+    vi.mocked(fetchCurveOnchainPrices).mockClear(); mockCoinbaseOk([]);
     outcomes.mockClear(); mockBitstampUsdc(1.0, now - 400); vi.mocked(fetchKrakenPrices).mockResolvedValue(EMPTY_BOOK);
     const lag = await collectPrimaryProviderQuotes({ db, plan });
-    expect([vi.mocked(fetchCurveOnchainPrices).mock.calls.length, outcomes.mock.calls.some(([, s]) => s === CIRCUIT_SOURCE.CURVE_ONCHAIN)]).toEqual([0, false]);
+    expect([vi.mocked(fetchCurveOnchainPrices).mock.calls.length, outcomes.mock.calls.some(([, s]) => s === CS.CURVE_ONCHAIN)]).toEqual([0, false]);
     expect(lag.providerDiagnostics).toContainEqual(expect.objectContaining({ source: "curve-onchain", errorClass: "dependency-unavailable" }));
   });
 
-  it("admits a fresh crvUSD oracle EMA and rejects future-skewed (>30s) oracle timestamps", async () => {
-    allowSources(CIRCUIT_SOURCE.CURVE_ORACLE);
+  it("admits fresh crvUSD oracle EMA and rejects >30s future skew", async () => {
+    allowSources(CS.CURVE_ORACLE);
     const db = mockD1([]), plan = await buildPrimaryPricePlan([{ id: "crvusd-curve", name: "crvUSD", symbol: "CRVUSD" }], db), now = Math.floor(Date.now() / 1000);
     vi.mocked(fetchCurveOracleEma).mockResolvedValueOnce({ price: 0.9987, blockNumber: 123, blockTimestamp: now - 15 });
     const res = await collectPrimaryProviderQuotes({ db, plan });
@@ -375,7 +388,7 @@ describe("critical publication provider collection", () => {
     expect((await collectPrimaryProviderQuotes({ db, plan })).quoteMaps.curveOraclePrice).toBeNull();
   });
 
-  it("does not fetch when required circuit admission rejects", async () => {
+  it("skips fetch when circuit admission rejects", async () => {
     const failure = new Error("admission unavailable");
     vi.mocked(shouldAttemptFetch).mockRejectedValue(failure);
     await expect(buildPrimaryPricePlan([TEST_ASSET], mockD1([]))).rejects.toBe(failure);

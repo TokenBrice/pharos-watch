@@ -1,3 +1,4 @@
+import { readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import type { FxRateState } from "../../lib/fx-rate-state";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { logWorkerEventArgs } from "../../lib/structured-log";
@@ -52,6 +53,8 @@ import {
   validateFallbackPriceCandidate,
   validatePublishedAssetPrice,
 } from "../../lib/price-publish-policy";
+import { pendingPriceChecks } from "../../lib/pegged-asset";
+import type { InRunDepegEvidence } from "../pending-depeg-ondemand";
 import type { OpenConfirmedDepegReference } from "../../lib/open-confirmed-depegs";
 import type { NativePegQuoteSession } from "../../lib/native-peg-quotes";
 import {
@@ -89,6 +92,8 @@ export interface PostEnrichmentInput {
   validationReferences?: PriceValidationReferences;
   validationContexts: { get: (asset: PeggedAsset) => PriceValidationContext };
   primaryPriceResults?: Map<string, PrimaryPriceResult>;
+  vetoedQuoteAssetIds?: InRunDepegEvidence["vetoedQuoteAssetIds"];
+  preConsensusAmmQuotesByCoinId?: Parameters<typeof checkSingleSourcePrices>[0]["preConsensusAmmQuotesByCoinId"];
   previousTrustedPrices?: Map<string, TrustedPriceReference>;
   openConfirmedDepegs?: ReadonlyMap<string, OpenConfirmedDepegReference>;
   authoritativeOverrides: Map<string, ProtocolPriceOverride>;
@@ -177,10 +182,18 @@ export async function runPostEnrichmentPricePipeline(
 
     const fiatPremiumEvidence = getFiatPremiumEvidenceForCurrentAsset(asset, input.primaryPriceResults);
     const candidatePrices = getPostEnrichmentCandidatePricesForCurrentAsset(asset, input.primaryPriceResults);
+    const primary = candidatePrices && input.primaryPriceResults?.get(asset.id);
+    const fallback = asset.priceConfidence === "fallback" && asset.priceSource;
     const decision = validatePublishedAssetPrice({
       asset,
       candidatePrices,
-      upstreamKeysBySource: candidatePrices && input.primaryPriceResults?.get(asset.id)?.upstreamKeysBySource,
+      upstreamKeysBySource: fallback
+        ? { ...primary?.upstreamKeysBySource, [fallback]: asset.upstreamKeys ?? asset.pricePoolKeys }
+        : primary?.upstreamKeysBySource,
+      observedAtBySource: fallback
+        ? { ...primary?.observedAtBySource, [fallback]: asset.priceObservedAt ?? null } : primary?.observedAtBySource,
+      observedAtModeBySource: fallback
+        ? { ...primary?.observedAtModeBySource, [fallback]: asset.priceObservedAtMode ?? null } : primary?.observedAtModeBySource,
       fiatPremiumEvidence,
       contractFillDefault:
         splitCompositePriceSource(asset.priceSource ?? "").includes("defillama-contract") &&
@@ -282,7 +295,12 @@ export async function runPostEnrichmentPricePipeline(
         ? observations.find((row) => row.source === "defillama-contract")
         : undefined;
       if (contract) pending.push({ asset, candidates: [contract] });
-      priceObservationEffectiveness.publication.alreadyPriced += observations.length - (contract ? 1 : 0);
+      // A V3 recovery quote can also carry a separate, mint-verified
+      // comparison receipt. Only the latter is eligible on an incumbent.
+      const check = jupiterChecks?.get(id);
+      const compared = check && observations.some(row => row.source === "jupiter" &&
+        row.price === check.price && row.observedAt === check.observedAt);
+      priceObservationEffectiveness.publication.alreadyPriced += observations.length - Number(!!contract) - Number(!!compared);
     }
   }
   if (pending.length > 0) {
@@ -367,10 +385,6 @@ export async function runPostEnrichmentPricePipeline(
       const primaryPriceResult = replacingList ? undefined : input.primaryPriceResults?.get(asset.id);
       const openConfirmedDepeg = input.openConfirmedDepegs?.get(asset.id) ?? null;
       const datedCandidates = candidates.filter((candidate) => !candidate.recentActivity);
-      const datedCandidatePrices = Object.fromEntries(datedCandidates.map((candidate) => [candidate.source, candidate.price]));
-      const sharedCandidatePrices = primaryPriceResult?.allPrices
-        ? { ...primaryPriceResult.allPrices, ...datedCandidatePrices }
-        : datedCandidatePrices;
       for (const [candidateIndex, candidate] of candidates.entries()) {
         const validationContext = validationContexts.get(asset);
         if (replacingList && (
@@ -389,16 +403,28 @@ export async function runPostEnrichmentPricePipeline(
         const agreeSources = [...new Set([candidate.source, ...datedCandidates
           .filter((other) => pricesAgreeWithinBps(candidate.price, other.price, DIVERGENCE_THRESHOLD_BPS))
           .map((other) => other.source)])];
-        const candidatePrices = candidate.recentActivity
-          ? { ...sharedCandidatePrices, [candidate.source]: candidate.price }
-          : sharedCandidatePrices;
+        // Replace a source's price, lineage and clock together. An unproven
+        // staged quote cannot inherit the primary candidate's pool identities.
+        const candidatePrices = { ...primaryPriceResult?.allPrices };
+        const upstreamKeysBySource = { ...primaryPriceResult?.upstreamKeysBySource };
+        const observedAtBySource = { ...primaryPriceResult?.observedAtBySource };
+        const observedAtModeBySource = { ...primaryPriceResult?.observedAtModeBySource };
+        for (const row of candidate.recentActivity ? [...datedCandidates, candidate] : datedCandidates) {
+          const lineage = readDexPriceLineage(row);
+          candidatePrices[row.source] = row.price;
+          upstreamKeysBySource[row.source] = lineage.upstreamKeys ?? lineage.pricePoolKeys;
+          observedAtBySource[row.source] = row.observedAt;
+          observedAtModeBySource[row.source] = row.observedAtMode;
+        }
         const decision = validateFallbackPriceCandidate({
           price: candidate.price,
           source: candidate.source,
           confidence: "fallback",
           agreeSources,
           candidatePrices,
-          upstreamKeysBySource: primaryPriceResult?.upstreamKeysBySource,
+          upstreamKeysBySource,
+          observedAtBySource,
+          observedAtModeBySource,
           validationContext,
           validationReferences,
           previousTrustedPrice: previousTrustedPrices?.get(asset.id) ?? null,
@@ -430,6 +456,9 @@ export async function runPostEnrichmentPricePipeline(
           syncedAt: candidate.recentActivity?.collectedAt ?? input.syncStartSec,
           pricePublicationReason: decision.publicationReason,
         });
+        const lineage = readDexPriceLineage(candidate);
+        if (lineage.upstreamKeys?.length) asset.upstreamKeys = [...lineage.upstreamKeys];
+        if (lineage.pricePoolKeys?.length) asset.pricePoolKeys = [...lineage.pricePoolKeys];
         cachedFallbackCount++;
         break;
       }
@@ -493,6 +522,8 @@ export async function runPostEnrichmentPricePipeline(
 
   const singleSourceChecks = input.primaryPriceResults?.size ? await checkSingleSourcePrices({
     db, chainRpcs: input.chainRpcs, assetsById, primary: input.primaryPriceResults, reviewedGaps, jupiterChecks, signal,
+    vetoedQuoteAssetIds: input.vetoedQuoteAssetIds,
+    preConsensusAmmQuotesByCoinId: input.preConsensusAmmQuotesByCoinId,
     syncStartSec: input.syncStartSec, contexts: validationContexts, references: validationReferences,
   }) : undefined;
   const finalNow = Math.floor(Date.now() / 1000);
@@ -573,6 +604,7 @@ export async function runDepegPipeline(
   binanceSession?: BinanceFetchSession,
   nativePegSession?: NativePegQuoteSession,
   detectionFxState?: FxRateState | null,
+  inRunEvidence?: Omit<InRunDepegEvidence, "pendingPriceChecks">,
 ): Promise<DepegPipelineResult | CronResult> {
   let depegErrorCount = 0;
   const depegErrors: string[] = [];
@@ -584,7 +616,17 @@ export async function runDepegPipeline(
   try {
     const depegAbort = returnIfAborted(signal, `${abortStagePrefix}depeg-detection`);
     if (depegAbort) return depegAbort;
-    const detection = await detectDepegEvents(db, assets, fxFallbackRates, signal, coingeckoApiKey, nativePegSession, detectionFxState);
+    const detection = await detectDepegEvents(
+      db,
+      assets,
+      fxFallbackRates,
+      signal,
+      coingeckoApiKey,
+      nativePegSession,
+      detectionFxState,
+      inRunEvidence?.withheldSevereQuotes,
+      inRunEvidence?.primaryPriceResults,
+    );
     if (detection.status === "held") {
       depegHeldReason = detection.reason;
       if (detection.census == null) depegObservationUnavailableReason = detection.reason;
@@ -601,6 +643,21 @@ export async function runDepegPipeline(
   try {
     const confirmAbort = returnIfAborted(signal, `${abortStagePrefix}depeg-confirmation`);
     if (confirmAbort) return confirmAbort;
+    let confirmEvidence: InRunDepegEvidence | undefined;
+    if (inRunEvidence || assets.some((asset) => pendingPriceChecks in asset)) {
+      const checksById = new Map<string, NonNullable<PeggedAsset[typeof pendingPriceChecks]>>();
+      for (const asset of assets) {
+        const receipt = asset[pendingPriceChecks];
+        if (receipt) checksById.set(asset.id, receipt);
+      }
+      confirmEvidence = {
+        ...(inRunEvidence?.vetoedQuoteAssetIds && { vetoedQuoteAssetIds: inRunEvidence.vetoedQuoteAssetIds }),
+        ...(inRunEvidence?.primaryPriceResults ? { primaryPriceResults: inRunEvidence.primaryPriceResults } : {}),
+        ...(checksById.size > 0 ? { pendingPriceChecks: checksById } : {}),
+        ...(inRunEvidence?.chainRpcs ? { chainRpcs: inRunEvidence.chainRpcs } : {}),
+        ...(inRunEvidence?.withheldSevereQuotes ? { withheldSevereQuotes: inRunEvidence.withheldSevereQuotes } : {}),
+      };
+    }
     const confirmation = await confirmPendingDepegs(
       db,
       assets,
@@ -608,7 +665,9 @@ export async function runDepegPipeline(
       signal,
       coingeckoApiKey,
       binanceSession,
-      nativePegSession, detectionFxState,
+      nativePegSession,
+      detectionFxState,
+      confirmEvidence,
     );
     if (confirmation.status === "held") depegHeldReason = confirmation.reason;
     if (confirmation?.providerDiagnostics?.length) {

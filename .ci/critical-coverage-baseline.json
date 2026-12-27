@@ -179,6 +179,7 @@
     "worker/src/cron/sync-stablecoins/price-short-lived-refresh.ts": 95.3,
     "worker/src/cron/sync-stablecoins/pricing.ts": 99.4,
     "worker/src/cron/sync-stablecoins/publication.ts": 95.2,
+    "worker/src/cron/sync-stablecoins/quote-anchor.ts": 100,
     "worker/src/cron/sync-stablecoins/runtime.ts": 82.4,
     "worker/src/cron/sync-stablecoins/shared.ts": 97.6,
     "worker/src/cron/sync-stablecoins/single-source-price-checks.ts": 94.2,

@@ -3,6 +3,7 @@ import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-clos
 import {
   DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC,
   DEPEG_LONG_RUNNING_AGE_SEC,
+  DEPEG_PRIMARY_PRICE_MAX_AGE_SEC,
   DEPEG_REESCALATION_CONFIRM_MIN_AGE_SEC,
   computeReescalationStepBps,
 } from "@shared/lib/depeg-config";
@@ -539,14 +540,19 @@ export function resolveEscalationUpdateCommand(
   // coverage advance (e.g., from a rolled-back Worker observing below targetBps or an external
   // write) can bridge two non-consecutive qualifying observations while sustained sub-15m
   // qualifying cadences still confirm once `observedAt >= candidate_at + 15m`.
+  const receipt = parseJsonObject(existing.peer_basis_json)?.peakRun;
+  const priorRun = Array.isArray(receipt) && receipt[0] === priorLastTrusted && typeof receipt[1] === "number"
+    ? receipt[1] : priorLastTrusted;
   const priorCoverageGapFree =
+    priorRun != null && Number.isSafeInteger(priorRun) && now > priorRun &&
+    now - priorRun <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
     existing.reference_hold_json == null &&
     previousCoverage != null &&
     previousCoverage.gapStartedAt == null &&
     previousCoverage.lastObservationKind === "trusted-off-peg" &&
     priorLastTrusted != null &&
     observedAt > priorLastTrusted &&
-    observedAt - priorLastTrusted <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
+    observedAt - priorLastTrusted <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     (validStoredCandidateSeenAt == null || priorLastTrusted === validStoredCandidateSeenAt);
 
   let nextEscalatedAt = effectiveEscalatedAt;

@@ -159,6 +159,7 @@ describe("depeg projector", () => {
        recovery_price, close_reason, peg_reference, source)
       VALUES (?, ?, 'USDT', 'USD', 'below', -450, ?, ?, 0.955, ?, ?, 1, 'live')`);
     insert.run(1, "usdt-tether", SEC - 900, SEC, 1, "recovered-primary");
+    sqlite.exec("UPDATE depeg_events SET recovery_confirmed_first_in_band_at=ended_at-600, price_coverage_json=json_object('intervals',json_array(),'atParIntervals',json_array(json_array(ended_at-600,ended_at))), last_trusted_price_at=ended_at");
     insert.run(2, "usdc-circle", SEC - 7200, SEC - 3600, null, null);
     insert.run(3, "dai-makerdao", SEC - 10000, SEC - 8000, null, "superseded-direction");
     const prepare = vi.spyOn(db, "prepare");
@@ -172,7 +173,7 @@ describe("depeg projector", () => {
     expect(await projectDepegResolved(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
     expect(await projectDepegResolved(db, { maxRows: 1 })).toEqual({ projected: 0, advanced: null });
     expect(sqlite.prepare("SELECT source_row_id, ts FROM tape_events ORDER BY source_row_id").all()).toEqual([
-      { source_row_id: "1", ts: SEC * 1000 }, { source_row_id: "2", ts: (SEC - 3600) * 1000 },
+      { source_row_id: "1", ts: (SEC - 600) * 1000 }, { source_row_id: "2", ts: (SEC - 3600) * 1000 },
     ]);
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'tape-projector:cursor:depeg.resolved'").get()?.value).toBe(String(SEC));
   });

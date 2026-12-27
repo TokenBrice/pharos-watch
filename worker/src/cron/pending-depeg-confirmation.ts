@@ -5,6 +5,7 @@ import { getPendingExpiryLimitSec, readPendingObservationReceipt, type DepegObse
 import {
   DEPEG_EVENT_MIN_SUPPLY_USD,
   DEPEG_PENDING_MIN_AGE_SEC,
+  DEPEG_PENDING_SLOT_MIN_SEC,
   DEPEG_PRIMARY_PRICE_MAX_AGE_SEC,
   DEPEG_SEVERITY_BPS,
   DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD,
@@ -124,9 +125,11 @@ export interface CollectedConfirmationEvidence {
   cexPeakCandidate: PeakCandidate | null;
   poolStatus: DirectionalSignalStatus;
   poolConfirmations: PoolConfirmation[];
+  additionalConfirmations?: string[];
 }
 
 export interface ConfirmationPlanInput {
+  recordExecutionSlot?: boolean;
   db: D1Database;
   row: PendingDepegRow;
   pendingState: PendingDepegState;
@@ -167,6 +170,8 @@ export interface ConfirmationPlanReady {
   independentConfirmation?: { source: string; peerReceipt?: string; nativeReceipt?: DepegObservationReceipt };
   independentBasis?: boolean;
   eventStartedAt?: number;
+  voteFloorAt: number;
+  executionSlotOnly?: boolean;
   hasPendingOnsetSourceKeys: boolean;
   pendingSourceKeys?: ReadonlySet<string>;
   allowsUsdObservation?: (price: number, observedAt: number | null | undefined, maxAgeSec?: number) => boolean;
@@ -176,6 +181,7 @@ export interface ConfirmationPlanReady {
   nativeQuoteImplausibility: NativeQuoteImplausibility | null;
   nativeSourceKey: string;
   authoritativePrice: number | null;
+  authoritativeObservedAt?: number | null;
   primaryStatus: DirectionalSignalStatus;
   primarySameDirectionDepegged: boolean;
   primaryConfirmationSources: string[];
@@ -200,6 +206,7 @@ export interface ConfirmationEvidenceInput extends ConfirmationPlanReady {
   unreadableChallengerCoins?: ReadonlySet<string>;
   /** Quotes the affirmative loaders excluded, judged by the sustained-onset veto alone. */
   excludedDexQuotes?: ReadonlyMap<string, DexVetoQuote[]>;
+  inRunPrimary?: import("./depeg-detection/reference-policy").PrimaryQuoteLegs;
   cexAllowed: boolean;
   cexPrices: Map<string, number> | null;
   coingeckoAllowed: boolean;
@@ -267,6 +274,14 @@ export function addSources(target: string[], sources: Iterable<string | null | u
   for (const source of sources) addSource(target, source);
 }
 
+export function pendingRevision(row: PendingDepegRow) {
+  return {
+    sql: "id = ? AND stablecoin_id = ? AND direction = ? AND first_seen_at = ? AND last_seen_at IS ? AND updated_at IS ? AND last_observed_at IS ? AND pending_class IS ?",
+    values: [row.id, row.stablecoin_id, row.direction, row.first_seen_at, row.last_seen_at, row.updated_at ?? null,
+      row.last_observed_at ?? null, row.pending_class ?? null],
+  };
+}
+
 export function buildPendingOutcomeStmt(
   db: D1Database,
   row: PendingDepegRow,
@@ -303,7 +318,9 @@ export function buildPendingOutcomeStmt(
          final_decision_reason,
          created_at
        )
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE EXISTS (SELECT 1 FROM depeg_pending WHERE ${pendingRevision(row).sql})
+       ${outcome === "promoted" ? "AND changes() = 1" : ""}`,
     )
     .bind(
       row.id ?? null,
@@ -329,11 +346,13 @@ export function buildPendingOutcomeStmt(
       confirmationSourceList(evidence.circuitOpenSources ?? []) || null,
       finalDecisionReason,
       outcomeAt,
+      ...pendingRevision(row).values,
     );
 }
 
 export function buildDeletePendingStmt(db: D1Database, row: PendingDepegRow): D1PreparedStatement {
-  return db.prepare("DELETE FROM depeg_pending WHERE id = ?").bind(row.id);
+  const revision = pendingRevision(row);
+  return db.prepare(`DELETE FROM depeg_pending WHERE ${revision.sql} AND changes() = 1`).bind(...revision.values);
 }
 
 export function buildOutcomeAndDeleteStmts(
@@ -440,7 +459,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   const retained = suppliedAsset && retainedDexObservation(suppliedAsset, now);
   const unorderedDex = retained != null && (retained.observedAt == null || retained.observedAt < pendingState.lastSeenAt ||
     (retained.observedAt === pendingState.lastSeenAt && !isNativeOrigin && suppliedAsset?.price !== pendingState.lastPrice));
-  const asset = suppliedAsset && (incompatibleParity || unorderedDex)
+  const asset = suppliedAsset && (incompatibleParity || unorderedDex || suppliedAsset.priceSource === "cached")
     ? { ...suppliedAsset, price: null, priceObservedAt: null } : suppliedAsset;
   const pegType = registryPeg;
   const market = getReferenceMarket(registryMeta?.flags.pegCurrency);
@@ -476,6 +495,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     legacyClosureMismatch ||
     (onsetBoundary != null && pendingState.firstSeenAt < onsetBoundary)
       ? seenState.firstSeenAt : pendingState.firstSeenAt;
+  const voteFloorAt = Math.max(pendingState.firstSeenAt, eventStartedAt);
 
   if (openSet.has(row.stablecoin_id)) {
     return { kind: "mutate", statements: buildOutcomeAndDeleteStmts(
@@ -504,7 +524,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   const reference = meta ? assessDetectionReference({ asset, meta, pegRates, pegRateSources, now, signal: currentMove,
     quoteObservedAt: asset?.price == null ? null : undefined,
     legacyPending, referenceContext: input.referenceContext }) : null;
-  const usableNative = native && (reference == null || native.quote.updatedAt >= reference.boundary) ? native : null;
+  const usableNative = native && native.quote.updatedAt >= voteFloorAt && (reference == null || native.quote.updatedAt >= reference.boundary) ? native : null;
   const independentNative = usableNative && isIndependentVenue(asset, usableNative.venue) &&
     (!isNativeOrigin || onsetNativeVenue !== "") ? usableNative : null;
   const benchmark = benchmarkAdmission(reference, currentMove, independentNative, defaultThreshold);
@@ -513,15 +533,17 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   const pairSecondaryQuote = suppliedAsset?.price == null && !silverEntitlementRequired && !isNativeOrigin &&
     !isPeerRelative && Number.isFinite(refreshedPegRef) && reference?.closed === false &&
     reference.verdict.reason === "quote-clock-unavailable" &&
-    now - pendingState.lastSeenAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
-  const clockedNative = getClockedTradedNativeQuote(nativePegQuote, now, reference?.boundary);
+    now - seenState.lastSeenAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
+    now - pendingState.lastSeenAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC;
+  const clockedNative = getClockedTradedNativeQuote(nativePegQuote, now, Math.max(voteFloorAt, reference?.boundary ?? 0));
   const nativeVenue = independenceKey(clockedNative?.derivation?.lineage.venue);
   const repeatedNativeSignal = clockedNative ? deriveDepegSignal(clockedNative.price, 1) : null;
   const observedDistinctNative = isNativeOrigin && onsetNativeVenue && nativeVenue && nativeVenue !== onsetNativeVenue &&
     clockedNative != null && clockedNative.updatedAt > pendingState.firstSeenAt &&
     repeatedNativeSignal?.direction === pendingState.direction && signalCrossesThreshold(repeatedNativeSignal, defaultThreshold)
     ? clockedNative : null;
-  const peerEligiblePools = input.challengerPools?.filter((pool) => pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL);
+  const peerEligiblePools = input.challengerPools?.filter((pool) => pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL &&
+    pool.observedAt != null && pool.observedAt >= voteFloorAt);
   const peerMove = reference && asset && (isNativeOrigin || peerWritesEnabled) && (isPeerRelative || !directAdmitted)
     ? assessIndependentPeerMove({ reference, asset,
       native: isNativeOrigin && (!onsetNativeVenue || usableNative?.venue === onsetNativeVenue) ? null : usableNative,
@@ -626,9 +648,10 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   // Pre-clock USD producers dated an eligible primary quote with priceUpdatedAt.
   const primaryClock = pegType === "peggedUSD" && asset?.priceObservedAt === undefined && asset?.priceObservedAtMode === undefined
     ? asset?.priceUpdatedAt : orderedQuoteAt;
-  const currentPrimaryStatus = isOpposingConfirmationStatus(classifiedPrimary) &&
-    (primaryClock == null || !Number.isSafeInteger(primaryClock) || primaryClock > now || primaryClock < pendingState.lastSeenAt)
-    ? "insufficient" : classifiedPrimary;
+  const primaryPreOnset = (primaryClock ?? asset?.priceObservedAt ?? asset?.priceUpdatedAt ?? 0) < voteFloorAt;
+  const unorderedOpposition = isOpposingConfirmationStatus(classifiedPrimary) &&
+    (primaryClock == null || !Number.isSafeInteger(primaryClock) || primaryClock > now || primaryClock < pendingState.lastSeenAt);
+  const currentPrimaryStatus = primaryPreOnset || unorderedOpposition ? "insufficient" : classifiedPrimary;
   const primarySameDirectionDepegged = currentPrimaryStatus === "confirm";
   const primaryConfirmationSources = !independentBasis && primarySameDirectionDepegged && primaryEvidence
     ? (
@@ -706,16 +729,22 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   const peerClock = peerMove ? sourceObservationClock(asset) : null;
   const latestIndependentClock = distinctNative?.updatedAt ?? (isNativeOrigin ? null : peerClock);
   const latestClock = latestIndependentClock != null && latestIndependentClock >= pendingState.lastSeenAt &&
-    latestIndependentClock - pendingState.lastSeenAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC
+    latestIndependentClock - pendingState.lastSeenAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC
     ? latestIndependentClock : pendingState.lastSeenAt;
   const trustedObservationAt = isNativeOrigin
     ? admittedNativePegQuote?.updatedAt ?? latestClock
     : (primarySameDirectionDepegged ? orderedQuoteAt : null) ?? latestClock;
   const lastSeenRunAt = latestClock > pendingState.lastSeenAt ? now : seenState.lastSeenAt;
+  const progressedSlot = latestIndependentClock != null || isNativeOrigin ||
+    (latestMatches && onsetMatches && row.last_observed_at === latestClock &&
+      (sourceObservationClock(asset) === latestClock || retained?.observedAt === latestClock));
   const temporalSameDirectionConfirmed =
-    lastSeenRunAt - seenState.firstSeenAt >= DEPEG_PENDING_MIN_AGE_SEC &&
-    latestClock - pendingState.firstSeenAt >= DEPEG_PENDING_MIN_AGE_SEC &&
-    now - latestClock <= (pairSecondaryQuote ? DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC : DEPEG_PENDING_MIN_AGE_SEC) &&
+    suppliedAsset?.priceSource !== "cached" &&
+    (age >= DEPEG_PENDING_MIN_AGE_SEC || progressedSlot) &&
+    lastSeenRunAt - seenState.firstSeenAt >= DEPEG_PENDING_SLOT_MIN_SEC &&
+    lastSeenRunAt <= now && now - lastSeenRunAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
+    latestClock > pendingState.firstSeenAt && latestClock >= voteFloorAt && latestClock <= now &&
+    now - latestClock <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     (latestClock !== pendingState.lastSeenAt || Math.abs(pendingState.lastSeenBps) >= threshold) &&
     (!independentBasis || primarySameDirectionDepegged || distinctNative != null);
   const sustainedThreshold = getDepegSustainedSingleSourceThresholdBps(pegType ?? row.peg_type);
@@ -733,9 +762,10 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   const sustainedReceiptValid =
     sustainedReceipt != null &&
     sustainedReceipt.lastSeenAt === seenState.lastSeenAt &&
+    sustainedReceipt.lastObservedAt === pendingState.lastSeenAt &&
     sustainedReceipt.sinceSeenAt >= seenState.firstSeenAt &&
     sustainedReceipt.sinceSeenAt <= sustainedReceipt.lastSeenAt &&
-    sustainedReceipt.sinceObservedAt >= pendingState.firstSeenAt &&
+    sustainedReceipt.sinceObservedAt >= voteFloorAt &&
     sustainedReceipt.sinceObservedAt <= sustainedReceipt.lastObservedAt &&
     sustainedReceipt.minAbsBps >= sustainedThreshold;
   const sustainedSingleSourceOnsetEligible =
@@ -746,7 +776,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     directAdmitted &&
     asset != null &&
     primaryTrust === "confirm_required" &&
-    sustainedClock !== null && sustainedClock <= now && now - sustainedClock <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
+    sustainedClock === sustainedReceipt.lastObservedAt && sustainedClock <= now && now - sustainedClock <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     asset.priceConfidence === "single-source" &&
     sustainedSupply != null &&
     sustainedSupply >= DEPEG_EVENT_MIN_SUPPLY_USD &&
@@ -755,13 +785,18 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     sustainedSingleSourceSignal.direction === pendingState.direction &&
     signalCrossesThreshold(sustainedSingleSourceSignal, sustainedThreshold) &&
     Math.abs(pendingState.lastSeenBps) >= sustainedThreshold &&
-    now - latestClock <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
+    now - lastSeenRunAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
+    now - latestClock <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC;
   const sustainedSingleSourceOnsetReady =
     sustainedSingleSourceOnsetEligible &&
     lastSeenRunAt - sustainedReceipt!.sinceSeenAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC &&
     sustainedReceipt!.lastObservedAt - sustainedReceipt!.sinceObservedAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC;
 
-  if (nativePegRecovered) {
+  const executionSlotOnly = age < DEPEG_PENDING_SLOT_MIN_SEC ||
+    (age < DEPEG_PENDING_MIN_AGE_SEC && !temporalSameDirectionConfirmed);
+  if (executionSlotOnly && !input.recordExecutionSlot) return { kind: "wait", reason: "too-young" };
+
+  if (!executionSlotOnly && nativePegRecovered) {
     logWorkerEventArgs("handler", "info",
       `[depeg-confirm] Cleared pending for ${row.symbol}: ${nativePegQuote?.pegCurrency ?? meta?.flags.pegCurrency ?? "native"} quote recovered to ${nativeSignal?.absBps ?? "n/a"}bps`,
     );
@@ -779,7 +814,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     };
   }
 
-  if (currentPrimaryStatus === "recover" && !nativePegStillDepegged && !(isNativeOrigin && nativeQuoteImplausibility != null)) {
+  if (!executionSlotOnly && currentPrimaryStatus === "recover" && !nativePegStillDepegged && !(isNativeOrigin && nativeQuoteImplausibility != null)) {
     addSource(opposingSources, "primary:authoritative");
     logWorkerEventArgs("handler", "info",
       `[depeg-confirm] Cleared pending for ${row.symbol}: authoritative primary recovered to ${currentPrimarySignal?.absBps ?? "n/a"}bps`,
@@ -796,10 +831,6 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
         "authoritative-primary-recovered",
       ),
     };
-  }
-
-  if (age < DEPEG_PENDING_MIN_AGE_SEC) {
-    return { kind: "wait", reason: "too-young" };
   }
 
   const onsetSourceMatch = onset != null && (onset.seenAt ?? onset.observedAt) === seenState.firstSeenAt &&
@@ -831,6 +862,8 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     independentConfirmation,
     independentBasis,
     eventStartedAt,
+    voteFloorAt,
+    ...(executionSlotOnly && { executionSlotOnly }),
     hasPendingOnsetSourceKeys: onsetSourceKeys.length > 0,
     pendingSourceKeys: pendingSourceKeys.size > 0 ? pendingSourceKeys : undefined,
     allowsUsdObservation: (reference && meta) || silverEntitlementRequired ? (price, observedAt, quoteMaxAgeSec) => {
@@ -848,6 +881,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     nativeQuoteImplausibility,
     nativeSourceKey,
     authoritativePrice,
+    authoritativeObservedAt: isNativeOrigin ? admittedNativePegQuote?.updatedAt : primaryClock,
     primaryStatus: currentPrimaryStatus,
     primarySameDirectionDepegged,
     primaryConfirmationSources,

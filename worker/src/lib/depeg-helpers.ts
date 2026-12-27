@@ -208,6 +208,7 @@ export async function loadDexPoolChallengers(
   excludedQuotes?: Map<string, DexVetoQuote[]>,
 ): Promise<Map<string, Array<DexPriceLineage & {
   price: number; tvlUsd: number; protocol: string; chain: string; observedAt?: number; sourceFamily?: string;
+  poolId?: string;
   legacyAggregateObservedAt?: number | null;
 }>>> {
   let loaded;
@@ -256,6 +257,7 @@ export async function loadDexPoolChallengers(
     [...challengersByStablecoin.entries()].map(([stablecoinId, rows]) => [
       stablecoinId,
       rows.map((row: DexPriceChallengerLoadRow) => ({
+        poolId: row.poolId,
         price: row.priceUsd,
         tvlUsd: row.tvlUsd,
         protocol: row.protocol,
@@ -482,12 +484,16 @@ export function buildInsertDepegEventStmt(
   event: DepegEvent,
   peerBasis?: string | null,
   escalationCarryForward?: DepegEscalationCarryForward | null,
+  pending?: { sql: string; values: (number | string | null)[] },
 ): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peak_price, peg_reference, source, confirmation_sources, pending_reason, price_coverage_json, last_trusted_price_at, price_coverage_gap_started_at,
         peak_peg_reference, peak_quote_domain, peer_basis_json, admitted_coverage_json, peak_escalated_at, peak_escalation_anchor_bps)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'live', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       ${pending ? `WHERE EXISTS (SELECT 1 FROM depeg_pending WHERE ${pending.sql})
+         AND NOT EXISTS (SELECT 1 FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL)
+         AND (SELECT COUNT(*) FROM depeg_events WHERE ended_at IS NULL) < ?` : ""}`,
     )
     .bind(
       event.stablecoinId,
@@ -510,6 +516,7 @@ export function buildInsertDepegEventStmt(
       event.admittedCoverage === undefined ? null : JSON.stringify(DepegAdmittedCoverageSchema.parse(event.admittedCoverage)),
       escalationCarryForward?.peakEscalatedAt ?? null,
       escalationCarryForward?.peakEscalationAnchorBps ?? null,
+      ...(pending ? [...pending.values, event.stablecoinId, MAX_OPEN_DEPEG_EVENTS] : []),
     );
 }
 

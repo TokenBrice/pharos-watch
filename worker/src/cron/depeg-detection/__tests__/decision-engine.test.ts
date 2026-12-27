@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { seedOpenEvent } from "../../__tests__/detect-depegs.test-support";
+import { persistDepegCommands } from "../persistence";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PegAssetBase } from "@shared/types/price";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC, REFERENCE_CLOSURE_HOLD_BANDS_BPS } from "@shared/lib/depeg-config";
@@ -15,6 +18,7 @@ import type { PeggedAsset, PrimaryPriceResult } from "../../sync-stablecoins/enr
 import { applyConsensusResults, createValidationContextResolver } from "../../sync-stablecoins/pricing";
 import { normalizeStablecoinsPayload } from "../../sync-stablecoins/shared";
 import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
+import { admittedDepegRecoveryAt } from "../../../lib/tape-projectors/depeg";
 import { decideDepegAsset, emitDepegDiagnostics } from "../decision-engine";
 import type { DepegDetectionRow } from "../types";
 import { attachDetectionReferenceContext, sourceObservationClock } from "../reference-policy";
@@ -68,6 +72,8 @@ const makeUsdEvent = (overrides: Partial<DepegDetectionRow> = {}, pricing = true
   makeExistingEvent({ stablecoin_id: USDT, symbol: "USDT", peg_type: "peggedUSD", direction: "below", ...(pricing ? eventPrices(-200, 0.98) : {}), peg_reference: 1, ...overrides });
 
 type DecIn = Parameters<typeof decideDepegAsset>[0];
+const fixtures = createLatestSchemaFixtureTracker();
+afterEach(() => fixtures.closeAll());
 const decide = decideDepegAsset;
 const runUsd0 = (asset: Partial<PegAssetBase> = {}, extra: Partial<DecIn> = {}) => decide({ ...usdInput, asset: makeAsset(asset), ...extra });
 const runUsd = (asset: Partial<PegAssetBase> = {}, extra: Partial<DecIn> = {}) => decide({ ...usdInput, now: T1, asset: makeAsset(asset), ...extra });
@@ -140,12 +146,12 @@ describe("decideDepegAsset", () => {
     const first = published(T0, at);
     expect(first.asset.price).toBeCloseTo(0.99995, 6);
     expect(decide({ ...first, existing: open }).commands).toEqual([beginRecovery(7, at)]);
-    const existing = { ...open, ...atPar(at) };
+    const existing = { ...open, ...atPar(at), recovery_last_seen_at: T0 };
     for (const input of [published(T1, at), published(T1, at - 1), published(T1, at, 1, "curve"), off]) {
       expect(decide({ ...input, existing })).toMatchObject({ commands: [], seenEventIds: [7], priceCoverage: { lastTrustedObservationAt: at } });
     }
     const replay = { ...published(T1, at), existing };
-    const curve = { ...pool(0.95, 52e6, "curve", "ethereum", "curve", T1_60), pricePoolKeys: [`ethereum:0x${"3".repeat(40)}`] };
+    const curve = { volume24hUsd: 1e5, ...pool(0.95, 52e6, "curve", "ethereum", "curve", T1_60), pricePoolKeys: [`ethereum:0x${"3".repeat(40)}`] };
     for (const veto of [
       { challengerPools: [curve] },
       { dexRow: makeDexRow(0.95), protocolSources: twoProtos(0.95) },
@@ -171,7 +177,7 @@ describe("decideDepegAsset", () => {
     expect(decide({ ...usdInput, asset }).commands).toMatchObject([pendingCommand({ price: 0.987, bps: -130 })]);
   });
 
-  it("keeps legacy fiat detection closed until Sunday 23:00 UTC", () => {
+  it("EURC weekend replay holds until Sunday 23:00 UTC and retains recovery onset", () => {
     const pegRates = { peggedEUR: 1.10 }, fx = referenceState(pegRates, Date.UTC(2026, 10, 20, 18, 30) / 1000, false);
     fx.sources = { frankfurter: "ok" };
     const meta = makeMeta("eurc-circle", "EURC", "EUR"), referenceContext = attachDetectionReferenceContext(pegRates, [], new Map(), new Set(), fx);
@@ -180,6 +186,10 @@ describe("decideDepegAsset", () => {
       const asset = makeAsset({ ...coinFields(meta, "peggedEUR"), price: 1.067, priceSource: "coingecko", ...upAt(now - 60) });
       const d = decide({ now, asset, meta, pegRates, pegRateSources: { peggedEUR: "fx" }, pegRateCounts: {}, referenceContext });
       expect(d.commands).toMatchObject(expected ? [pendingCommand({ bps: -300 })] : []);
+      expect(admittedDepegRecoveryAt({ ...makeUsdEvent(eventCoin(meta, "peggedEUR")),
+        last_trusted_price_at: now-5400, price_coverage_json: '{"intervals":[]}',
+        started_at: now-7200, ended_at: now+1800, close_reason: "recovered-primary", recovery_price: 1.1,
+        recovery_peg_reference: 1.1, recovery_confirmed_first_in_band_at: expected ? now+900 : now-7200 })).toBe(expected ? now+900 : null);
     }
   });
 
@@ -223,7 +233,7 @@ describe("decideDepegAsset", () => {
     const prior = { ...existing, recovery_evidence_source: "native" as const, ...recovery(now - 120), recovery_usd_first_seen_at: now - 30, recovery_usd_observed_at: now - 30 };
     expect(decide({ ...next, existing: prior }).commands).toMatchObject([{ type: "close-event", closeReason: "recovered-native", recoveryPrice: 1, recoveryPegReference: 1 }]);
     // FX clock can advance min leg while USD trade stays fixed.
-    const earlierFx = { ...prior, ...atPar(now - 1000) };
+    const earlierFx = { ...prior, ...atPar(now - 1000), recovery_last_seen_at: now - 250 };
     const repeatWithUsdAt = (at: number) => decide({ ...next, existing: earlierFx, dexRow: { ...next.dexRow, aggregateObservedAt: at }, asset: { ...next.asset, priceObservedAt: at } });
     const repeat = repeatWithUsdAt(now - 30);
     expect(repeat.commands).toEqual([]);
@@ -381,19 +391,26 @@ describe("decideDepegAsset", () => {
     expect(d.commands.map(({ type }) => type)).toEqual([price === 97 ? "upsert-pending" : "begin-recovery"]);
   });
 
-  it.each([0, 60, 900, 1201])("uses two original DEX clocks to advance recovery by %s seconds", (advance) => {
+  it.each([0, 60, 900, 1201])("uses two original DEX clocks to advance recovery by %s seconds", async (advance) => {
     const firstSeenAt = T0, observedAt = firstSeenAt + advance;
     const observe = (at: number, existing: DepegDetectionRow) => decide({
-      ...usdInput, now: at + 60, asset: makeAsset({ price: 1, priceSource: "coingecko", ...upAt(at) }),
+      ...usdInput, now: at + 60, asset: makeAsset({ price: 1, priceSource: "coingecko", priceConfidence: "low", ...upAt(at) }),
       existing, dexRow: makeDexRow(1, { updated_at: at, aggregateObservedAt: at }), protocolSources: twoProtos(1, 1, 2_500_000, at, "uniswap"),
     });
     const start = observe(firstSeenAt, makeUsdEvent()).commands[0];
     expect(start).toMatchObject({ type: "begin-recovery", source: "dex", firstSeenAt });
     if (start.type !== "begin-recovery") throw new Error("Missing initial DEX observation");
-    const d = observe(observedAt, makeUsdEvent({ ...recovery(start.firstSeenAt, start.lastSeenAt), recovery_evidence_source: start.source }));
-    expect(d.commands).toMatchObject(advance === 0 ? [] : advance === 60 ? [{ type: "continue-recovery", lastSeenAt: observedAt }]
-      : advance === 900 ? [{ type: "close-event", closeReason: "recovered-dex", recoveryPegReference: 1 }]
-        : [{ type: "begin-recovery", firstSeenAt: observedAt, lastSeenAt: observedAt, source: "dex" }]);
+    const d = observe(observedAt, makeUsdEvent({ ...recovery(start.firstSeenAt, start.lastSeenAt + 60), recovery_secondary_observed_at: start.lastSeenAt, recovery_evidence_source: start.source }));
+    expect(d.commands).toMatchObject(advance === 1201 ? [{ type: "begin-recovery", firstSeenAt: observedAt, lastSeenAt: observedAt, source: "dex" }] : advance === 0 ? [] : advance === 60 ? [{ type: "continue-recovery", lastSeenAt: observedAt }]
+      : [{ type: "close-event", closeReason: "recovered-dex", recoveryPegReference: 1 }]);
+    if (advance === 1201) {
+      const { db, sqlite } = fixtures.open();
+      seedOpenEvent(sqlite, { id: start.id });
+      await persistDepegCommands(db, d.commands, observedAt + 60);
+      expect(sqlite.prepare("SELECT * FROM depeg_events").get()).toMatchObject({
+        recovery_secondary_observed_at: observedAt, recovery_last_seen_at: observedAt + 60, recovery_evidence_source: "dex",
+      });
+    }
   });
 
   describe("original aggregate clocks", () => {
@@ -455,8 +472,9 @@ describe("decideDepegAsset", () => {
       for (const existing of [undefined, usdEvent()]) {
         for (const circulating of [{ ethereum: 0 }, {}] as Record<string, number>[]) {
           const d = runUsd0({ ...overrides, circulating }, { existing });
-          expect(d.observation).toEqual(unavailable("primary-unusable"));
-          expect(d.commands).toEqual([]);
+          const lost = existing && circulating.ethereum === 0;
+          expect(d.observation).toEqual(lost ? { kind: "below-floor" } : unavailable("primary-unusable"));
+          expect(d.commands).toMatchObject(lost ? [{ closeReason: "coverage-lost-supply" }] : []);
         }
       }
     });
@@ -524,7 +542,7 @@ describe("decideDepegAsset", () => {
     for (const clocked of [false, true]) {
       const clock = clocked ? { priceObservedAt: T0, priceObservedAtMode: "upstream" as const } : {};
       expect(runUsd0({ price: 1.02, ...clock }, { existing: makeUsdEvent({ started_at: T0 }) }).commands.map(({ type }) => type)).toEqual(clocked ? [] : ["close-event", "upsert-pending"]);
-      expect(runUsd0({ price: 1, ...clock }, { existing: makeUsdEvent(recovery(T0 - 900, T0)) }).commands.map(({ type }) => type)).toEqual(clocked ? [] : ["close-event"]);
+      expect(runUsd0({ price: 1, ...clock }, { existing: makeUsdEvent(recovery(T0 - 900, T0)) }).commands.map(({ type }) => type)).toEqual([]);
     }
   });
 
@@ -639,19 +657,27 @@ describe("decideDepegAsset", () => {
       existing: makeExistingEvent({ id: 7, ...eventCoin(zarMeta, "peggedZAR"), direction: "below", started_at: T1 - 3_600, ...eventPrices(-400, 0.96), peg_reference: 1, recovery_evidence_source: "native", ...recWin(T1) }),
       nativePegQuote: tradedQuote("zarm-mento", "celo-south-african-rand", "ZAR", 0.999, T1_60),
     });
-    expect(d.commands).toEqual([closeCmd(7, T1, "recovered-native", { recoveryPrice: 0.999, recoveryPegReference: 1 })]);
+    expect(d.commands).toMatchObject([closeCmd(7, T1, "recovered-native", { recoveryPrice: 0.999, recoveryPegReference: 1 })]);
+  });
+
+  it.each(["pyth", "coingecko"] as const)("admits a native-only USD-domain BRZ close (%s)", async priceSource => {
+    const { db, sqlite } = fixtures.open();
+    const existing = makeExistingEvent({ quote_mode: "usd", direction: "below", peg_reference: .19, ...nativeRecovery });
+    seedOpenEvent(sqlite, { id: existing.id, ...eventCoin(brlMeta, "peggedREAL"), started_at: existing.started_at, peg_reference: .19 });
+    const { commands } = runBrl(.18, { ...brlBenchmark(.19, T1_60), existing,
+      nativePegQuote: brzQuote(1, T1_60) }, { priceSource, ...upAt(T1_60) });
+    expect(commands).toMatchObject([closeCmd(7, T1, "recovered-native", { recoveryPegReference: null })]);
+    await persistDepegCommands(db, commands);
+    const row = await db.prepare("SELECT * FROM depeg_events").first<Parameters<typeof admittedDepegRecoveryAt>[0]>();
+    expect(row).toMatchObject({ close_reason: "recovered-native", recovery_price: null, recovery_peg_reference: null });
+    expect(admittedDepegRecoveryAt(row!)).toBe(T0_60);
   });
 
   type BrzCase = readonly [string, () => ReturnType<typeof decide>, (d: ReturnType<typeof decide>) => void];
   it.each<BrzCase>([
     ["closes native-peg event after sustained native recovery",
       () => runBrl(0.1919, { existing: makeExistingEvent({ ...brzNativeEvent(), ...nativeRecovery }), nativePegQuote: brzQuote(0.997, T1_60) }),
-      (d) => expect(d.commands).toEqual([closeCmd(7, T1, "recovered-native", { recoveryPrice: 0.997, recoveryPegReference: 1 })])],
-    ...(["pyth", "coingecko"] as const).map((priceSource): BrzCase => [
-      `closes USD-domain row from native-only recovery (${priceSource})`,
-      () => runBrl(0.18, { ...brlBenchmark(0.19, T1_60), existing: makeExistingEvent({ quote_mode: "usd", direction: "below", peg_reference: 0.19, ...nativeRecovery }), nativePegQuote: brzQuote(1, T1_60) }, { priceSource, ...upAt(T1_60) }),
-      (d) => expect(d.commands).toEqual([closeCmd(7, T1, "recovered-native", { recoveryPegReference: null })]),
-    ]),
+      (d) => expect(d.commands).toMatchObject([closeCmd(7, T1, "recovered-native", { recoveryPrice: 0.997, recoveryPegReference: 1 })])],
     ["holds native-peg event open when native quote is missing",
       () => runBrl(0.1919, { existing: brzNativeEvent() }),
       (d) => expect([d.seenEventIds, d.commands]).toEqual([[7], []])],
@@ -759,7 +785,7 @@ describe("decideDepegAsset", () => {
       now: T2, ...usdPeg, meta: makeMeta("apxusd-apyx", "apxUSD"),
       asset: cgDlAsset(1.0006461557, T2 - 60, { id: "apxusd-apyx", symbol: "apxUSD" }),
       existing: makeUsdEvent({ id: 90089, stablecoin_id: "apxusd-apyx", symbol: "apxUSD", started_at: 1_780_437_028, ...eventPrices(-1059, 0.9892624763, 0.8938719491) }),
-      challengerPools: [pool(0.952866583, 52_000_000, "curve", "ethereum", "geckoterminal")],
+      challengerPools: [{ ...pool(0.952866583, 52e6, "curve"), observedAt: T2, volume24hUsd: 1e5 }],
     }, [90089], [], keptOpen("apxUSD", "below", 1, 0, true), "apxusd-apyx"],
     ["allows authoritative primary recovery when one small pool challenger disagrees", {
       now: T2, ...usdPeg, meta: usdMeta, asset: cgDlAsset(1.0006, T2 - 60),
@@ -786,7 +812,7 @@ describe("decideDepegAsset", () => {
       now: T3, ...usdPeg, meta: makeMeta("hollar-hydrated", "HOLLAR", "USD", { name: "Hydrated Dollar", geckoId: "hydrated-dollar" }),
       asset: cgUpAsset(0.9981523059225438, T3 - 77, { id: "hollar-hydrated", symbol: "HOLLAR", priceConfidence: "low", circulating: { hydration: 12_833_596.24937689 } }),
       existing: makeUsdEvent({ id: 90786, stablecoin_id: "hollar-hydrated", symbol: "HOLLAR", started_at: 1_787_695_308, ...eventPrices(-525, 0.947458), ...recWin(T3) }),
-      challengerPools: [pool(0.9474579112, 11_916_235.7742, "hydration-dex", "hydration"), pool(0.9474396418, 2_460_799.2408, "hydration-dex", "hydration"), pool(0.9474579112, 2_255_904.79, "hydration-dex", "hydration"), pool(0.947411, 746_895.7, "hydration-dex", "hydration")],
+      challengerPools: [{ ...pool(0.9474579112, 11_916_235.7742, "hydration-dex", "hydration"), observedAt: T3, volume24hUsd: 1e5 }, pool(0.9474396418, 2_460_799.2408, "hydration-dex", "hydration"), pool(0.9474579112, 2_255_904.79, "hydration-dex", "hydration"), pool(0.947411, 746_895.7, "hydration-dex", "hydration")],
     }, [90786], [clearRecovery(90786)], keptOpen("HOLLAR", "below", 1, 0, true), undefined],
     ["keeps in-band soft-source event open when only one challenger group corroborates band", {
       now: T3, meta: audfMeta, ...clockedBenchmark("peggedAUD", 0.7067137809187279, T3 - 60, "fx"),
@@ -806,7 +832,7 @@ describe("decideDepegAsset", () => {
     const d = decide({
       ...brlBenchmark(1, now - 60), now, meta: brlMeta, asset: brzAsset(1, upAt(at)),
       existing: makeExistingEvent({ started_at: reopen - D, direction: "below", peak_deviation_bps: -300, peg_reference: 1, quote_mode: "usd" }),
-      challengerPools: [pool(0.97, 6_000_000, "curve", "ethereum", "dl", clock === "current" ? at : clock === "pre-reopen" ? reopen - 15 : undefined)],
+      challengerPools: [{ volume24hUsd: 1e5, ...pool(0.97, 6_000_000, "curve", "ethereum", "dl", clock === "current" ? at : clock === "pre-reopen" ? reopen - 15 : undefined) }],
     });
     expect(d.commands.map((c) => c.type)).toEqual(clock === "current" ? [] : ["begin-recovery"]);
   });
@@ -840,7 +866,7 @@ describe("decideDepegAsset", () => {
 
   it.each([
     ["begins", null, null, false, ["begin-recovery"]], ["continues under 24 h", 3_600, 600, false, ["continue-recovery"]],
-    ["closes at 24 h", 86_460, 600, false, ["close-event"]], ["begins DEX recovery with agreeing primary", null, null, "agreeing-dex", ["begin-recovery"]],
+    ["closes at 24 h", 86_460, 600, false, ["close-event"]], ["begins DEX recovery with agreeing primary", null, null, "agreeing-dex", ["begin-recovery", "begin-recovery"]],
     ["continues primary recovery with only one fresh DEX family", 3_600, 600, "one-family", ["continue-recovery"]],
     ["finishes primary recovery with agreeing DEX", 86_460, 900, "agreeing-dex", ["close-event"]],
     ["stops on a pool veto", 3_600, 600, "pool", ["clear-recovery"]], ["stops on a stale liquid DEX lane", 3_600, 600, "dex", ["clear-recovery"]],
@@ -852,7 +878,7 @@ describe("decideDepegAsset", () => {
       now, meta: fx ? brlMeta : usdMeta, ...(fx ? brlBenchmark(0.191, now - 60) : usdPeg),
       asset: makeAsset({ price: fx ? 0.1909 : 0.999, pegType: fx ? "peggedREAL" : "peggedUSD", priceSource: "coingecko", priceConfidence: "single-source", priceObservedAtMode: veto === "local" ? "local_fetch" : "upstream", priceObservedAt: now - 60, circulating: { ethereum: 5_000_000 } }),
       existing: makeUsdEvent(firstSeenAge == null ? {} : recovery(now - firstSeenAge, now - (lastSeenAge ?? 0))),
-      challengerPools: veto === "pool" ? [pool(0.98, 6_000_000, "curve")] : undefined,
+      challengerPools: veto === "pool" ? [{ ...pool(0.98, 6e6, "curve"), observedAt: now, volume24hUsd: 1e5 }] : undefined,
       protocolSources: veto === "agreeing-dex" || veto === "one-family" ? (veto === "one-family" ? ["curve"] : ["curve", "uniswap"]).map((p) => proto(p, 0.999, 2_500_000, now - 120, p, { updatedAt: now - 60 })) : undefined,
       ...(veto === "dex" || veto === "band" || veto === "raw" || veto === "agreeing-dex" || veto === "one-family" || fx ? {
         dexRow: makeDexRow(fx ? 0.1909 : veto === "raw" ? 0.99496 : veto === "dex" || veto === "agreeing-dex" || veto === "one-family" ? 0.999 : 0.992,
@@ -860,7 +886,7 @@ describe("decideDepegAsset", () => {
       } : {}),
     });
     expect(d.commands.map(({ type }) => type)).toEqual(expected);
-    if (veto === "agreeing-dex" && expected[0] === "begin-recovery") expect(d.commands[0]).toEqual({ type: "begin-recovery", id: 7, firstSeenAt: now - 60, lastSeenAt: now - 60, source: "dex" });
+    if (veto === "agreeing-dex" && expected[0] === "begin-recovery") expect(d.commands[1]).toEqual({ type: "begin-recovery", id: 7, firstSeenAt: now - 60, lastSeenAt: now - 60, source: "dex" });
     if (expected[0] === "close-event") {
       expect(d.commands[0]).toMatchObject({ recoveryPrice: 0.999, recoveryPegReference: 1, closeReason: "recovered-primary" });
       expect(d.diagnostics).toEqual(diag("[depeg] Closing live event for USDT after 24 h of sustained single-source recovery", "log"));

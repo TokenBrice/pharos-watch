@@ -254,7 +254,7 @@ describe("navToken measured-execution input legs", () => {
       pools: [usnSusnPool],
       chainAddressToId: chainAddressToId(),
       symbolToChainScopedIds: new Map(),
-      stablecoinPriceById: new Map([["susn-noon", NAV_PRICE]]),
+      stablecoinPriceById: new Map([["susn-noon", NAV_PRICE], ["usn-noon", 1]]),
       capturedAt: 1_790_140_597,
     });
 
@@ -262,9 +262,6 @@ describe("navToken measured-execution input legs", () => {
     expect(susnTarget).toBeDefined();
     expect(susnTarget!.tokenIn.referencePriceUsd).toBe(NAV_PRICE);
     expect(susnTarget!.tokenIn.trackedAssetId).toBe("susn-noon");
-    // The tracked USN output leg prices from its own peg-reference context
-    // (1 for a USD peg); the pool-spot implied lane is only the fallback for
-    // legs with no reference price at all.
     expect(susnTarget!.tokenOut.referencePriceUsd).toBe(1);
   });
 
@@ -273,7 +270,7 @@ describe("navToken measured-execution input legs", () => {
       pools: [usnSusnPool],
       chainAddressToId: chainAddressToId(),
       symbolToChainScopedIds: new Map(),
-      stablecoinPriceById: new Map(),
+      stablecoinPriceById: new Map([["usn-noon", 1]]),
       capturedAt: 1_790_140_597,
     });
 

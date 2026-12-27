@@ -1,5 +1,20 @@
 [
   {
+    "version": "6.65",
+    "title": "Monotonic Kraken trust, two-clock depeg continuity, quarantined severe-crash pending, and bounded Stage 2 on-demand confirmation",
+    "date": "2026-12-27",
+    "effectiveAt": 1798336800,
+    "summary": "High-confidence consensus backed by an upstream-dated Kraken clocked-depth book is now depeg-authoritative, primary and DEX/native recovery timers track independently across two-clock run/quote continuity, withheld >50% single-source crashes queue as quarantined pending candidates, Stage 2 adds slot-based persistence plus bounded in-run/on-demand confirmation (including CoinGecko + one fresh $100K executable pool over two slots), and analytical recovery honors recorded first-in-band receipts.",
+    "impact": [
+      "Monotonic trust (OP-08): high-confidence multi-source consensus with >=1 depeg-authoritative source and runtime upstream observation mode classifies as authoritative, fixing coingecko+kraken clocked-depth coins while preserving mirror collapse and local-fetch safeguards.",
+      "Stage 1 continuity & safety (B-06/B-07/B-12/B-20/B-22, migration 0333): independent primary vs DEX/native recovery clocks eliminate hourly DEX resets of 24h sustained-primary recovery; two-clock continuity decouples 1,200s run gaps from upstream quote progression; pre-crash DEX snapshots no longer suppress fresh authoritative breaks; <$1M supply-floor closes evaluate before primary-unusable exits; $5M pool recovery vetoes require fresh active pools; MAX_OPEN_DEPEG_EVENTS rises to 500 with paginated continuity and fail-closed DEX reference pricing when tracked USD quote-token marks are weak or missing.",
+      "Stage 2 acceleration & severe-crash visibility (OP-09/OP-11, B-12/B-21): withheld >50% single-source crashes enqueue quarantined pending_class='withheld-severe' rows without publishing display prices; secondary votes require episode-aligned observedAt >= firstSeenAt; slot-based persistence prevents <900s cron jitter slips; cached replays cannot advance onset and current supply is rechecked before promotion; revision-fenced inserts isolate per-row errors; in-run evidence reuse plus bounded on-demand CEX/Curve/AMM probing (<=10 rows, 12s, <=40 requests) admits CoinGecko + 1 fresh block-clocked >=$100K executable pool confirming across two consecutive slots with zero opposing pools.",
+      "Unified analytical recovery (B-23): recovery_confirmed_first_in_band_at populates on closure and feeds admittedDepegRecoveryAt across Tape, Telegram, OG, digest, and public API projections."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.64",
     "title": "Close each day of DEWS history on its last run",
     "date": "2026-12-26",

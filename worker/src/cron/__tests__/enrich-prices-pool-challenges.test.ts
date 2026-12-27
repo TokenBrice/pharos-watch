@@ -176,7 +176,7 @@ describe("applyPoolChallenge", () => {
       { offered: [bitstamp], expected: 1 },
       { offered: [bitstamp, withLineage(second, secondPool, "venue:bitstamp")], expected: 1 },
       { offered: [bitstamp, { ...second, pricePoolKeys: [], upstreamKeys: [] }], expected: 1 },
-      { offered: [bitstamp, second], expected: 1 },
+      { offered: [bitstamp, second], expected: 0.92 },
       { offered: [bitstamp, withLineage(second, secondPool, "venue:kraken")], expected: 0.92 },
       { offered: [first, second], expected: 0.92 },
     ]) {
@@ -778,9 +778,9 @@ describe("applyPoolChallenge", () => {
     expect(updated.source).toBe("pool-tvl-weighted");
     // Top-level observedAt = min across diverging protocol groups' observedAts.
     expect(updated.observedAt).toBe(800);
-    expect(updated.observedAtMode).toBe("local_fetch");
+    expect(updated.observedAtMode).toBe("upstream");
     expect(updated.observedAtBySource).toEqual({ "pool-tvl-weighted": 800 });
-    expect(updated.observedAtModeBySource).toEqual({ "pool-tvl-weighted": "local_fetch" });
+    expect(updated.observedAtModeBySource).toEqual({ "pool-tvl-weighted": "upstream" });
     expect(updated.upstreamKeys).toEqual([first, second, "venue:bitstamp", "venue:kraken"]);
     expect(updated.pricePoolKeys).toEqual([first, second]);
   });

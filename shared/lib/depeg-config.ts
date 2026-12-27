@@ -113,6 +113,8 @@ export const REFERENCE_CLOSURE_HOLD_BANDS_BPS: Record<PegCurrency, { weekend: nu
   OTHER: { weekend: 2500, extended: 2500 },
 };
 export const DEPEG_PENDING_MIN_AGE_SEC = 900;
+/** Allow two minutes of start jitter for consecutive quarter-hour observations. */
+export const DEPEG_PENDING_SLOT_MIN_SEC = DEPEG_PENDING_MIN_AGE_SEC - 120;
 export const DEPEG_PENDING_EXPIRY_SEC = 2700;
 // Same-direction primary evidence or an unavailable/circuit-open confirmer may
 // keep a candidate pending to the extended limit; extreme moves get the final one.

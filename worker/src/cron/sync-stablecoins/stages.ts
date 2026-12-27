@@ -14,6 +14,7 @@ import {
   createValidationContextResolver,
   prevalidatePrices,
 } from "./pricing";
+import type { WithheldSevereQuote } from "../../lib/price-publish-policy";
 import {
   createAuthoritativeLivePriceOverrideStats,
   fetchAuthoritativeLivePriceOverrides,
@@ -86,6 +87,8 @@ export async function runStablecoinsPricingStage(
     results: primaryPriceResults,
     stats: priceValidationStats,
     providerDiagnostics: primaryProviderDiagnostics = [],
+    preConsensusAmmQuotesByCoinId,
+    vetoedQuoteAssetIds,
     rejectedCgReasons,
     hiveVetoPrice,
   } = await fetchPrimaryPrices(
@@ -118,8 +121,10 @@ export async function runStablecoinsPricingStage(
     },
   });
   const { rejectedSevereQuotes = [], ...validationStats } = priceValidationStats;
+  const withheldSevereQuotes = new Map<string, WithheldSevereQuote>();
   applyConsensusResults({
     rejectedSevereQuotes,
+    withheldSevereQuotes,
     assets: options.assets,
     primaryPriceResults,
     previousTrustedPrices,
@@ -132,6 +137,7 @@ export async function runStablecoinsPricingStage(
   });
   prevalidatePrices({
     rejectedSevereQuotes,
+    withheldSevereQuotes,
     assets: options.assets,
     primaryPriceResults,
     previousTrustedPrices,
@@ -185,6 +191,8 @@ export async function runStablecoinsPricingStage(
     validationReferences: options.validationReferences,
     validationContexts,
     primaryPriceResults,
+    preConsensusAmmQuotesByCoinId,
+    vetoedQuoteAssetIds,
     previousTrustedPrices,
     openConfirmedDepegs: openConfirmedDepegs.byId,
     authoritativeOverrides,
@@ -242,5 +250,8 @@ export async function runStablecoinsPricingStage(
     },
     priceCacheEntries,
     providerDiagnostics: primaryProviderDiagnostics,
+    primaryPriceResults,
+    vetoedQuoteAssetIds,
+    withheldSevereQuotes,
   };
 }

@@ -97,12 +97,15 @@ describe("short-lived fallback refresh", () => {
       undefined, undefined, undefined);
   });
 
-  it.each([
-    [0, 15, 12, 12, { "rpc-cap": 1 }],
-    [1, 15, 7, 0, { deadline: expect.any(Number) }],
-    [35, 15, 12, 11, { "expired-at-handoff": 1, "rpc-cap": 1 }],
-    [50, 0, 0, 0, { capacity: 15 }],
-  ] as const)("reserves %i mints before Jupiter checks", async (reserved, selected, reads, admitted, reasons) => {
+  it("batches all eligible mints even with no recovery", async () => {
+    const fetch = mockFetch([{ match: "api.jup.ag", body: {} }]);
+    const result = await refresh({ assets: [...mints.keys()].map(upstreamSingle), syncStartSec: now, jupiterApiKey: "key" });
+    const sizes = fetch.getHistory().map(r => new URL(r.url).searchParams.get("ids")!.split(",").length);
+    expect(sizes).toEqual([50, result.jupiterRefresh.checks!.eligible - 50]);
+    expect(result.jupiterRefresh.checks!.selected).toBe(sizes[0] + sizes[1]);
+  });
+
+  it.each([0, 1, 2, 35, 50])("reserves %i mints before Jupiter checks", async reserved => {
     mockContracts();
     const slot = now + 540;
     vi.useFakeTimers({ now: slot * 1000 });
@@ -114,35 +117,55 @@ describe("short-lived fallback refresh", () => {
     const assets = cohort.map(upstreamSingle);
     assets.at(-1)!.agreeSources = ["coingecko", "kraken"];
     const batch = [...new Set([xo, ...mints.keys()])].filter(id => !cohort.includes(id)).slice(0, reserved);
-    const rpc = (matchBody: string, result: number) =>
-      ({ match: "solana.com", matchBody, body: { jsonrpc: "2.0", id: 1, result } });
     const fetch = mockFetch([
       { match: "api.jup.ag", body: Object.fromEntries([xo, ...ids].map((id, i) => [mint(id), {
         usdPrice: .998, decimals: i === 2 ? 9 : 6, blockId: 5000 + i, liquidity: i === 3 ? null : 50000,
       }])) },
-      rpc("getSlot", 5050), rpc("[5000]", slot - 10),
-      ...(reserved === 35 ? [rpc("[5005]", slot - 360), rpc("[5004]", slot - 361)] : []),
-      reserved === 1 ? { match: "solana.com", respond: () => ({ stall: true }) } : rpc("getBlockTime", slot - 20),
+      { match: "solana.com", matchBody: "getSlot", body: { jsonrpc: "2.0", id: 1, result: 8050 } },
+      { match: "solana.com", respond: async request => {
+        type Call = { id: number; params: number[] };
+        const body = await request.json() as Call | Call[];
+        const reply = ({ id, params: [block] }: Call) => ({ jsonrpc: "2.0", id,
+          result: slot - (block === 5000 ? 10 : block === 5005 ? 270 : block === 5004 ? 271 : 20) });
+        if (!Array.isArray(body)) return reserved === 2 && body.params[0] !== 5000 ? { stall: true } : Response.json(reply(body));
+        if (reserved === 1 || reserved === 2) return new Response("", { status: 400 });
+        return Response.json(body.map(reply).reverse());
+      } },
     ]);
     const pending = refresh({ assets: [...assets, ...batch.map(absent)],
       syncStartSec: slot, jupiterApiKey: "key", reviewedGapIds: new Set(["eurc-circle"]) });
     await vi.advanceTimersByTimeAsync(21_000);
     const { observations, jupiterChecks: rows, jupiterRefresh } = await pending;
-    const [quote, head, ...blocks] = fetch.getHistory();
-    const requested = batch.concat([...ids].sort().slice(0, selected)).map(mint);
-    expect(decodeURIComponent(quote.url)).toBe("https://api.jup.ag/price/v3?ids=" + requested.join(","));
-    expect(head.body).toContain("getSlot");
-    expect(blocks.map(r => JSON.parse(r.body!))).toMatchObject([
-      ...(reserved ? [5000] : []), ...Array.from({ length: reads }, (_, i) => 5015 - i),
-    ].map(block => ({ method: "getBlockTime", params: [block] })));
+    const calls = fetch.getHistory();
+    const requests = calls.filter(r => r.url.includes("api.jup.ag")).map(r => new URL(r.url).searchParams.get("ids")!.split(","));
+    expect(requests.map(r => r.length)).toEqual(reserved === 50 ? [50, 16] : reserved === 35 ? [50, 1] : [reserved + 16]);
+    expect(requests.flat()).toEqual(batch.concat([...ids, "usde-ethena"].sort()).map(mint));
+    expect(calls.filter(r => r.body?.includes("getSlot"))).toHaveLength(1);
+    const blocks = calls.filter(r => r.body?.includes("getBlockTime")).map(r => JSON.parse(r.body!));
     expect(observations).toEqual(reserved ? [
       { id: xo, source: "jupiter", price: .998, observedAt: slot - 10, observedAtMode: "upstream" },
     ] : []);
-    expect(jupiterRefresh).toMatchObject({ failedPasses: [], timedOut: false, checks: { eligible: 15,
-      selected, admitted, reasons, rejected: admitted ? 14 - admitted : 0, unknown: admitted ? 1 : 15 } });
-    expect(rows?.[0]).toEqual(admitted ?
-      { id: ids[14], mint: mint(ids[14]), price: .998, blockId: 5015, observedAt: slot - 20, liquidityUsd: 50000 } : undefined);
-    if (reserved === 35) expect(rows?.at(-1)).toMatchObject({ blockId: 5005, observedAt: slot - 360 });
+    if (reserved === 2) {
+      expect(rows ?? []).toEqual([]);
+      expect(blocks.flat().some(r => r.params[0] === 5000)).toBe(true);
+      expect(blocks.flat().filter(r => r.params[0] !== 5000).length).toBeGreaterThan(0);
+      expect(jupiterRefresh).toMatchObject({ timedOut: false, failedPasses: [], checks: {
+        eligible: 17, selected: 17, admitted: 0, rejected: 2, unknown: 15, reasons: { deadline: expect.any(Number) },
+      } });
+      return;
+    }
+    expect(blocks.length).toBe(reserved === 1 ? 15 : reserved >= 35 ? 2 : 1);
+    expect(new Set(blocks.flat().map(r => r.params[0]))).toEqual(new Set([
+      ...(reserved ? [5000] : []), ...ids.map((_, i) => 5001+i).filter(n => ![5002,5003].includes(n)),
+    ]));
+    const admitted = reserved ? 13 : 12;
+    const selected = jupiterRefresh.checks!.selected;
+    expect(selected).toBeGreaterThanOrEqual(16);
+    expect(jupiterRefresh).toMatchObject({ failedPasses: [], timedOut: false, checks: {
+      eligible: selected, admitted, rejected: 3, unknown: selected - admitted - 3, reasons: { "expired-at-handoff": 1 } } });
+    expect(rows).toContainEqual({ id: ids[14], mint: mint(ids[14]), price: .998, blockId: 5015,
+      observedAt: slot - 20, liquidityUsd: 50000 });
+    expect(rows).toContainEqual(expect.objectContaining({ blockId: 5005, observedAt: slot - 270 }));
   });
 
   it("isolates optional failure and keeps the recovery timeout visible", async () => {

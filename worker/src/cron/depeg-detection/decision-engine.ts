@@ -62,6 +62,7 @@ import type {
 } from "./types";
 import {
   applyNativeQuoteVeto,
+  recovering,
   recoveryPriceForEvent,
   resolveDirectRecovery,
   resolvePeakUpdateCommand,
@@ -170,7 +171,7 @@ interface PoolChallengerEvidence {
 /**
  * Derives conservative recovery vetoes from published challenger snapshots.
  * Pools inside the trigger threshold corroborate the recovered price for the
- * majority rule; the high-TVL single-pool carve-out is unchanged. Publication
+ * majority rule; the single-pool veto also requires recent activity. Publication
  * timestamps do not establish fresh positive pool-price recovery evidence.
  */
 function derivePoolChallengerEvidence(params: {
@@ -178,6 +179,7 @@ function derivePoolChallengerEvidence(params: {
   pegRef: number;
   threshold: number;
   depegDirection: DepegDirection;
+  recoveryAt?: number;
 }): PoolChallengerEvidence {
   const divergingGroups = new Set<string>();
   const corroboratingGroups = new Set<string>();
@@ -188,7 +190,9 @@ function derivePoolChallengerEvidence(params: {
     const groupKey = dexPoolIndependentGroupKey(pool);
     if (signalCrossesThreshold(signal, params.threshold) && signal.direction === params.depegDirection) {
       divergingGroups.add(groupKey);
-      if (pool.tvlUsd >= POOL_CHALLENGE_HIGH_TVL_USD) {
+      if (pool.tvlUsd >= POOL_CHALLENGE_HIGH_TVL_USD && (params.recoveryAt == null ||
+          (isFreshDexPoolObservation(pool.observedAt, params.recoveryAt) &&
+            ((pool.volume24hUsd ?? 0) > 0 || isFreshDexPoolObservation(pool.lastTradeAt, params.recoveryAt))))) {
         highTvl = true;
       }
       continue;
@@ -237,7 +241,7 @@ function buildPendingCommand(
     bps: signal.bps,
     rawBps: signal.rawBps,
     seenAt: now,
-    ...(quoteObservedAt != null && quoteObservedAt !== now ? { quoteObservedAt } : {}),
+    ...(quoteObservedAt != null ? { quoteObservedAt } : {}),
     price: eventPrice,
     pegReference,
     reason,
@@ -334,14 +338,15 @@ function deriveDexEvidence(params: {
   const dexRecoveryProtocolCount = countDexProtocolCorroborations(freshRecoverySources, pegRef, recoveryThreshold, direction, "recover");
   const recoveryVetoDirection: DepegDirection = existingDirection;
   const challengerPools = selectIndependentChallengerPools((input.challengerPools ?? []).filter((pool) =>
-    (pool.upstreamKeys === undefined && pool.pricePoolKeys === undefined) ||
-    (isFreshDexPoolObservation(pool.observedAt, now) && isIndependentDexObservation(input.asset, pool))));
+    ((pool.upstreamKeys === undefined && pool.pricePoolKeys === undefined) ||
+      (isFreshDexPoolObservation(pool.observedAt, now) && isIndependentDexObservation(input.asset, pool)))));
   const dexRecoveryChallenged = hasRecoveryChallenge(challengerPools, pegRef, threshold, recoveryVetoDirection);
   const poolChallengerEvidence = derivePoolChallengerEvidence({
     challengers: challengerPools,
     pegRef,
     threshold,
     depegDirection: recoveryVetoDirection,
+    recoveryAt: existing ? now : undefined,
   });
   const independentAggregate = input.dexRow != null && isIndependentDexObservation(input.asset, input.dexRow);
   const dexSupportsDirection =
@@ -449,13 +454,13 @@ function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: 
     ? input.nativePegQuote : undefined;
   const native = getTradedNativeEvidence(nativeQuote, now);
 
-  if (meta.flags.pegCurrency === "USD" && primaryTrust === "unusable" && !native) {
-    return { kind: "skip", decision: emptyDecision(trackedCoinId, { kind: "unavailable", reason: "primary-unusable" }) };
-  }
   // Unavailable supply (asset buckets absent/empty/invalid) cannot assess the live-event floor: keep an
   // open event open and unchanged, and open nothing new. Only an observed sub-floor supply (including an
   // explicit zero) closes with `coverage-lost-supply` (CR-13 / D03-2).
   const supply = getCirculatingRawOrNull(asset);
+  if ((!existing || supply == null) && meta.flags.pegCurrency === "USD" && primaryTrust === "unusable" && !native) {
+    return { kind: "skip", decision: emptyDecision(trackedCoinId, { kind: "unavailable", reason: "primary-unusable" }) };
+  }
   if (supply == null) {
     const decision = emptyDecision(trackedCoinId, { kind: "unavailable", reason: "supply-unavailable" });
     if (existing) {
@@ -468,10 +473,32 @@ function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: 
     }
     return { kind: "skip", decision };
   }
+  const market = getReferenceMarket(meta.flags.pegCurrency);
+  if (existing && supply < DEPEG_EVENT_MIN_SUPPLY_USD && (!market || primaryTrust === "unusable" ||
+      getReferenceSessionState(market, now).open)) {
+    const decision = emptyDecision(trackedCoinId, { kind: "below-floor" });
+    decision.commands.push({
+      type: "close-event",
+      id: existing.id,
+      endedAt: now,
+      recoveryPrice: null,
+      closeReason: "coverage-lost-supply",
+    });
+    decision.diagnostics.push(withDiagnostic(
+      "log",
+      `[depeg] Closing live event for ${asset.symbol}: ` +
+      `supply $${Math.round(supply).toLocaleString("en-US")} is below the live-event floor`,
+    ));
+    return { kind: "skip", decision };
+  }
+
   if (supply < DEPEG_EVENT_MIN_SUPPLY_USD && !existing) {
     return { kind: "skip", decision: emptyDecision(trackedCoinId, { kind: "below-floor" }) };
   }
 
+  if (existing && meta.flags.pegCurrency === "USD" && primaryTrust === "unusable" && !native) {
+    return { kind: "skip", decision: emptyDecision(trackedCoinId, { kind: "unavailable", reason: "primary-unusable" }) };
+  }
   const pegSignal = deriveAuthoritativePegSignal({
     price: observedPrice,
     assetId: asset.id, commodityEntitlement: asset.commodityEntitlement, quoteObservedAtSec: sourceObservationClock(asset),
@@ -553,7 +580,7 @@ function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: 
     }
     if (existing) {
       decision.seenEventIds.push(existing.id);
-      if (existing.recovery_first_seen_at != null || existing.recovery_last_seen_at != null) {
+      if (recovering(existing)) {
         decision.commands.push({ type: "clear-recovery", id: existing.id });
       }
     }
@@ -562,24 +589,6 @@ function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: 
   if (primaryTrust === "unusable" && !independentNative) {
     return { kind: "skip", decision: emptyDecision(trackedCoinId, { kind: "unavailable", reason: "primary-unusable" }) };
   }
-  if (existing && supply < DEPEG_EVENT_MIN_SUPPLY_USD && (reference == null ||
-    (reference.verdict.status === "admitted" && (!reference.closed || reference.closedTradedMedian)))) {
-    const decision = emptyDecision(trackedCoinId, { kind: "below-floor" });
-    decision.commands.push({
-      type: "close-event",
-      id: existing.id,
-      endedAt: now,
-      recoveryPrice: null,
-      closeReason: "coverage-lost-supply",
-    });
-    decision.diagnostics.push(withDiagnostic(
-      "log",
-      `[depeg] Closing live event for ${asset.symbol}: ` +
-      `supply $${Math.round(supply).toLocaleString("en-US")} is below the live-event floor`,
-    ));
-    return { kind: "skip", decision };
-  }
-
   if (pegSignal.kind === "rejected" && !peerMove && !independentNative) {
     return { kind: "skip", decision: emptyDecision(trackedCoinId, { kind: "unavailable", reason: pegSignal.reason }) };
   }
@@ -830,7 +839,7 @@ function decideExistingEvent(
 
   // Same direction - event stays open.
   seenEventIds.push(existing.id);
-  if (existing.recovery_first_seen_at != null || existing.recovery_last_seen_at != null) {
+  if (recovering(existing)) {
     commands.push({ type: "clear-recovery", id: existing.id });
   }
   const peakUpdate = resolvePeakUpdateCommand({
@@ -909,7 +918,9 @@ function decideNewDepeg(ctx: DecisionContext): Omit<DepegAssetDecision, "tracked
   const commands: DepegPersistenceCommand[] = [];
   const diagnostics: DepegDiagnostic[] = [];
 
-  if (isDexFresh(dexRow, dexAbsBps, ctx.now) && dexRow && dexSupportsRecovery) {
+  if (asset.priceSource === "cached") return { seenEventIds: [], commands, diagnostics };
+  const preCrash = ctx.quoteObservedAt != null && (dexRow?.aggregateObservedAt ?? 0) < ctx.quoteObservedAt - 300;
+  if (!preCrash && isDexFresh(dexRow, dexAbsBps, ctx.now) && dexRow && dexSupportsRecovery) {
     diagnostics.push(withDiagnostic(
       "log",
       `[depeg] Suppressed new event for ${asset.symbol}: ` +
@@ -1001,102 +1012,71 @@ function decideRecovery(
   // pool-price observation clock. They can veto recovery conservatively but
   // cannot establish fresh positive recovery evidence.
   const sustainedPrimary = isSustainedPrimaryRecoveryEligible(ctx, existing);
-  const primaryObservedAt = ctx.quoteObservedAt ?? now;
-  const primaryLastAt = existing.recovery_last_seen_at;
-  const primaryFirstAt = existing.recovery_first_seen_at;
-  const primaryContinues = existing.recovery_evidence_source == null && existing.recovery_usd_observed_at == null &&
-    existing.recovery_usd_first_seen_at == null && primaryFirstAt != null && primaryLastAt != null &&
-    primaryObservedAt - primaryLastAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
-  const primaryReady = sustainedPrimary && primaryContinues && (ctx.quoteObservedAt == null || primaryObservedAt > primaryLastAt) &&
-    primaryObservedAt - primaryFirstAt >= DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC;
-  const recovery = directRecovery ?? (
-    aggregateDexRecovery && dexRow && !primaryReady
-      ? {
-          recoveryPrice: recoveryPriceForEvent(existing, dexRow.dex_price_usd),
-          closeReason: "recovered-dex" as const,
-        }
-      : null
-  );
+  const legacyPrimary = existing.recovery_evidence_source == null && existing.recovery_primary_first_seen_at == null;
+  const primaryFirst = existing.recovery_primary_first_seen_at ?? (legacyPrimary ? existing.recovery_first_seen_at : null);
+  const primaryLast = existing.recovery_primary_last_seen_at ?? (legacyPrimary ? existing.recovery_last_seen_at : null);
+  const primaryClock = existing.recovery_primary_observed_at ?? primaryLast;
+  const primaryAt = ctx.quoteObservedAt ?? (asset.priceObservedAtMode === "local_fetch" ? null : now);
+  const primary = directRecovery?.closeReason === "recovered-primary" || sustainedPrimary;
+  const secondary = directRecovery?.closeReason === "recovered-native" ? directRecovery :
+    aggregateDexRecovery && dexRow ? {
+      recoveryPrice: recoveryPriceForEvent(existing, dexRow.dex_price_usd), closeReason: "recovered-dex" as const,
+    } : null;
+  const boundary = Math.max(existing.started_at, existing.last_trusted_price_at ?? 0);
+  // Stage 1 stores the run and quote clocks separately. A replay never buys
+  // another interval, including when the other lane made progress this run.
+  function advanceLane(source: "dex" | "native" | undefined, at: number | null | undefined,
+    first: number | null | undefined, lastRun: number | null | undefined, lastQuote: number | null | undefined,
+    recoveryPrice: number | null, sustained = false) {
+    if (at == null || !Number.isSafeInteger(at) || at < boundary || at > now || (lastQuote != null && at < lastQuote)) return;
+    const usdAt = source === "native" ? ctx.translatedUsdObservedAt : undefined;
+    const usdLast = existing.recovery_usd_observed_at;
+    const usdFirst = existing.recovery_usd_first_seen_at;
+    if (usdAt != null && usdLast != null && usdAt < usdLast) return;
+    const budget = source === "dex" ? DEX_FRESHNESS_SEC : DEPEG_PRIMARY_PRICE_MAX_AGE_SEC;
+    const runContinuous = lastRun != null && now > lastRun && now - lastRun <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
+    if (at === lastQuote || (usdAt != null && usdAt === usdLast)) {
+      // Legacy timers have no separate quote clock to preserve.
+      const storedClock = source ? existing.recovery_secondary_observed_at : existing.recovery_primary_observed_at;
+      if (first != null && storedClock != null && runContinuous && now - at <= budget) {
+        commands.push({ type: "touch-recovery", id: existing.id, runAt: now, secondary: !!source });
+      }
+      return;
+    }
+    const continuous = first != null && lastQuote != null && first <= lastQuote && runContinuous &&
+      at - lastQuote <= budget && (usdAt == null || (usdLast != null && usdAt - usdLast <= budget));
+    const tick = { id: existing.id, lastSeenAt: at, ...(source && { source }), ...(usdAt != null && { usdObservedAt: usdAt }) };
+    if (!continuous) {
+      commands.push({ type: "begin-recovery", firstSeenAt: at, ...tick });
+    } else if (at - first >= (sustained ? DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC : DEPEG_PENDING_MIN_AGE_SEC) &&
+        (usdAt == null || (usdFirst != null && usdAt - usdFirst >= DEPEG_PENDING_MIN_AGE_SEC))) {
+      commands.length = 0;
+      commands.push({ type: "close-event", id: existing.id, endedAt: now, recoveryPrice,
+        closeReason: source === "dex" ? "recovered-dex" : source === "native" ? "recovered-native" : "recovered-primary",
+        recoveryFirstSeenAt: first, recoveryTier: source ?? (sustained ? "sustained-primary" : "primary"),
+        recoveryPegReference: recoveryPrice == null ? null : isNativePegEvent(existing) ? 1 : ctx.pegRef });
+      if (sustained) diagnostics.push(withDiagnostic("log", `[depeg] Closing live event for ${asset.symbol} after ` +
+        `${DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC / 3_600} h of sustained single-source recovery`));
+    } else {
+      commands.push({ type: "continue-recovery", ...tick });
+    }
+  }
 
-  if (recovery) {
-    const source = recovery.closeReason === "recovered-dex" ? "dex"
-      : recovery.closeReason === "recovered-native" ? "native" : null;
-    const quoteClock = source === "dex" ? dexRow?.aggregateObservedAt
-      : source === "native" ? ctx.nativeObservedAt : ctx.quoteObservedAt;
-    if ((source != null && quoteClock == null) ||
-        (quoteClock != null && quoteClock < Math.max(existing.started_at, existing.last_trusted_price_at ?? 0))) {
-      return { seenEventIds: [existing.id], commands, diagnostics };
-    }
-    const observedAt = quoteClock ?? now;
-    const usdObservedAt = source === "native" ? ctx.translatedUsdObservedAt : undefined;
-    const firstUsdAt = existing.recovery_usd_first_seen_at;
-    const lastUsdAt = existing.recovery_usd_observed_at;
-    const sameLane = source === (existing.recovery_evidence_source ?? null)
-      && (usdObservedAt == null ? firstUsdAt == null && lastUsdAt == null
-        : firstUsdAt != null && lastUsdAt != null && firstUsdAt <= lastUsdAt);
-    const recoveryFirstSeenAt = sameLane ? existing.recovery_first_seen_at : null;
-    const recoveryLastSeenAt = sameLane ? existing.recovery_last_seen_at : null;
-    // A new FX round cannot turn one token trade into two recovery observations.
-    if (sameLane && usdObservedAt != null && lastUsdAt != null && (usdObservedAt <= lastUsdAt
-      || (recoveryLastSeenAt != null && observedAt <= recoveryLastSeenAt))) {
-      return { seenEventIds: [existing.id], commands, diagnostics };
-    }
-    const continuousWithPrevious =
-      recoveryLastSeenAt != null && observedAt - recoveryLastSeenAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC
-      && (usdObservedAt == null || (lastUsdAt != null && usdObservedAt - lastUsdAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC));
-    if (recoveryFirstSeenAt == null || !continuousWithPrevious) {
-      commands.push({ type: "begin-recovery", id: existing.id, firstSeenAt: observedAt, lastSeenAt: observedAt,
-        ...(source ? { source } : {}), ...(usdObservedAt != null ? { usdObservedAt } : {}) });
-      seenEventIds.push(existing.id);
-    } else if (quoteClock != null && observedAt <= recoveryLastSeenAt) {
-      seenEventIds.push(existing.id);
-    } else if (observedAt - recoveryFirstSeenAt >= DEPEG_PENDING_MIN_AGE_SEC
-      && (usdObservedAt == null || (firstUsdAt != null && usdObservedAt - firstUsdAt >= DEPEG_PENDING_MIN_AGE_SEC))) {
-      commands.push({
-        type: "close-event",
-        id: existing.id,
-        endedAt: now,
-        ...recovery,
-        recoveryPegReference: recovery.recoveryPrice == null ? null : isNativePegEvent(existing) ? 1 : ctx.pegRef,
-      });
-    } else {
-      commands.push({ type: "continue-recovery", id: existing.id, lastSeenAt: observedAt,
-        ...(usdObservedAt != null ? { usdObservedAt } : {}) });
-      seenEventIds.push(existing.id);
-    }
-  } else if (sustainedPrimary) {
-    const observedAt = primaryObservedAt;
-    if (ctx.quoteObservedAt != null && observedAt < Math.max(existing.started_at, existing.last_trusted_price_at ?? 0)) {
-      return { seenEventIds: [existing.id], commands, diagnostics };
-    }
-    if (!primaryContinues) {
-      commands.push({ type: "begin-recovery", id: existing.id, firstSeenAt: observedAt, lastSeenAt: observedAt });
-      seenEventIds.push(existing.id);
-    } else if (ctx.quoteObservedAt != null && observedAt <= primaryLastAt) {
-      seenEventIds.push(existing.id);
-    } else if (primaryReady) {
-      commands.push({
-        type: "close-event",
-        id: existing.id,
-        endedAt: now,
-        recoveryPrice: recoveryPriceForEvent(existing, price),
-        recoveryPegReference: isNativePegEvent(existing) ? null : ctx.pegRef,
-        closeReason: "recovered-primary",
-      });
-      diagnostics.push(withDiagnostic(
-        "log",
-        `[depeg] Closing live event for ${asset.symbol} after ` +
-        `${DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC / 3_600} h of sustained single-source recovery`,
-      ));
-    } else {
-      commands.push({ type: "continue-recovery", id: existing.id, lastSeenAt: observedAt });
-      seenEventIds.push(existing.id);
-    }
-  } else {
-    seenEventIds.push(existing.id);
-    if (existing.recovery_first_seen_at != null || existing.recovery_last_seen_at != null) {
-      commands.push({ type: "clear-recovery", id: existing.id });
-    }
+  if (primary) advanceLane(undefined, primaryAt, primaryFirst, primaryLast, primaryClock,
+    recoveryPriceForEvent(existing, price), !directRecovery);
+  if (secondary && !commands.some((cmd) => cmd.type === "close-event")) {
+    const source = secondary.closeReason === "recovered-dex" ? "dex" : "native";
+    const translated = source === "native" && ctx.translatedUsdObservedAt != null;
+    const same = existing.recovery_evidence_source === source && (translated
+      ? existing.recovery_usd_first_seen_at != null && existing.recovery_usd_observed_at != null
+      : existing.recovery_usd_first_seen_at == null && existing.recovery_usd_observed_at == null);
+    advanceLane(source, source === "dex" ? dexRow?.aggregateObservedAt : ctx.nativeObservedAt,
+      same ? existing.recovery_first_seen_at : null, same ? existing.recovery_last_seen_at : null,
+      same ? existing.recovery_secondary_observed_at ?? existing.recovery_last_seen_at : null, secondary.recoveryPrice);
+  }
+  if (!commands.some((cmd) => cmd.type === "close-event")) seenEventIds.push(existing.id);
+  if (!primary && !secondary) {
+    if (recovering(existing)) commands.push({ type: "clear-recovery", id: existing.id });
     if (isDexFresh(dexRow, dexAbsBps, now) && dexSupportsExistingDirection) {
       diagnostics.push(withDiagnostic(
         "warn",
@@ -1135,7 +1115,7 @@ function decideRecovery(
 
 function decideRecoveryDeadband(ctx: DecisionContext, existing: DepegDetectionRow): Omit<DepegAssetDecision, "trackedCoinId"> {
   const commands: DepegPersistenceCommand[] =
-    existing.recovery_first_seen_at == null && existing.recovery_last_seen_at == null
+    !recovering(existing)
       ? []
       : [{ type: "clear-recovery", id: existing.id }];
   const nativeEvent = isNativePegEvent(existing) || ctx.independentNativeBasis;
@@ -1192,6 +1172,10 @@ function withPriceCoverage(
   ctx?: DecisionContext,
 ): DepegAssetDecision {
   if (!input.existing) return decision;
+  if (decision.observation?.kind === "unavailable" && decision.observation.reason !== "reference-market-closed" &&
+      recovering(input.existing) && !decision.commands.some((command) => command.type === "clear-recovery")) {
+    decision.commands.push({ type: "clear-recovery", id: input.existing.id });
+  }
   const native = isNativePegEvent(input.existing) || ctx?.independentNativeBasis === true;
   const signal = native ? ctx?.nativeSignal : ctx?.primarySignal;
   const trustedOffPeg = ctx != null && signal != null &&
@@ -1315,7 +1299,9 @@ export function decideDepegAsset(input: DepegAssetDecisionInput): DepegAssetDeci
   if (hasIncompatibleParityPrice(input.asset) || undatedTrade || retained?.observedAt === null) {
     input = { ...input, asset: { ...input.asset, price: null, priceObservedAt: null } };
   }
-  const derived = deriveDecisionContext(input, retained?.observedAt ?? sourceObservationClock(input.asset));
+  const localClock = input.asset.priceObservedAtMode === "local_fetch"
+    ? input.asset.priceObservedAt ?? input.asset.priceUpdatedAt : null;
+  const derived = deriveDecisionContext(input, retained?.observedAt ?? sourceObservationClock(input.asset) ?? localClock ?? null);
   if (derived.kind === "skip") {
     if (input.existing && !derived.decision.commands.some((command) => command.type === "close-event" || command.type === "delete-event")) {
       appendCandidateClearOnIneligibleExit(derived.decision.commands, input.existing, input.now);
@@ -1363,16 +1349,20 @@ export function decideDepegAsset(input: DepegAssetDecisionInput): DepegAssetDeci
     }, input, nativeVetoContext);
   }
 
-  // Recomposition alone cannot change a timer, peak or coverage. Independently
-  // admitted vetoes still interrupt the recovery window on a primary replay.
+  // A repeated in-band leg can maintain the run clock. Recomposition
+  // cannot advance the quote or replace newer trusted observations.
   const { existing } = input;
-  if (existing && retained?.observedAt != null && !ctx.independentNativeBasis && !isNativePegEvent(existing) &&
-      (retained.observedAt < existing.started_at || retained.observedAt <= Math.max(
-        existing.last_trusted_price_at ?? 0, existing.recovery_last_seen_at ?? existing.recovery_first_seen_at ?? 0))) {
+  const retainedAt = retained?.observedAt;
+  const repeatedPrimary = retainedAt != null && retainedAt === existing?.recovery_primary_observed_at &&
+    signalIsWithinThreshold(ctx.primarySignal, ctx.recoveryThreshold);
+  if (existing && retainedAt != null && !ctx.independentNativeBasis && !isNativePegEvent(existing) &&
+      (retainedAt < existing.started_at || retainedAt < (existing.last_trusted_price_at ?? 0) ||
+        (!repeatedPrimary && retainedAt <= Math.max(existing.last_trusted_price_at ?? 0,
+          existing.recovery_primary_observed_at ?? (existing.recovery_evidence_source == null ? existing.recovery_last_seen_at : null) ?? 0)))) {
     const veto = primaryRecoveryContradicted(ctx) || (existing.recovery_evidence_source === "dex" && ctx.dexRecoveryChallenged);
-    const recovering = existing.recovery_first_seen_at != null || existing.recovery_last_seen_at != null;
+    const inRecovery = recovering(existing);
     return { ...emptyDecision(ctx.trackedCoinId, observed), seenEventIds: [existing.id],
-      commands: recovering && veto ? [{ type: "clear-recovery", id: existing.id }] : [],
+      commands: inRecovery && veto ? [{ type: "clear-recovery", id: existing.id }] : [],
       priceCoverage: rowPriceCoverage(existing) ?? undefined, referenceHold: readDepegReferenceHold(existing) ?? undefined };
   }
 

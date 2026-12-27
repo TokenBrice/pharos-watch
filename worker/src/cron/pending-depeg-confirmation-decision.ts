@@ -1,4 +1,5 @@
-import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_MIN_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC } from "@shared/lib/depeg-config";
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_MIN_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC } from "@shared/lib/depeg-config";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import type { DepegEvent } from "@shared/types/peg";
 
@@ -20,6 +21,7 @@ import {
   confirmationSourceList,
   isOpposingConfirmationStatus,
   pendingPeakQuoteDomain,
+  pendingRevision,
   pickPeakCandidate,
   type PromotionDecisionInput,
 } from "./pending-depeg-confirmation";
@@ -51,6 +53,7 @@ export function evaluatePromotionDecision(
     temporalSameDirectionConfirmed,
   } = plan;
   const hasHardConfirmation =
+    !!evidence.additionalConfirmations?.length ||
     evidence.dexStatus === "confirm" ||
     evidence.cexStatus === "confirm" ||
     evidence.poolStatus === "confirm";
@@ -64,7 +67,7 @@ export function evaluatePromotionDecision(
       hasHardConfirmation ||
       (evidence.offchainStatus === "confirm" && !parsePendingReason(pendingState.reason).has("low-confidence")));
   const statuses = [evidence.offchainStatus, evidence.dexStatus, evidence.cexStatus, evidence.poolStatus];
-  const hasSameDirectionConfirmation = statuses.includes("confirm") || evidence.dexConfirmationVeto === true;
+  const hasSameDirectionConfirmation = primaryConfirmationSources.length >= 2 || hasHardConfirmation || statuses.includes("confirm") || evidence.dexConfirmationVeto === true;
   const hasOpposingEvidence =
     statuses.some(isOpposingConfirmationStatus) ||
     ((isNativeOrigin || plan.independentBasis) && isOpposingConfirmationStatus(primaryStatus));
@@ -80,7 +83,9 @@ export function evaluatePromotionDecision(
     sustainedSingleSourceVetoed ||
     evidence.sustainedSingleSourceDexUnreadable === true ||
     evidence.dexRowUnreadableAtFloor === true;
-  const standardPromotable = temporalSameDirectionConfirmed && hasSourceConfirmation;
+  const supply = getCirculatingRawOrNull(plan.asset);
+  const standardPromotable = temporalSameDirectionConfirmed && hasSourceConfirmation &&
+    supply != null && supply >= DEPEG_EVENT_MIN_SUPPLY_USD;
   const sustainedSingleSourcePromotable =
     !standardPromotable &&
     !nativeOriginSampleWithheld &&
@@ -88,8 +93,10 @@ export function evaluatePromotionDecision(
     !sustainedSingleSourceBlocked;
   if (standardPromotable || sustainedSingleSourcePromotable) {
     const startedAt = plan.eventStartedAt ?? pendingState.firstSeenAt;
+    const quoteAt = plan.authoritativeObservedAt;
     const currentSignal =
-      authoritativePrice != null
+      authoritativePrice != null && (isNativeOrigin || primaryStatus === "confirm") &&
+      quoteAt != null && Number.isSafeInteger(quoteAt) && quoteAt >= plan.voteFloorAt && quoteAt <= now
         ? deriveDepegSignal(authoritativePrice, pegReference)
         : null;
     const currentDirectionalSignal =
@@ -102,10 +109,10 @@ export function evaluatePromotionDecision(
       ? plan.trustedObservationAt : pendingState.lastSeenAt;
     const currentCorroboration = plan.independentConfirmation?.peerReceipt
       ? JSON.parse(plan.independentConfirmation.peerReceipt) as unknown : undefined;
-    const currentReceipt: DepegObservationReceipt | null = currentDirectionalSignal && authoritativePrice != null
+    const currentReceipt: DepegObservationReceipt | null = currentDirectionalSignal && authoritativePrice != null && quoteAt != null
       ? {
           basis: isNativeOrigin ? "native-peg" : currentCorroboration ? "peer-relative" : "benchmark",
-          observedAt: trustedObservationAt,
+          observedAt: quoteAt,
           price: authoritativePrice,
           pegReference,
           bps: currentDirectionalSignal.rawBps,
@@ -144,6 +151,7 @@ export function evaluatePromotionDecision(
           TEMPORAL_CONFIRMATION_LABEL,
           plan.independentConfirmation?.source,
           primaryConfirmationSources,
+          evidence.additionalConfirmations ?? [],
           evidence.offchainStatus === "confirm" ? evidence.offchainSourceKey : null,
           evidence.dexStatus === "confirm" ? evidence.dexConfirmationKeys : [],
           evidence.cexStatus === "confirm" ? "cex:binance" : null,
@@ -216,7 +224,7 @@ export function evaluatePromotionDecision(
       event.pegType,
     );
     const statements = [
-      buildInsertDepegEventStmt(db, event, eventReceipt, escalationCarryForward),
+      buildInsertDepegEventStmt(db, event, eventReceipt, escalationCarryForward, pendingRevision(row)),
       buildPendingOutcomeStmt(
         db,
         row,

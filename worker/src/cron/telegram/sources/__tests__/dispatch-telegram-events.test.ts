@@ -326,10 +326,11 @@ describe("buildTelegramDispatchEvents", () => {
   ] as const)("keeps a classified %s %s close on legacy coverage", async (pegType, reason, reference, price) => {
     const { sqlite, db } = createClosedDepegFixture(reason);
     try {
-      sqlite.prepare(`UPDATE depeg_events SET ended_at = 3100, last_trusted_price_at = 1600,
+      // Jan 2, 1970 UTC, inside the FX session.
+      sqlite.prepare(`UPDATE depeg_events SET started_at = 151000, ended_at = 153100, last_trusted_price_at = 151600,
         peg_type = ?, recovery_peg_reference = ?, recovery_price = ?, price_coverage_json = ? WHERE id = 1`).run(
         pegType, reference, price,
-        JSON.stringify({ intervals: [[1000, 1600]], atParIntervals: reason === "recovered-dex" ? [] : [[1600, 1600]] }),
+        JSON.stringify({ intervals: [[151000, 151600]], atParIntervals: reason === "recovered-dex" ? [] : [[151600, 151600]] }),
       );
       const result = await buildTelegramDispatchEvents(db, eventSources(),
         eventSnapshots({ safeDepegSnapshot: priorDepeg() }), () => "DPG");

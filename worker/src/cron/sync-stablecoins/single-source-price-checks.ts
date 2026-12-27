@@ -1,5 +1,5 @@
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
-import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { matchesCuratedBinanceAsset, matchesCuratedBitstampAsset, matchesCuratedCoinbaseAsset, matchesCuratedKrakenAsset, REVIEWED_COINGECKO_KRAKEN_MIRRORS } from "@shared/lib/pricing-provider-config";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { toTokenUnits } from "@shared/lib/math";
 import { getOnchainSupplyHoldReason } from "@shared/lib/onchain-supply-probe";
@@ -8,28 +8,27 @@ import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provena
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { DEX_MEASURED_MAX_COST_BPS, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
-import { PriceCheckSchema, type PriceCheck } from "@shared/types/price";
+import { canCarryPriceChecks, PriceCheckSchema, type PriceCheck } from "@shared/types/price";
 import { throwIfAborted } from "../../lib/abort";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { directUsdVenueKeys } from "../../lib/dex-liquidity-price-lineage";
 import { pendingPriceChecks, type PeggedAsset } from "../../lib/pegged-asset";
-import { pricesAgreeWithinBps } from "../../lib/price-divergence";
+import { midDivergenceBps, pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { validatePriceCandidate, type PriceValidationReferences } from "../../lib/price-validation";
-import { getDexCoLegBudgetSec } from "../../lib/primary-price-collector";
+import { getDexCoLegBudgetSec, type PreConsensusAmmQuote } from "../../lib/primary-price-collector";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
-import { isDexMeasuredExecutionTargetScoreEligible } from "../measured-execution/admission";
-import { MeasuredTargetReadLimitError } from "../measured-execution/cohort-store";
-import { loadActivePriceTargets } from "../measured-execution/persistence";
+import { loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC } from "../measured-execution/persistence";
+import { anchorBooksDisagree, vetoedQuoteAssets, type QuoteAssetId } from "./quote-anchor";
+import type { PrimaryConsensusQuoteMaps } from "./enrich-prices-primary-provider-collection";
 import { PRICE_PROBE_MAX_AGE_SEC, probePriceRoutes, reversePriceProbeTarget, type PriceQuote } from "../measured-execution/price-probes";
 import { UNISWAP_V4_ADAPTER_PROFILE_ID } from "../measured-execution/uniswap-v4";
 import type { PrimaryPriceResult } from "./enrich-prices-shared";
-import type { JupiterPriceCheck } from "./price-corroboration-observations";
+import { overlapsJupiter, type JupiterPriceCheck } from "./price-corroboration-observations";
 import { getPrimaryCandidatePricesForCurrentAsset, type ValidationContextResolver } from "./pricing";
 
 type ExecutionCheck = Extract<PriceCheck, { kind: "dex-execution" }>;
-type QuoteAssetId = ExecutionCheck["quoteAssetId"];
 interface Conversion {
   source: ExecutionCheck["quoteSource"];
   price: number;
@@ -39,7 +38,9 @@ interface Inputs {
   db: D1Database;
   syncStartSec: number;
   assetsById: ReadonlyMap<string, PeggedAsset>;
-  primary: ReadonlyMap<string, PrimaryPriceResult>;
+  primary: ReadonlyMap<string, PrimaryPriceResult & { preConsensusAmmQuotes?: readonly PreConsensusAmmQuote[] }>;
+  vetoedQuoteAssetIds?: ReadonlySet<QuoteAssetId>;
+  preConsensusAmmQuotesByCoinId?: ReadonlyMap<string, readonly PreConsensusAmmQuote[]>;
   reviewedGaps: ReadonlyMap<string, unknown>;
   jupiterChecks?: ReadonlyMap<string, JupiterPriceCheck>;
   chainRpcs?: Map<string, ChainRpcConfig>;
@@ -48,42 +49,53 @@ interface Inputs {
   signal?: AbortSignal;
 }
 
-// Run once after recovery. Leave time for publication and depeg detection even
-// if the preceding providers ran long. No retries at the price-pass level.
-const PROBE_BUDGET_MS = 12_000;
+// Leave time for publication and depeg detection even after slow providers.
+const PROBE_BUDGET_MS = 10_000;
 const PUBLICATION_RESERVE_MS = 60_000;
-const MAX_ROUTES = 40;
+const MAX_ROUTES = 120;
 // Leave room for endpoint failover in addition to the closing reads.
-const MAX_RPC_REQUESTS = 72;
+const MAX_RPC_REQUESTS = 80;
 const EXECUTION_SOURCES = new Map<string, ExecutionCheck["source"]>([
   ["uniswap-v3-quoter-v2", "uniswap-v3-dex"],
   [UNISWAP_V4_ADAPTER_PROFILE_ID, "uniswap-v4-dex"],
   ["pancakeswap-v3-quoter-v2", "pancakeswap-dex"],
   ["aerodrome-slipstream-quoter-v2", "aerodrome-dex"],
+  ["aero-slipstream-metaquoter", "aerodrome-dex"],
 ]);
 
 type Incumbent = PeggedAsset & { price: number; priceSource: string; priceObservedAt: number };
-function primaryFresh(asset: Incumbent, at: number): boolean {
-  const age = at - asset.priceObservedAt;
-  return age >= 0 && age <= getDexCoLegBudgetSec([{ source: asset.priceSource }]);
+function primaryBudget(asset: Incumbent) {
+  return getDexCoLegBudgetSec(asset.priceSource.split("+").map(source => ({ source })));
 }
 
-function isSingleMarket(asset: PeggedAsset, input: Inputs): asset is Incumbent {
+function primaryFresh(asset: Incumbent, at: number): boolean {
+  const age = at - asset.priceObservedAt;
+  return age >= -60 && age <= primaryBudget(asset);
+}
+
+function isCurrentMarket(asset: PeggedAsset, input: Inputs): asset is Incumbent {
   const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
-  if (!meta || meta.flags.navToken || asset.frozen || input.reviewedGaps.has(asset.id) ||
-      asset.priceDerivation || asset.pricePublicationReason || getOnchainSupplyHoldReason(asset.id) ||
-      asset.supplySource === "onchain-supply-withheld" || asset.priceConfidence !== "single-source" ||
-      asset.priceObservedAtMode !== "upstream" || asset.priceSyncedAt !== input.syncStartSec ||
-      asset.priceObservedAt == null || !Number.isSafeInteger(asset.priceObservedAt) ||
-      asset.consensusSources?.length !== 1 || asset.agreeSources?.length !== 1 ||
-      !asset.priceSource || asset.agreeSources[0] !== asset.priceSource ||
-      asset.consensusSources[0] !== asset.priceSource ||
-      (asset.priceSelectedSource != null && asset.priceSelectedSource !== asset.priceSource)) return false;
+  if (!meta || meta.flags.navToken || !canCarryPriceChecks(asset) || input.reviewedGaps.has(asset.id) ||
+      asset.pricePublicationReason || getOnchainSupplyHoldReason(asset.id) ||
+      asset.supplySource === "onchain-supply-withheld" || asset.priceSyncedAt !== input.syncStartSec ||
+      !asset.priceSource || !asset.agreeSources?.length || !asset.consensusSources?.length ||
+      asset.consensusSources.length > 2 || asset.agreeSources.slice().sort().join("+") !== asset.priceSource ||
+      (asset.priceSelectedSource != null && !asset.agreeSources.includes(asset.priceSelectedSource))) return false;
   const result = input.primary.get(asset.id);
-  // Reject undated lists, derived marks, redemption ratios and restored prices.
-  return !!result && result.observedAt === asset.priceObservedAt &&
-    (asset.priceSource === "coingecko" || !!directUsdVenueKeys(asset.priceSource, meta.symbol, asset.id)?.length) &&
-    getPrimaryCandidatePricesForCurrentAsset(asset, input.primary)?.[asset.priceSource] === asset.price;
+  const prices = getPrimaryCandidatePricesForCurrentAsset(asset, input.primary);
+  return !!result && result.observedAt === asset.priceObservedAt && !!prices &&
+    asset.agreeSources.every(source => result.agreeSources.includes(source) && asset.consensusSources?.includes(source) &&
+      prices[source] > 0 && (source === "coingecko" || !!result.upstreamKeysBySource?.[source]?.length ||
+        !!directUsdVenueKeys(source, meta.symbol, asset.id)?.length));
+}
+
+function claimedInputs(asset: Incumbent, input: Inputs) {
+  const result = input.primary.get(asset.id);
+  return new Set([...(result?.upstreamKeys ?? []), ...(result?.pricePoolKeys ?? []),
+    ...(asset.upstreamKeys ?? []), ...(asset.pricePoolKeys ?? []),
+    ...(REVIEWED_COINGECKO_KRAKEN_MIRRORS.has(asset.id) ? ["venue:kraken"] : []),
+    ...asset.consensusSources!.flatMap(source => result?.upstreamKeysBySource?.[source] ??
+      directUsdVenueKeys(source, asset.symbol, asset.id) ?? [])]);
 }
 
 function usdConversions(id: QuoteAssetId, input: Inputs, nowSec: number): Conversion[] {
@@ -94,7 +106,7 @@ function usdConversions(id: QuoteAssetId, input: Inputs, nowSec: number): Conver
     return marks;
   }
   const prices = getPrimaryCandidatePricesForCurrentAsset(asset, input.primary);
-  for (const source of ["coinbase", "bitstamp"] as const) {
+  for (const source of ["coinbase", "bitstamp", "kraken"] as const) {
     const price = prices?.[source];
     const at = result.observedAtBySource?.[source];
     const keys = result.upstreamKeysBySource?.[source];
@@ -118,7 +130,12 @@ function matchesToken(id: string, chain: string, token: DexMeasuredExecutionTarg
     contract.decimals === token.decimals);
 }
 
+interface ProbeCandidate {
+  depth: number;
+  claimed: ReadonlySet<string>;
+}
 interface Route {
+  generationId: string;
   target: DexMeasuredExecutionTarget;
   source: ExecutionCheck["source"];
   quoteAssetId: QuoteAssetId;
@@ -126,54 +143,54 @@ interface Route {
 }
 
 function planRoutes(
-  targets: DexMeasuredExecutionTarget[], eligible: ReadonlyMap<string, Incumbent>, input: Inputs,
+  inventory: Awaited<ReturnType<typeof loadPricingProbeTargets>>, eligible: ReadonlyMap<string, ProbeCandidate>,
   marks: ReadonlyMap<QuoteAssetId, Conversion[]>, nowSec: number, reject: (reason: string) => void,
 ) {
+  const { targets } = inventory;
   const byCoin = new Map<string, Route[]>();
   // Choose by retained support before any new price is known. A second pool
   // or another market using the same conversion venue cannot add depth.
   targets.sort((a, b) => b.retainedTvlUsd - a.retainedTvlUsd || a.targetId.localeCompare(b.targetId));
   for (const indexed of targets) {
-    const target = eligible.has(indexed.stablecoinId) ? indexed : reversePriceProbeTarget(indexed);
+    const out = indexed.tokenOut.trackedAssetId;
+    const target = eligible.has(indexed.stablecoinId) && (out === "usdc-circle" || out === "usdt-tether") && marks.has(out)
+      ? indexed : reversePriceProbeTarget(indexed, true);
     if (!target) { reject("unsupported-route"); continue; }
     const asset = eligible.get(target.stablecoinId);
     const source = EXECUTION_SOURCES.get(target.adapterProfileId);
     const id = target.tokenOut.trackedAssetId;
-    if (!asset || !source || !isDexMeasuredExecutionTargetScoreEligible(target)) { reject("unsupported-route"); continue; }
-    if ((id !== "usdc-circle" && id !== "usdt-tether") || asset.id === id) { reject("quote-asset"); continue; }
-    if (target.carriedFromSnapshot || target.capturedAt > nowSec || nowSec - target.capturedAt >= DEX_FRESHNESS_SEC) {
+    if (!asset || !source) { reject("unsupported-route"); continue; }
+    if ((id !== "usdc-circle" && id !== "usdt-tether") || target.stablecoinId === id) { reject("quote-asset"); continue; }
+    if (target.carriedFromSnapshot || target.capturedAt > nowSec || nowSec - target.capturedAt > PRICING_CATALOG_TTL_SEC) {
       reject("target-age");
       continue;
     }
     if (target.retainedTvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD) { reject("liquidity"); continue; }
-    if (!matchesToken(asset.id, target.chain, target.tokenIn) || !matchesToken(id, target.chain, target.tokenOut) ||
+    if (!matchesToken(target.stablecoinId, target.chain, target.tokenIn) || !matchesToken(id, target.chain, target.tokenOut) ||
         !target.poolId.startsWith(target.chain + ":") || !isCanonicalPricePoolKey(target.poolId)) {
       reject("identity");
       continue;
     }
-    const group = byCoin.get(asset.id) ?? [];
+    const group = byCoin.get(target.stablecoinId) ?? [];
     if (group.some(r => r.source === source || r.target.poolId === target.poolId)) { reject("duplicate-route"); continue; }
-    const claimed = new Set([
-      ...(directUsdVenueKeys(asset.priceSource, asset.symbol, asset.id) ?? []),
-      ...(input.primary.get(asset.id)?.upstreamKeysBySource?.[asset.priceSource] ?? []),
-      ...group.map(r => "venue:" + r.conversion.source),
-    ]);
+    const claimed = new Set([...asset.claimed, ...group.map(r => "venue:" + r.conversion.source)]);
     const conversion = marks.get(id)?.find(mark => !claimed.has("venue:" + mark.source));
     if (!conversion || claimed.has(target.poolId)) { reject("usd-conversion"); continue; }
-    group.push({ target, source, quoteAssetId: id, conversion });
-    byCoin.set(asset.id, group);
+    group.push({ target, source, quoteAssetId: id, conversion, generationId: inventory.generationByTargetId.get(indexed.targetId)! });
+    byCoin.set(target.stablecoinId, group);
   }
   const groups = [...byCoin.values()].sort((a, b) => a[0].target.stablecoinId.localeCompare(b[0].target.stablecoinId));
-  const slot = Math.floor(input.syncStartSec / CRON_SCHEDULE_CADENCES.quarterHourly.intervalSec);
+  const slot = Math.floor(nowSec / CRON_SCHEDULE_CADENCES.quarterHourly.intervalSec);
   const offset = groups.length > MAX_ROUTES ? (slot * MAX_ROUTES) % groups.length : 0;
   const ordered = [...groups.slice(offset), ...groups.slice(0, offset)];
   const all = [...ordered.map(group => group[0]), ...ordered.flatMap(group => group.slice(1))];
+  all.sort((a, b) => eligible.get(a.target.stablecoinId)!.depth - eligible.get(b.target.stablecoinId)!.depth);
   return { selected: all.slice(0, MAX_ROUTES), deferred: Math.max(0, all.length - MAX_ROUTES) };
 }
 
 /** Fee-inclusive tokens received per unit sold. Retained prices size the two
  * probes only. Compare their rates to each other, never to an assumed peg. */
-function executionRate({ target, small, depth }: PriceQuote): number | null {
+function executionRate({ target, small, depth }: PriceQuote) {
   const rate = (point: typeof small) => {
     if (!/^[1-9]\d{0,77}$/.test(point.amountInRaw) || !/^[1-9]\d{0,77}$/.test(point.amountOutRaw)) return null;
     const sold = toTokenUnits(BigInt(point.amountInRaw), target.tokenIn.decimals);
@@ -182,7 +199,9 @@ function executionRate({ target, small, depth }: PriceQuote): number | null {
   };
   const price = rate(small);
   const depthPrice = rate(depth);
-  return price && depthPrice && pricesAgreeWithinBps(price, depthPrice, DEX_MEASURED_MAX_COST_BPS) ? price : null;
+  if (!price || !depthPrice) return null;
+  const impactBps = midDivergenceBps(price, depthPrice);
+  return impactBps <= DEX_MEASURED_MAX_COST_BPS ? { price, impactBps } : null;
 }
 
 interface ExecutionSummary {
@@ -195,9 +214,11 @@ interface ExecutionSummary {
   rejections?: Record<string, number>;
 }
 
+type ProbeInput = Pick<Inputs, "db" | "syncStartSec" | "chainRpcs" | "signal">;
+
 async function collectExecutionChecks(
-  input: Inputs, eligible: ReadonlyMap<string, Incumbent>, reject: (reason: string) => void,
-  checks: Map<string, ExecutionCheck[]>,
+  input: ProbeInput, eligible: ReadonlyMap<string, ProbeCandidate>, marks: ReadonlyMap<QuoteAssetId, Conversion[]>,
+  reject: (reason: string, count?: number) => void, quotes: Map<string, PreConsensusAmmQuote[]>,
 ): Promise<ExecutionSummary> {
   if (!eligible.size) return { status: "not-needed" };
   if (!input.chainRpcs?.size) return { status: "no-rpc" };
@@ -209,60 +230,63 @@ async function collectExecutionChecks(
   const summary: ExecutionSummary = { status: "read-error" };
   try {
     const nowSec = Math.floor(Date.now() / 1000);
-    const marks = new Map<QuoteAssetId, Conversion[]>();
-    for (const id of ["usdc-circle", "usdt-tether"] as const) {
-      const conversions = usdConversions(id, input, nowSec);
-      if (conversions.length) marks.set(id, conversions);
-    }
-    if (!marks.size) { reject("usd-conversion"); return { status: "not-needed" }; }
-    const inventory = await loadActivePriceTargets(input.db, new Set(eligible.keys()), new Set(marks.keys()), nowSec, timeout.signal);
+    if (![...marks.values()].some(rows => rows.length)) { reject("usd-conversion"); return { status: "not-needed" }; }
+    const inventory = await loadPricingProbeTargets(input.db, nowSec, timeout.signal, new Set(eligible.keys()));
     throwIfAborted(timeout.signal);
-    if (!inventory) return { status: "no-fresh-targets" };
-    summary.generationId = inventory.generationId;
-    const plan = planRoutes(inventory.targets, eligible, input, marks, Math.floor(Date.now() / 1000), reject);
+    if (inventory.telemetry.status !== "ok") {
+      return { status: inventory.telemetry.status === "missing-generation" ? "no-fresh-targets" : inventory.telemetry.status };
+    }
+    if (inventory.telemetry.expired) reject("target-age", inventory.telemetry.expired);
+    summary.generationId = inventory.telemetry.generations.active ?? inventory.telemetry.generations.shadow;
+    const plan = planRoutes(inventory, eligible, marks, Math.floor(Date.now() / 1000), reject);
     summary.selected = plan.selected.length;
     summary.deferred = plan.deferred;
     if (!plan.selected.length) return { ...summary, status: "not-needed" };
+    for (const { target } of plan.selected) quotes.set(target.stablecoinId, []);
     summary.status = "probe-error";
     // The probe has separate work and verification deadlines. A local
     // timeout must not invalidate other chains that already closed.
     const result = await probePriceRoutes({ targets: plan.selected.map(r => r.target), chainRpcs: input.chainRpcs,
-      signal: input.signal ?? new AbortController().signal, deadlineMs, maxRequests: MAX_RPC_REQUESTS });
+      signal: input.signal ?? new AbortController().signal, deadlineMs, maxRequests: MAX_RPC_REQUESTS, allowPricingTargets: true });
     throwIfAborted(input.signal);
     summary.requests = result.requestsUsed;
     summary.quoted = result.quotes.length;
     summary.rejections = result.rejections;
     const checkedAt = Math.floor(Date.now() / 1000);
-    if (checkedAt - inventory.publishedAt >= DEX_FRESHNESS_SEC) return { ...summary, status: "no-fresh-targets" };
     if (Date.now() >= deadlineMs && !result.quotes.length) return { ...summary, status: "deadline" };
     let usable = 0;
     for (const quote of result.quotes) {
       const route = plan.selected.find(r => r.target.targetId === quote.target.targetId);
       if (!route) { reject("unknown-route"); continue; }
       const { target, quoteAssetId, source, conversion } = route;
-      const asset = eligible.get(target.stablecoinId)!;
-      const ratio = executionRate(quote);
-      if (!ratio) { reject("sell-depth"); continue; }
-      if (checkedAt - target.capturedAt >= DEX_FRESHNESS_SEC) { reject("target-age"); continue; }
-      const priceUsd = ratio * conversion.price;
-      const group = checks.get(asset.id) ?? [];
-      group.push({
-        kind: "dex-execution", source, poolKey: target.poolId, generationId: inventory.generationId,
+      const rate = executionRate(quote);
+      if (!rate) { reject("sell-depth"); continue; }
+      if (checkedAt - target.capturedAt > PRICING_CATALOG_TTL_SEC) { reject("target-age"); continue; }
+      const observedAt = Math.min(quote.blockTimestamp, conversion.at);
+      if (Math.max(quote.blockTimestamp, conversion.at) > checkedAt || checkedAt - observedAt > PRICE_PROBE_MAX_AGE_SEC) {
+        reject("quote-age");
+        continue;
+      }
+      const price = rate.price * conversion.price;
+      const check = {
+        kind: "dex-execution", source, poolKey: target.poolId, generationId: route.generationId,
         ...(target.feePips == null ? {} : { feeTierPips: target.feePips }),
         blockNumber: quote.blockNumber, blockHash: quote.blockHash, blockTimestamp: quote.blockTimestamp,
         quoteAssetId, quoteSource: conversion.source, quoteObservedAt: conversion.at,
-        observedAt: Math.min(quote.blockTimestamp, conversion.at), checkedAt, freshnessBudgetSec: PRICE_PROBE_MAX_AGE_SEC,
-        priceUsd, agrees: pricesAgreeWithinBps(asset.price, priceUsd, DIVERGENCE_THRESHOLD_BPS),
+        observedAt, checkedAt, freshnessBudgetSec: PRICE_PROBE_MAX_AGE_SEC, priceUsd: price,
+      } as const;
+      if (!PriceCheckSchema.safeParse({ ...check, agrees: false }).success) { reject("invalid-quote"); continue; }
+      quotes.get(target.stablecoinId)!.push({
+        ...check, price, tvlUsd: target.retainedTvlUsd, impactBps: rate.impactBps, executableDepthVerified: true,
+        upstreamKeys: [target.poolId, "venue:" + conversion.source],
       });
-      checks.set(asset.id, group);
       usable++;
     }
     summary.status = usable === plan.selected.length && !plan.deferred ? "ok" : "partial";
     return summary;
-  } catch (error) {
+  } catch {
     throwIfAborted(input.signal);
-    checks.clear();
-    if (error instanceof MeasuredTargetReadLimitError) summary.status = "inventory-limit";
+    for (const group of quotes.values()) group.length = 0;
     if (timeout.isTimedOut()) summary.status = "deadline";
     return summary;
   } finally {
@@ -270,17 +294,81 @@ async function collectExecutionChecks(
   }
 }
 
+function anchorBooks(wave: PrimaryConsensusQuoteMaps) {
+  return [
+    ["bitstamp", wave.bitstampPrices, wave.bitstampObservedAtBySymbol, matchesCuratedBitstampAsset],
+    ["kraken", wave.krakenPrices, wave.krakenObservedAtBySymbol, matchesCuratedKrakenAsset],
+    ["coinbase", wave.coinbasePrices, wave.coinbaseObservedAtBySymbol, matchesCuratedCoinbaseAsset],
+  ] as const;
+}
+
+export function waveAnchorMarks(wave: PrimaryConsensusQuoteMaps, vetoUsdc: boolean) {
+  const books = anchorBooks(wave);
+  const vetoedQuoteAssetIds = new Set(wave.vetoedQuoteAssetIds);
+  if (vetoUsdc) vetoedQuoteAssetIds.add("usdc-circle");
+  const marks = new Map<QuoteAssetId, Conversion[]>();
+  const nowSec = Math.floor(Date.now() / 1000);
+  for (const [id, symbol] of [["usdc-circle", "USDC"], ["usdt-tether", "USDT"]] as const) {
+    if (vetoedQuoteAssetIds.has(id)) continue;
+    const fresh: Conversion[] = [];
+    for (const [source, prices, times] of books) {
+      const price = prices.get(symbol), at = times.get(symbol);
+      if (price && Number.isFinite(price) && price > 0 && at &&
+          validatePricingSourceFreshness({ source, observedAt: at, observedAtMode: "upstream", nowSec,
+            maxFutureSkewSec: 0, maxAgeSec: PRICE_PROBE_MAX_AGE_SEC }).accepted) fresh.push({ source, price, at });
+    }
+    if (anchorBooksDisagree(fresh.map(mark => mark.price))) {
+      vetoedQuoteAssetIds.add(id);
+      continue;
+    }
+    const rows = fresh.filter(mark => directUsdVenueKeys(mark.source, symbol, id)?.length === 1);
+    if (rows.length) marks.set(id, rows);
+  }
+  return { marks, vetoedQuoteAssetIds };
+}
+
+export async function runPreConsensusAmmProbes(
+  input: ProbeInput, assets: readonly PeggedAsset[], wave: PrimaryConsensusQuoteMaps,
+  vetoUsdc = false,
+) {
+  const eligible = new Map<string, ProbeCandidate>();
+  const books = anchorBooks(wave);
+  for (const asset of assets) {
+    const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
+    if (!meta || meta.flags.navToken || asset.frozen || asset.navToken || getOnchainSupplyHoldReason(asset.id) ||
+        asset.supplySource === "onchain-supply-withheld") continue;
+    const symbol = asset.symbol.toUpperCase();
+    const claimed = new Set<string>();
+    let depth = Number(!!asset.geckoId && wave.cgQuotes.get(asset.geckoId)?.observedAtMode === "upstream");
+    if (depth && REVIEWED_COINGECKO_KRAKEN_MIRRORS.has(asset.id)) claimed.add("venue:kraken");
+    if (matchesCuratedBinanceAsset(symbol, asset.id) && wave.binancePrices.has(symbol)) depth++;
+    for (const [source, prices, , matches] of books) {
+      if (!matches(symbol, asset.id) || !prices.has(symbol)) continue;
+      depth++;
+      for (const key of directUsdVenueKeys(source, symbol, asset.id, wave.usdcAnchorVenueKey ?? undefined) ?? []) claimed.add(key);
+    }
+    if (depth <= 2) eligible.set(asset.id, { depth, claimed });
+  }
+  const rejects: Record<string, number> = {};
+  const { marks, vetoedQuoteAssetIds } = waveAnchorMarks(wave, vetoUsdc);
+  for (const id of vetoedQuoteAssetIds) rejects[id + "-venue-disagreement"] = 1;
+  const quotes = new Map<string, PreConsensusAmmQuote[]>();
+  const summary = await collectExecutionChecks(input, eligible, marks,
+    (reason, count = 1) => { rejects[reason] = (rejects[reason] ?? 0) + count; }, quotes);
+  return { quotes, summary, rejects, vetoedQuoteAssetIds };
+}
+
 /** Called only after price decisions and replay staging. Market observations
  * can explain the selected price but cannot promote it or fill a gap. */
 export async function checkSingleSourcePrices(input: Inputs) {
   throwIfAborted(input.signal);
   const rejects: Record<string, number> = {};
-  const reject = (reason: string) => { rejects[reason] = (rejects[reason] ?? 0) + 1; };
+  const reject = (reason: string, count = 1) => { rejects[reason] = (rejects[reason] ?? 0) + count; };
   const startedAt = Math.floor(Date.now() / 1000);
   const eligible = new Map<string, Incumbent>();
   for (const asset of input.assetsById.values()) {
     delete asset[pendingPriceChecks];
-    if (!isSingleMarket(asset, input)) continue;
+    if (!isCurrentMarket(asset, input)) continue;
     if (!primaryFresh(asset, startedAt)) { reject("primary-age"); continue; }
     eligible.set(asset.id, asset);
   }
@@ -309,19 +397,65 @@ export async function checkSingleSourcePrices(input: Inputs) {
   // Evaluate the staged handoff immediately, before waiting for any RPC.
   for (const [id, row] of input.jupiterChecks ?? []) {
     const asset = eligible.get(id);
-    if (!asset || row.id !== id || asset.priceSource !== "coingecko") { reject("primary-changed"); continue; }
+    if (!asset || row.id !== id || overlapsJupiter(asset.consensusSources!, claimedInputs(asset, input))) {
+      reject("primary-changed");
+      continue;
+    }
     admit(asset, {
       kind: "jupiter", source: "jupiter", mint: row.mint, blockId: row.blockId,
       liquidityUsd: row.liquidityUsd, observedAt: row.observedAt, checkedAt: startedAt,
-      freshnessBudgetSec: getDexCoLegBudgetSec([{ source: asset.priceSource }]),
+      freshnessBudgetSec: primaryBudget(asset),
       priceUsd: row.price, agrees: pricesAgreeWithinBps(asset.price, row.price, DIVERGENCE_THRESHOLD_BPS),
     });
   }
-  const direct = new Map<string, ExecutionCheck[]>();
-  const execution = await collectExecutionChecks(input, eligible, reject, direct);
+  const direct = new Map<string, PreConsensusAmmQuote[]>();
+  const remaining = new Map<string, ProbeCandidate>();
+  const vetoed = vetoedQuoteAssets(input.primary, startedAt, input.vetoedQuoteAssetIds);
+  const addQuote = (asset: Incumbent, quote: PreConsensusAmmQuote) => {
+    if (vetoed.has(quote.quoteAssetId)) {
+      reject(quote.quoteAssetId + "-venue-disagreement");
+      return;
+    }
+    if (!Number.isFinite(quote.tvlUsd) || quote.tvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD) {
+      reject("liquidity");
+      return;
+    }
+    // Keep the actual execution receipt for a selected leg. A different
+    // observation of the same source, pool or conversion is still ineligible.
+    const result = input.primary.get(asset.id);
+    const keys = result?.upstreamKeysBySource?.[quote.source];
+    const selected = asset.agreeSources?.includes(quote.source) &&
+      result?.allPrices?.[quote.source] === quote.priceUsd &&
+      result.observedAtBySource?.[quote.source] === quote.observedAt &&
+      result.observedAtModeBySource?.[quote.source] === "upstream" &&
+      keys?.length === 2 && keys.includes(quote.poolKey) && keys.includes("venue:" + quote.quoteSource);
+    if (!selected && (asset.consensusSources?.includes(quote.source) || quote.upstreamKeys.some(key => claimedInputs(asset, input).has(key)))) {
+      reject("shared-input");
+      return;
+    }
+    const { price, tvlUsd: _tvl, impactBps: _impact, executableDepthVerified: _depth,
+      upstreamKeys: _keys, ...check } = quote;
+    admit(asset, { ...check, checkedAt: Math.floor(Date.now() / 1000),
+      agrees: pricesAgreeWithinBps(asset.price, price, DIVERGENCE_THRESHOLD_BPS) });
+  };
+  for (const [id, asset] of eligible) {
+    const reused = input.preConsensusAmmQuotesByCoinId?.get(id) ?? input.primary.get(id)?.preConsensusAmmQuotes;
+    if (reused) {
+      for (const quote of reused) addQuote(asset, quote);
+    } else {
+      remaining.set(id, { depth: asset.consensusSources!.length, claimed: claimedInputs(asset, input) });
+    }
+  }
+  const marks = new Map<QuoteAssetId, Conversion[]>();
+  for (const id of ["usdc-circle", "usdt-tether"] as const) {
+    if (vetoed.has(id)) continue;
+    const rows = usdConversions(id, input, startedAt);
+    if (rows.length) marks.set(id, rows);
+  }
+  const execution = await collectExecutionChecks(input, remaining, marks, reject, direct);
   throwIfAborted(input.signal);
-  for (const [id, checks] of direct) {
-    for (const check of checks) admit(eligible.get(id)!, check);
+  for (const [id, quotes] of direct) {
+    for (const quote of quotes) addQuote(eligible.get(id)!, quote);
   }
   let agreeingAssets = 0;
   for (const [id, checks] of byAsset) {

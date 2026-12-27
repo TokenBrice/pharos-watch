@@ -210,7 +210,8 @@ async function loadPendingIncidents(
   stablecoinId: string | null,
 ): Promise<DepegPendingIncident[]> {
   const nowSec = Math.floor(Date.now() / 1000);
-  const where = stablecoinId ? " WHERE stablecoin_id = ?" : "";
+  const where = " WHERE (pending_class IS NULL OR pending_class != 'withheld-severe')" +
+    (stablecoinId ? " AND stablecoin_id = ?" : "");
   const pendingSelect = SELECT_PENDING_DEPEGS_SQL.replace(
     /^\s*SELECT\s+/i,
     "\n  SELECT /* pharos:depeg-events:pending-incidents */ ",

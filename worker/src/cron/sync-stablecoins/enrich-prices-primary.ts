@@ -1,9 +1,10 @@
+import type { QuoteAssetId } from "./quote-anchor";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { throwIfAborted } from "../../lib/abort";
 import type { PricingProviderAttemptDiagnostic } from "../../lib/pricing-provider-diagnostics";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import type { DlListQuote } from "../../lib/primary-price-collector";
+import type { DlListQuote, PreConsensusAmmQuote } from "../../lib/primary-price-collector";
 import type { BinanceFetchSession } from "../../lib/cex-tickers";
 import { createValidationContextResolver, type ValidationContextResolver } from "./pricing";
 import type { PeggedAsset, PriceValidationStats, PrimaryPriceResult } from "./enrich-prices-shared";
@@ -34,6 +35,8 @@ export async function fetchPrimaryPrices(
   results: Map<string, PrimaryPriceResult>;
   stats: PriceValidationStats;
   providerDiagnostics?: PricingProviderAttemptDiagnostic[];
+  vetoedQuoteAssetIds?: ReadonlySet<QuoteAssetId>;
+  preConsensusAmmQuotesByCoinId?: Map<string, PreConsensusAmmQuote[]>;
   rejectedCgReasons?: Map<string, string>;
   hiveVetoPrice?: number | null;
 }> {
@@ -122,6 +125,8 @@ export async function fetchPrimaryPrices(
     results,
     stats,
     providerDiagnostics,
+    vetoedQuoteAssetIds: quoteMaps.vetoedQuoteAssetIds,
+    preConsensusAmmQuotesByCoinId: quoteMaps.preConsensusAmmQuotesByCoinId,
     rejectedCgReasons,
     hiveVetoPrice: quoteMaps.hiveVetoMid?.price ?? quoteMaps.hiveNativeQuote?.price ?? null,
   };
