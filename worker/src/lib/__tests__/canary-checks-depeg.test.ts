@@ -449,11 +449,11 @@ describe("depeg canary checks", () => {
   });
 
   it("validates the blind review registry and rejects duplicates", () => {
-    const at = Date.UTC(2026, 11, 27, 9, 45) / 1000;
+    const at = Date.UTC(2026, 11, 24, 18, 58) / 1000;
     for (const entry of DEPEG_BLIND_EVENT_REVIEWS) {
       expect([DepegBlindEventReviewSchema.safeParse(entry).success, entry.expiresAt - entry.reviewedAt]).toEqual([true, 14 * 86400]);
     }
-    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([91042, 90793, 90804, 91037, 90807, 90773, 90738, 91062]);
+    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([91042, 90793, 90804, 91037, 90807, 90773, 90738]);
     // A later-cohort review is future at this clock and outlives the cohort.
     const later = { ...review, eventId: 1, reviewedAt: at + 7 * 86400, expiresAt: at + 21 * 86400 };
     expect(resolveDepegBlindEventReviews(at, [later]).size).toBe(0);

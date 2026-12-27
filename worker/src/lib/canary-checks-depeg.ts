@@ -460,12 +460,6 @@ export const DEPEG_BLIND_EVENT_REVIEWS: readonly z.infer<typeof DepegBlindEventR
     sources: ["https://api.pharos.watch/api/stablecoins", "https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
     reviewedAt: Date.UTC(2026, 11, 19, 13, 3) / 1000, expiresAt: Date.UTC(2027, 0, 2, 13, 3) / 1000,
   },
-  {
-    eventId: 91062, stablecoinId: "xmd-metal-dollar", owner: "ops",
-    reason: "Reviewed 2026-12-27 09:45 UTC. Event 91062 remained open and blind since 2026-12-25 23:02:56 UTC (blindAge 124,924s, peak -685 bps). CoinGecko single-source $0.954475 (-455 bps displayed at 09:30:51 UTC) requires confirmation. D1 dex_liquidity records $0 TVL across 0 pools (dexPriceUnavailableReason: missing-price). DexScreener shows only $285.68 TVL across 2 Ethereum Uniswap v3 pools (XMD/USDC $198.92, XMD/WETH $86.76), and CoinGecko lists 13 Metal X volatile cross-pairs with trust_score: null, all below the $1M/two-family floor.",
-    sources: ["https://api.pharos.watch/api/stablecoins", "https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true", "https://api.dexscreener.com/token-pairs/v1/ethereum/0xa6707a8a00e94d1834ccda2856c9cf948941078d", "https://api.coingecko.com/api/v3/coins/metal-dollar/tickers"],
-    reviewedAt: Date.UTC(2026, 11, 27, 9, 45) / 1000, expiresAt: Date.UTC(2027, 0, 10, 9, 45) / 1000,
-  },
 ];
 
 export function resolveDepegBlindEventReviews(nowSec: number, reviews: readonly unknown[] = DEPEG_BLIND_EVENT_REVIEWS) {
