@@ -19,7 +19,7 @@ import {
   makeMyChatMemberRequest,
   makeChatMigrationRequest,
 } from "./telegram-webhook.test-support.ts";
-import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { TELEGRAM_LANDING_LINK_CATALOG } from "@shared/lib/telegram-landing-links";
 import { TELEGRAM_SUBSCRIBABLE_STABLECOINS } from "../../store/subscription-eligibility";
 import { makeJsonRequest } from "../../../test-helpers/__shared/auth";
@@ -27,8 +27,7 @@ import { handleMyChatMember, type TelegramChatMemberUpdated } from "../telegram-
 import * as cache from "../../../lib/db-cache";
 import { TELEGRAM_GROUP_WELCOME_CACHE_TTL_SEC, TELEGRAM_PROCESSING_STALE_SEC } from "../../common/constants";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 
 describe("handleTelegramWebhook", () => {

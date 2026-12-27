@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { recordOutcome } from "../../circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../constants";
 import {
@@ -25,8 +25,7 @@ import {
   type ParityRunFixture,
 } from "./rpc-parity-test-support";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function summaryFor(chainId: string, runs: ParityRunFixture[], options: { blockTimeSec?: number; logsHistoryIsNone?: boolean } = {}) {
   const target = RPC_PARITY_TARGETS.find((c) => c.chainId === chainId);

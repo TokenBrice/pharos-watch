@@ -1,6 +1,6 @@
 import { TELEGRAM_LAUNCH_RETIRED_MESSAGE } from "@shared/lib/telegram-alert-families";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { FROZEN_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { TELEGRAM_PRESET_LABEL_BY_ID, type TelegramPresetId } from "../../common/presets";
 import {
@@ -26,8 +26,7 @@ const {
 } = await import("../telegram-webhook-settings-render");
 
 const { fetchSpy, reset: resetTelegramFetchSpy } = createTelegramFetchSpy();
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 type KeyboardBody = {
   text: string;

@@ -3,7 +3,7 @@ import { readNativeSupplyCheckpoint, type NativeSupplyHistoryRow } from "../../.
 import { readJsonResponse } from "../../../src/test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 as baseMockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
 import { registerStablecoinParameterContract } from "../../../src/test-helpers/__shared/endpoint-contracts";
 import type { ChainRpcConfig } from "../../../src/lib/chain-registry";
@@ -26,8 +26,7 @@ function mockD1(
 type PsiEligibleCoin = (typeof import("@shared/lib/psi-eligible"))["PSI_ELIGIBLE_STABLECOINS"][number];
 
 stubCryptoForAuth();
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 const evmRpcMocks = vi.hoisted(() => ({
   resolveClosestBlockAtOrBeforeTimestamp: vi.fn(),

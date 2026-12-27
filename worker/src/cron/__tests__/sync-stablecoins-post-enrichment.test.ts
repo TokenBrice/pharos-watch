@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -20,8 +20,7 @@ import { createAuthoritativeLivePriceOverrideStats } from "../../lib/authoritati
 import { computePriceConsensus } from "../../lib/price-consensus";
 import { applyConsensusResults, prevalidatePrices, type PrimaryPriceWithFiatPremiumEvidence } from "../sync-stablecoins/pricing";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function makeCacheDb() {
   const sqlite = new DatabaseSync(":memory:");

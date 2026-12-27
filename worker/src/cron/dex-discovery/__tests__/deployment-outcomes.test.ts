@@ -23,12 +23,11 @@ import {
 import { classifyDexPlaceholderCoverage } from "../../dex-liquidity/deployment-census-coverage";
 import type { StagedPool } from "../types";
 import { stagedPool } from "./discovery.test-support";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-capacity";
 import { makeMeasuredProfile } from "@shared/test-utils/measured-execution.test-support";
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 
 const DEPLOYMENT = {

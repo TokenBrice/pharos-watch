@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY } from "@shared/lib/operational-cache-keys";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import {
@@ -236,8 +236,7 @@ describe("refreshD1TableGrowthSnapshot", () => {
 });
 
 describe("refreshD1TableGrowthSnapshot census resilience", () => {
-  const fixtures = createLatestSchemaFixtureTracker();
-  afterEach(() => fixtures.closeAll());
+  const fixtures = setupSqliteFixtures(afterEach);
 
   const cachedSnapshot = (checkedAt: number, rowCount: number) =>
     JSON.stringify({ version: 1, snapshot: growthSnapshot(checkedAt, [growthRow("supply_history", rowCount)]) });
@@ -334,8 +333,7 @@ describe("refreshD1TableGrowthSnapshot census resilience", () => {
 });
 
 describe("refreshD1CapacityMonitoring", () => {
-  const fixtures = createLatestSchemaFixtureTracker();
-  afterEach(() => fixtures.closeAll());
+  const fixtures = setupSqliteFixtures(afterEach);
 
   it("reuses the fresh capacity assessment without another HTTP request", async () => {
     const fetch = mockFetch([mockSuccessfulDatabaseInfo({ file_size: 4_000_000_000 })]);

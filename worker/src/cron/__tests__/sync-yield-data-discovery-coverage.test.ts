@@ -45,7 +45,7 @@ import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { getYieldSupplementalFamilyCacheKey } from "../yield-sync/cache";
 import { loadYieldSyncState } from "../yield-sync/state";
 import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../yield-sync/family-registry";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import * as yieldHelpersModule from "../yield-helpers";
 import * as evmRpcModule from "../../lib/evm-rpc";
@@ -87,8 +87,7 @@ const mockSdaiYieldPool = () => mockFetch([
   },
 ]);
 
-const sqliteFixtures = createLatestSchemaFixtureTracker();
-afterEach(() => sqliteFixtures.closeAll());
+const sqliteFixtures = setupSqliteFixtures(afterEach);
 
 function offline() {
   breakersOpen();

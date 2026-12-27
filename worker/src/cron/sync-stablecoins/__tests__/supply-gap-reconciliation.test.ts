@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import type { PeggedAsset } from "../enrich-prices";
 import type * as WorkerRuntimeRegistry from "@shared/lib/stablecoins/worker-runtime-registry";
 import type * as OnchainSupplyProbe from "@shared/lib/onchain-supply-probe";
@@ -76,8 +76,7 @@ import { fillMissingSupplyHistory } from "../phase-helpers";
 import { loadPreviousStablecoinsById, normalizeStablecoinsPayload, restoreMissingTrackedAssets } from "../shared";
 import { makeChainLeg } from "@shared/test-utils/stablecoin";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => { fixtures.closeAll(); });
+const fixtures = setupSqliteFixtures(afterEach);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -1,4 +1,4 @@
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,8 +17,7 @@ import {
 import { assertBlacklistRebuildWriterGuard } from "../lib/blacklist-current-balance-maintenance";
 
 const SCRIPT_NAME = "rebuild-blacklist-current-balances";
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function armPause(sqlite: DatabaseSync): void {
   sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, '{}', 1)")

@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ScheduledRuntimeContext } from "../context";
 import { makeScheduledRuntime } from "../../../test-helpers/scheduled-runtime.test-support";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { runScheduledSlotGroups } from "../slot-groups";
 import { logSkippedCronRun } from "../preflight-skip";
 import { buildScheduledSlotSummary, summarizeCronResult, summarizeSkippedScheduledJob, summarizeThrownScheduledJob } from "../slot-summary";
 import { runBestEffortScheduledJobWithOutcome } from "../run-best-effort-job";
 import { CronTerminalAccountingError } from "../../../lib/cron-logger";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function fencedRuntime(overrides: Partial<ScheduledRuntimeContext>) {
   const fixture = fixtures.open();

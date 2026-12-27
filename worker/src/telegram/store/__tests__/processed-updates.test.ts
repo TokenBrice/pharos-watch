@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { TELEGRAM_PROCESSING_STALE_SEC } from "../../common/constants";
 import {
   claimTelegramProcessedUpdate,
@@ -19,8 +19,7 @@ import { Worker } from "node:worker_threads";
 import { createCacheSqlite } from "../../webhook/__tests__/telegram-sqlite.test-support.ts";
 
 const NOW = 1_800_000_000;
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function open() {
   const { sqlite } = fixtures.open();

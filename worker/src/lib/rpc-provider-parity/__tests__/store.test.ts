@@ -1,7 +1,7 @@
 import { gunzipSync } from "node:zlib";
 import { Buffer } from "node:buffer";
 import { afterEach, describe, expect, it } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import type { D1Database, D1PreparedStatement } from "@shared/types/cloudflare-runtime";
 import { getCache } from "../../db-cache";
 import { RPC_PARITY_TARGETS } from "../targets";
@@ -37,7 +37,7 @@ function legacyBaseWire(v: number, runs: Array<[number, string]>) {
   };
 }
 
-const fixtures = createLatestSchemaFixtureTracker();
+const fixtures = setupSqliteFixtures(afterEach);
 const WEEK_SEC = RPC_PARITY_RETENTION_SEC;
 
 function storedWire(value: string): unknown {
@@ -47,9 +47,6 @@ function storedWire(value: string): unknown {
   return JSON.parse(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("utf8"));
 }
 
-afterEach(() => {
-  fixtures.closeAll();
-});
 
 describe("rpc parity store merging", () => {
   it("retains seven days of runs in order and replaces a duplicate slot", () => {

@@ -10,15 +10,14 @@ import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { setMintBurnRunState } from "../mint-burn/run-state";
 import { getNullPriceBacklog, healNullPrices } from "../../lib/mint-burn-pipeline/price-heal";
 import { sweepRecentRoundtrips } from "../../lib/mint-burn-pipeline/roundtrip-sweep";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import {
   drainMintBurnMaterializationDebt,
   executeMintBurnMaintenanceMutations,
 } from "../../lib/mint-burn-pipeline/materialization-debt";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 vi.mock("../mint-burn/run-state", () => ({ setMintBurnRunState: vi.fn() }));
 vi.mock("../../lib/mint-burn-pipeline/price-heal", () => ({ getNullPriceBacklog: vi.fn(), healNullPrices: vi.fn() }));
 vi.mock("../../lib/mint-burn-pipeline/roundtrip-sweep", () => ({ sweepRecentRoundtrips: vi.fn() }));

@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { claimDetailCacheGeneration, publishDetailCacheGeneration } from "../detail-cache-generation";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 describe("detail cache generation fencing", () => {
   it("prevents an older same-second refresh from overwriting the newer owner", async () => {
     const { sqlite, db } = fixtures.open();

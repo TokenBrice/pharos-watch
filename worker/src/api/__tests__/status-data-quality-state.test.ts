@@ -3,7 +3,7 @@ import { queryRows, queryFirst } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { BLACKLIST_PROOF_CATCHUP_WINDOW_SEC, STATUS_ONCHAIN_FRESH_WINDOW_SEC, getActiveAssetServiceBreadthThreshold } from "@shared/lib/status-thresholds";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { fxRatesCacheRows } from "../../lib/__tests__/fx-rate-state.test-support";
 import { computeRawStatus } from "../../lib/status-evaluation";
 import { assessPublicHealth, buildPublicHealthResponse } from "../../lib/public-health-assessment";
@@ -35,8 +35,7 @@ const allOkCrons = (age = 30, includeBackstops = true) => [
   ...(includeBackstops ? [makeCronRow("sync-redemption-backstops", "ok", age)] : []),
 ];
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function fixtureMockD1(overrides: NonNullable<Parameters<typeof buildStatusD1Scenario>[0]>["overrides"] = [], healthyLive = false) {
   return buildStatusD1Scenario({

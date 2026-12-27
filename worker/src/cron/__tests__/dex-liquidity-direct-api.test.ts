@@ -18,10 +18,9 @@ import { RAYDIUM_CAPTURES as recorded, SOLANA_TRX, SOLANA_USDC } from "../dex-li
 import { acknowledgeDexSourcePagination } from "../dex-liquidity/source-pagination-state";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../dex-liquidity/orchestrator-phases/authoritative";
 import { buildDexDirectApiFetchers, runDirectApiFetchPhase } from "../dex-liquidity/orchestrator-phases/direct-api";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 vi.mock("../../lib/abort", async () => {
   const actual = await vi.importActual<typeof import("../../lib/abort")>("../../lib/abort");

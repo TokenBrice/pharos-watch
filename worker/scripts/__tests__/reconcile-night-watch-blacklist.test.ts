@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import frozenManifestJson from "../data/night-watch-blacklist-manifest-2026-07-09.json";
 import {
   fetchTronPage,
@@ -20,8 +20,7 @@ const frozenManifest = frozenManifestJson as FrozenManifest;
 const bookmark = "00001d80-000109c2-000050a4-9f8ee3f29d2234f14494a399c6769f35";
 const nowMs = frozenManifest.cutoffInclusive + 15 * 60_000;
 const expectedApplyRunId = `${frozenManifest.manifestId}:apply:${Math.floor(nowMs / 1000)}`;
-const databases = createLatestSchemaFixtureTracker();
-afterEach(() => databases.closeAll());
+const databases = setupSqliteFixtures(afterEach);
 
 describe("TronGrid retry policy", () => {
   it("uses the existing exponential fallback for malformed Retry-After", async () => {

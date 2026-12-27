@@ -7,7 +7,7 @@ import {
   makePendingDepegRow,
 } from "../../test-helpers/pending-depeg-fixtures";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 
 import { buildUpsertPendingDepegStmt, normalizePendingDepegRow, type PendingDepegRow } from "../../lib/depeg-pending";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
@@ -41,7 +41,7 @@ const primaryAgreement = {
   primaryStatus: "confirm" as const, primarySameDirectionDepegged: true,
   primaryConfirmationSources: primarySources, temporalSameDirectionConfirmed: true,
 };
-const sqliteFixtures = createLatestSchemaFixtureTracker();
+const sqliteFixtures = setupSqliteFixtures(afterEach);
 const openFixture = sqliteFixtures.open;
 
 const makePendingRow = (overrides: Partial<PendingDepegRow> = {}) =>
@@ -155,10 +155,6 @@ function planFor(
   return buildConfirmationPlan({ db, row, pendingState: normalizePendingDepegRow(row),
     openSet: new Set(), nativePegQuote: undefined, ...input });
 }
-
-afterEach(() => {
-  sqliteFixtures.closeAll();
-});
 
 async function planWithNativeQuote(row: PendingDepegRow, db: D1Database, price: number) {
   const plan = makePlan({

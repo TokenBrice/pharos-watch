@@ -10,7 +10,7 @@ import { isValidFxRate } from "../fx-config";
 import { loadCommodityPeerMedianReference, resolveMetalReferenceRates, type MetalPegKey } from "../fx-metals";
 import { evaluateReferenceAdmission } from "@shared/lib/reference-admission";
 import { asRawDeviationBps } from "@shared/types/reference-admission";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { FxSyncRunState } from "../../cron/sync-fx-rates-helpers";
 import { getFxReferenceTypeFromState, loadFxRateState, persistFxRateState } from "../fx-rate-state";
 import { jsonResponse } from "@shared/test-utils/mock-fetch";
@@ -37,8 +37,7 @@ const resolveMetals = (overrides: Partial<Parameters<typeof resolveMetalReferenc
 });
 
 describe("resolveMetalReferenceRates", () => {
-  const fixtures = createLatestSchemaFixtureTracker();
-  afterEach(() => fixtures.closeAll());
+  const fixtures = setupSqliteFixtures(afterEach);
   beforeEach(() => {
     vi.mocked(fetchJsonWithRetry).mockReset();
   });

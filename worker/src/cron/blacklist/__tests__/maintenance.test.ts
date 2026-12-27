@@ -1,12 +1,11 @@
 import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildBlacklistAmountRepairQueueUpdate, refreshBlacklistAmountRepairQueue } from "../../../lib/blacklist/amount-repair-queue";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makePendingBlacklistRow } from "./balance.test-support";
 import { insertBlacklistRows } from "../persistence";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 describe("blacklist amount repair queue", () => {
   it("backs off initial enqueue after an ingestion attempt while untouched pending rows stay due", async () => {

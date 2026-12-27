@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeReplayDiagnostics } from "../../../src/api/__tests__/depeg-replay.test-support";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { fetchAuthoritativeHistoricalPriceSeries } from "../../../src/lib/authoritative-price-sources";
@@ -11,8 +11,7 @@ import type { PricePoint } from "../../../src/lib/historical-market-prices";
 import { backfillCoin } from "../backfill-depegs-replay";
 import { handleBackfillDEWS } from "../../../src/api/backfill-dews";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 vi.mock("../../../src/lib/stablecoins-cache", () => ({
   loadStablecoinsCache: vi.fn(async () => ({ kind: "missing", reason: "test", payload: null })),

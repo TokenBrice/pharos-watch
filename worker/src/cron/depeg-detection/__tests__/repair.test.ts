@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { advanceDepegPriceCoverage } from "@shared/lib/depeg-price-coverage";
 import { activePegPeakBps, mergeDepegSeconds, mergeUnknownDepegSeconds } from "@shared/lib/peg-utils";
 import { classifyOpenIncidentCoverage } from "@shared/lib/active-depegs";
@@ -12,8 +12,7 @@ import { DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC } from "@shared/lib/depeg-config";
 import { persistDepegCommands } from "../persistence";
 import { seedOpenEvent } from "../../__tests__/detect-depegs.test-support";
 
-const sqliteFixtures = createLatestSchemaFixtureTracker();
-afterEach(() => sqliteFixtures.closeAll());
+const sqliteFixtures = setupSqliteFixtures(afterEach);
 
 async function repairPersistedRows(rows: DepegRow[]) {
   const { sqlite, db } = sqliteFixtures.open();

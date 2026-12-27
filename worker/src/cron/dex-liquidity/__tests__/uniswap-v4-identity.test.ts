@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, encodeEventTopics, encodeFunctionResult, parseAbi, parseAbiParameters } from "viem/utils";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { initSourcePoolGraph } from "../pool-helpers";
 import { attachSubgraphUniswapV4ExecutionTargets, enrichUniswapV4ExecutionTargets, readUniswapV4ExecutionCandidate, resolveUniswapV4InitializePoolKey } from "../uniswap-v4-identity";
 import { computeUniswapV4PoolId, getUniswapV4Deployment, UNISWAP_V4_HOOK_FREE_ADDRESS } from "../../measured-execution/uniswap-v4";
@@ -121,8 +121,7 @@ describe("on-chain V4 PoolKey resolution", () => {
 });
 
 describe("retained V4 target recovery", () => {
-  const fixtures = createLatestSchemaFixtureTracker();
-  afterEach(() => fixtures.closeAll());
+  const fixtures = setupSqliteFixtures(afterEach);
   it("clips identity recovery to the original executing event after waits", async () => {
     const deadline = createSlotDeadline(Date.now()), clock = vi.spyOn(Date, "now").mockReturnValue(deadline.platformDeadlineMs - 10_000);
     try {
@@ -427,8 +426,7 @@ describe("V4 recovered exact PoolKey admission", () => {
 });
 
 describe("reconcileUniswapV4CandidateSnapshots", () => {
-  const fixtures = createLatestSchemaFixtureTracker(), NOW = 1_792_761_098;
-  afterEach(() => fixtures.closeAll());
+  const fixtures = setupSqliteFixtures(afterEach), NOW = 1_792_761_098;
   const rec = reconcileUniswapV4CandidateSnapshots, snapKey = uniswapV4CandidateSnapshotCacheKey;
   const candMap = (...rows: UniswapV4ExecutionCandidate[]) => {
     const m = new Map<string, UniswapV4ExecutionCandidate[]>();

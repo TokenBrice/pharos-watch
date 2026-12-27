@@ -3,7 +3,7 @@ import { DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/li
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 import { matchRows, mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { buildStoredChallengerPoolsJson, publishDexPriceChallengerSnapshots, selectDexPriceChallengerRowsFromPools } from "../challenger-publish";
 import { loadPublishedDexPoolChallengers } from "../../../lib/dex-liquidity-challengers/load";
 import { CHALLENGER_LINEAGE_PRICE } from "../../../lib/dex-liquidity-challengers/types";
@@ -17,7 +17,7 @@ import { scorePoolGraph } from "./scoring-test-builders";
 import { CURVE_NAV_SPOT_QUOTE_POLICY, type PoolEntry } from "../types";
 import { makeClockedCurveNavPool } from "./fixtures/curve-stableswap-ng-fixtures";
 
-const loaderFixtures = createLatestSchemaFixtureTracker();
+const loaderFixtures = setupSqliteFixtures(afterEach);
 function loaderScenario(snapshotAt = 100, hasRows = 1) {
   const h = loaderFixtures.open();
   h.sqlite.prepare("INSERT INTO dex_price_challenger_snapshots (stablecoin_id, snapshot_at, published_at, has_rows, source_coverage_complete) VALUES ('coin-a', ?, 110, ?, 1)").run(snapshotAt, hasRows);
@@ -27,7 +27,6 @@ function loaderScenario(snapshotAt = 100, hasRows = 1) {
   };
   return { ...h, payload };
 }
-afterEach(() => loaderFixtures.closeAll());
 
 const SNAPSHOT = 1_700_000_000, COIN = ACTIVE_STABLECOINS[0]!.id;
 const publicationInput = (generationId: string, pools = challengerPools(1), snapshotAt = SNAPSHOT, coin = COIN) => ({

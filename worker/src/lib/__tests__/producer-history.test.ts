@@ -1,12 +1,11 @@
 import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { loadProducerHeads, prepareProducerOutcomeStatements, recordProducerOutcome, utcCalendarMonth } from "../producer-history";
 import { recordBudgetSurfaceTelemetry } from "../budget-surface-telemetry";
 
-const fixtures = createLatestSchemaFixtureTracker();
+const fixtures = setupSqliteFixtures(afterEach);
 const createMigratedDb = fixtures.open;
-afterEach(() => fixtures.closeAll());
 
 describe("producer history", () => {
   it("prepares transactional statements without persisting before their batch", async () => {

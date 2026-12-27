@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { describeGlobalAlertSettings } from "../../webhook/telegram-webhook-messages";
 import { toggleGlobalAlert } from "../../webhook/telegram-webhook-settings-mutations";
 import { buildSubscriberUpsert, loadSubscriberByChat, prepareUpsertSubscriberRow, upsertSubscriberRow, type UpsertSubscriberInput } from "../subscribers";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 describe("loadSubscriberByChat", () => {
   it("loads freeze preferences and toggles an enabled global preference off", async () => {

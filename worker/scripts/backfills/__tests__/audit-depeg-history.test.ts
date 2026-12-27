@@ -6,15 +6,14 @@ import { makeNoopD1 } from "../../../src/test-helpers/noop-d1";
 import { mockFetchRetry } from "../../../src/test-helpers/cron";
 import { D1_BATCH_SIZE } from "../../../src/lib/constants";
 import { makeAuditEvent } from "../../../src/api/__tests__/depeg-replay.test-support";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { seedPsiPairedHistory, seedPsiSupply, seedPsiEvent, seedPsiDews, readPsiDay } from "../../../src/api/__tests__/psi-replay.test-support";
 import { handleBackfillStabilityIndex } from "../backfill-stability-index";
 import { buildRecomputeStabilityStatements } from "../audit-depeg-history/stability-recompute";
 import { loadPsiEligibleDepegEvents } from "../../../src/lib/psi-replay-inputs";
 import { projectDepegOpened, projectDepegResolved } from "../../../src/lib/tape-projectors/depeg";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 const fetchWithRetryMock = vi.hoisted(() => vi.fn());
 const DAY_SECONDS = 86_400;

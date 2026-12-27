@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 
 const fetchUniV3DataMock = vi.hoisted(() => vi.fn());
@@ -17,8 +17,7 @@ import type { UniswapV4ExecutionCandidate, UniV3ExecutionCandidate } from "../..
 import { computeUniswapV4PoolId, UNISWAP_V4_HOOK_FREE_ADDRESS } from "../../measured-execution/uniswap-v4";
 import type { PriceValidationReferences } from "../../../lib/price-validation";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 const VALIDATION_REFERENCES: PriceValidationReferences = {
   rates: {},

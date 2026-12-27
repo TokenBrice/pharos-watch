@@ -1,14 +1,13 @@
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { afterEach, describe, expect, it } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeHealthyHealthResponse, makeHoldRunHealth } from "@shared/test-utils/health-fixtures";
 import type { HealthResponse } from "@shared/types/status";
 import { listRecentStatusTransitions } from "../../status-reliability";
 import { listPublicStatusTransitions, reconcilePublicStatusState } from "../public-status-state";
 
 const NOW = 1_800_000_000;
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function lateCharts(): HealthResponse {
   const health = makeHealthyHealthResponse();

@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { REFERENCE_MARKET_RETIRED_EVENTS } from "@shared/data/depegs/reference-market-retired-events";
 import { handleEvents } from "../../../src/api/events";
 import { projectDepegOpened, projectDepegResolved } from "../../../src/lib/tape-projectors/depeg";
@@ -10,8 +10,7 @@ import { seedPsiEvent, seedPsiPairedHistory } from "../../../src/api/__tests__/p
 import { handleRepairReferenceMarketArtifacts, psiReversalWrites, verifyReviewedPsiDelta } from "../repair-reference-market-artifacts";
 import { REFERENCE_MARKET_RESTORATIONS } from "../repair-reference-market-artifacts-restorations";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => { fixtures.closeAll(); });
+const fixtures = setupSqliteFixtures(afterEach);
 
 const apply = "&dry-run=false&time-travel-bookmark=test-before-repair";
 const run = (db: D1Database, params: string, reviewed: string | null = "integration-fixture") =>

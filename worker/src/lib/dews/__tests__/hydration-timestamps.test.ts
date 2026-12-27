@@ -7,7 +7,7 @@ import { DEWS_PSI_FRESHNESS_BUDGET_SEC, DEWS_YIELD_RANKINGS_RETENTION_BUDGET_SEC
 import { computeDEWS } from "../../dews";
 import { makeDewsInput } from "../../__tests__/dews.test-support";
 import { makeAsset, makeDexLiquidityRow } from "../../../test-helpers/__shared/fixtures";
-import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { loadDewsSourceState } from "../source-state";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
@@ -30,8 +30,7 @@ const RUN_AT = 1_800_000_000;
 const YIELD_BUDGET_SEC = CRON_INTERVALS["sync-yield-data"] + resolveCronTimeoutBudget("sync-yield-data").configuredTimeoutMs / 1000;
 afterEach(() => vi.useRealTimers());
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 function hydrationDefaults(nowSec = RUN_AT) {
   return { nowSec, registerSourceFailure: vi.fn(), registerMalformedPersistedInput: vi.fn() };

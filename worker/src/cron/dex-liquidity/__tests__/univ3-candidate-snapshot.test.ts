@@ -7,7 +7,7 @@ vi.mock("../../measured-execution/quoter-v2", async () => {
   return { ...actual, validateQuoterV2ProfileProof: vi.fn(() => []) };
 });
 
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import type { DexApiPool } from "../../../lib/dex-api-types";
 import type { UniV3ExecutionCandidate } from "../../measured-execution/candidate-types";
@@ -24,8 +24,7 @@ import {
   univ3CandidateSnapshotCacheKey,
 } from "../univ3-candidate-snapshot";
 
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 
 const EURC = "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c";
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";

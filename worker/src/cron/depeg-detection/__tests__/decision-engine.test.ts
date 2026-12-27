@@ -1,4 +1,4 @@
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { seedOpenEvent } from "../../__tests__/detect-depegs.test-support";
 import { persistDepegCommands } from "../persistence";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -72,8 +72,7 @@ const makeUsdEvent = (overrides: Partial<DepegDetectionRow> = {}, pricing = true
   makeExistingEvent({ stablecoin_id: USDT, symbol: "USDT", peg_type: "peggedUSD", direction: "below", ...(pricing ? eventPrices(-200, 0.98) : {}), peg_reference: 1, ...overrides });
 
 type DecIn = Parameters<typeof decideDepegAsset>[0];
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 const decide = decideDepegAsset;
 const runUsd0 = (asset: Partial<PegAssetBase> = {}, extra: Partial<DecIn> = {}) => decide({ ...usdInput, asset: makeAsset(asset), ...extra });
 const runUsd = (asset: Partial<PegAssetBase> = {}, extra: Partial<DecIn> = {}) => decide({ ...usdInput, now: T1, asset: makeAsset(asset), ...extra });

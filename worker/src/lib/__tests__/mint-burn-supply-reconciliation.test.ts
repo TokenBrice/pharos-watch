@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import type { MintBurnSupplyReconciliationReceipt as Receipt } from "@shared/types/status";
 import { MINT_BURN_CONFIGS } from "../mint-burn-contracts";
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
@@ -16,8 +16,7 @@ vi.mock("../evm-rpc", async (original) => ({ ...await original<object>(),
   fetchEvmBlockHeader: vi.fn(async (_chain, number) => ({ number, hash: hash(number), timestamp: start - 1 + (number - 100) * day / 2 })),
   fetchEvmUint256AtBlock: vi.fn(async (_chain, _address, _selector, number) => 1_000n + BigInt((number - 100) * 5)),
 }));
-const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
+const fixtures = setupSqliteFixtures(afterEach);
 beforeEach(() => vi.clearAllMocks());
 const config = MINT_BURN_CONFIGS.find((c) => c.stablecoinId === "usds-sky")!;
 const row = (amount_raw: string | null, direction: "mint" | "burn" = "mint", burn_type: "review_required" | "effective_burn" | null = null, reason?: string) =>
