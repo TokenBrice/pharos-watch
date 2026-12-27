@@ -66,6 +66,11 @@ const jobs = {
     atomicImportOrder: 5, previewParameter: null,
     supportsGet: false, stagedCapture: false,
   },
+  "backfill-blacklist-historical-usd": {
+    load: () => import("./backfills/backfill-blacklist-historical-usd").then((module) => module.handleBackfillBlacklistHistoricalUsd),
+    atomicImportOrder: 9, previewParameter: "dryRun",
+    supportsGet: false, stagedCapture: false,
+  },
   "backfill-blacklist-current-balances": {
     load: () => import("./backfills/backfill-blacklist-current-balances").then((module) => module.handleBackfillBlacklistCurrentBalances),
     atomicImportOrder: 7, previewParameter: "dryRun",

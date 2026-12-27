@@ -1,6 +1,6 @@
 # One-shot historical backfills
 
-> **Agent navigation** — Read the matched section only: [Operator contract](#operator-contract) · [Transport safety](#transport-safety) · [Interruption and cleanup](#interruption-and-cleanup) · [Classification evidence](#classification-evidence) · [Supply history](#backfill-supply-history) · [PSI history](#backfill-stability-index) · [Depeg replay](#backfill-depegs) · [Depeg audit](#audit-depeg-history) · [Reference-market artifacts](#repair-reference-market-artifacts) · [CG prices](#backfill-cg-prices) · [Yield history](#backfill-yield-history) · [Mint/burn ingestion](#backfill-mint-burn) · [Mint/burn prices](#backfill-mint-burn-prices) · [Roundtrip reclassification](#reclassify-atomic-roundtrips) · [TAPE](#backfill-tape) · [Blacklist balances](#backfill-blacklist-current-balances) · [JLTXX capture](#bootstrap-jltxx-reserves).
+> **Agent navigation** — Read the matched section only: [Operator contract](#operator-contract) · [Transport safety](#transport-safety) · [Interruption and cleanup](#interruption-and-cleanup) · [Classification evidence](#classification-evidence) · [Supply history](#backfill-supply-history) · [PSI history](#backfill-stability-index) · [Depeg replay](#backfill-depegs) · [Depeg audit](#audit-depeg-history) · [Reference-market artifacts](#repair-reference-market-artifacts) · [CG prices](#backfill-cg-prices) · [Yield history](#backfill-yield-history) · [Mint/burn ingestion](#backfill-mint-burn) · [Mint/burn prices](#backfill-mint-burn-prices) · [Roundtrip reclassification](#reclassify-atomic-roundtrips) · [TAPE](#backfill-tape) · [Blacklist historical USD](#backfill-blacklist-historical-usd) · [Blacklist balances](#backfill-blacklist-current-balances) · [JLTXX capture](#bootstrap-jltxx-reserves).
 
 These operator jobs run outside the deployed Worker. Their former HTTP routes are unregistered (authenticated requests return 404); they are not admin dashboard actions. Recurring repairs remain in the Worker.
 
@@ -16,7 +16,7 @@ Default database is `stablecoin-db`, default target is remote; `--database <name
 
 `--query` retains the documented parameter spelling, values, repeated keys and continuation cursors. `--body-json` retains optional body/query precedence where supported. `--method GET` is accepted only for audit previews; otherwise POST is the default. The CLI writes the unchanged job response body plus a final newline and exits nonzero on a non-2xx response. Save the output receipt and review embedded `errors`, `done`, `continuationCursor`, `hasMore` and any unavailable-input diagnostics before continuing: a successful process exit does not certify complete historical coverage.
 
-Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, `repair-reference-market-artifacts`, mint/burn prices or TAPE; `dryRun=true` for blacklist balances. Supply history also accepts `dry-run=true`. CG prices, ingestion, yield history, roundtrip reclassification and staged reserve capture require execution. Never assume an ignored parameter makes a command read-only.
+Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, `repair-reference-market-artifacts`, mint/burn prices or TAPE; `dryRun=true` for blacklist balances and historical USD. Supply history also accepts `dry-run=true`. CG prices, ingestion, yield history, roundtrip reclassification and staged reserve capture require execution. Never assume an ignored parameter makes a command read-only.
 
 Before writing, record the exact scope, schema/release identity, a fresh D1 Time Travel bookmark and the prior rows needed for reconciliation. Use bounded windows/batches and run one operator job at a time. Existing algorithm leases and guarded publication checks are retained, but there is no HTTP idempotency reservation or automatic replay. `--idempotency-key` is a run identity for live price repair and staged capture, not a generic retry guarantee. On interruption reconcile committed rows before explicitly resuming; do not blindly retry a destructive replay. No migration or deletion of product tables is part of this cutover.
 
@@ -38,6 +38,7 @@ The atomic jobs listed below (owned by `ATOMIC_IMPORT_BACKFILL_JOBS` in `worker/
 | `reclassify-atomic-roundtrips` | Per-hour aggregate delete/insert pairs after reclassification. |
 | `repair-reference-market-artifacts` | Artifact deletes and marked PSI corrections for the closures packed into one batch. |
 | `bootstrap-jltxx-reserves` | Fenced composition/state/history publication under the live reserve lease. |
+| `backfill-blacklist-historical-usd` | Guarded event valuation batches and subsequent derived-cache invalidation. |
 | `backfill-blacklist-current-balances` | Conditional Tron address-alias canonicalization plus alias deletion in one batch; the job-level gate applies even to non-Tron scopes. |
 
 Only those jobs accept `--allow-atomic-import`; previews reject it and do not import. Single-statement writes use commands even in the atomic lane. Multi-statement batches in the atomic lane use one **unchunked** `--file` import for each existing algorithm batch, not one transaction for the whole job. Do not split a destructive batch to avoid the gate. Schedule these jobs in a coordinated maintenance window: [Wrangler's remote import implementation](https://github.com/cloudflare/workers-sdk/blob/wrangler%404.129.0/packages/wrangler/src/d1/execute.ts) warns that **D1 may be unavailable to the live Worker during import**. The flag explicitly acknowledges that impact; `--execute` alone is insufficient. A completed import commits atomically, but killing the operator process or losing the response does not prove rollback.
@@ -64,6 +65,16 @@ These Wrangler examples are operator instructions, not checks to run during impl
 ## Classification evidence
 
 `ONE_SHOT_BACKFILL_JOBS` and `ATOMIC_IMPORT_BACKFILL_JOBS` in `worker/scripts/one-shot-backfill.ts` own the job/transport inventory. Recurring repairs stay deployed; shared historical-price, extraction and day-window libraries remain shared runtime code. This runbook is an operating contract, not proof that historical repairs completed.
+
+## backfill-blacklist-historical-usd
+
+Preview the oldest unsuppressed events with known native amounts and missing event-time USD values. Omit `stablecoin` for all historically priced assets. The default limit is 100, with a maximum of 500.
+
+```bash
+npx tsx worker/scripts/one-shot-backfill.ts backfill-blacklist-historical-usd --query 'dryRun=true&stablecoin=XAUT&limit=50'
+```
+
+Review each disposition, price clock and source. Supply history takes precedence over CoinGecko and DefiLlama charts. Leave retryable and irreducible gaps unpriced. In an approved maintenance window follow [transport safety](#transport-safety), repeat the reviewed scope with `dryRun=false` and add `--execute --allow-atomic-import`. The job rereads evidence and updates only unchanged, still-unpriced events. Reconcile `updated` against `recovered` and verify cache invalidation after writes. For later pages pass the last reviewed event ID as URL-encoded `afterId` to both commands, keeping the same symbol scope. Revisit deferred rows separately.
 
 ## backfill-blacklist-current-balances
 

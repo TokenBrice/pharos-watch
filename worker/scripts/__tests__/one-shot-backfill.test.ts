@@ -38,7 +38,7 @@ function commandEnvelope(changes: number, duration = 0) {
 
 describe("one-shot backfill operator lane", () => {
   it("removes every migrated job from HTTP routing and the admin action catalog", () => {
-    expect(ONE_SHOT_BACKFILL_JOBS).toHaveLength(13);
+    expect(ONE_SHOT_BACKFILL_JOBS).toHaveLength(14);
     for (const job of ONE_SHOT_BACKFILL_JOBS) {
       expect(getEndpointDefinition(`/api/${job}`)).toBeUndefined();
       expect(getStatusPageActions().some((action) => action.path.startsWith(`/api/${job}`))).toBe(false);
@@ -59,6 +59,16 @@ describe("one-shot backfill operator lane", () => {
       await expect(runOneShotBackfillCli(args, { client, write })).rejects.toThrow();
     }
     expectNoD1Calls(client);
+  });
+
+  it("previews historical freeze prices without a write", async () => {
+    const client = unusedClient(), write = vi.fn();
+    client.queryRaw.mockReturnValue(envelope());
+    const args = ["backfill-blacklist-historical-usd", "--query"];
+    await expect(runOneShotBackfillCli([...args, "dryRun=false"], { client })).rejects.toThrow("--execute");
+    await runOneShotBackfillCli([...args, "dryRun=true"], { client, write });
+    expect(JSON.parse(write.mock.calls[0][0])).toMatchObject({ dryRun: true, updated: 0 });
+    expect(client.executeStatementsRaw).not.toHaveBeenCalled();
   });
 
   it("registers the supply preview without execute and passes a read-only intent", async () => {
