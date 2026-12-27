@@ -46,7 +46,7 @@ import {
   type ReserveAdapterAlertEvaluation,
 } from "../reserve-post-sync-watchdog";
 import { SNAPSHOT_KEYS } from "../telegram/sources/telegram-alert-snapshots";
-import { SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
+import { CONFIGURED_COINS, SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
 import { setCache } from "../../lib/db-cache";
 
 const COIN = "iusd-infinifi";
@@ -292,9 +292,10 @@ describe("evaluateReserveAdapterAlerts", () => {
 });
 
 describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
+  const staked = "siusd-infinifi";
   const publication = (resolutionState: string) => ({
     run: { run_id: resolutionState, max_updated_at: Math.floor(Date.now() / 1000) },
-    map: { [COIN]: { resolutionState } },
+    map: { [COIN]: { resolutionState }, [staked]: { resolutionState } },
   });
   beforeEach(() => {
     vi.clearAllMocks();
@@ -360,6 +361,7 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
   }
 
   it.each(["missing-capacity", "failed"])("alerts once on resolved to %s across a failed read", async (state) => {
+    SYNC_ORDERED_CONFIGURED_COINS.push(CONFIGURED_COINS.find(c => c.id === staked)!);
     mocks.states.mockResolvedValue(new Map([[COIN, { lastStatus: "ok" }]]));
     expect((await readAlert([])).quality).toBeUndefined();
     if (state === "failed") mocks.redemption.mockRejectedValueOnce(Error("unreadable"));
@@ -368,7 +370,7 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
     mocks.redemption.mockResolvedValue(publication(state));
     expect(await readAlert([])).toMatchObject({
       degradedReasons: [], firedRuleIds: ["reserve-redemption-unobserved"],
-      quality: { reasons: [`reserve-redemption-unobserved:${COIN}`] },
+      quality: { reasons: [COIN, staked].map(id => `reserve-redemption-unobserved:${id}`) },
     });
     expect((await readAlert([])).quality).toBeUndefined();
     mocks.redemption.mockResolvedValueOnce(publication("resolved")).mockResolvedValueOnce(publication("impaired"));

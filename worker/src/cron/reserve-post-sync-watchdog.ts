@@ -46,7 +46,7 @@ const RedemptionBaselineSchema = z.object({
 // These adapters can publish composition when the separate redemption read
 // fails. evm-branch-balances also owns the evm-branch-redemptions probes.
 const REDEMPTION_INFO_ADAPTERS = new Set<LiveReserveAdapterKey>([
-  "dola-inverse", "reservoir", "infinifi", "yamato", "river-protocol-info", "makina-strategy",
+  "dola-inverse", "reservoir", "infinifi", "erc4626-single-asset", "yamato", "river-protocol-info", "makina-strategy",
   "re-metrics", "krwq-custodian", "usdxl-facilitators", "curated-validated", "evm-branch-balances",
 ]);
 
