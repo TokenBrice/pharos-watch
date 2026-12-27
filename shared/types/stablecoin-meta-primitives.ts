@@ -288,8 +288,8 @@ export const ContractDeploymentSchema = /* @__PURE__ */ (() => z.union([
     if (issued ? deployment.chain !== "xrpl" || deployment.decimals !== null : deployment.kind !== "native-denom" && deployment.decimals === null) {
       issue(ctx, undefined, "Null decimals require an explicit native bank denom or native XRPL issued amount");
     }
-    if (deployment.chain === "xrpl" && deployment.amountEncoding?.kind === "fixed-decimal") {
-      issue(ctx, undefined, "XRPL issued deployments cannot claim fixed decimals");
+    if (deployment.chain === "xrpl" && !issued) {
+      issue(ctx, undefined, "XRPL issued deployments require explicit xrpl-issued-currency encoding");
     }
   }))();
 

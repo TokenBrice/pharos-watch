@@ -11,7 +11,7 @@ import { StablecoinDataOutputSchema } from "@shared/types/supply";
 import { YieldRankingsResponseSchema } from "@shared/types/yield";
 import { z } from "zod";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
-import { compareControls, differenceKey, type ControlledCoin } from "../lib/registry-control-drift";
+import { belowComparisonFloor, compareControls, differenceKey, type ControlledCoin } from "../lib/registry-control-drift";
 import { REGISTRY_DRIFT_ACCEPTED, type RegistryDriftAcceptance } from "../lib/registry-drift-accepted";
 
 const CHECKS = ["deployments", "supply", "yield", "untracked-supply", "controls", "links"] as const;
@@ -31,7 +31,7 @@ export interface Comparison {
   compared: number;
   note?: string;
   findings: Finding[];
-  /** True for a finding key, or the coin id before its colon, that this run could not judge. */
+  /** True for a finding key that this run could not judge. */
   unread?: (subject: string) => boolean;
   /** True when too little was read for a result without findings to count as clean. */
   mostlyUnread?: boolean;
@@ -92,30 +92,38 @@ function addressKey(chain: string, address: string, symbol: string): string {
 
 export function compareDeployments(coins: readonly RegistryCoin[], list: unknown, platforms: unknown): Comparison {
   if (!Array.isArray(list) || !Array.isArray(platforms) || !platforms.length) throw new Error("coingecko-response-invalid");
-  const chainByPlatform = new Map(platforms.filter(isRecord).map((row) => [String(row.id),
+  const chainByPlatform = new Map(platforms.filter(isRecord).map((row) => [row.id,
     (typeof row.chain_identifier === "number" ? resolveDeploymentChainId(String(row.chain_identifier)) : null)
       ?? resolveDeploymentChainId(String(row.id).replace(/-hashgraph$/, "")) ?? resolveDeploymentChainId(String(row.name))]));
   const listed = new Map(list.filter(isRecord).map((row) => [row.id, row.platforms]));
   const findings: Finding[] = [];
+  const judged = new Set<string>();
+  const eligible = coins.filter((coin) => isActive(coin) && coin.geckoId);
   let compared = 0;
-  const absent = new Set<string>();
-  for (const coin of coins) {
-    if (!isActive(coin) || !coin.geckoId) continue;
+  let resolved = 0;
+  let unresolved = 0;
+  for (const coin of eligible) {
     const rows = listed.get(coin.geckoId);
-    if (!isRecord(rows)) { absent.add(coin.id); continue; }
-    compared += 1;
-    const contracts = coin.contracts ?? [];
-    for (const [platform, address] of Object.entries(rows)) {
-      if (typeof address !== "string" || !address) continue;
-      const chain = chainByPlatform.get(platform) ?? null;
-      const normalized = (value: string) => chain === null ? value.toLowerCase() : addressKey(chain, value, coin.symbol);
-      const known = contracts.some((row) => (chain === null || row.chain === chain) && normalized(row.address) === normalized(address));
-      if (!known) findings.push({ key: differenceKey(`${coin.id}:${platform}`, normalized(address)), text: `CoinGecko lists ${address}` });
+    if (!isRecord(rows)) continue;
+    for (const [platform, raw] of Object.entries(rows)) {
+      const chain = chainByPlatform.get(platform);
+      const address = typeof raw === "string" ? raw.trim() : "";
+      if (!chain || !address) { unresolved++; continue; }
+      const subject = `${coin.id}:${platform}`;
+      resolved++;
+      judged.add(subject);
+      judged.add(coin.id);
+      const normalized = addressKey(chain, address, coin.symbol);
+      const known = coin.contracts?.some((row) => row.chain === chain && addressKey(chain, row.address, coin.symbol) === normalized);
+      if (!known) findings.push({ key: differenceKey(subject, normalized), text: `CoinGecko lists ${address}` });
     }
+    if (judged.has(coin.id)) compared++;
   }
+  const missing = eligible.length - compared;
   return {
-    compared, findings, unread: (id) => absent.has(id),
-    note: absent.size ? `${absent.size} CoinGecko ids are missing from its list` : undefined,
+    compared, findings, unread: (key) => !judged.has(key.split("#")[0]!),
+    mostlyUnread: belowComparisonFloor(compared, eligible.length) || belowComparisonFloor(resolved, resolved + unresolved),
+    note: missing || unresolved ? `${missing} coins without a comparison, ${unresolved} platform entries unresolved` : undefined,
   };
 }
 
@@ -144,7 +152,7 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
   const reported = new Map(markets.filter(isRecord).map((row) => [row.id, positive(row.circulating_supply) ?? positive(row.total_supply)]));
   const nativeById = new Map(published.map((row) => [row.id, row.native]));
   const findings: Finding[] = [];
-  const unread = new Set<string>();
+  const judged = new Set<string>();
   let compared = 0;
   let missing = 0;
   for (const coin of coins) {
@@ -152,16 +160,17 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
     if (!isActive(coin) || !coin.geckoId) continue;
     const other = reported.get(coin.geckoId);
     if (!native || !other) {
-      unread.add(coin.id);
       if (native) missing += 1;
       continue;
     }
     compared += 1;
+    judged.add(coin.id);
     if (Math.abs(other / native - 1) > SUPPLY_BAND) {
       findings.push({ key: coin.id, ratio: other / native, text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}` });
     }
   }
-  return { compared, note: missing ? `${missing} coins have no CoinGecko supply` : undefined, findings, unread: (id) => unread.has(id) };
+  return { compared, note: missing ? `${missing} coins have no CoinGecko supply` : undefined, findings,
+    unread: (id) => !judged.has(id), mostlyUnread: belowComparisonFloor(compared, compared + missing) };
 }
 
 export function compareYieldSources(coins: readonly RegistryCoin[], rankings: unknown, published: readonly PublishedCoin[]): Comparison {
@@ -253,6 +262,7 @@ export async function checkLinks(coins: readonly RegistryCoin[], probe: LinkProb
     findings: suspects.filter((url) => verdicts.get(url) === "dead")
       .map((url) => ({ key: url, text: `dead link on ${[...ownersByUrl.get(url)!].join(", ")}` })),
     unread: (url) => verdicts.get(url) === "unverified",
+    mostlyUnread: belowComparisonFloor(count("live") + count("dead"), verdicts.size),
   };
 }
 
@@ -271,19 +281,23 @@ export async function runSection(
       && (row.ratio === undefined || (ratio !== undefined && Math.abs(ratio / row.ratio - 1) <= SUPPLY_BAND));
   };
   const kept = (unread: (subject: string) => boolean) => earlier
-    .filter((finding) => !hidden(finding) && (unread(finding.key) || unread(finding.key.split(":")[0]!)))
+    .filter((finding) => !hidden(finding) && unread(finding.key))
     .map((finding) => ({ ...finding, kept: true as const }));
   try {
-    const { compared, note, findings: found, unread = () => false, mostlyUnread } = await read();
-    if (!compared) throw new Error("nothing-compared");
+    const { compared, note, findings: found, mostlyUnread, unread = () => mostlyUnread === true } = await read();
+    if (!Number.isSafeInteger(compared) || compared <= 0) throw new Error("nothing-compared");
     const findings = found.map((finding) => ({ ...finding, key: inert(finding.key), text: inert(finding.text) })).flatMap((finding) => {
       const row = rows.get(finding.key);
       if (!row) return [finding];
       const bound = row.ratio === undefined ? "" : ` at ${row.ratio} times ours`;
       return hidden(finding) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}${bound}: ${inert(row.reason)}` }];
     });
-    if (mostlyUnread && !findings.length) throw new Error("too-much-unread");
-    return { check, compared, note, findings: [...findings, ...kept(unread)], accepted: found.length - findings.length };
+    const current = new Set(found.map(({ key }) => inert(key)));
+    const retained = kept(unread).filter(({ key }) => !current.has(key));
+    return {
+      check, compared, note, findings: [...findings, ...retained], accepted: found.length - findings.length,
+      ...(mostlyUnread ? { unavailable: "too-much-unread" } : {}),
+    };
   } catch (error) {
     return { check, compared: 0, accepted: 0, findings: kept(() => true), unavailable: inert(error instanceof Error ? error.message : "read-failed") };
   }
@@ -311,9 +325,10 @@ export function renderDriftReport(sections: readonly Section[], checkedAt: strin
     "",
     ...sections.flatMap((section) => [
       `## ${TITLES[section.check]}`,
-      section.unavailable
+      section.unavailable && !section.compared
         ? `Not read this time (\`${section.unavailable}\`). Earlier findings stay listed.`
-        : `${section.compared} compared, ${section.findings.length} to review, ${section.accepted} accepted.${section.note ? ` ${section.note}.` : ""}`,
+        : (section.unavailable ? "Partial read below the coverage floor. " : "")
+          + `${section.compared} compared, ${section.findings.length} to review, ${section.accepted} accepted.${section.note ? ` ${section.note}.` : ""}`,
       ...section.findings.map(({ key, text, kept }) => `- \`${key}\`: \`${text}\`${kept ? " (not rechecked)" : ""}`),
       "",
     ]),

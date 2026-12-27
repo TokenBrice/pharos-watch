@@ -17,6 +17,7 @@ Exact-match identity registry (`shared/data/entities/`) and non-scoring borrow-m
 Checked by `npm run check:entity-registry` (`scripts/ci/check-entity-registry.ts`):
 - **RF-1:** Unique `(surface, normalize(raw), coinId)`; no alias/disposition collision.
 - **RF-2:** Unscoped `legal-entity` aliases require exact legal names (not `brandTokens`); shorthands use `scopeCoinIds` or dispositions. `distinctFromIds` is symmetric within multi-entity groups; `group:banking-circle` is disjoint from `group:circle`.
+- An unresolved singleton custody provider matching an exact canonical legal or display name triggers a warning. Confirm its scope before adding a binding. Shared or exempt-heavy unresolved providers still fail.
 - **Multi-party:** Multi-entity strings use `multi-party-unsplit` with `relatedEntityIds`.
 - **Layers/ADR-28:** Only `direct` enters custodian maps; scoring requires `verified` + `direct`. `classifyCustodyShare` keeps `sharePct: null` when unmeasured (`wholeBookSingleProvider: true` only when `providerSharePct >= 99.5` or `totalProvidersCount === 1 && knownUnknownExposurePct === 0`).
 

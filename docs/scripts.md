@@ -309,6 +309,12 @@ Admit complete D1 envelopes before projecting rows. Reject malformed or failed n
 
 `check:dex-census-provider-drift` also accepts raw row arrays. Validate identity, outcome and reason on every row.
 
+### Catalog and static export checks
+
+`check:stablecoin-data` verifies active and frozen logo files and warns on unknown controller chains. Review changes to the chain, address or decimals of any deployment in a supply plan before accepting the new per-coin digest in `scripts/lib/reviewed-supply-deployments.json`. External-validator mint/burn legs require a token-bound matcher, dedicated spoke handling or a documented lock/release review. Existing unmatched legs warn individually until resolved.
+
+`seo:check` shares one validated coin inventory across workers and requires the pilot History panels.
+
 ### Safety evidence CLI details
 
 `check:safety-score-v9-data` replays the offline golden scenarios and checks unique IDs and pair references. Historical grades and pairwise gaps do not gate current scores.

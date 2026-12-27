@@ -47,23 +47,6 @@ const LOADING_DOSSIER_TEXT = "Loading research dossier";
 // The server-rendered static profile (StablecoinDetailSeoContent), outside the dossier's Suspense boundary.
 const STATIC_PROFILE_MARKER = 'id="stablecoin-static-profile-title"';
 const HISTORY_PREVIEW_CAPTION_PATTERN = /Latest [\d,]+ of [\d,]+ archived incidents · as of \d{4}-\d{2}-\d{2} UTC\. Recorded history; coverage may be incomplete\./;
-const STABLECOIN_CATALOG_PATH = path.resolve("shared/data/stablecoins/coins.generated.json");
-let navTokenProfileIdsCache;
-
-/** NAV profiles never get a Depeg preview; the catalog is the authority. */
-function getNavTokenProfileIds() {
-  if (navTokenProfileIdsCache) return navTokenProfileIdsCache;
-  navTokenProfileIdsCache = new Set();
-  try {
-    const catalog = JSON.parse(fs.readFileSync(STABLECOIN_CATALOG_PATH, "utf8"));
-    for (const coin of Array.isArray(catalog) ? catalog : []) {
-      if (coin?.flags?.navToken === true) navTokenProfileIdsCache.add(coin.id);
-    }
-  } catch {
-    // A missing catalog only skips the NAV assertion; profile checks still run.
-  }
-  return navTokenProfileIdsCache;
-}
 
 function countHistoryPreviewRows(html) {
   const host = html.indexOf('data-testid="depeg-history-preview"');
@@ -81,22 +64,20 @@ function countHistoryPreviewRows(html) {
  * sentence inside an RSC string, and the inactive Depeg panel must carry the
  * same facts as the rest of the HTML. Profiles outside the pilot are untouched.
  */
-function validateStablecoinProfileHistoryPreview(route, html, errors) {
+function validateStablecoinProfileHistoryPreview(route, html, tags, errors) {
   const profileId = route.slice("/stablecoin/".length, -1);
-  const stripped = stripEmbeddedScripts(html);
-  const hasHistoryShell = /data-history-tab=["']/.test(stripped);
-  if (!hasHistoryShell) return;
-  const previewCount = (stripped.match(/data-testid="depeg-history-preview"/g) ?? []).length;
-  const anchorCount = (stripped.match(/id=["']depeg-history["']/g) ?? []).length;
   const isPilot = STABLECOIN_DETAIL_HISTORY_PILOT_IDS.has(profileId);
-  const isNav = getNavTokenProfileIds().has(profileId);
-
+  const isNav = readCheckedInCoin(profileId)?.navToken;
+  if (!isPilot && !isNav) return;
+  const previewCount = tags.filter(({ attrs }) => attrs.get("data-testid") === "depeg-history-preview").length;
+  const anchorCount = tags.filter(({ attrs }) => attrs.get("id") === "depeg-history").length;
   if (isNav) {
     if (previewCount > 0) errors.push(`${route}: NAV profile renders a depeg history preview`);
     if (anchorCount > 0) errors.push(`${route}: NAV profile renders a #depeg-history panel`);
     return;
   }
-  if (!isPilot) return;
+  const stripped = stripEmbeddedScripts(html);
+  if (!tags.some(({ attrs }) => attrs.get("data-history-tab") === "depeg")) errors.push(`${route}: History preview is missing its History shell`);
   if (anchorCount !== 1) {
     errors.push(`${route}: History preview must own exactly one #depeg-history (found ${anchorCount})`);
   }
@@ -144,7 +125,8 @@ function checkStreamedProfile(route, tags, errors) {
 
 export function collectStablecoinProfileRenderErrors(route, html, filePath, tags) {
   const errors = [];
-  checkStreamedProfile(route, tags ?? collectElementTags(stripNonElementMarkup(html)), errors);
+  const elements = tags ?? collectElementTags(stripNonElementMarkup(html));
+  checkStreamedProfile(route, elements, errors);
   const unresolved = html.match(UNRESOLVED_GRADE_CLAIM_PATTERN);
   if (unresolved) errors.push(`${route}: profile HTML renders an unresolved claim ("${unresolved[0]}")`);
   const markdownPath = path.join(path.dirname(filePath), "index.md");
@@ -161,7 +143,7 @@ export function collectStablecoinProfileRenderErrors(route, html, filePath, tags
   if (html.includes("/compare/?coins=")) {
     errors.push(`${route}: profile HTML links to a /compare/?coins= facet URL (use buildComparePrefillUrl)`);
   }
-  validateStablecoinProfileHistoryPreview(route, html, errors);
+  validateStablecoinProfileHistoryPreview(route, html, elements, errors);
   validateInactiveProfile(route, html, errors);
   return errors;
 }

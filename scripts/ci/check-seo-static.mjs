@@ -3,6 +3,7 @@ import { availableParallelism } from "node:os";
 import path from "node:path";
 import { Worker, parentPort, workerData } from "node:worker_threads";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { checkedInInventory } from "../lib/seo-static/inputs.mjs";
 import { walkOutFiles } from "../lib/seo-sitemap.mjs";
 import { COMPLIANCE_ROUTES, buildCompliancePanelExpectation, validateComplianceRegimePanels } from "../lib/seo-static/compliance.mjs";
 import { validateContractDeploymentSurfaces } from "../lib/seo-static/contracts.mjs";
@@ -147,6 +148,7 @@ function runPageRecordWorker(files, outDir, structuredDataRouteMatrix) {
     const worker = new Worker(new URL(import.meta.url), {
       workerData: {
         kind: "pharos-seo-page-records",
+        coinInventory: checkedInInventory(),
         files,
         outDir,
         structuredDataRouteMatrix,

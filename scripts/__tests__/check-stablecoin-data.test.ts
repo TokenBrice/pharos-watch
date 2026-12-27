@@ -8,7 +8,7 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { FROZEN_IDS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.json";
 import {
-  extractAdapterMappedCoinIds, getAboutSourceIssues, getBridgeIssuerSignatureIssues,
+  extractAdapterMappedCoinIds, getAboutSourceIssues, getBridgeIssuerSignatureIssues, supplyDeploymentDigest,
   getCollidingSymbolContractIssues, getCommodityAllocatedPegMatchIssues, getCommodityProtocolSlugIssue,
   getContractDeploymentIssues, getCrossCoinDeploymentCollisionIssues, getDependencyReserveOverlapIssues,
   getEditorialCoverageIssues, getListingGovernanceIssues, getLiveReserveDependencyTypeLinkIssues,
@@ -48,6 +48,11 @@ const makeMeta = (id: string, o: Partial<StablecoinMeta> = {}): StablecoinMeta =
 const ETH_DEPLOY = { chain: "ethereum", address: "0xabcdef0000000000000000000000000000000000", decimals: 6 };
 
 describe("stablecoin data gates", () => {
+  it("binds supply units to the exact deployment", () => {
+    const pin = (changes = {}) => supplyDeploymentDigest({ contracts: [{ ...ETH_DEPLOY, ...changes }] });
+    expect(new Set([pin(), pin({ decimals: 18 }), pin({ address: "0x" + "1".repeat(40) })]).size).toBe(3);
+  });
+
   it("enforces OTHER promotion, execution certificates, deployments, overdue reviews, symbols, and terminal bindings", () => {
     const { flags } = TRACKED_META_BY_ID.get("sekau-allunity")!;
     for (const [status, navToken, exp] of [["pre-launch", false, null], ["active", false, expect.stringContaining("independent same-unit reference")], ["active", true, null]] as const)

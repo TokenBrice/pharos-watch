@@ -75,6 +75,12 @@ function pagePath(root: string, route: string) {
   return route === "/" ? path.join(root, "index.html") : path.join(root, route.slice(1), "index.html");
 }
 
+const streamedCaption = "Latest <!-- -->6<!-- --> of <!-- -->248 archived incidents · as of <!-- -->2026-10-17<!-- --> UTC. Recorded history; coverage may be incomplete.";
+const historyPreview = ({ rows = 6, anchors = 1, withCaption = true }: { rows?: number; anchors?: number; withCaption?: boolean } = {}) => {
+  const anchor = `<div id="depeg-history" data-history-tab="depeg" hidden><div data-testid="depeg-history-preview"><table>${withCaption ? `<caption>${streamedCaption}</caption>` : ""}<tbody>${Array.from({ length: rows }, (_, i) => `<tr><td>2024-01-0${i + 1}</td><td>+1${i} bps</td><td>1h</td><td>Recovered</td><td>Historical backfill</td></tr>`).join("")}</tbody></table></div></div>`;
+  return `<div data-history-tab="grade" hidden></div>${Array.from({ length: anchors }, () => anchor).join("")}`;
+};
+
 async function writePage(
   root: string, route: string,
   {
@@ -200,7 +206,7 @@ describe("check-seo-static", () => {
     const profile = () => buildSeoPageRecord(pagePath(root, route), root);
     await writePage(root, route, { extraMain: `<details><summary>Reserves</summary><details open>${reserve}</details></details>Loading…` });
     expect(profile().snippetTextErrors).toHaveLength(2);
-    await writePage(root, route, { extraMain: `<details><summary>${reserve}</summary></details><span id="stablecoin-static-profile-title" data-nosnippet>Loading research dossier…</span>` });
+    await writePage(root, route, { extraMain: `<details><summary>${reserve}</summary></details><span id="stablecoin-static-profile-title" data-nosnippet>Loading research dossier…</span>${historyPreview()}` });
     expect(profile().snippetTextErrors).toEqual([]);
     const md = path.join(path.dirname(pagePath(root, route)), "index.md");
     for (const claim of ["Reserve profile.", "N/A", "{{grade}}"]) {
@@ -345,11 +351,6 @@ describe("check-seo-static", () => {
   });
 
   it("enforces the retained depeg History preview in pilot profile HTML", async () => {
-    const streamedCaption = "Latest <!-- -->6<!-- --> of <!-- -->248 archived incidents · as of <!-- -->2026-10-17<!-- --> UTC. Recorded history; coverage may be incomplete.";
-    const preview = ({ rows = 6, anchors = 1, withCaption = true }: { rows?: number; anchors?: number; withCaption?: boolean } = {}) => {
-      const anchor = `<div id="depeg-history" data-history-tab="depeg" hidden><div data-testid="depeg-history-preview"><table>${withCaption ? `<caption>${streamedCaption}</caption>` : ""}<tbody>${Array.from({ length: rows }, (_, i) => `<tr><td>2024-01-0${i + 1}</td><td>+1${i} bps</td><td>1h</td><td>Recovered</td><td>Historical backfill</td></tr>`).join("")}</tbody></table></div></div>`;
-      return `<div data-history-tab="grade" hidden></div>${Array.from({ length: anchors }, () => anchor).join("")}`;
-    };
     const collect = async (route: string, mainText: string) => {
       const root = await makeOutDir();
       await writeBaselinePages(root, [route]);
@@ -357,13 +358,14 @@ describe("check-seo-static", () => {
       await writeSitemap(root, ["/", "/stability-index/", route]);
       return collectFixtureSeoResult(root).errors.filter((e: string) => e.includes("History preview") || e.includes("NAV profile"));
     };
-    expect(await collect("/stablecoin/usdt-tether/", preview())).toEqual([]);
-    expect(await collect("/stablecoin/usdt-tether/", preview({ anchors: 2 }))).toEqual(expect.arrayContaining([expect.stringContaining("History preview must own exactly one #depeg-history (found 2)"), expect.stringContaining("History preview must render exactly once (found 2)")]));
-    expect(await collect("/stablecoin/usdt-tether/", preview({ rows: 7 }))).toEqual([expect.stringContaining("History preview renders 7 incident rows (maximum 6)")]);
-    expect(await collect("/stablecoin/usdt-tether/", preview({ rows: 0 }))).toEqual([expect.stringContaining("History preview renders no incident rows")]);
-    expect(await collect("/stablecoin/usdt-tether/", preview({ withCaption: false }))).toEqual([expect.stringContaining("History preview is missing its capture date or coverage caption")]);
+    expect(await collect("/stablecoin/usdt-tether/", historyPreview())).toEqual([]);
+    expect(await collect("/stablecoin/usdt-tether/", "")).toContainEqual(expect.stringContaining("missing its History shell"));
+    expect(await collect("/stablecoin/usdt-tether/", historyPreview({ anchors: 2 }))).toEqual(expect.arrayContaining([expect.stringContaining("History preview must own exactly one #depeg-history (found 2)"), expect.stringContaining("History preview must render exactly once (found 2)")]));
+    expect(await collect("/stablecoin/usdt-tether/", historyPreview({ rows: 7 }))).toEqual([expect.stringContaining("History preview renders 7 incident rows (maximum 6)")]);
+    expect(await collect("/stablecoin/usdt-tether/", historyPreview({ rows: 0 }))).toEqual([expect.stringContaining("History preview renders no incident rows")]);
+    expect(await collect("/stablecoin/usdt-tether/", historyPreview({ withCaption: false }))).toEqual([expect.stringContaining("History preview is missing its capture date or coverage caption")]);
     expect(await collect("/stablecoin/usdt-tether/", `<div data-history-tab="depeg" hidden><script>{"text":"Latest 6 of 248 archived incidents · as of 2026-10-17 UTC. Recorded history; coverage may be incomplete."}</script></div>`)).toEqual(expect.arrayContaining([expect.stringContaining("History preview must render exactly once (found 0)")]));
-    expect(await collect("/stablecoin/aa-falconx-mev-capital/", preview())).toEqual(expect.arrayContaining([expect.stringContaining("NAV profile renders a depeg history preview"), expect.stringContaining("NAV profile renders a #depeg-history panel")]));
+    expect(await collect("/stablecoin/aa-falconx-mev-capital/", historyPreview())).toEqual(expect.arrayContaining([expect.stringContaining("NAV profile renders a depeg history preview"), expect.stringContaining("NAV profile renders a #depeg-history panel")]));
   });
 
   it("derives inactive profile checks from the registry when the listing-state banner is missing", async () => {
@@ -525,7 +527,7 @@ async function writeContractProfilePage(root: string, { omitLastAddress = false,
   const rows = (omitLastAddress ? USDC_CONTRACTS.slice(0, -1) : USDC_CONTRACTS).map((c) => `<li>${CHAIN_META[c.chain]?.name ?? c.chain} ${c.address}</li>`);
   await writePage(root, "/stablecoin/usdc-circle/", {
     h1: "USD Coin (USDC)", mainText: Array.from({ length: 70 }, (_, i) => `word${i}`).join(" "),
-    extraMain: `<section${omitModuleAnchor ? "" : ' id="contracts"'} aria-label="Contracts, ${USDC_CONTRACTS.length} deployments">${omitFold ? "" : `<details data-module-fold=""><summary>Contract addresses (${USDC_CONTRACTS.length})</summary><ul>${rows.join("")}</ul></details>`}<a href="/chains/${USDC_PREVIEW_CHAIN}/">Chain</a></section>`,
+    extraMain: `${historyPreview()}<section${omitModuleAnchor ? "" : ' id="contracts"'} aria-label="Contracts, ${USDC_CONTRACTS.length} deployments">${omitFold ? "" : `<details data-module-fold=""><summary>Contract addresses (${USDC_CONTRACTS.length})</summary><ul>${rows.join("")}</ul></details>`}<a href="/chains/${USDC_PREVIEW_CHAIN}/">Chain</a></section>`,
   });
 }
 
@@ -748,6 +750,8 @@ describe("safety scores dated preview", () => {
       .toMatchObject({ status: "ok", preview: { rows: [{ id: "coin-a" }] } });
     // An unknown version is named, never read as an absent projection.
     expect(await buildExpectation(dataset([row("coin-a")], {}, { version: 3 }))).toEqual({ status: "unavailable", reason: "display-projection-version-unsupported:3" });
+    await writeFile(path.join(coinDir, "broken.json"), "{}");
+    expect(await buildExpectation(dataset([row("coin-a")]))).toEqual({ status: "unavailable", reason: "active-registry-unavailable" });
   });
 });
 
