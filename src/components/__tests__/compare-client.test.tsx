@@ -143,6 +143,32 @@ describe("CompareClient and coin selector", () => {
     expectRole("button", { name: "Clear all selected coins" });
   });
 
+  it.each([
+    [/Add stablecoin/, CoinSelector, null],
+    [/Swap USD Coin/, CompareCoinSlot, compareOptions[0]],
+  ] as const)("trims search and waits for IME completion before keyboard selection (%s)", (name, Selector, selected) => {
+    const onSelect = vi.fn();
+    render(<Selector coins={compareOptions} selected={selected} onSelect={onSelect} onRemove={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name }));
+    const input = screen.getByRole("combobox");
+    expect(input.getAttribute("aria-controls")).toBe(screen.getByRole("listbox").id);
+    if (selected) expectRole("option", { selected: true, name: /USD Coin/ });
+    fireEvent.change(input, { target: { value: "ust  " } });
+    const option = screen.getByRole("option", { name: /TerraUSD/ });
+    option.scrollIntoView = vi.fn();
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(input.getAttribute("aria-activedescendant")).toBe(option.id);
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    fireEvent.compositionStart(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onSelect.mock.calls).toEqual([[compareOptions[1]]]);
+    expectNoRole("combobox");
+  });
+
   it("allows click-to-swap on a filled CompareCoinSlot without removing first", () => {
     const onSelect = vi.fn();
     const onRemove = vi.fn();
