@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CHAINLINK_MARKET_FEEDS as feeds } from "@shared/lib/chainlink-market-feeds";
+import { WORKER_ACTIVE_META_BY_ID as active } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { buildChainRpcs } from "../chain-registry";
+import { fetchChainlinkMarketPrices as fetchPrices } from "../chainlink-market-feeds";
 import { createDeferredPromise } from "./deferred.test-support";
 
 const word = (v: bigint): string => v.toString(16).padStart(64, "0");
@@ -165,4 +169,36 @@ describe("parseSignedInt256Word & round-data parsers", () => {
       expect(() => reqRound(roundHex(a, u), "test-feed")).toThrow(`test-feed: latestRoundData returned ${msg}`);
     }
   });
+});
+
+it("checks market rounds and gates the entire batch on block and sequencer health", async () => {
+  const rpcs = buildChainRpcs();
+  const read = (...rows: number[][]) => {
+    mMc.mockResolvedValueOnce(rows.map(row => ({
+      label: "", success: true, returnData: `0x${row.map(v => word(BigInt(v))).join("")}`,
+    })));
+    return fetchPrices(rpcs, undefined, NOW, feeds.slice(0, (rows.length - 2) / 2).map((f, i) => ({
+      ...f, chainId: "base", heartbeatSec: i === 7 ? 27 : 3600,
+    })));
+  };
+  const up = [1, 0, NOW - 3601, 0, 0];
+  const round = (age: number, id = 1) => [id, 1e8, 0, NOW - age, 0];
+  const { quotes, summary } = await read([NOW], up, [8], round(1800), [8], round(3900),
+    [8], round(3901), [9], round(1), [8], [1], [8], round(1, 0), [8], round(-31), [8], round(328));
+  expect([...quotes.values()].map(q => [q.mode, q.price])).toEqual([["fresh", 1], ["quiet", 1]]);
+  expect(summary.rejectedCounts).toEqual({ stale: 2, "decimals-mismatch": 1, "malformed-round": 1,
+    "zero-round-id": 1, "future-round": 1 });
+  for (const [time, status] of [[[NOW - 301], up], [[NOW], [1, 1, 1, 0, 0]], [[NOW], [1, 0, NOW - 3600, 0, 0]]]) {
+    expect((await read(time, status, [8], round(0))).quotes.size).toBe(0);
+  }
+  expect(mMc).toHaveBeenCalledTimes(4);
+  expect(mMc.mock.calls[0][3]?.multicallBatchSize).toBe(18);
+  mMc.mockRejectedValue(new Error());
+  expect((await fetchPrices(rpcs)).summary.rejectedCounts["rpc-failure"]).toBe(feeds.length);
+  expect((await fetchPrices(new Map())).summary.chainsQueried).toBe(0);
+});
+
+it("maps each market proxy to one active non-NAV coin", () => {
+  expect(new Set(feeds.map(f => f.stablecoinId)).size).toBe(feeds.length);
+  for (const f of feeds) expect(active.get(f.stablecoinId)?.flags.navToken).toBe(false);
 });

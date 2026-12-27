@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { derivePegRates, getPegReference, isParityPrice, isReferenceParityPrice } from "@shared/lib/peg-rates";
+import { selectedFxMedianContributor, derivePegRates, getPegReference, isParityPrice, isReferenceParityPrice } from "@shared/lib/peg-rates";
 import { REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { PegAssetBase } from "@shared/types/price";
@@ -273,6 +273,8 @@ describe("derivePegRates", () => {
     const at = Date.parse("2026-11-14T12:00:00Z") / 1000;
     const g = (id: string, price: number, priceSource: string, priceConfidence: "high" | "single-source" = "high") =>
       ({ ...asset(id, "peggedGOLD", price, 5e6), priceSource, priceConfidence, priceObservedAt: at - 30, priceObservedAtMode: "upstream" as const });
+    expect(["chainlink-market", "coingecko+kraken+chainlink-market"].map(source =>
+      selectedFxMedianContributor(g("g", 2900, source)).derivation)).toEqual(["oracle", "traded-market"]);
     const r = derivePegRates([g("g1", 2900, "coingecko+coinbase+bitstamp"), g("g2", 2901, "bitstamp", "single-source"), g("g3", 2902, "coinbase+coingecko")], undefined, undefined, {}, at);
     expect(r.contributors?.peggedGOLD?.map((c) => [c.derivation, c.provenanceKey])).toEqual([
       ["traded-market", "market:bitstamp+market:coinbase"], ["traded-market", "market:bitstamp"], ["traded-market", "market:coinbase"],

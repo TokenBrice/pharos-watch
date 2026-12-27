@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { admitsRollbackDexVote, directUsdVenueKeys, getDexGroupLineage, readDexPriceLineage, selectIndependentChallengerPools } from "../dex-liquidity-price-lineage";
-import { buildPrimarySourceCandidates, getDexCoLegBudgetSec, isDexLegWithinCoLegBudget, type PrimaryCollectedQuotes } from "../primary-price-collector";
+import { evaluateQuietChainlinkCorroboration as check, buildPrimarySourceCandidates, getDexCoLegBudgetSec, isDexLegWithinCoLegBudget, type PrimaryCollectedQuotes } from "../primary-price-collector";
 
 const emptyQuotes: PrimaryCollectedQuotes = {
   cgPrice: null, cgObservedAt: null, cgObservedAtMode: null,
@@ -87,6 +87,30 @@ describe("buildPrimarySourceCandidates", () => {
     const { sources } = collect({ ...cg, krakenPrice: 1, krakenQuoteBasis: "last-trade", krakenMarketObservedAt },
       clock, { id: "audx-aussie-dollar-token", symbol: "AUDX" });
     expect(sources.map(s => [s.source, s.nonVotingReason])).toEqual([["coingecko", mirror], ["kraken", trade]]);
+  });
+
+  it("dates votes only with fresh rounds and checks quiet feeds after selection", () => {
+    const quote = { stablecoinId: DUSD.id, chainId: "ethereum", proxyAddress: otherPool, price: 1,
+      updatedAt: BASE_TS - 2000, blockTimestamp: BASE_TS, heartbeatSec: 3600, deviationBps: 100,
+      mode: "quiet", upstreamKey: "oracle:test" } as const;
+    const fresh = { ...quote, mode: "fresh", updatedAt: BASE_TS - 5 } as const;
+    expect(collect({ chainlinkMarketQuote: fresh }).sources).toMatchObject([{ source: "chainlink-market",
+      weight: 2, observedAt: fresh.updatedAt, observedAtMode: "upstream", upstreamKeys: [quote.upstreamKey] }]);
+    expect(collect({ ...cg, chainlinkMarketQuote: quote }).sources).toEqual(collect(cg).sources);
+    expect(collect({ chainlinkMarketQuote: { ...fresh, updatedAt: BASE_TS + 31 } }, clock).sources).toEqual([]);
+    expect(check({ ...quote, deviationBps: 10 }, 0.996, BASE_TS).status).toBe("agrees");
+    expect(check(quote, 0.993, BASE_TS)).toMatchObject({ status: "agrees", check: {
+      kind: "chainlink-heartbeat", observedAt: quote.updatedAt, checkedAt: BASE_TS, freshnessBudgetSec: 3900 } });
+    expect(check(quote, 0.8, BASE_TS).status).toBe("suspect-frozen");
+    expect(check(quote, 1, BASE_TS + 1901).status).toBe("excluded");
+  });
+
+  it("collapses only admitted venue mirrors", () => {
+    const q = { source: "okx", price: 1, observedAt: BASE_TS, observedAtMode: "local_fetch",
+      upstreamKeys: ["venue:okx"], isCoingeckoMirror: true } as const;
+    const { isCoingeckoMirror: _, ...vote } = q;
+    expect(collect({ ...cg, additionalCexQuotes: [q] }).sources).toMatchObject([{ nonVotingReason: "venue-mirror" }, vote]);
+    expect(collect({ ...cg, additionalCexQuotes: [{ ...q, upstreamKeys: [] }] }).sources).toEqual(collect(cg).sources);
   });
 
   it("admits only fresh native HBD quotes without a DEX profile", () => {
