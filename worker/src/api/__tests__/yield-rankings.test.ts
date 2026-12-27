@@ -687,5 +687,10 @@ describe("VERITAS-II finding: degraded yield rows retain nested safety numbers",
     expect(held.rankings[0]!.altSources).toEqual([]);
     expect(isReviewedPublishedYieldSourceExcluded("usdc-circle", uuid)).toBe(true);
     expect(isReviewedPublishedYieldSourceExcluded("usds-sky", `linked-variant:susds-sky:${uuid}`)).toBe(true);
+    for (const [id, pool] of [
+      ["sbold-k3-capital", "2CE146C4-4443-50EB-851B-FC7D37A3CD0A"],
+      ["bold-liquity", "defillama-auto:DAC71F4F-7B97-463A-B19F-9796C56C21F1"],
+      ["ybold-yearn", "defillama:4C29F645-12DB-461F-A1D7-16900D624271"],
+    ] as const) expect(isReviewedPublishedYieldSourceExcluded(id, pool)).toBe(true);
   });
 });

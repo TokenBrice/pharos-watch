@@ -1,5 +1,6 @@
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { RedemptionHoldBlockedError, RedemptionHoldLimitedError, RedemptionReadUnavailableError, type ReserveAdapterDefinition } from "./reserve-adapters/types";
+import { mergeRedemptionHoldLimits } from "../lib/redemption-backstop/reserve-reading";
 import type { ReserveSyncStateRecord } from "../lib/live-reserves/store";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -236,10 +237,25 @@ export function buildReserveAdapterAttemptChainError(
   error.name = "ReserveAdapterAttemptChainError";
   error.attemptSummaries = attemptSummaries;
   const causes = [primaryError, ...fallbackAttempts.map((attempt) => attempt.error)];
-  const measured = causes.find((cause) => cause instanceof RedemptionHoldBlockedError)
-    ?? causes.find((cause) => cause instanceof RedemptionHoldLimitedError);
-  if (measured) error.cause = measured;
-  else if (primaryError instanceof RedemptionReadUnavailableError && fallbackAttempts.length === 0) error.cause = primaryError;
+  const blocked = causes.find((cause) => cause instanceof RedemptionHoldBlockedError);
+  if (blocked) {
+    error.cause = blocked;
+  } else {
+    const limited = causes.filter((cause): cause is RedemptionHoldLimitedError => cause instanceof RedemptionHoldLimitedError);
+    if (limited.length > 0) {
+      const merged = mergeRedemptionHoldLimits(limited.map((item) => item.limits))!;
+      const readUnavailable = causes.every((cause) =>
+        cause instanceof RedemptionReadUnavailableError ||
+        (cause instanceof RedemptionHoldLimitedError && cause.cause instanceof RedemptionReadUnavailableError));
+      error.cause = limited.length === 1 && !readUnavailable
+        ? limited[0]
+        : new RedemptionHoldLimitedError(limited[0]!.message, merged, {
+          cause: readUnavailable ? new RedemptionReadUnavailableError(error.message) : limited[0]!.cause,
+        });
+    } else if (primaryError instanceof RedemptionReadUnavailableError && fallbackAttempts.length === 0) {
+      error.cause = primaryError;
+    }
+  }
   return error;
 }
 

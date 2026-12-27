@@ -30,10 +30,15 @@ export function redemptionRouteFingerprint(id: string): string | null {
   return sha256Hex(stableJsonStringifyV1({ id, config: semanticRedemptionRouteConfig(config) }));
 }
 
-export function currentRedemptionHold(id: string, hold: HeldRedemptionReading, now: number): boolean {
+export function matchesRedemptionRouteFingerprint(id: string, candidate: string | null | undefined): boolean {
   const current = redemptionRouteFingerprint(id);
-  return current != null && hold.maxAgeSec === holdLimit && hold.observedAt <= now && now - hold.observedAt < hold.maxAgeSec &&
-    (hold.routeFingerprint === current || isCompatiblePriorFingerprint(id, current, hold.routeFingerprint));
+  return current != null && candidate != null &&
+    (candidate === current || isCompatiblePriorFingerprint(id, current, candidate));
+}
+
+export function currentRedemptionHold(id: string, hold: HeldRedemptionReading, now: number): boolean {
+  return hold.maxAgeSec === holdLimit && hold.observedAt <= now && now - hold.observedAt < hold.maxAgeSec &&
+    matchesRedemptionRouteFingerprint(id, hold.routeFingerprint);
 }
 
 export function matchesRedemptionOutputs(required: readonly string[], observed: readonly string[] | null | undefined): boolean {
@@ -62,6 +67,30 @@ export function blocksRedemptionHold(metadata: LiveReserveSnapshotMetadata, warn
 
 /** A partial probe can disprove an old quote without establishing an executable new one. */
 export type RedemptionHoldLimits = Pick<LiveReserveRedemptionTelemetry, "capacityUsd" | "capacityRatioOfSupply" | "feeBps">;
+
+export function mergeRedemptionHoldLimits(
+  entries: readonly (RedemptionHoldLimits | undefined)[],
+): RedemptionHoldLimits | undefined {
+  return entries.reduce<RedemptionHoldLimits | undefined>((acc, next) => {
+    if (!next) return acc;
+    if (!acc) return { ...next };
+    return {
+      ...(acc.capacityUsd != null || next.capacityUsd != null ? {
+        capacityUsd: acc.capacityUsd == null ? next.capacityUsd
+          : next.capacityUsd == null ? acc.capacityUsd : Math.min(acc.capacityUsd, next.capacityUsd),
+      } : {}),
+      ...(acc.capacityRatioOfSupply != null || next.capacityRatioOfSupply != null ? {
+        capacityRatioOfSupply: acc.capacityRatioOfSupply == null ? next.capacityRatioOfSupply
+          : next.capacityRatioOfSupply == null ? acc.capacityRatioOfSupply
+            : Math.min(acc.capacityRatioOfSupply, next.capacityRatioOfSupply),
+      } : {}),
+      ...(acc.feeBps != null || next.feeBps != null ? {
+        feeBps: acc.feeBps == null ? next.feeBps
+          : next.feeBps == null ? acc.feeBps : Math.max(acc.feeBps, next.feeBps),
+      } : {}),
+    };
+  }, undefined);
+}
 
 export function exceedsRedemptionLimits(previous: LiveReserveRedemptionTelemetry, limits?: RedemptionHoldLimits): boolean {
   if (!limits) return false;

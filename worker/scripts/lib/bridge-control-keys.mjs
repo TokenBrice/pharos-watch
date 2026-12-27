@@ -1,25 +1,27 @@
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
 import { adaptBridgeReview } from "../../src/lib/safety-score-v9/extension-bridge";
 
-function collectIsoDateSecs(value, out) {
-  if (typeof value === "string") {
-    if (/^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(value)) {
-      const ms = Date.parse(value);
-      if (Number.isFinite(ms)) out.push(Math.floor(ms / 1_000));
-    }
-    return;
-  }
+const AUTHORED_CLOCK_KEYS = new Set(["reviewedAt", "observedAt"]);
+
+function collectAuthoredDateSecs(value, out) {
   if (Array.isArray(value)) {
-    for (const item of value) collectIsoDateSecs(item, out);
+    for (const item of value) collectAuthoredDateSecs(item, out);
   } else if (value && typeof value === "object") {
-    for (const entry of Object.values(value)) collectIsoDateSecs(entry, out);
+    for (const [key, entry] of Object.entries(value)) {
+      if (AUTHORED_CLOCK_KEYS.has(key) && typeof entry === "string" && /^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(entry)) {
+        const ms = Date.parse(entry);
+        if (Number.isFinite(ms)) out.push(Math.floor(ms / 1_000));
+      } else if (entry && typeof entry === "object") {
+        collectAuthoredDateSecs(entry, out);
+      }
+    }
   }
 }
 
-// Pin to the latest authored bridge-review date so static control-key checks never drift with wall-clock time.
+// Pin to the latest authored review/observation date (excluding expiry dates) so checks never drift with wall-clock time.
 function authoredBridgeClock(meta, fallbackClockSec) {
   const dates = [];
-  collectIsoDateSecs(meta?.bridgeRouteRisk, dates);
+  collectAuthoredDateSecs(meta?.bridgeRouteRisk, dates);
   return dates.length > 0 ? Math.max(...dates) : fallbackClockSec;
 }
 

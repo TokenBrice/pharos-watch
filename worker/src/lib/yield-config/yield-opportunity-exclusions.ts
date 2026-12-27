@@ -183,7 +183,10 @@ export function findReviewedYieldSourceExclusion(params: {
     if (assetSources) {
       const { sourceKey } = params;
       return assetSources.stablecoinId === params.stablecoinId && sourceKey != null &&
-        (assetSources.sourceKeys.includes(sourceKey) || assetSources.legacyParent?.poolId === sourceKey
+        (assetSources.sourceKeys.includes(sourceKey)
+          || (normalizedPool !== "" && assetSources.sourceKeys.includes(normalizedPool))
+          || assetSources.legacyParent?.poolId === sourceKey
+          || (normalizedPool !== "" && assetSources.legacyParent?.poolId === normalizedPool)
           || assetSources.sourceKeyPrefixes?.some((prefix) => sourceKey.startsWith(prefix)) === true);
     }
     return poolIds
@@ -206,11 +209,14 @@ export function isReviewedPublishedYieldSourceExcluded(
   }
   const ownerId = resolveLinkedVariantSourceOwnerId(stablecoinId, sourceKey);
   const unwrappedKey = ownerId ? sourceKey.slice(`linked-variant:${ownerId}:`.length) : sourceKey;
+  const pool = publishedPoolIdFromSourceKey(unwrappedKey);
   return isReviewedYieldSourceExcluded({
     stablecoinId: ownerId ?? stablecoinId,
     sourceKey: unwrappedKey,
-    pool: publishedPoolIdFromSourceKey(unwrappedKey),
+    pool,
   }) || (!ownerId && YIELD_OPPORTUNITY_EXCLUSIONS.some(({ assetSources }) =>
     assetSources?.legacyParent?.stablecoinId === stablecoinId &&
-    (assetSources.legacyParent.poolId === sourceKey || assetSources.sourceKeyPrefixes?.some((prefix) => sourceKey.startsWith(prefix)))));
+    (assetSources.legacyParent.poolId === sourceKey
+      || (pool !== undefined && assetSources.legacyParent.poolId === pool)
+      || assetSources.sourceKeyPrefixes?.some((prefix) => sourceKey.startsWith(prefix)))));
 }

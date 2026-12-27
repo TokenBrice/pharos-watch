@@ -793,12 +793,22 @@ describe("fx", () => {
     await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing: { pool: WSTETH_POOL, selector } }), nowSec: 1_757_000_000, validate: false })).rejects.toThrow(`fx on-chain ${kind} read failed for wstETH`);
   });
 
-  it("preserves measured debt veto and ceiling when a collateral read fails", async () => {
+  it("preserves measured debt veto and ceiling when a collateral or price read fails", async () => {
     const missing = { pool: WSTETH_POOL, selector: FX_COLLATERAL_SELECTOR };
     await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing, wstEthDebt: 0n, wbtcDebt: 0n }), nowSec: 1_757_000_000, validate: false }))
       .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
     await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing, wstEthDebt: 2n * WAD, wbtcDebt: 1n * WAD }), nowSec: 1_757_000_000, validate: false }))
-      .rejects.toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 3 } });
+      .rejects.toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 3 }, cause: expect.any(Error) });
+    const withPrice404 = (o: Parameters<typeof onchainNetwork>[0]) => {
+      const net = onchainNetwork(o);
+      return { ...net, json: { [ONCHAIN_PRICE_ENDPOINT]: { status: 404, body: "Not found" } } };
+    };
+    await expect(runAdapter("fx", fxCoin, { network: withPrice404({ wstEthDebt: 0n, wbtcDebt: 0n }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+    await expect(runAdapter("fx", fxCoin, { network: withPrice404({ managerPaused: true }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+    await expect(runAdapter("fx", fxCoin, { network: withPrice404({ wstEthDebt: 1n * WAD, wbtcDebt: 1n * WAD }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 2 } });
   });
 
   it("values on-chain pool raw collateral in each pool's raw unit (stETH for the wstETH pool)", async () => {

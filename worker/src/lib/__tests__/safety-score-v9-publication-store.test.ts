@@ -758,8 +758,18 @@ describe("Safety Score V9 publication payload chunks", () => {
     const restoredDetail = await hDetail(db, detailUrl);
     expect(restoredDetail.status).toBe(200);
     expect(await restoredDetail.text()).toBe(expectedDetail);
-    // Body-only corruption marks materialization pending so scheduled recovery repairs it.
+    // Body-only corruption (different length and equal-byte SHA mismatch) marks pending=1; recovery repairs atomically.
+    const tableFrag = sqlite.prepare("SELECT body FROM safety_score_site_fragments WHERE representation_key = 'table' AND ordinal = 0").get() as { body: string };
+    const flipped = `${tableFrag.body[0] === "{" ? "[" : "{"}${tableFrag.body.slice(1)}`;
+    sqlite.prepare("UPDATE safety_score_site_fragments SET body = ? WHERE representation_key = 'table' AND ordinal = 0").run(flipped);
+    await expect(loadMat(db, "table")).rejects.toThrow(/v9-public-fragment-integrity-invalid/);
+    expect((await readV9MaterializationState(db))?.pending).toBe(1);
+    await materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 });
+    expect((await readV9MaterializationState(db))?.pending).toBe(0);
     sqlite.exec("UPDATE safety_score_site_fragments SET body = 'bad' WHERE representation_key = 'table' AND ordinal = 0");
+    expect((await readV9MaterializationState(db))?.pending).toBe(1);
+    // Float ordinal returns pending=1 rather than throwing a SQLite JSON path error.
+    sqlite.exec("UPDATE safety_score_site_fragments SET ordinal = 0.5 WHERE representation_key = 'table' AND ordinal = 0");
     expect((await readV9MaterializationState(db))?.pending).toBe(1);
     // Rolled-back replacement against a pre-upgrade marker lacking sha256/siteDigests must reject, not report materialized.
     await materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 });

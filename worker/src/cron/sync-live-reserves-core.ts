@@ -765,7 +765,9 @@ export async function syncReserveCoin(args: {
         prevSuccessAttemptId && previousState &&
         (previousState.lastAttemptId === prevSuccessAttemptId || previousState.metadata.redemptionReadFailed === true)) {
       const unavailable = (message: string) => ["network", "upstream-http"].includes(classifyFailure(failureStage, message));
-      if (error instanceof RedemptionReadUnavailableError || (isReserveAdapterAttemptChainError(error)
+      const readUnavailableLimited = measured instanceof RedemptionHoldLimitedError
+        && measured.cause instanceof RedemptionReadUnavailableError;
+      if (error instanceof RedemptionReadUnavailableError || readUnavailableLimited || (isReserveAdapterAttemptChainError(error)
         ? error.cause instanceof RedemptionReadUnavailableError ||
           (error.attemptSummaries.length > 0 && error.attemptSummaries.every(({ message }) => unavailable(message)))
         : unavailable(toErrorMessage(error)))) extras.redemptionReadFailed = true;

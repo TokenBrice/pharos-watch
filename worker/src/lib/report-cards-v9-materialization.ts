@@ -278,6 +278,7 @@ export function v9StagedPublicMaterializationStatements(
     statements.push(db.prepare(`DELETE FROM ${table} WHERE retired_at < ? AND generation_id != ?`)
       .bind(now - V9_PUBLIC_READ_GRACE_SEC, m.safetyScoreIdentity.publicationGenerationId));
   }
+  statements.push(db.prepare("DELETE FROM cache WHERE key = ?").bind(SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationCorrupt));
   return statements;
 }
 
@@ -554,6 +555,28 @@ function admitSelection(row: Selection) {
   return { metadata, identity, health };
 }
 
+async function recordV9PublicMaterializationCorrupt(
+  db: D1Database,
+  publicationGenerationId: string,
+  payloadSha256: string,
+  projectionVersion: number,
+  representationKey: string,
+): Promise<void> {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    await db.prepare(
+      `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    ).bind(
+      SAFETY_SCORE_V9_CACHE_KEYS.publicMaterializationCorrupt,
+      stableJsonStringifyV1({ publicationGenerationId, payloadSha256, projectionVersion, representationKey, detectedAtSec: now }),
+      now,
+    ).run();
+  } catch {
+    // Best-effort repair signal; the reader still fails closed immediately.
+  }
+}
+
 export async function loadV9PublicMaterializedResponse(db: D1Database, representationKey?: string): Promise<{
   body: ReadableStream<Uint8Array>; updatedAt: number; publicationHealth: V9PublicationHealth;
   representationIdentity: { version: number; generationId: string; sha256: string };
@@ -643,14 +666,24 @@ export async function loadV9PublicMaterializedResponse(db: D1Database, represent
         const expected = manifest.fragments[fragments.length];
         if (!expected || fragment.ordinal !== fragments.length || typeof fragment.body !== "string") return unavailable("v9-public-fragments-order-invalid");
         const size = Buffer.byteLength(fragment.body, "utf8");
-        if (size !== expected.bytes || size > V9_PUBLIC_FRAGMENT_MAX_BYTES || sha256HexFromUtf8Chunks([fragment.body]) !== expected.sha256) return unavailable("v9-public-fragment-integrity-invalid");
+        if (size !== expected.bytes || size > V9_PUBLIC_FRAGMENT_MAX_BYTES || sha256HexFromUtf8Chunks([fragment.body]) !== expected.sha256) {
+          if (lagging === null) {
+            await recordV9PublicMaterializationCorrupt(db, servedGenerationId, manifest.payloadSha256, manifest.version, representationKey ?? "public");
+          }
+          return unavailable("v9-public-fragment-integrity-invalid");
+        }
         bytes += size;
         hash.update(fragment.body);
         fragments.push(fragment.body);
       }
       offset = end;
     }
-    if (bytes !== manifest.bytes || hash.digest("hex") !== manifest.sha256) return unavailable("v9-public-body-integrity-invalid");
+    if (bytes !== manifest.bytes || hash.digest("hex") !== manifest.sha256) {
+      if (lagging === null) {
+        await recordV9PublicMaterializationCorrupt(db, servedGenerationId, manifest.payloadSha256, manifest.version, representationKey ?? "public");
+      }
+      return unavailable("v9-public-body-integrity-invalid");
+    }
     const served = { publicationGenerationId: servedGenerationId, publishedAtSec: manifest.publishedAtSec };
     // Within one cadence the previous selected generation carries accepted health re-anchored to itself.
     const effectiveHealth = lagging !== null && withinLagBudget &&

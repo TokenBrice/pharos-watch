@@ -11,7 +11,7 @@ import {
   type AdapterResult,
   type ReserveAdapterDefinition,
 } from "./reserve-adapters/types";
-import type { RedemptionHoldLimits } from "../lib/redemption-backstop/reserve-reading";
+import { mergeRedemptionHoldLimits } from "../lib/redemption-backstop/reserve-reading";
 import type { AdapterLatencyCollector, AdapterLatencyStage } from "./sync-live-reserves-core";
 import {
   buildSharedSourceCacheKey,
@@ -336,29 +336,11 @@ export function createReserveAdapterRunner(args: {
             severity: "info" as const,
             effect: "info" as const,
           };
-          const mergedLimits = [
+          const mergedLimits = mergeRedemptionHoldLimits([
             primaryError instanceof RedemptionHoldLimitedError ? primaryError.limits : undefined,
             ...fallbackAttempts.map(({ error }) => (error instanceof RedemptionHoldLimitedError ? error.limits : undefined)),
             fallbackResult.redemptionHoldLimits,
-          ].reduce<RedemptionHoldLimits | undefined>((acc, next) => {
-            if (!next) return acc;
-            if (!acc) return { ...next };
-            return {
-              ...(acc.capacityUsd != null || next.capacityUsd != null ? {
-                capacityUsd: acc.capacityUsd == null ? next.capacityUsd
-                  : next.capacityUsd == null ? acc.capacityUsd : Math.min(acc.capacityUsd, next.capacityUsd),
-              } : {}),
-              ...(acc.capacityRatioOfSupply != null || next.capacityRatioOfSupply != null ? {
-                capacityRatioOfSupply: acc.capacityRatioOfSupply == null ? next.capacityRatioOfSupply
-                  : next.capacityRatioOfSupply == null ? acc.capacityRatioOfSupply
-                    : Math.min(acc.capacityRatioOfSupply, next.capacityRatioOfSupply),
-              } : {}),
-              ...(acc.feeBps != null || next.feeBps != null ? {
-                feeBps: acc.feeBps == null ? next.feeBps
-                  : next.feeBps == null ? acc.feeBps : Math.max(acc.feeBps, next.feeBps),
-              } : {}),
-            };
-          }, undefined);
+          ]);
           return {
             ...fallbackResult,
             ...(primaryError instanceof RedemptionHoldBlockedError ||

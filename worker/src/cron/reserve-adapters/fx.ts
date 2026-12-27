@@ -1,4 +1,5 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
+import { toErrorMessage } from "@shared/lib/error-utils";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import {
   RedemptionHoldBlockedError,
@@ -165,37 +166,55 @@ export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => 
       if (reads.every(({ debtRaw }) => debtRaw === 0n)) throw new RedemptionHoldBlockedError(msg);
       throw new RedemptionHoldLimitedError(msg, {
         capacityUsd: reads.reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw!, 18), 0),
-      });
+      }, { cause: new RedemptionReadUnavailableError(msg) });
     }
     throw new RedemptionReadUnavailableError(msg);
   }
   const balances: FxBalance[] = reads.map(({ key, amountRaw, debtRaw }) => ({
     key, amountRaw: amountRaw!, debtRaw: debtRaw!,
   }));
+  const totalDebtUsd = balances.reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw, 18), 0);
+  const wrapDebtConstraint = (err: unknown, blocked: boolean, capacityUsd: number): unknown => {
+    if (signal.aborted || err instanceof RedemptionHoldBlockedError || err instanceof RedemptionHoldLimitedError) return err;
+    const msg = toErrorMessage(err);
+    if (blocked || capacityUsd === 0) return new RedemptionHoldBlockedError(msg, { cause: err });
+    return new RedemptionHoldLimitedError(msg, { capacityUsd }, { cause: err });
+  };
 
-  const gates = await fetchOnchainMulticall3({
-    calls: [
-      { label: "allowed", contract: POOL_CONFIGURATION, data: IS_REDEEM_ALLOWED_SELECTOR },
-      { label: "manager-paused", contract: POOL_MANAGER, data: PAUSED_SELECTOR },
-      ...FX_POOL_KEYS.map((key) => ({ label: key, contract: TOKEN_META[key].poolAddress, data: IS_REDEEM_PAUSED_SELECTOR })),
-    ],
-    chain: input.chain, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
-    signal, ctx, timeoutMs: 12_000,
-  });
+  let gates: Awaited<ReturnType<typeof fetchOnchainMulticall3>>;
+  try {
+    gates = await fetchOnchainMulticall3({
+      calls: [
+        { label: "allowed", contract: POOL_CONFIGURATION, data: IS_REDEEM_ALLOWED_SELECTOR },
+        { label: "manager-paused", contract: POOL_MANAGER, data: PAUSED_SELECTOR },
+        ...FX_POOL_KEYS.map((key) => ({ label: key, contract: TOKEN_META[key].poolAddress, data: IS_REDEEM_PAUSED_SELECTOR })),
+      ],
+      chain: input.chain, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+      signal, ctx, timeoutMs: 12_000,
+    });
+  } catch (err) {
+    throw wrapDebtConstraint(err, totalDebtUsd === 0, totalDebtUsd);
+  }
 
   const read = (label: string) => decodeStrictBoolWord(multicallResultOrNull(gates, label));
   const gate = resolveFxRedeemGate(read);
-  const result = await buildFxResult(
-    balances.filter((entry) => entry.amountRaw > 0n),
-    gate, signal, ctx,
-  );
-  // Total debt still bounds the route when its gate cannot be read.
-  if (!gate) result.redemptionHoldLimits = {
-    capacityUsd: balances.reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw, 18), 0),
-  };
-  if (!gate && (read("allowed") === false || read("manager-paused") ||
-      FX_POOL_KEYS.some((key) => read(key)) || balances.every(({ debtRaw }) => debtRaw === 0n))) {
-    result.redemptionHoldBlocked = true;
+  const redeemableDebtUsd = balances
+    .filter(({ key }) => (gate ? gate.openPools.has(key) : read(key) !== true))
+    .reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw, 18), 0);
+  const holdBlocked = (gate != null && gate.closedReason != null) ||
+    (!gate && (read("allowed") === false || read("manager-paused") === true || FX_POOL_KEYS.some((key) => read(key) === true))) ||
+    redeemableDebtUsd === 0;
+  let result: AdapterResult;
+  try {
+    result = await buildFxResult(
+      balances.filter((entry) => entry.amountRaw > 0n),
+      gate, signal, ctx,
+    );
+  } catch (err) {
+    throw wrapDebtConstraint(err, holdBlocked, redeemableDebtUsd);
   }
+  // Open debt still bounds the route when its gate cannot be read.
+  if (!gate) result.redemptionHoldLimits = { capacityUsd: redeemableDebtUsd };
+  if (!gate && holdBlocked) result.redemptionHoldBlocked = true;
   return result;
 };
