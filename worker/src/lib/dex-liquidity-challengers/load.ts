@@ -2,6 +2,7 @@ import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-regist
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { isRecord } from "@shared/lib/type-guards";
+import { logWorkerEvent } from "../structured-log";
 import { readDexPriceLineage, type DexPriceLineage } from "../dex-liquidity-price-lineage";
 import {
   isFreshDexPoolObservation,
@@ -196,7 +197,8 @@ export async function loadPublishedDexPoolChallengers(
 
   // The publisher writes one head per active coin, including authoritative empties.
   // An absent or unsealed head cannot clear a depeg veto.
-  const unreadableAtMinTvlCoins = new Set([...WORKER_ACTIVE_IDS].filter((id) => !snapshotByCoin.has(id)));
+  const missingHeads = [...WORKER_ACTIVE_IDS].filter((id) => !snapshotByCoin.has(id));
+  const unreadableAtMinTvlCoins = new Set(missingHeads);
   const agedAtMinTvlRows: DexPriceChallengerLoadRow[] = [];
   for (const snapshot of snapshotByCoin.values()) {
     // Validate heads before considering any payload or accepting an authoritative empty.
@@ -240,6 +242,15 @@ export async function loadPublishedDexPoolChallengers(
     }
   }
 
+  const staleHeads = staleSnapshotCoins.filter((id) => WORKER_ACTIVE_IDS.has(id));
+  if (missingHeads.length || staleHeads.length) {
+    logWorkerEvent({
+      scope: "lib", level: "warn", event: "dex_challengers.unreadable_heads",
+      message: "Missing or stale active DEX challenger heads",
+      metadata: { nowSec, maxAgeSec, missingCount: missingHeads.length, staleCount: staleHeads.length,
+        missingExamples: missingHeads.slice(0, 10), staleExamples: staleHeads.slice(0, 10) },
+    });
+  }
   return {
     challengersByStablecoin,
     diagnostics: {

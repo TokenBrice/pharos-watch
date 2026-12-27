@@ -99,6 +99,7 @@ export interface HydratedDepegDetection {
   dexPriceRows: Map<string, DexPriceRow>;
   dexPriceSources: Map<string, DexPoolSource[]>;
   dexPoolChallengers: Map<string, DexPoolChallenger[]>;
+  unreadableChallengerCoins: ReadonlySet<string>;
   nativePegQuotes: Map<string, NativePegQuote>;
   openRows: DepegDetectionRow[];
 }
@@ -143,6 +144,7 @@ export interface DepegAssetDecisionInput {
   dexRow?: DexPriceRow;
   protocolSources?: DexPoolSource[];
   challengerPools?: DexPoolChallenger[];
+  challengersUnreadable?: boolean;
   nativePegQuote?: NativePegQuote;
 }
 

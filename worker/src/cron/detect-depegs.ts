@@ -177,6 +177,7 @@ export async function detectDepegEvents(
       dexRow: hydrated.dexPriceRows.get(asset.id),
       protocolSources: hydrated.dexPriceSources.get(asset.id),
       challengerPools: hydrated.dexPoolChallengers.get(asset.id),
+      challengersUnreadable: hydrated.unreadableChallengerCoins.has(asset.id),
       nativePegQuote: hydrated.nativePegQuotes.get(asset.id),
     });
 

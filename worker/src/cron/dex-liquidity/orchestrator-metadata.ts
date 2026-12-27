@@ -57,6 +57,7 @@ export function dexLiquidityDegradedReason(params: {
   analysis: DexLiquidityPostScoreAnalysis;
   persistence: PersistScoresResult;
   dexPriceDiagnostics?: DexPricePersistenceDiagnostics;
+  challengerPublication?: { skippedStablecoins: number };
   historicalSnapshot: HistoricalSnapshotWriteResult;
 }): string | null {
   if (params.criticalSourceFailures.length > 0) return "critical-source-failures";
@@ -71,6 +72,7 @@ export function dexLiquidityDegradedReason(params: {
   if (params.persistence.retention?.error != null || params.dexPriceDiagnostics?.retention?.error != null) {
     return "retention-prune-failed";
   }
+  if (params.challengerPublication && params.challengerPublication.skippedStablecoins > 0) return "challenger-publication-skipped";
   if (params.historicalSnapshot.writeFailed) return "historical-snapshot-write-failed";
   return null;
 }

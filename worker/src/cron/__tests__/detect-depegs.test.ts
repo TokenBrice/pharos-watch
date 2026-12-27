@@ -314,23 +314,28 @@ describe("detectDepegEvents", () => {
       .toEqual([{ id: 1, started_at: now - 600, start_price: 0.98, peak_deviation_bps: -400, peak_price: 0.96, ended_at: null }]);
   });
 
-  it("persists sustained recovery at the observed price and time", async () => {
+  function seedHead(sqlite: ReturnType<typeof openDb>["sqlite"], now: number, hasRows = 0) {
+    sqlite.exec(`INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed)
+        VALUES (1, 'liq', ${now}, ${now}, 1);
+      INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES ('usdt-tether', 1, ${hasRows});`);
+  }
+
+  it.each([true, false])("requires a readable head for sustained recovery (published=%s)", async (published) => {
     const now = nowSec();
     const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 900, recovery_last_seen_at: now - 900 });
+    if (published) seedHead(sqlite, now);
     await detectDepegEvents(db, [usdt(1.001)]);
     expect(qAll(sqlite, "SELECT id, ended_at, recovery_price, recovery_first_seen_at FROM depeg_events"))
-      .toEqual([{ id: 1, ended_at: now, recovery_price: 1.001, recovery_first_seen_at: now - 900 }]);
+      .toEqual([{ id: 1, ended_at: published ? now : null, recovery_price: published ? 1.001 : null, recovery_first_seen_at: published ? now - 900 : null }]);
   });
 
   it("keeps the recovery veto from qualifying published pools", async () => {
     const now = nowSec();
     const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 900, recovery_last_seen_at: now - 900 });
-    sqlite.exec(`INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed)
-        VALUES (1, 'liq', ${now}, ${now}, 1);
-      INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES ('usdt-tether', 1, 1);
-      INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd, price_observed_at)
+    seedHead(sqlite, now, 1);
+    sqlite.exec(`INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd, price_observed_at)
         VALUES (1, 'usdt-tether', 'pool', 'ethereum', 'curve', 'curve', 0.92, 2000000, ${now - 60}),
                (1, 'usdt-tether', 'pool2', 'ethereum', 'balancer', 'balancer', 0.92, 2000000, ${now - 60});`);
     await detectDepegEvents(db, [usdt(1)]);
@@ -378,13 +383,16 @@ describe("detectDepegEvents", () => {
     const now = nowSec();
     const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 960, recovery_last_seen_at: now - 960, recovery_evidence_source: "dex" });
+    seedHead(sqlite, now);
     seedDexEvidence(sqlite, 0.9998, [{ protocol: "fluid", price: 0.9997, tvl: 900_000 }, { protocol: "balancer", price: 1.0001, tvl: 700_000 }, { protocol: "curve", price: 0.9999, tvl: 300_000 }]);
     await detectDepegEvents(db, [usdt(0.9999, { priceSource: "cached", priceConfidence: "fallback", priceUpdatedAt: now - 600 })]);
     expect(qAll(sqlite, "SELECT id, ended_at, recovery_price, close_reason FROM depeg_events")).toEqual([{ id: 1, ended_at: now, recovery_price: 0.9998, close_reason: "recovered-dex" }]);
   });
 
   const runMock = async (rows: Record<string, unknown>[], dex: Record<string, unknown>[], assets: ReturnType<typeof makeAsset>[], fx?: Record<string, number>) => {
-    const db = mockD1([{ match: "depeg_events", rows }, { match: "dex_prices", rows: dex }]);
+    const db = mockD1([{ match: "depeg_events", rows }, { match: "dex_prices", rows: dex },
+      { match: "FROM dex_price_challenger_heads_v2", rows: rows.map(({ stablecoin_id }) =>
+        ({ stablecoin_id, has_rows: 0, source_coverage_complete: 1, snapshot_at: nowSec(), published_at: nowSec() })) }]);
     const sqls = trackPrepare(db);
     await detectDepegEvents(db, assets, fx);
     return { db, sqls };

@@ -281,7 +281,7 @@ Every off-chain, CEX and aggregate DEX confirmation requires a same-direction de
 - Shared pool or conversion identities link challengers into one group. The newest eligible quote represents the group, with bounded TVL breaking clock ties. Confirmation and price hardening both use this rule. A disjoint group contributes independently.
 - Counts as confirmation only when **at least two distinct protocol/source-family groups** reach the full trigger threshold in the same direction, **or** a single qualifying pool with `>= $5M` TVL does so, and the confirming groups are at least as numerous as the groups contradicting the pending direction (opposite-direction or back inside the bar).
 - The single-high-TVL exception replaces only the two-group minimum, never the opposing-group vote: one confirming group can be unopposed or tied with one opposing group, but cannot confirm against two opposing groups.
-- Only sealed v2 publications supply pool challengers. A complete empty head establishes that no pool qualified. Missing heads, incomplete coverage and missing expected payloads leave the veto unreadable and block sustained single-source promotion. Display pools and protocol prices cannot fill these gaps.
+- Only sealed v2 publications supply pool challengers. A complete empty head establishes that no pool qualified. Missing heads, incomplete coverage and missing expected payloads leave the veto unreadable and block sustained single-source promotion. An unreadable or stale head also keeps an open event open: no recovery lane can advance or close on that run, and any recovery in progress restarts. Display pools and protocol prices cannot fill these gaps.
 - Persisted confirmation keys use `pool:<protocol>:<sourceFamily>`.
 
 ### Decision Matrix

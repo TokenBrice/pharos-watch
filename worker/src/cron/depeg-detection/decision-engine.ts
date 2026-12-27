@@ -1185,7 +1185,7 @@ function withPriceCoverage(
       ctx.dexRow != null && isAffirmativeDexPriceRow(ctx.dexRow, input.now, "depeg"))) &&
     // A native quote that contradicts the USD reading cannot sustain that reading.
     (native || ctx.nativeSignal == null || !signalIsWithinThreshold(ctx.nativeSignal, ctx.recoveryThreshold));
-  const trustedAtPar = ctx != null && signal != null &&
+  const trustedAtPar = !input.challengersUnreadable && ctx != null && signal != null &&
     signalIsWithinThreshold(signal, ctx.recoveryThreshold) &&
     (native || (
       (ctx.primarySupportsRecovery || (ctx.dexSupportsRecovery && ctx.dexRow != null &&
@@ -1374,6 +1374,15 @@ export function decideDepegAsset(input: DepegAssetDecisionInput): DepegAssetDeci
   const shouldEvaluateRecovery = input.existing != null && (
     signalIsWithinThreshold(existingSignal, ctx.recoveryThreshold) || nativeShowsRecovery
   );
+  // A missing veto read cannot establish continuity on any recovery lane.
+  if (existing && shouldEvaluateRecovery && input.challengersUnreadable) {
+    const commands: DepegPersistenceCommand[] = recovering(existing) ? [{ type: "clear-recovery", id: existing.id }] : [];
+    appendCandidateClearOnIneligibleExit(commands, existing, input.now);
+    return withPriceCoverage({
+      trackedCoinId: ctx.trackedCoinId, observation: observed, seenEventIds: [existing.id], commands,
+      diagnostics: [withDiagnostic("warn", `[depeg] Kept ${input.asset.id} open: challenger evidence unreadable`)],
+    }, input, ctx);
+  }
   const decision = input.existing
     ? shouldEvaluateRecovery
       ? decideRecovery(ctx, input.existing)
