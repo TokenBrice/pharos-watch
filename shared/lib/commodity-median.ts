@@ -13,6 +13,8 @@ export type CommodityQuoteUnit = {
   assetId?: string;
   commodityEntitlement?: StablecoinData["commodityEntitlement"];
   quoteObservedAtSec?: number | null;
+  /** Opt-in for secondary DEX cross-checks whose quote clock differs from primary `quoteObservedAtSec`. */
+  allowSameDayAsOf?: boolean;
 };
 
 /** Matrixdock adjusts the represented weight daily. Replay must not borrow a later block. */
@@ -27,9 +29,9 @@ export function getCommodityOuncesAtQuote(staticOunces: number | undefined, unit
     || entitlement.observedAtSec > quoteAt
     || bucketTimestampToUtcDay(entitlement.observedAtSec) !== bucketTimestampToUtcDay(quoteAt)
     || !Number.isFinite(entitlement.ozPerToken) || entitlement.ozPerToken <= 0) return null;
-  // Allow bounded same-day as-of retrieval (including dexPriceCheck whose quote clock
-  // differs from the primary quote clock) while rejecting cross-day or unbounded skew.
-  if (entitlement.quoteObservedAtSec !== undefined) {
+  if (!unit.allowSameDayAsOf) {
+    if (entitlement.quoteObservedAtSec !== quoteAt) return null;
+  } else if (entitlement.quoteObservedAtSec !== undefined) {
     if (!Number.isSafeInteger(entitlement.quoteObservedAtSec)
       || entitlement.quoteObservedAtSec <= 0
       || entitlement.quoteObservedAtSec < entitlement.observedAtSec

@@ -155,14 +155,15 @@ describe("buildPrimaryConsensusResults", () => {
     const tracked: DexPriceObs = { ...usgObservation,
       counterpartyPrice: { stablecoinId: "usdc-circle", source: "bitstamp", priceUsd: 0.98, observedAtSec: nowSec } };
     const untracked: DexPriceObs = { ...usgObservation, price: 0.999, tvl: 1e4, poolKey: usgSecondPool };
+    const bitstampCoin = { id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD" };
     const bitstampOnly = emptyQuotes();
-    bitstampOnly.bitstampPrices.set("USG", 0.98);
-    bitstampOnly.bitstampObservedAtBySymbol.set("USG", nowSec);
+    bitstampOnly.bitstampPrices.set("USDT", 0.98);
+    bitstampOnly.bitstampObservedAtBySymbol.set("USDT", nowSec);
     for (const rows of [[tracked, untracked], [tracked, { ...untracked, poolKey: tracked.poolKey, price: tracked.price }]]) {
       const protocol = aggregateProtocolSources(collapseDuplicateObservations(rows).collapsed)[0]!;
       expect(protocol).toMatchObject({ price: 0.98, upstreamKeys: [], pricePoolKeys: [] });
-      for (const [maps, hardSource] of [[usgCurveQuotes(), "curve-onchain"], [bitstampOnly, "bitstamp"]] as const) {
-        const result = consensusFor(usg, maps, { dexPriceSources: new Map([[id, [{ ...protocol, updatedAt: nowSec }]]]) });
+      for (const [asset, maps, hardSource] of [[usg, usgCurveQuotes(), "curve-onchain"], [bitstampCoin, bitstampOnly, "bitstamp"]] as const) {
+        const result = consensusFor(asset, maps, { dexPriceSources: new Map([[asset.id, [{ ...protocol, updatedAt: nowSec }]]]) });
         expect(result).toMatchObject({ price: 0.98, agreeSources: [hardSource], confidence: "single-source" });
       }
     }

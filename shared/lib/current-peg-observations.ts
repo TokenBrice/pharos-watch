@@ -186,7 +186,7 @@ export function deriveCurrentPegObservationMap(options: {
     const dexUnitComparable = meta.id !== "susd-solayer" || asset?.parityQuoteUnit === undefined;
     const dexEligibleBySupply = supply !== null && supply >= DEPEG_EVENT_MIN_SUPPLY_USD;
     if (!pegReferenceUnavailable && dexUnitComparable && dexRow && dexEligibleBySupply) {
-      const dexUnit = { ...unit, quoteObservedAtSec: dexRow.observedAtSec };
+      const dexUnit = { ...unit, quoteObservedAtSec: dexRow.observedAtSec, allowSameDayAsOf: true };
       const dexPegType = registryPegType ?? pegType ?? null;
       const dexReference = getPegReference(dexPegType ?? undefined, pegRates, meta.commodityOunces, dexUnit);
       const dexRawSignal = !navToken && dexReference != null ? deriveDepegSignal(dexRow.dex_price_usd, dexReference) : null;
