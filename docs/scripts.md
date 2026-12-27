@@ -307,6 +307,10 @@ Admit complete D1 envelopes before projecting rows. Reject malformed or failed n
 
 `check:dex-census-provider-drift` also accepts raw row arrays. Validate identity, outcome and reason on every row.
 
+### AI summary candidates
+
+`candidates:ai-summaries` reports numeric matches, contradictions and unadjudicated claims. The JSON `coverage` rows retain reasons, including absent cards and fewer than two reserve slices. Reserve drift uses 20% of the current share, bounded to 1–10 percentage points. Only resolved tokens auto-close. Invalid registrations and unavailable values need review. `--sidecars-only` leaves live tokens unchecked.
+
 ### Safety evidence CLI details
 
 Count only score or grade changes. First sight without a retained baseline stays separate. Identify generation gaps and identity changes before interpreting movement. Preserve source clocks and original JSON evidence.
