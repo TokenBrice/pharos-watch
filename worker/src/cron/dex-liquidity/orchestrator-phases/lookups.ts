@@ -12,7 +12,7 @@ import { pricesAgreeWithinBps } from "../../../lib/price-divergence";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import type { DexAmmExecutionToken } from "@shared/types/dex-execution";
-import type { StablecoinData } from "@shared/types/supply";
+import { IndependentMarketMarkSchema, type StablecoinData } from "@shared/types/supply";
 import { hasIndependentMarketFamilies, isEligibleDexMarketMarkSource, type DexMarketMark, type DexValuationPrices } from "../../../lib/dex-api-token-pricing";
 import {
   classifyPrimaryDepegTrust,
@@ -37,17 +37,20 @@ function marketMarkSourceScope(asset: StablecoinData): "market" | "curve-pools" 
   return sources.includes("curve-onchain") ? "curve-pools" : "market";
 }
 
-/** Re-proves the non-DEX subset of a DEX-backed price before it can value a leg. */
+/** Re-proves the non-DEX subset of a DEX-backed price before it can value a closed-session leg. */
 function admitIndependentMarketMark(asset: StablecoinData, nowSec: number): DexMarketMark | null {
-  const mark = asset.independentMarketMark;
-  if (!mark || WORKER_TRACKED_META_BY_ID.get(asset.id)?.flags.navToken) return null;
+  const parsed = IndependentMarketMarkSchema.safeParse(asset.independentMarketMark);
+  if (!parsed.success || WORKER_TRACKED_META_BY_ID.get(asset.id)?.flags.navToken) return null;
+  const mark = parsed.data;
   const { priceUsd, observedAtSec, observedAtMode, source } = mark;
   const sources = normalizePricingSourceKeys(source);
-  const agreeing = normalizePricingSourceKeys(asset.agreeSources);
+  const agreeSources = Array.isArray(asset.agreeSources)
+    ? asset.agreeSources.filter((value): value is string => typeof value === "string")
+    : [];
+  const agreeing = normalizePricingSourceKeys(agreeSources);
   if (!hasIndependentMarketFamilies(sources) || !sources.every((key) => agreeing.includes(key))) return null;
   if (!Number.isSafeInteger(observedAtSec) || observedAtSec <= 0 || observedAtSec > nowSec ||
-    nowSec - observedAtSec > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC ||
-    (observedAtMode !== "upstream" && observedAtMode !== "local_fetch")) return null;
+    nowSec - observedAtSec > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC) return null;
   if (!Number.isFinite(priceUsd) || priceUsd <= 0 ||
     !pricesAgreeWithinBps(priceUsd, asset.price ?? Number.NaN, DIVERGENCE_THRESHOLD_BPS)) return null;
   const { upstreamKeys, pricePoolKeys } = readDexPriceLineage(mark);
@@ -87,8 +90,9 @@ export async function loadTrackedStablecoinMaps(
   syncStartSec: number,
 ): Promise<TrackedStablecoinMaps> {
   const marketMarks = new Map<string, DexMarketMark>();
+  const closureValuationMarks = new Map<string, DexMarketMark>();
   const curveExecutionMarks = new Map<string, DexMarketMark>();
-  const stablecoinPriceById = Object.assign(new Map<string, number>(), { marketMarks, curveExecutionMarks });
+  const stablecoinPriceById = Object.assign(new Map<string, number>(), { marketMarks, closureValuationMarks, curveExecutionMarks });
   const primaryPriceById = new Map<string, number>();
   const stablecoinMcapById = new Map<string, number>();
   const stablecoinPriceProvenanceById: TrackedStablecoinMaps["stablecoinPriceProvenanceById"] = new Map();
@@ -123,8 +127,6 @@ export async function loadTrackedStablecoinMaps(
             referencePriceObservedAt: observedAt!,
           });
           const scope = observedAt === asset.priceObservedAt ? marketMarkSourceScope(asset) : null;
-          const independentMark = scope === "market" ? null : admitIndependentMarketMark(asset, syncStartSec);
-          if (independentMark) marketMarks.set(asset.id, independentMark);
           if (scope) {
             const lineage = readDexPriceLineage(asset);
             const mark: DexMarketMark = { priceUsd: asset.price, observedAtSec: observedAt!, source: asset.priceSource,
@@ -142,6 +144,12 @@ export async function loadTrackedStablecoinMaps(
         }
       } else {
         skippedWeakTrackedPrices++;
+      }
+      // Keep fresh non-DEX market marks isolated for closed-session valuation even if a co-voting DEX leg aged past 30m.
+      if (asset.price != null && Number.isFinite(asset.price) && asset.price > 0 &&
+        asset.priceConfidence === "high" && !marketMarks.has(asset.id)) {
+        const independentMark = admitIndependentMarketMark(asset, syncStartSec);
+        if (independentMark) closureValuationMarks.set(asset.id, independentMark);
       }
       const mcap = getCirculatingRawOrNull(asset);
       if (mcap !== null && mcap > 0) {

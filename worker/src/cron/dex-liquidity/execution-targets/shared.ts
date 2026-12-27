@@ -14,6 +14,7 @@ export function buildRegisteredTargetInput<TCandidate>(
     candidate,
     stablecoinPriceById: context.stablecoinPriceById,
     minOutputValueRatio: context.minOutputValueRatio,
+    maxOutputValueRatio: context.maxOutputValueRatio,
     chainAddressToId: context.chainAddressToId,
     symbolToChainScopedIds: context.symbolToChainScopedIds,
     validationReferences: context.validationReferences,

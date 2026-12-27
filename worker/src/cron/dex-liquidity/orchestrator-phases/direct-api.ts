@@ -229,6 +229,7 @@ function compactDirectApiProviderEntry(
       (rawPool.source === "pancakeswap" ||
         rawPool.source === "uniswap-v3-shadow" ||
         rawPool.source === "aerodrome-slipstream" ||
+        rawPool.source === "aero-slipstream" ||
         rawPool.source === "fluid") &&
       hasTrackedDirectApiToken(rawPool, lookups)
     ) {

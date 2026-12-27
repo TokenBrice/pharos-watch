@@ -4,6 +4,7 @@ import { captureQuoterV2Pools } from "../quoter-v2-pool-capture";
 import { enrichQuoterV2ExecutionTargets } from "../enrich-quoter-v2-targets";
 import { acknowledgeDexSourcePagination, readDexSourcePaginationState } from "../source-pagination-state";
 import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible } from "../../measured-execution/registry";
+import { createPricingOnlyCapture } from "../../measured-execution/inventory";
 import { encodeQuoterV2ExactInputSingle, encodeV3FactoryGetPool } from "../../measured-execution/quoter-v2";
 import type { SourcePoolGraph, PoolEntry } from "../types";
 import { createSlotDeadline, type SlotDeadline } from "../../../lib/cron-timeouts";
@@ -99,18 +100,13 @@ describe("address-bound discovered QuoterV2 capture", () => {
     const membership = multicall.mock.calls[1]![1][0];
     expect(decodeFunctionData({ abi: SLIP_ABI, data: membership.callData }).args).toEqual([expect.any(String), expect.any(String), 200]);
   });
-  it.each([
-    ["unverified-v3-quoter-v2", "hyperevm"],
-    ["hybra-v3-quoter-v2", "hyperevm"],
-    ["velodrome-slipstream-quoter-v2", "optimism"],
-    ["xswap-v3-quoter-v2", "xdc"],
-  ])("refuses unreviewed, source-only or retired %s capture before opening transport", async (profile, chain) => {
-    expect(await captureQuoterV2Pools(input(profile, chain))).toMatchObject({
-      ok: false, errors: ["quoter-v2-deployment-unreviewed"], pools: [],
-    });
-    expect(rpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
-    expect(isDexMeasuredExecutionDeploymentScoreEligible(profile, chain)).toBe(false);
-  });
+  it.each([["unverified-v3-quoter-v2", "hyperevm"], ["hybra-v3-quoter-v2", "hyperevm"], ["velodrome-slipstream-quoter-v2", "optimism"], ["xswap-v3-quoter-v2", "xdc"]])(
+    "refuses unreviewed %s capture before transport", async (profile, chain) => {
+      expect(await captureQuoterV2Pools(input(profile, chain))).toMatchObject({ ok: false, errors: ["quoter-v2-deployment-unreviewed"], pools: [] });
+      expect(rpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
+      expect(isDexMeasuredExecutionDeploymentScoreEligible(profile, chain)).toBe(false);
+    },
+  );
 });
 
 describe("retained discovered rows enter actual target production", () => {
@@ -165,28 +161,24 @@ describe("retained discovered rows enter actual target production", () => {
     expect(await enrich([pool])).toMatchObject({ exactPoolCount: 1, exactCapableAssets: ["usdc-circle"], telemetry: [BSC_ENRICHED] });
     expect(pool.extra?.measuredExecutionTarget).toMatchObject({ adapterProfileId: "pancakeswap-v3-quoter-v2", feePips: 2500, retainedTvlUsd: 500_000 });
   });
-  it.each([
-    ["uniswap-v3-quoter-v2", "uniswap-v3", "base"],
-    ["uniswap-v3-quoter-v2", "uniswap-v3", "xlayer"],
-    ["uniswap-v3-quoter-v2", "uniswap-v3", "monad"],
-    ["hyperswap-v3-quoter-v2", "hyperswap-v3", "hyperevm"],
-    ["kodiak-v3-quoter-v2", "kodiak-v3", "berachain"],
-    ["pancakeswap-v3-quoter-v2", "pancakeswap", "monad"],
-  ])("collects %s for %s on %s without admitting the shadow deployment to scoring", async (profile, project, chain) => {
-    answers(profile, chain, 100);
-    const pool = row(project, chain);
-    expect(await enrich([pool])).toMatchObject({ exactPoolCount: 1, exactCapableAssets: [] });
-    const target = pool.extra?.measuredExecutionTarget;
-    expect(target).toMatchObject({ adapterProfileId: profile, protocol: project, chain });
-    expect(isDexMeasuredExecutionDeploymentScoreEligible(profile, chain)).toBe(false);
-    if (profile === "hyperswap-v3-quoter-v2") {
-      expect(target?.feePips).toBe(100);
-      expect(target?.tickSpacing).toBeUndefined();
-      expect(decodeFunctionData({ abi: ABI, data: encodeV3FactoryGetPool(target!) }).args?.[2]).toBe(100);
-      const quoteAbi = parseAbi(["function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,uint24 fee,uint160 sqrtPriceLimitX96) params) returns (uint256,uint160,uint32,uint256)"]);
-      expect(decodeFunctionData({ abi: quoteAbi, data: encodeQuoterV2ExactInputSingle(target!, 1_000_000n) }).args?.[0]).toMatchObject({ fee: 100 });
-    }
-  });
+  it.each([["uniswap-v3-quoter-v2", "uniswap-v3", "base"], ["uniswap-v3-quoter-v2", "uniswap-v3", "xlayer"], ["uniswap-v3-quoter-v2", "uniswap-v3", "monad"],
+    ["hyperswap-v3-quoter-v2", "hyperswap-v3", "hyperevm"], ["kodiak-v3-quoter-v2", "kodiak-v3", "berachain"], ["pancakeswap-v3-quoter-v2", "pancakeswap", "monad"]])(
+    "collects shadow %s (%s/%s) without scoring admission", async (profile, project, chain) => {
+      answers(profile, chain, 100);
+      const pool = row(project, chain);
+      expect(await enrich([pool])).toMatchObject({ exactPoolCount: 1, exactCapableAssets: [] });
+      const target = pool.extra?.measuredExecutionTarget;
+      expect(target).toMatchObject({ adapterProfileId: profile, protocol: project, chain });
+      expect(isDexMeasuredExecutionDeploymentScoreEligible(profile, chain)).toBe(false);
+      if (profile === "hyperswap-v3-quoter-v2") {
+        expect(target?.feePips).toBe(100);
+        expect(target?.tickSpacing).toBeUndefined();
+        expect(decodeFunctionData({ abi: ABI, data: encodeV3FactoryGetPool(target!) }).args?.[2]).toBe(100);
+        const quoteAbi = parseAbi(["function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,uint24 fee,uint160 sqrtPriceLimitX96) params) returns (uint256,uint160,uint32,uint256)"]);
+        expect(decodeFunctionData({ abi: quoteAbi, data: encodeQuoterV2ExactInputSingle(target!, 1_000_000n) }).args?.[0]).toMatchObject({ fee: 100 });
+      }
+    },
+  );
   it("keeps a fingerprint with multiple possible physical pools unresolved", async () => {
     const pool = row("uniswap-v3", "ethereum", "cg-concentrated", `fp:ethereum:uniswap-v3:${TOKEN0}:${TOKEN1}`);
     expect(await enrich([pool])).toEqual({ exactPoolCount: 0, exactCapableAssets: [], telemetry: [], positionUpdates: [] });
@@ -197,32 +189,31 @@ describe("retained discovered rows enter actual target production", () => {
     const u = addr(5);
     answers("pancakeswap-v3-quoter-v2", "bsc", 100);
     answers("uniswap-v3-quoter-v2", "ethereum", 100, u);
-    const v3Tracked = row("pancakeswap", "bsc", "cg-cl-1bp");
-    const v2Amm = row("pancakeswap", "bsc", "cg-amm", `bsc:${addr(2)}`);
-    const v3Untracked = row("pancakeswap", "bsc", "cg-cl-1bp", `bsc:${u}`);
-    const chainAddressToId = new Map([
-      ...input("pancakeswap-v3-quoter-v2", "bsc").chainAddressToId,
-      [`ethereum:${TOKEN0}`, "usdc-circle"], [`ethereum:${TOKEN1}`, "usdt-tether"],
-    ]);
+    const v3Tracked = row("pancakeswap", "bsc", "cg-cl-1bp"), v2Amm = row("pancakeswap", "bsc", "cg-amm", `bsc:${addr(2)}`), v3Untracked = row("pancakeswap", "bsc", "cg-cl-1bp", `bsc:${u}`);
+    const chainAddressToId = new Map([...input("pancakeswap-v3-quoter-v2", "bsc").chainAddressToId, [`ethereum:${TOKEN0}`, "usdc-circle"], [`ethereum:${TOKEN1}`, "usdt-tether"]]);
     const result = await enrich(
       [v3Tracked, v2Amm, row("pancakeswap", "bsc", "cg-stable-amm", `bsc:${addr(3)}`), row("aerodrome", "base", "cg-amm", `base:${addr(4)}`), v3Untracked, row("uniswap-v3", "ethereum", "cg-concentrated", `ethereum:${u}`)],
       { chainAddressToId, capturedAt: 1_791_187_200, untrackedCounterpartyPoolKeys: new Set([`bsc:${u}`, `ethereum:${u}`]) },
     );
-    expect(result.telemetry).toEqual([
-      BSC_ENRICHED, { ...BSC_ENRICHED, adapterProfileId: "uniswap-v3-quoter-v2", chain: "ethereum" },
-    ]);
-    expect(v3Tracked.extra?.measuredExecutionTarget?.feePips).toBe(100);
-    expect(v2Amm.extra?.measuredExecutionTarget).toBeUndefined();
-    expect(v3Untracked.extra?.measuredExecutionTarget).toBeUndefined();
+    expect(result.telemetry).toEqual([BSC_ENRICHED, { ...BSC_ENRICHED, adapterProfileId: "uniswap-v3-quoter-v2", chain: "ethereum" }]);
+    expect([v3Tracked.extra?.measuredExecutionTarget?.feePips, v2Amm.extra?.measuredExecutionTarget, v3Untracked.extra?.measuredExecutionTarget]).toEqual([100, undefined, undefined]);
   });
   it("skips score-ineligible shadow deployments when includeShadowDeployments is false", async () => {
     answers("pancakeswap-v3-quoter-v2", "bsc", 100);
-    const active = row("pancakeswap", "bsc", "cg-cl-1bp");
-    const shadow = row("pancakeswap", "monad");
-    const result = await enrich([active, shadow], { includeShadowDeployments: false });
-    expect(result.telemetry).toEqual([BSC_ENRICHED]);
-    expect(active.extra?.measuredExecutionTarget).toBeDefined();
-    expect(shadow.extra?.measuredExecutionTarget).toBeUndefined();
+    const active = row("pancakeswap", "bsc", "cg-cl-1bp"), shadow = row("pancakeswap", "monad");
+    expect((await enrich([active, shadow], { includeShadowDeployments: false })).telemetry).toEqual([BSC_ENRICHED]);
+    expect([active.extra?.measuredExecutionTarget != null, shadow.extra?.measuredExecutionTarget]).toEqual([true, undefined]);
+    const monadMap = new Map([[`monad:${TOKEN0}`, "usd0-usual"], [`monad:${TOKEN1}`, "usdc-circle"]]), trusted = new Map([["usdc-circle", 1]]);
+    for (const [bal, expected] of [[12_500n, 0], [1_000_000n, 1]] as const) {
+      const { binding } = answers("pancakeswap-v3-quoter-v2", "monad", 100);
+      binding[3] = receipt("cl-0-token-0-balance", "balanceOf", bal * 10n ** 6n);
+      binding[4] = receipt("cl-0-token-1-balance", "balanceOf", bal * 10n ** 6n);
+      const pricingOnly = createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map([["usd0-usual", 0.99]]), chainAddressToId: monadMap });
+      const s = { ...row("pancakeswap", "monad"), tvlUsd: 150_000 };
+      const out = await enrich([s], { includeShadowDeployments: false, metrics: new Map([["usd0-usual", { pools: [s] } as SourcePoolGraph]]), chainAddressToId: monadMap, stablecoinPriceById: trusted, pricingOnly });
+      expect([out.telemetry.length, s.extra?.measuredExecutionTarget, pricingOnly.targets.size]).toEqual([0, undefined, expected]);
+      if (expected) expect([...pricingOnly.targets.values()][0]!.retainedTvlUsd).toBe(150_000);
+    }
   });
 });
 

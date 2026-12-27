@@ -30,7 +30,7 @@ import {
 } from "../cohort-store";
 import {
   publishDexMeasuredQuoteGeneration, publishDexMeasuredTargetInventory, pruneDexMeasuredExecutionGenerations,
-  loadLatestPublishedDexMeasuredTargets, loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC,
+  loadLatestPublishedDexMeasuredTargets, loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC, rememberPricingProbeTargets,
   loadPositiveEmptyPoolQuarantines, readPositiveEmptyPoolProof, DEX_MEASURED_EMPTY_POOL_REPROBE_SEC,
 } from "../persistence";
 import { buildDexMeasuredExecutionProfile } from "../profiles";
@@ -140,6 +140,9 @@ describe("measured execution durable publication", () => {
     expect(rows.targets).toEqual([target]);
     expect(rows.generationByTargetId.get(target.targetId)).toBe(generationId);
     expect((await loadPricingProbeTargets(db, expiry + 1)).targets).toEqual([]);
+    const badDb = { prepare: (sql: string) => sql.includes("cache") ? db.prepare(sql) : (() => { throw new Error("d1-down"); })() } as unknown as D1Database;
+    await rememberPricingProbeTargets(db, "liq", [makeV3Target({ stablecoinId: "usd0-usual", capturedAt: expiry })], expiry);
+    expect((await loadPricingProbeTargets(badDb, expiry)).telemetry.status).toBe("read-error");
   });
 
   it("matches a closed-session leg from inventory through published quote history before scoring", async () => {

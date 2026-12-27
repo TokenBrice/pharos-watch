@@ -215,7 +215,7 @@ export function decodePublishedPegType(assetId: string, pegType: string): string
 }
 
 /** The non-DEX market subset of a mixed consensus, kept with its own clock. A malformed receipt is dropped alone. */
-const IndependentMarketMarkSchema = z.object({
+export const IndependentMarketMarkSchema = z.object({
   priceUsd: z.number().finite().positive(),
   observedAtSec: UnixSecondsSchema.positive(),
   observedAtMode: z.enum(["upstream", "local_fetch"]),

@@ -10,7 +10,7 @@ import { getCache, setCacheIfNewer } from "../../lib/db-cache";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { buildMeasuredPoolDirectionKey, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3DirectMeasuredExecutionTargets, type PricingOnlyCapture } from "../measured-execution/inventory";
-import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "../measured-execution/registry";
+import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible, isPricingProbeQuoterDeployment, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "../measured-execution/registry";
 import { createDexMeasuredExecutionRpcBudget } from "../measured-execution/profiles";
 import { captureQuoterV2Pools, QUOTER_V2_CAPTURE_MAX_POOLS, QUOTER_V2_CAPTURE_MAX_REQUESTS, QUOTER_V2_CAPTURE_MAX_WALL_MS } from "./quoter-v2-pool-capture";
 import { normalizeProtocol } from "./pool-helpers";
@@ -152,7 +152,7 @@ function isExcludedNonClQuoterCandidate(protocol: string, pool: PoolEntry): bool
 }
 
 /** Address-bound recovery only; fingerprints continue through the unique-source candidate resolver. */
-type QuoterTargetReferences = Array<{ stablecoinId: string; pool: PoolEntry }>;
+type QuoterTargetReferences = Array<{ stablecoinId: string; pool: PoolEntry; pricingOnlyOnly?: boolean }>;
 type QuoterTargetGroup = { chain: string; adapterProfileId: DexMeasuredExecutionDeployment["adapterProfileId"]; pools: Map<`0x${string}`, QuoterTargetReferences> };
 
 export async function enrichQuoterV2ExecutionTargets(input: {
@@ -194,8 +194,12 @@ export async function enrichQuoterV2ExecutionTargets(input: {
         : protocol === "kodiak-v3" ? "kodiak-v3-quoter-v2" : null;
       if (!adapterProfileId) continue;
       const chain = canonicalExitRouteChain(pool.chain);
-      if (!getDexMeasuredExecutionDeployment(adapterProfileId, chain)) continue;
-      if (input.includeShadowDeployments === false && !isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId, chain)) continue;
+      const deployment = getDexMeasuredExecutionDeployment(adapterProfileId, chain);
+      if (!deployment) continue;
+      const shadowSkippedForScoring =
+        input.includeShadowDeployments === false && !isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId, chain);
+      if (shadowSkippedForScoring && (!input.pricingOnly?.hasSizedCoin(stablecoinId) ||
+        !isPricingProbeQuoterDeployment(deployment.protocol, chain, adapterProfileId, true))) continue;
       // Never peel the final address off a fingerprint or other synthetic id.
       const address = canonicalEvmAddress(pool.poolId.startsWith(`${chain}:`) ? pool.poolId.slice(chain.length + 1) : pool.poolId);
       if (!address) continue;
@@ -207,16 +211,19 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       const key = `${adapterProfileId}:${chain}`;
       const group = groups.get(key) ?? { chain, adapterProfileId, pools: new Map<`0x${string}`, QuoterTargetReferences>() };
       const references = group.pools.get(address) ?? [];
-      references.push({ stablecoinId, pool });
+      references.push({ stablecoinId, pool, ...(shadowSkippedForScoring ? { pricingOnlyOnly: true } : {}) });
       group.pools.set(address, references);
       groups.set(key, group);
     }
   }
-  const telemetry: TargetEnrichmentTelemetry = [...groups.values()].map((group) => ({
-    adapterProfileId: group.adapterProfileId, chain: group.chain,
-    candidates: [...group.pools.values()].reduce((sum, refs) => sum + refs.length, 0),
-    attempted: 0, enriched: 0, dropReasons: {},
-  }));
+  const telemetry: TargetEnrichmentTelemetry = [...groups.values()].flatMap((group) => {
+    const candidates = [...group.pools.values()].reduce(
+      (sum, refs) => sum + refs.filter((ref) => !ref.pricingOnlyOnly).length, 0,
+    );
+    return candidates > 0
+      ? [{ adapterProfileId: group.adapterProfileId, chain: group.chain, candidates, attempted: 0, enriched: 0, dropReasons: {} }]
+      : [];
+  });
   const attempted = new Set<PoolEntry>();
   const answered = new Set<PoolEntry>();
   const assets = new Set<string>();
@@ -244,11 +251,12 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   for (const [key, selected] of selectedByGroup) {
     throwIfAborted(input.signal);
     const group = groups.get(key)!;
-    const groupTelemetry = telemetry.find((entry) => entry.adapterProfileId === group.adapterProfileId && entry.chain === group.chain)!;
+    const groupTelemetry = telemetry.find((entry) => entry.adapterProfileId === group.adapterProfileId && entry.chain === group.chain);
     if (rpcBudget.remainingRequests === 0 || rpcBudget.stopReason || Date.now() >= deadline) break;
     for (const address of selected) for (const reference of group.pools.get(address)!) {
+      if (reference.pricingOnlyOnly) continue;
       attempted.add(reference.pool);
-      groupTelemetry.attempted++;
+      if (groupTelemetry) groupTelemetry.attempted++;
     }
     const timeout = AbortSignal.timeout(Math.max(1, deadline - Date.now()));
     const signal = input.signal ? AbortSignal.any([input.signal, timeout]) : timeout;
@@ -269,15 +277,17 @@ export async function enrichQuoterV2ExecutionTargets(input: {
     // A group cut short by the groups before it has not had its turn. The leader had the whole run, so its turn counts
     // even then, and a slow group cannot lead twice in a row.
     const cutShort = !result?.ok && key !== leader && (timeout.aborted || rpcBudget.stopReason != null || Date.now() >= deadline);
-    if (position.revision && !cutShort) positionUpdates.push({
+    if (position.revision && !cutShort && groupTelemetry) positionUpdates.push({
       sourceKey: positionKey(key), cursor: held ? position.cursor : selected.at(-1)!,
       cycleStartedAt: position.cycleStartedAt ?? input.capturedAt, nowSec: input.capturedAt, completed: false,
       pagesFetched: held ? 0 : selected.length, diagnostics: [],
       expectedRevision: position.revision, generation: crypto.randomUUID(),
     });
     if (!result?.ok) {
-      incrementReason(groupTelemetry.dropReasons, result === null ? "deadline-exhausted" : "source-failure",
-        selected.reduce((sum, address) => sum + group.pools.get(address)!.length, 0));
+      if (groupTelemetry) {
+        incrementReason(groupTelemetry.dropReasons, result === null ? "deadline-exhausted" : "source-failure",
+          selected.reduce((sum, address) => sum + group.pools.get(address)!.filter((ref) => !ref.pricingOnlyOnly).length, 0));
+      }
       continue;
     }
     const builderInput = { pools: result.pools, chainAddressToId: input.chainAddressToId,
@@ -331,13 +341,19 @@ export async function enrichQuoterV2ExecutionTargets(input: {
     for (const address of selected) {
       let attached = false;
       for (const reference of group.pools.get(address)!) {
-        answered.add(reference.pool);
         const physicalId = canonicalExitRouteAssetKey(group.chain, address);
         const directionKey = buildMeasuredPoolDirectionKey(reference.stablecoinId, physicalId);
+        if (reference.pricingOnlyOnly) {
+          const pricingTarget = pricingOnlyTargets?.get(directionKey);
+          if (pricingTarget) input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd));
+          continue;
+        }
+        answered.add(reference.pool);
         const target = targets.get(directionKey);
         if (!target) {
-          input.pricingOnly?.add(pricingOnlyTargets?.get(directionKey), reference.pool.tvlUsd);
-          incrementReason(groupTelemetry.dropReasons, "descriptor-builder-unresolved");
+          const pricingTarget = pricingOnlyTargets?.get(directionKey);
+          if (pricingTarget) input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd));
+          if (groupTelemetry) incrementReason(groupTelemetry.dropReasons, "descriptor-builder-unresolved");
           continue;
         }
         const retainedTarget = { ...target, retainedTvlUsd: reference.pool.tvlUsd };
@@ -352,7 +368,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
         accumulator.set(directionKey, retainedTarget);
         if (isDexMeasuredExecutionDeploymentScoreEligible(group.adapterProfileId, group.chain)) assets.add(reference.stablecoinId);
         attached = true;
-        groupTelemetry.enriched++;
+        if (groupTelemetry) groupTelemetry.enriched++;
       }
       if (attached) exactPoolCount++;
     }
@@ -362,13 +378,13 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   const carriedPools = new Set<PoolEntry>();
   for (const [key, group] of groups) {
     const descriptorCache = slipstreamDescriptorsByGroup.get(key);
-    if (!descriptorCache || descriptorCache.size === 0) continue;
-    const groupTelemetry = telemetry.find((entry) => entry.adapterProfileId === group.adapterProfileId && entry.chain === group.chain)!;
+    const groupTelemetry = telemetry.find((entry) => entry.adapterProfileId === group.adapterProfileId && entry.chain === group.chain);
+    if (!descriptorCache || descriptorCache.size === 0 || !groupTelemetry) continue;
     const syntheticPools: DexApiPool[] = [];
     const carriedPoolAddresses = new Set<string>();
     const carryReferences = new Map<`0x${string}`, QuoterTargetReferences>();
     for (const [address, references] of group.pools) {
-      const pendingRefs = references.filter((ref) => !answered.has(ref.pool));
+      const pendingRefs = references.filter((ref) => !ref.pricingOnlyOnly && !answered.has(ref.pool));
       if (pendingRefs.length === 0) continue;
       const descriptor = descriptorCache.get(address);
       if (!descriptor) continue;
@@ -434,16 +450,18 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   const maxDeferrablePools = (DEX_MEASURED_FRESHNESS_MAX_SEC / 3600 + 1) *
     Math.floor(QUOTER_V2_CAPTURE_MAX_POOLS / Math.max(1, activeGroupCount));
   for (const [key, group] of groups) {
-    const entry = telemetry.find((row) => row.adapterProfileId === group.adapterProfileId && row.chain === group.chain)!;
+    const entry = telemetry.find((row) => row.adapterProfileId === group.adapterProfileId && row.chain === group.chain);
+    if (!entry) continue;
     const admitted = new Set(selectedByGroup.get(key) ?? []);
     for (const [address, references] of group.pools) {
-      for (const { pool } of references) {
+      const scoredRefs = references.filter((ref) => !ref.pricingOnlyOnly);
+      for (const { pool } of scoredRefs) {
         // Never read this run, unlike a pool the probe read and refused: an older quote may still stand.
         if (!answered.has(pool) && !carriedPools.has(pool) && group.pools.size <= maxDeferrablePools) {
           pool.extra = { ...(pool.extra ?? {}), measuredExecutionTargetDeferred: true };
         }
       }
-      const deferred = references.filter((reference) => !attempted.has(reference.pool) && !carriedPools.has(reference.pool)).length;
+      const deferred = scoredRefs.filter((reference) => !attempted.has(reference.pool) && !carriedPools.has(reference.pool)).length;
       if (deferred > 0) incrementReason(entry.dropReasons,
         !admitted.has(address) ? "enrichment-cap" : Date.now() >= deadline ? "deadline-exhausted" : "request-budget-exhausted", deferred);
     }

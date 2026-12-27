@@ -769,6 +769,21 @@ export function buildPoolExecutionCapability(
     ? buildRegisteredDexExecutionTarget({ context, identity, enrichment, stablecoinId })
     : {};
   const measuredExecutionTarget = curveMeasuredTarget ?? registeredTarget.measuredExecutionTarget;
+  if (
+    !measuredExecutionTarget &&
+    context.pricingOnly &&
+    (protocol === "uniswap-v3" || protocol === "uniswap-v4") &&
+    context.pricingOnly.hasSizedCoin(stablecoinId)
+  ) {
+    context.pricingOnly.add(
+      buildRegisteredDexExecutionTarget({
+        context: { ...context, ...context.pricingOnly.builderPrices },
+        identity,
+        enrichment,
+        stablecoinId,
+      }).measuredExecutionTarget,
+    );
+  }
   const curveStableswapRateInputExecutionCandidate =
     curveExecutionCapability.rateInputCandidate &&
     measuredExecutionTarget == null &&

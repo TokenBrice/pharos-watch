@@ -103,7 +103,6 @@ import {
 } from "../measured-execution/inventory";
 import { rememberPricingProbeTargets } from "../measured-execution/persistence";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
-import { capturePricingOnlyPrimaryTargets } from "./execution-target-registry";
 import { enrichEvmV2ExecutionModels, refreshUsdaV2Price } from "./constant-product-v2";
 import { hasTempoPathUsdCandidate, refreshTempoPathUsdPrice } from "./tempo-price";
 import { enrichQuoterV2ExecutionTargets } from "./enrich-quoter-v2-targets";
@@ -715,9 +714,9 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     loadTrackedStablecoinMaps(ctx.db, ctx.syncStartSec),
   ]);
   const { stablecoinPriceById, primaryPriceById, stablecoinMcapById, stablecoinPriceProvenanceById } = trackedMaps;
-  // Closed-session basis for assets measured against their FX reference in open sessions (Liquidity v7.53).
+  // Closed-session basis for non-USD assets without an independent market mark (Liquidity v7.73).
   const fxClosureMarks = buildFxReferenceClosureMarks(
-    stablecoinPriceById, validationReferences, ctx.syncStartSec, WORKER_ACTIVE_STABLECOINS.map(({ id }) => id),
+    stablecoinPriceById, validationReferences, ctx.syncStartSec, WORKER_ACTIVE_STABLECOINS.map(({ id }) => id), primaryPriceById,
   );
   Object.assign(stablecoinPriceById, {
     closureValuationRejectedAssetIds: new Set<string>(),
@@ -776,11 +775,14 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     pricingOnlySizingPriceById: primaryPriceById,
     chainAddressToId: lookups.chainAddressToId,
   });
-  for (const build of [
-    buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3DirectMeasuredExecutionTargets,
-  ]) {
-    for (const target of pricingOnly.buildFromPools(build, directTargetInput).values()) pricingOnly.add(target);
-  }
+  for (const target of [
+    ...pricingOnly.buildFromPools(buildPancakeMeasuredExecutionTargets, directTargetInput).values(),
+    ...pricingOnly.buildFromPools(buildSlipstreamMeasuredExecutionTargets, directTargetInput).values(),
+    ...pricingOnly.buildFromPools(buildSlipstreamMeasuredExecutionTargets, {
+      ...directTargetInput, adapterProfileId: "aero-slipstream-metaquoter" as const,
+    }).values(),
+    ...pricingOnly.buildFromPools(buildUniV3DirectMeasuredExecutionTargets, directTargetInput).values(),
+  ]) pricingOnly.add(target);
   const fluidDirectResult = directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result;
   const fluidMeasuredExecutionTargets = buildFluidMeasuredExecutionTargets({
     ...directTargetInput,
@@ -1094,14 +1096,7 @@ async function buildDexLiquidityPoolState(
     uniswapV4ExecutionCandidates:
       sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates,
     fallbackCounters: ctx.fallbackCounters,
-  });
-  capturePricingOnlyPrimaryTargets(sourceState.pricingOnly, preferredPrimaryPools, {
-    chainAddressToId: sourceState.lookups.chainAddressToId,
-    symbolToChainScopedIds: sourceState.lookups.symbolToChainScopedIds,
-    validationReferences: sourceState.validationReferences,
-    measuredTargetCapturedAt: ctx.syncStartSec,
-    uniV3ExecutionCandidates: sourceState.subgraphEnrichment.uniV3ExecutionCandidates,
-    uniswapV4ExecutionCandidates: sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates,
+    pricingOnly: sourceState.pricingOnly,
   });
   const poolRejections = scopePoolRejections(
     [...sourceState.dataSources.poolRejections, ...rejections], sourceState.dataSources.dexProjects,
@@ -1317,6 +1312,7 @@ async function buildDexLiquidityPoolState(
     metrics,
     chainAddressToId: sourceState.lookups.chainAddressToId,
     stablecoinPriceById: sourceState.stablecoinPriceById,
+    validationReferences: sourceState.validationReferences,
     capturedAt: ctx.syncStartSec,
   });
   // Resolve the registry first so trust-first selection cannot restore an older native quote.
@@ -1400,9 +1396,15 @@ async function buildDexLiquidityPoolState(
       closureValuationRejectedAssetIds.add(id);
     }
   }
+  const stagedClosureMarks = sourceState.stablecoinPriceById.marketMarks || sourceState.stablecoinPriceById.closureValuationMarks
+    ? new Map([
+        ...(sourceState.stablecoinPriceById.closureValuationMarks ?? []),
+        ...(sourceState.stablecoinPriceById.marketMarks ?? []),
+      ])
+    : undefined;
   const poolState: DexLiquidityPoolState = {
     closureValuationRejectedAssetIds: [...closureValuationRejectedAssetIds],
-    closureValuationMarketMarks: sourceState.stablecoinPriceById.marketMarks && [...sourceState.stablecoinPriceById.marketMarks]
+    closureValuationMarketMarks: stagedClosureMarks && [...stagedClosureMarks]
       .filter(([id]) => getReferenceMarket(WORKER_TRACKED_META_BY_ID.get(id)?.flags.pegCurrency) != null),
     closureValuationAssessedAtSec: valuationAssessedAtSec,
     priceRefresh,
@@ -1668,11 +1670,6 @@ async function persistDexLiquidityScoreState(
     ctx.syncStartSec,
     ctx.signal,
   );
-  if (pricingOnlyTargets.length > 0) {
-    // On-chain identity reads run after the source clock, so date the catalog by its newest descriptor.
-    const catalogAt = Math.max(ctx.syncStartSec, ...pricingOnlyTargets.map((target) => target.capturedAt));
-    await rememberPricingProbeTargets(ctx.db, publicationGenerationId, pricingOnlyTargets, catalogAt, ctx.signal);
-  }
   await ctx.reportDexProgress("persistence-generation-complete", {
     message: "Staged bounded DEX liquidity generation batches",
     providerFamily: "d1", done: persistence.candidateRowsWritten ?? 0, total: persistence.expectedRowCount ?? scoreState.scoreResults.size,
@@ -1692,6 +1689,16 @@ async function persistDexLiquidityScoreState(
   });
   // The cutover publishes every staged row or nothing, so the candidate count is now live.
   persistence.currentGenerationRows = persistence.candidateRowsWritten;
+  const catalogNowSec = Math.floor(Date.now() / 1000);
+  const admissiblePricingOnlyTargets = pricingOnlyTargets.filter((target) => target.capturedAt <= catalogNowSec);
+  if (admissiblePricingOnlyTargets.length > 0) {
+    // Only write after atomic cutover; reject future descriptors so cache.updated_at never outruns now.
+    const catalogAt = Math.min(
+      catalogNowSec,
+      Math.max(ctx.syncStartSec, ...admissiblePricingOnlyTargets.map((target) => target.capturedAt)),
+    );
+    await rememberPricingProbeTargets(ctx.db, publicationGenerationId, admissiblePricingOnlyTargets, catalogAt, ctx.signal);
+  }
   sourceState.stablecoinPriceById.clear();
   sourceState.primaryPriceById?.clear();
   sourceState.priceObservations.clear();

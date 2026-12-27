@@ -574,7 +574,7 @@ export async function loadPricingProbeTargets(
     for (const [key, row] of await readPricingCatalog(db, PRICING_ONLY_CATALOG, nowSec, signal)) {
       if (entries.has(key) || !stablecoinIds.has(row.target.stablecoinId)) continue;
       entries.set(key, row);
-      status = "ok";
+      if (status === "missing-generation") status = "ok";
     }
   } catch (error) {
     throwIfAborted(signal);

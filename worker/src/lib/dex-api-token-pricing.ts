@@ -32,6 +32,8 @@ export interface DexMarketMark {
 
 export type DexValuationPrices = ReadonlyMap<string, number> & {
   readonly marketMarks?: ReadonlyMap<string, DexMarketMark>;
+  /** Non-DEX consensus marks kept for closed-session valuation only, never DEX price derivation. */
+  readonly closureValuationMarks?: ReadonlyMap<string, DexMarketMark>;
   readonly curveExecutionMarks?: ReadonlyMap<string, DexMarketMark>;
   readonly closureValuationRejectedAssetIds?: Set<string>;
 };
@@ -116,19 +118,20 @@ export function buildFxReferenceClosureMarks(
   references: PriceValidationReferences | undefined,
   assessedAtSec: number,
   stablecoinIds: Iterable<string>,
+  vetoPrices?: ReadonlyMap<string, number>,
 ): Map<string, DexMarketMark> {
   const marks = new Map<string, DexMarketMark>();
   for (const id of stablecoinIds) {
-    if (prices.marketMarks?.has(id)) continue;
+    if (prices.marketMarks?.has(id) || prices.closureValuationMarks?.has(id)) continue;
     const context = buildPriceValidationContext({ stablecoinId: id });
     const pegKey = context.pegType;
     if (context.navToken || !pegKey || getReferenceMarketClosureStart(getReferenceMarket(context.pegCurrency), assessedAtSec) == null) continue;
     const priceUsd = getFreshReferencePriceForContext(context, references, assessedAtSec);
     const observedAtSec = references?.updatedAtByPeg?.[pegKey];
     if (priceUsd == null || observedAtSec == null) continue;
-    const trackedPrice = prices.get(id);
-    if (trackedPrice !== undefined &&
-      !((relativeBps(trackedPrice, priceUsd)?.absRawBps ?? Infinity) < getDepegThresholdBps(pegKey))) continue;
+    const thresholdBps = getDepegThresholdBps(pegKey);
+    if ([prices.get(id), vetoPrices?.get(id)].some((trackedPrice) =>
+      trackedPrice !== undefined && !((relativeBps(trackedPrice, priceUsd)?.absRawBps ?? Infinity) < thresholdBps))) continue;
     const mode = references?.sourceModeByPeg?.[pegKey];
     marks.set(id, { priceUsd, observedAtSec, source: `fx-reference:${pegKey}`, fxReference: {
       pegKey, cadence: inferFxSourceCadence(pegKey, references?.sourceCadenceByPeg?.[pegKey]),
@@ -143,12 +146,26 @@ export function getClosedReferenceDexValuation(
   stablecoinId: string,
   assessedAtSec: number,
 ) {
-  if (!prices?.marketMarks) return null;
+  if (!prices?.marketMarks && !prices?.closureValuationMarks) return null;
   const market = getReferenceMarket(buildPriceValidationContext({ stablecoinId }).pegCurrency);
   const closureStart = getReferenceMarketClosureStart(market, assessedAtSec);
   if (closureStart == null) return null;
-  const stored = prices.marketMarks.get(stablecoinId);
-  const mark = stored?.fxReference ? stored : getAdmittedDexMarketMark(prices, stablecoinId, assessedAtSec);
+  const storedMarket = prices.marketMarks?.get(stablecoinId);
+  const storedClosure = storedMarket ? undefined : prices.closureValuationMarks?.get(stablecoinId);
+  const stored = storedMarket ?? storedClosure;
+  const mark = stored?.fxReference
+    ? stored
+    : storedMarket
+      ? getAdmittedDexMarketMark(prices, stablecoinId, assessedAtSec)
+      : storedClosure
+        ? getAdmittedDexMarketMark(
+            prices.has(stablecoinId) ? prices : new Map([[stablecoinId, storedClosure.priceUsd]]),
+            stablecoinId,
+            assessedAtSec,
+            undefined,
+            prices.closureValuationMarks,
+          )
+        : null;
   return { market, closureStart, mark: isClosureValuationMark(mark, closureStart, assessedAtSec) ? mark : null };
 }
 

@@ -8,9 +8,9 @@ import { runDepegPipeline, runPostEnrichmentPricePipeline, type PostEnrichmentIn
 import * as checks from "../single-source-price-checks";
 import { anchorBooksDisagree, freshMark, vetoedQuoteAssets } from "../quote-anchor";
 import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
-import { buildPancakeMeasuredExecutionTargets, buildUniV3ExecutionCandidateKey, createPricingOnlyCapture } from "../../measured-execution/inventory";
+import { buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3ExecutionCandidateKey, createPricingOnlyCapture } from "../../measured-execution/inventory";
 import { computeUniswapV4PoolId, UNISWAP_V4_HOOK_FREE_ADDRESS as hookAddress } from "../../measured-execution/uniswap-v4";
-import { capturePricingOnlyPrimaryTargets } from "../../dex-liquidity/execution-target-registry";
+import { processPoolMetrics } from "../../dex-liquidity/process-pools";
 import { loadPricingProbeTargets, rememberPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
 import type * as AbortModule from "../../../lib/abort";
@@ -486,26 +486,42 @@ describe("DEX refresh continuity", () => {
     return { route, reverse, probe, quote, point };
   }
 
-  it.each(["uniswap-v3", "uniswap-v4", "pancakeswap"])("probes an unscored single-source coin on %s", async project => {
+  it.each(["uniswap-v3", "uniswap-v4", "pancakeswap", "aerodrome-slipstream", "aero-slipstream"])("probes an unscored single-source coin on %s", async project => {
     vi.useFakeTimers().setSystemTime(now * 1000);
-    const id = "usd0-usual", { route, quote, probe } = setupSell(id), { chain, poolTokenAddresses: pair = [] } = route;
-    const trusted = new Map([["usdc-circle", 1]]), chainAddressToId = new Map(pair.map((token, i) => [`${chain}:${token}`, [id, "usdc-circle"][i]]));
-    const key = { feePips: 100, tickSpacing: 1, hookAddress }, [currency0, currency1] = pair as `0x${string}`[];
-    const pool = computeUniswapV4PoolId({ ...key, currency0, currency1 });
-    const pools = [{ ...key, chain, project, source: project, poolType: "pancakeswap-v3", pool, poolId: pool, poolAddress: route.poolId.slice(9),
-      poolMeta: "0.01%", tvlUsd: 150_000, price: 1, feeRate: .0001, token0Price: 1, token1Price: 1, activeLiquidity: "1",
-      tokens: [route.tokenIn, route.tokenOut], underlyingTokens: pair }] as never[];
-    const candidates = new Map([[buildUniV3ExecutionCandidateKey(chain, pair, 100)!, pools]]);
-    const input = { pools, chainAddressToId, symbolToChainScopedIds: new Map(), capturedAt: now, measuredTargetCapturedAt: now,
-      uniV3ExecutionCandidates: candidates, uniswapV4ExecutionCandidates: candidates };
-    const capture = createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map([[id, .99]]), chainAddressToId });
-    const collect = (builderPrices: typeof capture.builderPrices) => {
-      capturePricingOnlyPrimaryTargets({ ...capture, builderPrices }, pools, input);
-      if (project === "pancakeswap") buildPancakeMeasuredExecutionTargets({ ...input, ...builderPrices }).forEach(target => capture.add(target));
-      return [...capture.targets.values()];
+    const id = "dola-inverse-finance", base = project.includes("slipstream"), chain = base ? "base" : "ethereum";
+    const { route, quote, probe } = setupSell(id);
+    const tokenIn = { ...route.tokenIn, address: (base ? "0x4621b7a9c75199271f773ebd9a499dbd165c3191" : "0x865377367054516e17014ccded1e7d814edc9ce4") as `0x${string}` };
+    const tokenOut = { ...route.tokenOut, address: (base ? "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913" : "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48") as `0x${string}` };
+    const pair = [tokenIn.address, tokenOut.address] as `0x${string}`[];
+    const trusted = new Map([["usdc-circle", 1]]), chainAddressToId = new Map(pair.map((t, i) => [`${chain}:${t}`, [id, "usdc-circle"][i]]));
+    const key = { feePips: 100, tickSpacing: 1, hookAddress }, pool = computeUniswapV4PoolId({ ...key, currency0: pair[0], currency1: pair[1] });
+    const basePool = { ...key, chain, project, source: project, poolType: project, pool, poolId: pool, poolAddress: route.poolId.slice(9),
+      poolMeta: "0.01%", symbol: "DOLA-USDC", tvlUsd: 150_000, volumeUsd1d: 10_000, price: 1, feeRate: .0001,
+      token0Price: 1, token1Price: 1, activeLiquidity: "1", tokens: [tokenIn, tokenOut], underlyingTokens: pair };
+    const candidates = new Map([[buildUniV3ExecutionCandidateKey(chain, pair, 100)!, [basePool]]]);
+    const collect = (pricingOnly?: ReturnType<typeof createPricingOnlyCapture>, extraPools: unknown[] = []) => {
+      const pools = [basePool, ...extraPools] as never[];
+      if (project.startsWith("uniswap-")) {
+        processPoolMetrics({ pools, dexProjects: new Set([project]), symbolToChainScopedIds: new Map(), chainAddressToId,
+          curvePoolMap: new Map(), uniV3PoolFees: new Map(), uniV3SymbolFees: new Map(), stablecoinPriceById: trusted,
+          uniV3ExecutionCandidates: candidates as never, uniswapV4ExecutionCandidates: candidates as never,
+          measuredTargetCapturedAt: now, volumeObservedAtSec: now, pricingOnly });
+      } else if (pricingOnly) {
+        const build = project === "pancakeswap" ? buildPancakeMeasuredExecutionTargets : buildSlipstreamMeasuredExecutionTargets;
+        const adapterProfileId = project === "aero-slipstream" ? ("aero-slipstream-metaquoter" as const) : undefined;
+        pricingOnly.buildFromPools(build, { pools, chainAddressToId, symbolToChainScopedIds: new Map(), capturedAt: now, adapterProfileId })
+          .forEach(target => pricingOnly.add(target));
+      }
+      return [...(pricingOnly?.targets.values() ?? [])];
     };
-    expect(collect({ stablecoinPriceById: trusted, minOutputValueRatio: 0 })).toEqual([]);
-    const targets = collect(capture.builderPrices);
+    const capture = createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map([[id, .97]]), chainAddressToId });
+    capture.add(makeV3Target({ stablecoinId: id, chain: "hyperevm", protocol: "hyperswap-v3", adapterProfileId: "hyperswap-v3-quoter-v2" }));
+    expect(capture.targets.size).toBe(0);
+    if (project === "uniswap-v3") {
+      expect(collect(createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map([[id, .97]]), chainAddressToId }),
+        [{ ...basePool, tvlUsd: 25_000 }])).toEqual([]);
+    }
+    const targets = collect(capture);
     await rememberPricingProbeTargets(db, "liq", targets, now);
     expect(await db.prepare("SELECT 1 FROM dex_measured_execution_targets").first()).toBeNull();
     expect((await loadPricingProbeTargets(db, now)).telemetry.status).toBe("ok");
@@ -513,7 +529,7 @@ describe("DEX refresh continuity", () => {
     const wave = createEmptyPrimaryConsensusQuoteMaps();
     wave.krakenPrices.set("USDC", 1);
     wave.krakenObservedAtBySymbol.set("USDC", now);
-    const { quotes } = await checks.runPreConsensusAmmProbes({ db, chainRpcs: buildChainRpcs(), syncStartSec: now }, [cg(id, "USD0", now)], wave);
+    const { quotes } = await checks.runPreConsensusAmmProbes({ db, chainRpcs: buildChainRpcs(), syncStartSec: now }, [cg(id, "DOLA", now)], wave);
     expect(probe.mock.calls[0][0].targets).toEqual(targets);
     expect(quotes.get(id)).toMatchObject([{ poolKey: targets[0].poolId, generationId: "liq", tvlUsd: 150_000 }]);
   });

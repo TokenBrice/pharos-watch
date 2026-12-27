@@ -508,7 +508,10 @@ describe("DEX liquidity scoring stage", () => {
     const harness = openDatabase();
     const source = sourceState();
     const pool = poolState(40);
-    const pricingOnlyTargets = [makeV3Target({ stablecoinId: "major" })];
+    const pricingOnlyTargets = [
+      makeV3Target({ stablecoinId: "shadow-only", poolId: "bsc:0x2222222222222222222222222222222222222222", chain: "bsc" }),
+      makeV3Target({ stablecoinId: "major" }),
+    ];
     const expectedMajorPoolIds = pool.metrics.get("major")?.pools.map((entry) => entry.poolId);
     const sourceSlotStartedAt = 10_000;
     const previousSlotStartedAt = sourceSlotStartedAt - 30 * 60;

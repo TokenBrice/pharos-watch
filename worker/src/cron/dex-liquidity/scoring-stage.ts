@@ -54,6 +54,8 @@ export const DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES = 192 * 1024;
 export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 /** The deepest pools suffice for probe planning and keep a metric record far below the chunk cap. */
 const MAX_PRICING_ONLY_TARGETS_PER_COIN = 16;
+/** Caps target-only coins absent from `metrics` (e.g., BSC shadow pools) on the header record. */
+const MAX_HEADER_ORPHAN_PRICING_ONLY_TARGETS = 64;
 const DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE = 4;
 // Bound retained payloads to the same four-chunk envelope as the reader.
 export const DEX_LIQUIDITY_SCORING_STAGE_WRITE_BATCH_SIZE = DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE;
@@ -117,6 +119,8 @@ type ScoringStageRecord =
       schemaVersion: typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
       source: EncodedSourceHeader;
       pool: PoolHeader;
+      // Additive v18 field for target-only coins absent from `metrics`; older decoders ignore it.
+      pricingOnlyTargets?: DexMeasuredExecutionTarget[];
     }
   | { kind: "source-number"; map: "stablecoinMcapById" | "protocolTvlCaps"; key: string; value: number }
   | { kind: "price-observation-set"; stablecoinId: string }
@@ -332,6 +336,17 @@ function* iterateScoringStageRecords(
   let slipstreamMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget> | null =
     poolState.slipstreamMeasuredExecutionTargets;
   const pool = buildPoolHeader(poolState);
+  const orphanPricingOnlyByCoin = new Map<string, DexMeasuredExecutionTarget[]>();
+  for (const target of pricingOnlyTargets) {
+    if (metrics.has(target.stablecoinId)) continue;
+    const list = orphanPricingOnlyByCoin.get(target.stablecoinId) ?? [];
+    list.push(target);
+    orphanPricingOnlyByCoin.set(target.stablecoinId, list);
+  }
+  const orphanPricingOnly = [...orphanPricingOnlyByCoin.values()]
+    .flatMap((list) => list.sort((a, b) => b.retainedTvlUsd - a.retainedTvlUsd).slice(0, MAX_PRICING_ONLY_TARGETS_PER_COIN))
+    .sort((a, b) => b.retainedTvlUsd - a.retainedTvlUsd)
+    .slice(0, MAX_HEADER_ORPHAN_PRICING_ONLY_TARGETS);
 
   yield {
     kind: "header",
@@ -342,6 +357,7 @@ function* iterateScoringStageRecords(
       primaryPrices: sourceState.primaryPriceById ? [...sourceState.primaryPriceById] : undefined,
     },
     pool,
+    ...(orphanPricingOnly.length > 0 ? { pricingOnlyTargets: orphanPricingOnly } : {}),
   };
   if (consumeInput) {
     stablecoinPriceById.clear();
@@ -552,6 +568,12 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       }
       decoder.sourceHeader = record.source;
       decoder.poolHeader = record.pool;
+      if (Array.isArray(record.pricingOnlyTargets)) {
+        for (const target of record.pricingOnlyTargets) {
+          const parsed = DexMeasuredExecutionTargetSchema.safeParse(target);
+          if (parsed.success) decoder.pricingOnlyTargets.push(parsed.data);
+        }
+      }
       return;
     case "source-number": {
       const target = record.map === "stablecoinMcapById"

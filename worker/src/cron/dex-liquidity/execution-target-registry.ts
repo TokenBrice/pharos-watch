@@ -3,11 +3,7 @@ import { buildUniswapV4RegisteredExecutionTarget } from "./execution-targets/uni
 import { buildEvmV2RegisteredExecutionTarget } from "./execution-targets/evm-v2";
 import { buildSuiClmmRegisteredExecutionTarget } from "./execution-targets/sui-clmm";
 
-import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
-import type { PricingOnlyCapture } from "../measured-execution/inventory";
 import type { DexExecutionTargetFactoryInput, DexExecutionTargetFactoryOutput } from "./execution-targets/contract";
-import { normalizeProtocol } from "./pool-helpers";
-import type { LlamaPool } from "./types";
 export type { DexExecutionTargetFactoryInput, DexExecutionTargetFactoryOutput } from "./execution-targets/contract";
 
 const SOLANA_PENDING_FAMILIES = [
@@ -43,29 +39,6 @@ export function buildRegisteredDexExecutionTarget(
   const combined: DexExecutionTargetFactoryOutput = {};
   for (const build of FACTORIES) Object.assign(combined, build(input));
   return combined;
-}
-
-/** Resolve primary Uniswap rows through the scored identity join, at their own reported TVL. */
-export function capturePricingOnlyPrimaryTargets(
-  capture: PricingOnlyCapture,
-  pools: readonly LlamaPool[],
-  context: DexExecutionTargetFactoryInput["context"],
-): void {
-  const pricingContext = { ...context, ...capture.builderPrices };
-  for (const pool of pools) {
-    const protocol = normalizeProtocol(pool.project);
-    if (protocol !== "uniswap-v3" && protocol !== "uniswap-v4") continue;
-    const chainNorm = canonicalExitRouteChain(pool.chain);
-    const stablecoinId = capture.resolveInputId(chainNorm, pool.underlyingTokens ?? []);
-    if (!stablecoinId) continue;
-    const build = protocol === "uniswap-v3" ? buildQuoterV2RegisteredExecutionTarget : buildUniswapV4RegisteredExecutionTarget;
-    capture.add(build({
-      context: pricingContext,
-      stablecoinId,
-      identity: { chainNorm, protocol, poolType: protocol, pool },
-      enrichment: { resolvedPoolType: protocol, rawContribTvl: pool.tvlUsd },
-    })?.measuredExecutionTarget);
-  }
 }
 
 /** No recognized output is distinct from a fail-closed leaf gate. */

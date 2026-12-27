@@ -101,7 +101,7 @@ async function recoverSlipstreamPoolsFromStaging(input: {
       factoryAddress: config.clFactoryAddress,
       parameterName: "tickSpacing",
       maxParameter: 32_767,
-      valuation: "tracked-positive",
+      valuation: "pool-implied",
       candidates,
       chainAddressToId: input.chainAddressToId,
       trackedStablecoinPrices: input.trackedStablecoinPrices,
@@ -119,7 +119,8 @@ async function recoverSlipstreamPoolsFromStaging(input: {
         chain: config.chain,
         poolAddress: pool.candidate.poolAddress,
         poolType: classifyClPoolType(input.protocol, pool.candidate.feeBps),
-        tokens: pool.tokens,
+        // Both legs are tracked coins; leave priceUsd unset so price evidence comes from the ratio and counterparty mark.
+        tokens: pool.tokens.map((token) => ({ ...token, priceUsd: undefined })),
         price: pool.price,
         ratioObservedAtSec: capture.blockTimestamp,
         tvlUsd: pool.tvlUsd,

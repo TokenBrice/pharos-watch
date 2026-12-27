@@ -111,7 +111,7 @@ interface PoolKey {
 interface PoolProbe {
   deployment: UniswapV4Deployment;
   poolId: `0x${string}`;
-  references: { stablecoinId: string; pool: PoolEntry }[];
+  references: { stablecoinId: string; pool: PoolEntry; pricingOnlyOnly?: boolean }[];
   tvlUsd: number;
   cachedKey?: PoolKey;
 }
@@ -335,7 +335,9 @@ export function attachSubgraphUniswapV4ExecutionTargets(input: {
         pool.extra?.measurement?.synthetic || pool.extra?.measurement?.decayed || !Number.isFinite(pool.tvlUsd) || pool.tvlUsd <= 0) continue;
       const chain = canonicalExitRouteChain(pool.chain);
       const deployment = getUniswapV4Deployment(chain);
-      if (!deployment || (input.includeShadowDeployments === false && !deployment.scoreEligible)) continue;
+      if (!deployment) continue;
+      const shadowSkippedForScoring = input.includeShadowDeployments === false && !deployment.scoreEligible;
+      if (shadowSkippedForScoring && !input.pricingOnly?.hasSizedCoin(stablecoinId)) continue;
       const poolId = extractExactUniswapV4PoolId(pool.poolId, chain);
       if (!poolId) continue;
       const candidate = byPoolKey.get(canonicalExitRouteAssetKey(chain, poolId));
@@ -347,6 +349,10 @@ export function attachSubgraphUniswapV4ExecutionTargets(input: {
         stablecoinPriceById: input.stablecoinPriceById,
         retainedTvlUsd: pool.tvlUsd, identityMatch: "exact-pool-id" as const, capturedAt: input.capturedAt,
       };
+      if (shadowSkippedForScoring) {
+        input.pricingOnly?.add(input.pricingOnly.buildV4(targetInput));
+        continue;
+      }
       const target = buildUniswapV4MeasuredExecutionTarget(targetInput);
       if (!target) {
         input.pricingOnly?.add(input.pricingOnly.buildV4(targetInput));
@@ -389,15 +395,19 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         pool.extra?.measurement?.synthetic || pool.extra?.measurement?.decayed || !Number.isFinite(pool.tvlUsd) || pool.tvlUsd <= 0) continue;
       const chain = canonicalExitRouteChain(pool.chain);
       const deployment = getUniswapV4Deployment(chain);
-      if (!deployment || (input.includeShadowDeployments === false && !deployment.scoreEligible)) continue;
+      if (!deployment) continue;
+      const shadowSkippedForScoring = input.includeShadowDeployments === false && !deployment.scoreEligible;
+      if (shadowSkippedForScoring && !input.pricingOnly?.hasSizedCoin(stablecoinId)) continue;
       const poolId = extractExactUniswapV4PoolId(pool.poolId, chain);
       if (!poolId) continue;
-      pool.extra ??= {};
-      pool.extra.executionCapabilityGate = { family: "measured-execution", reason: "target-unresolved" };
+      if (!shadowSkippedForScoring) {
+        pool.extra ??= {};
+        pool.extra.executionCapabilityGate = { family: "measured-execution", reason: "target-unresolved" };
+      }
       deploymentsByChain.set(chain, deployment);
       const key = canonicalExitRouteAssetKey(chain, poolId);
       const probe = probes.get(key) ?? { deployment, poolId, references: [], tvlUsd: pool.tvlUsd };
-      probe.references.push({ stablecoinId, pool });
+      probe.references.push({ stablecoinId, pool, ...(shadowSkippedForScoring ? { pricingOnlyOnly: true } : {}) });
       probe.tvlUsd = Math.max(probe.tvlUsd, pool.tvlUsd);
       probes.set(key, probe);
     }
@@ -411,7 +421,10 @@ export async function enrichUniswapV4ExecutionTargets(input: {
     }
     return entry;
   };
-  for (const probe of probes.values()) entryForChain(probe.deployment.chain).candidates += probe.references.length;
+  for (const probe of probes.values()) {
+    const scoredCount = probe.references.filter((ref) => !ref.pricingOnlyOnly).length;
+    if (scoredCount > 0) entryForChain(probe.deployment.chain).candidates += scoredCount;
+  }
   if (!probes.size || !input.chainRpcs) {
     for (const entry of telemetry) incrementReason(entry.dropReasons, "rpc-unconfigured", entry.candidates);
     return telemetry;
@@ -443,7 +456,8 @@ export async function enrichUniswapV4ExecutionTargets(input: {
     if (cachedKey) {
       if (!isEligibleHookFreeErc20Key(cachedKey)) {
         cachedIneligibleProbes.add(probe);
-        for (const { pool } of probe.references) {
+        for (const { pool, pricingOnlyOnly } of probe.references) {
+          if (pricingOnlyOnly) continue;
           pool.extra!.measuredExecutionDiagnostic = { adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, detail: "initialize-or-state-unresolved" };
           incrementReason(entryForChain(probe.deployment.chain).dropReasons, "initialize-or-state-unresolved");
         }
@@ -482,13 +496,15 @@ export async function enrichUniswapV4ExecutionTargets(input: {
     if (budget.stopReason || budget.remainingRequests < MIN_CHAIN_SETUP_REQUESTS || Date.now() >= deadlineMs - REQUEST_TIMEOUT_MS) break;
     const mark = (detail: string) => {
       for (const probe of chainProbes) for (const reference of probe.references) {
+        if (reference.pricingOnlyOnly) continue;
         reference.pool.extra!.measuredExecutionDiagnostic = { adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, detail };
         incrementReason(entryForChain(probe.deployment.chain).dropReasons, detail);
       }
     };
     for (const probe of chainProbes) {
       attemptedProbes.add(probe);
-      entryForChain(chain).attempted += probe.references.length;
+      const scoredCount = probe.references.filter((ref) => !ref.pricingOnlyOnly).length;
+      if (scoredCount > 0) entryForChain(chain).attempted += scoredCount;
     }
     try {
       const blockNumber = await deps.blockNumber(chain, rpcOptions);
@@ -522,7 +538,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       const pendingPricingOnly: DexMeasuredExecutionTarget[] = [];
       const newlyResolvedKeys = new Map<string, PoolKey>();
       const recordProbeCandidate = (probe: PoolProbe, candidate: UniswapV4ExecutionCandidate | null) => {
-        for (const { stablecoinId, pool } of probe.references) {
+        for (const { stablecoinId, pool, pricingOnlyOnly } of probe.references) {
           const targetInput = candidate && {
             candidate, stablecoinId, chainAddressToId: input.chainAddressToId,
             validationReferences: input.validationReferences,
@@ -530,6 +546,11 @@ export async function enrichUniswapV4ExecutionTargets(input: {
             stablecoinPriceById: input.stablecoinPriceById,
             retainedTvlUsd: pool.tvlUsd, identityMatch: "exact-pool-id" as const, capturedAt: header.timestamp,
           };
+          if (pricingOnlyOnly) {
+            const pricingOnlyTarget = targetInput && input.pricingOnly?.buildV4(targetInput);
+            if (pricingOnlyTarget) pendingPricingOnly.push(pricingOnlyTarget);
+            continue;
+          }
           const target = targetInput && buildUniswapV4MeasuredExecutionTarget(targetInput);
           if (target) pending.push({ pool, target });
           else {
@@ -746,8 +767,8 @@ export async function enrichUniswapV4ExecutionTargets(input: {
         }
       }
       if (identityStopReason) {
-        for (const probe of chainProbes) for (const { pool } of probe.references) {
-          if (pool.extra!.measuredExecutionTarget || pool.extra!.measuredExecutionDiagnostic) continue;
+        for (const probe of chainProbes) for (const { pool, pricingOnlyOnly } of probe.references) {
+          if (pricingOnlyOnly || pool.extra!.measuredExecutionTarget || pool.extra!.measuredExecutionDiagnostic) continue;
           pool.extra!.measuredExecutionDiagnostic = { adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, detail: identityStopReason };
           incrementReason(entryForChain(chain).dropReasons, identityStopReason);
         }
@@ -762,15 +783,17 @@ export async function enrichUniswapV4ExecutionTargets(input: {
   );
   for (const probe of probes.values()) {
     if (cachedIneligibleProbes.has(probe)) continue;
-    if (!selectedProbes.has(probe)) incrementReason(entryForChain(probe.deployment.chain).dropReasons, "enrichment-cap", probe.references.length);
+    const scoredRefs = probe.references.filter((ref) => !ref.pricingOnlyOnly);
+    if (scoredRefs.length === 0) continue;
+    if (!selectedProbes.has(probe)) incrementReason(entryForChain(probe.deployment.chain).dropReasons, "enrichment-cap", scoredRefs.length);
     else if (!attemptedProbes.has(probe)) {
-      for (const { pool } of probe.references) {
+      for (const { pool } of scoredRefs) {
         pool.extra!.measuredExecutionDiagnostic = { adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, detail: unattemptedReason };
       }
-      incrementReason(entryForChain(probe.deployment.chain).dropReasons, unattemptedReason, probe.references.length);
+      incrementReason(entryForChain(probe.deployment.chain).dropReasons, unattemptedReason, scoredRefs.length);
     }
     else if (budget.stopReason) {
-      const deferred = probe.references.filter(({ pool }) => !pool.extra?.measuredExecutionTarget && !pool.extra?.measuredExecutionDiagnostic).length;
+      const deferred = scoredRefs.filter(({ pool }) => !pool.extra?.measuredExecutionTarget && !pool.extra?.measuredExecutionDiagnostic).length;
       if (deferred > 0) incrementReason(entryForChain(probe.deployment.chain).dropReasons, budget.stopReason, deferred);
     }
   }
