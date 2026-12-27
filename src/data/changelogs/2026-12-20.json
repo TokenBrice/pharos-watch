@@ -74,14 +74,74 @@
     {
       "label": "Snapshot archive and releases",
       "tag": "infra",
-      "description": "Cold public snapshots move to a content-addressed R2 archive (migration 0330), Heavy review fields load from a digest-pinned R2 catalog, and Pages releases stop when digest refresh fails or shrinks.",
+      "description": "Cold public snapshots move to a content-addressed R2 archive (migration 0330), Pages releases stop when digest refresh fails or shrinks, and the homepage chart can fill its December 9 to 11 gap.",
       "href": "/status/"
     }
   ],
   "stats": {
-    "totalCommits": 200
+    "totalCommits": 219
   },
   "commits": [
+    {
+      "hash": "05cae140",
+      "message": "fix(charts): release a reviewed re-baseline's rejected interval"
+    },
+    {
+      "hash": "8faefd34",
+      "message": "fix(deploy): retry transient un-nonced CSP during Pages asset propagation"
+    },
+    {
+      "hash": "07c9128c",
+      "message": "fix(deploy): retry transient Pages nonce 404s and scope queue gap to serving window"
+    },
+    {
+      "hash": "06322c63",
+      "message": "Keep public methodology rules readable without private appendices"
+    },
+    {
+      "hash": "907306f7",
+      "message": "Expand Worker execution monitoring and make D1 diagnostics read-only and fast"
+    },
+    {
+      "hash": "150758c1",
+      "message": "Shard Safety Score evidence and pack replay-complete shock measurements"
+    },
+    {
+      "hash": "57d2a9f8",
+      "message": "refactor(frontend): derive design tokens from CSS and separate export checks"
+    },
+    {
+      "hash": "7a143930",
+      "message": "Automate recurring maintenance checks and flag monthly failure-scenario drift"
+    },
+    {
+      "hash": "c0739eb3",
+      "message": "Share Pulse supply admission and compile the editorial policy from JSON"
+    },
+    {
+      "hash": "f955ba71",
+      "message": "fix(methodology): correct pricing drift and retire V8.17 JSX"
+    },
+    {
+      "hash": "99c70532",
+      "message": "Ignore agent guides in production deployment and Next build IDs"
+    },
+    {
+      "hash": "41673b45",
+      "message": "Reject incomplete Worker, curation and UI smoke evidence"
+    },
+    {
+      "hash": "adb2eeac",
+      "message": "data(pre-launch): refresh tracked stablecoins and summaries for 2026-12-20"
+    },
+    {
+      "hash": "87842847",
+      "message": "data(funding): reconcile weekly donations through 2026-12-20"
+    },
+    {
+      "hash": "7a1549e6",
+      "message": "test(blacklist): assert the publication clock after D1 retries"
+    },
     {
       "hash": "dab22936",
       "message": "docs(methodology): publish the evidence boundaries and bind evaluation inputs"
@@ -101,66 +161,6 @@
     {
       "hash": "cc6dda52",
       "message": "fix(supply): bind economic allocations to the original census"
-    },
-    {
-      "hash": "0212c7cf",
-      "message": "fix(flows): keep the XAUH conservation audit outside active coverage"
-    },
-    {
-      "hash": "88f1458b",
-      "message": "chore(ops): retire spent exceptions and refresh time-limited evidence"
-    },
-    {
-      "hash": "107841b3",
-      "message": "fix(maintenance): pin the trusted script parser and surface overdue pauses"
-    },
-    {
-      "hash": "841e2565",
-      "message": "Address Opus xhigh pre-ship review minor findings"
-    },
-    {
-      "hash": "011cba37",
-      "message": "fix(yield): harden JLTXX multi-day distributions, Enosys Flare RPC, Metal X failover and anchor-only TVL bypass (v8.72)"
-    },
-    {
-      "hash": "97021d86",
-      "message": "Avoid regex XML comment stripping in JLTXX N-MFP3 header pre-check"
-    },
-    {
-      "hash": "7f68f7b45",
-      "message": "Tighten JLTXX header/amendment guards, carry tests and SomniaLend budget"
-    },
-    {
-      "hash": "55d54a8a",
-      "message": "Address Sprint 4 Opus xhigh pre-ship review findings"
-    },
-    {
-      "hash": "18bb6d1e",
-      "message": "Integrate Sprint 4 ADR-3 v10.68/v4.68/v8.71, docs, test fix and generated artifacts"
-    },
-    {
-      "hash": "950462cf",
-      "message": "Correct inherited same-day settlement on eleven issuer routes"
-    },
-    {
-      "hash": "f0af9ec9",
-      "message": "Correct nine inherited same-day issuer settlement labels"
-    },
-    {
-      "hash": "0595525e",
-      "message": "Correct ten inherited same-day issuer settlement labels"
-    },
-    {
-      "hash": "9ccd1d36",
-      "message": "Correct inherited same-day settlement on twelve major issuer routes"
-    },
-    {
-      "hash": "d97a5608",
-      "message": "Register the official Avalanche USAT bridge for lending discovery"
-    },
-    {
-      "hash": "f3f1df0d",
-      "message": "Document OpenEden's Solana wrapper and outstanding Plasma USDO"
     }
   ]
 }
