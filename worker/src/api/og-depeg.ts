@@ -328,7 +328,7 @@ async function renderDepegBriefing(db: D1Database): Promise<Response> {
 
   const recoveredToday = closedEvents.results.filter((row) => {
     const recoveryAt = admittedDepegRecoveryAt(row, { inferLegacyClose: true });
-    return recoveryAt != null && recoveryAt > oneDayAgo && recoveryAt <= now;
+    return recoveryAt != null && row.ended_at != null && row.ended_at > oneDayAgo && row.ended_at <= now;
   }).length;
   const rows = activeDepegs.map(({ symbol, bps, deviationBps, deviationHeld, deviationStale, evidence, pegCurrency, peakBps, peakBasis, peakPeerMedianUsd }) => {
     const currentNote = deviationBps == null

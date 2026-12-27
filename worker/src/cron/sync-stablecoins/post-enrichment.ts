@@ -1,3 +1,4 @@
+import { readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import type { FxRateState } from "../../lib/fx-rate-state";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { logWorkerEventArgs } from "../../lib/structured-log";
@@ -181,10 +182,18 @@ export async function runPostEnrichmentPricePipeline(
 
     const fiatPremiumEvidence = getFiatPremiumEvidenceForCurrentAsset(asset, input.primaryPriceResults);
     const candidatePrices = getPostEnrichmentCandidatePricesForCurrentAsset(asset, input.primaryPriceResults);
+    const primary = candidatePrices && input.primaryPriceResults?.get(asset.id);
+    const fallback = asset.priceConfidence === "fallback" && asset.priceSource;
     const decision = validatePublishedAssetPrice({
       asset,
       candidatePrices,
-      upstreamKeysBySource: candidatePrices && input.primaryPriceResults?.get(asset.id)?.upstreamKeysBySource,
+      upstreamKeysBySource: fallback
+        ? { ...primary?.upstreamKeysBySource, [fallback]: asset.upstreamKeys ?? asset.pricePoolKeys }
+        : primary?.upstreamKeysBySource,
+      observedAtBySource: fallback
+        ? { ...primary?.observedAtBySource, [fallback]: asset.priceObservedAt ?? null } : primary?.observedAtBySource,
+      observedAtModeBySource: fallback
+        ? { ...primary?.observedAtModeBySource, [fallback]: asset.priceObservedAtMode ?? null } : primary?.observedAtModeBySource,
       fiatPremiumEvidence,
       contractFillDefault:
         splitCompositePriceSource(asset.priceSource ?? "").includes("defillama-contract") &&
@@ -376,10 +385,6 @@ export async function runPostEnrichmentPricePipeline(
       const primaryPriceResult = replacingList ? undefined : input.primaryPriceResults?.get(asset.id);
       const openConfirmedDepeg = input.openConfirmedDepegs?.get(asset.id) ?? null;
       const datedCandidates = candidates.filter((candidate) => !candidate.recentActivity);
-      const datedCandidatePrices = Object.fromEntries(datedCandidates.map((candidate) => [candidate.source, candidate.price]));
-      const sharedCandidatePrices = primaryPriceResult?.allPrices
-        ? { ...primaryPriceResult.allPrices, ...datedCandidatePrices }
-        : datedCandidatePrices;
       for (const [candidateIndex, candidate] of candidates.entries()) {
         const validationContext = validationContexts.get(asset);
         if (replacingList && (
@@ -398,16 +403,28 @@ export async function runPostEnrichmentPricePipeline(
         const agreeSources = [...new Set([candidate.source, ...datedCandidates
           .filter((other) => pricesAgreeWithinBps(candidate.price, other.price, DIVERGENCE_THRESHOLD_BPS))
           .map((other) => other.source)])];
-        const candidatePrices = candidate.recentActivity
-          ? { ...sharedCandidatePrices, [candidate.source]: candidate.price }
-          : sharedCandidatePrices;
+        // Replace a source's price, lineage and clock together. An unproven
+        // staged quote cannot inherit the primary candidate's pool identities.
+        const candidatePrices = { ...primaryPriceResult?.allPrices };
+        const upstreamKeysBySource = { ...primaryPriceResult?.upstreamKeysBySource };
+        const observedAtBySource = { ...primaryPriceResult?.observedAtBySource };
+        const observedAtModeBySource = { ...primaryPriceResult?.observedAtModeBySource };
+        for (const row of candidate.recentActivity ? [...datedCandidates, candidate] : datedCandidates) {
+          const lineage = readDexPriceLineage(row);
+          candidatePrices[row.source] = row.price;
+          upstreamKeysBySource[row.source] = lineage.upstreamKeys ?? lineage.pricePoolKeys;
+          observedAtBySource[row.source] = row.observedAt;
+          observedAtModeBySource[row.source] = row.observedAtMode;
+        }
         const decision = validateFallbackPriceCandidate({
           price: candidate.price,
           source: candidate.source,
           confidence: "fallback",
           agreeSources,
           candidatePrices,
-          upstreamKeysBySource: primaryPriceResult?.upstreamKeysBySource,
+          upstreamKeysBySource,
+          observedAtBySource,
+          observedAtModeBySource,
           validationContext,
           validationReferences,
           previousTrustedPrice: previousTrustedPrices?.get(asset.id) ?? null,
@@ -439,6 +456,9 @@ export async function runPostEnrichmentPricePipeline(
           syncedAt: candidate.recentActivity?.collectedAt ?? input.syncStartSec,
           pricePublicationReason: decision.publicationReason,
         });
+        const lineage = readDexPriceLineage(candidate);
+        if (lineage.upstreamKeys?.length) asset.upstreamKeys = [...lineage.upstreamKeys];
+        if (lineage.pricePoolKeys?.length) asset.pricePoolKeys = [...lineage.pricePoolKeys];
         cachedFallbackCount++;
         break;
       }

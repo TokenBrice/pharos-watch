@@ -191,6 +191,7 @@ describe("validatePrimaryPriceCandidate — weak fallback fixed-peg depegs", () 
 
   const weakCases: Array<[string, "primary" | "fallback", Omit<Parameters<typeof validatePrimaryPriceCandidate>[0], "validationContext">, boolean, string?]> = [
     ["rejects depeg-sized address-provider quote", "primary", priceRow(0.9459920248, "coingecko-onchain-address", "single-source"), false, "weak_fallback_depeg_requires_corroboration"],
+    ["rejects Jupiter plus Orca", "fallback", { ...priceRow(.75, "jupiter", "fallback"), candidatePrices: { "orca-dex": .75 } }, false],
     ["accepts near-peg address-provider quote", "primary", priceRow(0.99967, "coingecko-onchain-address", "single-source"), true],
     ["allows exact DefiLlama contract fallback", "primary", priceRow(0.9459920248, "defillama-contract", "single-source"), true],
     ["allows depeg-sized hard-source quotes", "primary", priceRow(0.9459920248, "pyth", "single-source"), true],

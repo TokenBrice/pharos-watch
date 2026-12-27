@@ -204,7 +204,7 @@ describe("hydrateDepegDetection", () => {
     expect(decideDepegAsset({ ...h, asset: peers[0], meta: metaOf(peers[0].id) })).toMatchObject({ observation: { kind: "observed" }, commands: [] });
   });
 
-  it.each(["dex", "native"] as const)("repeated %s observation leaves persisted recovery and coverage unchanged", async (source) => {
+  it.each(["dex", "native"] as const)("replayed %s updates only the run clock", async (source) => {
     const { db, sqlite } = fixtures.open(), native = source === "native", observedAt = NOW - 60;
     const coin = native ? asset : makeAsset({ id: "usdt-tether", pegType: USD, price: 1, priceSource: "coingecko" });
     seedOpenEvent(sqlite, { stablecoin_id: coin.id, peg_type: coin.pegType!, peg_reference: 1, pending_reason: native ? "native-origin" : "confirmation-window", started_at: NOW - 3_600 });
@@ -215,8 +215,8 @@ describe("hydrateDepegDetection", () => {
       const { openRows: [existing] } = await hyd(db, []);
       const d = decideDepegAsset({ now, asset: coin, meta: metaOf(coin.id), existing, pegRates: { [USD]: 1 }, pegRateSources: {}, pegRateCounts: {}, protocolSources, nativePegQuote, dexRow });
       await persistDepegCommands(db, [...d.commands, { type: "record-price-coverage", id: existing.id, coverage: d.priceCoverage! }]);
-      expect(qGet(sqlite, "SELECT ended_at, recovery_first_seen_at, recovery_last_seen_at, last_trusted_price_at FROM depeg_events"))
-        .toEqual({ ended_at: null, recovery_first_seen_at: observedAt, recovery_last_seen_at: observedAt, last_trusted_price_at: observedAt });
+      expect(qGet(sqlite, "SELECT ended_at, recovery_first_seen_at, recovery_last_seen_at, recovery_secondary_observed_at, last_trusted_price_at FROM depeg_events"))
+        .toEqual({ ended_at: null, recovery_first_seen_at: observedAt, recovery_last_seen_at: now === NOW ? observedAt : now, recovery_secondary_observed_at: observedAt, last_trusted_price_at: observedAt });
       expect(JSON.parse(String(qGet(sqlite, "SELECT price_coverage_json FROM depeg_events")?.price_coverage_json)).atParIntervals).toEqual([[observedAt, observedAt]]);
     }
     expect(qAll(sqlite, SELECT_PENDING_DEPEGS_SQL)).toHaveLength(0);

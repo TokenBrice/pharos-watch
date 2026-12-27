@@ -24,6 +24,8 @@ const ObservationSchema = z.object({
   source: z.string().min(1),
   chain: z.string().optional(),
   target: z.string().optional(),
+  upstreamKeys: z.array(z.string().min(1)).optional(),
+  pricePoolKeys: z.array(z.string().min(1)).optional(),
   price: z.number().finite().positive(),
   recentActivity: z.object({
     evidence: z.literal("positive-volume-m5"),
@@ -45,13 +47,7 @@ const DISABLED_STAGING_SOURCES = new Set([
 // Comparison evidence has no fallback source or local-fetch representation.
 export const JUPITER_MIN_LIQUIDITY_USD = 50_000;
 export const JUPITER_MAX_IDS_PER_REQUEST = 50;
-// V3 supplies a mint and block, but no pool receipt. It cannot prove
-// independence from a Solana pool or an aggregate with unknown constituents.
-export function overlapsJupiter(sources: readonly string[], upstreamKeys: Iterable<string>): boolean {
-  return sources.some(source => source === "jupiter" || source === "dex-promoted" ||
-    ["dex:orca", "dex:raydium", "dex:meteora"].includes(getPricingSourceRegistryEntry(source)?.depegSourceFamily ?? "")) ||
-    [...upstreamKeys].some(key => key.startsWith("solana:"));
-}
+export { overlapsJupiter } from "../../lib/price-publish-policy";
 
 const JupiterCheckSchema = z.strictObject({
   id: z.string().min(1),

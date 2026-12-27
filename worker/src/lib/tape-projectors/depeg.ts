@@ -205,8 +205,9 @@ async function fetchDepegRows(
         WHERE source_table = 'depeg_events'
           AND source_row_id = CAST(depeg_events.id AS TEXT) AND transition = ?
           ${variant === "resolved" ? `AND (suppressed_at IS NOT NULL OR (ts IS ends_at AND (
-            depeg_events.price_coverage_json IS NULL OR depeg_events.last_trusted_price_at IS NULL
-            OR ts = 1000 * depeg_events.last_trusted_price_at)))` : `AND (suppressed_at IS NOT NULL
+            (depeg_events.recovery_confirmed_first_in_band_at IS NULL AND
+              (depeg_events.price_coverage_json IS NULL OR depeg_events.last_trusted_price_at IS NULL))
+            OR ts = 1000 * COALESCE(depeg_events.recovery_confirmed_first_in_band_at, depeg_events.last_trusted_price_at))))` : `AND (suppressed_at IS NOT NULL
             OR NOT (${PEER_OBSERVATION_RECEIPT})
             OR NOT (${LEGACY_OPENING_PAYLOAD}))`}
       )`,
@@ -236,32 +237,33 @@ export function admittedDepegRecoveryAt(row: DepegTransitionEvidence & {
   });
   const end = row.ended_at;
   if (end == null || (closure !== "recovered" && closure !== "legacy_recovered")) return null;
-  for (const receipt of [row.recovery_confirmed_first_in_band_at, row.recovery_first_seen_at]) {
-    if (receipt != null && Number.isSafeInteger(receipt) && receipt >= row.started_at && receipt <= end) return receipt;
-  }
-  const inferLegacy = options?.inferLegacyClose && row.admitted_coverage_json == null && row.disposition == null;
-  // Legacy primary price coverage predates reference admission and can be blind at a DEX recovery.
-  if (inferLegacy && row.recovery_peg_reference == null) return end;
-  const currency = pegCurrencyForType(row.peg_type);
+  // Only the closure writer can confirm an onset. A live timer is never a receipt.
+  const confirmed = row.recovery_confirmed_first_in_band_at;
+  if (confirmed != null && (!Number.isSafeInteger(confirmed) || confirmed < row.started_at || confirmed > end)) return null;
+  const currency = pegCurrencyForType(row.peg_type ?? "");
   const recoveryReference = row.recovery_peg_reference ?? (currency === "USD" ? 1 : null);
   const recovery = recoveryReference != null && row.recovery_price != null
     ? deriveDepegSignal(row.recovery_price, recoveryReference) : null;
-  if (recovery && !isWithinRecoveryBand(recovery.absRawBps, getDepegRecoveryThresholdBps(row.peg_type))) return null;
+  if (recoveryReference != null && row.recovery_price != null &&
+      (!recovery || !isWithinRecoveryBand(recovery.absRawBps, getDepegRecoveryThresholdBps(row.peg_type)))) return null;
   const coverage = observedPriceCoverage(row);
   const observedAt = coverage?.lastTrustedObservationAt ?? end;
+  const candidate = confirmed ?? observedAt;
   const atPar = observedAt >= row.started_at && observedAt <= end && end - observedAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC
     && coverage?.atParIntervals?.some(([from, to]) => from <= observedAt && observedAt <= to);
   const market = getReferenceMarket(currency);
-  if (isReferenceMarketClosed(market, end) || isReferenceMarketClosed(market, observedAt)) {
-    return atPar && row.recovery_peg_reference != null && recovery != null ? observedAt : null;
+  if (isReferenceMarketClosed(market, end) || isReferenceMarketClosed(market, candidate) ||
+      isReferenceMarketClosed(market, observedAt)) {
+    return atPar && row.recovery_peg_reference != null && recovery &&
+      coverage?.atParIntervals?.some(([from, to]) => from <= candidate && candidate <= to) ? candidate : null;
   }
+  if (confirmed != null) return recovery ? confirmed : null;
   if (atPar && recovery) return observedAt;
-  // A fixed one-dollar reference alone does not introduce an admitted-coverage requirement.
-  if (inferLegacy && currency === "USD" && row.recovery_peg_reference === 1 &&
-    (row.recovery_price == null || recovery != null)) return end;
-  const legacy = row.recovery_price != null && row.recovery_peg_reference == null && row.price_coverage_json == null &&
-    row.admitted_coverage_json == null && row.disposition == null;
-  return legacy ? end : null;
+  if (row.recovery_first_seen_at != null || row.admitted_coverage_json != null || row.disposition != null) return null;
+  // Legacy primary coverage predates reference admission and can be blind at a DEX recovery.
+  if (options?.inferLegacyClose && (row.recovery_peg_reference == null ||
+      (currency === "USD" && row.recovery_peg_reference === 1))) return end;
+  return row.recovery_price != null && row.recovery_peg_reference == null && row.price_coverage_json == null ? end : null;
 }
 
 async function projectDepegByVariant(

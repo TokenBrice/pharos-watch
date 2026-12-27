@@ -638,7 +638,7 @@ export async function collectResolvedDepegs(
     const recoveredRows = resolvedRows.results.flatMap((row) => {
       if (!ctx.trackedStablecoinIds.has(row.stablecoin_id) || WORKER_FROZEN_IDS.has(row.stablecoin_id)) return [];
       const recoveryAt = admittedDepegRecoveryAt(row, { inferLegacyClose: true });
-      return recoveryAt != null && recoveryAt >= cutoff24h && recoveryAt <= ctx.nowSec
+      return recoveryAt != null && row.ended_at != null && row.ended_at >= cutoff24h && row.ended_at <= ctx.nowSec
         ? [{ ...row, recoveryAt }] : [];
     });
     const recovered = recoveredRows.flatMap((row) => {

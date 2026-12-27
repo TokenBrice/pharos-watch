@@ -293,13 +293,11 @@ export function hasIndependentSevereCandidateCorroboration(
     .map(([source]) => source);
 
   const keys = input.upstreamKeysBySource;
-  if (!keys) return hasIndependentSevereSourceFamilyCorroboration(severeSources);
-
-  const candidates = severeSources.filter((source) => keys[source]?.length !== 0);
+  const candidates = severeSources.filter((source) => keys?.[source]?.length !== 0);
   return candidates.some((source, index) => candidates.slice(index + 1).some((other) =>
     hasIndependentSevereSourceFamilyCorroboration([source, other]) &&
     (!requireAuthoritative || hasDepegAuthoritativeSource([source, other])) &&
-    haveDisjointPriceInputs({ upstreamKeys: keys[source] }, { upstreamKeys: keys[other] })));
+    independentMoveInputs(source, other, keys)));
 }
 
 function hasSevereDownsidePublicationCorroboration(input: PublishablePriceInput): boolean {
@@ -353,6 +351,26 @@ function allowsSevereDownsidePublication(input: PublishablePriceInput): boolean 
   return hasSevereDownsidePublicationCorroboration(input);
 }
 
+// V3 supplies a mint and block, but no pool receipt. It cannot prove
+// independence from a Solana pool or an aggregate with unknown constituents.
+export function overlapsJupiter(sources: readonly string[], upstreamKeys: Iterable<string>): boolean {
+  return sources.some(source => source === "jupiter" || source === "dex-promoted" ||
+    ["dex:orca", "dex:raydium", "dex:meteora"].includes(getPricingSourceRegistryEntry(source)?.depegSourceFamily ?? "")) ||
+    [...upstreamKeys].some(key => key.startsWith("solana:"));
+}
+
+function independentMoveInputs(a: string, b: string, keys?: UpstreamKeysBySource): boolean {
+  for (const source of [a, b]) {
+    const entry = getPricingSourceRegistryEntry(source);
+    const poolDerived = source === "jupiter" || source === "curve-onchain" || entry?.trustTier === "soft_dex" ||
+      entry?.depegSourceFamily.startsWith("dex:");
+    if (poolDerived && !keys?.[source]?.length) return false;
+  }
+  if ((a === "jupiter" && overlapsJupiter([b], keys?.[b] ?? [])) ||
+      (b === "jupiter" && overlapsJupiter([a], keys?.[a] ?? []))) return false;
+  return haveDisjointPriceInputs({ upstreamKeys: keys?.[a] }, { upstreamKeys: keys?.[b] });
+}
+
 function supportedMove(input: PublishablePriceInput, matches: (price: number) => boolean): boolean {
   const keys = input.upstreamKeysBySource;
   const prices = { ...input.candidatePrices };
@@ -369,7 +387,7 @@ function supportedMove(input: PublishablePriceInput, matches: (price: number) =>
   });
   return candidates.some((a) => selected.includes(a) && candidates.some((b) =>
     hasIndependentSevereSourceFamilyCorroboration([a, b]) &&
-    haveDisjointPriceInputs({ upstreamKeys: keys?.[a] }, { upstreamKeys: keys?.[b] })));
+    independentMoveInputs(a, b, keys)));
 }
 
 function fallbackAgreement(input: PublishablePriceInput) {
@@ -518,7 +536,7 @@ function hasOpenConfirmedDepegContinuity(
     left.family !== right.family &&
     (selectedSources.has(left.source) || selectedSources.has(right.source)) &&
     pricesAgreeWithinBps(left.price, right.price, OPEN_DEPEG_CONTINUITY_MAX_SPREAD_BPS) &&
-    (!keys || haveDisjointPriceInputs({ upstreamKeys: left.upstreamKeys }, { upstreamKeys: right.upstreamKeys })),
+    independentMoveInputs(left.source, right.source, keys),
   ));
 }
 

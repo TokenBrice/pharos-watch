@@ -21,6 +21,7 @@ import { directUsdVenueKeys } from "../lib/dex-liquidity-price-lineage";
 import { pendingPriceChecks, type PeggedAsset } from "../lib/pegged-asset";
 import { POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";
 import { pricesAgreeWithinBps } from "../lib/price-divergence";
+import type { PreConsensusAmmQuote } from "../lib/primary-price-collector";
 import type { WithheldSevereQuote } from "../lib/price-publish-policy";
 import { independenceKey, isIndependentVenue } from "./depeg-detection/reference-policy";
 import { isDexMeasuredExecutionTargetScoreEligible } from "./measured-execution/admission";
@@ -31,7 +32,7 @@ import type { PrimaryPriceResult } from "./sync-stablecoins/enrich-prices-shared
 
 type CheckReceipt = NonNullable<PeggedAsset[typeof pendingPriceChecks]>;
 export interface InRunDepegEvidence {
-  primaryPriceResults?: ReadonlyMap<string, PrimaryPriceResult>;
+  primaryPriceResults?: ReadonlyMap<string, PrimaryPriceResult & { preConsensusAmmQuotes?: readonly PreConsensusAmmQuote[] }>;
   pendingPriceChecks?: ReadonlyMap<string, readonly PriceCheck[] | CheckReceipt>;
   chainRpcs?: Map<string, ChainRpcConfig>;
   withheldSevereQuotes?: ReadonlyMap<string, WithheldSevereQuote>;
@@ -55,11 +56,11 @@ function readExecutionReceipt(json: string | null | undefined) {
   }
 }
 
-function freshMark(result: PrimaryPriceResult | undefined, source: string, now: number) {
+function freshMark(result: PrimaryPriceResult | undefined, source: string, now: number, maxAge = PRICE_PROBE_MAX_AGE_SEC) {
   const price = result?.allPrices?.[source];
   const at = result?.observedAtBySource?.[source];
   if (!price || !Number.isFinite(price) || price <= 0 || !at || !Number.isSafeInteger(at) ||
-      result?.observedAtModeBySource?.[source] !== "upstream" || at > now || now - at > PRICE_PROBE_MAX_AGE_SEC) return null;
+      result?.observedAtModeBySource?.[source] !== "upstream" || at > now || now - at > maxAge) return null;
   return { price, observedAt: at, venueKey: "venue:" + source };
 }
 
@@ -80,13 +81,31 @@ function executionRate({ target, small, depth }: PriceQuote) {
   return price && deep && pricesAgreeWithinBps(price, deep, DEX_MEASURED_MAX_COST_BPS) ? price : null;
 }
 
+function readExecutionChecks(checks: readonly PriceCheck[], quotes: readonly PreConsensusAmmQuote[] = []) {
+  const receipts = checks.flatMap(input => {
+    const check = PriceCheckSchema.safeParse(input).data;
+    return check?.kind === "dex-execution" ? [check] : [];
+  });
+  for (const quote of quotes) {
+    const { price, executableDepthVerified, impactBps, tvlUsd, upstreamKeys, ...receipt } = quote;
+    if (executableDepthVerified !== true || price !== receipt.priceUsd ||
+        !Number.isFinite(tvlUsd) || tvlUsd < POOL_CHALLENGE_MIN_TVL ||
+        !(impactBps >= 0 && impactBps <= DEX_MEASURED_MAX_COST_BPS) ||
+        upstreamKeys?.length !== 2 || upstreamKeys[0] !== receipt.poolKey ||
+        upstreamKeys[1] !== "venue:" + receipt.quoteSource) continue;
+    const check = PriceCheckSchema.safeParse({ ...receipt, agrees: true }).data;
+    if (check?.kind === "dex-execution") receipts.push(check);
+  }
+  return receipts;
+}
+
 /** Called serially in descending severity times supply. The route probe and
  * Curve each use at most two chains, and never overlap another provider. */
 export async function collectOnDemandConfirmationEvidence(
   db: D1Database, plan: ConfirmationPlanReady, evidence: CollectedConfirmationEvidence,
   run: InRunDepegEvidence, budget: Budget, now: number, signal?: AbortSignal,
 ): Promise<D1PreparedStatement[]> {
-  const { row, asset, pendingState, pendingSourceKeys } = plan;
+  const { row, asset, pendingState, pendingSourceKeys, voteFloorAt } = plan;
   const id = row.stablecoin_id, symbol = row.symbol.toUpperCase();
   if (!asset || !plan.hasPendingOnsetSourceKeys || plan.independentBasis || isNativeOriginPending(row.reason) ||
       asset.priceSource === "cached" || !plan.meta || plan.meta.id !== id || plan.meta.symbol.toUpperCase() !== symbol ||
@@ -97,9 +116,9 @@ export async function collectOnDemandConfirmationEvidence(
     ...(primary?.upstreamKeysBySource?.[asset.priceSource ?? ""] ?? [])]);
   const independent = (keys: readonly string[]) => keys.length > 0 && keys.every((key) => !claimed.has(key) &&
     (!key.startsWith("venue:") || (!claimed.has(independenceKey(key.slice(6), id)) && isIndependentVenue(asset, key.slice(6)))));
-  const vote = (price: number, at: number) => {
-    if (!Number.isSafeInteger(at) || at < pendingState.firstSeenAt || at > now || now - at > PRICE_PROBE_MAX_AGE_SEC ||
-        (plan.allowsUsdObservation && !plan.allowsUsdObservation(price, at, PRICE_PROBE_MAX_AGE_SEC))) return "insufficient";
+  const vote = (price: number, at: number, budgetSec = PRICE_PROBE_MAX_AGE_SEC) => {
+    if (!Number.isSafeInteger(at) || at < voteFloorAt || at > now || now - at > budgetSec ||
+        (plan.allowsUsdObservation && !plan.allowsUsdObservation(price, at, budgetSec))) return "insufficient";
     return classifyDirectionalSignal(deriveDepegSignal(price, plan.pegReference), plan.threshold,
       pendingState.direction, plan.recoveryThreshold);
   };
@@ -115,23 +134,42 @@ export async function collectOnDemandConfirmationEvidence(
     { source: "bitstamp", circuit: CIRCUIT_SOURCE.BITSTAMP_PRICES, entries: BITSTAMP_MARKETS, cost: 2, fetch: (s: AbortSignal) => fetchBitstampPrices(s) },
   ].filter(({ source, entries }) => entries.some((m) => m.symbol === symbol && (m.stablecoinId ? m.stablecoinId === id : WORKER_ACTIVE_META_BY_ID.has(id))) &&
     independent(directUsdVenueKeys(source, symbol, id) ?? []));
-  for (const { source } of markets) {
-    const mark = freshMark(primary, source, now);
-    if (mark && independent(primary?.upstreamKeysBySource?.[source] ?? [mark.venueKey]) &&
-        vote(mark.price, mark.observedAt) === "confirm") {
-      confirm("cex:" + source);
-      return [];
+  const coveredMarkets = new Set<string>();
+  if (plan.temporalSameDirectionConfirmed) {
+    for (const { source } of markets) {
+      const mark = freshMark(primary, source, now);
+      if (!mark || !independent(primary?.upstreamKeysBySource?.[source] ?? [mark.venueKey])) continue;
+      const status = vote(mark.price, mark.observedAt);
+      if (status === "confirm") {
+        confirm("cex:" + source);
+        return [];
+      }
+      if (status !== "insufficient") coveredMarkets.add(source);
     }
   }
-  const cgAt = asset.priceObservedAt;
-  const cg = asset.priceSource === "coingecko" && asset.priceObservedAtMode === "upstream" &&
-    cgAt != null && Number.isSafeInteger(cgAt) && cgAt === pendingState.lastSeenAt && cgAt <= now && now - cgAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
-    asset.price === pendingState.lastPrice && row.last_seen_at != null && now - row.last_seen_at < DEPEG_PENDING_SLOT_MIN_SEC;
+
+  // An executable co-leg is already in the composite's lineage. Split it
+  // back out and compare it with the actual CG leg, never with the median.
+  const fusedSource = primary?.confidence === "high" && asset.priceConfidence === "high" &&
+    asset.priceSource === primary.source && asset.price === primary.price && primary.agreeSources.length === 2 &&
+    primary.agreeSources.includes("coingecko") ? primary.agreeSources.find(key => key.endsWith("-dex")) : undefined;
+  const cgLeg = fusedSource ? freshMark(primary, "coingecko", now, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC) : null;
+  const cgAt = fusedSource ? cgLeg?.observedAt : asset.priceObservedAt;
+  const cgPrice = fusedSource ? cgLeg?.price : asset.price;
+  const cg = (fusedSource != null || (asset.priceSource === "coingecko" && asset.priceObservedAtMode === "upstream")) &&
+    cgAt != null && cgPrice != null && vote(cgPrice, cgAt, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC) === "confirm" &&
+    asset.priceObservedAt === pendingState.lastSeenAt && asset.price === pendingState.lastPrice &&
+    row.last_seen_at != null && row.last_seen_at <= now && now - row.last_seen_at < DEPEG_PENDING_SLOT_MIN_SEC;
+  const cgKeys = primary?.upstreamKeysBySource?.coingecko;
+  const independentOfCg = (pool: string, venue: string) =>
+    cgKeys?.length !== 0 && !cgKeys?.includes(pool) && !cgKeys?.includes(venue) &&
+    independenceKey(venue.slice(6), id) !== independenceKey("coingecko", id);
   const supplied = run.pendingPriceChecks?.get(id) ??
     (pendingPriceChecks in asset ? asset[pendingPriceChecks] as CheckReceipt : undefined);
   const checks = supplied && "checks" in supplied
-    ? supplied.observedAt === cgAt && supplied.price === asset.price && supplied.source === asset.priceSource ? supplied.checks : []
+    ? supplied.observedAt === asset.priceObservedAt && supplied.price === asset.price && supplied.source === asset.priceSource ? supplied.checks : []
     : supplied ?? [];
+  const executionChecks = readExecutionChecks(checks, primary?.preConsensusAmmQuotes);
   if (!plan.temporalSameDirectionConfirmed && !cg) return [];
   if (!budget.deadlineMs) budget.deadlineMs = Date.now() + LIMITS.wallBudgetMs;
   const remaining = () => budget.deadlineMs - Date.now();
@@ -146,9 +184,9 @@ export async function collectOnDemandConfirmationEvidence(
   };
   try {
     // Reserve worst-case attempts including provider retries before starting a read.
-    if (plan.temporalSameDirectionConfirmed && !checks.length) {
+    if (plan.temporalSameDirectionConfirmed) {
       for (const market of markets) {
-        if (primary?.allPrices?.[market.source] != null || !await shouldAttemptFetch(db, market.circuit) ||
+        if (coveredMarkets.has(market.source) || !await shouldAttemptFetch(db, market.circuit) ||
             !reserve(market.cost)) continue;
         const { value } = await market.fetch(window.signal);
         const price = value.prices.get(symbol), at = value.observedAtBySymbol?.get(symbol);
@@ -164,17 +202,25 @@ export async function collectOnDemandConfirmationEvidence(
       for (const source of ["bitstamp", "kraken", "coinbase"]) {
         const mark = freshMark(result, source, now);
         const keys = result.upstreamKeysBySource?.[source];
-        if (mark && result.agreeSources.includes(source) && keys?.length === 1 && keys[0] === mark.venueKey &&
+        if (mark && mark.observedAt >= voteFloorAt && result.agreeSources.includes(source) && keys?.length === 1 && keys[0] === mark.venueKey &&
             independent(keys)) return mark;
       }
       return null;
     };
     const rpcs = run.chainRpcs;
     const anchor = conversion("usdc-circle");
-    if (rpcs?.size && anchor && !checks.length && plan.temporalSameDirectionConfirmed) {
+    if (rpcs?.size && anchor && plan.temporalSameDirectionConfirmed) {
       const config = CURVE_POOL_CONFIGS.find((c) => c.stablecoinId === id && !c.hop &&
         c.terminalQuoteAsset === "USDC" && rpcs.has(c.chain));
-      if (config && primary?.allPrices?.["curve-onchain"] == null &&
+      const curve = freshMark(primary, "curve-onchain", now);
+      const curveKeys = primary?.upstreamKeysBySource?.["curve-onchain"];
+      const curveVote = curve && curveKeys?.some(isCanonicalPricePoolKey) && independent(curveKeys)
+        ? vote(curve.price, curve.observedAt) : "insufficient";
+      if (curveVote === "confirm") {
+        confirm("curve-onchain");
+        return [];
+      }
+      if (config && curveVote === "insufficient" &&
           await shouldAttemptFetch(db, CIRCUIT_SOURCE.CURVE_ONCHAIN) && reserve(0)) {
         const metered = new Map(rpcs);
         const rpc = rpcs.get(config.chain)!;
@@ -191,7 +237,7 @@ export async function collectOnDemandConfirmationEvidence(
         }
       }
     }
-    if (!cg || !row.last_seen_at || (!checks.length && !rpcs?.size) || evidence.sustainedSingleSourceAtParPoolVeto ||
+    if (!cg || cgAt == null || !row.last_seen_at || (!executionChecks.length && !rpcs?.size) || evidence.sustainedSingleSourceAtParPoolVeto ||
         evidence.sustainedSingleSourceDexUnreadable || evidence.opposingSources.length || !reserve(0)) return [];
     const quotes = new Set(["usdc-circle", "usdt-tether"]);
     const pricingCatalog = await loadPricingProbeTargets(db, now, window.signal, new Set([id]));
@@ -210,23 +256,34 @@ export async function collectOnDemandConfirmationEvidence(
         target.poolId.startsWith(target.chain + ":") && isCanonicalPricePoolKey(target.poolId) &&
         quoteId !== id && target.retainedTvlUsd >= POOL_CHALLENGE_MIN_TVL && !target.carriedFromSnapshot &&
         target.capturedAt <= now && now - target.capturedAt < targetMaxAgeSec &&
-        (usePricingCatalog || isDexMeasuredExecutionTargetScoreEligible(target)) && independent([target.poolId]) ? [target] : [];
+        (usePricingCatalog || isDexMeasuredExecutionTargetScoreEligible(target))
+        ? [{ target, generation: usePricingCatalog ? pricingCatalog.generationByTargetId.get(entry.targetId) : activeInventory!.generationId }]
+        : [];
     });
-    const generationForTarget = (targetId: string) =>
-      usePricingCatalog ? pricingCatalog.generationByTargetId.get(targetId) : activeInventory!.generationId;
     const samples: { pool: string; venue: string; price: number; block: number; at: number }[] = [];
-    for (const input of checks) {
-      const check = PriceCheckSchema.safeParse(input).data;
-      if (check?.kind !== "dex-execution" || check.checkedAt > now ||
-          !independent([check.poolKey, "venue:" + check.quoteSource]) ||
-          !routes.some((r) => r.poolId === check.poolKey && r.tokenOut.trackedAssetId === check.quoteAssetId &&
-            check.generationId === generationForTarget(r.targetId))) continue;
-      samples.push({ pool: check.poolKey, venue: "venue:" + check.quoteSource, price: check.priceUsd, block: check.blockTimestamp, at: check.observedAt });
+    for (const check of executionChecks) {
+      const venue = "venue:" + check.quoteSource;
+      if (check.checkedAt > now || vote(check.priceUsd, check.observedAt) === "insufficient" ||
+          !independentOfCg(check.poolKey, venue) || (!fusedSource && !independent([check.poolKey, venue])) ||
+          !routes.some(({ target, generation }) => target.poolId === check.poolKey &&
+            target.tokenOut.trackedAssetId === check.quoteAssetId && generation === check.generationId &&
+            target.feePips == check.feeTierPips)) continue;
+      // Even a non-winning route can contradict the execution move.
+      if (vote(check.priceUsd, check.observedAt) !== "confirm") return [];
+      if (fusedSource) {
+        const inputs = primary?.upstreamKeysBySource?.[fusedSource];
+        if (check.source !== fusedSource || primary?.allPrices?.[fusedSource] !== check.priceUsd ||
+            primary.observedAtBySource?.[fusedSource] !== check.observedAt ||
+            Math.min(cgAt, check.observedAt) !== asset.priceObservedAt ||
+            inputs?.length !== 2 || !inputs.includes(check.poolKey) || !inputs.includes(venue)) continue;
+      }
+      samples.push({ pool: check.poolKey, venue, price: check.priceUsd, block: check.blockTimestamp, at: check.observedAt });
     }
-    if (!checks.length && rpcs?.size && reserve(0) && budget.requests < LIMITS.maxRequests) {
-      const targets = routes.filter((r) => conversion(r.tokenOut.trackedAssetId!))
-        .sort((a,b) => b.retainedTvlUsd - a.retainedTvlUsd).slice(0, 2);
-      if (!targets.length) return [];
+    const targets = routes.map(({ target }) => target).filter(target =>
+      !samples.some(sample => sample.pool === target.poolId) &&
+      independent([target.poolId]) && conversion(target.tokenOut.trackedAssetId!))
+      .sort((a,b) => b.retainedTvlUsd - a.retainedTvlUsd).slice(0, 2);
+    if ((!fusedSource || samples.length > 0) && targets.length && rpcs?.size && reserve(0) && budget.requests < LIMITS.maxRequests) {
       const maxRequests = LIMITS.maxRequests - budget.requests;
       // A thrown probe has no usage receipt. Charge the whole reservation in that case.
       budget.requests += maxRequests;
@@ -236,18 +293,21 @@ export async function collectOnDemandConfirmationEvidence(
       for (const quote of result.quotes) {
         const mark = conversion(quote.target.tokenOut.trackedAssetId!);
         const rate = executionRate(quote);
-        if (rate && mark) samples.push({ price: rate * mark.price, venue: mark.venueKey, pool: quote.target.poolId, block: quote.blockTimestamp,
-          at: Math.min(mark.observedAt, quote.blockTimestamp) });
+        if (rate && mark && independentOfCg(quote.target.poolId, mark.venueKey)) {
+          samples.push({ price: rate * mark.price, venue: mark.venueKey, pool: quote.target.poolId,
+            block: quote.blockTimestamp, at: Math.min(mark.observedAt, quote.blockTimestamp) });
+        }
       }
     }
-    const valid = samples.filter((s) => s.block <= now && s.block >= pendingState.firstSeenAt &&
+    const valid = samples.filter((s) => s.block <= now && s.block >= voteFloorAt &&
       now - s.block <= PRICE_PROBE_MAX_AGE_SEC && vote(s.price, s.at) !== "insufficient");
     if (!valid.length || valid.some((s) => vote(s.price, s.at) !== "confirm")) return [];
     const prior = readExecutionReceipt(row.confirmation_evidence_json);
-    const sample = valid.find((s) => s.pool === prior?.pool) ?? valid[0];
+    const sample = fusedSource ? valid[0] : valid.find((s) => s.pool === prior?.pool) ?? valid[0];
     const seen = row.last_seen_at;
-    if (prior && prior.pool === sample.pool && independent([prior.pool, prior.venue]) &&
-        prior.block >= pendingState.firstSeenAt && prior.seen >= row.first_seen_at && prior.direction === row.direction && prior.onset === row.first_seen_at &&
+    if (prior && prior.pool === sample.pool && independentOfCg(prior.pool, prior.venue) &&
+        prior.primary >= voteFloorAt && prior.primary <= prior.seen && prior.block <= prior.seen &&
+        prior.block >= voteFloorAt && prior.seen >= row.first_seen_at && prior.direction === row.direction && prior.onset === row.first_seen_at &&
         prior.block < sample.block && prior.primary < cgAt && seen - prior.seen >= DEPEG_PENDING_SLOT_MIN_SEC &&
         seen - prior.seen <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC && plan.temporalSameDirectionConfirmed) {
       confirm("dex-execution:" + sample.pool);

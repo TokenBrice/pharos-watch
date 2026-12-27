@@ -248,7 +248,7 @@ describe("canonical comparable digest evidence", () => {
     expect((await collectActiveDepegs(ctx)).value.topDepegs[0]).toMatchObject({ bps: -437, severityBasis: "peak-fallback" });
   });
 
-  it("uses admitted recovery time for daily counts, signal keys and duration", async () => {
+  it("counts closures by day and times their admitted recoveries", async () => {
     const now = 1_795_010_400;
     const id = "eurc-circle";
     const closedRow = (ended_at: number, atPar: boolean) => {
@@ -261,15 +261,15 @@ describe("canonical comparable digest evidence", () => {
         price_coverage_json: JSON.stringify({ intervals: [[started_at, last]], atParIntervals: atPar ? [[last, last]] : [] }),
       };
     };
-    const admitted = closedRow(now - 600, true);
+    const admitted = [closedRow(now - 600, true), closedRow(now - DAY_SECONDS + 60, true)];
     const ctx = makeCollectorCtx(mockD1([matchRows("FROM depeg_events", [
-      closedRow(now - 300, false), admitted, closedRow(now - DAY_SECONDS + 60, true),
+      closedRow(now - 300, false), ...admitted,
     ])]));
     Object.assign(ctx, { nowSec: now, trackedStablecoinIds: new Set([id]), mcapById: new Map([[id, 1e8]]), evidence: {} });
     const result = await collectResolvedDepegs(ctx);
-    expect(result.value.resolvedDepegCount).toBe(1);
-    expect(result.value.resolvedDepegSignalKeys).toEqual([`${id}:${admitted.started_at}:resolved`]);
-    expect(result.value.resolvedDepegs).toMatchObject([{ endedAt: admitted.last_trusted_price_at, durationHours: 3 }]);
+    expect(result.value.resolvedDepegCount).toBe(2);
+    expect(result.value.resolvedDepegSignalKeys).toEqual(admitted.map(r => `${id}:${r.started_at}:resolved`));
+    expect(result.value.resolvedDepegs).toMatchObject(admitted.map(r => ({ endedAt: r.last_trusted_price_at, durationHours: 3 })));
     expect(ctx.evidence?.recoveredDepegs).toEqual(result.value.resolvedDepegs);
   });
 

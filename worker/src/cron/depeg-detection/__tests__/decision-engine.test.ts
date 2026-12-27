@@ -141,7 +141,7 @@ describe("decideDepegAsset", () => {
     const first = published(T0, at);
     expect(first.asset.price).toBeCloseTo(0.99995, 6);
     expect(decide({ ...first, existing: open }).commands).toEqual([beginRecovery(7, at)]);
-    const existing = { ...open, ...atPar(at) };
+    const existing = { ...open, ...atPar(at), recovery_last_seen_at: T0 };
     for (const input of [published(T1, at), published(T1, at - 1), published(T1, at, 1, "curve"), off]) {
       expect(decide({ ...input, existing })).toMatchObject({ commands: [], seenEventIds: [7], priceCoverage: { lastTrustedObservationAt: at } });
     }
@@ -181,9 +181,9 @@ describe("decideDepegAsset", () => {
       const asset = makeAsset({ ...coinFields(meta, "peggedEUR"), price: 1.067, priceSource: "coingecko", ...upAt(now - 60) });
       const d = decide({ now, asset, meta, pegRates, pegRateSources: { peggedEUR: "fx" }, pegRateCounts: {}, referenceContext });
       expect(d.commands).toMatchObject(expected ? [pendingCommand({ bps: -300 })] : []);
-      if (expected) expect(admittedDepegRecoveryAt({ ...makeUsdEvent(eventCoin(meta, "peggedEUR")),
-        started_at: now, ended_at: now+1800, close_reason: "recovered-primary", recovery_price: 1.1,
-        recovery_first_seen_at: now+900 })).toBe(now+900);
+      expect(admittedDepegRecoveryAt({ ...makeUsdEvent(eventCoin(meta, "peggedEUR")),
+        started_at: now-3600, ended_at: now+1800, close_reason: "recovered-primary", recovery_price: 1.1,
+        recovery_peg_reference: 1.1, recovery_confirmed_first_in_band_at: expected ? now+900 : now-3600 })).toBe(expected ? now+900 : null);
     }
   });
 
@@ -227,7 +227,7 @@ describe("decideDepegAsset", () => {
     const prior = { ...existing, recovery_evidence_source: "native" as const, ...recovery(now - 120), recovery_usd_first_seen_at: now - 30, recovery_usd_observed_at: now - 30 };
     expect(decide({ ...next, existing: prior }).commands).toMatchObject([{ type: "close-event", closeReason: "recovered-native", recoveryPrice: 1, recoveryPegReference: 1 }]);
     // FX clock can advance min leg while USD trade stays fixed.
-    const earlierFx = { ...prior, ...atPar(now - 1000) };
+    const earlierFx = { ...prior, ...atPar(now - 1000), recovery_last_seen_at: now - 250 };
     const repeatWithUsdAt = (at: number) => decide({ ...next, existing: earlierFx, dexRow: { ...next.dexRow, aggregateObservedAt: at }, asset: { ...next.asset, priceObservedAt: at } });
     const repeat = repeatWithUsdAt(now - 30);
     expect(repeat.commands).toEqual([]);
@@ -394,8 +394,8 @@ describe("decideDepegAsset", () => {
     const start = observe(firstSeenAt, makeUsdEvent()).commands[0];
     expect(start).toMatchObject({ type: "begin-recovery", source: "dex", firstSeenAt });
     if (start.type !== "begin-recovery") throw new Error("Missing initial DEX observation");
-    const d = observe(observedAt, makeUsdEvent({ ...recovery(start.firstSeenAt, start.lastSeenAt), recovery_evidence_source: start.source }));
-    expect(d.commands).toMatchObject(advance === 0 ? [] : advance === 60 ? [{ type: "continue-recovery", lastSeenAt: observedAt }]
+    const d = observe(observedAt, makeUsdEvent({ ...recovery(start.firstSeenAt, start.lastSeenAt + 60), recovery_secondary_observed_at: start.lastSeenAt, recovery_evidence_source: start.source }));
+    expect(d.commands).toMatchObject(advance === 1201 ? [{ type: "begin-recovery", firstSeenAt: observedAt }] : advance === 0 ? [] : advance === 60 ? [{ type: "continue-recovery", lastSeenAt: observedAt }]
       : [{ type: "close-event", closeReason: "recovered-dex", recoveryPegReference: 1 }]);
   });
 

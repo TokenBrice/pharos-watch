@@ -181,6 +181,7 @@ export type DepegPersistenceCommand =
       | { coverage?: undefined; admittedCoverage: DepegAdmittedCoverage }))
   | { type: "begin-recovery"; id: number; firstSeenAt: number; lastSeenAt: number; source?: "dex" | "native"; usdObservedAt?: number }
   | { type: "continue-recovery"; id: number; lastSeenAt: number; source?: "dex" | "native"; usdObservedAt?: number }
+  | { type: "touch-recovery"; id: number; runAt: number; secondary: boolean }
   | { type: "clear-recovery"; id: number }
   | { type: "delete-event"; id: number };
 

@@ -120,14 +120,14 @@ describe("dated depeg briefing", () => {
     expect(ogRenderer.renderPng).not.toHaveBeenCalled();
   });
 
-  it("counts recoveries in the past day by their admitted observation clock", async () => {
+  it("counts admitted recoveries by closure date", async () => {
     const { db, sqlite } = fixtures.open();
     const now = nowSec();
     for (const [end, atPar] of [[now - 60, true], [now - 300, false], [now - 86400 + 60, true]] as const) {
       const last = end - 900;
       seedEvent(sqlite, { stablecoin_id: "eurs-stasis", symbol: "EURS", peak_deviation_bps: -300, started_at: last - 900, ended_at: end, start_price: 1.067, peg_reference: 1.1, recovery_price: 1.1, recovery_peg_reference: 1.1, close_reason: "recovered-primary", last_trusted_price_at: last, price_coverage_json: JSON.stringify({ intervals: [[last - 900, last]], atParIntervals: atPar ? [[last, last]] : [] }) });
     }
-    expect(await renderBriefing(db)).toContain("1 recovered in 24h");
+    expect(await renderBriefing(db)).toContain("2 recovered in 24h");
   });
 
   it("counts canonical openings and terminal recoveries across incident fragments", async () => {

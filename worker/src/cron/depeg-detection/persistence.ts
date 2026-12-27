@@ -133,6 +133,11 @@ function buildDepegPersistenceStatement(
         "UPDATE depeg_events SET price_coverage_json = ?, last_trusted_price_at = ?, price_coverage_gap_started_at = ?, admitted_coverage_json = COALESCE(?, admitted_coverage_json) WHERE id = ?",
       ).bind(serializeDepegPriceCoverage(command.coverage), command.coverage.lastTrustedObservationAt, command.coverage.gapStartedAt,
         command.admittedCoverage ? JSON.stringify(command.admittedCoverage) : null, command.id);
+    case "touch-recovery":
+      return db.prepare(command.secondary
+        ? "UPDATE depeg_events SET recovery_last_seen_at = ? WHERE id = ? AND ended_at IS NULL"
+        : "UPDATE depeg_events SET recovery_primary_last_seen_at = ? WHERE id = ? AND ended_at IS NULL")
+        .bind(command.runAt, command.id);
     case "begin-recovery":
     case "continue-recovery": {
       const first = command.type === "begin-recovery" ? command.firstSeenAt : null;

@@ -76,7 +76,7 @@ type OffchainConfirmerResult =
   | { kind: "unavailable"; sourceKey: OffchainDepegConfirmerKey; reason: OffchainUnavailableReason };
 
 async function evaluateOffchainConfirmer(args: {
-  firstSeenAt: number;
+  voteFloorAt: number;
   inRunPrimary?: ConfirmationEvidenceInput["inRunPrimary"];
   db: D1Database;
   symbol: string;
@@ -133,7 +133,7 @@ async function evaluateOffchainConfirmer(args: {
         (allowsUsdObservation && !allowsUsdObservation(reused, clock))) {
       return { kind: "unavailable", sourceKey: confirmerKey, reason: "reference-observation-unadmitted" };
     }
-    if (clock < args.firstSeenAt) return { kind: "unavailable", sourceKey: confirmerKey, reason: "pre-onset" };
+    if (clock < args.voteFloorAt) return { kind: "unavailable", sourceKey: confirmerKey, reason: "pre-onset" };
     const signal = deriveDepegSignal(reused, pegReference);
     return { kind: "classified", sourceKey: confirmerKey, price: reused, signal,
       status: classifyDirectionalSignal(signal, threshold, direction, recoveryThreshold) };
@@ -176,7 +176,7 @@ async function evaluateOffchainConfirmer(args: {
 
     const timestampStatus = classifyConfirmationTimestamp(observedAt, now);
     if (offchainPrice && offchainPrice > 0 && timestampStatus === "fresh") {
-      if (observedAt != null && observedAt < args.firstSeenAt) {
+      if (observedAt != null && observedAt < args.voteFloorAt) {
         return { kind: "unavailable", sourceKey: confirmerKey, reason: "pre-onset" };
       }
       if (allowsUsdObservation && !allowsUsdObservation(offchainPrice, observedAt)) {
@@ -246,6 +246,7 @@ export async function collectConfirmationEvidence(
     db,
     row,
     pendingState,
+    voteFloorAt,
     asset,
     meta,
     pegReference,
@@ -261,8 +262,6 @@ export async function collectConfirmationEvidence(
     dexPriceRows,
     dexPriceSources,
     poolChallengers,
-    unreadableChallengerCoins,
-    excludedDexQuotes,
     cexAllowed,
     cexPrices,
     coingeckoAllowed,
@@ -294,6 +293,8 @@ export async function collectConfirmationEvidence(
 
   const geckoId = meta?.geckoId;
   const isNativeOrigin = isNativeOriginPending(pendingState.reason);
+  if (!isNativeOrigin) collectPoolVeto(args, evidence);
+  if (args.executionSlotOnly) return evidence;
   const overlapsPendingVenue = (venue: string | undefined) =>
     pendingSourceKeys?.has(independenceKey(venue, row.stablecoin_id)) ?? false;
   const isIndependentConfirmer = (venue: string | undefined) =>
@@ -307,7 +308,7 @@ export async function collectConfirmationEvidence(
         key.startsWith("venue:") ? overlapsPendingVenue(key.slice(6)) : pendingSourceKeys.has(key));
   };
   const tradedNative = isNativeQuoteForPending(row, suppliedNativePegQuote)
-    ? getClockedTradedNativeQuote(suppliedNativePegQuote, now) : undefined;
+    ? getClockedTradedNativeQuote(suppliedNativePegQuote, now, voteFloorAt) : undefined;
   const nativePegQuote = tradedNative && isIndependentVenue(asset, tradedNative.derivation?.lineage.venue)
     ? tradedNative : undefined;
   const nativeQuoteImplausibility: NativeQuoteImplausibility | null =
@@ -356,7 +357,7 @@ export async function collectConfirmationEvidence(
     });
   } else if (geckoId && !isNativeOrigin && isIndependentConfirmer("coingecko")) {
     const result = await evaluateOffchainConfirmer({
-      firstSeenAt: pendingState.firstSeenAt,
+      voteFloorAt,
       inRunPrimary: args.inRunPrimary,
       db,
       symbol: row.symbol,
@@ -386,7 +387,7 @@ export async function collectConfirmationEvidence(
         // Soft CG cannot overturn a replacement backed by independent protocols.
         if (asset?.priceSource === "pool-tvl-weighted" && isOpposingConfirmationStatus(result.status) &&
             new Set(poolChallengers.get(row.stablecoin_id)?.filter((pool) =>
-              pool.observedAt != null && pool.observedAt >= pendingState.firstSeenAt &&
+              pool.observedAt != null && pool.observedAt >= voteFloorAt &&
               isFreshDexPoolObservation(pool.observedAt, now) &&
               classifyDirectionalSignal(deriveDepegSignal(pool.price, pegReference), threshold,
                 pendingState.direction, recoveryThreshold) === "confirm").map(dexPoolIndependentGroupKey)).size >= 2) break;
@@ -403,7 +404,7 @@ export async function collectConfirmationEvidence(
   }
 
   const snapshot = dexPriceRows.get(row.stablecoin_id);
-  const preOnset = snapshot?.aggregateObservedAt != null && snapshot.aggregateObservedAt < pendingState.firstSeenAt;
+  const preOnset = snapshot?.aggregateObservedAt != null && snapshot.aggregateObservedAt < voteFloorAt;
   if (preOnset) addSource(evidence.unavailableSources, "dex:pre-onset");
   const dexRow = snapshot;
   if (!isNativeOrigin && dexRow != null && dexRow.source_total_tvl >= DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD &&
@@ -423,7 +424,7 @@ export async function collectConfirmationEvidence(
     const aggregateDexStatus = classifyDirectionalSignal(dexSignal, threshold, pendingState.direction, recoveryThreshold);
     const protocolSources = dexPriceSources.get(row.stablecoin_id)?.filter((source) =>
       // loadDexPrices copies the admitted per-protocol observation into updatedAt.
-      (source.observedAt ?? source.updatedAt) >= pendingState.firstSeenAt && isIndependentDexConfirmer(source) &&
+      (source.observedAt ?? source.updatedAt) >= voteFloorAt && isIndependentDexConfirmer(source) &&
       (!allowsUsdObservation || (isFreshDexPoolObservation(source.observedAt, now) &&
         allowsUsdObservation(source.price, source.observedAt, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC))));
     const confirmGroups = collectDexProtocolCorroborations(
@@ -506,7 +507,9 @@ export async function collectConfirmationEvidence(
     if (configured) addSource(evidence.unavailableSources, "cex:binance");
   } else {
     const cexPrice = configured ? cexPrices.get(cexSymbol) : undefined;
-    if (cexPrice && cexPrice > 0 && !allowsUsdObservation && isIndependentConfirmer("binance")) {
+    // Fresh Binance batches use this run's local fetch clock. A reused price must carry its own clock.
+    const cexAt = args.inRunPrimary?.allPrices?.binance != null ? args.inRunPrimary.observedAtBySource?.binance : now;
+    if (cexAt != null && Number.isSafeInteger(cexAt) && cexAt >= voteFloorAt && cexAt <= now && cexPrice && cexPrice > 0 && !allowsUsdObservation && isIndependentConfirmer("binance")) {
       const cexSignal = deriveDepegSignal(cexPrice, pegReference);
       evidence.cexStatus = classifyDirectionalSignal(cexSignal, threshold, pendingState.direction, recoveryThreshold);
       if (evidence.cexStatus === "confirm" && !hasPendingOnsetSourceKeys) {
@@ -558,7 +561,7 @@ export async function collectConfirmationEvidence(
         addSource(evidence.unavailableSources, "pool:independence-unverified");
         return false;
       }
-      if (pool.observedAt != null && pool.observedAt < pendingState.firstSeenAt) {
+      if (pool.observedAt != null && pool.observedAt < voteFloorAt) {
         addSource(evidence.unavailableSources, "pool:pre-onset");
         return false;
       }
@@ -669,80 +672,85 @@ export async function collectConfirmationEvidence(
         ? [poolHighTvlConfirm]
         : [...poolConfirmGroups.values()];
 
-  if (!isNativeOrigin) {
-    const isAtParOrOpposing = (price: number): boolean => {
-      if (!Number.isFinite(price) || price <= 0) return false;
-      const sig = deriveDepegSignal(price, pegReference);
-      return sig != null && (!signalCrossesThreshold(sig, threshold) || sig.direction !== pendingState.direction);
-    };
-    const vetoMinTvl = DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD;
-    let atParVeto = false;
-    let dexVetoUnreadable = unreadableChallengerCoins?.has(row.stablecoin_id) === true;
+  return evidence;
+}
 
-    // Separate "no >=$50K pool exists" from "known >=$50K pool is stale, clockless,
-    // or malformed" (ADR-28): unreadable evidence for any known >=$50K pool blocks
-    // sustained single-source promotion, while only clocked, non-dust pools inside
-    // the hourly publication budget can actively veto as at-par.
-    const vetoQuotes: DexVetoQuote[] = [
-      ...(dexPriceSources.get(row.stablecoin_id) ?? []).map(({ price, tvl, observedAt }) => ({ price, tvlUsd: tvl, observedAt })),
-      ...(allPools ?? []),
-      ...(excludedDexQuotes?.get(row.stablecoin_id) ?? []),
-    ];
-    for (const { price, tvlUsd, observedAt } of vetoQuotes) {
-      if (observedAt != null && observedAt > 0 && observedAt < pendingState.firstSeenAt) continue;
-      if (Number.isFinite(tvlUsd) && tvlUsd >= 0 && tvlUsd < vetoMinTvl) continue;
-      if (
-        !Number.isFinite(tvlUsd) || tvlUsd < 0 ||
-        !Number.isFinite(price) || price <= 0 ||
-        observedAt == null || !Number.isSafeInteger(observedAt) || observedAt <= 0 ||
-        observedAt > now || now - observedAt > DEX_FRESHNESS_SEC ||
-        (allowsUsdObservation && !allowsUsdObservation(price, observedAt, DEX_FRESHNESS_SEC))
-      ) {
+function collectPoolVeto(args: ConfirmationEvidenceInput, evidence: CollectedConfirmationEvidence) {
+  const { row, pendingState, pegReference, threshold, voteFloorAt, allowsUsdObservation, dexPriceSources,
+    unreadableChallengerCoins, excludedDexQuotes, now } = args;
+  const allPools = args.poolChallengers.get(row.stablecoin_id);
+  const dexRow = args.dexPriceRows.get(row.stablecoin_id);
+  const preOnset = dexRow?.aggregateObservedAt != null && dexRow.aggregateObservedAt < voteFloorAt;
+  const isAtParOrOpposing = (price: number): boolean => {
+    if (!Number.isFinite(price) || price <= 0) return false;
+    const sig = deriveDepegSignal(price, pegReference);
+    return sig != null && (!signalCrossesThreshold(sig, threshold) || sig.direction !== pendingState.direction);
+  };
+  const vetoMinTvl = DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD;
+  let atParVeto = false;
+  let dexVetoUnreadable = unreadableChallengerCoins?.has(row.stablecoin_id) === true;
+
+  // Separate "no >=$50K pool exists" from "known >=$50K pool is stale, clockless,
+  // or malformed" (ADR-28): unreadable evidence for any known >=$50K pool blocks
+  // sustained single-source promotion, while only clocked, non-dust pools inside
+  // the hourly publication budget can actively veto as at-par.
+  const vetoQuotes: DexVetoQuote[] = [
+    ...(dexPriceSources.get(row.stablecoin_id) ?? []).map(({ price, tvl, observedAt }) => ({ price, tvlUsd: tvl, observedAt })),
+    ...(allPools ?? []),
+    ...(excludedDexQuotes?.get(row.stablecoin_id) ?? []),
+  ];
+  for (const { price, tvlUsd, observedAt } of vetoQuotes) {
+    if (observedAt != null && observedAt > 0 && observedAt < voteFloorAt) continue;
+    if (Number.isFinite(tvlUsd) && tvlUsd >= 0 && tvlUsd < vetoMinTvl) continue;
+    if (
+      !Number.isFinite(tvlUsd) || tvlUsd < 0 ||
+      !Number.isFinite(price) || price <= 0 ||
+      observedAt == null || !Number.isSafeInteger(observedAt) || observedAt <= 0 ||
+      observedAt > now || now - observedAt > DEX_FRESHNESS_SEC ||
+      (allowsUsdObservation && !allowsUsdObservation(price, observedAt, DEX_FRESHNESS_SEC))
+    ) {
+      dexVetoUnreadable = true;
+    } else if (isAtParOrOpposing(price)) {
+      atParVeto = true;
+    }
+  }
+
+  if (dexRow != null && !preOnset) {
+    if (!Number.isFinite(dexRow.source_total_tvl) || dexRow.source_total_tvl < 0) {
+      dexVetoUnreadable = true;
+    } else if (dexRow.source_total_tvl >= vetoMinTvl) {
+      const pubFresh =
+        Number.isSafeInteger(dexRow.updated_at) &&
+        dexRow.updated_at > 0 &&
+        dexRow.updated_at <= now &&
+        now - dexRow.updated_at < DEX_FRESHNESS_SEC;
+      const aggClock = dexRow.aggregateObservedAt;
+      const aggFresh =
+        dexRow.aggregateClockReason == null &&
+        aggClock != null &&
+        Number.isFinite(aggClock) &&
+        aggClock > 0 &&
+        aggClock <= now &&
+        now - aggClock < DEX_FRESHNESS_SEC;
+      const priceValid = Number.isFinite(dexRow.dex_price_usd) && dexRow.dex_price_usd > 0;
+      const refAdmitted =
+        !allowsUsdObservation ||
+        (aggFresh && allowsUsdObservation(dexRow.dex_price_usd, aggClock, DEX_FRESHNESS_SEC));
+      if (!pubFresh || !aggFresh || !priceValid || !refAdmitted) {
         dexVetoUnreadable = true;
-      } else if (isAtParOrOpposing(price)) {
+      } else if (isAtParOrOpposing(dexRow.dex_price_usd)) {
         atParVeto = true;
-      }
-    }
-
-    if (dexRow != null && !preOnset) {
-      if (!Number.isFinite(dexRow.source_total_tvl) || dexRow.source_total_tvl < 0) {
-        dexVetoUnreadable = true;
-      } else if (dexRow.source_total_tvl >= vetoMinTvl) {
-        const pubFresh =
-          Number.isSafeInteger(dexRow.updated_at) &&
-          dexRow.updated_at > 0 &&
-          dexRow.updated_at <= now &&
-          now - dexRow.updated_at < DEX_FRESHNESS_SEC;
-        const aggClock = dexRow.aggregateObservedAt;
-        const aggFresh =
-          dexRow.aggregateClockReason == null &&
-          aggClock != null &&
-          Number.isFinite(aggClock) &&
-          aggClock > 0 &&
-          aggClock <= now &&
-          now - aggClock < DEX_FRESHNESS_SEC;
-        const priceValid = Number.isFinite(dexRow.dex_price_usd) && dexRow.dex_price_usd > 0;
-        const refAdmitted =
-          !allowsUsdObservation ||
-          (aggFresh && allowsUsdObservation(dexRow.dex_price_usd, aggClock, DEX_FRESHNESS_SEC));
-        if (!pubFresh || !aggFresh || !priceValid || !refAdmitted) {
-          dexVetoUnreadable = true;
-        } else if (isAtParOrOpposing(dexRow.dex_price_usd)) {
-          atParVeto = true;
-        }
-      }
-    }
-
-    if (atParVeto) {
-      evidence.sustainedSingleSourceAtParPoolVeto = true;
-    }
-    if (dexVetoUnreadable) {
-      evidence.sustainedSingleSourceDexUnreadable = true;
-      if (args.sustainedSingleSourceOnsetEligible === true) {
-        addSource(evidence.unavailableSources, "dex:sustained-veto-unreadable");
       }
     }
   }
 
-  return evidence;
+  if (atParVeto) {
+    evidence.sustainedSingleSourceAtParPoolVeto = true;
+  }
+  if (dexVetoUnreadable) {
+    evidence.sustainedSingleSourceDexUnreadable = true;
+    if (args.sustainedSingleSourceOnsetEligible === true) {
+      addSource(evidence.unavailableSources, "dex:sustained-veto-unreadable");
+    }
+  }
 }

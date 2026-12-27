@@ -170,6 +170,8 @@ export interface ConfirmationPlanReady {
   independentConfirmation?: { source: string; peerReceipt?: string; nativeReceipt?: DepegObservationReceipt };
   independentBasis?: boolean;
   eventStartedAt?: number;
+  voteFloorAt: number;
+  executionSlotOnly?: boolean;
   hasPendingOnsetSourceKeys: boolean;
   pendingSourceKeys?: ReadonlySet<string>;
   allowsUsdObservation?: (price: number, observedAt: number | null | undefined, maxAgeSec?: number) => boolean;
@@ -492,6 +494,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     legacyClosureMismatch ||
     (onsetBoundary != null && pendingState.firstSeenAt < onsetBoundary)
       ? seenState.firstSeenAt : pendingState.firstSeenAt;
+  const voteFloorAt = Math.max(pendingState.firstSeenAt, eventStartedAt);
 
   if (openSet.has(row.stablecoin_id)) {
     return { kind: "mutate", statements: buildOutcomeAndDeleteStmts(
@@ -520,7 +523,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   const reference = meta ? assessDetectionReference({ asset, meta, pegRates, pegRateSources, now, signal: currentMove,
     quoteObservedAt: asset?.price == null ? null : undefined,
     legacyPending, referenceContext: input.referenceContext }) : null;
-  const usableNative = native && (reference == null || native.quote.updatedAt >= reference.boundary) ? native : null;
+  const usableNative = native && native.quote.updatedAt >= voteFloorAt && (reference == null || native.quote.updatedAt >= reference.boundary) ? native : null;
   const independentNative = usableNative && isIndependentVenue(asset, usableNative.venue) &&
     (!isNativeOrigin || onsetNativeVenue !== "") ? usableNative : null;
   const benchmark = benchmarkAdmission(reference, currentMove, independentNative, defaultThreshold);
@@ -531,14 +534,15 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     reference.verdict.reason === "quote-clock-unavailable" &&
     now - seenState.lastSeenAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
     now - pendingState.lastSeenAt <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC;
-  const clockedNative = getClockedTradedNativeQuote(nativePegQuote, now, reference?.boundary);
+  const clockedNative = getClockedTradedNativeQuote(nativePegQuote, now, Math.max(voteFloorAt, reference?.boundary ?? 0));
   const nativeVenue = independenceKey(clockedNative?.derivation?.lineage.venue);
   const repeatedNativeSignal = clockedNative ? deriveDepegSignal(clockedNative.price, 1) : null;
   const observedDistinctNative = isNativeOrigin && onsetNativeVenue && nativeVenue && nativeVenue !== onsetNativeVenue &&
     clockedNative != null && clockedNative.updatedAt > pendingState.firstSeenAt &&
     repeatedNativeSignal?.direction === pendingState.direction && signalCrossesThreshold(repeatedNativeSignal, defaultThreshold)
     ? clockedNative : null;
-  const peerEligiblePools = input.challengerPools?.filter((pool) => pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL);
+  const peerEligiblePools = input.challengerPools?.filter((pool) => pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL &&
+    pool.observedAt != null && pool.observedAt >= voteFloorAt);
   const peerMove = reference && asset && (isNativeOrigin || peerWritesEnabled) && (isPeerRelative || !directAdmitted)
     ? assessIndependentPeerMove({ reference, asset,
       native: isNativeOrigin && (!onsetNativeVenue || usableNative?.venue === onsetNativeVenue) ? null : usableNative,
@@ -643,9 +647,10 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   // Pre-clock USD producers dated an eligible primary quote with priceUpdatedAt.
   const primaryClock = pegType === "peggedUSD" && asset?.priceObservedAt === undefined && asset?.priceObservedAtMode === undefined
     ? asset?.priceUpdatedAt : orderedQuoteAt;
-  const currentPrimaryStatus = isOpposingConfirmationStatus(classifiedPrimary) &&
-    (primaryClock == null || !Number.isSafeInteger(primaryClock) || primaryClock > now || primaryClock < pendingState.lastSeenAt)
-    ? "insufficient" : classifiedPrimary;
+  const primaryPreOnset = (primaryClock ?? asset?.priceObservedAt ?? asset?.priceUpdatedAt ?? 0) < voteFloorAt;
+  const unorderedOpposition = isOpposingConfirmationStatus(classifiedPrimary) &&
+    (primaryClock == null || !Number.isSafeInteger(primaryClock) || primaryClock > now || primaryClock < pendingState.lastSeenAt);
+  const currentPrimaryStatus = primaryPreOnset || unorderedOpposition ? "insufficient" : classifiedPrimary;
   const primarySameDirectionDepegged = currentPrimaryStatus === "confirm";
   const primaryConfirmationSources = !independentBasis && primarySameDirectionDepegged && primaryEvidence
     ? (
@@ -737,7 +742,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     (age >= DEPEG_PENDING_MIN_AGE_SEC || progressedSlot) &&
     lastSeenRunAt - seenState.firstSeenAt >= DEPEG_PENDING_SLOT_MIN_SEC &&
     lastSeenRunAt <= now && now - lastSeenRunAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
-    latestClock > pendingState.firstSeenAt && latestClock <= now &&
+    latestClock > pendingState.firstSeenAt && latestClock >= voteFloorAt && latestClock <= now &&
     now - latestClock <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     (latestClock !== pendingState.lastSeenAt || Math.abs(pendingState.lastSeenBps) >= threshold) &&
     (!independentBasis || primarySameDirectionDepegged || distinctNative != null);
@@ -756,9 +761,10 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
   const sustainedReceiptValid =
     sustainedReceipt != null &&
     sustainedReceipt.lastSeenAt === seenState.lastSeenAt &&
+    sustainedReceipt.lastObservedAt === pendingState.lastSeenAt &&
     sustainedReceipt.sinceSeenAt >= seenState.firstSeenAt &&
     sustainedReceipt.sinceSeenAt <= sustainedReceipt.lastSeenAt &&
-    sustainedReceipt.sinceObservedAt >= pendingState.firstSeenAt &&
+    sustainedReceipt.sinceObservedAt >= voteFloorAt &&
     sustainedReceipt.sinceObservedAt <= sustainedReceipt.lastObservedAt &&
     sustainedReceipt.minAbsBps >= sustainedThreshold;
   const sustainedSingleSourceOnsetEligible =
@@ -769,7 +775,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     directAdmitted &&
     asset != null &&
     primaryTrust === "confirm_required" &&
-    sustainedClock !== null && sustainedClock <= now && now - sustainedClock <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
+    sustainedClock === sustainedReceipt.lastObservedAt && sustainedClock <= now && now - sustainedClock <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     asset.priceConfidence === "single-source" &&
     sustainedSupply != null &&
     sustainedSupply >= DEPEG_EVENT_MIN_SUPPLY_USD &&
@@ -785,7 +791,11 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     lastSeenRunAt - sustainedReceipt!.sinceSeenAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC &&
     sustainedReceipt!.lastObservedAt - sustainedReceipt!.sinceObservedAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC;
 
-  if (nativePegRecovered) {
+  const executionSlotOnly = age < DEPEG_PENDING_SLOT_MIN_SEC ||
+    (age < DEPEG_PENDING_MIN_AGE_SEC && !temporalSameDirectionConfirmed);
+  if (executionSlotOnly && !input.recordExecutionSlot) return { kind: "wait", reason: "too-young" };
+
+  if (!executionSlotOnly && nativePegRecovered) {
     logWorkerEventArgs("handler", "info",
       `[depeg-confirm] Cleared pending for ${row.symbol}: ${nativePegQuote?.pegCurrency ?? meta?.flags.pegCurrency ?? "native"} quote recovered to ${nativeSignal?.absBps ?? "n/a"}bps`,
     );
@@ -803,7 +813,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     };
   }
 
-  if (currentPrimaryStatus === "recover" && !nativePegStillDepegged && !(isNativeOrigin && nativeQuoteImplausibility != null)) {
+  if (!executionSlotOnly && currentPrimaryStatus === "recover" && !nativePegStillDepegged && !(isNativeOrigin && nativeQuoteImplausibility != null)) {
     addSource(opposingSources, "primary:authoritative");
     logWorkerEventArgs("handler", "info",
       `[depeg-confirm] Cleared pending for ${row.symbol}: authoritative primary recovered to ${currentPrimarySignal?.absBps ?? "n/a"}bps`,
@@ -820,11 +830,6 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
         "authoritative-primary-recovered",
       ),
     };
-  }
-
-  if (!input.recordExecutionSlot &&
-      (age < DEPEG_PENDING_SLOT_MIN_SEC || (age < DEPEG_PENDING_MIN_AGE_SEC && !temporalSameDirectionConfirmed))) {
-    return { kind: "wait", reason: "too-young" };
   }
 
   const onsetSourceMatch = onset != null && (onset.seenAt ?? onset.observedAt) === seenState.firstSeenAt &&
@@ -856,6 +861,8 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     independentConfirmation,
     independentBasis,
     eventStartedAt,
+    voteFloorAt,
+    ...(executionSlotOnly && { executionSlotOnly }),
     hasPendingOnsetSourceKeys: onsetSourceKeys.length > 0,
     pendingSourceKeys: pendingSourceKeys.size > 0 ? pendingSourceKeys : undefined,
     allowsUsdObservation: (reference && meta) || silverEntitlementRequired ? (price, observedAt, quoteMaxAgeSec) => {
@@ -877,11 +884,6 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     primarySameDirectionDepegged,
     primaryConfirmationSources,
     temporalSameDirectionConfirmed,
-    ...(sustainedReceipt && sustainedReceipt.lastSeenAt < seenState.lastSeenAt &&
-      sustainedReceipt.minAbsBps >= sustainedThreshold && sustainedReceipt.lastSeenAt <= now &&
-      now - sustainedReceipt.lastSeenAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC &&
-      sustainedReceipt.sinceSeenAt >= seenState.firstSeenAt &&
-      { sustainedSingleSourceSinceSeenAt: sustainedReceipt.sinceSeenAt }),
     ...(sustainedSingleSourceOnsetEligible ? {
       sustainedSingleSourceOnsetEligible: true,
       sustainedSingleSourceOnsetReady,

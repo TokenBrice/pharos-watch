@@ -834,7 +834,9 @@ describe("handleDepegEvents", () => {
     await assertAvailability(false);
     sqlite.exec(`UPDATE dex_price_challenger_heads_v2 SET source_coverage_complete = 1;
       UPDATE dex_price_challenger_publications_v2 SET snapshot_at = 1;`);
-    await assertAvailability(false); // Source clock, not allocation clock, ages availability.
+    await assertAvailability(false);
+    sqlite.exec("UPDATE depeg_pending SET pending_class='withheld-severe'");
+    expect((await readDepegPage(await call(db, "?includePending=true"))).pending).toEqual([]);
   });
 
   it("filters pending incidents by readable stablecoin ID", async () => {

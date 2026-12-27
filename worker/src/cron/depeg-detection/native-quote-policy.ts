@@ -102,6 +102,11 @@ function suppressionMessage(ctx: NativeQuotePolicyContext): string {
     `primary=${ctx.bps}bps but ${ctx.nativePegCurrency} quote=${ctx.nativeSignal?.bps ?? "n/a"}bps`;
 }
 
+export function recovering(row: DepegDetectionRow): boolean {
+  return row.recovery_primary_first_seen_at != null || row.recovery_primary_last_seen_at != null ||
+    row.recovery_first_seen_at != null || row.recovery_last_seen_at != null;
+}
+
 export function applyNativeQuoteVeto(
   ctx: NativeQuotePolicyContext,
   existing: DepegDetectionRow | undefined,
@@ -128,7 +133,7 @@ export function applyNativeQuoteVeto(
 
     if (existing) {
       decision.seenEventIds.push(existing.id);
-      if (existing.recovery_first_seen_at != null || existing.recovery_last_seen_at != null) {
+      if (recovering(existing)) {
         decision.commands.push({ type: "clear-recovery", id: existing.id });
       }
     }
@@ -139,7 +144,7 @@ export function applyNativeQuoteVeto(
   if (ctx.rawAbsBps < ctx.threshold && existing && nativeSupportsExistingDirection) {
     const decision = emptyDecision(ctx.trackedCoinId);
     decision.seenEventIds.push(existing.id);
-    if (existing.recovery_first_seen_at != null || existing.recovery_last_seen_at != null) {
+    if (recovering(existing)) {
       decision.commands.push({ type: "clear-recovery", id: existing.id });
     }
     decision.diagnostics.push({

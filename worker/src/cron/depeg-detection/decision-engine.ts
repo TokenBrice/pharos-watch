@@ -62,6 +62,7 @@ import type {
 } from "./types";
 import {
   applyNativeQuoteVeto,
+  recovering,
   recoveryPriceForEvent,
   resolveDirectRecovery,
   resolvePeakUpdateCommand,
@@ -170,7 +171,7 @@ interface PoolChallengerEvidence {
 /**
  * Derives conservative recovery vetoes from published challenger snapshots.
  * Pools inside the trigger threshold corroborate the recovered price for the
- * majority rule; the high-TVL single-pool carve-out is unchanged. Publication
+ * majority rule; the single-pool veto also requires recent activity. Publication
  * timestamps do not establish fresh positive pool-price recovery evidence.
  */
 function derivePoolChallengerEvidence(params: {
@@ -178,6 +179,7 @@ function derivePoolChallengerEvidence(params: {
   pegRef: number;
   threshold: number;
   depegDirection: DepegDirection;
+  recoveryAt?: number;
 }): PoolChallengerEvidence {
   const divergingGroups = new Set<string>();
   const corroboratingGroups = new Set<string>();
@@ -188,7 +190,9 @@ function derivePoolChallengerEvidence(params: {
     const groupKey = dexPoolIndependentGroupKey(pool);
     if (signalCrossesThreshold(signal, params.threshold) && signal.direction === params.depegDirection) {
       divergingGroups.add(groupKey);
-      if (pool.tvlUsd >= POOL_CHALLENGE_HIGH_TVL_USD) {
+      if (pool.tvlUsd >= POOL_CHALLENGE_HIGH_TVL_USD && (params.recoveryAt == null ||
+          (isFreshDexPoolObservation(pool.observedAt, params.recoveryAt) &&
+            ((pool.volume24hUsd ?? 0) > 0 || isFreshDexPoolObservation(pool.lastTradeAt, params.recoveryAt))))) {
         highTvl = true;
       }
       continue;
@@ -334,9 +338,6 @@ function deriveDexEvidence(params: {
   const dexRecoveryProtocolCount = countDexProtocolCorroborations(freshRecoverySources, pegRef, recoveryThreshold, direction, "recover");
   const recoveryVetoDirection: DepegDirection = existingDirection;
   const challengerPools = selectIndependentChallengerPools((input.challengerPools ?? []).filter((pool) =>
-    (pool.tvlUsd < POOL_CHALLENGE_HIGH_TVL_USD ||
-      (isFreshDexPoolObservation(pool.observedAt, now) && ((pool.volume24hUsd ?? 0) > 0 ||
-        isFreshDexPoolObservation(pool.lastTradeAt, now)))) &&
     ((pool.upstreamKeys === undefined && pool.pricePoolKeys === undefined) ||
       (isFreshDexPoolObservation(pool.observedAt, now) && isIndependentDexObservation(input.asset, pool)))));
   const dexRecoveryChallenged = hasRecoveryChallenge(challengerPools, pegRef, threshold, recoveryVetoDirection);
@@ -345,6 +346,7 @@ function deriveDexEvidence(params: {
     pegRef,
     threshold,
     depegDirection: recoveryVetoDirection,
+    recoveryAt: existing ? now : undefined,
   });
   const independentAggregate = input.dexRow != null && isIndependentDexObservation(input.asset, input.dexRow);
   const dexSupportsDirection =
@@ -436,11 +438,6 @@ function independentlyPricedUsdMark({ asset, dexRow, now }: DepegAssetDecisionIn
     const poolMarket = getPricingSourceRegistryEntry(source)?.trustTier === "soft_dex" || source === "curve-onchain";
     return poolMarket && !!lineage.pricePoolKeys?.length && !!lineage.upstreamKeys?.length;
   });
-}
-
-function recovering(row: DepegDetectionRow): boolean {
-  return row.recovery_primary_first_seen_at != null || row.recovery_primary_last_seen_at != null ||
-    row.recovery_first_seen_at != null || row.recovery_last_seen_at != null;
 }
 
 function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: number | null): DecisionContextDerivation {
@@ -1031,15 +1028,22 @@ function decideRecovery(
   function advanceLane(source: "dex" | "native" | undefined, at: number | null | undefined,
     first: number | null | undefined, lastRun: number | null | undefined, lastQuote: number | null | undefined,
     recoveryPrice: number | null, sustained = false) {
-    if (at == null || !Number.isSafeInteger(at) || at < boundary || at > now || (lastQuote != null && at <= lastQuote)) return;
+    if (at == null || !Number.isSafeInteger(at) || at < boundary || at > now || (lastQuote != null && at < lastQuote)) return;
     const usdAt = source === "native" ? ctx.translatedUsdObservedAt : undefined;
     const usdLast = existing.recovery_usd_observed_at;
     const usdFirst = existing.recovery_usd_first_seen_at;
-    if (usdAt != null && usdLast != null && usdAt <= usdLast) return;
+    if (usdAt != null && usdLast != null && usdAt < usdLast) return;
     const budget = source === "dex" ? DEX_FRESHNESS_SEC : DEPEG_PRIMARY_PRICE_MAX_AGE_SEC;
-    const runAt = (source ? existing.recovery_secondary_observed_at : existing.recovery_primary_observed_at) == null ? at : now;
-    const continuous = first != null && lastRun != null && lastQuote != null && first <= lastQuote &&
-      runAt > lastRun && runAt - lastRun <= (source === "dex" ? DEX_FRESHNESS_SEC : DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC) &&
+    const runContinuous = lastRun != null && now > lastRun && now - lastRun <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
+    if (at === lastQuote || (usdAt != null && usdAt === usdLast)) {
+      // Legacy timers have no separate quote clock to preserve.
+      const storedClock = source ? existing.recovery_secondary_observed_at : existing.recovery_primary_observed_at;
+      if (first != null && storedClock != null && runContinuous && now - at <= budget) {
+        commands.push({ type: "touch-recovery", id: existing.id, runAt: now, secondary: !!source });
+      }
+      return;
+    }
+    const continuous = first != null && lastQuote != null && first <= lastQuote && runContinuous &&
       at - lastQuote <= budget && (usdAt == null || (usdLast != null && usdAt - usdLast <= budget));
     const tick = { id: existing.id, lastSeenAt: at, ...(source && { source }), ...(usdAt != null && { usdObservedAt: usdAt }) };
     if (!continuous) {
@@ -1345,13 +1349,16 @@ export function decideDepegAsset(input: DepegAssetDecisionInput): DepegAssetDeci
     }, input, nativeVetoContext);
   }
 
-  // Recomposition alone cannot change a timer, peak or coverage. Independently
-  // admitted vetoes still interrupt the recovery window on a primary replay.
+  // A repeated in-band leg can maintain the run clock. Recomposition
+  // cannot advance the quote or replace newer trusted observations.
   const { existing } = input;
-  if (existing && retained?.observedAt != null && !ctx.independentNativeBasis && !isNativePegEvent(existing) &&
-      (retained.observedAt < existing.started_at || retained.observedAt <= Math.max(
-        existing.last_trusted_price_at ?? 0, existing.recovery_primary_observed_at ??
-          (existing.recovery_evidence_source == null ? existing.recovery_last_seen_at : null) ?? 0))) {
+  const retainedAt = retained?.observedAt;
+  const repeatedPrimary = retainedAt != null && retainedAt === existing?.recovery_primary_observed_at &&
+    signalIsWithinThreshold(ctx.primarySignal, ctx.recoveryThreshold);
+  if (existing && retainedAt != null && !ctx.independentNativeBasis && !isNativePegEvent(existing) &&
+      (retainedAt < existing.started_at || retainedAt < (existing.last_trusted_price_at ?? 0) ||
+        (!repeatedPrimary && retainedAt <= Math.max(existing.last_trusted_price_at ?? 0,
+          existing.recovery_primary_observed_at ?? (existing.recovery_evidence_source == null ? existing.recovery_last_seen_at : null) ?? 0)))) {
     const veto = primaryRecoveryContradicted(ctx) || (existing.recovery_evidence_source === "dex" && ctx.dexRecoveryChallenged);
     const inRecovery = recovering(existing);
     return { ...emptyDecision(ctx.trackedCoinId, observed), seenEventIds: [existing.id],

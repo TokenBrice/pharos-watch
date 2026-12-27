@@ -383,7 +383,7 @@ export function buildUpsertPendingDepegStmt(
              CASE
                WHEN json_valid(depeg_pending.peer_basis_json)
                  AND json_type(depeg_pending.peer_basis_json, '$.sustainedSingleSource') = 'object'
-                 AND json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') <= depeg_pending.last_seen_at
+                 AND json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') = depeg_pending.last_seen_at
                  AND excluded.last_seen_at - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') <= ?
                  AND json_extract(excluded.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') - json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastObservedAt') BETWEEN 1 AND ?
                THEN json_object(
@@ -398,9 +398,6 @@ export function buildUpsertPendingDepegStmt(
                )
                ELSE json_extract(excluded.peer_basis_json, '$.sustainedSingleSource')
              END
-           WHEN json_valid(depeg_pending.peer_basis_json)
-             AND json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource.lastSeenAt') = depeg_pending.last_seen_at
-             THEN json_extract(depeg_pending.peer_basis_json, '$.sustainedSingleSource')
            ELSE NULL
          END
        ) ELSE excluded.peer_basis_json END,
@@ -487,8 +484,8 @@ export function buildUpsertPendingDepegStmt(
     }),
     params.pendingClass ?? null,
     params.quoteObservedAt ?? null,
-    2 * DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC,
-    2 * DEPEG_PRIMARY_PRICE_MAX_AGE_SEC,
+    DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC,
+    DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC,
   );
 }
 

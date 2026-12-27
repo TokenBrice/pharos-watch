@@ -1,3 +1,4 @@
+import { STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC } from "../dex-liquidity/staged-pool-writeback";
 import type { FxRateState } from "../../lib/fx-rate-state";
 import {
   DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC,
@@ -119,7 +120,7 @@ export async function hydrateDepegDetection(
     const rows = await db.prepare(`SELECT stablecoin_id, pool_id, MAX(volume_24h) AS volume
       FROM dex_pool_registry WHERE stablecoin_id IN (SELECT value FROM json_each(?))
         AND refreshed_at BETWEEN ? AND ? AND volume_24h > 0 GROUP BY stablecoin_id, pool_id`)
-      .bind(JSON.stringify([...activeIds]), now - DEX_FRESHNESS_SEC, now)
+      .bind(JSON.stringify([...activeIds]), now - STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC - DEX_FRESHNESS_SEC, now)
       .all<{stablecoin_id: string; pool_id: string; volume: number}>();
     const activity = new Map(rows.results.map((row) => [row.stablecoin_id + ":" + row.pool_id, row.volume]));
     for (const { id, pool } of largePools) {

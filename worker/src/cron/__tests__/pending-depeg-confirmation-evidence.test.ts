@@ -39,6 +39,7 @@ function input(overrides: Partial<ConfirmationEvidenceInput> = {}): Confirmation
     meta: usdMeta,
     pegReference: 1,
     threshold: 100,
+    voteFloorAt: pendingState.firstSeenAt,
     hasPendingOnsetSourceKeys: false,
     nativeSignal: null,
     nativePegQuote: undefined,
