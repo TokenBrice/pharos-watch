@@ -38,7 +38,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssets: ["usdc-circle"],
     routeStatus: "open",
     costModel: undisclosedReviewedFee(
-      "Ondo documents gross 1:1 USDon/USDC swaps for separately whitelisted callers, subject to opposite-token inventory. The verified USDonManager delegates redemption to BaseRWAManager, including the configured redemption-fee module and user-specific registry/router checks. USDonManager currently charges no redemption fee: its OndoFees module (0xE1cb24077d77d2fE763fCAC63e5653D97dc8D20C) sets the USDon default to 0 flat and 0 bps with no user-specific fee configured. Ondo can change it, and gas is separate.",
+      "Ondo currently charges no fee to swap USDon for USDC at 1:1. Only separately approved accounts can use the swap, and it depends on available USDC. Ondo can change the fee. Gas is separate.",
     ),
     docs: [
       sourceRef("Ondo available assets", "https://docs.ondo.finance/ondo-stocks/available-assets.md", ["route"]),
@@ -63,7 +63,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     holderEligibility: "any-holder",
     outputAssets: ["usdt-tether"],
     costModel: documentedVariableFee(
-      "GSM buyAsset charges getBuyFee through the mutable fee strategy (100 bps quoted live via getGhoAmountForBuyAsset at HyperEVM block 54869188); CONFIGURATOR_ROLE EOA 0x096f03ae4c33e9c9c0ec0dcba29645382c38896b can replace the fee strategy and exposure cap with no timelock, so no static fee ceiling is established. Gas is separate.",
+      "The swap module quoted a 100 bps fee at HyperEVM block 54869188. The administrator can change the fee rules and exposure limit without a waiting period. Gas is extra.",
       "formula",
     ),
     docs: [
@@ -89,7 +89,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     reviewedAt: "2026-11-23",
     capacityModel: { kind: "reserve-sync-metadata" },
     costModel: documentedVariableFee(
-      "The cUSD vault's inherited Minter sets a flat on-chain redeem fee, queryable via getRedeemFee() (currently 0 ray / 0 bps; whitelisted users pay 0%); dynamic mint/burn fees do not apply to proportional redemption beyond this flat fee",
+      "Cap sets a flat fee for proportional redemptions. It is currently 0 bps. The variable mint and burn fees do not apply to these redemptions.",
       "formula",
     ),
     docs: [
@@ -160,7 +160,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     outputAssets: ["cusd-celo"],
     capacityModel: { kind: "reserve-sync-metadata", basis: "live-direct-telemetry" },
     costModel: documentedVariableFee(
-      "The Mento Broker/BiPoolManager records the XOFm/USDm pool spread on-chain; live telemetry supplies the current per-pool spread.",
+      "The cost of swapping XOFm for USDm depends on the current spread set on-chain for that Mento pool.",
       "formula",
     ),
     reviewedAt: REVIEWED_MENTO_XOFM_PSM_AT,
@@ -205,7 +205,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     capacityModel: { kind: "reserve-sync-metadata" },
     unresolvedOutputAssetKeys: ["asset:zusd", "doc-money-on-chain"],
     unresolvedOutputDisposition: "reviewed-external",
-    costModel: documentedVariableFee("Historical Mynt terms permit optional redemption fees; after recovery, evaluate the selected bAsset fee and gas at the actual notional", "formula"),
+    costModel: documentedVariableFee("Historical Mynt terms allow optional redemption fees. If redemptions resume, the cost will depend on the asset chosen, the amount and gas.", "formula"),
     docs: [
       sourceRef("Sovryn mitigation and recovery manifest (November 9; published November 10)", "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611", ["route"]),
       sourceRef("Mynt selected bAsset redemption", "https://build.sovryn.com/builder-portal/smart-contracts/mynt", ["route", "fees", "settlement"]),
@@ -298,7 +298,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     capacityModel: { kind: "reserve-sync-metadata" },
     costModel: fixedFee(
       15,
-      "Fresh live mainnet GSM telemetry uses the current worst tracked buy fee; the reviewed fallback bound is 15 bps when telemetry is unavailable",
+      "Pharos shows the highest current buy fee among the Ethereum GHO Stability Modules it tracks. When current fees are unavailable, Pharos uses a 15 bps estimate.",
     ),
     reviewedAt: "2026-12-22",
     docs: [
@@ -598,7 +598,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     },
     costModel: fixedFee(
       0,
-      "Monolith charges no PSM sell fee: getSellAmountOut() only converts decimals, the PSM page states the sell fee is none, and the Lender exposes no sell-side fee setter. Network gas and ERC-4626 share rounding in the sUSDS withdrawal are separate from that bps schedule.",
+      "Monolith charges no fee to sell through its peg stability module. Network gas and share rounding in the sUSDS withdrawal are separate.",
     ),
     reviewedAt: "2026-10-29",
     docs: [
@@ -631,7 +631,7 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
     },
     costModel: fixedFee(
       0,
-      "Monolith charges no PSM sell fee: getSellAmountOut() only converts decimals, the PSM page states the sell fee is none, and the Lender exposes no sell-side fee setter. Network gas and ERC-4626 share rounding in the sUSDS withdrawal are separate from that bps schedule.",
+      "Monolith charges no fee to sell through its peg stability module. Network gas and share rounding in the sUSDS withdrawal are separate.",
     ),
     reviewedAt: "2026-11-27",
     docs: [

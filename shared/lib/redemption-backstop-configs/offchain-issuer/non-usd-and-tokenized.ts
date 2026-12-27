@@ -250,7 +250,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     settlementModel: "days",
     ...reviewedDirectRedemptionSupplyFull,
     costModel: documentedVariableFee(
-      "BiLira Kripto's published deposit/withdrawal tariff lists Banka Transferi as Ücretsiz (free) for both directions, reviewed 2026-10-05. The known zero applies only to that issuer-platform bank-transfer leg, not the complete TRYB redemption: crypto withdrawal charges vary by network, and holder gas, conversion applicability, third-party commissions and taxes remain separate and unquantified. No all-in zero fee or route-wide ceiling is asserted.", "documented-variable",
+      "BiLira Kripto listed bank transfers in both directions as free on 2026-10-05. Crypto withdrawal fees vary by network. Gas, currency conversion, third-party commissions and taxes may add to the cost of redeeming TRYB.", "documented-variable",
     ),
     docs: [
       sourceRefRouteCapacity("BiLira TRYB page", "https://www.bilira.co/en/product/tryb-stablecoin"),
@@ -372,7 +372,7 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
     ...reviewedIssuerApiExpansionSupplyFull,
     costModel: {
       ...documentedVariableFee(
-        "IDRX's published bank-rail base tariff is IDR 5,000 below IDR 250,000,000 via BI-FAST and IDR 35,000 at or above it via RTGS; bank-specific limits can select RTGS earlier. The component conservatively uses IDR 35,000 for one bank payout, not an all-in ceiling; additional bank/amount-dependent fees and payout cardinality remain unbounded.",
+        "IDRX lists a base fee of IDR 5,000 via BI-FAST for payouts below IDR 250,000,000 and IDR 35,000 via RTGS for larger payouts, including those at the threshold. Some banks require RTGS for smaller amounts. The total depends on the bank, the amount and the number of transfers.",
         "formula",
       ),
       feeComponents: [{ currency: "IDR", terms: { flatAmount: 35_000 } }],

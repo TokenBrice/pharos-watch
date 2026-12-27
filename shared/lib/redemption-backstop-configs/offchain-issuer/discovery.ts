@@ -123,7 +123,7 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
     settlementModel: "days",
     executionModel: "rules-based-nav",
     outputAssetType: "stable-single",
-    costModel: undisclosedReviewedFee("Fees payable; public numeric redemption fee schedule not pinned."),
+    costModel: undisclosedReviewedFee("Redemption fees apply. Pharos could not confirm the amount from public terms."),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],
@@ -412,7 +412,7 @@ export const DISCOVERY_OFFCHAIN_ISSUER_CONFIGS: Record<string, RedemptionBacksto
     settlementModel: "days",
     executionModel: "rules-based-nav",
     outputAssetType: "nav",
-    costModel: undisclosedReviewedFee("No separately verified unconditional cash-redemption fee schedule. Fund operating expenses are not a redemption transaction fee; suspension/liquidation terms must remain visible."),
+    costModel: undisclosedReviewedFee("Pharos could not verify a fixed fee for cash redemption. Fund operating expenses are separate. The fund's suspension and liquidation terms also apply."),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement", "cost"],

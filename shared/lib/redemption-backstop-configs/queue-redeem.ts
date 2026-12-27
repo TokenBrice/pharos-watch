@@ -113,7 +113,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     reviewedAt: REVIEWED_EXIT_CREDIT_AT,
     costModel: {
       ...documentedVariableFee(
-        "Circle publishes destination-specific protocol, withdrawal gas and optional forwarding fees. The retained 2 bps and $2 figures cover only part of that schedule; forwarding can add $1.45 plus $0.50 and destination gas, while Movement execution gas is separate. They are not a complete all-in route ceiling", "documented-variable",
+        "Circle's fees vary by destination. The 2 bps fee and $2 withdrawal charge cover only part of the cost. Optional forwarding can add $1.45 plus $0.50 and destination gas. Movement gas is extra.", "documented-variable",
       ),
       feeBpsMin: 0,
       feeBpsMax: 2,
@@ -147,7 +147,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       requiredOutputAssetKeys: ["usdc-circle"],
     },
     costModel: documentedVariableFee(
-      "The exact Mellow FeeManager exposes the mutable redeemFeeD6 / 1e6 fee on async requests. The conditional sync rail additionally applies penaltyD6; observed zeros are snapshots, not permanent or all-in cost bounds. Gas and wallet charges remain separate.",
+      "Mellow can change the fee for queued withdrawals. An immediate withdrawal, when available, can also carry a penalty. Both charges were zero when checked. Gas and wallet fees are extra.",
       "formula",
     ),
     reviewedAt: "2026-10-05",
@@ -232,7 +232,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       requiredOutputAssetKeys: ["usdat-saturn"],
     },
     costModel: documentedVariableFee(
-      "Native WithdrawalQueueERC721 request/process/claim fee is determined at processing, not submission: Regular/Elevated mode parameters and gas must be observed at the request notional; no permanent fee ceiling inferred from initial runbook values",
+      "Saturn sets the withdrawal fee when it processes the request. The cost depends on whether Regular or Elevated mode applies at that time, the amount and network gas.",
       "formula",
     ),
     v9RouteReviewTerms: {
@@ -449,7 +449,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     capacityModel: {
       kind: "reserve-sync-metadata",
     },
-    costModel: fixedFee(0, "Tracked protocol metadata describes 1:1 mint/redeem against USDC with no fees"),
+    costModel: fixedFee(0, "infiniFi lists 1:1 minting and redemption against USDC with no fees."),
   }),
   "dusd-dialectic": defineQueueRedeemConfig({
     outputAssets: ["usdc-circle"],
@@ -579,7 +579,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
   }),
   "susdai-usd-ai": defineReviewedQueueRedeemConfig("2026-04-04", {
     costModel: documentedVariableFee(
-      "sUSDai redemptions use conservative NAV while deposits use optimistic NAV; the dynamic forward-pricing spread varies with loan repayments rather than a fixed redemption fee, and no same-notional bound is evaluated",
+      "sUSDai uses a lower valuation for redemptions than for deposits when the two estimates differ. The spread varies with loan repayments, so the cost depends on the redemption price.",
       "formula",
     ),
     reviewedAt: "2026-10-07",
@@ -710,7 +710,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     executionModel: "rules-based-nav",
     costModel: fixedFee(
       0,
-      "The canonical Ethereum wiTRY cooldownShares/unstake path withdraws the full assets from the silo with no protocol exit fee. Fast redeem skips the cooldown and is open to any wiTRY holder through the instant redeem forwarder 0x1311052a008bf737ca3d0ce749a5cf8703a7ab8f, but on Ethereum the receiver must be whitelisted for iTRY. Its fee is set by the Brix admin up to 2000 bps and was 0 bps on 2026-12-22. Gas and cross-chain transport are separate.",
+      "Standard wiTRY withdrawals after the cooldown carry no protocol exit fee. Any wiTRY holder can use fast redemption to skip the cooldown, but on Ethereum the receiving address must be approved for iTRY. Brix can set the fast redemption fee up to 2,000 bps. It was 0 bps on 2026-12-22. Gas and cross-chain transfer costs are separate.",
     ),
     docs: [
       sourceRefFull("Brix iTRY audit scope overview", "https://hackmd.io/@EKJz7PaeT2GeAUJS83WWVw/SJPLb3QZWe"),
@@ -854,7 +854,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     holderEligibility: "any-holder",
     settlementModel: "days",
     costModel: documentedVariableFee(
-      "Avant's avUSD redemption interface displayed a 0.05% (5 bps) redemption fee when reviewed 2026-10-05. The fee docs require checking the current frontend quote before confirmation. This is an observed issuer fee, not a perpetual ceiling or fixed all-in cost; request applicability, current fee and network gas still require producer observation.", "documented-variable",
+      "Avant displayed a 0.05% (5 bps) fee on 2026-10-05. The fee can change. Avant asks holders to check the quote before confirming. Network gas is extra.", "documented-variable",
     ),
     docs: [
       sourceRef(
@@ -896,7 +896,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     settlementModel: "days",
     costModel: fixedFee(
       0,
-      "Queued redeem orders carry redeemOrderFeePpm()=0 at Plasma block 34126349 (2026-10-03); the separate direct-redeem fee (3000 ppm) does not apply to this queued route. The fee is role-mutable and gas is separate",
+      "Queued redemptions carried no fee on Plasma on 2026-10-03. The separate direct redemption fee of 30 bps does not apply to the queue. Administrators can change the fee. Gas is separate.",
     ),
     docs: [
       sourceRefRouteCapacityAccess("Yuzu Money documentation", "https://yuzu-money.gitbook.io/yuzu-money"),
@@ -918,7 +918,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     settlementModel: "queued",
     capacityModel: { kind: "unquantified" },
     costModel: undisclosedReviewedFee(
-      "Saturn displays the USDat-to-USDC output and route cost before confirmation and rejects quotes costing more than the larger of 3 USDC or 0.05% of the USDat input. This interface acceptance guard excludes wallet gas and does not prove a completed same-notional all-in cost or funded solver capacity.",
+      "Saturn shows the USDC payout before confirmation and rejects quotes costing more than the larger of 3 USDC or 0.05% of the USDat input. This limit excludes wallet gas. A quote does not guarantee that funds are available or that the trade will settle.",
     ),
     reviewedAt: "2026-10-09",
     v9RouteReviewTerms: {
@@ -988,7 +988,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     totalScoreCap: 65,
     costModel: {
       ...documentedVariableFee(
-        "At Ethereum block 26689196 (2026-12-22), apyUSD charges a 10 bps upfront vault fee and escrows apxUSD in UnlockReceipt; the receipt fee is bounded from 0 to 2.5%, with claims enabled after 259200 seconds and the fee reaching zero after 1728000 seconds. The 260 bps ceiling bounds protocol fees under this curve, not gas or a downstream apxUSD-to-fiat redemption; the contract lets the curve be reset to a receipt fee of up to 5%.",
+        "On 2026-12-22, apyUSD charged a 10 bps vault fee up front and issued a receipt for the apxUSD. Claims open after 3 days with an extra fee of up to 2.5%, which falls to zero after 20 days. Apyx can reset that extra fee to as much as 5%. Gas and redeeming apxUSD for cash are separate.",
         "formula",
       ),
       feeBpsMin: 10,
@@ -1029,7 +1029,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       executionModel: "rules-based-nav",
       costModel: fixedFee(
         0,
-        "StakedAvUSDV2 ERC-4626 (0x06d47f3fb376649c3a9dafe069b3d6e35572219e) charges no exit fee: on-chain previewRedeem == convertToAssets, source shows a vesting-only adjustment; the Avant redemption 'fee' applies to the downstream avUSD leg",
+        "Avant charges no fee to convert savUSD to avUSD. Avant's redemption fee applies only when avUSD is redeemed.",
       ),
       docs: [
         sourceRefFull(
@@ -1162,7 +1162,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       capacityUse: "measured",
       requiredOutputAssetKeys: ["usdc-circle"],
     },
-    costModel: fixedFee(30, "0.3% of the redeemed amount with a 1 dollar minimum, read from each Base PSM on 2026-12-24. The PSM owner can change both; the live value is read on every run, plus 1 bp for gas."),
+    costModel: fixedFee(30, "On 2026-12-24, each Base swap module charged 0.3% of the amount redeemed, with a $1 minimum. The owner can change both amounts. Pharos adds 1 bp for estimated gas costs."),
     v9RouteReviewTerms: {
       settlementDelaySec: 259_200,
       reviewedAt: "2026-12-24",
@@ -1195,7 +1195,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     reviewedAt: "2026-10-10",
     costModel: fixedFee(
       0,
-      "Verified vault _claimRedeemTo burns the requested USDM amount and escrow payOut transfers that same USDC amount without a protocol fee deduction. Both assets have six decimals; protocol redemption fee is zero, with network gas separate. Vault and escrow implementations and reciprocal wiring were pinned at HyperEVM block 47935956 (2026-10-07T20:58:46Z), observed 2026-10-10T23:36:14.923Z via https://api-hyperliquid-mainnet-evm.n.dwellir.com. This is not a capacity or completion-time guarantee.",
+      "The Monetrix vault pays 1 USDC per USDM with no protocol fee and network gas separate. Payout depends on the funds available in escrow, and completion time can vary.",
     ),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
@@ -1235,7 +1235,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     capacityModel: { kind: "unquantified" },
     costModel: {
       ...documentedVariableFee(
-        "0.20% redemption fee for the Stablecoin market (USDC/USDT0, mapped by outputAssets); the separate HYPE/kHYPE market pays kHYPE/WHYPE at 0.50%, and the separate 25 bps USDC PSM is outside this queued route.",
+        "Queued redemptions for USDC or USDT0 cost 0.20%. The separate HYPE/kHYPE market pays kHYPE or WHYPE and charges 0.50%. The USDC peg stability module charges 25 bps separately from these markets.",
         "formula",
       ),
       feeBpsMin: 20,
@@ -1279,7 +1279,7 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     outputAssets: ["usdc-circle"],
     capacityModel: { kind: "supply-full", confidence: "documented-bound" },
     reviewedAt: "2026-12-23",
-    costModel: fixedFee(0, "R25's Sui whitelist vault burns rcUSD and releases USDC 1:1 with no deducted fee; Sui gas is not declared zero"),
+    costModel: fixedFee(0, "R25's Sui vault redeems rcUSD for USDC 1:1 with no fee for approved accounts. Sui gas is extra."),
     v9RouteReviewTerms: {
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "settlement"],
