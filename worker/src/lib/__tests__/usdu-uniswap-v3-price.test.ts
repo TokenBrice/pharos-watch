@@ -200,7 +200,7 @@ describe("USDS primary Uniswap v4", () => {
       expect(options).toMatchObject({ deadlineMs: NOW * 1000 + 12_000, strictEnvelope: true });
       for (const call of calls) expect(call.params[1]).toEqual({ blockHash: head.hash, requireCanonical: true });
     }
-    expect(ok).toMatchObject({ kind: "ok", value: { quote: { observedAt: NOW - 10, poolKey: USDS_UNISWAP_V4_POOL_KEY, upstreamKeys: USDS_UNISWAP_V4_UPSTREAM_KEYS } } });
+    expect(ok).toMatchObject({ kind: "ok", value: { blockTimestamp: NOW - 5, quote: { observedAt: NOW - 10, poolKey: USDS_UNISWAP_V4_POOL_KEY, upstreamKeys: USDS_UNISWAP_V4_UPSTREAM_KEYS } } });
     expect(ok.value.quote!.price).toBeCloseTo(((1.000524 + 1 / 0.999464) / 2) * 0.9993, 9);
     for (const [options, rejectionReason] of [[{ reserve0: 500_000_000_000n }, "insufficient-depth"], [{ impact: 98_000_000_000n }, "quote-impact"],
       [{ impact: 17_574_200_000_000n }, "quote-bounds"],
@@ -241,10 +241,17 @@ describe("USDS primary Uniswap v4", () => {
       expect(await fetchUsdsUniswapV4Price({ ...mark, observedAt: NOW - markAge })).toMatchObject({ kind, value: { quote: null, rejectionReason } });
     }
   });
-  it("rejects extra return words and propagates caller cancellation", async () => {
+  it("enters at the caller's second, so a rollover reads the pool instead of failing it", async () => {
+    const aging = { ...mark, observedAt: NOW - 300 }; vi.setSystemTime((NOW + 1) * 1000);
+    expect((await fetchUsdsUniswapV4Price(aging)).kind).toBe("upstream-error"); expect(blockNumber).not.toHaveBeenCalled();
+    expect(await fetchUsdsUniswapV4Price(aging, undefined, undefined, NOW)).toEqual({ kind: "no-data", value: { quote: null, rejectionReason: "dependency-age" } });
+    expect(rpcBatch).toHaveBeenCalledTimes(2);
+  });
+  it("rejects extra return words or an undecodable flag and propagates caller cancellation", async () => {
     const rows = await rpcBatch.getMockImplementation()!("ethereum", [{ method: "eth_call", params: [] }]) as string[];
-    for (const index of [0, 1, 4]) {
-      rpcBatch.mockResolvedValueOnce(codes).mockResolvedValueOnce(rows.map((r, i) => i === index ? r + "0".repeat(64) : r));
+    const badCustomFlag = rows[0]!.slice(0, 2 + 13 * 64 - 1) + "2" + rows[0]!.slice(2 + 13 * 64);
+    for (const [index, bad] of [...[0, 1, 4].map((i) => [i, rows[i] + "0".repeat(64)] as const), [0, badCustomFlag] as const]) {
+      rpcBatch.mockResolvedValueOnce(codes).mockResolvedValueOnce(rows.map((r, i) => i === index ? bad : r));
       expect((await fetchUsdsUniswapV4Price(mark)).value).toEqual({ quote: null, rejectionReason: "state-malformed" });
     }
     const slot = new AbortController(), reason = new Error("slot cancelled");

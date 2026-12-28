@@ -302,6 +302,8 @@ describe("circuit-breaker", () => {
       const now = Math.floor(Date.now() / 1000), orig = now - CIRCUIT_PROBE_INTERVAL_SEC - 1;
       const { db, sqlite } = fixtures.open();
       seedCircuitRow(sqlite, "dexscreener-liquidity", { state: "open", consecutiveFailures: 3, lastFailureAt: now - 86_400, openedAt: orig }, orig);
+      expect(await shouldAttemptFetch(db, "dexscreener-liquidity", { allowHalfOpenProbe: "preview" })).toBe(true);
+      expect(await getCircuitRecord(db, "dexscreener-liquidity")).toMatchObject({ state: "open", openedAt: orig });
       expect(await shouldAttemptFetch(db, "dexscreener-liquidity")).toBe(true);
       expect(await getCircuitRecord(db, "dexscreener-liquidity")).toMatchObject({ state: "half-open", openedAt: now, firstOpenedAt: orig, lastFailureAt: now - 86_400 });
       expect(await shouldAttemptFetch(db, "dexscreener-liquidity")).toBe(true);

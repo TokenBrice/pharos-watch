@@ -126,6 +126,7 @@ export interface PrimaryPricePlan {
     gate?: boolean;
     kucoin?: boolean;
     chainlinkMarket?: boolean;
+    /** Requested and possibly admissible. The breaker itself admits the read only once its USDT/USD book is ready. */
     usdsUniswapV4?: boolean;
   };
 }
@@ -425,7 +426,7 @@ export async function buildPrimaryPricePlan(
     gateAllowed,
     kucoinAllowed,
     chainlinkMarketAllowed,
-    usdsUniswapV4Allowed,
+    usdsUniswapV4Eligible,
   ] = await mapWithConcurrency([
     CIRCUIT_SOURCE.CG_PRICES, CIRCUIT_SOURCE.BINANCE_PRICES, CIRCUIT_SOURCE.KRAKEN_PRICES,
     CIRCUIT_SOURCE.BITSTAMP_PRICES, CIRCUIT_SOURCE.COINBASE_PRICES, CIRCUIT_SOURCE.CURVE_ONCHAIN,
@@ -433,7 +434,8 @@ export async function buildPrimaryPricePlan(
     CIRCUIT_SOURCE.OKX_PRICES, CIRCUIT_SOURCE.BITGET_PRICES, CIRCUIT_SOURCE.BITVAVO_PRICES,
     CIRCUIT_SOURCE.GATE_PRICES, CIRCUIT_SOURCE.KUCOIN_PRICES, CIRCUIT_SOURCE.CHAINLINK_MARKET_FEEDS,
     CIRCUIT_SOURCE.USDS_UNISWAP_V4,
-  ], 4, source => shouldAttemptFetch(db, source));
+  ], 4, source => source === CIRCUIT_SOURCE.USDS_UNISWAP_V4
+    ? shouldAttemptFetch(db, source, { allowHalfOpenProbe: "preview" }) : shouldAttemptFetch(db, source));
 
   if (
     !cgAllowed &&
@@ -443,7 +445,7 @@ export async function buildPrimaryPricePlan(
     !coinbaseAllowed &&
     !curveAllowed &&
     !curveOracleAllowed && !hiveMarketAllowed && !chainlinkMarketAllowed &&
-    !okxAllowed && !bitgetAllowed && !bitvavoAllowed && !gateAllowed && !kucoinAllowed && !usdsUniswapV4Allowed
+    !okxAllowed && !bitgetAllowed && !bitvavoAllowed && !gateAllowed && !kucoinAllowed && !usdsUniswapV4Eligible
   ) {
     logWorkerEventArgs("handler", "warn", "[primary-prices] All live primary fetch circuits are open; continuing with local DL/DEX inputs only");
   }
@@ -462,8 +464,8 @@ export async function buildPrimaryPricePlan(
       .map((asset) => asset.symbol.toUpperCase()),
   );
   const candidateIdSet = new Set(candidates.map((asset) => asset.id));
+  const usdsUniswapV4Requested = usdsUniswapV4Eligible && candidateIdSet.has(USDS_UNISWAP_V4_STABLECOIN_ID);
   const curveRequested = candidates.some((asset) => curveEligibleIds.has(asset.id));
-  const usdsUniswapV4Requested = usdsUniswapV4Allowed && candidateIdSet.has(USDS_UNISWAP_V4_STABLECOIN_ID);
   // The wrapper market quote gates the Curve route, so request it even when the wrapper is not a candidate.
   for (const { stablecoinId, hop } of CURVE_POOL_CONFIGS) {
     const wrapperId = hop?.wrapper?.wrapperStablecoinId;
@@ -1022,7 +1024,7 @@ export async function collectPrimaryProviderQuotes(params: {
   };
   const diagnoseUsdsUniswapV4 = (attempt: {
     quote?: UsdsUniswapV4Quote; ok: boolean; reason?: string; category?: PricingProviderRejectionReason;
-    dependencyUnavailable?: boolean;
+    dependencyUnavailable?: boolean; skipReason?: "circuit-open";
     /** Present only when the pool was read. */
     elapsed?: { elapsedMs: number };
   }) => providerDiagnostics.push({
@@ -1035,31 +1037,32 @@ export async function collectPrimaryProviderQuotes(params: {
     assetAttempts: [createPricingAssetAttempt({
       assetId: USDS_UNISWAP_V4_STABLECOIN_ID, adapter: "uniswap-v4-onchain", source: "uniswap-v4-onchain",
       chain: "ethereum", target: USDS_UNISWAP_V4_POOL_KEY,
-      ...(!attempt.elapsed ? { state: "skipped", skipReason: "missing-provider" }
+      ...(!attempt.elapsed ? { state: "skipped", skipReason: attempt.skipReason ?? "missing-provider" }
         : { state: "attempted", result: attempt.quote ? "resolved" : attempt.ok ? "rejected" : "failed" }),
       ...(attempt.reason ? { rejectionClass: attempt.reason } : {}),
       candidateAt: nowSec, observedAt: attempt.quote?.observedAt ?? null,
     })],
   });
   // A successful read stays provisional until every later await finishes, because its USDT/USD anchor can still be vetoed.
-  let provisionalUsdsV4: { quote: UsdsUniswapV4Quote; elapsed: { elapsedMs: number } } | undefined;
+  let provisionalUsdsV4: { quote: UsdsUniswapV4Quote; blockTimestamp: number; elapsed: { elapsedMs: number } } | undefined;
   const recheckUsdsUniswapV4 = () => {
     if (!provisionalUsdsV4) return;
-    const veto = isUsdtVetoed();
-    if (!veto && validatePricingSourceFreshness({
-      source: "uniswap-v4-onchain", observedAt: provisionalUsdsV4.quote.observedAt,
-      requireObservedAt: true, maxFutureSkewSec: 0,
-    }).accepted) return;
-    const reason = veto ? "usdt_anchor_venue_disagreement" : "dependency-age";
+    const { quote, blockTimestamp, elapsed } = provisionalUsdsV4;
+    const veto = isUsdtVetoed(), checkNowSec = Math.floor(Date.now() / 1000);
+    const isFresh = (observedAt: number) => validatePricingSourceFreshness({
+      source: "uniswap-v4-onchain", observedAt, nowSec: checkNowSec, requireObservedAt: true, maxFutureSkewSec: 0,
+    }).accepted;
+    if (!veto && isFresh(quote.observedAt)) return;
+    const blockExpired = !veto && !isFresh(blockTimestamp);
+    const reason = veto ? "usdt_anchor_venue_disagreement" : blockExpired ? "block-age" : "dependency-age";
     logWorkerEventArgs("handler", "warn", `[primary-prices] USDS Uniswap v4 on-chain: withheld after read, ${reason}`);
-    diagnoseUsdsUniswapV4({ ok: true, reason, category: veto ? "price-rejected" : "stale", dependencyUnavailable: true, elapsed: provisionalUsdsV4.elapsed });
+    diagnoseUsdsUniswapV4({ ok: true, reason, category: veto ? "price-rejected" : "stale", dependencyUnavailable: !blockExpired, elapsed });
     quoteMaps.uniswapV4QuotesByCoinId = undefined;
     provisionalUsdsV4 = undefined;
   };
-  // Serial, one request in flight. Runs after every USDT/USD book has been compared
-  // and before the AMM probes, so a venue veto also withholds this quote.
-  const collectUsdsUniswapV4 = async () => {
-    if (!sourceAllowed.usdsUniswapV4) return;
+  // Both dependency gates at the current second. A missing or vetoed USD anchor is a skipped read,
+  // not a pool or RPC outage, so the circuit stays untouched.
+  const readyUsdtUsd = () => {
     const checkNowSec = Math.floor(Date.now() / 1000);
     const price = quoteMaps.bitstampPrices.get("USDT");
     const observedAt = quoteMaps.bitstampObservedAtBySymbol.get("USDT");
@@ -1068,25 +1071,42 @@ export async function collectPrimaryProviderQuotes(params: {
     ) ? { price: price!, observedAt } : null;
     // Books dated slightly ahead sat out the first comparison and may be current by now.
     const venueVeto = isUsdtVetoed();
-    const dependencyReason = venueVeto ? "usdt_anchor_venue_disagreement"
-      : usdtUsd ? null : "bitstamp_usdt_usd_unavailable";
-    if (dependencyReason) {
-      // A missing or vetoed USD anchor is not a pool or RPC outage, so the circuit stays untouched.
-      logWorkerEventArgs("handler", "warn", `[primary-prices] USDS Uniswap v4 on-chain: ${dependencyReason}`);
-      diagnoseUsdsUniswapV4({
-        ok: true, reason: dependencyReason, category: venueVeto ? "price-rejected" : "missing-provider", dependencyUnavailable: true,
-      });
+    if (usdtUsd && !venueVeto) return { usdtUsd, checkNowSec };
+    const reason = venueVeto ? "usdt_anchor_venue_disagreement" : "bitstamp_usdt_usd_unavailable";
+    logWorkerEventArgs("handler", "warn", `[primary-prices] USDS Uniswap v4 on-chain: ${reason}`);
+    diagnoseUsdsUniswapV4({ ok: true, reason, category: venueVeto ? "price-rejected" : "missing-provider", dependencyUnavailable: true });
+    return null;
+  };
+  // Serial, one request in flight. Runs after every USDT/USD book has been compared
+  // and before the AMM probes, so a venue veto also withholds this quote.
+  const collectUsdsUniswapV4 = async () => {
+    // Admission can reserve a recovering breaker, so it waits until the dependency is ready.
+    if (!sourceAllowed.usdsUniswapV4 || !readyUsdtUsd()) return;
+    let admitted = false, denial = "circuit_open";
+    try {
+      admitted = await shouldAttemptFetch(db, CIRCUIT_SOURCE.USDS_UNISWAP_V4);
+    } catch (err) {
+      denial = "circuit_admission_unavailable";
+      logWorkerEventArgs("handler", "warn", "[primary-prices] USDS Uniswap v4 on-chain admission failed:", err);
+    }
+    throwIfAborted(signal);
+    if (!admitted) {
+      diagnoseUsdsUniswapV4({ ok: false, reason: denial, skipReason: "circuit-open" });
       return;
     }
+    // Admission awaited D1, so check both gates again. A skip here records no outcome: a reserved
+    // probe stays half-open and the next run may still use it.
+    const ready = readyUsdtUsd();
+    if (!ready) return;
     // The circuit records only what the pool read itself measured. A later veto neither fails nor heals it.
     await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.USDS_UNISWAP_V4, "USDS Uniswap v4 on-chain", async () => {
       const startedAtMs = Date.now();
-      const outcome = await fetchUsdsUniswapV4Price(usdtUsd, signal, chainRpcs);
+      const outcome = await fetchUsdsUniswapV4Price(ready.usdtUsd, signal, chainRpcs, ready.checkNowSec);
       const elapsed = elapsedSince(startedAtMs);
-      const { quote, rejectionReason: reason } = outcome.value;
+      const { quote, blockTimestamp, rejectionReason: reason } = outcome.value;
       if (quote) {
         quoteMaps.uniswapV4QuotesByCoinId = new Map([[USDS_UNISWAP_V4_STABLECOIN_ID, quote]]);
-        provisionalUsdsV4 = { quote, elapsed };
+        provisionalUsdsV4 = { quote, blockTimestamp, elapsed };
         // Check before the circuit write, which can outlast the disagreement.
         recheckUsdsUniswapV4();
       } else {

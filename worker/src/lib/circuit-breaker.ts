@@ -264,11 +264,14 @@ export async function getCircuitRecordsForSources(
  * `allowHalfOpenProbe: false` is for consumers that never record an outcome
  * (Dwellir routing admission): they only pass a closed circuit and never move
  * open -> half-open, so recovery stays with the independent outcome writer.
+ * "preview" checks eligibility without reserving a new probe. A planner
+ * must repeat normal admission once the dependencies for a real read exist.
+ * Corrupt records and abandoned probes still receive the usual repairs.
  */
 export async function shouldAttemptFetch(
   db: D1Database,
   source: string,
-  options: { allowHalfOpenProbe?: boolean } = {},
+  options: { allowHalfOpenProbe?: boolean | "preview" } = {},
 ): Promise<boolean> {
   // Corrupt state must not admit a read (R2), but an admission predicate must
   // not fail its caller's request either: a public endpoint degrades to its
@@ -289,6 +292,7 @@ export async function shouldAttemptFetch(
       return false;
     }
     if (now - record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
+      if (options.allowHalfOpenProbe === "preview") return true;
       // Transition to half-open — allow one probe request and stamp probe admission time
       // so unresolved-probe expiry measures time since admission, not an ancient lastFailureAt.
       record.firstOpenedAt ??= record.openedAt;

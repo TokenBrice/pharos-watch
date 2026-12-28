@@ -56,10 +56,10 @@ export interface UsdsUniswapV4Quote {
   upstreamKeys: readonly string[];
 }
 
-export interface UsdsUniswapV4Result {
-  quote: UsdsUniswapV4Quote | null;
-  rejectionReason?: string;
-}
+export type UsdsUniswapV4Result =
+  /** `quote.observedAt` is the older clock, so the block's own clock travels beside it to tell which one expires. */
+  | { quote: UsdsUniswapV4Quote; blockTimestamp: number; rejectionReason?: undefined }
+  | { quote: null; blockTimestamp?: undefined; rejectionReason: string };
 
 /** Exact inclusive |numerator / denominator - 1| <= limit. Non-positive operands never pass. */
 function isWithinQuoteLimit(numerator: bigint, denominator: bigint): boolean {
@@ -85,13 +85,17 @@ function encodeExactInputSingle(currencyIn: `0x${string}`, currencyOut: `0x${str
  * mark (disjoint from CoinGecko) and verifies pinned runtime bytecode,
  * ReservesLens tick-integrated principal reserves, USDT pause/blacklist state,
  * 100k USDS sell impact, and a closing canonical block header.
+ *
+ * `checkedAtSec` is the second at which the caller admitted the mark. Entry
+ * validation reuses it so a clock rollover between the two checks cannot report
+ * an unread pool as an RPC failure. Both clocks are checked again after the read.
  */
 export async function fetchUsdsUniswapV4Price(
   usdtUsd: UsdtUsdMark | null,
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  checkedAtSec = Math.floor(Date.now() / 1000),
 ): Promise<FetcherOutcome<UsdsUniswapV4Result>> {
-  const empty: UsdsUniswapV4Result = { quote: null };
   const rejectNoData = (rejectionReason: string): FetcherOutcome<UsdsUniswapV4Result> => ({
     kind: "no-data",
     value: { quote: null, rejectionReason },
@@ -102,15 +106,14 @@ export async function fetchUsdsUniswapV4Price(
     reason,
   });
   const maxAgeSec = getPricingSourceRegistryEntry("uniswap-v4-onchain")!.maxTrustedAgeSec!;
-  const nowSec = Math.floor(Date.now() / 1000);
   if (
     !usdtUsd ||
     !Number.isFinite(usdtUsd.price) ||
     usdtUsd.price <= 0 ||
     !Number.isInteger(usdtUsd.observedAt) ||
     usdtUsd.observedAt <= 0 ||
-    usdtUsd.observedAt > nowSec ||
-    nowSec - usdtUsd.observedAt > maxAgeSec
+    usdtUsd.observedAt > checkedAtSec ||
+    checkedAtSec - usdtUsd.observedAt > maxAgeSec
   ) {
     return rejectUpstream("fresh independent USDT/USD mark unavailable");
   }
@@ -279,7 +282,7 @@ export async function fetchUsdsUniswapV4Price(
     return {
       kind: "ok",
       value: {
-        ...empty,
+        blockTimestamp: head.timestamp,
         quote: {
           price,
           observedAt,
