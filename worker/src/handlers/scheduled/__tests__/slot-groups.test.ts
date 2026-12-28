@@ -36,6 +36,14 @@ function buildRuntime(
   }).runtime;
 }
 
+const okTask = (job: string) => ({ job, run: async () => ({ status: "ok" as const }) });
+const failLease = () => { throw new Error("boom"); };
+
+function leaseExcept(job: string, onJob: () => { status: "skipped_locked" }) {
+  return vi.fn<ScheduledRuntimeContext["runLeasedCron"]>(async (current, fn) =>
+    current === job ? onJob() : fn(new AbortController().signal, async () => {}));
+}
+
 describe("scheduled slot groups", () => {
   it("runs serial chains in parallel while preserving order within each chain", async () => {
     const order: string[] = [];
@@ -61,14 +69,14 @@ describe("scheduled slot groups", () => {
       {
         label: "left",
         tasks: [
-          { job: "a", run: async () => ({ status: "ok" }) },
-          { job: "b", run: async () => ({ status: "ok" }) },
+          okTask("a"),
+          okTask("b"),
         ],
       },
       {
         label: "right",
         tasks: [
-          { job: "c", run: async () => ({ status: "ok" }) },
+          okTask("c"),
         ],
       },
     ]]);
@@ -88,20 +96,15 @@ describe("scheduled slot groups", () => {
   });
 
   it("summarizes degraded and failed best-effort child jobs", async () => {
-    const runLeasedCron = vi.fn(async (job: string, fn) => {
-      if (job === "failed") {
-        throw new Error("boom");
-      }
-      return fn(new AbortController().signal, async () => {});
-    }) as ScheduledRuntimeContext["runLeasedCron"];
+    const runLeasedCron = leaseExcept("failed", failLease);
 
     const summary = await runScheduledSlotGroups(buildRuntime(runLeasedCron), "test slot", [[
       {
         label: "serial",
         tasks: [
-          { job: "ok", run: async () => ({ status: "ok" }) },
+          okTask("ok"),
           { job: "degraded", run: async () => ({ status: "degraded" }) },
-          { job: "failed", run: async () => ({ status: "ok" }) },
+          okTask("failed"),
         ],
       },
     ]]);
@@ -122,21 +125,16 @@ describe("scheduled slot groups", () => {
   });
 
   it("skips remaining serial tasks after a failure when stopOnFailure is enabled", async () => {
-    const runLeasedCron = vi.fn(async (job: string, fn) => {
-      if (job === "snapshot-safety-grade-history") {
-        throw new Error("boom");
-      }
-      return fn(new AbortController().signal, async () => {});
-    }) as ScheduledRuntimeContext["runLeasedCron"];
+    const runLeasedCron = leaseExcept("snapshot-safety-grade-history", failLease);
 
     const summary = await runScheduledSlotGroups(buildRuntime(runLeasedCron), "test slot", [[
       {
         label: "dependent-serial",
         stopOnFailure: true,
         tasks: [
-          { job: "snapshot-supply", run: async () => ({ status: "ok" }) },
-          { job: "snapshot-safety-grade-history", run: async () => ({ status: "ok" }) },
-          { job: "snapshot-psi", run: async () => ({ status: "ok" }) },
+          okTask("snapshot-supply"),
+          okTask("snapshot-safety-grade-history"),
+          okTask("snapshot-psi"),
         ],
       },
     ]]);
@@ -158,21 +156,16 @@ describe("scheduled slot groups", () => {
   });
 
   it("skips dependent serial tasks after a non-neutral lease skip when configured", async () => {
-    const runLeasedCron = vi.fn(async (job: string, fn) => {
-      if (job === "snapshot-supply") {
-        return { status: "skipped_locked" as const };
-      }
-      return fn(new AbortController().signal, async () => {});
-    }) as ScheduledRuntimeContext["runLeasedCron"];
+    const runLeasedCron = leaseExcept("snapshot-supply", () => ({ status: "skipped_locked" }));
 
     const summary = await runScheduledSlotGroups(buildRuntime(runLeasedCron), "test slot", [[
       {
         label: "dependent-serial",
         stopOnNonNeutralSkip: true,
         tasks: [
-          { job: "snapshot-supply", run: async () => ({ status: "ok" }) },
-          { job: "snapshot-safety-grade-history", run: async () => ({ status: "ok" }) },
-          { job: "snapshot-psi", run: async () => ({ status: "ok" }) },
+          okTask("snapshot-supply"),
+          okTask("snapshot-safety-grade-history"),
+          okTask("snapshot-psi"),
         ],
       },
     ]]);

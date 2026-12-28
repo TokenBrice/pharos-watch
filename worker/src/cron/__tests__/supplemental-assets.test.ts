@@ -552,15 +552,15 @@ describe("fetchGoldTokens", () => {
     });
   });
 
-  it("skips DefiLlama protocol fanout while the DL protocols circuit is open", async () => {
+  it.each(["DL_PROTOCOL_DETAIL", "DL_PROTOCOLS"] as const)("gates protocol fanout only on its own circuit with %s open", async (open) => {
     const nowSec = Math.floor(Date.now() / 1000);
     const db = mockD1([
       matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [
         makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "closed"),
-        makeCircuitRow(CIRCUIT_SOURCE.DL_PROTOCOLS, "open", nowSec),
+        makeCircuitRow(CIRCUIT_SOURCE[open], "open", nowSec),
       ]),
     ]);
-    const fetchMock = mockFetch([{ match: "/prices/current/", body: { coins: {} } }], { requireMatch: true });
+    const fetchMock = mockFetch([{ match: "/prices/current/", body: { coins: {} } }, { match: "/protocol/", body: {} }], { requireMatch: true });
 
     // GLDT's CoinGecko cap misses the tokens burned on ICP, so it does not stand in for the unread chains.
     const cg = { [WORKER_ACTIVE_META_BY_ID.get("gldt-gold-dao")!.geckoId!]: { usd: 1.2, usd_market_cap: 592_800, last_updated_at: nowSec } };
@@ -568,20 +568,20 @@ describe("fetchGoldTokens", () => {
       expect.objectContaining({ id, circulating: {}, supplySource: "onchain-supply-withheld" })));
 
     expect(fetchMock).toHaveBeenCalled();
-    expect(fetchMock.mock.calls.every(([url]) => !String(url).includes("/protocol/"))).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/protocol/"))).toBe(open === "DL_PROTOCOLS");
   });
 
   it.each([
-    { label: "200 JSON with null mcap", status: 200, body: { mcap: null }, expectedOutcome: true },
-    { label: "200 non-object JSON", status: 200, body: [], expectedOutcome: false },
-    { label: "500 upstream error", status: 500, body: { error: "down" }, expectedOutcome: false },
-  ])("records DL_PROTOCOLS outcome=$expectedOutcome for $label without poisoning breaker on null mcap", async ({ status, body, expectedOutcome }) => {
-    const db = mockD1([{ match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "closed"), makeCircuitRow(CIRCUIT_SOURCE.DL_PROTOCOLS, "closed")] }]);
+    { label: "200 JSON with null mcap", status: 200, body: { mcap: null }, ok: true },
+    { label: "200 non-object JSON", status: 200, body: [], ok: false },
+    { label: "500 upstream error", status: 500, body: { error: "down" }, ok: false },
+  ])("records DL_PROTOCOL_DETAIL outcome=$ok for $label", async ({ status, body, ok }) => {
+    const db = mockD1([{ match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [] }]);
     const spy = vi.spyOn(circuitBreaker, "recordOutcomeSafe").mockResolvedValue(null);
     mockFetch([{ match: "/prices/current/", body: { coins: {} } }, { match: "/protocol/paxos-gold", status, body }], { requireMatch: true });
     try {
       await fetchGoldTokens({}, undefined, db);
-      expect(spy.mock.calls.filter(([, source]) => source === CIRCUIT_SOURCE.DL_PROTOCOLS).map(([, , ok]) => ok)).toEqual([expectedOutcome]);
+      expect(spy.mock.calls.map((call) => call.slice(1)).filter(([source]) => source !== CIRCUIT_SOURCE.DL_COINS)).toEqual([[CIRCUIT_SOURCE.DL_PROTOCOL_DETAIL, ok]]);
     } finally {
       spy.mockRestore();
     }

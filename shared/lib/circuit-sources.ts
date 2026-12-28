@@ -7,6 +7,7 @@ export const CIRCUIT_SOURCE_REGISTRY = {
   DL_COINS: { key: "defillama-coins", scope: "source-wide" },
   DL_YIELDS: { key: "defillama-yields", scope: "source-wide" },
   DL_PROTOCOLS: { key: "defillama-protocols", scope: "source-wide" },
+  DL_PROTOCOL_DETAIL: { key: "defillama-protocol-detail", scope: "source-wide" },
   CG_PRICES: { key: "coingecko-prices", scope: "source-wide" },
   HIVE_MARKET: { key: "hive-market", scope: "asset-scoped" },
   CG_DETAIL_PLATFORMS: { key: "coingecko-detail-platforms", scope: "source-wide" },

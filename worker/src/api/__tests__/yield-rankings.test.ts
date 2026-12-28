@@ -43,6 +43,11 @@ const idxSrc = (entries: ReadonlyArray<readonly [string, number, string]>, ident
 };
 const failIdx = (once = false) => once ? mIdx.mockRejectedValueOnce(new Error("D1 unavailable")) : mIdx.mockRejectedValue(new Error("D1 unavailable"));
 
+/** Provenance carrying a 30-second source age. */
+const poolProv = (sourceKey: string, sourceObservedAt: number, extras: Parameters<typeof mkProv>[0] = {}) =>
+  mkProv({ sourceKey, sourceObservedAt, sourceAgeSeconds: 30, ...extras });
+const flatApy = (apy: number) => ({ currentApy: apy, apy7d: apy, apy30d: apy, apyBase: apy });
+
 const baseBench = usdBench();
 const baseRow = mkRank({
   currentApy: 4.72, apy7d: 4.69, apy30d: 4.61, apyBase: 4.61,
@@ -63,6 +68,7 @@ const basePay: YieldRankingsResponse = {
   provenance: { selectionMethod: "confidence-weighted", benchmark: baseBench, benchmarks: { USD: baseBench }, dlPools: { mode: "dex-cache", updatedAt: V748_AT - 240, ageSeconds: 240, poolCount: 842, fallbackMode: null }, safetySnapshot: { kind: "degraded", coverageRatio: 0.8464, coveredCount: 109, trackedCount: 129, reason: null, publishedAt: V748_AT } },
 };
 const ratedRow = (ex: Record<string, unknown> = {}) => ({ ...baseRow, id: "rated-coin", symbol: "RATE", name: "Rated Coin", ...ex }) as YieldRanking;
+const basePys = (safetyScore: number, sourceRiskPenalty: number) => computePYS({ apy30d: baseRow.apy30d, safetyScore, apyVarianceScore: varScore(baseRow.yieldStability), scalingFactor: basePay.scalingFactor, benchmarkRate: baseRow.benchmarkRate ?? null, sourceRiskPenalty });
 const cacheRows = (value: string, updated_at: number) => [{ match: "cache", rows: [{ key: "yield-rankings", value, updated_at }], first: { key: "yield-rankings", value, updated_at } }];
 const mkDb = (val: unknown, at: number) => {
   let p: unknown;
@@ -106,9 +112,9 @@ describe("handleYieldRankings", () => {
     const at = nowS() - 30;
     const db = mkDb({
       rankings: [
-        mkRank({ id: "rated-coin", symbol: "RATE", name: "Rated Coin", currentApy: 5.3, apy7d: 5.2, apy30d: 5, apyBase: 5, yieldSource: "Source A", yieldType: "lending-vault", dataSource: "defillama", sourceTvlUsd: 1e6, pharosYieldScore: 8, safetyScore: 40, safetyGrade: "NR", yieldToRisk: 0.08, excessYield: 1, yieldStability: 0.8, apyVariance30d: 0.5, apyMin30d: 4.9, apyMax30d: 5.4, provenance: mkProv({ sourceKey: "pool-a", sourceObservedAt: at, sourceAgeSeconds: 30, previousBestSourceKey: "pool-a", usedDefaultSafety: true, benchmarkRecordDate: "2026-03-12" }) }),
-        mkRank({ id: "nr-coin", symbol: "NRC", name: "NR Coin", currentApy: 3.2, apy7d: 3.2, apy30d: 3.1, apyBase: 3.1, yieldSource: "Source B", yieldType: "lending-vault", dataSource: "defillama", sourceTvlUsd: 500_000, pharosYieldScore: 7, safetyScore: 40, safetyGrade: "NR", yieldToRisk: 0.05, excessYield: 0.5, yieldStability: 0.9, apyVariance30d: 0.2, apyMin30d: 3, apyMax30d: 3.3, provenance: mkProv({ sourceKey: "pool-b", sourceObservedAt: at, sourceAgeSeconds: 30, previousBestSourceKey: "pool-b", usedDefaultSafety: false, benchmarkRecordDate: "2026-03-12" }) }),
-        mkRank({ id: "orphan-coin", symbol: "ORPH", name: "Orphan Coin", currentApy: 9.9, apy7d: 9.9, apy30d: 9.9, apyBase: 9.9, yieldSource: "Source C", yieldType: "lending-vault", dataSource: "defillama", sourceTvlUsd: 100_000, pharosYieldScore: 99, safetyScore: 99, safetyGrade: "A+", yieldToRisk: 1, excessYield: 5, yieldStability: 1, apyVariance30d: 0, apyMin30d: 9.9, apyMax30d: 9.9, provenance: null }),
+        mkRank({ id: "rated-coin", symbol: "RATE", name: "Rated Coin", currentApy: 5.3, apy7d: 5.2, apy30d: 5, apyBase: 5, yieldSource: "Source A", yieldType: "lending-vault", dataSource: "defillama", sourceTvlUsd: 1e6, pharosYieldScore: 8, safetyScore: 40, safetyGrade: "NR", yieldToRisk: 0.08, excessYield: 1, yieldStability: 0.8, apyVariance30d: 0.5, apyMin30d: 4.9, apyMax30d: 5.4, provenance: poolProv("pool-a", at, { previousBestSourceKey: "pool-a", usedDefaultSafety: true, benchmarkRecordDate: "2026-03-12" }) }),
+        mkRank({ id: "nr-coin", symbol: "NRC", name: "NR Coin", currentApy: 3.2, apy7d: 3.2, apy30d: 3.1, apyBase: 3.1, yieldSource: "Source B", yieldType: "lending-vault", dataSource: "defillama", sourceTvlUsd: 500_000, pharosYieldScore: 7, safetyScore: 40, safetyGrade: "NR", yieldToRisk: 0.05, excessYield: 0.5, yieldStability: 0.9, apyVariance30d: 0.2, apyMin30d: 3, apyMax30d: 3.3, provenance: poolProv("pool-b", at, { previousBestSourceKey: "pool-b", usedDefaultSafety: false, benchmarkRecordDate: "2026-03-12" }) }),
+        mkRank({ id: "orphan-coin", symbol: "ORPH", name: "Orphan Coin", ...flatApy(9.9), yieldSource: "Source C", yieldType: "lending-vault", dataSource: "defillama", sourceTvlUsd: 100_000, pharosYieldScore: 99, safetyScore: 99, safetyGrade: "A+", yieldToRisk: 1, excessYield: 5, yieldStability: 1, apyVariance30d: 0, apyMin30d: 9.9, apyMax30d: 9.9, provenance: null }),
       ],
       riskFreeRate: 4.25, scalingFactor: 8, medianApy: 4.2, updatedAt: at, publication: pub(at),
       provenance: { selectionMethod: "confidence-weighted", benchmark: { rate: 4.25, recordDate: "2026-03-12", fetchedAt: at, ageSeconds: 30, source: "fred", isFallback: false, fallbackMode: null }, dlPools: { mode: "dex-cache", updatedAt: at, ageSeconds: 30, poolCount: 10, fallbackMode: null }, safetySnapshot: { kind: "ok", coverageRatio: 0.5, coveredCount: 1, trackedCount: 2, reason: null, source: "safety-score-v9-publication", publicationGenerationId: `report-cards:v9:${at}`, methodologyVersion: V9_VER, publishedAt: at } },
@@ -190,7 +196,7 @@ describe("handleYieldRankings", () => {
 
   it("uses nested sourceRiskPenalty when live safety hydration recomputes PYS", async () => {
     const row = await rowOf([ratedRow({ yieldType: "lending-vault", sourceRisk: { sourceRiskPenalty: 2 } })]);
-    expect(row).toMatchObject({ safetyScore: 66, sourceRisk: { sourceRiskPenalty: 2 }, pharosYieldScore: computePYS({ apy30d: baseRow.apy30d, safetyScore: 66, apyVarianceScore: varScore(baseRow.yieldStability), scalingFactor: basePay.scalingFactor, benchmarkRate: baseRow.benchmarkRate ?? null, sourceRiskPenalty: 2 }) });
+    expect(row).toMatchObject({ safetyScore: 66, sourceRisk: { sourceRiskPenalty: 2 }, pharosYieldScore: basePys(66, 2) });
   });
 
   it("does not requalify a stale published PYS during live safety hydration", async () => {
@@ -241,7 +247,7 @@ describe("handleYieldRankings", () => {
 
   it("rehydrates generic external opportunities with market-level safety", async () => {
     const row = await rowOf([ratedRow({ safetyScore: 50, safetyGrade: "C-", sourceRisk: { venueRiskWeighted: 3, venueRiskTier: "medium", sourceRiskPenalty: 1.1, opportunityRisk: { opportunityClass: "lending", underlyingSafetyScore: 50, opportunitySafetyScore: 45, opportunitySafetyPenalty: 5, venueReviewed: true, missingCriticalEvidence: [] } } })]);
-    expect(row).toMatchObject({ safetyScore: 61, safetyGrade: "C+", provenance: { safetyProvenance: "opportunity-safety" }, sourceRisk: { opportunityRisk: { opportunityClass: "lending", underlyingSafetyScore: 66, opportunitySafetyScore: 61, opportunitySafetyPenalty: 5, missingCriticalEvidence: [] } }, pharosYieldScore: computePYS({ apy30d: baseRow.apy30d, safetyScore: 61, apyVarianceScore: varScore(baseRow.yieldStability), scalingFactor: basePay.scalingFactor, benchmarkRate: baseRow.benchmarkRate ?? null, sourceRiskPenalty: 1.1 }) });
+    expect(row).toMatchObject({ safetyScore: 61, safetyGrade: "C+", provenance: { safetyProvenance: "opportunity-safety" }, sourceRisk: { opportunityRisk: { opportunityClass: "lending", underlyingSafetyScore: 66, opportunitySafetyScore: 61, opportunitySafetyPenalty: 5, missingCriticalEvidence: [] } }, pharosYieldScore: basePys(61, 1.1) });
   });
 
   it("keeps an external opportunity listed as NR when critical market evidence is missing", async () => {
@@ -321,7 +327,7 @@ describe("handleYieldRankings", () => {
     expect(res.headers.get("Warning")).toContain("safety-identity-missing"); expect(body._meta).toMatchObject({ ageSeconds: 3_500, status: "fresh" });
   });
 
-  const vRow = (id: string, name: string, pys: number, pr: number, at: number, k = `pool-${id}`) => mkRank({ id, symbol: name.slice(0, 3).toUpperCase(), name, yieldType: "lending-vault", currentApy: 4, apy7d: 4, apy30d: 4, apyBase: 4, safetyScore: 40, safetyGrade: "NR", pharosYieldScore: pys, publishedRank: pr, provenance: mkProv({ sourceKey: k, sourceObservedAt: at, sourceAgeSeconds: 30 }) });
+  const vRow = (id: string, name: string, pys: number, pr: number, at: number, k = `pool-${id}`) => mkRank({ id, symbol: name.slice(0, 3).toUpperCase(), name, yieldType: "lending-vault", ...flatApy(4), safetyScore: 40, safetyGrade: "NR", pharosYieldScore: pys, publishedRank: pr, provenance: poolProv(k, at) });
 
   it("does not report movement for a tie-group reorder the publisher ranked by PYS alone", async () => {
     const at = nowS() - 30, tie = (n: string, r: number) => vRow(n.toLowerCase().replace(/\s+/g, "-"), n, 50, r, at, `pool-${r}`);
@@ -360,7 +366,7 @@ describe("handleYieldRankings", () => {
   });
 
   it("nulls the served score whenever a null reason is published", async () => {
-    const body = await getJson(dbWith([{ ...baseRow, id: "zero-apy-coin", symbol: "ZRO", name: "Zero Apy Coin", yieldType: "lending-vault", currentApy: 0, apy7d: 0, apy30d: 0, apyBase: 0, pharosYieldScore: 0 }, ratedRow()]));
+    const body = await getJson(dbWith([{ ...baseRow, id: "zero-apy-coin", symbol: "ZRO", name: "Zero Apy Coin", yieldType: "lending-vault", ...flatApy(0), pharosYieldScore: 0 }, ratedRow()]));
     expect(body.rankings.find((e) => e.id === "zero-apy-coin")).toMatchObject({ pharosYieldScore: null, pysNullReason: "apy-non-positive" });
   });
 
@@ -564,7 +570,7 @@ describe("handleYieldRankings", () => {
     { label: "keeps a benchmark-degraded row scored while recording the degraded freshness", signal: "benchmark-degraded", yt: "lending-vault" as const, stale: false },
   ])("$label", async ({ signal, yt, stale }) => {
     const at = nowS() - 30;
-    const row = await rowOf([ratedRow({ ...(yt ? { yieldType: yt } : {}), warningSignals: [signal], provenance: mkProv({ sourceKey: "pool-a", sourceObservedAt: at, sourceAgeSeconds: 30, previousBestSourceKey: "pool-a", benchmarkRecordDate: "2026-03-12" }) })], {}, at);
+    const row = await rowOf([ratedRow({ ...(yt ? { yieldType: yt } : {}), warningSignals: [signal], provenance: poolProv("pool-a", at, { previousBestSourceKey: "pool-a", benchmarkRecordDate: "2026-03-12" }) })], {}, at);
     if (stale) expect(row).toMatchObject({ pharosYieldScore: null, pysNullReason: "benchmark-stale", warningSignals: expect.arrayContaining(["benchmark-stale"]), provenance: expect.objectContaining({ benchmarkFreshness: "stale", scoreQualification: "NR", scoreQualified: false }) });
     else { expect(row?.pysNullReason ?? null).toBeNull(); expect(row?.pharosYieldScore).not.toBeNull(); expect(row?.provenance).toMatchObject({ benchmarkFreshness: "degraded", scoreQualification: "estimated" }); }
   });
@@ -573,7 +579,7 @@ describe("handleYieldRankings", () => {
     const at = nowS() - 30, rd = new Date(at * 1000).toISOString().slice(0, 10);
     const pysArgs = { apy30d: 3, safetyScore: 80, apyVarianceScore: varScore(0.9), scalingFactor: 8, benchmarkRate: 2.17, benchmarkCurrency: "EUR", sourceRiskPenalty: null };
     const pubScore = computePYS({ ...pysArgs, usdBenchmarkRate: null });
-    const eurRow = mkRank({ id: "eurc-circle", symbol: "EURC", name: "Euro Coin", currentApy: 3, apy7d: 3, apy30d: 3, apyBase: 3, apyReward: null, yieldSource: "EUR holder vault", yieldType: "nav-appreciation", dataSource: "protocol-api", sourceTvlUsd: 1e6, safetyScore: 80, safetyGrade: "B+", yieldStability: 0.9, benchmarkKey: "EUR", benchmarkLabel: "EUR €STR", benchmarkCurrency: "EUR", benchmarkRate: 2.17, benchmarkSelectionMode: "native", pharosYieldScore: pubScore, publishedRank: 1, warningSignals: ["reference-benchmark-degraded"], provenance: mkProv({ sourceKey: "protocol-api:eurc:vault", sourceObservedAt: at, sourceAgeSeconds: 30, previousBestSourceKey: "protocol-api:eurc:vault", benchmarkKey: "EUR", benchmarkLabel: "EUR €STR", benchmarkCurrency: "EUR", benchmarkRate: 2.17, benchmarkSelectionMode: "native", benchmarkRecordDate: "2026-03-12", scoreQualification: "estimated" }) });
+    const eurRow = mkRank({ id: "eurc-circle", symbol: "EURC", name: "Euro Coin", ...flatApy(3), apyReward: null, yieldSource: "EUR holder vault", yieldType: "nav-appreciation", dataSource: "protocol-api", sourceTvlUsd: 1e6, safetyScore: 80, safetyGrade: "B+", yieldStability: 0.9, benchmarkKey: "EUR", benchmarkLabel: "EUR €STR", benchmarkCurrency: "EUR", benchmarkRate: 2.17, benchmarkSelectionMode: "native", pharosYieldScore: pubScore, publishedRank: 1, warningSignals: ["reference-benchmark-degraded"], provenance: poolProv("protocol-api:eurc:vault", at, { previousBestSourceKey: "protocol-api:eurc:vault", benchmarkKey: "EUR", benchmarkLabel: "EUR €STR", benchmarkCurrency: "EUR", benchmarkRate: 2.17, benchmarkSelectionMode: "native", benchmarkRecordDate: "2026-03-12", scoreQualification: "estimated" }) });
     const serve = (benchmarks: NonNullable<YieldRankingsResponse["benchmarks"]>) => rowOf([eurRow], { benchmarks: { ...benchmarks, USD: { ...benchmarks.USD, recordDate: rd, fetchedAt: at, ageSeconds: 30 } } }, at);
     mIdx.mockImplementation(async () => idxSrc([["eurc-circle", 80, "B+"]], curId, at));
     const deg = await serve({ USD: { ...baseBench, isFallback: true, fallbackMode: "retained" } });
@@ -585,9 +591,9 @@ describe("handleYieldRankings", () => {
 
   it("leaves an unmeasurable safety contribution null and names the benchmark for a rebased move (B7)", async () => {
     const at = nowS() - 30, rd = new Date(at * 1000).toISOString().slice(0, 10);
-    const anc = mkRank({ id: "rated-coin", symbol: "RATE", name: "Rated Coin", yieldType: "lending-vault", currentApy: 12, apy7d: 12, apy30d: 12, apyBase: 12, safetyScore: 80, safetyGrade: "A", pharosYieldScore: 10, publishedRank: 2, provenance: mkProv({ sourceKey: "pool-anchor", sourceObservedAt: at, sourceAgeSeconds: 30 }) });
-    const unsc = mkRank({ ...anc, id: "mover-coin", symbol: "MOVE", name: "Mover Coin", currentApy: 0, apy7d: 0, apy30d: 0, apyBase: 0, pharosYieldScore: 40, publishedRank: 1, provenance: mkProv({ sourceKey: "pool-mover", sourceObservedAt: at, sourceAgeSeconds: 30 }) });
-    const reb = mkRank({ ...anc, id: "rebased-coin", symbol: "REB", name: "Rebased Coin", currentApy: 3, apy7d: 3, apy30d: 3, apyBase: 3, benchmarkKey: "EUR", benchmarkLabel: "EUR €STR", benchmarkCurrency: "EUR", benchmarkRate: 2.17, pharosYieldScore: 100, publishedRank: 1, provenance: mkProv({ sourceKey: "pool-rebased", sourceObservedAt: at, sourceAgeSeconds: 30, benchmarkKey: "EUR", benchmarkCurrency: "EUR", benchmarkRate: 2.17 }) });
+    const anc = mkRank({ id: "rated-coin", symbol: "RATE", name: "Rated Coin", yieldType: "lending-vault", ...flatApy(12), safetyScore: 80, safetyGrade: "A", pharosYieldScore: 10, publishedRank: 2, provenance: poolProv("pool-anchor", at) });
+    const unsc = mkRank({ ...anc, id: "mover-coin", symbol: "MOVE", name: "Mover Coin", ...flatApy(0), pharosYieldScore: 40, publishedRank: 1, provenance: poolProv("pool-mover", at) });
+    const reb = mkRank({ ...anc, id: "rebased-coin", symbol: "REB", name: "Rebased Coin", ...flatApy(3), benchmarkKey: "EUR", benchmarkLabel: "EUR €STR", benchmarkCurrency: "EUR", benchmarkRate: 2.17, pharosYieldScore: 100, publishedRank: 1, provenance: poolProv("pool-rebased", at, { benchmarkKey: "EUR", benchmarkCurrency: "EUR", benchmarkRate: 2.17 }) });
     mIdx.mockImplementation(async () => idxSrc([["mover-coin", 88, "A"], ["rated-coin", 80, "A"], ["rebased-coin", 80, "A"]], curId, at));
     const run = async (r: YieldRanking) => (await getJson(dbWith([r, anc], { benchmarks: { USD: { ...baseBench, recordDate: rd, fetchedAt: at, ageSeconds: 30 } } }, at))).rankings.find((e) => e.id === r.id);
     expect((await run(unsc))?.rankChangeAttribution).toMatchObject({ primaryDriver: "stablecoin-safety", pysDelta: null, driverContributions: { stablecoinSafety: null } });
@@ -601,7 +607,7 @@ describe("handleYieldRankings", () => {
     const at = now - 30;
     const row = mkRank({
       id: "skew-anchor", symbol: "SKW", name: "Skew Anchor",
-      provenance: mkProv({ sourceKey: "pool-skew", sourceObservedAt: at, sourceAgeSeconds: 30, comparisonAnchorObservedAt: now + 61, comparisonAnchorAgeSeconds: null }),
+      provenance: poolProv("pool-skew", at, { comparisonAnchorObservedAt: now + 61, comparisonAnchorAgeSeconds: null }),
     });
     mIdx.mockImplementation(async () => idxSrc([["skew-anchor", 80, "A"]], curId, at));
     const anchorBody = await getJson(dbWith([row], {}, at));
@@ -627,13 +633,16 @@ describe("yield rankings pipeline-gap rank attribution", () => {
     const at = NOW - 30, id = v9Id(`report-cards:v9:${NOW}`), bm = usdBench(at, { rate: 4.25, ageSeconds: 30 });
     const db = mkDb({
       rankings: [
-        mkRank({ id: "rated-coin", symbol: "RATE", name: "Rated Coin", currentApy: 5.3, apy7d: 5.2, apy30d: 5.1, apyBase: 5.1, yieldSource: "Source A", sourceTvlUsd: 1e6, pharosYieldScore: 20, safetyScore: 80, safetyGrade: "A", publishedRank: 1, provenance: mkProv({ sourceKey: "pool-a", sourceObservedAt: at, sourceAgeSeconds: 30, benchmarkRecordDate: "2026-03-12" }) }),
-        mkRank({ id: "peer-coin", symbol: "PEER", name: "Peer Coin", currentApy: 6.5, apy7d: 6.4, apy30d: 6.3, apyBase: 6.3, yieldSource: "Source B", sourceTvlUsd: 2e6, pharosYieldScore: 10, safetyScore: 40, safetyGrade: "NR", publishedRank: 2, provenance: mkProv({ sourceKey: "pool-b", sourceObservedAt: at, sourceAgeSeconds: 30, benchmarkRecordDate: "2026-03-12" }) }),
+        mkRank({ id: "rated-coin", symbol: "RATE", name: "Rated Coin", currentApy: 5.3, apy7d: 5.2, apy30d: 5.1, apyBase: 5.1, yieldSource: "Source A", sourceTvlUsd: 1e6, pharosYieldScore: 20, safetyScore: 80, safetyGrade: "A", publishedRank: 1, provenance: poolProv("pool-a", at, { benchmarkRecordDate: "2026-03-12" }) }),
+        mkRank({ id: "peer-coin", symbol: "PEER", name: "Peer Coin", currentApy: 6.5, apy7d: 6.4, apy30d: 6.3, apyBase: 6.3, yieldSource: "Source B", sourceTvlUsd: 2e6, pharosYieldScore: 10, safetyScore: 40, safetyGrade: "NR", publishedRank: 2, provenance: poolProv("pool-b", at, { benchmarkRecordDate: "2026-03-12" }) }),
       ],
       riskFreeRate: 4.25, benchmarks: { USD: bm }, scalingFactor: 8, medianApy: 4.2, updatedAt: at, publication: pub(at),
       provenance: { selectionMethod: "confidence-weighted", benchmark: bm, benchmarks: { USD: bm }, dlPools: { mode: "dex-cache", updatedAt: at, ageSeconds: 30, poolCount: 10, fallbackMode: null }, safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 2, trackedCount: 2, reason: null, source: "safety-score-v9-publication", safetyScoreIdentity: id, publicationGenerationId: id.publicationGenerationId, methodologyVersion: id.methodologyVersion, publishedAt: at } },
     } satisfies YieldRankingsResponse, at);
-    mIdx.mockResolvedValueOnce({ kind: "v9", snapshot: { lifecycle: "active", safetyScoreIdentity: id, methodology: { version: id.methodologyVersion }, asOfSec: NOW, updatedAt: NOW, publicationHealth: { schemaVersion: 2, status: "current", acceptedPublicationGenerationId: id.publicationGenerationId, acceptedAtSec: NOW, attemptedAtSec: NOW, heldSinceSec: null, reasons: [] }, completeness: { expectedCount: 2 }, cards: [{ id: "rated-coin", score: null, grade: null, ratingStatus: "pipeline-gap", partialEvidence: null }, { id: "peer-coin", score: 60, grade: "B", ratingStatus: "rated", partialEvidence: null }] } });
+    const index = idxSrc([["rated-coin", 0, "NR"], ["peer-coin", 60, "B"]], id, NOW);
+    if (index.kind !== "v9") throw new Error("Missing live test index");
+    Object.assign(index.snapshot.cards[0]!, { grade: null, ratingStatus: "pipeline-gap" });
+    mIdx.mockResolvedValueOnce(index);
     expect((await getJson(db)).rankings.find((r) => r.id === "rated-coin")).toMatchObject({ currentApy: 5.3, safetyScore: null, safetyGrade: null, safetyReason: "safety-snapshot-unavailable", pharosYieldScore: null, liveRank: 2, provenance: { safetyProvenance: "safety-snapshot-unavailable" }, rankChangeAttribution: { previousRank: 1, rankDelta: -1, primaryDriver: "stablecoin-safety", driverContributions: { apy: null } } });
   });
 });

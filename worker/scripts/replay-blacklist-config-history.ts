@@ -11,7 +11,7 @@ import { getBlacklistConfigByKey, getBlacklistEventByTopic, getBlacklistTopicHas
 import { BLACKLIST_DERIVED_GENERATION_ROTATION_SQL, getBlacklistDerivedCacheKeys } from "../src/lib/blacklist-cache-keys";
 import { BLACKLIST_CURRENT_BALANCE_COLUMNS, BLACKLIST_CURRENT_BALANCE_UPSERT_POLICY, BLACKLIST_CURRENT_BALANCE_WRITER_PAUSE_KEY, buildBlacklistCurrentBalanceValues } from "../src/lib/blacklist-current-balances";
 import { buildCurrentBalanceSnapshotRows } from "../src/lib/blacklist/row-preparation";
-import { shouldSuppressAsMirrorZero, type BlacklistRow } from "../src/lib/blacklist/shared";
+import { CELO_L2_FIRST_BLOCK, shouldSuppressAsMirrorZero, type BlacklistRow } from "../src/lib/blacklist/shared";
 import { decimalNumberFromBigInt } from "../src/lib/bigint";
 import { createBudget } from "../src/lib/evm-logs";
 import { encodeBalanceOfCallData } from "../src/lib/evm-selectors";
@@ -44,6 +44,7 @@ Options:
 
 Apply also requires the existing blacklist current-balance writer pause and no active sync-blacklist lease.
 The tool captures a Time Travel restore point immediately before its atomic import; it is not a concurrency token.
+Celo windows starting before L2 block ${CELO_L2_FIRST_BLOCK} are refused: RPC log reads can omit that history silently.
 Never changes cursors. Amountless events remain NULL without exact event-position proof; current snapshots are separate.`;
 
 export interface ReplayOptions {
@@ -126,8 +127,15 @@ function header(value: unknown, expectedNumber?: number): Header {
   return { number: h.number, hash: h.hash, timestamp: h.timestamp };
 }
 
+/** An empty pre-L2 Celo log page is not proof of absence, so the RPC reader must never certify one. */
+function assertRpcLogHistory(config: ContractEventConfig, { fromBlock }: ReplayOptions): void {
+  assert(config.chain.chainId !== "celo" || fromBlock >= CELO_L2_FIRST_BLOCK,
+    `Refusing Celo window from block ${fromBlock}: eth_getLogs can silently omit history before L2 block ${CELO_L2_FIRST_BLOCK}; no RPC reads or writes`);
+}
+
 /** Same complete-range splitter and current topic registry as normal EVM sync; no explorer row cap. */
 export async function fetchReplayLogs(config: ContractEventConfig, options: ReplayOptions, rpcUrl: string) {
+  assertRpcLogHistory(config, options);
   const budget = createBudget(Number.MAX_SAFE_INTEGER);
   const logs: AlchemyLogEntry[] = [];
   const queries = getBlacklistTopicQueries(config);
@@ -172,6 +180,7 @@ export async function runConfigHistoryReplay(options: ReplayOptions, dependencie
   const config = requireConfig(options.configKey);
   assert(Number.isSafeInteger(options.fromBlock) && options.fromBlock >= 0 && Number.isSafeInteger(options.toBlock)
     && options.toBlock >= options.fromBlock && Number.isSafeInteger(options.chunkBlocks) && options.chunkBlocks > 0, "Invalid replay block window");
+  if (!dependencies.loadLogs) assertRpcLogHistory(config, options);
   const d1 = dependencies.d1 ?? createRemoteD1Client(options.database, {
     failedSqlDirectory: resolve(WORKER_CWD, "../agents/blacklist-history-replay-failures"),
   });

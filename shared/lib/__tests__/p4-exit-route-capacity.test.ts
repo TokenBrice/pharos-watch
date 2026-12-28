@@ -36,36 +36,9 @@ import {
 } from "./p4-exit-route-capacity.test-support";
 import { UNISWAP_V4_REVIEWED_DEPLOYMENTS } from "../measured-execution-deployment-policies";
 
-interface MutableMeasuredProfile {
-  hookAddress: string;
-  poolTokenAddresses: string[];
-  executionEndpoint: { address: string; codeHash: string };
-  tokenIn: { address: string };
-  tokenOut: { address: string };
-  uniswapV4PoolProvenance: {
-    poolManagerAddress: string;
-    poolManagerCodeHash: string;
-    stateViewAddress: string;
-    stateViewCodeHash: string;
-  };
-  registryProvenance: {
-    registryAddress: string;
-    registryCodeHash: string;
-    registeredPoolAddress: string;
-    lpTokenAddress: string;
-    poolTokenAddresses: string[];
-  };
-  stableSwapNgFactoryProvenance: {
-    factoryAddress: string;
-    factoryCodeHash: string;
-    poolIndex: number;
-    registeredPoolAddress: string;
-    poolTokenAddresses: string[];
-  };
-}
-
 type RetainedPools = Parameters<typeof buildP4DexExitRouteObservations>[0]["retainedPools"];
 type PriceSource = "tracked-market" | "peg-reference" | "source-token-usd" | "pool-implied";
+type ProfileMutation = [string, (profile: DexMeasuredExecutionPublicProfile) => void];
 
 const T0 = 1_720_000_000;
 const T_MEASURED = 1_752_560_000;
@@ -83,6 +56,17 @@ const CAPTURE_AT = (blockTimestamp = T0) => ({
 
 const observe = (retainedPools: RetainedPools, observedAt = T0, stablecoinId = "usdc-circle") =>
   buildP4DexExitRouteObservations({ stablecoinId, observedAt, retainedPools });
+
+const SINGLE_MEASURED_COVERAGE = {
+  capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION, retainedPoolCount: 1, observationCount: 1,
+  scoreEligibleCapabilityPoolCount: 1, scoreEligiblePoolCount: 1, unsupportedPoolCount: 0,
+  evidenceCounts: { "measured-executable-depth": 1 },
+};
+const trackedOutput = (assetId: string) => ({ kind: "tracked-stablecoin", trackedAssetIds: [assetId] });
+const expectExcluded = (result: ReturnType<typeof observe>, reason: string, count = 1) => {
+  expect(result.observations).toEqual([]);
+  expect(result.coverage.unsupportedReasons[reason]).toBe(count);
+};
 
 const tok = (
   address: string,
@@ -136,10 +120,7 @@ const coveredPools = (
 describe("P4 DEX exit route observations", () => {
   it("falls back Solana and Tron pools to shaped evidence outside the strict denominator", () => {
     const result = observe([
-      retainedPool(PHYS_POOL, "uniswap-v3", "ethereum", 2_000_000, "USDC-USDT", "uniswap-v3", "dl", {
-        measuredExecution: makeMeasuredProfile(T_MEASURED - 60),
-        measuredExecutionPhysicalPoolId: PHYS_POOL,
-      }),
+      retainedMeasuredPool(makeMeasuredProfile(T_MEASURED - 60), { poolId: PHYS_POOL }),
       retainedPool("solana:Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", "orca", "Solana", 2_000_000, "USDC / USDT", "orca-whirlpool", "direct_api"),
       retainedPool("solana:raydium-clmm-pool", "raydium", "Solana", 1_500_000, "USDC / USDT", "raydium-clmm", "direct_api"),
       retainedPool("tron:TFGDbUyP8xez44C76fin3bn3Ss6jugoUwJ", "sunswap-v2", "Tron", 2_000_000, "USDT / WTRX", "sunswap-v2", "dl"),
@@ -156,15 +137,12 @@ describe("P4 DEX exit route observations", () => {
 
   it("routes a retained DL UUID through its independently bound physical CL pool", () => {
     const result = observe([retainedMeasuredPool(makeMeasuredProfile(T_MEASURED - 60))], T_MEASURED);
-    expect(result.coverage).toMatchObject({
-      capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
-      retainedPoolCount: 1, scoreEligibleCapabilityPoolCount: 1, scoreEligiblePoolCount: 1, unsupportedPoolCount: 0,
-    });
+    expect(result.coverage).toMatchObject(SINGLE_MEASURED_COVERAGE);
     expect(hasCompleteCoverage(result.coverage)).toBe(true);
     expect(result.observations[0]).toMatchObject({
       scope: { kind: "chain-contract", contractOrPoolId: PHYS_POOL },
       observedAt: T_MEASURED - 60, freshnessSeconds: 60,
-      output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdt-tether"] },
+      output: trackedOutput("usdt-tether"),
       confidence: "medium",
     });
     expect(result.observations[0]?.routeId).toContain("3333333333333333333333333333333333333333");
@@ -183,8 +161,7 @@ describe("P4 DEX exit route observations", () => {
 
     profile.executionEndpoint.address = "0x4444444444444444444444444444444444444444";
     const mismatched = observe([pool], T_MEASURED);
-    expect(mismatched.observations).toEqual([]);
-    expect(mismatched.coverage.unsupportedReasons["invalidMeasuredExecution:physical-pool-provenance-mismatch"]).toBe(1);
+    expectExcluded(mismatched, "invalidMeasuredExecution:physical-pool-provenance-mismatch");
   });
 
   it("uses the pointwise-minimum curve and requires two successful cycles for high confidence", () => {
@@ -236,8 +213,7 @@ describe("P4 DEX exit route observations", () => {
     expect(() => validateMeasuredExecutionProfile(broken as never, context)).not.toThrow();
     expect(validateMeasuredExecutionProfile(broken as never, context)).toEqual(["invalid-profile-schema"]);
     const result = observe([pool], T_MEASURED);
-    expect(result.observations).toEqual([]);
-    expect(result.coverage.unsupportedReasons["invalidMeasuredExecution:invalid-profile-schema"]).toBe(1);
+    expectExcluded(result, "invalidMeasuredExecution:invalid-profile-schema");
   });
 
   it.each(["v4", "ng"] as const)("rejects incoherent %s source chain/number/hash provenance", (kind) => {
@@ -254,15 +230,15 @@ describe("P4 DEX exit route observations", () => {
     }
   });
 
-  it.each([
-    ["history-before-selected-quote", (p: DexMeasuredExecutionPublicProfile) => { p.observationHistory!.observationWindowEndedAt = p.quotedAt - 1; }],
-    ["future-history", (p: DexMeasuredExecutionPublicProfile) => { p.observationHistory!.observationWindowEndedAt = T_MEASURED + 61; }],
-    ["invalid-conservative-history", (p: DexMeasuredExecutionPublicProfile) => {
+  it.each<ProfileMutation>([
+    ["history-before-selected-quote", (p) => { p.observationHistory!.observationWindowEndedAt = p.quotedAt - 1; }],
+    ["future-history", (p) => { p.observationHistory!.observationWindowEndedAt = T_MEASURED + 61; }],
+    ["invalid-conservative-history", (p) => {
       const point = p.observationHistory!.conservativeCapacityCurve[3]!;
       point.executableUsd = p.capacityCurve[3]!.executableUsd + 0.02;
       point.completionRatio = point.executableUsd / point.requestedNotionalUsd;
     }],
-    ["invalid-conservative-history", (p: DexMeasuredExecutionPublicProfile) => {
+    ["invalid-conservative-history", (p) => {
       // Halve admitted capacity consistently so schema stays valid and semantic check catches it.
       p.capacityCurve = p.capacityCurve.map((pt) => ({ ...pt, executableUsd: pt.executableUsd / 2, completionRatio: pt.completionRatio / 2 }));
     }],
@@ -275,8 +251,7 @@ describe("P4 DEX exit route observations", () => {
     mutate(profile);
     expect(validateMeasuredExecutionProfile(profile, context)).toContain(reason);
     const result = observe([pool], T_MEASURED);
-    expect(result.observations).toEqual([]);
-    expect(result.coverage.unsupportedReasons[`invalidMeasuredExecution:${reason}`]).toBe(1);
+    expectExcluded(result, `invalidMeasuredExecution:${reason}`);
   });
 
   it.each(["duplicate output", "mixed input"])("rejects a two-direction packet with %s", (mutation) => {
@@ -296,11 +271,7 @@ describe("P4 DEX exit route observations", () => {
   it("accepts the active Curve CryptoSwap measured adapter in the existing exact capability matrix", () => {
     const profile = curveMeasuredProfile(T_MEASURED - 60);
     const result = observe([retainedMeasuredPool(profile, { poolType: "curve-cryptoswap" })], T_MEASURED, "crvusd-curve");
-    expect(result.coverage).toMatchObject({
-      capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
-      retainedPoolCount: 1, scoreEligibleCapabilityPoolCount: 1, scoreEligiblePoolCount: 1,
-      unsupportedPoolCount: 0, evidenceCounts: { "measured-executable-depth": 1 },
-    });
+    expect(result.coverage).toMatchObject(SINGLE_MEASURED_COVERAGE);
     expect(hasCompleteCoverage(result.coverage)).toBe(true);
     expect(result.observations[0]).toMatchObject({
       scope: { kind: "chain-contract", contractOrPoolId: profile.poolId },
@@ -311,13 +282,8 @@ describe("P4 DEX exit route observations", () => {
 
   it("accepts the active hook-free Ethereum Uniswap V4 adapter", () => {
     const profile = uniswapV4MeasuredProfile(T_MEASURED - 60);
-    const result = observe([retainedPool("defillama-yields-uuid", "uniswap-v4", "ethereum", 2_000_000, "USDC-USDT", "uniswap-v4", "dl", {
-      measuredExecution: profile, measuredExecutionPhysicalPoolId: profile.poolId,
-    })], T_MEASURED);
-    expect(result.coverage).toMatchObject({
-      capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
-      scoreEligibleCapabilityPoolCount: 1, scoreEligiblePoolCount: 1, unsupportedPoolCount: 0,
-    });
+    const result = observe([retainedMeasuredPool(profile)], T_MEASURED);
+    expect(result.coverage).toMatchObject(SINGLE_MEASURED_COVERAGE);
     expect(result.observations[0]).toMatchObject({
       adapterProfileId: "uniswap-v4-hook-free-quoter-v1", evidenceKind: "measured-executable-depth", scoreEligible: true,
     });
@@ -334,9 +300,7 @@ describe("P4 DEX exit route observations", () => {
 
   it("does not broaden the Slipstream alias to an unrelated retained protocol", () => {
     const profile = aerodromeMeasuredProfile(T_MEASURED - 60);
-    const result = observe([retainedPool("defillama-yields-uuid", "velodrome", "base", 2_000_000, "USDC-USDT", "aerodrome-slipstream", "dl", {
-      measuredExecution: profile, measuredExecutionPhysicalPoolId: profile.poolId,
-    })], T_MEASURED);
+    const result = observe([retainedMeasuredPool(profile, { project: "velodrome" })], T_MEASURED);
     expect(result.observations).toEqual([]);
     expect(result.coverage.unsupportedReasons).toEqual({ "invalidMeasuredExecution:pool-identity-mismatch": 1 });
   });
@@ -352,8 +316,8 @@ describe("P4 DEX exit route observations", () => {
       evidenceCounts: { "reserve-based-amm-simulation": 2 },
     });
     expect(immature.observations.map((o) => o.output)).toEqual([
-      expect.objectContaining({ kind: "tracked-stablecoin", trackedAssetIds: ["dai-makerdao"] }),
-      expect.objectContaining({ kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] }),
+      expect.objectContaining(trackedOutput("dai-makerdao")),
+      expect.objectContaining(trackedOutput("usdc-circle")),
     ]);
     expect(immature.observations.every((o) => o.evidenceKind === "reserve-based-amm-simulation" && o.adapterProfileId === undefined)).toBe(true);
     expect(hasCompleteCoverage(immature.coverage)).toBe(true);
@@ -374,8 +338,7 @@ describe("P4 DEX exit route observations", () => {
 
     expect(run(3, 10_799).observations).toHaveLength(2);
     const expired = run(3, 10_801);
-    expect(expired.observations).toEqual([]);
-    expect(expired.coverage.unsupportedReasons["invalidMeasuredExecution:stale-profile"]).toBe(2);
+    expectExcluded(expired, "invalidMeasuredExecution:stale-profile", 2);
 
     const mixedProfiles = curveStableSwapMeasuredProfiles(T_3POOL - 60, 3);
     mixedProfiles[1]!.observationHistory = {
@@ -399,18 +362,14 @@ describe("P4 DEX exit route observations", () => {
     expect(incomplete.observations).toHaveLength(1);
     expect(incomplete.observations[0]).toMatchObject({
       evidenceKind: "reserve-based-amm-simulation", confidence: "high",
-      output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] },
+      output: trackedOutput("usdc-circle"),
     });
     expect(incomplete.observations[0]?.adapterProfileId).toBeUndefined();
     expect(hasCompleteCoverage(incomplete.coverage)).toBe(true);
     expect(run(3, 2).observations[0]?.evidenceKind).toBe("reserve-based-amm-simulation");
 
     const mature = run(3);
-    expect(mature.coverage).toMatchObject({
-      capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
-      retainedPoolCount: 1, observationCount: 1, scoreEligibleCapabilityPoolCount: 1,
-      scoreEligiblePoolCount: 1, unsupportedPoolCount: 0, evidenceCounts: { "measured-executable-depth": 1 },
-    });
+    expect(mature.coverage).toMatchObject(SINGLE_MEASURED_COVERAGE);
     expect(mature.observations[0]).toMatchObject({
       evidenceKind: "measured-executable-depth", adapterProfileId: DEX_MEASURED_ADAPTER_PROFILE_IDS.curveStableSwapNg,
       confidence: "high", scope: { kind: "chain-contract", contractOrPoolId: POOL_NG },
@@ -421,8 +380,7 @@ describe("P4 DEX exit route observations", () => {
     expect(run(3, 3, false).observations[0]?.evidenceKind).toBe("measured-executable-depth");
 
     const immatureWithoutReserves = run(2, 2, false);
-    expect(immatureWithoutReserves.observations).toEqual([]);
-    expect(immatureWithoutReserves.coverage.unsupportedReasons.immatureAtomicMeasuredPacket).toBe(1);
+    expectExcluded(immatureWithoutReserves, "immatureAtomicMeasuredPacket");
   });
 
   it("rejects malformed USDG NG provenance instead of masking semantic drift with reserves", () => {
@@ -431,8 +389,7 @@ describe("P4 DEX exit route observations", () => {
     const result = observe([retainedPool("curve-usdg-usdc-defillama-uuid", "curve", "ethereum", 20_501_133, "USDG-USDC", "curve-stableswap-high-a", "dl", {
       ammExecutionModel: curveStableSwapNgAmmModel(), measuredExecution: profile, measuredExecutionPhysicalPoolId: POOL_NG,
     })], T_NG, "usdg-paxos");
-    expect(result.observations).toEqual([]);
-    expect(result.coverage.unsupportedReasons["invalidMeasuredExecution:invalid-profile-schema"]).toBe(1);
+    expectExcluded(result, "invalidMeasuredExecution:invalid-profile-schema");
   });
 
   it("admits reviewed DUSD NG get_dy evidence as score-eligible measured exit coverage", () => {
@@ -441,15 +398,11 @@ describe("P4 DEX exit route observations", () => {
       measuredExecution: curveDusdStableSwapNgMeasuredProfile(T_NG - 60, 3),
       measuredExecutionPhysicalPoolId: physicalPoolId,
     })], T_NG, "dusd-dialectic");
-    expect(result.coverage).toMatchObject({
-      capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
-      retainedPoolCount: 1, observationCount: 1, scoreEligibleCapabilityPoolCount: 1,
-      scoreEligiblePoolCount: 1, unsupportedPoolCount: 0, evidenceCounts: { "measured-executable-depth": 1 },
-    });
+    expect(result.coverage).toMatchObject(SINGLE_MEASURED_COVERAGE);
     expect(result.observations[0]).toMatchObject({
       evidenceKind: "measured-executable-depth", adapterProfileId: DEX_MEASURED_ADAPTER_PROFILE_IDS.curveStableSwapNg,
       confidence: "high", executableUsd: 24_900,
-      output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] },
+      output: trackedOutput("usdc-circle"),
       scope: { kind: "chain-contract", contractOrPoolId: physicalPoolId },
     });
     expect(hasCompleteCoverage(result.coverage)).toBe(true);
@@ -459,13 +412,11 @@ describe("P4 DEX exit route observations", () => {
     const profiles = curveStableSwapMeasuredProfiles(T_3POOL - 60, 3);
     const pool = threePoolWithMeasurements([profiles[0]!]);
     const partial = observe([pool], T_3POOL, "usdt-tether");
-    expect(partial.observations).toEqual([]);
-    expect(partial.coverage.unsupportedReasons.invalidAtomicMeasuredPacket).toBe(1);
+    expectExcluded(partial, "invalidAtomicMeasuredPacket");
 
     profiles[0]!.registryProvenance!.registryCodeHash = BAD_HASH;
     const drifted = observe([{ ...pool, extra: { ...pool.extra, measuredExecutions: profiles } }], T_3POOL, "usdt-tether");
-    expect(drifted.observations).toEqual([]);
-    expect(drifted.coverage.unsupportedReasons["invalidMeasuredExecution:physical-pool-provenance-mismatch"]).toBe(1);
+    expectExcluded(drifted, "invalidMeasuredExecution:physical-pool-provenance-mismatch");
 
     const reserveFallback = observe([{
       ...pool,
@@ -490,9 +441,7 @@ describe("P4 DEX exit route observations", () => {
       expect(hasCompleteCoverage(result.coverage)).toBe(false);
     }
     // A marginal quote at the exact 200 bps bound (float noise inside the ±1e-6 band) still admits capacity.
-    const boundary = observe([retainedPool("defillama-yields-uuid", "uniswap-v3", "ethereum", 2_000_000, "USDC-USDT", "uniswap-v3", "dl", {
-      measuredExecution: { ...makeMeasuredProfile(T_MEASURED - 60), marginalOutputRatio: 0.98 - 1e-12 }, measuredExecutionPhysicalPoolId: PHYS_POOL,
-    })], T_MEASURED);
+    const boundary = observe([retainedMeasuredPool(makeMeasuredProfile(T_MEASURED - 60, { marginalOutputRatio: 0.98 - 1e-12 }))], T_MEASURED);
     expect(boundary.coverage.unsupportedReasons["invalidMeasuredExecution:marginal-failure-with-positive-capacity"]).toBeUndefined();
   });
 
@@ -726,7 +675,7 @@ describe("P4 DEX exit route observations", () => {
     const observation = result.observations[0]!;
     expect(observation).toMatchObject({
       scoreEligible: true, confidence: "high",
-      output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdt-tether"] },
+      output: trackedOutput("usdt-tether"),
       outputUnitValueUsd: 1, outputUnitValueSourceId: "dex-amm-output-reference:curve:tracked-market", outputUnitValueObservedAt: T0,
     });
     expect(validateExitRouteCapacityCurve(observation.capacityCurve!)).toEqual([]);
@@ -1055,33 +1004,33 @@ describe("P4 DEX exit route observations", () => {
     ])).toEqual(expect.arrayContaining(["cost-executable-decreased:1000000", "cost-completion-decreased:1000000"]));
   });
 
-  it.each([
-    ["hook", (p: MutableMeasuredProfile) => { p.hookAddress = BAD_ADDR; }],
-    ["token set", (p: MutableMeasuredProfile) => { p.poolTokenAddresses[1] = p.poolTokenAddresses[0]!; }],
-    ["PoolManager address", (p: MutableMeasuredProfile) => { p.uniswapV4PoolProvenance.poolManagerAddress = BAD_ADDR; }],
-    ["PoolManager hash", (p: MutableMeasuredProfile) => { p.uniswapV4PoolProvenance.poolManagerCodeHash = BAD_HASH; }],
-    ["StateView address", (p: MutableMeasuredProfile) => { p.uniswapV4PoolProvenance.stateViewAddress = BAD_ADDR; }],
-    ["StateView hash", (p: MutableMeasuredProfile) => { p.uniswapV4PoolProvenance.stateViewCodeHash = BAD_HASH; }],
-    ["Quoter address", (p: MutableMeasuredProfile) => { p.executionEndpoint.address = BAD_ADDR; }],
-    ["Quoter hash", (p: MutableMeasuredProfile) => { p.executionEndpoint.codeHash = BAD_HASH; }],
+  it.each<ProfileMutation>([
+    ["hook", (p) => { p.hookAddress = BAD_ADDR; }],
+    ["token set", (p) => { p.poolTokenAddresses![1] = p.poolTokenAddresses![0]!; }],
+    ["PoolManager address", (p) => { p.uniswapV4PoolProvenance!.poolManagerAddress = BAD_ADDR; }],
+    ["PoolManager hash", (p) => { p.uniswapV4PoolProvenance!.poolManagerCodeHash = BAD_HASH; }],
+    ["StateView address", (p) => { p.uniswapV4PoolProvenance!.stateViewAddress = BAD_ADDR; }],
+    ["StateView hash", (p) => { p.uniswapV4PoolProvenance!.stateViewCodeHash = BAD_HASH; }],
+    ["Quoter address", (p) => { p.executionEndpoint.address = BAD_ADDR; }],
+    ["Quoter hash", (p) => { p.executionEndpoint.codeHash = BAD_HASH; }],
   ])("rejects Uniswap V4 deployment-proof drift in %s", (_field, mutate) => {
     const profile = structuredClone(uniswapV4MeasuredProfile(T_MEASURED - 60));
-    mutate(profile as unknown as MutableMeasuredProfile);
+    mutate(profile);
     expect(validateMeasuredExecutionProfile(profile, {
       stablecoinId: "usdc-circle", observedAt: T_MEASURED,
       pool: retainedPool("retained-v4", "uniswap-v4", "ethereum", 2_000_000, "USDC-USDT", "uniswap-v4", "dl", { measuredExecutionPhysicalPoolId: profile.poolId }),
     })).toContain("invalid-uniswap-v4-identity");
   });
 
-  it.each([
-    ["pool address", (p: MutableMeasuredProfile) => { p.executionEndpoint.address = BAD_ADDR; }],
-    ["pool hash", (p: MutableMeasuredProfile) => { p.executionEndpoint.codeHash = BAD_HASH; }],
-    ["registry address", (p: MutableMeasuredProfile) => { p.registryProvenance.registryAddress = BAD_ADDR; }],
-    ["registry hash", (p: MutableMeasuredProfile) => { p.registryProvenance.registryCodeHash = BAD_HASH; }],
-    ["registered pool", (p: MutableMeasuredProfile) => { p.registryProvenance.registeredPoolAddress = BAD_ADDR; }],
-    ["LP token", (p: MutableMeasuredProfile) => { p.registryProvenance.lpTokenAddress = BAD_ADDR; }],
-    ["profile tokens", (p: MutableMeasuredProfile) => { p.poolTokenAddresses[0] = BAD_ADDR; }],
-    ["registry tokens", (p: MutableMeasuredProfile) => { p.registryProvenance.poolTokenAddresses[0] = BAD_ADDR; }],
+  it.each<ProfileMutation>([
+    ["pool address", (p) => { p.executionEndpoint.address = BAD_ADDR; }],
+    ["pool hash", (p) => { p.executionEndpoint.codeHash = BAD_HASH; }],
+    ["registry address", (p) => { p.registryProvenance!.registryAddress = BAD_ADDR; }],
+    ["registry hash", (p) => { p.registryProvenance!.registryCodeHash = BAD_HASH; }],
+    ["registered pool", (p) => { p.registryProvenance!.registeredPoolAddress = BAD_ADDR; }],
+    ["LP token", (p) => { p.registryProvenance!.lpTokenAddress = BAD_ADDR; }],
+    ["profile tokens", (p) => { p.poolTokenAddresses![0] = BAD_ADDR; }],
+    ["registry tokens", (p) => { p.registryProvenance!.poolTokenAddresses[0] = BAD_ADDR; }],
   ])("rejects Curve StableSwap deployment-proof drift in %s", (_field, mutate) => {
     const profiles = curveStableSwapMeasuredProfiles(T_3POOL - 60, 3);
     const validate = (profile: DexMeasuredExecutionPublicProfile) => validateMeasuredExecutionProfile(profile, {
@@ -1089,7 +1038,7 @@ describe("P4 DEX exit route observations", () => {
       pool: retainedPool("retained-3pool", "curve", "ethereum", 160_047_206, "DAI-USDC-USDT", "curve-stableswap-high-a", "dl", { measuredExecutionPhysicalPoolId: profile.poolId }),
     });
     for (const profile of profiles) expect(validate(profile), `${profile.tokenOut.symbol} baseline`).toEqual([]);
-    for (const profile of profiles) mutate(profile as unknown as MutableMeasuredProfile);
+    for (const profile of profiles) mutate(profile);
     for (const profile of profiles) {
       expect(validate(profile), profile.tokenOut.symbol).toEqual(expect.arrayContaining([
         expect.stringMatching(/invalid-curve-stableswap-identity|physical-pool-provenance-mismatch/),
@@ -1097,20 +1046,20 @@ describe("P4 DEX exit route observations", () => {
     }
   });
 
-  it.each([
-    ["pool address", (p: MutableMeasuredProfile) => { p.executionEndpoint.address = BAD_ADDR; }],
-    ["pool hash", (p: MutableMeasuredProfile) => { p.executionEndpoint.codeHash = BAD_HASH; }],
-    ["profile tokens", (p: MutableMeasuredProfile) => { p.poolTokenAddresses[0] = BAD_ADDR; }],
-    ["input index", (p: MutableMeasuredProfile) => { p.tokenIn.address = BAD_ADDR; }],
-    ["output index", (p: MutableMeasuredProfile) => { p.tokenOut.address = BAD_ADDR; }],
-    ["factory address", (p: MutableMeasuredProfile) => { p.stableSwapNgFactoryProvenance.factoryAddress = BAD_ADDR; }],
-    ["factory hash", (p: MutableMeasuredProfile) => { p.stableSwapNgFactoryProvenance.factoryCodeHash = BAD_HASH; }],
-    ["pool index", (p: MutableMeasuredProfile) => { p.stableSwapNgFactoryProvenance.poolIndex += 1; }],
-    ["registered pool", (p: MutableMeasuredProfile) => { p.stableSwapNgFactoryProvenance.registeredPoolAddress = BAD_ADDR; }],
-    ["factory tokens", (p: MutableMeasuredProfile) => { p.stableSwapNgFactoryProvenance.poolTokenAddresses[0] = BAD_ADDR; }],
+  it.each<ProfileMutation>([
+    ["pool address", (p) => { p.executionEndpoint.address = BAD_ADDR; }],
+    ["pool hash", (p) => { p.executionEndpoint.codeHash = BAD_HASH; }],
+    ["profile tokens", (p) => { p.poolTokenAddresses![0] = BAD_ADDR; }],
+    ["input index", (p) => { p.tokenIn.address = BAD_ADDR; }],
+    ["output index", (p) => { p.tokenOut.address = BAD_ADDR; }],
+    ["factory address", (p) => { p.stableSwapNgFactoryProvenance!.factoryAddress = BAD_ADDR; }],
+    ["factory hash", (p) => { p.stableSwapNgFactoryProvenance!.factoryCodeHash = BAD_HASH; }],
+    ["pool index", (p) => { p.stableSwapNgFactoryProvenance!.poolIndex += 1; }],
+    ["registered pool", (p) => { p.stableSwapNgFactoryProvenance!.registeredPoolAddress = BAD_ADDR; }],
+    ["factory tokens", (p) => { p.stableSwapNgFactoryProvenance!.poolTokenAddresses[0] = BAD_ADDR; }],
   ])("rejects Curve StableSwap-NG deployment-proof drift in %s", (_field, mutate) => {
     const profile = structuredClone(curveStableSwapNgMeasuredProfile(T_NG - 60, 3));
-    mutate(profile as unknown as MutableMeasuredProfile);
+    mutate(profile);
     expect(validateMeasuredExecutionProfile(profile, {
       stablecoinId: "usdg-paxos", observedAt: T_NG,
       pool: retainedPool("retained-ng", "curve", "ethereum", 20_501_133, "USDG-USDC", "curve-stableswap-high-a", "dl", { measuredExecutionPhysicalPoolId: profile.poolId }),

@@ -597,6 +597,9 @@ describe("Centrifuge reviewed deployment observer", () => {
   const REGISTRY_FINGERPRINT = "a".repeat(64);
   const EVM_CHAINS = ["ethereum", "arbitrum", "avalanche", "base", "bsc", "plume", "monad", "pharos", "xlayer", "arc"] as const;
 
+  // Live V3.3 wards; the old Spoke has none.
+  const REGISTRAR = "0x40528a15450a9347e4459cdce8fa79ef08eed4b4";
+  const WARDS: Record<string, string> = { [REGISTRAR]: "0xfd45a51c54d9a5c96019a61664ad69480c52ee97" };
   const RAW_BY_CHAIN: Record<string, bigint> = {
     ethereum: 378_869_494_500_836_268_665_209n, arbitrum: 19_837_361_464_973_825_379_103n,
     avalanche: 8_837_361_464_973_825_379_103n, base: 0n, xlayer: 0n, arc: 0n,
@@ -645,8 +648,9 @@ describe("Centrifuge reviewed deployment observer", () => {
       fetchEvmStorageAtBlock: vi.fn(async (_chainId: string | undefined) => `0x${"0".repeat(64)}` as const),
       fetchEvmMulticall3Aggregate3AtBlock: vi.fn(async (chainId: string | undefined, calls: readonly EvmMulticall3Call[]): Promise<EvmMulticall3Result[] | null> => {
         if (!chainId || RAW_BY_CHAIN[chainId] == null) return null;
-        const values: Record<string, `0x${string}`> = { "total-supply": uint256(RAW_BY_CHAIN[chainId]!), decimals: uint256(6n), "spoke-ward": uint256(1n) };
-        return calls.map((call) => ({ label: call.label, success: true, returnData: values[call.label]! }));
+        return calls.map(({ label, target, callData }) => ({ label, success: true, returnData: uint256(
+          label === "total-supply" ? RAW_BY_CHAIN[chainId]! : label === "decimals" ? 6n
+            : BigInt((WARDS[target] ?? REGISTRAR) === `0x${callData.slice(-40)}`)) }));
       }),
       fetchSolanaObservation: vi.fn(async (): Promise<ReviewedDeploymentSupplyObservation | null> => solanaObservation()),
     };
@@ -747,21 +751,15 @@ describe("Centrifuge reviewed deployment observer", () => {
       .toEqual(["arc", "base", "solana", "xlayer"].map(chainId => expect.objectContaining({ chainId, currentSupplyUsd: 0 })));
   });
 
-  it("rejects the whole packet when Spoke authorization or Solana is unavailable", async () => {
-    const wrongWard = dependencies();
-    wrongWard.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(async (chainId, calls): Promise<EvmMulticall3Result[] | null> => {
-      if (!chainId || RAW_BY_CHAIN[chainId] == null) return null;
-      return calls.map((call) => ({
-        label: call.label, success: true,
-        returnData: call.label === "total-supply" ? uint256(RAW_BY_CHAIN[chainId]!)
-          : call.label === "decimals" ? uint256(6n) : uint256(chainId === "monad" ? 0n : 1n),
-      }));
-    });
-    await expect(observe(wrongWard)).resolves.toBeNull();
-
-    const missingSolana = dependencies();
-    missingSolana.fetchSolanaObservation.mockResolvedValue(null);
-    await expect(observe(missingSolana)).resolves.toBeNull();
+  it.each([
+    ["registrar-ward", "monad", "deployment-state-invalid"], ["spoke-ward", "monad", "deployment-state-invalid"],
+    ["solana", "solana", "deployment-state-unavailable"],
+  ])("rejects the whole packet without %s", async (label, failed, rejectionCode) => {
+    const deps = dependencies(), read = deps.fetchEvmMulticall3Aggregate3AtBlock.getMockImplementation()!;
+    if (label === "solana") deps.fetchSolanaObservation.mockResolvedValue(null);
+    deps.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(async (chainId, calls) =>
+      (await read(chainId, calls))!.map(r => chainId === failed && r.label === label ? { ...r, returnData: uint256(0n) } : r));
+    expect(await observeAttempt(deps)).toEqual({ status: "rejected", rejectionCode, failedRouteId: routeForChain(failed).routeId });
   });
 
   it("fails closed if a supposedly immutable share token becomes a proxy", async () => {

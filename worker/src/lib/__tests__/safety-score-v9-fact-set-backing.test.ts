@@ -783,6 +783,10 @@ describe("v10.19 frozen lender-book fact admission", () => {
     };
     return BookSchema.parse(canonBook({ ...p, ...bookId(p) }));
   };
+  const canonicalBook = (age?: number): BookObs => {
+    const meas = book({ age }); if (meas.status !== "ok") throw new Error("Expected measured fixture");
+    return reid({ ...meas, deployments: meas.deployments.map((d) => ({ ...d, vault: META.get(id)!.contracts!.find((c) => c.chain === d.chain)!.address.toLowerCase() })) });
+  };
   const unavail = (reason: Extract<BookObs, { status: "unavailable" }>["reason"]): BookObs => reid({ schemaVersion: 1 as const, assetId: id, acquiredAtSec: clk - 100, maxAgeSec: 28_800, status: "unavailable" as const, reason, failedDeploymentKey: "ethereum:failed-vault", deployments: null });
   const src = (ctx: BuildCtx, rows: Partial<ColBacking> = {}): ColBacking => BackingSchema.parse({
     schemaVersion: 1, status: "ok", reason: null, publicationGenerationId: "report-cards:v9:fixture", publishedAtSec: clk - 50,
@@ -840,10 +844,8 @@ describe("v10.19 frozen lender-book fact admission", () => {
   );
 
   it.each(["rpc-unavailable", "unreconciled", "deadline"] as const)("retains admitted Backing after %s until the original eight-hour budget expires", async (reason) => {
-    const meas = book(); if (meas.status !== "ok") throw new Error("Expected measured fixture");
-    const failed = reid({ ...unavail(reason), acquiredAtSec: clk });
+    const good = canonicalBook(), failed = reid({ ...unavail(reason), acquiredAtSec: clk });
     const { meta, config, fp, comp, state } = compState("failed-book-successful-reserve", failed);
-    const good = reid({ ...meas, deployments: meas.deployments.map((d) => ({ ...d, vault: meta.contracts!.find((c) => c.chain === d.chain)!.address.toLowerCase() })) });
     const origQ = evalBook(buildBook(context(good))!, 90, POL)!.reserveQuality;
     let stored = js({ lenderBookObservation: good });
     const db = mockD1(syncTbls(stored, fp));
@@ -858,7 +860,7 @@ describe("v10.19 frozen lender-book fact admission", () => {
     expect(prov).toMatchObject({ lenderBookObservation: good, lenderBookLatestAttemptFailure: failed });
     const budget = POL.policy.semantic.backing.lenderCollateralBook.observationMaxAgeSec;
     for (const age of [budget, budget + 1]) {
-      const at = meas.acquiredAtSec + age, retry = reid({ ...failed, acquiredAtSec: at }), rdb = mockD1(syncTbls(stored, fp));
+      const at = good.acquiredAtSec + age, retry = reid({ ...failed, acquiredAtSec: at }), rdb = mockD1(syncTbls(stored, fp));
       await finSync(rdb, { ...comp, fetchedAt: at, metadata: { ...comp.metadata, lenderBookObservation: retry } }, { ...state, lastAttemptedAt: at, lastSuccessAt: at }, INF);
       const rm = MetaSchema.parse(jp(storedBind(rdb)));
       expect(rm.lenderBookObservation).toEqual(good);
@@ -868,7 +870,7 @@ describe("v10.19 frozen lender-book fact admission", () => {
     await expect(finSync(failDb, comp, state, INF)).rejects.toThrow("Prior book read unavailable");
     expect(failDb.getHistory().every((e) => !e.sql.includes("INSERT INTO"))).toBe(true);
     for (const age of [100, budget, budget + 1]) {
-      const bc = context(good, undefined, meas.acquiredAtSec + age), ctx = { ...bc, fixedInput: { ...bc.fixedInput, liveReserveProvenanceMap: { [id]: { ...prov, fetchedAt: bc.fixedInput.clockSec } } } };
+      const bc = context(good, undefined, good.acquiredAtSec + age), ctx = { ...bc, fixedInput: { ...bc.fixedInput, liveReserveProvenanceMap: { [id]: { ...prov, fetchedAt: bc.fixedInput.clockSec } } } };
       const fact = buildBook(ctx)!;
       expect(okBook(fact)).toBe(true); expect(fact).toMatchObject({ observation: good, latestAttemptFailure: failed, ...(age > budget ? { ceilingOnly: true } : {}) });
       const compRes = compileIso(ctx.fixedInput, ctx.extension);
@@ -881,8 +883,8 @@ describe("v10.19 frozen lender-book fact admission", () => {
     }
   });
 
-  it("persists the failed read without retaining a book from corrupt prior metadata", async () => {
-    const failed = unavail("rpc-unavailable"), { fp, comp, state } = compState("corrupt-prior-book", failed), db = mockD1(syncTbls('{"lenderBookObservation":', fp));
+  it.each([["corrupt", '{"lenderBookObservation":'], ["newer", js({ lenderBookObservation: canonicalBook(50) })]])("persists the failed read without retaining a book from %s prior metadata", async (_label, prior) => {
+    const failed = unavail("rpc-unavailable"), { fp, comp, state } = compState("unusable-prior-book", failed), db = mockD1(syncTbls(prior, fp));
     expect(await finSync(db, comp, state, INF)).toEqual({ finalized: true });
     const stored = MetaSchema.parse(jp(storedBind(db)));
     expect(stored.lenderBookObservation).toEqual(failed); expect(stored.lenderBookLatestAttemptFailure).toBeUndefined();

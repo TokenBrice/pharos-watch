@@ -372,6 +372,17 @@ describe("stablecoins publication cohort", () => {
 });
 
 describe("publication continuity provider priority", () => {
+  it("keeps provider priority for alert-only gaps", async () => {
+    const ids = ["usdc-circle", "usdt-tether"], now = 1_800_000_000;
+    const prior = evaluateStablecoinActivePriceCoverage(ids.map(id => ({ id, price: null })), ids, { nowSec: now - 1 });
+    const review = { reviewedAt: now, expiresAt: now + 60, sources: ["https://example.org"], owner: "ops", reason: "fixture" };
+    vi.spyOn(coverage, "loadPreviousStablecoinActivePriceCoverage").mockResolvedValueOnce({ status: "ok", coverage: prior });
+    vi.spyOn(coverage, "resolveStablecoinPriceGapReviews").mockReturnValueOnce(coverage.resolveStablecoinPriceGapReviews(ids, now, [
+      { ...review, stablecoinId: ids[0]!, alertOnly: true }, { ...review, stablecoinId: ids[1]! },
+    ]));
+    expect([...(await loadStablecoinsPublicationContinuity(mockD1([]), now)).previousMissingGenerationsById]).toEqual([[ids[0], 1]]);
+  });
+
   it("does not prioritize healthy majors when persisted coverage is unreadable", async () => {
     const db = mockD1([{ match: "FROM cron_runs", rows: [{ metadata: '{"activePriceCoverage":"malformed"}' }] }]);
     const continuity = await loadStablecoinsPublicationContinuity(db, 1_790_461_000);

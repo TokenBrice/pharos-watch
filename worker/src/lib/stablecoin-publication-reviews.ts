@@ -18,6 +18,8 @@ export interface StablecoinPriceGapReview {
   stablecoinId: string;
   owner: string;
   reason: string;
+  /** Keep normal provider priority and short-interval recovery while acknowledging the warning. */
+  alertOnly?: true;
   /** Dated public evidence for the review (https URLs only). */
   sources: string[];
   /** Unix seconds. */
@@ -65,6 +67,32 @@ export const PSI_HISTORICAL_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview
  * within ~30 days of the review. Expired or malformed entries are ignored
  * (and reported) so their gaps alert again until renewed or resolved. */
 export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] = [
+  {
+    stablecoinId: "krwq-iq",
+    owner: "ops",
+    alertOnly: true,
+    reason:
+      "DEC-20261228-8. On December 28 at 00:03 UTC, CoinGecko quoted $0.00069668 on $314 of daily volume, over 5% below the KRW reference. The 00:00 run rejected the low-volume outlier. No price qualified in 57 consecutive updates. Ops keeps checking for a valid market quote and reviews the gap by expiry.",
+    sources: [
+      "https://api.coingecko.com/api/v3/simple/price?ids=krwt&vs_currencies=usd&include_last_updated_at=true&include_24hr_vol=true",
+      "https://pharos.watch/stablecoin/krwq-iq/",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 28, 0, 4) / 1000,
+    expiresAt: Date.UTC(2027, 0, 4) / 1000,
+  },
+  {
+    stablecoinId: "jpyt-dephaser",
+    owner: "ops",
+    alertOnly: true,
+    reason:
+      "DEC-20261228-8. On December 28 at 00:03 UTC, CoinGecko still showed $0.00607366 from December 27 at 19:53:02 UTC on $2.86 of daily volume. The quote exceeds the 15-minute limit. No price qualified in 16 consecutive updates. Ops keeps checking for a fresh quote and reviews the gap by expiry.",
+    sources: [
+      "https://api.coingecko.com/api/v3/simple/price?ids=dephaser-jpy&vs_currencies=usd&include_last_updated_at=true&include_24hr_vol=true",
+      "https://pharos.watch/stablecoin/jpyt-dephaser/",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 28, 0, 4) / 1000,
+    expiresAt: Date.UTC(2027, 0, 4) / 1000,
+  },
   {
     stablecoinId: "dllr-sovryn",
     owner: "ops",

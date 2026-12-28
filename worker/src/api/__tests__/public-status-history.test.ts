@@ -18,6 +18,10 @@ vi.mock("../../lib/public-health-assessment", async (importOriginal) => ({
 
 const { handlePublicStatusHistory } = await import("../public-status-history");
 const fixtures = createLatestSchemaFixtureTracker();
+const requestHistory = (db: D1Database, query = "") =>
+  handlePublicStatusHistory(db, new Request(`https://pharos.watch/api/public-status-history${query}`));
+const INSERT_TRANSITION = `INSERT INTO status_transitions
+  (scope, previous_status, next_status, raw_status, transition_type, reason, confidence, causes_json, created_at)`;
 
 function recovery(id: number, created_at: number, cause: Pick<StatusCause, "code" | "message"> = {
   code: "onchain_monitor_low_sample", message: "On-chain monitor has a structurally low sample.",
@@ -67,7 +71,7 @@ describe("handlePublicStatusHistory", () => {
     assessPublicHealthMock.mockResolvedValue(makePublicHealth("healthy", { dbHealthy }));
     const db = mockD1([{ match: "FROM status_transitions", rows: [], throwError }]);
 
-    const res = await handlePublicStatusHistory(db, new Request("https://pharos.watch/api/public-status-history"));
+    const res = await requestHistory(db);
 
     expect(res.status).toBe(503);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -95,7 +99,7 @@ describe("handlePublicStatusHistory", () => {
       { match: "pharos:public-status-transitions", rows: [] },
       { match: "pharos:public-status-boundary", rows: [], first: null },
     ]);
-    const res = await handlePublicStatusHistory(db, new Request("https://pharos.watch/api/public-status-history"));
+    const res = await requestHistory(db);
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toMatchObject({
       publicHistoryStartedAt: starts["risk-signals"], componentHistoryStartedAt: starts,
@@ -105,7 +109,7 @@ describe("handlePublicStatusHistory", () => {
   it("preserves a cacheable empty history after a successful zero-row query", async () => {
     const db = mockD1([{ match: "FROM status_transitions", rows: [] }]);
 
-    const res = await handlePublicStatusHistory(db, new Request("https://pharos.watch/api/public-status-history"));
+    const res = await requestHistory(db);
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
@@ -120,8 +124,7 @@ describe("handlePublicStatusHistory", () => {
     const now = nowSec();
     const from = now - 86_400;
     const { sqlite, db } = fixtures.open();
-    const insert = sqlite.prepare(`INSERT INTO status_transitions
-      (scope, previous_status, next_status, raw_status, transition_type, reason, confidence, causes_json, created_at)
+    const insert = sqlite.prepare(`${INSERT_TRANSITION}
       VALUES (?, 'healthy', 'degraded', 'degraded', 'degrade', 'public-projection-changed', 1, ?, ?)`);
     const snapshot = (components: unknown[]) => JSON.stringify({
       version: 1, headline: { state: "degraded", title: "Degraded", affected: ["yield"] }, components,
@@ -132,17 +135,13 @@ describe("handlePublicStatusHistory", () => {
     // Equal-clock order, scope and strict payload admission all affect the selected seed.
     insert.run("public", scenario === "malformed" ? "{}" : snapshot(components), from);
     insert.run("global", snapshot([]), from);
-    const response = await handlePublicStatusHistory(
-      db, new Request("https://pharos.watch/api/public-status-history?window=24h&limit=1"),
-    );
+    const response = await requestHistory(db, "?window=24h&limit=1");
     expect(response.status).toBe(200);
     const body = PublicStatusHistoryResponseSchema.parse(await response.json());
     // The exact-boundary rows are also in-window rows, so use a larger page below for seed admission.
     expect(body.hasMore).toBe(true);
     expect(body.boundary).toBeNull();
-    const completeResponse = await handlePublicStatusHistory(
-      db, new Request("https://pharos.watch/api/public-status-history?window=24h&limit=20"),
-    );
+    const completeResponse = await requestHistory(db, "?window=24h&limit=20");
     const complete = PublicStatusHistoryResponseSchema.parse(await completeResponse.json());
     expect(complete.hasMore).toBe(false);
     expect(complete.boundary).toEqual(scenario === "malformed" ? null : { at: from, components });
@@ -153,17 +152,12 @@ describe("handlePublicStatusHistory", () => {
     const now = nowSec();
     const at = now - 2 * 86_400;
     const { sqlite, db } = fixtures.open();
-    sqlite.prepare(`INSERT INTO status_transitions
-      (scope, previous_status, next_status, raw_status, transition_type, reason, confidence, causes_json, created_at)
+    sqlite.prepare(`${INSERT_TRANSITION}
       VALUES ('public', NULL, 'healthy', 'healthy', 'init', 'public-projection-initialized', 1, ?, ?)`).run(JSON.stringify({
       version: 1, headline: { state: "operational", title: "Operational", affected: [] }, components: [],
     }), at);
     assessPublicHealthMock.mockResolvedValue(makePublicHealth("stale"));
-    const response = await handlePublicStatusHistory(
-      db, new Request("https://pharos.watch/api/public-status-history?window=24h"),
-    );
-    expect(response.status).toBe(200);
-    const body = PublicStatusHistoryResponseSchema.parse(await response.json());
+    const body = PublicStatusHistoryResponseSchema.parse(await readHistory(db));
     expect(body).toMatchObject({
       currentStatus: "stale", boundary: { at, components: [] }, transitions: [], hasMore: false,
     });
@@ -178,14 +172,9 @@ describe("handlePublicStatusHistory", () => {
       version: 1, headline: { state: "operational", title: "Operational", affected: [] },
       components: [{ id: "yield", state: "operational", since: null, reasons: [] }],
     }), now);
-    sqlite.prepare(`INSERT INTO status_transitions
-      (scope, previous_status, next_status, raw_status, transition_type, reason, confidence, causes_json, created_at)
+    sqlite.prepare(`${INSERT_TRANSITION}
       VALUES ('global', NULL, 'healthy', 'healthy', 'init', 'operator-initialized', 1, '[]', ?)`).run(now - 2 * 86_400);
-    const response = await handlePublicStatusHistory(
-      db, new Request("https://pharos.watch/api/public-status-history?window=24h"),
-    );
-    expect(response.status).toBe(200);
-    const body = PublicStatusHistoryResponseSchema.parse(await response.json());
+    const body = PublicStatusHistoryResponseSchema.parse(await readHistory(db));
     expect(body).toMatchObject({ boundary: null, transitions: [], hasMore: false });
   });
 
@@ -219,8 +208,7 @@ describe("handlePublicStatusHistory", () => {
       },
     ]);
 
-    const request = new Request("https://pharos.watch/api/public-status-history?window=24h&limit=20");
-    const res = await handlePublicStatusHistory(db, request);
+    const res = await requestHistory(db, "?window=24h&limit=20");
 
     expect(res.status).toBe(200);
     expect(db.getHistory()).toContainEqual(expect.objectContaining({
@@ -234,8 +222,7 @@ describe("handlePublicStatusHistory", () => {
     ["rejects oversized limits instead of silently clamping them", "limit=999", "Invalid limit: must be between 1 and 200"],
   ] as const)("%s", async (_name, query, error) => {
     const db = mockD1([]);
-    const request = new Request(`https://pharos.watch/api/public-status-history?${query}`);
-    const res = await handlePublicStatusHistory(db, request);
+    const res = await requestHistory(db, `?${query}`);
 
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual({ error });
@@ -306,11 +293,10 @@ describe("handlePublicStatusHistory", () => {
       const db = makeDb({
         transitions: [
           recovery(3, now - 1800),
-          {
+          transition({
             id: 2,
             previous_status: "stale",
             next_status: "degraded",
-            raw_status: "degraded",
             transition_type: "recover",
             reason: "raw-degraded-recovery-from-stale",
             causes: [{
@@ -320,7 +306,7 @@ describe("handlePublicStatusHistory", () => {
               message: "One watch-tier cron is unavailable.",
             }],
             created_at: now - 2700,
-          },
+          }),
           staleTransition(now - 3600, "unhealthy_crons_present", "One availability-impacting cron job errored."),
         ],
       });
@@ -406,11 +392,7 @@ describe("handlePublicStatusHistory", () => {
       ],
     });
 
-    const response = await handlePublicStatusHistory(db, new Request("https://pharos.watch/api/public-status-history?window=24h"));
-    const body = await response.json() as {
-      publicHistoryStartedAt: number | null;
-      transitions: Array<{ id: number; source?: string; headline?: { state: string }; components?: Array<{ id: string }> }>;
-    };
+    const body = PublicStatusHistoryResponseSchema.parse(await readHistory(db));
 
     expect(body.publicHistoryStartedAt).toBe(startedAt);
     expect(body.transitions.map(({ id, source }) => ({ id, source }))).toEqual([

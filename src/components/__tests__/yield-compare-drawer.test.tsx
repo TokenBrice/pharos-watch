@@ -34,9 +34,9 @@ vi.mock("@/components/stablecoin-logo", () => ({
 
 function makeRow(overrides: Partial<YieldViewModelRow>): YieldViewModelRow {
   return {
-    id: overrides.id ?? "usdc-circle",
-    symbol: overrides.symbol ?? "USDC",
-    name: overrides.name ?? "USD Coin",
+    id: "usdc-circle",
+    symbol: "USDC",
+    name: "USD Coin",
     apy30d: 4.5,
     pharosYieldScore: 78,
     safetyScore: 82,
@@ -52,7 +52,7 @@ function makeRow(overrides: Partial<YieldViewModelRow>): YieldViewModelRow {
   } as unknown as YieldViewModelRow;
 }
 
-const usdc = makeRow({ id: "usdc-circle", symbol: "USDC", name: "USD Coin" });
+const usdc = makeRow({});
 const usdt = makeRow({
   id: "usdt-tether",
   symbol: "USDT",
@@ -78,6 +78,11 @@ afterEach(() => {
 function expectTexts(first: string, second: string) {
   expect(screen.getAllByText(first).length).toBeGreaterThan(0);
   expect(screen.getAllByText(second).length).toBeGreaterThan(0);
+}
+
+function renderDrawer(rows: YieldViewModelRow[], compare = "usdc-circle") {
+  window.history.replaceState(null, "", `/yield/?compare=${compare}`);
+  return render(<YieldCompareDrawer open onOpenChange={vi.fn()} rows={rows} logos={{}} />);
 }
 
 describe("YieldCompareDrawer", () => {
@@ -112,8 +117,7 @@ describe("YieldCompareDrawer", () => {
   });
 
   it("renders metric rows side-by-side for the selected coins", () => {
-    window.history.replaceState(null, "", "/yield/?compare=usdc-circle,usdt-tether");
-    render(<YieldCompareDrawer open onOpenChange={vi.fn()} rows={[usdc, usdt]} logos={{}} />);
+    renderDrawer([usdc, usdt], "usdc-circle,usdt-tether");
 
     expect(screen.getByText("Compare yield sources")).toBeTruthy();
     expectTexts("USDC", "USDT");
@@ -128,32 +132,22 @@ describe("YieldCompareDrawer", () => {
   });
 
   it("renders source posture, material source risk, venue tier, and decision reason rows", () => {
-    window.history.replaceState(null, "", "/yield/?compare=usdc-circle");
-    render(
-      <YieldCompareDrawer
-        open
-        onOpenChange={vi.fn()}
-        rows={[
-          makeRow({
-            sourcePosture: "speculative",
-            sourceRisk: {
-              sourceRiskScore: 42,
-              sourceRiskPenalty: 1.32,
-              venueRiskTier: "medium",
-              venueRiskWeighted: 3.1,
-              venueRiskConfidence: "partial",
-            },
-            decisionLedger: {
-              selectedReasonCode: "curated-over-discovered",
-              sourceSwitch: false,
-              rejectedCount: 1,
-              alternatives: [],
-            },
-          } as Partial<YieldViewModelRow>),
-        ]}
-        logos={{}}
-      />,
-    );
+    renderDrawer([makeRow({
+      sourcePosture: "speculative",
+      sourceRisk: {
+        sourceRiskScore: 42,
+        sourceRiskPenalty: 1.32,
+        venueRiskTier: "medium",
+        venueRiskWeighted: 3.1,
+        venueRiskConfidence: "partial",
+      },
+      decisionLedger: {
+        selectedReasonCode: "curated-over-discovered",
+        sourceSwitch: false,
+        rejectedCount: 1,
+        alternatives: [],
+      },
+    } as Partial<YieldViewModelRow>)]);
 
     expectTexts("Source posture", "Speculative");
     expectTexts("Source risk", "42/100 | 1.32x");
@@ -191,31 +185,20 @@ describe("YieldCompareDrawer", () => {
   });
 
   it("does not pass inherited logo properties as image sources", () => {
-    window.history.replaceState(null, "", "/yield/?compare=__proto__,usdc-circle");
-    render(<YieldCompareDrawer open onOpenChange={vi.fn()} rows={[usdc]} logos={{}} />);
+    renderDrawer([usdc], "__proto__,usdc-circle");
 
     expectTexts("__proto__", "USDC");
     expect(screen.getAllByTestId("logo")[0].getAttribute("data-src")).toBe("");
   });
 
   it("reads a native null-TVL row as Native and marks opportunity-derived safety", () => {
-    window.history.replaceState(null, "", "/yield/?compare=usdc-circle");
-    render(
-      <YieldCompareDrawer
-        open
-        onOpenChange={vi.fn()}
-        rows={[
-          makeRow({
-            sourceTvlUsd: null,
-            yieldType: "lending-vault",
-            safetyGrade: "B",
-            safetyScore: 55,
-            provenance: { safetyProvenance: "opportunity-safety" },
-          } as Partial<YieldViewModelRow>),
-        ]}
-        logos={{}}
-      />,
-    );
+    renderDrawer([makeRow({
+      sourceTvlUsd: null,
+      yieldType: "lending-vault",
+      safetyGrade: "B",
+      safetyScore: 55,
+      provenance: { safetyProvenance: "opportunity-safety" },
+    } as Partial<YieldViewModelRow>)]);
 
     // TVL reads "Native" (mobile list + table), not the board-divergent "—".
     expect(screen.getAllByText("Native").length).toBeGreaterThan(0);
@@ -227,24 +210,14 @@ describe("YieldCompareDrawer", () => {
 
   it.each(["opportunity-safety", "default-safety", "live-report-card", undefined] as const)("exports raw %s provenance alongside qualification", (safetyProvenance) => {
     vi.mocked(downloadCsvWithPreamble).mockClear();
-    window.history.replaceState(null, "", "/yield/?compare=usdc-circle");
-    render(
-      <YieldCompareDrawer
-        open
-        onOpenChange={vi.fn()}
-        rows={[
-          makeRow({
-            yieldStability: 0.923,
-            provenance: {
-              scoreQualification: "partial",
-              evidenceCompleteness: 0.71,
-              safetyProvenance,
-            },
-          } as Partial<YieldViewModelRow>),
-        ]}
-        logos={{}}
-      />,
-    );
+    renderDrawer([makeRow({
+      yieldStability: 0.923,
+      provenance: {
+        scoreQualification: "partial",
+        evidenceCompleteness: 0.71,
+        safetyProvenance,
+      },
+    } as Partial<YieldViewModelRow>)]);
 
     fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
 
@@ -262,80 +235,54 @@ describe("YieldCompareDrawer", () => {
   });
 
   it("reads a native row's unmeasurable depth as Native rather than Unknown", () => {
-    window.history.replaceState(null, "", "/yield/?compare=usdc-circle");
-    render(
-      <YieldCompareDrawer
-        open
-        onOpenChange={vi.fn()}
-        rows={[
-          makeRow({
-            yieldType: "rebase",
-            sourceRole: "canonical-holder",
-            sourceTvlUsd: null,
-            sourceDepthLens: "unknown",
-          } as Partial<YieldViewModelRow>),
-        ]}
-        logos={{}}
-      />,
-    );
+    renderDrawer([makeRow({
+      yieldType: "rebase",
+      sourceRole: "canonical-holder",
+      sourceTvlUsd: null,
+      sourceDepthLens: "unknown",
+    } as Partial<YieldViewModelRow>)]);
 
     expect(screen.getAllByText("Native").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryAllByText("Unknown")).toHaveLength(0);
   });
 
   it("marks a currency-mismatched benchmark fallback in the compare cell", () => {
-    window.history.replaceState(null, "", "/yield/?compare=usdc-circle,xsgd-straitsx");
-    render(
-      <YieldCompareDrawer
-        open
-        onOpenChange={vi.fn()}
-        rows={[
-          makeRow({
-            id: "usdc-circle",
-            symbol: "USDC",
-            benchmarkLabel: "USD 3M T-Bill",
-            benchmarkSelectionMode: "native",
-            peg: "USD",
-          } as Partial<YieldViewModelRow>),
-          makeRow({
-            id: "xsgd-straitsx",
-            symbol: "XSGD",
-            name: "XSGD",
-            benchmarkLabel: "USD 3M T-Bill",
-            benchmarkSelectionMode: "fallback-usd",
-            benchmarkIsFallback: true,
-            peg: "SGD",
-          } as Partial<YieldViewModelRow>),
-        ]}
-        logos={{}}
-      />,
-    );
+    renderDrawer([
+      makeRow({
+        id: "usdc-circle",
+        symbol: "USDC",
+        benchmarkLabel: "USD 3M T-Bill",
+        benchmarkSelectionMode: "native",
+        peg: "USD",
+      } as Partial<YieldViewModelRow>),
+      makeRow({
+        id: "xsgd-straitsx",
+        symbol: "XSGD",
+        name: "XSGD",
+        benchmarkLabel: "USD 3M T-Bill",
+        benchmarkSelectionMode: "fallback-usd",
+        benchmarkIsFallback: true,
+        peg: "SGD",
+      } as Partial<YieldViewModelRow>),
+    ], "usdc-circle,xsgd-straitsx");
 
     expectTexts("USD 3M T-Bill (fallback)", "USD 3M T-Bill");
   });
 
   it("shows Not graded and strips safety-unrated for tokenized fund rows in comparison", () => {
-    window.history.replaceState(null, "", "/yield/?compare=buidl-blackrock,usdc-circle");
-    render(
-      <YieldCompareDrawer
-        open
-        onOpenChange={vi.fn()}
-        rows={[
-          makeRow({
-            id: "buidl-blackrock",
-            symbol: "BUIDL",
-            name: "BlackRock BUIDL",
-            isTokenizedFund: true,
-            safetyGrade: "NR",
-            safetyScore: 40,
-            warningSignals: ["safety-unrated"],
-            provenance: { usedDefaultSafety: true },
-          } as Partial<YieldViewModelRow>),
-          usdc,
-        ]}
-        logos={{}}
-      />,
-    );
+    renderDrawer([
+      makeRow({
+        id: "buidl-blackrock",
+        symbol: "BUIDL",
+        name: "BlackRock BUIDL",
+        isTokenizedFund: true,
+        safetyGrade: "NR",
+        safetyScore: 40,
+        warningSignals: ["safety-unrated"],
+        provenance: { usedDefaultSafety: true },
+      } as Partial<YieldViewModelRow>),
+      usdc,
+    ], "buidl-blackrock,usdc-circle");
 
     expect(screen.getAllByLabelText("Not graded: tokenized fund").length).toBeGreaterThan(0);
     expectNoText("Safety Unrated");

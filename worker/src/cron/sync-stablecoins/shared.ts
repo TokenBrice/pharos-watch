@@ -193,6 +193,11 @@ export function assetPriceObservationClock(asset: PeggedAsset): number | null {
   return asset.priceObservedAt === undefined ? asset.priceUpdatedAt ?? null : asset.priceObservedAt;
 }
 
+// DefiLlama transports both, but a re-export keeps CoinGecko's family and TTL.
+export function isContractRefreshSource(source: string): boolean {
+  return source === "defillama-contract" || source === "coingecko-mirror";
+}
+
 /** Only a standalone, undated list mark can yield to a staged contract quote. */
 export function canRecoverUndatedListPrice(asset: PeggedAsset): boolean {
   return (asset.priceSource === "defillama" || asset.priceSource === "defillama-list") &&

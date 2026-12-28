@@ -134,57 +134,25 @@ describe("DEX deployment coverage ownership", () => {
   });
 
   it("registers only the exact supplemental GeckoTerminal deployment shapes", () => {
-    expect(discoveryTarget("starknet", "0xabc")).toEqual({
-      network: "starknet-alpha",
-      address: `0x${"abc".padStart(64, "0")}`,
-    });
-    expect(discoveryTarget("stacks", "SP123.token")).toEqual({
-      network: "stacks",
-      address: "SP123.token",
-    });
-    expect(discoveryTarget("mantra", "0x866A2BF4E572CBCF37D5071A7A58503BFB36BE1B")).toEqual({
-      network: "mantra-evm",
-      address: "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
-    });
-    expect(discoveryTarget("hedera", "0.0.6070123")).toEqual({
-      network: "hedera-hashgraph",
-      address: "0x00000000000000000000000000000000005c9f6b",
-    });
-    expect(discoveryTarget("hedera", "0x00000000000000000000000000000000009Ce723")).toEqual({
-      network: "hedera-hashgraph",
-      address: "0x00000000000000000000000000000000009ce723",
-    });
-    expect(discoveryTarget("hedera", "0.0.18446744073709551615")).toEqual({
-      network: "hedera-hashgraph",
-      address: "0x000000000000000000000000ffffffffffffffff",
-    });
+    for (const [chain, input, network, address] of [
+      ["starknet", "0xabc", "starknet-alpha", `0x${"abc".padStart(64, "0")}`],
+      ["stacks", "SP123.token", "stacks", "SP123.token"],
+      ["mantra", "0x866A2BF4E572CBCF37D5071A7A58503BFB36BE1B", "mantra-evm", "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"],
+      ["hedera", "0.0.6070123", "hedera-hashgraph", "0x00000000000000000000000000000000005c9f6b"],
+      ["hedera", "0x00000000000000000000000000000000009Ce723", "hedera-hashgraph", "0x00000000000000000000000000000000009ce723"],
+      ["hedera", "0.0.18446744073709551615", "hedera-hashgraph", "0x000000000000000000000000ffffffffffffffff"],
+    ]) {
+      expect(discoveryTarget(chain, input), input).toEqual({ network, address });
+    }
     expect(discoveryTarget("hedera", "0.0.18446744073709551616")).toBeNull();
-    expect(discoveryTarget("injective", "0xa00c59ff5a080d2b954d0c75e46e22a0c371235a")).toEqual({
-      network: "injective",
-      address: "erc20:0xa00C59fF5a080D2b954d0c75e46E22a0c371235a",
-    });
-    expect(discoveryTarget("injective", "peggy0xdAC17F958D2ee523a2206206994597C13D831ec7")).toEqual({
-      network: "injective",
-      address: "peggy0xdAC17F958D2ee523a2206206994597C13D831ec7",
-    });
-    expect(
-      discoveryTarget(
-        "injective",
-        "ibc/93eae5f9d6c14bfac8dd1afdbe95501055a7b22c5d8fa8c986c31d6efadca8a9",
-      ),
-    ).toEqual({
-      network: "injective",
-      address: "ibc/93EAE5F9D6C14BFAC8DD1AFDBE95501055A7B22C5D8FA8C986C31D6EFADCA8A9",
-    });
-    expect(
-      discoveryTarget(
-        "injective",
-        "factory/inj14ejqjyq8um4p3xfqj74yld5waqljf88f9eneuk/inj1qspaxnztkkzahvp6scq6xfpgafejmj2td83r9j",
-      ),
-    ).toEqual({
-      network: "injective",
-      address: "factory/inj14ejqjyq8um4p3xfqj74yld5waqljf88f9eneuk/inj1qspaxnztkkzahvp6scq6xfpgafejmj2td83r9j",
-    });
+    for (const [chain, input, network, address] of [
+      ["injective", "0xa00c59ff5a080d2b954d0c75e46e22a0c371235a", "injective", "erc20:0xa00C59fF5a080D2b954d0c75e46E22a0c371235a"],
+      ["injective", "peggy0xdAC17F958D2ee523a2206206994597C13D831ec7", "injective", "peggy0xdAC17F958D2ee523a2206206994597C13D831ec7"],
+      ["injective", "ibc/93eae5f9d6c14bfac8dd1afdbe95501055a7b22c5d8fa8c986c31d6efadca8a9", "injective", "ibc/93EAE5F9D6C14BFAC8DD1AFDBE95501055A7B22C5D8FA8C986C31D6EFADCA8A9"],
+      ["injective", "factory/inj14ejqjyq8um4p3xfqj74yld5waqljf88f9eneuk/inj1qspaxnztkkzahvp6scq6xfpgafejmj2td83r9j", "injective", "factory/inj14ejqjyq8um4p3xfqj74yld5waqljf88f9eneuk/inj1qspaxnztkkzahvp6scq6xfpgafejmj2td83r9j"],
+    ]) {
+      expect(discoveryTarget(chain, input), input).toEqual({ network, address });
+    }
     expect(
       discoveryTarget(
         "mantra",

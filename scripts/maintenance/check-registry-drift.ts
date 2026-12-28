@@ -12,10 +12,12 @@ import { StablecoinDataOutputSchema } from "@shared/types/supply";
 import { YieldRankingsResponseSchema } from "@shared/types/yield";
 import { z } from "zod";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
-import { belowComparisonFloor, compareControls, differenceKey, type ControlledCoin } from "../lib/registry-control-drift";
+import { belowComparisonFloor, compareControls, differenceKey, isCurrentObservation, type ControlledCoin } from "../lib/registry-control-drift";
+import { compareDeploymentChains } from "../lib/registry-deployment-drift";
 import { REGISTRY_DRIFT_ACCEPTED, type RegistryDriftAcceptance } from "../lib/registry-drift-accepted";
+import { compareListedSupply, type SuppliedCoin } from "../lib/registry-supply-drift";
 
-const CHECKS = ["deployments", "supply", "yield", "untracked-supply", "controls", "links"] as const;
+const CHECKS = ["deployments", "supply", "yield", "untracked-supply", "controls", "links", "deployment-chains", "listed-supply"] as const;
 export type RegistryDriftCheck = (typeof CHECKS)[number];
 
 /** CoinGecko supply may differ from ours by this share before it is reported. */
@@ -24,7 +26,7 @@ const SUPPLY_BAND = 0.1;
 const YIELD_TVL_RATIO = { min: 0.2, max: 5 } as const;
 const UNTRACKED_MIN_USD = 5_000_000;
 const COINGECKO_API = "https://api.coingecko.com/api/v3";
-const DEFILLAMA_LIST = "https://stablecoins.llama.fi/stablecoins?includePrices=true";
+const DEFILLAMA_API = "https://stablecoins.llama.fi";
 const REQUEST_HEADERS = { Accept: "application/json", "User-Agent": "registry-drift-check/1" };
 
 export interface Finding { key: string; text: string; /** CoinGecko's supply divided by ours. */ ratio?: number; /** Carried over from the open issue, not confirmed by this run. */ kept?: true }
@@ -144,20 +146,29 @@ export function compareDeployments(coins: readonly RegistryCoin[], list: unknown
   };
 }
 
-/** `native` is undefined when the supply is not read on chain, null when it could not be read. */
-interface PublishedCoin { id: string; native: number | null | undefined; usd: number | null }
+/** An undefined source does not apply. Null means that the supply could not be verified. */
+export interface PublishedCoin {
+  id: string;
+  native: number | null | undefined;
+  listedNative?: number | null;
+  usd: number | null;
+}
 
 export function readPublishedCoins(data: unknown): PublishedCoin[] {
   if (!isRecord(data) || !Array.isArray(data.peggedAssets) || !isRecord(data._meta)) throw new Error("published-list-invalid");
   if (data._meta.status !== "fresh") throw new Error(`published-list-${String(data._meta.status)}`);
-  const { id, supplySource, supplyRestored, supplyUnavailableReason, circulating, circulatingNative } = StablecoinDataOutputSchema.shape;
-  const rows = z.array(z.object({ id, supplySource, supplyRestored, supplyUnavailableReason, circulating, circulatingNative }));
+  const { id, supplySource, supplyRestored, supplyUnavailableReason, supplyObservedAt, circulating, circulatingNative } = StablecoinDataOutputSchema.shape;
+  const rows = z.array(z.object({ id, supplySource, supplyRestored, supplyUnavailableReason, supplyObservedAt, circulating, circulatingNative }));
   return [...indexRows(rows.parse(data.peggedAssets)).values()].map((coin) => {
     const current = !coin.supplyRestored && !coin.supplyUnavailableReason;
     return {
       id: coin.id,
       usd: current ? getCirculatingRawOrNull(coin) : null,
       native: !current ? null : coin.supplySource?.startsWith("onchain-") ? coin.circulatingNative ?? null : undefined,
+      ...(coin.supplySource === "coingecko-fallback" && {
+        listedNative: current && coin.supplyObservedAt != null && isCurrentObservation(coin.supplyObservedAt)
+          ? coin.circulatingNative ?? null : null,
+      }),
     };
   });
 }
@@ -306,8 +317,9 @@ export async function runSection(
     .filter((finding) => !hidden(finding) && unread(finding.key))
     .map((finding) => ({ ...finding, kept: true as const }));
   try {
-    const { compared, note, findings: found, mostlyUnread, unread = () => mostlyUnread === true } = await read();
-    if (!Number.isSafeInteger(compared) || compared <= 0) throw new Error("nothing-compared");
+    const { compared, note, findings: found, mostlyUnread, unread = () => mostlyUnread === true || !compared } = await read();
+    // Findings can be verified one by one while no subject was compared in full. They stay, and the section stays unread.
+    if (!Number.isSafeInteger(compared) || compared < 0 || (!compared && !found.length)) throw new Error("nothing-compared");
     const findings = found.map((finding) => ({ ...finding, key: inert(finding.key), text: inert(finding.text) })).flatMap((finding) => {
       const row = rows.get(finding.key);
       if (!row) return [finding];
@@ -318,14 +330,14 @@ export async function runSection(
     const retained = kept(unread).filter(({ key }) => !current.has(key));
     return {
       check, compared, note, findings: [...findings, ...retained], accepted: found.length - findings.length,
-      ...(mostlyUnread ? { unavailable: "too-much-unread" } : {}),
+      ...(!compared ? { unavailable: "no-complete-comparison" } : mostlyUnread ? { unavailable: "too-much-unread" } : {}),
     };
   } catch (error) {
     return { check, compared: 0, accepted: 0, findings: kept(() => true), unavailable: inert(error instanceof Error ? error.message : "read-failed") };
   }
 }
 
-/** An unread section can neither open nor close the issue; it keeps what the open issue already lists. */
+/** A verified finding survives a partial read. Incomplete comparisons can never establish a clean report. */
 export function driftStatus(sections: readonly Section[]): "clean" | "findings" | "unavailable" {
   if (sections.some((section) => section.findings.length)) return "findings";
   return sections.some((section) => section.unavailable) ? "unavailable" : "clean";
@@ -338,6 +350,8 @@ const TITLES: Record<RegistryDriftCheck, string> = {
   "untracked-supply": "DefiLlama stablecoins of $5M or more that Pharos does not track",
   controls: "Proxies, owners and Safes that differ from the recorded controls",
   links: "Dead coin links and notice sources",
+  "deployment-chains": "Chains DefiLlama counts and the registry does not cover",
+  "listed-supply": "CoinGecko supply that differs from a complete chain read by more than 10%",
 };
 
 export function renderDriftReport(sections: readonly Section[], checkedAt: string): string {
@@ -347,7 +361,7 @@ export function renderDriftReport(sections: readonly Section[], checkedAt: strin
     "",
     ...sections.flatMap((section) => [
       `## ${TITLES[section.check]}`,
-      section.unavailable && !section.compared
+      section.unavailable && !section.compared && section.unavailable !== "no-complete-comparison"
         ? `Not read this time (\`${section.unavailable}\`). Earlier findings stay listed.`
         : (section.unavailable ? "Partial read below the coverage floor. " : "")
           + `${section.compared} compared, ${section.findings.length} to review, ${section.accepted} accepted.${section.note ? ` ${section.note}.` : ""}`,
@@ -364,19 +378,22 @@ export function parseDriftFindings(body: string): Record<RegistryDriftCheck, Fin
     .matchAll(/^- `([^`]+)`: `([^`]+)`/gm)].map(([, key, text]) => ({ key, text }))])) as Record<RegistryDriftCheck, Finding[]>;
 }
 
-async function fetchJson(url: string, headers: Record<string, string> = {}): Promise<unknown> {
+async function fetchJson(url: string, headers: Record<string, string> = {}, limit?: AbortSignal): Promise<unknown> {
   for (let attempt = 1; ; attempt++) {
-    const response = await fetch(url, { headers: { ...REQUEST_HEADERS, ...headers }, redirect: "error", signal: AbortSignal.timeout(60_000) });
+    limit?.throwIfAborted();
+    const timeout = AbortSignal.timeout(60_000);
+    const response = await fetch(url, { headers: { ...REQUEST_HEADERS, ...headers }, redirect: "error",
+      signal: limit ? AbortSignal.any([limit, timeout]) : timeout });
     if (response.ok) return response.json();
     await response.body?.cancel();
     if (attempt === 3 || (response.status !== 429 && response.status < 500)) throw new Error(`${new URL(url).host}-http-${response.status}`);
-    await delay(60_000);
+    await delay(60_000, undefined, { signal: limit });
   }
 }
 
 async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: string, openIssue: string): Promise<Section[]> {
   const readLocal = <T>(path: string) => JSON.parse(readFileSync(path, "utf8")) as T;
-  const coins = readLocal<(RegistryCoin & ControlledCoin)[]>("shared/data/stablecoins/coins.generated.json");
+  const coins = readLocal<(RegistryCoin & ControlledCoin & SuppliedCoin)[]>("shared/data/stablecoins/coins.generated.json");
   const cemetery = readLocal<CemeteryEntry[]>("shared/data/dead-stablecoins.json");
   const api = (path: string) => {
     if (!apiKey) throw new Error("PHAROS_API_KEY-missing");
@@ -385,6 +402,8 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
   const earlier = parseDriftFindings(openIssue);
   let publishedRead: Promise<PublishedCoin[]> | undefined;
   const published = () => publishedRead ??= Promise.resolve().then(() => api("/api/stablecoins")).then(readPublishedCoins);
+  let llamaRead: Promise<unknown> | undefined;
+  const llamaList = () => llamaRead ??= fetchJson(`${DEFILLAMA_API}/stablecoins?includePrices=true`);
   const readers: Record<RegistryDriftCheck, () => Promise<Comparison>> = {
     deployments: async () => compareDeployments(coins,
       await fetchJson(`${COINGECKO_API}/coins/list?include_platform=true`), await fetchJson(`${COINGECKO_API}/asset_platforms`)),
@@ -396,9 +415,16 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
         await fetchJson(`${COINGECKO_API}/coins/markets?vs_currency=usd&per_page=250&ids=${ids.join(",")}`));
     },
     yield: async () => compareYieldSources(coins, await api("/api/yield-rankings"), await published()),
-    "untracked-supply": async () => findUntrackedSupply(coins, cemetery, await fetchJson(DEFILLAMA_LIST)),
+    "untracked-supply": async () => findUntrackedSupply(coins, cemetery, await llamaList()),
     controls: () => compareControls(coins.filter(isActive), earlier.controls),
     links: () => checkLinks(coins),
+    "deployment-chains": async () => {
+      const list = await llamaList();
+      // Throttled detail reads share one budget so the rest of the report can still run.
+      const limit = AbortSignal.timeout(120_000);
+      return compareDeploymentChains(coins, list, (id) => fetchJson(`${DEFILLAMA_API}/stablecoin/${id}`, {}, limit));
+    },
+    "listed-supply": async () => compareListedSupply(coins, await published(), { band: SUPPLY_BAND, earlier: earlier["listed-supply"] }),
   };
   const sections: Section[] = [];
   for (const check of checks) sections.push(await runSection(check, readers[check], Date.now(), REGISTRY_DRIFT_ACCEPTED, earlier[check]));
@@ -406,7 +432,7 @@ async function readRegistryDrift(checks: readonly RegistryDriftCheck[], apiKey: 
 }
 
 const usage = "Usage: npm run check:registry-drift -- [--only <check>] [--report <json-path>] [--body <markdown-path>] [--open-issue <markdown-path>]\n"
-  + `Checks: ${CHECKS.join(", ")}. supply and yield need PHAROS_API_KEY.\n`
+  + `Checks: ${CHECKS.join(", ")}. supply, yield and listed-supply need PHAROS_API_KEY.\n`
   + "Prints counts only; findings go to --body and --report. --open-issue keeps its findings that could not be read again.\n"
   + "Read-only. Exits 0 when clean or with findings, 1 when nothing was found but a read failed, 2 on usage errors.";
 
@@ -424,7 +450,8 @@ runDirectCli(import.meta.url, async () => {
   const status = driftStatus(sections);
   const body = renderDriftReport(sections, new Date().toISOString());
   for (const { check, compared, findings, accepted, unavailable } of sections) {
-    console.log(`${check}: ${unavailable ? "not read" : `${compared} compared`}, ${findings.length} to review, ${accepted} accepted`);
+    const count = unavailable === "no-complete-comparison" ? "partial read, 0 complete" : unavailable ? "not read" : `${compared} compared`;
+    console.log(`${check}: ${count}, ${findings.length} to review, ${accepted} accepted`);
   }
   if (typeof values.report === "string") writeFileResolved(values.report, `${JSON.stringify({ status, sections }, null, 2)}\n`);
   if (typeof values.body === "string") writeFileResolved(values.body, body);

@@ -45,7 +45,7 @@ function chartFixture() {
     vi.setSystemTime(nowSec * 1000);
     mockFetch([{ match: "stablecoincharts/all", body }]);
     const result = await syncStablecoinCharts(db);
-    return { status: result.status, ...JSON.parse(result.metadata ?? "{}") };
+    return { status: result.status, ...metadataOf(result) };
   }
   async function published(updatedAt: number, freshness = "fresh") {
     const cached = row();
@@ -119,6 +119,15 @@ function mockChartFetch(nowSec: number) {
   mockFetch([{ match: "stablecoincharts/all", body: makeRawChartPoints(120, nowSec) }]);
 }
 
+const metadataOf = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}");
+
+function cachedPoints(db: D1Database) {
+  return JSON.parse(String(getCacheInsert(db as MockD1Database)?.binds[1])) as Array<{
+    date: number;
+    totalCirculatingUSD: Record<string, number>;
+  }>;
+}
+
 describe("syncStablecoinCharts", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -160,7 +169,7 @@ describe("syncStablecoinCharts", () => {
 
     expect(result.status).toBeUndefined();
     expect(result.itemCount).toBeGreaterThan(0);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       rawPoints: number;
       downsampledPoints: number;
       cacheWriteMode: string;
@@ -205,7 +214,7 @@ describe("syncStablecoinCharts", () => {
     expect(cached?.some((point) => point.date === empty.date)).toBe(false);
     expect(cached?.find((point) => point.date === invalid.date)?.totalCirculatingUSD.peggedJPY).toBeNull();
     expect(cached?.find((point) => point.date === zero.date)?.totalCirculatingUSD.peggedJPY).toBe(0);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ invalidBucketCount: 1 });
+    expect(metadataOf(result)).toMatchObject({ invalidBucketCount: 1 });
     const endpointDb = mockD1([chartCacheQuery({ value: String(insert?.binds[1]), updated_at: nowSec })]);
     const response = await handleStablecoinCharts(endpointDb);
     expect(response.status).toBe(200);
@@ -227,11 +236,7 @@ describe("syncStablecoinCharts", () => {
     const result = await syncStablecoinCharts(db);
 
     expect(result.status).toBeUndefined();
-    const insert = getCacheInsert(db as MockD1Database);
-    const cached = JSON.parse(String(insert?.binds[1])) as Array<{
-      date: number;
-      totalCirculatingUSD: Record<string, number>;
-    }>;
+    const cached = cachedPoints(db);
     expect(cached.length).toBeGreaterThan(0);
     expect(typeof cached[0]?.date).toBe("number");
   });
@@ -247,7 +252,7 @@ describe("syncStablecoinCharts", () => {
     const result = await syncStablecoinCharts(db);
 
     expect(result.status).toBeUndefined();
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ invalidDateCount: 1 });
+    expect(metadataOf(result)).toMatchObject({ invalidDateCount: 1 });
     const insert = getCacheInsert(db as MockD1Database);
     const cached = normalizeStablecoinChartPoints(JSON.parse(String(insert?.binds[1])));
     expect(cached).not.toBeNull();
@@ -273,7 +278,7 @@ describe("syncStablecoinCharts", () => {
 
     const result = await syncStablecoinCharts(db);
     expect(result.status).toBeUndefined();
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       supplementalHistoryChunks: number;
       supplementalHistoryMaxBindCount: number;
     };
@@ -291,11 +296,7 @@ describe("syncStablecoinCharts", () => {
     expect(Math.max(...supplyHistoryQueries.map((entry) => entry.binds.length))).toBeLessThanOrEqual(90);
     expect(supplyHistoryQueries.flatMap((entry) => entry.binds)).not.toContain("susds-sky");
 
-    const insert = getCacheInsert(db as MockD1Database);
-    const cached = JSON.parse(String(insert?.binds[1])) as Array<{
-      date: number;
-      totalCirculatingUSD: Record<string, number>;
-    }>;
+    const cached = cachedPoints(db);
     const recentPoint = cached.find((point) => point.totalCirculatingUSD.peggedGOLD === 7);
     const targetPoint = cached.find((point) => point.date === nowSec - 30 * 86_400);
 
@@ -318,9 +319,7 @@ describe("syncStablecoinCharts", () => {
 
     expect(result.status).toBe("degraded");
     expect(result.itemCount).toBe(0);
-    const metadata = JSON.parse(result.metadata ?? "{}") as { reason: string; apiStatus: number | null };
-    expect(metadata.reason).toBe("DL API unavailable");
-    expect(metadata.apiStatus).toBe(500);
+    expect(metadataOf(result)).toMatchObject({ reason: "DL API unavailable", apiStatus: 500 });
     expect(getCacheInsert(db as MockD1Database)).toBeUndefined();
   });
 
@@ -338,9 +337,7 @@ describe("syncStablecoinCharts", () => {
 
     expect(result.status).toBe("degraded");
     expect(result.itemCount).toBe(0);
-    const metadata = JSON.parse(result.metadata ?? "{}") as { reason: string; rawLength: number };
-    expect(metadata.reason).toBe("DL API payload too small");
-    expect(metadata.rawLength).toBe(1);
+    expect(metadataOf(result)).toMatchObject({ reason: "DL API payload too small", rawLength: 1 });
     expect(JSON.parse(String(errorSpy.mock.calls[0]?.[0]))).toMatchObject({
       event: "defillama-payload-too-small",
       job: "sync-stablecoin-charts",
@@ -368,7 +365,7 @@ describe("syncStablecoinCharts", () => {
     const result = await syncStablecoinCharts(db);
 
     expect(result.status).toBe("degraded");
-    const metadata = JSON.parse(result.metadata ?? "{}") as { reason: string; downsampledPoints: number };
+    const metadata = metadataOf(result) as { reason: string; downsampledPoints: number };
     expect(metadata.reason).toBe("downsampled-payload-too-small");
     expect(metadata.downsampledPoints).toBeLessThan(10);
     expect(getCacheInsert(db as MockD1Database)).toBeUndefined();
@@ -392,7 +389,7 @@ describe("syncStablecoinCharts", () => {
 
     expect(result.status).toBe("degraded");
     expect(result.itemCount).toBe(0);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       reason: string;
       quality: { reason: string; codes: string[] };
       previousPoints: number;
@@ -419,18 +416,10 @@ describe("syncStablecoinCharts", () => {
 
     expect(result.status).toBe("degraded");
     expect(result.itemCount).toBe(0);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      cacheWriteMode: string;
-      casSkipped: boolean;
-      lastWriteAdvanced: boolean;
-      canonicalReadbackUpdatedAt: number | null;
-      cadence: { completed: boolean; retryable: boolean };
-    };
-    expect(metadata.cacheWriteMode).toBe("skipped-newer");
-    expect(metadata.casSkipped).toBe(true);
-    expect(metadata.lastWriteAdvanced).toBe(false);
-    expect(metadata.canonicalReadbackUpdatedAt).toBeNull();
-    expect(metadata.cadence).toMatchObject({ completed: false, retryable: true });
+    expect(metadataOf(result)).toMatchObject({
+      cacheWriteMode: "skipped-newer", casSkipped: true, lastWriteAdvanced: false,
+      canonicalReadbackUpdatedAt: null, cadence: { completed: false, retryable: true },
+    });
     expect(getCadenceCompletion(db as MockD1Database)).toBeUndefined();
   });
 
@@ -450,12 +439,7 @@ describe("syncStablecoinCharts", () => {
     const result = await syncStablecoinCharts(db);
 
     expect(result.itemCount).toBe(0);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      lastWriteAdvanced: boolean;
-      canonicalReadbackUpdatedAt: number | null;
-    };
-    expect(metadata.lastWriteAdvanced).toBe(true);
-    expect(metadata.canonicalReadbackUpdatedAt).toBe(nowSec + 5);
+    expect(metadataOf(result)).toMatchObject({ lastWriteAdvanced: true, canonicalReadbackUpdatedAt: nowSec + 5 });
     expect(getCadenceCompletion(db as MockD1Database)).toBeDefined();
   });
 
@@ -488,8 +472,7 @@ describe("syncStablecoinCharts", () => {
 
     const result = await syncStablecoinCharts(db);
     expect(result.itemCount).toBeGreaterThan(0);
-    const metadata = JSON.parse(result.metadata ?? "{}") as { fxFixes: number };
-    expect(metadata.fxFixes).toBe(0);
+    expect(metadataOf(result)).toMatchObject({ fxFixes: 0 });
   });
 
   it("does not rewrite older historical points with the current FX rate", async () => {
@@ -525,14 +508,9 @@ describe("syncStablecoinCharts", () => {
 
     const result = await syncStablecoinCharts(db);
     expect(result.itemCount).toBeGreaterThan(0);
-    const metadata = JSON.parse(result.metadata ?? "{}") as { fxFixes: number };
-    expect(metadata.fxFixes).toBe(0);
+    expect(metadataOf(result)).toMatchObject({ fxFixes: 0 });
 
-    const insert = getCacheInsert(db as MockD1Database);
-    const cached = JSON.parse(String(insert?.binds[1])) as Array<{
-      date: number;
-      totalCirculatingUSD: Record<string, number>;
-    }>;
+    const cached = cachedPoints(db);
     const oldPoint = cached.find((point) => point.date === oldPointDate);
     expect(oldPoint?.totalCirculatingUSD.peggedEUR).toBe(500);
   });
@@ -710,7 +688,7 @@ describe("syncStablecoinCharts", () => {
       const db = mockD1([{ ...read, first: { value, updated_at: nowSec - 3_600 } }]);
       const result = await syncStablecoinCharts(db);
       expect(result.status, label).toBe("degraded");
-      expect(JSON.parse(result.metadata ?? "{}"), label).toMatchObject({ reason: "chart-perimeter-baseline-invalid" });
+      expect(metadataOf(result), label).toMatchObject({ reason: "chart-perimeter-baseline-invalid" });
       expect(getCacheInsert(db), label).toBeUndefined();
     }
 

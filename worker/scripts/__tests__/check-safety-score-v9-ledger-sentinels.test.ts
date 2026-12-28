@@ -121,6 +121,11 @@ function reportFor(
   });
 }
 
+/** Each override is one appended decision; none means a single default decision. */
+function reportOf(options?: Parameters<typeof registry>[0], ...overrides: Array<Record<string, unknown>>) {
+  return reportFor(registry(options), ledger((overrides.length ? overrides : [{}]).map((row) => decision(row))));
+}
+
 function onlyRow(report: SentinelResolutionReport) {
   expect(report.groups).toHaveLength(1);
   return report.groups[0]!;
@@ -146,12 +151,9 @@ function replayArtifact(overrides: Record<string, unknown> = {}) {
 
 describe("ledger sentinel verdicts", () => {
   it("closes a group whose sentinel gap id is absent while unrelated items remain", () => {
-    const report = reportFor(
-      registry({
-        items: [item({ taskId: "V9G-other", claimGroupId: "RESERVE_SLICE:alpha", gapId: "alpha:gap:reserve-slice" })],
-      }),
-      ledger([decision()]),
-    );
+    const report = reportOf({
+      items: [item({ taskId: "V9G-other", claimGroupId: "RESERVE_SLICE:alpha", gapId: "alpha:gap:reserve-slice" })],
+    });
     const row = onlyRow(report);
     expect(row).toMatchObject({
       verdict: "closed",
@@ -166,14 +168,11 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("closes with residual items when no adverse or sibling successor exists", () => {
-    const report = reportFor(
-      registry({
-        items: [
-          item({ taskId: "V9G-keep", claimGroupId: "EXIT_RUNTIME_ROUTE:alpha", gapId: "alpha:gap:exit-capacity" }),
-        ],
-      }),
-      ledger([decision()]),
-    );
+    const report = reportOf({
+      items: [
+        item({ taskId: "V9G-keep", claimGroupId: "EXIT_RUNTIME_ROUTE:alpha", gapId: "alpha:gap:exit-capacity" }),
+      ],
+    });
     const row = onlyRow(report);
     expect(row).toMatchObject({
       verdict: "closed",
@@ -185,7 +184,7 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("keeps the group open while the sentinel gap id is still an open item", () => {
-    const report = reportFor(registry(), ledger([decision()]));
+    const report = reportOf();
     const row = onlyRow(report);
     expect(row).toMatchObject({
       verdict: "still-open",
@@ -204,17 +203,12 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("distinguishes a split group from a fully open group", () => {
-    const report = reportFor(
-      registry(),
-      ledger([
-        decision({
-          sentinels: [
-            { doneWhenGapIdAbsent: "alpha:gap:exit-routes" },
-            { doneWhenGapIdAbsent: "alpha:gap:exit-capacity" },
-          ],
-        }),
-      ]),
-    );
+    const report = reportOf(undefined, {
+      sentinels: [
+        { doneWhenGapIdAbsent: "alpha:gap:exit-routes" },
+        { doneWhenGapIdAbsent: "alpha:gap:exit-capacity" },
+      ],
+    });
     const row = onlyRow(report);
     expect(row.verdict).toBe("still-open");
     expect(row.reason).toBe("sentinels-partially-absent");
@@ -222,12 +216,9 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("never closes a sentinel identity that became a measured-adverse fact", () => {
-    const report = reportFor(
-      registry({
-        items: [item({ cause: "D", reasonCode: "reviewed-possible-access" })],
-      }),
-      ledger([decision()]),
-    );
+    const report = reportOf({
+      items: [item({ cause: "D", reasonCode: "reviewed-possible-access" })],
+    });
     const row = onlyRow(report);
     expect(row).toMatchObject({ verdict: "replaced-adversely", reason: "measured-adverse-successor" });
     expect(row.matches[0]).toMatchObject({ status: "adverse", causes: ["D"] });
@@ -239,7 +230,7 @@ describe("ledger sentinel verdicts", () => {
       item({ taskId: "V9G-second", gapId: "alpha:gap:exit-routes:settlement-route", cause: "U" }),
     ];
     for (const items of [children, [...children].reverse()]) {
-      const row = onlyRow(reportFor(registry({ items }), ledger([decision()])));
+      const row = onlyRow(reportOf({ items }));
       expect(row).toMatchObject({ verdict: "replaced-adversely", reason: "sibling-sentinel-successor" });
       // Every live child occupies the retired parent's scope, whatever the
       // registry row order: the applier's successor scopes need them all.
@@ -253,8 +244,8 @@ describe("ledger sentinel verdicts", () => {
   it("never closes a sentinel whose gap re-opened under a rotated route-generation id", () => {
     const generation = (id: string) =>
       `alpha:gap:route:redemption:redemption:${id}:physical-to-usd:alpha:output`;
-    const report = reportFor(
-      registry({
+    const report = reportOf(
+      {
         items: [
           item({
             taskId: "V9G-regen",
@@ -262,14 +253,12 @@ describe("ledger sentinel verdicts", () => {
             reasonCode: "unresolved-exit-output",
           }),
         ],
-      }),
-      ledger([
-        decision({
-          sentinels: [
-            { doneWhenGapIdAbsent: generation("ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0") },
-          ],
-        }),
-      ]),
+      },
+      {
+        sentinels: [
+          { doneWhenGapIdAbsent: generation("ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0") },
+        ],
+      },
     );
     const row = onlyRow(report);
     expect(row).toMatchObject({ verdict: "replaced-adversely", reason: "sibling-sentinel-successor" });
@@ -279,15 +268,13 @@ describe("ledger sentinel verdicts", () => {
     // new generation id. Raw ids share no `:`-boundary prefix and the normalized
     // scopes are not equal, but the normalized prefix still holds the scope open.
     const refined = `${generation("975a0051-d448-4e2e-99e2-4775005f7182")}:refined`;
-    const refinedReport = reportFor(
-      registry({
+    const refinedReport = reportOf(
+      {
         items: [item({ taskId: "V9G-regen-child", gapId: refined, reasonCode: "unresolved-exit-output" })],
-      }),
-      ledger([
-        decision({
-          sentinels: [{ doneWhenGapIdAbsent: generation("ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0") }],
-        }),
-      ]),
+      },
+      {
+        sentinels: [{ doneWhenGapIdAbsent: generation("ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0") }],
+      },
     );
     expect(onlyRow(refinedReport)).toMatchObject({ verdict: "replaced-adversely", reason: "sibling-sentinel-successor" });
     expect(refinedReport.groups[0]!.matches[0]).toMatchObject({ status: "successor", causes: [refined] });
@@ -332,23 +319,18 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("never closes a score reason that survived at a different path in the group", () => {
-    const report = reportFor(
-      registry({ items: [scoreProjectionItem()] }),
-      ledger([
-        decision({
-          claimGroupId: "ORACLE_PROFILE:alpha",
-          taskIds: ["V9S-oracle-1"],
-          sentinels: [
-            {
-              doneWhenScoreReasonAbsent: {
-                reasonCode: "missing-oracle-profile",
-                path: "control:alpha:oracle:1",
-              },
-            },
-          ],
-        }),
-      ]),
-    );
+    const report = reportOf({ items: [scoreProjectionItem()] }, {
+      claimGroupId: "ORACLE_PROFILE:alpha",
+      taskIds: ["V9S-oracle-1"],
+      sentinels: [
+        {
+          doneWhenScoreReasonAbsent: {
+            reasonCode: "missing-oracle-profile",
+            path: "control:alpha:oracle:1",
+          },
+        },
+      ],
+    });
     expect(onlyRow(report)).toMatchObject({
       verdict: "replaced-adversely",
       reason: "sibling-sentinel-successor",
@@ -356,23 +338,18 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("resolves a path-agnostic reason sentinel against this group only", () => {
-    const present = reportFor(
-      registry({ items: [scoreProjectionItem()] }),
-      ledger([
-        decision({
-          claimGroupId: "ORACLE_PROFILE:alpha",
-          sentinels: [{ doneWhenScoreReasonAbsent: "missing-oracle-profile" }],
-        }),
-      ]),
-    );
+    const present = reportOf({ items: [scoreProjectionItem()] }, {
+      claimGroupId: "ORACLE_PROFILE:alpha",
+      sentinels: [{ doneWhenScoreReasonAbsent: "missing-oracle-profile" }],
+    });
     expect(onlyRow(present)).toMatchObject({
       verdict: "still-open",
       reason: "sentinels-still-present",
     });
     expect(onlyRow(present).matches[0]?.identity).toBe("missing-oracle-profile|*");
 
-    const absent = reportFor(
-      registry({
+    const absent = reportOf(
+      {
         assets: [
           { assetId: "alpha", items: [] },
           {
@@ -386,22 +363,17 @@ describe("ledger sentinel verdicts", () => {
             ],
           },
         ],
-      }),
-      ledger([
-        decision({
-          claimGroupId: "ORACLE_PROFILE:alpha",
-          sentinels: [{ doneWhenScoreReasonAbsent: "missing-oracle-profile" }],
-        }),
-      ]),
+      },
+      {
+        claimGroupId: "ORACLE_PROFILE:alpha",
+        sentinels: [{ doneWhenScoreReasonAbsent: "missing-oracle-profile" }],
+      },
     );
     expect(onlyRow(absent)).toMatchObject({ verdict: "closed", reason: "sentinels-absent-group-clear" });
   });
 
   it("never treats narrative-only or missing sentinels as closure evidence", () => {
-    const narrative = reportFor(
-      registry({ items: [] }),
-      ledger([decision({ sentinels: ["awaiting the next production capture"] })]),
-    );
+    const narrative = reportOf({ items: [] }, { sentinels: ["awaiting the next production capture"] });
     expect(onlyRow(narrative)).toMatchObject({
       verdict: "unverifiable",
       reason: "narrative-only-sentinels",
@@ -409,7 +381,7 @@ describe("ledger sentinel verdicts", () => {
     });
     expect(narrative.summary.verdictCounts.closed).toBe(0);
 
-    const missing = reportFor(registry({ items: [] }), ledger([decision({ sentinels: undefined })]));
+    const missing = reportOf({ items: [] }, { sentinels: undefined });
     expect(onlyRow(missing)).toMatchObject({ verdict: "unverifiable", reason: "no-sentinels" });
   });
 
@@ -429,17 +401,12 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("blocks closure when a machine-checkable sentinel is accompanied by an uncheckable one", () => {
-    const report = reportFor(
-      registry({ items: [] }),
-      ledger([
-        decision({
-          sentinels: [
-            { doneWhenGapIdAbsent: "alpha:gap:exit-routes" },
-            "verify the issuer page by hand",
-          ],
-        }),
-      ]),
-    );
+    const report = reportOf({ items: [] }, {
+      sentinels: [
+        { doneWhenGapIdAbsent: "alpha:gap:exit-routes" },
+        "verify the issuer page by hand",
+      ],
+    });
     expect(onlyRow(report)).toMatchObject({
       verdict: "unverifiable",
       reason: "uncheckable-sentinel",
@@ -451,17 +418,17 @@ describe("ledger sentinel verdicts", () => {
     ["blocks closure on an unrated (quarantined or pipeline-gap) asset but keeps open verdicts", { verdict: "still-open", blocks: ["asset-not-rated"] }, "asset-not-rated", { items: [], ratingStatus: "pipeline-gap" }, { ratingStatus: "pipeline-gap" }],
     ["blocks closure when the asset or its work type is absent from the registry", { verdict: "unverifiable", reason: "work-type-retired" }, "asset-absent-from-registry", { items: [], assets: [{ assetId: "beta", items: [] }] }, { items: [], workTypes: ["RESERVE_SLICE"] }],
   ])("%s", (_title, openVerdict, reason, blockedItem, openItem) => {
-    const blocked = reportFor(registry(blockedItem), ledger([decision()]));
+    const blocked = reportOf(blockedItem);
     expect(onlyRow(blocked)).toMatchObject({ verdict: "unverifiable", reason });
 
-    const open = reportFor(registry(openItem), ledger([decision()]));
+    const open = reportOf(openItem);
     expect(onlyRow(open)).toMatchObject(openVerdict);
   });
 
   it("never judges a decision against a capture older than the decision", () => {
-    const report = reportFor(
-      registry({ snapshot: snapshotBinding({ asOfSec: AS_OF_SEC - 86_400 }) }),
-      ledger([decision({ reviewedAt: "2026-10-29" })]),
+    const report = reportOf(
+      { snapshot: snapshotBinding({ asOfSec: AS_OF_SEC - 86_400 }) },
+      { reviewedAt: "2026-10-29" },
     );
     expect(onlyRow(report)).toMatchObject({
       verdict: "unverifiable",
@@ -471,7 +438,7 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("marks every row unverifiable when the registry carries no replay binding", () => {
-    const report = reportFor(registry({ items: [], snapshot: null }), ledger([decision()]));
+    const report = reportOf({ items: [], snapshot: null });
     expect(onlyRow(report)).toMatchObject({
       verdict: "unverifiable",
       reason: "registry-binding-unavailable",
@@ -522,25 +489,16 @@ describe("ledger sentinel verdicts", () => {
     );
     expect(onlyRow(unverifiable).admission).toBe("unverifiable");
 
-    const notApplicable = reportFor(
-      registry({ items: [] }),
-      ledger([decision({ decision: "defer", deferState: "shadow-collecting" })]),
-    );
+    const notApplicable = reportOf({ items: [] }, { decision: "defer", deferState: "shadow-collecting" });
     expect(onlyRow(notApplicable).admission).toBe("not-applicable");
   });
 
   it("evaluates the latest appended decision and reports superseded history", () => {
-    const report = reportFor(
-      registry(),
-      ledger([
-        decision({ decision: "promote", reviewedAt: "2026-10-01" }),
-        decision({
-          decision: "defer",
-          reviewedAt: "2026-10-25",
-          sentinels: [{ doneWhenGapIdAbsent: "alpha:gap:exit-routes" }],
-        }),
-      ]),
-    );
+    const report = reportOf(undefined, { decision: "promote", reviewedAt: "2026-10-01" }, {
+      decision: "defer",
+      reviewedAt: "2026-10-25",
+      sentinels: [{ doneWhenGapIdAbsent: "alpha:gap:exit-routes" }],
+    });
     expect(onlyRow(report)).toMatchObject({ decision: "defer", verdict: "still-open", reviewedAt: "2026-10-25" });
     expect(report.summary).toMatchObject({
       claimGroupCount: 1,
@@ -550,14 +508,14 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("derives task closure from the registry rather than the reviewer claim", () => {
-    const report = reportFor(
-      registry({
+    const report = reportOf(
+      {
         items: [
           item({ taskId: "V9G-keep", gapId: "alpha:gap:exit-capacity" }),
           item({ taskId: "V9G-keep-2", gapId: "alpha:gap:exit-hours" }),
         ],
-      }),
-      ledger([decision({ taskIds: ["V9G-exit", "V9G-keep"], factsClosed: 99 })]),
+      },
+      { taskIds: ["V9G-exit", "V9G-keep"], factsClosed: 99 },
     );
     expect(onlyRow(report).taskIds).toEqual({ total: 2, open: 1, closed: 1 });
     expect(report.summary.closure.derivedFactsClosed).toBe(1);
@@ -566,22 +524,19 @@ describe("ledger sentinel verdicts", () => {
 
   it("rejects decisions outside the ledger's own roster", () => {
     expect(() =>
-      reportFor(registry({ items: [] }), ledger([decision({ decision: "approve" })])),
+      reportOf({ items: [] }, { decision: "approve" }),
     ).toThrow(/not in the ledger's allowedDecisions roster/);
   });
 
   it("rejects registry items whose claim group does not belong to their asset", () => {
     expect(() =>
-      reportFor(
-        registry({ items: [item({ claimGroupId: "EXIT_RUNTIME_ROUTE:beta" })] }),
-        ledger([decision()]),
-      ),
+      reportOf({ items: [item({ claimGroupId: "EXIT_RUNTIME_ROUTE:beta" })] }),
     ).toThrow(/does not belong to asset alpha/);
   });
 
   it("is deterministic across repeated builds", () => {
-    const build = () => reportFor(
-      registry({
+    const build = () => reportOf(
+      {
         items: [
           item(),
           item({ taskId: "V9G-second", claimGroupId: "RESERVE_SLICE:alpha", workType: "RESERVE_SLICE" }),
@@ -590,11 +545,9 @@ describe("ledger sentinel verdicts", () => {
           { assetId: "beta", items: [] },
           { assetId: "alpha", items: [item()] },
         ],
-      }),
-      ledger([
-        decision(),
-        decision({ claimGroupId: "RESERVE_SLICE:alpha", sentinels: [{ doneWhenGapIdAbsent: "alpha:gap:reserve" }] }),
-      ]),
+      },
+      {},
+      { claimGroupId: "RESERVE_SLICE:alpha", sentinels: [{ doneWhenGapIdAbsent: "alpha:gap:reserve" }] },
     );
     const first = build();
     const second = build();
@@ -606,10 +559,7 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("renders a bounded issue excerpt with its binding and reasons", () => {
-    const report = reportFor(
-      registry({ items: [] }),
-      ledger([decision(), decision({ claimGroupId: "RESERVE_SLICE:alpha", sentinels: ["manual check"] })]),
-    );
+    const report = reportOf({ items: [] }, {}, { claimGroupId: "RESERVE_SLICE:alpha", sentinels: ["manual check"] });
     const markdown = renderSentinelResolutionMarkdown(report);
     expect(markdown).toContain("# Safety Score v9 ledger sentinel resolutions");
     expect(markdown).toContain(report.inputs.registry.missingDataRegistryFingerprint);

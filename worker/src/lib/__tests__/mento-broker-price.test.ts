@@ -275,6 +275,16 @@ describe("Mento V2 Broker guarded prices", () => {
       expect(await fetchPrice(id, { ...context(), validationReferences: { ...refs, typeByPeg: { [pegType]: type } } })).toBeNull();
     }
   });
+  it.each([
+    ["2026-09-18T21:00:00Z", 0], ["2026-09-20T22:39:59Z", 0], ["2026-09-20T22:40:00Z", 1],
+  ])("skips Celo reads in a market closure until the reopen probe window (%s)", async (at, reads) => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse(at));
+    latestHeader.mockResolvedValue(head()); blockHeader.mockResolvedValue(head()); fixture();
+    const ctx = { ...context(), lastRejectionReason: null as string | null };
+    expect(await fetchPrice("cadm-mento", ctx) !== null).toBe(reads === 1);
+    expect(ctx.lastRejectionReason).toBe(reads ? null : "mento-broker:market-closed");
+    expect(latestHeader).toHaveBeenCalledTimes(reads);
+  });
   it("rejects unknown IDs and spread", async () => {
     expect(mentoBrokerProvider.matches("toString")).toBe(false);
     expect(await fetchPrice("toString", context())).toBeNull();
@@ -286,12 +296,7 @@ describe("Mento V2 Broker guarded prices", () => {
 
 describe("CHFm guarded FPMM price", () => {
   const CHFM = "0xb55a79f398e759e43c95b979163f30ec87ee131d";
-  const USDM = "0x765de816845861e75a25fca122bb6898b8b1282a";
-  const nowSec = () => Math.floor(Date.now() / 1000);
   const head = (offset = -3) => ({ number: 77580896, timestamp: nowSec() + offset, hash: `0x${"ab".repeat(32)}` });
-  const UNIT = 10n ** 18n;
-  const encode = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values);
-  const uint = (value: bigint) => encode("uint256", [value]);
   const limits = (limit = 100_000n * 10n ** 15n, flow = 0n) =>
     encode("int120,int120,uint8,uint32,uint32,int96,int96", [limit, limit * 5n, 18, 0, 0, flow, flow]);
   function context(overrides: Partial<PeggedAsset> = {}) {
@@ -304,13 +309,13 @@ describe("CHFm guarded FPMM price", () => {
   }
   function pool(overrides: Record<string, `0x${string}`> = {}) {
     const values = {
-      token0: encode("address", [USDM]), token1: encode("address", [CHFM]),
+      token0: address(USDM), token1: address(CHFM),
       inputDecimals: uint(18n), outputDecimals: uint(18n),
-      inputImplementation: encode("address", ["0x815795c30d0758a297b08cd4e0643620c974c318"]),
-      outputImplementation: encode("address", ["0x815795c30d0758a297b08cd4e0643620c974c318"]),
+      inputImplementation: address("0x815795c30d0758a297b08cd4e0643620c974c318"),
+      outputImplementation: address("0x815795c30d0758a297b08cd4e0643620c974c318"),
       reserves: encode("uint256,uint256,uint256", [30_000n * UNIT, 25_000n * UNIT, 1n]),
       inputBalance: uint(25_000n * UNIT), outputBalance: uint(30_000n * UNIT),
-      lpFee: uint(20n), protocolFee: uint(10n), feeRecipient: encode("address", [USDM]),
+      lpFee: uint(20n), protocolFee: uint(10n), feeRecipient: address(USDM),
       inputLimits: limits(), outputLimits: limits(),
       smallQuote: uint(UNIT * 6n * 9970n / 50_000n), impactQuote: uint(100n * UNIT * 6n * 9970n / 50_000n),
       rate: encode("uint256,uint256,uint256,uint256,bool,uint16,uint256", [5n, 6n, 1n, 1n, false, 100, 1n]),
@@ -369,13 +374,13 @@ describe("CHFm guarded FPMM price", () => {
     }
   });
   it.each([
-    ["wrong pair", { token0: encode("address", [CHFM]) }],
+    ["wrong pair", { token0: address(CHFM) }],
     ["wrong decimals", { inputDecimals: uint(6n) }],
-    ["unreviewed token upgrade", { inputImplementation: encode("address", [CHFM]) }],
+    ["unreviewed token upgrade", { inputImplementation: address(CHFM) }],
     ["unsynchronized inventory", { outputBalance: uint(29_999n * UNIT) }],
     ["empty inventory", { reserves: encode("uint256,uint256,uint256", [0n, 25_000n * UNIT, 1n]), outputBalance: uint(0n) }],
     ["excess fee", { lpFee: uint(201n) }],
-    ["missing fee recipient", { feeRecipient: encode("address", ["0x0000000000000000000000000000000000000000"]) }],
+    ["missing fee recipient", { feeRecipient: address("0x0000000000000000000000000000000000000000") }],
     ["zero quote", { smallQuote: uint(0n) }],
     ["quote disagrees with guarded rate", { impactQuote: uint(121n * UNIT) }],
     ["exhausted input limit", { inputLimits: limits(100n * 10n ** 15n, 1n) }],
@@ -401,12 +406,15 @@ describe("CHFm guarded FPMM price", () => {
       else rows[14] = { ...rows[14], success: false, returnData: "secret-upstream-payload" };
       return rows;
     });
-    const ctx = context();
-    expect(await fetchMentoFpmmPrice("chfm-mento", ctx)).toBeNull();
-    expect(ctx.lastRejectionReason).toBe(kind === "failed-call"
-      ? "mento-fpmm:state-subcall-smallQuote:block-77580896"
-      : "mento-fpmm:state-batch-shape:block-77580896");
-    expect(ctx.lastRejectionReason).not.toContain("secret");
+    for (const [source, id, fetch, failedLabel] of [
+      ["mento-fpmm", "chfm-mento", fetchMentoFpmmPrice, "smallQuote"],
+      ["mento-broker", "cadm-mento", fetchPrice, "brokerImplementation"],
+    ] as const) {
+      const ctx = context();
+      expect(await fetch(id, ctx)).toBeNull();
+      expect(ctx.lastRejectionReason).toBe(`${source}:state-${kind === "failed-call" ? `subcall-${failedLabel}` : "batch-shape"}:block-77580896`);
+      expect(ctx.lastRejectionReason).not.toContain("secret");
+    }
   });
   it("rejects a reorg between the pinned read and closing header", async () => {
     blockHeader.mockResolvedValueOnce({ ...head(0), hash: `0x${"cd".repeat(32)}` });
@@ -452,7 +460,7 @@ describe("CHFm guarded FPMM price", () => {
     const quote = (amount: bigint) => uint(amount * RATE_DENOMINATOR * 9970n / (UNIT * 10_000n));
     function jpymPool(inputReserve = 5_724_423n * UNIT, overrides: Record<string, `0x${string}`> = {}) {
       pool({
-        token1: encode("address", [JPYM]),
+        token1: address(JPYM),
         reserves: encode("uint256,uint256,uint256", [24_576n * UNIT, inputReserve, 1n]),
         inputBalance: uint(inputReserve), outputBalance: uint(24_576n * UNIT),
         rate: encode("uint256,uint256,uint256,uint256,bool,uint16,uint256", [UNIT, RATE_DENOMINATOR, 1n, 1n, false, 100, 1n]),

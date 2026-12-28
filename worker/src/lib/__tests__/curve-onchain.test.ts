@@ -144,6 +144,11 @@ describe("fetchCurveOnchainPrices", () => {
     expect(upstream.has("venue:bitstamp")).toBe(false);
     const usd1Upstream = configuredPrimaryUpstreamKeys("usd1-world-liberty-financial");
     expect([usd1Upstream.has("ethereum:0xc09e82f81cb811db0922dd48206fc2e212322caf"), usd1Upstream.has("ethereum:0x4f493b7de8aac7d55f71853688b1f7c8f0243c85")]).toEqual([true, true]);
+    // EURC- and PAXG-quoted routes anchor on Kraken, never the USDC default.
+    for (const id of ["europ-schuman", "xaut-tether"]) {
+      const crossUpstream = configuredPrimaryUpstreamKeys(id);
+      expect([crossUpstream.has("venue:kraken"), crossUpstream.has("venue:bitstamp")]).toEqual([true, false]);
+    }
   });
 
   it.each([

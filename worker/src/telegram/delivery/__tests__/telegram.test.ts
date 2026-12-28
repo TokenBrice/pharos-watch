@@ -12,13 +12,18 @@ const {
   sendToChat,
 } = await import("../telegram");
 
+const okResponse = () => new Response(JSON.stringify({ ok: true }), { status: 200 });
+const rateLimited = (retryAfterSec: number, body: string) =>
+  new Response(body, { status: 429, headers: { "Retry-After": String(retryAfterSec) } });
+const sendTest = () => sendToChat("12345", "test", "bot-token");
+
 beforeEach(() => {
   fetchSpy = mockFetch([], { requireMatch: true });
 });
 
 describe("sendToChat", () => {
   it("sends HTML message and returns ok", async () => {
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    fetchSpy.mockResolvedValueOnce(okResponse());
     const result = await sendToChat("12345", "<b>Test</b>", "bot-token");
     expect(result).toMatchObject({
       ok: true,
@@ -41,7 +46,7 @@ describe("sendToChat", () => {
 
   it("returns blocked: true on 403", async () => {
     fetchSpy.mockResolvedValueOnce(new Response("Forbidden", { status: 403 }));
-    const result = await sendToChat("12345", "test", "bot-token");
+    const result = await sendTest();
     expect(result).toMatchObject({
       ok: false,
       blocked: true,
@@ -54,7 +59,7 @@ describe("sendToChat", () => {
 
   it("returns retryable failure metadata on non-403 error", async () => {
     fetchSpy.mockResolvedValueOnce(new Response("Server Error", { status: 500 }));
-    const result = await sendToChat("12345", "test", "bot-token");
+    const result = await sendTest();
     expect(result).toMatchObject({
       ok: false,
       blocked: false,
@@ -95,13 +100,8 @@ describe("sendToChat", () => {
   });
 
   it("keeps ambiguous long retry-after 429s chat-local", async () => {
-    fetchSpy.mockResolvedValueOnce(
-      new Response("Too Many Requests", {
-        status: 429,
-        headers: { "Retry-After": "30" },
-      }),
-    );
-    const result = await sendToChat("12345", "test", "bot-token");
+    fetchSpy.mockResolvedValueOnce(rateLimited(30, "Too Many Requests"));
+    const result = await sendTest();
     expect(result).toMatchObject({
       ok: false,
       blocked: false,
@@ -122,7 +122,7 @@ describe("sendToChat", () => {
     ["returns retryAfterSec null for non-429 errors", { status: 500 }, "Server Error"],
   ] as const)("%s", async (_title, init, body) => {
     fetchSpy.mockResolvedValueOnce(new Response(body, init));
-    const result = await sendToChat("12345", "test", "bot-token");
+    const result = await sendTest();
     expect(result.retryAfterSec).toBeNull();
   });
 
@@ -142,7 +142,7 @@ describe("sendToChat", () => {
       ),
     );
 
-    const result = await sendToChat("12345", "test", "bot-token");
+    const result = await sendTest();
 
     expect(result.retryAfterSec).toBe(retryAfterSec);
     expect(result.rateLimitScope).toBe("chat");
@@ -184,7 +184,7 @@ describe("sendToChat", () => {
     fetchSpy.mockResolvedValueOnce(
       new Response(JSON.stringify({ ok: false, error_code: status, ...body }), { status }),
     );
-    await expect(sendToChat("12345", "test", "bot-token")).resolves.toMatchObject({
+    await expect(sendTest()).resolves.toMatchObject({
       ok: false,
       permanentFailure: true,
       ...expected,
@@ -216,7 +216,7 @@ describe("sendToChat", () => {
 
   it("classifies timeout as retryable", async () => {
     fetchSpy.mockRejectedValueOnce(Object.assign(new Error("timeout"), { name: "TimeoutError" }));
-    const result = await sendToChat("12345", "test", "bot-token");
+    const result = await sendTest();
     expect(result).toMatchObject({
       ok: false,
       retryable: true,
@@ -264,7 +264,7 @@ describe("answerCallbackQuery", () => {
 
 describe("editMessage", () => {
   it("edits HTML messages with caller-provided preview and keyboard settings", async () => {
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    fetchSpy.mockResolvedValueOnce(okResponse());
 
     await expect(
       editMessage("12345", 17, "<b>Updated</b>", "bot-token", {
@@ -331,9 +331,8 @@ describe("schedulePerChatBatches", () => {
   const sendMessage = (message: { chatId: string; html: string }) =>
     sendToChat(message.chatId, message.html, "bot-token");
 
-  beforeEach(() => {
-    fetchSpy = mockFetch([], { requireMatch: true });
-  });
+  const message = (chatId: string, html: string) => ({ chatId, html, disableNotification: false });
+  const distinctChats = () => Array.from({ length: 5 }, (_, index) => message(`chat-${index}`, `<b>Alert ${index}</b>`));
 
   it("sends same-chat chunks serially in ordinal order while other chats use bounded concurrency", async () => {
     const started: string[] = [];
@@ -359,7 +358,7 @@ describe("schedulePerChatBatches", () => {
           completed.push(key);
           active--;
           if (body.chat_id === "same-chat") sameChatActive--;
-          resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+          resolve(okResponse());
         });
       });
     });
@@ -419,14 +418,14 @@ describe("schedulePerChatBatches", () => {
 
   it("reports blocked chats without throwing", async () => {
     fetchSpy
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      .mockResolvedValueOnce(okResponse())
       .mockResolvedValueOnce(new Response("Forbidden", { status: 403 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      .mockResolvedValueOnce(okResponse());
 
     const messages = [
-      { chatId: "a", html: "hi", disableNotification: false },
-      { chatId: "b", html: "hi", disableNotification: false },
-      { chatId: "c", html: "hi", disableNotification: false },
+      message("a", "hi"),
+      message("b", "hi"),
+      message("c", "hi"),
     ];
 
     const results = await schedulePerChatBatches(messages, 3, sendMessage);
@@ -438,20 +437,15 @@ describe("schedulePerChatBatches", () => {
 
   it("does not launch later same-chat chunks after the first chunk is rate-limited", async () => {
     fetchSpy
-      .mockResolvedValueOnce(
-        new Response("Too Many Requests: chat retry after 45", {
-          status: 429,
-          headers: { "Retry-After": "45" },
-        }),
-      )
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      .mockResolvedValueOnce(rateLimited(45, "Too Many Requests: chat retry after 45"))
+      .mockResolvedValueOnce(okResponse());
 
     const messages = [
-      { chatId: "same-chat", html: "<b>Alert 1</b>", disableNotification: false },
-      { chatId: "same-chat", html: "<b>Alert 2</b>", disableNotification: false },
-      { chatId: "same-chat", html: "<b>Alert 3</b>", disableNotification: false },
-      { chatId: "same-chat", html: "<b>Alert 4</b>", disableNotification: false },
-      { chatId: "other-chat", html: "<b>Other alert</b>", disableNotification: false },
+      message("same-chat", "<b>Alert 1</b>"),
+      message("same-chat", "<b>Alert 2</b>"),
+      message("same-chat", "<b>Alert 3</b>"),
+      message("same-chat", "<b>Alert 4</b>"),
+      message("other-chat", "<b>Other alert</b>"),
     ];
 
     const results = await schedulePerChatBatches(messages, 4, sendMessage);
@@ -492,14 +486,14 @@ describe("schedulePerChatBatches", () => {
     async ({ status, errorClass, delivery }) => {
       fetchSpy
         .mockResolvedValueOnce(new Response("failed", { status }))
-        .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+        .mockResolvedValueOnce(okResponse());
 
       const results = await schedulePerChatBatches(
         [
-          { chatId: "same-chat", html: "chunk-0", disableNotification: false },
-          { chatId: "same-chat", html: "chunk-1", disableNotification: false },
-          { chatId: "same-chat", html: "chunk-2", disableNotification: false },
-          { chatId: "other-chat", html: "other", disableNotification: false },
+          message("same-chat", "chunk-0"),
+          message("same-chat", "chunk-1"),
+          message("same-chat", "chunk-2"),
+          message("other-chat", "other"),
         ],
         4,
         sendMessage,
@@ -525,31 +519,12 @@ describe("schedulePerChatBatches", () => {
 
   it("leaves repeated distinct-chat 429 inference to the durable controller", async () => {
     fetchSpy
-      .mockResolvedValueOnce(
-        new Response("Too Many Requests: chat retry after 10", {
-          status: 429,
-          headers: { "Retry-After": "10" },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response("Too Many Requests: chat retry after 10", {
-          status: 429,
-          headers: { "Retry-After": "10" },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response("Too Many Requests: chat retry after 10", {
-          status: 429,
-          headers: { "Retry-After": "10" },
-        }),
-      )
-      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      .mockResolvedValueOnce(rateLimited(10, "Too Many Requests: chat retry after 10"))
+      .mockResolvedValueOnce(rateLimited(10, "Too Many Requests: chat retry after 10"))
+      .mockResolvedValueOnce(rateLimited(10, "Too Many Requests: chat retry after 10"))
+      .mockResolvedValue(okResponse());
 
-    const messages = Array.from({ length: 5 }, (_, index) => ({
-      chatId: `chat-${index}`,
-      html: `<b>Alert ${index}</b>`,
-      disableNotification: false,
-    }));
+    const messages = distinctChats();
 
     const results = await schedulePerChatBatches(messages, 3, sendMessage);
 
@@ -574,13 +549,9 @@ describe("schedulePerChatBatches", () => {
           { status: 429 },
         ),
       )
-      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      .mockResolvedValue(okResponse());
 
-    const messages = Array.from({ length: 5 }, (_, index) => ({
-      chatId: `chat-${index}`,
-      html: `<b>Alert ${index}</b>`,
-      disableNotification: false,
-    }));
+    const messages = distinctChats();
 
     const results = await schedulePerChatBatches(messages, 2, sendMessage);
 
@@ -599,8 +570,8 @@ describe("schedulePerChatBatches", () => {
 
   it("sends explicit link-preview options with precedence over the legacy disable flag", async () => {
     fetchSpy
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      .mockResolvedValueOnce(okResponse())
+      .mockResolvedValueOnce(okResponse());
 
     await sendToChat("single-coin", "<b>USDC</b> alert", "bot-token", {
       linkPreviewOptions: { is_disabled: false, prefer_small_media: true, show_above_text: false },
@@ -633,8 +604,8 @@ describe("schedulePerChatBatches", () => {
 
     const results = await schedulePerChatBatches(
       [
-        { chatId: "a", html: "hi", disableNotification: false },
-        { chatId: "b", html: "hi", disableNotification: false },
+        message("a", "hi"),
+        message("b", "hi"),
       ],
       2,
       sendMessage,
@@ -647,12 +618,12 @@ describe("schedulePerChatBatches", () => {
   });
 
   it("marks the untouched tail retryable when the soft deadline has elapsed", async () => {
-    fetchSpy.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    fetchSpy.mockResolvedValue(okResponse());
 
     const results = await schedulePerChatBatches(
       [
-        { chatId: "a", html: "hi", disableNotification: false },
-        { chatId: "b", html: "hi", disableNotification: false },
+        message("a", "hi"),
+        message("b", "hi"),
       ],
       2,
       sendMessage,

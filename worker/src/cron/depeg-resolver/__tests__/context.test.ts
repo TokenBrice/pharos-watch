@@ -59,6 +59,13 @@ function dexClock(asOfSec: number, volumeUsd = 100): string {
   return JSON.stringify({ "24h": summarizeDexVolumeWindow([pool], "24h", { asOfSec, maxObservationAgeSec: 3600 }).availability });
 }
 
+async function loadOk(db: D1Database, events: Parameters<typeof loadDdrContext>[1]) {
+  const loaded = await loadDdrContext(db, events, NOW_SEC);
+  expect(loaded.kind).toBe("ok");
+  if (loaded.kind !== "ok") throw new Error(loaded.reason);
+  return loaded;
+}
+
 describe("DDR historical context", () => {
   it("excludes pending and disabled legs from both mint-surge rows and its scan proof", async () => {
     const { sqlite, db } = fixtures.open();
@@ -119,13 +126,11 @@ describe("DDR historical context", () => {
     const meta = WORKER_TRACKED_META_BY_ID.get("usdc-circle");
     if (!meta) throw new Error("Missing USDC fixture metadata");
     expect(structuralClass(toStructural(meta, null))).toBe("fragile");
-    const loaded = await loadDdrContext(db, [activeRow()], NOW_SEC);
-    if (loaded.kind !== "ok") throw new Error(loaded.reason);
+    const loaded = await loadOk(db, [activeRow()]);
     expect(loaded.context.incidents[0].structural).toBe("robust");
     expect(structuralClass(toStructural(meta, loaded.context.structuralContext))).toBe("robust");
     source.mockResolvedValue({ kind: "error", reason: "v9-snapshot-unavailable", detail: "fixture", snapshot: null });
-    const unavailable = await loadDdrContext(db, [activeRow()], NOW_SEC);
-    if (unavailable.kind !== "ok") throw new Error(unavailable.reason);
+    const unavailable = await loadOk(db, [activeRow()]);
     expect(unavailable.context.structuralContext).toBeNull();
     expect(unavailable.context.incidents[0].structural).toBe("fragile");
     expect(structuralClass(toStructural(meta, loaded.context.structuralContext))).toBe("robust");
@@ -142,9 +147,7 @@ describe("DDR historical context", () => {
       .run(NOW_SEC, current, dexClock(NOW_SEC - 1800, 300));
     const insert = sqlite.prepare("INSERT INTO dex_liquidity_history (stablecoin_id, total_tvl_usd, total_volume_24h_usd, snapshot_date, coverage_class, coverage_confidence, methodology_version, volume_availability_json) VALUES ('usdc-circle', 100, 100, ?, 'primary', 0.9, ?, ?)");
     for (const days of [7, 30]) insert.run(NOW_SEC - days * 86400, historical, dexClock(NOW_SEC - days * 86400 - 1800));
-    const loaded = await loadDdrContext(db, [activeRow()], NOW_SEC);
-    expect(loaded.kind).toBe("ok");
-    if (loaded.kind !== "ok") throw new Error(loaded.reason);
+    const loaded = await loadOk(db, [activeRow()]);
     expect(loaded.context.liqTvlChange7dByCoin.get("usdc-circle")).toBe(comparable ? 100 : undefined);
     expect(loaded.context.liqTvlChange30dByCoin.get("usdc-circle")).toBe(comparable ? 100 : undefined);
     expect(loaded.context.liqVolumeChange30dByCoin.get("usdc-circle")).toBe(200);
@@ -155,8 +158,7 @@ describe("DDR historical context", () => {
     const { sqlite, db } = fixtures.open();
     seedResolverInputs(sqlite);
     sqlite.prepare("INSERT INTO dex_liquidity (stablecoin_id, symbol, liquidity_score, updated_at) VALUES ('usdc-circle', 'USDC', 9, ?)").run(NOW_SEC + 86400);
-    const loaded = await loadDdrContext(db, [activeRow()], NOW_SEC);
-    if (loaded.kind !== "ok") throw new Error(loaded.reason);
+    const loaded = await loadOk(db, [activeRow()]);
     expect(loaded.context.liqByCoin.has("usdc-circle")).toBe(false);
   });
 
@@ -171,9 +173,7 @@ describe("DDR historical context", () => {
     insert.run(100, active.started_at - 86400, dexClock(active.started_at - 1800));
     insert.run(400, active.started_at, dexClock(active.started_at + 1));
 
-    const loaded = await loadDdrContext(db, [active], NOW_SEC);
-    expect(loaded.kind).toBe("ok");
-    if (loaded.kind !== "ok") throw new Error(loaded.reason);
+    const loaded = await loadOk(db, [active]);
     expect(loaded.context.liqTvlChangeSinceOnsetByEventId.get(active.id)).toBe(100);
   });
 
@@ -188,9 +188,7 @@ describe("DDR historical context", () => {
     expect((await loadPolicyUniverseEvents(db)).map(({ id }) => id)).toEqual([7]);
     expect(await loadActiveConfirmedEvents(db)).toEqual([]);
 
-    const loaded = await loadDdrContext(db, [activeRow()], NOW_SEC);
-    expect(loaded.kind).toBe("ok");
-    if (loaded.kind !== "ok") throw new Error(loaded.reason);
+    const loaded = await loadOk(db, [activeRow()]);
     expect(loaded.context.incidents.find((incident) => incident.stablecoinId === "usr-resolv")).toMatchObject({
       recovered: false,
       terminalAt: Math.floor(Date.UTC(2026, 3, 27) / 1000),
@@ -203,9 +201,7 @@ describe("DDR historical context", () => {
     vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreCohort")
       .mockRejectedValue(new Error("cohort read failed"));
 
-    const loaded = await loadDdrContext(db, [activeRow()], NOW_SEC);
-    expect(loaded.kind).toBe("ok");
-    if (loaded.kind !== "ok") throw new Error(loaded.reason);
+    const loaded = await loadOk(db, [activeRow()]);
     expect(loaded.context.safetyContext).toEqual({
       status: "cache-unavailable",
       reason: "safety-score-v9-read-failed",
@@ -221,9 +217,7 @@ describe("DDR historical context", () => {
     for (let index = 0; index < 12; index++) {
       seedHistoricalEvent(sqlite, { id: index + 1, coin: `timed-${index}`, startedAt, latePeak: true });
     }
-    const loaded = await loadDdrContext(db, [activeRow()], NOW_SEC);
-    expect(loaded.kind).toBe("ok");
-    if (loaded.kind !== "ok") throw new Error(loaded.reason);
+    const loaded = await loadOk(db, [activeRow()]);
     const { incidents, quarantined, lineage } = loaded.context;
     expect(lineage.eventCount).toBe(12);
     expect(incidents[0].fragments).toEqual(expect.arrayContaining([
@@ -247,18 +241,14 @@ describe("DDR historical context", () => {
       seedHistoricalEvent(sqlite, { id: index + 1, coin: `eligible-${index}`, startedAt,
         verdict: index % 3 === 0 ? "confirmed" : index % 3 === 1 ? "repaired" : null });
     }
-    const baseline = await loadDdrContext(db, [activeRow()], NOW_SEC);
-    expect(baseline.kind).toBe("ok");
-    if (baseline.kind !== "ok") throw new Error(baseline.reason);
+    const baseline = await loadOk(db, [activeRow()]);
     for (const [index, verdict] of [...DDR_INELIGIBLE_AUDIT_VERDICTS, "unknown-verdict"].entries()) {
       seedHistoricalEvent(sqlite, { id: 100 + index, coin: `excluded-${verdict}`, startedAt, verdict });
     }
     expect(() => sqlite.prepare(
       "INSERT INTO depeg_event_provenance (event_id, source_kind, audit_verdict, created_at, updated_at) VALUES (12, 'live', 'unknown-verdict', ?, ?)",
     ).run(NOW_SEC, NOW_SEC)).toThrow("unknown depeg audit verdict");
-    const filtered = await loadDdrContext(db, [activeRow()], NOW_SEC);
-    expect(filtered.kind).toBe("ok");
-    if (filtered.kind !== "ok") throw new Error(filtered.reason);
+    const filtered = await loadOk(db, [activeRow()]);
     expect(filtered.context.lineage).toEqual(baseline.context.lineage);
     expect(filtered.context.incidents).toEqual(baseline.context.incidents);
     expect(computeDuration({ ...key, depth: "moderate" }, 3600, filtered.context.incidents, filtered.context.quarantined))
@@ -627,6 +617,11 @@ async function windowedSeries(
   return result.rows.map(supplySnapshot);
 }
 
+async function readBothSeries(db: D1Database, coinId: string, startedAt: number, nowSec: number) {
+  const windowStart = resolveSupplyWindowStart([startedAt], nowSec);
+  return { full: await fullSeries(db, coinId), windowed: await windowedSeries(db, coinId, windowStart) };
+}
+
 describe("DDR supply-history window", () => {
   it("reproduces the full-series supply context for every lookup the resolver performs", async () => {
     const { db } = openSupplyHistoryFixture();
@@ -635,10 +630,7 @@ describe("DDR supply-history window", () => {
     const firstDate = nowSec - 900 * DAY;
     await seedSeries(db, "usdc-circle", firstDate, 900);
     const startedAt = nowSec - 40 * DAY;
-    const windowStart = resolveSupplyWindowStart([startedAt], nowSec);
-
-    const full = await fullSeries(db, "usdc-circle");
-    const windowed = await windowedSeries(db, "usdc-circle", windowStart);
+    const { full, windowed } = await readBothSeries(db, "usdc-circle", startedAt, nowSec);
 
     // The window keeps the rows at/after the earliest target plus the lookback
     // rows below it, and drops the hundreds of older rows the resolver can
@@ -662,10 +654,7 @@ describe("DDR supply-history window", () => {
     // The coin stopped publishing snapshots long before the window starts.
     await seedSeries(db, "stale-coin", firstDate, 90);
     const startedAt = nowSec - 30 * DAY;
-    const windowStart = resolveSupplyWindowStart([startedAt], nowSec);
-
-    const full = await fullSeries(db, "stale-coin");
-    const windowed = await windowedSeries(db, "stale-coin", windowStart);
+    const { full, windowed } = await readBothSeries(db, "stale-coin", startedAt, nowSec);
 
     expect(windowed).toEqual(full.slice(-SUPPLY_CONTEXT_LOOKBACK_ROWS));
     expect(buildSupplyContext(windowed, startedAt, nowSec, [], false))
@@ -678,10 +667,7 @@ describe("DDR supply-history window", () => {
     const nowSec = 1_800_000_000;
     await seedSeries(db, "new-coin", nowSec - 400 * DAY, 1);
     const startedAt = nowSec - 10 * DAY;
-    const windowStart = resolveSupplyWindowStart([startedAt], nowSec);
-
-    const full = await fullSeries(db, "new-coin");
-    const windowed = await windowedSeries(db, "new-coin", windowStart);
+    const { full, windowed } = await readBothSeries(db, "new-coin", startedAt, nowSec);
 
     expect(windowed).toEqual(full);
     const fullContext = buildSupplyContext(full, startedAt, nowSec, [], false);
@@ -697,10 +683,7 @@ describe("DDR supply-history window", () => {
     // Every active event started recently, so `min(startedAt) - 7d` is *newer*
     // than the `nowSec - 30d` target the 30-day change also resolves.
     const startedAt = nowSec - 2 * DAY;
-    const windowStart = resolveSupplyWindowStart([startedAt], nowSec);
-
-    const full = await fullSeries(db, "recent-coin");
-    const windowed = await windowedSeries(db, "recent-coin", windowStart);
+    const { full, windowed } = await readBothSeries(db, "recent-coin", startedAt, nowSec);
 
     const fullContext = buildSupplyContext(full, startedAt, nowSec, [], false);
     const windowedContext = buildSupplyContext(windowed, startedAt, nowSec, [], false);

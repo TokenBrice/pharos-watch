@@ -15,12 +15,16 @@ export const BLACKLIST_PUBLIC_EVENT_SQL = blacklistCanonicalEventFilterSql();
 
 /** Chains that prefer Etherscan v2 explorer log scans before RPC failover. */
 const EXPLORER_PRIMARY_CHAIN_IDS: ReadonlySet<string> = new Set([
-  "ethereum", "arbitrum", "polygon", "linea", "mantle", "plasma",
+  "ethereum", "arbitrum", "polygon", "linea", "mantle", "plasma", "celo",
 ]);
 
 export function shouldPreferRpcLogScan(chainId: string): boolean {
   return chainId !== "tron" && !EXPLORER_PRIMARY_CHAIN_IDS.has(chainId);
 }
+
+/** Celo RPCs can answer `eth_getLogs` below this block with empty pages instead of errors.
+ * https://docs.celo.org/operate/specification/deployments */
+export const CELO_L2_FIRST_BLOCK = 31_056_500;
 
 /** Event indexes answer separately from the chain head, so an empty answer may be stale. Every scan
  * re-reads this much history behind its cursor in the same request instead of trusting one answer. */

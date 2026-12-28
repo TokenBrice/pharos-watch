@@ -262,7 +262,7 @@ For positive supply, `immediateCapacityRatio = immediateCapacityUsd / supplyUsd`
 
 Absent, empty or wholly invalid supply buckets remain null; explicit finite zero remains observed zero. Independently measured/fixed absolute USD buffers remain visible when supply is unavailable, with ratios unavailable and existing absolute-tier scoring; supply-full/ratio models cannot invent a denominator or redeemable zero.
 
-Exit uses the original `evidenceObservedAt` for observation and age. This is the validated `redemption.sourceTimestamp`, falling back to the original reserve fetch for same-run on-chain or API reads. Entry `updatedAt` dates publication. Ordinary same-run evidence lasts 8h. Missing or future clocks leave live capacity unscoreable (`observedAt` 0). Documented bounds use direct evidence time when available, otherwise the review date.
+Exit keeps the original `evidenceObservedAt` from the validated `redemption.sourceTimestamp`, falling back to the original reserve fetch for same-run on-chain or API reads. A direct observer checks block time and age at read completion. Other evidence uses the run clock. Entry `updatedAt` dates publication. Ordinary same-run evidence lasts 8h. Missing or future clocks leave live capacity unscoreable (`observedAt` 0). Documented bounds use direct evidence time when available, otherwise the review date.
 
 At persistence, nested source age must meet the tighter coin/adapter cap (default 48h). At each run, `verified-source-timestamp` requires that cap and a fetch within 48h. An admitted disclosure lasts through that run's 8h budget even if either cap lapses in between.
 

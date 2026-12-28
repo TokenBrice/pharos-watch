@@ -65,7 +65,7 @@ describe("EVM blacklist contiguous coverage", () => {
   it("inverts RPC log preference and caps default spans", async () => {
     for (const chainId of Object.keys(CHAIN_META)) {
       expect(shouldPreferRpcLogScan(chainId), chainId)
-        .toBe(chainId !== "tron" && !["ethereum", "arbitrum", "polygon", "linea", "mantle", "plasma"].includes(chainId));
+        .toBe(chainId !== "tron" && !["ethereum", "arbitrum", "polygon", "linea", "mantle", "plasma", "celo"].includes(chainId));
     }
     expect(shouldPreferRpcLogScan("tron")).toBe(false);
     for (const [id, cap, end] of [["xlayer", 100, 100], ["astar", 1024, 1024], ["linea", undefined, 10_000]] as const) {
@@ -79,6 +79,21 @@ describe("EVM blacklist contiguous coverage", () => {
     mEvm.mockResolvedValue(gapPage(0));
     const polyRes = await scanRpc(makeConfig("polygon", undefined, 137));
     expect([mAlc.mock.calls[0]?.[3], mAlc.mock.calls[0]?.[4], polyRes.scannedToBlock, polyRes.incomplete]).toEqual([1, 10_650, 10_650, false]);
+  });
+
+  it("requires the Celo explorer through the last legacy block and bounds L2 RPC failover", async () => {
+    const config = makeConfig("celo", BOTH, 42220);
+    serve("celo", [pubEp("https://celo.x")], 32_000_000);
+    const scan = (from: number) => scanExp(config, from, 32_000_000, mockD1(), makeBudget(), new Map());
+    const result = await scan(31_056_499);
+    expect(result.scannedToBlock).toBe(getEvmSafeHead(42220, 32_000_000));
+    expect(mEvm).toHaveBeenCalledTimes(2);
+    mEvm.mockResolvedValue(gapPage(0));
+    expect(await scan(31_056_499)).toMatchObject({ scannedToBlock: 31_056_498, incomplete: true,
+      failureSamples: ["celo-legacy-logs-require-explorer"] });
+    expect(mAlc).not.toHaveBeenCalled();
+    await scan(31_056_500);
+    expect(mAlc.mock.calls[0]?.slice(3, 5)).toEqual([31_056_500, 31_066_499]);
   });
 
   it.each([{ data: "malformed" }, { transactionHash: "malformed" }, { topics: ["malformed"] }])(

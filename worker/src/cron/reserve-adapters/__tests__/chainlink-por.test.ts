@@ -83,6 +83,8 @@ const expectNoCollateralizationRatio = (result: { metadata?: { collateralization
 
 type PorRun = Awaited<ReturnType<typeof runPor>>;
 const warned = ({ warnings }: PorRun["result"], code: string) => warnings?.some((w) => w.code === code) ?? false;
+const expectNoReserveWarning = (result: PorRun["result"]) =>
+  expect(["por-reserve-under-supply", "por-reserve-over-supply"].filter((code) => warned(result, code))).toEqual([]);
 const supplyReads = ({ rpcCalls }: PorRun["network"]) => rpcCalls.filter((call) => call.selector === "0x18160ddd");
 
 describe("adaptChainlinkPorResponse", () => {
@@ -91,31 +93,31 @@ describe("adaptChainlinkPorResponse", () => {
     assetLabel: "USD Cash Reserves",
     assetRisk: "very-low",
   };
+  const adaptPor = (
+    reserves: bigint,
+    overrides: Partial<ChainlinkPorParams> = {},
+    supply?: Parameters<typeof adaptChainlinkPorResponse>[2],
+  ) => adaptChainlinkPorResponse(
+    { reserves, decimals: 8, roundId: 42n, updatedAt: 1710000000 }, { ...params, ...overrides }, supply,
+  );
 
   it("returns single 100% slice with configured label and risk", () => {
-    const result = adaptChainlinkPorResponse(
-      { reserves: 145_000_000_000n, decimals: 8, roundId: 42n, updatedAt: 1710000000 },
-      params,
-    );
+    const result = adaptPor(145_000_000_000n);
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]).toEqual(expectedSlice("chainlink-por:feed:0xbe456fd14720c3accc30a2013bffd782c9cb75d5", "USD Cash Reserves", 100, "very-low"));
   });
 
   it("includes metadata with reserves and feed info", () => {
-    const result = adaptChainlinkPorResponse(
-      { reserves: 145_000_000_000n, decimals: 8, roundId: 42n, updatedAt: 1710000000 },
-      params,
-      makePorSupply({
-        contributions: [
-          {
-            chain: "ethereum",
-            tokenAddress: "0x0000000000000000000000000000000000000001",
-            raw: 144_000_000_000_000_000_000_000_000n,
-            decimals: 18,
-          },
-        ],
-      }),
-    );
+    const result = adaptPor(145_000_000_000n, {}, makePorSupply({
+      contributions: [
+        {
+          chain: "ethereum",
+          tokenAddress: "0x0000000000000000000000000000000000000001",
+          raw: 144_000_000_000_000_000_000_000_000n,
+          decimals: 18,
+        },
+      ],
+    }));
     expect(result.metadata?.totalReservesRaw).toBe("145000000000");
     expect(result.metadata?.feedDecimals).toBe(8);
     expect(result.metadata?.feedRoundId).toBe("42");
@@ -134,10 +136,7 @@ describe("adaptChainlinkPorResponse", () => {
     ["XAU_G", "grams of fine gold"],
     ["XAG_G", "grams of fine silver"],
   ] as const)("labels %s reserves as commodity quantities instead of USD", (reserveUnit, reserveUnitLabel) => {
-    const result = adaptChainlinkPorResponse(
-      { reserves: 145_000_000_000n, decimals: 8, roundId: 42n, updatedAt: 1710000000 },
-      { ...params, reserveUnit },
-    );
+    const result = adaptPor(145_000_000_000n, { reserveUnit });
 
     expect(result.metadata).toMatchObject({
       reserveUnit,
@@ -152,11 +151,7 @@ describe("adaptChainlinkPorResponse", () => {
   });
 
   it("does not emit USD supply or collateralization ratio for commodity reserves", () => {
-    const result = adaptChainlinkPorResponse(
-      { reserves: 99_000_000_000n, decimals: 8, roundId: 42n, updatedAt: 1710000000 },
-      { ...params, reserveUnit: "XAU" },
-      makePorSupply(),
-    );
+    const result = adaptPor(99_000_000_000n, { reserveUnit: "XAU" }, makePorSupply());
 
     expect(result.metadata).toMatchObject({
       reserveUnit: "XAU",
@@ -165,16 +160,11 @@ describe("adaptChainlinkPorResponse", () => {
     expect(result.metadata?.totalReserveUsd).toBeUndefined();
     expect(result.metadata?.supplyUsd).toBeUndefined();
     expectNoCollateralizationRatio(result);
-    expect(warned(result, "por-reserve-under-supply")).not.toBe(true);
-    expect(warned(result, "por-reserve-over-supply")).not.toBe(true);
+    expectNoReserveWarning(result);
   });
 
   it("compares gram-denominated reserves 1:1 against token supply for gram-pegged tokens", () => {
-    const result = adaptChainlinkPorResponse(
-      { reserves: 99_000_000_000n, decimals: 8, roundId: 42n, updatedAt: 1710000000 },
-      { ...params, reserveUnit: "XAU_G" },
-      makePorSupply(),
-    );
+    const result = adaptPor(99_000_000_000n, { reserveUnit: "XAU_G" }, makePorSupply());
 
     // 990 g of fine gold vs 1000 gram-pegged tokens (1 token = 1 g) -> 0.99
     expect(result.metadata).toMatchObject({
@@ -186,33 +176,22 @@ describe("adaptChainlinkPorResponse", () => {
     });
     expect(result.metadata?.supplyUsd).toBeUndefined();
     expect(result.metadata?.totalReserveUsd).toBeUndefined();
-    expect(warned(result, "por-reserve-under-supply")).toBe(true);
-    expect(result.warnings?.find((w) => w.code === "por-reserve-under-supply")?.effect).toBe("degraded");
+    expectWarningEffect(result, "por-reserve-under-supply", "degraded");
   });
 
   it("degrades when reserves do not cover multichain token supply", () => {
-    const result = adaptChainlinkPorResponse(
-      { reserves: 99_000_000_000n, decimals: 8, roundId: 42n, updatedAt: 1710000000 },
-      params,
-      makePorSupply(),
-    );
+    const result = adaptPor(99_000_000_000n, {}, makePorSupply());
 
     expect(result.metadata?.collateralizationRatio).toBe(0.99);
-    expect(warned(result, "por-reserve-under-supply")).toBe(true);
-    expect(result.warnings?.find((w) => w.code === "por-reserve-under-supply")?.effect).toBe("degraded");
+    expectWarningEffect(result, "por-reserve-under-supply", "degraded");
   });
 
   it("emits over-collateralization warning when ratio exceeds 1.1", () => {
-    const result = adaptChainlinkPorResponse(
-      { reserves: 160_000_000_000n, decimals: 8, roundId: 42n, updatedAt: 1710000000 },
-      params,
-      makePorSupply(),
-    );
+    const result = adaptPor(160_000_000_000n, {}, makePorSupply());
 
     // reserves = 1600 USD / supply = 1000 tokens -> ratio = 1.6
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1.6, 5);
-    expect(warned(result, "por-reserve-over-supply")).toBe(true);
-    expect(result.warnings?.find((w) => w.code === "por-reserve-over-supply")?.effect).toBe("degraded");
+    expectWarningEffect(result, "por-reserve-over-supply", "degraded");
   });
 
   it("withholds the coverage ratio with a not-comparable scope and publishes the declared basis", () => {
@@ -257,16 +236,11 @@ describe("adaptChainlinkPorResponse", () => {
     });
     expectWarnings(result, ["por-supply-scope-incomplete"]);
     expectWarningEffect(result, "por-supply-scope-incomplete", "info");
-    expect(warned(result, "por-reserve-over-supply")).not.toBe(true);
-    expect(warned(result, "por-reserve-under-supply")).not.toBe(true);
+    expectNoReserveWarning(result);
   });
 
   it("withholds the ratio when an unscoped roster omits a non-EVM chain", () => {
-    const result = adaptChainlinkPorResponse(
-      { reserves: 100_000_000_000n, decimals: 8, roundId: 42n, updatedAt: 1710000000 },
-      params,
-      makePorSupply({ omittedNonEvmChains: ["solana"] }),
-    );
+    const result = adaptPor(100_000_000_000n, {}, makePorSupply({ omittedNonEvmChains: ["solana"] }));
 
     const omitted = result.warnings?.find((w) => w.code === "por-supply-chain-omitted");
     expect(omitted?.severity).toBe("info");
@@ -283,11 +257,7 @@ describe("adaptChainlinkPorResponse", () => {
   });
 
   it("withholds coverage when any EVM supply source fails", () => {
-    const result = adaptChainlinkPorResponse(
-      { reserves: 100_000_000_000n, decimals: 8, roundId: 42n, updatedAt: 1710000000 },
-      params,
-      makePorSupply({ omittedReadFailureChains: ["bsc"] }),
-    );
+    const result = adaptPor(100_000_000_000n, {}, makePorSupply({ omittedReadFailureChains: ["bsc"] }));
 
     expect(result.metadata).toMatchObject({
       supplyUsd: 1000,
@@ -335,6 +305,27 @@ describe("fetchChainlinkPorReserves", () => {
     },
     params: baseParams,
   };
+  const runConfigured = (
+    coin: Partial<StablecoinMeta>, network: Partial<PorNetworkOptions>, params: Partial<ChainlinkPorParams> = {},
+  ) => runPor(
+    makePorCoin(coin),
+    { ...config, params: { ...baseParams, ...params } },
+    porNetwork({ updatedAt: now - 60, ...network }),
+    now,
+  );
+  const kau: Partial<StablecoinMeta> = {
+    id: "kau-kinesis",
+    name: "Kinesis Gold",
+    symbol: "KAU",
+    flags: {
+      backing: "rwa-backed",
+      pegCurrency: "GOLD",
+      governance: "centralized",
+      yieldBearing: false,
+      rwa: true,
+      navToken: false,
+    },
+  };
 
   it.each([37n, encodeLatestRoundData({ answer: 8n, updatedAt: 1, roundId: 42n, startedAt: 0n })])("rejects out-of-range or multiword feed decimals", async (feedDecimals) => {
     await expect(runPor(makePorCoin({ contracts: [] }), config, porNetwork({ updatedAt: now, feedDecimals }), now))
@@ -342,17 +333,10 @@ describe("fetchChainlinkPorReserves", () => {
   });
 
   it("withholds the ratio when an unscoped roster has an unreadable non-EVM deployment", async () => {
-    const coin = makePorCoin({
-      contracts: [
-        porContract("ethereum"),
-        porContract("tron"),
-        porContract("avalanche"),
-        porContract("bsc"),
-        porContract("solana"),
-      ],
-    });
-    const { result, network } = await runPor(coin, config, porNetwork({
-      updatedAt: now - 60,
+    const coin = {
+      contracts: [porContract("ethereum"), porContract("tron"), porContract("avalanche"), porContract("bsc"), porContract("solana")],
+    };
+    const { result, network } = await runConfigured(coin, {
       reserves: 1010_00000000n,
       evmSupply: {
         [addresses.ethereum]: 200_000000000000000000n,
@@ -360,7 +344,7 @@ describe("fetchChainlinkPorReserves", () => {
         [addresses.bsc]: 200_000000000000000000n,
       },
       tronSupply: 400_000000000000000000n,
-    }), now);
+    });
 
     expect(supplyReads(network)).toHaveLength(3);
     expect(network.requests.some((request) => request.url === TRON_SUPPLY_ENDPOINT)).toBe(true);
@@ -380,16 +364,10 @@ describe("fetchChainlinkPorReserves", () => {
   });
 
   it("degrades and withholds coverage when the Tron totalSupply() read fails", async () => {
-    const coin = makePorCoin({
-      contracts: [
-        porContract("ethereum"),
-        porContract("tron"),
-        porContract("avalanche"),
-        porContract("bsc"),
-      ],
-    });
-    const { result, network } = await runPor(coin, config, porNetwork({
-      updatedAt: now - 60,
+    const coin = {
+      contracts: [porContract("ethereum"), porContract("tron"), porContract("avalanche"), porContract("bsc")],
+    };
+    const { result, network } = await runConfigured(coin, {
       reserves: 1010_00000000n,
       evmSupply: {
         [addresses.ethereum]: 200_000000000000000000n,
@@ -397,7 +375,7 @@ describe("fetchChainlinkPorReserves", () => {
         [addresses.bsc]: 200_000000000000000000n,
       },
       tronSupply: null,
-    }), now);
+    });
 
     expect(network.requests.some((request) => request.url === TRON_SUPPLY_ENDPOINT)).toBe(true);
     expect(result.metadata?.supplyReadComplete).toBe(false);
@@ -410,7 +388,7 @@ describe("fetchChainlinkPorReserves", () => {
   });
 
   it("does not call the Tron reader or change behavior for coins without a tron contract", async () => {
-    const coin = makePorCoin({
+    const coin = {
       id: "bib01-test",
       name: "BIB01 Test",
       symbol: "BIB01T",
@@ -418,15 +396,14 @@ describe("fetchChainlinkPorReserves", () => {
         porContract("ethereum"),
         { chain: "base", address: addresses.avalanche, decimals: 18 },
       ],
-    });
-    const { result, network } = await runPor(coin, config, porNetwork({
-      updatedAt: now - 60,
+    };
+    const { result, network } = await runConfigured(coin, {
       reserves: 300_00000000n,
       evmSupply: {
         [addresses.ethereum]: 150_000000000000000000n,
         [addresses.avalanche]: 150_000000000000000000n,
       },
-    }), now);
+    });
 
     expect(network.requests.some((request) => request.url === TRON_SUPPLY_ENDPOINT)).toBe(false);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1.0, 5);
@@ -435,17 +412,16 @@ describe("fetchChainlinkPorReserves", () => {
   });
 
   it("skips a contract supply probe when catalog decimals are missing", async () => {
-    const coin = makePorCoin({
+    const coin = {
       contracts: [
         { chain: "ethereum", address: addresses.ethereum } as unknown as NonNullable<StablecoinMeta["contracts"]>[number],
         { chain: "base", address: addresses.avalanche, decimals: 18 },
       ],
-    });
-    const { result, network } = await runPor(coin, config, porNetwork({
-      updatedAt: now - 60,
+    };
+    const { result, network } = await runConfigured(coin, {
       reserves: 300_00000000n,
       evmSupply: { [addresses.avalanche]: 150_000000000000000000n },
-    }), now);
+    });
 
     expect(supplyReads(network)).toHaveLength(1);
     expect(network.rpcCalls.find((call) => call.selector === "0x18160ddd")?.contract).toBe(
@@ -456,47 +432,22 @@ describe("fetchChainlinkPorReserves", () => {
   });
 
   it("throws when all EVM chain supply reads return null", async () => {
-    const coin = makePorCoin({
-      contracts: [
-        porContract("ethereum"),
-        porContract("avalanche"),
-      ],
-    });
-    await expect(runPor(coin, config, porNetwork({
-      updatedAt: now - 60,
+    const coin = {
+      contracts: [porContract("ethereum"), porContract("avalanche")],
+    };
+    await expect(runConfigured(coin, {
       reserves: 100_00000000n,
       evmSupply: {
         [addresses.ethereum]: null,
         [addresses.avalanche]: null,
       },
-    }), now)).rejects.toThrow(/chainlink-por/);
+    })).rejects.toThrow(/chainlink-por/);
   });
 
   it("does not require token contracts when a commodity reserve unit is configured", async () => {
-    const coin = {
-      id: "kau-kinesis",
-      name: "Kinesis Gold",
-      symbol: "KAU",
-      flags: {
-        backing: "rwa-backed",
-        pegCurrency: "GOLD",
-        governance: "centralized",
-        yieldBearing: false,
-        rwa: true,
-        navToken: false,
-      },
-    } as StablecoinMeta;
-    const { result, network } = await runPor(coin, {
-      ...config,
-      params: {
-        ...baseParams,
-        assetLabel: "Physical gold bullion",
-        reserveUnit: "XAU",
-      },
-    }, porNetwork({
-      updatedAt: now - 60,
-      reserves: 1_234_500_000_000n,
-    }), now);
+    const { result, network } = await runConfigured(
+      kau, { reserves: 1_234_500_000_000n }, { assetLabel: "Physical gold bullion", reserveUnit: "XAU" },
+    );
 
     expect(supplyReads(network)).toHaveLength(0);
     expect(result.metadata).toMatchObject({
@@ -510,32 +461,11 @@ describe("fetchChainlinkPorReserves", () => {
 
   it("compares gram feed answers against token supply for gram-pegged commodity units", async () => {
     const tokenAddress = "0x14dab79fd7b7b3f748d434812fd6a9aac460ea52";
-    const coin = {
-      id: "kau-kinesis",
-      name: "Kinesis Gold",
-      symbol: "KAU",
-      flags: {
-        backing: "rwa-backed",
-        pegCurrency: "GOLD",
-        governance: "centralized",
-        yieldBearing: false,
-        rwa: true,
-        navToken: false,
-      },
-      contracts: [{ chain: "ethereum", address: tokenAddress, decimals: 18 }],
-    } as StablecoinMeta;
-    const { result, network } = await runPor(coin, {
-      ...config,
-      params: {
-        ...baseParams,
-        assetLabel: "Physical gold reserves (grams)",
-        reserveUnit: "XAU_G",
-      },
-    }, porNetwork({
-      updatedAt: now - 60,
+    const coin = { ...kau, contracts: [{ chain: "ethereum", address: tokenAddress, decimals: 18 }] };
+    const { result, network } = await runConfigured(coin, {
       reserves: 256_713_346_600_000n,
       evmSupply: { [tokenAddress]: 2_386_227_834_200000000000000n },
-    }), now);
+    }, { assetLabel: "Physical gold reserves (grams)", reserveUnit: "XAU_G" });
 
     expect(supplyReads(network)).toHaveLength(1);
     expect(result.metadata).toMatchObject({
@@ -546,8 +476,7 @@ describe("fetchChainlinkPorReserves", () => {
     expect(result.metadata?.supplyTokens).toBeCloseTo(2_386_227.8342, 3);
     expect(result.metadata?.supplyUsd).toBeUndefined();
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(2_567_133.466 / 2_386_227.8342, 5);
-    expect(warned(result, "por-reserve-under-supply")).not.toBe(true);
-    expect(warned(result, "por-reserve-over-supply")).not.toBe(true);
+    expectNoReserveWarning(result);
   });
 
   it("publishes KAU's declared not-comparable scope instead of a scope-mismatch degradation", async () => {
@@ -576,22 +505,20 @@ describe("fetchChainlinkPorReserves", () => {
       liabilityScope: { basis: "not-comparable", canonicalChain: "kinesis" },
     });
     expectWarningEffect(result, "por-supply-scope-incomplete", "info");
-    expect(warned(result, "por-reserve-over-supply")).not.toBe(true);
-    expect(warned(result, "por-reserve-under-supply")).not.toBe(true);
+    expectNoReserveWarning(result);
   });
 
   it("omits registry-typed non-EVM chains like NEAR instead of firing EVM reads at them", async () => {
-    const coin = makePorCoin({
+    const coin = {
       contracts: [
         porContract("ethereum"),
         { chain: "near", address: "tusd.near", decimals: 18 },
       ],
-    });
-    const { result, network } = await runPor(coin, config, porNetwork({
-      updatedAt: now - 60,
+    };
+    const { result, network } = await runConfigured(coin, {
       reserves: 150_00000000n,
       evmSupply: { [addresses.ethereum]: 150_000000000000000000n },
-    }), now);
+    });
 
     expect(supplyReads(network)).toHaveLength(1);
     const omitted = result.warnings?.find((w) => w.code === "por-supply-chain-omitted");
@@ -604,23 +531,19 @@ describe("fetchChainlinkPorReserves", () => {
   });
 
   it("treats a zero totalSupply read as a valid empty deployment, not a read failure", async () => {
-    const coin = makePorCoin({
+    const coin = {
       id: "bib01-test",
       name: "BIB01 Test",
       symbol: "BIB01T",
-      contracts: [
-        porContract("ethereum"),
-        porContract("bsc"),
-      ],
-    });
-    const { result, network } = await runPor(coin, config, porNetwork({
-      updatedAt: now - 60,
+      contracts: [porContract("ethereum"), porContract("bsc")],
+    };
+    const { result, network } = await runConfigured(coin, {
       reserves: 150_00000000n,
       evmSupply: {
         [addresses.ethereum]: 150_000000000000000000n,
         [addresses.bsc]: 0n,
       },
-    }), now);
+    });
 
     expect(supplyReads(network)).toHaveLength(2);
     expect(warned(result, "partial-supply-read-failure")).not.toBe(true);

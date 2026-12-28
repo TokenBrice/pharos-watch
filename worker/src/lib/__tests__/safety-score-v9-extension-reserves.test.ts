@@ -268,6 +268,12 @@ describe("v10.01 named reserve reports", () => {
     meta.proofOfReserves!.latestReport!.reviewer = "Pharos curation reviewer";
     expect(auditedFallbackRows(meta, clockSec)).toBeNull();
   });
+  it("reports a named report published before its own period end as ineligible", () => {
+    const meta = structuredClone(ISSUER_PREFIXED_NAMED_REPORT), reasons: unknown[] = [];
+    meta.proofOfReserves!.latestReport!.publishedAt = "2026-07-23";
+    expect(standaloneRows(meta, Date.UTC(2026, 7, 21) / 1000, undefined, undefined, row => reasons.push(row))).toBeNull();
+    expect(reasons).toEqual([{ reasons: ["named-report-ineligible"] }]);
+  });
   it("keeps live MXNE's unknown report assurance unavailable", () => {
     expect(auditedFallbackRows({ ...mxneCoin, ...mxneReserveEnvelope } as unknown as Meta, Date.UTC(2026, 9, 21) / 1000)).toBeNull();
   });
@@ -1213,5 +1219,11 @@ describe("B1-3 ADR-28/29/30 reserve-custodian emitter gate", () => {
     expect(resolveVerifiedCustodyProfileDomains(stale, clock)).toEqual(empty);
     const unverified = structuredClone(fidd); unverified.custodyProfile!.confidence = "probable";
     expect(resolveVerifiedCustodyProfileDomains(unverified, clock)).toEqual(empty);
+    const custodians = (rows: readonly { failureDomains: readonly { kind: string }[] }[]) => rows.map(row => row.failureDomains.filter(domain => domain.kind === bny.kind));
+    const [bills, cash] = fidd.reserves!;
+    for (const [selfReferential, expected] of [[true, []], [undefined, [bny]]] as const)
+      expect(custodians(reviewedClassifications([{ ...bills!, selfReferential }], fidd, clock))).toEqual([expected]);
+    for (const [custodianEntityId, expected] of [["the-bank-of-new-york-mellon", [bny]], ["quantoz-payments-bv", []]] as const)
+      expect(custodians(reserveClassifications([{ ...cash!, custodianEntityId }]))).toEqual([expected]);
   });
 });

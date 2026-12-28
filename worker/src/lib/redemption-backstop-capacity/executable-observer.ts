@@ -6,8 +6,23 @@ import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redem
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { getExecutableRedemptionObserver } from "./observers/executable-redemption-observers";
+import type { ExecutableRedemptionObservation } from "./observers/executable-redemption-read-client";
 import { decimalNumberFromBigInt } from "../bigint";
 import { buildBoundedCapacityFields, type CapacityResolution, type CapacityResolverContext } from "./profile";
+
+/** One source admission for capacity and every other term taken from the same observation. A live read is
+ * judged when it finished, with no future skew. Injected observations keep the run clock and its skew. */
+export function rejectObservationSource(
+  { blockNumber, sourceTimestamp }: Pick<ExecutableRedemptionObservation, "blockNumber" | "sourceTimestamp">,
+  now: number,
+  readClockSec?: number,
+) {
+  if (!Number.isSafeInteger(blockNumber) || blockNumber <= 0) return "missing-block-number";
+  if (!Number.isSafeInteger(sourceTimestamp) || sourceTimestamp <= 0) return "missing-source-timestamp";
+  if (sourceTimestamp > (readClockSec ?? now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC)) return "future-source-timestamp";
+  if (sourceTimestamp < (readClockSec ?? now) - EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC) return "stale-source-timestamp";
+  return null;
+}
 
 /** Admit native output evidence before any USD arithmetic. No static fallback exists. */
 export function resolveExecutableObserverCapacity(
@@ -36,10 +51,8 @@ export function resolveExecutableObserverCapacity(
   const outputBound = matchesRedemptionOutputs(required, descriptor.outputAssetKeys) &&
     matchesRedemptionOutputs(required, observation.outputAssetKeys);
   if (!outputBound) return { ...missing, capacityRejectionReason: "route-output-identity-unobserved", notes: ["route-output-identity-unobserved"] };
-  if (!Number.isSafeInteger(observation.blockNumber) || observation.blockNumber <= 0) return { ...missing, capacityRejectionReason: "missing-block-number" };
-  if (!Number.isSafeInteger(observation.sourceTimestamp) || observation.sourceTimestamp <= 0) return { ...missing, capacityRejectionReason: "missing-source-timestamp" };
-  if (observation.sourceTimestamp > context.now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) return { ...missing, capacityRejectionReason: "future-source-timestamp" };
-  if (observation.sourceTimestamp < context.now - EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC) return { ...missing, capacityRejectionReason: "stale-source-timestamp" };
+  const sourceRejection = rejectObservationSource(observation, context.now, context.options.evidenceClockSec);
+  if (sourceRejection) return { ...missing, capacityRejectionReason: sourceRejection };
   const facts: CapacityResolution = {
     ...missing,
     sourceTimestamp: observation.sourceTimestamp, evidenceObservedAt: observation.sourceTimestamp,

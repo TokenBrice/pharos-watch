@@ -225,6 +225,8 @@ export function isScheduledClosureGap(
 
 export interface ResolvedStablecoinPriceGapReviews {
   activeById: ReadonlyMap<string, StablecoinPriceGapReview>;
+  /** Only these reviews defer recovery work to hourly discovery. */
+  deferredById: ReadonlyMap<string, StablecoinPriceGapReview>;
   expiredGapReviewIds: string[];
   invalidGapReviewIds: string[];
 }
@@ -284,6 +286,7 @@ export function resolveStablecoinPriceGapReviews(
 
   return {
     activeById,
+    deferredById: new Map([...activeById].filter(([, review]) => !review.alertOnly)),
     expiredGapReviewIds: [...expiredGapReviewIds].sort(),
     invalidGapReviewIds: [...invalidGapReviewIds].sort(),
   };
