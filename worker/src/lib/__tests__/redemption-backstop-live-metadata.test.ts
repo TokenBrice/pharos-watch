@@ -30,6 +30,16 @@ const readMetadata = (
   fetchedAt: now - 60, source: "unit-test", sourceModel: "single-bucket", evidenceClass,
 }), now);
 
+const payload = (redemption: Record<string, unknown>, metadata: Record<string, unknown> = {}) => ({
+  freshnessMode: "not-applicable", ...metadata,
+  redemption: {
+    capacityUsd: 1_000_000, capacityKind: "live-direct-bounded",
+    freshnessKind: "same-run-onchain", ...redemption,
+  },
+});
+const openPayload = (redemption: Record<string, unknown> = {}) =>
+  payload({ routeStatus: "open", routeStatusSource: "onchain", ...redemption });
+
 describe("redemption evidence observation clock", () => {
   it.each([
     ["same-run-onchain", undefined, 9 * 3600, now - 9 * 3600],
@@ -40,10 +50,9 @@ describe("redemption evidence observation clock", () => {
     ["verified-source-timestamp", now + 601, 60, null],
     ["unverified", undefined, 60, null],
   ] as const)("preserves %s evidence time", (freshnessKind, sourceTimestamp, age, expected) => {
-    const result = readRedemptionBackstopLiveMetadata("lusd-liquity", liveSnapshot("lusd-liquity", {
-      freshnessMode: "not-applicable",
-      redemption: { capacityUsd: 1_000_000, capacityKind: "live-direct", freshnessKind, sourceTimestamp },
-    }, { fetchedAt: now - Number(age), source: "liquity-v1", sourceModel: "single-bucket" }), now);
+    const result = readRedemptionBackstopLiveMetadata("lusd-liquity", liveSnapshot("lusd-liquity",
+      payload({ capacityKind: "live-direct", freshnessKind, sourceTimestamp }),
+      { fetchedAt: now - Number(age), source: "liquity-v1", sourceModel: "single-bucket" }), now);
     expect(result.evidenceObservedAt).toBe(expected);
   });
 
@@ -59,11 +68,8 @@ describe("retained redemption evidence", () => {
     const entry = await buildRedemptionBackstopEntry(
       {} as D1Database, "lusd-liquity", getRedemptionBackstopConfig("lusd-liquity")!,
       10_000_000, null, now,
-      { reserveSnapshotMetadata: liveSnapshot("lusd-liquity", {
-        freshnessMode: "not-applicable",
-        redemption: { capacityUsd: 10_000_000, capacityKind: "live-direct-bounded",
-          freshnessKind: "same-run-onchain", feeBps: 50, routeStatus: "open", routeStatusSource: "onchain" },
-      }, { fetchedAt: observedAt, source: "liquity-v1", sourceModel: "single-bucket" }) },
+      { reserveSnapshotMetadata: liveSnapshot("lusd-liquity", openPayload({ capacityUsd: 10_000_000, feeBps: 50 }),
+        { fetchedAt: observedAt, source: "liquity-v1", sourceModel: "single-bucket" }) },
     );
     const observation = entry.capacityProfile?.exitRouteObservations?.[0];
     expect(entry.updatedAt).toBe(now);
@@ -94,26 +100,28 @@ describe("redemption capacity payout identity", () => {
   });
 });
 
-function decodedRowMetadata(metadata: Record<string, unknown>): Record<string, unknown> {
+function decodeRow(metadata: string | null, syncState: ReserveSyncStateRecord | null): Record<string, unknown> {
   const decoded = parseReserveCompositionRow(
     {
       stablecoin_id: "lusd-liquity",
       slices: JSON.stringify([{ name: "ETH", pct: 100, risk: "very-low" }]),
       fetched_at: now - 60,
       source: "liquity-v1",
-      metadata: JSON.stringify(metadata),
+      metadata,
       warning_count: 0,
       warnings: null,
       adapter_source_model: "single-bucket",
       adapter_evidence_class: "independent",
     },
-    null,
+    syncState,
   );
 
   expect(decoded.issue).toBeNull();
   expect(decoded.record).not.toBeNull();
   return decoded.record!.metadata;
 }
+
+const decodedRowMetadata = (metadata: Record<string, unknown>) => decodeRow(JSON.stringify(metadata), null);
 
 function decodedLegacyRecoveredRowMetadata(metadata: Record<string, unknown>): Record<string, unknown> {
   const decodedMetadata = decodedRowMetadata(metadata);
@@ -132,34 +140,10 @@ function decodedLegacyRecoveredRowMetadata(metadata: Record<string, unknown>): R
     pendingAttemptId: null,
     lastSuccessAttemptId: null,
   };
-  const decoded = parseReserveCompositionRow(
-    {
-      stablecoin_id: "lusd-liquity",
-      slices: JSON.stringify([{ name: "ETH", pct: 100, risk: "very-low" }]),
-      fetched_at: now - 60,
-      source: "liquity-v1",
-      metadata: null,
-      warning_count: 0,
-      warnings: null,
-      adapter_source_model: "single-bucket",
-      adapter_evidence_class: "independent",
-    },
-    syncState,
-  );
-
-  expect(decoded.issue).toBeNull();
-  expect(decoded.record).not.toBeNull();
-  return decoded.record!.metadata;
+  return decodeRow(null, syncState);
 }
 
 describe("readRedemptionBackstopLiveMetadata", () => {
-  const payload = (redemption: Record<string, unknown>, metadata: Record<string, unknown> = {}) => ({
-    freshnessMode: "not-applicable", ...metadata,
-    redemption: {
-      capacityUsd: 1_000_000, capacityKind: "live-direct-bounded",
-      freshnessKind: "same-run-onchain", ...redemption,
-    },
-  });
   const payloadCases = [
     ["quarantines invalid source URLs rather than dropping constraints from a positive claim",
       payload({ sourceUrls: [
@@ -197,17 +181,7 @@ describe("readRedemptionBackstopLiveMetadata", () => {
         { assetId: "wtgxx-wisdomtree", weight: 0.07 },
       ],
     };
-    const metadata = readMetadata("cusd-cap", {
-      freshnessMode: "not-applicable",
-      redemption: {
-        capacityUsd: 30_000_000,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "open",
-        routeStatusSource: "onchain",
-        outputValuation,
-      },
-    });
+    const metadata = readMetadata("cusd-cap", openPayload({ capacityUsd: 30_000_000, outputValuation }));
 
     expect(metadata.canUseCapacity).toBe(true);
     expect(metadata.v9OutputValuation).toEqual(outputValuation);
@@ -231,17 +205,7 @@ describe("readRedemptionBackstopLiveMetadata", () => {
         { assetId: "asset:eura", weight: 0 },
       ],
     };
-    const metadata = readMetadata("deuro-deuro", {
-      freshnessMode: "not-applicable",
-      redemption: {
-        capacityUsd: 500_000,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "open",
-        routeStatusSource: "onchain",
-        outputValuation,
-      },
-    });
+    const metadata = readMetadata("deuro-deuro", openPayload({ capacityUsd: 500_000, outputValuation }));
 
     expect(metadata.v9OutputValuation).toEqual(outputValuation);
   });
@@ -262,17 +226,9 @@ describe("readRedemptionBackstopLiveMetadata", () => {
   });
 
   it("preserves an unproven settlement bound alongside the observed zero", () => {
-    const metadata = readMetadata("eearn-ember", decodedRowMetadata({
-      freshnessMode: "not-applicable",
-      redemption: {
-        capacityUsd: 0,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        settlementBoundUnproven: true,
-        routeStatus: "open",
-        routeStatusSource: "onchain",
-      },
-    }));
+    const metadata = readMetadata("eearn-ember", decodedRowMetadata(
+      openPayload({ capacityUsd: 0, settlementBoundUnproven: true }),
+    ));
 
     expect(metadata.settlementBoundUnproven).toBe(true);
     expect(metadata.immediateRedeemableUsd).toBeNull();
@@ -280,23 +236,18 @@ describe("readRedemptionBackstopLiveMetadata", () => {
   });
 
   it("quarantines malformed Cap output weights together with capacity", () => {
-    const metadata = readMetadata("cusd-cap", {
-      freshnessMode: "not-applicable",
-      redemption: {
-        capacityUsd: 30_000_000,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        outputValuation: {
-          sourceId: "cap-vault:chainlink-nav:test",
-          observedAt: now - 120,
-          unitValueUsd: 1,
-          basketWeights: [
-            { assetId: "usdc-circle", weight: 0.9 },
-            { assetId: "wtgxx-wisdomtree", weight: 0.2 },
-          ],
-        },
+    const metadata = readMetadata("cusd-cap", payload({
+      capacityUsd: 30_000_000,
+      outputValuation: {
+        sourceId: "cap-vault:chainlink-nav:test",
+        observedAt: now - 120,
+        unitValueUsd: 1,
+        basketWeights: [
+          { assetId: "usdc-circle", weight: 0.9 },
+          { assetId: "wtgxx-wisdomtree", weight: 0.2 },
+        ],
       },
-    });
+    }));
 
     expect(metadata.canUseCapacity).toBe(false);
     expect(metadata.immediateRedeemableUsd).toBeNull();
@@ -306,17 +257,7 @@ describe("readRedemptionBackstopLiveMetadata", () => {
   it.each(["2026-02-30", "2026-13-01", "20260512", "May 12, 2026"])(
     "quarantines invalid routeStatusReviewedAt value %s",
     (routeStatusReviewedAt) => {
-      const metadata = readMetadata("lusd-liquity", {
-        freshnessMode: "not-applicable",
-        redemption: {
-          capacityUsd: 1_000_000,
-          capacityKind: "live-direct-bounded",
-          freshnessKind: "same-run-onchain",
-          routeStatus: "open",
-          routeStatusSource: "onchain",
-          routeStatusReviewedAt,
-        },
-      });
+      const metadata = readMetadata("lusd-liquity", openPayload({ routeStatusReviewedAt }));
 
       expect(metadata.routeStatus).toBeNull();
       expect(metadata.routeStatusSource).toBeNull();
@@ -388,19 +329,10 @@ describe("readRedemptionBackstopLiveMetadata", () => {
   });
 
   it("lets valid nested redemption telemetry override malformed legacy fallback fields", () => {
-    const metadata = readMetadata("lusd-liquity", {
-      freshnessMode: "not-applicable",
-      immediateRedeemableUsd: "legacy-bad",
-      immediateRedeemableRatio: -0.5,
-      redemptionFeeBps: "legacy-fee-bad",
-      redemption: {
-        capacityUsd: 750_000,
-        capacityRatioOfSupply: 0.25,
-        feeBps: 42,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-      },
-    });
+    const metadata = readMetadata("lusd-liquity", payload(
+      { capacityUsd: 750_000, capacityRatioOfSupply: 0.25, feeBps: 42 },
+      { immediateRedeemableUsd: "legacy-bad", immediateRedeemableRatio: -0.5, redemptionFeeBps: "legacy-fee-bad" },
+    ));
 
     expect(metadata.immediateRedeemableUsd).toBe(750_000);
     expect(metadata.immediateRedeemableRatio).toBe(0.25);
@@ -431,18 +363,12 @@ describe("readRedemptionBackstopLiveMetadata", () => {
   });
 
   it("drops orphaned route status source and details when the status is invalid", () => {
-    const metadata = readMetadata("lusd-liquity", {
-      freshnessMode: "not-applicable",
-      redemption: {
-        capacityUsd: 1_000_000,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "closed",
-        routeStatusSource: "onchain",
-        routeStatusReason: "Adapter emitted a non-schema status.",
-        routeStatusReviewedAt: "2026-05-17",
-      },
-    });
+    const metadata = readMetadata("lusd-liquity", payload({
+      routeStatus: "closed",
+      routeStatusSource: "onchain",
+      routeStatusReason: "Adapter emitted a non-schema status.",
+      routeStatusReviewedAt: "2026-05-17",
+    }));
 
     expect(metadata.routeStatus).toBeNull();
     expect(metadata.routeStatusSource).toBeNull();
@@ -468,13 +394,7 @@ describe("readRedemptionBackstopLiveMetadata", () => {
   it("does not promote stale sourced route status as currently admitted evidence", () => {
     const metadata = readRedemptionBackstopLiveMetadata(
       "lusd-liquity",
-      liveSnapshot("lusd-liquity", {
-        freshnessMode: "not-applicable",
-        redemption: {
-          capacityUsd: 1_000_000, capacityKind: "live-direct-bounded",
-          freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain",
-        },
-      }, {
+      liveSnapshot("lusd-liquity", openPayload(), {
         fetchedAt: now - 3 * 86_400, source: "unit-test", sourceModel: "single-bucket",
         evidenceClass: "independent",
       }),
@@ -549,14 +469,8 @@ describe("readRedemptionBackstopLiveMetadata", () => {
   });
 
   it("uses scoreable nested redemption telemetry even when the snapshot evidence class is weak", () => {
-    const metadata = readMetadata("usdz-anzen", {
-      freshnessMode: "not-applicable",
-      redemption: {
-        capacityUsd: 0.006695,
-        capacityKind: "live-direct",
-        freshnessKind: "same-run-onchain",
-      },
-    }, "weak-live-probe");
+    const metadata = readMetadata("usdz-anzen",
+      payload({ capacityUsd: 0.006695, capacityKind: "live-direct" }), "weak-live-probe");
 
     expect(metadata.canUseCapacity).toBe(true);
     expect(metadata.immediateRedeemableUsd).toBe(0.006695);
@@ -631,10 +545,12 @@ describe("capacity-specific reserve evidence admission", () => {
     { freshnessMode: "unverified", redemption }, {
       fetchedAt: now - 10, admission: { eligible: false, reasons: ["invalid-freshness"], freshness: null },
     });
+  const readSrusd = (input: ReturnType<typeof snapshot>) =>
+    readRedemptionBackstopLiveMetadata("srusd-reservoir", input, now);
 
   it("admits a complete nested pinned scope without promoting composition", () => {
     const input = snapshot();
-    const result = readRedemptionBackstopLiveMetadata("srusd-reservoir", input, now);
+    const result = readSrusd(input);
     expect(result.canUseCapacity).toBe(true);
     expect(result.hasScoringEligibleFreshness).toBe(false);
     expect(input.admission?.eligible).toBe(false);
@@ -656,7 +572,7 @@ describe("capacity-specific reserve evidence admission", () => {
     [{ outputAssetKeys: ["usdc-circle", "usdt-tether"] }, "route-output-identity-unobserved"],
     [{ capacityUsd: undefined }, "redeemable-capacity-unobserved"],
   ] as const)("rejects incomplete nested evidence %j with typed cause %s", (changes, cause) => {
-    const result = readRedemptionBackstopLiveMetadata("srusd-reservoir", snapshot({ ...nested, ...changes }), now);
+    const result = readSrusd(snapshot({ ...nested, ...changes }));
     expect(result.canUseCapacity).toBe(false);
     expect(result.capacityRejectionReason).toBe(cause);
     if ("outputAssetKeys" in changes && changes.outputAssetKeys) {
@@ -668,7 +584,7 @@ describe("capacity-specific reserve evidence admission", () => {
     "never overrides immutable snapshot defect %s", (reason) => {
       const input = snapshot();
       input.admission = { eligible: false, reasons: ["invalid-freshness", reason], freshness: null };
-      const result = readRedemptionBackstopLiveMetadata("srusd-reservoir", input, now);
+      const result = readSrusd(input);
       expect(result.canUseCapacity).toBe(false);
       expect(result.canUseFee).toBe(false);
       expect(result.routeStatus).toBeNull();
@@ -681,14 +597,14 @@ describe("capacity-specific reserve evidence admission", () => {
     input.metadata.freshnessMode = "verified";
     input.metadata.sourceTimestamp = now - 90 * 86_400;
     input.admission = undefined;
-    expect(readRedemptionBackstopLiveMetadata("srusd-reservoir", input, now).capacityRejectionReason).toBe("stale");
+    expect(readSrusd(input).capacityRejectionReason).toBe("stale");
   });
 
   it("rejects insolvency instead of laundering it through the independent PSM scope", () => {
     const input = snapshot();
     input.warningCount = 1;
     input.warnings = [{ code: "reservoir-insolvent", severity: "warning", effect: "degraded", message: "fixture" }];
-    const result = readRedemptionBackstopLiveMetadata("srusd-reservoir", input, now);
+    const result = readSrusd(input);
     expect(result.canUseCapacity).toBe(false);
     expect(result.capacityRejectionReason).toBe("degraded-snapshot");
   });
@@ -697,7 +613,7 @@ describe("capacity-specific reserve evidence admission", () => {
     const input = liveSnapshot("srusd-reservoir", {
       freshnessMode: "not-applicable", redemption: { ...nested, capacityUsd: undefined },
     }, { fetchedAt: now - 10 });
-    const result = readRedemptionBackstopLiveMetadata("srusd-reservoir", input, now);
+    const result = readSrusd(input);
     expect(result.capacityRejectionReason).toBe("redeemable-capacity-unobserved");
     expect(result.canUseCapacity).toBe(false);
     expect(result.canUseFee).toBe(true);
@@ -723,12 +639,11 @@ describe("async cash is not holder completion capacity", () => {
 
 describe("adverse evidence cannot be erased by rejected capacity", () => {
   it.each(["paused", "degraded", "cohort-limited", "unknown"])("preserves non-allowlisted degraded %s and limiting evidence", (routeStatus) => {
-    const result = readRedemptionBackstopLiveMetadata("lusd-liquity", liveSnapshot("lusd-liquity", {
-      freshnessMode: "not-applicable",
-      redemption: { capacityUsd: 100, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
-        routeStatus, routeStatusSource: "onchain", routeStatusReason: "Observed impairment",
-        routeStatusReviewedAt: "2026-05-01", dailyLimitUsd: 5, settlementBoundUnproven: true },
-    }, { fetchedAt: now - 60, syncStatus: "degraded" }), now);
+    const result = readRedemptionBackstopLiveMetadata("lusd-liquity", liveSnapshot("lusd-liquity", payload({
+      capacityUsd: 100, capacityKind: "live-direct",
+      routeStatus, routeStatusSource: "onchain", routeStatusReason: "Observed impairment",
+      routeStatusReviewedAt: "2026-05-01", dailyLimitUsd: 5, settlementBoundUnproven: true,
+    }), { fetchedAt: now - 60, syncStatus: "degraded" }), now);
     expect(result.canUseCapacity).toBe(false);
     expect(result.immediateRedeemableUsd).toBeNull();
     expect(result.routeStatus).toBe(routeStatus);
@@ -744,19 +659,18 @@ describe("adverse evidence cannot be erased by rejected capacity", () => {
     ["paused", 3 * 86_400, "adverse-status-stale"], ["degraded", 3 * 86_400, "adverse-status-stale"],
     ["paused", 60, "Observed impairment"], ["cohort-limited", 3 * 86_400, "Observed impairment"],
   ] as const)("keeps expired adverse %s (age %is) with a machine-readable stale reason", (routeStatus, age, reason) => {
-    const result = readRedemptionBackstopLiveMetadata("lusd-liquity", liveSnapshot("lusd-liquity", {
-      freshnessMode: "not-applicable",
-      redemption: { capacityUsd: 0, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
-        routeStatus, routeStatusSource: "onchain", routeStatusReason: "Observed impairment" },
-    }, { fetchedAt: now - age, syncStatus: "degraded" }), now);
+    const result = readRedemptionBackstopLiveMetadata("lusd-liquity", liveSnapshot("lusd-liquity", payload({
+      capacityUsd: 0, capacityKind: "live-direct",
+      routeStatus, routeStatusSource: "onchain", routeStatusReason: "Observed impairment",
+    }), { fetchedAt: now - age, syncStatus: "degraded" }), now);
     expect(result).toMatchObject({ routeStatus, routeStatusSource: "onchain", routeStatusReason: reason, canUseCapacity: false, immediateRedeemableUsd: null });
     if (age > 60) expect(result.capacityRejectionReason).toBe("stale");
   });
 
   it("does not honour producer-authored suspended without authored routeSuspension", () => {
-    const result = readMetadata("lusd-liquity", { freshnessMode: "not-applicable",
-      redemption: { capacityUsd: 100, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
-        routeStatus: "suspended", routeStatusSource: "onchain" } });
+    const result = readMetadata("lusd-liquity", payload({
+      capacityUsd: 100, capacityKind: "live-direct", routeStatus: "suspended", routeStatusSource: "onchain",
+    }));
     expect(result.routeStatus).toBeNull();
     expect(result.routeStatusSource).toBeNull();
     expect(result.capacityNotes.some((note) => note.includes("routeSuspension"))).toBe(true);
