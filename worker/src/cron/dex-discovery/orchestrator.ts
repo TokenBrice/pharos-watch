@@ -85,6 +85,7 @@ interface DiscoveryCandidate {
   stablecoinId: string;
   tier: Exclude<EffectiveTier, "skip">;
   targets: ContractDeployment[];
+  current: ContractDeployment[];
   meta: DiscoveryMeta | undefined;
 }
 
@@ -653,9 +654,8 @@ export async function syncDexDiscovery(
         continue;
       }
 
-      // Only deployments whose stored outcome is incomplete, stale or
-      // superseded are re-read. The fence, the crawl and the outcome write all
-      // receive this filtered list, so a current row keeps its original clock.
+      // Keep the full footprint for cursor lookup. Only due deployments
+      // enter the window used for the attempt fence, crawl and outcome write.
       const dueSelection = selectDueDiscoveryDeployments({
         targets,
         rows: outcomeRowsById.get(coin.id) ?? [],
@@ -672,7 +672,8 @@ export async function syncDexDiscovery(
       eligibleCoins.push({
         stablecoinId: coin.id,
         tier,
-        targets: dueSelection.due,
+        targets,
+        current: dueSelection.current,
         meta: metaById.get(coin.id),
       });
     }
@@ -778,12 +779,13 @@ export async function syncDexDiscovery(
       // later stage can serve were never queried at all.
       const targetWindow = selectDiscoveryTargetWindow({
         targets: candidate.targets,
+        currentKeys: new Set(candidate.current.map(discoveryTargetCursorKey)),
         cursor: targetCursors.get(candidate.stablecoinId),
         budgetMs: DEX_DISCOVERY_PER_COIN_BUDGET_MS,
       });
       if (targetWindow.windowed) {
         windowedCoins += 1;
-        windowedDeploymentsDeferred += candidate.targets.length - targetWindow.targets.length;
+        windowedDeploymentsDeferred += candidate.targets.length - candidate.current.length - targetWindow.targets.length;
       }
 
       try {

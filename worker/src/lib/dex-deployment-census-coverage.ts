@@ -46,6 +46,8 @@ export interface DiscoveryTargetWindow {
 
 interface SelectDiscoveryTargetWindowOptions {
   targets: readonly ContractDeployment[];
+  /** Keep these deployments in the rotation order but never crawl or charge them. */
+  currentKeys?: ReadonlySet<string>;
   cursor: string | null | undefined;
   budgetMs: number;
 }
@@ -84,22 +86,26 @@ export function estimateDeploymentCrawlCostMs(chain: string, address?: string): 
  */
 export function selectDiscoveryTargetWindow({
   targets,
+  currentKeys,
   cursor,
   budgetMs,
 }: SelectDiscoveryTargetWindowOptions): DiscoveryTargetWindow {
-  const totalEstimatedCostMs = targets.reduce(
+  const due = currentKeys?.size ? targets.filter(t => !currentKeys.has(discoveryTargetCursorKey(t))) : targets;
+  const totalEstimatedCostMs = due.reduce(
     (sum, target) => sum + estimateDeploymentCrawlCostMs(target.chain, target.address),
     0,
   );
-  if (targets.length === 0 || totalEstimatedCostMs <= budgetMs) {
+  if (due.length === 0 || totalEstimatedCostMs <= budgetMs) {
     return {
-      targets: [...targets],
+      targets: [...due],
       windowed: false,
       estimatedCostMs: totalEstimatedCostMs,
       totalEstimatedCostMs,
     };
   }
 
+  // The last checked deployment is usually current. Dropping it before
+  // rotation loses the resume marker and repeatedly selects the same prefix.
   const grouped = new Map<string, ContractDeployment[]>();
   for (const target of targets) {
     const signature = getDexDiscoveryProviders(target.chain, target.address).join("+") || "unsupported";
@@ -123,6 +129,7 @@ export function selectDiscoveryTargetWindow({
   const window: ContractDeployment[] = [];
   let estimatedCostMs = 0;
   for (const target of rotated) {
+    if (currentKeys?.has(discoveryTargetCursorKey(target))) continue;
     const costMs = estimateDeploymentCrawlCostMs(target.chain, target.address);
     if (window.length > 0 && estimatedCostMs + costMs > budgetMs) break;
     window.push(target);
