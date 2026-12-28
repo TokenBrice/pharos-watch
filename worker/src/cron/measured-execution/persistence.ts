@@ -560,19 +560,20 @@ export async function loadPricingCarry(
 
 export async function rememberPricingProbeTargets(
   db: D1Database, generationId: string, targets: DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
-  carry?: Awaited<ReturnType<typeof loadPricingCarry>>, observedPoolIds?: readonly string[],
+  carry?: Awaited<ReturnType<typeof loadPricingCarry>>, observedPoolIds?: readonly string[], carryDisabled = false,
 ) {
   try {
     const admitted = targets.filter(validPricingIdentity).map(target => ({ target, generationId }));
     const seen = new Set(admitted.map(entry => catalogKey(entry.target)));
     const observed = new Set(observedPoolIds ?? []);
-    const carried = (carry?.entries ?? []).filter(entry =>
+    const carried = carryDisabled ? [] : (carry?.entries ?? []).filter(entry =>
       !seen.has(catalogKey(entry.target)) && !observed.has(entry.target.poolId),
     );
     const value = JSON.stringify({ generationId, targets: [...admitted, ...carried] });
     if (new TextEncoder().encode(value).length > PRICING_CATALOG_MAX_BYTES) return "inventory-limit";
     const result = await setCacheIfNewer(db, PRICING_ONLY_CATALOG, value, capturedAt, signal);
     if (!result.written) return "superseded";
+    if (carryDisabled) return "carry-disabled";
     return carry?.status ?? (admitted.length === targets.length ? "ok" : "invalid-descriptor");
   } catch {
     throwIfAborted(signal);

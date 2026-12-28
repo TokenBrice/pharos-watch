@@ -162,10 +162,10 @@ describe("measured execution durable publication", () => {
     const eth2 = aeroTarget({ poolId: "ethereum:0x" + "9".repeat(40) }), eth3 = aeroTarget({ poolId: "ethereum:0x" + "8".repeat(40) });
     const base = aeroTarget({ chain: "base", pricingFactoryAddress: "0x9cb220581b91b0c83223012fe69688b92ad07a76" });
     const id = (n: number) => "dex-liquidity-" + n;
-    const publish = async (at: number, targets: MeasuredTarget[], failure = "", observed?: string[]) => {
+    const publish = async (at: number, targets: MeasuredTarget[], failure = "", observed?: string[], noCarry = false) => {
       const prior = await loadPricingCarry(db, [failure], at);
       await pubGen(db, id(at), at);
-      return rememberPricingProbeTargets(db, id(at), targets, at, undefined, prior, observed);
+      return rememberPricingProbeTargets(db, id(at), targets, at, undefined, prior, observed, noCarry);
     };
     const read = (at = 5000) => loadProbes(db, at);
     await publish(1000, [eth, eth2, eth3, base]);
@@ -183,6 +183,9 @@ describe("measured execution durable publication", () => {
     sqlite.exec("DROP TRIGGER fail");
     expect(await publish(5000, [])).toBe("ok");
     expect(await read()).toMatchObject({ targets: [], telemetry: { pricingOnly: "ok" } });
+    await publish(6000, [eth, base]);
+    expect(await publish(7000, [{ ...base, capturedAt: 7000 }], source + ":ethereum", undefined, true)).toBe("carry-disabled");
+    expect((await read(7000)).targets).toEqual([{ ...base, capturedAt: 7000 }]);
   });
 
   it("joins closed-session history before scoring", async () => {

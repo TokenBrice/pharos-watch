@@ -417,6 +417,9 @@ describe("DEX liquidity scoring stage", () => {
     expect(consumingPool.pricingOnly?.targets.size).toBe(0);
     expect(consumingPool.pricingOnly?.observedPoolIds).toEqual([]);
     expect(consumingPool.metrics.size).toBe(0);
+    const huge = poolState(1);
+    huge.pricingOnly = { targets: new Map(), observedPoolIds: Array.from({ length: 5000 }, (_, i) => "ethereum:0x" + i.toString(16).padStart(40, "0")) };
+    expect(decode(encode(sourceState(), huge)).poolState.pricingOnly).toEqual({ targets: new Map(), carryDisabled: true });
   });
 
   it("persists bounded single-row chunks and loads only the exact preferred slot", async () => {

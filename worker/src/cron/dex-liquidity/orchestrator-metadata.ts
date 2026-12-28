@@ -125,6 +125,7 @@ export function buildDexLiquidityCronMetadata(params: {
     ...(scoreState.analysis.sourceCoverage.qualityDriftFlags ?? []),
     ...getDexLiquiditySourceQualityReasons(sourceState),
     ...(poolState.pricingOnly?.invalidPricingTargetCount ? ["pricing-catalog-invalid-target"] : []),
+    ...(poolState.pricingOnly?.carryDisabled ? ["pricing-catalog-carry-disabled"] : []),
   ])];
   return {
     ...(persistence.skippedReason === "required-baseline-read-failed"

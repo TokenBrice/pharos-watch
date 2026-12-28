@@ -314,11 +314,8 @@ export async function quoteAeroPricingRoutes(
             rows = await execute(calls.flatMap(route => route.calls));
           } catch (error) {
             if (signal.aborted && !rpcBudget.stopReason) throw error;
-            if (rpcBudget.stopReason) {
-              onBudgetStop?.(rpcBudget.stopReason);
-              return null;
-            }
-            return calls.map(() => "quoter-rpc-unavailable");
+            if (rpcBudget.stopReason) onBudgetStop?.(rpcBudget.stopReason);
+            return null;
           }
           if (!rows) return null;
           const decoded: AeroResult[] = [];

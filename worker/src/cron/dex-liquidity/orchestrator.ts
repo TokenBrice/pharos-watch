@@ -764,10 +764,19 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     stablecoinPriceById,
     capturedAt: ctx.syncStartSec,
   };
-  const pricingOnly = buildAeroPricingProbeTargets({
+  const aeroSource = CIRCUIT_SOURCE.AERO_SLIPSTREAM_API;
+  const aeroFailures = [...directApiPhase.failedSources, ...directApiPhase.degradedSources];
+  const aeroWhole = aeroFailures.includes(aeroSource);
+  const aeroDegradedChains = new Set(aeroFailures.filter(k => k.startsWith(aeroSource + ":")).map(k => k.slice(aeroSource.length + 1)));
+  const builtPricing = buildAeroPricingProbeTargets({
     pools: directApiPhase.pools, chainAddressToId: lookups.chainAddressToId,
     primaryPriceById, stablecoinPriceById, nowSec: Math.floor(Date.now() / 1000),
   });
+  const pricingOnly = {
+    targets: builtPricing.targets,
+    observedPoolIds: aeroWhole ? builtPricing.observedPoolIds
+      : aeroDegradedChains.size ? builtPricing.observedPoolIds.filter(id => aeroDegradedChains.has(id.split(":", 1)[0]!)) : [],
+  };
   const pancakeMeasuredExecutionTargets = buildPancakeMeasuredExecutionTargets(directTargetInput);
   const slipstreamMeasuredExecutionTargets = buildSlipstreamMeasuredExecutionTargets(directTargetInput);
   const uniswapV3BscShadowTargets = buildUniV3DirectMeasuredExecutionTargets(directTargetInput);
@@ -1657,7 +1666,8 @@ async function persistDexLiquidityScoreState(
     providerFamily: "d1", done: persistence.candidateRowsWritten ?? 0, total: persistence.expectedRowCount ?? scoreState.scoreResults.size,
     metadata: { generationId: persistence.generationId },
   });
-  const carry = poolState.pricingOnly ? await loadPricingCarry(ctx.db,
+  const carryDisabled = poolState.pricingOnly?.carryDisabled === true;
+  const carry = poolState.pricingOnly && !carryDisabled ? await loadPricingCarry(ctx.db,
     [...sourceState.failedSources, ...(sourceState.degradedSources ?? [])], Math.floor(Date.now() / 1000), ctx.signal) : null;
   const dexPriceDiagnostics = await computeDexPrices({
     db: ctx.db,
@@ -1684,7 +1694,7 @@ async function persistDexLiquidityScoreState(
   const pricingCatalog = dexPriceDiagnostics.publicationOutcome !== "published" ? "already-published"
     : !poolState.pricingOnly ? "legacy-stage-skipped"
     : await rememberPricingProbeTargets(ctx.db, publicationGenerationId, pricingTargets, ctx.syncStartSec,
-      ctx.signal, carry, poolState.pricingOnly.observedPoolIds);
+      ctx.signal, carry, poolState.pricingOnly.observedPoolIds, carryDisabled);
   sourceState.stablecoinPriceById.clear();
   sourceState.primaryPriceById?.clear();
   sourceState.priceObservations.clear();

@@ -117,6 +117,7 @@ type ScoringStageRecord =
       kind: "header";
       pricingTargetsTransported?: true;
       pricingObservedPoolIds?: string[];
+      pricingCarryDisabled?: true;
       schemaVersion: typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
       source: EncodedSourceHeader;
       pool: PoolHeader;
@@ -233,6 +234,7 @@ interface ScoringStageDecoder {
   pancakeMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
   pricingTargetsTransported?: true;
   pricingObservedPoolIds?: string[];
+  pricingCarryDisabled?: true;
   invalidPricingTargetCount: number;
   pricingTargets: Map<string, DexMeasuredExecutionTarget>;
   slipstreamMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
@@ -337,10 +339,16 @@ function* iterateScoringStageRecords(
     poolState.slipstreamMeasuredExecutionTargets;
   const pool = buildPoolHeader(poolState);
 
+  const rawObserved = poolState.pricingOnly?.observedPoolIds;
+  const observedBytes = rawObserved?.length ? textEncoder.encode(JSON.stringify(rawObserved)).byteLength : 0;
+  // Cap observed IDs in the header; on overflow omit them and disable carry rather than truncating.
+  const carryDisabled = poolState.pricingOnly?.carryDisabled === true || observedBytes > 64 * 1024;
+  const pricingObservedPoolIds = !carryDisabled && rawObserved?.length ? rawObserved : undefined;
   yield {
     kind: "header",
     pricingTargetsTransported: true,
-    ...(poolState.pricingOnly?.observedPoolIds ? { pricingObservedPoolIds: poolState.pricingOnly.observedPoolIds } : {}),
+    ...(pricingObservedPoolIds ? { pricingObservedPoolIds } : {}),
+    ...(carryDisabled ? { pricingCarryDisabled: true as const } : {}),
     schemaVersion: DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION,
     source: {
       ...source,
@@ -564,10 +572,14 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       if (observed !== undefined && (!Array.isArray(observed) || observed.some(id => typeof id !== "string" || !id))) {
         throw new Error("DEX liquidity scoring stage contains invalid pricing observed pool IDs");
       }
+      if (record.pricingCarryDisabled !== undefined && record.pricingCarryDisabled !== true) {
+        throw new Error("DEX liquidity scoring stage contains invalid pricing carry flag");
+      }
       decoder.sourceHeader = record.source;
       decoder.poolHeader = record.pool;
       decoder.pricingTargetsTransported = record.pricingTargetsTransported;
-      decoder.pricingObservedPoolIds = observed;
+      decoder.pricingCarryDisabled = record.pricingCarryDisabled;
+      decoder.pricingObservedPoolIds = record.pricingCarryDisabled ? undefined : observed;
       return;
     case "source-number": {
       const target = record.map === "stablecoinMcapById"
@@ -860,6 +872,7 @@ function finishScoringStageDecode(decoder: ScoringStageDecoder): {
       pricingOnly: decoder.pricingTargetsTransported === true ? {
         targets: decoder.pricingTargets,
         ...(decoder.pricingObservedPoolIds ? { observedPoolIds: decoder.pricingObservedPoolIds } : {}),
+        ...(decoder.pricingCarryDisabled ? { carryDisabled: true as const } : {}),
         ...(decoder.invalidPricingTargetCount && { invalidPricingTargetCount: decoder.invalidPricingTargetCount }),
       } : undefined,
       poolRejections,

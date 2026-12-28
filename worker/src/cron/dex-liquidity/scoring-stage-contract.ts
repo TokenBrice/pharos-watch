@@ -74,6 +74,7 @@ export interface DexLiquidityPoolState {
   pricingOnly?: {
     targets: Map<string, DexMeasuredExecutionTarget>;
     observedPoolIds?: string[];
+    carryDisabled?: true;
     invalidPricingTargetCount?: number;
   };
   closureValuationRejectedAssetIds?: string[];
