@@ -16,7 +16,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** prepares commits, the release branch and PR, watches checks and deploys, and runs read-only acceptance.
 - **Cross-model review:** the verdict for engineering, CI, architecture or test-budget changes, recorded in the PR engineering section before merge.
 - **Operator:** explicit release approval and every domain change in the release, confirmed before merge.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 

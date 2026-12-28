@@ -20,7 +20,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** researches tracked refreshes and ships primary-source 72-hour stubs under the standing approval.
 - **Cross-model review:** none by default.
 - **Operator:** approves every other addition, each promotion, delisting proposals and scope changes; a prior explicit cohort instruction stays valid for its coins.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 

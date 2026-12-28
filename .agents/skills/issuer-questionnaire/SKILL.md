@@ -22,7 +22,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** drafts and ranks questions; never contacts the issuer or edits coin data.
 - **Cross-model review:** none.
 - **Operator:** decides whether and when the questionnaire is sent; issuer answers become facts only after independent re-verification.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Select Questions
 

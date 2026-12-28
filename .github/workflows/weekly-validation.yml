@@ -440,17 +440,11 @@ jobs:
             echo "::warning title=Issue hygiene unavailable::Failed to fetch GitHub issues; the issue hygiene section reports unavailable."
           fi
 
-      - name: Install route Markdown parser dependencies
-        id: route-parser
-        continue-on-error: true
-        run: timeout --kill-after=5s 90s npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-
       - name: Render the weekly report
         env:
           SINCE: ${{ steps.window.outputs.since }}
           UNTIL: ${{ steps.window.outputs.until }}
           MAX_RUNS: ${{ steps.window.outputs.max_runs }}
-          ROUTE_PARSER_INSTALL_OUTCOME: ${{ steps.route-parser.outcome }}
         run: |
           set -euo pipefail
           out=".tmp/ci-weekly/report.md"

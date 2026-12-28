@@ -8,9 +8,10 @@
  * `doneWhenScoreReasonAbsent`), but no code evaluated them, so landed closures sat
  * beside stale deferrals. This script performs that join.
  *
- * Inputs are the append-only ledger and a missing-data registry regenerated from
- * one fresh replay (optionally cross-checked against that exact replay). Output is
- * one verdict per claim group, evaluated on its latest appended decision:
+ * Inputs are the reviewed ledger (compacted current-state base `0000.json` plus
+ * any append segments) and a missing-data registry regenerated from one fresh
+ * replay (optionally cross-checked against that exact replay). Output is one
+ * verdict per claim group, evaluated on its latest decision:
  *
  * - `closed`             every machine-checkable sentinel is absent on the bound
  *                        registry, nothing measured-adverse or sibling replaced
@@ -122,6 +123,15 @@ const LedgerSchema = z
   .object({
     schemaVersion: z.number().int(),
     allowedDecisions: z.array(z.string().min(1)).min(1),
+    compactedFrom: z
+      .object({
+        compactedAt: z.string().min(1),
+        sourceDecisionCount: z.number().int().min(0),
+        retainedClaimGroupCount: z.number().int().min(0),
+        supersededDecisionCount: z.number().int().min(0),
+      })
+      .loose()
+      .optional(),
     decisions: z.array(
       z
         .object({
@@ -132,6 +142,7 @@ const LedgerSchema = z
           deferState: z.string().min(1).nullable().optional(),
           sentinels: z.unknown().optional(),
           taskIds: z.unknown().optional(),
+          trailingOutcomeCount: z.number().int().min(1).optional(),
         })
         .loose(),
     ),

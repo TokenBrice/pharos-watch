@@ -1,1 +1,0 @@
-../../../.agents/skills/mint-authority-research/SKILL.md

@@ -33,7 +33,7 @@ import {
 import { collectNavigationFailures } from "../lib/doc-sync/navigation";
 
 const RUNTIME_DOC = "docs/worker-infrastructure.md";
-const ISOLATE_DOC = "docs/process/worker-infrastructure-appendix.md";
+const ISOLATE_DOC = "docs/worker-infrastructure.md";
 const runtimeDoc = read(RUNTIME_DOC);
 const publicToml = read("worker/wrangler.toml");
 
@@ -92,7 +92,7 @@ describe("doc-sync Worker runtime documentation", () => {
 
   it.each([
     runtimeDoc.replace("```toml", "```text"),
-    "## Runtime Limits and Observability\nNo snippet.\n## Another Section\n```toml\nminify = true\n```",
+    `## Runtime Limits and Observability\nNo snippet.\n## Another Section\n\`\`\`toml\nminify = true\n\`\`\`\n${renderIsolateLocalStateDocumentation()}`,
   ])("rejects a missing or malformed generated TOML snippet", (document) => {
     expect(checkWithOverrides({ [RUNTIME_DOC]: document }))
       .toEqual([expect.objectContaining({ file: RUNTIME_DOC, label: "generated doc contract worker-runtime-limits" })]);
@@ -167,18 +167,22 @@ describe("doc-sync methodology owner sentences", () => {
 });
 
 describe("doc-sync isolate-local state documentation", () => {
+  const isolateRegion = renderIsolateLocalStateDocumentation();
+
   it.each([
     "",
     `${ISOLATE_LOCAL_STATE_DOC_START}stale${ISOLATE_LOCAL_STATE_DOC_END}`,
-    `${renderIsolateLocalStateDocumentation()}${ISOLATE_LOCAL_STATE_DOC_START}`,
-    `${renderIsolateLocalStateDocumentation()}${ISOLATE_LOCAL_STATE_DOC_END}`,
-  ])("rejects missing, stale or duplicate registry regions", (document) => {
-    const failures = checkWithOverrides({ [ISOLATE_DOC]: document });
+    `${isolateRegion}${ISOLATE_LOCAL_STATE_DOC_START}`,
+    `${isolateRegion}${ISOLATE_LOCAL_STATE_DOC_END}`,
+  ])("rejects missing, stale or duplicate registry regions", (replacement) => {
+    const failures = checkWithOverrides({
+      [ISOLATE_DOC]: runtimeDoc.replace(isolateRegion, replacement),
+    });
     expect(failures).toEqual([
       expect.objectContaining({
         file: ISOLATE_DOC,
         label: "isolate-local state registry",
-        expected: renderIsolateLocalStateDocumentation(),
+        expected: isolateRegion,
       }),
     ]);
   });
@@ -313,11 +317,9 @@ describe("doc-sync agent navigation contract", () => {
   const body = `${"x".repeat(51 * 1024)}\n`;
   const doc = (nav: string) => `# Doc\n\n> **Agent navigation** — ${nav}\n\n## Big\n\n${body}## Small\n\ntext\n`;
 
-  it("verifies anchors, size hints and oversized-section coverage", () => {
-    expect(collectNavigationFailures("docs/x.md", doc("[Big](#big) ~51 KB · [Small](#small)"))).toEqual([]);
+  it("verifies live anchors in agent navigation blocks", () => {
+    expect(collectNavigationFailures("docs/x.md", doc("[Big](#big) · [Small](#small)"))).toEqual([]);
     expect(collectNavigationFailures("docs/x.md", doc("[Small](#small) · [Gone](#gone)")).map(({ label }) => label)).toEqual(["navigation anchor #gone"]);
-    expect(collectNavigationFailures("docs/x.md", doc("[Big](#big) ~30 KB")).map(({ label }) => label)).toEqual(["navigation size #big"]);
-    expect(collectNavigationFailures("docs/x.md", doc("[Small](#small) ~1 KB")).map(({ label }) => label)).toEqual(["navigation omits oversized section #big"]);
     expect(collectNavigationFailures("docs/x.md", `# D\n\n> **Agent navigation** — [G](#g) · [F](#f)\n\nG\n---\n\n${body}\`\`\`md\n\`\`\`ts\n## F\n\`\`\`\n`).map(({ label }) => label)).toEqual(["navigation anchor #f"]);
   });
 

@@ -20,7 +20,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** researches and proposes; edits only the compliance sidecar inside the approved scope.
 - **Cross-model review:** schema and validator changes.
 - **Operator:** approves the write scope, score-affecting or reader-visible status changes and every `GENIUS_REGIME_STATE` transition.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 

@@ -16,7 +16,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** drains the queue into reviewed mappings, intentional gaps or deferrals.
 - **Cross-model review:** config-schema, producer and source-risk-registry changes.
 - **Operator:** mappings that move published yield rankings or scores, and new intentional gaps on listed coins.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Mandatory Core
 

@@ -371,7 +371,7 @@ const safetyProducer = getPublicProducerGraceBudget(PUBLIC_PRODUCER_INTERVAL_SEC
 const freshnessBlocks: readonly DocContractBlock[] = [
   {
     id: "yield-publication-freshness-bands",
-    file: "docs/process/yield-intelligence-appendix.md",
+    file: "docs/yield-intelligence-operations.md",
     value: `fresh through ${integer(yieldBudget * yieldBands.degraded)} seconds, degraded through ${integer(yieldBudget * yieldBands.stale)} seconds, then stale.`,
   },
   {

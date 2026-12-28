@@ -4,7 +4,7 @@ Use for a broad semantic audit of the verified corpus, with or without delegatio
 
 ## Inventory And Partition
 
-Build the inventory from `getVerifiedDocFiles` in `scripts/lib/doc-files.mts`. Convert its absolute paths to repository-relative paths. For each mapping in `docs/doc-ownership.json`, join by `path` using `enumerateDocReferences` in `scripts/lib/doc-ownership-registry.mts`. This includes background, required and selector-only owners. Carry labels, source globs, rules and `alsoRead` as hints. Keep unmatched documents.
+Build the inventory from `getVerifiedDocFiles` in `scripts/lib/doc-files.mts`. Convert its absolute paths to repository-relative paths. For runbooks and family source globs, consult `RUNBOOK_INDEX` and `PATH_FAMILIES` in `scripts/lib/doc-ownership-registry.mts` (`docs/doc-ownership.json`). Keep unmatched documents.
 
 For a targeted audit, select only the requested paths. Otherwise cover `docs/` and `README.md`. Assign agent guidance separately when requested. Verify paths exist, record `path`, `category`, line count, source hints and depth, then partition into disjoint assignments. Report every skip and reason.
 

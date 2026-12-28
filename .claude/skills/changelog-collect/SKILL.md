@@ -1,1 +1,0 @@
-../../../.agents/skills/changelog-collect/SKILL.md

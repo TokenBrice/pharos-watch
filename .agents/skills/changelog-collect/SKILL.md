@@ -20,7 +20,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** collects, curates and drafts the weekly entry; commits only when `--commit` was authorized.
 - **Cross-model review:** noise-filter or registry-generator changes.
 - **Operator:** approves the entry's public wording; publication follows the release runner.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Collect And Curate
 

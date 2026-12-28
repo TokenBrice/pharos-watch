@@ -320,43 +320,34 @@ describe("focused checks", () => {
     expect(runCommandImpl).not.toHaveBeenCalled();
   });
 
-  it.each([false, true])("reports incomplete routing before any checks (planOnly=%s)", async (planOnly) => {
-    const runCommandImpl = vi.fn();
+  it.each([false, true])("plans and executes baseline checks for unmapped paths without routing-incomplete aborts (planOnly=%s)", async (planOnly) => {
+    const runCommandImpl = vi.fn().mockResolvedValue({ status: 0, durationMs: 5 });
     const stdout = writer();
-    const warning = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    try {
-      await expect(runFocusedChecks({
-        argv: ["--file", "src/app/page.tsx", "--file", "worker/new-runtime/producer.ts", "--json", ...(planOnly ? ["--plan-only"] : [])],
-        runCommandImpl,
-        stdout,
-        stderr: writer(),
-      })).resolves.toBe(1);
-      expect(JSON.parse(stdout.output())).toMatchObject({
-        status: "routing-incomplete",
-        unmappedPaths: ["worker/new-runtime/producer.ts"],
-        planOnly,
-        lanes: expect.arrayContaining([expect.objectContaining({ status: "skipped" })]),
-      });
-      expect(runCommandImpl).not.toHaveBeenCalled();
-    } finally {
-      warning.mockRestore();
-    }
+    await expect(runFocusedChecks({
+      argv: ["--file", "src/app/page.tsx", "--file", "worker/new-runtime/producer.ts", "--json", ...(planOnly ? ["--plan-only"] : [])],
+      runCommandImpl,
+      stdout,
+      stderr: writer(),
+    })).resolves.toBe(0);
+    expect(JSON.parse(stdout.output())).toMatchObject({
+      status: planOnly ? "planned" : "passed",
+      planOnly,
+    });
+    if (planOnly) expect(runCommandImpl).not.toHaveBeenCalled();
+    else expect(runCommandImpl).toHaveBeenCalled();
   });
 
-  it.each([
-    ["--staged"], ["--staged", "--plan-only"],
-    ["--base", "frozen-base"], ["--base", "frozen-base", "--plan-only"],
-    [], ["--plan-only"],
-  ])("fails closed for unmapped Git-selected paths with %j", async (...selection) => {
+  it("plans baseline checks for unmapped Git-selected paths without aborting", async () => {
     const readChangedFiles = vi.spyOn(changeContract, "readChangedFiles").mockReturnValue(["worker/new-runtime/producer.ts"]);
     const runCommandImpl = vi.fn();
     const stdout = writer();
     try {
       expect(await runFocusedChecks({
-        argv: [...selection, "--json"], runCommandImpl, stdout, stderr: writer(),
-      })).toBe(1);
+        argv: ["--staged", "--plan-only", "--json"], runCommandImpl, stdout, stderr: writer(),
+      })).toBe(0);
       expect(JSON.parse(stdout.output())).toMatchObject({
-        status: "routing-incomplete", unmappedPaths: ["worker/new-runtime/producer.ts"],
+        status: "planned",
+        planOnly: true,
       });
       expect(runCommandImpl).not.toHaveBeenCalled();
     } finally {
@@ -373,7 +364,7 @@ describe("focused checks", () => {
       runCommandImpl, stdout, stderr: writer(),
     })).toBe(0);
     expect(JSON.parse(stdout.output())).toMatchObject({
-      status: "intentional-no-check", unmappedPaths: [], checks: [], planOnly,
+      status: "intentional-no-check", checks: [], planOnly,
     });
     expect(runCommandImpl).not.toHaveBeenCalled();
     readChangedFiles.mockRestore();

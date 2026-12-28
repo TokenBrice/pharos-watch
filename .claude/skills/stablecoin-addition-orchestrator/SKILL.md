@@ -1,1 +1,0 @@
-../../../.agents/skills/stablecoin-addition-orchestrator/SKILL.md

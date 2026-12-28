@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detailSnapshotSourceUpdatedAt } from "../detail-snapshot-inputs";
 import { DetailSnapshotInputsResponseSchema } from "../../types/detail-snapshot-inputs";
 
-// docs/api-reference.md:124 and docs/process/worker-infrastructure-appendix.md:408
+// docs/api-reference.md and docs/worker-infrastructure.md#http-request-handling
 // admit legacy reconstruction only from a valid `Date`; producer clocks more than
 // 60 s in the future are outside the shared timestamp allowance
 // (worker/src/lib/api-freshness-age.ts:1). The helper feeds persisted snapshot

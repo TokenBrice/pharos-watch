@@ -1,1 +1,0 @@
-../../../.agents/skills/safety-score-curation/SKILL.md

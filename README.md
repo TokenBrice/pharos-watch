@@ -62,7 +62,7 @@ docs/         Verified product, architecture, methodology, and runbook docs
 .github/      CI, security scanning, dependency policy, issue templates
 ```
 
-Detailed architecture lives in [docs/architecture.md](./docs/architecture.md); route ownership and the agent workflow live in [docs/process/agent-start-here.md](./docs/process/agent-start-here.md).
+Detailed architecture lives in [docs/architecture.md](./docs/architecture.md); agent guidelines live in [AGENTS.md](./AGENTS.md).
 
 ## Local Development
 

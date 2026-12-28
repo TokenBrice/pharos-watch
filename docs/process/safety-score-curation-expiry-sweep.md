@@ -515,18 +515,22 @@ fail-closed, never a wrong booking, and the preview books fewer groups than the 
 headline. Approve the PR only after the preview names every skipped row. Never copy the
 reviewer's `factsClosed`; the applier derives it.
 
-All ledger writes go through the same `ledger-append.ts` rules: append-only history,
+All ledger writes go through the same `ledger-append.ts` rules: append-only segments,
 duplicate rejection, atomic write, optimistic SHA concurrency and the churn park rule.
 The latest decision per group is the greatest `reviewedAt`, ties to the later append (the
 checker uses the same selection). The committed ledger is segmented: the ledger tooling
 (`ledger-append`, the sentinel checker, the applier and the worklist) reads the
-`safety-score-missing-data-reviewed-ledger/` directory, whose `0000.json` is the former
-single-file history moved verbatim (SHA-256 pinned in `ledger-append.ts`) and whose later
+`safety-score-missing-data-reviewed-ledger/` directory, whose `0000.json` is the
+compacted per-group current-state snapshot (SHA-256 pinned in `ledger-append.ts`;
+`trailingOutcomeCount` preserves churn streaks, and full pre-compaction history lives in
+git history at `7a57a0eb4e`) and whose later
 `NNNN.json` v2 segments each hold one write's appends in the current work-type and
-resolution-mode vocabulary (the historical `DEPLOYMENT_CONTROL` spelling stays readable
-only in `0000`), read in segment order. The default path is that directory, and a legacy
-`safety-score-missing-data-reviewed-ledger.json` path resolves to it; a write only creates
-the next segment (a full sibling temporary hard-linked into place, never replacing a
+resolution-mode vocabulary, read in segment order. Future compactions run via
+`npx tsx scripts/maintenance/ledger-append.ts --compact --write --update-pin` (atomically
+staging the new snapshot and updating the pinned `0000.json` SHA-256; if a compaction is
+interrupted mid-swap, run `--recover` before retrying in a fresh process). The default path is that directory, and a legacy
+`safety-score-missing-data-reviewed-ledger.json` path resolves to it; a normal append only
+creates the next segment (a full sibling temporary hard-linked into place, never replacing a
 racing segment), and a modified `0000`, a `--ledger` naming one
 segment, a single file that is not one v1 envelope object, or a file and directory side by
 side (whichever is passed) fail closed. A fourth identical trailing outcome is rejected without

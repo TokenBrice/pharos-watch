@@ -14,13 +14,12 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** triages the queues, appends dated ledger decisions and drafts reviewed edges.
 - **Cross-model review:** admission-rule, queue and threshold changes.
 - **Operator:** edges or withholdings that move a grade, and any fund-retention consequence; delisting stays out of scope.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Required Context
 
 Read routed docs and scoped instructions, [coverage semantics](../../../docs/dependency-map.md#dependency-coverage-audit), and the runbook's [commands](../../../docs/runbooks/dependency-network.md#scope-and-commands). In `shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json`, read only the current claim groups and their decision history to derive the latest status; do not preload the whole ledger. Queue builders, thresholds and report sections live in `scripts/lib/dependency-coverage-audit.ts` (`scripts/maintenance/generate-dependency-coverage-audit.ts` is only the CLI wrapper); admission rules in `shared/lib/dependency-derivation.ts`; reviews in `shared/data/coverage-dispositions/dependency-target-dispositions.ts`.
 
-Use the [reserve-research](../reserve-research/SKILL.md) skill for reserve evidence, provenance, custody, backing dependencies and source freshness. Read the relevant adapter and authored reserves before changing a claim. For pinned RPC reads, follow [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
+Use the [reserve-research](../reserve-research/SKILL.md) skill for reserve evidence, provenance, custody, backing dependencies and source freshness. Read the relevant adapter and authored reserves before changing a claim. For pinned RPC reads, follow [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md).
 
 ## Queue Snapshot
 

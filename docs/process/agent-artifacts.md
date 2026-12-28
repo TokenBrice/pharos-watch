@@ -18,7 +18,7 @@ Before removing scratch, search verified docs, tests, source comments and change
 
 ### Follow-up issues
 
-Default to `Follow-ups: none`. Under [Do this last](../../AGENTS.md#do-this-last), file only work that would silently slip after the session. Search all issue states first and reuse existing owners. Keep one issue per rollout or theme, advance its earliest remaining due date, and avoid child or replacement tickets. Finish buildable fixes separately from passive waits and verification.
+File only work that would silently slip after the session. Search all issue states first and reuse existing owners. Keep one issue per rollout or theme, advance its earliest remaining due date, and avoid child or replacement tickets. Finish buildable fixes separately from passive waits and verification.
 
 | Label | When to use it |
 | --- | --- |
@@ -43,31 +43,3 @@ Evidence: PR, run, issue-comment permalink or verified doc anchor
 ```
 
 For follow-ups, calendar entries and upstream waits, put the next check date alone on the Due line. The [daily reminder](../../.github/workflows/ops-followups.yml) reads the first matching date, includes today UTC and ignores trailing text. Close with the PR (`Closes #N`) or an evidence comment after recording durable facts.
-
-## Pinned On-Chain Evidence
-
-See [pinned capture and provider rules](pinned-onchain-evidence.md).
-
-## Architectural decisions
-
-See the [ADR charter and enforcement rules](adr-charter.md#architectural-decisions).
-
-## Agent Skills
-
-See [skill layout, metadata and budgets](harness-and-hooks.md#agent-skills).
-
-## Harness Configuration
-
-See [harness parity and delegation](harness-and-hooks.md#harness-configuration).
-
-## Recurring Maintenance
-
-See [weekly queues and retention](harness-and-hooks.md#recurring-maintenance).
-
-## Plugins And MCP
-
-See [plugin policy](harness-and-hooks.md#plugins-and-mcp).
-
-## Local Hook Setup
-
-See [hook installation and diagnostics](harness-and-hooks.md#local-hook-setup).

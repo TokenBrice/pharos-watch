@@ -40,7 +40,7 @@ const GENERATED_DOC_BLOCKS = [
     render: renderOperatorOriginAccessEnvBlock,
   },
   {
-    filePath: resolve(repoRoot, "docs/process/worker-infrastructure-appendix.md"),
+    filePath: resolve(repoRoot, "docs/worker-infrastructure.md"),
     marker: "ENV-CONTRACT:WORKER-INFRASTRUCTURE",
     render: renderWorkerInfrastructureEnvBlock,
   },

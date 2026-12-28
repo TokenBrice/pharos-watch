@@ -1,1 +1,0 @@
-../../../.agents/skills/worker-cron-change/SKILL.md

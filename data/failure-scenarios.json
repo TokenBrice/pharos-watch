@@ -1268,7 +1268,8 @@
       "status": "approved",
       "reviewedBy": "DEC-20261224-2",
       "reviewedAt": "2026-12-24T14:47:08.648Z",
-      "contentSha256": "88c996b4cb28c0f2cb650da23ef2a40c9541972bce42caf1476eed7f602ce18b"
+      "contentSha256": "88c996b4cb28c0f2cb650da23ef2a40c9541972bce42caf1476eed7f602ce18b",
+      "approvalUrl": "https://github.com/TokenBrice/pharos-watch/issues/2815#issuecomment-8069922590"
     }
   },
   "usdc-circle": {
@@ -11723,7 +11724,8 @@
       "status": "approved",
       "reviewedBy": "DEC-20261225-3",
       "reviewedAt": "2026-12-25T09:37:05.245Z",
-      "contentSha256": "5a30a58499f0a282ef324cffcdbd21eab34cc9f360ee0c851496a040c7a7e870"
+      "contentSha256": "5a30a58499f0a282ef324cffcdbd21eab34cc9f360ee0c851496a040c7a7e870",
+      "approvalUrl": "https://github.com/TokenBrice/pharos-watch/issues/2815#issuecomment-8069922590"
     }
   },
   "bold-liquity": {

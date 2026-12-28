@@ -21,7 +21,6 @@ const groups = [
   ["local-write", "none", "check", "curation-audits", "check:addition"],
   ["local-write", "remote", "dry-run", "curation-audits", "funding:reconcile refresh:bridge-outsider-reach"],
   ["local-write", "none", "dry-run", "curation-audits", "changelog:collect scaffold:pre-launch-stub"],
-  ["local-write", "none", "dry-run", "operator-cli-contract", "doc-ownership:edit"],
   ["local-write", "remote", "dry-run", "curation-audits", "refresh:assurance-reports"],
   ["local-write", "local", "execute", "smoke-and-operations", "dev:next qa:a11y qa:visual"],
   ["local-write", "remote", "execute", "smoke-and-operations", "dev preview:agent"],
@@ -137,8 +136,8 @@ const supports = [
   ["ops:d1 check:remote-d1-schema digest:curation refresh:bridge-outsider-reach", "--dry-run --execute"],
   ["funding:reconcile", "--execute"],
   ["scaffold:pre-launch-stub", "--write"],
-  ["doc-ownership:edit sync:digests freeze-stablecoin ops:d1-insights ops:night-watch-worker ops:benchmark-worker-compatibility", "--dry-run"],
-  ["doc-ownership:edit digest:curation refresh:assurance-reports check:site-csp-sync", "--write"],
+  ["sync:digests freeze-stablecoin ops:d1-insights ops:night-watch-worker ops:benchmark-worker-compatibility", "--dry-run"],
+  ["digest:curation refresh:assurance-reports check:site-csp-sync", "--write"],
   ["sync:digests generate:public-datasets generate:wrangler-crons build:world-map logos:compact logos:cemetery-atlas subset:fonts build:og-cemetery build:og-evergreen", "--check"],
   [`agent:route check:focused check:pr check:pr:static check:script-entrypoints check:unused-code
     check:architecture-boundaries check:agent-guides check:env-contract

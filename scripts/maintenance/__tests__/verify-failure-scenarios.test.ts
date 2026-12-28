@@ -11,7 +11,7 @@ import type {
 } from "@shared/lib/failure-scenario-checks/context";
 import { assertScenarioRegistry, pinScenarioChain, documentText, parseDocumentRefreshSelection, planDocumentRefresh } from "../verify-failure-scenarios";
 import {
-  assertApprovalReference, buildScenarioBrief, findApprovedBaseline, recordScenarioApproval, renderScenarioBrief,
+  assertApprovalUrl, buildScenarioBrief, findApprovedBaseline, recordScenarioApproval, renderScenarioBrief,
 } from "../approve-failure-scenario";
 import { computeFailureScenarioContentHash } from "@shared/lib/failure-scenarios";
 import type { ScenarioDocumentBaselines } from "@shared/lib/failure-scenario-checks/context";
@@ -439,7 +439,7 @@ describe("scenario approval brief and hash-bound recording", () => {
     expect(brief).toMatchObject({ reviewState: "draft", contentSha256: hash, changes: null, recommendation: { decision: "approve-if-confirmed" } });
     const card = renderScenarioBrief(brief);
     expect(card).toContain(`Primary sources to check (${eurc.sources.length})`);
-    expect(card).toContain(`--record-approval --coin eurc-circle --approved-by "<maintainer or DEC id>" --content-sha256 ${hash}`);
+    expect(card).toContain(`--record-approval --coin eurc-circle --approved-by "<maintainer>" --content-sha256 ${hash} --approval-url "<github-permalink>"`);
   });
 
   it("reports changed primary sources and conditions against the last approved version", () => {
@@ -481,17 +481,37 @@ describe("scenario approval brief and hash-bound recording", () => {
     for (const coin of Object.keys(records).filter((id) => id !== "eurc-circle")) expect(written[coin]).toEqual(records[coin]);
   });
 
-  it("binds a DEC reference to a recorded ruling that quotes the fingerprint", () => {
-    const rulings = (decision: string) => JSON.stringify({ schemaVersion: 1, rulings: [{
-      id: "DEC-20261220-1", date: "2026-12-20", domain: "failure-scenarios", question: "Approve the EURC scenario?", decision, bindsTo: ["data/failure-scenarios.json"],
-    }] });
-    for (const action of ["Reject", "Denied", "Decline", "Defer", "Hold", "Revoke", "Do not approve", "Reviewed", "Approve usds-sky instead of"]) {
-      expect(() => assertApprovalReference("DEC-20261220-1", "eurc-circle", hash, rulings(`${action} eurc-circle content ${hash}.`)))
-        .toThrow(/explicitly approve/);
+  it("validates GitHub issue, pull request, and comment permalink approval URLs", () => {
+    const valid = [
+      "https://github.com/TokenBrice/pharos-watch/issues/2815",
+      "https://github.com/TokenBrice/pharos-watch/issues/2815#issuecomment-8133118263",
+      "https://github.com/TokenBrice/pharos-watch/pull/2857",
+      "https://github.com/TokenBrice/pharos-watch/pull/2857#pullrequestreview-123456",
+      "https://github.com/TokenBrice/pharos-watch/pull/2857#discussion_r987654",
+    ];
+    for (const url of valid) {
+      expect(assertApprovalUrl(url)).toBe(url);
+      const { scenario } = recordScenarioApproval(sourceFile, {
+        coinId: "eurc-circle", approvedBy: "Maintainer", contentSha256: hash, now: new Date("2026-12-20T00:00:00Z"), approvalUrl: url,
+      });
+      expect(scenario.review).toMatchObject({ status: "approved", approvalUrl: url, contentSha256: hash });
     }
-    expect(() => assertApprovalReference("Maintainer", "eurc-circle", hash, null)).not.toThrow();
-    expect(() => assertApprovalReference("DEC-20261220-1", "eurc-circle", hash, rulings(`Approve eurc-circle content ${hash}.`))).not.toThrow();
-    expect(() => assertApprovalReference("DEC-20261220-1", "eurc-circle", hash, rulings("Approve eurc-circle."))).toThrow(/does not quote/);
-    expect(() => assertApprovalReference("DEC-20261220-2", "eurc-circle", hash, rulings(`Approve ${hash}.`))).toThrow(/not recorded/);
+    for (const invalid of [
+      "http://github.com/TokenBrice/pharos-watch/issues/2815",
+      "https://example.com/TokenBrice/pharos-watch/issues/2815",
+      "https://github.com/other-owner/pharos-watch/issues/2815",
+      "https://user:pass@github.com/TokenBrice/pharos-watch/issues/2815",
+      "https://github.com:8443/TokenBrice/pharos-watch/issues/2815",
+      "https://github.com/TokenBrice/pharos-watch/blob/main/README.md",
+      "https://github.com/TokenBrice/pharos-watch/issues/0",
+      "https://github.com/TokenBrice/pharos-watch/issues/2815?tab=readme",
+      "https://github.com/TokenBrice/pharos-watch/issues/2815#other",
+      "DEC-20261220-1",
+    ]) {
+      expect(() => assertApprovalUrl(invalid)).toThrow(/GitHub issue, pull request, or comment permalink URL/);
+      expect(() => recordScenarioApproval(sourceFile, {
+        coinId: "eurc-circle", approvedBy: "Maintainer", contentSha256: hash, now: new Date("2026-12-20T00:00:00Z"), approvalUrl: invalid,
+      })).toThrow(/GitHub issue, pull request, or comment permalink URL/);
+    }
   });
 });

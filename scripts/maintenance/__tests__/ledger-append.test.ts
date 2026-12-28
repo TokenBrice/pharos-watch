@@ -1,4 +1,5 @@
-import fs, { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -6,14 +7,17 @@ import {
   LedgerAppendError,
   appendCurationLedgerDecisions,
   assertCurationLedgerAppendOnly,
+  compactCurationLedger,
   curationLedgerParkState,
   indexLatestCurationDecisions,
   parseCurationLedger,
   readCurationLedger,
+  recoverInterruptedCompaction,
   runLedgerAppendCli,
   serializeCurationLedger,
   serializeCurationLedgerSegment,
   sha256Hex,
+  writeCompactedCurationLedger,
   writeCurationLedger,
   type CurationLedger,
   type LedgerAppendFailureReason,
@@ -309,5 +313,382 @@ describe("curation ledger append", () => {
     const latest = indexLatestCurationDecisions(ledger.decisions);
     expect(latest.get(FIXTURE_GROUP)).toMatchObject({ index: 0 });
     expect(latest.get(otherGroup)).toMatchObject({ index: 3 });
+  });
+
+  it("compacts to one row per claimGroupId while preserving trailingOutcomeCount and park state", () => {
+    const parkedGroup = FIXTURE_GROUP;
+    const twoRunGroup = "MINT_AUTHORITY:two-run";
+    const unparkedGroup = "ORACLE_PROFILE:unparked";
+    const singleGroup = "ACCESS_REVIEW:single";
+    const full = makeLedger([
+      datedDecision(1, { claimGroupId: parkedGroup }),
+      datedDecision(2, { claimGroupId: parkedGroup }),
+      datedDecision(3, { claimGroupId: parkedGroup }),
+      datedDecision(1, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" }),
+      datedDecision(2, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" }),
+      datedDecision(1, { claimGroupId: unparkedGroup, workType: "ORACLE_PROFILE" }),
+      datedDecision(2, { claimGroupId: unparkedGroup, workType: "ORACLE_PROFILE" }),
+      datedDecision(3, { claimGroupId: unparkedGroup, workType: "ORACLE_PROFILE" }),
+      datedDecision(4, {
+        claimGroupId: unparkedGroup,
+        workType: "ORACLE_PROFILE",
+        unpark: { rationale: "Fresh source", evidence: ["source 4 fresh"] },
+      }),
+      datedDecision(1, { claimGroupId: singleGroup, workType: "ACCESS_REVIEW" }),
+      datedDecision(2, { claimGroupId: singleGroup, workType: "ACCESS_REVIEW", decision: "promote", factsClosed: 1 }),
+    ]);
+
+    const compacted = compactCurationLedger(full, {
+      compactedAt: "2026-12-28",
+      sourceCommit: "7a57a0eb4e",
+      sourceSegments: ["0000.json", "0001.json"],
+    });
+    expect(compacted.decisions).toHaveLength(4);
+    expect(compacted.compactedFrom).toEqual({
+      compactedAt: "2026-12-28",
+      sourceCommit: "7a57a0eb4e",
+      sourceSegments: ["0000.json", "0001.json"],
+      sourceDecisionCount: 11,
+      retainedClaimGroupCount: 4,
+      supersededDecisionCount: 7,
+    });
+    expect(curationLedgerParkState(compacted.decisions)).toEqual(curationLedgerParkState(full.decisions));
+    expect(compacted.decisions.find((d) => d.claimGroupId === parkedGroup)?.trailingOutcomeCount).toBe(3);
+    expect(compacted.decisions.find((d) => d.claimGroupId === twoRunGroup)?.trailingOutcomeCount).toBe(2);
+    expect(compacted.decisions.find((d) => d.claimGroupId === unparkedGroup)?.trailingOutcomeCount).toBe(4);
+    expect(compacted.decisions.find((d) => d.claimGroupId === singleGroup)?.trailingOutcomeCount).toBeUndefined();
+
+    // Churn parking still refuses a 4th identical outcome on the compacted parked group.
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: compacted, decisions: [datedDecision(4, { claimGroupId: parkedGroup })] }),
+      "parked-repeated-outcome",
+    );
+    // Appending a 3rd defer to a compacted 2-run group transitions it to parked.
+    const withThird = appendCurationLedgerDecisions({
+      ledger: compacted,
+      decisions: [datedDecision(3, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" })],
+    }).ledger;
+    expect(curationLedgerParkState(withThird.decisions).get(twoRunGroup)).toBe("parked");
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: withThird, decisions: [datedDecision(4, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" })] }),
+      "parked-repeated-outcome",
+    );
+    // Re-compacting preserves the summed streak (2 + 1 = 3) and round-trips through serialization.
+    const recompacted = parseCurationLedger(JSON.parse(serializeCurationLedger(compactCurationLedger(withThird, { compactedAt: "2026-12-29" }))));
+    expect(recompacted.decisions.find((d) => d.claimGroupId === twoRunGroup)?.trailingOutcomeCount).toBe(3);
+    expect(curationLedgerParkState(recompacted.decisions).get(twoRunGroup)).toBe("parked");
+
+    // Replaying the exact latest original row OR any superseded historical row is rejected as duplicate-decision.
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: compacted, decisions: [datedDecision(2, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" })] }),
+      "duplicate-decision",
+    );
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: compacted, decisions: [datedDecision(1, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" })] }),
+      "duplicate-decision",
+    );
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: compacted, decisions: [datedDecision(3, { claimGroupId: parkedGroup })] }),
+      "duplicate-decision",
+    );
+
+    // Unparking a compacted parked group citing only superseded prior evidence is rejected as unpark-evidence-not-new.
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({
+        ledger: compacted,
+        decisions: [datedDecision(5, {
+          claimGroupId: parkedGroup,
+          evidence: ["source 1"],
+          unpark: { rationale: "Re-citing old superseded source", evidence: ["source 1"] },
+        })],
+      }),
+      "unpark-evidence-not-new",
+    );
+    // Unparking with genuinely new evidence still succeeds after compaction.
+    expect(appendCurationLedgerDecisions({
+      ledger: compacted,
+      decisions: [datedDecision(5, {
+        claimGroupId: parkedGroup,
+        evidence: ["brand new source"],
+        unpark: { rationale: "New primary filing", evidence: ["brand new source"] },
+      })],
+    }).appended).toHaveLength(1);
+
+    // Backdated append-tail: a promote followed by three backdated defers preserves the append-tail streak.
+    const backdatedGroup = "RESERVE_SLICE:backdated";
+    const backdatedFull = makeLedger([
+      datedDecision(9, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "promote", sentinels: [] }),
+      datedDecision(1, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" }),
+      datedDecision(2, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" }),
+      datedDecision(3, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" }),
+    ]);
+    const backdatedCompacted = compactCurationLedger(backdatedFull, { compactedAt: "2026-12-28" });
+    expect(curationLedgerParkState(backdatedCompacted.decisions)).toEqual(curationLedgerParkState(backdatedFull.decisions));
+    expect(backdatedCompacted.decisions[0]).toMatchObject({
+      decision: "promote",
+      trailingOutcomeDecision: "defer",
+      trailingOutcomeCount: 3,
+    });
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({
+        ledger: backdatedFull,
+        decisions: [datedDecision(4, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" })],
+      }),
+      "parked-repeated-outcome",
+    );
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({
+        ledger: backdatedCompacted,
+        decisions: [datedDecision(4, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" })],
+      }),
+      "parked-repeated-outcome",
+    );
+  });
+
+  it("stages, locks, validates, coordinates pin updates, and recovers cleanly on writeCompactedCurationLedger", () => {
+    const directory = temporaryDirectory();
+    const segmentedDir = join(directory, "ledger");
+    mkdirSync(segmentedDir);
+    const baseLedger = makeLedger([datedDecision(1), datedDecision(2)]);
+    const baseSerialized = serializeCurationLedger(baseLedger);
+    const baseSha = sha256Hex(baseSerialized);
+    writeFileSync(join(segmentedDir, "0000.json"), baseSerialized);
+    const appendedLedger = appendCurationLedgerDecisions({ ledger: baseLedger, decisions: [datedDecision(3)] }).ledger;
+    writeCurationLedger({ path: segmentedDir, ledger: appendedLedger, segment0000Sha256: baseSha });
+
+    const before = readCurationLedger(segmentedDir, { segment0000Sha256: baseSha });
+    expect(before.segments).toHaveLength(2);
+    const compacted = compactCurationLedger(before.ledger, { compactedAt: "2026-12-28" });
+
+    // Concurrent append between read and compaction fails closed as ledger-changed without touching disk.
+    const racing = appendCurationLedgerDecisions({
+      ledger: before.ledger,
+      decisions: [datedDecision(4, { claimGroupId: "ACCESS_REVIEW:race", workType: "ACCESS_REVIEW" })],
+    }).ledger;
+    writeCurationLedger({ path: segmentedDir, ledger: racing, segment0000Sha256: baseSha });
+    expectAppendReason(
+      () => writeCompactedCurationLedger({
+        path: segmentedDir,
+        ledger: compacted,
+        expectedSha256: before.sha256,
+        segment0000Sha256: baseSha,
+      }),
+      "ledger-changed",
+    );
+    expect(readdirSync(segmentedDir).sort()).toEqual(["0000.json", "0001.json", "0002.json"]);
+
+    // Rollback on post-swap error (e.g. failed pin write) restores original segmented directory intact.
+    const fresh = readCurationLedger(segmentedDir, { segment0000Sha256: baseSha });
+    const freshCompacted = compactCurationLedger(fresh.ledger, { compactedAt: "2026-12-28" });
+    const pinFile = join(directory, "pin.ts");
+    writeFileSync(pinFile, `export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n  "${baseSha}";\n`);
+    expect(() => writeCompactedCurationLedger({
+      path: segmentedDir,
+      ledger: freshCompacted,
+      expectedSha256: fresh.sha256,
+      segment0000Sha256: baseSha,
+      pinSourcePath: pinFile,
+      onAfterSwap: () => { throw new Error("simulated post-swap crash"); },
+    })).toThrow("simulated post-swap crash");
+    expect(readdirSync(segmentedDir).sort()).toEqual(["0000.json", "0001.json", "0002.json"]);
+    expect(readFileSync(pinFile, "utf8")).toContain(baseSha);
+
+    // Interrupted backup removal leaves live directory with only the validated single segment and updated pin.
+    let observedBackup = "";
+    expect(() => writeCompactedCurationLedger({
+      path: segmentedDir,
+      ledger: freshCompacted,
+      expectedSha256: fresh.sha256,
+      segment0000Sha256: baseSha,
+      pinSourcePath: pinFile,
+      onAfterValidateStage: () => {
+        // An interleaved writeCurationLedger must fail closed under the shared exclusive lock.
+        expectAppendReason(
+          () => writeCurationLedger({
+            path: segmentedDir,
+            ledger: appendCurationLedgerDecisions({
+              ledger: fresh.ledger,
+              decisions: [datedDecision(6, { claimGroupId: "ACCESS_REVIEW:interleaved", workType: "ACCESS_REVIEW" })],
+            }).ledger,
+            segment0000Sha256: baseSha,
+          }),
+          "ledger-changed",
+        );
+      },
+      onBeforeRemoveBackup: (backupDir) => {
+        observedBackup = backupDir;
+        throw new Error("interrupted backup cleanup");
+      },
+    })).toThrow("interrupted backup cleanup");
+    expect(observedBackup).toBeTruthy();
+    expect(readdirSync(segmentedDir)).toEqual(["0000.json"]);
+    const newSha = sha256Hex(readFileSync(join(segmentedDir, "0000.json")));
+    expect(readFileSync(pinFile, "utf8")).toContain(newSha);
+    expect(readCurationLedger(segmentedDir, { segment0000Sha256: newSha }).ledger.decisions).toHaveLength(2);
+    // Journal recovery cleans up leftover backup directory cleanly.
+    expect(recoverInterruptedCompaction(segmentedDir)).toBe("completed");
+    expect(fs.existsSync(observedBackup)).toBe(false);
+
+    // Crash recovery: SIGKILL between rename 1 & rename 2 (live dir absent) + dead-PID lockfile restores backup.
+    const crashDir = join(directory, "crash-between-renames");
+    const crashStage = join(directory, ".crash-between-renames.compact-stage-dead");
+    const crashBackup = join(directory, ".crash-between-renames.compact-prev-dead");
+    mkdirSync(crashBackup);
+    mkdirSync(crashStage);
+    writeFileSync(join(crashBackup, "0000.json"), baseSerialized);
+    const nextSerialized = serializeCurationLedger(freshCompacted);
+    const nextCrashSha = sha256Hex(nextSerialized);
+    writeFileSync(join(crashStage, "0000.json"), nextSerialized);
+    const crashPin = join(directory, "crash-pin.ts");
+    writeFileSync(crashPin, `export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n  "${baseSha}";\n`);
+    writeFileSync(join(directory, ".crash-between-renames.lock"), JSON.stringify({ pid: 999_999_999, host: hostname() }));
+    writeFileSync(
+      join(directory, ".crash-between-renames.compact.journal.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        targetAbs: crashDir,
+        stageDir: crashStage,
+        backupDir: crashBackup,
+        prevSha: baseSha,
+        nextSha: nextCrashSha,
+        pinSourcePath: crashPin,
+      }),
+    );
+    expect(recoverInterruptedCompaction(crashDir)).toBe("rolled-back");
+    expect(readCurationLedger(crashDir, { segment0000Sha256: baseSha }).ledger.decisions).toHaveLength(2);
+    expect(fs.existsSync(crashStage)).toBe(false);
+    expect(fs.existsSync(crashBackup)).toBe(false);
+
+    // Crash recovery: SIGKILL after rename 2 before pin write completes pin atomically and cleans backup.
+    renameSync(crashDir, crashBackup);
+    mkdirSync(crashDir);
+    writeFileSync(join(crashDir, "0000.json"), nextSerialized);
+    writeFileSync(join(directory, ".crash-between-renames.lock"), JSON.stringify({ pid: 999_999_999, host: hostname() }));
+    writeFileSync(
+      join(directory, ".crash-between-renames.compact.journal.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        targetAbs: crashDir,
+        stageDir: crashStage,
+        backupDir: crashBackup,
+        prevSha: baseSha,
+        nextSha: nextCrashSha,
+        pinSourcePath: crashPin,
+      }),
+    );
+    expect(recoverInterruptedCompaction(crashDir)).toBe("completed");
+    expect(readFileSync(crashPin, "utf8")).toContain(nextCrashSha);
+    expect(readCurationLedger(crashDir, { segment0000Sha256: nextCrashSha }).ledger.decisions).toHaveLength(2);
+    expect(fs.existsSync(crashBackup)).toBe(false);
+
+    // Crash recovery: SIGKILL between journal publication and rename 1 (prevSha live, no backup) cleans stage & journal.
+    const preRenameDir = join(directory, "crash-pre-rename");
+    const preRenameStage = join(directory, ".crash-pre-rename.compact-stage-dead");
+    const preRenameBackup = join(directory, ".crash-pre-rename.compact-prev-dead");
+    mkdirSync(preRenameDir);
+    mkdirSync(preRenameStage);
+    writeFileSync(join(preRenameDir, "0000.json"), baseSerialized);
+    writeFileSync(join(preRenameStage, "0000.json"), nextSerialized);
+    const preRenamePin = join(directory, "pre-rename-pin.ts");
+    writeFileSync(preRenamePin, `export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n  "${baseSha}";\n`);
+    writeFileSync(join(directory, ".crash-pre-rename.lock"), JSON.stringify({ pid: 999_999_999, host: hostname(), token: "dead-1" }));
+    writeFileSync(
+      join(directory, ".crash-pre-rename.compact.journal.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        targetAbs: preRenameDir,
+        stageDir: preRenameStage,
+        backupDir: preRenameBackup,
+        prevSha: baseSha,
+        nextSha: nextCrashSha,
+        pinSourcePath: preRenamePin,
+      }),
+    );
+    expect(recoverInterruptedCompaction(preRenameDir)).toBe("rolled-back");
+    expect(readCurationLedger(preRenameDir, { segment0000Sha256: baseSha }).ledger.decisions).toHaveLength(2);
+    expect(fs.existsSync(preRenameStage)).toBe(false);
+    expect(fs.existsSync(join(directory, ".crash-pre-rename.compact.journal.json"))).toBe(false);
+    expect(recoverInterruptedCompaction(preRenameDir)).toBe("none");
+
+    // Competing dead-PID reclaimers: if another process already replaced the dead lock with a live lock,
+    // stale takeover refuses to unlink the new live owner's lockfile.
+    const lockPath = join(directory, ".crash-pre-rename.lock");
+    const reclaimPath = `${lockPath}.reclaim`;
+    writeFileSync(lockPath, JSON.stringify({ pid: 999_999_999, host: hostname(), token: "dead-2" }));
+    writeFileSync(reclaimPath, "held-by-contender");
+    expectAppendReason(() => recoverInterruptedCompaction(preRenameDir), "ledger-changed");
+    expect(fs.existsSync(lockPath)).toBe(true);
+    rmSync(reclaimPath);
+    // Replace dead lock with live lock mid-check (simulating contender acquiring between read and reclaim).
+    const livePayload = `${JSON.stringify({ pid: process.pid, host: hostname(), token: "live-winner" })}\n`;
+    const realOpen = fs.openSync.bind(fs);
+    const openSpy = vi.spyOn(fs, "openSync").mockImplementation((p, flags, ...rest) => {
+      const fd = realOpen(p, flags, ...(rest as []));
+      if (String(p) === reclaimPath) writeFileSync(lockPath, livePayload);
+      return fd;
+    });
+    try {
+      expectAppendReason(() => recoverInterruptedCompaction(preRenameDir), "ledger-changed");
+      expect(readFileSync(lockPath, "utf8")).toBe(livePayload);
+    } finally {
+      openSpy.mockRestore();
+      rmSync(lockPath, { force: true });
+    }
+
+    // Explicit CLI --recover reconciles an interrupted swap before any ledger read.
+    renameSync(crashDir, crashBackup);
+    writeFileSync(join(directory, ".crash-between-renames.lock"), JSON.stringify({ pid: 999_999_999, host: hostname(), token: "dead-3" }));
+    writeFileSync(
+      join(directory, ".crash-between-renames.compact.journal.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        targetAbs: crashDir,
+        stageDir: crashStage,
+        backupDir: crashBackup,
+        prevSha: nextCrashSha,
+        nextSha: nextCrashSha,
+        pinSourcePath: null,
+      }),
+    );
+    const recoverLines: string[] = [];
+    expect(runLedgerAppendCli(["--recover", "--ledger", crashDir], { stdout: { write: (t) => recoverLines.push(t) } })).toBe(0);
+    expect(recoverLines.join("")).toContain("rolled-back");
+    expect(readCurationLedger(crashDir, { segment0000Sha256: nextCrashSha }).ledger.decisions).toHaveLength(2);
+
+    // CLI refuses --update-pin against a non-canonical copy directory or cross-worktree cwd ledger.
+    const copyDir = join(directory, "copy-ledger");
+    mkdirSync(copyDir);
+    writeFileSync(join(copyDir, "0000.json"), baseSerialized);
+    const out = { write: () => true };
+    expect(() => runLedgerAppendCli(["--compact", "--write", "--update-pin", "--ledger", copyDir], { stdout: out }))
+      .toThrow(/canonical default ledger directory/);
+    const fakeCheckout = join(directory, "other-checkout");
+    const fakeDefault = join(fakeCheckout, ".github/artifacts/safety-score-missing-data-reviewed-ledger");
+    mkdirSync(fakeDefault, { recursive: true });
+    writeFileSync(join(fakeDefault, "0000.json"), baseSerialized);
+    const prevCwd = process.cwd();
+    process.chdir(fakeCheckout);
+    try {
+      expect(() => runLedgerAppendCli(["--compact", "--write", "--update-pin"], { stdout: out }))
+        .toThrow(/canonical default ledger directory/);
+      expect(() => runLedgerAppendCli(["--compact", "--write"], { stdout: out }))
+        .toThrow(/another checkout's default ledger/);
+    } finally {
+      process.chdir(prevCwd);
+    }
+  });
+
+  it("supports --compact preview and --write on a single-file ledger", () => {
+    const directory = temporaryDirectory();
+    const ledgerPath = join(directory, "ledger.json");
+    writeFileSync(ledgerPath, serializeCurationLedger(makeLedger([datedDecision(1), datedDecision(2), datedDecision(3)])));
+    const output = { lines: [] as string[], write(text: string) { this.lines.push(text); return true; } };
+    expect(runLedgerAppendCli(["--compact", "--compacted-at", "2026-12-28", "--ledger", ledgerPath], { stdout: output })).toBe(1);
+    expect(readCurationLedger(ledgerPath).ledger.decisions).toHaveLength(3);
+    expect(runLedgerAppendCli(["--compact", "--compacted-at", "2026-12-28", "--ledger", ledgerPath, "--write"], { stdout: output })).toBe(1);
+    const after = readCurationLedger(ledgerPath).ledger;
+    expect(after.decisions).toHaveLength(1);
+    expect(after.decisions[0]?.trailingOutcomeCount).toBe(3);
+    expect(curationLedgerParkState(after.decisions).get(FIXTURE_GROUP)).toBe("parked");
   });
 });

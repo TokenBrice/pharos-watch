@@ -2,8 +2,8 @@
 /**
  * Render the weekly CI report: lane p50/p90 against the report-only lane
  * budgets, the PR failure rate by failing lane, the slowest test files, the
- * test files added in the window, the test/production byte ratio, advisory
- * route-context budget breaches, and 7-day GitHub issue hygiene.
+ * test files added in the window, the test/production byte ratio, and 7-day
+ * GitHub issue hygiene.
  *
  * Every remote read stays in `.github/workflows/weekly-validation.yml`
  * (`gh api`, nightly artifact download, `git log`), so this module only parses
@@ -16,11 +16,10 @@
  * a lane and never hard-codes a second copy of a budget. Cadence and the issue
  * identity belong to `docs/testing.md#scheduled-validation`.
  */
-import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, resolve } from "node:path";
-import { argv as processArgv, env, execPath } from "node:process";
-import { fileURLToPath } from "node:url";
+import { argv as processArgv } from "node:process";
 import {
   parseCliInteger,
   parseStrictCliArgs,
@@ -30,14 +29,6 @@ import {
   writeFileResolved,
 } from "../lib/cli-args.mjs";
 import { REPO_ROOT } from "../lib/change-contract-common.ts";
-import {
-  buildRouteContext,
-  enumerateReadingSignatures,
-  ROUTE_CONTEXT_CEILINGS,
-  type RouteClass,
-  type RouteContext,
-  type RouteContextDocumentCache,
-} from "../lib/change-contract-routing.ts";
 import { PR_LANES, PR_PREPARE_BUDGET_SECONDS } from "../lib/pr-lanes.mts";
 
 const USAGE = `Usage: node --import tsx scripts/maintenance/report-ci-weekly.ts --runs <runs.json> --jobs <jobs.json> --since <ISO> [--expected-runs <N>] [--max-runs <N>] [--timings <test-timings.json>] [--added-test-log <git-log.txt>] [--issues <issues.json>] [--until <ISO>] [--run-url <url>] [--repo-root <dir>] [--output <report.md>] [--json]
@@ -139,12 +130,6 @@ export interface UnavailableInput {
   reason: string;
 }
 
-interface RouteBudgetMeasurement extends Pick<RouteContext, "class" | "status"> {
-  file: string;
-  mode: "auto" | "contract";
-  bytes: number;
-}
-
 export interface WindowOpenedIssue {
   number: number;
   createdAt: string;
@@ -193,7 +178,6 @@ export interface WeeklyReportInput {
   addedTestLog: string | null;
   addedTestSizes: Record<string, number>;
   codeBytes: CodeByteSummary | null;
-  routeBudgets?: RouteBudgetMeasurement[] | null;
   issues?: IssueHygieneInput | null;
   unavailable: UnavailableInput[];
   notes: string[];
@@ -212,7 +196,6 @@ export interface WeeklyReport extends FailureCensus {
   addedTotal: number;
   addedUnmeasured: number;
   codeBytes: CodeByteSummary | null;
-  routeBudgets: RouteBudgetMeasurement[] | null;
   issueHygiene: IssueHygieneSummary | null;
   unavailable: UnavailableInput[];
   notes: string[];
@@ -669,7 +652,6 @@ export function buildWeeklyReport(input: WeeklyReportInput): WeeklyReport {
     addedTotal: added.total,
     addedUnmeasured: added.unmeasured,
     codeBytes: input.codeBytes,
-    routeBudgets: input.routeBudgets ?? null,
     issueHygiene: input.issues ? summarizeIssueHygiene(input.issues, input.since, input.until) : null,
     unavailable: input.unavailable,
     notes: input.notes,
@@ -768,29 +750,6 @@ export function renderWeeklyReport(report: WeeklyReport): string {
       "Test corpus counts `__tests__/` and `__fixtures__/` paths plus `*.test.*`, `*.spec.*` and `*.test-support.*` files; both sides are tracked code extensions only.",
     );
   }
-  lines.push("", "## Route-context budgets", "");
-  if (report.routeBudgets === null) {
-    lines.push("Unavailable — the route signatures could not be measured from this checkout.");
-  } else {
-    const over = report.routeBudgets.filter((row) => row.status === "over-budget");
-    lines.push(
-      `${over.length} of ${report.routeBudgets.length} tracked single-file route signatures exceed their advisory ceilings (auto and contract modes).`,
-      "",
-      "| Route class | Ceiling (B) | Over ceiling | Measured |",
-      "|---|---:|---:|---:|",
-    );
-    for (const routeClass of Object.keys(ROUTE_CONTEXT_CEILINGS) as RouteClass[]) {
-      if (routeClass === "multi-domain-batch") continue;
-      lines.push(`| ${routeClass} | ${ROUTE_CONTEXT_CEILINGS[routeClass]} | ${over.filter((row) => row.class === routeClass).length} | ${report.routeBudgets.filter((row) => row.class === routeClass).length} |`);
-    }
-    if (over.length > 0) {
-      const excess = (row: RouteBudgetMeasurement) => row.bytes - ROUTE_CONTEXT_CEILINGS[row.class];
-      lines.push("", `Largest ${Math.min(over.length, 5)} breaches by excess bytes:`, "");
-      for (const row of over.sort((a, b) => excess(b) - excess(a)).slice(0, 5)) {
-        lines.push(`- \`${row.file}\` (${row.mode}, ${row.class}) — ${row.bytes} B, ${excess(row)} B over ceiling.`);
-      }
-    }
-  }
   lines.push("", "## Issue hygiene (7d)", "");
   if (report.issueHygiene === null) {
     lines.push("Unavailable — no GitHub issue hygiene snapshot was supplied for this window.");
@@ -867,16 +826,6 @@ export function measureAddedTestSizes(files: readonly string[], root: string): R
   return sizes;
 }
 
-function measureRouteBudgets(): RouteBudgetMeasurement[] {
-  const signatures = enumerateReadingSignatures();
-  if (signatures.length === 0) throw new Error("no-mapped-signatures");
-  const documents: RouteContextDocumentCache = new Map();
-  return signatures.map(({ file, mode, contract }) => {
-    const context = buildRouteContext(contract, { documents });
-    return { file, mode, class: context.class, status: context.status, bytes: context.total.bytes };
-  });
-}
-
 export function main(argv: readonly string[] = processArgv.slice(2)): number {
   const { values } = parseStrictCliArgs(argv, {
     options: {
@@ -886,7 +835,6 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
       issues: { type: "string" },
       jobs: { type: "string" },
       json: { type: "boolean" },
-      "measure-route-budgets": { type: "boolean" },
       output: { type: "string" },
       "repo-root": { type: "string" },
       "run-url": { type: "string" },
@@ -897,10 +845,6 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
     },
   });
   if (writeCliHelpIfRequested(values, USAGE)) return 0;
-  if (values["measure-route-budgets"]) {
-    process.stdout.write(JSON.stringify(measureRouteBudgets()));
-    return 0;
-  }
   const since = requireCliString(values.since, "--since");
   const until = typeof values.until === "string" && values.until ? values.until : new Date().toISOString();
   const maxRuns = values["max-runs"] === undefined
@@ -948,28 +892,6 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
     unavailable.push({ section: "test-production-bytes", reason: `tracked-files:unavailable:${error instanceof Error ? error.message : "unknown"}` });
   }
 
-  let routeBudgets: RouteBudgetMeasurement[] | null = null;
-  try {
-    // The router loads its ownership registry and scoped guides from its own checkout.
-    if (realpathSync(root) !== realpathSync(REPO_ROOT)) throw new Error("checkout-mismatch");
-    if (env.ROUTE_PARSER_INSTALL_OUTCOME && env.ROUTE_PARSER_INSTALL_OUTCOME !== "success") {
-      throw new Error("parser-install-failed");
-    }
-    const measured = spawnSync(execPath, [
-      "--experimental-strip-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
-      fileURLToPath(import.meta.url), "--measure-route-budgets",
-    ], {
-      encoding: "utf8", timeout: 60_000, killSignal: "SIGKILL", stdio: ["ignore", "pipe", "inherit"],
-    });
-    if (measured.error && "code" in measured.error && measured.error.code === "ETIMEDOUT") {
-      throw new Error("measurement-timeout");
-    }
-    if (measured.error || measured.status !== 0) throw new Error("measurement-failed");
-    routeBudgets = JSON.parse(measured.stdout) as RouteBudgetMeasurement[];
-  } catch (error) {
-    unavailable.push({ section: "route-context-budgets", reason: `route-context:unavailable:${error instanceof Error ? error.message : "unknown"}` });
-  }
-
   let issues: IssueHygieneInput | null = null;
   const issuesInput = readOptionalInput(typeof values.issues === "string" ? values.issues : undefined, "issues");
   if (issuesInput.text === null) {
@@ -994,7 +916,6 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
       ? {}
       : measureAddedTestSizes(parseAddedTestFiles(addedTestLog).map((entry) => entry.file), root),
     codeBytes,
-    routeBudgets,
     issues,
     unavailable,
     notes,

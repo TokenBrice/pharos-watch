@@ -63,7 +63,7 @@
       "retired": {
         "reviewedAt": "2026-11-22T16:30:00Z",
         "reviewer": "Pharos #1683 Part 2B sUSDe bridge-route and incident research (2026-11-22)",
-        "reason": "Ethereum StakedUSDeOFTAdapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2 unpeered Blast (EID 30243 -> 0x0) at Ethereum block 26275355 (2026-10-26T07:25:35Z, hash 0x165d9040ca9e2c364170c145342bb9da8342678c946c51bd18206591ff251e5c, tx 0x2610721728553b8d3f65540ba218cfd0c316fc7e6d1f3ec04bbe73a4781511a5), 15 days after the 2026-10-11 review, and remains unpeered at Ethereum block 26471602 (2026-11-22T15:37:59Z). A currently unpeered/suspended bridge route disqualifies no-known-incident under docs/process/report-cards-appendix.md:314,722 and safety-score-v9-incidents.ts:340-342."
+        "reason": "Ethereum StakedUSDeOFTAdapter 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2 unpeered Blast (EID 30243 -> 0x0) at Ethereum block 26275355 (2026-10-26T07:25:35Z, hash 0x165d9040ca9e2c364170c145342bb9da8342678c946c51bd18206591ff251e5c, tx 0x2610721728553b8d3f65540ba218cfd0c316fc7e6d1f3ec04bbe73a4781511a5), 15 days after the 2026-10-11 review, and remains unpeered at Ethereum block 26471602 (2026-11-22T15:37:59Z). A currently unpeered/suspended bridge route disqualifies no-known-incident under docs/process/mechanism-overlay-evidence-standard.md#incident-reviews-and-lane-closure-v1038 and safety-score-v9-incidents.ts:340-342."
       }
     },
     {

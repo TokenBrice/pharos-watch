@@ -24,7 +24,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** renews existing entries within their cap from fresh evidence and retires expired ones.
 - **Cross-model review:** renewal tooling and calendar changes.
 - **Operator:** quarantine, freeze and delist decisions, permanent exclusions and net-new waivers or acknowledgements.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
@@ -51,7 +50,7 @@ Pick the entry point, then give every entry exactly one decision: `retire`, `ren
 
 - **Cohort sweep:** run `npm run digest:curation`, group rows by registry, write the decision table, then edit.
 - **Reminder triage:** read `causes.dataQuality` on admin `GET /api/status?refresh=live` and the lane payload the runbook names. Reminders fire only for acknowledgements in use; a dormant entry near expiry is a retire candidate.
-- **On-chain evidence:** follow [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
+- **On-chain evidence:** follow [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md).
 - **Calendar horizon:** follow [Market-hours calendars](../../../docs/runbooks/review-renewal.md#market-hours-calendars); re-read the pinned sources before moving any date.
 - **Registry suites:** suites pin entry IDs, counts and dates. Update the owning suite in the same change; add no sibling test file.
 

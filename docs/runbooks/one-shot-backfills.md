@@ -111,7 +111,7 @@ Admin-only one-shot backfill job for `blacklist_current_balances`, intended for 
 npx tsx worker/scripts/one-shot-backfill.ts bootstrap-jltxx-reserves --execute --allow-atomic-import --idempotency-key '<unique-capture-intent>'
 ```
 
-No query/body/config/RPC/coin/admission overrides are accepted. The fixed active JLTXX allowlist (`CONFIGURED_COINS`) uses `jpmorgan-nav`, `fetchPinnedNativeShares()`, ordinary `sync-live-reserves` lease, finite cancellation/deadline and connection budget. Captured state/composition source, attempt, fingerprint and success clocks must match on readback. Because this command only captures evidence rather than gating live admission, its JSON response still reports `admissionAllowed: false`, `runtimePriceMarketcapPass: false`, and `explicit-admission-review-and-runtime-price-marketcap-pass-required`. See [live reserve capture policy](../process/live-reserves-appendix.md).
+No query/body/config/RPC/coin/admission overrides are accepted. The fixed active JLTXX allowlist (`CONFIGURED_COINS`) uses `jpmorgan-nav`, `fetchPinnedNativeShares()`, ordinary `sync-live-reserves` lease, finite cancellation/deadline and connection budget. Captured state/composition source, attempt, fingerprint and success clocks must match on readback. Because this command only captures evidence rather than gating live admission, its JSON response still reports `admissionAllowed: false`, `runtimePriceMarketcapPass: false`, and `explicit-admission-review-and-runtime-price-marketcap-pass-required`. See [Live Reserves](../live-reserves.md).
 
 ## backfill-depegs
 

@@ -38,13 +38,12 @@ describe("adaptive PR checks", () => {
       expect(staticNames([f]), f).not.toContain("check:homepage-health-copy");
 
     const origLen = PATH_FAMILIES.length;
-    const fam = { id: "selector-only", label: "Selector-only owner", risk: "low" as const, sourceGlobs: ["reading-owner.fixture"], tier: "specific" as const, docs: [], background: [], checks: [], hardRules: [], scopedContext: [] };
-    PATH_FAMILIES.push({ ...fam, reading: [{ sources: ["reading-owner.fixture"], contract: [{ path: "docs/testing.md", anchor: "ci-pipeline" }] }] });
+    PATH_FAMILIES.push({ id: "custom-owner", label: "Custom owner", risk: "low", sourceGlobs: ["reading-owner.fixture"], tier: "specific", checks: [] });
     try {
       expect(staticNames(["reading-owner.fixture"])).toContain("check:doc-sync");
-      PATH_FAMILIES.splice(origLen, 1, { ...fam, required: [{ path: "docs/testing.md", anchor: "ci-pipeline" }] });
-      expect(staticNames(["reading-owner.fixture"])).toContain("check:doc-sync");
     } finally { PATH_FAMILIES.splice(origLen); }
+    expect(staticNames([".ci/adr3-methodology-ledger.json"])).toContain("check:doc-sync");
+    expect(selectPrTestFiles([], ALWAYS_RUN_TEST_FILES, [".ci/adr3-methodology-ledger.json"])).toContain("scripts/__tests__/doc-sync.test.ts");
 
     const listed = parseVitestFileList("[node] src/a.test.ts\n[worker] worker/a.spec.ts\n");
     expect(selectPrTestFiles(listed, ["src/critical.test.ts"], [], new Map(), () => true)).toEqual(["src/a.test.ts", "src/critical.test.ts", "worker/a.spec.ts"]);
@@ -111,7 +110,7 @@ describe("adaptive PR checks", () => {
     ]);
     const fullTyped = buildPrStaticCheckPlan(["package-lock.json", "worker/src/cron/x.ts"], { group: "typed-lint" });
     expect(names(fullTyped.commands)).toEqual(["lint:typed"]);
-    expect([4, 3, 2, 1].map((c) => resolvePrStaticMaxParallel(part.parallel, c, "compile"))).toEqual([2, 2, 2, 1]);
+    expect([4, 3, 2, 1].map((c) => resolvePrStaticMaxParallel(part.parallel, c, "compile"))).toEqual([1, 1, 1, 1]);
     expect([
       resolvePrStaticMaxParallel([...part.parallel, { name: "lint:typed" }], 3, "compile"),
       resolvePrStaticMaxParallel(part.parallel, 3),

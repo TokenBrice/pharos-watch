@@ -20,7 +20,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** sequences the gates, routes specialists and owns the Phase 7 pass.
 - **Cross-model review:** scorer, schema or capacity-limit changes found during the addition.
 - **Operator:** the listing class and every listing, promotion, re-admission, waiver and release, with grades before and after.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
