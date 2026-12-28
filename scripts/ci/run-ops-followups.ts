@@ -190,10 +190,17 @@ export function runOpsFollowups({
 
   const decisionNumbers = staleDecisions.map((item) => item.number);
   if (stepSummaryPath) {
+    const staleDecisionSummary = decisionNumbers.length > 0
+      ? decisionAgeUnavailable.length > 0
+        ? `${formatIssueLinks(decisionNumbers, cleanServerUrl, repo)} (age unavailable: ${formatIssueLinks(decisionAgeUnavailable, cleanServerUrl, repo)})`
+        : formatIssueLinks(decisionNumbers, cleanServerUrl, repo)
+      : decisionAgeUnavailable.length > 0
+        ? `Unavailable (missing created_at: ${formatIssueLinks(decisionAgeUnavailable, cleanServerUrl, repo)})`
+        : "None";
     const summaryLines = [
       "## Ops follow-ups",
       `- Reminders posted — ${formatIssueLinks(reminders, cleanServerUrl, repo)}`,
-      `- **Open decisions older than 2 days** — ${formatIssueLinks(decisionNumbers, cleanServerUrl, repo)}`,
+      `- **Open decisions older than 2 days** — ${staleDecisionSummary}`,
       `- **Missing or invalid standalone \`Due: YYYY-MM-DD\`** — ${formatIssueLinks(invalid, cleanServerUrl, repo)}`,
       "",
     ];

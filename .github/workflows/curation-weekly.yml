@@ -43,6 +43,7 @@ permissions: {}
 concurrency:
   group: curation-weekly-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   expiry-sweep:
@@ -95,7 +96,7 @@ jobs:
             --renewal-horizon "$RENEWAL_HORIZON"
       - name: Retain compact queues and summaries
         id: snapshots
-        if: ${{ always() && steps.generate.outcome == 'success' }}
+        if: ${{ always() && steps.generate.outcome == 'success' && steps.generate.outputs.queues_ready == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: curation-queues

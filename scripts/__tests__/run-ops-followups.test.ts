@@ -174,6 +174,7 @@ describe("runOpsFollowups", () => {
   it("rejects empty pagination envelopes and emits unavailable when an ops:decision lacks created_at", () => {
     const dir = tempDir();
     const ghOutputPath = join(dir, "gh-output");
+    const summaryPath = join(dir, "gh-summary");
     const warnings: string[] = [];
 
     expect(() =>
@@ -200,6 +201,7 @@ describe("runOpsFollowups", () => {
       now,
       execute: false,
       githubOutputPath: ghOutputPath,
+      stepSummaryPath: summaryPath,
       warn: (msg) => warnings.push(msg),
       gh: () => JSON.stringify([missingCreatedAt]),
     });
@@ -210,6 +212,7 @@ describe("runOpsFollowups", () => {
     expect(readFileSync(ghOutputPath, "utf8")).toBe(
       "stale_decisions_outcome=unavailable\nstale_decisions_body_ready=false\n",
     );
+    expect(readFileSync(summaryPath, "utf8")).toContain("Unavailable (missing created_at:");
     expect(warnings.some((w) => w.includes("Decision age unavailable"))).toBe(true);
   });
 });

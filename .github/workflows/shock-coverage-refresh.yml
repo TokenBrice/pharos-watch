@@ -58,7 +58,7 @@ jobs:
             echo "pre_run_stale=false" >> "$GITHUB_OUTPUT"
             echo "pre_run_error=false" >> "$GITHUB_OUTPUT"
           elif [[ "$code" -eq 1 ]] && grep -q '^\[shock-coverage-freshness\] FAILED' "$log"; then
-            echo "::warning::Committed shock-coverage measurements were stale (>36h) before this refresh (missed daily attempt)."
+            echo "::warning::Pre-run shock-coverage freshness check failed (stale >36h, incomplete, invalid, or unattested measurement)."
             echo "pre_run_stale=true" >> "$GITHUB_OUTPUT"
             echo "pre_run_error=false" >> "$GITHUB_OUTPUT"
           else
@@ -153,7 +153,7 @@ jobs:
         shell: bash
         run: |
           if [[ "$PRE_RUN_STALE" == "true" ]]; then
-            echo "::error::Shock coverage was already stale (>36h) before this refresh ran; inspect missed daily runs and confirm the refresh PR merged."
+            echo "::error::Pre-run shock-coverage freshness check failed (stale >36h, incomplete, invalid, or unattested measurement); inspect pre-freshness logs and confirm the refresh PR merged."
           else
             echo "::error::Pre-run shock-coverage freshness checker failed unexpectedly; inspect pre-freshness logs."
           fi

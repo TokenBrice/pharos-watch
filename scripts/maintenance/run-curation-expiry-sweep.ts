@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import {
   buildCurationExpiryReport,
@@ -470,6 +470,7 @@ export interface RenderSweepIssueOptions {
   statuses: SweepStatuses;
   env: Readonly<Record<string, string | undefined>>;
   todayUtc?: string;
+  packingError?: string | null;
 }
 
 export function renderSweepIssueBody({
@@ -478,6 +479,7 @@ export function renderSweepIssueBody({
   statuses,
   env,
   todayUtc = new Date().toISOString().slice(0, 10),
+  packingError = null,
 }: RenderSweepIssueOptions): string {
   const sha = env.GITHUB_SHA ?? "unknown";
   const serverUrl = (env.GITHUB_SERVER_URL ?? "https://github.com").replace(/\/+$/, "");
@@ -530,6 +532,7 @@ export function renderSweepIssueBody({
     "",
     `Command status: replay=${statuses.replay}, worklist=${statuses.worklist}, expiry queue=${statuses.queue}, live-withheld=${statuses.live_withheld}, missing-data registry=${statuses.registry}.`,
     `Process status: renewals (next 14 days)=${statuses.renewals}, renewal calendar=${statuses.calendar}, ledger sentinels=${statuses.sentinels}, reserve ratios=${statuses.ratios}.`,
+    ...(packingError ? [`Compact queue packing failed: ${packingError} (download curation-replay-raw for full outputs).`] : []),
     "",
     `- Compact queues and summaries (30 days, ${snapshotStatus}) — ${snapshotUrl}`,
     `- Full downloadable reports, registry, capture, replay and logs (7 days, ${rawStatus}) — ${rawUrl}`,
@@ -636,18 +639,22 @@ export function runCurationExpirySweepGenerate({
   repoRoot = process.cwd(),
   renewalHorizon,
   env = process.env,
+  githubOutputPath = env.GITHUB_OUTPUT,
   nowMs = Date.now(),
   runner = DEFAULT_COMMAND_RUNNER,
   runExpiryViews = generateInProcessExpiryViews,
+  packQueues = buildCompactReviewQueues,
 }: {
   sweepDir: string;
   queuesDir: string;
   repoRoot?: string;
   renewalHorizon?: string;
   env?: NodeJS.ProcessEnv;
+  githubOutputPath?: string;
   nowMs?: number;
   runner?: CommandRunner;
   runExpiryViews?: typeof generateInProcessExpiryViews;
+  packQueues?: typeof buildCompactReviewQueues;
 }): SweepStatuses {
   mkdirSync(sweepDir, { recursive: true });
   const capturePath = join(sweepDir, "capture.json");
@@ -801,12 +808,26 @@ export function runCurationExpirySweepGenerate({
     sentinels,
     ratios,
   };
-  writeFileSync(join(sweepDir, "statuses.json"), `${JSON.stringify(statuses, null, 2)}\n`, "utf8");
+  let queuesReady = true;
+  let packingError: string | null = null;
   try {
-    buildCompactReviewQueues(sweepDir, queuesDir);
+    packQueues(sweepDir, queuesDir);
   } catch (error) {
-    // Preserve #945 issue publication even if compact queue artifact packing fails.
-    process.stderr.write(`::warning::Compact review queue packing failed: ${error instanceof Error ? error.message : String(error)}\n`);
+    // Clean up any partial queue files so no incomplete curation-queues artifact can be uploaded,
+    // while recording the failure in statuses.json so #945 still publishes and the render phase fails the job.
+    rmSync(queuesDir, { recursive: true, force: true });
+    queuesReady = false;
+    packingError = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`::error::Compact review queue packing failed: ${packingError}\n`);
+  }
+  const statusRecord = {
+    ...statuses,
+    packing: queuesReady ? 0 : 1,
+    ...(packingError ? { packingError } : {}),
+  };
+  writeFileSync(join(sweepDir, "statuses.json"), `${JSON.stringify(statusRecord, null, 2)}\n`, "utf8");
+  if (githubOutputPath) {
+    appendFileSync(githubOutputPath, `queues_ready=${queuesReady ? "true" : "false"}\n`, "utf8");
   }
   return statuses;
 }
@@ -830,18 +851,26 @@ export function runCurationExpirySweepRender({
   if (!existsSync(statusesPath)) {
     throw new Error(`Missing generator statuses file: ${statusesPath}`);
   }
-  const raw = JSON.parse(readFileSync(statusesPath, "utf8")) as Partial<Record<SweepGeneratorId, unknown>>;
+  const raw = JSON.parse(readFileSync(statusesPath, "utf8")) as Partial<
+    Record<SweepGeneratorId | "packing" | "packingError", unknown>
+  >;
   const statuses = Object.fromEntries(
     SWEEP_GENERATOR_IDS.map((id) => [id, typeof raw[id] === "number" && Number.isInteger(raw[id]) ? raw[id] : 1]),
   ) as SweepStatuses;
+  const packingFailed = raw.packing !== undefined && raw.packing !== 0;
+  const packingError = typeof raw.packingError === "string" && raw.packingError.trim().length > 0
+    ? raw.packingError.trim()
+    : packingFailed
+      ? "compact review queue packing failed"
+      : null;
 
-  const body = renderSweepIssueBody({ sweepDir, queuesDir, statuses, env, todayUtc });
+  const body = renderSweepIssueBody({ sweepDir, queuesDir, statuses, env, todayUtc, packingError });
   mkdirSync(dirname(bodyOut), { recursive: true });
   writeFileSync(bodyOut, body, "utf8");
   if (githubOutputPath) {
     appendFileSync(githubOutputPath, "body_ready=true\n", "utf8");
   }
-  const failed = SWEEP_GENERATOR_IDS.some((id) => statuses[id] !== 0);
+  const failed = SWEEP_GENERATOR_IDS.some((id) => statuses[id] !== 0) || packingFailed;
   if (failed) {
     console.log("::error title=Curation sweep incomplete::See the sweep issue for command status and available output.");
   }
@@ -864,12 +893,14 @@ export function runCurationExpirySweepCli(argv: readonly string[] = process.argv
   assertCliUsage(phase === "generate" || phase === "render", "--phase must be 'generate' or 'render'");
   const sweepDir = resolve(typeof values["sweep-dir"] === "string" ? values["sweep-dir"] : "agents/sweep");
   const queuesDir = resolve(typeof values["queues-dir"] === "string" ? values["queues-dir"] : "agents/curation-queues");
+  const githubOutputPath = typeof values["github-output"] === "string" ? values["github-output"] : process.env.GITHUB_OUTPUT;
 
   if (phase === "generate") {
     runCurationExpirySweepGenerate({
       sweepDir,
       queuesDir,
       renewalHorizon: typeof values["renewal-horizon"] === "string" ? values["renewal-horizon"] : undefined,
+      githubOutputPath,
     });
     return 0;
   }
@@ -879,7 +910,7 @@ export function runCurationExpirySweepCli(argv: readonly string[] = process.argv
     sweepDir,
     queuesDir,
     bodyOut,
-    githubOutputPath: typeof values["github-output"] === "string" ? values["github-output"] : process.env.GITHUB_OUTPUT,
+    githubOutputPath,
   });
   return failed ? 1 : 0;
 }

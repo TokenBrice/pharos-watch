@@ -306,6 +306,48 @@ describe("curation sweep workflow wiring and runner contract", () => {
     expect(content).not.toContain("\uFFFD");
   });
 
+  it("cleans partial compact queues, skips upload, still publishes #945, and fails render when packing throws", () => {
+    const dir = tempDir();
+    const sweepDir = join(dir, "agents/sweep");
+    const queuesDir = join(dir, "agents/curation-queues");
+    const ghOut = join(dir, "gh-out");
+    const bodyOut = join(dir, "issue-body.md");
+    mkdirSync(sweepDir, { recursive: true });
+    writeFileSync(join(sweepDir, "capture.json"), JSON.stringify({ clockSec: 1_790_000_000 }));
+    const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      runCurationExpirySweepGenerate({
+        sweepDir,
+        queuesDir,
+        repoRoot: root,
+        githubOutputPath: ghOut,
+        runner: () => ({ status: 0, stdout: "[]", stderr: "" }),
+        runExpiryViews: () => ({ queue: 0, renewals: 0, calendar: 0 }),
+        packQueues: (_src, dst) => {
+          mkdirSync(dst, { recursive: true });
+          writeFileSync(join(dst, "missing-data-queue.json"), "{}");
+          throw new Error("compact queues exceed 1950000 byte budget");
+        },
+      });
+      expect(existsSync(queuesDir)).toBe(false);
+      expect(readFileSync(ghOut, "utf8")).toContain("queues_ready=false");
+      const rendered = runCurationExpirySweepRender({
+        sweepDir,
+        queuesDir,
+        bodyOut,
+        env: { GITHUB_SHA: "abc", GITHUB_RUN_ID: "1" },
+        githubOutputPath: ghOut,
+      });
+      expect(rendered.failed).toBe(true);
+      expect(rendered.body).toContain("Compact queue packing failed: compact queues exceed 1950000 byte budget");
+      expect(existsSync(bodyOut)).toBe(true);
+    } finally {
+      stderrSpy.mockRestore();
+      logSpy.mockRestore();
+    }
+  });
+
   const RUN_URL = "https://github.com/example/pharos/actions/runs/1";
   const SPK = "susdc-spark";
 

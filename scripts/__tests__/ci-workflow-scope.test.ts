@@ -32,7 +32,7 @@ type CompositeAction = {
 };
 type Workflow = {
   on?: Record<string, unknown>; permissions?: string | Record<string, string>;
-  concurrency?: { group?: string; "cancel-in-progress"?: boolean };
+  concurrency?: { group?: string; "cancel-in-progress"?: boolean; queue?: string };
   env?: Record<string, string>; jobs: Record<string, WorkflowJob>;
 };
 
@@ -462,7 +462,7 @@ describe("deploy safety and credential isolation", () => {
       }
     }
     const curationWeekly = readWorkflow("curation-weekly.yml") as Workflow;
-    expect(curationWeekly.concurrency).toEqual({ group: "curation-weekly-${{ github.ref }}", "cancel-in-progress": false });
+    expect(curationWeekly.concurrency).toEqual({ group: "curation-weekly-${{ github.ref }}", "cancel-in-progress": false, queue: "max" });
     for (const [jobId, job] of Object.entries(curationWeekly.jobs)) {
       if (jobId === "publish") continue;
       expect((job.permissions as Record<string, string> | undefined)?.issues, `curation-weekly:${jobId}`).not.toBe("write");
@@ -523,7 +523,7 @@ describe("deploy safety and credential isolation", () => {
     expect(prepareSteps.find((s) => s.id === "publish-workspace")?.if).toContain("steps.classify.outputs.pages_artifact_required == 'true'");
 
     const opsDaily = readWorkflow("ops-daily.yml") as Workflow;
-    expect(opsDaily.concurrency).toEqual({ group: "ops-daily-${{ github.ref }}", "cancel-in-progress": false });
+    expect(opsDaily.concurrency).toEqual({ group: "ops-daily-${{ github.ref }}", "cancel-in-progress": false, queue: "max" });
     expect(opsDaily.jobs["ddr-watch"].steps?.[0]?.run).toContain("Due: $(date -u -d '+1 day' +%F)");
     expect(opsDaily.jobs["ddr-watch"].steps?.[0]?.run).toContain("Origin: .github/workflows/ops-daily.yml (DDRv5)");
 
