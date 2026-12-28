@@ -19,6 +19,7 @@ import {
 } from "../lib/blacklist-contracts";
 import { createBudget, createRateLimiter } from "../lib/evm-logs";
 import { recoverBlacklistAmountForRow } from "../lib/blacklist/amount-recovery";
+import { CELO_L2_FIRST_BLOCK } from "../lib/blacklist/shared";
 import {
   buildBlacklistAmountAttemptUpdate, buildRecoveredBlacklistAmountPersistence,
   type BlacklistAmountSelectedState,
@@ -60,8 +61,9 @@ const GAP_COLUMNS = `id, stablecoin, chain_id, event_type, address, tx_hash, blo
                 amount_attempt_count, amount_last_attempted_at, contract_address, config_key,
                 amount_last_error_class,
                 amount_native, amount_usd_at_event, amount_source, provenance_source, provenance_observed_at`;
-// Destroy receipts need the scheduled explorer lane; freeze and release proofs need HTTP log-scan RPC.
-const SUPPORTED_GAP_SQL = "event_type != 'destroy' AND chain_id NOT IN (SELECT value FROM json_each(?))";
+// Destroy receipts and pre-L2 Celo transfer logs both require the scheduled explorer lane.
+const SUPPORTED_GAP_SQL = `event_type != 'destroy' AND (chain_id != 'celo' OR block_number >= ${CELO_L2_FIRST_BLOCK})
+  AND chain_id NOT IN (SELECT value FROM json_each(?))`;
 
 function lacksLogScanRpc(chainId: string, chainRpcs?: Map<string, ChainRpcConfig>): boolean {
   return chainRpcs != null && logScanRpcEndpoints(getChainRpc(chainRpcs, chainId)).length === 0;

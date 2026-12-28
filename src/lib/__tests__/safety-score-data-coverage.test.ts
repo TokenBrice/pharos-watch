@@ -96,6 +96,9 @@ function withGaps(
   };
 }
 
+const openModel = (openEvidence: Partial<V9OpenEvidence> = {}) =>
+  coverage(report({ cards: [firstCard()], openEvidence: makeOpenEvidence(openEvidence) }))!;
+
 describe("buildDataCoverageModel", () => {
   it("uses the breakdown's owner wording while retaining the panel's detail", () => {
     const expected = {
@@ -180,17 +183,14 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("labels unresearched responsibility Unresolved and explains inconclusive research", () => {
-    const response = report({
-      cards: [firstCard()],
-      openEvidence: makeOpenEvidence({
-        totals: { questions: 1, open: 1, issuer: 0, documentation: 0, obligations: 1 },
-        owners: [{ responsibility: "unresearched", questions: 1, obligations: 1 }],
-        reasons: [{ code: "unresolved-control-identity", bucket: "open", questions: 1, obligations: 1 }],
-        issuer: noIssuer,
-      }),
+    const model = openModel({
+      totals: { questions: 1, open: 1, issuer: 0, documentation: 0, obligations: 1 },
+      owners: [{ responsibility: "unresearched", questions: 1, obligations: 1 }],
+      reasons: [{ code: "unresolved-control-identity", bucket: "open", questions: 1, obligations: 1 }],
+      issuer: noIssuer,
     });
 
-    expect(coverage(response)!.gapOwners).toContainEqual(expect.objectContaining({
+    expect(model.gapOwners).toContainEqual(expect.objectContaining({
       responsibility: "unresearched",
       label: "Unresolved",
       detail: "No admissible evidence settles this input yet: it is unresearched or was researched without a conclusive source. This is not a claim of issuer silence.",
@@ -199,20 +199,15 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("partitions the headline open bucket by owner and names the mixed remainder", () => {
-    const response = report({
-      cards: [firstCard()],
-      openEvidence: makeOpenEvidence({
-        totals: { questions: 6, open: 6, issuer: 0, documentation: 0, obligations: 12 },
-        owners: [
-          { responsibility: "producer-failed", questions: 4, obligations: 8 },
-          { responsibility: "mixed", questions: 2, obligations: 4 },
-        ],
-        reasons: [{ code: "missing-runtime-route-evidence", bucket: "open", questions: 6, obligations: 12 }],
-        issuer: noIssuer,
-      }),
+    const model = openModel({
+      totals: { questions: 6, open: 6, issuer: 0, documentation: 0, obligations: 12 },
+      owners: [
+        { responsibility: "producer-failed", questions: 4, obligations: 8 },
+        { responsibility: "mixed", questions: 2, obligations: 4 },
+      ],
+      reasons: [{ code: "missing-runtime-route-evidence", bucket: "open", questions: 6, obligations: 12 }],
+      issuer: noIssuer,
     });
-
-    const model = coverage(response)!;
 
     expect(model.gapOwners.map((owner) => [owner.responsibility, owner.questions])).toEqual([
       ["producer-failed", 4],
@@ -225,24 +220,21 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("maps the Pharos-owned classes to their existing reader labels", () => {
-    const response = report({
-      cards: [firstCard()],
-      openEvidence: makeOpenEvidence({
-        totals: { questions: 5, open: 5, issuer: 0, documentation: 0, obligations: 9 },
-        owners: ([
-          { responsibility: "published-evidence-expired", questions: 2, obligations: 4 },
-          { responsibility: "public-data-uncurated", questions: 1, obligations: 2 },
-          { responsibility: "integration-missing", questions: 2, obligations: 3 },
-        ] satisfies V9OpenEvidence["owners"]).sort((left, right) =>
-          V9_PUBLIC_EVIDENCE_RESPONSIBILITIES.indexOf(left.responsibility) -
-          V9_PUBLIC_EVIDENCE_RESPONSIBILITIES.indexOf(right.responsibility)),
-        reasons: [],
-        issuer: noIssuer,
-      }),
+    const model = openModel({
+      totals: { questions: 5, open: 5, issuer: 0, documentation: 0, obligations: 9 },
+      owners: ([
+        { responsibility: "published-evidence-expired", questions: 2, obligations: 4 },
+        { responsibility: "public-data-uncurated", questions: 1, obligations: 2 },
+        { responsibility: "integration-missing", questions: 2, obligations: 3 },
+      ] satisfies V9OpenEvidence["owners"]).sort((left, right) =>
+        V9_PUBLIC_EVIDENCE_RESPONSIBILITIES.indexOf(left.responsibility) -
+        V9_PUBLIC_EVIDENCE_RESPONSIBILITIES.indexOf(right.responsibility)),
+      reasons: [],
+      issuer: noIssuer,
     });
 
     const labels = Object.fromEntries(
-      coverage(response)!.gapOwners.map((owner) => [owner.responsibility, owner.label]),
+      model.gapOwners.map((owner) => [owner.responsibility, owner.label]),
     );
 
     expect(labels).toEqual({
@@ -272,12 +264,7 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("labels reasons in plain English and groups them by server bucket", () => {
-    const response = report({
-      cards: [firstCard()],
-      openEvidence: makeOpenEvidence(),
-    });
-
-    const reasons = coverage(response)!.reasons;
+    const reasons = openModel().reasons;
 
     expect(reasons.map((reason) => reason.label)).toEqual([
       "Controlling entity not identified",
@@ -288,31 +275,26 @@ describe("buildDataCoverageModel", () => {
   });
 
   it("inventories documentation reasons in datums, after the question buckets", () => {
-    const response = report({
-      cards: [firstCard()],
-      openEvidence: makeOpenEvidence({
-        totals: { questions: 4, open: 3, issuer: 0, documentation: 1, obligations: 265 },
-        documentation: {
-          questions: 1,
-          datums: 256,
-          facts: 250,
-          reasons: [{ reason: "no-scoring-path", datums: 256 }],
+    const model = openModel({
+      totals: { questions: 4, open: 3, issuer: 0, documentation: 1, obligations: 265 },
+      documentation: {
+        questions: 1,
+        datums: 256,
+        facts: 250,
+        reasons: [{ reason: "no-scoring-path", datums: 256 }],
+      },
+      reasons: [{ code: "unresolved-control-identity", bucket: "open", questions: 3, obligations: 6 }],
+      byCard: [
+        {
+          id: "aaa-one",
+          openBucketQuestionsCarried: 3,
+          inheritedOpenBucketQuestionsCarried: 0,
+          openBucketObligationsCarried: 6,
+          documentationObligationsCarried: 256,
         },
-        reasons: [{ code: "unresolved-control-identity", bucket: "open", questions: 3, obligations: 6 }],
-        byCard: [
-          {
-            id: "aaa-one",
-            openBucketQuestionsCarried: 3,
-            inheritedOpenBucketQuestionsCarried: 0,
-            openBucketObligationsCarried: 6,
-            documentationObligationsCarried: 256,
-          },
-        ],
-        issuer: noIssuer,
-      }),
+      ],
+      issuer: noIssuer,
     });
-
-    const model = coverage(response)!;
 
     expect(model.reasons.at(-1)).toEqual({
       code: "no-scoring-path",

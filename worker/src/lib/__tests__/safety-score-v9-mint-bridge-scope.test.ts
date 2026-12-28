@@ -36,6 +36,7 @@ const AUTHORITY_LADDER = V9_CANDIDATE_POLICY_V1.policy.semantic.control.authorit
 const GLOBAL_SCOPE = { scope: "global", economicLossScope: "global-claim", materialSupplyShare: null };
 const UNBOUNDED_MINT = { binding: true, posture: "unbounded-adverse", score: AUTHORITY_LADDER.opaqueController };
 const SOURCE = reviewSource("Fixture review", "https://example.com/review");
+const EPOCH_REVIEW = reviewPin("1970-01-01", [SOURCE]);
 const scopeAt = { clockSec: SCOPE_CLOCK } as const;
 const addr = (digit: string) => `0x${digit.repeat(40)}`;
 const ARBITRUM_ROUTE = `arbitrum:${addr("2")}`;
@@ -87,7 +88,7 @@ function mintProfile(overrides: Partial<MintAuthorityProfile> = {}): MintAuthori
     summary: "The fixture has a reviewed native issuance authority.",
     controls: [mintControl()],
     review: {
-      ...reviewPin("1970-01-01", [SOURCE]),
+      ...EPOCH_REVIEW,
       evidence: "The fixture review identifies the native issuance authority.",
     },
     ...overrides,
@@ -333,6 +334,9 @@ type EconomicControlArgs = Parameters<typeof evaluateV9EconomicControl>[0];
 const evaluateOwnReview = (asset: EconomicControlArgs["facts"] & { economicControlReview: Omit<EconomicControlArgs, "facts" | "policy"> }) =>
   evaluateV9EconomicControl({ facts: asset, ...asset.economicControlReview, policy: V9_CANDIDATE_POLICY_V1 });
 
+const mintPart = (result: ReturnType<typeof evaluateOwnReview>) =>
+  result.components.find((component) => component.kind === "mint");
+
 describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   it.each(["mpc", "hsm"] as const)("admits %s custody only with a current complete control review", (kind) => {
     for (const state of ["current", "stale", "incomplete"] as const) {
@@ -478,7 +482,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     const mint = asset.controls.find((control) => control.capabilities.includes("mint"))!;
     expect(mint).toMatchObject(GLOBAL_SCOPE);
     const result = evaluateOwnReview(asset);
-    expect(result.components.find((component) => component.kind === "mint")).toMatchObject(UNBOUNDED_MINT);
+    expect(mintPart(result)).toMatchObject(UNBOUNDED_MINT);
     expect(result.structuralFailures).toContainEqual(expect.objectContaining({
       kind: "centralized-mint", binding: true, materialSharePct: null,
     }));
@@ -499,7 +503,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       expect(asset.controls.filter((control) => control.capabilities.includes("mint")).map((control) => control.capSemantics.kind).sort())
         .toEqual(["raiseable", "unbounded"]);
       const result = evaluateOwnReview(asset);
-      expect(result.components.find((component) => component.kind === "mint")).toMatchObject(UNBOUNDED_MINT);
+      expect(mintPart(result)).toMatchObject(UNBOUNDED_MINT);
     }
   });
 
@@ -524,7 +528,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       const result = evaluateOwnReview(asset);
       const nativeMintKeys = asset.controls.filter((control) => control.capabilities.includes("mint"))
         .map((control) => control.controlKey);
-      const mintComponent = result.components.find((component) => component.kind === "mint")!;
+      const mintComponent = mintPart(result)!;
       expect(mintComponent).toMatchObject({
         binding: true,
         score: Math.min(AUTHORITY_LADDER.maxComponentQuality,
@@ -1120,11 +1124,11 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       inheritedFrom: "parent-fixture",
       controls: [],
       review: {
-        ...reviewPin("1970-01-01", [SOURCE]),
+        ...EPOCH_REVIEW,
         evidence: "The wrapper has no local canonical issuance and inherits issuance from its reviewed parent asset.",
         noLocalIssuance: {
           kind: "inherited-parent-issuance",
-          ...reviewPin("1970-01-01", [SOURCE]),
+          ...EPOCH_REVIEW,
           rationale: "The wrapper creates no local canonical liabilities; issuance is inherited from the parent.",
         },
       },
@@ -1179,7 +1183,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
         authorityType: "unknown", controllerAddress: addr("c"),
       })] : [])],
       scopedQuestions: [{ controlRef, question: "Which entity operates the fixture bridge controller?",
-        ...reviewPin("1970-01-01", [SOURCE]) }],
+        ...EPOCH_REVIEW }],
     });
     const { asset, unresolved } = unresolvedQuestion(metadata, "bridge", stale);
     expect(unresolved.scopedQuestionFresh === true).toBe(!stale && !sibling);
@@ -1196,7 +1200,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
           scopedQuestions: [{
             controlRef: "fixture-bridge-control", subject,
             question: "Can this exact authority redirect the underlying funds?",
-            ...reviewPin("1970-01-01", [SOURCE]),
+            ...EPOCH_REVIEW,
           }],
         })),
       });
@@ -1240,7 +1244,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
         scopedQuestions: [{
           controlRef: "fixture-bridge-control", subject: "execution-scope",
           question: "Does any unenumerated residual path exist?",
-          ...reviewPin("1970-01-01", [SOURCE]),
+          ...EPOCH_REVIEW,
         }],
       })),
     });
@@ -1271,7 +1275,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
         ],
         scopedQuestions: [{
           controlRef: "fixture-bridge-control", question: "Can this authority redirect the funds?",
-          ...reviewPin("1970-01-01", [SOURCE]),
+          ...EPOCH_REVIEW,
         }],
       }),
     });
@@ -1300,7 +1304,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       capSemantics: { kind: "bounded" }, claimImpairment: "bounded",
     });
     const result = evaluateOwnReview(asset);
-    expect(result.components.find((component) => component.kind === "mint")?.posture).toBe("unknown");
+    expect(mintPart(result)?.posture).toBe("unknown");
     expect(result.structuralFailures.some((failure) => failure.kind === "centralized-mint")).toBe(false);
     expect(result.reasons.map((reason) => reason.code)).toContain("unresolved-mint-authority");
   });
@@ -1337,7 +1341,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     expect(after.controls).toHaveLength(1);
     const beforeResult = evaluateOwnReview(before);
     const afterResult = evaluateOwnReview(after);
-    expect(afterResult.components.find((component) => component.kind === "mint")).toMatchObject({
+    expect(mintPart(afterResult)).toMatchObject({
       ...UNBOUNDED_MINT,
       controlKeys: [after.controls[0]!.controlKey],
     });
@@ -1404,7 +1408,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       review: { ...mintProfile().review,
         evidence: "The fixture review identifies the native issuance authority on two chains.",
         scopedQuestions: [{ controlRef, question: "Which entities hold the token mint authority?",
-          ...reviewPin("1970-01-01", [SOURCE]) }],
+          ...EPOCH_REVIEW }],
       },
     });
     const { asset, unresolved } = unresolvedQuestion(metadata, "mint", stale);
@@ -1527,7 +1531,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     const metadata = bridgeMeta("usdglo-glo", routes, {
       nativeInventoryReview: {
         kind: "exhaustive-material-native-census", exhaustive: true,
-        ...reviewPin("1970-01-01", [SOURCE]),
+        ...EPOCH_REVIEW,
         routeIds: routes.map((candidate) => candidate.id),
         rationale: "Fixture census covers the reviewed native deployments only.",
       },

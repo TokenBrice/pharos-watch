@@ -144,9 +144,10 @@ describe("Mint Authority / Bridge Risk ownership boundary", () => {
       const satelliteRoutes = routes.filter((route) => route.issuanceModel !== "native-issuance");
       expect(nativeRoutes).toHaveLength(1);
       expect(nativeRoutes[0]!.destinationChain).toBe("arbitrum");
-      expect(meta.mintAuthority!.controls!.length).toBeGreaterThan(0);
-      expect(meta.mintAuthority!.controls!.every((control) => control.chain === "arbitrum")).toBe(true);
-      expect(meta.mintAuthority!.controls!.some((control) =>
+      const controls = meta.mintAuthority!.controls!;
+      expect(controls.length).toBeGreaterThan(0);
+      expect(controls.every((control) => control.chain === "arbitrum")).toBe(true);
+      expect(controls.some((control) =>
         control.role === "bridge-admin" || control.authorityType === "bridge" || control.routeChecks,
       )).toBe(false);
 
@@ -164,7 +165,7 @@ describe("Mint Authority / Bridge Risk ownership boundary", () => {
         });
         expect(route).not.toHaveProperty("controllerAddress");
       }
-      expect(meta.mintAuthority!.controls!.some((control) =>
+      expect(controls.some((control) =>
         control.deploymentRefs?.some((ref) => satelliteRoutes.some((route) => route.id === ref)),
       )).toBe(false);
       expect(validateMintBridgeOwnership(meta).filter((violation) => violation.severity === "error")).toEqual([]);
@@ -252,49 +253,39 @@ describe("Mint Authority / Bridge Risk ownership boundary", () => {
     },
   );
 
-  it("accepts structured representation coverage when a control names the bridge-mint holder", () => {
-    expectNoOwnershipViolations(enforced(representationMeta(representationRoute(BASE_ROUTE), ["admin", "bridge-mint"])));
-  });
-
-  it("keeps the conservative fallback when no structured control references a representation route", () => {
-    expectNoOwnershipViolations(enforced(representationMeta()));
-  });
-
-  it("does not require bridge-mint for a native-issuance route with structured admin coverage", () => {
-    expectNoOwnershipViolations(enforced(representationMeta(makeRoute(BASE_ROUTE), ["admin"])));
-  });
-
-  it("does not require bridge-mint for an unresolved representation route", () => {
-    expectNoOwnershipViolations(enforced(representationMeta(representationRoute(BASE_ROUTE, {
+  it.each<[string, Parameters<typeof representationMeta>]>([
+    ["accepts structured representation coverage when a control names the bridge-mint holder", [representationRoute(BASE_ROUTE), ["admin", "bridge-mint"]]],
+    ["keeps the conservative fallback when no structured control references a representation route", []],
+    ["does not require bridge-mint for a native-issuance route with structured admin coverage", [makeRoute(BASE_ROUTE), ["admin"]]],
+    ["does not require bridge-mint for an unresolved representation route", [representationRoute(BASE_ROUTE, {
       reviewDisposition: "unresolved", reviewNote: "The route review has not identified its transfer-rail controls yet.",
-    }), ["admin"])));
+    }), ["admin"]]],
+  ])("%s", (_title, args) => {
+    expectNoOwnershipViolations(enforced(representationMeta(...args)));
   });
+
+  const sharedControllerMeta = (address: string, mint: Partial<MintAuthorityControl>, bridge: Partial<BridgeRouteControl>) =>
+    makeStablecoinMeta({
+      contracts: contractsFor([ARBITRUM_ROUTE]),
+      mintAuthority: makeMintProfile({ controls: [makeMintControl({ address, deploymentRefs: [ARBITRUM_ROUTE], ...mint })] }),
+      bridgeRouteRisk: makeBridgeProfile([makeRoute(ARBITRUM_ROUTE)], [bridgeControl({ controllerAddress: address, ...bridge })]),
+    });
 
   it("allows one Safe to have distinct native-mint and bridge capabilities", () => {
-    const sharedAddress = "0xcccccccccccccccccccccccccccccccccccccccc";
-    const meta = makeStablecoinMeta({
-      contracts: contractsFor([ARBITRUM_ROUTE]),
-      mintAuthority: makeMintProfile({
-        controls: [makeMintControl({ address: sharedAddress, authorityType: "safe", deploymentRefs: [ARBITRUM_ROUTE], directMintAbility: "cap-limited" })],
-      }),
-      bridgeRouteRisk: makeBridgeProfile([makeRoute(ARBITRUM_ROUTE)], [
-        bridgeControl({ id: "shared-safe-bridge-rail", controllerAddress: sharedAddress, capabilities: ["bridge-mint", "peer-config"] }),
-      ]),
-    });
+    const meta = sharedControllerMeta(
+      "0xcccccccccccccccccccccccccccccccccccccccc",
+      { authorityType: "safe", directMintAbility: "cap-limited" },
+      { id: "shared-safe-bridge-rail", capabilities: ["bridge-mint", "peer-config"] },
+    );
     expect(enforced(meta)).toEqual([]);
   });
 
   it("rejects the same bridge capability authored in both modules", () => {
-    const sharedAddress = "0xdddddddddddddddddddddddddddddddddddddddd";
-    const meta = makeStablecoinMeta({
-      contracts: contractsFor([ARBITRUM_ROUTE]),
-      mintAuthority: makeMintProfile({
-        controls: [makeMintControl({ address: sharedAddress, role: "bridge-admin", directMintAbility: "none", deploymentRefs: [ARBITRUM_ROUTE] })],
-      }),
-      bridgeRouteRisk: makeBridgeProfile([makeRoute(ARBITRUM_ROUTE)], [
-        bridgeControl({ id: "duplicate-bridge-admin", controllerAddress: sharedAddress, capabilities: ["admin"] }),
-      ]),
-    });
+    const meta = sharedControllerMeta(
+      "0xdddddddddddddddddddddddddddddddddddddddd",
+      { role: "bridge-admin", directMintAbility: "none" },
+      { id: "duplicate-bridge-admin", capabilities: ["admin"] },
+    );
     expect(enforced(meta)).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "bridge-capability-in-mint", severity: "error" }),
       expect.objectContaining({ code: "duplicate-cross-domain-capability", severity: "error" }),
@@ -325,24 +316,18 @@ describe("Mint Authority / Bridge Risk ownership boundary", () => {
       },
       bridgeRouteRisk: makeBridgeProfile(routes),
     });
-    expect(validateMintBridgeOwnership(validMeta, { enforce: true })).toEqual([]);
+    expect(enforced(validMeta)).toEqual([]);
 
     const withoutException = structuredClone(validMeta);
     delete withoutException.mintAuthority!.review.noLocalIssuance;
-    expect(validateMintBridgeOwnership(withoutException)).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "missing-native-deployment", severity: "warning" })]),
-    );
-    expect(validateMintBridgeOwnership(withoutException, { enforce: true })).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "missing-native-deployment", severity: "error" })]),
-    );
+    expect(validateMintBridgeOwnership(withoutException)).toContainEqual(expect.objectContaining({ code: "missing-native-deployment", severity: "warning" }));
+    expect(enforced(withoutException)).toContainEqual(expect.objectContaining({ code: "missing-native-deployment", severity: "error" }));
 
     const contradictoryRoute = makeRoute(ARBITRUM_ROUTE);
     const contradictory = structuredClone(validMeta);
     contradictory.contracts = [...(contradictory.contracts ?? []), ...contractsFor([ARBITRUM_ROUTE])];
     contradictory.bridgeRouteRisk!.routes = [...(contradictory.bridgeRouteRisk!.routes ?? []), contradictoryRoute];
-    expect(validateMintBridgeOwnership(contradictory, { enforce: true })).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "invalid-no-local-issuance-exception", severity: "error" })]),
-    );
+    expect(enforced(contradictory)).toContainEqual(expect.objectContaining({ code: "invalid-no-local-issuance-exception", severity: "error" }));
     expect(violationCodes(validateMintBridgeOwnership(validMeta))).toEqual([]);
   });
 
@@ -357,14 +342,14 @@ describe("Mint Authority / Bridge Risk ownership boundary", () => {
     ).toEqual([]);
 
     const activeOnlyViolations = assets.flatMap((meta) =>
-      validateMintBridgeOwnership(meta, { enforce: true }).filter((violation) => ACTIVE_ONLY_VIOLATION_CODES.has(violation.code)),
+      enforced(meta).filter((violation) => ACTIVE_ONLY_VIOLATION_CODES.has(violation.code)),
     );
     expectNoOwnershipViolations(activeOnlyViolations);
   });
 
   it("exempts retired bridge tombstone", () => {
     const rep = representationRoute(BASE_ROUTE), m = makeBridgeProfile, r = ARBITRUM_ROUTE;
-    const h = (b?: BridgeRouteRiskProfile) => violationCodes(validateMintBridgeOwnership(makeStablecoinMeta({ contracts: contractsFor([r, BASE_ROUTE]), mintAuthority: makeMintProfile({ controls: [makeMintControl({ deploymentRefs: [r] })] }), bridgeRouteRisk: b }), { enforce: true })).includes("missing-native-deployment");
+    const h = (b?: BridgeRouteRiskProfile) => violationCodes(enforced(makeStablecoinMeta({ contracts: contractsFor([r, BASE_ROUTE]), mintAuthority: makeMintProfile({ controls: [makeMintControl({ deploymentRefs: [r] })] }), bridgeRouteRisk: b }))).includes("missing-native-deployment");
     expect([h({ ...m([rep]), retired: { reviewedAt: "2026-11-25", reviewer: "a", reason: "Retired route" } }), h(), h(m([{ ...makeRoute(r), reviewDisposition: "retired" }, rep]))]).toEqual([false, true, true]);
   });
 });

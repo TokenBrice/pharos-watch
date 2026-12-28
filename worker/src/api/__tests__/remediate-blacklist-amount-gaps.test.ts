@@ -61,6 +61,8 @@ function postRemediate(
     db, url: makeApiUrl(path), request, chainRpcs: opts.chainRpcs ?? RPC,
   });
 }
+const remediate = async (db: D1Database, opts?: Parameters<typeof postRemediate>[1]) =>
+  readJsonResponse<RemediateBody>(await postRemediate(db, opts), 200);
 
 function seedGapEvent(
   sqlite: ReturnType<typeof sqliteFixtures.open>["sqlite"],
@@ -164,8 +166,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
     const { db, sqlite } = sqliteFixtures.open();
     seedGapEvent(sqlite, { id: freezeId, amountNative: 12, amountStatus: "provider_failed", amountSource: null });
     serveBalance(25);
-    const response = await postRemediate(db, { query: "dryRun=false&onlyMissingProvenance=true" });
-    expect((await readJsonResponse<RemediateBody>(response, 200)).applied.resolved).toBe(1);
+    expect((await remediate(db, { query: "dryRun=false&onlyMissingProvenance=true" })).applied.resolved).toBe(1);
     expect(sqlite.prepare(`SELECT amount_native, amount_status, config_key IS NOT NULL AS has_config,
       contract_address IS NOT NULL AS has_contract FROM blacklist_events WHERE id = ?`).get(freezeId))
       .toEqual({ amount_native: 25, amount_status: "resolved", has_config: 1, has_contract: 1 });
@@ -179,8 +180,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
       response: new Response(null, { status: 200 }),
       body: { result: "0x" + (BigInt(priorBalance) * 1_000_000n).toString(16).padStart(64, "0") },
     });
-    const response = await postRemediate(db, { query: "dryRun=false" });
-    expect((await readJsonResponse<RemediateBody>(response, 200)).applied).toMatchObject({ resolved: 0, providerFailed: 1 });
+    expect((await remediate(db, { query: "dryRun=false" })).applied).toMatchObject({ resolved: 0, providerFailed: 1 });
     expect(sqlite.prepare(`SELECT amount_native, amount_usd_at_event, amount_status, suppression_reason,
       amount_last_error_class FROM blacklist_events WHERE id = 'old-eurc'`).get()).toEqual({
       amount_native: null, amount_usd_at_event: null, amount_status: "permanently_unavailable",
@@ -200,8 +200,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
       vi.mocked(fetchEvmTokenBalanceRaw).mockResolvedValueOnce(outcome === "provider-failed" ? null : 0n)
         .mockResolvedValueOnce(outcome === "unreconciled" ? 1n : 0n);
       vi.mocked(fetchAlchemyLogs).mockResolvedValue({ logs: [], complete: true, scannedToBlock: 100, calls: 1, maxDepth: 0 });
-      const response = await postRemediate(db, { query: "dryRun=false" });
-      expect((await readJsonResponse<RemediateBody>(response, 200)).applied.resolved).toBe(outcome === "resolved" ? 1 : 0);
+      expect((await remediate(db, { query: "dryRun=false" })).applied.resolved).toBe(outcome === "resolved" ? 1 : 0);
       expect(vi.mocked(fetchEvmTokenBalanceRaw).mock.calls[0]?.[8]).toBe(RPC);
       expect(sqlite.prepare(`SELECT amount_native, amount_usd_at_event, amount_status, amount_source,
         suppression_reason, amount_last_error_class FROM blacklist_events WHERE id = ?`).get(id)).toEqual({
@@ -230,8 +229,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
       }
       return 0n;
     });
-    const response = await postRemediate(db, { query: "dryRun=false" });
-    expect(await readJsonResponse(response, 200)).toMatchObject({
+    expect(await remediate(db, { query: "dryRun=false" })).toMatchObject({
       budgetExhausted: true, skippedDueBudget: 1,
       applied: { resolved: 0, resolvedZero: 0, providerFailed: 0 },
       cacheInvalidation: { attempted: 0 },
@@ -258,26 +256,33 @@ describe("handleRemediateBlacklistAmountGaps", () => {
   it("skips destroys and Linea freezes before the limit while repairing a provable freeze", async () => {
     const { db, sqlite } = sqliteFixtures.open();
     const linea = `linea-${tx}-0x2`;
+    const chainRpcs = new Map(RPC).set("celo", { ...RPC.get("avalanche")!, chainId: "celo" });
+    seedGapEvent(sqlite, { id: "old", chain: "celo", stablecoin: "USDC", blockNumber: 31_056_499, timestamp: 3 });
     seedGapEvent(sqlite, { id: linea, chain: "linea", stablecoin: "MUSD", timestamp: 1 });
     seedGapEvent(sqlite, { id: "wipe", eventType: "destroy", timestamp: 2 });
     seedGapEvent(sqlite, { id: freezeId });
     const rows = sqlite.prepare("SELECT * FROM blacklist_events WHERE id != ? ORDER BY id");
     const before = rows.all(freezeId);
-    const skipped = { unsupported: 1, unsupported_rpc: 1 };
-    expect(await readJsonResponse(await postRemediate(db, { query: "limit=1" }), 200)).toMatchObject({
+    const skipped = { unsupported: 1, unsupported_rpc: 2 };
+    expect(await remediate(db, { query: "limit=1", chainRpcs })).toMatchObject({
       candidateCount: 1, truncated: false, resolutionCounts: { resolved: 1, ...skipped },
-      sample: [{ resolution: "resolved" }, { id: linea, resolution: "unsupported_rpc" }, { id: "wipe", resolution: "unsupported" }],
+      sample: [{ resolution: "resolved" }, { id: linea, resolution: "unsupported_rpc" },
+        { id: "wipe", resolution: "unsupported" }, { id: "old", resolution: "unsupported_rpc" }],
     });
     serveBalance(25);
     for (const resolved of [1, 0]) {
       // The second, skip-only write leaves derived caches untouched.
-      expect(await readJsonResponse(await postRemediate(db, { query: "dryRun=false&limit=1" }), 200)).toMatchObject({
+      expect(await remediate(db, { query: "dryRun=false&limit=1", chainRpcs })).toMatchObject({
         resolutionCounts: { resolved, ...skipped }, cacheInvalidation: resolved ? {} : { attempted: 0 },
-        applied: { resolved, skippedUnsupported: 1, skippedUnsupportedRpc: 1, providerFailed: 0 },
+        applied: { resolved, skippedUnsupported: 1, skippedUnsupportedRpc: 2, providerFailed: 0 },
       });
     }
     expect(rows.all(freezeId)).toEqual(before);
     expect(fetchJsonWithRetry).not.toHaveBeenCalled();
+    seedGapEvent(sqlite, { id: "l2", chain: "celo", stablecoin: "USDC", blockNumber: 31_056_500 });
+    expect(await remediate(db, { query: "chainId=celo", chainRpcs })).toMatchObject({
+      candidateCount: 1, sample: [{ id: "l2" }, { id: "old", resolution: "unsupported_rpc" }],
+    });
   });
 
   it.each([true, false])("excludes Tron before the bounded default candidate selection (dryRun=%s)", async (dryRun) => {
@@ -294,8 +299,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
     seedGapEvent(sqlite, { id: "legacy-review", eventType: "blacklist", amountStatus: "permanently_unavailable", errorClass: "event_time_unproven" });
     seedGapEvent(sqlite, { id: "suppressed-gap", eventType: "blacklist", suppressionReason: "operator-suppressed" });
     const before = sqlite.prepare("SELECT * FROM blacklist_events ORDER BY id").all();
-    const response = await postRemediate(db, { query: `dryRun=${dryRun}` });
-    expect(await readJsonResponse(response, 200)).toMatchObject({ candidateCount: 0 });
+    expect(await remediate(db, { query: `dryRun=${dryRun}` })).toMatchObject({ candidateCount: 0 });
     expect(sqlite.prepare("SELECT * FROM blacklist_events ORDER BY id").all()).toEqual(before);
     expect(fetchEvmTokenBalanceRaw).not.toHaveBeenCalled();
     expect(fetchAlchemyLogs).not.toHaveBeenCalled();
@@ -322,10 +326,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
 
   it("returns a dry-run summary for targeted legacy gaps", async () => {
     const db = mockD1([queryRows("FROM blacklist_events", [mockGapRow({ stablecoin: "USDC", chain_id: "avalanche", block_number: 12_757_005, timestamp: 1_648_614_948 })])]);
-    const body = await readJsonResponse<RemediateBody>(
-      await postRemediate(db, { body: { chainId: "avalanche", stablecoin: "USDC", dryRun: true } }),
-      200,
-    );
+    const body = await remediate(db, { body: { chainId: "avalanche", stablecoin: "USDC", dryRun: true } });
     expect(body.dryRun).toBe(true);
     expect(body.candidateCount).toBe(1);
     expect(body.resolutionCounts.resolved).toBe(1);
@@ -338,7 +339,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
   it("includes recoverable amount gaps with existing provenance by default", async () => {
     const contract = "0xf81ac2e1a0373dde1bce01e2fe694a9b7e3bfcb9";
     const db = mockD1([queryRows("FROM blacklist_events", [mockGapRow({ stablecoin: "XUSD", chain_id: "bsc", block_number: 55_583_873, timestamp: 1_753_685_880, contract_address: contract, config_key: `bsc-${contract}` })])]);
-    const body = await readJsonResponse<RemediateBody>(await postRemediate(db), 200);
+    const body = await remediate(db);
     expect(body.filters.onlyMissingProvenance).toBe(false);
     expect(body.candidateCount).toBe(1);
     expect(body.resolutionCounts.resolved).toBe(1);
@@ -348,7 +349,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
 
   it("keeps provenance-only filtering when explicitly requested", async () => {
     const db = mockD1([queryRows("FROM blacklist_events")]);
-    const body = await readJsonResponse<RemediateBody>(await postRemediate(db, { query: "onlyMissingProvenance=true" }), 200);
+    const body = await remediate(db, { query: "onlyMissingProvenance=true" });
     expect(body.filters.onlyMissingProvenance).toBe(true);
     expect(body.candidateCount).toBe(0);
     const selectCall = findD1HistoryEntry(db, "FROM blacklist_events");
@@ -357,7 +358,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
 
   it("clamps a negative body-supplied maxAttempts to 0 instead of disabling the attempt-count filter", async () => {
     const db = mockD1([queryRows("FROM blacklist_events")]);
-    const body = await readJsonResponse<RemediateBody>(await postRemediate(db, { body: { dryRun: true, maxAttempts: -5 } }), 200);
+    const body = await remediate(db, { body: { dryRun: true, maxAttempts: -5 } });
     expect(body.filters.maxAttempts).toBe(0);
     const selectCall = findD1HistoryEntry(db, "FROM blacklist_events");
     expect(selectCall?.sql).not.toContain("COALESCE(amount_attempt_count, 0) <= ?");
@@ -379,10 +380,7 @@ describe("handleRemediateBlacklistAmountGaps", () => {
     ];
     for (const key of cacheKeys) sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, '{}', 1)").run(key);
 
-    const body = await readJsonResponse<RemediateBody>(
-      await postRemediate(db, { body: { chainId: "avalanche", stablecoin: "USDT", dryRun: false } }),
-      200,
-    );
+    const body = await remediate(db, { body: { chainId: "avalanche", stablecoin: "USDT", dryRun: false } });
     expect(body.applied).toMatchObject({ resolved: 1, resolvedZero: 1, providerFailed: 0 });
     expect(body.cacheInvalidation).toEqual({ attempted: cacheKeys.length - 1, deleted: cacheKeys.length - 1, failed: 0 });
     expect(sqlite.prepare("SELECT amount_native, amount_usd_at_event, amount_status FROM blacklist_events WHERE id = ?").get(freezeId))

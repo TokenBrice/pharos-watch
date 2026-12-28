@@ -119,15 +119,28 @@ describe("enrichRowBalances", () => {
   it("repairs only RPC-provable rows while the explorer breaker is open", async () => {
     const { db, sqlite } = sqliteFixtures.open();
     const deferred = pendingDestroy();
-    expect(await enrichRowBalances({ rows: [deferred], config: recoveryConfig, etherscanApiKey: null, explorerAllowed: false,
-      etherscanLimiter: throwLimiter, runBudget: makeRunBudget() })).toEqual({ attempted: 0, succeeded: 0, failed: 0 });
+    const celo = CONTRACT_CONFIGS.find(c => c.stablecoin === "USDC" && c.chain.chainId === "celo")!;
+    const old = pendingDestroy(`celo-${tx}-0x2`, { chain_id: "celo", stablecoin: "USDC", event_type: "blacklist",
+      timestamp: 1_740_000_000, block_number: 31_056_499, config_key: celo.configKey, contract_address: celo.contractAddress });
+    for (const [row, config] of [[old, celo], [deferred, recoveryConfig]] as const) {
+      expect(await enrichRowBalances({ rows: [row], config, etherscanApiKey: null, explorerAllowed: false,
+        etherscanLimiter: throwLimiter, runBudget: makeRunBudget() })).toEqual({ attempted: 0, succeeded: 0, failed: 0 });
+    }
     // Newer blocked rows sort first, so the breaker must apply before the one-row limit.
-    await insertBlacklistRows(db, [deferred,
+    await insertBlacklistRows(db, [deferred, old,
       pendingDestroy("no-rpc", { event_type: "blacklist", chain_id: "linea" }),
       pendingDestroy("rpc", { event_type: "blacklist", timestamp: 1 })]);
     expect(await backfillAmounts(db, null, throwLimiter, makeRunBudget(), undefined, { explorerAllowed: false, maxRows: 1,
       chainRpcs: buildChainRpcs() })).toMatchObject({ attempted: 1 });
     expect(sqlite.prepare("SELECT id FROM blacklist_events WHERE amount_attempt_count > 0").all()).toEqual([{ id: "rpc" }]);
+    const budget = () => makeRunBudget({ subrequestBudget: { count: 0, limit: 10 } });
+    vi.mocked(fetchJsonWithRetry).mockImplementation(async url => ({ response: new Response(),
+      body: { status: "1", message: "OK", result: String(url).includes("eth_call") ? "0x" + amountWord(1n) : [] } }));
+    const repair = sqliteFixtures.open();
+    await insertBlacklistRows(repair.db, [old]);
+    expect(await backfillAmounts(repair.db, "test", noopLimiter, budget())).toMatchObject({ resolved: 1 });
+    expect(await enrichRowBalances({ rows: [old], config: celo, etherscanApiKey: "test",
+      etherscanLimiter: noopLimiter, runBudget: budget() })).toMatchObject({ succeeded: 1 });
   });
 
   it("caps multi-call EVM proofs at 2,600 without charging a failed attempt or spending post-EVM reserve", async () => {
@@ -354,7 +367,7 @@ describe("enrichRowBalances", () => {
     const db = mockD1([{ match: "blacklist-amount-recovery-evm-candidates", rows: candidates }]);
     expect(await backfillAmounts(db, null, noopLimiter, makeRunBudget({ subrequestBudget: { count: 0, limit: 100 } }), undefined, { maxRows: 10 }))
       .toEqual({ runtimeBudgetReached: false, attempted: 10, resolved: 0, retried: 0, unrecoverable: 10 });
-    expect(db.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates"))?.binds).toEqual([null, 3, "[]", 10]);
+    expect(db.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates"))?.binds).toEqual([null, 3, "[]", 10, 31_056_500]);
   });
 
   it("marks exhausted legacy derived-zero rows permanently unavailable when config cannot be resolved", async () => {

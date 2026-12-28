@@ -760,6 +760,15 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://hive.io/hbd/",
     marketWide: false,
   },
+  // Legacy sUSDC counts the five independently backed Spark vaults on every read (#2813).
+  // Provisional until the first published five-vault observation after cutover.
+  {
+    stablecoinId: "susdc-spark-v1",
+    changedAt: Date.parse("2026-12-28T09:30:00Z") / 1000,
+    chainIds: ["ethereum", "arbitrum", "base", "optimism", "unichain"],
+    evidenceUrl: "https://github.com/sparkdotfi/spark-address-registry",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

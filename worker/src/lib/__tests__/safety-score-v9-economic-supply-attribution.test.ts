@@ -96,6 +96,10 @@ function expectAllocation(packet: ReviewedEconomicDeploymentPartition, canonical
   expect(packet.deployments[1]!.currentSupplyUsd).toBeCloseTo(remote);
 }
 
+function expectRejected(input: EconomicFixture) {
+  expect(derivePartition(input)).toBeNull();
+}
+
 function supplyAmounts(packet: ReviewedEconomicDeploymentPartition) {
   return packet.deployments.map(row => row.currentSupplyUsd);
 }
@@ -271,7 +275,7 @@ describe("reviewed economic supply accounting", () => {
   });
   it("rejects a long malformed ERC-4626 decimal without admitting a partition", () => {
     const input = vaultConversionFixture(); input.conversions[0]!.value = `1${"0".repeat(10000)}x`;
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it("allocates distinct immutable vault/Pot share claims by their own pinned common-unit rates", () => {
     const input = vaultConversionFixture();
@@ -299,7 +303,7 @@ describe("reviewed economic supply accounting", () => {
   ])("keeps %s ERC-4626 conversion unavailable to materiality", (_, mutate) => {
     const input = vaultConversionFixture();
     mutate(input.conversions[0]!, input);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it.each(["vault", "chain", "decimals", "unbound", "mutable", "provider", "reused"])("rejects %s ERC-4626 source identity in a plan", failure => {
     const input = vaultConversionFixture(), row = input.plan.deployments[0]!;
@@ -321,7 +325,7 @@ describe("reviewed economic supply accounting", () => {
     input.observations.push({ ...input.observations[1]!, id: `receipt:bridge-escrow:${REMOTE}`, amount: raw(20, 18) });
     expectAllocation(derivePartition(input)!, 100 * 80 / 130, 100 * 50 / 130);
     input.observations.pop();
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it.each<Mutation<EconomicFixture>>([
     ["missing escrow", input => input.observations.pop()],
@@ -332,7 +336,7 @@ describe("reviewed economic supply accounting", () => {
   ])("rejects %s rather than granting allocation relief", (_, mutate) => {
     const input = fixture();
     mutate(input);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it("keeps a quantitatively bounded in-flight remainder out of canonical free float", () => {
     const input = inFlightFixture();
@@ -345,7 +349,7 @@ describe("reviewed economic supply accounting", () => {
     addExclusion(input, input.observations[1]!, "receipt-treasury", raw(5, 18));
     expectAllocation(derivePartition(input)!, 100 * 80 / 95, 100 * 15 / 95);
     input.observations[2]!.amount = "15000000";
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it.each(["duplicate", "escrow overlap"])("rejects %s balance deduction identities", failure => {
     const duplicate = failure === "duplicate";
@@ -355,7 +359,7 @@ describe("reviewed economic supply accounting", () => {
     input.plan.exclusions = [rule, ...(duplicate ? [{ ...rule, id: "treasury-b" }] : [])];
     input.observations.push(...input.plan.exclusions.map(row => ({ ...input.observations[duplicate ? 1 : 0]!, id: row.id, amount: "0" })));
     expect(validPlan(input.plan)).toBe(false);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   const snapshotMismatches = (anchor: string): Mutation<EconomicSupplyObservation>[] => [
     ["number", row => { row.anchor = anchor; }],
@@ -365,14 +369,14 @@ describe("reviewed economic supply accounting", () => {
   it.each(snapshotMismatches("99"))("rejects API-pending escrow from a different EVM snapshot %s", (_, mutate) => {
     const input = fixture();
     mutate(input.observations[2]!);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it("joins excluded holders to the deployment's exact EVM snapshot", () => {
     const input = fixture();
     const balance = addExclusion(input, input.observations[0]!, "treasury", "1000000");
     expect(derivePartition(input)!.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 79 / 99);
     balance.anchor = "99";
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it("joins native-gas exclusions and escrows at one chain-state anchor without confusing the aggregate for state", () => {
     const input = fixture();
@@ -384,7 +388,7 @@ describe("reviewed economic supply accounting", () => {
     const balance = addExclusion(input, input.observations[2]!, "native-treasury", "1");
     expect(derivePartition(input)!.deployments[0]!.currentSupplyUsd).toBeCloseTo(100 * 79 / 99);
     balance.anchorHash = `0x${"f".repeat(64)}`;
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it("quarantines malformed plan evidence without blocking unrelated attribution", () => {
     const input = fixture(), bad = structuredClone(input.plan);
@@ -421,7 +425,7 @@ describe("reviewed economic supply accounting", () => {
       messageCountSelector: "0x11111111", messageIdSelector: "0x22222222", pendingAmountSelector: "0x33333333", messageIds: [] };
     expect(derivePartition(input)).not.toBeNull();
     mutate(input.inFlight[0]!);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it("preserves tiny nonzero receipts and distinguishes an observed zero from an absent row", () => {
     const input = independentFixture();
@@ -430,7 +434,7 @@ describe("reviewed economic supply accounting", () => {
     input.observations[1]!.amount = "0";
     expect(derivePartition(input)!.deployments[1]!.currentSupplyUsd).toBe(0);
     input.observations.pop();
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
   it.each([1800 + BASE_FINALITY_MARGIN_SEC, 1801 + BASE_FINALITY_MARGIN_SEC])("admits observations through the exact %s-second age boundary", age => {
     const input = fixture();
@@ -450,9 +454,9 @@ describe("reviewed economic supply accounting", () => {
   });
   it("rejects stale price, forged block hash and catalog expansion outside the plan", () => {
     const stale = fixture(); stale.referencePrice.observedAtSec = CLOCK - 1801;
-    expect(derivePartition(stale)).toBeNull();
+    expectRejected(stale);
     const badHash = fixture(); badHash.observations[0]!.anchorHash = "not-a-block";
-    expect(derivePartition(badHash)).toBeNull();
+    expectRejected(badHash);
     const expanded = fixture(); expanded.meta.contracts!.push({ chain: "optimism", address: `0x${"4".repeat(40)}`, decimals: 18 });
     expect(buildInventory("alpha", expanded.plan, expanded.meta)).toBeNull();
   });
@@ -1005,7 +1009,7 @@ describe("reviewed CCIP vault-share plans", () => {
       () => { xObs.amount = "1"; xObs.anchorHash = `0x${"1".repeat(64)}`; },
       () => { xObs.anchorHash = pObs.anchorHash; b.observations.pop(); },
       () => { b.observations.push(xObs); delete pf.lockBoxes; sign(); },
-    ]) { fn(); expect(derivePartition(b)).toBeNull(); }
+    ]) { fn(); expectRejected(b); }
     const mut = (p: ReviewedEconomicSupplyPlan, fn: (x: ReviewedEconomicSupplyPlan) => void) => { const c = structuredClone(p); fn(c); return c; };
     const at = fixture().plan;
     at.accountingFamily = "native-wrapped"; at.inFlightTreatment = "atomic-native-wrapper";
@@ -1032,7 +1036,7 @@ describe("reviewed CCIP vault-share plans", () => {
       if (mismatch === "review-clock") lane.historyOrigin!.reviewedAtSec--;
       if (mismatch === "initial-sequence") lane.initialSequence = "2";
       observation.responseSha256 = digest({ proof, amount: observation.amount });
-      expect(derivePartition(input)).toBeNull();
+      expectRejected(input);
     },
   );
 
@@ -1045,7 +1049,7 @@ describe("reviewed CCIP vault-share plans", () => {
     const input = reviewedFixture("susdat-saturn");
     expect(derivePartition(input)).not.toBeNull();
     mutate(input);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
 });
 
@@ -1111,7 +1115,7 @@ describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
     expect(packet.deployments[3]!.currentSupplyUsd).toBeGreaterThan(0);
     expect(packet.deployments.reduce((sum, row) => sum + row.currentSupplyUsd, 0)).toBeCloseTo(100);
     input.inFlight = [];
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
 
   it.each<Mutation<EconomicFixture>>([
@@ -1122,7 +1126,7 @@ describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
   ])("rejects XGLD's %s rather than granting control materiality", (_, mutate) => {
     const input = cohortFixture("xgld-unitas");
     mutate(input);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
 
   it("subtracts srUSD backing once and retains authenticated in-flight shares as unattributed", () => {
@@ -1135,14 +1139,14 @@ describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
     expect(supplyAmounts(packet)).toEqual([79, 20]);
     expect(packet.unattributedSupplyUsd).toBe(1);
     input.observations[2]!.amount = raw(20, 18);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
 
   it("rejects a srUSD receipt or escrow balance from a different same-chain state", () => {
     const input = cohortFixture("srusd-reservoir");
     expect(supplyAmounts(derivePartition(input)!)).toEqual([80, 20]);
     input.observations[2]!.anchor = String(Number(input.observations[2]!.anchor) - 1);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
 
   it("joins both wiTRY spokes to one canonical escrow and rejects an omitted Robinhood share holding", () => {
@@ -1153,7 +1157,7 @@ describe("reviewed XGLD, srUSD and wiTRY OFT supply plans", () => {
     expect(supplyAmounts(packet)).toEqual([70, 20, 10]);
     expect(packet.unattributedSupplyUsd).toBe(0);
     input.observations.splice(2, 1);
-    expect(derivePartition(input)).toBeNull();
+    expectRejected(input);
   });
 
   it.each([2010, 1800 + 1500, 1801 + 1500])("ages wiTRY's MegaETH-bound pin set %s seconds under the reviewed 1500 s margin", age => {

@@ -56,6 +56,14 @@ const SPUSD_USDC_PAIR = "0x1111111111111111111111111111111111111111" as const;
 const KAG = "0x56ba8b58b7d1f6d384a1c4dd553f39ebc8741b8e" as const;
 const XAUT = "0x68749665ff8d2d112fa859aa293f07a622782f38" as const;
 
+const v2Gate = (reason: string) => ({ family: "constant-product-v2", reason });
+const v2Deployment = (source: "pancakeswap-v2" | "uniswap-v2") =>
+  EVM_V2_EXECUTION_DEPLOYMENTS.find((entry) => entry.source === source)!;
+const kagXautIds = () => new Map([
+  [routeAssetKey("ethereum", KAG), "kag-kinesis"],
+  [routeAssetKey("ethereum", XAUT), "xaut-tether"],
+]);
+
 function captureContext(metric: ReturnType<typeof initSourcePoolGraph>) {
   return { nowSec: 1_700_000_000, sourceGenerationId: "dex-stage:fixture", metrics: new Map([[metric.stablecoinId, metric]]),
     contractMetaByChainAddress: new Map(), chainRpcs: captureRpcs("bsc", "BSC") };
@@ -113,6 +121,12 @@ function makeUPancakeMetric(overrides: Record<string, unknown> = {}) {
   return metric;
 }
 
+/** Joins against the metric's own single-coin graph, the shape every join case uses. */
+const attachToMetric = (metric: ReturnType<typeof initSourcePoolGraph>, candidate: ReturnType<typeof makeCandidate>) =>
+  attachEvmV2CandidateToRetainedPool({
+    metrics: new Map([[metric.stablecoinId, metric]]), stablecoinId: metric.stablecoinId, chain: "bsc", candidate,
+  });
+
 const U5_REPLAY_ASSET_IDS = new Set(["idrt-rupiah-token", "stusd-stoneyield"]);
 
 describe("constant-product V2 execution", () => {
@@ -137,11 +151,8 @@ describe("constant-product V2 execution", () => {
   it("transfers an exact staged candidate onto a retained DL fingerprint", () => {
     const candidate = makeCandidate();
     const metric = makeUPancakeMetric({ poolType: "generic", source: "dl", extra: {} });
-    const metrics = new Map([[metric.stablecoinId, metric]]);
 
-    expect(
-      attachEvmV2CandidateToRetainedPool({ metrics, stablecoinId: metric.stablecoinId, chain: "bsc", candidate }),
-    ).toBe(true);
+    expect(attachToMetric(metric, candidate)).toBe(true);
     expect(metric.pools[0]!.extra?.evmV2ExecutionCandidate).toEqual(candidate);
   });
 
@@ -150,19 +161,14 @@ describe("constant-product V2 execution", () => {
     const second = { ...first, poolAddress: "0x0000000000000000000000000000000000005bad" as const };
     for (const candidates of [[first, second], [second, first]]) {
       const metric = makeUPancakeMetric({ poolType: "generic", source: "dl", extra: {} });
-      const metrics = new Map([[metric.stablecoinId, metric]]);
-      const attach = (candidate: typeof first) =>
-        attachEvmV2CandidateToRetainedPool({ metrics, stablecoinId: metric.stablecoinId, chain: "bsc", candidate });
+      const attach = (candidate: typeof first) => attachToMetric(metric, candidate);
       expect(attach(candidates[0]!)).toBe(true);
       // A repeated source row for the same physical candidate is harmless.
       expect(attach(candidates[0]!)).toBe(true);
       expect(attach(candidates[1]!)).toBe(false);
       expect(attach(candidates[0]!)).toBe(false);
       expect(metric.pools[0]!.extra?.evmV2ExecutionCandidate).toBeUndefined();
-      expect(metric.pools[0]!.extra?.executionCapabilityGate).toEqual({
-        family: "constant-product-v2",
-        reason: "exact-pool-join-unresolved",
-      });
+      expect(metric.pools[0]!.extra?.executionCapabilityGate).toEqual(v2Gate("exact-pool-join-unresolved"));
     }
   });
 
@@ -171,17 +177,16 @@ describe("constant-product V2 execution", () => {
     const metric = makeUPancakeMetric({ poolType: "generic", source: "dl", extra: undefined });
     const fingerprintPool = { ...metric.pools[0]! };
     metric.pools.push({ ...fingerprintPool });
-    const metrics = new Map([[metric.stablecoinId, metric]]);
-    expect(attachEvmV2CandidateToRetainedPool({ metrics, stablecoinId: metric.stablecoinId, chain: "bsc", candidate })).toBe(false);
+    expect(attachToMetric(metric, candidate)).toBe(false);
     metric.pools.push({ ...fingerprintPool, poolId: routeAssetKey("bsc", PAIR) });
-    expect(attachEvmV2CandidateToRetainedPool({ metrics, stablecoinId: metric.stablecoinId, chain: "bsc", candidate })).toBe(true);
+    expect(attachToMetric(metric, candidate)).toBe(true);
     expect(metric.pools[2]!.extra?.evmV2ExecutionCandidate).toEqual(candidate);
     expect(metric.pools[0]!.extra?.evmV2ExecutionCandidate).toBeUndefined();
   });
 
   it("builds a same-block Pancake V2 model after factory and pair verification", async () => {
     const metric = makeUPancakeMetric();
-    const deployment = EVM_V2_EXECUTION_DEPLOYMENTS.find((entry) => entry.source === "pancakeswap-v2")!;
+    const deployment = v2Deployment("pancakeswap-v2");
     const fetchMulticall = makeV2Multicall(() => PAIR, U, WBNB, 1_000_000n * 10n ** 18n, 2_000n * 10n ** 18n, 18n);
 
     await enrichEvmV2ExecutionModels({
@@ -220,7 +225,7 @@ describe("constant-product V2 execution", () => {
       hash: `0x${"ab".repeat(32)}` as `0x${string}`,
     };
     const metric = makeUPancakeMetric();
-    const deployment = EVM_V2_EXECUTION_DEPLOYMENTS.find((entry) => entry.source === "pancakeswap-v2")!;
+    const deployment = v2Deployment("pancakeswap-v2");
     const chainRpcs: Map<string, ChainRpcConfig> = new Map([["bsc", {
       chainId: "bsc",
       chainName: "BSC",
@@ -271,7 +276,7 @@ describe("constant-product V2 execution", () => {
   });
 
   it("implies the tracked V2 input from a unique authoritative counter-asset", async () => {
-    const deployment = EVM_V2_EXECUTION_DEPLOYMENTS.find((entry) => entry.source === "uniswap-v2")!;
+    const deployment = v2Deployment("uniswap-v2");
     const chainAddressToId = new Map([
       [routeAssetKey("ethereum", A7A5), "a7a5-old-vector"],
       [routeAssetKey("ethereum", USDT_ETHEREUM), "usdt-tether"],
@@ -318,10 +323,7 @@ describe("constant-product V2 execution", () => {
 
     const unpriced = await enrich(new Map());
     expect(unpriced.extra?.ammExecutionModel).toBeUndefined();
-    expect(unpriced.extra?.executionCapabilityGate).toEqual({
-      family: "constant-product-v2",
-      reason: "incomplete-exact-capture",
-    });
+    expect(unpriced.extra?.executionCapabilityGate).toEqual(v2Gate("incomplete-exact-capture"));
 
     const implied = await enrich(new Map([["usdt-tether", 1]]));
     expect(implied.extra?.executionCapabilityGate).toBeUndefined();
@@ -351,7 +353,7 @@ describe("constant-product V2 execution", () => {
   });
 
   it("implies a Pancake V2 tracked input from USDC when the wrapper quote is untrusted", async () => {
-    const deployment = EVM_V2_EXECUTION_DEPLOYMENTS.find((entry) => entry.source === "pancakeswap-v2")!;
+    const deployment = v2Deployment("pancakeswap-v2");
     const candidate = buildEvmV2ExecutionCandidate({
       chain: "bsc",
       protocol: "pancakeswap",
@@ -405,10 +407,7 @@ describe("constant-product V2 execution", () => {
 
   it("implies KAG from XAUt on a factory-verified Ethereum Uni V2 pair", async () => {
     const metric = await runV2PriceLegScenario({
-      chainAddressToId: new Map([
-        [routeAssetKey("ethereum", KAG), "kag-kinesis"],
-        [routeAssetKey("ethereum", XAUT), "xaut-tether"],
-      ]),
+      chainAddressToId: kagXautIds(),
       stablecoinPriceById: new Map([["xaut-tether", 4_300]]),
     });
 
@@ -425,10 +424,7 @@ describe("constant-product V2 execution", () => {
 
   it("scales reversed V2 candidates by their actual pair-token identities", async () => {
     const metric = await runV2PriceLegScenario({
-      chainAddressToId: new Map([
-        [routeAssetKey("ethereum", KAG), "kag-kinesis"],
-        [routeAssetKey("ethereum", XAUT), "xaut-tether"],
-      ]),
+      chainAddressToId: kagXautIds(),
       stablecoinPriceById: new Map([["xaut-tether", 4_300]]),
       candidateTokenAddresses: [XAUT, KAG],
       candidateTokenSymbols: ["XAUt", "KAG"],
@@ -456,18 +452,12 @@ describe("constant-product V2 execution", () => {
     });
 
     expect(metric.pools[0]!.extra?.ammExecutionModel).toBeUndefined();
-    expect(metric.pools[0]!.extra?.executionCapabilityGate).toEqual({
-      family: "constant-product-v2",
-      reason: "incomplete-exact-capture",
-    });
+    expect(metric.pools[0]!.extra?.executionCapabilityGate).toEqual(v2Gate("incomplete-exact-capture"));
   });
 
   it("does not replace a missing tracked output reference with a reserve-implied value", async () => {
     const metric = await runV2PriceLegScenario({
-      chainAddressToId: new Map([
-        [routeAssetKey("ethereum", KAG), "kag-kinesis"],
-        [routeAssetKey("ethereum", XAUT), "xaut-tether"],
-      ]),
+      chainAddressToId: kagXautIds(),
       stablecoinPriceById: new Map([["kag-kinesis", 75]]),
     });
     expect(metric.pools[0]!.extra?.ammExecutionModel).toBeUndefined();
@@ -503,7 +493,7 @@ describe("constant-product V2 execution", () => {
       });
       return candidate;
     });
-    const deployment = EVM_V2_EXECUTION_DEPLOYMENTS.find((entry) => entry.source === "pancakeswap-v2")!;
+    const deployment = v2Deployment("pancakeswap-v2");
     const innerMulticall = makeV2Multicall(
       (label) => candidates[Number(label.match(/^v2-(\d+)-/)?.[1])]!.poolAddress,
       U,
@@ -541,10 +531,7 @@ describe("constant-product V2 execution", () => {
 
     expect(metric.pools[0]!.extra?.ammExecutionModel).toBeUndefined();
     expect(metric.pools[0]!.extra?.evmV2ExecutionCandidate).toBeUndefined();
-    expect(metric.pools[0]!.extra?.executionCapabilityGate).toEqual({
-      family: "constant-product-v2",
-      reason: "deployment-code-mismatch",
-    });
+    expect(metric.pools[0]!.extra?.executionCapabilityGate).toEqual(v2Gate("deployment-code-mismatch"));
     expect(fetchMulticall).not.toHaveBeenCalled();
   });
 
@@ -554,9 +541,7 @@ describe("constant-product V2 execution", () => {
   ])("withholds exact V2 capture at an expired or future header %s", async (headerTimestamp) => {
     const result = await runReplay(EVM_V2_REPLAY_CASES[0]!, { headerTimestamp });
     expect(result.pool.extra?.ammExecutionModel).toBeUndefined();
-    expect(result.pool.extra?.executionCapabilityGate).toEqual({
-      family: "constant-product-v2", reason: "stale-observation",
-    });
+    expect(result.pool.extra?.executionCapabilityGate).toEqual(v2Gate("stale-observation"));
     expect(result.fetchMulticall).not.toHaveBeenCalled();
   });
 
@@ -565,9 +550,7 @@ describe("constant-product V2 execution", () => {
       const result = await runReplay(replay);
       const retained = result.metric.pools[0]!;
       const model = DexAmmExecutionModelSchema.parse(retained.extra?.ammExecutionModel);
-      const deployment = EVM_V2_EXECUTION_DEPLOYMENTS.find(
-        (entry) => entry.source === "pancakeswap-v2",
-      )!;
+      const deployment = v2Deployment("pancakeswap-v2");
 
       expect(retained.poolId).toBe(`bsc:${replay.poolAddress}`);
       expect(retained.extra?.executionCapabilityGate).toBeUndefined();
@@ -646,7 +629,7 @@ describe("constant-product V2 execution", () => {
       mutateResults: (results) => { results.find((row) => row.label.endsWith(`-${suffix}`))!.returnData = returnData; },
     });
     expect(result.pool.extra?.ammExecutionModel).toBeUndefined();
-    expect(result.pool.extra?.executionCapabilityGate).toEqual({ family: "constant-product-v2", reason });
+    expect(result.pool.extra?.executionCapabilityGate).toEqual(v2Gate(reason));
   });
 
   it.each(["decimals0", "decimals1", "reserves"] as const)(
@@ -660,10 +643,7 @@ describe("constant-product V2 execution", () => {
         },
       });
       expect(result.pool.extra?.ammExecutionModel).toBeUndefined();
-      expect(result.pool.extra?.executionCapabilityGate).toEqual({
-        family: "constant-product-v2",
-        reason: "incomplete-exact-capture",
-      });
+      expect(result.pool.extra?.executionCapabilityGate).toEqual(v2Gate("incomplete-exact-capture"));
     },
   );
 
@@ -686,10 +666,7 @@ describe("constant-product V2 execution", () => {
       expect(result.fetchMulticall.mock.calls[0]![2]).toBe(expectedBlock);
     }
     expect(result.pool.extra?.ammExecutionModel).toBeUndefined();
-    expect(result.pool.extra?.executionCapabilityGate).toEqual({
-      family: "constant-product-v2",
-      reason: "transport-unavailable",
-    });
+    expect(result.pool.extra?.executionCapabilityGate).toEqual(v2Gate("transport-unavailable"));
   });
 
   it.each(["observed", "shared-upstream", "stale-parent", "future-parent", "implied-parent", "wrong-pool", "old-generation", "missing-capture", "thin"])("USDA native reserve price: %s", async (scenario) => {
@@ -762,9 +739,7 @@ function makeEnrichment(options: {
   const pool = replayPool(REPLAY, candidate);
   metric.pools.push(pool);
   const { chainAddressToId, contractMetaByChainAddress } = replayTokenLookups(REPLAY);
-  const deployment = EVM_V2_EXECUTION_DEPLOYMENTS.find(
-    (entry) => entry.source === "pancakeswap-v2",
-  )!;
+  const deployment = v2Deployment("pancakeswap-v2");
   const fetchMulticall = vi.fn(
     async (
       _chain: string,
@@ -791,13 +766,9 @@ function makeEnrichment(options: {
       ]),
       chainRpcs: captureRpcs("bsc", "BSC"),
       dependencies: {
+        ...captureDependencies(fetchMulticall, deployment.expectedFactoryCodeHash),
         fetchBlockNumber: vi.fn(async () =>
           options.fetchBlockNumber != null ? options.fetchBlockNumber() : EVM_V2_REPLAY_BLOCK),
-        fetchBlockHeader: vi.fn(async (_chain: string, blockNumber: number | "finalized") =>
-          blockHeader(blockNumber as number)),
-        fetchCodeAtBlock: vi.fn(async () => ({ status: "available", code: "0x6000" } as const)),
-        fetchMulticall: fetchMulticall as never,
-        hashCode: vi.fn(() => deployment.expectedFactoryCodeHash),
       },
       ...extra,
     });
@@ -810,20 +781,14 @@ describe("EVM V2 verification transport classification", () => {
     await harness.run();
 
     expect(harness.pool.extra?.ammExecutionModel).toBeUndefined();
-    expect(harness.pool.extra?.executionCapabilityGate).toEqual({
-      family: "constant-product-v2",
-      reason: "transport-unavailable",
-    });
+    expect(harness.pool.extra?.executionCapabilityGate).toEqual(v2Gate("transport-unavailable"));
   });
 
   it("gates an unavailable pinned block as transport-unavailable", async () => {
     const harness = makeEnrichment({ fetchBlockNumber: () => null });
     await harness.run();
 
-    expect(harness.pool.extra?.executionCapabilityGate).toEqual({
-      family: "constant-product-v2",
-      reason: "transport-unavailable",
-    });
+    expect(harness.pool.extra?.executionCapabilityGate).toEqual(v2Gate("transport-unavailable"));
   });
 
   it("keeps semantic refusals on their specific reasons", async () => {
@@ -839,10 +804,7 @@ describe("EVM V2 verification transport classification", () => {
       },
     });
     await mismatched.run();
-    expect(mismatched.pool.extra?.executionCapabilityGate).toEqual({
-      family: "constant-product-v2",
-      reason: "exact-pool-join-unresolved",
-    });
+    expect(mismatched.pool.extra?.executionCapabilityGate).toEqual(v2Gate("exact-pool-join-unresolved"));
 
     // A returned-but-malformed reserves word is an observed capture that is
     // incomplete: still incomplete-exact-capture, never transport.
@@ -856,10 +818,7 @@ describe("EVM V2 verification transport classification", () => {
       },
     });
     await malformed.run();
-    expect(malformed.pool.extra?.executionCapabilityGate).toEqual({
-      family: "constant-product-v2",
-      reason: "incomplete-exact-capture",
-    });
+    expect(malformed.pool.extra?.executionCapabilityGate).toEqual(v2Gate("incomplete-exact-capture"));
   });
 
   it("bounds the loop's wall time before issuing or retrying requests", async () => {
@@ -872,10 +831,7 @@ describe("EVM V2 verification transport classification", () => {
       await harness.run({ deadline });
 
       expect(harness.fetchMulticall).not.toHaveBeenCalled();
-      expect(harness.pool.extra?.executionCapabilityGate).toEqual({
-        family: "constant-product-v2",
-        reason: "transport-unavailable",
-      });
+      expect(harness.pool.extra?.executionCapabilityGate).toEqual(v2Gate("transport-unavailable"));
     } finally {
       vi.useRealTimers();
     }

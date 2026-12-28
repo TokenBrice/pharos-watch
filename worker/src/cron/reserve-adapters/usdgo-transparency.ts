@@ -8,6 +8,7 @@ import type { AdapterFn, AdapterContext } from "./types";
 import type { IndependentAssuranceProfile } from "./independent-assurance-types";
 import { fetchJsonWithRetry, reserveInfoWarning } from "./helpers";
 import { fetchIndependentAssuranceReserves } from "./independent-assurance";
+import { parseDecimalNumber } from "./strict-amount";
 import { anchorageReportDate } from "./anchorage-independent-assurance-profile";
 
 const ADAPTER_KEY = "usdgo-transparency";
@@ -76,8 +77,8 @@ const UsdgoIssuerCrossCheckPayloadSchema: z.ZodType<UsdgoIssuerCrossCheckPayload
 
 
 function parseMillionUsd(value: unknown, label: string): number {
-  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
-  if (!Number.isFinite(parsed) || parsed < 0) throw new Error(`${ADAPTER_KEY}: invalid issuer ${label}`);
+  const parsed = parseDecimalNumber(value);
+  if (parsed == null || parsed < 0 || !Number.isFinite(parsed * 1_000_000)) throw new Error(`${ADAPTER_KEY}: invalid issuer ${label}`);
   return parsed * 1_000_000;
 }
 
@@ -85,6 +86,7 @@ function parseMillionUsd(value: unknown, label: string): number {
 // fail closed so a new reserve category is never silently dropped.
 const ISSUER_ASSET_FIELDS: ReadonlyMap<string, string> = new Map([
   ["buidl_reserves", "buidlUsd"],
+  ["brsrv_reserves", "brsrvUsd"],
   ["gs_reserves", "stbxxUsd"],
   ["jpm_reserves", "jltxxUsd"],
   ["usd_reserves", "cashUsd"],
@@ -177,9 +179,9 @@ function compareCrossCheck(
       details,
     };
   }
-  for (const key of ["buidlUsd", "stbxxUsd", "jltxxUsd", "cashUsd", "treasurySmaUsd", "totalReserveUsd", "supplyUsd"] as const) {
+  for (const [key, crossValue] of Object.entries(crossCheck.values)) {
     const reportValue = report.values[key];
-    const crossValue = crossCheck.values[key];
+    if (reportValue == null) throw new Error(`${ADAPTER_KEY}: no report comparator for ${key}`);
     const denominator = Math.max(Math.abs(reportValue), 1);
     if (Math.abs(reportValue - crossValue) / denominator * 100 > CROSS_CHECK_TOLERANCE_PCT) {
       throw new Error(`${ADAPTER_KEY}: issuer cross-check disagrees with Deloitte report for ${key}`);
@@ -197,9 +199,10 @@ export const fetchUsdgoTransparencyReserves: AdapterFn = async (coin, config, si
     stbxxUsd: Number(manifest.assets.find((asset) => asset.code === "stbxx")?.amount ?? 0),
     jltxxUsd: Number(manifest.assets.find((asset) => asset.code === "jltxx")?.amount ?? 0),
     cashUsd: Number(manifest.assets.find((asset) => asset.code === "cash")?.amount ?? 0),
-    // The reviewed usdgo-v1 report has no Treasury SMA row; a same-period
-    // issuer SMA balance therefore disagrees until a report adds one.
+    // The complete October schedule includes neither Treasury SMA nor BRSRV.
+    // Later disclosures never change the composition of that report.
     treasurySmaUsd: 0,
+    brsrvUsd: 0,
     totalReserveUsd: Number(manifest.reportedAssetTotal),
     supplyUsd: Number(manifest.reportedLiabilityTotal),
   };

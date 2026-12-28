@@ -26,6 +26,7 @@ import {
   stripSqlComments,
 } from "../ci/check-worker-migrations.ts";
 
+vi.hoisted(() => { vi.resetModules(); });
 vi.mock("node:fs", async (importOriginal) => {
   const fs = await importOriginal<typeof NodeFs>();
   return { ...fs, mkdtempSync: vi.fn(fs.mkdtempSync) };
@@ -182,20 +183,19 @@ describe("parseDataMigrationManifestRows", () => {
   );
 
   it("accepts a 6-column header-only table after a squash but rejects invalid tables, malformed and stale rows", () => {
-    const head = "## Reviewed Data Migrations\nSee `0000_baseline.sql` for absorbed entries.\n| Sequence | Filename | Predicate | Compat | Rollback | Bounds |\n| --- | --- | --- | --- | --- | --- |\n";
+    const section = "## Reviewed Data Migrations\n";
+    const columns = "| Sequence | Filename | Predicate | Compat | Rollback | Bounds |\n";
+    const divider = "| --- | --- | --- | --- | --- | --- |\n";
+    const head = `${section}See \`0000_baseline.sql\` for absorbed entries.\n${columns}${divider}`;
+    const expectParse = (text: string) => expect(() => parseDataMigrationManifestRows(text));
     expect(parseDataMigrationManifestRows(`${head}\n## Known Anomalies\n`)).toEqual([]);
-    expect(() => parseDataMigrationManifestRows("## Reviewed Data Migrations\nNone.\n")).toThrow("has no review table");
-    expect(() => parseDataMigrationManifestRows("## Reviewed Data Migrations\n| Sequence | Filename |\n")).toThrow("has a malformed row");
-    expect(() => parseDataMigrationManifestRows("## Reviewed Data Migrations\n| Sequence | Filename | | | | |\n| --- | --- | --- | --- | --- | --- |\n"))
-      .toThrow("has a malformed row");
-    expect(() => parseDataMigrationManifestRows("## Reviewed Data Migrations\n| Sequence | Filename | Predicate | Compat | Rollback | Bounds |\n\n| --- | --- | --- | --- | --- | --- |\n"))
-      .toThrow("has no review table");
-    expect(() => parseDataMigrationManifestRows("## Reviewed Data Migrations\n| Sequence | Filename | Predicate | Compat | Rollback | Bounds |\n| | | | | | |\n"))
-      .toThrow("has a malformed row");
-    expect(() => parseDataMigrationManifestRows(`${head}0244 | \`0244_cleanup.sql\` | p | c | r | b |\n`))
-      .toThrow("has a malformed row: 0244 |");
-    expect(() => parseDataMigrationManifestRows(`${head}| 0244 | \`0244_cleanup.sql\` | p | c |\n`))
-      .toThrow("has a malformed row: | 0244 |");
+    expectParse(`${section}None.\n`).toThrow("has no review table");
+    expectParse(`${section}| Sequence | Filename |\n`).toThrow("has a malformed row");
+    expectParse(`${section}| Sequence | Filename | | | | |\n${divider}`).toThrow("has a malformed row");
+    expectParse(`${section}${columns}\n${divider}`).toThrow("has no review table");
+    expectParse(`${section}${columns}| | | | | | |\n`).toThrow("has a malformed row");
+    expectParse(`${head}0244 | \`0244_cleanup.sql\` | p | c | r | b |\n`).toThrow("has a malformed row: 0244 |");
+    expectParse(`${head}| 0244 | \`0244_cleanup.sql\` | p | c |\n`).toThrow("has a malformed row: | 0244 |");
     const stale = parseDataMigrationManifestRows(`${head}| 0244 | \`0244_cleanup.sql\` | p | c | Time Travel bookmark before deploy | b |\n`);
     expect(() => validateDataMigrationManifestRows(stale, [baselineSql], new Map()))
       .toThrow("reviewed data-migration row has no active migration file: 0244_cleanup.sql");
@@ -253,18 +253,25 @@ describe("validateNoSqliteDotCommands", () => {
 });
 
 describe("validateRolloutSafetyAnnotation", () => {
+  const expectAnnotation = (file: string, sql: string) => expect(() => validateRolloutSafetyAnnotation(file, sql));
+  const expectReviewRequired = (file: string, sql: string) => {
+    expect(findDestructiveDataStatements(sql)).toEqual(["DELETE FROM"]);
+    expect(findDataMigrationTargets(sql)).toEqual(["cache"]);
+    expectAnnotation(file, sql).toThrow("requires a Reviewed Data Migrations manifest row");
+  };
+
   it("does not require rollout-safety metadata for historical migrations before the cutoff", () => {
-    expect(() => validateRolloutSafetyAnnotation("0070_existing.sql", "CREATE TABLE example (id INTEGER);")).not.toThrow();
+    expectAnnotation("0070_existing.sql", "CREATE TABLE example (id INTEGER);").not.toThrow();
   });
 
   it("requires the rollout-safety header for new migrations", () => {
-    expect(() => validateRolloutSafetyAnnotation("0071_new_table.sql", "CREATE TABLE example (id INTEGER);")).toThrow(
+    expectAnnotation("0071_new_table.sql", "CREATE TABLE example (id INTEGER);").toThrow(
       'must declare "-- rollout-safety: backward-compatible"',
     );
   });
 
   it("rejects unsupported rollout-safety modes", () => {
-    expect(() => validateRolloutSafetyAnnotation("0071_cleanup.sql", "-- rollout-safety: cleanup\nDROP TABLE old_table;\n"))
+    expectAnnotation("0071_cleanup.sql", "-- rollout-safety: cleanup\nDROP TABLE old_table;\n")
       .toThrow('only allow "backward-compatible" migrations');
   });
 
@@ -277,19 +284,19 @@ describe("validateRolloutSafetyAnnotation", () => {
     ["ALTER TABLE example ADD value INTEGER NOT NULL DEFAULT NULL;", "NOT NULL without DEFAULT"],
     ["ALTER TABLE example DROP COLUMN old;", "ALTER TABLE ... DROP COLUMN"],
   ])("rejects the independently destructive operation %s", (statement, operation) => {
-    expect(() => validateRolloutSafetyAnnotation("0071_replace_table.sql", withSafety(statement))).toThrow(operation);
+    expectAnnotation("0071_replace_table.sql", withSafety(statement)).toThrow(operation);
   });
 
   it("rejects DROP INDEX in new migrations with the coordinated cleanup path", () => {
-    expect(() => validateRolloutSafetyAnnotation("0231_drop_index.sql", withSafety("DROP INDEX IF EXISTS idx_old_path;")))
+    expectAnnotation("0231_drop_index.sql", withSafety("DROP INDEX IF EXISTS idx_old_path;"))
       .toThrow("separate rollout path and coordinated cleanup process");
   });
 
   it("grandfathers DROP INDEX through the migration that introduced the gate", () => {
-    expect(() => validateRolloutSafetyAnnotation(
+    expectAnnotation(
       `${String(DROP_INDEX_GRANDFATHER_THROUGH_SEQUENCE).padStart(4, "0")}_existing_drop_index.sql`,
       withSafety("DROP INDEX IF EXISTS idx_old_path;"),
-    )).not.toThrow();
+    ).not.toThrow();
   });
 
   it("rejects new NOT NULL columns that would break still-live writes without a default", () => {
@@ -298,12 +305,7 @@ describe("validateRolloutSafetyAnnotation", () => {
       "ALTER TABLE api_keys ADD owner_team TEXT NOT NULL;",
       ["ALTER TABLE api_keys", "  ADD owner_team TEXT NOT NULL", "  CHECK (length(owner_team) > 0);"].join("\n"),
     ]) {
-      expect(() =>
-        validateRolloutSafetyAnnotation(
-          "0071_add_required_column.sql",
-          [requiredHeader, addColumnStatement].join("\n"),
-        ),
-      ).toThrow(UNSAFE_ROLLOUT_ADD_COLUMN_LABEL);
+      expectAnnotation("0071_add_required_column.sql", [requiredHeader, addColumnStatement].join("\n")).toThrow(UNSAFE_ROLLOUT_ADD_COLUMN_LABEL);
     }
   });
 
@@ -326,12 +328,7 @@ describe("validateRolloutSafetyAnnotation", () => {
     ],
     ["DELETE FROM main.cron_runs WHERE started_at < 1;", "DELETE FROM"],
   ])("rejects %s without reviewed data-migration metadata", (statement, operation) => {
-    expect(() =>
-      validateRolloutSafetyAnnotation(
-        "0244_data_change.sql",
-        withSafety(statement),
-      ),
-    ).toThrow(operation);
+    expectAnnotation("0244_data_change.sql", withSafety(statement)).toThrow(operation);
   });
 
   it.each([
@@ -345,9 +342,7 @@ describe("validateRolloutSafetyAnnotation", () => {
     "[marker--column]",
   ])("requires reviewed metadata after the quoted delimiter %s", (literal) => {
     const sql = `-- rollout-safety: backward-compatible\nINSERT INTO cache VALUES (${literal}); DELETE FROM cache;`;
-    expect(findDestructiveDataStatements(sql)).toEqual(["DELETE FROM"]);
-    expect(findDataMigrationTargets(sql)).toEqual(["cache"]);
-    expect(() => validateRolloutSafetyAnnotation("0244_literal.sql", sql)).toThrow("requires a Reviewed Data Migrations manifest row");
+    expectReviewRequired("0244_literal.sql", sql);
   });
 
   it("keeps actual comments inert without merging executable SQL tokens", () => {
@@ -358,9 +353,7 @@ describe("validateRolloutSafetyAnnotation", () => {
       "DELETE/* boundary */FROM cache;",
     ].join("\n");
     expect(stripSqlComments(sql)).toContain("'-- /* */ it''s literal'");
-    expect(findDestructiveDataStatements(sql)).toEqual(["DELETE FROM"]);
-    expect(findDataMigrationTargets(sql)).toEqual(["cache"]);
-    expect(() => validateRolloutSafetyAnnotation("0244_comments.sql", sql)).toThrow("requires a Reviewed Data Migrations manifest row");
+    expectReviewRequired("0244_comments.sql", sql);
     expect(findDestructiveDataStatements("-- DELETE FROM cache;\n/* UPDATE cache SET value = 1; */")).toEqual([]);
   });
 
@@ -371,19 +364,17 @@ describe("validateRolloutSafetyAnnotation", () => {
       "DELETE FROM cache;",
       "INSERT INTO cache (key, value, updated_at) VALUES ('end', '*/', 0);",
     ].join("\n");
-    expect(findDestructiveDataStatements(sql)).toEqual(["DELETE FROM"]);
-    expect(findDataMigrationTargets(sql)).toEqual(["cache"]);
-    expect(() => validateRolloutSafetyAnnotation("0244_block_literals.sql", sql)).toThrow("requires a Reviewed Data Migrations manifest row");
+    expectReviewRequired("0244_block_literals.sql", sql);
   });
 
   it("accepts additive migrations with the required rollout-safety header", () => {
-    expect(() => validateRolloutSafetyAnnotation("0071_new_table.sql", [
+    expectAnnotation("0071_new_table.sql", [
       "-- cleanup later: DROP TABLE old_table",
       requiredHeader,
       "CREATE TABLE example (id INTEGER PRIMARY KEY, value TEXT);",
       "ALTER TABLE example ADD COLUMN display_name TEXT NOT NULL DEFAULT '';",
       "CREATE INDEX idx_example_value ON example(value);",
-    ].join("\n"))).not.toThrow();
+    ].join("\n")).not.toThrow();
   });
 });
 

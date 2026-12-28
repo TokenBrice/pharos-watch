@@ -254,6 +254,36 @@ function compactDiagnosticValue(value: unknown, depth = 0): unknown {
   return String(value).slice(0, MAX_DIAGNOSTIC_STRING_CHARS);
 }
 
+/** One-per-run stage rows that explain a missing or withheld quote; overflow never displaces them. */
+const RESERVED_DIAGNOSTIC_SOURCES: ReadonlySet<string> = new Set([
+  "curve-onchain", "uniswap-v4-onchain", "protocol-dex",
+] satisfies PricingProviderAttemptDiagnostic["source"][]);
+
+/**
+ * Applies the display cap to provider rows. Overflow drops repeated healthy rows
+ * first and failures last, keeps run order, and names what it omitted.
+ */
+function compactProviderDiagnostics(diagnostics: readonly PricingProviderAttemptDiagnostic[]): unknown {
+  const rows = diagnostics.map(withoutAssetAttempts);
+  if (rows.length <= MAX_DIAGNOSTIC_ARRAY_ITEMS) return compactDiagnosticValue(rows);
+  const seen = new Set<string>();
+  const ranked = rows.map((row, index) => {
+    const outcome = row.ok && row.success ? "ok" : "failed";
+    const repeat = seen.has(row.source) ? 1 : 0;
+    seen.add(row.source);
+    const rank = RESERVED_DIAGNOSTIC_SOURCES.has(row.source) ? 0 : (outcome === "failed" ? 1 : 3) + repeat;
+    return { row, index, rank, label: `${row.source} ${outcome}` };
+  }).sort((left, right) => left.rank - right.rank || left.index - right.index);
+  const omitted = ranked.splice(MAX_DIAGNOSTIC_ARRAY_ITEMS);
+  const omittedCounts: Record<string, number> = {};
+  for (const { label } of omitted) omittedCounts[label] = (omittedCounts[label] ?? 0) + 1;
+  const summary = Object.entries(omittedCounts).map(([label, count]) => `${label} x${count}`).join(", ");
+  return [
+    ...ranked.sort((left, right) => left.index - right.index).map(({ row }) => compactDiagnosticValue(row, 1)),
+    compactDiagnosticValue(`[${omitted.length} more: ${summary}]`),
+  ];
+}
+
 function boundedIds(ids: readonly string[]): { ids: string[]; total: number; truncated: number } {
   return {
     ids: ids.slice(0, MAX_DIAGNOSTIC_ARRAY_ITEMS),
@@ -1057,7 +1087,7 @@ export function buildStablecoinsSyncResult(input: {
     gtProbe: compactDiagnosticValue(input.gtProbe.stats),
     rejectedSevereQuotes: input.rejectedSevereQuotes,
     priceValidation: compactDiagnosticValue(input.priceValidationStats),
-    providerDiagnostics: compactDiagnosticValue((input.providerDiagnostics ?? []).map(withoutAssetAttempts)),
+    providerDiagnostics: compactProviderDiagnostics(input.providerDiagnostics ?? []),
     nativeMarket: input.providerDiagnostics?.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
     rejectedPrices: input.rejectedCount,
     priceObservationEffectiveness: input.priceObservationEffectiveness,
@@ -1291,7 +1321,7 @@ export function buildFallbackStablecoinsSyncResult(input: {
     fallbackMode: "coingecko-supply-fallback",
     validationFailures: 0,
     enrichment: compactDiagnosticValue(enrichmentWithoutAssetAttempts(input.enrichStats)),
-    providerDiagnostics: compactDiagnosticValue(input.providerDiagnostics.map(withoutAssetAttempts)),
+    providerDiagnostics: compactProviderDiagnostics(input.providerDiagnostics),
     nativeMarket: input.providerDiagnostics.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
     rejectedPrices: input.rejectedCount,
     priceObservationEffectiveness: input.priceObservationEffectiveness,

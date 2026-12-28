@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { ComponentProps } from "react";
 import { expectNoText, expectRole, expectText } from "@/test-utils/frontend";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -29,6 +30,9 @@ const transition: StatusTransition = {
   at: 1_700_000_100,
 };
 
+const NOW = 1_700_001_000;
+const emptySource = () => ({ entries: [], error: null, isLoading: false, isFetching: false, onRetry: vi.fn() });
+
 function baseProps() {
   const status = makeHealthyStatusResponse();
   return {
@@ -49,21 +53,9 @@ function baseProps() {
       public: { scriptName: "stablecoin-api", workerVersion: "public-v2", activatedAt: 1_700_000_100 },
       heavy: { scriptName: "stablecoin-heavy", workerVersion: "heavy-v3", activatedAt: 1_700_000_200 },
     },
-    adminActionLog: {
-      entries: [],
-      error: null,
-      isLoading: false,
-      isFetching: false,
-      onRetry: vi.fn(),
-    },
-    credentialAudit: {
-      entries: [],
-      error: null,
-      isLoading: false,
-      isFetching: false,
-      onRetry: vi.fn(),
-    },
-    nowSeconds: 1_700_001_000,
+    adminActionLog: emptySource(),
+    credentialAudit: emptySource(),
+    nowSeconds: NOW,
     transitionsLast24h: 4,
     historyWindow: "24h" as const,
     historyFilters: DEFAULT_INCIDENT_HISTORY_QUERY,
@@ -79,9 +71,19 @@ function baseProps() {
   };
 }
 
+type SectionProps = ComponentProps<typeof HistorySection>;
+const renderSection = (overrides: Partial<SectionProps> = {}) =>
+  render(<HistorySection {...baseProps()} {...overrides} />);
+const FAILED_READ: SectionProps["historyEvidence"] = {
+  source: "status-fallback",
+  state: "error",
+  completeness: "unknown",
+  message: "History query failed; showing recent status transitions only.",
+};
+
 describe("HistorySection", () => {
   it("renders both verified Worker activations separately from Pages correlation", () => {
-    render(<HistorySection {...baseProps()} />);
+    renderSection();
 
     const pageHeading = screen.getByRole("heading", { level: 1, name: "History" });
     expect(pageHeading).toBeTruthy();
@@ -103,43 +105,34 @@ describe("HistorySection", () => {
   });
 
   it.each(["public", "heavy"] as const)("keeps missing %s evidence unavailable without hiding the other role", (role) => {
-    const props = baseProps();
-    render(<HistorySection {...props} workerVersions={{ ...props.workerVersions, [role]: null }} />);
+    renderSection({ workerVersions: { ...baseProps().workerVersions, [role]: null } });
     expectText(/Verified activation unavailable/i);
     expectText(role === "public" ? "heavy-v3" : "public-v2");
     expectNoText(role === "public" ? "public-v2" : "heavy-v3");
   });
 
   it("keeps Pages correlation Unknown when its release timestamp is unavailable", () => {
-    const props = baseProps();
-    render(
-      <HistorySection
-        {...props}
-        releaseMetadataState={{
-          status: "ready",
-          metadata: { ...props.releaseMetadataState.metadata!, createdAt: null, createdAtSec: null },
-        }}
-      />,
-    );
+    renderSection({
+      releaseMetadataState: {
+        status: "ready",
+        metadata: { ...baseProps().releaseMetadataState.metadata, createdAt: null, createdAtSec: null },
+      },
+    });
 
     expectText(/Pages transition correlation is Unknown/i);
   });
 
   it("ends retained history durations at the retained response clock and marks the newest row last known", () => {
-    const props = baseProps();
-    render(
-      <HistorySection
-        {...props}
-        nowSeconds={transition.at + 9_000}
-        historyObservedAt={transition.at + 3_600}
-        historyEvidence={{
-          source: "history",
-          state: "stale",
-          completeness: "complete",
-          message: "History refresh failed; showing retained history data. refresh failed",
-        }}
-      />,
-    );
+    renderSection({
+      nowSeconds: transition.at + 9_000,
+      historyObservedAt: transition.at + 3_600,
+      historyEvidence: {
+        source: "history",
+        state: "stale",
+        completeness: "complete",
+        message: "History refresh failed; showing retained history data. refresh failed",
+      },
+    });
 
     expectText("Retained history evidence");
     expectText(/Last known state: 1h/);
@@ -153,28 +146,18 @@ describe("HistorySection", () => {
   });
 
   it("keeps the current-state label when the history read is not retained", () => {
-    const props = baseProps();
-    render(<HistorySection {...props} nowSeconds={transition.at + 3_600} />);
+    renderSection({ nowSeconds: transition.at + 3_600 });
 
     expectText(/Current state: 1h/);
     expectNoText(/Last known state/);
   });
 
   it("labels a failed history query as partial fallback and avoids negative deployment conclusions", () => {
-    const props = baseProps();
-    render(
-      <HistorySection
-        {...props}
-        allTransitions={[]}
-        latestTransition={null}
-        historyEvidence={{
-          source: "status-fallback",
-          state: "error",
-          completeness: "unknown",
-          message: "History query failed; showing recent status transitions only.",
-        }}
-      />,
-    );
+    renderSection({
+      allTransitions: [],
+      latestTransition: null,
+      historyEvidence: FAILED_READ,
+    });
 
     const alerts = screen.getAllByRole("alert").map((alert) => alert.textContent ?? "");
     expect(alerts.some((text) => text.includes("History query failed"))).toBe(true);
@@ -188,31 +171,21 @@ describe("HistorySection", () => {
   });
 
   it("does not name the selected window for a fallback recurrence summary", () => {
-    const props = baseProps();
-    render(
-      <HistorySection
-        {...props}
-        historyWindow="6h"
-        allTransitions={[
-          { ...transition, id: 1, at: props.nowSeconds - 10 * 86_400 },
-          { ...transition, id: 2, at: props.nowSeconds - 3 * 86_400 },
-        ]}
-        transitionsLast24h={2}
-        historyEvidence={{
-          source: "status-fallback",
-          state: "error",
-          completeness: "unknown",
-          message: "History query failed; showing recent status transitions only.",
-        }}
-      />,
-    );
+    renderSection({
+      historyWindow: "6h",
+      allTransitions: [
+        { ...transition, id: 1, at: NOW - 10 * 86_400 },
+        { ...transition, id: 2, at: NOW - 3 * 86_400 },
+      ],
+      transitionsLast24h: 2,
+      historyEvidence: FAILED_READ,
+    });
 
     expectNoText(/Recurring causes in the loaded 6h window/);
     expectText(/Recurring causes in the recent status fallback/);
   });
 
   it("labels row-limited history as bounded and keeps negative deployment correlation unknown", () => {
-    const props = baseProps();
     const boundedTransitions: StatusTransition[] = [{
       ...transition,
       from: "degraded",
@@ -220,19 +193,16 @@ describe("HistorySection", () => {
       rawStatus: "healthy",
       transitionType: "recover",
     }];
-    render(
-      <HistorySection
-        {...props}
-        allTransitions={boundedTransitions}
-        latestTransition={boundedTransitions[0] ?? null}
-        historyEvidence={{
-          source: "history",
-          state: "ready",
-          completeness: "truncated",
-          message: "The history result reached its row limit; older transitions are omitted.",
-        }}
-      />,
-    );
+    renderSection({
+      allTransitions: boundedTransitions,
+      latestTransition: boundedTransitions[0] ?? null,
+      historyEvidence: {
+        source: "history",
+        state: "ready",
+        completeness: "truncated",
+        message: "The history result reached its row limit; older transitions are omitted.",
+      },
+    });
 
     expectText("Bounded history");
     expect(screen.getByRole("status").textContent).toContain("row limit");
@@ -241,20 +211,16 @@ describe("HistorySection", () => {
   });
 
   it("does not infer complete coverage when the API cannot determine hasMore", () => {
-    const props = baseProps();
-    render(
-      <HistorySection
-        {...props}
-        allTransitions={[]}
-        latestTransition={null}
-        historyEvidence={{
-          source: "history",
-          state: "ready",
-          completeness: "unknown",
-          message: "History loaded, but completeness could not be determined.",
-        }}
-      />,
-    );
+    renderSection({
+      allTransitions: [],
+      latestTransition: null,
+      historyEvidence: {
+        source: "history",
+        state: "ready",
+        completeness: "unknown",
+        message: "History loaded, but completeness could not be determined.",
+      },
+    });
 
     expectText("Coverage unknown");
     expectText(/complete coverage of the selected history window is unproven/i);

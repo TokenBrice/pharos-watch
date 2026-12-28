@@ -43,6 +43,11 @@ const TWO_DAYS_SEC = 2 * 86_400;
 const TWO_WEEKS_SEC = 14 * 86_400;
 const THIRTY_FIVE_DAYS_SEC = 35 * 86_400;
 
+const idSeries = (count: number) =>
+  `WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < ${count})`;
+const cacheInsert = (sqlite: DatabaseSync) =>
+  sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, '{}', ?)");
+
 const utcDate = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
 
 describe("runPruneCronHistory", () => {
@@ -89,7 +94,7 @@ describe("runPruneCronHistory", () => {
     const row = `INSERT INTO worker_producer_history
       (idempotency_key, schedule_key, job, producer_path, producer_kind, invocation_id,
        invoked_at, completed_at, outcome, productive, calendar_period, created_at)`;
-    sqlite.prepare(`WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < 10001)
+    sqlite.prepare(`${idSeries(10001)}
       ${row} SELECT 'old-' || id, 's', 'j', 'p', 'scheduled-job', 'old-' || id, 1, ?, 'ok', id % 2, NULL, 1 FROM n`)
       .run(now - 31 * 86400);
     for (const [days, kind, calendar] of [[30, "scheduled-job", null], [90, "budget-only", null], [550, "budget-only", "2024-01"]] as const) {
@@ -115,7 +120,7 @@ describe("runPruneCronHistory", () => {
   ])("bounds the 35-day sampled drain for %s and retains its exact cutoff", async (table, key, dimensions) => {
     const { db, sqlite } = createTestDb();
     const cutoff = nowSec() - THIRTY_FIVE_DAYS_SEC;
-    sqlite.prepare(`WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < 20001)
+    sqlite.prepare(`${idSeries(20001)}
       INSERT INTO ${table} SELECT ?, printf('route-%06d', id), '/api/test', ${dimensions} FROM n`).run(cutoff - 1);
     sqlite.prepare(`INSERT INTO ${table} VALUES (?, 'boundary', '/api/test', ${dimensions})`).run(cutoff);
     const result = await runPruneCronHistory(db);
@@ -234,7 +239,7 @@ describe("runPruneCronHistory", () => {
   it("preserves the smaller repair-task ceiling and leaves failed tasks untouched", async () => {
     const { db, sqlite } = createTestDb();
     const now = nowSec();
-    sqlite.prepare(`WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < 50000)
+    sqlite.prepare(`${idSeries(50000)}
       INSERT INTO worker_repair_tasks (task_id, kind, subject_id, state, created_at, updated_at)
       SELECT 'repair-' || id, 'test', CAST(id AS TEXT), 'closed', ?, ? FROM n`).run(now, now - ONE_WEEK_SEC - 1);
     insert(sqlite, "INSERT INTO worker_repair_tasks (task_id, kind, subject_id, state, created_at, updated_at) VALUES ('failed', 'test', 'failed', 'failed', ?, ?)", now, now - ONE_WEEK_SEC - 1);
@@ -295,7 +300,7 @@ describe("runPruneCronHistory", () => {
     const { db, sqlite } = createTestDb();
     const now = nowSec();
     const cutoff = now - SAFETY_SCORE_CAPTURE_ARCHIVE_RETENTION_SEC;
-    sqlite.prepare(`WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < 100001)
+    sqlite.prepare(`${idSeries(100001)}
       ${archiveInsert}
       SELECT printf('generation-%06d', id), ?, '10.12', 'policy', 'build',
         printf('captures/%d', id), 'digest', 123, ? FROM n`).run(cutoff - 1, now);
@@ -312,7 +317,7 @@ describe("runPruneCronHistory", () => {
     const { db, sqlite } = createTestDb();
     const now = nowSec();
     const cutoff = now - ONE_WEEK_SEC;
-    sqlite.prepare(`WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < 100001)
+    sqlite.prepare(`${idSeries(100001)}
       INSERT INTO cron_runs (job, started_at, duration_ms, status)
       SELECT 'sync-stablecoins', ? - id, 1, 'ok' FROM n`).run(cutoff);
 
@@ -437,6 +442,8 @@ describe("runPruneCronHistory", () => {
 });
 
 const createProbeDb = () => createTestDb().db;
+const countProbeRuns = (db: D1Database) =>
+  db.prepare("SELECT COUNT(*) AS cnt FROM status_probe_runs").first<{ cnt: number }>();
 
 async function seedProbeRuns(db: D1Database, count: number, createdAt: number, statuses: Array<"healthy" | "degraded" | "stale">) {
   for (let i = 0; i < count; i++) await db.prepare(`INSERT INTO status_probe_runs
@@ -464,7 +471,7 @@ describe("pruneStatusProbeRuns", () => {
     await expect(pruneStatusProbeRuns(db, { cutoffSec, batchSize: 100, signal: controller.signal })).rejects.toThrow(
       "probe prune helper aborted",
     );
-    const remaining = await db.prepare("SELECT COUNT(*) AS cnt FROM status_probe_runs").first<{ cnt: number }>();
+    const remaining = await countProbeRuns(db);
     expect(remaining?.cnt).toBe(1);
   });
 
@@ -479,7 +486,7 @@ describe("pruneStatusProbeRuns", () => {
 
     expect(await pruneStatusProbeRuns(db, { cutoffSec, batchSize: 100 })).toEqual({ deleted: 50, cappedAtLimit: false });
 
-    const remaining = await db.prepare("SELECT COUNT(*) AS cnt FROM status_probe_runs").first<{ cnt: number }>();
+    const remaining = await countProbeRuns(db);
     expect(remaining?.cnt).toBe(10);
   });
 
@@ -487,7 +494,7 @@ describe("pruneStatusProbeRuns", () => {
     const db = createProbeDb();
     const now = nowSec();
     const expectedCutoffSec = now - 90 * 86_400;
-    await db.prepare(`WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < 10000)
+    await db.prepare(`${idSeries(10000)}
       INSERT INTO status_probe_runs
         (status, sample_count, pass_count, fail_count, p95_latency_ms, details_json, created_at)
       SELECT 'healthy', 50, 50, 0, 100, '{}', ? FROM n`).bind(expectedCutoffSec - 1).run();
@@ -496,7 +503,7 @@ describe("pruneStatusProbeRuns", () => {
     const metadata = JSON.parse(result.metadata!);
 
     expect(metadata).toMatchObject({ deleted: 10_000, cappedAtLimit: true });
-    const remaining = await db.prepare("SELECT COUNT(*) AS cnt FROM status_probe_runs").first<{ cnt: number }>();
+    const remaining = await countProbeRuns(db);
     expect(remaining?.cnt).toBe(0);
   });
 });
@@ -509,10 +516,10 @@ describe("runPruneDetailCache", () => {
 
   it("sweeps only expired telemetry and reviewed retired versions, keeping exact TTL boundaries and live namespaces", async () => {
     const { sqlite, db } = createTestDb();
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const cutoff = now - 30 * 86_400;
-    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, '{}', ?)");
+    const insert = cacheInsert(sqlite);
     for (const [key, clock] of [
       ["cron:event:old:failure", cutoff - 1],
       ["cron:budget-surface:old", cutoff - 1],
@@ -561,8 +568,8 @@ describe("runPruneDetailCache", () => {
 
   it("caps each telemetry namespace and reports retained backlog", async () => {
     const { sqlite, db } = createTestDb();
-    const now = Math.floor(Date.now() / 1000);
-    sqlite.prepare(`WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < 10001)
+    const now = nowSec();
+    sqlite.prepare(`${idSeries(10001)}
       INSERT INTO cache (key, value, updated_at)
       SELECT printf('cron:event:old:%06d', id), '{}', ? FROM n`).run(now - 31 * 86_400);
     const result = await runPruneDetailCache(db);
@@ -577,15 +584,15 @@ describe("runPruneDetailCache", () => {
   it("deletes orphaned and week-stale active rows, keeps fresh readable rows", async () => {
     const liveId = [...ACTIVE_IDS][0];
     const otherLiveId = [...ACTIVE_IDS][1];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const { sqlite, db } = createTestDb();
-    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-    for (const row of [
-      ["detail:146", nowSec - 3600],
-      ["detail:retired-coin-id", nowSec - 3600],
-      [`detail:${liveId}`, nowSec - 8 * 24 * 3600],
-      [`detail:${otherLiveId}`, nowSec - 3600],
-    ]) insert.run(row[0], "{}", row[1]);
+    const insert = cacheInsert(sqlite);
+    for (const [key, updatedAt] of [
+      ["detail:146", now - 3600],
+      ["detail:retired-coin-id", now - 3600],
+      [`detail:${liveId}`, now - 8 * 24 * 3600],
+      [`detail:${otherLiveId}`, now - 3600],
+    ] as const) insert.run(key, updatedAt);
 
     const result = await runPruneDetailCache(db);
     const metadata = JSON.parse(result.metadata ?? "{}") as {
@@ -614,7 +621,7 @@ describe("runPruneDetailCache", () => {
     const refreshedKey = `detail:${liveIds[0]}`;
     const staleKey = `detail:${liveIds[1]}`;
     const { sqlite } = createTestDb();
-    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, '{}', ?)");
+    const insert = cacheInsert(sqlite);
     insert.run(refreshedKey, nowSec - 8 * 86_400);
     insert.run(staleKey, nowSec - 8 * 86_400);
     insert.run("detail:orphan", nowSec);
@@ -640,10 +647,9 @@ describe("runPruneDetailCache", () => {
 
   it("keeps week-stale rows for frozen coins because the detail API never refreshes them", async () => {
     const frozenId = [...FROZEN_IDS][0];
-    const nowSec = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const { sqlite, db } = createTestDb();
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run(`detail:${frozenId}`, "{}", nowSec - 90 * 24 * 3600);
+    cacheInsert(sqlite).run(`detail:${frozenId}`, now - 90 * 24 * 3600);
 
     const result = await runPruneDetailCache(db);
 
@@ -657,13 +663,13 @@ describe("runPruneDetailCache", () => {
     const { sqlite } = createTestDb();
     const seen = new Set<string>();
     const db = createSqliteD1(sqlite, { onAll: (sql) => seen.add(sql), onRun: (sql) => seen.add(sql) });
-    const nowSec = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     await runPruneDetailCache(db);
-    await loadDetailWriteFailures(db, nowSec);
+    await loadDetailWriteFailures(db, now);
     await runTelegramRetentionCleanup(db);
     await db.batch(prepareDeleteTelegramChatCacheStatements(db, "42"));
     await cleanupStaleLiveReserveArtifacts(db, [], new Set());
-    await loadYieldHealthSummary(db, nowSec, {});
+    await loadYieldHealthSummary(db, now, {});
     await persistActiveNativeEventQuotes(db, new Map([["usdt-tether", {} as NativePegQuote]]));
     const ranged = [...seen].filter((sql) => /FROM cache\b/.test(sql) && /\bkey >= /.test(sql));
     expect(ranged.length).toBeGreaterThanOrEqual(10);
@@ -675,14 +681,14 @@ describe("runPruneDetailCache", () => {
   });
 
   it("keyset-paginates through every detail-cache page", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const now = nowSec();
     const rows = Array.from({ length: 501 }, (_, index) => ({
       key: `detail:orphan-${String(index).padStart(3, "0")}`,
-      updated_at: nowSec - 8 * 24 * 3600,
+      updated_at: now - 8 * 24 * 3600,
     }));
     const { sqlite, db } = createTestDb();
-    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-    for (const row of rows) insert.run(row.key, "{}", row.updated_at);
+    const insert = cacheInsert(sqlite);
+    for (const row of rows) insert.run(row.key, row.updated_at);
 
     const result = await runPruneDetailCache(db);
     const metadata = JSON.parse(result.metadata ?? "{}") as { scanned: number };

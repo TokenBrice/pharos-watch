@@ -525,6 +525,23 @@ describe("stablecoins pricing metadata", () => {
     expect(ActivePriceCoverageHealthSchema.safeParse({ ...metadata.activePriceCoverage, status: "incomplete", observedAt: null }).success).toBe(true);
   });
 
+  it.each(["main", "fallback"] as const)("keeps on-chain stages and failures through the diagnostic cap on the %s path", (path) => {
+    const row = (source: string, success = true) => ({ source, stage: "primary", endpoint: source, status: null, ok: success, success, candidateCount: 1, resolvedCount: Number(success) });
+    const persisted = (rows: object[]) => metadataOf(buildPath(path, pathInput(pricedAssets(), { providerDiagnostics: rows as never })));
+    // Production order: on-chain stages and fallback passes land after the books.
+    const head = [row("kraken"), row("coinbase", false), ...Array.from({ length: 12 }, () => row("coinbase")), row("curve-onchain"),
+      ...["okx", "bitget", "bitvavo", "gate", "kucoin"].map((source) => row(source, false))];
+    const tail = [row("protocol-dex", false), row("hive-native-cg", false), row("jupiter")], v4 = { ...row("uniswap-v4-onchain"), elapsedMs: 12 };
+    for (const rows of [[...head, ...tail], [...head, v4, ...tail]]) {
+      const omitted = rows.length - 20, metadata = persisted(rows);
+      expect(metadata.providerDiagnostics).toEqual([...rows.slice(0, 14 - omitted), ...rows.slice(14), `[${omitted} more: coinbase ok x${omitted}]`]);
+      expect(metadata.pricingYield.providers.coinbase).toMatchObject({ attempted: 13, resolved: 12 });
+    }
+    const outage = [...Array.from({ length: 20 }, () => row("okx", false)), v4];
+    expect(persisted(outage).providerDiagnostics).toEqual([...outage.slice(0, 19), v4, "[1 more: okx failed x1]"]);
+    expect(persisted(head).providerDiagnostics).toEqual(head);
+  });
+
   it("degrades size-guarded metadata through bounded rungs and fails closed when no rung fits", () => {
     const { guard } = allMissingSizeGuardFixture(), midBytes = sizeGuardRungBudget(guard, 10, 6);
     const midBudget = buildSizeGuardedStablecoinsSyncMetadata(guard, midBytes);

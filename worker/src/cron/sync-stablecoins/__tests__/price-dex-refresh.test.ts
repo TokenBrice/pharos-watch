@@ -548,6 +548,15 @@ describe("DEX refresh continuity", () => {
     const { summary } = await run();
     expect(summary.generationId).toBeUndefined();
     expect(summary.generationIds?.sort()).toEqual([gen, active.generationId].sort());
+    // The quote clock can expire before the deadline reserved for closing block checks.
+    const timeout = "runtime-deadline-exceeded";
+    for (const n of [1, 2]) {
+      probe.mockResolvedValueOnce({ quotes: [], requestsUsed: 6,
+        rejections: { [timeout]: n, "invalid-price-quote": 2 - n } });
+      expect((await run()).summary).toMatchObject({ selected: 2, inventoryMs: 0, quoted: 0, status: n === 2 ? "deadline" : "partial" });
+    }
+    probe.mockResolvedValueOnce({ quotes: [{ ...quote, target }], requestsUsed: 6, rejections: { [timeout]: 1 } });
+    expect((await run()).summary).toMatchObject({ selected: 2, quoted: 1, status: "partial" });
   });
 
   it("counts an upstream Jupiter quote in the one-source status bucket", () => {

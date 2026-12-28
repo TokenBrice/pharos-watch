@@ -24,12 +24,12 @@
         "0x78a20b7af85156b4389a349aa4c96efc2e509768"
       ],
       "implementationAddresses": [
-        "0x763701a6ce1d8e4de678d2c8d9f2bca3fd089c35",
         "0x2ba8cbba75c70fa47107e836bed8c3b3b41bf7be",
         "0x0f04844cf6426b854466953e1ba89710bf7cf4ad",
         "0xddfe2c5f94909420cf55827fffa09a7ff9b2ab77",
         "0x07a39b8cdb8b2227651023f54e85401c4bd8f08d",
-        "0x0a0b9dce9c2d20067df8bfd245d1b7701cfb6438"
+        "0x0a0b9dce9c2d20067df8bfd245d1b7701cfb6438",
+        "0x763701a6ce1d8e4de678d2c8d9f2bca3fd089c35"
       ],
       "adminAddresses": [
         "0x5591a6495d726c7efafb9a9dad32695d137b4d9f",

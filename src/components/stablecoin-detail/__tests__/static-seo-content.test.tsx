@@ -53,7 +53,7 @@ function renderFaqJsonLd(items: ReturnType<typeof buildFaq>, title?: string) {
 describe("StablecoinDetailSeoContent", () => {
   it.each([
     ["stusd-stoneyield", /USDC strategy positions/, "identified holdings"],
-    ["msusd-metronome", /Metronome Synth eligible CDP collateral basket/, "msUSD's reserve review findings"],
+    ["msusd-metronome", /Covered by debt \(figures from the issuer\) and Without backing/, "msUSD's reserve review findings"],
   ])("describes %s without an allocation in the FAQ and JSON-LD", (id, pattern, subject) => {
     const { jsonLd } = renderFaqJsonLd(buildFaq(get(id)));
     const answer = screen.getByText(pattern).textContent;

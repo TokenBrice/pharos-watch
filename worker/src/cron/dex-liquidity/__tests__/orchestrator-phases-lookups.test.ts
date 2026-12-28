@@ -11,8 +11,11 @@ vi.mock("../../../lib/stablecoins-cache", async (importOriginal) => ({
 
 import { loadTrackedStablecoinMaps } from "../orchestrator-phases/lookups";
 import { computePriceConsensus } from "../../../lib/price-consensus";
-import { getAdmittedDexMarketMark, getClosedReferenceDexValuation } from "../../../lib/dex-api-token-pricing";
-import { classifyDexObservationLineage } from "../../../lib/dex-liquidity-price-lineage";
+import { deriveTokenUsdObservation, getAdmittedDexMarketMark, getClosedReferenceDexValuation } from "../../../lib/dex-api-token-pricing";
+import { classifyDexObservationLineage, getDexGroupLineage, USDS_UNISWAP_V4_POOL_KEY } from "../../../lib/dex-liquidity-price-lineage";
+import { buildPrimarySourceCandidates, type PrimaryCollectedQuotes } from "../../../lib/primary-price-collector";
+import { hasIndependentNavMarkLineage } from "../scoring-helpers";
+import type { DexPriceObs } from "../types";
 
 const NOW_SEC = 1_700_000_000;
 
@@ -30,6 +33,12 @@ function load(peggedAssets: StablecoinData[], at = NOW_SEC) {
   loadStablecoinsCache.mockResolvedValue({ kind: "ok", updatedAt: at, payload: { peggedAssets } });
   return loadTrackedStablecoinMaps({} as D1Database, at);
 }
+
+const addrOf = (digit: string) => `0x${digit.repeat(40)}`;
+const dexRow = (digit: string, counterpartyPrice: DexPriceObs["counterpartyPrice"]): DexPriceObs => ({
+  price: 1, tvl: 1e6, chain: "ethereum", protocol: "uniswap-v3", observedAt: NOW_SEC - 60, identityConfidence: "exact",
+  sourceFamily: "direct_api", poolKey: `ethereum:${addrOf(digit)}`, counterpartyPrice,
+});
 
 describe("loadTrackedStablecoinMaps", () => {
   beforeEach(() => {
@@ -93,6 +102,44 @@ describe("loadTrackedStablecoinMaps", () => {
       agreeSources: ["coingecko", "dex-promoted", "kraken"], independentMarketMark: { ...mark, observedAtMode: "local_fetch" } })], at);
     expect(aged.has(id)).toBe(false);
     expect(getClosedReferenceDexValuation(aged, id, at)?.mark).toEqual({ ...mark, corroboration: "multi-source" });
+  });
+
+  it("scopes a Uniswap v4 priced USDS mark to its lineage and blocks same-pool self-valuation", async () => {
+    const agreeSources = ["coingecko", "kraken", "uniswap-v4-onchain"];
+    const asset = makeAsset({ id: "usds-sky", symbol: "USDS", price: 0.9998, priceConfidence: "high", priceSource: agreeSources.join("+"), agreeSources });
+    const { stablecoinPriceById } = await load([asset]);
+    expect(stablecoinPriceById.marketMarks?.get("usds-sky")).toMatchObject({
+      priceUsd: 0.9998, observedAtSec: NOW_SEC - 60, source: asset.priceSource, pricePoolKeys: [USDS_UNISWAP_V4_POOL_KEY],
+      upstreamKeys: expect.arrayContaining([USDS_UNISWAP_V4_POOL_KEY, "venue:bitstamp", "venue:kraken"]) });
+    const tokens = [{ address: addrOf("d"), symbol: "USDT", decimals: 6 }, { address: addrOf("e"), symbol: "USDS", decimals: 18 }];
+    const ids = new Map([[`ethereum:${addrOf("d")}`, "usdt-tether"], [`ethereum:${addrOf("e")}`, "usds-sky"]]);
+    const observe = (poolAddress: string) => deriveTokenUsdObservation({ source: "fluid", chain: "ethereum", poolAddress, poolType: "uniswap-v4", tvlUsd: 5e7,
+      volume24hUsd: 1e6, feeRate: 0.0005, price: 1.0005, ratioObservedAtSec: NOW_SEC - 30, balances: null, tokens }, 0, "usdt-tether", ids, new Map(), stablecoinPriceById, NOW_SEC);
+    expect(observe(USDS_UNISWAP_V4_POOL_KEY.slice("ethereum:".length))).toBeNull();
+    expect(observe(addrOf("1"))).toMatchObject({ price: 1.0005 * 0.9998, observedAt: NOW_SEC - 60,
+      counterpartyPrice: { stablecoinId: "usds-sky", pricePoolKeys: [USDS_UNISWAP_V4_POOL_KEY] } });
+  });
+
+  it.each([
+    ["kraken", undefined, "high"],
+    ["coingecko+kraken", undefined, "single-source"],
+    ["okx", undefined, "single-source"],
+    ["okx", ["venue:bitstamp", "venue:okx", USDS_UNISWAP_V4_POOL_KEY], "high"],
+    ["kraken", [], undefined],
+    ["kraken", ["venue:unknown"], undefined],
+  ])("lets USDS from %s+v4 (receipt %j) corroborate MAI only when proven", async (others, upstreamKeys, confidence) => {
+    const priceSource = `${others}+uniswap-v4-onchain`;
+    const { stablecoinPriceById } = await load([makeAsset({ id: "usds-sky", symbol: "USDS", price: 1, priceConfidence: "high",
+      priceSource, agreeSources: priceSource.split("+"), ...(upstreamKeys && { upstreamKeys }) })]);
+    const mark = stablecoinPriceById.marketMarks?.get("usds-sky");
+    if (!mark) return expect(confidence).toBeUndefined();
+    const mai = dexRow("1", { ...mark, stablecoinId: "usds-sky" });
+    // Proven or not, the mark vetoes its anchor venue.
+    expect(hasIndependentNavMarkLineage(mai, dexRow("2", { stablecoinId: "usdc-circle", priceUsd: 1, observedAtSec: NOW_SEC, source: "bitstamp" }))).toBe(false);
+    const { sources } = buildPrimarySourceCandidates({ id: "mai-qidao", symbol: "MIMATIC" }, { cgPrice: 1, cgObservedAt: NOW_SEC, dexAggregateQuote: {
+      stablecoin_id: "mai-qidao", dex_price_usd: 1, aggregateObservedAt: NOW_SEC, source_pool_count: 1, source_total_tvl: 5e7, ...getDexGroupLineage([mai]) },
+    } as unknown as PrimaryCollectedQuotes, { nowSec: NOW_SEC });
+    expect(computePriceConsensus(sources, 1, 50)?.confidence).toBe(confidence);
   });
 
   it("values a closed-session leg by a local-fetch consensus only when it is multi-source", async () => {

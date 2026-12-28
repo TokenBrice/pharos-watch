@@ -19,18 +19,24 @@ const evidenceRule = String.raw`:is(:where(.group\/evidence)[data-expanded=false
 const stylesheet = ".home{color:red}.coin{color:blue}.yield{color:green}.dark{color-scheme:dark;--background:black}.unused{padding:2rem}";
 const pageNames = ["index.html", "stablecoin/alpha/index.html", "stablecoin/alpha/yield/index.html", "stablecoin/beta/index.html", "stablecoin/beta/yield/index.html", "stablecoin/gamma/index.html", "stablecoin/delta/index.html", "depeg/index.html", "about/index.html", "stablecoin/alpha/history/index.html", "methodology/scoring/example/index.html", "digest/index.html", "digest/2026-10-25/index.html", "404.html", "archive/legacy.html", "admin-guide/index.html"];
 
+const cssLink = '<link rel="stylesheet" href="/_next/static/css/app.css">';
+
+function writeExport(outDir: string, name: string, content: string): string {
+  const file = path.join(outDir, name);
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, content);
+  return file;
+}
+const writeCss = (outDir: string, css: string) => writeExport(outDir, "_next/static/css/app.css", css);
+
 function fixture(): string {
   const root = mkdtempSync(path.join(tmpdir(), "pharos-critical-css-"));
   temporaryRoots.push(root);
   const outDir = path.join(root, "out");
-  const cssPath = path.join(outDir, "_next/static/css/app.css");
-  mkdirSync(path.dirname(cssPath), { recursive: true });
-  writeFileSync(cssPath, stylesheet);
+  writeCss(outDir, stylesheet);
   for (const name of [...pageNames, "admin/index.html", "admin/nested/index.html", "index.txt", "digest/feed.xml"]) {
-    const file = path.join(outDir, name);
-    mkdirSync(path.dirname(file), { recursive: true });
     const className = name === "index.html" ? "home" : name.includes("yield/") ? "yield" : "coin";
-    writeFileSync(file, `<!DOCTYPE html><html><head><link rel="stylesheet" href="/_next/static/css/app.css"></head><body><main class="${className}">Page</main></body></html>`);
+    writeExport(outDir, name, `<!DOCTYPE html><html><head>${cssLink}</head><body><main class="${className}">Page</main></body></html>`);
   }
   // A previously processed page must be skipped without adding another loader.
   writeFileSync(path.join(outDir, "stablecoin/beta/yield/index.html"),
@@ -40,11 +46,23 @@ function fixture(): string {
 
 function addGateRoutes(outDir: string): void {
   for (const route of gatedHtmlRoutes()) {
-    const file = path.join(outDir, route);
-    if (existsSync(file)) continue;
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, '<!DOCTYPE html><html><head><link rel="stylesheet" href="/_next/static/css/app.css"></head><body><main class="coin">Page</main></body></html>');
+    if (existsSync(path.join(outDir, route))) continue;
+    writeExport(outDir, route, `<!DOCTYPE html><html><head>${cssLink}</head><body><main class="coin">Page</main></body></html>`);
   }
+}
+
+const gateScopedRoutes = (outDir: string) =>
+  selectCriticalCssPages(outDir, "gates").map((file) => path.relative(outDir, file).split(path.sep).join("/"));
+
+function depegFixture(html?: string) {
+  const outDir = fixture();
+  const file = path.join(outDir, "depeg/index.html");
+  if (html) writeFileSync(file, html);
+  const optimize = async () => {
+    await optimizeCriticalCssPages(outDir, [file], 1);
+    return readFileSync(file, "utf8");
+  };
+  return { outDir, file, optimize };
 }
 
 afterEach(() => {
@@ -66,7 +84,7 @@ describe("critical CSS worker pool", () => {
     expect(selectCriticalCssPages(outDir)).toEqual(all);
     expect(selectCriticalCssPages(outDir, "all")).toEqual(all);
     expect(selectCriticalCssPages(outDir, "everything")).toEqual(all);
-    const scoped = selectCriticalCssPages(outDir, "gates").map((file) => path.relative(outDir, file).split(path.sep).join("/"));
+    const scoped = gateScopedRoutes(outDir);
     const gateRoutes = gatedHtmlRoutes();
     expect(scoped).toEqual(expect.arrayContaining(gateRoutes));
     expect(scoped.filter((route) => !gateRoutes.includes(route))).toHaveLength(GATE_SCOPED_LARGEST_HTML_PAGES);
@@ -75,14 +93,10 @@ describe("critical CSS worker pool", () => {
   it("adds the largest exported HTML files so the largest-HTML gate always measures an inlined page", () => {
     const outDir = fixture();
     addGateRoutes(outDir);
-    const oversized = (bytes: number) => `<!DOCTYPE html><html><head><link rel="stylesheet" href="/_next/static/css/app.css"></head><body><main class="coin">${"x".repeat(bytes)}</main></body></html>`;
+    const oversized = (bytes: number) => `<!DOCTYPE html><html><head>${cssLink}</head><body><main class="coin">${"x".repeat(bytes)}</main></body></html>`;
     const routes = [["digest/oversized/index.html", 20_000], ["digest/second/index.html", 10_000], ["digest/third/index.html", 5_000], ["digest/fourth/index.html", 1_000]] as const;
-    for (const [route, bytes] of routes) {
-      const file = path.join(outDir, route);
-      mkdirSync(path.dirname(file), { recursive: true });
-      writeFileSync(file, oversized(bytes));
-    }
-    const scoped = selectCriticalCssPages(outDir, "gates").map((file) => path.relative(outDir, file).split(path.sep).join("/"));
+    for (const [route, bytes] of routes) writeExport(outDir, route, oversized(bytes));
+    const scoped = gateScopedRoutes(outDir);
     expect(scoped).toEqual(expect.arrayContaining([...gatedHtmlRoutes(), "digest/oversized/index.html", "digest/second/index.html", "digest/third/index.html"]));
     expect(scoped).not.toContain("digest/fourth/index.html");
   });
@@ -118,8 +132,7 @@ describe("critical CSS worker pool", () => {
   }, 20_000);
 
   it("keeps CSP inline-handler validation inside each worker", async () => {
-    const outDir = fixture();
-    const file = path.join(outDir, "depeg/index.html");
+    const { outDir, file } = depegFixture();
     const before = readFileSync(file, "utf8").replace('<main class="coin">', '<main class="coin" onclick="alert(1)">');
     writeFileSync(file, before);
     await expect(optimizeCriticalCssPages(outDir, collectCriticalCssPages(outDir), 3))
@@ -150,20 +163,17 @@ describe("critical CSS worker pool", () => {
   }, 20_000);
 
   it("moves head share metadata, in order, ahead of the inlined style", async () => {
-    const outDir = fixture();
-    const file = path.join(outDir, "depeg/index.html");
     const share = '<title>T</title><meta name="description" content="D"><link rel="canonical" href="/d/"><meta property="og:image" content="/i.png"><meta name="twitter:card" content="c"><meta property="article:published_time" content="t">';
     const crawl = '<meta name="robots" content="index"><meta name="googlebot" content="follow"><link rel="alternate" type="application/rss+xml" href="/feed.xml"><link type="text/markdown" rel="alternate" href="index.md">';
-    writeFileSync(file, `<html><head><meta charset="utf-8"><link rel="stylesheet" href="/_next/static/css/app.css">${crawl}${share}</head><body class="coin"><svg><title>Chart</title></svg></body></html>`);
-    await optimizeCriticalCssPages(outDir, [file], 1);
-    const after = readFileSync(file, "utf8");
+    const { optimize } = depegFixture(`<html><head><meta charset="utf-8">${cssLink}${crawl}${share}</head><body class="coin"><svg><title>Chart</title></svg></body></html>`);
+    const after = await optimize();
     expect(after).toContain(`<head><meta charset="utf-8">${crawl}${share}<style>`);
     expect(after).toMatch(/<\/style><link\b[^>]*data-pharos-critical-css="async">/);
     expect(after).toContain('</head><body class="coin"><svg><title>Chart</title></svg>');
   });
 
   it("preserves functional-selector spacing, responsive/nested/:root rules, strips @font-face, and finds chunk CSS", async () => {
-    const outDir = fixture();
+    const { outDir, optimize } = depegFixture('<html><head><link rel="stylesheet" href="/_next/static/chunks/l.css"></head><body><main class="coin space-y-2 sm:space-y-4"><p>A</p><p>B</p></main></body></html>');
     const css = [
       '@font-face{font-family:"I";src:url(/i.woff2);unicode-range:U+0-FF}',
       "@layer theme,base,utilities;@layer theme{:root{--spacing:.25rem}}@layer base{:where(p){margin:0}}",
@@ -172,15 +182,10 @@ describe("critical CSS worker pool", () => {
       ":is(.coin,.home)>p{line-height:1.5}.unused{padding:2rem}}",
       '@property --tw-space-y-reverse{syntax:"*";inherits:false;initial-value:0}',
     ].join("");
-    const chunk = path.join(outDir, "_next/static/chunks/l.css");
-    mkdirSync(path.dirname(chunk), { recursive: true });
-    writeFileSync(chunk, css);
+    const chunk = writeExport(outDir, "_next/static/chunks/l.css", css);
     const { plans } = compileCriticalCssPlans(outDir);
     expect([plans.map((p) => p[1]), /@font-face|unicode-range/.test(JSON.stringify(plans))]).toEqual([["/_next/static/chunks/l.css", "/_next/static/css/app.css"], false]);
-    const file = path.join(outDir, "depeg/index.html");
-    writeFileSync(file, '<html><head><link rel="stylesheet" href="/_next/static/chunks/l.css"></head><body><main class="coin space-y-2 sm:space-y-4"><p>A</p><p>B</p></main></body></html>');
-    await optimizeCriticalCssPages(outDir, [file], 1);
-    const after = readFileSync(file, "utf8");
+    const after = await optimize();
     expect(after).toContain(`<style>${css.replace('@font-face{font-family:"I";src:url(/i.woff2);unicode-range:U+0-FF}', "").replace(".unused{padding:2rem}", "")}</style>`);
     expect(readFileSync(chunk, "utf8")).toBe(css);
   });
@@ -188,15 +193,11 @@ describe("critical CSS worker pool", () => {
   it.each([
     ['<html lang="en">', false], ['<html lang="en" class="font-sans">', false], ['<html lang="en">', true],
   ] as const)('retains runtime selectors and restores %s (portfolio %s)', async (htmlTag, portfolio) => {
-    const outDir = fixture();
-    const file = path.join(outDir, "depeg/index.html");
-    writeFileSync(file, `${htmlTag}<head><link rel="stylesheet" href="/_next/static/css/app.css"></head><body class="coin dark:bg-muted">${portfolio ? '<script src="/portfolio-bootstrap.js"></script>' : ""}<main class="first pending">Page</main></body></html>`);
+    const { outDir, optimize } = depegFixture(`${htmlTag}<head>${cssLink}</head><body class="coin dark:bg-muted">${portfolio ? '<script src="/portfolio-bootstrap.js"></script>' : ""}<main class="first pending">Page</main></body></html>`);
     const selectors = "html[data-portfolio-empty] .first{display:block}html[data-portfolio-empty] .pending{display:none}";
-    writeFileSync(path.join(outDir, "_next/static/css/app.css"), `${stylesheet}.dark\\:bg-muted:is(.dark *){background:black}.dark\\:bg-unused:is(.dark *){background:purple}${selectors}`);
+    writeCss(outDir, `${stylesheet}.dark\\:bg-muted:is(.dark *){background:black}.dark\\:bg-unused:is(.dark *){background:purple}${selectors}`);
 
-    await optimizeCriticalCssPages(outDir, [file], 1);
-
-    const after = readFileSync(file, "utf8");
+    const after = await optimize();
     expect(after.match(/<html[^>]*>/)?.[0]).toBe(htmlTag);
     expect(after.includes(selectors)).toBe(portfolio);
     expect(after).toContain(".dark\\:bg-muted:is(.dark *){background:black}");
@@ -204,38 +205,30 @@ describe("critical CSS worker pool", () => {
   });
 
   it("rejects an existing deferred loader without writing the invalid output", async () => {
-    const outDir = fixture();
-    const file = path.join(outDir, "depeg/index.html");
+    const { file, optimize } = depegFixture();
     const before = readFileSync(file, "utf8").replace("</head>", '<script src="/critical-css-loader.js?v=2" defer></script></head>');
     writeFileSync(file, before);
-    await expect(optimizeCriticalCssPages(outDir, [file], 1))
-      .rejects.toThrow("without the CSP-safe async loader script");
+    await expect(optimize()).rejects.toThrow("without the CSP-safe async loader script");
     expect(readFileSync(file, "utf8")).toBe(before);
   });
 
   it("keeps the client-mounted navigation sheet usable before the full stylesheet loads", async () => {
-    const outDir = fixture();
-    const file = path.join(outDir, "depeg/index.html");
+    const { outDir, optimize } = depegFixture();
     const chrome = ".inset-y-0{inset-block:0}.z-modal{z-index:50}.overflow-y-auto{overflow-y:auto}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.data-\\[state\\=open\\]\\:slide-in-from-left[data-state=open]{--tw-enter-translate-x:-100%}.motion-reduce\\:data-\\[state\\=open\\]\\:animate-none[data-state=open]{animation:none}";
-    writeFileSync(path.join(outDir, "_next/static/css/app.css"), stylesheet + chrome);
+    writeCss(outDir, stylesheet + chrome);
 
-    await optimizeCriticalCssPages(outDir, [file], 1);
-
-    const after = readFileSync(file, "utf8");
+    const after = await optimize();
     expect(after).toContain(chrome);
     expect(after).not.toContain(".unused");
   });
 
   it("keeps classes after U+0130, whose lowercase is two code units, and rejects its placeholder", async () => {
-    const outDir = fixture();
-    const file = path.join(outDir, "depeg/index.html");
-    writeFileSync(path.join(outDir, "_next/static/css/app.css"), `${stylesheet}.flex{display:flex}.gap-2{gap:.5rem}`);
-    writeFileSync(file, '<html><head><link rel="stylesheet" href="/_next/static/css/app.css"></head><body><p class="coin">İsbank</p><div class="flex gap-2">x</div></body></html>');
-    await optimizeCriticalCssPages(outDir, [file], 1);
-    const after = readFileSync(file, "utf8");
+    const { outDir, file, optimize } = depegFixture(`<html><head>${cssLink}</head><body><p class="coin">İsbank</p><div class="flex gap-2">x</div></body></html>`);
+    writeCss(outDir, `${stylesheet}.flex{display:flex}.gap-2{gap:.5rem}`);
+    const after = await optimize();
     expect([after.includes(".flex{display:flex}.gap-2{gap:.5rem}"), after.includes('<p class="coin">İsbank</p><div class="flex gap-2">')]).toEqual([true, true]);
     writeFileSync(file, "<html>\uFDD0</html>");
-    await expect(optimizeCriticalCssPages(outDir, [file], 1)).rejects.toThrow("out/depeg/index.html: contains U+FDD0");
+    await expect(optimize()).rejects.toThrow("out/depeg/index.html: contains U+FDD0");
   });
 
   it("narrows :where/:is selectors to mandatory DOM tokens and defers @media (hover:hover) rules", async () => {
@@ -258,7 +251,7 @@ describe("critical CSS worker pool", () => {
       .toEqual({ classes: ["data-[variant=destructive]:*:[svg]:!x"], attrs: ["data-variant"], tags: ["svg"] });
     expect(narrowFunctionalSelectorMatch(":where(.a>li:nth-child(2n+1):lang(en) :dir(rtl)::part(x))")).toEqual({ classes: ["a"], tags: ["li"] });
 
-    const outDir = fixture();
+    const { outDir, optimize } = depegFixture(`<!DOCTYPE html><html><head>${cssLink}</head><body><main class="coin space-y-2 hover:underline group/evidence" data-expanded="false"><p class="group-data-[expanded=false]/evidence:hidden">Page</p></main></body></html>`);
     const css = [
       stylesheet,
       ":where(.space-y-2>:not(:last-child)){margin-top:.5rem}",
@@ -268,12 +261,9 @@ describe("critical CSS worker pool", () => {
       "@layer base{@media print{@page{margin:1cm}.coin{color:black}}}",
       `${evidenceRule}{display:none}`, `${evidenceRule.replaceAll("false", "true")}{rotate:180deg}`,
     ].join("");
-    writeFileSync(path.join(outDir, "_next/static/css/app.css"), css);
-    const file = path.join(outDir, "depeg/index.html");
-    writeFileSync(file, '<!DOCTYPE html><html><head><link rel="stylesheet" href="/_next/static/css/app.css"></head><body><main class="coin space-y-2 hover:underline group/evidence" data-expanded="false"><p class="group-data-[expanded=false]/evidence:hidden">Page</p></main></body></html>');
+    writeCss(outDir, css);
 
-    await optimizeCriticalCssPages(outDir, [file], 1);
-    const after = readFileSync(file, "utf8");
+    const after = await optimize();
     expect(after).toContain(".dark{color-scheme:dark;--background:black}");
     expect(after).toContain(":where(.space-y-2>:not(:last-child))");
     expect(after).not.toContain("space-y-12");

@@ -26,6 +26,10 @@ export function shouldPreferRpcLogScan(chainId: string): boolean {
  * https://docs.celo.org/operate/specification/deployments */
 export const CELO_L2_FIRST_BLOCK = 31_056_500;
 
+export function requiresExplorerLogs(chainId: string, fromBlock: number): boolean {
+  return chainId === "celo" && fromBlock < CELO_L2_FIRST_BLOCK;
+}
+
 /** Event indexes answer separately from the chain head, so an empty answer may be stale. Every scan
  * re-reads this much history behind its cursor in the same request instead of trusting one answer. */
 export const BLACKLIST_INDEX_REREAD_SEC = DAY_SECONDS;

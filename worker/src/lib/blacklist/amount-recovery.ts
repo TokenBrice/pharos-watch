@@ -28,7 +28,7 @@ import {
 import { ETHERSCAN_V2_BASE } from "../constants";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { fetchJsonWithRetry } from "../fetch-retry";
-import type { BlacklistRow, TRON_RELEASE_AMOUNT_NOT_TRACKED_REASON } from "./shared";
+import { CELO_L2_FIRST_BLOCK, requiresExplorerLogs, type BlacklistRow, type TRON_RELEASE_AMOUNT_NOT_TRACKED_REASON } from "./shared";
 import {
   blacklistRuntimeBudgetReached,
   blacklistSubrequestBudgetReached,
@@ -119,7 +119,7 @@ export async function enrichRowBalances(opts: {
   runBudget: BlacklistRunBudget;
   signal?: AbortSignal;
   eventTimePriceContext?: EventTimePriceContext;
-  /** False while the Etherscan breaker is open: destroy receipts wait for repair without an attempt. */
+  /** While the explorer breaker is open, defer receipts and explorer-only transfer proofs. */
   explorerAllowed?: boolean;
 }): Promise<{ attempted: number; succeeded: number; failed: number }> {
   const { rows, config, etherscanApiKey, etherscanLimiter, runBudget, signal } =
@@ -146,6 +146,7 @@ export async function enrichRowBalances(opts: {
       // Deferred rows keep their pending status and attempt clock for post-scan repair.
       if (row.event_type === "destroy" && opts.explorerAllowed === false) continue;
       if (row.event_type !== "destroy") {
+        if ((opts.explorerAllowed === false || !etherscanApiKey) && requiresExplorerLogs(config.chain.chainId, row.block_number)) continue;
         if (bracketProofs >= 10 || !evmBracketProofAdmitted(runBudget)) continue;
         bracketProofs++;
       }
@@ -550,6 +551,7 @@ export async function backfillAmounts(
     ? JSON.stringify([...new Set(CONTRACT_CONFIGS.map((config) => config.chain.chainId))]
       .filter((chainId) => hasRpcBracketLogSource(chainId, options.chainRpcs, options.drpcApiKey)))
     : null;
+  const firstCeloBlock = options.explorerAllowed === false || !etherscanApiKey ? CELO_L2_FIRST_BLOCK : 0;
   let processedRepairRows = 0;
   let resolvedRepairRows = 0;
   let retriedRepairRows = 0;
@@ -580,6 +582,7 @@ export async function backfillAmounts(
          LEFT JOIN blacklist_amount_repair_queue AS queue ON queue.event_id = events.id
          WHERE events.event_type IN ('blacklist', 'unblacklist', 'destroy')
            AND chain_id != 'tron'
+           AND (events.chain_id != 'celo' OR events.event_type = 'destroy' OR events.block_number >= ?5)
            AND (?1 IS NULL OR (events.event_type != 'destroy' AND events.chain_id IN (SELECT value FROM json_each(?1))))
            AND events.suppression_reason IS NULL
            AND (
@@ -610,7 +613,8 @@ export async function backfillAmounts(
            events.timestamp DESC
          LIMIT ?4`,
       )
-      .bind(rpcOnlyChains, MAX_DERIVED_RECOVERY_ATTEMPTS, JSON.stringify([...seenIds]), Math.min(BACKFILL_BATCH_SIZE, maxRows - seenIds.size))
+      .bind(rpcOnlyChains, MAX_DERIVED_RECOVERY_ATTEMPTS, JSON.stringify([...seenIds]),
+        Math.min(BACKFILL_BATCH_SIZE, maxRows - seenIds.size), firstCeloBlock)
       .all<{
         id: string;
         chain_id: string;

@@ -1,5 +1,6 @@
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { CurveSellGuardRejectionReason } from "@shared/lib/curve-pool-configs";
+import type { CurveSellGuardRejection } from "./curve-onchain";
 import type { HiveMarketDiagnostic } from "@shared/types/hive-market-price";
 import { isReplaySafePriceSource } from "@shared/lib/pricing-source-policy";
 import { readResponseSnippetWithTimeout } from "./response-body";
@@ -33,6 +34,7 @@ export type PricingProviderDiagnosticSource =
   | "geckoterminal"
   | "curve-onchain"
   | "curve-oracle"
+  | "uniswap-v4-onchain"
   | "dex-promoted"
   | "protocol-dex"
   | "native-peg"
@@ -101,6 +103,11 @@ export interface PricingProviderAttemptDiagnostic {
   ok: boolean;
   success: boolean;
   candidateCount?: number;
+  /** Runtime of a completed provider read. Absent when it was skipped. */
+  elapsedMs?: number;
+  /** Completed AMM inventory load, included in elapsedMs. */
+  inventoryMs?: number;
+  rpcCount?: number;
   responseRowCount?: number;
   matchedCount?: number;
   resolvedCount?: number;
@@ -117,6 +124,33 @@ export interface PricingProviderAttemptDiagnostic {
 const MAX_SNIPPET_CHARS = 240;
 const MAX_DIAGNOSTIC_IDENTIFIER_CHARS = 160;
 export const MAX_ASSET_ATTEMPTS_PER_DIAGNOSTIC = 100;
+
+const CURVE_REJECTION_PROVIDER_REASON: Record<CurveSellGuardRejectionReason, PricingProviderRejectionReason> = {
+  rpc: "upstream-error",
+  impact: "price-rejected",
+  "insufficient-sell-depth": "missing-liquidity",
+  "input-balance": "missing-liquidity",
+  "wrapper-nav": "price-rejected",
+  "wrapper-mark-unavailable": "missing-provider",
+  "wrapper-nav-divergence": "price-rejected",
+};
+
+/** Collection and consensus use the same guard counts and missing-asset evidence. */
+export function recordCurveRejection(
+  diagnostic: PricingProviderAttemptDiagnostic, rejection: CurveSellGuardRejection, nowSec: number,
+): void {
+  const { reason, stablecoinId, chain, poolAddress } = rejection;
+  const guards = diagnostic.sellGuardRejectionCounts ??= {};
+  const reasons = diagnostic.rejectionReasonCounts ??= {};
+  guards[reason] = (guards[reason] ?? 0) + 1;
+  const category = CURVE_REJECTION_PROVIDER_REASON[reason];
+  reasons[category] = (reasons[category] ?? 0) + 1;
+  (diagnostic.assetAttempts ??= []).push(createPricingAssetAttempt({
+    assetId: stablecoinId, adapter: "curve-onchain", chain, target: poolAddress.toLowerCase(),
+    state: "attempted", result: reason === "rpc" ? "failed" : "rejected",
+    rejectionClass: reason, candidateAt: nowSec, observedAt: null,
+  }));
+}
 
 function sanitizeIdentifier(value: string): string {
   return value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, MAX_DIAGNOSTIC_IDENTIFIER_CHARS);

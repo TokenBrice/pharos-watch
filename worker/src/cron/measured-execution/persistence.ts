@@ -25,6 +25,7 @@ import {
   MeasuredTargetReadLimitError,
   compareMeasuredKey,
   decodeTargetCohortRow,
+  DEX_MEASURED_COHORT_FETCH_MAX_PARTS,
   DEX_MEASURED_COHORT_READ_PAGE_SIZE,
   DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES,
   fetchQuoteCohortPartBatch,
@@ -961,6 +962,9 @@ async function readPublishedEvmMeasuredTargets(
     generationId: generation.generation_id,
     label: `${config.label} measured`,
     subset,
+    // Pricing shares ten seconds with the RPC probes. Pack small cohorts up
+    // to the existing tuple limit, still bounded by 384 KiB and paced by D1.
+    pageSize: price?.pricingCatalog ? DEX_MEASURED_COHORT_FETCH_MAX_PARTS : undefined,
     signal,
     onRow: (row) => {
       for (const target of decodeTargetCohortRow(row, `${config.label} measured`)) {

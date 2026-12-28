@@ -10,7 +10,7 @@ import { lenderBookAdmissionReason } from "@shared/lib/safety-score-v9/lender-bo
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { LenderBookObservationSchema } from "@shared/types/safety-score-v9-lender-book";
 import { executeAtomicBatch, runChunkedInFilter } from "../db";
-import { runWithOverloadRetry } from "../d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry } from "../d1-overload-retry";
 import { throwIfAborted } from "../abort";
 import { sha256Hex } from "../hash";
 import {
@@ -60,10 +60,12 @@ export interface LiveReserveArtifactCleanupResult {
 export async function beginReserveSyncAttempt(
   db: D1Database,
   record: ReserveSyncAttemptStartRecord,
+  signal?: AbortSignal,
 ): Promise<void> {
   const config = WORKER_TRACKED_META_BY_ID.get(record.stablecoinId)?.liveReservesConfig;
   const persisted = { ...record, configFingerprint: record.configFingerprint ?? (config ? computeLiveReserveConfigFingerprint(config) : null) };
   if (record.checkpointProgress && !record.checkpoint) throw new Error("Reserve checkpoint progress requires an owner");
+  const retry = record.checkpoint && record.checkpointProgress ? boundedWindowWait(record.deadlineMs) : undefined;
   await runWithOverloadRetry(async () => {
     if (record.deadlineMs != null && Date.now() >= record.deadlineMs) throw new Error("Reserve attempt start deadline expired");
     if (record.checkpoint && record.checkpointProgress) {
@@ -85,7 +87,7 @@ export async function beginReserveSyncAttempt(
       const result = await buildReserveSyncAttemptStartStatement(db, persisted).run();
       if ((result.meta.changes ?? 0) === 0) throw new Error("Reserve attempt start lost checkpoint ownership or deadline");
     }
-  });
+  }, 3, signal, retry);
 }
 
 export async function didReserveSyncSuccessBecomeAuthoritative(

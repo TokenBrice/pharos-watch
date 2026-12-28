@@ -7,6 +7,9 @@ import { makeHealthyHealthResponse } from "@shared/test-utils/health-fixtures";
 
 import { makeReserveComposition, reserveComposition, statusResponse } from "./status.test-support";
 
+const parseStatus = (overrides: object) => StatusResponseSchema.parse({ ...statusResponse(), ...overrides });
+const admitsStatus = (overrides: object) => StatusResponseSchema.safeParse({ ...statusResponse(), ...overrides }).success;
+
 describe("HealthResponseSchema scheduled market closure evidence", () => {
   it("retains additive calendar evidence while accepting legacy coverage without it", () => {
     const closure = {
@@ -107,12 +110,11 @@ describe("StatusResponseSchema reserve composition contract", () => {
       public: { scriptName: "stablecoin-api", workerVersion: "public-v1", activatedAt: 100 },
       heavy: { scriptName: "stablecoin-heavy", workerVersion: "heavy-v2", activatedAt: 200 },
     };
-    expect(StatusResponseSchema.parse({ ...statusResponse(), workerVersions }).workerVersions).toEqual(workerVersions);
-    expect(StatusResponseSchema.parse({ ...statusResponse(), workerVersions: undefined }).workerVersions)
-      .toEqual({ public: null, heavy: null });
-    expect(StatusResponseSchema.parse({ ...statusResponse(), workerVersions: { public: workerVersions.public, heavy: null } }).workerVersions.heavy).toBeNull();
+    expect(parseStatus({ workerVersions }).workerVersions).toEqual(workerVersions);
+    expect(parseStatus({ workerVersions: undefined }).workerVersions).toEqual({ public: null, heavy: null });
+    expect(parseStatus({ workerVersions: { public: workerVersions.public, heavy: null } }).workerVersions.heavy).toBeNull();
     for (const heavy of [{}, { ...workerVersions.heavy, activatedAt: -1 }, { ...workerVersions.heavy, workerVersion: "" }]) {
-      expect(StatusResponseSchema.safeParse({ ...statusResponse(), workerVersions: { public: null, heavy } }).success).toBe(false);
+      expect(admitsStatus({ workerVersions: { public: null, heavy } })).toBe(false);
     }
   });
   it("preserves unavailable discrepancy evidence in both admin wire contracts", () => {
@@ -129,8 +131,7 @@ describe("StatusResponseSchema reserve composition contract", () => {
   });
 
   it.each(["completed", "failed", null, undefined])("keeps canary execution separate from severe findings (%s)", (executionStatus) => {
-    const parsed = StatusResponseSchema.parse({
-      ...statusResponse(),
+    const parsed = parseStatus({
       canaries: {
         checkedAt: 100, status: "degraded", latestRunAt: 100, maxAgeSec: 7200,
         totalChecks: 1, okCount: 0, degradedCount: 0, errorCount: 1, skippedCount: 0, staleCount: 0,
@@ -179,34 +180,25 @@ describe("StatusResponseSchema reserve composition contract", () => {
   });
   it.each(["yield-winner", null])("preserves additive cache publication identity %s", (generationId) => {
     const publishedAt = generationId ? 1_800_000_000 : null;
-    const parsed = StatusResponseSchema.parse({
-      ...statusResponse(), caches: { "yield-data": {
-        ageSeconds: 60, maxAge: 3600, healthy: true, generationId, publishedAt,
-      } },
+    const parsed = parseStatus({
+      caches: { "yield-data": { ageSeconds: 60, maxAge: 3600, healthy: true, generationId, publishedAt } },
     });
     expect(parsed.caches["yield-data"]).toMatchObject({ generationId, publishedAt });
   });
   it("requires null measurements and a reason for unavailable reserve evidence", () => {
     const unavailable = makeReserveComposition({ status: "unavailable" });
-    expect(StatusResponseSchema.parse({
-      ...statusResponse(),
-      reserveComposition: unavailable,
-    }).reserveComposition).toEqual(unavailable);
+    expect(parseStatus({ reserveComposition: unavailable }).reserveComposition).toEqual(unavailable);
     for (const invalid of [
       { ...unavailable, configuredCoins: 0 },
       { ...unavailable, freshCoverageRatio: 0 },
       { ...unavailable, reason: undefined },
     ]) {
-      expect(StatusResponseSchema.safeParse({
-        ...statusResponse(),
-        reserveComposition: invalid,
-      }).success).toBe(false);
+      expect(admitsStatus({ reserveComposition: invalid })).toBe(false);
     }
   });
 
   it("accepts older canary payloads without inventing complete-cohort diagnostics", () => {
-    const parsed = StatusResponseSchema.parse({
-      ...statusResponse(),
+    const parsed = parseStatus({
       canaries: {
         checkedAt: 100, status: "unknown", latestRunAt: null, maxAgeSec: 7200,
         totalChecks: 0, okCount: 0, degradedCount: 0, errorCount: 0, skippedCount: 0,
@@ -240,11 +232,7 @@ describe("StatusResponseSchema reserve composition contract", () => {
     ["mintBurnReconciliation", {}],
     ["reserveDrift", [{}]],
   ] as const)("rejects malformed %s section", (section, value) => {
-    const result = StatusResponseSchema.safeParse({
-      ...statusResponse(),
-      [section]: value,
-    });
-    expect(result.success, `${section} should fail closed`).toBe(false);
+    expect(admitsStatus({ [section]: value }), `${section} should fail closed`).toBe(false);
   });
 
 
@@ -263,19 +251,13 @@ describe("StatusResponseSchema reserve composition contract", () => {
   });
 
   it("accepts additive publication-health failed surface metadata", () => {
-    const parsed = StatusResponseSchema.parse({
-      ...statusResponse(),
-      publicationHealth: {
-        checkedAt: 1_780_000_100,
-        surfaces: {},
-        failedSurfaces: [
-          {
-            surface: "yield-rankings",
-            code: "publication_surface_query_failed",
-            message: "Publication surface query failed.",
-          },
-        ],
-      },
+    const failedSurfaces = [{
+      surface: "yield-rankings",
+      code: "publication_surface_query_failed",
+      message: "Publication surface query failed.",
+    }];
+    const parsed = parseStatus({
+      publicationHealth: { checkedAt: 1_780_000_100, surfaces: {}, failedSurfaces },
       sectionErrors: {
         publicationHealth: {
           code: "publication_health_partial_failure",
@@ -284,13 +266,7 @@ describe("StatusResponseSchema reserve composition contract", () => {
       },
     });
 
-    expect(parsed.publicationHealth?.failedSurfaces).toEqual([
-      {
-        surface: "yield-rankings",
-        code: "publication_surface_query_failed",
-        message: "Publication surface query failed.",
-      },
-    ]);
+    expect(parsed.publicationHealth?.failedSurfaces).toEqual(failedSurfaces);
   });
 
   it.each([
@@ -305,7 +281,7 @@ describe("StatusResponseSchema reserve composition contract", () => {
   });
 
   it("preserves additive top-level status fields", () => {
-    const parsed = StatusResponseSchema.parse({ ...statusResponse(), futureHealth: { status: "healthy" } });
+    const parsed = parseStatus({ futureHealth: { status: "healthy" } });
     expect((parsed as Record<string, unknown>).futureHealth).toEqual({ status: "healthy" });
   });
 
@@ -326,37 +302,16 @@ describe("StatusResponseSchema reserve composition contract", () => {
     }
   });
 
-  it.each([
-    ["validates public status history payloads", true, "degraded", 1_780_000_000, "degrade"],
-    ["rejects malformed public status history transition types", false, "healthy", null, "pause"],
-  ] as const)("%s", (_title, success, currentStatus, lastChangedAt, transitionType) => {
-    const result = PublicStatusHistoryResponseSchema.safeParse({
-      timestamp: 1_780_000_100,
-      currentStatus,
-      lastChangedAt,
-      transitions: [
-        {
-          id: 1,
-          from: "healthy",
-          to: "degraded",
-          transitionType,
-          reason: "cache stale",
-          at: 1_780_000_000,
-        },
-      ],
-    });
-
-    expect(result.success).toBe(success);
-  });
-
-  it("rejects malformed public status history status values", () => {
-    const result = PublicStatusHistoryResponseSchema.safeParse({
-      timestamp: 1_780_000_100,
-      currentStatus: "unknown",
-      lastChangedAt: null,
-      transitions: [],
-    });
-
-    expect(result.success).toBe(false);
+  const transition = {
+    id: 1, from: "healthy", to: "degraded", transitionType: "degrade", reason: "cache stale", at: 1_780_000_000,
+  };
+  it.each<[string, boolean, object]>([
+    ["validates public status history payloads", true, { currentStatus: "degraded", lastChangedAt: 1_780_000_000, transitions: [transition] }],
+    ["rejects malformed public status history transition types", false, { transitions: [{ ...transition, transitionType: "pause" }] }],
+    ["rejects malformed public status history status values", false, { currentStatus: "unknown" }],
+  ])("%s", (_title, success, overrides) => {
+    expect(PublicStatusHistoryResponseSchema.safeParse({
+      timestamp: 1_780_000_100, currentStatus: "healthy", lastChangedAt: null, transitions: [], ...overrides,
+    }).success).toBe(success);
   });
 });

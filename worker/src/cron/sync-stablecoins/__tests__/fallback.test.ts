@@ -7,11 +7,11 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import { ACTIVE_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import { FROZEN_SNAPSHOTS, FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
 import { getCirculatingRawOrNull, getPrevDayRawOrNull, getPrevWeekRawOrNull, getPrevMonthRawOrNull, SUPPLEMENTAL_RESTORE_MAX_AGE_SEC } from "@shared/lib/supply";
 import { StablecoinListResponseSchema } from "@shared/types/supply";
-import { buildFallbackAssetsFromCoinGecko, deriveFallbackCapQuantities } from "../fallback-intake";
+import { buildFallbackAssetsFromCoinGecko, createRunSupplyReader, deriveFallbackCapQuantities } from "../fallback-intake";
 import { NAV_PARENT_ONLY_GECKO_IDS } from "../supplemental-assets";
 import type { PeggedAsset } from "../enrich-prices";
 import type { PreviousStablecoinsLoadResult } from "../shared";
@@ -19,8 +19,12 @@ import { normalizeStablecoinsPayload } from "../shared";
 import { MIN_VALID_ASSET_COUNT } from "../../../lib/stablecoin-intake-policy";
 import * as structuredLog from "../../../lib/structured-log";
 import * as onchainSupply from "../supplemental-assets/onchain-supply";
+import * as supplemental from "../supplemental-assets";
+import { makePeggedAsset } from "./_fixtures";
+import { FIAT_CG_METAS } from "../supplemental-assets/fiat-cg";
+import * as transport from "../../../lib/fetch-retry";
+import * as circuit from "../../../lib/circuit-breaker";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type * as enrichment from "../enrich-prices";
 import type * as completion from "../post-enrichment";
 import type * as authoritative from "../../../lib/authoritative-price-sources";
@@ -133,6 +137,7 @@ vi.mock("../runtime", async (importOriginal) => ({
   checkStablecoinsPriceStaleness: subPhaseMocks.checkStablecoinsPriceStaleness,
 }));
 
+import { syncStablecoins } from "../../sync-stablecoins";
 import { restoreFallbackCacheState, syncViaCoingeckoFallback } from "../fallback";
 
 /** Build a CoinGecko mcap payload that returns positive data for the first N
@@ -150,6 +155,8 @@ function buildRealCgData(countLimit: number, usdPrice = 1, usdMarketCap = 5_000_
 }
 
 describe("syncViaCoingeckoFallback orchestrator", () => {
+  const runFallback = (count: number) => syncViaCoingeckoFallback(mockD1([]), buildRealCgData(count), undefined, NOW_SEC);
+  const firstWrite = () => subPhaseMocks.validateAndWriteStablecoinsCache.mock.calls[0][0];
   beforeEach(() => {
     vi.spyOn(Date, "now").mockReturnValue(NOW_SEC * 1000);
     for (const mock of Object.values(subPhaseMocks)) {
@@ -235,7 +242,7 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
       });
       const log = vi.spyOn(structuredLog, "logWorkerEvent");
       const result = await syncViaCoingeckoFallback(mockD1([]), cgData, undefined, NOW_SEC);
-      const write = subPhaseMocks.validateAndWriteStablecoinsCache.mock.calls[0][0];
+      const write = firstWrite();
       const payload = StablecoinListResponseSchema.parse(normalizeStablecoinsPayload({ peggedAssets: write.assets }, NOW_SEC));
       const published = payload.peggedAssets.find((asset) => asset.id === meta.id);
       expect(write.assets.find((asset) => asset.id === meta.id)?.navToken).toBe(true);
@@ -282,6 +289,50 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     expect(usgCall?.[2]).toBe(chainRpcs);
   });
 
+  it("does not reuse an expired reserve check or start a new one", async () => {
+    const read = createRunSupplyReader(), coin = ACTIVE_META_BY_ID.get("usdcx-movement")!;
+    const probe = vi.mocked(onchainSupply.fetchCuratedAggregateOnChainMcap).mockResolvedValue({
+      observedAtKind: "pinned-state", observedAt: NOW_SEC - 300, supplySource: "onchain-total-supply",
+      mcap: 10, nativeSupply: 10, chainCirculating: { Movement: { current: 10 } },
+    });
+    expect(await read(coin, 1)).not.toBeNull();
+    vi.mocked(Date.now).mockReturnValue((NOW_SEC + 1) * 1000);
+    expect(await read(coin, 1)).toBeNull();
+    expect(probe).toHaveBeenCalledOnce();
+  });
+
+  const rows = Array.from({ length: MIN_VALID_ASSET_COUNT }, () => makePeggedAsset({ circulating: { peggedUSD: 1 } }));
+  it.each([["open breaker"], ["failed fetch"], ["envelope", null], ["count", { peggedAssets: [] }],
+    ["invalid rows", { peggedAssets: rows.map(() => ({ id: "x" })) }], ["duplicates", { peggedAssets: rows }],
+  ])("reads Movement and Spark once per run on %s", async (path, body?: unknown) => {
+    const ids = ["susdc-spark-v1", "usdcx-movement"], cold = path === "open breaker";
+    const roster = FIAT_CG_METAS.splice(0, Infinity, ...FIAT_CG_METAS.filter(({ id }) => ids.includes(id)));
+    vi.spyOn(supplemental, "fetchCoinGeckoMarketData").mockResolvedValue(buildRealCgData(Infinity, 1.1));
+    vi.spyOn(circuit, "shouldAttemptFetch").mockResolvedValue(!cold);
+    const closed: circuit.CircuitRecord = {
+      state: "closed", consecutiveFailures: 0, lastFailureAt: null, lastSuccessAt: null, openedAt: null,
+    };
+    vi.spyOn(circuit, "recordOutcome").mockResolvedValue({ before: closed, after: closed });
+    const quote = { price: 1.05, confidence: 1, timestamp: NOW_SEC };
+    vi.spyOn(transport, "fetchTextWithRetry").mockImplementation(async (url) => {
+      const json = String(url).includes("/stablecoins?") ? body : { coins: { "coingecko:usdcx-movement": quote, "coingecko:spark-usdc": quote } };
+      return json === undefined ? null : { response: new Response(), body: JSON.stringify(json) };
+    });
+    const read = vi.mocked(onchainSupply.fetchCuratedAggregateOnChainMcap).mockImplementation(async ({ id }, usd) => id !== ids[1] ? null : {
+      mcap: 100 * usd, nativeSupply: 100, supplySource: "onchain-total-supply", observedAt: NOW_SEC - 9, observedAtKind: "pinned-state",
+      chainCirculating: { Movement: { current: 100 * usd } },
+    });
+    await syncStablecoins(mockD1([])).finally(() => FIAT_CG_METAS.splice(0, Infinity, ...roster));
+    expect(read.mock.calls.map(([{ id }, usd]) => [id, usd]).filter(([id]) => ids.includes(String(id))).sort())
+      .toEqual(ids.map((id) => [id, cold ? 1.1 : 1.05]));
+    const { assets } = firstWrite();
+    expect(ids.map((id) => assets.find((asset) => asset.id === id))).toMatchObject([
+      { circulating: {}, supplySource: "onchain-supply-withheld" },
+      { circulating: { peggedUSD: 100 * 1.1 }, circulatingNative: 100, valuationPriceUsd: 1.1, supplyObservedAt: NOW_SEC - 9,
+        chainCirculating: { Movement: { current: expect.closeTo(110) } } },
+    ]);
+  });
+
   it.each(["ustb-superstate", "gtusdcp-gauntlet"])("retains %s's fresh CoinGecko total instead of token stock", async (id) => {
     const meta = ACTIVE_META_BY_ID.get(id)!;
     const cgData = buildRealCgData(Infinity);
@@ -291,7 +342,7 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
       chainCirculating: { Ethereum: { chainId: "ethereum", current: 68_100_000 } },
     } : null);
     await syncViaCoingeckoFallback(mockD1([]), cgData, undefined, NOW_SEC);
-    const write = subPhaseMocks.validateAndWriteStablecoinsCache.mock.calls[0][0];
+    const write = firstWrite();
     expect(write.assets.find((asset) => asset.id === id)).toMatchObject({
       circulating: { peggedUSD: 84_300_000 }, supplySource: "coingecko-fallback", supplyObservedAt: NOW_SEC, chainCirculating: {},
     });
@@ -324,7 +375,7 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     const { db } = fixtures.open();
     const chainRpcs = new Map();
     await syncViaCoingeckoFallback(db, cgData, undefined, NOW_SEC, undefined, "cg-key", undefined, undefined, chainRpcs);
-    const published = subPhaseMocks.validateAndWriteStablecoinsCache.mock.calls[0][0];
+    const published = firstWrite();
     expect(published).toMatchObject({ assets: expect.arrayContaining([
       expect.objectContaining({ id: ids[0], price: 1, priceConfidence: "fallback" }),
       expect.objectContaining({ id: ids[1], price: null }),
@@ -380,7 +431,7 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     subPhaseMocks.loadPreviousStablecoinsById.mockResolvedValueOnce({
       previousAssetsById: new Map(), cacheState: { state: "error", message: "D1_ERROR: read failed" },
     });
-    const result = await syncViaCoingeckoFallback(mockD1([]), buildRealCgData(Infinity), undefined, NOW_SEC);
+    const result = await runFallback(Infinity);
 
     expect(subPhaseMocks.validateAndWriteStablecoinsCache).not.toHaveBeenCalled();
     expect(onchainSupply.fetchCuratedAggregateOnChainMcap).not.toHaveBeenCalled();
@@ -420,8 +471,8 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
       previousAssetsById: new Map([[snapshot.id, previous]]), cacheState: { state: "ok" },
     });
 
-    await syncViaCoingeckoFallback(mockD1([]), buildRealCgData(Infinity), undefined, NOW_SEC);
-    const write = subPhaseMocks.validateAndWriteStablecoinsCache.mock.calls[0][0];
+    await runFallback(Infinity);
+    const write = firstWrite();
     const frozenAssets = write.assets.filter((asset) => FROZEN_IDS.has(String(asset.id)));
     const coingeckoServed = write.assets.filter((asset) => !FROZEN_IDS.has(String(asset.id)));
 
@@ -455,8 +506,8 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     const { prevalidatePrices } = await vi.importActual<typeof pricing>("../pricing");
     subPhaseMocks.prevalidatePrices.mockImplementationOnce(prevalidatePrices);
     subPhaseMocks.buildPreviousTrustedPriceLookup.mockReturnValueOnce(new Map([["usdt-tether", { price: 0.4 }]]));
-    await syncViaCoingeckoFallback(mockD1([]), buildRealCgData(100), undefined, NOW_SEC);
-    expect(subPhaseMocks.validateAndWriteStablecoinsCache.mock.calls[0][0].assets.find(a => a.id === "usdt-tether"))
+    await runFallback(100);
+    expect(firstWrite().assets.find(a => a.id === "usdt-tether"))
       .toMatchObject({ price: null, circulating: { peggedUSD: 5e6 }, circulatingNative: null, valuationPriceUsd: null, valuationObservedAtSec: null });
   });
 

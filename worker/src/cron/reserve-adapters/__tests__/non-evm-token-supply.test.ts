@@ -24,7 +24,7 @@ function signal(): AbortSignal {
   return new AbortController().signal;
 }
 
-const mockLedger = (clock: number, chainId: number) => vi.mocked(fetchJsonWithRetry)
+const mockLedger = (clock: number, chainId?: number) => vi.mocked(fetchJsonWithRetry)
   .mockResolvedValueOnce({ chain_id: chainId, ledger_version: "100", ledger_timestamp: String(clock * 1_000_000) });
 
 describe("fetchStarknetTotalSupply", () => {
@@ -117,6 +117,7 @@ describe("pinned Move fungible-asset census reads", () => {
   const packageAddress = `0x${"a".repeat(64)}`;
   const metadataAddress = `0x${"b".repeat(64)}`;
   const clock = 1791146773;
+  const metadata = () => ({ type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } });
   beforeEach(() => {
     vi.mocked(fetchJsonWithRetry).mockReset();
   });
@@ -131,7 +132,7 @@ describe("pinned Move fungible-asset census reads", () => {
         first_version: "97", last_version: "98", block_timestamp: String(clock * 1_000_000),
       };
       if (url.includes("ConcurrentSupply")) return { type: "0x1::fungible_asset::ConcurrentSupply", data: { current: { value: "0" } } };
-      if (url.includes("Metadata")) return { type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } };
+      if (url.includes("Metadata")) return metadata();
       throw new Error("unexpected request");
     });
     expect(await fetchMoveFungibleAssetSupply(metadataAddress, signal(), base, undefined, { clockSec: clock, expectedChainId: 1 }))
@@ -139,10 +140,19 @@ describe("pinned Move fungible-asset census reads", () => {
     expect(vi.mocked(fetchJsonWithRetry).mock.calls.slice(-2).every(([url]) => url.endsWith("?ledger_version=98"))).toBe(true);
   });
 
+  const mockAsset = (id?: number) => mockLedger(clock, id)
+    .mockResolvedValueOnce({ type: "0x1::fungible_asset::ConcurrentSupply", data: { current: { value: "123" } } })
+    .mockResolvedValueOnce(metadata());
+
+  it.each([126, 1, undefined])("checks public Movement ledger identity (%s)", async id => {
+    const read = mockAsset(id);
+    const asset = await fetchMoveFungibleAssetSupply(metadataAddress, signal(), base, undefined, undefined, "movement");
+    expect(asset).toEqual(id === 126 ? expect.objectContaining({ rawSupply: 123n }) : null);
+    expect(read).toHaveBeenCalledTimes(id === 126 ? 3 : 1);
+  });
+
   it.each([undefined, 131072])("preserves Move transport defaults unless a census body cap is explicit (%s)", async maxResponseBytes => {
-    mockLedger(clock, 1)
-      .mockResolvedValueOnce({ type: "0x1::fungible_asset::ConcurrentSupply", data: { current: { value: "123" } } })
-      .mockResolvedValueOnce({ type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } });
+    mockAsset(1);
     expect(await fetchMoveFungibleAssetSupply(metadataAddress, signal(), base, undefined, {
       clockSec: clock, expectedChainId: 1, maxResponseBytes,
     })).toEqual({ rawSupply: 123n, decimals: 6, ledgerVersion: "100", ledgerTimestampSec: clock });
@@ -157,7 +167,7 @@ describe("pinned Move fungible-asset census reads", () => {
   it("returns unresolved for malformed ConcurrentSupply.current instead of converting it to zero", async () => {
     mockLedger(clock, 1)
       .mockResolvedValueOnce({ type: "0x1::fungible_asset::ConcurrentSupply", data: { current: {} } })
-      .mockResolvedValueOnce({ type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } });
+      .mockResolvedValueOnce(metadata());
     expect(await fetchMoveFungibleAssetSupply(metadataAddress, signal(), base, undefined, {
       clockSec: clock, expectedChainId: 1,
     })).toBeNull();
@@ -172,7 +182,7 @@ describe("pinned Move fungible-asset census reads", () => {
         transfer_ref: { metadata: { inner: metadataAddress } },
       } })
       .mockResolvedValueOnce({ type: "0x1::fungible_asset::ConcurrentSupply", data: { current: { value: "123" } } })
-      .mockResolvedValueOnce({ type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } });
+      .mockResolvedValueOnce(metadata());
     expect(await fetchMoveFungibleAssetSupply(packageAddress, signal(), base, undefined, {
       clockSec: clock, expectedChainId: 126, identityKind: "oft-package",
     })).toEqual({ rawSupply: 123n, decimals: 6, ledgerVersion: "100", ledgerTimestampSec: clock });

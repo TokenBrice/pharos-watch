@@ -17,6 +17,20 @@ import {
   v9RouteFamily,
 } from "../probe-page-performance.mjs";
 
+const ORIGIN = "https://pharos.watch";
+const siteData = (path: string) => `${ORIGIN}/_site-data/${path}`;
+const evaluate = async (run: () => unknown) => run();
+const stubPerf = (perf: object = {}) => vi.stubGlobal("window", {
+  __pharosPerf: { shifts: [], bannerClearAt: null, bannerSeenAt: null, bannerVisible: false, ...perf },
+});
+function cdpStub(send: (name: string, params?: { requestId?: string }) => Promise<object>) {
+  const listeners = new Map<string, (event: object) => void>();
+  return {
+    cdp: { on: (name: string, listener: (event: object) => void) => listeners.set(name, listener), send },
+    emit: (name: string, event: object) => listeners.get(`Network.${name}`)!(event),
+  };
+}
+
 describe("production performance probe", () => {
   beforeEach(() => {
     vi.stubEnv("SITE_SESSION_SIGNING_KEY", undefined);
@@ -39,8 +53,8 @@ describe("production performance probe", () => {
   it("matches the explicit full/table/detail V9 family by pathname and rejects lookalikes", () => {
     expect(v9RouteFamily("https://pharos.watch/api/report-cards/v9")).toBe("v9");
     expect(v9RouteFamily("https://pharos.watch/api/report-cards/v9?x=1")).toBe("v9");
-    expect(v9RouteFamily("https://pharos.watch/_site-data/report-cards/v9-table?stablecoin=usdc-circle&freshness=operands")).toBe("v9-table");
-    expect(v9RouteFamily("https://pharos.watch/_site-data/report-cards/v9-detail/?stablecoin=usdc-circle")).toBe("v9-detail");
+    expect(v9RouteFamily(siteData("report-cards/v9-table?stablecoin=usdc-circle&freshness=operands"))).toBe("v9-table");
+    expect(v9RouteFamily(siteData("report-cards/v9-detail/?stablecoin=usdc-circle"))).toBe("v9-detail");
     expect(v9RouteFamily("https://api.pharos.watch/api/report-cards/v9-detail?stablecoin=usdt-tether")).toBe("v9-detail");
     for (const lookalike of [
       "https://pharos.watch/api/report-cards/v9-detail-extra",
@@ -53,16 +67,16 @@ describe("production performance probe", () => {
     }
   });
   it("classifies only coin-scoped same-origin transports and validates registry coin IDs", () => {
-    expect(scopedRouteFamily("https://pharos.watch/_site-data/yield-rankings-coin?stablecoin=usdc-circle")).toBe("yield-rankings-coin");
-    expect(scopedRouteFamily("https://pharos.watch/_site-data/dex-liquidity-coin?stablecoin=usdc-circle")).toBe("dex-liquidity-coin");
-    expect(scopedRouteFamily("https://pharos.watch/_site-data/redemption-backstop-coin?stablecoin=usdc-circle")).toBe("redemption-backstop-coin");
-    expect(scopedRouteFamily("https://pharos.watch/_site-data/report-cards/v9-detail?stablecoin=usdc-circle")).toBe("report-cards/v9-detail");
-    expect(scopedRouteFamily("https://pharos.watch/_site-data/report-cards/v9")).toBeNull();
-    expect(scopedRouteFamily("https://pharos.watch/_site-data/stablecoins")).toBeNull();
-    expect(validatedCoinId("https://pharos.watch/_site-data/yield-rankings-coin?stablecoin=usdc-circle")).toBe("usdc-circle");
-    expect(validatedCoinId("https://pharos.watch/_site-data/yield-rankings-coin?stablecoin=not-a-registry-coin")).toBe("unknown");
-    expect(validatedCoinId("https://pharos.watch/_site-data/yield-rankings-coin?stablecoin=")).toBe("unknown");
-    expect(validatedCoinId("https://pharos.watch/_site-data/yield-rankings-coin")).toBe("unknown");
+    expect(scopedRouteFamily(siteData("yield-rankings-coin?stablecoin=usdc-circle"))).toBe("yield-rankings-coin");
+    expect(scopedRouteFamily(siteData("dex-liquidity-coin?stablecoin=usdc-circle"))).toBe("dex-liquidity-coin");
+    expect(scopedRouteFamily(siteData("redemption-backstop-coin?stablecoin=usdc-circle"))).toBe("redemption-backstop-coin");
+    expect(scopedRouteFamily(siteData("report-cards/v9-detail?stablecoin=usdc-circle"))).toBe("report-cards/v9-detail");
+    expect(scopedRouteFamily(siteData("report-cards/v9"))).toBeNull();
+    expect(scopedRouteFamily(siteData("stablecoins"))).toBeNull();
+    expect(validatedCoinId(siteData("yield-rankings-coin?stablecoin=usdc-circle"))).toBe("usdc-circle");
+    expect(validatedCoinId(siteData("yield-rankings-coin?stablecoin=not-a-registry-coin"))).toBe("unknown");
+    expect(validatedCoinId(siteData("yield-rankings-coin?stablecoin="))).toBe("unknown");
+    expect(validatedCoinId(siteData("yield-rankings-coin"))).toBe("unknown");
   });
   it("parses only whitelisted reasons and marks malformed error payloads", () => {
     expect(parseDiagnosticReason('{"error":"Yield coin projection unavailable","reason":"yield-cohort-preparing"}')).toEqual({
@@ -134,35 +148,29 @@ describe("production performance probe", () => {
     const addCookies = vi.fn();
     let now = 0;
     using _clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    vi.stubGlobal("window", { __pharosPerf: {
-      shifts: [{ time: 100, value: 0.6 }], bannerClearAt: null, bannerSeenAt: 10, bannerVisible: true,
-    } });
-    const listeners = new Map<string, (event: object) => void>();
-    const cdp = {
-      on: (name: string, listener: (event: object) => void) => listeners.set(name, listener),
-      send: async () => ({ metrics: [{ name: "JSHeapUsedSize", value: 1000 }] }),
-    };
+    stubPerf({ shifts: [{ time: 100, value: 0.6 }], bannerSeenAt: 10, bannerVisible: true });
+    const { cdp, emit } = cdpStub(async () => ({ metrics: [{ name: "JSHeapUsedSize", value: 1000 }] }));
     const page = {
       goto: async () => {
         expect(addCookies).toHaveBeenCalledOnce();
-        listeners.get("Network.requestWillBeSent")!({
-          requestId: "poll", request: { url: "https://pharos.watch/_site-data/stablecoins" }, timestamp: 1,
+        emit("requestWillBeSent", {
+          requestId: "poll", request: { url: siteData("stablecoins") }, timestamp: 1,
         });
-        listeners.get("Network.responseReceived")!({
+        emit("responseReceived", {
           requestId: "poll", response: { mimeType: "application/json", status: 503 }, timestamp: 2,
         });
-        listeners.get("Network.dataReceived")!({ requestId: "poll", dataLength: BUDGETS.jsonBytes + 1 });
-        listeners.get("Network.loadingFinished")!({ requestId: "poll", timestamp: 3 });
+        emit("dataReceived", { requestId: "poll", dataLength: BUDGETS.jsonBytes + 1 });
+        emit("loadingFinished", { requestId: "poll", timestamp: 3 });
         return { status: () => 200 };
       },
       waitForTimeout: async (ms: number) => { now += ms; },
-      evaluate: async (evaluate: () => unknown) => evaluate(),
+      evaluate,
     };
     const close = vi.fn();
     const browser = { newContext: async () => ({
       addCookies, addInitScript: async () => {}, newPage: async () => page, newCDPSession: async () => cdp, close,
     }) };
-    const row = await capture(browser, "https://pharos.watch", "/", LONG_DWELL_VIEWPORT, 901_000);
+    const row = await capture(browser, ORIGIN, "/", LONG_DWELL_VIEWPORT, 901_000);
     expect(row.jsonBytes).toBe(BUDGETS.jsonBytes + 1);
     expect(row.violations).toEqual([
       "detail banner still visible at observation end (not proof of a performance defect; inspect producer health)",
@@ -188,22 +196,22 @@ describe("production performance probe", () => {
     const newContext = vi.fn(async () => {
       const second = newContext.mock.calls.length === 2;
       if (second) expect(close).toHaveBeenCalledTimes(1);
-      vi.stubGlobal("window", { __pharosPerf: {
+      stubPerf({
         shifts: [{ time: 100, value: second ? confirmation : cls }],
-        bannerClearAt: null, bannerSeenAt: null, bannerVisible: second ? confirmBanner : banner,
-      } });
+        bannerVisible: second ? confirmBanner : banner,
+      });
       return {
         addInitScript: async () => {}, close,
         newPage: async () => ({
           goto: async () => ({ status: () => 200 }),
           waitForTimeout: async (ms: number) => { now += ms; },
-          evaluate: async (evaluate: () => unknown) => evaluate(),
+          evaluate,
         }),
         newCDPSession: async () => ({ on: () => {}, send: async () => ({ metrics: [] }) }),
       };
     });
     const viewport = mobile ? VIEWPORTS[4] : VIEWPORTS[0];
-    const row = await capture({ newContext }, "https://pharos.watch", "/", viewport, 30_000);
+    const row = await capture({ newContext }, ORIGIN, "/", viewport, 30_000);
     expect(newContext).toHaveBeenCalledTimes(confirmation === null ? 1 : 2);
     expect(close).toHaveBeenCalledTimes(newContext.mock.calls.length);
     expect(row.cls).toBe(cls);
@@ -232,9 +240,9 @@ describe("production performance probe", () => {
     const newContext = vi.fn(async () => ({
       request: { get }, addInitScript: async () => {}, close: async () => {},
       newCDPSession: async () => ({ on: () => {}, send }),
-      newPage: async () => ({ goto, waitForTimeout: async () => {}, evaluate: async (fn: () => unknown) => fn() }),
+      newPage: async () => ({ goto, waitForTimeout: async () => {}, evaluate }),
     }));
-    const cold = await capture({ newContext }, "https://pharos.watch", "/", VIEWPORTS[5], 0, false, true, true);
+    const cold = await capture({ newContext }, ORIGIN, "/", VIEWPORTS[5], 0, false, true, true);
     expect(newContext).toHaveBeenCalledOnce();
     expect(goto.mock.calls.map(([url]) => url)).toEqual(["https://pharos.watch/", "about:blank", "https://pharos.watch/"]);
     expect(send.mock.calls.flat().filter((command) => command === "Network.clearBrowserCache")).toHaveLength(1);
@@ -260,11 +268,11 @@ describe("production performance probe", () => {
       addInitScript: async (install: () => void) => install(), close: async () => {},
       newPage: async () => ({
         goto: async () => ({ status: () => 200 }), waitForTimeout: async () => {},
-        evaluate: async (evaluate: () => unknown) => evaluate(),
+        evaluate,
       }),
       newCDPSession: async () => ({ on: () => {}, send: async () => ({ metrics: [] }) }),
     }) };
-    const row = await capture(browser, "https://pharos.watch", "/", VIEWPORTS[4], 0);
+    const row = await capture(browser, ORIGIN, "/", VIEWPORTS[4], 0);
     expect(row.bannerVisible).toBe(height > 0);
     expect(row.violations.some((failure: string) => failure.includes("inspect producer health"))).toBe(height > 0);
   });
@@ -273,40 +281,36 @@ describe("production performance probe", () => {
     events: Array<{ requestId: string; url: string; status: number; headers?: Record<string, string>; timestamp?: number }>,
     bodies: Record<string, { body: string; base64Encoded?: boolean } | Error>,
   ) {
-    const listeners = new Map<string, (event: object) => void>();
     const order: string[] = [];
     const bodyReads: string[] = [];
     const goto = vi.fn();
     const close = vi.fn(async () => { order.push("close"); });
-    const cdp = {
-      on: (name: string, listener: (event: object) => void) => listeners.set(name, listener),
-      send: async (name: string, params?: { requestId?: string }) => {
-        if (name === "Network.getResponseBody") {
-          const requestId = params!.requestId!;
-          bodyReads.push(requestId);
-          order.push(`body:${requestId}`);
-          const entry = bodies[requestId];
-          if (entry instanceof Error) throw entry;
-          return { body: entry?.body ?? "", base64Encoded: entry?.base64Encoded ?? false };
-        }
-        return { metrics: [] };
-      },
-    };
+    const { cdp, emit } = cdpStub(async (name, params) => {
+      if (name === "Network.getResponseBody") {
+        const requestId = params!.requestId!;
+        bodyReads.push(requestId);
+        order.push(`body:${requestId}`);
+        const entry = bodies[requestId];
+        if (entry instanceof Error) throw entry;
+        return { body: entry?.body ?? "", base64Encoded: entry?.base64Encoded ?? false };
+      }
+      return { metrics: [] };
+    });
     const page = {
       goto: async (url: string) => {
         goto(url);
         for (const event of events) {
-          listeners.get("Network.requestWillBeSent")!({ requestId: event.requestId, request: { url: event.url }, timestamp: event.timestamp ?? 1 });
-          listeners.get("Network.responseReceived")!({ requestId: event.requestId,
+          emit("requestWillBeSent", { requestId: event.requestId, request: { url: event.url }, timestamp: event.timestamp ?? 1 });
+          emit("responseReceived", { requestId: event.requestId,
             response: { mimeType: "application/json", status: event.status, headers: event.headers ?? {} },
             timestamp: (event.timestamp ?? 1) + 0.25 });
-          listeners.get("Network.dataReceived")!({ requestId: event.requestId, dataLength: 100 });
-          listeners.get("Network.loadingFinished")!({ requestId: event.requestId, timestamp: (event.timestamp ?? 1) + 1 });
+          emit("dataReceived", { requestId: event.requestId, dataLength: 100 });
+          emit("loadingFinished", { requestId: event.requestId, timestamp: (event.timestamp ?? 1) + 1 });
         }
         return { status: () => 200 };
       },
       waitForTimeout: async () => {},
-      evaluate: async (evaluate: () => unknown) => evaluate(),
+      evaluate,
     };
     const browser = { newContext: async () => ({
       addInitScript: async () => {}, newPage: async () => page, newCDPSession: async () => cdp, close,
@@ -316,17 +320,17 @@ describe("production performance probe", () => {
 
   it("retains bounded same-origin scoped error diagnostics without re-fetching or reading success bodies", async () => {
     using _clock = vi.spyOn(Date, "now").mockReturnValue(0);
-    vi.stubGlobal("window", { __pharosPerf: { shifts: [], bannerClearAt: null, bannerSeenAt: null, bannerVisible: false } });
+    stubPerf();
     const oversized = `{"error":"Yield coin projection unavailable","reason":"yield-cohort-preparing"}${" ".repeat(MAX_DIAGNOSTIC_BODY_BYTES)}`;
     const harness = diagnosticHarness([
-      { requestId: "ok", url: "https://pharos.watch/_site-data/yield-rankings-coin?stablecoin=usdc-circle", status: 200 },
-      { requestId: "bad", url: "https://pharos.watch/_site-data/report-cards/v9-detail?stablecoin=usdc-circle&Secret=do-not-keep",
+      { requestId: "ok", url: siteData("yield-rankings-coin?stablecoin=usdc-circle"), status: 200 },
+      { requestId: "bad", url: siteData("report-cards/v9-detail?stablecoin=usdc-circle&Secret=do-not-keep"),
         status: 503, timestamp: 3,
         headers: { "Retry-After": "1", "X-Safety-Score-Generation": "report-cards:v9:v1:abc", "Set-Cookie": "private" } },
       { requestId: "other-origin", url: "https://api.pharos.watch/api/yield-rankings-coin?stablecoin=usdc-circle", status: 503, timestamp: 4 },
-      { requestId: "all-cohort", url: "https://pharos.watch/_site-data/report-cards/v9", status: 503, timestamp: 5 },
+      { requestId: "all-cohort", url: siteData("report-cards/v9"), status: 503, timestamp: 5 },
     ], { bad: { body: oversized } });
-    const row = await capture(harness.browser, "https://pharos.watch", "/stablecoin/usdc-circle/", VIEWPORTS[0], 0);
+    const row = await capture(harness.browser, ORIGIN, "/stablecoin/usdc-circle/", VIEWPORTS[0], 0);
     expect(harness.goto).toHaveBeenCalledOnce();
     expect(harness.bodyReads).toEqual(["bad"]);
     expect(harness.order.indexOf("body:bad")).toBeLessThan(harness.order.indexOf("close"));
@@ -351,15 +355,15 @@ describe("production performance probe", () => {
 
   it("records a failed error-body read explicitly and keeps later diagnostics", async () => {
     using _clock = vi.spyOn(Date, "now").mockReturnValue(0);
-    vi.stubGlobal("window", { __pharosPerf: { shifts: [], bannerClearAt: null, bannerSeenAt: null, bannerVisible: false } });
+    stubPerf();
     const harness = diagnosticHarness([
-      { requestId: "gone", url: "https://pharos.watch/_site-data/yield-rankings-coin?stablecoin=usdc-circle", status: 503, timestamp: 1 },
-      { requestId: "malformed", url: "https://pharos.watch/_site-data/dex-liquidity-coin?stablecoin=not-a-coin", status: 503, timestamp: 2 },
+      { requestId: "gone", url: siteData("yield-rankings-coin?stablecoin=usdc-circle"), status: 503, timestamp: 1 },
+      { requestId: "malformed", url: siteData("dex-liquidity-coin?stablecoin=not-a-coin"), status: 503, timestamp: 2 },
     ], {
       gone: new Error("No resource with given identifier"),
       malformed: { body: '{"reason":42}' },
     });
-    const row = await capture(harness.browser, "https://pharos.watch", "/", VIEWPORTS[0], 0);
+    const row = await capture(harness.browser, ORIGIN, "/", VIEWPORTS[0], 0);
     expect(row.scopedDiagnostics).toHaveLength(2);
     expect(row.scopedDiagnostics[0]).toMatchObject({
       endpoint: "/_site-data/yield-rankings-coin", coinId: "usdc-circle",
@@ -374,17 +378,17 @@ describe("production performance probe", () => {
 
   it("caps error diagnostics per capture and reports the omitted count", async () => {
     using _clock = vi.spyOn(Date, "now").mockReturnValue(0);
-    vi.stubGlobal("window", { __pharosPerf: { shifts: [], bannerClearAt: null, bannerSeenAt: null, bannerVisible: false } });
+    stubPerf();
     const total = MAX_DIAGNOSTIC_ERRORS + 5;
     const harness = diagnosticHarness(Array.from({ length: total }, (_, index) => ({
       requestId: `bad-${index}`,
-      url: `https://pharos.watch/_site-data/yield-rankings-coin?stablecoin=usdc-circle`,
+      url: siteData("yield-rankings-coin?stablecoin=usdc-circle"),
       status: 503,
       timestamp: index,
     })), Object.fromEntries(Array.from({ length: total }, (_, index) => [
       `bad-${index}`, { body: '{"reason":"yield-cohort-preparing"}' },
     ])));
-    const row = await capture(harness.browser, "https://pharos.watch", "/", VIEWPORTS[0], 0);
+    const row = await capture(harness.browser, ORIGIN, "/", VIEWPORTS[0], 0);
     expect(harness.bodyReads).toHaveLength(MAX_DIAGNOSTIC_ERRORS);
     expect(row.scopedDiagnostics).toHaveLength(MAX_DIAGNOSTIC_ERRORS);
     expect(row.scopedDiagnosticsOmitted).toBe(5);

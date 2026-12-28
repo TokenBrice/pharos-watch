@@ -14,6 +14,7 @@ import { readRecord } from "@shared/lib/type-guards";
 import { FIAT_CG_METAS, FIAT_CG_NAV_PARENT_METAS, fetchFiatCoinGeckoTokens } from "./supplemental-assets/fiat-cg";
 import { fetchGoldTokens } from "./supplemental-assets/gold";
 import { fetchSilverTokens } from "./supplemental-assets/silver";
+import type { CuratedSupplyReader } from "./fallback-intake";
 
 export type { CoinGeckoMcapData } from "./supplemental-assets/shared";
 export {
@@ -101,6 +102,7 @@ export async function fetchSupplementalTrackedTokens(
   replayPriceCache?: Map<string, PriceCacheEntry> | null,
   commodityValuationEvidence?: CommodityValuationEvidence,
   partitionStageGate?: Promise<void>,
+  ...runSupplyReader: [CuratedSupplyReader?]
 ): Promise<{
   goldTokens: PeggedAsset[];
   silverTokens: PeggedAsset[];
@@ -114,7 +116,7 @@ export async function fetchSupplementalTrackedTokens(
   // overlapping DefiLlama read settles.
   const goldTokens = await fetchGoldTokens(cgData, signal, db, chainRpcs, dwellirNative, commodityValuationEvidence, previousAssetsById);
   const silverTokens = await fetchSilverTokens(cgData, signal, coingeckoApiKey, db, chainRpcs, dwellirNative, commodityValuationEvidence);
-  const fiatCgTokens = await fetchFiatCoinGeckoTokens(cgData, signal, chainRpcs, fxFallbackRates, db, previousAssetsById, dwellirNative, reportPartitionSummary, syncStartSec, replayPriceCache, partitionStageGate, commodityValuationEvidence?.validationReferences);
+  const fiatCgTokens = await fetchFiatCoinGeckoTokens(cgData, signal, chainRpcs, fxFallbackRates, db, previousAssetsById, dwellirNative, reportPartitionSummary, syncStartSec, replayPriceCache, partitionStageGate, commodityValuationEvidence?.validationReferences, ...runSupplyReader);
 
   return { goldTokens, silverTokens, fiatCgTokens };
 }

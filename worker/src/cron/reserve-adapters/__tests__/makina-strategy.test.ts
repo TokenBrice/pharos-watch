@@ -19,6 +19,7 @@ import {
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import { getReserveAdapter } from "../index";
 import { adaptMakinaStrategyReserves as adaptReserves, buildMakinaRedemptionMetadata } from "../makina-strategy";
+import type { AdapterResult } from "../types";
 import { validateAdapterOutput } from "../validate";
 import { computeLiveReserveConfigFingerprint, LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
@@ -61,6 +62,15 @@ const REDEMPTION_STATE = {
 };
 
 const runDusd = adapterFixture("makina-strategy", "dusd-dialectic");
+const adaptAllocations = (allocations: unknown) => adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+const adaptStrategy = (strategy: unknown) => adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS);
+const validateMakina = (result: AdapterResult, now?: number) =>
+  validateAdapterOutput(result, { adapter: getReserveAdapter("makina-strategy") ?? undefined, now });
+
+function expectTelemetryWithheld(result: AdapterResult, label?: string) {
+  expect(result.metadata?.redemption, label).toBeUndefined();
+  expect(result.warnings?.map(({ code }) => code), label).toContain("makina-redemption-telemetry-unavailable");
+}
 
 function adaptAt(updatedAt: number, accountedAt: number, sourceTimestamp: number) {
   const allocations = structuredClone(ALLOCATIONS_FIXTURE);
@@ -77,7 +87,7 @@ describe("makina-strategy adapter", () => {
   it("rejects a future position even when another position is older", () => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     allocations.data.positions[0].updated_at = 4_000_000_000;
-    expect(() => adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS)).toThrow(/future position/);
+    expect(() => adaptAllocations(allocations)).toThrow(/future position/);
   });
 
   it("replays October's stale allocation clocks and contradictory issuer AUM against pinned Machine authority", () => {
@@ -96,10 +106,7 @@ describe("makina-strategy adapter", () => {
     });
     expect(result.metadata?.sourceTimestamp).toBe(1791278963);
     expectWarningEffect(result, "makina-api-aum-disagreement", "degraded");
-    const report = validateAdapterOutput(result, {
-      adapter: getReserveAdapter("makina-strategy") ?? undefined,
-      now: Date.parse("2026-10-07T20:47:43Z") / 1000,
-    });
+    const report = validateMakina(result, Date.parse("2026-10-07T20:47:43Z") / 1000);
     expectWarningEffect(report, "stale-source-data", "degraded");
   });
 
@@ -169,7 +176,7 @@ describe("makina-strategy adapter", () => {
     const financing = result.metadata!.details!.financingBuckets as Array<{ liabilityUsd: number }>;
     expect(financing).toHaveLength(debts.length);
     expect(financing.reduce((sum, bucket) => sum + bucket.liabilityUsd, 0)).toBe(50);
-    expect(validateAdapterOutput(result, { adapter: getReserveAdapter("makina-strategy") ?? undefined }).valid).toBe(true);
+    expect(validateMakina(result).valid).toBe(true);
   });
 
   it.each([undefined, null, "true", "false", 0, 1])(
@@ -190,7 +197,7 @@ describe("makina-strategy adapter", () => {
   it("keeps observed-zero positions outside the positive-row sign contract", () => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     allocations.data.positions.push({ value: "0" });
-    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptAllocations(allocations);
     expect(result.metadata).toMatchObject({ totalReserveUsd: 11000, totalAssetsUsd: 11500, totalDebtUsd: 500 });
     expect(result.metadata?.details?.positionCount).toBe(5);
   });
@@ -198,7 +205,7 @@ describe("makina-strategy adapter", () => {
   it.each(["base_tokens", "positions"])("rejects an omitted %s census", (field) => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     delete allocations.data[field];
-    expect(() => adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS)).toThrow(field);
+    expect(() => adaptAllocations(allocations)).toThrow(field);
   });
 
   it.each([
@@ -210,7 +217,7 @@ describe("makina-strategy adapter", () => {
   ])("keeps an unproven or bridged USDC holding measured but unlinked: %j", (token) => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     allocations.data.base_tokens[0].token = token;
-    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptAllocations(allocations);
     expect(result.metadata).toMatchObject({ totalReserveUsd: 11000, totalAssetsUsd: 11500, totalDebtUsd: 500 });
     expect(result.slices.some((slice) => slice.coinId === "usdc-circle" || slice.risk === "low")).toBe(false);
     expect(result.metadata?.unknownExposurePct).toBeCloseTo(1000 / 11500 * 100);
@@ -224,7 +231,7 @@ describe("makina-strategy adapter", () => {
   ])("rejects unproven required accounting-token identity: %j", (token) => {
     const strategy = structuredClone(STRATEGY_FIXTURE);
     strategy.data.accountingToken = token;
-    expect(() => adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS)).toThrow(/accounting token mismatch/);
+    expect(() => adaptStrategy(strategy)).toThrow(/accounting token mismatch/);
   });
 
   it("recognizes a chain-qualified canonical Base USDC holding without relying on its symbol", () => {
@@ -232,7 +239,7 @@ describe("makina-strategy adapter", () => {
     allocations.data.base_tokens[0].token = {
       chainId: "8453", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", symbol: "not-an-identity",
     };
-    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptAllocations(allocations);
     expect(result.slices).toContainEqual(expect.objectContaining({
       sourceKey: "makina:base-token:usdc", coinId: "usdc-circle", risk: "low", pct: expect.closeTo((700 / 11500) * 100, 8),
     }));
@@ -254,7 +261,7 @@ describe("makina-strategy adapter", () => {
       },
     });
 
-    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptAllocations(allocations);
 
     expect(result.slices).toContainEqual(expectedSlice("makina:protocol:pendle", "Pendle positions", expect.closeTo((350 / 11500) * 100, 8), "high"));
     expect(result.slices.some((slice) => slice.name === "Unknown Makina exposure")).toBe(false);
@@ -272,7 +279,7 @@ describe("makina-strategy adapter", () => {
     morpho.value = "7149999000";
     unknown.value = "1000";
 
-    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptAllocations(allocations);
 
     expect(result.metadata?.unknownExposurePct).toBeCloseTo(0.001 / 11500 * 100);
     expect(result.warnings?.map((warning) => warning.code) ?? []).not.toContain("makina-unknown-exposure");
@@ -282,7 +289,7 @@ describe("makina-strategy adapter", () => {
     const strategy = structuredClone(STRATEGY_FIXTURE);
     strategy.data.lastReportedAum = "12000000000";
 
-    const result = adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS);
+    const result = adaptStrategy(strategy);
 
     expect(result.metadata?.totalReserveUsd).toBe(11000);
     expect(result.metadata?.currentAumUsd).toBe(11000);
@@ -301,14 +308,14 @@ describe("makina-strategy adapter", () => {
     const strategy = structuredClone(STRATEGY_FIXTURE);
     strategy.data.aum = "12000000000";
 
-    const result = adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS);
+    const result = adaptStrategy(strategy);
 
     expectWarningEffect(result, "makina-allocation-aum-lag", "degraded");
     expect(result.metadata?.totalReserveUsd).toBe(11000);
     expect(result.metadata?.details?.reconciliationKind).toBe("allocation-net-value-equals-last-reported-aum");
     expect(result.metadata?.details?.reconciliationAumUsd).toBe(11000);
     expect(result.metadata?.details?.reconciliationDiffPct).toBeCloseTo(8.333333333);
-    const validation = validateAdapterOutput(result, { adapter: getReserveAdapter("makina-strategy") ?? undefined });
+    const validation = validateMakina(result);
     expect(validation.valid).toBe(true);
   });
 
@@ -317,7 +324,7 @@ describe("makina-strategy adapter", () => {
     strategy.data.aum = "12000000000";
     strategy.data.lastReportedAum = "13000000000";
 
-    expect(() => adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS)).toThrow(
+    expect(() => adaptStrategy(strategy)).toThrow(
       /differs from current AUM by 8\.333% and from last reported AUM by 15\.385%/,
     );
   });
@@ -327,7 +334,7 @@ describe("makina-strategy adapter", () => {
     strategy.data.aum = "12000000000";
     delete strategy.data.lastReportedAum;
 
-    expect(() => adaptReserves(strategy, ALLOCATIONS_FIXTURE, PARAMS)).toThrow(
+    expect(() => adaptStrategy(strategy)).toThrow(
       /differs from current AUM by 8\.333%$/,
     );
   });
@@ -458,10 +465,7 @@ describe("makina-strategy adapter", () => {
     allocations.meta.generated_at = "2026-07-19T09:28:20.429Z";
 
     const result = adaptReserves(strategy, allocations, PARAMS);
-    const validation = validateAdapterOutput(result, {
-      adapter: getReserveAdapter("makina-strategy") ?? undefined,
-      now: Math.floor(Date.parse("2026-07-29T09:28:20.429Z") / 1000),
-    });
+    const validation = validateMakina(result, Math.floor(Date.parse("2026-07-29T09:28:20.429Z") / 1000));
 
     expect(result.metadata?.sourceTimestamp).toBe(
       Math.floor(Date.parse("2026-07-19T09:28:20.429Z") / 1000),
@@ -480,10 +484,7 @@ describe("makina-strategy adapter", () => {
       strategy.meta.generated_at = envelope;
       allocations.meta.generated_at = envelope;
       const result = adaptReserves(strategy, allocations, PARAMS);
-      const validation = validateAdapterOutput(result, {
-        adapter: getReserveAdapter("makina-strategy") ?? undefined,
-        now: oldestPositionAccounting + ageSec,
-      });
+      const validation = validateMakina(result, oldestPositionAccounting + ageSec);
       return {
         sourceTimestamp: result.metadata?.sourceTimestamp,
         codes: validation.warnings.map((warning) => warning.code),
@@ -505,7 +506,7 @@ describe("makina-strategy adapter", () => {
     const allocations = structuredClone(ALLOCATIONS_FIXTURE);
     delete allocations.data.positions[0].updated_at;
 
-    const result = adaptReserves(STRATEGY_FIXTURE, allocations, PARAMS);
+    const result = adaptAllocations(allocations);
 
     expect(result.slices.length).toBeGreaterThan(0);
     expectWarningEffect(result, "makina-position-timestamp-missing", "degraded");
@@ -579,7 +580,7 @@ describe("makina-strategy adapter", () => {
     });
     expect(result.metadata?.redemption).not.toHaveProperty("settlementDelaySec");
     expect(result.metadata?.redemption).not.toHaveProperty("feeBps");
-    expect(validateAdapterOutput(result, { adapter: getReserveAdapter("makina-strategy") ?? undefined }).valid)
+    expect(validateMakina(result).valid)
       .toBe(true);
   });
 
@@ -744,8 +745,7 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
     const { result } = await runRedemptionReplay({}, { [`ethereum:${MAKINA_REVIEWED_IMPLEMENTATION}`]: "0x6000" });
 
     expect(result.metadata?.totalReserveUsd).toBe(11_000);
-    expect(result.metadata?.redemption).toBeUndefined();
-    expect(result.warnings?.map(({ code }) => code)).toContain("makina-redemption-telemetry-unavailable");
+    expectTelemetryWithheld(result);
   });
 
   it("withholds telemetry for each mismatched route identity", async () => {
@@ -757,8 +757,7 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
       const { result } = await runRedemptionReplay({ [key]: UNRELATED_ADDRESS });
       expect(result.redemptionHoldBlocked).toBe(true);
       expect(result.metadata?.totalReserveUsd, label).toBe(11_000);
-      expect(result.metadata?.redemption, label).toBeUndefined();
-      expect(result.warnings?.map(({ code }) => code), label).toContain("makina-redemption-telemetry-unavailable");
+      expectTelemetryWithheld(result, label);
     }
   });
 
@@ -766,8 +765,7 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
     for (const finalized of [344, 345]) {
       const { result } = await runRedemptionReplay({ [`${MAKINA_ASYNC_REDEEMER}:0x667a739e`]: finalized });
       expect(result.metadata?.totalReserveUsd).toBe(11_000);
-      expect(result.metadata?.redemption).toBeUndefined();
-      expect(result.warnings?.map(({ code }) => code)).toContain("makina-redemption-telemetry-unavailable");
+      expectTelemetryWithheld(result);
     }
   });
 
@@ -775,8 +773,7 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
     const { result, network } = await runRedemptionReplay({ [`${MAKINA_BEACON}:0x5c60da1b`]: UNRELATED_ADDRESS });
 
     expect(result.slices.length).toBeGreaterThan(0);
-    expect(result.metadata?.redemption).toBeUndefined();
-    expect(result.warnings?.map((warning) => warning.code)).toContain("makina-redemption-telemetry-unavailable");
+    expectTelemetryWithheld(result);
     expect(network.rpcCalls.some((call) => call.data.startsWith(CONVERT_TO_ASSETS_SELECTOR))).toBe(false);
   });
 
@@ -787,8 +784,7 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
     const { result } = await runDusd(networkSpec, { nowSec: 1791307011 });
 
     expect(result.slices.length).toBeGreaterThan(0);
-    expect(result.metadata?.redemption).toBeUndefined();
-    expect(result.warnings?.map(({ code }) => code)).toContain("makina-redemption-telemetry-unavailable");
+    expectTelemetryWithheld(result);
     expect(result.metadata?.details).toMatchObject({
       onchainMachineAumUsd: 1895417.733106,
       onchainMachineAumDiffPct: expect.any(Number),

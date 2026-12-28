@@ -19,9 +19,59 @@ import { reportStablecoinsStage } from "./runtime";
 import type { PeggedAsset } from "./enrich-prices";
 import { mergeFrozenSnapshots } from "./intake";
 import { NAV_PARENT_ONLY_GECKO_IDS } from "./supplemental-assets";
-import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
+import {
+  JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC,
+  MOVEMENT_USDCX_ID,
+  fetchCuratedAggregateOnChainMcap,
+  fetchOnChainMcap,
+  toPublicChainCirculating,
+} from "./supplemental-assets/onchain-supply";
 import type { OnChainMcapResult } from "./supplemental-assets/onchain-supply";
 import { admitsSupplementalValuation, buildSupplementalAsset, getCoinGeckoCapQuantity, pegTypeKey, toPositiveFiniteNumber, type CoinGeckoMcapData } from "./supplemental-assets/shared";
+
+export type CuratedSupplyReader = typeof fetchCuratedAggregateOnChainMcap;
+
+/** Both reads have their own time budget, and the job has room for one of each. */
+const isReadOncePerRun = (id: string) => id === MOVEMENT_USDCX_ID || id === "susdc-spark-v1";
+
+/**
+ * Value the counted units at another admitted price; their clock and source stay. Fails closed without a unit count, and
+ * for a read whose share rates or attested chain split are bound to the first price. Neither coin has those today.
+ */
+function revalueSupply(read: OnChainMcapResult, fromPriceUsd: number, toPriceUsd: number): OnChainMcapResult | null {
+  const now = Math.floor(Date.now() / 1000);
+  if (read.observedAtKind !== "pinned-state" || read.observedAt == null || !Number.isSafeInteger(read.observedAt)
+    || read.observedAt > now || now - read.observedAt > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC) return null;
+  if (fromPriceUsd === toPriceUsd) return read;
+  const mcap = (read.nativeSupply ?? Number.NaN) * toPriceUsd;
+  if (!Number.isFinite(mcap) || !read.chainCirculating || read.valuationPriceUsd != null || read.nativeChainPartition) return null;
+  return {
+    ...read, mcap,
+    chainCirculating: Object.fromEntries(Object.entries(read.chainCirculating)
+      .map(([label, row]) => [label, { ...row, current: row.current / fromPriceUsd * toPriceUsd }])),
+  };
+}
+
+/**
+ * One reader per run, shared by supplemental intake and the whole-list fallback that may follow it. Movement USDCx and
+ * Legacy Spark sUSDC are attempted once: a later caller gets that attempt, and a failed one stays failed.
+ */
+export function createRunSupplyReader(): CuratedSupplyReader {
+  const attempts = new Map<string, { priceUsd: number; read: Promise<OnChainMcapResult | null> }>();
+  return async (...args) => {
+    const [meta, priceUsd, , signal] = args;
+    if (!isReadOncePerRun(meta.id)) return fetchCuratedAggregateOnChainMcap(...args);
+    const earlier = attempts.get(meta.id);
+    if (earlier) {
+      const read = await earlier.read.catch(() => null);
+      throwIfAborted(signal);
+      return read && revalueSupply(read, earlier.priceUsd, priceUsd);
+    }
+    const read = fetchCuratedAggregateOnChainMcap(...args);
+    attempts.set(meta.id, { priceUsd, read });
+    return read;
+  };
+}
 
 interface FallbackStablecoinMetadata {
   id: string;
@@ -182,6 +232,7 @@ export async function overlayFallbackCuratedAggregateSupply(
   previousAssetsById?: ReadonlyMap<string, PeggedAsset>,
   previousTrustedPrices?: ReadonlyMap<string, TrustedPriceReference> | null,
   validationReferences?: PriceValidationReferences,
+  readCuratedSupply: CuratedSupplyReader = fetchCuratedAggregateOnChainMcap,
 ): Promise<void> {
   for (const asset of assets) {
     throwIfAborted(signal);
@@ -202,12 +253,12 @@ export async function overlayFallbackCuratedAggregateSupply(
     let onChainMcap: OnChainMcapResult | null = null;
     if (priceUsd != null && previousTrustedPrices !== null &&
         admitsSupplementalValuation(meta, asset, validationReferences, previousTrustedPrices?.get(meta.id))) {
-      onChainMcap = await fetchCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, signal, dwellirNative);
+      onChainMcap = await readCuratedSupply(meta, priceUsd, chainRpcs, signal, dwellirNative);
       // A preferred single-register asset has no curated roster but still owns
       // a readable native stock; withholding it would publish unavailable
       // supply the one deployment can prove. `fetchOnChainMcap` refuses every
       // multi-contract footprint, so no ambiguous perimeter is summed here.
-      if (!onChainMcap && prefersOnChainSupplyMcap(meta) && !getOnchainSupplyHoldReason(meta.id)) {
+      if (!onChainMcap && meta.id !== MOVEMENT_USDCX_ID && prefersOnChainSupplyMcap(meta) && !getOnchainSupplyHoldReason(meta.id)) {
         onChainMcap = await fetchOnChainMcap(meta, priceUsd, chainRpcs, signal, dwellirNative);
       }
     }

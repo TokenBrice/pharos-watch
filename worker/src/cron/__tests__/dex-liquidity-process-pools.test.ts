@@ -93,6 +93,17 @@ function trackedPairAddresses(usdc: string, usdt: string) {
   return buildChainAddressToId(new Map([[usdc, "usdc-circle"], [usdt, "usdt-tether"]]), ["ethereum"]);
 }
 
+/** A D1 stub whose every read answers with one staged discovery row. */
+const stagedRowDb = (row: ReturnType<typeof makeStagedPoolRow>) =>
+  makeNoopD1({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [row] }) }) }) });
+
+/** Production DeFiLlama yields rows carry UUID pool ids, never addresses. */
+const curveUuidRow = (overrides: Partial<LlamaPool>) => makePool({
+  pool: "4dbfda50-1111-2222-3333-444455556666", project: "curve-dex", symbol: "USDC-USDT", tvlUsd: 1_500_000, count: 3, ...overrides,
+});
+
+const rebuilt = (metric: { pools: PoolEntry[] } | undefined) => rebuildMetricsFromPools(metric?.pools ?? []);
+
 function runProcess(
   overrides: Partial<Parameters<typeof processPoolMetrics>[0]> & { pools: LlamaPool[] },
 ) {
@@ -302,7 +313,7 @@ describe("processPoolMetrics", () => {
         protocol: "curve", dex_id: "curve", tvl_usd: 13_401, refreshed_at: Math.floor(Date.now() / 1000),
         base_token: coins[1].address, quote_token: coins[0].address,
       });
-      const db = makeNoopD1({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [staged] }) }) }) });
+      const db = stagedRowDb(staged);
       const merged = await mergeStagedPools(db, metrics, createKnownPoolIdentityIndex(), staged.refreshed_at, new Map());
       expect(merged.skippedByExactIdentityCount).toBe(1);
     }
@@ -335,7 +346,7 @@ describe("processPoolMetrics", () => {
       protocol: "curve", dex_id: "curve", tvl_usd: 878_858_169,
       base_token: tokens[0], quote_token: tokens[1], price_usd: 1, refreshed_at: now,
     });
-    const db = makeNoopD1({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [staged] }) }) }) });
+    const db = stagedRowDb(staged);
     const result = await mergeStagedPools(db, metrics, createKnownPoolIdentityIndex(), now, new Map());
     const metric = metrics.get("crvusd-curve")!;
     expect(metric.pools).toHaveLength(1);
@@ -427,7 +438,7 @@ describe("processPoolMetrics", () => {
     expect(pool?.extra?.amplificationCoefficient).toBeUndefined();
     expect(pool?.extra?.registryId).toBeUndefined();
     expect(pool?.extra?.measurement?.balanceMeasured).toBe(false);
-    expect(rebuildMetricsFromPools(usdt?.pools ?? []).totalTvlForBalance).toBe(0);
+    expect(rebuilt(usdt).totalTvlForBalance).toBe(0);
   });
 
   it("matches pools without mutating canonical addresses, protects symbol collisions, and enriches pool extras", () => {
@@ -502,7 +513,7 @@ describe("processPoolMetrics", () => {
 
     const usdt = metrics.get("usdt-tether");
     expect(usdt).toBeDefined();
-    const rebuiltUsdt = rebuildMetricsFromPools(usdt?.pools ?? []);
+    const rebuiltUsdt = rebuilt(usdt);
     expect(rebuiltUsdt).toMatchObject({
       totalTvlUsd: 2_650_000,
       poolCount: 5,
@@ -536,7 +547,7 @@ describe("processPoolMetrics", () => {
     });
 
     const usdc = metrics.get("usdc-circle");
-    expect(rebuildMetricsFromPools(usdc?.pools ?? [])).toMatchObject({ poolCount: 3, totalTvlUsd: 1_450_000 });
+    expect(rebuilt(usdc)).toMatchObject({ poolCount: 3, totalTvlUsd: 1_450_000 });
     expect(usdc?.pools.find((pool) => pool.poolId === "ethereum:defillama:0xuni2")).toMatchObject({
       poolType: "uniswap-v3-30bp",
       extra: { feeTier: 30, organicFraction: 0, maturityDays: 20 },
@@ -544,7 +555,7 @@ describe("processPoolMetrics", () => {
     expect(usdc?.pools.find((pool) => pool.poolId === "base:defillama:0xaero")?.poolType).toBe("aerodrome-volatile");
 
     const usde = metrics.get("usde-ethena");
-    expect(rebuildMetricsFromPools(usde?.pools ?? []).poolCount).toBe(1);
+    expect(rebuilt(usde).poolCount).toBe(1);
     expect(usde?.pools[0]?.poolType).toBe("uniswap-v3-30bp");
   });
 
@@ -562,7 +573,7 @@ describe("processPoolMetrics", () => {
     });
 
     expect(chainAddressToId.get("base:0xwabasgho")).toBeUndefined();
-    expect(rebuildMetricsFromPools(metrics.get("usr-resolv")?.pools ?? [])).toMatchObject({ poolCount: 1, totalTvlUsd: 200_000 });
+    expect(rebuilt(metrics.get("usr-resolv"))).toMatchObject({ poolCount: 1, totalTvlUsd: 200_000 });
   });
 
   it("disables the DEX whitelist filter when the project index is empty", () => {
@@ -576,8 +587,8 @@ describe("processPoolMetrics", () => {
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining("[dex-liquidity] DEX project index is empty — project whitelist filter disabled for this run"),
     );
-    expect(rebuildMetricsFromPools(metrics.get("usdt-tether")?.pools ?? []).poolCount).toBe(1);
-    expect(rebuildMetricsFromPools(metrics.get("usdc-circle")?.pools ?? []).poolCount).toBe(1);
+    expect(rebuilt(metrics.get("usdt-tether")).poolCount).toBe(1);
+    expect(rebuilt(metrics.get("usdc-circle")).poolCount).toBe(1);
   });
 
   it("skips blocked dead DEX variants including bunni", () => {
@@ -648,7 +659,7 @@ describe("processPoolMetrics", () => {
 
     const usdc = metrics.get("usdc-circle");
     expect(usdc).toBeDefined();
-    expect(rebuildMetricsFromPools(usdc?.pools ?? [])).toMatchObject({
+    expect(rebuilt(usdc)).toMatchObject({
       totalTvlUsd: 100_000_000,
       protocolTvl: { curve: 100_000_000 },
       qualityAdjustedTvl: 85_000_000,
@@ -676,15 +687,7 @@ describe("processPoolMetrics", () => {
     const fingerprintKey = buildPoolFingerprint("ethereum", "curve", [USDC, USDT]);
     expect(fingerprintKey).not.toBeNull();
 
-    // Production DeFiLlama yields rows carry UUID pool ids, never addresses.
-    const uuidRow = makePool({
-      pool: "4dbfda50-1111-2222-3333-444455556666",
-      project: "curve-dex",
-      symbol: "USDC-USDT",
-      tvlUsd: 1_500_000,
-      underlyingTokens: [USDT, USDC],
-      count: 3,
-    });
+    const uuidRow = curveUuidRow({ underlyingTokens: [USDT, USDC] });
 
     const { metrics } = runProcess({
       pools: [uuidRow],
@@ -723,16 +726,7 @@ describe("processPoolMetrics", () => {
     const WETH = "0x00000000000000000000000000000000000000c2";
     const fingerprintKey = buildPoolFingerprint("ethereum", "curve", [USDC, WETH])!;
     const { metrics } = runProcess({
-      pools: [
-        makePool({
-          pool: "4dbfda50-1111-2222-3333-444455556666",
-          project: "curve-dex",
-          symbol: "USDC-WETH",
-          tvlUsd: 10_000_000,
-          underlyingTokens: [USDC, WETH],
-          count: 3,
-        }),
-      ],
+      pools: [curveUuidRow({ symbol: "USDC-WETH", tvlUsd: 10_000_000, underlyingTokens: [USDC, WETH] })],
       dexProjects: new Set(["curve-dex"]),
       chainAddressToId: buildChainAddressToId(new Map([[USDC, "usdc-circle"]]), ["ethereum"]),
       curvePoolMap: new Map([[fingerprintKey, makeCurveEntry({
@@ -773,7 +767,7 @@ describe("processPoolMetrics", () => {
     const l1 = pm([mk(ACTIVE_POOL, 463e5), mk(b, 13400), mk(c, 13400), mk(ACTIVE_POOL, 5e4, "Monad")]);
     expect([l1.rejections, ps(l1).map((p) => [p.poolId, p.tvlUsd])]).toEqual([[], [[eA, 46403371], [E + b, 4500], [E + c, 13400], [`monad:${ACTIVE_POOL}`, 5e4]]]);
     expect(buildStagedPoolWriteback(l1.metrics, 17525e5).pools.map((p) => p.poolId)).toEqual(expect.arrayContaining([eA, `monad:${ACTIVE_POOL}`]));
-    const now = Math.floor(Date.now() / 1e3), db = makeNoopD1({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [makeStagedPoolRow({ pool_id: eA, stablecoin_id: "crvusd-curve", protocol: "curve", dex_id: "curve", tvl_usd: 463e5, base_token: CRVUSD, quote_token: WBTC, discovered_at: now, refreshed_at: now })] }) }) }) });
+    const now = Math.floor(Date.now() / 1e3), db = stagedRowDb(makeStagedPoolRow({ pool_id: eA, stablecoin_id: "crvusd-curve", protocol: "curve", dex_id: "curve", tvl_usd: 463e5, base_token: CRVUSD, quote_token: WBTC, discovered_at: now, refreshed_at: now }));
     expect((await mergeStagedPools(db, l1.metrics, createKnownPoolIdentityIndex(), now, chainAddressToId)).skippedByExactIdentityCount).toBe(1);
     const g2c = pm([mk(ACTIVE_POOL, 463e5), mk("u-b", 13400)]);
     expect([g2c.rejections.length, ps(g2c).map((p) => p.poolId)]).toEqual([0, [eA, `${E}defillama:u-b`]]);
@@ -815,16 +809,7 @@ describe("processPoolMetrics", () => {
 
     for (const testCase of cases) {
       const { metrics } = runProcess({
-        pools: [
-          makePool({
-            pool: "4dbfda50-1111-2222-3333-444455556666",
-            project: "curve-dex",
-            symbol: "USDC-USDT",
-            tvlUsd: 1_500_000,
-            underlyingTokens: [USDC, USDT],
-            count: 3,
-          }),
-        ],
+        pools: [curveUuidRow({ underlyingTokens: [USDC, USDT] })],
         dexProjects: new Set(["curve-dex"]),
         chainAddressToId,
         curvePoolMap: testCase.curvePoolMap,
@@ -972,25 +957,19 @@ function datedMarketPrices(prices: Map<string, number>) {
   ])) });
 }
 
-function buildContractMetaByChainAddress(
-  entries: Array<
-    [string, { stablecoinId: string; symbol: string; decimals: number | null; source: "contract" | "tradedContract" }]
-  >,
-  chains: string[],
-): Map<
-  string,
-  { stablecoinId: string; symbol: string; decimals: number | null; source: "contract" | "tradedContract" }
-> {
-  const result = new Map<
-    string,
-    { stablecoinId: string; symbol: string; decimals: number | null; source: "contract" | "tradedContract" }
-  >();
-  for (const chain of chains) {
-    for (const [address, meta] of entries) {
-      result.set(`${chain.toLowerCase()}:${address.toLowerCase()}`, meta);
-    }
-  }
-  return result;
+/** Chain-scoped lookups for the pools under test; tracked coins default to a $1 price. */
+function scopedLookups(
+  pools: DexApiPool[],
+  addressToId: Map<string, string>,
+  symbolToIds: Map<string, string[]>,
+  trackedStablecoinPrices?: Map<string, number>,
+) {
+  const chains = [...new Set(pools.map((pool) => pool.chain.toLowerCase()))];
+  return {
+    chainAddressToId: buildChainAddressToId(addressToId, chains),
+    symbolToChainScopedIds: buildSymbolToChainScopedIds(symbolToIds, chains),
+    prices: trackedStablecoinPrices ?? new Map([...new Set(addressToId.values())].map((stablecoinId) => [stablecoinId, 1])),
+  };
 }
 
 function convertToGtNewPools(
@@ -999,15 +978,13 @@ function convertToGtNewPools(
   symbolToIds: Map<string, string[]> = new Map(),
   trackedStablecoinPrices?: Map<string, number>,
 ) {
-  const chains = [...new Set(pools.map((pool) => pool.chain.toLowerCase()))];
-  const effectiveTrackedPrices =
-    trackedStablecoinPrices ?? new Map([...new Set(addressToId.values())].map((stablecoinId) => [stablecoinId, 1]));
+  const scoped = scopedLookups(pools, addressToId, symbolToIds, trackedStablecoinPrices);
   return convertToGtNewPoolsImpl(
     pools,
-    buildChainAddressToId(addressToId, chains),
-    buildSymbolToChainScopedIds(symbolToIds, chains),
+    scoped.chainAddressToId,
+    scoped.symbolToChainScopedIds,
     undefined,
-    effectiveTrackedPrices,
+    scoped.prices,
     undefined,
     undefined,
     PRICE_ASSESSED_AT,
@@ -1020,15 +997,13 @@ function extractPriceObservations(
   symbolToIds: Map<string, string[]> = new Map(),
   trackedStablecoinPrices?: Map<string, number>,
 ) {
-  const chains = [...new Set(pools.map((pool) => pool.chain.toLowerCase()))];
-  const effectiveTrackedPrices =
-    trackedStablecoinPrices ?? new Map([...new Set(addressToId.values())].map((stablecoinId) => [stablecoinId, 1]));
+  const scoped = scopedLookups(pools, addressToId, symbolToIds, trackedStablecoinPrices);
   return extractPriceObservationsImpl(
     pools,
-    buildChainAddressToId(addressToId, chains),
-    buildSymbolToChainScopedIds(symbolToIds, chains),
+    scoped.chainAddressToId,
+    scoped.symbolToChainScopedIds,
     undefined,
-    datedMarketPrices(effectiveTrackedPrices),
+    datedMarketPrices(scoped.prices),
     PRICE_ASSESSED_AT,
   );
 }
@@ -1169,21 +1144,10 @@ describe("convertToGtNewPools", () => {
         poolToken(CHECKSUM_USDT, "", 0),
       ],
     });
-    const chains = ["ethereum"];
-    const contractMetaByChainAddress = buildContractMetaByChainAddress(
-      [
-        [
-          CHECKSUM_USDC,
-          { stablecoinId: "usdc", symbol: "USDC", decimals: 6, source: "contract" },
-        ],
-        [
-          CHECKSUM_USDT,
-          { stablecoinId: "usdt", symbol: "USDT", decimals: 6, source: "contract" },
-        ],
-      ],
-      chains,
-    );
-    hydrateDirectApiPoolMetadata([pool], contractMetaByChainAddress);
+    hydrateDirectApiPoolMetadata([pool], new Map([
+      [`ethereum:${USDC_ADDRESS}`, { stablecoinId: "usdc", symbol: "USDC", decimals: 6, source: "contract" }],
+      [`ethereum:${USDT_ADDRESS}`, { stablecoinId: "usdt", symbol: "USDT", decimals: 6, source: "contract" }],
+    ]));
 
     const result = convertToGtNewPools([pool], usdcUsdtAddressMap());
     const gtPool = result.get("usdc")![0];

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { configuredPrimaryUpstreamKeys, admitsRollbackDexVote, directUsdVenueKeys, getDexGroupLineage, readDexPriceLineage, selectIndependentChallengerPools } from "../dex-liquidity-price-lineage";
+import { configuredPrimaryUpstreamKeys, admitsRollbackDexVote, directUsdVenueKeys, getDexGroupLineage, readDexPriceLineage, selectIndependentChallengerPools, USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_UPSTREAM_KEYS } from "../dex-liquidity-price-lineage";
 import { evaluateQuietChainlinkCorroboration as check, buildPrimarySourceCandidates, getDexCoLegBudgetSec, isDexLegWithinCoLegBudget, type PrimaryCollectedQuotes } from "../primary-price-collector";
 
 const emptyQuotes: PrimaryCollectedQuotes = {
@@ -80,6 +80,13 @@ describe("buildPrimarySourceCandidates", () => {
     expect(admitsRollbackDexVote(lineage.upstreamKeys, new Set([directPoolKey]))).toBe(false);
     expect(readDexPriceLineage({ ...lineage, pricePoolKeys: [] })).toEqual({ upstreamKeys: [], pricePoolKeys: [] });
   });
+
+  it.each([[USDS_UNISWAP_V4_POOL_KEY, "venue:kraken", false], [directPoolKey, "venue:bitstamp", false], [directPoolKey, "venue:kraken", true]])(
+    "counts a DEX lane beside the USDS v4 quote only with its own pool and USD venue (%s, %s)", (pool, venue, independent) => {
+      const uniswapV4OnchainQuote = { price: 1, observedAt: BASE_TS, blockNumber: 1, tvlUsd: 5e7, poolKey: USDS_UNISWAP_V4_POOL_KEY, upstreamKeys: USDS_UNISWAP_V4_UPSTREAM_KEYS };
+      const { sources } = collect({ ...cg, uniswapV4OnchainQuote, protocolSources: [{ ...protocol("balancer"), pricePoolKeys: [pool], upstreamKeys: [pool, venue] }] }, clock, { id: "usds-sky", symbol: "USDS" });
+      expect(sources.map((s) => [s.source, s.nonVotingReason])).toEqual([["coingecko", undefined], ["uniswap-v4-onchain", undefined], ["balancer-dex", independent ? undefined : "unproven-pool-independence"]]);
+    });
 
   it.each([
     [BASE_TS, "venue-mirror", undefined],
@@ -354,7 +361,8 @@ describe("buildPrimarySourceCandidates", () => {
     expect(readDexPriceLineage({ upstreamKeys })).toEqual({ upstreamKeys });
     expect(readDexPriceLineage({ upstreamKeys: [upstreamKeys[0] + "0"] }).upstreamKeys).toEqual([]);
     expect([...configuredPrimaryUpstreamKeys(id)]).toEqual(expect.arrayContaining([...upstreamKeys, "venue:gate"]));
-    expect(configuredPrimaryUpstreamKeys(id).has("venue:coinbase")).toBe(false);
+    expect([configuredPrimaryUpstreamKeys(id).has("venue:coinbase"), configuredPrimaryUpstreamKeys("europ-schuman").has("venue:kraken")]).toEqual([false, true]);
+    expect([...configuredPrimaryUpstreamKeys("usds-sky")]).toEqual(expect.arrayContaining([...USDS_UNISWAP_V4_UPSTREAM_KEYS]));
     for (const [venue, sym, id, expected] of [
       ["coinbase", "tGBP", undefined, ["venue:coinbase", "venue:bitstamp"]],
       ["kraken", "tGBP", undefined, ["venue:kraken"]],

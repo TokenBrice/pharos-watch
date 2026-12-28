@@ -79,6 +79,9 @@ function rowError(errors: readonly EvmRpcBatchError[], unavailable: string, reve
 
 const MAX_PROVIDER_ATTEMPTS = 3;
 
+/** DEC-20261228-10: when only this vault's `maxWithdraw` reverts, a full redemption proven at the same block still counts. */
+const WITHDRAW_REVERT_EXCEPTION = { assetId: "autousd-auto-finance", endpoint: "ethereum:0xa7569a44f348d3d70d8ad5889e50f78e33d80d35" };
+
 /** One failed provider attempt; `exhausted` marks the one that ended the observation without a reading. */
 export interface ExitProviderFailure {
   provider: string;
@@ -105,15 +108,24 @@ export async function observeErc4626InstantExit(args: Omit<Parameters<typeof obs
   let adverseAnswer = false;
   let issuedShares: bigint | undefined;
   const signs: VaultSigns = {};
-  const onAdverseAnswer = () => { adverseAnswer = true; };
+  const autoUsd = args.review.identity.assetId === WITHDRAW_REVERT_EXCEPTION.assetId &&
+    args.review.identity.endpoint === WITHDRAW_REVERT_EXCEPTION.endpoint;
+  let withdrawRevert: Error | undefined;
+  const onAdverseAnswer = (revert?: Error) => { adverseAnswer = true; withdrawRevert ??= revert; };
+  const onIncompleteBatch = (droppedRevert: boolean) => {
+    onAdverseAnswer(droppedRevert && autoUsd ? new Error("erc4626-read-reverted:batch") : undefined);
+  };
   for (let attempt = 0; ; attempt++) {
     const url = urls[attempt];
     try {
       return await observeOnOneProvider({
-        ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url, onIncompleteBatch: onAdverseAnswer }, onAdverseAnswer, signs,
+        ...args, rpcOptions: { ...args.rpcOptions, onlyRpcUrl: url, onIncompleteBatch,
+          strictEnvelope: autoUsd ? "preserve-batch-errors" : args.rpcOptions?.strictEnvelope }, onAdverseAnswer, signs,
         onIssuedShares: (raw) => { if (issuedShares === undefined || raw < issuedShares) issuedShares = raw; },
       });
     } catch (error) {
+      // After a contract revert, a later outage must never revive an older reading.
+      if (withdrawRevert && !signal?.aborted) throw withdrawRevert;
       if (!(error instanceof Erc4626ProviderReadError) || signal?.aborted) throw error;
       const exhausted = attempt + 1 >= urls.length || (deadlineMs !== undefined && Date.now() >= deadlineMs);
       args.onProviderFailure?.({ provider: url ? new URL(url).hostname : "none", reason: error.providerReason, exhausted });
@@ -136,8 +148,9 @@ async function observeOnOneProvider(args: {
   rpcOptions?: EvmRpcOptions;
   blockNumber?: number;
   refreshInputFromOutput?: boolean;
-  /** The vault is paused, reverts, costs too much or cannot pay the request in full, even if a later read of this attempt fails. */
-  onAdverseAnswer?: () => void;
+  /** The vault is paused, reverts, costs too much or cannot pay the request in full, even if a later read of this attempt fails.
+   * A `revert` ends the observation unless this attempt succeeds. */
+  onAdverseAnswer?: (revert?: Error) => void;
   onIssuedShares?: (raw: bigint) => void;
   signs: VaultSigns;
 }) {
@@ -213,14 +226,32 @@ async function observeOnOneProvider(args: {
       ]] })
     : calldata("redeem", [amount, HOLDER, HOLDER]);
   let overrideVerified = false;
-  /** `inspect` judges the answers that arrived, a failed row being undefined, before a failed sibling can end the attempt. */
-  async function batch(calls: readonly { to: string; data: string }[], shares?: bigint, inspect?: (values: readonly (bigint | undefined)[]) => void) {
+  /** `inspect` judges the answers that arrived, a failed row being undefined, before a failed sibling can end the attempt.
+   * `admitRevert` may let the batch continue when one contract revert is its only failed row. */
+  async function batch(
+    calls: readonly { to: string; data: string }[],
+    shares?: bigint,
+    inspect?: (values: readonly (bigint | undefined)[]) => void,
+    admitRevert?: (index: number, values: readonly (bigint | undefined)[], revert: Error) => boolean,
+  ) {
     const response = await fetchEvmRpcBatchDetailed(config.chain, calls.map((call) => ({ method: "eth_call", params: [{ ...call, from: HOLDER, gas: "0x989680" }, pin, ...(shares === undefined ? [] : [override(shares)])] })), options);
-    if (response) inspect?.(response.results.map((value) => typeof value === "string" ? uint(value) : undefined));
+    // Only inspected batches hold single words; the others return encoded structures.
+    const values = inspect && response?.results.map((value) => typeof value === "string" ? uint(value) : undefined);
+    if (values) inspect(values);
     const failedIndex = response?.errors.find(isRpcExecutionRevertError)?.index ?? response?.errors[0]?.index ?? 0;
     const selector = calls[failedIndex]?.data.slice(0, 10) ?? "batch";
     const unavailable = shares !== undefined && !overrideVerified ? "erc4626-state-override-unsupported" : `erc4626-read-unavailable:${selector}`;
-    if (response?.errors.length) throw rowError(response.errors, unavailable, `erc4626-read-reverted:${selector}`);
+    if (response?.errors.length) {
+      const error = rowError(response.errors, unavailable, `erc4626-read-reverted:${selector}`);
+      // A substring match can rule out reuse but cannot establish a contract revert for the exception.
+      const lone = response.errors.length === 1 ? response.errors[0] : undefined;
+      const message = typeof lone?.message === "string" ? lone.message.toLowerCase() : "";
+      const reverted = lone?.code === 3 && (message === "execution reverted" || /^execution reverted: \S.+$/.test(message));
+      if (reverted && options.strictEnvelope === "preserve-batch-errors" && values && admitRevert?.(failedIndex, values, error)) {
+        return response.results.map(value => typeof value === "string" ? value : undefined);
+      }
+      throw error;
+    }
     if (!response || response.results.some((value) => typeof value !== "string")) throw new Erc4626ProviderReadError(unavailable, "no-answer");
     return response.results as string[];
   }
@@ -399,6 +430,8 @@ async function observeOnOneProvider(args: {
     const clamped = requested > totalSupply;
     const simulated = clamped ? totalSupply : requested;
     if (simulated === 0n) { record(empty("erc4626-request-exceeds-issued-shares")); continue; }
+    // Set only under WITHDRAW_REVERT_EXCEPTION. From then on anything short of a full, exactly paid redemption throws it.
+    let withdrawRevert: Error | undefined;
     const bounds = await batch([
       { to: vault, data: calldata("maxRedeem", [HOLDER]) }, { to: vault, data: calldata("maxWithdraw", [HOLDER]) },
       { to: vault, data: calldata("convertToAssets", [simulated]) },
@@ -412,8 +445,17 @@ async function observeOnOneProvider(args: {
       if (redeemable !== undefined && redeemable > simulated) throw new Error("erc4626-max-redeem-inconsistent");
       if ((redeemable ?? simulated) < simulated || withdrawable === 0n) args.onAdverseAnswer?.();
       if (withdrawable !== undefined) signs.leastPaid = least(signs.leastPaid, withdrawable, simulated);
+    }, (index, [redeemable, withdrawable, assets], revert) => {
+      if (index !== 1 || withdrawable !== undefined || assets === undefined || redeemable !== requested ||
+          clamped || paused || externalShares || config.maxFunctions !== "binding" ||
+          args.review.identity.assetId !== WITHDRAW_REVERT_EXCEPTION.assetId || deployment !== WITHDRAW_REVERT_EXCEPTION.endpoint) return false;
+      withdrawRevert = revert;
+      args.onAdverseAnswer?.(revert);
+      return true;
     });
-    const maxRedeem = uint(bounds[0]!); const maxWithdraw = uint(bounds[1]!); const grossRequest = uint(bounds[2]!);
+    const maxRedeem = uint(bounds[0]!);
+    const maxWithdraw = withdrawRevert ? null : uint(bounds[1]!);
+    const grossRequest = uint(bounds[2]!);
     if (paused) {
       record(empty("erc4626-paused", "exact-lower-bound")); continue;
     }
@@ -478,6 +520,8 @@ async function observeOnOneProvider(args: {
     const canonicalPaid = BigInt(canonicalAttempt.receivedRawOutput ?? 0);
     if (!results[2]!.success || costBps(canonicalPaid) > request.maxCostBps) args.onAdverseAnswer?.();
     signs.leastPaid = least(signs.leastPaid, canonicalPaid, amount);
+    // Ends before any smaller probe: a failed, queued, unpreviewed or inexact redemption is no proof.
+    if (withdrawRevert && (!results[2]!.success || canonicalPaid !== preview)) throw withdrawRevert;
     if (!results[2]!.success) {
       if (canonicalAttempt.shareBalanceBefore !== simulated.toString() ||
           canonicalAttempt.shareBalanceAfter !== canonicalAttempt.shareBalanceBefore ||
@@ -520,7 +564,7 @@ async function observeOnOneProvider(args: {
       if (candidate > 0n && candidate < simulated) {
         const quote = await batch([{ to: vault, data: calldata("convertToAssets", [candidate]) }, { to: vault, data: calldata("previewRedeem", [candidate]) }]);
         const candidateGross = uint(quote[0]!); const candidatePreview = uint(quote[1]!);
-        if (candidatePreview > candidateGross || (config.maxFunctions === "binding" && candidatePreview > maxWithdraw)) throw new Error("erc4626-preview-max-inconsistent");
+        if (candidatePreview > candidateGross || (config.maxFunctions === "binding" && (maxWithdraw === null || candidatePreview > maxWithdraw))) throw new Error("erc4626-preview-max-inconsistent");
         // Idle dust can round to zero assets; continue the existing probes without replacing the receipt.
         if (candidatePreview > 0n) {
           amount = candidate; gross = candidateGross; preview = candidatePreview;
@@ -531,7 +575,7 @@ async function observeOnOneProvider(args: {
         }
       }
       if (config.maxFunctions === "reviewed-non-binding-zero" ||
-          (deferredReceipt && !externalShares && maxRedeem > 0n && maxWithdraw > 0n)) {
+          (deferredReceipt && !externalShares && maxRedeem > 0n && maxWithdraw !== null && maxWithdraw > 0n)) {
         // V2 zero maxima and accepted-but-unfunded redemptions do not describe
         // the instant executable boundary. Keep only an actual asset receipt.
         let lower = results[2]!.success && uint(results[3]!.returnData) > uint(results[0]!.returnData) ? amount : 0n;
@@ -637,6 +681,7 @@ async function observeOnOneProvider(args: {
     const allInCostBps = costBps(received, args.outputReference.unitValueUsd, gasUsd);
     const executionCostBps = externalShares ? costBps(received, args.outputReference.expectedUnitValueUsd, gasUsd) : allInCostBps;
     const aboveBudget = allInCostBps > request.maxCostBps || executionCostBps > request.maxCostBps;
+    if (withdrawRevert && aboveBudget) throw withdrawRevert;
     record({ requestedNotionalUsd: request.requestedNotionalUsd, maxCostBps: request.maxCostBps, requestedRawInput: requested.toString(), executedRawInput: amount.toString(),
       executableUsd,
       executionCostBps, allInCostBps, fees: [

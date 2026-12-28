@@ -45,6 +45,15 @@ vi.mock("../../sections/history-section", () => ({
 import HistoryClient from "../client";
 
 const status = makeHealthyStatusResponse();
+const query = <T,>(data: T, overrides: { error?: Error; isFetching?: boolean } = {}) => ({
+  data, error: null, isLoading: false, refetch: vi.fn().mockResolvedValue(undefined), ...overrides,
+});
+const latestProps = () => historySectionPropsMock.mock.calls.at(-1)?.[0] as ComponentProps<typeof HistorySection>;
+async function renderHistory() {
+  const view = render(<HistoryClient />);
+  await waitFor(() => expect(historySectionPropsMock).toHaveBeenCalled());
+  return { ...view, props: latestProps() };
+}
 
 beforeEach(() => {
   window.history.replaceState(
@@ -52,32 +61,15 @@ beforeEach(() => {
     "",
     "/admin/history/?keep=1&window=7d&severity=critical&surface=system&cause=db_unhealthy&impact=impacting",
   );
-  useStatusMock.mockReturnValue({
-    data: status,
-    error: null,
-    isLoading: false,
-    refetch: vi.fn().mockResolvedValue(undefined),
-  });
+  useStatusMock.mockReturnValue(query(status));
   useStatusHistoryMock.mockReturnValue({
     data: { transitions: [], hasMore: false },
     isLoading: false,
     refetch: vi.fn().mockResolvedValue(undefined),
   });
   useReleaseMetadataMock.mockReturnValue({ status: "unavailable", metadata: null });
-  useAdminActionLogMock.mockReturnValue({
-    data: { entries: [] },
-    error: null,
-    isLoading: false,
-    isFetching: false,
-    refetch: vi.fn().mockResolvedValue(undefined),
-  });
-  useApiKeyAuditLogMock.mockReturnValue({
-    data: { entries: [] },
-    error: null,
-    isLoading: false,
-    isFetching: false,
-    refetch: vi.fn().mockResolvedValue(undefined),
-  });
+  useAdminActionLogMock.mockReturnValue(query({ entries: [] }, { isFetching: false }));
+  useApiKeyAuditLogMock.mockReturnValue(query({ entries: [] }, { isFetching: false }));
 });
 
 afterEach(() => { vi.clearAllMocks(); });
@@ -89,57 +81,29 @@ describe("HistoryClient", () => {
       public: { scriptName: "stablecoin-api", workerVersion: "public-v1", activatedAt: 100 },
       heavy: { scriptName: "stablecoin-heavy", workerVersion: "heavy-v2", activatedAt: 200 },
     };
-    useStatusMock.mockReturnValue({
-      ...useStatusMock.getMockImplementation()!(),
-      data: { ...status, workerVersions, producerHeads: [{ lastWorkerVersion: "unverified-newer", lastInvokedAt: 300 }] },
-    });
+    useStatusMock.mockReturnValue(query({
+      ...status, workerVersions, producerHeads: [{ lastWorkerVersion: "unverified-newer", lastInvokedAt: 300 }],
+    }));
     render(<HistoryClient />);
-    expect(historySectionPropsMock.mock.calls.at(-1)?.[0].workerVersions).toBe(workerVersions);
+    expect(latestProps().workerVersions).toBe(workerVersions);
   });
 
   it("owns both operational-history queries and passes source failures independently", async () => {
-    useAdminActionLogMock.mockReturnValue({
-      data: undefined,
-      error: new Error("action log unavailable"),
-      isLoading: false,
-      isFetching: false,
-      refetch: vi.fn().mockResolvedValue(undefined),
-    });
-    useApiKeyAuditLogMock.mockReturnValue({
-      data: { entries: [] },
-      error: null,
-      isLoading: false,
-      isFetching: false,
-      refetch: vi.fn().mockResolvedValue(undefined),
-    });
-    render(<HistoryClient />);
-    await waitFor(() => expect(historySectionPropsMock).toHaveBeenCalled());
+    useAdminActionLogMock.mockReturnValue(
+      query(undefined, { error: new Error("action log unavailable"), isFetching: false }),
+    );
+    const { props } = await renderHistory();
 
     expect(useAdminActionLogMock).toHaveBeenCalled();
     expect(useApiKeyAuditLogMock).toHaveBeenCalledWith("global");
-    const props = historySectionPropsMock.mock.calls.at(-1)?.[0] as {
-      adminActionLog: { error: Error | null };
-      credentialAudit: { error: Error | null };
-    };
     expect(props.adminActionLog.error?.message).toBe("action log unavailable");
     expect(props.credentialAudit.error).toBeNull();
   });
 
   it("reports a history query failure and labels status timeline data as fallback", async () => {
-    useStatusHistoryMock.mockReturnValue({
-      data: undefined,
-      error: new Error("history unavailable"),
-      isLoading: false,
-      refetch: vi.fn().mockResolvedValue(undefined),
-    });
+    useStatusHistoryMock.mockReturnValue(query(undefined, { error: new Error("history unavailable") }));
 
-    render(<HistoryClient />);
-    await waitFor(() => expect(historySectionPropsMock).toHaveBeenCalled());
-
-    const props = historySectionPropsMock.mock.calls.at(-1)?.[0] as {
-      allTransitions: unknown[];
-      historyEvidence: { source: string; state: string; message: string };
-    };
+    const { props } = await renderHistory();
     expect(props.allTransitions).toEqual(status.timeline);
     expect(props.historyEvidence).toMatchObject({ source: "status-fallback", state: "error" });
     expect(props.historyEvidence.message).toContain("history unavailable");
@@ -148,21 +112,12 @@ describe("HistoryClient", () => {
   it("retains cached history while exposing a refresh failure", async () => {
     const retainedTransitions = [{ ...status.timeline[0], id: 999 }].filter(Boolean);
     const retainedAt = status.timestamp - 3_600;
-    useStatusHistoryMock.mockReturnValue({
-      data: { timestamp: retainedAt, transitions: retainedTransitions, hasMore: false },
-      error: new Error("refresh failed"),
-      isLoading: false,
-      refetch: vi.fn().mockResolvedValue(undefined),
-    });
+    useStatusHistoryMock.mockReturnValue(query(
+      { timestamp: retainedAt, transitions: retainedTransitions, hasMore: false },
+      { error: new Error("refresh failed") },
+    ));
 
-    render(<HistoryClient />);
-    await waitFor(() => expect(historySectionPropsMock).toHaveBeenCalled());
-
-    const props = historySectionPropsMock.mock.calls.at(-1)?.[0] as {
-      allTransitions: unknown[];
-      historyObservedAt: number | null;
-      historyEvidence: { source: string; state: string; message: string };
-    };
+    const { props } = await renderHistory();
     expect(props.allTransitions).toEqual(retainedTransitions);
     expect(props.historyObservedAt).toBe(retainedAt);
     expect(props.historyEvidence).toMatchObject({ source: "history", state: "stale" });
@@ -170,48 +125,21 @@ describe("HistoryClient", () => {
   });
 
   it("propagates truncated and indeterminate history completeness truthfully", async () => {
-    useStatusHistoryMock.mockReturnValue({
-      data: { transitions: [], hasMore: true },
-      error: null,
-      isLoading: false,
-      refetch: vi.fn().mockResolvedValue(undefined),
-    });
-    const view = render(<HistoryClient />);
-    await waitFor(() => expect(historySectionPropsMock).toHaveBeenCalled());
-    expect(
-      (historySectionPropsMock.mock.calls.at(-1)?.[0] as { historyEvidence: { completeness: string } })
-        .historyEvidence.completeness,
-    ).toBe("truncated");
+    useStatusHistoryMock.mockReturnValue(query({ transitions: [], hasMore: true }));
+    const { props, rerender } = await renderHistory();
+    expect(props.historyEvidence.completeness).toBe("truncated");
 
-    useStatusHistoryMock.mockReturnValue({
-      data: { transitions: [], hasMore: null },
-      error: null,
-      isLoading: false,
-      refetch: vi.fn().mockResolvedValue(undefined),
-    });
-    view.rerender(<HistoryClient />);
-    await waitFor(() =>
-      expect(
-        (historySectionPropsMock.mock.calls.at(-1)?.[0] as { historyEvidence: { completeness: string } })
-          .historyEvidence.completeness,
-      ).toBe("unknown"),
-    );
+    useStatusHistoryMock.mockReturnValue(query({ transitions: [], hasMore: null }));
+    rerender(<HistoryClient />);
+    await waitFor(() => expect(latestProps().historyEvidence.completeness).toBe("unknown"));
   });
 
   it("treats an empty transition list without a completeness marker as a failed read (B3)", async () => {
-    const refetch = vi.fn().mockResolvedValue(undefined);
-    useStatusHistoryMock.mockReturnValue({
-      data: { transitions: [], hasMore: null },
-      error: null,
-      isLoading: false,
-      isFetching: false,
-      refetch,
-    });
-    render(<HistoryClient />);
-    await waitFor(() => expect(historySectionPropsMock).toHaveBeenCalled());
-    const props = historySectionPropsMock.mock.calls.at(-1)?.[0] as ComponentProps<typeof HistorySection>;
+    const failedRead = query({ transitions: [], hasMore: null }, { isFetching: false });
+    useStatusHistoryMock.mockReturnValue(failedRead);
+    const { props } = await renderHistory();
     expect(props.historyEvidence).toMatchObject({ source: "history", state: "error", completeness: "unknown" });
     props.onRetryHistory?.();
-    expect(refetch).toHaveBeenCalledOnce();
+    expect(failedRead.refetch).toHaveBeenCalledOnce();
   });
 });

@@ -38,6 +38,20 @@ pools: [pool], chainAddressToId: addressMap([[BASE_USDC, "usdc-circle"], [BASE_U
 symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map([["usdc-circle", usdcPrice], ["usdbc-bridged", usdbcPrice]]), capturedAt: AT,
 });
 describe("measured execution target inventory", () => {
+  it("only attaches a USDS market mark to pools outside its own pricing inputs", () => {
+    const id = "usds-sky", address = "0xdc035d45d973e3ec169d2276ddab16f1e407384f";
+    const mark = { source: "uniswap-v4-onchain", priceUsd: 1, observedAtSec: AT, observedAtMode: "upstream" as const };
+    const build = (key: string) => buildUniV3MeasuredExecutionTarget({
+      stablecoinId: "usdc-circle", candidate: v3Pool(1, 1, { address, symbol: "USDS", decimals: 18 }),
+      stablecoinPriceById: Object.assign(new Map([[id, 1], ["usdc-circle", 1]]), {
+        marketMarks: new Map([[id, { ...mark, pricePoolKeys: [key] }]]),
+      }),
+      chainAddressToId: addressMap([[USDC, "usdc-circle"], [address, id]]), retainedTvlUsd: 3e6, capturedAt: AT,
+    })!.tokenOut;
+    expect(build("ethereum:" + POOL).marketMark).toBeUndefined();
+    expect(build("ethereum:" + WETH).marketMark).toMatchObject(mark);
+  });
+
 it("keeps native physical-pool direction keys case-correct", () => {
 expect(buildMeasuredPoolDirectionKey(" USDC-CIRCLE ", "Solana:AbCd")).toBe("usdc-circle|solana:AbCd");
 expect(buildMeasuredPoolDirectionKey("usdc-circle", "solana:AbCd")).not.toBe(buildMeasuredPoolDirectionKey("usdc-circle", "solana:abcd"));

@@ -107,20 +107,17 @@ function row(routeId: string, shareUpper: number, pinAtSec = CLOCK_SEC - 60) {
   };
 }
 
+const mkConservation = (measuredSupplyUsd: number, measuredShareSum: number) => ({
+  aggregateSupplyUsd: AGGREGATE_USD, measuredSupplyUsd, measuredShareSum,
+  relativeTolerance: 1e-12, absoluteToleranceUsd: 0.000001, rosterComplete: true, conserved: true,
+});
+
 function packet(overrides: Partial<SupplyCensus> = {}): SupplyCensus {
   return {
     model: "deployment-supply-census-v1",
     observedAtSec: CLOCK_SEC - 60,
     deployments: [row(ETH_ROUTE, 0.005), row(ETH_SECOND_ROUTE, 0.37), row(BASE_ROUTE, 0.001)],
-    conservation: {
-      aggregateSupplyUsd: AGGREGATE_USD,
-      measuredSupplyUsd: 37.6,
-      measuredShareSum: 0.376,
-      relativeTolerance: 1e-12,
-      absoluteToleranceUsd: 0.000001,
-      rosterComplete: true,
-      conserved: true,
-    },
+    conservation: mkConservation(37.6, 0.376),
     rejected: [],
     ...overrides,
   } as SupplyCensus;
@@ -147,9 +144,18 @@ function fixedInput(census: SupplyCensus | undefined): SafetyScoreV9CompilerInpu
   } as unknown as SafetyScoreV9CompilerInput;
 }
 
+const admit = (input: SafetyScoreV9CompilerInput) => buildAdmission(input, ASSET_ID, profile());
+
 function review(census: SupplyCensus | undefined) {
-  return buildAdmission(fixedInput(census), ASSET_ID, profile());
+  return admit(fixedInput(census));
 }
+
+const foreignRosterBinding = (bound: SafetyScoreV9CompilerInput) => ({
+  ...bound.safetyScoreV9DeploymentSupplyCensusBinding!, registryFingerprint: "0".repeat(64),
+});
+
+const routesByKey = (result: ReturnType<typeof buildAdmission>["review"]) =>
+  new Map(result!.selectedBridgeRoutes.map((route) => [route.deploymentRouteKey, route]));
 
 const expectNoUpperBoundRoute = (result: { selectedBridgeRoutes: Array<{ evidenceKind?: string }> } | null | undefined) =>
   expect(result!.selectedBridgeRoutes.some((route) => route.evidenceKind === "upper-bound")).toBe(false);
@@ -157,7 +163,7 @@ const expectNoUpperBoundRoute = (result: { selectedBridgeRoutes: Array<{ evidenc
 describe("deployment supply census admission", () => {
   it("admits only sub-bar deployments as upper-bound rows and keeps the chain residual", () => {
     const { review: result, censusDiagnostics } = review(packet());
-    const byKey = new Map(result!.selectedBridgeRoutes.map((route) => [route.deploymentRouteKey, route]));
+    const byKey = routesByKey(result);
     // 0.005 < 0.01 documents through the partition bound, never through a share.
     expect(byKey.get(ETH_ROUTE)).toMatchObject({ evidenceKind: "upper-bound", supplyShare: 0.005 });
     expect(byKey.get(BASE_ROUTE)).toMatchObject({ evidenceKind: "upper-bound", supplyShare: 0.001 });
@@ -181,17 +187,12 @@ describe("deployment supply census admission", () => {
     ]);
   });
 
-  const mkConservation = (measuredSupplyUsd: number, measuredShareSum: number) => ({
-    aggregateSupplyUsd: AGGREGATE_USD, measuredSupplyUsd, measuredShareSum,
-    relativeTolerance: 1e-12, absoluteToleranceUsd: 0.000001, rosterComplete: true, conserved: true,
-  });
-
   it("admits 0.099999 as an upper bound and requires the datum at exactly 0.10", () => {
     const { review: below } = review(packet({
       deployments: [row(ETH_ROUTE, 0.099999), row(ETH_SECOND_ROUTE, 0), row(BASE_ROUTE, 0.05)],
       conservation: mkConservation(9.9999 + 0 + 5, 0.099999 + 0 + 0.05),
     }));
-    const belowRows = new Map(below!.selectedBridgeRoutes.map((r) => [r.deploymentRouteKey, r]));
+    const belowRows = routesByKey(below);
     expect(belowRows.get(ETH_ROUTE)).toMatchObject({ evidenceKind: "upper-bound", supplyShare: 0.099999 });
     expect(belowRows.get(ETH_ROUTE)?.supplyShare).toBeLessThan(0.1);
     expect(belowRows.get(BASE_ROUTE)).toMatchObject({ evidenceKind: "upper-bound", supplyShare: 0.05 });
@@ -211,8 +212,8 @@ describe("deployment supply census admission", () => {
       ...fixedInput(packet({ deployments: [row(ETH_ROUTE, 0.05), row(ETH_SECOND_ROUTE, 0.91), row(BASE_ROUTE, 0.04)], conservation: mkConservation(100, 1) })),
       chainCirculatingById: { [ASSET_ID]: { ethereum: { current: 96 }, base: { current: 4 } } },
     } as SafetyScoreV9CompilerInput;
-    const { review: result } = buildAdmission(input, ASSET_ID, profile());
-    const byKey = new Map(result!.selectedBridgeRoutes.map((r) => [r.deploymentRouteKey, r]));
+    const { review: result } = admit(input);
+    const byKey = routesByKey(result);
     expect(byKey.get(ETH_ROUTE)).toMatchObject({ evidenceKind: "upper-bound", supplyShare: 0.05 });
     expect(safetyScoreV9RouteSupplyShare(result, ETH_ROUTE)).toBeNull();
     expect(byKey.get(BASE_ROUTE)?.evidenceKind).toBeUndefined();
@@ -224,8 +225,8 @@ describe("deployment supply census admission", () => {
       ...fixedInput(packet({ deployments: [row(ETH_ROUTE, 0.05), row(ETH_SECOND_ROUTE, 0.37), row(BASE_ROUTE, 0.001)], conservation: mkConservation(42.1, 0.421) })),
       chainCirculatingById: { [ASSET_ID]: { ethereum: { current: 90 }, base: { current: 30 } } },
     } as SafetyScoreV9CompilerInput;
-    const { review: result, censusDiagnostics } = buildAdmission(input, ASSET_ID, profile());
-    expect(result!.selectedBridgeRoutes.some((r) => r.evidenceKind === "upper-bound")).toBe(false);
+    const { review: result, censusDiagnostics } = admit(input);
+    expectNoUpperBoundRoute(result);
     expect(censusDiagnostics).toEqual([{ deploymentRouteKey: null, code: "census-rejected:conservation-breach" }]);
   });
 
@@ -254,7 +255,7 @@ describe("deployment supply census admission", () => {
       observedAtSec: CLOCK_SEC - 5_401,
       deployments: [row(ETH_ROUTE, 0.005, CLOCK_SEC - 5_401 - 60)],
     }));
-    expect(beyond!.selectedBridgeRoutes.some((route) => route.evidenceKind === "upper-bound")).toBe(false);
+    expectNoUpperBoundRoute(beyond);
     expect(beyondDiagnostics).toContainEqual({
       deploymentRouteKey: null,
       code: "census-rejected:observation-stale",
@@ -300,11 +301,7 @@ describe("deployment supply census admission", () => {
       ...bound,
       baseInputGenerationId: `report-cards-input:v1:${"3".repeat(64)}`,
     } as SafetyScoreV9CompilerInput;
-    const { review: admitted, censusDiagnostics } = buildAdmission(
-      nextCycle,
-      ASSET_ID,
-      profile(),
-    );
+    const { review: admitted, censusDiagnostics } = admit(nextCycle);
     expect(admitted!.selectedBridgeRoutes.some((route) => route.evidenceKind === "upper-bound")).toBe(true);
     expect(censusDiagnostics.some((entry) => entry.code.startsWith("census-rejected:"))).toBe(false);
   });
@@ -312,26 +309,18 @@ describe("deployment supply census admission", () => {
   it("rejects an unbound census map and one built under another roster", () => {
     const bound = fixedInput(packet());
     const unbound = { ...bound, safetyScoreV9DeploymentSupplyCensusBinding: undefined };
-    const { review: unboundReview, censusDiagnostics: unboundDiagnostics } =
-      buildAdmission(unbound, ASSET_ID, profile());
-    expect(unboundReview!.selectedBridgeRoutes.some((route) => route.evidenceKind === "upper-bound")).toBe(false);
+    const { review: unboundReview, censusDiagnostics: unboundDiagnostics } = admit(unbound);
+    expectNoUpperBoundRoute(unboundReview);
     expect(unboundDiagnostics).toEqual([
       { deploymentRouteKey: null, code: "census-rejected:generation-unbound" },
     ]);
 
     const foreignRoster = {
       ...bound,
-      safetyScoreV9DeploymentSupplyCensusBinding: {
-        ...bound.safetyScoreV9DeploymentSupplyCensusBinding!,
-        registryFingerprint: "0".repeat(64),
-      },
+      safetyScoreV9DeploymentSupplyCensusBinding: foreignRosterBinding(bound),
     };
-    const { review: mismatched, censusDiagnostics: mismatchedDiagnostics } = buildAdmission(
-      foreignRoster,
-      ASSET_ID,
-      profile(),
-    );
-    expect(mismatched!.selectedBridgeRoutes.some((route) => route.evidenceKind === "upper-bound")).toBe(false);
+    const { review: mismatched, censusDiagnostics: mismatchedDiagnostics } = admit(foreignRoster);
+    expectNoUpperBoundRoute(mismatched);
     expect(mismatchedDiagnostics).toEqual([
       { deploymentRouteKey: null, code: "census-rejected:generation-mismatch" },
     ]);
@@ -372,22 +361,14 @@ describe("deployment supply census admission", () => {
 
   it("leaves the replay lane byte-identical when no census packet is present", () => {
     const { review: withoutCensus, censusDiagnostics } = review(undefined);
-    expect(withoutCensus!.selectedBridgeRoutes.some((route) => route.evidenceKind === "upper-bound")).toBe(false);
+    expectNoUpperBoundRoute(withoutCensus);
     expect(censusDiagnostics).toEqual([]);
   });
 
   it("forwards per-deployment packet rejections into the diagnostic band", () => {
     const { censusDiagnostics } = review(packet({
       deployments: [row(BASE_ROUTE, 0.001)],
-      conservation: {
-        aggregateSupplyUsd: AGGREGATE_USD,
-        measuredSupplyUsd: 0.1,
-        measuredShareSum: 0.001,
-        relativeTolerance: 1e-12,
-        absoluteToleranceUsd: 0.000001,
-        rosterComplete: true,
-        conserved: true,
-      },
+      conservation: mkConservation(0.1, 0.001),
       rejected: [{ routeId: ETH_ROUTE, code: "census-rejected:observation-stale" }],
     }));
     expect(censusDiagnostics).toContainEqual({
@@ -405,7 +386,7 @@ describe("deployment supply census admission", () => {
       ...base,
       aggregateCirculatingById: aggregate === undefined ? {} : { [ASSET_ID]: aggregate },
     } as SafetyScoreV9CompilerInput;
-    const { review: result, censusDiagnostics } = buildAdmission(input, ASSET_ID, profile());
+    const { review: result, censusDiagnostics } = admit(input);
     expectNoUpperBoundRoute(result);
     expect(censusDiagnostics).toEqual([
       { deploymentRouteKey: null, code: "census-rejected:read-unavailable" },
@@ -419,12 +400,9 @@ describe("deployment supply census admission", () => {
     const input = {
       ...bound,
       chainCirculatingById: {},
-      safetyScoreV9DeploymentSupplyCensusBinding: {
-        ...bound.safetyScoreV9DeploymentSupplyCensusBinding!,
-        registryFingerprint: "0".repeat(64),
-      },
+      safetyScoreV9DeploymentSupplyCensusBinding: foreignRosterBinding(bound),
     } as SafetyScoreV9CompilerInput;
-    const rejected = buildAdmission(input, ASSET_ID, profile());
+    const rejected = admit(input);
     expect(rejected.review).toBeNull();
     const bridge = adaptBridgeReview(
       meta, null, 0, new ReviewEvidenceBuilder(ASSET_ID, CLOCK_SEC), CLOCK_SEC, undefined, rejected.censusDiagnostics,
@@ -439,7 +417,7 @@ describe("deployment supply census admission", () => {
       chainCirculatingById: {},
       aggregateCirculatingById: {},
     } as SafetyScoreV9CompilerInput;
-    const withoutPacket = buildAdmission(cleared, ASSET_ID, profile());
+    const withoutPacket = admit(cleared);
     expect(withoutPacket.review).toBeNull();
     const noBand = adaptBridgeReview(
       meta, null, 0, new ReviewEvidenceBuilder(ASSET_ID, CLOCK_SEC), CLOCK_SEC, undefined, withoutPacket.censusDiagnostics,
@@ -668,10 +646,12 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     return buildAdmission(input, assetId, profileWithRoutes([BOUNDARY_ROUTE]));
   }
 
-  function evaluateNativeBridge(facts: V9EconomicControlAssetFacts, controlKey: string) {
+  function evaluateBridge(
+    facts: V9EconomicControlAssetFacts, controlKey: string,
+    tier: "issuer-native-burn-mint" | "external-lock-mint" = "issuer-native-burn-mint",
+  ) {
     return evaluateV9EconomicControl(makeEconomicControlArgs({
-      facts,
-      bridge: { status: requiredKnown("bridge"), routes: [{ controlKey, tier: "issuer-native-burn-mint" }] },
+      facts, bridge: { status: requiredKnown("bridge"), routes: [{ controlKey, tier }] },
     }));
   }
 
@@ -690,7 +670,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
 
     const { review: admitted, censusDiagnostics } = admitBoundary(boundaryPacket.conservation.aggregateSupplyUsd, boundaryPacket);
     const review = admitted!;
-    const rows = new Map(review.selectedBridgeRoutes.map((row) => [row.deploymentRouteKey, row]));
+    const rows = routesByKey(review);
     expect(rows.get(BOUNDARY_ROUTE)).toMatchObject({ evidenceKind: "upper-bound", reviewState: "selected-reviewed" });
     expect(rows.get(BOUNDARY_ROUTE)!.supplyShare).toBeCloseTo(0.009999, 12);
     // Everything the census did not measure stays in one ambiguous residual, so
@@ -741,7 +721,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     )).toBeNull();
 
     // The scorer's own binding predicate agrees: the deployment is non-binding.
-    const evaluated = evaluateNativeBridge(facts, control.controlKey);
+    const evaluated = evaluateBridge(facts, control.controlKey);
     expect(evaluated.reasons.map((reason) => reason.code)).not.toContain("runtime-bridge-materiality-unavailable");
     expect(evaluated.reasons.map((reason) => reason.code)).not.toContain("selected-bridge-route-unresolved");
   });
@@ -749,12 +729,12 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
   it("isolates the scorer read: the same control without the census datum stays required", () => {
     const { review: admitted, censusDiagnostics } = admitBoundary(boundaryPacket.conservation.aggregateSupplyUsd);
     const review = admitted!;
-    expect(review.selectedBridgeRoutes.some((row) => row.evidenceKind === "upper-bound")).toBe(false);
+    expectNoUpperBoundRoute(review);
     expect(censusDiagnostics).toEqual([]);
 
     const { control, facts } = factsFromReview(review);
     expect(provenNullShareDeploymentBound(facts, control)).toBe(1);
-    const evaluated = evaluateNativeBridge(facts, control.controlKey);
+    const evaluated = evaluateBridge(facts, control.controlKey);
     expect(evaluated.reasons.map((reason) => reason.code)).toContain("runtime-bridge-materiality-unavailable");
   });
 
@@ -774,7 +754,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     const gap = materialityGap(control.controlKey);
     expect(classifyV9DocumentationGap(V9_POLICY, documentationFacts(facts, gap), gap)).toBeNull();
 
-    const evaluated = evaluateNativeBridge(facts, control.controlKey);
+    const evaluated = evaluateBridge(facts, control.controlKey);
     const codes = evaluated.reasons.map((r) => r.code);
     expect(codes).not.toContain("runtime-bridge-materiality-unavailable");
     expect(codes).not.toContain("selected-bridge-route-unresolved");
@@ -787,10 +767,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
         { aggregateSupplyUsd: 1_000_000_000, observedAtSec: BOUNDARY_CLOCK_SEC },
       ));
       const { control, facts } = factsFromReview(adm.review!);
-      const evaluated = evaluateV9EconomicControl(makeEconomicControlArgs({
-        facts, bridge: { status: requiredKnown("bridge"), routes: [{ controlKey: control.controlKey, tier: "external-lock-mint" }] },
-      }));
-      return { adm, evaluated };
+      return { adm, evaluated: evaluateBridge(facts, control.controlKey, "external-lock-mint") };
     };
 
     const sub = runAt(0.0999);
@@ -800,7 +777,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     expect(sub.evaluated.structuralFailures).toContainEqual(expect.objectContaining({ kind: "peripheral-bridge", binding: false, materialSharePct: null }));
 
     const at = runAt(0.1);
-    expect(at.adm.review!.selectedBridgeRoutes.some((row) => row.evidenceKind === "upper-bound")).toBe(false);
+    expectNoUpperBoundRoute(at.adm.review);
     expect(at.adm.censusDiagnostics).toContainEqual({ deploymentRouteKey: BOUNDARY_ROUTE, code: V9_DEPLOYMENT_SUPPLY_SHARE_REQUIRES_REVIEWED_ESCROW });
     expect(at.evaluated.reasons.map((r) => r.code)).toContain("runtime-bridge-materiality-unavailable");
   });
@@ -816,7 +793,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     expect(expiredAdmission.censusDiagnostics).toEqual([
       { deploymentRouteKey: null, code: "census-rejected:observation-stale" },
     ]);
-    expect(expired.selectedBridgeRoutes.some((row) => row.evidenceKind === "upper-bound")).toBe(false);
+    expectNoUpperBoundRoute(expired);
     // No carry-forward, no re-dating: the review is the ordinary lane's review.
     const current = supplyReview(recordedInput(expiredClock), USDC_ASSET, profile)!;
     expect(expired).toEqual(current);
@@ -840,7 +817,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
     expect(conserved.censusDiagnostics).toEqual([{ deploymentRouteKey: ethRow.routeId, code: V9_DEPLOYMENT_SUPPLY_SHARE_REQUIRES_REVIEWED_ESCROW }]);
 
     const withCensusAdmission = buildAdmission(mkIn(recordedGeneration.chainSupplyUsdByChainId, recordedPacket), USDC_ASSET, profile);
-    expect(withCensusAdmission.review!.selectedBridgeRoutes.some((r) => r.evidenceKind === "upper-bound")).toBe(false);
+    expectNoUpperBoundRoute(withCensusAdmission.review);
     expect(withCensusAdmission.censusDiagnostics).toEqual([{ deploymentRouteKey: null, code: "census-rejected:conservation-breach" }]);
     expect(withCensusAdmission.review!).toEqual(supplyReview(mkIn(recordedGeneration.chainSupplyUsdByChainId), USDC_ASSET, profile)!);
   });
@@ -867,7 +844,7 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
       profileWithRoutes([`ethereum:0x${"d".repeat(40)}`]),
     );
     const review = admitted!;
-    expect(review.selectedBridgeRoutes.some((row) => row.evidenceKind === "upper-bound")).toBe(false);
+    expectNoUpperBoundRoute(review);
     expect(censusDiagnostics).toEqual([
       { deploymentRouteKey: null, code: "census-rejected:conservation-breach" },
       { deploymentRouteKey: BREACH_ROUTE, code: "census-rejected:conservation-breach" },
@@ -982,11 +959,14 @@ const evaluateCapturedInventory = (share: number | null, mutate?: (asset: V9Asse
     mutate?.(asset);
   });
 
+const polygonControl = (asset: V9AssetFactsV3) =>
+  asset.controls.find((control) => control.deploymentKey.startsWith("polygon:"))!;
+
 describe("unresolved deployment share pricing", () => {
 
   it("keeps the aggregate demotion when an unresolved control lies outside the admitted cohort", () => {
     const { result } = evaluateCapturedInventory(0.1, (asset) => {
-      const template = asset.controls.find((control) => control.deploymentKey.startsWith("polygon:"))!;
+      const template = polygonControl(asset);
       asset.controls.push({
         ...template, controlKey: "unknown:root", scope: "global", economicLossScope: "unknown",
         materialSupplyShare: null,
@@ -1002,7 +982,7 @@ describe("unresolved deployment share pricing", () => {
 
   it("retains a verified adverse minter on the same unresolved deployment", () => {
     const scenario = (incidentState: "active" | "none") => evaluateCapturedInventory(0.1, (asset) => {
-      const template = asset.controls.find((control) => control.deploymentKey.startsWith("polygon:"))!;
+      const template = polygonControl(asset);
       asset.controls.push({
         ...template, controlKey: "mint:adverse-satellite", controlKind: "mint", capabilities: ["mint"],
         status: { ...template.status, observationState: "known", gapIds: [] },
@@ -1029,7 +1009,7 @@ describe("unresolved deployment share pricing", () => {
     "retains bounded uncertainty without a whole-coin ceiling for %s when other chain supply is known",
     (failure) => {
       const { result } = evaluate(threshold / 2, (asset) => {
-        const control = asset.controls.find((row) => row.deploymentKey.startsWith("polygon:"))!;
+        const control = polygonControl(asset);
         if (failure === "unknown-share") control.materialSupplyShare = null;
         if (failure === "stale-control") {
           const evidence = asset.evidence.find((row) => row.evidenceId === control.status.evidenceRefIds[0])!;
@@ -1069,7 +1049,7 @@ describe("unresolved deployment share pricing", () => {
 
   it("publishes and proportionally prices a compromised minority minter without penalizing a healthy one", () => {
     const scenario = (incident: "active" | "none", global = false) => evaluate(0.09, (asset) => {
-      const template = asset.controls.find((row) => row.deploymentKey.startsWith("polygon:"))!;
+      const template = polygonControl(asset);
       const status = { ...template.status, observationState: "known" as const, gapIds: [] };
       const root = {
         ...template, controlKey: "mint:root", deploymentKey: asset.supply.selectedBridgeRoutes.find((row) => row.reviewedRouteKind === "native")!.deploymentRouteKey,
@@ -1176,11 +1156,10 @@ async function consumer({
       chain: "fraxtal", address: original[0]!.contractAddress, decimals: 18,
     }] : [])],
   };
-  const row = (current: number) => ({ current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current });
   const fixed = makeV9FixedInput({
     assetId: meta.id, clockSec,
-    chainSupplyByChain: { Ethereum: row(additionalProviderLabel ? 80 : 90), Fraxtal: row(10),
-      ...(additionalProviderLabel ? { fraxtal: row(10) } : {}) },
+    chainSupplyByChain: { Ethereum: chainSupply(additionalProviderLabel ? 80 : 90), Fraxtal: chainSupply(10),
+      ...(additionalProviderLabel ? { fraxtal: chainSupply(10) } : {}) },
   });
   await build(fixed as SafetyScoreV9CompilerInput, risk);
   const transfer = SafetyScoreV9ReviewedTransferFactSchema.parse({

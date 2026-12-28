@@ -51,15 +51,12 @@ import {
   type SupplementalOnChainSupplySource,
 } from "@shared/lib/onchain-supply-probe";
 import {
-  hasRegistryRpc,
-  primaryRpcUrl,
   registryRpcEndpoints,
-  registryRpcUrls,
   type ChainRpcConfig,
 } from "../../../lib/chain-registry";
 import { throwIfAborted } from "../../../lib/abort";
 import type { DwellirNativeCapability } from "../../../lib/dwellir-native";
-import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeAddressCallData, encodeBalanceOfCallData, encodeUint256 } from "../../../lib/evm-selectors";
+import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeAddress, encodeAddressCallData, encodeBalanceOfCallData, encodeUint256 } from "../../../lib/evm-selectors";
 import { logWorkerEvent } from "../../../lib/structured-log";
 import {
   computeExcludedBalanceAdjustedSupplyRaw,
@@ -72,7 +69,6 @@ import { fetchTronStateBoundErc20TotalSupply } from "../../reserve-adapters/onch
 import {
   fetchErc20TotalSupply,
   fetchIcrcLedgerTotalSupply,
-  fetchOnchainUint256,
   fetchStarknetTotalSupply,
   probeTrackedTokenSupply,
 } from "../../reserve-adapters/helpers";
@@ -97,11 +93,21 @@ export { prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
 const EXCLUDED_BALANCE_READ_CONCURRENCY = 1;
 /** Longer holder lists are read in one Multicall3 call or not at all; one by one they would outlast the block's freshness. */
 const MAX_SINGLE_BALANCE_READS = 10;
-const MOVEMENT_USDCX_ID = "usdcx-movement";
+export const MOVEMENT_USDCX_ID = "usdcx-movement";
 const MOVEMENT_XRESERVE = "0x8888888199b2Df864bf678259607d6D5EBb4e3Ce";
-const MOVEMENT_XRESERVE_CALL = "0xc47cf5ef000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000000000000000000000000000000000000000002715";
+const MOVEMENT_XRESERVE_REMOTE_DOMAIN = encodeUint256(10_005n);
+/** Circle's own domain id and ERC-20 USDC on each chain that collateralizes Movement USDCx; read back live 2026-12-28. */
+const MOVEMENT_XRESERVE_LEGS = [
+  { chain: "ethereum", circleDomain: 0n, usdc: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" },
+  { chain: "arc", circleDomain: 26n, usdc: "0x3600000000000000000000000000000000000000" },
+] as const;
+const XRESERVE_DOMAIN_SELECTOR = "0xc2fb26a6"; // domain()
+const XRESERVE_REMOTE_TOKEN_SELECTOR = "0xb3467549"; // getRemoteToken(uint32,address)
+const XRESERVE_COLLATERAL_SELECTOR = "0xc47cf5ef"; // balanceOfNativeCollateral(address,uint32)
+/** Both reserve chains together, the allowance of the other two-chain joined read (`fetchPinnedNativeShares`). */
+const MOVEMENT_XRESERVE_READ_BUDGET_MS = 20_000;
 const MOVEMENT_XRESERVE_EXCESS_TOLERANCE_BPS = 500n;
-const JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC = 5 * 60;
+export const JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC = 5 * 60;
 // Calibrated 2026-10-25: 45 candidates in band across three passes ($8.74B); frozen for this rollout.
 export const ONCHAIN_PARTITION_POLICY = {
   entry: { minRatio: 0.90, maxRatio: 1.10 },
@@ -132,6 +138,23 @@ async function confirmJoinedSupplyBlock(chain: string, block: EvmBlockHeader, op
   if (closing.hash !== block.hash || closing.timestamp !== block.timestamp || closing.number !== block.number) {
     throw new OnchainSupplyValidationError("joined supply canonical header changed");
   }
+}
+
+/** Pin one recent canonical block for joined reads; never future, never older than the joined freshness limit. */
+async function readJoinedSupplyBlock(chain: string, options: EvmRpcOptions): Promise<EvmBlockHeader> {
+  const number = await fetchEvmBlockNumber(chain, options);
+  let block = number == null ? undefined : await fetchEvmBlockHeader(chain, number, options) ?? undefined;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!block) throw new Error("joined supply observation block unavailable");
+  // Fast PoS validators (e.g. Polygon) occasionally stamp head blocks 1-2s ahead of wall clock;
+  // step back one canonical block instead of relaxing the non-future invariant.
+  if (block.timestamp > nowSec && block.timestamp <= nowSec + 5 && block.number > 0) {
+    const parent = await fetchEvmBlockHeader(chain, block.number - 1, options);
+    if (parent && parent.number === block.number - 1) block = parent;
+  }
+  if (block.timestamp > nowSec || nowSec - block.timestamp > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC)
+    throw new OnchainSupplyValidationError("joined supply observation block stale or future");
+  return block;
 }
 
 export interface OnChainMcapChainRow {
@@ -366,25 +389,6 @@ async function readContractSupplyRaw(input: {
     return observation.rawSupply;
   }
 
-  if (input.family === "movement") {
-    if (input.meta.id !== MOVEMENT_USDCX_ID || !input.rpcUrl) {
-      throw new Error("Movement supply probe is not configured for this asset");
-    }
-    const observation = await fetchMoveFungibleAssetSupply(
-      supplyContract.address,
-      input.signal,
-      input.rpcUrl,
-      input.dwellirNative ? { dwellirNative: input.dwellirNative } : undefined,
-      undefined,
-      "movement",
-    );
-    if (!observation) throw new Error("Movement supply probe returned no pinned-ledger observation");
-    if (observation.decimals !== supplyContract.decimals) {
-      throw new OnchainSupplyValidationError("Movement coin-resource decimals do not match tracked metadata");
-    }
-    return observation.rawSupply;
-  }
-
   if (input.allowZeroSupply || input.preserveObservedZero) {
     return input.family === "solana"
       ? fetchSolanaTokenSupply(
@@ -575,6 +579,65 @@ async function readClockedTronSupply(address: string, decimals: number, signal: 
   return state && { rawSupply: state.raw, observedAt: state.observedAt };
 }
 
+/**
+ * Movement USDCx stock at its own ledger clock, admitted only against Circle xReserve collateral on every reserve chain.
+ * Supply is read first, so a mint settled in between adds collateral, never a false deficit. All reads are serial.
+ */
+async function readReconciledMovementSupply(input: {
+  meta: WorkerStablecoinMetaView;
+  supplyContract: { address: string; decimals: number };
+  signal: AbortSignal;
+  chainRpcs?: Map<string, ChainRpcConfig>;
+  dwellirNative?: DwellirNativeCapability;
+  rpcUrl?: string;
+}): Promise<{ rawSupply: bigint; observedAt: number }> {
+  const { supplyContract, dwellirNative } = input;
+  if (input.meta.id !== MOVEMENT_USDCX_ID || !input.rpcUrl) {
+    throw new Error("Movement supply probe is not configured for this asset");
+  }
+  const supply = await fetchMoveFungibleAssetSupply(supplyContract.address, input.signal, input.rpcUrl,
+    dwellirNative ? { dwellirNative } : undefined, undefined, "movement");
+  if (supply?.ledgerTimestampSec == null) throw new Error("Movement supply probe returned no clocked pinned-ledger observation");
+  if (supply.decimals !== supplyContract.decimals) {
+    throw new OnchainSupplyValidationError("Movement coin-resource decimals do not match tracked metadata");
+  }
+  if (supply.ledgerTimestampSec > Math.floor(Date.now() / 1000)) throw new OnchainSupplyValidationError("Movement ledger clock is in the future");
+
+  const deadlineMs = Date.now() + MOVEMENT_XRESERVE_READ_BUDGET_MS;
+  let backingRaw = 0n;
+  let observedAt = supply.ledgerTimestampSec;
+  for (const { chain, circleDomain, usdc } of MOVEMENT_XRESERVE_LEGS) {
+    // Give the next endpoint time to answer. Reuse a working endpoint only on its own chain.
+    const options: EvmRpcOptions = {
+      chainRpcs: input.chainRpcs, signal: input.signal, deadlineMs, timeoutMs: 4_000, maxRetries: 0, rpcAffinity: {},
+    };
+    const block = await readJoinedSupplyBlock(chain, options);
+    const read = async (contract: string, data: string): Promise<bigint> => {
+      const value = await fetchEvmUint256AtBlock(chain, contract, data, block.number, { ...options, stateBlockHash: block.hash });
+      if (value == null) throw new Error(`Movement xReserve read is unavailable on ${chain}`);
+      return value;
+    };
+    if (await read(MOVEMENT_XRESERVE, XRESERVE_DOMAIN_SELECTOR) !== circleDomain
+      || await read(usdc, DECIMALS_SELECTOR) !== BigInt(supplyContract.decimals)
+      || await read(MOVEMENT_XRESERVE, `${XRESERVE_REMOTE_TOKEN_SELECTOR}${MOVEMENT_XRESERVE_REMOTE_DOMAIN}${encodeAddress(usdc)}`) !== BigInt(supplyContract.address)) {
+      throw new OnchainSupplyValidationError(`Movement xReserve identity does not match on ${chain}`);
+    }
+    backingRaw += await read(MOVEMENT_XRESERVE, `${encodeAddressCallData(XRESERVE_COLLATERAL_SELECTOR, usdc)}${MOVEMENT_XRESERVE_REMOTE_DOMAIN}`);
+    await confirmJoinedSupplyBlock(chain, block, options);
+    observedAt = Math.min(observedAt, block.timestamp);
+  }
+  if (Math.floor(Date.now() / 1000) - observedAt > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC) {
+    throw new OnchainSupplyValidationError("Movement supply observation is stale");
+  }
+  // Under-collateralization (0 bps tolerance) fails closed; bounded excess backing
+  // tolerates asynchronous xReserve deposit and burn-release settlement lag.
+  if (backingRaw < supply.rawSupply) throw new OnchainSupplyValidationError("Movement supply exceeds xReserve backing");
+  if ((backingRaw - supply.rawSupply) * 10_000n > supply.rawSupply * MOVEMENT_XRESERVE_EXCESS_TOLERANCE_BPS) {
+    throw new OnchainSupplyValidationError("Movement xReserve excess backing exceeds 500 basis points");
+  }
+  return { rawSupply: supply.rawSupply, observedAt };
+}
+
 export async function fetchOnChainSupplyForContract(input: {
   meta: WorkerStablecoinMetaView;
   supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
@@ -647,18 +710,7 @@ export async function fetchOnChainSupplyForContract(input: {
     );
     let observedBlock = input.observedBlocks?.get(supplyContract.chain);
     if (needsJoinedBlock && !observedBlock) {
-      const number = await fetchEvmBlockNumber(supplyContract.chain, rpcOptions);
-      observedBlock = number == null ? undefined : await fetchEvmBlockHeader(supplyContract.chain, number, rpcOptions) ?? undefined;
-      const nowSec = Math.floor(Date.now() / 1000);
-      if (!observedBlock) throw new Error("joined supply observation block unavailable");
-      // Fast PoS validators (e.g. Polygon) occasionally stamp head blocks 1-2s ahead of wall clock;
-      // step back one canonical block instead of relaxing the non-future invariant.
-      if (observedBlock.timestamp > nowSec && observedBlock.timestamp <= nowSec + 5 && observedBlock.number > 0) {
-        const parent = await fetchEvmBlockHeader(supplyContract.chain, observedBlock.number - 1, rpcOptions);
-        if (parent && parent.number === observedBlock.number - 1) observedBlock = parent;
-      }
-      if (observedBlock.timestamp > nowSec || nowSec - observedBlock.timestamp > JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC)
-        throw new OnchainSupplyValidationError("joined supply observation block stale or future");
+      observedBlock = await readJoinedSupplyBlock(supplyContract.chain, rpcOptions);
       input.observedBlocks?.set(supplyContract.chain, observedBlock);
     }
     if (observedBlock) observedAt = observedBlock.timestamp;
@@ -677,6 +729,8 @@ export async function fetchOnChainSupplyForContract(input: {
           signal: supplySignal,
           chainRpcs: input.chainRpcs,
         })
+        : family === "movement"
+          ? await readReconciledMovementSupply({ ...input, supplyContract, signal: supplySignal, rpcUrl })
         : input.solanaMints
           ? (await input.solanaMints).get(supplyContract.address) ?? null
         : family === "solana" && stateClockRequired
@@ -728,28 +782,6 @@ export async function fetchOnChainSupplyForContract(input: {
     throwIfAborted(supplySignal);
     if (raw == null) return reject("total-supply-read-unavailable", undefined, "legs-unreadable");
     if (raw < 0n || (raw === 0n && !allowZeroSupply)) return reject("total-supply-nonpositive");
-
-    if (family === "movement") {
-      const ethereumRpc = input.chainRpcs?.get("ethereum");
-      if (!hasRegistryRpc(ethereumRpc)) throw new Error("Ethereum xReserve RPC is unavailable");
-      const backingRaw = await fetchOnchainUint256({
-        contract: MOVEMENT_XRESERVE,
-        data: MOVEMENT_XRESERVE_CALL,
-        signal: supplySignal,
-        ctx: { chainRpcs: input.chainRpcs },
-        rpcUrl: primaryRpcUrl(ethereumRpc),
-        fallbackRpcUrl: registryRpcUrls(ethereumRpc)[1],
-        rpcMode: "public-rpc",
-        chain: "ethereum",
-      });
-      if (backingRaw == null) throw new Error("Movement xReserve backing read is unavailable");
-      // Under-collateralization (0 bps tolerance) fails closed; bounded excess backing
-      // tolerates asynchronous xReserve deposit and burn-release settlement lag.
-      if (backingRaw < raw) throw new OnchainSupplyValidationError("Movement supply exceeds xReserve backing");
-      if ((backingRaw - raw) * 10_000n > raw * MOVEMENT_XRESERVE_EXCESS_TOLERANCE_BPS) {
-        throw new OnchainSupplyValidationError("Movement xReserve excess backing exceeds 500 basis points");
-      }
-    }
 
     const adjustment = raw > 0n
       ? await adjustOnChainSupplyForExcludedBalances({
@@ -933,20 +965,22 @@ export async function fetchListedChainSupplyUsd(
 
 /**
  * A plan with a `readBudgetSec` must be read within it, and its oldest leg must still be fresh once the last one is read.
- * Otherwise the plan is unreadable and the caller carries the last supply; the other coins of the job go on. Two legs are
- * read at a time: with the other coin read alongside and the DefiLlama list that is four connections, the slot's share.
+ * Otherwise the plan is unreadable and the caller carries the last supply; the other coins of the job go on.
+ * MAI reads up to two legs at a time. Legacy Spark stays serial so their overlap with the list costs at most four connections.
  */
 export async function fetchCuratedAggregateOnChainMcap(
   ...args: Parameters<typeof readCuratedAggregateOnChainMcap>
 ): Promise<OnChainMcapResult | null> {
   const [meta, priceUsd, chainRpcs, signal, dwellirNative, onFailure, legConcurrency = 2] = args;
-  const budgetSec = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.readBudgetSec;
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
+  const budgetSec = plan?.readBudgetSec;
   if (budgetSec == null) return readCuratedAggregateOnChainMcap(...args);
   const budget = createTimeoutSignal({ timeoutMs: budgetSec * 1000, parentSignal: signal,
     timeoutReason: new DOMException("On-chain supply plan deadline", "TimeoutError") });
   let reason = "read-budget-exhausted";
   try {
-    const result = await readCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, budget.signal, dwellirNative, onFailure, legConcurrency);
+    const width = Math.min(legConcurrency, plan.maxConcurrentLegs ?? legConcurrency);
+    const result = await readCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, budget.signal, dwellirNative, onFailure, width);
     if (result?.observedAt == null || Math.floor(Date.now() / 1000) - result.observedAt <= JOINED_SUPPLY_OBSERVATION_MAX_AGE_SEC) return result;
     reason = "oldest-leg-stale";
   } catch (error) {

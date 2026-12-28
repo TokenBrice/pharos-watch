@@ -34,14 +34,19 @@ function event(overrides: Partial<DepegEvent> = {}): DepegEvent {
   };
 }
 
+const entry = (slug: string, overrides: Partial<DepegEvent>): DepegEventEntry => ({ ...event(overrides), slug });
+
 describe("sync-depeg-events", () => {
+  const serve = (body: () => unknown) => vi.stubGlobal("fetch", vi.fn(async () => Response.json(body())));
+  const mute = (method: "log" | "warn") => vi.spyOn(console, method).mockImplementation(() => {});
+  const isLineageUrl = (url: string) => new URL(url).pathname.endsWith("/depeg-resolver");
   function depegSyncFixture(apiUrl = "https://api.example.test") {
     const dataDir = makeRoot(), indexPath = join(dataDir, "index.json");
     return { dataDir, indexPath, args: ["--api-url", apiUrl, "--output", indexPath] };
   }
   async function seedArchive(page: { events: DepegEvent[]; total?: number }) {
     const fixture = depegSyncFixture();
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json(page)));
+    serve(() => page);
     await runDepegSync(fixture.args);
     return fixture;
   }
@@ -70,8 +75,8 @@ describe("sync-depeg-events", () => {
   });
 
   it("uses limit=5000 on site-api with 400 fallback to 1000, keeps public API at 1000, and honors PHAROS_DEPEG_SKIP_LEDGER_PROBE=1", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mute("log");
+    const warn = mute("warn");
     const calls = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.map(([u]) => {
       const p = new URL(String(u)).searchParams;
       return `${p.get("limit")}:${p.get("ledgerGeneration") ?? "none"}`;
@@ -135,9 +140,7 @@ describe("sync-depeg-events", () => {
     const { dataDir, args } = depegSyncFixture();
     let peakDeviationBps = -600;
     const ledgerProof = { generation: "b".repeat(64), coveredFromSec: 1, coveredThroughSec: 2_000_000_000 };
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
-      events: [event({ peakDeviationBps })], total: 1, totalExact: true, nextCursor: null, ledgerProof,
-    })));
+    serve(() => ({ events: [event({ peakDeviationBps })], total: 1, totalExact: true, nextCursor: null, ledgerProof }));
     await runDepegSync(args);
     peakDeviationBps = -100;
     await runDepegSync(args);
@@ -150,7 +153,7 @@ describe("sync-depeg-events", () => {
   it("publishes the current review and values at a retained same-event permalink", async () => {
     const { dataDir, args } = depegSyncFixture();
     let row = eursIncident();
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events: [row], total: 1 })));
+    serve(() => ({ events: [row], total: 1 }));
     await runDepegSync(args);
     const [published] = readDepegEventPageEntries(dataDir);
     expect(buildDepegEventTitle(published, false)).toContain("7.75% Below Peg");
@@ -173,7 +176,7 @@ describe("sync-depeg-events", () => {
       provenance: { auditVerdict: "repaired", pegScoreEligible: true } });
     const representative = event({ ...revised, id: 91042, constituentEventCount: 2 });
     let row = original;
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => new URL(url).pathname.endsWith("/depeg-resolver")
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => isLineageUrl(url)
       ? Response.json({ rows: [{
         eventId: original.id, stablecoinId: original.stablecoinId, direction: "below", incidentKey: "ddr2:eurs",
         live: { currentEventId: representative.id, eventState: "active" },
@@ -193,6 +196,11 @@ describe("sync-depeg-events", () => {
 
   const readShard = (path: string) => DepegEventStoredSnapshotSchema.parse(JSON.parse(readFileSync(path, "utf8")));
   const readOutputs = (dir: string) => ["index.json", "2026.json", "metadata/capture.json"].map((f) => readFileSync(join(dir, f), "utf8"));
+  const expectRejectedUnchanged = async (dataDir: string, args: string[]) => {
+    const before = readOutputs(dataDir);
+    await expectIntegrityFailure(args);
+    expect(readOutputs(dataDir)).toEqual(before);
+  };
 
   it("assigns deterministic slugs for same-coin same-day events", () => {
     expect(assignSlugs([event({ id: 2, direction: "above" }), event({ id: 1, direction: "below" })]).map((e) => e.slug))
@@ -212,7 +220,7 @@ describe("sync-depeg-events", () => {
   it("keeps published URLs and editorial keys across growing same-day captures and still rejects deletion", async () => {
     const { dataDir, indexPath, args } = depegSyncFixture();
     let apiEvents = [event({ peakDeviationBps: 800 })];
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events: apiEvents, total: apiEvents.length })));
+    serve(() => ({ events: apiEvents, total: apiEvents.length }));
     await runDepegSync(args);
     const shardPath = join(dataDir, "2026.json");
     const editorialKey = (JSON.parse(readFileSync(shardPath, "utf8")) as DepegEventEntry[])[0].slug;
@@ -247,20 +255,18 @@ describe("sync-depeg-events", () => {
     { events: "not-an-array" }, { nextCursor: 7 }, { nextCursor: "" }, { total: -1 }, { total: 1.5 }, { total: "1" }, null,
   ])("rejects corrupt response %j without touching archive bytes or capture metadata", async (invalidFields) => {
     const { dataDir, args } = await seedArchive({ events: [event()] });
-    const before = readOutputs(dataDir);
     vi.stubGlobal("fetch", vi.fn(async () => invalidFields === null
       ? new Response("{invalid") : Response.json({ events: [event()], total: 1, ...invalidFields })));
-    await expectIntegrityFailure(args);
-    expect(readOutputs(dataDir)).toEqual(before);
+    await expectRejectedUnchanged(dataDir, args);
   });
 
   it.each(["fetch", "index.json", "metadata/capture.json"])("limits retained-data fallback to before publication: %s", async (failure) => {
     const { dataDir, args } = depegSyncFixture();
     let apiEvents = [event({ peakDeviationBps: 800 })];
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events: apiEvents })));
+    serve(() => ({ events: apiEvents }));
     await runDepegSync(args);
     const shardPath = join(dataDir, "2026.json"), before = readFileSync(shardPath, "utf8");
-    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warning = mute("warn");
     apiEvents = [event({ peakDeviationBps: 900 })];
     if (failure === "fetch") vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })));
     else { const p = join(dataDir, failure); rmSync(p); mkdirSync(p); }
@@ -279,7 +285,7 @@ describe("sync-depeg-events", () => {
   it("round-trips legacy event fields through the shared stored schema", async () => {
     const { dataDir, args } = depegSyncFixture();
     const legacy = Object.fromEntries(Object.entries(event()).filter(([k]) => !["provenance", "confirmationSources", "pendingReason", "closeReason"].includes(k)));
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events: [legacy] })));
+    serve(() => ({ events: [legacy] }));
     await runDepegSync(args);
     const stored = readShard(join(dataDir, "2026.json"));
     expect(stored[0]).toMatchObject({ id: 1, provenance: null, confirmationSources: null, pendingReason: null, closeReason: null });
@@ -287,25 +293,25 @@ describe("sync-depeg-events", () => {
   });
 
   it("refuses to remove a published static event even when total event count grows", () => {
-    const published: DepegEventEntry = { ...event({ id: 1, peakDeviationBps: -800 }), slug: "usdc-2026-05-15" };
-    const subthreshold: DepegEventEntry = { ...event({ id: 2, peakDeviationBps: -300, startedAt: Date.UTC(2026, 4, 16) / 1000 }), slug: "usdc-2026-05-16" };
-    const replacement: DepegEventEntry = { ...event({ id: 3, peakDeviationBps: -300, startedAt: Date.UTC(2026, 4, 17) / 1000 }), slug: "usdc-2026-05-17" };
+    const published = entry("usdc-2026-05-15", { id: 1, peakDeviationBps: -800 });
+    const subthreshold = entry("usdc-2026-05-16", { id: 2, peakDeviationBps: -300, startedAt: Date.UTC(2026, 4, 16) / 1000 });
+    const replacement = entry("usdc-2026-05-17", { id: 3, peakDeviationBps: -300, startedAt: Date.UTC(2026, 4, 17) / 1000 });
     const merged = preserveStaticDepegArchiveEntries([published], [subthreshold, replacement]);
     expect(findMissingStaticDepegArchiveSlugs([published], merged)).toEqual([published.slug]);
     expect(() => assertStaticDepegArchivePreserved([published], merged)).toThrow("Depeg static archive lost 1 published slug(s): usdc-2026-05-15");
   });
 
   it("allows subthreshold rows to disappear and supports an explicit reviewed override", () => {
-    const subthreshold: DepegEventEntry = { ...event({ peakDeviationBps: -300 }), slug: "usdc-2026-05-15" };
-    const published: DepegEventEntry = { ...event({ peakDeviationBps: -800 }), slug: "usdc-2026-05-15" };
+    const subthreshold = entry("usdc-2026-05-15", { peakDeviationBps: -300 });
+    const published = entry("usdc-2026-05-15", { peakDeviationBps: -800 });
     expect(preserveStaticDepegArchiveEntries([], [subthreshold])).toEqual([]);
     expect(() => assertStaticDepegArchivePreserved([published], [], true)).not.toThrow();
   });
 
   it("carries a published row forward when the live record becomes subthreshold", () => {
-    const published: DepegEventEntry = { ...event({ id: 1, peakDeviationBps: -800 }), slug: "usdc-2026-05-15" };
-    const reclassified: DepegEventEntry = { ...event({ id: 2, peakDeviationBps: -129 }), slug: "usdc-2026-05-15" };
-    const replacement: DepegEventEntry = { ...event({ id: 3, peakDeviationBps: -600, startedAt: Date.UTC(2026, 4, 16) / 1000 }), slug: "usdc-2026-05-16" };
+    const published = entry("usdc-2026-05-15", { id: 1, peakDeviationBps: -800 });
+    const reclassified = entry("usdc-2026-05-15", { id: 2, peakDeviationBps: -129 });
+    const replacement = entry("usdc-2026-05-16", { id: 3, peakDeviationBps: -600, startedAt: Date.UTC(2026, 4, 16) / 1000 });
     const merged = preserveStaticDepegArchiveEntries([published], [reclassified, replacement]);
     expect(merged.find((e) => e.slug === published.slug)).toMatchObject({ id: published.id, peakDeviationBps: published.peakDeviationBps });
     expect(findMissingStaticDepegArchiveSlugs([published], merged)).toEqual([]);
@@ -319,7 +325,7 @@ describe("sync-depeg-events", () => {
     const representative = event({ ...original, id: 90773, peakDeviationBps: -129, constituentEventCount: 2 });
     const lineage = { rows: [{ eventId: original.id, stablecoinId: original.stablecoinId, direction: original.direction, incidentKey: "ddr2:usda", live: { currentEventId: representative.id, eventState: "active" } }] };
     let apiEvents = [original];
-    const fetchMock = vi.fn(async (input: string) => new URL(input).pathname.endsWith("/depeg-resolver")
+    const fetchMock = vi.fn(async (input: string) => isLineageUrl(input)
       ? Response.json(lineage) : Response.json({ events: apiEvents, total: apiEvents.length }));
     vi.stubGlobal("fetch", fetchMock);
     vi.stubEnv("DEPEG_EVENTS_API_URL", apiBase);
@@ -356,7 +362,7 @@ describe("sync-depeg-events", () => {
     { name: "different representative direction", representativeDirection: "above" as const },
   ])("still rejects an unexplained missing slug: $name", (s) => {
     const previous = assignSlugs([event({ peakDeviationBps: -800 })]);
-    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warning = mute("warn");
     const current = assignSlugs([event({
       id: 2, peakDeviationBps: -129, constituentEventCount: s.constituentEventCount ?? 2,
       stablecoinId: s.representativeCoin ?? event().stablecoinId, direction: s.representativeDirection ?? "below",
@@ -373,9 +379,8 @@ describe("sync-depeg-events", () => {
 
   it.each(["malformed JSON", "invalid representative ID", "unrelated lineage"])("rejects %s incident lineage without changing outputs or capture metadata", async (scenario) => {
     const { dataDir, args } = await seedArchive({ events: [event({ peakDeviationBps: -800 })], total: 1 });
-    const before = readOutputs(dataDir);
     vi.stubGlobal("fetch", vi.fn(async (input: string) => {
-      if (!new URL(input).pathname.endsWith("/depeg-resolver")) return Response.json({ events: [event({ id: 2, constituentEventCount: 2 })], total: 1 });
+      if (!isLineageUrl(input)) return Response.json({ events: [event({ id: 2, constituentEventCount: 2 })], total: 1 });
       return scenario === "malformed JSON" ? new Response("{invalid") : Response.json({
         rows: [{
           eventId: scenario === "unrelated lineage" ? 3 : 1, stablecoinId: event().stablecoinId, direction: "below", incidentKey: "ddr2:test",
@@ -383,8 +388,7 @@ describe("sync-depeg-events", () => {
         }],
       });
     }));
-    await expectIntegrityFailure(args);
-    expect(readOutputs(dataDir)).toEqual(before);
+    await expectRejectedUnchanged(dataDir, args);
   });
 
   it.each([false, true])("explains a rejected CI proxy input with constituent fields present=%s", async (hasConstituents) => {
@@ -394,14 +398,14 @@ describe("sync-depeg-events", () => {
     vi.stubEnv("SMOKE_API_KEY", "");
     const args = ["--output", indexPath];
     let apiEvents = [event({ peakDeviationBps: -800 })];
-    const fetchMock = vi.fn(async (input: string) => new URL(input).pathname.endsWith("/depeg-resolver")
+    const fetchMock = vi.fn(async (input: string) => isLineageUrl(input)
       ? Response.json({ rows: [] }) : Response.json({ events: apiEvents, total: 1 }));
     vi.stubGlobal("fetch", fetchMock);
     await runDepegSync(args);
     const before = readOutputs(dataDir);
     apiEvents = [event({ id: 2, constituentEventCount: hasConstituents ? 2 : undefined })];
-    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const warning = mute("warn");
+    const log = mute("log");
     await expect(runDepegSync(args)).rejects.toThrow("lost 1 published slug");
     expect(warning).toHaveBeenCalledWith(expect.stringContaining('"slug":"usdc-2026-05-15","eventId":1,"reasons":["incident-not-found"]'));
     if (hasConstituents) {
@@ -415,7 +419,7 @@ describe("sync-depeg-events", () => {
   });
 
   it("exhausts more than 20 full pages and writes the API's complete event total", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
+    mute("log");
     const { dataDir, args } = depegSyncFixture(), total = 21_001;
     const ledgerProof = { generation: "a".repeat(64), coveredFromSec: 1, coveredThroughSec: 1_795_000_000 };
     const fetchMock = vi.fn(async (input: string) => {
@@ -439,7 +443,7 @@ describe("sync-depeg-events", () => {
   });
 
   it("throws at the safety ceiling with an outstanding cursor without replacing existing outputs or using fetch fallback", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
+    mute("log");
     const { dataDir, args } = await seedArchive({ events: [event()] });
     const before = readOutputs(dataDir);
     const fetchMock = vi.fn(async () => Response.json({ events: [event()], nextCursor: "outstanding" }));
@@ -451,7 +455,7 @@ describe("sync-depeg-events", () => {
 
   it("reconciles the total against every listed row, including reviewed disputes", async () => {
     const { dataDir, args } = depegSyncFixture();
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events: [event({ id: 1 }), event({ id: 2, provenance: { auditVerdict: "disputed" } })], total: 2, nextCursor: null })));
+    serve(() => ({ events: [event({ id: 1 }), event({ id: 2, provenance: { auditVerdict: "disputed" } })], total: 2, nextCursor: null }));
     await runDepegSync(args);
     const shard = JSON.parse(readFileSync(join(dataDir, "2026.json"), "utf8")) as DepegEvent[];
     expect(shard.map((e) => e.id).sort()).toEqual([1, 2]);
@@ -460,18 +464,16 @@ describe("sync-depeg-events", () => {
 
   it("rejects a cursor-exhausted response whose unique event count disagrees with the API total", async () => {
     const { indexPath, args } = depegSyncFixture();
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events: [event()], total: 2, nextCursor: null })));
+    serve(() => ({ events: [event()], total: 2, nextCursor: null }));
     await expect(runDepegSync(args)).rejects.toThrow("collected 1 unique events but the API reported 2");
     expect(existsSync(indexPath)).toBe(false);
   });
 
   it("rejects a total changed by a continuation page without replacing capture metadata", async () => {
     const { dataDir, args } = await seedArchive({ events: [event()], total: 1 });
-    const before = readOutputs(dataDir);
     let page = 0;
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events: [event({ id: ++page })], total: page === 1 ? 2 : 3, nextCursor: page === 1 ? "next" : null })));
-    await expectIntegrityFailure(args);
-    expect(readOutputs(dataDir)).toEqual(before);
+    serve(() => ({ events: [event({ id: ++page })], total: page === 1 ? 2 : 3, nextCursor: page === 1 ? "next" : null }));
+    await expectRejectedUnchanged(dataDir, args);
   });
 
   it("rejects a ledger capture when a yearly shard has changed since observation", async () => {
@@ -487,7 +489,7 @@ describe("sync-depeg-events", () => {
       event({ id: 1, peakDeviationBps: 300, startedAt: Date.UTC(2025, 4, 15) / 1000 }),
       event({ id: 2, peakDeviationBps: 800, startedAt: Date.UTC(2026, 4, 15) / 1000 }),
     ];
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ events: apiEvents })));
+    serve(() => ({ events: apiEvents }));
     await runDepegSync(args);
     const olderShardPath = join(dataDir, "2025.json"), currentShardPath = join(dataDir, "2026.json");
     const olderBefore = readFileSync(olderShardPath, "utf8"), currentBefore = readFileSync(currentShardPath, "utf8"), indexBefore = readFileSync(indexPath, "utf8");

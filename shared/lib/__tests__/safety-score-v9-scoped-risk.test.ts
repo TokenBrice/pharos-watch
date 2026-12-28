@@ -423,18 +423,16 @@ function resolve(paths: readonly V9DeploymentAuthority[], signals: readonly V9Sc
   return resolveV9LocalAuthorityRisk(base, signals, paths,
     (q) => scoreV9WithControlReplaced(pillars, q, 1, policy, included));
 }
+const controlInput = (control: ReturnType<typeof pillar>, overrides: Parameters<typeof makeV9ProductionScoreInput>[0] = {}) =>
+  makeV9ProductionScoreInput({ pillars: { backing: pillar(90), exit: pillar(90), control }, ...overrides });
 
 describe("Q* resolved local authority mixture", () => {
   it.each([60, 90])("owns same-controller common mode once at quality %s", (quality) => {
     const common = makeV9Signal({ failureDomainKeys: ["upgrade-control:ethereum:root"], materialSharePct: 100 });
-    const local = makeV9ProductionScoreInput({ pillars: {
-      backing: pillar(90), exit: pillar(90), control: pillar(90, { deploymentAuthorities: [{
-        ...authority(quality, 1), controllerKeys: ["ethereum:root"],
-      }] }),
-    }, dependencyStructuralSignals: [common] });
-    const global = makeV9ProductionScoreInput({ pillars: {
-      backing: pillar(90), exit: pillar(90), control: pillar(quality),
-    }, dependencyStructuralSignals: [{ ...common, pricedInPillar: "control" }] });
+    const local = controlInput(pillar(90, { deploymentAuthorities: [{
+      ...authority(quality, 1), controllerKeys: ["ethereum:root"],
+    }] }), { dependencyStructuralSignals: [common] });
+    const global = controlInput(pillar(quality), { dependencyStructuralSignals: [{ ...common, pricedInPillar: "control" }] });
     const result = scoreV9EvaluatedAsset(local, policy);
     expect(result.preCapScore).toBe(scoreV9EvaluatedAsset(global, policy).preCapScore);
     expect(result.deploymentAdjustments).toHaveLength(quality === 90 ? 0 : 1);
@@ -554,23 +552,18 @@ describe("Q* resolved local authority mixture", () => {
   });
 
   it("uses priced-unknown Control rather than coercing null to zero", () => {
-    const unknown = makeV9ProductionScoreInput({ pillars: {
-      backing: pillar(90), exit: pillar(90),
-      control: pillar(null, { aggregationDisposition: "unavailable", deploymentAuthorities: [authority(50, 1)] }),
-    } });
+    const unknown = controlInput(pillar(null, { aggregationDisposition: "unavailable", deploymentAuthorities: [authority(50, 1)] }));
     const actual = scoreV9EvaluatedAsset(unknown, policy);
-    const global = scoreV9EvaluatedAsset(makeV9ProductionScoreInput({ pillars: {
-      backing: pillar(90), exit: pillar(90), control: pillar(50),
-    } }), policy);
+    const global = scoreV9EvaluatedAsset(controlInput(pillar(50)), policy);
     expect(actual.deploymentAdjustedScore).toBe(global.deploymentAdjustedScore);
     expect(actual.deploymentAdjustedScore).toBeGreaterThan(50);
   });
 
   it("excludes all caps and premium from counterfactuals and reuses injected aggregation and peg", () => {
     const local = authority(50, 0.5);
-    const ordinary = makeV9ProductionScoreInput({ pillars: {
-      backing: pillar(90), exit: pillar(90), control: pillar(90, { deploymentAuthorities: [local] }),
-    }, peg: { applicable: true, score: 20, activeDepegBps: null, reasons: [] } });
+    const ordinary = controlInput(pillar(90, { deploymentAuthorities: [local] }), {
+      peg: { applicable: true, score: 20, activeDepegBps: null, reasons: [] },
+    });
     const baseline = scoreV9EvaluatedAsset(ordinary, policy);
     const capped = scoreV9EvaluatedAsset({ ...ordinary, trackRecordMonths: 0,
       parent: { required: true, score: 20, propagatedReasons: [] },
@@ -598,11 +591,9 @@ describe("Q* resolved local authority mixture", () => {
 
   it("removes authority structural signals from the resolver so one path pays once", () => {
     const signal = makeV9Signal({ kind: "centralized-mint", exposedScore: 50, materialSharePct: 20 });
-    const input = makeV9ProductionScoreInput({ pillars: {
-      backing: pillar(90), exit: pillar(90), control: pillar(90, {
-        structuralSignals: [signal], deploymentAuthorities: [{ ...authority(50, 0.2), sourceSignals: [signal], sourceSignalIndices: [0] }],
-      }),
-    } });
+    const input = controlInput(pillar(90, {
+      structuralSignals: [signal], deploymentAuthorities: [{ ...authority(50, 0.2), sourceSignals: [signal], sourceSignalIndices: [0] }],
+    }));
     const trace = scoreV9EvaluatedAsset(input, policy);
     expect(trace.deploymentAdjustments).toHaveLength(1);
     expect(trace.deploymentAdjustments[0]?.signalKey).toMatch(/^local-authority:/);
@@ -612,12 +603,10 @@ describe("Q* resolved local authority mixture", () => {
   it("keeps a bridge incident in infrastructure even when its event identity matches local authority", () => {
     const signal = makeV9Signal({ kind: "active-control-incident", exposedScore: 25, materialSharePct: 20 });
     const bridgeIncident = { ...signal };
-    const input = makeV9ProductionScoreInput({ pillars: {
-      backing: pillar(90), exit: pillar(90), control: pillar(90, {
-        structuralSignals: [signal, bridgeIncident],
-        deploymentAuthorities: [{ ...authority(25, 0.2), sourceSignals: [signal], sourceSignalIndices: [0] }],
-      }),
-    } });
+    const input = controlInput(pillar(90, {
+      structuralSignals: [signal, bridgeIncident],
+      deploymentAuthorities: [{ ...authority(25, 0.2), sourceSignals: [signal], sourceSignalIndices: [0] }],
+    }));
     const trace = scoreV9EvaluatedAsset(input, policy);
     expect(trace.deploymentAdjustments).toHaveLength(2);
     expect(trace.deploymentAdjustments[0]?.signalKey).toMatch(/^signal:active-control-incident:/);

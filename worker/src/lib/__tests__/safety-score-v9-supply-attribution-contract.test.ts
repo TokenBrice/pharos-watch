@@ -10,6 +10,7 @@ import {
   ReviewedDeploymentUnitPartitionSchema,
   XautRepresentationGroupSupplyAttributionV2Schema,
   type ReviewedDeploymentSupplyObservation,
+  type ReviewedDeploymentUnitPartitionV1,
   type XautLockMintObservation,
   type XautRepresentationGroupSupplyAttributionV2,
 } from "@shared/types/safety-score-v9-supply-attribution";
@@ -73,6 +74,31 @@ function derive(rows = observations(), clockSec = CLOCK_SEC) {
     registryFingerprint: REGISTRY_FINGERPRINT,
     scoringClockSec: clockSec,
     observations: rows,
+  });
+}
+
+function patchChain(
+  rows: ReviewedDeploymentSupplyObservation[], chainId: string, patch: Partial<ReviewedDeploymentSupplyObservation>,
+) {
+  return rows.map((row) => (row.chainId === chainId ? { ...row, ...patch } : row));
+}
+
+function wmAttributionError(
+  attribution: ReviewedDeploymentUnitPartitionV1,
+  overrides: { registryFingerprint?: string; clockSec?: number } = {},
+) {
+  return reviewedDeploymentAttributionValidationError({
+    assetId: "wm-m0", attribution, aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
+    registryFingerprint: REGISTRY_FINGERPRINT, clockSec: CLOCK_SEC, ...overrides,
+  });
+}
+
+/** Timing verdict for a capture envelope spanning exactly the supplied rows. */
+function spanningTimingIssue(deployments: ReviewedDeploymentSupplyObservation[]) {
+  const times = deployments.map((row) => row.blockTimeSec);
+  return reviewedDeploymentObservationTimingIssue({
+    clockSec: CLOCK_SEC, captureStartedAtSec: Math.min(...times),
+    captureEndedAtSec: Math.max(...times), observedAtSec: Math.max(...times), deployments,
   });
 }
 
@@ -172,24 +198,12 @@ describe("reviewed deployment supply attribution contract", () => {
   });
 
   it("admits only bounded post-clock Solana finality", () => {
-    const boundedSolana = observations().map((row) =>
-      row.chainId === "solana" ? { ...row, blockTimeSec: CLOCK_SEC + 5 } : row,
-    );
+    const boundedSolana = patchChain(observations(), "solana", { blockTimeSec: CLOCK_SEC + 5 });
     expect(derive(boundedSolana)).not.toBeNull();
 
-    const futureEvm = observations().map((row) =>
-      row.chainId === "base" ? { ...row, blockTimeSec: CLOCK_SEC + 1 } : row,
-    );
+    const futureEvm = patchChain(observations(), "base", { blockTimeSec: CLOCK_SEC + 1 });
     expect(derive(futureEvm)).toBeNull();
-    expect(
-      reviewedDeploymentObservationTimingIssue({
-        clockSec: CLOCK_SEC,
-        captureStartedAtSec: Math.min(...futureEvm.map((row) => row.blockTimeSec)),
-        captureEndedAtSec: Math.max(...futureEvm.map((row) => row.blockTimeSec)),
-        observedAtSec: Math.max(...futureEvm.map((row) => row.blockTimeSec)),
-        deployments: futureEvm,
-      }),
-    ).toEqual({
+    expect(spanningTimingIssue(futureEvm)).toEqual({
       code: "future-clock",
       failedRouteId: "base:0x437cc33344a0b27a429f795ff6b469c72698b291",
     });
@@ -203,30 +217,10 @@ describe("reviewed deployment supply attribution contract", () => {
     }));
     expect(derive(allFuture)).toBeNull();
 
-    const beyondJournalBound = observations().map((row) =>
-      row.chainId === "solana"
-        ? {
-            ...row,
-            blockTimeSec:
-              CLOCK_SEC + WM_SUPPLY_ATTRIBUTION_MAX_POST_CLOCK_SEC + 1,
-          }
-        : row,
-    );
-    expect(
-      reviewedDeploymentObservationTimingIssue({
-        clockSec: CLOCK_SEC,
-        captureStartedAtSec: Math.min(
-          ...beyondJournalBound.map((row) => row.blockTimeSec),
-        ),
-        captureEndedAtSec: Math.max(
-          ...beyondJournalBound.map((row) => row.blockTimeSec),
-        ),
-        observedAtSec: Math.max(
-          ...beyondJournalBound.map((row) => row.blockTimeSec),
-        ),
-        deployments: beyondJournalBound,
-      }),
-    ).toEqual({
+    const beyondJournalBound = patchChain(observations(), "solana", {
+      blockTimeSec: CLOCK_SEC + WM_SUPPLY_ATTRIBUTION_MAX_POST_CLOCK_SEC + 1,
+    });
+    expect(spanningTimingIssue(beyondJournalBound)).toEqual({
       code: "future-clock",
       failedRouteId:
         "solana:mzeroXDoBpRVhnEXBra27qzAMdxgpWVY3DzQW7xMVJp",
@@ -269,14 +263,8 @@ describe("reviewed deployment supply attribution contract", () => {
       captureEndedAtSec: CLOCK_SEC - 1681, observedAtSec: CLOCK_SEC - 1681,
       deployments: expiredRows,
     })).toEqual({ code: "stale", failedRouteId: expiredRows[0]!.routeId });
-    expect(reviewedDeploymentAttributionValidationError({
-      assetId: "wm-m0", attribution: accepted, aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
-      registryFingerprint: REGISTRY_FINGERPRINT, clockSec: CLOCK_SEC,
-    })).toBeNull();
-    expect(reviewedDeploymentAttributionValidationError({
-      assetId: "wm-m0", attribution: accepted, aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
-      registryFingerprint: REGISTRY_FINGERPRINT, clockSec: CLOCK_SEC + 1,
-    })).toContain("stale");
+    expect(wmAttributionError(accepted)).toBeNull();
+    expect(wmAttributionError(accepted, { clockSec: CLOCK_SEC + 1 })).toContain("stale");
   });
 
   it.each([
@@ -285,15 +273,10 @@ describe("reviewed deployment supply attribution contract", () => {
   ] as const)("invalidates a packet when %s identity drifts", (identity, expected) => {
     const attribution = derive()!;
     expect(
-      reviewedDeploymentAttributionValidationError({
-        assetId: "wm-m0",
-        attribution: identity === "route inventory"
-          ? { ...attribution, routeInventoryDigest: "0".repeat(64) }
-          : attribution,
-        aggregateSupplyUsd: AGGREGATE_SUPPLY_USD,
-        registryFingerprint: identity === "registry fingerprint" ? "b".repeat(64) : REGISTRY_FINGERPRINT,
-        clockSec: CLOCK_SEC,
-      }),
+      wmAttributionError(
+        identity === "route inventory" ? { ...attribution, routeInventoryDigest: "0".repeat(64) } : attribution,
+        { registryFingerprint: identity === "registry fingerprint" ? "b".repeat(64) : REGISTRY_FINGERPRINT },
+      ),
     ).toContain(expected);
   });
 });
@@ -395,47 +378,21 @@ describe("Centrifuge burn/mint deployment supply attribution contract", () => {
     ],
     [
       "EVM runtime-code drift",
-      () =>
-        centrifugeObservations().map((row) =>
-          row.chainId === "ethereum"
-            ? { ...row, runtimeCodeSha256: "0".repeat(64) }
-            : row,
-        ),
+      () => patchChain(centrifugeObservations(), "ethereum", { runtimeCodeSha256: "0".repeat(64) }),
     ],
     [
       "an unexpected proxy identity",
-      () =>
-        centrifugeObservations().map((row) =>
-          row.chainId === "base"
-            ? {
-                ...row,
-                implementationAddress:
-                  "0x0000000000000000000000000000000000000001",
-              }
-            : row,
-        ),
+      () => patchChain(centrifugeObservations(), "base", {
+        implementationAddress: "0x0000000000000000000000000000000000000001",
+      }),
     ],
     [
       "Solana authority drift",
-      () =>
-        centrifugeObservations().map((row) =>
-          row.chainId === "solana"
-            ? {
-                ...row,
-                mintAuthority:
-                  "11111111111111111111111111111111",
-              }
-            : row,
-        ),
+      () => patchChain(centrifugeObservations(), "solana", { mintAuthority: "11111111111111111111111111111111" }),
     ],
     [
       "a post-clock Solana observation",
-      () =>
-        centrifugeObservations().map((row) =>
-          row.chainId === "solana"
-            ? { ...row, blockTimeSec: CLOCK_SEC + 1 }
-            : row,
-        ),
+      () => patchChain(centrifugeObservations(), "solana", { blockTimeSec: CLOCK_SEC + 1 }),
     ],
   ])("fails closed for %s", (_label, mutate) => {
     expect(deriveCentrifuge(mutate())).toBeNull();
@@ -461,18 +418,8 @@ describe("Centrifuge burn/mint deployment supply attribution contract", () => {
     });
     afterEach(() => Object.assign(route, originalRoute));
 
-    function deriveJtrsy(rows = centrifugeObservations(assetId)) {
-      return deriveReviewedDeploymentUnitPartition({
-        assetId,
-        aggregateSupplyUsd: CENTRIFUGE_AGGREGATE_SUPPLY_USD,
-        registryFingerprint: REGISTRY_FINGERPRINT,
-        scoringClockSec: CLOCK_SEC,
-        observations: rows,
-      });
-    }
-
     it("preserves other deployment allocations with same-generation observed zero", () => {
-      const attribution = deriveJtrsy()!;
+      const attribution = deriveCentrifuge()!;
       expect(attribution).not.toBeNull();
       expect(attribution.deployments.find((row) => row.chainId === "solana"))
         .toMatchObject({ rawSupply: "0", currentSupplyUsd: 0 });
@@ -489,24 +436,18 @@ describe("Centrifuge burn/mint deployment supply attribution contract", () => {
     });
 
     it.each([
-      ["an unreviewed deployment with even one raw unit", () => centrifugeObservations(assetId).map((row) =>
-        row.chainId === "solana" ? { ...row, rawSupply: "1" } : row,
-      )],
+      ["an unreviewed deployment with even one raw unit", () => patchChain(centrifugeObservations(assetId), "solana", { rawSupply: "1" })],
       ["an unobserved unreviewed deployment rather than assuming zero", () => centrifugeObservations(assetId).filter((row) =>
         row.chainId !== "solana",
       )],
     ] as const)("rejects %s", (_label, rows) => {
-      expect(deriveJtrsy(rows())).toBeNull();
+      expect(deriveCentrifuge(rows())).toBeNull();
     });
 
     it("does not waive identity or freshness gates for an observed zero", () => {
       const rows = centrifugeObservations(assetId);
-      expect(deriveJtrsy(rows.map((row) => row.chainId === "solana"
-        ? { ...row, mintAuthority: "11111111111111111111111111111111" } : row,
-      ))).toBeNull();
-      expect(deriveJtrsy(rows.map((row) => row.chainId === "solana"
-        ? { ...row, blockTimeSec: CLOCK_SEC - 10_000 } : row,
-      ))).toBeNull();
+      expect(deriveCentrifuge(patchChain(rows, "solana", { mintAuthority: "11111111111111111111111111111111" }))).toBeNull();
+      expect(deriveCentrifuge(patchChain(rows, "solana", { blockTimeSec: CLOCK_SEC - 10_000 }))).toBeNull();
     });
   });
 });
@@ -523,6 +464,17 @@ function deriveXaut(observation = xautObservation()) {
     registryFingerprint: REGISTRY_FINGERPRINT,
     scoringClockSec: CLOCK_SEC,
     observation,
+  });
+}
+
+type XautValidationInput = Parameters<typeof xautRepresentationGroupAttributionValidationError>[0];
+
+function xautAttributionError(
+  attribution: XautRepresentationGroupSupplyAttributionV2, overrides: Partial<XautValidationInput> = {},
+) {
+  return xautRepresentationGroupAttributionValidationError({
+    attribution, aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
+    registryFingerprint: REGISTRY_FINGERPRINT, clockSec: CLOCK_SEC, ...overrides,
   });
 }
 
@@ -578,7 +530,7 @@ describe("XAUT representation-group supply attribution contract", () => {
 
   it.each<[
     string,
-    (attribution: XautRepresentationGroupSupplyAttributionV2) => Partial<Parameters<typeof xautRepresentationGroupAttributionValidationError>[0]>,
+    (attribution: XautRepresentationGroupSupplyAttributionV2) => Partial<XautValidationInput>,
     string,
   ]>([
     ["inventory", attribution => ({
@@ -613,15 +565,7 @@ describe("XAUT representation-group supply attribution contract", () => {
     }), "does not conserve"],
   ])("rejects %s drift", (_label, overrides, expected) => {
     const attribution = deriveXaut()!;
-    expect(
-      xautRepresentationGroupAttributionValidationError({
-        attribution,
-        aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-        registryFingerprint: REGISTRY_FINGERPRINT,
-        clockSec: CLOCK_SEC,
-        ...overrides(attribution),
-      }),
-    ).toContain(expected);
+    expect(xautAttributionError(attribution, overrides(attribution))).toContain(expected);
   });
 
   it.each([
@@ -633,15 +577,6 @@ describe("XAUT representation-group supply attribution contract", () => {
   });
 
   it("reconciles the disclosed circulating liability instead of the unissued treasury inventory", () => {
-    const validationError = (
-      attribution: XautRepresentationGroupSupplyAttributionV2,
-    ) =>
-      xautRepresentationGroupAttributionValidationError({
-        attribution,
-        aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-        registryFingerprint: REGISTRY_FINGERPRINT,
-        clockSec: CLOCK_SEC,
-      });
     const baseline = deriveXaut()!;
     // Tether's 2026-09-28 treasury mint after its daily disclosure snapshot.
     const treasuryMintRaw = 119_670_541_000n;
@@ -652,7 +587,7 @@ describe("XAUT representation-group supply attribution contract", () => {
       }),
     );
     expect(minted).not.toBeNull();
-    expect(validationError(minted!)).toBeNull();
+    expect(xautAttributionError(minted!)).toBeNull();
     expect(minted!.canonical.currentSupplyUsd).toBe(
       baseline.canonical.currentSupplyUsd,
     );
@@ -665,7 +600,7 @@ describe("XAUT representation-group supply attribution contract", () => {
     });
     expect(deriveXaut(circulatingDrift)).toBeNull();
     expect(
-      validationError({ ...baseline, observation: circulatingDrift }),
+      xautAttributionError({ ...baseline, observation: circulatingDrift }),
     ).toContain("does not reconcile");
   });
 });
@@ -731,12 +666,7 @@ describe("XAUT transparency source and route inventory fail closed", () => {
     });
     const afterInventory = buildXautRepresentationGroupInventory();
     expect(afterInventory?.digest).toBe(beforeInventory.digest);
-    expect(xautRepresentationGroupAttributionValidationError({
-      attribution: beforePacket,
-      aggregateSupplyUsd: XAUT_AGGREGATE_SUPPLY_USD,
-      registryFingerprint: REGISTRY_FINGERPRINT,
-      clockSec: CLOCK_SEC,
-    })).toBeNull();
+    expect(xautAttributionError(beforePacket)).toBeNull();
     expect(deriveXaut(observation)?.routeInventoryDigest).toBe(beforeInventory.digest);
   });
 

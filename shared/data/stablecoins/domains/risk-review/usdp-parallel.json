@@ -73,7 +73,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "issuer-native-burn-mint",
-    "summary": "USDp backing is held on four Parallelizer chains: Ethereum, Base, Avalanche and HyperEVM. On Arbitrum, Scroll, Gnosis, Plume, Katana, Fraxtal, Hemi and Unichain, lasting supply can only arrive over Parallel's LayerZero bridge, so USDp there is a bridge copy. Together those copies were about 2 USDp on December 24, 2026. Sonic stays native, because its own Parallelizer could mint until April 8, 2026. The mint history of the other ten chains has not been read in full. The issuer documents a DAO-controlled LayerZero OFT Bridging Module across 24 chains, with required LayerZero Labs and Nethermind DVNs plus one of Horizen or Canary.",
+    "summary": "USDp backing is held on four Parallelizer chains: Ethereum, Base, Avalanche and HyperEVM. On Arbitrum, Scroll, Gnosis, Plume, Katana, Fraxtal, Hemi, Unichain, Polygon and Linea, lasting supply can only arrive over Parallel's LayerZero bridge, so USDp there is a bridge copy. Together those copies were about 3 USDp in late December 2026. Sonic stays native, because its own Parallelizer could mint until April 8, 2026. Optimism, Sei, Ink, World Chain, BNB Chain, X Layer, Berachain and Plasma also stay native, because public sources did not supply their full mint history. Their supply matched the bridge's own count on December 27, 2026. The issuer documents a DAO-controlled LayerZero OFT Bridging Module across 24 chains, with required LayerZero Labs and Nethermind DVNs plus one of Horizen or Canary.",
     "reviewedAt": "2026-08-16",
     "reviewer": "Codex bridge route review; Kimi P2 control cohort dc-3 (lead usds-sky) (2026-07-20); Codex mint/bridge boundary migration (2026-08-16)",
     "confidence": "verified",
@@ -427,6 +427,60 @@
         "observedAt": "2026-12-24",
         "observedBlock": 6020323,
         "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and flash-loan module; Parallel 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
+      },
+      {
+        "id": "parallel-polygon-oft-access-manager",
+        "routeRefs": [
+          "polygon:0x1250304f66404cd153fa39388ddcdaec7e0f1707"
+        ],
+        "label": "Polygon USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "polygon",
+        "controllerAddress": "0x7df74bbb6f82ec1bcb1562a30ef5bf5c326e2811",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:polygon:0x9afdb5a5ec2bbdddaa4573baa25caa4e4e4a2ca9",
+          "safe:polygon:0x2046c0416a558c40cb112e5ebb0ca764c3c5c32a"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-27",
+        "observedBlock": 99805572,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0x7df74bbb6f82ec1bcb1562a30ef5bf5c326e2811, held by LayerZero bridge 0x9afdb5a5ec2bbdddaa4573baa25caa4e4e4a2ca9 and flash-loan module 0xc15fd01a21e8f6625f709b16f6b3562d2848da5f. At Polygon block 99805572 (2026-12-27T23:24:50Z) Parallel Safe 0x2046c0416a558c40cb112e5ebb0ca764c3c5c32a held ADMIN_ROLE and role 10 with zero delay, so it can change who holds role 110. It returned threshold 4, six owners, no modules and no guard. The manager also owns the bridge. Two public RPC operators returned the same values."
+      },
+      {
+        "id": "parallel-linea-oft-access-manager",
+        "routeRefs": [
+          "linea:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+        ],
+        "label": "Linea USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "linea",
+        "controllerAddress": "0xfd28f108e95f4d41daae9dbfff707d677985998e",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:linea:0x9e79ec4bc3574f2865636aecff44b60a723a9ee7",
+          "safe:linea:0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-27",
+        "observedBlock": 33011921,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and flash-loan module 0x46b053ce47f16390574bb8f54caccd04c1e3faf2. At Linea block 33011921 (2026-12-27T23:05:32Z) Parallel Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 held ADMIN_ROLE and role 10 with zero delay, so it can change who holds role 110. It returned threshold 4, six owners, no modules and no guard. The manager also owns the bridge. Three public RPC operators returned the same values."
       }
     ],
     "routes": [
@@ -527,19 +581,20 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on optimism: authority() of the USDp token returns the chain-local ParallelAccessManager 0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46 (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on Optimism: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46. At block 161407784 (2026-12-27T23:32:25Z) the LayerZero bridge 0x76a9a0062ec6712b99b4f63bd2b4270185759dd5 and the flash-loan module 0x3ebe332d2aa8ccb5ddc051c9925d9a41708e54d9 held that role, and two RPC operators matched. Supply was 1.39 USDp, equal to the bridge's own net count. That does not rule out an earlier minter, and the full grant history has not been read. The contracts span 26.5 million blocks and the widest public log endpoint that worked serves 10,000 blocks per request, about 2,650 requests. This row stays native until that history is read.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-27",
         "sources": [
           {
             "label": "parallel-parallelizer deploy configs (GitHub)",
             "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
           },
           {
-            "label": "Parallel V3 docs",
-            "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+            "label": "ParallelAccessManager role-110 state on Optimism",
+            "url": "https://mainnet.optimism.io"
           }
-        ]
+        ],
+        "observedBlock": 161407784
       },
       {
         "id": "avalanche:0x9ee1963f05553ef838604dd39403be21cef26aa4",
@@ -606,19 +661,20 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on sei: authority() of the USDp token returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on Sei: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 251216488 (2026-12-27T23:33:12Z) the LayerZero bridge 0x7b54f3d993d3bca077946034ea710f9c07420c72 and the flash-loan module 0xc0e62f863bbd9dab9d2f79e4ecc248e60c4fe3fa held that role, and two RPC operators matched. Supply was 0.99 USDp, equal to the bridge's own net count. That does not rule out an earlier minter, and the full grant history has not been read. Every public endpoint that answered has pruned logs from before block 229275999, and the manager was already in use at block 222569346, so its early grants cannot be read. This row stays native until that history is read.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-27",
         "sources": [
           {
             "label": "parallel-parallelizer deploy configs (GitHub)",
             "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
           },
           {
-            "label": "Parallel V3 docs",
-            "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+            "label": "ParallelAccessManager role-110 state on Sei",
+            "url": "https://evm-rpc.sei-apis.com"
           }
-        ]
+        ],
+        "observedBlock": 251216488
       },
       {
         "id": "scroll:0x9ee1963f05553ef838604dd39403be21cef26aa4",
@@ -665,19 +721,20 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on ink: authority() of the USDp token returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on Ink: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 64915964 (2026-12-27T23:32:55Z) the LayerZero bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec and the flash-loan module 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277 held that role, and two RPC operators matched. Supply was 0.27 USDp, equal to the bridge's own net count. That does not rule out an earlier minter, and the full grant history has not been read. The contracts span 49.3 million blocks and the widest public log endpoint that worked serves 10,000 blocks per request, about 4,930 requests. This row stays native until that history is read.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-27",
         "sources": [
           {
             "label": "parallel-parallelizer deploy configs (GitHub)",
             "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
           },
           {
-            "label": "Parallel V3 docs",
-            "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+            "label": "ParallelAccessManager role-110 state on Ink",
+            "url": "https://rpc-gel.inkonchain.com"
           }
-        ]
+        ],
+        "observedBlock": 64915964
       },
       {
         "id": "worldchain:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
@@ -691,19 +748,20 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on worldchain: authority() of the USDp token returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on World Chain: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 39539353 (2026-12-27T23:32:25Z) the LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and the flash-loan module 0x46b053ce47f16390574bb8f54caccd04c1e3faf2 held that role, and two RPC operators matched. Supply was 0.05 USDp, equal to the bridge's own net count. That does not rule out an earlier minter, and the full grant history has not been read. The contracts span 12.7 million blocks and the widest public log endpoint that worked serves 1,000 blocks per request, about 12,700 requests. This row stays native until that history is read.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-27",
         "sources": [
           {
             "label": "parallel-parallelizer deploy configs (GitHub)",
             "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
           },
           {
-            "label": "Parallel V3 docs",
-            "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+            "label": "ParallelAccessManager role-110 state on World Chain",
+            "url": "https://worldchain-mainnet.g.alchemy.com/public"
           }
-        ]
+        ],
+        "observedBlock": 39539353
       },
       {
         "id": "bsc:0x048c4e07d170eedee8772ca76aee1c4e2d133d5c",
@@ -717,19 +775,20 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on bsc: authority() of the USDp token returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on BNB Chain: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 141880975 (2026-12-27T23:33:12Z) the LayerZero bridge 0x7b54f3d993d3bca077946034ea710f9c07420c72 and the flash-loan module 0xc0e62f863bbd9dab9d2f79e4ecc248e60c4fe3fa held that role, and two RPC operators matched. Supply was 0.88 USDp, equal to the bridge's own net count. That does not rule out an earlier minter, and the full grant history has not been read. The contracts span 91 million blocks and the widest public log endpoint that worked serves 1,000 blocks per request, about 91,000 requests. This row stays native until that history is read.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-27",
         "sources": [
           {
             "label": "parallel-parallelizer deploy configs (GitHub)",
             "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
           },
           {
-            "label": "Parallel V3 docs",
-            "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+            "label": "ParallelAccessManager role-110 state on BNB Chain",
+            "url": "https://bsc-dataseed.bnbchain.org"
           }
-        ]
+        ],
+        "observedBlock": 141880975
       },
       {
         "id": "xlayer:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
@@ -743,45 +802,53 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on xlayer: authority() of the USDp token returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on X Layer: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 79645340 (2026-12-27T23:32:56Z) the LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and the flash-loan module 0x46b053ce47f16390574bb8f54caccd04c1e3faf2 held that role, and two RPC operators matched. Supply was 0 USDp, equal to the bridge's own net count. That does not rule out an earlier minter, and the full grant history has not been read. The contracts span 25.4 million blocks and the widest public log endpoint that worked serves 1,000 blocks per request, about 25,400 requests. This row stays native until that history is read.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-27",
         "sources": [
           {
             "label": "parallel-parallelizer deploy configs (GitHub)",
             "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
           },
           {
-            "label": "Parallel V3 docs",
-            "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+            "label": "ParallelAccessManager role-110 state on X Layer",
+            "url": "https://rpc.xlayer.tech"
           }
-        ]
+        ],
+        "observedBlock": 79645340
       },
       {
         "id": "polygon:0x1250304f66404cd153fa39388ddcdaec7e0f1707",
+        "sourceChain": "ethereum",
         "destinationChain": "polygon",
-        "canonicalChain": "polygon",
+        "canonicalChain": "ethereum",
         "contractAddress": "0x1250304f66404cd153fa39388ddcdaec7e0f1707",
-        "protocol": "Parallel (chain-local ParallelAccessManager)",
-        "issuanceModel": "native-issuance",
-        "routeClass": "native",
-        "riskTier": "issuer-native-burn-mint",
-        "semantics": "native-mint",
-        "scope": "canonical",
+        "protocol": "LayerZero OFT (Parallel Bridging Module)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on polygon: authority() of the USDp token returns the chain-local ParallelAccessManager 0x7df74bbb6f82ec1bcb1562a30ef5bf5c326e2811 (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on Polygon: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0x7df74bbb6f82ec1bcb1562a30ef5bf5c326e2811. At block 99805572 (2026-12-27T23:24:50Z) the LayerZero bridge 0x9afdb5a5ec2bbdddaa4573baa25caa4e4e4a2ca9 and the flash-loan module 0xc15fd01a21e8f6625f709b16f6b3562d2848da5f held that role, and two RPC operators matched. One operator supplied the token and manager history from block 70648277, before either contract existed. It showed no other holder. All 25 mint transactions came through the bridge, and minted minus burned equals supply. Lasting supply here can only arrive over the bridge and is a bridge copy. Flash loans are repaid at once. There is no Parallelizer. Supply was 0.782 USDp. The Parallel team Safe 0x2046c0416a558c40cb112e5ebb0ca764c3c5c32a, 4-of-6, can change who holds the role without a delay.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft",
+          "protocol:layerzero-dvns",
+          "contract:polygon:0x9afdb5a5ec2bbdddaa4573baa25caa4e4e4a2ca9"
+        ],
+        "observedAt": "2026-12-27",
         "sources": [
-          {
-            "label": "parallel-parallelizer deploy configs (GitHub)",
-            "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
-          },
           {
             "label": "Parallel V3 docs",
             "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+          },
+          {
+            "label": "ParallelAccessManager role-110 events and state on Polygon",
+            "url": "https://polygon.gateway.tenderly.co"
           }
-        ]
+        ],
+        "observedBlock": 99805572
       },
       {
         "id": "berachain:0x9ee1963f05553ef838604dd39403be21cef26aa4",
@@ -795,19 +862,20 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on berachain: authority() of the USDp token returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on Berachain: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 30699814 (2026-12-27T23:32:24Z) the LayerZero bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec and the flash-loan module 0x9e0dcf7a33bbde6689560c5c807dd2a3df991277 held that role, and two RPC operators matched. Supply was 0.68 USDp, equal to the bridge's own net count. That does not rule out an earlier minter, and the full grant history has not been read. The contracts span 24.7 million blocks and the widest public log endpoint that worked serves 10,000 blocks per request, about 2,480 requests. A second endpoint returned no logs even for the known setup events, so its empty answer was rejected. This row stays native until that history is read.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-27",
         "sources": [
           {
             "label": "parallel-parallelizer deploy configs (GitHub)",
             "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
           },
           {
-            "label": "Parallel V3 docs",
-            "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+            "label": "ParallelAccessManager role-110 state on Berachain",
+            "url": "https://rpc.berachain.com"
           }
-        ]
+        ],
+        "observedBlock": 30699814
       },
       {
         "id": "gnosis:0x9ee1963f05553ef838604dd39403be21cef26aa4",
@@ -877,29 +945,36 @@
       },
       {
         "id": "linea:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
+        "sourceChain": "ethereum",
         "destinationChain": "linea",
-        "canonicalChain": "linea",
+        "canonicalChain": "ethereum",
         "contractAddress": "0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
-        "protocol": "Parallel (chain-local ParallelAccessManager)",
-        "issuanceModel": "native-issuance",
-        "routeClass": "native",
-        "riskTier": "issuer-native-burn-mint",
-        "semantics": "native-mint",
-        "scope": "canonical",
+        "protocol": "LayerZero OFT (Parallel Bridging Module)",
+        "issuanceModel": "bridge-representation",
+        "routeClass": "third-party",
+        "riskTier": "external-validated-network",
+        "semantics": "burn-mint",
+        "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on linea: authority() of the USDp token returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on Linea: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 33011921 (2026-12-27T23:05:32Z) the LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and the flash-loan module 0x46b053ce47f16390574bb8f54caccd04c1e3faf2 held that role, and three RPC operators matched. One operator supplied the token and manager history from block 29586721, before either contract existed. It showed no other holder. All 20 mint transactions came through the bridge, and minted minus burned equals supply. Lasting supply here can only arrive over the bridge and is a bridge copy. Flash loans are repaid at once. There is no Parallelizer. Supply was 0.16 USDp. The Parallel team Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95, 4-of-6, can change who holds the role without a delay.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "failureDomainKeys": [
+          "protocol:layerzero-oft",
+          "protocol:layerzero-dvns",
+          "contract:linea:0x9e79ec4bc3574f2865636aecff44b60a723a9ee7"
+        ],
+        "observedAt": "2026-12-27",
         "sources": [
-          {
-            "label": "parallel-parallelizer deploy configs (GitHub)",
-            "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
-          },
           {
             "label": "Parallel V3 docs",
             "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+          },
+          {
+            "label": "ParallelAccessManager role-110 events and state on Linea",
+            "url": "https://rpc.linea.build"
           }
-        ]
+        ],
+        "observedBlock": 33011921
       },
       {
         "id": "plume:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",
@@ -946,19 +1021,20 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native USDp issuance on plasma: authority() of the USDp token returns the chain-local ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e (verified on-chain 2026-07-20), the issuer's per-chain mint authority module; no bridge representation.",
+        "reviewNote": "Local mint rights on Plasma: the USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e. At block 41437854 (2026-12-27T23:32:56Z) the LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and the flash-loan module 0x46b053ce47f16390574bb8f54caccd04c1e3faf2 held that role, and two RPC operators matched. Supply was 0.19 USDp, equal to the bridge's own net count. That does not rule out an earlier minter, and the full grant history has not been read. The contracts span 25.3 million blocks and the widest public log endpoint that worked serves 10,000 blocks per request, about 2,540 requests. This row stays native until that history is read.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-07-20",
+        "observedAt": "2026-12-27",
         "sources": [
           {
             "label": "parallel-parallelizer deploy configs (GitHub)",
             "url": "https://github.com/parallel-protocol/parallel-parallelizer/tree/main/deploy/config"
           },
           {
-            "label": "Parallel V3 docs",
-            "url": "https://docs.parallel.best/products/parallel-v3/how-it-works/parallelizer-module"
+            "label": "ParallelAccessManager role-110 state on Plasma",
+            "url": "https://rpc.plasma.to"
           }
-        ]
+        ],
+        "observedBlock": 41437854
       },
       {
         "id": "katana:0x8fcf9118fdd359f6277cdd143c2da206e64140f3",

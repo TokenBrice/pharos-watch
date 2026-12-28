@@ -15,15 +15,16 @@ import {
   MethodologySectionShell,
   WorkedExample,
 } from "../methodology-shared";
-import { PRICE_MARKET_CHECKS_EXPLANATION, PRICING_PIPELINE_SECTION_CONTENT } from "@/lib/methodology-content";
+import { PRICE_MARKET_CHECKS_EXPLANATION, PRICING_PIPELINE_SECTION_CONTENT, VERIFIED_SUPPLY_EXPLANATION } from "@/lib/methodology-content";
 import { METHODOLOGY_SECTION_ACCENT_CLASSES, CONFIDENCE_LEVEL_COLORS } from "@shared/lib/classification";
-import { PRICING_SOURCE_REGISTRY, type PricingSourceKey } from "@shared/lib/pricing-source-registry";
+import { getPricingSourceRegistryEntry, PRICING_SOURCE_REGISTRY, type PricingSourceKey } from "@shared/lib/pricing-source-registry";
 
 type AddressProviderAvailability = { key: PricingSourceKey; enabled: boolean };
 // Public inventory only; runtime admission remains owned by the Worker resolver/config.
 const ADDRESS_PROVIDER_AVAILABILITY: readonly AddressProviderAvailability[] = [
   { key: "coingecko-onchain-address", enabled: true },
 ];
+const usdsPool = getPricingSourceRegistryEntry("uniswap-v4-onchain")!;
 
 const CONSENSUS_EXAMPLE_SOURCES = [
   { label: "CoinGecko", price: 1.0001, weight: 2 },
@@ -197,6 +198,7 @@ export function PricingPipelineMethodologySection({
                 ["Bitstamp", "1", "CEX", "Lower-weight corroboration via the all-tickers endpoint"],
                 ["Coinbase", "2", "CEX", "Per-symbol spot prices"],
                 ["Curve on-chain", "3", "On-chain", <>StableSwap implied prices via explicit direct, one-hop, and opt-in chained-hop <code>get_dy()</code> routes</>],
+                [usdsPool.label, String(usdsPool.defaultWeight), "On-chain", "Ethereum USDT/USDS with Bitstamp USDT/USD"],
                 ["Curve oracle", "3", "On-chain", <>Additional primary-consensus voice for <code>crvusd-curve</code></>],
                 ["DEX pools", "1", "On-chain", "Aggregate DEX median selects plausible contributors younger than the existing 75-minute depeg budget, then applies outlier filtering; count, TVL and protocol provenance cover the selected inputs, dated by their oldest original clock; with none in budget, the full blend keeps its old clock for conservative vetoes; retained independently in a clock-only envelope when no display lane qualifies; no protocol source is invented; withheld once an overlapping protocol DEX candidate passes registry, freshness, price and TVL checks, even if corroboration later fails; the reviewed VUSD route may enter primary publication at the existing $250K UI floor while remaining soft and non-depeg-authoritative"],
                 ["Protocol DEX APIs", "2-3", "On-chain / pool-state API", "Primary-consensus protocol promotion currently supports Fluid, Balancer, Curve, Uniswap V3, Uniswap V4, Raydium, Orca, Meteora, PancakeSwap, Aerodrome Slipstream, Velodrome (surviving CoinGecko Onchain/GeckoTerminal rows since v6.83), and Aero when the protocol lane survives registry, TVL, freshness, and corroboration gates."],
@@ -272,6 +274,8 @@ export function PricingPipelineMethodologySection({
             <h3 className="text-foreground font-medium">CoinGecko Supply Gap-Fill Limits</h3>
             <p>DefiLlama list totals remain the canonical supply for DefiLlama-backed assets. For a few reviewed coins, Pharos adds a chain that DefiLlama does not list. Separately, when exactly one reviewed deployment is missing from DefiLlama&apos;s chain breakdown, a fresh CoinGecko market cap may raise the aggregate only while CoinGecko/DefiLlama stays inside a bounded band: a new fill needs a ratio above 1.05 and at most 1.45, an existing fill is kept above 1.02 (hysteresis), and no fill ever exceeds 1.50 at current or at any compared 1d/7d/30d point. Since v6.80, every fill, new or retained, also needs a reviewed asset/chain pair whose on-chain read shows stock on the missing chain of at least half the remainder; a reviewed refusal ends a fill from its dated clock. All admitted aggregate buckets come from one CoinGecko series, and the row exposes <code>supplyGapFill</code> provenance with the retained DefiLlama total. Since v6.47, each historical remainder is attributed to the missing chain only when every existing chain has an observed bucket and their sum matches the DefiLlama baseline within max($0.01, baseline &times; 1e-6). Otherwise that missing-chain bucket is null and <code>withheldHistoricalBuckets</code> names the unavailable window; observed chain values are never scaled and admitted aggregates are unchanged. Aggregate admission still fails closed for out-of-band, incomplete or ambiguous supplemental evidence.</p>
           </div>
+
+          <p>{VERIFIED_SUPPLY_EXPLANATION}</p>
 
           <div className="space-y-2">
             <h3 className="text-foreground font-medium">Enrichment Pipeline (6-pass fallback)</h3>

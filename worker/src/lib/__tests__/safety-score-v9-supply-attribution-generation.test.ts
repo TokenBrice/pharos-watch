@@ -109,14 +109,24 @@ function makeJournalPayload(
   };
 }
 
+const STATE_UNAVAILABLE = {
+  status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null,
+} as const;
+
+/** Slot window that leaves `remainingMs` of capture time ahead of the publication reserve. */
+const captureWindow = (startMs: number, remainingMs: number) => ({
+  slotStartedAtSec: Math.floor(startMs / 1_000),
+  deadlineMs: startMs + SUPPLY_ATTRIBUTION_CAPTURE_BUDGET.publicationReserveMs + remainingMs, minimumRemainingMs: 0,
+});
+
 function spyRejectingWmAndXaut(order: string[]) {
   vi.spyOn(wmObserver, "observeWmReviewedDeploymentUnitPartitionAttempt").mockImplementation(async () => {
     order.push("wm-m0");
-    return { status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null };
+    return STATE_UNAVAILABLE;
   });
   vi.spyOn(xautObserver, "observeXautRepresentationGroupSupplyAttributionAttempt").mockImplementation(async () => {
     order.push("xaut-tether");
-    return { status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null, rejectedSourceObservedAtSec: null };
+    return { ...STATE_UNAVAILABLE, rejectedSourceObservedAtSec: null };
   });
 }
 
@@ -376,6 +386,7 @@ type FixtureCache = {
 };
 
 let fixtures: FixtureCache;
+const wmSourceInput = () => withWmAggregate(fixtures.acceptedFixture.fixedInput, WM_SOURCE_AGGREGATE_USD);
 
 function buildFixtureCache(): FixtureCache {
   const { baseInputGenerationId: _baseInputGenerationId, ...wmInput } =
@@ -388,10 +399,8 @@ function buildFixtureCache(): FixtureCache {
       ...wmInput.chainCirculatingById,
       "wm-m0": {
         ...wmInput.chainCirculatingById["wm-m0"],
-        Arbitrum: { current: 0, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 },
-        Base: { current: 0, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 },
-        Plume: { current: 0, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 },
-        Solana: { current: 0, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 },
+        ...Object.fromEntries(["Arbitrum", "Base", "Plume", "Solana"].map((chain) =>
+          [chain, { current: 0, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 }])),
       },
     },
     activeAssetIds: ["wm-m0", "xaut-tether"],
@@ -503,9 +512,9 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
     const { sqlite, db } = createLatestSchemaSqlite();
     const load = vi.spyOn(attributionJournalStore, "loadSupplyAttributionJournalByIdV1").mockRejectedValue(new Error(message));
     const wm = vi.spyOn(wmObserver, "observeWmReviewedDeploymentUnitPartitionAttempt")
-      .mockResolvedValue({ status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null });
+      .mockResolvedValue(STATE_UNAVAILABLE);
     try {
-      const source = withWmAggregate(fixtures.acceptedFixture.fixedInput, WM_SOURCE_AGGREGATE_USD);
+      const source = wmSourceInput();
       vi.setSystemTime((source.clockSec + 37 * 60) * 1_000);
       const capture = await captureAttr(source, ETH_RPCS, undefined, { db, priorGeneration: fixtures.coTenantGeneration, deferredAssetIds: ["xaut-tether"] });
       expect(load).toHaveBeenCalledOnce();
@@ -606,7 +615,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
       }, {
         startIndex: 3,
         assetPriority: (asset) => asset.startsWith("quick") ? 0 : asset === "wm" ? 2 : 1,
-        executionWindow: { slotStartedAtSec: Math.floor(start / 1_000), deadlineMs: start + SUPPLY_ATTRIBUTION_CAPTURE_BUDGET.publicationReserveMs + 30_030, minimumRemainingMs: 0 },
+        executionWindow: captureWindow(start, 30_030),
       });
       await vi.runAllTimersAsync();
       expect(order).toEqual(["quick-a", "quick-b", "history-b", "history-a"]);
@@ -638,7 +647,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
           try { await sleepWithSignal(60, signal); return asset; } finally { active--; }
         }, {
           startIndex: bucket,
-          executionWindow: { slotStartedAtSec: Math.floor(startedAtMs / 1_000), deadlineMs: startedAtMs + SUPPLY_ATTRIBUTION_CAPTURE_BUDGET.publicationReserveMs + 100, minimumRemainingMs: 0 },
+          executionWindow: captureWindow(startedAtMs, 100),
         });
         await vi.runAllTimersAsync();
         const results = await pending;
@@ -691,7 +700,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
       const start = Date.now();
       const pending = runBudgeted(["wm-m0"], async (_asset, signal) => { await sleepWithSignal(180_000, signal); }, {
         assetTimeoutMs: () => SUPPLY_ATTRIBUTION_CAPTURE_BUDGET.wmAssetTimeoutMs,
-        executionWindow: { slotStartedAtSec: Math.floor(start / 1_000), deadlineMs: start + SUPPLY_ATTRIBUTION_CAPTURE_BUDGET.publicationReserveMs + windowMs, minimumRemainingMs: 0 },
+        executionWindow: captureWindow(start, windowMs),
       });
       await vi.runAllTimersAsync();
       expect(await pending).toEqual([{ status: "rejected", reason: windowMs === 1_476 ? "capture-window-clipped" : "asset-timeout" }]);
@@ -711,13 +720,13 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
     vi.useFakeTimers();
     vi.setSystemTime(SOURCE_CLOCK_SEC * 1_000);
     try {
-      const input = withWmAggregate(fixtures.acceptedFixture.fixedInput, WM_SOURCE_AGGREGATE_USD);
+      const input = wmSourceInput();
       const accepted = fixtures.acceptedGeneration.attributionById["xaut-tether"];
       if (accepted.model !== "canonical-lock-mint-group-partition-v2") throw new Error("Expected XAUT fixture");
       vi.spyOn(xautObserver, "observeXautRepresentationGroupSupplyAttributionAttempt").mockResolvedValue({ status: "accepted", attribution: accepted });
       vi.spyOn(wmObserver, "observeWmReviewedDeploymentUnitPartitionAttempt").mockImplementation(async ({ signal }) => {
         await sleepWithSignal(SUPPLY_ATTRIBUTION_CAPTURE_BUDGET.wmAssetTimeoutMs * 2, signal);
-        return { status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null };
+        return STATE_UNAVAILABLE;
       });
       const pending = captureAttr(input, ETH_RPCS);
       await vi.runAllTimersAsync();
@@ -738,7 +747,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
       const input = { ...makeV9FixedInput({ assetId: "srusd-reservoir", clockSec: SOURCE_CLOCK_SEC }), chainCirculatingById: {} };
       const observer = vi.spyOn(economicObserver, "observeReviewedEconomicDeploymentPartitionAttempt");
       const capture = await captureAttr(input, undefined, undefined, {
-        executionWindow: { slotStartedAtSec: SOURCE_CLOCK_SEC, deadlineMs: Date.now() + SUPPLY_ATTRIBUTION_CAPTURE_BUDGET.publicationReserveMs, minimumRemainingMs: 0 },
+        executionWindow: captureWindow(Date.now(), 0),
       });
       expect(observer).not.toHaveBeenCalled();
       expect(capture.failureReasonById?.["srusd-reservoir"]).toBe("capture-window-exhausted");
@@ -775,7 +784,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
             onDiagnostic?.({ ...diagnostic, persisted: false, authenticatedCursorAdvanced: false });
           }
           await sleepWithSignal(SUPPLY_ATTRIBUTION_CAPTURE_BUDGET.assetTimeoutMs * 2, signal);
-          return { status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: null };
+          return STATE_UNAVAILABLE;
         });
       const pending = captureAttr(input, ETH_RPCS, undefined, { onBodyRead, dwellirNative });
       await vi.runAllTimersAsync();
@@ -807,7 +816,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
       const interval = SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_REFRESH_INTERVAL_SEC;
       const baseBucket = Math.floor(SOURCE_CLOCK_SEC / interval);
       for (let bucket = baseBucket; bucket < baseBucket + 2; bucket++) {
-        const input = { ...withWmAggregate(fixtures.acceptedFixture.fixedInput, WM_SOURCE_AGGREGATE_USD), clockSec: bucket * interval };
+        const input = { ...wmSourceInput(), clockSec: bucket * interval };
         for (let retry = 0; retry < 2; retry++) {
           order.length = 0;
           vi.setSystemTime((input.clockSec + 60 + retry) * 1_000);
@@ -825,7 +834,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
       const order: string[] = [];
       try {
         spyRejectingWmAndXaut(order);
-        const input = withWmAggregate(fixtures.acceptedFixture.fixedInput, WM_SOURCE_AGGREGATE_USD);
+        const input = wmSourceInput();
         const capture = await captureAttr(input, ETH_RPCS, undefined, {});
         capture.failureReasonById = { "wm-m0": reason };
         const capturedAtSec = Math.max(input.clockSec, Math.floor(Date.now() / 1_000), ...capture.journalRecords.map((r) => r.completedAtSec));
@@ -854,7 +863,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
       const reject = async (assetId: string, signal?: AbortSignal) => {
         order.push(assetId);
         await sleepWithSignal(quickIds.includes(assetId) ? 1 : 180_000, signal);
-        return { status: "rejected" as const, rejectionCode: "deployment-state-unavailable" as const, failedRouteId: null, rejectedSourceObservedAtSec: null };
+        return { ...STATE_UNAVAILABLE, rejectedSourceObservedAtSec: null };
       };
       vi.spyOn(xautObserver, "observeXautRepresentationGroupSupplyAttributionAttempt").mockImplementation(({ signal }) => reject("xaut-tether", signal));
       vi.spyOn(centrifugeObserver, "observeCentrifugeReviewedDeploymentUnitPartitionAttempt").mockImplementation(({ assetId, signal }) => reject(assetId, signal));
@@ -872,7 +881,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
           const start = Date.now();
           const pending = captureAttr(input, ETH_RPCS, undefined, {
             priorGeneration,
-            executionWindow: { slotStartedAtSec: Math.floor(start / 1_000), deadlineMs: start + SUPPLY_ATTRIBUTION_CAPTURE_BUDGET.publicationReserveMs + windowMs, minimumRemainingMs: 0 },
+            executionWindow: captureWindow(start, windowMs),
           });
           await vi.runAllTimersAsync();
           const capture = await pending;

@@ -9,7 +9,7 @@ import {
   MethodologyFormula,
   MethodologySectionShell,
 } from "../../methodology-shared";
-import { REDEMPTION_BACKSTOP_SECTION_CONTENT } from "@/lib/methodology-content";
+import { AUTOUSD_REDEMPTION_RULE, REDEMPTION_BACKSTOP_SECTION_CONTENT } from "@/lib/methodology-content";
 import { METHODOLOGY_SECTION_ACCENT_CLASSES } from "@shared/lib/classification";
 
 export function RedemptionBackstopMethodologySection() {
@@ -59,6 +59,7 @@ export function RedemptionBackstopMethodologySection() {
           redemption contract can withdraw. EURm counts two Celo pools and the higher of their fees, and sUSDe is a
           direct redemption while its cooldown is zero.
         </p>
+        <p>{AUTOUSD_REDEMPTION_RULE}</p>
         <p>
           Redemption output risk follows what the selected route pays. A single reviewed stablecoin payout is
           100% of output regardless of backing allocations; basket percentages require complete admitted payout

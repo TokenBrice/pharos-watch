@@ -237,6 +237,23 @@ describe("measured execution durable publication", () => {const pubGen = (db: D1
   it("rejects duplicate target inventories without replacing the published inventory", async () => {const { db, target, inventory: prior } = await stageEthereum();
     await expect(publishTargets(db, [target, target], 1_100)).rejects.toThrow("duplicate target ids");
     expect(await loadLatestPublishedDexMeasuredTargets(db)).toEqual(prior);});
+  it("reads 33 small pricing cohorts in two bounded pages without changing ordinary inventory scans", async () => {
+    const { db } = databases.open();
+    const targets = Array.from({ length: 33 }, (_, i) => {
+      const stablecoinId = "coin-" + i;
+      return makeV3Target({ chain: "test-" + i, stablecoinId,
+        tokenIn: { ...makeV3Target().tokenIn, trackedAssetId: stablecoinId } });
+    });
+    await publishTargets(db, targets);
+    const prepare = vi.spyOn(db, "prepare");
+    const pages = () => prepare.mock.calls.filter(([sql]) => sql.includes(`CROSS JOIN ${targetCohorts}`)).length;
+    const prices = await loadPricingProbeTargets(db, 1001, undefined, new Set(targets.map(t => t.stablecoinId)));
+    expect(targetCoins(...prices.targets)).toEqual(targetCoins(...targets));
+    expect(pages()).toBe(2);
+    prepare.mockClear();
+    await loadLatestPublishedDexMeasuredTargets(db);
+    expect(pages()).toBe(3);
+  });
   it("rejects oversized or incomplete target subsets before reading any payload", async () => {const { db, target, inventory: { generationId } } = await stageEthereum(), onRow = vi.fn();
     for (const expectedCount of [1, 2]) {await expect(streamTargetCohortRows({ db, generationId, subset: { stablecoinIds: new Set([target.stablecoinId]), expectedCount, maxBytes: 1 }, onRow, label: "price" }))
         .rejects.toThrow(expectedCount === 1 ? "read limit" : "incomplete");}

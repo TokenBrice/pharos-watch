@@ -15,6 +15,7 @@ beforeEach(() => vi.spyOn(Date, "now").mockReturnValue(SEC * 1000));
 const MATCH_DEPEG_EVENTS = "FROM depeg_events";
 
 const fixtures = createLatestSchemaFixtureTracker();
+type Sqlite = ReturnType<typeof fixtures.open>["sqlite"];
 afterEach(() => {
   fixtures.closeAll();
   vi.restoreAllMocks();
@@ -46,13 +47,28 @@ function peerQuote(observedAt: number, price: number, bps: number, quoteObserved
       corroborator: { source: "pool:curve:defillama", observedAtSec: quoteObservedAt } } };
 }
 
-function seedEurcOpening(sqlite: ReturnType<typeof fixtures.open>["sqlite"], started: number,
+function seedEurcOpening(sqlite: Sqlite, started: number,
   peak: number, reason: string, receipt: object) {
   sqlite.prepare(`INSERT INTO depeg_events
     (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source, pending_reason, peer_basis_json)
     VALUES ('eurc-circle','EURC','peggedEUR','below',?, ?,1.067,1.1,'live',?,?)`)
     .run(peak, started, reason, JSON.stringify(receipt));
 }
+
+/** Inserts open below-peg live events that differ only by identity and start. */
+function openEventSeeder(sqlite: Sqlite, bps: number, price: number, pegType = "USD") {
+  const insert = sqlite.prepare(`INSERT INTO depeg_events
+    (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source)
+    VALUES (?, ?, ?, ?, 'below', ?, ?, ?, 1, 'live')`);
+  return (id: number, coin: string, symbol: string, startedAt: number) =>
+    insert.run(id, coin, symbol, pegType, bps, startedAt, price);
+}
+
+const IDLE = { projected: 0, advanced: null };
+const SEEN_KEY = "tape-projector:peak-worsened-seen";
+const seenValue = (sqlite: Sqlite) => sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(SEEN_KEY)?.value;
+const seenWrites = (db: MockD1Database) => db.getHistory()
+  .filter((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === SEEN_KEY);
 
 describe("depeg projector", () => {
   it("publishes a Saturday opening on its validated peer median and original magnitude", async () => {
@@ -130,26 +146,24 @@ describe("depeg projector", () => {
 
   it("reconciles delayed confirmations behind the watermark without duplicating identities or regressing progress", async () => {
     const { db, sqlite } = fixtures.open();
-    const insert = sqlite.prepare(`INSERT INTO depeg_events
-      (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source)
-      VALUES (?, ?, 'USDT', 'USD', 'below', -450, ?, 0.955, 1, 'live')`);
-    insert.run(1, "usdt-tether", SEC);
+    const seed = openEventSeeder(sqlite, -450, 0.955);
+    seed(1, "usdt-tether", "USDT", SEC);
     expect(await projectDepegOpened(db)).toEqual({ projected: 1, advanced: SEC });
     // Confirmation preserves the earlier pending first-seen time.
-    insert.run(2, "usdc-circle", SEC - 1800);
+    seed(2, "usdc-circle", "USDT", SEC - 1800);
     expect(await projectDepegOpened(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
-    expect(await projectDepegOpened(db)).toEqual({ projected: 0, advanced: null });
+    expect(await projectDepegOpened(db)).toEqual(IDLE);
     const events = sqlite.prepare("SELECT source_row_id, ts FROM tape_events ORDER BY source_row_id").all();
     expect(events).toEqual([{ source_row_id: "1", ts: SEC * 1000 }, { source_row_id: "2", ts: (SEC - 1800) * 1000 }]);
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'tape-projector:cursor:depeg.opened'").get()?.value).toBe(String(SEC));
 
-    insert.run(3, "dai-makerdao", RECONCILIATION_SINCE - 1);
-    expect(await projectDepegOpened(db)).toEqual({ projected: 0, advanced: null });
+    seed(3, "dai-makerdao", "USDT", RECONCILIATION_SINCE - 1);
+    expect(await projectDepegOpened(db)).toEqual(IDLE);
     expect(await projectDepegOpened(db, { dryRun: true, fullSweep: true })).toMatchObject({ projected: 1 });
     expect(await projectDepegOpened(db, { since: 0, until: RECONCILIATION_SINCE })).toEqual({
       projected: 1, advanced: RECONCILIATION_SINCE - 1,
     });
-    expect(await projectDepegOpened(db, { since: 0 })).toEqual({ projected: 0, advanced: null });
+    expect(await projectDepegOpened(db, { since: 0 })).toEqual(IDLE);
   });
 
   it("reconciles healed old resolutions and excludes non-recovery closures before batch limiting", async () => {
@@ -171,7 +185,7 @@ describe("depeg projector", () => {
     expect(await projectDepegResolved(db, { maxRows: 1, dryRun: true })).toEqual({ projected: 1, advanced: null });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM tape_events").get()?.count).toBe(1);
     expect(await projectDepegResolved(db, { maxRows: 1 })).toEqual({ projected: 1, advanced: SEC });
-    expect(await projectDepegResolved(db, { maxRows: 1 })).toEqual({ projected: 0, advanced: null });
+    expect(await projectDepegResolved(db, { maxRows: 1 })).toEqual(IDLE);
     expect(sqlite.prepare("SELECT source_row_id, ts FROM tape_events ORDER BY source_row_id").all()).toEqual([
       { source_row_id: "1", ts: (SEC - 600) * 1000 }, { source_row_id: "2", ts: (SEC - 3600) * 1000 },
     ]);
@@ -242,14 +256,11 @@ describe("depeg projector", () => {
 
     const result = await projectDepegPeakWorsened(db, { maxRows: 2 });
 
-    expect(result).toEqual({ projected: 0, advanced: null });
+    expect(result).toEqual(IDLE);
     const scans = db.getHistory().filter((entry) => entry.sql.includes(MATCH_DEPEG_EVENTS));
     expect(scans).toHaveLength(1);
     expect(scans[0]?.binds).toEqual([2]);
-    const cacheWrites = db
-      .getHistory()
-      .filter((entry) => entry.sql.includes("INSERT INTO cache")
-        && entry.binds[0] === "tape-projector:peak-worsened-seen");
+    const cacheWrites = seenWrites(db);
     expect(JSON.parse(String(cacheWrites[0]?.binds[1]))).toEqual({
       "1": 450,
       "2": 450,
@@ -258,18 +269,14 @@ describe("depeg projector", () => {
 
   it("preserves unscanned peak baselines under maxRows and prunes closures only after a full census", async () => {
     const { db, sqlite } = fixtures.open();
-    const insert = sqlite.prepare(`INSERT INTO depeg_events
-      (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source)
-      VALUES (?, ?, ?, 'USD', 'below', -100, ?, 0.99, 1, 'live')`);
-    insert.run(1, "usdt-tether", "USDT", SEC);
-    insert.run(2, "usdc-circle", "USDC", SEC);
-    const readSeen = () => JSON.parse(String(sqlite.prepare(
-      "SELECT value FROM cache WHERE key = 'tape-projector:peak-worsened-seen'",
-    ).get()!.value));
+    const seed = openEventSeeder(sqlite, -100, 0.99);
+    seed(1, "usdt-tether", "USDT", SEC);
+    seed(2, "usdc-circle", "USDC", SEC);
+    const readSeen = () => JSON.parse(String(seenValue(sqlite)));
 
-    expect(await projectDepegPeakWorsened(db)).toEqual({ projected: 0, advanced: null });
+    expect(await projectDepegPeakWorsened(db)).toEqual(IDLE);
     expect(readSeen()).toEqual({ "1": 100, "2": 100 });
-    expect(await projectDepegPeakWorsened(db, { maxRows: 1 })).toEqual({ projected: 0, advanced: null });
+    expect(await projectDepegPeakWorsened(db, { maxRows: 1 })).toEqual(IDLE);
     expect(readSeen()).toEqual({ "1": 100, "2": 100 });
     sqlite.prepare("UPDATE depeg_events SET peak_deviation_bps = -200 WHERE id = 2").run();
     expect(await projectDepegPeakWorsened(db)).toEqual({ projected: 1, advanced: null });
@@ -288,9 +295,7 @@ describe("depeg projector", () => {
 
   it("rolls back a bounded peak write when its seen-map checkpoint fails", async () => {
     const { db, sqlite } = fixtures.open();
-    sqlite.prepare(`INSERT INTO depeg_events
-      (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source)
-      VALUES (1, 'usdt-tether', 'USDT', 'USD', 'below', -100, ?, 0.99, 1, 'live')`).run(SEC);
+    openEventSeeder(sqlite, -100, 0.99)(1, "usdt-tether", "USDT", SEC);
     await projectDepegPeakWorsened(db);
     sqlite.exec(`UPDATE depeg_events SET peak_deviation_bps = -200;
       CREATE TRIGGER fail_peak_checkpoint BEFORE UPDATE ON cache
@@ -299,15 +304,13 @@ describe("depeg projector", () => {
 
     await expect(projectDepegPeakWorsened(db)).rejects.toThrow("injected checkpoint failure");
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM tape_events").get()?.count).toBe(0);
-    expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'tape-projector:peak-worsened-seen'").get()?.value)
-      .toBe('{"1":100}');
+    expect(seenValue(sqlite)).toBe('{"1":100}');
     sqlite.exec("DROP TRIGGER fail_peak_checkpoint");
     vi.mocked(Date.now).mockReturnValue((SEC + 60) * 1000);
     await projectDepegPeakWorsened(db);
     expect(sqlite.prepare("SELECT source_row_id, ts FROM tape_events").all())
       .toEqual([{ source_row_id: "1:200", ts: (SEC + 60) * 1000 }]);
-    expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'tape-projector:peak-worsened-seen'").get()?.value)
-      .toBe('{"1":200}');
+    expect(seenValue(sqlite)).toBe('{"1":200}');
   });
 
   it.each([
@@ -315,11 +318,9 @@ describe("depeg projector", () => {
     { failure: "event batch", retained: 99 },
   ])("retains first-observation identities after a partial $failure failure and retry", async ({ failure, retained }) => {
     const { db, sqlite } = fixtures.open();
-    const seed = sqlite.prepare(`INSERT INTO depeg_events
-      (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source)
-      VALUES (?, 'usdt-tether', 'USDT', 'USD', 'below', -100, ?, 0.99, 1, 'live')`);
+    const seed = openEventSeeder(sqlite, -100, 0.99);
     // The source schema identifies incidents by coin/start/source, independently of row ID.
-    for (let id = 1; id <= 201; id += 1) seed.run(id, SEC - id);
+    for (let id = 1; id <= 201; id += 1) seed(id, "usdt-tether", "USDT", SEC - id);
     await projectDepegPeakWorsened(db);
     sqlite.exec("UPDATE depeg_events SET peak_deviation_bps = -200");
     sqlite.exec(failure === "checkpoint"
@@ -334,9 +335,7 @@ describe("depeg projector", () => {
     const original = sqlite.prepare("SELECT * FROM tape_events ORDER BY id").all();
     expect(original).toHaveLength(retained);
     expect(original.every((row) => row.ts === SEC * 1000)).toBe(true);
-    const seen = JSON.parse(String(sqlite.prepare(
-      "SELECT value FROM cache WHERE key = 'tape-projector:peak-worsened-seen'",
-    ).get()?.value));
+    const seen = JSON.parse(String(seenValue(sqlite)));
     expect(Object.keys(seen)).toHaveLength(201);
     expect(Object.values(seen).filter((bps) => bps === 200)).toHaveLength(retained);
     expect(Object.values(seen).filter((bps) => bps === 100)).toHaveLength(201 - retained);
@@ -355,11 +354,9 @@ describe("depeg projector", () => {
       expect(mapTapeEventRow(row).event).toMatchObject({ id: first.event_id, ts: SEC * 1000 });
     }
     expect(result.rows.filter((row) => row.ts === (SEC + 60) * 1000)).toHaveLength(201 - retained);
-    const checkpoint = JSON.parse(String(sqlite.prepare(
-      "SELECT value FROM cache WHERE key = 'tape-projector:peak-worsened-seen'",
-    ).get()?.value));
+    const checkpoint = JSON.parse(String(seenValue(sqlite)));
     expect(new Set(Object.values(checkpoint))).toEqual(new Set([200]));
-    expect(await projectDepegPeakWorsened(db)).toEqual({ projected: 0, advanced: null });
+    expect(await projectDepegPeakWorsened(db)).toEqual(IDLE);
 
     sqlite.exec("UPDATE depeg_events SET peak_deviation_bps = -300 WHERE id = 1");
     expect(await projectDepegPeakWorsened(db)).toEqual({ projected: 1, advanced: null });
@@ -381,14 +378,11 @@ describe("depeg projector", () => {
 
     const result = await projectDepegPeakWorsened(db);
 
-    expect(result).toEqual({ projected: 0, advanced: null });
+    expect(result).toEqual(IDLE);
     const scans = db.getHistory().filter((entry) => entry.sql.includes(MATCH_DEPEG_EVENTS));
     expect(scans).toHaveLength(2);
     expect(scans[1]?.binds).toEqual([DEFAULT_BATCH_LIMIT, DEFAULT_BATCH_LIMIT]);
-    const cacheWrites = db
-      .getHistory()
-      .filter((entry) => entry.sql.includes("INSERT INTO cache")
-        && entry.binds[0] === "tape-projector:peak-worsened-seen");
+    const cacheWrites = seenWrites(db);
     const seen = JSON.parse(String(cacheWrites[0]?.binds[1])) as Record<string, number>;
     expect(Object.keys(seen)).toHaveLength(DEFAULT_BATCH_LIMIT + 1);
   });
@@ -396,9 +390,7 @@ describe("depeg projector", () => {
   it("stores the canonical peg currency on projected depeg events", async () => {
     const { db, sqlite } = fixtures.open();
     // Live depeg rows carry the canonical peg type (`peggedUSD`).
-    sqlite.prepare(`INSERT INTO depeg_events
-      (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source)
-      VALUES (1, 'usdt-tether', 'USDT', 'peggedUSD', 'below', -450, ?, 0.955, 1, 'live')`).run(SEC);
+    openEventSeeder(sqlite, -450, 0.955, "peggedUSD")(1, "usdt-tether", "USDT", SEC);
     expect(await projectDepegOpened(db)).toEqual({ projected: 1, advanced: SEC });
 
     vi.mocked(Date.now).mockReturnValue((SEC + 60) * 1000);

@@ -37,6 +37,11 @@ function makeMeta(contracts: StablecoinMeta["contracts"], id = "test-stablecoin"
   return makeStablecoinMeta({ id, name: "Test Stablecoin", detailProvider: "coingecko", contracts });
 }
 
+const geckoMeta = () => ({ ...makeMeta([]), geckoId: "test" }) as StablecoinMeta;
+const vcredRow = (usd: number, last_updated_at: number) => ({ vcred: { usd, usd_market_cap: 1_000_000, last_updated_at } });
+const dlCircuitWrite = (db: ReturnType<typeof mockD1>) => JSON.parse(String(db.getHistory()
+  .find((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === `circuit:${CIRCUIT_SOURCE.DL_COINS}`)?.binds[1]));
+
 function makeCircuitRow(source: string, state: "closed" | "open" | "half-open", openedAt: number | null = null) {
   return {
     key: `circuit:${source}`,
@@ -82,13 +87,7 @@ describe("resolveSupplementalPrice", () => {
 
     expect(resolveSupplementalPrice(
       { coins: {} },
-      {
-        vcred: {
-          usd: 1,
-          usd_market_cap: 1_000_000,
-          last_updated_at: nowSec - 60 * 60,
-        },
-      },
+      vcredRow(1, nowSec - 60 * 60),
       "vcred",
     )).toBeNull();
   });
@@ -104,13 +103,7 @@ describe("resolveSupplementalPrice", () => {
 
     expect(resolveSupplementalPrice(
       { coins: {} },
-      {
-        vcred: {
-          usd: 1,
-          usd_market_cap: 1_000_000,
-          last_updated_at: nowSec + 60 * 60,
-        },
-      },
+      vcredRow(1, nowSec + 60 * 60),
       "vcred",
     )).toBeNull();
   });
@@ -120,13 +113,7 @@ describe("resolveSupplementalPrice", () => {
 
     expect(resolveSupplementalPrice(
       { coins: {} },
-      {
-        vcred: {
-          usd: 1,
-          usd_market_cap: 1_000_000,
-          last_updated_at: nowSec - 60,
-        },
-      },
+      vcredRow(1, nowSec - 60),
       "vcred",
     )).toEqual({
       price: 1,
@@ -244,13 +231,7 @@ describe("resolveSupplementalPrice", () => {
     const nowSec = Math.floor(Date.now() / 1000);
 
     expect(resolveLowVolumeCoinGeckoPrice(
-      {
-        vcred: {
-          usd: 0.42,
-          usd_market_cap: 1_000_000,
-          last_updated_at: nowSec - 6 * 24 * 60 * 60,
-        },
-      },
+      vcredRow(0.42, nowSec - 6 * 24 * 60 * 60),
       "vcred",
     )).toEqual({
       price: 0.42,
@@ -264,13 +245,7 @@ describe("resolveSupplementalPrice", () => {
     const nowSec = Math.floor(Date.now() / 1000);
 
     expect(resolveLowVolumeCoinGeckoPrice(
-      {
-        vcred: {
-          usd: 0.42,
-          usd_market_cap: 1_000_000,
-          last_updated_at: nowSec - 8 * 24 * 60 * 60,
-        },
-      },
+      vcredRow(0.42, nowSec - 8 * 24 * 60 * 60),
       "vcred",
     )).toBeNull();
   });
@@ -291,7 +266,7 @@ describe("resolveSupplementalPrice", () => {
 describe("fetchSupplementalPriceData", () => {
   it("fails closed to an empty coin map on malformed DefiLlama price payloads", async () => {
     mockFetch([{ match: () => true, body: { coins: { "coingecko:test": { price: "1.00" } } } }]);
-    const meta = { ...makeMeta([]), geckoId: "test" } as StablecoinMeta;
+    const meta = geckoMeta();
 
     await expect(fetchSupplementalPriceData([meta], "supplemental-test")).resolves.toEqual({ coins: {} });
   });
@@ -302,7 +277,7 @@ describe("fetchSupplementalPriceData", () => {
       matchRows("SELECT value, updated_at FROM cache WHERE key = ?", [makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "open", nowSec)]),
     ]);
     const fetchMock = mockFetch([], { requireMatch: true });
-    const meta = { ...makeMeta([]), geckoId: "test" } as StablecoinMeta;
+    const meta = geckoMeta();
 
     await expect(fetchSupplementalPriceData([meta], "supplemental-test", undefined, db)).resolves.toEqual({ coins: {} });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -374,14 +349,11 @@ describe("fetchSupplementalPriceData", () => {
       matchRows("SELECT value, updated_at FROM cache WHERE key = ?"),
     ]);
     mockFetch([{ match: () => true, body }]);
-    const meta = { ...makeMeta([]), geckoId: "test" } as StablecoinMeta;
+    const meta = geckoMeta();
 
     await expect(fetchSupplementalPriceData([meta], "supplemental-test", undefined, db)).resolves.toEqual({ coins: {} });
 
-    const circuitWrite = db
-      .getHistory()
-      .find((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === `circuit:${CIRCUIT_SOURCE.DL_COINS}`);
-    expect(JSON.parse(String(circuitWrite?.binds[1]))).toMatchObject({
+    expect(dlCircuitWrite(db)).toMatchObject({
       state: "closed",
       consecutiveFailures: 1,
     });
@@ -393,14 +365,11 @@ describe("fetchSupplementalPriceData", () => {
   ])("records %s from supplemental DefiLlama prices as a DL coins failure", async (_case, status, body) => {
     const db = mockD1([{ match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [] }]);
     mockFetch([{ match: () => true, status, body }]);
-    const meta = { ...makeMeta([]), geckoId: "test" } as StablecoinMeta;
+    const meta = geckoMeta();
 
     await expect(fetchSupplementalPriceData([meta], "supplemental-test", undefined, db)).resolves.toEqual({ coins: {} });
 
-    const circuitWrite = db
-      .getHistory()
-      .find((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === `circuit:${CIRCUIT_SOURCE.DL_COINS}`);
-    expect(JSON.parse(String(circuitWrite?.binds[1]))).toMatchObject({ consecutiveFailures: 1 });
+    expect(dlCircuitWrite(db)).toMatchObject({ consecutiveFailures: 1 });
   });
 });
 

@@ -34,9 +34,14 @@ const BUCKET_START_SEC = 1_774_281_600 - 8 * 3_600;
 // per-chain params unless the case supplies its own aggregation list.
 const runUsdd = (options: NonNullable<Parameters<typeof runAdapter>[2]>) =>
   runAdapter("usdd-data-platform", "usdd-tron-dao-reserve", {
+    nowSec: NOW_SEC,
     ...options,
     config: { params: {}, ...options.config },
   });
+const ETHEREUM_CONFIG = {
+  inputs: { primary: { kind: "http-json" as const, url: ETHEREUM_LATEST } },
+  params: {},
+};
 
 function collateralResponse(items: Array<{ vaultType: string; lockedValue: number }>) {
   const totalCollateralValue = items.reduce((sum, item) => sum + item.lockedValue, 0);
@@ -95,6 +100,8 @@ function tronNetwork(options: {
     calls,
   };
 }
+const runTron = (options?: Parameters<typeof tronNetwork>[0]) =>
+  runUsdd({ network: tronNetwork(options).spec });
 
 function expectUnverifiedClock(result: AdapterResult) {
   expect(result.metadata?.sourceTimestamp).toBeUndefined();
@@ -226,19 +233,13 @@ describe("adaptUsddLatestCollateral", () => {
 describe("fetchUsddDataPlatformReserves", () => {
   it("fetches current collateral and same-chain collateral-history, staying unverified without an exact match", async () => {
     const { result, network } = await runUsdd({
-      config: {
-        inputs: {
-          primary: { kind: "http-json", url: ETHEREUM_LATEST },
-        },
-        params: {},
-      },
+      config: ETHEREUM_CONFIG,
       network: {
         json: {
           [ETHEREUM_LATEST]: collateralResponse([{ vaultType: "USDT-A", lockedValue: 100 }]),
           [ETHEREUM_HISTORY]: EMPTY_HISTORY,
         },
       },
-      nowSec: NOW_SEC,
     });
 
     expect(result.slices).toEqual([
@@ -256,7 +257,6 @@ describe("fetchUsddDataPlatformReserves", () => {
           [TRON_LATEST]: { data: { items: [{ vaultType: "PSM-USDT-A", lockedValue: 100 }] } },
         },
       },
-      nowSec: NOW_SEC,
       validate: false,
     })).rejects.toThrow("returned code");
   });
@@ -267,7 +267,6 @@ describe("fetchUsddDataPlatformReserves", () => {
           [TRON_LATEST]: { code: 0, data: { items: [{ vaultType: "PSM-USDT-A" }] } },
         },
       },
-      nowSec: NOW_SEC,
       validate: false,
     })).rejects.toThrow("collateral item 0 lockedValue");
   });
@@ -302,7 +301,6 @@ describe("fetchUsddDataPlatformReserves", () => {
           [BSC_HISTORY]: EMPTY_HISTORY,
         },
       },
-      nowSec: NOW_SEC,
     });
 
     expect(result.slices).toEqual([
@@ -334,7 +332,6 @@ describe("fetchUsddDataPlatformReserves", () => {
           [BSC_HISTORY]: chainRow(50, BUCKET_START_SEC),
         },
       },
-      nowSec: NOW_SEC,
     });
     expect(result.metadata).toMatchObject({
       sourceTimestamp: BUCKET_START_SEC - 86_400,
@@ -354,25 +351,14 @@ describe("fetchUsddDataPlatformReserves", () => {
           [BSC_HISTORY]: { status: 503, body: "upstream down" },
         },
       },
-      nowSec: NOW_SEC,
     }));
     expectUnverifiedClock(result);
   });
 
   it("fails closed instead of publishing a surviving chain as the whole book", async () => {
     await expect(runAdapterWithFakeTimers(() => runUsdd({
-      config: {
-        inputs: { primary: { kind: "http-json", url: ETHEREUM_LATEST } },
-        params: { additionalCollateralUrls: [TRON_LATEST, BSC_LATEST] },
-      },
-      network: {
-        json: {
-          [ETHEREUM_LATEST]: collateralResponse([{ vaultType: "SA001-A", lockedValue: 200 }]),
-          [TRON_LATEST]: { status: 503, body: "upstream down" },
-          [BSC_LATEST]: collateralResponse([{ vaultType: "PSM-USDT-A", lockedValue: 50 }]),
-        },
-      },
-      nowSec: NOW_SEC,
+      config: chainConfig,
+      network: { json: { ...chainFeeds, [TRON_LATEST]: { status: 503, body: "upstream down" } } },
       validate: false,
     }))).rejects.toThrow(/503/);
   });
@@ -386,18 +372,8 @@ describe("fetchUsddDataPlatformReserves", () => {
     { label: "a non-array items field", payload: { code: 0, data: { items: {} } }, error: /collateral feed items is not an array|data\.items/ },
   ])("fails closed when a configured chain feed carries $label", async ({ payload, error }) => {
     await expect(runUsdd({
-      config: {
-        inputs: { primary: { kind: "http-json", url: ETHEREUM_LATEST } },
-        params: { additionalCollateralUrls: [TRON_LATEST, BSC_LATEST] },
-      },
-      network: {
-        json: {
-          [ETHEREUM_LATEST]: collateralResponse([{ vaultType: "SA001-A", lockedValue: 200 }]),
-          [TRON_LATEST]: payload,
-          [BSC_LATEST]: collateralResponse([{ vaultType: "PSM-USDT-A", lockedValue: 50 }]),
-        },
-      },
-      nowSec: NOW_SEC,
+      config: chainConfig,
+      network: { json: { ...chainFeeds, [TRON_LATEST]: payload } },
       validate: false,
     })).rejects.toThrow(error);
   });
@@ -443,9 +419,8 @@ describe("USDD collateral-history freshness join", () => {
 
   it("publishes verified freshness when the history join matches", async () => {
     const { result } = await runUsdd({
-      config: { inputs: { primary: { kind: "http-json", url: ETHEREUM_LATEST } }, params: {} },
+      config: ETHEREUM_CONFIG,
       network: { json: { [ETHEREUM_LATEST]: latest, [ETHEREUM_HISTORY]: { code: 0, data: { items: [liveRow] } } } },
-      nowSec: NOW_SEC,
     });
     expect(result.metadata).toMatchObject({
       sourceTimestamp: BUCKET_START_SEC,
@@ -457,9 +432,8 @@ describe("USDD collateral-history freshness join", () => {
   it("withholds the history clock and degrades a truncated itemized book", async () => {
     const truncated = { ...latest, data: { ...latest.data, items: [{ vaultType: "PSM-USDT-A", lockedValue: 100 }] } };
     const { result, network } = await runUsdd({
-      config: { inputs: { primary: { kind: "http-json", url: ETHEREUM_LATEST } }, params: {} },
+      config: ETHEREUM_CONFIG,
       network: { json: { [ETHEREUM_LATEST]: truncated, [ETHEREUM_HISTORY]: { code: 0, data: { items: [liveRow] } } } },
-      nowSec: NOW_SEC,
     });
     expectUnverifiedClock(result);
     expect(result.metadata).toMatchObject({ itemizedCollateralUsd: 100, itemizedCollateralReconciled: false });
@@ -490,7 +464,6 @@ describe("USDD collateral-history freshness join", () => {
             request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
           }),
         } },
-        nowSec: NOW_SEC,
       });
       void outcome.then(() => { settled = true; }, () => { settled = true; });
       await vi.advanceTimersByTimeAsync(USDD_HISTORY_TIMEOUT_MS - 1);
@@ -507,9 +480,8 @@ describe("USDD collateral-history freshness join", () => {
 
   it("keeps unverified freshness when collateral-history fails", async () => {
     const { result } = await runAdapterWithFakeTimers(() => runUsdd({
-      config: { inputs: { primary: { kind: "http-json", url: ETHEREUM_LATEST } }, params: {} },
+      config: ETHEREUM_CONFIG,
       network: { json: { [ETHEREUM_LATEST]: latest } },
-      nowSec: NOW_SEC,
       allowUnmatched: true,
     }));
     expectUnverifiedClock(result);
@@ -525,7 +497,6 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
         trongridApiKey: "tron-test-key",
         ...(pinned ? { observedBlock: { chain: "tron", number: 100, timestamp: 1000 } } : {}),
       },
-      nowSec: NOW_SEC,
     });
     const calls = network.fetchSpy.getHistory().filter(request => request.url.includes("triggerconstantcontract"));
     expect(calls).toHaveLength(pinned ? 0 : 5);
@@ -536,11 +507,7 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
   });
 
   it("publishes the GemJoin's USDT balance as live-direct PSM capacity", async () => {
-    const { spec } = tronNetwork();
-    const { result, network } = await runUsdd({
-      network: spec,
-      nowSec: NOW_SEC,
-    });
+    const { result, network } = await runTron();
     expect(network.fetchSpy.getHistory().map(request => request.url)).toEqual([
       TRON_LATEST,
       TRON_HISTORY,
@@ -569,10 +536,7 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
 
   it("reads the balance of the address the PSM itself reports as its GemJoin", async () => {
     const { spec, calls } = tronNetwork();
-    await runUsdd({
-      network: spec,
-      nowSec: NOW_SEC,
-    });
+    await runUsdd({ network: spec });
 
     const balanceCall = calls.find((call) => call.function_selector === "balanceOf(address)");
     expect(balanceCall?.contract_address).toBe("41a614f803b6fd780986a42c78ec9c7f77e6ded13c");
@@ -582,12 +546,8 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
   });
 
   it("converts a nonzero WAD tout into basis points", async () => {
-    const { spec } = tronNetwork({
+    const { result } = await runTron({
       words: { ...defaultPsmWords(), "tout()": toWord(1_000_000_000_000_000n) },
-    });
-    const { result } = await runUsdd({
-      network: spec,
-      nowSec: NOW_SEC,
     });
 
     expect(result.metadata?.redemption).toMatchObject({ feeBps: 10 });
@@ -598,24 +558,16 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
     ["reports a zero GemJoin balance as an open route with no capacity", 0, "open", () => ({ ...defaultPsmWords(), "balanceOf(address)": toWord(0n) })],
     ["marks the route paused when buyGem is disabled", 33_195_883.987282, "paused", () => ({ ...defaultPsmWords(), "buyEnabled()": toWord(0n) })],
   ] as const)("%s", async (_title, capacityUsd, routeStatus, words) => {
-    const { spec } = tronNetwork({
+    const { result } = await runTron({
       words: words(),
-    });
-    const { result } = await runUsdd({
-      network: spec,
-      nowSec: NOW_SEC,
     });
 
     expect(result.metadata?.redemption).toMatchObject({ capacityUsd, routeStatus });
   });
 
   it("withholds redemption telemetry when a read fails", async () => {
-    const { spec } = tronNetwork({
+    const { result } = await runTron({
       words: { ...defaultPsmWords(), "balanceOf(address)": null },
-    });
-    const { result } = await runUsdd({
-      network: spec,
-      nowSec: NOW_SEC,
     });
 
     expect(result.metadata?.redemption).toBeUndefined();
@@ -624,15 +576,11 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
   });
 
   it("withholds redemption telemetry when the PSM no longer points at the pinned GemJoin", async () => {
-    const { spec } = tronNetwork({
+    const { result } = await runTron({
       words: {
         ...defaultPsmWords(),
         "gemJoin()": "0000000000000000000000001111111111111111111111111111111111111111",
       },
-    });
-    const { result } = await runUsdd({
-      network: spec,
-      nowSec: NOW_SEC,
     });
 
     expect(result.redemptionHoldBlocked).toBe(true);
@@ -640,11 +588,7 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
   });
 
   it("withholds redemption telemetry when the request throws", async () => {
-    const { spec } = tronNetwork({ fail: true });
-    const { result } = await runAdapterWithFakeTimers(() => runUsdd({
-      network: spec,
-      nowSec: NOW_SEC,
-    }));
+    const { result } = await runAdapterWithFakeTimers(() => runTron({ fail: true }));
 
     expect(result.metadata?.redemption).toBeUndefined();
   });

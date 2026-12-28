@@ -10,7 +10,7 @@ import { buildPendingClosureHoldStatements, hasCurrentPendingClosureVerdict, bui
 import { evaluatePromotionDecision } from "../pending-depeg-confirmation-decision";
 import {
   buildConfirmationPlan, SELECT_PENDING_CONFIRMATION_SQL,
-  type ConfirmationEvidenceInput, type ConfirmationPlanInput, type ConfirmationPlanReady,
+  type ConfirmationEvidenceInput, type ConfirmationPlan, type ConfirmationPlanInput, type ConfirmationPlanReady,
 } from "../pending-depeg-confirmation";
 import { collectConfirmationEvidence } from "../pending-depeg-confirmation-evidence";
 
@@ -61,12 +61,17 @@ const nativeBrz = (price: number): Partial<StablecoinData> => ({
 });
 const brzRow = { stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL" } as const;
 const nativeBrzRow = { ...brzRow, peg_reference: 1, reason: "large-cap+native-origin" } as const;
+const brlFx = (count: number): Pick<Spec, "rates" | "rateSources" | "rateCounts"> =>
+  ({ rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: count } });
+/** First, last and peak observations all at one reading. */
+const steady = (bps: number, price: number) =>
+  ({ first_seen_bps: bps, first_price: price, last_seen_bps: bps, last_price: price, peak_seen_bps: bps, peak_price: price });
 const PLAN_CASES: Spec[] = [
   { label: "rejects an invalid stored peg reference", row: { id: 1, peg_reference: 0 }, kind: "mutate", outcome: "rejected", reason: "invalid-peg-reference:0" },
   { label: "waits when the refreshed fiat median is thin despite a stored reference", row: { ...brzRow, id: 2, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.3 }, rateSources: { peggedREAL: "median" }, rateCounts: { peggedREAL: 1 }, kind: "wait", reason: "peg-reference-unavailable" },
   { label: "waits instead of deleting when a thin fiat reference has no valid stored reference", row: { ...brzRow, id: 3, peg_reference: 0 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.3 }, rateSources: { peggedREAL: "median" }, rateCounts: { peggedREAL: 1 }, kind: "wait", reason: "peg-reference-unavailable" },
-  { label: "clears BRZ pending rows when the direct BRL quote is back inside threshold", row: { ...brzRow, id: 4, direction: "above", first_seen_bps: 180, first_price: 0.190587, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 2 }, nativePrice: 0.995, kind: "mutate", outcome: "recovered", reason: "native-peg-recovered" },
-  { label: "retains BRZ pending rows in the gap between recovery and promotion", row: { ...brzRow, id: 5, direction: "above", first_seen_bps: 180, first_price: 0.190587, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 2 }, nativePrice: 1.01, kind: "ready", peg: 0.18765951 },
+  { label: "clears BRZ pending rows when the direct BRL quote is back inside threshold", row: { ...brzRow, id: 4, direction: "above", first_seen_bps: 180, first_price: 0.190587, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, ...brlFx(2), nativePrice: 0.995, kind: "mutate", outcome: "recovered", reason: "native-peg-recovered" },
+  { label: "retains BRZ pending rows in the gap between recovery and promotion", row: { ...brzRow, id: 5, direction: "above", first_seen_bps: 180, first_price: 0.190587, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, ...brlFx(2), nativePrice: 1.01, kind: "ready", peg: 0.18765951 },
   { label: "clears a pending row when the authoritative primary recovered", row: { id: 6 }, asset: usdPyth, kind: "mutate", outcome: "recovered", reason: "authoritative-primary-recovered" },
   { label: "orders a legacy USD recovery by the authoritative quote update", row: { last_seen_at: NOW_SEC - 120 },
     asset: { ...usdPyth, priceObservedAtMode: undefined, priceObservedAt: undefined }, kind: "mutate", outcome: "recovered", reason: "authoritative-primary-recovered" },
@@ -78,15 +83,15 @@ const PLAN_CASES: Spec[] = [
     row: { last_live_event_end_at: NOW_SEC - 60 }, kind: "mutate", outcome: "superseded", reason: "live-event-ended-after-pending-discovery" },
   { label: "does not promote before threshold observations span the full window", row: { id: 8, first_seen_at: NOW_SEC - DEPEG_PENDING_MIN_AGE_SEC + 60 }, kind: "wait", reason: "too-young" },
   { label: "waits on native-origin state when benchmark and native evidence are unavailable", row: { ...nativeBrzRow, id: 9, first_seen_bps: -242, first_price: 0.18 }, asset: nativeBrz(0.18), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "median" }, rateCounts: { peggedREAL: 2 }, kind: "wait", reason: "peg-reference-unavailable" },
-  { label: "credits a fresh independent primary source when a native-origin move persists", row: { ...nativeBrzRow, id: 11, first_seen_bps: -940, first_price: 0.17, last_seen_bps: -940, last_price: 0.17, peak_seen_bps: -940, peak_price: 0.17 }, asset: nativeBrz(0.0319021167), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 }, nativeOnsetVenue: "bitso", kind: "ready", peg: 1, primarySources: ["primary:oracle:pyth"] },
-  { label: "records a fresh independent primary source when a native-origin move recovers", row: { ...nativeBrzRow, id: 12, first_seen_bps: -242, first_price: 0.9758 }, asset: nativeBrz(0.18765951), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 }, nativeOnsetVenue: "bitso", kind: "mutate", outcome: "recovered", reason: "authoritative-primary-recovered", opposingSources: "primary:oracle:pyth+primary:authoritative" },
+  { label: "credits a fresh independent primary source when a native-origin move persists", row: { ...nativeBrzRow, id: 11, ...steady(-940, 0.17) }, asset: nativeBrz(0.0319021167), meta: brlMeta, ...brlFx(1), nativeOnsetVenue: "bitso", kind: "ready", peg: 1, primarySources: ["primary:oracle:pyth"] },
+  { label: "records a fresh independent primary source when a native-origin move recovers", row: { ...nativeBrzRow, id: 12, first_seen_bps: -242, first_price: 0.9758 }, asset: nativeBrz(0.18765951), meta: brlMeta, ...brlFx(1), nativeOnsetVenue: "bitso", kind: "mutate", outcome: "recovered", reason: "authoritative-primary-recovered", opposingSources: "primary:oracle:pyth+primary:authoritative" },
   { label: "withholds a pending event whose peg differs from its asset and registry", row: { id: 13, stablecoin_id: brlMeta.id, peg_type: "peggedUSD" }, asset: brz, meta: brlMeta, kind: "wait", reason: "peg-reference-unavailable" },
   { label: "withholds a mismatched asset even with an agreeing pending peg and native quote", row: { stablecoin_id: brlMeta.id, peg_type: "peggedREAL" }, asset: { ...brz, pegType: "peggedUSD" }, meta: brlMeta, nativePrice: 1, kind: "wait", reason: "peg-reference-unavailable" },
   { label: "returns a ready plan for an aged pending row", row: { id: 10 }, kind: "ready", peg: 1 },
   { label: "does not mark a closure hold when the candidate lacks a current quote", row: { id: 14 }, meta: goldMeta, now: 1_794_758_400, kind: "wait", reason: "peg-reference-unavailable" },
   { label: "holds from a current sub-band sample during the closure", row: { id: 15, peg_type: "peggedGOLD", last_seen_bps: -200 }, asset: { price: 3_880, pegType: "peggedGOLD" }, meta: goldMeta, rates: { peggedGOLD: 3_880 }, rateSources: { peggedGOLD: "fallback" }, now: 1_794_758_400, kind: "wait", reason: "reference-market-closed" },
   { label: "holds a 24.996% primary reading below the raw closure cutoff", row: { id: 16, peg_type: "peggedEUR" }, asset: { price: 0.75004, pegType: "peggedEUR" }, meta: eurMeta, rates: { peggedEUR: 1 }, rateSources: { peggedEUR: "fx" }, nativePrice: 0.755, now: 1_794_758_400, kind: "wait", reason: "reference-market-closed" },
-  { label: "assesses a traded native-origin FX candidate through the closed session", row: { ...nativeBrzRow, id: 17, first_seen_bps: -242, first_price: 0.98 }, asset: nativeBrz(0.18765951), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 }, nativePrice: 0.98, now: 1_794_758_400, kind: "ready", peg: 1, threshold: 150 },
+  { label: "assesses a traded native-origin FX candidate through the closed session", row: { ...nativeBrzRow, id: 17, first_seen_bps: -242, first_price: 0.98 }, asset: nativeBrz(0.18765951), meta: brlMeta, ...brlFx(1), nativePrice: 0.98, now: 1_794_758_400, kind: "ready", peg: 1, threshold: 150 },
   { label: "does not treat a 24.5% native discount as recovery from a 25.5% weekend primary discount",
     row: { id: 18, peg_type: "peggedEUR", last_seen_bps: -2550 }, asset: { price: 0.8195, pegType: "peggedEUR" },
     meta: eurMeta, rates: { peggedEUR: 1.1 }, rateSources: { peggedEUR: "fx" }, nativePrice: 0.755,
@@ -146,6 +151,15 @@ async function planWithFx(
 
 const readSelectedPending = (sqlite: DatabaseSync) =>
   sqlite.prepare(SELECT_PENDING_CONFIRMATION_SQL).get() as unknown as PendingDepegRow;
+const readPendingById = (sqlite: DatabaseSync, id: number) =>
+  sqlite.prepare("SELECT * FROM depeg_pending WHERE id = ?").get(id) as unknown as PendingDepegRow;
+/** The sub-band closure hold in PLAN_CASES (row 15). */
+const closureInput = (db: D1Database) => makeInput(db, PLAN_CASES.find((spec) => spec.row?.id === 15)!);
+
+function expectReady(plan: ConfirmationPlan): asserts plan is ConfirmationPlanReady {
+  expect(plan.kind).toBe("ready");
+  if (plan.kind !== "ready") throw new Error(`unexpected plan kind: ${plan.kind}`);
+}
 
 afterEach(() => { for (const sqlite of openDbs.splice(0)) sqlite.close(); });
 
@@ -248,15 +262,13 @@ describe("buildConfirmationPlan", () => {
         price: 1.078, pegReference: 1.1, bps: -200, direction: "below", reason: "low-confidence",
         seenAt, quoteObservedAt: seenAt - 30, sourceKeys: ["coingecko"] }).run();
     }
-    const pending = sqlite.prepare(SELECT_PENDING_CONFIRMATION_SQL).get() as unknown as PendingDepegRow;
+    const pending = readSelectedPending(sqlite);
     const input = makeInput(db, { kind: "ready", meta, now, row: pending, asset: { pegType: "peggedEUR", price: null }, rates: { peggedEUR: 1.1 }, rateSources: { peggedEUR: "fx" } });
     const fx = referenceState(input.pegRates, now - 60);
     input.referenceContext = attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
     const plan = buildConfirmationPlan(input);
     if (plan.kind !== "ready") throw new Error(`Expected secondary evaluation, got ${plan.kind}`);
-    const collect = (pool: { observedAt: number; upstreamKeys?: string[] }) => collectConfirmationEvidence({
-      ...plan, db, now, dexPriceRows: new Map(), dexPriceSources: new Map(), cexAllowed: false, cexPrices: null,
-      coingeckoAllowed: false, coingeckoApiKey: undefined, signal: undefined,
+    const collect = (pool: { observedAt: number; upstreamKeys?: string[] }) => collectPlanEvidence(db, plan, now, {
       poolChallengers: new Map([[meta.id, [{ price: 1.078, tvlUsd: 8e6, protocol: "curve", sourceFamily: "direct_api", chain: "ethereum", ...pool }]]]),
     });
     expect((await collect({ observedAt: now - 1800 })).poolStatus).toBe("insufficient");
@@ -424,8 +436,7 @@ describe("buildConfirmationPlan", () => {
     const input = makeInput(db, { row: nativeBrzRow, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.193 }, rateSources: { peggedREAL: "fx" }, kind: "ready" });
     input.nativePegQuote = { stablecoinId, pegCurrency, geckoId: "brz", price: 1, updatedAt: NOW_SEC - 30 };
     const plan = buildConfirmationPlan(input);
-    expect(plan.kind).toBe("ready");
-    if (plan.kind !== "ready") throw new Error(`unexpected plan kind: ${plan.kind}`);
+    expectReady(plan);
     expect(plan.nativeSignal).toBeNull();
     expect(plan.authoritativePrice).toBeNull();
     expect(plan.nativePegQuote).toBeUndefined();
@@ -466,7 +477,7 @@ describe("buildConfirmationPlan", () => {
   it("withholds an implausible native-origin sample as unavailable evidence", () => {
     const { db } = fixture();
     const input = makeInput(db, {
-      row: { id: 14, stablecoin_id: "ceur-celo", symbol: "EURm", peg_type: "peggedEUR", direction: "above", first_seen_bps: 15_984, first_price: 2.598389348610164, last_seen_bps: 15_984, last_price: 2.598389348610164, peak_seen_bps: 15_984, peak_price: 2.598389348610164, peg_reference: 1, reason: "large-cap+native-origin" },
+      row: { id: 14, stablecoin_id: "ceur-celo", symbol: "EURm", peg_type: "peggedEUR", direction: "above", ...steady(15_984, 2.598389348610164), peg_reference: 1, reason: "large-cap+native-origin" },
       asset: { id: "ceur-celo", symbol: "EURm", pegType: "peggedEUR", price: 1.16 },
       meta: eurMeta,
       rates: { peggedEUR: 1.16 },
@@ -476,8 +487,7 @@ describe("buildConfirmationPlan", () => {
       peg: 1,
     });
     const plan = buildConfirmationPlan(input);
-    expect(plan.kind).toBe("ready");
-    if (plan.kind !== "ready") throw new Error(`unexpected plan kind: ${plan.kind}`);
+    expectReady(plan);
     expect(plan.nativeSignal).toBeNull();
     expect(plan.authoritativePrice).toBeNull();
     expect(plan.nativeQuoteImplausibility?.reason).toBe("native-quote-above-peg-reference-band");
@@ -487,19 +497,16 @@ describe("buildConfirmationPlan", () => {
   it("admits an extreme native-origin sample corroborated by an independent source family", () => {
     const { db } = fixture();
     const input = makeInput(db, {
-      row: { ...nativeBrzRow, id: 15, direction: "below", first_seen_bps: -6_000, first_price: 0.4, last_seen_bps: -6_000, last_price: 0.4, peak_seen_bps: -6_000, peak_price: 0.4 },
+      row: { ...nativeBrzRow, id: 15, direction: "below", ...steady(-6_000, 0.4) },
       asset: nativeBrz(0.075),
       nativeOnsetVenue: "bitso",
       meta: brlMeta,
-      rates: { peggedREAL: 0.18765951 },
-      rateSources: { peggedREAL: "fx" },
-      rateCounts: { peggedREAL: 1 },
+      ...brlFx(1),
       kind: "ready",
       peg: 1,
     });
     const plan = buildConfirmationPlan(input);
-    expect(plan.kind).toBe("ready");
-    if (plan.kind !== "ready") throw new Error(`unexpected plan kind: ${plan.kind}`);
+    expectReady(plan);
     expect(plan.nativeQuoteImplausibility).toBeNull();
     expect(plan.evidence.unavailableSources).not.toContain("native:brl:native-quote-extreme-move");
   });
@@ -507,35 +514,32 @@ describe("buildConfirmationPlan", () => {
   it("does not record a recovery from an implausible native-origin sample", () => {
     const { db } = fixture();
     const input = makeInput(db, {
-      row: { ...nativeBrzRow, id: 16, direction: "below", first_seen_bps: -940, first_price: 0.17, last_seen_bps: -940, last_price: 0.17, peak_seen_bps: -940, peak_price: 0.17 },
+      row: { ...nativeBrzRow, id: 16, direction: "below", ...steady(-940, 0.17) },
       asset: nativeBrz(0.18765951),
       meta: brlMeta,
-      rates: { peggedREAL: 0.18765951 },
-      rateSources: { peggedREAL: "fx" },
-      rateCounts: { peggedREAL: 1 },
+      ...brlFx(1),
       kind: "ready",
       peg: 1,
     });
     const plan = buildConfirmationPlan(input);
-    expect(plan.kind).toBe("ready");
-    if (plan.kind !== "ready") throw new Error(`unexpected plan kind: ${plan.kind}`);
+    expectReady(plan);
     expect(plan.nativeQuoteImplausibility?.reason).toBe("native-quote-extreme-move");
     expect(plan.evidence.unavailableSources).toContain("native:brl:native-quote-extreme-move");
   });
 
   it("does not record a closure hold from a numeric fallback without denominator metadata", () => {
     const { db } = fixture();
-    const input = makeInput(db, PLAN_CASES.find((spec) => spec.row?.id === 15)!);
+    const input = closureInput(db);
     input.referenceContext = undefined;
     expect(buildConfirmationPlan(input)).toEqual({ kind: "wait", reason: "reference-market-closed", legacyClosure: true });
   });
 
   it("binds a hold verdict to a pending episode revision", async () => {
     const { sqlite, db } = fixture();
-    const input = makeInput(db, PLAN_CASES.find((spec) => spec.row?.id === 15)!);
+    const input = closureInput(db);
     seed(sqlite, input.row);
     expect(buildConfirmationPlan(input)).toEqual({ kind: "wait", reason: "reference-market-closed" });
-    const readRow = () => sqlite.prepare("SELECT * FROM depeg_pending WHERE id = ?").get(input.row.id) as unknown as PendingDepegRow;
+    const readRow = () => readPendingById(sqlite, input.row.id);
     const updateHold = sqlite.prepare("UPDATE depeg_pending SET reference_market_held_at = ? WHERE id = ?");
     const recordHold = (row: PendingDepegRow, at: number | null) => db.batch(buildPendingClosureHoldStatements(db, row, at));
     await recordHold(input.row, input.now);
@@ -559,9 +563,9 @@ describe("buildConfirmationPlan", () => {
 
   it("treats unreadable stored closure evidence as no current verdict", () => {
     const { sqlite, db } = fixture();
-    const input = makeInput(db, PLAN_CASES.find((spec) => spec.row?.id === 15)!);
+    const input = closureInput(db);
     seed(sqlite, input.row);
-    const readRow = () => sqlite.prepare("SELECT * FROM depeg_pending WHERE id = ?").get(input.row.id) as unknown as PendingDepegRow;
+    const readRow = () => readPendingById(sqlite, input.row.id);
     sqlite.prepare("UPDATE depeg_pending SET reference_market_held_at = ? WHERE id = ?").run(input.now, input.row.id);
     for (const unreadable of ["not-json", "null", "[]", '"text"']) {
       sqlite.prepare("UPDATE depeg_pending SET peer_basis_json = ? WHERE id = ?").run(unreadable, input.row.id);
@@ -612,8 +616,7 @@ describe("buildConfirmationPlan", () => {
       expect(sqlite.prepare("SELECT id FROM depeg_pending WHERE id = ?").get(input.row.id)).toBeUndefined();
       return;
     }
-    expect(plan.kind).toBe("ready");
-    if (plan.kind !== "ready") throw new Error(`unexpected plan kind: ${plan.kind}`);
+    expectReady(plan);
     expect(plan.pegReference).toBe(spec.peg);
     expect(plan.outcomeState.pegReference).toBe(input.row.peg_reference);
     if (spec.threshold != null) expect(plan.threshold).toBe(spec.threshold);
