@@ -1043,11 +1043,16 @@ export async function collectPrimaryProviderQuotes(params: {
   });
   // A successful read stays provisional until every later await finishes, because its USDT/USD anchor can still be vetoed.
   let provisionalUsdsV4: { quote: UsdsUniswapV4Quote; elapsed: { elapsedMs: number } } | undefined;
-  const withholdVetoedUsdsUniswapV4 = () => {
-    if (!provisionalUsdsV4 || !isUsdtVetoed()) return;
-    const reason = "usdt_anchor_venue_disagreement";
+  const recheckUsdsUniswapV4 = () => {
+    if (!provisionalUsdsV4) return;
+    const veto = isUsdtVetoed();
+    if (!veto && validatePricingSourceFreshness({
+      source: "uniswap-v4-onchain", observedAt: provisionalUsdsV4.quote.observedAt,
+      requireObservedAt: true, maxFutureSkewSec: 0,
+    }).accepted) return;
+    const reason = veto ? "usdt_anchor_venue_disagreement" : "dependency-age";
     logWorkerEventArgs("handler", "warn", `[primary-prices] USDS Uniswap v4 on-chain: withheld after read, ${reason}`);
-    diagnoseUsdsUniswapV4({ ok: true, reason, category: "price-rejected", dependencyUnavailable: true, elapsed: provisionalUsdsV4.elapsed });
+    diagnoseUsdsUniswapV4({ ok: true, reason, category: veto ? "price-rejected" : "stale", dependencyUnavailable: true, elapsed: provisionalUsdsV4.elapsed });
     quoteMaps.uniswapV4QuotesByCoinId = undefined;
     provisionalUsdsV4 = undefined;
   };
@@ -1083,7 +1088,7 @@ export async function collectPrimaryProviderQuotes(params: {
         quoteMaps.uniswapV4QuotesByCoinId = new Map([[USDS_UNISWAP_V4_STABLECOIN_ID, quote]]);
         provisionalUsdsV4 = { quote, elapsed };
         // Check before the circuit write, which can outlast the disagreement.
-        withholdVetoedUsdsUniswapV4();
+        recheckUsdsUniswapV4();
       } else {
         const ok = outcome.kind !== "upstream-error";
         const anchorExpired = ok && reason === "dependency-age";
@@ -1096,7 +1101,7 @@ export async function collectPrimaryProviderQuotes(params: {
       return isSuccessfulOutcome(outcome);
     });
     // Recheck before the AMM probes, which steer away from the pool and venue behind an admitted quote.
-    withholdVetoedUsdsUniswapV4();
+    recheckUsdsUniswapV4();
   };
   const collectAmm = async () => {
     if (!chainRpcs?.size) return;
@@ -1235,7 +1240,7 @@ export async function collectPrimaryProviderQuotes(params: {
   throwIfAborted(signal);
   await collectAmm();
   throwIfAborted(signal);
-  withholdVetoedUsdsUniswapV4();
+  recheckUsdsUniswapV4();
 
   // The native observer starts only after every earlier provider/body drains.
   // Its CG parent is dependency-only and never becomes a stablecoin candidate.
@@ -1243,7 +1248,7 @@ export async function collectPrimaryProviderQuotes(params: {
     if (sourceAllowed.hiveMarket) {
       const parent = sourceAllowed.cg ? quoteMaps.cgQuotes.get("hive") : undefined;
       const result = await fetchHiveNativeHbdPrice(parent ? { id: "hive", ...parent } : undefined, { signal, generation: nowSec });
-      withholdVetoedUsdsUniswapV4();
+      recheckUsdsUniswapV4();
       quoteMaps.hiveNativeQuote = result.quote;
       quoteMaps.hiveVetoMid = result.vetoMid;
       quoteMaps.hiveVetoUnavailableReason = result.vetoMid
@@ -1285,7 +1290,7 @@ export async function collectPrimaryProviderQuotes(params: {
   }
 
   // No await may follow, so the veto and the diagnostic match what consensus receives.
-  withholdVetoedUsdsUniswapV4();
+  recheckUsdsUniswapV4();
   if (provisionalUsdsV4) diagnoseUsdsUniswapV4({ ok: true, ...provisionalUsdsV4 });
   return { quoteMaps, providerDiagnostics };
 }

@@ -443,6 +443,13 @@ describe("critical publication provider collection", () => {
         errorMessage: "usdt_anchor_venue_disagreement", assetAttempts: [{ state: "attempted", result: "rejected" }] }]);
       expect(outcomes).toHaveBeenCalledWith(db, CS.USDS_UNISWAP_V4, true);
     }
+    setClock(0);
+    mockCoinbaseOk([]);
+    outcomes.mockResolvedValue(null);
+    vi.spyOn(hive, "fetchHiveNativeHbdPrice").mockImplementationOnce(async () => { setClock(291); return native; });
+    const expired = await run();
+    expect(expired.results.get("usds-sky")?.source).toBe("coingecko");
+    expectDiagnostic(expired.providerDiagnostics, { source: "uniswap-v4-onchain", success: false, resolvedCount: 0, rejectionReasonCounts: { stale: 1 } });
     v4.mockClear(); outcomes.mockReset().mockResolvedValue(null);
     // Three seconds pass before the v4 step: a book dated ahead becomes current, and a veto outlives the book that raised it.
     for (const [usdtAt, coinbase, coinbaseAt, errorMessage, category] of [
