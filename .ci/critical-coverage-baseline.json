@@ -426,6 +426,7 @@
     "worker/src/lib/stablecoin-publication-health.ts": 100,
     "worker/src/lib/stablecoin-publication-reviews.ts": 100,
     "worker/src/lib/stablecoins-cache.ts": 100,
-    "worker/src/lib/stress-signals-current-rows.ts": 100
+    "worker/src/lib/stress-signals-current-rows.ts": 100,
+    "worker/src/lib/usds-uniswap-v4-price.ts": 97.2
   }
 }

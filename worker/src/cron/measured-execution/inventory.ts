@@ -11,7 +11,13 @@ import type { DexApiPool, DexApiPricingOnlyInvalidation, FluidPoolTokenMeta } fr
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import type { FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
-import { getAdmittedDexMarketMark, getClosedReferenceDexValuation, getMeasuredTokenReferenceUsdPrice, type DexValuationPrices } from "../../lib/dex-api-token-pricing";
+import {
+  getAdmittedDexMarketMark,
+  getClosedReferenceDexValuation,
+  getMeasuredTokenReferenceUsdPrice,
+  isSelfValuedDexMarketMark,
+  type DexValuationPrices,
+} from "../../lib/dex-api-token-pricing";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -308,7 +314,10 @@ export function buildMeasuredExecutionTargetValue(
         marketMark: { stablecoinId: id, ...mark, valuationPolicy: "independent-token-market-v1" as const } };
     }
     const mark = closure?.mark ?? getAdmittedDexMarketMark(prices, id, input.capturedAt);
-    return (mark?.observedAtMode === "upstream" || mark?.corroboration === "multi-source" || mark?.fxReference) &&
+    const poolKey = canonicalExitRouteAssetKey(input.chain, input.poolId);
+    return mark &&
+      !isSelfValuedDexMarketMark(mark, poolKey) &&
+      (mark.observedAtMode === "upstream" || mark.corroboration === "multi-source" || mark.fxReference) &&
       mark.priceUsd === token.referencePriceUsd
       ? { ...token, marketMark: { stablecoinId: id, ...mark } }
       : token;

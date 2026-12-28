@@ -1,6 +1,6 @@
 import { readProviderAvailability, recordProviderEnvironmentAvailable, recordProviderEnvironmentBlocked } from "../../lib/pricing-provider-runtime-state";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_ACTIVE_META_BY_ID, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import {
   CURVE_ORACLE_MAX_FUTURE_SKEW_SEC,
@@ -9,7 +9,9 @@ import {
   fetchCurveOracleEma,
   type CurveAnchorMark,
   type CurveAnchorMarks,
+  type CurveWrapperMarketMark,
 } from "../../lib/curve-onchain";
+import { fetchUsdsUniswapV4Price, type UsdsUniswapV4Quote } from "../../lib/usds-uniswap-v4-price";
 import { fetchCoingeckoSimplePrices, type CoingeckoSimplePriceEntry } from "../../lib/coingecko-simple-price";
 import { fetchHiveNativeHbdPrice, type HiveVetoSignal } from "../../lib/hive-market-price";
 import type { HiveNativePriceQuote } from "@shared/types/hive-market-price";
@@ -40,7 +42,11 @@ import {
   type DexPriceSourceLoadTelemetry,
   type LoadedDexPrices,
 } from "../../lib/depeg-helpers";
-import { CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY } from "../../lib/dex-liquidity-price-lineage";
+import {
+  CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY,
+  USDS_UNISWAP_V4_POOL_KEY,
+  USDS_UNISWAP_V4_STABLECOIN_ID,
+} from "../../lib/dex-liquidity-price-lineage";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
 import { LATEST_ROUND_DATA_SELECTOR } from "../../lib/evm-selectors";
 import { requireCompletedChainlinkRound } from "../../lib/chainlink-round-data";
@@ -83,6 +89,16 @@ const CRVUSD_PRICE_SELECTOR = "0xa035b1fe"; // price() — returns crvUSD price 
 const POLYGON_USDC_FEED = CHAINLINK_MARKET_FEED_BY_ID.get("usdc-circle")!;
 const ABI_ROUND_DATA_WORDS_RE = /^0x[0-9a-fA-F]{320}$/;
 
+const CURVE_REJECTION_PROVIDER_REASON: Record<CurveSellGuardRejectionReason, PricingProviderRejectionReason> = {
+  rpc: "upstream-error",
+  impact: "price-rejected",
+  "insufficient-sell-depth": "missing-liquidity",
+  "input-balance": "missing-liquidity",
+  "wrapper-nav": "price-rejected",
+  "wrapper-mark-unavailable": "missing-provider",
+  "wrapper-nav-divergence": "price-rejected",
+};
+
 export type PrimaryDexRows = LoadedDexPrices["dexPriceRows"];
 export type PrimaryDexPriceSources = LoadedDexPrices["dexPriceSources"];
 
@@ -119,6 +135,7 @@ export interface PrimaryPricePlan {
     gate?: boolean;
     kucoin?: boolean;
     chainlinkMarket?: boolean;
+    usdsUniswapV4?: boolean;
   };
 }
 
@@ -147,6 +164,8 @@ export interface PrimaryConsensusQuoteMaps {
   usdcAnchorVenueKey?: string | null;
   curveOraclePrice: number | null;
   curveOracleObservedAt: number | null;
+  /** Primary Uniswap v4 pool reads, distinct from the fallback and pre-consensus AMM lanes. */
+  uniswapV4QuotesByCoinId?: Map<string, UsdsUniswapV4Quote>;
   navPrices: Map<string, NavTelemetryQuote>;
   hiveNativeQuote: HiveNativePriceQuote | null;
   hiveVetoMid: HiveVetoSignal | null;
@@ -307,6 +326,9 @@ async function fetchPolygonChainlinkUsdcUsdAnchor(
   }
 }
 
+/** Spread into a provider diagnostic to record how long its read took. */
+const elapsedSince = (startedAtMs: number) => ({ elapsedMs: Math.max(0, Date.now() - startedAtMs) });
+
 async function runPrimaryProviderFetch(
   db: D1Database,
   signal: AbortSignal | undefined,
@@ -355,6 +377,7 @@ export async function buildPrimaryPricePlan(
       matchesCuratedKrakenAsset(symbolUpper, asset.id) ||
       matchesCuratedBitstampAsset(symbolUpper, asset.id) ||
       curveEligibleIds.has(asset.id) ||
+      asset.id === USDS_UNISWAP_V4_STABLECOIN_ID ||
       navEligible ||
       dexRows.has(asset.id) ||
       dexPriceSources.has(asset.id)
@@ -391,6 +414,7 @@ export async function buildPrimaryPricePlan(
         gate: false,
         kucoin: false,
         chainlinkMarket: false,
+        usdsUniswapV4: false,
       },
     };
   }
@@ -410,12 +434,14 @@ export async function buildPrimaryPricePlan(
     gateAllowed,
     kucoinAllowed,
     chainlinkMarketAllowed,
+    usdsUniswapV4Allowed,
   ] = await mapWithConcurrency([
     CIRCUIT_SOURCE.CG_PRICES, CIRCUIT_SOURCE.BINANCE_PRICES, CIRCUIT_SOURCE.KRAKEN_PRICES,
     CIRCUIT_SOURCE.BITSTAMP_PRICES, CIRCUIT_SOURCE.COINBASE_PRICES, CIRCUIT_SOURCE.CURVE_ONCHAIN,
     CIRCUIT_SOURCE.CURVE_ORACLE, CIRCUIT_SOURCE.HIVE_MARKET,
     CIRCUIT_SOURCE.OKX_PRICES, CIRCUIT_SOURCE.BITGET_PRICES, CIRCUIT_SOURCE.BITVAVO_PRICES,
     CIRCUIT_SOURCE.GATE_PRICES, CIRCUIT_SOURCE.KUCOIN_PRICES, CIRCUIT_SOURCE.CHAINLINK_MARKET_FEEDS,
+    CIRCUIT_SOURCE.USDS_UNISWAP_V4,
   ], 4, source => shouldAttemptFetch(db, source));
 
   if (
@@ -426,7 +452,7 @@ export async function buildPrimaryPricePlan(
     !coinbaseAllowed &&
     !curveAllowed &&
     !curveOracleAllowed && !hiveMarketAllowed && !chainlinkMarketAllowed &&
-    !okxAllowed && !bitgetAllowed && !bitvavoAllowed && !gateAllowed && !kucoinAllowed
+    !okxAllowed && !bitgetAllowed && !bitvavoAllowed && !gateAllowed && !kucoinAllowed && !usdsUniswapV4Allowed
   ) {
     logWorkerEventArgs("handler", "warn", "[primary-prices] All live primary fetch circuits are open; continuing with local DL/DEX inputs only");
   }
@@ -446,6 +472,13 @@ export async function buildPrimaryPricePlan(
   );
   const candidateIdSet = new Set(candidates.map((asset) => asset.id));
   const curveRequested = candidates.some((asset) => curveEligibleIds.has(asset.id));
+  const usdsUniswapV4Requested = usdsUniswapV4Allowed && candidateIdSet.has(USDS_UNISWAP_V4_STABLECOIN_ID);
+  // The wrapper market quote gates the Curve route, so request it even when the wrapper is not a candidate.
+  for (const { stablecoinId, hop } of CURVE_POOL_CONFIGS) {
+    const wrapperId = hop?.wrapper?.wrapperStablecoinId;
+    const geckoId = wrapperId && candidateIdSet.has(stablecoinId) ? metaById.get(wrapperId)?.geckoId : null;
+    if (isUsableGeckoId(geckoId) && !geckoIds.includes(geckoId)) geckoIds.push(geckoId);
+  }
   const globalCexRequested: Record<GlobalCexVenueKey, boolean> = {
     okx: GLOBAL_CEX_MARKETS.okx.some((m) => candidateIdSet.has(m.stablecoinId)),
     bitget: GLOBAL_CEX_MARKETS.bitget.some((m) => candidateIdSet.has(m.stablecoinId)),
@@ -455,7 +488,7 @@ export async function buildPrimaryPricePlan(
   };
   const chainlinkMarketRequested = CHAINLINK_MARKET_FEEDS.some((f) => candidateIdSet.has(f.stablecoinId));
   let needsUsdtAnchor = (gateAllowed && globalCexRequested.gate) || (kucoinAllowed && globalCexRequested.kucoin) ||
-    (bitgetAllowed && globalCexRequested.bitget) || (okxAllowed && globalCexRequested.okx);
+    (bitgetAllowed && globalCexRequested.bitget) || (okxAllowed && globalCexRequested.okx) || usdsUniswapV4Requested;
   if (curveAllowed && curveRequested) {
     for (const config of CURVE_POOL_CONFIGS) {
       if (!candidateIdSet.has(config.stablecoinId)) continue;
@@ -512,6 +545,7 @@ export async function buildPrimaryPricePlan(
       gate: gateAllowed && globalCexRequested.gate,
       kucoin: kucoinAllowed && globalCexRequested.kucoin,
       chainlinkMarket: chainlinkMarketAllowed && chainlinkMarketRequested,
+      usdsUniswapV4: usdsUniswapV4Requested,
     },
   };
 }
@@ -912,15 +946,27 @@ export async function collectPrimaryProviderQuotes(params: {
           rejectionReasonCounts: { "missing-provider": 1 },
         });
       }
+      const wrapperMarketMarks = new Map<string, CurveWrapperMarketMark>();
+      for (const { hop } of CURVE_POOL_CONFIGS) {
+        const wrapperId = hop?.wrapper?.wrapperStablecoinId;
+        const mark = quoteMaps.cgQuotes.get(wrapperId ? WORKER_ACTIVE_META_BY_ID.get(wrapperId)?.geckoId ?? "" : "");
+        // A locally clocked quote cannot show that the wrapper market is current.
+        if (wrapperId && mark?.observedAt != null && mark.observedAtMode === "upstream") {
+          wrapperMarketMarks.set(wrapperId, { price: mark.price, observedAt: mark.observedAt });
+        }
+      }
       if (hasAnyCurveAnchor) {
         await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.CURVE_ONCHAIN, "Curve on-chain", async () => {
+          const startedAtMs = Date.now();
           const outcome = await fetchCurveOnchainPrices(
             CURVE_POOL_CONFIGS,
             anchorUsdMarks.USDC ?? null,
             signal,
             chainRpcs,
             anchorUsdMarks,
+            wrapperMarketMarks,
           );
+          const elapsed = elapsedSince(startedAtMs);
           for (const [id, price] of outcome.value.prices) {
             quoteMaps.curvePrices.set(id, price);
           }
@@ -936,12 +982,7 @@ export async function collectPrimaryProviderQuotes(params: {
           const sellGuardRejectionCounts: Partial<Record<CurveSellGuardRejectionReason, number>> = {};
           for (const rejection of sellGuardRejections) {
             sellGuardRejectionCounts[rejection.reason] = (sellGuardRejectionCounts[rejection.reason] ?? 0) + 1;
-            const providerReason: PricingProviderRejectionReason =
-              rejection.reason === "rpc"
-                ? "upstream-error"
-                : rejection.reason === "impact"
-                  ? "price-rejected"
-                  : "missing-liquidity";
+            const providerReason = CURVE_REJECTION_PROVIDER_REASON[rejection.reason];
             rejectionReasonCounts[providerReason] = (rejectionReasonCounts[providerReason] ?? 0) + 1;
           }
           const chainFailures = Object.values(outcome.value.unavailableChains ?? {});
@@ -975,6 +1016,7 @@ export async function collectPrimaryProviderQuotes(params: {
             success,
             candidateCount: new Set(CURVE_POOL_CONFIGS.map((config) => config.stablecoinId)).size,
             resolvedCount: outcome.value.prices.size,
+            ...elapsed,
             ...(Object.keys(rejectionReasonCounts).length > 0 ? { rejectionReasonCounts } : {}),
             ...(Object.keys(sellGuardRejectionCounts).length > 0 ? { sellGuardRejectionCounts } : {}),
             ...(errorMessage ? { errorMessage } : {}),
@@ -1006,6 +1048,86 @@ export async function collectPrimaryProviderQuotes(params: {
         return true;
       });
     }
+  };
+  // A veto is permanent for the run, even once the book that raised it expires.
+  const isUsdtVetoed = () => {
+    quoteMaps.vetoedQuoteAssetIds = waveAnchorMarks(quoteMaps, false).vetoedQuoteAssetIds;
+    return quoteMaps.vetoedQuoteAssetIds.has("usdt-tether");
+  };
+  const diagnoseUsdsUniswapV4 = (attempt: {
+    quote?: UsdsUniswapV4Quote; ok: boolean; reason?: string; category?: PricingProviderRejectionReason;
+    dependencyUnavailable?: boolean;
+    /** Present only when the pool was read. */
+    elapsed?: { elapsedMs: number };
+  }) => providerDiagnostics.push({
+    source: "uniswap-v4-onchain", stage: "primary", endpoint: USDS_UNISWAP_V4_POOL_KEY,
+    status: null, ok: attempt.ok, success: attempt.quote != null,
+    candidateCount: 1, resolvedCount: attempt.quote ? 1 : 0, ...attempt.elapsed,
+    ...(attempt.category ? { rejectionReasonCounts: { [attempt.category]: 1 } } : {}),
+    ...(attempt.reason ? { errorMessage: attempt.reason } : {}),
+    ...(attempt.dependencyUnavailable ? { errorClass: "dependency-unavailable" } : {}),
+    assetAttempts: [createPricingAssetAttempt({
+      assetId: USDS_UNISWAP_V4_STABLECOIN_ID, adapter: "uniswap-v4-onchain", source: "uniswap-v4-onchain",
+      chain: "ethereum", target: USDS_UNISWAP_V4_POOL_KEY,
+      ...(!attempt.elapsed ? { state: "skipped", skipReason: "missing-provider" }
+        : { state: "attempted", result: attempt.quote ? "resolved" : attempt.ok ? "rejected" : "failed" }),
+      ...(attempt.reason ? { rejectionClass: attempt.reason } : {}),
+      candidateAt: nowSec, observedAt: attempt.quote?.observedAt ?? null,
+    })],
+  });
+  // A successful read stays provisional until the AMM probes finish, because its USDT/USD anchor can still be vetoed.
+  let provisionalUsdsV4: { quote: UsdsUniswapV4Quote; elapsed: { elapsedMs: number } } | undefined;
+  const withholdVetoedUsdsUniswapV4 = () => {
+    if (!provisionalUsdsV4 || !isUsdtVetoed()) return;
+    const reason = "usdt_anchor_venue_disagreement";
+    logWorkerEventArgs("handler", "warn", `[primary-prices] USDS Uniswap v4 on-chain: withheld after read, ${reason}`);
+    diagnoseUsdsUniswapV4({ ok: true, reason, category: "price-rejected", dependencyUnavailable: true, elapsed: provisionalUsdsV4.elapsed });
+    quoteMaps.uniswapV4QuotesByCoinId = undefined;
+    provisionalUsdsV4 = undefined;
+  };
+  // Serial, one request in flight. Runs after every USDT/USD book has been compared
+  // and before the AMM probes, so a venue veto also withholds this quote.
+  const collectUsdsUniswapV4 = async () => {
+    if (!sourceAllowed.usdsUniswapV4) return;
+    const checkNowSec = Math.floor(Date.now() / 1000);
+    const price = quoteMaps.bitstampPrices.get("USDT");
+    const observedAt = quoteMaps.bitstampObservedAtBySymbol.get("USDT");
+    const usdtUsd = observedAt != null && observedAt <= checkNowSec && isFreshUpstreamAnchor(
+      "bitstamp", price, observedAt, checkNowSec, getPricingSourceRegistryEntry("uniswap-v4-onchain")!.maxTrustedAgeSec!,
+    ) ? { price: price!, observedAt } : null;
+    // Books dated slightly ahead sat out the first comparison and may be current by now.
+    const venueVeto = isUsdtVetoed();
+    const dependencyReason = venueVeto ? "usdt_anchor_venue_disagreement"
+      : usdtUsd ? null : "bitstamp_usdt_usd_unavailable";
+    if (dependencyReason) {
+      // A missing or vetoed USD anchor is not a pool or RPC outage, so the circuit stays untouched.
+      logWorkerEventArgs("handler", "warn", `[primary-prices] USDS Uniswap v4 on-chain: ${dependencyReason}`);
+      diagnoseUsdsUniswapV4({
+        ok: true, reason: dependencyReason, category: venueVeto ? "price-rejected" : "missing-provider", dependencyUnavailable: true,
+      });
+      return;
+    }
+    // The circuit records only what the pool read itself measured. A later veto neither fails nor heals it.
+    await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.USDS_UNISWAP_V4, "USDS Uniswap v4 on-chain", async () => {
+      const startedAtMs = Date.now();
+      const outcome = await fetchUsdsUniswapV4Price(usdtUsd, signal, chainRpcs);
+      const elapsed = elapsedSince(startedAtMs);
+      const { quote, rejectionReason: reason } = outcome.value;
+      if (quote) {
+        quoteMaps.uniswapV4QuotesByCoinId = new Map([[USDS_UNISWAP_V4_STABLECOIN_ID, quote]]);
+        provisionalUsdsV4 = { quote, elapsed };
+      } else {
+        const ok = outcome.kind !== "upstream-error";
+        diagnoseUsdsUniswapV4({
+          ok, reason, elapsed,
+          category: !ok ? "upstream-error"
+            : reason === "insufficient-depth" || reason === "tvl-floor" ? "missing-liquidity" : "price-rejected",
+        });
+      }
+      return isSuccessfulOutcome(outcome);
+    });
+    // Recheck before the AMM probes, which steer away from the pool and venue behind an admitted quote.
+    withholdVetoedUsdsUniswapV4();
   };
   const collectAmm = async () => {
     if (!chainRpcs?.size) return;
@@ -1140,8 +1262,12 @@ export async function collectPrimaryProviderQuotes(params: {
   };
   await mapWithConcurrency([collectCurveAndChainlink, collectGlobalCex], 2, run => run(), { signal });
   throwIfAborted(signal);
+  await collectUsdsUniswapV4();
+  throwIfAborted(signal);
   await collectAmm();
   throwIfAborted(signal);
+  withholdVetoedUsdsUniswapV4();
+  if (provisionalUsdsV4) diagnoseUsdsUniswapV4({ ok: true, ...provisionalUsdsV4 });
 
   // The native observer starts only after every earlier provider/body drains.
   // Its CG parent is dependency-only and never becomes a stablecoin candidate.

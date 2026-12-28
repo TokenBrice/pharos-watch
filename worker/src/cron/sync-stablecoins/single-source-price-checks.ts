@@ -353,6 +353,8 @@ export async function runPreConsensusAmmProbes(
     }
     const market = buildChainlinkMarketVote(asset.id, wave.chainlinkMarketQuotesByCoinId?.get(asset.id), coLegs, nowSec);
     if (market) claim(market.source, market.upstreamKeys);
+    // Steer the probe to another pool and USD venue. The same inputs could not vote beside this quote.
+    for (const key of wave.uniswapV4QuotesByCoinId?.get(asset.id)?.upstreamKeys ?? []) claimed.add(key);
     if (coLegs.length <= 2) eligible.set(asset.id, { depth: coLegs.length, claimed });
   }
   const rejects: Record<string, number> = {};

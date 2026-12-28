@@ -13,6 +13,7 @@ import {
   CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC,
   CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC,
 } from "@shared/lib/chainlink-market-feeds";
+import type { UsdsUniswapV4Quote } from "./usds-uniswap-v4-price";
 import type { GlobalCexQuote } from "./global-cex-tickers";
 import type { ChainlinkMarketQuote } from "./chainlink-market-feeds";
 import { midDivergenceBps, pricesAgreeWithinBps } from "./price-divergence";
@@ -203,6 +204,7 @@ export interface PrimaryCollectedQuotes {
   usdcAnchorVenueKey?: string | null;
   curveOraclePrice: number | null;
   curveOracleObservedAt: number | null;
+  uniswapV4OnchainQuote?: UsdsUniswapV4Quote;
   navQuote?: NavTelemetryQuote;
   hiveNativeQuote?: HiveNativePriceQuote;
   protocolSources?: DexProtocolSourceQuote[];
@@ -467,6 +469,14 @@ export function buildPrimarySourceCandidates(
       nowSec,
     }),
     buildSourcePrice({
+      source: "uniswap-v4-onchain",
+      price: collected.uniswapV4OnchainQuote?.price ?? null,
+      observedAt: collected.uniswapV4OnchainQuote?.observedAt ?? null,
+      nowSec,
+      metadata: collected.uniswapV4OnchainQuote ? { pricePoolKeys: [collected.uniswapV4OnchainQuote.poolKey] } : undefined,
+      upstreamKeys: collected.uniswapV4OnchainQuote?.upstreamKeys,
+    }),
+    buildSourcePrice({
       source: collected.navQuote?.source ?? "chainlink-nav",
       price: collected.navQuote?.price ?? null,
       observedAt: collected.navQuote?.observedAt ?? null,
@@ -499,8 +509,10 @@ export function buildPrimarySourceCandidates(
     }
   }
   const curveSource = baseSources.find((source) => source.source === "curve-onchain");
+  const uniswapV4Source = baseSources.find((source) => source.source === "uniswap-v4-onchain");
   const canVoteIndependently = (source: SourcePrice, pricePoolKeys: readonly string[] | undefined): boolean => {
     if (source.upstreamKeys?.length === 0) return false;
+    if (uniswapV4Source && !haveDisjointPriceInputs(uniswapV4Source, source)) return false;
     if (!curveSource) return true;
     if (!haveDisjointPriceInputs(curveSource, source)) return false;
     // Legacy producers omitted lineage. Preserve their pre-lineage vote until a receipt is available.

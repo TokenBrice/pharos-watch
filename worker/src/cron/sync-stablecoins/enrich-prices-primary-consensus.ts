@@ -15,8 +15,12 @@ import {
   type PriceValidationReferences,
 } from "../../lib/price-validation";
 import { getDexAggregateRejectionReason } from "../../lib/depeg-trust-policy";
+import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { USDS_UNISWAP_V4_STABLECOIN_ID } from "../../lib/dex-liquidity-price-lineage";
 import { hasIndependentMarketFamilies, isEligibleDexMarketMarkSource } from "../../lib/dex-api-token-pricing";
 import { computePriceConsensus, type SourcePrice } from "../../lib/price-consensus";
+import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import {
   CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC,
@@ -32,9 +36,10 @@ import {
   matchesCuratedKrakenAsset,
 } from "@shared/lib/pricing-provider-config";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
+import { validateCompositePricingSourceFreshness, validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import {
   buildPrimarySourceCandidates,
+  getDexCoLegBudgetSec,
   isDexLegWithinCoLegBudget,
   type DlListQuote,
   type PrimaryDexCandidateTelemetry,
@@ -51,6 +56,29 @@ import type {
 import { recordRejectedQuote, isUsableGeckoId, type PeggedAsset, type PriceValidationStats, type PrimaryPriceResult } from "./enrich-prices-shared";
 
 const VUSD_PRIMARY_DEX_AGGREGATE_ID = "vusd-virtue";
+
+const wrapperGuards = CURVE_POOL_CONFIGS.flatMap(({ stablecoinId, hop }) => {
+  const wrapperId = hop?.wrapper?.wrapperStablecoinId;
+  return wrapperId ? [{ stablecoinId, wrapperId }] : [];
+});
+
+/** The market mark only guards a wrapper conversion. It can expire while other providers finish. */
+function currentCurvePrice(assetId: string, maps: PrimaryConsensusQuoteMaps, nowSec: number): number | null {
+  const price = maps.curvePrices.get(assetId);
+  if (price == null) return null;
+  for (const route of wrapperGuards) {
+    if (route.stablecoinId !== assetId) continue;
+    const geckoId = WORKER_ACTIVE_META_BY_ID.get(route.wrapperId)?.geckoId;
+    const mark = geckoId ? maps.cgQuotes.get(geckoId) : null;
+    if (mark?.observedAtMode !== "upstream" || !Number.isSafeInteger(mark.observedAt) || !validatePricingSourceFreshness({
+      source: "coingecko", observedAt: mark.observedAt, nowSec, requireObservedAt: true, maxFutureSkewSec: 0,
+    }).accepted) {
+      logWorkerEventArgs("handler", "warn", `[primary-prices] ${assetId}: wrapper-mark-unavailable at consensus`);
+      return null;
+    }
+  }
+  return price;
+}
 
 function isPrimaryPublicationDexAggregateEligible(
   assetId: string,
@@ -291,13 +319,15 @@ export function buildPrimaryConsensusResults(params: {
       coinbasePrice: coinbaseAllowedForAsset ? (params.quoteMaps.coinbasePrices.get(symbol) ?? null) : null,
       coinbaseMaxAgeSec: params.quoteMaps.coinbaseMaxAgeSecBySymbol?.get(symbol),
       coinbaseObservedAt: coinbaseAllowedForAsset ? (params.quoteMaps.coinbaseObservedAtBySymbol.get(symbol) ?? null) : null,
-      curvePrice: params.quoteMaps.curvePrices.get(asset.id) ?? null,
+      curvePrice: currentCurvePrice(asset.id, params.quoteMaps, params.nowSec),
       curveObservedAt: params.quoteMaps.curveObservedAtByCoinId.get(asset.id) ?? null,
       curvePricePoolKeys: params.quoteMaps.curvePricePoolKeysByCoinId.get(asset.id),
       curveAnchorVenueKeys: params.quoteMaps.curveAnchorVenueKeysByCoinId?.get(asset.id),
       usdcAnchorVenueKey: params.quoteMaps.usdcAnchorVenueKey,
       curveOraclePrice: params.quoteMaps.curveOraclePrice,
       curveOracleObservedAt: params.quoteMaps.curveOracleObservedAt,
+      uniswapV4OnchainQuote: asset.id === USDS_UNISWAP_V4_STABLECOIN_ID && !params.quoteMaps.vetoedQuoteAssetIds?.has("usdt-tether")
+        ? params.quoteMaps.uniswapV4QuotesByCoinId?.get(asset.id) : undefined,
       navQuote: params.quoteMaps.navPrices.get(asset.id),
       hiveNativeQuote: asset.id === "hbd-hive" ? params.quoteMaps.hiveNativeQuote ?? undefined : undefined,
       protocolSources: params.dexPriceSources.get(asset.id),
@@ -327,24 +357,49 @@ export function buildPrimaryConsensusResults(params: {
           isHardPricingTrustTier(getPricingSourceRegistryEntry(source)?.trustTier));
       },
     };
-    let sourceBuild = buildPrimarySourceCandidates(asset, collectedQuotes, sourceBuildOptions);
-    const votingSources = sourceBuild.sources.filter((source) => source.nonVotingReason == null);
-    // As the sole leg the aggregate keeps its own window and publishes as single-source.
-    if (
-      eligibleDexAggregate &&
-      (votingSources.length === 0 ||
-        isDexLegWithinCoLegBudget(eligibleDexAggregate.aggregateObservedAt!, votingSources, params.nowSec))
-    ) {
-      collectedQuotes.dexAggregateQuote = eligibleDexAggregate;
-      sourceBuild = buildPrimarySourceCandidates(asset, collectedQuotes, sourceBuildOptions);
+    const select = (quotes: PrimaryCollectedQuotes) => {
+      let build = buildPrimarySourceCandidates(asset, quotes, sourceBuildOptions);
+      const voters = build.sources.filter((source) => source.nonVotingReason == null);
+      // As the sole leg the aggregate keeps its own window and publishes as single-source.
+      if (eligibleDexAggregate && (!voters.length ||
+        isDexLegWithinCoLegBudget(eligibleDexAggregate.aggregateObservedAt!, voters, params.nowSec))) {
+        build = buildPrimarySourceCandidates(asset, { ...quotes, dexAggregateQuote: eligibleDexAggregate }, sourceBuildOptions);
+      }
+      const consensus = computePriceConsensus(build.sources, pegRef, DIVERGENCE_THRESHOLD_BPS, { mode: consensusMode });
+      return { ...build, consensus };
+    };
+    let selection = select(collectedQuotes);
+    const pool = collectedQuotes.uniswapV4OnchainQuote;
+    const poolSource = "uniswap-v4-onchain";
+    // The cluster inherits its oldest clock. A new pool vote must not make an otherwise usable USDS parent stale.
+    // Rebuild from the original inputs so that even DEX co-leg budgets and independent venues are reconsidered.
+    if (pool && selection.consensus?.agreeSources.includes(poolSource) && selection.consensus.agreeSources.length > 1 &&
+      !validatePricingSourceFreshness({
+        source: poolSource, observedAt: selection.consensus.observedAt, nowSec: params.nowSec,
+        maxAgeSec: getDexCoLegBudgetSec([{ source: poolSource }]),
+      }).accepted) {
+      const withoutPool = select({ ...collectedQuotes, uniswapV4OnchainQuote: undefined });
+      const alternative = withoutPool.consensus;
+      // Prefer an equivalent, independently usable parent. Otherwise keep the original
+      // agreement with its actual oldest clock, including the existing degraded DEX fallback.
+      if (alternative?.confidence === "high" && !isListAggregatorOnlyPair(alternative.agreeSources) &&
+        pricesAgreeWithinBps(alternative.price, selection.consensus.price, DIVERGENCE_THRESHOLD_BPS) &&
+        validateCompositePricingSourceFreshness({
+          source: alternative.source, observedAt: alternative.observedAt, observedAtMode: alternative.observedAtMode,
+          nowSec: params.nowSec, requireObservedAt: true,
+        }).accepted) {
+        (alternative.diagnosticPrices ??= {})[poolSource] = pool.price;
+        selection = withoutPool;
+      }
     }
     const {
+      consensus,
       sources,
       hasPromotedDexProtocolSource,
       coLegHeldDexSources,
       dexCandidateTelemetry,
       priceSourceConfidenceProfile,
-    } = sourceBuild;
+    } = selection;
 
     logDexCandidateTelemetry(dexCandidateTelemetry);
 
@@ -362,8 +417,6 @@ export function buildPrimaryConsensusResults(params: {
     }
 
     params.stats.attempted++;
-
-    const consensus = computePriceConsensus(sources, pegRef, DIVERGENCE_THRESHOLD_BPS, { mode: consensusMode });
 
     if (!consensus) continue;
 

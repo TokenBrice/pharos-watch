@@ -610,6 +610,30 @@
       "origin": "Weekly pre-launch update, 2026-12-27"
     },
     {
+      "id": "DEC-20261228-3",
+      "date": "2026-12-28",
+      "domain": "pricing-and-coverage",
+      "question": "Which weekday checks release the five routes held under DEC-20261225-7?",
+      "decision": "Require two fresh confirming Monday readings after 08:00 UTC on December 28. All five routes must pass their approved depth, price and slippage checks in both readings before release.",
+      "bindsTo": [
+        "shared/lib/curve-pool-configs.ts",
+        "worker/src/lib/usds-uniswap-v4-price.ts"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2853#issuecomment-8133118263"
+    },
+    {
+      "id": "DEC-20261228-4",
+      "date": "2026-12-28",
+      "domain": "pricing-and-coverage",
+      "question": "How should the release describe the Curve additions?",
+      "decision": "DOLA, sDOLA, sUSDai and sUSDat add Curve price checks. Pharos withholds the DOLA quote if sUSDe’s market price differs from its vault value by more than 1%. Leave the score live without predicting a depeg or grade.",
+      "bindsTo": [
+        "shared/data/methodology-changelogs/pricing-pipeline/v7.json",
+        "src/lib/methodology-content.ts"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2853#issuecomment-8133118263"
+    },
+    {
       "id": "DEC-20261228-7",
       "date": "2026-12-28",
       "domain": "reserves",

@@ -33,6 +33,7 @@ export type PricingProviderDiagnosticSource =
   | "geckoterminal"
   | "curve-onchain"
   | "curve-oracle"
+  | "uniswap-v4-onchain"
   | "dex-promoted"
   | "protocol-dex"
   | "native-peg"
@@ -101,6 +102,8 @@ export interface PricingProviderAttemptDiagnostic {
   ok: boolean;
   success: boolean;
   candidateCount?: number;
+  /** Runtime of a completed provider read. Absent when it was skipped. */
+  elapsedMs?: number;
   responseRowCount?: number;
   matchedCount?: number;
   resolvedCount?: number;
