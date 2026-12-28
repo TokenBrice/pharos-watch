@@ -211,8 +211,9 @@ const SLOT0_CALL = toFunctionSelector("slot0()");
 const AERO_SLOT0 = parseAbiParameters(
   "uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, bool unlocked",
 );
+const AERO_ROUTE_CALLS = 4;
 const aeroMulticall = createEvmQuotePlanMulticallExecutor({
-  gas: QUOTER_MULTICALL_GAS, splitOnExecutionBudgetError: true,
+  gas: QUOTER_MULTICALL_GAS, splitOnExecutionBudgetError: true, atomicCallCount: AERO_ROUTE_CALLS,
 });
 
 function aeroSpot(result: EvmMulticall3Result) {
@@ -304,10 +305,30 @@ export async function quoteAeroPricingRoutes(
         getLabel: route => String(route.index),
         failureResult: () => rpcBudget.stopReason ?? "quoter-rpc-unavailable",
         execute: async ({ chain, calls, onBudgetStop }) => {
-          const flat = calls.flatMap(route => route.calls);
-          const rows = await aeroMulticall({ ...pin, chain, calls: flat, onBudgetStop });
-          if (!rows || rows.length !== flat.length || rows.some((row, i) => row.label !== flat[i].label)) return null;
-          return calls.map((route, i) => decodeAeroRoute(route, rows.slice(i * 4, i * 4 + 4)));
+          const execute = async (flat: AeroRoute["calls"]) => {
+            const rows = await aeroMulticall({ ...pin, chain, calls: flat, onBudgetStop });
+            return rows?.length === flat.length && rows.every((row, i) => row.label === flat[i].label) ? rows : null;
+          };
+          const rows = await execute(calls.flatMap(route => route.calls));
+          if (!rows) return null;
+          const decoded: AeroResult[] = [];
+          for (const [i, route] of calls.entries()) {
+            const slice = rows.slice(i * AERO_ROUTE_CALLS, (i + 1) * AERO_ROUTE_CALLS);
+            // A successful aggregate may still starve an inner swap. Replay the
+            // entire route serially, never combining receipts across attempts.
+            if (calls.length === 1 || slice.every(row => row.success)) {
+              decoded.push(decodeAeroRoute(route, slice));
+              continue;
+            }
+            try {
+              const retry = rpcBudget.stopReason ? null : await execute(route.calls);
+              decoded.push(retry ? decodeAeroRoute(route, retry) : rpcBudget.stopReason ?? "quoter-rpc-unavailable");
+            } catch (error) {
+              if (signal.aborted) throw error;
+              decoded.push(rpcBudget.stopReason ?? "quoter-rpc-unavailable");
+            }
+          }
+          return decoded;
         },
       });
       batch.forEach((route, i) => { outcomes[route.index] = results[i]; });

@@ -405,7 +405,8 @@ describe("Aero Slipstream Metaquoter shadow profile", () => {
     latest.mockResolvedValue(head);
     close.mockResolvedValue(head);
     const verify = vi.spyOn(registry, "verifyDexMeasuredExecutionDeployment").mockResolvedValue({ ok: true, codeHash: hash, factoryCodeHash: hash });
-    const probe = (...targets: DexMeasuredExecutionTarget[]) => probePriceRoutes({ targets, allowPricingTargets: true,
+    let allowPricingTargets = true, extra: bigint[] = [], depth: bigint | undefined;
+    const probe = (...targets: DexMeasuredExecutionTarget[]) => probePriceRoutes({ targets, allowPricingTargets,
       signal: new AbortController().signal, chainRpcs: new Map(), maxRequests: 80, deadlineMs: Date.now() + 5000 });
     const spot = 1n << 96n, target = aeroTarget({ poolId: "ethereum:" + POOL,
       tokenIn: { ...makeV3Target().tokenIn, referencePriceUsd: 1000 } });
@@ -413,8 +414,8 @@ describe("Aero Slipstream Metaquoter shadow profile", () => {
     multicall.mockImplementation(async (_, calls: { label: string; callData: string }[]) =>
       calls.length > 8 ? null : calls.map(({ label, callData }, i) => ({
         label, success: true, returnData: i % 4 === 0 ? FACTORY_RETURN : i % 4 === 1
-          ? words(start, tick, 0n, 1n, 1n, BigInt(unlocked))
-          : words(BigInt("0x" + callData.slice(138, 202)) * rate / 1000000n, after, 1n),
+          ? words(start, tick, 0n, 1n, 1n, BigInt(unlocked), ...extra)
+          : words(BigInt("0x" + callData.slice(138, 202)) * (i === 3 ? depth ?? rate : rate) / 1000000n, after, 1n),
       })));
     try {
       const result = await probe(...Array(5).fill(target));
@@ -429,6 +430,13 @@ describe("Aero Slipstream Metaquoter shadow profile", () => {
       rate = 996500n;
       expect((await probe(aeroTarget())).rejections).toEqual({ "factory-pool-mismatch": 1 });
       expect((await probe(makeMetaquoterTarget())).rejections).toEqual({ "ineligible-target": 1 });
+      for (const reason of ["ineligible-target", "aero-invalid-slot0", "aero-execution-above-spot", "aero-wrong-direction"]) {
+        allowPricingTargets = reason !== "ineligible-target";
+        extra = reason === "aero-invalid-slot0" ? [1n] : [];
+        depth = reason === "aero-execution-above-spot" ? 1000001n : undefined;
+        after = reason === "aero-wrong-direction" ? spot : spot - 1n;
+        expect((await probe(target)).rejections).toEqual({ [reason]: 1 });
+      }
       unlocked = false;
       expect((await probe(target)).rejections).toEqual({ "aero-invalid-slot0": 1 });
       unlocked = true;

@@ -8,9 +8,9 @@ import { buildChainRpcs } from "../../../lib/chain-registry";
 import { evmRpcUrlsForCalls, fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock } from "../../../lib/evm-rpc";
 import * as registry from "../registry";
 import { probePriceRoutes } from "../price-probes";
-import { quoteQuoterV2Requests } from "../quoter-v2";
+import { quoteAeroPricingRoutes, quoteQuoterV2Requests } from "../quoter-v2";
 import { createDexMeasuredExecutionRpcBudget } from "../profiles";
-import { makeV3Target } from "./measured-execution.test-support";
+import { aeroTarget, makeV3Target } from "./measured-execution.test-support";
 
 const AGGREGATE_ABI = parseAbi([
   "function aggregate3((address target,bool allowFailure,bytes callData)[] calls) payable returns ((bool success,bytes returnData)[] returnData)",
@@ -92,6 +92,24 @@ describe("Quoter V2 execution-budget failover", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it.each([1, 2])("fails over atomic Aero calls after OOG (%i routes)", async n => {
+    const { chainRpcs, primary, fallback, budget } = setup("ethereum"), spot = 1n << 96n;
+    const sell = (amount: bigint) => encodeAbiParameters(parseAbiParameters("uint256,uint160,uint32"), [amount, spot - 1n, 1]);
+    const rows = [encodeAbiParameters([{ type: "address" }], [ENDPOINT]),
+      encodeAbiParameters(parseAbiParameters("uint160,int24,uint16,uint16,uint16,bool"), [spot, -1, 0, 1, 1, true]),
+      sell(999000000n), sell(9990000000n)];
+    if (n === 2) fetchMock.mockResolvedValueOnce(aggregate([...rows, ...rows.slice(0, 3), null]));
+    fetchMock.mockResolvedValueOnce(rpcResponse({ error: n === 1 ? OOG : { ...OOG, code: -32003 } })).mockResolvedValueOnce(aggregate(rows));
+    const result = await quoteAeroPricingRoutes(Array(n).fill(aeroTarget()), ENDPOINT, {
+      blockNumber: BLOCK, blockHash: HASH, chainRpcs, rpcBudget: budget, signal: new AbortController().signal,
+    });
+    expect(result).toMatchObject(Array(n).fill({ small: { amountOutRaw: "999000000" } }));
+    expect(requestedUrls()).toEqual([...Array(n).fill(primary), fallback]);
+    expect(fetchMock.mock.calls.map(c => aggregateSize(c[1]!))).toEqual(n === 1 ? [4,4] : [8,4,4]);
+    expect(budget.requestsUsed).toBe(n + 1);
+    expectPinnedQuoteCalls();
   });
 
   it("charges price probe header failover to the shared cap", async () => {
