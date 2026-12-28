@@ -90,6 +90,10 @@ export function classifyPoolType(project: string, poolMeta?: string | null): str
   // poolMeta names only a tick spacing ("CL100 - dynamic fee"), never a fee tier (checked 2026-12-28).
   if (proj.startsWith("aero-slipstream")) return "aero-slipstream-5bp";
   if (proj.startsWith("aero-basic")) return "aero-volatile"; // no stable/volatile label upstream, as for Aerodrome classic
+  if (proj.trim() === "aero-arc") { // one slug for both families; only a concentrated pool names a tick spacing
+    const meta = (typeof poolMeta === "string" ? poolMeta.trim() : "").toLowerCase();
+    return /^cl\d/.test(meta) || meta.includes("concentrated") || meta.includes("slipstream") ? "aero-slipstream-5bp" : "aero-volatile";
+  }
   if (proj.includes("curve")) return "curve-stableswap"; // refined later via registryId
   if (proj.includes("fluid")) return "fluid-dex";
   if (proj.includes("meteora")) return "meteora-dlmm";

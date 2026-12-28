@@ -1,4 +1,5 @@
 import { STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC } from "../dex-liquidity/staged-pool-writeback";
+import { AERO_WINDOW_END_MAX_LEAD_SEC } from "../dex-discovery/types";
 import type { FxRateState } from "../../lib/fx-rate-state";
 import {
   DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC,
@@ -121,10 +122,18 @@ export async function hydrateDepegDetection(
       ? [{ id, pool }] : []) : []);
   if (largePools.length) {
     try {
+      const activityFloor = now - STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC - DEX_FRESHNESS_SEC;
       const rows = await db.prepare(`SELECT stablecoin_id, pool_id, MAX(volume_24h) AS volume
         FROM dex_pool_registry WHERE stablecoin_id IN (SELECT value FROM json_each(?))
-          AND refreshed_at BETWEEN ? AND ? AND volume_24h > 0 GROUP BY stablecoin_id, pool_id`)
-        .bind(JSON.stringify([...activeIds]), now - STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC - DEX_FRESHNESS_SEC, now)
+          AND refreshed_at BETWEEN ? AND ? AND volume_24h > 0
+          AND (
+            source != 'direct_api' OR (COALESCE(pool_type, '') NOT GLOB 'aero-*' AND COALESCE(protocol, '') != 'aero')
+            OR (json_valid(raw_json) = 1
+              AND json_type(raw_json, '$.aeroVolumeWindowEndSec') = 'integer'
+              AND json_extract(raw_json, '$.aeroVolumeWindowEndSec') BETWEEN ? AND min(?, refreshed_at + ?))
+          )
+        GROUP BY stablecoin_id, pool_id`)
+        .bind(JSON.stringify([...activeIds]), activityFloor, now, activityFloor, now, AERO_WINDOW_END_MAX_LEAD_SEC)
         .all<{stablecoin_id: string; pool_id: string; volume: number}>();
       const activity = new Map(rows.results.map((row) => [row.stablecoin_id + ":" + row.pool_id, row.volume]));
       for (const { id, pool } of largePools) {

@@ -54,6 +54,14 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.74 reads the last 24 hours of Aero trading from the chain on all eight Aero chains. A reading
+          counts only when the pool is enrolled in Aero&apos;s onchain record of trades and that record covers exactly 24
+          hours up to the block read. Other pools have no onchain volume rather than zero. Aero estimates
+          the start of the 24 hours by drawing a straight line across idle gaps, so rarely traded pools can read low.
+          DefiLlama&apos;s <code>aero-arc</code> name is grouped under Aero, although DefiLlama Yields listed no pools
+          under it at release. Pool sizes and score weights are unchanged.
+        </p>
+        <p>
           Liquidity v7.71 keeps the last measured exit of a pool for up to three hours when an hourly check does not
           reach that pool. It counts only while the pool&apos;s size is within 20% and both token prices are within 2%
           of the measured values. Liquidity scores do not change; the Safety Score uses the exit.

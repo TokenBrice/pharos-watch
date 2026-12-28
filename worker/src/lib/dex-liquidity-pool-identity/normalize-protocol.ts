@@ -1,5 +1,8 @@
 /** Normalize protocol names for grouping (merge variants, pass through the rest). */
 export function normalizeProtocol(project: string): string {
+  // DefiLlama's Arc slug, matched before separators are stripped so that names
+  // such as `aeroarc` or `aero-arcade` stay their own protocols.
+  if (project.trim().toLowerCase() === "aero-arc") return "aero";
   const p = project.toLowerCase().replace(/[-_]/g, "");
   if (p.includes("curve")) return "curve";
   if (p.includes("uniswapv3") || p === "univ3") return "uniswap-v3";

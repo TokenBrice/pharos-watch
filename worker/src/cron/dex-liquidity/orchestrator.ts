@@ -1670,7 +1670,7 @@ async function persistDexLiquidityScoreState(
     message: "Staging DEX liquidity generation",
     providerFamily: "d1", total: scoreState.scoreResults.size, counts: { candidateRows: scoreState.scoreResults.size },
   });
-  // Earlier v18 stages also labeled deferrals as identity failures. Keep their quality
+  // Stages without `poolIdentity` also labeled deferrals as identity failures. Keep their quality
   // diagnostics but require the new breakdown before using those labels for a route hold.
   const upstreamReadFailures = [...sourceState.failedSources, ...(sourceState.degradedSources ?? [])].filter(
     (source) => sourceState.poolIdentity != null ||
