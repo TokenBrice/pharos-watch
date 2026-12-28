@@ -53,8 +53,19 @@
   "notices": [
     {
       "type": "danger",
-      "title": "Minting and redemption suspended",
-      "message": "StablR disclosed a May 24, 2026 cybersecurity incident affecting USDR and EURR. Minting and redemption remain suspended under StablR's Recovery Plan. StablR's August 25, 2026 notice puts unauthorised, unbacked USDR in circulation at about 14.33M and states that properly issued tokens remain fully backed by segregated reserves. Tokens minted without authority count as supply from the day they were minted, because holders could receive and trade them."
+      "title": "Redemption suspended, issuer seeking winding-up",
+      "message": "StablR suspended USDR minting and redemption after a May 24, 2026 breach that left about 14.33 million unbacked USDR in circulation. On November 6 its shareholders asked a Maltese court to wind up the company. Holder claims will be handled in that process. StablR says no action is needed yet and advises holders to keep records and not move tokens.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "StablR: December 17 notice",
+          "url": "https://www.stablr.com/insights/notification-update-17-12-2026"
+        },
+        {
+          "label": "StablR: November 6 notice",
+          "url": "https://www.stablr.com/insights/notification-update-06-11-2026"
+        }
+      ]
     }
   ],
   "marketAvailability": "legacy-or-wind-down",

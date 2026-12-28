@@ -138,23 +138,5 @@
     "yieldSource": "Midas Fasanara Global Open NAV",
     "yieldType": "nav-appreciation"
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "NAV-priced tokenized credit certificate",
-      "message": "mGLO is a NAV-priced tokenized private-credit certificate with permissioned primary rails, not a par-pegged stablecoin. Pharos tracks it because active stablecoins such as yzUSD hold leveraged-loop collateral exposure to mGLO.",
-      "asOf": "2026-11-27",
-      "sources": [
-        {
-          "label": "Midas mGLO November 25, 2026 SAVE attestation (JTC Luxembourg valuation email)",
-          "url": "https://gateway.pinata.cloud/ipfs/QmeNwyuVyhM5HvEFfKZH9j7zCCvGrLwCBf1hYeWsTocMt1"
-        },
-        {
-          "label": "Midas PoR v2: canonical token registry",
-          "url": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/tokens.json"
-        }
-      ]
-    }
-  ],
   "launchDate": "2026-06-15"
 }

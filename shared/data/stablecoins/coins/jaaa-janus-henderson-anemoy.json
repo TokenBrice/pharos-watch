@@ -137,23 +137,5 @@
     "yieldSource": "Janus Henderson Anemoy AAA CLO Fund NAV",
     "yieldType": "nav-appreciation"
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "Issuer redemption terms remain incomplete",
-      "message": "Anemoy offers daily stablecoin redemptions only to approved non-US professional investors. The pool disclosure states no entry or exit fees, with same-day settlement for requests by 10:00 ET and next-day settlement for requests by 15:00 ET. USDT payouts can carry a conversion fee. No public document commits a redemption amount, a maximum settlement time or suspension terms, and Pharos tracks no DEX pool for JAAA.",
-      "asOf": "2026-12-24",
-      "sources": [
-        {
-          "label": "Anemoy: JAAA fund page",
-          "url": "https://www.anemoy.io/funds/jaaa"
-        },
-        {
-          "label": "Anemoy: JAAA pool disclosure (read 2026-12-24)",
-          "url": "https://ipfs.centrifuge.io/ipfs/bafkreiauaazfd67dsxvihul4vrckaymurmxpetfaz2o77l2nnsbgv7tkry"
-        }
-      ]
-    }
-  ],
   "launchDate": "2025-06-25"
 }

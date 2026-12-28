@@ -114,20 +114,6 @@
   "collateralQuality": "exotic",
   "custodyModel": "unknown",
   "governanceQuality": "multisig",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Permissioned RFQ redemption without fixed capacity",
-      "message": "Direct USDx redemption requires an approved primary-market account and operator-settled RFQ orders. Indicative instant and seven-day windows are not committed capacity, leaving other holders reliant on secondary liquidity.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Axis: USDx mint and redeem",
-          "url": "https://docs.axis.to/usdx-the-synthetic-dollar/mint-and-redeem"
-        }
-      ]
-    }
-  ],
   "launchDate": "2026-04-07",
   "implementationLaunchDate": "2026-07-23"
 }

@@ -319,20 +319,6 @@
   "collateralQuality": "exotic",
   "custodyModel": "onchain",
   "governanceQuality": "dao-governance",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Distinct from retired PAR and Paxos USDP",
-      "message": "Parallel USDp (Parallel V3) is distinct from the retired Mimo Labs euro token (PAR) and from Paxos USDP. Its Parallelizer module is a licensed fork of Angle Protocol's Transmuter.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Parallel: USDp docs",
-          "url": "https://docs.parallel.best/products/parallel-v3/stablecoins-and-savings/usdp-and-susdp"
-        }
-      ]
-    }
-  ],
   "geckoId": "parallel-usdp",
   "launchDate": "2025-09-04"
 }

@@ -132,20 +132,6 @@
     "yieldSource": "Pareto FalconX Credit Vault",
     "yieldType": "lending-vault"
   },
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Private-credit vault exposure",
-      "message": "AA_FalconXUSDC is a Pareto credit-vault share, not a par-redeemable Falcon Finance USDf wrapper. Monthly exits depend on the vault credit line and Pareto's redemption process.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Pareto: live credit vaults",
-          "url": "https://docs.pareto.credit/product/credit-vaults/live-vaults"
-        }
-      ]
-    }
-  ],
   "launchDate": "2025-07-10",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

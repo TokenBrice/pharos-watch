@@ -126,16 +126,16 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Felix sunsetting active USDhl maintenance",
-      "message": "By December 18, 2025, Felix had posted a sunset notice ending active USDhl maintenance and concluding monthly rewards on December 20, 2025, originally encouraging holders to migrate to USDH (which Bridge announced on May 14, 2026 it would stop routine issuance for from May 19, 2026). The on-chain USDhl contract remains live and unwrappable 1:1 into M0 M on HyperEVM.",
-      "asOf": "2026-11-27",
+      "title": "Issuer no longer maintains USDhl",
+      "message": "Felix has ended active maintenance and rewards for USDhl, though it says the token stays usable. Its docs still point holders to USDH, which Bridge has itself stopped issuing. Holders can unwrap USDhl 1:1 into M on HyperEVM.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Felix USDhl sunsetting documentation (last updated 2025-12-18)",
+          "label": "Felix: sunsetting USDhl",
           "url": "https://usefelix.gitbook.io/usdhl/sunsetting-usdhl"
         },
         {
-          "label": "Bridge update on winding down USDH (2026-05-14)",
+          "label": "Bridge: USDH update",
           "url": "https://www.bridge.xyz/blog/an-update-on-usdh"
         }
       ]

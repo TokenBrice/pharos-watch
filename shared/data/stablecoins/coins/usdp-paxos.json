@@ -110,18 +110,17 @@
   "launchDate": "2018-09-08",
   "notices": [
     {
-      "type": "info",
-      "title": "Delisted from Binance in September 2026",
-      "message": "Binance delisted all USDP spot pairs, margin, and Convert support on September 24, 2026 after a periodic review, reducing secondary venues. Direct 1:1 Paxos redemption for verified accounts still works. Holders of USDP on BNB Chain may have no way to redeem; Binance lists withdrawals there as closed.",
-      "asOf": "2026-12-24",
+      "type": "warning",
+      "title": "USDP on BNB Chain may have no way to redeem",
+      "message": "Binance delisted USDP in September 2026 and scheduled its withdrawals to end on November 24. About 416,000 USDP remains on BNB Chain, which Paxos does not list as a supported network. USDP on Ethereum and Solana is unaffected and stays redeemable 1:1 for eligible Paxos customers.",
+      "chains": [
+        "bsc"
+      ],
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Binance: USDP delisting",
-          "url": "https://x.com/binance/status/2097929481596076358"
-        },
-        {
-          "label": "Binance: USDP withdrawal end date, November 24, 2026",
-          "url": "https://www.binance.com/en/support/announcement/detail/8e6fd91b79a34bddbd7643ef002db47e"
+          "label": "Paxos: USDP",
+          "url": "https://www.paxos.com/usdp"
         },
         {
           "label": "FX News Group: USDP note",

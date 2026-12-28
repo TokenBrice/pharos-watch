@@ -90,30 +90,22 @@
   "notices": [
     {
       "type": "danger",
-      "title": "Exploited: vault paused, do not deposit",
-      "message": "K3 Capital's sBOLD vault remained paused on December 12 and reported 4.71 BOLD in assets. Attackers drained about 3.43M BOLD on November 18, 2026 through an unused 1inch router approval. Liquity V2, BOLD, and 1inch were unaffected. Counterparties returned 190.66 ETH and 131,316 BOLD by November 23 under K3's bounty. Depositor payouts remain unverified. Pharos withholds supply and market cap.",
       "kind": "paused",
-      "asOf": "2026-12-12",
+      "title": "Vault drained and paused, no repayment found",
+      "message": "Attackers drained about 3.43M BOLD from the sBOLD vault on November 18, 2026. The vault was still paused on December 28 and held under 5 BOLD. K3 Capital's recovery address held 190.66 ETH and 131,316 BOLD, together about 12% of the loss, and had sent nothing out. K3 plans to repay depositors through a dedicated portal, but no launch was found. Liquity V2 and BOLD were not affected.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Etherscan: block 26614557",
-          "url": "https://etherscan.io/block/26614557"
+          "label": "K3 Capital: post-mortem",
+          "url": "https://x.com/k3_capital/status/2123395654214967426"
         },
         {
           "label": "Etherscan: sBOLD vault",
           "url": "https://etherscan.io/address/0x50bd66d59911f5e086ec87ae43c811e0d059dd11#readContract"
         },
         {
-          "label": "K3 Capital: post-mortem",
-          "url": "https://x.com/k3_capital/status/2123395654214967426"
-        },
-        {
-          "label": "Liquity: incident note",
-          "url": "https://x.com/LiquityProtocol/status/2123408020579496280"
-        },
-        {
-          "label": "Blockscout: K3 recovery",
-          "url": "https://eth.blockscout.com/address/0x2f02BCd2163176B29C7B070B43A1660A5341C795"
+          "label": "Etherscan: K3 recovery",
+          "url": "https://etherscan.io/address/0x2f02BCd2163176B29C7B070B43A1660A5341C795"
         }
       ]
     }

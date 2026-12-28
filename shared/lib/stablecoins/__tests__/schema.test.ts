@@ -250,7 +250,8 @@ describe("calendar-only catalog dates", () => {
   const date = "2026-11-26";
   it.each<[Fields, string | null]>([
     [{ kind: "deadline" }, "deadline"], [{ deadline: date }, "deadline"], [{ kind: "history", deadline: date }, "deadline"],
-    [{ kind: "paused", deadline: date }, null], [{ kind: "deadline", deadline: date, chains: ["noble", "abstract"] }, null],
+    [{ kind: "paused", deadline: date }, null], [{ kind: "deadline", deadline: date, chains: ["noble", "abstract"], chainPagesOnly: true }, null],
+    [{ chainPagesOnly: true }, "chainPagesOnly"],
     [{ type: "danger", chains: ["noble"] }, "chains"], [{ kind: "paused", chains: ["noble"] }, "chains"], [{ kind: "depeg", chains: ["noble"] }, "chains"],
     [{ chains: ["constructor"] }, "chains.0"], [{ chains: ["noble", "noble"] }, "chains"], [{ chains: [] }, "chains"],
     [{ sources: [source] }, null], [{ sources: [{ ...source, label: " " }] }, "sources.0.label"], [{ sources: [] }, "sources"],

@@ -141,8 +141,9 @@
   "notices": [
     {
       "type": "warning",
-      "title": "USDa discontinued; holder recovery claims",
-      "message": "Avalon's October 3, 2026 notice discontinues USDa across all supported chains and requests claim submission and withdrawal by October 10 UTC. Balances not redeemed by that deadline incur a 5% monthly custodial fee until redemption completes. Contract-wallet, multisig and exchange-address holders are asked to contact Avalon before claiming. The issuer's ordinary conversion documentation is not a current unconditional redemption promise."
+      "title": "USDa discontinued, claim deadline passed",
+      "message": "Avalon discontinued USDa on October 3, 2026 and asked holders to claim by October 10. It said balances left after that date would incur a 5% monthly custodial fee until redeemed. Contract, multisig and exchange-address holders were told to contact Avalon first.",
+      "asOf": "2026-12-28"
     }
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",

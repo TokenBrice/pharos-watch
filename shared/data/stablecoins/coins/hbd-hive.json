@@ -65,36 +65,12 @@
     {
       "type": "warning",
       "title": "HBD conversions pay less than $1",
-      "message": "Hive's debt ratio is above its 30% limit, so on December 23, 2026 converting HBD paid about $0.91 of HIVE per HBD. The payout changes with the HIVE price and returns to $1 when the ratio falls below 30%.",
-      "asOf": "2026-12-23",
+      "message": "Hive's debt ratio is above its 30% limit, so converting HBD pays less than $1. On December 28, 2026, one HBD converted to HIVE worth about $0.86 to $0.91, depending on the price source. The payout moves with the HIVE price and returns to $1 when the ratio falls below 30%.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Hive: HBD overview",
           "url": "https://hive.io/hbd/"
-        }
-      ]
-    },
-    {
-      "type": "info",
-      "title": "Market cap uses the market price",
-      "message": "Since December 25, 2026 Pharos values each HBD at its market price. From December 15 it used $1, and from December 8 to 14 an old quote of $0.73. The steps in the market cap chart on December 15 and 26 are therefore no change in the number of coins.",
-      "asOf": "2026-12-25",
-      "sources": [
-        {
-          "label": "Pharos: pricing changelog",
-          "url": "https://pharos.watch/methodology/pricing-pipeline-changelog/"
-        }
-      ]
-    },
-    {
-      "type": "info",
-      "title": "Native Hive asset without EVM contracts",
-      "message": "HBD is issued natively by the Hive blockchain without an EVM token contract, so no contract address is listed on Pharos.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Hive: developer docs",
-          "url": "https://developers.hive.io/"
         }
       ]
     }

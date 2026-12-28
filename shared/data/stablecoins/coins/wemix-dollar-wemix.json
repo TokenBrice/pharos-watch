@@ -37,19 +37,16 @@
   "governanceQuality": "single-entity",
   "notices": [
     {
-      "type": "info",
-      "title": "Non-indexed issuance chain",
-      "message": "WEMIX Dollar primarily circulates on WEMIX chain, which is not EVM-indexed by Pharos. No on-chain contract is stored; supply and metadata are supplemented by external sources only."
-    },
-    {
       "type": "warning",
-      "title": "WEMIX$ discontinued",
-      "message": "WEMIX Foundation announced that WEMIX$ is being discontinued and ecosystem stablecoin activity is transitioning to USDC.e. Pharos keeps this record as legacy coverage until runtime sources fully remove it."
-    },
-    {
-      "type": "warning",
-      "title": "2026-07-26 exploit and eqWEMIX$ compensation",
-      "message": "On 2026-07-26 an unauthorized party took ownership of the retired DIOS and AMA contracts and minted 5,225,524.9997 WEMIX$ without authorization, draining 723,244.4936 USDC.e. WEMIX revoked minting authority and compensates losses in eqWEMIX$, exchangeable 1:1 for USDC.e via the WEMIX$ Module."
+      "title": "WEMIX$ discontinued after a July 2026 exploit",
+      "message": "WEMIX is retiring WEMIX$ in favour of USDC.e. On July 26, 2026 an attacker minted about 5.2 million WEMIX$. WEMIX said affected holders would receive eqWEMIX$ automatically, exchangeable 1:1 for USDC.e once its module resumed. Pharos could not confirm that the exchange is open.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "Digital Today: compensation",
+          "url": "https://www.digitaltoday.co.kr/en/view/96870/wemix-finalises-compensation-for-wemix-dollar-security-incident-500000-wemix-buyback"
+        }
+      ]
     }
   ],
   "obituary": {

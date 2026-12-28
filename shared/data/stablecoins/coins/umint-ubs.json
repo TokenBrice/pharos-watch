@@ -96,13 +96,6 @@
     "yieldType": "nav-appreciation"
   },
   "launchDate": "2024-11-01",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Native fund share only",
-      "message": "Pharos tracks the native Ethereum uMINT fund share, excluding DigiFT depositary receipts. Public portfolio and current contractual redemption terms are incomplete; stale CoinGecko market cap is not used."
-    }
-  ],
   "status": "delisted",
   "listingStatusReview": {
     "changedAt": "2026-11-24",

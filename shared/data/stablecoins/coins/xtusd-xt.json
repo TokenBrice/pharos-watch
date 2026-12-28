@@ -59,17 +59,5 @@
   },
   "implementationLaunchDate": "2022-07-07",
   "custodyModel": "cex",
-  "governanceQuality": "dao-governance",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Non-indexed issuance chain",
-      "message": "XTUSD primarily circulates on XSC, which is not EVM-indexed by Pharos. No on-chain contract is stored; supply and metadata are supplemented by external sources only."
-    },
-    {
-      "type": "info",
-      "title": "Redemption backstop not modeled",
-      "message": "XTUSD is tracked from market and issuer metadata, but Pharos has not source-reviewed a public holder redemption route for backstop scoring."
-    }
-  ]
+  "governanceQuality": "dao-governance"
 }

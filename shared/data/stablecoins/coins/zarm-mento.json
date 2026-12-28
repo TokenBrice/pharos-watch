@@ -99,19 +99,5 @@
       }
     }
   },
-  "launchDate": "2025-04-13",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Mento V2 Broker wind-down caps supply growth",
-      "message": "Mento proposal MGP-18 (August 2026) places V2 Broker pools in wind-down, replacing time-windowed trading limits with a single net-flow limit per token. For ZARm that limit is 165,362 ZARm, many times the circulating supply. Direct redemption into USDm stays open with no sunset deadline during the V3 transition.",
-      "asOf": "2026-12-22",
-      "sources": [
-        {
-          "label": "Celo Forum: MGP-18",
-          "url": "https://forum.celo.org/t/mgp-18-mento-v2-deprecation/13740"
-        }
-      ]
-    }
-  ]
+  "launchDate": "2025-04-13"
 }

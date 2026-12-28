@@ -50,19 +50,5 @@
   "collateralQuality": "rwa",
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "single-entity",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Permissioned tokenized-deposit product",
-      "message": "MoveUSD is issued by CFX as a permissioned tokenized-deposit product for approved customers, not an open DeFi-native stablecoin.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "CFX: MoveUSD features",
-          "url": "https://docs.cfx.to/docs/key-features"
-        }
-      ]
-    }
-  ],
   "launchDate": "2025-04-01"
 }

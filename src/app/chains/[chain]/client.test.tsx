@@ -50,7 +50,7 @@ vi.mock("@shared/lib/stablecoins/client-registry", async (importOriginal) => {
   const scoped = {
     ...actual.CLIENT_ACTIVE_STABLECOINS[0]!, id: "scoped-usd", symbol: "SUSD", name: "Scoped USD", chainIds: ["noble"],
     alerts: [
-      { type: "warning", title: "Noble bridge caveat", chains: ["noble"] },
+      { type: "warning", title: "Noble bridge caveat", message: "Exit via bridge.", asOf: "2026-12-28", chains: ["noble"], chainPagesOnly: true, sources: [{ label: "Bridge guide", url: "https://example.com/bridge" }] },
       closes,
       { type: "info", title: "Old Noble migration", kind: "deadline", deadline: "2026-09-01", chains: ["noble"] },
       { type: "warning", title: "Asset-wide cutoff", kind: "deadline", deadline: "2026-12-01" },
@@ -136,12 +136,12 @@ describe("ChainProfileClient", () => {
   it.each([
     ["a live Noble read, clock known", "noble", {}, clocked, "Holder notices for Noble", [
       ["SUSD, XUSD: Noble route closes Jan 12, 2027 · in 47 days", both],
-      ["SUSD: Noble bridge caveat", ["scoped-usd"]],
+      ["SUSD: Noble bridge caveat Exit via bridge.Updated Dec 28, 2026Source:Bridge guide", ["scoped-usd", "https://example.com/bridge"]],
     ]],
     ["no Noble read, before hydration", "noble", { ...absent, coins: [], totalUsd: null }, null, "Holder notices for Noble", [
       ["SUSD: Old Noble migration Sep 1, 2026", ["scoped-usd"]],
       ["SUSD, XUSD: Noble route closes Jan 12, 2027", both],
-      ["SUSD: Noble bridge caveat", ["scoped-usd"]],
+      ["SUSD: Noble bridge caveat Exit via bridge.Updated Dec 28, 2026Source:Bridge guide", ["scoped-usd", "https://example.com/bridge"]],
     ]],
     ["another chain", "ethereum", {}, clocked, null, []],
   ] as const)("lists chain-scoped holder notices on %s", (_label, chainId, hookState, nowMs, heading, items) => {
@@ -154,7 +154,7 @@ describe("ChainProfileClient", () => {
     const rows = banner ? within(banner).getAllByRole("listitem") : [];
     expect(rows.map((row) => [
       row.textContent?.replace(/\s+/g, " ").trim(),
-      within(row).getAllByRole("link").map((link) => link.getAttribute("href")?.match(/^\/stablecoin\/([^/]+)\/?$/)?.[1]),
+      within(row).getAllByRole("link").map((link) => link.getAttribute("href")?.match(/^\/stablecoin\/([^/]+)\/?$/)?.[1] ?? link.getAttribute("href")),
     ])).toEqual(items);
   });
 

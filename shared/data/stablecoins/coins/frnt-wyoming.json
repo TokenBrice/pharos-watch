@@ -127,24 +127,6 @@
       "decimals": 6
     }
   ],
-  "notices": [
-    {
-      "type": "info",
-      "title": "Dashboard metrics are not an assurance report",
-      "message": "LedgerLens reserve figures are supplemental, non-assured data. Only separately issued AT-C 205 examination reports carry The Network Firm's opinion, and dashboard figures do not establish a state backing pledge or deposit insurance.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Wyoming: attestations",
-          "url": "https://stabletoken.wyo.gov/pages/attestation"
-        },
-        {
-          "label": "Wyoming: FRNT bulletin",
-          "url": "https://content.govdelivery.com/accounts/WYGOVSTC/bulletins/416f9d3"
-        }
-      ]
-    }
-  ],
   "collateralQuality": "rwa",
   "custodyModel": "unknown",
   "governanceQuality": "regulated-entity",

@@ -417,6 +417,7 @@ describe("HeroSupplyMetric, fourth figure, verdict, notices, and muted readings"
       n("warning", "Early cutoff", { kind: "deadline", deadline: "2026-12-15", chains: ["abstract"] }),
       n("warning", "Deposits paused", { kind: "paused", deadline: "2026-01-01" }),
       n("warning", "Withdrawals paused", { kind: "paused", deadline: "2027-01-31" }),
+      n("warning", "Chain-page only", { kind: "deadline", deadline: "2026-12-10", chains: ["noble"], chainPagesOnly: true }),
     ];
     clock.nowMs = Date.parse("2026-11-26T12:00:00Z");
     try {

@@ -68,10 +68,20 @@
   "governanceQuality": "regulated-entity",
   "notices": [
     {
-      "type": "danger",
-      "title": "USDH sunset and redemption migration",
-      "message": "Bridge and Native Markets announced the USDH migration in May 2026. New issuance is ending except for migration liquidity, the USDH dashboard is supported only during the migration period, and holders should use the fee-free USDH-to-USDC or fiat redemption routes while they remain available.",
-      "asOf": "2026-06-12"
+      "type": "warning",
+      "title": "USDH closing, redemption still open",
+      "message": "Bridge stopped routine USDH issuance on May 19, 2026. Its portal still listed USDH on December 28, with free conversion to USDC or dollars after onboarding. Bridge has promised to keep the portal only for \"at least several months\", so holders should not wait.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "Bridge: USDH update",
+          "url": "https://www.bridge.xyz/blog/an-update-on-usdh"
+        },
+        {
+          "label": "Bridge: redemption portal",
+          "url": "https://usdh.com/"
+        }
+      ]
     }
   ],
   "obituary": {

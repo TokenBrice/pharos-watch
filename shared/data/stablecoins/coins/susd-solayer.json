@@ -67,15 +67,19 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Solayer sunsetting sUSD: deposits closed",
-      "message": "Solayer closed sUSD deposits on August 1, 2026 and announced September 30 as the last day of yield accrual. The on-chain rate was only set to zero on October 23, and withdrawals pay a fixed 1.147624 USDC per raw token, about 0.97 USDC for each sUSD shown in a wallet. December 31, 2026 is the last day for self-serve withdrawals. Solayer says later requests will require slower manual processing.",
       "kind": "paused",
       "deadline": "2026-12-31",
-      "asOf": "2026-12-23",
+      "title": "Solayer is closing sUSD: self-serve withdrawals ending",
+      "message": "December 31, 2026 is the last day for self-serve sUSD withdrawals. Solayer says later requests will be processed manually and take longer. Deposits have closed and yield has stopped. Withdrawals pay a fixed rate of about 0.97 USDC for each sUSD shown in a wallet. On December 28 the program vault held 621,874 USDC, about 99.9% of what holders are owed.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Solayer: sunset schedule",
           "url": "https://x.com/solayer_labs/status/2080010441087222114"
+        },
+        {
+          "label": "Solscan: sUSD USDC vault",
+          "url": "https://solscan.io/account/DN2KzAeiHFnndVpjWSTw8UkwF9PZaFSthSnVoW1MVThQ"
         }
       ]
     }

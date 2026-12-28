@@ -17,13 +17,34 @@
     "liquity-v2"
   ],
   "links": [
-    { "label": "Developer website", "url": "https://deltaforesight.com/" },
-    { "label": "App", "url": "https://app.jpydf.com/" },
-    { "label": "Docs", "url": "https://jpydf.gitbook.io/jpy-defi" },
-    { "label": "X", "url": "https://x.com/JPYDeFi" },
-    { "label": "Mainnet announcement", "url": "https://deltaforesight.com/en/news/jpy-defi-mainnet-20261015/" },
-    { "label": "Development announcement", "url": "https://prtimes.jp/main/html/rd/p/000000001.000190693.html" },
-    { "label": "Fusion vault roadmap", "url": "https://deltaforesight.com/en/news/fusion-vaults-20260929/" }
+    {
+      "label": "Developer website",
+      "url": "https://deltaforesight.com/"
+    },
+    {
+      "label": "App",
+      "url": "https://app.jpydf.com/"
+    },
+    {
+      "label": "Docs",
+      "url": "https://jpydf.gitbook.io/jpy-defi"
+    },
+    {
+      "label": "X",
+      "url": "https://x.com/JPYDeFi"
+    },
+    {
+      "label": "Mainnet announcement",
+      "url": "https://deltaforesight.com/en/news/jpy-defi-mainnet-20261015/"
+    },
+    {
+      "label": "Development announcement",
+      "url": "https://prtimes.jp/main/html/rd/p/000000001.000190693.html"
+    },
+    {
+      "label": "Fusion vault roadmap",
+      "url": "https://deltaforesight.com/en/news/fusion-vaults-20260929/"
+    }
   ],
   "contracts": [
     {
@@ -38,7 +59,11 @@
     "semantics": "collateral-mix",
     "breakerScope": "jpydf-deltaforesight",
     "inputs": {
-      "primary": { "kind": "onchain-evm", "chain": "ethereum", "rpcMode": "public-rpc" }
+      "primary": {
+        "kind": "onchain-evm",
+        "chain": "ethereum",
+        "rpcMode": "public-rpc"
+      }
     },
     "params": {
       "sourceUrls": [
@@ -67,9 +92,19 @@
             "contract": "0xd95924a5368d1c1dafcd6b7753d4ac333661b68a",
             "selector": "0x3ecaaa3f"
           },
-          "token": { "chain": "ethereum", "address": "0x01dd27d3422df99a56c60945e561243a8027262c", "decimals": 18 },
-          "priceToken": { "chain": "ethereum", "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" },
-          "receipt": { "kind": "backing-ratio-vault", "vault": "0x087ebaf3f1b094b2046912a5e5f0bad78df3eaa7" },
+          "token": {
+            "chain": "ethereum",
+            "address": "0x01dd27d3422df99a56c60945e561243a8027262c",
+            "decimals": 18
+          },
+          "priceToken": {
+            "chain": "ethereum",
+            "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+          },
+          "receipt": {
+            "kind": "backing-ratio-vault",
+            "vault": "0x087ebaf3f1b094b2046912a5e5f0bad78df3eaa7"
+          },
           "underlyingPrice1to1": true,
           "risk": "medium",
           "coinId": "usdc-circle",
@@ -82,35 +117,34 @@
             "contract": "0x77c43f2636d12861d1c1a9e986e1344de66326d3",
             "selector": "0x3ecaaa3f"
           },
-          "token": { "chain": "ethereum", "address": "0xb1f83c8e22f8644858c99675260c642403fae85c", "decimals": 18 },
-          "priceToken": { "chain": "ethereum", "address": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0" },
-          "receipt": { "kind": "backing-ratio-vault", "vault": "0x6042755ecca71a1be9c7091441ca5beaa6b520e4" },
+          "token": {
+            "chain": "ethereum",
+            "address": "0xb1f83c8e22f8644858c99675260c642403fae85c",
+            "decimals": 18
+          },
+          "priceToken": {
+            "chain": "ethereum",
+            "address": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0"
+          },
+          "receipt": {
+            "kind": "backing-ratio-vault",
+            "vault": "0x6042755ecca71a1be9c7091441ca5beaa6b520e4"
+          },
           "underlyingPrice1to1": true,
           "risk": "low"
         }
       ]
     }
   },
-  "jurisdiction": { "country": "Japan" },
+  "jurisdiction": {
+    "country": "Japan"
+  },
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "custodyModel": "onchain",
   "governanceQuality": "multisig",
   "status": "active",
   "announcedDate": "2026-09-25",
   "launchDate": "2026-10-15",
-  "notices": [
-    {
-      "type": "info",
-      "title": "No yen redemption claim and restricted app access",
-      "message": "JPYdf tracks the yen as a value target only and carries no fiat yen claim or issuer buyback right. Redemptions return dTokens whose underlying USDC is largely deployed into Aave V3 and Morpho V2, where buffer depletion triggers a three-day withdrawal waiting period. The JPYdf Foundation DAO LLC web interface excludes residents of Japan, the United States, and sanctioned jurisdictions.",
-      "asOf": "2026-11-27",
-      "sources": [
-        { "label": "JPY DeFi: What is JPYdf", "url": "https://jpydf.gitbook.io/jpy-defi/readme.md" },
-        { "label": "JPY DeFi: dToken", "url": "https://jpydf.gitbook.io/jpy-defi/collateral-and-pricing/dtoken.md" },
-        { "label": "JPY DeFi Interface Terms of Use (2026-11-06)", "url": "https://jpydf.gitbook.io/jpy-defi/reference/interface-terms.md" }
-      ]
-    }
-  ],
   "featuredContent": [
     {
       "type": "blog",

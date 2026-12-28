@@ -161,36 +161,6 @@
   "status": "active",
   "announcedDate": "2026-03",
   "launchDate": "2026-06-24",
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Custodians undisclosed and flows reach exchanges",
-      "message": "As of November 26, 2026, Tori's Accountable dashboard assigns 81.4% of reserves to unnamed custodian banks, 9.4% to unnamed investment banks, and 9.2% on-chain without naming entities or legal segregation. Pharos's on-chain tracing of the minting custodian wallet shows collateral routing to BiLira Pro and Binance deposit addresses.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Accountable: Tori dashboard",
-          "url": "https://tori.accountable.capital"
-        },
-        {
-          "label": "Tori: solvency API",
-          "url": "https://app.tori.finance/api/solvency"
-        }
-      ]
-    },
-    {
-      "type": "info",
-      "title": "Primary mint and redeem are KYC-whitelisted",
-      "message": "Direct NAV minting and redemption require completing Tori's KYC/AML whitelist and paying a 10 bps fee; secondary-market swaps such as Curve do not access issuer redemption.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Tori: trUSD terms",
-          "url": "https://docs.tori.finance/legal/trusd-terms.md"
-        }
-      ]
-    }
-  ],
   "featuredContent": [
     {
       "type": "article",

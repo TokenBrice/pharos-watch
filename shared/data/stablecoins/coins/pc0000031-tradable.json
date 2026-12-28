@@ -49,18 +49,6 @@
   "collateralQuality": "rwa",
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "single-entity",
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Contract-priced private credit",
-      "message": "CoinGecko reports a live $1 price and market cap but zero 24h volume; Pharos treats this as a par-valued private-credit note rather than a liquid stablecoin."
-    },
-    {
-      "type": "warning",
-      "title": "Launch date not publicly established",
-      "message": "Tradable's reviewed product documentation and zkSync contract-address page identify the token and current contract architecture but do not publish a reliable PC0000031 launch or implementation date."
-    }
-  ],
   "priceBasis": "contractual-par",
   "exitMechanism": "discretionary",
   "status": "delisted",

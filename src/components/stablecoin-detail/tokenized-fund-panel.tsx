@@ -168,7 +168,7 @@ function buildRedemptionSummary(
   }
 
   const redemptionNotice = (coin.notices ?? []).find((notice) =>
-    REDEMPTION_NOTICE_PATTERN.test(`${notice.title} ${notice.message}`),
+    !notice.chainPagesOnly && REDEMPTION_NOTICE_PATTERN.test(`${notice.title} ${notice.message}`),
   );
   const pegMechanismSummary = coin.pegMechanism ? summarizeSentenceText(coin.pegMechanism, 220) : null;
 
@@ -204,7 +204,7 @@ function buildEligibilitySummary(
     : null;
 
   const eligibilityNotice = (coin.notices ?? []).find((notice) =>
-    ELIGIBILITY_NOTICE_PATTERN.test(`${notice.title} ${notice.message}`),
+    !notice.chainPagesOnly && ELIGIBILITY_NOTICE_PATTERN.test(`${notice.title} ${notice.message}`),
   );
   const noticeText = eligibilityNotice ? summarizeSentenceText(eligibilityNotice.message, 180) : null;
 

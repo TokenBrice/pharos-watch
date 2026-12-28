@@ -84,23 +84,11 @@
   },
   "notices": [
     {
-      "type": "info",
-      "title": "Native Zephyr asset without EVM contracts",
-      "message": "ZSD circulates natively on Zephyr's Monero-derived privacy chain without EVM token contracts, so no contract address is listed on Pharos.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Zephyr: documentation",
-          "url": "https://zephyrprotocol.com/documentation"
-        }
-      ]
-    },
-    {
       "type": "warning",
-      "title": "New ZSD minting is blocked",
-      "message": "Zephyr's own scanner put the reserve ratio at about 1.29 on December 23, 2026, and the protocol only mints new ZSD at 4.0 or above. Redemption of ZSD into ZEPH stays open.",
       "kind": "paused",
-      "asOf": "2026-12-23",
+      "title": "New ZSD minting is blocked",
+      "message": "Zephyr's reserve ratio was about 1.30 on December 28, 2026. The protocol only mints new ZSD at 4.0 or above, so minting is blocked. Its rules still allow ZSD to be redeemed for ZEPH.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Zephyr: reserve snapshots",

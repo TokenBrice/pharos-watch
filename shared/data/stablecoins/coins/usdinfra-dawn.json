@@ -60,24 +60,6 @@
   "collateralQuality": "rwa",
   "custodyModel": "unknown",
   "launchDate": "2026-09-22",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Selling back to USDC is not fixed at $1",
-      "message": "DAWN says selling USD.infra for USDC, in its app or on an exchange, is not a guaranteed 1:1 redemption. The price is set when the order fills. The only listed USDC pool, on Orca, held about $46,000 on December 24, 2026.",
-      "asOf": "2026-12-24",
-      "sources": [
-        {
-          "label": "DAWN: USD.infra and sUSD.infra",
-          "url": "https://docs.infrastructure.finance/usd.infra-vault/core-primitives-usd.infra-and-susd.infra"
-        },
-        {
-          "label": "Orca USD.infra and USDC pool, listed there under the former name USD.tel",
-          "url": "https://www.geckoterminal.com/solana/pools/HDHQDJENWCrw6CisxwGTSRksoWAkuQUeFxKdJ4Knf7YL"
-        }
-      ]
-    }
-  ],
   "liveReservesConfig": {
     "adapter": "m0-solana-wrapper",
     "version": 1,

@@ -37,13 +37,17 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Conflicting issuance docs and self-referential backing",
-      "message": "USDU Finance no longer publishes a backing report. On chain, about 85% of USDU supply was minted into Curve pools that pair it with the protocol's own EURU and CHFU, and almost all of the rest sits unlent in the protocol's own Morpho vault, so there is practically no external collateral. This conflicts with the protocol-minting documentation, which describes lending-market collateral.",
-      "asOf": "2026-12-23",
+      "title": "Practically no external collateral",
+      "message": "About 85% of USDU was minted into Curve pools that pair it with the protocol's own EURU and CHFU. Almost all the rest sits in the protocol's own Morpho vault. This leaves practically no outside collateral, although USDU's documentation describes lending-market backing.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "USDU: protocol minting docs",
+          "label": "USDU: protocol minting",
           "url": "https://usdu.gitbook.io/docs/how-usdusdu-works/protocol-minting"
+        },
+        {
+          "label": "Etherscan: Curve adapter",
+          "url": "https://etherscan.io/address/0x6bc3f741263561d1ad826a4e18e316127721e0ff"
         }
       ]
     }

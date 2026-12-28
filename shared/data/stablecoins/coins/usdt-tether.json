@@ -543,27 +543,16 @@
       "kind": "deadline",
       "deadline": "2027-01-31",
       "title": "USDT0 on Unichain is being wound down",
-      "message": "Since December 21, 2026, USDT0 transfers to and from Unichain are limited to Ethereum, Arbitrum, Polygon and Plasma. Holders should move it before January 31, 2027; from that date remaining balances go through a claim process with a 10% fee.",
+      "message": "Move USDT0 off Unichain before January 31, 2027. Transfers currently reach only Ethereum, Arbitrum, Polygon and Plasma, and from January 7 only Plasma. From January 31 cross-chain transfers stop and remaining balances go through a claim process with a 10% fee.",
       "chains": [
         "unichain"
       ],
-      "asOf": "2026-12-23",
+      "chainPagesOnly": true,
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "USDT0: Deployments and Unichain wind-down",
-          "url": "https://docs.usdt0.to/technical-documentation/deployments"
-        }
-      ]
-    },
-    {
-      "type": "info",
-      "title": "No Tether redemption on five older networks",
-      "message": "Tether stopped redeeming USDT on Omni, Bitcoin Cash SLP, Kusama, EOS and Algorand on September 1, 2025. Tokens still on those networks, mostly on Omni, remain in the supply shown here.",
-      "asOf": "2026-12-23",
-      "sources": [
-        {
-          "label": "Tether: Legal terms",
-          "url": "https://tether.to/en/legal/"
+          "label": "USDT0: Unichain wind-down",
+          "url": "https://docs.usdt0.to/unichain-deprecation"
         }
       ]
     }

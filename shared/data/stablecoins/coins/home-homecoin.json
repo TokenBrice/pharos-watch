@@ -64,12 +64,5 @@
     "yieldSource": "HomeCoin home-loan payment distributions",
     "yieldType": "fee-sharing"
   },
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Illiquid RWA collateral",
-      "message": "HomeCoin collateral is property-backed receivables, so the fallback is not comparable to liquid fiat or Treasury redemption capacity."
-    }
-  ],
   "launchDate": "2021-09-28"
 }

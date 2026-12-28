@@ -109,23 +109,5 @@
   "collateralQuality": "rwa",
   "custodyModel": "institutional-regulated",
   "governanceQuality": "single-entity",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Unlicensed issuer with small domestic float",
-      "message": "Blox is not licensed by Bank Negara Malaysia, which has signaled clearer stablecoin guidance by end-2026. MYRC has a small float concentrated in Malaysia: about 2.27 million tokens on December 24, 2026. Another 4.1 million sit in a wallet that Pharos counts as Blox's own and leaves out of the supply. The latest reserve attestation is dated October 2026.",
-      "asOf": "2026-12-24",
-      "sources": [
-        {
-          "label": "Blox: product term sheet",
-          "url": "https://www.blox.my/policies/product-term-sheet"
-        },
-        {
-          "label": "Blox: Oct 2026 attestation",
-          "url": "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf"
-        }
-      ]
-    }
-  ],
   "launchDate": "2023-08-31"
 }

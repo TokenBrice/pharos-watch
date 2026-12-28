@@ -117,19 +117,16 @@
   "launchDate": "2021-05-25",
   "notices": [
     {
-      "type": "warning",
-      "title": "Recurring cauldron exploit history",
-      "message": "Abracadabra/MIM has suffered three material cauldron-related incidents since January 2024: a January 2024 borrow-logic exploit, a March 2025 gmCauldron collateral-accounting exploit, and an October 2025 deprecated CauldronV4 sequencing exploit. Treat cauldron implementation and deprecation risk as recurring protocol risk."
-    },
-    {
-      "type": "warning",
-      "title": "Severe depeg and unexplained DAO treasury transfers",
-      "message": "MIM remained severely depegged as of July 15, 2026. On July 14, Abracadabra-controlled Ethereum and Arbitrum Safes moved roughly $8.3M of treasury assets at then-current prices, including about 2,142 ETH/WETH to a Binance-tagged deposit address and about $4.30M of USDC/USDT to an unlabeled address that immediately forwarded the funds. The Ethereum Safe had also sold 500,000 MIM into Curve on June 8 and 11 for about $489,000. Pharos found no public explanation from Abracadabra as of July 15. These facts do not establish theft, and treasury assets are not MIM's direct cauldron collateral, but the transfers reduce the DAO's transparent onchain treasury backstop while destination control remains unknown."
-    },
-    {
       "type": "danger",
-      "title": "Insolvent; disputed wind-down vote",
-      "message": "A 2026-09-29 wind-down proposal put actionable backing near four cents per MIM and SPELL at no accounting value until MIM debt is served. The 2026-10-15 revote missed the space's 3B SPELL quorum, so Snapshot lists it rejected while the proposer claims passage under a self-set 30% threshold."
+      "title": "Insolvent, with a disputed wind-down vote",
+      "message": "A September 2026 proposal put MIM backing near four cents per token. The October 15 revote fell short of the 3 billion SPELL quorum on Snapshot, but its authors count it as passed under a lower threshold. MIM traded near $0.015 on December 28, and Pharos found no open payout.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "Snapshot: Abracadabra votes",
+          "url": "https://snapshot.org/#/abracadabrabymerlinthemagician.eth"
+        }
+      ]
     }
   ]
 }

@@ -111,28 +111,6 @@
     }
   },
   "launchDate": "2025-10-16",
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Reported circulating supply exceeds tracked on-chain mints",
-      "message": "At the December 23, 2026 review, on-chain supply across Ethereum (6,108.8 XAUH), TON (3,410.3898 XAUH), and Tron (3,179.4 XAUH) totaled 12,698.5898 XAUH, while CoinGecko reported 15,500 XAUH in circulating supply matching the 15.5 kg of bars inspected by KPMG SA on August 26, 2026. KPMG's agreed-upon-procedures report performs no token-liability reconciliation, so the 2,801.4102 XAUH difference remains unreconciled on-chain.",
-      "asOf": "2026-12-23",
-      "sources": [
-        {
-          "label": "KPMG SA Report of Factual Findings as of August 26, 2026",
-          "url": "https://xauh.gold/audit-reports/08-28-2026.pdf"
-        },
-        {
-          "label": "CoinGecko Herculis Gold Coin market-cap and circulating supply feed",
-          "url": "https://www.coingecko.com/en/coins/herculis-gold-coin"
-        },
-        {
-          "label": "Herculis Gold Coin official site",
-          "url": "https://www.xauh.gold/"
-        }
-      ]
-    }
-  ],
   "mechanismArchetypeReview": {
     "disposition": "resolved",
     "reviewedAt": "2026-11-27",

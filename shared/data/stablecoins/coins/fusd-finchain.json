@@ -79,19 +79,5 @@
     "yieldSource": "FinChain FUSD daily reserve-yield rebase",
     "yieldType": "rebase"
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "Eligible customers only",
-      "message": "FinChain restricts direct FUSD and FUSDLP access to approved eligible customers under its product documentation.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "FinChain: FUSD overview",
-          "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction"
-        }
-      ]
-    }
-  ],
   "launchDate": "2026-02-10"
 }

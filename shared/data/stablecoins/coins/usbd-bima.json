@@ -145,14 +145,10 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Reserve feed suspended after Ethereum vaults drained",
-      "message": "Bima's Ethereum vaults have held only dust since December 6, 2026, and Bima now markets USDC loans. Remaining collateral sits in Hemi vaults whose Bima price feed is frozen, so it cannot be valued, and about 2 million USBD on Ethereum was minted by the owner key without vault collateral. Reserve backing is shown as unclassified until priced evidence is available.",
-      "asOf": "2026-12-16",
+      "title": "Remaining collateral cannot be valued",
+      "message": "Bima's Ethereum vaults have been empty since December 6, 2026. The remaining collateral sits in Hemi vaults, where Bima's price feed was still frozen on December 28, so it cannot be valued. About 2 million USBD on Ethereum was minted by the owner key without vault collateral.",
+      "asOf": "2026-12-28",
       "sources": [
-        {
-          "label": "Bima: website",
-          "url": "https://bima.money/"
-        },
         {
           "label": "Hemi Explorer: price feed",
           "url": "https://explorer.hemi.xyz/address/0x4b248f3646755f5b71a66bae8c55c568809cbff2"

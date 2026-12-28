@@ -95,17 +95,17 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Umbrella staking sunset: zero yield, still slashable",
-      "message": "Aave AIP-507 (executed July 26, 2026) cut stkGHO rewards to zero and raised the GHO deficit offset to 3M GHO. Remaining stakers earn no yield, remain slashable above the offset, and face a 20-day cooldown plus two-day withdrawal window; Aave directs savers to sGHO.",
-      "asOf": "2026-11-26",
+      "title": "Staking rewards ended, slashing risk remains",
+      "message": "Aave ended stkGHO rewards in July 2026 and is winding this market down. About 430,000 GHO remains staked, earns no rewards and can still be slashed if deficits exceed 3 million GHO. Leaving takes a 20-day cooldown, then a two-day withdrawal window.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Aave: Umbrella sunset ARFC",
           "url": "https://governance.aave.com/t/arfc-umbrella-parameter-update-target-liquidity-and-emission-optimization/25154"
         },
         {
-          "label": "Aave governance: AIP-507 execution",
-          "url": "https://app.aave.com/governance/v3/proposal/?proposalId=507"
+          "label": "Etherscan: stkGHO",
+          "url": "https://etherscan.io/address/0x4f827a63755855cdf3e8f3bcd20265c833f15033#readContract"
         }
       ]
     }

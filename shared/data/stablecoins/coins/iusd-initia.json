@@ -116,7 +116,10 @@
       "label": "Initia LCD — iusd-vault USDC.inj balance vs iUSD supply"
     },
     "inputs": {
-      "primary": { "kind": "http-json", "url": "https://rest.initia.xyz" }
+      "primary": {
+        "kind": "http-json",
+        "url": "https://rest.initia.xyz"
+      }
     },
     "params": {
       "lcdUrl": "https://rest.initia.xyz",
@@ -142,31 +145,23 @@
   },
   "notices": [
     {
-      "type": "warning",
-      "title": "iUSD vault drained before Initia halt",
-      "message": "Initia halted on December 16, 2026 at 12:56:45 UTC. Ten minutes earlier, an exploit moved 1,449,025 USDC.inj out of the iUSD vault and sent it to Injective. At the halt block 24,692,814, the vault held 590 USDC.inj against 1,449,615 iUSD, about 0.04% coverage. Holders cannot redeem while the chain is halted.",
+      "type": "danger",
       "kind": "paused",
-      "asOf": "2026-12-22",
+      "title": "Vault drained and Initia still halted",
+      "message": "Initia has been halted since December 16, 2026, so iUSD cannot be moved or redeemed there. Just before the halt an attacker took 1,449,025 USDC.inj from the iUSD vault, leaving 590 against 1,449,615 iUSD. On December 24 Initia said it intends to cover any verified shortfall, subject to funding approval by the Initia Foundation. No restart date was found.",
+      "asOf": "2026-12-28",
       "sources": [
+        {
+          "label": "Initia: December 24 update",
+          "url": "https://x.com/initia/status/2136014131434324398"
+        },
         {
           "label": "Initia: December 16 halt",
           "url": "https://x.com/initia/status/2133209890445463918"
         },
         {
-          "label": "Polkachu: Initia node",
-          "url": "https://initia-rpc.polkachu.com/status"
-        },
-        {
-          "label": "Initia: Nov 20 relaunch",
-          "url": "https://x.com/initia/status/2123806230296858754"
-        },
-        {
-          "label": "Initia: USDC.inj switch",
-          "url": "https://x.com/initia/status/2123806242435133519"
-        },
-        {
-          "label": "Initia: Nov 10 incident",
-          "url": "https://x.com/initia/status/2120195620442910943"
+          "label": "Initia: chain status",
+          "url": "https://rpc.initia.xyz/status"
         }
       ]
     }

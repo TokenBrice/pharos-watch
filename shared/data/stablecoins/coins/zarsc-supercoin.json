@@ -131,20 +131,6 @@
     }
   ],
   "geckoId": "zar-supercoin",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Direct app redemption is not yet live",
-      "message": "Supercoin's terms make direct issuer redemption and two-business-day bank payouts conditional on its app launch. Current secondary sales and off-ramps carry no issuer-backed price, liquidity, or settlement timeframe.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Supercoin: terms of service",
-          "url": "https://www.supercoin.co.za/terms-of-service"
-        }
-      ]
-    }
-  ],
   "proofOfReserves": {
     "type": "agreed-upon-procedures",
     "url": "https://cdn.prod.website-files.com/6a46ac9899c74f98e01a0974/6afc513dec086625bf51326b_ZARsc_Proof_of_Reserves_Report_-_Oct_Snapshot_2026-11-02_1400_UTC_FINAL_signed.pdf",

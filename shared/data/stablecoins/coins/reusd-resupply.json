@@ -168,28 +168,5 @@
       ]
     }
   },
-  "launchDate": "2025-03-20",
-  "notices": [
-    {
-      "type": "info",
-      "title": "June 2025 wstUSR exploit and repayment",
-      "message": "On June 26, 2025, an oracle-manipulation exploit in Resupply's wstUSR market created about $9.6M in bad debt. By August 2025, Resupply repaid the initial shortfall via treasury and insurance-pool burns and covered the remaining $1.13M with a Yearn DAO loan repaid from revenue.",
-      "kind": "history",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Resupply: incident post",
-          "url": "https://x.com/ResupplyFi/status/1938092252431036491"
-        },
-        {
-          "label": "Resupply: insurance pool",
-          "url": "https://docs.resupply.finance/resupply-protocol/insurance-pool"
-        },
-        {
-          "label": "RootData: repayment note",
-          "url": "https://www.rootdata.com/news/326309"
-        }
-      ]
-    }
-  ]
+  "launchDate": "2025-03-20"
 }

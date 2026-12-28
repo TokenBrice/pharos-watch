@@ -84,17 +84,13 @@
   "notices": [
     {
       "type": "info",
-      "title": "Walled-garden circulation; peg-derived price",
-      "message": "JPYSC circulates only inside verified SBI VC Trade accounts, with external-wallet withdrawals disabled and no secondary trading venues yet. Aggregator quotes reflect contractual 1:1 JPY par rather than market-discovered pricing. On December 25, 2026, following Cabinet approval of Japan's FY2027 Tax Reform Outline, SBI Group and Startale scheduled public Ethereum deposits and withdrawals at SBI VC Trade for January 6, 2027.",
-      "asOf": "2026-12-25",
+      "title": "External transfers due to open on January 6",
+      "message": "JPYSC can currently be held and used only inside SBI VC Trade accounts. SBI and Startale said on December 25, 2026 that deposits and withdrawals on a public blockchain will open on January 6, 2027, at about 16:00 Japan time.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Startale and SBI Group: JPYSC public-chain circulation announcement (Dec 25, 2026)",
+          "label": "Startale: JPYSC goes public",
           "url": "https://startale.com/ja/news/jpysc-public"
-        },
-        {
-          "label": "SBI VC Trade JPYSC product page",
-          "url": "https://www.sbivc.co.jp/jpysc"
         }
       ]
     }

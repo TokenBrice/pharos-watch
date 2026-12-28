@@ -167,19 +167,5 @@
       "label": "Verified BNB token source",
       "url": "https://sourcify.dev/server/v2/contract/56/0xe60106a5cab7e7c64830919d36ab20caaf50ac91?fields=sources,abi,proxyResolution"
     }
-  ],
-  "notices": [
-    {
-      "type": "info",
-      "title": "Leveraged gold vault and narrow UI coverage",
-      "message": "xGLD tracks a leveraged XAUt and borrowed-USDT strategy with undisclosed debt and custody splits; direct XAUt redemption on BNB Chain is open to holders but waits seven days and depends on the redemption contract holding enough XAUt. Issuer guides cover BNB Chain and Base, leaving Ethereum and Mantle OFT direct exits unverified.",
-      "asOf": "2026-12-22",
-      "sources": [
-        {
-          "label": "Unitas: xGLD overview",
-          "url": "https://docs.unitas.so/overview/xgld"
-        }
-      ]
-    }
   ]
 }

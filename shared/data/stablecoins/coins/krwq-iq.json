@@ -134,24 +134,6 @@
   "collateralQuality": "rwa",
   "custodyModel": "onchain",
   "governanceQuality": "single-entity",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Institutional-only access and no CPA audit yet",
-      "message": "KRWQ is KYC-gated to institutional counterparties and unavailable to South Korean residents pending domestic legislation (drafted November 24, 2026, with rollout not expected before 2028). Chainlink Proof of Reserve launched June 16, 2026, with no CPA attestation published yet.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "KRWQ: official site",
-          "url": "https://krwq.cash/"
-        },
-        {
-          "label": "Chosun: Korea stablecoin law",
-          "url": "https://www.chosun.com/english/market-money-en/2026/11/25/4TS6HPNDVFDGNOY534MDYPSMIM"
-        }
-      ]
-    }
-  ],
   "launchDate": "2025-10-30",
   "liveReservesConfig": {
     "adapter": "krwq-custodian",

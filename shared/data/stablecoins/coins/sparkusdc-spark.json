@@ -114,20 +114,6 @@
       "url": "https://docs.morpho.org/curate/tutorials-v1/bad-debt/"
     }
   ],
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Last-exiter loss exposure on Morpho V1.1",
-      "message": "Morpho V1.1 vaults can retain their reported share price after market bad debt, leaving later withdrawers unable to realize that accounting value unless losses are covered externally. This is a design risk; lostAssets was zero at the October 15, 2026 review.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Morpho: V1 vault mechanics",
-          "url": "https://docs.morpho.org/curate/tutorials-v1/vault-creation/"
-        }
-      ]
-    }
-  ],
   "custodyModel": "mixed",
   "governanceQuality": "wrapper",
   "implementationLaunchDate": "2024-12-30",

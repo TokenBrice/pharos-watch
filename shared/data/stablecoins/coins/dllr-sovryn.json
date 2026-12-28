@@ -93,18 +93,18 @@
   "notices": [
     {
       "type": "danger",
-      "title": "Mynt minting and redemption stopped",
-      "message": "Sovryn's November 7 Zero emergency halt (SIP-0097) still blocks Mynt conversions. On December 12, 2026, both DOC and ZUSD redemption simulations reverted on Rootstock. The halt leaves ordinary DLLR transfers unaffected. Sovryn gives no reopening date. Current reserve composition and recovery value remain unavailable.",
       "kind": "paused",
-      "asOf": "2026-12-12",
+      "title": "Redemption stopped as Sovryn prepares a wind-down",
+      "message": "Sovryn said on December 12, 2026 that its paused contracts will not reopen and that a proposal for an orderly wind-down and withdrawals is in progress. DLLR cannot be minted or redeemed for DOC or ZUSD, and both redemption calls still failed on December 28. Ordinary transfers are not blocked. In that update Sovryn said no withdrawal portal was live and that any site or message offering one is a scam.",
+      "asOf": "2026-12-28",
       "sources": [
+        {
+          "label": "Sovryn: wind-down update",
+          "url": "https://x.com/SovrynBTC/status/2131835396279402953"
+        },
         {
           "label": "Sovryn: recovery manifest",
           "url": "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611"
-        },
-        {
-          "label": "Sovryn: SIP-0097 pause",
-          "url": "https://forum.sovryn.com/t/sip-0097-parts-1-3-temporary-pause-of-the-amm-and-zero/3610"
         }
       ]
     }

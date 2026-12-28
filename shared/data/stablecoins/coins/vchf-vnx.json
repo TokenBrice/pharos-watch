@@ -419,25 +419,21 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Legacy chain deployments excluded from attestations",
-      "message": "VNX ended active support for VCHF on Arbitrum, Avalanche, Fraxtal, Polygon and XRPL after May 31, 2026, and the vnx.li platform that offered swaps out of those chains suspended exchange operations on June 30 and was due to close on December 16. Monthly Apex attestations for Bermuda-licensed VNX Global Ltd., the issuer since July 2026, reconcile reserves only across six active chains, excluding those five chains and Tezos.",
-      "asOf": "2026-12-23",
+      "title": "VCHF on five dropped chains has no listed exit",
+      "message": "VNX ended support for VCHF on Arbitrum, Avalanche, Fraxtal, Polygon and XRPL after May 31, 2026. The vnx.li platform that swapped those tokens was due to close on December 16. At least 549,000 VCHF remains there, mostly in one Avalanche wallet. Holders should contact VNX.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "VNX: transparency page",
-          "url": "https://vnx.io/transparency"
-        },
-        {
-          "label": "Walkers: Bermuda license",
-          "url": "https://www.walkersglobal.com/en/About-us/News/2026/08/Acting-for-VNX-on-Bermuda-digital-assets-licence-for-stablecoin-issuance-and-exchange-services"
-        },
-        {
-          "label": "VNX: supported blockchains notice, May 11, 2026",
+          "label": "VNX: supported blockchains",
           "url": "https://vnx.li/news/strategic-focus-on-supported-blockchains.html"
         },
         {
-          "label": "VNX: platform closure notice, December 7, 2026",
+          "label": "VNX: platform closure",
           "url": "https://vnx.li/news/vnx-platform-closure.html"
+        },
+        {
+          "label": "VNX: transparency page",
+          "url": "https://vnx.io/transparency"
         }
       ]
     }

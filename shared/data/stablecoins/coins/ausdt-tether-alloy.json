@@ -70,8 +70,15 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Wind-down in progress",
-      "message": "Tether announced on June 17, 2026 that Alloy by Tether minting is halted and holders should redeem aUSDT by September 17, 2026."
+      "title": "Wind-down deadline has passed",
+      "message": "Tether ended Alloy minting on June 17, 2026 and gave aUSDT holders until September 17 to redeem and withdraw their XAUT collateral. That deadline has passed, and Pharos found no published redemption route after it.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "The Block: aUSDT wind-down",
+          "url": "https://theblock.co/post/405190/tether-winds-down-ausdt"
+        }
+      ]
     }
   ],
   "obituary": {

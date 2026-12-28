@@ -97,13 +97,6 @@
     "yieldSource": "Spiko Cash and Carry USD NAV",
     "yieldType": "nav-appreciation"
   },
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Strategy fund exposure",
-      "message": "Reserve weights use a conservative template because the cash-and-carry strategy allocation can vary over time."
-    }
-  ],
   "launchDate": "2025-07-24",
   "status": "delisted",
   "listingStatusReview": {

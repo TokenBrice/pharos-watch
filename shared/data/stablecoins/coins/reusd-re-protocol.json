@@ -15,17 +15,21 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Instant redemption buffer ran empty in December",
-      "message": "Ethereum reUSD supply fell from 259.9M to 138.3M between December 9 and 14, 2026, and the instant redemption vault was effectively empty at every daily check from December 15 to 21. It held 5.1M sUSDe on December 23, worth about 4% of Ethereum supply, and the Ethereum redemption fee is now 0.25%, up from 0.06%.",
-      "asOf": "2026-12-23",
+      "title": "Instant redemption buffer remains thin",
+      "message": "Re's instant redemption vault on Ethereum was effectively empty from December 15 to 21, 2026. On December 28 it held 4.8 million sUSDe, worth about 4% of Ethereum reUSD supply, and had not been refilled since December 22. The contract charges a 0.25% redemption fee, although Re's documentation still says 0.06%.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Ethereum reUSD instant redemption contract",
+          "label": "Etherscan: redemption vault",
+          "url": "https://etherscan.io/address/0x5C454f5526e41fBE917b63475CD8CA7E4631B147"
+        },
+        {
+          "label": "Etherscan: redemption",
           "url": "https://etherscan.io/address/0xa31deEbb3680A3007120e74bCbDf4df36F042A40"
         },
         {
-          "label": "Ethereum reUSD redemption vault balance",
-          "url": "https://etherscan.io/address/0x5C454f5526e41fBE917b63475CD8CA7E4631B147"
+          "label": "Re: redemption terms",
+          "url": "https://docs.re.xyz/minting-and-redemptions/redemptions"
         }
       ]
     }

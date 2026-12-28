@@ -4,8 +4,17 @@
     "version": 2,
     "semantics": "collateral-mix",
     "breakerScope": "susdc-spark-v1",
-    "display": { "url": "https://docs.spark.finance/products/spark-savings", "label": "Spark V1 five-chain receipt inventory" },
-    "inputs": { "primary": { "kind": "onchain-evm", "chain": "ethereum", "rpcMode": "public-rpc" } }
+    "display": {
+      "url": "https://docs.spark.finance/products/spark-savings",
+      "label": "Spark V1 five-chain receipt inventory"
+    },
+    "inputs": {
+      "primary": {
+        "kind": "onchain-evm",
+        "chain": "ethereum",
+        "rpcMode": "public-rpc"
+      }
+    }
   },
   "id": "susdc-spark-v1",
   "launchDate": "2025-03-03",
@@ -62,15 +71,16 @@
     {
       "type": "warning",
       "title": "Optimism and Unichain vaults are withdrawal-only",
-      "message": "Spark deprecated its Optimism and Unichain sUSDC vaults on November 23, 2026. Deposits are disabled and direct USDC withdrawals are no longer available there. Holders can redeem sUSDC 1:1 into sUSDS and bridge it to Ethereum through the native OP Stack bridge, which takes about 7 days. Ethereum, Arbitrum and Base are not affected.",
-      "asOf": "2026-12-22",
+      "message": "Spark deprecated its Optimism and Unichain sUSDC vaults on November 23, 2026. Deposits and direct USDC withdrawals are closed there. Holders can redeem sUSDC 1:1 into sUSDS and bridge to Ethereum through the native OP Stack bridge in about 7 days. Ethereum, Arbitrum and Base are unaffected.",
       "chains": [
         "optimism",
         "unichain"
       ],
+      "chainPagesOnly": true,
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Spark: Optimism and Unichain withdrawal guide",
+          "label": "Spark: withdrawal guide",
           "url": "https://docs.spark.finance/products/spark-savings/guides/op-unichain-withdrawal"
         }
       ]

@@ -50,17 +50,21 @@
   "notices": [
     {
       "type": "danger",
-      "title": "Par redemption halted with 0.51 USDC recovery",
-      "message": "Neutrl halted par minting and redemption on August 13, 2026 after reserve losses and opened a recovery contract quoting 0.51 USDC per NUSD (a 49% haircut) originally scheduled through November 14. The contract stayed unpaused with 1.91M USDC against 22.67M circulating NUSD, enough to redeem about 3.7M NUSD (16% of supply), with no extension or further payout announced.",
-      "asOf": "2026-11-26",
+      "title": "Par redemption halted, recovery pays 0.51 USDC",
+      "message": "Neutrl halted par minting and redemption on August 13, 2026 after reserve losses. A recovery contract pays 0.51 USDC per NUSD. Its announced November 14 end date has passed, but the contract was still unpaused on December 28. The payout wallet held 1.85M USDC, enough for about 3.6M of the 22.56M NUSD in circulation (16%). No extension or further payout announcement was found.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Neutrl: redemption terms",
           "url": "https://x.com/Neutrl/status/2100614848241414280"
         },
         {
-          "label": "Blockscout: NusdRedemption",
-          "url": "https://eth.blockscout.com/address/0xb3f07d3392102fc23264a78e2a1a8b6421123828"
+          "label": "Etherscan: NusdRedemption",
+          "url": "https://etherscan.io/address/0xb3f07d3392102fc23264a78e2a1a8b6421123828"
+        },
+        {
+          "label": "Etherscan: payout wallet",
+          "url": "https://etherscan.io/address/0xfee69fa9c94b9d967390a4f4144e2746603ec1ed"
         }
       ]
     }

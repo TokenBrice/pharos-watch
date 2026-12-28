@@ -218,7 +218,7 @@ describe("YieldAnalysisClient", () => {
     setRankingsQuery({ data: makeResponse(ready ? [makeRanking({ id, symbol: "sBOLD" })] : []) });
     loadClientStablecoinDetailMock.mockRejectedValueOnce(new Error("detail import failed"));
     render(<YieldAnalysisClient id={id} staticCoin={staticCoin(id, id, id, true)} />);
-    const alert = "Exploited: vault paused, do not deposit";
+    const alert = "Vault drained and paused, no repayment found";
     if (ready) expectText(alert);
     await act(async () => {});
     if (ready) expectText(alert);

@@ -50,20 +50,6 @@
   "collateralQuality": "rwa",
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "single-entity",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Native XPR asset expanded to Ethereum",
-      "message": "XMD circulates natively on XPR Network and expanded to Ethereum in September 2026. Each network has its own treasury. Pharos counts the supply on both.",
-      "asOf": "2026-12-24",
-      "sources": [
-        {
-          "label": "Metal Dollar: networks",
-          "url": "https://metaldollar.com/networks"
-        }
-      ]
-    }
-  ],
   "mechanismArchetype": "fiat-cash",
   "liveReservesConfig": {
     "adapter": "xpr-account-balances",
