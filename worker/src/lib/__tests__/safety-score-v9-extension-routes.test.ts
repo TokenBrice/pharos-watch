@@ -47,11 +47,16 @@ const outPx = (priceUsd: number, ov: Record<string, unknown> = {}) => ({ ...outp
 const rev0 = (input: CompIn, id: string) => routeRevs(input, id)[0]!;
 const revR = (row: RedEnt, clk = NOW) => rev0(stub(row, clk), row.stablecoinId);
 const val0 = (input: CompIn, id: string) => rev0(input, id)?.output?.valuation;
+const firstObs = (row: RedEnt) => row.capacityProfile!.exitRouteObservations![0]!;
 const setObs = (r: RedEnt, obs: RouteObs[]) => { r.capacityProfile = { ...r.capacityProfile!, exitRouteObservations: obs }; };
 const setRawPeg = (f: FixedIn, p: Record<string, unknown>) => { (f as { pegDataById: Record<string, unknown> }).pegDataById = p; };
 const setDex = (f: FixedIn, m: Record<string, unknown>) => { (f as { dexLiqMap: Record<string, unknown> }).dexLiqMap = m; };
 const costPts = (pairs: readonly [number, number][]) => pairs.map(([requestedNotionalUsd, executionCostBps]) => ({ requestedNotionalUsd, maxCostBps: 200, executionCostBps }));
 
+const usdPeg = (currentDeviationBps: number | null, ov: Record<string, unknown> = {}) => ({ pegCurrency: "USD", currentDeviationBps, ...ov });
+const pegNow = (currentDeviationBps: number) => ({ currentDeviationBps, priceObservedAt: NOW });
+const eurPeg = () => ({ pegCurrency: "EUR", currentDeviationBps: null, pegReference: { valueUsd: 1.17, source: "fx", contributorCount: 1, asOf: NOW - 60 } });
+const QUIET_PEG = { pegScore: 100, activeDepeg: false, eventCount: 0, worstDeviationBps: null };
 const singleDex = (route: RouteObs): Record<string, unknown> => ({
   exitRouteObservations: [route],
   exitRouteObservationCoverage: {
@@ -98,6 +103,8 @@ function redFx({ rowOverrides, output, pegDataById, clockSec = NOW, observationC
   setPeg(f, pegDataById ?? {});
   return { f, row };
 }
+
+const daiFx = (opts: Omit<Parameters<typeof redFx>[0], "rowOverrides">) => redFx({ rowOverrides: { stablecoinId: DAI }, ...opts });
 
 function dexFx({ assetId, routeOverrides, pegDataById = {}, clockSec = NOW }: {
   assetId: string; routeOverrides: Pick<RouteObs, "routeId" | "output"> & Partial<RouteObs>; pegDataById?: Record<string, unknown>; clockSec?: number;
@@ -466,7 +473,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     const row = mkFull({ stablecoinId: "fpi-frax", feeBps: null });
     setObs(row, [{ ...obs0(row), output: trk("frax-frax"), evidenceKind: LIVE, executionCostBps: 30, ...exitOutputValue(0.98836526, "protocol-redeem", NOW), observedAt: NOW, confidence: "high", allInCostBps: 145.9983578, modelConfidence: "high", scoreEligible: true }]);
     const f = stub(row);
-    setRawPeg(f, { "frax-frax": { currentDeviationBps: -500, priceObservedAt: NOW } });
+    setRawPeg(f, { "frax-frax": pegNow(-500) });
     const rev = rev0(f, row.stablecoinId);
     expect(rev.executionCosts).toEqual(costPts([[1e5, 200], [1e6, 200], [5e6, 30], [25e6, 200]]));
     expect(rev).toMatchObject({ executionCertainty: "bounded", modelConfidence: "high", output: { kind: TRK, valuation: { basis: "price", referenceAssetKey: "frax-frax", unitValueUsd: 0.98836526, sourceId: "protocol-redeem", confidence: "high" } } });
@@ -491,7 +498,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   it("admits positive execution despite unknown/static-config labels", () => {
     const row = liveDirect("static-config"), id = row.stablecoinId;
     row.routeStatus = "unknown";
-    Object.assign(row.capacityProfile!.exitRouteObservations![0]!, { scoreEligible: false, observedAt: NOW, freshnessSeconds: 0 });
+    Object.assign(firstObs(row), { scoreEligible: false, observedAt: NOW, freshnessSeconds: 0 });
     const { comp } = compileRed(id, row, NOW, "redemption:unscored-positive-capacity", (f) => {
       f.dexLiqMap[id]!.exitRouteObservations = [];
       Object.assign(f.dexLiqMap[id]!.exitRouteObservationCoverage!, { retainedPoolCount: 0, observationCount: 0, scoreEligibleObservationCount: 0, scoreEligiblePoolCount: 0, scoreEligibleCapabilityPoolCount: 0 });
@@ -507,14 +514,14 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   });
 
   it("carries a live 30-day queue and its capacity constraints into the v9 route review", () => {
-    const row = liveDirect("protocol-api"), obs = row.capacityProfile!.exitRouteObservations![0]!;
+    const row = liveDirect("protocol-api"), obs = firstObs(row);
     Object.assign(row, { settlementModel: "queued", queueEnabled: true, settlementDelaySec: 30 * DAY, queueDepthUsd: 12e6, dailyLimitUsd: 5e6, minRedeemUsd: 1e5 });
     row.capacityProfile = { ...row.capacityProfile!, scoringHorizon: "queued", dailyLimitUsd: 5e6, queuedUsd: 12e6, exitRouteObservations: [{ ...obs, settlementHorizonSec: 30 * DAY, scoreEligible: false }] };
     expect(revR(row)).toMatchObject({ lane: RED, capacityScoringHorizon: "queued", settlementModel: "queued", settlementSlaSec: 30 * DAY, queueDepthUsd: 12e6, dailyLimitUsd: 5e6, minRedeemUsd: 1e5 });
   });
 
   it("projects the eEARN atomic producer route onto its unbounded queued v9 review", () => {
-    const row = liveDirect("onchain"), obs = row.capacityProfile!.exitRouteObservations![0]!;
+    const row = liveDirect("onchain"), obs = firstObs(row);
     row.stablecoinId = "eearn-ember";
     setObs(row, [{ ...obs, routeId: "redemption:eearn-ember:stablecoin-redeem", scope: { kind: "protocol", protocol: "eearn-ember", chain: "ethereum" }, output: trk(USDC), settlementHorizonSec: 300, settlementBoundUnproven: true, scoreEligible: false }]);
     expect(row).toMatchObject({ settlementModel: "atomic", queueEnabled: false });
@@ -523,14 +530,14 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   });
 
   it("values a resolved stable-basket output at the weakest component's price", () => {
-    const { f } = redFx({ rowOverrides: { stablecoinId: DAI }, output: trk(USDC, USDT), pegDataById: { [USDC]: { currentDeviationBps: 2, priceObservedAt: NOW }, [USDT]: { currentDeviationBps: -14, priceObservedAt: NOW } } });
+    const { f } = daiFx({ output: trk(USDC, USDT), pegDataById: { [USDC]: pegNow(2), [USDT]: pegNow(-14) } });
     expect(rev0(f, DAI).output).toMatchObject({ kind: TRK, assetKeys: [USDC, USDT], valuation: { basis: "price", referenceAssetKey: USDT, unitValueUsd: 1 - 14 / 1e4, confidence: "medium" } });
-    setPeg(f, { [USDC]: { currentDeviationBps: 2, priceObservedAt: NOW } });
+    setPeg(f, { [USDC]: pegNow(2) });
     expect(val0(f, DAI)).toBeNull();
   });
 
   it("compares non-USD basket components by value-to-expectation ratio", () => {
-    const { f } = redFx({ rowOverrides: { stablecoinId: DAI }, output: trk(THBILL, USDT), pegDataById: { [USDT]: { currentDeviationBps: -14, priceObservedAt: NOW } } });
+    const { f } = daiFx({ output: trk(THBILL, USDT), pegDataById: { [USDT]: pegNow(-14) } });
     f.navPriceById = { [THBILL]: outputPrice(0.8, "non-usd-nav-fixture", NOW) };
     expect(val0(f, DAI)).toMatchObject({ referenceAssetKey: USDT, unitValueUsd: 1 - 14 / 1e4, expectedUnitValueUsd: 1 });
   });
@@ -566,7 +573,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   });
 
   it("leaves an unresolved basket unresolved when a leg has no reviewed conversion", () => {
-    const { f, row } = redFx({ rowOverrides: deuroRow, pegDataById: { [USDC]: { currentDeviationBps: -5, priceObservedAt: NOW } }, clockSec: utc(2026, 7, 13, 0, 0, 1) });
+    const { f, row } = redFx({ rowOverrides: deuroRow, pegDataById: { [USDC]: pegNow(-5) }, clockSec: utc(2026, 7, 13, 0, 0, 1) });
     const rev = rev0(f, row.stablecoinId);
     expect(rev).toMatchObject({ output: null, unresolvedOutputResponsibility: "producer-failed" });
     expect((rev.physicalResourceKeys ?? []).some((k) => k.startsWith("execution-endpoint:"))).toBe(false);
@@ -750,15 +757,15 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   });
 
   it.each([
-    ["srusd-reservoir", USDC, {}, { [USDC]: { currentDeviationBps: -3, priceObservedAt: NOW } }, 0.9997],
-    ["zys-zephyr-protocol", "zsd-zephyr-protocol", { outputAssetType: "stable-single" as const }, { "zsd-zephyr-protocol": { currentDeviationBps: 0, priceObservedAt: NOW, pegScore: 100, activeDepeg: false, eventCount: 0, worstDeviationBps: null } }, 1],
+    ["srusd-reservoir", USDC, {}, { [USDC]: pegNow(-3) }, 0.9997],
+    ["zys-zephyr-protocol", "zsd-zephyr-protocol", { outputAssetType: "stable-single" as const }, { "zsd-zephyr-protocol": { currentDeviationBps: 0, priceObservedAt: NOW, ...QUIET_PEG } }, 1],
   ] as const)("values %s through its tracked %s output", (id, outId, ov, pegDataById, expVal) => {
     const { f } = redFx({ rowOverrides: { stablecoinId: id, routeFamily: "stablecoin-redeem", accessModel: "permissionless-onchain", holderEligibility: "any-holder", ...ov }, output: trk(outId), pegDataById });
     expect(rev0(f, id)?.output).toMatchObject({ kind: TRK, assetKeys: [outId], valuation: { basis: "price", referenceAssetKey: outId, unitValueUsd: expVal, expectedUnitValueUsd: 1, sourceId: PEG_SRC } });
   });
 
   it("retains ZYS's tracked ZSD identity without inventing a price from quiet peg history", () => {
-    const { f } = redFx({ rowOverrides: { stablecoinId: "zys-zephyr-protocol", routeFamily: "stablecoin-redeem", accessModel: "permissionless-onchain", holderEligibility: "any-holder", outputAssetType: "stable-single" }, output: trk("zsd-zephyr-protocol"), pegDataById: { "zsd-zephyr-protocol": { currentDeviationBps: null, pegScore: 100, activeDepeg: false, eventCount: 0, worstDeviationBps: null } } });
+    const { f } = redFx({ rowOverrides: { stablecoinId: "zys-zephyr-protocol", routeFamily: "stablecoin-redeem", accessModel: "permissionless-onchain", holderEligibility: "any-holder", outputAssetType: "stable-single" }, output: trk("zsd-zephyr-protocol"), pegDataById: { "zsd-zephyr-protocol": { currentDeviationBps: null, ...QUIET_PEG } } });
     expect(rev0(f, "zys-zephyr-protocol")?.output).toMatchObject({ kind: TRK, assetKeys: ["zsd-zephyr-protocol"], valuation: null });
   });
 
@@ -767,9 +774,9 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     const row = { ...reviewed, sourceMode: "dynamic", routeStatusSource: "onchain", capacityConfidence: "live-direct", capacityKind: "live-direct-bounded", modelConfidence: "high" } satisfies RedEnt;
     row.capacityProfile = { ...row.capacityProfile!, scoringUsd: 3e7, scoringHorizon: "immediate", exitRouteObservations: [{ ...obs0(reviewed), output: { ...trk(USDC, "wtgxx-wisdomtree"), basketWeights: [{ assetId: USDC, weight: 0.93 }, { assetId: "wtgxx-wisdomtree", weight: 0.07 }] }, evidenceKind: LIVE, confidence: "high", executionCostBps: 0, ...exitOutputValue(0.999983, "cap-vault:chainlink-nav:0xd13cb763c43b5c058e7ec40176962c5030f4eb49", NOW - 120), allInCostBps: 0.17, scoreEligible: true, observedAt: NOW, freshnessSeconds: 0 }] };
     const f = stub(row);
-    setRawPeg(f, { [USDC]: { currentDeviationBps: 2, priceObservedAt: NOW } });
+    setRawPeg(f, { [USDC]: pegNow(2) });
     expect(rev0(f, "cusd-cap")?.output).toMatchObject({ basketWeights: [{ assetKey: USDC, weight: 0.93 }, { assetKey: "wtgxx-wisdomtree", weight: 0.07 }], valuation: { basis: "price", referenceAssetKey: "basket:redemption:cusd-cap:basket-redeem", unitValueUsd: 0.999983, expectedUnitValueUsd: 1, sourceId: "cap-vault:chainlink-nav:0xd13cb763c43b5c058e7ec40176962c5030f4eb49", observedAtSec: NOW - 120, confidence: "high" } });
-    setRawPeg(f, { [USDC]: { currentDeviationBps: -5, priceObservedAt: NOW } });
+    setRawPeg(f, { [USDC]: pegNow(-5) });
     expect(val0(f, "cusd-cap")).toMatchObject({ referenceAssetKey: USDC, unitValueUsd: 0.9995, sourceId: PEG_SRC, confidence: "medium" });
   });
 
@@ -777,7 +784,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     const { f, route } = dexFx({
       assetId: IN,
       routeOverrides: { routeId: "dex:asset-input:dl:ethereum%3Afp%3Aethereum%3Acurve%3Apool:ethereum%3A0xfa2b947eec368f42195f24f36d2af29f7c24cec2", output: { ...trk("usdf-falcon"), assetKeys: ["ethereum:0xfa2b947eec368f42195f24f36d2af29f7c24cec2"] }, ...exitOutputValue(0.95, DEX_SRC, NOW) },
-      pegDataById: { "usdf-falcon": { pegCurrency: "USD", currentDeviationBps: -12, priceObservedAt: NOW } },
+      pegDataById: { "usdf-falcon": usdPeg(-12, { priceObservedAt: NOW }) },
     });
     expect(routeRevs(f, IN)).toEqual([expect.objectContaining({ lane: "dex", routeId: route.routeId, modelConfidence: "medium", coverageClass: "exact-complete", output: expect.objectContaining({ kind: TRK, assetKeys: ["usdf-falcon"], valuation: expect.objectContaining({ referenceAssetKey: "usdf-falcon", unitValueUsd: 0.9988, expectedUnitValueUsd: 1, sourceId: PEG_SRC }) }) })]);
   });
@@ -786,7 +793,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     const { f, route } = dexFx({
       assetId: "scrvusd-curve",
       routeOverrides: { routeId: "dex:scrvusd-curve:dl:ethereum%3Ausdaf-output", executableUsd: 31_206.39, completionRatio: 0.03120639, output: trk(USDAF), ...exitOutputValue(0.9975, DEX_SRC, NOW - 30) },
-      pegDataById: { [USDAF]: { pegCurrency: "USD", currentDeviationBps: null, pegScore: 75, activeDepeg: false, eventCount: 103, worstDeviationBps: -223 } },
+      pegDataById: { [USDAF]: usdPeg(null, { pegScore: 75, activeDepeg: false, eventCount: 103, worstDeviationBps: -223 }) },
     });
     const v = (i: CompIn = f) => val0(i, "scrvusd-curve");
     expect(v()).toMatchObject({ basis: "price", referenceAssetKey: USDAF, unitValueUsd: 0.9975, expectedUnitValueUsd: 1, sourceId: DEX_SRC, observedAtSec: NOW - 30, confidence: "high" });
@@ -794,7 +801,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     route.outputUnitValueObservedAt = NOW - 30;
     setPeg(f, { [USDAF]: { pegCurrency: "EUR", currentDeviationBps: null, pegReference: null } }); expect(v()).toBeNull();
     route.outputUnitValueUsd = 1.1583;
-    setPeg(f, { [USDAF]: { pegCurrency: "EUR", currentDeviationBps: null, pegReference: { valueUsd: 1.17, source: "fx", contributorCount: 1, asOf: NOW - 60 } } });
+    setPeg(f, { [USDAF]: eurPeg() });
     expect(v()).toMatchObject({ expectedUnitValueUsd: 1.17 });
     expect(v(Object.assign(f, { pegEvidenceById: { other: { lastAffectedAtSec: NOW - 600 } } }))).toMatchObject({ expectedUnitValueUsd: 1.17 });
     f.pegDataById.other = { ...f.pegDataById[USDAF]!, admittedDeviationBps: null }; expect(v()).toBeNull();
@@ -811,10 +818,10 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     [{ outputUnitValueSourceId: "dex-amm-output-reference:curve:source-token-usd" }, true, true],
   ])("shares tracked pin admission without sharing lane precedence: %o", (pin, valid, dexOnlyRej) => {
     for (const lane of ["dex", RED] as const) {
-      const output = trk(USDT), pegDataById = { [USDT]: { pegCurrency: "USD", currentDeviationBps: null } };
+      const output = trk(USDT), pegDataById = { [USDT]: usdPeg(null) };
       const dex = lane === "dex" ? dexFx({ assetId: DAI, routeOverrides: { routeId: `dex:${DAI}:pin`, output }, pegDataById }) : null;
-      const red = lane === RED ? redFx({ rowOverrides: { stablecoinId: DAI }, output, pegDataById }) : null;
-      const fixed = dex?.f ?? red!.f, obs = dex?.route ?? red!.row.capacityProfile!.exitRouteObservations![0]!;
+      const red = lane === RED ? daiFx({ output, pegDataById }) : null;
+      const fixed = dex?.f ?? red!.f, obs = dex?.route ?? firstObs(red!.row);
       Object.assign(obs, { ...exitOutputValue(0.99, DEX_SRC, NOW), observedAt: NOW }, pin);
       const val = val0(fixed, DAI);
       if (valid && !(dexOnlyRej && lane === "dex")) expect(val).toMatchObject({ basis: "price", unitValueUsd: 0.99, expectedUnitValueUsd: 1, observedAtSec: NOW, sourceId: obs.outputUnitValueSourceId });
@@ -823,8 +830,8 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   });
 
   it.each(["dex", RED] as const)("preserves tracked output valuation in a pre-census fixed input for %s", (lane) => {
-    const output = trk(USDC, USDT), pegDataById = { [USDC]: { pegCurrency: "USD", currentDeviationBps: -2 }, [USDT]: { pegCurrency: "USD", currentDeviationBps: -9 } };
-    const f = lane === "dex" ? dexFx({ assetId: DAI, pegDataById, routeOverrides: { routeId: "dex:dai:tracked-basket", output } }).f : redFx({ rowOverrides: { stablecoinId: DAI }, output, pegDataById }).f;
+    const output = trk(USDC, USDT), pegDataById = { [USDC]: usdPeg(-2), [USDT]: usdPeg(-9) };
+    const f = lane === "dex" ? dexFx({ assetId: DAI, pegDataById, routeOverrides: { routeId: "dex:dai:tracked-basket", output } }).f : daiFx({ output, pegDataById }).f;
     expect(f.exitOutputPriceById).toBeUndefined();
     expect(val0(f, DAI)).toMatchObject({ basis: "price", referenceAssetKey: USDT, unitValueUsd: 0.9991, expectedUnitValueUsd: 1, confidence: "medium", sourceId: PEG_SRC, maxAgeSec: 365 * DAY });
   });
@@ -833,7 +840,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     dexFx({ assetId: IN, routeOverrides: { routeId: "dex:asset-input:usdc", output: trk(USDC), ...extra }, pegDataById: { [USDC]: peg } });
 
   it.each([false, true])("retains the legacy payout clock and enforces its explicit removal (exact price %s)", (dated) => {
-    const { f } = dexUsdc({ pegCurrency: "USD", currentDeviationBps: -200, priceObservedAt: undefined });
+    const { f } = dexUsdc(usdPeg(-200, { priceObservedAt: undefined }));
     if (dated) f.exitOutputPriceById = { [USDC]: outPx(0.997, { observedAtSec: NOW - 500 }) };
     const peg = f.pegDataById[USDC]!;
     delete peg.priceObservedAt;
@@ -871,20 +878,20 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   });
 
   it("keeps the admitted summary path when the additional capture is fresh", () => {
-    const { f } = dexUsdc({ pegCurrency: "USD", currentDeviationBps: -2 });
+    const { f } = dexUsdc(usdPeg(-2));
     f.exitOutputPriceById = { [USDC]: outPx(0.99) };
     expect(val0(f, IN)).toMatchObject({ unitValueUsd: 0.9998, expectedUnitValueUsd: 1, sourceId: PEG_SRC, maxAgeSec: 365 * DAY });
   });
 
   it("does not replace an already admitted DEX output pin with the additional current-price capture", () => {
-    const { f } = dexUsdc({ pegCurrency: "USD", currentDeviationBps: null }, exitOutputValue(0.9975, DEX_SRC, NOW - 30));
+    const { f } = dexUsdc(usdPeg(null), exitOutputValue(0.9975, DEX_SRC, NOW - 30));
     f.exitOutputPriceById = { [USDC]: outPx(0.99) };
     expect(val0(f, IN)).toMatchObject({ unitValueUsd: 0.9975, expectedUnitValueUsd: 1, observedAtSec: NOW - 30, sourceId: DEX_SRC });
   });
 
   it("keeps an admitted summary when a redemption pin lacks independent provenance", () => {
-    const { f, row } = redFx({ rowOverrides: { stablecoinId: DAI }, output: trk(USDC), pegDataById: { [USDC]: { pegCurrency: "USD", currentDeviationBps: -2 } } });
-    row.capacityProfile!.exitRouteObservations![0]!.outputUnitValueUsd = 0.95;
+    const { f, row } = daiFx({ output: trk(USDC), pegDataById: { [USDC]: usdPeg(-2) } });
+    firstObs(row).outputUnitValueUsd = 0.95;
     expect(val0(f, DAI)).toMatchObject({ unitValueUsd: 0.9998, sourceId: PEG_SRC });
     setPeg(f, {}); expect(val0(f, DAI)).toBeNull();
   });
@@ -897,7 +904,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   });
 
   it("values a tracked output from its exact captured USD price despite unavailable peg deviation", () => {
-    const { f } = dexFx({ assetId: IN, routeOverrides: { routeId: "dex:asset-input:eurc", output: trk(EURC) }, pegDataById: { [EURC]: { pegCurrency: "EUR", currentDeviationBps: null, pegReference: { valueUsd: 1.17, source: "fx", contributorCount: 1, asOf: NOW - 60 } } } });
+    const { f } = dexFx({ assetId: IN, routeOverrides: { routeId: "dex:asset-input:eurc", output: trk(EURC) }, pegDataById: { [EURC]: eurPeg() } });
     f.exitOutputPriceById = { [EURC]: outPx(1.1583, { observedAtSec: NOW - 30 }) };
     expect(val0(withFx(f, EURC), IN)).toMatchObject({ unitValueUsd: 1.1583, expectedUnitValueUsd: 1.17, observedAtSec: NOW - 30, sourceId: "coingecko", maxAgeSec: 1800 });
   });
@@ -909,28 +916,28 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
   });
 
   it.each(["stale", "future", "nominal", "rejected"] as const)("withholds newly valued tracked outputs for a %s current capture price", (fault) => {
-    const { f } = dexUsdc({ pegCurrency: "USD", currentDeviationBps: null });
+    const { f } = dexUsdc(usdPeg(null));
     f.exitOutputPriceById = fault === "rejected" ? {} : { [USDC]: outPx(0.99, { sourceId: fault === "nominal" ? "protocol-par" : "coingecko", observedAtSec: fault === "stale" ? NOW - 1801 : fault === "future" ? NOW + 1 : NOW }) };
     expect(val0(f, IN)).toBeNull();
   });
 
   it.each(["unavailable", "nominal", "future", "expired"] as const)("does not revive a %s summary merely because a deviation is retained", (fault) => {
-    const { f } = dexUsdc({ pegCurrency: "USD", currentDeviationBps: -2, currentPriceUnavailable: fault === "unavailable", priceSource: fault === "nominal" ? "protocol-par" : "coingecko", priceObservedAt: fault === "future" ? NOW + 1 : fault === "expired" ? NOW - 365 * DAY - 1 : NOW });
+    const { f } = dexUsdc(usdPeg(-2, { currentPriceUnavailable: fault === "unavailable", priceSource: fault === "nominal" ? "protocol-par" : "coingecko", priceObservedAt: fault === "future" ? NOW + 1 : fault === "expired" ? NOW - 365 * DAY - 1 : NOW }));
     expect(val0(f, IN)).toBeNull();
   });
 
   it("does not value a quiet peg history without a current observed price", () => {
-    expect(val0(dexUsdc({ pegCurrency: "USD", currentDeviationBps: null, pegScore: 100, activeDepeg: false, eventCount: 0, worstDeviationBps: null, currentPriceUnavailable: true }).f, IN)).toBeNull();
+    expect(val0(dexUsdc(usdPeg(null, { ...QUIET_PEG, currentPriceUnavailable: true })).f, IN)).toBeNull();
   });
 
   it("keeps a tracked basket unvalued when a leg has neither a summary nor an admitted current price", () => {
-    const { f } = redFx({ rowOverrides: { stablecoinId: DAI }, output: trk(USDC, USDT), pegDataById: { [USDC]: { pegCurrency: "USD", currentDeviationBps: null }, [USDT]: { pegCurrency: "USD", currentDeviationBps: null } } });
+    const { f } = daiFx({ output: trk(USDC, USDT), pegDataById: { [USDC]: usdPeg(null), [USDT]: usdPeg(null) } });
     f.exitOutputPriceById = { [USDC]: outPx(0.99) };
     expect(val0(f, DAI)).toBeNull();
   });
 
   it("values a complete basket using the existing summary plus an additional admitted output price", () => {
-    const { f } = redFx({ rowOverrides: { stablecoinId: DAI }, output: trk(USDC, USDT), pegDataById: { [USDC]: { pegCurrency: "USD", currentDeviationBps: null }, [USDT]: { pegCurrency: "USD", currentDeviationBps: -9 } } });
+    const { f } = daiFx({ output: trk(USDC, USDT), pegDataById: { [USDC]: usdPeg(null), [USDT]: usdPeg(-9) } });
     f.exitOutputPriceById = { [USDC]: outPx(0.99, { observedAtSec: NOW - 30 }) };
     expect(val0(f, DAI)).toMatchObject({ referenceAssetKey: USDC, unitValueUsd: 0.99, expectedUnitValueUsd: 1, observedAtSec: NOW - 30, sourceId: "coingecko", maxAgeSec: 1800 });
   });
@@ -978,7 +985,7 @@ describe("buildSafetyScoreV9RetainedRoutes composed DEX exits", () => {
         capacityCurve: [exactCapacityPoint(1e6, 1.6)],
       };
       setDex(f, { "wm-m0": { exitRouteObservations: [src] } });
-      setRawPeg(f, { [USDC]: { currentDeviationBps: 0, priceObservedAt: NOW } });
+      setRawPeg(f, { [USDC]: pegNow(0) });
       const ret = retRoutes(f, "m-m0");
       expect(ret).toHaveLength(1);
       expect(ret[0]).toMatchObject({ lane: "dex", observation: { routeId: `composed:m-m0:${src.routeId}`, executableUsd: 1e6, output: { trackedAssetIds: [USDC] } } });
@@ -1050,7 +1057,7 @@ describe("buildDexRouteReview model-confidence derivation", () => {
 describe("issuer stablecoin payout valuation", () => {
   it("requires actual captured USDC prices rather than synthesizing fiat par", () => {
     withCfg("usdo-openeden", { outputAssetType: "stable-single", outputAssets: [USDC], reviewedAt: "2026-07-13" }, () => {
-      const { f, row } = redFx({ rowOverrides: { stablecoinId: "usdo-openeden", routeFamily: "offchain-issuer" }, pegDataById: { [USDC]: { currentDeviationBps: -100, priceObservedAt: NOW } } });
+      const { f, row } = redFx({ rowOverrides: { stablecoinId: "usdo-openeden", routeFamily: "offchain-issuer" }, pegDataById: { [USDC]: pegNow(-100) } });
       expect(rev0(f, row.stablecoinId).output).toMatchObject({ kind: TRK, assetKeys: [USDC], valuation: { basis: "price", unitValueUsd: 0.99, expectedUnitValueUsd: 1 } });
       setPeg(f, {}); expect(val0(f, row.stablecoinId)).toBeNull();
     });
@@ -1058,7 +1065,7 @@ describe("issuer stablecoin payout valuation", () => {
 
   it("withholds basket valuation when one issuer payout has no price", () => {
     withCfg("usdo-openeden", { outputAssetType: "stable-basket", outputAssets: [USDC, USDT], reviewedAt: "2026-07-13" }, () => {
-      const { f, row } = redFx({ rowOverrides: { stablecoinId: "usdo-openeden", routeFamily: "offchain-issuer", outputAssetType: "stable-basket" }, pegDataById: { [USDC]: { currentDeviationBps: 0, priceObservedAt: NOW } } });
+      const { f, row } = redFx({ rowOverrides: { stablecoinId: "usdo-openeden", routeFamily: "offchain-issuer", outputAssetType: "stable-basket" }, pegDataById: { [USDC]: pegNow(0) } });
       expect(rev0(f, row.stablecoinId).output).toMatchObject({ kind: TRK, assetKeys: [USDC, USDT], valuation: null });
     });
   });
@@ -1121,7 +1128,7 @@ describe("captured local-fiat output and cost references", () => {
 
   it("retains the fee-clock fiat quote instead of switching to a later FX generation", () => {
     const { f, row } = uFx({ kind: "fiat", currency: "CHF" }, capPeg("CHF", { ...ref, valueUsd: 2 }));
-    const obs = row.capacityProfile!.exitRouteObservations![0]!;
+    const obs = firstObs(row);
     Object.assign(obs, { outputUnitValueUsd: 1.25, outputExpectedUnitValueUsd: 1.25, outputUnitValueObservedAt: NOW - 60, outputUnitValueSourceId: "captured-fiat-fx-reference:CHF", executionCostBps: 10, allInCostBps: 10 });
     expect(val0(f, USDC)?.unitValueUsd).toBe(1.25);
     obs.outputUnitValueObservedAt = NOW - DAY - 1;
@@ -1136,14 +1143,14 @@ describe("captured local-fiat output and cost references", () => {
   it.each(["issuer-redemption", "eventual-redemption"] as const)("values an explicit single external fiat identity on a %s issuer route", (rf) => {
     withCfg(USDC, { unresolvedOutputAssetKeys: ["fiat:JPY"] }, () => {
       const { f, row } = capturedJpy();
-      row.capacityProfile!.exitRouteObservations![0]!.routeFamily = rf;
+      firstObs(row).routeFamily = rf;
       expect(rev0(f, USDC).output).toMatchObject({ kind: "fiat", assetKeys: ["fiat:JPY"], valuation: { unitValueUsd: 1.25 } });
     });
   });
 
   it("keeps delayed protocol fiat identities and ambiguous issuer outputs unresolved", () => {
     withCfg(USDC, { unresolvedOutputAssetKeys: ["fiat:JPY", "fiat:CHF"] }, () => {
-      const { f, row } = capturedJpy(), obs = row.capacityProfile!.exitRouteObservations![0]!;
+      const { f, row } = capturedJpy(), obs = firstObs(row);
       obs.routeFamily = "eventual-redemption"; obs.scope = { kind: "protocol", protocol: "synthetic-vault" };
       expect(rev0(f, USDC).output).toBeNull();
       obs.scope = { kind: "issuer", issuerId: USDC }; obs.output = { kind: UNRES, assetKeys: ["fiat:JPY", "fiat:CHF"] };
@@ -1155,7 +1162,7 @@ describe("captured local-fiat output and cost references", () => {
 
   it("fails closed on local cost FX even when a reusable zero-bps fallback exists", () => {
     withCfg(USDC, { costModel: { kind: "fee-bps", feeBps: 0, feeComponents: [{ currency: "CHF", terms: { flatAmount: 30 } }] } }, (config) => {
-      const { f, row } = uFx(undefined, undefined, { feeBps: 0 }), obs = row.capacityProfile!.exitRouteObservations![0]!;
+      const { f, row } = uFx(undefined, undefined, { feeBps: 0 }), obs = firstObs(row);
       row.capacityProfile!.exitRouteObservations = [{ ...obs, executionCostBps: undefined, capacityCurve: obs.capacityCurve?.map((p) => ({ ...p, executionCostBps: undefined })) }];
       expect(rev0(f, USDC).feeEvidence).toBe("disclosed-unquantified");
       setPeg(f, capPeg("CHF"));

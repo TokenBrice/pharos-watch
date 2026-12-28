@@ -60,7 +60,7 @@
         },
         "valuationCadenceDays": {
           "state": "unavailable",
-          "rationale": "No reserve valuation or NAV cadence is published: the named attestation provider has published no report, and the weekly staking epochs distribute realized income rather than value the reserve book.",
+          "rationale": "The November 15 review found no published reserve valuation schedule or independent report. The issuer-reported December 14 observation does not establish a cadence. Weekly staking epochs distribute realized income.",
           "sourceUrl": "https://docs.realfi.co/resources/reserve-attestation"
         }
       },
@@ -78,7 +78,7 @@
         },
         "valuationCadence": {
           "applicability": "unavailable",
-          "rationale": "No dated NAV or reserve valuation cadence is published. The attestation page names HT Digital but says documentation will follow, and the weekly sUSDrf epochs mint realized income to stakers rather than revalue the reserve book; the issuer's own mark is internal.",
+          "rationale": "The issuer NAV reported in the December evidence review was dated December 14. The transparency endpoint returned 404 on December 28, so Pharos could not recheck it. That single unattested observation establishes no recurring valuation schedule. The attestation page names HT Digital. Weekly sUSDrf epochs distribute income.",
           "sourceUrl": "https://docs.realfi.co/resources/reserve-attestation"
         },
         "maturityAndLiquidity": {
