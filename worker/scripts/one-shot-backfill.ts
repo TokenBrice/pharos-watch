@@ -32,11 +32,6 @@ const jobs = {
     atomicImportOrder: 2, previewParameter: "dry-run",
     supportsGet: true,
   },
-  "repair-reference-market-artifacts": {
-    load: () => import("./backfills/repair-reference-market-artifacts").then((module) => module.handleRepairReferenceMarketArtifacts),
-    atomicImportOrder: 8, previewParameter: "dry-run",
-    supportsGet: false,
-  },
   "backfill-cg-prices": {
     load: () => import("./backfills/backfill-cg-prices").then((module) => module.handleBackfillCgPricesTrusted),
     atomicImportOrder: null, previewParameter: null,

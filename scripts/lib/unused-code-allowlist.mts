@@ -38,46 +38,6 @@ export const SCANNER_BLIND_SPOT_MODULES: Record<string, ScannerBlindSpotModuleEn
     reason: "Vitest coverage-filter helper imported by scripts/__tests__/critical-ownership.test.ts.",
     consumer: "scripts/__tests__/critical-ownership.test.ts",
   },
-  "scripts/lib/mechanism-measurement/measure.ts": {
-    reason: "Operator-retained frozen non-shock CDP replay engine (DEC-20261221-1 OP-23); exercised by measure-cdp-mechanism-metrics.test.ts.",
-    consumer: "scripts/__tests__/measure-cdp-mechanism-metrics.test.ts",
-  },
-  "scripts/lib/mechanism-measurement/evidence-envelope.ts": {
-    reason: "Frozen non-shock CDP replay dependency (DEC-20261221-1 OP-23), imported by measure.ts.",
-    consumer: "scripts/lib/mechanism-measurement/measure.ts",
-  },
-  "scripts/lib/mechanism-measurement/families/fx-protocol.ts": {
-    reason: "Frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by measure.ts.",
-    consumer: "scripts/lib/mechanism-measurement/measure.ts",
-  },
-  "scripts/lib/mechanism-measurement/families/gho.ts": {
-    reason: "Frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by measure.ts.",
-    consumer: "scripts/lib/mechanism-measurement/measure.ts",
-  },
-  "scripts/lib/mechanism-measurement/families/liquity-v1.ts": {
-    reason: "Frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by measure.ts.",
-    consumer: "scripts/lib/mechanism-measurement/measure.ts",
-  },
-  "scripts/lib/mechanism-measurement/families/liquity-v2-enumerated.ts": {
-    reason: "Frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by measure.ts.",
-    consumer: "scripts/lib/mechanism-measurement/measure.ts",
-  },
-  "scripts/lib/mechanism-measurement/families/mento-conversion.ts": {
-    reason: "Frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by measure.ts.",
-    consumer: "scripts/lib/mechanism-measurement/measure.ts",
-  },
-  "scripts/lib/mechanism-measurement/families/resupply.ts": {
-    reason: "Frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by measure.ts.",
-    consumer: "scripts/lib/mechanism-measurement/measure.ts",
-  },
-  "scripts/lib/mechanism-measurement/families/wrapper.ts": {
-    reason: "Frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by measure.ts.",
-    consumer: "scripts/lib/mechanism-measurement/measure.ts",
-  },
-  "scripts/lib/mechanism-measurement/families/yamato.ts": {
-    reason: "Frozen non-shock CDP replay family (DEC-20261221-1 OP-23), imported by measure.ts.",
-    consumer: "scripts/lib/mechanism-measurement/measure.ts",
-  },
 };
 
 /** Exports whose only consumers are invisible to the static scan. */

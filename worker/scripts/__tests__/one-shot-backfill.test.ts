@@ -41,6 +41,7 @@ describe("one-shot backfill operator lane", () => {
   it("removes every migrated job from HTTP routing and the admin action catalog", () => {
     expect(ONE_SHOT_BACKFILL_JOBS.length).toBeGreaterThan(0);
     expect([...ONE_SHOT_BACKFILL_JOBS].sort()).toEqual(Object.keys(ONE_SHOT_BACKFILL_RETENTION).sort());
+    expect(ONE_SHOT_BACKFILL_JOBS).not.toContain("repair-reference-market-artifacts");
     for (const job of ONE_SHOT_BACKFILL_JOBS) {
       expect(getEndpointDefinition(`/api/${job}`)).toBeUndefined();
       expect(getStatusPageActions().some((action) => action.path.startsWith(`/api/${job}`))).toBe(false);

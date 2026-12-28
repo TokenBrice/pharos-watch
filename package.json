@@ -177,8 +177,6 @@
     "refresh:html-fixtures": "node --import tsx scripts/maintenance/refresh-reserve-html-fixtures.ts",
     "refresh:bridge-outsider-reach": "node --import tsx scripts/maintenance/refresh-bridge-outsider-reach.ts",
     "seo:check": "node --import tsx scripts/ci/check-seo-static.mjs",
-    "analyze:gsc-coverage": "node --import tsx scripts/maintenance/analyze-gsc-coverage.mjs",
-    "analyze:gsc-performance": "node --import tsx scripts/maintenance/analyze-gsc-performance.mjs",
     "fetch:gsc-search-analytics": "node scripts/maintenance/fetch-gsc-search-analytics.mjs",
     "analyze:web-vitals": "node scripts/maintenance/analyze-web-vitals.mjs",
     "geo:benchmark": "node --import tsx scripts/maintenance/run-geo-citation-benchmark.ts",

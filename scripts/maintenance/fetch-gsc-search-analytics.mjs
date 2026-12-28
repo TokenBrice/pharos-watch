@@ -115,7 +115,7 @@ runDirectCli(import.meta.url, async () => {
     "search-type": { type: "string", default: "web" }, site: { type: "string", default: "sc-domain:pharos.watch" },
   } });
   if (values.help) {
-    console.log("Usage: npm run fetch:gsc-search-analytics -- --out <dir> [--start YYYY-MM-DD] [--end YYYY-MM-DD] [--search-type web] [--site sc-domain:pharos.watch]\nRead-only Search Console API export (default: the 90 complete days ending 3 days ago). Requires GOOGLE_APPLICATION_CREDENTIALS (service-account JSON file added as a user on the property; loaded from .env.local if present).\nWrites <dir>/pages.csv and <dir>/page-query.csv (read by `npm run analyze:gsc-performance -- <dir>` as one capture), an unmerged <dir>/pages-raw.csv (skipped by the analyzer), and date/device/country series under <dir>/series/ (the analyzer reads only date.csv, date-mobile-non-us.csv and country-device.csv, to flag non-US mobile deep-SERP spikes).");
+    console.log("Usage: npm run fetch:gsc-search-analytics -- --out <dir> [--start YYYY-MM-DD] [--end YYYY-MM-DD] [--search-type web] [--site sc-domain:pharos.watch]\nRead-only Search Console API export (default: the 90 complete days ending 3 days ago). Requires GOOGLE_APPLICATION_CREDENTIALS (service-account JSON file added as a user on the property; loaded from .env.local if present).\nWrites <dir>/pages.csv, <dir>/page-query.csv, an unmerged <dir>/pages-raw.csv, and date/device/country series under <dir>/series/.");
     return;
   }
   if (!values.out) throw new Error("--out <dir> is required");

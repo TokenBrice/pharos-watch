@@ -3,7 +3,16 @@ import { isTronRpcUrl } from "@shared/lib/tron-rpc";
 import { supportsEvmRpcBlockSelectors } from "@shared/lib/evm-rpc-capabilities";
 
 import { encodeWord, normalizeAddress, selectorForSignature } from "./core";
-import type { MeasurementCall } from "./schema";
+
+interface MeasurementCall {
+  name: string;
+  to: string;
+  signature: string;
+  selector: string;
+  callData: string;
+  returnData: string;
+  decoded: string;
+}
 
 export type ShockAbiWord = bigint | { type: "uint256"; value: bigint } | { type: "address"; value: string };
 

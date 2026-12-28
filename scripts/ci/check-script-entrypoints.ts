@@ -67,9 +67,6 @@ export const MANUAL_OPERATOR_SCRIPTS: Readonly<Record<string, ManualOperatorScri
   "scripts/maintenance/audit-dex-pricing-source-gaps.ts": {
     permanentReason: "Recurring operator audit for DEX pricing source coverage gaps.",
   },
-  "scripts/maintenance/audit-seo-render-budget.mjs": {
-    permanentReason: "Recurring operator SEO render-budget audit.",
-  },
   "scripts/maintenance/benchmark-worker-compatibility-date.ts": {
     permanentReason: "Recurring operator benchmark for Wrangler compatibility-date upgrades.",
   },
@@ -85,10 +82,6 @@ export const MANUAL_OPERATOR_SCRIPTS: Readonly<Record<string, ManualOperatorScri
   },
   "scripts/maintenance/refresh-independent-assurance-reports.ts": {
     permanentReason: "Recurring operator CLI to refresh independent assurance report captures.",
-  },
-  "scripts/maintenance/replay-reference-closures.ts": {
-    reviewBy: "2027-02-15",
-    reason: "Reference-market closure replay diagnostic pending OD-4 operator disposition.",
   },
   "worker/scripts/audit-mint-burn-conservation-admission.ts": {
     permanentReason: "Recurring operator audit for mint/burn conservation admission.",

@@ -250,16 +250,6 @@
           ]
         }
       },
-      "scripts/maintenance/replay-reference-closures.ts": {
-        "interpolation": {
-          "count": 1,
-          "kind": "debt",
-          "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
-          "fingerprints": [
-            "2f568c51078fb5cf1acf9a8b"
-          ]
-        }
-      },
       "scripts/maintenance/watch-worker-cron.mjs": {
         "interpolation": {
           "count": 1,
@@ -300,16 +290,6 @@
           "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
           "fingerprints": [
             "d6760cb3f86cd7e38e16a8ca"
-          ]
-        }
-      },
-      "worker/scripts/backfills/repair-reference-market-artifacts.ts": {
-        "d1-heavy-table-scan": {
-          "count": 1,
-          "kind": "d1-heavy-table-scan",
-          "reason": "Existing D1 query pending a bounded or indexed replacement.",
-          "fingerprints": [
-            "6704f733193594749adb7c15"
           ]
         }
       },
