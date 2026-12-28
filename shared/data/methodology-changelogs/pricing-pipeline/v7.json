@@ -6,7 +6,7 @@
     "effectiveAt": 1798416000,
     "summary": "Wave B checks live Aero V3 sells against the same pool’s starting spot price. This catches a high fee even when the small and large trades agree.",
     "impact": [
-      "Only retained direct pools with verified factory membership and registered token decimals qualify. Pricing covers Base, Ethereum, OP Mainnet, Arbitrum, Robinhood, Ink and both Arc factories. Exit scoring stays unchanged.",
+      "Only retained direct pools with verified factory membership and registered token decimals qualify. Pricing covers Base, Ethereum, OP Mainnet, Arbitrum, Ink and both Arc factories. Robinhood is configured and awaits a registered USDC or USDT counterparty. Exit scoring stays unchanged.",
       "Both sells must move the pool price in the expected direction and return no more than spot. The $1,000 sell may trail spot by at most 35 basis points. The $10,000 depth check retains the 200 basis point limit. Pharos uses the actual proceeds after fees.",
       "A separate USDC or USDT dollar quote converts proceeds. Checks require $50,000 in retained liquidity and consensus votes require $100,000. A confirmation receipt must match the selected adapter."
     ],
