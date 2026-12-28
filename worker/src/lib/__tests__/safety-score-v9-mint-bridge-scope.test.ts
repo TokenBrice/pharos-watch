@@ -1437,6 +1437,17 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     }));
   });
 
+  it("keeps a proven freeze separate from unresolved mint reach", () => {
+    const f = scopedMintReach(true);
+    const [path] = reviewedScope().paths;
+    f.control.executionScope!.paths.push({
+      ...path!, id: "freeze", affectedLiabilityIds: [f.metadata.id], capabilities: ["freeze"],
+      capSemantics: { kind: "not-applicable", bound: null }, claimImpairment: "none", economicLossScope: "access-only",
+    });
+    const rows = controlsFor(localMintReview(f, "none"), f.metadata.id, "mint");
+    expect(rows.map(r => [r.capabilities, r.economicLossScope])).toEqual([[[], "unknown"], [["freeze"], "access-only"]]);
+  });
+
   it.each(["current", "expired", "changed"] as const)("keeps %s local and unknown mint exposures separate", lapse => {
     const f = localUpgrade(lapse);
     const scope = f.control.executionScope!;

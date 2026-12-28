@@ -978,13 +978,15 @@ function adaptMintControl(
     control.deploymentRefs?.some((ref) => !path.affectedDeployments.includes(normalizeDeploymentId(ref))),
   );
   const deploymentScopes = resolveMintControlDeploymentScopes(
-    control, supplyReview, reviewComplete && !globalLoss && (!scopedMintReachUnresolved || localPaths.length > 0),
+    control, supplyReview, reviewComplete && (!scopedMintReachUnresolved || localPaths.length > 0),
     full.capabilities.includes("mint"), distinctReach || scopedMintReachUnresolved,
   );
   // An unresolved mint reaches beyond the local evidence. Retain a separate
   // global gap rather than spreading a known local hazard across the asset.
   const separateGap = scopedMintReachUnresolved && deploymentScopes !== null;
   const { capabilities, semantics: economicSemantics } = separateGap ? root : full;
+  // An unresolved mint is not evidence that an access-only power can damage a claim.
+  const unresolvedBesideAccess = scopedMintReachUnresolved && economicSemantics.claimImpairment === "none";
   const incidentState: ControlOverlay["incidentState"] = incidents?.some((incident) => incident.status === "active")
     ? "active"
     : incidents?.some((incident) => incident.status === "resolved")
@@ -1020,10 +1022,9 @@ function adaptMintControl(
     ...(control.controllerAssetId ? { controllerAssetId: control.controllerAssetId } : {}),
     controlKind,
     scope: "global",
-    capabilities,
+    capabilities: unresolvedBesideAccess ? [] : capabilities,
     capSemantics: economicSemantics.capSemantics,
-    claimImpairment: scopedMintReachUnresolved && economicSemantics.claimImpairment === "none"
-      ? "unknown" : economicSemantics.claimImpairment,
+    claimImpairment: unresolvedBesideAccess ? "unknown" : economicSemantics.claimImpairment,
     economicLossScope: scopedMintReachUnresolved ? "unknown" : economicSemantics.claimImpairment === "none" ? "access-only" : "global-claim",
     authority: canonicalAuthorityType(assetId, control),
     delaySec: control.timelockDelaySec ?? null,
@@ -1073,7 +1074,13 @@ function adaptMintControl(
       }));
     });
   }
-  if (deploymentScopes === null) return [globalControl];
+  if (deploymentScopes === null) {
+    if (!unresolvedBesideAccess || capabilities.length === 0) return [globalControl];
+    return [globalControl, {
+      ...globalControl, controlKey: `${controlKey}:access`, capabilities,
+      claimImpairment: "none", economicLossScope: "access-only",
+    }];
+  }
   const local = deploymentScopes.map((deployment, index): ControlOverlay => {
     const { capabilities: localCapabilities, semantics } = localPaths.length === 0 ? full : exposureWith(
       projection.provenPaths.filter((path) => controlPathReachesDeployment(path, deployment.deploymentKey)),
