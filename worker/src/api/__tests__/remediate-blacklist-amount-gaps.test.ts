@@ -256,26 +256,33 @@ describe("handleRemediateBlacklistAmountGaps", () => {
   it("skips destroys and Linea freezes before the limit while repairing a provable freeze", async () => {
     const { db, sqlite } = sqliteFixtures.open();
     const linea = `linea-${tx}-0x2`;
+    const chainRpcs = new Map(RPC).set("celo", { ...RPC.get("avalanche")!, chainId: "celo" });
+    seedGapEvent(sqlite, { id: "old", chain: "celo", stablecoin: "USDC", blockNumber: 31_056_499, timestamp: 3 });
     seedGapEvent(sqlite, { id: linea, chain: "linea", stablecoin: "MUSD", timestamp: 1 });
     seedGapEvent(sqlite, { id: "wipe", eventType: "destroy", timestamp: 2 });
     seedGapEvent(sqlite, { id: freezeId });
     const rows = sqlite.prepare("SELECT * FROM blacklist_events WHERE id != ? ORDER BY id");
     const before = rows.all(freezeId);
-    const skipped = { unsupported: 1, unsupported_rpc: 1 };
-    expect(await remediate(db, { query: "limit=1" })).toMatchObject({
+    const skipped = { unsupported: 1, unsupported_rpc: 2 };
+    expect(await remediate(db, { query: "limit=1", chainRpcs })).toMatchObject({
       candidateCount: 1, truncated: false, resolutionCounts: { resolved: 1, ...skipped },
-      sample: [{ resolution: "resolved" }, { id: linea, resolution: "unsupported_rpc" }, { id: "wipe", resolution: "unsupported" }],
+      sample: [{ resolution: "resolved" }, { id: linea, resolution: "unsupported_rpc" },
+        { id: "wipe", resolution: "unsupported" }, { id: "old", resolution: "unsupported_rpc" }],
     });
     serveBalance(25);
     for (const resolved of [1, 0]) {
       // The second, skip-only write leaves derived caches untouched.
-      expect(await remediate(db, { query: "dryRun=false&limit=1" })).toMatchObject({
+      expect(await remediate(db, { query: "dryRun=false&limit=1", chainRpcs })).toMatchObject({
         resolutionCounts: { resolved, ...skipped }, cacheInvalidation: resolved ? {} : { attempted: 0 },
-        applied: { resolved, skippedUnsupported: 1, skippedUnsupportedRpc: 1, providerFailed: 0 },
+        applied: { resolved, skippedUnsupported: 1, skippedUnsupportedRpc: 2, providerFailed: 0 },
       });
     }
     expect(rows.all(freezeId)).toEqual(before);
     expect(fetchJsonWithRetry).not.toHaveBeenCalled();
+    seedGapEvent(sqlite, { id: "l2", chain: "celo", stablecoin: "USDC", blockNumber: 31_056_500 });
+    expect(await remediate(db, { query: "chainId=celo", chainRpcs })).toMatchObject({
+      candidateCount: 1, sample: [{ id: "l2" }, { id: "old", resolution: "unsupported_rpc" }],
+    });
   });
 
   it.each([true, false])("excludes Tron before the bounded default candidate selection (dryRun=%s)", async (dryRun) => {

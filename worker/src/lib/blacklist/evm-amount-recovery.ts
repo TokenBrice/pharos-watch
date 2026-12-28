@@ -8,6 +8,7 @@ import { fetchEvmLogsForTopicWithCompleteness, type EtherscanLogEntry, type Rate
 import { fetchEvmCodeStatusAtBlock, fetchEvmRpcBatch, isHexBytes, parseUint256Hex } from "../evm-rpc";
 import { encodeBalanceOfCallData } from "../evm-selectors";
 import { fetchEvmTokenBalanceRaw } from "./balance-providers";
+import { requiresExplorerLogs } from "./shared";
 import { blacklistRuntimeBudgetReached, blacklistSubrequestBudgetReached, type BlacklistRunBudget } from "./run-budget";
 import type { BlacklistRecoveryErrorClass, BlacklistRecoveryProvider } from "./amount-recovery";
 
@@ -147,10 +148,15 @@ export async function recoverEvmBracketAmount(options: {
   if (eventLogIndex(row, config.chain.chainId) == null || !Number.isSafeInteger(row.block_number)
     || row.block_number < 1 || !/^0x[0-9a-f]{40}$/i.test(row.address)) return failed("event_time_unreconciled");
   try {
+    throwIfAborted(signal);
+    // Equal balances can conceal transfers on opposite sides of the event.
+    // The same legacy log gap affects both batched and sequential RPC reads.
+    const explorerOnly = requiresExplorerLogs(config.chain.chainId, row.block_number);
+    if (explorerOnly && !options.etherscanApiKey) return failed("provider_null");
     const rpc = options.chainRpcs && getChainRpc(options.chainRpcs, config.chain.chainId);
-    const endpoints = logScanRpcEndpoints(rpc);
+    const endpoints = explorerOnly ? [] : logScanRpcEndpoints(rpc);
     const network = DRPC_NETWORK[config.chain.chainId];
-    const drpcUrl = options.drpcApiKey && network
+    const drpcUrl = !explorerOnly && options.drpcApiKey && network
       ? `https://lb.drpc.org/ogrpc?network=${network}&dkey=${options.drpcApiKey}` : null;
     const nonDwellirEndpoints = endpoints.filter((endpoint) => endpoint.operator !== "dwellir" && endpoint.url !== drpcUrl);
     const dwellirArchiveEndpoints = endpoints.filter(

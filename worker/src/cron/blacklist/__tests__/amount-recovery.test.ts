@@ -119,10 +119,15 @@ describe("enrichRowBalances", () => {
   it("repairs only RPC-provable rows while the explorer breaker is open", async () => {
     const { db, sqlite } = sqliteFixtures.open();
     const deferred = pendingDestroy();
+    const celo = CONTRACT_CONFIGS.find(c => c.stablecoin === "USDC" && c.chain.chainId === "celo")!;
+    const old = pendingDestroy("celo-before", { chain_id: "celo", stablecoin: "USDC", event_type: "blacklist",
+      block_number: 31_056_499, config_key: celo.configKey, contract_address: celo.contractAddress });
+    expect(await enrichRowBalances({ rows: [old], config: celo, etherscanApiKey: null, explorerAllowed: false,
+      etherscanLimiter: throwLimiter, runBudget: makeRunBudget() })).toEqual({ attempted: 0, succeeded: 0, failed: 0 });
     expect(await enrichRowBalances({ rows: [deferred], config: recoveryConfig, etherscanApiKey: null, explorerAllowed: false,
       etherscanLimiter: throwLimiter, runBudget: makeRunBudget() })).toEqual({ attempted: 0, succeeded: 0, failed: 0 });
     // Newer blocked rows sort first, so the breaker must apply before the one-row limit.
-    await insertBlacklistRows(db, [deferred,
+    await insertBlacklistRows(db, [deferred, old,
       pendingDestroy("no-rpc", { event_type: "blacklist", chain_id: "linea" }),
       pendingDestroy("rpc", { event_type: "blacklist", timestamp: 1 })]);
     expect(await backfillAmounts(db, null, throwLimiter, makeRunBudget(), undefined, { explorerAllowed: false, maxRows: 1,
@@ -354,7 +359,7 @@ describe("enrichRowBalances", () => {
     const db = mockD1([{ match: "blacklist-amount-recovery-evm-candidates", rows: candidates }]);
     expect(await backfillAmounts(db, null, noopLimiter, makeRunBudget({ subrequestBudget: { count: 0, limit: 100 } }), undefined, { maxRows: 10 }))
       .toEqual({ runtimeBudgetReached: false, attempted: 10, resolved: 0, retried: 0, unrecoverable: 10 });
-    expect(db.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates"))?.binds).toEqual([null, 3, "[]", 10]);
+    expect(db.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates"))?.binds).toEqual([null, 3, "[]", 10, 31_056_500]);
   });
 
   it("marks exhausted legacy derived-zero rows permanently unavailable when config cannot be resolved", async () => {

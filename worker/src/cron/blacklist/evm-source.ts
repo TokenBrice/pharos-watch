@@ -28,7 +28,7 @@ import {
 } from "../../lib/evm-logs";
 import {
   BLACKLIST_INDEX_REREAD_SEC,
-  CELO_L2_FIRST_BLOCK,
+  requiresExplorerLogs,
   buildBlacklistRow,
   shouldPreferRpcLogScan,
   type BlacklistRow,
@@ -865,7 +865,7 @@ async function scanEvmEventRange(
 
     if (!fetched && !stop) {
       // Before the migration, Celo RPCs can return empty log pages for blocks whose receipts contain freezes.
-      if (config.chain.chainId === "celo" && fromBlock < CELO_L2_FIRST_BLOCK) {
+      if (requiresExplorerLogs(config.chain.chainId, fromBlock)) {
         return failedRange("celo-legacy-logs-require-explorer");
       }
       const resolved = allowanceSpent() ? "split-call-cap" : await getRpcTarget();
