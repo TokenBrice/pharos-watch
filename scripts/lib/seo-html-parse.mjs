@@ -36,7 +36,7 @@ export function decodeHtml(value) {
 
 export function parseAttributes(tag) {
   const attrs = new Map();
-  // eslint-disable-next-line security/detect-unsafe-regex
+  // eslint-disable-next-line security/detect-unsafe-regex -- bounded attribute scan over build-generated local HTML tags
   const attrPattern = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
   let match = attrPattern.exec(tag);
   while (match) {

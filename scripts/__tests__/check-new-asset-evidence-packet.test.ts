@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { REPORT_CARDS_BASE_INPUT_GENERATION_ID_PREFIX } from "@shared/lib/report-cards-base-input-identity";
 import { SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS, SAFETY_SCORE_V9_CATALOG_MAX_ASSETS } from "@shared/lib/safety-score-v9-capacity-limits";
@@ -434,13 +434,15 @@ describe("new-asset evidence packet gate", () => {
     expect(failKinds(evaluate(mixed))).toEqual(["missing-mint-authority"]);
   });
 
-  it("keeps every committed historical receipt parseable under NewAssetAdmissionReceiptSchema", () => {
-    const receiptDir = resolve(import.meta.dirname, "../..", NEW_ASSET_RECEIPT_DIR);
-    const files = readdirSync(receiptDir).filter((name) => name.endsWith(".json")).sort();
-    expect(files.length).toBeGreaterThanOrEqual(5);
-    for (const file of files) {
-      const parsed = JSON.parse(readFileSync(resolve(receiptDir, file), "utf8")) as unknown;
-      expect(NewAssetAdmissionReceiptSchema.safeParse(parsed).success, file).toBe(true);
+  it("keeps inline v1, v2, and v3 receipts parseable under NewAssetAdmissionReceiptSchema", () => {
+    const fixtures = [
+      ["v1", receiptJson({ schemaVersion: 1, questions: openQuestions(1) })],
+      ["v2", receiptJson({ schemaVersion: 2, questions: openQuestions(1) })],
+      ["v3-production", receiptJson({ schemaVersion: 3, questions: openQuestions(1) })],
+      ["v3-prospective", prospectiveReceiptJson({ questions: openQuestions(1) })],
+    ] as const;
+    for (const [label, raw] of fixtures) {
+      expect(NewAssetAdmissionReceiptSchema.safeParse(JSON.parse(raw)).success, label).toBe(true);
     }
   });
 });

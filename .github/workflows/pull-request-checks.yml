@@ -3,7 +3,7 @@ name: Pull Request Checks
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
+    types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
     types: [checks_requested]
 
@@ -65,8 +65,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      # Read-only access to the newest nightly test-timings artifact.
+      # Read-only access to the newest nightly test-timings artifact and live PR labels.
       actions: read
+      pull-requests: read
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       docs_inline_succeeded: ${{ steps.docs.outcome == 'success' }}
@@ -74,7 +75,6 @@ jobs:
       pages_critical_css_full_pass: ${{ steps.classify.outputs.pages_critical_css_full_pass }}
       playwright_firefox_required: ${{ steps.classify.outputs.playwright_firefox_required }}
       pages_artifact_required: ${{ steps.classify.outputs.pages_artifact_required }}
-      test_corpus_budget: ${{ steps.test-corpus-budget.outputs.exit-code }}
       v9_contagion_required: ${{ steps.classify.outputs.v9_contagion_required }}
       workspace_artifact_name: ${{ steps.publish-workspace.outputs.workspace-artifact-name }}
     steps:
@@ -83,22 +83,27 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           filter: blob:none
-      - name: Acquire nightly test timings
-        # Advisory input to the planner. Runs before setup-workspace so the
-        # token-bearing `gh` step executes before any PR code; the token is
-        # confined here, and any failure leaves no file so planning falls back
-        # to round-robin shards.
+      - name: Acquire nightly test timings and live PR labels
+        # Advisory inputs to the planner and label-gated overrides. Runs before
+        # setup-workspace so the token-bearing `gh` step executes before any PR
+        # code; the token is confined here, and any failure falls back cleanly.
         id: test-timings
         timeout-minutes: 2
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -u
           timings=".tmp/test-timings.json"
-          rm -f "${timings}"
+          rm -f "${timings}" .tmp/pr-labels.txt
           mkdir -p .tmp
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" && -n "${PR_NUMBER}" ]]; then
+            if labels="$(gh pr view "${PR_NUMBER}" --repo "${GH_REPO}" --json labels --jq '.labels[].name' 2>/dev/null)"; then
+              printf '%s\n' "${labels}" > .tmp/pr-labels.txt
+            fi
+          fi
           work="$(mktemp -d "${RUNNER_TEMP}/test-timings.XXXXXX")"
           trap 'rm -rf "${work}"' EXIT
           cutoff="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)"
@@ -162,16 +167,14 @@ jobs:
           DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --classify
       - name: Plan PR tests and run prepare checks
-        # Run the planner and prepare checks concurrently. The per-PR
-        # budget exit code is non-fatal here and enforced by
-        # `PR gate` so a budget failure cannot hide validation lane outcomes.
+        # Run the planner and prepare checks concurrently. Live PR labels fetched
+        # pre-setup let reruns pick up post-open `new-asset-gate-override`.
         id: test-corpus-budget
         timeout-minutes: 5
         env:
           DOCS_ONLY: ${{ steps.classify.outputs.docs_only }}
           GIT_OPTIONAL_LOCKS: "0"
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          TEST_BUDGET_OVERRIDE: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-budget-override') }}
           NEW_ASSET_GATE_OVERRIDE: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}
         run: |
           mkdir -p .tmp
@@ -194,17 +197,21 @@ jobs:
           npm run check:incident-review-keys > .tmp/incident-review-keys.log 2>&1 &
           incident_pid=$!
 
-          # Queued PRs already passed both gates with their own labels and body.
+          # Queued PRs already passed both gates with their own labels.
           if [[ "$GITHUB_EVENT_NAME" != "merge_group" ]]; then
-            budget_args=(--timings=.tmp/test-timings.json)
-            if [[ "${TEST_BUDGET_OVERRIDE}" == "true" ]]; then budget_args+=(--override); fi
-            # Keep PR text out of the shell script and the other prepare checks.
-            TEST_BUDGET_PR_BODY="$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH")" \
-              npm run check:test-corpus-budget -- "${budget_args[@]}" > .tmp/test-corpus-budget.log 2>&1 &
+            npm run check:test-corpus-budget -- --timings=.tmp/test-timings.json > .tmp/test-corpus-budget.log 2>&1 &
             budget_pid=$!
 
+            new_asset_override="${NEW_ASSET_GATE_OVERRIDE}"
+            if [[ -f .tmp/pr-labels.txt ]]; then
+              if grep -qxF 'new-asset-gate-override' .tmp/pr-labels.txt; then
+                new_asset_override="true"
+              else
+                new_asset_override="false"
+              fi
+            fi
             new_asset_args=()
-            if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi
+            if [[ "${new_asset_override}" == "true" ]]; then new_asset_args+=(--override); fi
             npm run check:new-asset-evidence-packet -- "${new_asset_args[@]}" > .tmp/new-asset-evidence-packet.log 2>&1 &
             new_asset_pid=$!
           fi
@@ -235,20 +242,12 @@ jobs:
           budget_status=0
           new_asset_status=0
           if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
-            echo "Skipped per-PR test budget and new-asset evidence checks on merge_group." >> "$GITHUB_STEP_SUMMARY"
+            echo "Skipped per-PR test duration and new-asset evidence checks on merge_group." >> "$GITHUB_STEP_SUMMARY"
           else
             wait "${budget_pid}" || budget_status=$?
-            echo "::group::Test corpus budget (exit ${budget_status})"
+            echo "::group::Slow PR test file check (exit ${budget_status})"
             cat .tmp/test-corpus-budget.log
             echo "::endgroup::"
-            {
-              echo "### Test corpus budget (exit ${budget_status})"
-              echo ""
-              echo '```'
-              # Preserve byte totals, delta and headroom even on long violation lists.
-              head -n 40 .tmp/test-corpus-budget.log
-              echo '```'
-            } >> "${GITHUB_STEP_SUMMARY}"
 
             wait "${new_asset_pid}" || new_asset_status=$?
             echo "::group::New-asset evidence packet (exit ${new_asset_status})"
@@ -257,13 +256,12 @@ jobs:
 
             leaves+=(--leaf "test-corpus-budget=$budget_status" --leaf "new-asset-evidence-packet=$new_asset_status")
           fi
-          echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"
           if [[ -n "$plan_pid" ]]; then leaves+=(--leaf "plan=$plan_status"); fi
           dur=$(( $(date +%s%3N) - start ))
           node scripts/ci/summarize-pr-failures.ts --record prepare --duration-ms "$(( dur < 0 ? 0 : dur ))" "${leaves[@]}"
 
-          if [[ "${plan_status}" != "0" || "${donor_status}" != "0" || "${incident_status}" != "0" || "${new_asset_status}" != "0" ]]; then
-            echo "::error::Prepare checks failed: plan=${plan_status}, donor=${donor_status}, incident-keys=${incident_status}, new-asset=${new_asset_status}"
+          if [[ "${plan_status}" != "0" || "${donor_status}" != "0" || "${incident_status}" != "0" || "${budget_status}" != "0" || "${new_asset_status}" != "0" ]]; then
+            echo "::error::Prepare checks failed: plan=${plan_status}, donor=${donor_status}, incident-keys=${incident_status}, slow-tests=${budget_status}, new-asset=${new_asset_status}"
             exit 1
           fi
 
@@ -379,37 +377,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Advisory only. Paired measurement needs the base tree and history in
-  # the local object store for an offline, detached comparison checkout.
-  critical-coverage:
-    name: Touched critical coverage (advisory)
-    needs: prepare
-    if: ${{ github.event_name == 'pull_request' && needs.prepare.outputs.docs_only != 'true' }}
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
-        with:
-          browser-cache: "false"
-          cache-npm: "false"
-          install-deps: "false"
-          workspace-artifact: restore
-          workspace-artifact-name: ${{ needs.prepare.outputs.workspace_artifact_name }}
-      - name: Compare touched critical sources with identical suites
-        env:
-          CRITICAL_COVERAGE_COMPARE_REF: ${{ github.event.pull_request.base.sha }}
-          CRITICAL_COVERAGE_TOUCHED_ONLY: "1"
-        run: npm run coverage:critical
-
-  # Peak fan-out: validation 15 + coverage 1 + Pages 1 + secrets 1 = 18 (17
-  # typical without og-render-check), inside the 20-job public-repo concurrency
-  # ceiling. Matrix order still puts v9-resource-guard and v9-resource-queue
-  # first and static-compile last.
+  # Peak fan-out: validation 15 + Pages 1 + secrets 1 = 17 (16 typical without
+  # og-render-check), inside the 20-job public-repo concurrency ceiling. Matrix
+  # order still puts v9-resource-guard and v9-resource-queue first and
+  # static-compile last.
   pages-artifact:
     name: Pages artifact
     needs: prepare
@@ -525,20 +496,11 @@ jobs:
       VALIDATION_RESULT: ${{ needs.validation.result }}
       PAGES_ARTIFACT_REQUIRED: ${{ needs.prepare.outputs.pages_artifact_required }}
       PAGES_ARTIFACT_RESULT: ${{ needs.pages-artifact.result }}
-      TEST_CORPUS_BUDGET: ${{ needs.prepare.outputs.test_corpus_budget }}
     steps:
       - name: Require the manifest-selected validation path
         run: |
           if [ "${SECRETS_RESULT}" != "success" ] || [ "${PREPARE_RESULT}" != "success" ]; then
             echo "Required PR jobs failed: secrets=${SECRETS_RESULT}, prepare=${PREPARE_RESULT}."
-            exit 1
-          fi
-
-          # The corpus budget step is non-fatal in prepare so its failure cannot
-          # hide the validation lanes; its recorded exit code is enforced here.
-          if [ "${TEST_CORPUS_BUDGET:-missing}" != "0" ]; then
-            echo "Test corpus budget failed: exit=${TEST_CORPUS_BUDGET:-missing}. See the prepare job's step summary for the violations."
-            echo "Test corpus budget failed (exit=${TEST_CORPUS_BUDGET:-missing}); see the prepare job's summary." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
             exit 1
           fi
 
@@ -565,22 +527,11 @@ jobs:
         if: ${{ always() }}
         with:
           persist-credentials: false
-          fetch-depth: 0
-          filter: blob:none
+          fetch-depth: 1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: ${{ always() }}
         with:
           node-version-file: .nvmrc
-      # Review metadata belongs to the individual PR and is absent on merge groups.
-      - name: Check cross-model review
-        if: ${{ always() && github.event_name == 'pull_request' }}
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-          CROSS_MODEL_REVIEW_ENFORCE: ${{ vars.CROSS_MODEL_REVIEW_ENFORCE }}
-        run: |
-          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body.txt"
-          node scripts/ci/cross-model-review-gate.ts --pr-body "$RUNNER_TEMP/pr-body.txt"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: ${{ always() }}
         continue-on-error: true

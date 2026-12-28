@@ -1230,7 +1230,7 @@ export function printCadenceFreshnessReports(
     label: "Freshness clock hygiene",
     heading: "Freshness clock hygiene violations",
     violations: hygiene.violations.map((v) => `${v.file}:${v.line}: [${v.rule}] ${v.text}`),
-    hint: "Fix: route age checks through assessFreshnessTimestamp / classifyFreshness, use consumer admission constants instead of tighter advisory API budgets, and use buildFreshnessMeta instead of hardcoded X-Data-Freshness: stale. Shrink .ci/static-guard-baselines.json when fixing baselined sites (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section).",
+    hint: "Fix: route age checks through assessFreshnessTimestamp / classifyFreshness, use consumer admission constants instead of tighter advisory API budgets, and use buildFreshnessMeta instead of hardcoded X-Data-Freshness: stale. Shrink .ci/static-guard-baselines.json when fixing baselined sites.",
     scannedCount: hygiene.scannedFiles.length,
   });
   if (hygieneStatus !== 0) exitCode = 1;

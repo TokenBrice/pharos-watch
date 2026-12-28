@@ -28,7 +28,7 @@ export default function PortfolioPage() {
       leadParagraphs={["Track your stablecoin holdings and assess your personal risk exposure."]}
     >
       {/* Keep the workspace in the first flush, without a dynamic Suspense reveal. */}
-      {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+      {/* eslint-disable-next-line @next/next/no-sync-scripts -- keep portfolio workspace in first flush without Suspense reveal */}
       <script src="/portfolio-bootstrap.js" />
       <SectionErrorBoundary name="Portfolio" supportingText="This section failed to load. Try refreshing the page.">
         <PortfolioClient

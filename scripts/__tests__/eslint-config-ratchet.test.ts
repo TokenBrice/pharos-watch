@@ -9,6 +9,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readTypedLintPatterns } from "../ci/run-changed-eslint.ts";
 
 const eslint = new ESLint({ cache: false, cwd: process.cwd(), overrideConfigFile: "eslint.config.mjs" });
+const advisoryEslint = new ESLint({ cache: false, cwd: process.cwd(), overrideConfigFile: "eslint.advisory.config.mjs" });
 // DependencyAudit-1 regression: fs-filename is intentionally off globally;
 // non-literal-regexp and possible-timing-attacks are disabled on scripts/**
 // while unsafe-regex remains active everywhere and all three stay active on runtime paths.
@@ -104,11 +105,17 @@ describe("ESLint config ratchets", () => {
       ["complete tokens", 'const A = <span className={`text-muted-foreground${ok ? " font-bold" : ""}`} />;', 0],
       ["static map", 'const A = <div className={ok ? "bg-success" : "bg-danger"} />;', 0],
     ]),
-    ...probes("pharos/no-mono-uppercase-label", component, [
-      ["heading", 'const A = <h2 className="uppercase font-mono"/>;', 1],
-      ["figure", 'const A = <span className="uppercase font-mono">USD</span>;', 0],
+    ...probes("pharos/require-escape-reason", "shared/lib/__escape-fixture.ts", [
+      ["unjustified eslint-disable", "// eslint-disable-next-line no-console\nconsole.log(1);", 1],
+      ["short eslint-disable reason", "// eslint-disable-next-line no-console -- short\nconsole.log(1);", 1],
+      ["justified eslint-disable", "// eslint-disable-next-line no-console -- operational CLI output\nconsole.log(1);", 0],
+      ["block eslint-disable without reason", "/* eslint-disable no-console */\nconsole.log(1);", 1],
+      ["short SAFETY reason", "// SAFETY: short\nconst q = 1;", 1],
+      ["justified SAFETY reason", "// SAFETY: closed union of static table names\nconst q = 1;", 0],
+      ["short pharos-allow reason", "// pharos-allow-fail-open: bad\nconst q = 1;", 1],
+      ["justified pharos-allow reason", "// pharos-allow-fail-open: bounded recovery default\nconst q = 1;", 0],
+      ["test file exempt", "// eslint-disable-next-line no-console\nconsole.log(1);", 0, "shared/lib/__tests__/__escape-fixture.test.ts"],
     ]),
-    ...probes("pharos/no-raw-svg", component, [["svg", "const a = <svg/>;", 1]]),
     ...probes("pharos/no-raw-table", component, [["table", "const a = <table/>;", 1]]),
     ...probes("pharos/no-bare-details", component, [
       ["component details", "const a = <details/>;", 1],
@@ -144,47 +151,6 @@ describe("ESLint config ratchets", () => {
     ]),
     ...probes("no-restricted-syntax", "src/app/layout.tsx", [
       ["composed layout", 'const A = <script/>; fetch("/api/a");', 2],
-    ]),
-    ...probes("pharos/no-raw-palette-colour", "src/components/__state-colour-fixture.tsx", [
-      ["text pair", 'export const A = () => <p className="text-amber-700 dark:text-amber-400">x</p>;', 2],
-      ["opacity tint", 'export const c = "bg-red-500/10 border-red-500/30";', 2],
-      ["arbitrary opacity", 'export const c = "bg-amber-500/[0.06]";', 1],
-      ["side border", 'export const c = "border-l-sky-500/70";', 1],
-      ["important", 'export const c = "!fill-rose-400 text-emerald-700!";', 2],
-      ["neutral hue", 'export const c = "text-slate-700";', 1],
-      ["template chunk", "export const c = `hover:${'x'} bg-emerald-500 px-2`;", 1],
-      ["route file", 'export const c = "text-red-700";', 1, "src/app/__state-colour-fixture.tsx"],
-      ["lib class constant", 'export const c = "text-red-700";', 1, "src/lib/__state-colour-fixture.ts"],
-    ]),
-    ...probes("pharos/no-arbitrary-text-px", "src/components/__type-scale-fixture.tsx", [
-      ["plain", 'export const A = () => <p className="text-[11px]">x</p>;', 1],
-      ["variant", 'export const A = () => <p className="sm:text-[10.5px]">x</p>;', 1],
-      ["leading important", 'export const A = () => <p className="!text-[11px]">x</p>;', 1],
-      ["variant important", 'export const A = () => <p className="md:!text-[11px]">x</p>;', 1],
-      ["trailing important", 'export const A = () => <p className="text-[11px]!">x</p>;', 1],
-      ["arbitrary variant", "export const c = `[&_h2]:text-[10px] font-medium`;", 1],
-      ["route file", 'export const c = "text-[12px]";', 1, "src/app/__type-scale-fixture.tsx"],
-      ["lib class constant", 'export const c = "text-[11px]";', 1, "src/lib/__type-scale-fixture.ts"],
-    ]),
-    ...probes("pharos/no-arbitrary-z-index", "src/components/__z-index-fixture.tsx", [
-      ["arbitrary", 'export const A = () => <p className="z-[100]">x</p>;', 1],
-      ["arbitrary variant", 'export const A = () => <p className="sm:z-[5]">x</p>;', 1],
-      ["important", 'export const A = () => <p className="!z-[70]">x</p>;', 1],
-      ["numeric above 10", 'export const A = () => <p className="fixed z-50">x</p>;', 1],
-      ["variant numeric above 10", "export const c = `sm:z-20 flex`;", 1],
-      ["route file", 'export const c = "z-40";', 1, "src/app/__z-index-fixture.tsx"],
-    ]),
-    ...probes("pharos/no-arbitrary-radius", "src/components/__radius-fixture.tsx", [
-      ["arbitrary", 'export const A = () => <p className="rounded-[3px]">x</p>;', 1],
-      ["side arbitrary", "export const c = `rounded-t-[3px] border`;", 1],
-      ["bare", 'export const A = () => <p className="rounded border">x</p>;', 1],
-      ["variant bare", 'export const c = "md:rounded px-2";', 1],
-      ["named steps pass", 'export const c = "rounded-sm rounded-t-xs rounded-full";', 0],
-      ["prose passes", 'export const c = "Scores are rounded to one decimal.";', 0],
-      ["bare beside capitalised arbitrary value", 'export const c = "rounded border data-[state=Open]:bg-muted bg-[#FFF]";', 1],
-      ["variable shorthand", "export const c = `rounded-(--r) rounded-t-(--r)`;", 2],
-      ["lib class constant", 'export const c = "rounded-[2px]";', 1, "src/lib/__radius-fixture.ts"],
-      ["shadcn primitive passes", 'export const c = "rounded-[2px]";', 0, "src/components/ui/__radius-fixture.tsx"],
     ]),
     ...probes("pharos/no-bare-frost-blue-text", "src/components/__frost-fixture.tsx", [
       ["bare foreground", 'export const A = () => <p className="text-frost-blue">x</p>;', 1],
@@ -234,9 +200,68 @@ describe("ESLint config ratchets", () => {
     ]),
   ];
 
+  // OD-4: the 6 purely aesthetic UI rules live in eslint.advisory.config.mjs as non-blocking warnings.
+  const advisoryProbes = [
+    ...probes("pharos/no-mono-uppercase-label", component, [
+      ["heading", 'const A = <h2 className="uppercase font-mono"/>;', 1],
+      ["figure", 'const A = <span className="uppercase font-mono">USD</span>;', 0],
+    ]),
+    ...probes("pharos/no-raw-svg", component, [["svg", "const a = <svg/>;", 1]]),
+    ...probes("pharos/no-raw-palette-colour", "src/components/__state-colour-fixture.tsx", [
+      ["text pair", 'export const A = () => <p className="text-amber-700 dark:text-amber-400">x</p>;', 2],
+      ["opacity tint", 'export const c = "bg-red-500/10 border-red-500/30";', 2],
+      ["arbitrary opacity", 'export const c = "bg-amber-500/[0.06]";', 1],
+      ["side border", 'export const c = "border-l-sky-500/70";', 1],
+      ["important", 'export const c = "!fill-rose-400 text-emerald-700!";', 2],
+      ["neutral hue", 'export const c = "text-slate-700";', 1],
+      ["template chunk", "export const c = `hover:${'x'} bg-emerald-500 px-2`;", 1],
+      ["route file", 'export const c = "text-red-700";', 1, "src/app/__state-colour-fixture.tsx"],
+      ["lib class constant", 'export const c = "text-red-700";', 1, "src/lib/__state-colour-fixture.ts"],
+    ]),
+    ...probes("pharos/no-arbitrary-text-px", "src/components/__type-scale-fixture.tsx", [
+      ["plain", 'export const A = () => <p className="text-[11px]">x</p>;', 1],
+      ["variant", 'export const A = () => <p className="sm:text-[10.5px]">x</p>;', 1],
+      ["leading important", 'export const A = () => <p className="!text-[11px]">x</p>;', 1],
+      ["variant important", 'export const A = () => <p className="md:!text-[11px]">x</p>;', 1],
+      ["trailing important", 'export const A = () => <p className="text-[11px]!">x</p>;', 1],
+      ["arbitrary variant", "export const c = `[&_h2]:text-[10px] font-medium`;", 1],
+      ["route file", 'export const c = "text-[12px]";', 1, "src/app/__type-scale-fixture.tsx"],
+      ["lib class constant", 'export const c = "text-[11px]";', 1, "src/lib/__type-scale-fixture.ts"],
+    ]),
+    ...probes("pharos/no-arbitrary-z-index", "src/components/__z-index-fixture.tsx", [
+      ["arbitrary", 'export const A = () => <p className="z-[100]">x</p>;', 1],
+      ["arbitrary variant", 'export const A = () => <p className="sm:z-[5]">x</p>;', 1],
+      ["important", 'export const A = () => <p className="!z-[70]">x</p>;', 1],
+      ["numeric above 10", 'export const A = () => <p className="fixed z-50">x</p>;', 1],
+      ["variant numeric above 10", "export const c = `sm:z-20 flex`;", 1],
+      ["route file", 'export const c = "z-40";', 1, "src/app/__z-index-fixture.tsx"],
+    ]),
+    ...probes("pharos/no-arbitrary-radius", "src/components/__radius-fixture.tsx", [
+      ["arbitrary", 'export const A = () => <p className="rounded-[3px]">x</p>;', 1],
+      ["side arbitrary", "export const c = `rounded-t-[3px] border`;", 1],
+      ["bare", 'export const A = () => <p className="rounded border">x</p>;', 1],
+      ["variant bare", 'export const c = "md:rounded px-2";', 1],
+      ["named steps pass", 'export const c = "rounded-sm rounded-t-xs rounded-full";', 0],
+      ["prose passes", 'export const c = "Scores are rounded to one decimal.";', 0],
+      ["bare beside capitalised arbitrary value", 'export const c = "rounded border data-[state=Open]:bg-muted bg-[#FFF]";', 1],
+      ["variable shorthand", "export const c = `rounded-(--r) rounded-t-(--r)`;", 2],
+      ["lib class constant", 'export const c = "rounded-[2px]";', 1, "src/lib/__radius-fixture.ts"],
+      ["shadcn primitive passes", 'export const c = "rounded-[2px]";', 0, "src/components/ui/__radius-fixture.tsx"],
+    ]),
+  ];
+
   it.each(styleProbes)("$rule rejects $name", async ({ rule, source, count, filePath }) => {
     const [result] = await eslint.lintText(source, { filePath });
     expect(result.messages.filter((message) => message.ruleId === rule)).toHaveLength(count);
+  });
+
+  it.each(advisoryProbes)("$rule warns in advisory config without blocking PR lint ($name)", async ({ rule, source, count, filePath }) => {
+    const [blocking] = await eslint.lintText(source, { filePath });
+    expect(blocking.messages.filter((message) => message.ruleId === rule)).toEqual([]);
+    const [advisory] = await advisoryEslint.lintText(source, { filePath });
+    const hits = advisory.messages.filter((message) => message.ruleId === rule);
+    expect(hits).toHaveLength(count);
+    for (const hit of hits) expect(hit.severity).toBe(1);
   });
 });
 

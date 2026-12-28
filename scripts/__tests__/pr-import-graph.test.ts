@@ -613,7 +613,6 @@ describe("declared non-import-graph PR test ownership", () => {
     ].map(([workflow, ...owners]) => [
       `.github/workflows/${workflow}.yml`, ["ci-workflow-scope", ...owners].map(scriptTest),
     ] as const),
-    [".ci/test-corpus-budget.json", [scriptTest("check-test-corpus-budget")]],
     ["scripts/maintenance/weekly-curation-digest.mjs", [scriptTest("weekly-curation-digest")]],
     ["worker/src/lib/stablecoin-publication-reviews.ts", [scriptTest("weekly-curation-digest")]],
     ["worker/scripts/list-curation-expiry-queue.ts", ["worker/scripts/__tests__/curation-expiry-sweep-cli.test.ts"]],

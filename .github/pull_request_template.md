@@ -57,6 +57,4 @@ Cross-Model-Review: <reviewer> (author: <author>) -> <verdict>
 - ADR changes: none
 - Follow-ups: none
 
-<!-- Test-corpus growth beyond the per-PR allowance: add a line that starts with `Test-Budget-Justification:` followed by the reason, outside this comment. -->
-
 </details>

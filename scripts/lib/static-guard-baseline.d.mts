@@ -4,8 +4,7 @@ export type StaticGuardId =
   | "g2-freshness-clock-hygiene-frontend"
   | "g3-sql-d1-safety"
   | "g4-unvalidated-json-generics"
-  | "g4-json-parse-assertions"
-  | "inline-escape-comments";
+  | "g4-json-parse-assertions";
 
 export interface GuardBaselineEntry {
   count: number;
@@ -47,7 +46,7 @@ export function validateStaticGuardBaselineDocument(raw: unknown, label?: string
 export function validateStaticGuardBaselineDocument(
   raw: unknown,
   label: string | undefined,
-  options: { allowMissingGuards: true },
+  options: { allowMissingGuards?: boolean; allowUnknownGuards?: boolean },
 ): RatchetBaselineDocument;
 export function loadStaticGuardBaselines(
   cwd?: string,

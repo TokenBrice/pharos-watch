@@ -48,7 +48,7 @@ export function GoogleAnalytics({ measurementId }: GoogleAnalyticsProps) {
       window.dataLayer = window.dataLayer ?? [];
       window.gtag = function gtag() {
         // Match Google's standard snippet: gtag.js processes native arguments entries, not rest-parameter arrays.
-        // eslint-disable-next-line prefer-rest-params
+        // eslint-disable-next-line prefer-rest-params -- gtag.js expects native arguments entries on window.dataLayer
         window.dataLayer?.push(arguments);
       };
       window.gtag("consent", "default", {

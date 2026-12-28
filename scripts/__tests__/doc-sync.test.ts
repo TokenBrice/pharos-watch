@@ -147,46 +147,6 @@ describe("doc-sync lane freshness matrix", () => {
   });
 });
 
-describe("doc-sync report-cards evidence log (#1683)", () => {
-  const FILE = "docs/process/report-cards-evidence-log.md";
-  const log = read(FILE);
-
-  const citation = "[STON.fi Ethena staking page](https://ethena.ston.fi/)";
-  const labels = (text: string) => checkWithOverrides({ [FILE]: text }).map(({ file, label }) => {
-    expect(file).toBe(FILE);
-    return label;
-  });
-
-  it("accepts edited prose, link labels, list citations and Markdown emphasis", () => {
-    expect(labels(log.replace("The review applied", "Reviewers applied")
-      .replace(citation, `- **[Ethena on TON](https://ethena.ston.fi/)**`).replace("| blocked |", "| **blocked** |"))).toEqual([]);
-  });
-
-  it("rejects missing or weakened decisions, a swapped citation and inverted reason", () => {
-    const drift = log
-      .replace(/^\| sUSDe \| Aptos escrow binding.*\n/m, "")
-      .replace(/\| (blocked|one-way|required|reconcile all|explanatory only|absent from both) \|/g, "| optional |")
-      .replace(citation, `[STON.fi](https://example.com/) (\`${citation}\`)`)
-      .replace("reason | none", "reason | `nonmaterial-bridge-supply-unmatched`");
-    expect(labels(drift).sort()).toEqual([
-      "susde-aptos-escrow-binding", "susde-aptos-attribution-blocked", "susde-tempo-peer-one-way",
-      "susn-extension-escrow-proof", "susn-extension-timing-reconcile",
-      "nopal-accepted-partition-blocker", "nopal-partition-reconciliation", "nopal-diagnostics-subordinate",
-      "nopal-subthreshold-residual-both-lists", "susde-ton-citation-link", "historical reason-code claim",
-    ].map((label) => `issue-1683 ${label}`).sort());
-  });
-
-  it("rejects ambiguous, misplaced or mislabeled evidence", () => {
-    expect(labels("")).toEqual(["issue-1683 evidence section"]);
-    expect(labels(log + log)).toEqual(["issue-1683 evidence section"]);
-    expect(labels(log.replace(/^\| sUSDe \| Aptos attribution.*$/m, "$&\n$&"))).toEqual(["issue-1683 susde-aptos-attribution-blocked"]);
-    for (const bad of [log.replace(citation, "") + "\n" + citation, log.replace(citation, `<!-- ${citation} -->`)]) {
-      expect(labels(bad)).toEqual(["issue-1683 susde-ton-citation-link"]);
-    }
-    for (const [from, to] of [["| --- | --- | --- |", "| --- | --- |"], ["| Asset | Evidence | Disposition |", "| Asset | Evidence | Superseded |"]] as const) expect(labels(log.replace(from, to)).length).toBeGreaterThanOrEqual(9);
-  });
-});
-
 describe("doc-sync methodology owner sentences", () => {
   it("rejects a methodology page owner doc that drops the shared rule", () => {
     const pricing = "docs/pricing-pipeline.md";

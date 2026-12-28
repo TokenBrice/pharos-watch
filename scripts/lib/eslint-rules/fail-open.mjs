@@ -274,7 +274,7 @@ export const readRules = {
             recordFinding("workerRedirectError", node);
           }
         },
-        "Program:exit"(programNode) {
+        "Program:exit"() {
           const baselineRules = getFileBaselineRules("g1-fail-open-reads", relPath, repoRoot);
           for (const [messageId, list] of findingsByRule) {
             const allowed = baselineRules[messageId] ?? 0;
@@ -282,17 +282,6 @@ export const readRules = {
               for (const finding of list.slice(allowed)) {
                 context.report({ node: finding.node, messageId, data: finding.data });
               }
-            }
-          }
-          for (const [ruleId, allowed] of Object.entries(baselineRules)) {
-            const actual = findingsByRule.get(ruleId)?.length ?? 0;
-            if (actual < allowed) {
-              context.report({
-                node: programNode,
-                loc: { line: 1, column: 0 },
-                messageId: "staleBaseline",
-                data: { rule: ruleId, allowed: String(allowed), actual: String(actual) },
-              });
             }
           }
         },

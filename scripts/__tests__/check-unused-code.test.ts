@@ -127,7 +127,7 @@ describe("check-unused-code production reachability", () => {
   const minimalScaffold = { "vitest.config.ts": SCAFFOLD["vitest.config.ts"] };
   const skipAudit = ["--skip-allowlist-audit"];
 
-  it("fails on stale headroom and keeps namespace details opt-in", () => {
+  it("treats test-only export baseline as upper-bound-only and keeps namespace details opt-in", () => {
     const root = writeFixture({
       "src/app/page.ts": 'import * as ns from "@/lib/a"; consume(ns);',
       "src/lib/a.ts": "export const a = 1;",
@@ -135,7 +135,7 @@ describe("check-unused-code production reachability", () => {
     const scan = (testOnlyExportBaseline: number, ...args: string[]) => scanForUnusedCode({
       root, testOnlyExportBaseline, argv: [...skipAudit, ...args], io: { out: vi.fn(), err: vi.fn() },
     });
-    expect(scan(1)).toMatchObject({ status: 1, output: expect.stringContaining("Lower TEST_ONLY_EXPORT_BASELINE") });
+    expect(scan(1)).toMatchObject({ status: 0, output: expect.stringContaining("TEST_ONLY_EXPORT_BASELINE") });
     expect(scan(0).output).not.toContain(" -> ");
     expect(scan(0, "--verbose").output).toContain("src/app/page.ts -> src/lib/a.ts");
     expect(JSON.parse(scan(0, "--json").output)).toMatchObject({ status: 0, testOnlyExportCount: 0 });
@@ -173,7 +173,7 @@ describe("check-unused-code production reachability", () => {
     expect(output).toContain(
       "shared/victim.ts (only referenced from modules that are not production-reachable)",
     );
-    expect(output).toMatch(/orphan\.tsx \(unreferenced[^]*owner\.ts :: hidden\n[^]*: 1 \(shrink-only baseline 0\)\.\n[^]*grew above/);
+    expect(output).toMatch(/orphan\.tsx \(unreferenced[^]*owner\.ts :: hidden\n[^]*: 1 \(upper-bound baseline 0\)\.\n[^]*grew above/);
     expect(output).not.toMatch(/reader\.ts|:: (exposed|testOnly)/);
     expect(status).toBe(1);
   });

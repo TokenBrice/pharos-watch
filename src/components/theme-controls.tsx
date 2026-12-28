@@ -38,7 +38,7 @@ export function ThemeControls({ density }: { density: keyof typeof THEME_CONTROL
   useEffect(() => {
     // next-themes: only read the selected theme after mount so the active
     // highlight doesn't cause a hydration mismatch. One-shot, empty deps.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- next-themes hydration guard mounts theme state client-side
     setMounted(true);
   }, []);
 

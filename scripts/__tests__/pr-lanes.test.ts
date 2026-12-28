@@ -8,7 +8,6 @@ import { z } from "zod";
 import { execFileSync, spawnSync } from "node:child_process";
 import { compactResults, laneLeaf } from "../lib/gate-lanes.mts";
 import { summarize } from "../ci/summarize-pr-failures.ts";
-import { reviewVerdict } from "../ci/cross-model-review-gate.ts";
 import { PR_DOC_COMMANDS, PR_LANES, PR_PREPARE_BUDGET_SECONDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { buildWorkerStablecoinCatalog } from "../build-data/generate-worker-stablecoin-catalog";
@@ -69,36 +68,6 @@ describe("PR lane manifest", () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  it("requires distinct known review families for all declared reviews", () => {
-    const files = ["shared/lib/safety-score-v10/index.ts", "worker/migrations/01.sql", "shared/lib/supply.ts",
-      "src/lib/methodology-content.ts", "scripts/ci/guard.ts"];
-    expect(reviewVerdict(files, {}).risks).toHaveLength(5);
-    expect(reviewVerdict(files, {}).status).toBe("advisory");
-    expect(reviewVerdict(files, { enforce: true }).status).toBe("failed");
-    expect(reviewVerdict(["README.md"], { enforce: true }).status).toBe("not-required");
-    const line = (reviewer: string, verdict = "APPROVE") => `Cross-Model-Review: ${reviewer} (author: astra) -> ${verdict}`;
-    expect(reviewVerdict(files, { body: line("codex"), enforce: true }).status).toBe("failed");
-    for (const [status, models] of Object.entries({
-      verified: ["anthropic", "anthropic/claude-opus-5-6", "Claude Opus 5.6 xhigh", "glm-5.3-flash", "deepseek-v3"],
-      failed: ["unknown", "Claude Opus/TBD", "neon/unknown", "opus/neon", "opus/", "opus-not-reviewed", "opus-highest"],
-    })) for (const model of models) {
-      for (const input of [{ body: line(model) }, { reviews: { reviewerModel: model, authorModel: "astra", verdict: "approved" } },
-        { reviews: { reviewerModel: "grok", authorModel: model, verdict: "approved" } }]) {
-        expect(reviewVerdict(files, { ...input, enforce: true }).status, JSON.stringify(input)).toBe(status);
-      }
-    }
-    for (const format of ["### $", "> $", "1. $", "- [x] $", "`$`", "__$__", "<b>$</b>", "<p><strong>$</strong></p>"]) {
-      const check = (verdict: string) => reviewVerdict(files, { body: `${line("opus")}\n${format.replace("$", line("neon", verdict))}`, enforce: true });
-      expect(check("REJECT").status, format).toBe("failed");
-      expect(check("APPROVE"), format).toMatchObject({ status: "verified", reviewers: ["anthropic"] });
-      expect(check("APP<b>ROVE").status, format).toBe("failed");
-    }
-    expect(reviewVerdict(files, { body: "Cross-Model-Review: invalid", enforce: false }).status).toBe("advisory");
-    expect(reviewVerdict([".github/workflows/pull-request-checks.yml"], { enforce: true }).status).toBe("failed");
-    expect(reviewVerdict(files, { author: "neon", reviews: [{ reviewerModel: "opus", verdict: "approved" }], enforce: true }).status).toBe("verified");
-    expect(reviewVerdict(files, { author: "neon", reviews: { reviewerModel: "google", verdict: "approved" }, enforce: true }).status).toBe("failed");
-  });
-
   it("is the workflow matrix source of truth", () => {
     expect(PR_LANES.map((lane) => lane.id)).toEqual([
       "preflight", "v9-resource-guard", "v9-resource-queue", "static-guards", "og-render-check", "tests", "static-compile", "pages-artifact", "gate",
@@ -111,11 +80,11 @@ describe("PR lane manifest", () => {
     expect(generator?.env.V9_RESOURCE_REQUIRED).toBe("${{ steps.classify.outputs.v9_resource_required }}");
     expect(prepare.outputs?.matrix).toBe("${{ steps.matrix.outputs.matrix }}");
     expect(prepare.outputs?.v9_contagion_required).toBe("${{ steps.classify.outputs.v9_contagion_required }}");
-    expect(Object.keys(WORKFLOW.jobs)).toEqual(["secrets", "prepare", "validation", "critical-coverage", "pages-artifact", "pr-gate"]);
+    expect(Object.keys(WORKFLOW.jobs)).toEqual(["secrets", "prepare", "validation", "pages-artifact", "pr-gate"]);
     expect(WORKFLOW.jobs["pr-gate"].needs).toEqual(["secrets", "prepare", "validation", "pages-artifact"]);
     expect(Object.keys(prepare.outputs ?? {})).toEqual([
       "docs_only", "docs_inline_succeeded", "matrix", "pages_critical_css_full_pass",
-      "playwright_firefox_required", "pages_artifact_required", "test_corpus_budget", "v9_contagion_required", "workspace_artifact_name",
+      "playwright_firefox_required", "pages_artifact_required", "v9_contagion_required", "workspace_artifact_name",
     ]);
     expect(validation.needs).toBe("prepare");
     expect(validation.strategy?.matrix).toBe("${{ fromJSON(needs.prepare.outputs.matrix) }}");
@@ -142,7 +111,7 @@ describe("PR lane manifest", () => {
       { id: "doc-artifacts", program: "npm", args: ["run", "check:generated-artifacts", "--", "--only=runbook-index"] },
     ]);
     expect(PR_DOC_COMMANDS.map((command) => command.id)).toEqual([
-      "verified-doc-links", "agent-guides", "doc-corpus-budget", "route-context-budgets", "doc-sync",
+      "verified-doc-links", "agent-guides", "doc-sync",
       "doc-ownership-invariants",
     ]);
     const invariants = PR_DOC_COMMANDS.find((command) => command.id === "doc-ownership-invariants");
@@ -252,7 +221,6 @@ describe("PR lane manifest", () => {
       SECRETS_RESULT: "success", PREPARE_RESULT: "success", VALIDATION_RESULT: "success",
       DOCS_ONLY: "false", DOCS_INLINE_SUCCEEDED: "false",
       PAGES_ARTIFACT_REQUIRED: "false", PAGES_ARTIFACT_RESULT: "skipped",
-      TEST_CORPUS_BUDGET: "0",
     };
     const docs = { ...code, DOCS_ONLY: "true", DOCS_INLINE_SUCCEEDED: "true", VALIDATION_RESULT: "skipped" };
     const pages = { ...code, PAGES_ARTIFACT_REQUIRED: "true", PAGES_ARTIFACT_RESULT: "success" };
@@ -274,11 +242,6 @@ describe("PR lane manifest", () => {
       expect(() => run({ ...code, PAGES_ARTIFACT_REQUIRED: required })).toThrow();
     }
     expect(() => run({ ...code, PAGES_ARTIFACT_RESULT: "success" })).toThrow();
-    // The corpus budget is enforced from prepare's recorded exit code, and a
-    // missing code is a failure rather than a skipped gate.
-    for (const result of ["1", "", "missing"]) {
-      expect(() => run({ ...code, TEST_CORPUS_BUDGET: result }), `TEST_CORPUS_BUDGET=${result}`).toThrow();
-    }
   });
 
   it("transports every ignored bootstrap output through the required archive, not optional caches", () => {

@@ -1,0 +1,7 @@
+public/datasets/
+.github/artifacts/
+data/depeg-events/
+data/generated/
+*.generated.*
+shared/data/stablecoins/coins.client.detail/
+shared/data/safety-score-v9/mechanism-measurements/

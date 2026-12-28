@@ -12,20 +12,9 @@ Feature and route docs own behavior, structured methodology changelogs own versi
 
 Bounded fixes need a concise outcome and focused checks. For substantial cross-session work, leave `CLOSURE.md` in `agents/<YYYY-MM-DD>-<slug>/`. Record the goal, invariants, authority, owner, status, changed files, checks and CI, deployment and operational evidence. Reconcile each task ID as completed, deferred, superseded or blocked with a reason. Include durable destinations, next action and owner, retention review date or event, removal conditions and required confirmation. Add a README, ledgers, dispatch packets or evidence folders only when useful.
 
-A machine-readable `closure.json` has nonempty `campaignId`, `summary` and `retentionOwner`, a `status` of `open` or `settled`, and four arrays.
-
-- `pendingChecks` lists outstanding checks. Settled campaigns require an empty list.
-- `artifacts` lists retained file or directory paths.
-- `evidenceLinks` lists supporting paths or HTTP(S) URLs. Local paths resolve from the campaign, except `agents/` and `docs/` paths resolve from the checkout. Only local existence is checked.
-- `issues` contains objects such as `{"number":1302,"labels":["ops:tracker"]}` with optional `evidenceLinks`. For `ops:*` issues, both shared and issue-specific evidence must survive scratch cleanup.
-
-Run `npm run agent:closure-check -- --dir <campaign-dir>` or pass `--file <closure.json>`. Use `--json` for validation results or `--render-md` to print the summary. Review it before saving as `CLOSURE.md`.
-
 ## Cleanup Rule
 
 Before removing scratch, search verified docs, tests, source comments and changelogs for references. Migrate durable findings and update references. Remove your own bulky intermediates, including replays, captures, D1 copies, heap snapshots, logs, copied checkouts, `worktree-files` and completed worktrees. Preserve summaries and evidence through their recorded gates. Record when any retained large file can go.
-
-`npm run agent:gc -- --json` previews regular-file bytes for SQLite files, logs, archives and replays in settled campaigns or dated directories inactive for 30 days (`--min-age-days`). Open manifests and retained links are protected. The plan also checks clean detached and `hbt/child/` worktrees merged into local `main`, excluding primary and current checkouts and trees with ignored files. Branches stay intact. Use `--execute` only after reviewing the entire plan and confirming authority over every item. Age and ignore status grant no permission to delete another session’s work.
 
 ### Follow-up issues
 

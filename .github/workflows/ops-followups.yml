@@ -91,10 +91,10 @@ jobs:
               print(f"- Reminders posted — {links(reminders)}", file=summary)
               print(f"- **Open decisions older than 2 days** — {links(decisions)}", file=summary)
               print(f"- **Missing or invalid standalone `Due: YYYY-MM-DD`** — {links(invalid)}", file=summary)
-          if decisions:
-              print("::warning::Open decisions older than 2 days —", *decisions)
           if invalid:
-              print("::error::Missing or invalid standalone Due: YYYY-MM-DD —", *invalid)
+              print("::warning::Missing or invalid standalone Due: YYYY-MM-DD —", *invalid)
+          if decisions:
+              print("::error::Open decisions older than 2 days —", *decisions)
               raise SystemExit(1)
           PY
 

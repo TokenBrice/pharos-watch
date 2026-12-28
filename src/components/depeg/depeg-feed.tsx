@@ -71,7 +71,7 @@ export function DepegFeed({
       // These IDs must be committed after paint so only newly arrived rows animate once.
       // Scope the set to the current event ids so it can't grow without bound across
       // a long polled session; ids that age out of the feed can't animate anyway.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- prune seen event ids to current polled window to bound memory
       setSeenIds((prev) => {
         const next = new Set(events.map((event) => event.id));
         if (next.size === prev.size && [...next].every((id) => prev.has(id))) {

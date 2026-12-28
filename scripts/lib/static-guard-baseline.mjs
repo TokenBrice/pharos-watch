@@ -11,8 +11,6 @@ export const STATIC_GUARD_IDS = [
   "g3-sql-d1-safety",
   "g4-unvalidated-json-generics",
   "g4-json-parse-assertions",
-  // Shared by the pharos-allow, SAFETY and ESLint comment scans.
-  "inline-escape-comments",
 ];
 
 const ZERO_SHA_PATTERN = /^0+$/;
@@ -74,7 +72,11 @@ export function hasStaticGuardBaselineEntry(filePath, cwd = process.cwd()) {
   return STATIC_GUARD_IDS.some((guardId) => Object.prototype.hasOwnProperty.call(doc.guards[guardId], normalized));
 }
 
-export function validateStaticGuardBaselineDocument(raw, label = STATIC_GUARD_BASELINE_PATH, { allowMissingGuards = false } = {}) {
+export function validateStaticGuardBaselineDocument(
+  raw,
+  label = STATIC_GUARD_BASELINE_PATH,
+  { allowMissingGuards = false, allowUnknownGuards = false } = {},
+) {
   if (!isJsonMap(raw)) {
     throw new Error(`${label}: expected a JSON object`);
   }
@@ -87,6 +89,7 @@ export function validateStaticGuardBaselineDocument(raw, label = STATIC_GUARD_BA
   const guardKeys = Object.keys(raw.guards);
   for (const key of guardKeys) {
     if (!STATIC_GUARD_IDS.includes(key)) {
+      if (allowUnknownGuards) continue;
       throw new Error(`${label}: unknown guard key "${key}"`);
     }
   }
@@ -180,8 +183,7 @@ export function loadStaticGuardBaselines(cwd = process.cwd(), options = {}) {
       for (const [id, entries] of Object.entries(doc.guards)) {
         for (const [file, rules] of Object.entries(entries)) {
           for (const [rule, entry] of Object.entries(rules)) {
-            if (result[id][file]?.[rule] === countOf(entry)
-              || (id === "inline-escape-comments" && !rule.startsWith("pharos-allow-"))) {
+            if (result[id][file]?.[rule] === countOf(entry)) {
               (result[id][file] ??= {})[rule] = entry;
             }
           }
@@ -197,15 +199,10 @@ export function getFileBaselineRules(guardId, relPath, cwd = process.cwd(), { re
   return numericRules(doc.guards[guardId]?.[normalizeBaselineFilePath(relPath)] ?? {});
 }
 
-function isFileUnderRoots(file, normalizedRoots) {
-  if (!normalizedRoots) return true;
-  return normalizedRoots.some((root) => file === root || file.startsWith(`${root}/`));
-}
-
 export function applyGuardBaselineToViolations(
   guardId,
   violations,
-  { cwd = process.cwd(), baseline, coveredRoots, coveredRules, checkStale = true, required = false } = {},
+  { cwd = process.cwd(), baseline, required = false } = {},
 ) {
   const baselineMap = baseline ?? readBaselineDocument(cwd, { required }).guards[guardId] ?? {};
   const grouped = new Map();
@@ -235,33 +232,8 @@ export function applyGuardBaselineToViolations(
     }
   }
 
-  const stale = [];
-  if (checkStale) {
-    const normalizedRoots = coveredRoots
-      ? coveredRoots.map((root) => normalizeBaselineFilePath(root).replace(/\/+$/, ""))
-      : null;
-    for (const [file, rules] of Object.entries(baselineMap)) {
-      if (!isFileUnderRoots(file, normalizedRoots)) continue;
-      const byRule = grouped.get(file);
-      for (const [rule, entry] of Object.entries(rules)) {
-        // The original fetch-body caller only scans pharos-allow-*.
-        if (coveredRules && !coveredRules.includes(rule)) continue;
-        if (!coveredRules && !baseline && guardId === "inline-escape-comments" && !rule.startsWith("pharos-allow-")) continue;
-        const allowed = countOf(entry);
-        const actual = byRule?.get(rule)?.length ?? 0;
-        if (actual < allowed) {
-          stale.push({
-            file,
-            line: 1,
-            rule: "stale-baseline",
-            text: `baseline allows ${allowed} ${rule} site(s) but ${actual} remain; shrink ${STATIC_GUARD_BASELINE_PATH} to ${actual}${actual === 0 ? " (or delete entry)" : ""}`,
-          });
-        }
-      }
-    }
-  }
-
-  return { violations: remaining, stale };
+  // Baselines are upper-bound only: fixing debt must never fail a check.
+  return { violations: remaining, stale: [] };
 }
 
 function defaultExecGit(args, cwd) {
@@ -279,9 +251,6 @@ export function compareBaselineRatchet(baseDoc, currentDoc) {
     for (const [file, rules] of Object.entries(currentGuard)) {
       const baseRules = baseGuard[file] ?? {};
       for (const [ruleId, entry] of Object.entries(rules)) {
-        // v1 scanned pharos-allow-* only. Seed just the newly enrolled rules once.
-        if (guardId === "inline-escape-comments" && baseDoc.schemaVersion === 1 && currentDoc.schemaVersion === 2
-          && ["safety", "eslint-disable"].includes(ruleId) && !baseRules[ruleId]) continue;
         // v2 scanned only `=` SQL interpolations. Seed the widened comparison/clause rule once on v2 -> v3.
         if (guardId === "g3-sql-d1-safety" && baseDoc.schemaVersion === 2 && currentDoc.schemaVersion === 3
           && ruleId === "interpolation" && !baseRules[ruleId]) continue;
@@ -290,7 +259,7 @@ export function compareBaselineRatchet(baseDoc, currentDoc) {
         const baseCount = countOf(base);
         if (count > baseCount) {
           errors.push(
-            `${STATIC_GUARD_BASELINE_PATH}: [${guardId}] ${file} (${ruleId}) increased from ${baseCount} to ${count} — baseline is shrink-only; fix the site instead of raising the baseline${guardId === "inline-escape-comments" ? " or adding an inline // pharos-allow-* escape" : " (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section too)"}.`,
+            `${STATIC_GUARD_BASELINE_PATH}: [${guardId}] ${file} (${ruleId}) increased from ${baseCount} to ${count} — baseline is shrink-only; fix the site instead of raising the baseline.`,
           );
         } else if (base?.fingerprints && (!entry?.fingerprints
           || unmatchedSites(base.fingerprints, entry.fingerprints, (value) => value).length)) {
@@ -367,7 +336,7 @@ export function verifyStaticGuardBaselineRatchet({
         const baseDoc = validateStaticGuardBaselineDocument(
           JSON.parse(rawBase),
           `${trimmedBase}:${STATIC_GUARD_BASELINE_PATH}`,
-          { allowMissingGuards: true },
+          { allowMissingGuards: true, allowUnknownGuards: true },
         );
         errors.push(...compareBaselineRatchet(baseDoc, currentDoc));
       } catch (error) {

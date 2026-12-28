@@ -112,22 +112,31 @@ describe("adaptive PR checks", () => {
     ]).toEqual([1, 3, 3, ["lint"]]);
 
     const guards = buildPrStaticCheckPlan(cf, { group: "guards" }), gPart = partitionPrStaticCheckPlan(guards.commands);
-    expect(names(guards.commands)).toEqual(expect.arrayContaining(["check:env-contract", "check:critical-coverage-completeness", "check:structural", "check:generated-artifacts", "check:cron-connections", "check:migrations", "check:sql-safety", "check:worker-config", "check:worker-package"]));
-    expect([gPart.sequential, names(gPart.parallel)]).toEqual([[], [
-      "check:structural", "check:unused-code", "check:generated-artifacts", "check:env-contract", "check:critical-coverage-completeness",
-      "check:worker-package", "check:stablecoin-data", "check:migrations", "check:doc-sync", "check:sql-safety", "git:diff-check", "check:site-csp-sync", "check:cron-connections", "check:worker-config",
-    ]]);
+    expect(names(guards.commands)).toEqual(expect.arrayContaining([
+      "check:env-contract", "check:critical-coverage-completeness", "check:generated-artifacts",
+      "check:cron-connections", "check:migrations", "check:sql-safety", "check:worker-config", "check:worker-package",
+      "check:provider-resilience", "check:fetch-body-timeouts", "check:runtime-reachability",
+      "check:architecture-boundaries", "check:editorial-content", "check:review-registry-wiring", "check:d1-write-fencing",
+    ]));
+    expect(names(guards.commands)).not.toContain("check:structural");
+    expect(names(guards.commands)).not.toContain("check:unused-code");
+    expect(guards.commands.find((c) => c.name === "check:d1-write-fencing")?.args).toEqual(["--rule=discarded-cas,unproven-disposition"]);
+    expect(gPart.sequential).toEqual([]);
+    expect(names(gPart.parallel).slice(0, 5)).toEqual([
+      "check:generated-artifacts", "check:env-contract", "check:critical-coverage-completeness", "check:worker-package", "check:provider-resilience",
+    ]);
 
     const mixed = partitionPrStaticCheckPlan(buildPrStaticCheckPlan(["package.json", "README.md", "worker/src/cron/sync-stablecoins.ts"], { group: "guards" }).commands);
     expect([mixed.sequential, names(mixed.parallel).slice(0, 8)]).toEqual([[], [
-      "check:structural", "check:unused-code", "check:dependency-audit", "doc-ownership-invariants", "check:env-contract", "check:critical-coverage-completeness", "check:worker-package", "check:verified-doc-links",
+      "check:dependency-audit", "doc-ownership-invariants", "check:env-contract", "check:critical-coverage-completeness",
+      "check:worker-package", "check:verified-doc-links", "check:provider-resilience", "check:fetch-body-timeouts",
     ]]);
   });
 
   it.each([false, true])("runs guards in LPT order and reports every outcome in plan order (failures=%s)", async (fail) => {
     const cf = ["worker/src/cron/sync-stablecoins.ts", "README.md"];
     const expected = buildPrStaticCheckPlan(cf, { group: "guards" }).commands, lpt = names(partitionPrStaticCheckPlan(expected).parallel);
-    const failures = fail ? ["check:unused-code", lpt.at(-1)!] : [], started: string[] = [];
+    const failures = fail ? ["check:provider-resilience", lpt.at(-1)!] : [], started: string[] = [];
     let active = 0, maxActive = 0;
     const stdout = { write: vi.fn<(chunk: string) => unknown>() };
     const code = await runPrStaticChecks({
@@ -169,8 +178,7 @@ describe("adaptive PR checks", () => {
     }
     const files = ["README.md", "src/app/page.tsx"], guards = buildPrStaticCheckPlan(files, { group: "guards" }).commands;
     expect(guards.filter((c) => c.manifestCommand).map((c) => createPrStaticLeafCommand(c, []).args)).toEqual([
-      ["run", "check:verified-doc-links"], ["run", "check:agent-guides"], ["run", "check:doc-corpus-budget"],
-      ["run", "check:route-context-budgets"], ["run", "check:doc-sync"],
+      ["run", "check:verified-doc-links"], ["run", "check:agent-guides"], ["run", "check:doc-sync"],
       ["exec", "--", "vitest", "run", "scripts/__tests__/doc-ownership-registry.test.ts", "scripts/__tests__/pharos-change-contract.test.ts"],
     ]);
     expect([
@@ -189,17 +197,22 @@ describe("adaptive PR checks", () => {
     }
     expect(selectGeneratedArtifacts({ bootstrap: true, check: true }).map((a) => a.id)).toContain("safety-score-v9-evaluation-build");
 
-    for (const p of ["src/lib/feature-flags.ts", "worker/src/cron/sync-stablecoins.ts", "scripts/ci/check-provider-resilience.ts", ".github/workflows/nightly-validation.yml"])
-      expect(staticNames([p])).toContain("check:structural");
+    expect(staticNames(["src/lib/feature-flags.ts"])).toEqual(expect.arrayContaining(["check:runtime-reachability", "check:architecture-boundaries"]));
+    expect(staticNames(["src/lib/feature-flags.ts"])).not.toContain("check:provider-resilience");
+    expect(staticNames(["src/lib/feature-flags.ts"])).not.toContain("check:d1-write-fencing");
+    expect(staticNames(["worker/src/cron/sync-stablecoins.ts"])).toEqual(expect.arrayContaining(["check:provider-resilience", "check:fetch-body-timeouts", "check:d1-write-fencing"]));
+    expect(staticNames(["functions/api/admin/[[path]].ts"])).toContain("check:d1-write-fencing");
+    expect(staticNames(["shared/data/stablecoins/coins/usdc-circle.json"])).toContain("check:dependency-review-gaps");
+    expect(staticNames(["src/app/page.tsx"])).not.toContain("check:dependency-review-gaps");
     expect(staticNames([".codex/skills/worker-cron-change/SKILL.md"])).toContain("check:agent-skills");
-    expect(staticNames([".claude/skills/example/SKILL.md", "src/lib/feature-flags.ts"])).not.toContain("check:agent-skills");
+    expect(staticNames([".claude/skills/example/SKILL.md", "src/lib/feature-flags.ts"])).toContain("check:agent-skills");
     const cron = staticNames(["worker/src/cron/sync-stablecoins.ts"]);
     expect(cron).toContain("check:cron-connections"); expect(cron).not.toContain("check:cron-sync");
     for (const p of ["src/app/api/page.tsx", "src/app/funding/page.tsx", "src/app/pharoswatchbot/page.tsx", "src/components/funding/funding-chart.tsx", "scripts/ci/check-sensitive-page-copy.ts"])
       expect(staticNames([p])).toContain("check:sensitive-page-copy");
     expect(STRUCTURAL_CHECKS).not.toContain("check:unused-code"); expect(STRUCTURAL_CHECKS).not.toContain("check:sensitive-page-copy");
     const pageG = buildPrStaticCheckPlan(["src/app/page.tsx"], { group: "guards" }).commands;
-    expect(names(pageG)).toContain("check:unused-code"); expect(names(partitionPrStaticCheckPlan(pageG).parallel)).toContain("check:unused-code");
+    expect(names(pageG)).not.toContain("check:unused-code");
     expect(names(pageG)).not.toContain("check:sensitive-page-copy"); expect(staticNames(["docs/testing.md"])).not.toContain("check:unused-code");
   });
 
@@ -229,7 +242,7 @@ describe("adaptive PR checks", () => {
   });
 
   // Nightly tier: builds the full real root typecheck program (~2,300 files).
-  it.each([["scripts/lib/cli-argv-policy.mjs", true], ["scripts/maintenance/report-build-size.mjs", true], ["scripts/ci/check-seo-static.mjs", false]])(
+  it.each([["scripts/lib/hook-manifest.mjs", true], ["scripts/maintenance/report-build-size.mjs", true], ["scripts/ci/check-seo-static.mjs", false]])(
     "selects root typecheck for an .mjs module only the real program reaches: %s -> %s", { tags: ["nightly"] }, (p, expected) => {
       expect(staticNames([p], { group: "compile" }).includes("typecheck")).toBe(expected);
     },
@@ -283,18 +296,19 @@ describe("adaptive PR checks", () => {
     expect(staticNames(["worker/src/cron/sync-stablecoins.ts", "scripts/maintenance/build-safety-score-map.ts"], g).filter((n) => n === s || n === c)).toHaveLength(2);
 
     const testOnly = ["worker/src/cron/__tests__/sync-stablecoins.test.ts", "src/lib/example.test.ts", "scripts/test-utils/example.ts", "worker/src/test-helpers/example.ts", "src/lib/__mocks__/example.ts", "scripts/fixtures/example.json"];
-    expect(staticNames(testOnly)).not.toContain("check:structural");
-    expect(staticNames([...testOnly, "worker/src/cron/sync-stablecoins.ts"])).toContain("check:structural");
+    for (const guard of STRUCTURAL_CHECKS) expect(staticNames(testOnly), guard).not.toContain(guard);
+    expect(staticNames(testOnly)).not.toContain("check:d1-write-fencing");
+    expect(staticNames([...testOnly, "worker/src/cron/sync-stablecoins.ts"])).toEqual(expect.arrayContaining(["check:provider-resilience", "check:d1-write-fencing"]));
   });
 
   it("retains structural guard order, concurrency, thrown failure continuation, and CLI option rejection", async () => {
     expect(STRUCTURAL_CHECKS).toEqual([
-      "check:provider-resilience", "check:fetch-body-timeouts", "check:inline-escape-comments", "check:runtime-reachability",
-      "check:architecture-boundaries", "check:script-entrypoints", "check:cli-args-policy", "check:dependency-review-gaps",
+      "check:provider-resilience", "check:fetch-body-timeouts", "check:runtime-reachability",
+      "check:architecture-boundaries", "check:script-entrypoints", "check:dependency-review-gaps",
       "check:editorial-content", "check:agent-skills", "check:agent-guides", "check:safety-score-v9-data", "check:entity-registry", "check:review-registry-wiring",
     ]);
 
-    for (const failedIndexes of [[], [0, 11, 13], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]]) {
+    for (const failedIndexes of [[], [0, 9, 11], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]) {
       const calls: string[] = [], output: string[] = []; let active = 0, maxActive = 0;
       const code = await runPrStaticChecks({
         argv: ["--structural"], stdout: { write: (t: string) => (output.push(t), true) },

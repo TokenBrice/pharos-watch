@@ -237,7 +237,7 @@ function useHashTargetForceMount() {
     const section = Object.hasOwn(HASH_TARGET_SECTIONS, id) ? HASH_TARGET_SECTIONS[id] : undefined;
     if (!section) return;
     // The initial hash is browser-only; preserve server/first-client markup.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only initial hash read to avoid hydration mismatch
     setTarget({ id, section });
   }, []);
 

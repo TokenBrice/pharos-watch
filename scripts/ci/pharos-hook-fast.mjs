@@ -4,7 +4,7 @@
 // Keep the runtime dependency graph limited to builtins and plain ESM.
 import { createHash } from "node:crypto";
 import { appendFileSync, closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
@@ -1265,9 +1265,17 @@ function extractBashWritePaths(tokens) {
   /** @type {string[]} */
   const paths = [];
   for (let i = 0; i < tokens.length; i += 1) {
-    if (tokens[i] === ">" || tokens[i] === ">>" || tokens[i] === ">|") paths.push(shellValue(tokens[i + 1] ?? ""));
+    if (tokens[i] === ">" || tokens[i] === ">>" || tokens[i] === ">|") {
+      const next = tokens[i + 1] ?? "";
+      if (next === "&") continue;
+      const target = shellValue(next);
+      if (!target || target === "/dev/null" || /^&(?:\d+|-)$/.test(target)) continue;
+      paths.push(target);
+    }
   }
-  if (shellCommandName(tokens[0]) === "tee") paths.push(...getCommandOperands(tokens));
+  if (shellCommandName(tokens[0]) === "tee") {
+    paths.push(...getCommandOperands(tokens).filter((target) => target !== "/dev/null"));
+  }
   return paths;
 }
 
@@ -1405,8 +1413,19 @@ function collectShellWritePaths(analysis) {
     ].filter(Boolean);
     if (targets.length === 0) return;
     const cwd = invocation.cwd;
-    if (cwd === null) unresolved = true;
-    else paths.push(...targets.map((path) => resolve(cwd, shellValue(path))));
+    for (const target of targets) {
+      const cleanTarget = shellValue(target);
+      if (isAbsolute(cleanTarget)) {
+        const resolved = resolve(cleanTarget);
+        const rel = relative(REPO_ROOT, resolved);
+        if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) continue;
+        paths.push(resolved);
+      } else if (cwd === null) {
+        unresolved = true;
+      } else {
+        paths.push(resolve(cwd, cleanTarget));
+      }
+    }
   });
   return { paths, unresolved };
 }

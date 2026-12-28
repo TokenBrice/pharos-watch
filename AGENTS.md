@@ -17,19 +17,19 @@ Stablecoin analytics. Next.js 16 static export on Cloudflare Pages, Worker API a
 ## Operator & Autonomy Contract
 
 - Agents own implementation, tests, guards, refactors, CI plumbing and routine within-cap evidence renewals.
-- A different model family approves engineering, CI and architecture memos, test-budget justifications and CI tier, lane or gate changes. Record model and verdict in the PR engineering section.
+- A different model family approves engineering, CI and architecture memos and CI tier, lane or gate changes. Record model and verdict in the PR engineering section.
 - The domain-expert Operator owns methodology, score or grade moves, listings, delistings, waivers, public copy, UX and explicit release approval. When unsure, escalate reader-visible changes. Give plain domain choices, affected coins, grades before and after, recommended default and local screenshots for visible changes. Omit code and CI details. Cite `DEC-YYYYMMDD-N` or issue-comment permalink.
 
 ## Working rules
 
 - State assumptions and ask only when blocked. Fix the cause narrowly. Match local style and design. Leave unrelated work untouched and unstaged. Code, schemas, registries and checked runtime data outrank prose.
-- Extend owning suites. Slow or registry-wide cases go nightly. Keep the [test budget](docs/testing.md#extending-tests) decreasing. Above allowance require cross-model approval, a `Test-Budget-Justification:` PR line and `test-budget-override` label.
+- Extend owning suites. Slow (>10 s) or registry-wide cases go nightly ([Extending tests](docs/testing.md#extending-tests)).
 - Check ignored root .env.local and documented sources before reporting missing credentials. Names only. Wrangler owns Worker secrets.
 - Use ignored agents/ for scratch and remove bulky intermediates you created. Update owning docs for behavior, API, pipeline, methodology or source changes. Add sources to About. Follow [ADR-3](docs/architecture.md#adr-3) for four targets and numeric versions.
 
 ## Hard rules
 
-- Static Tailwind strings only. Classification labels and colors live in `shared/lib/classification.ts`. Respect ESLint `pharos/*` rules and `check:inline-escape-comments`. Use @shared aliases across runtimes, relative imports within neutral `shared/lib/` and exact @pharos/contracts exports (api-meta, api-keys, request-source) only.
+- Static Tailwind strings only. Classification labels and colors live in `shared/lib/classification.ts`. Respect ESLint `pharos/*` rules (including `-- <reason>` on suppressions). Use @shared aliases across runtimes, relative imports within neutral `shared/lib/` and exact @pharos/contracts exports (api-meta, api-keys, request-source) only.
 - [ADR-28](docs/architecture.md#adr-28) through ADR-35 apply. Unavailable is never zero. Failed reads cannot support claims. Name generation, freshness budget, actual sources and machine-readable non-ok reasons. Keep one authority per cadence, threshold and vocabulary. Never report display caps as statistics. Quarantine with reasons and publish only if the floor passes, otherwise retain the accepted generation.
 - Use `getCirculatingRawOrNull()` and historical OrNull helpers. Preserve completeness and count only admitted observations including zero. DefiLlama list supply is USD. Never multiply by price. Ban manual, on-chain, CMC and DEX overrides outside reviewed fail-closed [ADR-8](docs/architecture.md#adr-8) paths.
 - Cron hooks use `getPollingWindow()` or `createApiPollingQueryOptions()` with `staleTime` at producer cadence and `refetchInterval` at twice that. Budget six connections per trigger and consume bodies before opening more fetches. D1 migrations precede Worker deploys. Keep them backward-compatible and coordinate destructive cleanup separately.

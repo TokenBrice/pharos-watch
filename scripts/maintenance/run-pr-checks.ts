@@ -44,8 +44,6 @@ export type PrCheckLane =
   | "gitleaks"
   | "verified-doc-links"
   | "agent-guides"
-  | "doc-corpus-budget"
-  | "route-context-budgets"
   | "doc-sync"
   | "doc-ownership-invariants"
   | "doc-artifacts"
@@ -233,8 +231,6 @@ export function createLaneCommand(
       ]));
     case "verified-doc-links":
     case "agent-guides":
-    case "doc-corpus-budget":
-    case "route-context-budgets":
     case "doc-sync":
     case "doc-ownership-invariants":
     case "doc-artifacts":

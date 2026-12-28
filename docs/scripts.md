@@ -30,7 +30,7 @@ Only the workflow reconciles its bot-owned divergence issue. Update it on diverg
 
 Use `parseStrictCliArgs`, effect-free `--help` and `runDirectCli` from [cli-args.mjs](../scripts/lib/cli-args.mjs). Reject unknown options, missing values, duplicate singletons, unexpected positionals and conflicts before effects. Help exits 0, invalid usage 2 and runtime errors 1. Cancellation returns 130 unless a real command failure takes precedence. Dry runs may read but never mutate. `sync:digests -- --check` is a narrower offline wiring check and conflicts with `--dry-run`.
 
-Every discovered `process.argv` reader defaults to strict parsing in its own file. Register only shared parser paths and exemptions in [cli-argv-policy.mjs](../scripts/lib/cli-argv-policy.mjs). Exemptions need a category and specific reason. Lower the ceiling when migrating an exemption. `check:cli-args-policy` also rejects missing and orphan script records. Update the [manifest](../scripts/lib/script-catalog-manifest.mjs) when adding or changing commands.
+Every operator CLI uses `parseStrictCliArgs`, effect-free `--help`, and `runDirectCli` from `scripts/lib/cli-args.mjs`. Update the [manifest](../scripts/lib/script-catalog-manifest.mjs) and run `npm run agent:scripts -- --write-doc` when adding or changing commands.
 
 `verify:failure-scenarios` requires matching record and registry IDs. Each RPC provider must confirm the chain and pinned block hash before joining the fallback list.
 
@@ -114,14 +114,13 @@ Effect and network describe capabilities across modes. Default identifies the st
 
 | Guide | Effect | Network | Default | npm scripts |
 | --- | --- | --- | --- | --- |
-| [local workspace preparation](#local-workspace-preparation) | read-only | none | check | `agent:closure-check`, `agent:doctor` |
-| [local workspace preparation](#local-workspace-preparation) | local-write | none | dry-run | `agent:gc` |
-| [validation command index](#validation-command-index) | read-only | none | check | `agent:route`, `check:agent-guides`, `check:agent-skills`, `check:architecture-boundaries`, `check:build-size`, `check:calendar-horizon`, `check:cli-args-policy`, `check:critical-coverage-completeness`, `check:cron-connections` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:cron-sync`, `check:cross-model-review`, `check:d1-write-fencing`, `check:dependency-review-gaps`, `check:design-docs`, `check:dex-census-provider-drift`, `check:doc-sync`, `check:editorial-content`, `check:entity-registry` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:env-contract`, `check:failure-scenarios`, `check:feature-flag-inlining`, `check:fetch-body-timeouts`, `check:frozen-invariants`, `check:homepage-health-copy`, `check:html-fixture-age`, `check:html-fixture-metadata`, `check:incident-review-keys` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:inline-escape-comments`, `check:migrations`, `check:new-asset-evidence-packet`, `check:pages-artifact`, `check:phishing-signatures`, `check:provider-resilience`, `check:review-registry-wiring`, `check:runtime-reachability`, `check:safety-score-v9-data` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:script-entrypoints`, `check:sensitive-page-copy`, `check:sql-safety`, `check:stablecoin-data`, `check:structural`, `check:test-corpus-budget`, `check:test-tier`, `check:unused-code`, `check:verified-doc-links` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:worker-config`, `lint:typed`, `seo:check`, `typecheck:guards`, `validate:worker-scheduled-smoke` |
+| [local workspace preparation](#local-workspace-preparation) | read-only | none | check | `agent:doctor` |
+| [validation command index](#validation-command-index) | read-only | none | check | `agent:route`, `check:agent-guides`, `check:agent-skills`, `check:architecture-boundaries`, `check:build-size`, `check:calendar-horizon`, `check:critical-coverage-completeness`, `check:cron-connections`, `check:cron-sync` |
+| [validation command index](#validation-command-index) | read-only | none | check | `check:d1-write-fencing`, `check:dependency-review-gaps`, `check:design-docs`, `check:dex-census-provider-drift`, `check:doc-sync`, `check:editorial-content`, `check:entity-registry`, `check:env-contract`, `check:failure-scenarios` |
+| [validation command index](#validation-command-index) | read-only | none | check | `check:feature-flag-inlining`, `check:fetch-body-timeouts`, `check:frozen-invariants`, `check:homepage-health-copy`, `check:html-fixture-age`, `check:html-fixture-metadata`, `check:incident-review-keys`, `check:migrations`, `check:new-asset-evidence-packet` |
+| [validation command index](#validation-command-index) | read-only | none | check | `check:pages-artifact`, `check:phishing-signatures`, `check:provider-resilience`, `check:review-registry-wiring`, `check:runtime-reachability`, `check:safety-score-v9-data`, `check:script-entrypoints`, `check:sensitive-page-copy`, `check:sql-safety` |
+| [validation command index](#validation-command-index) | read-only | none | check | `check:stablecoin-data`, `check:structural`, `check:test-corpus-budget`, `check:test-tier`, `check:unused-code`, `check:verified-doc-links`, `check:worker-config`, `lint:typed`, `seo:check` |
+| [validation command index](#validation-command-index) | read-only | none | check | `typecheck:guards`, `validate:worker-scheduled-smoke` |
 | [routing index](#routing-index) | local-write | none | check | `agent:scripts` |
 | [local workspace preparation](#local-workspace-preparation) | local-write | none | write | `agent:setup`, `prepare` |
 | [verified worktree bootstrap](#verified-worktree-bootstrap) | local-write | remote | dry-run | `agent:worktree` |
@@ -138,13 +137,13 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:safety-score-v9-evaluation-build`, `generate:wrangler-crons`, `generated:compile-input`, `logos:cemetery-atlas`, `logos:compact`, `postbuild`, `subset:fonts` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `build`, `dependency-scenarios:compute`, `generate:public-datasets`, `generated:post-refresh`, `generated:write`, `prebuild`, `refresh:html-fixtures`, `sync:digests` |
 | [safety score map refresh](#safety-score-map-refresh) | local-write | remote | write | `build:safety-score-map`, `build:safety-score-map:monthly` |
-| [pr and release gates](#pr-and-release-gates) | local-write | none | write | `calibrate:v9-resource`, `coverage:critical:update-baseline`, `measure:v9-resource`, `qualify:worker-memory`, `test-corpus:update`, `test-timings:build` |
+| [pr and release gates](#pr-and-release-gates) | local-write | none | write | `calibrate:v9-resource`, `coverage:critical:update-baseline`, `measure:v9-resource`, `qualify:worker-memory`, `test-timings:build` |
 | [curation audits](#curation-audits) | local-write | none | dry-run | `changelog:collect`, `scaffold:pre-launch-stub`, `v9:evidence` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | check | `check:cloudflare-account-state`, `check:safe-browsing`, `seo:live-smoke`, `test:smoke-api`, `test:smoke-ops`, `test:smoke-pages-assets`, `test:smoke-transport`, `test:smoke-ui`, `test:smoke-ui:mobile` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | remote | check | `check:cron-liveness`, `check:remote-d1-schema`, `ops:cron-delivery`, `ops:d1`, `ops:watch-worker-cron`, `ops:worker-status-profile` |
-| [validation command index](#validation-command-index) | local-write | none | check | `check:doc-corpus-budget`, `check:route-context-budgets`, `check:site-csp-sync` |
 | [pr and release gates](#pr-and-release-gates) | local-write | remote | check | `check:focused`, `check:pages-release`, `check:pr`, `check:pr:static`, `check:release`, `check:worker-package`, `validate:pages-smoke` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | check | `check:generated-artifacts` |
+| [validation command index](#validation-command-index) | local-write | none | check | `check:site-csp-sync` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | check | `check:test-plan-parity`, `coverage:critical`, `lint`, `lint:changed`, `lint:typed:changed`, `test`, `test:critical-contracts`, `test:pr`, `test:profile` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | check | `test:v9-resource`, `test:watch`, `typecheck`, `typecheck:tests`, `typecheck:worker` |
 | [one time and operator tools](#one-time-and-operator-tools) | remote-write | remote | dry-run | `ci:upsert-red-issue` |
@@ -156,6 +155,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports`, `refresh:bridge-outsider-reach` |
 | [geo citation benchmark](#geo-citation-benchmark) | local-write | remote | check | `geo:benchmark` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | check | `lighthouse:static`, `smoke:static-export-ui`, `validate:worker-heavy-runtime-smoke`, `validate:worker-smoke` |
+| [pr and release gates](#pr-and-release-gates) | read-only | none | check | `lint:advisory` |
 | [one time and operator tools](#one-time-and-operator-tools) | local-write | none | write | `migrate:stablecoin-sidecar` |
 | [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:dataset-editions`, `publish:social-previews`, `register:telegram` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | local-write | local | write | `ops:benchmark-worker-compatibility` |

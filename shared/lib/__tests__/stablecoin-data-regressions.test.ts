@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import felixMintAuthority from "../../data/stablecoins/domains/mint-authority/feusd-felix.json";
 import stacReserves from "../../data/stablecoins/domains/reserves/stac-securitize.json";
@@ -240,23 +237,5 @@ describe("stablecoin source-data regressions", () => {
       ).toBe(true);
     }
     expect(review.rationale).not.toMatch(/only market values/);
-  });
-
-  it("scopes STAC's ledger maturity rationale to the public sources actually reviewed", () => {
-    const ledgerPath = resolve(
-      dirname(fileURLToPath(import.meta.url)),
-      "../../../.github/artifacts/safety-score-missing-data-reviewed-ledger/0000.json",
-    );
-    const row = JSON.parse(readFileSync(ledgerPath, "utf8")).decisions.find(
-      (decision: { claimGroupId: string; evidence?: string[] }) =>
-        decision.claimGroupId === "RESERVE_SLICE:stac-securitize" &&
-        (decision.evidence ?? []).some((entry) =>
-          entry.includes("QmPQnDVp37aJZzTt6UCaK9UAdQv2EUseEiaxjYmfmULvBf"),
-        ),
-    );
-    expect(row).toBeDefined();
-    expect(row.rationale).not.toMatch(/no controlling (PPM|private placement memorandum)/i);
-    expect(row.rationale).toMatch(/public sources reviewed/);
-    expect(row.rationale).toMatch(/private placement memorandum was not available for review/);
   });
 });

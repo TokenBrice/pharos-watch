@@ -5,7 +5,6 @@ import { existsSync } from "node:fs";
 import { classifyChangedFiles, normalizeExplicitFiles, readChangedFiles } from "../lib/change-contract-routing.ts";
 import { createPrStaticLeafCommand, selectPrBaselineChecks } from "./run-pr-static-checks.ts";
 import { selectLintableFiles } from "../ci/run-changed-eslint.ts";
-import { classifyTestCorpusPath, TEST_CORPUS_BUDGET_PATH } from "../ci/check-test-corpus-budget.ts";
 import {
   parseStrictCliArgs,
   runDirectCli,
@@ -155,7 +154,7 @@ function selectFocusedTests(files: readonly string[], explicit: Set<string>, doc
 
 export function buildFocusedCheckPlan(
   changedFiles: readonly string[],
-  { includeLive = false, base = "origin/main" } = {},
+  { includeLive = false } = {},
 ): FocusedCheckPlan {
   const classification = classifyChangedFiles(changedFiles);
   const familyOrder = new Map(classification.mappings.map((mapping, index) => [mapping.id, index]));
@@ -191,11 +190,6 @@ export function buildFocusedCheckPlan(
   }
   if (files.some((file) => CRITICAL_FILES.includes(file) || CRITICAL_TEST_FILES.includes(file))) {
     add(["npm", "run", "check:critical-coverage-completeness"]);
-  }
-  if (files.some((file) => classifyTestCorpusPath(file) !== null)) {
-    add(["npm", "run", "check:test-corpus-budget", "--", `--base=${base}`]);
-  } else if (files.includes(TEST_CORPUS_BUDGET_PATH)) {
-    add(["npm", "run", "check:test-corpus-budget", "--", "--metrics-only"]);
   }
   if (files.some((file) => file === "scripts/maintenance/verify-coingecko-ids.py"
     || file === "scripts/maintenance/__tests__/test_verify_coingecko_ids.py")) {
@@ -290,20 +284,6 @@ function shortCommand(check: FocusedCheck): string {
   return check.command.split(" -- --file ")[0];
 }
 
-function corpusHeadroom(output: string): string {
-  const metrics = /^test corpus: (.+) \(budget (.+)\)$/m.exec(output);
-  if (!metrics) return "";
-  // The budget guard compares each ceiling with the frozen tree size and uses the larger limit.
-  const parse = (line: string) => new Map([...line.matchAll(/(\w+) (\d+)/g)].map(([, key, value]) => [key, Number(value)]));
-  const budget = parse(metrics[2]);
-  const base = parse(/^frozen base [^:]+: ([^(]+)/m.exec(output)?.[1] ?? "");
-  const room = [...parse(metrics[1])].flatMap(([key, count]) => {
-    const ceiling = budget.get(key);
-    return ceiling === undefined ? [] : [`${key} ${Math.max(ceiling, base.get(key) ?? ceiling) - count}`];
-  });
-  return room.length ? ` (headroom: ${room.join(", ")})` : "";
-}
-
 export async function runFocusedChecks({
   argv = process.argv.slice(2),
   env = process.env,
@@ -359,11 +339,10 @@ export async function runFocusedChecks({
       const output = result.output ?? "";
       const log = args.json ? stderr : stdout;
       if (args.verbose && output) writeLine(log, output.trimEnd());
-      const headroom = check.argv?.[2] === "check:test-corpus-budget" ? corpusHeadroom(output) : "";
       if (result.status === 0) {
-        writeLine(log, `[check:focused] PASS: ${shortCommand(check)}${headroom}`);
+        writeLine(log, `[check:focused] PASS: ${shortCommand(check)}`);
       } else {
-        writeLine(stderr, `[check:focused] FAILED: ${shortCommand(check)}${headroom}`);
+        writeLine(stderr, `[check:focused] FAILED: ${shortCommand(check)}`);
         if (!args.verbose || !output) writeLine(stderr, lane.failureTail);
       }
     },

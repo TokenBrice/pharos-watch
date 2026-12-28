@@ -421,16 +421,12 @@ describe("reading selectors and context modes", () => {
     expect(result.stdout).toBe("");
   });
 
-  it.each(["auto", "contract"] as const)("routes aggregate, archive and test budget inputs in %s", (mode) => {
+  it.each(["auto", "contract"] as const)("routes aggregate and archive inputs in %s", (mode) => {
     const route = (file: string) => routeFile(file, mode);
     expectDocs(route("worker/src/lib/mint-burn-pipeline/flow-aggregate.ts"), ["docs/api-reference.md#get-apimint-burn-flows"]);
     expectDocs(route(".github/workflows/validation-archive-roll.yml"), [
       "docs/process/pre-cliff-baseline.md", "docs/process/pre-cliff-baseline-log.md", "docs/scripts.md#pre-cliff-validation-archive",
     ]);
-    const budget = ".ci/test-corpus-budget.json";
-    expect(mappingIds(route(budget))).toContain("validation-ci-policy");
-    expectDocs(route(budget), ["docs/testing.md#test-corpus-budget"]);
-    expect(focusedCommands([budget])).toContain("npm run check:test-corpus-budget -- --metrics-only");
   });
 
   it.each(["auto", "contract"] as const)("fails unmapped CLI routing without a runnable plan in %s mode", async (context) => {
@@ -1557,14 +1553,12 @@ describe("repo hook config", () => {
     }
   });
 
-  it("wires only SessionStart and the PreToolUse guards", () => {
+  it("wires only the PreToolUse guards without SessionStart", () => {
     const config = JSON.parse(readFileSync(resolve(process.cwd(), ".claude/settings.json"), "utf8"));
 
     expect(config).toEqual(buildHookConfig("claude"));
-    expect(config.hooks.SessionStart[0].hooks[0].timeout).toBe(10);
+    expect(config.hooks.SessionStart).toBeUndefined();
     expect(config.hooks.PreToolUse[0].hooks[0].timeout).toBe(5);
-    expect(config.hooks.SessionStart[0].matcher).toBe("startup|resume|clear|compact|fork");
-    expect(config.hooks.SessionStart[0].hooks[0].command).toContain("--hook=session-start");
     expect(config.hooks.PreToolUse[0].hooks[0].command).toContain("--hook=pre-tool-use");
     expect(config.hooks.PreToolUse[0].hooks).toHaveLength(1);
     expect(config.hooks.PreToolUse).toHaveLength(1);
@@ -1585,6 +1579,7 @@ describe("plain Node enforcement", () => {
   const allowed = [
     ...commands(["rm -rf out", "rm -rf out/", "rm -rf .next", "git restore --staged .", "git push origin branch",
       "gh pr merge --merge", "echo 'git push --force'", "touch .env.example",
+      "cd docs && ls 2>/dev/null | head", "cd docs && ls 2>&1 | head", "cd docs && ls > /tmp/pharos-hook-out.txt | head",
       'node -e \'writeFileSync("docs/out/data", "build out of tree")\'']),
     { file_path: ".env.example" }, patch("CREATE TABLE t(id);", "DROP TABLE t;"),
     patch(`${marker}\n+DELETE FROM t;`, "DROP TABLE t;"),

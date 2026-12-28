@@ -7,8 +7,7 @@ const groups = [
   ["remote-write", "remote", "dry-run", "mutation-safety", "publish:dataset-editions publish:social-previews offload:public-snapshots register:telegram"],
   ["remote-write", "remote", "check", "daily-social-posters", "publish:daily-social"],
   ["local-write", "remote", "dry-run", "verified-worktree-bootstrap", "agent:worktree"],
-  ["read-only", "none", "check", "local-workspace-preparation", "agent:doctor agent:closure-check"],
-  ["local-write", "none", "dry-run", "local-workspace-preparation", "agent:gc"],
+  ["read-only", "none", "check", "local-workspace-preparation", "agent:doctor"],
   ["local-write", "none", "dry-run", "curation-audits", "v9:evidence"],
   ["remote-write", "remote", "check", "validation-command-index", "verify:mechanism-refresh-diff"],
   ["read-only", "none", "check", "validation-command-index", "check:safety-score-v9-data check:entity-registry check:design-docs check:review-registry-wiring"],
@@ -34,9 +33,10 @@ const groups = [
   ["local-write", "none", "check", "pr-and-release-gates", `
     lint lint:changed lint:typed:changed typecheck typecheck:tests typecheck:worker test test:pr test:watch
     test:v9-resource test:profile test:critical-contracts coverage:critical check:test-plan-parity`],
+  ["read-only", "none", "check", "pr-and-release-gates", "lint:advisory"],
   ["local-write", "none", "write", "pr-and-release-gates", `
     test-timings:build measure:v9-resource qualify:worker-memory calibrate:v9-resource
-    coverage:critical:update-baseline test-corpus:update`],
+    coverage:critical:update-baseline`],
   ["local-write", "none", "write", "local-workspace-preparation", "agent:setup prepare"],
   ["local-write", "none", "write", "build-and-generated-artifacts", `
     bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker
@@ -78,13 +78,13 @@ const groups = [
     report-cards:capture-fixed-input safety-score-v9:admit-receipt safety-score-v9:replay safety-score-v9:diff safety-score-v9:movers
     safety-score-v9:expiry-queue safety-score-v9:missing-data-registry safety-score-v9:curation-worklist`],
   ["read-only", "none", "check", "safety-score-capture-time-replay", "safety-score-v9:check-monotonicity safety-score-v9:anchor-gate"],
-  ["local-write", "none", "check", "validation-command-index", "check:doc-corpus-budget check:route-context-budgets check:site-csp-sync"],
+  ["local-write", "none", "check", "validation-command-index", "check:site-csp-sync"],
   ["read-only", "none", "check", "validation-command-index", `
     agent:route lint:typed typecheck:guards validate:worker-scheduled-smoke seo:check
     check:critical-coverage-completeness check:test-corpus-budget check:test-tier check:pages-artifact
-    check:provider-resilience check:fetch-body-timeouts check:inline-escape-comments check:cross-model-review
+    check:provider-resilience check:fetch-body-timeouts
     check:dex-census-provider-drift check:unused-code check:sensitive-page-copy check:homepage-health-copy
-    check:script-entrypoints check:cli-args-policy check:agent-skills check:architecture-boundaries check:structural
+    check:script-entrypoints check:agent-skills check:architecture-boundaries check:structural
     check:cron-sync check:worker-config check:frozen-invariants check:verified-doc-links check:agent-guides
     check:doc-sync check:env-contract check:migrations check:cron-connections check:sql-safety check:d1-write-fencing check:stablecoin-data
     check:incident-review-keys check:new-asset-evidence-packet check:editorial-content check:failure-scenarios
@@ -132,18 +132,18 @@ const supports = [
   ["offload:public-snapshots ci:upsert-red-issue", "--execute"],
   ["publish:daily-social", "plan capture publish --dry-run"],
   ["agent:worktree", "--apply"],
-  ["agent:doctor agent:closure-check agent:gc v9:evidence check:safety-score-v9-data check:entity-registry ops:d1 check:cron-liveness check:remote-d1-schema generate:design-docs check:design-docs check:review-registry-wiring digest:curation safety-score-v9:curation-worklist editorial:prompt editorial:scan gate:runtime check:addition funding:reconcile refresh:bridge-outsider-reach changelog:collect ops:due-sweep scaffold:pre-launch-stub validate:sidecar-candidate verify:coin-live", "--json"],
+  ["agent:doctor v9:evidence check:safety-score-v9-data check:entity-registry ops:d1 check:cron-liveness check:remote-d1-schema generate:design-docs check:design-docs check:review-registry-wiring digest:curation safety-score-v9:curation-worklist editorial:prompt editorial:scan gate:runtime check:addition funding:reconcile refresh:bridge-outsider-reach changelog:collect ops:due-sweep scaffold:pre-launch-stub validate:sidecar-candidate verify:coin-live", "--json"],
+  ["check:d1-write-fencing", "--rule --json"],
   ["v9:evidence", "--dry-run --apply"],
-  ["ops:d1 check:remote-d1-schema agent:gc digest:curation refresh:bridge-outsider-reach", "--dry-run --execute"],
-  ["agent:closure-check", "--render-md"],
+  ["ops:d1 check:remote-d1-schema digest:curation refresh:bridge-outsider-reach", "--dry-run --execute"],
   ["funding:reconcile", "--execute"],
   ["scaffold:pre-launch-stub", "--write"],
   ["doc-ownership:edit sync:digests freeze-stablecoin ops:d1-insights ops:night-watch-worker ops:benchmark-worker-compatibility", "--dry-run"],
   ["doc-ownership:edit digest:curation tests:retire refresh:assurance-reports check:site-csp-sync", "--write"],
   ["sync:digests generate:public-datasets generate:wrangler-crons build:world-map logos:compact logos:cemetery-atlas subset:fonts build:og-cemetery build:og-evergreen", "--check"],
-  [`agent:route check:focused check:pr check:pr:static check:script-entrypoints check:cli-args-policy check:unused-code
-    check:architecture-boundaries check:doc-corpus-budget check:route-context-budgets check:agent-guides check:env-contract
-    check:runtime-reachability check:stablecoin-data check:editorial-content check:cross-model-review ci:failures
+  [`agent:route check:focused check:pr check:pr:static check:script-entrypoints check:unused-code
+    check:architecture-boundaries check:agent-guides check:env-contract
+    check:runtime-reachability check:stablecoin-data check:editorial-content ci:failures
     audit:mint-authority-review audit:mint-bridge-ownership audit:coverage audit:price-source-depth audit:source-independence
     calibrate:ddrr curation:impact ops:worker-evidence-report safety-score-v9:movers safety-score-v9:check-monotonicity`, "--json"],
 ];
