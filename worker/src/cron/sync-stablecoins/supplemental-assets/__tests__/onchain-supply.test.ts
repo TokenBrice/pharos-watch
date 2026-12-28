@@ -329,6 +329,18 @@ describe("fetchOnChainMcap", () => {
 });
 
 describe("fetchCuratedAggregateOnChainMcap", () => {
+  it("carries Movement only with the original pinned supply clock", () => {
+    const { id, name, symbol } = makeMovementMeta(), now = clockSec();
+    const carry = (supplyObservedAt?: number, supplyObservedAtKind?: "pinned-state") =>
+      restorePreferredNativeSupply({ id, name, symbol }, {
+        id, name, symbol, supplyObservedAt, supplyObservedAtKind, supplySource: "onchain-total-supply",
+        circulating: { peggedUSD: 10 }, chainCirculating: { Movement: { chainId: "movement", current: 10 } },
+      }, now);
+    expect(carry(now - 60).supplyRestored).toBeUndefined();
+    expect(carry(undefined, "pinned-state").supplyRestored).toBeUndefined();
+    expect(carry(now - 60, "pinned-state")).toMatchObject({ supplyObservedAt: now - 60, supplyRestored: true });
+  });
+
   it.each([
     ["live Ethereum plus Arc collateral", {}, 14],
     ["an observed zero on Arc", { ethereum: 242_798_028_722n, arc: 0n }, 14],
@@ -339,7 +351,8 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     mockMovement(readings);
     const current = Number({ ...MOVEMENT_READINGS, ...readings }.supply) / 1e6;
     await expect(fetchChainMcap(makeMovementMeta(), 1, chainRpcs, undefined, dwellirNative)).resolves.toEqual(expect.objectContaining({
-      mcap: current, supplySource: "onchain-total-supply", observedAt: clockSec() - age, chainCirculating: { Movement: { current, chainId: "movement" } },
+      mcap: current, supplySource: "onchain-total-supply", observedAt: clockSec() - age, observedAtKind: "pinned-state",
+      chainCirculating: { Movement: { current, chainId: "movement" } },
     }));
     expect(fetchMoveFungibleAssetSupplyMock.mock.calls[0]?.[3]).toEqual({ dwellirNative });
     expect(evmUint256().mock.calls.map(([chain]) => chain)).toEqual([...Array(4).fill("ethereum"), ...Array(4).fill("arc")]);

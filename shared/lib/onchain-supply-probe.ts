@@ -780,6 +780,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "usdcx-movement": {
     aggregateContracts: [{ chain: "movement" }],
     preferMcap: true,
+    requireStateClock: true,
   },
   // Reviewed issuer-native USDon deployments: each separately minted stock is
   // additive, not an Ethereum lockbox plus representation. The complete roster
