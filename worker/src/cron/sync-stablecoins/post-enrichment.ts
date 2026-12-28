@@ -31,6 +31,7 @@ import {
   fetchAuthoritativeLivePriceOverrides,
   usesVaultRateLedger,
 } from "../../lib/authoritative-price-sources";
+import { isContractNavOnlyPrice, isContractNavSource } from "../../lib/authoritative-price-sources/lorenzo-nav";
 import { priceCacheObservationClock, type PriceCacheEntry, type PriceCacheWriteEntry } from "../../lib/price-cache";
 import { detectDepegEvents } from "../detect-depegs";
 import { confirmPendingDepegs } from "../confirm-pending-depegs";
@@ -334,12 +335,22 @@ export async function runPostEnrichmentPricePipeline(
     for (const attempt of input.authoritativeOverrideStats?.assetAttempts ?? []) {
       if (attempt.rejectionClass === "vault-rate-rejected") rejectedVaultRateIds.add(attempt.assetId);
     }
+    const isValidContractNavReplay = (cached: PriceCacheEntry, replayNow: number): boolean => {
+      if (!isContractNavSource(cached.source) || !isReplaySafePriceSource(cached.source)) return false;
+      if (cached.hasExplicitClocks === false || cached.observedAtMode === "nominal_reference") return false;
+      if (typeof cached.observedAt !== "number" || !Number.isFinite(cached.observedAt) || cached.observedAt <= 0) return false;
+      if (cached.observedAt > replayNow || replayNow - cached.observedAt >= getPriceCacheMaxAgeSec(cached.source, PRICE_CACHE_TTL)) return false;
+      const isNavList = (sources: readonly string[] | undefined): boolean =>
+        sources != null && sources.length > 0 && sources.every((entry) => isContractNavSource(entry) && isReplaySafePriceSource(entry));
+      return isNavList(cached.agreeSources) && isNavList(cached.consensusSources);
+    };
     const replayableQuote = (assetId: string): PriceCacheEntry | undefined => {
       if (rejectedVaultRateIds.has(assetId) ||
         (input.authoritativeOverrideStats?.vaultRateLedgerReason && usesVaultRateLedger(assetId))) return undefined;
       const cached = input.priceCache.get(assetId);
       const replayNow = Math.floor(Date.now() / 1000);
       if (!cached) return undefined;
+      if (isContractNavOnlyPrice(assetId) && !isValidContractNavReplay(cached, replayNow)) return undefined;
       if (isRetiredQuote(assetId, cached.source, replayNow)) return undefined;
       if (hasExpiredLowVolumePrice({
         id: assetId, priceSource: cached.source ?? undefined, agreeSources: cached.agreeSources, consensusSources: cached.consensusSources,
@@ -503,7 +514,7 @@ export async function runPostEnrichmentPricePipeline(
         }).accepted) continue;
       } else {
         const maxAgeSec = getPriceCacheMaxAgeSec(cached.source, PRICE_CACHE_TTL);
-        const replayClock = cached.source === "defillama-contract" ? observedAt! : cached.updatedAt;
+        const replayClock = cached.source === "defillama-contract" || isContractNavOnlyPrice(asset.id) ? observedAt! : cached.updatedAt;
         if (replayClock > now || now - replayClock >= maxAgeSec) continue;
       }
       const cachedAgreeSources =

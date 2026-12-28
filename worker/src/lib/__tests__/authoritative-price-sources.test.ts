@@ -31,6 +31,7 @@ import {
   prioritizeAuthoritativeLivePriceCandidates,
 } from "../authoritative-price-sources";
 import { m0ExtensionProvider } from "../authoritative-price-sources/m0-extension";
+import { lorenzoUnitNavProvider } from "../authoritative-price-sources/lorenzo-nav";
 import { applyProtocolPriceOverrides, createValidationContextResolver } from "../../cron/sync-stablecoins/pricing";
 import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
@@ -354,6 +355,31 @@ describe("authoritative-price-sources", () => {
       makePriorityCandidate("numeric-without-source", 1, 1, 1, { asset: asset("numeric-without-source", { price: 1 }) }),
     ]);
     expect(prioritized.map((entry) => entry.asset.id)).toEqual(["numeric-without-source", "priced-refresh"]);
+  });
+
+  it("gives Lorenzo contract-NAV tier-1 priority and treats incumbent market quotes as unpriced", () => {
+    expect(lorenzoUnitNavProvider.livePriority).toBe(1);
+    const lorenzoWithMarket = makePriorityCandidate("susd1plus-lorenzo", 1.009, 1, 1, {
+      asset: freshParent("susd1plus-lorenzo", 1.009, "coingecko", { observedAt: 1_800_000_000 }),
+      provider: lorenzoUnitNavProvider as LivePriceProvider,
+    });
+    const pricedTier1 = makePriorityCandidate("priced-tier1", 1, 1, 0, {
+      asset: freshParent("priced-tier1", 1, "coingecko", { observedAt: 1_800_000_000 }),
+      provider: makePriorityProvider(1, CIRCUIT_SOURCE.PROTOCOL_REDEEM),
+    });
+    const missingTier10 = makePriorityCandidate("missing-tier10", null, 10, 2, {
+      asset: unpricedChild("missing-tier10"),
+      provider: makePriorityProvider(10, CIRCUIT_SOURCE.PROTOCOL_REDEEM),
+    });
+    expect(prioritizeAuthoritativeLivePriceCandidates([pricedTier1, lorenzoWithMarket, missingTier10]).map((e) => e.asset.id))
+      .toEqual(["susd1plus-lorenzo", "missing-tier10", "priced-tier1"]);
+
+    const lorenzoWithNav = makePriorityCandidate("susd1plus-lorenzo", 1.035, 1, 1, {
+      asset: freshParent("susd1plus-lorenzo", 1.035, "protocol-redeem", { observedAt: 1_800_000_000 }),
+      provider: lorenzoUnitNavProvider as LivePriceProvider,
+    });
+    expect(prioritizeAuthoritativeLivePriceCandidates([pricedTier1, lorenzoWithNav, missingTier10]).map((e) => e.asset.id))
+      .toEqual(["missing-tier10", "priced-tier1", "susd1plus-lorenzo"]);
   });
 
   it.each([

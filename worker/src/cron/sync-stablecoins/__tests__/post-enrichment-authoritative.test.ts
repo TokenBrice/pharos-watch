@@ -179,6 +179,54 @@ describe("runSharedPriceCompletion authoritative repair", () => {
       expect((await complete({ ...input, rejected: true })).asset.price).toBeNull();
     });
 
+    it("rejects malformed or undated SQLite price_cache rows for Lorenzo while admitting a valid dated protocol-redeem row", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      type ReplayRow = {
+        source: string; updated_at: number; observed_at: number | null; synced_at: number | null;
+        agree_sources_json: string | null; consensus_sources_json: string | null; observed_at_mode?: string | null;
+      };
+      const runRow = async (row: ReplayRow) => {
+        const { db, sqlite } = createLatestSchemaSqlite();
+        try {
+          sqlite.prepare(
+            `INSERT INTO price_cache (asset_id, price, updated_at, source, confidence, observed_at, observed_at_mode, synced_at, agree_sources_json, consensus_sources_json)
+             VALUES (?, 1.035, ?, ?, 'high', ?, ?, ?, ?, ?)`,
+          ).run(ID, row.updated_at, row.source, row.observed_at, row.observed_at_mode ?? "upstream", row.synced_at, row.agree_sources_json, row.consensus_sources_json);
+          const asset: PeggedAsset = { id: ID, name: "sUSD1+", symbol: "sUSD1+", pegType: "peggedUSD", navToken: true, price: null };
+          const result = await runSharedPriceCompletion({
+            assets: [asset], db, syncStartSec: now, validationContexts: createValidationContextResolver(),
+            authoritativeOverrides: new Map(), authoritativeOverrideStats: createStats(), priceCache: await getPriceCache(db),
+          }, "");
+          if (!("priceCacheEntries" in result)) throw new Error("Expected a completed run");
+          return asset;
+        } finally { sqlite.close(); }
+      };
+
+      const valid: ReplayRow = {
+        source: "protocol-redeem", updated_at: now - 60, observed_at: now - 60, synced_at: now - 60,
+        agree_sources_json: '["protocol-redeem"]', consensus_sources_json: '["protocol-redeem"]',
+      };
+      expect(await runRow(valid)).toMatchObject({ price: 1.035, priceSource: "cached", priceConfidence: "fallback", priceObservedAt: now - 60 });
+
+      const malformedCases: Array<[string, Partial<ReplayRow>]> = [
+        ["CoinGecko contributors", { agree_sources_json: '["coingecko"]', consensus_sources_json: '["coingecko"]' }],
+        ["mismatched consensusSources", { consensus_sources_json: '["coingecko"]' }],
+        ["mixed market contributor", { agree_sources_json: '["protocol-redeem","coingecko"]' }],
+        ["unreadable JSON agreeSources", { agree_sources_json: "{bad" }],
+        ["non-string JSON contributor", { agree_sources_json: '["protocol-redeem",123]' }],
+        ["empty contributors", { agree_sources_json: "[]", consensus_sources_json: "[]" }],
+        ["null contributors", { agree_sources_json: null, consensus_sources_json: null }],
+        ["null observed_at with recent synced_at", { observed_at: null, synced_at: now - 60, updated_at: now - 60 }],
+        ["null observed_at and null synced_at", { observed_at: null, synced_at: null, updated_at: now - 60 }],
+        ["stale observed_at with fresh synced_at", { observed_at: now - 7 * 3600, synced_at: now - 60, updated_at: now - 60 }],
+        ["future observed_at", { observed_at: now + 300, synced_at: now - 60, updated_at: now - 60 }],
+        ["cached-rate source in price_cache", { source: "protocol-redeem-cached-rate", agree_sources_json: '["protocol-redeem-cached-rate"]', consensus_sources_json: '["protocol-redeem-cached-rate"]' }],
+      ];
+      for (const [label, patch] of malformedCases) {
+        expect((await runRow({ ...valid, ...patch })).price, label).toBeNull();
+      }
+    });
+
     it("keeps an accepted NAV price and caches only that", async () => {
       const { asset, entries } = await complete({ asset: { price: 1.035, priceSource: "protocol-redeem", priceConfidence: "high" } });
       expect(asset).toMatchObject({ price: 1.035, priceSource: "protocol-redeem" });

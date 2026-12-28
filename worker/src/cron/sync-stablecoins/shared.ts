@@ -605,7 +605,7 @@ function markRestoredSupply(asset: PeggedAsset, nowSec: number): PeggedAsset | n
     else delete restored.chainPartition;
   }
   const priceObservedAt = assetPriceObservationClock(restored);
-  if (hasRetiredPrice(restored, nowSec) || !validateAssetPricingSourceFreshness(restored.id, {
+  if (isContractNavOnlyPrice(restored.id) || hasRetiredPrice(restored, nowSec) || !validateAssetPricingSourceFreshness(restored.id, {
     source: restored.priceSource ?? "",
     observedAt: priceObservedAt,
     observedAtMode: restored.priceObservedAtMode,
@@ -1121,11 +1121,13 @@ export function restoreMissingTrackedAssets(
       const restoredBase = previous ? markRestoredSupply(previous, nowSec) : null;
       // A prior row that cannot name its observation clock keeps only identity
       // and price: the native supply packet is withheld, never re-dated.
+      // Contract-NAV-only coins never carry a prior price across supply restore;
+      // the current run's override or guarded price_cache replay must price them.
       const current = restoredBase ?? (previous ? cloneCachedAsset(previous) : {
         id, name: meta.name, symbol: meta.symbol, geckoId: meta.geckoId,
         pegType: pegTypeFromCurrency(meta.flags.pegCurrency), pegMechanism, price: null,
       });
-      if (hasRetiredPrice(current, nowSec)) clearPriceMetadata(current);
+      if (isContractNavOnlyPrice(current.id) || hasRetiredPrice(current, nowSec)) clearPriceMetadata(current);
       current.pegMechanism = pegMechanism;
       const retained = restorePreferredNativeSupply(current, previous, nowSec);
       restoredAssets.push(retained);

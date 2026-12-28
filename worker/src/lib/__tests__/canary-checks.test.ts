@@ -783,7 +783,21 @@ describe("pricing canaries", () => {
     }
     for (const status of ["ok", "zero", "partial", "BLOCKED", undefined])
       expect((await fixture({ ...hosts(403, 451), status })).status, String(status)).toBe("degraded");
-    expect(await fixture({ ...hosts(403, 451), status: "not-run" })).not.toHaveProperty("metadata.acknowledgedProviders");
+    for (const [label, entry] of [
+      ["blocked hosts marked not-run", { ...hosts(403, 451), status: "not-run" }],
+      ["blocked hosts with malformed scalar marked not-run", { ...hosts(403, 451), status: "not-run", blockedStatus: "500" }],
+      ["attempted work marked not-run", { configured: 8, attempted: 8, resolved: 0, status: "not-run" }],
+      ["resolved work marked not-run", { configured: 8, attempted: 0, resolved: 2, status: "not-run" }],
+      ["malformed blockedStatuses marked not-run", { configured: 8, attempted: 0, resolved: 0, status: "not-run", blockedStatuses: ["403"] }],
+    ] as const) {
+      const badNotRun = await fixture(entry);
+      expect(badNotRun, label).toMatchObject({ status: "degraded", metadata: { providers: { binance: { malformedNotRun: true } } } });
+      expect(badNotRun.metadata, label).not.toHaveProperty("acknowledgedProviders");
+    }
+    // Coherent fallback skip (no work attempted, no block metadata) stays healthy without being acknowledged.
+    const coherentSkip = await fixture({ configured: 8, attempted: 0, resolved: 0, status: "not-run" });
+    expect(coherentSkip.status).toBe("ok");
+    expect(coherentSkip.metadata).not.toHaveProperty("acknowledgedProviders");
     expect(await fixture({ ...hosts(403, 451), blockedStatus: null, status: "blocked" })).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
     expect((await fixture(hosts(403), undefined, undefined, [403])).status).toBe("ok");
     expect(await fixture(hosts(403, 451), undefined, undefined, [403])).toMatchObject({

@@ -556,6 +556,8 @@ interface ParsedProviderYield {
   blockedStatusMalformed: boolean;
   /** Null when the producer could not name every host's block status. */
   blockedStatuses: number[] | null;
+  /** The producer sent a blockedStatuses payload that was empty or not an array of status integers. */
+  blockedStatusesMalformed: boolean;
   errorClasses: string[];
   acknowledgedCohort: number | null;
   confirmedNoWork: boolean;
@@ -584,6 +586,7 @@ function parseProviderYieldMap(
     const resolved = integerOrNull(entry.resolved);
     if (configured == null || (entry.attempted !== null && attempted == null) || resolved == null) continue;
     const blockedStatus = integerOrNull(entry.blockedStatus);
+    const blockedStatuses = parseBlockedStatuses(entry.blockedStatuses);
     parsed[provider] = {
       configured,
       attempted,
@@ -591,7 +594,8 @@ function parseProviderYieldMap(
       blocked: entry.blocked === true,
       blockedStatus,
       blockedStatusMalformed: entry.blockedStatus != null && blockedStatus == null,
-      blockedStatuses: parseBlockedStatuses(entry.blockedStatuses),
+      blockedStatuses,
+      blockedStatusesMalformed: entry.blockedStatuses != null && blockedStatuses == null,
       errorClasses: Array.isArray(entry.errorClasses)
         ? entry.errorClasses.filter((errorClass): errorClass is string => typeof errorClass === "string") : [],
       acknowledgedCohort: integerOrNull(entry.acknowledgedCohort),
@@ -602,6 +606,22 @@ function parseProviderYieldMap(
     };
   }
   return Object.keys(parsed).length > 0 ? parsed : null;
+}
+
+function isCoherentNotRunProviderYield(cur: ParsedProviderYield): boolean {
+  return (
+    cur.status === "not-run" &&
+    !cur.blocked &&
+    cur.blockedStatus == null &&
+    !cur.blockedStatusMalformed &&
+    cur.blockedStatuses == null &&
+    !cur.blockedStatusesMalformed &&
+    cur.consecutiveBlocked == null &&
+    cur.blockedAgeSec == null &&
+    (cur.attempted === 0 || cur.attempted == null) &&
+    cur.resolved === 0 &&
+    cur.errorClasses.length === 0
+  );
 }
 
 /**
@@ -649,7 +669,7 @@ async function checkPricingProviderZeroYield(
     for (const provider of CORE_PRICING_YIELD_PROVIDERS) {
       const cur = currentMap[provider];
       if (!cur) continue;
-      if (cur.status === "not-run") {
+      if (isCoherentNotRunProviderYield(cur)) {
         // Unlatch a previously active fallback-only watermark when the fallback did not need to run.
         if (cur.confirmedNoWork && priorWatermarks[provider]?.active === true) {
           nextWatermarks[provider] = { baseline: priorWatermarks[provider].baseline, active: false };
@@ -657,7 +677,7 @@ async function checkPricingProviderZeroYield(
         continue;
       }
       const prev = previousMap?.[provider];
-      const prevRan = prev != null && prev.status !== "not-run";
+      const prevRan = prev != null && !isCoherentNotRunProviderYield(prev);
       const stored = priorWatermarks[provider];
       const baseline = stored?.baseline ?? Math.max(cur.resolved, prevRan ? prev.resolved : 0);
 
@@ -669,19 +689,38 @@ async function checkPricingProviderZeroYield(
       const zeroActive = curZero && (stored?.active === true || prevZero);
       const halfActive = !zeroActive && curBelowHalf && (stored?.active === true || prevBelowHalf);
       const active = zeroActive || halfActive;
+      const malformedNotRun = cur.status === "not-run";
 
       providerSummary[provider] = {
         configured: cur.configured,
+        ...(malformedNotRun && cur.attempted != null ? { attempted: cur.attempted } : {}),
         resolved: cur.resolved,
         status: cur.status,
+        ...(malformedNotRun ? { malformedNotRun: true } : {}),
         ...(cur.blocked ? { blocked: true, blockedStatus: cur.blockedStatus, blockedStatuses: cur.blockedStatuses } : {}),
         ...(cur.blockedStatusMalformed ? { blockedStatusMalformed: true } : {}),
+        ...(cur.blockedStatusesMalformed ? { blockedStatusesMalformed: true } : {}),
         ...(cur.errorClasses.length > 0 ? { errorClasses: cur.errorClasses } : {}),
         ...(cur.acknowledgedCohort != null ? { acknowledgedCohort: cur.acknowledgedCohort } : {}),
         ...(cur.consecutiveBlocked != null ? { consecutiveBlocked: cur.consecutiveBlocked } : {}),
         ...(cur.blockedAgeSec != null ? { blockedAgeSec: cur.blockedAgeSec } : {}),
         baseline,
       };
+
+      if (malformedNotRun) {
+        const contradictions = [
+          ...(cur.blocked ? [`blocked (statuses=${cur.blockedStatuses?.join("/") ?? cur.blockedStatus ?? "unknown"})`] : []),
+          ...(cur.blockedStatusMalformed ? ["malformed blockedStatus"] : []),
+          ...(cur.blockedStatusesMalformed ? ["malformed blockedStatuses"] : []),
+          ...(cur.attempted != null && cur.attempted > 0 ? [`attempted=${cur.attempted}`] : []),
+          ...(cur.resolved > 0 ? [`resolved=${cur.resolved}`] : []),
+          ...(cur.errorClasses.length > 0 ? [`errors=${cur.errorClasses.join(",")}`] : []),
+          ...(!cur.blocked && (cur.blockedStatus != null || cur.blockedStatuses != null || cur.consecutiveBlocked != null || cur.blockedAgeSec != null) ? ["block-metadata-present"] : []),
+        ];
+        issues.push(`${provider} reported contradictory not-run status (${contradictions.join(", ")})`);
+        if (active) nextWatermarks[provider] = { baseline, active: true };
+        continue;
+      }
 
       if (active) {
         nextWatermarks[provider] = { baseline, active: true };

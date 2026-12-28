@@ -50,6 +50,7 @@ const UNIT_NAV_DECIMALS = 18;
 export const lorenzoUnitNavProvider: PriceSourceProvider = {
   source: PROTOCOL_REDEEM_SOURCE,
   liveCircuitSource: CIRCUIT_SOURCE.PROTOCOL_REDEEM,
+  livePriority: 1,
   supportsCachedVaultRate: true,
   liveParentByAssetId: { [SUSD1PLUS_LORENZO_ID]: USD1_WORLD_LIBERTY_FINANCIAL_ID },
   matches(stablecoinId: string): boolean {

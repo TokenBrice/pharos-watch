@@ -24,6 +24,8 @@ import { makePeggedAsset } from "./_fixtures";
 import { FIAT_CG_METAS } from "../supplemental-assets/fiat-cg";
 import * as transport from "../../../lib/fetch-retry";
 import * as circuit from "../../../lib/circuit-breaker";
+import { CIRCUIT_SOURCE } from "../../../lib/constants";
+import { writeVaultRateCache } from "../../../lib/authoritative-price-sources/rate-cache";
 import * as evmRpc from "../../../lib/evm-rpc";
 import { encodeUint256 } from "../../../lib/evm-selectors";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -437,6 +439,78 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
       const { row, cached } = await run(1.009, NAV_RAW, true);
       expect(row).toMatchObject({ price: 1.03559329, priceSource: "protocol-redeem" });
       expect(cached).toMatchObject([{ price: 1.03559329, source: "protocol-redeem" }]);
+    });
+
+    it("clears carried NAV prices when omitted from fallback intake across tombstone and open-circuit runs", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const post = await vi.importActual<typeof completion>("../post-enrichment");
+      const actual = await vi.importActual<typeof authoritative>("../../../lib/authoritative-price-sources");
+      const prevLorenzo = makePeggedAsset({
+        id: ID, name: "sUSD1+", symbol: "sUSD1+", navToken: true,
+        supplySource: "onchain-total-supply", supplyObservedAt: now - 840, supplyObservedAtKind: "pinned-state",
+        circulating: { peggedUSD: 79_970_000 },
+        chainCirculating: {
+          BSC: { chainId: "bsc", current: 79_969_850 },
+          Ethereum: { chainId: "ethereum", current: 140 },
+          Plume: { chainId: "plume", current: 10 },
+        },
+        chains: ["BSC", "Ethereum", "Plume"],
+        price: 1.035, priceSource: "protocol-redeem", priceConfidence: "high",
+        priceObservedAt: now - 840, priceObservedAtMode: "upstream",
+        agreeSources: ["protocol-redeem"], consensusSources: ["protocol-redeem"],
+      });
+
+      const runOmitted = async (mode: "tombstone" | "open-circuit-cached-rate") => {
+        circuit.resetCircuitBreakerStateForTests();
+        subPhaseMocks.validateAndWriteStablecoinsCache.mockClear();
+        subPhaseMocks.commitReplayPriceCache.mockClear();
+        subPhaseMocks.loadPreviousStablecoinsById.mockResolvedValueOnce({
+          previousAssetsById: new Map([[ID, prevLorenzo]]),
+          cacheState: { state: "ok" },
+        });
+        subPhaseMocks.runSharedPriceCompletion.mockImplementationOnce(post.runSharedPriceCompletion);
+        subPhaseMocks.fetchAuthoritativeLivePriceOverrides.mockImplementationOnce(async (assets, signal, references, options) => {
+          const rows = assets.filter(({ id }) => id === ID || id === USD1).map((asset) => asset.id === USD1
+            ? { ...asset, price: 0.98, priceSource: "binance+coingecko", priceConfidence: "high" as const, priceObservedAt: now - 30 } : asset);
+          return actual.fetchAuthoritativeLivePriceOverrides(rows, signal, references, options);
+        });
+        const read = vi.spyOn(evmRpc, "fetchEvmCallHexAtBlock").mockImplementation(async () => `0x${encodeUint256(0n)}`);
+        const { db, sqlite } = fixtures.open();
+        try {
+          if (mode === "tombstone") {
+            await writeVaultRateCache(db, new Map([[ID, { rate: 0, observedAt: now - 60 }]]), now);
+          } else {
+            await writeVaultRateCache(db, new Map([[ID, { rate: 1.035, observedAt: now - 300 }]]), now);
+            sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+              `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`,
+              JSON.stringify({ state: "open", consecutiveFailures: 5, lastFailureAt: now - 30, lastSuccessAt: null, openedAt: now - 30 }),
+              now - 30,
+            );
+          }
+          const cgData = buildRealCgData(Infinity);
+          delete cgData[ACTIVE_META_BY_ID.get(ID)!.geckoId!];
+          cgData[ACTIVE_META_BY_ID.get(USD1)!.geckoId!] = { usd: 0.98, usd_market_cap: 2_000_000_000, last_updated_at: now };
+          await syncViaCoingeckoFallback(db, cgData, undefined, now);
+          const { entries } = subPhaseMocks.commitReplayPriceCache.mock.calls[0]![0];
+          return { row: firstWrite().assets.find(({ id }) => id === ID)!, cached: entries.filter(({ id }) => id === ID) };
+        } finally {
+          read.mockRestore();
+          circuit.resetCircuitBreakerStateForTests();
+        }
+      };
+
+      const tomb = await runOmitted("tombstone");
+      expect(tomb.row).toMatchObject({ supplyRestored: true, circulating: { peggedUSD: 79_970_000 }, price: null });
+      expect(tomb.cached).toEqual([]);
+
+      const rescued = await runOmitted("open-circuit-cached-rate");
+      expect(rescued.row).toMatchObject({
+        supplyRestored: true,
+        price: 1.035 * 0.98,
+        priceSource: "protocol-redeem-cached-rate",
+        priceConfidence: "low",
+      });
+      expect(rescued.cached).toEqual([]);
     });
   });
 
