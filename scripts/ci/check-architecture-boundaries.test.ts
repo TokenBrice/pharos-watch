@@ -399,4 +399,18 @@ describe("Telegram public surface", () => {
     writeText(root, "src/components/homepage/homepage-tape.tsx", 'export { Stale } from "../stale-data-banner";');
     expectViolation(root, "homepage-warning-free", "homepage-warning-free: src/components/homepage/homepage-tape.tsx -> src/components/stale-data-banner.tsx: forbidden dependency");
   });
+
+  it("treats unmaterialized git-history-derived leaf JSON outputs as zero-dependency leaves", () => {
+    const root = fixture();
+    for (let index = 0; index < 100; index++) {
+      writeText(root, `src/components/chain-${index}.ts`, `export { value } from "./chain-${index + 1}";`);
+    }
+    writeText(root, "src/components/chain-100.ts", "export const value = 1;");
+    writeText(root, "src/lib/page-metadata.ts",
+      'import sitemapDates from "@/generated/sitemap-dates.json";\nimport docsMeta from "../generated/docs-metadata.json";\nexport const meta = [sitemapDates, docsMeta];');
+    writeText(root, "src/app/page.tsx",
+      'export { value } from "../components/chain-0";\nexport { meta } from "../lib/page-metadata";');
+    expectNoViolations(root, "frontend-routes");
+    expectNoViolations(root, "homepage-warning-free");
+  });
 });

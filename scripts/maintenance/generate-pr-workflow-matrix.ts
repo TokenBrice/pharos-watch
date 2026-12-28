@@ -109,17 +109,22 @@ function runLane(laneId: PrLaneId | "docs-inline", env: NodeJS.ProcessEnv): numb
 
 function runClassify(env: NodeJS.ProcessEnv): number {
   const [classifier] = getPrLane("preflight").commands;
-  const classifierResult = spawnSync(process.execPath, classifier.args, { env, encoding: "utf8" });
-  if (classifierResult.error) throw classifierResult.error;
-  if (classifierResult.stderr) process.stderr.write(classifierResult.stderr);
-  if (classifierResult.status !== 0) return classifierResult.status ?? 1;
   const jsonResult = spawnSync(process.execPath, [...classifier.args, "--json"], { env, encoding: "utf8" });
   if (jsonResult.error) throw jsonResult.error;
+  if (jsonResult.stderr) process.stderr.write(jsonResult.stderr);
   if (jsonResult.status !== 0) return jsonResult.status ?? 1;
   const parsed = JSON.parse(jsonResult.stdout) as {
     changedFiles: string[];
-    pagesChanged: boolean;
+    docsOnly: boolean;
     pagesArtifactRequired: boolean;
+    pagesChanged: boolean;
+    pagesCriticalCssFullPass: boolean;
+    pagesDeployRequired: boolean;
+    pagesOgRenderCheck: boolean;
+    playwrightFirefoxRequired: boolean;
+    v9ContagionRequired: boolean;
+    v9ResourceRequired: boolean;
+    workerDeployRequired: boolean;
   };
   const { lockfileChanged, bootstrapHistoryRequired } = computePrepareWorkspaceFlags(
     parsed.changedFiles,
@@ -127,9 +132,22 @@ function runClassify(env: NodeJS.ProcessEnv): number {
   );
   const outputPath = env.GITHUB_OUTPUT;
   if (!outputPath) throw new Error("GITHUB_OUTPUT is required for classification");
+  const flag = (value: boolean) => (value ? "true" : "false");
   appendFileSync(
     outputPath,
-    `${classifierResult.stdout}lockfile_changed=${lockfileChanged ? "true" : "false"}\nbootstrap_history_required=${bootstrapHistoryRequired ? "true" : "false"}\n`,
+    [
+      `docs_only=${flag(parsed.docsOnly)}`,
+      `pages_artifact_required=${flag(parsed.pagesArtifactRequired)}`,
+      `pages_critical_css_full_pass=${flag(parsed.pagesCriticalCssFullPass)}`,
+      `pages_deploy_required=${flag(parsed.pagesDeployRequired)}`,
+      `pages_og_render_check=${flag(parsed.pagesOgRenderCheck)}`,
+      `playwright_firefox_required=${flag(parsed.playwrightFirefoxRequired)}`,
+      `v9_contagion_required=${flag(parsed.v9ContagionRequired)}`,
+      `v9_resource_required=${flag(parsed.v9ResourceRequired)}`,
+      `worker_deploy_required=${flag(parsed.workerDeployRequired)}`,
+      `lockfile_changed=${flag(lockfileChanged)}`,
+      `bootstrap_history_required=${flag(bootstrapHistoryRequired)}`,
+    ].join("\n") + "\n",
   );
   return 0;
 }

@@ -402,7 +402,7 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|src|shared)\/|^package\.json$|^worker\/wrangler|^scripts\/(?:ci\/check-runtime-reachability\.ts|lib\/(?:runtime-reachability-policies\.mts|ts-ast\.mts|package-imports\.mts|wrangler-toml\.mjs))$/)) {
     selected.push({ name: "check:runtime-reachability" });
   }
-  if (sharedGuardInfra || hasProd(/^(?:src|shared|worker\/src|functions)\/|^package\.json$|^scripts\/(?:ci\/check-architecture-boundaries\.ts|lib\/(?:ts-ast\.mts|package-imports\.mts|homepage-copy-policy\.mjs))$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:src|shared|worker\/src|functions)\/|^package\.json$|^scripts\/(?:ci\/check-architecture-boundaries\.ts|lib\/(?:ts-ast\.mts|package-imports\.mts|homepage-copy-policy\.mjs|automation-registry\.mjs))$/)) {
     selected.push({ name: "check:architecture-boundaries" });
   }
   if (sharedGuardInfra || hasProd(/^(?:scripts|worker\/scripts|\.github|docs)\/|^(?:worker\/)?package\.json$|^(?:\.agents|\.codex)\/skills\//)) {

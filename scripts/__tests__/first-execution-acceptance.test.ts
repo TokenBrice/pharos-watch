@@ -503,6 +503,34 @@ describe("post-deploy first-execution monitor", () => {
     const openIssue = { number: 42, body: `<!-- post-deploy-failed-jobs: stablecoin-api:${blJob} -->` };
     expect(grade(baseline, [postRun(degraded())], { openIssue })).toMatchObject({ status: "pending", canCloseIssue: false });
 
+    // A pre-deploy run that started before activation but finished after activation cannot prove pre-existing degradation.
+    const overlappingPreRun = preRun(1, degraded(chronic, { duration_ms: 20_000 }));
+    expect(grade([overlappingPreRun], [postRun(degraded())]).status).toBe("failed");
+
+    // A degraded reserve queue delivery with no matching child run must NEVER be excused by pre-deploy baseline.
+    const reserveQueue = "pharos-reserve-continuation";
+    const queuePre = {
+      id: 1, job: reserveQueue, delivery_id: "d-old", started_at: notBefore - 1_200, duration_ms: 1_000,
+      status: "degraded", degraded_reason: "reserve-child-timeout", metadata: JSON.stringify({ workerVersion: priorVersion, childJobs: ["sync-live-reserves"] }),
+      worker_version: priorVersion,
+    };
+    const queuePost = {
+      id: 2, job: reserveQueue, delivery_id: "d-new", started_at: startedAt, duration_ms: 1_000,
+      status: "degraded", degraded_reason: "reserve-child-timeout", metadata: JSON.stringify({ workerVersion, childJobs: ["sync-live-reserves"] }),
+      worker_version: workerVersion,
+    };
+    const missingChildVerdict = check({
+      cronRuns: {
+        ...cronRuns,
+        "sync-live-reserves": [],
+        [reserveQueue]: { first: [queuePost], latest: [], preDeploy: [queuePre] },
+      },
+    });
+    expect(missingChildVerdict.status).toBe("failed");
+    expect(missingChildVerdict.jobs).toContainEqual(expect.objectContaining({
+      job: reserveQueue, outcome: "failed", reason: "queue-delivery-failed",
+    }));
+
     // Superseded-version handling is preserved when active version sees the same chronic degradation.
     const failedDex = { status: "degraded", degraded_reason: "source-stale" };
     const chronicRollout = rollout(() => [failedDex]);
@@ -545,7 +573,8 @@ describe("post-deploy first-execution monitor", () => {
       });
       const preQueries = d1Queries.filter((q) => q.sql.includes("started_at < ?"));
       expect(preQueries.length).toBeGreaterThan(0);
-      expect(preQueries.every((q) => q.params[2] === "3" && q.params[1] === String(notBefore))).toBe(true);
+      expect(preQueries.every((q) => q.params[3] === "3" && q.params[1] === String(notBefore) && q.params[2] === String(notBefore))).toBe(true);
+      expect(preQueries.every((q) => q.sql.includes("finished_at < ?") || q.sql.includes("(c.started_at * 1000 + c.duration_ms) < (? * 1000)"))).toBe(true);
       const saved = JSON.parse(readFileSync(join(dir, "cloudflare.json"), "utf8")) as {
         cronRuns: Record<string, { first: unknown[]; latest: unknown[]; preDeploy: unknown[] }>;
       };

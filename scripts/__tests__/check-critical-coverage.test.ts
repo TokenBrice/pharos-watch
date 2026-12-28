@@ -446,11 +446,31 @@ describe("critical coverage fixed-floor enforcement", () => {
     const missing = lineSources[0];
     expect(() => assertCriticalCoverageLineFloorsEnrolled(CRITICAL_FILES.filter((file) => file !== missing))).toThrow(missing);
 
+    const branchFiles = Object.keys(CRITICAL_COVERAGE_BRANCH_FLOORS);
+    expect(branchFiles.length).toBeGreaterThanOrEqual(60);
+    expect(branchFiles.length).toBeLessThanOrEqual(80);
     for (const [file, floor] of Object.entries(CRITICAL_COVERAGE_BRANCH_FLOORS)) {
       expect(CRITICAL_FILES, file).toContain(file);
       expect(floor, file).toBe(40);
     }
-    expect(Object.keys(CRITICAL_COVERAGE_BRANCH_FLOORS).length).toBeGreaterThanOrEqual(20);
+    // Verify branch floor enforcement actually rejects 0% branches for every enrolled core module.
+    const zeroBranchLcov = buildCriticalLcov({
+      files: branchFiles,
+      branchCoverage: Object.fromEntries(branchFiles.map((file) => [file, { brf: 10, brh: 0 }])),
+    });
+    const { exits, errors } = runCoverageFixture({
+      env: { CRITICAL_COVERAGE_RATCHET_ALL: "1" },
+      lcov: zeroBranchLcov,
+      completenessOptions: {
+        ...emptyCompleteness(),
+        criticalFiles: branchFiles,
+        ownership: new Map(branchFiles.map((file) => [file, ["scripts/__tests__/owner.test.ts"]])),
+      },
+    });
+    expect(exits).toEqual([1]);
+    for (const file of branchFiles) {
+      expect(errors, file).toContain(`[coverage] BRANCH FAIL ${file}: 0.0% (0/10) < 40.0%`);
+    }
   });
 
   it("runs completeness without any baseline file or PR_BASE_SHA and still enforces nightly-tier violations", () => {

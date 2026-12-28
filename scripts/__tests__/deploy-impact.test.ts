@@ -124,6 +124,18 @@ describe("structural root package.json deploy skip", () => {
     expect(hasWorkerReleaseImpact(["package-lock.json"], { rootPackageJsonScriptsOnly: true })).toBe(true);
     expect(hasPagesPublishImpact(["package-lock.json"], { rootPackageJsonScriptsOnly: true })).toBe(true);
 
+    // Reordering conditional keys inside `imports` or `exports` changes Node resolution order -> fail closed.
+    const reorderedImports = JSON.stringify({
+      ...baseManifest,
+      scripts: { ...baseManifest.scripts, "check:x": "node x.mjs" },
+      imports: { "#pharos-full-catalog": { default: "./shared/lib/stablecoins/full-catalog.ts", node: "./shared/lib/stablecoins/full-catalog.ts" } },
+    });
+    const baseWithCondImports = JSON.stringify({
+      ...baseManifest,
+      imports: { "#pharos-full-catalog": { node: "./shared/lib/stablecoins/full-catalog.ts", default: "./shared/lib/stablecoins/full-catalog.ts" } },
+    });
+    expect(isRootPackageJsonScriptsOnlyDiff(baseWithCondImports, reorderedImports)).toBe(false);
+
     // Paired with a real surface change, that surface still deploys.
     expect(hasWorkerReleaseImpact(["package.json", "worker/src/api/health.ts"], scriptsOpt)).toBe(true);
     expect(hasPagesPublishImpact(["package.json", "worker/src/api/health.ts"], scriptsOpt)).toBe(false);

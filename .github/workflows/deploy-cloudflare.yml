@@ -393,14 +393,17 @@ jobs:
           PUBLIC_IDENTITY_OUTCOME: ${{ steps.verify-worker-identity.outcome }}
           HEAVY_IDENTITY_OUTCOME: ${{ steps.verify-heavy-identity.outcome }}
           WORKER_PROBES_OUTCOME: ${{ steps.worker-probes.outcome }}
+          WORKER_PROBES_VERDICT: ${{ steps.worker-probes.outputs.outcome }}
           OPS_CANARY_OUTCOME: ${{ steps.ops-canary.outcome }}
           SITE_API_CANARY_OUTCOME: ${{ steps.site-api-canary.outcome }}
           WORKER_SUPERSEDED_BY: ${{ steps.verify-worker-identity.outputs.superseded_by }}
           HEAVY_SUPERSEDED_BY: ${{ steps.verify-heavy-identity.outputs.superseded_by }}
         run: |
           if [[ "$PUBLIC_IDENTITY_OUTCOME" == "success" && "$HEAVY_IDENTITY_OUTCOME" == "success" && "$WORKER_PROBES_OUTCOME" == "success" && "$OPS_CANARY_OUTCOME" == "success" && "$SITE_API_CANARY_OUTCOME" == "success" ]]; then
-            if [[ -n "$WORKER_SUPERSEDED_BY" || -n "$HEAVY_SUPERSEDED_BY" ]]; then
+            if [[ -n "$WORKER_SUPERSEDED_BY" || -n "$HEAVY_SUPERSEDED_BY" || "$WORKER_PROBES_VERDICT" == "superseded" ]]; then
               verdict="superseded"
+            elif [[ "$WORKER_PROBES_VERDICT" == "pending" ]]; then
+              verdict="pending"
             else
               verdict="passed"
             fi
@@ -456,9 +459,14 @@ jobs:
         if: ${{ always() && !cancelled() }}
         env:
           PAGES_PROBES_OUTCOME: ${{ steps.pages-probes.outcome }}
+          PAGES_PROBES_VERDICT: ${{ steps.pages-probes.outputs.outcome }}
         run: |
           if [[ "$PAGES_PROBES_OUTCOME" == "success" ]]; then
-            verdict="passed"
+            if [[ "$PAGES_PROBES_VERDICT" == "superseded" || "$PAGES_PROBES_VERDICT" == "pending" || "$PAGES_PROBES_VERDICT" == "passed" ]]; then
+              verdict="$PAGES_PROBES_VERDICT"
+            else
+              verdict="passed"
+            fi
           else
             verdict="failed"
           fi

@@ -52,18 +52,21 @@ export interface DeployImpactOptions {
   rootPackageJsonDiff?: RootPackageJsonDiffInput;
 }
 
-function deepJsonEqual(left: unknown, right: unknown): boolean {
+const ORDER_SENSITIVE_PACKAGE_JSON_KEYS = new Set(["imports", "exports"]);
+
+function deepJsonEqual(left: unknown, right: unknown, orderSensitive = false): boolean {
   if (left === right) return true;
   if (typeof left !== typeof right || left === null || right === null) return false;
   if (Array.isArray(left) || Array.isArray(right)) {
     if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-    return left.every((item, index) => deepJsonEqual(item, right[index]));
+    return left.every((item, index) => deepJsonEqual(item, right[index], orderSensitive));
   }
   if (isRecord(left) && isRecord(right)) {
     const leftKeys = Object.keys(left);
     const rightKeys = Object.keys(right);
     if (leftKeys.length !== rightKeys.length) return false;
-    return leftKeys.every((key) => Object.hasOwn(right, key) && deepJsonEqual(left[key], right[key]));
+    if (orderSensitive && !leftKeys.every((key, index) => rightKeys[index] === key)) return false;
+    return leftKeys.every((key) => Object.hasOwn(right, key) && deepJsonEqual(left[key], right[key], orderSensitive));
   }
   return false;
 }
@@ -99,9 +102,10 @@ export function isRootPackageJsonScriptsOnlyDiff(
   const allKeys = new Set([...Object.keys(baseParsed), ...Object.keys(headParsed)]);
   let scriptsChanged = false;
   for (const key of allKeys) {
+    const orderSensitive = ORDER_SENSITIVE_PACKAGE_JSON_KEYS.has(key);
     const same = Object.hasOwn(baseParsed, key)
       && Object.hasOwn(headParsed, key)
-      && deepJsonEqual(baseParsed[key], headParsed[key]);
+      && deepJsonEqual(baseParsed[key], headParsed[key], orderSensitive);
     if (same) continue;
     if (key !== "scripts") return false;
     scriptsChanged = true;

@@ -356,11 +356,16 @@ function jsonValuesEqual(left: unknown, right: unknown): boolean {
  * absent, the file was added or deleted, git read fails, or either side is not
  * a valid JSON object.
  */
+const SAFE_GIT_REF_RE = /^[A-Za-z0-9._/~^@{}][A-Za-z0-9._/~^@{}-]*$/;
+
 export function changedJsonTopLevelKeys(
   file: string,
   diff?: CoinJsonDiffContext,
 ): string[] | null {
   if (!diff?.baseSha || !diff?.headSha || ZERO_SHA.test(diff.baseSha) || ZERO_SHA.test(diff.headSha)) {
+    return null;
+  }
+  if (!SAFE_GIT_REF_RE.test(diff.baseSha) || !SAFE_GIT_REF_RE.test(diff.headSha)) {
     return null;
   }
   const exec = diff.execFile ?? ((cmd, args, options) => execFileSync(cmd, [...args], options));

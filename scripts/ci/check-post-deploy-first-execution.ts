@@ -283,10 +283,16 @@ function degradedReasons(run: CronRun): string[] | null {
   return [...new Set([run.degradedReason, ...run.reasons.map((reason) => reason.trim())])];
 }
 
+function runCompletedBeforeActivation(run: CronRun, activationAtSec: number): boolean {
+  if (run.startedAt >= activationAtSec) return false;
+  if (!Number.isFinite(run.durationMs) || run.durationMs < 0) return false;
+  return run.startedAt * 1_000 + run.durationMs < activationAtSec * 1_000;
+}
+
 function preDeployBaselineReasons({ runs, gap }: CronEvidence, window: ServingWindow): ReadonlySet<string> {
   if (!window.active) return new Set();
   const { activationAtSec, workerVersion } = window.deployment;
-  const prior = runs.filter((run) => run.startedAt < activationAtSec &&
+  const prior = runs.filter((run) => runCompletedBeforeActivation(run, activationAtSec) &&
     run.metadata.workerVersion !== workerVersion && !neutralSkip(run));
   if (gap && gap.from < activationAtSec) {
     // An unread gap right before activation prevents proving the pre-deploy baseline.
@@ -357,7 +363,7 @@ function evaluateJob(
     if (delivery.status === "degraded" && delivery.childJobs.some((child) => getCronJobMeta(child) && !childRuns(child))) {
       return { outcome: "unavailable", reason: "queue-child-evidence-unavailable", ...degradedReason };
     }
-    if (!delivered(delivery)) return excuse(delivery) ??
+    if (!delivered(delivery)) return knownOutage(delivery) ??
       { outcome: "failed", reason: "queue-delivery-failed", ...degradedReason, passedAfter: delivered(served.at(-1)!) };
     if (!delivery.metadata.workerVersion) return { outcome: "unavailable", reason: "queue-version-missing" };
     if (delivery.status === "degraded") {
@@ -730,30 +736,32 @@ export async function collectPostDeployCloudflareEvidence(
             ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
             : mode === "since-desc"
               ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?"
-              : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at < ? AND state = 'finished' ORDER BY started_at DESC, rowid DESC LIMIT ?")
+              : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at < ? AND state = 'finished' AND finished_at IS NOT NULL AND finished_at < ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
           : job === "pharos-v9-continuation"
             ? (mode === "since-asc"
               ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
               : mode === "since-desc"
                 ? "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?"
-                : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at < ? AND state = 'finished' ORDER BY started_at DESC, rowid DESC LIMIT ?")
+                : "SELECT rowid AS id, ? AS job, delivery_id, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at < ? AND state = 'finished' AND finished_at IS NOT NULL AND finished_at < ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
             : job === "compute-safety-score-v9"
               ? (mode === "since-asc"
                 ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ASC, c.id ASC LIMIT ?"
                 : mode === "since-desc"
                   ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at DESC, c.id DESC LIMIT ?"
-                  : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at < ? AND c.status IN ('ok', 'degraded', 'error', 'failed') ORDER BY c.started_at DESC, c.id DESC LIMIT ?")
+                  : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at < ? AND c.duration_ms IS NOT NULL AND c.duration_ms >= 0 AND (c.started_at * 1000 + c.duration_ms) < (? * 1000) AND c.status IN ('ok', 'degraded', 'error', 'failed') ORDER BY c.started_at DESC, c.id DESC LIMIT ?")
               : (mode === "since-asc"
                 ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ASC, c.id ASC LIMIT ?"
                 : mode === "since-desc"
                   ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at DESC, c.id DESC LIMIT ?"
-                  : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at < ? AND c.status IN ('ok', 'degraded', 'error', 'failed') ORDER BY c.started_at DESC, c.id DESC LIMIT ?");
+                  : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at < ? AND c.duration_ms IS NOT NULL AND c.duration_ms >= 0 AND (c.started_at * 1000 + c.duration_ms) < (? * 1000) AND c.status IN ('ok', 'degraded', 'error', 'failed') ORDER BY c.started_at DESC, c.id DESC LIMIT ?");
         const response = await fetchRead(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${id}/query`, {
           method: "POST",
           headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
           body: JSON.stringify({
             sql,
-            params: [job, String(bound), String(limit)],
+            params: mode === "pre-deploy"
+              ? [job, String(bound), String(bound), String(limit)]
+              : [job, String(bound), String(limit)],
           }),
         });
         const payload = await response.json();

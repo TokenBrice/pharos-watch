@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -402,7 +402,7 @@ describe("run-post-deploy-acceptance CLI", () => {
     }
   });
 
-  it("returns a failing exit code and summarizes failed probes without writing Actions outputs", async () => {
+  it("returns a failing exit code, writes outcome=failed to GITHUB_OUTPUT, and summarizes failed probes", async () => {
     const workDir = summaryDir();
     vi.spyOn(console, "log").mockImplementation(() => {});
     const outputPath = join(workDir, "github-output.txt");
@@ -414,7 +414,7 @@ describe("run-post-deploy-acceptance CLI", () => {
       dependencies({ health: workerHealth({ ok: false, payload: null, status: 502 }) }),
     );
     expect(exitCode).toBe(1);
-    expect(existsSync(outputPath)).toBe(false);
+    expect(readFileSync(outputPath, "utf8")).toBe("outcome=failed\n");
     const summary = readFileSync(summaryPath, "utf8");
     for (const token of ["- Outcome: failed", "activated; operational acceptance failed", "worker-health", "unreadable", "502", "| Probe | Surface | Outcome | Evidence |"]) {
       expect(summary).toContain(token);
@@ -589,6 +589,33 @@ describe("deploy-cloudflare parallel acceptance and dependency-free canaries", (
     expect(workerSteps.find((step) => step.id === "ops-canary")?.run).toContain("node scripts/maintenance/smoke-ops.mjs");
     expect(workerSteps.find((step) => step.id === "site-api-canary")?.run).toContain("--experimental-strip-types");
     expect(workerSteps.find((step) => step.id === "site-api-canary")?.run).toContain("./shared/lib/site-session-token.ts");
+    const pagesVerdict = (pagesAcc.steps ?? []).find((step) => step.id === "verdict");
+    expect(pagesVerdict?.run).toContain("PAGES_PROBES_VERDICT");
+  });
+
+  it("writes the structured acceptance outcome (including superseded) to GITHUB_OUTPUT", async () => {
+    const output = join(summaryDir(), "github-output");
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const ancestor = spawnSync("git", ["rev-parse", "HEAD~1"], { encoding: "utf8" }).stdout.trim();
+    const head = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim();
+    try {
+      const code = await runPostDeployAcceptanceCli(
+        {
+          NODE_ENV: "test",
+          PAGES_DEPLOYED: "true",
+          WORKER_DEPLOYED: "false",
+          EXPECTED_PAGES_COMMIT: ancestor,
+          GITHUB_OUTPUT: output,
+        },
+        dependencies({
+          shell: pagesRelease({ payload: { commit: head } }),
+        }),
+      );
+      expect(code).toBe(0);
+      expect(readFileSync(output, "utf8")).toContain("outcome=superseded\n");
+    } finally {
+      logSpy.mockRestore();
+    }
   });
 
   it("loads every acceptance and canary runtime module under plain Node strip-types without tsx", () => {
