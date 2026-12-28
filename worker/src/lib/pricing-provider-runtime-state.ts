@@ -131,27 +131,40 @@ export async function recordProviderEnvironmentBlocked(
   }
 }
 
-/** Leaves `blocked_statuses` alone: readers ignore it unless the row is blocked, and each block rewrites it. */
+/** Clears `blocked_statuses` too, so a rolled-back pre-0334 writer cannot pair a later block with a stale set. */
 export async function recordProviderEnvironmentAvailable(
   db: D1Database,
   providerId: string,
   nowSec: number,
 ): Promise<void> {
   try {
-    await db.prepare(
-      `INSERT INTO pricing_provider_runtime_state
-         (provider_id, availability, blocked_status, blocked_at, next_probe_at, last_probe_at,
-          consecutive_blocked, target_cursor, updated_at)
-       VALUES (?, 'available', NULL, NULL, NULL, ?, 0, 0, ?)
-       ON CONFLICT(provider_id) DO UPDATE SET
-         availability = 'available',
-         blocked_status = NULL,
-         blocked_at = NULL,
-         next_probe_at = NULL,
-         last_probe_at = excluded.last_probe_at,
-         consecutive_blocked = 0,
-         updated_at = excluded.updated_at`,
-    ).bind(providerId, nowSec, nowSec).run();
+    await withStatusesColumnFallback((hasStatuses) => db.prepare(hasStatuses
+      ? `INSERT INTO pricing_provider_runtime_state
+           (provider_id, availability, blocked_status, blocked_statuses, blocked_at, next_probe_at, last_probe_at,
+            consecutive_blocked, target_cursor, updated_at)
+         VALUES (?, 'available', NULL, NULL, NULL, NULL, ?, 0, 0, ?)
+         ON CONFLICT(provider_id) DO UPDATE SET
+           availability = 'available',
+           blocked_status = NULL,
+           blocked_statuses = NULL,
+           blocked_at = NULL,
+           next_probe_at = NULL,
+           last_probe_at = excluded.last_probe_at,
+           consecutive_blocked = 0,
+           updated_at = excluded.updated_at`
+      : `INSERT INTO pricing_provider_runtime_state
+           (provider_id, availability, blocked_status, blocked_at, next_probe_at, last_probe_at,
+            consecutive_blocked, target_cursor, updated_at)
+         VALUES (?, 'available', NULL, NULL, NULL, ?, 0, 0, ?)
+         ON CONFLICT(provider_id) DO UPDATE SET
+           availability = 'available',
+           blocked_status = NULL,
+           blocked_at = NULL,
+           next_probe_at = NULL,
+           last_probe_at = excluded.last_probe_at,
+           consecutive_blocked = 0,
+           updated_at = excluded.updated_at`,
+    ).bind(providerId, nowSec, nowSec).run());
   } catch (error) {
     tolerateStateTableError(error);
   }

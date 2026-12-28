@@ -1,5 +1,5 @@
 import { sampleDepegDeadBandNotices } from "../../detect-depegs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ACTIVE_STABLECOINS, ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
 import { PriceSourceHealthSchema } from "@shared/types/pricing-source-health";
 import { ActivePriceCoverageHealthSchema } from "@shared/types/status";
@@ -17,6 +17,10 @@ import {
   STABLECOIN_PRICE_GAP_REVIEWS,
 } from "../../../lib/stablecoin-publication-coverage";
 import { mockD1 } from "@shared/test-utils/mock-d1";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { createBinanceFetchSession, fetchBinancePricesForRun } from "../../../lib/cex-tickers";
+import { PRICING_CANARY_CHECKS } from "../../../lib/canary-checks-pricing";
 import type { PriceObservationEffectiveness } from "../price-corroboration-observations";
 import type { PeggedAsset } from "../enrich-prices";
 import { pendingPriceChecks } from "../../../lib/pegged-asset";
@@ -388,6 +392,44 @@ describe("stablecoins pricing metadata", () => {
     expect(binanceFor(403, 451).blockedStatus).toBeUndefined();
     expect(binanceFor(403, 503)).toMatchObject({ status: "zero" });
     expect(binanceFor(403, 503).blocked).toBeUndefined();
+  });
+
+  it.each([
+    ["a missing set", null, false, "degraded"],
+    ["a malformed set", "{", false, "degraded"],
+    ["a contradictory set", "[403,451]", false, "degraded"],
+    ["a proven set", "[403]", false, "ok"],
+    ["a missing set that a live probe proves", null, true, "ok"],
+  ])("carries %s from D1 through to the Binance outage review", async (_label, blockedStatuses, probeDue, expected) => {
+    const fixtures = createLatestSchemaFixtureTracker(), now = 1_777_000_000;
+    try {
+      const { db } = fixtures.open();
+      await db.prepare(`INSERT INTO pricing_provider_runtime_state
+        (provider_id, availability, blocked_status, blocked_statuses, blocked_at, next_probe_at, updated_at)
+        VALUES ('binance', 'blocked', 403, ?, ?, ?, ?)`).bind(blockedStatuses, now - 3_600, probeDue ? now : now + 3_600, now - 3_600).run();
+      const fetchMock = mockFetch([{ match: () => true, body: "blocked", status: 403 }]);
+      const outcome = await fetchBinancePricesForRun(db, createBinanceFetchSession(), undefined, now);
+      expect(fetchMock.mock.calls).toHaveLength(probeDue ? 2 : 0);
+      // The fallback path reports untouched providers as not-run, so the canary grades Binance alone.
+      const metadata = buildPath("fallback", pathInput(pricedAssets(), { providerDiagnostics: outcome.value.diagnostics })).metadata!;
+      const proven = expected === "ok";
+      const binance = JSON.parse(metadata).pricingYield.providers.binance;
+      expect(binance).toMatchObject({ blocked: true, resolved: 0, status: "blocked" });
+      expect([binance.blockedStatus, binance.blockedStatuses]).toEqual(proven ? [403, [403]] : [undefined, undefined]);
+      for (const startedAt of [now - 60, now - 960]) {
+        await db.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 1, 'ok', ?)").bind(startedAt, metadata).run();
+      }
+      const canary = await PRICING_CANARY_CHECKS.find((check) => check.checkId === "pricing-provider-zero-yield")!.run(db, now, {
+        pricingProviderKnownOutages: [{ provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture",
+          sources: ["https://example.org"], reviewedAt: now - 60, expiresAt: now + 60 }],
+      });
+      expect(canary.status).toBe(expected);
+      expect(canary.metadata?.acknowledgedProviders).toEqual(proven ? ["binance"] : undefined);
+      if (!proven) expect(canary.error).toMatch(/^binance blocked \(0\/\d+, statuses=unknown/);
+    } finally {
+      fixtures.closeAll();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("keeps health evidence intact after scheduler metadata enrichment and terminal compaction", async () => {

@@ -423,17 +423,24 @@ export async function fetchBinancePricesDetailed(
   return { kind: "upstream-error", value: { prices: emptyPrices, diagnostics }, reason };
 }
 
-/** One row per remembered block status, so mixed hosts stay distinguishable while probes are deferred. */
+/**
+ * One row per proven block status, so mixed hosts stay distinguishable while probes are deferred.
+ * An unproven host set yields a null status. The legacy scalar only informs the message, because
+ * downstream reviews read `status` as evidence.
+ */
 function suppressedBinanceOutcome(decision: {
   blockedStatus: number | null;
   blockedStatuses: number[] | null;
   nextProbeAt: number | null;
 }): BinancePriceOutcome {
+  const unprovenNote = decision.blockedStatuses == null
+    ? ` (host statuses unknown, last recorded ${decision.blockedStatus ?? "none"})`
+    : "";
   return {
     kind: "blocked",
     value: {
       prices: new Map(),
-      diagnostics: (decision.blockedStatuses ?? [decision.blockedStatus]).map((status) => ({
+      diagnostics: (decision.blockedStatuses ?? [null]).map((status) => ({
         source: "binance",
         stage: "health-probe",
         endpoint: "binance:environment-ttl",
@@ -441,9 +448,9 @@ function suppressedBinanceOutcome(decision: {
         ok: false,
         success: false,
         errorClass: "environment-blocked",
-        errorMessage: decision.nextProbeAt == null
+        errorMessage: (decision.nextProbeAt == null
           ? "Binance unavailable from this runtime environment"
-          : `Binance environment probe deferred until ${decision.nextProbeAt}`,
+          : `Binance environment probe deferred until ${decision.nextProbeAt}`) + unprovenNote,
         rejectionReasonCounts: { blocked: 1 },
       })),
     },

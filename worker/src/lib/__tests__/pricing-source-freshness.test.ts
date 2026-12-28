@@ -323,11 +323,22 @@ describe("pricing provider runtime state", () => {
     }
   });
 
-  it("keeps block suppression before migration 0334", async () => {
+  it("clears the host status set on recovery", async () => {
+    const { db } = fixtures.open();
+    await recordProviderEnvironmentBlocked(db, "binance", [403], 1_000);
+    await recordProviderEnvironmentAvailable(db, "binance", 1_001);
+    expect(await db.prepare("SELECT availability, blocked_status, blocked_statuses FROM pricing_provider_runtime_state").first())
+      .toEqual({ availability: "available", blocked_status: null, blocked_statuses: null });
+  });
+
+  it("keeps block suppression and recovery before migration 0334", async () => {
     const { db } = fixtures.open(), warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await db.prepare("ALTER TABLE pricing_provider_runtime_state DROP COLUMN blocked_statuses").run();
     await recordProviderEnvironmentBlocked(db, "binance", [403], 1_000);
     expect(await readProviderAvailability(db, "binance", 1_001)).toMatchObject({ shouldFetch: false, blockedStatus: 403, blockedStatuses: null });
+    await recordProviderEnvironmentAvailable(db, "binance", 1_002);
+    expect(await db.prepare("SELECT availability, blocked_status FROM pricing_provider_runtime_state").first())
+      .toEqual({ availability: "available", blocked_status: null });
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
