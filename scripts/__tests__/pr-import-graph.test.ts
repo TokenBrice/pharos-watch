@@ -652,7 +652,7 @@ describe("declared non-import-graph PR test ownership", () => {
   it.each([
     ...[
       ["deploy-cloudflare", "check-remote-d1-baseline-ledger", "refresh-pages-release-data"],
-      ["pages-release"], ["pull-request-checks", "pr-lanes"], ["nightly-validation", "setup-workspace-cache"],
+      ["pull-request-checks", "pr-lanes"], ["nightly-validation", "setup-workspace-cache"],
     ].map(([workflow, ...owners]) => [
       `.github/workflows/${workflow}.yml`, ["ci-workflow-scope", ...owners].map(scriptTest),
     ] as const),

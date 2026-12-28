@@ -321,7 +321,7 @@ export function checkWorkerWranglerConfig(
   }
   // Workflow literals cannot import the runtime owner; guard their projections here.
   const workflowOrigins = {
-    "pages-release.yml": {
+    "deploy-cloudflare.yml": {
       DIGEST_API_URL: SITE_API_ORIGIN,
       DEPEG_EVENTS_API_URL: SITE_API_ORIGIN,
       PUBLIC_DATASETS_API_URL: SITE_API_ORIGIN,

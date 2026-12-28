@@ -100,7 +100,6 @@
       "sources": [".github/workflows/deploy-cloudflare.yml"],
       "tests": ["scripts/__tests__/ci-workflow-scope.test.ts","scripts/__tests__/check-remote-d1-baseline-ledger.test.ts","scripts/__tests__/refresh-pages-release-data.test.ts"]
     },
-    { "sources": [".github/workflows/pages-release.yml"], "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"] },
     { "sources": [".github/workflows/pull-request-checks.yml"], "tests": ["scripts/__tests__/ci-workflow-scope.test.ts","scripts/__tests__/pr-lanes.test.ts"] },
     {
       "sources": [".github/workflows/nightly-validation.yml"],

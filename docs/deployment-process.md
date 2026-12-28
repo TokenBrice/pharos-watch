@@ -4,7 +4,7 @@ Production deploy flow, GitHub Actions release gate, credential boundaries, and 
 
 ## Core Rules
 
-1. Protected `main` requires PRs and `PR gate`. Merges run [`deploy-cloudflare.yml`](../.github/workflows/deploy-cloudflare.yml); [`rebuild-pages.yml`](../.github/workflows/rebuild-pages.yml) rebuilds Pages daily. Manual dispatches and credentialed refresh workflows require `refs/heads/main`.
+1. Protected `main` requires PRs and `PR gate`. Merges and the daily `50 8 * * *` Pages rebuild run [`deploy-cloudflare.yml`](../.github/workflows/deploy-cloudflare.yml). Manual dispatches and credentialed refresh workflows require `refs/heads/main`.
 2. Never push directly to `main`; push/publish/release requests authorize a protected-main PR branch.
 3. Merge release PRs with `gh pr merge --merge` (never squash/rebase); confirm a two-parent `main` commit containing the PR head SHA.
 4. Run focused checks locally; GitHub Actions owns readiness. `npm run check:release` is an explicit offline rehearsal.
@@ -22,20 +22,20 @@ Use only when requested (`npm run agent:worktree -- --path P --base REF`, then `
 
 ## CI Deploy Sequence
 
-Graph: `plan → (deploy-worker ∥ pages-prepare) → pages-release → (worker-acceptance ∥ pages-acceptance)`. Unselected surfaces skip cleanly; `deploy-cloudflare.yml` and `rebuild-pages.yml` share the non-canceling `production-deploy` lock.
+Graph: `plan → (deploy-worker ∥ pages-prepare) → pages-release → (worker-acceptance ∥ pages-acceptance) → incident (schedule only)`. Unselected surfaces skip cleanly under the non-canceling `production-deploy` lock.
 
-1. **Plan:** full-history diff selects Pages and/or Worker. Lockfile and non-`"scripts"` `package.json` diffs select both; verified `"scripts"`-only diffs skip deploy.
+1. **Plan:** full-history diff selects Pages and/or Worker on `push` (comparing active production Workers against `HEAD`). Lockfile and non-`"scripts"` `package.json` diffs select both; verified `"scripts"`-only diffs skip deploy. On `schedule` (`50 8 * * *`), `plan` never deploys Workers, fails closed (`worker_parity_failed=true`, triggering `incident` `key: rebuild-pages`) if active Workers lag with Worker-impacting changes (or if an out-of-band `wrangler` rollback omitted the deploy SHA message), and skips Pages only when live `/__pharos_release.json` is fresh for `HEAD`, yesterday's dataset edition, today's daily digest, and (on UTC Mondays) today's weekly recap. Scheduled `pages-release` also verifies `plan_attempt == github.run_attempt` and `github.sha == refs/heads/main` before mutating production, so "Re-run failed jobs" cannot reuse stale Worker parity (if `main` advances mid-run on a non-Pages commit, dispatch `surface=auto` on `main` to recover that day's refresh). Manual dispatches support `surface=auto|both|worker|pages` (default `auto`) and `force_pages_rebuild`. Recovery from `worker_parity_failed`: fix and redeploy Workers with `surface=auto` or `both`, or publish Pages alone with `surface=pages` while Workers are intentionally rolled back.
 2. **Worker preflights & D1 (`production`):** uncached `npm ci`, `bootstrap:generated:worker`, concurrent read-only preflights (scrubbing Cloudflare creds from local subprocesses): `check:migrations`, `check:worker-package` (both roles), `wrangler queues info` (reserve + V9), `check:remote-d1-baseline-ledger`. Upload pinned catalog (`If-None-Match: *` + readback), then apply unapplied D1 migrations once before Worker deploy.
-3. **Strict paired Worker deploy:** deploy heavy (`worker/wrangler.heavy.toml`) with `--strict` + SHA message, prove 100% traffic via [`verify-worker-deployment.ts`](../scripts/ci/verify-worker-deployment.ts) (10 s poll, 60 s cap), then deploy and prove public (`worker/wrangler.toml`). Write `worker-version-activated:<uuid>` and `worker-active-version:{heavy,public}` markers after both proofs pass.
-4. **Pages prepare (no creds, parallel):** uncached `npm ci` + `generated:compile-input`, packing `node_modules` and compile inputs into a 1-day zstd artifact (`pages-prepare.yml`).
-5. **Pages release (after Worker succeeds/skips):** shallow checkout + restore workspace (no `.next/cache`), refresh digests/depegs/datasets against `https://site-api.pharos.watch` (`SITE_API_SHARED_SECRET` + `SITE_SESSION_SIGNING_KEY`, rolling back datasets/redirects on failure), run `generated:post-refresh` + bulk detail snapshots (`PHAROS_DETAIL_SNAPSHOT_SOURCE=bulk`), scrub secrets before `next build --webpack` (`PHAROS_OG_EVERGREEN_MAP_ONLY=1`, `PHAROS_RELEASE_PR_TYPECHECKED=1`) and `postbuild`, scan `out/` and the 14-day `pages-release-data-<sha>` archive for leaked secrets, run `check:pages-release`, `publish:social-previews --execute`, `publish:dataset-editions --execute`, write `out/__pharos_release.json`, deploy `out/`, and verify SHA + CSP/inline-script checks on immutable `pages.dev`.
-6. **Parallel acceptance:** dependency-free Node 24 (`--experimental-strip-types`) `worker-acceptance` (canaries + route sweep) and `pages-acceptance` emit per-surface verdicts.
+3. **Strict paired Worker deploy:** deploy heavy (`worker/wrangler.heavy.toml`) with `--strict` + SHA message, prove 100% traffic via [`verify-worker-deployment.ts`](../scripts/ci/verify-worker-deployment.ts) (10 s poll, 60 s cap), then deploy and prove public (`worker/wrangler.toml`). Batch both `worker-version-activated:<uuid>` and `worker-active-version:{heavy,public}` markers in one D1 execute call after both proofs pass.
+4. **Pages prepare (no creds, parallel):** uncached `npm ci` + `generated:compile-input`, packing `node_modules` and compile inputs into a 1-day zstd artifact (separate secret-free `pages-prepare` job inside `deploy-cloudflare.yml`).
+5. **Pages release (after Worker succeeds/skips):** shallow checkout + restore workspace (no `.next/cache`), refresh digests/depegs/datasets against `https://site-api.pharos.watch` (`SITE_API_SHARED_SECRET` + `SITE_SESSION_SIGNING_KEY`, rolling back datasets/redirects on failure), run `generated:post-refresh` + bulk detail snapshots (`PHAROS_DETAIL_SNAPSHOT_SOURCE=bulk`), scrub secrets before `next build --webpack` (`PHAROS_OG_EVERGREEN_MAP_ONLY=1`, `PHAROS_RELEASE_PR_TYPECHECKED=1`) and `postbuild`, scan `out/` and the 14-day `pages-release-data-<sha>` archive for leaked secrets, run `check:pages-release`, write extended `out/__pharos_release.json` (`refreshedAt`, `refreshComplete`, `datasetEditionDate`, `latestDailyDigestDate`, `latestWeeklyDigestDate`), run `publish:social-previews --execute` and `publish:dataset-editions --execute` in parallel, deploy `out/`, and verify SHA + CSP/inline-script checks on immutable `pages.dev`.
+6. **Parallel acceptance:** dependency-free Node 24 (`--experimental-strip-types`) `worker-acceptance` (canaries + route sweep) and `pages-acceptance` (matching exact `commit`, `runId`, `runAttempt`, and scheduled `refreshComplete`) emit per-surface verdicts. On `schedule`, the serialized `incident` job reconciles `key: rebuild-pages` via `.github/actions/upsert-incident-issue`, standing down (`unavailable`) on superseded/pending acceptance or obsolete reruns. Post-deploy first-execution grading is owned by `cron-liveness.yml`'s 4-hour schedule and manual dispatch (`mode=post-deploy`), rather than a per-deploy kick (so a Worker version superseded inside the 4-hour window is graded as superseded unless dispatched manually).
 
 Manual dispatches (`main` only):
 
 ```bash
-gh workflow run "Deploy to Cloudflare" --repo TokenBrice/pharos-watch --ref main -f surface=both # or worker | pages
-gh workflow run "Rebuild Pages" --repo TokenBrice/pharos-watch --ref main
+gh workflow run "Deploy to Cloudflare" --repo TokenBrice/pharos-watch --ref main -f surface=auto # or both | worker | pages
+gh workflow run "Deploy to Cloudflare" --repo TokenBrice/pharos-watch --ref main -f surface=pages
 ```
 
 ## Reserve Queue Provisioning
@@ -65,7 +65,7 @@ CI checks both via `wrangler queues info --config worker/wrangler.heavy.toml`. C
 1. Create permanent R2 bucket `pharos-social-previews` and bind Pages `SOCIAL_PREVIEWS` (`evergreen/v2/`, `scorecards/v1/`, `datasets/v1/`).
 2. No object-expiry lifecycle; maintain indefinite locks (`evergreen-v2-permanent`, `scorecards-v1-permanent`, `datasets-v1-permanent`).
 3. Ensure D1 has `social_scorecard_daily_quota` before Pages creator activation (`DB`, `SELECTOR_SNAPSHOT_IP_HASH_SECRET`, aligned `SITE_SESSION_ENFORCEMENT`/`SITE_SESSION_SIGNING_KEY`).
-4. Pass `production` secrets `R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID` / `R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY` + `CLOUDFLARE_API_TOKEN` (Pages Read + R2 Read) to `pages-release.yml`.
+4. Pass `production` secrets `R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID` / `R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY` + `CLOUDFLARE_API_TOKEN` (Pages Read + R2 Read) to the `pages-release` job in `deploy-cloudflare.yml`.
 5. Pre-activation publisher runs create-only `publish:social-previews --execute` and `publish:dataset-editions --execute` (`If-None-Match: *`). On byte mismatch, stop and backfill locally via `npm run publish:dataset-editions -- --backfill-from <YYYY-MM-DD> --release-data-dir <dir> --execute` (dry-run first, with local `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `R2_SOCIAL_PREVIEWS_*` keys); never overwrite permanent objects.
 
 ## Public Snapshot Archive Storage Prerequisites
@@ -91,7 +91,7 @@ Schemas `0315`–`0318` live in `worker/migrations/0000_baseline.sql`. Rollback 
 
 ## Independent production monitors
 
-Read-only monitors outside `production-deploy`: [`production-canaries.yml`](../.github/workflows/production-canaries.yml) (daily API/OG/Pages/HTTPS/SEO/performance + `signals` for HyperCore USDC and DEX liquidity drift; monthly Safe Browsing; manual opt-in `include_dwell`), [`worker-memory-monitor.yml`](../.github/workflows/worker-memory-monitor.yml) ([cron-slot-abandonment](./runbooks/cron-slot-abandonment.md#first-checks)), and [`cron-liveness.yml`](../.github/workflows/cron-liveness.yml) (`43 */4 * * *`, 4-hourly Worker kick, and post-deploy `first-execution-kick` with `mode=post-deploy`).
+Read-only monitors outside `production-deploy`: [`production-canaries.yml`](../.github/workflows/production-canaries.yml) (daily API/OG/Pages/HTTPS/SEO/performance + `signals` for HyperCore USDC and DEX liquidity drift; monthly Safe Browsing; manual opt-in `include_dwell`), [`worker-memory-monitor.yml`](../.github/workflows/worker-memory-monitor.yml) ([cron-slot-abandonment](./runbooks/cron-slot-abandonment.md#first-checks)), and [`cron-liveness.yml`](../.github/workflows/cron-liveness.yml) (`43 */4 * * *`, 4-hourly Worker kick and `post-deploy` first-execution grading).
 
 [`check-post-deploy-first-execution.ts`](../scripts/ci/check-post-deploy-first-execution.ts) grades critical/changed jobs, queues, `sync-dex-liquidity`, and `compute-safety-score-v9` per Worker version, fetching 3 pre-deploy runs to classify chronic upstream degradations as `pre-existing` while failing closed on new degradations/errors. Active failures update `Post-deploy first-execution failure` (`Due:` + `<!-- post-deploy-failed-jobs: ... -->`); unreadable inputs fail closed as `unavailable`.
 

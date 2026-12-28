@@ -221,10 +221,8 @@ const PAGES_ARTIFACT_LANE_SCRIPTS = [
  * scripts), and the PR lane must not rebuild less than a deploy does.
  */
 const PAGES_ARTIFACT_EXACT_PATHS = [
-  ".github/workflows/pages-prepare.yml",
-  ".github/workflows/pages-release.yml",
+  ".github/workflows/deploy-cloudflare.yml",
   ".github/workflows/pull-request-checks.yml",
-  ".github/workflows/rebuild-pages.yml",
   "package.json",
   "package-lock.json",
   // Read from disk by the real-export `seo:check` legacy OG parity gate.

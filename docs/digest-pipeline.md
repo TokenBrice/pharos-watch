@@ -483,12 +483,12 @@ For local/manual use, point it at the intended environment explicitly:
 npx tsx scripts/maintenance/sync-digests.ts --api-url https://ops-api.example.com
 ```
 
-The scheduled/manual Pages refresh runs digest sync inside `.github/workflows/pages-release.yml`:
+The scheduled/manual Pages refresh runs digest sync inside the `pages-release` job of `.github/workflows/deploy-cloudflare.yml`:
 
 1. Every `pages-release` job traverses `GET /api/digest-archive?history=all` to completion and atomically writes normalized `data/digests.json` before `next build`. Code releases via `deploy-cloudflare.yml` use the same unconditional refresh, so a merge does not regress the rolling digest export, the sitemap, or the RSS feed to the committed snapshot's age until the next scheduled rebuild. Deploy the URL-aware, query-keyed Worker API first, then refresh the generated digest snapshot and deploy Pages; never use the bounded interactive response or a shrink override as the static source.
 2. Digest sync failure or archive shrink blocks release to protect RSS and dated routes. Depeg sync failure retains committed index/yearly shards; public-dataset failure rolls back only `public/datasets`. Failed public-dataset rollback also stops the release (`shouldFailReleaseRefresh`); otherwise the build continues with warnings and still enforces the scores-latest mirror's two-day age limit.
 3. The refresh calls `https://stablecoin-dashboard.pages.dev/_site-data`, whose Pages Function authenticates upstream requests to `site-api.pharos.watch`; it does not depend on the custom-domain edge path used by public traffic. With `SITE_SESSION_SIGNING_KEY`, script reads carry a cached 15-minute automation token in the session header and cookie while retaining the allowed `Origin`. Without the key, reads remain unchanged in observe mode; enforcement requires it.
-4. The scheduled `Rebuild Pages` workflow runs once at 08:50 UTC, after the 08:29 UTC daily digest slot and the worst-case end (08:47) of the Monday 08:33 weekly recap's 14-minute budget, and provides another refresh opportunity after a release used a scoped fallback.
+4. The scheduled `Deploy to Cloudflare` (`50 8 * * *`) run executes once at 08:50 UTC, after the 08:29 UTC daily digest slot and the worst-case end (08:47) of the Monday 08:33 weekly recap's 14-minute budget, skipping when live `/__pharos_release.json` already reflects a complete refresh for today's digest(s) and yesterday's dataset edition, and otherwise providing another refresh opportunity after a release used a scoped fallback.
 
 Ordinary offline builds use the committed snapshot. Refresh it roughly monthly (`npx tsx scripts/maintenance/sync-digests.ts --api-url https://api.pharos.watch --output data/digests.json` with `DIGEST_API_KEY` set, then commit).
 

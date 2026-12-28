@@ -3,39 +3,47 @@ name: Deploy to Cloudflare
 on:
   push:
     branches: [main]
+  schedule:
+    # Refresh after the 08:29 UTC digest and the 08:33 Monday weekly recap,
+    # whose 14-minute budget can run to 08:47 UTC.
+    - cron: "50 8 * * *"
   workflow_dispatch:
     inputs:
       surface:
         description: Production surface to deploy.
         required: true
-        default: both
+        default: auto
         type: choice
         options:
+          - auto
           - both
-          - pages
           - worker
+          - pages
+      force_pages_rebuild:
+        description: Force a Pages rebuild when surface is auto even if the live release marker is fresh.
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: production-deploy
   cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   plan:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     outputs:
       pages_required: ${{ steps.classify.outputs.pages_deploy_required }}
       worker_required: ${{ steps.classify.outputs.worker_deploy_required }}
+      worker_parity_failed: ${{ steps.classify.outputs.worker_parity_failed }}
+      plan_attempt: ${{ steps.classify.outputs.plan_attempt }}
     steps:
-      - name: Require production deploys from main
-        run: |
-          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
-            echo "Production deploys must run from refs/heads/main; got ${GITHUB_REF}."
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -54,37 +62,25 @@ jobs:
           DEPLOY_EVENT_NAME: ${{ github.event_name }}
           DEPLOY_HEAD_SHA: ${{ github.sha }}
           MANUAL_SURFACE: ${{ inputs.surface }}
+          FORCE_PAGES_REBUILD: ${{ inputs.force_pages_rebuild }}
         run: |
-          if [ "${DEPLOY_EVENT_NAME}" = "workflow_dispatch" ]; then
-            case "${MANUAL_SURFACE}" in
-              both)
-                echo "pages_deploy_required=true" >> "$GITHUB_OUTPUT"
-                echo "worker_deploy_required=true" >> "$GITHUB_OUTPUT"
-                ;;
-              pages)
-                echo "pages_deploy_required=true" >> "$GITHUB_OUTPUT"
-                echo "worker_deploy_required=false" >> "$GITHUB_OUTPUT"
-                ;;
-              worker)
-                echo "pages_deploy_required=false" >> "$GITHUB_OUTPUT"
-                echo "worker_deploy_required=true" >> "$GITHUB_OUTPUT"
-                ;;
-              *)
-                echo "Unsupported manual surface: ${MANUAL_SURFACE}"
-                exit 1
-                ;;
-            esac
-          else
-            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/classify-deploy-changes.ts >> "$GITHUB_OUTPUT"
-          fi
+          echo "plan_attempt=${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/classify-deploy-changes.ts >> "$GITHUB_OUTPUT"
+      - name: Fail scheduled rebuild on Worker parity mismatch
+        if: ${{ steps.classify.outputs.worker_parity_failed == 'true' }}
+        run: |
+          echo "::error::Scheduled Pages rebuild aborted: active production Workers do not match main Worker code."
+          exit 1
 
   deploy-worker:
     needs:
       - plan
     # A cancelled run must still suppress the production deploy.
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.worker_required == 'true' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.plan.outputs.worker_required == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     outputs:
       pre_deploy_health: ${{ steps.health-baseline.outputs.health }}
       worker_version: ${{ steps.verify-worker-deployment.outputs.worker_version }}
@@ -179,14 +175,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: cd worker && npx --no-install wrangler d1 migrations apply stablecoin-db --remote
       # Local migration replay parity is verified by `npm run check:migrations`.
-      # Enable live remote parity via repo variable `D1_SCHEMA_PARITY=true` once
-      # live remote D1 parity is verified against `worker/migrations/EXPECTED_SCHEMA.txt`.
+      # Enable live remote parity via repo variable `D1_SCHEMA_PARITY=true`;
+      # ops-d1 resolves database_id from worker/wrangler.toml unless overridden.
       - name: Verify post-apply D1 schema
         if: ${{ vars.D1_SCHEMA_PARITY == 'true' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
         run: node --import tsx scripts/ci/check-remote-d1-schema.ts --execute --json
       - name: Deploy heavy Worker
         env:
@@ -231,23 +226,16 @@ jobs:
           HEAVY_ACTIVATED_AT: ${{ steps.verify-heavy-deployment.outputs.worker_activation_at }}
           HEAVY_VERSION: ${{ steps.verify-heavy-deployment.outputs.worker_version }}
         run: |
-          for role in heavy public; do
-            if [ "${role}" = heavy ]; then
-              script_name=stablecoin-heavy
-              version="${HEAVY_VERSION}"
-              activated_at="${HEAVY_ACTIVATED_AT}"
-            else
-              script_name=stablecoin-api
-              version="${PUBLIC_VERSION}"
-              activated_at="${PUBLIC_ACTIVATED_AT}"
-            fi
-            if [[ ! "${version}" =~ ^[A-Za-z0-9._:-]+$ ]] || [[ ! "${activated_at}" =~ ^[1-9][0-9]*$ ]]; then
-              echo "::error::Cannot record ${role} activation: verified identity or Cloudflare created_on is unavailable."
-              exit 1
-            fi
-            marker_sql="INSERT INTO cache (key, value, updated_at) VALUES ('worker-version-activated:${version}', json_object('workerVersion', '${version}', 'activatedAt', ${activated_at}, 'source', 'cloudflare-deployment.created_on'), ${activated_at}) ON CONFLICT(key) DO NOTHING; INSERT INTO cache (key, value, updated_at) VALUES ('worker-active-version:${role}', json_object('worker', '${role}', 'scriptName', '${script_name}', 'workerVersion', '${version}', 'activatedAt', ${activated_at}), ${activated_at}) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE excluded.updated_at >= cache.updated_at;"
-            (cd worker && npx --no-install wrangler d1 execute stablecoin-db --remote --command "${marker_sql}")
-          done
+          if [[ ! "${HEAVY_VERSION}" =~ ^[A-Za-z0-9._:-]+$ ]] || [[ ! "${HEAVY_ACTIVATED_AT}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Cannot record heavy activation: verified identity or Cloudflare created_on is unavailable."
+            exit 1
+          fi
+          if [[ ! "${PUBLIC_VERSION}" =~ ^[A-Za-z0-9._:-]+$ ]] || [[ ! "${PUBLIC_ACTIVATED_AT}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Cannot record public activation: verified identity or Cloudflare created_on is unavailable."
+            exit 1
+          fi
+          marker_sql="INSERT INTO cache (key, value, updated_at) VALUES ('worker-version-activated:${HEAVY_VERSION}', json_object('workerVersion', '${HEAVY_VERSION}', 'activatedAt', ${HEAVY_ACTIVATED_AT}, 'source', 'cloudflare-deployment.created_on'), ${HEAVY_ACTIVATED_AT}) ON CONFLICT(key) DO NOTHING; INSERT INTO cache (key, value, updated_at) VALUES ('worker-active-version:heavy', json_object('worker', 'heavy', 'scriptName', 'stablecoin-heavy', 'workerVersion', '${HEAVY_VERSION}', 'activatedAt', ${HEAVY_ACTIVATED_AT}), ${HEAVY_ACTIVATED_AT}) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE excluded.updated_at >= cache.updated_at; INSERT INTO cache (key, value, updated_at) VALUES ('worker-version-activated:${PUBLIC_VERSION}', json_object('workerVersion', '${PUBLIC_VERSION}', 'activatedAt', ${PUBLIC_ACTIVATED_AT}, 'source', 'cloudflare-deployment.created_on'), ${PUBLIC_ACTIVATED_AT}) ON CONFLICT(key) DO NOTHING; INSERT INTO cache (key, value, updated_at) VALUES ('worker-active-version:public', json_object('worker', 'public', 'scriptName', 'stablecoin-api', 'workerVersion', '${PUBLIC_VERSION}', 'activatedAt', ${PUBLIC_ACTIVATED_AT}), ${PUBLIC_ACTIVATED_AT}) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE excluded.updated_at >= cache.updated_at;"
+          (cd worker && npx --no-install wrangler d1 execute stablecoin-db --remote --command "${marker_sql}")
       - name: Summarize Worker release
         if: always()
         run: |
@@ -261,9 +249,59 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   pages-prepare:
-    needs: plan
-    if: ${{ needs.plan.outputs.pages_required == 'true' }}
-    uses: $/.github/workflows/pages-prepare.yml
+    needs:
+      - plan
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.plan.outputs.pages_required == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      workspace_artifact_name: pages-workspace-production-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Pure/history projections need complete ancestry, but no live data.
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        with:
+          bootstrap-generated: "false"
+          # This packed workspace feeds the credential-holding pages-release
+          # job, so dependencies are installed fresh, never restored writable.
+          node-modules-cache: "false"
+      - name: Materialize compile-input artifacts
+        # The refresh consumes the generated catalog. This lifecycle must never
+        # acquire live snapshots: those belong to the Worker-gated release job.
+        # npm run puts node_modules/.bin on PATH for the generators' `tsx` children.
+        run: npm run generated:compile-input
+      - name: Package prepared production workspace
+        run: |
+          mkdir -p "${RUNNER_TEMP}/pharos-pages-workspace"
+          mapfile -t paths < <(node --input-type=module -e '
+            import { GENERATED_ARTIFACT_REGISTRY } from "./scripts/lib/automation-registry.mjs";
+            const outputs = new Set(
+              GENERATED_ARTIFACT_REGISTRY
+                .filter((artifact) => artifact.buildLifecycle === "compile-input")
+                .flatMap((artifact) => artifact.outputPaths)
+                .map((path) => path.replace(/\/\*\*$/, "")),
+            );
+            process.stdout.write(`${["node_modules", ...[...outputs].sort()].join("\n")}\n`);
+          ')
+          if [ -d worker/node_modules ]; then paths+=(worker/node_modules); fi
+          if [ -d shared/contracts/node_modules ]; then paths+=(shared/contracts/node_modules); fi
+          # Transfer only installed dependencies and the compile-input output
+          # closure, preserving modes and symlinks. Tracked repo files come from
+          # actions/checkout in pages-release; no compiler cache is promoted.
+          tar -I 'zstd -T0 -3' -cf "${RUNNER_TEMP}/pharos-pages-workspace/workspace.tar.zst" "${paths[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-workspace-production-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/pharos-pages-workspace/workspace.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
 
   pages-release:
     needs:
@@ -273,6 +311,8 @@ jobs:
     if: >-
       ${{
         always()
+        && !cancelled()
+        && github.ref == 'refs/heads/main'
         && needs.plan.result == 'success'
         && needs.plan.outputs.pages_required == 'true'
         && needs.pages-prepare.result == 'success'
@@ -281,25 +321,314 @@ jobs:
           || needs.deploy-worker.result == 'success'
         )
       }}
-    uses: $/.github/workflows/pages-release.yml
-    with:
-      workspace_artifact_name: ${{ needs.pages-prepare.outputs.workspace_artifact_name }}
-      # Pages releases always refresh API-backed snapshots. The refresh CLI
-      # permits scoped committed fallbacks but fails on total producer failure
-      # or public-dataset rollback failure; the build also rejects stale scores.
-    secrets:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      SITE_API_SHARED_SECRET: ${{ secrets.SITE_API_SHARED_SECRET }}
-      SITE_SESSION_SIGNING_KEY: ${{ secrets.SITE_SESSION_SIGNING_KEY }}
-      R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID: ${{ secrets.R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID }}
-      R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      release_run_id: ${{ steps.release-marker.outputs.run_id }}
+      release_run_attempt: ${{ steps.release-marker.outputs.run_attempt }}
+    environment:
+      name: production
+      url: https://pharos.watch
+    env:
+      NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
+      NEXT_PUBLIC_FORCE_SITE_DATA_PROXY: "true"
+      NEXT_PUBLIC_PHAROS_SITE_SESSION_CHECK: ${{ vars.NEXT_PUBLIC_PHAROS_SITE_SESSION_CHECK }}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+      NEXT_PUBLIC_PHAROS_HERO_VERDICT: ${{ vars.NEXT_PUBLIC_PHAROS_HERO_VERDICT }}
+      NEXT_PUBLIC_PHAROS_QUIET_DEVIATIONS: ${{ vars.NEXT_PUBLIC_PHAROS_QUIET_DEVIATIONS }}
+      NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER: ${{ vars.NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER }}
+      NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER_REVIEWER: ${{ vars.NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER_REVIEWER }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # History-derived compile inputs arrive in the prepared workspace;
+          # post-refresh, build, gates, and deploy read no Git history.
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Verify scheduled release plan is fresh and on current main
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PLAN_ATTEMPT: ${{ needs.plan.outputs.plan_attempt }}
+        run: |
+          if [[ "${PLAN_ATTEMPT}" != "${GITHUB_RUN_ATTEMPT}" ]]; then
+            echo "::error::Scheduled pages-release cannot reuse plan from attempt ${PLAN_ATTEMPT} on attempt ${GITHUB_RUN_ATTEMPT}; re-run all jobs or trigger workflow_dispatch so Worker parity is re-verified."
+            exit 1
+          fi
+          main_sha="$(gh api "repos/${GH_REPO}/git/ref/heads/main" --jq '.object.sha')"
+          if [[ ! "${main_sha}" =~ ^[0-9a-f]{40}$ || "${main_sha}" != "${GITHUB_SHA}" ]]; then
+            echo "::error::Scheduled pages-release aborted: commit ${GITHUB_SHA} is no longer refs/heads/main (${main_sha:-unavailable}); dispatch surface=auto on main to recover."
+            exit 1
+          fi
+      - name: Validate prepared workspace artifact name
+        env:
+          WORKSPACE_ARTIFACT_NAME: ${{ needs.pages-prepare.outputs.workspace_artifact_name }}
+        run: |
+          if [[ ! "${WORKSPACE_ARTIFACT_NAME}" =~ ^pages-workspace-production-"${GITHUB_RUN_ID}"-[1-9][0-9]*-"${GITHUB_SHA}"$ ]]; then
+            echo "::error::Invalid prepared workspace artifact name."
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.pages-prepare.outputs.workspace_artifact_name }}
+          path: ${{ runner.temp }}/pharos-pages-workspace
+      - name: Restore prepared production workspace
+        run: tar --zstd -xf "${RUNNER_TEMP}/pharos-pages-workspace/workspace.tar.zst" --same-permissions
+      - id: refresh-data
+        name: Refresh API-backed release data
+        # Pages releases always refresh API-backed snapshots. The refresh CLI
+        # permits scoped committed fallbacks but fails on total producer failure
+        # or public-dataset rollback failure; the build also rejects stale scores.
+        env:
+          SITE_API_SHARED_SECRET: ${{ secrets.SITE_API_SHARED_SECRET }}
+          SITE_SESSION_SIGNING_KEY: ${{ secrets.SITE_SESSION_SIGNING_KEY }}
+          DIGEST_API_URL: https://site-api.pharos.watch
+          DEPEG_EVENTS_API_URL: https://site-api.pharos.watch
+          PUBLIC_DATASETS_API_URL: https://site-api.pharos.watch
+          PUBLIC_DATASETS_REQUIRE_API: "1"
+        run: |
+          refreshed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "refreshed_at=${refreshed_at}" >> "$GITHUB_OUTPUT"
+          node --import tsx scripts/maintenance/refresh-pages-release-data.ts --result "${RUNNER_TEMP}/pages-refresh-result.json"
+      - name: Build clean production export
+        # Production builds deliberately start without a restored .next/cache.
+        # A stale Webpack/PostCSS entry can otherwise pair new Tailwind class
+        # names in HTML with an older generated stylesheet.
+        env:
+          PUBLIC_DATASETS_API_URL: ""
+          PUBLIC_DATASETS_API_KEY: ""
+          PUBLIC_DATASETS_REQUIRE_API: ""
+          SMOKE_API_BASE: ""
+          API_BASE_URL: ""
+          # Cache-only bulk inputs (six concurrent batches) replace 2x488 per-coin
+          # GETs; proven byte-identical against production on 2026-10-06.
+          PHAROS_DETAIL_SNAPSHOT_SOURCE: bulk
+          # Approved deploy tuning: four critical-CSS workers on the release runner.
+          PHAROS_CRITICAL_CSS_WORKERS: "4"
+          # Reuse compile-input artifacts already materialized by pages-prepare.
+          PHAROS_GENERATED_SKIP_EXISTING_DEPS: "1"
+          # R2-first evergreen OG previews: emit only the route map during build
+          # so out/ stays lean; the pre-activation publisher renders and uploads
+          # only identities absent from R2.
+          PHAROS_OG_EVERGREEN_MAP_ONLY: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+          PHAROS_DISABLE_WEBPACK_FS_CACHE: "1"
+          PHAROS_NEXT_BUILD_CPUS: "4"
+          SITE_API_SHARED_SECRET: ${{ secrets.SITE_API_SHARED_SECRET }}
+          SITE_SESSION_SIGNING_KEY: ${{ secrets.SITE_SESSION_SIGNING_KEY }}
+          PHAROS_RELEASE_PR_TYPECHECKED: "1"
+        run: |
+          if [ -z "${SITE_API_SHARED_SECRET//[[:space:]]/}" ]; then
+            echo "::error::SITE_API_SHARED_SECRET is required for cache-only bulk detail snapshot acquisition."
+            exit 1
+          fi
+          npm run generated:post-refresh
+          env -u SITE_API_SHARED_SECRET npx --no-install next build --webpack
+          env -u SITE_API_SHARED_SECRET -u SITE_SESSION_SIGNING_KEY npm run postbuild
+      - name: Reject signing key in exported site
+        env:
+          SITE_SESSION_SIGNING_KEY: ${{ secrets.SITE_SESSION_SIGNING_KEY }}
+          SITE_API_SHARED_SECRET: ${{ secrets.SITE_API_SHARED_SECRET }}
+        run: |
+          if [ -n "$SITE_SESSION_SIGNING_KEY" ] && grep -rqF -- "$SITE_SESSION_SIGNING_KEY" out; then
+            echo "::error::Site session signing key found in exported site."
+            exit 1
+          fi
+          if [ -n "$SITE_API_SHARED_SECRET" ] && grep -rqF -- "$SITE_API_SHARED_SECRET" out; then
+            echo "::error::Site API shared secret found in exported site."
+            exit 1
+          fi
+      - name: Validate Pages artifact gates (size, CSS integrity, flags, phishing, SEO/continuity)
+        env:
+          PAGES_RELEASE_DATA_ARCHIVE_PATH: ${{ runner.temp }}/pages-release-data.tar.zst
+          SEO_PREVIOUS_SITEMAP_URL: https://stablecoin-dashboard.pages.dev/sitemap.xml
+        # Includes feature-flag, direct-upload size, phishing-signature, and
+        # static SEO gates over the exact release artifact, overlapped with
+        # archiving the non-secret post-refresh replay inputs (both read-only).
+        run: |
+          npm run check:pages-release & gates_pid=$!
+          node --import tsx --input-type=module -e 'import { createPagesReleaseDataArchive } from "./scripts/lib/pages-release-data.mts"; createPagesReleaseDataArchive(process.cwd(), process.env.PAGES_RELEASE_DATA_ARCHIVE_PATH);' & archive_pid=$!
+          gates_status=0
+          wait "$gates_pid" || gates_status=$?
+          archive_status=0
+          wait "$archive_pid" || archive_status=$?
+          [ "$gates_status" -eq 0 ] && [ "$archive_status" -eq 0 ]
+      - name: Reject secrets in retained release data
+        env:
+          PAGES_RELEASE_DATA_ARCHIVE_PATH: ${{ runner.temp }}/pages-release-data.tar.zst
+          SITE_SESSION_SIGNING_KEY: ${{ secrets.SITE_SESSION_SIGNING_KEY }}
+          SITE_API_SHARED_SECRET: ${{ secrets.SITE_API_SHARED_SECRET }}
+        # The artifact is downloadable from the public repository; scan the
+        # uncompressed tar stream (a file, so grep -q cannot SIGPIPE zstd).
+        run: |
+          release_data_tar="${RUNNER_TEMP}/pages-release-data.tar"
+          zstd -dqf -o "$release_data_tar" -- "$PAGES_RELEASE_DATA_ARCHIVE_PATH"
+          for secret in "$SITE_SESSION_SIGNING_KEY" "$SITE_API_SHARED_SECRET"; do
+            if [ -n "$secret" ] && grep -aqF -- "$secret" "$release_data_tar"; then
+              echo "::error::A site secret was found in the retained release data archive."
+              exit 1
+            fi
+          done
+          rm -f -- "$release_data_tar"
+      - name: Retain post-refresh data for Pages PR and local replay
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-release-data-${{ github.sha }}
+          overwrite: true
+          path: ${{ runner.temp }}/pages-release-data.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - id: release-marker
+        name: Write release marker
+        env:
+          REFRESHED_AT: ${{ steps.refresh-data.outputs.refreshed_at }}
+        run: >-
+          node --import tsx scripts/maintenance/wait-pages-release-marker.ts
+          --write out/__pharos_release.json
+          --refresh-result "${RUNNER_TEMP}/pages-refresh-result.json"
+      - name: Capture release artifact metrics
+        run: |
+          total_files="$(find out -type f | wc -l | tr -d ' ')"
+          output_size="$(du -sh out | awk '{print $1}')"
+          TOTAL_FILES="${total_files}" OUTPUT_SIZE="${output_size}" node <<'NODE'
+          const { appendFileSync } = require("node:fs");
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
+            "## Pages release",
+            "",
+            `- Commit: \`${process.env.GITHUB_SHA}\``,
+            `- Output: ${process.env.TOTAL_FILES} files, ${process.env.OUTPUT_SIZE}`,
+            `- Run: ${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
+            "- Rollback: select the prior successful deployment in Cloudflare Pages deployment history.",
+            "",
+          ].join("\n"));
+          NODE
+      - name: Save live sitemap for IndexNow diff
+        if: ${{ vars.INDEXNOW_ENABLED == 'true' }}
+        continue-on-error: true
+        run: curl -fsS --max-time 30 -o "${RUNNER_TEMP}/previous-sitemap.xml" https://pharos.watch/sitemap.xml
+      - name: Publish immutable preview objects before Pages activation
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID: ${{ secrets.R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID }}
+          R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY }}
+        run: |
+          publish_dir="${RUNNER_TEMP}/r2-publish"
+          mkdir -p "${publish_dir}"
+          npm run publish:social-previews -- --out-dir out --execute > "${publish_dir}/social-previews.log" 2>&1 &
+          social_pid=$!
+          npm run publish:dataset-editions -- --out-dir out --execute > "${publish_dir}/dataset-editions.log" 2>&1 &
+          dataset_pid=$!
+          social_status=0
+          wait "${social_pid}" || social_status=$?
+          dataset_status=0
+          wait "${dataset_pid}" || dataset_status=$?
+          echo "::group::Publish social previews (exit ${social_status})"
+          cat "${publish_dir}/social-previews.log"
+          echo "::endgroup::"
+          echo "::group::Publish dataset editions (exit ${dataset_status})"
+          cat "${publish_dir}/dataset-editions.log"
+          echo "::endgroup::"
+          if [ "${social_status}" -ne 0 ] || [ "${dataset_status}" -ne 0 ]; then
+            exit 1
+          fi
+      - name: Deploy Pages
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >-
+          npx --no-install wrangler pages deploy out
+          --project-name=stablecoin-dashboard
+          --branch=main
+          --commit-hash="${GITHUB_SHA}"
+          --commit-dirty=true
+          --commit-message="GitHub Actions run ${GITHUB_RUN_ID}"
+      - id: pages-deployment
+        name: Resolve active Pages deployment
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          deployments_file="${RUNNER_TEMP}/pages-deployments.json"
+          npx --no-install wrangler pages deployment list \
+            --project-name=stablecoin-dashboard \
+            --environment=production \
+            --json > "${deployments_file}"
+
+          PAGES_DEPLOYMENTS_FILE="${deployments_file}" node <<'NODE'
+          const { appendFileSync, readFileSync } = require("node:fs");
+          const deployments = JSON.parse(
+            readFileSync(process.env.PAGES_DEPLOYMENTS_FILE, "utf8"),
+          );
+          const deployment = deployments[0];
+          const expectedSource = process.env.GITHUB_SHA.slice(0, 7);
+
+          if (
+            deployment?.Environment !== "Production"
+            || deployment?.Branch !== "main"
+            || deployment?.Source !== expectedSource
+          ) {
+            throw new Error(
+              `Latest Pages deployment did not match this release: ${JSON.stringify(deployment ?? null)}`,
+            );
+          }
+
+          const deploymentUrl = new URL(deployment.Deployment);
+          if (
+            deploymentUrl.protocol !== "https:"
+            || !deploymentUrl.hostname.endsWith(".stablecoin-dashboard.pages.dev")
+          ) {
+            throw new Error(`Unexpected Pages deployment URL: ${deployment.Deployment}`);
+          }
+
+          appendFileSync(process.env.GITHUB_OUTPUT, `deployment_url=${deploymentUrl.origin}\n`);
+          console.log(
+            `[pages-deployment] OK deployment=${deployment.Id} source=${deployment.Source} url=${deploymentUrl.origin}`,
+          );
+          NODE
+      - name: Verify deployment release marker
+        env:
+          DEPLOYMENT_URL: ${{ steps.pages-deployment.outputs.deployment_url }}
+        run: |
+          node --import tsx scripts/maintenance/wait-pages-release-marker.ts \
+            --url "${DEPLOYMENT_URL}/__pharos_release.json" \
+            --attempts 24 \
+            --delay-ms 5000
+          {
+            echo "- Deployment: ${DEPLOYMENT_URL}"
+            echo "- Release marker: verified for \`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify deployed HTML static CSP
+        env:
+          DEPLOYMENT_URL: ${{ steps.pages-deployment.outputs.deployment_url }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { verifyPagesDeploymentCsp } from "./scripts/maintenance/smoke-ops.mjs";
+          await verifyPagesDeploymentCsp(process.env.DEPLOYMENT_URL);
+          NODE
+      - name: Ping IndexNow with changed sitemap URLs
+        id: indexnow
+        if: ${{ !cancelled() && steps.deploy.outcome == 'success' && vars.INDEXNOW_ENABLED == 'true' }}
+        continue-on-error: true
+        run: |
+          if ! node scripts/ci/indexnow-ping.mjs --previous "${RUNNER_TEMP}/previous-sitemap.xml"; then
+            echo "::warning::IndexNow submission failed. Check the batch log for details."
+            exit 1
+          fi
 
   worker-acceptance:
     needs:
       - plan
       - deploy-worker
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.deploy-worker.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.deploy-worker.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -437,7 +766,7 @@ jobs:
     needs:
       - plan
       - pages-release
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.pages-release.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.result == 'success' && needs.pages-release.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -459,6 +788,10 @@ jobs:
           PAGES_DEPLOYED: "true"
           WORKER_DEPLOYED: "false"
           EXPECTED_PAGES_COMMIT: ${{ github.sha }}
+          EXPECTED_PAGES_RUN_ID: ${{ needs.pages-release.outputs.release_run_id }}
+          EXPECTED_PAGES_RUN_ATTEMPT: ${{ needs.pages-release.outputs.release_run_attempt }}
+          REQUIRE_PAGES_RUN_IDENTITY: "true"
+          REQUIRE_PAGES_REFRESH_COMPLETE: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
         run: node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/run-post-deploy-acceptance.ts
       - id: verdict
         name: Summarize Pages release acceptance verdict
@@ -467,11 +800,14 @@ jobs:
           PAGES_PROBES_OUTCOME: ${{ steps.pages-probes.outcome }}
           PAGES_PROBES_VERDICT: ${{ steps.pages-probes.outputs.outcome }}
         run: |
+          unexpected_verdict=0
           if [[ "$PAGES_PROBES_OUTCOME" == "success" ]]; then
             if [[ "$PAGES_PROBES_VERDICT" == "superseded" || "$PAGES_PROBES_VERDICT" == "pending" || "$PAGES_PROBES_VERDICT" == "passed" ]]; then
               verdict="$PAGES_PROBES_VERDICT"
             else
-              verdict="passed"
+              verdict="failed"
+              unexpected_verdict=1
+              echo "::error::Pages probes succeeded without an explicit verdict (got '${PAGES_PROBES_VERDICT}')."
             fi
           else
             verdict="failed"
@@ -488,21 +824,90 @@ jobs:
             echo "| Pages release shell marker | \`${PAGES_PROBES_OUTCOME}\` |"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$unexpected_verdict" -ne 0 ]]; then
+            exit 1
+          fi
 
-  first-execution-kick:
-    # Scheduled monitor delivery is best effort and often hours late, so each
-    # Worker deploy also requests one first-execution evaluation. The monitor
-    # owns grading and issue writes; this job holds only dispatch permission.
+  incident:
     needs:
-      - deploy-worker
-    if: ${{ always() && needs.deploy-worker.result == 'success' }}
+      - plan
+      - pages-prepare
+      - pages-release
+      - pages-acceptance
+    if: ${{ always() && !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: deploy-cloudflare-rebuild-incident
+      cancel-in-progress: false
     permissions:
-      actions: write
+      actions: read
+      contents: read
+      issues: write
     steps:
-      - name: Dispatch the post-deploy first-execution monitor
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - id: classify-outcome
+        name: Classify scheduled Pages rebuild outcome
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run cron-liveness.yml --ref main -f mode=post-deploy -f deploy_sha="$GITHUB_SHA"
+          PLAN_RESULT: ${{ needs.plan.result }}
+          WORKER_PARITY_FAILED: ${{ needs.plan.outputs.worker_parity_failed }}
+          PAGES_REQUIRED: ${{ needs.plan.outputs.pages_required }}
+          PREPARE_RESULT: ${{ needs.pages-prepare.result }}
+          RELEASE_RESULT: ${{ needs.pages-release.result }}
+          ACCEPTANCE_RESULT: ${{ needs.pages-acceptance.result }}
+          ACCEPTANCE_VERDICT: ${{ needs.pages-acceptance.outputs.verdict }}
+        run: |
+          set -euo pipefail
+          newer_run=""
+          listing_ok=false
+          if [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ ]] \
+            && runs_json="$(gh api "repos/${GH_REPO}/actions/workflows/deploy-cloudflare.yml/runs?branch=main&event=schedule&per_page=10" 2>/dev/null)" \
+            && newer_run="$(printf '%s' "$runs_json" | jq -er --argjson current "$GITHUB_RUN_ID" 'if (.workflow_runs | type) == "array" and (.workflow_runs | all(type == "object" and (.id | type) == "number" and (.id > 0) and (.id == (.id | floor)))) then ([.workflow_runs[] | select(.id > $current and .conclusion != "cancelled")][0].id // "") else error("invalid workflow_runs") end' 2>/dev/null)"; then
+            listing_ok=true
+          fi
+          ordering_unavailable=false
+          if [[ "${GITHUB_RUN_ATTEMPT:-1}" != "1" && "$listing_ok" != "true" ]]; then
+            outcome="unavailable"
+            ordering_unavailable=true
+            echo "::error::Cannot verify scheduled run ordering on rerun attempt ${GITHUB_RUN_ATTEMPT:-unknown}; standing down without mutating rebuild-pages incident."
+          elif [[ -n "$newer_run" ]]; then
+            outcome="unavailable"
+          elif [[ "$PLAN_RESULT" != "success" || "$WORKER_PARITY_FAILED" != "false" ]]; then
+            outcome="failure"
+          elif [[ "$PAGES_REQUIRED" == "false" ]]; then
+            if [[ "$PREPARE_RESULT" == "skipped" && "$RELEASE_RESULT" == "skipped" && "$ACCEPTANCE_RESULT" == "skipped" ]]; then
+              outcome="success"
+            else
+              outcome="failure"
+            fi
+          elif [[ "$PAGES_REQUIRED" == "true" ]]; then
+            if [[ "$PREPARE_RESULT" == "success" && "$RELEASE_RESULT" == "success" && "$ACCEPTANCE_RESULT" == "success" ]]; then
+              if [[ "$ACCEPTANCE_VERDICT" == "passed" ]]; then
+                outcome="success"
+              elif [[ "$ACCEPTANCE_VERDICT" == "superseded" || "$ACCEPTANCE_VERDICT" == "pending" ]]; then
+                outcome="unavailable"
+              else
+                outcome="failure"
+              fi
+            else
+              outcome="failure"
+            fi
+          else
+            outcome="failure"
+          fi
+          echo "outcome=${outcome}" >> "$GITHUB_OUTPUT"
+          echo "ordering_unavailable=${ordering_unavailable}" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: rebuild-pages
+          title: Daily Pages rebuild failed
+          outcome: ${{ steps.classify-outcome.outputs.outcome }}
+          runbook: docs/deployment-process.md
+      - name: Fail when rerun ordering could not be verified
+        if: ${{ !cancelled() && steps.classify-outcome.outputs.ordering_unavailable == 'true' }}
+        run: exit 1

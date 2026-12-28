@@ -50,9 +50,7 @@ const readWorkflow = (name: string) => {
 const prWorkflow = () => readWorkflow("pull-request-checks.yml") as Workflow;
 const nightlyWorkflow = () => readWorkflow("nightly-validation.yml") as Workflow;
 const weeklyWorkflow = () => readWorkflow("weekly-validation.yml") as Workflow;
-const pagesWorkflow = () => readWorkflow("pages-release.yml") as Workflow;
 const deployWorkflow = () => readWorkflow("deploy-cloudflare.yml") as Workflow;
-const prepareWorkflow = () => readWorkflow("pages-prepare.yml") as Workflow;
 const workflowNames = () => readdirSync(resolve(process.cwd(), ".github/workflows")).filter((file) => file.endsWith(".yml"));
 const actionNames = () => readdirSync(resolve(process.cwd(), ".github/actions")).filter((dir) => existsSync(resolve(process.cwd(), `.github/actions/${dir}/action.yml`)));
 
@@ -169,8 +167,7 @@ describe("CI security and action pinning", () => {
   });
 
   it("gates every dispatchable secret-reading job on main", () => {
-    // deploy-cloudflare's plan job refuses non-main refs before any credentialed job.
-    for (const name of workflowNames().filter((file) => file !== "deploy-cloudflare.yml")) {
+    for (const name of workflowNames()) {
       const workflow = readWorkflow(name) as Workflow;
       if (!Object.hasOwn(workflow.on ?? {}, "workflow_dispatch")) continue;
       for (const [id, job] of Object.entries(workflow.jobs)) {
@@ -220,9 +217,9 @@ describe("CI security and action pinning", () => {
   it("disables writable node_modules caches in credential-holding deploy and secret-reading jobs", () => {
     const setupRefs = new Set([workspaceAction, localWorkspaceAction]);
     const setupOf = (job: WorkflowJob) => job.steps?.find((step) => setupRefs.has(step.uses ?? ""));
-    expect(setupOf(prepareWorkflow().jobs["pages-prepare"])?.with?.["node-modules-cache"]).toBe("false");
+    expect(setupOf(deployWorkflow().jobs["pages-prepare"])?.with?.["node-modules-cache"]).toBe("false");
     expect(setupOf(deployWorkflow().jobs["deploy-worker"])?.with?.["node-modules-cache"]).toBe("false");
-    expect(pagesWorkflow().jobs["pages-release"].steps?.some((s) => s.uses?.startsWith("actions/cache"))).toBe(false);
+    expect(deployWorkflow().jobs["pages-release"].steps?.some((s) => s.uses?.startsWith("actions/cache"))).toBe(false);
     for (const name of workflowNames()) {
       const workflow = readWorkflow(name) as Workflow;
       for (const [id, job] of Object.entries(workflow.jobs)) {
@@ -291,9 +288,9 @@ describe("CI security and action pinning", () => {
     const baselineUpload = namedStep(nightlyLighthouse.steps, "Retain hydrated Pages DOM manifest baseline");
     expect(baselineUpload?.if).toContain("!cancelled() && github.ref == 'refs/heads/main'");
     expect(baselineUpload?.with?.name).toBe("pages-dom-manifest-${{ github.sha }}");
-    expect(readRepoFile(".github/workflows/pages-release.yml")).not.toContain("pages-dom-manifest");
+    expect(readRepoFile(".github/workflows/deploy-cloudflare.yml")).not.toContain("pages-dom-manifest");
 
-    for (const name of ["curation-weekly", "ops-daily", "data-refresh", "safety-map-refresh", "shock-coverage-refresh", "cron-liveness", "production-canaries", "worker-memory-monitor", "security"]) {
+    for (const name of ["curation-weekly", "ops-daily", "data-refresh", "deploy-cloudflare", "safety-map-refresh", "shock-coverage-refresh", "cron-liveness", "production-canaries", "validation-archive-roll", "worker-memory-monitor", "security"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
       if (workflow.includes("uses: $/.github/actions/upsert-incident-issue")) {
         const cli = readRepoFile("scripts/ci/upsert-incident-issue.ts");
@@ -334,6 +331,10 @@ describe("deploy safety and credential isolation", () => {
     expect(steps[publicVerify]?.env?.VERIFY_WORKER_VERSION_TAG).toBe("true");
     expect(steps[markers]?.run).toContain("WHERE excluded.updated_at >= cache.updated_at");
     expect(steps[markers]?.run).not.toContain("exit 0");
+    // Both heavy and public activation markers are written in a single batched wrangler d1 execute call.
+    expect(steps[markers]?.run?.match(/wrangler d1 execute/g)).toHaveLength(1);
+    expect(steps[markers]?.run).toContain("worker-active-version:heavy");
+    expect(steps[markers]?.run).toContain("worker-active-version:public");
     const scenarioSteps = (readWorkflow("data-refresh.yml") as Workflow).jobs["dependency-scenarios"].steps ?? [];
     expect(scenarioSteps.some((s) =>
       s.run?.includes("SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST") &&
@@ -349,29 +350,46 @@ describe("deploy safety and credential isolation", () => {
     const credentialKeys = ["CLOUDFLARE_API_TOKEN", ...measurementsKeys];
     for (const [jobName, file] of [
       ["deploy-worker", "deploy-cloudflare.yml"],
-      ["pages-release", "pages-release.yml"],
+      ["pages-release", "deploy-cloudflare.yml"],
       ["post-deploy", "cron-liveness.yml"],
     ] as const) {
       const job = (readWorkflow(file) as Workflow).jobs[jobName];
       for (const key of credentialKeys) expect(job.env?.[key], `${file}:${jobName}:${key}`).toBeUndefined();
     }
 
-    for (const file of ["pages-release.yml", "production-canaries.yml", "weekly-validation.yml"]) {
+    for (const file of ["deploy-cloudflare.yml", "production-canaries.yml", "weekly-validation.yml"]) {
       const workflow = readWorkflow(file) as Workflow;
       expect(workflow.env?.SITE_SESSION_SIGNING_KEY, file).toBeUndefined();
       for (const job of Object.values(workflow.jobs)) expect(job.env?.SITE_SESSION_SIGNING_KEY, file).toBeUndefined();
     }
 
-    const pagesSteps = pagesWorkflow().jobs["pages-release"].steps ?? [];
+    const deploy = deployWorkflow();
+    expect(deploy.permissions).toEqual({});
+    expect(deploy.jobs["first-execution-kick"]).toBeUndefined();
+    expect(JSON.stringify(deploy.jobs["pages-prepare"])).not.toMatch(/\bsecrets\./);
+    expect(deploy.jobs["pages-prepare"].permissions).toEqual({ contents: "read" });
+    expect(deploy.jobs["pages-release"].needs).toEqual(["plan", "deploy-worker", "pages-prepare"]);
+    expect(deploy.jobs["pages-release"].environment).toEqual({ name: "production", url: expect.any(String) });
+
+    const pagesSteps = deploy.jobs["pages-release"].steps ?? [];
     const build = namedStep(pagesSteps, "Build clean production export")!;
     expect(build.run).toContain("env -u SITE_API_SHARED_SECRET npx --no-install next build --webpack");
     expect(build.run).toContain("env -u SITE_API_SHARED_SECRET -u SITE_SESSION_SIGNING_KEY npm run postbuild");
     expect(namedStep(pagesSteps, "Reject signing key in exported site")?.run).toContain('grep -rqF -- "$SITE_SESSION_SIGNING_KEY" out');
     expect(namedStep(pagesSteps, "Reject secrets in retained release data")?.run).toContain('grep -aqF -- "$secret" "$release_data_tar"');
-    expect(pagesWorkflow().jobs["pages-release"].environment).toEqual({ name: "production", url: expect.any(String) });
+    expect(readRepoFile(".github/workflows/deploy-cloudflare.yml")).not.toContain("PHAROS_PAGES_REPLAY");
+    expect(readRepoFile(".github/workflows/deploy-cloudflare.yml")).not.toContain("indexnow-pending");
+    for (const [jobId, job] of Object.entries(deploy.jobs)) {
+      for (const step of job.steps ?? []) {
+        expect(step.run ?? "", `deploy-cloudflare.yml:${jobId}:${step.name ?? step.id ?? "step"}`).not.toContain("${{");
+      }
+    }
 
-    for (const workflow of ["deploy-cloudflare.yml", "pages-release.yml", "rebuild-pages.yml", "pages-prepare.yml"]) {
-      expect(readRepoFile(`.github/workflows/${workflow}`), workflow).not.toContain("PHAROS_PAGES_REPLAY");
+    const markerStep = namedStep(pagesSteps, "Write release marker")!;
+    expect(markerStep.run).toContain("scripts/maintenance/wait-pages-release-marker.ts --write out/__pharos_release.json --refresh-result");
+    const markerWriter = readRepoFile("scripts/maintenance/wait-pages-release-marker.ts");
+    for (const field of ["refreshedAt", "refreshComplete", "datasetEditionDate", "latestDailyDigestDate", "latestWeeklyDigestDate"]) {
+      expect(markerWriter).toContain(field);
     }
 
     const validation = namedStep(pagesSteps, "Validate prepared workspace artifact name")!;
@@ -388,7 +406,7 @@ describe("deploy safety and credential isolation", () => {
       expect(result.status).toBe(status);
     }
 
-    const packStep = stepByRun(prepareWorkflow().jobs["pages-prepare"].steps, "tar -I")!;
+    const packStep = stepByRun(deploy.jobs["pages-prepare"].steps, "tar -I")!;
     expect(packStep.run).toContain("GENERATED_ARTIFACT_REGISTRY");
     const nodeScript = packStep.run!.match(/node --input-type=module -e '([\s\S]*?)'/)?.[1];
     expect(nodeScript).toBeTruthy();
@@ -432,13 +450,133 @@ describe("deploy safety and credential isolation", () => {
     expect(weekly.jobs["web-vitals"].if).toBe("${{ github.ref == 'refs/heads/main' && vars.GA4_PROPERTY_ID != '' }}");
     expect(weekly.jobs["weekly-red"].needs).not.toContain("web-vitals");
 
-    for (const name of ["rebuild-pages", "validation-archive-roll"]) {
-      const { incident, ...work } = (readWorkflow(`${name}.yml`) as Workflow).jobs;
-      expect([incident.needs].flat().sort()).toEqual(Object.keys(work).sort());
-      expect(incident.if).toContain("!cancelled() && github.ref == 'refs/heads/main'");
-      expect(incident).toMatchObject({ uses: "$/.github/workflows/upsert-incident-issue.yml", permissions: { contents: "read", issues: "write" } });
-      expect(existsSync(String(incident.with?.runbook ?? "docs/runbooks/workflow-incidents.md"))).toBe(true);
+    // Retired workflow files and wrapper must stay absent; deploy-cloudflare and validation-archive-roll reconcile via the shared action.
+    for (const retired of ["pages-prepare.yml", "pages-release.yml", "rebuild-pages.yml", "post-deploy-first-execution.yml", "upsert-incident-issue.yml"]) {
+      expect(workflowNames(), retired).not.toContain(retired);
     }
+    expect(workflowNames()).toHaveLength(14);
+
+    const deploy = deployWorkflow();
+    expect(deploy.on?.schedule).toEqual([{ cron: "50 8 * * *" }]);
+    expect((deploy.on?.workflow_dispatch as { inputs?: Record<string, { default?: unknown; options?: string[] }> })?.inputs).toMatchObject({
+      surface: { default: "auto", options: ["auto", "both", "worker", "pages"] },
+      force_pages_rebuild: { default: false },
+    });
+    expect(deploy.jobs.plan.outputs?.plan_attempt).toBe("${{ steps.classify.outputs.plan_attempt }}");
+    expect(deploy.jobs["pages-release"].outputs).toMatchObject({
+      release_run_id: "${{ steps.release-marker.outputs.run_id }}",
+      release_run_attempt: "${{ steps.release-marker.outputs.run_attempt }}",
+    });
+    const scheduleGuardStep = namedStep(deploy.jobs["pages-release"].steps, "Verify scheduled release plan is fresh and on current main");
+    expect(scheduleGuardStep?.if).toBe("${{ github.event_name == 'schedule' }}");
+    expect(scheduleGuardStep?.env?.PLAN_ATTEMPT).toBe("${{ needs.plan.outputs.plan_attempt }}");
+    expect(scheduleGuardStep?.run).toContain("git/ref/heads/main");
+
+    const pagesProbesStep = (deploy.jobs["pages-acceptance"].steps ?? []).find((step) => step.id === "pages-probes");
+    expect(pagesProbesStep?.env).toMatchObject({
+      EXPECTED_PAGES_RUN_ID: "${{ needs.pages-release.outputs.release_run_id }}",
+      EXPECTED_PAGES_RUN_ATTEMPT: "${{ needs.pages-release.outputs.release_run_attempt }}",
+      REQUIRE_PAGES_RUN_IDENTITY: "true",
+      REQUIRE_PAGES_REFRESH_COMPLETE: "${{ github.event_name == 'schedule' && 'true' || 'false' }}",
+    });
+    const pagesVerdictStep = (deploy.jobs["pages-acceptance"].steps ?? []).find((step) => step.id === "verdict");
+    expect(pagesVerdictStep?.run).toBeTruthy();
+
+    const deployIncident = deploy.jobs.incident;
+    expect([deployIncident.needs].flat().sort()).toEqual(["pages-acceptance", "pages-prepare", "pages-release", "plan"]);
+    expect(deployIncident.if).toBe("${{ always() && !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}");
+    expect(deployIncident.permissions).toEqual({ actions: "read", contents: "read", issues: "write" });
+    expect(deployIncident.concurrency).toEqual({ group: "deploy-cloudflare-rebuild-incident", "cancel-in-progress": false });
+    const classifyOutcomeStep = (deployIncident.steps ?? []).find((step) => step.id === "classify-outcome");
+    expect(classifyOutcomeStep?.run).toBeTruthy();
+    const deployUpsert = (deployIncident.steps ?? []).find((step) => step.uses === "$/.github/actions/upsert-incident-issue");
+    expect(deployUpsert?.with).toMatchObject({
+      key: "rebuild-pages",
+      title: "Daily Pages rebuild failed",
+      outcome: "${{ steps.classify-outcome.outputs.outcome }}",
+      runbook: "docs/deployment-process.md",
+    });
+    expect(existsSync(String(deployUpsert?.with?.runbook ?? ""))).toBe(true);
+    const orderingFailStep = namedStep(deployIncident.steps, "Fail when rerun ordering could not be verified");
+    expect(orderingFailStep?.if).toBe("${{ !cancelled() && steps.classify-outcome.outputs.ordering_unavailable == 'true' }}");
+
+    // Execute the exact Pages verdict step and scheduled incident outcome classifier against real state combinations.
+    const tmpBin = mkdtempSync(join(tmpdir(), "deploy-incident-bin-"));
+    try {
+      const ghStub = join(tmpBin, "gh");
+      writeFileSync(
+        ghStub,
+        "#!/usr/bin/env bash\nif [[ \"${STUB_GH_EXIT:-0}\" != \"0\" ]]; then exit \"${STUB_GH_EXIT}\"; fi\nprintf '%s' \"$STUB_RUNS_JSON\"\n",
+      );
+      chmodSync(ghStub, 0o755);
+      const runVerdict = (envOverrides: Record<string, string>) => {
+        const outPath = join(tmpBin, `verdict-out-${Math.random().toString(36).slice(2)}`);
+        const summaryPath = join(tmpBin, `verdict-sum-${Math.random().toString(36).slice(2)}`);
+        const res = spawnSync("bash", ["-e", "-c", pagesVerdictStep!.run!], {
+          encoding: "utf8",
+          env: { ...process.env, GITHUB_OUTPUT: outPath, GITHUB_STEP_SUMMARY: summaryPath, ...envOverrides },
+        });
+        return { status: res.status, output: existsSync(outPath) ? readFileSync(outPath, "utf8").trim() : "" };
+      };
+      // Pages verdict step must fail closed on missing or unknown probe verdicts instead of defaulting to passed.
+      expect(runVerdict({ PAGES_PROBES_OUTCOME: "success", PAGES_PROBES_VERDICT: "passed" })).toEqual({ status: 0, output: "verdict=passed" });
+      expect(runVerdict({ PAGES_PROBES_OUTCOME: "success", PAGES_PROBES_VERDICT: "superseded" })).toEqual({ status: 0, output: "verdict=superseded" });
+      expect(runVerdict({ PAGES_PROBES_OUTCOME: "success", PAGES_PROBES_VERDICT: "" })).toEqual({ status: 1, output: "verdict=failed" });
+      expect(runVerdict({ PAGES_PROBES_OUTCOME: "success", PAGES_PROBES_VERDICT: "mystery" })).toEqual({ status: 1, output: "verdict=failed" });
+
+      const runClassifier = (envOverrides: Record<string, string>) => {
+        const outPath = join(tmpBin, `out-${Math.random().toString(36).slice(2)}`);
+        const res = spawnSync("bash", ["-e", "-c", classifyOutcomeStep!.run!], {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: `${tmpBin}${delimiter}${process.env.PATH ?? ""}`,
+            GITHUB_OUTPUT: outPath,
+            GITHUB_RUN_ID: "100",
+            GITHUB_RUN_ATTEMPT: "1",
+            GH_TOKEN: "stub",
+            GH_REPO: "TokenBrice/pharos-watch",
+            STUB_RUNS_JSON: '{"workflow_runs":[]}',
+            ...envOverrides,
+          },
+        });
+        expect(res.status, res.stderr).toBe(0);
+        return Object.fromEntries(readFileSync(outPath, "utf8").trim().split("\n").map((line) => line.split("=")));
+      };
+      // Freshness skip requires parity=false and all three leaves skipped.
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "success", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "failure", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "false", PREPARE_RESULT: "failure", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "failure", ordering_unavailable: "false" });
+      // Rebuild requires all three leaves succeeded AND acceptance verdict=passed; superseded/pending -> unavailable.
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "success", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "superseded" })).toEqual({ outcome: "unavailable", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "pending" })).toEqual({ outcome: "unavailable", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "true", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "failure", ordering_unavailable: "false" });
+      // Obsolete rerun stands down when a strictly newer non-cancelled scheduled run exists.
+      expect(runClassifier({ STUB_RUNS_JSON: '{"workflow_runs":[{"id":101,"conclusion":"failure"}]}', PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "false" });
+      // On reruns (attempt > 1), API failure or invalid/malformed JSON or non-integer run IDs stand down (unavailable) and flag ordering_unavailable=true.
+      expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_GH_EXIT: "1", PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
+      expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_RUNS_JSON: "not-json", PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "failure", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
+      expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_RUNS_JSON: "{}", PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
+      expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_RUNS_JSON: '{"workflow_runs":[{"id":"101","conclusion":"failure"}]}', PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
+    } finally {
+      rmSync(tmpBin, { recursive: true, force: true });
+    }
+
+    const archive = readWorkflow("validation-archive-roll.yml") as Workflow;
+    const archiveIncident = archive.jobs.incident;
+    expect([archiveIncident.needs].flat()).toEqual(["archive"]);
+    expect(archiveIncident.if).toBe("${{ !cancelled() && github.ref == 'refs/heads/main' && github.event.schedule == '30 2 * * *' && needs.archive.result != 'success' }}");
+    expect(archiveIncident.permissions).toEqual({ contents: "read", issues: "write" });
+    expect(archiveIncident.concurrency).toEqual({ group: "validation-archive-roll-incident", "cancel-in-progress": false });
+    const archiveUpsert = (archiveIncident.steps ?? []).find((step) => step.uses === "$/.github/actions/upsert-incident-issue");
+    expect(archiveUpsert?.with).toMatchObject({
+      key: "validation-archive-roll",
+      title: "Validation archive day not sealed",
+      outcome: "failure",
+      runbook: "docs/process/pre-cliff-baseline.md",
+    });
+    expect(existsSync(String(archiveUpsert?.with?.runbook ?? ""))).toBe(true);
 
     // Consolidated curation, daily ops, and data-producer workflows reconcile directly via the shared action.
     for (const [name, reconcileJob, expectedKeys] of [

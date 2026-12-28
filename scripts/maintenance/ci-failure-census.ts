@@ -154,7 +154,7 @@ async function workflowRuns(endpoint: string, start: number, end: number): Promi
 }
 export function workflowKind(path: string) {
   if (/pull-request-checks\.yml$/.test(path)) return "pr";
-  if (/deploy-cloudflare|rebuild-pages/.test(path)) return "deploy";
+  if (/deploy-cloudflare/.test(path)) return "deploy";
   if (/nightly/.test(path)) return "nightly";
   if (/weekly/.test(path)) return "weekly";
   if (/refresh/.test(path)) return "refresh";

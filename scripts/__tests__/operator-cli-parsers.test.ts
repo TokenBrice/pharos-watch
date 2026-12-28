@@ -13,7 +13,7 @@ import {parseD1InsightsArgs as d1} from "../maintenance/capture-d1-insights.mjs"
 import {failedRouteRow,formatTable,parseSeoRenderBudgetArgs as seo,runSeoRenderBudget as runSeo} from "../maintenance/audit-seo-render-budget.mjs"
 import {isReplayEligibleRoute} from "../lib/seo-render-facts.mjs"
 import {parseAgentWorktreeArgs as worktree,runAgentWorktree as runTree} from "../maintenance/agent-worktree"
-import {run as wait} from "../maintenance/wait-pages-release-marker.ts"
+import { buildPagesReleaseMarker, run as wait } from "../maintenance/wait-pages-release-marker.ts";
 
 const args=(line:string)=>line?line.split(" "):[]
 const boot="--path lane --base HEAD"
@@ -81,6 +81,31 @@ e(new URL(String(input)).searchParams.get("expected")).toBe("target");return Res
 })
 await wait(["--url","https://one.test/m.json","--marker",join(dir,"m.json"),"--attempts","2","--delay-ms","0"])
 e(fetch).toHaveBeenCalledTimes(2)
+}))
+it("rejects older same-SHA runId/runAttempt until exact marker is live and serializes strict boolean refreshComplete",()=>withTempRepo("release-marker-run",{
+"m.json":'{"commit":"target","runId":"200","runAttempt":"2"}',
+"ok-refresh.json":'{"digests":{"ok":true},"depegEvents":{"ok":true},"publicDatasets":{"ok":true}}',
+"bad-refresh.json":'{"digests":{"ok":"false"},"depegEvents":{"ok":true},"publicDatasets":{"ok":true}}',
+"dataset.ts":'export const PUBLIC_DATASET_CURRENT_DATE = "2026-12-27";\n',
+"digests.json":'[{"date":"2026-12-28","digestType":"daily"},{"date":"2026-12-28-weekly","digestType":"weekly"}]',
+},async dir=>{
+const responses=[{commit:"target",runId:"199",runAttempt:"1"},{commit:"target",runId:"200",runAttempt:"1"},{commit:"target",runId:"200",runAttempt:"2"}]
+const fetch=vi.spyOn(globalThis,"fetch").mockImplementation(async()=>Response.json(responses.shift()))
+await wait(["--url","https://one.test/m.json","--marker",join(dir,"m.json"),"--attempts","3","--delay-ms","0"])
+e(fetch).toHaveBeenCalledTimes(3)
+const okMarker=buildPagesReleaseMarker({
+commit:"target",runId:"200",runAttempt:"2",refreshedAt:"2026-12-28T08:50:00Z",
+refreshResultPath:join(dir,"ok-refresh.json"),datasetModulePath:join(dir,"dataset.ts"),digestsPath:join(dir,"digests.json"),
+})
+e(okMarker).toMatchObject({
+commit:"target",runId:"200",runAttempt:"2",refreshedAt:"2026-12-28T08:50:00Z",
+refreshComplete:true,datasetEditionDate:"2026-12-27",latestDailyDigestDate:"2026-12-28",latestWeeklyDigestDate:"2026-12-28-weekly",
+})
+const badMarker=buildPagesReleaseMarker({
+commit:"target",runId:"200",runAttempt:"2",
+refreshResultPath:join(dir,"bad-refresh.json"),datasetModulePath:join(dir,"dataset.ts"),digestsPath:join(dir,"digests.json"),
+})
+e(badMarker.refreshComplete).toBe(false)
 }))
 
 describe("SEO render audit CLI and report", () => {

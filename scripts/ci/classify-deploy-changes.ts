@@ -66,6 +66,8 @@ export interface DeployClassification {
   workerChanged: boolean;
   /** One selected Worker release always deploys the public/heavy pair. */
   workerDeployRequired: boolean;
+  /** True only when a scheduled Pages rebuild fails closed on active Worker parity. */
+  workerParityFailed?: boolean;
 }
 
 interface ClassifyDeployChangesOptions {
@@ -483,6 +485,99 @@ export function emitGithubOutputs(classification: DeployClassification): void {
   writeGithubOutputLine("v9_contagion_required", classification.v9ContagionRequired ? "true" : "false");
   writeGithubOutputLine("v9_resource_required", classification.v9ResourceRequired ? "true" : "false");
   writeGithubOutputLine("worker_deploy_required", classification.workerDeployRequired ? "true" : "false");
+  writeGithubOutputLine("worker_parity_failed", classification.workerParityFailed ? "true" : "false");
+}
+
+export const LIVE_PAGES_RELEASE_MARKER_URL = "https://stablecoin-dashboard.pages.dev/__pharos_release.json";
+const FULL_SHA_RE = /^[a-f0-9]{40}$/i;
+const RELEASE_MARKER_TIMEOUT_MS = 15_000;
+const DAY_MS = 86_400_000;
+
+export interface PagesReleaseFreshnessResult {
+  fresh: boolean;
+  reason: string;
+}
+
+export async function checkLivePagesReleaseFreshness({
+  headSha,
+  fetchImpl = fetch,
+  markerUrl = LIVE_PAGES_RELEASE_MARKER_URL,
+  now = () => Date.now(),
+}: {
+  headSha?: string;
+  fetchImpl?: typeof fetch;
+  markerUrl?: string;
+  now?: () => number;
+} = {}): Promise<PagesReleaseFreshnessResult> {
+  if (!headSha || !FULL_SHA_RE.test(headSha)) {
+    return { fresh: false, reason: "missing or invalid head SHA" };
+  }
+  const nowMs = now();
+  const nowDate = new Date(nowMs);
+  const todayUtc = nowDate.toISOString().slice(0, 10);
+  const yesterdayUtc = new Date(nowMs - DAY_MS).toISOString().slice(0, 10);
+  const isMondayUtc = nowDate.getUTCDay() === 1;
+
+  let response: Response;
+  try {
+    const url = new URL(markerUrl);
+    url.searchParams.set("cache", String(nowMs));
+    response = await fetchImpl(url, {
+      cache: "no-store",
+      headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+      signal: AbortSignal.timeout(RELEASE_MARKER_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { fresh: false, reason: `live release marker fetch failed: ${message}` };
+  }
+
+  if (!response.ok) {
+    await response.body?.cancel();
+    return { fresh: false, reason: `live release marker returned HTTP ${response.status}` };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await response.text());
+  } catch {
+    return { fresh: false, reason: "live release marker is not valid JSON" };
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { fresh: false, reason: "live release marker is not a JSON object" };
+  }
+  const marker = parsed as Record<string, unknown>;
+  if (typeof marker.commit !== "string" || marker.commit !== headSha) {
+    return { fresh: false, reason: `live release marker commit mismatch (got ${String(marker.commit ?? "missing")})` };
+  }
+  if (marker.refreshComplete !== true) {
+    return { fresh: false, reason: `live release marker refreshComplete is not true (got ${String(marker.refreshComplete)})` };
+  }
+  if (typeof marker.datasetEditionDate !== "string" || marker.datasetEditionDate !== yesterdayUtc) {
+    return {
+      fresh: false,
+      reason: `live release marker datasetEditionDate mismatch (expected ${yesterdayUtc}, got ${String(marker.datasetEditionDate ?? "missing")})`,
+    };
+  }
+  if (typeof marker.latestDailyDigestDate !== "string" || marker.latestDailyDigestDate !== todayUtc) {
+    return {
+      fresh: false,
+      reason: `live release marker latestDailyDigestDate mismatch (expected ${todayUtc}, got ${String(marker.latestDailyDigestDate ?? "missing")})`,
+    };
+  }
+  if (isMondayUtc) {
+    const expectedWeekly = `${todayUtc}-weekly`;
+    if (typeof marker.latestWeeklyDigestDate !== "string" || marker.latestWeeklyDigestDate !== expectedWeekly) {
+      return {
+        fresh: false,
+        reason: `live release marker latestWeeklyDigestDate mismatch (expected ${expectedWeekly}, got ${String(marker.latestWeeklyDigestDate ?? "missing")})`,
+      };
+    }
+  }
+  return {
+    fresh: true,
+    reason: `live release marker is fresh for commit ${headSha.slice(0, 7)}, dataset ${yesterdayUtc}, daily ${todayUtc}${isMondayUtc ? `, weekly ${todayUtc}-weekly` : ""}`,
+  };
 }
 
 export async function activatedWorkerBase(
@@ -512,34 +607,175 @@ export async function activatedWorkerBase(
   }
 }
 
+function surfacePlan({
+  pagesDeployRequired,
+  workerDeployRequired,
+  workerParityFailed = false,
+  reason,
+}: {
+  pagesDeployRequired: boolean;
+  workerDeployRequired: boolean;
+  workerParityFailed?: boolean;
+  reason: string;
+}): DeployClassification {
+  return {
+    changedFiles: [],
+    deployRequired: pagesDeployRequired || workerDeployRequired,
+    docsChanged: false,
+    docsOnly: false,
+    domainReasons: [],
+    domainTier: "none",
+    pagesArtifactRequired: pagesDeployRequired,
+    pagesChanged: pagesDeployRequired,
+    pagesCriticalCssFullPass: pagesDeployRequired,
+    pagesDeployRequired,
+    pagesOgRenderCheck: pagesDeployRequired,
+    reason,
+    v9ContagionRequired: workerDeployRequired,
+    v9ResourceRequired: workerDeployRequired,
+    workerChanged: workerDeployRequired,
+    workerDeployRequired,
+    workerParityFailed,
+  };
+}
+
 export async function runCli(
   env: NodeJS.ProcessEnv = process.env,
   json = false,
   deps: {
     fetchImpl?: typeof fetch;
     execFile?: (cmd: string, args: readonly string[]) => string;
+    now?: () => number;
   } = {},
 ): Promise<DeployClassification> {
-  const classification = classifyDeployChanges({
-    baseSha: env.DEPLOY_BASE_SHA,
-    eventName: env.DEPLOY_EVENT_NAME,
-    headSha: env.DEPLOY_HEAD_SHA,
-    execFile: deps.execFile,
-  });
+  const eventName = env.DEPLOY_EVENT_NAME;
+  let classification: DeployClassification;
 
-  if (env.DEPLOY_COMPARE_ACTIVE_WORKERS === "true") {
-    const worker = classifyDeployChanges({
-      baseSha: await activatedWorkerBase(env, deps),
-      eventName: env.DEPLOY_EVENT_NAME,
+  if (eventName === "schedule") {
+    const activeBase = await activatedWorkerBase(env, deps);
+    if (!activeBase) {
+      const reason = "Scheduled Pages rebuild blocked: unable to verify matching active production Worker deployment SHA";
+      console.error(`::error::${reason}`);
+      classification = surfacePlan({
+        pagesDeployRequired: false,
+        workerDeployRequired: false,
+        workerParityFailed: true,
+        reason,
+      });
+    } else {
+      const workerDiff = classifyDeployChanges({
+        baseSha: activeBase,
+        eventName: "push",
+        headSha: env.DEPLOY_HEAD_SHA,
+        execFile: deps.execFile,
+      });
+      if (workerDiff.workerDeployRequired) {
+        const reason = `Scheduled Pages rebuild blocked: active production Workers (${activeBase.slice(0, 7)}) lag behind main with Worker-impacting changes (${workerDiff.reason})`;
+        console.error(`::error::${reason}`);
+        classification = surfacePlan({
+          pagesDeployRequired: false,
+          workerDeployRequired: false,
+          workerParityFailed: true,
+          reason,
+        });
+      } else {
+        const freshness = await checkLivePagesReleaseFreshness({
+          headSha: env.DEPLOY_HEAD_SHA,
+          fetchImpl: deps.fetchImpl,
+          now: deps.now,
+        });
+        classification = surfacePlan({
+          pagesDeployRequired: !freshness.fresh,
+          workerDeployRequired: false,
+          workerParityFailed: false,
+          reason: freshness.fresh
+            ? `Scheduled Pages rebuild skipped: Worker parity verified (${activeBase.slice(0, 7)}); ${freshness.reason}`
+            : `Scheduled Pages rebuild required: Worker parity verified (${activeBase.slice(0, 7)}); ${freshness.reason}`,
+        });
+      }
+    }
+  } else if (eventName === "workflow_dispatch") {
+    const rawSurface = (env.MANUAL_SURFACE ?? "").trim();
+    const surface = rawSurface === "" ? "auto" : rawSurface;
+    if (surface === "both") {
+      classification = surfacePlan({
+        pagesDeployRequired: true,
+        workerDeployRequired: true,
+        workerParityFailed: false,
+        reason: "Manual dispatch selected surface=both",
+      });
+    } else if (surface === "worker") {
+      classification = surfacePlan({
+        pagesDeployRequired: false,
+        workerDeployRequired: true,
+        workerParityFailed: false,
+        reason: "Manual dispatch selected surface=worker",
+      });
+    } else if (surface === "pages") {
+      classification = surfacePlan({
+        pagesDeployRequired: true,
+        workerDeployRequired: false,
+        workerParityFailed: false,
+        reason: "Manual dispatch selected surface=pages",
+      });
+    } else if (surface === "auto") {
+      const activeBase = await activatedWorkerBase(env, deps);
+      const workerRequired = activeBase === undefined
+        || classifyDeployChanges({
+          baseSha: activeBase,
+          eventName: "push",
+          headSha: env.DEPLOY_HEAD_SHA,
+          execFile: deps.execFile,
+        }).workerDeployRequired;
+      const forcePages = env.FORCE_PAGES_REBUILD === "true";
+      let pagesRequired = forcePages || workerRequired;
+      let pagesReason = forcePages
+        ? "force_pages_rebuild=true"
+        : workerRequired
+          ? "Worker deploy selected"
+          : "";
+      if (!pagesRequired) {
+        const freshness = await checkLivePagesReleaseFreshness({
+          headSha: env.DEPLOY_HEAD_SHA,
+          fetchImpl: deps.fetchImpl,
+          now: deps.now,
+        });
+        pagesRequired = !freshness.fresh;
+        pagesReason = freshness.reason;
+      }
+      classification = surfacePlan({
+        pagesDeployRequired: pagesRequired,
+        workerDeployRequired: workerRequired,
+        workerParityFailed: false,
+        reason: `Manual dispatch surface=auto (worker=${workerRequired ? "required" : `current@${activeBase!.slice(0, 7)}`}; pages=${pagesRequired ? "required" : "fresh"}: ${pagesReason})`,
+      });
+    } else {
+      throw new Error(`Unsupported manual surface: ${surface}`);
+    }
+  } else {
+    classification = classifyDeployChanges({
+      baseSha: env.DEPLOY_BASE_SHA,
+      eventName,
       headSha: env.DEPLOY_HEAD_SHA,
       execFile: deps.execFile,
     });
-    classification.workerDeployRequired = worker.workerDeployRequired;
-    classification.workerChanged = worker.workerChanged;
-    classification.deployRequired = classification.pagesDeployRequired || worker.workerDeployRequired;
-    classification.reason = `${classification.reason}; active Worker comparison: ${worker.reason}`;
-    console.error(`[deploy-changes] Active Worker comparison: ${worker.reason}`);
+    classification.workerParityFailed = false;
+
+    if (env.DEPLOY_COMPARE_ACTIVE_WORKERS === "true") {
+      const worker = classifyDeployChanges({
+        baseSha: await activatedWorkerBase(env, deps),
+        eventName,
+        headSha: env.DEPLOY_HEAD_SHA,
+        execFile: deps.execFile,
+      });
+      classification.workerDeployRequired = worker.workerDeployRequired;
+      classification.workerChanged = worker.workerChanged;
+      classification.deployRequired = classification.pagesDeployRequired || worker.workerDeployRequired;
+      classification.reason = `${classification.reason}; active Worker comparison: ${worker.reason}`;
+      console.error(`[deploy-changes] Active Worker comparison: ${worker.reason}`);
+    }
   }
+
   if (json) {
     console.log(JSON.stringify(classification));
     return classification;
@@ -557,6 +793,7 @@ export async function runCli(
   console.error(`[deploy-changes] pages_og_render_check=${classification.pagesOgRenderCheck}`);
   console.error(`[deploy-changes] worker_changed=${classification.workerChanged}`);
   console.error(`[deploy-changes] worker_deploy_required=${classification.workerDeployRequired}`);
+  console.error(`[deploy-changes] worker_parity_failed=${Boolean(classification.workerParityFailed)}`);
   console.error(`[deploy-changes] deploy_required=${classification.deployRequired}`);
   console.error(`[deploy-changes] docs_changed=${classification.docsChanged}`);
   console.error(`[deploy-changes] docs_only=${classification.docsOnly}`);
