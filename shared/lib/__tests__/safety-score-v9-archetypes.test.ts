@@ -14,6 +14,8 @@ import { evaluateV9SyntheticDeltaNeutralBacking as synthetic } from "../safety-s
 const P = V9_CANDIDATE_POLICY_V1;
 const evalBacking = (review: Parameters<typeof evaluateV9Backing>[1], input: V9BackingAssetInput = asset()) =>
   evaluateV9Backing(input, review, P);
+const expectRow = (rows: readonly object[] | undefined, row: object) => expect(rows).toContainEqual(expect.objectContaining(row));
+const contribution = (result: ReturnType<typeof evalBacking>, key: string) => result.contributions.find((r) => r.componentKey === key);
 
 function parseReview<A extends V9MechanismRiskReview["archetype"]>(raw: unknown, archetype: A): Extract<V9MechanismRiskReview, { archetype: A }> {
   const parsed = V9MechanismRiskReviewSchema.parse(raw);
@@ -117,6 +119,7 @@ const reviews: { [A in V9MechanismRiskReview["archetype"]]: Extract<V9MechanismR
   "shared-reserve": { archetype: "shared-reserve", holderClaim: strongFact("operational-claim"), liabilityConservation: strongFact("pool-ledger"), reserveCustody: strongFact("reserve-custody"), encumbranceAndAllocation: strongFact("pool-allocation"), defaultRecovery: strongFact("pool-recovery") },
   "protocol-position": { archetype: "protocol-position", holderClaim: strongFact("position-claim"), liabilityConservation: strongFact("position-ledger"), positionCustody: strongFact("position-custody"), encumbranceAndAllocation: strongFact("position-allocation"), defaultRecovery: strongFact("position-recovery") },
 };
+const solvencyReview = (collateralizationMeasurement: ReturnType<typeof measuredRatio>) => ({ ...reviews.algorithmic, collateralizationMeasurement });
 
 describe("v10.01 mechanism factor admission", () => {
   it.each(["A", "B"] as const)("returns no numeric backing when every factor is %s, without inventing NR or 95", (cause) => {
@@ -181,23 +184,23 @@ describe("v10.01 mechanism factor admission", () => {
         ],
       },
     }, asset(excludedSibling === null ? [gap] : [gap, excludedSibling]));
-    const row = result.contributions.find((e) => e.componentKey === "mechanism:custody-continuity")!;
+    const row = contribution(result, "mechanism:custody-continuity")!;
     const knownScore = quality === "failed" ? 10 : quality === "weak" ? 35 : 95;
     expect(row.score).toBe(cause === "A" || cause === "B" ? knownScore : Math.min(knownScore, unknownQuality("backing", cause)));
     expect(row.observationState).not.toBe("known");
-    expect(row.factors).toContainEqual(expect.objectContaining({
+    expectRow(row.factors, {
       componentKey: "mechanism:custody-continuity:factor:insurance", cause, causeGapIds: [gap.gapId],
       score: cause === "A" || cause === "B" ? null : unknownQuality("backing", cause),
       effectiveScoringWeight: cause === "A" || cause === "B" ? 0 : 1,
-    }));
-    expect(row.factors).toContainEqual(expect.objectContaining({
+    });
+    expectRow(row.factors, {
       componentKey: "mechanism:custody-continuity:factor:custody", score: knownScore, cause: quality === "failed" ? "D" : null,
-    }));
+    });
     if (excludedSibling !== null) {
-      expect(row.factors).toContainEqual(expect.objectContaining({
+      expectRow(row.factors, {
         componentKey: "mechanism:custody-continuity:factor:pipeline-sibling", cause: "A",
         score: null, effectiveScoringWeight: 0, causeGapIds: [excludedSibling.gapId],
-      }));
+      });
     }
   });
 
@@ -218,11 +221,11 @@ describe("v10.01 mechanism factor admission", () => {
       custodyContinuity: makeFact("known-bad-custody", "failed"), assuranceAndReconciliation: assurance.fact,
     }, asset([gap, assurance.gap]));
     expect(result.rateability).toBe("rateable");
-    expect(result.contributions.find((r) => r.componentKey === "mechanism:claim-and-segregation"))
+    expect(contribution(result, "mechanism:claim-and-segregation"))
       .toMatchObject({ score: 35, cause: "C", scoringDisposition: "bounded-uncertainty", causeGapIds: [gap.gapId] });
-    expect(result.contributions.find((r) => r.componentKey === "mechanism:assurance-and-reconciliation"))
+    expect(contribution(result, "mechanism:assurance-and-reconciliation"))
       .toMatchObject({ score: unknownQuality("backing", "U"), cause: "U", scoringDisposition: "bounded-uncertainty" });
-    expect(result.contributions.find((r) => r.componentKey === "mechanism:custody-continuity"))
+    expect(contribution(result, "mechanism:custody-continuity"))
       .toMatchObject({ score: 10, cause: "D", scoringDisposition: "measured-adverse" });
     expect(result.contributions.reduce((sum, r) => sum + (r.score ?? 0) * r.effectiveScoringWeight, 0)).toBeCloseTo(result.score!, 12);
     expect(result.limitedEvidenceCauses).toEqual(["C", "D", "U"]);
@@ -245,9 +248,9 @@ describe("v10.01 independently measured structural evidence", () => {
         selectedEvidenceRefIds: ["evidence:stress"], stressEvidenceRefIds: ["evidence:stress"],
       },
     });
-    expect(pinned.structuralReasons).toContainEqual(expect.objectContaining({
+    expectRow(pinned.structuralReasons, {
       pathKey: "mechanism:liquidation-mechanics:stress-measurement", responsibility: "measured-adverse", evidenceRefIds: ["evidence:stress"],
-    }));
+    });
   });
 });
 
@@ -270,12 +273,12 @@ describe("Safety Score v9 archetype backing adapters", () => {
       const proved = evalBacking(base);
       const weight = P.policy.semantic.backing.archetypes[archetype === "protocol-position" ? "shared-reserve" : archetype].componentWeights[key]!;
       const uScore = P.policy.semantic.unknownQuality.backing.U;
-      expect(bounded.contributions).toContainEqual(expect.objectContaining({ componentKey: `mechanism:${key}`, observationState: "bounded-unknown", score: uScore }));
-      expect(bounded.contributions.find((r) => r.componentKey === `mechanism:${key}`)?.effectiveWeight).toBeCloseTo(weight, 8);
+      expectRow(bounded.contributions, { componentKey: `mechanism:${key}`, observationState: "bounded-unknown", score: uScore });
+      expect(contribution(bounded, `mechanism:${key}`)?.effectiveWeight).toBeCloseTo(weight, 8);
       expect(proved.score! - bounded.score!).toBeCloseTo(weight * (P.policy.semantic.backing.componentQuality.strong - uScore), 8);
       const adverse = evalBacking({ ...base, [field]: weakObservedFact("bad-ledger") });
       expect(adverse.score!).toBeLessThan(proved.score!);
-      expect(adverse.contributions.find((r) => r.componentKey === `mechanism:${key}`)?.observationState).toBe("known");
+      expect(contribution(adverse, `mechanism:${key}`)?.observationState).toBe("known");
     },
   );
 
@@ -285,7 +288,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
       const missing = missingMechanism("holder-claim", "missing-holder", "mechanism.required", "Unknown exact-token claim");
       const result = evalBacking({ ...reviews[archetype], holderClaim: missing.fact }, asset([missing.gap]));
       expect(result.rateability).toBe("rateable");
-      expect(result.contributions.find((r) => r.componentKey === "mechanism:holder-claim")).toMatchObject({ score: 50, cause: "U", scoringDisposition: "bounded-uncertainty" });
+      expect(contribution(result, "mechanism:holder-claim")).toMatchObject({ score: 50, cause: "U", scoringDisposition: "bounded-uncertainty" });
       expect(result.structuralReasons).toEqual([]);
     },
   );
@@ -294,14 +297,14 @@ describe("Safety Score v9 archetype backing adapters", () => {
     const missing = missingMechanism("fund-claim-and-segregation", "missing-share", "mechanism.required", "Exact share class unverified");
     const unidentified = evalBacking({ ...reviews["ucits-trs-fund"], fundClaimAndSegregation: missing.fact }, asset([missing.gap]));
     expect(unidentified.rateability).toBe("rateable");
-    expect(unidentified.contributions.find((r) => r.componentKey === "mechanism:fund-claim-and-segregation")).toMatchObject({ score: 50, cause: "U", scoringDisposition: "bounded-uncertainty" });
+    expect(contribution(unidentified, "mechanism:fund-claim-and-segregation")).toMatchObject({ score: 50, cause: "U", scoringDisposition: "bounded-uncertainty" });
     const failed = evalBacking({ ...reviews["protocol-position"], holderClaim: makeFact("failed-position-claim", "failed") });
-    expect(failed.structuralReasons).toContainEqual(expect.objectContaining({
+    expectRow(failed.structuralReasons, {
       kind: "unsafe-backing", severity: "critical", responsibility: "measured-adverse", pathKey: "mechanism:holder-claim",
-    }));
-    expect(failed.contributions).toContainEqual(expect.objectContaining({
+    });
+    expectRow(failed.contributions, {
       componentKey: "mechanism:holder-claim", observationState: "known", score: P.policy.semantic.backing.componentQuality.failed,
-    }));
+    });
   });
 
   it("retains protocol-position mechanism risk while admitted parent claims use the configured bypass", () => {
@@ -311,8 +314,8 @@ describe("Safety Score v9 archetype backing adapters", () => {
       ...reviews["protocol-position"],
       liabilityConservation: unknown, positionCustody: unknown, encumbranceAndAllocation: unknown, defaultRecovery: unknown,
     }, inherited);
-    expect(local.contributions).toContainEqual(expect.objectContaining({ componentKey: "mechanism:liability-conservation", effectiveWeight: 0.15, observationState: "bounded-unknown" }));
-    expect(local.contributions).toContainEqual(expect.objectContaining({ componentKey: "mechanism:encumbrance-and-allocation", effectiveWeight: 0.1, observationState: "bounded-unknown" }));
+    expectRow(local.contributions, { componentKey: "mechanism:liability-conservation", effectiveWeight: 0.15, observationState: "bounded-unknown" });
+    expectRow(local.contributions, { componentKey: "mechanism:encumbrance-and-allocation", effectiveWeight: 0.1, observationState: "bounded-unknown" });
     expect(local.score!).toBeLessThan(90);
     const directClaim = evalBacking(reviews.algorithmic, inherited);
     expect(directClaim.score).toBe(90);
@@ -357,9 +360,9 @@ describe("Safety Score v9 archetype backing adapters", () => {
       const baseline = evalBacking(review);
       const result = evalBacking({ ...review, collateralizationMeasurement: measuredRatio(0.64) });
       expect(result.score).toBeCloseTo(baseline.score! * 0.64, 8);
-      expect(result.structuralReasons).toContainEqual(expect.objectContaining({
+      expectRow(result.structuralReasons, {
         kind: "unsafe-backing", responsibility: "measured-adverse", pathKey: "mechanism:collateralization-ratio", evidenceRefIds: ["evidence:vault-census"],
-      }));
+      });
       expect(result.contributions.reduce((sum, r) => sum + (r.score ?? 0) * r.effectiveWeight, 0)).toBeCloseTo(result.score!, 8);
     },
   );
@@ -373,7 +376,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
     "admits a shortfall pinned to %s only once observed and keeps it past the review budget",
     (_pin, measuredAt, admittedAfterSec) => {
       const admittedSec = Date.parse(measuredAt) / 1_000 + admittedAfterSec;
-      const review = { ...reviews.algorithmic, collateralizationMeasurement: measuredRatio(0.64, { measuredAt }) };
+      const review = solvencyReview(measuredRatio(0.64, { measuredAt }));
       for (const [asOfSec, factor] of [
         [admittedSec - 0.001, 1], [admittedSec, 0.64],
         [admittedSec + P.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec, 0.64],
@@ -390,16 +393,16 @@ describe("Safety Score v9 archetype backing adapters", () => {
     for (const unadmitted of [{ ...measurement, measuredAt: null }, { ...measurement, status: { ...measurement.status, evidenceRefIds: [] } }]) {
       expect(evalBacking({ ...reviews.algorithmic, collateralizationMeasurement: unadmitted })).toEqual(baseline);
     }
-    expect(evalBacking({ ...reviews.algorithmic, collateralizationMeasurement: measurement }, { ...asset(), asOfSec: undefined })).toEqual(baseline);
+    expect(evalBacking(solvencyReview(measurement), { ...asset(), asOfSec: undefined })).toEqual(baseline);
   });
 
   it("applies a shared parent measurement once across serial wrappers but still charges a distinct local shortfall", () => {
     const measurement = measuredRatio(0.64);
-    const parent = evalBacking({ ...reviews.algorithmic, collateralizationMeasurement: measurement }, { ...asset(), assetId: "parent" });
+    const parent = evalBacking(solvencyReview(measurement), { ...asset(), assetId: "parent" });
     const wrapped = (assetId: string, upstream: typeof parent) =>
       inheritedAssetInput(upstream.assetId, upstream.score!, { assetId, collateralizationApplications: upstream.collateralizationApplications });
     const wrapperInput = wrapped("wrapper", parent);
-    const duplicateReview = { ...reviews.algorithmic, collateralizationMeasurement: measurement };
+    const duplicateReview = solvencyReview(measurement);
     const wrapper = evalBacking(duplicateReview, wrapperInput);
     expect(wrapper.score).toBeCloseTo(parent.score!, 8);
     expect(wrapper.collateralizationApplications).toEqual([{
@@ -409,28 +412,27 @@ describe("Safety Score v9 archetype backing adapters", () => {
     const outer = evalBacking(duplicateReview, wrapped("outer", wrapper));
     expect(outer.score).toBeCloseTo(parent.score!, 8);
     expect(outer.collateralizationApplications?.[0]).toMatchObject({ appliedByAssetId: "parent", inheritedFromAssetId: "wrapper" });
-    const local = evalBacking({
-      ...reviews.algorithmic,
-      collateralizationMeasurement: measuredRatio(0.8, { measurementId: "measurement:wrapper-local-census", status: knownStatus("evidence:wrapper-census", "mechanism.required") }),
-    }, wrapperInput);
+    const local = evalBacking(solvencyReview(
+      measuredRatio(0.8, { measurementId: "measurement:wrapper-local-census", status: knownStatus("evidence:wrapper-census", "mechanism.required") }),
+    ), wrapperInput);
     expect(local.score).toBeCloseTo(parent.score! * 0.8, 8);
-    expect(local.collateralizationApplications).toContainEqual(expect.objectContaining({
+    expectRow(local.collateralizationApplications, {
       measurementId: "measurement:wrapper-local-census", appliedByAssetId: "wrapper", inheritedFromAssetId: null,
-    }));
+    });
   });
 
   it("retains the measured solvency haircut when a complete live reserve inherits parent quality", () => {
     const inherited = inheritedAssetInput("usdc-circle", 90, { exposureKey: "usdc" });
     expect(evalBacking(reviews.algorithmic, inherited).score).toBe(90);
-    const result = evalBacking({ ...reviews.algorithmic, collateralizationMeasurement: measuredRatio(0.64) }, inherited);
+    const result = evalBacking(solvencyReview(measuredRatio(0.64)), inherited);
     expect(result.score).toBeCloseTo(57.6, 8);
-    expect(result.structuralReasons).toContainEqual(expect.objectContaining({ pathKey: "mechanism:collateralization-ratio", responsibility: "measured-adverse" }));
-    expect(result.contributions).toContainEqual(expect.objectContaining({ componentKey: "reserve:inherited-backing:usdc-circle", score: 90, effectiveWeight: 0.64 * 0.85 }));
-    expect(result.contributions).toContainEqual(expect.objectContaining({ componentKey: "mechanism:uncovered-liability", score: 0, effectiveWeight: 0.36, observationState: "known" }));
+    expectRow(result.structuralReasons, { pathKey: "mechanism:collateralization-ratio", responsibility: "measured-adverse" });
+    expectRow(result.contributions, { componentKey: "reserve:inherited-backing:usdc-circle", score: 90, effectiveWeight: 0.64 * 0.85 });
+    expectRow(result.contributions, { componentKey: "mechanism:uncovered-liability", score: 0, effectiveWeight: 0.36, observationState: "known" });
   });
 
   it("prices a measured zero as uncovered rather than missing collateralization", () => {
-    const result = evalBacking({ ...reviews.algorithmic, collateralizationMeasurement: measuredRatio(0) });
+    const result = evalBacking(solvencyReview(measuredRatio(0)));
     expect(result).toMatchObject({ rateability: "rateable", score: 0, limitedEvidenceCauses: ["D"], supportedComponentKeys: ["mechanism:uncovered-liability"] });
   });
 
@@ -441,7 +443,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
     const result = evalBacking({ ...baseReview, collateralizationMeasurement: measuredRatio(0.64) }, input);
     expect(result.rateability).toBe("rateable");
     expect(result.score).toBeCloseTo(evalBacking(baseReview, input).score! * 0.64, 10);
-    expect(result.structuralReasons).toContainEqual(expect.objectContaining({ pathKey: "mechanism:collateralization-ratio", responsibility: "measured-adverse" }));
+    expectRow(result.structuralReasons, { pathKey: "mechanism:collateralization-ratio", responsibility: "measured-adverse" });
   });
 
   it.each(["bounded-unknown", "stale", "missing"] as const)(
@@ -485,7 +487,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
 
     it("grades a failed title claim as a critical unsafe-backing signal", () => {
       const result = evalBacking({ ...commodityReview, titleAndAllocation: makeFact("title", "failed") });
-      expect(result.structuralReasons).toContainEqual(expect.objectContaining({ kind: "unsafe-backing", severity: "critical" }));
+      expectRow(result.structuralReasons, { kind: "unsafe-backing", severity: "critical" });
     });
 
     it("does not treat a failed physical-redemption grade as a structural backing signal", () => {
@@ -503,8 +505,8 @@ describe("Safety Score v9 archetype backing adapters", () => {
     expect(result).toMatchObject({ rateability: "rateable", limitedEvidenceCauses: ["U"] });
     expect(result.score).toBeCloseTo(reserve.score! * reserveWeight + unknownQuality("backing", "U") * (1 - reserveWeight), 12);
     expect(result.contributions.filter((r) => r.source !== "mechanism").reduce((s, r) => s + r.effectiveScoringWeight, 0)).toBeCloseTo(reserveWeight, 12);
-    expect(result.contributions).toContainEqual(expect.objectContaining({ componentKey: "mechanism:archetype", score: unknownQuality("backing", "U"), cause: "U" }));
-    expect(result.unresolved).toContainEqual(expect.objectContaining({ code: "missing-archetype", cause: "U" }));
+    expectRow(result.contributions, { componentKey: "mechanism:archetype", score: unknownQuality("backing", "U"), cause: "U" });
+    expectRow(result.unresolved, { code: "missing-archetype", cause: "U" });
   });
 
   it("does not rate an evidence-free unsupported subject from a numeric default", () => {
@@ -538,8 +540,8 @@ describe("Safety Score v9 archetype backing adapters", () => {
     const { gap, fact: missingClaim } = missingMechanism("claim-and-segregation", "gap:claim", "fiat.claim.required", "The direct reserve claim is unresolved");
     const result = evalBacking({ ...reviews["fiat-cash"], claimAndSegregation: missingClaim }, asset([gap]));
     expect(result.rateability).toBe("rateable");
-    expect(result.unresolved).toContainEqual(expect.objectContaining({ code: "critical-unresolved", treatment: "diagnostic", cause: "U" }));
-    expect(result.contributions.find((r) => r.componentKey === "mechanism:claim-and-segregation")!.score).toBe(unknownQuality("backing", "U"));
+    expectRow(result.unresolved, { code: "critical-unresolved", treatment: "diagnostic", cause: "U" });
+    expect(contribution(result, "mechanism:claim-and-segregation")!.score).toBe(unknownQuality("backing", "U"));
   });
 
   it("redistributes an explicitly inapplicable component without inventing a weak score", () => {
@@ -636,7 +638,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
 
   it("retains algorithmic reflexivity evidence independently of strong components", () => {
     const result = evalBacking({ ...reviews.algorithmic, exogenousBackingShare: 0.5, reflexiveBackingShare: 0.5 });
-    expect(result.structuralReasons).toContainEqual(expect.objectContaining({ kind: "algorithmic-reflexivity", severity: "critical" }));
+    expectRow(result.structuralReasons, { kind: "algorithmic-reflexivity", severity: "critical" });
   });
 
   it("does not require an issuer for direct non-obligor collateral", () => {

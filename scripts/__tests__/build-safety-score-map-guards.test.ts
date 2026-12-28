@@ -185,6 +185,14 @@ function universe(options: { count?: number; unjoined?: number; notRated?: numbe
   return { cards: built, assets: rows };
 }
 
+type Fixture = { cards: Card[]; assets: Asset[]; asOfSec?: number; methodologyVersion?: string };
+interface StageOptions {
+  stopBeforeRender?: boolean;
+  publicationStatus?: string;
+  psiComputedAt?: number;
+  supplyHeaders?: Record<string, string>;
+}
+
 interface RunResult {
   status: number | null;
   stdout: string;
@@ -203,13 +211,8 @@ interface RunResult {
  * without paying for a real render.
  */
 function stageFixture(
-  fixture: { cards: Card[]; assets: Asset[]; asOfSec?: number; methodologyVersion?: string },
-  options: {
-    stopBeforeRender?: boolean;
-    publicationStatus?: string;
-    psiComputedAt?: number;
-    supplyHeaders?: Record<string, string>;
-  } = {},
+  fixture: Fixture,
+  options: StageOptions = {},
 ): { pngPath: string; outDir: string } {
   cards = fixture.cards;
   assets = fixture.assets;
@@ -236,13 +239,8 @@ function stageFixture(
  * stderr, byte-for-byte what the spawned CLI prints.
  */
 async function runGenerator(
-  fixture: { cards: Card[]; assets: Asset[]; asOfSec?: number; methodologyVersion?: string },
-  options: {
-    stopBeforeRender?: boolean;
-    publicationStatus?: string;
-    psiComputedAt?: number;
-    supplyHeaders?: Record<string, string>;
-  } = {},
+  fixture: Fixture,
+  options: StageOptions = {},
 ): Promise<RunResult> {
   const { pngPath, outDir } = stageFixture(fixture, options);
   const stdout: string[] = [];
@@ -259,6 +257,13 @@ async function runGenerator(
     },
   });
   return { status, stdout: stdout.join(""), stderr: `${warnings.join("")}${errors.join("")}`, pngPath, outDir };
+}
+
+async function expectRejected(fixture: Fixture, message: RegExp, options?: StageOptions): Promise<RunResult> {
+  const run = await runGenerator(fixture, options);
+  expect(run.status).toBe(1);
+  expect(run.stderr).toMatch(message);
+  return run;
 }
 
 /** Marker proving the run reached the pre-render stop, i.e. every guard passed. */
@@ -336,25 +341,19 @@ describe("safety-score map — canonical publication provenance", () => {
   });
 
   it("rejects a non-numeric capture clock rather than rendering an epoch-stamped poster", async () => {
-    const run = await runGenerator({ ...universe(), asOfSec: Number.NaN });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/Report-card response is malformed at asOfSec/);
+    await expectRejected({ ...universe(), asOfSec: Number.NaN }, /Report-card response is malformed at asOfSec/);
   });
 
   it("refuses a stale PSI reading instead of publishing an old regime", async () => {
-    const run = await runGenerator(universe(), {
+    await expectRejected(universe(), /PSI reading is 61\.\dm old \(must be under 60m\) — refusing to render a stale level/, {
       psiComputedAt: Math.floor(Date.now() / 1000) - 61 * 60,
     });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/PSI reading is 61\.\dm old \(must be under 60m\) — refusing to render a stale level/);
   });
 
   it("refuses a future-dated PSI reading", async () => {
-    const run = await runGenerator(universe(), {
+    await expectRejected(universe(), /refusing to render a future-dated level/, {
       psiComputedAt: Math.floor(Date.now() / 1000) + 5 * 60,
     });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/refusing to render a future-dated level/);
   });
 });
 
@@ -363,32 +362,24 @@ describe("safety-score map — the blank-poster cascade (§11.2b rule 8 / P0-5)"
   // so k = Infinity and every radius is NaN. Every NaN comparison is false, the
   // layout therefore "fits", and a header-only poster shipped with exit code 0.
   it("fails loudly when the list endpoint returns no rows at all", async () => {
-    const run = await runGenerator({ cards: universe().cards, assets: [] });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/Supply join coverage 0\.0% is below 95% \(20\/20 unjoined\)/);
+    const run = await expectRejected({ cards: universe().cards, assets: [] }, /Supply join coverage 0\.0% is below 95% \(20\/20 unjoined\)/);
     expect(existsSync(run.pngPath)).toBe(false);
   });
 
   it("fails loudly when every joined row carries zero circulating supply", async () => {
-    const { cards: c, assets: a } = universe();
-    const run = await runGenerator({ cards: c, assets: a.map((row) => ({ ...row, circulating: { peggedUSD: 0 } })) });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/Bubble scale is not finite.*maxMcap=0/);
+    const fixture = universe();
+    const run = await expectRejected({ ...fixture, assets: fixture.assets.map((row) => ({ ...row, circulating: { peggedUSD: 0 } })) }, /Bubble scale is not finite.*maxMcap=0/);
     expect(existsSync(run.pngPath)).toBe(false);
   });
 
   it("refuses an empty graded census outright", async () => {
-    const run = await runGenerator({ cards: [{ id: "nr-0", score: null, grade: "NR" }], assets: [] });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/No graded coins returned — refusing to render an empty map/);
+    await expectRejected({ cards: [{ id: "nr-0", score: null, grade: "NR" }], assets: [] }, /No graded coins returned — refusing to render an empty map/);
   });
 });
 
 describe("safety-score map — join coverage guard", () => {
   it("fails below the 95% coverage floor", async () => {
-    const run = await runGenerator(universe({ count: 20, unjoined: 2 }));
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/Supply join coverage 90\.0% is below 95% \(2\/20 unjoined\)/);
+    const run = await expectRejected(universe({ count: 20, unjoined: 2 }), /Supply join coverage 90\.0% is below 95% \(2\/20 unjoined\)/);
     expect(run.stderr).toMatch(/drawing floors, not data/);
   });
 
@@ -400,32 +391,26 @@ describe("safety-score map — join coverage guard", () => {
   });
 
   it("counts a graded card with no list row at all as unjoined", async () => {
-    const { cards: c, assets: a } = universe({ count: 20 });
-    const run = await runGenerator({ cards: c, assets: a.slice(0, 18) });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/\(2\/20 unjoined\)/);
+    const fixture = universe({ count: 20 });
+    const run = await expectRejected({ ...fixture, assets: fixture.assets.slice(0, 18) }, /\(2\/20 unjoined\)/);
     expect(run.stderr).toMatch(/coin-18: no list row/);
   });
 
   it("fails closed on a negative finite circulating bucket", async () => {
-    const { cards: c, assets: a } = universe();
-    a[0] = { ...a[0], circulating: { peggedUSD: -1 } };
-    const run = await runGenerator({ cards: c, assets: a });
-    expect(run.status).toBe(1);
+    const fixture = universe();
+    fixture.assets[0] = { ...fixture.assets[0], circulating: { peggedUSD: -1 } };
     // The published list schema (CR-13) rejects negative aggregate buckets before the join.
-    expect(run.stderr).toMatch(/Stablecoin response is malformed at peggedAssets\.0\.circulating\.peggedUSD/);
+    const run = await expectRejected(fixture, /Stablecoin response is malformed at peggedAssets\.0\.circulating\.peggedUSD/);
     expect(existsSync(run.pngPath)).toBe(false);
   });
 });
 
 describe("safety-score map — grade-letter integrity", () => {
   it("throws on a grade letter outside A-F instead of silently counting it as not rated", async () => {
-    const { cards: c, assets: a } = universe();
-    c.push({ id: "coin-future", score: 50, grade: "G+" });
-    a.push({ id: "coin-future", symbol: "GFUT", circulating: { peggedUSD: 1e9 } });
-    const run = await runGenerator({ cards: c, assets: a });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/Report-card response is malformed at cards\.20\.grade/);
+    const fixture = universe();
+    fixture.cards.push({ id: "coin-future", score: 50, grade: "G+" });
+    fixture.assets.push({ id: "coin-future", symbol: "GFUT", circulating: { peggedUSD: 1e9 } });
+    const run = await expectRejected(fixture, /Report-card response is malformed at cards\.20\.grade/);
     expect(existsSync(run.pngPath)).toBe(false);
   });
 
@@ -436,40 +421,30 @@ describe("safety-score map — grade-letter integrity", () => {
   });
 
   it("rejects an NR card with a non-null score before classification", async () => {
-    const { cards: c, assets: a } = universe();
-    c.push({ id: "coin-nr-scored", score: 71, grade: "NR" });
-    const run = await runGenerator({ cards: c, assets: a }, { stopBeforeRender: true });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/Report-card response is malformed/);
+    const fixture = universe();
+    fixture.cards.push({ id: "coin-nr-scored", score: 71, grade: "NR" });
+    await expectRejected(fixture, /Report-card response is malformed/, { stopBeforeRender: true });
   });
 
   it("rejects an out-of-range score and a score-grade disagreement", async () => {
-    const { cards: c, assets: a } = universe();
-    c[0] = { id: c[0].id, score: 101, grade: "A+" };
-    const run = await runGenerator({ cards: c, assets: a });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/Report-card response is malformed at cards\.0\.score/);
+    const fixture = universe();
+    fixture.cards[0] = { id: fixture.cards[0].id, score: 101, grade: "A+" };
+    await expectRejected(fixture, /Report-card response is malformed at cards\.0\.score/);
 
-    c[0] = { id: c[0].id, score: 20, grade: "A+" };
-    const disagreement = await runGenerator({ cards: c, assets: a });
-    expect(disagreement.status).toBe(1);
-    expect(disagreement.stderr).toMatch(/Report-card response is malformed/);
+    fixture.cards[0] = { id: fixture.cards[0].id, score: 20, grade: "A+" };
+    await expectRejected(fixture, /Report-card response is malformed/);
   });
 
   it("rejects duplicate report-card ids before the supply join", async () => {
-    const { cards: c, assets: a } = universe();
-    c.push({ ...c[0] });
-    const run = await runGenerator({ cards: c, assets: a });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/Report-card response is malformed at cards/);
+    const fixture = universe();
+    fixture.cards.push({ ...fixture.cards[0] });
+    await expectRejected(fixture, /Report-card response is malformed at cards/);
   });
 });
 
 describe("safety-score map — backwards-publish guard (§11.2b rule 5)", () => {
   it("refuses to overwrite a manifest rendered in the future", async () => {
-    const run = await runGenerator(universe(), { stopBeforeRender: true });
-    expect(run.status).toBe(1);
-    expect(run.stderr).toMatch(/was rendered in the future .* — refusing to publish backwards/);
+    const run = await expectRejected(universe(), /was rendered in the future .* — refusing to publish backwards/, { stopBeforeRender: true });
     expect(existsSync(run.pngPath)).toBe(false);
   });
 });

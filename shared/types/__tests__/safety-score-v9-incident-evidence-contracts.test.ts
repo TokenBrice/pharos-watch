@@ -151,6 +151,11 @@ const PROFILE = {
   protocols: [{ source: "docs", name: "LayerZero", slug: "layerzero" }],
 } as const;
 
+const admitsProvider = (overrides: object) => V9ProviderIncidentReviewSchema.safeParse({ ...PROVIDER_REVIEW, ...overrides }).success;
+const materialEvent = (overrides: object) => ({
+  ...MATERIAL_CERTIFICATE, materialEvents: [{ ...MATERIAL_CERTIFICATE.materialEvents[0], ...overrides }],
+});
+
 describe("authored control review identity", () => {
   it("admits authored route/control tuples, mint labels and the lane wildcard", () => {
     for (const scope of [
@@ -201,7 +206,7 @@ describe("retirement admission (M-5)", () => {
     expect(V9IssuerSurfaceIncidentReviewSchema.safeParse({
       ...REVIEW, scope: { kind: "issuer-surface", coveredRoutes: [ROUTE_ETHEREUM] }, retired,
     }).success).toBe(true);
-    expect(V9ProviderIncidentReviewSchema.safeParse({ ...PROVIDER_REVIEW, retired }).success).toBe(true);
+    expect(admitsProvider({ retired })).toBe(true);
   });
 
   it("rejects retirement before the review or with extra fields", () => {
@@ -245,20 +250,18 @@ describe("provider-wide incident review admission (M-6)", () => {
   });
 
   it("rejects a per-asset assetId on the provider record", () => {
-    expect(V9ProviderIncidentReviewSchema.safeParse({ ...PROVIDER_REVIEW, assetId: ASSET }).success).toBe(false);
+    expect(admitsProvider({ assetId: ASSET })).toBe(false);
   });
 
   it("requires the provider incident search and rejects the removed coverage shapes", () => {
     const { providerIncidents: _incidents, ...withoutIncidents } = PROVIDER_REVIEW;
     expect(V9ProviderIncidentReviewSchema.safeParse(withoutIncidents).success).toBe(false);
-    expect(V9ProviderIncidentReviewSchema.safeParse({
-      ...PROVIDER_REVIEW,
+    expect(admitsProvider({
       laneScreeningRefs: [{ assetId: ASSET, routeId: ROUTE_BASE, certificateId: CERTIFICATE_ID_BASE }],
-    }).success).toBe(false);
-    expect(V9ProviderIncidentReviewSchema.safeParse({
-      ...PROVIDER_REVIEW,
+    })).toBe(false);
+    expect(admitsProvider({
       scope: { ...PROVIDER_REVIEW.scope, coveredControls: [{ assetId: ASSET, controlId: "fixture-dvn-set" }] },
-    }).success).toBe(false);
+    })).toBe(false);
   });
 
   it("validates provider keys, surfaces and covered identities against the authored vocabularies", () => {
@@ -268,7 +271,7 @@ describe("provider-wide incident review admission (M-6)", () => {
       { ...PROVIDER_REVIEW.scope, coveredRoutes: [] },
       { ...PROVIDER_REVIEW.scope, coveredRoutes: [PROVIDER_REVIEW.scope.coveredRoutes[1], PROVIDER_REVIEW.scope.coveredRoutes[1]] },
     ]) {
-      expect(V9ProviderIncidentReviewSchema.safeParse({ ...PROVIDER_REVIEW, scope }).success, JSON.stringify(scope)).toBe(false);
+      expect(admitsProvider({ scope }), JSON.stringify(scope)).toBe(false);
     }
   });
 
@@ -284,9 +287,8 @@ describe("provider-wide incident review admission (M-6)", () => {
       sourceUrls: ["https://example.com/status"],
       exemptions: [],
     };
-    expect(V9ProviderIncidentReviewSchema.safeParse({ ...PROVIDER_REVIEW, providerIncidents: [disclosure] }).success).toBe(false);
-    expect(V9ProviderIncidentReviewSchema.safeParse({
-      ...PROVIDER_REVIEW,
+    expect(admitsProvider({ providerIncidents: [disclosure] })).toBe(false);
+    expect(admitsProvider({
       providerIncidents: [{
         ...disclosure,
         exemptions: PROVIDER_REVIEW.scope.coveredRoutes.map((route) => ({
@@ -295,18 +297,16 @@ describe("provider-wide incident review admission (M-6)", () => {
           creationTimestampSec: REVIEW.windowStartSec + 2 * 86_400,
         })),
       }],
-    }).success).toBe(true);
+    })).toBe(true);
     // Only a verifier-compromise may carry exemptions, and a disclosed source must be cited.
-    expect(V9ProviderIncidentReviewSchema.safeParse({
-      ...PROVIDER_REVIEW,
+    expect(admitsProvider({
       providerIncidents: [{ ...disclosure, class: "route-local-exploit", exposureEndSec: null,
         exemptions: [{ assetId: ASSET, routeId: ROUTE_BASE, kind: "deployed-after-exposure",
           creationTxHash: `0x${"1".repeat(64)}`, creationBlock: 1, creationTimestampSec: 1 }] }],
-    }).success).toBe(false);
-    expect(V9ProviderIncidentReviewSchema.safeParse({
-      ...PROVIDER_REVIEW,
+    })).toBe(false);
+    expect(admitsProvider({
       providerIncidents: [{ ...disclosure, sourceUrls: ["https://example.com/other"] }],
-    }).success).toBe(false);
+    })).toBe(false);
   });
 
   it("validates exposure-time deployment and threshold proofs", () => {
@@ -376,9 +376,9 @@ describe("lane incident certificate admission (M-7, S-11)", () => {
       { ...CERTIFICATE, finding: "material-event" },
       { ...MATERIAL_CERTIFICATE, finding: "no-material-admin-event" },
       { ...MATERIAL_CERTIFICATE, eventCounts: { ExecutorConfigSet: 0, UlnConfigSet: 0 } },
-      { ...MATERIAL_CERTIFICATE, materialEvents: [{ ...MATERIAL_CERTIFICATE.materialEvents[0], blockNumber: 201 }] },
-      { ...MATERIAL_CERTIFICATE, materialEvents: [{ ...MATERIAL_CERTIFICATE.materialEvents[0], family: "PeerSet" }] },
-      { ...MATERIAL_CERTIFICATE, materialEvents: [{ ...MATERIAL_CERTIFICATE.materialEvents[0], address: OTHER_EMITTER_ADDRESS }] },
+      materialEvent({ blockNumber: 201 }),
+      materialEvent({ family: "PeerSet" }),
+      materialEvent({ address: OTHER_EMITTER_ADDRESS }),
       { ...CERTIFICATE, eventCounts: { ExecutorConfigSet: 0 } },
       { ...CERTIFICATE, eventCounts: { ExecutorConfigSet: 0, UlnConfigSet: 0, PeerSet: 0 } },
       { ...CERTIFICATE, emitters: [{ ...EMITTER, families: ["EnforcedOptionSet"] }] },
@@ -453,16 +453,17 @@ describe("incident coverage closure (M-8)", () => {
     expect(V9IncidentCoverageSchema.safeParse(CLOSURE_WITNESSES).success).toBe(true);
     // An issuer-operated rail has no provider review, so the list may be empty.
     expect(V9IncidentCoverageSchema.safeParse({ ...CLOSURE_WITNESSES, providerReviewIds: [] }).success).toBe(true);
-    for (const malformed of [
-      { ...CLOSURE_WITNESSES, providerReviewIds: undefined },
-      { ...CLOSURE_WITNESSES, issuerSurfaceReviewId: undefined },
-      { ...CLOSURE_WITNESSES, screeningSetId: undefined },
-      { ...CLOSURE_WITNESSES, certificateId: undefined },
-      { ...CLOSURE_WITNESSES, contributorControlIds: undefined },
-      { ...CLOSURE_WITNESSES, contributorControlIds: [] },
-      { ...CLOSURE_WITNESSES, certificateRefs: [{ controlId: "fixture-dvn-set", certificateId: CERTIFICATE_ID }] },
-      { ...CLOSURE_WITNESSES, source: "control" },
+    for (const overrides of [
+      { providerReviewIds: undefined },
+      { issuerSurfaceReviewId: undefined },
+      { screeningSetId: undefined },
+      { certificateId: undefined },
+      { contributorControlIds: undefined },
+      { contributorControlIds: [] },
+      { certificateRefs: [{ controlId: "fixture-dvn-set", certificateId: CERTIFICATE_ID }] },
+      { source: "control" },
     ]) {
+      const malformed = { ...CLOSURE_WITNESSES, ...overrides };
       expect(V9IncidentCoverageSchema.safeParse(malformed).success, JSON.stringify(malformed)).toBe(false);
     }
   });

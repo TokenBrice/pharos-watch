@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { collectEndpointProbes, ENDPOINT_GROUPS, ENDPOINT_PROBE_CONCURRENCY } from "../use-endpoint-probes";
 import { getProbePaths } from "@shared/lib/api-endpoints";
 
+const mockResponse = (body: BodyInit, init?: ResponseInit) =>
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body, init));
+
 describe("collectEndpointProbes", () => {
   it("leaves keyed-only DEX history to the server probe cohort", () => {
     const path = "/api/dex-liquidity-history?stablecoin=usdt-tether";
@@ -10,21 +13,21 @@ describe("collectEndpointProbes", () => {
     expect(ENDPOINT_GROUPS.public).toContain("/api/supply-history?stablecoin=usdt-tether");
   });
   it("uses the published blacklist component while raw gap counts include queued proofs", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+    mockResponse(JSON.stringify({
       status: "healthy", warnings: [],
       blacklist: { missingAmounts: 5, missingRatio: 0.05, recentMissingAmounts: 0 },
       components: [{ id: "blacklist", state: "operational" }],
-    })));
+    }));
     const [probe] = await collectEndpointProbes(["/api/health"]);
     expect(probe).toMatchObject({ semanticStatus: "healthy" });
     expect(probe.semanticDetail).toBeNull();
   });
 
   it("admits explicit unavailable blacklist evidence as a degraded observation, not invalid JSON", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+    mockResponse(JSON.stringify({
       status: "degraded", warnings: [], blacklist: { missingAmounts: null, missingRatio: null,
         recentMissingAmounts: null, unavailableReason: "blacklist-read-failed" },
-    })));
+    }));
     const [probe] = await collectEndpointProbes(["/api/health"]);
     expect(probe).toMatchObject({ semanticStatus: "degraded", semanticDetail: "Blacklist health evidence unavailable." });
     expect(probe.error).toBeUndefined();
@@ -65,16 +68,11 @@ describe("collectEndpointProbes", () => {
     ["parses semantic probe routes via endpoint metadata", { status: 200 }, "degraded", "health", "Health cache is delayed.", "degraded", ["Health cache is delayed."]],
     ["lets stale freshness Warning severity override healthy parsed semantics", { status: 200, headers: { Warning: '110 - "Response is stale (7200s old, max 900s)"' } }, "stale", "freshness", '110 - "Response is stale (7200s old, max 900s)"', "healthy", []],
   ] as const)("%s", async (_title, init, semanticStatus, semanticScope, semanticDetail, status, warnings) => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          status,
-          warnings,
-          blacklist: { missingAmounts: 0, missingRatio: 0, recentMissingAmounts: 0 },
-        }),
-        init,
-      ),
-    );
+    mockResponse(JSON.stringify({
+      status,
+      warnings,
+      blacklist: { missingAmounts: 0, missingRatio: 0, recentMissingAmounts: 0 },
+    }), init);
 
     const result = await collectEndpointProbes(["/api/health"]);
 
@@ -89,13 +87,12 @@ describe("collectEndpointProbes", () => {
     );
   });
 
-  it.each([
+  it.each<[string, string, ResponseInit, string, string?]>([
     ["marks malformed semantic probe JSON as stale instead of transport-healthy", "not-json", { status: 200, headers: { "Content-Type": "application/json" } }, "Invalid JSON from health probe"],
     ["refuses a healthy verdict from a health body with no gap evidence", JSON.stringify({ status: "healthy", warnings: [] }), { status: 200 }, "Invalid health probe response"],
-  ] as const)("%s", async (_title, body, init, error) => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(body, init),
-    );
+    ["marks semantic probe contract mismatches as stale", JSON.stringify({ status: "ok" }), { status: 200 }, "Invalid health probe response", "Response did not match the health probe contract."],
+  ])("%s", async (_title, body, init, error, semanticDetail) => {
+    mockResponse(body, init);
 
     const result = await collectEndpointProbes(["/api/health"]);
 
@@ -105,31 +102,17 @@ describe("collectEndpointProbes", () => {
         status: 200,
         semanticStatus: "stale",
         semanticScope: "health",
+        ...(semanticDetail ? { semanticDetail } : {}),
         error,
       }),
     );
   });
 
-  it("marks semantic probe contract mismatches as stale", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ status: "ok" }), { status: 200 }));
-
-    const result = await collectEndpointProbes(["/api/health"]);
-
-    expect(result[0]).toEqual(
-      expect.objectContaining({
-        path: "/api/health",
-        status: 200,
-        semanticStatus: "stale",
-        semanticScope: "health",
-        semanticDetail: "Response did not match the health probe contract.",
-        error: "Invalid health probe response",
-      }),
-    );
-  });
-
-  it("routes admin probe paths through the same-origin proxy", async () => {
+  it.each([
+    ["routes admin probe paths through the same-origin proxy", ENDPOINT_GROUPS.admin[0]!],
+    ["preserves admin probe query strings when using the same-origin proxy", "/api/status-history?limit=10"],
+  ])("%s", async (_title, adminPath) => {
     const cancel = vi.fn().mockResolvedValue(undefined);
-    const adminPath = ENDPOINT_GROUPS.admin[0]!;
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       status: 200,
@@ -145,76 +128,20 @@ describe("collectEndpointProbes", () => {
     expect(result[0]).toEqual(expect.objectContaining({ path: adminPath, status: 200 }));
   });
 
-  it("preserves admin probe query strings when using the same-origin proxy", async () => {
-    const cancel = vi.fn().mockResolvedValue(undefined);
-    const adminPath = "/api/status-history?limit=10";
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
+  it.each<[string, string, string, string | null, string | null]>([
+    ["classifies a stale Warning header as a data-health signal", "/api/stress-signals", '110 - "Response is stale (7200s old, max 900s)"', null, "stale"],
+    ["treats a newly scheduled stablecoin-detail refresh as expected stale-while-revalidate", "/api/stablecoin/pyusd-paypal", '110 - "Stablecoin detail cache is stale; refresh scheduled"', "301", null],
+    ["classifies a persistently aging scheduled detail refresh as stale", "/api/stablecoin/pyusd-paypal", '110 - "Stablecoin detail cache is stale; refresh scheduled"', "601", "stale"],
+    ["keeps a failed scheduled-refresh warning stale inside the grace window", "/api/stablecoin/pyusd-paypal", '110 - "Stablecoin detail cache is stale; refresh failed"', "301", "stale"],
+    ["preserves degraded freshness Warning severity on 200 responses", "/api/chains", '110 - "Response is degraded (3600s old, max 1800s)"', null, "degraded"],
+  ])("%s", async (_title, path, warning, ageSeconds, semanticStatus) => {
+    mockResponse("{}", {
       status: 200,
-      body: { cancel },
-    } as unknown as Response);
-
-    const result = await collectEndpointProbes([adminPath]);
-
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/admin/status-history?limit=10");
-    expect(result[0]).toEqual(expect.objectContaining({ path: adminPath, status: 200 }));
-  });
-
-  const freshnessCases: Array<{
-    name: string;
-    path: string;
-    warning: string;
-    ageSeconds: string | null;
-    semanticStatus: string | null;
-  }> = [
-    {
-      name: "classifies a stale Warning header as a data-health signal",
-      path: "/api/stress-signals",
-      warning: '110 - "Response is stale (7200s old, max 900s)"',
-      ageSeconds: null,
-      semanticStatus: "stale",
-    },
-    {
-      name: "treats a newly scheduled stablecoin-detail refresh as expected stale-while-revalidate",
-      path: "/api/stablecoin/pyusd-paypal",
-      warning: '110 - "Stablecoin detail cache is stale; refresh scheduled"',
-      ageSeconds: "301",
-      semanticStatus: null,
-    },
-    {
-      name: "classifies a persistently aging scheduled detail refresh as stale",
-      path: "/api/stablecoin/pyusd-paypal",
-      warning: '110 - "Stablecoin detail cache is stale; refresh scheduled"',
-      ageSeconds: "601",
-      semanticStatus: "stale",
-    },
-    {
-      name: "keeps a failed scheduled-refresh warning stale inside the grace window",
-      path: "/api/stablecoin/pyusd-paypal",
-      warning: '110 - "Stablecoin detail cache is stale; refresh failed"',
-      ageSeconds: "301",
-      semanticStatus: "stale",
-    },
-    {
-      name: "preserves degraded freshness Warning severity on 200 responses",
-      path: "/api/chains",
-      warning: '110 - "Response is degraded (3600s old, max 1800s)"',
-      ageSeconds: null,
-      semanticStatus: "degraded",
-    },
-  ];
-
-  it.each(freshnessCases)("$name", async ({ path, warning, ageSeconds, semanticStatus }) => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response("{}", {
-        status: 200,
-        headers: {
-          Warning: warning,
-          ...(ageSeconds === null ? {} : { "X-Data-Age": ageSeconds }),
-        },
-      }),
-    );
+      headers: {
+        Warning: warning,
+        ...(ageSeconds === null ? {} : { "X-Data-Age": ageSeconds }),
+      },
+    });
 
     const [probe] = await collectEndpointProbes([path]);
 

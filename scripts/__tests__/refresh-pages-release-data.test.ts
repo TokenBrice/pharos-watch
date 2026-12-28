@@ -27,23 +27,27 @@ const tempDirs: string[] = [];
 function fixture() {
   const repoRoot = mkdtempSync(join(tmpdir(), "pages-release-refresh-test-"));
   tempDirs.push(repoRoot);
+  const digestPath = join(repoRoot, "data/digests.json"), depegPath = join(repoRoot, "data/depeg-events/index.json");
+  const datasetPath = join(repoRoot, "public/datasets/latest.json"), redirectsPath = join(repoRoot, "public/_redirects");
   for (const dir of ["data/depeg-events", "public/datasets", "src/lib/datasets"]) mkdirSync(join(repoRoot, dir), { recursive: true });
-  writeFileSync(join(repoRoot, "data/digests.json"), JSON.stringify([{ id: 1 }, { id: 2 }]));
-  writeFileSync(join(repoRoot, "data/depeg-events/index.json"), JSON.stringify([{ id: "old" }]));
-  writeFileSync(join(repoRoot, "public/datasets/latest.json"), "committed\n");
-  writeFileSync(join(repoRoot, "public/_redirects"), [
+  writeFileSync(digestPath, JSON.stringify([{ id: 1 }, { id: 2 }]));
+  writeFileSync(depegPath, JSON.stringify([{ id: "old" }]));
+  writeFileSync(datasetPath, "committed\n");
+  writeFileSync(redirectsPath, [
     "/candidate-authored /keep-me 301", "# BEGIN GENERATED PUBLIC DATASET ALIASES",
     "/datasets/top-stablecoins/latest.json /datasets/top-stablecoins/2026-10-18.json 200",
     "# END GENERATED PUBLIC DATASET ALIASES", "/another-authored /also-keep 302", "",
   ].join("\n"));
   writeFileSync(join(repoRoot, "src/lib/datasets/public-dataset-current.ts"),
     'import current from "../../../public/datasets/top-stablecoins/2026-10-18.json";\nexport { current };\n');
-  return { repoRoot, refreshDir: join(repoRoot, "refresh"), summaryPath: join(repoRoot, "summary.md") };
+  return { repoRoot, digestPath, depegPath, datasetPath, redirectsPath, refreshDir: join(repoRoot, "refresh"), summaryPath: join(repoRoot, "summary.md") };
 }
 
 const ok = (output = "") => Promise.resolve({ status: 0, aborted: false, output });
 const readJson = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 const writeJson = (p: string, v: unknown) => writeFileSync(p, JSON.stringify(v));
+const idle = { digests: () => ok(), depegEvents: () => ok() };
+const writeRows = (rows: unknown[]) => ({ outputPath }: { outputPath?: string }) => { writeJson(outputPath!, rows); return ok(); };
 const run = (p: ReturnType<typeof fixture>, dependencies: Partial<ReleaseRefreshDependencies>, extra: Partial<Parameters<typeof refreshPagesReleaseData>[0]> = {}) =>
   refreshPagesReleaseData({ ...p, dependencies, env: { NODE_ENV: "test" }, ...extra });
 const makeSnapshot = (snapshotDate: string) => ({
@@ -72,8 +76,8 @@ describe("Pages release data refresh", () => {
     const spawn = vi.spyOn(commandRunner, "runSpawnCommand").mockResolvedValue({
       status: 1, aborted: false, output: "Safety publication identity does not match the envelope identity\n",
     });
-    const p = fixture(), redirects = readFileSync(join(p.repoRoot, "public/_redirects"));
-    const result = await run(p, { digests: () => ok(), depegEvents: () => ok() });
+    const p = fixture(), redirects = readFileSync(p.redirectsPath);
+    const result = await run(p, idle);
     expect(spawn).toHaveBeenCalledOnce();
     expect(spawn).toHaveBeenCalledWith(
       expect.objectContaining({ executable: localBin("tsx"), args: ["scripts/maintenance/generate-public-datasets.ts", "--repoint-current"] }),
@@ -82,8 +86,8 @@ describe("Pages release data refresh", () => {
     expect(result.publicDatasets).toMatchObject({ ok: false, rolledBack: true, durationMs: expect.any(Number) });
     expect(result.digests.durationMs).toEqual(expect.any(Number));
     expect(result.depegEvents.durationMs).toEqual(expect.any(Number));
-    expect(readFileSync(join(p.repoRoot, "public/_redirects"))).toEqual(redirects);
-    expect(readFileSync(join(p.repoRoot, "public/datasets/latest.json"), "utf8")).toBe("committed\n");
+    expect(readFileSync(p.redirectsPath)).toEqual(redirects);
+    expect(readFileSync(p.datasetPath, "utf8")).toBe("committed\n");
   });
 
   it("prefetches immutable snapshots concurrently and falls back cleanly when prefetch fails", async () => {
@@ -96,7 +100,7 @@ describe("Pages release data refresh", () => {
       return Response.json(makeSnapshot("2026-10-18"));
     }));
     const spawn = vi.spyOn(commandRunner, "runSpawnCommand").mockImplementation(async () => {
-      expect(readJson(join(p.repoRoot, "data/depeg-events/index.json"))).toEqual([{ id: "new" }]);
+      expect(readJson(p.depegPath)).toEqual([{ id: "new" }]);
       return { status: 0, aborted: false, output: "ok\n" };
     });
     const res = await run(p, {
@@ -113,7 +117,7 @@ describe("Pages release data refresh", () => {
     const p2 = fixture();
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     spawn.mockClear().mockResolvedValue({ status: 0, aborted: false, output: "fallback\n" });
-    const res2 = await run(p2, { digests: () => ok(), depegEvents: () => ok() }, {
+    const res2 = await run(p2, idle, {
       env: { NODE_ENV: "test", PUBLIC_DATASETS_API_URL: "https://site-api.pharos.watch", PUBLIC_DATASETS_DATE: "2026-10-15" },
     });
     expect(res2.publicDatasets.ok).toBe(true);
@@ -133,24 +137,24 @@ describe("Pages release data refresh", () => {
       rollbackPublicDatasets: vi.fn(() => ok()),
     }, { env: { GITHUB_STEP_SUMMARY: p.summaryPath, NODE_ENV: "test" } });
     expect([result.digests.ok, result.depegEvents.ok, result.publicDatasets.ok]).toEqual([false, true, true]);
-    expect(readJson(join(p.repoRoot, "data/digests.json"))).toHaveLength(2);
-    expect(readJson(join(p.repoRoot, "data/depeg-events/index.json"))).toEqual([{ id: "new" }]);
+    expect(readJson(p.digestPath)).toHaveLength(2);
+    expect(readJson(p.depegPath)).toEqual([{ id: "new" }]);
     expect(readFileSync(p.summaryPath, "utf8")).toContain("- Digest refresh: false (2 entries)");
   });
 
   it("rejects a successful digest refresh when its row count shrinks", async () => {
     const p = fixture();
     const result = await run(p, {
-      digests: ({ outputPath }) => { writeJson(outputPath!, [{ id: 1 }]); return ok(); },
+      digests: writeRows([{ id: 1 }]),
       depegEvents: () => ok(), publicDatasets: () => ok(),
     });
     expect(shouldFailReleaseRefresh(result)).toBe(true);
     expect(result.digests).toMatchObject({ ok: false, refreshedCount: 1, shrinkRejected: true });
-    expect(readJson(join(p.repoRoot, "data/digests.json"))).toHaveLength(2);
+    expect(readJson(p.digestPath)).toHaveLength(2);
   });
 
   it("retains every committed depeg shard when pagination fails its integrity ceiling", async () => {
-    const p = fixture(), shardPath = join(p.repoRoot, "data/depeg-events/2025.json"), indexPath = join(p.repoRoot, "data/depeg-events/index.json");
+    const p = fixture(), shardPath = join(p.repoRoot, "data/depeg-events/2025.json"), indexPath = p.depegPath;
     writeJson(shardPath, [{ id: "historical" }]);
     const origIdx = readFileSync(indexPath, "utf8"), origShard = readFileSync(shardPath, "utf8");
     const result = await run(p, {
@@ -165,19 +169,19 @@ describe("Pages release data refresh", () => {
   });
 
   it("rolls public datasets back without undoing successful snapshot refreshes", async () => {
-    const p = fixture(), datasetPath = join(p.repoRoot, "public/datasets/latest.json");
+    const p = fixture(), { datasetPath } = p;
     const rollback = vi.fn(() => { writeFileSync(datasetPath, "committed\n"); return ok("rolled back\n"); });
     const result = await run(p, {
-      digests: ({ outputPath }) => { writeJson(outputPath!, [{ id: 1 }, { id: 2 }, { id: 3 }]); return ok(); },
-      depegEvents: ({ outputPath }) => { writeJson(outputPath!, [{ id: "new" }]); return ok(); },
+      digests: writeRows([{ id: 1 }, { id: 2 }, { id: 3 }]),
+      depegEvents: writeRows([{ id: "new" }]),
       publicDatasets: () => { writeFileSync(datasetPath, "partial\n"); return Promise.resolve({ status: 1, aborted: false, output: "dataset failed\n" }); },
       rollbackPublicDatasets: rollback,
     });
     expect(rollback).toHaveBeenCalledOnce();
     expect(result.publicDatasets).toMatchObject({ ok: false, rolledBack: true });
     expect(readFileSync(datasetPath, "utf8")).toBe("committed\n");
-    expect(readJson(join(p.repoRoot, "data/digests.json"))).toHaveLength(3);
-    expect(readJson(join(p.repoRoot, "data/depeg-events/index.json"))).toEqual([{ id: "new" }]);
+    expect(readJson(p.digestPath)).toHaveLength(3);
+    expect(readJson(p.depegPath)).toEqual([{ id: "new" }]);
   });
 
   it.each(["dated files", "aliases", "current module"] as const)("restores the complete pre-refresh bundle after failure following %s", async (boundary) => {
@@ -185,18 +189,18 @@ describe("Pages release data refresh", () => {
     mkdirSync(topicDir);
     const oldFiles = ["2026-07-01.json", "2026-10-18.csv", "2026-10-18.json", "2026-10-18.ndjson"];
     for (const name of oldFiles) writeFileSync(join(topicDir, name), `original ${name}\n`);
-    const redirectsPath = join(p.repoRoot, "public/_redirects"), currentPath = join(p.repoRoot, "src/lib/datasets/public-dataset-current.ts");
+    const { redirectsPath } = p, currentPath = join(p.repoRoot, "src/lib/datasets/public-dataset-current.ts");
     const prevRedirects = readFileSync(redirectsPath), prevCurrent = readFileSync(currentPath);
     const result = await run(p, {
-      digests: ({ outputPath }) => { writeJson(outputPath!, [{ id: 1 }, { id: 2 }, { id: 3 }]); return ok(); },
-      depegEvents: ({ outputPath }) => { writeJson(outputPath!, [{ id: "new" }]); return ok(); },
+      digests: writeRows([{ id: 1 }, { id: 2 }, { id: 3 }]),
+      depegEvents: writeRows([{ id: "new" }]),
       publicDatasets: async () => {
         for (const ext of ["csv", "json", "ndjson"]) {
           writeFileSync(join(topicDir, `2026-10-19.${ext}`), `new ${ext}\n`);
           writeFileSync(join(topicDir, `2026-10-18.${ext}`), "overwritten\n");
         }
         rmSync(join(topicDir, "2026-07-01.json"));
-        writeFileSync(join(p.repoRoot, "public/datasets/latest.json"), "partial\n");
+        writeFileSync(p.datasetPath, "partial\n");
         if (boundary === "dated files") throw new Error("dated write fault");
         writeFileSync(redirectsPath, prevRedirects.toString().replaceAll("2026-10-18", "2026-10-19"));
         if (boundary === "aliases") throw new Error("alias write fault");
@@ -209,22 +213,22 @@ describe("Pages release data refresh", () => {
     expect(readdirSync(join(p.repoRoot, "public/datasets")).sort()).toEqual(["latest.json", "top-stablecoins"]);
     expect(readdirSync(topicDir).sort()).toEqual(oldFiles);
     for (const name of oldFiles) expect(readFileSync(join(topicDir, name), "utf8")).toBe(`original ${name}\n`);
-    expect(readFileSync(join(p.repoRoot, "public/datasets/latest.json"), "utf8")).toBe("committed\n");
+    expect(readFileSync(p.datasetPath, "utf8")).toBe("committed\n");
     expect(readFileSync(redirectsPath)).toEqual(prevRedirects);
     expect(readFileSync(currentPath)).toEqual(prevCurrent);
-    expect(readJson(join(p.repoRoot, "data/digests.json"))).toHaveLength(3);
-    expect(readJson(join(p.repoRoot, "data/depeg-events/index.json"))).toEqual([{ id: "new" }]);
+    expect(readJson(p.digestPath)).toHaveLength(3);
+    expect(readJson(p.depegPath)).toEqual([{ id: "new" }]);
   });
 
   it("removes newly created bundle targets when the pre-refresh workspace had none", async () => {
     const p = fixture(), targets = ["public/datasets", "public/_redirects", "src/lib/datasets/public-dataset-current.ts"];
     for (const t of targets) rmSync(join(p.repoRoot, t), { recursive: true, force: true });
     const result = await run(p, {
-      digests: () => ok(), depegEvents: () => ok(),
+      ...idle,
       publicDatasets: async () => {
         mkdirSync(join(p.repoRoot, "public/datasets"));
         writeFileSync(join(p.repoRoot, "public/datasets/new.json"), "partial\n");
-        writeFileSync(join(p.repoRoot, "public/_redirects"), "/new /missing 200\n");
+        writeFileSync(p.redirectsPath, "/new /missing 200\n");
         writeFileSync(join(p.repoRoot, "src/lib/datasets/public-dataset-current.ts"), "partial\n");
         return { status: 1, aborted: false };
       },
@@ -234,9 +238,9 @@ describe("Pages release data refresh", () => {
   });
 
   it.each(["digests", "depegEvents"] as const)("isolates a rejected %s promise and persists the result", async (failed) => {
-    const p = fixture(), digestPath = join(p.repoRoot, "data/digests.json"), depegPath = join(p.repoRoot, "data/depeg-events/index.json");
+    const p = fixture(), { digestPath, depegPath, datasetPath } = p;
     const failedPath = failed === "digests" ? digestPath : depegPath, original = readFileSync(failedPath);
-    const datasetPath = join(p.repoRoot, "public/datasets/latest.json"), resultPath = join(p.repoRoot, "custom-result.json");
+    const resultPath = join(p.repoRoot, "custom-result.json");
     const result = await run(p, {
       digests: async ({ outputPath }) => { writeJson(outputPath!, [{ id: 3 }, { id: 4 }]); if (failed === "digests") throw new Error("producer sentinel"); return ok(); },
       depegEvents: async ({ outputPath }) => { writeJson(outputPath!, [{ id: "new" }]); if (failed === "depegEvents") throw new Error("producer sentinel"); return ok(); },
@@ -255,9 +259,9 @@ describe("Pages release data refresh", () => {
   });
 
   it("reports a failed rollback without claiming the partial dataset was restored", async () => {
-    const p = fixture(), datasetPath = join(p.repoRoot, "public/datasets/latest.json");
+    const p = fixture(), { datasetPath } = p;
     const result = await run(p, {
-      digests: () => ok(), depegEvents: () => ok(),
+      ...idle,
       publicDatasets: () => { writeFileSync(datasetPath, "partial\n"); return Promise.resolve({ status: 1, aborted: false }); },
       rollbackPublicDatasets: () => Promise.resolve({ status: 2, aborted: false, output: "rollback sentinel\n" }),
     });
@@ -277,13 +281,13 @@ describe("Pages release data refresh", () => {
   });
 
   it("refreshes both snapshots concurrently and defers public datasets until they land", async () => {
-    const p = fixture(), datasetPath = join(p.repoRoot, "public/datasets/latest.json"), bothStarted = concurrencyBarrier(2), order: string[] = [];
+    const p = fixture(), { datasetPath } = p, bothStarted = concurrencyBarrier(2), order: string[] = [];
     const result = await run(p, {
       digests: async ({ outputPath }) => { order.push("digests:start"); await bothStarted(); writeJson(outputPath!, [{ id: 1 }, { id: 2 }, { id: 3 }]); order.push("digests:settled"); return ok(); },
       depegEvents: async ({ outputPath }) => { order.push("depeg:start"); await bothStarted(); writeJson(outputPath!, [{ id: "new" }]); order.push("depeg:settled"); return ok(); },
       publicDatasets: () => {
         order.push("datasets:start");
-        writeJson(datasetPath, { depegEvents: readJson(join(p.repoRoot, "data/depeg-events/index.json")), digests: readJson(join(p.repoRoot, "data/digests.json")) });
+        writeJson(datasetPath, { depegEvents: readJson(p.depegPath), digests: readJson(p.digestPath) });
         return ok();
       },
     });

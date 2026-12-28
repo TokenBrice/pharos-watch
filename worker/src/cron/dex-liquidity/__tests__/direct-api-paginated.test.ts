@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { mockFetch, type MockFetchOutcome } from "@shared/test-utils/mock-fetch";
 import { runPaginatedDirectApiFetch, type PaginatedFetchOptions } from "../direct-api-paginated";
 import { fetchMeteoraPools } from "../fetch-meteora";
 
@@ -19,6 +19,12 @@ function stringPageOptions(
   } as PaginatedFetchOptions<string>;
 }
 
+const mockHost = (match: string) => (route: { body: unknown } | { outcomes: MockFetchOutcome[] }) =>
+  mockFetch([{ match, ...route }], { requireMatch: true });
+const mockPages = mockHost("api.example.com");
+const mockMeteora = mockHost("api.meteora.ag");
+const runPages = (overrides: Partial<PaginatedFetchOptions<string>>) => runPaginatedDirectApiFetch(stringPageOptions(overrides));
+
 function nonOkStreamingResponse(status = 503): { response: Response; cancel: ReturnType<typeof vi.fn> } {
   const cancel = vi.fn(async () => undefined);
   const stream = new ReadableStream({
@@ -33,20 +39,17 @@ function nonOkStreamingResponse(status = 503): { response: Response; cancel: Ret
 describe("runPaginatedDirectApiFetch", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-
   });
 
   it("collects rows from multiple pages and stops on short page", async () => {
-
-    mockFetch([{
-      match: "api.example.com",
+    mockPages({
       outcomes: [
         { body: { items: ["a", "b"] } },
         { body: { items: ["c"] } },
       ],
-    }], { requireMatch: true });
+    });
 
-    const result = await runPaginatedDirectApiFetch(stringPageOptions({ pageSize: 2 }));
+    const result = await runPages({ pageSize: 2 });
 
     expect(result.rows).toEqual(["a", "b", "c"]);
     expect(result.errors).toEqual([]);
@@ -56,17 +59,15 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 
   it("returns first page rows and an error on HTTP failure mid-pagination", async () => {
-
     const failure = nonOkStreamingResponse(503);
-    mockFetch([{
-      match: "api.example.com",
+    mockPages({
       outcomes: [
         { body: { items: ["a", "b"] } },
         { response: failure.response },
       ],
-    }], { requireMatch: true });
+    });
 
-    const result = await runPaginatedDirectApiFetch(stringPageOptions({ pageSize: 2 }));
+    const result = await runPages({ pageSize: 2 });
 
     expect(result.rows).toEqual(["a", "b"]);
     expect(result.errors).toHaveLength(1);
@@ -76,13 +77,11 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 
   it("reports error and breaks on JSON parse failure", async () => {
-
-    mockFetch([{
-      match: "api.example.com",
+    mockPages({
       outcomes: [{ body: "{bad-json" }],
-    }], { requireMatch: true });
+    });
 
-    const result = await runPaginatedDirectApiFetch(stringPageOptions({ pageSize: 10 }));
+    const result = await runPages({ pageSize: 10 });
 
     expect(result.rows).toEqual([]);
     expect(result.errors).toHaveLength(1);
@@ -91,13 +90,11 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 
   it("skips malformed rows while preserving valid ones", async () => {
-
-    mockFetch([{
-      match: "api.example.com",
+    mockPages({
       body: { items: ["valid", 42, "also-valid"] },
-    }], { requireMatch: true });
+    });
 
-    const result = await runPaginatedDirectApiFetch(stringPageOptions({ pageSize: 10 }));
+    const result = await runPages({ pageSize: 10 });
 
     expect(result.rows).toEqual(["valid", "also-valid"]);
     expect(result.errors).toEqual([]);
@@ -105,13 +102,11 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 
   it("stops at maxPages cap", async () => {
-
-    const fetchSpy = mockFetch([{
-      match: "api.example.com",
+    const fetchSpy = mockPages({
       body: { items: ["a", "b"] },
-    }], { requireMatch: true });
+    });
 
-    const result = await runPaginatedDirectApiFetch(stringPageOptions({ pageSize: 2, maxPages: 3 }));
+    const result = await runPages({ pageSize: 2, maxPages: 3 });
 
     expect(result.successfulPages).toBe(3);
     expect(result.rows).toHaveLength(6);
@@ -122,13 +117,11 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 
   it("reports error when parsePage returns null (invalid root shape)", async () => {
-
-    mockFetch([{
-      match: "api.example.com",
+    mockPages({
       body: { unexpected: "shape" },
-    }], { requireMatch: true });
+    });
 
-    const result = await runPaginatedDirectApiFetch(stringPageOptions({ pageSize: 10 }));
+    const result = await runPages({ pageSize: 10 });
 
     expect(result.rows).toEqual([]);
     expect(result.errors).toHaveLength(1);
@@ -137,11 +130,9 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 
   it("reports error on network fetch failure", async () => {
-
-    mockFetch([{
-      match: "api.example.com",
+    mockPages({
       outcomes: [new Error("network timeout")],
-    }], { requireMatch: true });
+    });
 
     const result = await runPaginatedDirectApiFetch<string>({
       source: "test",
@@ -159,16 +150,14 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 
   it("stops on empty page without error", async () => {
-
-    mockFetch([{
-      match: "api.example.com",
+    mockPages({
       outcomes: [
         { body: { items: ["a", "b"] } },
         { body: { items: [] } },
       ],
-    }], { requireMatch: true });
+    });
 
-    const result = await runPaginatedDirectApiFetch(stringPageOptions({ pageSize: 2 }));
+    const result = await runPages({ pageSize: 2 });
 
     expect(result.rows).toEqual(["a", "b"]);
     expect(result.errors).toEqual([]);
@@ -178,11 +167,9 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 
   it("builds page-dependent POST requests while retaining shared headers and signals", async () => {
-
-    const fetchSpy = mockFetch([{
-      match: "api.example.com",
+    const fetchSpy = mockPages({
       body: { items: ["a"] },
-    }], { requireMatch: true });
+    });
 
     const result = await runPaginatedDirectApiFetch<string>({
       source: "test",
@@ -216,11 +203,10 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 
   it("resumes at a non-default page and leaves the failed page as its cursor", async () => {
-    const fetchSpy = mockFetch([{
-      match: "api.example.com",
+    const fetchSpy = mockPages({
       outcomes: [{ body: { items: ["a", "b"] } }, new Error("offline")],
-    }], { requireMatch: true });
-    const result = await runPaginatedDirectApiFetch(stringPageOptions({ startPage: 7 }));
+    });
+    const result = await runPages({ startPage: 7 });
     expect(fetchSpy.mock.calls.map(([url]) => String(url))).toEqual([
       "https://api.example.com?page=7", "https://api.example.com?page=8",
     ]);
@@ -253,7 +239,7 @@ describe("runPaginatedDirectApiFetch", () => {
       init.signal!.addEventListener("abort", () => reject(init.signal!.reason), { once: true });
       started();
     })));
-    const pending = runPaginatedDirectApiFetch(stringPageOptions({ signal: controller.signal }));
+    const pending = runPages({ signal: controller.signal });
     const rejected = expect(pending).rejects.toBe(reason);
     try {
       await requestStarted;
@@ -290,6 +276,14 @@ describe("runPaginatedDirectApiFetch", () => {
   });
 });
 
+const BROKEN_POOL = {
+  address: "BrokenPool",
+  token_y: { address: "USDC111", symbol: "USDC", decimals: 6, price: 1 },
+  token_x_amount: 100,
+  token_y_amount: 100,
+  tvl: 20_000,
+};
+
 function validMeteoraPool(index: number, tokenX = `TokenX${index}`, tokenY = `TokenY${index}`) {
   return {
     address: `Pool${index}`,
@@ -312,8 +306,7 @@ describe("fetchMeteoraPools", () => {
   });
 
   it("normalizes Meteora pools into direct-api pools", async () => {
-    mockFetch([{
-      match: "api.meteora.ag",
+    mockMeteora({
       outcomes: [
         {
           body: {
@@ -322,7 +315,7 @@ describe("fetchMeteoraPools", () => {
         },
         { body: { data: [] } },
       ],
-    }], { requireMatch: true });
+    });
 
     const result = await fetchMeteoraPools();
 
@@ -381,10 +374,9 @@ describe("fetchMeteoraPools", () => {
   });
 
   it("returns a degraded result when Meteora returns invalid JSON", async () => {
-    mockFetch([{
-      match: "api.meteora.ag",
+    mockMeteora({
       outcomes: [{ body: "{bad-json" }],
-    }], { requireMatch: true });
+    });
 
     const result = await fetchMeteoraPools();
 
@@ -398,10 +390,9 @@ describe("fetchMeteoraPools", () => {
     ["null", "non-object JSON root"],
     [JSON.stringify({ pages: 1, current_page: 1, data: {} }), "malformed body"],
   ])("rejects malformed Meteora body %s", async (body, error) => {
-    mockFetch([{
-      match: "api.meteora.ag",
+    mockMeteora({
       outcomes: [{ body }],
-    }], { requireMatch: true });
+    });
 
     const result = await fetchMeteoraPools();
 
@@ -413,21 +404,14 @@ describe("fetchMeteoraPools", () => {
   });
 
   it("skips malformed Meteora rows while preserving valid rows from the same page", async () => {
-    mockFetch([{
-      match: "api.meteora.ag",
+    mockMeteora({
       body: {
         data: [
-          {
-            address: "BrokenPool",
-            token_y: { address: "USDC111", symbol: "USDC", decimals: 6, price: 1 },
-            token_x_amount: 100,
-            token_y_amount: 100,
-            tvl: 20_000,
-          },
+          BROKEN_POOL,
           validMeteoraPool(111, "So111", "USDC111"),
         ],
       },
-    }], { requireMatch: true });
+    });
 
     const result = await fetchMeteoraPools();
 
@@ -440,21 +424,14 @@ describe("fetchMeteoraPools", () => {
   });
 
   it("keeps malformed-row notes as warnings but degrades when a later page fails", async () => {
-    mockFetch([{
-      match: "api.meteora.ag",
+    mockMeteora({
       outcomes: [{ body: {
         data: [
-          {
-            address: "BrokenPool",
-            token_y: { address: "USDC111", symbol: "USDC", decimals: 6, price: 1 },
-            token_x_amount: 100,
-            token_y_amount: 100,
-            tvl: 20_000,
-          },
+          BROKEN_POOL,
           ...Array.from({ length: 499 }, (_, index) => validMeteoraPool(index)),
         ],
       } }, { body: "upstream down", status: 503 }],
-    }], { requireMatch: true });
+    });
 
     const result = await fetchMeteoraPools();
 
@@ -467,8 +444,7 @@ describe("fetchMeteoraPools", () => {
 
   it("uses current_price and ignores imbalanced reserve ratio on DLMM pools", async () => {
     // Real fixture: SOL/USDC pool with reserve ratio 13.02 vs current_price 84.93
-    mockFetch([{
-      match: "api.meteora.ag",
+    mockMeteora({
       outcomes: [{ body: {
         data: [{
           address: "HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR",
@@ -484,7 +460,7 @@ describe("fetchMeteoraPools", () => {
           is_blacklisted: false,
         }],
       } }, { body: { data: [] } }],
-    }], { requireMatch: true });
+    });
 
     const result = await fetchMeteoraPools();
 

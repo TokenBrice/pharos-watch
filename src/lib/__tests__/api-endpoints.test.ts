@@ -121,11 +121,15 @@ describe("api endpoint registry", () => {
 
   it("flags cache-bypass paths for edge cache skip rules", () => {
     expect(isCacheBypassPath("/api/health")).toBe(false);
-    expect(isCacheBypassPath("/api/status")).toBe(true);
-    expect(isCacheBypassPath("/api/backfill-dews")).toBe(true);
-    expect(isCacheBypassPath("/api/feedback")).toBe(true);
-    expect(isCacheBypassPath("/api/telegram-mini-app/session")).toBe(true);
-    expect(isCacheBypassPath("/api/telegram-mini-app/mutate")).toBe(true);
+    for (const path of [
+      "/api/status",
+      "/api/backfill-dews",
+      "/api/feedback",
+      "/api/telegram-mini-app/session",
+      "/api/telegram-mini-app/mutate",
+    ]) {
+      expect(isCacheBypassPath(path), path).toBe(true);
+    }
     expect(isCacheBypassPath("/api/stablecoins")).toBe(false);
     expect(getPublicApiAccess("/api/health")).toBe("exempt");
   });
@@ -139,26 +143,29 @@ describe("api endpoint registry", () => {
     });
     expect(matchDynamicAdminEndpoint("/api/api-keys/0/update")).toBeNull();
     expect(matchDynamicAdminEndpoint("/api/api-keys/9007199254740992/update")).toBeNull();
-    expect(isAdminPath("/api/status")).toBe(true);
-    expect(isAdminPath("/api/api-keys")).toBe(true);
-    expect(isAdminPath("/api/request-source-stats")).toBe(true);
-    expect(isAdminPath("/api/api-keys/7/rotate")).toBe(true);
+    for (const path of ["/api/status", "/api/api-keys", "/api/request-source-stats", "/api/api-keys/7/rotate"]) {
+      expect(isAdminPath(path), path).toBe(true);
+    }
     expect(isAdminPath("/api/api-keys/0/update")).toBe(false);
     expect(isAdminPath("/api/stablecoins")).toBe(false);
   });
 
   it("flags malformed admin-family paths before descriptor matching", () => {
-    expect(isAdminLikePath("/api/status")).toBe(true);
-    expect(isAdminLikePath("/api/status/extra")).toBe(true);
-    expect(isAdminLikePath("/api/api-keys")).toBe(true);
-    expect(isAdminLikePath("/api/api-keys/0/update")).toBe(true);
-    expect(isAdminLikePath("/api/api-keys/not-a-number/rotate")).toBe(true);
-    expect(isAdminLikePath("/api/api-keys/bad!/rotate")).toBe(true);
-    expect(isAdminLikePath(API_PATHS.apiKeyEmailDeliveries())).toBe(true);
-    expect(isAdminLikePath(API_PATHS.apiKeyEmailDeliveryRevoke())).toBe(true);
-    expect(isAdminLikePath("/api/donor-key-claims")).toBe(false);
-    expect(isAdminLikePath("/api/stablecoins")).toBe(false);
-    expect(isAdminLikePath("/api/api-keys-administer")).toBe(false);
+    for (const path of [
+      "/api/status",
+      "/api/status/extra",
+      "/api/api-keys",
+      "/api/api-keys/0/update",
+      "/api/api-keys/not-a-number/rotate",
+      "/api/api-keys/bad!/rotate",
+      API_PATHS.apiKeyEmailDeliveries(),
+      API_PATHS.apiKeyEmailDeliveryRevoke(),
+    ]) {
+      expect(isAdminLikePath(path), path).toBe(true);
+    }
+    for (const path of ["/api/donor-key-claims", "/api/stablecoins", "/api/api-keys-administer"]) {
+      expect(isAdminLikePath(path), path).toBe(false);
+    }
   });
 
   it("keeps the shared dynamic descriptor table aligned with current access and dependency policies", () => {
@@ -270,37 +277,43 @@ describe("api endpoint registry", () => {
   });
 
   it("keeps public-auth and site-data policies aligned", () => {
-    expect(getPublicApiAccess("/api/stablecoins")).toBe("protected");
-    expect(getPublicApiAccess("/api/health")).toBe("exempt");
-    expect(getPublicApiAccess("/api/safety-grades")).toBe("exempt");
-    expect(getPublicApiAccess("/api/report-cards/v9")).toBe("protected");
-    expect(getPublicApiAccess("/api/donor-key-claims")).toBe("exempt");
-    expect(getPublicApiAccess("/api/telegram-mini-app/session")).toBe("exempt");
-    expect(getPublicApiAccess("/api/telegram-mini-app/mutate")).toBe("exempt");
-    expect(getPublicApiAccess("/api/public-status-history")).toBe("protected");
-    expect(getPublicApiAccess("/api/events")).toBe("protected");
-    expect(getPublicApiAccess("/api/telegram-pulse")).toBe("protected");
+    for (const path of [
+      "/api/stablecoins",
+      "/api/report-cards/v9",
+      "/api/public-status-history",
+      "/api/events",
+      "/api/telegram-pulse",
+    ]) {
+      expect(getPublicApiAccess(path), path).toBe("protected");
+      expect(isProtectedPublicApiPath(path), path).toBe(true);
+    }
+    for (const path of [
+      "/api/health",
+      "/api/safety-grades",
+      "/api/donor-key-claims",
+      "/api/telegram-mini-app/session",
+      "/api/telegram-mini-app/mutate",
+      "/api/og/stablecoin/usdt-tether",
+    ]) {
+      expect(getPublicApiAccess(path), path).toBe("exempt");
+      expect(isProtectedPublicApiPath(path), path).toBe(false);
+    }
     expect(getPublicApiAccess("/api/report-cards/v9-preview")).toBeNull();
     expect(getPublicApiAccess("/api/report-cards/v9-preview-412d818c031b7bc5")).toBeNull();
-    expect(getPublicApiAccess("/api/og/stablecoin/usdt-tether")).toBe("exempt");
-    expect(isProtectedPublicApiPath("/api/stablecoins")).toBe(true);
-    expect(isProtectedPublicApiPath("/api/health")).toBe(false);
-    expect(isProtectedPublicApiPath("/api/public-status-history")).toBe(true);
-    expect(isProtectedPublicApiPath("/api/telegram-pulse")).toBe(true);
-    expect(getSiteDataAccess("/api/stablecoins")).toBe("allowed");
-    expect(getSiteDataAccess("/api/public-status-history")).toBe("allowed");
-    expect(getSiteDataAccess("/api/events")).toBe("allowed");
-    expect(getSiteDataAccess("/api/telegram-pulse")).toBe("allowed");
-    expect(getSiteDataAccess("/api/telegram-mini-app/session")).toBe("denied");
-    expect(getSiteDataAccess("/api/telegram-mini-app/mutate")).toBe("denied");
-    expect(getSiteDataAccess("/api/api-keys")).toBe("denied");
-    expect(getSiteDataAccess("/api/stablecoin-summary/usdt-tether")).toBe("allowed");
-    expect(isSiteDataAllowedPath("/api/stablecoins")).toBe(true);
-    expect(isSiteDataAllowedPath("/api/stablecoin/usdt-tether")).toBe(true);
-    expect(isSiteDataAllowedPath("/api/stablecoin-summary/usdt-tether")).toBe(true);
-    expect(isSiteDataAllowedPath("/api/public-status-history")).toBe(true);
-    expect(isSiteDataAllowedPath("/api/events")).toBe(true);
-    expect(isSiteDataAllowedPath("/api/telegram-pulse")).toBe(true);
+    for (const path of [
+      "/api/stablecoins",
+      "/api/public-status-history",
+      "/api/events",
+      "/api/telegram-pulse",
+      "/api/stablecoin/usdt-tether",
+      "/api/stablecoin-summary/usdt-tether",
+    ]) {
+      expect(getSiteDataAccess(path), path).toBe("allowed");
+      expect(isSiteDataAllowedPath(path), path).toBe(true);
+    }
+    for (const path of ["/api/telegram-mini-app/session", "/api/telegram-mini-app/mutate", "/api/api-keys"]) {
+      expect(getSiteDataAccess(path), path).toBe("denied");
+    }
     expect(isSiteDataAllowedPath("/api/status")).toBe(false);
   });
 
