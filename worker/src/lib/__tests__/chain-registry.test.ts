@@ -131,9 +131,8 @@ describe("buildChainRpcs", () => {
       url: "https://elysium-rpc.publicnode.com", operator: "public", keyed: false, position: "supplemental",
       stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-12-12",
     }]);
-    // Reviewed membership is static; without a Dwellir key it exposes no registry or log route.
-    expect(hasRegistryRpc(elysium)).toBe(true);
-    expect([registryRpcUrls(elysium), logScanRpcEndpoints(elysium)]).toEqual([[], []]);
+    expect(hasRegistryRpc(elysium)).toBe(false);
+    expect(logScanRpcEndpoints(elysium)).toEqual([]);
   });
 
   it("keeps Pharos public state readers available without credentials and outside log inventories", () => {
@@ -371,7 +370,7 @@ describe("buildChainRpcs", () => {
     expect([...DWELLIR_ONLY_REGISTRY_CHAINS]).toEqual([
       "linea", "zksync", "stable", "megaeth", "worldchain", "scroll", "unichain",
       "flow", "manta", "cronos", "pulsechain", "immutable-zkevm", "boba", "astar", "taiko",
-      "chiliz", "viction", "elysium",
+      "chiliz", "viction",
     ]);
     for (const { alchemyApiKey, drpcApiKey } of KEY_COMBINATIONS) {
       const admitted = buildChainRpcs(alchemyApiKey, drpcApiKey, { dwellirApiKey: DWELLIR_KEY });

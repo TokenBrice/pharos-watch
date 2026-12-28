@@ -634,11 +634,11 @@ describe("Dwellir-archive admission and prefetch", () => {
 
   it("admits Dwellir chains, rejects monad/viction, honors failover spans, and validates prefetch/retry", async () => {
     const rpcs = buildChainRpcs("alchemy-test", undefined, { dwellirApiKey: "dwellir-test" });
-    for (const c of ["gnosis", "celo", "tempo", "plasma", "mantle", "sonic", "linea", "scroll", "unichain", "worldchain", "astar", "taiko", "elysium"]) {
+    for (const c of ["gnosis", "celo", "tempo", "plasma", "mantle", "sonic", "linea", "scroll", "unichain", "worldchain", "astar", "taiko"]) {
       expect([mintBurnRpcEndpoints(c, "alchemy-test", rpcs).map((e) => e.operator), hasAdmittedMintBurnRpc(c, "", rpcs)]).toEqual([["dwellir"], true]);
     }
     expect([mintBurnRpcEndpoints("sonic", "", rpcs)[0]?.maxLogResults, mintBurnRpcEndpoints("ethereum", "", rpcs)[0]?.operator]).toEqual([5_000, "dwellir"]);
-    for (const bad of ["monad", "viction", "hyperevm", "xdc", "zksync", "flow"]) {
+    for (const bad of ["monad", "viction", "hyperevm", "xdc", "elysium", "zksync", "flow"]) {
       expect(() => mintBurnRpcEndpoints(bad, "alchemy-test", rpcs)).toThrow(/No admitted/);
       expect(hasAdmittedMintBurnRpc(bad, "alchemy-test", rpcs)).toBe(false);
     }
