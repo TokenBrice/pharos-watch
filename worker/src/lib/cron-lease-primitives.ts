@@ -25,7 +25,7 @@ export function defaultLeaseHeartbeatSec(ttlSec: number): number {
 const DEFAULT_LEASE_ACQUISITION_POLL_MS = 15_000;
 
 export interface CronLeaseAdmissionPolicy<P extends { reason: string } = { reason: string }> {
-  getPriority: (db: D1Database, retry?: OverloadRetryOptions) => Promise<P | null>;
+  getPriority: (db: D1Database, retry?: OverloadRetryOptions, signal?: AbortSignal) => Promise<P | null>;
   sql: () => { sql: string; binds: unknown[] };
 }
 
@@ -364,7 +364,11 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
     ...(producerPriority ? { producerPriority } : {}),
     blockedBy, leaseWaitDurationMs: Date.now() - acquisitionStartedMs, leaseAcquisitionAttempts: attempts,
   });
-  const windowWait = boundedWindowWait(opts?.deadline?.platformDeadlineMs, opts?.acquisitionWait?.deadlineMs);
+  // The child's own timeout can precede the slot deadline.
+  const windowWait = boundedWindowWait(
+    opts?.deadline && Math.min(opts.deadline.platformDeadlineMs, acquisitionStartedMs + timeoutMs),
+    opts?.acquisitionWait?.deadlineMs,
+  );
   for (;;) {
     assertSlotDeadline(opts?.deadline);
     if (opts?.abortSignal?.aborted) throw normalizeAbortError(opts.abortSignal.reason, new Error("Lease acquisition aborted"));
@@ -382,7 +386,7 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
       return skipped();
     }
     if (opts?.admissionPolicy) {
-      const priority = await opts.admissionPolicy.getPriority(db, windowWait);
+      const priority = await opts.admissionPolicy.getPriority(db, windowWait, opts.abortSignal);
       assertSlotDeadline(opts?.deadline);
       if (priority) return skipped(priority);
     }
@@ -393,7 +397,7 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
     assertSlotDeadline(opts?.deadline);
     if (acquisition.acquired) break;
     if (opts?.admissionPolicy) {
-      const priority = await opts.admissionPolicy.getPriority(db, windowWait);
+      const priority = await opts.admissionPolicy.getPriority(db, windowWait, opts.abortSignal);
       assertSlotDeadline(opts?.deadline);
       if (priority) return skipped(priority);
     }

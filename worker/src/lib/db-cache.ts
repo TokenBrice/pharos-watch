@@ -241,23 +241,24 @@ export async function setCacheMany(
   return setCachesAt(db, entries, Math.floor(Date.now() / 1000), { signal, waitOutResourceWindow: options?.waitOutResourceWindow });
 }
 
-export async function deleteCache(db: D1Database, key: string): Promise<void> {
-  await runWithOverloadRetry(() => db.prepare("DELETE FROM cache WHERE key = ?").bind(key).run());
+export async function deleteCache(db: D1Database, key: string, signal?: AbortSignal): Promise<void> {
+  await runWithOverloadRetry(() => db.prepare("DELETE FROM cache WHERE key = ?").bind(key).run(), 3, signal);
 }
 
 export async function readCacheWithPolicy<T>(
   db: D1Database,
   policy: CachePolicy<T>,
-  nowSec = Math.floor(Date.now() / 1000),
+  /** Omitted, age is judged after the read, so an overload wait cannot freeze the clock. */
+  nowSec?: number,
   signal?: AbortSignal,
   options?: OverloadRetryOptions,
 ): Promise<PolicyCacheRead<T>> {
   if (policy.storage !== "d1-kv") throw new Error(`cache policy ${policy.schemaId} is not backed by D1 key/value cache`);
   const cached = await getCache(db, policy.key, signal, undefined, options);
   if (!cached) return { state: "missing", value: null, updatedAt: null, usable: false };
-  const timestamp = assessFreshnessTimestamp(nowSec, cached.updatedAt);
+  const timestamp = assessFreshnessTimestamp(nowSec ?? Math.floor(Date.now() / 1000), cached.updatedAt);
   if (timestamp.reason != null) {
-    if (policy.invalid === "delete") await deleteCache(db, policy.key);
+    if (policy.invalid === "delete") await deleteCache(db, policy.key, signal);
     return { state: "invalid", value: null, updatedAt: cached.updatedAt, usable: false, reason: timestamp.reason };
   }
   let value: T | null;
@@ -267,7 +268,7 @@ export async function readCacheWithPolicy<T>(
     value = null;
   }
   if (value == null) {
-    if (policy.invalid === "delete") await deleteCache(db, policy.key);
+    if (policy.invalid === "delete") await deleteCache(db, policy.key, signal);
     return { state: "invalid", value: null, updatedAt: cached.updatedAt, usable: false };
   }
   const fresh = policy.ttlSec == null || timestamp.ageSeconds <= policy.ttlSec;

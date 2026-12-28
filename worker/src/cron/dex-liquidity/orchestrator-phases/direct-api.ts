@@ -159,7 +159,7 @@ async function executeDirectApiProvider(
 ): Promise<{ value: PaginatedDexApiFetchResult; circuitOutcome: CircuitOutcomeRecord | null }> {
   const { name, circuitKey, fn } = fetcher;
   const providerId = `dex-direct-api:${name.toLowerCase().replaceAll(/\s+/g, "-")}`;
-  if (!(await shouldAttemptFetch(db, circuitKey, { retry }))) {
+  if (!(await shouldAttemptFetch(db, circuitKey, { retry, signal: parentSignal }))) {
     throw new DirectApiCircuitOpenError();
   }
   throwIfAborted(parentSignal);

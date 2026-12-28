@@ -247,7 +247,9 @@ async function recordPriorityDeferredReserveTasks(
 
 export async function runFourHourlyReserveSyncSlot(runtime: ScheduledRuntimeContext) {
   if (runtime.recoveryCheckpoint) {
-    const priority = await getReserveProducerPriority(runtime.db, undefined, checkpointWindowWait(runtime, runtime.recoveryCheckpoint));
+    const priority = await getReserveProducerPriority(
+      runtime.db, undefined, checkpointWindowWait(runtime, runtime.recoveryCheckpoint), runtime.slotSignal,
+    );
     if (priority) {
       const checkpoint = runtime.recoveryCheckpoint;
       const recoveryClaimRelease = runtime.invocationId === checkpoint.invocationId

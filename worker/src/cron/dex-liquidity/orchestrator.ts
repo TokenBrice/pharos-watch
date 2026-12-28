@@ -4,7 +4,7 @@ import { attachFluidSwapStatuses } from "./fluid-swap-status";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { CronProgressReporter, CronResult } from "../../lib/cron-logger";
-import type { SlotDeadline } from "../../lib/cron-timeouts";
+import { CRON_TIMEOUT_MS, type SlotDeadline } from "../../lib/cron-timeouts";
 import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
 import { isDailyDexShadowTargetPublicationSlot } from "@shared/lib/cron-cadences";
@@ -750,8 +750,11 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     counts: { sourceFamilies: directApiFetchers.length },
   });
   const directApiStartedAtMs = Date.now();
+  // The stage job times out before its slot does; a wait past either is wasted.
+  const jobStartedAtMs = ctx.syncStartSec * 1000;
   const directApiPhase = await runDirectApiFetchPhase(
-    ctx.db, directApiFetchers, lookups, ctx.signal, boundedWindowWait(ctx.deadline?.platformDeadlineMs),
+    ctx.db, directApiFetchers, lookups, ctx.signal, boundedWindowWait(ctx.deadline
+      && jobStartedAtMs + ctx.deadline.childCeilingMs(CRON_TIMEOUT_MS["sync-dex-liquidity-stage"]!, jobStartedAtMs)),
   );
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.directApiMs = Date.now() - directApiStartedAtMs;
   const pendingPaginationUpdates = directApiPhase.results.flatMap((entry) => entry.result.pendingPaginationUpdates ?? []);

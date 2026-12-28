@@ -74,6 +74,7 @@ const EMPTY_INSPECTION = {
 };
 
 let latestLeasedResult: CronResult | void;
+let latestLeaseSignal: AbortSignal;
 const reportProgress = vi.fn();
 
 function runtime(mode: string | undefined): ScheduledRuntimeContext {
@@ -93,7 +94,8 @@ function runtime(mode: string | undefined): ScheduledRuntimeContext {
       _job: string,
       fn: (signal: AbortSignal, reportProgress: CronProgressReporter) => Promise<CronResult | void>,
     ) => {
-      latestLeasedResult = await fn(new AbortController().signal, reportProgress);
+      latestLeaseSignal = new AbortController().signal;
+      latestLeasedResult = await fn(latestLeaseSignal, reportProgress);
       return latestLeasedResult;
     }),
   });
@@ -165,9 +167,11 @@ describe("reserve recovery mode", () => {
     const outer = runtime("recover");
     await runFiveMinuteReserveRecoverySlot(outer);
     expect(outer.reserveTailSettled).toBe(true);
-    for (const call of mocks.priority.mock.calls) {
-      expect(call).toEqual([outer.db, undefined,
-        { waitOutResourceWindow: true, windowWaitLimitMs: outer.deadline.platformDeadlineMs }]);
+    for (const [db, observedAt, retry, signal] of mocks.priority.mock.calls) {
+      expect([db, observedAt, signal]).toEqual([outer.db, undefined, latestLeaseSignal]);
+      expect(retry.waitOutResourceWindow).toBe(true);
+      // The child's own timeout ends before the slot does.
+      expect(retry.windowWaitLimitMs).toBeLessThan(outer.deadline.platformDeadlineMs);
     }
     expect(mocks.runReserveSlot).toHaveBeenCalledTimes(1);
     expect(leasedMetadata()).toMatchObject({

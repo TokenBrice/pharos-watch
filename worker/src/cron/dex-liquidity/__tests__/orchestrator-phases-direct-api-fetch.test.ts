@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DexApiPool } from "../../../lib/dex-api-types";
 import { makeDexApiFetchResult } from "../../../lib/dex-api-pool-shaping";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../../../lib/circuit-breaker";
+import { boundedWindowWait } from "../../../lib/d1-overload-retry";
 import type { DirectApiFetcher } from "../orchestrator-phases/direct-api";
 import { buildAttemptedProtocolChains, buildDexDirectApiFetchers, runDirectApiFetchPhase } from "../orchestrator-phases/direct-api";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
@@ -55,10 +56,28 @@ describe("runDirectApiFetchPhase", () => {
 
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it("passes the job's overload bound to each circuit read", async () => {
-    const retry = { waitOutResourceWindow: true, windowWaitLimitMs: 1 };
-    await runDirectApiFetchPhase({} as D1Database, [makeFetcher("fixture", async () => okRes())], defaultLookups, undefined, retry);
-    expect(shouldAttemptFetch).toHaveBeenCalledWith(expect.anything(), "fixture-circuit", { retry });
+  it("passes the job's overload bound and signal to each circuit read", async () => {
+    const retry = { waitOutResourceWindow: true, windowWaitLimitMs: 1 }, { signal } = new AbortController();
+    await runDirectApiFetchPhase({} as D1Database, [makeFetcher("fixture", async () => okRes())], defaultLookups, signal, retry);
+    expect(shouldAttemptFetch).toHaveBeenCalledWith(expect.anything(), "fixture-circuit", { retry, signal });
+  });
+
+  it("stops the phase when the job aborts during a circuit read's overload wait", async () => {
+    vi.useFakeTimers();
+    try {
+      const { shouldAttemptFetch: real } = await vi.importActual<typeof import("../../../lib/circuit-breaker")>("../../../lib/circuit-breaker");
+      vi.mocked(shouldAttemptFetch).mockImplementationOnce(real);
+      const prepare = vi.fn(() => { throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window"); });
+      const controller = new AbortController(), fn = vi.fn(async () => okRes());
+      const pending = runDirectApiFetchPhase({ prepare } as unknown as D1Database, [makeFetcher("fixture", fn)], defaultLookups,
+        controller.signal, boundedWindowWait(Date.now() + 60_000)).catch((error: Error) => error.message);
+      await vi.advanceTimersByTimeAsync(1_000);
+      controller.abort(new Error("lease lost"));
+      expect(await pending).toBe("lease lost");
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect([prepare.mock.calls.length, fn.mock.calls.length]).toEqual([1, 0]);
+      expect(recordOutcomeSafe).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
   });
 
   const okRes = (pools: DexApiPool[] = [], o: Partial<Parameters<typeof makeDexApiFetchResult>[1]> = {}) =>
