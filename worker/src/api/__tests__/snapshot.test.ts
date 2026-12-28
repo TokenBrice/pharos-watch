@@ -363,8 +363,7 @@ describe("handleSnapshotDay", () => {
 
   it("returns the decompressed JSON envelope with the immutable cache header", async () => {
     const row = await buildSnapshotRow();
-    const db = snapshotRowDb(row);
-    const res = await handleSnapshotDay(db, ISO_DATE);
+    const res = await handleSnapshotDay(snapshotRowDb(row), ISO_DATE);
     expect(res.headers.get("cache-control")).toBe(
       "public, s-maxage=31536000, max-age=31536000, immutable",
     );
@@ -386,9 +385,7 @@ describe("handleSnapshotDay", () => {
       })),
     };
     const row = await buildSnapshotRow(envelope);
-    const db = snapshotRowDb(row);
-
-    const response = await handleSnapshotDay(db, ISO_DATE);
+    const response = await handleSnapshotDay(snapshotRowDb(row), ISO_DATE);
 
     expect(response.status).toBe(200);
     await expect(response.text()).resolves.toBe(JSON.stringify(envelope));
@@ -410,9 +407,7 @@ describe("handleSnapshotDay", () => {
     }, "Snapshot safety identity corrupted"],
   ] as const)("%s", async (_title, envelope, error) => {
     const row = await buildSnapshotRow(envelope);
-    const db = snapshotRowDb(row);
-
-    const response = await handleSnapshotDay(db, ISO_DATE);
+    const response = await handleSnapshotDay(snapshotRowDb(row), ISO_DATE);
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toMatchObject({
@@ -431,9 +426,7 @@ describe("handleSnapshotDay", () => {
         },
       },
     });
-    const db = snapshotRowDb(row);
-
-    const response = await handleSnapshotDay(db, ISO_DATE);
+    const response = await handleSnapshotDay(snapshotRowDb(row), ISO_DATE);
     expect(response.status).toBe(500);
   });
 
@@ -453,9 +446,7 @@ describe("handleSnapshotDay", () => {
     const row = await buildSnapshotRow(identityLessEnvelope, {
       includeMetadataIdentity: false,
     });
-    const db = snapshotRowDb(row);
-
-    const response = await handleSnapshotDay(db, snapshotDate);
+    const response = await handleSnapshotDay(snapshotRowDb(row), snapshotDate);
     expect(response.status).toBe(500);
   });
 
@@ -486,9 +477,7 @@ describe("handleSnapshotDay", () => {
         },
       },
     });
-    const db = snapshotRowDb(row);
-
-    const response = await handleSnapshotDay(db, ISO_DATE);
+    const response = await handleSnapshotDay(snapshotRowDb(row), ISO_DATE);
     expect(response.status).toBe(500);
   });
 });
@@ -741,6 +730,13 @@ function database(row: HistoricalSnapshotRow) {
   return mockD1([{ match: "FROM public_snapshots", rows: [row] }]);
 }
 
+async function expectArchivedDay({ row, payload }: ReturnType<typeof snapshotRow>, date: string) {
+  const day = await handleSnapshotDay(database(row), date);
+  expect(day.status).toBe(200);
+  expect(day.headers.get("ETag")).toBe(`"${row.content_hash}"`);
+  expect(await day.text()).toBe(payload);
+}
+
 function setMethodology(envelope: typeof historicalSnapshot, version: string) {
   envelope.methodologyVersions.reportCard = version;
   envelope.safetyScoreIdentity.methodologyVersion = version;
@@ -794,12 +790,9 @@ function historicalResolvedSnapshot(version = "10.30") {
 
 describe("historical snapshot recorded safety contracts", () => {
   it("serves real-shaped 10.09/report7 bytes and ETag without upgrading counts or routes", async () => {
-    const { row, payload } = snapshotRow();
+    const archived = snapshotRow();
     expect(ReportCardsV9ResponseSchema.safeParse(historicalSnapshot.reportCards).success).toBe(false);
-    const response = await handleSnapshotDay(database(row), historicalSnapshot.snapshotDate);
-    expect(response.status).toBe(200);
-    expect(response.headers.get("ETag")).toBe(`"${row.content_hash}"`);
-    expect(await response.text()).toBe(payload);
+    await expectArchivedDay(archived, historicalSnapshot.snapshotDate);
   });
 
   it("serves a report9 archived snapshot byte-for-byte", async () => {
@@ -811,10 +804,7 @@ describe("historical snapshot recorded safety contracts", () => {
     });
     envelope.methodologyVersions.reportCard = reportCards.methodology.version;
     expect(ReportCardsV9AcceptedResponseSchema.safeParse(reportCards).success).toBe(true);
-    const { row, payload } = snapshotRow(envelope as unknown as typeof historicalSnapshot);
-    const response = await handleSnapshotDay(database(row), envelope.snapshotDate);
-    expect(response.status).toBe(200);
-    expect(await response.text()).toBe(payload);
+    await expectArchivedDay(snapshotRow(envelope as unknown as typeof historicalSnapshot), envelope.snapshotDate);
   });
 
   it("preserves the recorded identity and original card in coin projections", async () => {
@@ -841,12 +831,9 @@ describe("historical snapshot recorded safety contracts", () => {
       card.breakdowns!.control.components.some(component => "controlDetails" in component && component.controlDetails && component.controlDetails.length > 0))).toBe(true);
     expect(HistoricalTypedReportCardsV9ResponseSchema.safeParse(envelope.reportCards).success).toBe(true);
     expect(ReportCardsV9ResponseSchema.safeParse(envelope.reportCards).success).toBe(false);
-    const { row, payload } = snapshotRow(envelope);
-    const day = await handleSnapshotDay(database(row), envelope.snapshotDate);
-    expect(day.status).toBe(200);
-    expect(day.headers.get("ETag")).toBe(`"${row.content_hash}"`);
-    expect(await day.text()).toBe(payload);
-    const coin = await handleSnapshotCoin(database(row), envelope.snapshotDate, "armusdcs-wintermute");
+    const archived = snapshotRow(envelope);
+    await expectArchivedDay(archived, envelope.snapshotDate);
+    const coin = await handleSnapshotCoin(database(archived.row), envelope.snapshotDate, "armusdcs-wintermute");
     expect(coin.status).toBe(200);
     expect(await coin.json()).toMatchObject({
       safetyScoreIdentity: envelope.safetyScoreIdentity,
@@ -883,12 +870,9 @@ describe("historical snapshot recorded safety contracts", () => {
     expect(SafetyScoreV9ResolvedCurrentCardSchema.safeParse(card).error?.issues).toContainEqual(
       expect.objectContaining({ path: ["scoreTrace", "boundedUncertaintyAttribution", "items"] }),
     );
-    const { row, payload } = snapshotRow(envelope);
-    const day = await handleSnapshotDay(database(row), envelope.snapshotDate);
-    expect(day.status).toBe(200);
-    expect(day.headers.get("ETag")).toBe(`"${row.content_hash}"`);
-    expect(await day.text()).toBe(payload);
-    const coin = await handleSnapshotCoin(database(row), envelope.snapshotDate, "usdc-circle");
+    const archived = snapshotRow(envelope);
+    await expectArchivedDay(archived, envelope.snapshotDate);
+    const coin = await handleSnapshotCoin(database(archived.row), envelope.snapshotDate, "usdc-circle");
     expect(coin.status).toBe(200);
     const body = await coin.json() as { scores: { reportCard: unknown } };
     expect(body.scores.reportCard).toEqual(report.cards[0]);
@@ -909,12 +893,9 @@ describe("historical snapshot recorded safety contracts", () => {
       const envelope = historicalResolvedSnapshot(version);
       expect(HistoricalResolvedReportCardsV9ResponseSchema.safeParse(envelope.reportCards).success).toBe(true);
       expect(ReportCardsV9ResponseSchema.safeParse(envelope.reportCards).success).toBe(false);
-      const { row, payload } = snapshotRow(envelope);
-      const day = await handleSnapshotDay(database(row), envelope.snapshotDate);
-      expect(day.status).toBe(200);
-      expect(day.headers.get("ETag")).toBe(`"${row.content_hash}"`);
-      expect(await day.text()).toBe(payload);
-      const coin = await handleSnapshotCoin(database(row), envelope.snapshotDate, envelope.reportCards.cards[0]!.id);
+      const archived = snapshotRow(envelope);
+      await expectArchivedDay(archived, envelope.snapshotDate);
+      const coin = await handleSnapshotCoin(database(archived.row), envelope.snapshotDate, envelope.reportCards.cards[0]!.id);
       expect(coin.status).toBe(200);
       expect(await coin.json()).toMatchObject({
         safetyScoreIdentity: envelope.safetyScoreIdentity,

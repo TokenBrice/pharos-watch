@@ -66,41 +66,48 @@ function input(overrides: Partial<ConfirmationEvidenceInput> = {}): Confirmation
 function noOffchain(overrides: Partial<ConfirmationEvidenceInput> = {}): ConfirmationEvidenceInput {
   return input({ asset: makeAsset({ id: COIN_ID, symbol: "USDT", geckoId: undefined, price: 0.98 }), meta: undefined, ...overrides });
 }
-function dexRows(updatedAt = NOW_SEC - 30, price = 0.95): DexPriceRowsByCoin {
-  return new Map([[COIN_ID, { stablecoin_id: COIN_ID, dex_price_usd: price, deviation_from_primary_bps: null, source_pool_count: 2, source_total_tvl: 5_000_000, updated_at: updatedAt, aggregateObservedAt: updatedAt }]]);
+function dexRows(updatedAt = NOW_SEC - 30, price = 0.95, overrides = {}): DexPriceRowsByCoin {
+  return new Map([[COIN_ID, { stablecoin_id: COIN_ID, dex_price_usd: price, deviation_from_primary_bps: null, source_pool_count: 2, source_total_tvl: 5_000_000, updated_at: updatedAt, aggregateObservedAt: updatedAt, ...overrides }]]);
 }
+const dexSource = (protocol: string, price: number, tvl: number, updatedAt = NOW_SEC - 30, chain = "ethereum") => ({ protocol, sourceFamily: protocol, chain, price, tvl, updatedAt });
 function dexSources(updatedAt = NOW_SEC - 30, price = 0.95): DexPriceSourcesByCoin {
-  return new Map([[COIN_ID, [{ protocol: "curve", sourceFamily: "curve", chain: "ethereum", price, tvl: 3_000_000, updatedAt }, { protocol: "uniswap", sourceFamily: "uniswap", chain: "ethereum", price: price - 0.001, tvl: 2_000_000, updatedAt }]]]);
+  return new Map([[COIN_ID, [dexSource("curve", price, 3_000_000, updatedAt), dexSource("uniswap", price - 0.001, 2_000_000, updatedAt)]]]);
 }
 function pools(values: Array<{ price: number; tvlUsd: number; protocol: string; sourceFamily?: string; chain?: string }>): DexPoolChallengersByCoin {
   return new Map([[COIN_ID, values.map((value) => ({ ...value, chain: value.chain ?? "ethereum" }))]]);
 }
+const dexQuote = (price: number, tvlUsd: number, protocol: string, sourceFamily: string) => ({ price, tvlUsd, protocol, sourceFamily });
+const clockedPools = (values: ReturnType<typeof dexQuote>[]) => pools(values.map((pool) => ({ ...pool, observedAt: NOW_SEC - 30 })));
 async function collect(value: ConfirmationEvidenceInput, fetchSpy?: MockFetchSpy): Promise<CollectedConfirmationEvidence> {
   const evidence = await collectConfirmationEvidence(value);
   assertAllD1MatchesUsed(value.db as MockD1Database);
   if (fetchSpy) assertAllFetchRoutesUsed(fetchSpy);
   return evidence;
 }
+const noFetch = () => mockFetch([], { requireMatch: true });
+const cgFetch = (body: unknown, status = 200) => mockFetch([{ match: "api.coingecko.com/api/v3/simple/price", body, status }], { requireMatch: true });
+const cgBody = (usd: number, last_updated_at: number) => ({ tether: { usd, last_updated_at } });
+const inRunCg = (usd: number, mode: "upstream" | "local_fetch" = "upstream") => ({
+  allPrices: { coingecko: usd }, observedAtBySource: { coingecko: NOW_SEC - 30 }, observedAtModeBySource: { coingecko: mode },
+});
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("collectConfirmationEvidence source-family independence", () => {
   it("collects an independent CoinGecko confirmation with a fresh timestamp", async () => {
-    const fetchSpy = mockFetch([{ match: "api.coingecko.com/api/v3/simple/price", body: { tether: { usd: 0.95, last_updated_at: NOW_SEC - 30 } } }], { requireMatch: true });
+    const fetchSpy = cgFetch(cgBody(0.95, NOW_SEC - 30));
     const evidence = await collect(input(), fetchSpy);
     expect(evidence).toMatchObject({ offchainStatus: "confirm", offchainSourceKey: "coingecko-confirm", offchainPeakCandidate: { bps: expect.closeTo(-500, 9), price: 0.95 } });
     expect(evidence.confirmingSources).toContain("coingecko-confirm");
   });
 
   it.each([NOW_SEC - 1_800, NOW_SEC + 300])("admits the fresh confirmation boundary at %s", async (observedAt) => {
-    const fetchSpy = mockFetch([{ match: "api.coingecko.com/api/v3/simple/price", body: { tether: { usd: 0.95, last_updated_at: observedAt } } }], { requireMatch: true });
+    const fetchSpy = cgFetch(cgBody(0.95, observedAt));
     const evidence = await collect(input(), fetchSpy);
-    expect(evidence.offchainStatus).toBe("confirm");
-    expect(evidence.confirmingSources).toContain("coingecko-confirm");
-    expect(evidence.unavailableSources).toEqual(["dex:aggregate", "pool:challenger"]);
+    expect(evidence).toMatchObject({ offchainStatus: "confirm", confirmingSources: ["coingecko-confirm"], unavailableSources: ["dex:aggregate", "pool:challenger"] });
   });
 
   it("does not query the DefiLlama CoinGecko mirror for confirmation", async () => {
-    const fetchSpy = mockFetch([], { requireMatch: true });
+    const fetchSpy = noFetch();
     const evidence = await collect(input({ asset: makeAsset({ id: COIN_ID, symbol: "USDT", geckoId: "tether", price: 0.95, priceSource: "defillama-list+coingecko", agreeSources: ["defillama-list", "coingecko"] }) }), fetchSpy);
     expect(evidence.offchainStatus).toBe("insufficient");
     expect(evidence.offchainSourceKey).toBeNull();
@@ -109,14 +116,14 @@ describe("collectConfirmationEvidence source-family independence", () => {
 
   it("honors a confirmer policy veto after venue admission", async () => {
     vi.spyOn(trustPolicy, "chooseIndependentOffchainDepegConfirmer").mockReturnValueOnce(null);
-    const fetchSpy = mockFetch([], { requireMatch: true });
+    const fetchSpy = noFetch();
     const evidence = await collect(input());
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(evidence.offchainStatus).toBe("insufficient");
   });
 
   it("skips off-chain confirmation when the CoinGecko circuit breaker is open", async () => {
-    const fetchSpy = mockFetch([], { requireMatch: true });
+    const fetchSpy = noFetch();
     const evidence = await collect(input({ coingeckoAllowed: false }), fetchSpy);
     expect(evidence.circuitOpenSources).toContain("coingecko-confirm");
     expect(evidence.unavailableSources).not.toContain("coingecko-confirm");
@@ -126,22 +133,46 @@ describe("collectConfirmationEvidence source-family independence", () => {
     { label: "treats a non-OK response as unavailable evidence", status: 400, body: { error: "rate-limited" }, expected: "coingecko-confirm:non-ok" },
     { label: "treats an empty response as unavailable evidence", body: {}, expected: "coingecko-confirm:empty-response" },
     { label: "treats missing CoinGecko confirmation timestamps as insufficient evidence", body: { tether: { usd: 0.95 } }, expected: "coingecko-confirm:missing-timestamp" },
-    { label: "treats invalid CoinGecko confirmation timestamps as insufficient evidence", body: { tether: { usd: 0.95, last_updated_at: -1 } }, expected: "coingecko-confirm:invalid-timestamp" },
-    { label: "treats future CoinGecko confirmation timestamps as insufficient evidence", body: { tether: { usd: 0.95, last_updated_at: NOW_SEC + 600 } }, expected: "coingecko-confirm:future-timestamp" },
-    { label: "treats stale CoinGecko confirmation timestamps as insufficient evidence", body: { tether: { usd: 0.95, last_updated_at: NOW_SEC - 1_901 } }, expected: "coingecko-confirm:stale-timestamp" },
-    { label: "withholds a fresh quote that fails reference admission", body: { tether: { usd: 0.95, last_updated_at: NOW_SEC - 30 } }, expected: "coingecko-confirm:reference-observation-unadmitted", allowsUsdObservation: () => false },
+    { label: "treats invalid CoinGecko confirmation timestamps as insufficient evidence", body: cgBody(0.95, -1), expected: "coingecko-confirm:invalid-timestamp" },
+    { label: "treats future CoinGecko confirmation timestamps as insufficient evidence", body: cgBody(0.95, NOW_SEC + 600), expected: "coingecko-confirm:future-timestamp" },
+    { label: "treats stale CoinGecko confirmation timestamps as insufficient evidence", body: cgBody(0.95, NOW_SEC - 1_901), expected: "coingecko-confirm:stale-timestamp" },
+    { label: "withholds a fresh quote that fails reference admission", body: cgBody(0.95, NOW_SEC - 30), expected: "coingecko-confirm:reference-observation-unadmitted", overrides: { allowsUsdObservation: () => false } },
+    { label: "withholds a fresh quote observed before the vote floor", body: cgBody(0.95, NOW_SEC - 30), expected: "coingecko-confirm:pre-onset", overrides: { voteFloorAt: NOW_SEC - 29 } },
   ];
-  it.each(timestampCases)("$label", async ({ status, body, expected, allowsUsdObservation }) => {
-    const fetchSpy = mockFetch([{ match: "api.coingecko.com/api/v3/simple/price", body, ...(status == null ? {} : { status }) }], { requireMatch: true });
-    const evidence = await collect(input({ allowsUsdObservation }), fetchSpy);
+  it.each(timestampCases)("$label", async ({ status, body, expected, overrides }) => {
+    const fetchSpy = cgFetch(body, status);
+    const evidence = await collect(input(overrides), fetchSpy);
     expect(evidence.unavailableSources).toContain(expected);
     expect(evidence.offchainStatus).toBe("insufficient");
     expect(evidence.confirmingSources).not.toContain("coingecko-confirm");
     expect(evidence.offchainPeakCandidate).toBeNull();
   });
 
+  it.each([
+    { label: "confirming", quote: inRunCg(0.95), status: "confirm", confirming: ["coingecko-confirm"] },
+    { label: "recovered", quote: inRunCg(1), status: "recover", opposing: ["coingecko-confirm"] },
+    { label: "locally clocked", quote: inRunCg(0.95, "local_fetch"), reason: "reference-observation-unadmitted" },
+    { label: "reference-rejected", quote: inRunCg(0.95), overrides: { allowsUsdObservation: () => false }, reason: "reference-observation-unadmitted" },
+    { label: "pre-onset", quote: inRunCg(0.95), overrides: { voteFloorAt: NOW_SEC - 29 }, reason: "pre-onset" },
+  ])("classifies a $label in-run CoinGecko quote without refetching it", async ({ quote, status = "insufficient", confirming = [], opposing = [], reason, overrides }) => {
+    const fetchSpy = noFetch();
+    const evidence = await collect(input({ inRunPrimary: quote, ...overrides }));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(evidence).toMatchObject({ offchainStatus: status, confirmingSources: confirming, opposingSources: opposing });
+    expect(evidence.unavailableSources.filter((source) => source.startsWith("coingecko"))).toEqual(reason ? [`coingecko-confirm:${reason}`] : []);
+  });
+
+  it.each([["uniswap", "insufficient"], ["curve", "recover"]])("lets CoinGecko oppose a pool-weighted price unless two protocols back it (curve + %s)", async (second, status) => {
+    const evidence = await collect(input({
+      asset: makeAsset({ id: COIN_ID, price: 0.95, priceSource: "pool-tvl-weighted", agreeSources: ["pool-tvl-weighted"], upstreamKeys: [poolAddress("1")] }), inRunPrimary: inRunCg(1),
+      poolChallengers: clockedPools(["curve", second].map((protocol) => dexQuote(0.95, 1e6, protocol, protocol))),
+    }));
+    expect(evidence.offchainStatus).toBe(status);
+    expect(evidence.opposingSources).toEqual(status === "recover" ? ["coingecko-confirm"] : []);
+  });
+
   it("preserves native-origin independence by marking USD-derived sources unavailable", async () => {
-    const fetchSpy = mockFetch([], { requireMatch: true });
+    const fetchSpy = noFetch();
     const value = row({ stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", reason: "large-cap+native-origin", peg_reference: 0.18765951 });
     const evidence = await collect(input({ row: value, pendingState: normalizePendingDepegRow(value), asset: makeAsset({ id: value.stablecoin_id, symbol: value.symbol, geckoId: "brz", price: 0.18 }), meta: brlMeta, pegReference: value.peg_reference, nativeSourceKey: "native:brl", cexAllowed: true, cexPrices: new Map([["BRZ", 0.18]]) }), fetchSpy);
     expect(evidence.confirmingSources).toEqual([]);
@@ -159,19 +190,20 @@ describe("collectConfirmationEvidence DEX source grouping and freshness", () => 
   });
 
   it("does not let one aggregate DEX protocol group promote a pending event", async () => {
-    const evidence = await collect(noOffchain({ dexPriceRows: dexRows(), dexPriceSources: new Map([[COIN_ID, [
-      { protocol: "curve", sourceFamily: "curve", chain: "ethereum", price: 0.95, tvl: 3_000_000, updatedAt: NOW_SEC - 30 },
-      { protocol: "curve", sourceFamily: "curve", chain: "arbitrum", price: 0.949, tvl: 2_000_000, updatedAt: NOW_SEC - 30 },
-    ]]]) }));
-    expect(evidence.dexStatus).toBe("insufficient");
-    expect(evidence.dexConfirmationKeys).toEqual([]);
-    expect(evidence.confirmingSources).toEqual([]);
+    const evidence = await collect(noOffchain({ dexPriceRows: dexRows(), dexPriceSources: new Map([[COIN_ID, [dexSource("curve", 0.95, 3_000_000), dexSource("curve", 0.949, 2_000_000, undefined, "arbitrum")]]]) }));
+    expect(evidence).toMatchObject({ dexStatus: "insufficient", dexConfirmationKeys: [], confirmingSources: [] });
   });
 
   it("does not let a thin DEX row promote a pending event without CoinGecko support", async () => {
-    const evidence = await collect(noOffchain({ dexPriceRows: new Map([[COIN_ID, { stablecoin_id: COIN_ID, dex_price_usd: 0.96, deviation_from_primary_bps: null, source_pool_count: 1, source_total_tvl: 250_000, updated_at: NOW_SEC - 30 }]]) }));
+    const evidence = await collect(noOffchain({ dexPriceRows: dexRows(undefined, 0.96, { source_pool_count: 1, source_total_tvl: 250_000, aggregateObservedAt: undefined }) }));
     expect(evidence.dexStatus).toBe("insufficient");
     expect(evidence.unavailableSources).toContain("dex:aggregate-untrusted");
+  });
+
+  it.each([Number.NaN, -1, 5_000_000])("blocks sustained single-source promotion only on a malformed aggregate TVL (%s)", async (tvl) => {
+    const evidence = await collect(noOffchain({ dexPriceRows: dexRows(undefined, undefined, { source_total_tvl: tvl }), sustainedSingleSourceOnsetEligible: true }));
+    expect(evidence.sustainedSingleSourceDexUnreadable === true).toBe(tvl !== 5_000_000);
+    expect(evidence.unavailableSources.includes("dex:sustained-veto-unreadable")).toBe(tvl !== 5_000_000);
   });
 
   it("marks stale aggregate DEX data unavailable instead of classifying it", async () => {
@@ -202,30 +234,18 @@ describe("collectConfirmationEvidence DEX source grouping and freshness", () => 
       const loaded = await loadDexPrices(db, NOW_SEC);
       expect(loaded.dexPriceSources.size).toBe(boundary ? 1 : 0);
       const evidence = await collect(noOffchain({ db, ...loaded }));
-      expect(evidence.dexStatus).toBe("insufficient");
-      expect(evidence.dexConfirmationKeys).toEqual([]);
-      expect(evidence.dexPeakCandidates).toEqual([]);
-      expect(evidence.confirmingSources).toEqual([]);
-      expect(evidence.hardOpposingSources).toEqual([]);
+      expect(evidence).toMatchObject({ dexStatus: "insufficient", dexConfirmationKeys: [], dexPeakCandidates: [], confirmingSources: [], hardOpposingSources: [] });
       expect(evidence.dexConfirmationVeto === true).toBe(boundary && price === 0.95);
     }
   });
 
   it.each([0.95, 0.997, 1.02])("keeps only a same-direction rejection veto from an old aggregate at %s", async (price) => {
-    const rows = dexRows(NOW_SEC - 30, price);
-    rows.get(COIN_ID)!.aggregateObservedAt = NOW_SEC - 6 * 3600;
-    const evidence = await collect(noOffchain({ dexPriceRows: rows, dexPriceSources: dexSources(NOW_SEC - 30, price) }));
-    expect(evidence.dexStatus).toBe("insufficient");
-    expect(evidence.dexPeakCandidates).toEqual([]);
-    expect(evidence.confirmingSources).toEqual([]);
-    expect(evidence.opposingSources).toEqual([]);
-    expect(evidence.hardOpposingSources).toEqual([]);
+    const evidence = await collect(noOffchain({ dexPriceRows: dexRows(undefined, price, { aggregateObservedAt: NOW_SEC - 6 * 3600 }), dexPriceSources: dexSources(undefined, price) }));
+    expect(evidence).toMatchObject({ dexStatus: "insufficient", dexPeakCandidates: [], confirmingSources: [], opposingSources: [], hardOpposingSources: [] });
     expect(evidence.dexConfirmationVeto === true).toBe(price === 0.95);
     expect(evidence.unavailableSources).toContain("dex:aggregate-clock-stale");
   });
 });
-
-const dexQuote = (price: number, tvlUsd: number, protocol: string, sourceFamily: string) => ({ price, tvlUsd, protocol, sourceFamily });
 
 describe("collectConfirmationEvidence pool challenger status classification", () => {
   it("withholds pools, protocol votes and aggregates that overlap retained pending sources", async () => {
@@ -321,7 +341,7 @@ describe("collectConfirmationEvidence pool challenger status classification", ()
     { label: "withholds poolStatus='confirm' when two diverging groups are outvoted by four inside-bar groups", values: [dexQuote(0.98, 1_000_000, "uniswap-v3", "cg_onchain"), dexQuote(0.979, 1_000_000, "kongswap", "cg_onchain"), dexQuote(0.997, 1_000_000, "icpswap", "cg_onchain"), dexQuote(0.9975, 1_000_000, "raydium", "direct_api"), dexQuote(0.998, 1_000_000, "aerodrome", "direct_api"), dexQuote(0.9985, 1_000_000, "meteora", "cg_onchain")], status: "insufficient", confirmations: 0 },
   ];
   it.each(poolCases)("$label", async ({ values, status, opposing, confirmations }) => {
-    const evidence = await collect(noOffchain({ poolChallengers: pools(values.map((pool) => ({ ...pool, observedAt: NOW_SEC - 30 }))) }));
+    const evidence = await collect(noOffchain({ poolChallengers: clockedPools(values) }));
     expect(evidence.poolStatus).toBe(status);
     expect(evidence.poolConfirmations).toHaveLength(confirmations);
     if (opposing) expect(evidence.opposingSources).toContain(opposing);
@@ -329,19 +349,15 @@ describe("collectConfirmationEvidence pool challenger status classification", ()
 
   it("does not count same-protocol pool challengers as independent confirmation", async () => {
     const evidence = await collect(noOffchain({ poolChallengers: pools([{ price: 0.98, tvlUsd: 1_000_000, protocol: "curve", sourceFamily: "curve", chain: "ethereum" }, { price: 0.979, tvlUsd: 1_000_000, protocol: "curve", sourceFamily: "curve", chain: "arbitrum" }]) }));
-    expect(evidence.poolStatus).toBe("insufficient");
-    expect(evidence.poolConfirmations).toHaveLength(0);
-    expect(evidence.confirmingSources).toEqual([]);
+    expect(evidence).toMatchObject({ poolStatus: "insufficient", poolConfirmations: [], confirmingSources: [] });
   });
 
   it.each([0, 1, 2])("applies the opposing-group vote to a high-TVL confirmer against %s recovering groups", async (opposingCount) => {
     const values = [
       dexQuote(0.8, 6_000_000, "curve", "curve"),
-      ...["uniswap", "aerodrome"].slice(0, opposingCount).map((protocol) => ({
-        price: 1, tvlUsd: 6_000_000, protocol, sourceFamily: protocol,
-      })),
+      ...["uniswap", "aerodrome"].slice(0, opposingCount).map((protocol) => dexQuote(1, 6_000_000, protocol, protocol)),
     ];
-    const evidence = await collect(noOffchain({ poolChallengers: pools(values.map((pool) => ({ ...pool, observedAt: NOW_SEC - 30 }))) }));
+    const evidence = await collect(noOffchain({ poolChallengers: clockedPools(values) }));
     expect(evidence.poolStatus).toBe(opposingCount <= 1 ? "confirm" : "insufficient");
     expect(evidence.poolConfirmations).toHaveLength(opposingCount <= 1 ? 1 : 0);
     expect(evidence.confirmingSources).toEqual(opposingCount <= 1 ? ["pool:curve:curve"] : []);
@@ -359,9 +375,7 @@ describe("collectConfirmationEvidence native quote classification", () => {
       nativePegQuote: { stablecoinId: COIN_ID, geckoId: "tether", pegCurrency: "EUR", price: 0.9, updatedAt: NOW_SEC - 30 },
       nativeSignal: deriveDepegSignal(0.9, 1),
     }));
-    expect(evidence.offchainStatus).toBe("insufficient");
-    expect(evidence.offchainPeakCandidate).toBeNull();
-    expect(evidence.confirmingSources).toEqual([]);
+    expect(evidence).toMatchObject({ offchainStatus: "insufficient", offchainPeakCandidate: null, confirmingSources: [] });
   });
 
   it.each(["binance", "bitvavo", undefined])("withholds a same-venue or unidentified native pair (%s)", async (venue) => {
@@ -388,7 +402,7 @@ describe("collectConfirmationEvidence native quote classification", () => {
 
   it.each([["audx-aussie-dollar-token", "kraken"], ["qcad-stablecorp", "kraken"],
     ["brl1-brl1", "okx"], ["usdgo-osl", "bitget"], ["xaum-matrixdock", "kucoin"]])("deduplicates %s mirrors", async (id, venue) => {
-    const fetchSpy = mockFetch([], { requireMatch: true });
+    const fetchSpy = noFetch();
     const plan = nativeInput(0.95);
     const evidence = await collect({ ...plan,
       asset: makeAsset({ id, priceSource: venue, agreeSources: [venue] }),
@@ -399,43 +413,29 @@ describe("collectConfirmationEvidence native quote classification", () => {
   });
 
   it("confirms off-chain status from a fresh native peg quote without querying CoinGecko", async () => {
-    const fetchSpy = mockFetch([], { requireMatch: true });
+    const fetchSpy = noFetch();
     const evidence = await collect(nativeInput(0.95), fetchSpy);
-    expect(evidence.offchainStatus).toBe("confirm");
-    expect(evidence.offchainSourceKey).toBe("native:usd");
-    expect(evidence.offchainPeakCandidate).toMatchObject({ price: 0.95, quoteDomain: "usd", pegReference: 1 });
-    expect(evidence.confirmingSources).toContain("native:usd");
+    expect(evidence).toMatchObject({ offchainStatus: "confirm", offchainSourceKey: "native:usd", offchainPeakCandidate: { price: 0.95, quoteDomain: "usd", pegReference: 1 }, confirmingSources: ["native:usd"] });
   });
 
   it("adds a native peg quote back inside the bar as hard opposing evidence", async () => {
-    const fetchSpy = mockFetch([], { requireMatch: true });
+    const fetchSpy = noFetch();
     const evidence = await collect(nativeInput(1.05), fetchSpy);
-    expect(evidence.offchainStatus).toBe("contradict");
-    expect(evidence.offchainSourceKey).toBe("native:usd");
-    expect(evidence.offchainPeakCandidate).toBeNull();
-    expect(evidence.opposingSources).toContain("native:usd");
-    expect(evidence.hardOpposingSources).toContain("native:usd");
+    expect(evidence).toMatchObject({ offchainStatus: "contradict", offchainSourceKey: "native:usd", offchainPeakCandidate: null, opposingSources: ["native:usd"], hardOpposingSources: ["native:usd"] });
   });
 });
 
 describe("collectConfirmationEvidence recover and opposing classification", () => {
   it("records an independent CoinGecko quote that settled back inside the bar as opposing evidence", async () => {
-    const fetchSpy = mockFetch([{ match: "api.coingecko.com/api/v3/simple/price", body: { tether: { usd: 0.997, last_updated_at: NOW_SEC - 30 } } }], { requireMatch: true });
+    const fetchSpy = cgFetch(cgBody(0.997, NOW_SEC - 30));
     const evidence = await collect(input(), fetchSpy);
-    expect(evidence.offchainStatus).toBe("recover");
-    expect(evidence.offchainSourceKey).toBe("coingecko-confirm");
-    expect(evidence.offchainPeakCandidate).toBeNull();
-    expect(evidence.opposingSources).toContain("coingecko-confirm");
+    expect(evidence).toMatchObject({ offchainStatus: "recover", offchainSourceKey: "coingecko-confirm", offchainPeakCandidate: null, opposingSources: ["coingecko-confirm"] });
     expect(evidence.unavailableSources.some((source) => source.startsWith("coingecko-confirm"))).toBe(false);
   });
 
   it("marks the DEX aggregate as recover when two independent protocol families settle inside the bar", async () => {
-    const evidence = await collect(noOffchain({ dexPriceRows: dexRows(NOW_SEC - 30, 0.997), dexPriceSources: dexSources(NOW_SEC - 30, 0.997) }));
-    expect(evidence.dexStatus).toBe("recover");
-    expect(evidence.opposingSources).toEqual(expect.arrayContaining(["dex:curve", "dex:uniswap"]));
-    expect(evidence.hardOpposingSources).toEqual(expect.arrayContaining(["dex-family:curve", "dex-family:uniswap"]));
-    expect(evidence.confirmingSources).toEqual([]);
-    expect(evidence.dexConfirmationKeys).toEqual([]);
+    const evidence = await collect(noOffchain({ dexPriceRows: dexRows(undefined, 0.997), dexPriceSources: dexSources(undefined, 0.997) }));
+    expect(evidence).toMatchObject({ dexStatus: "recover", opposingSources: ["dex:curve", "dex:uniswap"], hardOpposingSources: ["dex-family:curve", "dex-family:uniswap"], confirmingSources: [], dexConfirmationKeys: [] });
   });
 
   it("confirms from a fresh Binance quote beyond the secondary bar", async () => {
@@ -448,16 +448,11 @@ describe("collectConfirmationEvidence recover and opposing classification", () =
 
   it("records an opposite-direction Binance quote as hard opposing evidence", async () => {
     const evidence = await collect(noOffchain({ cexAllowed: true, cexPrices: new Map([["USDT", 1.05]]) }));
-    expect(evidence.cexStatus).toBe("contradict");
-    expect(evidence.cexPeakCandidate).toBeNull();
-    expect(evidence.opposingSources).toContain("cex:binance");
-    expect(evidence.hardOpposingSources).toContain("cex:binance");
+    expect(evidence).toMatchObject({ cexStatus: "contradict", cexPeakCandidate: null, opposingSources: ["cex:binance"], hardOpposingSources: ["cex:binance"] });
   });
 
   it("ignores pool challengers with unusable prices instead of classifying them", async () => {
     const evidence = await collect(noOffchain({ poolChallengers: pools([dexQuote(0, 6_000_000, "curve", "curve")]) }));
-    expect(evidence.poolStatus).toBe("insufficient");
-    expect(evidence.poolConfirmations).toEqual([]);
-    expect(evidence.confirmingSources).toEqual([]);
+    expect(evidence).toMatchObject({ poolStatus: "insufficient", poolConfirmations: [], confirmingSources: [] });
   });
 });

@@ -519,15 +519,15 @@ describe("decideDepegAsset", () => {
   });
 
   describe("observation outcome", () => {
-    const usdEvent = () => makeUsdEvent({}, false);
+    const usdEvent = (extra = {}) => makeUsdEvent(extra, false);
 
     it.each([["missing price", { price: null }], ["nominal price", { priceSource: "protocol-par", price: 1 }]] as const)("records %s as primary-unusable", (_label, overrides) => {
-      for (const existing of [undefined, usdEvent()]) {
+      for (const existing of [undefined, usdEvent(), usdEvent(recovery(T0_60))]) {
         for (const circulating of [{ ethereum: 0 }, {}] as Record<string, number>[]) {
           const d = runUsd0({ ...overrides, circulating }, { existing });
           const lost = existing && circulating.ethereum === 0;
           expect(d.observation).toEqual(lost ? { kind: "below-floor" } : unavailable("primary-unusable"));
-          expect(d.commands).toMatchObject(lost ? [{ closeReason: "coverage-lost-supply" }] : []);
+          expect(d.commands).toMatchObject(lost ? [{ closeReason: "coverage-lost-supply" }] : existing?.recovery_first_seen_at ? [clearRecovery(7)] : []);
         }
       }
     });
@@ -557,9 +557,9 @@ describe("decideDepegAsset", () => {
 
     it("records a variable-peg rejection without a scheduled reference market", () => {
       const meta = makeMeta("fixture-var", "FVAR", "VAR");
-      expect(runUsd0({ id: meta.id, symbol: meta.symbol, pegType: undefined }, { meta })).toMatchObject({
-        commands: [], observation: unavailable("non-authoritative-reference"),
-      });
+      for (const [price, reason] of [[0.98, "non-authoritative-reference"], [null, "primary-unusable"]] as const) {
+        expect(runUsd0({ ...coinFields(meta, ""), pegType: undefined, price }, { meta })).toMatchObject({ commands: [], observation: unavailable(reason) });
+      }
     });
 
     it("records a native-domain event without a native quote as native-quote-unavailable", () => {
@@ -1023,7 +1023,7 @@ describe("decideDepegAsset", () => {
       expect(escOf(t0 + 1_780, coveredUsd(cAt + 890, { peak_escalation_candidate_seen_at: cAt + 890 }), 0.93)).toEqual(uEsc(700, null, cAt + 1_780));
       expect(escOf(t0, agedUsd(t0 - 35 * D, -400, { peak_escalation_anchor_bps: 400, ...cov(t0 - 930) }), 0.932)).toEqual(uEsc(400, cAt));
       expect(escOf(t0 + 900, coveredUsd(cAt, { carry_forward_escalation_anchor_bps: 1_000 }), 0.87)).toEqual(uEsc(1_000, t0 + 870));
-      expect(escOf(t0 + 900, coveredUsd(cAt, { escalation_metadata_hydrated: false }), 0.93)).toEqual(uEsc(400));
+      for (const price of [0.93, 0.999]) expect(escOf(t0 + 900, coveredUsd(cAt, { escalation_metadata_hydrated: false, carry_forward_escalation_anchor_bps: 1_000 }), price)).toEqual(uEsc(400));
       expect(escOf(t0, agedUsd(t0 - 35 * D, -200, { peak_escalation_anchor_bps: -100, ...cand(cAt - 900), ...cov(cAt - 900) }), 0.984)).toEqual(uEsc(160));
     });
 

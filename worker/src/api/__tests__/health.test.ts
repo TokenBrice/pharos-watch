@@ -31,6 +31,20 @@ const freshnessRow = (key: string, source: string, at: number) => ({
 });
 const openCircuitValue = (openedAt: number) =>
   JSON.stringify({ state: "open", consecutiveFailures: 3, lastFailureAt: openedAt - 30, lastSuccessAt: null, openedAt });
+const capacityEntry = (now: number, observedAt = now) => cacheKeyEntry("ops:d1-capacity:v1", {
+  value: JSON.stringify({ version: 1, assessment: assessD1Capacity({ observedAt, databaseSizeBytes: 1_000_000_000 }) }),
+  updated_at: now,
+});
+const cleanProducerRuns = (now: number) => ["sync-dex-liquidity", "sync-yield-data", "compute-dews"].map((job) => ({
+  job, started_at: now - 60, generation_id: "fixture-generation", degraded_runs_since_ok: 0,
+}));
+const minimalHealthEntries = (now: number) => [
+  queryRows("cache"),
+  queryFirst("blacklist_events", { total: 0, missing: 0 }),
+  queryFirst("mint_burn_hourly", { total: 0 }),
+  queryFirst("SELECT status", { status: "ok" }),
+  queryFirst("status = 'ok'", { started_at: now - 300 }),
+];
 type HealthDbOptions = {
   extraCacheRows?: Record<string, unknown>[];
   dexAge?: number;
@@ -74,9 +88,7 @@ function makeHealthyHealthDb(now: number, options: HealthDbOptions = {}) {
     statusStartedAt = now - 300,
     extras = [],
     yieldSentinelAge = 60,
-    producerCronRows = ["sync-dex-liquidity", "sync-yield-data", "compute-dews"].map((job) => ({
-      job, started_at: now - 60, generation_id: "fixture-generation", degraded_runs_since_ok: 0,
-    })),
+    producerCronRows = cleanProducerRuns(now),
     producerCronError,
   } = options;
 
@@ -112,10 +124,7 @@ function makeHealthyHealthDb(now: number, options: HealthDbOptions = {}) {
     queryFirst("SELECT status", { status: "ok" }),
     queryFirst("status = 'ok'", { started_at: statusStartedAt }),
     ...extras,
-    ...(extras.some((entry) => entry.matchBinds?.includes("ops:d1-capacity:v1")) ? [] : [cacheKeyEntry("ops:d1-capacity:v1", {
-      value: JSON.stringify({ version: 1, assessment: assessD1Capacity({ observedAt: now, databaseSizeBytes: 1_000_000_000 }) }),
-      updated_at: now,
-    })]),
+    ...(extras.some((entry) => entry.matchBinds?.includes("ops:d1-capacity:v1")) ? [] : [capacityEntry(now)]),
     ...(extras.some((entry) => entry.matchBinds?.includes("report-cards:v9:publication-health")) ? [] : [cacheKeyEntry("report-cards:v9:publication-health", {
       value: stableJsonStringifyV1({
         schemaVersion: 2, status: "current", acceptedPublicationGenerationId: "fixture-safety-generation",
@@ -129,11 +138,7 @@ function makeHealthyHealthDb(now: number, options: HealthDbOptions = {}) {
 function telegramHealthDb(deliveries: Pick<MockTableConfig, "first" | "throwError">, metadata: string | null) {
   const now = nowSec();
   return healthD1([
-    queryRows("cache"),
-    queryFirst("blacklist_events", { total: 0, missing: 0 }),
-    queryFirst("mint_burn_hourly", { total: 0 }),
-    queryFirst("SELECT status", { status: "ok" }),
-    queryFirst("status = 'ok'", { started_at: now - 300 }),
+    ...minimalHealthEntries(now),
     queryFirst("telegram_subscribers", { n: 42 }),
     { match: "telegram_deliveries", rows: [], ...deliveries },
     queryFirst("dispatch-telegram-alerts", {
@@ -147,6 +152,8 @@ function telegramHealthDb(deliveries: Pick<MockTableConfig, "first" | "throwErro
 const healthBody = async (db: D1Database) => (await readJsonResponse(await handleHealth(db), 200)) as HealthResponse;
 
 const healthyBody = (now: number, options?: HealthDbOptions) => healthBody(makeHealthyHealthDb(now, options));
+
+const component = (body: Pick<HealthResponse, "components">, id: string) => body.components!.find((item) => item.id === id)!;
 
 function snapshotDb(now: number, publicHealth: HealthResponse, ...extras: MockTableConfig[]) {
   const row = makePublicHealthSnapshotRow(now, publicHealth);
@@ -283,7 +290,7 @@ describe("handleHealth", () => {
     STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY,
     { key: STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, updated_at: updatedAt, value: JSON.stringify({ version: 1, producedAt, publicHealth }) },
   );
-  const dataRefresh = (body: HealthResponse) => body.components!.find((item) => item.id === "data-refresh");
+  const dataRefresh = (body: HealthResponse) => component(body, "data-refresh");
 
   it("keeps a held colour at read time and re-dates its label", async () => {
     const now = pinnedNow();
@@ -297,7 +304,7 @@ describe("handleHealth", () => {
     expect(dataRefresh(await serve({ components: degraded(true) }))).toMatchObject({ state: "degraded", held: { ...held, expired: true } });
     // An overdue snapshot (1,200 s) marks every component and rebuilds the headline.
     const overdue = await serve({ assessedAt: now - 1500, components: degraded(true) });
-    expect(overdue.components!.find((item) => item.id === "website-api")!.held)
+    expect(component(overdue, "website-api").held)
       .toEqual({ since: now - 1500, confirmedAt: now - 1500, sections: ["database"], expired: false });
     const overdueOperational = await serve({ assessedAt: now - 1500, components: projectPublicStatus(publicHealth).components.map(({ held: _held, ...item }) => ({ ...item, state: "operational" as const, reasons: [] })) });
     expect(overdueOperational.headline).toMatchObject({ state: "operational", title: "Systems operational with notices", affected: expect.arrayContaining(["website-api"]) });
@@ -350,7 +357,7 @@ describe("handleHealth", () => {
           publishedAt: assessedAt - band + 30, generationId: "retained-generation",
         });
       }
-      expect(body.components!.find((item) => item.id === "stablecoin-data")).toMatchObject({
+      expect(component(body, "stablecoin-data")).toMatchObject({
         state, ageSeconds: state === "outage" ? band + 30 : state === "operational" ? null : band - 30, since: null,
       });
       expect(body.schedulerLiveness?.observedAt).toBe(now);
@@ -414,8 +421,8 @@ describe("handleHealth", () => {
       expect(body.caches["yield-data"]).toMatchObject({ ageSeconds: 30, publishedAt: now - 30, healthy: true });
       expect(body.warnings).not.toContain("read-failed:cache:yield-data");
       expect(body.status).toBe("healthy");
-      expect(body.components!.find((item) => item.id === "yield")).toMatchObject({ state: "operational", reasons: [] });
-      expect(body.components!.find((item) => item.id === "website-api")!.state).toBe("operational");
+      expect(component(body, "yield")).toMatchObject({ state: "operational", reasons: [] });
+      expect(component(body, "website-api").state).toBe("operational");
     });
 
     it("adopts a recovered clean generation's quality, clearing the obsolete degradation and warning", async () => {
@@ -458,7 +465,7 @@ describe("handleHealth", () => {
       const db = sentinelDb(now, await delayedYieldSnapshot(now, "healthy"), stillLate);
       const body = await healthBody(db);
       expect(body.status).toBe("degraded");
-      expect(body.components!.find((item) => item.id === "yield")!.state).toBe("delayed");
+      expect(component(body, "yield").state).toBe("delayed");
       const sentinelReads = db.getHistory().filter((entry) => entry.sql.includes("FROM cache WHERE key IN"));
       expect(sentinelReads.map((entry) => entry.binds)).toEqual([["freshness:yield-data"]]);
     });
@@ -472,7 +479,7 @@ describe("handleHealth", () => {
       const body = await healthBody(db);
       expect(body.status).toBe("degraded");
       expect(body.caches["yield-data"].ageSeconds).toBe(3 * yieldInterval + 660);
-      expect(body.components!.find((item) => item.id === "yield")!.state).toBe("delayed");
+      expect(component(body, "yield").state).toBe("delayed");
     });
   });
 
@@ -490,13 +497,16 @@ describe("handleHealth", () => {
       acceptedAtSec, attemptedAtSec, heldSinceSec: held ? attemptedAtSec : null,
       reasons: held ? [{ code: "dex-stale" }] : [],
     });
-    async function retainedSnapshot(now: number, mutate: (health: HealthResponse) => void) {
-      const publicHealth = await healthBody(makeHealthyHealthDb(now));
+    /** Serve a mutated retained snapshot over an otherwise healthy database. */
+    async function recover(now: number, mutate: (health: HealthResponse) => void, ...extras: MockTableConfig[]) {
+      const publicHealth = await healthyBody(now);
       expect(publicHealth.status).toBe("healthy");
       publicHealth.timestamp = now - 60;
       publicHealth.assessedAt = now - 60;
       mutate(publicHealth);
-      return { publicHealth, entry: cacheKeyEntry(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, makePublicHealthSnapshotRow(now, publicHealth)) };
+      const entry = cacheKeyEntry(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, makePublicHealthSnapshotRow(now, publicHealth));
+      const db = makeHealthyHealthDb(now, { extras: [entry, ...extras] });
+      return { publicHealth, db, body: await healthBody(db) };
     }
     const lateSafety = (now: number) => (health: HealthResponse) => {
       health.status = "stale";
@@ -506,39 +516,34 @@ describe("handleHealth", () => {
 
     it("clears a late Safety Score publication from a newer accepted clock with one assessment", async () => {
       const now = pinnedNow();
-      const { entry } = await retainedSnapshot(now, lateSafety(now));
-      const db = makeHealthyHealthDb(now, { extras: [entry] });
-      const body = await healthBody(db);
+      const { db, body } = await recover(now, lateSafety(now));
       expect(body.safetyScorePublication).toMatchObject({ acceptedAtSec: now - 60, status: "current" });
       expect(body).toMatchObject({ status: "healthy", assessedAt: now, timestamp: now });
       expect(body.warnings).not.toContain("safety-score-publication-stale");
-      expect(body.components!.find((item) => item.id === "safety-scores")!.state).toBe("operational");
+      expect(component(body, "safety-scores").state).toBe("operational");
       expect(assessmentsRun(db)).toBe(1);
       // GET stays read-only for public status state, history and the snapshot.
       expect(db.getHistory().filter((item) => /status_state|status_transitions|status-history/.test(item.sql)
         || (/^\s*(INSERT|UPDATE)/i.test(item.sql) && item.binds.includes(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY)))).toEqual([]);
       // A recovery assessment is read now: no overdue mark, and no hold it read past (ADR-42).
-      const aged = await retainedSnapshot(now, (health) => {
+      const { body: recovered } = await recover(now, (health) => {
         lateSafety(now)(health);
         Object.assign(health, { assessedAt: now - 1500, circuits: null, circuitsUnavailableReason: "circuits-read-failed" });
       });
-      const recovered = await healthBody(makeHealthyHealthDb(now, { extras: [aged.entry] }));
       expect(recovered.components!.some((item) => item.held)).toBe(false);
     });
 
     it("clears late mint/burn sync and its run warning from confirmed newer output", async () => {
       const now = pinnedNow();
-      const live = await healthBody(makeHealthyHealthDb(now));
+      const live = await healthyBody(now);
       expect(live.mintBurn.sync.lastSuccessfulSyncAt).not.toBeNull();
-      const { entry } = await retainedSnapshot(now, (health) => {
+      const { db, body } = await recover(now, (health) => {
         health.status = "stale";
         health.mintBurn = { ...health.mintBurn, sync: {
           ...health.mintBurn.sync, lastSuccessfulSyncAt: now - LATE_SEC,
           warning: "Critical mint/burn lane last run errored; cached or partial data may be served.",
         } };
       });
-      const db = makeHealthyHealthDb(now, { extras: [entry] });
-      const body = await healthBody(db);
       expect(body.mintBurn.sync).toMatchObject({ lastSuccessfulSyncAt: live.mintBurn.sync.lastSuccessfulSyncAt, warning: null });
       expect(body).toMatchObject({ status: "healthy", assessedAt: now });
       expect(assessmentsRun(db)).toBe(1);
@@ -546,13 +551,11 @@ describe("handleHealth", () => {
 
     it("refreshes a retained Safety Score hold warning once the publication is current", async () => {
       const now = pinnedNow();
-      const { entry } = await retainedSnapshot(now, (health) => {
+      const { db, body } = await recover(now, (health) => {
         health.safetyScorePublication = { ...health.safetyScorePublication!, status: "held", heldSinceSec: now - 120,
           reasons: [{ code: "dex-stale" }] };
         health.warnings = [...health.warnings, "safety-score-publication-held"];
       });
-      const db = makeHealthyHealthDb(now, { extras: [entry] });
-      const body = await healthBody(db);
       expect(body.safetyScorePublication!.status).toBe("current");
       expect(assessmentsRun(db)).toBe(1);
       expect(body.warnings).not.toContain("safety-score-publication-held");
@@ -561,12 +564,10 @@ describe("handleHealth", () => {
 
     it("does not advance accepted age from a newer held attempt alone", async () => {
       const now = pinnedNow();
-      const { entry } = await retainedSnapshot(now, lateSafety(now));
-      const db = makeHealthyHealthDb(now, { extras: [entry, safetyHealthRow(safetyHealth(now - LATE_SEC, now - 60, true))] });
-      const body = await healthBody(db);
+      const { body } = await recover(now, lateSafety(now), safetyHealthRow(safetyHealth(now - LATE_SEC, now - 60, true)));
       expect(body.safetyScorePublication).toMatchObject({ acceptedAtSec: now - LATE_SEC, attemptedAtSec: now - 60, status: "held" });
       expect(body.status).not.toBe("healthy");
-      expect(body.components!.find((item) => item.id === "safety-scores")!.state).not.toBe("operational");
+      expect(component(body, "safety-scores").state).not.toBe("operational");
     });
 
     it.each([
@@ -575,17 +576,15 @@ describe("handleHealth", () => {
       ["missing publication health", null],
     ] as const)("retains the snapshot when replacement evidence is invalid: %s", async (_label, replacement) => {
       const now = pinnedNow();
-      const { entry, publicHealth } = await retainedSnapshot(now, lateSafety(now));
       const safetyRow: MockTableConfig = replacement
         ? safetyHealthRow(replacement(now))
         : cacheKeyEntry("report-cards:v9:publication-health", null);
-      const db = makeHealthyHealthDb(now, { extras: [entry, safetyRow] });
-      const body = await healthBody(db);
+      const { db, body, publicHealth } = await recover(now, lateSafety(now), safetyRow);
       expect(body.safetyScorePublication!.acceptedAtSec).toBe(now - LATE_SEC);
       expect(body).toMatchObject({ status: "stale", assessedAt: now - 60, timestamp: now });
       expect(body.warnings).not.toContain("health-recovery-read-failed");
-      expect(body.components!.find((item) => item.id === "safety-scores")!.state)
-        .toBe(projectPublicStatus(publicHealth).components.find((item) => item.id === "safety-scores")!.state);
+      expect(component(body, "safety-scores").state)
+        .toBe(component(projectPublicStatus(publicHealth), "safety-scores").state);
       expect(assessmentsRun(db)).toBe(1);
     });
 
@@ -593,15 +592,13 @@ describe("handleHealth", () => {
       "names a failed recovery read and keeps the retained clock: %s",
       async (kind) => {
         const now = pinnedNow();
-        const { entry } = await retainedSnapshot(now, lateSafety(now));
         const safetyRow: MockTableConfig = {
           match: SNAPSHOT_KEY_MATCH, matchBinds: ["report-cards:v9:publication-health"], rows: [],
           ...(kind === "unreadable publication health"
             ? { throwError: new Error("publication health read failed") }
             : { first: { value: "{not json", updated_at: now - 60 } }),
         };
-        const db = makeHealthyHealthDb(now, { extras: [entry, safetyRow] });
-        const body = await healthBody(db);
+        const { db, body } = await recover(now, lateSafety(now), safetyRow);
         expect(body.safetyScorePublication!.acceptedAtSec).toBe(now - LATE_SEC);
         expect(body).toMatchObject({ status: "stale", assessedAt: now - 60 });
         expect(body.warnings).toContain("health-recovery-read-failed");
@@ -611,22 +608,18 @@ describe("handleHealth", () => {
 
     it("keeps independent circuit floors when the Safety Score recovers", async () => {
       const now = pinnedNow();
-      const { entry } = await retainedSnapshot(now, lateSafety(now));
-      const db = makeHealthyHealthDb(now, { extras: [entry, queryRows("key >= 'circuit:' AND key < 'circuit;'", [
+      const { body } = await recover(now, lateSafety(now), queryRows("key >= 'circuit:' AND key < 'circuit;'", [
         { key: "circuit:defillama-stablecoins", value: openCircuitValue(now - 600) },
         { key: "circuit:coingecko-prices", value: openCircuitValue(now - 540) },
         { key: "circuit:dexscreener-prices", value: openCircuitValue(now - 480) },
-      ])] });
-      const body = await healthBody(db);
+      ]));
       expect(body.safetyScorePublication!.acceptedAtSec).toBe(now - 60);
       expect(body.status).toBe("degraded");
     });
 
     it("runs no assessment for a snapshot whose Safety and mint/burn evidence is healthy", async () => {
       const now = pinnedNow();
-      const { entry } = await retainedSnapshot(now, () => {});
-      const db = makeHealthyHealthDb(now, { extras: [entry] });
-      const body = await healthBody(db);
+      const { db, body } = await recover(now, () => {});
       expect(body.assessedAt).toBe(now - 60);
       expect(assessmentsRun(db)).toBe(0);
     });
@@ -663,7 +656,7 @@ describe("handleHealth", () => {
       });
     }
     expect(body.schedulerLiveness).toMatchObject({ status: "healthy", observedAt: now });
-    expect(body.components!.find((item) => item.id === "stablecoin-data")!.reasons)
+    expect(component(body, "stablecoin-data").reasons)
       .toContain("cache:stablecoins:quality:retained-input-failure");
   });
   it("detects a stall from live starts despite a healthy fresh snapshot", async () => {
@@ -716,8 +709,7 @@ describe("handleHealth", () => {
     publicHealth.warnings = ["scheduled_delivery_stalled"];
     publicHealth.schedulerLiveness!.status = "stale";
     const row = makePublicHealthSnapshotRow(now, publicHealth);
-    const db = makeHealthyHealthDb(now, { dexAge: 1_000_000, extraCacheRows: [row] });
-    const body = await healthBody(db);
+    const body = await healthyBody(now, { dexAge: 1_000_000, extraCacheRows: [row] });
     expect(body.schedulerLiveness?.status).toBe("healthy");
     expect(body.warnings).not.toContain("scheduled_delivery_stalled");
     expect(body.status).toBe("stale");
@@ -745,13 +737,8 @@ describe("handleHealth", () => {
       completePublicationEntry(now),
       dewsPublicationEntry(now),
       yieldHealthEntry(now),
-      queryRows("GROUP BY job", ["sync-dex-liquidity", "sync-yield-data", "compute-dews"].map((job) => ({
-        job, started_at: now - 60, generation_id: "fixture-generation", degraded_runs_since_ok: 0,
-      }))),
-      cacheKeyEntry("ops:d1-capacity:v1", {
-        value: JSON.stringify({ version: 1, assessment: assessD1Capacity({ observedAt: now, databaseSizeBytes: 1_000_000_000 }) }),
-        updated_at: now,
-      }),
+      queryRows("GROUP BY job", cleanProducerRuns(now)),
+      capacityEntry(now),
       queryRows("cache WHERE key IN", [
         freshnessRow("dex-liquidity", "sync-dex-liquidity", now - 60),
         freshnessRow("yield-data", "sync-yield-data", now - 60),
@@ -781,10 +768,9 @@ describe("handleHealth", () => {
       forecastBasis: "linear-30d", forecastSpanHours: 71, growthBytesPerDay: 100_000_000,
       nextThresholdAt: now + 15 * 86_400, exhaustionAt: now + 25 * 86_400, daysUntilExhaustion: 25,
     };
-    const db = makeHealthyHealthDb(now, {
+    const body = await healthyBody(now, {
       extras: [cacheKeyEntry("ops:d1-capacity:v1", { value: JSON.stringify({ version: 1, assessment }), updated_at: now })],
     });
-    const body = await healthBody(db);
     expect(body.status).toBe("degraded");
     expect(body).not.toHaveProperty("d1Capacity");
     expect(JSON.stringify(body)).not.toContain("databaseSizeBytes");
@@ -798,19 +784,14 @@ describe("handleHealth", () => {
     async (reason) => {
       const now = nowSec();
       const observedAt = reason === "expired" ? now - 26 * 3600 - 1 : reason === "future-clock" ? now + 3600 : now;
-      const first = reason === "missing" ? null : {
-        value: reason === "malformed" ? "{" : JSON.stringify({
-          version: 1,
-          assessment: assessD1Capacity({ observedAt, databaseSizeBytes: 1_000_000_000 }),
-        }),
-        updated_at: now,
-      };
-      const db = makeHealthyHealthDb(now, { extras: [cacheKeyEntry("ops:d1-capacity:v1", first)] });
-      const body = await healthBody(db);
+      const entry = reason === "missing" ? cacheKeyEntry("ops:d1-capacity:v1", null)
+        : reason === "malformed" ? cacheKeyEntry("ops:d1-capacity:v1", { value: "{", updated_at: now })
+          : capacityEntry(now, observedAt);
+      const body = await healthyBody(now, { extras: [entry] });
       // Evidence-plane fault: named and unknown, never healthy evidence, but not a public service impact.
       expect(body.status).toBe("healthy");
       expect(body.warnings).toContain(`d1-capacity-${reason}`);
-      expect(body.components!.find((component) => component.id === "website-api")).toMatchObject({
+      expect(component(body, "website-api")).toMatchObject({
         state: "operational", reasons: [`d1-capacity-${reason}`], summary: expect.stringContaining("capacity is unknown"),
       });
       expect(body).not.toHaveProperty("d1Capacity");
@@ -825,7 +806,7 @@ describe("handleHealth", () => {
     const now = nowSec();
     const activeIds = [...ACTIVE_IDS];
     const missingId = activeIds[0]!;
-    const db = makeHealthyHealthDb(now, {
+    const body = await healthyBody(now, {
       publicationEntry: completePublicationEntry(now, {
         complete: false,
         expectedActiveCount: activeIds.length,
@@ -851,8 +832,6 @@ describe("handleHealth", () => {
       }),
     });
 
-    const body = await healthBody(db);
-
     expect(body.status).toBe("healthy");
     if (alertEligible) {
       expect(body.stablecoinPublication?.status).toBe("complete");
@@ -867,26 +846,18 @@ describe("handleHealth", () => {
 
   it("returns the bounded realtime Cache-Control profile", async () => {
     const now = nowSec();
-    const db = healthD1([
-      queryRows("cache"),
-      queryFirst("blacklist_events", { total: 0, missing: 0 }),
-      queryFirst("mint_burn_hourly", { total: 0 }),
-      queryFirst("SELECT status", { status: "ok" }),
-      queryFirst("status = 'ok'", { started_at: now - 300 }),
-    ]);
-    expect((await handleHealth(db)).headers.get("Cache-Control")).toBe("public, s-maxage=60, max-age=10");
+    expect((await handleHealth(healthD1(minimalHealthEntries(now)))).headers.get("Cache-Control")).toBe("public, s-maxage=60, max-age=10");
   });
 
   it("does not mark quiet majors stale when the critical lane is syncing on time", async () => {
     const now = nowSec();
-    const db = makeHealthyHealthDb(now, {
+    const body = await healthyBody(now, {
       symbolRows: [
         { symbol: "USDT", latest: now - 2 * 3600 }, { symbol: "GHO", latest: now - 8 * 3600 },
         { symbol: "BOLD", latest: now - 9 * 3600 }, { symbol: "reUSD", latest: now - 12 * 3600 },
       ],
       statusStartedAt: now - 600,
     });
-    const body = await healthBody(db);
     expect(body.status).toBe("healthy");
     expect(body.warnings).toEqual([]);
     expect(body.mintBurn).toMatchObject({ majorStaleCount: 0, staleMajorSymbols: [] });
@@ -942,17 +913,16 @@ describe("handleHealth", () => {
     const identity = JSON.parse(stampedYieldIdentityJson("a".repeat(64)));
     const envelope = JSON.parse(publicationEnvelopeIdentityJson("a".repeat(64)));
     envelope.publicationGenerationId = identity.publicationGenerationId;
-    const db = makeHealthyHealthDb(now, { extras: [
+    const body = await healthyBody(now, { extras: [
       queryFirst("stamped_identity", { updated_at: now - yieldAge, stamped_identity: JSON.stringify(identity), safety_published_at: now - safetyAge }),
       queryFirst("publication_identity", { publication_identity: JSON.stringify(envelope) }),
       yieldHealthEntry(now, true, identity.publicationGenerationId),
     ] });
-    const body = await healthBody(db);
     expect(body.status).toBe(status);
-    expect(body.components!.find((component) => component.id === "safety-scores")).toMatchObject({
+    expect(component(body, "safety-scores")).toMatchObject({
       state: "operational", reasons: expect.arrayContaining(["safety-score-publication-held"]),
     });
-    expect(body.components!.find((component) => component.id === "yield")!.state).toBe(status === "healthy" ? "operational" : "degraded");
+    expect(component(body, "yield").state).toBe(status === "healthy" ? "operational" : "degraded");
     expect(body.warnings).toContain(status === "healthy"
       ? "yield-safety-publish-time-fallback:safety-snapshot-held"
       : "yield-safety-unrated-serving:safety-snapshot-held");
@@ -963,43 +933,40 @@ describe("handleHealth", () => {
     const entry = yieldHealthEntry(now, false, "wrong-generation");
     if (kind === "malformed") entry.first = { updated_at: now, value: "{}" };
     if (kind === "missing") entry.first = null;
-    const db = makeHealthyHealthDb(now, { extras: [
+    const body = await healthyBody(now, { extras: [
       queryFirst("stamped_identity", { updated_at: now - 60, stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 60 }),
       queryFirst("publication_identity", { publication_identity: publicationEnvelopeIdentityJson("a".repeat(64)) }),
       entry,
     ] });
-    const body = await healthBody(db);
     expect(body.status).toBe("degraded");
     expect(body.warnings).toContain("yield-safety-availability-unknown");
   });
 
   it("fails closed for unavailable stamped safety age when live publication is absent", async () => {
     const now = nowSec();
-    const db = makeHealthyHealthDb(now, {
+    const body = await healthyBody(now, {
       extras: [yieldHealthEntry(now), queryFirst("stamped_identity", {
         updated_at: now - 2 * 3600,
         stamped_identity: stampedYieldIdentityJson("a".repeat(64)),
         safety_published_at: null,
       })],
     });
-    const body = await healthBody(db);
     expect(body.status).toBe("degraded");
     expect(body.warnings).toContain("yield-safety-unrated-serving:safety-snapshot-unavailable");
   });
 
   it("degrades health when yield rankings are serving unrated safety for lack of a stamped identity", async () => {
     const now = nowSec();
-    const db = makeHealthyHealthDb(now, {
+    const body = await healthyBody(now, {
       extras: [queryFirst("stamped_identity", { updated_at: now - 1800, stamped_identity: null })],
     });
-    const body = await healthBody(db);
     expect(body.status).toBe("degraded");
     expect(body.warnings).toContain("yield-safety-unrated-serving:safety-identity-missing");
   });
 
   it("surfaces sentinel fallback metadata when a freshness sentinel is invalid", async () => {
     const now = nowSec();
-    const db = makeHealthyHealthDb(now, {
+    const body = await healthyBody(now, {
       dexAge: 45,
       extraCacheRows: [
         freshnessRow("dex-liquidity", "sync-yield-data", now - 120),
@@ -1007,8 +974,6 @@ describe("handleHealth", () => {
         freshnessRow("dews", "compute-dews", now - 240),
       ],
     });
-
-    const body = await healthBody(db);
     expect(body.caches["dex-liquidity"]).toMatchObject({
       ageSeconds: 45, freshnessSource: "table-fallback", sentinelValidationReason: "wrong-source",
       warning: "dex-liquidity: freshness sentinel invalid (wrong-source); using table-fallback",
@@ -1018,7 +983,7 @@ describe("handleHealth", () => {
 
   it("reports yield-data unhealthy when a fresh table fallback has no freshness sentinel", async () => {
     const now = nowSec();
-    const body = await healthBody(makeHealthyHealthDb(now, { yieldSentinelAge: null }));
+    const body = await healthyBody(now, { yieldSentinelAge: null });
     expect(body.status).toBe("healthy");
     expect(body.caches["yield-data"]).toMatchObject({
       ageSeconds: 60, freshnessSource: "table-fallback", degraded: true,
@@ -1029,9 +994,9 @@ describe("handleHealth", () => {
 
   it("reports yield-data unhealthy when its confirmed publication has degraded quality", async () => {
     const now = nowSec();
-    const body = await healthBody(makeHealthyHealthDb(now, {
+    const body = await healthyBody(now, {
       producerCronRows: [{ job: "sync-yield-data", started_at: now - 60, degraded_runs_since_ok: 3, latest_reason: "yield-supplemental:family-degraded:aaveV3" }],
-    }));
+    });
     expect(body.status).toBe("healthy");
     expect(body.caches["yield-data"]).toMatchObject({
       degraded: true, degradedReason: "yield-supplemental:family-degraded:aaveV3", streakDegradedRuns: 3, healthy: false,
@@ -1043,7 +1008,7 @@ describe("handleHealth", () => {
     const now = nowSec();
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const body = await healthBody(makeHealthyHealthDb(now, { producerCronError: new Error("cron lookup failed") }));
+      const body = await healthyBody(now, { producerCronError: new Error("cron lookup failed") });
       // Unknown quality stays unknown (never clean) but is an evidence-plane notice, not a public floor.
       expect(body.status).toBe("healthy");
       expect(body.caches["yield-data"]).toMatchObject({
@@ -1057,9 +1022,9 @@ describe("handleHealth", () => {
 
   it("reports yield-data healthy again after a clean recovery run", async () => {
     const now = nowSec();
-    const body = await healthBody(makeHealthyHealthDb(now, {
+    const body = await healthyBody(now, {
       producerCronRows: ["sync-dex-liquidity", "sync-yield-data", "compute-dews"].map((job) => ({ job, started_at: now - 60, degraded_runs_since_ok: 0 })),
-    }));
+    });
     expect(body.status).toBe("healthy");
     expect(body.caches["yield-data"]).toMatchObject({ degraded: false, degradedReason: null, streakDegradedRuns: 0, healthy: true });
     expect(body.warnings.some((w) => w.startsWith("cache-quality-degraded:"))).toBe(false);
@@ -1101,11 +1066,9 @@ describe("handleHealth", () => {
       ["circuit:live-reserves:ethena", "circuit:live-reserves:feusd-felix", "circuit:live-reserves:mf-one-midas"], "healthy"],
   ] as const)("%s", async (_name, circuitKeys, expectedStatus) => {
     const now = nowSec();
-    const db = makeHealthyHealthDb(now, {
+    const body = await healthyBody(now, {
       extras: [queryRows("key >= 'circuit:' AND key < 'circuit;'", circuitKeys.map((key, idx) => ({ key, value: openCircuitValue(now - 600 + idx * 60) })))],
     });
-
-    const body = await healthBody(db);
 
     expect(body.status).toBe(expectedStatus);
     expect(Object.values(body.circuits!).filter((circuit) => circuit.state === "open")).toHaveLength(3);
@@ -1125,14 +1088,12 @@ describe("handleHealth", () => {
 
   it("filters stale removed live-reserve circuit keys from the health payload", async () => {
     const now = nowSec();
-    const db = makeHealthyHealthDb(now, {
+    const { circuits } = await healthyBody(now, {
       extras: [queryRows("key >= 'circuit:' AND key < 'circuit;'", [
           { key: "circuit:live-reserves:pmusd-precious-metals", value: openCircuitValue(now - 600) },
           { key: "circuit:live-reserves:ethena", value: openCircuitValue(now - 600) },
         ])],
     });
-
-    const { circuits } = await healthBody(db);
 
     expect(circuits!["live-reserves:pmusd-precious-metals"]).toBeUndefined();
     expect(circuits!["live-reserves:ethena"]?.state).toBe("open");

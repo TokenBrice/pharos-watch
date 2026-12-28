@@ -13,7 +13,6 @@ import {
   prevalidatePrices,
   settleNominalPriceReferences,
   type ProtocolPriceOverride,
-  type PreviousTrustedPrice,
 } from "../pricing";
 import type { PeggedAsset, PrimaryPriceResult } from "../enrich-prices";
 import { normalizeStablecoinsPayload } from "../shared";
@@ -30,18 +29,13 @@ function makePrimaryPriceResult(overrides: Partial<PrimaryPriceResult> = {}): Pr
   });
 }
 
-describe("getPrimaryCandidatePricesForCurrentAsset", () => {
-  function makeAsset(overrides: Partial<PeggedAsset> = {}): PeggedAsset {
-    return makePeggedAsset({
-      price: 1.0,
-      priceSource: "coingecko",
-      priceConfidence: "high",
-      ...overrides,
-    });
-  }
+function makePrimaryAsset(overrides: Partial<PeggedAsset> = {}): PeggedAsset {
+  return makePeggedAsset({ price: 1.0, priceSource: "coingecko", priceConfidence: "high", ...overrides });
+}
 
+describe("getPrimaryCandidatePricesForCurrentAsset", () => {
   it("returns undefined when the primary result is for a different asset id", () => {
-    const asset = makeAsset({ id: "usdt-tether" });
+    const asset = makePrimaryAsset({ id: "usdt-tether" });
     const results = new Map([["usdc-circle", makePrimaryPriceResult()]]);
 
     expect(getPrimaryCandidatePricesForCurrentAsset(asset, results)).toBeUndefined();
@@ -52,7 +46,7 @@ describe("getPrimaryCandidatePricesForCurrentAsset", () => {
     ["returns undefined when the current confidence differs from the primary result confidence", { priceConfidence: "single-source" }, { confidence: "high" }],
     ["returns undefined when the current price drifts outside the 1e-9 tolerance", { price: 1.001 + 1e-5 }, { price: 1.001 }],
   ] as const)("%s", (_title, assetOverrides, primaryOverrides) => {
-    const asset = makeAsset(assetOverrides);
+    const asset = makePrimaryAsset(assetOverrides);
     const results = new Map([
       ["usdt-tether", makePrimaryPriceResult(primaryOverrides)],
     ]);
@@ -63,7 +57,7 @@ describe("getPrimaryCandidatePricesForCurrentAsset", () => {
   it("returns allPrices when the current price matches the primary result within 1e-9 tolerance", () => {
     const allPrices = { coingecko: 1.001, "defillama-list": 1.0005, pyth: 0.9997 };
     // 1e-10 delta is within the 1.001 * 1e-9 ~= 1e-9 tolerance.
-    const asset = makeAsset({ price: 1.001 + 1e-10 });
+    const asset = makePrimaryAsset({ price: 1.001 + 1e-10 });
     const results = new Map([
       [
         "usdt-tether",
@@ -76,15 +70,6 @@ describe("getPrimaryCandidatePricesForCurrentAsset", () => {
 });
 
 describe("getPostEnrichmentCandidatePricesForCurrentAsset", () => {
-  function makeAsset(overrides: Partial<PeggedAsset> = {}): PeggedAsset {
-    return makePeggedAsset({
-      price: 1.0,
-      priceSource: "coingecko",
-      priceConfidence: "high",
-      ...overrides,
-    });
-  }
-
   it.each([
     {
       name: "merges a same-run primary quote with the current fallback quote",
@@ -95,7 +80,7 @@ describe("getPostEnrichmentCandidatePricesForCurrentAsset", () => {
       price: 0.3904, source: "dexscreener-exact", confidence: "fallback",
     },
   ] as const)("$name", ({ price, source, confidence }) => {
-    const asset = makeAsset({
+    const asset = makePrimaryAsset({
       id: "usx-dforce",
       price: 0.3904,
       priceSource: "dexscreener-exact",
@@ -118,7 +103,7 @@ describe("getPostEnrichmentCandidatePricesForCurrentAsset", () => {
   });
 
   it("does not merge same-run evidence into a non-fallback replacement", () => {
-    const asset = makeAsset({
+    const asset = makePrimaryAsset({
       price: 0.3904,
       priceSource: "protocol-redeem",
       priceConfidence: "single-source",
@@ -216,29 +201,19 @@ describe("buildPreviousTrustedPriceLookup", () => {
       name: "prefers replay-cache row when its observedAt is later than previous-cache",
       publication: { price: 1.0, priceObservedAt: NOW_SEC - 300, priceUpdatedAt: NOW_SEC - 300 },
       replay: { price: 0.9987, observedAt: NOW_SEC - 30, updatedAt: NOW_SEC - 30 },
-      assertEntry: (entry: PreviousTrustedPrice | undefined) => {
-        expect(entry?.price).toBe(0.9987);
-        expect(entry?.observedAt).toBe(NOW_SEC - 30);
-      },
+      expected: { price: 0.9987, observedAt: NOW_SEC - 30 },
     },
     {
       name: "keeps previous-cache row when its observedAt is later than replay-cache",
       publication: { price: 1.0003, priceObservedAt: NOW_SEC - 30, priceUpdatedAt: NOW_SEC - 30 },
       replay: { price: 0.9987, observedAt: NOW_SEC - 300, updatedAt: NOW_SEC - 300 },
-      assertEntry: (entry: PreviousTrustedPrice | undefined) => {
-        expect(entry?.price).toBe(1.0003);
-        expect(entry?.observedAt).toBe(NOW_SEC - 30);
-      },
+      expected: { price: 1.0003, observedAt: NOW_SEC - 30 },
     },
     {
       name: "uses replay-cache row regardless of observedAt when previous-cache is non-authoritative (low confidence)",
       publication: { price: 1.02, priceConfidence: "low", priceObservedAt: NOW_SEC - 30, priceUpdatedAt: NOW_SEC - 30 },
       replay: { price: 0.9987, observedAt: NOW_SEC - 300, updatedAt: NOW_SEC - 300 },
-      assertEntry: (entry: PreviousTrustedPrice | undefined) => {
-        // Previous is filtered out (non-authoritative); replay wins despite older observedAt.
-        expect(entry?.price).toBe(0.9987);
-        expect(entry?.source).toBe("pyth");
-      },
+      expected: { price: 0.9987, source: "pyth" },
     },
     {
       name: "keeps previous-cache row when both have equal observedAt (first-writer wins; previousAssetsById is iterated before replay)",
@@ -246,18 +221,13 @@ describe("buildPreviousTrustedPriceLookup", () => {
       // existing-lookup strict-gte short-circuit prevents replay from overwriting.
       publication: { price: 1.0, priceObservedAt: NOW_SEC - 60, priceUpdatedAt: NOW_SEC - 60 },
       replay: { price: 0.997, observedAt: NOW_SEC - 60, updatedAt: NOW_SEC - 60 },
-      assertEntry: (entry: PreviousTrustedPrice | undefined) => {
-        // previousAssetsById is inserted first; equal observedAt means replay does NOT overwrite.
-        expect(entry?.price).toBe(1.0);
-      },
+      expected: { price: 1.0 },
     },
-  ] as const)("$name", ({ publication, replay, assertEntry }) => {
+  ] as const)("$name", ({ publication, replay, expected }) => {
     const previous = new Map<string, PeggedAsset>([["usdt-tether", makeAsset(publication)]]);
     const replayCache = new Map<string, PriceCacheEntry>([["usdt-tether", makeCacheEntry(replay)]]);
 
-    const lookup = buildPreviousTrustedPriceLookup(previous, NOW_SEC, replayCache);
-
-    assertEntry(lookup.get("usdt-tether"));
+    expect(buildPreviousTrustedPriceLookup(previous, NOW_SEC, replayCache).get("usdt-tether")).toMatchObject(expected);
   });
 });
 

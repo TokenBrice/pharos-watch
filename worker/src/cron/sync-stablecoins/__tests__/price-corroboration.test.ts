@@ -11,6 +11,7 @@ import * as cgLvPass from "../enrich-prices-coingecko-low-volume-pass";
 import * as shortLived from "../price-short-lived-refresh";
 import * as progress from "../enrich-prices-progress";
 import * as lifecycle from "../../../lib/pricing-provider-lifecycle";
+import * as addressProviders from "../../../lib/address-price-providers";
 import { runPriceDexRefresh } from "../price-dex-refresh";
 import {
   PRICE_CORROBORATION_OBSERVATIONS_KEY,
@@ -22,6 +23,16 @@ import type { PeggedAsset } from "../enrich-prices";
 import { buildPriceCorroborationCohort, isPriceCorroborationSlot, summarizePriceCorroboration, type PriceCorroborationResult, runPriceCorroboration } from "../price-corroboration";
 import { makePeggedAsset } from "./_fixtures";
 
+const SLOT = 1_800_000_540;
+const MOVE_QUOTE = { id: "moveusd-cfx", source: "dexscreener-exact", chain: "solana", target: "3AdhVEX6k85yNivHVXDEiY3WyP2WgFQTUZCahGaeC2qm", price: 0.9993, observedAt: null, observedAtMode: "unknown" as const, recentActivity: { evidence: "positive-volume-m5" as const, collectedAt: SLOT } };
+const mockPublished = (assets: PeggedAsset[]) => vi.spyOn(shared, "loadPreviousStablecoinsById")
+  .mockResolvedValue({ previousAssetsById: new Map(assets.map((a) => [a.id, a])), cacheState: { state: "ok" } });
+const openCacheDb = () => {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
+  return { sqlite, db: createSqliteD1(sqlite) };
+};
+
 describe("hourly price corroboration", () => {
   it("restores curated fallback hints without changing published rows and preserves original missing priority", async () => {
     const published = [
@@ -30,7 +41,7 @@ describe("hourly price corroboration", () => {
       makePeggedAsset({ id: "usdv-solomon", symbol: "USDv", price: null, geckoId: "wrong-generation" }),
     ];
     const original = structuredClone(published);
-    const load = vi.spyOn(shared, "loadPreviousStablecoinsById").mockResolvedValue({ previousAssetsById: new Map(published.map((a) => [a.id, a])), cacheState: { state: "ok" } });
+    const load = mockPublished(published);
     const stop = new Error("collection inspected"), collect = vi.spyOn(enrichment, "enrichMissingPrices").mockRejectedValue(stop);
     try {
       await expect(runPriceCorroboration({ db: {} as D1Database, syncStartSec: 1_800_000_540, chainRpcs: new Map() })).rejects.toBe(stop);
@@ -44,16 +55,12 @@ describe("hourly price corroboration", () => {
   });
 
   it.each([false, true])("stages only fetched observations (fresh quote: %s)", async (hasQuote) => {
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-    const db = createSqliteD1(sqlite);
+    const { sqlite, db } = openCacheDb();
     const previous = makePeggedAsset({
       id: "usdt-tether", price: 1, priceSource: "coinmarketcap", priceConfidence: "fallback",
       priceObservedAt: 1_799_999_900, priceObservedAtMode: "upstream", agreeSources: ["coinmarketcap"], consensusSources: ["coinmarketcap"],
     });
-    const previousLoad = vi.spyOn(shared, "loadPreviousStablecoinsById").mockResolvedValue({
-      previousAssetsById: new Map([[previous.id, previous]]), cacheState: { state: "ok" },
-    });
+    const previousLoad = mockPublished([previous]);
     let capturedProbes: PeggedAsset[] = [];
     const collect = vi.spyOn(enrichment, "enrichMissingPrices").mockImplementation(async (assets) => {
       capturedProbes = structuredClone(assets);
@@ -81,9 +88,7 @@ describe("hourly price corroboration", () => {
   });
 
   it("makes a 15-minute quote usable at the next publication by collecting at :09 and skips unreachable quotes", async () => {
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-    const db = createSqliteD1(sqlite), hour = 1_800_000_000, slot09 = hour + 9 * 60, pub = hour + 17 * 60;
+    const { sqlite, db } = openCacheDb(), hour = 1_800_000_000, slot09 = hour + 9 * 60, pub = hour + 17 * 60;
     const local15m = { id: "usdt-tether", source: "coingecko-onchain-address", price: 1, observedAtMode: "local_fetch" as const };
     try {
       await writePriceCorroborationObservations(db, [{ ...local15m, observedAt: hour + 60 }], hour);
@@ -105,10 +110,7 @@ describe("hourly price corroboration", () => {
   });
 
   it("writes a rollback-readable DEX collection clock and admits only a matching activity receipt", async () => {
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-    const db = createSqliteD1(sqlite), now = 1_800_000_540;
-    const observation = { id: "moveusd-cfx", source: "dexscreener-exact", chain: "solana", target: "3AdhVEX6k85yNivHVXDEiY3WyP2WgFQTUZCahGaeC2qm", price: 0.9993, observedAt: null, observedAtMode: "unknown" as const, recentActivity: { evidence: "positive-volume-m5" as const, collectedAt: now } };
+    const { sqlite, db } = openCacheDb(), now = SLOT, observation = MOVE_QUOTE;
     try {
       await writePriceCorroborationObservations(db, [observation], now);
       const wire = JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(PRICE_CORROBORATION_OBSERVATIONS_KEY)?.value))[0];
@@ -123,13 +125,12 @@ describe("hourly price corroboration", () => {
   });
 
   it("does not over-claim :09 coverage for fallback assets outside its cohort or failed batches", async () => {
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-    const db = createSqliteD1(sqlite), slot = 1_800_000_540;
+    const { sqlite, db } = openCacheDb(), slot = SLOT;
+    const refreshed = MOVE_QUOTE, hourly = { ...MOVE_QUOTE, id: "usdt-tether", chain: "ethereum", target: "0xdac17f958d2ee523a2206206994597c13d831ec7" };
     const cmcFallback = makePeggedAsset({ id: "usdt-tether", symbol: "USDT", price: 1, priceSource: "coinmarketcap", priceConfidence: "fallback", priceObservedAt: slot - 60 });
     const missing = makePeggedAsset({ id: "usdaf-asymmetry", symbol: "USDaf", price: null });
     const spies = [
-      vi.spyOn(shared, "loadPreviousStablecoinsById").mockResolvedValue({ previousAssetsById: new Map([[cmcFallback.id, cmcFallback], [missing.id, missing]]), cacheState: { state: "ok" } }),
+      mockPublished([cmcFallback, missing, makePeggedAsset({ id: refreshed.id, symbol: "MOVEUSD", price: null })]),
       vi.spyOn(progress, "loadFxRatesForPriceBounds").mockResolvedValue(undefined),
       vi.spyOn(lifecycle, "isProviderCircuitAllowed").mockResolvedValue(true),
       vi.spyOn(lifecycle, "recordProviderOutcomeSafe").mockResolvedValue(undefined),
@@ -137,7 +138,15 @@ describe("hourly price corroboration", () => {
     ];
     const dexSpy = vi.spyOn(dexPass, "runDexScreenerPass")
       .mockResolvedValueOnce({ resolved: 0, failures: [], diagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "test", status: 429, ok: false, success: false, errorClass: "rate-limited" }] })
-      .mockResolvedValueOnce({ resolved: 0, failures: [] });
+      .mockImplementationOnce(async ([asset]) => {
+        asset.price = hourly.price;
+        shared.stampPriceMetadata(asset, hourly.source, "fallback", null, "unknown", [hourly.source], undefined, slot);
+        return { resolved: 1, failures: [], targetOutcomes: [{ assetId: hourly.id, chain: hourly.chain, target: hourly.target, candidateAt: slot, result: "resolved", recentActivity: hourly.recentActivity }] };
+      });
+    const addressSpy = vi.spyOn(addressProviders, "collectAddressPriceProviderQuotes").mockResolvedValue({
+      quotesByStablecoinId: new Map([[hourly.id, [{ stablecoinId: hourly.id, source: "coingecko-onchain-address", chain: hourly.chain, address: hourly.target, priceUsd: 1, observedAt: slot, observedAtMode: "local_fetch" }]]]),
+      diagnostics: [], providerOutcome: "success", attemptedRequests: 1, successfulRequests: 1,
+    });
     const dlSpy = vi.spyOn(dlPass, "runDlContractPasses").mockResolvedValue({ resolved: 0, failures: [], pass1: 0, pass1b: 0 });
     const cmcSpy = vi.spyOn(cmcPass, "runCmcPass").mockResolvedValue({ resolved: 0, failures: [] });
     const jupSpy = vi.spyOn(jupiterPass, "runJupiterPass").mockResolvedValue({ resolved: 0, failures: [] });
@@ -148,13 +157,16 @@ describe("hourly price corroboration", () => {
       expect([receipts.coveredDexScreenerIds?.has(missing.id), receipts.coveredDexScreenerIds?.has(cmcFallback.id)]).toEqual([undefined, undefined]);
       const quote = { id: missing.id, source: "coingecko-onchain-address", price: 1, chain: "ethereum", target: "0xabc",
         observedAt: slot, observedAtMode: "local_fetch" as const };
-      await runPriceCorroboration({ db, syncStartSec: slot, sharedDexRefresh: { ...receipts, observations: [quote] } });
-      expect((await loadPriceCorroborationObservations(db, slot)).byId.get(missing.id)).toEqual([quote]);
+      await runPriceCorroboration({ db, syncStartSec: slot, addressProvider: { enabledProviders: "coingecko-onchain-address", cgApiKey: "test" },
+        sharedDexRefresh: { ...receipts, coveredAddressIds: new Set([refreshed.id]), observations: [quote, refreshed] } });
+      expect(new Set(addressSpy.mock.calls[0][0].targets.map((t) => t.stablecoinId))).toEqual(new Set([hourly.id]));
+      const staged = (await loadPriceCorroborationObservations(db, slot)).byId;
+      expect([missing.id, refreshed.id, hourly.id].map((id) => staged.get(id))).toEqual([[quote], [refreshed], [hourly, { ...quote, id: hourly.id, target: hourly.target }]]);
       expect([dlSpy, jupSpy].map((s) => s.mock.calls[0]?.[0].map((a) => a.id))).toEqual([[cmcFallback.id], [cmcFallback.id]]);
       expect(dexSpy.mock.calls[1]?.[0].map((a) => a.id)).toEqual([cmcFallback.id, missing.id]);
       expect([cmcSpy, jupSpy, cgSpy].every((s) => s.mock.calls.length === 1)).toBe(true);
     } finally {
-      for (const s of [...spies, dexSpy, dlSpy, cmcSpy, jupSpy, cgSpy]) s.mockRestore();
+      for (const s of [...spies, addressSpy, dexSpy, dlSpy, cmcSpy, jupSpy, cgSpy]) s.mockRestore();
       sqlite.close();
     }
   });

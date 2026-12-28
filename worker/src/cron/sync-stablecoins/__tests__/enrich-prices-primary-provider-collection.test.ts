@@ -19,6 +19,7 @@ import { shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import { buildPrimaryPricePlan as buildPlan, collectPrimaryProviderQuotes as collectQuotes } from "../enrich-prices-primary-provider-collection";
 import { fetchPrimaryPrices } from "../enrich-prices-primary";
 import type { PeggedAsset } from "../enrich-prices-shared";
+import type { PreConsensusAmmQuote } from "../../../lib/primary-price-collector";
 import * as hive from "../../../lib/hive-market-price";
 
 vi.mock("../../../lib/circuit-breaker", async (io) => ({
@@ -46,6 +47,8 @@ const curveMock = vi.mocked(fetchCurveOnchainPrices);
 const CS = CIRCUIT_SOURCE;
 const nowSec = () => Math.floor(Date.now() / 1000);
 const TEST_ASSET: PeggedAsset = { id: "test-usd", name: "Test USD", symbol: "TUSD", geckoId: "test-usd", pegType: "peggedUSD" };
+const HBD: PeggedAsset = { ...TEST_ASSET, id: "hbd-hive", geckoId: "hive_dollar" };
+const EUTBL: PeggedAsset = { id: "eutbl-spiko", name: "EUTBL", symbol: "EUTBL", pegType: "peggedEUR" };
 const EMPTY_BOOK = { kind: "no-data" as const, value: { prices: new Map(), observedAtBySymbol: new Map(), diagnostics: [] } };
 const allowSources = (...keys: string[]) => vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, k) => keys.includes(k));
 const mockBitstamp = (entries: readonly [string, number, number | null][]) =>
@@ -53,6 +56,7 @@ const mockBitstamp = (entries: readonly [string, number, number | null][]) =>
     prices: new Map(entries.map(([s, p]) => [s, p])),
     observedAtBySymbol: new Map(entries.flatMap(([s, , t]) => t == null ? [] : [[s, t] as const])), diagnostics: [],
   } });
+const mockKrakenEmpty = () => vi.mocked(fetchKrakenPrices).mockResolvedValue(EMPTY_BOOK);
 const mockBitstampUsdc = (price: number, observedAt: number | null) => mockBitstamp([["USDC", price, observedAt]]);
 const mockKrakenUsdc = (price: number, observedAt: number) =>
   vi.mocked(fetchKrakenPrices).mockResolvedValue({ kind: "ok", value: { prices: new Map([["USDC", price]]), observedAtBySymbol: new Map([["USDC", observedAt]]), diagnostics: [] } });
@@ -68,8 +72,7 @@ describe("critical publication provider collection", () => {
   it("adds HIVE batch dependency only for eligible HBD", async () => {
     const plain = await buildPlan([TEST_ASSET], mockD1([]));
     expect(plain.geckoIds).not.toContain("hive");
-    const hbd = { ...TEST_ASSET, id: "hbd-hive", geckoId: "hive_dollar" };
-    const plan = await buildPlan([hbd, TEST_ASSET], mockD1([]));
+    const plan = await buildPlan([HBD, TEST_ASSET], mockD1([]));
     expect(plan.geckoIds).toEqual(["hive_dollar", "test-usd", "hive"]);
     expect(plan.candidates.map((asset) => asset.id)).toEqual(["hbd-hive", "test-usd"]);
   });
@@ -77,7 +80,7 @@ describe("critical publication provider collection", () => {
   it("serializes native collection behind CG and records one healthy outcome", async () => {
     const db = mockD1([]);
     allowSources(CS.CG_PRICES, CS.HIVE_MARKET);
-    const plan = await buildPlan([{ ...TEST_ASSET, id: "hbd-hive", geckoId: "hive_dollar" }, TEST_ASSET], db);
+    const plan = await buildPlan([HBD, TEST_ASSET], db);
     const evidence = await hive.fetchHiveNativeHbdPrice(undefined);
     evidence.diagnostic.rpcCount = 2; evidence.diagnostic.rejectionReason = "insufficient_depth";
     const order: string[] = [];
@@ -96,12 +99,16 @@ describe("critical publication provider collection", () => {
     expect(result.providerDiagnostics[0].assetAttempts?.[0]).toMatchObject({ result: "rejected", rejectionClass: "insufficient_depth" });
   });
 
-  it("skips native request with denied CG or inherited abort", async () => {
+  it("skips native request with denied CG, open circuit or inherited abort", async () => {
     const db = mockD1([]);
     allowSources(CS.HIVE_MARKET);
-    const plan = await buildPlan([{ ...TEST_ASSET, id: "hbd-hive", geckoId: "hive_dollar" }], db);
+    const plan = await buildPlan([HBD], db);
     expect((await collectQuotes({ db, plan })).providerDiagnostics[0].nativeMarket).toMatchObject({ rpcCount: 0, rejectionReason: "hive_usd_unavailable" });
     const native = vi.spyOn(hive, "fetchHiveNativeHbdPrice");
+    allowSources();
+    const open = await collectQuotes({ db, plan: await buildPlan(plan.candidates, db) });
+    expect([open.quoteMaps.hiveVetoMid, open.quoteMaps.hiveVetoUnavailableReason]).toEqual([null, "circuit_open"]);
+    expect(open.providerDiagnostics[0].assetAttempts).toEqual([expect.objectContaining({ assetId: "hbd-hive", state: "skipped", skipReason: "circuit-open" })]);
     const ctrl = new AbortController(); ctrl.abort();
     await expect(collectQuotes({ db, plan, signal: ctrl.signal })).rejects.toThrow();
     expect(native).not.toHaveBeenCalled();
@@ -211,7 +218,7 @@ describe("critical publication provider collection", () => {
     const meta = TRACKED_META_BY_ID.get("eutbl-spiko")!, config = meta.liveReservesConfig!, fetchedAt = nowSec() - 60;
     const fp = computeLiveReserveConfigFingerprint(config);
     const db = mockD1([{ match: "FROM reserve_composition", rows: [{ stablecoin_id: "eutbl-spiko", fetched_at: fetchedAt, source: config.adapter, metadata: JSON.stringify({ navPerToken: 1.25, sourceTimestamp: fetchedAt }), config_fingerprint: fp, attempt_id: "a1", last_success_at: fetchedAt, last_success_attempt_id: "a1", state_config_fingerprint: fp, last_attempt_id: "a1", pending_attempt_id: null }] }]);
-    const plan = await buildPlan([{ id: "eutbl-spiko", name: "EUTBL", symbol: "EUTBL", pegType: "peggedEUR" }], db);
+    const plan = await buildPlan([EUTBL], db);
     expect(plan.navPriceIds).toEqual(["eutbl-spiko"]);
     const result = await collectQuotes({ db, plan, references: { rates: { peggedEUR: 1.08 }, type: "fresh", updatedAt: fetchedAt, typeByPeg: { peggedEUR: "fresh" } } });
     expect(result.quoteMaps.navPrices.get("eutbl-spiko")).toMatchObject({ source: config.adapter, price: 1.25 * 1.08, metadata: { reserveFetchedAt: fetchedAt, navPerToken: 1.25, navUsdRate: 1.08 } });
@@ -219,7 +226,7 @@ describe("critical publication provider collection", () => {
 
   it("keeps quotes when reserve NAV query fails", async () => {
     const db = mockD1([{ match: "FROM reserve_composition", rows: [], throwError: new Error("reserve database unavailable") }]);
-    const plan = await buildPlan([{ id: "eutbl-spiko", name: "EUTBL", symbol: "EUTBL", pegType: "peggedEUR" }], db);
+    const plan = await buildPlan([EUTBL], db);
     const warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect((await collectQuotes({ db, plan })).quoteMaps.navPrices.size).toBe(0);
     expect(warnings.mock.calls.flat().join(" ")).toContain("[primary-prices] Failed to load reserve NAV telemetry: reserve database unavailable");
@@ -340,9 +347,11 @@ describe("critical publication provider collection", () => {
     const expK = { price: 0.9997, observedAt: now - 20, venueKey: "venue:kraken" };
     expect((await collectQuotes({ db, plan })).quoteMaps.usdcAnchorVenueKey).toBe("venue:kraken");
     expect(fetchCurveOnchainPrices).toHaveBeenCalledWith(CURVE_POOL_CONFIGS, expK, undefined, undefined, { USDC: expK, EURC: { price: 1.09 * 0.9997, observedAt: now - 20, venueKeys: ["venue:coinbase", "venue:kraken"] } });
-    vi.mocked(fetchKrakenPrices).mockResolvedValue(EMPTY_BOOK); mockCoinbaseOk([]);
-    polygonRound(now - 25, 0);
-    expect((await collectQuotes({ db, plan, chainRpcs })).quoteMaps.usdcAnchorVenueKey).toBeNull();
+    mockKrakenEmpty(); mockCoinbaseOk([]);
+    for (const [at, id] of [[now - 25, 0], [now - 7 * 86_400, 1], [now + 600, 1]]) {
+      polygonRound(at, id);
+      expect((await collectQuotes({ db, plan, chainRpcs })).quoteMaps.usdcAnchorVenueKey).toBeNull();
+    }
     polygonRound(now - 25);
     expect((await collectQuotes({ db, plan, chainRpcs })).quoteMaps.usdcAnchorVenueKey).toBe("oracle:chainlink-polygon-usdc");
     curveMock.mockClear(); outcomes.mockClear();
@@ -352,13 +361,13 @@ describe("critical publication provider collection", () => {
     expect(veto.providerDiagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ errorClass: "anchor_venue_disagreement" }), expect.objectContaining({ source: "curve-onchain", errorClass: "dependency-unavailable" })]));
     curveMock.mockClear();
     mockBitstamp([["USDC", 1, now - 10], ["USDT", 1, now - 10]]);
-    vi.mocked(fetchKrakenPrices).mockResolvedValue(EMPTY_BOOK);
+    mockKrakenEmpty();
     mockCoinbaseOk([["USDT", 0.98, now - 10, "USD", "book"]]);
     mockCurveOk(coinId, 0.9999, now - 10);
     await collectQuotes({ db, plan });
     expect(curveMock.mock.calls[0]?.[4]).not.toHaveProperty("USDT");
     curveMock.mockClear(); mockCoinbaseOk([]);
-    outcomes.mockClear(); mockBitstampUsdc(1.0, now - 400); vi.mocked(fetchKrakenPrices).mockResolvedValue(EMPTY_BOOK);
+    outcomes.mockClear(); mockBitstampUsdc(1.0, now - 400); mockKrakenEmpty();
     const lag = await collectQuotes({ db, plan });
     expect([curveMock.mock.calls.length, outcomes.mock.calls.some(([, s]) => s === CS.CURVE_ONCHAIN)]).toEqual([0, false]);
     expect(lag.providerDiagnostics).toContainEqual(expect.objectContaining({ source: "curve-onchain", errorClass: "dependency-unavailable" }));
@@ -381,13 +390,16 @@ describe("critical publication provider collection", () => {
     expect(fetchCoingeckoSimplePrices).not.toHaveBeenCalled();
   });
 
-  it("plans both anchors without Curve and skips a blocked venue", async () => {
+  it("plans both anchors without Curve, PAXG for XAUt, and skips a blocked venue", async () => {
+    allowSources(CS.CURVE_ONCHAIN, CS.KRAKEN_PRICES, CS.COINBASE_PRICES);
+    const gold = await buildPlan([{ ...TEST_ASSET, id: "xaut-tether", symbol: "XAUT", pegType: "peggedGOLD" }], mockD1([]));
+    for (const symbols of [gold.krakenSymbols, gold.coinbaseSymbols]) expect(symbols).toContain("PAXG");
     allowSources(CS.OKX_PRICES, CS.KRAKEN_PRICES);
     const db = mockD1([{ match: "FROM pricing_provider_runtime_state",
       rows: [{ availability: "blocked", blocked_status: 451, next_probe_at: 2e9 }] }]);
     const plan = await buildPlan([{ ...TEST_ASSET, id: "eurc-circle", symbol: "EURC" }], db);
     expect(plan).toMatchObject({ krakenSymbols: ["EURC", "USDT", "USDC"], shouldFetchBitstamp: true, needsUsdcAnchor: true });
-    vi.mocked(fetchKrakenPrices).mockResolvedValue(EMPTY_BOOK);
+    mockKrakenEmpty();
     expect((await collectQuotes({ db, plan })).providerDiagnostics)
       .toContainEqual(expect.objectContaining({ endpoint: "okx:environment-ttl", status: 451 }));
     expect(fetchGlobalCexTickers).not.toHaveBeenCalled();
@@ -395,13 +407,16 @@ describe("critical publication provider collection", () => {
 
   it("separates AMM route exclusions from unsupported quote assets and RPC failures", async () => {
     const db = mockD1([]), plan = await buildPlan([TEST_ASSET], db);
+    const quote = { source: "uniswap-v3-dex", poolKey: `ethereum:0x${"a".repeat(40)}`, observedAt: plan.nowSec - 5 } as PreConsensusAmmQuote;
     vi.spyOn(checks, "runPreConsensusAmmProbes").mockResolvedValueOnce({
-      quotes: new Map(), vetoedQuoteAssetIds: new Set(), summary: { status: "partial", rejections: { "chain-probe-failed": 2 } },
-      rejects: { "unsupported-route": 80, "duplicate-route": 3, "quote-asset": 1, identity: 4, "target-age": 5, "quote-age": 6 },
+      quotes: new Map([[TEST_ASSET.id, [quote]]]), vetoedQuoteAssetIds: new Set(), summary: { status: "partial", rejections: { "chain-probe-failed": 2, "runtime-deadline-exceeded": 9 } },
+      rejects: { "unsupported-route": 80, "duplicate-route": 3, "quote-asset": 1, identity: 4, "target-age": 5, "quote-age": 6, liquidity: 7, "sell-depth": 8 },
     });
     const { providerDiagnostics } = await collectQuotes({ db, plan, chainRpcs });
-    expect(providerDiagnostics.find(d => d.source === "protocol-dex")?.rejectionReasonCounts).toEqual({
-      "unsupported-derivation": 80, blocked: 3, "unsupported-quote": 1, "invalid-shape": 4, stale: 11, "upstream-error": 2 });
+    const amm = providerDiagnostics.find(d => d.source === "protocol-dex");
+    expect(amm?.rejectionReasonCounts).toEqual({ "unsupported-derivation": 80, blocked: 3, "unsupported-quote": 1, "invalid-shape": 4,
+      stale: 11, "upstream-error": 2, timeout: 9, "missing-liquidity": 7, "price-rejected": 8 });
+    expect(amm?.assetAttempts).toEqual([expect.objectContaining({ assetId: TEST_ASSET.id, target: quote.poolKey, result: "resolved", observedAt: quote.observedAt })]);
   });
 
   it("vetoes USDT before AMM probes and expires Polygon conversions at decision time", async () => {
@@ -431,7 +446,8 @@ describe("critical publication provider collection", () => {
   });
 
   it("wires Wave B global CEX, native quotes, and Chainlink two-clock checks", async () => {
-    const now = nowSec(), db = mockD1([]), sk = { kind: "skipped" as const, status: null };
+    const now = nowSec(), sk = { kind: "skipped" as const, status: null };
+    const db = mockD1([{ match: "FROM pricing_provider_runtime_state", rows: [{ availability: "blocked", blocked_status: 451, next_probe_at: now - 1 }] }]);
     allowSources(CS.CG_PRICES, CS.OKX_PRICES, CS.BITVAVO_PRICES, CS.CHAINLINK_MARKET_FEEDS);
     const a = (id: string, symbol: string, geckoId: string, pegType = "peggedUSD"): PeggedAsset => ({ id, name: symbol, symbol, geckoId, pegType });
     const [usds, usd0, eurc] = [a("usds-sky", "USDS", "usds"), a("usd0-usual", "USD0", "usual-usd"), a("eurc-circle", "EURC", "eurc", "peggedEUR")];
@@ -441,7 +457,7 @@ describe("critical publication provider collection", () => {
       vetoedQuoteAssetIds: new Set(),
       quotesByCoinId: new Map([["usds-sky", [{ source: "okx", price: 1, observedAt: now - 10, observedAtMode: "local_fetch", upstreamKeys: ["venue:okx"] }]]]),
       nativePegQuotes: new Map([["eurc-circle", native]]),
-      venueOutcomes: { okx: { kind: "ok", status: 200 }, bitget: sk, bitvavo: sk, gate: sk, kucoin: sk },
+      venueOutcomes: { okx: { kind: "ok", status: 200 }, bitget: sk, bitvavo: { kind: "blocked", status: 451 }, gate: sk, kucoin: sk },
       diagnostics: [{ source: "okx", stage: "primary", endpoint: "okx", status: 200, ok: true, success: true, candidateCount: 1, resolvedCount: 1 }],
     });
     const cl = (stablecoinId: string, proxyAddress: string, updatedAt: number, mode: "fresh" | "quiet") => ({
@@ -453,6 +469,8 @@ describe("critical publication provider collection", () => {
     });
     const out = await fetchPrimaryPrices([usds, usd0, eurc], db);
     expect(vi.mocked(fetchChainlinkMarketPrices).mock.calls[0][3]).toHaveLength(3);
+    expect(db.getHistory().filter(h => h.sql.includes("INTO pricing_provider_runtime_state")).map(h => [h.binds[0], /'(\w+)'/.exec(h.sql)?.[1]]))
+      .toEqual([["okx", "available"], ["bitvavo", "blocked"]]);
     expect([out.results.get("usds-sky")?.agreeSources, out.results.get("usd0-usual")?.candidateSources, out.tradedPairNativeQuotes?.get("eurc-circle")]).toEqual([expect.arrayContaining(["coingecko", "okx", "chainlink-market"]), ["coingecko"], native]);
     const row: PeggedAsset = { ...usd0, price: 0.999, priceSource: "coingecko", priceConfidence: "single-source", priceObservedAt: now - 30, priceObservedAtMode: "upstream", priceSyncedAt: now, consensusSources: ["coingecko"], agreeSources: ["coingecko"] };
     const run = () => checks.checkSingleSourcePrices({ db, syncStartSec: now, assetsById: new Map([["usd0-usual", row]]), primary: out.results, chainlinkMarketQuotesByCoinId: out.chainlinkMarketQuotesByCoinId, reviewedGaps: new Map(), contexts: createValidationContextResolver() });
@@ -460,6 +478,9 @@ describe("critical publication provider collection", () => {
     const held = out.chainlinkMarketQuotesByCoinId!.get(row.id)!;
     Object.assign(held, { mode: "fresh", updatedAt: now - 1000 });
     expect((await run()).sources["chainlink-market"]).toBe(1);
+    held.updatedAt = now - 2 * 86400;
+    expect((await run()).rejects).toEqual({ "chainlink-outside-heartbeat": 1 });
+    held.updatedAt = now - 1000;
     row.price = 0.92; out.results.get("usd0-usual")!.price = 0.92; out.results.get("usd0-usual")!.allPrices!.coingecko = 0.92;
     expect([(await run()).rejects["chainlink-suspect-frozen"], row[pendingPriceChecks]]).toEqual([1, undefined]);
   });

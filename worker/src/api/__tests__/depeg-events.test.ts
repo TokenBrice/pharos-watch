@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { URL as NodeURL } from "node:url";
 import { prepareDepegLedgerManifest } from "../../../scripts/prepare-depeg-ledger-manifest";
 import { DEPEG_LEDGER_MANIFEST_KEY } from "@shared/types/depeg-event-projection";
@@ -29,6 +30,43 @@ function depegEventsUrl(query = "") {
   return new URL(`https://x/api/depeg-events${query}`);
 }
 
+function insertRow(sqlite: DatabaseSync, table: string, row: Record<string, SQLInputValue>) {
+  const columns = Object.keys(row);
+  sqlite.prepare(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`)
+    .run(...Object.values(row));
+}
+
+/** Insert one ledger row; schema defaults leave it live and open. */
+const insertEvent = (sqlite: DatabaseSync, row: { id: number } & Record<string, SQLInputValue>) => insertRow(sqlite, "depeg_events", {
+  stablecoin_id: "usdt-tether", symbol: "USDT", peg_type: "peggedUSD", direction: "below", peg_reference: 1, ...row,
+});
+
+const ddrKey = (digit: string) => `ddr2:${digit.repeat(32)}`;
+type EventPointer = readonly [eventId: number, startedAt: number];
+
+/** Insert one incident after its links, which the current-link guard trigger requires. */
+function insertIncident(sqlite: DatabaseSync, key: string, { coin, links, first, current, peak, direction = "below", supersededBy }: {
+  coin: readonly [stablecoinId: string, pegCurrency: string]; links: Iterable<number>; first: EventPointer; current: EventPointer;
+  peak: number; direction?: string; supersededBy?: string;
+}) {
+  for (const eventId of links) {
+    insertRow(sqlite, "depeg_resolver_incident_event_links", { incident_key: key, event_id: eventId, relation: "observed", linked_at: 1_700_000_000 });
+  }
+  insertRow(sqlite, "depeg_resolver_incidents", {
+    incident_key: key, stablecoin_id: coin[0], peg_currency: coin[1], direction,
+    first_event_id: first[0], current_event_id: current[0], first_started_at: first[1], current_started_at: current[1],
+    first_observed_peak_bucket_bps: peak, source_fingerprint: "a".repeat(64), created_at: 1_700_000_000, updated_at: 1_700_000_000,
+    ...(supersededBy ? { incident_state: "superseded", superseded_by_incident_key: supersededBy } : {}),
+  });
+}
+
+const pendingRow = (nowSec: number, id: number, reason: string) => ({
+  id, stablecoin_id: "usdt-tether", symbol: "USDT", peg_type: "peggedUSD", direction: "below",
+  first_seen_bps: -180, first_seen_at: nowSec - 600, first_price: 0.982,
+  last_seen_bps: -240, last_seen_at: nowSec - 120, last_price: 0.976,
+  peak_seen_bps: -310, peak_price: 0.969, peg_reference: 1, reason, updated_at: nowSec - 120,
+});
+
 async function expectProjectionUnavailable(response: Response, reason: string) {
   expect(await readJsonResponse(response, 503)).toEqual({ error: "Canonical incident history unavailable", reason });
   expectNoStore(response);
@@ -44,10 +82,6 @@ describe("handleDepegEvents", () => {
     handleDepegEvents(db, depegEventsUrl(q), lane);
   const readPage = async (db: D1Database, query = "") =>
     readJsonResponse<DepegEventsResponse>(await call(db, query), 200);
-  const LINK_SQL = "INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, linked_at) VALUES (?, ?, 'observed', ?)";
-  const ALIAS_INC_SQL = `INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id,
-    first_started_at, current_started_at, first_observed_peak_bucket_bps, incident_state, superseded_by_incident_key, source_fingerprint, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
   function mockEvents(rows: Record<string, unknown>[], total: number | null, extra: MockTableConfig[] = []) {
     return mockD1([
@@ -104,16 +138,13 @@ describe("handleDepegEvents", () => {
   function seedIncident(firstId: number, currentId: number, eventIds: number[], linkIds = [firstId, currentId],
     [stablecoinId, symbol, pegCurrency] = ["usdt-tether", "USDT", "USD"], start = 1_700_000_000) {
     const { sqlite, db } = fixtures.open();
-    const key = `ddr2:${"a".repeat(32)}`;
+    const key = ddrKey("a");
     for (const id of eventIds) {
-      sqlite.prepare(`INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference)
-        VALUES (?, ?, ?, ?, 'below', 300, ?, ?, 1)`).run(id, stablecoinId, symbol, `pegged${pegCurrency}`, start + (id - firstId) * 1_000, id === firstId ? 0.97 : 0.96);
+      insertEvent(sqlite, { id, stablecoin_id: stablecoinId, symbol, peg_type: `pegged${pegCurrency}`, peak_deviation_bps: 300,
+        started_at: start + (id - firstId) * 1_000, start_price: id === firstId ? 0.97 : 0.96 });
     }
-    for (const id of new Set(linkIds)) sqlite.prepare(LINK_SQL).run(key, id, 1700000000);
     // Seed unsealed dangling pointers directly: no duplicate-deletion trigger or disabled seal guard.
-    sqlite.prepare(`INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id,
-      first_started_at, current_started_at, first_observed_peak_bucket_bps, source_fingerprint, created_at, updated_at)
-      VALUES (?, ?, ?, 'below', ?, ?, ?, ?, 300, ?, 1700000000, 1700001000)`).run(key, stablecoinId, pegCurrency, firstId, currentId, start, start + 1_000, "b".repeat(64));
+    insertIncident(sqlite, key, { coin: [stablecoinId, pegCurrency], links: new Set(linkIds), first: [firstId, start], current: [currentId, start + 1_000], peak: 300 });
     return { sqlite, db, key };
   }
 
@@ -133,16 +164,12 @@ describe("handleDepegEvents", () => {
   });
 
   it("excludes only disputed constituents from a reviewed dispute's worst peak", async () => {
-    const { sqlite, db } = fixtures.open(), start = 1_780_000_000, key = `ddr2:${"e".repeat(32)}`;
-    const insertEvent = sqlite.prepare(`INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference, source)
-      VALUES (?, 'audd-novatti', 'AUDD', 'peggedAUD', 'below', ?, ?, ?, 0.65, 1, 'live')`);
+    const { sqlite, db } = fixtures.open(), start = 1_780_000_000;
     for (const [id, peak, endedAt] of [[101, -293, start + 500], [102, -396, start + 900], [103, -960, start + 1400], [104, -437, null]] as const) {
-      insertEvent.run(id, peak, start + (id - 101) * 100, endedAt);
-      sqlite.prepare(LINK_SQL).run(key, id, 1780000000);
+      insertEvent(sqlite, { id, stablecoin_id: "audd-novatti", symbol: "AUDD", peg_type: "peggedAUD", peak_deviation_bps: peak,
+        started_at: start + (id - 101) * 100, ended_at: endedAt, start_price: 0.65 });
     }
-    sqlite.prepare(`INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id,
-      first_started_at, current_started_at, first_observed_peak_bucket_bps, source_fingerprint, created_at, updated_at)
-      VALUES (?, 'audd-novatti', 'AUD', 'below', 101, 104, ?, ?, 293, ?, 1780000000, 1780000100)`).run(key, start, start + 300, "f".repeat(64));
+    insertIncident(sqlite, ddrKey("e"), { coin: ["audd-novatti", "AUD"], links: [101, 102, 103, 104], first: [101, start], current: [104, start + 300], peak: 293 });
     sqlite.exec("UPDATE depeg_events SET peak_price = 0.60568, peak_peg_reference = 0.67, peak_quote_domain = 'usd' WHERE id = 103");
     const readEvent = async () => (await readDepegPage(call(db, "?stablecoin=audd-novatti&active=true"))).events[0]!;
     const markDisputed = sqlite.prepare("INSERT INTO depeg_event_provenance (event_id, source_kind, audit_verdict, created_at, updated_at) VALUES (?, 'live', 'disputed', 1780000200, 1780000200)");
@@ -237,17 +264,13 @@ describe("handleDepegEvents", () => {
     { label: "live native heuristic", source: "live", quoteMode: null },
     { label: "backfilled native provenance", source: "backfill", quoteMode: "native-peg" },
   ])("keeps each observation in its own quote domain ($label)", async ({ source, quoteMode }) => {
-    const { sqlite, db } = fixtures.open(), key = `ddr2:${"c".repeat(32)}`;
-    const insertEvent = sqlite.prepare(`INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peak_price, peg_reference, source)
-      VALUES (?, 'pht-pht', 'PHT', 'peggedPHP', 'below', ?, ?, ?, ?, ?, ?)`);
-    insertEvent.run(101, -400, 1_700_000_000, 0.0162, 0.01584, 0.016472576, "live");
-    sqlite.prepare("UPDATE depeg_events SET peak_peg_reference = 0.0165, peak_quote_domain = 'usd' WHERE id = 101").run();
-    insertEvent.run(102, -159, 1_700_001_000, 0.9844, 0.9841, 1, source);
+    const { sqlite, db } = fixtures.open();
+    const pht = { stablecoin_id: "pht-pht", symbol: "PHT", peg_type: "peggedPHP" };
+    insertEvent(sqlite, { ...pht, id: 101, peak_deviation_bps: -400, started_at: 1_700_000_000, start_price: 0.0162, peak_price: 0.01584,
+      peg_reference: 0.016472576, peak_peg_reference: 0.0165, peak_quote_domain: "usd" });
+    insertEvent(sqlite, { ...pht, id: 102, peak_deviation_bps: -159, started_at: 1_700_001_000, start_price: 0.9844, peak_price: 0.9841, source });
     if (quoteMode != null) sqlite.prepare("INSERT INTO depeg_event_provenance (event_id, source_kind, quote_mode, public_json, created_at, updated_at) VALUES (102, 'backfill', ?, ?, 1700001000, 1700001000)").run(quoteMode, JSON.stringify({ quoteMode }));
-    for (const id of [101, 102]) sqlite.prepare(LINK_SQL).run(key, id, 1700002000);
-    sqlite.prepare(`INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id,
-      first_started_at, current_started_at, first_observed_peak_bucket_bps, source_fingerprint, created_at, updated_at)
-      VALUES (?, 'pht-pht', 'PHP', 'below', 101, 102, 1700000000, 1700001000, 400, ?, 1700000000, 1700001000)`).run(key, "d".repeat(64));
+    insertIncident(sqlite, ddrKey("c"), { coin: ["pht-pht", "PHP"], links: [101, 102], first: [101, 1_700_000_000], current: [102, 1_700_001_000], peak: 400 });
     const body = await readPage(db, "?active=true&stablecoin=pht-pht");
     expect(body.total).toBe(1);
     expect(body.events).toEqual([expect.objectContaining({
@@ -259,8 +282,8 @@ describe("handleDepegEvents", () => {
   it("keeps canonical active identity distinct from closed same-coin episodes", async () => {
     const { sqlite, db } = seedIncident(101, 102, [101, 102]);
     for (const [id, reason] of [[103, "recovered-primary"], [104, "coverage-lost-supply"], [105, "superseded-direction"]] as const) {
-      sqlite.prepare(`INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference, recovery_price, close_reason, source)
-        VALUES (?, 'usdt-tether', 'USDT', 'peggedUSD', 'below', 300, ?, 1699991000, .97, 1, ?, ?, 'live')`).run(id, 1_699_990_000 + id, reason === "recovered-primary" ? 1 : null, reason);
+      insertEvent(sqlite, { id, peak_deviation_bps: 300, started_at: 1_699_990_000 + id, ended_at: 1_699_991_000, start_price: .97,
+        recovery_price: reason === "recovered-primary" ? 1 : null, close_reason: reason });
     }
     const body = await readDepegPage(call(db, "?active=true&includeTotal=false&limit=1"));
     expect(body.events.map(({ id }) => id)).toEqual([102]);
@@ -276,8 +299,7 @@ describe("handleDepegEvents", () => {
   it.each([true, false])("pages interleaved public onsets with stable ties and methodology asOf (includeTotal=%s)", async (includeTotal) => {
     const { sqlite, db } = seedIncident(101, 102, [101, 102]);
     for (const [id, onset] of [[103, 1_700_000_500], [104, 1_700_000_000], [105, 1_699_999_000]]) {
-      sqlite.prepare(`INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source)
-        VALUES (?, 'usdt-tether', 'USDT', 'peggedUSD', 'below', 200, ?, .98, 1, ?)`).run(id, onset, id === 104 ? "backfill" : "live");
+      insertEvent(sqlite, { id, peak_deviation_bps: 200, started_at: onset, start_price: .98, source: id === 104 ? "backfill" : "live" });
     }
     for (const filter of ["", "&stablecoin=usdt-tether&active=true"]) {
       let cursor: string | null = null;
@@ -375,54 +397,43 @@ describe("handleDepegEvents", () => {
     await expect(res.json()).resolves.toEqual({ error: "Invalid active: must be true or false" });
   });
 
+  const apxUsd = { stablecoin_id: "apxusd-apyx", symbol: "apxUSD", peak_deviation_bps: 635 };
+  const apxCoin = ["apxusd-apyx", "USD"] as const;
+
   it("counts a superseded alias's linked rows in the projected public incident", async () => {
-    const { sqlite, db } = fixtures.open(), canonicalKey = `ddr2:${"a".repeat(32)}`, aliasKey = `ddr2:${"b".repeat(32)}`;
-    const insertEvent = sqlite.prepare("INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference, source) VALUES (?, 'apxusd-apyx', 'apxUSD', 'peggedUSD', 'below', 635, ?, ?, ?, 1, 'live')");
-    insertEvent.run(90089, 1_780_671_044, 1_781_624_981, 0.9365);
-    insertEvent.run(90203, 1_781_632_159, null, 0.94);
-    const insertLink = sqlite.prepare(LINK_SQL);
-    insertLink.run(canonicalKey, 90089, 1781632160);
-    insertLink.run(aliasKey, 90203, 1781632160);
-    const insertIncident = sqlite.prepare(ALIAS_INC_SQL);
-    insertIncident.run(canonicalKey, "apxusd-apyx", "USD", "below", 90089, 90089, 1_780_671_044, 1_780_671_044, 635, "active", null, "a".repeat(64), 1781632160, 1781632160);
-    insertIncident.run(aliasKey, "apxusd-apyx", "USD", "below", 90203, 90203, 1_781_632_159, 1_781_632_159, 635, "superseded", canonicalKey, "b".repeat(64), 1781632160, 1781632160);
+    const { sqlite, db } = fixtures.open(), canonicalKey = ddrKey("a"), aliasKey = ddrKey("b");
+    insertEvent(sqlite, { ...apxUsd, id: 90089, started_at: 1_780_671_044, ended_at: 1_781_624_981, start_price: 0.9365 });
+    insertEvent(sqlite, { ...apxUsd, id: 90203, started_at: 1_781_632_159, start_price: 0.94 });
+    const canonical = [90089, 1_780_671_044] as const, alias = [90203, 1_781_632_159] as const;
+    insertIncident(sqlite, canonicalKey, { coin: apxCoin, links: [90089], first: canonical, current: canonical, peak: 635 });
+    insertIncident(sqlite, aliasKey, { coin: apxCoin, links: [90203], first: alias, current: alias, peak: 635, supersededBy: canonicalKey });
     const body = await readPage(db, "?stablecoin=apxusd-apyx&includeTotal=false");
     expect(body.events).toEqual([expect.objectContaining({ id: 90203, startedAt: 1_780_671_044, constituentEventCount: 2 })]);
   });
 
   it("excludes a superseded alias's non-current links from the public incident page", async () => {
-    const { sqlite, db } = fixtures.open(), canonicalKey = `ddr2:${"a".repeat(32)}`, aliasKey = `ddr2:${"b".repeat(32)}`;
-    const insertEvent = sqlite.prepare("INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peak_price, peg_reference, source) VALUES (?, 'apxusd-apyx', 'apxUSD', 'peggedUSD', 'below', ?, ?, ?, ?, ?, 1, 'live')");
-    insertEvent.run(91001, 635, 1_780_671_044, 1_781_000_000, 0.9365, 0.9201);
-    insertEvent.run(91002, 612, 1_781_000_001, null, 0.9391, 0.9385);
-    insertEvent.run(91003, 540, 1_782_000_000, 1_782_500_000, 0.9458, 0.9461);
-    insertEvent.run(91004, 588, 1_782_500_001, null, 0.9412, 0.9408);
-    const insertLink = sqlite.prepare(LINK_SQL);
-    for (const eventId of [91001, 91002]) insertLink.run(canonicalKey, eventId, 1782600000);
-    for (const eventId of [91003, 91004]) insertLink.run(aliasKey, eventId, 1782600000);
-    const insertIncident = sqlite.prepare(ALIAS_INC_SQL);
-    insertIncident.run(canonicalKey, "apxusd-apyx", "USD", "below", 91001, 91002, 1_780_671_044, 1_781_000_001, 635, "active", null, "a".repeat(64), 1782600000, 1782600000);
-    insertIncident.run(aliasKey, "apxusd-apyx", "USD", "below", 91003, 91004, 1_782_000_000, 1_782_500_001, 540, "superseded", canonicalKey, "b".repeat(64), 1782600000, 1782600000);
+    const { sqlite, db } = fixtures.open(), canonicalKey = ddrKey("a"), aliasKey = ddrKey("b");
+    for (const [id, peak_deviation_bps, started_at, ended_at, start_price, peak_price] of [
+      [91001, 635, 1_780_671_044, 1_781_000_000, 0.9365, 0.9201], [91002, 612, 1_781_000_001, null, 0.9391, 0.9385],
+      [91003, 540, 1_782_000_000, 1_782_500_000, 0.9458, 0.9461], [91004, 588, 1_782_500_001, null, 0.9412, 0.9408],
+    ] as const) insertEvent(sqlite, { ...apxUsd, id, peak_deviation_bps, started_at, ended_at, start_price, peak_price });
+    insertIncident(sqlite, canonicalKey, { coin: apxCoin, links: [91001, 91002], first: [91001, 1_780_671_044], current: [91002, 1_781_000_001], peak: 635 });
+    insertIncident(sqlite, aliasKey, { coin: apxCoin, links: [91003, 91004], first: [91003, 1_782_000_000], current: [91004, 1_782_500_001], peak: 540, supersededBy: canonicalKey });
     const body = await readPage(db, "?stablecoin=apxusd-apyx");
     expect({ total: body.total, events: body.events.map(({ id, startedAt, constituentEventCount }) => ({ id, startedAt, constituentEventCount })) })
       .toEqual({ total: 1, events: [{ id: 91004, startedAt: 1_780_671_044, constituentEventCount: 4 }] });
   });
 
   it("collapses every link of multiple superseded aliases into one canonical public incident", async () => {
-    const { sqlite, db } = fixtures.open(), canonicalKey = `ddr2:${"a".repeat(32)}`, aliasKeys = [`ddr2:${"b".repeat(32)}`, `ddr2:${"c".repeat(32)}`];
-    const insertEvent = sqlite.prepare("INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference, source) VALUES (?, 'apxusd-apyx', 'apxUSD', 'peggedUSD', 'below', 635, ?, ?, ?, 1, 'live')");
-    insertEvent.run(101, 1_780_671_044, 1_781_000_000, 0.9365);
-    insertEvent.run(102, 1_781_000_001, null, 0.9391);
-    insertEvent.run(201, 1_782_000_000, 1_782_500_000, 0.9458);
-    insertEvent.run(301, 1_782_600_000, null, 0.9412);
-    const insertLink = sqlite.prepare(LINK_SQL);
-    for (const eventId of [101, 102]) insertLink.run(canonicalKey, eventId, 1782600000);
-    insertLink.run(aliasKeys[0], 201, 1782600000);
-    insertLink.run(aliasKeys[1], 301, 1782600000);
-    const insertIncident = sqlite.prepare(ALIAS_INC_SQL);
-    insertIncident.run(canonicalKey, "apxusd-apyx", "USD", "below", 101, 102, 1_780_671_044, 1_781_000_001, 635, "active", null, "a".repeat(64), 1782600000, 1782600000);
-    insertIncident.run(aliasKeys[0], "apxusd-apyx", "USD", "below", 201, 201, 1_782_000_000, 1_782_000_000, 635, "superseded", canonicalKey, "b".repeat(64), 1782600000, 1782600000);
-    insertIncident.run(aliasKeys[1], "apxusd-apyx", "USD", "below", 301, 301, 1_782_600_000, 1_782_600_000, 635, "superseded", canonicalKey, "c".repeat(64), 1782600000, 1782600000);
+    const { sqlite, db } = fixtures.open(), canonicalKey = ddrKey("a"), aliasKeys = [ddrKey("b"), ddrKey("c")];
+    for (const [id, started_at, ended_at, start_price] of [
+      [101, 1_780_671_044, 1_781_000_000, 0.9365], [102, 1_781_000_001, null, 0.9391],
+      [201, 1_782_000_000, 1_782_500_000, 0.9458], [301, 1_782_600_000, null, 0.9412],
+    ] as const) insertEvent(sqlite, { ...apxUsd, id, started_at, ended_at, start_price });
+    insertIncident(sqlite, canonicalKey, { coin: apxCoin, links: [101, 102], first: [101, 1_780_671_044], current: [102, 1_781_000_001], peak: 635 });
+    for (const [index, alias] of ([[201, 1_782_000_000], [301, 1_782_600_000]] as const).entries()) {
+      insertIncident(sqlite, aliasKeys[index]!, { coin: apxCoin, links: [alias[0]], first: alias, current: alias, peak: 635, supersededBy: canonicalKey });
+    }
     const body = await readPage(db, "?stablecoin=apxusd-apyx");
     expect({ total: body.total, events: body.events.map(({ id, startedAt, constituentEventCount }) => ({ id, startedAt, constituentEventCount })) })
       .toEqual({ total: 1, events: [{ id: 301, startedAt: 1_780_671_044, constituentEventCount: 4 }] });
@@ -431,26 +442,24 @@ describe("handleDepegEvents", () => {
   it.each([960, -960])("keeps the newer effective row and publishes an older alias's %s bps peak", async (peak) => {
     const { sqlite, db } = fixtures.open(), direction = peak < 0 ? "below" : "above";
     const currentPeak = Math.sign(peak) * 437, peakPrice = peak < 0 ? 0.60568 : 0.73432, onsetPeak = Math.sign(peak) * 400;
-    const canonicalKey = `ddr2:${"a".repeat(32)}`, aliasKey = `ddr2:${"b".repeat(32)}`;
-    const insertEvent = sqlite.prepare("INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference, source) VALUES (?, 'audd-novatti', 'AUDD', 'peggedAUD', ?, ?, ?, ?, ?, 0.67, 'live')");
-    insertEvent.run(101, direction, onsetPeak, 1_780_671_044, 1_781_000_000, 0.65);
-    insertEvent.run(103, direction, Math.abs(peak), 1_782_000_000, 1_782_500_000, 0.65);
-    insertEvent.run(104, direction, currentPeak, 1_783_000_000, null, 0.65);
-    const insertLink = sqlite.prepare(LINK_SQL);
-    for (const eventId of [101, 104]) insertLink.run(canonicalKey, eventId, 1783000000);
-    insertLink.run(aliasKey, 103, 1783000000);
-    const insertIncident = sqlite.prepare(ALIAS_INC_SQL);
-    insertIncident.run(canonicalKey, "audd-novatti", "AUD", direction, 101, 104, 1_780_671_044, 1_783_000_000, 400, "active", null, "a".repeat(64), 1783000000, 1783000000);
-    insertIncident.run(aliasKey, "audd-novatti", "AUD", direction, 103, 103, 1_782_000_000, 1_782_000_000, 400, "superseded", canonicalKey, "b".repeat(64), 1783000000, 1783000000);
+    const canonicalKey = ddrKey("a"), aliasKey = ddrKey("b");
+    for (const [id, peak_deviation_bps, started_at, ended_at] of [
+      [101, onsetPeak, 1_780_671_044, 1_781_000_000], [103, Math.abs(peak), 1_782_000_000, 1_782_500_000], [104, currentPeak, 1_783_000_000, null],
+    ] as const) {
+      insertEvent(sqlite, { id, stablecoin_id: "audd-novatti", symbol: "AUDD", peg_type: "peggedAUD", direction, peak_deviation_bps,
+        started_at, ended_at, start_price: 0.65, peg_reference: 0.67 });
+    }
+    const audd = { coin: ["audd-novatti", "AUD"], direction, peak: 400 } as const, alias = [103, 1_782_000_000] as const;
+    insertIncident(sqlite, canonicalKey, { ...audd, links: [101, 104], first: [101, 1_780_671_044], current: [104, 1_783_000_000] });
+    insertIncident(sqlite, aliasKey, { ...audd, links: [103], first: alias, current: alias, supersededBy: canonicalKey });
     sqlite.prepare("UPDATE depeg_events SET peak_price = ?, peg_reference = 0, peak_peg_reference = 0.67, peak_quote_domain = 'usd' WHERE id = 103").run(peakPrice);
     const body = await readDepegPage(call(db, "?stablecoin=audd-novatti&active=true"));
     expect({ total: body.total, events: body.events }).toEqual({ total: 1, events: [expect.objectContaining({
       id: 104, startedAt: 1_780_671_044, endedAt: null, constituentEventCount: 3, peakDeviationBps: peak,
       peakPrice, peakPegReference: 0.67, peakQuoteDomain: "usd", onsetFragmentPeakBps: onsetPeak, currentFragmentPeakBps: currentPeak,
     })] });
-    sqlite.exec(`UPDATE depeg_events SET peak_price = -1, peak_peg_reference = 1, peak_quote_domain = 'usd' WHERE id = 103;
-      INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference)
-      VALUES (105, 'usdt-tether', 'USDT', 'peggedUSD', 'below', -300, 1783000000, 0.97, 1)`);
+    sqlite.exec(`UPDATE depeg_events SET peak_price = -1, peak_peg_reference = 1, peak_quote_domain = 'usd' WHERE id = 103`);
+    insertEvent(sqlite, { id: 105, peak_deviation_bps: -300, started_at: 1_783_000_000, start_price: 0.97 });
     const readLedger = async () => await readDepegPage(call(db));
     const invalidQuote = await readLedger();
     expect(invalidQuote.events.map(({ id }) => id)).toEqual([105, 104]);
@@ -734,13 +743,7 @@ describe("handleDepegEvents", () => {
       const nowSec = 1_800_000_000, reason = extreme ? "extreme-move" : "large-cap+low-confidence";
       vi.useFakeTimers();
       vi.setSystemTime(nowSec * 1000);
-      const db = mockEvents([], null, [queryRows("FROM depeg_pending", [{
-          id: 10, stablecoin_id: "usdt-tether", symbol: "USDT", peg_type: "peggedUSD", direction: "below",
-          first_seen_bps: -180, first_seen_at: nowSec - 600, first_price: 0.982,
-          last_seen_bps: -240, last_seen_at: nowSec - 120, last_price: 0.976,
-          peak_seen_bps: -310, peak_price: 0.969, peg_reference: 1,
-          reason, updated_at: nowSec - 120,
-        }]), queryRows("FROM dex_prices", [{
+      const db = mockEvents([], null, [queryRows("FROM depeg_pending", [pendingRow(nowSec, 10, reason)]), queryRows("FROM dex_prices", [{
           stablecoin_id: "usdt-tether", source_pool_count: count, source_total_tvl: tvl, updated_at: nowSec - 60,
           price_sources_json: JSON.stringify({ aggregateObservedAt: age == null ? null : nowSec - age, sources: [] }),
         }]), queryRows("FROM dex_price_challenger_heads_v2", [{
@@ -776,13 +779,7 @@ describe("handleDepegEvents", () => {
         quotePublishedAtSec: nowSec - 60,
       });
       const db = mockEvents([], null, [
-        queryRows("FROM depeg_pending", [{
-          id: 11, stablecoin_id: "usdt-tether", symbol: "USDT", peg_type: "peggedUSD", direction: "below",
-          first_seen_bps: -180, first_seen_at: nowSec - 600, first_price: 0.982,
-          last_seen_bps: -240, last_seen_at: nowSec - 120, last_price: 0.976,
-          peak_seen_bps: -310, peak_price: 0.969, peg_reference: 1,
-          reason: "large-cap+low-confidence", updated_at: nowSec - 120,
-        }]),
+        queryRows("FROM depeg_pending", [pendingRow(nowSec, 11, "large-cap+low-confidence")]),
         queryRows("FROM dex_prices", [{
           stablecoin_id: "usdt-tether", source_pool_count: 1, source_total_tvl: 2_500_000, updated_at: nowSec - 60,
           price_sources_json: JSON.stringify(staleNavPayload),

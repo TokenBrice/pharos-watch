@@ -18,33 +18,21 @@ describe("gradeMatchesFilter", () => {
     expect(gradeMatchesFilter("A", "usd-peg")).toBe(false);
   });
 
-  describe("grade-a (A- and above)", () => {
-    it("matches A- (boundary)", () => expect(gradeMatchesFilter("A-", "grade-a")).toBe(true));
-    it("does not match B+", () => expect(gradeMatchesFilter("B+", "grade-a")).toBe(false));
-  });
-
-  describe("grade-ge-b (B and above)", () => {
-    it("matches B (boundary)", () => expect(gradeMatchesFilter("B", "grade-ge-b")).toBe(true));
-    it("does not match B-", () => expect(gradeMatchesFilter("B-", "grade-ge-b")).toBe(false));
-  });
-
-  describe("grade-ge-c (C and above)", () => {
-    it("matches C (boundary)", () => expect(gradeMatchesFilter("C", "grade-ge-c")).toBe(true));
-    it("does not match C-", () => expect(gradeMatchesFilter("C-", "grade-ge-c")).toBe(false));
-  });
-
-  describe("grade-ge-c-plus (C+ and above)", () => {
-    it("matches C+ (boundary)", () => expect(gradeMatchesFilter("C+", "grade-ge-c-plus")).toBe(true));
-    it("does not match C", () => expect(gradeMatchesFilter("C", "grade-ge-c-plus")).toBe(false));
-  });
-
-  describe("grade-ge-c-minus (C- and above)", () => {
-    it("matches C- (boundary)", () => expect(gradeMatchesFilter("C-", "grade-ge-c-minus")).toBe(true));
-    it("does not match D", () => expect(gradeMatchesFilter("D", "grade-ge-c-minus")).toBe(false));
-  });
-
-  describe("grade-le-d (D and below)", () => {
-    it("matches D (boundary)", () => expect(gradeMatchesFilter("D", "grade-le-d")).toBe(true));
-    it("does not match C-", () => expect(gradeMatchesFilter("C-", "grade-le-d")).toBe(false));
+  // Each tag is checked at its boundary grade and at the next grade outside it.
+  it.each([
+    ["A-", "grade-a", true],
+    ["B+", "grade-a", false],
+    ["B", "grade-ge-b", true],
+    ["B-", "grade-ge-b", false],
+    ["C", "grade-ge-c", true],
+    ["C-", "grade-ge-c", false],
+    ["C+", "grade-ge-c-plus", true],
+    ["C", "grade-ge-c-plus", false],
+    ["C-", "grade-ge-c-minus", true],
+    ["D", "grade-ge-c-minus", false],
+    ["D", "grade-le-d", true],
+    ["C-", "grade-le-d", false],
+  ] as const)("matches %s against %s: %s", (grade, tag, expected) => {
+    expect(gradeMatchesFilter(grade, tag)).toBe(expected);
   });
 });

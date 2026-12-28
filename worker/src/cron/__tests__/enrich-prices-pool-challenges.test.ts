@@ -4,7 +4,6 @@ import {
   cleanupEnrichMissingPricesTest,
   installPrimaryPriceRoutes,
   makePoolChallengeInputs,
-  makePrimaryPriceResult,
   makePrimaryPriceResults,
   makePriceConsensusResult as consensusResult,
   makePriceValidationStats,
@@ -146,6 +145,27 @@ function challengeApxusd({
   });
   const downgrades = applyPoolChallenge(results, poolMap, pegTypes, validationStats);
   return { downgrades, result: results.get("apxusd-apyx")! };
+}
+
+function challengeCoingeckoQuote({ assetId, pegType, price, rate, pools: observations, stats: statOverrides, context }: {
+  assetId: string; pegType: string; price: number; rate: number;
+  context: Pick<PriceValidationContext, "pegCurrency" | "pegClass" | "commodityOunces">;
+} & Pick<Parameters<typeof makePoolChallengeInputs>[0], "pools" | "stats">) {
+  const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+    assetId, pegType, pools: observations,
+    result: {
+      price, source: "coingecko", selectedSource: "coingecko", confidence: "single-source",
+      cgPrice: price, candidateSources: ["coingecko"], agreeSources: ["coingecko"],
+    },
+    stats: { high: 0, singleSource: 1, ...statOverrides },
+  });
+  const references: PriceValidationReferences = {
+    rates: { [pegType]: rate }, type: "fresh", updatedAt: Math.floor(Date.now() / 1000),
+  };
+  const downgrades = applyPoolChallenge(results, pools, pegTypes, stats, references, undefined, new Map([
+    [assetId, { stablecoinId: assetId, pegType, navToken: false, tracked: true, ...context }],
+  ]));
+  return { downgrades, stats, result: results.get(assetId)! };
 }
 
 describe("applyPoolChallenge", () => {
@@ -299,20 +319,9 @@ describe("applyPoolChallenge", () => {
   });
 
   it("does NOT replace a consensus that a larger set of independent protocols corroborates", () => {
-    const assetId = "vchf-vnx";
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
-      assetId,
-      pegType: "peggedCHF",
-      result: makePrimaryPriceResult({
-        price: 1.2193769497121019,
-        source: "coingecko",
-        selectedSource: "coingecko",
-        confidence: "single-source",
-        dlPrice: null,
-        cgPrice: 1.2193769497121019,
-        candidateSources: ["coingecko"],
-        agreeSources: ["coingecko"],
-      }),
+    const { downgrades, result } = challengeCoingeckoQuote({
+      assetId: "vchf-vnx", pegType: "peggedCHF", price: 1.2193769497121019, rate: 1.2152292529985782,
+      context: { pegCurrency: "CHF", pegClass: "fiat_fx" },
       // Celo uniswap-v3 and ICP kongswap last traded 2026-03-15 and 0-volume
       // respectively while carrying large provider-reported reserves; the other
       // four protocols sit on the ECB CHF rate.
@@ -324,32 +333,7 @@ describe("applyPoolChallenge", () => {
         { price: 1.2180939432328262, tvlUsd: 184_761.44573944493, protocol: "aerodrome", chain: "base" },
         { price: 1.2000335351, tvlUsd: 130_340.6422, protocol: "meteora", chain: "solana" },
       ],
-      stats: { high: 0, singleSource: 1 },
     });
-    const references: PriceValidationReferences = {
-      rates: { peggedCHF: 1.2152292529985782 },
-      type: "fresh",
-      updatedAt: Math.floor(Date.now() / 1000),
-    };
-    const validationContext: PriceValidationContext = {
-      stablecoinId: assetId,
-      pegCurrency: "CHF",
-      pegType: "peggedCHF",
-      pegClass: "fiat_fx",
-      navToken: false,
-      tracked: true,
-    };
-
-    const downgrades = applyPoolChallenge(
-      results,
-      pools,
-      pegTypes,
-      stats,
-      references,
-      undefined,
-      new Map([[assetId, validationContext]]),
-    );
-    const result = results.get(assetId)!;
 
     // Two dormant protocols diverge against four live ones: the diverging
     // minority is strictly outvoted, so neither the price nor the confidence
@@ -540,14 +524,13 @@ describe("applyPoolChallenge", () => {
         agreeSources: ["coingecko", "balancer-dex"],
       }),
       pools: [
-          { price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" },
+          ethereumPool(0.8, 500_000, "curve"),
           ethereumPool(0.82, 300_000, "uniswap"),
       ],
     });
 
     expect(downgrades).toBe(1);
-    expect(results.get("dusd-test")!.confidence).toBe("low");
-    expect(results.get("dusd-test")!.source).toBe("pool-tvl-weighted");
+    expect(results.get("dusd-test")).toMatchObject({ confidence: "low", source: "pool-tvl-weighted" });
   });
 
   it("uses protocol-level medians before cross-protocol replacement", () => {
@@ -555,8 +538,8 @@ describe("applyPoolChallenge", () => {
       assetId: "dusd-test",
       result: consensusResult(),
       pools: [
-          { price: 0.79, tvlUsd: 200_000, protocol: "curve", chain: "ethereum" },
-          { price: 0.81, tvlUsd: 600_000, protocol: "curve", chain: "ethereum" },
+          ethereumPool(0.79, 200_000, "curve"),
+          ethereumPool(0.81, 600_000, "curve"),
           ethereumPool(0.84, 300_000, "uniswap"),
       ],
     });
@@ -566,54 +549,19 @@ describe("applyPoolChallenge", () => {
   });
 
   it("ignores inverse commodity protocol medians before pool challenge replacement", () => {
-    const assetId = "xaum-matrixdock";
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
-      assetId,
-      pegType: "peggedGOLD",
-      result: makePrimaryPriceResult({
-        price: 4_170,
-        source: "coingecko",
-        confidence: "single-source",
-        dlPrice: null,
-        cgPrice: 4_170,
-        candidateSources: ["coingecko"],
-        agreeSources: ["coingecko"],
-      }),
+    const { downgrades, stats, result } = challengeCoingeckoQuote({
+      assetId: "xaum-matrixdock", pegType: "peggedGOLD", price: 4_170, rate: 4_220,
+      context: { pegCurrency: "GOLD", pegClass: "commodity", commodityOunces: 1 },
+      stats: { cgOnly: 1 },
       pools: [
           ethereumPool(1 / 4_229, 800_000, "curve"),
           ethereumPool(1 / 4_180, 600_000, "balancer"),
           ethereumPool(4_229, 399_000, "uniswap-v3"),
       ],
-      stats: { high: 0, singleSource: 1, cgOnly: 1 },
     });
-    const references: PriceValidationReferences = {
-      rates: { peggedGOLD: 4_220 },
-      type: "fresh",
-      updatedAt: Math.floor(Date.now() / 1000),
-    };
-    const validationContext: PriceValidationContext = {
-      stablecoinId: assetId,
-      pegCurrency: "GOLD",
-      pegType: "peggedGOLD",
-      pegClass: "commodity",
-      navToken: false,
-      commodityOunces: 1,
-      tracked: true,
-    };
-    const downgrades = applyPoolChallenge(
-      results,
-      pools,
-      pegTypes,
-      stats,
-      references,
-      undefined,
-      new Map([[assetId, validationContext]]),
-    );
 
     expect(downgrades).toBe(0);
-    expect(results.get(assetId)!.price).toBe(4_170);
-    expect(results.get(assetId)!.source).toBe("coingecko");
-    expect(results.get(assetId)!.confidence).toBe("single-source");
+    expect(result).toMatchObject({ price: 4_170, source: "coingecko", confidence: "single-source" });
     expect(stats.singleSource).toBe(1);
     expect(stats.low).toBe(0);
   });
@@ -653,6 +601,39 @@ describe("applyPoolChallenge", () => {
     expect(stats.low).toBe(1);
   });
 
+  it.each([
+    ["two fresh protocols", [["curve", 0.4, 200_000, 60], ["balancer", 0.402, 300_000, 90]], 0.402],
+    ["one high-TVL protocol", [["curve", 0.4, 5_000_000, 60]], 0.4],
+    ["one low-TVL protocol", [["curve", 0.4, 4_999_999, 60]], undefined],
+    ["a stale second protocol", [["curve", 0.4, 200_000, 60], ["balancer", 0.4, 300_000, 4_501]], undefined],
+  ] as const)("records severe-downside pool corroboration without voting: %s", (_label, offered, support) => {
+    const { results, pegTypes, stats } = makePoolChallengeInputs({ assetId: "dusd-test", result: consensusResult({ price: 0.4 }) });
+    const now = 1_780_700_000;
+    const pools = offered.map(([protocol, price, tvlUsd, age], index) => {
+      const poolKey = `ethereum:0x${String(index + 1).repeat(40)}`;
+      return { ...ethereumPool(price, tvlUsd, protocol, now - age), pricePoolKeys: [poolKey], upstreamKeys: [poolKey] };
+    });
+    expect(applyPoolChallenge(results, new Map([["dusd-test", pools]]), pegTypes, stats, undefined, undefined, undefined, now)).toBe(0);
+    const result = results.get("dusd-test")!;
+    expect(result).toMatchObject({ price: 0.4, confidence: "high", agreeSources: ["coingecko", "defillama-list"] });
+    expect(result.allPrices?.["pool-tvl-weighted"]).toBe(support);
+    if (support === undefined) return;
+    expect(result.upstreamKeysBySource).toEqual({ "pool-tvl-weighted": pools.flatMap((pool) => pool.upstreamKeys) });
+    expect(result.observedAtBySource).toEqual({ "pool-tvl-weighted": Math.min(...pools.map((pool) => pool.observedAt!)) });
+    expect(result.observedAtModeBySource).toEqual({ "pool-tvl-weighted": "upstream" });
+  });
+
+  it.each([[0.89, 0, 0.95], [1.01, 1, 1.01]])("keeps a lone depegged CoinGecko quote only when pools sit further from peg (%s)", (poolPrice, downgraded, price) => {
+    const { results, downgrades } = challenge({
+      assetId: "dusd-test",
+      result: consensusResult({ price: 0.95, source: "coingecko", agreeSources: ["coingecko"], confidence: "single-source" }),
+      pools: [ethereumPool(poolPrice, 600_000, "curve"), ethereumPool(poolPrice, 400_000, "uniswap")],
+      stats: { high: 0, singleSource: 1 },
+    });
+    expect(downgrades).toBe(downgraded);
+    expect(results.get("dusd-test")).toMatchObject({ price, confidence: downgraded ? "low" : "single-source" });
+  });
+
   it("does NOT count a protocol as diverging when its protocol-level median still agrees", () => {
     const { results, downgrades } = challenge({
       assetId: "usr-test",
@@ -684,7 +665,7 @@ describe("applyPoolChallenge", () => {
         candidateSources: ["coingecko", "binance"],
         agreeSources: ["coingecko", "binance"],
       }),
-      pools: [{ price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" }],
+      pools: [ethereumPool(0.8, 500_000, "curve")],
     });
 
     expect(downgrades).toBe(0); // binance is a hard source
@@ -739,8 +720,7 @@ describe("applyPoolChallenge", () => {
     });
 
     expect(downgrades).toBe(1);
-    expect(results.get("dusd-test")!.confidence).toBe("low");
-    expect(results.get("dusd-test")!.source).toBe("pool-tvl-weighted");
+    expect(results.get("dusd-test")).toMatchObject({ confidence: "low", source: "pool-tvl-weighted" });
     // Weighted median across {0.9512 @ 600k, 0.95 @ 400k} → higher-weight point sorted first.
     expect(results.get("dusd-test")!.price).toBeCloseTo(0.9512, 6);
   });
@@ -783,7 +763,7 @@ describe("applyPoolChallenge", () => {
         allPrices: { coingecko: 1, "defillama-list": 1 },
       }),
       pools: [
-        { price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" },
+        ethereumPool(0.8, 500_000, "curve"),
         ethereumPool(0.82, 500_000, "balancer"),
       ],
     });
@@ -797,60 +777,24 @@ describe("applyPoolChallenge", () => {
 });
 
 describe("applyListAggregatorDowngrade", () => {
-  it.each(["defillama-list", "defillama", "coinmarketcap"])("downgrades coingecko + %s", (other) => {
+  it.each([
+    ...["defillama-list", "defillama", "coinmarketcap"].map((other) => (
+      { title: `downgrades coingecko + ${other}`, sources: ["coingecko", other], composite: false, downgraded: true }
+    )),
+    { title: "normalizes composite agree source labels before applying list-aggregator downgrade",
+      sources: ["coingecko", "defillama-list"], composite: true, downgraded: true },
+    { title: "does NOT downgrade when cluster includes a non-list-aggregator source (binance)",
+      sources: ["binance", "coingecko"], composite: false, downgraded: false },
+    { title: "does NOT downgrade 3-source list-aggregator clusters",
+      sources: ["coingecko", "defillama", "defillama-list"], composite: false, downgraded: false },
+  ])("$title", ({ sources, composite, downgraded }) => {
     const results = makePrimaryPriceResults("usdt-tether", {
-      source: `coingecko+${other}`,
-      dlPrice: 1,
-      cgPrice: 1,
-      candidateSources: ["coingecko", other],
-      agreeSources: ["coingecko", other],
+      source: sources.join("+"), dlPrice: 1, cgPrice: 1, candidateSources: sources,
+      agreeSources: composite ? [sources.join("+")] : sources,
     });
     const stats = makePriceValidationStats();
     applyListAggregatorDowngrade(results, stats);
-    expect(results.get("usdt-tether")!.confidence).toBe("single-source");
-    expect(stats.high).toBe(0);
-    expect(stats.singleSource).toBe(1);
-  });
-
-  it("normalizes composite agree source labels before applying list-aggregator downgrade", () => {
-    const results = makePrimaryPriceResults("usdt-tether", {
-      source: "coingecko+defillama-list",
-      dlPrice: 1.0,
-      cgPrice: 1.0,
-      candidateSources: ["coingecko", "defillama-list"],
-      agreeSources: ["coingecko+defillama-list"],
-    });
-    const stats = makePriceValidationStats();
-    applyListAggregatorDowngrade(results, stats);
-    expect(results.get("usdt-tether")!.confidence).toBe("single-source");
-    expect(stats.high).toBe(0);
-    expect(stats.singleSource).toBe(1);
-  });
-
-  it("does NOT downgrade when cluster includes a non-list-aggregator source (binance)", () => {
-    const results = makePrimaryPriceResults("usdt-tether", {
-      source: "binance+coingecko",
-      dlPrice: 1.0,
-      cgPrice: 1.0,
-      candidateSources: ["binance", "coingecko"],
-      agreeSources: ["binance", "coingecko"],
-    });
-    const stats = makePriceValidationStats();
-    applyListAggregatorDowngrade(results, stats);
-    expect(results.get("usdt-tether")!.confidence).toBe("high");
-    expect(stats.high).toBe(1);
-  });
-
-  it("does NOT downgrade 3-source list-aggregator clusters", () => {
-    const results = makePrimaryPriceResults("usdt-tether", {
-      source: "coingecko+defillama+defillama-list",
-      dlPrice: 1.0,
-      cgPrice: 1.0,
-      candidateSources: ["coingecko", "defillama", "defillama-list"],
-      agreeSources: ["coingecko", "defillama", "defillama-list"],
-    });
-    const stats = makePriceValidationStats();
-    applyListAggregatorDowngrade(results, stats);
-    expect(results.get("usdt-tether")!.confidence).toBe("high");
+    expect(results.get("usdt-tether")!.confidence).toBe(downgraded ? "single-source" : "high");
+    expect(stats).toMatchObject(downgraded ? { high: 0, singleSource: 1 } : { high: 1, singleSource: 0 });
   });
 });

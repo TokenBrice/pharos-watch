@@ -20,7 +20,6 @@ import type {
   V9DeploymentControlFactV2,
   V9FactGapV3,
   V9ReserveExposureFactV2,
-  V9TypedFactPath,
   V9FactStatusV2,
 } from "../../types/safety-score-v9-facts";
 import {
@@ -71,48 +70,39 @@ function policyWithoutDocumentationClass() {
   return loadV9MethodologyPolicy(raw);
 }
 
-function gap(overrides: {
-  gapId: string;
-  reasonCode: V9FactGapV3["reasonCode"];
-  ownerDomain?: V9FactGapV3["ownerDomain"];
-  policyRuleId?: string;
-  path?: V9TypedFactPath;
+type GapDefaults = "ownerDomain" | "policyRuleId" | "path" | "observationState" | "causeProof" | "responsibility" | "message";
+
+function gap({
+  componentKey, path = componentKey === undefined ? undefined : { kind: "local-component", componentKey },
+  causeProof = UNRESEARCHED, pillar = "control", factorKey = null, routeKey = null, exposureId = null, requiredDatum,
+  ...fields
+}: Pick<V9FactGapV3, "gapId" | "reasonCode"> & Partial<Pick<V9FactGapV3, GapDefaults>> & {
   factorKey?: string | null;
   componentKey?: string;
   pillar?: V9QualityPillar;
   routeKey?: string | null;
   exposureId?: string | null;
   requiredDatum?: string;
-  observationState?: V9FactGapV3["observationState"];
-  causeProof?: V9EvidenceCauseProof;
-  responsibility?: V9FactGapV3["responsibility"];
-  message?: string;
 }): V9FactGapV3 {
-  const causeProof = overrides.causeProof ?? UNRESEARCHED;
-  const path = overrides.path ?? (overrides.componentKey === undefined ? null : { kind: "local-component" as const, componentKey: overrides.componentKey });
-  if (path === null) throw new Error(`Fixture gap ${overrides.gapId} needs a path or component key`);
+  if (path === undefined) throw new Error(`Fixture gap ${fields.gapId} needs a path or component key`);
   return createV9FactGapV3({
-    gapId: overrides.gapId,
-    reasonCode: overrides.reasonCode,
-    ownerDomain: overrides.ownerDomain ?? "control",
-    policyRuleId: overrides.policyRuleId ?? overrides.gapId,
-    observationState: overrides.observationState ?? "missing",
-    path,
-    message: overrides.message ?? "Fixture documentation datum.",
-    causeProof,
-    responsibility: overrides.responsibility ?? v9EvidenceResponsibilityForCauseProof(causeProof),
-    ...(overrides.componentKey === undefined ? {} : {
-      causeScope: {
-        pillar: overrides.pillar ?? "control",
-        componentKey: overrides.componentKey,
-        factorKey: overrides.factorKey ?? null,
-        routeKey: overrides.routeKey ?? null,
-        exposureId: overrides.exposureId ?? null,
-        requiredDatum: overrides.requiredDatum ?? overrides.componentKey,
-      },
+    ownerDomain: "control", policyRuleId: fields.gapId, observationState: "missing", message: "Fixture documentation datum.",
+    responsibility: v9EvidenceResponsibilityForCauseProof(causeProof), ...fields, path, causeProof,
+    ...(componentKey === undefined ? {} : {
+      causeScope: { pillar, componentKey, factorKey, routeKey, exposureId, requiredDatum: requiredDatum ?? componentKey },
     }),
   });
 }
+
+const reserveRowGap = (factor: string, overrides: Partial<Parameters<typeof gap>[0]> = {}) => gap({
+  gapId: `alpha:gap:reserve:reserve:row:${factor}`, reasonCode: "material-reserve-slice-unstructured",
+  path: { kind: "collateral-exposure", exposureKey: "reserve:row" }, ...overrides,
+});
+
+const controlGap = (controlKey: string, factorKey = "incidentState") => gap({
+  gapId: `alpha:gap:control:${controlKey}:${factorKey}`, reasonCode: "unresolved-control-identity",
+  componentKey: `control:${controlKey}`, factorKey,
+});
 
 function control(overrides: {
   controlKey: string;
@@ -170,7 +160,7 @@ function mintReview(overrides: { reconciliation?: string; supervision?: string }
 describe("Safety Score v9 documentation classifier", () => {
   it("classifies a custody datum on a 0.5% non-binding control as no-scoring-path, never immaterial-deployment", () => {
     const custody = control({ controlKey: "bridge-meta:fixture", materialSupplyShare: 0.005 });
-    const datum = gap({ gapId: "alpha:gap:control:bridge-meta:fixture:keyCustody", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:fixture", factorKey: "keyCustody" });
+    const datum = controlGap("bridge-meta:fixture", "keyCustody");
     expect(classifyGap(POLICY, asset({ controls: [custody], gaps: [datum] }), datum)?.reason).toBe("no-scoring-path");
   });
 
@@ -180,7 +170,7 @@ describe("Safety Score v9 documentation classifier", () => {
       control({ controlKey: "bridge-meta:global", economicLossScope: "global-claim", materialSupplyShare: 0.005 }),
       control({ controlKey: "bridge-meta:reserve", economicLossScope: "reserve-claim", materialSupplyShare: 0.005 }),
     ]) {
-      const datum = gap({ gapId: `alpha:gap:control:${c.controlKey}:incidentState`, reasonCode: "unresolved-control-identity", componentKey: `control:${c.controlKey}`, factorKey: "incidentState" });
+      const datum = controlGap(c.controlKey);
       expect(classifyGap(POLICY, asset({ controls: [c], gaps: [datum] }), datum)).toBeNull();
     }
   });
@@ -188,8 +178,8 @@ describe("Safety Score v9 documentation classifier", () => {
   it("applies the 1% bar strictly: 0.009999 classifies, exactly 0.01 does not", () => {
     const inside = control({ controlKey: "bridge-meta:inside", materialSupplyShare: 0.009999 });
     const atBar = control({ controlKey: "bridge-meta:at-bar", materialSupplyShare: 0.01 });
-    const insideGap = gap({ gapId: "alpha:gap:control:bridge-meta:inside:incidentState", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:inside", factorKey: "incidentState" });
-    const atBarGap = gap({ gapId: "alpha:gap:control:bridge-meta:at-bar:incidentState", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:at-bar", factorKey: "incidentState" });
+    const insideGap = controlGap("bridge-meta:inside");
+    const atBarGap = controlGap("bridge-meta:at-bar");
     const facts = asset({ controls: [inside, atBar], gaps: [insideGap, atBarGap] });
     expect(classifyGap(POLICY, facts, insideGap)).toEqual({
       reason: "immaterial-deployment",
@@ -200,7 +190,7 @@ describe("Safety Score v9 documentation classifier", () => {
   });
 
   it("admits a reconciled upper bound below the bar and requires one at or above it", () => {
-    const datum = gap({ gapId: "alpha:gap:control:bridge-meta:bounded:incidentState", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:bounded", factorKey: "incidentState" });
+    const datum = controlGap("bridge-meta:bounded");
     const boundedControl = control({ controlKey: "bridge-meta:bounded", materialSupplyShare: null, deploymentKey: "base" });
     const partition = (baseShare: number) => ({
       ...baseFacts.supply,
@@ -227,8 +217,12 @@ describe("Safety Score v9 documentation classifier", () => {
   });
 
   it("classifies mint reconciliation/supervision only where the mint grade withholds the credit", () => {
-    const reconciliation = gap({ gapId: "alpha:gap:economic-control:mint::reconciliation", reasonCode: "missing-mint-authority", componentKey: "economic-control:mint", factorKey: "reconciliation" });
-    const supervision = gap({ gapId: "alpha:gap:economic-control:mint::supervision", reasonCode: "missing-mint-authority", componentKey: "economic-control:mint", factorKey: "supervision" });
+    const mintGap = (factorKey: string) => gap({
+      gapId: `alpha:gap:economic-control:mint::${factorKey}`, reasonCode: "missing-mint-authority",
+      componentKey: "economic-control:mint", factorKey,
+    });
+    const reconciliation = mintGap("reconciliation");
+    const supervision = mintGap("supervision");
     const unknown = asset({ gaps: [reconciliation, supervision], economicControlReview: mintReview({ reconciliation: "unknown", supervision: "unknown" }) });
     expect(classifyGap(POLICY, unknown, reconciliation)?.reason).toBe("unknown-scores-as-no-credit");
     expect(classifyGap(POLICY, unknown, supervision)?.reason).toBe("unknown-scores-as-no-credit");
@@ -255,7 +249,7 @@ describe("Safety Score v9 documentation classifier", () => {
   });
 
   it("applies the reserve dust bar strictly and only to missing factors", () => {
-    const dust = gap({ gapId: "alpha:gap:reserve:reserve:row:liquidity", reasonCode: "material-reserve-slice-unstructured", path: { kind: "collateral-exposure", exposureKey: "reserve:row" } });
+    const dust = reserveRowGap("liquidity");
     expect(classifyGap(POLICY, asset({ gaps: [dust], reserveExposures: reserveExposure(0.00009999) }), dust)).toMatchObject({
       reason: "reserve-dust", threshold: { kind: "reserve-book-share", value: 0.0001 },
     });
@@ -264,8 +258,8 @@ describe("Safety Score v9 documentation classifier", () => {
   });
 
   it("keeps stale/partial reserve dust and non-C/U causes outside the class", () => {
-    const partial = gap({ gapId: "alpha:gap:reserve:reserve:row:liquidity", reasonCode: "material-reserve-slice-unstructured", path: { kind: "collateral-exposure", exposureKey: "reserve:row" }, observationState: "bounded-unknown" });
-    const dust = gap({ gapId: "alpha:gap:reserve:reserve:row:maturity", reasonCode: "material-reserve-slice-unstructured", path: { kind: "collateral-exposure", exposureKey: "reserve:row" }, causeProof: { cause: "D", adverseFactId: "adverse:fixture", evidenceRefIds: ["evidence:doc"] } });
+    const partial = reserveRowGap("liquidity", { observationState: "bounded-unknown" });
+    const dust = reserveRowGap("maturity", { causeProof: { cause: "D", adverseFactId: "adverse:fixture", evidenceRefIds: ["evidence:doc"] } });
     const facts = asset({ gaps: [partial, dust], reserveExposures: reserveExposure(0.000001) });
     expect(classifyGap(POLICY, facts, partial)).toBeNull();
     expect(classifyGap(POLICY, facts, dust)).toBeNull();
@@ -273,7 +267,7 @@ describe("Safety Score v9 documentation classifier", () => {
 
   it("classifies nothing when the policy block is absent", () => {
     const withoutBlock = policyWithoutDocumentationClass();
-    const custody = gap({ gapId: "alpha:gap:control:bridge-meta:fixture:keyCustody", reasonCode: "unresolved-control-identity", componentKey: "control:bridge-meta:fixture", factorKey: "keyCustody" });
+    const custody = controlGap("bridge-meta:fixture", "keyCustody");
     const facts = asset({ controls: [control({ controlKey: "bridge-meta:fixture", materialSupplyShare: 0.5 })], gaps: [custody] });
     expect(classifyGap(withoutBlock, facts, custody)).toBeNull();
     expect(documentationGapIds(withoutBlock, facts).size).toBe(0);

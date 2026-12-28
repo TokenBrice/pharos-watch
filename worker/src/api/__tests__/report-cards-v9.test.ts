@@ -121,6 +121,20 @@ function cacheValue(sqlite: DatabaseSync, key: string = SAFETY_SCORE_V9_CACHE_KE
   return cacheRow(sqlite, key)!.value as string;
 }
 
+const countRows = (sqlite: DatabaseSync, table: string) => sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get()!.n;
+const allRows = (sqlite: DatabaseSync, table: string, orderBy?: string) =>
+  sqlite.prepare(`SELECT * FROM ${table}${orderBy ? ` ORDER BY ${orderBy}` : ""}`).all();
+const cardsBody = async (db: D1Database) => (await handleCards(db)).json();
+const tableBody = async (db: D1Database) => (await handleReportCardsV9Table(db)).json();
+
+type Publication = Parameters<typeof currentInput>[0];
+/** Health expected while `served` stays selected behind the newer accepted `next`. */
+const laggingHealth = (served: Publication, next: Publication, held: boolean) => ({
+  ...currentInput(next).publicationHealth,
+  acceptedPublicationGenerationId: served.publicationGenerationId, acceptedAtSec: served.publishedAtSec,
+  ...(held ? { status: "held", heldSinceSec: next.publishedAtSec, reasons: [{ code: "v9-public-materialization-pending" }] } : {}),
+});
+
 function corruptPublicationPayload(sqlite: DatabaseSync) {
   const row = JSON.parse(cacheValue(sqlite));
   row.payload = "not-base64";
@@ -164,7 +178,7 @@ describe("materialized V9 response", () => {
     const pending = await handleCards(db);
     await expectUnavailableReason(pending, "v9-public-materialization-pending");
     expect(decode).not.toHaveBeenCalled();
-    expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_public_manifests").get()!.n).toBe(0);
+    expect(countRows(sqlite, "safety_score_public_manifests")).toBe(0);
   });
 
   it("negotiates compact freshness without changing cards, accepted storage or the old strict wire", async () => {
@@ -203,7 +217,7 @@ describe("materialized V9 response", () => {
     });
     const oldDetail = await handleDetail(db, new URL(`https://example.com/api/report-cards/v9-detail?stablecoin=${id}`));
     expect(await oldDetail.json()).not.toHaveProperty("pillarFreshness");
-    expect(await (await handleReportCardsV9Table(db)).json()).not.toHaveProperty("pillarFreshness");
+    expect(await tableBody(db)).not.toHaveProperty("pillarFreshness");
     expect(cacheValue(sqlite)).toBe(stored);
   });
 
@@ -374,7 +388,7 @@ describe("materialized V9 response", () => {
     await persistAndMaterialize(db, currentInput(publication));
     expect(readManifest(sqlite).fragments.length).toBeGreaterThan(1);
     await assertServedEquivalent(db);
-    const body = ResponseSchema.parse(await (await handleCards(db)).json());
+    const body = ResponseSchema.parse(await cardsBody(db));
     expect(body.cards[0].evidence.reasons[0].message).toBe(text);
     expect(() => sqlite.exec(`INSERT INTO safety_score_public_fragments
       SELECT * FROM safety_score_public_fragments WHERE ordinal = 0`)).toThrow();
@@ -390,12 +404,12 @@ describe("materialized V9 response", () => {
     expect(ResponseSchema.safeParse(body).success).toBe(true);
     expect(getRouteMatch("/api/report-cards/v9")?.endpoint?.cacheBypass).toBe(true);
     expect(getRouteMatch("/api/report-cards/v9-preview")).toBeNull();
-    expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_public_fragments").get()!.n).toBe(readManifest(sqlite).fragments.length);
+    expect(countRows(sqlite, "safety_score_public_fragments")).toBe(readManifest(sqlite).fragments.length);
   });
 
   it("keeps immutable bytes while fresh health moves current to held and changes held reasons", async () => {
     const { db, sqlite, publication } = await seed();
-    const before = sqlite.prepare("SELECT * FROM safety_score_public_fragments ORDER BY ordinal").all();
+    const before = allRows(sqlite, "safety_score_public_fragments", "ordinal");
     await handleCards(db);
     const health: V9PublicationHealth = { ...currentInput(publication).publicationHealth, status: "held",
       attemptedAtSec: 130, heldSinceSec: 120, reasons: [{ code: "dex-stale" }] };
@@ -409,8 +423,8 @@ describe("materialized V9 response", () => {
     health.attemptedAtSec++;
     health.reasons = [{ code: "assessment-failed", detail: "Latest assessment could not complete." }];
     updateHealth(sqlite, health);
-    expect(await (await handleCards(db)).json()).toMatchObject({ publicationHealth: health });
-    expect(sqlite.prepare("SELECT * FROM safety_score_public_fragments ORDER BY ordinal").all()).toEqual(before);
+    expect(await cardsBody(db)).toMatchObject({ publicationHealth: health });
+    expect(allRows(sqlite, "safety_score_public_fragments", "ordinal")).toEqual(before);
   });
 
   it.each(["missing", "malformed", "noncanonical", "clock", "legacy"])("fails closed on %s health after a successful read", async mode => {
@@ -539,9 +553,9 @@ describe("materialized V9 response", () => {
 
   it("uses the admitted representation without decoding a mutated canonical payload on hits", async () => {
     const { db, sqlite } = await seed();
-    const expected = await (await handleCards(db)).json();
+    const expected = await cardsBody(db);
     corruptPublicationPayload(sqlite);
-    expect(await (await handleCards(db)).json()).toEqual(expected);
+    expect(await cardsBody(db)).toEqual(expected);
   });
 
   it.each(["missing", "truncated", "wrong-hash", "wrong-order", "extra"])("rejects %s fragments before returning successful headers", async mode => {
@@ -570,13 +584,13 @@ describe("materialized V9 response", () => {
 
   it("without deferral, atomically rolls back canonical acceptance when required fragments cannot be written", async () => {
     const { db, sqlite } = await seed();
-    const before = sqlite.prepare("SELECT * FROM cache ORDER BY key").all();
-    const manifests = sqlite.prepare("SELECT * FROM safety_score_public_manifests").all();
+    const before = allRows(sqlite, "cache", "key");
+    const manifests = allRows(sqlite, "safety_score_public_manifests");
     sqlite.exec("CREATE TRIGGER refuse_fragment BEFORE INSERT ON safety_score_public_fragments BEGIN SELECT RAISE(ABORT, 'fragment failed'); END");
     const next = nextPublication();
     await expect(persistSafetyScoreV9Publication(db, currentInput(next))).rejects.toThrow();
-    expect(sqlite.prepare("SELECT * FROM cache ORDER BY key").all()).toEqual(before);
-    expect(sqlite.prepare("SELECT * FROM safety_score_public_manifests").all()).toEqual(manifests);
+    expect(allRows(sqlite, "cache", "key")).toEqual(before);
+    expect(allRows(sqlite, "safety_score_public_manifests")).toEqual(manifests);
   });
 
   it("without deferral, selects the staged generation inside the acceptance batch", async () => {
@@ -586,13 +600,13 @@ describe("materialized V9 response", () => {
     expect(readManifest(sqlite).safetyScoreIdentity.publicationGenerationId).toBe(next.publicationGenerationId);
     expect(JSON.parse(cacheValue(sqlite, V9_PUBLIC_MATERIALIZATION_CACHE_KEY)))
       .toMatchObject({ publicationGenerationId: next.publicationGenerationId });
-    expect(await (await handleCards(db)).json()).toMatchObject({ updatedAt: next.publishedAtSec });
+    expect(await cardsBody(db)).toMatchObject({ updatedAt: next.publishedAtSec });
   });
 
   it("keeps acceptance and serves the previous whole generation when required fragments cannot be written", async () => {
     const { db, sqlite, publication } = await seed();
-    const expected = await (await handleCards(db)).json() as object;
-    const manifests = sqlite.prepare("SELECT * FROM safety_score_public_manifests").all();
+    const expected = await cardsBody(db) as object;
+    const manifests = allRows(sqlite, "safety_score_public_manifests");
     const marker = cacheRow(sqlite, V9_PUBLIC_MATERIALIZATION_CACHE_KEY);
     expect(JSON.parse(marker!.value as string)).toMatchObject({ publicationGenerationId: publication.publicationGenerationId });
     sqlite.exec("CREATE TRIGGER refuse_fragment BEFORE INSERT ON safety_score_public_fragments BEGIN SELECT RAISE(ABORT, 'fragment failed'); END");
@@ -600,7 +614,7 @@ describe("materialized V9 response", () => {
     const persisted = await persistDeferred(db, next);
     await expect(materializeV9AcceptedPublication(db, persisted.acceptedMaterialization!)).rejects.toThrow();
     expect(cacheRow(sqlite, V9_PUBLIC_MATERIALIZATION_CACHE_KEY)).toEqual(marker);
-    expect(sqlite.prepare("SELECT * FROM safety_score_public_manifests").all()).toEqual(manifests);
+    expect(allRows(sqlite, "safety_score_public_manifests")).toEqual(manifests);
     vi.useFakeTimers({ toFake: ["Date"] });
     const decode = spyOnPublicationDecode();
     for (const age of [60, CRON_SCHEDULE_CADENCES.v9PublicationOffset.intervalSec, CRON_SCHEDULE_CADENCES.v9PublicationOffset.intervalSec + 1, SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC + 1]) {
@@ -620,12 +634,7 @@ describe("materialized V9 response", () => {
           "ETag": null,
         });
       }
-      expect(await lagging.json()).toEqual({ ...expected, publicationHealth: {
-        ...currentInput(next).publicationHealth,
-        acceptedPublicationGenerationId: publication.publicationGenerationId, acceptedAtSec: publication.publishedAtSec,
-        ...(!withinLagBudget ? { status: "held", heldSinceSec: next.publishedAtSec,
-          reasons: [{ code: "v9-public-materialization-pending" }] } : {}),
-      } });
+      expect(await lagging.json()).toEqual({ ...expected, publicationHealth: laggingHealth(publication, next, !withinLagBudget) });
     }
     sqlite.exec("DROP TRIGGER refuse_fragment");
     expect((await handleCards(db)).headers.get("X-Safety-Score-Status")).toBe("held");
@@ -634,7 +643,7 @@ describe("materialized V9 response", () => {
     await materializeV9AcceptedPublication(db, persisted.acceptedMaterialization!);
     expect(JSON.parse(cacheValue(sqlite, V9_PUBLIC_MATERIALIZATION_CACHE_KEY)))
       .toMatchObject({ publicationGenerationId: next.publicationGenerationId, publishedAtSec: next.publishedAtSec });
-    expect(await (await handleCards(db)).json()).toMatchObject({
+    expect(await cardsBody(db)).toMatchObject({
       updatedAt: next.publishedAtSec, publicationHealth: currentInput(next).publicationHealth,
     });
   });
@@ -657,8 +666,8 @@ describe("materialized V9 response", () => {
     vi.setSystemTime(1_000_000);
     const next = makePublication({ resultDigest: publication.resultDigest, publishedAtSec: 130, publicationGenerationId: "report-cards:v9:next" });
     await persistAndMaterialize(db, currentInput(next));
-    expect(await (await handleCards(db)).json()).toMatchObject({ updatedAt: 130, safetyScoreIdentity: { publicationGenerationId: next.publicationGenerationId } });
-    expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_public_manifests").get()!.n).toBe(2);
+    expect(await cardsBody(db)).toMatchObject({ updatedAt: 130, safetyScoreIdentity: { publicationGenerationId: next.publicationGenerationId } });
+    expect(countRows(sqlite, "safety_score_public_manifests")).toBe(2);
     vi.setSystemTime((1000 + V9_PUBLIC_READ_GRACE_SEC + 1) * 1000);
     const third = makePublication({ publishedAtSec: 150, publicationGenerationId: "report-cards:v9:third" });
     await persistAndMaterialize(db, currentInput(third));
@@ -706,7 +715,7 @@ describe("materialized V9 response", () => {
   it("keeps one coherent selected generation when acceptance changes during fragment reads", async () => {
     const { db, sqlite, publication } = await seedCohort();
     const oldRows = sqlite.prepare("SELECT key, value, updated_at FROM cache").all();
-    const expected = ResponseSchema.parse(await (await handleCards(db)).json());
+    const expected = ResponseSchema.parse(await cardsBody(db));
     const next = nextPublication();
     await persistAndMaterialize(db, currentInput(next));
     const nextRows = sqlite.prepare("SELECT key, value, updated_at FROM cache").all();
@@ -723,7 +732,7 @@ describe("materialized V9 response", () => {
     } });
     expect(await (await handleCards(reader)).json()).toEqual(expected);
     expect(raced).toBe(true);
-    expect(await (await handleCards(db)).json()).toMatchObject({
+    expect(await cardsBody(db)).toMatchObject({
       updatedAt: next.publishedAtSec, safetyScoreIdentity: { publicationGenerationId: next.publicationGenerationId },
     });
     expect(expected.updatedAt).toBe(publication.publishedAtSec);
@@ -733,7 +742,7 @@ describe("materialized V9 response", () => {
     const { db, sqlite } = await seed();
     sqlite.exec("DELETE FROM safety_score_public_manifests; DELETE FROM safety_score_site_manifests");
     const decode = spyOnPublicationDecode();
-    const rows = sqlite.prepare("SELECT * FROM cache ORDER BY key").all();
+    const rows = allRows(sqlite, "cache", "key");
     const otherIsolate = createSqliteD1(sqlite);
     for (const response of await Promise.all([
       handleCards(db), handleCards(otherIsolate), handleReportCardsV9Table(otherIsolate),
@@ -742,10 +751,10 @@ describe("materialized V9 response", () => {
       await expectUnavailableReason(response, "v9-public-materialization-pending");
     }
     expect(decode).not.toHaveBeenCalled();
-    expect(sqlite.prepare("SELECT * FROM cache ORDER BY key").all()).toEqual(rows);
-    expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_public_manifests").get()!.n).toBe(0);
-    expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_site_manifests").get()!.n).toBe(0);
-    expect(sqlite.prepare("SELECT count(*) AS n FROM cron_leases").get()!.n).toBe(0);
+    expect(allRows(sqlite, "cache", "key")).toEqual(rows);
+    expect(countRows(sqlite, "safety_score_public_manifests")).toBe(0);
+    expect(countRows(sqlite, "safety_score_site_manifests")).toBe(0);
+    expect(countRows(sqlite, "cron_leases")).toBe(0);
   });
 
   it("does not treat an independently recorded failed attempt as a hold", async () => {
@@ -819,15 +828,15 @@ describe("generation-bound compact Safety Scores", () => {
 
   it("reads compact immutable bytes without decoding a mutated source payload", async () => {
     const { db, sqlite } = await seed();
-    const expected = await (await handleReportCardsV9Table(db)).json();
+    const expected = await tableBody(db);
     corruptPublicationPayload(sqlite);
-    expect(await (await handleReportCardsV9Table(db)).json()).toEqual(expected);
+    expect(await tableBody(db)).toEqual(expected);
     expect((await handleDetail(db, detailUrl())).status).toBe(200);
   });
 
   it("composes current-to-held transitions and changed hold reasons without replacing bytes", async () => {
     const { db, sqlite, publication } = await seed();
-    const before = sqlite.prepare("SELECT * FROM safety_score_site_fragments ORDER BY representation_key, ordinal").all();
+    const before = allRows(sqlite, "safety_score_site_fragments", "representation_key, ordinal");
     const held: V9PublicationHealth = { ...currentInput(publication).publicationHealth,
       status: "held", heldSinceSec: 120, attemptedAtSec: 130, reasons: [{ code: "dex-stale" }] };
     for (const reasons of [[{ code: "dex-stale" }], [{ code: "assessment-failed", detail: "Read failed" }]] as const) {
@@ -841,14 +850,14 @@ describe("generation-bound compact Safety Scores", () => {
         expect(await response.json()).toMatchObject({ updatedAt: publication.publishedAtSec, publicationHealth: held });
       }
     }
-    expect(sqlite.prepare("SELECT * FROM safety_score_site_fragments ORDER BY representation_key, ordinal").all()).toEqual(before);
+    expect(allRows(sqlite, "safety_score_site_fragments", "representation_key, ordinal")).toEqual(before);
   });
 
   it("fails closed after required health disappears and treats valid identity mismatch as held", async () => {
     const { db, sqlite, publication } = await seed();
     const mismatch = { ...currentInput(publication).publicationHealth, acceptedPublicationGenerationId: "report-cards:v9:other" };
     updateHealth(sqlite, mismatch);
-    expect(await (await handleReportCardsV9Table(db)).json()).toMatchObject({ publicationHealth: { status: "held", reasons: [{ code: "assessment-failed" }] } });
+    expect(await tableBody(db)).toMatchObject({ publicationHealth: { status: "held", reasons: [{ code: "assessment-failed" }] } });
     sqlite.prepare("DELETE FROM cache WHERE key = ?").run(SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth);
     for (const response of await siteResponses(db)) {
       expect(response.status).toBe(503);
@@ -887,12 +896,12 @@ describe("generation-bound compact Safety Scores", () => {
       publishedAtSec: 130, publicationGenerationId: "report-cards:v9:next",
     });
     const persisted = await persistDeferred(db, next);
-    const before = sqlite.prepare("SELECT * FROM safety_score_site_manifests").all();
+    const before = allRows(sqlite, "safety_score_site_manifests");
     const decode = spyOnPublicationDecode();
     const pending = await handleDetail(db, detailUrl("lusd-liquity"));
     await expectUnavailableReason(pending, "v9-public-materialization-pending");
     expect(decode).not.toHaveBeenCalled();
-    expect(sqlite.prepare("SELECT * FROM safety_score_site_manifests").all()).toEqual(before);
+    expect(allRows(sqlite, "safety_score_site_manifests")).toEqual(before);
     await materializeV9AcceptedPublication(db, persisted.acceptedMaterialization!);
     expect(await (await handleDetail(db, detailUrl("lusd-liquity"))).json()).toMatchObject({
       coinId: "lusd-liquity", updatedAt: next.publishedAtSec, publicationHealth: { status: "current" },
@@ -904,14 +913,14 @@ describe("generation-bound compact Safety Scores", () => {
     // Corrupt payload proves a supported frozen/nonmember read never decodes it.
     corruptPublicationPayload(sqlite);
     const parse = spyOnPublicationDecode();
-    const before = sqlite.prepare("SELECT * FROM safety_score_site_manifests").all();
+    const before = allRows(sqlite, "safety_score_site_manifests");
     for (let attempt = 0; attempt < 2; attempt++) {
       const response = await handleDetail(db, detailUrl(id));
       await expectUnavailableReason(response, "v9-coin-not-in-accepted-publication");
     }
     expect(parse).not.toHaveBeenCalled();
-    expect(sqlite.prepare("SELECT * FROM safety_score_site_manifests").all()).toEqual(before);
-    expect(sqlite.prepare("SELECT count(*) AS n FROM cron_leases").get()!.n).toBe(0);
+    expect(allRows(sqlite, "safety_score_site_manifests")).toEqual(before);
+    expect(countRows(sqlite, "cron_leases")).toBe(0);
   });
 
   it("fails closed on a missing membership census without decoding", async () => {
@@ -935,7 +944,7 @@ describe("generation-bound compact Safety Scores", () => {
     expectNoStore(res);
     expect(await readJsonResponse(res, 503)).toMatchObject({ reason: "safety-score-index-publication-mismatch" });
     expect(parse).not.toHaveBeenCalled();
-    expect(sqlite.prepare("SELECT count(*) AS n FROM cron_leases").get()!.n).toBe(0);
+    expect(countRows(sqlite, "cron_leases")).toBe(0);
   });
 
   it("rejects corrupt or swapped compact fragments before returning success", async () => {
@@ -952,18 +961,14 @@ describe("generation-bound compact Safety Scores", () => {
   it("keeps acceptance and the previous selected generation when a required compact write fails", async () => {
     const { db, sqlite, publication } = await seed();
     setClockSec(140);
-    const table = await (await handleReportCardsV9Table(db)).json() as object;
+    const table = await tableBody(db) as object;
     const detail = await (await handleDetail(db, detailUrl())).json() as object;
     const next = await failCompactWrite(db, sqlite);
     expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key = ?").get(SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex)!.updated_at).toBe(130);
     for (const age of [60, CRON_SCHEDULE_CADENCES.v9PublicationOffset.intervalSec, CRON_SCHEDULE_CADENCES.v9PublicationOffset.intervalSec + 1]) {
       vi.setSystemTime((next.publishedAtSec + age) * 1000);
       const withinLagBudget = age <= CRON_SCHEDULE_CADENCES.v9PublicationOffset.intervalSec;
-      const lagHealth = { ...currentInput(next).publicationHealth,
-        acceptedPublicationGenerationId: publication.publicationGenerationId, acceptedAtSec: publication.publishedAtSec,
-        ...(!withinLagBudget ? { status: "held", heldSinceSec: next.publishedAtSec,
-          reasons: [{ code: "v9-public-materialization-pending" }] } : {}),
-      };
+      const lagHealth = laggingHealth(publication, next, !withinLagBudget);
       const responses = await siteResponses(db);
       for (const [index, response] of responses.entries()) {
         expectHeaders(response, {
@@ -995,14 +1000,7 @@ describe("generation-bound compact Safety Scores", () => {
       "X-Safety-Score-Generation": publication.publicationGenerationId,
       "Cache-Control": "no-store",
     });
-    expect(body.publicationHealth).toEqual({
-      ...currentInput(next).publicationHealth,
-      acceptedPublicationGenerationId: publication.publicationGenerationId,
-      acceptedAtSec: publication.publishedAtSec,
-      status: "held",
-      heldSinceSec: next.publishedAtSec,
-      reasons: [{ code: "v9-public-materialization-pending" }],
-    });
+    expect(body.publicationHealth).toEqual(laggingHealth(publication, next, true));
   });
 
   it("keeps the selected generation when source cards change between fragment passes", async () => {
@@ -1034,7 +1032,7 @@ describe("generation-bound compact Safety Scores", () => {
     expect(mutated).toBe(true);
     expect(cacheRow(sqlite, SAFETY_SCORE_V9_CACHE_KEYS.publication)).toEqual(canonical);
     expect(cacheRow(sqlite, V9_PUBLIC_MATERIALIZATION_CACHE_KEY)).toEqual(selected);
-    expect(await (await handleCards(db)).json()).toMatchObject({ updatedAt: publication.publishedAtSec });
+    expect(await cardsBody(db)).toMatchObject({ updatedAt: publication.publishedAtSec });
   });
 
   it.each([1, 397])("coalesces %i cards within staging caps while preserving accepted reads", async cardCount => {
@@ -1140,7 +1138,7 @@ describe("generation-bound compact Safety Scores", () => {
       expect(maxBatchFragments).toBeGreaterThan(4);
       expect(multiRowManifests).toBe(true);
     }
-    expect(await (await handleReportCardsV9Table(db)).json()).toMatchObject({ updatedAt: next.publishedAtSec });
+    expect(await tableBody(db)).toMatchObject({ updatedAt: next.publishedAtSec });
     expect((await handleDetail(db, detailUrl())).status).toBe(200);
     const full = await handleCards(db);
     expect(full.status).toBe(200);

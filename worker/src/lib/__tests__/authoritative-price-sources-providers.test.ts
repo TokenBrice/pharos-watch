@@ -37,6 +37,7 @@ import { aidUsdcRedeemerProvider, fetchAidUsdcRedeemerPrice } from "../authorita
 import { fetchHollarHydrationPrice as hollar, hollarHydrationStableswapProvider as hollarProvider } from "../authoritative-price-sources/hollar-hydration-stableswap";
 import HX from "./fixtures/hollar-hydration-stableswap.json";
 import { classifyPrimaryDepegTrust } from "@shared/lib/depeg-primary-trust";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { hasDepegAuthoritativeSource, isReplaySafePriceSource } from "@shared/lib/pricing-source-policy";
 import { isPublicImpactCircuitKey } from "@shared/lib/public-health";
 import { capCusdProvider } from "../authoritative-price-sources/cap-cusd";
@@ -214,19 +215,24 @@ describe("aidUsdcRedeemerProvider", () => {
   });
 });
 
+function setupUsdcParent() {
+  const context = { assetsById: new Map<string, PeggedAsset>() };
+  beforeEach(() => {
+    resetMocks(); historicalParent.mockReset(); context.assetsById.clear();
+    context.assetsById.set("usdc-circle", freshParent("usdc-circle", 1, "coingecko+pyth"));
+  });
+  return context;
+}
+
 describe("capCusdProvider", () => {
   const T = 1_710_000_000;
   const quote = (raw: bigint) => `0x${encodeUint256(raw)}` as const;
-  const context = { assetsById: new Map<string, PeggedAsset>() };
+  const context = setupUsdcParent();
   const live = (a = asset("cusd-cap")) => capCusdProvider.fetchLivePrice!(a, context);
   const history = (prices: { timestamp: number; price: number }[], extra = {}) => {
     historicalParent.mockResolvedValue(historicalPrices(prices)); closestBlock.mockResolvedValue(22_874_100);
     return capCusdProvider.fetchHistoricalPrices!(historicalMeta("cusd-cap", "Cap", "CUSD"), { candidateTimestamps: [T], ...extra });
   };
-  beforeEach(() => {
-    resetMocks(); historicalParent.mockReset(); context.assetsById.clear();
-    context.assetsById.set("usdc-circle", freshParent("usdc-circle", 1, "coingecko+pyth"));
-  });
 
   it.each([
     { supply: 90_000, output: 980_000_000n }, { supply: 100_000, output: 980_000_000n },
@@ -301,12 +307,8 @@ describe("capCusdProvider", () => {
 });
 
 describe("iusdInfinifiProvider", () => {
-  const context = { assetsById: new Map<string, PeggedAsset>() };
+  const context = setupUsdcParent();
   const live = (a = asset("iusd-infinifi")) => iusdInfinifiProvider.fetchLivePrice!(a, context);
-  beforeEach(() => {
-    resetMocks(); historicalParent.mockReset(); context.assetsById.clear();
-    context.assetsById.set("usdc-circle", freshParent("usdc-circle", 1, "coingecko+pyth"));
-  });
 
   it("converts six-decimal USDC settlement for an eighteen-decimal receipt into the live USD quote", async () => {
     evmCall.mockResolvedValue(`0x${encodeUint256(973_456n)}`);
@@ -321,6 +323,15 @@ describe("iusdInfinifiProvider", () => {
     historicalParent.mockResolvedValue(historicalPrices([{ timestamp: first, price: 0.9 }, { timestamp: second, price: 1.02 }]));
     await expect(iusdInfinifiProvider.fetchHistoricalPrices!(historicalMeta("iusd-infinifi", "infiniFi USD", "iUSD"), { candidateTimestamps: [second, first] }))
       .resolves.toEqual([{ timestamp: first, price: 0.973456 * 0.9 }, { timestamp: second, price: 0.987654 * 1.02 }]);
+  });
+
+  it("withholds the quote instead of mis-scaling it when USDC is not six-decimal", async () => {
+    const usdc = WORKER_TRACKED_META_BY_ID.get("usdc-circle")!, iusd = WORKER_TRACKED_META_BY_ID.get("iusd-infinifi");
+    const lookup = vi.spyOn(WORKER_TRACKED_META_BY_ID, "get").mockImplementation((id) => id === "usdc-circle"
+      ? { ...usdc, contracts: usdc.contracts!.map((entry) => ({ ...entry, decimals: 18 })) } as typeof usdc : iusd);
+    await expect(live()).resolves.toBeNull();
+    lookup.mockRestore();
+    expect(evmCall).not.toHaveBeenCalled();
   });
 
   it.each([null, "0x1234", `0x${encodeUint256(0n)}`, `0x${"g".repeat(64)}`])("returns no price for an unavailable, malformed or zero conversion (%s)", async (result) => {
@@ -398,9 +409,9 @@ describe("createProtocolRedeemProvider", () => {
 describe("idleCdoTrancheProvider", () => {
   const ID = "aa-falconx-mev-capital";
   const NOW = 1_800_000_000;
-  const ctxWith = (parent = freshParent("usdc-circle", 0.98, "coingecko+pyth"), cacheAge?: number): LivePriceContext => ({
+  const ctxWith = (parent = freshParent("usdc-circle", 0.98, "coingecko+pyth"), cacheAge?: number, cachedRate = 1.2): LivePriceContext => ({
     assetsById: new Map([[parent.id, parent]]), vaultRateWrites: new Map(),
-    ...(cacheAge === undefined ? {} : { vaultRateCache: new Map([[ID, { rate: 1.2, observedAt: NOW - cacheAge }]]) }),
+    ...(cacheAge === undefined ? {} : { vaultRateCache: new Map([[ID, { rate: cachedRate, observedAt: NOW - cacheAge }]]) }),
   });
   const live = (context: LivePriceContext, a = unpricedChild(ID)) => idleCdoTrancheProvider.fetchLivePrice!(a, context);
   const rate = (raw: bigint) => evmCall.mockResolvedValue(`0x${encodeUint256(raw)}`);
@@ -436,9 +447,16 @@ describe("idleCdoTrancheProvider", () => {
     expect(context.vaultRateWrites?.get(ID)).toBeUndefined();
   });
 
-  it("rejects a cached rate one second beyond its freshness budget and preserves the RPC error", async () => {
+  it.each([[CACHED_VAULT_RATE_MAX_AGE_SEC + 1, 1.2], [300, 0.499999], [300, 10.000001]])("rejects a cached rate aged %s seconds at %s and preserves the RPC error", async (age, cachedRate) => {
     const error = rpcDown();
-    await expect(live(ctxWith(undefined, CACHED_VAULT_RATE_MAX_AGE_SEC + 1))).rejects.toBe(error);
+    await expect(live(ctxWith(undefined, age, cachedRate))).rejects.toBe(error);
+  });
+
+  it("fences a cache-only pass behind a fresh zero-rate tombstone", async () => {
+    const context: LivePriceContext = { ...ctxWith(undefined, 300, 0), vaultRateCacheOnly: true };
+    await expect(live(context)).resolves.toBeNull();
+    expect(context.lastRejectionReason).toBe("vault-rate-rejected");
+    expect(evmCall).not.toHaveBeenCalled();
   });
 
   it("does not replace an existing usable market price with a cached tranche rate", async () => {

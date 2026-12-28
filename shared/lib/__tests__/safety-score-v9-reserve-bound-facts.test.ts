@@ -5,17 +5,20 @@ import { createUnavailableV9BackingResult } from "../safety-score-v9/archetypes/
 import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
 import { unknownQuality, V9_CANDIDATE_POLICY_V1 as V9_POLICY } from "../safety-score-v9/policy";
 import { asset, exposure, knownStatus } from "./safety-score-v9-backing.test-support";
-import type { V9FactGapV3 } from "../../types/safety-score-v9-facts";
+import type { V9FactGapV3, V9ReserveExposureFactV2 } from "../../types/safety-score-v9-facts";
 const clock = 1790849876;
 const policy = V9_POLICY.policy.semantic.backing;
 const base = { factKey: "bound", scope: { kind: "exposure" as const, exposureKey: "reserve:test" }, asOfSec: clock, publisher: "fixture", sourceUrls: ["https://example.com/primary"], assertion: "pinned claim", contentDigest: "a".repeat(64), provenance: { kind: "reviewed-research" as const, reviewedAt: "2026-09-30", reviewer: "fixture", confidence: "high" as const } };
 function compiled(fact: ReserveBoundedFact): V9ReserveBoundedFact { return { fact, status: knownStatus("evidence:bound"), sourceGenerationId: "fixture:generation", freshnessMaxAgeSec: 10800, rejectionReason: null }; }
 function liquid(amount = 50): ReserveBoundedFact { return ReserveBoundedFactSchema.parse({ ...base, kind: "currently-liquid-fraction", assetId: "usdc-circle", unit: "USDC", chain: "ethereum", currentlyWithdrawable: amount, totalHeld: 100, snapshotAtSec: clock, availabilityMeaning: "currently-withdrawable-native-asset" }); }
+const floor = { liquidity: 45, maturity: 45 };
 const reserve = { ...exposure({ key: "reserve:test", weight: 1, assetClass: "government-security" }), liquidityHorizon: "unknown" as const };
+const evaluate = (rows: V9ReserveExposureFactV2[], reserveBoundFacts?: V9ReserveBoundedFact[], gaps?: V9FactGapV3[]) =>
+  evaluateV9ReserveExposures({ ...asset(rows, gaps), asOfSec: clock, reserveBoundFacts }, V9_POLICY);
 describe("bounded reserve facts", () => {
   it("improves only the evidenced liquidity factor and preserves failure domains and concentration", () => {
-    const baseline = evaluateV9ReserveExposures({ ...asset([reserve]), asOfSec: clock }, V9_POLICY);
-    const bounded = evaluateV9ReserveExposures({ ...asset([reserve]), asOfSec: clock, reserveBoundFacts: [compiled(liquid())] }, V9_POLICY);
+    const baseline = evaluate([reserve]);
+    const bounded = evaluate([reserve], [compiled(liquid())]);
     expect(bounded.score).toBeGreaterThan(baseline.score!);
     const original = baseline.contributions.find((row) => row.source === "reserve-exposure")!;
     const improved = bounded.contributions.find((row) => row.source === "reserve-exposure")!;
@@ -37,8 +40,7 @@ describe("bounded reserve facts", () => {
     const row = { ...reserve, factorStatuses: { liquidity: {
       ...knownStatus("horizon"), observationState: "missing" as const, gapIds: [gap.gapId],
     } } };
-    const result = evaluateV9ReserveExposures({ ...asset([row], [gap]), asOfSec: clock,
-      reserveBoundFacts: [compiled(liquid(50))] }, V9_POLICY);
+    const result = evaluate([row], [compiled(liquid(50))], [gap]);
     const contribution = result.contributions.find(entry => entry.componentKey === `reserve:${row.exposureKey}`)!;
     const factor = contribution.factors!.find(entry => entry.componentKey.endsWith(":liquidity:covered"))!;
     const omitted = contribution.factors!.find(entry => entry.componentKey.endsWith(":liquidity:uncovered"))!;
@@ -50,8 +52,7 @@ describe("bounded reserve facts", () => {
     expect(result.structuralReasons.filter(entry => entry.kind === "unsafe-backing")).toEqual([]);
   });
   it("retains the actual covered grade for positive dust instead of cancelling it against the unknown baseline", () => {
-    const result = evaluateV9ReserveExposures({ ...asset([reserve]), asOfSec: clock,
-      reserveBoundFacts: [compiled(liquid(1e-18))] }, V9_POLICY);
+    const result = evaluate([reserve], [compiled(liquid(1e-18))]);
     const covered = result.contributions.find(row => row.source === "reserve-exposure")!.factors!
       .find(row => row.componentKey.endsWith(":liquidity:covered"))!;
     expect(covered.score).toBe(policy.componentQuality.limited);
@@ -61,11 +62,11 @@ describe("bounded reserve facts", () => {
   it("does not renew stale snapshots, grant future observations, or double credit known horizons", () => {
     for (const asOfSec of [clock - 10801, clock + 1]) {
       const fact = compiled(liquid()); fact.fact.asOfSec = asOfSec;
-      expect(resolveBounds(reserve, [fact], policy, clock, { liquidity: 45, maturity: 45 }).liquidity).toBe(45);
+      expect(resolveBounds(reserve, [fact], policy, clock, floor).liquidity).toBe(45);
     }
     const current = compiled(liquid(100));
     expect(resolveBounds({ ...reserve, liquidityHorizon: "one-day" }, [current], policy, clock, { liquidity: 95, maturity: 45 }).liquidity).toBe(95);
-    expect(resolveBounds(reserve, [compiled(liquid(0))], policy, clock, { liquidity: 45, maturity: 45 }).liquidity).toBe(45);
+    expect(resolveBounds(reserve, [compiled(liquid(0))], policy, clock, floor).liquidity).toBe(45);
   });
   it("rejects invalid ratios and mismatched snapshots rather than clamping", () => {
     expect(() => liquid(101)).toThrow();
@@ -75,21 +76,21 @@ describe("bounded reserve facts", () => {
   it("keeps unweighted subinstrument constraints diagnostic and calendar months conservative", () => {
     expect(reserveBoundTermDays({ value: 3, unit: "calendar-months" })).toBe(92);
     const fact = ReserveBoundedFactSchema.parse({ ...base, kind: "contractual-maturity-maximum", claimId: "direct-bill", legallyBinding: true, allInScope: true, maximumTerm: { value: 3, unit: "calendar-months" }, scope: { kind: "sub-instrument", exposureKey: reserve.exposureKey, instrumentId: "bill", coveredShare: null, coverageAsOfSec: clock } });
-    expect(resolveBounds(reserve, [compiled(fact)], policy, clock, { liquidity: 45, maturity: 45 }).maturity).toBe(45);
+    expect(resolveBounds(reserve, [compiled(fact)], policy, clock, floor).maturity).toBe(45);
     const covered = { ...fact, scope: { ...fact.scope, coveredShare: 0.5 } } as ReserveBoundedFact;
-    expect(resolveBounds(reserve, [compiled(covered)], policy, clock, { liquidity: 45, maturity: 45 }).maturity).toBeGreaterThan(45);
+    expect(resolveBounds(reserve, [compiled(covered)], policy, clock, floor).maturity).toBeGreaterThan(45);
   });
   it("uses reconciled observed coverage without laundering observations into covenants", () => {
     const observed = ReserveBoundedFactSchema.parse({ ...base, kind: "observed-portfolio-maturity", coveredGrossValue: 50, totalGrossValue: 100, coverageAsOfSec: clock, denomination: "USD", observedMaximumDays: 30, instruments: [{ instrumentId: "bill", maturityAtSec: clock + 30 * 86400, grossMarkedValue: 50, denomination: "USD" }] });
-    const quality = resolveBounds(reserve, [compiled(observed)], policy, clock, { liquidity: 45, maturity: 45 }).maturity;
+    const quality = resolveBounds(reserve, [compiled(observed)], policy, clock, floor).maturity;
     expect(quality).toBe(45 + 0.5 * (policy.componentQuality.limited - 45));
     expect(resolveBounds({ ...reserve, maturityDaysMax: 30 }, [compiled(observed)], policy, clock, { liquidity: 45, maturity: 94 }).maturity).toBe(94);
     expect(resolveBounds({ ...reserve, assetClass: "cash" }, [compiled(observed)], policy, clock, { liquidity: 45, maturity: 100 }).maturity).toBe(100);
     const diagnostic = { ...observed, coveredGrossValue: null, totalGrossValue: null } as ReserveBoundedFact;
-    expect(resolveBounds(reserve, [compiled(diagnostic)], policy, clock, { liquidity: 45, maturity: 45 }).maturity).toBe(45);
+    expect(resolveBounds(reserve, [compiled(diagnostic)], policy, clock, floor).maturity).toBe(45);
     const adverse = { ...observed, observedMaximumDays: 10000, instruments: [{ instrumentId: "clo", maturityAtSec: clock + 10000 * 86400, grossMarkedValue: 50, denomination: "USD" }] } as ReserveBoundedFact;
     const contract = ReserveBoundedFactSchema.parse({ ...base, factKey: "contract", kind: "contractual-maturity-maximum", claimId: "bill", legallyBinding: true, allInScope: true, maximumTerm: { value: 30, unit: "days" } });
-    const contradiction = resolveBounds(reserve, [compiled(contract), compiled(adverse)], policy, clock, { liquidity: 45, maturity: 45 });
+    const contradiction = resolveBounds(reserve, [compiled(contract), compiled(adverse)], policy, clock, floor);
     expect(contradiction.contradiction).toBe(true);
     expect(contradiction.maturity).toBe(45 + 0.5 * (48 - 45));
     expect(resolveBounds({ ...reserve, maturityDaysMax: 30 }, [compiled(adverse)], policy, clock, { liquidity: 45, maturity: 94 }).maturity).toBeLessThan(94);
@@ -117,12 +118,11 @@ describe("bounded reserve facts", () => {
       ...liquid(100), factKey: "sub",
       scope: { kind: "sub-instrument", exposureKey: reserve.exposureKey, instrumentId: "idle", coveredShare: 0.2, coverageAsOfSec: clock },
     }));
-    const baseline = { liquidity: 45, maturity: 45 };
-    const before = resolveBounds(reserve, [whole], policy, clock, baseline);
-    const after = resolveBounds(reserve, [whole, sub], policy, clock, baseline);
+    const before = resolveBounds(reserve, [whole], policy, clock, floor);
+    const after = resolveBounds(reserve, [whole, sub], policy, clock, floor);
     expect(after.liquidity).toBe(before.liquidity);
     const conflict = compiled({ ...liquid(100), factKey: "conflict" });
-    expect(resolveBounds(reserve, [whole, conflict], policy, clock, baseline).liquidity).toBe(45);
+    expect(resolveBounds(reserve, [whole, conflict], policy, clock, floor).liquidity).toBe(45);
   });
   it("scores open-ended maturity from policy rather than underlying portfolio tenor or redemption speed", () => {
     const openEnded = ReserveBoundedFactSchema.parse({ ...base, kind: "maturity-applicability", conclusion: "open-ended",
@@ -147,12 +147,17 @@ describe("bounded reserve facts", () => {
     const open = ReserveBoundedFactSchema.parse({ ...base, factKey: "open", kind: "maturity-applicability", conclusion: "open-ended", claimId: "f", governingInstrument: "doc", allInScope: true });
     const na = ReserveBoundedFactSchema.parse({ ...base, factKey: "na", kind: "maturity-applicability", conclusion: "not-applicable", claimId: "f", governingInstrument: "doc", allInScope: true });
     const stale = (f: ReserveBoundedFact): V9ReserveBoundedFact => ({ ...compiled(f), status: { ...knownStatus("e"), observationState: "stale" }, rejectionReason: "review-stale" });
-    const baseEval = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock }, V9_POLICY);
-    const liveAdv = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock, reserveBoundFacts: [compiled(open)] }, V9_POLICY);
-    const expAdv = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock, reserveBoundFacts: [stale(open), stale(liquid(100))] }, V9_POLICY);
-    const expFav = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock, reserveBoundFacts: [stale(liquid(100))] }, V9_POLICY);
-    const replaced = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock, reserveBoundFacts: [stale(open), compiled(na)] }, V9_POLICY);
+    const baseEval = evaluate([row]);
+    const liveAdv = evaluate([row], [compiled(open)]);
+    const expAdv = evaluate([row], [stale(open), stale(liquid(100))]);
+    const expFav = evaluate([row], [stale(liquid(100))]);
+    const replaced = evaluate([row], [stale(open), compiled(na)]);
     expect([expAdv.score, expFav.score]).toEqual([liveAdv.score, baseEval.score]);
     expect(replaced.score!).toBeGreaterThan(baseEval.score!);
+    const halves = ["a", "b"].map((exposureKey) => ({ ...row, exposureKey, weight: 0.5 }));
+    const opens = halves.map(({ exposureKey }) => ({ ...open, factKey: exposureKey, scope: { kind: "exposure" as const, exposureKey } }));
+    const [both, one, live] = [opens.map(stale), [stale(opens[0]!)], opens.map(compiled)].map((facts) => evaluate(halves, facts).score!);
+    expect(both).toBeCloseTo(live!, 10);
+    expect(both).toBeLessThan(one!);
   });
 });

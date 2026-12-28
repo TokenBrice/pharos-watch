@@ -20,6 +20,8 @@ const SIGNAL = new AbortController().signal;
 const TRON_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 const native = createDwellirNativeCapability(KEY);
 const ctx = { dwellirNative: native };
+const MOVE_NETWORKS = [["aptos", 1], ["movement", 126]] as const;
+const strictFetch = (routes: Parameters<typeof mockFetch>[0]) => mockFetch(routes, { requireMatch: true });
 
 function installDwellirHooks() {
   beforeEach(() => {
@@ -35,16 +37,15 @@ function endpointBase(network: string) {
 describe("native Dwellir supported-operation preference", () => {
   installDwellirHooks();
 
-  it.each(["aptos", "movement"] as const)("reads %s through Dwellir first with scoped auth/credits", async network => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === network)!.baseUrl;
-    const chainId = network === "aptos" ? 1 : 126;
-    const fetcher = mockFetch([
+  it.each(MOVE_NETWORKS)("reads %s through Dwellir first with scoped auth/credits", async (network, chainId) => {
+    const base = endpointBase(network);
+    const fetcher = strictFetch([
       { match: base, respond: request => ({ body: request.url === base
         ? { chain_id: chainId, ledger_version: "100", oldest_ledger_version: "50" }
         : request.url.includes("ConcurrentSupply")
           ? { type: "0x1::fungible_asset::ConcurrentSupply", data: { current: { value: "123" } } }
           : { type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } } }) },
-    ], { requireMatch: true });
+    ]);
     expect(await fetchMoveFungibleAssetSupply(ADDRESS, SIGNAL, `https://${network}.example/v1`, ctx,
       undefined, network)).toEqual({ rawSupply: 123n, decimals: 6, ledgerVersion: "100" });
     const history = fetcher.getHistory();
@@ -55,11 +56,10 @@ describe("native Dwellir supported-operation preference", () => {
     expect(budget.recordDwellirCredits).toHaveBeenCalledWith(1);
   });
 
-  it.each(["aptos", "movement"] as const)("falls back for %s at the same ledger pin without leaking auth", async network => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === network)!.baseUrl;
+  it.each(MOVE_NETWORKS)("falls back for %s at the same ledger pin without leaking auth", async (network, chainId) => {
+    const base = endpointBase(network);
     const incumbent = PUBLIC_RPC_URLS[network];
-    const chainId = network === "aptos" ? 1 : 126;
-    const fetcher = mockFetch([
+    const fetcher = strictFetch([
       { match: base, respond: request => ({ body: request.url === base
         ? { chain_id: chainId, ledger_version: "100", oldest_ledger_version: "50" }
         : {} }) },
@@ -68,7 +68,7 @@ describe("native Dwellir supported-operation preference", () => {
         : request.url.includes("ConcurrentSupply")
           ? { type: "0x1::fungible_asset::ConcurrentSupply", data: { current: { value: "5" } } }
           : { type: "0x1::fungible_asset::Metadata", data: { decimals: 6 } } }) },
-    ], { requireMatch: true });
+    ]);
     expect(await fetchMoveFungibleAssetSupply(ADDRESS, SIGNAL, incumbent, ctx))
       .toEqual({ rawSupply: 5n, decimals: 6, ledgerVersion: "100" });
     const history = fetcher.getHistory();
@@ -79,34 +79,32 @@ describe("native Dwellir supported-operation preference", () => {
     expect(fallback.slice(1).every(request => request.url.endsWith("ledger_version=100"))).toBe(true);
   });
 
-  it.each(["aptos", "movement"] as const)("leaves %s unchanged without admission", async network => {
+  it.each(MOVE_NETWORKS)("leaves %s unchanged without admission", async network => {
     const url = PUBLIC_RPC_URLS[network];
-    const fetcher = mockFetch([{ match: url, body: {} }], { requireMatch: true });
+    const fetcher = strictFetch([{ match: url, body: {} }]);
     expect(await fetchMoveFungibleAssetSupply(ADDRESS, SIGNAL, url)).toBeNull();
     expect(fetcher.getHistory()).toHaveLength(1);
     expect(budget.recordDwellirCredits).not.toHaveBeenCalled();
   });
 
-  it.each(["aptos", "movement"] as const)("fails %s closed when retained history is not reported", async network => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === network)!.baseUrl;
-    const chainId = network === "aptos" ? 1 : 126;
-    const fetcher = mockFetch([
+  it.each(MOVE_NETWORKS)("fails %s closed when retained history is not reported", async (network, chainId) => {
+    const base = endpointBase(network);
+    const fetcher = strictFetch([
       { match: PUBLIC_RPC_URLS[network], body: {} },
       { match: base, body: { chain_id: chainId, ledger_version: "200" } },
-    ], { requireMatch: true });
+    ]);
     expect(await fetchMoveFungibleAssetSupply(ADDRESS, SIGNAL, PUBLIC_RPC_URLS[network], ctx)).toBeNull();
     expect(fetcher.getHistory().filter(request => request.url.startsWith(base))).toHaveLength(1);
   });
 
-  it.each(["aptos", "movement"] as const)("never probes %s below its retained floor to satisfy an old clock", async network => {
-    const base = DWELLIR_NATIVE_ENDPOINTS.find(entry => entry.network === network)!.baseUrl;
-    const chainId = network === "aptos" ? 1 : 126;
-    const fetcher = mockFetch([
+  it.each(MOVE_NETWORKS)("never probes %s below its retained floor to satisfy an old clock", async (network, chainId) => {
+    const base = endpointBase(network);
+    const fetcher = strictFetch([
       { match: PUBLIC_RPC_URLS[network], body: {} },
       { match: base, respond: request => ({ body: request.url === base
         ? { chain_id: chainId, ledger_version: "200", ledger_timestamp: "200000000", oldest_ledger_version: "150" }
         : { first_version: "150", last_version: "200", block_timestamp: "200000000" } }) },
-    ], { requireMatch: true });
+    ]);
     expect(await fetchMoveFungibleAssetSupply(ADDRESS, SIGNAL, PUBLIC_RPC_URLS[network], ctx,
       { clockSec: 100, expectedChainId: chainId })).toBeNull();
     expect(fetcher.getHistory().filter(request => request.url.startsWith(base)).map(request => request.url))
@@ -115,11 +113,11 @@ describe("native Dwellir supported-operation preference", () => {
 
   it("tries Dwellir Starknet first, then configured and PublicNode fallbacks with unchanged block semantics", async () => {
     const base = endpointBase("starknet");
-    const fetcher = mockFetch([
+    const fetcher = strictFetch([
       { match: base, body: { result: ["bad", "0x0"] } },
       { match: "https://starknet.example", body: { error: { message: "unavailable" } } },
       { match: "https://starknet-rpc.publicnode.com", body: { result: ["0xa", "0x1"] } },
-    ], { requireMatch: true });
+    ]);
     expect(await fetchStarknetTotalSupply({ contract: ADDRESS, signal: SIGNAL, rpcUrl: "https://starknet.example", ctx }))
       .toBe((1n << 128n) + 10n);
     const history = fetcher.getHistory();
@@ -132,10 +130,10 @@ describe("native Dwellir supported-operation preference", () => {
 
   it("stops on Dwellir Starknet success, and retains incumbent-only reads without admission", async () => {
     const base = endpointBase("starknet");
-    const fetcher = mockFetch([
+    const fetcher = strictFetch([
       { match: base, body: { result: ["0x1", "0x0"] } },
       { match: "https://starknet-rpc.publicnode.com", body: { result: ["0x2", "0x0"] } },
-    ], { requireMatch: true });
+    ]);
     expect(await fetchStarknetTotalSupply({ contract: ADDRESS, signal: SIGNAL, ctx })).toBe(1n);
     expect(await fetchStarknetTotalSupply({ contract: ADDRESS, signal: SIGNAL })).toBe(2n);
     expect(fetcher.getHistory()).toHaveLength(2);
@@ -144,10 +142,10 @@ describe("native Dwellir supported-operation preference", () => {
 
   it("tries Dwellir constant reads before TronGrid without forwarding provider credentials", async () => {
     const base = endpointBase("tron");
-    const fetcher = mockFetch([
+    const fetcher = strictFetch([
       { match: `${base}/wallet/triggerconstantcontract`, body: { result: { result: false } } },
       { match: "https://api.trongrid.io/wallet/triggerconstantcontract", body: { result: { result: true }, constant_result: ["0a"] } },
-    ], { requireMatch: true });
+    ]);
     expect(await fetchTronErc20TotalSupply(TRON_CONTRACT, SIGNAL, { ...ctx, trongridApiKey: "tron-test-key" })).toBe(10n);
     expect(fetcher.getHistory().map(request => request.headers["x-api-key"])).toEqual([KEY, undefined]);
     expect(fetcher.getHistory().map(request => request.headers["tron-pro-api-key"])).toEqual([undefined, "tron-test-key"]);
@@ -156,10 +154,10 @@ describe("native Dwellir supported-operation preference", () => {
 
   it("stops on Dwellir TRON success, retains unadmitted reads, and refuses pinned TRON", async () => {
     const base = endpointBase("tron");
-    const fetcher = mockFetch([
+    const fetcher = strictFetch([
       { match: base, body: { result: { result: true }, constant_result: ["01"] } },
       { match: "https://api.trongrid.io", body: { result: { result: false } } },
-    ], { requireMatch: true });
+    ]);
     expect(await fetchTronErc20TotalSupply(TRON_CONTRACT, SIGNAL, ctx)).toBe(1n);
     expect(await fetchTronErc20TotalSupply(TRON_CONTRACT, SIGNAL)).toBeNull();
     expect(await fetchTronErc20TotalSupply(TRON_CONTRACT, SIGNAL, {
@@ -171,14 +169,14 @@ describe("native Dwellir supported-operation preference", () => {
 
   it.each(DWELLIR_NATIVE_ENDPOINTS)("blocks disabled $network before any physical request or charge", async endpoint => {
     const disabled = createDwellirNativeCapability(KEY, new Set([endpoint.network]));
-    const fetcher = mockFetch([], { requireMatch: true });
+    const fetcher = strictFetch([]);
     await expect(disabled.readJson(endpoint.network, "", SIGNAL)).rejects.toThrow("routing disabled");
     expect(fetcher).not.toHaveBeenCalled();
     expect(budget.recordDwellirCredits).not.toHaveBeenCalled();
   });
 
   it("rejects TRON events and unrelated Starknet methods before fetching", async () => {
-    const fetcher = mockFetch([], { requireMatch: true });
+    const fetcher = strictFetch([]);
     await expect(native.readJson("tron", "/v1/contracts/test/events", SIGNAL, createAdapterJsonRequestExecutor(ctx))).rejects.toThrow();
     await expect(native.readJson("starknet", "", SIGNAL, createAdapterJsonRequestExecutor(ctx), { method: "starknet_getEvents" })).rejects.toThrow();
     expect(fetcher).not.toHaveBeenCalled();
@@ -187,9 +185,9 @@ describe("native Dwellir supported-operation preference", () => {
 
   it("meters error responses and sanitizes provider bodies without exposing keyed URLs", async () => {
     const base = endpointBase("starknet");
-    const fetcher = mockFetch([{ match: base, outcomes: [
+    const fetcher = strictFetch([{ match: base, outcomes: [
       { body: "unavailable", status: 503 }, { body: KEY, status: 200 },
-    ] }], { requireMatch: true });
+    ] }]);
     await expect(native.readJson("starknet", "", SIGNAL, createAdapterJsonRequestExecutor(ctx), { method: "starknet_call" })).rejects.toThrow();
     const error = await native.readJson("starknet", "", SIGNAL, createAdapterJsonRequestExecutor(ctx), { method: "starknet_call" }).catch(error => error);
     expect(String(error)).not.toContain(KEY);
@@ -242,10 +240,10 @@ describe("native RPC error credential redaction", () => {
 
   it("redacts a credential echoed in a Starknet RPC error before reader diagnostics", async () => {
     const base = endpointBase("starknet");
-    mockFetch([
+    strictFetch([
       { match: "https://starknet-rpc.publicnode.com", body: { error: { message: "unavailable" } } },
       { match: base, body: { error: { message: `unauthorized ${KEY}` } } },
-    ], { requireMatch: true });
+    ]);
     const error = await fetchStarknetTotalSupply({ contract: ADDRESS, signal: SIGNAL, ctx }).catch(error => error);
     expect(String(error)).not.toContain(KEY);
     expect(String(error)).toContain("unavailable");
@@ -258,7 +256,7 @@ describe("curated native endpoint preservation", () => {
 
   it("keeps an explicitly configured Dwellir Starknet URL keyless without supplemental admission", async () => {
     const base = endpointBase("starknet");
-    const fetcher = mockFetch([{ match: base, body: { result: ["0x2", "0x0"] } }], { requireMatch: true });
+    const fetcher = strictFetch([{ match: base, body: { result: ["0x2", "0x0"] } }]);
     expect(await fetchStarknetTotalSupply({ contract: ADDRESS, signal: SIGNAL, rpcUrl: base })).toBe(2n);
     expect(fetcher.getHistory()).toHaveLength(1);
     expect(fetcher.getHistory()[0]?.headers["x-api-key"]).toBeUndefined();
@@ -281,7 +279,7 @@ describe("admitted Tron JSON-RPC and solidified-head reads", () => {
     ["/jsonrpc", rpc("eth_getLogs", [{ fromBlock: "0x1", toBlock: "0x1" }])],
     ["/walletsolidity/getnowblock", {}],
   ])("admits %s %j with scoped auth and one credit", async (path, body) => {
-    const fetcher = mockFetch([{ match: "https://api-tron-mainnet.n.dwellir.com", body: { result: [] } }], { requireMatch: true });
+    const fetcher = strictFetch([{ match: "https://api-tron-mainnet.n.dwellir.com", body: { result: [] } }]);
     await expect(native.readJson("tron", String(path), SIGNAL, undefined, body)).resolves.toEqual({ result: [] });
     expect(fetcher.getHistory()).toHaveLength(1);
     expect(fetcher.getHistory()[0].headers["x-api-key"]).toBe(KEY);
@@ -304,7 +302,7 @@ describe("admitted Tron JSON-RPC and solidified-head reads", () => {
     ["/wallet/gettransactioninfobyblocknum", { num: 1 }],
     ["/jsonrpc?method=eth_getLogs", rpc("eth_blockNumber", [])],
   ])("refuses unadmitted %s %j before fetching or charging", async (path, body) => {
-    const fetcher = mockFetch([], { requireMatch: true });
+    const fetcher = strictFetch([]);
     await expect(native.readJson("tron", String(path), SIGNAL, undefined, body)).rejects.toThrow("outside the admitted");
     expect(fetcher).not.toHaveBeenCalled();
     expect(budget.recordDwellirCredits).not.toHaveBeenCalled();
@@ -313,7 +311,7 @@ describe("admitted Tron JSON-RPC and solidified-head reads", () => {
   it("requires an admitted credential and honors Tron disablement for the newly admitted paths", async () => {
     expect(() => createDwellirNativeCapability(" ")).toThrow("requires an admitted credential");
     const disabled = createDwellirNativeCapability(KEY, new Set(["tron"]));
-    const fetcher = mockFetch([], { requireMatch: true });
+    const fetcher = strictFetch([]);
     await expect(disabled.readJson("tron", "/jsonrpc", SIGNAL, undefined, rpc("eth_blockNumber", []))).rejects.toThrow("routing disabled");
     await expect(disabled.readJson("tron", "/walletsolidity/getnowblock", SIGNAL, undefined, {})).rejects.toThrow("routing disabled");
     expect(fetcher).not.toHaveBeenCalled();
@@ -426,7 +424,11 @@ function assetRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const koiosReader = (network: Parameters<typeof readerCtx>[0]) => createKoiosReader(BASE, KOIOS_SIGNAL, readerCtx(network));
+/** Read against `rows` keyed by Koios path; the reader clock stays on `TIP` even when `tip` is overridden. */
+const koiosReader = (rows: Record<string, unknown[]> = {}, tip = TIP) => {
+  const json = Object.fromEntries(Object.entries({ tip: [tip], ...rows }).map(([path, body]) => [`${BASE}/${path}`, body]));
+  return createKoiosReader(BASE, KOIOS_SIGNAL, readerCtx(installAdapterNetwork({ json })));
+};
 
 describe("createKoiosReader tip pinning", () => {
   it("parses the one-row tip array and stamps the pinned block on the context", async () => {
@@ -450,24 +452,13 @@ describe("createKoiosReader tip pinning", () => {
     ["rejects a tip older than the twenty-minute freshness window", TIP.block_time - 1_300],
     ["rejects a tip beyond the two-minute future skew", TIP.block_time + 200],
   ] as const)("%s", async (_title, block_time) => {
-    const network = installAdapterNetwork({
-      json: { [`${BASE}/tip`]: [{ ...TIP, block_time }] },
-    });
-    await expect(koiosReader(network)).rejects.toThrow(
-      /stale or future-dated/,
-    );
+    await expect(koiosReader({}, { ...TIP, block_time })).rejects.toThrow(/stale or future-dated/);
   });
 });
 
 describe("createKoiosReader read budget", () => {
   it("serves twelve bounded reads and fails the thirteenth", async () => {
-    const network = installAdapterNetwork({
-      json: {
-        [`${BASE}/tip`]: [TIP],
-        [`${BASE}/address_info`]: [addressRow()],
-      },
-    });
-    const reader = await koiosReader(network);
+    const reader = await koiosReader({ address_info: [addressRow()] });
     for (let i = 0; i < 12; i += 1) {
       await expect(reader.addressInfo([KOIOS_ADDRESS])).resolves.toHaveLength(1);
     }
@@ -477,13 +468,7 @@ describe("createKoiosReader read budget", () => {
 
 describe("createKoiosReader cap rejection", () => {
   it("rejects an address_info row with more than 500 UTxOs", async () => {
-    const network = installAdapterNetwork({
-      json: {
-        [`${BASE}/tip`]: [TIP],
-        [`${BASE}/address_info`]: [addressRow({ utxo_set: Array.from({ length: 501 }, (_, i) => utxo(i)) })],
-      },
-    });
-    const reader = await koiosReader(network);
+    const reader = await koiosReader({ address_info: [addressRow({ utxo_set: Array.from({ length: 501 }, (_, i) => utxo(i)) })] });
     await expect(reader.addressInfo([KOIOS_ADDRESS])).rejects.toThrow(/500/);
   });
 
@@ -493,19 +478,12 @@ describe("createKoiosReader cap rejection", () => {
       asset_name: i.toString(16).padStart(2, "0"),
       quantity: "1",
     }));
-    const network = installAdapterNetwork({
-      json: {
-        [`${BASE}/tip`]: [TIP],
-        [`${BASE}/address_info`]: [addressRow({ utxo_set: [utxo(0, { asset_list: assetList })] })],
-      },
-    });
-    const reader = await koiosReader(network);
+    const reader = await koiosReader({ address_info: [addressRow({ utxo_set: [utxo(0, { asset_list: assetList })] })] });
     await expect(reader.addressInfo([KOIOS_ADDRESS])).rejects.toThrow(/100/);
   });
 
   it("rejects an asset_info request for more than 16 units", async () => {
-    const network = installAdapterNetwork({ json: { [`${BASE}/tip`]: [TIP] } });
-    const reader = await koiosReader(network);
+    const reader = await koiosReader();
     const units = Array.from({ length: 17 }, () => [POLICY_ID, ASSET_NAME] as [string, string]);
     await expect(reader.assetInfo(units)).rejects.toThrow(/between 1 and 16/);
   });
@@ -513,36 +491,18 @@ describe("createKoiosReader cap rejection", () => {
 
 describe("createKoiosReader echo validation", () => {
   it("rejects an address row for an address that was not requested", async () => {
-    const network = installAdapterNetwork({
-      json: {
-        [`${BASE}/tip`]: [TIP],
-        [`${BASE}/address_info`]: [addressRow({ address: "addr1unrequested0000000000000000000000000000000000000000000000000000000000000000000000000000004" })],
-      },
-    });
-    const reader = await koiosReader(network);
+    const reader = await koiosReader({ address_info: [addressRow({ address: "addr1unrequested0000000000000000000000000000000000000000000000000000000000000000000000000000004" })] });
     await expect(reader.addressInfo([KOIOS_ADDRESS])).rejects.toThrow(/unrequested address/);
   });
 
   it("rejects duplicate address rows", async () => {
-    const network = installAdapterNetwork({
-      json: {
-        [`${BASE}/tip`]: [TIP],
-        [`${BASE}/address_info`]: [addressRow(), addressRow()],
-      },
-    });
-    const reader = await koiosReader(network);
+    const reader = await koiosReader({ address_info: [addressRow(), addressRow()] });
     await expect(reader.addressInfo([KOIOS_ADDRESS])).rejects.toThrow(/duplicate rows/);
   });
 
   it("rejects an address response that omits a requested address", async () => {
     const other = `${KOIOS_ADDRESS.slice(0, -1)}0`;
-    const network = installAdapterNetwork({
-      json: {
-        [`${BASE}/tip`]: [TIP],
-        [`${BASE}/address_info`]: [addressRow()],
-      },
-    });
-    const reader = await koiosReader(network);
+    const reader = await koiosReader({ address_info: [addressRow()] });
     await expect(reader.addressInfo([KOIOS_ADDRESS, other])).rejects.toThrow(/returned 1 of 2 requested addresses/);
   });
 
@@ -551,13 +511,7 @@ describe("createKoiosReader echo validation", () => {
     ["rejects duplicate asset rows", /duplicate rows/, [[POLICY_ID, ASSET_NAME]], () => [assetRow(), assetRow()]],
     ["rejects an asset response that omits a requested unit", /returned 1 of 2 requested units/, [[POLICY_ID, ASSET_NAME], [POLICY_ID, "5368656e4d6963726f555344"]], () => [assetRow()]],
   ])("%s", async (_title, error, units, rows) => {
-    const network = installAdapterNetwork({
-      json: {
-        [`${BASE}/tip`]: [TIP],
-        [`${BASE}/asset_info`]: rows(),
-      },
-    });
-    const reader = await koiosReader(network);
+    const reader = await koiosReader({ asset_info: rows() });
     await expect(reader.assetInfo(units as Array<[string, string]>)).rejects.toThrow(error);
   });
 });

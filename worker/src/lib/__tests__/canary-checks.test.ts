@@ -32,6 +32,7 @@ const insertCanaryRows = (s: Sqlite) => {
   const stmt = s.prepare("INSERT INTO worker_canary_runs (id,check_id,idempotency_key,status,severity,observed_at,duration_ms,metadata_json,error,mode) VALUES (?,?,?,'ok','info',?,1,'{\"executionStatus\":\"completed\"}',NULL,'status')");
   return (ids: string[], observedAt = NOW) => { for (const id of ids) stmt.run(id, id, id, observedAt); };
 };
+const seedCache = (s: Sqlite, key: string, value: string, updatedAt: number) => s.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(key, value, updatedAt);
 const cacheRow = (key: string, value: unknown, at = NOW - 60) => ({ key, value: typeof value === "string" ? value : JSON.stringify(value), updatedAt: at, updated_at: at });
 const findCheck = (summary: Awaited<ReturnType<typeof runCanaryChecks>>, checkId: string) => summary.results.find((r) => r.checkId === checkId);
 const useCanaryClock = () => { vi.useFakeTimers(); vi.setSystemTime(new Date(NOW * 1000)); };
@@ -92,6 +93,8 @@ function activeV9(o: { held?: boolean; updatedAt?: number } = {}) {
   return { kind: "held" as const, reason: "v9-publication-held" as const, detail: "Canonical Safety Score V9 ratings are held at the last verified snapshot", snapshot };
 }
 const runNow = (db: D1Database = healthyD1()) => runCanaryChecks(db, { observedAt: NOW, mode: "status" });
+const statusAt = (db: D1Database, at: number) => loadCanaryStatus(db, at, "status");
+const persistRun = (db: D1Database, observedAt: number) => runAndPersistCanaryChecks(db, { observedAt, mode: "status" });
 beforeEach(() => { vi.spyOn(activeSafetyScoreSource, "loadActiveSafetyScoreCohort").mockResolvedValue(activeV9()); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); fixtures.closeAll(); });
 const stablecoinsPayload = (n = ACTIVE_IDS.size) => JSON.stringify({ peggedAssets: [...ACTIVE_IDS].slice(0, n).map((id) => ({ id, symbol: id.slice(0, 5).toUpperCase(), name: id, price: 1, circulating: { peggedUSD: 1e6 } })) });
@@ -261,8 +264,8 @@ describe("worker data invariant canaries", () => {
     useCanaryClock();
     const future = NOW + 3_600, { db, sqlite } = fixtures.open();
     sqlite.prepare("INSERT INTO stability_index_samples (stored_at, score, band, components, input_snapshot, methodology_version) VALUES (?, 82, 'STABLE', '{\"trend\":0}', '{}', 'v1')").run(future);
-    await runAndPersistCanaryChecks(db, { observedAt: NOW, mode: "status" });
-    expect((await loadCanaryStatus(db, NOW, "status")).checks["psi-latest-sample"]).toMatchObject({
+    await persistRun(db, NOW);
+    expect((await statusAt(db, NOW)).checks["psi-latest-sample"]).toMatchObject({
       status: "degraded", error: "latest PSI sample clock rejected: future-timestamp",
       metadata: { storedAt: future, ageSec: null, timestampReason: "future-timestamp", maxAgeSec: CANARY_INCIDENT_MAX_AGE_SEC.stabilityIndex },
     });
@@ -298,7 +301,7 @@ describe("worker data invariant canaries", () => {
       if (!yieldClass) await writeDewsPublishedGeneration(db, at, ["a"]);
     }
     if (stale) sqlite.prepare(TAPE_YIELD_INSERT).run(now - 200000);
-    if (gap != null) sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(tapeProjectorCursorKey(eventClass), String(sourceMax - gap), now);
+    if (gap != null) seedCache(sqlite, tapeProjectorCursorKey(eventClass), String(sourceMax - gap), now);
     const original = db.prepare.bind(db);
     const prepare = vi.spyOn(db, "prepare").mockImplementation((sql) => {
       if (sql.includes("FROM cache WHERE key IN")) vi.setSystemTime((now + delay) * 1000);
@@ -329,7 +332,7 @@ describe("worker data invariant canaries", () => {
     insertV2.run("already-projected", day - 86400, "organic-grade-change", "B+", day - 7200, null);
     if (relation !== "v2") sqlite.prepare("INSERT INTO safety_grade_history VALUES ('a', ?, 'A', NULL, 'B+', NULL, 'v8')").run(day);
     if (relation !== "legacy-only") insertV2.run("new", day, "organic-grade-change", "B+", createdAt, relation === "mirrored" ? day : null);
-    for (const id of ["score.upgraded", "score.downgraded"]) sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(tapeProjectorCursorKey(id), String(day - 86400), createdAt);
+    for (const id of ["score.upgraded", "score.downgraded"]) seedCache(sqlite, tapeProjectorCursorKey(id), String(day - 86400), createdAt);
     for (const [observedAt, waitingSec, status] of [[createdAt + 540, relation === "legacy-only" ? 0 : 540, "ok"], [queueAt + 5400, 5400, "ok"], [queueAt + 5401, 5401, "degraded"]] as const) {
       const result = await checkTapeClassLiveness(db, observedAt, {});
       expect(result.status).toBe(status);
@@ -341,7 +344,7 @@ describe("worker data invariant canaries", () => {
     const { sqlite, db } = fixtures.open();
     const expected = TAPE_CLASSES.map((eventClass, i) => {
       const sourceMax = NOW - [60, 60, 60, 9000, 9000, 8000, 7000][i], cursor = caught ? sourceMax : NOW - 14000 + i * 1000;
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(tapeProjectorCursorKey(eventClass), String(cursor), NOW);
+      seedCache(sqlite, tapeProjectorCursorKey(eventClass), String(cursor), NOW);
       return { eventClass, sourceMax, lagSec: sourceMax - cursor, oldestUnprojectedAt: caught ? null : cursor + 1000, waitingSec: caught ? 0 : NOW - cursor - 1000, evaluated: true, reason: caught ? null : "cursor-lag" };
     });
     sqlite.exec(`INSERT INTO stability_index_samples VALUES (${NOW - 13000},1,'x','{}','{}','v'),(${NOW - 60},1,'x','{}','{}','v');
@@ -478,7 +481,7 @@ describe("worker data invariant canaries", () => {
         if (kind === "marker-generationless" || kind === "all-generationless") delete payload.generationId;
         if (kind === "generation-mismatch") payload.generationId = "another-publication";
       }
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(row.key, JSON.stringify(payload), row.updatedAt);
+      seedCache(sqlite, row.key, JSON.stringify(payload), row.updatedAt);
     }
     const s = await runNow(db);
     const reason = legacy ? "benchmark-registry-generation-legacy" : kind === "marker-generationless" ? "benchmark-fresh-streak-generation-unavailable" : "benchmark-fresh-streak-generation-mismatch";
@@ -557,15 +560,15 @@ describe("worker data invariant canaries", () => {
   it("persists idempotently and selects the latest active checks in the requested mode", async () => {
     useCanaryClock();
     const { db, sqlite } = fixtures.open();
-    await runAndPersistCanaryChecks(db, { observedAt: NOW, mode: "status" });
-    const summary = await runAndPersistCanaryChecks(db, { observedAt: NOW, mode: "status" });
+    await persistRun(db, NOW);
+    const summary = await persistRun(db, NOW);
     const sorted = [...EXPECTED_CANARY_CHECK_IDS].sort();
     expect(sqlite.prepare("SELECT check_id, COUNT(*) AS count FROM worker_canary_runs GROUP BY check_id ORDER BY check_id").all())
       .toEqual(sorted.map((check_id) => ({ check_id, count: 1 })));
-    await runAndPersistCanaryChecks(db, { observedAt: NOW - 30, mode: "status" });
+    await persistRun(db, NOW - 30);
     await runAndPersistCanaryChecks(db, { observedAt: NOW + 30, mode: "alert" });
     sqlite.exec(`INSERT INTO worker_canary_runs (id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode) VALUES ('retired', 'report-card-cache-methodology', 'retired', 'error', 'error', ${NOW + 40}, 1, '{}', 'retired', 'status')`);
-    const status = await loadCanaryStatus(db, NOW + 60, "status");
+    const status = await statusAt(db, NOW + 60);
     expect(Object.keys(status.checks).sort()).toEqual(sorted);
     expect(status).toMatchObject({ latestRunAt: NOW, totalChecks: summary.totalChecks, okCount: summary.okCount, errorCount: summary.errorCount, degradedCount: summary.degradedCount, staleCount: 0 });
     const alert = await loadCanaryStatus(db, NOW + 60, "alert");
@@ -577,7 +580,7 @@ describe("worker data invariant canaries", () => {
     useCanaryClock();
     const { db, sqlite } = fixtures.open(), realBatch = db.batch.bind(db);
     const spy = vi.spyOn(db, "batch").mockRejectedValueOnce(new Error("D1_ERROR: Too many D1 requests consumed within a 10 second window")).mockImplementation((stmts) => realBatch(stmts));
-    const pending = runAndPersistCanaryChecks(db, { observedAt: NOW, mode: "status" });
+    const pending = persistRun(db, NOW);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(spy).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(10_500);
@@ -590,34 +593,34 @@ describe("worker data invariant canaries", () => {
   it("maps fresh persisted checks to healthy and either warning class to degraded", async () => {
     const { db, sqlite } = fixtures.open(), n = EXPECTED_CANARY_CHECK_IDS.length;
     insertCanaryRows(sqlite)(EXPECTED_CANARY_CHECK_IDS);
-    expect((await loadCanaryStatus(db, NOW + 60, "status")).status).toBe("healthy");
+    expect((await statusAt(db, NOW + 60)).status).toBe("healthy");
     const upd = sqlite.prepare("UPDATE worker_canary_runs SET status = ? WHERE check_id = ?");
     for (const [next, exp] of [["degraded", "degraded"], ["error", "degraded"], ["ok", "healthy"]] as const) {
       upd.run(next, EXPECTED_CANARY_CHECK_IDS[0]);
-      expect((await loadCanaryStatus(db, NOW + 60, "status")).status).toBe(exp);
+      expect((await statusAt(db, NOW + 60)).status).toBe(exp);
     }
     sqlite.prepare("UPDATE worker_canary_runs SET metadata_json = '{}'").run();
-    expect(await loadCanaryStatus(db, NOW + 60, "status")).toMatchObject({ status: "degraded", unknownExecutionCount: n });
+    expect(await statusAt(db, NOW + 60)).toMatchObject({ status: "degraded", unknownExecutionCount: n });
   });
 
   it("requires every active ID and fresh usable observations rather than just the returned count", async () => {
     const { db, sqlite } = fixtures.open(), seed = insertCanaryRows(sqlite), first = EXPECTED_CANARY_CHECK_IDS[0];
-    expect(await loadCanaryStatus(db, NOW, "status")).toMatchObject({ status: "unknown", missingCheckIds: expect.arrayContaining(EXPECTED_CANARY_CHECK_IDS) });
+    expect(await statusAt(db, NOW)).toMatchObject({ status: "unknown", missingCheckIds: expect.arrayContaining(EXPECTED_CANARY_CHECK_IDS) });
     seed([first]);
-    expect(await loadCanaryStatus(db, NOW, "status")).toMatchObject({ status: "degraded", totalChecks: 1, presentCheckIds: [first], missingCheckIds: EXPECTED_CANARY_CHECK_IDS.slice(1) });
+    expect(await statusAt(db, NOW)).toMatchObject({ status: "degraded", totalChecks: 1, presentCheckIds: [first], missingCheckIds: EXPECTED_CANARY_CHECK_IDS.slice(1) });
     seed(EXPECTED_CANARY_CHECK_IDS.slice(1));
-    expect((await loadCanaryStatus(db, NOW + 7_200, "status")).status).toBe("healthy");
+    expect((await statusAt(db, NOW + 7_200)).status).toBe("healthy");
     sqlite.prepare("UPDATE worker_canary_runs SET observed_at = ? WHERE check_id = ?").run(NOW - 1, first);
-    expect(await loadCanaryStatus(db, NOW + 7_200, "status")).toMatchObject({ status: "stale", staleCount: 1 });
+    expect(await statusAt(db, NOW + 7_200)).toMatchObject({ status: "stale", staleCount: 1 });
     sqlite.prepare("UPDATE worker_canary_runs SET observed_at = ?, status = 'skipped' WHERE check_id = ?").run(NOW, first);
-    expect((await loadCanaryStatus(db, NOW, "status")).status).toBe("degraded");
+    expect((await statusAt(db, NOW)).status).toBe("degraded");
     sqlite.prepare("UPDATE worker_canary_runs SET check_id = 'retired' WHERE check_id = ?").run(first);
-    expect(await loadCanaryStatus(db, NOW, "status")).toMatchObject({ status: "degraded", missingCheckIds: [first] });
+    expect(await statusAt(db, NOW)).toMatchObject({ status: "degraded", missingCheckIds: [first] });
   });
 
   it("resolves the latest row per active check with a bounded index seek", async () => {
     const db = mockD1([{ match: "WITH active(check_id)", rows: [] }]);
-    await loadCanaryStatus(db, NOW, "status");
+    await statusAt(db, NOW);
     const q = db.getHistory()[0];
     expect(q.sql).not.toContain("GROUP BY");
     expect(q.sql).toContain("CROSS JOIN worker_canary_runs r");
@@ -628,8 +631,8 @@ describe("worker data invariant canaries", () => {
   it("rejects materially future observation clocks without discarding hard findings", async () => {
     useCanaryClock();
     const { db } = fixtures.open();
-    await runAndPersistCanaryChecks(db, { observedAt: NOW + 86_400, mode: "status" });
-    expect(await loadCanaryStatus(db, NOW, "status")).toMatchObject({ status: "stale", staleCount: EXPECTED_CANARY_CHECK_IDS.length });
+    await persistRun(db, NOW + 86_400);
+    expect(await statusAt(db, NOW)).toMatchObject({ status: "stale", staleCount: EXPECTED_CANARY_CHECK_IDS.length });
   });
 
   it("does not turn absent required aggregates into measured zero findings", async () => {
@@ -658,6 +661,7 @@ describe("pricing canaries", () => {
     matchFirst("canary-dex-eligible-protocols", { eligible_rows: 15 }, { allowUnused: true }),
     cache, matchRows("INSERT INTO cache", [], { allowUnused: true }),
   ]);
+  const pricingCheck = (id: string) => PRICING_CANARY_CHECKS.find(({ checkId }) => checkId === id)!;
   const runPricingCheck = async (checkId: string, rows: Record<string, unknown>[], publishedRows?: Record<string, unknown>[]) =>
     findCheck(await runNow(pricingDb(rows, publishedRows)), checkId);
 
@@ -674,7 +678,7 @@ describe("pricing canaries", () => {
     const b = Math.ceil(ACTIVE_IDS.size * 0.05), { stablecoinId, expiresAt } = STABLECOIN_PRICE_GAP_REVIEWS[0]!;
     const unreviewed = [...ACTIVE_IDS].filter((id) => !STABLECOIN_PRICE_GAP_REVIEWS.some((r) => r.stablecoinId === id));
     const rows = stablecoinsRunRows({ startedAt: expiresAt - 900, missingIds: [stablecoinId, ...unreviewed.slice(1, b)] });
-    const at = (now: number) => PRICING_CANARY_CHECKS.find(({ checkId }) => checkId === PRICE_ID)!.run(pricingDb(rows), now, {});
+    const at = (now: number) => pricingCheck(PRICE_ID).run(pricingDb(rows), now, {});
     expect(await at(expiresAt - 1)).toMatchObject({ status: "ok", metadata: { missingPriceCount: b, breadthGapCount: b - 1, acknowledgedGapCount: 1, scheduledClosureGapCount: 0 } });
     expect(await at(expiresAt)).toMatchObject({ status: "degraded", severity: "warning", error: expect.stringContaining(`${b}/${ACTIVE_IDS.size} active`) });
     // Contradictory metadata cannot drop a genuine 2-generation b-gap cohort below breadth.
@@ -712,7 +716,7 @@ describe("pricing canaries", () => {
           { id: "susd-solayer", reason: "primary-unusable", reviewedNominalReference: false, observedNonParityProtocolRedeem: valid ? undefined : true },
         ] } },
     }) });
-    const check = PRICING_CANARY_CHECKS.find(({ checkId }) => checkId === DEPEG_ID)!;
+    const check = pricingCheck(DEPEG_ID);
     const result = await check.run(pricingDb([row(60, !current), row(960, current)]), now, {});
     expect(result).toMatchObject(current ? { executionStatus: "failed", executionFailureReason: "depeg-observation-census-invalid" } : { status: "ok", metadata: { baselineAvailable: false, actionableUnavailableCount: 1 } });
     if (current) expect(result.metadata).not.toHaveProperty("acknowledgedUnavailableIds");
@@ -757,7 +761,7 @@ describe("pricing canaries", () => {
     expect(early?.error).toMatch(/binance blocked.*kraken resolved 10\/30/);
     const authored = PRICING_PROVIDER_KNOWN_OUTAGES.find(r => r.provider === "binance");
     if (authored && authored.reviewedAt > NOW) expect(early?.metadata?.invalidKnownOutages).toContain("binance");
-    const zeroYield = PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-provider-zero-yield")!;
+    const zeroYield = pricingCheck("pricing-provider-zero-yield");
     const fixture = (entry: unknown, expiresAt = NOW + 1, reviewedAt = NOW - 60) => zeroYield.run(pricingDb(rows(entry, NOW)), NOW, { pricingProviderKnownOutages: [{
       provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt, expiresAt,
     }] });
@@ -776,12 +780,12 @@ describe("pricing canaries", () => {
     const key = "dexscreener-exact", providers = { [key]: { baseline: 3, active: true } };
     const db = pricingDb(two({ pricingYield: { providers: { [key]: py(0, 0, { status: "not-run", confirmedNoWork }) } } }), undefined,
       matchCacheLookup([cacheRow("canary:pricing-provider-yield:v1", { version: 1, providers })]));
-    expect((await PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-provider-zero-yield")!.run(db, NOW, {})).status).toBe("ok");
+    expect((await pricingCheck("pricing-provider-zero-yield").run(db, NOW, {})).status).toBe("ok");
     expect(db.getHistory().some(h => h.sql.includes("INSERT INTO cache"))).toBe(confirmedNoWork);
   });
 
   it("compares only distinct v2 DEX generations without masking aggregate or AMM drops", async () => {
-    const check = PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-dex-promotion-yield")!;
+    const check = pricingCheck("pricing-dex-promotion-yield");
     const { dex } = YIELD_OK, key = "canary:pricing-dex-promotion-yield:v2";
     const bad = { ...dex, promotedAggregate: 0, promotedByProtocol: {}, priceChecksByProtocol: { ...dex.priceChecksByProtocol, "aerodrome-dex": 0 }, exclusionReasons: { outside_co_leg_budget: 12 } };
     const wm = { version: 1, total: { baseline: 32, active: false }, adapters: { "aerodrome-dex": { baseline: 3, active: false } } };
@@ -809,7 +813,7 @@ describe("pricing canaries", () => {
     const wmKey = "canary:pricing-source-depth:v1", wm = { version: 1, regimes: { weekday: { ge2: base(120), agreeingFamiliesGe2: base(100), ge3: base(40) } } };
     const depth = async (at: number, cacheFix = matchCacheLookup([cacheRow(wmKey, wm)])) => {
       const db = pricingDb(two({ nonNavSourceDepth: drop }, at - 60, at - 960), undefined, cacheFix);
-      const check = await PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-source-depth-regression")!.run(db, at, {});
+      const check = await pricingCheck("pricing-source-depth-regression").run(db, at, {});
       return { check, writes: db.getHistory().filter(h => h.sql.includes("INSERT INTO cache")).length };
     };
     expect((await depth(wd)).check).toMatchObject({ status: "degraded", metadata: { regime: "weekday" } });

@@ -134,10 +134,11 @@ describe("detectDepegEvents", () => {
   it("records a sticky coverage gap for an omitted asset without closing its incident", async () => {
     const { sqlite, db } = openDb();
     const now = nowSec();
-    seedOpenEvent(sqlite, { price_coverage_json: JSON.stringify({ intervals: [[now - 900, now]] }), last_trusted_price_at: now });
+    seedOpenEvent(sqlite, { price_coverage_json: JSON.stringify({ intervals: [[now - 900, now]] }), last_trusted_price_at: now, recovery_first_seen_at: now, recovery_last_seen_at: now });
     for (const off of [900, 3600]) { vi.setSystemTime((now + off) * 1000); await detectDepegEvents(db, []); }
     const event = rowToDepegEvent(sqlite.prepare("SELECT * FROM depeg_events WHERE id = 1").get() as unknown as DepegRow);
     expect(event.endedAt).toBeNull();
+    expect(qAll(sqlite, "SELECT recovery_first_seen_at AS first, recovery_last_seen_at AS last FROM depeg_events")).toEqual([{ first: null, last: null }]);
     expect(event.priceCoverage).toMatchObject({ lastTrustedObservationAt: now, gapStartedAt: now + 900 });
     expect([mergeDepegSeconds([event], now - 3600, now + 3600), mergeUnknownDepegSeconds([event], now - 3600, now + 3600)]).toEqual([900, 6300]);
   });
@@ -513,14 +514,17 @@ describe("detectDepegEvents", () => {
       await detectDepegEvents(db, assets, fx);
     };
 
+    const tick = (db: D1Database, t: number, price: number, ov?: Parameters<typeof auth>[2]) => runAt(db, t, [auth(t, price, ov)]);
+    const candidate = (at: number | null, seen = at) => ({ peak_escalated_at: null, peak_escalation_candidate_at: at, peak_escalation_candidate_seen_at: seen });
+
     it("never arms re-escalation through Day 30", async () => {
       const { sqlite, db } = openDb();
       const t0 = nowSec();
       seedOpenEvent(sqlite, { started_at: t0 - 28 * D, peak_deviation_bps: -300, peak_price: 0.97 });
-      await runAt(db, t0, [auth(t0, 0.8)]);
-      await runAt(db, t0 + 1_200, [auth(t0 + 1_200, 0.8)]);
+      await tick(db, t0, 0.8);
+      await tick(db, t0 + 1_200, 0.8);
       expect(readEsc(sqlite)).toEqual(esc(-2_000, null, null));
-      await runAt(db, t0 + 2 * D, [auth(t0 + 2 * D, 0.75)]);
+      await tick(db, t0 + 2 * D, 0.75);
       expect(readEsc(sqlite)).toEqual(esc(-2_500, null, null));
     });
 
@@ -528,17 +532,17 @@ describe("detectDepegEvents", () => {
       const t0 = nowSec();
       const { sqlite, db } = openDb();
       seedOpenEvent(sqlite, { started_at: t0 - 31 * D, peak_deviation_bps: -1_500, peak_price: 0.85 });
-      await runAt(db, t0, [auth(t0, 0.96)]);
+      await tick(db, t0, 0.96);
       expect(readEsc(sqlite)).toEqual(esc(-1_500, null, 400));
       const d1 = t0 + 900;
-      await runAt(db, d1, [auth(d1, 0.935)]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_candidate_at: d1 - 30, peak_escalation_candidate_seen_at: d1 - 30 });
-      await runAt(db, d1 + 600, [auth(d1 + 600, 0.934)]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_candidate_at: d1 - 30, peak_escalation_candidate_seen_at: d1 + 570 });
+      await tick(db, d1, 0.935);
+      expect(readEsc(sqlite)).toMatchObject(candidate(d1 - 30));
+      await tick(db, d1 + 600, 0.934);
+      expect(readEsc(sqlite)).toMatchObject(candidate(d1 - 30, d1 + 570));
       const d3 = d1 + 1_200;
-      await runAt(db, d3, [auth(d3, 0.934, { priceObservedAt: d1 + 570, priceUpdatedAt: d1 + 570 })]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_candidate_at: d1 - 30, peak_escalation_candidate_seen_at: d1 + 570 });
-      await runAt(db, d3, [auth(d3, 0.934)]);
+      await tick(db, d3, 0.934, { priceObservedAt: d1 + 570, priceUpdatedAt: d1 + 570 });
+      expect(readEsc(sqlite)).toMatchObject(candidate(d1 - 30, d1 + 570));
+      await tick(db, d3, 0.934);
       expect(readEsc(sqlite)).toEqual(esc(-1_500, d3 - 30, 660));
     });
 
@@ -546,37 +550,37 @@ describe("detectDepegEvents", () => {
       const { sqlite, db } = openDb();
       const t0 = nowSec();
       seedOpenEvent(sqlite, { started_at: t0 - 35 * D, peak_deviation_bps: -400, peak_escalation_anchor_bps: 400 });
-      await runAt(db, t0, [auth(t0, 0.93)]);
+      await tick(db, t0, 0.93);
       expect(readEsc(sqlite)).toMatchObject({ peak_escalation_candidate_at: t0 - 30 });
-      await runAt(db, t0 + 900, [auth(t0 + 900, 0.958)]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: null });
-      await runAt(db, t0 + 1_800, [auth(t0 + 1_800, 0.93)]);
-      await runAt(db, t0 + 2_700, [auth(t0 + 2_700, 0.9925)]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: null });
-      await runAt(db, t0 + 3_600, [auth(t0 + 3_600, 0.93)]);
-      await runAt(db, t0 + 4_050, [auth(t0 + 4_050, 0.93, { priceSource: "coingecko", priceConfidence: "low" })]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_candidate_at: null });
-      await runAt(db, t0 + 4_500, [auth(t0 + 4_500, 0.93)]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_candidate_at: t0 + 4_470 });
+      await tick(db, t0 + 900, 0.958);
+      expect(readEsc(sqlite)).toMatchObject({ ...candidate(null), peak_escalation_anchor_bps: 400 });
+      await tick(db, t0 + 1_800, 0.93);
+      await tick(db, t0 + 2_700, 0.9925);
+      expect(readEsc(sqlite)).toMatchObject({ ...candidate(null), peak_escalation_anchor_bps: 400 });
+      await tick(db, t0 + 3_600, 0.93);
+      await tick(db, t0 + 4_050, 0.93, { priceSource: "coingecko", priceConfidence: "low" });
+      expect(readEsc(sqlite)).toMatchObject(candidate(null));
+      await tick(db, t0 + 4_500, 0.93);
+      expect(readEsc(sqlite)).toMatchObject(candidate(t0 + 4_470));
       await runAt(db, t0 + 5_100, []);
-      await runAt(db, t0 + 5_700, [auth(t0 + 5_700, 0.93)]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_candidate_at: t0 + 5_670 });
-      await runAt(db, t0 + 9_300, [auth(t0 + 9_300, 0.93)]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_candidate_at: t0 + 9_270 });
+      await tick(db, t0 + 5_700, 0.93);
+      expect(readEsc(sqlite)).toMatchObject(candidate(t0 + 5_670));
+      await tick(db, t0 + 9_300, 0.93);
+      expect(readEsc(sqlite)).toMatchObject(candidate(t0 + 9_270));
     });
 
     it("accumulates slow creep against the initial re-escalation anchor", async () => {
       const t0 = nowSec();
       const { sqlite, db } = openDb();
       seedOpenEvent(sqlite, { started_at: t0 - 31 * D, peak_deviation_bps: -400, peak_price: 0.96 });
-      await runAt(db, t0, [auth(t0, 0.96)]);
+      await tick(db, t0, 0.96);
       for (const [d, p] of [[1, 0.95], [2, 0.94]] as const) {
-        await runAt(db, t0 + d * D, [auth(t0 + d * D, p)]);
-        expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: null });
+        await tick(db, t0 + d * D, p);
+        expect(readEsc(sqlite)).toMatchObject({ ...candidate(null), peak_escalation_anchor_bps: 400 });
       }
       const d34 = t0 + 3 * D;
-      await runAt(db, d34, [auth(d34, 0.935)]);
-      await runAt(db, d34 + 900, [auth(d34 + 900, 0.934)]);
+      await tick(db, d34, 0.935);
+      await tick(db, d34 + 900, 0.934);
       expect(readEsc(sqlite)).toEqual(esc(-660, d34 + 870, 660));
     });
 
@@ -584,10 +588,10 @@ describe("detectDepegEvents", () => {
       const t0 = nowSec();
       const { sqlite, db } = openDb();
       seedOpenEvent(sqlite, { started_at: t0 - 45 * D, peak_deviation_bps: -8_000, peak_price: 0.2, peak_escalation_anchor_bps: 8_000 });
-      await runAt(db, t0, [auth(t0, 0.06)]);
-      expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_anchor_bps: 8_000, peak_escalation_candidate_at: null });
-      await runAt(db, t0 + 900, [auth(t0 + 900, 0.05)]);
-      await runAt(db, t0 + 1_800, [auth(t0 + 1_800, 0.05)]);
+      await tick(db, t0, 0.06);
+      expect(readEsc(sqlite)).toMatchObject({ ...candidate(null), peak_escalation_anchor_bps: 8_000 });
+      await tick(db, t0 + 900, 0.05);
+      await tick(db, t0 + 1_800, 0.05);
       expect(readEsc(sqlite)).toEqual(esc(-9_500, t0 + 1_770, 9_500));
     });
 
@@ -596,7 +600,7 @@ describe("detectDepegEvents", () => {
       const { sqlite, db } = openDb();
       seedOpenEvent(sqlite, { started_at: t0 - 35 * D, peak_deviation_bps: -300, peak_price: 0.97 });
       seedDexEvidence(sqlite, 0.9, [{ protocol: "curve", price: 0.9, tvl: 3e6 }, { protocol: "uniswap", price: 0.9, tvl: 2e6 }]);
-      await runAt(db, t0, [auth(t0, 0.9, { priceSource: "coingecko", priceConfidence: "low" })]);
+      await tick(db, t0, 0.9, { priceSource: "coingecko", priceConfidence: "low" });
       expect(readEsc(sqlite)).toEqual(esc(-1_000, null, null));
       sqlite.exec("UPDATE depeg_events SET peak_escalation_anchor_bps = 300 WHERE id = 1; DELETE FROM dex_prices;");
       vi.setSystemTime((t0 + 900) * 1000);

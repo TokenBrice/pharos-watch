@@ -16,6 +16,7 @@ afterEach(() => {
 });
 const windowStart = NOW_SEC - TRAINING_WINDOW_SEC;
 const startedAt = NOW_SEC - 10 * 86400;
+const readClosed = (db: D1Database) => readDdrTrainingHistory(db, ["below"], windowStart);
 
 // Frozen pre-rollup query: do not share the new query builder or aggregate view.
 async function legacyHistory(db: D1Database, directions = ["below"]): Promise<DdrTrainingHistoryRow[]> {
@@ -51,6 +52,15 @@ function legacyComparable(rows: DdrTrainingHistoryRow[]): string {
   })), (key, value) => ["peer_basis_json", "first_price", "last_price", "peg_reference"].includes(key) ? undefined : value);
 }
 
+const copyAssessments = (idOffset: number, checkpoint: string, assessedAt = "assessed_at", rowJson = "row_json") =>
+  `INSERT INTO depeg_resolver_assessments SELECT id + ${idOffset}, event_id, stablecoin_id, symbol, name, peg_currency, governance,
+    direction, started_at, ${assessedAt}, event_age_sec, '${checkpoint}', methodology_version,
+    methodology_version_label, resolution_rubric_version, duration_model_version,
+    incident_grouping_version, support_rules_version, resolution_tier,
+    duration_suppressed, duration_suppressed_reason, median_remaining_sec,
+    iqr_low_remaining_sec, iqr_high_remaining_sec, stratum, horizons_json,
+    factors_json, ${rowJson}, created_at, updated_at FROM depeg_resolver_assessments`;
+
 describe("DDR training corpus rollup", () => {
   it("excludes reviewed empty-coverage artifacts while leaving raw assessment history intact", async () => {
     const { sqlite, db } = fixtures.open();
@@ -58,10 +68,17 @@ describe("DDR training corpus rollup", () => {
     seedAssessmentSample(sqlite, 1, "coin-1", startedAt, startedAt + 300, -450);
     sqlite.exec(`UPDATE depeg_events SET disposition = 'repaired', admitted_coverage_json = '[ ]' WHERE id IN (1, 3);
                  UPDATE depeg_events SET ended_at = NULL WHERE id IN (3, 4)`);
-    expect((await readDdrTrainingHistory(db, ["below"], windowStart)).map((row) => row.id)).toEqual([2]);
+    expect((await readClosed(db)).map((row) => row.id)).toEqual([2]);
     expect((await readDdrOpenTrainingHistory(db, ["below"], windowStart)).map((row) => row.id)).toEqual([4]);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM depeg_resolver_assessments WHERE event_id = 1").get()).toEqual({ n: 1 });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM depeg_events").get()).toEqual({ n: 4 });
+    // Before the disposition migration the reviewed exclusion cannot apply, but history must stay readable.
+    sqlite.exec(`DROP VIEW depeg_events_with_provenance; CREATE VIEW depeg_events_with_provenance AS
+      SELECT e.id, stablecoin_id, peg_type, direction, source, peak_deviation_bps, started_at, ended_at, recovery_price,
+        close_reason, audit_verdict AS provenance_audit_verdict FROM depeg_events e LEFT JOIN depeg_event_provenance p ON p.event_id = e.id`);
+    for (const [read, ids] of [[readDdrTrainingHistory, [1, 2]], [readDdrOpenTrainingHistory, [3, 4]]] as const) {
+      expect((await read(db, ["below"], windowStart)).map((row) => [row.id, row.peer_basis_json])).toEqual(ids.map((id) => [id, null]));
+    }
   });
 
   it("returns byte-identical history including window edges, empty samples, audit exclusions and ambiguous onset", async () => {
@@ -79,24 +96,8 @@ describe("DDR training corpus rollup", () => {
     // Different checkpoints preserve duplicate clocks, insertion-vs-time ordering,
     // malformed JSON, nonnumeric evidence and exact identity/time predicates.
     sqlite.exec(`
-      INSERT INTO depeg_resolver_assessments
-      SELECT id + 100, event_id, stablecoin_id, symbol, name, peg_currency, governance,
-        direction, started_at, assessed_at + 1, event_age_sec, 'age_1h', methodology_version,
-        methodology_version_label, resolution_rubric_version, duration_model_version,
-        incident_grouping_version, support_rules_version, resolution_tier,
-        duration_suppressed, duration_suppressed_reason, median_remaining_sec,
-        iqr_low_remaining_sec, iqr_high_remaining_sec, stratum, horizons_json,
-        factors_json, 'not-json', created_at, updated_at
-      FROM depeg_resolver_assessments WHERE event_id = 4;
-      INSERT INTO depeg_resolver_assessments
-      SELECT id + 200, event_id, stablecoin_id, symbol, name, peg_currency, governance,
-        direction, started_at, assessed_at, event_age_sec, 'age_6h', methodology_version,
-        methodology_version_label, resolution_rubric_version, duration_model_version,
-        incident_grouping_version, support_rules_version, resolution_tier,
-        duration_suppressed, duration_suppressed_reason, median_remaining_sec,
-        iqr_low_remaining_sec, iqr_high_remaining_sec, stratum, horizons_json,
-        factors_json, '{"currentDeviationBps":"-900"}', created_at, updated_at
-      FROM depeg_resolver_assessments WHERE event_id = 4 AND checkpoint = 'latest';
+      ${copyAssessments(100, "age_1h", "assessed_at + 1", "'not-json'")} WHERE event_id = 4;
+      ${copyAssessments(200, "age_6h", "assessed_at", `'{"currentDeviationBps":"-900"}'`)} WHERE event_id = 4 AND checkpoint = 'latest';
       INSERT INTO depeg_pending_outcomes
       SELECT id + 100, pending_id, stablecoin_id, symbol, peg_type, direction, reason,
         first_seen_bps, first_seen_at, first_price, last_seen_bps, last_seen_at,
@@ -124,11 +125,11 @@ describe("DDR training corpus rollup", () => {
     expect(read()).toContainEqual({ observedAt: startedAt + 300, deviationBps: -600, quoteObservedAt: null });
     sqlite.exec("UPDATE depeg_resolver_training_corpus SET severity_observations_json = json_remove(severity_observations_json, '$[0].quoteObservedAt') WHERE event_id = 1");
     const prepare = vi.spyOn(db, "prepare");
-    await readDdrTrainingHistory(db, ["below"], windowStart);
+    await readClosed(db);
     expect(read()[0]).toHaveProperty("quoteObservedAt", null);
     expect(prepare.mock.calls.some(([sql]) => sql.includes("ddr-training-backfill"))).toBe(true);
     prepare.mockClear();
-    await readDdrTrainingHistory(db, ["below"], windowStart);
+    await readClosed(db);
     expect(prepare.mock.calls).toHaveLength(1);
     sqlite.prepare("UPDATE depeg_resolver_assessments SET row_json = ? WHERE event_id = 1 AND assessed_at = ?")
       .run(JSON.stringify({ currentDeviationBps: -610, currentDeviationObservedAtSec: startedAt + 120 }), startedAt + 300);
@@ -152,7 +153,7 @@ describe("DDR training corpus rollup", () => {
     for (const sample of cases) {
       sqlite.prepare("UPDATE depeg_resolver_assessments SET stablecoin_id = ?, direction = ?, started_at = ?, assessed_at = ? WHERE event_id = 1")
         .run(sample.coin, sample.direction, sample.start, sample.at);
-      const rolled = await readDdrTrainingHistory(db, ["below"], windowStart);
+      const rolled = await readClosed(db);
       expect(legacyComparable(rolled)).toBe(JSON.stringify(await legacyHistory(db)));
       expect(JSON.parse(rolled[0].severity_observations_json ?? "[]")).toHaveLength(sample.count);
     }
@@ -167,11 +168,11 @@ describe("DDR training corpus rollup", () => {
     expect(sqlite.prepare("SELECT event_id FROM depeg_resolver_training_corpus WHERE event_id = 1").get()).toBeUndefined();
     sqlite.prepare("UPDATE depeg_events SET ended_at = ? WHERE id = 1").run(startedAt + 72 * 3600);
     const assertEquivalent = async () => {
-      expect(legacyComparable(await readDdrTrainingHistory(db, ["below"], windowStart)))
+      expect(legacyComparable(await readClosed(db)))
         .toBe(JSON.stringify(await legacyHistory(db)));
     };
     await assertEquivalent();
-    sqlite.exec("INSERT OR IGNORE INTO depeg_resolver_assessments SELECT id + 100, event_id, stablecoin_id, symbol, name, peg_currency, governance, direction, started_at, assessed_at, event_age_sec, 'age_1h', methodology_version, methodology_version_label, resolution_rubric_version, duration_model_version, incident_grouping_version, support_rules_version, resolution_tier, duration_suppressed, duration_suppressed_reason, median_remaining_sec, iqr_low_remaining_sec, iqr_high_remaining_sec, stratum, horizons_json, factors_json, row_json, created_at, updated_at FROM depeg_resolver_assessments WHERE checkpoint = 'latest'");
+    sqlite.exec(`${copyAssessments(100, "age_1h").replace("INSERT", "INSERT OR IGNORE")} WHERE checkpoint = 'latest'`);
     await assertEquivalent();
     sqlite.exec("INSERT OR IGNORE INTO depeg_resolver_assessments SELECT * FROM depeg_resolver_assessments");
     await assertEquivalent();
@@ -201,13 +202,13 @@ describe("DDR training corpus rollup", () => {
     const prepare = vi.spyOn(db, "prepare");
     const expected = JSON.stringify(await legacyHistory(db));
     prepare.mockClear();
-    expect(legacyComparable(await readDdrTrainingHistory(db, ["below"], windowStart))).toBe(expected);
+    expect(legacyComparable(await readClosed(db))).toBe(expected);
     expect(prepare.mock.calls.some(([sql]) => sql.includes("ddr-training-history-live"))).toBe(true);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM depeg_resolver_training_corpus").get()?.n)
       .toBe(TRAINING_ROLLUP_BACKFILL_EVENT_CAP);
-    expect(legacyComparable(await readDdrTrainingHistory(db, ["below"], windowStart))).toBe(expected);
+    expect(legacyComparable(await readClosed(db))).toBe(expected);
     prepare.mockClear();
-    expect(legacyComparable(await readDdrTrainingHistory(db, ["below"], windowStart))).toBe(expected);
+    expect(legacyComparable(await readClosed(db))).toBe(expected);
     expect(prepare.mock.calls).toHaveLength(1);
   });
 
@@ -218,7 +219,7 @@ describe("DDR training corpus rollup", () => {
     sqlite.exec("UPDATE depeg_resolver_training_corpus SET started_at = started_at - 1");
     const original = db.prepare.bind(db);
     const prepare = vi.spyOn(db, "prepare");
-    expect(legacyComparable(await readDdrTrainingHistory(db, ["below"], windowStart))).toBe(expected);
+    expect(legacyComparable(await readClosed(db))).toBe(expected);
     expect(prepare.mock.calls.some(([sql]) => sql.includes("ddr-training-history-live"))).toBe(true);
     sqlite.exec("DELETE FROM depeg_resolver_training_corpus");
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -226,15 +227,15 @@ describe("DDR training corpus rollup", () => {
       if (sql.includes("ddr-training-backfill")) throw new Error("backfill unavailable");
       return original(sql);
     });
-    expect(legacyComparable(await readDdrTrainingHistory(db, ["below"], windowStart))).toBe(expected);
+    expect(legacyComparable(await readClosed(db))).toBe(expected);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM depeg_resolver_training_corpus").get()?.n).toBe(0);
     prepare.mockImplementation((sql) => {
       if (sql.includes("/* pharos:ddr-training-history */")) throw new Error("rollup unreadable");
       return original(sql);
     });
-    expect(legacyComparable(await readDdrTrainingHistory(db, ["below"], windowStart))).toBe(expected);
+    expect(legacyComparable(await readClosed(db))).toBe(expected);
     prepare.mockImplementation(() => { throw new Error("database unavailable"); });
-    await expect(readDdrTrainingHistory(db, ["below"], windowStart)).rejects.toThrow("database unavailable");
+    await expect(readClosed(db)).rejects.toThrow("database unavailable");
   });
 
   it("preserves incident grouping and duration verdicts across rollup and live fallback", async () => {
@@ -261,7 +262,7 @@ describe("DDR training corpus rollup", () => {
         ${startedAt}, ${startedAt + 3600}, 0.95, 1, 1, 'backfill' FROM n;
     `);
     const prepare = vi.spyOn(db, "prepare");
-    const rows = await readDdrTrainingHistory(db, ["below"], windowStart);
+    const rows = await readClosed(db);
     expect(prepare.mock.calls).toHaveLength(1);
     const sql = prepare.mock.calls[0][0];
     const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(windowStart, ...auditVerdictNotInSql("provenance_audit_verdict", DDR_INELIGIBLE_AUDIT_VERDICTS).binds, "below");

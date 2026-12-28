@@ -1,4 +1,4 @@
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   classifyDigestChannelStatus,
@@ -11,7 +11,7 @@ import { renderDigestTweet } from "../../../lib/twitter-digest-text";
 import { readTwitterDigestDeliveryStatus } from "../../../lib/twitter-digest-ledger";
 import { publishDigestEdition } from "../publish";
 import { mapTelegramDigestPermittedDelivery, runTelegramDigestDeliveryWithPermit } from "../telegram-transport";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeNoopD1, makeRunCountingNoopD1 } from "../../../test-helpers/noop-d1";
 import {
   buildTelegramCreds,
@@ -35,9 +35,12 @@ import { fetchWithRetry } from "../../../lib/fetch-retry";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { DIGEST_MAX_EDITION_OUTPUT_TOKENS, WEEKLY_RECAP_LLM_CONFIG } from "../llm-config";
 
-const requestWeeklyCopy = (db: Parameters<typeof requestDigestCopy>[0]["db"]) => requestDigestCopy({
+const fixtures = setupSqliteFixtures(afterEach);
+
+type CopyRequest = Parameters<typeof requestDigestCopy>[0];
+const requestWeeklyCopy = (db: D1Database, overrides: Partial<CopyRequest> = {}) => requestDigestCopy({
   db, anthropicApiKey: "key", systemPrompt: "system", userPrompt: "user",
-  llmConfig: WEEKLY_RECAP_LLM_CONFIG, logPrefix: "test",
+  llmConfig: WEEKLY_RECAP_LLM_CONFIG, logPrefix: "test", ...overrides,
 });
 
 afterEach(() => {
@@ -60,19 +63,17 @@ function droppedStreamResponse(): Response {
   ]);
 }
 
-function completedStreamResponse(usage: Record<string, unknown>, model = "claude-opus-5-5"): Response {
+function textStreamResponse(text: string, usage: Record<string, unknown> = { output_tokens: 500 }): Response {
   return anthropicSseResponse([
-    { event: "message_start", data: { type: "message_start", message: { model, usage: { input_tokens: 100 } } } },
-    {
-      event: "content_block_delta",
-      data: {
-        type: "content_block_delta",
-        delta: { type: "text_delta", text: JSON.stringify({ title: "Title", text: "Text", extended: "Extended", meta: {} }) },
-      },
-    },
+    { event: "message_start", data: { type: "message_start", message: { model: "claude-opus-5-5", usage: { input_tokens: 100 } } } },
+    { event: "content_block_delta", data: { type: "content_block_delta", delta: { type: "text_delta", text } } },
     { event: "message_delta", data: { type: "message_delta", delta: { stop_reason: "end_turn" }, usage } },
     { event: "message_stop", data: { type: "message_stop" } },
   ]);
+}
+
+function completedStreamResponse(usage: Record<string, unknown>): Response {
+  return textStreamResponse(JSON.stringify({ title: "Title", text: "Text", extended: "Extended", meta: {} }), usage);
 }
 
 describe("digest LLM configuration", () => {
@@ -194,138 +195,109 @@ describe("requestDigestCopy refusals", () => {
         costUsd: 0.00175,
       },
     ]);
-    vi.useRealTimers();
   });
 
   it("stops retrying once unbilled post-submit failures exhaust the edition output budget", async () => {
     vi.useFakeTimers();
-    try {
-      vi.spyOn(Math, "random").mockReturnValue(0);
-      // `null` is the fetch-level timeout: the request reached Anthropic and may
-      // have been billed for a full generation, but no usage ever came back. The
-      // budget must charge it conservatively rather than treating it as free.
-      vi.mocked(fetchWithRetry).mockResolvedValue(null);
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    // `null` is the fetch-level timeout: the request reached Anthropic and may
+    // have been billed for a full generation, but no usage ever came back. The
+    // budget must charge it conservatively rather than treating it as free.
+    vi.mocked(fetchWithRetry).mockResolvedValue(null);
 
-      const pending = requestWeeklyCopy(db);
-      // Attach the rejection handler before advancing timers, otherwise the
-      // promise rejects while unobserved and Vitest reports it as unhandled.
-      const rejects = expect(pending).rejects.toThrow(/Claude API error/);
-      await vi.runAllTimersAsync();
-      await rejects;
+    const pending = requestWeeklyCopy(db);
+    // Attach the rejection handler before advancing timers, otherwise the
+    // promise rejects while unobserved and Vitest reports it as unhandled.
+    const rejects = expect(pending).rejects.toThrow(/Claude API error/);
+    await vi.runAllTimersAsync();
+    await rejects;
 
-      // Each request reserves its full `max_tokens` against the edition budget
-      // of two full requests. Charging each unknown outcome the full ceiling
-      // stops the loop after two attempts even though DIGEST_FETCH_MAX_RETRIES
-      // would allow a third.
-      expect(DIGEST_MAX_EDITION_OUTPUT_TOKENS / WEEKLY_RECAP_LLM_CONFIG.maxTokens).toBe(2);
-      expect(vi.mocked(fetchWithRetry)).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.useRealTimers();
-    }
+    // Each request reserves its full `max_tokens` against the edition budget
+    // of two full requests. Charging each unknown outcome the full ceiling
+    // stops the loop after two attempts even though DIGEST_FETCH_MAX_RETRIES
+    // would allow a third.
+    expect(DIGEST_MAX_EDITION_OUTPUT_TOKENS / WEEKLY_RECAP_LLM_CONFIG.maxTokens).toBe(2);
+    expect(vi.mocked(fetchWithRetry)).toHaveBeenCalledTimes(2);
   });
 
   it("keeps retrying server rejections, which are never billed for output", async () => {
     vi.useFakeTimers();
-    try {
-      vi.spyOn(Math, "random").mockReturnValue(0);
-      // A 529 is rejected before generation, so it must not consume the budget:
-      // charging it would disable overload retries after a single blip. A fresh
-      // Response per call keeps each error body readable.
-      vi.mocked(fetchWithRetry).mockImplementation(async () => new Response("overloaded", { status: 529 }));
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    // A 529 is rejected before generation, so it must not consume the budget:
+    // charging it would disable overload retries after a single blip. A fresh
+    // Response per call keeps each error body readable.
+    vi.mocked(fetchWithRetry).mockImplementation(async () => new Response("overloaded", { status: 529 }));
 
-      const pending = requestWeeklyCopy(db);
-      const rejects = expect(pending).rejects.toThrow(/Claude API error 529/);
-      await vi.runAllTimersAsync();
-      await rejects;
+    const pending = requestWeeklyCopy(db);
+    const rejects = expect(pending).rejects.toThrow(/Claude API error 529/);
+    await vi.runAllTimersAsync();
+    await rejects;
 
-      expect(vi.mocked(fetchWithRetry)).toHaveBeenCalledTimes(3);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(vi.mocked(fetchWithRetry)).toHaveBeenCalledTimes(3);
   });
 
   it("accounts the attempt and circuit outcome when the error body stalls", async () => {
     vi.useFakeTimers();
-    try {
-      let bodyCancelled = false;
-      const stalledBody = new ReadableStream<Uint8Array>({
-        start() {},
-        cancel() {
-          bodyCancelled = true;
-        },
-      });
-      vi.mocked(fetchWithRetry).mockResolvedValueOnce(new Response(stalledBody, { status: 400 }));
-      const reportAttempt = vi.fn(async (_attempts: unknown[]) => {});
+    let bodyCancelled = false;
+    const stalledBody = new ReadableStream<Uint8Array>({
+      start() {},
+      cancel() {
+        bodyCancelled = true;
+      },
+    });
+    vi.mocked(fetchWithRetry).mockResolvedValueOnce(new Response(stalledBody, { status: 400 }));
+    const reportAttempt = vi.fn(async (_attempts: unknown[]) => {});
 
-      const pending = requestDigestCopy({
-        db,
-        anthropicApiKey: "key",
-        systemPrompt: "system",
-        userPrompt: "user",
-        llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-        logPrefix: "test",
-        reportAttempt,
-      });
-      const rejects = expect(pending).rejects.toThrow(
-        /Claude API error 400: error body read failed \(TimeoutError\)/,
-      );
-      await vi.advanceTimersByTimeAsync(15_000);
-      await rejects;
+    const pending = requestWeeklyCopy(db, { reportAttempt });
+    const rejects = expect(pending).rejects.toThrow(
+      /Claude API error 400: error body read failed \(TimeoutError\)/,
+    );
+    await vi.advanceTimersByTimeAsync(15_000);
+    await rejects;
 
-      expect(bodyCancelled).toBe(true);
-      expect(recordOutcomeSafe).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.ANTHROPIC, false);
-      expect(reportAttempt).toHaveBeenCalledTimes(1);
-      expect(reportAttempt.mock.calls[0]![0]).toMatchObject([{ httpAttempt: 1, httpStatus: 400 }]);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(bodyCancelled).toBe(true);
+    expect(recordOutcomeSafe).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.ANTHROPIC, false);
+    expect(reportAttempt).toHaveBeenCalledTimes(1);
+    expect(reportAttempt.mock.calls[0]![0]).toMatchObject([{ httpAttempt: 1, httpStatus: 400 }]);
   });
 
   it("retries a dropped stream and keeps the completed retry", async () => {
     vi.useFakeTimers();
-    try {
-      vi.spyOn(Math, "random").mockReturnValue(0);
-      vi.mocked(fetchWithRetry)
-        .mockResolvedValueOnce(droppedStreamResponse())
-        .mockResolvedValueOnce(completedStreamResponse({ output_tokens: 50 }));
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.mocked(fetchWithRetry)
+      .mockResolvedValueOnce(droppedStreamResponse())
+      .mockResolvedValueOnce(completedStreamResponse({ output_tokens: 50 }));
 
-      const pending = requestWeeklyCopy(db);
-      await vi.advanceTimersByTimeAsync(10_000);
-      const result = await pending;
+    const pending = requestWeeklyCopy(db);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const result = await pending;
 
-      expect(result).toMatchObject({ kind: "ok", digestText: "Text" });
-      expect(result.llmAttempts).toMatchObject([
-        { httpAttempt: 1, httpStatus: 200, outputTokens: null, stopReason: null, costUsd: null },
-        { httpAttempt: 2, httpStatus: 200, outputTokens: 50, stopReason: "end_turn" },
-      ]);
-      expect(recordOutcomeSafe).toHaveBeenCalledTimes(1);
-      expect(recordOutcomeSafe).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.ANTHROPIC, true);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(result).toMatchObject({ kind: "ok", digestText: "Text" });
+    expect(result.llmAttempts).toMatchObject([
+      { httpAttempt: 1, httpStatus: 200, outputTokens: null, stopReason: null, costUsd: null },
+      { httpAttempt: 2, httpStatus: 200, outputTokens: 50, stopReason: "end_turn" },
+    ]);
+    expect(recordOutcomeSafe).toHaveBeenCalledTimes(1);
+    expect(recordOutcomeSafe).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.ANTHROPIC, true);
   });
 
   it("charges a dropped stream the full ceiling, so repeated drops stop at the edition budget", async () => {
     vi.useFakeTimers();
-    try {
-      vi.spyOn(Math, "random").mockReturnValue(0);
-      // A dropped 200 stream never reports usage and may have been billed for
-      // a complete generation. Charging it nothing would let every HTTP retry
-      // run; charging the full max_tokens stops once the budget is spent.
-      vi.mocked(fetchWithRetry).mockImplementation(async () => droppedStreamResponse());
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    // A dropped 200 stream never reports usage and may have been billed for
+    // a complete generation. Charging it nothing would let every HTTP retry
+    // run; charging the full max_tokens stops once the budget is spent.
+    vi.mocked(fetchWithRetry).mockImplementation(async () => droppedStreamResponse());
 
-      const pending = requestWeeklyCopy(db);
-      const rejects = expect(pending).rejects.toThrow(/ended before message_stop/);
-      await vi.advanceTimersByTimeAsync(60_000);
-      await rejects;
+    const pending = requestWeeklyCopy(db);
+    const rejects = expect(pending).rejects.toThrow(/ended before message_stop/);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await rejects;
 
-      // Two full-ceiling charges spend the two-request edition budget, so the
-      // third HTTP attempt DIGEST_FETCH_MAX_RETRIES allows never starts.
-      expect(vi.mocked(fetchWithRetry)).toHaveBeenCalledTimes(2);
-      expect(recordOutcomeSafe).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.ANTHROPIC, false);
-    } finally {
-      vi.useRealTimers();
-    }
+    // Two full-ceiling charges spend the two-request edition budget, so the
+    // third HTTP attempt DIGEST_FETCH_MAX_RETRIES allows never starts.
+    expect(vi.mocked(fetchWithRetry)).toHaveBeenCalledTimes(2);
+    expect(recordOutcomeSafe).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.ANTHROPIC, false);
   });
 
   it("prices and attributes a server-side fallback across every billed model attempt", async () => {
@@ -358,14 +330,7 @@ describe("requestDigestCopy refusals", () => {
       iterations: [{ type: "message", model: null, input_tokens: 100, output_tokens: 3000 }],
     }));
 
-    const result = await requestDigestCopy({
-      db,
-      anthropicApiKey: "key",
-      systemPrompt: "system",
-      userPrompt: "user",
-      llmConfig: { ...WEEKLY_RECAP_LLM_CONFIG, model: "claude-opus-5-5" },
-      logPrefix: "test",
-    });
+    const result = await requestWeeklyCopy(db, { llmConfig: { ...WEEKLY_RECAP_LLM_CONFIG, model: "claude-opus-5-5" } });
 
     expect(result.llmAttempts).toMatchObject([{
       servedModel: "claude-opus-5-5",
@@ -374,17 +339,9 @@ describe("requestDigestCopy refusals", () => {
   });
 });
 
-function textStreamResponse(text: string, outputTokens = 500): Response {
-  return anthropicSseResponse([
-    { event: "message_start", data: { type: "message_start", message: { model: "claude-opus-5-5", usage: { input_tokens: 100 } } } },
-    { event: "content_block_delta", data: { type: "content_block_delta", delta: { type: "text_delta", text } } },
-    { event: "message_delta", data: { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: outputTokens } } },
-    { event: "message_stop", data: { type: "message_stop" } },
-  ]);
-}
-
 describe("requestDigestCopy heavy profile", () => {
   const db = {} as D1Database;
+  const prompts = { systemPrompt: "writer system", userPrompt: "evidence packet" };
   const draft = JSON.stringify({ title: "Draft title", text: "Draft text", extended: "Draft extended copy.", meta: { lead: "depeg" } });
   const revised = JSON.stringify({ title: "Revised title", text: "Revised text", extended: "Revised extended copy.", meta: { lead: "depeg" } });
   const audit = JSON.stringify({
@@ -407,15 +364,7 @@ describe("requestDigestCopy heavy profile", () => {
       .mockResolvedValueOnce(textStreamResponse(`Audit:\n${audit}`))
       .mockResolvedValueOnce(textStreamResponse(revised));
 
-    const result = await requestDigestCopy({
-      db,
-      anthropicApiKey: "key",
-      systemPrompt: "writer system",
-      userPrompt: "evidence packet",
-      llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-      llmProfile: "heavy",
-      logPrefix: "test",
-    });
+    const result = await requestWeeklyCopy(db, { ...prompts, llmProfile: "heavy" });
 
     expect(result).toMatchObject({ kind: "ok", digestTitle: "Revised title", llmProfile: "heavy", copyServedModel: "claude-opus-5-5" });
     expect(result.llmAttempts.map((attempt) => attempt.requestKind)).toEqual(["original", "audit", "revise"]);
@@ -443,15 +392,7 @@ describe("requestDigestCopy heavy profile", () => {
       .mockResolvedValueOnce(textStreamResponse(draft))
       .mockResolvedValue(new Response("bad request", { status: 400 }));
 
-    const result = await requestDigestCopy({
-      db,
-      anthropicApiKey: "key",
-      systemPrompt: "writer system",
-      userPrompt: "evidence packet",
-      llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-      llmProfile: "heavy",
-      logPrefix: "test",
-    });
+    const result = await requestWeeklyCopy(db, { ...prompts, llmProfile: "heavy" });
 
     expect(result).toMatchObject({ kind: "ok", digestTitle: "Draft title", heavy: { outcome: "audit-failed", draft: null } });
     expect(vi.mocked(recordOutcomeSafe)).toHaveBeenCalledTimes(1);
@@ -467,16 +408,7 @@ describe("requestDigestCopy heavy profile", () => {
       .mockResolvedValueOnce(textStreamResponse(audit))
       .mockResolvedValueOnce(textStreamResponse(overlong));
 
-    const result = await requestDigestCopy({
-      db,
-      anthropicApiKey: "key",
-      systemPrompt: "writer system",
-      userPrompt: "evidence packet",
-      llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-      llmProfile: "heavy",
-      validationProfile: { kind: "weekly" },
-      logPrefix: "test",
-    });
+    const result = await requestWeeklyCopy(db, { ...prompts, llmProfile: "heavy", validationProfile: { kind: "weekly" } });
 
     expect(result.llmAttempts.map((attempt) => attempt.requestKind)).toEqual(["original", "corrective", "audit", "revise"]);
     expect(result).toMatchObject({ digestTitle: "Draft title", heavy: { outcome: "draft-kept-revision-worse" } });
@@ -485,14 +417,7 @@ describe("requestDigestCopy heavy profile", () => {
 
   it("makes no heavy requests under the standard profile", async () => {
     vi.mocked(fetchWithRetry).mockResolvedValueOnce(textStreamResponse(draft));
-    const result = await requestDigestCopy({
-      db,
-      anthropicApiKey: "key",
-      systemPrompt: "writer system",
-      userPrompt: "evidence packet",
-      llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-      logPrefix: "test",
-    });
+    const result = await requestWeeklyCopy(db, prompts);
     expect(vi.mocked(fetchWithRetry)).toHaveBeenCalledTimes(1);
     expect(result.heavy).toBeUndefined();
     expect(JSON.parse(result.digestMeta!)).toMatchObject({ llm: { profile: "standard" } });
@@ -511,11 +436,6 @@ describe("insertDigestRecord", () => {
       digestMeta: JSON.stringify({ type: "daily" }),
       signal,
     };
-  }
-
-  function setupDigestSqlite(): DatabaseSync {
-    const sqlite = createLatestSchemaSqlite().sqlite;
-    return sqlite;
   }
 
   function sqliteD1(
@@ -557,31 +477,27 @@ describe("insertDigestRecord", () => {
 
   it("does not duplicate the digest row when a retried D1 write already committed", async () => {
     vi.useFakeTimers();
-    const sqlite = setupDigestSqlite();
+    const { sqlite } = fixtures.open();
     const db = sqliteD1(sqlite, (runCount) =>
       runCount === 1 ? new Error("D1 DB storage operation exceeded timeout") : null,
     );
 
-    try {
-      const pending = expect(insertDigestRecord(makeOptions(db))).resolves.toBeUndefined();
-      await vi.runAllTimersAsync();
-      await pending;
+    const pending = expect(insertDigestRecord(makeOptions(db))).resolves.toBeUndefined();
+    await vi.runAllTimersAsync();
+    await pending;
 
-      const rows = sqlite
-        .prepare("SELECT generated_at, digest_text, digest_title, input_data, digest_extended, digest_meta FROM daily_digest")
-        .all();
-      expect(db.getRunCount()).toBe(2);
-      expect(rows).toEqual([{
-        generated_at: 1_710_000_000,
-        digest_text: "Digest body",
-        digest_title: "Digest title",
-        input_data: '{"ok":true}',
-        digest_extended: "Extended body",
-        digest_meta: '{"type":"daily"}',
-      }]);
-    } finally {
-      sqlite.close();
-    }
+    const rows = sqlite
+      .prepare("SELECT generated_at, digest_text, digest_title, input_data, digest_extended, digest_meta FROM daily_digest")
+      .all();
+    expect(db.getRunCount()).toBe(2);
+    expect(rows).toEqual([{
+      generated_at: 1_710_000_000,
+      digest_text: "Digest body",
+      digest_title: "Digest title",
+      input_data: '{"ok":true}',
+      digest_extended: "Extended body",
+      digest_meta: '{"type":"daily"}',
+    }]);
   });
 
   it("honors an already-aborted signal before preparing the insert", async () => {
@@ -797,10 +713,6 @@ function makeCommitThenTimeoutDb(db: D1Database): {
   return { db: retrying, getInsertAttempts: () => insertAttempts };
 }
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("publishDigestEdition after a commit-then-timeout D1 retry", () => {
   it.each([
     ["none", null, null], ["circuit", "skipped: circuit-open", null],
@@ -810,36 +722,32 @@ describe("publishDigestEdition after a commit-then-timeout D1 retry", () => {
     const held = mode !== "none";
     if (mode === "circuit" || mode === "unknown-existing") vi.mocked(shouldAttemptFetch).mockResolvedValueOnce(false);
     vi.useFakeTimers();
-    const { sqlite, db: sqliteDb } = createLatestSchemaSqlite();
-    try {
-      if (mode === "unknown-existing") {
-        sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-          "digest:2024-03-09", JSON.stringify({ schemaVersion: 1, state: "execution_unknown", editionNumber: null, attempts: 1, createdAt: GENERATED_AT, updatedAt: GENERATED_AT }), GENERATED_AT,
-        );
-      }
-      const { db, getInsertAttempts } = makeCommitThenTimeoutDb(sqliteDb);
-      const pending = publishDigestEdition({
-        db, kind: "weekly", generatedAt: GENERATED_AT, digestDate: "2024-03-09", editionNumber: null,
-        copy: { title: "Treasury yields hold steady", text: "Digest body for the week.", extended: "Extended digest body for the week.", meta: JSON.stringify({ type: "weekly" }) },
-        inputData: { activeDepegCount: 2 },
-        safetyContext: mode === "stale-safety" ? { status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null, reason: "legacy-unbound" } : null,
-        qualityGateStatus: null, degradedReasons: [], safetyMap: null,
-        twitter: { creds: held ? { apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" } : null, markerKey: "digest:2024-03-09", required: true, missingCredentialNames: [] },
-        telegram: { creds: null, editionKey: "weekly:2024-03-09", required: true, missingCredentialNames: [] },
-      });
-      await vi.runAllTimersAsync();
-      const outcome = await pending;
-      expect(getInsertAttempts()).toBe(2);
-      expect(sqlite.prepare("SELECT generated_at, digest_title FROM daily_digest").all())
-        .toEqual([{ generated_at: GENERATED_AT, digest_title: "Treasury yields hold steady" }]);
-      if (held) {
-        expect(outcome.tweetStatus).toBe(wantStatus);
-        expect(await readTwitterDigestDeliveryStatus(sqliteDb, "digest:2024-03-09")).toBe(wantLedger);
-      }
-      expect(outcome.outputPublishedAt).toBe(GENERATED_AT);
-    } finally {
-      sqlite.close();
+    const { sqlite, db: sqliteDb } = fixtures.open();
+    if (mode === "unknown-existing") {
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+        "digest:2024-03-09", JSON.stringify({ schemaVersion: 1, state: "execution_unknown", editionNumber: null, attempts: 1, createdAt: GENERATED_AT, updatedAt: GENERATED_AT }), GENERATED_AT,
+      );
     }
+    const { db, getInsertAttempts } = makeCommitThenTimeoutDb(sqliteDb);
+    const pending = publishDigestEdition({
+      db, kind: "weekly", generatedAt: GENERATED_AT, digestDate: "2024-03-09", editionNumber: null,
+      copy: { title: "Treasury yields hold steady", text: "Digest body for the week.", extended: "Extended digest body for the week.", meta: JSON.stringify({ type: "weekly" }) },
+      inputData: { activeDepegCount: 2 },
+      safetyContext: mode === "stale-safety" ? { status: "unavailable", expectedModel: "v9", identity: null, publishedAt: null, reason: "legacy-unbound" } : null,
+      qualityGateStatus: null, degradedReasons: [], safetyMap: null,
+      twitter: { creds: held ? { apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" } : null, markerKey: "digest:2024-03-09", required: true, missingCredentialNames: [] },
+      telegram: { creds: null, editionKey: "weekly:2024-03-09", required: true, missingCredentialNames: [] },
+    });
+    await vi.runAllTimersAsync();
+    const outcome = await pending;
+    expect(getInsertAttempts()).toBe(2);
+    expect(sqlite.prepare("SELECT generated_at, digest_title FROM daily_digest").all())
+      .toEqual([{ generated_at: GENERATED_AT, digest_title: "Treasury yields hold steady" }]);
+    if (held) {
+      expect(outcome.tweetStatus).toBe(wantStatus);
+      expect(await readTwitterDigestDeliveryStatus(sqliteDb, "digest:2024-03-09")).toBe(wantLedger);
+    }
+    expect(outcome.outputPublishedAt).toBe(GENERATED_AT);
   });
 });
 

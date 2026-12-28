@@ -94,6 +94,10 @@ const reconcileStatusStateMock = vi.fn(async (
     persistenceSucceeded: true,
   };
 });
+const divergence = (hasDivergence: boolean, severityDelta: number, statusSeverity: number, probeSeverity: number, details: string) =>
+  (_status: unknown, _probe: unknown, _now: number, streak: number | null) => ({
+    hasDivergence, severityDelta, statusSeverity, probeSeverity, details, probeAgeSeconds: 0, consecutiveDivergent: streak,
+  });
 const buildDiscrepancyMock = vi.fn((_status: unknown, _probe: unknown, _now: number, streak: number | null) => ({
   hasDivergence: true,
   severityDelta: 1,
@@ -154,17 +158,12 @@ const {
 } = await import("../status-self-check");
 const { STATUS_PROBE_THRESHOLDS } = await import("@shared/lib/status-thresholds");
 
+const lastProbeWrite = () => (writeStatusProbeRunMock.mock.lastCall as unknown[] | undefined)?.[2];
+const metadataOf = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
+
 /** Status and probe agree at severity 1; the divergence streak passes through unchanged. */
 function mockNoDivergence(): void {
-  buildDiscrepancyMock.mockImplementation((_status: unknown, _probe: unknown, _now: number, streak: number | null) => ({
-    hasDivergence: false,
-    severityDelta: 0,
-    statusSeverity: 1,
-    probeSeverity: 1,
-    details: "no-divergence",
-    probeAgeSeconds: 0,
-    consecutiveDivergent: streak,
-  }));
+  buildDiscrepancyMock.mockImplementation(divergence(false, 0, 1, 1, "no-divergence"));
 }
 
 async function importFreshSelfCheck() {
@@ -236,15 +235,7 @@ describe("runStatusSelfCheck", () => {
       buildProbeResponse(input, "healthy", init),
     );
     routeMock.mockImplementation(async ({ url }: { url: URL }) => buildProbeResponse(url));
-    buildDiscrepancyMock.mockImplementation((_status: unknown, _probe: unknown, _now: number, streak: number | null) => ({
-      hasDivergence: true,
-      severityDelta: 1,
-      statusSeverity: 2,
-      probeSeverity: 1,
-      details: "forced-divergence",
-      probeAgeSeconds: 0,
-      consecutiveDivergent: streak,
-    }));
+    buildDiscrepancyMock.mockImplementation(divergence(true, 1, 2, 1, "forced-divergence"));
     computeRawStatusMock.mockResolvedValue(buildRawStatus());
     reconcileStatusStateMock.mockResolvedValue({
       effectiveStatus: "stale",
@@ -525,7 +516,7 @@ describe("runStatusSelfCheck", () => {
     const result = await selfCheck({
       selfUrl: "secret",
     });
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       rawSnapshotPersistenceSucceeded?: boolean;
     };
 
@@ -601,10 +592,8 @@ describe("runStatusSelfCheck", () => {
     mockProbeFailures(1);
 
     const result = await runStagingSelfCheck();
-    const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
-    const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
-      unknown[] | undefined;
-    const latestProbeWrite = latestProbeWriteCall?.[2] as {
+    const metadata = metadataOf(result);
+    const latestProbeWrite = lastProbeWrite() as {
       status?: string;
       failCount?: number;
       details?: {
@@ -659,7 +648,7 @@ describe("runStatusSelfCheck", () => {
     });
 
     const result = await selfCheck();
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       failedOutputs: string[];
       discrepancyStreak: number | null;
       discrepancy: { consecutiveDivergent: number | null };
@@ -759,19 +748,11 @@ describe("runStatusSelfCheck", () => {
       effectiveStatus: "healthy",
       persistenceSucceeded: true,
     });
-    buildDiscrepancyMock.mockImplementationOnce((_status: unknown, _probe: unknown, _now: number, streak: number | null) => ({
-      hasDivergence: false,
-      severityDelta: 0,
-      statusSeverity: 0,
-      probeSeverity: 0,
-      details: "no-divergence",
-      probeAgeSeconds: 0,
-      consecutiveDivergent: streak,
-    }));
+    buildDiscrepancyMock.mockImplementationOnce(divergence(false, 0, 0, 0, "no-divergence"));
     mockProbeFailures(0);
 
     const result = await selfCheck({ selfUrl: "secret" });
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       freshnessDiagnostics?: Array<{ key?: string; freshnessSource?: string; failureSource?: string }>;
     };
 
@@ -793,7 +774,7 @@ describe("runStatusSelfCheck", () => {
     mockProbeFailures(3);
 
     const result = await runStagingSelfCheck();
-    const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
+    const metadata = metadataOf(result);
 
     expect(metadata.probeFailureStreak).toBe(3);
     expect(metadata.probeBaseUrl).toBe("https://staging.api.pharos.watch");
@@ -823,7 +804,7 @@ describe("runStatusSelfCheck", () => {
     });
 
     const result = await run({} as D1Database, { selfUrl: "https://api.pharos.watch" });
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       probeStatus?: string;
       transportStatus?: string;
       probePlanes?: { internal?: { status?: string } };
@@ -863,7 +844,7 @@ describe("runStatusSelfCheck", () => {
     });
 
     const result = await selfCheck();
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       reason?: string;
       failedOutputs?: string[];
       probeStatus?: string;
@@ -884,7 +865,7 @@ describe("runStatusSelfCheck", () => {
       selfUrl: "https://api.pharos.watch",
       ctx,
     });
-    const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
+    const metadata = metadataOf(result);
 
     expect(routeMock).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith("https://api.pharos.watch/api/health", expect.any(Object));
@@ -903,7 +884,7 @@ describe("runStatusSelfCheck", () => {
       siteApiSharedSecret: "site-secret",
       siteSessionSigningKey,
     });
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       probePlanes?: { external?: { origins?: string[]; sampleCount?: number } };
       failCount?: number; siteDataProbe?: { path: string; ok: boolean }; probeFreshnessWarnings?: unknown[];
     };
@@ -946,7 +927,7 @@ describe("runStatusSelfCheck", () => {
       ctx,
       siteApiSharedSecret: null,
     });
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       failCount?: number;
       probePlanes?: { external?: { sampleCount?: number; origins?: string[] } };
       slowestProbes?: Array<{ label?: string; status?: number; error?: string | null }>;
@@ -973,12 +954,10 @@ describe("runStatusSelfCheck", () => {
       ctx,
       siteApiSharedSecret: "site-secret",
     });
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
+    const metadata = metadataOf(result) as {
       internalExternalDiscrepancy?: { reason?: string; hasDivergence?: boolean };
     };
-    const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
-      unknown[] | undefined;
-    const latestProbeWrite = latestProbeWriteCall?.[2] as {
+    const latestProbeWrite = lastProbeWrite() as {
       details?: {
         internalExternalDiscrepancy?: { reason?: string; hasDivergence?: boolean };
       };
@@ -1058,15 +1037,7 @@ describe("health probe semantic classification", () => {
       consecutiveProbeFailures: 0,
       persistenceSucceeded: true,
     });
-    buildDiscrepancyMock.mockImplementation((_status: unknown, _probe: unknown, _now: number, streak: number | null) => ({
-      hasDivergence: false,
-      severityDelta: 0,
-      statusSeverity: 0,
-      probeSeverity: 0,
-      details: "no-divergence",
-      probeAgeSeconds: 0,
-      consecutiveDivergent: streak,
-    }));
+    buildDiscrepancyMock.mockImplementation(divergence(false, 0, 0, 0, "no-divergence"));
   });
 
   function mockHealthBody(body: unknown): void {
@@ -1080,9 +1051,7 @@ describe("health probe semantic classification", () => {
 
     await runStagingSelfCheck();
 
-    const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
-      unknown[] | undefined;
-    const latestProbeWrite = latestProbeWriteCall?.[2] as { status?: string };
+    const latestProbeWrite = lastProbeWrite() as { status?: string };
     expect(latestProbeWrite.status).toBe("stale");
   });
 
@@ -1091,9 +1060,7 @@ describe("health probe semantic classification", () => {
 
     await runStagingSelfCheck();
 
-    const latestProbeWriteCall = writeStatusProbeRunMock.mock.calls[writeStatusProbeRunMock.mock.calls.length - 1] as
-      unknown[] | undefined;
-    const latestProbeWrite = latestProbeWriteCall?.[2] as { status?: string };
+    const latestProbeWrite = lastProbeWrite() as { status?: string };
     expect(latestProbeWrite.status).toBe("stale");
     // The status enum is checked first, and only a valid hold marker suppresses semantics (ADR-42).
     for (const [status, held, probe] of [["weird", HELD, "stale"], ["degraded", "garbage", "degraded"], ["degraded", {}, "degraded"]]) {
@@ -1107,7 +1074,7 @@ describe("health probe semantic classification", () => {
     mockHealthBody("not-json");
 
     const result = await runStagingSelfCheck();
-    const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
+    const metadata = metadataOf(result);
     expect(metadata.probeStatus).not.toBe("healthy");
     expect(metadata.probeStatus).toBe("stale");
     expect(metadata.semanticStatus).toBeNull();
