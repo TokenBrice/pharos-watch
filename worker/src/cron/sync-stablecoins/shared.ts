@@ -27,6 +27,7 @@ import { setCacheIfNewer, getCache } from "../../lib/db-cache";
 import { parseJsonObject } from "../../lib/json-parse";
 import { getPriceCache, type PriceCacheEntry } from "../../lib/price-cache";
 import { hasAuthoritativePriceRoute } from "../../lib/authoritative-price-sources";
+import { isContractNavOnlyPrice, isContractNavSource } from "../../lib/authoritative-price-sources/lorenzo-nav";
 import { isDefiLlamaContractQuoteExcluded } from "../../lib/defillama-contract-quote-exclusions";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { CronResult } from "../../lib/cron-logger";
@@ -472,6 +473,7 @@ export function hasExpiredLowVolumePrice(
 /** A staged, cached or restored quote that this release would no longer collect for the asset. */
 export function isRetiredQuote(assetId: string, source: string | null | undefined, nowSec: number, chain?: string): boolean {
   const parts = splitCompositePriceSource(source ?? "");
+  if (isContractNavOnlyPrice(assetId) && !isContractNavSource(source)) return true;
   if (parts.includes("coingecko-low-volume") && isLowVolumeReviewExpired(assetId, nowSec)) return true;
   const quoteChain = shareRateQuoteChain(assetId);
   // Cached rows never say which chain's vault they price, so they cannot stand in for the quoted one.
@@ -487,7 +489,24 @@ function hasRetiredPrice(asset: PeggedAsset, nowSec: number): boolean {
   if (asset.priceSource !== "cached") return isRetiredQuote(asset.id, asset.priceSource, nowSec);
   const sources = [...asset.agreeSources ?? [], ...asset.consensusSources ?? []].filter((source) => source !== "cached");
   return sources.length > 0 ? sources.some((source) => isRetiredQuote(asset.id, source, nowSec))
-    : isLowVolumeReviewExpired(asset.id, nowSec) || isDefiLlamaContractQuoteExcluded(asset.id) || WITHDRAWN_INHERITED_PRICE_IDS.has(asset.id) || shareRateQuoteChain(asset.id) !== undefined;
+    : isContractNavOnlyPrice(asset.id) || isLowVolumeReviewExpired(asset.id, nowSec) || isDefiLlamaContractQuoteExcluded(asset.id) || WITHDRAWN_INHERITED_PRICE_IDS.has(asset.id) || shareRateQuoteChain(asset.id) !== undefined;
+}
+
+/**
+ * Clears any price a contract-NAV-only coin did not get from that NAV (DEC-20261228-22). Runs after overrides and
+ * before price_cache staging, so a declined, rejected or skipped NAV withholds the price instead of leaving a quote.
+ */
+export function withholdMarketPricesFromContractNavCoins(assets: readonly PeggedAsset[], nowSec: number): void {
+  for (const asset of assets) {
+    if (asset.price == null || !isContractNavOnlyPrice(asset.id) || !hasRetiredPrice(asset, nowSec)) continue;
+    logWorkerEvent({
+      scope: "handler", level: "warn", job: "sync-stablecoins", event: "contract-nav-price-unavailable",
+      message: "Contract NAV price unavailable; withholding the market quote",
+      metadata: { stablecoinId: asset.id, reason: "contract-nav-price-unavailable",
+        marketSource: asset.priceSource ?? null, marketPrice: asset.price, marketObservedAt: assetPriceObservationClock(asset) },
+    });
+    clearPriceMetadata(asset);
+  }
 }
 
 export function clearPriceMetadata(asset: PeggedAsset): void {

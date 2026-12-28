@@ -69,6 +69,7 @@ import {
   isContractRefreshSource,
   isRetiredQuote,
   validateAssetPricingSourceFreshness,
+  withholdMarketPricesFromContractNavCoins,
   type CronResult,
 } from "./shared";
 import {
@@ -162,6 +163,7 @@ export async function runPostEnrichmentPricePipeline(
     if (asset.frozen) frozenIds.add(asset.id);
   }
   const assets = input.assets.filter((asset) => !frozenIds.has(asset.id));
+  withholdMarketPricesFromContractNavCoins(assets, Math.floor(Date.now() / 1000));
 
   // --- Reject unreasonable prices BEFORE caching ---
   let rejectedCount = 0;

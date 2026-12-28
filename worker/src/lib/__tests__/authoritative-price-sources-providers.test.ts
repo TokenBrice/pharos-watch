@@ -532,6 +532,14 @@ describe("lorenzoUnitNavProvider", () => {
     });
     await expect(live(ctxWith(undefined, { rate: 1.0355, observedAt: NOW - CACHED_VAULT_RATE_MAX_AGE_SEC - 1 }))).rejects.toThrow("RPC unavailable");
   });
+
+  it("lets a market quote never block the cached-rate rescue", async () => {
+    evmCall.mockRejectedValue(new Error("RPC unavailable"));
+    const rescue = (priceSource: string) => lorenzoUnitNavProvider.fetchLivePrice!(
+      freshParent(ID, 1.009, priceSource), ctxWith(undefined, { rate: 1.0355, observedAt: NOW - 300 }));
+    await expect(rescue("coingecko")).resolves.toMatchObject({ price: 1.0355 * 0.9994, source: "protocol-redeem-cached-rate" });
+    await expect(rescue("protocol-redeem")).rejects.toThrow("RPC unavailable");
+  });
 });
 
 describe("Wave 2 authoritative adapters", () => {

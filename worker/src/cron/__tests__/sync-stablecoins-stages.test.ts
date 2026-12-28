@@ -1,5 +1,8 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import * as replayCache from "../../lib/price-cache";
+import * as evmRpc from "../../lib/evm-rpc";
+import { encodeUint256 } from "../../lib/evm-selectors";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { loadReplayPriceCacheForTrustedContinuity as loadReplay } from "../sync-stablecoins/shared";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
@@ -65,6 +68,7 @@ vi.mock("../../lib/authoritative-price-sources", async () => ({
     skippedCircuitOpen: 0,
     skippedBudget: 0,
     timedOut: false,
+    assetAttempts: [],
   })),
   fetchAuthoritativeLivePriceOverrides: pricingStageMocks.fetchAuthoritativeLivePriceOverrides,
 }));
@@ -179,6 +183,59 @@ describe("sync-stablecoins stage helpers", () => {
       priceConfidence: "high",
       priceObservedAt: syncStartSec - 15,
       priceObservedAtMode: "upstream",
+    });
+  });
+
+  describe("primary path for contract-NAV-only Lorenzo sUSD1+", () => {
+    const ID = "susd1plus-lorenzo", USD1 = "usd1-world-liberty-financial";
+    const NAV_RAW = 1_035_593_290_000_000_000n;
+    const run = async (quote: { price: number; source: string }, nav: bigint | "skipped", usd1 = "binance+coingecko") => {
+      const now = Math.floor(Date.now() / 1000);
+      const actual = await vi.importActual<typeof import("../../lib/authoritative-price-sources")>("../../lib/authoritative-price-sources");
+      const read = vi.spyOn(evmRpc, "fetchEvmCallHexAtBlock").mockImplementation(async () => `0x${encodeUint256(nav === "skipped" ? 0n : nav)}`);
+      pricingStageMocks.fetchAuthoritativeLivePriceOverrides.mockImplementation(async (...args: Parameters<typeof actual.fetchAuthoritativeLivePriceOverrides>) => {
+        if (nav !== "skipped") return actual.fetchAuthoritativeLivePriceOverrides(...args);
+        const stats = args[3]?.stats;
+        if (stats) stats.skippedBudget += 1;
+        return new Map();
+      });
+      const result = (price: number, source: string) => makePrimaryPriceResultFixture({
+        price, source, selectedSource: source.split("+")[0], confidence: source.includes("+") ? "high" : "single-source",
+        candidateSources: source.split("+"), agreeSources: source.split("+"),
+        allPrices: Object.fromEntries(source.split("+").map((key) => [key, price])), observedAt: now - 30,
+      });
+      pricingStageMocks.fetchPrimaryPrices.mockResolvedValue({
+        results: new Map([[USD1, result(0.9994, usd1)], [ID, result(quote.price, quote.source)]]), stats: {}, providerDiagnostics: [],
+      });
+      const row = (id: string, symbol: string): PeggedAsset => ({ ...makePricedAsset(), id, name: symbol, symbol, navToken: id === ID });
+      const lorenzo = row(ID, "sUSD1+");
+      const { db, sqlite } = createLatestSchemaSqlite();
+      try {
+        const stage = await runStablecoinsPricingStage({ db, assets: [row(USD1, "USD1"), lorenzo], previousAssetsById: new Map(), syncStartSec: now, ...noFx });
+        if (!("priceCacheEntries" in stage)) throw new Error("Expected a completed pricing stage");
+        return { lorenzo, cached: stage.priceCacheEntries.filter(({ id }) => id === ID), usd1Cached: stage.priceCacheEntries.some(({ id }) => id === USD1),
+          stats: stage.metadata.authoritativeOverrideStats };
+      } finally { sqlite.close(); read.mockRestore(); }
+    };
+
+    const quotes = [{ price: 1.009, source: "coingecko" }, { price: 1.0656, source: "dexscreener-exact" }];
+    it.each(quotes.flatMap((quote) => ([
+      ["single-source USD1", quote, NAV_RAW, "coingecko"],
+      ["a zero NAV", quote, 0n, undefined],
+      ["an out-of-bounds NAV", quote, 10_000_001_000_000_000_000n, undefined],
+      ["a skipped override", quote, "skipped", undefined],
+    ] as const)))("withholds the price on %s with market quote %j", async (_case, quote, nav, usd1) => {
+      const { lorenzo, cached, usd1Cached } = await run(quote, nav, usd1);
+      expect(lorenzo.price).toBeNull();
+      expect(cached).toEqual([]);
+      expect(usd1Cached).toBe(true);
+    });
+
+    it.each(quotes)("publishes the live NAV product and keeps the $source quote as a comparison", async (quote) => {
+      const { lorenzo, cached, stats } = await run(quote, NAV_RAW);
+      expect(lorenzo).toMatchObject({ price: 1.03559329 * 0.9994, priceSource: "protocol-redeem" });
+      expect(cached).toMatchObject([{ price: 1.03559329 * 0.9994, source: "protocol-redeem" }]);
+      expect(stats.displacedMarketComparisons).toMatchObject([{ assetId: ID, marketPrice: quote.price, marketSource: quote.source }]);
     });
   });
 

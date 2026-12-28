@@ -128,6 +128,64 @@ describe("runSharedPriceCompletion authoritative repair", () => {
     expect(asset.priceSource).toBeUndefined();
   });
 
+  describe("contract-NAV-only pricing for Lorenzo sUSD1+ (DEC-20261228-22)", () => {
+    const ID = "susd1plus-lorenzo";
+    const complete = async (overrides: {
+      asset?: Partial<PeggedAsset>; replay?: { price: number; source: string }; staged?: boolean; rejected?: boolean;
+    }) => {
+      const { db, sqlite } = createLatestSchemaSqlite();
+      try {
+        const now = Math.floor(Date.now() / 1000);
+        const quote = (price: number, source: string) => ({ price, priceSource: source, priceConfidence: "single-source" as const,
+          priceObservedAt: now - 60, priceObservedAtMode: "upstream" as const, priceSyncedAt: now, agreeSources: [source], consensusSources: [source] });
+        const asset: PeggedAsset = { id: ID, name: "sUSD1+", symbol: "sUSD1+", pegType: "peggedUSD", navToken: true, price: null,
+          ...(overrides.asset?.price ? quote(overrides.asset.price as number, overrides.asset.priceSource!) : {}), ...overrides.asset };
+        if (overrides.replay) await savePriceCache(db, [{ id: ID, ...overrides.replay, confidence: "high", observedAt: now - 60,
+          observedAtMode: "upstream", syncedAt: now - 60, agreeSources: [overrides.replay.source], consensusSources: [overrides.replay.source] }]);
+        if (overrides.staged) await writePriceCorroborationObservations(db, [
+          { id: ID, source: "defillama-contract", price: 1.0656, observedAt: now - 60, observedAtMode: "upstream" },
+        ], now - 60);
+        const stats = createStats();
+        if (overrides.rejected) stats.rejectedVaultRateIds = [ID];
+        const result = await runSharedPriceCompletion({
+          assets: [asset], db, syncStartSec: now, validationContexts: createValidationContextResolver(),
+          authoritativeOverrides: new Map(), authoritativeOverrideStats: stats, priceCache: await getPriceCache(db),
+        }, "");
+        if (!("priceCacheEntries" in result)) throw new Error("Expected a completed run");
+        return { asset, entries: result.priceCacheEntries };
+      } finally { sqlite.close(); }
+    };
+
+    it.each([[1.009, "coingecko"], [1.0656, "dexscreener-exact"], [1.0656, "protocol-redeem+coingecko"]])(
+      "withholds a %s market quote from %s and never caches it", async (price, priceSource) => {
+        const { asset, entries } = await complete({ asset: { price, priceSource } });
+        expect(asset).toMatchObject({ price: null, priceConfidence: null, priceObservedAt: null });
+        expect(entries).toEqual([]);
+      });
+
+    it("admits no staged or cached market quote after withholding", async () => {
+      for (const input of [{ staged: true }, { replay: { price: 1.009, source: "coingecko" } }]) {
+        const { asset, entries } = await complete({ asset: { price: 1.009, priceSource: "coingecko" }, ...input });
+        expect(asset.price, JSON.stringify(input)).toBeNull();
+        expect(entries).toEqual([]);
+      }
+    });
+
+    it("replays its own cached NAV product, unless this run rejected the NAV", async () => {
+      const input = { asset: { price: 1.009, priceSource: "coingecko" }, replay: { price: 1.035, source: "protocol-redeem" } };
+      const replayed = await complete(input);
+      expect(replayed.asset).toMatchObject({ price: 1.035, priceSource: "cached", agreeSources: ["protocol-redeem"] });
+      expect(replayed.entries).toEqual([]);
+      expect((await complete({ ...input, rejected: true })).asset.price).toBeNull();
+    });
+
+    it("keeps an accepted NAV price and caches only that", async () => {
+      const { asset, entries } = await complete({ asset: { price: 1.035, priceSource: "protocol-redeem", priceConfidence: "high" } });
+      expect(asset).toMatchObject({ price: 1.035, priceSource: "protocol-redeem" });
+      expect(entries).toMatchObject([{ id: ID, price: 1.035, source: "protocol-redeem" }]);
+    });
+  });
+
   it("loads open confirmed depegs fail-closed and publishes low-confidence continuity without caching or trust", async () => {
     const { db, sqlite } = createLatestSchemaSqlite();
     try {

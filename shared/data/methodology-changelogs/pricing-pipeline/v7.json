@@ -3,7 +3,7 @@
     "version": "7.81",
     "title": "Lorenzo sUSD1+ uses its on-chain supply and contract NAV",
     "date": "2026-12-28",
-    "effectiveAt": 1798498800,
+    "effectiveAt": 1798488000,
     "summary": "Pharos now counts Lorenzo sUSD1+ on BNB Chain, Ethereum and Plume and values it at the vault’s own unit NAV in USD1. This replaces a CoinGecko market cap that had not changed since December 23, 2026 (DEC-20261228-22).",
     "impact": [
       "The published supply moves from about $78.05M to about $80.02M with USD1 at $1. The increase reflects the new method, not new deposits. Earlier figures stay as published.",

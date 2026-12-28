@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_PATHS, getPublicApiAccess, getSiteDataAccess } from "@shared/lib/api-endpoints";
 import { projectStablecoinLiveSummary as project } from "@shared/lib/stablecoin-live-summary";
 import { StablecoinDetailResponseSchema, type StablecoinDetailResponse } from "@shared/types/supply";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { isEarlierSupplyPerimeter } from "@shared/lib/supply-perimeter-changes";
 import { StablecoinLiveSummarySchema } from "@shared/types/stablecoin-live-summary";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { resolveRoute } from "../../router";
@@ -74,6 +76,37 @@ describe("site-only stablecoin live summary", () => {
     });
     expect(project({ ...detail, currentCirculatingUSD: { peggedUSD: 0 }, currentCirculatingNative: 0, currentSupplyObservedAt: NOW }))
       .toMatchObject({ circulating: { peggedUSD: 0 }, supplyObservedAt: NOW, nativeSupply: { current: 0 } });
+  });
+
+  describe("Lorenzo sUSD1+ cutover at 2026-12-28T20:00:00Z (DEC-20261228-22)", () => {
+    const ID = "susd1plus-lorenzo", CUTOVER = 1_798_488_000;
+    // CoinGecko's cap history, one row a day at midnight, stalled at $78.05M.
+    const midnight = CUTOVER - (CUTOVER % DAY);
+    const tokens = Array.from({ length: 32 }, (_, days) => ({
+      date: midnight - days * DAY, totalCirculatingUSD: { peggedUSD: 78_048_119 }, totalCirculating: { peggedUSD: 77_350_000 },
+    }));
+    const at = (observedAt: number, supplySource: string, usd: number) => project({
+      price: 1.035, priceSource: "protocol-redeem", tokens, tokensSource: "coingecko-market-cap",
+      currentCirculatingUSD: { peggedUSD: usd }, currentCirculatingNative: 77_270_000,
+      currentSupplySource: supplySource, currentSupplyObservedAt: observedAt,
+    } as StablecoinDetailResponse, ID, observedAt);
+
+    it.each(["2026-12-28T20:00:00Z", "2026-12-28T20:15:00Z", "2026-12-28T21:15:00Z"])(
+      "fences a native publication at %s from CoinGecko history", (clock) => {
+        const observedAt = Date.parse(clock) / 1000;
+        expect(at(observedAt, "onchain-total-supply", 80_020_000)).toMatchObject({
+          circulating: { peggedUSD: 80_020_000 }, circulatingPrevWeek: {}, circulatingPrevMonth: {},
+          nativeSupply: { current: 77_270_000, prevWeek: null, prevMonth: null },
+        });
+        expect(isEarlierSupplyPerimeter(ID, observedAt)).toBe(false);
+        expect(getMethodologyVersionAt("pricing-pipeline", observedAt)).toBe("7.81");
+      });
+
+    it.each([CUTOVER - 1, Date.parse("2026-12-23T06:47:13Z") / 1000])("keeps an observation at %s before the cutover", (observedAt) => {
+      expect(isEarlierSupplyPerimeter(ID, observedAt)).toBe(true);
+      expect(getMethodologyVersionAt("pricing-pipeline", observedAt)).not.toBe("7.81");
+      expect(at(observedAt, "onchain-total-supply", 78_048_119).circulatingPrevWeek).toEqual({ peggedUSD: 78_048_119 });
+    });
   });
 
   it("derives legacy native checkpoints from the observed current valuation and token history", () => {

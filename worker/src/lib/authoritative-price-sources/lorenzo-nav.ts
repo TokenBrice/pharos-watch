@@ -1,8 +1,10 @@
+import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import {
   buildCachedRateLiveOverride,
   buildParentDerivedLiveOverride,
+  CACHED_VAULT_RATE_SOURCE,
   decimalFromRaw,
   fetchBoundedVaultQuote,
   PROTOCOL_REDEEM_SOURCE,
@@ -16,6 +18,17 @@ import {
 
 export const SUSD1PLUS_LORENZO_ID = "susd1plus-lorenzo";
 const USD1_WORLD_LIBERTY_FINANCIAL_ID = "usd1-world-liberty-financial";
+
+/** Coins published only at the issuer's contract NAV. A market quote for one is comparison data, never its price. */
+export function isContractNavOnlyPrice(stablecoinId: string): boolean {
+  return stablecoinId === SUSD1PLUS_LORENZO_ID;
+}
+
+/** True only when every named contributor is the live or cached-rate contract NAV route. */
+export function isContractNavSource(source: string | null | undefined): boolean {
+  const parts = splitCompositePriceSource(source ?? "");
+  return parts.length > 0 && parts.every((part) => part === PROTOCOL_REDEEM_SOURCE || part === CACHED_VAULT_RATE_SOURCE);
+}
 
 /**
  * Lorenzo's sUSD1+ vault is not ERC-4626: `getCurrentUnitNav()` takes no argument and returns the
@@ -55,7 +68,9 @@ export const lorenzoUnitNavProvider: PriceSourceProvider = {
     );
     if (!parent) return null;
 
-    const resolved = await resolveVaultAssetsPerShareWithCache(asset, context, () =>
+    // The cached rate serves only an unpriced coin. A market quote is withheld later, so it must not block the rescue.
+    const incumbent = isContractNavSource(asset.priceSource) ? asset : { ...asset, price: null };
+    const resolved = await resolveVaultAssetsPerShareWithCache(incumbent, context, () =>
       fetchBoundedVaultQuote(
         VAULT,
         GET_CURRENT_UNIT_NAV_SELECTOR,
