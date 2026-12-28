@@ -14,6 +14,7 @@ import {
 import { parseSoniaCompoundedIndexCsv } from "./boe";
 import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC } from "@shared/lib/yield-benchmark-freshness";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 
 // The latest mirrored observation is a market print, so it must satisfy the
 // same GBP record budget the consumer applies; otherwise a frozen FRED/ALFRED
@@ -56,7 +57,8 @@ export function parseFredLatest(csv: string): { recordDate: string; rate: number
     if (!isValidBenchmarkRate(rate)) continue;
     // The latest valid row decides, not the file: a bad date or an inadmissible
     // tail row must not let an older observation through as the "latest" print.
-    return Number.isFinite(parseIsoDateMs(recordDate)) ? { recordDate, rate } : null;
+    // Date.parse rolls 2026-02-30 into March, so check the calendar date itself.
+    return isValidIsoDateOnly(recordDate) ? { recordDate, rate } : null;
   }
   return null;
 }
@@ -84,7 +86,7 @@ export async function tryFredCsv(
 // derived rate is identical to the BoE source because it is the same index
 // series and derivation window.
 function parseFredSoniaCompoundedIndexCsv(csv: string): { recordDate: string; rate: number } | null {
-  return parseSoniaCompoundedIndexCsv(csv, (date) => date);
+  return parseSoniaCompoundedIndexCsv(csv, (date) => isValidIsoDateOnly(date) ? date : null);
 }
 
 // The St. Louis Fed graph endpoints are unbounded historical CSVs; a stale or

@@ -72,6 +72,12 @@ function available<T>(value: T | null, method: string, providerReason = "no-answ
   return value;
 }
 
+/** The code is untrusted provider JSON and ends up in a telemetry key, so only an integer passes. */
+function rpcErrorReason(error: { code?: unknown } | undefined): string {
+  const code = error?.code;
+  return `rpc-error:${typeof code === "number" && Number.isSafeInteger(code) ? code : "unknown"}`;
+}
+
 /** Runs one single-call read, whose helper returns null for any failure, and keeps the JSON-RPC error code the provider sent. */
 async function readSingle<T>(method: string, read: () => Promise<T | null>): Promise<T> {
   const parent = getRpcRequestObserver();
@@ -82,7 +88,7 @@ async function readSingle<T>(method: string, read: () => Promise<T | null>): Pro
     onOutcome: (url, outcome, scope) => {
       parent?.onOutcome(url, outcome, scope);
       const error = "rows" in outcome ? outcome.rows.get(1)?.error : undefined;
-      providerReason = error ? `rpc-error:${error.code ?? "unknown"}` : undefined;
+      providerReason = error ? rpcErrorReason(error) : undefined;
     },
   }, read);
   return available(value, method, providerReason);
@@ -91,7 +97,7 @@ async function readSingle<T>(method: string, read: () => Promise<T | null>): Pro
 /** A revert is the contract's answer and wins over a failed sibling row; every other row error is the provider's. */
 function rowError(errors: readonly EvmRpcBatchError[], unavailable: string, reverted: string): Error {
   return errors.some(isRpcExecutionRevertError) ? new Error(reverted)
-    : new Erc4626ProviderReadError(unavailable, `rpc-error:${errors[0]?.code ?? "unknown"}`);
+    : new Erc4626ProviderReadError(unavailable, rpcErrorReason(errors[0]));
 }
 
 const MAX_PROVIDER_ATTEMPTS = 3;

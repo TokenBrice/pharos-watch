@@ -413,6 +413,14 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       });
       expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toMatchObject({ method, params: expect.arrayContaining([{ blockHash: HASH, requireCanonical: true }]) });
     });
+    it.each([["string", "-32001 req-7f3a"], ["object", { id: 1 }], ["float", 1.5], ["NaN", Number.NaN], ["unsafe integer", 2 ** 53], ["null", null]])(
+      "never copies a malformed %s error code into the failure reason", async (_, code) => {
+        const failures = [{ provider: "a.example", reason: "rpc-error:unknown", exhausted: false }];
+        expect(await observe({ [a]: { code: code as number, message: "header not found" } })).toMatchObject({ outcome: "exact-complete", failures });
+        vi.stubGlobal("fetch", vi.fn(async () => Response.json({ jsonrpc: "2.0", id: 1, error: { code, message: "block not found" } })));
+        state.lostRead = "eth_getCode";
+        expect(await observe({})).toMatchObject({ outcome: "exact-complete", failures });
+      });
     it("stops after three providers, or at the caller's deadline", async () => {
       const faults = { [a]: missing, [b]: missing, [c]: missing };
       expect(await observe(faults)).toMatchObject({

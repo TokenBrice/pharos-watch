@@ -52,7 +52,7 @@ import { parseBocValetSeries } from "../tbill-sources/boc";
 import { parseCbrKeyRateXml } from "../tbill-sources/cbr";
 import { parseCbrtEvdsSeries } from "../tbill-sources/cbrt";
 import { parseEcbCompoundedEstrCsv } from "../tbill-sources/ecb";
-import { parseFredLatest, tryFredCsv } from "../tbill-sources/fred";
+import { parseFredLatest, tryFredCsv, tryFredSoniaCompoundedIndex } from "../tbill-sources/fred";
 import { parseNyFedEffrJson, tryNyFedEffr } from "../tbill-sources/nyfed";
 import { parseRbaF1MoneyMarketCsv } from "../tbill-sources/rba";
 import { parseSixSar3mcCsv, trySixSar3mcCsv } from "../tbill-sources/six";
@@ -1504,6 +1504,7 @@ describe("tbill-sources parsers", () => {
     ["ECB 3M compounded €STR latest row", () => parseEcbCompoundedEstrCsv(ECB_ESTR_3M_CSV_SNIPPET), { rate: 1.9358, recordDate: "2026-03-26" }],
     ["NY Fed EFFR latest", () => parseNyFedEffrJson(nyFed(4.33)), { rate: 4.33, recordDate: "2026-03-02", source: "nyfed-effr" }],
     ["NY Fed EFFR skips invalid trailing", () => parseNyFedEffrJson(nyFed(".")), { rate: 4.31, recordDate: "2026-03-01", source: "nyfed-effr" }],
+    ["NY Fed EFFR does not reach past an impossible tail date", () => parseNyFedEffrJson(nyFed(4.33).replace("2026-03-02", "2026-02-30")), null],
     ["NY Fed EFFR malformed JSON", () => parseNyFedEffrJson("not json"), null],
     ["BoJ call-rate latest", () => parseBojCallRateJson(JSON.stringify({ RESULTSET: [{ SERIES_CODE: "STRDCLUCON", VALUES: { SURVEY_DATES: [20260601, 20260602, 20260603], VALUES: [0.726, 0.727, 0.728] } }] })), { rate: 0.728, recordDate: "2026-06-03" }],
     ["BoJ malformed JSON", () => parseBojCallRateJson("not json"), null],
@@ -1540,6 +1541,7 @@ describe("tbill-sources parsers", () => {
       ["latest valid DGS3MO inside window", "DATE,DGS3MO\n2026-06-23,3.72\n2026-06-24,3.71\n", { recordDate: "2026-06-24", rate: 3.71 }],
       ["skips missing row and returns the latest usable observation", "DATE,DFF\n2026-06-24,4.33\n2026-06-25,.\n", { recordDate: "2026-06-24", rate: 4.33 }],
       ["does not reach past an unreadable tail date", "DATE,DFF\n2026-06-24,4.33\n2026-13-45,4.33\n", null],
+      ["does not roll an impossible tail date into the next month", "DATE,DFF\n2026-02-27,4.33\n2026-02-30,4.33\n", null],
     ] as const)("%s", (_, csv, expected) => {
       expect(parseFredLatest(csv)).toEqual(expected);
     });
@@ -1566,6 +1568,22 @@ describe("tbill-sources parsers", () => {
       if (failure) expect(result).toBeNull();
       else expect(result).toMatchObject({ rate: 4.33, recordDate });
       expect(observe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status: 200, parsed: true, recordDate, failure }));
+    });
+
+    it.each(["FRED", "FRED SONIA", "NY Fed"] as const)("%s reports 2026-02-30 as parse-failed, not as an aged record", async (publisher) => {
+      // Rolled over to 2 March, this date would be inside every age bound.
+      vi.setSystemTime(new Date("2026-03-03T00:00:00Z"));
+      mockFeeds({
+        "id=DFF": new Response("DATE,DFF\n2026-02-27,4.31\n2026-02-30,4.33\n"),
+        [FRED_URL]: new Response("DATE,IUDZOS2\n2025-11-20,100\n2026-02-30,101\n"),
+        [NY_FED_HOST]: Response.json({ refRates: [{ type: "EFFR", effectiveDate: "2026-02-30", percentRate: 4.33 }] }),
+      });
+      const observe = vi.fn();
+      expect(publisher === "FRED" ? await tryFredCsv(FRED_EFFR_CSV_URL, undefined, 5, observe)
+        : publisher === "FRED SONIA" ? await tryFredSoniaCompoundedIndex(undefined, observe)
+        : await tryNyFedEffr(undefined, observe)).toBeNull();
+      expect(observe).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ status: 200, parsed: false, recordDate: null, failure: "parse-failed" }));
     });
   });
 

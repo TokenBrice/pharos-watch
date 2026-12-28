@@ -10,8 +10,7 @@ import {
 } from "./shared";
 import type { BenchmarkFetchResult, BenchmarkRecordRejection } from "./shared";
 import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC, benchmarkRecordAgeSeconds } from "@shared/lib/yield-benchmark-freshness";
-
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 
 const NyFedRefRateSchema = z.object({
   effectiveDate: z.unknown().optional(),
@@ -31,12 +30,13 @@ export function parseNyFedEffrJson(json: string): BenchmarkFetchResult | null {
 
   for (let i = effrObservations.length - 1; i >= 0; i--) {
     const entry = effrObservations[i];
-    const recordDate = typeof entry.effectiveDate === "string" && ISO_DATE_RE.test(entry.effectiveDate)
-      ? entry.effectiveDate
-      : null;
     const rate = parseRate(entry.percentRate as string | number | null | undefined);
-    if (!recordDate || !isValidBenchmarkRateForKey("USD_EFFR", rate)) continue;
-    return { recordDate, rate, source: "nyfed-effr" };
+    if (!isValidBenchmarkRateForKey("USD_EFFR", rate)) continue;
+    // The latest valid rate decides: a date that is not on the calendar must not
+    // let an older observation through as the "latest" fixing.
+    return isValidIsoDateOnly(entry.effectiveDate)
+      ? { recordDate: entry.effectiveDate, rate, source: "nyfed-effr" }
+      : null;
   }
   return null;
 }
