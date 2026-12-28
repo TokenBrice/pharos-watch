@@ -567,6 +567,21 @@ describe("critical publication provider collection", () => {
       "unsupported-derivation": 80, blocked: 3, "unsupported-quote": 1, "invalid-shape": 4,
       stale: 11, "upstream-error": 2, timeout: 9, "missing-liquidity": 7, "price-rejected": 8 });
     expect(amm?.assetAttempts).toEqual([expect.objectContaining({ assetId: TEST_ASSET.id, target: poolKey, result: "resolved", observedAt: 1e9 })]);
+    const clock = freezeNow(nowSec());
+    vi.mocked(checks.runPreConsensusAmmProbes).mockImplementationOnce(async () => {
+      clock.mockReturnValue(Date.now() + 7300);
+      return {
+        quotes: new Map(), vetoedQuoteAssetIds: new Set(), rejects: {},
+        summary: { status: "deadline", selected: 67, inventoryMs: 1300, requests: 10, quoted: 0,
+          rejections: { "runtime-deadline-exceeded": 67 } },
+      };
+    });
+    const again = await collectQuotes({ db, plan, chainRpcs });
+    expect(again.providerDiagnostics.find(d => d.source === "protocol-dex")).toMatchObject({
+      ok: false, success: false, errorClass: "deadline", candidateCount: 67, resolvedCount: 0,
+      elapsedMs: 7300, inventoryMs: 1300, rpcCount: 10, responseRowCount: 0,
+      rejectionReasonCounts: { timeout: 67 },
+    });
   });
 
   it("vetoes USDT before AMM probes and expires Polygon conversions at decision time", async () => {

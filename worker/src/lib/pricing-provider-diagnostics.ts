@@ -105,6 +105,9 @@ export interface PricingProviderAttemptDiagnostic {
   candidateCount?: number;
   /** Runtime of a completed provider read. Absent when it was skipped. */
   elapsedMs?: number;
+  /** Completed AMM inventory load, included in elapsedMs. */
+  inventoryMs?: number;
+  rpcCount?: number;
   responseRowCount?: number;
   matchedCount?: number;
   resolvedCount?: number;

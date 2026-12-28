@@ -196,6 +196,7 @@ interface ExecutionSummary {
   generationIds?: string[];
   selected?: number;
   deferred?: number;
+  inventoryMs?: number;
   requests?: number;
   quoted?: number;
   rejections?: Record<string, number>;
@@ -218,7 +219,9 @@ async function collectExecutionChecks(
   try {
     const nowSec = Math.floor(Date.now() / 1000);
     if (![...marks.values()].some(rows => rows.length)) { reject("usd-conversion"); return { status: "not-needed" }; }
+    const startedAt = Date.now();
     const inventory = await loadPricingProbeTargets(input.db, nowSec, timeout.signal, new Set(eligible.keys()));
+    summary.inventoryMs = Math.max(0, Date.now() - startedAt);
     throwIfAborted(timeout.signal);
     const { aeroPricing, pricingOnly, status, laneFailures, expired, invalid } = inventory.telemetry;
     if (aeroPricing !== "ok") reject("pricing-catalog-" + aeroPricing, invalid || 1);
@@ -246,7 +249,10 @@ async function collectExecutionChecks(
     summary.quoted = result.quotes.length;
     summary.rejections = { ...summary.rejections, ...result.rejections };
     const checkedAt = Math.floor(Date.now() / 1000);
-    if (Date.now() >= deadlineMs && !result.quotes.length) return { ...summary, status: "deadline" };
+    // Quoting stops early to leave time for closing block checks. All routes
+    // can time out before the caller's publication deadline.
+    const allTimedOut = result.rejections["runtime-deadline-exceeded"] === plan.selected.length;
+    if (!result.quotes.length && (allTimedOut || Date.now() >= deadlineMs)) return { ...summary, status: "deadline" };
     let usable = 0;
     for (const quote of result.quotes) {
       const route = plan.selected.find(r => r.target.targetId === quote.target.targetId);
