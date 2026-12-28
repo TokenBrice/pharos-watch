@@ -582,6 +582,11 @@ describe("critical publication provider collection", () => {
       elapsedMs: 7300, inventoryMs: 1300, rpcCount: 10, responseRowCount: 0,
       rejectionReasonCounts: { timeout: 67 },
     });
+    vi.mocked(checks.runPreConsensusAmmProbes).mockResolvedValueOnce({
+      quotes: new Map(), vetoedQuoteAssetIds: new Set(), rejects: {}, summary: { status: "not-needed", inventoryMs: 0 },
+    });
+    expectDiagnostic((await collectQuotes({ db, plan, chainRpcs })).providerDiagnostics,
+      { source: "protocol-dex", inventoryMs: 0, elapsedMs: 0, ok: true });
   });
 
   it("vetoes USDT before AMM probes and expires Polygon conversions at decision time", async () => {

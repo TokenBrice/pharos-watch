@@ -1147,7 +1147,7 @@ export async function collectPrimaryProviderQuotes(params: {
     providerDiagnostics.push({
       source: "protocol-dex", stage: "primary", endpoint: "multicall3-price-probes",
       status: null, ok, success: resolved.length > 0,
-      ...(summary.status !== "not-needed" && elapsedSince(startedAtMs)),
+      ...((summary.inventoryMs != null || summary.status !== "not-needed") && elapsedSince(startedAtMs)),
       inventoryMs: summary.inventoryMs, rpcCount: summary.requests, responseRowCount: summary.quoted,
       candidateCount: summary.selected, resolvedCount: resolved.length,
       ...(!ok && { errorClass: summary.status }),
