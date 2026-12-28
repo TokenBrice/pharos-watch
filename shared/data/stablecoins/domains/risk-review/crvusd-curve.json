@@ -78,14 +78,14 @@
   },
   "oracleRisk": {
     "tier": "standard-external",
-    "summary": "Nine debt-bearing Ethereum controllers use market-specific Curve EMA and aggregate-stable-price routes. Modern Chainlink clamps were disabled at the reviewed block, while legacy sfrxETH requires an unchecked Chainlink answer; tBTC, weETH, cbBTC, and LBTC add single-pool conversion dependencies without alternate feeds. Per-branch debt shares (debtSharePct) were read from the Curve crvUSD markets API at Ethereum block 25584850 (2026-07-22); the current sfrxETH controller's share was not resolved in that read and is treated as material.",
+    "summary": "Nine debt-bearing Ethereum controllers use market-specific Curve EMA routes and an aggregate crvUSD price. Every aggregate path now resolves to AggregateStablePrice4 0xa6648adb4227314073c263deabfa245098d0f939, which reads the USDC, frxUSD and PYUSD pools. The USDT pool left that aggregate but is still read directly by the WETH, WBTC, wstETH and both sfrxETH oracles. Chainlink bounds of plus or minus 1.5% are on for the wstETH, WBTC, WETH, current sfrxETH and tBTC oracles, and weETH, cbBTC and LBTC inherit them through their base oracle; legacy sfrxETH requires an unchecked Chainlink answer. tBTC, weETH, cbBTC and LBTC add single-pool conversion dependencies without alternate feeds. Debt, loans, ceilings and per-branch debt shares (debtSharePct) are contract reads at finalized Ethereum block 26724836; total debt was 20,676,223.447405398818924326 crvUSD.",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
     "branchApplicability": {
       "disposition": "branches-required",
-      "reviewedAt": "2026-07-14",
-      "reviewer": "Codex Safety Score V9 ORCL curation",
-      "rationale": "ControllerFactory reported nine collateral controllers at finalized Ethereum block 25531477, and every controller had both positive total_debt and at least one active loan. Legacy sfrxETH and LBTC had zero debt ceilings but retained debt and loans, so they remain liquidation-active branches rather than exclusions.",
+      "reviewedAt": "2026-12-27",
+      "reviewer": "Pharos #2817 crvUSD price-source re-read 2026-12-27",
+      "rationale": "ControllerFactory reported nine collateral controllers at finalized Ethereum block 26724836, and every controller had both positive total_debt and at least one active loan. Legacy sfrxETH, tBTC, weETH, cbBTC and LBTC had zero debt ceilings but retained debt and loans, so they remain liquidation-active branches rather than exclusions.",
       "sources": [
         {
           "label": "Curve Controller documentation",
@@ -96,13 +96,13 @@
           "url": "https://eth.blockscout.com/address/0xC9332fdCB1C491Dcc683bAe86Fe3cb70360738BC?tab=contract"
         },
         {
-          "label": "Finalized Ethereum block 25531477",
-          "url": "https://eth.blockscout.com/block/25531477"
+          "label": "Finalized Ethereum block 26724836",
+          "url": "https://eth.blockscout.com/block/26724836"
         }
       ]
     },
-    "reviewedAt": "2026-07-14",
-    "reviewer": "Codex Safety Score V9 ORCL curation",
+    "reviewedAt": "2026-12-27",
+    "reviewer": "Pharos #2817 crvUSD price-source re-read 2026-12-27",
     "confidence": "verified",
     "sources": [
       {
@@ -122,8 +122,12 @@
         "url": "https://github.com/curvefi/curve-stablecoin/tree/6b0c3096841d46e8d6790630b6443d5510dd87e8"
       },
       {
-        "label": "Curve crvUSD markets API (Ethereum)",
-        "url": "https://prices.curve.finance/v1/crvusd/markets/ethereum"
+        "label": "Verified AggregateStablePrice4 source",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xa6648adb4227314073c263deabfa245098d0f939"
+      },
+      {
+        "label": "Verified UnifiedOwnerProxy source",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xeda010c47aef0574fe98d02b0de3648f81daf149"
       }
     ],
     "branches": [
@@ -131,7 +135,7 @@
         "id": "legacy-sfrxeth",
         "label": "Legacy sfrxETH controller",
         "tier": "single-source-or-laggy",
-        "summary": "At finalized Ethereum block 25584850 the legacy sfrxETH controller retained five loans and 153,839.980440801457521311 crvUSD of debt despite its closed debt ceiling; its oracle always invokes an unchecked Chainlink ETH/USD clamp and a 900-second Uniswap lower floor around Curve EMA components.",
+        "summary": "At finalized Ethereum block 26724836 the legacy sfrxETH controller retained 3 loans and 312.382711542013217251 crvUSD of debt despite its closed debt ceiling; its oracle always invokes an unchecked Chainlink ETH/USD clamp and a 900-second Uniswap lower floor around Curve EMA components.",
         "collateralAssets": [
           "sfrxETH (legacy market)"
         ],
@@ -141,11 +145,11 @@
         "feeds": [
           {
             "provider": "Curve legacy CryptoWithStablePriceAndChainlinkFrxeth",
-            "path": "TriCrypto2 USDT/WBTC/WETH WETH leg 0xD51a44d3FaE010294C616388b506AcdA1bfAAE46 + USDT/crvUSD pool 0x390f3595bCa2Df7d23783dFd126427CCeb997BF4 + legacy stable-price aggregator 0xe5Afcf332a5457E8FafCD668BcE3dF953762Dfe7 + ETH/frxETH pool 0xa1F8A6807c402E4A15ef4EBa36528A3FED24E577 + sfrxETH share rate, bounded to Chainlink ETH/USD 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 and a 900-second Uniswap frxETH/FRAX lower floor 0x36C060Cc4b088c830a561E959A679A58205D3F56",
+            "path": "TriCrypto2 USDT/WBTC/WETH WETH leg 0xD51a44d3FaE010294C616388b506AcdA1bfAAE46 + USDT/crvUSD pool 0x390f3595bCa2Df7d23783dFd126427CCeb997BF4 + legacy stable-price aggregator 0xe5Afcf332a5457E8FafCD668BcE3dF953762Dfe7 (one active source, adapter 0xabf1A9a444Bf3508283FfD66148bE8721D3dD3c0 on AggregateStablePrice4 0xa6648adb4227314073c263deabfa245098d0f939) + ETH/frxETH pool 0xa1F8A6807c402E4A15ef4EBa36528A3FED24E577 + sfrxETH share rate, bounded to Chainlink ETH/USD 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 and a 900-second Uniswap frxETH/FRAX lower floor 0x36C060Cc4b088c830a561E959A679A58205D3F56",
             "address": "0x19F5B81e5325F882C9853B5585f74f751DE3896d",
             "chain": "ethereum",
-            "observedAt": "2026-07-22",
-            "observedBlock": 25584850,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
               "curve-legacy-tricrypto2",
               "curve-legacy-stable-aggregator",
@@ -157,20 +161,20 @@
           }
         ],
         "fallbackBehavior": "There is no alternate provider. Chainlink ETH/USD is called unconditionally for a plus-or-minus 1% clamp but updatedAt is not checked; the 900-second Uniswap frxETH/FRAX TWAP is only a lower floor, not failover. Mandatory component reverts block the oracle, and the internal Curve price uses a 600-second EMA.",
-        "observedAt": "2026-07-22",
-        "observedBlock": 25584850,
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724836,
         "collateralParameters": [
           {
             "asset": "sfrxETH (legacy market)",
             "maximumLtvPct": 89,
-            "note": "Controller 0x8472A9A7632b173c8Cf3a86D3afec50c35548e76; AMM 0x136e783846ef68C8Bd00a3369F787dF8d683a696; A=100, loan discount 9%, liquidation discount 6%. At finalized block 25584850, debt was 153,839.980440801457521311 crvUSD across five loans; zero ceiling disables fresh factory inventory but does not remove existing exposure."
+            "note": "Controller 0x8472A9A7632b173c8Cf3a86D3afec50c35548e76; AMM 0x136e783846ef68C8Bd00a3369F787dF8d683a696; A=100, loan discount 9%, liquidation discount 6%, zero crvUSD ceiling. Debt was 312.382711542013217251 crvUSD across 3 loans; the zero ceiling disables fresh factory inventory but does not remove existing exposure."
           }
         ],
         "liquidationMechanism": "LLAMMA band arbitrage performs permissionless soft liquidation as collateral price moves. Hard liquidation is permissionless when health(user, true) is below zero; a borrower or approved caller can invoke it earlier. The controller uses crvUSD already held in the AMM first, then requires the liquidator or callback to atomically supply any shortfall before collateral is transferred and debt is reduced.",
         "liquidationDelaySec": 0,
         "backstop": "There is no Stability Pool, insurance fund, protocol bad-debt buyer, or committed auction backstop. LLAMMA inventory is used first and an external liquidator must provide the remaining crvUSD.",
         "shutdownOrBadDebtBehavior": "Recorded debt decreases only after the liquidation amount is fully covered. If liquidation is unavailable or uneconomic, the unhealthy loan remains open; the reviewed controller and factory define no global shutdown, settlement, write-off, or debt-socialization path.",
-        "debtSharePct": 0.45,
+        "debtSharePct": 0.0015,
         "failureDomainKeys": [
           "curve-legacy-sfrxeth-oracle",
           "curve-llamma-liquidators",
@@ -179,8 +183,8 @@
         ],
         "sources": [
           {
-            "label": "Finalized Ethereum block 25584850",
-            "url": "https://eth.blockscout.com/block/25584850"
+            "label": "Finalized Ethereum block 26724836",
+            "url": "https://eth.blockscout.com/block/26724836"
           },
           {
             "label": "Legacy sfrxETH oracle verified contract",
@@ -196,7 +200,7 @@
         "id": "wsteth",
         "label": "wstETH controller",
         "tier": "standard-external",
-        "summary": "The wstETH controller prices two Curve Tricrypto routes against the aggregate crvUSD stable price and stETH/wstETH conversion; its configured Chainlink clamps were disabled at the reviewed block.",
+        "summary": "The wstETH controller prices two Curve Tricrypto routes against the aggregate crvUSD price and stETH/wstETH conversion. Chainlink ETH/USD and stETH/ETH answers bound the result to plus or minus 1.5%.",
         "collateralAssets": [
           "wstETH"
         ],
@@ -206,11 +210,11 @@
         "feeds": [
           {
             "provider": "Curve CryptoWithStablePriceWsteth",
-            "path": "Tricrypto pools 0x7F86Bf177Dd4F3494b841a37e810A34dD56c829B and 0xf5f5B97624542D72A9E06f04804Bf81baA15e2B4 -> paired stable pools 0x4DEcE678ceceb27446b35C672dC7d61F30bAD69E and 0x390f3595bCa2Df7d23783dFd126427CCeb997BF4 -> AggregateStablePrice 0x18672b1b0c623a30089A280Ed9256379fb0E4E62 -> stETH/ETH pool 0x21E27a5E5513D6e65C4f830167390997aA84843a -> wstETH rate",
+            "path": "Tricrypto pools 0x7F86Bf177Dd4F3494b841a37e810A34dD56c829B and 0xf5f5B97624542D72A9E06f04804Bf81baA15e2B4 -> paired stable pools 0x4DEcE678ceceb27446b35C672dC7d61F30bAD69E and 0x390f3595bCa2Df7d23783dFd126427CCeb997BF4 -> AggregateStablePrice 0x18672b1b0c623a30089A280Ed9256379fb0E4E62, whose one active source is adapter 0xabf1A9a444Bf3508283FfD66148bE8721D3dD3c0 on AggregateStablePrice4 0xa6648adb4227314073c263deabfa245098d0f939 (USDC, frxUSD and PYUSD pools) -> stETH/ETH pool 0x21E27a5E5513D6e65C4f830167390997aA84843a -> wstETH rate",
             "address": "0xc1793A29609ffFF81f10139fa0A7A444c9e106Ad",
             "chain": "ethereum",
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
               "curve-modern-tricrypto-ema",
               "curve-aggregate-stable-price",
@@ -220,34 +224,34 @@
             ]
           },
           {
-            "provider": "Dormant Chainlink clamps",
-            "path": "Configured ETH/USD 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 and stETH/ETH 0x86392dC19c0b719886221c78AB11eb8Cf5c52812 plus-or-minus 1.5% clamps; use_chainlink=false at the observed block",
+            "provider": "Chainlink ETH/USD and stETH/ETH bounds",
+            "path": "ETH/USD 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 and stETH/ETH 0x86392dC19c0b719886221c78AB11eb8Cf5c52812 plus-or-minus 1.5% clamps; use_chainlink=true at the observed block; skipped when an answer is older than 86,400 seconds",
             "address": "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
             "chain": "ethereum",
             "stalenessBoundSec": 86400,
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
-              "chainlink:ethereum:eth-usd-dormant",
-              "chainlink:ethereum:steth-eth-dormant"
+              "chainlink:ethereum:eth-usd",
+              "chainlink:ethereum:steth-eth"
             ]
           }
         ],
-        "fallbackBehavior": "use_chainlink was false, so the configured 86,400-second Chainlink clamps were dormant rather than failover. The active Curve EMA and AggregateStablePrice route has no contractual heartbeat or stale-answer rejection and no alternate provider.",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25531477,
+        "fallbackBehavior": "The Chainlink ETH/USD and stETH/ETH bound limits the Curve price and does not replace it. It is skipped when an answer is more than 86,400 seconds old. The emergency DAO can switch the bound on or off without a vote, and it switched it on at block 26665158. The Curve pool averages have no stale-answer rejection and there is no alternate provider.",
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724836,
         "collateralParameters": [
           {
             "asset": "wstETH",
             "maximumLtvPct": 89,
-            "note": "Controller 0x100dAa78fC509Db39Ef7D04DE0c1ABD299f4C6CE; AMM 0x37417B2238AA52D0DD2D6252d989E728e8f706e4; A=100, loan discount 9%, liquidation discount 6%, 150 million crvUSD ceiling. Debt was 7,670,365.763525878213991253 across 77 loans."
+            "note": "Controller 0x100dAa78fC509Db39Ef7D04DE0c1ABD299f4C6CE; AMM 0x37417B2238AA52D0DD2D6252d989E728e8f706e4; A=100, loan discount 9%, liquidation discount 6%, 150 million crvUSD ceiling. Debt was 4,510,602.064159977216752354 crvUSD across 61 loans."
           }
         ],
         "liquidationMechanism": "LLAMMA band arbitrage performs permissionless soft liquidation as collateral price moves. Hard liquidation is permissionless when health(user, true) is below zero; a borrower or approved caller can invoke it earlier. The controller uses crvUSD already held in the AMM first, then requires the liquidator or callback to atomically supply any shortfall before collateral is transferred and debt is reduced.",
         "liquidationDelaySec": 0,
         "backstop": "There is no Stability Pool, insurance fund, protocol bad-debt buyer, or committed auction backstop. LLAMMA inventory is used first and an external liquidator must provide the remaining crvUSD.",
         "shutdownOrBadDebtBehavior": "Recorded debt decreases only after the liquidation amount is fully covered. If liquidation is unavailable or uneconomic, the unhealthy loan remains open; the reviewed controller and factory define no global shutdown, settlement, write-off, or debt-socialization path.",
-        "debtSharePct": 25.5,
+        "debtSharePct": 21.82,
         "failureDomainKeys": [
           "curve-modern-tricrypto-ema",
           "curve-aggregate-stable-price",
@@ -269,7 +273,7 @@
         "id": "wbtc",
         "label": "WBTC controller",
         "tier": "standard-external",
-        "summary": "The WBTC controller uses the two modern Tricrypto Curve EMA routes and AggregateStablePrice; its configured BTC/USD Chainlink clamp was disabled at the reviewed block.",
+        "summary": "The WBTC controller uses the two modern Tricrypto Curve EMA routes and the aggregate crvUSD price. A Chainlink BTC/USD answer bounds the result to plus or minus 1.5%.",
         "collateralAssets": [
           "WBTC"
         ],
@@ -279,11 +283,11 @@
         "feeds": [
           {
             "provider": "Curve CryptoWithStablePriceWBTC",
-            "path": "WBTC legs of Tricrypto pools 0x7F86Bf177Dd4F3494b841a37e810A34dD56c829B and 0xf5f5B97624542D72A9E06f04804Bf81baA15e2B4 -> paired USDC/crvUSD and USDT/crvUSD pools -> AggregateStablePrice 0x18672b1b0c623a30089A280Ed9256379fb0E4E62",
+            "path": "WBTC legs of Tricrypto pools 0x7F86Bf177Dd4F3494b841a37e810A34dD56c829B and 0xf5f5B97624542D72A9E06f04804Bf81baA15e2B4 -> paired USDC/crvUSD and USDT/crvUSD pools -> AggregateStablePrice 0x18672b1b0c623a30089A280Ed9256379fb0E4E62, whose one active source is adapter 0xabf1A9a444Bf3508283FfD66148bE8721D3dD3c0 on AggregateStablePrice4 0xa6648adb4227314073c263deabfa245098d0f939 (USDC, frxUSD and PYUSD pools)",
             "address": "0xBe83fD842DB4937C0C3d15B2aBA6AF7E854f8dcb",
             "chain": "ethereum",
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
               "curve-modern-tricrypto-ema",
               "curve-aggregate-stable-price",
@@ -291,33 +295,33 @@
             ]
           },
           {
-            "provider": "Dormant Chainlink BTC/USD clamp",
-            "path": "Configured BTC/USD 0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c plus-or-minus 1.5% clamp; use_chainlink=false at the observed block",
+            "provider": "Chainlink BTC/USD bound",
+            "path": "BTC/USD 0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c plus-or-minus 1.5% clamp; use_chainlink=true at the observed block; skipped when an answer is older than 86,400 seconds",
             "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
             "chain": "ethereum",
             "stalenessBoundSec": 86400,
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
-              "chainlink:ethereum:btc-usd-dormant"
+              "chainlink:ethereum:btc-usd"
             ]
           }
         ],
-        "fallbackBehavior": "use_chainlink was false, so the configured 86,400-second BTC/USD clamp was dormant rather than failover. Active Curve EMA and AggregateStablePrice inputs have no contractual heartbeat or stale-answer rejection and no alternate provider.",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25531477,
+        "fallbackBehavior": "The Chainlink BTC/USD bound limits the Curve price and does not replace it. It is skipped when an answer is more than 86,400 seconds old. The emergency DAO can switch the bound on or off without a vote, and it switched it on at block 26665158. The Curve pool averages have no stale-answer rejection and there is no alternate provider.",
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724836,
         "collateralParameters": [
           {
             "asset": "WBTC",
             "maximumLtvPct": 89,
-            "note": "Controller 0x4e59541306910aD6dC1daC0AC9dFB29bD9F15c67; AMM 0xE0438Eb3703bF871E31Ce639bd351109c88666ea; A=100, loan discount 9%, liquidation discount 6%, 200 million crvUSD ceiling. Debt was 16,754,863.623974532900875714 across 104 loans."
+            "note": "Controller 0x4e59541306910aD6dC1daC0AC9dFB29bD9F15c67; AMM 0xE0438Eb3703bF871E31Ce639bd351109c88666ea; A=100, loan discount 9%, liquidation discount 6%, 200 million crvUSD ceiling. Debt was 9,584,765.757204026879288497 crvUSD across 109 loans."
           }
         ],
         "liquidationMechanism": "LLAMMA band arbitrage performs permissionless soft liquidation as collateral price moves. Hard liquidation is permissionless when health(user, true) is below zero; a borrower or approved caller can invoke it earlier. The controller uses crvUSD already held in the AMM first, then requires the liquidator or callback to atomically supply any shortfall before collateral is transferred and debt is reduced.",
         "liquidationDelaySec": 0,
         "backstop": "There is no Stability Pool, insurance fund, protocol bad-debt buyer, or committed auction backstop. LLAMMA inventory is used first and an external liquidator must provide the remaining crvUSD.",
         "shutdownOrBadDebtBehavior": "Recorded debt decreases only after the liquidation amount is fully covered. If liquidation is unavailable or uneconomic, the unhealthy loan remains open; the reviewed controller and factory define no global shutdown, settlement, write-off, or debt-socialization path.",
-        "debtSharePct": 50.2,
+        "debtSharePct": 46.36,
         "failureDomainKeys": [
           "curve-modern-tricrypto-ema",
           "curve-aggregate-stable-price",
@@ -339,7 +343,7 @@
         "id": "weth",
         "label": "WETH controller",
         "tier": "standard-external",
-        "summary": "The WETH controller uses the two modern Tricrypto Curve EMA routes and AggregateStablePrice; its configured ETH/USD Chainlink clamp was disabled at the reviewed block.",
+        "summary": "The WETH controller uses the two modern Tricrypto Curve EMA routes and the aggregate crvUSD price. A Chainlink ETH/USD answer bounds the result to plus or minus 1.5%.",
         "collateralAssets": [
           "WETH"
         ],
@@ -349,11 +353,11 @@
         "feeds": [
           {
             "provider": "Curve CryptoWithStablePriceETH",
-            "path": "WETH legs of Tricrypto pools 0x7F86Bf177Dd4F3494b841a37e810A34dD56c829B and 0xf5f5B97624542D72A9E06f04804Bf81baA15e2B4 -> paired USDC/crvUSD and USDT/crvUSD pools -> AggregateStablePrice 0x18672b1b0c623a30089A280Ed9256379fb0E4E62",
+            "path": "WETH legs of Tricrypto pools 0x7F86Bf177Dd4F3494b841a37e810A34dD56c829B and 0xf5f5B97624542D72A9E06f04804Bf81baA15e2B4 -> paired USDC/crvUSD and USDT/crvUSD pools -> AggregateStablePrice 0x18672b1b0c623a30089A280Ed9256379fb0E4E62, whose one active source is adapter 0xabf1A9a444Bf3508283FfD66148bE8721D3dD3c0 on AggregateStablePrice4 0xa6648adb4227314073c263deabfa245098d0f939 (USDC, frxUSD and PYUSD pools)",
             "address": "0x966cBDeceFB60A289b0460F7638f4A75F432cA06",
             "chain": "ethereum",
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
               "curve-modern-tricrypto-ema",
               "curve-aggregate-stable-price",
@@ -361,33 +365,33 @@
             ]
           },
           {
-            "provider": "Dormant Chainlink ETH/USD clamp",
-            "path": "Configured ETH/USD 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 plus-or-minus 1.5% clamp; use_chainlink=false at the observed block",
+            "provider": "Chainlink ETH/USD bound",
+            "path": "ETH/USD 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 plus-or-minus 1.5% clamp; use_chainlink=true at the observed block; skipped when an answer is older than 86,400 seconds",
             "address": "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
             "chain": "ethereum",
             "stalenessBoundSec": 86400,
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
-              "chainlink:ethereum:eth-usd-dormant"
+              "chainlink:ethereum:eth-usd"
             ]
           }
         ],
-        "fallbackBehavior": "use_chainlink was false, so the configured 86,400-second ETH/USD clamp was dormant rather than failover. Active Curve EMA and AggregateStablePrice inputs have no contractual heartbeat or stale-answer rejection and no alternate provider.",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25531477,
+        "fallbackBehavior": "The Chainlink ETH/USD bound limits the Curve price and does not replace it. It is skipped when an answer is more than 86,400 seconds old. The emergency DAO can switch the bound on or off without a vote, and it switched it on at block 26665158. The Curve pool averages have no stale-answer rejection and there is no alternate provider.",
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724836,
         "collateralParameters": [
           {
             "asset": "WETH",
             "maximumLtvPct": 83.71,
-            "note": "Controller 0xA920De414eA4Ab66b97dA1bFE9e6EcA7d4219635; AMM 0x1681195C176239ac5E72d9aeBaCf5b2492E0C4ee; A=100, loan discount 14.29%, liquidation discount 9.21%, 200 million crvUSD ceiling. Debt was 1,696,250.542549832367317280 across 200 loans."
+            "note": "Controller 0xA920De414eA4Ab66b97dA1bFE9e6EcA7d4219635; AMM 0x1681195C176239ac5E72d9aeBaCf5b2492E0C4ee; A=100, loan discount 14.29%, liquidation discount 9.21%, 200 million crvUSD ceiling. Debt was 1,302,603.861650355122338690 crvUSD across 156 loans."
           }
         ],
         "liquidationMechanism": "LLAMMA band arbitrage performs permissionless soft liquidation as collateral price moves. Hard liquidation is permissionless when health(user, true) is below zero; a borrower or approved caller can invoke it earlier. The controller uses crvUSD already held in the AMM first, then requires the liquidator or callback to atomically supply any shortfall before collateral is transferred and debt is reduced.",
         "liquidationDelaySec": 0,
         "backstop": "There is no Stability Pool, insurance fund, protocol bad-debt buyer, or committed auction backstop. LLAMMA inventory is used first and an external liquidator must provide the remaining crvUSD.",
         "shutdownOrBadDebtBehavior": "Recorded debt decreases only after the liquidation amount is fully covered. If liquidation is unavailable or uneconomic, the unhealthy loan remains open; the reviewed controller and factory define no global shutdown, settlement, write-off, or debt-socialization path.",
-        "debtSharePct": 5.1,
+        "debtSharePct": 6.3,
         "failureDomainKeys": [
           "curve-modern-tricrypto-ema",
           "curve-aggregate-stable-price",
@@ -409,7 +413,7 @@
         "id": "sfrxeth-v2",
         "label": "Current sfrxETH controller",
         "tier": "standard-external",
-        "summary": "The current sfrxETH controller combines the modern WETH Curve composite with the frxETH/WETH pool and sfrxETH share rate; its configured ETH/USD clamp was disabled.",
+        "summary": "The current sfrxETH controller combines the modern WETH Curve composite with the frxETH/WETH pool and sfrxETH share rate. A Chainlink ETH/USD answer bounds the WETH part to plus or minus 1.5%.",
         "collateralAssets": [
           "sfrxETH (current market)"
         ],
@@ -422,8 +426,8 @@
             "path": "Modern WETH Tricrypto and AggregateStablePrice composite -> frxETH/WETH pool 0x9c3B46C0Ceb5B9e304FCd6D88Fc50f7DD24B31Bc -> sfrxETH share rate",
             "address": "0x28d7880B5b67fB4a0B1c6Ed6c33c33f365113C29",
             "chain": "ethereum",
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
               "curve-modern-tricrypto-ema",
               "curve-aggregate-stable-price",
@@ -433,26 +437,26 @@
             ]
           },
           {
-            "provider": "Dormant Chainlink ETH/USD clamp",
-            "path": "Configured ETH/USD 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 plus-or-minus 1.5% clamp; use_chainlink=false at the observed block",
+            "provider": "Chainlink ETH/USD bound",
+            "path": "ETH/USD 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 plus-or-minus 1.5% clamp; use_chainlink=true at the observed block; skipped when an answer is older than 86,400 seconds",
             "address": "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
             "chain": "ethereum",
             "stalenessBoundSec": 86400,
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
-              "chainlink:ethereum:eth-usd-dormant"
+              "chainlink:ethereum:eth-usd"
             ]
           }
         ],
-        "fallbackBehavior": "use_chainlink was false, so the configured 86,400-second ETH/USD clamp was dormant. Active Curve EMA, AggregateStablePrice, and share-rate components have no alternate provider or contractual stale-answer rejection.",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25531477,
+        "fallbackBehavior": "The Chainlink ETH/USD bound limits the Curve price and does not replace it. It is skipped when an answer is more than 86,400 seconds old. The emergency DAO can switch the bound on or off without a vote, and it switched it on at block 26665158. The Curve pool averages have no stale-answer rejection and there is no alternate provider.",
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724836,
         "collateralParameters": [
           {
             "asset": "sfrxETH (current market)",
             "maximumLtvPct": 89,
-            "note": "Controller 0xEC0820EfafC41D8943EE8dE495fC9Ba8495B15cf; AMM 0xfA96ad0a9E64261dB86950e2dA362f5572c5c6fd; A=100, loan discount 9%, liquidation discount 6%, 50 million crvUSD ceiling. Debt was 1,218,769.139164882615291076 across 18 loans."
+            "note": "Controller 0xEC0820EfafC41D8943EE8dE495fC9Ba8495B15cf; AMM 0xfA96ad0a9E64261dB86950e2dA362f5572c5c6fd; A=100, loan discount 9%, liquidation discount 6%, 50 million crvUSD ceiling. Debt was 1,462,867.614327850020926400 crvUSD across 17 loans."
           }
         ],
         "liquidationMechanism": "LLAMMA band arbitrage performs permissionless soft liquidation as collateral price moves. Hard liquidation is permissionless when health(user, true) is below zero; a borrower or approved caller can invoke it earlier. The controller uses crvUSD already held in the AMM first, then requires the liquidator or callback to atomically supply any shortfall before collateral is transferred and debt is reduced.",
@@ -474,13 +478,14 @@
             "label": "Curve oracle documentation",
             "url": "https://docs.curve.finance/developer/crvusd/oracles/overview"
           }
-        ]
+        ],
+        "debtSharePct": 7.08
       },
       {
         "id": "tbtc",
         "label": "tBTC controller",
         "tier": "single-source-or-laggy",
-        "summary": "The tBTC controller depends on one crvUSD/tBTC/wstETH pool plus AggregateStablePrice; its configured BTC/USD clamp was disabled and is not failover.",
+        "summary": "The tBTC controller depends on one crvUSD/tBTC/wstETH pool plus the aggregate crvUSD price. A Chainlink BTC/USD answer bounds the result to plus or minus 1.5% but is not a replacement source. Its debt ceiling is zero while existing loans remain.",
         "collateralAssets": [
           "tBTC"
         ],
@@ -490,11 +495,11 @@
         "feeds": [
           {
             "provider": "Curve CryptoWithStablePriceTBTC",
-            "path": "crvUSD/tBTC/wstETH pool 0x2889302a794dA87fBF1D6Db415C1492194663D13 tBTC EMA -> AggregateStablePrice 0x18672b1b0c623a30089A280Ed9256379fb0E4E62",
+            "path": "crvUSD/tBTC/wstETH pool 0x2889302a794dA87fBF1D6Db415C1492194663D13 tBTC EMA -> AggregateStablePrice 0x18672b1b0c623a30089A280Ed9256379fb0E4E62, whose one active source is adapter 0xabf1A9a444Bf3508283FfD66148bE8721D3dD3c0 on AggregateStablePrice4 0xa6648adb4227314073c263deabfa245098d0f939 (USDC, frxUSD and PYUSD pools)",
             "address": "0xbeF434E2aCF0FBaD1f0579d2376fED0d1CfC4217",
             "chain": "ethereum",
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
               "curve:tbtc-single-pool-ema",
               "curve-aggregate-stable-price",
@@ -502,33 +507,33 @@
             ]
           },
           {
-            "provider": "Dormant Chainlink BTC/USD clamp",
-            "path": "Configured BTC/USD 0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c plus-or-minus 1.5% clamp; use_chainlink=false at the observed block",
+            "provider": "Chainlink BTC/USD bound",
+            "path": "BTC/USD 0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c plus-or-minus 1.5% clamp; use_chainlink=true at the observed block; skipped when an answer is older than 86,400 seconds",
             "address": "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
             "chain": "ethereum",
             "stalenessBoundSec": 86400,
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
-              "chainlink:ethereum:btc-usd-dormant"
+              "chainlink:ethereum:btc-usd"
             ]
           }
         ],
-        "fallbackBehavior": "use_chainlink was false, so the configured 86,400-second BTC/USD clamp was dormant. The single active Curve pool and AggregateStablePrice expose no contractual heartbeat, stale-answer rejection, or alternate tBTC price path.",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25531477,
+        "fallbackBehavior": "The Chainlink BTC/USD bound limits the Curve price and does not replace it. It is skipped when an answer is more than 86,400 seconds old. The emergency DAO can switch the bound on or off without a vote, and it switched it on at block 26665158. The Curve pool averages have no stale-answer rejection and there is no alternate provider.",
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724836,
         "collateralParameters": [
           {
             "asset": "tBTC",
             "maximumLtvPct": 89,
-            "note": "Controller 0x1C91da0223c763d2e0173243eAdaA0A2ea47E704; AMM 0xf9bD9da2427a50908C4c6D1599D8e62837C2BCB0; A=100, loan discount 9%, liquidation discount 6%, 50 million crvUSD ceiling. Debt was 3,167,593.156509140683260690 across 17 loans."
+            "note": "Controller 0x1C91da0223c763d2e0173243eAdaA0A2ea47E704; AMM 0xf9bD9da2427a50908C4c6D1599D8e62837C2BCB0; A=100, loan discount 9%, liquidation discount 6%, zero crvUSD ceiling. Debt was 2,868,968.686273209265648780 crvUSD across 13 loans; the zero ceiling disables fresh factory inventory but does not remove existing exposure."
           }
         ],
         "liquidationMechanism": "LLAMMA band arbitrage performs permissionless soft liquidation as collateral price moves. Hard liquidation is permissionless when health(user, true) is below zero; a borrower or approved caller can invoke it earlier. The controller uses crvUSD already held in the AMM first, then requires the liquidator or callback to atomically supply any shortfall before collateral is transferred and debt is reduced.",
         "liquidationDelaySec": 0,
         "backstop": "There is no Stability Pool, insurance fund, protocol bad-debt buyer, or committed auction backstop. LLAMMA inventory is used first and an external liquidator must provide the remaining crvUSD.",
         "shutdownOrBadDebtBehavior": "Recorded debt decreases only after the liquidation amount is fully covered. If liquidation is unavailable or uneconomic, the unhealthy loan remains open; the reviewed controller and factory define no global shutdown, settlement, write-off, or debt-socialization path.",
-        "debtSharePct": 9.33,
+        "debtSharePct": 13.88,
         "failureDomainKeys": [
           "curve:tbtc-single-pool-ema",
           "curve-aggregate-stable-price",
@@ -550,7 +555,7 @@
         "id": "weeth",
         "label": "weETH controller",
         "tier": "single-source-or-laggy",
-        "summary": "The weETH controller layers one WETH/weETH conversion pool and capped rate updates over the modern WETH oracle, with no alternate weETH path.",
+        "summary": "The weETH controller layers one WETH/weETH conversion pool and capped rate updates over the modern WETH oracle, with no alternate weETH path. Its debt ceiling is zero while existing loans remain.",
         "collateralAssets": [
           "weETH"
         ],
@@ -560,11 +565,11 @@
         "feeds": [
           {
             "provider": "Curve CryptoFromPoolsRateWAgg",
-            "path": "WETH/weETH pool 0xDB74dfDD3BB46bE8Ce6C33dC9D82777BCFc3dEd5 with USE_RATES=true and stored-rate speed cap 1% per minute -> base WETH oracle 0x966cBDeceFB60A289b0460F7638f4A75F432cA06, whose Chainlink clamp was disabled",
+            "path": "WETH/weETH pool 0xDB74dfDD3BB46bE8Ce6C33dC9D82777BCFc3dEd5 with USE_RATES=true and stored-rate speed cap 1% per minute -> base WETH oracle 0x966cBDeceFB60A289b0460F7638f4A75F432cA06, whose Chainlink bound is on",
             "address": "0x0a9aE947495034C0bBBAB845Fd75b5BBAfc91aAb",
             "chain": "ethereum",
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
               "curve:weeth-weth-single-pool",
               "curve-weeth-rate-cap",
@@ -573,21 +578,21 @@
             ]
           }
         ],
-        "fallbackBehavior": "There is no alternate weETH conversion path. The oracle applies a one-percent-per-minute speed cap to its stored rate and then multiplies by the base WETH Curve composite; the base oracle's Chainlink clamp was disabled, and active Curve inputs have no contractual stale-answer rejection.",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25531477,
+        "fallbackBehavior": "There is no alternate weETH conversion path. The oracle applies a one-percent-per-minute speed cap to its stored rate and then multiplies by the base WETH oracle, whose Chainlink ETH/USD bound is on. That bound covers the ETH price only, not the weETH conversion, and the Curve pool averages have no stale-answer rejection.",
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724836,
         "collateralParameters": [
           {
             "asset": "weETH",
             "maximumLtvPct": 90.14,
-            "note": "Controller 0x652aEa6B22310C89DCc506710CaD24d2Dba56B11; AMM 0xEd325262f54b2987e74436f4556a27f748146da1; A=70, loan discount 7%, liquidation discount 4%, 20 million crvUSD ceiling. Debt was 159,841.535473546838251713 across ten loans."
+            "note": "Controller 0x652aEa6B22310C89DCc506710CaD24d2Dba56B11; AMM 0xEd325262f54b2987e74436f4556a27f748146da1; A=70, loan discount 7%, liquidation discount 4%, zero crvUSD ceiling. Debt was 94,789.368208424635901912 crvUSD across 7 loans; the zero ceiling disables fresh factory inventory but does not remove existing exposure."
           }
         ],
         "liquidationMechanism": "LLAMMA band arbitrage performs permissionless soft liquidation as collateral price moves. Hard liquidation is permissionless when health(user, true) is below zero; a borrower or approved caller can invoke it earlier. The controller uses crvUSD already held in the AMM first, then requires the liquidator or callback to atomically supply any shortfall before collateral is transferred and debt is reduced.",
         "liquidationDelaySec": 0,
         "backstop": "There is no Stability Pool, insurance fund, protocol bad-debt buyer, or committed auction backstop. LLAMMA inventory is used first and an external liquidator must provide the remaining crvUSD.",
         "shutdownOrBadDebtBehavior": "Recorded debt decreases only after the liquidation amount is fully covered. If liquidation is unavailable or uneconomic, the unhealthy loan remains open; the reviewed controller and factory define no global shutdown, settlement, write-off, or debt-socialization path.",
-        "debtSharePct": 0.42,
+        "debtSharePct": 0.46,
         "failureDomainKeys": [
           "curve:weeth-weth-single-pool",
           "curve-modern-weth-oracle",
@@ -609,7 +614,7 @@
         "id": "cbbtc",
         "label": "cbBTC controller",
         "tier": "single-source-or-laggy",
-        "summary": "The cbBTC controller layers one cbBTC/WBTC pool over the modern WBTC oracle, with no alternate cbBTC conversion path.",
+        "summary": "The cbBTC controller layers one cbBTC/WBTC pool over the modern WBTC oracle, with no alternate cbBTC conversion path. Its debt ceiling is zero while existing loans remain.",
         "collateralAssets": [
           "cbBTC"
         ],
@@ -619,11 +624,11 @@
         "feeds": [
           {
             "provider": "Curve CryptoFromPoolWAgg",
-            "path": "cbBTC/WBTC pool 0x839d6bDeDFF886404A6d7a788ef241e4e28F4802 -> base WBTC oracle 0xBe83fD842DB4937C0C3d15B2aBA6AF7E854f8dcb, whose Chainlink clamp was disabled",
+            "path": "cbBTC/WBTC pool 0x839d6bDeDFF886404A6d7a788ef241e4e28F4802 -> base WBTC oracle 0xBe83fD842DB4937C0C3d15B2aBA6AF7E854f8dcb, whose Chainlink bound is on",
             "address": "0x4710A77a0E0f4c7b0E11CDeB74acB042e62B8d22",
             "chain": "ethereum",
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
               "curve:cbbtc-wbtc-single-pool",
               "curve-modern-wbtc-oracle",
@@ -631,21 +636,21 @@
             ]
           }
         ],
-        "fallbackBehavior": "There is no alternate cbBTC conversion provider. The single pool is multiplied by the modern WBTC Curve composite, whose Chainlink clamp was disabled; active Curve inputs have no contractual heartbeat or stale-answer rejection.",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25531477,
+        "fallbackBehavior": "There is no alternate cbBTC conversion provider. The single pool is multiplied by the modern WBTC oracle, whose Chainlink BTC/USD bound is on. That bound covers the WBTC route only, not the cbBTC conversion, and the Curve pool averages have no stale-answer rejection.",
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724836,
         "collateralParameters": [
           {
             "asset": "cbBTC",
             "maximumLtvPct": 90.83,
-            "note": "Controller 0xf8C786b1064889fFd3c8A08B48D5e0c159F4cBe3; AMM 0xB6E62Aa178a5421d0A51D17E720A05de78D3137A; A=75, loan discount 6.5%, liquidation discount 3.5%, 50 million crvUSD ceiling. Debt was 1,208,494.487182224333313150 across 20 loans."
+            "note": "Controller 0xf8C786b1064889fFd3c8A08B48D5e0c159F4cBe3; AMM 0xB6E62Aa178a5421d0A51D17E720A05de78D3137A; A=75, loan discount 6.5%, liquidation discount 3.5%, zero crvUSD ceiling. Debt was 851,312.587491524350628219 crvUSD across 17 loans; the zero ceiling disables fresh factory inventory but does not remove existing exposure."
           }
         ],
         "liquidationMechanism": "LLAMMA band arbitrage performs permissionless soft liquidation as collateral price moves. Hard liquidation is permissionless when health(user, true) is below zero; a borrower or approved caller can invoke it earlier. The controller uses crvUSD already held in the AMM first, then requires the liquidator or callback to atomically supply any shortfall before collateral is transferred and debt is reduced.",
         "liquidationDelaySec": 0,
         "backstop": "There is no Stability Pool, insurance fund, protocol bad-debt buyer, or committed auction backstop. LLAMMA inventory is used first and an external liquidator must provide the remaining crvUSD.",
         "shutdownOrBadDebtBehavior": "Recorded debt decreases only after the liquidation amount is fully covered. If liquidation is unavailable or uneconomic, the unhealthy loan remains open; the reviewed controller and factory define no global shutdown, settlement, write-off, or debt-socialization path.",
-        "debtSharePct": 5.34,
+        "debtSharePct": 4.12,
         "failureDomainKeys": [
           "curve:cbbtc-wbtc-single-pool",
           "curve-modern-wbtc-oracle",
@@ -677,11 +682,11 @@
         "feeds": [
           {
             "provider": "Curve CryptoFromPoolWAgg",
-            "path": "eBTC/LBTC/WBTC pool 0xabaf76590478F2fE0b396996f55F0b61101e9502 LBTC/WBTC conversion -> base WBTC oracle 0xBe83fD842DB4937C0C3d15B2aBA6AF7E854f8dcb, whose Chainlink clamp was disabled",
+            "path": "eBTC/LBTC/WBTC pool 0xabaf76590478F2fE0b396996f55F0b61101e9502 LBTC/WBTC conversion -> base WBTC oracle 0xBe83fD842DB4937C0C3d15B2aBA6AF7E854f8dcb, whose Chainlink bound is on",
             "address": "0x2eF4b38A128eCc1aC06B43055553F95af59523de",
             "chain": "ethereum",
-            "observedAt": "2026-07-14",
-            "observedBlock": 25531477,
+            "observedAt": "2026-12-27",
+            "observedBlock": 26724836,
             "failureDomainKeys": [
               "curve:lbtc-wbtc-single-pool",
               "curve-modern-wbtc-oracle",
@@ -689,21 +694,21 @@
             ]
           }
         ],
-        "fallbackBehavior": "There is no alternate LBTC conversion provider. The single pool is multiplied by the modern WBTC Curve composite, whose Chainlink clamp was disabled; active Curve inputs have no contractual heartbeat or stale-answer rejection.",
-        "observedAt": "2026-07-14",
-        "observedBlock": 25531477,
+        "fallbackBehavior": "There is no alternate LBTC conversion provider. The single pool is multiplied by the modern WBTC oracle, whose Chainlink BTC/USD bound is on. That bound covers the WBTC route only, not the LBTC conversion, and the Curve pool averages have no stale-answer rejection.",
+        "observedAt": "2026-12-27",
+        "observedBlock": 26724836,
         "collateralParameters": [
           {
             "asset": "LBTC",
             "maximumLtvPct": 90.83,
-            "note": "Controller 0x8aca5A776a878Ea1F8967e70a23b8563008f58Ef; AMM 0x9a2e6bb3114B1EEB5492D97188A3ECB09E39fac8; A=75, loan discount 6.5%, liquidation discount 3.5%. Debt was 1.066531947162226292 crvUSD across two loans; zero ceiling disables fresh factory inventory but does not remove existing exposure."
+            "note": "Controller 0x8aca5A776a878Ea1F8967e70a23b8563008f58Ef; AMM 0x9a2e6bb3114B1EEB5492D97188A3ECB09E39fac8; A=75, loan discount 6.5%, liquidation discount 3.5%, zero crvUSD ceiling. Debt was 1.125378489314222223 crvUSD across 2 loans; the zero ceiling disables fresh factory inventory but does not remove existing exposure."
           }
         ],
         "liquidationMechanism": "LLAMMA band arbitrage performs permissionless soft liquidation as collateral price moves. Hard liquidation is permissionless when health(user, true) is below zero; a borrower or approved caller can invoke it earlier. The controller uses crvUSD already held in the AMM first, then requires the liquidator or callback to atomically supply any shortfall before collateral is transferred and debt is reduced.",
         "liquidationDelaySec": 0,
         "backstop": "There is no Stability Pool, insurance fund, protocol bad-debt buyer, or committed auction backstop. LLAMMA inventory is used first and an external liquidator must provide the remaining crvUSD.",
         "shutdownOrBadDebtBehavior": "Recorded debt decreases only after the liquidation amount is fully covered. If liquidation is unavailable or uneconomic, the unhealthy loan remains open; the reviewed controller and factory define no global shutdown, settlement, write-off, or debt-socialization path.",
-        "debtSharePct": 0,
+        "debtSharePct": 0.000005,
         "failureDomainKeys": [
           "curve:lbtc-wbtc-single-pool",
           "curve-modern-wbtc-oracle",
