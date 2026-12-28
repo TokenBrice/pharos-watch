@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CgPool } from "../../../lib/coingecko-onchain";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
-import { cgPoolComposition, createCgPoolValuer } from "../coingecko-pool-value";
+import { parseCgPool } from "../../dex-liquidity/coingecko-onchain-shared";
+import { cgPoolComposition, createCgPoolValuer, isBelowFloorReading } from "../coingecko-pool-value";
 import { coinGeckoPool } from "./discovery.test-support";
 
 const BRIDGE = "factory.bridge.near";
@@ -32,7 +33,7 @@ const valueNear = (pools: readonly CgPool[]) => createCgPoolValuer(
 
 describe("cgPoolComposition", () => {
   it("does not read a Ref Finance pair view's balances as a two-token pool", async () => {
-    expect(VIEWS.map(cgPoolComposition)).toEqual(["multi", "multi", "multi"]);
+    expect(VIEWS.map((view) => cgPoolComposition(view, "near"))).toEqual(["multi", "multi", "multi"]);
     expect(Object.fromEntries(await valueNear(VIEWS))).toEqual({
       "refv1-1910:0": 1_753_468.1292, "refv1-1910:1": 1_297_674.1891, "refv1-1910:2": 1_295_852.7728,
     });
@@ -40,7 +41,7 @@ describe("cgPoolComposition", () => {
 
   it("still requires a composition answer for a pair view", () => {
     for (const balance of [undefined, "-1", "n/a"]) {
-      expect(cgPoolComposition(nearPool("refv1-1910:1", USDT_E, DAI, "1297674.1891", ["1293097.715656", balance]))).toBeNull();
+      expect(cgPoolComposition(nearPool("refv1-1910:1", USDT_E, DAI, "1297674.1891", ["1293097.715656", balance]), "near")).toBeNull();
     }
   });
 
@@ -48,7 +49,24 @@ describe("cgPoolComposition", () => {
   it.each(["refv1-6416", `refv2-${USDC_E}:${USDC}:100`, `refv2-${USDC}:wrap.near:2000`, "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7:1"])(
     "keeps drain detection on the two-token pool %s", async (address) => {
       const drained = nearPool(address, USDC_E, USDC, "598308.5848", ["0.00000045217793919", "120"]);
-      expect(cgPoolComposition(drained)).toEqual([4.5217793919e-7, 120]);
+      expect(cgPoolComposition(drained, "near")).toEqual([4.5217793919e-7, 120]);
       expect([...(await valueNear([drained])).values()][0]).toBeCloseTo(120, 5);
     });
+
+  it("reads a Ref-shaped id on another chain as an ordinary drained pool", async () => {
+    const [base, quote] = ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "0x6b175474e89094c44da98b954eedeac495271d0f"] as const;
+    const view = (network: string, reserve: string) => {
+      const pool = coinGeckoPool({ address: "refv1-1910:1", network, baseToken: base, quoteToken: quote, reserve, volume: "0", dex: "rhea-finance" });
+      Object.assign(pool.attributes, { base_token_balance: "0", quote_token_balance: "0" });
+      return pool as CgPool;
+    };
+    const belowFloor = (chain: string, network: string) => {
+      const pool = view(network, "0");
+      return isBelowFloorReading(pool, parseCgPool(pool, chain)!, base, chain);
+    };
+    expect([cgPoolComposition(view("eth", "0"), "ethereum"), cgPoolComposition(view("near", "0"), "near")]).toEqual([[0, 0], "multi"]);
+    expect([belowFloor("ethereum", "eth"), belowFloor("near", "near")]).toEqual([true, false]);
+    const valuer = createCgPoolValuer(makeNoopD1(), async () => new Map(), new Map());
+    expect([...await valuer("ethereum", [view("eth", "1297674.1891")])]).toEqual([["refv1-1910:1", 0]]);
+  });
 });

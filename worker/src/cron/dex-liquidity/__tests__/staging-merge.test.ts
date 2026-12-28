@@ -228,6 +228,20 @@ describe("mergeStagedPools", () => {
     expect(result).toMatchObject({ mergedCount: 2, skippedCount: 4, skipDimensions: [{ reason: "large_pool_low_volume", protocol: "uniswap-v3", chain: "ethereum", count: 4 }] });
   });
 
+  it("stages no price from a fresh pool the large-pool volume floor rejects", async () => {
+    const row = (n: number, tvl_usd: number, volume_24h: number | null) => staged({ pool_id: `ethereum:${address(n)}`, source: "dexscreener", tvl_usd, volume_24h, price_usd: 1, refreshed_at: NOW - 3600 });
+    const { result, usdt, usdtPrices } = await runMerge([row(1, 2e9, 0.02), row(2, 117e6, null), row(3, 117e6, 5e4), row(4, 1e8, 0.02)]);
+    const kept = [3, 4].map((n) => `ethereum:${address(n)}`);
+    expect([usdt!.pools.map((p) => p.poolId), usdtPrices?.map((o) => o.poolKey)]).toEqual([kept, kept]);
+    expect(result.skipDimensions).toEqual([expect.objectContaining({ reason: "large_pool_low_volume", count: 2 })]);
+  });
+
+  it.each([[0, 1, []], [1, 0, [{ reason: "large_pool_low_volume", protocol: "uniswap-v3", chain: "ethereum", count: 1 }]]])(
+    "admits a large pool's volume reading at exactly 72 hours, not later (+%d s)", async (extraSec, mergedCount, skipDimensions) => {
+      const { result } = await runMerge([staged({ source: "dexscreener", tvl_usd: 117e6, volume_24h: 5e4, refreshed_at: NOW - 72 * 3600 - extraSec })]);
+      expect(result).toMatchObject({ mergedCount, skipDimensions });
+    });
+
   it("retains Horizon as the source family for a priced Stellar pool", async () => {
     const id = "328306d8d623aa358415f29fca051afbbe8f0c591c28bbcb78e80907deffb2a7"; const eurcIssuer = "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"; const usdcIssuer = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
     const { result, metrics } = await runMerge([staged({ pool_id: `stellar:${id}`, stablecoin_id: "eurc-circle", source: "horizon", chain: "stellar", protocol: "stellar-sdex", dex_id: "stellar-sdex", symbol: "EURC / USDC", tvl_usd: 220, volume_24h: null, quality_multiplier: null, pool_type: "stellar-constant-product", fee_tier: 30, is_stable: null, base_token: `EURC-${eurcIssuer}`, quote_token: `USDC-${usdcIssuer}`, price_usd: 1.1, raw_json: JSON.stringify({ valuation: { kind: "market", observedAtSec: NOW - 90 } }), discovered_at: NOW })]);
