@@ -54,6 +54,13 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.75 checks a pool above $100M against its size when it was last read. It must show at least $50K
+          of trading in 24 hours, from a reading less than 72 hours old. Before, a remembered pool shrank as it aged, so
+          a fake one could pass once it fell below $100M. On NEAR, Ref Finance pools with three or more tokens are no
+          longer mistaken for drained pools of two tokens; the largest token pair counts, which can be less than the
+          whole pool. Score weights are unchanged.
+        </p>
+        <p>
           Liquidity v7.74 reads the last 24 hours of Aero trading from the chain on all eight Aero chains. A reading
           counts only when the pool is enrolled in Aero&apos;s onchain record of trades and that record covers exactly 24
           hours up to the block read. Other pools have no onchain volume rather than zero. Aero estimates
