@@ -33,16 +33,15 @@ const CHARTS_PUBLICATION_MAX_AGE_SEC = 2 * CRON_INTERVALS["sync-stablecoin-chart
 const MAX_HELD_DRIFT_BASELINES = 50;
 /** Seek bound that still reaches the prior published generation across a few failed attempts. */
 const PUBLISHED_RUN_LOOKBACK_SEC = 4 * STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC;
-/** Reviewed levels move daily inside this band; anything wider is an ordinary finding. */
-const REVIEWED_REBASELINE_TOLERANCE = 0.02;
 
 /**
  * Reviewed one-shot re-baselines for verified real moves. A redemption or a
  * corrected vault perimeter leaves no in-band value to return to, so the
  * pre-move baseline would hold the drift finding forever. While a review is
- * active, an observed value within tolerance of the reviewed level is the
- * accepted level: it is not a fresh finding and its held baseline is dropped.
- * Any other value, or an expired review, keeps the ordinary 0.5-2x band.
+ * active, a value inside the ordinary per-asset band around the reviewed level
+ * is accepted: it is not a fresh finding and its held baseline is dropped, so
+ * daily flows cannot re-seed the pre-move baseline (DEC-20261228-28). A value
+ * outside that band, or an expired review, falls back to the daily baselines.
  */
 export interface ReviewedSupplyValueRebaseline {
   stablecoinId: string;
@@ -60,20 +59,22 @@ const DECEMBER_27_REBASELINE_AT = Date.UTC(2026, 11, 27, 11, 15) / 1000;
 const JANUARY_10_EXPIRY_AT = Date.UTC(2027, 0, 10, 11, 15) / 1000;
 const DECEMBER_28_REBASELINE_AT = Date.UTC(2026, 11, 28, 0, 17) / 1000;
 const JANUARY_11_EXPIRY_AT = Date.UTC(2027, 0, 11, 0, 17) / 1000;
+const DECEMBER_28_BAND_REVIEW_AT = Date.UTC(2026, 11, 28, 19, 34) / 1000;
+const JANUARY_11_BAND_EXPIRY_AT = Date.UTC(2027, 0, 11, 19, 34) / 1000;
 const ethereumSupplyBlock = "https://etherscan.io/block/26713839";
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
   {
-    reviewedAt: DECEMBER_27_REBASELINE_AT,
-    expiresAt: JANUARY_10_EXPIRY_AT,
+    reviewedAt: DECEMBER_28_BAND_REVIEW_AT,
+    expiresAt: JANUARY_11_BAND_EXPIRY_AT,
     stablecoinId: "sparkusdtbc-spark",
-    baselineUsd: 24_799_555.99,
+    baselineUsd: 22_802_488.04,
     evidenceUrls: [
-      "https://etherscan.io/block/26720811",
+      "https://etherscan.io/block/26730912",
       "https://etherscan.io/address/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
       "https://pharos.watch/stablecoin/sparkusdtbc-spark/",
     ],
-    reason: "DEC-20261227-1. Verified real Ethereum Morpho vault inflows from ~$500k to ~$24.80M. At Ethereum block 26720811 (2026-12-27 09:36:11 UTC, 0x9b8fdf0ca98c82e70fafe4027fff77b8d3ca897bcdae6162ff868d0cdbb5a3ed), publicnode and mevblocker agree on totalSupply 24,339,130.464761 shares, totalAssets 24,877,147.093144 USDT, and convertToAssets(1e18) 1.022104 USDT; Pharos publishes $24.80M.",
+    reason: "DEC-20261228-28. The vault grew from about $500K last week and still moves by over $1M a day. At Ethereum block 26730912 (2026-12-28 19:29:35 UTC, 0xc2dfd799cf84bb0368aebfd8dd7073e577da553b13adfffd200ddc4a3c2ba900), PublicNode and MEV Blocker read totalSupply 22,316,394.785845 shares, totalAssets 22,811,270.363291 USDT and convertToAssets(1e18) 1.022175 USDT. Pharos publishes $22.80M. This supersedes the $24.80M review.",
   },
   {
     reviewedAt: DECEMBER_28_REBASELINE_AT,
@@ -101,17 +102,19 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
     reason: "DEC-20261227-1. Verified real ~50% BSC supply contraction from $74.05M to $35.92M. At BSC block 141769431 (0xb84e3ebb996cb24b28fe1f47efb18f7a0a2701dbc70ae6850700fb9b2a48afab), BSC totalSupply is 43,309,840.231164 USDA, matching DefiLlama detail 405 and CoinGecko usda-3 (~$0.832/USDA).",
   },
   {
-    reviewedAt: DECEMBER_26_REVIEW_AT,
-    expiresAt: JANUARY_9_EXPIRY_AT,
+    reviewedAt: DECEMBER_28_BAND_REVIEW_AT,
+    expiresAt: JANUARY_11_BAND_EXPIRY_AT,
     stablecoinId: "sbc-brale",
-    baselineUsd: 1_498_127.12,
+    baselineUsd: 1_706_898.97,
     evidenceUrls: [
       "https://stablecoins.llama.fi/stablecoin/324",
       "https://brale.xyz/stablecoins/SBC",
-      "https://explorer.solana.com/block/486158951",
-      ethereumSupplyBlock,
+      "https://explorer.solana.com/block/487113274",
+      "https://etherscan.io/block/26730911",
+      "https://basescan.org/block/76479172",
+      "https://polygonscan.com/block/99853782",
     ],
-    reason: "DEC-20261226-5. The $19.21M baseline predates the Solana contraction from 15.96M SBC. Brale's mint held 535,505 SBC at slot 486158951 and Ethereum totalSupply was 523,133 at block 26713839. The Dec 26 DefiLlama detail totals 1.49M across chains, consistent with the $1.50M publication.",
+    reason: "DEC-20261228-28. The old $19.2M baseline predates the December Solana contraction. On 2026-12-28 at 19:29-19:31 UTC, finalized or pinned reads were 743,936.98 SBC on Solana (slot 487113274), 523,123.17 on Ethereum (block 26730911), 270,328.41 on Base (block 76479172) and 58,086.44 on Polygon (block 99853782). All 11 chains counted by DefiLlama detail 324 held 1,709,350.69 SBC, consistent with the $1.71M Pharos publishes. This review covers that perimeter only. It omits Algorand, where one account outside the asset's reserve address has held about 6.16M SBC since June, and smaller deployments; that older coverage gap did not cause this drift.",
   },
   {
     reviewedAt: DECEMBER_26_REVIEW_AT,
@@ -176,15 +179,6 @@ export interface ReviewedSupplyCarry {
 /** Operational acknowledgement only; publication and its carry ceiling are unchanged. */
 export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [
   {
-    stablecoinId: "susd1plus-lorenzo",
-    owner: "ops",
-    reason: "coingecko-cap-carry",
-    reviewedAt: DECEMBER_27_REVIEW_AT,
-    expiresAt: Date.UTC(2026, 11, 30, 6, 47, 13) / 1000,
-    supplyObservedAt: Date.UTC(2026, 11, 23, 6, 47, 13) / 1000,
-    evidence: "Renewed 2026-12-27 09:45 UTC (DEC-20261226-6, 7d carry ceiling). CoinGecko staked-usd1 still reports last_updated_at 1798008433 (2026-12-23T06:47:13Z, $78,048,119.21 cap); Pharos carries that observation alongside BSC/ETH on-chain stock. https://www.coingecko.com/en/coins/staked-usd1 https://api.coingecko.com/api/v3/simple/price?ids=staked-usd1&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_last_updated_at=true https://bscscan.com/token/0x4f2760b32720f013e900dc92f65480137391199b https://etherscan.io/token/0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972",
-  },
-  {
     stablecoinId: "stt-silvertimes",
     owner: "ops",
     reason: "coingecko-cap-carry",
@@ -223,7 +217,7 @@ function isReviewedValueRebaseline(
     review.stablecoinId === stablecoinId
     && nowSec >= review.reviewedAt
     && nowSec < review.expiresAt
-    && Math.abs(currentUsd - review.baselineUsd) <= review.baselineUsd * REVIEWED_REBASELINE_TOLERANCE);
+    && isWithinValueBand(currentUsd / review.baselineUsd));
 }
 
 /**
