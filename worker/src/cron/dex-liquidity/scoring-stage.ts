@@ -52,7 +52,8 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v16 (7.67): older captures can hide blocked staged pools under generic protocol names.
 // v17 (7.68): older captures carry pool values priced by the pool's own spot price.
 // v18 (7.69): older captures miss the held 24h zero of rows that list only a week, and its clock.
-const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 18;
+// v19 (7.74): older captures carry Aero pools without native 24h volume or its window clock.
+const DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION = 19;
 export const DEX_LIQUIDITY_SCORING_STAGE_MAX_CHUNK_BYTES = 192 * 1024;
 export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 /** The deepest pools suffice for probe planning and keep a metric record far below the chunk cap. */
@@ -130,14 +131,14 @@ type ScoringStageRecord =
       schemaVersion: typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
       source: EncodedSourceHeader;
       pool: PoolHeader;
-      // Additive v18 fields for pricing-only catalog sync; older decoders ignore them.
+      // Optional fields for pricing-only catalog sync, added within v18.
       pricingOnlyTargets?: DexMeasuredExecutionTarget[];
       evictedPricingOnlyKeys?: string[];
     }
   | { kind: "source-number"; map: "stablecoinMcapById" | "protocolTvlCaps"; key: string; value: number }
   | { kind: "price-observation-set"; stablecoinId: string }
   | { kind: "price-observation"; stablecoinId: string; observation: DexPriceObs }
-  // `pricingOnlyTargets`, `evictedPricingOnlyKeys`, and `pricingTarget` are additive v18 fields; older decoders ignore them.
+  // `pricingOnlyTargets`, `evictedPricingOnlyKeys`, and `pricingTarget` are optional fields added within v18.
   | {
       kind: "metric";
       stablecoinId: string;
