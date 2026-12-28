@@ -41,7 +41,7 @@ export const COIN_STATE_KIND_VALUES = [
 export type CoinStateKind = (typeof COIN_STATE_KIND_VALUES)[number];
 
 /** The curated-notice fields the ladder reads: the client list projection's alert shape. */
-export type CoinStateNotice = Pick<CoinNotice, "type" | "title" | "kind" | "deadline" | "asOf" | "chains">;
+export type CoinStateNotice = Pick<CoinNotice, "type" | "title" | "kind" | "deadline" | "asOf" | "chains" | "chainPagesOnly">;
 
 /**
  * The one notice-staleness authority (ADR-32): a current notice whose `asOf`

@@ -508,6 +508,12 @@ export const CoinNoticeSchema = /* @__PURE__ */ (() => z
       .min(1)
       .refine((chains) => new Set(chains).size === chains.length, "Duplicate chain ID")
       .optional(),
+    /**
+     * Keep a chain-scoped notice on its `/chains/<chain>/` pages only, omitting
+     * it from the coin's dossier when the affected chain is an immaterial share
+     * of the coin's supply (for example <0.1% of a multi-chain major).
+     */
+    chainPagesOnly: z.literal(true).optional(),
   })
   .strict()
   .superRefine((notice, ctx) => {
@@ -516,6 +522,9 @@ export const CoinNoticeSchema = /* @__PURE__ */ (() => z
     }
     if (notice.deadline !== undefined && notice.kind !== "deadline" && notice.kind !== "paused") {
       issue(ctx, ["deadline"], "only a notice of kind \"deadline\" or \"paused\" carries a deadline date");
+    }
+    if (notice.chainPagesOnly && !notice.chains?.length) {
+      issue(ctx, ["chainPagesOnly"], "chainPagesOnly requires chains");
     }
     if (notice.chains !== undefined) {
       if (notice.type === "danger") {

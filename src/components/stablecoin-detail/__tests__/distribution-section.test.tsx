@@ -17,6 +17,7 @@ vi.mock("@/hooks/use-hydrated", () => ({ useHydrated: () => true }));
 vi.mock("@shared/lib/stablecoins/client-registry", () => ({
   CLIENT_ACTIVE_META_BY_ID: new Map([["test-coin", { alerts: [
     { type: "warning", title: "Solana balances may overlap", chains: ["solana"] },
+    { type: "warning", title: "Hidden chain-page note", chains: ["ethereum"], chainPagesOnly: true },
     { type: "warning", title: "Base coverage is incomplete", chains: ["base"] },
     { type: "warning", title: "Transfer deadline", chains: ["solana"], kind: "deadline" },
     { type: "danger", title: "Asset-wide alert" },

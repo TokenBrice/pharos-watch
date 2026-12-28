@@ -249,7 +249,7 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
 
     // Match standing caveats before smaller chains fold into Other.
     const warnings = CLIENT_ACTIVE_META_BY_ID.get(stablecoinId)?.alerts?.filter(
-      (alert) => alert.type === "warning" && !alert.kind && alert.chains?.some((chain) => Object.hasOwn(raw, chain)),
+      (alert) => !alert.chainPagesOnly && alert.type === "warning" && !alert.kind && alert.chains?.some((chain) => Object.hasOwn(raw, chain)),
     ) ?? [];
     return { ...buildDistribution(raw, {
       ungroupedKey: "unattributed",

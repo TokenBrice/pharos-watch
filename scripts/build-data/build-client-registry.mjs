@@ -239,6 +239,7 @@ export function projectAlerts(coin) {
       ...(notice.deadline ? { deadline: notice.deadline } : {}),
       ...(notice.asOf ? { asOf: notice.asOf } : {}),
       ...(notice.chains?.length ? { chains: [...notice.chains] } : {}),
+      ...(notice.chainPagesOnly ? { chainPagesOnly: true } : {}),
     });
   }
   return alerts.length > 0 ? alerts : undefined;

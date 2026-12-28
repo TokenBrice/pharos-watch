@@ -173,7 +173,7 @@ export type ClientMintAuthorityStatus =
   | "unknown";
 
 /** A state-bearing curated notice in the list projection; its message and sources stay in the detail projection. */
-export type StablecoinClientAlert = Pick<CoinNotice, "type" | "title" | "kind" | "deadline" | "asOf" | "chains">;
+export type StablecoinClientAlert = Pick<CoinNotice, "type" | "title" | "kind" | "deadline" | "asOf" | "chains" | "chainPagesOnly">;
 
 export type StablecoinClientListMeta = Pick<StablecoinMeta, (typeof STABLECOIN_CLIENT_LIST_FIELDS)[number]> & {
   /** Chain IDs are derived from contracts and tradedContracts at build time. */

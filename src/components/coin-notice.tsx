@@ -333,8 +333,9 @@ export function placeCoinNotices<Notice extends DisplayNotice>(
   notices: readonly Notice[] | null | undefined,
   { liveDepeg = false, nowSec = null }: { liveDepeg?: boolean; nowSec?: number | null } = {},
 ): { critical: Notice[]; paused: Notice[]; rest: Notice[] } {
+  const dossierNotices = (notices ?? []).filter((notice) => !notice.chainPagesOnly);
   const past = (notice: Notice) => notice.kind === "history" || (nowSec !== null && isSpentDeadline(notice, nowSec));
-  const current = (notices ?? []).filter((notice) => !past(notice) && !(liveDepeg && notice.kind === "depeg" && notice.type !== "danger"));
+  const current = dossierNotices.filter((notice) => !past(notice) && !(liveDepeg && notice.kind === "depeg" && notice.type !== "danger"));
   const critical = current.filter((notice) => notice.type === "danger" && noticeAppliesToScope(notice, null));
   const paused = current.filter((notice) => notice.type !== "danger" && notice.kind === "paused" && noticeAppliesToScope(notice, null));
   const placed = new Set([...critical, ...paused]);
@@ -346,7 +347,7 @@ export function placeCoinNotices<Notice extends DisplayNotice>(
   const standing = remaining
     .filter((notice) => !(notice.kind === "deadline" && notice.deadline !== undefined))
     .sort((a, b) => REST_TYPE_RANK[a.type] - REST_TYPE_RANK[b.type]);
-  return { critical, paused, rest: [...deadlines, ...standing, ...(notices ?? []).filter(past)] };
+  return { critical, paused, rest: [...deadlines, ...standing, ...dossierNotices.filter(past)] };
 }
 
 /**
