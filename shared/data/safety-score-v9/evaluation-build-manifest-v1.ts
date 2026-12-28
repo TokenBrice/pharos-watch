@@ -34,15 +34,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/incident-reviews-v1.json",
-      "sha256": "efc6d86070769477718d5a7c8e9758216a5a3fdf6c7080ee8566b0c3b4fe34e5"
+      "sha256": "1b2b6136f30672f51a4fa88f2afdc2223dac2362c0c4510b2d28d7bf8747296a"
     },
     {
       "path": "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
-      "sha256": "2e32cead9c5ecf7461a5ccb007a2b33b5c04f4e43e1e10d45f0844fa58b69d0b"
+      "sha256": "a14b2a8b33fc34a49e6f1804fda29e68c5faabbc9d962ace3a1a8f9586618637"
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
-      "sha256": "04c5501bc4dc2a9639ea76df9d804195159bda7b1e757f2ccf8929ab95fe8443"
+      "sha256": "72aba47f10c710e48cb41c71c211a78b9066f0093864d1462206a8a76f6aed39"
     },
     {
       "path": "shared/data/safety-score-v9/lane-screening-emitter-inventory-v1.json",
@@ -90,11 +90,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "aacbeda0e3624b56ca7567443f4c6bbd229b85319d050226a0f7a3aae628c1d7"
+      "sha256": "4f3bb34a38951c608e9bd2483a09799c47cb3102c326b4cf823482661a4e6773"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "a1fc9342bbddecec9514d09edbbaed9232c3a1bc1fdc35f19a201a8b30c6af70"
+      "sha256": "0c7507df80c14bc734ac66c3ff7bf044d4862a74fba11b4b8952742a32e041a6"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -1503,7 +1503,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "7bc03514ee6c25c97f05a0c20cd8ff1f017385832b20d026d19a847913285bfe"
+  "digest": "552375fca5f39b6b702a22594274a9c30a0f4b30b7ca85226bd8b3a11050ef03"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
