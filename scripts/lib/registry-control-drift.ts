@@ -88,7 +88,7 @@ const isRoleFact = (fact: ControlFact): fact is RoleFact => fact.startsWith("rol
  */
 interface Claim { key: string; chain: string; address: string; fact: ControlFact; judge: (state: ContractState) => boolean | string | null }
 /** Throws when the operator gave no answer. */
-type ControlReader = (url: string, address: string, facts: ReadonlySet<ControlFact>) => Promise<ContractState>;
+type ControlReader = (url: string, address: string, facts: ReadonlySet<ControlFact>, chain: string) => Promise<ContractState>;
 
 const evmAddresses = (values: readonly string[] | undefined) => (values ?? []).filter(isEvmAddress).map((value) => value.toLowerCase());
 const listed = (values: readonly string[]) => `${values.slice(0, 3).join(", ")}${values.length > 3 ? ` and ${values.length - 3} more` : ""}`;
@@ -230,7 +230,22 @@ export async function publicOperators(chain: string): Promise<string[]> {
 
 export function isCurrentObservation(seconds: number, now = Date.now()): boolean {
   const age = now - seconds * 1000;
-  return Number.isFinite(age) && age >= -STATUS_ALLOWED_FUTURE_SKEW_SEC * 1000 && age < MAX_BLOCK_AGE_MS;
+  return Number.isSafeInteger(seconds) && age >= -STATUS_ALLOWED_FUTURE_SKEW_SEC * 1000 && age < MAX_BLOCK_AGE_MS;
+}
+
+const quantity = (value: unknown): value is string =>
+  typeof value === "string" && /^0x(?:0|[1-9a-f][0-9a-f]*)$/i.test(value) && Number.isSafeInteger(Number(value));
+
+export function matchesDriftChain(chain: string, id: unknown): boolean {
+  return quantity(id) && Number(id) === CHAIN_META[chain]?.evmChainId;
+}
+
+export function parseDriftBlock(result: unknown) {
+  if (!isRecord(result)) return;
+  const { number, hash, timestamp } = result;
+  if (!quantity(number) || !quantity(timestamp) || typeof hash !== "string" ||
+    !/^0x[0-9a-f]{64}$/i.test(hash) || hash === zeroHash) return;
+  return { number, hash, timestamp };
 }
 
 /**
@@ -272,31 +287,39 @@ export function createDriftRpc(fetchImpl: typeof fetch, retryDelayMs: number, ti
 export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs = TIME_LIMIT_MS, retryDelayMs = 1_000): ControlReader {
   const request = createDriftRpc(fetchImpl, retryDelayMs, timeLimitMs);
   const rpc = (url: string, method: string, params: unknown[]) => request(url, method, params, (result) => {
-    const value = method === "eth_getBlockByNumber" && isRecord(result) ? result.timestamp : result;
+    const value = method === "eth_getBlockByNumber" ? parseDriftBlock(result)?.timestamp : result;
     if (typeof value !== "string" || !/^0x[0-9a-f]*$/i.test(value)) return undefined;
-    // An empty "0x" is a real answer to a call, but no storage word. An empty block time fails the age check.
-    return (method === "eth_call" ? value.length % 2 === 0 : method !== "eth_getStorageAt" || value.length === 66) ? value : undefined;
+    // An empty "0x" is an answer to a call. Every queried storage slot, including an empty one, must encode an address.
+    if (method === "eth_getStorageAt") return /^0x0{24}[0-9a-f]{40}$/i.test(value) ? value : undefined;
+    return method === "eth_call" && value.length % 2 !== 0 ? undefined : value;
   });
   const asWord = (word: string | null) => word && /^0x[0-9a-f]{64}$/i.test(word) ? word : null;
   const asAddress = (word: string | null, allowZero = false) => word && /^0x0{24}[0-9a-f]{40}$/i.test(word) ? canonicalEvmAddress(`0x${word.slice(-40)}`, { allowZero }) : null;
   const blockTimes = new Map<string, ReturnType<typeof rpc>>();
-  return async (url, address, facts) => {
+  return async (url, address, facts, chain) => {
     if (facts.has("mint-authority") || facts.has("freeze-authority")) {
       const answer = await request(url, "getMultipleAccounts", [[SOLANA_CLOCK, address], { encoding: "jsonParsed", commitment: "finalized" }], parseSolanaMint);
       if (!answer || !isCurrentObservation(answer.timestamp)) throw new Error("control-read-stale");
-      return answer.mint ?? {};
+      return answer.mint ? { mintAuthority: answer.mint.mintAuthority, freezeAuthority: answer.mint.freezeAuthority } : {};
     }
-    if (!blockTimes.has(url)) blockTimes.set(url, rpc(url, "eth_getBlockByNumber", ["latest", false]));
-    if (!isCurrentObservation(Number(await blockTimes.get(url)))) throw new Error("control-read-stale");
+    const key = `${chain}:${url}`;
+    if (!blockTimes.has(key)) blockTimes.set(key, rpc(url, "eth_chainId", []).then((id) => {
+      if (!matchesDriftChain(chain, id)) throw new Error("control-read-wrong-chain");
+      return rpc(url, "eth_getBlockByNumber", ["latest", false]);
+    }));
+    if (!isCurrentObservation(Number(await blockTimes.get(key)))) throw new Error("control-read-stale");
     const ask = (to: string, data: string) => rpc(url, "eth_call", [{ to, data }, "latest"]);
     const call = (to: string, selector: keyof typeof SELECTORS) => ask(to, SELECTORS[selector]);
     const slot = async (position: string) => asAddress(await rpc(url, "eth_getStorageAt", [address, position, "latest"]));
     const state: ContractState = {};
     if (facts.has("safe")) {
-      const threshold = Number(await call(address, "getThreshold") ?? 0);
-      const [, count, ...words] = (await call(address, "getOwners"))?.slice(2).match(/.{64}/g) ?? [];
+      const threshold = Number(asWord(await call(address, "getThreshold")) ?? NaN);
+      const encoded = (await call(address, "getOwners"))?.slice(2) ?? "";
+      const [offset, count, ...words] = encoded.match(/.{64}/g) ?? [];
       const owners = words.map((word) => asAddress(`0x${word}`)).filter((owner) => owner !== null);
-      state.safe = threshold && owners.length && owners.length === Number(`0x${count}`) ? { threshold, owners } : null;
+      const complete = Number(`0x${offset}`) === 32 && encoded.length % 64 === 0 && words.length === Number(`0x${count}`)
+        && new Set(owners).size === words.length;
+      state.safe = complete && threshold > 0 && threshold <= owners.length ? { threshold, owners } : null;
     }
     if (facts.has("implementation")) {
       state.implementation = await slot(IMPLEMENTATION_SLOTS[0]!) ?? await slot(IMPLEMENTATION_SLOTS[1]!)
@@ -308,7 +331,8 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
     }
     if (facts.has("owner")) state.owner = asAddress(await call(address, "owner"), true);
     if (facts.has("min-delay")) {
-      const seconds = Number(asWord(await call(address, "getMinDelay")) ?? asWord(await call(address, "delay")) ?? NaN);
+      const primary = await call(address, "getMinDelay");
+      const seconds = Number(asWord(primary == null || primary === "0x" ? await call(address, "delay") : primary) ?? NaN);
       state.minDelay = Number.isSafeInteger(seconds) ? seconds : null;
     }
     for (const fact of [...facts].filter(isRoleFact)) {
@@ -355,7 +379,7 @@ export async function compareControls(
     const facts = new Set(rows.map((row) => row.fact));
     let answered = 0;
     for (const url of operators) {
-      const state = await read(url, rows[0]!.address, facts).catch(() => null);
+      const state = await read(url, rows[0]!.address, facts, rows[0]!.chain).catch(() => null);
       if (!state) continue;
       for (const [row, seen] of answers) seen.push({ verdict: row.judge(state), value: observed(row.fact, state) });
       if (++answered === 2 || ![...answers].some(([{ key }, [first]]) => first?.verdict == null || typeof first.verdict === "string" || inIssue.has(key))) break;

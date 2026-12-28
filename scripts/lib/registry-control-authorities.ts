@@ -7,7 +7,10 @@ export type SolanaFact = "mint-authority" | "freeze-authority";
 /** Keyless Solana endpoints that reviewed records already use. Two operators, so each difference can be confirmed. */
 export const SOLANA_OPERATORS = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"] as const;
 export const SOLANA_CLOCK = "SysvarC1ock11111111111111111111111111111111";
-const TOKEN_PROGRAMS = new Set(["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"]);
+const TOKEN_PROGRAMS = new Map([
+  ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "spl-token"],
+  ["TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "spl-token-2022"],
+]);
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 const ROLE_STATEMENT = /hasRole\(([^()]{1,200})\)\s*(?:=|returned|was|is)\s*(true|false)\b/gi;
@@ -113,17 +116,29 @@ export function solanaAuthorities(coin: ControlledCoin): { claims: { mint: strin
   return { claims, unrecorded, unclear };
 }
 
-/** One finalized reply holds the mint and the chain's own clock, so an old copy cannot pass as current. */
-export function parseSolanaMint(result: unknown): { timestamp: number; mint: { mintAuthority: string | null; freezeAuthority: string | null } | null } | undefined {
-  const [clock, account] = isRecord(result) && Array.isArray(result.value) ? result.value as unknown[] : [];
-  const info = (value: unknown, type: string) => {
-    const parsed = isRecord(value) && isRecord(value.data) ? value.data.parsed : null;
-    return isRecord(parsed) && parsed.type === type && isRecord(parsed.info) ? parsed.info : null;
+/** Both comparisons require the same initialized mint and clock at one finalized slot. */
+export function parseSolanaMint(result: unknown) {
+  if (!isRecord(result) || !isRecord(result.context) || !Array.isArray(result.value) || result.value.length !== 2) return;
+  const slot = result.context.slot;
+  if (typeof slot !== "number" || !Number.isSafeInteger(slot) || slot <= 0) return;
+  const [clock, account] = result.value as unknown[];
+  const info = (value: unknown, program: string, type: string) => {
+    if (!isRecord(value) || value.executable !== false || !isRecord(value.data) || value.data.program !== program) return;
+    const { parsed } = value.data;
+    if (isRecord(parsed) && parsed.type === type && isRecord(parsed.info)) return parsed.info;
   };
-  const timestamp = info(clock, "clock")?.unixTimestamp;
-  if (typeof timestamp !== "number" || account === undefined) return undefined;
-  const mint = isRecord(account) && TOKEN_PROGRAMS.has(String(account.owner)) ? info(account, "mint") : null;
-  const authority = (value: unknown) => value === null || (typeof value === "string" && SOLANA_ADDRESS.test(value)) ? value : undefined;
-  const [mintAuthority, freezeAuthority] = [authority(mint?.mintAuthority), authority(mint?.freezeAuthority)];
-  return { timestamp, mint: mintAuthority === undefined || freezeAuthority === undefined ? null : { mintAuthority, freezeAuthority } };
+  const time = info(clock, "sysvar", "clock");
+  if (!isRecord(clock) || clock.owner !== "Sysvar1111111111111111111111111111111111111" || time?.slot !== slot) return;
+  const timestamp = time.unixTimestamp;
+  if (typeof timestamp !== "number" || !Number.isSafeInteger(timestamp) || timestamp <= 0) return;
+  const program = isRecord(account) && typeof account.owner === "string" ? TOKEN_PROGRAMS.get(account.owner) : undefined;
+  const mint = program && info(account, program, "mint");
+  // No mint is not proof of a revoked authority or a zero supply.
+  if (!mint || mint.isInitialized !== true) return { timestamp, mint: null };
+  const { mintAuthority, freezeAuthority, supply, decimals } = mint;
+  const authority = (value: unknown): value is string | null => value === null || (typeof value === "string" && SOLANA_ADDRESS.test(value));
+  if (!authority(mintAuthority) || !authority(freezeAuthority) ||
+    typeof decimals !== "number" || !Number.isInteger(decimals) || decimals < 0 || decimals > 255 ||
+    typeof supply !== "string" || !/^(?:0|[1-9]\d{0,19})$/.test(supply) || BigInt(supply) > 0xffff_ffff_ffff_ffffn) return { timestamp, mint: null };
+  return { timestamp, mint: { mintAuthority, freezeAuthority, supply, decimals } };
 }

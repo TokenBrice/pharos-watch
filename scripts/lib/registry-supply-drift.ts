@@ -5,12 +5,10 @@ import {
   getOnchainSupplyHoldReason, isKinesisWrapperSupplyId, isOnchainSupplyPartitionExcluded, leavesOutReviewedStock, onchainSupplyProbeFamily, REVIEWED_ONCHAIN_SUPPLY_PLANS,
   selectCuratedAggregateOnchainSupplyProbeContracts, selectSupplementalOnchainSupplyProbeContract,
 } from "@shared/lib/onchain-supply-probe";
-import { isRecord } from "@shared/lib/type-guards";
-import { CHAIN_META } from "@shared/types/chain-identity";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { Comparison, Finding, PublishedCoin, RegistryCoin } from "../maintenance/check-registry-drift";
-import { SOLANA_CLOCK } from "./registry-control-authorities";
-import { belowComparisonFloor, createDriftRpc, isCurrentObservation, publicOperators } from "./registry-control-drift";
+import { parseSolanaMint, SOLANA_CLOCK } from "./registry-control-authorities";
+import { belowComparisonFloor, createDriftRpc, isCurrentObservation, matchesDriftChain, parseDriftBlock, publicOperators } from "./registry-control-drift";
 
 /** Independent operators can observe different blocks. Larger differences leave the comparison unsettled. */
 const OPERATOR_BAND = 0.01;
@@ -18,7 +16,6 @@ const OPERATOR_BAND = 0.01;
 const PIN_MAX_AGE_MS = 15_000;
 /** A failed block read is not kept, but an endpoint that keeps failing may not use up the run. */
 const PIN_FAILURE_LIMIT = 3;
-const SOLANA_TOKEN_PROGRAMS: readonly unknown[] = ["spl-token", "spl-token-2022"];
 
 export type SuppliedCoin = Omit<RegistryCoin, "contracts"> & Pick<StablecoinMeta, "contracts">;
 interface TokenLeg { chain: string; address: string; decimals: number; mayBeZero: boolean }
@@ -61,14 +58,10 @@ export function createTokenReader(fetchImpl: typeof fetch = fetch, retryDelayMs 
   // Read supply and decimals at one height. A stale node, a wrong network or a change of fork invalidates the leg.
   const head = async (url: string, chain: string) => {
     const chainId = await rpc(url, "eth_chainId", []);
-    if (typeof chainId !== "string" || !/^0x[0-9a-f]+$/i.test(chainId) || Number(chainId) !== CHAIN_META[chain]?.evmChainId) {
-      throw new Error("supply-read-wrong-chain");
-    }
-    const block = await rpc(url, "eth_getBlockByNumber", ["latest", false]);
-    if (!isRecord(block) || typeof block.number !== "string" || !/^0x[0-9a-f]+$/i.test(block.number)
-      || typeof block.hash !== "string" || !/^0x[0-9a-f]{64}$/i.test(block.hash)
-      || typeof block.timestamp !== "string" || !isCurrentObservation(Number(block.timestamp))) throw new Error("supply-read-stale");
-    return { number: block.number, hash: block.hash, timestamp: block.timestamp };
+    if (!matchesDriftChain(chain, chainId)) throw new Error("supply-read-wrong-chain");
+    const block = parseDriftBlock(await rpc(url, "eth_getBlockByNumber", ["latest", false]));
+    if (!block || !isCurrentObservation(Number(block.timestamp))) throw new Error("supply-read-stale");
+    return block;
   };
   interface Pin { at: number; failures: number; block?: ReturnType<typeof head> }
   const pins = new Map<string, Pin>();
@@ -95,15 +88,10 @@ export function createTokenReader(fetchImpl: typeof fetch = fetch, retryDelayMs 
     let raw: unknown, unit: unknown;
     if (chain === "solana") {
       // One finalized snapshot gives the clock, supply and decimals. PublicNode refuses getTokenSupply without a token.
-      const answer = await rpc(url, "getMultipleAccounts", [[SOLANA_CLOCK, address], { encoding: "jsonParsed", commitment: "finalized" }]);
-      const [clock, mint] = (isRecord(answer) && Array.isArray(answer.value) ? answer.value : []).map((account: unknown) => {
-        const data = isRecord(account) && isRecord(account.data) ? account.data : {};
-        return isRecord(data.parsed) && isRecord(data.parsed.info) ? { program: data.program, type: data.parsed.type, info: data.parsed.info } : undefined;
-      });
-      if (clock?.type !== "clock" || typeof clock.info.unixTimestamp !== "number" || !isCurrentObservation(clock.info.unixTimestamp)) throw new Error("supply-read-stale");
-      if (mint?.type !== "mint" || !SOLANA_TOKEN_PROGRAMS.includes(mint.program) || mint.info.isInitialized !== true
-        || typeof mint.info.supply !== "string" || !/^\d+$/.test(mint.info.supply)) throw new Error("supply-read-invalid");
-      ({ supply: raw, decimals: unit } = mint.info);
+      const answer = parseSolanaMint(await rpc(url, "getMultipleAccounts", [[SOLANA_CLOCK, address], { encoding: "jsonParsed", commitment: "finalized" }]));
+      if (!answer || !isCurrentObservation(answer.timestamp)) throw new Error("supply-read-stale");
+      if (!answer.mint) throw new Error("supply-read-invalid");
+      ({ supply: raw, decimals: unit } = answer.mint);
     } else {
       // Such an endpoint answers from its latest state whatever block is asked, so the closing check proves nothing.
       if (!supportsEvmRpcBlockSelectors(url)) throw new Error("supply-read-unpinned");
@@ -114,8 +102,8 @@ export function createTokenReader(fetchImpl: typeof fetch = fetch, retryDelayMs 
           return value;
         };
         const answers = [await word("0x18160ddd"), Number(await word("0x313ce567"))];
-        const end = await rpc(url, "eth_getBlockByNumber", [pin.number, false]);
-        if (!isRecord(end) || end.number !== pin.number || end.hash !== pin.hash || end.timestamp !== pin.timestamp
+        const end = parseDriftBlock(await rpc(url, "eth_getBlockByNumber", [pin.number, false]));
+        if (!end || end.number !== pin.number || end.hash !== pin.hash || end.timestamp !== pin.timestamp
           || !isCurrentObservation(Number(pin.timestamp))) throw new Error("supply-read-pin-changed");
         return answers;
       });
