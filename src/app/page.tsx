@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { HomeAltClient } from "@/components/homepage/home-alt-client";
 import { HomeBlogBanner } from "@/components/homepage/home-blog-banner";
 import { HomeAltHero } from "@/components/homepage/home-alt-hero";
-import { HomeApiStrip } from "@/components/homepage/home-media-strip";
-import { HomeMediaStrip } from "@/components/homepage/home-media-strip";
+import { HomeApiStrip, HomeMediaStrip } from "@/components/homepage/home-media-strip";
 import { JsonLdScript } from "@/components/json-ld-script";
 import {
   buildCollectionItemListJsonLd,

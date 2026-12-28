@@ -40,6 +40,7 @@ export interface MultichainSupplyContribution {
 
 export function formatSupplyContributions(
   contributions: readonly MultichainSupplyContribution[],
+  coverageMetadata?: Record<string, unknown>,
 ): Record<string, unknown> {
   const primary = contributions[0];
   return {
@@ -50,6 +51,7 @@ export function formatSupplyContributions(
       decimals: contribution.decimals,
       ...(contribution.observedAt != null ? { observedAt: contribution.observedAt } : {}),
     })),
+    ...(coverageMetadata ?? {}),
     ...(primary
       ? {
           supplyRaw: primary.raw.toString(),

@@ -157,8 +157,7 @@ export function adaptChainlinkPorResponse(
             // feeds compare quantities against token quantities (1:1 tracker
             // claims; gram units for tokens pegged to one gram).
             ...(reserveUnit === "USD" ? { supplyUsd: supplyTokens } : { supplyTokens }),
-            ...formatSupplyContributions(supply!.contributions),
-            ...coverage!.metadata,
+            ...formatSupplyContributions(supply!.contributions, coverage!.metadata),
           }
         : {}),
       ...(ratioUnavailableReason ? { ratioUnavailableReason } : {}),
