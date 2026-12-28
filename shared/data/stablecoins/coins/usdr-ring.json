@@ -67,13 +67,6 @@
   ],
   "collateralQuality": "exotic",
   "governanceQuality": "single-entity",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Redemption backstop not modeled",
-      "message": "Ring Protocol materials describe protocol liquidity controls, but Pharos has not source-reviewed a holder-exercisable redemption route for backstop scoring."
-    }
-  ],
   "launchDate": "2025-09-12",
   "status": "delisted",
   "listingStatusReview": {

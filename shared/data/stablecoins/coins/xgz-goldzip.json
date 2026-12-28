@@ -103,48 +103,5 @@
       "label": "Telegram",
       "url": "https://t.me/goldzipofficial"
     }
-  ],
-  "notices": [
-    {
-      "type": "warning",
-      "title": "No proprietary gold claim and BVI issuer change",
-      "message": "Terms deny holders proprietary interest in stored bars or cash value until physical collection, and the operator may suspend redemption. An October 15, 2026 notice named BVI GoldZip Company Limited as successor to Singapore GoldZip Pte Limited without changing the Ethereum contract.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "GoldZip: terms",
-          "url": "https://goldzip.io/terms-conditions/"
-        },
-        {
-          "label": "GoldZip: issuer change",
-          "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option"
-        }
-      ]
-    },
-    {
-      "type": "info",
-      "title": "Concentrated supply and self-reported bars",
-      "message": "One address held 94.9% of XGZ supply (37,000 of 39,000 XGZ) in late October 2026. The issuer maps supply to 39 one-kilogram bars at Horsemart Service Limited, without an independent reserve audit or legal segregation proof.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "GoldZip: transparency",
-          "url": "https://goldzip.io/transparency/"
-        }
-      ]
-    },
-    {
-      "type": "info",
-      "title": "November 2026 special-exit window closed",
-      "message": "GoldZip's optional full-balance special exit tied to its BVI issuer transition closed on November 5, 2026, with USDT settlement scheduled within 14 business days at an issuer-selected weighted-average price and no public completion notice posted.",
-      "kind": "history",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "GoldZip: issuer change",
-          "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option"
-        }
-      ]
-    }
   ]
 }

@@ -53,21 +53,6 @@
       "url": "https://www.binance.com/en/support/announcement/detail/bcaa1f68d6a6450099056ff694ad6c46"
     }
   ],
-  "notices": [
-    {
-      "type": "info",
-      "title": "Binance EEA delisting under MiCA",
-      "message": "Binance delisted XUSD trading pairs for EEA users on March 31, 2025 under MiCA venue rules. Because this reflects an exchange restriction and not an EU regulator ruling, Pharos leaves XUSD's MiCA status unassessed.",
-      "kind": "history",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Binance: EEA delistings",
-          "url": "https://www.binance.com/en/support/announcement/detail/bcaa1f68d6a6450099056ff694ad6c46"
-        }
-      ]
-    }
-  ],
   "jurisdiction": {
     "country": "Singapore",
     "regulator": "MAS",

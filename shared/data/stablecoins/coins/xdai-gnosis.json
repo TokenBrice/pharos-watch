@@ -87,20 +87,6 @@
     }
   ],
   "governanceQuality": "multisig",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Native gas-token supply on Gnosis Chain",
-      "message": "xDAI is the native gas currency of Gnosis Chain; the listed WXDAI contract is a same-chain wrapped representation used for token routing, not canonical native supply.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Gnosis: xDAI documentation",
-          "url": "https://docs.gnosischain.com/about/tokens/xdai"
-        }
-      ]
-    }
-  ],
   "liveReservesConfig": {
     "adapter": "xdai-bridge",
     "version": 1,

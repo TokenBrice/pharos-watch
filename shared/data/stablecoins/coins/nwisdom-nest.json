@@ -62,13 +62,6 @@
     "yieldSource": "Nest Wisdom Vault NAV (WisdomTree-backed strategy)",
     "yieldType": "nav-appreciation"
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "NAV-style dollar asset",
-      "message": "nWISDOM is a Nest vault share whose value tracks the underlying WisdomTree fund book. It behaves like a vault share rather than a hard 1:1 par stablecoin."
-    }
-  ],
   "launchDate": "2025-10-27",
   "status": "delisted",
   "listingStatusReview": {

@@ -20,8 +20,9 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Wind-down in progress",
-      "message": "Mu Digital commenced an orderly wind-down on July 10, 2026 and opened its redemption portal on August 7, 2026. AZND no longer has an admissible market price."
+      "title": "Wind-down announced in July 2026",
+      "message": "Mu Digital began an orderly wind-down on July 10, 2026 and opened a redemption portal on August 7. Pharos could not confirm on December 28 whether the portal is still open.",
+      "asOf": "2026-12-28"
     }
   ],
   "flags": {

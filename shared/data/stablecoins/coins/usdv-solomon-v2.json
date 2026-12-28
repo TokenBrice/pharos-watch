@@ -82,23 +82,5 @@
   ],
   "collateralQuality": "rwa",
   "custodyModel": "onchain",
-  "governanceQuality": "single-entity",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Replacement token with permissioned redemption",
-      "message": "This listing tracks the six-decimal Chancery USDv mint, with no automatic conversion from legacy Solomon USDv. Direct redemption requires approved counterparty onboarding and liquidity windows; other holders rely on secondary markets.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Solomon: USDv docs",
-          "url": "https://docs.solomonlabs.org/usdv/"
-        },
-        {
-          "label": "Solomon: legacy wind-down",
-          "url": "https://blog.solomonlabs.org/p/winding-down-the-original-usdv"
-        }
-      ]
-    }
-  ]
+  "governanceQuality": "single-entity"
 }

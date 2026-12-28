@@ -101,13 +101,6 @@
     "yieldSource": "Spiko UK T-Bills MMF NAV",
     "yieldType": "nav-appreciation"
   },
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Low-liquidity fund token",
-      "message": "CoinGecko reports a live price and market cap but little or no secondary-market volume; Pharos treats UKTBL as a NAV-priced fund share."
-    }
-  ],
   "launchDate": "2025-10-15",
   "status": "delisted",
   "listingStatusReview": {

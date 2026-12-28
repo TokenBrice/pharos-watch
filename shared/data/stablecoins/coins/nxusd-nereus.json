@@ -46,13 +46,17 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Inactive protocol surface and near-zero liquidity",
-      "message": "Nereus Finance's website now markets Polygon perpetuals with no NXUSD documentation or active redemption interface, though no formal sunset has been announced. Secondary trading is nearly illiquid with a history of off-peg prints, and legacy collateral data is unverified.",
-      "asOf": "2026-11-26",
+      "title": "No confirmed exit and almost no liquidity",
+      "message": "Nereus now markets Polygon perpetuals and has announced no NXUSD wind-down. About 16.1 million NXUSD remains on Avalanche, while DefiLlama shows about $44,000 left in the protocol. Pharos found no usable trading liquidity on December 28, 2026, so quoted prices may not be achievable.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Nereus Finance: website",
           "url": "https://nereus.finance/"
+        },
+        {
+          "label": "DefiLlama: Nereus Finance",
+          "url": "https://defillama.com/protocol/nereus-finance"
         }
       ]
     }

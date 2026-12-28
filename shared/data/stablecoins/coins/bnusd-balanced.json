@@ -102,14 +102,18 @@
   "governanceQuality": "single-entity",
   "notices": [
     {
-      "type": "info",
-      "title": "Primary issuance lives on ICON",
-      "message": "bnUSD is minted on ICON (canonical contract cx88fd7df7ddff82f7cc735c871dc519838cb235bb). Balanced uses its xCall infrastructure to extend the same supply to other chains, so the Archway, Havah, EVM, and Injective contracts tracked here are cross-chain burn-mint representations of the ICON-issued supply. ICON, Archway, and Havah deployments were added after their chain mappings and connected-contract identities were verified on 2026-08-11; these chains do not have token-pool providers, so contract-level runtime balance queries remain unsupported."
-    },
-    {
-      "type": "info",
-      "title": "Balanced v1 transition and v2 launch",
-      "message": "Balanced v2 launched on April 7, 2026 and the original v1 app is no longer supported. Issuer documentation asks holders to withdraw or migrate before v1 goes offline on December 1, 2026; after that date, outstanding loans will be liquidated and contracts made inaccessible ahead of ICON's announced end-2026 shutdown. This entry tracks v1 bnUSD(old), not the distinct Sonic-based new bnUSD. The Sonic v2 reserve census does not establish backing or redemption capacity for the tracked legacy liability."
+      "type": "danger",
+      "kind": "deadline",
+      "deadline": "2026-12-31",
+      "title": "ICON network permanent shutdown",
+      "message": "This page tracks the original bnUSD, issued on ICON. ICON shuts down permanently on December 31, 2026 at 23:59 UTC. Balanced had set December 1 as the date its v1 app would go offline. The newer bnUSD on Sonic is a different token and is not tracked here.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "ICON: final words",
+          "url": "https://www.icon.foundation/blog/2026/final-words-and-the-future-as-sodax"
+        }
+      ]
     }
   ],
   "liveReservesConfig": {

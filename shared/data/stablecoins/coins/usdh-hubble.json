@@ -57,13 +57,17 @@
   "notices": [
     {
       "type": "info",
-      "title": "Small float and dormant trading",
-      "message": "Hubble USDH has a small circulating float and dormant secondary trading. Hubble governance switched off new borrowing and collateral deposits on December 18, 2026, and vault redemption is disabled, while Peg Stability Module redemptions to USDC were still executing on chain on December 22, 2026. Hubble's documentation domain (docs.hubbleprotocol.io) no longer resolves. The May 2026 cemetery entry is a historical assessment, not a current exclusion.",
-      "asOf": "2026-12-23",
+      "title": "New borrowing switched off, USDC exit open",
+      "message": "Hubble governance switched off new USDH borrowing and collateral deposits on December 18, 2026, and vault redemption is disabled. Holders can still exchange USDH for USDC through the Peg Stability Module, which was processing redemptions on December 28, 2026.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Hubble Protocol: web app",
+          "label": "Hubble: web app",
           "url": "https://app.hubbleprotocol.io/borrow"
+        },
+        {
+          "label": "Solscan: PSM USDC vault",
+          "url": "https://solscan.io/account/3U8M83jrC9knHGSG6NehgLtbwykgrE6sozu4yzKMhJwN"
         }
       ]
     }

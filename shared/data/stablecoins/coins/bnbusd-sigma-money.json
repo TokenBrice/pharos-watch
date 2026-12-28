@@ -117,26 +117,18 @@
   },
   "notices": [
     {
-      "type": "warning",
-      "title": "WBNB pool bad debt leaves bnbUSD about 81% backed",
-      "message": "At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf), Sigma's WBNB long pool recorded 56,961.24 bnbUSD of debt against 0.52 WBNB (about 221 USD) of collateral. Measured backing was 228,776.83 USDT in the bnbUSD token's stableReserve plus 1.49 WBNB and 14.45 SY-clisBNB in PoolManager, about 235,514 USD against 289,776.34 bnbUSD supply (81.3%). Both pools now price collateral through replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, which returned the Chainlink BNB/USD answer of 428.90 USD at that block. It reads only the Chainlink feed. The original BNBPriceOracle contracts still revert with expired because the Binance Oracle BNB/USD feed has not updated since 2026-10-14.",
-      "asOf": "2026-12-05",
+      "type": "danger",
+      "title": "Bad debt leaves bnbUSD about 79% backed",
+      "message": "On December 28, 2026, Sigma held about $232,000 of assets against 294,964 bnbUSD, or 79% backing. The gap comes from its WBNB pool, which had 66,412 bnbUSD of debt against 0.34 WBNB. bnbUSD traded near $0.73, with only about $350 of exchange liquidity found.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Sigma WBNB long pool (0x31c464cf…) getTotalRawDebts and priceOracle reads",
-          "url": "https://bscscan.com/address/0x31c464cfe506d44ceaa86c05cdbb94b5c94f70fb#readProxyContract"
+          "label": "BscScan: bnbUSD reserve",
+          "url": "https://bscscan.com/address/0x5519a479da8ce3af7f373c16f14870bbeafda265#readProxyContract"
         },
         {
-          "label": "bnbUSD L2FxUSD implementation exact-match verified source (stableReserve)",
-          "url": "https://sourcify.dev/server/v2/contract/56/0x4429ee0c38b8cbc9c1d6d8bab5751618b0751998?fields=sources"
-        },
-        {
-          "label": "Replacement pool oracle (source verified on BscScan)",
-          "url": "https://bscscan.com/address/0x98d381b4eebc6394274a1f8edbc70a710d9072b7"
-        },
-        {
-          "label": "Sigma BNBPriceOracle verified source (WBNB pool, original)",
-          "url": "https://sourcify.dev/server/v2/contract/56/0xfd1de9bfda269c68a9bc332ccfaa55c55d0c2746?fields=sources"
+          "label": "BscScan: Sigma PoolManager",
+          "url": "https://bscscan.com/address/0x0a43ca87954ed1799b7b072f6e9d51d88cca600e#readProxyContract"
         }
       ]
     }

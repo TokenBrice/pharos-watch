@@ -88,34 +88,22 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Mint winding down with persistent peg discount",
-      "message": "Kava Proposal 222 stopped new USDX borrowing as Mint, Lend and Swap wind down. On December 12, 2026, the global and individual CDP debt ceilings remained at zero. Borrowers can repay existing debt. Holders selling on secondary markets still face a discount to $1.",
       "kind": "paused",
-      "asOf": "2026-12-12",
+      "title": "Winding down, with 31% of supply uncovered",
+      "message": "Kava is winding down Mint and no new USDX can be borrowed. On December 28, 2026, about 2.41M of 7.71M USDX (31%) was debt left by past liquidations, with no collateral behind it. Borrowers can still repay loans. Other holders have no $1 redemption right.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Kava: CDP debt limits",
+          "label": "Kava: Proposal 222",
+          "url": "https://api.kava.io/cosmos/gov/v1beta1/proposals/222"
+        },
+        {
+          "label": "Kava: CDP parameters",
           "url": "https://api.kava.io/kava/cdp/v1beta1/params"
         },
         {
-          "label": "Mintscan: Kava Proposal 222",
-          "url": "https://www.mintscan.io/kava/proposals/222"
-        }
-      ]
-    },
-    {
-      "type": "warning",
-      "title": "Part of USDX supply has no collateral behind it",
-      "message": "On December 23, 2026, about 2.42 million of 7.71 million USDX (31%) was debt left by past liquidations with no collateral behind it. Kava starts auctions to cover such debt only above 100 million USDX, more than the whole supply.",
-      "asOf": "2026-12-23",
-      "sources": [
-        {
-          "label": "Kava: CDP parameters",
-          "url": "https://api.data.kava.io/kava/cdp/v1beta1/params"
-        },
-        {
-          "label": "Kava: USDX principal by collateral",
-          "url": "https://api.data.kava.io/kava/cdp/v1beta1/totalPrincipal"
+          "label": "Kava: USDX loan principal",
+          "url": "https://api.kava.io/kava/cdp/v1beta1/totalPrincipal"
         }
       ]
     }

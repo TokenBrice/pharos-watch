@@ -188,23 +188,5 @@
       }
     }
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "Account conversion differs from direct redemption",
-      "message": "Ripio's ARS conversion path operates through verified Ripio exchange accounts and local rails, not an unconditional bearer token redemption right for all on-chain holders.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Ripio: wARS overview",
-          "url": "https://www.ripio.com/es/criptomonedas/wars"
-        },
-        {
-          "label": "Ripio: Argentina ramps docs",
-          "url": "https://docs.ripio.com/ramps-api/overview/countries/argentina.md"
-        }
-      ]
-    }
-  ],
   "launchDate": "2025-11-01"
 }

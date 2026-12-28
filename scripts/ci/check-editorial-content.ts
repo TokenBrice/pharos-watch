@@ -136,9 +136,7 @@ function coinNoticeEditorialIssues(repoRoot: string, coinFiles: readonly string[
       for (const field of ["title", "message"] as const) {
         const text = notice?.[field];
         if (typeof text !== "string") continue;
-        // One legacy incident narrative exceeds the ordinary message budget.
-        const legacy = file === "bnbusd-sigma-money.json" && index === 0;
-        const limit = field === "title" ? 80 : legacy ? 764 : 500;
+        const limit = field === "title" ? 80 : 500;
         if (text.length > limit) issues.push(`${path}:notices[${index}].${field} [notice-length] Limit is ${limit} characters`);
         for (const finding of scanEditorialText(text, { register: "notice", field })) {
           if (finding.severity === "hard") issues.push(`shared/data/stablecoins/coins/${file}:notices[${index}].${field} [${finding.ruleId}] ${finding.excerpt}`);

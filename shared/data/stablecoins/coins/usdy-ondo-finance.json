@@ -153,8 +153,23 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Aptos and Noble minting discontinued",
-      "message": "Ondo discontinued USDY minting on Aptos and Noble on 2026-09-08; Osmosis and Mantra IBC holders are affected. Under 1,000 USDY can exit via third-party liquidity until 2026-12-07; 1,000+ can bridge or redeem at NAV until 2027-09-08."
+      "kind": "deadline",
+      "deadline": "2027-09-08",
+      "chains": [
+        "aptos",
+        "noble",
+        "osmosis",
+        "mantra"
+      ],
+      "title": "Aptos and Noble USDY being retired",
+      "message": "Ondo stopped minting USDY on Aptos and Noble on September 8, 2026, which also affects Osmosis and Mantra. The exit window for holders of under 1,000 USDY ended on December 7. Holders of 1,000 or more can bridge or redeem at net asset value until September 8, 2027.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "TechFlow: USDY on Aptos",
+          "url": "https://www.techflowpost.com/en-US/newsletter/134993"
+        }
+      ]
     }
   ],
   "status": "delisted",

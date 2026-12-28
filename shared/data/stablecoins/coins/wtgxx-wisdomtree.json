@@ -124,28 +124,6 @@
     "yieldSource": "WisdomTree WTGXX U.S. government money market fund",
     "yieldType": "rebase"
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "Eligibility and multi-chain issuance",
-      "asOf": "2026-12-22",
-      "message": "WTGXX represents digital shares of WisdomTree's SEC-registered government money market fund, restricted to onboarded WisdomTree Connect and WisdomTree Prime holders across Arbitrum, Avalanche, Base, Ethereum, Optimism, Plume, Solana, Stellar, and Tempo. Pharos aggregates native on-chain supply across all nine deployments and tracks reserve freshness through Chainlink's WTGXX NAV feed.",
-      "sources": [
-        {
-          "label": "WisdomTree WTGXX product page",
-          "url": "https://www.wisdomtree.com/investments/etfs/digital-funds/wtgxx"
-        },
-        {
-          "label": "WisdomTree Stellar identity (WTGX anchor_asset WTGXX)",
-          "url": "https://stellar.wisdomtree.com/.well-known/stellar.toml"
-        },
-        {
-          "label": "WisdomTree WTGXX FAQ",
-          "url": "https://dataspanapi.wisdomtree.com/pdr/documents/WEBSITE_FUND_DETAILS/WDT/US/EN-US/WTGXX_3/"
-        }
-      ]
-    }
-  ],
   "launchDate": "2023-11-07",
   "status": "active"
 }

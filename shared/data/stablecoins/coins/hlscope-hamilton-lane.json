@@ -94,13 +94,6 @@
     "yieldSource": "Hamilton Lane SCOPE NAV",
     "yieldType": "nav-appreciation"
   },
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Contract-priced fund token",
-      "message": "CoinGecko reports a live price and market cap but little or no secondary-market volume; Pharos treats HLSCOPE as a NAV-priced fund share."
-    }
-  ],
   "launchDate": "2023-05-04",
   "status": "delisted",
   "listingStatusReview": {

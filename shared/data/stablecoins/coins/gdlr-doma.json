@@ -128,23 +128,5 @@
       }
     }
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "On-chain transfer tax and high redemption fees",
-      "message": "Non-exempt GDLR transfers currently incur a 0.10% on-chain transfer tax (configurable up to 1.00% by the admin EOA). Primary redemption through Lumina Secure S.A. requires KYC onboarding outside excluded jurisdictions, a 1 troy oz minimum, a $200 application fee, and 10% physical or 10.7% digital processing fees.",
-      "asOf": "2026-11-27",
-      "sources": [
-        {
-          "label": "Doma General Terms and Conditions v4.0 Schedule A",
-          "url": "https://doma.io/terms-of-service"
-        },
-        {
-          "label": "Verified Ethereum GDLR TokenContract on Blockscout",
-          "url": "https://eth.blockscout.com/address/0xa038a26bf960451b8ce75ec4c92013c6307f8e4e"
-        }
-      ]
-    }
-  ],
   "launchDate": "2026-07-14"
 }

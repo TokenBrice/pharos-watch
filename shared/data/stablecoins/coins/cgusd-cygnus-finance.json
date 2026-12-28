@@ -60,16 +60,16 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Withdrawals waiting on a NAV report",
-      "message": "No cgUSD withdrawal requested on Base after October 5, 2026 had been finalized as of December 23, 2026, because Cygnus has posted no NAV report since that date. Cygnus documents completion in 5-7 days, and new requests are still accepted.",
-      "asOf": "2026-12-23",
+      "title": "Withdrawals unprocessed since October 5",
+      "message": "Cygnus has not completed any cgUSD withdrawal requested on Base after October 5, 2026, although its documentation says withdrawals take 5 to 7 days. On December 28, 2026, 73 requests totaling about 177 cgUSD were waiting. The contract still accepts new requests.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Cygnus: withdrawals FAQ",
           "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/faq/withdrawals"
         },
         {
-          "label": "cgUSD withdrawal queue contract",
+          "label": "Blockscout: withdrawal queue",
           "url": "https://base.blockscout.com/address/0x221e57F1cE05B6134E127aA2312F85badcEE6719"
         }
       ]

@@ -24,14 +24,19 @@
   ],
   "notices": [
     {
-      "type": "info",
-      "title": "USDA on APChain is not counted",
-      "message": "On December 24, 2026, 275.1 million USDA existed on APChain, the issuer's own chain. Pharos names them here but does not count them, because the issuer has not said how many of them it holds itself. The supply on this page is the USDA on BNB Smart Chain.",
-      "asOf": "2026-12-24",
+      "type": "warning",
+      "kind": "depeg",
+      "title": "Trading well below $1 since November",
+      "message": "USDA has slid from about $0.99 in mid-October 2026 to $0.83 on December 28, in a PancakeSwap pool holding about $7.8 million. The issuer documents no direct redemption into dollars, and Pharos found no public explanation for the discount.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "APChain RPC: USDA supply at block 16633972",
-          "url": "https://rpc.apchain.io"
+          "label": "CoinGecko: USDA",
+          "url": "https://www.coingecko.com/en/coins/usda-3"
+        },
+        {
+          "label": "DEX Screener: USDA pools",
+          "url": "https://dexscreener.com/bsc/0x17eafd08994305d8ace37efb82f1523177ec70ee"
         }
       ]
     }

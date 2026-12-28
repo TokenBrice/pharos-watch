@@ -48,40 +48,6 @@
   "collateralQuality": "exotic",
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "multisig",
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Stream Finance losses impair staking wrappers",
-      "message": "Trevee's stkscUSD and stkscETH wrappers remain frozen with staking and unstaking disabled after losing backing in the November 2025 Stream Finance collapse. Stream began collecting creditor claims via Cooley LLP in June 2026, with no holder payout confirmed.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Trevee: Stream post-mortem",
-          "url": "https://x.com/Trevee_xyz/status/1986815227371905223"
-        },
-        {
-          "label": "The Defiant: wind-down",
-          "url": "https://thedefiant.io/news/defi/stream-finance-breaks-six-month-silence-with-wind-down-plan"
-        },
-        {
-          "label": "The Defiant: claims open",
-          "url": "https://thedefiant.io/news/defi/stream-finance-starts-collecting-creditor-claims-in-step-toward-global-resolution"
-        }
-      ]
-    },
-    {
-      "type": "info",
-      "title": "Backing currently idle USDC",
-      "message": "Trevee publishes backing addresses without a dated allocation schedule. As of 2026-12-23 the USDC held in the two scUSD vaults covered the full supply; vault managers can redeploy it.",
-      "asOf": "2026-12-23",
-      "sources": [
-        {
-          "label": "Trevee: backing addresses",
-          "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/treasury-backing-address"
-        }
-      ]
-    }
-  ],
   "launchDate": "2024-12-09",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {

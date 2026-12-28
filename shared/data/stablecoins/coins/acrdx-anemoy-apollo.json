@@ -128,13 +128,6 @@
     "yieldSource": "Anemoy Apollo Diversified Credit Fund NAV",
     "yieldType": "nav-appreciation"
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "Separate Apollo credit wrapper",
-      "message": "ACRDX overlaps economically with ACRED private-credit exposure, but uses a distinct Anemoy / Centrifuge issuer route and token contract set."
-    }
-  ],
   "launchDate": "2025-09-16",
   "status": "delisted",
   "listingStatusReview": {

@@ -18,11 +18,11 @@
     {
       "type": "warning",
       "title": "Hyperbeat USDT vault is being wound down",
-      "message": "Hyperbeat no longer offers hbUSDT. Deposits have been closed since November 18, 2026 and the share rate has not been updated since November 11, 2026. Holders can exit instantly into Hyperbeat's USD+ vault and withdraw from USD+ to USDC.",
-      "asOf": "2026-12-23",
+      "message": "Hyperbeat has retired hbUSDT, and deposits have been closed since November 18, 2026. Holders can still withdraw on the vault page, instantly or within about a day. Instant exits pay out in Hyperbeat's USD+ vault token, which is then withdrawn to USDC. Check the fee shown before confirming.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Hyperbeat retired products",
+          "label": "Hyperbeat: retired products",
           "url": "https://docs.hyperbeat.org/resources/retired-products"
         }
       ]

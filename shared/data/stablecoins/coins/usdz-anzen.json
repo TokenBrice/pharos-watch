@@ -82,17 +82,17 @@
   "notices": [
     {
       "type": "danger",
-      "title": "Anzen ceased operations and redemption is unfunded",
-      "message": "Anzen said it would cease all operations and shut down the protocol on December 15, 2026, and its app and docs domains no longer resolve. On December 17 the USDz redeem() call was unpaused but reverted because its SPCT pool held under one cent of USDC, so holders have no working primary exit. Secondary quotes near $0.19 rest on thin liquidity, and Pharos does not publish them as a verified price.",
-      "asOf": "2026-12-17",
+      "title": "Anzen has shut down and redemption is unfunded",
+      "message": "Anzen said it would shut down on December 15, 2026, and its websites no longer load. On December 17 its redemption contract held under one cent of USDC, so redemptions failed. USDz traded near $0.33 on December 28 in very thin pools.",
+      "asOf": "2026-12-28",
       "sources": [
-        {
-          "label": "Anzen: shutdown notice",
-          "url": "https://app.anzen.finance/"
-        },
         {
           "label": "Etherscan: USDz contract",
           "url": "https://etherscan.io/address/0xa469b7ee9ee773642b3e93e842e5d9b5baa10067#code"
+        },
+        {
+          "label": "DEX Screener: USDz pools",
+          "url": "https://dexscreener.com/base/0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938"
         }
       ]
     }

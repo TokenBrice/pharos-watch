@@ -234,30 +234,5 @@
       }
     }
   },
-  "launchDate": "2025-01-02",
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Abstract in limited operational mode",
-      "message": "Abstract entered limited operational mode on December 15, 2026. Official routes cover ETH via the native bridge and USDC and PENGU via Stargate. Frax removed frxUSD's LayerZero bridge peers for Abstract in October 2026, so frxUSD has no Frax bridge route off the chain; holders should swap into an asset with a supported route or contact Frax. Other-network frxUSD deployments are unaffected.",
-      "chains": [
-        "abstract"
-      ],
-      "asOf": "2026-12-23",
-      "sources": [
-        {
-          "label": "Abstract: limited operations",
-          "url": "https://x.com/AbstractChain/status/2132610390798590071"
-        },
-        {
-          "label": "Abstract: migration hub",
-          "url": "https://migrate.abs.xyz/"
-        },
-        {
-          "label": "Abstract: wind-down notice",
-          "url": "https://x.com/AbstractChain/article/2107554632675340420"
-        }
-      ]
-    }
-  ]
+  "launchDate": "2025-01-02"
 }

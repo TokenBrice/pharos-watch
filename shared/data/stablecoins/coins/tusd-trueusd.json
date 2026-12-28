@@ -220,37 +220,17 @@
   "notices": [
     {
       "type": "danger",
-      "title": "Disputed $456M reserves and legal insolvency risks",
-      "message": "TrueUSD faces active litigation in Dubai's DIFC Court over $456M in disputed reserves, where a worldwide freezing injunction restrains Aria Commodities DMCC, which received the money from First Digital Trust and Legacy Trust, up to that amount. Former operator Archblock filed Chapter 11 on February 6, 2026, Kraken delisted and liquidated TUSD balances on March 1, 2026, and S&P Global reaffirmed its weakest 5 (weak) stability score on November 11, 2026.",
-      "asOf": "2026-11-26",
+      "title": "$456M of reserves tied up in court disputes",
+      "message": "Owner Techteryx is suing to recover $456M of TUSD reserves sent to Aria Commodities DMCC. A Dubai court froze that company's assets up to the amount. On October 2, 2026 an Australian court ordered a related company to hand over documents. No report of a recovery was found.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "DIFC Court: Techteryx order",
           "url": "https://www.difccourts.ae/rules-decisions/judgments-orders/digital-economy-court/techteryx-ltd-v-1-aria-commodities-dmcc-2-mashreq-bank-psc-3-emirates-nbd-bank-pjsc-4-abu-dhabi-islamic-bank-pjsc-2025-difc-dec"
         },
         {
-          "label": "S&P Global: TUSD rating",
-          "url": "https://www.spglobal.com/ratings/en/regulatory/article/stablecoin-stability-assessment-trueusd-tusd-s101717808"
-        },
-        {
-          "label": "Stretto: Archblock Ch. 11",
-          "url": "https://cases.stretto.com/archblock"
-        },
-        {
-          "label": "CryptoSlate: DIFC order",
-          "url": "https://cryptoslate.com/trueusds-456m-stablecoin-court-case-gives-defendant-days-to-reveal-who-funded-their-legal-defense-or-face-court-sanctions"
-        }
-      ]
-    },
-    {
-      "type": "warning",
-      "title": "Issuer reports holding most of the issued TUSD",
-      "message": "TrueUSD's reserve report of November 4, 2026 says the issuer held 412.6 million of the 494.5 million TUSD issued, but it does not name the wallets, so Pharos still counts those tokens as supply.",
-      "asOf": "2026-12-24",
-      "sources": [
-        {
-          "label": "TrueUSD: Moore CPA reserve reports",
-          "url": "https://tusd.io/transparency"
+          "label": "The Lawyer: Aria discovery",
+          "url": "https://www.thelawyermag.com/au/practice-areas/litigation-dispute-resolution/wa-supreme-court-grants-trueusd-owner-pre-action-discovery-against-aria-company/592277"
         }
       ]
     }

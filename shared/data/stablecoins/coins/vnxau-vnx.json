@@ -156,16 +156,20 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Exchange closed and gold report from December 2025",
-      "message": "VNX Commodities AG suspended vnx.li exchange operations on June 30, 2026, leaving VNXAU redemption available only through institutional onboarding or direct support. The latest published gold reserve report remains dated December 31, 2025.",
-      "asOf": "2026-11-26",
+      "title": "Platform closure and an ageing gold report",
+      "message": "The issuer's vnx.li platform stopped exchanges on June 30, 2026 and was due to close on December 16. VNX Global offers cash value for VNXAU only after institutional onboarding. The latest published gold reserve report is dated December 31, 2025.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "VNX: announcements blog",
-          "url": "https://vnx.li/blog"
+          "label": "VNX: platform closure",
+          "url": "https://vnx.li/news/vnx-platform-closure.html"
         },
         {
-          "label": "VNX: Gold overview",
+          "label": "VNX: gold reserve reports",
+          "url": "https://vnx.li/vnxau-transparency"
+        },
+        {
+          "label": "VNX: gold overview",
           "url": "https://vnx.io/gold"
         }
       ]

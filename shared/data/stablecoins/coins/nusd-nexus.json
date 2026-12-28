@@ -103,20 +103,6 @@
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "custodyModel": "onchain",
   "governanceQuality": "multisig",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Legacy Synapse bridge-liquidity token",
-      "message": "NUSD is a legacy Synapse bridge-liquidity pool token spanning older cross-chain deployments, not a standalone fiat-redeemable issuer stablecoin.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Synapse: documentation",
-          "url": "https://docs.synapseprotocol.com/"
-        }
-      ]
-    }
-  ],
   "launchDate": "2021-08-16",
   "liveReservesConfig": {
     "adapter": "evm-branch-balances",

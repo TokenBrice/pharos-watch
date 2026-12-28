@@ -39,18 +39,22 @@
   "launchDate": "2023-06-28",
   "notices": [
     {
-      "type": "info",
-      "title": "Legacy V1 token in exit-only migration to USDB",
-      "message": "Bucket Protocol closed new BUCK borrowing and placed V1 CDPs in exit-only mode, although BUCK can still be minted against deposits through the V1 PSM contracts. Holders can migrate BUCK 1:1 into USDB with no protocol fee and no announced deadline. On December 24, 2026, about $0.95 million of V1 collateral stood against about 16.1 million BUCK.",
-      "asOf": "2026-12-24",
+      "type": "warning",
+      "title": "Legacy BUCK has little collateral in its vaults",
+      "message": "Bucket has moved to USDB, and BUCK converts 1:1 with no announced deadline. About $0.95 million of V1 collateral stood against 16.2 million BUCK in late December 2026. Bucket's ledger records 15.2 million BUCK as debt of two approved accounts and shows no collateral for it.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Bucket: USDB migration",
           "url": "https://docs.bucketprotocol.io/user-guides/bucket-upgrade-and-migration"
         },
         {
-          "label": "Sui: checkpoint 359428180",
-          "url": "https://suiscan.xyz/mainnet/checkpoint/359428180"
+          "label": "Sui: V1 protocol object",
+          "url": "https://suiscan.xyz/mainnet/object/0x9e3dab13212b27f5434416939db5dec6a319d15b89a84fd074d03ece6350d3df"
+        },
+        {
+          "label": "Sui: BUCK debt ledger",
+          "url": "https://suiscan.xyz/mainnet/object/0x19f1d47a0c229f9824bc9466a672c3e407cc78f68a91bd316aa9aadd9cf5d0e7"
         }
       ]
     }

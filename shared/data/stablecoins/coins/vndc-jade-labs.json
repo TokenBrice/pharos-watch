@@ -78,16 +78,6 @@
       "type": "danger",
       "title": "Vietnam criminal investigation",
       "message": "Vietnamese authorities arrested ONUS/VNDC-linked executives in March 2026 in a fraud and money-laundering investigation involving VNDC, ONUS, and related tokens. The Ministry of Public Security alleges that the bank deposits advertised as backing VNDC 1:1 were never made, so VNDC redemption and reserve claims should be treated as high risk."
-    },
-    {
-      "type": "warning",
-      "title": "Market cap and supply inconsistency",
-      "message": "Aggregator-reported market cap (~$50M) does not consistently match on-chain Polygon/BSC supply, and reserves are self-disclosed by Jade Labs without an independent audit cadence."
-    },
-    {
-      "type": "warning",
-      "title": "Curated reserves are self-reported",
-      "message": "The curated-validated live-reserves adapter points at the Jade Labs / VNDC issuer website because no third-party attestation page has been verified. Reserve composition reflects the issuer's own disclosure only until an independent auditor or proof-of-reserves feed is published."
     }
   ],
   "launchDate": "2019-08-30",

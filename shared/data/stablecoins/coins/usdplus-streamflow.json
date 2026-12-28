@@ -81,25 +81,13 @@
   },
   "notices": [
     {
-      "type": "info",
-      "title": "Local vault coverage and unmodeled direct exit",
-      "message": "Live reserves compare the local M vault against minted USD+, without independently verifying upstream assurance or executable direct issuer redemption. Yield distributes in additional tokens without a live APY feed.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Streamflow: USD+ overview",
-          "url": "https://usd-plus.com/learn-more"
-        }
-      ]
-    },
-    {
       "type": "warning",
       "title": "Yield payments to holders are failing",
-      "message": "Daily USD+ yield transfers to holders have failed every day since December 15, 2026, although the operator wallet still claims the yield. About 1,151 USD+ of claimed yield was unpaid on December 23, 2026.",
-      "asOf": "2026-12-23",
+      "message": "Daily USD+ yield transfers to holders have failed every day since December 15, 2026, while the operator wallet keeps claiming the yield. About 1,790 USD+ claimed since then had not been paid out on December 28, 2026.",
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Operator token account on Solscan",
+          "label": "Solscan: operator account",
           "url": "https://solscan.io/account/7AzHKA1F4395VZnUy9ZYZcA88WdKszXJXXFNEgsrMfiQ"
         }
       ]

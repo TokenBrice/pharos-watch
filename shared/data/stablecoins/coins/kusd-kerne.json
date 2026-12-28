@@ -58,13 +58,15 @@
   "notices": [
     {
       "type": "info",
-      "title": "Genesis beta; pending active runtime price coverage",
-      "message": "kUSD is live on Base but genesis-scale: 110.26 kUSD (roughly 110 USD) was outstanding on 2026-12-27, excluding 1,025.10 kUSD held by the project's retired PSM contracts. DefiLlama indexes Kerne USD supply as stablecoin id 402, but the row still has no usable price and CoinGecko does not resolve a Kerne USD coin, so Pharos keeps kUSD in the pre-launch/pre-active tracker until both active runtime gates are satisfied."
-    },
-    {
-      "type": "info",
-      "title": "Hedge vault degraded; backing is currently 100% USDC",
-      "message": "The v1 WETH vault and its Hyperliquid short hedge are in a disclosed degraded state and are excluded from published reserves pending a v2 redeploy, so live backing is presently the USDC Peg Stability Module reserve 1:1. The delta-neutral hedge is operated off-chain by a single operator. A first external audit by Hexens (final report 2026-07-31: 10 findings, 0 critical, 2 high; 8 fixed, 2 acknowledged, all in KerneVault) is published at kerne.fi/security/audits; the live KerneVault still runs pre-audit bytecode with deposits closed pending remediated redeploy. Disambiguation: this is Kerne Protocol's Base-native kUSD (0x5c2efdf0...), independent of Kernel Protocol's kUSD on Ethereum mainnet and KernelDAO's KUSD on BNB Chain."
+      "title": "Very small supply, yield paused",
+      "message": "kUSD is live on Base with about 110 tokens outstanding, backed by about 112 USDC. Kerne has paused skUSD yield because its hedge is not running. This is Kerne Protocol's token, not the kUSD from Kernel Protocol or KernelDAO.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "Kerne: reserve data",
+          "url": "https://kerne.fi/api/por"
+        }
+      ]
     }
   ],
   "status": "pre-launch",

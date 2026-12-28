@@ -79,14 +79,16 @@
   ],
   "notices": [
     {
-      "type": "danger",
-      "title": "GYEN and ZUSD wind-down",
-      "message": "GMO-Z.com Trust Company announced an orderly wind-down of GYEN and ZUSD on May 15, 2026. Purchases are disabled; redemption remains available during the initial redemption period from May 15, 2026 through November 11, 2026 for eligible account holders."
-    },
-    {
       "type": "warning",
-      "title": "2021 depeg and 2026 class-action settlement",
-      "message": "GYEN suffered multiple de-pegging events shortly after its 2021 launch (notably hitting >1.5x its peg in May 2021), causing material holder losses on Coinbase. A class action filed in 2022 (Donovan v. Coinbase / GMO Trust) led to a $6.75M proposed settlement; motion for final approval was filed on April 17, 2026 with a final-approval hearing set for May 27, 2026. Settlement class covers GYEN purchasers in New York or California between Dec 29, 2020 and Oct 10, 2025. Methodology-relevant historical record of peg failure for an otherwise NYDFS-supervised issuer."
+      "title": "Direct redemption closed, USDC payout due in 2027",
+      "message": "GMO Trust closed GYEN redemption on November 11, 2026. It will send USDC automatically to wallets still holding GYEN, at the yen rate set on November 12, and now expects this to continue into 2027. Holders should leave tokens where they are. Stellar holders need a USDC trustline, and their eligibility is not final.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "GMO Trust: Dec 18 update",
+          "url": "https://support.stablecoin.z.com/hc/en-us/articles/65551967257369-Update-on-the-Mandatory-Redemption-of-GYEN-and-ZUSD"
+        }
+      ]
     }
   ],
   "custodyModel": "institutional-regulated",

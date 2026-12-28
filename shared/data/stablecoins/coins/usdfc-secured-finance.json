@@ -142,20 +142,5 @@
   "governanceQuality": "multisig",
   "infrastructures": [
     "liquity-v1"
-  ],
-  "notices": [
-    {
-      "type": "info",
-      "title": "September 2026 lending exploit resolved",
-      "message": "An order-book defect in Secured Finance's fixed-rate lending markets led to a $180,856 exploit on September 5 to 7, 2026, pausing lending markets and TokenVault until October 16. The Foundation absorbed the loss with no user losses reported, and core Troves were unaffected.",
-      "kind": "history",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Secured Finance: post-mortem",
-          "url": "https://medium.com/secured-finance/28bd48e68f22"
-        }
-      ]
-    }
   ]
 }

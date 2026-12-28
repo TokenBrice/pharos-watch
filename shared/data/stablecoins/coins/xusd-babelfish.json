@@ -218,18 +218,18 @@
   "notices": [
     {
       "type": "danger",
-      "title": "BabelFish minting and redemption stopped",
-      "message": "Sovryn delisted XUSD/WRBTC on November 2, 2026. BabelFish revoked the converter's mint and burn authority on November 4. Both calls still failed on Rootstock on December 12. The restriction leaves ordinary transfers unaffected. No active primary market or reopening date is confirmed. Coverage for remaining holders remains unverified after the 69,381 XUSD reward loss.",
       "kind": "paused",
-      "asOf": "2026-12-12",
+      "title": "Redemption stopped as Sovryn prepares a wind-down",
+      "message": "BabelFish conversion stopped on November 4, 2026, when its converter lost the authority to mint and burn XUSD. It still lacked that authority on December 28. Sovryn said on December 12 that its paused contracts will not reopen and that a wind-down proposal is in progress. No terms for XUSD holders were found. Ordinary transfers are not blocked. Sovryn warned that any site or message offering withdrawals was a scam.",
+      "asOf": "2026-12-28",
       "sources": [
+        {
+          "label": "Sovryn: wind-down update",
+          "url": "https://x.com/SovrynBTC/status/2131835396279402953"
+        },
         {
           "label": "Sovryn: recovery manifest",
           "url": "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611"
-        },
-        {
-          "label": "Sovryn: attack disclosure",
-          "url": "https://forum.sovryn.com/t/sovryn-attack-disclosure-bob-rootstock-and-babelfish/3612"
         }
       ]
     }

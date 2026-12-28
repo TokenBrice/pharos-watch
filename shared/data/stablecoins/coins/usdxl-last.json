@@ -115,13 +115,17 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Exit limited to GSM liquidity after wind-down",
-      "message": "HypurrFi announced a wind-down of its Legacy and Pooled markets in May 2026 and froze new USDXL borrowing, leaving USDXL in run-off with no general 1:1 public redemption rail. Direct exits through the GSM contract are capped by available USDT0 liquidity, which sits below circulating USDXL supply.",
-      "asOf": "2026-12-23",
+      "title": "Direct exit covers only part of the supply",
+      "message": "HypurrFi, where USDXL is issued, announced its wind-down in May 2026 with closure planned for July 15. USDXL can still be redeemed for USDT0, but on December 28 the redemption contract had about 57,900 USDT0 available against 101,700 USDXL outstanding.",
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "HypurrFi: USDXL interface",
           "url": "https://app.hypurrfi.com/usdxl"
+        },
+        {
+          "label": "Crypto Times: wind-down",
+          "url": "https://www.cryptotimes.io/2026/05/16/hypurrfi-announces-wind-down-as-euler-finance-takes-over/"
         }
       ]
     }

@@ -45,13 +45,6 @@
   "collateralQuality": "rwa",
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "single-entity",
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Contract-priced private credit",
-      "message": "CoinGecko reports a live $1 price and market cap but zero 24h volume; Pharos treats this as a par-valued private-credit note rather than a liquid stablecoin."
-    }
-  ],
   "priceBasis": "contractual-par",
   "exitMechanism": "discretionary",
   "status": "delisted",

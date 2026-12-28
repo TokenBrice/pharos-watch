@@ -55,24 +55,6 @@
       "url": "https://arbiscan.io/tx/0x46dc4ae95582c3d92d2ada242fc7445b6f4408284d271f69e2f98668993559d7"
     }
   ],
-  "notices": [
-    {
-      "type": "info",
-      "title": "USDai supply is not USD.AI protocol TVL",
-      "message": "This page tracks base USDai supply, including USDai held inside sUSDai. Protocol TVL also counts off-chain loans and accrued yield, and loan deployments can burn USDai without an equivalent investor outflow.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "USD.AI: live dashboard",
-          "url": "https://app.usd.ai/dashboard"
-        },
-        {
-          "label": "USD.AI: protocol overview",
-          "url": "https://docs.usd.ai/technical-overview/technical-protocol-overview"
-        }
-      ]
-    }
-  ],
   "jurisdiction": {
     "country": "Cayman Islands"
   },

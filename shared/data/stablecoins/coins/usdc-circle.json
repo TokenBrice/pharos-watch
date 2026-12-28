@@ -541,37 +541,15 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Abstract in limited operational mode",
-      "message": "Abstract entered limited operational mode on December 15, 2026. The chain operates for a limited period; official routes cover ETH via the native bridge and USDC and PENGU via Stargate. Bridge USDC off Abstract via Stargate while available; final cutoff is unannounced. USDC on other networks is unaffected.",
-      "chains": [
-        "abstract"
-      ],
-      "asOf": "2026-12-16",
-      "sources": [
-        {
-          "label": "Abstract: limited operations",
-          "url": "https://x.com/AbstractChain/status/2132610390798590071"
-        },
-        {
-          "label": "Abstract: migration hub",
-          "url": "https://migrate.abs.xyz/"
-        },
-        {
-          "label": "Abstract: wind-down notice",
-          "url": "https://x.com/AbstractChain/article/2107554632675340420"
-        }
-      ]
-    },
-    {
-      "type": "warning",
-      "title": "Noble native USDC discontinued",
-      "message": "Circle is ending USDC and CCTP V1 support on Noble. New minting through Circle Mint stopped October 13, 2026. Redemption from Noble through Circle Mint stays open until January 12, 2027, when Noble USDC and CCTP pause permanently. CCTP burn limits have been falling since October 31. Move off Noble beforehand; from January 13, only manual redemption by Circle applies.",
       "kind": "deadline",
       "deadline": "2027-01-12",
+      "title": "Noble native USDC discontinued",
+      "message": "Circle is ending native USDC and CCTP V1 support on Noble. Circle Mint redemptions stay open until January 12, 2027, when Noble USDC and CCTP pause permanently. Move off Noble beforehand; from January 13, only manual Circle redemption applies, subject to snapshot wallet control and compliance checks.",
       "chains": [
         "noble"
       ],
-      "asOf": "2026-12-24",
+      "chainPagesOnly": true,
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Circle: Noble sunset",
@@ -580,21 +558,22 @@
       ]
     },
     {
-      "type": "info",
-      "title": "TRON USDC is redemption-only",
-      "message": "Circle stopped minting USDC on TRON on February 21, 2024, and supports only redemptions there. Holders without a Circle account can move it through an exchange that supports USDC on TRON.",
+      "type": "warning",
+      "title": "Abstract in limited operational mode",
+      "message": "Abstract entered limited operational mode on December 15, 2026 with no final shutdown date announced yet. Bridge USDC off Abstract via Stargate while available; Abstract says USDC is outside its proposed Ethereum L1 claim process, so balances left at the cutoff may be lost. USDC on other networks is unaffected.",
       "chains": [
-        "tron"
+        "abstract"
       ],
-      "asOf": "2026-12-23",
+      "chainPagesOnly": true,
+      "asOf": "2026-12-28",
       "sources": [
         {
-          "label": "Circle: TRON discontinuation",
-          "url": "https://www.circle.com/multi-chain-usdc/tron"
+          "label": "Abstract: migration hub",
+          "url": "https://migrate.abs.xyz/"
         },
         {
-          "label": "Circle USDC examination, November 2026",
-          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20November%2026.pdf"
+          "label": "Abstract: limited operations",
+          "url": "https://x.com/AbstractChain/status/2132610390798590071"
         }
       ]
     }

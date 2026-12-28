@@ -40,20 +40,5 @@
   ],
   "collateralQuality": "alt-lst-bridged-or-mixed",
   "governanceQuality": "multisig",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Legacy lisUSD CDP sunset completed",
-      "message": "Lista DAO retired legacy lisUSD CDPs on October 31, 2026 and settled remaining user positions by November 16, while lisUSD continues in Lista Lending and the PSM.",
-      "kind": "history",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Lista DAO: sunset complete",
-          "url": "https://x.com/lista_dao/status/2122160705562358240"
-        }
-      ]
-    }
-  ],
   "launchDate": "2022-08-19"
 }

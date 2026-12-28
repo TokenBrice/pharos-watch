@@ -50,13 +50,6 @@
   "collateralQuality": "rwa",
   "custodyModel": "institutional-unregulated",
   "governanceQuality": "single-entity",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Native chain not yet supported",
-      "message": "CoinGecko lists HLUSD without a supported Pharos contract platform. Runtime coverage uses the CoinGecko price and market-cap path while contract coverage remains intentionally absent."
-    }
-  ],
   "status": "delisted",
   "listingStatusReview": {
     "changedAt": "2026-12-25",

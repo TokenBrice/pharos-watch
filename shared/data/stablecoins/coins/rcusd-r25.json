@@ -77,23 +77,5 @@
   ],
   "collateralQuality": "rwa",
   "custodyModel": "unknown",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Reserve mix and custody unverified",
-      "message": "Whitelisted wallets redeem rcUSD for USDC through R25's Sui vault contract, instantly within set limits and otherwise from the next day at the earliest if the vault is funded. Reserve weights and custody remain unverified, with no reserve audit.",
-      "asOf": "2026-12-23",
-      "sources": [
-        {
-          "label": "R25: audit reports",
-          "url": "https://docs.r25.xyz/docs/security/audit-reports"
-        },
-        {
-          "label": "R25 rcUSD whitelist vault on Sui",
-          "url": "https://suiscan.xyz/mainnet/object/0xa3e3a3b7d65a72aeb89f49547d770f0320e4fc3c61e03915c258f3efc489202c"
-        }
-      ]
-    }
-  ],
   "launchDate": "2025-11-25"
 }

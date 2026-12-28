@@ -45,9 +45,16 @@
   "notices": [
     {
       "type": "warning",
-      "title": "August 2026 oracle exploit; protocol relaunched October 19",
-      "message": "On 28 August 2026 an attacker took control of all fourteen Switchboard IOTA oracle signing keys, reported $10,000,000 per IOTA, and minted 4,942,737.62 VUSD against 1.027 IOTA of collateral, reducing protocol-wide backing to 8.0%. The manipulated feed then triggered 47 liquidation events across 45 users and the protocol was frozen. Virtue relaunched on 19 October 2026 with a peg stability module that mints VUSD 1:1 against USDT0. The attacker-held VUSD has not been burned. Sources: Virtue post-incident report https://x.com/Virtue_Money/article/2094074502447825150 and the 19 October relaunch update https://x.com/Virtue_Money.",
-      "kind": "history"
+      "kind": "history",
+      "title": "Relaunched after an August 2026 oracle exploit",
+      "message": "On August 28, 2026 an attacker used stolen oracle keys to mint about 4.94 million VUSD against almost no collateral. Virtue froze the protocol and relaunched on October 19 with 1:1 minting against USDT0. It had not burned the attacker-held VUSD at that point.",
+      "asOf": "2026-12-28",
+      "sources": [
+        {
+          "label": "Virtue: incident report",
+          "url": "https://x.com/Virtue_Money/article/2094074502447825150"
+        }
+      ]
     }
   ],
   "status": "quarantined",

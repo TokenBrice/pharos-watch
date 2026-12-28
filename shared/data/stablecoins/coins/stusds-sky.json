@@ -50,28 +50,6 @@
     "yieldSource": "Sky stUSDS Rate",
     "yieldType": "lending-vault"
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "Loan repayment restores some stUSDS withdrawal capacity",
-      "message": "On November 30, Rune Christensen reported repaying 69 million USDS through a Galaxy-led SKY sale, with 5.55 million USDS still owed. Sky’s dashboard showed 83.77% utilization and $17.4 million available for withdrawals that day. Holders can redeem only while the pool has unused USDS.",
-      "asOf": "2026-11-30",
-      "sources": [
-        {
-          "label": "Rune Christensen: repayment",
-          "url": "https://x.com/RuneKek/status/2127499160215765426"
-        },
-        {
-          "label": "Sky Frontier: SKY sale",
-          "url": "https://insights.skyeco.com/insights/sky-frontier-foundation-announces-sky-token-sale-to-galaxy-digital"
-        },
-        {
-          "label": "Sky: stUSDS dashboard",
-          "url": "https://info.skyeco.com/stusds"
-        }
-      ]
-    }
-  ],
   "liveReservesConfig": {
     "adapter": "erc4626-single-asset",
     "version": 1,

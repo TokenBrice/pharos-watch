@@ -96,12 +96,5 @@
   "yieldConfig": {
     "yieldSource": "Short-term U.S. Treasury instruments",
     "yieldType": "rebase"
-  },
-  "notices": [
-    {
-      "type": "info",
-      "title": "Yield documentation differs",
-      "message": "The current USD+ guide describes direct daily rebasing, while the published terms still describe rewards through Staked USD+. The current deployment and its yield controls require separate review from the former USD+ token."
-    }
-  ]
+  }
 }

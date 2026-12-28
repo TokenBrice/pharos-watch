@@ -51,8 +51,11 @@
     {
       "type": "warning",
       "title": "Base BtcUSD exceeds the bridge vault balance",
-      "message": "On December 14, 2026, about 2.89 million BtcUSD was paid out of the Bifrost bridge vault. On December 23 the vault held 848,505 BtcUSD while 3,734,259 BtcUSD remained outstanding on Base.",
-      "asOf": "2026-12-23",
+      "message": "The Bifrost bridge vault behind BtcUSD on Base paid out about 2.89 million BtcUSD on December 14, 2026. On December 28 it held 848,505 BtcUSD against 3,734,259 outstanding on Base, so about 23% is covered. Pharos found no public explanation from Bifrost or BTCFi.",
+      "chains": [
+        "base"
+      ],
+      "asOf": "2026-12-28",
       "sources": [
         {
           "label": "Bifrost: bridge vault",
@@ -62,9 +65,6 @@
           "label": "BaseScan: BtcUSD",
           "url": "https://basescan.org/token/0xe4b20925d9e9a62f1e492e15a81dc0de62804dd4"
         }
-      ],
-      "chains": [
-        "base"
       ]
     }
   ],

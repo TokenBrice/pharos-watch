@@ -92,24 +92,5 @@
         "url": "https://dgld.ch/legal/general-terms-conditions-dgld-2"
       }
     ]
-  },
-  "notices": [
-    {
-      "type": "info",
-      "title": "February 2026 Base bridge exploit resolved",
-      "message": "On February 23, 2026, a phantom-deposit flaw in the former Base bridge let an attacker mint roughly 100M unbacked DGLD before the bridge paused within hours. In June 2026, Gold Token SA closed the bridge and migrated balances 1:1 to a new native Base DGLD contract.",
-      "kind": "history",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "DGLD: incident disclosure",
-          "url": "https://x.com/DGLD_Official/status/2025996938869694927"
-        },
-        {
-          "label": "DGLD: Base migration done",
-          "url": "https://x.com/DGLD_Official/status/2071986373985259848"
-        }
-      ]
-    }
-  ]
+  }
 }

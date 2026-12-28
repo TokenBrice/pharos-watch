@@ -183,30 +183,5 @@
       "product": "PYUSD"
     }
   },
-  "launchDate": "2023-08-07",
-  "notices": [
-    {
-      "type": "warning",
-      "title": "Abstract in limited operational mode",
-      "message": "Abstract entered limited operational mode on December 15, 2026. Official routes cover ETH via the native bridge and USDC and PENGU via Stargate. Check the migration hub for a PYUSD route and bridge off while the chain remains operational. Other-network PYUSD deployments are unaffected.",
-      "chains": [
-        "abstract"
-      ],
-      "asOf": "2026-12-16",
-      "sources": [
-        {
-          "label": "Abstract: limited operations",
-          "url": "https://x.com/AbstractChain/status/2132610390798590071"
-        },
-        {
-          "label": "Abstract: migration hub",
-          "url": "https://migrate.abs.xyz/"
-        },
-        {
-          "label": "Abstract: wind-down notice",
-          "url": "https://x.com/AbstractChain/article/2107554632675340420"
-        }
-      ]
-    }
-  ]
+  "launchDate": "2023-08-07"
 }

@@ -95,19 +95,5 @@
     "yieldSource": "VanEck Treasury Fund daily token distribution",
     "yieldType": "rebase"
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "Securitize-administered institutional NAV token",
-      "message": "VBILL is restricted to qualified institutional investors via Securitize Markets and circulates on Ethereum, Avalanche, BNB Chain, and Solana via Wormhole.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Securitize: VanEck VBILL",
-          "url": "https://securitize.io/primary-market/vaneck-vbill"
-        }
-      ]
-    }
-  ],
   "launchDate": "2025-05-12"
 }

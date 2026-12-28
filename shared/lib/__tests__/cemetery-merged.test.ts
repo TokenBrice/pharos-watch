@@ -148,7 +148,6 @@ describe("buildMergedCemetery", () => {
     expect(tracked.status ?? "active").toBe("active");
     expect(tracked.llamaId).toBe("65");
     const notices = tracked.notices?.map((notice) => notice.message).join("\n") ?? "";
-    expect(notices).toContain("The May 2026 cemetery entry is a historical assessment, not a current exclusion.");
     expect(notices).not.toMatch(/borrow app remains operational/);
   });
 

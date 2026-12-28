@@ -76,23 +76,5 @@
       "assetLabel": "M0 M held in USDK's exact Solana extension vault"
     }
   },
-  "launchDate": "2025-07-07",
-  "notices": [
-    {
-      "type": "info",
-      "title": "Solana M0 extension bytecode unverified",
-      "message": "KAST Dollar runs on an upgradeable Solana M0 extension program whose deployed bytecode remains unverified on OtterSec. Even with funded M vault balances, unverified bytecode prevents proving that deployed logic matches published M0 source.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "OtterSec: verification check",
-          "url": "https://verify.osec.io/status/extaykYu5AQcDm3qZAbiDN3yp6skqn6Nssj7veUUGZw"
-        },
-        {
-          "label": "M0: Solana extension source",
-          "url": "https://github.com/m0-foundation/solana-m-extensions"
-        }
-      ]
-    }
-  ]
+  "launchDate": "2025-07-07"
 }

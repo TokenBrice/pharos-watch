@@ -103,24 +103,6 @@
       "suiCoinType": "0x64bddec0f898ccaa022b8a6e0a5f75d80f53177b87a9795dd15aefe9ac12ee6c::xagm::XAGM"
     }
   },
-  "notices": [
-    {
-      "type": "info",
-      "title": "Dynamic silver weight with 0.3% custody fee",
-      "message": "Each XAGm token's silver claim declines over time by a 0.3% annual custody fee, and direct physical redemption requires institutional onboarding and a 2,100 XAGm minimum.",
-      "asOf": "2026-11-26",
-      "sources": [
-        {
-          "label": "Matrixdock: XAGm overview",
-          "url": "https://www.matrixdock.com/xagm"
-        },
-        {
-          "label": "Matrixdock: XAGm launch",
-          "url": "https://www.matrixdock.com/blog/announcements/matrixdock-launches-xagm-bringing-lbma-good-delivery-silver-on-chain"
-        }
-      ]
-    }
-  ],
   "launchDate": "2026-03-17",
   "mechanismArchetypeReview": {
     "disposition": "resolved",

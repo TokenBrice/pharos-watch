@@ -40,13 +40,6 @@
       "decimals": 18
     }
   ],
-  "notices": [
-    {
-      "type": "info",
-      "title": "Redemption backstop not modeled",
-      "message": "JUSD metadata is tracked from public materials, but Pharos has not source-reviewed a holder-exercisable redemption route for backstop scoring."
-    }
-  ],
   "governanceQuality": "single-entity",
   "launchDate": "2023-09-15",
   "status": "delisted",
