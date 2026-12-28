@@ -285,6 +285,22 @@ async function collectRouteSweepProbes(
  * probe is a GET: this job never mutates production and never rolls back, so a
  * failed probe only marks the release for operator assessment.
  */
+const PAGES_SAME_SHA_POLL_ATTEMPTS = 6;
+const PAGES_SAME_SHA_POLL_DELAY_MS = 5_000;
+
+function parsePositiveRunInt(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!/^[1-9]\d*$/.test(trimmed)) return null;
+    const parsed = Number(trimmed);
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+  }
+  return null;
+}
+
 export async function runPostDeployAcceptance({
   collectWorkerProbes = collectWorkerHttpProbes,
   fetchJson = fetchJsonProbe,
@@ -292,6 +308,9 @@ export async function runPostDeployAcceptance({
   pagesDeployed = false,
   workerDeployed = false,
   expectedPagesCommit,
+  expectedPagesRunId,
+  expectedPagesRunAttempt,
+  requirePagesRefreshComplete = false,
   expectedWorkerVersion,
   observedWorkerVersion,
   expectedHeavyWorkerVersion,
@@ -304,6 +323,9 @@ export async function runPostDeployAcceptance({
   pagesDeployed?: boolean;
   workerDeployed?: boolean;
   expectedPagesCommit?: string;
+  expectedPagesRunId?: string;
+  expectedPagesRunAttempt?: string;
+  requirePagesRefreshComplete?: boolean;
   expectedWorkerVersion?: string;
   observedWorkerVersion?: string;
   expectedHeavyWorkerVersion?: string;
@@ -327,26 +349,92 @@ export async function runPostDeployAcceptance({
 
   for (const probe of probes) {
     if (probe.id === "pages-shell") {
-      const response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
+      const expectedRunIdNum = parsePositiveRunInt(expectedPagesRunId);
+      const expectedRunAttemptNum = parsePositiveRunInt(expectedPagesRunAttempt);
+      const requireRunMatch = typeof expectedPagesRunId === "string" && expectedPagesRunId.trim().length > 0;
+      const requireAttemptMatch = typeof expectedPagesRunAttempt === "string" && expectedPagesRunAttempt.trim().length > 0;
+      const maxAttempts = requireRunMatch ? PAGES_SAME_SHA_POLL_ATTEMPTS : 1;
+
+      let response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
       let releaseCommit: unknown;
-      if (
-        response.payload
-        && typeof response.payload === "object"
-        && !Array.isArray(response.payload)
-        && "commit" in response.payload
-      ) {
-        releaseCommit = response.payload.commit;
+      let releaseRunId: unknown;
+      let releaseRunAttempt: unknown;
+      let releaseRefreshComplete: unknown;
+      let sameShaOlder = false;
+      let sameShaNewer = false;
+
+      const inspectReleasePayload = () => {
+        const record =
+          response.payload && typeof response.payload === "object" && !Array.isArray(response.payload)
+            ? (response.payload as Record<string, unknown>)
+            : null;
+        releaseCommit = record?.commit;
+        releaseRunId = record?.runId;
+        releaseRunAttempt = record?.runAttempt;
+        releaseRefreshComplete = record?.refreshComplete;
+        sameShaOlder = false;
+        sameShaNewer = false;
+
+        if (!response.ok || !expectedPagesCommit || releaseCommit !== expectedPagesCommit || !requireRunMatch) {
+          return;
+        }
+        const liveRunIdNum = parsePositiveRunInt(releaseRunId);
+        const liveRunAttemptNum = parsePositiveRunInt(releaseRunAttempt);
+        if (expectedRunIdNum !== null && liveRunIdNum !== null) {
+          if (liveRunIdNum > expectedRunIdNum) {
+            sameShaNewer = true;
+          } else if (liveRunIdNum < expectedRunIdNum) {
+            sameShaOlder = true;
+          } else if (expectedRunAttemptNum !== null && liveRunAttemptNum !== null) {
+            if (liveRunAttemptNum > expectedRunAttemptNum) sameShaNewer = true;
+            else if (liveRunAttemptNum < expectedRunAttemptNum) sameShaOlder = true;
+          }
+        }
+      };
+
+      inspectReleasePayload();
+      for (let attempt = 1; sameShaOlder && attempt < maxAttempts; attempt += 1) {
+        await sleep(PAGES_SAME_SHA_POLL_DELAY_MS);
+        response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
+        inspectReleasePayload();
       }
-      const identityMatches = typeof expectedPagesCommit === "string"
+
+      const commitMatches = typeof expectedPagesCommit === "string"
         && expectedPagesCommit.length > 0
         && releaseCommit === expectedPagesCommit;
-      const newer = response.ok && isSuccessorCommit(expectedPagesCommit, releaseCommit);
-      if (newer) superseded.add(`Pages by ${releaseCommit}`);
-      else if (!response.ok || !identityMatches) identityFailures.push("pages-shell release marker");
+      const newerCommit = response.ok && isSuccessorCommit(expectedPagesCommit, releaseCommit);
+      const runIdentityMatches = !requireRunMatch || (
+        expectedRunIdNum !== null
+        && parsePositiveRunInt(releaseRunId) === expectedRunIdNum
+        && (!requireAttemptMatch || (expectedRunAttemptNum !== null && parsePositiveRunInt(releaseRunAttempt) === expectedRunAttemptNum))
+      );
+      const refreshSatisfied = !requirePagesRefreshComplete || releaseRefreshComplete === true;
+
+      let outcome: PostDeployAcceptanceOutcome;
+      if (newerCommit) {
+        superseded.add(`Pages by ${String(releaseCommit)}`);
+        outcome = "superseded";
+      } else if (sameShaNewer) {
+        superseded.add(`Pages by ${String(releaseCommit)} (run ${String(releaseRunId)}#${String(releaseRunAttempt ?? "?")})`);
+        outcome = "superseded";
+      } else if (!response.ok || !commitMatches || !runIdentityMatches) {
+        identityFailures.push("pages-shell release marker");
+        outcome = "failed";
+      } else if (!refreshSatisfied) {
+        operationalFailures.push("pages-shell refresh incomplete");
+        outcome = "failed";
+      } else {
+        outcome = "passed";
+      }
+
+      const runDetail = requireRunMatch
+        ? ` run ${String(releaseRunId ?? "<missing>")}#${String(releaseRunAttempt ?? "<missing>")}`
+          + (requirePagesRefreshComplete ? ` (refreshComplete=${String(releaseRefreshComplete ?? "<missing>")})` : "")
+        : "";
       results.push({
         ...probe,
-        detail: `GET ${response.url} returned ${response.status}; release commit ${String(releaseCommit ?? "<missing>")}.`,
-        outcome: newer ? "superseded" : response.ok && identityMatches ? "passed" : "failed",
+        detail: `GET ${response.url} returned ${response.status}; release commit ${String(releaseCommit ?? "<missing>")}${runDetail}.`,
+        outcome,
       });
       continue;
     }
@@ -449,6 +537,9 @@ export async function runPostDeployAcceptanceCli(
     workerSupersededBy: env.WORKER_SUPERSEDED_BY,
     heavySupersededBy: env.HEAVY_SUPERSEDED_BY,
     expectedPagesCommit: env.EXPECTED_PAGES_COMMIT,
+    expectedPagesRunId: env.EXPECTED_PAGES_RUN_ID,
+    expectedPagesRunAttempt: env.EXPECTED_PAGES_RUN_ATTEMPT,
+    requirePagesRefreshComplete: env.REQUIRE_PAGES_REFRESH_COMPLETE === "true",
     expectedWorkerVersion: env.EXPECTED_WORKER_VERSION,
     observedWorkerVersion: env.OBSERVED_WORKER_VERSION,
     expectedHeavyWorkerVersion: env.EXPECTED_HEAVY_WORKER_VERSION,

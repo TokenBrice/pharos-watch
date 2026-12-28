@@ -194,3 +194,18 @@ it("rejects a failed D1 envelope without leaking provider details", async () => 
     await expect(selectD1(D1_QUERIES["queue-backlog"])).rejects.toThrow(/^D1 query failed \(HTTP 200\)$/);
   } finally { vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
 });
+
+it("resolves D1 database_id from worker/wrangler.toml when CLOUDFLARE_D1_DATABASE_ID is unset", async () => {
+  vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "acct-123");
+  vi.stubEnv("CLOUDFLARE_API_TOKEN", "tok-123");
+  vi.stubEnv("CLOUDFLARE_D1_DATABASE_ID", "");
+  const urls: string[] = [];
+  vi.stubGlobal("fetch", async (url: string | URL) => {
+    urls.push(String(url));
+    return Response.json({ success: true, result: [{ success: true, results: [{ ok: 1 }] }] });
+  });
+  try {
+    await expect(selectD1(D1_QUERIES["queue-backlog"])).resolves.toEqual([{ ok: 1 }]);
+    expect(urls[0]).toMatch(/\/accounts\/acct-123\/d1\/database\/[0-9a-f-]{36}\/query$/i);
+  } finally { vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
+});

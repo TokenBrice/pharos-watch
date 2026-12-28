@@ -1,5 +1,20 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
+
+export function resolveD1DatabaseId(
+  env: NodeJS.ProcessEnv = process.env,
+  wranglerTomlPath = resolve("worker/wrangler.toml"),
+): string | null {
+  const envId = env.CLOUDFLARE_D1_DATABASE_ID?.trim();
+  if (envId) return envId;
+  if (!existsSync(wranglerTomlPath)) return null;
+  const config = readFileSync(wranglerTomlPath, "utf8");
+  const bindings = config.split(/^\[\[d1_databases\]\]\s*$/m).slice(1).map((section) => section.split(/^\[/m, 1)[0] ?? "");
+  const db = bindings.find((section) => /^binding\s*=\s*"DB"\s*$/m.test(section));
+  return db?.match(/^database_id\s*=\s*"([0-9a-f-]+)"\s*$/m)?.[1] ?? null;
+}
 
 const cronColumns = "job, started_at, duration_ms, status, degraded_reason, worker_version";
 export const D1_QUERIES = Object.freeze({
@@ -25,7 +40,8 @@ export async function selectD1(sql: string, local?: string) {
     const db = new DatabaseSync(local, { readOnly: true });
     try { return db.prepare(sql).all(); } finally { db.close(); }
   }
-  const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_D1_DATABASE_ID: database, CLOUDFLARE_API_TOKEN: token } = process.env;
+  const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
+  const database = resolveD1DatabaseId();
   if (!account || !database || !token) throw new Error("Missing Cloudflare account, D1 database ID or API token");
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/d1/database/${encodeURIComponent(database)}/query`;
   const response = await fetch(endpoint, {

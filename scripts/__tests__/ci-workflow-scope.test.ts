@@ -386,8 +386,10 @@ describe("deploy safety and credential isolation", () => {
     }
 
     const markerStep = namedStep(pagesSteps, "Write release marker")!;
+    expect(markerStep.run).toContain("scripts/maintenance/wait-pages-release-marker.ts --write out/__pharos_release.json --refresh-result");
+    const markerWriter = readRepoFile("scripts/maintenance/wait-pages-release-marker.ts");
     for (const field of ["refreshedAt", "refreshComplete", "datasetEditionDate", "latestDailyDigestDate", "latestWeeklyDigestDate"]) {
-      expect(markerStep.run).toContain(field);
+      expect(markerWriter).toContain(field);
     }
 
     const validation = namedStep(pagesSteps, "Validate prepared workspace artifact name")!;
@@ -460,21 +462,76 @@ describe("deploy safety and credential isolation", () => {
       surface: { default: "auto", options: ["auto", "both", "worker", "pages"] },
       force_pages_rebuild: { default: false },
     });
+    expect(deploy.jobs.plan.outputs?.plan_attempt).toBe("${{ steps.classify.outputs.plan_attempt }}");
+    expect(deploy.jobs["pages-release"].outputs).toMatchObject({
+      release_run_id: "${{ steps.release-marker.outputs.run_id }}",
+      release_run_attempt: "${{ steps.release-marker.outputs.run_attempt }}",
+    });
+    const scheduleGuardStep = namedStep(deploy.jobs["pages-release"].steps, "Verify scheduled release plan is fresh and on current main");
+    expect(scheduleGuardStep?.if).toBe("${{ github.event_name == 'schedule' }}");
+    expect(scheduleGuardStep?.env?.PLAN_ATTEMPT).toBe("${{ needs.plan.outputs.plan_attempt }}");
+    expect(scheduleGuardStep?.run).toContain("git/ref/heads/main");
+
+    const pagesProbesStep = (deploy.jobs["pages-acceptance"].steps ?? []).find((step) => step.id === "pages-probes");
+    expect(pagesProbesStep?.env).toMatchObject({
+      EXPECTED_PAGES_RUN_ID: "${{ needs.pages-release.outputs.release_run_id }}",
+      EXPECTED_PAGES_RUN_ATTEMPT: "${{ needs.pages-release.outputs.release_run_attempt }}",
+      REQUIRE_PAGES_REFRESH_COMPLETE: "${{ github.event_name == 'schedule' && 'true' || 'false' }}",
+    });
+
     const deployIncident = deploy.jobs.incident;
     expect([deployIncident.needs].flat().sort()).toEqual(["pages-acceptance", "pages-prepare", "pages-release", "plan"]);
     expect(deployIncident.if).toBe("${{ always() && !cancelled() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}");
-    expect(deployIncident.permissions).toEqual({ contents: "read", issues: "write" });
+    expect(deployIncident.permissions).toEqual({ actions: "read", contents: "read", issues: "write" });
     expect(deployIncident.concurrency).toEqual({ group: "deploy-cloudflare-rebuild-incident", "cancel-in-progress": false });
+    const classifyOutcomeStep = (deployIncident.steps ?? []).find((step) => step.id === "classify-outcome");
+    expect(classifyOutcomeStep?.run).toBeTruthy();
     const deployUpsert = (deployIncident.steps ?? []).find((step) => step.uses === "$/.github/actions/upsert-incident-issue");
     expect(deployUpsert?.with).toMatchObject({
       key: "rebuild-pages",
       title: "Daily Pages rebuild failed",
+      outcome: "${{ steps.classify-outcome.outputs.outcome }}",
       runbook: "docs/deployment-process.md",
     });
-    expect(String(deployUpsert?.with?.outcome ?? "")).toContain("needs.plan.outputs.worker_parity_failed == 'true'");
-    expect(String(deployUpsert?.with?.outcome ?? "")).toContain("needs.plan.outputs.pages_required == 'false'");
-    expect(String(deployUpsert?.with?.outcome ?? "")).toContain("needs.pages-acceptance.result == 'success'");
     expect(existsSync(String(deployUpsert?.with?.runbook ?? ""))).toBe(true);
+
+    // Execute the exact scheduled incident outcome classifier against real state combinations.
+    const tmpBin = mkdtempSync(join(tmpdir(), "deploy-incident-bin-"));
+    try {
+      const ghStub = join(tmpBin, "gh");
+      writeFileSync(ghStub, "#!/usr/bin/env bash\nprintf '%s' \"${STUB_RUNS_JSON:-{\\\"workflow_runs\\\":[]}}\"\n");
+      chmodSync(ghStub, 0o755);
+      const runClassifier = (envOverrides: Record<string, string>) => {
+        const outPath = join(tmpBin, `out-${Math.random().toString(36).slice(2)}`);
+        const res = spawnSync("bash", ["-e", "-c", classifyOutcomeStep!.run!], {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: `${tmpBin}${delimiter}${process.env.PATH ?? ""}`,
+            GITHUB_OUTPUT: outPath,
+            GITHUB_RUN_ID: "100",
+            GH_TOKEN: "stub",
+            GH_REPO: "TokenBrice/pharos-watch",
+            ...envOverrides,
+          },
+        });
+        expect(res.status, res.stderr).toBe(0);
+        return readFileSync(outPath, "utf8").trim();
+      };
+      // Freshness skip requires parity=false and all three leaves skipped.
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toBe("outcome=success");
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toBe("outcome=failure");
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "false", PREPARE_RESULT: "failure", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toBe("outcome=failure");
+      // Rebuild requires all three leaves succeeded AND acceptance verdict=passed; superseded/pending -> unavailable.
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toBe("outcome=success");
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "superseded" })).toBe("outcome=unavailable");
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "pending" })).toBe("outcome=unavailable");
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "true", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toBe("outcome=failure");
+      // Obsolete rerun stands down when a strictly newer non-cancelled scheduled run exists.
+      expect(runClassifier({ STUB_RUNS_JSON: '{"workflow_runs":[{"id":101,"conclusion":"failure"}]}', PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toBe("outcome=unavailable");
+    } finally {
+      rmSync(tmpBin, { recursive: true, force: true });
+    }
 
     const archive = readWorkflow("validation-archive-roll.yml") as Workflow;
     const archiveIncident = archive.jobs.incident;

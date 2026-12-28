@@ -618,6 +618,81 @@ describe("deploy-cloudflare parallel acceptance and dependency-free canaries", (
     }
   });
 
+  it("enforces same-SHA runId/runAttempt activation, same-SHA supersession, and scheduled refreshComplete", async () => {
+    const head = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim();
+    const noSleep = async () => {};
+
+    // Older same-SHA run fails after polling instead of falsely passing against yesterday's export.
+    let olderCalls = 0;
+    const staleSameSha = await runPostDeployAcceptance({
+      pagesDeployed: true,
+      workerDeployed: false,
+      expectedPagesCommit: head,
+      expectedPagesRunId: "200",
+      expectedPagesRunAttempt: "1",
+      requirePagesRefreshComplete: true,
+      sleep: noSleep,
+      fetchJson: async () => {
+        olderCalls += 1;
+        return pagesRelease({ payload: { commit: head, runId: "199", runAttempt: "1", refreshComplete: true } });
+      },
+    });
+    expect(olderCalls).toBe(6);
+    expect(staleSameSha.acceptance.outcome).toBe("failed");
+    expect(staleSameSha.exitCode).toBe(1);
+
+    // Same-SHA alias flipping from older runId to expected runId on retry passes when refreshComplete is true.
+    let flipCalls = 0;
+    const flipped = await runPostDeployAcceptance({
+      pagesDeployed: true,
+      workerDeployed: false,
+      expectedPagesCommit: head,
+      expectedPagesRunId: "200",
+      expectedPagesRunAttempt: "2",
+      requirePagesRefreshComplete: true,
+      sleep: noSleep,
+      fetchJson: async () => {
+        flipCalls += 1;
+        return pagesRelease({
+          payload: flipCalls === 1
+            ? { commit: head, runId: "199", runAttempt: "1", refreshComplete: false }
+            : { commit: head, runId: "200", runAttempt: "2", refreshComplete: true },
+        });
+      },
+    });
+    expect(flipCalls).toBe(2);
+    expect(flipped.acceptance.outcome).toBe("passed");
+    expect(flipped.exitCode).toBe(0);
+
+    // Scheduled rebuild with matching runId/runAttempt but refreshComplete=false fails operational acceptance.
+    const incompleteRefresh = await runPostDeployAcceptance({
+      pagesDeployed: true,
+      workerDeployed: false,
+      expectedPagesCommit: head,
+      expectedPagesRunId: "200",
+      expectedPagesRunAttempt: "1",
+      requirePagesRefreshComplete: true,
+      sleep: noSleep,
+      fetchJson: async () => pagesRelease({ payload: { commit: head, runId: "200", runAttempt: "1", refreshComplete: false } }),
+    });
+    expect(incompleteRefresh.acceptance.outcome).toBe("failed");
+    expect(incompleteRefresh.acceptance.failureKind).toBe("operational");
+
+    // Newer same-SHA runId or attempt returns superseded (so scheduled incident stands down as unavailable).
+    const newerRun = await runPostDeployAcceptance({
+      pagesDeployed: true,
+      workerDeployed: false,
+      expectedPagesCommit: head,
+      expectedPagesRunId: "200",
+      expectedPagesRunAttempt: "1",
+      requirePagesRefreshComplete: true,
+      sleep: noSleep,
+      fetchJson: async () => pagesRelease({ payload: { commit: head, runId: "201", runAttempt: "1", refreshComplete: false } }),
+    });
+    expect(newerRun.acceptance.outcome).toBe("superseded");
+    expect(newerRun.exitCode).toBe(0);
+  });
+
   it("loads every acceptance and canary runtime module under plain Node strip-types without tsx", () => {
     const check = spawnSync(
       process.execPath,

@@ -42,6 +42,7 @@ jobs:
       pages_required: ${{ steps.classify.outputs.pages_deploy_required }}
       worker_required: ${{ steps.classify.outputs.worker_deploy_required }}
       worker_parity_failed: ${{ steps.classify.outputs.worker_parity_failed }}
+      plan_attempt: ${{ steps.classify.outputs.plan_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,7 +63,9 @@ jobs:
           DEPLOY_HEAD_SHA: ${{ github.sha }}
           MANUAL_SURFACE: ${{ inputs.surface }}
           FORCE_PAGES_REBUILD: ${{ inputs.force_pages_rebuild }}
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/classify-deploy-changes.ts >> "$GITHUB_OUTPUT"
+        run: |
+          echo "plan_attempt=${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/classify-deploy-changes.ts >> "$GITHUB_OUTPUT"
       - name: Fail scheduled rebuild on Worker parity mismatch
         if: ${{ steps.classify.outputs.worker_parity_failed == 'true' }}
         run: |
@@ -172,14 +175,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: cd worker && npx --no-install wrangler d1 migrations apply stablecoin-db --remote
       # Local migration replay parity is verified by `npm run check:migrations`.
-      # Enable live remote parity via repo variable `D1_SCHEMA_PARITY=true` once
-      # live remote D1 parity is verified against `worker/migrations/EXPECTED_SCHEMA.txt`.
+      # Enable live remote parity via repo variable `D1_SCHEMA_PARITY=true`;
+      # ops-d1 resolves database_id from worker/wrangler.toml unless overridden.
       - name: Verify post-apply D1 schema
         if: ${{ vars.D1_SCHEMA_PARITY == 'true' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
         run: node --import tsx scripts/ci/check-remote-d1-schema.ts --execute --json
       - name: Deploy heavy Worker
         env:
@@ -323,6 +325,9 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      release_run_id: ${{ steps.release-marker.outputs.run_id }}
+      release_run_attempt: ${{ steps.release-marker.outputs.run_attempt }}
     environment:
       name: production
       url: https://pharos.watch
@@ -345,6 +350,22 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      - name: Verify scheduled release plan is fresh and on current main
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PLAN_ATTEMPT: ${{ needs.plan.outputs.plan_attempt }}
+        run: |
+          if [[ "${PLAN_ATTEMPT}" != "${GITHUB_RUN_ATTEMPT}" ]]; then
+            echo "::error::Scheduled pages-release cannot reuse plan from attempt ${PLAN_ATTEMPT} on attempt ${GITHUB_RUN_ATTEMPT}; re-run all jobs or trigger workflow_dispatch so Worker parity is re-verified."
+            exit 1
+          fi
+          main_sha="$(gh api "repos/${GH_REPO}/git/ref/heads/main" --jq '.object.sha')"
+          if [[ ! "${main_sha}" =~ ^[0-9a-f]{40}$ || "${main_sha}" != "${GITHUB_SHA}" ]]; then
+            echo "::error::Scheduled pages-release aborted: commit ${GITHUB_SHA} is no longer refs/heads/main (${main_sha:-unavailable})."
+            exit 1
+          fi
       - name: Validate prepared workspace artifact name
         env:
           WORKSPACE_ARTIFACT_NAME: ${{ needs.pages-prepare.outputs.workspace_artifact_name }}
@@ -464,58 +485,14 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
-      - name: Write release marker
+      - id: release-marker
+        name: Write release marker
         env:
           REFRESHED_AT: ${{ steps.refresh-data.outputs.refreshed_at }}
-          REFRESH_RESULT_PATH: ${{ runner.temp }}/pages-refresh-result.json
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync, writeFileSync } from "node:fs";
-
-          const refreshResult = JSON.parse(readFileSync(process.env.REFRESH_RESULT_PATH, "utf8"));
-          const refreshComplete = Boolean(
-            refreshResult?.digests?.ok
-            && refreshResult?.depegEvents?.ok
-            && refreshResult?.publicDatasets?.ok,
-          );
-
-          const currentDatasetModule = readFileSync("src/lib/datasets/public-dataset-current.ts", "utf8");
-          const datasetMatch = /export const PUBLIC_DATASET_CURRENT_DATE\s*=\s*["']([^"']+)["']/.exec(currentDatasetModule);
-          const datasetEditionDate = datasetMatch?.[1] ?? null;
-
-          const digests = JSON.parse(readFileSync("data/digests.json", "utf8"));
-          let latestDailyDigestDate = null;
-          let latestWeeklyDigestDate = null;
-          if (Array.isArray(digests)) {
-            for (const entry of digests) {
-              const date = typeof entry?.date === "string" ? entry.date.trim() : "";
-              if (!date) continue;
-              const isWeekly = entry?.digestType === "weekly" || date.endsWith("-weekly");
-              if (isWeekly) {
-                if (latestWeeklyDigestDate === null || date > latestWeeklyDigestDate) {
-                  latestWeeklyDigestDate = date;
-                }
-              } else if (entry?.digestType === "daily" || !date.endsWith("-weekly")) {
-                if (latestDailyDigestDate === null || date > latestDailyDigestDate) {
-                  latestDailyDigestDate = date;
-                }
-              }
-            }
-          }
-
-          const marker = {
-            commit: process.env.GITHUB_SHA,
-            runId: process.env.GITHUB_RUN_ID,
-            runAttempt: process.env.GITHUB_RUN_ATTEMPT,
-            createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-            refreshedAt: process.env.REFRESHED_AT || null,
-            refreshComplete,
-            datasetEditionDate,
-            latestDailyDigestDate,
-            latestWeeklyDigestDate,
-          };
-          writeFileSync("out/__pharos_release.json", `${JSON.stringify(marker)}\n`);
-          NODE
+        run: >-
+          node --import tsx scripts/maintenance/wait-pages-release-marker.ts
+          --write out/__pharos_release.json
+          --refresh-result "${RUNNER_TEMP}/pages-refresh-result.json"
       - name: Capture release artifact metrics
         run: |
           total_files="$(find out -type f | wc -l | tr -d ' ')"
@@ -811,6 +788,9 @@ jobs:
           PAGES_DEPLOYED: "true"
           WORKER_DEPLOYED: "false"
           EXPECTED_PAGES_COMMIT: ${{ github.sha }}
+          EXPECTED_PAGES_RUN_ID: ${{ needs.pages-release.outputs.release_run_id }}
+          EXPECTED_PAGES_RUN_ATTEMPT: ${{ needs.pages-release.outputs.release_run_attempt }}
+          REQUIRE_PAGES_REFRESH_COMPLETE: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
         run: node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/run-post-deploy-acceptance.ts
       - id: verdict
         name: Summarize Pages release acceptance verdict
@@ -854,6 +834,7 @@ jobs:
       group: deploy-cloudflare-rebuild-incident
       cancel-in-progress: false
     permissions:
+      actions: read
       contents: read
       issues: write
     steps:
@@ -861,25 +842,53 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      - id: classify-outcome
+        name: Classify scheduled Pages rebuild outcome
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+          WORKER_PARITY_FAILED: ${{ needs.plan.outputs.worker_parity_failed }}
+          PAGES_REQUIRED: ${{ needs.plan.outputs.pages_required }}
+          PREPARE_RESULT: ${{ needs.pages-prepare.result }}
+          RELEASE_RESULT: ${{ needs.pages-release.result }}
+          ACCEPTANCE_RESULT: ${{ needs.pages-acceptance.result }}
+          ACCEPTANCE_VERDICT: ${{ needs.pages-acceptance.outputs.verdict }}
+        run: |
+          set -euo pipefail
+          newer_run=""
+          if runs_json="$(gh api "repos/${GH_REPO}/actions/workflows/deploy-cloudflare.yml/runs?branch=main&event=schedule&per_page=10" 2>/dev/null)"; then
+            newer_run="$(printf '%s' "$runs_json" | jq -r --argjson current "$GITHUB_RUN_ID" '[.workflow_runs[]? | select(.id > $current and .conclusion != "cancelled")][0].id // ""' 2>/dev/null || true)"
+          fi
+          if [[ -n "$newer_run" ]]; then
+            outcome="unavailable"
+          elif [[ "$PLAN_RESULT" != "success" || "$WORKER_PARITY_FAILED" != "false" ]]; then
+            outcome="failure"
+          elif [[ "$PAGES_REQUIRED" == "false" ]]; then
+            if [[ "$PREPARE_RESULT" == "skipped" && "$RELEASE_RESULT" == "skipped" && "$ACCEPTANCE_RESULT" == "skipped" ]]; then
+              outcome="success"
+            else
+              outcome="failure"
+            fi
+          elif [[ "$PAGES_REQUIRED" == "true" ]]; then
+            if [[ "$PREPARE_RESULT" == "success" && "$RELEASE_RESULT" == "success" && "$ACCEPTANCE_RESULT" == "success" ]]; then
+              if [[ "$ACCEPTANCE_VERDICT" == "passed" ]]; then
+                outcome="success"
+              elif [[ "$ACCEPTANCE_VERDICT" == "superseded" || "$ACCEPTANCE_VERDICT" == "pending" ]]; then
+                outcome="unavailable"
+              else
+                outcome="failure"
+              fi
+            else
+              outcome="failure"
+            fi
+          else
+            outcome="failure"
+          fi
+          echo "outcome=${outcome}" >> "$GITHUB_OUTPUT"
       - uses: $/.github/actions/upsert-incident-issue
         with:
           key: rebuild-pages
           title: Daily Pages rebuild failed
-          outcome: >-
-            ${{
-              (needs.plan.result != 'success' || needs.plan.outputs.worker_parity_failed == 'true')
-              && 'failure'
-              || (
-                needs.plan.outputs.pages_required == 'false'
-                && 'success'
-                || (
-                  needs.plan.outputs.pages_required == 'true'
-                  && needs.pages-prepare.result == 'success'
-                  && needs.pages-release.result == 'success'
-                  && needs.pages-acceptance.result == 'success'
-                  && 'success'
-                  || 'failure'
-                )
-              )
-            }}
+          outcome: ${{ steps.classify-outcome.outputs.outcome }}
           runbook: docs/deployment-process.md

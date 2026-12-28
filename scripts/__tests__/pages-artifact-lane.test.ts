@@ -167,7 +167,7 @@ describe("Pages artifact input profile", () => {
   });
 
   it("reports the trusted acquisition's degraded reason without a replay waiver", async () => {
-    const r = fixtureRoot(), acq = join(r, "acquisition"), reason = "partial-run-listing:deploy-cloudflare.yml";
+    const r = fixtureRoot(), acq = join(r, "acquisition"), reason = "pages-artifact-data-unavailable";
     write(acq, "release-data-result.json", JSON.stringify({ schemaVersion: 1, dataStatus: "degraded-data", reason }));
     stub("PAGES_RELEASE_DATA_DIR", acq); stub("GITHUB_STEP_SUMMARY", join(r, "summary.md"));
     await expect(runPagesArtifactLane({ repoRoot: r })).resolves.toEqual({ dataStatus: "degraded-data" });
