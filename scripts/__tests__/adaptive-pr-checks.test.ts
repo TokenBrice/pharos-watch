@@ -42,6 +42,8 @@ describe("adaptive PR checks", () => {
     try {
       expect(staticNames(["reading-owner.fixture"])).toContain("check:doc-sync");
     } finally { PATH_FAMILIES.splice(origLen); }
+    expect(staticNames([".ci/adr3-methodology-ledger.json"])).toContain("check:doc-sync");
+    expect(selectPrTestFiles([], ALWAYS_RUN_TEST_FILES, [".ci/adr3-methodology-ledger.json"])).toContain("scripts/__tests__/doc-sync.test.ts");
 
     const listed = parseVitestFileList("[node] src/a.test.ts\n[worker] worker/a.spec.ts\n");
     expect(selectPrTestFiles(listed, ["src/critical.test.ts"], [], new Map(), () => true)).toEqual(["src/a.test.ts", "src/critical.test.ts", "worker/a.spec.ts"]);

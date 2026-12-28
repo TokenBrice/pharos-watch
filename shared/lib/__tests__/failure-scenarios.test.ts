@@ -94,7 +94,7 @@ describe("failure scenario publication", () => {
     expect(select(scenario, false, new Date("2036-10-07T12:00:00.000Z"))).toEqual({ scenario, isDraft: false });
   });
 
-  it("accepts a validated GitHub approvalUrl without altering contentSha256 and rejects non-GitHub URLs", () => {
+  it("accepts a validated GitHub approvalUrl without altering contentSha256 and rejects non-canonical/foreign URLs", () => {
     const scenario = approvedFixture();
     const baseHash = computeFailureScenarioContentHash(scenario);
     if (scenario.review.status !== "approved") throw new Error("expected approved fixture");
@@ -102,7 +102,16 @@ describe("failure scenario publication", () => {
     expect(FailureScenarioSchema.safeParse(scenario).success).toBe(true);
     expect(computeFailureScenarioContentHash(scenario)).toBe(baseHash);
     expect(select(scenario)).toEqual({ scenario, isDraft: false });
-    expectInvalidScenario({ ...scenario, review: { ...scenario.review, approvalUrl: "https://example.com/issues/2815" } });
+    for (const badUrl of [
+      "https://example.com/issues/2815",
+      "https://user:pass@github.com/TokenBrice/pharos-watch/issues/2815",
+      "https://user@github.com/TokenBrice/pharos-watch/issues/2815",
+      "https://github.com:8443/TokenBrice/pharos-watch/issues/2815",
+      "https://github.com/other/repo/issues/2815",
+      "http://github.com/TokenBrice/pharos-watch/issues/2815",
+    ]) {
+      expectInvalidScenario({ ...scenario, review: { ...scenario.review, approvalUrl: badUrl } });
+    }
   });
 
   it.each([

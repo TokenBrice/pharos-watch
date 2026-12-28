@@ -153,8 +153,8 @@
       "tests": ["scripts/__tests__/isolate-local-state-registry.test.ts"]
     },
     {
-      "sources": ["docs/**","README.md","scripts/lib/doc-ownership-registry.mts","scripts/lib/doc-markdown.mts","package.json"],
-      "tests": ["scripts/__tests__/doc-ownership-registry.test.ts"]
+      "sources": ["docs/**","README.md","scripts/lib/doc-ownership-registry.mts","scripts/lib/doc-markdown.mts","package.json",".ci/adr3-methodology-ledger.json"],
+      "tests": ["scripts/__tests__/doc-ownership-registry.test.ts","scripts/__tests__/doc-sync.test.ts"]
     }
   ],
   "mappings": [
@@ -250,7 +250,7 @@
     },
     {
       "id": "validation-ci-policy", "label": "Pages Functions and CI workflows", "risk": "medium", "tier": "fallback",
-      "sources": ["functions/**",".github/**"],
+      "sources": ["functions/**",".github/**",".ci/adr3-methodology-ledger.json"],
       "checks": ["npx vitest run scripts/__tests__"]
     }
   ]

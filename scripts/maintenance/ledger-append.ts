@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import fs, { readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
+import fs, { mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import {
@@ -51,7 +52,7 @@ export const CURATION_LEDGER_SEGMENT_SCHEMA_VERSION = 2;
  * Any unauthorized change to `0000.json` fails closed.
  */
 export const CURATION_LEDGER_SEGMENT_0000_SHA256 =
-  "ace0705bec519aa6708d9a45e8f40c1314489040c162f88017d3c7f18447196a";
+  "f0edd1baf0bc9e0302da4a711ac7fd3259cb4e873bf780f0af7744fb9b61ac9f";
 /**
  * Historical work-type spellings frozen in segment `0000` (decisions 6007/6008
  * record `DEPLOYMENT_CONTROL` on `DEPLOYMENT_CONTROLS:` groups). Documented in
@@ -157,6 +158,9 @@ export interface CurationLedgerDecision {
   nextReviewTrigger: string;
   factsClosed: number;
   trailingOutcomeCount?: number;
+  trailingOutcomeDecision?: CurationDecision;
+  compactedPriorDecisionSha256s?: readonly string[];
+  compactedPriorEvidenceSha256s?: readonly string[];
   [key: string]: unknown;
 }
 
@@ -300,6 +304,8 @@ export const NewCurationLedgerDecisionSchema = z
   })
   .strict();
 
+const SHA256_HEX_SCHEMA = z.string().regex(/^[0-9a-f]{64}$/, "expected sha256");
+
 const HistoricalDecisionSchema = z
   .object({
     claimGroupId: nonEmptyText,
@@ -319,6 +325,9 @@ const HistoricalDecisionSchema = z
     nextReviewTrigger: z.string(),
     factsClosed: z.number().int(),
     trailingOutcomeCount: z.number().int().min(1).optional(),
+    trailingOutcomeDecision: z.enum(CURATION_DECISIONS).optional(),
+    compactedPriorDecisionSha256s: z.array(SHA256_HEX_SCHEMA).optional(),
+    compactedPriorEvidenceSha256s: z.array(SHA256_HEX_SCHEMA).optional(),
   })
   .passthrough();
 
@@ -641,8 +650,28 @@ export function canonicalLedgerJson(value: unknown): string {
   return `{${fields.join(",")}}`;
 }
 
+const COMPACTION_SNAPSHOT_KEYS: ReadonlySet<string> = new Set([
+  "trailingOutcomeCount",
+  "trailingOutcomeDecision",
+  "compactedPriorDecisionSha256s",
+  "compactedPriorEvidenceSha256s",
+]);
+
+function stripCompactionMetadata<T extends Record<string, unknown>>(decision: T): T {
+  const copy: Record<string, unknown> = {};
+  for (const key of Object.keys(decision)) {
+    if (!COMPACTION_SNAPSHOT_KEYS.has(key)) copy[key] = decision[key];
+  }
+  return copy as T;
+}
+
 function decisionFingerprint(decision: unknown): string {
   return canonicalLedgerJson(decision);
+}
+
+/** Content hash of a decision excluding compaction snapshot metadata. */
+function decisionContentSha256(decision: Record<string, unknown>): string {
+  return sha256Hex(canonicalLedgerJson(stripCompactionMetadata(decision)));
 }
 
 function envelopeFingerprint(ledger: CurationLedger): string {
@@ -695,13 +724,19 @@ export function validateNewCurationLedgerDecision(
   }
   const unpark = decision.unpark;
   if (unpark) {
-    const priorEvidence = new Set(
-      ledger.decisions
-        .filter((entry) => entry.claimGroupId === decision.claimGroupId)
-        .flatMap((entry) => entry.evidence)
-        .filter((entry): entry is string => typeof entry === "string"),
-    );
-    if (!unpark.evidence.some((entry) => !priorEvidence.has(entry))) {
+    const priorEvidenceDigests = new Set<string>();
+    for (const entry of ledger.decisions) {
+      if (entry.claimGroupId !== decision.claimGroupId) continue;
+      for (const item of entry.evidence) {
+        if (typeof item === "string") priorEvidenceDigests.add(sha256Hex(item));
+      }
+      if (Array.isArray(entry.compactedPriorEvidenceSha256s)) {
+        for (const digest of entry.compactedPriorEvidenceSha256s) {
+          priorEvidenceDigests.add(digest);
+        }
+      }
+    }
+    if (!unpark.evidence.some((entry) => !priorEvidenceDigests.has(sha256Hex(entry)))) {
       throw new LedgerAppendError(
         "unpark-evidence-not-new",
         `${decision.claimGroupId}: unpark evidence must cite at least one source not already in the group history`,
@@ -716,6 +751,11 @@ function decisionRunWeight(decision: CurationLedgerDecision | NewCurationLedgerD
   return typeof count === "number" && Number.isInteger(count) && count >= 1 ? count : 1;
 }
 
+function effectiveTrailingOutcome(decision: CurationLedgerDecision | NewCurationLedgerDecision): CurationDecision {
+  const override = (decision as CurationLedgerDecision).trailingOutcomeDecision;
+  return override ?? decision.decision;
+}
+
 function trailingOutcomeRun(
   decisions: readonly (CurationLedgerDecision | NewCurationLedgerDecision)[],
   claimGroupId: string,
@@ -725,7 +765,7 @@ function trailingOutcomeRun(
   for (let index = decisions.length - 1; index >= 0; index -= 1) {
     const decision = decisions[index]!;
     if (decision.claimGroupId !== claimGroupId) continue;
-    if (decision.decision !== outcome) break;
+    if (effectiveTrailingOutcome(decision) !== outcome) break;
     run += decisionRunWeight(decision);
   }
   return run;
@@ -742,22 +782,81 @@ export interface CompactCurationLedgerOptions {
 /**
  * Compact a ledger to one current-state decision per `claimGroupId` (selected by
  * `indexLatestCurationDecisions`, ordered deterministically by code units).
- * Groups with a trailing outcome streak > 1 retain `trailingOutcomeCount` so
- * churn parking and future appends remain invariant across compactions.
+ * Retains:
+ * - append-tail outcome & streak (`trailingOutcomeCount` / `trailingOutcomeDecision`)
+ *   so churn parking stays invariant even when backdated rows sit at the tail;
+ * - superseded decision content digests (`compactedPriorDecisionSha256s`) so
+ *   replaying either the retained or any superseded historical decision fails
+ *   closed as `duplicate-decision`;
+ * - prior string evidence digests (`compactedPriorEvidenceSha256s`) so unpark
+ *   validation still rejects previously cited evidence.
  */
 export function compactCurationLedger(
   ledger: CurationLedger,
   options: CompactCurationLedgerOptions,
 ): CurationLedger {
   const latest = indexLatestCurationDecisions(ledger.decisions);
+  const indicesByGroup = new Map<string, number[]>();
+  for (let index = 0; index < ledger.decisions.length; index += 1) {
+    const groupId = ledger.decisions[index]!.claimGroupId;
+    const bucket = indicesByGroup.get(groupId);
+    if (bucket) bucket.push(index);
+    else indicesByGroup.set(groupId, [index]);
+  }
   const groupIds = [...latest.keys()].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
   const compactedDecisions: CurationLedgerDecision[] = [];
   for (const claimGroupId of groupIds) {
-    const { decision } = latest.get(claimGroupId)!;
-    const run = trailingOutcomeRun(ledger.decisions, claimGroupId, decision.decision);
-    const copy: CurationLedgerDecision = { ...decision };
-    if (run > 1) copy.trailingOutcomeCount = run;
-    else delete copy.trailingOutcomeCount;
+    const { index: retainedIndex, decision } = latest.get(claimGroupId)!;
+    const groupIndices = indicesByGroup.get(claimGroupId)!;
+    const tailDecision = ledger.decisions[groupIndices[groupIndices.length - 1]!]!;
+    const tailOutcome = effectiveTrailingOutcome(tailDecision);
+    const tailRun = trailingOutcomeRun(ledger.decisions, claimGroupId, tailOutcome);
+    const copy: CurationLedgerDecision = stripCompactionMetadata(decision);
+    if (tailOutcome !== copy.decision) {
+      copy.trailingOutcomeDecision = tailOutcome;
+      copy.trailingOutcomeCount = tailRun;
+    } else if (tailRun > 1) {
+      copy.trailingOutcomeCount = tailRun;
+    }
+
+    const retainedDigest = decisionContentSha256(copy);
+    const priorDecisionDigests = new Set<string>();
+    const retainedEvidenceDigests = new Set<string>();
+    for (const item of copy.evidence) {
+      if (typeof item === "string") retainedEvidenceDigests.add(sha256Hex(item));
+    }
+    const priorEvidenceDigests = new Set<string>();
+
+    for (const idx of groupIndices) {
+      const row = ledger.decisions[idx]!;
+      if (Array.isArray(row.compactedPriorDecisionSha256s)) {
+        for (const digest of row.compactedPriorDecisionSha256s) {
+          if (digest !== retainedDigest) priorDecisionDigests.add(digest);
+        }
+      }
+      if (Array.isArray(row.compactedPriorEvidenceSha256s)) {
+        for (const digest of row.compactedPriorEvidenceSha256s) {
+          if (!retainedEvidenceDigests.has(digest)) priorEvidenceDigests.add(digest);
+        }
+      }
+      if (idx !== retainedIndex) {
+        const rowDigest = decisionContentSha256(row);
+        if (rowDigest !== retainedDigest) priorDecisionDigests.add(rowDigest);
+        for (const item of row.evidence) {
+          if (typeof item === "string") {
+            const digest = sha256Hex(item);
+            if (!retainedEvidenceDigests.has(digest)) priorEvidenceDigests.add(digest);
+          }
+        }
+      }
+    }
+
+    if (priorDecisionDigests.size > 0) {
+      copy.compactedPriorDecisionSha256s = [...priorDecisionDigests].sort();
+    }
+    if (priorEvidenceDigests.size > 0) {
+      copy.compactedPriorEvidenceSha256s = [...priorEvidenceDigests].sort();
+    }
     compactedDecisions.push(copy);
   }
   const sourceDecisionCount = ledger.decisions.length;
@@ -803,7 +902,15 @@ export function appendCurationLedgerDecisions(
   if (input.decisions.length === 0) {
     throw new LedgerAppendError("decision-input-invalid", "no decisions were supplied");
   }
-  const fingerprints = new Set(input.ledger.decisions.map((entry) => decisionFingerprint(entry)));
+  const contentDigests = new Set<string>();
+  for (const entry of input.ledger.decisions) {
+    contentDigests.add(decisionContentSha256(entry));
+    if (Array.isArray(entry.compactedPriorDecisionSha256s)) {
+      for (const digest of entry.compactedPriorDecisionSha256s) {
+        contentDigests.add(digest);
+      }
+    }
+  }
   const triggerFired = new Set(input.triggerFiredGroups ?? []);
   const next: Array<CurationLedgerDecision | NewCurationLedgerDecision> = [...input.ledger.decisions];
   const appended: NewCurationLedgerDecision[] = [];
@@ -825,8 +932,8 @@ export function appendCurationLedgerDecisions(
       }
       throw error;
     }
-    const fingerprint = decisionFingerprint(decision);
-    if (fingerprints.has(fingerprint)) {
+    const contentDigest = decisionContentSha256(decision as unknown as Record<string, unknown>);
+    if (contentDigests.has(contentDigest)) {
       throw new LedgerAppendError(
         "duplicate-decision",
         `decisions.${index} (${decision.claimGroupId}) already exists in the ledger`,
@@ -842,7 +949,7 @@ export function appendCurationLedgerDecisions(
         );
       }
     }
-    fingerprints.add(fingerprint);
+    contentDigests.add(contentDigest);
     next.push(decision);
     appended.push(decision);
   }
@@ -963,6 +1070,162 @@ export function writeCurationLedger(input: WriteCurationLedgerInput): void {
   const serialized = serializeCurationLedger(input.ledger);
   if (existing?.text === serialized) return;
   atomicWriteFileSync(input.path, serialized);
+}
+
+export interface WriteCompactedCurationLedgerInput extends CurationLedgerReadOptions {
+  path: string;
+  ledger: CurationLedger;
+  /** `sha256` from the read before compaction (optimistic concurrency). */
+  expectedSha256: string;
+  /** Optional source file defining `CURATION_LEDGER_SEGMENT_0000_SHA256` to update atomically with the swap. */
+  pinSourcePath?: string;
+  /** Test hook invoked right after swapping the staged generation live, before pin write and backup removal. */
+  onAfterSwap?: () => void;
+  /** Test hook invoked during backup removal to exercise interrupted cleanup behavior. */
+  onBeforeRemoveBackup?: (backupDir: string) => void;
+}
+
+const PIN_CONSTANT_PATTERN =
+  /^(export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n\s*)"([0-9a-f]{64})";$/m;
+
+/**
+ * Persist a compacted ledger safely:
+ * 1. Acquire an exclusive lockfile so concurrent compactions serialize cleanly.
+ * 2. Re-read under lock and verify `expectedSha256` so concurrent appends abort fail-closed.
+ * 3. Stage the new single-segment `0000.json` generation in a sibling directory and
+ *    re-read/validate it against its exact SHA-256 before touching the live directory.
+ * 4. Swap directories atomically (`dir -> backupDir`, `stageDir -> dir`), update any
+ *    coordinated `pinSourcePath` (rolling back `dir` on failure), and remove `backupDir`.
+ *    Even an interrupted backup cleanup leaves `dir` containing only the validated single segment.
+ */
+export function writeCompactedCurationLedger(input: WriteCompactedCurationLedgerInput): { segment0000Sha256: string } {
+  const serialized = serializeCurationLedger(input.ledger);
+  const nextSha = sha256Hex(serialized);
+  const source = resolveCurationLedgerLayout(input.path);
+  const targetAbs = resolve(source.layout === "segmented" ? source.directory : source.path);
+  const parent = dirname(targetAbs);
+  const lockPath = join(parent, `.${basename(targetAbs)}.compact.lock`);
+  let lockFd: number | null = null;
+  try {
+    try {
+      lockFd = fs.openSync(lockPath, "wx");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === "EEXIST") {
+        throw new LedgerAppendError(
+          "ledger-changed",
+          `compaction lock ${lockPath} is already held by another writer`,
+        );
+      }
+      throw error;
+    }
+
+    const current = readCurationLedger(input.path, input);
+    if (current.sha256 !== input.expectedSha256) {
+      throw new LedgerAppendError(
+        "ledger-changed",
+        `${input.path} changed after it was read; re-read it and retry compaction`,
+      );
+    }
+
+    if (source.layout === "file") {
+      parseCurationLedger(parseLedgerJson(serialized, source.path));
+      atomicWriteFileSync(source.path, serialized);
+      return { segment0000Sha256: nextSha };
+    }
+
+    const currentPin = current.segments?.[0]?.sha256;
+    let pinOriginal: string | undefined;
+    let pinNext: string | undefined;
+    if (input.pinSourcePath !== undefined) {
+      pinOriginal = readFileSync(input.pinSourcePath, "utf8");
+      const match = PIN_CONSTANT_PATTERN.exec(pinOriginal);
+      if (!match) {
+        throw new LedgerAppendError(
+          "ledger-segment-invalid",
+          `${input.pinSourcePath} does not declare CURATION_LEDGER_SEGMENT_0000_SHA256`,
+        );
+      }
+      if (currentPin !== undefined && match[2] !== currentPin) {
+        throw new LedgerAppendError(
+          "ledger-changed",
+          `${input.pinSourcePath} pin (${match[2]}) does not match current segment 0000 (${currentPin})`,
+        );
+      }
+      pinNext = pinOriginal.replace(PIN_CONSTANT_PATTERN, `$1"${nextSha}";`);
+    }
+
+    const runToken = `${process.pid}-${randomUUID()}`;
+    const stageDir = join(parent, `.${basename(targetAbs)}.compact-stage-${runToken}`);
+    const backupDir = join(parent, `.${basename(targetAbs)}.compact-prev-${runToken}`);
+    let swapped = false;
+    let movedOriginalToBackup = false;
+    try {
+      mkdirSync(stageDir, { mode: 0o700 });
+      fs.writeFileSync(join(stageDir, "0000.json"), serialized, { flag: "wx", flush: true });
+      const validated = readCurationLedger(stageDir, { segment0000Sha256: nextSha });
+      if (validated.segments?.length !== 1 || validated.ledger.decisions.length !== input.ledger.decisions.length) {
+        throw new LedgerAppendError(
+          "ledger-segment-invalid",
+          `staged compaction generation failed validation (${validated.segments?.length ?? 0} segment(s))`,
+        );
+      }
+
+      fs.renameSync(targetAbs, backupDir);
+      movedOriginalToBackup = true;
+      fs.renameSync(stageDir, targetAbs);
+      swapped = true;
+      input.onAfterSwap?.();
+      if (input.pinSourcePath !== undefined && pinNext !== undefined) {
+        atomicWriteFileSync(input.pinSourcePath, pinNext);
+      }
+    } catch (error) {
+      if (swapped) {
+        try {
+          fs.renameSync(targetAbs, stageDir);
+        } catch {
+          // Best-effort move aside before restoring backup.
+        }
+      }
+      if (movedOriginalToBackup && statOrNull(backupDir)?.isDirectory() && statOrNull(targetAbs) === null) {
+        fs.renameSync(backupDir, targetAbs);
+      }
+      if (input.pinSourcePath !== undefined && pinOriginal !== undefined) {
+        try {
+          if (readFileSync(input.pinSourcePath, "utf8") !== pinOriginal) {
+            atomicWriteFileSync(input.pinSourcePath, pinOriginal);
+          }
+        } catch {
+          // Preserve original error.
+        }
+      }
+      throw error;
+    } finally {
+      if (statOrNull(stageDir) !== null) {
+        rmSync(stageDir, { recursive: true, force: true });
+      }
+    }
+
+    // Backup cleanup runs only after the validated generation and pin are live.
+    // Even if interrupted here, `targetAbs` contains solely the validated 0000.json.
+    if (statOrNull(backupDir) !== null) {
+      input.onBeforeRemoveBackup?.(backupDir);
+      rmSync(backupDir, { recursive: true, force: true });
+    }
+    return { segment0000Sha256: nextSha };
+  } finally {
+    if (lockFd !== null) {
+      try {
+        fs.closeSync(lockFd);
+      } catch {
+        // Ignore close error on cleanup.
+      }
+      try {
+        unlinkSync(lockPath);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+      }
+    }
+  }
 }
 
 /**
@@ -1091,6 +1354,7 @@ Options:
   --compact                Compact ledger to one current-state row per claimGroupId (conflicts with --decisions)
   --compacted-at <iso>     Compaction date/timestamp for --compact (default: today UTC YYYY-MM-DD)
   --source-commit <sha>    Git commit SHA recorded in compactedFrom metadata (--compact only)
+  --update-pin             Co-update CURATION_LEDGER_SEGMENT_0000_SHA256 in ledger-append.ts (--compact --write)
   --ledger <path>          Ledger segment directory or legacy file (default ${CURATION_LEDGER_PATH})
   --trigger-fired <group>  Claim group whose recorded trigger demonstrably fired;
                            repeatable. Without it a 4th identical outcome needs unpark evidence.
@@ -1146,12 +1410,14 @@ export function runLedgerAppendCli(
       ["write", "dry-run"],
       ["compact", "decisions"],
       ["compact", "trigger-fired"],
+      ["update-pin", "decisions"],
     ],
     options: {
       decisions: { type: "string" },
       compact: { type: "boolean" },
       "compacted-at": { type: "string" },
       "source-commit": { type: "string" },
+      "update-pin": { type: "boolean" },
       ledger: { type: "string" },
       "trigger-fired": { type: "string", multiple: true },
       write: { type: "boolean" },
@@ -1162,6 +1428,16 @@ export function runLedgerAppendCli(
   const ledgerPath = typeof values.ledger === "string" ? values.ledger : CURATION_LEDGER_PATH;
   const write = values.write === true;
   if (values.compact === true) {
+    const updatePin = values["update-pin"] === true;
+    const source = resolveCurationLedgerLayout(ledgerPath);
+    const isDefaultPinnedLedger =
+      source.layout === "segmented" && resolve(source.directory) === resolve(CURATION_LEDGER_PATH);
+    if (write && isDefaultPinnedLedger && !updatePin) {
+      assertCliUsage(
+        false,
+        "--compact --write on the default pinned ledger requires --update-pin so CURATION_LEDGER_SEGMENT_0000_SHA256 stays coordinated",
+      );
+    }
     const existing = readCurationLedger(ledgerPath);
     const compactedAt = typeof values["compacted-at"] === "string"
       ? values["compacted-at"]
@@ -1179,18 +1455,14 @@ export function runLedgerAppendCli(
         ? {}
         : { sourceSegments: existing.segments.map((segment) => basename(segment.path)) }),
     });
-    const serialized = serializeCurationLedger(compacted);
-    const nextSha = sha256Hex(serialized);
-    if (write) {
-      const source = resolveCurationLedgerLayout(ledgerPath);
-      if (source.layout === "segmented") {
-        const segment0000Path = join(source.directory, "0000.json");
-        atomicWriteFileSync(segment0000Path, serialized);
-        for (const segment of existing.segments?.slice(1) ?? []) unlinkSync(segment.path);
-      } else {
-        atomicWriteFileSync(source.path, serialized);
-      }
-    }
+    const nextSha = write
+      ? writeCompactedCurationLedger({
+          path: ledgerPath,
+          ledger: compacted,
+          expectedSha256: existing.sha256,
+          ...(updatePin ? { pinSourcePath: fileURLToPath(import.meta.url) } : {}),
+        }).segment0000Sha256
+      : sha256Hex(serializeCurationLedger(compacted));
     const lines = [
       `${write ? "Compacted ledger" : "Ledger compaction preview (dry run)"}: ${existing.ledger.decisions.length} -> ${compacted.decisions.length} decisions (${compacted.compactedFrom?.supersededDecisionCount ?? 0} superseded removed)`,
       `Segment 0000 SHA-256: ${nextSha}`,
@@ -1200,8 +1472,8 @@ export function runLedgerAppendCli(
     return compacted.decisions.length;
   }
   assertCliUsage(
-    values["compacted-at"] === undefined && values["source-commit"] === undefined,
-    "--compacted-at and --source-commit belong to --compact",
+    values["compacted-at"] === undefined && values["source-commit"] === undefined && values["update-pin"] === undefined,
+    "--compacted-at, --source-commit, and --update-pin belong to --compact",
   );
   const decisionsPath = requireCliString(values.decisions, "--decisions");
   const triggerFired = values["trigger-fired"];

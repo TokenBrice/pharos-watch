@@ -15,6 +15,7 @@ import {
   serializeCurationLedger,
   serializeCurationLedgerSegment,
   sha256Hex,
+  writeCompactedCurationLedger,
   writeCurationLedger,
   type CurationLedger,
   type LedgerAppendFailureReason,
@@ -374,6 +375,141 @@ describe("curation ledger append", () => {
     const recompacted = parseCurationLedger(JSON.parse(serializeCurationLedger(compactCurationLedger(withThird, { compactedAt: "2026-12-29" }))));
     expect(recompacted.decisions.find((d) => d.claimGroupId === twoRunGroup)?.trailingOutcomeCount).toBe(3);
     expect(curationLedgerParkState(recompacted.decisions).get(twoRunGroup)).toBe("parked");
+
+    // Replaying the exact latest original row OR any superseded historical row is rejected as duplicate-decision.
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: compacted, decisions: [datedDecision(2, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" })] }),
+      "duplicate-decision",
+    );
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: compacted, decisions: [datedDecision(1, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" })] }),
+      "duplicate-decision",
+    );
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: compacted, decisions: [datedDecision(3, { claimGroupId: parkedGroup })] }),
+      "duplicate-decision",
+    );
+
+    // Unparking a compacted parked group citing only superseded prior evidence is rejected as unpark-evidence-not-new.
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({
+        ledger: compacted,
+        decisions: [datedDecision(5, {
+          claimGroupId: parkedGroup,
+          evidence: ["source 1"],
+          unpark: { rationale: "Re-citing old superseded source", evidence: ["source 1"] },
+        })],
+      }),
+      "unpark-evidence-not-new",
+    );
+    // Unparking with genuinely new evidence still succeeds after compaction.
+    expect(appendCurationLedgerDecisions({
+      ledger: compacted,
+      decisions: [datedDecision(5, {
+        claimGroupId: parkedGroup,
+        evidence: ["brand new source"],
+        unpark: { rationale: "New primary filing", evidence: ["brand new source"] },
+      })],
+    }).appended).toHaveLength(1);
+
+    // Backdated append-tail: a promote followed by three backdated defers preserves the append-tail streak.
+    const backdatedGroup = "RESERVE_SLICE:backdated";
+    const backdatedFull = makeLedger([
+      datedDecision(9, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "promote", sentinels: [] }),
+      datedDecision(1, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" }),
+      datedDecision(2, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" }),
+      datedDecision(3, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" }),
+    ]);
+    const backdatedCompacted = compactCurationLedger(backdatedFull, { compactedAt: "2026-12-28" });
+    expect(curationLedgerParkState(backdatedCompacted.decisions)).toEqual(curationLedgerParkState(backdatedFull.decisions));
+    expect(backdatedCompacted.decisions[0]).toMatchObject({
+      decision: "promote",
+      trailingOutcomeDecision: "defer",
+      trailingOutcomeCount: 3,
+    });
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({
+        ledger: backdatedFull,
+        decisions: [datedDecision(4, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" })],
+      }),
+      "parked-repeated-outcome",
+    );
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({
+        ledger: backdatedCompacted,
+        decisions: [datedDecision(4, { claimGroupId: backdatedGroup, workType: "RESERVE_SLICE", decision: "defer" })],
+      }),
+      "parked-repeated-outcome",
+    );
+  });
+
+  it("stages, locks, validates, coordinates pin updates, and recovers cleanly on writeCompactedCurationLedger", () => {
+    const directory = temporaryDirectory();
+    const segmentedDir = join(directory, "ledger");
+    mkdirSync(segmentedDir);
+    const baseLedger = makeLedger([datedDecision(1), datedDecision(2)]);
+    const baseSerialized = serializeCurationLedger(baseLedger);
+    const baseSha = sha256Hex(baseSerialized);
+    writeFileSync(join(segmentedDir, "0000.json"), baseSerialized);
+    const appendedLedger = appendCurationLedgerDecisions({ ledger: baseLedger, decisions: [datedDecision(3)] }).ledger;
+    writeCurationLedger({ path: segmentedDir, ledger: appendedLedger, segment0000Sha256: baseSha });
+
+    const before = readCurationLedger(segmentedDir, { segment0000Sha256: baseSha });
+    expect(before.segments).toHaveLength(2);
+    const compacted = compactCurationLedger(before.ledger, { compactedAt: "2026-12-28" });
+
+    // Concurrent append between read and compaction fails closed as ledger-changed without touching disk.
+    const racing = appendCurationLedgerDecisions({
+      ledger: before.ledger,
+      decisions: [datedDecision(4, { claimGroupId: "ACCESS_REVIEW:race", workType: "ACCESS_REVIEW" })],
+    }).ledger;
+    writeCurationLedger({ path: segmentedDir, ledger: racing, segment0000Sha256: baseSha });
+    expectAppendReason(
+      () => writeCompactedCurationLedger({
+        path: segmentedDir,
+        ledger: compacted,
+        expectedSha256: before.sha256,
+        segment0000Sha256: baseSha,
+      }),
+      "ledger-changed",
+    );
+    expect(readdirSync(segmentedDir).sort()).toEqual(["0000.json", "0001.json", "0002.json"]);
+
+    // Rollback on post-swap error (e.g. failed pin write) restores original segmented directory intact.
+    const fresh = readCurationLedger(segmentedDir, { segment0000Sha256: baseSha });
+    const freshCompacted = compactCurationLedger(fresh.ledger, { compactedAt: "2026-12-28" });
+    const pinFile = join(directory, "pin.ts");
+    writeFileSync(pinFile, `export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n  "${baseSha}";\n`);
+    expect(() => writeCompactedCurationLedger({
+      path: segmentedDir,
+      ledger: freshCompacted,
+      expectedSha256: fresh.sha256,
+      segment0000Sha256: baseSha,
+      pinSourcePath: pinFile,
+      onAfterSwap: () => { throw new Error("simulated post-swap crash"); },
+    })).toThrow("simulated post-swap crash");
+    expect(readdirSync(segmentedDir).sort()).toEqual(["0000.json", "0001.json", "0002.json"]);
+    expect(readFileSync(pinFile, "utf8")).toContain(baseSha);
+
+    // Interrupted backup removal leaves live directory with only the validated single segment and updated pin.
+    let observedBackup = "";
+    expect(() => writeCompactedCurationLedger({
+      path: segmentedDir,
+      ledger: freshCompacted,
+      expectedSha256: fresh.sha256,
+      segment0000Sha256: baseSha,
+      pinSourcePath: pinFile,
+      onBeforeRemoveBackup: (backupDir) => {
+        observedBackup = backupDir;
+        throw new Error("interrupted backup cleanup");
+      },
+    })).toThrow("interrupted backup cleanup");
+    expect(observedBackup).toBeTruthy();
+    expect(readdirSync(segmentedDir)).toEqual(["0000.json"]);
+    const newSha = sha256Hex(readFileSync(join(segmentedDir, "0000.json")));
+    expect(readFileSync(pinFile, "utf8")).toContain(newSha);
+    expect(readCurationLedger(segmentedDir, { segment0000Sha256: newSha }).ledger.decisions).toHaveLength(2);
+    rmSync(observedBackup, { recursive: true, force: true });
   });
 
   it("supports --compact preview and --write on a single-file ledger", () => {

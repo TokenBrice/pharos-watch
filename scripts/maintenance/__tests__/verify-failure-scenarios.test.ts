@@ -499,6 +499,9 @@ describe("scenario approval brief and hash-bound recording", () => {
     for (const invalid of [
       "http://github.com/TokenBrice/pharos-watch/issues/2815",
       "https://example.com/TokenBrice/pharos-watch/issues/2815",
+      "https://github.com/other-owner/pharos-watch/issues/2815",
+      "https://user:pass@github.com/TokenBrice/pharos-watch/issues/2815",
+      "https://github.com:8443/TokenBrice/pharos-watch/issues/2815",
       "https://github.com/TokenBrice/pharos-watch/blob/main/README.md",
       "https://github.com/TokenBrice/pharos-watch/issues/0",
       "https://github.com/TokenBrice/pharos-watch/issues/2815?tab=readme",

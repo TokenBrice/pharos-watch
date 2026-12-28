@@ -388,7 +388,10 @@ runDirectCli(import.meta.url, async () => {
   const path = resolve(SCENARIO_PATH);
   const source = readFileSync(path, "utf8");
   if (mode === "brief") {
-    assertCliUsage(values["approved-by"] === undefined && values["content-sha256"] === undefined, "--approved-by and --content-sha256 belong to --record-approval");
+    assertCliUsage(
+      values["approved-by"] === undefined && values["content-sha256"] === undefined && values["approval-url"] === undefined,
+      "--approved-by, --content-sha256, and --approval-url belong to --record-approval",
+    );
     const all = FailureScenariosByIdSchema.parse(JSON.parse(source));
     assertCliUsage(Object.hasOwn(all, coinId), `No scenario for ${coinId}`);
     const brief = buildScenarioBrief(all[coinId]!, gitBaseline(all[coinId]!));
