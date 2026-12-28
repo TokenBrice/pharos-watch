@@ -49,6 +49,12 @@ function authorityEdge(
   };
 }
 
+const programPath = (pathId: string) => ({ controlRef: PROGRAM, pathId });
+const governorPath = (pathId = "issuance") => ({ controlRef: SCOPE_CONTROLLER, pathId });
+const modeledRuntime = () => ({ runtimeHash: CODE_HASH, normalizedRuntimeHash: null, proxyKind: "none" as const, implementation: null,
+  implementationRuntimeHash: null, normalizedImplementationRuntimeHash: null, sourceRuntimeMatch: "exact" as const, normalization: [] });
+const validProfile = (profile: unknown) => MintAuthorityProfileSchema.safeParse(profile).success;
+
 /** Deliberately modeled source/state observations, never catalog evidence. */
 function modeledProfile(): MintAuthorityProfile {
   const scopePin = { position: pin.position, hash: pin.hash, runtimeIdentity: CODE_HASH, signerIdentity: "Descriptive custody identity only" };
@@ -80,33 +86,32 @@ function modeledProfile(): MintAuthorityProfile {
     censuses: [{ id: "mint-census", review, targetDeployment: PROGRAM, kind: "ward", role: "native-mint", coverage: "complete",
       authoritativeMembers: [SCOPE_CONTROLLER, PROGRAM], discovery: { kind: "full-history-and-constructor", fromPosition: "0", throughPosition: "100", paginationEnd: "complete", proofRef: "closed" },
       observations: [SCOPE_CONTROLLER, PROGRAM].map((memberRef, index) => ({ memberRef, authorized: true, evidenceRefIds: [`code-${index}`] })), completenessProofRef: "closed" }], classes: [], members: [] };
-  const runtimeIdentity = { runtimeHash: CODE_HASH, normalizedRuntimeHash: null, proxyKind: "none" as const, implementation: null,
-    implementationRuntimeHash: null, normalizedImplementationRuntimeHash: null, sourceRuntimeMatch: "exact" as const, normalization: [] };
+  const runtimeIdentity = modeledRuntime();
   const runtimeRef = `0x${sha256Hex(stableJsonStringifyV1(runtimeIdentity))}`;
   const graph: V1005AuthorityGraph = { id: "graph", review, liabilityBookId: "book", governorNodeId: "governor",
     nodes: [{ id: "governor", deployment: SCOPE_CONTROLLER, kind: "token-governor", terminal: true, authorityCensusIds: ["mint-census"], runtime: { ref: runtimeRef }, proofRef: "closed" },
       { id: "operational-program", deployment: PROGRAM, kind: "fixed-program", terminal: true, authorityCensusIds: ["mint-census"], runtime: { ref: runtimeRef }, proofRef: "closed" },
       { id: "holder", deployment: HOLDER, kind: "eoa", terminal: true, authorityCensusIds: [], runtime: null, proofRef: "closed" }], edges: [],
     runtimeIdentities: [{ id: runtimeRef, identity: runtimeIdentity, proofRef: "runtime-source", evidenceRefIds: ["source", "code-0", "code-1"] }],
-    pathBindings: [{ path: { controlRef: SCOPE_CONTROLLER, pathId: "issuance" }, authorityNodeIds: ["governor"], provenanceNodeIds: [], closureProofRef: "closed" },
-      ...program.paths.map((path) => ({ path: { controlRef: PROGRAM, pathId: path.id }, authorityNodeIds: [path.id === "raise" ? "governor" : "operational-program"], provenanceNodeIds: ["operational-program"], closureProofRef: "closed" }))], closureProofRef: "closed" };
+    pathBindings: [{ path: governorPath(), authorityNodeIds: ["governor"], provenanceNodeIds: [], closureProofRef: "closed" },
+      ...program.paths.map((path) => ({ path: programPath(path.id), authorityNodeIds: [path.id === "raise" ? "governor" : "operational-program"], provenanceNodeIds: ["operational-program"], closureProofRef: "closed" }))], closureProofRef: "closed" };
   const binding = { graphId: graph.id, authorityStateHash: computeV1005AuthorityStateHash(graph), observedAuthorityStateHash: computeV1005AuthorityStateHash(graph) };
   governor.authorityBinding = binding; program.authorityBinding = binding;
-  const envelope = { setterNodeIds: ["governor"], raisePathRefs: [{ controlRef: PROGRAM, pathId: "raise" }], enforcementProofRef: "closed", raiseClosureProofRef: "closed" };
+  const envelope = { setterNodeIds: ["governor"], raisePathRefs: [programPath("raise")], enforcementProofRef: "closed", raiseClosureProofRef: "closed" };
   const operational: V1005OperationalIssuance = { review, liabilityBookId: "book", paths: [
-    { kind: "formula-interest", path: { controlRef: PROGRAM, pathId: "interest" }, principal: { kind: "deposited-principal", sourceDeployment: PROGRAM,
+    { kind: "formula-interest", path: programPath("interest"), principal: { kind: "deposited-principal", sourceDeployment: PROGRAM,
       getter: "principal()", units: "native", claimIdentity: "unique-principal", observedPrincipalRaw: "100000000", proofRef: "principal" },
       time: { clock: "timestamp", getter: "lastAccrued()", proofRef: "time" }, beneficiaryProofRef: "beneficiary", accountingProofRef: "closed",
       rate: { rawCap: "500000", rawUnits: "ppm-per-year", convention: "simple-apr", yearSec: 31536000, operationalAnnualRatePpmUpper: 500000,
         conversionFormula: "exact source APR", capProofRef: "closed", unitsCompoundingProofRef: "units" }, envelope },
-    { kind: "keeper-incentive", path: { controlRef: PROGRAM, pathId: "repeat" }, lifecycle: "repeat", liabilityBookId: "book", principalProvenanceProofRef: "principal",
+    { kind: "keeper-incentive", path: programPath("repeat"), lifecycle: "repeat", liabilityBookId: "book", principalProvenanceProofRef: "principal",
       eligibilityProofRef: "activity", debtBookChargeProofRef: "closed", proportionalRewardPpm: 1000, fixedRewardRaw: "1", rewardUnits: "native", minimumRepeatSec: 3600,
       repeatScope: "funded-activity", initialCompensation: null, chosenRecipient: false, sameActivityMayRepeat: true, lifetimeBudgetEnforced: false, envelope }],
-    interestAggregate: { liabilityBookId: "book", pathRefs: [{ controlRef: PROGRAM, pathId: "interest" }], principalClaimIds: ["unique-principal"], principalRaw: "100000000",
+    interestAggregate: { liabilityBookId: "book", pathRefs: [programPath("interest")], principalClaimIds: ["unique-principal"], principalRaw: "100000000",
       principalUnits: "native", annualGrowthPpmUpper: 500000, formula: "unique-claim maximum", deduplicationProofRef: "aggregate", compoundingProofRef: "units", scopeProofRef: "closed" },
-    keeperAggregate: { liabilityBookId: "book", pathRefs: [{ controlRef: PROGRAM, pathId: "repeat" }], denominatorRaw: "100000000", denominatorUnits: "native",
+    keeperAggregate: { liabilityBookId: "book", pathRefs: [programPath("repeat")], denominatorRaw: "100000000", denominatorUnits: "native",
       denominatorEvidenceRefIds: ["native-supply"], windowSec: 86400, upperRepeatRewardRaw: "264000", rewardUnits: "native",
-      repeatGroups: [{ id: "repeat-group", pathRefs: [{ controlRef: PROGRAM, pathId: "repeat" }], inFlightCapRaw: "1000000", minimumPaidAuctionRaw: "100",
+      repeatGroups: [{ id: "repeat-group", pathRefs: [programPath("repeat")], inFlightCapRaw: "1000000", minimumPaidAuctionRaw: "100",
         fixedRewardRawUpper: "1", proportionalRewardPpmUpper: 1000, maxRepeatsPerWindow: 24, capAndMultiplicityProofRef: "aggregate", repeatAndBoundaryProofRef: "activity" }],
       repeatCouplingGroups: [], formula: "stock times source-enforced recurrence", activityAntiFarmingProofRef: "activity", deduplicationProofRef: "aggregate",
       initialAndBoundaryProofRef: "activity", scopeProofRef: "closed" } };
@@ -127,7 +132,7 @@ function modeledProfile(): MintAuthorityProfile {
           holderRevocation: "onchain-at-will", revocationProofRef: "closed", ownedPositionIds: ["own-position"], ownVoteOwnershipProofRef: "closed", otherHolderVoteAuthorityProofRef: "closed", voteReplacementApproval: "not-applicable", attributionProofRef: "closed" },
           { id: "small-holder", accounts: [PROGRAM], votingPowerRaw: "40", affiliation: "unknown", beneficialControl: "unknown", voteAuthorityNodeIds: ["operational-program"],
             holderRevocation: "unknown", revocationProofRef: "closed", ownedPositionIds: ["small-position"], ownVoteOwnershipProofRef: "closed", otherHolderVoteAuthorityProofRef: "closed", voteReplacementApproval: "not-applicable", attributionProofRef: "closed" }],
-        routes: [{ id: "approval", path: { controlRef: SCOPE_CONTROLLER, pathId: "issuance" }, kind: "affirmative-approval", totalVotingPowerRaw: "100", unilateralThresholdRaw: "50", thresholdComparator: "gt", thresholdProofRef: "closed",
+        routes: [{ id: "approval", path: governorPath(), kind: "affirmative-approval", totalVotingPowerRaw: "100", unilateralThresholdRaw: "50", thresholdComparator: "gt", thresholdProofRef: "closed",
           holderCensusRef: "holderCensus", controllerPowers: [], residualUpperRaw: "0", residualProofRef: "closed", affiliatedControllerIds: [], affiliatedAggregatePowerRaw: "0", affiliatedAggregateUnilateralThresholdRaw: "50", affiliatedAggregateThresholdComparator: "gt", affiliatedAggregateThresholdProofRef: "closed", minorityProtectionProofRef: null }],
         privilegedVoteCreation: { state: "none", pathRefs: [], proofRef: "closed" }, forcedDelegation: { state: "none", pathRefs: [], proofRef: "closed" } } } };
 }
@@ -171,9 +176,9 @@ function modeledVetoProfile(): MintAuthorityProfile {
   governor.paths = [{ ...governor.paths[0]!, id: "veto", targetDeployment: PROGRAM, capabilities: ["parameter-change"], entrypoints: ["0xdeadbeef"],
     capSemantics: { kind: "bounded", bound: { amount: 1, unit: "supply-fraction" } }, claimImpairment: "none", unavoidableDelaySec: 0 }];
   minter.paths = [{ ...minter.paths[0]!, id: "issuance", permissionChangeRefs: [], unavoidableDelaySec: 1209600 }];
-  profile.authorityGraph!.pathBindings = [{ path: { controlRef: SCOPE_CONTROLLER, pathId: "veto" }, authorityNodeIds: ["governor"], provenanceNodeIds: [], closureProofRef: "closed" },
-    { path: { controlRef: PROGRAM, pathId: "issuance" }, authorityNodeIds: ["governor"], provenanceNodeIds: [], closureProofRef: "closed" }];
-  governed.votingControl.routes[0]!.path = { controlRef: SCOPE_CONTROLLER, pathId: "veto" };
+  profile.authorityGraph!.pathBindings = [{ path: governorPath("veto"), authorityNodeIds: ["governor"], provenanceNodeIds: [], closureProofRef: "closed" },
+    { path: programPath("issuance"), authorityNodeIds: ["governor"], provenanceNodeIds: [], closureProofRef: "closed" }];
+  governed.votingControl.routes[0]!.path = governorPath("veto");
   governed.votingControl.routes[0]!.kind = "veto-neutralization";
   restamp(profile);
   return profile;
@@ -187,8 +192,7 @@ function bindPath(profile: MintAuthorityProfile, pathId: string, controlRef = PR
 function modeledClassProfile(): MintAuthorityProfile {
   const profile = modeledProfile();
   const control = profile.controls![1]!, scope = control.executionScope!;
-  const runtime = { deployment: PROGRAM, runtimeHash: CODE_HASH, normalizedRuntimeHash: null, proxyKind: "none" as const, implementation: null,
-    implementationRuntimeHash: null, normalizedImplementationRuntimeHash: null, sourceRuntimeMatch: "exact" as const, normalization: [], matchProofRef: "closed", evidenceRefIds: ["code-1", "source"] };
+  const runtime = { deployment: PROGRAM, ...modeledRuntime(), matchProofRef: "closed", evidenceRefIds: ["code-1", "source"] };
   profile.executionCertificates!.classes = [{ id: "program-class", review, runtimeVariants: [runtime], invariants: ["closed"], requiredConditions: [], memberRefs: [PROGRAM], closure: scope.closure,
     paths: scope.paths.map(({ targetDeployment: _targetDeployment, activation: _activation, unavoidableDelaySec: _unavoidableDelaySec, affectedLiabilityIds: _affectedLiabilityIds, affectedDeployments: _affectedDeployments, ...template }) => ({ ...template, proofRef: "closed" })) }];
   profile.executionCertificates!.members = [{ memberRef: PROGRAM, classId: "program-class", censusIds: ["mint-census"], review, runtime, conditions: [], extensions: scope.extensions,
@@ -196,6 +200,15 @@ function modeledClassProfile(): MintAuthorityProfile {
       affectedLiabilityIds: path.affectedLiabilityIds, affectedDeployments: path.affectedDeployments, authorityNodeIds: [path.id === "raise" ? "governor" : "operational-program"], provenanceNodeIds: ["operational-program"], proofRef: "closed" })) }];
   delete control.executionScope; control.executionClassRef = { classId: "program-class", memberRef: PROGRAM };
   return profile;
+}
+
+/** Replaces the explicit class member with a compact table bound through the program's own scope. */
+function compactClassProfile() {
+  const profile = modeledClassProfile(), certificates = profile.executionCertificates!, klass = certificates.classes[0]!;
+  profile.controls![1]!.executionScope = modeledProfile().controls![1]!.executionScope;
+  delete profile.controls![1]!.executionClassRef; certificates.members = [];
+  klass.sourcePathRefs = [programPath("interest")];
+  return { profile, certificates, klass };
 }
 
 function explicitMember(profile: MintAuthorityProfile) {
@@ -238,6 +251,13 @@ function modeledSharedProfiles() {
 /** Mint posture for a reviewed control under the V1 candidate policy semantics. */
 const reviewedMintPosture = (control: NonNullable<Parameters<typeof deriveV9MintPosture>[0]>, issuanceFacts: Parameters<typeof deriveV9MintPosture>[4]) =>
   deriveV9MintPosture(control, makeReviewedMintInput(control.controlKey), false, V9_CANDIDATE_POLICY_V1.policy.semantic, issuanceFacts);
+
+const firstRowPosture = ({ rows, asset }: ReturnType<typeof compile>) => reviewedMintPosture(rows[0]!, asset.issuanceFacts);
+
+function nativeControls({ controlReview }: ReturnType<typeof admitSafetyScoreV9ExtensionAsset>) {
+  if (!controlReview || !("controls" in controlReview)) throw new Error("Expected native control review");
+  return controlReview.controls;
+}
 
 const families = ["D29", "D30", "H"] as const;
 type Family = typeof families[number];
@@ -298,9 +318,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     const parsed = admitSafetyScoreV9FactSetExtension(external, (asset) => asset);
     expect(parsed.assets[0]).not.toBe(external.assets[0]);
     expect(parsed.assets[0]).toEqual(original);
-    const review = external.assets[0]!.controlReview;
-    if (!review || !("controls" in review)) throw new Error("Expected native control review");
-    review.controls[0]!.issuanceFactsRef = "forged";
+    nativeControls(external.assets[0]!)[0]!.issuanceFactsRef = "forged";
     const rejected = admitSafetyScoreV9FactSetExtension(external, (asset) => asset);
     expect(rejected.assets[0]!.admissionQuarantine).toMatchObject({ code: "fact-validation-failed" });
     expect(rejected.assets[0]!.issuanceFacts).toBeUndefined();
@@ -309,15 +327,11 @@ describe("v10.05 source-bound operational and voting compilation", () => {
 
   it("batch-admits producer scope roots and contributors without mutating or trusting external roots", () => {
     const { extension } = compile(), external = structuredClone(extension.assets[0]!);
-    const review = external.controlReview;
-    if (!review || !("controls" in review)) throw new Error("Expected native control review");
-    const control = review.controls.find((row) => row.executionScope)!;
+    const control = nativeControls(external).find((row) => row.executionScope)!;
     control.executionScopeContributors = [{ authorityKey: SCOPE_CONTROLLER, scope: structuredClone(control.executionScope!) }];
     const original = control.executionScope;
     const admitted = admitSafetyScoreV9ExtensionAsset(external, CLOCK);
-    const admittedReview = admitted.controlReview;
-    if (!admittedReview || !("controls" in admittedReview)) throw new Error("Expected admitted native control review");
-    const admittedControl = admittedReview.controls.find((row) => row.controlKey === control.controlKey)!;
+    const admittedControl = nativeControls(admitted).find((row) => row.controlKey === control.controlKey)!;
     expect(admittedControl.executionScope).not.toBe(original);
     expect(admittedControl.executionScopeContributors![0]!.scope).toBe(admittedControl.executionScope);
     expect(Object.isFrozen(admittedControl.executionScope!.paths)).toBe(true);
@@ -356,9 +370,8 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     expect(SafetyScoreV9FactSetExtensionV2Schema.safeParse(positive.extension).success).toBe(true);
     const asset = structuredClone(positive.asset), extension = structuredClone(positive.extension);
     const authored = extension.assets[0]!;
-    if (!authored.controlReview || !("controls" in authored.controlReview)) throw new Error("Expected native control review");
     const row = asset.controls.find((control) => control.issuanceFactsRef)!;
-    const producerRow = authored.controlReview.controls.find((control) => control.issuanceFactsRef)!;
+    const producerRow = nativeControls(authored).find((control) => control.issuanceFactsRef)!;
     if (failure === "missing-bundle") { delete asset.issuanceFacts; delete authored.issuanceFacts; }
     else for (const control of [row, producerRow]) {
       if (failure === "mismatch") control.issuanceFactsRef = "unresolved-bundle";
@@ -405,7 +418,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     const profile = modeledProfile(), path = profile.controls![1]!.executionScope!.paths[0]!;
     path.capSemantics = { kind: "bounded", bound: { amount: 1000, unit: "token-units" } }; path.claimImpairment = "bounded";
     path.controlRefs = []; path.reactivationRefs = []; path.permissionChangeRefs = []; path.upgradeRefs = []; path.bypassRefs = [];
-    profile.operationalIssuance!.paths[0] = { kind: "bounded-stock", path: { controlRef: PROGRAM, pathId: "interest" },
+    profile.operationalIssuance!.paths[0] = { kind: "bounded-stock", path: programPath("interest"),
       invariantProofRef: "principal", economicReachProofRef: "closed", envelope: null };
     profile.operationalIssuance!.interestAggregate = null;
     expect(compile(profile).process).toMatchObject({ coverage: "complete", otherClassesQualified: true });
@@ -436,7 +449,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     profile.executionCertificates!.proofs.push({ id: "cycle-closure", conclusion: "closed",
       statement: "Role census and source close the governor and agent cycle.", evidenceRefIds: ["source"] });
     for (const [id, from, to] of [["agent-governor", "cycle-agent", "governor"], ["governor-agent", "governor", "cycle-agent"], ["agent-self", "cycle-agent", "cycle-agent"]]) {
-      graph.edges.push(authorityEdge({ id: id!, from: from!, to: to!, kind: "upgrade" }, { controlRef: SCOPE_CONTROLLER, pathId: "issuance" },
+      graph.edges.push(authorityEdge({ id: id!, from: from!, to: to!, kind: "upgrade" }, governorPath(),
         { role: "governed-replacement", publicDelaySec: 172800, proofRef: "cycle-closure" }));
     }
     restamp(profile);
@@ -445,7 +458,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     if (failure === "census") profile.executionCertificates!.censuses[0]!.coverage = "partial";
     if (failure === "census-expired") profile.executionCertificates!.censuses[0]!.review = { ...review, expiresAt: "2026-10-04" };
     if (failure === "cycle-proof") failProof(profile, "cycle-closure");
-    if (failure === "key-alternative") graph.edges.push(authorityEdge({ id: "external-key", from: "cycle-agent", to: "holder", kind: "admin" }, { controlRef: SCOPE_CONTROLLER, pathId: "issuance" },
+    if (failure === "key-alternative") graph.edges.push(authorityEdge({ id: "external-key", from: "cycle-agent", to: "holder", kind: "admin" }, governorPath(),
       { role: "independent-admin", publicDelaySec: 172800 }));
     restamp(profile);
     const denied = compile(profile);
@@ -455,10 +468,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
   });
 
   it("joins compact codeHash reads only through the content-bound reviewed member table", () => {
-    const profile = modeledClassProfile(), certificates = profile.executionCertificates!, klass = certificates.classes[0]!;
-    profile.controls![1]!.executionScope = modeledProfile().controls![1]!.executionScope;
-    delete profile.controls![1]!.executionClassRef; certificates.members = [];
-    klass.sourcePathRefs = [{ controlRef: PROGRAM, pathId: "interest" }];
+    const { profile, certificates, klass } = compactClassProfile();
     klass.compactMembers = [{ deployment: PROGRAM, codeHash: CODE_HASH, codeSize: 100, immutables: {}, state: {}, evidenceRefIds: ["code-1"] }];
     Object.assign(certificates.evidence.find((row) => row.id === "code-1")!, { readType: "read-bundle", codeHash: undefined, codeSize: undefined,
       captureHash: HASH, fieldReads: [{ field: "codeHash", function: "eth_getCode", selector: null, returnKind: "code-hash", target: "row-deployment", readType: "code" }] });
@@ -588,7 +598,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     profile.controls![1]!.executionScope!.paths[0]!.unavoidableDelaySec = 60;
     const short = compile(profile);
     expect(short.governance).toMatchObject({ coverage: "complete", minUnavoidableDelaySec: 60, votingPower: "live-balance" });
-    expect(reviewedMintPosture(short.rows[0]!, short.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(firstRowPosture(short)).toBe("unbounded-adverse");
     profile.controls![1]!.executionScope!.paths[0]!.unavoidableDelaySec = null;
     expect(compile(profile).governance.minUnavoidableDelaySec).toBeNull();
     profile.controls![1]!.executionScope!.inventory = "partial";
@@ -641,7 +651,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     const threshold = 100;
     profile.governedIssuance!.veto!.restructure = { entrypoints: ["0xfeedbeef"], equityThresholdUnits: threshold,
       observedEquityUnits: threshold * V9_CANDIDATE_POLICY_V1.policy.semantic.control.governedIssuance.minorityVeto.restructureMinEquityMultiple,
-      dependentPaths: [{ controlRef: PROGRAM, pathId: "bootstrap" }],
+      dependentPaths: [programPath("bootstrap")],
       evidence: "Only the restructure selector below the equity threshold can restart the dormant bootstrap." };
     expect(compile(profile).governance).toMatchObject({ coverage: "complete", minUnavoidableDelaySec: 1209600 });
     profile.governedIssuance!.veto!.restructure!.observedEquityUnits = 0;
@@ -655,7 +665,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     scope.pin.signerIdentity = "Safe, multisig, owners, signatures; descriptive only";
     scope.observedState.signerIdentity = "Different descriptive prose";
     expect(compile(profile).process?.coverage).toBe("complete");
-    profile.authorityGraph!.edges.push(authorityEdge({ id: "council-alternative", from: "governor", to: "holder", kind: "admin" }, { controlRef: SCOPE_CONTROLLER, pathId: "issuance" },
+    profile.authorityGraph!.edges.push(authorityEdge({ id: "council-alternative", from: "governor", to: "holder", kind: "admin" }, governorPath(),
       { selectors: ["0x40c10f19"], role: "approval", publicDelaySec: 172800 }));
     restamp(profile);
     const failed = compile(profile);
@@ -666,7 +676,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
   it("fails a cycle and a changed authority state instead of retaining favorable graph credit", () => {
     const profile = modeledProfile();
     profile.authorityGraph!.nodes[0]!.terminal = false;
-    profile.authorityGraph!.edges.push(authorityEdge({ id: "cycle", from: "governor", to: "governor", kind: "owner" }, { controlRef: SCOPE_CONTROLLER, pathId: "issuance" },
+    profile.authorityGraph!.edges.push(authorityEdge({ id: "cycle", from: "governor", to: "governor", kind: "owner" }, governorPath(),
       { publicDelaySec: 172800 }));
     restamp(profile);
     expectDiagnostic(compile(profile).governance.diagnostics, { code: "graph-cycle-unclosed" });
@@ -740,7 +750,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
 
   it("does not reinterpret the token root's own-vote provenance as an executable key bypass", () => {
     const profile = modeledProfile();
-    profile.authorityGraph!.edges.push(authorityEdge({ id: "own-vote-origin", from: "governor", to: "holder", kind: "vote-origin" }, { controlRef: SCOPE_CONTROLLER, pathId: "issuance" },
+    profile.authorityGraph!.edges.push(authorityEdge({ id: "own-vote-origin", from: "governor", to: "holder", kind: "vote-origin" }, governorPath(),
       { role: "own-locked-votes", calldataBound: false }));
     restamp(profile);
     expect(compile(profile).process?.coverage).toBe("complete");
@@ -751,16 +761,16 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     const path = profile.controls![1]!.executionScope!.paths[0]!;
     path.capSemantics = { kind: "bounded", bound: { amount: 1000, unit: "token-units" } }; path.claimImpairment = "bounded";
     const envelope = profile.operationalIssuance!.paths[0]!.envelope!;
-    profile.operationalIssuance!.paths[0] = { kind: "bounded-stock", path: { controlRef: PROGRAM, pathId: "interest" }, invariantProofRef: "closed", economicReachProofRef: "closed", envelope };
+    profile.operationalIssuance!.paths[0] = { kind: "bounded-stock", path: programPath("interest"), invariantProofRef: "closed", economicReachProofRef: "closed", envelope };
     profile.operationalIssuance!.interestAggregate = null;
     profile.executionCertificates!.proofs.push({ id: "external-strategy", conclusion: "unknown",
       statement: "The strategy report leaves Backing unknown despite the finite stock.", evidenceRefIds: ["source"] });
     profile.authorityGraph!.nodes.push({ id: "external-strategy", deployment: HOLDER, kind: "unknown", terminal: false, authorityCensusIds: [], runtime: null, proofRef: "external-strategy" });
-    profile.authorityGraph!.edges.push(authorityEdge({ id: "external-report", from: "operational-program", to: "external-strategy", kind: "credit-origin" }, { controlRef: PROGRAM, pathId: "interest" },
+    profile.authorityGraph!.edges.push(authorityEdge({ id: "external-report", from: "operational-program", to: "external-strategy", kind: "credit-origin" }, programPath("interest"),
       { role: "strategy-assets", publicDelaySec: null, calldataBound: "unknown", proofRef: "external-strategy" }));
     restamp(profile);
     expect(compile(profile).process).toMatchObject({ coverage: "complete", otherClassesQualified: true });
-    profile.operationalIssuance!.paths[0] = { kind: "paired-accounting", path: { controlRef: PROGRAM, pathId: "interest" }, invariantProofRef: "closed", economicReachProofRef: "closed", envelope: null, externalAccountingTrust: "strategy-reported-assets" };
+    profile.operationalIssuance!.paths[0] = { kind: "paired-accounting", path: programPath("interest"), invariantProofRef: "closed", economicReachProofRef: "closed", envelope: null, externalAccountingTrust: "strategy-reported-assets" };
     path.capSemantics = { kind: "unbounded", bound: null };
     expect(compile(profile).process).toMatchObject({ coverage: "complete", diagnostics: [expect.objectContaining({ code: "external-accounting-trust" })] });
     failProof(profile, "closed");
@@ -777,9 +787,9 @@ describe("v10.05 source-bound operational and voting compilation", () => {
 
   it("rejects a member capability override instead of weakening the class source invariant", () => {
     const profile = modeledClassProfile(), member = explicitMember(profile);
-    expect(MintAuthorityProfileSchema.safeParse(profile).success).toBe(true);
+    expect(validProfile(profile)).toBe(true);
     Object.assign(member.pathBindings[0]!, { capabilities: [] });
-    expect(MintAuthorityProfileSchema.safeParse(profile).success).toBe(false);
+    expect(validProfile(profile)).toBe(false);
   });
 
   it("requires each class member's exact observed instance condition", () => {
@@ -864,7 +874,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
 
   it.each(["missing", "mismatch", "stale"] as const)("resolves the same-snapshot shared book, then fails the single %s reference gate", (failure) => {
     const { sourceProfile, profile, sharedBookRef, sourceMeta, targetFields } = modeledSharedProfiles();
-    expect(MintAuthorityProfileSchema.safeParse(profile).success).toBe(true);
+    expect(validProfile(profile)).toBe(true);
     expect(compile(profile, "alpha", [sourceMeta], targetFields).process).toMatchObject({ coverage: "complete", memberCount: 2 });
     if (failure === "mismatch") sharedBookRef.authorityStateHash = HASH;
     if (failure === "stale") sourceProfile.review.reviewedAt = "2020-01-01";
@@ -924,14 +934,14 @@ describe("v10.05 source-bound operational and voting compilation", () => {
 
   it("requires affirmative native evidence for either an H block or annotation", () => {
     const positive = modeledProfile();
-    expect(MintAuthorityProfileSchema.safeParse(positive).success).toBe(true);
+    expect(validProfile(positive)).toBe(true);
     for (const field of ["governedIssuance", "operationalIssuance", "executionCertificates", "authorityGraph"] as const) {
       const failed = structuredClone(positive); delete failed[field];
-      expect(MintAuthorityProfileSchema.safeParse(failed).success).toBe(false);
+      expect(validProfile(failed)).toBe(false);
     }
-    expect(MintAuthorityProfileSchema.safeParse({ ...positive, economicCapSemantics: "bounded" }).success).toBe(false);
-    expect(MintAuthorityProfileSchema.safeParse({ ...positive, mintPath: "wrapped-or-variant-inherited", inheritedFrom: "parent" }).success).toBe(false);
-    expect(MintAuthorityProfileSchema.safeParse({ ...positive, governedIssuance: { ...positive.governedIssuance!, decisionRule: "minority-veto", veto: { quorumBps: 200, entrypoints: ["0x12345678"], override: "none", evidence: "A minority window is a veto and not affirmative operational token governance. It does not certify rule H." } } }).success).toBe(false);
+    expect(validProfile({ ...positive, economicCapSemantics: "bounded" })).toBe(false);
+    expect(validProfile({ ...positive, mintPath: "wrapped-or-variant-inherited", inheritedFrom: "parent" })).toBe(false);
+    expect(validProfile({ ...positive, governedIssuance: { ...positive.governedIssuance!, decisionRule: "minority-veto", veto: { quorumBps: 200, entrypoints: ["0x12345678"], override: "none", evidence: "A minority window is a veto and not affirmative operational token governance. It does not certify rule H." } } })).toBe(false);
   });
 
   it("prices GHO's unexploited Council authority without an operational grant or compromise rung", () => {
@@ -1065,15 +1075,15 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     graph.pathBindings.find((binding) => binding.path.controlRef === PROGRAM && binding.path.pathId === "raise")!.authorityNodeIds = ["outer-authority"];
     graph.edges.push(
       authorityEdge({ id: "outer-clock", from: "outer-authority", to: "inner-authority", kind: "execution-hop" },
-        { controlRef: PROGRAM, pathId: "raise" }, { publicDelaySec: outerDelay }),
+        programPath("raise"), { publicDelaySec: outerDelay }),
       authorityEdge({ id: "inner-clock", from: "inner-authority", to: "governor", kind: "execution-hop" },
-        { controlRef: PROGRAM, pathId: "raise" }, { publicDelaySec: 172800 }),
+        programPath("raise"), { publicDelaySec: 172800 }),
     );
     restamp(profile);
     expect(authority(profile, "raise")).toMatchObject({ closed: true, governorRooted: true, publicDelaySec: 172800 });
     const positive = compile(profile);
     expect(positive.process?.coverage).toBe("complete");
-    expect(reviewedMintPosture(positive.rows[0]!, positive.asset.issuanceFacts)).toBe("unbounded-operationally-governed");
+    expect(firstRowPosture(positive)).toBe("unbounded-operationally-governed");
     const inner = graph.edges.find((edge) => edge.id === "inner-clock")!;
     if (failure === "null-delay") inner.publicDelaySec = null;
     else inner.calldataBound = false;
@@ -1082,23 +1092,22 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     const denied = compile(profile);
     expect(denied.process).toMatchObject({ coverage: "incomplete", minDiscretionaryPublicDelaySec: null });
     expectDiagnostic(denied.process?.diagnostics, { code: "delay-unproved", gate: "H1", controlRef: PROGRAM, pathId: "raise" });
-    expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(firstRowPosture(denied)).toBe("unbounded-adverse");
   });
 
   it.each(["self-loop", "two-node-cycle"] as const)("denies a terminal fixed-program %s without a certified governor component", (cycle) => {
     const profile = modeledProfile(), graph = profile.authorityGraph!;
-    const edge = { kind: "owner" as const, pathRefs: [{ controlRef: PROGRAM, pathId: "interest" }],
-      selectors: [], role: null, activation: "active" as const, publicDelaySec: 0, calldataBound: true, proofRef: "closed" };
+    const ownerEdge = (id: string, from: string, to: string) => authorityEdge({ id, from, to, kind: "owner" }, programPath("interest"));
     if (cycle === "two-node-cycle") {
       graph.nodes.push({ ...graph.nodes[1]!, id: "fixed-leaf" });
-      graph.edges.push({ ...edge, id: "program-leaf", from: "operational-program", to: "fixed-leaf" });
+      graph.edges.push(ownerEdge("program-leaf", "operational-program", "fixed-leaf"));
     }
     restamp(profile);
     expect(authority(profile, "interest")).toMatchObject({ closed: true, governorRooted: false, publicDelaySec: 0 });
     const positive = compile(profile);
     expect(positive.process?.coverage).toBe("complete");
-    expect(reviewedMintPosture(positive.rows[0]!, positive.asset.issuanceFacts)).toBe("unbounded-operationally-governed");
-    graph.edges.push({ ...edge, id: "fixed-back-edge", from: cycle === "self-loop" ? "operational-program" : "fixed-leaf", to: "operational-program" });
+    expect(firstRowPosture(positive)).toBe("unbounded-operationally-governed");
+    graph.edges.push(ownerEdge("fixed-back-edge", cycle === "self-loop" ? "operational-program" : "fixed-leaf", "operational-program"));
     restamp(profile);
     expect(authority(profile, "interest")?.closed).toBe(false);
     const denied = compile(profile);
@@ -1106,69 +1115,60 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     expectDiagnostic(denied.process?.diagnostics, {
       code: "graph-cycle-unclosed", controlRef: PROGRAM, pathId: "interest", field: "authorityGraph.nodes.operational-program",
     });
-    expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(firstRowPosture(denied)).toBe("unbounded-adverse");
   });
 
-  function compactCloneFixture() {
+  type ExecutionClass = V1005ExecutionCertificates["classes"][number];
+  function compactCloneFixture(codeHash: string, codeSize: number, test: ExecutionClass["requiredConditions"][number]["test"]) {
     const clone = "ethereum:0x4444444444444444444444444444444444444444";
-    const profile = modeledClassProfile(), certificates = profile.executionCertificates!, klass = certificates.classes[0]!;
-    profile.controls![1]!.executionScope = modeledProfile().controls![1]!.executionScope;
-    delete profile.controls![1]!.executionClassRef; certificates.members = [];
+    const { profile, certificates, klass } = compactClassProfile();
     profile.controls![1]!.executionScope!.paths[0]!.affectedDeployments.push(clone);
     klass.memberRefs = [clone];
-    klass.sourcePathRefs = [{ controlRef: PROGRAM, pathId: "interest" }];
-    return { clone, profile, certificates, klass };
-  }
-
-  it("requires a compact clone's observed hash to match its variant even when the original exemplar is unchanged", () => {
-    const { clone, profile, certificates, klass } = compactCloneFixture();
     klass.requiredConditions = [{ id: "original", kind: "immutable", field: "immutables.original", description: "The clone binds the reviewed source exemplar.",
-      test: { kind: "equal", value: PROGRAM }, proofRef: "closed" }];
-    klass.compactMembers = [{ deployment: clone, codeHash: CODE_HASH, codeSize: 100,
-      immutables: { original: PROGRAM }, state: {}, evidenceRefIds: ["clone-code"] }];
-    const codeRead = { ...certificates.evidence.find((row) => row.id === "code-1")!, id: "clone-code", deployment: clone };
+      test, proofRef: "closed" }];
+    const member: NonNullable<ExecutionClass["compactMembers"]>[number] = { deployment: clone, codeHash, codeSize,
+      immutables: { original: PROGRAM }, state: {}, evidenceRefIds: ["clone-code"] };
+    klass.compactMembers = [member];
+    const codeRead = { ...certificates.evidence.find((row) => row.id === "code-1")!, id: "clone-code", deployment: clone, codeHash, codeSize };
     certificates.evidence.push(codeRead);
     certificates.censuses[0]!.authoritativeMembers.push(clone);
     certificates.censuses[0]!.observations.push({ memberRef: clone, authorized: true, evidenceRefIds: ["clone-code"] });
+    return { clone, profile, certificates, klass, member, codeRead };
+  }
+
+  it("requires a compact clone's observed hash to match its variant even when the original exemplar is unchanged", () => {
+    const { clone, profile, klass, member, codeRead } = compactCloneFixture(CODE_HASH, 100, { kind: "equal", value: PROGRAM });
     const positive = compile(profile);
     expect(positive.process?.diagnostics).toEqual([]);
-    expect(reviewedMintPosture(positive.rows[0]!, positive.asset.issuanceFacts)).toBe("unbounded-operationally-governed");
-    klass.compactMembers[0]!.codeHash = HASH; codeRead.codeHash = HASH;
-    expect(klass.compactMembers[0]!.immutables.original).toBe(klass.runtimeVariants[0]!.deployment);
+    expect(firstRowPosture(positive)).toBe("unbounded-operationally-governed");
+    member.codeHash = HASH; codeRead.codeHash = HASH;
+    expect(member.immutables.original).toBe(klass.runtimeVariants[0]!.deployment);
     const denied = compile(profile);
     expect(denied.process?.coverage).toBe("incomplete");
     expectDiagnostic(denied.process?.diagnostics, {
       code: "runtime-unmatched", field: "compactMembers.codeHash", controlRef: PROGRAM, pathId: "interest", memberRef: clone,
     });
-    expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(firstRowPosture(denied)).toBe("unbounded-adverse");
   });
 
   it.each(["wrong-clone-hash", "unreviewed-implementation", "wrong-implementation", "unproved-clone-template"] as const)("admits an exact reviewed EIP-1167 clone but denies the single %s gate", (failure) => {
-    const { clone, profile, certificates, klass } = compactCloneFixture();
-    klass.requiredConditions = [{ id: "original", kind: "immutable", field: "immutables.original", description: "The clone binds the reviewed source exemplar.",
-      test: { kind: "one-of", values: [PROGRAM, HOLDER] }, proofRef: "closed" }];
+    const { clone, profile, certificates, klass, member, codeRead } = compactCloneFixture(HASH, 45, { kind: "one-of", values: [PROGRAM, HOLDER] });
     certificates.proofs.push({ id: "clone-template", conclusion: "closed",
       statement: "The clone delegates only to its reviewed original.", evidenceRefIds: ["source"] },
     { id: "implementation-source", conclusion: "closed",
       statement: "Observed implementation bytes match the reviewed class.", evidenceRefIds: ["source"] });
     klass.runtimeVariants[0]!.matchProofRef = "implementation-source";
     klass.cloneRuntimeVariants = [{ runtimeHash: HASH, proxyKind: "eip1167", implementationIdentityRef: PROGRAM, matchProofRef: "clone-template" }];
-    klass.compactMembers = [{ deployment: clone, codeHash: HASH, codeSize: 45,
-      immutables: { original: PROGRAM }, state: {}, evidenceRefIds: ["clone-code"] }];
-    const codeRead = { ...certificates.evidence.find((row) => row.id === "code-1")!, id: "clone-code", deployment: clone, codeHash: HASH, codeSize: 45 };
-    certificates.evidence.push(codeRead);
-    certificates.censuses[0]!.authoritativeMembers.push(clone);
-    certificates.censuses[0]!.observations.push({ memberRef: clone, authorized: true, evidenceRefIds: ["clone-code"] });
-    expect(MintAuthorityProfileSchema.safeParse(profile).success).toBe(true);
+    expect(validProfile(profile)).toBe(true);
     const positive = compile(profile);
     expect(positive.process?.diagnostics).toEqual([]);
-    expect(reviewedMintPosture(positive.rows[0]!, positive.asset.issuanceFacts)).toBe("unbounded-operationally-governed");
+    expect(firstRowPosture(positive)).toBe("unbounded-operationally-governed");
     if (failure === "wrong-clone-hash") {
       const wrongHash: `0x${string}` = `0x${"ef".repeat(32)}`;
-      klass.compactMembers[0]!.codeHash = wrongHash;
+      member.codeHash = wrongHash;
       codeRead.codeHash = wrongHash;
     } else if (failure === "unreviewed-implementation") failProof(profile, "implementation-source");
-    else if (failure === "wrong-implementation") klass.compactMembers[0]!.immutables.original = HOLDER;
+    else if (failure === "wrong-implementation") member.immutables.original = HOLDER;
     else failProof(profile, "clone-template");
     const denied = compile(profile);
     expect(denied.process?.coverage).toBe("incomplete");
@@ -1177,7 +1177,7 @@ describe("authority clock, cycle, and compact runtime admission", () => {
       field: failure === "unreviewed-implementation" ? "compactMembers.implementation" : "compactMembers.codeHash",
       controlRef: PROGRAM, pathId: "interest", memberRef: clone,
     });
-    expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
+    expect(firstRowPosture(denied)).toBe("unbounded-adverse");
   });
 });
 

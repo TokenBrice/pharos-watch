@@ -293,13 +293,47 @@ function mergeFixtureAssetMaps(target: ReturnType<typeof exactFixedInput>, sourc
   }
 }
 
-function reserveParentCascadeFixture() {
-  const inputs = ["alpha", "beta", "gamma"].map((id) => exactFixedInput(id));
+function mergedCohort(ids: readonly string[]) {
+  const inputs = ids.map((id) => exactFixedInput(id));
   const fixedInput = inputs[0]!;
-  fixedInput.activeAssetIds = ["alpha", "beta", "gamma"];
+  fixedInput.activeAssetIds = [...ids];
   for (const other of inputs.slice(1)) {
     mergeFixtureAssetMaps(fixedInput, other);
   }
+  return { inputs, fixedInput };
+}
+
+function reviewedCohortExtension({ inputs, fixedInput }: ReturnType<typeof mergedCohort>) {
+  refreshDexIdentity(fixedInput);
+  const extension = reviewedExtension(fixedInput);
+  const reviewedById = new Map(inputs.map((input) => {
+    const asset = reviewedExtension(input).assets[0]!;
+    return [asset.assetId, asset] as const;
+  }));
+  extension.assets = extension.assets.map((asset) => ({
+    ...reviewedById.get(asset.assetId)!, reserveClassifications: asset.reserveClassifications,
+  }));
+  return extension;
+}
+
+function setManualDependencies(
+  extension: SafetyScoreV9FactSetExtensionV2, assetId: string, role: "serial-claim" | "basket-exposure",
+  edges: Array<{ upstreamAssetId: string; weight: number }>,
+) {
+  assetOf(extension, assetId)!.dependencies = {
+    source: "manual", baseSource: "manual", dependencyFromLive: false,
+    mappedLiveReserveWeight: null, fallbackReason: null,
+    edges: edges.map((e) => ({
+      upstreamAssetId: e.upstreamAssetId, dependencyType: role === "serial-claim" ? "wrapper" : "collateral", economicRole: role,
+      weight: e.weight, failureDomains: [],
+    })),
+    diagnostics: dependencyGraphDiagnostics(),
+  };
+}
+
+function reserveParentCascadeFixture() {
+  const cohort = mergedCohort(["alpha", "beta", "gamma"]);
+  const { fixedInput } = cohort;
   fixedInput.liveReserveMap.alpha = [{
     ...FIXTURE_RESERVES[0]!, name: "Beta claim", assetClass: "stablecoin", coinId: "beta", depType: "wrapper",
   }];
@@ -318,33 +352,15 @@ function reserveParentCascadeFixture() {
     providerInaccessibleSupplyUsd: 0, unknownSupplyUsd: 0, observedSupplyRatio: 0,
     verifiedNoPoolsSupplyRatio: 1, providerInaccessibleSupplyRatio: 0, unknownSupplyRatio: 0, unknownChains: [],
   };
-  refreshDexIdentity(fixedInput);
-  const extension = reviewedExtension(fixedInput);
-  const reviewedAssets = inputs.map((input) => reviewedExtension(input).assets[0]!);
-  extension.assets = extension.assets.map((asset, index) => ({
-    ...reviewedAssets[index]!, reserveClassifications: asset.reserveClassifications,
-  }));
+  const extension = reviewedCohortExtension(cohort);
   const alpha = assetOf(extension, "alpha")!;
   alpha.routeReviews = [];
   const review = alpha.mechanismRiskReview;
   if (review?.archetype !== "fiat-cash") throw new Error("Cascade fixture requires a fiat-cash review");
   review.claimAndSegregation = { ...review.claimAndSegregation, status: status("missing"), quality: null };
-  for (const [id, upstream, role] of [
-    ["alpha", "beta", "serial-claim"], ["gamma", "alpha", "basket-exposure"],
-  ] as const) {
-    const asset = assetOf(extension, id)!;
-    asset.dependencies = {
-      source: "manual", baseSource: "manual", dependencyFromLive: false,
-      mappedLiveReserveWeight: null, fallbackReason: null,
-      edges: [{
-        upstreamAssetId: upstream,
-        dependencyType: role === "serial-claim" ? "wrapper" : "collateral", economicRole: role,
-        weight: 1, failureDomains: [],
-      }],
-      diagnostics: dependencyGraphDiagnostics(),
-    };
-  }
-  return { fixedInput, extension, publishedAtSec: PUBLISHED_AT_SEC };
+  setManualDependencies(extension, "alpha", "serial-claim", [{ upstreamAssetId: "beta", weight: 1 }]);
+  setManualDependencies(extension, "gamma", "basket-exposure", [{ upstreamAssetId: "alpha", weight: 1 }]);
+  return reviewedInput(fixedInput, extension);
 }
 
 const V9_EVALUATION_TEST_TIMEOUT_MS = 30_000;
@@ -352,6 +368,9 @@ const V9_EVALUATION_TEST_TIMEOUT_MS = 30_000;
 function reviewedInput(fixedInput = exactFixedInput("alpha"), extension = reviewedExtension(fixedInput)) {
   return { fixedInput, extension, publishedAtSec: PUBLISHED_AT_SEC };
 }
+
+const projectionFailure = (assetId: string, message: string, path: Array<string | number>) =>
+  new publicModule.V9PublicCardProjectionError([{ assetId, issues: [{ code: "custom", message, path }] }]);
 
 const buildReviewedCandidate = (fixedInput: ReturnType<typeof exactFixedInput>, extension?: SafetyScoreV9FactSetExtensionV2) =>
   runCandidate(reviewedInput(fixedInput, extension));
@@ -691,9 +710,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       .mockImplementationOnce(() => {
         expect(owner.value).toBeNull();
         if (failure === "evaluation") throw new V9AssetEvaluationError("alpha", { issues: [{ path: ["structuralSignals"] }] });
-        throw new publicModule.V9PublicCardProjectionError([{ assetId: "alpha", issues: [{
-          code: "custom", message: "Invalid projected field", path: ["cards", 0, "scoreTrace"],
-        }] }]);
+        throw projectionFailure("alpha", "Invalid projected field", ["cards", 0, "scoreTrace"]);
       });
     try {
       const result = buildSafetyScoreV9PublicationFromOwnedInput({
@@ -732,7 +749,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       reconciliation: "unknown", supervision: "none", latestResolvedIncidentAtSec: null,
       upgrade: { state: "immutable", controlKey: null },
     };
-    const input = { fixedInput, extension, publishedAtSec: PUBLISHED_AT_SEC };
+    const input = reviewedInput(fixedInput, extension);
     const baseline = runCandidate(input);
     expect(baseline.quarantines).toEqual([]);
     const mint = assetOf(baseline.evaluatedSet, "alpha")!
@@ -789,9 +806,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     expect(ordinaryHolding.cause ?? null).toBeNull();
     expect(ordinaryHolding.score).toBeGreaterThan(0);
     const build = vi.spyOn(publicModule, "buildSafetyScoreV9Response").mockImplementationOnce(() => {
-      throw new publicModule.V9PublicCardProjectionError([{ assetId: "beta", issues: [{
-        code: "custom", message: "Captured parent projection failure", path: ["cards", 1, "breakdowns", "backing"],
-      }] }]);
+      throw projectionFailure("beta", "Captured parent projection failure", ["cards", 1, "breakdowns", "backing"]);
     });
     try {
       const result = runCandidate(input);
@@ -866,13 +881,16 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       return routes;
     }
 
+    const runExpired = (
+      input: ReturnType<typeof reserveParentCascadeFixture>, byAssetId: Record<string, string[]>,
+      acceptedPublication: ReturnType<typeof buildSafetyScoreV9AcceptedPublicationBaseline> | null,
+    ) => runCandidate({ ...input, measuredExitExpiry: { routes: expiredRoutes(input, byAssetId), acceptedPublication } });
+
     it("quarantines the expired contributor, recomputes dependents and keeps unaffected ratings", () => {
       const input = structuredClone(cascadeFixture);
       const clean = cascadeBaseline;
       const acceptedPublication = buildSafetyScoreV9AcceptedPublicationBaseline(clean.candidate);
-      const result = runCandidate({
-        ...input, measuredExitExpiry: { routes: expiredRoutes(input, { beta: ["dex:primary"] }), acceptedPublication },
-      });
+      const result = runExpired(input, { beta: ["dex:primary"] }, acceptedPublication);
       expect(result.quarantines).toEqual([{
         assetId: "beta", code: "evaluation-failed",
         message: `dex-stale: exitRouteObservations.observationHistory.observationWindowEndedAt expired; route dex:primary ` +
@@ -896,19 +914,12 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
 
     it("keeps quarantining from a retained witness until the same route refreshes", () => {
       const input = structuredClone(cascadeFixture);
-      const first = runCandidate({
-        ...input, measuredExitExpiry: {
-          routes: expiredRoutes(input, { beta: ["dex:primary"] }),
-          acceptedPublication: null,
-        },
-      });
+      const first = runExpired(input, { beta: ["dex:primary"] }, null);
       const acceptedPublication = buildSafetyScoreV9AcceptedPublicationBaseline(
         first.candidate, first.measuredExitExpiry.witnessesByAssetId,
       );
       // No route is expired now, but the stub's former route has no newer window.
-      const retained = runCandidate({
-        ...input, measuredExitExpiry: { routes: expiredRoutes(input, {}), acceptedPublication },
-      });
+      const retained = runExpired(input, {}, acceptedPublication);
       expect(retained.quarantines.map((quarantine) => quarantine.assetId)).toEqual(["beta"]);
       expect(retained.measuredExitExpiry.witnessesByAssetId).toEqual(first.measuredExitExpiry.witnessesByAssetId);
 
@@ -929,18 +940,11 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
       // Alpha's accepted primary was a now-expired legacy route it no longer selects.
       const alpha = accepted.cards.find((card) => card.id === "alpha")!;
       alpha.primaryRouteKey = `dex:${input.fixedInput.dexGenerationId}:dex:legacy`;
-      const result = runCandidate({
-        ...input, measuredExitExpiry: {
-          routes: expiredRoutes(input, { beta: ["dex:primary"], alpha: ["dex:legacy"] }),
-          acceptedPublication: accepted,
-        },
-      });
+      const result = runExpired(input, { beta: ["dex:primary"], alpha: ["dex:legacy"] }, accepted);
       expect(result.quarantines.map((quarantine) => quarantine.assetId)).toEqual(["alpha", "beta"]);
       expect(result.measuredExitExpiry.assetIds).toEqual(["alpha", "beta"]);
       // Without the parent quarantine alpha would not deteriorate, so it stays rated.
-      const alone = runCandidate({
-        ...input, measuredExitExpiry: { routes: expiredRoutes(input, { alpha: ["dex:legacy"] }), acceptedPublication: accepted },
-      });
+      const alone = runExpired(input, { alpha: ["dex:legacy"] }, accepted);
       expect(alone.quarantines).toEqual([]);
     });
   });
@@ -948,9 +952,7 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   it("fails immediately when a compilation-quarantined stub violates its public contract", () => {
     const input = reviewedInput();
     input.extension.assets[0]!.launchedAtSec = -1;
-    const failure = new publicModule.V9PublicCardProjectionError([{ assetId: "alpha", issues: [{
-      code: "custom", message: "Stub projection failure", path: ["cards", 0, "scoreTrace"],
-    }] }]);
+    const failure = projectionFailure("alpha", "Stub projection failure", ["cards", 0, "scoreTrace"]);
     const build = vi.spyOn(publicModule, "buildSafetyScoreV9Response").mockImplementationOnce(() => { throw failure; });
     try {
       expect(() => runCandidate(input)).toThrow(failure);
@@ -1276,13 +1278,8 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     const buildFixture = () => {
       const fundA = "buidl-blackrock", fundB = "eutbl-spiko";
       const deps = ["usdtb-ethena", "eur0-usual", "usdf-falcon", "usd0-usual"] as const;
-      const ids = [fundA, fundB, ...deps];
-      const inputs = ids.map((id) => exactFixedInput(id));
-      const fixedInput = inputs[0]!;
-      fixedInput.activeAssetIds = [...ids];
-      for (const other of inputs.slice(1)) {
-        mergeFixtureAssetMaps(fixedInput, other);
-      }
+      const cohort = mergedCohort([fundA, fundB, ...deps]);
+      const { fixedInput } = cohort;
       // Give fundA a lower reserve class so its internal score sits below dependents' own score,
       // forcing the concentrated-collateral parent limit (parent - 3) to bind on usdtb-ethena.
       fixedInput.liveReserveMap[fundA] = [{ ...FIXTURE_RESERVES[0]!, name: "Credit note", assetClass: "public-credit" }];
@@ -1299,32 +1296,12 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
         fundSlice("BUIDL share", fundA, 60),
         fundSlice("EUTBL share", fundB, 40),
       ];
-      refreshDexIdentity(fixedInput);
-      const extension = reviewedExtension(fixedInput);
-      const reviewedById = new Map(inputs.map((input) => {
-        const asset = reviewedExtension(input).assets[0]!;
-        return [asset.assetId, asset] as const;
-      }));
-      extension.assets = extension.assets.map((asset) => ({
-        ...reviewedById.get(asset.assetId)!, reserveClassifications: asset.reserveClassifications,
-      }));
-      const addBasketEdges = (assetId: string, edges: Array<{ upstreamAssetId: string; weight: number }>) => {
-        const asset = assetOf(extension, assetId)!;
-        asset.dependencies = {
-          source: "manual", baseSource: "manual", dependencyFromLive: false,
-          mappedLiveReserveWeight: null, fallbackReason: null,
-          edges: edges.map((e) => ({
-            upstreamAssetId: e.upstreamAssetId, dependencyType: "collateral", economicRole: "basket-exposure",
-            weight: e.weight, failureDomains: [],
-          })),
-          diagnostics: dependencyGraphDiagnostics(),
-        };
-      };
-      addBasketEdges("usdtb-ethena", [{ upstreamAssetId: fundA, weight: 1 }]);
-      addBasketEdges("eur0-usual", [{ upstreamAssetId: fundB, weight: 1 }]);
-      addBasketEdges("usdf-falcon", [{ upstreamAssetId: fundA, weight: 0.5 }]);
-      addBasketEdges("usd0-usual", [{ upstreamAssetId: fundA, weight: 0.6 }, { upstreamAssetId: fundB, weight: 0.4 }]);
-      return { fixedInput, extension, publishedAtSec: PUBLISHED_AT_SEC };
+      const extension = reviewedCohortExtension(cohort);
+      setManualDependencies(extension, "usdtb-ethena", "basket-exposure", [{ upstreamAssetId: fundA, weight: 1 }]);
+      setManualDependencies(extension, "eur0-usual", "basket-exposure", [{ upstreamAssetId: fundB, weight: 1 }]);
+      setManualDependencies(extension, "usdf-falcon", "basket-exposure", [{ upstreamAssetId: fundA, weight: 0.5 }]);
+      setManualDependencies(extension, "usd0-usual", "basket-exposure", [{ upstreamAssetId: fundA, weight: 0.6 }, { upstreamAssetId: fundB, weight: 0.4 }]);
+      return reviewedInput(fixedInput, extension);
     };
 
     // Before (pre-v10.55): tokenized funds publish their rated grades.
@@ -1486,6 +1463,15 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 });
 
+async function startChunkedRun(db: D1Database, slotStartedAt: number, sourceInvocationId: string) {
+  let first: V9ContinuationMessage | undefined;
+  await computeSafetyScoreV9(db, undefined, undefined, {
+    queueMode: "on", deferPublicMaterialization: true, maxChunkAssets: 1, slotStartedAt, sourceInvocationId,
+    workerMetadata: V9_QUEUE_TEST_WORKER_META, onContinuation: (message) => { first = message; },
+  });
+  return first;
+}
+
 it("preserves cross-chunk parity when a reserve-only reference targets a later chunk", async () => {
   const fixtures = createLatestSchemaFixtureTracker();
   let nowSpy: ReturnType<typeof vi.spyOn> | undefined;
@@ -1499,11 +1485,7 @@ it("preserves cross-chunk parity when a reserve-only reference targets a later c
     nowSpy = vi.spyOn(Date, "now").mockReturnValue(input.clockSec * 1_000);
     const payload = await prepareV9SeedPayload(input);
     await Promise.all([seedPreparedV9Db(mono.db, payload), seedPreparedV9Db(chunk.db, payload)]);
-    let first: V9ContinuationMessage | undefined;
-    await computeSafetyScoreV9(chunk.db, undefined, undefined, {
-      queueMode: "on", deferPublicMaterialization: true, maxChunkAssets: 1, slotStartedAt: input.clockSec, sourceInvocationId: "test:reserve",
-      workerMetadata: V9_QUEUE_TEST_WORKER_META, onContinuation: (message) => { first = message; },
-    });
+    const first = await startChunkedRun(chunk.db, input.clockSec, "test:reserve");
     expect(first).toBeDefined();
     const header = await readV9EvalChunk<{ chunkAssetIds: string[][] }>(chunk.db, {
       runId: first!.runId, chunkKind: "run_context", chunkIndex: 0, quarantineEpoch: 0,
@@ -1543,11 +1525,7 @@ it("quarantines all epoch projection failures together and retries an atomic epo
     const input = makePublishableV9Input(createNativeSafetyScoreV9CohortInput(["usdc-circle", "usds-sky", "susds-sky", "buidl-blackrock"]));
     nowSpy = vi.spyOn(Date, "now").mockReturnValue(input.clockSec * 1_000);
     await seedPreparedV9Db(db, await prepareV9SeedPayload(input));
-    let first: V9ContinuationMessage | undefined;
-    await computeSafetyScoreV9(db, undefined, undefined, {
-      queueMode: "on", deferPublicMaterialization: true, maxChunkAssets: 1, slotStartedAt: input.clockSec,
-      sourceInvocationId: "test:projection", workerMetadata: V9_QUEUE_TEST_WORKER_META, onContinuation: (message) => { first = message; },
-    });
+    const first = await startChunkedRun(db, input.clockSec, "test:projection");
     expect(first).toBeDefined();
     sqlite.exec(`CREATE TRIGGER reject_epoch_advance BEFORE UPDATE OF quarantine_epoch ON v9_eval_runs
       WHEN NEW.quarantine_epoch = 1 BEGIN SELECT RAISE(ABORT, 'epoch advance unavailable'); END`);

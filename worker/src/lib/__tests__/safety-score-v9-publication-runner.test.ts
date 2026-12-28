@@ -81,8 +81,16 @@ vi.mock("../safety-score-v9/accepted-projection-readers", async (importOriginal)
 const store = await vi.importActual<typeof PublicationStore>("../safety-score-v9/publication-store");
 const fixedInput = makeV9FixedInput({ assetId: "usdc-circle" });
 
-const makeLargeCohortPublication = () => makePublication({
-  baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec,
+type PublicationOverrides = Parameters<typeof makePublication>[0];
+const makeCurrentPublication = (overrides: PublicationOverrides = {}) => makePublication({
+  baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec, ...overrides,
+});
+
+const makeAcceptedPublication = (overrides: PublicationOverrides = {}) => makeCurrentPublication({
+  publicationGenerationId: "report-cards:v9:accepted", publishedAtSec: fixedInput.clockSec - 30, ...overrides,
+});
+
+const makeLargeCohortPublication = () => makeCurrentPublication({
   publicationGenerationId: "report-cards:v9:large-cohort",
   cards: Array.from({ length: 397 }, (_, index) => makeWorkerV9Card({
     id: index === 0 ? "usdc-circle" : `v9-staging-coin-${String(index).padStart(3, "0")}`,
@@ -96,9 +104,6 @@ const makePriorPublication = () => makePublication({
   publishedAtSec: fixedInput.clockSec - 100, publicationGenerationId: "report-cards:v9:prior",
 });
 
-const makeCurrentPublication = () => makePublication({
-  baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec,
-});
 // Building the production-scale registry snapshot is the expensive part of the
 // three full-registry cases; each takes a clone so no test observes another's
 // mutations.
@@ -167,6 +172,27 @@ function acceptedBaseline(publication: SafetyScoreV9CurrentResponse, held = fals
   };
 }
 
+const liveManifestCount = (sqlite: SqliteDb, kind: "public" | "site", generationId: string) =>
+  sqlite.prepare(`SELECT count(*) AS n FROM safety_score_${kind}_manifests WHERE generation_id = ? AND retired_at IS NULL`).get(generationId)!.n;
+
+const persistDeferred = (db: D1Database, publication: SafetyScoreV9CurrentResponse) =>
+  store.persistSafetyScoreV9Publication(db, { ...currentInput(publication), deferPublicMaterialization: true });
+
+async function restoreAssessment() {
+  const { assessV9Publication } = await vi.importActual<typeof import("../safety-score-v9/publication-assessment")>("../safety-score-v9/publication-assessment");
+  mocks.assess.mockImplementation(assessV9Publication);
+}
+
+function registryDraft(coverageRatio: number) {
+  const { baseInputGenerationId: _baseId, ...draft } = structuredClone(fullRegistryInput);
+  draft.v9PublicationInputHealth = {
+    dex: { state: "current", generationId: draft.dexGenerationId, updatedAtSec: draft.clockSec },
+    redemption: { state: "not-applicable", generationId: null, updatedAtSec: null },
+    liveReserves: { state: "available", coverageRatio },
+  };
+  return draft;
+}
+
 const restorePersistStore = () => mocks.persist.mockImplementation(store.persistSafetyScoreV9Publication);
 
 async function runDelayedPublication(opts: {
@@ -211,7 +237,7 @@ async function runDelayedPublication(opts: {
     },
   };
   if (opts.deferPublicMaterialization) {
-    const persistedPrior = await store.persistSafetyScoreV9Publication(db, { ...currentInput(prior), deferPublicMaterialization: true });
+    const persistedPrior = await persistDeferred(db, prior);
     await materializeV9AcceptedPublication(db, persistedPrior.acceptedMaterialization!);
   } else {
     await store.persistSafetyScoreV9Publication(db, currentInput(prior));
@@ -312,7 +338,7 @@ describe("Safety Score V9 publication runner", () => {
   it("retries an unselected acceptance without changing canonical bytes", async () => {
     const { sqlite, db } = fixtures.open();
     const publication = makePublication();
-    await store.persistSafetyScoreV9Publication(db, { ...currentInput(publication), deferPublicMaterialization: true });
+    await persistDeferred(db, publication);
     const acceptedRows = sqlite.prepare("SELECT * FROM cache ORDER BY key").all();
     vi.useFakeTimers({ toFake: ["Date"] });
     const retry = await retryPendingSafetyScoreV9PublicMaterialization(db, undefined, Date.now() + 180_000);
@@ -331,7 +357,7 @@ describe("Safety Score V9 publication runner", () => {
   it("skips a generation with a recorded recovery failure when skipPriorFailedGeneration is enabled", async () => {
     const { sqlite, db } = fixtures.open();
     const publication = makePublication();
-    await store.persistSafetyScoreV9Publication(db, { ...currentInput(publication), deferPublicMaterialization: true });
+    await persistDeferred(db, publication);
     sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
       CACHE_KEYS.publicMaterializationFailure,
       JSON.stringify({ publicationGenerationId: publication.publicationGenerationId, reason: "v9-public-materialization-retry-failed" }),
@@ -355,7 +381,7 @@ describe("Safety Score V9 publication runner", () => {
     const controller = new AbortController();
     vi.useFakeTimers({ toFake: ["Date"] });
     const deadlineMs = Date.now() + 180_000;
-    await store.persistSafetyScoreV9Publication(db, { ...currentInput(publication), deferPublicMaterialization: true });
+    await persistDeferred(db, publication);
     const spy = interceptAfterCacheCommit(db, sqlite, V9_PUBLIC_MATERIALIZATION_CACHE_KEY, () => {
       if (mode === "deadline") vi.setSystemTime(deadlineMs + 1);
       else controller.abort(new DOMException("Late abort", "AbortError"));
@@ -629,9 +655,7 @@ describe("Safety Score V9 publication runner", () => {
 
   it("projects the accepted publication before compiling the next candidate", async () => {
     const order: string[] = [];
-    const accepted = makePublication({
-      baseInputGenerationId: fixedInput.baseInputGenerationId, publicationGenerationId: "report-cards:v9:accepted", publishedAtSec: fixedInput.clockSec - 30,
-    });
+    const accepted = makeAcceptedPublication();
     mocks.loadBaseline.mockImplementation(async () => { order.push("accepted-loaded"); return acceptedBaseline(accepted); });
     mocks.build.mockImplementation(() => { order.push("candidate-compiled"); return makeBuildResult(); });
     await publish({ fixedInput });
@@ -645,15 +669,9 @@ describe("Safety Score V9 publication runner", () => {
   });
 
   it("retains the accepted grade for a one-publication band change before assessment and persistence (10.26)", async () => {
-    const accepted = makePublication({
-      cards: [makeWorkerV9Card({ id: "xaut-tether", score: 55 })],
-      baseInputGenerationId: fixedInput.baseInputGenerationId, publicationGenerationId: "report-cards:v9:accepted", publishedAtSec: fixedInput.clockSec - 30,
-    });
+    const accepted = makeAcceptedPublication({ cards: [makeWorkerV9Card({ id: "xaut-tether", score: 55 })] });
     mocks.loadBaseline.mockResolvedValue(acceptedBaseline(accepted));
-    mocks.build.mockReturnValue(makeBuildResult(makePublication({
-      cards: [makeWorkerV9Card({ id: "xaut-tether", score: 50 })],
-      baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec,
-    })));
+    mocks.build.mockReturnValue(makeBuildResult(makeCurrentPublication({ cards: [makeWorkerV9Card({ id: "xaut-tether", score: 50 })] })));
     await publish({ fixedInput });
     const held = { score: 50, grade: "C", gradeHold: { rawGrade: "C-", heldFromGenerationId: "report-cards:v9:accepted" } };
     expect(mocks.assess).toHaveBeenCalledWith(expect.objectContaining({ candidate: expect.objectContaining({ cards: [expect.objectContaining(held)] }) }));
@@ -661,15 +679,9 @@ describe("Safety Score V9 publication runner", () => {
   });
 
   it("holds an empty but fulfilled independent live-reserve map", async () => {
-    const { assessV9Publication } = await vi.importActual<typeof import("../safety-score-v9/publication-assessment")>("../safety-score-v9/publication-assessment");
-    mocks.assess.mockImplementation(assessV9Publication);
-    const { baseInputGenerationId: _baseId, ...draft } = structuredClone(fullRegistryInput);
+    await restoreAssessment();
+    const draft = registryDraft(0);
     draft.liveReserveMap = {};
-    draft.v9PublicationInputHealth = {
-      dex: { state: "current", generationId: draft.dexGenerationId, updatedAtSec: draft.clockSec },
-      redemption: { state: "not-applicable", generationId: null, updatedAtSec: null },
-      liveReserves: { state: "available", coverageRatio: 0 },
-    };
     const emptyReserveInput = createReportCardsFixedInput(draft);
     mocks.build.mockReturnValue(makeBuildResult(makePublication({
       cards: draft.activeAssetIds.map((id) => makeWorkerV9Card({ id })),
@@ -683,16 +695,10 @@ describe("Safety Score V9 publication runner", () => {
   });
 
   it("quarantines expired measured evidence per asset, retains its witness, and fails closed when compilation missed it (10.35)", async () => {
-    const { assessV9Publication } = await vi.importActual<typeof import("../safety-score-v9/publication-assessment")>("../safety-score-v9/publication-assessment");
-    mocks.assess.mockImplementation(assessV9Publication);
-    const { baseInputGenerationId: _baseId, ...draft } = structuredClone(fullRegistryInput);
+    await restoreAssessment();
+    const draft = registryDraft(1);
     const assetId = draft.activeAssetIds[0]!;
     const observation = draft.dexLiqMap[assetId]!.exitRouteObservations![0]!;
-    draft.v9PublicationInputHealth = {
-      dex: { state: "current", generationId: draft.dexGenerationId, updatedAtSec: draft.clockSec },
-      redemption: { state: "not-applicable", generationId: null, updatedAtSec: null },
-      liveReserves: { state: "available", coverageRatio: 1 },
-    };
     observation.evidenceKind = "measured-executable-depth";
     observation.confidence = "high";
     observation.observationHistory = {
@@ -816,9 +822,7 @@ describe("Safety Score V9 publication runner", () => {
   });
 
   it("holds with the retained identity when assessment itself fails", async () => {
-    const accepted = makePublication({
-      baseInputGenerationId: fixedInput.baseInputGenerationId, publicationGenerationId: "report-cards:v9:accepted", publishedAtSec: fixedInput.clockSec - 30,
-    });
+    const accepted = makeAcceptedPublication();
     mocks.loadBaseline.mockResolvedValue(acceptedBaseline(accepted));
     mocks.assess.mockImplementation(() => { throw new Error("assessment failed"); });
     expect(await publish({ fixedInput })).toMatchObject({
@@ -882,8 +886,7 @@ describe("Safety Score V9 publication runner", () => {
       expect(result.phaseElapsedMs.persist).toBeGreaterThan(0);
       expect(result.phaseElapsedMs.persist).toBeLessThanOrEqual(getSafetyScoreV9PublicationBudgetMs(start, start + 180_000));
       expect((await store.loadSafetyScoreV9PublicationIdentityEnvelope(db))?.publicationGenerationId).toBe(candidate.publicationGenerationId);
-      expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_site_manifests WHERE generation_id = ? AND retired_at IS NULL")
-        .get(candidate.publicationGenerationId)!.n).toBe(398);
+      expect(liveManifestCount(sqlite, "site", candidate.publicationGenerationId)).toBe(398);
     } else {
       expect(result).toMatchObject({
         stage: "publication-write",
@@ -891,10 +894,8 @@ describe("Safety Score V9 publication runner", () => {
         journal: { status: "skipped", reason: "publication-failed" },
       });
       expect(acceptedRows.all(...ACCEPTED_CACHE_KEYS)).toEqual(before);
-      expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_public_manifests WHERE generation_id = ? AND retired_at IS NULL")
-        .get(candidate.publicationGenerationId)!.n).toBe(0);
-      expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_site_manifests WHERE generation_id = ? AND retired_at IS NULL")
-        .get(candidate.publicationGenerationId)!.n).toBe(0);
+      expect(liveManifestCount(sqlite, "public", candidate.publicationGenerationId)).toBe(0);
+      expect(liveManifestCount(sqlite, "site", candidate.publicationGenerationId)).toBe(0);
       expect(await publicationAttempts.loadSafetyScoreV9FailedPublicationAttempt(db)).toMatchObject({
         outcome: "failed", failure: { stage: "publication-write", abortCause: { source: "publication-deadline", name: "TimeoutError" } },
       });
@@ -925,8 +926,7 @@ describe("Safety Score V9 publication runner", () => {
         publicationGenerationId: candidate.publicationGenerationId, abortCause: null, warnings: missingLaneCertificateWarnings,
         publicMaterialization: { status: "materialized", publicationGenerationId: candidate.publicationGenerationId, siteRepresentationCount: 398 },
       });
-      expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_site_manifests WHERE generation_id = ? AND retired_at IS NULL")
-        .get(candidate.publicationGenerationId)!.n).toBe(398);
+      expect(liveManifestCount(sqlite, "site", candidate.publicationGenerationId)).toBe(398);
     } else if (buildMs % 2) {
       expect(result).toMatchObject({
         abortCause: null,
@@ -945,8 +945,7 @@ describe("Safety Score V9 publication runner", () => {
       });
       expect(sqlite.prepare("SELECT generation_id FROM safety_score_public_manifests WHERE retired_at IS NULL").all())
         .toEqual([{ generation_id: prior.publicationGenerationId }]);
-      expect(sqlite.prepare("SELECT count(*) AS n FROM safety_score_site_manifests WHERE generation_id = ? AND retired_at IS NULL")
-        .get(candidate.publicationGenerationId)!.n).toBe(0);
+      expect(liveManifestCount(sqlite, "site", candidate.publicationGenerationId)).toBe(0);
     }
   });
 
