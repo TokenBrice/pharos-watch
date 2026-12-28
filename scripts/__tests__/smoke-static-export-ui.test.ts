@@ -2,9 +2,18 @@ import { EventEmitter } from "node:events";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
+import { JSDOM } from "jsdom";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vitest";
-import { parseSmokeOptions, routeLoopbackOnly, shiftReplayTimestamps, verifyRoute, watchRuntime } from "../maintenance/smoke-static-export-ui";
+import {
+  collectRouteDomSnapshot,
+  MANIFEST_FLAGSHIP_ROUTES,
+  parseSmokeOptions,
+  routeLoopbackOnly,
+  shiftReplayTimestamps,
+  verifyRoute,
+  watchRuntime,
+} from "../maintenance/smoke-static-export-ui";
 import { createStaticExportServer, type StaticExportReplayEntry } from "../maintenance/serve-static-export";
 import { withTempRepo } from "./helpers/test-state";
 
@@ -19,9 +28,27 @@ describe("offline export smoke CLI", () => {
     expect(parseSmokeOptions(["--data-status", "degraded-data"])).toEqual({
       outDir: resolve("out"), dataStatus: "degraded-data",
     });
-    expect(parseSmokeOptions(["--out-dir", "other", "--data-status=release-snapshot"])).toEqual({
-      outDir: resolve("other"), dataStatus: "release-snapshot",
+    expect(parseSmokeOptions(["--out-dir", "other", "--data-status=release-snapshot", "--manifest-out", ".tmp/manifest.json"])).toEqual({
+      outDir: resolve("other"), dataStatus: "release-snapshot", manifestOut: resolve(".tmp/manifest.json"),
     });
+    expect(MANIFEST_FLAGSHIP_ROUTES).toEqual(expect.arrayContaining([
+      "/",
+      "/stablecoin/usdt-tether/",
+      "/stablecoin/usdc-circle/",
+      "/stablecoin/usde-ethena/",
+      "/learn/scenarios/",
+      "/learn/scenarios/usdt-tether/",
+      "/safety-scores/",
+      "/depeg/",
+      "/yield/",
+      "/chains/",
+      "/compare/",
+      "/liquidity/",
+      "/flows/",
+      "/methodology/",
+      "/docs/",
+    ]));
+    expect(collectRouteDomSnapshot.toString()).not.toContain("__name");
     expect(parseSmokeOptions(["--help"])).toBeNull();
     expect(() => parseSmokeOptions([])).toThrow("--data-status must be");
     expect(() => parseSmokeOptions(["--data-status", "live"])).toThrow("--data-status must be");
@@ -162,5 +189,39 @@ describe("offline runtime errors", () => {
     } }) as unknown as Page;
     const runtime = await watchRuntime(page, origin, new Set());
     await expect(verifyRoute(page, origin, "/", runtime)).rejects.toThrow(diagnostic);
+  });
+
+  it("collects hydrated flagship DOM landmarks, route layouts, key figures, charts, tables, and text lengths", () => {
+    const dom = new JSDOM(`<!doctype html><html><body><main>
+      <section id="report-card">Safety score B+</section>
+      <section id="reserves">US Treasury bills</section>
+      <section id="how-it-breaks">
+        <section id="failure-scenario">
+          <div aria-label="Key figures">$140B supply</div>
+          <div data-route-layout="horizontal">Step 1</div>
+          <div data-route-layout="vertical">Step 1</div>
+        </section>
+      </section>
+      <div role="figure"><svg class="recharts-surface"></svg></div>
+      <table><tbody><tr><td>Row</td></tr></tbody></table>
+      <section id="hidden-sec" hidden><div data-route-layout="hidden">Ignore</div></section>
+    </main></body></html>`);
+    const prevDoc = globalThis.document;
+    const prevStyle = globalThis.getComputedStyle;
+    Object.assign(globalThis, { document: dom.window.document, getComputedStyle: dom.window.getComputedStyle });
+    try {
+      const snapshot = collectRouteDomSnapshot("/stablecoin/usdt-tether/");
+      expect(snapshot.route).toBe("/stablecoin/usdt-tether/");
+      expect(snapshot.landmarkIds).toEqual(["failure-scenario", "how-it-breaks", "report-card", "reserves"]);
+      expect(snapshot.routeLayoutCount).toBe(2);
+      expect(snapshot.chartCount).toBe(1);
+      expect(snapshot.tableCount).toBe(1);
+      expect(snapshot.hasKeyFigures).toBe(true);
+      expect(snapshot.landmarkTextLengths["failure-scenario"]).toBeGreaterThan(10);
+      expect(snapshot.landmarkTextLengths.main).toBeGreaterThan(snapshot.landmarkTextLengths["failure-scenario"]!);
+    } finally {
+      Object.assign(globalThis, { document: prevDoc, getComputedStyle: prevStyle });
+      dom.window.close();
+    }
   });
 });

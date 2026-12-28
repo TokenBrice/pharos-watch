@@ -71,6 +71,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       docs_inline_succeeded: ${{ steps.docs.outcome == 'success' }}
+      domain_tier: ${{ steps.classify.outputs.domain_tier }}
       matrix: ${{ steps.matrix.outputs.matrix }}
       pages_critical_css_full_pass: ${{ steps.classify.outputs.pages_critical_css_full_pass }}
       playwright_firefox_required: ${{ steps.classify.outputs.playwright_firefox_required }}
@@ -475,6 +476,41 @@ jobs:
             console.log(JSON.stringify(result));
           }
           NODE
+      - name: Acquire baseline DOM manifest from main
+        # Advisory baseline for hydrated DOM diffing. Runs before setup-workspace
+        # so GH_TOKEN never reaches candidate code; missing baseline degrades cleanly.
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PAGES_DOM_BASELINE_DIR: ${{ runner.temp }}/pharos-pages-dom-baseline
+        run: |
+          set -u
+          mkdir -p "${PAGES_DOM_BASELINE_DIR}"
+          target="${PAGES_DOM_BASELINE_DIR}/pages-dom-manifest.json"
+          rm -f "${target}"
+          work="$(mktemp -d "${RUNNER_TEMP}/dom-baseline.XXXXXX")"
+          trap 'rm -rf "${work}"' EXIT
+          cutoff="$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)"
+          if runs="$(gh run list --repo "${GH_REPO}" --workflow=nightly-validation.yml --branch=main --status=completed --limit=14 --json databaseId,headSha,createdAt,conclusion 2>/dev/null)"; then
+            while IFS=$'\t' read -r run_id head_sha; do
+              [[ -n "${run_id}" && -n "${head_sha}" ]] || continue
+              rm -rf "${work:?}"/*
+              if gh run download "${run_id}" --repo "${GH_REPO}" --name "pages-dom-manifest-${head_sha}" --dir "${work}" >/dev/null 2>&1; then
+                source_file="$(find "${work}" -type f -name 'pages-dom-manifest.json' -print -quit)"
+                if [[ -n "${source_file}" ]] && jq -e 'type == "object" and .schemaVersion == 1 and (.dataStatus == "release-snapshot" or .dataStatus == "degraded-data") and (.routes | type == "object" and (keys | length) > 0)' "${source_file}" >/dev/null 2>&1; then
+                  cp "${source_file}" "${target}"
+                  echo "Using baseline pages-dom-manifest-${head_sha} from nightly run ${run_id}."
+                  break
+                fi
+              fi
+            done < <(printf '%s' "${runs}" | jq -r --arg cutoff "${cutoff}" '[.[] | select(.createdAt >= $cutoff and .conclusion == "success")] | sort_by(.createdAt) | reverse | .[] | "\(.databaseId)\t\(.headSha)"')
+          fi
+          if [[ ! -s "${target}" ]]; then
+            rm -f "${target}"
+            echo "No baseline pages-dom-manifest found on main within 14 days; diff will report baseline-unavailable."
+          fi
       - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
         with:
           setup-node: "false"
@@ -490,6 +526,11 @@ jobs:
         # validation; degraded snapshots keep the production age assertion.
         env:
           PAGES_RELEASE_DATA_DIR: ${{ runner.temp }}/pharos-pages-release-data
+          PAGES_DOM_BASELINE_PATH: ${{ runner.temp }}/pharos-pages-dom-baseline/pages-dom-manifest.json
+          PAGES_DOMAIN_TIER: ${{ needs.prepare.outputs.domain_tier }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          PHAROS_VISUAL_QA: ${{ github.event_name == 'pull_request' && 'auto' || '' }}
           # Only CSS-pipeline inputs select a full critical-CSS pass; other
           # runs inline the gate-measured routes and reuse the prepared
           # workspace outputs for everything else.
@@ -514,6 +555,20 @@ jobs:
           overwrite: true
           retention-days: 7
           if-no-files-found: warn
+      - name: Upload Visual QA and DOM visibility report
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-qa-${{ github.sha }}
+          path: |
+            .tmp/pages-artifact/visual-qa/
+            .tmp/pages-artifact/pages-dom-manifest.json
+            .tmp/pages-artifact/dom-diff-report.json
+            .tmp/pages-artifact/operator-visibility-report.md
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: ignore
 
   pr-gate:
     name: PR gate

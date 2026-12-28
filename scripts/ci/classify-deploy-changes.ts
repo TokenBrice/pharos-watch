@@ -20,6 +20,7 @@ import {
 import { fetchWorkerDeployments, verifyActiveWorkerDeployment } from "./verify-worker-deployment.ts";
 import { collectGitPaths } from "../lib/changed-files.mts";
 import {
+  changedJsonTopLevelKeys,
   filterFilesByAllowedJsonKeys,
   hasLaneInputImpact,
   hasPagesArtifactImpact,
@@ -40,11 +41,20 @@ const ZERO_SHA: RegExp = /^0+$/;
 
 type GitExec = (file: string, args: readonly string[], options: { encoding: "utf8" }) => string;
 
+export type DomainChangeTier = "none" | "notify" | "sizeable-public-change";
+
+export interface DomainClassification {
+  domainReasons: string[];
+  domainTier: DomainChangeTier;
+}
+
 export interface DeployClassification {
   changedFiles: string[];
   deployRequired: boolean;
   docsChanged: boolean;
   docsOnly: boolean;
+  domainReasons: string[];
+  domainTier: DomainChangeTier;
   pagesArtifactRequired: boolean;
   pagesChanged: boolean;
   pagesCriticalCssFullPass: boolean;
@@ -273,6 +283,91 @@ export function hasV9ResourceImpact(
   return hasLaneInputImpact(relevant, v9ResourceLaneSpec({ cwd, fs }), { cwd, fs });
 }
 
+const LISTING_DECISION_PATHS = new Set([
+  "shared/data/stablecoins/listing-decisions.json",
+]);
+
+const SAFE_GIT_REF_RE = /^[A-Za-z0-9._/~^@{}][A-Za-z0-9._/~^@{}-]*$/;
+
+type BlobPresence = "present" | "absent" | "unknown";
+
+/**
+ * Check coin file presence at a ref using tree-only git commands so blobless
+ * shallow checkouts cannot misclassify a modified coin as added or removed.
+ */
+function coinBlobPresenceAtRef(
+  file: string,
+  ref: string,
+  exec: NonNullable<CoinJsonDiffContext["execFile"]>,
+): BlobPresence {
+  if (!ref || ZERO_SHA.test(ref) || !SAFE_GIT_REF_RE.test(ref)) return "unknown";
+  try {
+    exec("git", ["cat-file", "-e", `${ref}^{commit}`], { encoding: "utf8" });
+    const tree = exec("git", ["ls-tree", "--name-only", ref, "--", file], { encoding: "utf8" }).toString();
+    const entries = tree.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    return entries.includes(file) ? "present" : "absent";
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * Detect Operator-owned domain changes (methodology ledger/versions, listing
+ * decisions, coin listing status or add/remove, and editorial scenarios/changelogs)
+ * so CI surfaces an Operator Visibility Report before merge.
+ */
+export function classifyDomainChanges(
+  files: readonly string[],
+  coinJsonDiff?: CoinJsonDiffContext,
+): DomainClassification {
+  const sizeableReasons: string[] = [];
+  const notifyReasons: string[] = [];
+  const exec = coinJsonDiff?.execFile ?? ((cmd: string, args: readonly string[], options: { encoding: "utf8" }) => execFileSync(cmd, [...args], options));
+  for (const raw of files) {
+    const file = normalizeRepoPath(raw);
+    if (file === ".ci/adr3-methodology-ledger.json") {
+      sizeableReasons.push("Methodology ledger changed (.ci/adr3-methodology-ledger.json)");
+    } else if (file.startsWith("shared/lib/methodology-versions/")) {
+      sizeableReasons.push(`Methodology version source changed (${file})`);
+    } else if (LISTING_DECISION_PATHS.has(file)) {
+      sizeableReasons.push(`Listing decisions changed (${file})`);
+    } else if (isCoinJsonFile(file)) {
+      const coinId = file.slice("shared/data/stablecoins/coins/".length, -".json".length);
+      if (coinJsonDiff?.baseSha && coinJsonDiff?.headSha) {
+        const changedKeys = changedJsonTopLevelKeys(file, coinJsonDiff);
+        if (changedKeys !== null) {
+          if (changedKeys.includes("status")) {
+            sizeableReasons.push(`Coin listing status changed (${coinId})`);
+          }
+        } else {
+          const inBase = coinBlobPresenceAtRef(file, coinJsonDiff.baseSha, exec);
+          const inHead = coinBlobPresenceAtRef(file, coinJsonDiff.headSha, exec);
+          if (inBase === "absent" && inHead === "present") {
+            sizeableReasons.push(`Coin added to catalog (${coinId})`);
+          } else if (inBase === "present" && inHead === "absent") {
+            sizeableReasons.push(`Coin removed from catalog (${coinId})`);
+          } else {
+            notifyReasons.push(`Coin metadata changed (${coinId}; status diff unavailable)`);
+          }
+        }
+      } else {
+        notifyReasons.push(`Coin metadata changed (${coinId}; status diff unavailable)`);
+      }
+    } else if (file === "data/failure-scenarios.json") {
+      notifyReasons.push("Failure scenarios updated (data/failure-scenarios.json)");
+    } else if (file.startsWith("shared/data/methodology-changelogs/")) {
+      notifyReasons.push(`Methodology changelog updated (${file})`);
+    }
+  }
+  const domainReasons = [...new Set([...sizeableReasons, ...notifyReasons])].sort();
+  const domainTier: DomainChangeTier = sizeableReasons.length > 0
+    ? "sizeable-public-change"
+    : notifyReasons.length > 0
+      ? "notify"
+      : "none";
+  return { domainTier, domainReasons };
+}
+
 export function classifyChangedFiles(
   changedFiles: readonly string[],
   {
@@ -294,11 +389,14 @@ export function classifyChangedFiles(
   const workerChanged = hasWorkerDeployImpact(normalizedFiles, deployImpactOptions);
   const workerDeployRequired = hasWorkerReleaseImpact(normalizedFiles, deployImpactOptions);
   const generatedArtifactIds = selectChangedGeneratedArtifactIds(normalizedFiles);
+  const { domainTier, domainReasons } = classifyDomainChanges(normalizedFiles, coinJsonDiff);
   return {
     changedFiles: normalizedFiles,
     deployRequired: hasDeployImpact(normalizedFiles, deployImpactOptions),
     docsChanged: normalizedFiles.some((file) => hasOnlyInternalDocsImpact([file])),
     docsOnly: hasOnlyInternalDocsImpact(normalizedFiles),
+    domainReasons,
+    domainTier,
     pagesArtifactRequired,
     pagesChanged,
     pagesCriticalCssFullPass: hasCriticalCssPipelineImpact(normalizedFiles, deployImpactOptions),
@@ -330,6 +428,8 @@ export function classifyDeployChanges({
     deployRequired: true,
     docsChanged: false,
     docsOnly: false,
+    domainReasons: [`Domain diff unavailable (${reason})`],
+    domainTier: "notify",
     pagesArtifactRequired: true,
     pagesChanged: true,
     pagesCriticalCssFullPass: true,

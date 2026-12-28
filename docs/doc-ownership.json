@@ -1676,6 +1676,7 @@
             "scripts/lib/app-route-catalog.mjs",
             "scripts/lib/app-route-catalog.d.mts",
             "scripts/lib/safety-scores-replay.ts",
+            "scripts/ci/diff-pages-dom-manifest.ts",
             "scripts/maintenance/smoke-static-export-ui.ts",
             "scripts/maintenance/serve-static-export.ts",
             "scripts/maintenance/preview-agent.ts",
@@ -1688,6 +1689,7 @@
           ],
           "local": [
             { "path": "docs/scripts.md", "anchor": "smoke-and-operations" },
+            { "path": "docs/testing.md", "anchor": "pr-pages-artifact-validation" },
             { "path": "docs/testing.md", "anchor": "pr-outcomes-and-transport" }
           ]
         },
@@ -1736,6 +1738,10 @@
         {
           "sources": ["scripts/maintenance/generate-public-datasets.ts"],
           "tests": ["scripts/__tests__/public-dataset-cli.test.ts"]
+        },
+        {
+          "sources": ["scripts/ci/diff-pages-dom-manifest.ts"],
+          "tests": ["scripts/__tests__/diff-pages-dom-manifest.test.ts"]
         },
         {
           "sources": [

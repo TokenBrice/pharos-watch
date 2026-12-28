@@ -4,26 +4,100 @@ import { parse } from "parse5";
 import { STABLECOIN_DETAIL_HISTORY_PILOT_IDS } from "../../../src/lib/presentation-pilots.mjs";
 import { countVisibleMainTags, extractVisibleText, nodeHasSchemaType } from "../seo-html-parse.mjs";
 import { readCheckedInCoin } from "./inputs.mjs";
-import { collectElementTags, stripNonElementMarkup } from "./markup.mjs";
+import { collectElementTags, stripNonElementMarkup, VOID_ELEMENT_NAMES } from "./markup.mjs";
 import { PHAROS_ORIGIN } from "./routes.mjs";
 
 export const FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN = /^\/learn\/scenarios\/([^/]+)\/$/;
+export const LOADING_DOSSIER_TEXT = "Loading research dossier";
+
+export const CORE_FLAGSHIP_FAILURE_SCENARIO_IDS = new Set([
+  "usdt-tether",
+  "usdc-circle",
+  "usde-ethena",
+]);
+
+/**
+ * Inspect whether the initial static profile flush renders `#how-it-breaks`
+ * and `#failure-scenario` (outside any hidden streamed segment) with both a
+ * `RouteMap` (`[data-route-layout]`) and `Key figures` (`[aria-label="Key figures"]`).
+ */
+export function inspectFailureScenarioModule(tags, { isLoadingShell = false } = {}) {
+  let streamDepth = 0;
+  let scenarioDepth = 0;
+  let hasHowItBreaks = false;
+  let hasSection = false;
+  let hasRouteLayout = false;
+  let hasKeyFigures = false;
+  for (const { name, attrs, closing, selfClosing } of tags) {
+    if (closing) {
+      if (streamDepth && name === "div") streamDepth--;
+      if (scenarioDepth) scenarioDepth--;
+      continue;
+    }
+    const id = attrs.get("id");
+    if (name === "div" && !selfClosing && (streamDepth || (attrs.has("hidden") && id?.startsWith("S:")))) {
+      streamDepth++;
+      continue;
+    }
+    if (streamDepth) continue;
+    if (id === "how-it-breaks") hasHowItBreaks = true;
+    if (scenarioDepth === 0) {
+      if (id === "failure-scenario") {
+        hasSection = true;
+        if (!selfClosing && !VOID_ELEMENT_NAMES.has(name)) scenarioDepth = 1;
+      }
+    } else {
+      if (attrs.has("data-route-layout")) hasRouteLayout = true;
+      if (attrs.get("aria-label") === "Key figures") hasKeyFigures = true;
+      if (!selfClosing && !VOID_ELEMENT_NAMES.has(name)) scenarioDepth++;
+    }
+  }
+  return { hasHowItBreaks, hasSection, hasRouteLayout, hasKeyFigures, isLoadingShell: Boolean(isLoadingShell) };
+}
+
+function pushFailureScenarioModuleErrors(route, moduleState, errors, context) {
+  // Degraded-data or unseeded static exports render DetailLoadingShell alongside
+  // StablecoinDetailSeoContent (which only renders the #how-it-breaks link);
+  // hydrated browser smoke still enforces #failure-scenario on both modes.
+  if (!moduleState || moduleState.isLoadingShell) return;
+  if (!moduleState.hasSection) {
+    errors.push(`${route}: ${context} is missing the #failure-scenario module`);
+    return;
+  }
+  if (!moduleState.hasRouteLayout) {
+    errors.push(`${route}: #failure-scenario is missing [data-route-layout]`);
+  }
+  if (!moduleState.hasKeyFigures) {
+    errors.push(`${route}: #failure-scenario is missing [aria-label="Key figures"]`);
+  }
+}
 
 /**
  * An indexable dossier and its profile's `#how-it-breaks` section (which keeps
  * the approved thesis, stages and figures) link each other, the dossier's
- * Article is about the profile's `#stablecoin` node, and the hub links every
- * indexable dossier.
+ * Article is about the profile's `#stablecoin` node, the profile renders
+ * `#failure-scenario` with `[data-route-layout]` and `[aria-label="Key figures"]`,
+ * and the hub links every indexable dossier.
  */
 export function validateFailureScenarioDossiers(pageRecords, errors) {
   const byRoute = new Map(pageRecords.map((record) => [record.route, record]));
   const hub = byRoute.get("/learn/scenarios/");
+  const checkedProfiles = new Set();
   for (const record of pageRecords) {
     const coinId = FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN.exec(record.route)?.[1];
     if (!coinId || !record.indexable) continue;
     const profile = `/stablecoin/${coinId}/`;
-    if (byRoute.has(profile) && !byRoute.get(profile).hrefs.includes(record.route)) {
-      errors.push(`${profile}: How it breaks does not link its dossier ${record.route}`);
+    const profileRecord = byRoute.get(profile);
+    if (profileRecord) {
+      if (!profileRecord.hrefs.includes(record.route)) {
+        errors.push(`${profile}: How it breaks does not link its dossier ${record.route}`);
+      }
+      // If `#how-it-breaks` was already present, `collectStablecoinProfileRenderErrors`
+      // checked `#failure-scenario`; check here too when `#how-it-breaks` was dropped.
+      if (profileRecord.failureScenarioModule && !profileRecord.failureScenarioModule.hasHowItBreaks) {
+        pushFailureScenarioModuleErrors(profile, profileRecord.failureScenarioModule, errors, `profile for indexable dossier ${record.route}`);
+      }
+      checkedProfiles.add(profile);
     }
     if (!record.hrefs.some((href) => href === `${profile}#how-it-breaks` || href === `${PHAROS_ORIGIN}${profile}#how-it-breaks`)) {
       errors.push(`${record.route}: failure scenario dossier does not link back to ${profile}#how-it-breaks`);
@@ -36,6 +110,17 @@ export function validateFailureScenarioDossiers(pageRecords, errors) {
       errors.push(`/learn/scenarios/: hub does not link indexable dossier ${record.route}`);
     }
   }
+  if (hub) {
+    for (const coinId of CORE_FLAGSHIP_FAILURE_SCENARIO_IDS) {
+      const profile = `/stablecoin/${coinId}/`;
+      if (checkedProfiles.has(profile)) continue;
+      const profileRecord = byRoute.get(profile);
+      if (!profileRecord?.failureScenarioModule) continue;
+      if (!profileRecord.failureScenarioModule.hasHowItBreaks) {
+        pushFailureScenarioModuleErrors(profile, profileRecord.failureScenarioModule, errors, "core flagship profile");
+      }
+    }
+  }
 }
 
 export const STABLECOIN_PROFILE_ROUTE_PATTERN = /^\/stablecoin\/[^/]+\/$/;
@@ -44,7 +129,6 @@ const UNRESOLVED_GRADE_CLAIM_PATTERN = /\bN\/A (?:overall grade|report card)\b/;
 const UNRESOLVED_MARKDOWN_CLAIM_PATTERN = /\b(?:N\/A (?:overall grade|report card|grade)\b|N\/A\s*\/\s*100\b|(?:grade|score) (?:of )?N\/A\b)/i;
 const UNRESOLVED_OVERVIEW_CLAIM_PATTERN = /\bN\/A\b|\{\{[^{}\r\n]*\}\}/i;
 
-const LOADING_DOSSIER_TEXT = "Loading research dossier";
 // The server-rendered static profile (StablecoinDetailSeoContent), outside the dossier's Suspense boundary.
 const STATIC_PROFILE_MARKER = 'id="stablecoin-static-profile-title"';
 const HISTORY_PREVIEW_CAPTION_PATTERN = /Latest [\d,]+ of [\d,]+ archived incidents · as of \d{4}-\d{2}-\d{2} UTC\. Recorded history; coverage may be incomplete\./;
@@ -113,7 +197,7 @@ function validateStablecoinProfileHistoryPreview(route, html, tags, errors) {
 
 // Only synchronous dossier landmarks belong in the initial flush. Chart
 // internals and later interactive chunks may still use streamed segments.
-const CORE_PROFILE_IDS = new Set([
+export const CORE_PROFILE_IDS = new Set([
   "stablecoin-static-profile-title", "overview", "risk", "report-card", "info", "how-it-breaks",
   "reserves", "mechanism", "collateralization", "mint-authority", "bridging", "freeze-seizure", "failure-scenario", "oracle",
   "backing-evidence", "exit-evidence", "control-evidence", "contracts", "key-links",
@@ -140,6 +224,11 @@ export function collectStablecoinProfileRenderErrors(route, html, filePath, tags
   const errors = [];
   const elements = tags ?? collectElementTags(stripNonElementMarkup(html));
   checkStreamedProfile(route, elements, errors);
+  const isLoadingShell = html.includes(LOADING_DOSSIER_TEXT);
+  const scenarioModule = inspectFailureScenarioModule(elements, { isLoadingShell });
+  if (scenarioModule.hasHowItBreaks) {
+    pushFailureScenarioModuleErrors(route, scenarioModule, errors, "#how-it-breaks");
+  }
   const unresolved = html.match(UNRESOLVED_GRADE_CLAIM_PATTERN);
   if (unresolved) errors.push(`${route}: profile HTML renders an unresolved claim ("${unresolved[0]}")`);
   const markdownPath = path.join(path.dirname(filePath), "index.md");

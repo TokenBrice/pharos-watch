@@ -8,6 +8,7 @@ import {
   activatedWorkerBase,
   classifyChangedFiles,
   classifyDeployChanges,
+  classifyDomainChanges,
   emitGithubOutputs,
   hasCriticalCssPipelineImpact,
   hasDeployImpact,
@@ -344,6 +345,100 @@ describe("V9 resource selection", () => {
     expect(classifyChangedFiles([coinPath], {
       coinJsonDiff: { baseSha: "a".repeat(40), headSha: "b".repeat(40), execFile: () => { throw new Error("new file"); } },
     })).toMatchObject({ v9ResourceRequired: true, pagesArtifactRequired: true });
+  });
+
+  it("classifies Operator-owned domain changes (methodology ledger/versions, listing decisions, coin status/add/remove) fail-closed", () => {
+    expect(classifyDomainChanges([".ci/adr3-methodology-ledger.json"]).domainTier).toBe("sizeable-public-change");
+    expect(classifyDomainChanges(["shared/lib/methodology-versions/safety-score.ts"]).domainTier).toBe("sizeable-public-change");
+    expect(classifyDomainChanges(["shared/data/stablecoins/listing-decisions.json"]).domainTier).toBe("sizeable-public-change");
+    expect(classifyDomainChanges(["data/failure-scenarios.json"]).domainTier).toBe("notify");
+    expect(classifyDomainChanges(["src/components/header.tsx"]).domainTier).toBe("none");
+
+    const coinPath = "shared/data/stablecoins/coins/usdc-circle.json";
+    const baseSha = "a".repeat(40);
+    const headSha = "b".repeat(40);
+    const makeDiff = (baseObj: unknown | null, headObj: unknown | null, { failBaseCommit = false, failShow = false } = {}) => ({
+      baseSha,
+      headSha,
+      execFile: (_cmd: string, args: readonly string[]) => {
+        if (args[0] === "cat-file") {
+          if (failBaseCommit && args[2] === `${baseSha}^{commit}`) throw new Error("missing commit");
+          return "";
+        }
+        if (args[0] === "ls-tree") {
+          const ref = args[2];
+          if (ref === baseSha) return baseObj === null ? "" : `${coinPath}\n`;
+          if (ref === headSha) return headObj === null ? "" : `${coinPath}\n`;
+          throw new Error(`unexpected ls-tree ${ref}`);
+        }
+        if (failShow) throw new Error("blobless fetch error");
+        const spec = args[1] ?? "";
+        if (spec === `${baseSha}:${coinPath}`) {
+          if (baseObj === null) throw new Error("missing base");
+          return JSON.stringify(baseObj);
+        }
+        if (spec === `${headSha}:${coinPath}`) {
+          if (headObj === null) throw new Error("missing head");
+          return JSON.stringify(headObj);
+        }
+        throw new Error(`unexpected ${spec}`);
+      },
+    });
+
+    // Coin JSON changed without diff refs fails closed to notify (never silent none).
+    expect(classifyDomainChanges([coinPath])).toMatchObject({
+      domainTier: "notify",
+      domainReasons: ["Coin metadata changed (usdc-circle; status diff unavailable)"],
+    });
+
+    expect(classifyDomainChanges([coinPath], makeDiff(
+      { id: "usdc-circle", status: "active", oneLiner: "a" },
+      { id: "usdc-circle", status: "frozen", oneLiner: "a" },
+    ))).toMatchObject({ domainTier: "sizeable-public-change", domainReasons: ["Coin listing status changed (usdc-circle)"] });
+
+    expect(classifyDomainChanges([coinPath], makeDiff(
+      { id: "usdc-circle", status: "active", oneLiner: "a" },
+      { id: "usdc-circle", status: "active", oneLiner: "b" },
+    ))).toEqual({ domainTier: "none", domainReasons: [] });
+
+    expect(classifyDomainChanges([coinPath], makeDiff(
+      null,
+      { id: "usdc-circle", status: "active" },
+    ))).toMatchObject({ domainTier: "sizeable-public-change", domainReasons: ["Coin added to catalog (usdc-circle)"] });
+
+    expect(classifyDomainChanges([coinPath], makeDiff(
+      { id: "usdc-circle", status: "active" },
+      null,
+    ))).toMatchObject({ domainTier: "sizeable-public-change", domainReasons: ["Coin removed from catalog (usdc-circle)"] });
+
+    // Blob-read failure on a modified coin present in both trees never misclassifies as add/remove.
+    expect(classifyDomainChanges([coinPath], makeDiff(
+      { id: "usdc-circle", status: "active" },
+      { id: "usdc-circle", status: "active" },
+      { failShow: true },
+    ))).toMatchObject({ domainTier: "notify", domainReasons: ["Coin metadata changed (usdc-circle; status diff unavailable)"] });
+
+    // Missing base commit object fails closed to notify instead of claiming coin addition.
+    expect(classifyDomainChanges([coinPath], makeDiff(
+      null,
+      { id: "usdc-circle", status: "active" },
+      { failBaseCommit: true },
+    ))).toMatchObject({ domainTier: "notify", domainReasons: ["Coin metadata changed (usdc-circle; status diff unavailable)"] });
+
+    expect(classifyChangedFiles([".ci/adr3-methodology-ledger.json"])).toMatchObject({
+      domainTier: "sizeable-public-change",
+    });
+
+    // Failed git range diff fails closed to domainTier=notify.
+    expect(classifyDeployChanges({
+      eventName: "push",
+      baseSha,
+      headSha,
+      execFile: () => { throw new Error("range unavailable"); },
+    })).toMatchObject({
+      domainTier: "notify",
+      domainReasons: [expect.stringContaining("Domain diff unavailable")],
+    });
   });
 });
 

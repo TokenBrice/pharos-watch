@@ -1,50 +1,24 @@
 <!--
-Write everything above "Engineering & CI verification" for the Operator: a stablecoin domain expert who does not read code.
-Plain language only: no repo paths, JSON diffs, lane names or CI jargon. Never include API keys, verification tokens, private requester details or secrets.
+Write everything above "Engineering & CI verification" in plain language for the Operator (no repo paths, JSON diffs, lane names or CI jargon). Never include API keys, tokens, private requester details or secrets.
 -->
-
-Operator Signoff: none | required
-
-<!-- Keep exactly one value. `required`: this PR changes methodology, scores or grades, listings, delistings or waivers, public copy, or anything readers see. `none`: engineering-only work approved by cross-model review. -->
 
 ## What Changes for Readers
 
 Nothing readers see changes.
 
-<!-- Otherwise, one or two plain sentences per change, as a reader of pharos.watch would notice it. -->
+<!-- Otherwise, summarize in plain sentences what readers of pharos.watch will notice, including any coins, grades, listings, or methodology versions moved. -->
 
-## Coins & Grades Moved
-
-none
-
-<!-- Otherwise replace `none` with a table:
-| Coin | Measure | Before | After | Why |
-| --- | --- | --- | --- | --- |
--->
-
-## Local Preview & Visual QA Evidence
+## Visual & Domain Impact
 
 none
 
-<!-- For any visible change, attach screenshots or the visual QA contact sheet from the local preview build of the affected pages (desktop and mobile). No hosted preview URLs. -->
+<!-- For any visible or domain-facing change, attach local Before/After screenshots (`npm run qa:visual -- --base-dir <prior>`) or candidate-only screenshots from the PR `visual-qa-<sha>` artifact, and summarize any flagged Operator Visibility Report findings. -->
 
 ## Owner Decisions Applied
 
 none
 
-<!-- List each Operator ruling this PR carries out as `DEC-YYYYMMDD-N` or an issue-comment permalink. -->
-
-## Methodology Version
-
-unchanged
-
-<!-- Otherwise: methodology name, old → new version, and the changelog entry readers will see. -->
-
-## Rollback
-
-Revert this PR.
-
-<!-- Add anything a revert alone does not undo: regenerated data, a database migration, a published score or a cache. -->
+<!-- Cite each Operator ruling this PR applies as `DEC-YYYYMMDD-N` or an issue-comment permalink. Note any rollback steps beyond reverting this PR. -->
 
 <details>
 <summary>Engineering & CI verification</summary>
@@ -52,7 +26,7 @@ Revert this PR.
 - Why:
 - Focused checks:
 - Docs updated: yes / not needed
-<!-- Required for engineering signoff. Replace the placeholders with model IDs and APPROVE, APPROVED, PASS or APPROVE_WITH_FIXES. Remove the line if inapplicable. -->
+<!-- Required for engineering signoff on CI/architecture/gate changes. Replace placeholders with model IDs and verdict, or remove if inapplicable. -->
 Cross-Model-Review: <reviewer> (author: <author>) -> <verdict>
 - ADR changes: none
 - Follow-ups: none

@@ -153,6 +153,39 @@ describe("CI security and action pinning", () => {
     expect(tokenSteps[0]?.run).toContain("gh pr view");
     expect(steps.indexOf(tokenSteps[0]!)).toBeLessThan(steps.findIndex((step) => step.uses === localWorkspaceAction));
 
+    // pages-artifact confines all token-bearing steps before setup-workspace,
+    // gates PHAROS_VISUAL_QA=auto strictly on pull_request, and uploads visual-qa.
+    const pagesJob = prWorkflow().jobs["pages-artifact"];
+    expect(pagesJob.permissions).toEqual({ contents: "read", actions: "read" });
+    const pagesSteps = pagesJob.steps ?? [];
+    const pagesSetupIdx = pagesSteps.findIndex((step) => step.uses === localWorkspaceAction);
+    const pagesTokenSteps = pagesSteps.filter((step) => step.env?.GH_TOKEN !== undefined);
+    expect(pagesTokenSteps.length).toBeGreaterThanOrEqual(2);
+    for (const step of pagesTokenSteps) {
+      expect(pagesSteps.indexOf(step)).toBeLessThan(pagesSetupIdx);
+    }
+    const replayStep = namedStep(pagesSteps, "Replay release data and enforce Pages artifact gates");
+    expect(replayStep?.env?.PHAROS_VISUAL_QA).toBe("${{ github.event_name == 'pull_request' && 'auto' || '' }}");
+    expect(replayStep?.env?.PR_BASE_SHA).toBeTruthy();
+    expect(replayStep?.env?.PR_HEAD_SHA).toBeTruthy();
+    const visualUpload = namedStep(pagesSteps, "Upload Visual QA and DOM visibility report");
+    expect(visualUpload?.if).toContain("github.event_name == 'pull_request'");
+    expect(visualUpload?.with?.name).toBe("visual-qa-${{ github.sha }}");
+
+    const baselineAcquire = namedStep(pagesSteps, "Acquire baseline DOM manifest from main");
+    expect(baselineAcquire?.run).toContain('.conclusion == "success"');
+    expect(baselineAcquire?.run).toContain("(keys | length) > 0");
+
+    // Baseline hydrated DOM manifest is uploaded separately in nightly (main)
+    // only on success() and never bundled into pages-release-data.
+    const nightlyLighthouse = nightlyWorkflow().jobs.lighthouse;
+    expect(nightlyLighthouse.if).toContain("github.ref == 'refs/heads/main'");
+    const baselineUpload = namedStep(nightlyLighthouse.steps, "Retain hydrated Pages DOM manifest baseline");
+    expect(baselineUpload?.if).toContain("success()");
+    expect(baselineUpload?.if).toContain("refs/heads/main");
+    expect(baselineUpload?.with?.name).toBe("pages-dom-manifest-${{ github.sha }}");
+    expect(readRepoFile(".github/workflows/pages-release.yml")).not.toContain("pages-dom-manifest");
+
     for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor", "dex-drift-monitor"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
       const lookup = workflow.includes("uses: $/.github/actions/upsert-incident-issue")

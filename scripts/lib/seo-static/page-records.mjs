@@ -13,7 +13,12 @@ import {
 } from "../seo-html-parse.mjs";
 import { collectElementTags, stripNonElementMarkup, VOID_ELEMENT_NAMES } from "./markup.mjs";
 import { collectSnippetTextErrors, collectStaticPreviewErrors } from "./previews.mjs";
-import { STABLECOIN_PROFILE_ROUTE_PATTERN, collectStablecoinProfileRenderErrors } from "./profiles.mjs";
+import {
+  LOADING_DOSSIER_TEXT,
+  STABLECOIN_PROFILE_ROUTE_PATTERN,
+  collectStablecoinProfileRenderErrors,
+  inspectFailureScenarioModule,
+} from "./profiles.mjs";
 import { isIndexable } from "./robots.mjs";
 import { PHAROS_ORIGIN, STATIC_PREVIEW_ROUTES, isRetiredInternalRoute } from "./routes.mjs";
 import { JSDOM } from "./runtime.mjs";
@@ -244,6 +249,9 @@ export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
     profileRenderErrors: STABLECOIN_PROFILE_ROUTE_PATTERN.test(route)
       ? collectStablecoinProfileRenderErrors(route, html, filePath, tags)
       : [],
+    failureScenarioModule: STABLECOIN_PROFILE_ROUTE_PATTERN.test(route)
+      ? inspectFailureScenarioModule(tags, { isLoadingShell: html.includes(LOADING_DOSSIER_TEXT) })
+      : null,
     snippetTextErrors: indexable ? collectSnippetTextErrors(route, html) : [],
   };
 }
