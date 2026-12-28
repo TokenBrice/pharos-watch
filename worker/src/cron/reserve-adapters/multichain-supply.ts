@@ -38,6 +38,28 @@ export interface MultichainSupplyContribution {
   observedAt?: number;
 }
 
+export function formatSupplyContributions(
+  contributions: readonly MultichainSupplyContribution[],
+): Record<string, unknown> {
+  const primary = contributions[0];
+  return {
+    supplyContributions: contributions.map((contribution) => ({
+      chain: contribution.chain,
+      tokenAddress: contribution.tokenAddress,
+      supplyRaw: contribution.raw.toString(),
+      decimals: contribution.decimals,
+      ...(contribution.observedAt != null ? { observedAt: contribution.observedAt } : {}),
+    })),
+    ...(primary
+      ? {
+          supplyRaw: primary.raw.toString(),
+          supplyDecimals: primary.decimals,
+          supplyTokenAddress: primary.tokenAddress,
+        }
+      : {}),
+  };
+}
+
 export interface MultichainSupplyAggregate {
   contributions: MultichainSupplyContribution[];
   omittedNonEvmChains: string[];

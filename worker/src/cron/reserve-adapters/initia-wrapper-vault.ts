@@ -11,6 +11,7 @@ import {
   requireRecord,
   decimalNumberFromBigInt,
   notApplicableFreshnessMetadata,
+  parseJsonSchema,
   requireJsonInput,
   reserveInfoWarning,
   reserveDegradedWarning,
@@ -127,14 +128,7 @@ interface TransportFailure {
 }
 
 function parseWithSchema<T extends z.ZodType>(schema: T, raw: unknown, label: string): z.output<T> {
-  const parsed = schema.safeParse(raw);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(
-      `${ADAPTER}: ${label} failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-    );
-  }
-  return parsed.data;
+  return parseJsonSchema(schema, raw, `${ADAPTER}: ${label}`);
 }
 
 function parseMoveResource(value: string, label: string): ParsedMoveResource {

@@ -167,11 +167,6 @@ async function collectBlacklistActivitySnapshot(
   }
 }
 
-export async function collectWeeklyBlacklistActivity(db: D1Database, period: DigestEventPeriod) {
-  const [activity] = await collectBlacklistActivitySnapshot(db, [period]);
-  return activity;
-}
-
 export async function collectWeeklyBlacklistPeriods(
   db: D1Database,
   periods: { current: DigestEventPeriod; prior: DigestEventPeriod },

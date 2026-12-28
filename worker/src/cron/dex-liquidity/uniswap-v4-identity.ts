@@ -154,17 +154,6 @@ function decodeVerifiedInitializePoolKey(input: {
   }
 }
 
-/** The indexed id bounds the log query; no fee/tick/hook permutations are tried. */
-export function resolveUniswapV4InitializePoolKey(input: {
-  logs: unknown;
-  poolId: `0x${string}`;
-  poolManagerAddress: `0x${string}`;
-  blockNumber: number;
-}): PoolKey | null {
-  const key = decodeVerifiedInitializePoolKey(input);
-  return key && key.hookAddress === UNISWAP_V4_HOOK_FREE_ADDRESS ? key : null;
-}
-
 interface Dependencies {
   blockNumber: typeof fetchEvmBlockNumber;
   header: typeof fetchEvmBlockHeader;

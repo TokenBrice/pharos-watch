@@ -3,7 +3,7 @@ import { formatDigestDataNote } from "@shared/lib/digest-data-notes";
 import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
 import { cancelResponseBodyQuietly, readResponseTextBoundedWithSignal } from "../../lib/response-body";
 import { parseJsonObject } from "../../lib/json-parse";
-import { escapeHtml } from "../common/html";
+import { escapeHtml } from "@shared/lib/markup-escape";
 import { logTelegramEvent } from "../common/log";
 import {
   classifyTelegramCaughtFailure,
@@ -68,7 +68,7 @@ export async function postTelegramBotApi(
   return fetch(...buildTelegramBotApiRequest(botToken, method, payload, options));
 }
 
-export { escapeHtml } from "../common/html";
+export { escapeHtml } from "@shared/lib/markup-escape";
 
 
 /**

@@ -89,6 +89,7 @@ export function collectPdfAnchors(html: string, visit?: {
 
 export {
   isHttpJsonInput,
+  parseJsonSchema,
   requireHtmlInput,
   requireJsonInput,
   requireJsonInputFromConfig,
@@ -151,6 +152,7 @@ export {
 } from "./request";
 export { fetchDefiLlamaPrices } from "./defillama";
 export {
+  executeMulticallObservationPlan,
   fetchErc20Balance,
   fetchErc20TotalSupply,
   fetchOnchainMulticall3,
@@ -171,6 +173,7 @@ export {
   aggregateMultichainErc20Supply,
   aggregateScopedLiabilitySupply,
   evaluateLiabilityCoverage,
+  formatSupplyContributions,
   pinnedEvmTokenReader,
   unscopedOmissionWarnings,
   type MultichainSupplyAggregate,

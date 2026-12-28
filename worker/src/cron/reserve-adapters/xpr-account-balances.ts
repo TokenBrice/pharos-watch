@@ -12,6 +12,7 @@ import {
   computeUnknownExposurePct,
   isHttpJsonInput,
   notApplicableFreshnessMetadata,
+  parseJsonSchema,
   requireJsonInput,
   reserveInfoWarning,
   slicesFromValues,
@@ -42,12 +43,7 @@ const XprCurrencyStatsPayloadSchema = z.record(z.string(), z.unknown());
 const XprCurrencyBalancesPayloadSchema = z.array(z.unknown());
 
 function parseXprPayload<T>(schema: z.ZodType<T>, payload: unknown, action: string): T {
-  const parsed = schema.safeParse(payload);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(`${ADAPTER_KEY}: ${action} response failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
-  }
-  return parsed.data;
+  return parseJsonSchema(schema, payload, `${ADAPTER_KEY}: ${action} response`);
 }
 
 interface XprReadBatch {

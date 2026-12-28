@@ -8,11 +8,11 @@ A small off-catalog metadata set preserves historical PSI and monitoring continu
 
 PSI historical assets preserve important collapse events in systems that would otherwise undercount past systemic stress after an asset leaves the tracked dashboard.
 
-The PSI-eligible monitoring set combines active tracked assets with the historical set (`PSI_ELIGIBLE_STABLECOINS` / `PSI_ELIGIBLE_IDS`), excluding every non-active tracked entry. Depeg detection and supply backfill use this monitoring universe. DEWS additionally excludes NAV tokens. Daily supply snapshots separately compose active tracked assets plus historical PSI IDs and snapshot only non-restored observations actually present in the cache.
+The PSI-eligible monitoring set combines active tracked assets with the historical set (`PSI_ELIGIBLE_STABLECOINS` / `PSI_ELIGIBLE_META_BY_ID`), excluding every non-active tracked entry. Depeg detection and supply backfill use this monitoring universe. DEWS additionally excludes NAV tokens. Daily supply snapshots separately compose active tracked assets plus historical PSI IDs and snapshot only non-restored observations actually present in the cache.
 
 Two scope details do not follow from that rule:
 
-- `CORE_PSI_ELIGIBLE_IDS` (core-aggregate active + historical assets) is narrower than `PSI_ELIGIBLE_IDS`; live PSI uses this narrower set. Historical replay and recompute use dated v1/v2 core membership windows plus historical assets, retaining former members until their applicable exits. Each day's denominator sums available market caps for that day's eligible assets.
+- `CORE_PSI_ELIGIBLE_IDS` (core-aggregate active + historical assets) is narrower than `PSI_ELIGIBLE_META_BY_ID`; live PSI uses this narrower set. Historical replay and recompute use dated v1/v2 core membership windows plus historical assets, retaining former members until their applicable exits. Each day's denominator sums available market caps for that day's eligible assets.
 - Canonical ID resolution includes historical assets for PSI-inclusive internal lookups, while public readable resolution excludes them. DDR first-seen membership excludes both UST and IRON (`policyUniverseIncluded=false`); historical terminal-validation examples do not enroll them in public forecasting.
 
 ---

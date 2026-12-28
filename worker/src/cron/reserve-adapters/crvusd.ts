@@ -20,6 +20,7 @@ import {
   fetchOnchainMulticall3,
   normalizeSlices,
   notApplicableFreshnessMetadata,
+  parseJsonSchema,
   requireJsonInput,
   requireOnchainInput,
   reserveDegradedWarning,
@@ -1141,13 +1142,7 @@ export const fetchCrvUsdReserves: AdapterFn = async (_coin, config, signal, ctx)
     fetchYieldBasisOutcome(signal, ctx),
     fetchLendOperatorExposure(signal, ctx, warnings),
   ]);
-  const parsedPayload = CurveMarketsPayloadSchema.safeParse(rawPayload);
-  if (!parsedPayload.success) {
-    const issue = parsedPayload.error.issues[0];
-    throw new Error(
-      `crvusd Curve markets payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-    );
-  }
-  const result = adaptCrvUsd(parsedPayload.data, yieldBasis, lendOperator, warnings);
+  const payload = parseJsonSchema(CurveMarketsPayloadSchema, rawPayload, "crvusd Curve markets payload");
+  const result = adaptCrvUsd(payload, yieldBasis, lendOperator, warnings);
   return { ...result, metadata: { ...result.metadata, observedBlock: plan.observedBlock } };
 };

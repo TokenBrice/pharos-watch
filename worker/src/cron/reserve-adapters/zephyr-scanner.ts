@@ -10,6 +10,7 @@ import {
   requireJsonInputFromConfig,
   freshnessMetadataFromTimestamp,
   parseFiniteNumber,
+  parseJsonSchema,
   parsePositiveNumericLike,
   summarizeSourceTimestampsRequiringCoverage,
 } from "./helpers";
@@ -443,12 +444,8 @@ export const fetchZephyrScannerReserves: AdapterFn = async (coin, config, signal
   if (stale) throw new Error("zephyr-scanner upstream reported x-stale");
   const payload = parseJson(body);
   if (!payload.ok) throw new Error("zephyr-scanner JSON parse failed");
-  const parsed = ZephyrSnapshotPayloadSchema.safeParse(payload.value);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(`zephyr-scanner payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
-  }
-  const result = adaptZephyrScanner(parsed.data, coin.id);
+  const parsed = parseJsonSchema(ZephyrSnapshotPayloadSchema, payload.value, "zephyr-scanner payload");
+  const result = adaptZephyrScanner(parsed, coin.id);
   if (retried) {
     const timestamp = result.metadata?.sourceTimestamp;
     const newest = result.metadata?.newestSourceTimestamp;

@@ -2,20 +2,18 @@ import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { decodeAbiParameters } from "viem/utils";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData, encodeUint256 } from "../../lib/evm-selectors";
 import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
-import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import { resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import {
   boolObservation,
   customObservation,
-  executeEvmObservationPlan,
   pinnedBlockPlan,
   uint256Observation,
-  type AnyEvmObservationField,
 } from "../../lib/reserve-observation/evm-observation-plan";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
-  fetchOnchainMulticall3,
+  executeMulticallObservationPlan,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   reserveDegradedWarning,
@@ -87,27 +85,6 @@ function decodeMarketLiquidity(raw: `0x${string}`): readonly [bigint, bigint, bi
   } catch {
     throw new Error(`${ADAPTER_KEY} getMarketLiquidity returned invalid data`);
   }
-}
-
-async function executeObservationPlan<const Fields extends readonly AnyEvmObservationField[]>(
-  fields: Fields,
-  chain: string,
-  signal: AbortSignal,
-  ctx?: AdapterContext,
-): Promise<Awaited<ReturnType<typeof executeEvmObservationPlan<Fields>>>> {
-  return executeEvmObservationPlan({
-    adapterKey: ADAPTER_KEY,
-    fields,
-    read: (calls) => fetchOnchainMulticall3({
-      calls,
-      chain,
-      signal,
-      ctx,
-      rpcUrl: ETHEREUM_RPC_URL,
-      fallbackRpcUrl: ETHEREUM_FALLBACK_RPC_URL,
-      timeoutMs: 12_000,
-    }),
-  });
 }
 
 export function adaptThreeJaneUsd3Snapshot(snapshot: ThreeJaneUsd3Snapshot): AdapterResult {
@@ -245,32 +222,45 @@ export const fetchThreeJaneUsd3Reserves: AdapterFn = async (coin, config, signal
     timeoutMs: 12_000,
   });
 
-  const core = await executeObservationPlan([
-    uint256Observation({ label: "nav", contract: contractAddress, data: NAV_SELECTOR }),
-    uint256Observation({ label: "totalAssets", contract: contractAddress, data: TOTAL_ASSETS_SELECTOR }),
-    uint256Observation({ label: "totalSupply", contract: contractAddress, data: TOTAL_SUPPLY_SELECTOR }),
-    uint256Observation({
-      label: "totalSupplyDecimals",
-      contract: contractAddress,
-      data: DECIMALS_SELECTOR,
-      verify: (value) => value === BigInt(USDC_DECIMALS) ? null : "share token decimals drifted",
-    }),
-    uint256Observation({ label: "localWaUsdc", contract: contractAddress, data: BALANCE_OF_WAUSDC_SELECTOR }),
-    uint256Observation({ label: "suppliedWaUsdc", contract: contractAddress, data: SUPPLIED_WAUSDC_SELECTOR }),
-    customObservation({
-      label: "marketLiquidity",
-      contract: contractAddress,
-      data: GET_MARKET_LIQUIDITY_SELECTOR,
-      decode: decodeMarketLiquidity,
-    }),
-    uint256Observation({
-      label: "availableWithdraw",
-      contract: contractAddress,
-      data: `${AVAILABLE_WITHDRAW_LIMIT_SELECTOR}${ZERO_ADDRESS.slice(2).padStart(64, "0")}`,
-    }),
-    boolObservation({ label: "isShutdown", contract: contractAddress, data: IS_SHUTDOWN_SELECTOR }),
-    uint256Observation({ label: "idleUsdc", contract: USDC_ADDRESS, data: encodeBalanceOfCallData(contractAddress) }),
-  ] as const, input.chain, signal, blockPlan.ctx);
+  const callOptions = {
+    adapterKey: ADAPTER_KEY,
+    chain: input.chain,
+    signal,
+    ctx: blockPlan.ctx,
+    rpcUrl: ETHEREUM_RPC_URL,
+    fallbackRpcUrl: ETHEREUM_FALLBACK_RPC_URL,
+    timeoutMs: 12_000,
+  };
+
+  const core = await executeMulticallObservationPlan({
+    ...callOptions,
+    fields: [
+      uint256Observation({ label: "nav", contract: contractAddress, data: NAV_SELECTOR }),
+      uint256Observation({ label: "totalAssets", contract: contractAddress, data: TOTAL_ASSETS_SELECTOR }),
+      uint256Observation({ label: "totalSupply", contract: contractAddress, data: TOTAL_SUPPLY_SELECTOR }),
+      uint256Observation({
+        label: "totalSupplyDecimals",
+        contract: contractAddress,
+        data: DECIMALS_SELECTOR,
+        verify: (value) => value === BigInt(USDC_DECIMALS) ? null : "share token decimals drifted",
+      }),
+      uint256Observation({ label: "localWaUsdc", contract: contractAddress, data: BALANCE_OF_WAUSDC_SELECTOR }),
+      uint256Observation({ label: "suppliedWaUsdc", contract: contractAddress, data: SUPPLIED_WAUSDC_SELECTOR }),
+      customObservation({
+        label: "marketLiquidity",
+        contract: contractAddress,
+        data: GET_MARKET_LIQUIDITY_SELECTOR,
+        decode: decodeMarketLiquidity,
+      }),
+      uint256Observation({
+        label: "availableWithdraw",
+        contract: contractAddress,
+        data: `${AVAILABLE_WITHDRAW_LIMIT_SELECTOR}${ZERO_ADDRESS.slice(2).padStart(64, "0")}`,
+      }),
+      boolObservation({ label: "isShutdown", contract: contractAddress, data: IS_SHUTDOWN_SELECTOR }),
+      uint256Observation({ label: "idleUsdc", contract: USDC_ADDRESS, data: encodeBalanceOfCallData(contractAddress) }),
+    ] as const,
+  });
 
   const suppliedWaUsdcRaw = core.values.suppliedWaUsdc;
   const localWaUsdcRaw = core.values.localWaUsdc;
@@ -292,18 +282,21 @@ export const fetchThreeJaneUsd3Reserves: AdapterFn = async (coin, config, signal
   const creditPositionRaw = suppliedWaUsdcRaw - boundedMarketLiquidPositionRaw;
   const totalLiquidWaUsdcRaw = localWaUsdcRaw + boundedMarketLiquidPositionRaw;
 
-  const conversion = await executeObservationPlan([
-    uint256Observation({
-      label: "liquidPositionAssets",
-      contract: WAUSDC_ADDRESS,
-      data: `${CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(totalLiquidWaUsdcRaw)}`,
-    }),
-    uint256Observation({
-      label: "creditPositionAssets",
-      contract: WAUSDC_ADDRESS,
-      data: `${CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(creditPositionRaw)}`,
-    }),
-  ] as const, input.chain, signal, blockPlan.ctx);
+  const conversion = await executeMulticallObservationPlan({
+    ...callOptions,
+    fields: [
+      uint256Observation({
+        label: "liquidPositionAssets",
+        contract: WAUSDC_ADDRESS,
+        data: `${CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(totalLiquidWaUsdcRaw)}`,
+      }),
+      uint256Observation({
+        label: "creditPositionAssets",
+        contract: WAUSDC_ADDRESS,
+        data: `${CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(creditPositionRaw)}`,
+      }),
+    ] as const,
+  });
 
   return adaptThreeJaneUsd3Snapshot({
     contractAddress,

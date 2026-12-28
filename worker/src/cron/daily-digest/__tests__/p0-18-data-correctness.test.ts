@@ -12,7 +12,7 @@ import { collectHistoricalContext } from "../collectors-history";
 import { buildDailyDigestInput } from "../input";
 import { DEPEG_LIFECYCLE_FLAGS_CACHE_KEY } from "../../../lib/depeg-lifecycle";
 import { buildUserPrompt } from "../prompt";
-import { BLACKLIST_EVENT_COVERAGE_KEY, collectWeeklyBlacklistActivity, collectWeeklyBlacklistPeriods, getBlacklistCoverageRosterFingerprint } from "../../weekly-recap/blacklist";
+import { BLACKLIST_EVENT_COVERAGE_KEY, collectWeeklyBlacklistPeriods, getBlacklistCoverageRosterFingerprint } from "../../weekly-recap/blacklist";
 import { buildWeeklyInputData } from "../../weekly-recap/input-data";
 import { buildWeeklyLeadRequirements, buildWeeklyPrompt } from "../../weekly-recap/prompt";
 import { generateWeeklyRecap } from "../../weekly-recap";
@@ -186,7 +186,8 @@ describe("P0-18 daily digest data correctness", () => {
         VALUES (?, 'USDC', 'ethereum', 'Ethereum', ?, '0x1', ?, 1, ?, ?, ?, '', '')`);
       insert.run("prior", "blacklist", "0xtx1", start - 1, 2_000_000, null);
       const period = { start, end: cutoff };
-      expect(await collectWeeklyBlacklistActivity(db, period)).toMatchObject({
+      const priorPeriod = { start: start - 7 * 86_400, end: start };
+      expect((await collectWeeklyBlacklistPeriods(db, { current: period, prior: priorPeriod })).current).toMatchObject({
         eventCount: 0, coverage: { reason: "weekly-blacklist-coverage-missing" },
       });
       insert.run("current", "blacklist", "0xtx2", start, 20_000_000, null);
@@ -194,8 +195,7 @@ describe("P0-18 daily digest data correctness", () => {
       insert.run("next", "blacklist", "0xtx4", cutoff, 90_000_000, null);
       insert.run("suppressed", "blacklist", "0xtx5", start, 0, "circle_mirror_zero_balance");
       insert.run("released", "unblacklist", "0xtx6", start, 30_000_000, null);
-      const prior = await collectWeeklyBlacklistActivity(db, { start: start - 7 * 86_400, end: start });
-      const current = await collectWeeklyBlacklistActivity(db, period);
+      const { prior, current } = await collectWeeklyBlacklistPeriods(db, { current: period, prior: priorPeriod });
       expect(prior).toMatchObject({ eventCount: 1, totalAmountUsd: 2_000_000, unpricedEventCount: 0 });
       expect(current).toMatchObject({
         eventCount: 2, totalAmountUsd: 20_000_000, unpricedEventCount: 1,
@@ -211,7 +211,9 @@ describe("P0-18 daily digest data correctness", () => {
           eventPeriod: { start, end: quietEnd } }),
         quietEnd,
       );
-      expect(await collectWeeklyBlacklistActivity(db, { start: cutoff + 1, end: quietEnd })).toMatchObject({
+      expect((await collectWeeklyBlacklistPeriods(db, {
+        current: { start: cutoff + 1, end: quietEnd }, prior: period,
+      })).current).toMatchObject({
         eventCount: 0, totalAmountUsd: 0, unpricedEventCount: 0, coverage: { reason: null },
       });
       const batch = db.batch.bind(db);

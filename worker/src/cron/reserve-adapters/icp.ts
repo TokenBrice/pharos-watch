@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { throwIfAborted } from "../../lib/abort";
 import type { AdapterContext } from "./types";
+import { parseJsonSchema } from "./input-guards";
 import { fetchBinaryPostWithRetry, fetchJsonWithRetry } from "./request";
 
 /**
@@ -52,15 +53,13 @@ export async function fetchIcrcLedgerTotalSupply(options: {
         options.timeoutMs ?? 10_000,
         options.ctx,
       );
-      const parsed = icrcLedgerResponseSchema.safeParse(body);
-      if (!parsed.success) {
-        const issue = parsed.error.issues[0];
-        throw new Error(
-          `icrc1 ledger response for ${options.canisterId} on ${baseUrl} failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-        );
-      }
+      const parsed = parseJsonSchema(
+        icrcLedgerResponseSchema,
+        body,
+        `icrc1 ledger response for ${options.canisterId} on ${baseUrl}`,
+      );
 
-      const totalSupply = parsed.data.icrc1_metadata?.icrc1_total_supply;
+      const totalSupply = parsed.icrc1_metadata?.icrc1_total_supply;
       if (totalSupply === undefined || !/^\d+$/.test(totalSupply)) {
         lastError = new Error(`icrc1_total_supply missing for ${options.canisterId} on ${baseUrl}`);
         continue;

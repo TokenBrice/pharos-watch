@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { LiveReserveInput, LiveReservesConfig } from "@shared/types/live-reserves";
 
 type JsonInput = Extract<LiveReserveInput, { kind: "http-json" }>;
@@ -42,4 +43,17 @@ export function requireJsonInputFromConfig(
   adapterName: string,
 ): JsonInput {
   return requireJsonInput(config.inputs.primary, adapterName);
+}
+
+export function parseJsonSchema<T extends z.ZodType>(
+  schema: T,
+  raw: unknown,
+  context: string,
+): z.output<T> {
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`${context} failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+  }
+  return parsed.data;
 }

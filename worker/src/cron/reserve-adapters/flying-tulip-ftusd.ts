@@ -5,6 +5,7 @@ import type { AdapterFn, AdapterResult } from "./types";
 import {
   fetchJsonWithRetry,
   normalizeSlices,
+  parseJsonSchema,
   parseTimestampLikeToUnixSeconds,
   requireJsonInput,
   sameRunRenderClockFreshnessMetadata,
@@ -303,10 +304,7 @@ export function adaptFlyingTulipFtUsd(payload: FlyingTulipPayload): AdapterResul
 export const fetchFlyingTulipFtUsdReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "flying-tulip-ftusd");
   const rawPayload = await fetchJsonWithRetry<unknown>(input.url, signal, 10_000, ctx);
-  const parsed = FlyingTulipPayloadSchema.safeParse(rawPayload);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(`flying-tulip-ftusd dashboard payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
-  }
-  return adaptFlyingTulipFtUsd(parsed.data);
+  return adaptFlyingTulipFtUsd(
+    parseJsonSchema(FlyingTulipPayloadSchema, rawPayload, "flying-tulip-ftusd dashboard payload"),
+  );
 };

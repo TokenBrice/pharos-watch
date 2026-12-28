@@ -17,6 +17,7 @@ import {
   fetchJsonAdapterInput,
   fetchOnchainMulticall3,
   parseFiniteNumber,
+  parseJsonSchema,
   reserveDegradedWarning,
   slicesFromValues,
   verifiedFreshnessMetadata,
@@ -122,14 +123,11 @@ async function verifySignedAttestation(
   if (!canonicalJson.ok) {
     throw new Error(`${ADAPTER_KEY} signed_payload_canonical is not valid JSON`);
   }
-  const canonicalResult = kerneSignedCanonicalSchema.safeParse(canonicalJson.value);
-  if (!canonicalResult.success) {
-    const issue = canonicalResult.error.issues[0];
-    throw new Error(
-      `${ADAPTER_KEY} signed_payload_canonical failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-    );
-  }
-  const canonical = canonicalResult.data;
+  const canonical = parseJsonSchema(
+    kerneSignedCanonicalSchema,
+    canonicalJson.value,
+    `${ADAPTER_KEY} signed_payload_canonical`,
+  );
 
   return { canonical, attestationHash };
 }
@@ -218,15 +216,9 @@ export function adaptKerneSignedPor(input: AdaptInput): AdapterResult {
 export const fetchKerneSignedPorReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
   const rawPayload = await fetchJsonAdapterInput<unknown>(config, ADAPTER_KEY, signal, 12_000, ctx);
-  const parsedPayload = kerneSignedPorEnvelopeSchema.safeParse(rawPayload);
-  if (!parsedPayload.success) {
-    const issue = parsedPayload.error.issues[0];
-    throw new Error(
-      `${ADAPTER_KEY} payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-    );
-  }
+  const parsedPayload = parseJsonSchema(kerneSignedPorEnvelopeSchema, rawPayload, `${ADAPTER_KEY} payload`);
 
-  const { canonical } = await verifySignedAttestation(parsedPayload.data, params.signerAddress);
+  const { canonical } = await verifySignedAttestation(parsedPayload, params.signerAddress);
 
   // Cross-check the PSM USDC balance on Base in the same run. One Multicall3
   // aggregate reads every pinned PSM's balanceOf; each call is allowFailure so

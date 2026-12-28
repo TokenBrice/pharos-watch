@@ -21,6 +21,7 @@ import {
   decimalNumberFromBigInt,
   fetchJsonWithRetry,
   fetchOnchainMulticall3,
+  parseJsonSchema,
   requireJsonInputFromConfig,
   reserveDegradedWarning,
   reserveInfoWarning,
@@ -461,14 +462,7 @@ export const fetchEthenaReserves: AdapterFn = async (_coin, config, signal, ctx)
     ctx,
     { headers: ETHENA_BROWSER_HEADERS },
   );
-  const parsedPayload = EthenaCollateralResponseSchema.safeParse(rawPayload);
-  if (!parsedPayload.success) {
-    const issue = parsedPayload.error.issues[0];
-    throw new Error(
-      `Ethena collateral payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-    );
-  }
-  const payload = parsedPayload.data;
+  const payload = parseJsonSchema(EthenaCollateralResponseSchema, rawPayload, "Ethena collateral payload");
 
   let issuerStatus: EthenaCollateralizationStatusResponse | null = null;
   const statusWarnings: LiveReserveWarning[] = [];
@@ -480,14 +474,11 @@ export const fetchEthenaReserves: AdapterFn = async (_coin, config, signal, ctx)
       ctx,
       { headers: ETHENA_BROWSER_HEADERS },
     );
-    const parsedStatus = EthenaCollateralizationStatusResponseSchema.safeParse(rawStatus);
-    if (!parsedStatus.success) {
-      const issue = parsedStatus.error.issues[0];
-      throw new Error(
-        `Ethena collateralization status payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-      );
-    }
-    issuerStatus = parsedStatus.data;
+    issuerStatus = parseJsonSchema(
+      EthenaCollateralizationStatusResponseSchema,
+      rawStatus,
+      "Ethena collateralization status payload",
+    );
     if (!Number.isFinite(issuerStatus.totalBackingAssetsInUsd) || issuerStatus.totalBackingAssetsInUsd <= 0) {
       throw new Error("Ethena collateralization status has invalid totalBackingAssetsInUsd");
     }

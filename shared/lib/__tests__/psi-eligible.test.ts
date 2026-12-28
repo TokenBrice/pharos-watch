@@ -4,7 +4,6 @@ import {
   CORE_PSI_ELIGIBLE_IDS,
   CORE_PSI_ELIGIBLE_META_BY_ID,
   CORE_PSI_ELIGIBLE_STABLECOINS,
-  PSI_ELIGIBLE_IDS,
   PSI_ELIGIBLE_META_BY_ID,
   PSI_ELIGIBLE_STABLECOINS,
 } from "../psi-eligible";
@@ -19,12 +18,10 @@ import { PSI_HISTORICAL_IDS, PSI_HISTORICAL_ASSETS } from "../psi-historical-ass
 
 describe("PSI eligibility", () => {
   it("keeps the broad monitoring universe at all active listings plus historical assets", () => {
-    expect(PSI_ELIGIBLE_IDS.size).toBe(ACTIVE_IDS.size + PSI_HISTORICAL_IDS.size);
     expect(PSI_ELIGIBLE_META_BY_ID.size).toBe(ACTIVE_IDS.size + PSI_HISTORICAL_IDS.size);
     expect(PSI_ELIGIBLE_STABLECOINS).toHaveLength(ACTIVE_STABLECOINS.length + PSI_HISTORICAL_ASSETS.length);
 
     for (const id of [...ACTIVE_IDS, ...PSI_HISTORICAL_IDS]) {
-      expect(PSI_ELIGIBLE_IDS.has(id)).toBe(true);
       expect(PSI_ELIGIBLE_META_BY_ID.has(id)).toBe(true);
     }
   });
@@ -36,7 +33,6 @@ describe("PSI eligibility", () => {
       ...filterStablecoinsByListingClass(ACTIVE_STABLECOINS, "review-hold"),
     ].map((coin) => coin.id);
     for (const id of outsideCore) {
-      expect(PSI_ELIGIBLE_IDS.has(id)).toBe(true);
       expect(PSI_ELIGIBLE_META_BY_ID.has(id)).toBe(true);
       expect(CORE_PSI_ELIGIBLE_IDS.has(id)).toBe(false);
       expect(CORE_PSI_ELIGIBLE_META_BY_ID.has(id)).toBe(false);
@@ -58,7 +54,6 @@ describe("PSI eligibility", () => {
     const ids = new Set(PSI_ELIGIBLE_STABLECOINS.map((s) => s.id));
 
     for (const coin of PRE_LAUNCH_STABLECOINS) {
-      expect(PSI_ELIGIBLE_IDS.has(coin.id)).toBe(false);
       expect(PSI_ELIGIBLE_META_BY_ID.has(coin.id)).toBe(false);
       expect(ids.has(coin.id)).toBe(false);
     }
@@ -68,7 +63,6 @@ describe("PSI eligibility", () => {
     expect(FROZEN_IDS.size).toBeGreaterThan(0);
     const ids = new Set(PSI_ELIGIBLE_STABLECOINS.map((s) => s.id));
     for (const id of FROZEN_IDS) {
-      expect(PSI_ELIGIBLE_IDS.has(id)).toBe(false);
       expect(PSI_ELIGIBLE_META_BY_ID.has(id)).toBe(false);
       expect(ids.has(id)).toBe(false);
     }

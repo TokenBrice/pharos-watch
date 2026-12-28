@@ -20,7 +20,7 @@ import {
 import { makeChainBaseline as baseline, makeChainLeg as leg, makeChartPoint as chartPoint, makeDropoutUsdg, makeGapFill as gapFill } from "@shared/test-utils/stablecoin";
 import { buildChainRpcs, hasRegistryRpc } from "../../../lib/chain-registry";
 import { normalizeStablecoinsPayload } from "../shared";
-import { overlayCanonicalDetail } from "../../../api/stablecoin-detail/price";
+import { overlayCanonicalDetailForTest } from "../../../api/stablecoin-detail/__tests__/overlay.test-support";
 import type { PeggedAsset as Asset } from "../enrich-prices-shared";
 
 const mocks = vi.hoisted(() => ({ chart: vi.fn(), onchain: vi.fn(), solana: vi.fn(), nativeAggregate: vi.fn(), stellar: vi.fn(), contractSupply: vi.fn(), header: vi.fn(), getCache: vi.fn() }));
@@ -470,7 +470,7 @@ describe("chain dropout guard", () => {
       expectGuard(released, { status: PARTIAL, partialCoverage: true, quarantinedSince: incident,
         chains: [{ resolution: "unavailable", reviewedExclusion: { reason: "reviewed-excluded", reviewedAt, expiresAt, quarantinedSince: incident } }] });
       vi.mocked(Date.now).mockReturnValue(now * 1000);
-      const detail = await overlayCanonicalDetail(NO_DB, id, new Response("{}"), {
+      const detail = await overlayCanonicalDetailForTest(NO_DB, id, new Response("{}"), {
         kind: "ok", updatedAt: now, payload: { peggedAssets: [released] },
       });
       // A state-clocked preferred plan (BUIDL) never displays a provider row.
@@ -1023,7 +1023,7 @@ describe("chain dropout guard", () => {
     const matched = listCurrent === 0;
     expect([wire.supplyChainGuard?.matchedComparisonWindows, marketCapBaseline(wire, "day"), prevMonthSupply(wire)])
       .toEqual(matched ? [["day", "week", "month"], 3_132_800_000, 2_899_000_000] : [undefined, null, null]);
-    const detail = await (await overlayCanonicalDetail(NO_DB, asset.id, new Response("{}"),
+    const detail = await (await overlayCanonicalDetailForTest(NO_DB, asset.id, new Response("{}"),
       { kind: "ok", updatedAt: NOW, payload: { peggedAssets: [wire] } })).json() as StablecoinDetailResponse;
     expect([detail.currentSupplyComparisonExcludedChains, projectStablecoinLiveSummary(detail, asset.id).nativeSupply.prevWeek])
       .toEqual(matched ? [[HYPER_L1], 2_998_900_000] : [undefined, null]);

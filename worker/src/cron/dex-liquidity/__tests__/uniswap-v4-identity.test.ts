@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, encodeEventTopics, encodeFunctionResult, parseAbi, parseAbiParameters } from "viem/utils";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { initSourcePoolGraph } from "../pool-helpers";
-import { attachSubgraphUniswapV4ExecutionTargets, enrichUniswapV4ExecutionTargets, readUniswapV4ExecutionCandidate, resolveUniswapV4InitializePoolKey } from "../uniswap-v4-identity";
+import { attachSubgraphUniswapV4ExecutionTargets, enrichUniswapV4ExecutionTargets, readUniswapV4ExecutionCandidate } from "../uniswap-v4-identity";
 import { computeUniswapV4PoolId, getUniswapV4Deployment, UNISWAP_V4_HOOK_FREE_ADDRESS } from "../../measured-execution/uniswap-v4";
 import { isDexMeasuredExecutionTargetScoreEligible } from "../../measured-execution/admission";
 import type { PoolEntry, LlamaPool } from "../types";
@@ -84,10 +84,23 @@ const readCand = (f: ReturnType<typeof fixture>, rpcOptions: EvmRpcOptions = {})
   readUniswapV4ExecutionCandidate({ deployment: f.deployment, poolId: POOL_ID, retainedTvlUsd: 2e6, blockNumber: BLOCK, rpcOptions, dependencies: f.d });
 
 describe("on-chain V4 PoolKey resolution", () => {
-  it("rejects hooked, ambiguous, removed, foreign-manager and hash-inconsistent events", () => {
+  it("rejects hooked, ambiguous, removed, foreign-manager and hash-inconsistent events", async () => {
     const log = initializeLog(), hooked: InitializePoolKey = { ...KEY, hookAddress: HOOKED };
-    for (const logs of [[], [log, log], [{ ...log, removed: true }], [{ ...log, address: TOKEN0 }], [initializeLog("ethereum", hooked)], [{ ...log, data: initializeLog("ethereum", { ...KEY, feePips: 100 }).data }]]) {
-      expect(resolveUniswapV4InitializePoolKey({ logs, poolId: POOL_ID, poolManagerAddress: getUniswapV4Deployment("ethereum")!.poolManagerAddress, blockNumber: BLOCK })).toBeNull();
+    const cases: Array<{ logs: unknown[]; poolId?: `0x${string}` }> = [
+      { logs: [] },
+      { logs: [log, log] },
+      { logs: [{ ...log, removed: true }] },
+      { logs: [{ ...log, address: TOKEN0 }] },
+      { logs: [initializeLog("ethereum", hooked)], poolId: computeUniswapV4PoolId(hooked) },
+      { logs: [{ ...log, data: initializeLog("ethereum", { ...KEY, feePips: 100 }).data }] },
+    ];
+    for (const { logs, poolId = POOL_ID } of cases) {
+      const f = fixture();
+      f.d.rpcBatch.mockResolvedValueOnce([logs]);
+      expect(await readUniswapV4ExecutionCandidate({
+        deployment: f.deployment, poolId, retainedTvlUsd: 2e6, blockNumber: BLOCK, rpcOptions: {}, dependencies: f.d,
+      })).toBeNull();
+      expect(f.d.multicall).not.toHaveBeenCalled();
     }
   });
 

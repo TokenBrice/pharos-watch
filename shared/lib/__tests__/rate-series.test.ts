@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   enumerateDates,
   interpolateRateAtTimestamp,
-  mergeDateRates,
 } from "../rate-series";
 
 describe("interpolateRateAtTimestamp", () => {
@@ -46,28 +45,5 @@ describe("enumerateDates", () => {
       "2026-01-02",
       "2026-01-03",
     ]);
-  });
-});
-
-describe("mergeDateRates", () => {
-  it("merges rates into an existing date bucket", () => {
-    const target = {
-      "2026-01-01": { eur: 0.91 },
-    };
-
-    mergeDateRates(target, "2026-01-01", { eur: 0.93, gbp: 0.79 });
-
-    expect(target).toEqual({
-      "2026-01-01": { eur: 0.93, gbp: 0.79 },
-    });
-  });
-
-  it("inserts a first bucket and treats null rates as a no-op", () => {
-    const target = {};
-    mergeDateRates(target, "2026-01-01", null);
-    expect(target).toEqual({});
-    mergeDateRates(target, "2026-01-01", { eur: 0.91 });
-    mergeDateRates(target, "2026-01-01", null);
-    expect(target).toEqual({ "2026-01-01": { eur: 0.91 } });
   });
 });

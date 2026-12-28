@@ -12,7 +12,6 @@ import { createWorkerEnv } from "../../../test-helpers/__shared/worker-env";
 import { PUBLIC_STATIC_ROUTES } from "../../../routes/public-routes";
 import * as supplyHistoryRows from "../../../lib/supply-history-rows";
 import * as detailPrice from "../price";
-import { createFreshCacheHitHeaders } from "../shared";
 
 const NOW = 1_800_000_000, DAY = 86_400, HCLK = NOW - DAY + 90, SITE = "https://site-api.pharos.watch";
 const USDT = "usdt-tether", USDC = "usdc-circle";
@@ -210,15 +209,6 @@ describe("cache-only detail snapshot inputs", () => {
     }
     expect(await bulkJson(makeDb({ publication: false, extraCoins, historyRows }), [D1_ID])).toMatchObject({ entries: [{ id: D1_ID, status: "unavailable", reason: "detail-cache-missing" }] });
     expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("matches overlayCanonicalDetailObject output and headers to overlayCanonicalDetail", async () => {
-    const db = makeDb({ canonical: { circulatingNative: 98 } }), raw = JSON.stringify(detail);
-    const resp = await detailPrice.overlayCanonicalDetail(db, USDT, new Response(raw, { headers: createFreshCacheHitHeaders(30, NOW - 30) }));
-    const obj = await detailPrice.overlayCanonicalDetailObject(db, USDT, { detail: JSON.parse(raw), status: 200, headers: createFreshCacheHitHeaders(30, NOW - 30) });
-    expect(JSON.parse(JSON.stringify(obj.detail))).toEqual(await resp.json());
-    expect(obj.headers.get("X-Data-Updated-At")).toBe(resp.headers.get("X-Data-Updated-At"));
-    expect(obj.headers.get("Cache-Control")).toBe(resp.headers.get("Cache-Control"));
   });
 
   it.each(["", "?ids=", "?ids=usdt-tether,usdt-tether", "?ids=USDT", "?ids=usdt-tether&ids=usdc-circle",

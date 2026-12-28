@@ -3,17 +3,15 @@ import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { getPublicRpcUrl, getSecondaryFallbackRpcUrl } from "../../lib/public-rpc-registry";
-import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import type { AdapterFn, AdapterResult } from "./types";
 import { normalizeEvmAddress, resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import {
   abiObservation,
-  executeEvmObservationPlan,
   uint256Observation,
-  type AnyEvmObservationField,
 } from "../../lib/reserve-observation/evm-observation-plan";
 import {
   decimalNumberFromBigInt,
-  fetchOnchainMulticall3,
+  executeMulticallObservationPlan,
   normalizeSlices,
   notApplicableFreshnessMetadata,
   requireOnchainInput,
@@ -270,28 +268,6 @@ export function adaptIdleCdoEpochVariantSnapshot(
   };
 }
 
-async function executeObservationPlan<const Fields extends readonly AnyEvmObservationField[]>(
-  fields: Fields,
-  chain: string,
-  signal: AbortSignal,
-  params: IdleCdoParams,
-  ctx?: AdapterContext,
-): Promise<Awaited<ReturnType<typeof executeEvmObservationPlan<Fields>>>> {
-  return executeEvmObservationPlan({
-    adapterKey: ADAPTER_KEY,
-    fields,
-    read: (calls) => fetchOnchainMulticall3({
-      calls,
-      chain,
-      signal,
-      ctx,
-      rpcUrl: params.rpcUrl ?? ETHEREUM_RPC_URL,
-      fallbackRpcUrl: params.fallbackRpcUrl ?? ETHEREUM_FALLBACK_RPC_URL,
-      timeoutMs: 12_000,
-    }),
-  });
-}
-
 export const fetchIdleCdoEpochVariantReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
@@ -307,49 +283,58 @@ export const fetchIdleCdoEpochVariantReserves: AdapterFn = async (coin, config, 
   // arrive in a single fetch, keeping the cron's shared 6-connection budget.
   const cdoField = <const Label extends string>(label: Label, functionName: typeof IDLE_CDO_ABI[number]["name"]) =>
     abiObservation({ label, contract: cdoAddress, abi: IDLE_CDO_ABI, functionName });
-  const observed = await executeObservationPlan([
-    abiObservation({
-      label: "underlying",
-      contract: cdoAddress,
-      abi: IDLE_CDO_ABI,
-      functionName: "token",
-      verify: (value) =>
-        normalizeEvmAddress(value as string) === expectedUnderlying
-          ? null
-          : `IdleCDO token() is ${String(value)}, expected ${expectedUnderlying}`,
-    }),
-    cdoField("aaTranche", "AATranche"),
-    cdoField("bbTranche", "BBTranche"),
-    cdoField("contractValue", "getContractValue"),
-    cdoField("navAa", "lastNAVAA"),
-    cdoField("navBb", "lastNAVBB"),
-    cdoField("unclaimedFees", "unclaimedFees"),
-    cdoField("epochDuration", "epochDuration"),
-    cdoField("epochEndDate", "epochEndDate"),
-    cdoField("defaulted", "defaulted"),
-    cdoField("epochRunning", "isEpochRunning"),
-    abiObservation({
-      label: "trancheSupply",
-      contract: normalizedTranche,
-      abi: TRANCHE_ABI,
-      functionName: "totalSupply",
-    }),
-    abiObservation({
-      label: "trancheMinter",
-      contract: normalizedTranche,
-      abi: TRANCHE_ABI,
-      functionName: "minter",
-      verify: (value) =>
-        normalizeEvmAddress(value as string) === cdoAddress
-          ? null
-          : `tranche minter() is ${String(value)}, expected the configured IdleCDO ${cdoAddress}`,
-    }),
-    uint256Observation({
-      label: "unlent",
-      contract: expectedUnderlying,
-      data: encodeBalanceOfCallData(cdoAddress),
-    }),
-  ] as const, input.chain, signal, params, ctx);
+  const observed = await executeMulticallObservationPlan({
+    adapterKey: ADAPTER_KEY,
+    chain: input.chain,
+    signal,
+    ctx,
+    rpcUrl: params.rpcUrl ?? ETHEREUM_RPC_URL,
+    fallbackRpcUrl: params.fallbackRpcUrl ?? ETHEREUM_FALLBACK_RPC_URL,
+    timeoutMs: 12_000,
+    fields: [
+      abiObservation({
+        label: "underlying",
+        contract: cdoAddress,
+        abi: IDLE_CDO_ABI,
+        functionName: "token",
+        verify: (value) =>
+          normalizeEvmAddress(value as string) === expectedUnderlying
+            ? null
+            : `IdleCDO token() is ${String(value)}, expected ${expectedUnderlying}`,
+      }),
+      cdoField("aaTranche", "AATranche"),
+      cdoField("bbTranche", "BBTranche"),
+      cdoField("contractValue", "getContractValue"),
+      cdoField("navAa", "lastNAVAA"),
+      cdoField("navBb", "lastNAVBB"),
+      cdoField("unclaimedFees", "unclaimedFees"),
+      cdoField("epochDuration", "epochDuration"),
+      cdoField("epochEndDate", "epochEndDate"),
+      cdoField("defaulted", "defaulted"),
+      cdoField("epochRunning", "isEpochRunning"),
+      abiObservation({
+        label: "trancheSupply",
+        contract: normalizedTranche,
+        abi: TRANCHE_ABI,
+        functionName: "totalSupply",
+      }),
+      abiObservation({
+        label: "trancheMinter",
+        contract: normalizedTranche,
+        abi: TRANCHE_ABI,
+        functionName: "minter",
+        verify: (value) =>
+          normalizeEvmAddress(value as string) === cdoAddress
+            ? null
+            : `tranche minter() is ${String(value)}, expected the configured IdleCDO ${cdoAddress}`,
+      }),
+      uint256Observation({
+        label: "unlent",
+        contract: expectedUnderlying,
+        data: encodeBalanceOfCallData(cdoAddress),
+      }),
+    ] as const,
+  });
 
   const declaredTranche = normalizeEvmAddress(
     (params.tranche === "AA" ? observed.values.aaTranche : observed.values.bbTranche) as string,

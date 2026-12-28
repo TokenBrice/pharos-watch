@@ -56,7 +56,7 @@ import {
   type KnownPoolIdentityIndex,
 } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { attachEvmV2CandidateToRetainedPool, buildEvmV2ExecutionCandidate } from "./constant-product-v2";
-import { resolveRegistryPools, type RegistryPoolView } from "./registry-resolver";
+import { resolveRegistryPools, sourceTier, type RegistryPoolView } from "./registry-resolver";
 import {
   getHorizonValuationAt, getRegistryCurveOverlap, getRegistryPriceObservedAt, isCurveWriteback, isPancakeV3Writeback,
 } from "./registry-writeback-evidence";
@@ -304,23 +304,6 @@ interface UnreadLivePoolTarget {
   pool: PoolEntry;
 }
 
-const VOLUME_HANDOFF_SOURCE_TIER: Record<StagedPool["source"], number> = {
-  direct_api: 1,
-  dl: 1,
-  cg_onchain: 2,
-  gecko_terminal: 2,
-  dexscreener: 3,
-  horizon: 3,
-  aquarius: 3,
-  tezos: 3,
-  "icon-balanced": 3,
-  "kava-swap": 3,
-  "osmosis-sqs": 3,
-  "noble-swap": 3,
-  sundaeswap: 3,
-  cg_tickers: 4,
-};
-
 function comparePhysicalVolumeCandidate(
   a: { source: StagedPool["source"]; observedAt: number },
   b: { source: StagedPool["source"]; observedAt: number },
@@ -329,12 +312,8 @@ function comparePhysicalVolumeCandidate(
   const aFresh = nowSec - a.observedAt <= STAGED_POOL_FRESH_HOURS * 3600 ? 0 : 1;
   const bFresh = nowSec - b.observedAt <= STAGED_POOL_FRESH_HOURS * 3600 ? 0 : 1;
   if (aFresh !== bFresh) return aFresh - bFresh;
-  const aTier = Object.prototype.hasOwnProperty.call(VOLUME_HANDOFF_SOURCE_TIER, a.source)
-    ? VOLUME_HANDOFF_SOURCE_TIER[a.source]
-    : Infinity;
-  const bTier = Object.prototype.hasOwnProperty.call(VOLUME_HANDOFF_SOURCE_TIER, b.source)
-    ? VOLUME_HANDOFF_SOURCE_TIER[b.source]
-    : Infinity;
+  const aTier = sourceTier(a.source);
+  const bTier = sourceTier(b.source);
   if (aTier !== bTier) return aTier - bTier;
   if (a.observedAt !== b.observedAt) return b.observedAt - a.observedAt;
   return a.source < b.source ? -1 : a.source > b.source ? 1 : 0;

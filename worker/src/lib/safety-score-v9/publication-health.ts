@@ -4,9 +4,9 @@ import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9
 import { getCache } from "../db-cache";
 import { parseJson } from "../json-parse";
 import { SafetyScoreV9SchemaCutoverPendingError } from "./publication-codec";
-import { SAFETY_SCORE_V9_CACHE_KEYS } from "./publication-cache-keys";
+import { SAFETY_SCORE_V9_CACHE_KEYS } from "@shared/types/safety-score-cache-keys";
 
-export { SAFETY_SCORE_V9_CACHE_KEYS } from "./publication-cache-keys";
+export { SAFETY_SCORE_V9_CACHE_KEYS } from "@shared/types/safety-score-cache-keys";
 
 export async function loadSafetyScoreV9PublicationHealth(
   db: D1Database,

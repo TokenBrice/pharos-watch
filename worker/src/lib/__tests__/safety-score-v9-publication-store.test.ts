@@ -12,7 +12,7 @@ import {
   SafetyScoreV9PublicationIdentityUnreadableError,
 } from "../safety-score-v9/publication-store";
 import { loadSafetyScoreV9PublicationHealth as loadHealth } from "../safety-score-v9/publication-health";
-import { SAFETY_SCORE_V9_CACHE_KEYS as K } from "../safety-score-v9/publication-cache-keys";
+import { SAFETY_SCORE_V9_CACHE_KEYS as K } from "@shared/types/safety-score-cache-keys";
 import {
   parseSafetyScoreV9PublicationProvenance,
   SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY as PROVENANCE_KEY,

@@ -7,6 +7,7 @@ import {
   buildCoverageShortfallWarnings,
   fetchJsonWithRetry,
   parseFiniteNumber,
+  parseJsonSchema,
   parseTimestampLikeToUnixSeconds,
   requireJsonInput,
   reserveDegradedWarning,
@@ -151,12 +152,10 @@ export function adaptUnitedPorPayload(
 export const fetchUnitedPorReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "united-por");
   const params = parseLiveReserveAdapterParams("united-por", config.params);
-  const parsed = UnitedPorPayloadSchema.safeParse(
+  const payload = parseJsonSchema(
+    UnitedPorPayloadSchema,
     await fetchJsonWithRetry<unknown>(input.url, signal, 12_000, ctx),
+    "united-por payload",
   );
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(`united-por payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
-  }
-  return adaptUnitedPorPayload(parsed.data, params.slice);
+  return adaptUnitedPorPayload(payload, params.slice);
 };

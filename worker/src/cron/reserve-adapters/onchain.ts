@@ -22,6 +22,11 @@ import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { LiveReserveInput } from "@shared/types/live-reserves";
 import type { AdapterContext } from "./types";
 import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
+import {
+  executeEvmObservationPlan,
+  type AnyEvmObservationField,
+  type EvmObservationSnapshot,
+} from "../../lib/reserve-observation/evm-observation-plan";
 import { fetchJsonPostWithRetry } from "./request";
 
 type EvmInput = Extract<LiveReserveInput, { kind: "onchain-evm" }>;
@@ -208,6 +213,44 @@ export async function fetchOnchainMulticall3(options: EvmMulticall3Options): Pro
         stateBlockHash: options.stateBlockHash,
       },
     );
+  });
+}
+
+export function executeMulticallObservationPlan<
+  const Fields extends readonly AnyEvmObservationField[],
+>(options: {
+  adapterKey: string;
+  fields: Fields;
+  chain: string;
+  signal: AbortSignal;
+  ctx?: AdapterContext;
+  rpcUrl?: string;
+  fallbackRpcUrl?: string;
+  timeoutMs?: number;
+  onFailure?: (label: string) => never;
+  onDecodeError?: (error: unknown, label: string) => never;
+  multicallErrorMessage?: string;
+  read?: (calls: readonly OnchainMulticall3Call[]) => Promise<EvmMulticall3Result[] | null>;
+}): Promise<EvmObservationSnapshot<Fields>> {
+  const {
+    adapterKey,
+    fields,
+    onFailure,
+    onDecodeError,
+    multicallErrorMessage,
+    read,
+    ...multicallOptions
+  } = options;
+  return executeEvmObservationPlan({
+    adapterKey,
+    fields,
+    ...(onFailure ? { onFailure } : {}),
+    ...(onDecodeError ? { onDecodeError } : {}),
+    read: async (calls) => {
+      const results = await (read ? read(calls) : fetchOnchainMulticall3({ ...multicallOptions, calls }));
+      if (!results && multicallErrorMessage) throw new Error(multicallErrorMessage);
+      return results;
+    },
   });
 }
 

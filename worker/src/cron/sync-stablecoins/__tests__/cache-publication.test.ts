@@ -8,7 +8,7 @@ import { handlePegSummary } from "../../../api/peg-summary";
 import { CurrentPegSchema } from "@shared/types/current-peg";
 import type { FxReferenceEvidenceMap } from "@shared/types/fx-reference";
 import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summary";
-import { overlayCanonicalDetail } from "../../../api/stablecoin-detail/price";
+import { overlayCanonicalDetailForTest } from "../../../api/stablecoin-detail/__tests__/overlay.test-support";
 import { DEX_PRICE_CHECK_FRESHNESS_SEC } from "../../../lib/dex-cron-constants";
 import { getResponseReadyCacheKey } from "../../../lib/api-cache-read";
 import { commitReplayPriceCache, validateAndWriteStablecoinsCache, type ValidateAndCacheInput } from "../cache-publication";
@@ -104,7 +104,7 @@ describe("validateAndWriteStablecoinsCache", () => {
     const { db } = openAt(syncStartSec);
     const asset = marketAsset(syncStartSec, 1, "usdt-tether", "peggedUSD", { circulatingNative: null });
     await expectPublished({ db, assets: [asset] });
-    const response = await overlayCanonicalDetail(db, asset.id, Response.json({ price: 10, priceSource: "defillama" }));
+    const response = await overlayCanonicalDetailForTest(db, asset.id, Response.json({ price: 10, priceSource: "defillama" }));
     expect(projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(await response.json()), asset.id)).toMatchObject({
       price: 1, circulating: { peggedUSD: 100_000_000 }, nativeSupply: { current: null },
     });
@@ -435,7 +435,7 @@ describe("validateAndWriteStablecoinsCache", () => {
     const summaryCoin = summary.coins.find(({ id }) => id === asset.id);
     expect(CurrentPegSchema.parse({ ...summaryCoin, dexPriceCheck, dexPriceCheckExpiresAt })).toEqual(peg);
     expect(derive).toHaveBeenCalledTimes(2);
-    const detail = await (await overlayCanonicalDetail(db, asset.id, Response.json({ price: 1 }))).json();
+    const detail = await (await overlayCanonicalDetailForTest(db, asset.id, Response.json({ price: 1 }))).json();
     const live = projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(detail));
     expect(live).toMatchObject({ price: unavailable ? null : price, currentPeg: peg });
     for (const row of [published, summaryCoin, live]) {

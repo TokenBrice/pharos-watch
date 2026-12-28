@@ -36,10 +36,6 @@ export function getPublicApiAccess(path: string): EndpointPublicApiAccess | null
   return getResolvedEndpointProperty(path, "publicApiAccess");
 }
 
-export function isProtectedPublicApiPath(path: string): boolean {
-  return getPublicApiAccess(path) === "protected";
-}
-
 export function getEndpointRequiredKeyPlans(path: string): readonly ApiKeyPlan[] | null {
   const plans = getResolvedEndpointProperty(path, "requiredKeyPlans");
   return plans && plans.length > 0 ? plans : null;

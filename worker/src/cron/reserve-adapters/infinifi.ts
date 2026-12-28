@@ -14,6 +14,7 @@ import {
   fetchJsonWithRetry,
   fetchOnchainMulticall3,
   normalizeSlices,
+  parseJsonSchema,
   parseTimestampLikeToUnixSeconds,
   reconcileRowsWithSourceTotal,
   requireJsonInputFromConfig,
@@ -90,14 +91,7 @@ const infiniFiRateHistorySchema = z.object({
 });
 
 function parseInfiniFiRateHistory(raw: unknown): InfiniFiRateHistoryResponse {
-  const parsed = infiniFiRateHistorySchema.safeParse(raw);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(
-      `infinifi rate-history probe failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`,
-    );
-  }
-  return parsed.data;
+  return parseJsonSchema(infiniFiRateHistorySchema, raw, "infinifi rate-history probe");
 }
 
 interface FarmRiskConfig {

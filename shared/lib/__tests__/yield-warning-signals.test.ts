@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOperationalYieldAdvisory, selectInvestmentWarningSignals } from "../yield-warning-signals";
+import { selectInvestmentWarningSignals } from "../yield-warning-signals";
 
 const OPERATIONAL = [
   "aging", "data-stale", "data-freshness-unknown", "reference-benchmark-degraded", "benchmark-degraded", "benchmark-stale",
@@ -8,7 +8,6 @@ const OPERATIONAL = [
 
 describe("yield warning signal selection", () => {
   it.each(OPERATIONAL)("excludes the operational advisory %s", (signal) => {
-    expect(isOperationalYieldAdvisory(signal)).toBe(true);
     expect(selectInvestmentWarningSignals([signal])).toEqual([]);
   });
 

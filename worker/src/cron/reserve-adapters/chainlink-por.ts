@@ -12,6 +12,7 @@ import {
   evaluateLiabilityCoverage,
   fetchErc20TotalSupply,
   fetchOnchainMulticall3,
+  formatSupplyContributions,
   pinnedEvmTokenReader,
   requireOnchainInput,
   reserveDegradedWarning,
@@ -132,8 +133,6 @@ export function adaptChainlinkPorResponse(
   }
   warnings.push(...(coverage?.warnings ?? []));
 
-  const primaryContribution = supply?.contributions[0];
-
   return {
     slices: [
       {
@@ -158,21 +157,8 @@ export function adaptChainlinkPorResponse(
             // feeds compare quantities against token quantities (1:1 tracker
             // claims; gram units for tokens pegged to one gram).
             ...(reserveUnit === "USD" ? { supplyUsd: supplyTokens } : { supplyTokens }),
-            supplyContributions: supply!.contributions.map((contribution) => ({
-              chain: contribution.chain,
-              tokenAddress: contribution.tokenAddress,
-              supplyRaw: contribution.raw.toString(),
-              decimals: contribution.decimals,
-              ...(contribution.observedAt != null ? { observedAt: contribution.observedAt } : {}),
-            })),
+            ...formatSupplyContributions(supply!.contributions),
             ...coverage!.metadata,
-            ...(primaryContribution
-              ? {
-                  supplyRaw: primaryContribution.raw.toString(),
-                  supplyDecimals: primaryContribution.decimals,
-                  supplyTokenAddress: primaryContribution.tokenAddress,
-                }
-              : {}),
           }
         : {}),
       ...(ratioUnavailableReason ? { ratioUnavailableReason } : {}),

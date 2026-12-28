@@ -79,15 +79,3 @@ export function enumerateDates(startDate: string, endDate: string): string[] {
   }
   return dates;
 }
-
-export function mergeDateRates(
-  target: Record<string, Record<string, number>>,
-  date: string,
-  rates: Record<string, number> | null,
-): void {
-  if (!rates) return;
-  target[date] = {
-    ...(target[date] ?? {}),
-    ...rates,
-  };
-}

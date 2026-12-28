@@ -5,6 +5,7 @@ import {
   aggregateScopedLiabilitySupply,
   decimalNumberFromBigInt,
   evaluateLiabilityCoverage,
+  formatSupplyContributions,
   bindAdapterCalls,
   pinnedEvmTokenReader,
   requireOnchainInput,
@@ -83,7 +84,6 @@ export function adaptUsd1BundleOracle(input: {
   // Reserves and supply stay published as independent facts; only the ratio
   // needs the reviewed perimeter, complete included reads and time identity.
   const coverage = evaluateLiabilityCoverage({ supply: input.supply, reserveObservedAt: bundleTimestamp });
-  const primaryContribution = input.supply.contributions[0];
 
   return {
     slices: [
@@ -107,21 +107,8 @@ export function adaptUsd1BundleOracle(input: {
       ...(coverage.ratioUnavailableReason == null ? { collateralizationRatio: totalReserveUsd / supplyUsd } : {}),
       totalReservesRaw: totalReserveRaw.toString(),
       reserveDecimals,
-      supplyContributions: input.supply.contributions.map((contribution) => ({
-        chain: contribution.chain,
-        tokenAddress: contribution.tokenAddress,
-        supplyRaw: contribution.raw.toString(),
-        decimals: contribution.decimals,
-        ...(contribution.observedAt != null ? { observedAt: contribution.observedAt } : {}),
-      })),
+      ...formatSupplyContributions(input.supply.contributions),
       ...coverage.metadata,
-      ...(primaryContribution
-        ? {
-            supplyRaw: primaryContribution.raw.toString(),
-            supplyDecimals: primaryContribution.decimals,
-            supplyTokenAddress: primaryContribution.tokenAddress,
-          }
-        : {}),
       redemption: buildDocumentedRedemptionTelemetry(bundleTimestamp, { holderEligibility: "verified-customer" }),
     },
     ...(coverage.warnings.length > 0 ? { warnings: coverage.warnings } : {}),

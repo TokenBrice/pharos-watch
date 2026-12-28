@@ -13,10 +13,6 @@ const OPERATIONAL_YIELD_ADVISORY_SIGNALS: ReadonlySet<string> = new Set([
   "benchmark-unit-mismatch",
 ]);
 
-export function isOperationalYieldAdvisory(signal: string): boolean {
-  return OPERATIONAL_YIELD_ADVISORY_SIGNALS.has(signal);
-}
-
 /** Investment warnings only; order, deduplication, and unknown keys are preserved. */
 export function selectInvestmentWarningSignals<T extends string>(
   signals: readonly T[] | null | undefined,

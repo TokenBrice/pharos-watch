@@ -6,6 +6,7 @@ import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import type { AdapterFn, AdapterResult } from "./types";
 import {
   fetchJsonAdapterInput,
+  parseJsonSchema,
   parseTimestampLikeToUnixSeconds,
   reserveDegradedWarning,
   reserveInfoWarning,
@@ -227,12 +228,8 @@ export const fetchEthenaWhitelabelReserves: AdapterFn = async (_coin, config, si
     12_000,
     ctx,
   );
-  const envelope = EthenaWhitelabelEnvelopeSchema.safeParse(rawPayload);
-  if (!envelope.success) {
-    const issue = envelope.error.issues[0];
-    throw new Error(`${ADAPTER_KEY} payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
-  }
-  const rawRows = envelope.data.data;
+  const envelope = parseJsonSchema(EthenaWhitelabelEnvelopeSchema, rawPayload, `${ADAPTER_KEY} payload`);
+  const rawRows = envelope.data;
   if (!Array.isArray(rawRows) || rawRows.length === 0) {
     throw new Error("ethena-whitelabel payload missing data[]");
   }
@@ -245,10 +242,6 @@ export const fetchEthenaWhitelabelReserves: AdapterFn = async (_coin, config, si
   if (!rawEntry) {
     throw new Error(`ethena-whitelabel payload has no entry for stablecoin ${params.stablecoin}`);
   }
-  const parsedEntry = EthenaWhitelabelStablecoinSchema.safeParse(rawEntry);
-  if (!parsedEntry.success) {
-    const issue = parsedEntry.error.issues[0];
-    throw new Error(`${ADAPTER_KEY} entry failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
-  }
-  return adaptEthenaWhitelabel({ data: [parsedEntry.data] }, params.stablecoin);
+  const parsedEntry = parseJsonSchema(EthenaWhitelabelStablecoinSchema, rawEntry, `${ADAPTER_KEY} entry`);
+  return adaptEthenaWhitelabel({ data: [parsedEntry] }, params.stablecoin);
 };

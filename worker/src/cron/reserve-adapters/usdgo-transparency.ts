@@ -6,7 +6,7 @@ import { getIndependentAssuranceManifest } from "@shared/lib/independent-assuran
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import type { AdapterFn, AdapterContext } from "./types";
 import type { IndependentAssuranceProfile } from "./independent-assurance-types";
-import { fetchJsonWithRetry, reserveInfoWarning } from "./helpers";
+import { fetchJsonWithRetry, parseJsonSchema, reserveInfoWarning } from "./helpers";
 import { fetchIndependentAssuranceReserves } from "./independent-assurance";
 import { parseDecimalNumber } from "./strict-amount";
 import { anchorageReportDate } from "./anchorage-independent-assurance-profile";
@@ -132,14 +132,12 @@ async function readIssuerCrossCheck(
   signal: AbortSignal,
   ctx?: AdapterContext,
 ): Promise<{ sourceTimestamp: number; values: Record<string, number>; source: string }> {
-  const parsed = UsdgoIssuerCrossCheckPayloadSchema.safeParse(
+  const parsed = parseJsonSchema(
+    UsdgoIssuerCrossCheckPayloadSchema,
     await fetchJsonWithRetry<unknown>(url, signal, 8_000, ctx),
+    `${ADAPTER_KEY}: issuer cross-check response`,
   );
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(`${ADAPTER_KEY}: issuer cross-check response failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
-  }
-  const data = requireIssuerData(parsed.data);
+  const data = requireIssuerData(parsed);
   const assetValues = parseIssuerAssets(data.assets);
   const values = {
     ...assetValues,

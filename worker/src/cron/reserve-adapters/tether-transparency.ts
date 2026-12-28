@@ -9,6 +9,7 @@ import {
   calculateRawPercentageSumDeviation,
   fetchJsonAdapterInput,
   parseFiniteNumber,
+  parseJsonSchema,
   parseTimestampLikeToUnixSeconds,
   reserveDegradedWarning,
   reserveInfoWarning,
@@ -263,12 +264,10 @@ export function adaptTetherTransparency(
 }
 
 export const fetchTetherTransparencyReserves: AdapterFn = async (_coin, config, signal, ctx) => {
-  const parsed = TetherTransparencyResponseSchema.safeParse(
+  const payload = parseJsonSchema(
+    TetherTransparencyResponseSchema,
     await fetchJsonAdapterInput<unknown>(config, ADAPTER_NAME, signal, 12_000, ctx),
+    `${ADAPTER_NAME} payload`,
   );
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    throw new Error(`${ADAPTER_NAME} payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
-  }
-  return adaptTetherTransparency(parsed.data, config.params, ctx?.nowSec);
+  return adaptTetherTransparency(payload, config.params, ctx?.nowSec);
 };
