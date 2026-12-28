@@ -51,6 +51,12 @@ function check(root: string, argv: string[], stdout = capture(), stderr = stdout
   return runTestCorpusBudgetCheck({ root, argv, stdout, stderr, env });
 }
 
+function checked(root: string, argv: string[], status: number): string {
+  const output = capture();
+  expect(check(root, argv, output)).toBe(status);
+  return output.text;
+}
+
 function metrics(overrides: Partial<TestCorpusMetrics> = {}): TestCorpusMetrics {
   return { testFiles: 0, testBytes: 0, testSupportFiles: 0, testSupportBytes: 0, fixtureBytes: 0, ...overrides };
 }
@@ -188,9 +194,8 @@ describe("test corpus budget CLI", () => {
     expect(collectTrackedFiles(root)).toContain(testFile("a"));
     expect(collectTrackedFiles(root)).not.toContain(testFile("untracked"));
 
-    const output = capture();
-    expect(check(root, ["--update"], output)).toBe(0);
-    expect(output.text).toContain("testFiles: 5 (seeded)");
+    const output = checked(root, ["--update"], 0);
+    expect(output).toContain("testFiles: 5 (seeded)");
     const budget = readBudget(root);
     expect(budget.metrics).toEqual({
       testFiles: 1 + SLACK.testFiles,
@@ -204,18 +209,16 @@ describe("test corpus budget CLI", () => {
     // Growing the corpus inside the slack cannot move a ceiling; exceeding it must.
     write(testFile("b"), "y".repeat(SLACK.testBytes));
     commit("add a test");
-    const grownCorpus = capture();
-    expect(check(root, ["--update"], grownCorpus)).toBe(0);
-    expect(grownCorpus.text).toContain(`testFiles: ${1 + SLACK.testFiles} (held)`);
+    const grownCorpus = checked(root, ["--update"], 0);
+    expect(grownCorpus).toContain(`testFiles: ${1 + SLACK.testFiles} (held)`);
     expect(readBudget(root).metrics.testFiles)
       .toBe(1 + SLACK.testFiles);
 
     rmSync(join(root, testFile("b")));
     rmSync(join(root, testFile("a")));
     commit("retire both tests");
-    const lowered = capture();
-    expect(check(root, ["--update"], lowered)).toBe(0);
-    expect(lowered.text).toContain(`testFiles: ${SLACK.testFiles} (lowered from ${1 + SLACK.testFiles})`);
+    const lowered = checked(root, ["--update"], 0);
+    expect(lowered).toContain(`testFiles: ${SLACK.testFiles} (lowered from ${1 + SLACK.testFiles})`);
     expect(readBudget(root).metrics)
       .toEqual({
         testFiles: SLACK.testFiles,
@@ -272,13 +275,12 @@ describe("test corpus budget CLI", () => {
     expect(capped.text).toContain("(3 added, 1 deleted)");
     expect(cappedErr.text).toBe("");
 
-    const overCapErr = capture();
     write(testFile("four"), "4");
     commit("add a fourth test file");
-    expect(check(root, [`--base=${base}`], overCapErr)).toBe(1);
-    expect(overCapErr.text).toContain("[new-test-files] 3 net new test files > cap 2 (4 added, 1 deleted)");
+    const overCapErr = checked(root, [`--base=${base}`], 1);
+    expect(overCapErr).toContain("[new-test-files] 3 net new test files > cap 2 (4 added, 1 deleted)");
 
-    expect(overCapErr.text).toMatch(/cross-model review.*test-budget-override.*Test-Budget-Justification:/);
+    expect(overCapErr).toMatch(/cross-model review.*test-budget-override.*Test-Budget-Justification:/);
     const budgetBefore = readBudget(root);
     const overridden = capture();
     const args = [`--base=${base}`, "--override"];
@@ -306,9 +308,8 @@ describe("test corpus budget CLI", () => {
     // Raising the ceiling in the PR tree fails without the override label.
     seedBudget(root, metrics({ testFiles: 5, testBytes: 500 }));
     commit("raise the ceiling");
-    const raisedErr = capture();
-    expect(check(root, [`--base=${base}`], raisedErr)).toBe(1);
-    expect(raisedErr.text).toContain("[ceiling-raise] testFiles: ceiling raised 0 → 5");
+    const raisedErr = checked(root, [`--base=${base}`], 1);
+    expect(raisedErr).toContain("[ceiling-raise] testFiles: ceiling raised 0 → 5");
 
     expect(check(root, [`--base=${base}`, "--override"], capture(), capture(), {
       NODE_ENV: "test", TEST_BUDGET_JUSTIFICATION: "Approved reset",
@@ -322,11 +323,10 @@ describe("test corpus budget CLI", () => {
     commit("base");
     write(testFile("a"), "y".repeat(4_000));
 
-    const out = capture();
-    expect(check(root, ["--base=HEAD"], out)).toBe(0);
-    expect(out.text).toContain("testBytes 4000");
-    expect(out.text).toContain("PR delta +3960 bytes, PR headroom 6280 bytes");
-    expect(out.text).toContain("testBytes 40");
+    const out = checked(root, ["--base=HEAD"], 0);
+    expect(out).toContain("testBytes 4000");
+    expect(out).toContain("PR delta +3960 bytes, PR headroom 6280 bytes");
+    expect(out).toContain("testBytes 40");
   });
 
   it("checks recorded durations for added and modified PR tests only", () => {
@@ -343,19 +343,17 @@ describe("test corpus budget CLI", () => {
     const args = ["--base=HEAD~1"];
     const record = (prFiles?: Record<string, number>) => write(".tmp/test-timings.json", JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), files, prFiles }));
     record();
-    const out = capture();
-    expect(check(root, args, out)).toBe(1);
-    expect(out.text).toContain(`${OWNER}: 10001 ms`);
-    expect(out.text).toContain("new.test.ts: 12000 ms");
-    expect(out.text).toContain("tag.test.ts: PR-tier duration unavailable");
+    const out = checked(root, args, 1);
+    expect(out).toContain(`${OWNER}: 10001 ms`);
+    expect(out).toContain("new.test.ts: 12000 ms");
+    expect(out).toContain("tag.test.ts: PR-tier duration unavailable");
     files[OWNER] = 10000;
     files[testFile("new")] = 10000;
     record({ [testFile("tag")]: 10_000 });
     expect(check(root, args)).toBe(0);
     record({ [testFile("tag")]: 10_001 });
-    const mixed = capture();
-    expect(check(root, args, mixed)).toBe(1);
-    expect(mixed.text).toContain("tag.test.ts: 10001 ms");
+    const mixed = checked(root, args, 1);
+    expect(mixed).toContain("tag.test.ts: 10001 ms");
   });
 
   it("fails when the PR deletes the committed budget file", () => {
@@ -367,10 +365,9 @@ describe("test corpus budget CLI", () => {
     write(testFile("b"), "y");
     commit("delete the budget");
 
-    const deletedErr = capture();
-    expect(check(root, ["--base=HEAD~1"], deletedErr)).toBe(1);
-    expect(deletedErr.text).toContain("[budget-deleted]");
-    expect(deletedErr.text).toContain("is deleted here");
+    const deletedErr = checked(root, ["--base=HEAD~1"], 1);
+    expect(deletedErr).toContain("[budget-deleted]");
+    expect(deletedErr).toContain("is deleted here");
   });
 
   it("rejects ambiguous flag combinations before touching the corpus", () => {
@@ -397,60 +394,64 @@ function seedBudget(root: string, metrics: TestCorpusMetrics): void {
 const OWNER = "scripts/__tests__/owner.test.ts";
 const SWEEP = "scripts/__tests__/corpus-sweep.nightly.test.ts";
 const HEADER = "// Nightly tier: PR coverage retained by";
+const OWNER_CASE = 'it("owner", () => {});\n';
+const SWEEP_CASE = 'it("sweep", () => {});\n';
+
+function tierViolations(files: Record<string, string>, nightlyFiles: string[], tests?: string[]) {
+  return withTempRepo("pharos-test-tier", files, (cwd) => collectTestTierViolations({
+    cwd, nightlyFiles, safetyNet: tests ? [{ name: "ALWAYS_RUN_TEST_FILES", tests }] : [],
+  }));
+}
 
 describe("nightly test tier guard", () => {
   it("discovers only *.nightly.test files under the executable roots", () => {
     withTempRepo("pharos-test-tier", {
-      [OWNER]: "it(\"owner\", () => {});\n",
-      [SWEEP]: `${HEADER} ${OWNER}\nit(\"sweep\", () => {});\n`,
+      [OWNER]: OWNER_CASE,
+      [SWEEP]: `${HEADER} ${OWNER}\n${SWEEP_CASE}`,
       "src/__tests__/unit.spec.ts": "it(\"unit\", () => {});\n",
     }, (cwd) => expect(collectNightlyTestFiles(cwd)).toEqual([SWEEP]));
   });
 
   it("accepts a nightly file whose header names an existing PR-tier owner", () => {
-    const violations = withTempRepo("pharos-test-tier", {
-      [OWNER]: "it(\"owner\", () => {});\n",
-      [SWEEP]: `${HEADER} ${OWNER}\nit(\"sweep\", () => {});\n`,
-    }, (cwd) => collectTestTierViolations({ cwd, nightlyFiles: [SWEEP], safetyNet: [{ name: "ALWAYS_RUN_TEST_FILES", tests: [OWNER] }] }));
+    const violations = tierViolations({
+      [OWNER]: OWNER_CASE,
+      [SWEEP]: `${HEADER} ${OWNER}\n${SWEEP_CASE}`,
+    }, [SWEEP], [OWNER]);
     expect(violations).toEqual([]);
   });
 
   it.each([
-    ["no header", "it(\"sweep\", () => {});\n", "missing-pr-pointer"],
-    ["self-referential header", `${HEADER} ${SWEEP}\nit(\"sweep\", () => {});\n`, "nightly-pr-pointer"],
+    ["no header", SWEEP_CASE, "missing-pr-pointer"],
+    ["self-referential header", `${HEADER} ${SWEEP}\n${SWEEP_CASE}`, "nightly-pr-pointer"],
     ...["docs/guide.md", "scripts/__tests__", "scripts/ci/unregistered.ts", "docs/outside.test.ts"]
       .map((path) => [path, `${HEADER} ${path}\n`, "invalid-pr-pointer-target"]),
-    ["unknown PR-tier owner", `${HEADER} scripts/__tests__/absent.test.ts\nit(\"sweep\", () => {});\n`, "missing-pr-pointer-target"],
+    ["unknown PR-tier owner", `${HEADER} scripts/__tests__/absent.test.ts\n${SWEEP_CASE}`, "missing-pr-pointer-target"],
   ])("rejects a nightly file with %s", (_label, source, kind) => {
-    const violations = withTempRepo("pharos-test-tier", {
-      [OWNER]: "it(\"owner\", () => {});\n",
+    const violations = tierViolations({
+      [OWNER]: OWNER_CASE,
       [SWEEP]: source,
       "docs/guide.md": "guide",
       "docs/outside.test.ts": "",
       "scripts/ci/unregistered.ts": "",
-    }, (cwd) => collectTestTierViolations({ cwd, nightlyFiles: [SWEEP], safetyNet: [] }));
+    }, [SWEEP]);
     expect(violations.map((violation) => violation.kind)).toEqual([kind]);
   });
 
   it.each([
-    ["a nightly file", [SWEEP], "it(\"sweep\", () => {});\n", "nightly-file-in-pr-tier"],
+    ["a nightly file", [SWEEP], SWEEP_CASE, "nightly-file-in-pr-tier"],
     ["a nightly-tagged case", [OWNER], `it("slow", { tags: ["${NIGHTLY_TEST_TAG}"] }, () => {});\n`, "nightly-case-in-pr-tier"],
     ["a nightly-tagged suite", [OWNER], `describe("slow", { tags: "${NIGHTLY_TEST_TAG}" }, () => {});\n`, "nightly-case-in-pr-tier"],
     ["a missing test", ["scripts/__tests__/absent.test.ts"], undefined, "missing-pr-tier-test"],
   ])("rejects %s in a PR-tier safety-net list", (_label, tests, source, kind) => {
     const files = source === undefined ? {} : { [tests[0]]: source };
-    const violations = withTempRepo("pharos-test-tier", files, (cwd) => collectTestTierViolations({
-      cwd,
-      nightlyFiles: [],
-      safetyNet: [{ name: "ALWAYS_RUN_TEST_FILES", tests }],
-    }));
+    const violations = tierViolations(files, [], tests);
     expect(violations.map((violation) => violation.kind)).toEqual([kind]);
   });
 
   it("ignores a commented-out tag so prose cannot fail the guard", () => {
-    const violations = withTempRepo("pharos-test-tier", {
-      [OWNER]: "// tags: \"nightly\" once this sweeps the registry\nit(\"owner\", () => {});\n",
-    }, (cwd) => collectTestTierViolations({ cwd, nightlyFiles: [], safetyNet: [{ name: "ALWAYS_RUN_TEST_FILES", tests: [OWNER] }] }));
+    const violations = tierViolations({
+      [OWNER]: "// tags: \"nightly\" once this sweeps the registry\n" + OWNER_CASE,
+    }, [], [OWNER]);
     expect(violations).toEqual([]);
   });
 
