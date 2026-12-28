@@ -559,6 +559,22 @@ describe("assertStaticCspHtml", () => {
     let hits = 0;
     await verifyPagesDeploymentCsp(origin, async (u) => new URL(String(u)).pathname === "/stablecoin/usdt-tether/" && ++hits === 1 ? new Response("", { status: 404 }) : mk(u), opts);
     expect(hits).toBe(2);
+    for (const transient of [new Response("<html>404</html>", { status: 404, headers: { "content-type": "text/html" } }), new Response("", { status: 503 })]) {
+      let n = 0;
+      await verifyPagesDeploymentCsp(origin, async (u) => new URL(String(u)).pathname === "/404" && ++n === 1 ? transient.clone() : mk(u), opts);
+      expect(n).toBe(2);
+    }
+    let exhausted = 0;
+    await expect(verifyPagesDeploymentCsp(origin, async (u) => new URL(String(u)).pathname === "/404" ? (++exhausted, new Response("<html>404</html>", { status: 404, headers: { "content-type": "text/html" } })) : mk(u), opts)).rejects.toThrow("CSP script-src is missing 'self'");
+    expect(exhausted).toBe(2);
+    for (const [path, res, err] of [
+      ["/404", new Response(good, { status: 404, headers: { "content-type": "text/html", "content-security-policy": "default-src 'self'" } }), "missing 'self'"],
+      ["/", new Response(good, { status: 200, headers: { "content-type": "text/html" } }), "missing 'self'"],
+    ] as const) {
+      let n = 0;
+      await expect(verifyPagesDeploymentCsp(origin, async (u) => new URL(String(u)).pathname === path ? (++n, res.clone()) : mk(u), opts)).rejects.toThrow(err);
+      expect(n).toBe(1);
+    }
     await expect(verifyPagesDeploymentCsp(origin, async (u) => mk(u, new Response("<html/>", { headers: { "content-type": "text/html" } })), { ...opts, attempts: 1 })).rejects.toThrow("JavaScript content-type");
     await expect(verifyPagesDeploymentCsp(origin, async (u) => mk(u), { attempts: 0 })).rejects.toThrow("positive integer attempts");
     await expect(verifyPagesDeploymentCsp(origin, async () => new Response("", { headers: h }))).rejects.toThrow("no externalized /_next/static/inline/*.js");
