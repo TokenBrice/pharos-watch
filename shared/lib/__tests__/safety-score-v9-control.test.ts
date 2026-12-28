@@ -42,9 +42,14 @@ const P = V9_CANDIDATE_POLICY_V1;
 const SEMANTIC_POLICY = P.policy.semantic;
 
 const evaluate = (overrides: Parameters<typeof args>[0] = {}) => evaluateControl(args(overrides));
+/** Evaluates a control inventory; the reviewed mint path defaults to its first control. */
+const evaluateMint = (
+  controls: readonly V9DeploymentControlFactV2[], mint = mintInput(controls[0]!.controlKey), overrides: Parameters<typeof args>[0] = {},
+) => evaluate({ facts: facts(controls), mint, ...overrides });
 const boundedMint = (controlKey = "mint:primary"): V9MintMechanismReview => mintInput(controlKey);
+const LOCAL = { scope: "deployment", economicLossScope: "deployment" } as const;
 const depBridge = (key: string, overrides: Partial<V9DeploymentControlFactV2> = {}) =>
-  control(key, "bridge", { scope: "deployment", economicLossScope: "deployment", ...overrides });
+  control(key, "bridge", { ...LOCAL, ...overrides });
 type IssuanceGovernance = NonNullable<V9DeploymentControlFactV2["issuanceGovernance"]>;
 const completeIssuanceGovernance = (
   governorAuthorityKey: string,
@@ -74,8 +79,8 @@ const UNBOUNDED = { capSemantics: { kind: "unbounded", bound: null }, claimImpai
 
 describe("Safety Score v9 economic control", () => {
   it("caps the whole pillar at immutable quality even with only higher-scoring non-authority components", () => {
-    const deploymentMint = control("mint:deployment", "mint", { scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.01 });
-    const result = evaluate({ facts: facts([deploymentMint]), mint: boundedMint(deploymentMint.controlKey) });
+    const deploymentMint = control("mint:deployment", "mint", { ...LOCAL, materialSupplyShare: 0.01 });
+    const result = evaluateMint([deploymentMint]);
     expect(result.components).toContainEqual(expect.objectContaining({ componentKey: "bridge:native", score: 95, binding: true }));
     expect(result.components.filter((c) => c.binding).every((c) => c.kind !== "mint" && c.score !== null && c.score > 90)).toBe(true);
     expect(result).toMatchObject({ score: 90, state: "rated" });
@@ -116,7 +121,7 @@ describe("Safety Score v9 economic control", () => {
   it("bounds a control signal rounding tail without changing in-range or defective shares", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const rounded = control("mint:rounding", "mint", { incidentState: "active", materialSupplyShare: 1.0000000000000002 });
-    const result = evaluate({ facts: facts([rounded]), mint: noMint() });
+    const result = evaluateMint([rounded], noMint());
     expect(result.structuralFailures.find((f) => f.kind === "active-control-incident")?.materialSharePct).toBe(100);
     warn.mockRestore();
   });
@@ -126,7 +131,7 @@ describe("Safety Score v9 economic control", () => {
       capabilities: ["burn"], capSemantics: { kind: "not-applicable", bound: null },
       claimImpairment: "none", economicLossScope: "access-only", authority: { authorityKey: "authority:none", model: "none", threshold: null },
     });
-    const result = evaluate({ facts: facts([burnOnly]), mint: boundedMint(burnOnly.controlKey) });
+    const result = evaluateMint([burnOnly]);
     expect(result).toMatchObject({ score: 90, state: "rated", reasons: [] });
     expect(comp(result, "mint")).toMatchObject({ posture: "none-resolved", binding: true });
   });
@@ -166,24 +171,24 @@ describe("Safety Score v9 economic control", () => {
 
   it("emits traceable structural failures for unbounded mint, local deployment mint, stale controls, and unreviewed upgrades", () => {
     const hotWallet = control("mint:hot-wallet", "mint", { authority: { authorityKey: "authority:issuer", model: "eoa", threshold: null }, ...UNBOUNDED });
-    const hotRes = evaluate({ facts: facts([hotWallet]), mint: boundedMint(hotWallet.controlKey) });
+    const hotRes = evaluateMint([hotWallet]);
     expect(hotRes).toMatchObject({ score: 50, state: "rated", reasons: [] });
     expect(hotRes.structuralFailures).toContainEqual(expect.objectContaining({ kind: "centralized-mint", severity: "high", binding: true, controlKeys: [hotWallet.controlKey], failureDomains: [{ kind: "mint-control", key: hotWallet.controlKey }] }));
 
-    const localMint = control("mint:local", "mint", { scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.1, ...UNBOUNDED });
+    const localMint = control("mint:local", "mint", { ...LOCAL, materialSupplyShare: 0.1, ...UNBOUNDED });
     const globalUpgrade = control("upgrade:global", "upgrade", { scope: "global", economicLossScope: "global-claim", materialSupplyShare: null });
-    const localRes = evaluate({ facts: facts([localMint, globalUpgrade]), mint: { ...boundedMint(localMint.controlKey), upgrade: { state: "reviewed", controlKey: globalUpgrade.controlKey } } });
+    const localRes = evaluateMint([localMint, globalUpgrade], { ...boundedMint(localMint.controlKey), upgrade: { state: "reviewed", controlKey: globalUpgrade.controlKey } });
     const mintFailure = localRes.structuralFailures.find((f) => f.kind === "centralized-mint");
     expect(mintFailure).toMatchObject({ materialSharePct: 10, controlKeys: [localMint.controlKey], failureDomains: [{ kind: "mint-control", key: localMint.controlKey }] });
     expect(mintFailure?.controlKeys).not.toContain(globalUpgrade.controlKey);
 
     const staleMint = control("mint:stale", "mint", { status: stale("mint-control") });
-    const staleRes = evaluate({ facts: facts([staleMint]), mint: boundedMint(staleMint.controlKey) });
+    const staleRes = evaluateMint([staleMint]);
     expect(staleRes).toMatchObject({ score: 65, state: "rated" });
     expect(staleRes.reasons.find((r) => r.code === "unresolved-mint-authority")?.critical).toBe(false);
 
     const upMint = control("mint:upgradeable", "mint");
-    const upRes = evaluate({ facts: facts([upMint]), mint: { ...boundedMint(upMint.controlKey), upgrade: { state: "unknown", controlKey: null } } });
+    const upRes = evaluateMint([upMint], { ...boundedMint(upMint.controlKey), upgrade: { state: "unknown", controlKey: null } });
     expect(upRes).toMatchObject({ score: 60, state: "rated" });
     expect(reasonCodes(upRes)).toContain("unknown-upgrade-authority");
     expect(upRes.structuralFailures).toContainEqual(expect.objectContaining({ kind: "unreviewed-upgrade", severity: "high", binding: true, controlKeys: [], failureDomains: [] }));
@@ -211,16 +216,16 @@ describe("Safety Score v9 economic control", () => {
     const adverse = control("mint:adverse", "mint", { incidentState: "active" });
     const review = { ...boundedMint(root.controlKey), status: { ...boundedUnknown("mint:review"), observationState, evidenceRefIds: [] } };
 
-    const withUnknown = evaluate({ facts: facts([root, unknown]), mint: review });
-    const knownReview = evaluate({ facts: facts([root, unknown]), mint: boundedMint(root.controlKey) });
+    const withUnknown = evaluateMint([root, unknown], review);
+    const knownReview = evaluateMint([root, unknown]);
     expect(withUnknown.components).toContainEqual(expect.objectContaining({ kind: "mint", posture: "unknown", controlKeys: [unknown.controlKey] }));
     expect(withUnknown.score).toBeLessThanOrEqual(knownReview.score!);
 
-    const withAdverse = evaluate({ facts: facts([root, adverse]), mint: review });
+    const withAdverse = evaluateMint([root, adverse], review);
     expect(withAdverse.components).toContainEqual(expect.objectContaining({ kind: "mint", posture: "compromised", controlKeys: [adverse.controlKey] }));
     expect(withAdverse.score).toBeLessThan(withUnknown.score!);
 
-    const cleared = evaluate({ facts: facts([root, control(unknown.controlKey, "mint"), control(adverse.controlKey, "mint")]), mint: boundedMint(root.controlKey) });
+    const cleared = evaluateMint([root, control(unknown.controlKey, "mint"), control(adverse.controlKey, "mint")]);
     expect(cleared.score).toBeGreaterThan(withUnknown.score!);
     expect(cleared.structuralFailures.some((f) => f.kind === "active-control-incident")).toBe(false);
   });
@@ -299,14 +304,14 @@ describe("one economic-authority ladder", () => {
 
   it.each(["upgrade", "custody", "governance"] as const)("makes an independently admitted %s dilution path compete with an immutable mint", (kind) => {
     const row = unbounded({ controlKey: `authority:${kind}`, controlKind: kind, capabilities: kind === "upgrade" ? ["upgrade"] : kind === "custody" ? ["custody-transfer"] : ["parameter-change"] });
-    const result = evaluate({ facts: facts([row]), mint: noMint() });
+    const result = evaluateMint([row], noMint());
     expect(result.score).toBe(50);
     expect(result.components).toContainEqual(expect.objectContaining({ kind: "mint", score: 50, controlKeys: [row.controlKey] }));
   });
 
   it("keeps active compromise at 25, freeze as disclosure, and known authority stable under partial review", () => {
     const compromised = unbounded({ incidentState: "active", status: boundedUnknown("authority:incident") });
-    expect(evaluate({ facts: facts([compromised]), mint: mintInput(compromised.controlKey, { status: boundedUnknown("mint:incident"), reconciliation: "continuous", supervision: "prudential" }) }).score).toBe(25);
+    expect(evaluateMint([compromised], mintInput(compromised.controlKey, { status: boundedUnknown("mint:incident"), reconciliation: "continuous", supervision: "prudential" })).score).toBe(25);
 
     const baseline = evaluate();
     const freeze = control("access:freeze", "freeze", { incidentState: "active" });
@@ -316,8 +321,8 @@ describe("one economic-authority ladder", () => {
 
     const quorum = unbounded({ authority: { authorityKey: SCOPE_CONTROLLER, model: "multisig", threshold: { required: 2, total: 3 } } });
     const mint = mintInput(quorum.controlKey);
-    expect(evaluate({ facts: facts([quorum]), mint }).score).toBe(65);
-    expect(evaluate({ facts: facts([quorum]), mint: { ...mint, status: boundedUnknown("mint:partial") } }).score).toBe(65);
+    expect(evaluateMint([quorum], mint).score).toBe(65);
+    expect(evaluateMint([quorum], { ...mint, status: boundedUnknown("mint:partial") }).score).toBe(65);
   });
 
   it.each([{ cause: "C", expected: 50 }, { cause: "U", expected: 60 }] as const)("prices an unknown controller under $cause once, preserving independent facts", ({ cause, expected }) => {
@@ -369,14 +374,14 @@ describe("independent authority proofs and incident recovery", () => {
   ] as const)("relaxes resolved authority history on the loss clock at day %s", (ageDays, expected) => {
     const row = control("authority:history", "mint", { incidentState: "resolved" });
     const mint = mintInput(row.controlKey, { reconciliation: "continuous", supervision: "prudential" });
-    expect(evaluate({ facts: facts([row]), mint, ...(ageDays === undefined ? {} : { resolvedIncidentAgeDays: ageDays }) }).score).toBeCloseTo(expected);
+    expect(evaluateMint([row], mint, { ...(ageDays === undefined ? {} : { resolvedIncidentAgeDays: ageDays }) }).score).toBeCloseTo(expected);
   });
 
   it("never decays an active compromise or improves an independently weaker authority", () => {
     const row = control("authority:history", "mint", { incidentState: "active" });
     const mint = mintInput(row.controlKey);
-    expect(evaluate({ facts: facts([row]), mint, resolvedIncidentAgeDays: 2555 }).score).toBe(25);
-    expect(evaluate({ facts: facts([{ ...row, incidentState: "resolved" }]), mint, resolvedIncidentAgeDays: 730 }).score).toBe(65);
+    expect(evaluateMint([row], mint, { resolvedIncidentAgeDays: 2555 }).score).toBe(25);
+    expect(evaluateMint([{ ...row, incidentState: "resolved" }], mint, { resolvedIncidentAgeDays: 730 }).score).toBe(65);
   });
 });
 
@@ -399,12 +404,12 @@ describe("owner Control rules", () => {
     });
     const mint = mintInput(setter.controlKey);
     const oracle = { status: requiredKnown("savings-rate"), tier: "privileged-internal-pricing" as const, pricingKind: "savings-rate" as const, liquidationBranchesApplicable: false, branches: [] };
-    const result = evaluate({ facts: facts([setter]), mint, oracle });
+    const result = evaluateMint([setter], mint, { oracle });
     expect(result).toMatchObject({ score: 75, oracleApplicability: "not-applicable" });
     expect(result.components.filter((r) => r.kind === "oracle")).toEqual([]);
     expect(result.components.filter((r) => r.kind === "mint")).toEqual([expect.objectContaining({ score: 75, controlKeys: [setter.controlKey] })]);
-    expect(evaluate({ facts: facts([{ ...setter, issuanceGovernance: undefined }]), mint, oracle }).score).toBe(60);
-    expect(evaluate({ facts: facts([{ ...setter, issuanceGovernance: { ...setter.issuanceGovernance!, minUnavoidableDelaySec: 0, nonGovernorUnboundedPathKeys: ["bypass"] } }]), mint, oracle }).score).toBe(60);
+    expect(evaluateMint([{ ...setter, issuanceGovernance: undefined }], mint, { oracle }).score).toBe(60);
+    expect(evaluateMint([{ ...setter, issuanceGovernance: { ...setter.issuanceGovernance!, minUnavoidableDelaySec: 0, nonGovernorUnboundedPathKeys: ["bypass"] } }], mint, { oracle }).score).toBe(60);
 
     const absentSetter = evaluate({ oracle });
     expect(absentSetter).toMatchObject({ score: 60, oracleApplicability: "not-applicable" });
@@ -421,7 +426,7 @@ describe("owner Control rules", () => {
       authority: { authorityKey: "authority:unproved", model, threshold: null }, delaySec: 172800,
       ...UNBOUNDED,
     });
-    expect(evaluate({ facts: facts([row]), mint: mintInput(row.controlKey) }).score).toBe(60);
+    expect(evaluateMint([row]).score).toBe(60);
   });
 
   it.each(["prudential", "none"] as const)("separates a disclosed internal mint ledger from reserve assurance under %s supervision", (supervision) => {
@@ -429,14 +434,14 @@ describe("owner Control rules", () => {
       ...UNBOUNDED,
       authority: { authorityKey: "authority:issuer", model: "issuer-backend", threshold: null }, delaySec: null,
     });
-    const before = evaluate({ facts: facts([mintControl]), mint: mintInput(mintControl.controlKey, { reconciliation: "unknown", supervision }) });
-    const after = evaluate({ facts: facts([mintControl]), mint: mintInput(mintControl.controlKey, { reconciliation: "internal-ledger", supervision }) });
+    const before = evaluateMint([mintControl], mintInput(mintControl.controlKey, { reconciliation: "unknown", supervision }));
+    const after = evaluateMint([mintControl], mintInput(mintControl.controlKey, { reconciliation: "internal-ledger", supervision }));
     expect(before.reasons).toContainEqual(expect.objectContaining({ code: "mint-control-question", path: "mint:reconciliation" }));
     expect(after.reasons.some((r) => r.code === "mint-control-question")).toBe(false);
     expect(after.score).toBe(before.score);
     expect(comp(after, "mint")).toMatchObject({ posture: supervision === "prudential" ? "unbounded-reconciled" : "unbounded-adverse", score: supervision === "prudential" ? 75 : 60 });
 
-    const compromised = evaluate({ facts: facts([{ ...mintControl, incidentState: "active" }]), mint: mintInput(mintControl.controlKey, { reconciliation: "internal-ledger", supervision }) });
+    const compromised = evaluateMint([{ ...mintControl, incidentState: "active" }], mintInput(mintControl.controlKey, { reconciliation: "internal-ledger", supervision }));
     expect(comp(compromised, "mint")).toMatchObject({ posture: "compromised", score: 25 });
     expect(compromised.structuralFailures).toContainEqual(expect.objectContaining({ kind: "centralized-mint", severity: "critical" }));
   });
@@ -458,8 +463,8 @@ describe("owner Control rules", () => {
   it.each(["not-applicable", "unknown", "internal-ledger"] as const)("retains recorded adverse mint facts with unresolved review and %s reconciliation", (reconciliation) => {
     const mintControl = control("mint:adverse", "mint", { status: boundedUnknown("control.mint-adverse"), ...UNBOUNDED, authority: { authorityKey: "authority:adverse", model: "contract", threshold: null }, delaySec: null });
     const mint = mintInput(mintControl.controlKey, { reconciliation });
-    const measured = evaluate({ facts: facts([mintControl]), mint });
-    const unresolved = evaluate({ facts: facts([mintControl]), mint: { ...mint, status: boundedUnknown("mint") } });
+    const measured = evaluateMint([mintControl], mint);
+    const unresolved = evaluateMint([mintControl], { ...mint, status: boundedUnknown("mint") });
     expect(unresolved.score).toBe(measured.score);
     expect(comp(unresolved, "mint")).toMatchObject({ posture: "unbounded-adverse", score: 60 });
     expect(unresolved.reasons).toContainEqual(expect.objectContaining({ code: "unresolved-mint-authority" }));
@@ -469,28 +474,28 @@ describe("owner Control rules", () => {
   it("retains recorded adverse/quorum/compromised facts and never manufactures adversity from unknown semantics", () => {
     const appControl = control("mint:applicability-gap", "mint", { ...UNBOUNDED, authority: { authorityKey: "authority:adverse", model: "contract", threshold: null }, delaySec: null });
     const status = { ...requiredKnown("mint"), applicability: { state: "unresolved" as const, policyRuleId: "mint", rationale: "Unreviewed.", gapId: "gap:mint-applicability" } };
-    const appRes = evaluate({ facts: facts([appControl]), mint: mintInput(appControl.controlKey, { status }) });
+    const appRes = evaluateMint([appControl], mintInput(appControl.controlKey, { status }));
     expect(comp(appRes, "mint")).toMatchObject({ posture: "unbounded-adverse", score: 60 });
     expect(appRes.reasons).toContainEqual(expect.objectContaining({ code: "mint-control-question" }));
 
     const boundedCtrl = control("mint:bounded", "mint", { status: boundedUnknown("control.mint-bounded") });
-    const boundedRes = evaluate({ facts: facts([boundedCtrl]), mint: mintInput(boundedCtrl.controlKey, { status: boundedUnknown("mint") }) });
+    const boundedRes = evaluateMint([boundedCtrl], mintInput(boundedCtrl.controlKey, { status: boundedUnknown("mint") }));
     expect(comp(boundedRes, "mint")).toMatchObject({ score: 65 });
     expect(boundedRes.reasons).toContainEqual(expect.objectContaining({ code: "unresolved-mint-authority" }));
 
     const compCtrl = control("mint:compromised", "mint", { status: boundedUnknown("control.mint-compromised"), incidentState: "active" });
-    const compRes = evaluate({ facts: facts([compCtrl]), mint: mintInput(compCtrl.controlKey, { status: boundedUnknown("mint") }) });
+    const compRes = evaluateMint([compCtrl], mintInput(compCtrl.controlKey, { status: boundedUnknown("mint") }));
     expect(comp(compRes, "mint")).toMatchObject({ posture: "compromised", score: 25 });
     expect(compRes.structuralFailures).toContainEqual(expect.objectContaining({ kind: "centralized-mint", severity: "critical" }));
     expect(compRes.reasons).toContainEqual(expect.objectContaining({ code: "unresolved-mint-authority" }));
 
     const unkCtrl = control("mint:unknown", "mint", { status: boundedUnknown("control.mint-unknown"), capSemantics: { kind: "unknown", bound: null }, claimImpairment: "unknown" });
-    const unkRes = evaluate({ facts: facts([unkCtrl]), mint: mintInput(unkCtrl.controlKey, { status: boundedUnknown("mint") }) });
+    const unkRes = evaluateMint([unkCtrl], mintInput(unkCtrl.controlKey, { status: boundedUnknown("mint") }));
     expect(comp(unkRes, "mint")).toMatchObject({ posture: "unknown", score: 65 });
     expect(unkRes.structuralFailures.some((f) => f.kind === "centralized-mint")).toBe(false);
 
     const clearedCtrl = control("mint:cleared", "mint");
-    const clearedRes = evaluate({ facts: facts([clearedCtrl]), mint: mintInput(clearedCtrl.controlKey) });
+    const clearedRes = evaluateMint([clearedCtrl]);
     expect(comp(clearedRes, "mint")).toMatchObject({ posture: "bounded-admin" });
     expect(clearedRes.score).toBeGreaterThan(45);
     expect(clearedRes.structuralFailures.some((f) => f.kind === "centralized-mint")).toBe(false);
@@ -515,12 +520,12 @@ describe("owner H bounded-stock closure", () => {
       }),
     });
     const mint = mintInput(minter.controlKey, { reconciliation: "none", supervision: "none" });
-    const positive = evaluate({ facts: facts([minter]), mint });
+    const positive = evaluateMint([minter], mint);
     expect(comp(positive, "mint")).toMatchObject({ posture: "unbounded-operationally-governed", score: 60 });
     expect(positive.processDiagnostics).toEqual([]);
     expect(positive.controlFacts![0]!.issuanceProcess?.diagnostics[0]?.code).toBe("external-accounting-trust");
 
-    const negative = evaluate({ facts: facts([{ ...minter, issuanceProcess: { ...process, otherClassesQualified: false } }]), mint });
+    const negative = evaluateMint([{ ...minter, issuanceProcess: { ...process, otherClassesQualified: false } }], mint);
     expect(comp(negative, "mint")).toMatchObject({ posture: "unbounded-adverse", score: 60 });
     expect(negative.processDiagnostics).toContainEqual(expect.objectContaining({ gate: "H4", code: "economic-reach-unclosed" }));
   });
@@ -531,20 +536,16 @@ const AUTHORITY_LADDER = V9_CANDIDATE_POLICY_V1.policy.semantic.control.authorit
 describe("V9 mint inventory selection", () => {
   it("retains bounded local paths without binding the global Control pillar", () => {
     const base = control("mint:base", "mint", {
-      scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.0304,
+      ...LOCAL, materialSupplyShare: 0.0304,
     });
     const ethereum = control("mint:ethereum", "mint", {
       authority: base.authority,
-      scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.8192,
+      ...LOCAL, materialSupplyShare: 0.8192,
       capSemantics: { kind: "raiseable", bound: null },
     });
     for (const controls of [[base, ethereum], [ethereum, base]]) {
-      const result = evaluateControl(args({
-        facts: facts(controls), mint: mintInput(base.controlKey),
-      }));
-      const standalone = evaluateControl(args({
-        facts: facts([ethereum]), mint: mintInput(ethereum.controlKey),
-      }));
+      const result = evaluateMint(controls, mintInput(base.controlKey));
+      const standalone = evaluateMint([ethereum]);
       expect(result.score).toBe(standalone.score);
       expect(result.components.filter((row) => row.kind === "mint").every((row) => !row.binding)).toBe(true);
       expect(result.components.find((row) => row.controlKeys.includes(ethereum.controlKey))).toMatchObject({
@@ -555,16 +556,12 @@ describe("V9 mint inventory selection", () => {
 
   it("retains proportional pricing for proved deployment-local adverse mint", () => {
     const local = control("mint:local", "mint", {
-      scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.3,
+      ...LOCAL, materialSupplyShare: 0.3,
       ...UNBOUNDED,
     });
     const root = control("mint:root", "mint");
-    const result = evaluateControl(args({
-      facts: facts([local, root]), mint: mintInput(local.controlKey),
-    }));
-    const standalone = evaluateControl(args({
-      facts: facts([root]), mint: mintInput(root.controlKey),
-    }));
+    const result = evaluateMint([local, root]);
+    const standalone = evaluateMint([root]);
     expect(result.score).toBe(standalone.score);
     expect(result.structuralFailures).toContainEqual(expect.objectContaining({
       kind: "centralized-mint", binding: true, materialSharePct: 30, controlKeys: [local.controlKey],
@@ -577,9 +574,7 @@ describe("V9 mint inventory selection", () => {
       status: boundedUnknown("mint:unknown"), authority: null,
       capSemantics: { kind: "unknown", bound: null }, claimImpairment: "unknown",
     });
-    const result = evaluateControl(args({
-      facts: facts([known, unknown]), mint: mintInput(known.controlKey),
-    }));
+    const result = evaluateMint([known, unknown]);
     expect(result.reasons).toContainEqual(expect.objectContaining({
       code: "unresolved-mint-authority", controlKey: unknown.controlKey,
     }));
@@ -589,9 +584,7 @@ describe("V9 mint inventory selection", () => {
   it("leaves a single deployment's score and authority attribution unchanged", () => {
     const minter = control("mint:only", "mint");
     const bridge = control("bridge:unrelated", "bridge");
-    const evaluate = (controls: typeof minter[]) => evaluateControl(args({
-      facts: facts(controls), mint: mintInput(minter.controlKey),
-    }));
+    const evaluate = (controls: typeof minter[]) => evaluateMint(controls, mintInput(minter.controlKey));
     const standalone = evaluate([minter]);
     const combined = evaluate([minter, bridge]);
     expect(combined.components.find((row) => row.componentKey === "mint"))
@@ -618,10 +611,8 @@ describe("economic authority inventory selection", () => {
         authority: { authorityKey: ref, model: "governance", threshold: null },
         ...UNBOUNDED,
         issuanceProcess: makeOperationalIssuanceProcess(),
-        issuanceGovernance: { coverage: "complete", incompleteReasons: [], governorAuthorityKey: ref,
-          decisionRule: "affirmative-vote", minUnavoidableDelaySec: 0, votingPower: "lock-escrowed",
-          vetoQuorumBps: null, vetoOverride: null, enumerable: true, nonGovernorUnboundedPathKeys: ["operational#interest"],
-          votingControl: makeCompiledVotingControl(), diagnostics: [] },
+        issuanceGovernance: completeIssuanceGovernance(ref, { minUnavoidableDelaySec: 0, votingPower: "lock-escrowed",
+          nonGovernorUnboundedPathKeys: ["operational#interest"], votingControl: makeCompiledVotingControl() }),
       });
       const governed = { ...operational, issuanceProcess: undefined, issuanceGovernance: {
         ...operational.issuanceGovernance!, minUnavoidableDelaySec: 172800, nonGovernorUnboundedPathKeys: [],
@@ -638,12 +629,12 @@ describe("economic authority inventory selection", () => {
         [vetoGuarded, AUTHORITY_LADDER.governanceTimelock],
       ] as const) {
         const mint = mintInput(qualified.controlKey, { reconciliation, supervision: "none" });
-        const positive = evaluateControl(args({ facts: facts([qualified, bridge]), mint }));
+        const positive = evaluateMint([qualified, bridge], mint);
         expect(positive.components.find((component) => component.componentKey === "mint")).toMatchObject({
           score, controlKeys: [qualified.controlKey],
         });
         for (const controls of [[qualified, discretionary, bridge], [bridge, discretionary, qualified]]) {
-          const result = evaluateControl(args({ facts: facts(controls), mint }));
+          const result = evaluateMint(controls, mint);
           expect(result.components.find((component) => component.kind === "mint")).toMatchObject({
             score: AUTHORITY_LADDER.opaqueController, controlKeys: [discretionary.controlKey],
           });
@@ -660,12 +651,9 @@ describe("economic authority inventory selection", () => {
       ...UNBOUNDED,
     });
     const second = { ...first, controlKey: "mint:z" };
-    const local = { ...first, controlKey: "mint:0-local", scope: "deployment" as const,
-      economicLossScope: "deployment" as const, materialSupplyShare: 0.03 };
+    const local = { ...first, controlKey: "mint:0-local", ...LOCAL, materialSupplyShare: 0.03 };
     for (const controls of [[first, second, local], [local, second, first]]) {
-      const result = evaluateControl(args({ facts: facts(controls),
-        mint: mintInput(second.controlKey, { reconciliation: "unknown", supervision: "none" }),
-      }));
+      const result = evaluateMint(controls, mintInput(second.controlKey, { reconciliation: "unknown", supervision: "none" }));
       expect(result.components.find((component) => component.componentKey === "mint")).toMatchObject({
         score: AUTHORITY_LADDER.quorum, binding: true, controlKeys: [first.controlKey],
       });
