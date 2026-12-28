@@ -363,18 +363,25 @@ describe("fetchCurveOnchainPrices", () => {
 
   it("prices DOLA through a verified sUSDe NAV and withholds it when any wrapper guard fails", async () => {
     const [dola, usde] = [configOf("dola-inverse-finance"), configOf("usde-ethena")];
-    const read = (marks: Parameters<typeof fetchCurveOnchainPrices>[5] = SUSDE_MARKS, wrapper: Record<string, bigint | null> = {}, route = dola) => {
+    const read = (marks: Parameters<typeof fetchCurveOnchainPrices>[5] = SUSDE_MARKS, wrapper: Record<string, bigint | null> = {}, route = dola, usd = 1) => {
       mockHealthyMulticall([route, usde], [{ buyPrice: 0.99 * 1.2654149104204664 }], wrapper);
-      return fetchCurveOnchainPrices([route, usde], PAR_MARK, undefined, undefined, undefined, marks);
+      return fetchCurveOnchainPrices([route, usde], { ...PAR_MARK, price: usd }, undefined, undefined, undefined, marks);
     };
     const ok = (await read()).value;
     expect(ok.prices.get(dola.stablecoinId)).toBeCloseTo(0.99 * 1.2654149104204664 ** 2, 10);
     expect([ok.routeTypeByCoinId.get(dola.stablecoinId), ok.hopDepthByCoinId.get(dola.stablecoinId), ok.pricePoolKeysByCoinId.get(dola.stablecoinId)])
       .toEqual(["trusted-wrapper", 1, [dola, usde].map((c) => `ethereum:${c.poolAddress.toLowerCase()}`)]);
     const mark = (price: number, age = 30) => new Map([["susde-ethena", { price, observedAt: NOW / 1000 - age }]]);
-    for (const factor of [0.99, 1.01, 0.98999, 1.01001]) {
-      const checked = await read(mark(1.2654149104204664 * factor));
-      expect(checked.value.prices.has(dola.stablecoinId)).toBe(factor >= 0.99 && factor <= 1.01);
+    // Literal -1% and +1% marks, each paired with the adjacent double outside the limit.
+    for (const [usd, rate, low, belowLow, high, aboveHigh] of [
+      [1, 1_263n, 1.25037, 1.2503699999999998, 1.27563, 1.2756300000000003],
+      [1, 1_290n, 1.2771, 1.2770999999999997, 1.3029, 1.3029000000000002],
+      [0.995, 1_202n, 1.1840301, 1.1840300999999998, 1.2079499, 1.2079499000000002],
+    ] as const) for (const price of [low, high, belowLow, aboveHigh]) {
+      const { value } = await read(mark(price), { "0x07a2d13a": rate * 10n ** 15n }, dola, usd);
+      const admitted = price === low || price === high;
+      expect([price, value.prices.has(dola.stablecoinId), value.sellGuardRejections!.map((r) => r.reason)])
+        .toEqual([price, admitted, admitted ? [] : ["wrapper-nav-divergence"]]);
     }
     const invalidVault: Record<string, bigint | null>[] = [
       { "0x38d52e0f": 1n }, { "0x313ce567": 6n }, { "0x07a2d13a": 6n * U18 }, { "0x01e1d114": 0n }, { "0x18160ddd": null },

@@ -17,6 +17,7 @@ import type {
 } from "@shared/lib/curve-pool-configs";
 import { CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC } from "@shared/lib/pricing-source-policy";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
+import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
 import { median, weightedMedian } from "@shared/lib/stats";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import type { ChainRpcConfig } from "./chain-registry";
@@ -580,10 +581,22 @@ function resolveAnchorVenueKeys(anchor: CurveAnchorMark): readonly string[] {
   return keys.length > 0 ? [...new Set(keys)] : [CURVE_USDC_USD_VENUE_KEY];
 }
 
+/** Inclusive |mark / (parentUsd * rate) - 1| <= maxBps on the decimal values, free of binary rounding. */
+function isWithinNavDeviation(markPrice: number, parentUsd: number, rate: number, maxBps: number): boolean {
+  const decimals = [markPrice, parentUsd, rate, maxBps].map((value) => canonicalizeDecimal(String(value)).split("."));
+  const places = Math.max(...decimals.map(([, fraction = ""]) => fraction.length));
+  const [mark, parent, share, limit] = decimals.map(([whole, fraction = ""]) => BigInt(whole + fraction.padEnd(places, "0")));
+  const scale = 10n ** BigInt(places);
+  const nav = parent! * share!;
+  const gap = mark! * scale - nav;
+  return (gap < 0n ? -gap : gap) * 10_000n * scale <= nav * limit!;
+}
+
 /** Withhold a wrapped route unless a fresh market quote for the wrapper supports its on-chain NAV. */
 function checkWrapperMarketMark(
   wrapper: CurveErc4626WrapperConfig,
-  navUsd: number,
+  parentUsd: number,
+  assetsPerShare: number,
   context: CurveResolutionContext,
 ): CurveSellGuardRejectionReason | null {
   if (!wrapper.wrapperStablecoinId) return null;
@@ -594,9 +607,8 @@ function checkWrapperMarketMark(
     !Number.isInteger(mark.observedAt) || mark.observedAt <= 0 ||
     mark.observedAt > context.nowSec || context.readCompletedAtSec - mark.observedAt > maxAgeSec
   ) return "wrapper-mark-unavailable";
-  // Compare to the price bounds directly so an exact 1% move is inside the inclusive limit.
-  const limit = (wrapper.maxMarketNavDeviationBps ?? -1) / 10_000;
-  return limit >= 0 && mark.price >= navUsd * (1 - limit) && mark.price <= navUsd * (1 + limit)
+  const maxBps = wrapper.maxMarketNavDeviationBps ?? -1;
+  return maxBps >= 0 && isWithinNavDeviation(mark.price, parentUsd, assetsPerShare, maxBps)
     ? null : "wrapper-nav-divergence";
 }
 
@@ -655,8 +667,9 @@ function resolveSingleCurveConfig(
 
   const { wrapper } = config.hop;
   if (wrapper && raw.wrapperAssetsPerShare == null) return null;
-  const quoteAssetUsdPrice = via.price * (raw.wrapperAssetsPerShare ?? 1);
-  const wrapperRejection = wrapper ? checkWrapperMarketMark(wrapper, quoteAssetUsdPrice, context) : null;
+  const assetsPerShare = raw.wrapperAssetsPerShare ?? 1;
+  const quoteAssetUsdPrice = via.price * assetsPerShare;
+  const wrapperRejection = wrapper ? checkWrapperMarketMark(wrapper, via.price, assetsPerShare, context) : null;
   if (wrapperRejection) {
     recordRejection(context.sellGuardRejections, config, wrapperRejection, raw.quoteDepthTokens);
     return null;
