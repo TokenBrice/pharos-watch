@@ -1,5 +1,20 @@
 [
   {
+    "version": "7.74",
+    "title": "Aero pools report their own 24-hour volume",
+    "date": "2026-12-28",
+    "effectiveAt": 1798426800,
+    "summary": "Pharos now reads the last 24 hours of trading for Aero pools from the chain. Before, it knew the size of these pools but took their volume from CoinGecko, when CoinGecko had it.",
+    "impact": [
+      "The reading covers Base, Ethereum, OP Mainnet, Arbitrum, Robinhood Chain, Ink, Elysium and Arc. It counts only when the pool is enrolled in Aero's onchain record of trades, the window is exactly 24 hours and the record matches the pool's current state. Any other pool has no onchain volume, which is not the same as zero. Most older Aero Lite pools on Arc are not enrolled.",
+      "Volume is valued at the Pharos price of the tracked coin. When both coins are tracked, Pharos averages the two sides, because each side already counts every trade.",
+      "Every pool on a chain is read at one block. If the number of pools does not match the exchange's own count, Pharos reads nothing from that chain and keeps earlier evidence. Pool sizes, price rules and score weights are unchanged, so TVL trends continue without a break.",
+      "DefiLlama's aero-arc name now counts as Aero, so its pools on Arc match the ones Pharos reads directly."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.73",
     "title": "Keep non-DEX closed-session marks and guarded FX fallback without weakening DEX price lineage",
     "date": "2026-12-27",
