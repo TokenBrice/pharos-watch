@@ -20,7 +20,7 @@ Use [Daily Social](./daily-social.md) for the calendar, freshness rules and immu
 
 ## HyperCore USDC Cross-check
 
-The six-hourly [HyperCore workflow](../.github/workflows/hypercore-usdc-cross-check.yml) compares published USDC supply with chain evidence. Its read-only collector sends `PHAROS_API_KEY` only to the fixed API origin and rejects redirects.
+The daily `signals` job in [Production Canaries](../.github/workflows/production-canaries.yml) compares published USDC supply with chain evidence. Its read-only collector sends `PHAROS_API_KEY` only to the fixed API origin and rejects redirects.
 
 Absolute divergence must exceed 2%. Use the older published and per-asset supply clock (one-hour budget), five-minute block budget and 60-second future skew. Reject failed, restored, malformed or non-upstream reads. Bracket latest calls with block clocks, verify chain IDs, decimals and response types and restart the whole chain read on fallback.
 

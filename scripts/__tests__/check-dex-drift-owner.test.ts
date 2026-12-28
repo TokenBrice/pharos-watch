@@ -45,28 +45,32 @@ describe("DEX drift owner", () => {
     expect(evaluate(rows, body, nowSec)).toMatchObject({ status: "unavailable", reason });
   });
 
-  it("runs in its own dex-drift-monitor workflow, decoupled from worker-memory-monitor", () => {
+  it("runs in production-canaries signals job with isolated incident reconciliation, decoupled from worker-memory-monitor", () => {
     const memoryWorkflow = readFileSync(".github/workflows/worker-memory-monitor.yml", "utf8");
     expect(memoryWorkflow).not.toContain("check-dex-drift-owner");
     expect(memoryWorkflow).not.toContain("dex-liquidity-drift");
 
-    const dexWorkflowRaw = readFileSync(".github/workflows/dex-drift-monitor.yml", "utf8");
-    const dexWorkflow = parseYaml(dexWorkflowRaw) as {
+    const canariesRaw = readFileSync(".github/workflows/production-canaries.yml", "utf8");
+    const canaries = parseYaml(canariesRaw) as {
       permissions?: Record<string, string>;
-      concurrency?: { group?: string; "cancel-in-progress"?: boolean };
       jobs: Record<string, {
         if?: string;
         permissions?: Record<string, string>;
-        steps?: Array<{ run?: string; env?: Record<string, string>; with?: Record<string, string> }>;
+        concurrency?: { group?: string; "cancel-in-progress"?: boolean };
+        steps?: Array<{ uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, string> }>;
       }>;
     };
-    expect(dexWorkflow.permissions).toEqual({ contents: "read" });
-    expect(dexWorkflow.concurrency).toEqual({ group: "dex-drift-monitor", "cancel-in-progress": false });
-    const job = dexWorkflow.jobs["dex-drift"];
-    expect(job.if).toContain("github.ref == 'refs/heads/main'");
-    expect(job.permissions).toEqual({ contents: "read", issues: "write" });
-    expect(job.steps?.some((step) => step.run?.includes("scripts/ci/check-dex-drift-owner.ts"))).toBe(true);
-    expect(job.steps?.some((step) => step.with?.key === "dex-liquidity-drift")).toBe(true);
-    expect(dexWorkflowRaw).toContain('.user.login == "github-actions[bot]"');
+    expect(canaries.permissions).toEqual({});
+    const signals = canaries.jobs.signals;
+    expect(signals.if).toContain("github.ref == 'refs/heads/main'");
+    expect(signals.permissions).toEqual({ contents: "read", issues: "read" });
+    expect(signals.concurrency).toEqual({ group: "production-canaries-signals", "cancel-in-progress": false });
+    expect(signals.steps?.some((step) => step.run?.includes("scripts/ci/check-dex-drift-owner.ts"))).toBe(true);
+    expect(canariesRaw).toContain('.user.login == "github-actions[bot]"');
+
+    const incident = canaries.jobs.incident;
+    expect(incident.permissions).toEqual({ contents: "read", issues: "write" });
+    expect(incident.concurrency).toEqual({ group: "production-canaries-incident", "cancel-in-progress": false });
+    expect(incident.steps?.some((step) => step.uses === "$/.github/actions/upsert-incident-issue" && step.with?.key === "dex-liquidity-drift")).toBe(true);
   });
 });

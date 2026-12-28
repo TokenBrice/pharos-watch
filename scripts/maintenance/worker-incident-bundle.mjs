@@ -1,9 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createD1Client } from "../lib/remote-d1.ts";
 import { readCronDelivery } from "./cron-delivery.mjs";
 import { summarizeWorkerEvidence, renderWorkerEvidenceTable } from "./worker-evidence-report.mjs";
-import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+
+const ARCHIVE_WORKFLOW_PATH = ".github/workflows/worker-memory-monitor.yml";
+const EXPECTED_ARCHIVE_MEMBERS = ["bundle.json", "report.md"];
+const GH_MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 
 const DAY = 86400;
 const LIMIT = 50000;
@@ -162,12 +167,120 @@ export async function captureWorkerIncidentBundle(args, { env = process.env, now
   return { coverage: bundle.coverage, missingDays: bundle.missingDays, quarantinedDayCount: bundle.quarantinedDayCount, collectionFailed, output: outDir };
 }
 
+export function validateArchiveProducerRun(run, { repo, artifactName, runId, headSha }) {
+  return run !== null && typeof run === "object"
+    && run.path === ARCHIVE_WORKFLOW_PATH
+    && (run.event === "schedule" || run.event === "workflow_dispatch")
+    && run.status === "completed"
+    && run.conclusion !== "cancelled"
+    && run.head_branch === "main"
+    && run.head_sha === headSha
+    && run.head_repository?.full_name === repo
+    && typeof artifactName === "string"
+    && artifactName.startsWith(`worker-incidents-${runId}-`);
+}
+
+/**
+ * Restore the latest authenticated 21-day incident archive from GitHub Actions.
+ * Authenticates the producing run before trusting any artifact so fork PRs on a
+ * branch named "main" can never inject archive data. A failed run lookup throws
+ * so the caller skips capture rather than overwriting the 21-day archive with a
+ * 1-day window.
+ * @param {{
+ *   archiveDir?: string,
+ *   repo?: string,
+ *   ghText?: (...args: string[]) => string,
+ *   ghBuffer?: (...args: string[]) => Buffer,
+ *   unzipList?: (zipPath: string) => string,
+ *   unzipExtract?: (zipPath: string, destDir: string) => unknown,
+ *   log?: (message: string) => void,
+ * }} [options]
+ */
+export function restorePreviousIncidentArchive({
+  archiveDir,
+  repo = process.env.GH_REPO || process.env.GITHUB_REPOSITORY || "",
+  ghText = (...args) => execFileSync("gh", args, { encoding: "utf8", maxBuffer: GH_MAX_BUFFER_BYTES }),
+  ghBuffer = (...args) => execFileSync("gh", args, { maxBuffer: GH_MAX_BUFFER_BYTES }),
+  unzipList = (zipPath) => execFileSync("unzip", ["-Z1", zipPath], { encoding: "utf8" }),
+  unzipExtract = (zipPath, destDir) => execFileSync("unzip", ["-q", zipPath, "-d", destDir]),
+  log = console.log,
+} = {}) {
+  assertCliUsage(typeof archiveDir === "string" && archiveDir.trim().length > 0, "--archive-dir is required with --restore-archive");
+  const effectiveRepo = repo.trim();
+  if (!effectiveRepo) throw new Error("GH_REPO or GITHUB_REPOSITORY is required for --restore-archive");
+  const destDir = resolve(archiveDir);
+  mkdirSync(destDir, { recursive: true });
+  const zipPath = `${destDir}.zip`;
+
+  const rawPages = ghText("api", "--paginate", "--slurp", `repos/${effectiveRepo}/actions/artifacts?per_page=100`);
+  const pages = JSON.parse(rawPages);
+  if (!Array.isArray(pages)) throw new Error("Malformed artifacts response");
+  const candidates = pages
+    .flatMap((page) => (Array.isArray(page?.artifacts) ? page.artifacts : []))
+    .filter((artifact) => artifact?.expired === false
+      && typeof artifact.name === "string"
+      && artifact.name.startsWith("worker-incidents-")
+      && artifact.workflow_run?.head_branch === "main"
+      && Number.isSafeInteger(artifact.id)
+      && Number.isSafeInteger(artifact.workflow_run?.id)
+      && typeof artifact.workflow_run?.head_sha === "string")
+    .sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
+
+  let rejected = 0;
+  let restoredArtifact = null;
+  for (const candidate of candidates) {
+    const runId = candidate.workflow_run.id;
+    let run;
+    try {
+      run = JSON.parse(ghText("api", `repos/${effectiveRepo}/actions/runs/${runId}`));
+    } catch {
+      const msg = `::error::Could not read producing run ${runId}; refusing to start a fresh window.`;
+      log(msg);
+      throw new Error(msg);
+    }
+    if (!validateArchiveProducerRun(run, {
+      repo: effectiveRepo,
+      artifactName: candidate.name,
+      runId,
+      headSha: candidate.workflow_run.head_sha,
+    })) {
+      rejected += 1;
+      continue;
+    }
+    writeFileSync(zipPath, ghBuffer("api", `repos/${effectiveRepo}/actions/artifacts/${candidate.id}/zip`));
+    const members = unzipList(zipPath)
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    if (members.length === EXPECTED_ARCHIVE_MEMBERS.length && members.every((m, i) => m === EXPECTED_ARCHIVE_MEMBERS[i])) {
+      unzipExtract(zipPath, destDir);
+      rmSync(zipPath, { force: true });
+      restoredArtifact = { id: candidate.id, name: candidate.name, runId };
+      break;
+    }
+    rmSync(zipPath, { force: true });
+    rejected += 1;
+  }
+
+  if (!restoredArtifact && rejected > 0) {
+    log(`::warning::Ignored ${rejected} incident artifact(s) that failed producer authentication or archive validation; starting a fresh 21-day window.`);
+  }
+  return { restored: restoredArtifact !== null, artifact: restoredArtifact, rejected };
+}
+
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
     database: { type: "string", default: "stablecoin-db" }, local: { type: "boolean" },
     "out-dir": { type: "string" }, "archive-dir": { type: "string" },
+    "restore-archive": { type: "boolean" },
   } });
-  if (writeCliHelpIfRequested(values, "Usage: npm run ops:worker-incidents -- [--database <name>] [--local] [--out-dir <path>] [--archive-dir <path>]\nCapture yesterday and roll forward a bounded 21-day read-only incident evidence archive.")) return;
+  if (writeCliHelpIfRequested(values, "Usage: npm run ops:worker-incidents -- [--database <name>] [--local] [--out-dir <path>] [--archive-dir <path>]\n       npm run ops:worker-incidents -- --restore-archive --archive-dir <path>\nCapture yesterday and roll forward a bounded 21-day read-only incident evidence archive.")) return;
+  if (values["restore-archive"] === true) {
+    const result = restorePreviousIncidentArchive({ archiveDir: values["archive-dir"] });
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
   const result = await captureWorkerIncidentBundle({
     database: values.database, remote: values.local !== true,
     outDir: values["out-dir"], archiveDir: values["archive-dir"],

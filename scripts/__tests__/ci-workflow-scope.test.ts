@@ -3,8 +3,9 @@ import { CRON_SLOT_EXECUTIONS_RETENTION_SEC } from "@shared/lib/retention-policy
 import { getScheduledLaneLivenessThresholds } from "@shared/lib/status-thresholds";
 import { checkCronLiveness } from "../ci/check-cron-liveness";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
 import { assertExecutableTestFiles } from "../lib/critical-ownership.mts";
 import { collectNightlyTestFiles } from "../lib/nightly-test-tier.mts";
 import { reconcileRedIssue, redIssuePlan } from "../ci/upsert-red-issue.ts";
@@ -100,6 +101,8 @@ describe("CI security and action pinning", () => {
       "CLOUDFLARE_MONITOR_API_TOKEN",
       "CLOUDFLARE_D1_WRITE_API_TOKEN",
       "CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN",
+      "CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN",
+      "GOOGLE_SAFE_BROWSING_API_KEY",
       "SHOCK_COVERAGE_GITHUB_TOKEN",
       "PHAROS_API_KEY",
       "SITE_SESSION_SIGNING_KEY",
@@ -289,7 +292,7 @@ describe("CI security and action pinning", () => {
     expect(baselineUpload?.with?.name).toBe("pages-dom-manifest-${{ github.sha }}");
     expect(readRepoFile(".github/workflows/pages-release.yml")).not.toContain("pages-dom-manifest");
 
-    for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor", "dex-drift-monitor", "security"]) {
+    for (const name of ["assurance-report-discovery", "scenario-verification", "cron-liveness", "production-canaries", "agent-maintenance-candidates", "curation-expiry-sweep", "worker-memory-monitor", "security"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
       if (workflow.includes("uses: $/.github/actions/upsert-incident-issue")) {
         const cli = readRepoFile("scripts/ci/upsert-incident-issue.ts");
@@ -342,7 +345,7 @@ describe("deploy safety and credential isolation", () => {
     for (const [jobName, file] of [
       ["deploy-worker", "deploy-cloudflare.yml"],
       ["pages-release", "pages-release.yml"],
-      ["monitor", "post-deploy-first-execution.yml"],
+      ["post-deploy", "cron-liveness.yml"],
     ] as const) {
       const job = (readWorkflow(file) as Workflow).jobs[jobName];
       for (const key of credentialKeys) expect(job.env?.[key], `${file}:${jobName}:${key}`).toBeUndefined();
@@ -474,6 +477,73 @@ describe("deploy safety and credential isolation", () => {
       expect(existsSync(String(step.with?.runbook ?? ""))).toBe(true);
     }
     expect(prWorkflow().jobs["pr-gate"].steps?.some((s) => s.run?.includes("cross-model-review-gate"))).toBe(false);
+
+    // Safe Browsing check must capture exit 0, exit 1 (threat vs uncaught crash), and exit 2 under bash -e.
+    const canaries = readWorkflow("production-canaries.yml") as Workflow;
+    const sbStep = namedStep(canaries.jobs["safe-browsing"].steps, "Run Google Safe Browsing check");
+    expect(sbStep?.run).toBeTruthy();
+    const sbRoot = mkdtempSync(join(tmpdir(), "sb-step-test-"));
+    try {
+      const binDir = join(sbRoot, "bin");
+      const tempDir = join(sbRoot, "runner-temp");
+      const outFile = join(sbRoot, "gh-out");
+      const summaryFile = join(sbRoot, "gh-summary");
+      const fakeNpm = join(binDir, "npm");
+      writeFileSync(outFile, "");
+      writeFileSync(summaryFile, "");
+      for (const [mode, expectedStatus, expectedBodyReady] of [
+        ["clean", "clean", "false"],
+        ["flagged", "flagged", "true"],
+        ["crash1", "unavailable", "true"],
+        ["unavail2", "unavailable", "true"],
+      ] as const) {
+        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(binDir, { recursive: true, force: true });
+        spawnSync("mkdir", ["-p", binDir, tempDir]);
+        writeFileSync(outFile, "");
+        writeFileSync(summaryFile, "");
+        const script = mode === "clean"
+          ? "#!/usr/bin/env bash\necho 'OK: 29 URLs clean'\nexit 0\n"
+          : mode === "flagged"
+            ? "#!/usr/bin/env bash\necho '✗ Google Safe Browsing reports 2 threat match(es):' >&2\nexit 1\n"
+            : mode === "crash1"
+              ? "#!/usr/bin/env bash\necho 'Error: tsx crashed' >&2\nexit 1\n"
+              : "#!/usr/bin/env bash\necho '[check:safe-browsing] timeout' >&2\nexit 2\n";
+        writeFileSync(fakeNpm, script);
+        chmodSync(fakeNpm, 0o755);
+        const res = spawnSync("bash", ["-e", "-c", sbStep!.run!], {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: `${binDir}${delimiter}${process.env.PATH ?? ""}`,
+            RUNNER_TEMP: tempDir,
+            GITHUB_OUTPUT: outFile,
+            GITHUB_STEP_SUMMARY: summaryFile,
+            GITHUB_RUN_ID: "42",
+            GITHUB_SERVER_URL: "https://github.com",
+            GITHUB_REPOSITORY: "TokenBrice/pharos-watch",
+          },
+        });
+        expect(res.status, mode).toBe(0);
+        const outputs = readFileSync(outFile, "utf8");
+        expect(outputs, mode).toContain(`status=${expectedStatus}`);
+        expect(outputs, mode).toContain(`body_ready=${expectedBodyReady}`);
+      }
+    } finally {
+      rmSync(sbRoot, { recursive: true, force: true });
+    }
+
+    // Partial manual canary scopes must not overwrite the combined production-canaries incident,
+    // while a real failure paired with a sibling timeout (cancelled) still reconciles as failure.
+    const canaryIncident = namedStep(canaries.jobs.incident.steps, "Reconcile production canary incident");
+    expect(canaryIncident?.if).toContain("needs.api-and-transport.result != 'skipped'");
+    expect(canaryIncident?.if).toContain("needs.pages-browser.result != 'skipped'");
+    expect(canaryIncident?.if).toContain("needs.api-and-transport.result == 'failure' || needs.pages-browser.result == 'failure'");
+
+    // Delivery reconciliation uses explicit health output so setup/npm ci crashes map to unavailable.
+    const liveness = readWorkflow("cron-liveness.yml") as Workflow;
+    const deliveryReconcile = namedStep(liveness.jobs.incident.steps, "Reconcile scheduled delivery incident");
+    expect(deliveryReconcile?.with?.outcome).toBe("${{ needs.delivery.outputs.outcome || 'unavailable' }}");
   });
 });
 
