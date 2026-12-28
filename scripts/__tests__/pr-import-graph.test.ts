@@ -750,6 +750,52 @@ describe("declared non-import-graph PR test ownership", () => {
       expect(() => selectPrTestFiles([], [], [source], new Map(), (file) => file !== resolve(owner))).toThrow(owner);
     },
   );
+
+  it("expands untracked generated artifact sources/scripts to their consumers and covers scenario document baselines", () => {
+    const graph = buildPrImportGraph();
+    const selectFull = (changed: readonly string[]) => {
+      const planned = planPrTestSelection(changed, { graph });
+      return {
+        planned,
+        selected: selectPrTestFiles(planned.files, [], changed, undefined, undefined, { allowEmpty: false }),
+      };
+    };
+
+    const editorial = selectFull(["shared/data/editorial-policy.json"]);
+    expect(editorial.planned.closureFiles).toEqual([]);
+    expect(editorial.selected).toEqual(expect.arrayContaining([
+      "shared/lib/__tests__/editorial-style.test.ts",
+      "shared/lib/selector/__tests__/editorial-policy.test.ts",
+      "scripts/__tests__/editorial-content.test.ts",
+    ]));
+
+    for (const shockInput of [
+      "shared/data/safety-score-v9/mechanism-measurements/usdt-tether.summary.json",
+      "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json",
+      "scripts/lib/mechanism-measurement/capture-summary.ts",
+      "scripts/lib/mechanism-measurement/shock-schema.ts",
+    ]) {
+      expect(selectFull([shockInput]).selected, shockInput).toEqual(expect.arrayContaining([
+        "scripts/__tests__/shock-coverage-simulator.test.ts",
+        "worker/src/lib/__tests__/safety-score-v9-extension-shock.test.ts",
+      ]));
+    }
+
+    for (const logoInput of [
+      "public/logos/usdc.png",
+      "public/chains/ethereum.png",
+      "scripts/maintenance/generate-compact-logos.ts",
+    ]) {
+      expect(selectFull([logoInput]).selected, logoInput).toEqual(expect.arrayContaining([
+        "src/lib/__tests__/logo-variants.test.ts",
+        "src/components/__tests__/stablecoin-logo.test.tsx",
+      ]));
+    }
+
+    expect(selectPrTestFiles([], [], ["shared/data/failure-scenario-documents.json"], new Map())).toContain(
+      "scripts/maintenance/__tests__/verify-failure-scenarios.test.ts",
+    );
+  });
 });
 
 describe("nightly-tier exclusion", () => {

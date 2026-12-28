@@ -48,30 +48,43 @@ const dedupedBaselinesSchema = z.object({
   baselines: baselinesSchema,
 }).strict();
 
+function sha256Utf8(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
 export function readScenarioDocumentBaselines(filePath = DOCUMENT_PATH): ScenarioDocumentBaselines {
   if (!existsSync(filePath)) return {};
   const { texts, baselines } = dedupedBaselinesSchema.parse(JSON.parse(readFileSync(filePath, "utf8")));
+  for (const [hash, text] of Object.entries(texts)) {
+    const actual = sha256Utf8(text);
+    if (actual !== hash) {
+      throw new Error(`Text hash mismatch for ${hash} (computed ${actual})`);
+    }
+  }
+  const referencedHashes = new Set<string>();
   const hydrated: ScenarioDocumentBaselines = {};
   for (const [coinId, checks] of Object.entries(baselines)) {
     const coinChecks: Record<string, ScenarioDocument[]> = {};
     for (const [checkId, documents] of Object.entries(checks)) {
       coinChecks[checkId] = documents.map((document) => {
+        if (document.normalizedText !== undefined) {
+          throw new Error(`Inline normalizedText is not allowed on disk for ${coinId}.${checkId}.${document.sourceId}`);
+        }
         if (!document.fingerprint) return document;
         const hash = document.fingerprint.contentHash;
         const sharedText = Object.hasOwn(texts, hash) ? texts[hash] : undefined;
-        if (document.normalizedText !== undefined) {
-          if (sharedText !== undefined && sharedText !== document.normalizedText) {
-            throw new Error(`Conflicting text for ${coinId}.${checkId}.${document.sourceId} (${hash})`);
-          }
-          return document;
-        }
         if (sharedText === undefined) {
           throw new Error(`Missing deduplicated text for ${coinId}.${checkId}.${document.sourceId} (${hash})`);
         }
+        referencedHashes.add(hash);
         return { ...document, normalizedText: sharedText };
       });
     }
     hydrated[coinId] = coinChecks;
+  }
+  const orphanHashes = Object.keys(texts).filter((hash) => !referencedHashes.has(hash)).sort();
+  if (orphanHashes.length > 0) {
+    throw new Error(`Orphan deduplicated text key(s) not referenced by any baseline: ${orphanHashes.join(", ")}`);
   }
   return hydrated;
 }
@@ -83,8 +96,20 @@ export function serializeScenarioDocumentBaselines(baselines: ScenarioDocumentBa
     const coinChecks: Record<string, ScenarioDocument[]> = {};
     for (const [checkId, documents] of Object.entries(checks)) {
       coinChecks[checkId] = documents.map((document) => {
-        if (document.normalizedText === undefined || !document.fingerprint) return document;
+        if (!document.fingerprint) {
+          if (document.normalizedText !== undefined) {
+            throw new Error(`Unexpected normalizedText without fingerprint for ${coinId}.${checkId}.${document.sourceId}`);
+          }
+          return document;
+        }
         const hash = document.fingerprint.contentHash;
+        if (document.normalizedText === undefined) {
+          throw new Error(`Missing normalizedText for fingerprinted document ${coinId}.${checkId}.${document.sourceId} (${hash})`);
+        }
+        const actual = sha256Utf8(document.normalizedText);
+        if (actual !== hash) {
+          throw new Error(`Content hash mismatch for ${coinId}.${checkId}.${document.sourceId}: expected ${hash}, computed ${actual}`);
+        }
         const existing = textsByHash.get(hash);
         if (existing !== undefined && existing !== document.normalizedText) {
           throw new Error(`Content hash collision for ${hash} when serializing ${coinId}.${checkId}.${document.sourceId}`);
@@ -98,7 +123,12 @@ export function serializeScenarioDocumentBaselines(baselines: ScenarioDocumentBa
   }
   const texts: Record<string, string> = {};
   for (const hash of [...textsByHash.keys()].sort()) {
-    texts[hash] = textsByHash.get(hash)!;
+    const text = textsByHash.get(hash)!;
+    const actual = sha256Utf8(text);
+    if (actual !== hash) {
+      throw new Error(`Text hash mismatch when writing texts[${hash}] (computed ${actual})`);
+    }
+    texts[hash] = text;
   }
   return `${JSON.stringify({ texts, baselines: compacted }, null, 2)}\n`;
 }

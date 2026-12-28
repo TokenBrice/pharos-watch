@@ -442,9 +442,10 @@ describe("explicit document baseline refresh", () => {
     const parsed = JSON.parse(raw) as { texts: Record<string, string>; baselines: ScenarioDocumentBaselines };
     const textKeys = Object.keys(parsed.texts);
     expect(textKeys).toEqual([...textKeys].sort());
-    expect(textKeys).toHaveLength(71);
     const docs = Object.values(reviewedBaselines).flatMap((checks) => Object.values(checks).flat());
-    expect(docs).toHaveLength(84);
+    expect(docs.length).toBeGreaterThan(0);
+    const expectedTextKeys = [...new Set(docs.map((entry) => entry.fingerprint?.contentHash).filter((hash): hash is string => Boolean(hash)))].sort();
+    expect(textKeys).toEqual(expectedTextKeys);
     for (const entry of docs) {
       expect(entry.normalizedText).toBeTypeOf("string");
       expect(createHash("sha256").update(entry.normalizedText!, "utf8").digest("hex")).toBe(entry.fingerprint?.contentHash);
@@ -460,16 +461,51 @@ describe("explicit document baseline refresh", () => {
       const danglingPath = join(dir, "dangling.json");
       writeFileSync(danglingPath, JSON.stringify({ texts: {}, baselines: parsed.baselines }));
       expect(() => readScenarioDocumentBaselines(danglingPath)).toThrow(/Missing deduplicated text/);
+
+      // Tampered text under an existing contentHash must fail closed on read.
+      const tamperedHash = textKeys[0]!;
+      const tamperedPath = join(dir, "tampered.json");
+      writeFileSync(tamperedPath, JSON.stringify({
+        texts: { ...parsed.texts, [tamperedHash]: `${parsed.texts[tamperedHash]!} tampered` },
+        baselines: parsed.baselines,
+      }));
+      expect(() => readScenarioDocumentBaselines(tamperedPath)).toThrow(/Text hash mismatch/);
+
+      // Orphan/unreferenced text key must fail closed on read.
+      const orphanText = "unreferenced orphan document text";
+      const orphanHash = createHash("sha256").update(orphanText, "utf8").digest("hex");
+      const orphanPath = join(dir, "orphan.json");
+      writeFileSync(orphanPath, JSON.stringify({
+        texts: { ...parsed.texts, [orphanHash]: orphanText },
+        baselines: parsed.baselines,
+      }));
+      expect(() => readScenarioDocumentBaselines(orphanPath)).toThrow(/Orphan deduplicated text/);
+
+      // Inline normalizedText on disk must be rejected instead of bypassing `texts`.
+      const inlineBaselines = structuredClone(parsed.baselines);
+      const firstCoin = Object.keys(inlineBaselines)[0]!;
+      const firstCheck = Object.keys(inlineBaselines[firstCoin]!)[0]!;
+      const firstDoc = inlineBaselines[firstCoin]![firstCheck]![0]!;
+      firstDoc.normalizedText = parsed.texts[firstDoc.fingerprint!.contentHash]!;
+      const inlinePath = join(dir, "inline.json");
+      writeFileSync(inlinePath, JSON.stringify({ texts: parsed.texts, baselines: inlineBaselines }));
+      expect(() => readScenarioDocumentBaselines(inlinePath)).toThrow(/Inline normalizedText is not allowed/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
 
-    const collisionHash = "a".repeat(64);
-    const baseDoc = document(html("one"), { contentHash: collisionHash });
+    // Tampered text under an old hash must fail closed on serialize.
+    const mismatchedHash = "a".repeat(64);
+    const mismatchedDoc = document(html("one"), { contentHash: mismatchedHash });
     expect(() => serializeScenarioDocumentBaselines({
-      coinA: { check1: [{ ...baseDoc, normalizedText: "text one" }] },
-      coinB: { check2: [{ ...baseDoc, normalizedText: "text two" }] },
-    })).toThrow(/Content hash collision/);
+      coinA: { check1: [{ ...mismatchedDoc, normalizedText: "tampered text" }] },
+    })).toThrow(/Content hash mismatch/);
+
+    // Fingerprinted entry without normalizedText must fail closed on serialize.
+    const { normalizedText: _dropped, ...withoutText } = document(html("two"));
+    expect(() => serializeScenarioDocumentBaselines({
+      coinA: { check1: [withoutText] },
+    })).toThrow(/Missing normalizedText/);
   });
 });
 

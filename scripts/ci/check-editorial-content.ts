@@ -321,6 +321,52 @@ function propertyKeyName(name: ts.PropertyName): string | null {
   return ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : null;
 }
 
+export function editorialPolicyMonotonicityIssues(
+  repoRoot: string,
+  base: string | undefined = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA,
+  execGit: typeof execFileSync = execFileSync,
+): string[] {
+  if (!base) return [];
+  const isGitRepo = existsSync(join(repoRoot, ".git"));
+  const policyRelPath = "shared/data/editorial-policy.json";
+  const policyPath = join(repoRoot, policyRelPath);
+  if (!isGitRepo && !existsSync(policyPath)) return [];
+
+  const gitCwd = isGitRepo ? repoRoot : process.cwd();
+  let listed: string;
+  try {
+    listed = execGit(
+      "git",
+      ["ls-tree", "--name-only", "--end-of-options", base, "--", policyRelPath],
+      { cwd: gitCwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    ).trim();
+  } catch (error) {
+    return [`${policyRelPath} [editorial-policy-version] Unable to inspect base policy at ${base}: ${error instanceof Error ? error.message : String(error)}`];
+  }
+  if (!listed) return [];
+  if (!existsSync(policyPath)) {
+    return [`${policyRelPath} [editorial-policy-version] Editorial policy file is missing in HEAD while present at ${base}.`];
+  }
+
+  let priorPolicyRaw: string;
+  try {
+    priorPolicyRaw = execGit(
+      "git",
+      ["show", "--end-of-options", `${base}:${policyRelPath}`],
+      { cwd: gitCwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    );
+  } catch (error) {
+    return [`${policyRelPath} [editorial-policy-version] Unable to read base policy at ${base}: ${error instanceof Error ? error.message : String(error)}`];
+  }
+
+  try {
+    assertMonotonicPolicyVersion(validatePolicy(priorPolicyRaw), validatePolicy(readFileSync(policyPath, "utf8")));
+  } catch (error) {
+    return [`${policyRelPath} [editorial-policy-version] ${error instanceof Error ? error.message : String(error)}`];
+  }
+  return [];
+}
+
 function proseGuard(issues: string[]) {
   const remaining = new Set<string>([...LEGACY_EDITORIAL, ...LEGACY_PILLAR_RANKING, ...LEGACY_SIX_CORPUS_EDITORIAL]);
   function reject(path: string, field: string, rule: string, value: string, message: string) {
@@ -615,7 +661,11 @@ function proseGuard(issues: string[]) {
   function finish(repoRoot: string) {
     const base = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA;
     if (base) {
-      const prior = execFileSync("git", ["show", "--end-of-options", `${base}:scripts/ci/check-editorial-content.ts`], { encoding: "utf8" });
+      const gitCwd = existsSync(join(repoRoot, ".git")) ? repoRoot : process.cwd();
+      const prior = execFileSync("git", ["show", "--end-of-options", `${base}:scripts/ci/check-editorial-content.ts`], {
+        cwd: gitCwd,
+        encoding: "utf8",
+      });
       // The first adoption has no baseline. Once present, replacements as
       // well as net growth must fail even when old debt is removed together.
       for (const [name, fingerprints] of Object.entries({ LEGACY_EDITORIAL, LEGACY_PILLAR_RANKING, LEGACY_SIX_CORPUS_EDITORIAL })) {
@@ -624,30 +674,7 @@ function proseGuard(issues: string[]) {
           if (!prior.includes(`"${fingerprint}"`)) issues.push(`[new-editorial-allowance] Remove ${fingerprint}`);
         }
       }
-      const policyPath = join(repoRoot, "shared/data/editorial-policy.json");
-      if (existsSync(policyPath)) {
-        let priorPolicyRaw: string | null = null;
-        try {
-          priorPolicyRaw = execFileSync(
-            "git",
-            ["show", "--end-of-options", `${base}:shared/data/editorial-policy.json`],
-            {
-              cwd: existsSync(join(repoRoot, ".git")) ? repoRoot : process.cwd(),
-              encoding: "utf8",
-              stdio: ["ignore", "pipe", "pipe"],
-            },
-          );
-        } catch {
-          priorPolicyRaw = null;
-        }
-        if (priorPolicyRaw !== null) {
-          try {
-            assertMonotonicPolicyVersion(validatePolicy(priorPolicyRaw), validatePolicy(readFileSync(policyPath, "utf8")));
-          } catch (error) {
-            issues.push(`shared/data/editorial-policy.json [editorial-policy-version] ${error instanceof Error ? error.message : String(error)}`);
-          }
-        }
-      }
+      issues.push(...editorialPolicyMonotonicityIssues(repoRoot, base));
     }
     for (const fingerprint of remaining) issues.push(`[stale-editorial-allowance] Remove ${fingerprint}`);
   }

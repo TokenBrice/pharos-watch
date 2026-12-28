@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
+import type { CompactLogoPaths, GenerateCompactLogosResult } from "./generate-compact-logos";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const USAGE = "Usage: npm run dev -- [--offline-replay]";
+const USAGE = "Usage: npm run dev -- [--offline-replay | --ensure-compact-logos]";
+const COMPACT_LOGO_SOURCE_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
 let closeReplay: (() => void) | undefined;
 const children = new Set<ChildProcess>();
 let shuttingDown = false;
@@ -53,24 +55,114 @@ function shutdown(signal: NodeJS.Signals): void {
   }
 }
 
-async function ensureCompactLogosForDev(): Promise<void> {
-  const dirs = [
-    resolve(REPO_ROOT, "public/logos/compact"),
-    resolve(REPO_ROOT, "public/chains/compact"),
+function defaultDevCompactLogoPaths(): CompactLogoPaths {
+  return {
+    logosDir: resolve(REPO_ROOT, "public/logos"),
+    compactDir: resolve(REPO_ROOT, "public/logos/compact"),
+    mapPath: resolve(REPO_ROOT, "src/lib/logo-variants.generated.json"),
+    chainsDir: resolve(REPO_ROOT, "public/chains"),
+    compactChainsDir: resolve(REPO_ROOT, "public/chains/compact"),
+  };
+}
+
+interface LogoVariantCollection {
+  sizes: number[];
+  sources: string[];
+}
+
+function isCompactLogoCacheFresh(paths: CompactLogoPaths): boolean {
+  if (!existsSync(paths.mapPath)) return false;
+  let mapStat: { mtimeMs: number };
+  let parsed: Record<string, LogoVariantCollection>;
+  try {
+    mapStat = statSync(paths.mapPath);
+    const raw = JSON.parse(readFileSync(paths.mapPath, "utf8")) as unknown;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+    parsed = raw as Record<string, LogoVariantCollection>;
+  } catch {
+    return false;
+  }
+
+  const collections = [
+    { prefix: "/logos", sourceDir: paths.logosDir, outputDir: paths.compactDir, requireAllRasters: false },
+    ...(paths.chainsDir && paths.compactChainsDir
+      ? [{ prefix: "/chains", sourceDir: paths.chainsDir, outputDir: paths.compactChainsDir, requireAllRasters: true }]
+      : []),
   ];
-  if (dirs.every((dir) => existsSync(dir) && readdirSync(dir).length > 0)) return;
-  console.log("[dev] Compact logos missing; generating before starting Next...");
-  const { generateCompactLogos } = await import("./generate-compact-logos");
-  const result = await generateCompactLogos();
+
+  for (const collection of collections) {
+    const entry = parsed[collection.prefix];
+    if (!entry || !Array.isArray(entry.sizes) || !Array.isArray(entry.sources) || entry.sizes.length === 0) {
+      return false;
+    }
+    if (!existsSync(collection.sourceDir) || !existsSync(collection.outputDir)) return false;
+
+    const rasterEntries = readdirSync(collection.sourceDir, { withFileTypes: true })
+      .filter((item) => item.isFile() && COMPACT_LOGO_SOURCE_EXTS.has(extname(item.name).toLowerCase()))
+      .map((item) => item.name);
+    const sourceMtimes = new Map<string, number>();
+    for (const name of rasterEntries) {
+      const mtimeMs = statSync(resolve(collection.sourceDir, name)).mtimeMs;
+      if (mtimeMs > mapStat.mtimeMs) return false;
+      sourceMtimes.set(name, mtimeMs);
+    }
+
+    const mappedSources = new Set(entry.sources);
+    if (collection.requireAllRasters) {
+      for (const name of rasterEntries) {
+        if (!mappedSources.has(name)) return false;
+      }
+    }
+
+    const expectedOutputs = new Set<string>();
+    for (const sourceName of entry.sources) {
+      const sourceMtimeMs = sourceMtimes.get(sourceName);
+      if (sourceMtimeMs === undefined) return false;
+      const baseName = basename(sourceName, extname(sourceName));
+      for (const size of entry.sizes) {
+        const outName = `${baseName}${size === 100 ? "-100" : ""}.webp`;
+        expectedOutputs.add(outName);
+        const outPath = resolve(collection.outputDir, outName);
+        if (!existsSync(outPath)) return false;
+        if (statSync(outPath).mtimeMs < sourceMtimeMs) return false;
+      }
+    }
+
+    const actualOutputs = readdirSync(collection.outputDir);
+    if (actualOutputs.length !== expectedOutputs.size) return false;
+    for (const outName of actualOutputs) {
+      if (!expectedOutputs.has(outName)) return false;
+    }
+  }
+
+  return true;
+}
+
+export async function ensureCompactLogosForDev(
+  paths: CompactLogoPaths = defaultDevCompactLogoPaths(),
+  generate?: (paths: CompactLogoPaths) => Promise<GenerateCompactLogosResult>,
+): Promise<boolean> {
+  if (isCompactLogoCacheFresh(paths)) return false;
+  console.log("[dev] Compact logos missing or stale; generating before starting Next...");
+  const runGenerate = generate ?? (await import("./generate-compact-logos")).generateCompactLogos;
+  const result = await runGenerate(paths);
   if (!result.ok) {
     throw new Error(`Failed to generate compact logos: ${result.problems.map((problem) => problem.message).join("; ")}`);
   }
+  return true;
 }
 
 export async function runDev(argv: readonly string[]) {
-  const { values } = parseStrictCliArgs(argv, { options: { "offline-replay": { type: "boolean" } } });
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      "offline-replay": { type: "boolean" },
+      "ensure-compact-logos": { type: "boolean" },
+    },
+    conflicts: [["offline-replay", "ensure-compact-logos"]],
+  });
   if (values.help) return console.log(USAGE);
   await ensureCompactLogosForDev();
+  if (values["ensure-compact-logos"]) return;
   process.on("SIGINT", () => shutdown("SIGINT"));
   process.on("SIGTERM", () => shutdown("SIGTERM"));
 

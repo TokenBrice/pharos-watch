@@ -22,7 +22,7 @@
   ],
   "scripts": {
     "dev": "node --import tsx scripts/maintenance/dev.ts",
-    "dev:next": "next dev --webpack",
+    "dev:next": "node --import tsx scripts/maintenance/dev.ts --ensure-compact-logos && next dev --webpack",
     "dev:proxy": "node --import tsx scripts/maintenance/dev-api-proxy.ts",
     "preview:agent": "node --import tsx scripts/maintenance/preview-agent.ts",
     "qa:a11y": "node --import tsx scripts/maintenance/qa-a11y.ts",

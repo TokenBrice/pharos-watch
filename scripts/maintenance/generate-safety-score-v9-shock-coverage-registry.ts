@@ -32,7 +32,7 @@ const USAGE = `Usage: node --import tsx scripts/maintenance/generate-safety-scor
 Options:
   --check              Fail instead of writing when the registry is stale
   --json               Print machine-readable results
-  --measurements-only  Write/check only the tracked shock-coverage measurements registry
+  --measurements-only  Write/check only the gitignored compile-input shock-coverage measurements registry
   --runtime-only       Write/check only the gitignored shock-coverage runtime projection
   -h, --help           Show this help`;
 

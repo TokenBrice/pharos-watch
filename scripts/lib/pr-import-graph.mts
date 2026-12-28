@@ -22,7 +22,7 @@ import { dirname, extname, isAbsolute, join, matchesGlob, relative, resolve } fr
 import { GENERATED_ARTIFACT_REGISTRY } from "./automation-registry.mjs";
 import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
 import { EXECUTABLE_TEST_PROJECTS, WORKER_SHARED_TEST_FILES, normalizeOwnershipPath } from "./critical-ownership.mts";
-import { compileGlobMatcher } from "./glob-matcher.mts";
+import { cachedGlobMatcher, compileGlobMatcher } from "./glob-matcher.mts";
 import { isNightlyTestFile } from "./nightly-test-tier.mts";
 import { resolveLocalPackageImport } from "./package-imports.mts";
 import { collectSourceFilesUnderRoots } from "./source-files.mts";
@@ -169,6 +169,33 @@ export function isForceRerunInput(file: string): boolean {
   if (FORCE_RERUN_FILES.has(normalized)) return true;
   if (FORCE_RERUN_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   return FORCE_RERUN_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+/**
+ * Expand changed files matching any generated artifact's `sourcePaths` or
+ * `script` into that artifact's concrete `outputPaths`. Untracked/gitignored
+ * generated modules never appear in `git diff`, so PR test selection must map
+ * edited generator sources and scripts to the generated modules tests import.
+ */
+export function expandGeneratedArtifactOutputs(changedFiles: readonly string[]): string[] {
+  if (changedFiles.length === 0) return [];
+  const normalized = changedFiles.map(normalizeOwnershipPath);
+  const outputs = new Set<string>();
+  for (const artifact of GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{
+    script?: string;
+    sourcePaths: readonly string[];
+    outputPaths: readonly string[];
+  }>) {
+    const inputs = artifact.script ? [artifact.script, ...artifact.sourcePaths] : artifact.sourcePaths;
+    const matched = normalized.some((file) =>
+      inputs.some((pattern) => file === pattern || cachedGlobMatcher(pattern)(file)),
+    );
+    if (!matched) continue;
+    for (const outputPath of artifact.outputPaths) {
+      if (!/[*?[{]/.test(outputPath)) outputs.add(normalizeOwnershipPath(outputPath));
+    }
+  }
+  return [...outputs].sort();
 }
 
 const EXECUTABLE_TEST_MATCHERS = EXECUTABLE_TEST_PROJECTS.map((project) => ({
@@ -911,9 +938,11 @@ export function planPrTestSelection(
   const dataOnly = isStablecoinCatalogDataOnly(changed);
   const mode: PrTestSelectionMode = dataOnly ? "data-only" : "closure";
   const built = graph ?? buildPrImportGraph({ cwd, fs });
-  // Entry modules need not import the edited JSON. Their owners supplement
-  // both the ordinary import closure and Vitest's unresolved-import fallback.
+  // Entry modules need not import the edited JSON, and gitignored generated
+  // modules never appear in `git diff`. Their owners supplement both the
+  // ordinary import closure and Vitest's unresolved-import fallback.
   const catalog = changed.filter(isStablecoinCatalogDataFile);
+  const generatedOutputs = dataOnly ? [] : expandGeneratedArtifactOutputs(changed);
   const owners = [...new Set([
     ...(changed.some(file => built.workerSharedInputs.has(file))
       ? WORKER_SHARED_TEST_FILES.filter(file => built.testFileSet.has(file)) : []),
@@ -921,6 +950,7 @@ export function planPrTestSelection(
       ...selectImportersWithinHops(built, catalog, 2),
       ...selectDirectImporters(built, STABLECOIN_CATALOG_ENTRY_MODULES),
     ] : []),
+    ...(generatedOutputs.length ? selectImportGraphTests(built, generatedOutputs) : []),
   ])].sort();
   if (built.unresolved.length > 0) {
     return {

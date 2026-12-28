@@ -483,6 +483,13 @@ describe("hasWorkerDeployImpact", () => {
       expect(classifyChangedFiles([file])).toMatchObject({ workerChanged: true, workerDeployRequired: true });
     },
   );
+  it.each([
+    "scripts/lib/mechanism-measurement/capture-summary.ts",
+    "scripts/lib/mechanism-measurement/shock-schema.ts",
+  ])("requires a Worker deploy for shock measurement helper %s alone", (file) => {
+    expect(classifyChangedFiles([file])).toMatchObject({ workerChanged: true, workerDeployRequired: true });
+    expect(hasWorkerReleaseImpact([file])).toBe(true);
+  });
   it("returns true for worker, shared, and workflow-infra changes", () => {
     expect(hasWorkerDeployImpact(["worker/src/api/health.ts"])).toBe(true);
     expect(hasWorkerDeployImpact(["shared/data/stablecoins/coins/usdc-circle.json"])).toBe(true);

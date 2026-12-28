@@ -7,13 +7,18 @@
  * The generated map records each canonical source's available pixel sizes.
  *
  * Registered as the `compact-logos` generated artifact in
- * scripts/lib/automation-registry.mjs. Default mode regenerates every output,
- * prunes compact assets whose source logo is gone, and refuses basename
- * collisions (two source logos compacting to the same .webp name).
- * `--check` verifies the committed outputs byte-for-byte without writing.
+ * scripts/lib/automation-registry.mjs. Both the WebP outputs under
+ * `public/{logos,chains}/compact/` and `src/lib/logo-variants.generated.json`
+ * are gitignored build outputs: `--map-only` writes or checks only the
+ * variant map (used during `npm run bootstrap:generated`), while default mode
+ * regenerates every WebP and map output, prunes compact assets whose source
+ * logo is gone, and refuses basename collisions (two source logos compacting
+ * to the same .webp name). `--check` verifies the outputs on disk without
+ * writing (`--check --map-only` verifies only the variant map).
  *
  * Manual invocation:  npm run logos:compact
- * Freshness check:    npm run check:generated-artifacts -- --only=compact-logos
+ * Map-only bootstrap: npm run logos:compact -- --map-only
+ * Full local check:   npm run logos:compact -- --check
  */
 import sharp from "sharp";
 import {

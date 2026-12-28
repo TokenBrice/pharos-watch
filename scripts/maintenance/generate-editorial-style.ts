@@ -1,7 +1,7 @@
 /** Compile the canonical policy into runtime-neutral data after validating every rule. */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { EditorialPolicy, EditorialSeverity } from "@shared/lib/editorial-style";
@@ -204,19 +204,51 @@ export function renderModule(policy: EditorialPolicy): string {
   ].join("\n");
 }
 
-function loadBaselinePolicyFromGit(repoRoot = REPO_ROOT): EditorialPolicy | null {
-  const baseRef = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA || "HEAD";
+export function loadBaselinePolicyFromGit(
+  repoRoot = REPO_ROOT,
+  {
+    explicitBase = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA,
+    execGit = execFileSync,
+  }: { explicitBase?: string; execGit?: typeof execFileSync } = {},
+): EditorialPolicy | null {
+  const baseRef = explicitBase || "HEAD";
+  const isExplicit = Boolean(explicitBase);
+  if (!existsSync(join(repoRoot, ".git"))) {
+    if (isExplicit) {
+      throw new Error(`[editorial-style] Cannot read base policy at ${baseRef}: ${repoRoot} is not a git checkout.`);
+    }
+    return null;
+  }
+
+  let listed: string;
   try {
-    const raw = execFileSync("git", ["show", "--end-of-options", `${baseRef}:${POLICY_REL_PATH}`], {
+    listed = execGit(
+      "git",
+      ["ls-tree", "--name-only", "--end-of-options", baseRef, "--", POLICY_REL_PATH],
+      { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    ).trim();
+  } catch (error) {
+    if (isExplicit) {
+      throw new Error(`[editorial-style] Failed to inspect ${POLICY_REL_PATH} at ${baseRef}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return null;
+  }
+  if (!listed) return null;
+
+  let raw: string;
+  try {
+    raw = execGit("git", ["show", "--end-of-options", `${baseRef}:${POLICY_REL_PATH}`], {
       cwd: repoRoot,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
-    return validatePolicy(raw);
-  } catch {
-    // Cold bootstrap or shallow checkout without the base ref: skip baseline comparison.
+  } catch (error) {
+    if (isExplicit) {
+      throw new Error(`[editorial-style] Failed to read ${POLICY_REL_PATH} at ${baseRef}: ${error instanceof Error ? error.message : String(error)}`);
+    }
     return null;
   }
+  return validatePolicy(raw);
 }
 
 runDirectCli(import.meta.url, () => {

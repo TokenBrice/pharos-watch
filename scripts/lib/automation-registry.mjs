@@ -60,6 +60,11 @@ const PAGES_EXTRA_EXACT_PATHS = [
 
 const PUBLIC_DOC_SOURCE_PATHS = PUBLIC_DOC_SOURCE_FILES.map((source) => `docs/${source}`);
 
+const SHOCK_MEASUREMENT_HELPER_PATHS = [
+  "scripts/lib/mechanism-measurement/capture-summary.ts",
+  "scripts/lib/mechanism-measurement/shock-schema.ts",
+];
+
 export const SOCIAL_CARD_FONT_PREFIX = "worker/assets/fonts/social-card/";
 
 export const PAGES_RUNTIME_REPLAY_PREFIXES = [
@@ -102,6 +107,7 @@ export const DEPLOY_IMPACT_REGISTRY = {
   },
   worker: {
     exactPaths: [
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
       "scripts/maintenance/generate-editorial-style.ts",
       "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
       "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
@@ -127,6 +133,7 @@ export const DEPLOY_IMPACT_REGISTRY = {
     exactPaths: [
       "package-lock.json",
       "package.json",
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
       "scripts/maintenance/generate-editorial-style.ts",
       "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
       "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
@@ -421,6 +428,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     phase: 0,
     script: "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
     sourcePaths: [
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
       "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
       "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json",
     ],
@@ -439,6 +447,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     phase: 0,
     script: "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
     sourcePaths: [
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
       "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
       "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json",
     ],
@@ -506,8 +515,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "scripts/lib/safety-score-v9-evaluation-data.mts",
       "scripts/lib/package-imports.mts",
       "package.json",
-      "scripts/lib/mechanism-measurement/capture-summary.ts",
-      "scripts/lib/mechanism-measurement/shock-schema.ts",
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
       "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
     ],
   }),
