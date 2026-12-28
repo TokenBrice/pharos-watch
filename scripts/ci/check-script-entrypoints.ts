@@ -76,10 +76,6 @@ export const MANUAL_OPERATOR_SCRIPTS: Readonly<Record<string, ManualOperatorScri
   "scripts/maintenance/measure-protocol-api-mechanism-metrics.ts": {
     permanentReason: "Recurring operator measurement CLI for protocol API mechanism metrics.",
   },
-  "scripts/maintenance/migrate-stablecoin-sidecar.ts": {
-    reviewBy: "2027-01-15",
-    reason: "Completed sidecar migrator slated for deletion in PR-1B.",
-  },
   "scripts/maintenance/offload-public-snapshots.ts": {
     permanentReason: "Recurring operator CLI to offload public snapshots to R2.",
   },
@@ -113,10 +109,6 @@ export const MANUAL_OPERATOR_SCRIPTS: Readonly<Record<string, ManualOperatorScri
   "worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts": {
     reviewBy: "2027-01-31",
     reason: "Bounded kyc.rip event reconciliation tool pending #2770 Gate 3 cleanup.",
-  },
-  "worker/scripts/reconcile-night-watch-blacklist.ts": {
-    reviewBy: "2027-01-15",
-    reason: "Completed Night Watch blacklist reconciler slated for deletion in PR-1B.",
   },
   "worker/scripts/record-depeg-input-corruption.ts": {
     permanentReason: "Incident-response operator CLI to record depeg input corruption events.",

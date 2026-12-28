@@ -39,10 +39,6 @@ export const ONE_SHOT_BACKFILL_RETENTION = {
     retention: "reusable",
     rationale: "Reusable CoinGecko historical price gap backfill.",
   },
-  "backfill-yield-history": {
-    retention: { retireBy: "2027-01-15", issue: 2770 },
-    rationale: "Zephyr live-only yield backfill slated for removal in PR-1B.",
-  },
   "backfill-mint-burn-prices": {
     retention: "reusable",
     rationale: "Reusable mint/burn historical USD price repair.",
@@ -66,10 +62,6 @@ export const ONE_SHOT_BACKFILL_RETENTION = {
   "backfill-blacklist-current-balances": {
     retention: "reusable",
     rationale: "Reusable blacklist current-balance snapshot rebuild for new configs.",
-  },
-  "bootstrap-jltxx-reserves": {
-    retention: { retireBy: "2027-01-15", issue: 2770 },
-    rationale: "One-off JLTXX pre-admission reserve capture slated for removal in PR-1B.",
   },
 } as const satisfies Record<string, OneShotBackfillRetentionEntry>;
 

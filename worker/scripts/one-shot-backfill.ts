@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../../scripts/lib/cli-args.mjs";
+import type { OneShotBackfillJobName } from "../../scripts/lib/one-shot-backfill-retention.mts";
 import { createWorkerD1Client } from "./lib/remote-d1";
 import { createBackfillDatabase } from "./lib/backfill-d1";
 import { buildChainRpcs } from "../src/lib/chain-registry";
@@ -71,7 +72,7 @@ const jobs = {
     atomicImportOrder: 7, previewParameter: "dryRun",
     supportsGet: false,
   },
-} satisfies Record<string, {
+} satisfies Record<OneShotBackfillJobName, {
   load: () => unknown;
   atomicImportOrder: number | null;
   previewParameter: "dry-run" | "dryRun" | null;

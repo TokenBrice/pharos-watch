@@ -34,21 +34,9 @@ export const SCANNER_BLIND_SPOT_MODULES: Record<string, ScannerBlindSpotModuleEn
     reason: "Spawned by path from worker/src/lib/__tests__/safety-score-v9-resource-budget.test-support.ts.",
     consumer: "worker/src/lib/__tests__/safety-score-v9-resource-budget.test-support.ts",
   },
-  "scripts/lib/first-execution-imports.mjs": {
-    reason: "Node `--import` loader hook spawned by scripts/__tests__/first-execution-acceptance.test.ts.",
-    consumer: "scripts/__tests__/first-execution-acceptance.test.ts",
-  },
   "scripts/lib/critical-coverage-filter.mts": {
     reason: "Vitest coverage-filter helper imported by scripts/__tests__/critical-ownership.test.ts.",
     consumer: "scripts/__tests__/critical-ownership.test.ts",
-  },
-  "scripts/lib/isolate-local-state-registry-check.ts": {
-    reason: "Static registry contract helper imported by scripts/__tests__/isolate-local-state-registry.test.ts.",
-    consumer: "scripts/__tests__/isolate-local-state-registry.test.ts",
-  },
-  "scripts/lib/markdown-fixture-release.ts": {
-    reason: "Shared fixture release constant imported by scripts/__tests__/generate-markdown-exports.test.ts.",
-    consumer: "scripts/__tests__/generate-markdown-exports.test.ts",
   },
   "scripts/lib/mechanism-measurement/measure.ts": {
     reason: "Operator-retained frozen non-shock CDP replay engine (DEC-20261221-1 OP-23); exercised by measure-cdp-mechanism-metrics.test.ts.",
