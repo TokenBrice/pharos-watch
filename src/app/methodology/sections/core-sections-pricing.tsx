@@ -235,9 +235,11 @@ export function PricingPipelineMethodologySection({
             <h3 className="text-foreground font-medium">Market checks for single-source prices</h3>
             <p>{PRICE_MARKET_CHECKS_EXPLANATION}</p>
             <p>
-              On Uniswap V3 and V4, PancakeSwap V3 and Aerodrome Slipstream, the check estimates what a seller
+              On Uniswap V3 and V4, PancakeSwap V3, Aerodrome Slipstream and Aero V3, the check estimates what a seller
               would receive after fees on a trade of about $1,000. A $10,000 trade tests depth. Pharos converts
-              the proceeds using a separate USDC or USDT dollar quote. On Solana it checks the token, liquidity
+              the proceeds using a separate USDC or USDT dollar quote. Aero fees can change with each trade.
+              Pharos excludes the quote if either sell beats the pool’s starting spot rate or if the smaller sell
+              falls more than 0.35% below it. On Solana it checks the token, liquidity
               and block time behind a Jupiter quote. Missing or expired observations add no source.
             </p>
           </div>

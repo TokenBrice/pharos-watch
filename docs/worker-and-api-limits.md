@@ -100,7 +100,7 @@ Current state: `halfHourlyOffset` and `halfHourlyChartsOffset` each declare `4/6
 
 Supplemental families run serially; Morpho, Beefy, Royco and Aave each cap outbound concurrency at three. Due Aave work follows safe stablecoins publication at unchanged `4/6` peak. Siblings retain their `3/6` slot, two-hourly catch-up checks and parity at `4/6`. Aave's six targets run in two batches of three inside its unchanged 28-second deadline; nested fan-out stays inside that cap.
 
-Drain failures between phases. Recovery: CMC → Jupiter (batched `getBlockTime`, serial fallback) → DexScreener. Wave B/check passes cap 120 routes, 80 RPCs (`<=2` chains); Stage 2 on-demand caps 10 rows, 12s, 40 reqs (`<=2` chains) — totals, not parallel conns. 2.5s probe timeouts; D1 may outlast 12s; 60s pub reserve; 4/6 peak.
+Drain failures between phases. Recovery: CMC → Jupiter (batched `getBlockTime`, serial fallback) → DexScreener. Wave B/checks allow 120 routes, 80 RPCs and two concurrent chains in 10s, reserving closing headers. Aero splits four-route batches (16 calls, eight swaps) between routes only. Stage 2 on-demand caps 10 rows, 12s, 40 reqs (`<=2` chains) — totals, not parallel conns. 2.5s probe timeouts; D1 may outlast 12s; 60s pub reserve; 4/6 peak.
 
 Fiat-CoinGecko share partitions drain after the other fiat supplemental reads settle, so fallback/NAV waits cannot consume the partition stage's allowance. Two candidate workers and at most two legs per candidate retain the declared four-connection peak; rotation and deadline behavior are owned by the [supply pipeline](./supply-snapshot.md#supply-pipeline).
 
