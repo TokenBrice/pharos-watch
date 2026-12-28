@@ -521,7 +521,9 @@ function ammRejectionReason(reason: string): PricingProviderRejectionReason {
     case "measured-active-read-error":
     case "measured-shadow-read-error":
     case "measured-active-inventory-limit":
-    case "measured-shadow-inventory-limit": return reason;
+    case "measured-shadow-inventory-limit":
+    case "pricing-catalog-read-error":
+    case "pricing-catalog-inventory-limit": return reason;
     case "quote-asset": return "unsupported-quote";
     case "unsupported-route":
     case "ineligible-target": return "unsupported-derivation";

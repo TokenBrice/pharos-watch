@@ -764,10 +764,10 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     stablecoinPriceById,
     capturedAt: ctx.syncStartSec,
   };
-  const pricingOnly = { targets: buildAeroPricingProbeTargets({
+  const pricingOnly = buildAeroPricingProbeTargets({
     pools: directApiPhase.pools, chainAddressToId: lookups.chainAddressToId,
     primaryPriceById, stablecoinPriceById, nowSec: Math.floor(Date.now() / 1000),
-  }) };
+  });
   const pancakeMeasuredExecutionTargets = buildPancakeMeasuredExecutionTargets(directTargetInput);
   const slipstreamMeasuredExecutionTargets = buildSlipstreamMeasuredExecutionTargets(directTargetInput);
   const uniswapV3BscShadowTargets = buildUniV3DirectMeasuredExecutionTargets(directTargetInput);
@@ -1683,7 +1683,8 @@ async function persistDexLiquidityScoreState(
   });
   const pricingCatalog = dexPriceDiagnostics.publicationOutcome !== "published" ? "already-published"
     : !poolState.pricingOnly ? "legacy-stage-skipped"
-    : await rememberPricingProbeTargets(ctx.db, publicationGenerationId, pricingTargets, ctx.syncStartSec, ctx.signal, carry);
+    : await rememberPricingProbeTargets(ctx.db, publicationGenerationId, pricingTargets, ctx.syncStartSec,
+      ctx.signal, carry, poolState.pricingOnly.observedPoolIds);
   sourceState.stablecoinPriceById.clear();
   sourceState.primaryPriceById?.clear();
   sourceState.priceObservations.clear();

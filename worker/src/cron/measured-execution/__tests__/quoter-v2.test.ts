@@ -14,25 +14,16 @@ const rpcMocks = vi.hoisted(() => ({
 vi.mock("../../../lib/evm-rpc", async original => ({ ...await original<object>(), ...rpcMocks }));
 
 import { DEX_MEASURED_CAPACITY_NOTIONALS_USD, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
-import {
-  encodeQuoterV2ExactInputSingle, encodeV3FactoryGetPool, isMetaquoterPartialFill,
-  validateQuoterV2ProfileProof,
-} from "../quoter-v2";
-import {
-  getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible, verifyDexMeasuredExecutionDeployment,
-} from "../registry";
-import {
-  buildDexMeasuredExecutionProfile, createDexMeasuredExecutionRpcBudget, DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
-} from "../profiles";
+import { encodeQuoterV2ExactInputSingle, encodeV3FactoryGetPool, isMetaquoterPartialFill, validateQuoterV2ProfileProof } from "../quoter-v2";
+import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible, isMetaquoterProfile, isTickSpacingQuoterV2Profile, verifyDexMeasuredExecutionDeployment } from "../registry";
+import { buildDexMeasuredExecutionProfile, createDexMeasuredExecutionRpcBudget, DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS } from "../profiles";
 import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-observation-assembly";
 import { isOperationalDexMeasuredFailure } from "../evidence-reader";
 import { getDexExecutionCapabilityRegistration } from "@shared/lib/p4-exit-route-capability-policy";
-import { isMetaquoterProfile, isTickSpacingQuoterV2Profile } from "../registry";
 import { toMaturePublicProfile } from "@shared/test-utils/measured-execution.test-support";
 
 const DEMANDED_GRID_USD = [1_000, ...DEX_MEASURED_CAPACITY_NOTIONALS_USD] as const;
-
-const words = (...values: bigint[]) => (`0x${values.map(n => n.toString(16).padStart(64, "0")).join("")}` as const);
+const words = (...v: bigint[]) => (`0x${v.map(n => n.toString(16).padStart(64, "0")).join("")}` as const);
 const usdcVector = {
   proofMetadata: { sqrtPriceX96After: "79248341565300603285363026789", initializedTicksCrossed: 1, gasEstimate: "97213" },
   decimals: 6, amountInRaw: "1000000000000", amountOutRaw: "1000428895951",
@@ -40,52 +31,36 @@ const usdcVector = {
 } as const;
 
 const REPLAYS = [
-  {
-    name: "Ethereum Uniswap USDC to USDT", scoreEligible: true, ...usdcVector, adapterProfileId: "uniswap-v3-quoter-v2",
+  { name: "Eth Uni USDC/USDT", scoreEligible: true, ...usdcVector, adapterProfileId: "uniswap-v3-quoter-v2",
     protocol: "uniswap-v3", chain: "ethereum", blockNumber: 25_536_894, pool: "0x3416cf6c708da44db2624d63ea0aaef7113527c6",
-    tokenIn: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", tokenOut: "0xdac17f958d2ee523a2206206994597c13d831ec7",
-  },
-  {
-    name: "BSC Pancake USDT to USDC", scoreEligible: true,
+    tokenIn: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", tokenOut: "0xdac17f958d2ee523a2206206994597c13d831ec7" },
+  { name: "BSC Cake USDT/USDC", scoreEligible: true,
     proofMetadata: { sqrtPriceX96After: "79200766217472717101264714746", initializedTicksCrossed: 1, gasEstimate: "174083" },
     adapterProfileId: "pancakeswap-v3-quoter-v2", protocol: "pancakeswap", chain: "bsc", blockNumber: 110_108_702,
     pool: "0x92b7807bf19b7dddf89b706143896d05228f3121", tokenIn: "0x55d398326f99059ff775485246999027b3197955",
     tokenOut: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", decimals: 18, amountInRaw: "1000000000000000000000000",
-    amountOutRaw: "999279947580803659188350",
-    quoteReturnData: words(0xd39b1312b8ab9e71c87en, 0xffe9569bc667ee7d5aa6bbfan, 0x1n, 0x2a803n),
-  },
-  {
-    name: "BSC Uniswap V3 USDT to USD1", scoreEligible: false,
+    amountOutRaw: "999279947580803659188350", quoteReturnData: words(0xd39b1312b8ab9e71c87en, 0xffe9569bc667ee7d5aa6bbfan, 0x1n, 0x2a803n) },
+  { name: "BSC Uni USDT/USD1", scoreEligible: false,
     proofMetadata: { sqrtPriceX96After: "8314069294112984745549269", initializedTicksCrossed: 20, gasEstimate: "5911001" },
     adapterProfileId: "uniswap-v3-quoter-v2", protocol: "uniswap-v3", chain: "bsc", blockNumber: 115_749_297,
     pool: "0xf150d29d92e7460a1531cbc9d1abeab33d6998e4", tokenIn: "0x55d398326f99059ff775485246999027b3197955",
     tokenOut: "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d", decimals: 18, amountInRaw: "1000000000000000000000000",
-    amountOutRaw: "56598749951243456661011",
-    quoteReturnData: words(0xbfc397127a06fb0c613n, 0x6e092997bb0bfc1ca9dd5n, 0x14n, 0x5a31d9n),
-  },
-  {
-    name: "synthetic Base Aerodrome Slipstream USDC to USDbC", scoreEligible: true, ...usdcVector,
-    adapterProfileId: "aerodrome-slipstream-quoter-v2", protocol: "aerodrome-slipstream", chain: "base",
-    blockNumber: 33_000_000, pool: "0x3333333333333333333333333333333333333333",
-    tokenIn: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", tokenOut: "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca",
-    tickSpacing: 50,
-  },
+    amountOutRaw: "56598749951243456661011", quoteReturnData: words(0xbfc397127a06fb0c613n, 0x6e092997bb0bfc1ca9dd5n, 0x14n, 0x5a31d9n) },
+  { name: "Base Aero USDC/USDbC", scoreEligible: true, ...usdcVector, adapterProfileId: "aerodrome-slipstream-quoter-v2",
+    protocol: "aerodrome-slipstream", chain: "base", blockNumber: 33_000_000, pool: "0x" + "3".repeat(40),
+    tokenIn: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", tokenOut: "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca", tickSpacing: 50 },
 ] as const;
 
 type ReplayFixture = (typeof REPLAYS)[number];
-
-function replay(fixture: ReplayFixture = REPLAYS[0]) {
-  const { chain, protocol, pool, adapterProfileId, tokenIn, tokenOut, decimals } = fixture;
-  const stablecoinId = `${chain}-input`;
-  const target = makeV3Target({
-    stablecoinId, adapterProfileId, protocol, chain, poolId: `${chain}:${pool}`, poolTokenAddresses: [tokenIn, tokenOut],
-    tokenIn: { address: tokenIn, symbol: "TOKEN_IN", decimals, referencePriceUsd: 1, trackedAssetId: stablecoinId },
+const replay = (fixture: ReplayFixture = REPLAYS[0]) => {
+  const { chain, protocol, pool, adapterProfileId, tokenIn, tokenOut, decimals } = fixture, id = `${chain}-input`;
+  return { fixture, ...pinnedReplay(makeV3Target({
+    stablecoinId: id, adapterProfileId, protocol, chain, poolId: `${chain}:${pool}`, poolTokenAddresses: [tokenIn, tokenOut],
+    tokenIn: { address: tokenIn, symbol: "TOKEN_IN", decimals, referencePriceUsd: 1, trackedAssetId: id },
     tokenOut: { address: tokenOut, symbol: "TOKEN_OUT", decimals, referencePriceUsd: 1, trackedAssetId: `${chain}-output` },
-    ...("tickSpacing" in fixture ? { tickSpacing: fixture.tickSpacing, feePips: undefined } : {}), retainedTvlUsd: 20_000_000,
-    capturedAt: 1_752_560_000,
-  });
-  return { fixture, ...pinnedReplay(target, fixture.blockNumber) };
-}
+    ...("tickSpacing" in fixture ? { tickSpacing: fixture.tickSpacing, feePips: undefined } : {}), retainedTvlUsd: 2e7, capturedAt: 1_752_560_000,
+  }), fixture.blockNumber) };
+};
 
 const { fetchEvmMulticall3Aggregate3AtBlock: multicall, fetchEvmBlockHeader: close, fetchEvmBlockHeaderAtTag: latest,
   fetchEvmCodeStatusAtBlock: codeStatus } = rpcMocks;
@@ -94,49 +69,35 @@ const expectedQuotes = (n: number, { targetId }: DexMeasuredExecutionTarget) => 
   expect.objectContaining({ targetId, inputUsd: 1_000_000, point: expect.objectContaining({ amountOutRaw: "1000428895951" }) }));
 const batchSizes = () => multicall.mock.calls.map(call => call[1].length);
 
-function mockMulticallResult(success: boolean, returnData: string) {
-  multicall.mockImplementation(
-    async (_chain: string, calls: Array<{ label: string }>) =>
-      calls.map(({ label }) => ({ label, success, returnData })),
-  );
-}
+const mockMulticallResult = (success: boolean, returnData: string) =>
+  multicall.mockImplementation(async (_c: string, calls: Array<{ label: string }>) => calls.map(({ label }) => ({ label, success, returnData })));
 
 describe("QuoterV2 pinned-block replay proofs", () => {
-  beforeEach(() => {
-    codeStatus.mockReset();
-    multicall.mockReset();
-  });
+  beforeEach(() => { codeStatus.mockReset(); multicall.mockReset(); });
 
   it.each([
     [{ status: "available", code: "0x00" }, "code-hash-mismatch"],
     [{ status: "absent" }, "code-absent"],
-  ] as const)("rejects a pinned runtime with %s as %s", async (code, reason) => {
+  ] as const)("rejects pinned runtime %s as %s", async (code, reason) => {
     const { fixture, deployment } = replay();
     codeStatus.mockResolvedValue(code);
-    await expect(verifyDexMeasuredExecutionDeployment({
-      ...pinnedBlock(fixture.blockNumber), deployment,
-    })).resolves.toEqual({ ok: false, reason });
+    await expect(verifyDexMeasuredExecutionDeployment({ ...pinnedBlock(fixture.blockNumber), deployment })).resolves.toEqual({ ok: false, reason });
     expect(codeStatus).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps a QuoterV2 factory-binding transport outage operational", async () => {
+  it("keeps factory-binding transport outage operational", async () => {
     multicall.mockResolvedValue(null);
-
     const [outcome] = await replay().bind();
-
-    // An unreadable factory lookup is producer health, not proof that the
-    // reviewed pool binding is wrong.
     expect(outcome?.proof).toBeUndefined();
     expect(outcome?.failureReason).toBe("quoter-rpc-unavailable");
     expect(isOperationalDexMeasuredFailure(outcome?.failureReason)).toBe(true);
   });
 
   for (const fixture of REPLAYS) {
-    it(`decodes the million-dollar wire vector for ${fixture.name}`, async () => {
+    it(`decodes wire vector for ${fixture.name}`, async () => {
       const { target, quote } = replay(fixture);
       mockMulticallResult(true, fixture.quoteReturnData);
-      const outcomes = await quote([1_000_000]);
-      expect(outcomes).toEqual([expect.objectContaining({
+      expect(await quote([1_000_000])).toEqual([expect.objectContaining({
         targetId: target.targetId,
         point: expect.objectContaining({
           amountInRaw: fixture.amountInRaw, amountOutRaw: fixture.amountOutRaw, returnData: fixture.quoteReturnData, adapterMetadata: fixture.proofMetadata,
@@ -144,26 +105,23 @@ describe("QuoterV2 pinned-block replay proofs", () => {
       })]);
     });
 
-    function mockGrid(after = 2n ** 96n) {
+    const mockGrid = (after = 2n ** 96n) => {
       const { factoryAddress } = getDexMeasuredExecutionDeployment(fixture.adapterProfileId, fixture.chain)!;
-      multicall.mockImplementation(
-        async (_chain: string, calls: Array<{ label: string; target: string; callData: string }>) =>
-          calls.map(({ label, target, callData }) => ({
-            label, success: true,
-            returnData: target.toLowerCase() === factoryAddress ? words(BigInt(fixture.pool)) : encodeAbiParameters(
-              parseAbiParameters("uint256,uint160,uint32,uint256"),
-              [BigInt(fixture.amountOutRaw) * BigInt(`0x${callData.slice(10 + 128, 10 + 192)}`) / BigInt(fixture.amountInRaw), after, 1, 100_000n],
-            ),
-          })),
-      );
-    }
+      multicall.mockImplementation(async (_c: string, calls: Array<{ label: string; target: string; callData: string }>) =>
+        calls.map(({ label, target, callData }) => ({
+          label, success: true,
+          returnData: target.toLowerCase() === factoryAddress ? words(BigInt(fixture.pool)) : encodeAbiParameters(
+            parseAbiParameters("uint256,uint160,uint32,uint256"),
+            [BigInt(fixture.amountOutRaw) * BigInt(`0x${callData.slice(138, 202)}`) / BigInt(fixture.amountInRaw), after, 1, 100_000n],
+          ),
+        })));
+    };
 
-    it(`probes only active, complete sells for ${fixture.name}`, async () => {
+    it(`probes active sells for ${fixture.name}`, async () => {
       const { target, deployment } = replay(fixture);
       mockGrid();
       const head = { number: fixture.blockNumber, hash: pinnedBlock(fixture.blockNumber).blockHash, timestamp: Math.floor(Date.now() / 1000) - 30 };
-      latest.mockReset().mockResolvedValue(head);
-      close.mockResolvedValue(head);
+      latest.mockReset().mockResolvedValue(head); close.mockResolvedValue(head);
       const verify = vi.spyOn(registry, "verifyDexMeasuredExecutionDeployment").mockResolvedValue({
         ok: true, codeHash: deployment.expectedCodeHash, factoryCodeHash: deployment.expectedFactoryCodeHash,
       });
@@ -174,13 +132,10 @@ describe("QuoterV2 pinned-block replay proofs", () => {
         expect(result.quotes).toMatchObject([{ target, blockTimestamp: head.timestamp, blockHash: head.hash,
           small: { inputUsd: 1000 }, depth: { inputUsd: 10000 } }]);
         if (fixture === REPLAYS[0]) {
-          // The last pair times out after the first four pairs have completed.
-          const respond = multicall.getMockImplementation()!;
-          const clock = vi.spyOn(Date, "now");
+          const respond = multicall.getMockImplementation()!, clock = vi.spyOn(Date, "now");
           multicall.mockImplementation((chain, calls) => {
             if (calls.length !== 2) return respond(chain, calls);
-            clock.mockReturnValue(Date.now() + 3500);
-            throw new Error("deadline");
+            clock.mockReturnValue(Date.now() + 3500); throw new Error("deadline");
           });
           const partial = await probe(Array(5).fill(target)).finally(() => clock.mockRestore());
           expect(partial.quotes).toHaveLength(4);
@@ -194,151 +149,110 @@ describe("QuoterV2 pinned-block replay proofs", () => {
         latest.mockResolvedValueOnce({ ...head, timestamp: head.timestamp - 300 });
         expect((await probe()).rejections).toEqual({ "stale-pinned-block": 1 });
       } else {
-        expect(result.quotes).toEqual([]);
-        expect(latest).not.toHaveBeenCalled();
+        expect(result.quotes).toEqual([]); expect(latest).not.toHaveBeenCalled();
       }
       verify.mockRestore();
     });
 
-    it(`constructs a synthetic scaled grid for ${fixture.name} and binds the exact factory pool`, async () => {
+    it(`builds scaled grid & factory binding for ${fixture.name}`, async () => {
       const { target, deployment, bind, quote, profile: build } = replay(fixture);
       mockGrid();
-      const binding = await bind();
-      const quotes = await quote(DEMANDED_GRID_USD);
-      const points = quotes.flatMap((quote) => quote.point ? [quote.point] : []);
-      const point = points.find((quote) => quote.inputUsd === 1_000_000);
-      if (!point || points.length !== DEMANDED_GRID_USD.length || !binding[0]?.proof) {
-        throw new Error(`missing ${fixture.name} proof fixture`);
-      }
-
+      const binding = await bind(), points = (await quote(DEMANDED_GRID_USD)).flatMap(q => q.point ? [q.point] : []);
+      const point = points.find(q => q.inputUsd === 1_000_000);
+      if (!point || points.length !== DEMANDED_GRID_USD.length || !binding[0]?.proof) throw new Error(`missing ${fixture.name} proof`);
       expect(point.amountInRaw).toBe(fixture.amountInRaw);
       expect(point.amountOutRaw).toBe(fixture.amountOutRaw);
       expect(binding[0].proof).toMatchObject({
         factoryAddress: deployment.factoryAddress, factoryCodeHash: deployment.expectedFactoryCodeHash,
         resolvedPoolAddress: fixture.pool, callData: encodeV3FactoryGetPool(target), returnData: words(BigInt(fixture.pool)),
       });
-
       const profile = build(binding[0].proof, points);
       expect(validateQuoterV2ProfileProof(profile)).toEqual([]);
-      expect(isDexMeasuredExecutionDeploymentScoreEligible(fixture.adapterProfileId, fixture.chain)) .toBe(fixture.scoreEligible);
-        const measuredExecution = toMaturePublicProfile(profile);
-        const p4 = buildP4DexExitRouteObservations({
-          stablecoinId: target.stablecoinId, observedAt: profile.quotedAt + 60,
-          retainedPools: [{
-            poolId: target.poolId, project: target.protocol, chain: target.chain, tvlUsd: target.retainedTvlUsd,
-            symbol: `${target.tokenIn.symbol}-${target.tokenOut.symbol}`, poolType: "cg-concentrated", source: "dl",
-            extra: { measuredExecution, measuredExecutionPhysicalPoolId: target.poolId },
-          }],
-        });
-        expect(p4.coverage).toMatchObject({
-          retainedPoolCount: 1, scoreEligibleObservationCount: fixture.scoreEligible ? 1 : 0,
-          scoreEligiblePoolCount: fixture.scoreEligible ? 1 : 0, scoreEligibleCapabilityPoolCount: 1,
-        });
-      profile.executionEndpoint.address = "0x0000000000000000000000000000000000000001";
+      expect(isDexMeasuredExecutionDeploymentScoreEligible(fixture.adapterProfileId, fixture.chain)).toBe(fixture.scoreEligible);
+      const p4 = buildP4DexExitRouteObservations({
+        stablecoinId: target.stablecoinId, observedAt: profile.quotedAt + 60,
+        retainedPools: [{
+          poolId: target.poolId, project: target.protocol, chain: target.chain, tvlUsd: target.retainedTvlUsd,
+          symbol: `${target.tokenIn.symbol}-${target.tokenOut.symbol}`, poolType: "cg-concentrated", source: "dl",
+          extra: { measuredExecution: toMaturePublicProfile(profile), measuredExecutionPhysicalPoolId: target.poolId },
+        }],
+      });
+      expect(p4.coverage).toMatchObject({
+        retainedPoolCount: 1, scoreEligibleObservationCount: fixture.scoreEligible ? 1 : 0,
+        scoreEligiblePoolCount: fixture.scoreEligible ? 1 : 0, scoreEligibleCapabilityPoolCount: 1,
+      });
+      profile.executionEndpoint.address = "0x" + "0".repeat(39) + "1";
       expect(validateQuoterV2ProfileProof(profile)).toContain("execution-endpoint-identity-mismatch");
     });
   }
 
-  it("rejects a factory return that resolves to a different physical pool", async () => {
+  it("rejects factory pool mismatch", async () => {
     const { target, bind } = replay();
-    mockMulticallResult(true, "0x0000000000000000000000000000000000000000000000000000000000000001");
-
-    const result = await bind();
-
-    expect(result).toEqual([{ targetId: target.targetId, failureReason: "factory-pool-mismatch" }]);
+    mockMulticallResult(true, "0x" + "0".repeat(63) + "1");
+    expect(await bind()).toEqual([{ targetId: target.targetId, failureReason: "factory-pool-mismatch" }]);
   });
 
-  it("fails an oversized schema-valid input per target without aborting the batch", async () => {
+  it("fails oversized input without aborting batch", async () => {
     const { target, quote } = replay();
     target.tokenIn.decimals = 255;
-
-    const result = await quote([1_000_000]);
-
-    expect(result).toEqual([{ targetId: target.targetId, inputUsd: 1_000_000, failureReason: "invalid-quote-input" }]);
+    expect(await quote([1_000_000])).toEqual([{ targetId: target.targetId, inputUsd: 1_000_000, failureReason: "invalid-quote-input" }]);
     expect(multicall).not.toHaveBeenCalled();
   });
 
-  it("preserves the Quoter adaptive multicall golden split", async () => {
-    const { fixture, target, quote } = replay();
-    multicall.mockImplementation(
-      async (_chain: string, calls: Array<{ label: string }>) =>
-        calls.length > 2
-          ? null
-          : calls.map((call) => ({ label: call.label, success: true, returnData: fixture.quoteReturnData })),
-    );
-    const budget = replayBudget();
-
-    const outcomes = await quote(Array(8).fill(1_000_000), budget);
-
-    expect(outcomes).toEqual(expectedQuotes(8, target));
+  it("preserves adaptive multicall split", async () => {
+    const { fixture, target, quote } = replay(), budget = replayBudget();
+    multicall.mockImplementation(async (_c: string, calls: Array<{ label: string }>) =>
+      calls.length > 2 ? null : calls.map(c => ({ label: c.label, success: true, returnData: fixture.quoteReturnData })));
+    expect(await quote(Array(8).fill(1_000_000), budget)).toEqual(expectedQuotes(8, target));
     expect(budget.openChains).toEqual([]);
     expect(batchSizes()).toEqual([8, 4, 2, 2, 4, 2, 2]);
-    expect(multicall.mock.calls.every((call) => call[3]?.timeoutMs === DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS)).toBe(true);
+    expect(multicall.mock.calls.every(c => c[3]?.timeoutMs === DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS)).toBe(true);
   });
 
-  it("preserves the Quoter adaptive multicall golden unattempted result", async () => {
-    const { fixture, quote } = replay();
+  it("preserves adaptive multicall unattempted result", async () => {
+    const { fixture, quote } = replay(), budget = replayBudget();
     multicall.mockResolvedValue(null);
-    const budget = replayBudget();
-
-    const outcomes = await quote(Array(4).fill(1_000), budget);
-
+    expect((await quote(Array(4).fill(1_000), budget)).map(r => r.failureReason)).toEqual(Array(4).fill("quoter-rpc-unavailable"));
     expect(batchSizes()).toEqual([4, 2, 1, 1]);
     expect(budget.openChains).toEqual([fixture.chain]);
-    expect(outcomes.map(row => row.failureReason)).toEqual(Array(4).fill("quoter-rpc-unavailable"));
   });
 
   it("retries empty and wrapped inner reverts as singletons", async () => {
     const { fixture, target, quote } = replay();
-    multicall.mockImplementation(
-      async (_chain: string, calls: Array<{ label: string }>) =>
-        calls.map((call, index) => ({
-          label: call.label, success: calls.length === 1 || index === 0,
-          returnData: calls.length === 1 || index === 0 ? fixture.quoteReturnData : index === 1 ? "0x"
-            : "0x08c379a0" + encodeAbiParameters([{ type: "string" }], ["Unexpected error"]).slice(2),
-        })),
-    );
-
-    const outcomes = await quote(Array(3).fill(1_000_000));
-
-    expect(outcomes).toEqual(expectedQuotes(3, target));
+    multicall.mockImplementation(async (_c: string, calls: Array<{ label: string }>) => calls.map((c, i) => ({
+      label: c.label, success: calls.length === 1 || i === 0,
+      returnData: calls.length === 1 || i === 0 ? fixture.quoteReturnData : i === 1 ? "0x"
+        : "0x08c379a0" + encodeAbiParameters([{ type: "string" }], ["Unexpected error"]).slice(2),
+    })));
+    expect(await quote(Array(3).fill(1_000_000))).toEqual(expectedQuotes(3, target));
     expect(batchSizes()).toEqual([3, 1, 1]);
   });
 
-  it("retains a decoded singleton revert as a non-passing capacity proof", async () => {
-    const { quote } = replay();
+  it("retains decoded singleton revert", async () => {
     mockMulticallResult(false, "0x");
-
-    const [outcome] = await quote([100_000]);
-
+    const [outcome] = await replay().quote([100_000]);
     expect(outcome?.failureReason).toBeUndefined();
-    expect(outcome?.point).toMatchObject({
-      amountOutRaw: "0", returnData: "0x", inputUsd: 100_000, outputUsd: 0, costBps: 10_000, passesCostBound: false,
-      reverted: true,
-    });
+    expect(outcome?.point).toMatchObject({ amountOutRaw: "0", returnData: "0x", inputUsd: 100_000, outputUsd: 0, costBps: 10_000, passesCostBound: false, reverted: true });
     expect(multicall).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["quoter-rpc-unavailable", "quoter-invalid-result"])("keeps %s operationally degraded", async (failureReason) => {
+  it.each(["quoter-rpc-unavailable", "quoter-invalid-result"])("keeps %s operational", async failureReason => {
     const { target, quote } = replay();
     if (failureReason === "quoter-rpc-unavailable") multicall.mockResolvedValue(null);
     else mockMulticallResult(true, "0x1234");
-    const [outcome] = await quote([100_000]);
-    expect(outcome).toEqual({ targetId: target.targetId, inputUsd: 100_000, failureReason });
+    expect(await quote([100_000])).toEqual([{ targetId: target.targetId, inputUsd: 100_000, failureReason }]);
   });
 
-  it("rejects a reverted proof carrying ABI-decodable success data", () => {
+  it("rejects reverted proof decoding as success", () => {
     const { fixture, target, deployment } = replay();
     const profile = buildDexMeasuredExecutionProfile({
       ...pinnedBlock(fixture.blockNumber), target, targetGenerationId: "targets-1", quoteGenerationId: "quotes-1",
       quotedAt: target.capturedAt, endpointAddress: deployment.endpointAddress, endpointCodeHash: deployment.expectedCodeHash,
       points: [{
         amountInRaw: "1000000000", amountOutRaw: "0", callData: encodeQuoterV2ExactInputSingle(target, 1_000_000_000n),
-        returnData: fixture.quoteReturnData, inputUsd: 1_000, outputUsd: 0, costBps: 10_000, passesCostBound: false,
-        reverted: true as const,
+        returnData: fixture.quoteReturnData, inputUsd: 1_000, outputUsd: 0, costBps: 10_000, passesCostBound: false, reverted: true as const,
       }],
     });
-
     expect(validateQuoterV2ProfileProof(profile)).toContain("revert-data-decodes-as-success");
   });
 });

@@ -551,22 +551,24 @@ export async function loadPricingCarry(
   const whole = failures.includes(source);
   const chains = new Set(failures.filter(key => key.startsWith(source + ":")).map(key => key.slice(source.length + 1)));
   if (!whole && !chains.size) return null;
-  const affected = (target: DexMeasuredExecutionTarget) => whole || chains.has(target.chain);
   const prior = await readPricingOnlyCatalog(db, nowSec, signal);
   return {
-    affected, entries: prior.entries.filter(entry => affected(entry.target)),
+    entries: prior.entries.filter(entry => whole || chains.has(entry.target.chain)),
     status: whole ? "source-unavailable" : "partial", priorStatus: prior.status,
   } as const;
 }
 
 export async function rememberPricingProbeTargets(
   db: D1Database, generationId: string, targets: DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
-  carry?: Awaited<ReturnType<typeof loadPricingCarry>>,
+  carry?: Awaited<ReturnType<typeof loadPricingCarry>>, observedPoolIds?: readonly string[],
 ) {
   try {
     const admitted = targets.filter(validPricingIdentity).map(target => ({ target, generationId }));
     const seen = new Set(admitted.map(entry => catalogKey(entry.target)));
-    const carried = (carry?.entries ?? []).filter(entry => !seen.has(catalogKey(entry.target)));
+    const observed = new Set(observedPoolIds ?? []);
+    const carried = (carry?.entries ?? []).filter(entry =>
+      !seen.has(catalogKey(entry.target)) && !observed.has(entry.target.poolId),
+    );
     const value = JSON.stringify({ generationId, targets: [...admitted, ...carried] });
     if (new TextEncoder().encode(value).length > PRICING_CATALOG_MAX_BYTES) return "inventory-limit";
     const result = await setCacheIfNewer(db, PRICING_ONLY_CATALOG, value, capturedAt, signal);

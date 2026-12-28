@@ -843,11 +843,13 @@ export function buildAeroPricingProbeTargets(input: {
   nowSec: number;
 }) {
   const targets = new Map<string, DexMeasuredExecutionTarget>();
+  const observedPoolIds = new Set<string>();
   for (const pool of input.pools) {
     if (pool.source !== "aero-slipstream") continue;
     const { chain, tickSpacing, ratioObservedAtSec: capturedAt, tvlUsd } = pool;
-    const deployment = getAeroPricingDeployment(AERO_PRICING_PROFILE, chain, pool.factoryAddress);
     const address = canonicalEvmAddress(pool.poolAddress, { allowZero: false });
+    if (address) observedPoolIds.add(buildChainAddressKey(chain, address));
+    const deployment = getAeroPricingDeployment(AERO_PRICING_PROFILE, chain, pool.factoryAddress);
     if (!deployment || !address || address !== pool.poolAddress || !validAeroTickSpacing(tickSpacing) ||
         !Number.isFinite(tvlUsd) || tvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD || capturedAt == null ||
         !Number.isSafeInteger(capturedAt) || capturedAt <= 0 || capturedAt > input.nowSec ||
@@ -881,7 +883,7 @@ export function buildAeroPricingProbeTargets(input: {
       break;
     }
   }
-  return targets;
+  return { targets, observedPoolIds: [...observedPoolIds] };
 }
 
 export function buildSlipstreamMeasuredExecutionTargets(input: {

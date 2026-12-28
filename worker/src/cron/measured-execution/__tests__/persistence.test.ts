@@ -159,19 +159,19 @@ describe("measured execution durable publication", () => {
 
   it("carries failed chains and fences withdrawn pools", async () => {
     const { db, sqlite } = databases.open(), eth = aeroTarget(), source = "aero-slipstream-api";
-    const eth2 = aeroTarget({ poolId: "ethereum:0x" + "9".repeat(40) });
+    const eth2 = aeroTarget({ poolId: "ethereum:0x" + "9".repeat(40) }), eth3 = aeroTarget({ poolId: "ethereum:0x" + "8".repeat(40) });
     const base = aeroTarget({ chain: "base", pricingFactoryAddress: "0x9cb220581b91b0c83223012fe69688b92ad07a76" });
     const id = (n: number) => "dex-liquidity-" + n;
-    const publish = async (at: number, targets: MeasuredTarget[], failure = "") => {
+    const publish = async (at: number, targets: MeasuredTarget[], failure = "", observed?: string[]) => {
       const prior = await loadPricingCarry(db, [failure], at);
       await pubGen(db, id(at), at);
-      return rememberPricingProbeTargets(db, id(at), targets, at, undefined, prior);
+      return rememberPricingProbeTargets(db, id(at), targets, at, undefined, prior, observed);
     };
     const read = (at = 5000) => loadProbes(db, at);
-    await publish(1000, [eth, eth2, base]);
+    await publish(1000, [eth, eth2, eth3, base]);
     expect(await publish(2000, [], source)).toBe("source-unavailable");
-    expect((await read()).targets).toEqual([eth, eth2, base]);
-    expect(await publish(3000, [{ ...base, capturedAt: 3000 }, { ...eth2, capturedAt: 3000 }], source + ":ethereum")).toBe("partial");
+    expect((await read()).targets).toEqual([eth, eth2, eth3, base]);
+    expect(await publish(3000, [{ ...base, capturedAt: 3000 }, { ...eth2, capturedAt: 3000 }], source + ":ethereum", [eth2.poolId, eth3.poolId])).toBe("partial");
     expect(await read()).toMatchObject({ targets: [{ capturedAt: 3000 }, { capturedAt: 3000 }, { capturedAt: 1000 }],
       generationByTargetId: new Map([[eth.targetId, id(1000)], [eth2.targetId, id(3000)], [base.targetId, id(3000)]]) });
     expect((await read(88000)).telemetry).toMatchObject({ expired: 1, invalid: 0 });

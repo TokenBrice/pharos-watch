@@ -40,6 +40,7 @@ export type PricingProviderDiagnosticSource =
 
 export type PricingProviderRejectionReason =
   | `measured-${"active" | "shadow"}-${"read-error" | "inventory-limit"}`
+  | `pricing-catalog-${"read-error" | "inventory-limit"}`
   | "blocked"
   | "contract-fill-default"
   | "empty-response"

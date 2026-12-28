@@ -181,7 +181,7 @@ function populateMeasuredTargets(state: PoolState): void {
   const row = state.metrics.get("major")!.pools[1];
   Object.assign(row, { project: "aero", source: "direct_api" });
   const target = aeroTarget({ stablecoinId: "major", poolId: row.poolId, tokenIn: { ...makeV3Target().tokenIn, trackedAssetId: "major" } });
-  state.pricingOnly = { targets: new Map([["major|" + row.poolId, target]]) };
+  state.pricingOnly = { targets: new Map([["major|" + row.poolId, target]]), observedPoolIds: [row.poolId, address(9)] };
   const pancake = evmTarget("pancake", 1);
   const slipstream = evmTarget("slipstream", 3);
 
@@ -415,6 +415,7 @@ describe("DEX liquidity scoring stage", () => {
     for (const key of ["stablecoinPriceById", "primaryPriceById", "stablecoinMcapById", "protocolTvlCaps", "priceObservations"] as const)
       expect(consumingSource[key]?.size).toBe(0);
     expect(consumingPool.pricingOnly?.targets.size).toBe(0);
+    expect(consumingPool.pricingOnly?.observedPoolIds).toEqual([]);
     expect(consumingPool.metrics.size).toBe(0);
   });
 

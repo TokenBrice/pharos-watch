@@ -116,6 +116,7 @@ type ScoringStageRecord =
   | {
       kind: "header";
       pricingTargetsTransported?: true;
+      pricingObservedPoolIds?: string[];
       schemaVersion: typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
       source: EncodedSourceHeader;
       pool: PoolHeader;
@@ -231,6 +232,7 @@ interface ScoringStageDecoder {
   metrics: Map<string, SourcePoolGraph>;
   pancakeMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
   pricingTargetsTransported?: true;
+  pricingObservedPoolIds?: string[];
   invalidPricingTargetCount: number;
   pricingTargets: Map<string, DexMeasuredExecutionTarget>;
   slipstreamMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
@@ -338,6 +340,7 @@ function* iterateScoringStageRecords(
   yield {
     kind: "header",
     pricingTargetsTransported: true,
+    ...(poolState.pricingOnly?.observedPoolIds ? { pricingObservedPoolIds: poolState.pricingOnly.observedPoolIds } : {}),
     schemaVersion: DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION,
     source: {
       ...source,
@@ -346,6 +349,9 @@ function* iterateScoringStageRecords(
     },
     pool,
   };
+  if (consumeInput && poolState.pricingOnly?.observedPoolIds) {
+    poolState.pricingOnly.observedPoolIds = [];
+  }
   if (consumeInput) {
     stablecoinPriceById.clear();
     sourceState.stablecoinPriceById = new Map();
@@ -554,9 +560,14 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       if (assessedAt !== undefined && (!Number.isSafeInteger(assessedAt) || assessedAt <= 0)) {
         throw new Error("DEX liquidity scoring stage contains an invalid closure valuation assessment clock");
       }
+      const observed = record.pricingObservedPoolIds;
+      if (observed !== undefined && (!Array.isArray(observed) || observed.some(id => typeof id !== "string" || !id))) {
+        throw new Error("DEX liquidity scoring stage contains invalid pricing observed pool IDs");
+      }
       decoder.sourceHeader = record.source;
       decoder.poolHeader = record.pool;
       decoder.pricingTargetsTransported = record.pricingTargetsTransported;
+      decoder.pricingObservedPoolIds = observed;
       return;
     case "source-number": {
       const target = record.map === "stablecoinMcapById"
@@ -848,6 +859,7 @@ function finishScoringStageDecode(decoder: ScoringStageDecoder): {
       ...decoder.poolHeader,
       pricingOnly: decoder.pricingTargetsTransported === true ? {
         targets: decoder.pricingTargets,
+        ...(decoder.pricingObservedPoolIds ? { observedPoolIds: decoder.pricingObservedPoolIds } : {}),
         ...(decoder.invalidPricingTargetCount && { invalidPricingTargetCount: decoder.invalidPricingTargetCount }),
       } : undefined,
       poolRejections,

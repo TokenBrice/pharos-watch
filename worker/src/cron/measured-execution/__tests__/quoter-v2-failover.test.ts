@@ -90,10 +90,29 @@ describe("Quoter V2 execution-budget failover", () => {
       fetchMock.mockReset().mockResolvedValueOnce(aggregate([...rows, ...rows.slice(0, 3), null])).mockImplementationOnce(async () => {
         dead.stopReason = "runtime-deadline-exceeded"; q.abort(new DOMException("deadline", "TimeoutError")); throw q.signal.reason;
       });
-      const r = await quoteAeroPricingRoutes([aeroTarget(), aeroTarget()], ENDPOINT, {
+      expect(await quoteAeroPricingRoutes([aeroTarget(), aeroTarget()], ENDPOINT, {
         blockNumber: BLOCK, blockHash: HASH, chainRpcs, rpcBudget: dead, signal: q.signal,
+      })).toMatchObject([{ small: { amountOutRaw: "999000000" } }, "runtime-deadline-exceeded"]);
+      vi.useFakeTimers({ now: 1_800_000_000_000 });
+      const now = 1_800_000_000, hash = keccak256("0x1234"), hdrs: string[] = [];
+      let calls = 0;
+      const lookup = registry.resolveAeroPricingDeployment;
+      vi.spyOn(registry, "resolveAeroPricingDeployment").mockImplementation(t => ({
+        ...lookup(t)!, expectedCodeHash: hash, expectedFactoryCodeHash: hash,
+      }));
+      fetchMock.mockReset().mockImplementation(async (_u, init) => {
+        const { method, params } = JSON.parse(String(init!.body));
+        if (method === "eth_getBlockByNumber") { hdrs.push(params[0]); return rpcResponse({ result: { number: "0x42", timestamp: `0x${now.toString(16)}`, hash: HASH } }); }
+        if (method === "eth_getCode") return rpcResponse({ result: "0x1234" });
+        if (++calls === 1) return rpcResponse({ error: OOG });
+        if (calls === 2) return aggregate(rows);
+        return new Promise((_, rej) => { init!.signal!.addEventListener("abort", () => rej(init!.signal!.reason)); });
       });
-      expect(r).toMatchObject([{ small: { amountOutRaw: "999000000" } }, "runtime-deadline-exceeded"]);
+      const pending = probePriceRoutes({ targets: [aeroTarget(), aeroTarget()], allowPricingTargets: true,
+        chainRpcs, maxRequests: 12, signal: new AbortController().signal, deadlineMs: Date.now() + 6_000 });
+      await vi.runAllTimersAsync();
+      expect(await pending).toMatchObject({ quotes: [{ blockHash: HASH }], rejections: { "runtime-deadline-exceeded": 1 } });
+      expect(hdrs).toEqual(["latest", "0x42"]);
     }
   });
 

@@ -309,7 +309,17 @@ export async function quoteAeroPricingRoutes(
             const rows = await aeroMulticall({ ...pin, chain, calls: flat, onBudgetStop });
             return rows?.length === flat.length && rows.every((row, i) => row.label === flat[i].label) ? rows : null;
           };
-          const rows = await execute(calls.flatMap(route => route.calls));
+          let rows: Awaited<ReturnType<typeof execute>>;
+          try {
+            rows = await execute(calls.flatMap(route => route.calls));
+          } catch (error) {
+            if (signal.aborted && !rpcBudget.stopReason) throw error;
+            if (rpcBudget.stopReason) {
+              onBudgetStop?.(rpcBudget.stopReason);
+              return null;
+            }
+            return calls.map(() => "quoter-rpc-unavailable");
+          }
           if (!rows) return null;
           const decoded: AeroResult[] = [];
           for (const [i, route] of calls.entries()) {
