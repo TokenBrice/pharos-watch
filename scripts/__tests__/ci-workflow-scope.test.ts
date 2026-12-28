@@ -20,13 +20,18 @@ type WorkflowStep = {
 };
 type WorkflowJob = {
   name?: string; environment?: unknown; needs?: string | string[]; if?: string;
-  permissions?: Record<string, string>; "continue-on-error"?: boolean;
+  permissions?: string | Record<string, string>; "continue-on-error"?: boolean;
   "timeout-minutes"?: number; env?: Record<string, string>;
+  concurrency?: { group?: string; "cancel-in-progress"?: boolean };
   outputs?: Record<string, string>; strategy?: Record<string, unknown>; steps?: WorkflowStep[];
   uses?: string; with?: Record<string, unknown>; secrets?: Record<string, string>;
 };
+type CompositeAction = {
+  runs?: { steps?: WorkflowStep[] };
+};
 type Workflow = {
-  on?: Record<string, unknown>; permissions?: Record<string, string>;
+  on?: Record<string, unknown>; permissions?: string | Record<string, string>;
+  concurrency?: { group?: string; "cancel-in-progress"?: boolean };
   env?: Record<string, string>; jobs: Record<string, WorkflowJob>;
 };
 
@@ -48,6 +53,7 @@ const pagesWorkflow = () => readWorkflow("pages-release.yml") as Workflow;
 const deployWorkflow = () => readWorkflow("deploy-cloudflare.yml") as Workflow;
 const prepareWorkflow = () => readWorkflow("pages-prepare.yml") as Workflow;
 const workflowNames = () => readdirSync(resolve(process.cwd(), ".github/workflows")).filter((file) => file.endsWith(".yml"));
+const actionNames = () => readdirSync(resolve(process.cwd(), ".github/actions")).filter((dir) => existsSync(resolve(process.cwd(), `.github/actions/${dir}/action.yml`)));
 
 const workspaceAction = "$/.github/actions/setup-workspace";
 const localWorkspaceAction = "./.github/actions/setup-workspace";
@@ -58,9 +64,18 @@ const namedStep = (steps: WorkflowStep[] | undefined, name: string) => steps?.fi
 const stepByRun = (steps: WorkflowStep[] | undefined, fragment: string) => steps?.find((step) => step.run?.includes(fragment));
 const stepIdx = (steps: WorkflowStep[], fragment: string) => steps.findIndex((step) => step.run?.includes(fragment));
 const actionIndex = (steps: WorkflowStep[], prefix: string) => steps.findIndex((step) => step.uses?.startsWith(prefix));
+const hasInvalidGhApiSlurpWithJq = (script: string): boolean => {
+  const collapsed = script.replace(/\\\r?\n/g, " ");
+  const stripped = collapsed.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""');
+  return stripped.split(/[|\n;]|&&|\|\|/).some(
+    (segment) => /\bgh\s+api\b/.test(segment)
+      && /(?:^|\s)--slurp(?:\s|$|=)/.test(segment)
+      && /(?:^|\s)(?:--jq|--template)(?:\s|$|=)/.test(segment),
+  );
+};
 
 describe("CI security and action pinning", () => {
-  it("pins every external action reference to a 40-char commit SHA", () => {
+  it("pins every external action reference to a 40-char commit SHA across workflows and composite actions", () => {
     for (const name of workflowNames()) {
       const workflow = readWorkflow(name) as Workflow;
       for (const [jobId, job] of Object.entries(workflow.jobs)) {
@@ -70,6 +85,84 @@ describe("CI security and action pinning", () => {
         }
       }
     }
+    for (const dir of actionNames()) {
+      const action = parseYaml(readRepoFile(`.github/actions/${dir}/action.yml`)) as CompositeAction;
+      for (const step of action.runs?.steps ?? []) {
+        if (!step.uses || step.uses.startsWith("./") || step.uses.startsWith("$/")) continue;
+        expect(step.uses, `.github/actions/${dir}/action.yml`).toMatch(/@[a-f0-9]{40}$/);
+      }
+    }
+  });
+
+  it("enforces persist-credentials: false, write-free top-level permissions on multi-job workflows, and step-scoped secrets", () => {
+    const stepOnlySecrets = [
+      "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_MONITOR_API_TOKEN",
+      "CLOUDFLARE_D1_WRITE_API_TOKEN",
+      "CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN",
+      "SHOCK_COVERAGE_GITHUB_TOKEN",
+      "PHAROS_API_KEY",
+      "SITE_SESSION_SIGNING_KEY",
+      ...measurementsKeys,
+    ];
+    for (const name of workflowNames()) {
+      const workflow = readWorkflow(name) as Workflow;
+      const jobEntries = Object.entries(workflow.jobs);
+
+      for (const key of stepOnlySecrets) {
+        expect(workflow.env?.[key], `${name}:workflow.env:${key}`).toBeUndefined();
+      }
+
+      expect(workflow.permissions, `${name}:workflow.permissions`).not.toBe("write-all");
+      if (jobEntries.length > 1) {
+        expect(workflow.permissions, `${name}:top-level permissions`).toBeDefined();
+        expect(typeof workflow.permissions, `${name}:top-level permissions object`).toBe("object");
+        for (const [scope, level] of Object.entries((workflow.permissions ?? {}) as Record<string, string>)) {
+          expect(level, `${name}:permissions.${scope}`).not.toBe("write");
+        }
+      }
+
+      const reusableOnly = Object.keys(workflow.on ?? {}).length === 1 && Object.hasOwn(workflow.on ?? {}, "workflow_call");
+
+      for (const [id, job] of jobEntries) {
+        expect(job.permissions, `${name}:${id}:permissions`).not.toBe("write-all");
+        const jobPerms = typeof job.permissions === "object" && job.permissions !== null ? job.permissions : undefined;
+        for (const key of stepOnlySecrets) {
+          expect(job.env?.[key], `${name}:${id}:env:${key}`).toBeUndefined();
+        }
+        for (const step of job.steps ?? []) {
+          if (step.uses?.startsWith(checkoutRef)) {
+            expect(step.with?.["persist-credentials"], `${name}:${id}:checkout`).toBe(false);
+          }
+          if (step.run && hasInvalidGhApiSlurpWithJq(step.run)) {
+            expect.fail(`${name}:${id} combines gh api --slurp with --jq/--template`);
+          }
+        }
+        const production = [job.environment, (job.environment as { name?: string } | undefined)?.name].includes("production");
+        if (JSON.stringify(job).includes("CLOUDFLARE_D1_WRITE_API_TOKEN")) {
+          expect(production, `${name}:${id} reads CLOUDFLARE_D1_WRITE_API_TOKEN outside production`).toBe(true);
+        }
+        if (production) {
+          expect(jobPerms?.issues, `${name}:${id} must not hold issues: write in production environment`).not.toBe("write");
+        }
+        if (!reusableOnly && jobPerms?.issues === "write") {
+          const effectiveConcurrency = job.concurrency ?? workflow.concurrency;
+          expect(effectiveConcurrency?.group, `${name}:${id} issues:write requires serialized concurrency group`).toBeTruthy();
+          expect(effectiveConcurrency?.["cancel-in-progress"], `${name}:${id} issues:write must not cancel in progress`).toBe(false);
+        }
+      }
+    }
+    for (const dir of actionNames()) {
+      const action = parseYaml(readRepoFile(`.github/actions/${dir}/action.yml`)) as CompositeAction;
+      for (const step of action.runs?.steps ?? []) {
+        if (step.run && hasInvalidGhApiSlurpWithJq(step.run)) {
+          expect.fail(`.github/actions/${dir}/action.yml combines gh api --slurp with --jq/--template`);
+        }
+      }
+    }
+    expect(hasInvalidGhApiSlurpWithJq('gh api --paginate --slurp "repos/a/b?state=open&per_page=100" --jq ".[]"')).toBe(true);
+    expect(hasInvalidGhApiSlurpWithJq('gh api --paginate --slurp \\\n  "repos/a/b?a=1&b=2" \\\n  --template "{{.}}"')).toBe(true);
+    expect(hasInvalidGhApiSlurpWithJq('gh api --paginate --slurp "repos/a/b?a=1&b=2" | jq -er "length"')).toBe(false);
   });
 
   it("gates every dispatchable secret-reading job on main", () => {
@@ -120,12 +213,22 @@ describe("CI security and action pinning", () => {
     expect(localJobs).toBe(3);
   });
 
-  it("disables writable node_modules caches in credential-holding deploy jobs", () => {
+  it("disables writable node_modules caches in credential-holding deploy and secret-reading jobs", () => {
     const setupRefs = new Set([workspaceAction, localWorkspaceAction]);
     const setupOf = (job: WorkflowJob) => job.steps?.find((step) => setupRefs.has(step.uses ?? ""));
     expect(setupOf(prepareWorkflow().jobs["pages-prepare"])?.with?.["node-modules-cache"]).toBe("false");
     expect(setupOf(deployWorkflow().jobs["deploy-worker"])?.with?.["node-modules-cache"]).toBe("false");
     expect(pagesWorkflow().jobs["pages-release"].steps?.some((s) => s.uses?.startsWith("actions/cache"))).toBe(false);
+    for (const name of workflowNames()) {
+      const workflow = readWorkflow(name) as Workflow;
+      for (const [id, job] of Object.entries(workflow.jobs)) {
+        if (!/\bsecrets\.[A-Z]/.test(JSON.stringify(job))) continue;
+        const setup = setupOf(job);
+        if (setup) {
+          expect(setup.with?.["node-modules-cache"], `${name}:${id} reads secrets and must not enable node-modules-cache`).not.toBe("true");
+        }
+      }
+    }
   });
 
   it("snapshots trusted base gitleaks before PR checkout and scans unshallowed history", () => {
@@ -173,25 +276,28 @@ describe("CI security and action pinning", () => {
     expect(visualUpload?.with?.name).toBe("visual-qa-${{ github.sha }}");
 
     const baselineAcquire = namedStep(pagesSteps, "Acquire baseline DOM manifest from main");
-    expect(baselineAcquire?.run).toContain('.conclusion == "success"');
+    expect(baselineAcquire?.run).toContain('.conclusion != "cancelled"');
     expect(baselineAcquire?.run).toContain("(keys | length) > 0");
 
     // Baseline hydrated DOM manifest is uploaded separately in nightly (main)
-    // only on success() and never bundled into pages-release-data.
+    // whenever not cancelled (so unrelated job failures don't starve PR diffs)
+    // and never bundled into pages-release-data.
     const nightlyLighthouse = nightlyWorkflow().jobs.lighthouse;
     expect(nightlyLighthouse.if).toContain("github.ref == 'refs/heads/main'");
     const baselineUpload = namedStep(nightlyLighthouse.steps, "Retain hydrated Pages DOM manifest baseline");
-    expect(baselineUpload?.if).toContain("success()");
-    expect(baselineUpload?.if).toContain("refs/heads/main");
+    expect(baselineUpload?.if).toContain("!cancelled() && github.ref == 'refs/heads/main'");
     expect(baselineUpload?.with?.name).toBe("pages-dom-manifest-${{ github.sha }}");
     expect(readRepoFile(".github/workflows/pages-release.yml")).not.toContain("pages-dom-manifest");
 
-    for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor", "dex-drift-monitor"]) {
+    for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor", "dex-drift-monitor", "security"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
-      const lookup = workflow.includes("uses: $/.github/actions/upsert-incident-issue")
-        ? readRepoFile(".github/actions/upsert-incident-issue/action.yml")
-        : workflow;
-      expect(lookup, name).toMatch(/\.user\.login == "github-actions\[bot\]"|\.author\.login == "app\/github-actions"/);
+      if (workflow.includes("uses: $/.github/actions/upsert-incident-issue")) {
+        const cli = readRepoFile("scripts/ci/upsert-incident-issue.ts");
+        expect(cli, name).toContain('BOT_LOGIN = "github-actions[bot]"');
+        expect(cli, name).toMatch(/\.user\?\.login === BOT_LOGIN/);
+      } else {
+        expect(workflow, name).toMatch(/\.user\??\.login ===? "github-actions\[bot\]"|\.author\.login == "app\/github-actions"/);
+      }
     }
   });
 });
@@ -298,12 +404,61 @@ describe("deploy safety and credential isolation", () => {
     }
 
     for (const name of ["bcb-selic-relay", "dependency-scenarios-refresh", "ops-followups", "ddr-curation-watch", "rebuild-pages",
-      "safety-map-refresh", "shock-coverage-refresh", "validation-archive-roll", "codeql", "zizmor"]) {
+      "safety-map-refresh", "shock-coverage-refresh", "validation-archive-roll"]) {
       const { incident, ...work } = (readWorkflow(`${name}.yml`) as Workflow).jobs;
       expect([incident.needs].flat().sort()).toEqual(Object.keys(work).sort());
       expect(incident.if).toContain("!cancelled() && github.ref == 'refs/heads/main'");
       expect(incident).toMatchObject({ uses: "$/.github/workflows/upsert-incident-issue.yml", permissions: { contents: "read", issues: "write" } });
       expect(existsSync(String(incident.with?.runbook ?? "docs/runbooks/workflow-incidents.md"))).toBe(true);
+    }
+
+    const security = readWorkflow("security.yml") as Workflow;
+    expect(security.permissions).toEqual({});
+    expect(security.jobs.zizmor.permissions).toEqual({ contents: "read" });
+    expect(security.jobs.codeql.permissions).toEqual({ contents: "read", "security-events": "write" });
+    const alertsStep = namedStep(security.jobs.codeql.steps, "Check open CodeQL alerts");
+    const jqFilter = alertsStep?.run?.match(/jq -er '([^']+)'/)?.[1];
+    expect(jqFilter).toBeTruthy();
+    for (const [input, expectedStatus, expectedOut] of [
+      ["[[]]", 0, "0"],
+      ["[[{},{}],[{}]]", 0, "3"],
+      ["[]", 5, null],
+      ["[{}]", 5, null],
+      ["[null]", 5, null],
+      ["{}", 5, null],
+      ["", 4, null],
+    ] as const) {
+      const res = spawnSync("jq", ["-er", jqFilter!], { input, encoding: "utf8" });
+      if (expectedOut !== null) {
+        expect(res.status, input).toBe(expectedStatus);
+        expect(res.stdout.trim(), input).toBe(expectedOut);
+      } else {
+        expect(res.status, input).not.toBe(0);
+      }
+    }
+    const secIncident = security.jobs.incident;
+    expect([secIncident.needs].flat().sort()).toEqual(["codeql", "zizmor"]);
+    expect(secIncident.if).toContain("always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'");
+    expect(secIncident.permissions).toEqual({ contents: "read", issues: "write" });
+    expect(secIncident.concurrency).toEqual({
+      group: "security-incident",
+      "cancel-in-progress": false,
+    });
+    const secSteps = secIncident.steps ?? [];
+    const alertsBodyStep = namedStep(secSteps, "Prepare open CodeQL alerts issue body");
+    expect(alertsBodyStep?.if).toContain("!cancelled()");
+    expect(alertsBodyStep?.env?.OPEN_ALERTS).toBe("${{ needs.codeql.outputs.open_alerts }}");
+    expect(alertsBodyStep?.run).toContain("security/code-scanning?query=is%3Aopen+tool%3ACodeQL");
+    const upsertSteps = secSteps.filter((step) => step.uses === "$/.github/actions/upsert-incident-issue");
+    expect(upsertSteps.map((step) => step.with?.key).sort()).toEqual(["codeql-alerts", "codeql-scan", "zizmor-scan"]);
+    expect(upsertSteps.find((s) => s.with?.key === "codeql-scan")?.if).toContain("github.event_name == 'schedule' && needs.codeql.result == 'cancelled'");
+    const alertsUpsert = upsertSteps.find((s) => s.with?.key === "codeql-alerts");
+    expect(alertsUpsert?.if).toContain("!cancelled()");
+    expect(alertsUpsert?.if).toContain("needs.codeql.outputs.alerts_status == 'ok'");
+    expect(String(alertsUpsert?.with?.["body-file"] ?? "")).toContain("codeql-alerts-body.md");
+    expect(upsertSteps.find((s) => s.with?.key === "zizmor-scan")?.if).toContain("github.event_name == 'schedule' && needs.zizmor.result == 'cancelled'");
+    for (const step of upsertSteps) {
+      expect(existsSync(String(step.with?.runbook ?? ""))).toBe(true);
     }
     expect(prWorkflow().jobs["pr-gate"].steps?.some((s) => s.run?.includes("cross-model-review-gate"))).toBe(false);
   });

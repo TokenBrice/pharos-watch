@@ -138,7 +138,7 @@
     },
     { "sources": ["scripts/maintenance/refresh-bridge-outsider-reach.ts"], "tests": ["scripts/__tests__/bridge-route-coverage-audit.test.ts"] },
     {
-      "sources": [".github/workflows/assurance-report-discovery.yml",".github/workflows/backfill-dataset-editions.yml",".github/workflows/validation-archive-roll.yml"],
+      "sources": [".github/workflows/assurance-report-discovery.yml",".github/workflows/security.yml",".github/workflows/validation-archive-roll.yml"],
       "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
     },
     {

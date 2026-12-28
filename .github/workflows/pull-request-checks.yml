@@ -505,7 +505,7 @@ jobs:
                   break
                 fi
               fi
-            done < <(printf '%s' "${runs}" | jq -r --arg cutoff "${cutoff}" '[.[] | select(.createdAt >= $cutoff and .conclusion == "success")] | sort_by(.createdAt) | reverse | .[] | "\(.databaseId)\t\(.headSha)"')
+            done < <(printf '%s' "${runs}" | jq -r --arg cutoff "${cutoff}" '[.[] | select(.createdAt >= $cutoff and .conclusion != "cancelled")] | sort_by(.createdAt) | reverse | .[] | "\(.databaseId)\t\(.headSha)"')
           fi
           if [[ ! -s "${target}" ]]; then
             rm -f "${target}"

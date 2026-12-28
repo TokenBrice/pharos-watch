@@ -1,0 +1,165 @@
+name: Security
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/actions/**"
+      - ".github/workflows/**"
+      - ".github/dependabot.yml"
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: "Security scan to run"
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - codeql
+          - zizmor
+
+permissions: {}
+
+jobs:
+  codeql:
+    name: CodeQL
+    if: ${{ github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.tool != 'zizmor') }}
+    concurrency:
+      group: security-codeql-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    outputs:
+      open_alerts: ${{ steps.alerts.outputs.open_alerts }}
+      alerts_status: ${{ steps.alerts.outputs.status }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        with:
+          languages: javascript-typescript
+          config-file: ./.github/codeql/codeql-config.yml
+      - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+      - name: Check open CodeQL alerts
+        id: alerts
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          count=""
+          for attempt in 1 2; do
+            if candidate="$(
+              gh api --paginate --slurp "repos/$GH_REPO/code-scanning/alerts?tool_name=CodeQL&state=open&per_page=100" \
+                | jq -er 'if (type == "array" and length > 0 and all(.[]; type == "array")) then ([.[][]] | length) else error("malformed alert pages") end'
+            )" && [[ "$candidate" =~ ^[0-9]+$ ]]; then
+              count="$candidate"
+              break
+            fi
+            if [[ "$attempt" -eq 1 ]]; then
+              sleep 5
+            fi
+          done
+          if [[ -n "$count" ]]; then
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+            echo "open_alerts=$count" >> "$GITHUB_OUTPUT"
+            echo "Open CodeQL alerts: $count"
+          else
+            echo "::warning::Could not query open CodeQL alerts; leaving codeql-alerts issue untouched."
+            echo "status=unavailable" >> "$GITHUB_OUTPUT"
+            echo "open_alerts=" >> "$GITHUB_OUTPUT"
+          fi
+
+  zizmor:
+    name: Zizmor
+    if: ${{ github.event_name == 'pull_request' || github.event_name != 'workflow_dispatch' || inputs.tool != 'codeql' }}
+    concurrency:
+      group: security-zizmor-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@53290badfa369cb0bf7ad16342cb62c2fa47ac7b # v0.8.0
+        with:
+          version: "1.31.1"
+          advanced-security: false
+
+  incident:
+    name: Reconcile security incidents
+    needs: [codeql, zizmor]
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    concurrency:
+      group: security-incident
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reconcile CodeQL scan incident
+        if: ${{ !cancelled() && (needs.codeql.result == 'success' || needs.codeql.result == 'failure' || (github.event_name == 'schedule' && needs.codeql.result == 'cancelled')) }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: codeql-scan
+          title: CodeQL scan did not run
+          outcome: ${{ needs.codeql.result == 'success' && 'success' || 'failure' }}
+          runbook: docs/runbooks/workflow-incidents.md
+      - name: Prepare open CodeQL alerts issue body
+        if: ${{ !cancelled() && needs.codeql.result == 'success' && needs.codeql.outputs.alerts_status == 'ok' && needs.codeql.outputs.open_alerts != '0' }}
+        env:
+          OPEN_ALERTS: ${{ needs.codeql.outputs.open_alerts }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          alerts_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/security/code-scanning?query=is%3Aopen+tool%3ACodeQL"
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          runbook_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/docs/runbooks/workflow-incidents.md"
+          cat > "${RUNNER_TEMP}/codeql-alerts-body.md" <<EOF
+
+          Open CodeQL alerts on \`main\`: **${OPEN_ALERTS}**
+
+          - [Open CodeQL alerts](${alerts_url})
+          - [Workflow run](${run_url})
+          - [Runbook](${runbook_url})
+          EOF
+      - name: Reconcile open CodeQL alerts incident
+        if: ${{ !cancelled() && needs.codeql.result == 'success' && needs.codeql.outputs.alerts_status == 'ok' }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: codeql-alerts
+          title: Open CodeQL security alerts
+          outcome: ${{ needs.codeql.outputs.open_alerts == '0' && 'success' || 'failure' }}
+          body-file: ${{ needs.codeql.outputs.open_alerts != '0' && format('{0}/codeql-alerts-body.md', runner.temp) || '' }}
+          runbook: docs/runbooks/workflow-incidents.md
+      - name: Reconcile Zizmor audit incident
+        if: ${{ !cancelled() && (needs.zizmor.result == 'success' || needs.zizmor.result == 'failure' || (github.event_name == 'schedule' && needs.zizmor.result == 'cancelled')) }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: zizmor-scan
+          title: Zizmor workflow security audit failed
+          outcome: ${{ needs.zizmor.result == 'success' && 'success' || 'failure' }}
+          runbook: docs/runbooks/workflow-incidents.md
+      - name: Fail if CodeQL alert count was unavailable
+        if: ${{ !cancelled() && needs.codeql.result == 'success' && needs.codeql.outputs.alerts_status != 'ok' }}
+        shell: bash
+        run: |
+          echo "::error::CodeQL alert count was unavailable; existing open CodeQL alerts issue (if any) was left untouched."
+          exit 1

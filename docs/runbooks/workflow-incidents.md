@@ -4,7 +4,7 @@
 
 Use this runbook for failed GitHub Actions validation, deployment, and scheduled automation runs. Workflow YAML defines required jobs, advisory jobs, and intentionally skipped surfaces; the owning producer or deployment runbook defines operational acceptance.
 
-Nightly and weekly validation each upsert and close one red issue (`ci:nightly-red`, `ci:weekly-red`), and the weekly run replaces one `ci:weekly-report` report issue in place. Scheduled refreshes, reminders and security scans keep one incident issue each through [`upsert-incident-issue.yml`](../../.github/workflows/upsert-incident-issue.yml); the next good run closes it. Close a validation-archive issue by hand once its day is sealed. [Registry drift](#registry-drift), [assurance report age](#assurance-report-age), scheduled-delivery, curation and agent-maintenance issues keep their own owners.
+Nightly and weekly validation each upsert and close one red issue (`ci:nightly-red`, `ci:weekly-red`), and the weekly run replaces one `ci:weekly-report` report issue in place. Scheduled refreshes and reminders keep one incident issue each through [`upsert-incident-issue.yml`](../../.github/workflows/upsert-incident-issue.yml), and [`security.yml`](../../.github/workflows/security.yml) reconciles CodeQL scan, open CodeQL alert, and Zizmor audit issues through the shared incident action; the next good run closes them. Close a validation-archive issue by hand once its day is sealed. [Registry drift](#registry-drift), [assurance report age](#assurance-report-age), scheduled-delivery, curation and agent-maintenance issues keep their own owners.
 
 ## Notification channel
 
@@ -15,7 +15,7 @@ Failures surface as red GitHub Actions runs and GitHub notifications. Job logs, 
 GitHub starts this repository's `schedule` runs hours after their cron time, consistently. Measured over 2026-10-12 → 2026-11-09 (#1949): `weekly-validation` (Mon 06:17 UTC) started 6.5–9.5 h late, `agent-maintenance-candidates` (Mon 07:15) 7–9.5 h, `ops-followups` (then Mon 07:30, daily since 2026-11-18) 7–10 h, `ddr-curation-watch` (daily 09:27) 6–8 h and `curation-expiry-sweep` (Tue 05:45) 4.5–7 h. The cron minute is a not-before time, never a delivery time.
 
 - Expect follow-up reminders, the weekly CI report and DDR follow-ups in the afternoon or evening UTC. A scheduled run that has not started by its cron time plus 12 h is the incident threshold; an earlier absence is the normal delay.
-- Acceptance of a workflow change cannot rely on the same-day scheduled run. Where supported, verify a manual `workflow_dispatch` on `main` at the merged SHA. For Zizmor, verify the qualifying push to `main`. In either case, confirm the next scheduled run when it arrives.
+- Acceptance of a workflow change cannot rely on the same-day scheduled run. Where supported, verify a manual `workflow_dispatch` on `main` at the merged SHA (including `security.yml` with `tool=zizmor`, `codeql`, or `all`). In either case, confirm the next scheduled run when it arrives.
 - Do not move a cron earlier to compensate: reports and overdue reminders are computed at run time, so an earlier nominal time changes their window whenever GitHub does start on time.
 
 ## Registry drift
