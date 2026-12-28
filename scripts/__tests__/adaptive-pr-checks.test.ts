@@ -110,7 +110,7 @@ describe("adaptive PR checks", () => {
     ]);
     const fullTyped = buildPrStaticCheckPlan(["package-lock.json", "worker/src/cron/x.ts"], { group: "typed-lint" });
     expect(names(fullTyped.commands)).toEqual(["lint:typed"]);
-    expect([4, 3, 2, 1].map((c) => resolvePrStaticMaxParallel(part.parallel, c, "compile"))).toEqual([2, 2, 2, 1]);
+    expect([4, 3, 2, 1].map((c) => resolvePrStaticMaxParallel(part.parallel, c, "compile"))).toEqual([1, 1, 1, 1]);
     expect([
       resolvePrStaticMaxParallel([...part.parallel, { name: "lint:typed" }], 3, "compile"),
       resolvePrStaticMaxParallel(part.parallel, 3),
