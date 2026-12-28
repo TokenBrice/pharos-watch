@@ -147,8 +147,12 @@ export function sourceViolation(rule: string, text: string, fallback: string): G
     : { rule, file: match[1], message: match[2].trimStart() };
 }
 
-function escapeCommand(text: string): string {
+export function escapeGithubCommandData(text: string): string {
   return text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+}
+
+export function escapeGithubCommandProperty(text: string): string {
+  return escapeGithubCommandData(text).replaceAll(":", "%3A").replaceAll(",", "%2C");
 }
 
 export function reportViolations(options: GuardOptions | ReportViolationOptions): 0 | 1 {
@@ -164,9 +168,9 @@ export function reportViolations(options: GuardOptions | ReportViolationOptions)
   for (const { rule, file, line, column, message, fix, doc } of violations) {
     const detail = message + (fix ? ` (fix: ${fix})` : "") + (doc ? ` (${doc})` : "");
     if (githubActions) {
-      const path = escapeCommand(file).replaceAll(",", "%2C").replaceAll(":", "%3A");
+      const path = escapeGithubCommandProperty(file);
       const location = `file=${path}${line ? ",line=" + line : ""}${column ? ",col=" + column : ""}`;
-      stderr.write(`::error ${location}::${escapeCommand(`[${rule}] ${detail}`)}\n`);
+      stderr.write(`::error ${location}::${escapeGithubCommandData(`[${rule}] ${detail}`)}\n`);
     }
     if (!json) stderr.write(`  - ${[file, line, column].filter(Boolean).join(":")} ${detail}\n`);
   }

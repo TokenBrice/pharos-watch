@@ -94,6 +94,37 @@ describe("PR slow-test-file duration guard", () => {
     expect(mixed).toContain("tag.test.ts: 10001 ms");
   });
 
+  it("escapes GitHub Actions warnings cleanly and routes strict errors to stderr without ::warning", () => {
+    const { root, write, commit } = createRepo();
+    const special = "shared/lib/__tests__/a,b:c%25.test.ts";
+    write(special, "base");
+    commit("base");
+    write(special, "edited");
+    commit("head");
+    write(".tmp/test-timings.json", JSON.stringify({
+      version: 1,
+      generatedAt: new Date().toISOString(),
+      files: { [special]: 12_300 },
+    }));
+
+    const out = capture();
+    const err = capture();
+    expect(check(root, ["--base=HEAD~1"], out, err, { NODE_ENV: "test", GITHUB_ACTIONS: "true" })).toBe(0);
+    expect(err.text).toBe("");
+    const warningLines = out.text.split("\n").filter((line) => line.startsWith("::warning "));
+    expect(warningLines).toHaveLength(1);
+    expect(warningLines[0]).toContain("file=shared/lib/__tests__/a%2Cb%3Ac%2525.test.ts::[slow-test-file] ");
+    expect(warningLines[0]).toContain("a,b:c%2525.test.ts: 12300 ms");
+    expect(out.text).not.toContain("  - [slow-test-file]");
+
+    const strictOut = capture();
+    const strictErr = capture();
+    expect(check(root, ["--base=HEAD~1", "--strict"], strictOut, strictErr, { NODE_ENV: "test", GITHUB_ACTIONS: "true" })).toBe(1);
+    expect(strictOut.text).not.toContain("::warning");
+    expect(strictErr.text).not.toContain("::warning");
+    expect(strictErr.text).toContain(`[slow-test-file] ${special}: 12300 ms`);
+  });
+
   it("passes when no PR test files changed or timings are unavailable, and fails closed without a base", () => {
     const { root, write, commit } = createRepo();
     write("src/app.ts", "export const a = 1;\n");

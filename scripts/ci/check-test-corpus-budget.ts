@@ -16,6 +16,7 @@ import { collectGitPaths } from "../lib/changed-files.mts";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { declaresNightlyTag, isNightlyTestFile } from "../lib/nightly-test-tier.mts";
 import { readTestTimings } from "../lib/pr-test-plan.mts";
+import { escapeGithubCommandData, escapeGithubCommandProperty } from "../lib/report-violations.mts";
 import { SLOW_TEST_FILE_SECONDS } from "../maintenance/report-ci-weekly.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -150,12 +151,16 @@ export function runTestCorpusBudgetCheck({
     return 0;
   }
   const sink = strict ? stderr : stdout;
+  const singleLine = (text: string) => text.replace(/[\r\n]+/g, " ");
   sink.write(strict ? "Slow PR test file violations:\n\n" : "Slow PR test file warnings (advisory; nightly main baseline):\n\n");
   for (const finding of findings) {
     if (!strict && env.GITHUB_ACTIONS === "true") {
-      sink.write(`::warning file=${finding.file}::[${finding.code}] ${finding.detail}\n`);
+      const escapedFile = escapeGithubCommandProperty(finding.file);
+      const escapedMessage = escapeGithubCommandData(`[${finding.code}] ${finding.detail}`);
+      sink.write(`::warning file=${escapedFile}::${escapedMessage}\n`);
+    } else {
+      sink.write(`  - [${finding.code}] ${singleLine(finding.detail)}\n`);
     }
-    sink.write(`  - [${finding.code}] ${finding.detail}\n`);
   }
   sink.write(`\n${findings.length} ${strict ? "violation(s)" : "warning(s)"} found.\n`);
   return strict ? 1 : 0;

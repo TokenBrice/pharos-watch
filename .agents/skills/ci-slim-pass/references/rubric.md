@@ -40,7 +40,7 @@ Files that open `shared/test-utils/latest-schema-sqlite.ts` restore a per-run mi
 
 ## Per-File Runtime Guard
 
-[Test corpus budget](../../../../docs/testing.md#test-corpus-budget): `npm run check:test-corpus-budget -- --base=origin/main` enforces the per-file `>10 s` PR test duration limit against nightly timings. Split or optimize slow PR suites, or move slow cases to `*.nightly.test.ts`.
+[Test corpus budget](../../../../docs/testing.md#test-corpus-budget): `npm run check:test-corpus-budget -- --base=origin/main` warns on touched PR test files over `10 s` in the latest nightly timings (pass `--strict` for a nonzero exit). Split or optimize slow PR suites, or move slow cases to `*.nightly.test.ts`.
 
 ## Lane Hygiene
 
