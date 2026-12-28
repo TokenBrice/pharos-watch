@@ -48,6 +48,28 @@ function mockFarmAdapter() {
   }));
 }
 
+const cleanGrading = (itemsDone: number): LiveReserveCohortGrading => ({
+  itemsDone, complete: true, synced: itemsDone, failed: 0,
+  persistenceFailed: 0, circuitSkipped: 0, attemptedCoins: itemsDone,
+});
+
+const runSlice = (
+  db: MockD1Database,
+  budget: Parameters<typeof syncLiveReserves>[4],
+  identity?: ReturnType<typeof checkpointIdentity>,
+) => syncLiveReserves(db, new AbortController().signal, {}, undefined, budget, identity);
+
+const findBoundaryWrite = (db: MockD1Database) => db.getHistory().find((entry) =>
+  entry.sql.includes("UPDATE worker_scheduled_checkpoints") && entry.sql.includes("current_item_key = NULL"));
+
+function chargeEachBegin(db: MockD1Database, charge: () => void) {
+  const batch = db.batch.bind(db);
+  vi.spyOn(db, "batch").mockImplementation(async (statements) => {
+    if (statements.some((statement) => (statement as MockPreparedStatement).sql.includes("INSERT INTO reserve_sync_state"))) charge();
+    return batch(statements);
+  });
+}
+
 function initialCheckpoint(owner: string, state: "running" | "recovering") {
   const identity = checkpointIdentity(1, owner);
   const db = mockD1([checkpointTable({
@@ -166,7 +188,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       }
       return { slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }] };
     });
-    const result = await syncLiveReserves(mockD1(), new AbortController().signal, {}, undefined, {
+    const result = await runSlice(mockD1(), {
       runBudgetMs: 60_000, adapterTimeoutMs: 20_000, d1FinalizeTimeoutMs: 30_000, finalizationMarginMs: 5_000,
     });
     expect(targetAttempts).toBe(2);
@@ -222,10 +244,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       itemsDone: cohortStart,
       state: "running",
       sourceAttemptNo: null,
-      cohortGrading: {
-        itemsDone: cohortStart, complete: true, synced: cohortStart, failed: 0,
-        persistenceFailed: 0, circuitSkipped: 0, attemptedCoins: cohortStart,
-      },
+      cohortGrading: cleanGrading(cohortStart),
     })]);
 
     const { signal } = new AbortController();
@@ -284,9 +303,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
 
   it("drains one cohort across a producer and two bounded continuations without double-processing", async () => {
     const visited: string[] = [];
-    mockAdapterRegistry(async () => {
-      return { slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }] };
-    });
+    mockFarmAdapter();
     // Two-coin slices keep the producer/continuation handoff assertions at the
     // same granularity without sweeping the full configured queue. The cohort
     // sits at the tail so the final slice exhausts its frontier.
@@ -294,10 +311,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     const cohortSize = sliceSize * 3;
     const cohortStart = ORDERED_COINS.length - cohortSize;
     let frontier = cohortStart;
-    let cohortGrading: LiveReserveCohortGrading = {
-      itemsDone: cohortStart, complete: true, synced: cohortStart, failed: 0,
-      persistenceFailed: 0, circuitSkipped: 0, attemptedCoins: cohortStart,
-    };
+    let cohortGrading = cleanGrading(cohortStart);
     for (let slice = 0; slice < 3; slice++) {
       // One checkpoint root/attempt; the normal handoff only replaces its owner.
       const identity = checkpointIdentity(1, `slice-${slice}`);
@@ -306,8 +320,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
         nextItemKey: ORDERED_COINS[frontier]?.id ?? null,
         itemsDone: frontier, state: slice === 0 ? "running" : "recovering", cohortGrading,
       })]);
-      const result = await syncLiveReserves(db, new AbortController().signal, {}, undefined,
-        { ...TIGHT_BUDGET, maxCoinsPerSlice: sliceSize }, identity);
+      const result = await runSlice(db, { ...TIGHT_BUDGET, maxCoinsPerSlice: sliceSize }, identity);
       const expectedDone = Math.min(frontier + sliceSize, ORDERED_COINS.length);
       expect(result.status).toBe("ok");
       expect(JSON.parse(result.metadata!)).toMatchObject({
@@ -325,8 +338,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
           visited.push(String(entry.binds[0]));
         }
       }
-      const boundary = db.getHistory().find((entry) =>
-        entry.sql.includes("UPDATE worker_scheduled_checkpoints") && entry.sql.includes("current_item_key = NULL"));
+      const boundary = findBoundaryWrite(db);
       expect(boundary?.binds.slice(0, 2)).toEqual([
         ORDERED_COINS[expectedDone]?.id ?? null, expectedDone,
       ]);
@@ -352,22 +364,16 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     const db = mockD1([checkpointTable({
       attemptNo: 1, invocationId: identity.invocationId, state: "recovering",
       nextItemKey: ORDERED_COINS[frontier]!.id, itemsDone: frontier,
-      cohortGrading: { itemsDone: frontier, complete: true, synced: frontier, failed: 0,
-        persistenceFailed: 0, circuitSkipped: 0, attemptedCoins: frontier },
+      cohortGrading: cleanGrading(frontier),
     })]);
     let attempted = 0;
     const startedMs = nowMs;
-    const batch = db.batch.bind(db);
-    vi.spyOn(db, "batch").mockImplementation(async (statements) => {
-      if (statements.some((statement) => (statement as MockPreparedStatement).sql.includes("INSERT INTO reserve_sync_state"))) {
-        attempted++;
-        // Charge elapsed I/O per admitted lifecycle, not per deduplicated fetch.
-        nowMs += attempted <= 88 ? 193_362 / 88 : slowTail ? 14_000 : 29_841 / 5;
-      }
-      return batch(statements);
+    chargeEachBegin(db, () => {
+      attempted++;
+      // Charge elapsed I/O per admitted lifecycle, not per deduplicated fetch.
+      nowMs += attempted <= 88 ? 193_362 / 88 : slowTail ? 14_000 : 29_841 / 5;
     });
-    const result = await syncLiveReserves(db, new AbortController().signal, {}, undefined,
-      LIVE_RESERVE_CONTINUATION_BUDGETS, identity);
+    const result = await runSlice(db, LIVE_RESERVE_CONTINUATION_BUDGETS, identity);
     const completed = slowTail ? 92 : 93;
     expect(attempted).toBe(completed);
     expect(result.status).toBe("ok");
@@ -376,8 +382,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       continuationPending: slowTail, maintenanceDeferredToCohortEnd: slowTail,
       childDisposition: slowTail ? "continuation_pending" : "completed",
     });
-    const boundary = db.getHistory().find((entry) =>
-      entry.sql.includes("UPDATE worker_scheduled_checkpoints") && entry.sql.includes("current_item_key = NULL"));
+    const boundary = findBoundaryWrite(db);
     expect(boundary?.binds.slice(0, 2)).toEqual([
       ORDERED_COINS[frontier + completed]?.id ?? null, frontier + completed,
     ]);
@@ -395,22 +400,9 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
     const startedMs = nowMs;
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    const batch = db.batch.bind(db);
-    vi.spyOn(db, "batch").mockImplementation(async (statements) => {
-      if (statements.some((statement) => (statement as MockPreparedStatement).sql.includes("INSERT INTO reserve_sync_state"))) {
-        nowMs += LIVE_RESERVE_SLICE_COST.wallMsPerCoin;
-      }
-      return batch(statements);
-    });
+    chargeEachBegin(db, () => { nowMs += LIVE_RESERVE_SLICE_COST.wallMsPerCoin; });
 
-    const result = await syncLiveReserves(
-      db,
-      new AbortController().signal,
-      {},
-      undefined,
-      LIVE_RESERVE_PRODUCER_BUDGETS,
-      identity,
-    );
+    const result = await runSlice(db, LIVE_RESERVE_PRODUCER_BUDGETS, identity);
 
     // Admission stops once the observed 1.47s coin no longer fits before the
     // work horizon plus the unchanged 55-second attempt floor.
@@ -441,8 +433,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       .toBeLessThanOrEqual(Math.floor(budget.runBudgetMs * LIVE_RESERVE_PRODUCER_WORK_BUDGET_RATIO));
     expect(warnSpy.mock.calls.some(([line]) => String(line).includes("Run budget exhausted"))).toBe(false);
     expect(infoSpy.mock.calls.some(([line]) => String(line).includes("Work budget horizon"))).toBe(true);
-    const boundary = db.getHistory().find((entry) =>
-      entry.sql.includes("UPDATE worker_scheduled_checkpoints") && entry.sql.includes("current_item_key = NULL"));
+    const boundary = findBoundaryWrite(db);
     expect(boundary?.binds.slice(0, 2)).toEqual([ORDERED_COINS[attempted]!.id, attempted]);
     // Untouched coins keep their prior health instead of a fabricated skip.
     expect(db.getHistory().some((entry) =>
@@ -473,8 +464,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
   it("defers coin 126 even with the full 300-second wall allowance remaining", async () => {
     mockFarmAdapter();
     const { identity, db } = initialCheckpoint("cpu-capped", "recovering");
-    const result = await syncLiveReserves(db, new AbortController().signal, {}, undefined,
-      LIVE_RESERVE_CONTINUATION_BUDGETS, identity);
+    const result = await runSlice(db, LIVE_RESERVE_CONTINUATION_BUDGETS, identity);
     expect(JSON.parse(result.metadata!)).toMatchObject({
       attemptedCoins: 125, cohortItemsDoneAfterRun: 125, continuationPending: true,
       nextCursorStablecoinId: ORDERED_COINS[125]!.id,
@@ -506,14 +496,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       matchRows("FROM reserve_composition c", [{ finalized: 1, repaired: 1 }]),
     ]);
 
-    const result = await syncLiveReserves(
-      db,
-      new AbortController().signal,
-      {},
-      undefined,
-      TIGHT_BUDGET,
-      identity,
-    );
+    const result = await runSlice(db, TIGHT_BUDGET, identity);
 
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata!)).toMatchObject({
@@ -546,9 +529,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
 
 
   it("skips optional finalization cleanup when the D1 tail budget is exhausted", async () => {
-    mockAdapterRegistry(async () => {
-      return { slices: [{ name: "Mock Farm", pct: 100, risk: "low" as const }] };
-    });
+    mockFarmAdapter();
 
     const db = mockD1();
     const result = await syncLiveReserves(db, new AbortController().signal, {}, async (update) => {
