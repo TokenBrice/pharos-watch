@@ -73,7 +73,7 @@ describe("Pages artifact selection", () => {
     },
   );
 
-  it.each([".claude/skills/ci-slim-pass/SKILL.md", ".codex/skills/ci-slim-pass/SKILL.md", ".agents/skills/ci-slim-pass/SKILL.md"])(
+  it.each([".claude/skills/pharos-ci-failure-triage/SKILL.md", ".codex/skills/pharos-ci-failure-triage/SKILL.md", ".agents/skills/pharos-ci-failure-triage/SKILL.md"])(
     "validates a skill or agent-tooling change without building either lane %s", (path) => {
       expect(classifyChangedFiles([path])).toMatchObject({ pagesArtifactRequired: false, v9ResourceRequired: false });
     },
@@ -148,7 +148,7 @@ describe("Pages artifact selection", () => {
     expect(classifyChangedFiles(["scripts/lib/lane-input-closure.mts"]).pagesArtifactRequired).toBe(true);
   });
 
-  it.each(["docs/retired-runbook.md", ".claude/skills/ci-slim-pass/retired.md"])(
+  it.each(["docs/retired-runbook.md", ".claude/skills/pharos-ci-failure-triage/retired.md"])(
     "keeps an area neither lane reads out of the lane when it is deleted %s", (path) => {
       expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(false);
       expect(classifyChangedFiles([path])).toMatchObject({
@@ -291,6 +291,59 @@ describe("V9 resource selection", () => {
     } finally {
       write.mockRestore();
     }
+  });
+
+  it("skips V9 resource and contagion lanes for coin-JSON edits touching only proven non-V9 fields, and fails closed otherwise", () => {
+    const coinPath = "shared/data/stablecoins/coins/usdc-circle.json";
+    const compliancePath = "shared/data/stablecoins/domains/compliance/usdc-circle.json";
+    const mockDiff = (baseObj: unknown, headObj: unknown, path = coinPath) => ({
+      coinJsonDiff: {
+        baseSha: "a".repeat(40),
+        headSha: "b".repeat(40),
+        execFile: (_cmd: string, args: readonly string[]) => {
+          const spec = args[1] ?? "";
+          if (spec === `${"a".repeat(40)}:${path}`) return typeof baseObj === "string" ? baseObj : JSON.stringify(baseObj);
+          if (spec === `${"b".repeat(40)}:${path}`) return typeof headObj === "string" ? headObj : JSON.stringify(headObj);
+          throw new Error(`missing blob ${spec}`);
+        },
+      },
+    });
+
+    // Non-V9-scoring coin metadata skips V9 resource + contagion, while still requiring Pages (oneLiner is rendered).
+    expect(classifyChangedFiles([coinPath], mockDiff(
+      { id: "usdc-circle", oneLiner: "old", notices: [], geckoId: "usd-coin" },
+      { id: "usdc-circle", oneLiner: "new", notices: ["note"], geckoId: "usd-coin-2" },
+    ))).toMatchObject({ v9ResourceRequired: false, v9ContagionRequired: false, pagesArtifactRequired: true });
+
+    // Non-rendered coin metadata skips both V9 and Pages artifact.
+    expect(classifyChangedFiles([coinPath], mockDiff(
+      { id: "usdc-circle", priceBasis: "old", windDownSourceUrl: "https://a.example" },
+      { id: "usdc-circle", priceBasis: "new", windDownSourceUrl: "https://b.example" },
+    ))).toMatchObject({ v9ResourceRequired: false, v9ContagionRequired: false, pagesArtifactRequired: false });
+
+    // Any V9-scoring key (contracts, flags, links, protocolSlug) fails into V9 resource lane.
+    for (const [key, before, after] of [
+      ["contracts", [], [{ chain: "ethereum", address: "0x1", decimals: 6 }]],
+      ["flags", { governance: "centralized" }, { governance: "decentralized" }],
+      ["links", [], [{ label: "Docs", url: "https://example.com" }]],
+      ["protocolSlug", "a", "b"],
+    ] as const) {
+      expect(classifyChangedFiles([coinPath], mockDiff({ id: "usdc-circle", [key]: before }, { id: "usdc-circle", [key]: after })).v9ResourceRequired, key).toBe(true);
+    }
+
+    // Compliance sidecar: mica-only skips V9; genius touches V9 mint extension and selects V9.
+    expect(classifyChangedFiles([compliancePath], mockDiff({ mica: { status: "a" }, genius: { status: "x" } }, { mica: { status: "b" }, genius: { status: "x" } }, compliancePath))).toMatchObject({
+      v9ResourceRequired: false, v9ContagionRequired: false,
+    });
+    expect(classifyChangedFiles([compliancePath], mockDiff({ mica: { status: "a" }, genius: { status: "x" } }, { mica: { status: "a" }, genius: { status: "y" } }, compliancePath)).v9ResourceRequired).toBe(true);
+
+    // Fail closed on missing diff context, parse error, non-object JSON, or added/deleted coin.
+    expect(classifyChangedFiles([coinPath]).v9ResourceRequired).toBe(true);
+    expect(classifyChangedFiles([coinPath], mockDiff("{bad", "{}")).v9ResourceRequired).toBe(true);
+    expect(classifyChangedFiles([coinPath], mockDiff([], [])).v9ResourceRequired).toBe(true);
+    expect(classifyChangedFiles([coinPath], {
+      coinJsonDiff: { baseSha: "a".repeat(40), headSha: "b".repeat(40), execFile: () => { throw new Error("new file"); } },
+    })).toMatchObject({ v9ResourceRequired: true, pagesArtifactRequired: true });
   });
 });
 

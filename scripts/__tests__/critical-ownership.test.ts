@@ -7,18 +7,22 @@ import { BaseCoverageProvider } from "vitest/coverage";
 import {
   assertExecutableTestFiles,
   collectOwningTests,
+  collectSrcNodeTestFiles,
   collectWorkerSharedTestFiles,
   deriveBaseCriticalOwnership,
   deriveCriticalOwnership,
   EXECUTABLE_TEST_PROJECTS,
   hasModuleScopeMutableState,
+  isSrcNodeTestEligible,
   isWorkerSharedTestEligible,
+  SRC_NODE_ISOLATED_OVERRIDES,
+  SRC_NODE_TEST_FILES,
   WORKER_SHARED_ISOLATED_OVERRIDES,
   WORKER_SHARED_TEST_FILES,
 } from "../lib/critical-ownership.mts";
 import installCriticalCoverageFilter from "../lib/critical-coverage-filter.mts";
 import { readCriticalCoverageMaps } from "../lib/critical-coverage-shards.mts";
-import { buildCriticalCoverageArgs, buildTouchedCoverageArgs, CRITICAL_TEST_FILES } from "../lib/critical-test-files.mts";
+import { buildCriticalCoverageArgs, CRITICAL_TEST_FILES } from "../lib/critical-test-files.mts";
 import { createTempRepoTracker } from "./helpers/test-state";
 
 const tempRepo = createTempRepoTracker("pharos-ownership");
@@ -339,6 +343,56 @@ describe("worker-shared eligibility", () => {
   });
 });
 
+describe("src-node non-isolated classification", () => {
+  it("admits pure .ts src suites and excludes DOM, vi.mock, env-write, tsx, and stateful suites", () => {
+    const cwd = fixture();
+    const write = (rel: string, body: string) => {
+      mkdirSync(join(cwd, rel.split("/").slice(0, -1).join("/")), { recursive: true });
+      writeFileSync(join(cwd, rel), body);
+    };
+    const pureSource = 'import { describe, expect, it } from "vitest";\ndescribe("p", () => { it("ok", () => { expect(1).toBe(1); }); });\n';
+    // Split the pragma token so Vitest does not switch this test file itself to jsdom.
+    const jsdomSource = `// @vitest-${"environment"} jsdom\nimport { it } from "vitest";\n`;
+    const windowSource = 'import { it } from "vitest";\nit("w", () => { window.matchMedia(""); });\n';
+    const mockSource = 'import { vi } from "vitest";\nvi.mock("./x");\n';
+    const envSource = 'process.env.FOO = "bar";\n';
+    const fakeTimerSource = 'import { vi } from "vitest";\nvi.useFakeTimers();\n';
+    const stateSupportSource = 'let counter = 0;\nexport const inc = () => ++counter;\n';
+    write("src/lib/__tests__/pure.test.ts", pureSource);
+    write("src/lib/__tests__/with-dom.test.ts", jsdomSource);
+    write("src/lib/__tests__/with-window.test.ts", windowSource);
+    write("src/lib/__tests__/with-mock.test.ts", mockSource);
+    write("src/lib/__tests__/with-env.test.ts", envSource);
+    write("src/lib/__tests__/with-timers.test.ts", fakeTimerSource);
+    write("src/lib/__tests__/state.test-support.ts", stateSupportSource);
+    write("src/lib/__tests__/with-state.test.ts", 'import { inc } from "./state.test-support";\nvoid inc;\n');
+    write("src/components/__tests__/ui.test.tsx", 'export const x = 1;\n');
+    write("src/lib/__tests__/sweep.nightly.test.ts", 'import { it } from "vitest";\n');
+
+    expect(isSrcNodeTestEligible(pureSource)).toBe(true);
+    for (const [label, source] of [
+      ["jsdom", jsdomSource],
+      ["window", windowSource],
+      ["vi.mock", mockSource],
+      ["process.env", envSource],
+      ["fake timers", fakeTimerSource],
+    ] as const) {
+      expect(isSrcNodeTestEligible(source), label).toBe(false);
+    }
+    expect(collectSrcNodeTestFiles(cwd)).toEqual(["src/lib/__tests__/pure.test.ts"]);
+  });
+
+  it("registers src-node in EXECUTABLE_TEST_PROJECTS with single-project ownership", () => {
+    const repoRoot = resolve(import.meta.dirname, "../..");
+    expect(EXECUTABLE_TEST_PROJECTS.filter((project) => project.name === "src-node")).toHaveLength(1);
+    expect(SRC_NODE_TEST_FILES.length).toBeGreaterThan(50);
+    expect(() => assertExecutableTestFiles(SRC_NODE_TEST_FILES, { cwd: repoRoot })).not.toThrow();
+    for (const file of Object.keys(SRC_NODE_ISOLATED_OVERRIDES)) {
+      expect(SRC_NODE_TEST_FILES).not.toContain(file);
+    }
+  });
+});
+
 describe("critical execution contracts", () => {
   it("rejects missing, non-test and multiply-owned mandatory files", () => {
     for (const file of ["src/missing.test.ts", "src/source.ts", "tests/browser/page.spec.ts"]) {
@@ -391,14 +445,6 @@ describe("critical execution contracts", () => {
     const args = buildCriticalCoverageArgs([], { criticalFiles: [...ownership.keys()], ownership, changedFiles: ["src/first.ts"], exists: () => true });
     expect(args.filter((arg) => arg.startsWith("--coverage.include="))).toEqual(["--coverage.include=src/first.ts"]);
     expect(args.filter((arg) => arg.endsWith(".test.ts"))).toEqual(["src/first.test.ts", "src/second.test.ts"]);
-    const paired = buildTouchedCoverageArgs([...ownership.keys()], {
-      ownership, baseOwnership: new Map([["src/first.ts", ["src/former.test.ts", "src/deleted.test.ts"]]]),
-      onBoth: (file) => !/deleted|second/.test(file),
-    });
-    expect(paired.args).toContain("--testTimeout=60000");
-    expect(paired.tests).toEqual(["src/first.test.ts", "src/former.test.ts"]);
-    expect(paired.files).toEqual(["src/first.ts"]);
-    expect(paired.excluded).toEqual(["src/deleted.test.ts", "src/second.test.ts", "src/second.ts"]);
   });
 
   it.each([["kept.ts", ["kept.ts"]], ["././kept.ts", ["kept.ts", "registry.json"]]])("persists enrolled sources' V8 results (%s)", async (include, kept) => {

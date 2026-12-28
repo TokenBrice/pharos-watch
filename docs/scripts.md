@@ -137,7 +137,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:safety-score-v9-evaluation-build`, `generate:wrangler-crons`, `generated:compile-input`, `logos:cemetery-atlas`, `logos:compact`, `postbuild`, `subset:fonts` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `build`, `dependency-scenarios:compute`, `generate:public-datasets`, `generated:post-refresh`, `generated:write`, `prebuild`, `refresh:html-fixtures`, `sync:digests` |
 | [safety score map refresh](#safety-score-map-refresh) | local-write | remote | write | `build:safety-score-map`, `build:safety-score-map:monthly` |
-| [pr and release gates](#pr-and-release-gates) | local-write | none | write | `calibrate:v9-resource`, `coverage:critical:update-baseline`, `measure:v9-resource`, `qualify:worker-memory`, `test-timings:build` |
+| [pr and release gates](#pr-and-release-gates) | local-write | none | write | `calibrate:v9-resource`, `measure:v9-resource`, `qualify:worker-memory`, `test-timings:build` |
 | [curation audits](#curation-audits) | local-write | none | dry-run | `changelog:collect`, `scaffold:pre-launch-stub`, `v9:evidence` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | check | `check:cloudflare-account-state`, `check:safe-browsing`, `seo:live-smoke`, `test:smoke-api`, `test:smoke-ops`, `test:smoke-pages-assets`, `test:smoke-transport`, `test:smoke-ui`, `test:smoke-ui:mobile` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | remote | check | `check:cron-liveness`, `check:remote-d1-schema`, `ops:cron-delivery`, `ops:d1`, `ops:watch-worker-cron`, `ops:worker-status-profile` |
@@ -150,7 +150,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [smoke and operations](#smoke-and-operations) | local-write | remote | execute | `dev`, `preview:agent` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | execute | `dev:next`, `qa:a11y`, `qa:visual` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | execute | `dev:proxy`, `serve:static-export`, `start` |
-| [operator cli contract](#operator-cli-contract) | local-write | none | dry-run | `doc-ownership:edit`, `tests:retire` |
+| [operator cli contract](#operator-cli-contract) | local-write | none | dry-run | `doc-ownership:edit` |
 | [operator cli contract](#operator-cli-contract) | read-only | none | check | `editorial:prompt`, `editorial:scan`, `validate:sidecar-candidate` |
 | [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports`, `refresh:bridge-outsider-reach` |
 | [geo citation benchmark](#geo-citation-benchmark) | local-write | remote | check | `geo:benchmark` |

@@ -130,18 +130,21 @@ interface PrStaticCheckCommand {
   manifestCommand?: PrLaneCommandDefinition;
 }
 
-export type PrStaticCheckGroup = "compile" | "guards";
+export type PrStaticCheckGroup = "compile" | "guards" | "typed-lint";
 
 const COMPILE_STATIC_CHECKS: Record<string, true> = {
   lint: true,
   "lint:changed": true,
-  "lint:typed": true,
-  "lint:typed:changed": true,
   typecheck: true,
   "typecheck:worker": true,
   "typecheck:tests": true,
   "typecheck:guards": true,
   "typecheck:contracts": true,
+};
+
+const TYPED_LINT_STATIC_CHECKS: Record<string, true> = {
+  "lint:typed": true,
+  "lint:typed:changed": true,
 };
 
 // The cached ESLint lanes stay on the dedicated sequential track so `compile`
@@ -235,18 +238,19 @@ interface RootTypecheckSources {
   programFiles: () => ReadonlySet<string> | null;
 }
 
-const rootTypecheckSourceCache = new Map<string, RootTypecheckSources | null>();
+const tsconfigSourceCache = new Map<string, RootTypecheckSources | null>();
 
-/** The include set is not the program `tsc -p tsconfig.typecheck.json` compiles:
+/** The include set is not the program `tsc -p <config>` compiles:
  * `allowJs` adds imported `.js`/`.mjs` modules the include globs never match, and
  * module resolution adds the files they import. Selection must test the program,
  * so it is built lazily — once per process, only when a changed file is not
  * already known to belong. */
-function rootTypecheckSources(cwd: string): RootTypecheckSources | null {
-  if (rootTypecheckSourceCache.has(cwd)) return rootTypecheckSourceCache.get(cwd) ?? null;
+function tsconfigSources(configFilename: string, cwd: string): RootTypecheckSources | null {
+  const key = `${cwd}\u0000${configFilename}`;
+  if (tsconfigSourceCache.has(key)) return tsconfigSourceCache.get(key) ?? null;
   let sources: RootTypecheckSources | null = null;
   try {
-    const configPath = resolve(cwd, "tsconfig.typecheck.json");
+    const configPath = resolve(cwd, configFilename);
     const config = ts.readConfigFile(configPath, ts.sys.readFile);
     if (!config.error) {
       const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, cwd, undefined, configPath);
@@ -272,7 +276,7 @@ function rootTypecheckSources(cwd: string): RootTypecheckSources | null {
   } catch {
     sources = null;
   }
-  rootTypecheckSourceCache.set(cwd, sources);
+  tsconfigSourceCache.set(key, sources);
   return sources;
 }
 
@@ -280,11 +284,11 @@ function rootTypecheckSources(cwd: string): RootTypecheckSources | null {
  * unreadable config, a typed source the program cannot classify (a deleted file,
  * or a JS/TS module under the typed roots the program never reaches) and every
  * config/dependency/generated input keep today's run. */
-function selectsRootTypecheck(changedFiles: readonly string[], cwd = process.cwd()): boolean {
+export function selectsRootTypecheck(changedFiles: readonly string[], cwd = process.cwd()): boolean {
   if (changedFiles.some((file) => ROOT_TYPECHECK_WIDENED_TRIGGERS.some((pattern) => pattern.test(file)))) {
     return true;
   }
-  const sources = rootTypecheckSources(cwd);
+  const sources = tsconfigSources("tsconfig.typecheck.json", cwd);
   if (sources === null) return true;
   const needsProgram: string[] = [];
   for (const file of changedFiles) {
@@ -294,6 +298,41 @@ function selectsRootTypecheck(changedFiles: readonly string[], cwd = process.cwd
     if (ROOT_TYPECHECK_EXCLUDED_PATH.test(file)) continue;
     // A deleted typed source belongs to no program; keep today's run rather
     // than treating it as untyped.
+    if (!existsSync(absolute)) return true;
+    needsProgram.push(file);
+  }
+  if (needsProgram.length === 0) return false;
+  const programFiles = sources.programFiles();
+  if (programFiles === null) return true;
+  return needsProgram.some((file) => programFiles.has(resolve(cwd, file)));
+}
+
+/**
+ * Test typing (`tsconfig.test-typecheck.json`) compiles root/shared/functions/
+ * scripts tests and their transitive imports (which exclude almost all of
+ * `worker/`, covered independently by `typecheck:worker`). Skip `typecheck:tests`
+ * only when every changed code file exists and is absent from that program;
+ * missing/unreadable configs, deleted TS/JS files, and compiler/manifest edits
+ * fail closed.
+ */
+export function selectsTestTypecheck(changedFiles: readonly string[], cwd = process.cwd()): boolean {
+  if (changedFiles.length === 0) return false;
+  if (changedFiles.some((file) =>
+    ROOT_DEPENDENCY_PATHS.has(file)
+    || file === "tsconfig.base.json"
+    || /(?:^|\/)tsconfig[^/]*\.json$/.test(file)
+    || ROOT_TYPECHECK_WIDENED_TRIGGERS.some((pattern) => pattern.test(file)))) {
+    return true;
+  }
+  const codeCandidates = changedFiles.filter((file) =>
+    /\.[cm]?tsx?$|\.(?:test|spec)\.[cm]?jsx?$/.test(file) || ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file));
+  if (codeCandidates.length === 0) return false;
+  const sources = tsconfigSources("tsconfig.test-typecheck.json", cwd);
+  if (sources === null) return true;
+  const needsProgram: string[] = [];
+  for (const file of codeCandidates) {
+    const absolute = resolve(cwd, file);
+    if (sources.included.has(absolute)) return true;
     if (!existsSync(absolute)) return true;
     needsProgram.push(file);
   }
@@ -416,12 +455,11 @@ export function hasOwnedDocsImpact(changedFiles: readonly string[]): boolean {
   });
 }
 
-// Typed lint builds its own TypeScript programs (8 GiB heap). In the hosted
-// compile job, beside the typechecks (typecheck:worker alone peaks ~9.5 GiB) and
-// ESLint, it exhausted a 16 GB runner (#2440), and a two-leaf pool still peaked
-// ~14.6 GiB locally; so in the compile group a selected typed-lint leaf runs the
-// pool serially. Ungrouped local runs keep the configured parallelism.
-const TYPED_LINT_STATIC_CHECKS = new Set(["lint:typed", "lint:typed:changed"]);
+// Typed lint runs in its own matrix lane (`static-typed-lint`) with a full
+// 16 GB runner heap. In `static-compile`, cap the compiler pool at 2 concurrent
+// typecheckers (or 1 if a typed-lint leaf is ever scheduled alongside them) so
+// `typecheck:worker` (~9.5 GiB peak) + sibling typechecks stay inside runner RAM.
+const COMPILE_MAX_PARALLEL = 2;
 const TYPED_LINT_COMPILE_MAX_PARALLEL = 1;
 
 export function resolvePrStaticMaxParallel(
@@ -429,9 +467,13 @@ export function resolvePrStaticMaxParallel(
   configured: number,
   group?: PrStaticCheckGroup,
 ): number {
-  return group === "compile" && parallel.some((command) => TYPED_LINT_STATIC_CHECKS.has(command.name))
-    ? Math.min(configured, TYPED_LINT_COMPILE_MAX_PARALLEL)
-    : configured;
+  if (group === "compile") {
+    const cap = parallel.some((command) => Boolean(TYPED_LINT_STATIC_CHECKS[command.name]))
+      ? TYPED_LINT_COMPILE_MAX_PARALLEL
+      : COMPILE_MAX_PARALLEL;
+    return Math.min(configured, cap);
+  }
+  return configured;
 }
 
 export function partitionPrStaticCheckPlan(commands: readonly PrStaticCheckCommand[]) {
@@ -483,7 +525,7 @@ export function buildPrStaticCheckPlan(
   }
   if (selectsRootTypecheck(changedFiles, cwd)) commands.push({ name: "typecheck" });
   const compilerChanged = changedFiles.some((file) => ROOT_DEPENDENCY_PATHS.has(file) || file === "tsconfig.base.json");
-  if (compilerChanged || changedFiles.some((file) => /\.[cm]?tsx?$|\.(?:test|spec)\.[cm]?jsx?$|(?:^|\/)tsconfig[^/]*\.json$/.test(file))) {
+  if (selectsTestTypecheck(changedFiles, cwd)) {
     commands.push({ name: "typecheck:tests" });
   }
   if (compilerChanged || changedFiles.some((file) => file === "tsconfig.guards.json" || /^scripts\/.*\.mjs$/.test(file))) {
@@ -589,7 +631,11 @@ export function buildPrStaticCheckPlan(
   return {
     classification,
     commands: group
-      ? commands.filter((command) => Boolean(COMPILE_STATIC_CHECKS[command.name]) === (group === "compile"))
+      ? commands.filter((command) => {
+        if (group === "typed-lint") return Boolean(TYPED_LINT_STATIC_CHECKS[command.name]);
+        if (group === "compile") return Boolean(COMPILE_STATIC_CHECKS[command.name]);
+        return !COMPILE_STATIC_CHECKS[command.name] && !TYPED_LINT_STATIC_CHECKS[command.name];
+      })
       : commands,
   };
 }
@@ -700,7 +746,7 @@ export async function runPrStaticChecks({
       json: { type: "boolean" }, staged: { type: "boolean" }, structural: { type: "boolean" },
     },
   });
-  if (writeCliHelpIfRequested(values, "Usage: npm run check:pr:static -- [--structural | --group=compile|guards --base <ref> --head <ref> --json]", stdout)) return 0;
+  if (writeCliHelpIfRequested(values, "Usage: npm run check:pr:static -- [--structural | --group=compile|guards|typed-lint --base <ref> --head <ref> --json]", stdout)) return 0;
   if (values.structural) {
     if (argv.length !== 1) throw new Error("--structural cannot be combined with other options.");
     return runStructuralChecks({ env, runCommandImpl, stdout });
@@ -712,8 +758,8 @@ export async function runPrStaticChecks({
   if (values.staged) throw new Error("check:pr:static requires a --base/--head range; use check:focused --staged for index-selected checks.");
   const json = values.json === true;
   const groupValue = values.group;
-  if (groupValue !== undefined && groupValue !== "compile" && groupValue !== "guards") {
-    throw new Error(`Unknown --group value: ${groupValue}. Expected compile or guards.`);
+  if (groupValue !== undefined && groupValue !== "compile" && groupValue !== "guards" && groupValue !== "typed-lint") {
+    throw new Error(`Unknown --group value: ${groupValue}. Expected compile, guards, or typed-lint.`);
   }
   const group: PrStaticCheckGroup | undefined = groupValue;
   const changedFiles = suppliedChangedFiles ? [...suppliedChangedFiles] : collectChangedFiles({ base, head });

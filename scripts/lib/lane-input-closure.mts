@@ -22,12 +22,14 @@
  * `fs`-read blog posts, app file conventions such as `favicon.ico`), and
  * `shared/` and `scripts/` stay closure-narrowed.
  */
+import { isRecord } from "../../shared/lib/type-guards.ts";
 import { AGENT_HARNESS_DIRS } from "./agent-harness-dirs.mjs";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { extname, resolve } from "node:path";
 
 import { GENERATED_ARTIFACT_REGISTRY, DEPLOY_IMPACT_REGISTRY, PAGES_RUNTIME_REPLAY_PREFIXES, SOCIAL_CARD_FONT_PREFIX } from "./automation-registry.mjs";
-import { normalizeRepoPath } from "./deploy-impact.mts";
+import { isMalformedRepoPath, normalizeRepoPath } from "./deploy-impact.mts";
 import {
   collectModuleSpecifiers,
   resolveModulePattern,
@@ -302,12 +304,141 @@ function pagesArtifactRoots(cwd: string): string[] {
  * keeps the broader publish predicate. A deleted path selects the lane: the
  * closure is built from the post-change tree and cannot place it.
  */
+const ZERO_SHA = /^0+$/;
+const COIN_JSON_PATH_PATTERN = /^shared\/data\/stablecoins\/coins\/[^/]+\.json$/;
+
+export interface CoinJsonDiffContext {
+  baseSha?: string;
+  headSha?: string;
+  execFile?: (file: string, args: readonly string[], options: { encoding: "utf8" }) => string;
+}
+
+/**
+ * Top-level keys of `shared/data/stablecoins/coins/<id>.json` proven to have
+ * zero Pages rendering consumers (never projected to client list/detail/
+ * compliance/mini-app payloads, detail snapshots, llms.txt, markdown exports,
+ * OG cards, or static SEO). Any other key, added/deleted coin, parse error, or
+ * missing diff context fails closed to selecting the Pages artifact lane.
+ */
+export const NON_RENDERED_COIN_JSON_KEYS: ReadonlySet<string> = new Set([
+  "exitMechanism",
+  "parentBackingInheritance",
+  "pegScoreCoverage",
+  "priceBasis",
+  "windDownAnnouncedAt",
+  "windDownSourceUrl",
+  "wrapperOperator",
+]);
+
+export function isCoinJsonFile(file: string): boolean {
+  return COIN_JSON_PATH_PATTERN.test(file);
+}
+
+function jsonValuesEqual(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (typeof left !== typeof right || left === null || right === null) return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    return left.every((item, index) => jsonValuesEqual(item, right[index]));
+  }
+  if (isRecord(left) && isRecord(right)) {
+    const leftKeys = Object.keys(left);
+    const rightKeys = Object.keys(right);
+    if (leftKeys.length !== rightKeys.length) return false;
+    return leftKeys.every((key) => Object.hasOwn(right, key) && jsonValuesEqual(left[key], right[key]));
+  }
+  return false;
+}
+
+/**
+ * Top-level keys whose values changed between `baseSha` and `headSha` for a
+ * JSON object file. Returns `null` (fail closed) whenever diff context is
+ * absent, the file was added or deleted, git read fails, or either side is not
+ * a valid JSON object.
+ */
+export function changedJsonTopLevelKeys(
+  file: string,
+  diff?: CoinJsonDiffContext,
+): string[] | null {
+  if (!diff?.baseSha || !diff?.headSha || ZERO_SHA.test(diff.baseSha) || ZERO_SHA.test(diff.headSha)) {
+    return null;
+  }
+  const exec = diff.execFile ?? ((cmd, args, options) => execFileSync(cmd, [...args], options));
+  let baseRaw: string;
+  let headRaw: string;
+  try {
+    baseRaw = exec("git", ["show", `${diff.baseSha}:${file}`], { encoding: "utf8" }).toString();
+    headRaw = exec("git", ["show", `${diff.headSha}:${file}`], { encoding: "utf8" }).toString();
+  } catch {
+    return null;
+  }
+  let baseParsed: unknown;
+  let headParsed: unknown;
+  try {
+    baseParsed = JSON.parse(baseRaw);
+    headParsed = JSON.parse(headRaw);
+  } catch {
+    return null;
+  }
+  if (!isRecord(baseParsed) || !isRecord(headParsed)) return null;
+  const changed: string[] = [];
+  for (const key of new Set([...Object.keys(baseParsed), ...Object.keys(headParsed)])) {
+    if (Object.hasOwn(baseParsed, key) !== Object.hasOwn(headParsed, key)
+      || !jsonValuesEqual(baseParsed[key], headParsed[key])) {
+      changed.push(key);
+    }
+  }
+  return changed.sort();
+}
+
+/**
+ * Omit target JSON files whose changed top-level keys lie entirely inside
+ * `allowedKeys`. Every non-target file and every target file whose diff cannot
+ * be proven safe (missing refs, added/deleted file, parse error, non-object
+ * JSON, or any key outside `allowedKeys`) is retained fail-closed.
+ */
+export function filterFilesByAllowedJsonKeys(
+  files: readonly string[],
+  {
+    isTargetFile,
+    allowedKeys,
+    diff,
+  }: {
+    isTargetFile: (file: string) => boolean;
+    allowedKeys: ReadonlySet<string>;
+    diff?: CoinJsonDiffContext;
+  },
+): string[] {
+  return files.filter((file) => {
+    if (!isTargetFile(file)) return true;
+    const changedKeys = changedJsonTopLevelKeys(file, diff);
+    if (changedKeys === null) return true;
+    return !changedKeys.every((key) => allowedKeys.has(key));
+  });
+}
+
 export function hasPagesArtifactImpact(
   files: readonly string[],
-  { cwd = process.cwd(), fs = defaultFs }: { cwd?: string; fs?: PrImportGraphFs } = {},
+  {
+    cwd = process.cwd(),
+    fs = defaultFs,
+    coinJsonDiff,
+  }: {
+    cwd?: string;
+    fs?: PrImportGraphFs;
+    coinJsonDiff?: CoinJsonDiffContext;
+  } = {},
 ): boolean {
   if (files.length === 0) return true;
-  return hasLaneInputImpact(files, {
+  const normalized = files.map((file) => normalizeRepoPath(file));
+  if (normalized.some((file) => isMalformedRepoPath(file))) return true;
+  const relevant = filterFilesByAllowedJsonKeys(normalized, {
+    isTargetFile: isCoinJsonFile,
+    allowedKeys: NON_RENDERED_COIN_JSON_KEYS,
+    diff: coinJsonDiff,
+  });
+  if (relevant.length === 0) return false;
+  return hasLaneInputImpact(relevant, {
     id: "pages-artifact",
     roots: pagesArtifactRoots(cwd),
     exactPaths: [...PAGES_ARTIFACT_EXACT_PATHS, ...DEPLOY_IMPACT_REGISTRY.pages.exactPaths],

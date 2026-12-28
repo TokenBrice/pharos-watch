@@ -1,13 +1,13 @@
 ---
 name: pharos-ci-failure-triage
-description: Diagnose and fix failed GitHub Actions, PR checks, Cloudflare deploys, Pages releases, or scheduled workflows. Use when a gate, run, or nightly fails. Not for routine releases or CI slim passes.
+description: Diagnose and fix failed GitHub Actions, PR checks, Cloudflare deploys, Pages releases, or scheduled workflows. Use when a gate, run, or nightly fails. Not for routine releases.
 ---
 
 # Pharos CI Failure Triage
 
 ## Trigger And Exclusions
 
-Use for failed gates/runs, a red nightly, or authorized repair loops. Not for routine readiness or publishing ([pharos-release-runner](../pharos-release-runner/SKILL.md)) or lane-budget trimming ([ci-slim-pass](../ci-slim-pass/SKILL.md)). Local success never clears an external prerequisite.
+Use for failed gates/runs, a red nightly, or authorized repair loops. Not for routine readiness or publishing ([pharos-release-runner](../pharos-release-runner/SKILL.md)). Local success never clears an external prerequisite.
 
 ## Authority
 

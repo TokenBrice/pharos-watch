@@ -229,10 +229,19 @@ describe("deploy safety and credential isolation", () => {
     }
 
     const packStep = stepByRun(prepareWorkflow().jobs["pages-prepare"].steps, "tar -I")!;
-    const packedPaths = packStep.env?.WORKSPACE_PATHS?.trim().split("\n") ?? [];
+    expect(packStep.run).toContain("GENERATED_ARTIFACT_REGISTRY");
+    const nodeScript = packStep.run!.match(/node --input-type=module -e '([\s\S]*?)'/)?.[1];
+    expect(nodeScript).toBeTruthy();
+    const derived = spawnSync(process.execPath, ["--input-type=module", "-e", nodeScript!], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+    expect(derived.status, derived.stderr).toBe(0);
+    const packedPaths = derived.stdout.trim().split("\n").filter(Boolean);
     const compileInputOutputs = (GENERATED_ARTIFACT_REGISTRY as Array<{ buildLifecycle: string; outputPaths: string[] }>)
       .filter((a) => a.buildLifecycle === "compile-input")
-      .flatMap((a) => a.outputPaths);
+      .flatMap((a) => a.outputPaths)
+      .map((path) => path.replace(/\/\*\*$/, ""));
     expect(packedPaths).toEqual(expect.arrayContaining(["node_modules", ...compileInputOutputs]));
   });
 

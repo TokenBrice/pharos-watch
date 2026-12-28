@@ -5,6 +5,7 @@ import { appendFileSync, rmSync } from "node:fs";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { collectChangedFiles } from "../lib/changed-files.mts";
 import { PR_TEST_PLAN_PATH, readPrTestPlan } from "../lib/pr-test-plan.mts";
+import { selectsRootTypecheck, selectsTestTypecheck } from "./run-pr-static-checks.ts";
 import {
   OG_RENDER_CHECK_OUT_DIR,
   PR_LANES,
@@ -15,6 +16,35 @@ import {
   type PrLaneId,
   type PrLaneSelection,
 } from "../lib/pr-lanes.mts";
+
+const LOCKFILE_AND_MANIFEST_PATHS = new Set([
+  "package.json",
+  "package-lock.json",
+  "worker/package.json",
+  "shared/contracts/package.json",
+  ".npmrc",
+]);
+
+/**
+ * Derive prepare-only workspace optimization flags from a classified PR diff.
+ * Fails closed whenever the changed file list is empty or unavailable.
+ */
+export function computePrepareWorkspaceFlags(
+  changedFiles: readonly string[],
+  classification: { pagesChanged: boolean; pagesArtifactRequired: boolean },
+  cwd = process.cwd(),
+): { lockfileChanged: boolean; bootstrapHistoryRequired: boolean } {
+  if (changedFiles.length === 0) {
+    return { lockfileChanged: true, bootstrapHistoryRequired: true };
+  }
+  const lockfileChanged = changedFiles.some((file) => LOCKFILE_AND_MANIFEST_PATHS.has(file));
+  const bootstrapHistoryRequired =
+    classification.pagesChanged
+    || classification.pagesArtifactRequired
+    || selectsRootTypecheck(changedFiles, cwd)
+    || selectsTestTypecheck(changedFiles, cwd);
+  return { lockfileChanged, bootstrapHistoryRequired };
+}
 
 export interface WorkflowMatrixEntry {
   lane: PrLaneId;
@@ -83,9 +113,24 @@ function runClassify(env: NodeJS.ProcessEnv): number {
   if (classifierResult.error) throw classifierResult.error;
   if (classifierResult.stderr) process.stderr.write(classifierResult.stderr);
   if (classifierResult.status !== 0) return classifierResult.status ?? 1;
+  const jsonResult = spawnSync(process.execPath, [...classifier.args, "--json"], { env, encoding: "utf8" });
+  if (jsonResult.error) throw jsonResult.error;
+  if (jsonResult.status !== 0) return jsonResult.status ?? 1;
+  const parsed = JSON.parse(jsonResult.stdout) as {
+    changedFiles: string[];
+    pagesChanged: boolean;
+    pagesArtifactRequired: boolean;
+  };
+  const { lockfileChanged, bootstrapHistoryRequired } = computePrepareWorkspaceFlags(
+    parsed.changedFiles,
+    parsed,
+  );
   const outputPath = env.GITHUB_OUTPUT;
   if (!outputPath) throw new Error("GITHUB_OUTPUT is required for classification");
-  appendFileSync(outputPath, classifierResult.stdout);
+  appendFileSync(
+    outputPath,
+    `${classifierResult.stdout}lockfile_changed=${lockfileChanged ? "true" : "false"}\nbootstrap_history_required=${bootstrapHistoryRequired ? "true" : "false"}\n`,
+  );
   return 0;
 }
 

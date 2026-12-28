@@ -19,6 +19,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "n
 import { isBuiltin } from "node:module";
 import { dirname, extname, isAbsolute, join, matchesGlob, relative, resolve } from "node:path";
 
+import { GENERATED_ARTIFACT_REGISTRY } from "./automation-registry.mjs";
 import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
 import { EXECUTABLE_TEST_PROJECTS, WORKER_SHARED_TEST_FILES, normalizeOwnershipPath } from "./critical-ownership.mts";
 import { compileGlobMatcher } from "./glob-matcher.mts";
@@ -104,6 +105,20 @@ export const STABLECOIN_CATALOG_ENTRY_MODULES = [
   "shared/lib/stablecoins/full-catalog.ts",
   "scripts/lib/stablecoin-catalog-sources.ts",
 ] as const;
+
+/**
+ * Git-history-derived JSON projections (`sitemap-dates`, `docs-metadata`,
+ * `case-study-content-dates`). These are pure leaf `.json` files with zero
+ * outgoing imports; Worker/scripts-only PRs skip `bootstrap:generated:history`
+ * in `prepare`, so the static planner treats them as leaf files even before
+ * they are materialized on disk.
+ */
+export const HISTORY_DERIVED_JSON_OUTPUTS: ReadonlySet<string> = new Set(
+  (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ requiresGitHistory?: boolean; outputPaths: readonly string[] }>)
+    .filter((artifact) => artifact.requiresGitHistory === true)
+    .flatMap((artifact) => artifact.outputPaths)
+    .filter((path) => path.endsWith(".json")),
+);
 
 export interface PrImportGraphFs {
   existsSync(path: string): boolean;
@@ -595,6 +610,9 @@ export function resolveModuleSpecifier(
       return { kind: "file", file: normalizeOwnershipPath(relative(cwd, candidate)) };
     }
   }
+  if (HISTORY_DERIVED_JSON_OUTPUTS.has(base)) {
+    return { kind: "file", file: base };
+  }
   return { kind: "unresolved", reason: `${importer} imports ${rawSpecifier}, which does not resolve to a file` };
 }
 
@@ -923,4 +941,20 @@ export function planPrTestSelection(
 /** Whether the PR touched internal docs (the static-guards/docs-inline owner runs its suites). */
 export function hasDocsChanges(changedFiles: readonly string[]): boolean {
   return changedFiles.some((file) => hasOnlyInternalDocsImpact([normalizeOwnershipPath(file)]));
+}
+
+/** True when any selected test transitively imports a git-history-derived JSON projection. */
+export function testsRequireHistoryBootstrap(testFiles: readonly string[], graph: PrImportGraph): boolean {
+  const seen = new Set<string>();
+  const pending = [...testFiles];
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    if (seen.has(current)) continue;
+    seen.add(current);
+    if (HISTORY_DERIVED_JSON_OUTPUTS.has(current)) return true;
+    for (const dependency of graph.dependencies.get(current) ?? []) {
+      if (!seen.has(dependency)) pending.push(dependency);
+    }
+  }
+  return false;
 }

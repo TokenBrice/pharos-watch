@@ -10,13 +10,14 @@ import {
   resolveModuleSpecifier,
   selectDirectImporters,
   selectImportGraphTests,
+  testsRequireHistoryBootstrap,
 } from "../lib/pr-import-graph.mts";
 import { DECLARED_TEST_OWNERSHIP } from "../lib/doc-ownership-registry.mts";
 import { cachedGlobMatcher, compileGlobMatcher } from "../lib/glob-matcher.mts";
 import { EXECUTABLE_TEST_PROJECTS } from "../lib/critical-ownership.mts";
 import { VITEST_SETUP_FILES } from "../lib/vitest-setup-files.mts";
 import { isNightlyTestFile } from "../lib/nightly-test-tier.mts";
-import { compareCommitSelections, incomparableCommit, summarizeParityFailures } from "../ci/check-test-plan-parity";
+import { collectParityWindow, compareCommitSelections, incomparableCommit, summarizeParityFailures } from "../ci/check-test-plan-parity";
 import { withTempRepo } from "./helpers/test-state";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, mkdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -376,6 +377,48 @@ describe("static import-graph PR test selection", () => {
     expect(summarizeParityFailures([fellBack]).join("\n")).toContain("compared no non-vacuous selection across 1 commit(s)");
   });
 
+  it("auto-extends lookback past data-only bursts until a comparable commit is verified, and fails closed if none exists", () => {
+    const mk = (commit: string, comparable: boolean) => ({
+      commit,
+      parent: `${commit}^`,
+      changed: 1,
+      ...(comparable ? compareCommitSelections(closure, closure.files) : compareCommitSelections(dataSelection, [])),
+    });
+    const commits = Array.from({ length: 8 }, (_, i) => String(i + 1).repeat(40));
+    const evaluated: string[] = [];
+    const results = collectParityWindow(commits, 5, (commit) => {
+      evaluated.push(commit);
+      return mk(commit, commit === commits[5]);
+    });
+    expect(evaluated).toEqual(commits.slice(0, 6));
+    expect(summarizeParityFailures(results)).toEqual([]);
+
+    // Stops at primaryCount when a comparable commit is already inside the primary window.
+    const earlyEvaluated: string[] = [];
+    collectParityWindow(commits, 5, (commit) => {
+      earlyEvaluated.push(commit);
+      return mk(commit, commit === commits[1]);
+    });
+    expect(earlyEvaluated).toEqual(commits.slice(0, 5));
+
+    // Fails closed if every commit across the extended lookback window is data-only.
+    const allDataOnly = collectParityWindow(commits, 5, (commit) => mk(commit, false));
+    expect(allDataOnly).toHaveLength(commits.length);
+    expect(summarizeParityFailures(allDataOnly).join("\n")).toContain("compared no non-vacuous selection");
+  });
+
+  it("detects when planned tests reach history-derived generated JSON even before materialization", () => {
+    const files = {
+      ...BASE_FILES,
+      "src/lib/sitemap-consumer.ts": 'import dates from "@/generated/sitemap-dates.json";\nexport const d = dates;\n',
+      "scripts/__tests__/sitemap-consumer.test.ts": testModule('import { d } from "@/lib/sitemap-consumer";', "sitemap", "d"),
+    };
+    const graph = buildFixtureGraph(files);
+    expect(graph.unresolved).toEqual([]);
+    expect(testsRequireHistoryBootstrap(["scripts/__tests__/sitemap-consumer.test.ts"], graph)).toBe(true);
+    expect(testsRequireHistoryBootstrap(["scripts/__tests__/registry.test.ts"], graph)).toBe(false);
+  });
+
   it("preserves catalog owners when a generated manifest adds its own closure", () => {
     const coin = "shared/data/stablecoins/coins/usdc.json";
     const generated = "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts";
@@ -480,16 +523,16 @@ describe("PR test plans", () => {
     expect(partitionTestFiles(["src/a.test.ts"], 4)).toEqual([["src/a.test.ts"], [], [], []]);
   });
 
-  it("scales one shard per 60 files from one up to the ten-shard cap", () => {
+  it("scales one shard per 90 files from one up to the ten-shard cap", () => {
     const files = Array.from({ length: 1300 }, (_, index) => `src/file-${index}.test.ts`);
     expect(shardCountForFileCount(0)).toBe(1);
     for (const [count, expected] of [
-      [1, 1], [60, 1], [61, 2], [120, 2], [121, 3], [300, 5], [390, 7], [600, PR_TEST_PLAN_MAX_SHARDS], [1300, PR_TEST_PLAN_MAX_SHARDS],
+      [1, 1], [90, 1], [91, 2], [180, 2], [181, 3], [450, 5], [630, 7], [900, PR_TEST_PLAN_MAX_SHARDS], [1300, PR_TEST_PLAN_MAX_SHARDS],
     ] as const) {
       expect(shardCountForFileCount(count)).toBe(expected);
       expect(createPrTestPlan("base", files.slice(0, count)).shardCount).toBe(expected);
     }
-    const plan = createPrTestPlan("base", files.slice(0, 401));
+    const plan = createPrTestPlan("base", files.slice(0, 541));
     expect(plan.shardCount).toBe(7);
     expect(plan.partitionMode).toBe("round-robin");
     expect(readPrTestPlan(savePlan(plan))).toEqual(plan);
@@ -520,7 +563,7 @@ describe("PR test plans", () => {
   });
 
   it("records the duration partition and timing generation in the plan", () => {
-    const files = Array.from({ length: 130 }, (_, index) => `src/file-${index}.test.ts`);
+    const files = Array.from({ length: 190 }, (_, index) => `src/file-${index}.test.ts`);
     const timings = { generatedAt: "2026-11-01T00:00:00.000Z", files: Object.fromEntries(files.map((file) => [file, 2_000])) };
     const plan = createPrTestPlan("base", files, { timings });
     expect(plan.shardCount).toBe(3);
@@ -532,16 +575,16 @@ describe("PR test plans", () => {
   });
 
   it("prefers measured wall cost over assertion time and adds no overhead to it", () => {
-    const files = Array.from({ length: 61 }, (_, index) => `src/file-${String(index).padStart(2, "0")}.test.ts`);
-    // Assertion time says file-00 is the outlier; wall time (import included) says file-60.
+    const files = Array.from({ length: 91 }, (_, index) => `src/file-${String(index).padStart(2, "0")}.test.ts`);
+    // Assertion time says file-00 is the outlier; wall time (import included) says file-90.
     const timings = {
       generatedAt: "2026-11-01T00:00:00.000Z",
       files: Object.fromEntries(files.map((file, index) => [file, index === 0 ? 200_000 : 100])),
-      wallFiles: Object.fromEntries(files.map((file, index) => [file, index === 60 ? 200_000 : 1_000])),
+      wallFiles: Object.fromEntries(files.map((file, index) => [file, index === 90 ? 200_000 : 1_000])),
     };
     const plan = createPrTestPlan("base", files, { timings });
     expect(plan).toMatchObject({ shardCount: 2, partitionMode: "duration" });
-    expect(plan.shards).toContainEqual(["src/file-60.test.ts"]);
+    expect(plan.shards).toContainEqual(["src/file-90.test.ts"]);
     expect(partitionTestFilesByDuration(files, 2, new Map(Object.entries(timings.wallFiles)), 0))
       .toEqual(plan.shards);
     // An empty wall table falls back to assertion durations.

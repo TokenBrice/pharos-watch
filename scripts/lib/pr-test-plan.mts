@@ -3,13 +3,12 @@ import { z } from "zod";
 
 export const PR_TEST_PLAN_PATH = ".tmp/pr-test-plan.json";
 /**
- * Continuous shard policy: one shard per 60 selected files, floored at 2 and
- * capped at 10. Import and setup dominate a shard's run time, so halving the
- * files per shard roughly halves the run; a shard still pays ~35 s of job
- * setup, checkout and workspace restore, which is why it is not smaller.
+ * Continuous shard policy: one shard per 90 selected files, floored at 1 and
+ * capped at 10. Non-isolated `node`, `worker-shared`, and `src-node` projects
+ * amortize per-file import overhead, so larger shards avoid extra ~35 s runner
+ * setup cycles while staying well below the 200 s shard budget.
  */
-export const PR_TEST_PLAN_FILES_PER_SHARD = 60;
-export const PR_TEST_PLAN_MIN_SHARDS = 2;
+export const PR_TEST_PLAN_FILES_PER_SHARD = 90;
 export const PR_TEST_PLAN_MAX_SHARDS = 10;
 /**
  * Fixed setup/import/teardown cost attributed to every selected file when only
@@ -69,11 +68,10 @@ const TimingsSchema = z.object({
   wallFiles: z.record(z.string().min(1), z.number().finite().nonnegative()).optional(),
 });
 
-/** One shard per 60 files; a selection that fits one shard stays unsharded. */
+/** One shard per 90 files; a selection that fits one shard stays unsharded. */
 export function shardCountForFileCount(fileCount: number): number {
   if (!Number.isSafeInteger(fileCount) || fileCount < 0) throw new Error("Invalid selected file count");
-  if (fileCount <= PR_TEST_PLAN_FILES_PER_SHARD) return 1;
-  return Math.min(PR_TEST_PLAN_MAX_SHARDS, Math.max(PR_TEST_PLAN_MIN_SHARDS, Math.ceil(fileCount / PR_TEST_PLAN_FILES_PER_SHARD)));
+  return Math.min(PR_TEST_PLAN_MAX_SHARDS, Math.max(1, Math.ceil(fileCount / PR_TEST_PLAN_FILES_PER_SHARD)));
 }
 
 /** Distribute sorted unique paths round-robin, independent of input order. */

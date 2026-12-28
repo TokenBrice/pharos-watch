@@ -18,11 +18,14 @@ import {
 import { fetchWorkerDeployments, verifyActiveWorkerDeployment } from "./verify-worker-deployment.ts";
 import { collectGitPaths } from "../lib/changed-files.mts";
 import {
+  filterFilesByAllowedJsonKeys,
   hasLaneInputImpact,
   hasPagesArtifactImpact,
+  isCoinJsonFile,
   laneInputFiles,
   LANE_DELETION_NON_INPUT_PREFIXES,
   LANE_TEST_FILE_PATTERNS,
+  type CoinJsonDiffContext,
   type LaneInputSpec,
 } from "../lib/lane-input-closure.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
@@ -172,37 +175,112 @@ function v9ResourceLaneSpec({ cwd, fs }: { cwd: string; fs?: PrImportGraphFs }):
   };
 }
 
-export function hasV9ContagionImpact(files: readonly string[]): boolean {
+const COMPLIANCE_SIDECAR_PATH_PATTERN = /^shared\/data\/stablecoins\/domains\/compliance\/[^/]+\.json$/;
+
+/**
+ * Top-level keys of `shared/data/stablecoins/coins/<id>.json` proven NOT to be
+ * read by Safety Score V9 scoring or the V9 resource/contagion lanes (verified
+ * across `shared/lib/safety-score-v9/`, `worker/src/lib/safety-score-v9/`, and
+ * `scripts/lib/safety-score-v9-evaluation-inputs.mts`). Any other key,
+ * added/deleted coin, parse error, or missing diff context fails closed.
+ */
+export const NON_V9_SCORING_COIN_JSON_KEYS: ReadonlySet<string> = new Set([
+  "announcedDate",
+  "cmcSlug",
+  "collateral",
+  "dateHistory",
+  "exitMechanism",
+  "expectedLaunchDate",
+  "featuredContent",
+  "geckoId",
+  "governanceQuality",
+  "identifiers",
+  "infrastructures",
+  "jurisdiction",
+  "launchPhase",
+  "launchPhaseDetail",
+  "listingStatusReview",
+  "marketAvailability",
+  "milestones",
+  "notices",
+  "obituary",
+  "oneLiner",
+  "pegMechanism",
+  "pegScoreCoverage",
+  "priceBasis",
+  "windDownAnnouncedAt",
+  "windDownSourceUrl",
+  "yieldConfig",
+]);
+
+/**
+ * Compliance sidecar keys not read by V9 scoring (`genius` IS read by V9 mint
+ * authority extension and stays excluded from this allowlist).
+ */
+export const NON_V9_SCORING_COMPLIANCE_JSON_KEYS: ReadonlySet<string> = new Set([
+  "mica",
+]);
+
+function filterV9RelevantFiles(files: readonly string[], coinJsonDiff?: CoinJsonDiffContext): string[] {
+  const afterCoins = filterFilesByAllowedJsonKeys(files, {
+    isTargetFile: isCoinJsonFile,
+    allowedKeys: NON_V9_SCORING_COIN_JSON_KEYS,
+    diff: coinJsonDiff,
+  });
+  return filterFilesByAllowedJsonKeys(afterCoins, {
+    isTargetFile: (file) => COMPLIANCE_SIDECAR_PATH_PATTERN.test(file),
+    allowedKeys: NON_V9_SCORING_COMPLIANCE_JSON_KEYS,
+    diff: coinJsonDiff,
+  });
+}
+
+export function hasV9ContagionImpact(
+  files: readonly string[],
+  { coinJsonDiff }: { coinJsonDiff?: CoinJsonDiffContext } = {},
+): boolean {
   if (files.length === 0) return true;
   const normalized = files.map((raw) => normalizeRepoPath(raw));
   if (normalized.some((file) => isMalformedRepoPath(file))) return true;
-  return hasV9ContagionInput(normalized);
+  const relevant = filterV9RelevantFiles(normalized, coinJsonDiff);
+  if (relevant.length === 0) return false;
+  return hasV9ContagionInput(relevant);
 }
 
 export function hasV9ResourceImpact(
   files: readonly string[],
-  generatedArtifactIds: readonly string[] = selectChangedGeneratedArtifactIds(files),
-  { cwd = process.cwd(), fs }: { cwd?: string; fs?: PrImportGraphFs } = {},
+  generatedArtifactIds?: readonly string[],
+  { cwd = process.cwd(), fs, coinJsonDiff }: { cwd?: string; fs?: PrImportGraphFs; coinJsonDiff?: CoinJsonDiffContext } = {},
 ): boolean {
+  if (files.length === 0) return true;
+  const normalized = files.map((raw) => normalizeRepoPath(raw));
+  if (normalized.some((file) => isMalformedRepoPath(file))) return true;
+  // Filter non-V9-scoring coin/compliance JSON edits BEFORE artifact-id and
+  // v9GeneratedArtifactSourcePaths short-circuits, failing closed on any
+  // parse error, add/delete, missing diff context, or non-allowlisted key.
+  const relevant = filterV9RelevantFiles(normalized, coinJsonDiff);
+  if (relevant.length === 0) return false;
+  const effectiveArtifactIds = generatedArtifactIds && relevant.length === normalized.length
+    ? generatedArtifactIds
+    : selectChangedGeneratedArtifactIds(relevant);
   // Two artifacts the probe packs through an input rather than an output, so
   // the output-derived rule above cannot place them: the packed worker catalog
   // is the probe's `#pharos-full-catalog` input, and the evaluation build
   // manifest gates which inputs the fixture derives from that catalog.
-  if (generatedArtifactIds.includes("safety-score-v9-evaluation-build")) return true;
-  if (generatedArtifactIds.includes("stablecoin-worker-full-catalog")) return true;
-  return hasLaneInputImpact(files, v9ResourceLaneSpec({ cwd, fs }), { cwd, fs });
+  if (effectiveArtifactIds.includes("safety-score-v9-evaluation-build")) return true;
+  if (effectiveArtifactIds.includes("stablecoin-worker-full-catalog")) return true;
+  return hasLaneInputImpact(relevant, v9ResourceLaneSpec({ cwd, fs }), { cwd, fs });
 }
 
 export function classifyChangedFiles(
   changedFiles: readonly string[],
-  { reason }: { reason?: string } = {},
+  { reason, coinJsonDiff }: { reason?: string; coinJsonDiff?: CoinJsonDiffContext } = {},
 ): DeployClassification {
   const normalizedFiles = [...new Set(changedFiles.map((file) => normalizeRepoPath(file)))].sort();
   const pagesChanged = hasPagesDeployImpact(normalizedFiles);
   // Publishable Pages changes still drive the deploy; the PR artifact lane
   // builds only for the export's import closure or one of its declared inputs.
   const pagesDeployRequired = hasPagesPublishImpact(normalizedFiles);
-  const pagesArtifactRequired = hasPagesArtifactImpact(normalizedFiles);
+  const pagesArtifactRequired = hasPagesArtifactImpact(normalizedFiles, { coinJsonDiff });
   const workerChanged = hasWorkerDeployImpact(normalizedFiles);
   const workerDeployRequired = hasWorkerReleaseImpact(normalizedFiles);
   const generatedArtifactIds = selectChangedGeneratedArtifactIds(normalizedFiles);
@@ -219,8 +297,8 @@ export function classifyChangedFiles(
     playwrightFirefoxRequired: GENERATED_ARTIFACT_REGISTRY.some(
       (artifact) => generatedArtifactIds.includes(artifact.id) && artifact.requiredBrowsers?.includes("firefox"),
     ),
-    v9ContagionRequired: hasV9ContagionImpact(normalizedFiles),
-    v9ResourceRequired: hasV9ResourceImpact(normalizedFiles, generatedArtifactIds),
+    v9ContagionRequired: hasV9ContagionImpact(normalizedFiles, { coinJsonDiff }),
+    v9ResourceRequired: hasV9ResourceImpact(normalizedFiles, generatedArtifactIds, { coinJsonDiff }),
     reason:
       reason ??
       (normalizedFiles.length > 0
@@ -273,6 +351,7 @@ export function classifyDeployChanges({
   }
 
   return classifyChangedFiles(changedFiles, {
+    coinJsonDiff: { baseSha, headSha, execFile },
     reason:
       changedFiles.length > 0
         ? `Detected ${changedFiles.length} changed file(s) in push range`

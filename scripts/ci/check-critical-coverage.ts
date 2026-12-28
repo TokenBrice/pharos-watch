@@ -15,7 +15,6 @@ import {
   parseLcov,
   validateCriticalCoverageWaiverMetadata,
   validateCriticalOwnershipWaiverMetadata,
-  validateCriticalCoverageBaseline,
   selectChangedCriticalSources,
 } from "../lib/critical-coverage.mjs";
 import {
@@ -29,12 +28,12 @@ import {
 } from "../lib/critical-ownership.mts";
 import { collectGitPaths, parseChangedFileArgs } from "../lib/changed-files.mts";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
-import { requireCommittedCoverageRebaseline } from "../lib/critical-coverage-rebaseline.mts";
 import { collectTestTierViolations, type TestTierViolation } from "./check-test-tier";
 
 const WAIVER_REVIEW_HARD_FAIL_AGE_DAYS = 30;
 const WAIVER_REVIEW_PRINT_LIMIT = 10;
 
+export const DEFAULT_CRITICAL_COVERAGE_THRESHOLD = 75;
 const LCOV_PATH = "coverage/lcov.info";
 
 type CoverageWaivers = Record<string, {
@@ -69,8 +68,6 @@ interface CompletenessOptions {
 }
 
 interface CriticalCoverageCheckOptions {
-  /** Measured with the identical suite list, advisory touched-only runs only. */
-  baseLcov?: string;
   env?: NodeJS.ProcessEnv;
   fsImpl?: CoverageFs;
   execFile?: GitExec;
@@ -81,13 +78,35 @@ interface CriticalCoverageCheckOptions {
   exit?: ExitFunction;
 }
 
-// Explicit branch floors at external provider, authentication, scoring, and
-// publication boundaries. These cover the error paths that line coverage can miss.
+// Explicit branch floors at external provider, authentication, scoring, proxy,
+// and publication boundaries. These cover error paths that line coverage can miss.
 export const CRITICAL_COVERAGE_BRANCH_FLOORS: Record<string, number> = {
+  "functions/lib/proxy-utils.ts": 40,
+  "functions/lib/upstream-proxy.ts": 40,
+  "shared/lib/depeg-resolver/resolution.ts": 40,
+  "shared/lib/peg-score.ts": 40,
+  "shared/lib/safety-score-v9/evaluate-asset.ts": 40,
+  "shared/lib/safety-score-v9/evaluate-set.ts": 40,
+  "shared/lib/safety-score-v9/formula.ts": 40,
+  "shared/lib/safety-score-v9/score.ts": 40,
+  "worker/src/api/health.ts": 40,
+  "worker/src/api/stablecoin-detail.ts": 40,
+  "worker/src/api/status.ts": 40,
+  "worker/src/cron/daily-digest.ts": 40,
+  "worker/src/cron/detect-depegs.ts": 40,
+  "worker/src/cron/dex-liquidity/orchestrator.ts": 40,
+  "worker/src/cron/sync-live-reserves.ts": 40,
+  "worker/src/cron/sync-stablecoins.ts": 40,
+  "worker/src/handlers/scheduled.ts": 40,
+  "worker/src/lib/api-pagination.ts": 40,
   "worker/src/lib/auth.ts": 40,
   "worker/src/lib/evm-rpc.ts": 40,
-  "worker/src/lib/safety-scores.ts": 40,
+  "worker/src/lib/price-consensus.ts": 40,
   "worker/src/lib/price-publication-state.ts": 40,
+  "worker/src/lib/price-publish-policy.ts": 40,
+  "worker/src/lib/publication-contract.ts": 40,
+  "worker/src/lib/safety-scores.ts": 40,
+  "worker/src/lib/stablecoins-cache.ts": 40,
 };
 
 export function parseCoveragePercentage(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
@@ -124,39 +143,6 @@ export function getChangedFilesFromGit(
     const message = `[coverage] Could not diff against explicit ref "${ref}": ${String(err).slice(0, 200)}`;
     consoleImpl.error(message);
     throw new Error(message, { cause: err });
-  }
-}
-
-function loadCoverageBaseline(
-  path: string,
-  {
-    fsImpl = fs,
-    consoleImpl = console,
-    exit = process.exit,
-  }: { fsImpl?: CoverageFs; consoleImpl?: CoverageConsole; exit?: ExitFunction } = {},
-): Record<string, unknown> | null {
-  if (!fsImpl.existsSync(path)) {
-    consoleImpl.error(`[coverage] Missing baseline file ${path}. Create or refresh it with the explicit update-critical-coverage-baseline maintenance command.`);
-    exit(1);
-    return null;
-  }
-  try {
-    const parsed: unknown = JSON.parse(fsImpl.readFileSync(path, "utf8"));
-    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new Error("Baseline must be a non-null record");
-    }
-    const record = parsed as Record<string, unknown>;
-    if ("files" in record) {
-      if (record.files === null || typeof record.files !== "object" || Array.isArray(record.files)) {
-        throw new Error("Baseline files must be a non-null record");
-      }
-      return record.files as Record<string, unknown>;
-    }
-    return record;
-  } catch (err) {
-    consoleImpl.error(`[coverage] Failed to parse baseline file ${path}: ${String(err).slice(0, 200)}`);
-    exit(1);
-    return null;
   }
 }
 
@@ -275,15 +261,6 @@ export function runCriticalCoverageCompletenessGuard({
   return false;
 }
 
-function coverageBaselineCompareRef(env: NodeJS.ProcessEnv): string {
-  const ref = (env.CRITICAL_COVERAGE_COMPARE_REF ?? env.PR_BASE_SHA ?? env.GITHUB_BASE_SHA
-    ?? (env.CI ? parseChangedFileArgs([], env).base : "")).trim();
-  if (!ref || isAllZeroSha(ref)) {
-    throw new Error("Baseline decrease validation requires a nonzero comparison base. Set CRITICAL_COVERAGE_COMPARE_REF or PR_BASE_SHA to the frozen base commit.");
-  }
-  return ref;
-}
-
 /**
  * The nightly tier's structural contract (`check-test-tier.ts`) rides the
  * completeness gate: it runs on every non-doc PR, and a tier move that leaves
@@ -306,9 +283,6 @@ function reportTestTierViolations(
 }
 
 export function runCriticalCoverageCompletenessCheck({
-  env = process.env,
-  fsImpl = fs,
-  execFile = execFileSync as GitExec,
   consoleImpl = console,
   completenessOptions = {},
   testTierViolations,
@@ -316,31 +290,11 @@ export function runCriticalCoverageCompletenessCheck({
 }: CriticalCoverageCheckOptions = {}): boolean {
   if (!reportTestTierViolations(testTierViolations ?? collectTestTierViolations(), consoleImpl, exit)) return false;
   if (!runCriticalCoverageCompletenessGuard({ ...completenessOptions, consoleImpl, exit })) return false;
-  const baselinePath = env.CRITICAL_COVERAGE_BASELINE_FILE ?? ".ci/critical-coverage-baseline.json";
-  const baseline = loadCoverageBaseline(baselinePath, { fsImpl, consoleImpl, exit });
-  if (baseline === null) return false;
-  try {
-    const compareRef = coverageBaselineCompareRef(env);
-    const threshold = parseCoveragePercentage(env, "CRITICAL_COVERAGE_THRESHOLD", 40);
-    const lineMinimum = (source: string) => CRITICAL_COVERAGE_LINE_FLOORS[source] ?? threshold;
-    const errors = validateCriticalCoverageBaseline(baseline, completenessOptions.criticalFiles ?? CRITICAL_FILES, lineMinimum);
-    if (errors.length > 0) throw new Error(`Invalid critical coverage baseline: ${errors.join("; ")}`);
-    requireCommittedCoverageRebaseline(compareRef, baselinePath, {
-      candidate: baseline as Record<string, number>,
-      lineMinimum,
-      branchMinimum: (source) => CRITICAL_COVERAGE_BRANCH_FLOORS[source] ?? null,
-    }, execFile);
-  } catch (error) {
-    consoleImpl.error(`[coverage] ${error instanceof Error ? error.message : String(error)}`);
-    exit(1);
-    return false;
-  }
-  consoleImpl.log("[coverage] Critical coverage completeness and baseline decrease checks passed (no coverage measurement).");
+  consoleImpl.log("[coverage] Critical coverage completeness passed (no coverage measurement).");
   return true;
 }
 
 export function runCriticalCoverageCheck({
-  baseLcov,
   env = process.env,
   fsImpl = fs,
   execFile = execFileSync as GitExec,
@@ -350,18 +304,15 @@ export function runCriticalCoverageCheck({
   exit = process.exit,
 }: CriticalCoverageCheckOptions = {}): void {
   let threshold: number;
-  let ratchetTolerance: number;
   try {
-    threshold = parseCoveragePercentage(env, "CRITICAL_COVERAGE_THRESHOLD", 40);
-    ratchetTolerance = parseCoveragePercentage(env, "CRITICAL_COVERAGE_RATCHET_TOLERANCE", 0);
+    threshold = parseCoveragePercentage(env, "CRITICAL_COVERAGE_THRESHOLD", DEFAULT_CRITICAL_COVERAGE_THRESHOLD);
   } catch (error) {
     consoleImpl.error(`[coverage] Invalid coverage environment: ${error instanceof Error ? error.message : String(error)}`);
     exit(1);
     return;
   }
-  const baselinePath = env.CRITICAL_COVERAGE_BASELINE_FILE ?? ".ci/critical-coverage-baseline.json";
   const compareRef = (env.CRITICAL_COVERAGE_COMPARE_REF ?? "").trim();
-  const ratchetAll = env.CRITICAL_COVERAGE_RATCHET_ALL === "1";
+  const checkAll = env.CRITICAL_COVERAGE_RATCHET_ALL === "1" || (!compareRef && parseChangedFilesFromEnv(env).length === 0);
 
   if (!reportTestTierViolations(testTierViolations ?? collectTestTierViolations(), consoleImpl, exit)) return;
   if (!runCriticalCoverageCompletenessGuard({ ...completenessOptions, consoleImpl, exit })) {
@@ -376,65 +327,38 @@ export function runCriticalCoverageCheck({
 
   const lcov = fsImpl.readFileSync(LCOV_PATH, "utf8");
   const parsed = parseLcov(lcov);
-  const baseline = loadCoverageBaseline(baselinePath, { fsImpl, consoleImpl, exit });
-  if (baseline === null) return;
-  const baselineErrors = validateCriticalCoverageBaseline(
-    baseline,
-    completenessOptions.criticalFiles ?? CRITICAL_FILES,
-    (file) => CRITICAL_COVERAGE_LINE_FLOORS[file] ?? threshold,
-  );
-  if (baselineErrors.length > 0) {
-    consoleImpl.error("[coverage] Invalid critical coverage baseline:");
-    for (const error of baselineErrors) {
-      consoleImpl.error(`  ${error}`);
-    }
-    exit(1);
-    return;
-  }
-  const changedFromEnv = parseChangedFilesFromEnv(env);
-  let changedFiles = changedFromEnv;
-  if (changedFiles.length === 0) {
-    if (env.CI) {
-      const { base, head } = parseChangedFileArgs([], env);
-      changedFiles = collectGitPaths(
-        { kind: "range", base: compareRef || base, head, noRenames: true },
-        { execFile: (file, args, options) => execFile(file, args, options).toString() },
-      );
-    } else {
-      try {
-        changedFiles = getChangedFilesFromGit(compareRef, { execFile, consoleImpl });
-      } catch {
-        exit(1);
-        return;
+  const enrolledFiles = completenessOptions.criticalFiles ?? CRITICAL_FILES;
+
+  let coverageScope: readonly string[] = enrolledFiles;
+  if (!checkAll) {
+    const changedFromEnv = parseChangedFilesFromEnv(env);
+    let changedFiles = changedFromEnv;
+    if (changedFiles.length === 0) {
+      if (env.CI) {
+        const { base, head } = parseChangedFileArgs([], env);
+        changedFiles = collectGitPaths(
+          { kind: "range", base: compareRef || base, head, noRenames: true },
+          { execFile: (file, args, options) => execFile(file, args, options).toString() },
+        );
+      } else {
+        try {
+          changedFiles = getChangedFilesFromGit(compareRef, { execFile, consoleImpl });
+        } catch {
+          exit(1);
+          return;
+        }
       }
     }
+    const ownershipBase = compareRef || env.PR_BASE_SHA;
+    const baseOwnership = ownershipBase ? deriveBaseCriticalOwnership(ownershipBase, changedFiles, execFile) : new Map();
+    const touchedCritical = selectChangedCriticalSources(changedFiles, baseOwnership);
+    coverageScope = touchedCritical.length === 0 ? enrolledFiles : touchedCritical;
   }
-  try {
-    requireCommittedCoverageRebaseline(coverageBaselineCompareRef(env), baselinePath, {
-      candidate: baseline as Record<string, number>,
-      lineMinimum: (file) => CRITICAL_COVERAGE_LINE_FLOORS[file] ?? threshold,
-      branchMinimum: (file) => CRITICAL_COVERAGE_BRANCH_FLOORS[file] ?? null,
-    }, execFile);
-  } catch (error) {
-    consoleImpl.error(`[coverage] ${error instanceof Error ? error.message : String(error)}`);
-    exit(1);
-    return;
-  }
-  const ownershipBase = compareRef || env.PR_BASE_SHA;
-  const baseOwnership = ownershipBase ? deriveBaseCriticalOwnership(ownershipBase, changedFiles, execFile) : new Map();
-  const touchedCritical = selectChangedCriticalSources(changedFiles, baseOwnership);
-  // A plumbing-only diff has no touched source to scope, so measure the full
-  // include set. Local/manual runs also keep full coverage.
-  const coverageScope = ratchetAll || touchedCritical.length === 0 ? CRITICAL_FILES : touchedCritical;
+
   let failed = false;
-  consoleImpl.log(`[coverage] Critical file line coverage threshold: ${threshold.toFixed(1)}%`);
-  if (ratchetAll) {
-    consoleImpl.log("[coverage] Ratchet targets: all critical files (CRITICAL_COVERAGE_RATCHET_ALL=1)");
-  } else if (touchedCritical.length > 0) {
-    consoleImpl.log(`[coverage] Ratchet targets (touched critical files): ${touchedCritical.join(", ")}`);
-  } else {
-    consoleImpl.log("[coverage] No touched critical files detected; ratchet checks skipped.");
-  }
+  consoleImpl.log(
+    `[coverage] Critical file fixed line floor: ${threshold.toFixed(1)}% default (${coverageScope.length} file(s) checked)`,
+  );
 
   for (const file of coverageScope) {
     const cov = findCoverageFor(file, parsed);
@@ -450,7 +374,7 @@ export function runCriticalCoverageCheck({
       failed = true;
       consoleImpl.error(`[coverage] FAIL ${file}: ${line} < ${fileThreshold.toFixed(1)}%`);
     } else {
-      consoleImpl.log(`[coverage] PASS ${file}: ${line} (threshold ${fileThreshold.toFixed(1)}%)`);
+      consoleImpl.log(`[coverage] PASS ${file}: ${line} (floor ${fileThreshold.toFixed(1)}%)`);
     }
 
     const branchThreshold = CRITICAL_COVERAGE_BRANCH_FLOORS[file];
@@ -465,40 +389,9 @@ export function runCriticalCoverageCheck({
         );
       } else {
         consoleImpl.log(
-          `[coverage] BRANCH PASS ${file}: ${cov.branchPct.toFixed(1)}% (${cov.brh}/${cov.brf}) (threshold ${branchThreshold.toFixed(1)}%)`,
+          `[coverage] BRANCH PASS ${file}: ${cov.branchPct.toFixed(1)}% (${cov.brh}/${cov.brf}) (floor ${branchThreshold.toFixed(1)}%)`,
         );
       }
-    }
-  }
-
-  const paired = !ratchetAll && env.CRITICAL_COVERAGE_TOUCHED_ONLY === "1";
-  const measuredBase = paired ? parseLcov(baseLcov ?? "") : null;
-  const reference = paired ? "matched base" : "baseline";
-  const ratchetTargets = ratchetAll ? CRITICAL_FILES : touchedCritical;
-  for (const file of ratchetTargets) {
-    const baselinePctRaw = measuredBase
-      ? findCoverageFor(file, measuredBase)?.pct.toFixed(1)
-      : baseline[file];
-    const baselinePct = Number.parseFloat(String(baselinePctRaw));
-    if (!Number.isFinite(baselinePct)) {
-      failed = true;
-      consoleImpl.error(`[coverage] MISSING BASELINE: ${file} in ${paired ? "matched base LCOV" : baselinePath}`);
-      continue;
-    }
-    const cov = findCoverageFor(file, parsed);
-    if (!cov) continue; // already failed above
-
-    const currentPct = Number.parseFloat(cov.pct.toFixed(1));
-    const floor = baselinePct - ratchetTolerance;
-    if (currentPct + 1e-9 < floor) {
-      failed = true;
-      consoleImpl.error(
-        `[coverage] REGRESSION ${file}: ${currentPct.toFixed(1)}% < ${reference} ${baselinePct.toFixed(1)}% (tolerance ${ratchetTolerance.toFixed(1)}%)`,
-      );
-    } else {
-      consoleImpl.log(
-        `[coverage] RATCHET PASS ${file}: ${currentPct.toFixed(1)}% vs ${reference} ${baselinePct.toFixed(1)}%`,
-      );
     }
   }
 
@@ -510,7 +403,7 @@ export function runCriticalCoverageCheck({
 }
 
 if (isDirectRun(import.meta.url, process.argv[1])) {
-  // Enrollment, waivers and committed baseline decreases need no LCOV report,
+  // Enrollment, waivers, and nightly-tier checks need no LCOV report,
   // so this guard runs on every non-doc PR static validation path.
   if (process.argv.slice(2).includes("--completeness")) {
     runCriticalCoverageCompletenessCheck();

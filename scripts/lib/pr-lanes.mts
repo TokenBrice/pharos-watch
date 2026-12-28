@@ -22,6 +22,7 @@ export type PrLaneSelector = "always" | "code" | "og-render-check" | "pages-arti
 export type PrLaneId =
   | "preflight"
   | "static-compile"
+  | "static-typed-lint"
   | "static-guards"
   | "og-render-check"
   | "tests"
@@ -133,9 +134,9 @@ export const PR_LOCAL_V9_RESOURCE_COMMAND: PrLaneCommandDefinition = {
 
 /**
  * Lane budgets are the owner's measured PR targets (test shard 200 s, Pages
- * 200 s, V9 guard 180 s, V9 queue 200 s, guards 120 s, OG render 120 s,
- * compile 140 s), not timeouts. `preflight` and `gate` are seconds-long
- * bookkeeping jobs and carry none.
+ * 200 s, V9 guard 180 s, V9 queue 200 s, guards 120 s, typed lint 120 s,
+ * OG render 120 s, compile 140 s), not timeouts. `preflight` and `gate` are
+ * seconds-long bookkeeping jobs and carry none.
  */
 export const PR_LANES: readonly PrLaneDefinition[] = [
   {
@@ -164,7 +165,7 @@ export const PR_LANES: readonly PrLaneDefinition[] = [
     id: "v9-resource-queue",
     selector: "v9-resource",
     budgetSeconds: 200,
-    // Four PR Queue+Parity cohorts (343/commit-expiry, 560/none, 343/eval, 343/none)
+    // Two PR Queue+Parity cohorts (343/commit-expiry, 560/none; all 5 run nightly)
     // with decoupled queue || parity LPT scheduling (330s PR describe timeout inside 8m cap).
     timeoutMinutes: 8,
     commands: [{ id: "v9-resource-queue", program: "npm", args: ["run", "test:v9-resource", "--", "--part=queue"] }],
@@ -175,6 +176,13 @@ export const PR_LANES: readonly PrLaneDefinition[] = [
     budgetSeconds: 120,
     timeoutMinutes: 20,
     commands: [{ id: "pr-static-guards", program: "npm", args: ["run", "check:pr:static", "--", "--group=guards"] }],
+  },
+  {
+    id: "static-typed-lint",
+    selector: "code",
+    budgetSeconds: 120,
+    timeoutMinutes: 20,
+    commands: [{ id: "pr-static-typed-lint", program: "npm", args: ["run", "check:pr:static", "--", "--group=typed-lint"] }],
   },
   {
     id: "og-render-check",
@@ -246,6 +254,7 @@ export function buildPrLaneCommandArgs(
       break;
     case "pr-static":
     case "pr-static-compile":
+    case "pr-static-typed-lint":
     case "pr-static-guards":
     case "test-corpus-budget":
     case "new-asset-evidence-packet":
