@@ -667,6 +667,18 @@
         "worker/src/lib/supply-integrity.ts"
       ],
       "origin": "#2867, overnight issue resolution, Operator ruling of December 28, 2026"
+    },
+    {
+      "id": "DEC-20261228-10",
+      "date": "2026-12-28",
+      "domain": "scores",
+      "question": "Can an autoUSD redemption qualify when only the withdrawal estimate reverts?",
+      "decision": "For autoUSD alone, require same-block proof that every requested share can be redeemed and that the simulated redemption pays the full preview within the existing cost limit. Withhold on a pause, shortfall, failure or missing proof. The expected score recovery to about 71 B is approved. Hold any other score move.",
+      "bindsTo": [
+        "worker/src/lib/exit-execution/erc4626-instant.ts",
+        "shared/data/methodology-changelogs/redemption-backstop/v4.json"
+      ],
+      "origin": "#2814, overnight issue resolution, Operator ruling of December 28, 2026"
     }
   ]
 }

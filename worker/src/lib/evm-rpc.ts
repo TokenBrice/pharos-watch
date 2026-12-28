@@ -59,8 +59,8 @@ export interface EvmRpcOptions {
   rpcAffinity?: { url?: string };
   /** Pin every read to this one endpoint with no failover; the caller owns the next attempt. */
   onlyRpcUrl?: string;
-  /** An endpoint executed calls of a batch that then failed in part or was dropped, so an answer may be lost. */
-  onIncompleteBatch?: () => void;
+  /** Some answers were lost. A dropped revert can rule out trying another provider. */
+  onIncompleteBatch?: (droppedRevert: boolean) => void;
   /** Optional streamed response-body ceiling; omitted callers retain the fetch helper's default. */
   maxResponseBytes?: number;
   /** Absolute wall-clock deadline. Each retry/fallback caps its timeout to the remaining time. */
@@ -76,8 +76,8 @@ export interface EvmRpcOptions {
   maxRetries?: number;
   /** Reject null batch members at this endpoint when the caller requires observed evidence. */
   requireNonNullResults?: boolean;
-  /** Proof reads: admit only JSON-RPC 2.0 success envelopes, so a wrong version or any `error` member rejects the endpoint. */
-  strictEnvelope?: boolean;
+  /** Require JSON-RPC 2.0 successes. Detailed callers can retain well-formed error rows for inspection. */
+  strictEnvelope?: boolean | "preserve-batch-errors";
   /** Gas limit for eth_call (hex string, e.g. "0x7A120"). Needed for cross-contract calls. */
   gas?: string;
   /** Maximum number of calls per Multicall3 aggregate3 request. Defaults to one request for the full input. */
@@ -736,6 +736,11 @@ function isStrictSuccessEnvelope(row: object): boolean {
   return "jsonrpc" in row && row.jsonrpc === "2.0" && "result" in row && !("error" in row);
 }
 
+function isStrictErrorEnvelope(row: JsonRpcEnvelope<unknown>): boolean {
+  return "jsonrpc" in row && row.jsonrpc === "2.0" && !("result" in row) &&
+    Number.isInteger(row.error?.code) && typeof row.error?.message === "string";
+}
+
 function preferRpcAffinity(urls: string[], options?: EvmRpcOptions): string[] {
   const preferred = options?.rpcAffinity?.url;
   const index = preferred == null ? -1 : urls.indexOf(preferred);
@@ -989,7 +994,8 @@ async function runEvmRpcBatch<Value>(
       // at least one rate-limit error. Preserve mixed executed outcomes (successes
       // or code-3 reverts alongside a throttled sibling) without pinning affinity.
       const rows = [...byId.values()];
-      if (options?.strictEnvelope && !rows.every(isStrictSuccessEnvelope)) continue;
+      if (options?.strictEnvelope && !rows.every(row => isStrictSuccessEnvelope(row) ||
+          (options.strictEnvelope === "preserve-batch-errors" && isStrictErrorEnvelope(row)))) continue;
       const hasBatchNotExecuted = rows.some(row => row.error != null && isRpcBatchNotExecutedError(row.error));
       const hasRateLimit = rows.some(row => row.error != null && isRpcRateLimitError(row.error));
       const hasExecutedOutcome = rows.some(row => row.error == null || isRpcExecutionRevertError(row.error));
@@ -1009,7 +1015,10 @@ async function runEvmRpcBatch<Value>(
       demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
     } finally {
       const executed = answers.filter(isExecutedRow).length;
-      if (executed > 0 && (!used || executed < calls.length)) options?.onIncompleteBatch?.();
+      if (executed > 0 && (!used || executed < calls.length)) {
+        options?.onIncompleteBatch?.(!used && answers.some(row => row != null && typeof row === "object" &&
+          "error" in row && row.error != null && typeof row.error === "object" && isRpcExecutionRevertError(row.error)));
+      }
     }
   }
 
