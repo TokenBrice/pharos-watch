@@ -461,7 +461,7 @@ export async function buildPrimaryPricePlan(
     !curveOracleAllowed && !hiveMarketAllowed && !chainlinkMarketAllowed &&
     !okxAllowed && !bitgetAllowed && !bitvavoAllowed && !gateAllowed && !kucoinAllowed && !usdsUniswapV4Eligible
   ) {
-    logWorkerEventArgs("handler", "warn", "[primary-prices] No live primary fetches admitted. Continuing with local DL/DEX inputs only");
+    logWorkerEventArgs("handler", "warn", "[primary-prices] No live primary fetches admitted");
   }
 
   const geckoIds = [...new Set(candidates.map((asset) => asset.geckoId).filter(isUsableGeckoId))];
