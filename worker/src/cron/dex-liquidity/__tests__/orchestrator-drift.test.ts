@@ -337,12 +337,17 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
     expect(confirmed.qualityDriftSeverity).toBe("high");
   });
 
-  it("opens no chain candidate while the baseline is held, then adopts the next settled one", () => {
-    const base = { flag: "chain-tvl-drop:base", consecutiveRuns: 1, baselineValue: 1e7, observedValue: 5e6 };
-    const held = drift({ previousCandidates: [base], previousChainTvl: null, currentChainTvl: { base: 5e6, ethereum: 5e6 } });
-    expect(held.qualityDriftCandidates).toEqual([{ ...base, consecutiveRuns: 2 }]);
-    const next = drift({ previousCandidates: readCandidates(held), previousChainTvl: { base: 5e6, ethereum: 5e6 }, currentChainTvl: { base: 5e6, ethereum: 4e6 } });
-    expect(next.qualityDriftCandidates.map(({ flag, baselineValue }) => [flag, baselineValue])).toEqual([["chain-tvl-drop:base", 1e7], ["chain-tvl-drop:ethereum", 5e6]]);
+  it("measures a chain loss from the baseline carried across a held run", () => {
+    const run = (carried: number, base: number, previousCandidates: DexLiquidityDriftCandidate[] = []) =>
+      drift({ previousCandidates, previousChainTvl: { base: carried }, currentChainTvl: { base } });
+    expect(run(2e7, 3e7).qualityDriftCandidates).toEqual([]);
+    const dropped = run(2e7, 1e7);
+    expect(dropped.qualityDriftCandidates).toEqual([{ flag: "chain-tvl-drop:base", consecutiveRuns: 1, baselineValue: 2e7, observedValue: 1e7 }]);
+    // Replaying the last observation with one run less leaves the candidate as it was.
+    expect(run(2e7, 1e7, dropped.qualityDriftCandidates.map((c) => ({ ...c, consecutiveRuns: 0 })))).toMatchObject({
+      cohortDriftFlags: [], qualityDriftCandidates: dropped.qualityDriftCandidates });
+    expect(run(1e7, 1e7, readCandidates(dropped))).toMatchObject({
+      cohortDriftFlags: ["chain-tvl-drop:base"], qualityDriftCandidates: [{ baselineValue: 2e7, consecutiveRuns: 2 }] });
   });
 
   it("keeps a lasting chain loss flagged instead of rebaselining it", () => {

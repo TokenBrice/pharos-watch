@@ -5,7 +5,7 @@ import { logWorkerEventArgs } from "../../lib/structured-log";
 import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DexLiquidityCronMetadata, DexLiquidityProtocolTvlQuarantine } from "../../lib/schemas";
 import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
-import type { DexPriceObs, FullScoreResult, GlobalAgg, LiquidityMetrics } from "./types";
+import type { DexPriceObs, FullScoreResult, GlobalAgg, LiquidityMetrics, PoolIdentitySummary } from "./types";
 import { round4 } from "@shared/lib/math";
 import { median } from "@shared/lib/stats";
 import {
@@ -170,32 +170,76 @@ function parsePreviousChainTvl(value: string | null | undefined): Record<string,
   }
 }
 
-type ChainTvlBaselineHeldReason = "previous-run-pool-identity-deferred" | "previous-run-pool-identity-read-failed";
+type ChainTvlBaselineHeldReason =
+  | "previous-run-pool-identity-deferred"
+  | "previous-run-pool-identity-malformed"
+  | "previous-run-pool-identity-read-failed"
+  | "previous-run-missing"
+  | "previous-chain-tvl-unreadable"
+  | "settled-chain-tvl-read-failed";
 
-/** Reads the identity deferrals of the run that published the previous global row, which need not be the newest run. */
-async function readChainTvlBaselineHold(
+/** Flag vocabulary of the per-chain series in `orchestrator-drift.ts`. */
+const CHAIN_TVL_DROP_FLAG_PREFIX = "chain-tvl-drop:";
+
+/** A run can start this long before its generation's clock: lease waits and inline stage recovery come first. */
+const PUBLISHING_RUN_LOOKBACK_SEC = 1_800;
+
+/**
+ * Chain TVL of the last publication proven to have settled pool identities. Deferred identities can count a pool
+ * twice, so such a publication is never adopted; the baseline carried in run metadata stays in force instead.
+ * `history` must hold only runs on the current TVL basis.
+ */
+async function readSettledChainTvl(
   db: D1Database,
-  published: { publication_generation_id?: string | null; updated_at: number | null } | null,
-): Promise<ChainTvlBaselineHeldReason | null> {
-  if (!published?.publication_generation_id || published.updated_at == null) return null;
-  let reason: ChainTvlBaselineHeldReason | null = null;
-  let detail: string | number = 0;
+  published: { publication_generation_id?: string | null; updated_at: number | null; chain_tvl_json: string | null },
+  history: ParsedPreviousCronRow[],
+): Promise<{ heldReason: ChainTvlBaselineHeldReason | null; chainTvl: Record<string, number> | null }> {
+  let heldReason: ChainTvlBaselineHeldReason | null = null;
+  let detail: unknown = published.publication_generation_id ?? null;
   try {
-    const run = await db.prepare(
-      `SELECT json_extract(metadata, '$.poolIdentity.deferred') AS deferred
+    const run = published.publication_generation_id && published.updated_at != null ? await db.prepare(
+      // json_extract alone reads JSON false as 0, so the type travels with the value.
+      `SELECT json_type(metadata, '$.poolIdentity.deferred') AS deferred_type,
+              json_extract(metadata, '$.poolIdentity.deferred') AS deferred
        FROM cron_runs
        WHERE job = 'sync-dex-liquidity' AND status IN ('ok', 'degraded') AND started_at >= ?
          AND json_extract(CASE WHEN json_valid(metadata) THEN metadata ELSE '{}' END, '$.persistence.generationId') = ?
        ORDER BY started_at DESC LIMIT 1`,
-    ).bind(published.updated_at - 60, published.publication_generation_id).first<{ deferred: number | null }>();
-    detail = run?.deferred ?? 0;
-    if (detail !== 0) reason = "previous-run-pool-identity-deferred";
+    ).bind(published.updated_at - PUBLISHING_RUN_LOOKBACK_SEC, published.publication_generation_id)
+      .first<{ deferred_type: string | null; deferred: unknown }>() : null;
+    if (!run) {
+      heldReason = "previous-run-missing";
+    } else if (run.deferred_type !== "integer" || typeof run.deferred !== "number" ||
+      !Number.isInteger(run.deferred) || run.deferred < 0) {
+      heldReason = "previous-run-pool-identity-malformed";
+      detail = run.deferred_type ?? null;
+    } else if (run.deferred !== 0) {
+      heldReason = "previous-run-pool-identity-deferred";
+      detail = run.deferred;
+    }
   } catch (err) {
+    heldReason = "previous-run-pool-identity-read-failed";
     detail = toErrorMessage(err);
-    reason = "previous-run-pool-identity-read-failed";
   }
-  if (reason) logWorkerEventArgs("handler", "warn", `[dex-liquidity] chain TVL baseline held: ${reason}:`, detail);
-  return reason;
+  let chainTvl = heldReason ? null : parsePreviousChainTvl(published.chain_tvl_json);
+  if (chainTvl) return { heldReason: null, chainTvl };
+  heldReason ??= "previous-chain-tvl-unreadable";
+  try {
+    const carried = await db.prepare(
+      `SELECT json_extract(metadata, '$.sourceCoverage.settledChainTvl') AS settled_chain_tvl
+       FROM cron_runs WHERE id IN (SELECT value FROM json_each(?))
+       ORDER BY started_at DESC, id DESC`,
+    ).bind(JSON.stringify(history.map((row) => row.id))).all<{ settled_chain_tvl: string | null }>();
+    for (const row of carried.results) {
+      chainTvl = parsePreviousChainTvl(row.settled_chain_tvl);
+      if (chainTvl) break;
+    }
+  } catch (err) {
+    heldReason = "settled-chain-tvl-read-failed";
+    detail = toErrorMessage(err);
+  }
+  logWorkerEventArgs("handler", "warn", `[dex-liquidity] chain TVL baseline held: ${heldReason}:`, detail);
+  return { heldReason, chainTvl };
 }
 
 /** Trailing window (productive published runs) used for the coverage/value guard baselines. */
@@ -347,6 +391,10 @@ export interface DexLiquidityPostScoreAnalysis {
     baselineReadFailures: DexLiquidityBaselineReadFailure[];
     /** Why the previous chain TVL was not adopted as a new drift baseline; null when it was eligible. */
     chainTvlBaselineHeldReason: ChainTvlBaselineHeldReason | null;
+    /** Whole-dollar chain TVL of the newest settled run up to this one, for runs whose predecessor is held. */
+    settledChainTvl: Record<string, number> | null;
+    /** Chain drops this run seemed to recover from, kept open because its own pool identities were unsettled. */
+    chainTvlRecoveryHeldFlags: string[];
     priceObservationCoins: number;
     weakCoverageCoins: number;
     measuredBalanceCoveragePct: number;
@@ -368,6 +416,8 @@ export async function analyzeDexLiquidityPostScoring(params: {
   db: D1Database;
   currentGenerationId?: string;
   poolRejections?: PoolProcessingRejection[];
+  /** This run's identity lookups. Absent counts as unsettled, so it cannot clear a chain-TVL drop. */
+  poolIdentity: Pick<PoolIdentitySummary, "deferred"> | undefined;
   scoreResults: Map<string, FullScoreResult>;
   globalAgg: GlobalAgg;
   retainedPoolsByStablecoin: Map<string, LiquidityMetrics["topPools"]>;
@@ -508,10 +558,9 @@ export async function analyzeDexLiquidityPostScoring(params: {
   const previousOnCurrentBasis = previousGlobalRow == null || isCurrentTvlBasis(previousGlobalRow.methodology_version);
   const cohortsComparable = previousOnCurrentBasis &&
     parsedPreviousCronRows.every((row) => isCurrentTvlBasis(row.metadata.methodologyVersion));
-  // Pools whose DefiLlama identity was deferred can be counted twice, so that run's chain TVL opens no new
-  // comparison. Carried candidates keep their own baselines. Runs without the telemetry are compared as before.
-  const chainTvlBaselineHeldReason = cohortsComparable
-    ? await readChainTvlBaselineHold(params.db, previousGlobalRow) : null;
+  const { heldReason: chainTvlBaselineHeldReason, chainTvl: previousChainTvl } = cohortsComparable && previousGlobalRow
+    ? await readSettledChainTvl(params.db, previousGlobalRow, parsedPreviousCronRows)
+    : { heldReason: null, chainTvl: null };
   const previousWatchlistRows = previousOnCurrentBasis && watchlistRead.status === "fulfilled"
     ? watchlistRead.value.results : [];
   const publishedCoinTvlRows = coinTvlRead.status === "fulfilled" ? coinTvlRead.value.results : [];
@@ -934,9 +983,12 @@ export async function analyzeDexLiquidityPostScoring(params: {
     }
   }
 
-  const driftSummary = computeDexLiquidityDriftSummary({
+  const summarizeDrift = (
+    previousCandidates: DexLiquidityDriftCandidate[],
+    currentChainTvl: Record<string, number>,
+  ) => computeDexLiquidityDriftSummary({
     previousSummary: previousDriftBaseline.summary,
-    previousCandidates: previousDriftBaseline.candidates,
+    previousCandidates,
     priceObservations: params.priceObservations,
     stagedMergedCount: params.stagedMergedCount,
     stagedSkippedCount: params.stagedSkippedCount,
@@ -950,13 +1002,33 @@ export async function analyzeDexLiquidityPostScoring(params: {
       [...(previousOnCurrentBasis ? previousTopCoverageRows ?? [] : []), ...previousCoinTvlRows]
         .map((row) => [row.stablecoin_id, row.total_tvl_usd]),
     ),
-    previousChainTvl: cohortsComparable && !chainTvlBaselineHeldReason ? parsePreviousChainTvl(previousGlobalRow?.chain_tvl_json) : null,
-    currentChainTvl: params.globalAgg.chainTvl,
+    previousChainTvl,
+    currentChainTvl,
     previousSourceFamilyPools: cohortsComparable
       ? previousDriftBaseline.summary?.retainedPoolCountBySourceFamily ?? null : null,
     currentSourceFamilyPools: retainedPoolCountBySourceFamily,
     previousSourceMixById,
   });
+  let driftSummary = summarizeDrift(previousDriftBaseline.candidates, params.globalAgg.chainTvl);
+  const identitiesSettled = params.poolIdentity?.deferred === 0;
+  const heldRecoveries = identitiesSettled ? [] : previousDriftBaseline.candidates.filter(({ flag }) =>
+    flag.startsWith(CHAIN_TVL_DROP_FLAG_PREFIX) &&
+    ![...driftSummary.qualityDriftCandidates, ...driftSummary.qualityDriftRebaselined].some((entry) => entry.flag === flag));
+  if (heldRecoveries.length > 0) {
+    // Double-counted pools can fake a recovery. Replay the last observation without counting this run as another one.
+    driftSummary = summarizeDrift(
+      previousDriftBaseline.candidates.map((candidate) => heldRecoveries.includes(candidate)
+        ? { ...candidate, consecutiveRuns: candidate.consecutiveRuns - 1 } : candidate),
+      { ...params.globalAgg.chainTvl, ...Object.fromEntries(heldRecoveries.map(({ flag, observedValue }) =>
+        [flag.slice(CHAIN_TVL_DROP_FLAG_PREFIX.length), observedValue])) },
+    );
+  }
+  // A settled run becomes the newest baseline; any other hands on the one it was compared with.
+  const nextChainTvl = identitiesSettled && cohortsComparable ? params.globalAgg.chainTvl : previousChainTvl;
+  const settledChainTvl = nextChainTvl && Object.fromEntries(Object.entries(nextChainTvl).map(([chain, tvl]) =>
+    // A reviewed level replaces the baseline it retired.
+    [chain, Math.round(driftSummary.qualityDriftRebaselined
+      .find(({ flag }) => flag === `${CHAIN_TVL_DROP_FLAG_PREFIX}${chain}`)?.acceptedValue ?? tvl)]));
 
   return {
     currentCoverage,
@@ -1017,6 +1089,8 @@ export async function analyzeDexLiquidityPostScoring(params: {
       previousCoverageClasses,
       baselineReadFailures,
       chainTvlBaselineHeldReason,
+      settledChainTvl,
+      chainTvlRecoveryHeldFlags: heldRecoveries.map(({ flag }) => flag),
       priceObservationCoins: params.priceObservations.size,
       weakCoverageCoins: params.weakCoverageCoinsBeforeFallback,
       measuredBalanceCoveragePct,

@@ -94,6 +94,7 @@ function makeAnalysisInput({ db, ...overrides }: Partial<Parameters<typeof analy
     db: onCurrentTvlBasis(db ?? mockAnalysisDb()),
     scoreResults: new Map([["usdt-tether", BASE_SCORE_RESULT]]),
     globalAgg: BASE_GLOBAL_AGG,
+    poolIdentity: { deferred: 0 },
     retainedPoolsByStablecoin: new Map(),
     priceObservations: new Map(),
     diagnostics: {
@@ -268,31 +269,74 @@ describe("analyzeDexLiquidityPostScoring", () => {
     }
   });
 
-  it.each([[0, null], [null, null], [191, "previous-run-pool-identity-deferred"], ["unreadable", "previous-run-pool-identity-read-failed"]] as const)("adopts chain baselines only from a run with settled identities: %s deferred", async (deferred, held) => {
-    const fixtures = createLatestSchemaFixtureTracker(), { sqlite, db } = fixtures.open(), at = 1_700_000_000;
-    try {
-      sqlite.prepare(`INSERT INTO dex_liquidity (stablecoin_id, symbol, total_tvl_usd, chain_tvl_json, methodology_version, updated_at, publication_state, publication_generation_id)
-        VALUES ('__global__', 'ALL', 4e7, '{"base":2e7,"ethereum":2e7}', ?, ?, 'published', 'published-run')`).run(LIQUIDITY_METHODOLOGY_VERSION, at);
-      sqlite.prepare("INSERT INTO dex_liquidity_publication_generations (generation_id, started_at, state, expected_row_count, created_at) VALUES ('published-run', ?, 'published', 1, ?)").run(at, at);
-      const addRun = (startedAt: number, generationId: string | null, count: number | string | null) => {
-        const metadata = JSON.parse(makeCronMetadata({ dlProtocolsAvailable: true, currentGlobalTvl: 4e7, currentCoverage: 1,
-          stagedPoolsMerged: 0, stagedPoolsSkipped: 0, priceObservationCoins: 0, measuredBalanceCoveragePct: 0, weakCoverageCoins: 0 }));
-        metadata.sourceCoverage.qualityDriftCandidates = [{ flag: "chain-tvl-drop:base", consecutiveRuns: 1, baselineValue: 3e7, observedValue: 2e7 }];
-        sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-dex-liquidity', ?, 100, 'ok', ?)")
-          .run(startedAt, JSON.stringify({ ...metadata, methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, persistence: { skipped: generationId == null, generationId },
-            ...(count == null ? {} : { poolIdentity: { deferred: count } }) }));
-      };
-      addRun(at + 341, "published-run", deferred);
-      // A later held run published nothing, so its cold cache says nothing about the baseline.
-      addRun(at + 3_941, null, 493);
+  /** Hourly publications through the real queries; `deferred` is the raw JSON its run row stores, null for no run row. */
+  function chainTvlRuns() {
+    const fixtures = createLatestSchemaFixtureTracker(), { sqlite, db } = fixtures.open();
+    let at = 1_700_000_000;
+    const run = async (base: number, deferred: string | null = "0", startedBeforeSec = -341) => {
+      at += 3_600;
+      const { sourceCoverage } = await analyze({ db, globalAgg: { ...BASE_GLOBAL_AGG, chainTvl: { base } },
+        poolIdentity: typeof JSON.parse(deferred ?? "null") === "number" ? { deferred: Number(deferred) } : undefined });
+      sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations (generation_id, started_at, state, expected_row_count, created_at) VALUES (?, ?, 'published', 1, ?)`).run(`g${at}`, at, at);
+      sqlite.prepare(`INSERT OR REPLACE INTO dex_liquidity (stablecoin_id, symbol, total_tvl_usd, chain_tvl_json, methodology_version, updated_at, publication_state, publication_generation_id)
+        VALUES ('__global__', 'ALL', ?, ?, ?, ?, 'published', ?)`).run(base, JSON.stringify({ base }), LIQUIDITY_METHODOLOGY_VERSION, at, `g${at}`);
+      const metadata = JSON.stringify({ methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, stagedPoolsMerged: 0, stagedPoolsSkipped: 0,
+        sourceCoverage, persistence: { skipped: false, generationId: `g${at}` }, poolIdentity: { deferred: "RAW" } }).replace('"RAW"', deferred ?? "0");
+      if (deferred != null) sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-dex-liquidity', ?, 100, 'ok', ?)").run(at - startedBeforeSec, metadata);
+      return { held: sourceCoverage.chainTvlBaselineHeldReason, recoveryHeld: sourceCoverage.chainTvlRecoveryHeldFlags, flags: sourceCoverage.cohortDriftFlags,
+        candidates: sourceCoverage.qualityDriftCandidates.map(({ baselineValue, observedValue, consecutiveRuns }) => [baselineValue, observedValue, consecutiveRuns]) };
+    };
+    const failReads = (fragment: string) => {
       const prepare = db.prepare.bind(db);
-      if (deferred === "unreadable") vi.spyOn(db, "prepare").mockImplementation((sql) => { if (sql.includes("$.poolIdentity.deferred")) throw new Error("read failed"); return prepare(sql); });
-      const { sourceCoverage } = await analyze({ db, globalAgg: { ...BASE_GLOBAL_AGG, chainTvl: { base: 1e7, ethereum: 1e7 } } });
-      expect(sourceCoverage.chainTvlBaselineHeldReason).toBe(held);
-      expect(sourceCoverage.qualityDriftCandidates.map(({ flag, baselineValue, consecutiveRuns }) => [flag, baselineValue, consecutiveRuns]))
-        .toEqual([["chain-tvl-drop:base", 3e7, 2], ...(held ? [] : [["chain-tvl-drop:ethereum", 2e7, 1]])]);
+      return vi.spyOn(db, "prepare").mockImplementation((sql) => { if (sql.includes(fragment)) throw new Error("read failed"); return prepare(sql); });
+    };
+    return { run, failReads, close: () => fixtures.closeAll() };
+  }
+
+  it("alerts on a loss after a deferred run and keeps it open through inflated runs", async () => {
+    const { run, close } = chainTvlRuns(), flags = ["chain-tvl-drop:base"];
+    try {
+      await run(2e7);
+      expect(await run(3e7, "191")).toEqual({ held: null, recoveryHeld: [], flags: [], candidates: [] });
+      expect(await run(1e7)).toEqual({ held: "previous-run-pool-identity-deferred", recoveryHeld: [], flags: [], candidates: [[2e7, 1e7, 1]] });
+      // An inflated value neither clears the pending drop nor confirms it.
+      expect(await run(2.5e7, "191")).toEqual({ held: null, recoveryHeld: flags, flags: [], candidates: [[2e7, 1e7, 1]] });
+      expect(await run(1e7)).toMatchObject({ recoveryHeld: [], flags, candidates: [[2e7, 1e7, 2]] });
+      expect(await run(1e7)).toMatchObject({ held: null, flags, candidates: [[2e7, 1e7, 3]] });
+      expect(await run(2.5e7, "null")).toMatchObject({ recoveryHeld: flags, flags, candidates: [[2e7, 1e7, 3]] });
+      expect(await run(2e7)).toEqual({ held: "previous-run-pool-identity-malformed", recoveryHeld: [], flags: [], candidates: [] });
     } finally {
-      fixtures.closeAll();
+      close();
+    }
+  });
+
+  it.each<[string | null, number, string | null, number]>([
+    ["0", -341, null, 1.9e7], ["0", 900, null, 1.9e7], ["0", 1_801, "previous-run-missing", 1.9e7], [null, 0, "previous-run-missing", 2e7],
+    ["191", -341, "previous-run-pool-identity-deferred", 2e7],
+    ...["false", "null", '"0"', "0.5", "-1", "{}"].map((raw): [string, number, string, number] => [raw, -341, "previous-run-pool-identity-malformed", 2e7]),
+  ])("adopts a baseline only from a proven settled run: deferred %s, started %ds early", async (deferred, startedBeforeSec, held, baseline) => {
+    const { run, close } = chainTvlRuns();
+    try {
+      await run(2e7);
+      await run(1.9e7, deferred, startedBeforeSec);
+      expect(await run(1e7)).toMatchObject({ held, candidates: [[baseline, 1e7, 1]] });
+    } finally {
+      close();
+    }
+  });
+
+  it("keeps the settled baseline across failed baseline reads", async () => {
+    const { run, failReads, close } = chainTvlRuns();
+    try {
+      await run(2e7);
+      await run(3e7, "191");
+      const settledRead = failReads("$.sourceCoverage.settledChainTvl");
+      expect(await run(3e7, "191")).toMatchObject({ held: "settled-chain-tvl-read-failed", candidates: [] });
+      settledRead.mockRestore();
+      failReads("$.poolIdentity.deferred");
+      expect(await run(1e7)).toMatchObject({ held: "previous-run-pool-identity-read-failed", candidates: [[2e7, 1e7, 1]] });
+    } finally {
+      close();
     }
   });
 
@@ -716,7 +760,8 @@ describe("analyzeDexLiquidityPostScoring", () => {
       globalAgg: { ...BASE_GLOBAL_AGG, totalTvl: values(CURRENT)[0]! * share, chainTvl: { ethereum: 1e9 } },
       scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: values(CURRENT)[1]! * share, effectiveTvl: values(CURRENT)[1]! * share }]]),
     }), db: mockAnalysisDb([
-      matchFirst("SELECT total_tvl_usd, updated_at", { total_tvl_usd: values(published)[0], methodology_version: published, chain_tvl_json: '{"ethereum":2e9}' }),
+      matchFirst("SELECT total_tvl_usd, updated_at", { total_tvl_usd: values(published)[0], methodology_version: published, chain_tvl_json: '{"ethereum":2e9}', updated_at: 1, publication_generation_id: "previous" }),
+      matchFirst("$.poolIdentity.deferred", { deferred_type: "integer", deferred: 0 }, { allowUnused: true }),
       { match: "ORDER BY total_tvl_usd DESC", rows: [{ stablecoin_id: "usdt-tether", total_tvl_usd: values(published)[1], effective_tvl_usd: values(published)[1] }] },
       matchRows("FROM cron_runs", runs.map((methodologyVersion) => {
         const metadata = JSON.parse(makeCronMetadata({ dlProtocolsAvailable: true, currentGlobalTvl: values(methodologyVersion)[0]!, currentCoverage: 1,

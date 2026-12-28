@@ -1557,6 +1557,7 @@ async function scoreDexLiquidityPoolState(
     globalAgg,
     retainedPoolsByStablecoin,
     poolRejections: poolState.poolRejections,
+    poolIdentity: sourceState.poolIdentity,
     priceObservations: sourceState.priceObservations,
     diagnostics,
     stagedMergedCount: poolState.stagedMergedCount,
