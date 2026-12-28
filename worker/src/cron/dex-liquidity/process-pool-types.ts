@@ -15,6 +15,7 @@ import type {
   UniswapV4ExecutionCandidate,
   UniV3ExecutionCandidate,
 } from "../measured-execution/candidate-types";
+import type { PricingOnlyCapture } from "../measured-execution/inventory";
 
 export { POOL_REJECTION_POOL_ID_LIMIT } from "./pool-rejection-types";
 export type { PoolRejectionReason, PoolRejectionDetail, PoolProcessingRejection } from "./pool-rejection-types";
@@ -50,6 +51,8 @@ export interface ProcessPoolMetricsInput {
   >;
   /** Report-only fallback/default counters accumulated during processing. */
   fallbackCounters?: LiquidityFallbackCounters;
+  /** Receives admitted, non-conflicting primary Uniswap pools that cannot back a scored target. */
+  pricingOnly?: PricingOnlyCapture;
 }
 
 export interface ProcessPoolMetricsResult {

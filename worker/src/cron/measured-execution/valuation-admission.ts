@@ -15,8 +15,8 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import type { DexMeasuredExecutionTarget, DexMeasuredExecutionProfile, DexMeasuredExecutionObservationHistory } from "@shared/types/measured-execution";
 import {
   getClosedReferenceDexValuation,
+  hasIndependentMarketFamilies,
   isClosureValuationMark,
-  isEligibleDexMarketMarkSource,
   type DexMarketMark,
 } from "../../lib/dex-api-token-pricing";
 import { isCanonicalChainlinkOracleKey } from "@shared/lib/chainlink-market-feeds";
@@ -55,12 +55,9 @@ function isEligibleClosedSessionMark(id: string, stored: NonNullable<StoredExecu
   }
   if (stored.valuationPolicy !== undefined) return false;
   const sources = normalizePricingSourceKeys(stored.source);
-  if (sources.length === 0 || !sources.every(isEligibleDexMarketMarkSource)) return false;
-  const entries = sources.map((source) => getPricingSourceRegistryEntry(source)!);
-  const families = new Set(entries.map((entry) => entry.depegSourceFamily));
-  if (families.size < 2 || !entries.some((entry) => entry.trustTier === "hard_market")) return false;
+  if (!hasIndependentMarketFamilies(sources)) return false;
   return stored.corroboration === "multi-source" ||
-    (stored.observedAtMode === "upstream" && entries.some((entry) => entry.supportsUpstreamObservedAt));
+    (stored.observedAtMode === "upstream" && sources.some((source) => getPricingSourceRegistryEntry(source)?.supportsUpstreamObservedAt));
 }
 
 function directHardMarketUsdVenueKeys(source: string, symbol: string | undefined, stablecoinId: string): string[] | undefined {

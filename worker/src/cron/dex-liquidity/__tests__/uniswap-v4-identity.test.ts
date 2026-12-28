@@ -13,7 +13,7 @@ import { DEFILLAMA_POOL_OLD_CAPTURES } from "./fixtures/pool-value-captures";
 import { buildPrimaryPoolKey } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import type { DexExecutionTargetFactoryInput } from "../execution-target-registry";
 import { buildUniswapV4RegisteredExecutionTarget } from "../execution-targets/uniswap-v4";
-import { buildUniswapV4ExecutionCandidateKey, buildUniswapV4MeasuredExecutionTarget, type UniswapV4ExecutionCandidate } from "../../measured-execution/inventory";
+import { buildUniswapV4ExecutionCandidateKey, buildUniswapV4MeasuredExecutionTarget, createPricingOnlyCapture, type UniswapV4ExecutionCandidate } from "../../measured-execution/inventory";
 import { UNISWAP_V4_CANDIDATE_SNAPSHOT_MAX_AGE_SEC } from "../constants";
 import { reconcileUniswapV4CandidateSnapshots, uniswapV4CandidateSnapshotCacheKey } from "../uniswap-v4-candidate-snapshot";
 
@@ -256,6 +256,33 @@ describe("retained V4 target recovery", () => {
     const run = (m: Map<string, UniswapV4ExecutionCandidate[]>) => attachSubgraphUniswapV4ExecutionTargets({ ...f.input, uniswapV4ExecutionCandidates: m, capturedAt: f.timestamp, includeShadowDeployments: false });
     expect([run(new Map([["k", [mkCand("ethereum"), mkCand("ethereum")]]])), run(new Map([["e", [mkCand("ethereum")]], ["b", [mkCand("base")]]]))]).toEqual([0, 1]);
     expect([f.pool.extra?.measuredExecutionTarget?.poolId, basePool.extra?.measuredExecutionTarget]).toEqual([`ethereum:${POOL_ID}`, undefined]);
+  });
+
+  it("evicts confirmed drained V4 pricing-only pools after header check and retains unavailable/reorged reads", async () => {
+    for (const [chain, mode, want] of [["ethereum", "drained", true], ["base", "drained", true], ["ethereum", "rpc-null", false], ["ethereum", "subcall-fail", false], ["ethereum", "reorg", false]] as const) {
+      const f = fixture(chain), id = "usd0-usual", dir = `${id}|${chain}:${POOL_ID}`;
+      f.input.metrics = new Map([[id, { ...initSourcePoolGraph(id, "USD0"), pools: [{ ...f.pool, tvlUsd: 150_000 }] }]]);
+      f.input.chainAddressToId = new Map([[`${chain}:${TOKEN0}`, id], [`${chain}:${TOKEN1}`, "usdc-circle"]]);
+      f.input.stablecoinPriceById = new Map([["usdc-circle", 1]]);
+      const rows = await f.d.multicall();
+      if (mode === "drained") rows[1].returnData = enc(STATE_ABI, "getLiquidity", 0n);
+      if (mode === "subcall-fail") rows[1] = { label: "liquidity", success: false, returnData: "0x" };
+      if (mode === "rpc-null") f.d.multicall.mockResolvedValue(null);
+      if (mode === "reorg") {
+        rows[1].returnData = enc(STATE_ABI, "getLiquidity", 0n);
+        f.d.header.mockResolvedValueOnce({ number: BLOCK, timestamp: f.timestamp, hash: BLOCK_HASH }).mockResolvedValueOnce({ number: BLOCK, timestamp: f.timestamp, hash: `0x${"cd".repeat(32)}` });
+      }
+      const pricingOnly = createPricingOnlyCapture({ trustedPriceById: f.input.stablecoinPriceById, pricingOnlySizingPriceById: chain === "base" ? new Map([[id, 0.99]]) : new Map(), chainAddressToId: f.input.chainAddressToId });
+      await enrich({ ...f.input, includeShadowDeployments: false, pricingOnly });
+      expect(pricingOnly.evictedKeys.has(dir), `${chain}:${mode}`).toBe(want);
+    }
+    const sub = fixture("ethereum"), sid = "usd0-usual";
+    sub.input.metrics = new Map([[sid, { ...initSourcePoolGraph(sid, "USD0"), pools: [{ ...sub.pool, tvlUsd: 25_000 }] }]]);
+    sub.input.chainAddressToId = new Map([[`ethereum:${TOKEN0}`, sid], [`ethereum:${TOKEN1}`, "usdc-circle"]]);
+    sub.input.stablecoinPriceById = new Map([["usdc-circle", 1]]);
+    const subPo = createPricingOnlyCapture({ trustedPriceById: sub.input.stablecoinPriceById, pricingOnlySizingPriceById: new Map([[sid, 0.99]]), chainAddressToId: sub.input.chainAddressToId });
+    attachSubgraphUniswapV4ExecutionTargets({ ...sub.input, uniswapV4ExecutionCandidates: new Map([["k", [mkCand("ethereum")]]]), capturedAt: sub.timestamp, pricingOnly: subPo });
+    expect(subPo.evictedKeys.size).toBe(0);
   });
 
   it("caches verified PoolKeys, skips hooked pools at 0 RPC, ignores tampered rows, and prioritizes pairs", async () => {

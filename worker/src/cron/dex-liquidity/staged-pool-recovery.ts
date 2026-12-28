@@ -189,6 +189,7 @@ export async function captureClSourcePools<T extends ClSourcePoolCandidate>(inpu
   const rawState = await fetchEvmMulticall3Aggregate3AtBlock(input.chain, stateCalls, blockNumber, options);
   if (!rawState) throw new Error("cl-capture-state-unavailable");
   const state = mapStagedMulticallResults(rawState);
+  const disqualifiedAddresses = new Set<`0x${string}`>();
   const decoded = input.candidates.flatMap((candidate, index) => {
     const prefix = `cl-${index}`;
     const factory = canonicalEvmAddress(decodeStagedMulticallResult<string>(state.get(`${prefix}-factory`), CL_POOL_ABI, "factory"));
@@ -196,6 +197,12 @@ export async function captureClSourcePools<T extends ClSourcePoolCandidate>(inpu
     const token1 = canonicalEvmAddress(decodeStagedMulticallResult<string>(state.get(`${prefix}-token1`), CL_POOL_ABI, "token1"));
     const parameter = decodeStagedMulticallResult<number>(state.get(`${prefix}-${input.parameterName}`), CL_POOL_ABI, input.parameterName);
     const slot0 = decodeStagedMulticallResult<readonly [bigint, number]>(state.get(`${prefix}-slot0`), CL_POOL_ABI, "slot0");
+    if ((factory != null && factory !== input.factoryAddress.toLowerCase()) ||
+      (token0 != null && token1 != null && token0 === token1) ||
+      (slot0 != null && slot0[0] <= 0n)) {
+      disqualifiedAddresses.add(candidate.poolAddress);
+      return [];
+    }
     if (factory !== input.factoryAddress.toLowerCase() || !token0 || !token1 || token0 === token1 ||
       (candidate.expectedTokens != null && (candidate.expectedTokens.size !== 2 || !candidate.expectedTokens.has(token0) || !candidate.expectedTokens.has(token1))) ||
       parameter == null || !Number.isInteger(parameter) || parameter <= 0 || parameter > input.maxParameter ||
@@ -216,9 +223,12 @@ export async function captureClSourcePools<T extends ClSourcePoolCandidate>(inpu
   const pools = [];
   for (const row of decoded) {
     const membership = canonicalEvmAddress(decodeStagedMulticallResult<string>(bindings.get(`${row.prefix}-membership`), factoryAbi, "getPool"));
-    if (membership !== row.candidate.poolAddress) continue;
+    if (membership !== row.candidate.poolAddress) {
+      if (membership != null) disqualifiedAddresses.add(row.candidate.poolAddress);
+      continue;
+    }
     const stagedTokens = row.candidate.expectedTokens ? [...row.candidate.expectedTokens] : null;
-    const tokenRows = [row.token0, row.token1].flatMap((address, index) => {
+    const rawTokens = [row.token0, row.token1].flatMap((address, index) => {
       const tokenIndex = stagedTokens ? stagedTokens.indexOf(address) : index;
       const tokenState = stagedTokens ? state : bindings;
       const decimals = decodeStagedMulticallResult<number>(tokenState.get(`${row.prefix}-token-${tokenIndex}-decimals`), ERC20_RECOVERY_ABI, "decimals");
@@ -226,15 +236,27 @@ export async function captureClSourcePools<T extends ClSourcePoolCandidate>(inpu
       if (decimals == null || !Number.isInteger(decimals) || decimals < 0 || decimals > 255 || balance == null) return [];
       const id = input.chainAddressToId.get(buildChainAddressKey(input.chain, address));
       const reference = id ? input.trackedStablecoinPrices.get(id) : undefined;
-      if (input.valuation === "tracked-positive" && (!id || reference == null || reference <= 0 || balance <= 0n)) return [];
-      return [{ address, decimals, symbol: id ?? `TOKEN${index}`, balance: rawAmountToDecimal(balance, decimals), reference }];
+      return [{ address, decimals, symbol: id ?? `TOKEN${index}`, rawBalance: balance, balance: rawAmountToDecimal(balance, decimals), id, reference }];
     });
-    if (tokenRows.length !== 2) continue;
+    if (rawTokens.length !== 2) continue;
+    if (rawTokens[0]!.rawBalance === 0n && rawTokens[1]!.rawBalance === 0n) {
+      disqualifiedAddresses.add(row.candidate.poolAddress);
+      continue;
+    }
+    if (input.valuation === "tracked-positive" &&
+      rawTokens.some((token) => !token.id || token.reference == null || token.reference <= 0 || token.rawBalance <= 0n)) {
+      continue;
+    }
+    const tokenRows = rawTokens;
     const price = sqrtRatioToSpotPrice(row.sqrtPriceX96, tokenRows[0]!.decimals, tokenRows[1]!.decimals);
     const price0 = tokenRows[0]!.reference ?? (tokenRows[1]!.reference != null ? price * tokenRows[1]!.reference : null);
     const price1 = tokenRows[1]!.reference ?? (tokenRows[0]!.reference != null ? tokenRows[0]!.reference / price : null);
     if (!Number.isFinite(price) || price <= 0 || price0 == null || price1 == null || !Number.isFinite(price0) || !Number.isFinite(price1) || price0 <= 0 || price1 <= 0) continue;
-    const tvlUsd = tokenRows[0]!.balance * price0 + tokenRows[1]!.balance * price1;
+    const exactBalance = (raw: bigint, decimals: number, decimal: number) =>
+      decimal > 0 ? decimal : raw > 0n ? Number(raw) / 10 ** decimals : 0;
+    const tvlUsd =
+      exactBalance(tokenRows[0]!.rawBalance, tokenRows[0]!.decimals, tokenRows[0]!.balance) * price0 +
+      exactBalance(tokenRows[1]!.rawBalance, tokenRows[1]!.decimals, tokenRows[1]!.balance) * price1;
     if (!Number.isFinite(tvlUsd) || tvlUsd <= 0) continue;
     pools.push({
       candidate: row.candidate, parameter: row.parameter, price, tvlUsd,
@@ -249,5 +271,5 @@ export async function captureClSourcePools<T extends ClSourcePoolCandidate>(inpu
       balances: tokenRows.map((token) => token.balance),
     });
   }
-  return { pools, blockNumber, stateBlockHash: header.hash, blockTimestamp: header.timestamp };
+  return { pools, disqualifiedAddresses, blockNumber, stateBlockHash: header.hash, blockTimestamp: header.timestamp };
 }

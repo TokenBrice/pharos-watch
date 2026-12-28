@@ -24,7 +24,7 @@ import { haveDisjointPriceInputs } from "../../lib/price-consensus";
 import { hasIndependentSevereCandidateCorroboration } from "../../lib/price-publish-policy";
 import { isIndependentDexObservation, knownPrimaryUpstreamKeys, selectedKnownUpstreamKeys } from "../depeg-detection/reference-policy";
 import type { PegAssetBase } from "@shared/types/price";
-import type { ValidationContextResolver } from "./pricing";
+import type { PrimaryPriceWithFiatPremiumEvidence, ValidationContextResolver } from "./pricing";
 import type { PeggedAsset, PriceValidationStats, PrimaryPriceResult } from "./enrich-prices-shared";
 
 type ChallengerPool = DexPriceLineage & {
@@ -231,6 +231,8 @@ export function applyPoolChallenge(
       (divergingProtocolGroups.length > 0 && !corroboratedMajority) ||
       replacementProtocolGroups.length > 0
     ) {
+      // A challenged consensus cannot keep vouching through its market subset.
+      delete (result as PrimaryPriceWithFiatPremiumEvidence).independentMarketMark;
       if (result.confidence === "high") {
         result.confidence = "low";
         stats.high--;

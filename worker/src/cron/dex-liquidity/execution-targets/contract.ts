@@ -12,6 +12,9 @@ export interface DexExecutionTargetFactoryInput {
     symbolToChainScopedIds: SymbolLookups["symbolToChainScopedIds"];
     contractMetaByChainAddress?: SymbolLookups["contractMetaByChainAddress"];
     stablecoinPriceById?: DexValuationPrices;
+    /** Set only while capturing pricing-only descriptors. */
+    minOutputValueRatio?: number;
+    maxOutputValueRatio?: number;
     validationReferences?: PriceValidationReferences;
     measuredTargetCapturedAt: number;
     uniV3ExecutionCandidates: Map<string, UniV3ExecutionCandidate[]>;

@@ -48,6 +48,7 @@ export function makeDexApiFetchResult(
     /** Chains that failed inside an otherwise usable source; see `DexApiFetchResult`. */
     degradedChains?: string[];
     pagination?: DexApiFetchResult["pagination"];
+    confirmedPricingOnlyInvalidations?: DexApiFetchResult["confirmedPricingOnlyInvalidations"];
   },
 ): DexApiFetchResult {
   return {
