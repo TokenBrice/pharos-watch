@@ -155,7 +155,7 @@ Outcome truth: a summary/gap publication exception raises `ok` to `degraded` (ne
 ### Provider Paths
 
 - Etherscan v2 handles supported EVM log scans, destroy-amount receipt recovery, and best-effort final current-balance fallback. Explorer intake normalizes exact `logIndex: "0x"` to `"0x0"`, rejecting other malformed quantities. An open circuit blocks explorer requests even with a cached head. Destroy rows, and freeze or release rows on chains without log-scan RPC, then wait without spending attempts, both during ingestion and in scheduled repair. RPC-provable rows still repair, and the stage reports `partial` / `provider-circuit-open`. RPC rescue preserves the explorer failure and keeps EVM scans and balance debt eligible. Successful RPC head reads are shared per chain and endpoint for one run.
-- Base, Optimism, Avalanche, BSC, and Gnosis prefer chain RPC `eth_getLogs`; Ethereum, Arbitrum, Polygon, Linea, Mantle, and Plasma try explorer first then RPC (`worker/src/lib/chain-registry.ts`).
+- Ethereum, Arbitrum, Polygon, Linea, Mantle, Plasma and Celo try the explorer first. Other EVM chains prefer RPC. On Celo, RPC log pages can omit freezes present in transaction receipts before [block 31,056,500](https://docs.celo.org/operate/specification/deployments). Only the explorer can advance that range. From the migration block onward, RPC failover covers at most 10,000 blocks per request. This change leaves stored cursors intact.
 - Current EVM balance snapshots use `fetchEvmTokenBalance` at `latest` (dRPC → chain RPC → best-effort Etherscan); neither current snapshots nor rebuild CLI supply historical event-proof amounts.
 - Scheduled `logScanRpcEndpoints` prefers Dwellir (Gnosis 9k blocks; Base/Optimism/Avalanche/BSC `api-bsc-mainnet-archive` 10k blocks; Alchemy/dRPC/public failover). Onboarding (never-succeeded) configs try keyed endpoints first, widest window first (Alchemy → Dwellir → public on Base/Optimism/BSC), returning to Dwellir-first after first success. `DWELLIR_ROUTING_DISABLED_CHAINS` restores incumbents; EVM mint/burn keeps Alchemy.
 - Ranges use the smaller caller/provider span. Only explicit range/result-size/query-timeout errors split serially within depth/call/deadline budgets. HTTP 429/5xx, transport errors and `-32005` trigger failover without splitting. Cursors advance only through proven contiguous prefixes. Retained endpoints reject starts before `head - retainedBlocks + 1` (zkSync excluded). Receipt singleton retries honor abort/deadline/budget (max 8/batch).
@@ -443,6 +443,8 @@ A first isolated EVM partial scan stays `ok` with `quality.reason = "blacklist-i
 Both procedures are operator-only, guarded and dry-run first. Start from the [runbook](../runbooks/blacklist-sync.md#first-checks) to confirm which one applies.
 
 ### Config-scoped historical topic recovery
+
+The replay refuses Celo ranges starting before block 31,056,500. [Legacy block queries](https://docs.celo.org/infra-partners/operators/archive-node) can return empty logs despite successful receipts. Do not reset the cursor.
 
 Use `worker/scripts/replay-blacklist-config-history.ts` after a corrected event-family configuration has shipped but its chain+contract cursor already passed the missed events. It enumerates the **current configured topics**, not every historical implementation's ABI. This is not a cursor reset: the inclusive window must end at or below that deployment's current EVM cursor, and the tool never changes sync state. Do not use `reset-blacklist-sync` for this recovery.
 

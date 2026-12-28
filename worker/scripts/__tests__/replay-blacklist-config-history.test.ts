@@ -25,6 +25,12 @@ function log(eventType: "blacklist" | "unblacklist" | "destroy" = "blacklist", b
     blockNumber: `0x${block.toString(16)}`, transactionHash: `0x${String(index).padStart(64, "0")}`,
     transactionIndex: "0x0", logIndex: `0x${index.toString(16)}`, blockHash: HASH, removed: false };
 }
+function stubRpc(reply: object) {
+  const fetchMock = vi.fn(async (_url: string, init: RequestInit) =>
+    new Response(JSON.stringify({ jsonrpc: "2.0", id: JSON.parse(String(init.body)).id, ...reply }), { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
 function setup(logs: AlchemyLogEntry[] = [log()]) {
   vi.stubEnv("BLACKLIST_REPLAY_RPC_URL", "https://rpc.example.invalid/secret-key");
   const { sqlite } = fixtures.open();
@@ -90,6 +96,21 @@ describe("configured blacklist history replay", () => {
     await expect(runConfigHistoryReplay({ ...fixture.options, toBlock: 201 }, fixture.dependencies)).rejects.toThrow(/beyond current cursor/);
     expect(fixture.rpc).not.toHaveBeenCalled();
     expect(fixture.imports).toEqual([]);
+  });
+  it("refuses pre-L2 Celo history on the default log reader before any D1 or RPC access", async () => {
+    const celo = getBlacklistConfigsForSymbolAndChain("USDC", "celo")[0]!;
+    const { d1, rpc, dependencies, options } = setup();
+    const query = vi.spyOn(d1, "query");
+    const fetchMock = stubRpc({ result: [] });
+    const replay = (fromBlock: number, toBlock: number, apply = false) => {
+      const window = { ...options, configKey: celo.configKey, fromBlock, toBlock, apply };
+      return [runConfigHistoryReplay(window, { ...dependencies, loadLogs: undefined }), fetchReplayLogs(celo, window, "https://rpc.example.invalid")];
+    };
+    await Promise.all([...replay(23_412_006, 31_056_499), ...replay(31_056_499, 31_056_500, true)]
+      .map((refused) => expect(refused).rejects.toThrow(/Refusing Celo window/)));
+    for (const access of [query, rpc, fetchMock]) expect(access).not.toHaveBeenCalled();
+    const [run, logs] = replay(31_056_500, 31_056_501);
+    await Promise.all([expect(run).rejects.toThrow(/cursor is missing/), expect(logs).resolves.toMatchObject({ logs: [] })]);
   });
   it("dry-run computes the missing diff and amounts without modifying any D1 state", async () => {
     const fixture = setup();
@@ -319,23 +340,16 @@ describe("configured blacklist history replay", () => {
     expect(fixture.imports).toEqual([]);
   });
   it("enumerates every inclusive RPC page with current topic OR filters", async () => {
-    const requests: Array<{ method: string; params: unknown[] }> = [];
-    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
-      const body = JSON.parse(String(init.body)); requests.push(body);
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: [] }), { status: 200 });
-    }));
+    const fetchMock = stubRpc({ result: [] });
     const result = await fetchReplayLogs(config, { ...parseReplayArgs(args), chunkBlocks: 40 }, "https://rpc.example.invalid");
     expect(result.logs).toEqual([]);
     const topics = [config.events.map((event) => event.topicHash)];
-    expect(requests.map((request) => request.params[0])).toEqual([
+    expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)).params[0])).toEqual([
       ["0x64", "0x8b"], ["0x8c", "0xb3"], ["0xb4", "0xc8"],
     ].map(([fromBlock, toBlock]) => ({ address: config.contractAddress, topics, fromBlock, toBlock })));
   });
   it("refuses incomplete RPC pages instead of publishing a partial replay", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
-      const body = JSON.parse(String(init.body));
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: body.id, error: { code: -32000, message: "provider unavailable" } }), { status: 200 });
-    }));
+    stubRpc({ error: { code: -32000, message: "provider unavailable" } });
     await expect(fetchReplayLogs(config, parseReplayArgs(args), "https://rpc.example.invalid")).rejects.toThrow(/Incomplete RPC log interval/);
   });
 });
