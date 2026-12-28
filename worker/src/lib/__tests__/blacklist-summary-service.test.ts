@@ -19,6 +19,7 @@ import {
   getBlacklistGapMetricsCacheKey,
 } from "../blacklist-cache-keys";
 import {
+  createPacedBlacklistStatementRunner,
   materializeBlacklistGapMetrics,
   BLACKLIST_GAP_METRICS_PRODUCER_SNAPSHOT_TTL_SEC,
   queryBlacklistGapMetrics,
@@ -716,26 +717,49 @@ describe("queryBlacklistGapMetrics", () => {
     expect(db.getHistory().some((entry) => entry.sql.includes("blacklist_events"))).toBe(false);
   });
 
-  it("rejects producer snapshots past the surface freshness budget", async () => {
+  it.each([
+    ["rejects an old materialization", 7 * 3600, undefined, 20],
+    ["rejects an old materialization behind a recent coverage clock", 60, 7 * 3600, 20],
+    ["accepts a recent materialization behind a lagging coverage clock", 7 * 86_400, 0, 999],
+  ])("%s", async (_case, coverageAge, materializedAge, expected) => {
     const now = 1_800_000_000;
     const { sqlite, db } = fixtures.open();
     const options = { recentWindowSec: 86_400, includeDistributions: false };
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-    for (const [kind, totalEvents, age] of [["producer", 999, 7 * 3600], ["request", 20, 60]] as const) {
-      insert.run(getBlacklistGapMetricsCacheKey(options, kind),
-        JSON.stringify({ version: 3, ...options, metrics: { ...producerMetrics, totalEvents } }), now - age);
+    for (const [kind, totalEvents, age] of [["producer", 999, coverageAge], ["request", 20, 60]] as const) {
+      insert.run(getBlacklistGapMetricsCacheKey(options, kind), JSON.stringify({ version: 3, ...options,
+        ...(kind === "producer" && materializedAge != null ? { materializedAt: now - materializedAge } : {}),
+        metrics: { ...producerMetrics, totalEvents } }), now - age);
     }
 
     const result = await queryBlacklistGapMetrics(db, now, {
       ...options, producerSnapshotTtlSec: BLACKLIST_GAP_METRICS_PRODUCER_SNAPSHOT_TTL_SEC, cacheTtlSec: 300,
     });
-    expect(result.totalEvents).toBe(20);
+    expect(result.totalEvents).toBe(expected);
+  });
+
+  it("paces heavy statements one at a time, bounds the idle, and refuses the queue after a failure", async () => {
+    vi.useFakeTimers({ now: 0 });
+    try {
+      const starts: number[] = [];
+      const statement = (ms: number, fail = false) => async () => {
+        starts.push(Date.now());
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        if (fail) throw new Error("overloaded");
+      };
+      const run = createPacedBlacklistStatementRunner({ idleUntilMs: 9_000 });
+      const settled = Promise.allSettled([run(statement(1_000)), run(statement(2_000)), run(statement(100, true)), run(statement(100))]);
+      await vi.runAllTimersAsync();
+      // 1 s of work idles 3 s; 2 s would idle to 12 s but stops at the 9 s bound.
+      expect(starts).toEqual([0, 4_000, 9_000]);
+      expect((await settled).map(({ status }) => status)).toEqual(["fulfilled", "fulfilled", "rejected", "rejected"]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("materializes full and core producer snapshots from one live full query", async () => {
     const db = mockD1([...gapTables, { match: "blacklist-gap-metrics-cache-write", rows: [] }]);
     const result = await materializeBlacklistGapMetrics(db, 1_700_000_000, 86_400, 1_699_999_000);
-    expect(result).toEqual({ written: 2 });
+    expect(result).toEqual({ written: 2, metrics: expect.objectContaining({ totalEvents: coreMetrics.totalEvents }) });
     const writes = db.getHistory().filter((entry) => entry.sql.includes("blacklist-gap-metrics-cache-write"));
     expect(writes.map((entry) => entry.binds[0]).sort()).toEqual([
       "blacklist:gap-metrics:producer:v3:86400:core",
@@ -747,6 +771,9 @@ describe("queryBlacklistGapMetrics", () => {
     for (const scan of ["blacklist-gap-aggregate", "blacklist-gap-status-distribution", "blacklist-gap-source-distribution"]) {
       expect(db.getHistory().filter((entry) => entry.sql.includes(scan)), scan).toHaveLength(1);
     }
+    // No config has proven coverage: the counts are usable, but no snapshot may claim a freshness clock.
+    const unproven = mockD1(gapTables);
+    expect(await materializeBlacklistGapMetrics(unproven, 1_700_000_000, 86_400, null)).toEqual({ ...result, written: 0 });
   });
 });
 

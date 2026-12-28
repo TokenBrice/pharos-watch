@@ -1,3 +1,5 @@
+import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
+import { createPacedBlacklistStatementRunner } from "../blacklist-gaps";
 import { CONTRACT_CONFIGS, getBlacklistConfigByContract } from "../blacklist-contracts";
 import { blacklistEventOrderSql } from "@shared/lib/blacklist-event-order";
 import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
@@ -21,6 +23,11 @@ import { canonicalBlacklistAddress } from "@shared/lib/tron-address";
 import { blacklistAddressSpellings } from "../tron-address";
 
 const RESERVED_POST_WIPE_CAPTURES = 4;
+/** Debt rows one maintenance run may retry: every config of a shard can defer its own scan overflow,
+ * so the drain has to outpace one scan phase. The run's request and time budgets still bind first. */
+export const MAX_DEBT_DRAIN_CAPTURES = 3 * MAX_SCAN_PHASE_BALANCE_CAPTURES;
+/** Every row should be retried within one full roster cycle. */
+const DEBT_BACKLOG_STALE_AGE_SEC = CRON_INTERVALS["sync-blacklist"];
 
 async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFetchContext, limit: number): Promise<number> {
   const config = getBlacklistConfigByContract("ethereum", BLACKLIST_POST_WIPE_CONTRACT);
@@ -132,6 +139,8 @@ export interface CurrentBalanceDebtProgress {
   drained: number;
   /** Longest wait since a remaining row was queued or last retried; null when none remain. */
   oldestAgeSec: number | null;
+  /** Why the remaining backlog needs attention; null while the next run can retry all of it. */
+  warning: "backlog-stale" | "backlog-exceeds-drain-cap" | null;
 }
 
 /** Telemetry only: an unreadable backlog reports null and never fails the repair stage. */
@@ -155,11 +164,14 @@ export async function reconcileCurrentBalanceDebt(
   await drainCurrentBalanceDebt(db, context, circuits);
   const after = await readDebtBacklog(db, context.signal);
   if (!before || !after) return null;
-  return {
-    pending: after.pending,
-    drained: Math.max(0, before.pending - after.pending),
-    oldestAgeSec: after.oldest == null ? null : Math.max(0, Math.floor(Date.now() / 1000) - after.oldest),
-  };
+  const oldestAgeSec = after.oldest == null ? null : Math.max(0, Math.floor(Date.now() / 1000) - after.oldest);
+  const warning = oldestAgeSec != null && oldestAgeSec > DEBT_BACKLOG_STALE_AGE_SEC ? "backlog-stale"
+    : after.pending > MAX_DEBT_DRAIN_CAPTURES ? "backlog-exceeds-drain-cap" : null;
+  if (warning) {
+    logWorkerEventArgs("lib", "warn",
+      `[sync-blacklist] Current-balance debt ${warning}: ${after.pending} row(s) pending, oldest ${oldestAgeSec}s`);
+  }
+  return { pending: after.pending, drained: Math.max(0, before.pending - after.pending), oldestAgeSec, warning };
 }
 
 async function drainCurrentBalanceDebt(
@@ -179,20 +191,24 @@ async function drainCurrentBalanceDebt(
     WHERE debt.key GLOB '${CURRENT_BALANCE_DEBT_PREFIX}*'
       AND events.config_key IN (SELECT value FROM json_each(?))
     ORDER BY debt.updated_at, debt.key LIMIT ?`)
-      .bind(JSON.stringify(eligibleConfigKeys), MAX_SCAN_PHASE_BALANCE_CAPTURES).all<BlacklistRow>(),
+      .bind(JSON.stringify(eligibleConfigKeys), MAX_DEBT_DRAIN_CAPTURES).all<BlacklistRow>(),
     3,
     context.signal,
     { waitOutResourceWindow: true },
   );
-  // Share the existing serial cap with new capture debt and use its spare slots.
+  // Post-wipe refreshes use the slots a scan-sized debt batch leaves spare, plus a small reserve.
   const debt = candidates.results ?? [];
   const postWipeLimit = Math.max(RESERVED_POST_WIPE_CAPTURES, MAX_SCAN_PHASE_BALANCE_CAPTURES - debt.length);
   const postWipeAttempts = await refreshPostWipeBalances(db, context, postWipeLimit);
+  // Each history read scans its config's events, so space them out; the provider call between two reads counts.
+  const runHistoryRead = createPacedBlacklistStatementRunner({
+    idleUntilMs: context.runBudget.deadlineMs, signal: context.signal,
+  });
   const seen = new Set<string>();
   const rotations: D1PreparedStatement[] = [];
   let threw = false;
   try {
-    for (const row of debt.slice(0, MAX_SCAN_PHASE_BALANCE_CAPTURES - postWipeAttempts)) {
+    for (const row of debt.slice(0, MAX_DEBT_DRAIN_CAPTURES - postWipeAttempts)) {
       if (blacklistRuntimeBudgetReached(context.runBudget) || blacklistSubrequestBudgetReached(context.runBudget)) break;
       const identity = `${row.config_key}:${canonicalBlacklistAddress(row.chain_id, row.address)}`;
       if (seen.has(identity)) continue;
@@ -200,7 +216,7 @@ async function drainCurrentBalanceDebt(
       const config = CONTRACT_CONFIGS.find((candidate) => candidate.configKey === row.config_key);
       if (!config) continue;
       const addressSpellings = await blacklistAddressSpellings(row.chain_id, row.address);
-      const history = await runWithOverloadRetry(
+      const history = await runHistoryRead(() => runWithOverloadRetry(
         () => db.prepare(`SELECT * FROM blacklist_events
         WHERE config_key = ? AND (LOWER(address) IN (?, ?) OR address = ?) AND suppression_reason IS NULL
         ORDER BY ${blacklistEventOrderSql("ASC")}`)
@@ -208,7 +224,7 @@ async function drainCurrentBalanceDebt(
         3,
         context.signal,
         { waitOutResourceWindow: true },
-      );
+      ));
       await syncCurrentBalanceCacheForRows(db, config, history.results ?? [], { ...context, reconcilingDebt: true });
       // Rotate unresolved/provider-failed work behind untouched debt. No TTL.
       // One read covers the address, so its sibling rows must not fill the next run's slots.

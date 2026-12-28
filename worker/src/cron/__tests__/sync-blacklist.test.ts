@@ -379,7 +379,8 @@ describe("syncBlacklist", () => {
     expect(mBackfill).toHaveBeenCalledWith(db, null, blockedEtherscanFetch, expect.anything(), undefined,
       expect.objectContaining({ explorerAllowed: false }));
     expect(meta).toMatchObject({ amountRepairOutcome: "partial", amountRepairReason: "provider-circuit-open", amountRepairAttempted: 0,
-      currentBalanceDebtOutcome: "ok", currentBalanceDebtPending: 0, currentBalanceDebtDrained: 0, currentBalanceDebtOldestAgeSec: null });
+      currentBalanceDebtOutcome: "ok", currentBalanceDebtPending: 0, currentBalanceDebtDrained: 0, currentBalanceDebtOldestAgeSec: null,
+      currentBalanceDebtCaptureLimit: 72, currentBalanceDebtWarning: null });
     expect(reads.some((sql) => sql.includes("FROM cache AS debt"))).toBe(true);
     expect(sqlite.prepare("SELECT id, amount_attempt_count, amount_status FROM blacklist_events ORDER BY id").all()).toEqual([
       { id: "legacy", amount_attempt_count: 2, amount_status: "resolved" },
@@ -662,7 +663,9 @@ describe("syncBlacklist", () => {
     if (mode === "once") {
       expect(result.status).toBe("ok");
       expect(meta.producerSummarySnapshot).toBe(true);
-      expect(materializeBlacklistGapMetrics).toHaveBeenCalledTimes(2);
+      // Neither the summary build nor the retry repeats the gap scan.
+      expect(materializeBlacklistGapMetrics).toHaveBeenCalledTimes(1);
+      expect(db.getHistory().filter((entry) => entry.sql.includes("blacklist-gap-aggregate"))).toHaveLength(1);
       expect(Date.now() - startedAt).toBeGreaterThanOrEqual(10_000);
       expect(ran(db, "blacklist-summary-snapshot-write")?.binds[2]).toBe(startedAt / 1000);
     }

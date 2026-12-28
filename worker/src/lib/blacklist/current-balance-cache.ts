@@ -60,10 +60,10 @@ export interface SyncCurrentBalanceCacheResult {
 /**
  * Live per-address captures admitted per scan-phase call. A mass freeze on one
  * config must not consume the shared scan budget (one serial provider fetch
- * plus ledger writes per address), so scans admit the same row count the
- * maintenance debt lane digests per run and leave the remainder as durable
- * `blacklist:current-balance-debt:` rows. Uncapped callers (debt lane,
- * operator backfills) keep their own bounds.
+ * plus ledger writes per address), so scans admit this many and leave the
+ * remainder as durable `blacklist:current-balance-debt:` rows, which the
+ * maintenance lane drains under its own larger `MAX_DEBT_DRAIN_CAPTURES`.
+ * Uncapped callers (operator backfills) keep their own bounds.
  */
 export const MAX_SCAN_PHASE_BALANCE_CAPTURES = 24;
 

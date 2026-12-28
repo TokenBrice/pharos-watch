@@ -10,7 +10,7 @@ import { loadBlacklistCurrentBalanceMap } from "../../../lib/blacklist-current-b
 import { handleBlacklistSummary, materializeBlacklistSummarySnapshot } from "../../../lib/blacklist-summary-service";
 import { BLACKLIST_POST_WIPE_BALANCE_PREFIX, BLACKLIST_POST_WIPE_MAX_AGE_SEC, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY } from "../../../lib/blacklist-cache-keys";
 import { CURRENT_BALANCE_DEBT_PREFIX, syncCurrentBalanceCacheForRows } from "../../../lib/blacklist/current-balance-cache";
-import { reconcileCurrentBalanceDebt } from "../../../lib/blacklist/current-balance-debt";
+import { MAX_DEBT_DRAIN_CAPTURES, reconcileCurrentBalanceDebt } from "../../../lib/blacklist/current-balance-debt";
 import { resolveTronBlacklistOrder } from "../../../lib/blacklist/tron-order-recovery";
 import { createBlacklistRunBudget } from "../../../lib/blacklist/run-budget";
 import { insertBlacklistRows } from "../persistence";
@@ -52,10 +52,10 @@ afterEach(() => { fixtures.closeAll(); vi.clearAllMocks(); vi.useRealTimers(); }
 const blockHash = `0x${"a".repeat(64)}` as const;
 
 describe("durable current snapshot reconciliation", () => {
-  it.each([0, 101])("passes 24 blocked Tron debts with %i extra configs", async (extraConfigs) => {
+  it.each([0, 101])("fills its own capture cap past 24 blocked Tron debts with %i extra configs", async (extraConfigs) => {
     const { sqlite, db } = fixtures.open();
     const tron = CONTRACT_CONFIGS.find((config) => config.chain.type === "tron" && config.stablecoin === "USDT")!;
-    const rows = Array.from({ length: 49 }, (_, i) => {
+    const rows = Array.from({ length: 24 + MAX_DEBT_DRAIN_CAPTURES + 1 }, (_, i) => {
       const config = i < 24 ? tron : ethereumConfig;
       return makeCacheRow({ id: `debt-${i}`, address: `address-${i}`, config_key: config.configKey,
         chain_id: config.chain.chainId, contract_address: config.contractAddress });
@@ -66,9 +66,10 @@ describe("durable current snapshot reconciliation", () => {
     const registrySize = CONTRACT_CONFIGS.length;
     CONTRACT_CONFIGS.push(...Array.from({ length: extraConfigs }, (_, i) => ({ ...ethereumConfig, configKey: `extra-${i}` })));
     try {
-      await reconcileCurrentBalanceDebt(db, context(), { tronGridAllowed: false });
+      expect(await reconcileCurrentBalanceDebt(db, context(), { tronGridAllowed: false }))
+        .toMatchObject({ pending: 25, drained: MAX_DEBT_DRAIN_CAPTURES, warning: "backlog-stale" });
     } finally { CONTRACT_CONFIGS.splice(registrySize); }
-    expect(fetchEvmTokenBalance).toHaveBeenCalledTimes(24);
+    expect(fetchEvmTokenBalance).toHaveBeenCalledTimes(MAX_DEBT_DRAIN_CAPTURES);
     expect(fetchTronTokenCurrentBalance).toHaveBeenCalledTimes(0);
     expect(debtCount(sqlite)).toEqual({ n: 25 });
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key GLOB ? AND updated_at < 24")
@@ -82,9 +83,16 @@ describe("durable current snapshot reconciliation", () => {
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, 1)");
     for (const id of ["a1", "a2", "b"]) insert.run(`${CURRENT_BALANCE_DEBT_PREFIX}${id}`, id);
     vi.mocked(fetchEvmTokenBalance).mockResolvedValueOnce(null);
-    expect(await retryDebt(db)).toEqual({ pending: 2, drained: 1, oldestAgeSec: expect.any(Number) });
+    expect(await retryDebt(db)).toEqual({ pending: 2, drained: 1, oldestAgeSec: expect.any(Number), warning: null });
     expect(sqlite.prepare("SELECT value FROM cache WHERE key GLOB ? AND updated_at > 1 ORDER BY value")
       .all(`${CURRENT_BALANCE_DEBT_PREFIX}*`)).toEqual([{ value: "a1" }, { value: "a2" }]);
+  });
+
+  it("warns when more fresh debt waits than one drain can retry", async () => {
+    const { sqlite, db } = fixtures.open();
+    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+    for (let i = 0; i <= MAX_DEBT_DRAIN_CAPTURES; i++) insert.run(`${CURRENT_BALANCE_DEBT_PREFIX}${i}`, `${i}`, Math.floor(Date.now() / 1000));
+    expect(await retryDebt(db)).toMatchObject({ pending: MAX_DEBT_DRAIN_CAPTURES + 1, drained: 0, warning: "backlog-exceeds-drain-cap" });
   });
 
   it("recovers budget-skipped freeze capture on quiet maintenance without rewinding the event cursor", async () => {
