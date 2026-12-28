@@ -20,6 +20,7 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import { median, weightedMedian } from "@shared/lib/stats";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import type { ChainRpcConfig } from "./chain-registry";
+import type { CexBidAsk } from "./cex-tickers";
 import { mapWithConcurrency } from "./concurrency";
 import { CURVE_USDC_USD_VENUE_KEY } from "./dex-liquidity-price-lineage";
 import {
@@ -58,6 +59,8 @@ export const CURVE_ORACLE_MAX_STALENESS_SEC = 300;
 export const CURVE_ORACLE_MAX_FUTURE_SKEW_SEC = 30;
 export const CURVE_MAX_QUOTE_IMPACT_RATIO = 0.05;
 const CURVE_MAX_VALID_PRICE_USD = 100_000;
+/** Longest exchange decimal the exact NAV guard will expand. */
+const CURVE_MAX_BOOK_DECIMAL_CHARS = 64;
 
 function withinQuoteImpact(numerator: bigint, denominator: bigint): boolean {
   const gap = numerator - denominator;
@@ -89,6 +92,8 @@ export interface CurveOnchainBatch {
 
 export interface UsdcUsdMark {
   price: number;
+  /** Decimal sides behind a midpoint `price`. Only the exact wrapper NAV guard reads them. */
+  bidAsk?: CexBidAsk;
   observedAt: number;
   venueKey?: string;
   venueKeys?: readonly string[];
@@ -531,7 +536,7 @@ export async function fetchCurveOnchainPrices(
 
 /** A direct route's USD price as its decimal anchor times the raw pool ratio. */
 interface CurveExactUsd {
-  anchorPrice: number;
+  anchor: CurveAnchorMark;
   buyRatio: CurveBuyRatio;
 }
 
@@ -612,16 +617,31 @@ function resolveAnchorVenueKeys(anchor: CurveAnchorMark): readonly string[] {
   return keys.length > 0 ? [...new Set(keys)] : [CURVE_USDC_USD_VENUE_KEY];
 }
 
+/** The anchor's undivided decimal price: its book's midpoint, or the feed's own price. Null if the book is unreadable. */
+function exactAnchorPrice({ price, bidAsk }: CurveAnchorMark): ReturnType<typeof curveDecimal> | null {
+  if (!bidAsk) return curveDecimal(price);
+  if (bidAsk.some((side) => side.length > CURVE_MAX_BOOK_DECIMAL_CHARS)) return null;
+  try {
+    // The leading zero admits ".9999", which the exchange parsers accept.
+    const bid = curveDecimal(`0${bidAsk[0]}`);
+    const ask = curveDecimal(`0${bidAsk[1]}`);
+    if (bid.units <= 0n || ask.units <= 0n) return null;
+    return { units: bid.units * ask.scale + ask.units * bid.scale, scale: 2n * bid.scale * ask.scale };
+  } catch {
+    return null;
+  }
+}
+
 /** Inclusive |mark / NAV - 1| <= maxBps, with NAV = anchor * raw parent ratio * raw vault assets, free of binary rounding. */
 function isWithinNavDeviation(
   markPrice: number,
-  { anchorPrice, buyRatio }: CurveExactUsd,
+  anchor: ReturnType<typeof curveDecimal>,
+  buyRatio: CurveBuyRatio,
   assetsRaw: bigint,
   underlyingDecimals: number,
   maxBps: number,
 ): boolean {
   const mark = curveDecimal(markPrice);
-  const anchor = curveDecimal(anchorPrice);
   const limit = curveDecimal(maxBps);
   const nav = anchor.units * mark.scale * buyRatio.numerator * assetsRaw;
   const gap = mark.units * anchor.scale * buyRatio.denominator * 10n ** BigInt(underlyingDecimals) - nav;
@@ -643,10 +663,11 @@ function checkWrapperMarketMark(
     !Number.isInteger(mark.observedAt) || mark.observedAt <= 0 ||
     mark.observedAt > context.nowSec || context.readCompletedAtSec - mark.observedAt > maxAgeSec
   ) return "wrapper-mark-unavailable";
-  // Without the parent's raw ratio the NAV cannot be proven, so the route is withheld.
-  if (!parentUsd) return "wrapper-nav";
+  // Without the parent's raw ratio and exact anchor the NAV cannot be proven, so the route is withheld.
+  const anchor = parentUsd && exactAnchorPrice(parentUsd.anchor);
+  if (!anchor) return "wrapper-nav";
   const maxBps = wrapper.maxMarketNavDeviationBps ?? -1;
-  return Number.isFinite(maxBps) && maxBps >= 0 && isWithinNavDeviation(mark.price, parentUsd, assetsRaw, wrapper.underlyingDecimals, maxBps)
+  return Number.isFinite(maxBps) && maxBps >= 0 && isWithinNavDeviation(mark.price, anchor, parentUsd.buyRatio, assetsRaw, wrapper.underlyingDecimals, maxBps)
     ? null : "wrapper-nav-divergence";
 }
 
@@ -687,7 +708,7 @@ function resolveSingleCurveConfig(
       quoteDepthUsd,
     );
     return route && raw.buyRatio
-      ? { ...route, exactUsd: { anchorPrice: quoteAssetUsdPrice, buyRatio: raw.buyRatio } }
+      ? { ...route, exactUsd: { anchor, buyRatio: raw.buyRatio } }
       : route;
   }
 

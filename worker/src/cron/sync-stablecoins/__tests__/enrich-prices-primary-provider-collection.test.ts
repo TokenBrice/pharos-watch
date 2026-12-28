@@ -10,6 +10,7 @@ import * as circuit from "../../../lib/circuit-breaker";
 import { fetchCoingeckoSimplePrices, type CoingeckoSimplePriceEntry } from "../../../lib/coingecko-simple-price";
 import { fetchBitstampPrices, fetchCoinbasePrices, fetchKrakenPrices } from "../../../lib/cex-tickers";
 import { fetchCurveOnchainPrices, fetchCurveOracleEma } from "../../../lib/curve-onchain";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_UPSTREAM_KEYS } from "../../../lib/dex-liquidity-price-lineage";
 import { fetchUsdsUniswapV4Price } from "../../../lib/usds-uniswap-v4-price";
 import { fetchChainlinkMarketPrices } from "../../../lib/chainlink-market-feeds";
@@ -382,6 +383,27 @@ describe("critical publication provider collection", () => {
     const lag = await collectQuotes({ db, plan });
     expect([curveMock.mock.calls.length, outcomes.mock.calls.some(([, s]) => s === CS.CURVE_ONCHAIN)]).toEqual([0, false]);
     expectDiagnostic(lag.providerDiagnostics, { source: "curve-onchain", errorClass: "dependency-unavailable" });
+  });
+
+  it("hands Curve the winning exchange book's original decimals", async () => {
+    const books = await vi.importActual<typeof import("../../../lib/cex-tickers")>("../../../lib/cex-tickers");
+    const db = mockD1([]), now = nowSec();
+    spyOnOutcomes().mockResolvedValue(null);
+    allowSources(CS.CURVE_ONCHAIN, CS.BITSTAMP_PRICES, CS.KRAKEN_PRICES);
+    const plan = await buildPlan([{ id: "usde-ethena", name: "USDe", symbol: "USDE" }], db);
+    vi.mocked(fetchBitstampPrices).mockImplementation(books.fetchBitstampPrices);
+    vi.mocked(fetchKrakenPrices).mockImplementation(() => books.fetchKrakenPrices(["USDC"]));
+    mockCurveOk("usde-ethena", 1, now);
+    for (const [volume, venueKey, bidAsk] of [["1", "venue:bitstamp", ["1.0000", "1.0001"]], ["0", "venue:kraken", ["0.9993", "0.9995"]]] as const) {
+      mockFetch([
+        { match: "bitstamp.net", body: [{ pair: "USDC/USD", bid: "1.0000", ask: "1.0001", volume, timestamp: String(now) }] },
+        { match: "api.kraken.com", body: { error: [], result: { USDCUSD: { bids: [["0.9993", "1", now]], asks: [["0.9995", "1", now]] } } } },
+      ]);
+      await collectQuotes({ db, plan });
+      const [, usdc, , , marks] = curveMock.mock.lastCall!;
+      expect([usdc, marks!.USDC]).toEqual(Array(2).fill({ price: (Number(bidAsk[0]) + Number(bidAsk[1])) / 2, observedAt: now, venueKey, bidAsk }));
+    }
+    vi.unstubAllGlobals();
   });
 
   it("admits fresh crvUSD oracle EMA and rejects >30s future skew", async () => {

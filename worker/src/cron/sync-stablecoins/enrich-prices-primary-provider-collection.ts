@@ -34,6 +34,7 @@ import {
   fetchCoinbasePrices,
   fetchKrakenPrices,
   type BinanceFetchSession,
+  type CexBidAsk,
 } from "../../lib/cex-tickers";
 import { isSuccessfulOutcome } from "../../lib/fetcher-result";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
@@ -610,6 +611,8 @@ export async function collectPrimaryProviderQuotes(params: {
   // Wave A: each HTTP provider is internally serial (including Coinbase books).
   // Convert raw USDC books only after all venue clocks are known.
   const waveA: Array<() => Promise<void>> = [];
+  /** Original USDC/USD decimals by venue key, for Curve's exact wrapper guard only. */
+  const usdcBidAskByVenue = new Map<string | undefined, CexBidAsk | undefined>();
   let coinbase: Awaited<ReturnType<typeof fetchCoinbasePrices>>["value"] | undefined;
   if (sourceAllowed.coinbase && coinbaseSymbols.length > 0) {
     waveA.push(() => runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.COINBASE_PRICES, "Coinbase ticker", async () => {
@@ -645,6 +648,7 @@ export async function collectPrimaryProviderQuotes(params: {
       for (const [symbol, observedAt] of outcome.value.observedAtBySymbol) {
         quoteMaps.krakenObservedAtBySymbol.set(symbol, observedAt);
       }
+      usdcBidAskByVenue.set("venue:kraken", outcome.value.bidAskBySymbol?.get("USDC"));
       if (outcome.value.quoteBasisBySymbol) quoteMaps.krakenQuoteBasisBySymbol = outcome.value.quoteBasisBySymbol;
       if (outcome.value.prices.size > outcome.value.observedAtBySymbol.size) {
         quoteMaps.krakenObservedAt = Math.floor(Date.now() / 1000);
@@ -663,6 +667,7 @@ export async function collectPrimaryProviderQuotes(params: {
       for (const [symbol, observedAt] of outcome.value.observedAtBySymbol) {
         quoteMaps.bitstampObservedAtBySymbol.set(symbol, observedAt);
       }
+      usdcBidAskByVenue.set("venue:bitstamp", outcome.value.bidAskBySymbol?.get("USDC"));
       return isSuccessfulOutcome(outcome);
     }));
   }
@@ -888,7 +893,8 @@ export async function collectPrimaryProviderQuotes(params: {
                 ? await fetchPolygonChainlinkUsdcUsdAnchor(curveCheckNowSec, curveMaxAgeSec, chainRpcs, signal)
                 : null;
       if (curveUsdcAnchor) {
-        anchorUsdMarks.USDC = curveUsdcAnchor;
+        const bidAsk = usdcBidAskByVenue.get(curveUsdcAnchor.venueKey);
+        anchorUsdMarks.USDC = bidAsk ? { ...curveUsdcAnchor, bidAsk } : curveUsdcAnchor;
       }
       const usdtAnchor = pickCurveAnchor([
         { source: "bitstamp", price: quoteMaps.bitstampPrices.get("USDT"), observedAt: quoteMaps.bitstampObservedAtBySymbol.get("USDT"), venueKey: "venue:bitstamp" },

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { CURVE_POOL_CONFIGS, type CurvePoolConfig } from "@shared/lib/curve-pool-configs";
-import { fetchCurveOnchainPrices, fetchCurveOracleEma, type CurveAnchorMarks } from "../curve-onchain";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { fetchBitstampPrices, fetchKrakenPrices } from "../cex-tickers";
+import { fetchCurveOnchainPrices, fetchCurveOracleEma, type CurveAnchorMarks, type UsdcUsdMark } from "../curve-onchain";
 import { configuredPrimaryUpstreamKeys } from "../dex-liquidity-price-lineage";
 import {
   fetchEvmBlockHeader,
@@ -384,9 +386,9 @@ describe("fetchCurveOnchainPrices", () => {
 
   it("prices DOLA through a verified sUSDe NAV and withholds it when any wrapper guard fails", async () => {
     const [dola, usde] = [configOf("dola-inverse-finance"), configOf("usde-ethena")];
-    const read = (marks: Parameters<typeof fetchCurveOnchainPrices>[5] = SUSDE_MARKS, wrapper: Record<string, bigint | null> = {}, route = dola, usd = 1, buyOut = U18, parents = [usde]) => {
+    const read = (marks: Parameters<typeof fetchCurveOnchainPrices>[5] = SUSDE_MARKS, wrapper: Record<string, bigint | null> = {}, route = dola, usdc: Partial<UsdcUsdMark> = {}, buyOut = U18, parents = [usde]) => {
       mockHealthyMulticall([route, ...parents], [{ buyPrice: 0.99 * 1.2654149104204664 }, { buyOut }], wrapper);
-      return fetchCurveOnchainPrices([route, ...parents], { ...PAR_MARK, price: usd }, undefined, undefined, undefined, marks);
+      return fetchCurveOnchainPrices([route, ...parents], { ...PAR_MARK, ...usdc }, undefined, undefined, undefined, marks);
     };
     const ok = (await read()).value;
     expect(ok.prices.get(dola.stablecoinId)).toBeCloseTo(0.99 * 1.2654149104204664 ** 2, 10);
@@ -405,24 +407,43 @@ describe("fetchCurveOnchainPrices", () => {
       [1, 1_290n, 1.2771, 1.2770999999999997, 1.3029, 1.3029000000000002],
       [0.995, 1_202n, 1.1840301, 1.1840300999999998, 1.2079499, 1.2079499000000002],
     ] as const) for (const price of [low, high, belowLow, aboveHigh]) {
-      const { value } = await read(mark(price), { "0x07a2d13a": rate * 10n ** 15n }, dola, usd);
+      const { value } = await read(mark(price), { "0x07a2d13a": rate * 10n ** 15n }, dola, { price: usd });
       const admitted = price === low || price === high;
       expect([price, value.prices.has(dola.stablecoinId), value.sellGuardRejections!.map((r) => r.reason)])
         .toEqual([price, admitted, admitted ? [] : ["wrapper-nav-divergence"]]);
     }
     // Exact +1% and -1% marks, then one raw unit of vault assets or USDe output to either side of the limit.
-    for (const [usd, out] of [[1, U18], [0.9999, 9_999n * 10n ** 14n]] as const)
+    // Real exchange books must reach the guard as decimals: their float midpoints round to the wrong side.
+    const parsedBook = async (venue: "bitstamp" | "kraken", bid: string, ask: string): Promise<Partial<UsdcUsdMark>> => {
+      const at = NOW / 1000;
+      mockFetch([{ match: () => true, body: venue === "bitstamp"
+        ? [{ pair: "USDC/USD", bid, ask, volume: "1", timestamp: String(at) }]
+        : { error: [], result: { USDCUSD: { bids: [[bid, "1", at]], asks: [[ask, "1", at]] } } } }]);
+      const { value } = await (venue === "bitstamp" ? fetchBitstampPrices() : fetchKrakenPrices(["USDC"]));
+      return { price: value.prices.get("USDC")!, bidAsk: value.bidAskBySymbol?.get("USDC") };
+    };
+    const exactAnchors: [Partial<UsdcUsdMark>, bigint][] = [[{ price: 1 }, U18], [{ price: 0.9999 }, 9_999n * 10n ** 14n]];
+    for (const venue of ["bitstamp", "kraken"] as const) exactAnchors.push(
+      [await parsedBook(venue, "1.0000", "1.0001"), 1_000_050n * 10n ** 12n],
+      [await parsedBook(venue, ".9993", "9.995e-1"), 9_994n * 10n ** 14n],
+    );
+    for (const [usdc, out] of exactAnchors)
       for (const [price, inward] of [[1.27563, 1n], [1.25037, -1n]] as const)
         for (const [assets, usdeOut] of [[0n, 0n], [1n, 0n], [-1n, 0n], [0n, 1n], [0n, -1n]] as const) {
-          const { value } = await read(mark(price), { "0x07a2d13a": 1_263n * 10n ** 15n + inward * assets }, dola, usd, out - inward * usdeOut);
+          const { value } = await read(mark(price), { "0x07a2d13a": 1_263n * 10n ** 15n + inward * assets }, dola, usdc, out - inward * usdeOut);
           const admitted = assets + usdeOut >= 0n;
-          expect([usd, price, assets, usdeOut, value.prices.has(dola.stablecoinId), value.sellGuardRejections!.map((r) => r.reason)])
-            .toEqual([usd, price, assets, usdeOut, admitted, admitted ? [] : ["wrapper-nav-divergence"]]);
+          expect([usdc, price, assets, usdeOut, value.prices.has(dola.stablecoinId), value.sellGuardRejections!.map((r) => r.reason)])
+            .toEqual([usdc, price, assets, usdeOut, admitted, admitted ? [] : ["wrapper-nav-divergence"]]);
           expect(() => JSON.stringify(Object.values(value).map((field) => field instanceof Map ? [...field] : field))).not.toThrow();
         }
+    // An unreadable or oversized book leaves the NAV unproven and never falls back to the float price.
+    for (const bid of ["", "x", "-1", "0", `1.${"0".repeat(64)}`]) {
+      const { value } = await read(SUSDE_MARKS, {}, dola, { bidAsk: [bid, "1"] });
+      expect([bid, [...value.prices.keys()], value.sellGuardRejections!.map((r) => r.reason)]).toEqual([bid, ["usde-ethena"], ["wrapper-nav"]]);
+    }
     // A midpoint or median parent has no single raw ratio, so the NAV stays unproven.
     for (const parents of [[{ ...usde, indexAbi: "uint256" as const }], [usde, { ...usde, poolAddress: addr(5) }]]) {
-      const { value } = await read(SUSDE_MARKS, {}, dola, 1, U18, parents);
+      const { value } = await read(SUSDE_MARKS, {}, dola, {}, U18, parents);
       expect([[...value.prices.keys()], value.sellGuardRejections!.map((r) => r.reason)]).toEqual([["usde-ethena"], ["wrapper-nav"]]);
     }
     const invalidVault: Record<string, bigint | null>[] = [

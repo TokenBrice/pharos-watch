@@ -118,10 +118,13 @@ function isBinanceProviderBlocked(diagnostics: readonly PricingProviderAttemptDi
   );
 }
 
+/** A book's top bid and ask as published, before any binary rounding. */
+export type CexBidAsk = readonly [bid: string, ask: string];
+
 function midpointFromBidAsk(
   bid: unknown,
   ask: unknown,
-): { midpoint: number; wideSpread: boolean } | null {
+): { midpoint: number; wideSpread: boolean; bidAsk: CexBidAsk } | null {
   const parsedBid = parseCexPrice(bid);
   const parsedAsk = parseCexPrice(ask);
   if (parsedBid == null || parsedAsk == null) {
@@ -130,6 +133,7 @@ function midpointFromBidAsk(
   const midpoint = (parsedBid + parsedAsk) / 2;
   return {
     midpoint,
+    bidAsk: [String(bid).trim(), String(ask).trim()],
     // A crossed book (ask below bid) is as unusable as a wide one.
     wideSpread: parsedAsk < parsedBid || ((parsedAsk - parsedBid) / midpoint) * 10_000 > CEX_MAX_BID_ASK_SPREAD_BPS,
   };
@@ -495,6 +499,8 @@ export type CexSymbolRejectionReason =
 
 export interface CexTickerBatch {
   prices: Map<string, number>;
+  /** Decimal sides behind each clocked Kraken or direct-USD Bitstamp midpoint, for exact guards only. */
+  bidAskBySymbol?: Map<string, CexBidAsk>;
   quoteBasisBySymbol?: Map<string, "bid-ask-midpoint" | "last-trade">;
   observedAtBySymbol: Map<string, number>;
   depthTimestampsBySymbol?: Map<string, KrakenDepthTimestamps>;
@@ -508,7 +514,7 @@ export interface CoinbaseQuoteBatch extends CexTickerBatch {
 }
 
 type KrakenDepthValidationResult =
-  | { ok: true; price: number; observedAt: number; bidObservedAt: number; askObservedAt: number }
+  | { ok: true; price: number; bidAsk: CexBidAsk; observedAt: number; bidObservedAt: number; askObservedAt: number }
   | { ok: false; reason: PricingProviderRejectionReason; bidObservedAt?: number; askObservedAt?: number };
 
 function parseKrakenDepthTimestamp(value: unknown): number | null {
@@ -568,7 +574,7 @@ function validateKrakenDepthBook(
       ...tsMeta,
     };
   }
-  return { ok: true, price: quote.midpoint, observedAt: freshness.observedAt, bidObservedAt: bidTs, askObservedAt: askTs };
+  return { ok: true, price: quote.midpoint, bidAsk: quote.bidAsk, observedAt: freshness.observedAt, bidObservedAt: bidTs, askObservedAt: askTs };
 }
 
 function mapProviderRejectionToSymbolReason(reason: PricingProviderRejectionReason): CexSymbolRejectionReason {
@@ -590,6 +596,7 @@ export async function fetchKrakenPrices(
 ): Promise<FetcherOutcome<CexTickerBatch>> {
   const prices = new Map<string, number>();
   const observedAtBySymbol = new Map<string, number>();
+  const bidAskBySymbol = new Map<string, CexBidAsk>();
   const depthTimestampsBySymbol = new Map<string, KrakenDepthTimestamps>();
   const rejectionReasonBySymbol = new Map<string, CexSymbolRejectionReason>();
   const tickerRejectionReasons: Partial<Record<PricingProviderRejectionReason, number>> = {};
@@ -599,6 +606,7 @@ export async function fetchKrakenPrices(
   const quoteBasisBySymbol = new Map<string, "bid-ask-midpoint" | "last-trade">();
   const value: CexTickerBatch = {
     prices,
+    bidAskBySymbol,
     quoteBasisBySymbol,
     observedAtBySymbol,
     depthTimestampsBySymbol,
@@ -809,6 +817,7 @@ export async function fetchKrakenPrices(
           continue;
         }
         prices.set(market.symbol, validated.price);
+        bidAskBySymbol.set(market.symbol, validated.bidAsk);
         observedAtBySymbol.set(market.symbol, validated.observedAt);
         quoteBasisBySymbol.set(market.symbol, "bid-ask-midpoint");
         depthResolved++;
@@ -853,7 +862,7 @@ export async function fetchKrakenPrices(
 }
 
 type BitstampRowValidation =
-  | { ok: true; price: number; observedAt: number }
+  | { ok: true; price: number; bidAsk: CexBidAsk; observedAt: number }
   | { ok: false; reason: PricingProviderRejectionReason };
 
 function validateBitstampRow(
@@ -886,15 +895,16 @@ function validateBitstampRow(
       reason: !freshness.accepted && freshness.reason === "stale_observed_at" ? "stale" : "invalid-shape",
     };
   }
-  return { ok: true, price: quote.midpoint, observedAt: freshness.observedAt };
+  return { ok: true, price: quote.midpoint, bidAsk: quote.bidAsk, observedAt: freshness.observedAt };
 }
 
 export async function fetchBitstampPrices(signal?: AbortSignal): Promise<FetcherOutcome<CexTickerBatch>> {
   const prices = new Map<string, number>();
+  const bidAskBySymbol = new Map<string, CexBidAsk>();
   const observedAtBySymbol = new Map<string, number>();
   const rejectionReasonBySymbol = new Map<string, CexSymbolRejectionReason>();
   const rejectionReasonCounts: Partial<Record<PricingProviderRejectionReason, number>> = {};
-  const value: CexTickerBatch = { prices, observedAtBySymbol, rejectionReasonBySymbol, diagnostics: [] };
+  const value: CexTickerBatch = { prices, bidAskBySymbol, observedAtBySymbol, rejectionReasonBySymbol, diagnostics: [] };
 
   try {
     const { payload: tickers, transportOk, status } = await fetchCexJson<unknown>("https://www.bitstamp.net/api/v2/ticker/", signal);
@@ -932,6 +942,7 @@ export async function fetchBitstampPrices(signal?: AbortSignal): Promise<Fetcher
       }
 
       prices.set(market.symbol, validated.price);
+      bidAskBySymbol.set(market.symbol, validated.bidAsk);
       observedAtBySymbol.set(market.symbol, validated.observedAt);
     }
 

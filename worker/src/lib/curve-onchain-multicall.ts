@@ -77,7 +77,7 @@ export interface CurveBuyRatio {
 }
 
 /** Preserve the exact decimal input when comparing a configured limit or USD price with base units. */
-export function curveDecimal(value: number) {
+export function curveDecimal(value: number | string) {
   const [whole, fraction = ""] = canonicalizeDecimal(String(value)).split(".");
   return { units: BigInt(whole + fraction), scale: 10n ** BigInt(fraction.length) };
 }
