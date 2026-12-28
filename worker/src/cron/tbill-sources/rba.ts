@@ -1,5 +1,4 @@
-import { RBA_F1_MONEY_MARKET_CSV_URL } from "./shared";
-import { USER_AGENT } from "../../lib/constants";
+import { CONTACT_USER_AGENT, RBA_F1_MONEY_MARKET_CSV_URL } from "./shared";
 import {
   fetchAndParseBenchmark,
   type BenchmarkResponseDiagnostic,
@@ -36,7 +35,8 @@ export async function tryRbaCashRateTarget(
 ): Promise<BenchmarkFetchResult | null> {
   return fetchAndParseBenchmark({
     url: RBA_F1_MONEY_MARKET_CSV_URL,
-    headers: { "User-Agent": USER_AGENT },
+    // The RBA edge intermittently answers HTTP 403 to the generic product UA from Workers.
+    headers: { "User-Agent": CONTACT_USER_AGENT },
     parse: parseRbaF1MoneyMarketCsv,
     warnLabel: "RBA F1 money-market CSV",
     signal,

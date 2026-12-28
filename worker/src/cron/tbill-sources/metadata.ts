@@ -167,8 +167,9 @@ export function buildFailedBenchmarkResponseDiagnostics(
   const failed = resolved.flatMap((entry) => {
     if (entry.parsed || !entry.failureMode) return [];
     const attempts = entry.responseDiagnostics ?? [];
-    const retained = attempts.slice(-3).map(({ provider, status, failure }) => ({
+    const retained = attempts.slice(-3).map(({ provider, status, failure, recordDate }) => ({
       provider: provider.slice(0, 80), status, failure,
+      ...(failure === "stale-record" || failure === "future-record" ? { recordDate } : {}),
     }));
     return [{ key: entry.key, failureMode: entry.failureMode, attempts: retained,
       ...(attempts.length > retained.length ? {

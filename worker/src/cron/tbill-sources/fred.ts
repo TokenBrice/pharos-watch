@@ -1,9 +1,11 @@
 import {
   ALFRED_SONIA_COMPOUNDED_INDEX_CSV_URL,
+  CONTACT_USER_AGENT,
   FRED_SONIA_COMPOUNDED_INDEX_CSV_URL,
 } from "./shared";
 import {
   fetchAndParseBenchmark,
+  type BenchmarkRecordRejection,
   type BenchmarkResponseDiagnostic,
   isValidBenchmarkRate,
   parseIsoDateMs,
@@ -22,7 +24,7 @@ const ST_LOUIS_FED_SONIA_MAX_OBSERVATION_AGE_DAYS =
 const ST_LOUIS_FED_MAX_FUTURE_SKEW_DAYS = 1;
 // The graph edge returns HTTP 520 to generic and browser user agents from
 // Workers. A contact-bearing product UA is accepted by both FRED and ALFRED.
-const ST_LOUIS_FED_USER_AGENT = "Pharos/1.0 (+https://pharos.watch)";
+const ST_LOUIS_FED_USER_AGENT = CONTACT_USER_AGENT;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -35,20 +37,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * bound) and the DGS3MO/DFF series CSVs (the registry's per-key observation
  * bound).
  */
-function isFredObservationCurrent(recordDate: string, maxObservationAgeDays: number): boolean {
+function classifyFredObservation(recordDate: string, maxObservationAgeDays: number): BenchmarkRecordRejection | null {
   const timestampMs = parseIsoDateMs(recordDate);
-  if (!Number.isFinite(timestampMs)) return false;
   const nowMs = Date.now();
-  return (
-    timestampMs >= nowMs - maxObservationAgeDays * DAY_MS &&
-    timestampMs <= nowMs + ST_LOUIS_FED_MAX_FUTURE_SKEW_DAYS * DAY_MS
-  );
+  if (timestampMs > nowMs + ST_LOUIS_FED_MAX_FUTURE_SKEW_DAYS * DAY_MS) return "future-record";
+  // An unreadable date (NaN) fails this comparison and stays rejected.
+  return timestampMs >= nowMs - maxObservationAgeDays * DAY_MS ? null : "stale-record";
 }
 
-export function parseFredLatest(
-  csv: string,
-  maxObservationAgeDays: number,
-): { recordDate: string; rate: number } | null {
+export function parseFredLatest(csv: string): { recordDate: string; rate: number } | null {
   const lines = csv.split(/\r?\n/);
   for (let i = lines.length - 1; i >= 1; i--) {
     const line = lines[i]?.trim();
@@ -57,10 +54,9 @@ export function parseFredLatest(
     if (!recordDate || !rateRaw) continue;
     const rate = parseRate(rateRaw);
     if (!isValidBenchmarkRate(rate)) continue;
-    // The guard applies to the latest valid row, not to the file: one bad tail
-    // row must not let an older observation through as the "latest" print.
-    if (!isFredObservationCurrent(recordDate, maxObservationAgeDays)) return null;
-    return { recordDate, rate };
+    // The latest valid row decides, not the file: a bad date or an inadmissible
+    // tail row must not let an older observation through as the "latest" print.
+    return Number.isFinite(parseIsoDateMs(recordDate)) ? { recordDate, rate } : null;
   }
   return null;
 }
@@ -74,7 +70,8 @@ export async function tryFredCsv(
   return fetchAndParseBenchmark({
     url,
     headers: { "User-Agent": ST_LOUIS_FED_USER_AGENT },
-    parse: (body) => parseFredLatest(body, maxObservationAgeDays),
+    parse: parseFredLatest,
+    classify: ({ recordDate }) => classifyFredObservation(recordDate, maxObservationAgeDays),
     warnLabel: "FRED CSV",
     signal,
     onDiagnostic,
@@ -87,17 +84,14 @@ export async function tryFredCsv(
 // derived rate is identical to the BoE source because it is the same index
 // series and derivation window.
 function parseFredSoniaCompoundedIndexCsv(csv: string): { recordDate: string; rate: number } | null {
-  const derived = parseSoniaCompoundedIndexCsv(csv, (date) => date);
-  if (!derived) return null;
+  return parseSoniaCompoundedIndexCsv(csv, (date) => date);
+}
 
-  // The St. Louis Fed graph endpoints are unbounded historical CSVs; a stale or
-  // future latest observation must trigger the next GBP fallback instead of
-  // being stamped as a fresh market benchmark for this cron run.
-  if (!isFredObservationCurrent(derived.recordDate, ST_LOUIS_FED_SONIA_MAX_OBSERVATION_AGE_DAYS)) {
-    return null;
-  }
-
-  return derived;
+// The St. Louis Fed graph endpoints are unbounded historical CSVs; a stale or
+// future latest observation must trigger the next GBP fallback instead of
+// being stamped as a fresh market benchmark for this cron run.
+function classifyFredSoniaObservation({ recordDate }: { recordDate: string }): BenchmarkRecordRejection | null {
+  return classifyFredObservation(recordDate, ST_LOUIS_FED_SONIA_MAX_OBSERVATION_AGE_DAYS);
 }
 
 export async function tryFredSoniaCompoundedIndex(
@@ -108,6 +102,7 @@ export async function tryFredSoniaCompoundedIndex(
     url: FRED_SONIA_COMPOUNDED_INDEX_CSV_URL,
     headers: { "User-Agent": ST_LOUIS_FED_USER_AGENT },
     parse: parseFredSoniaCompoundedIndexCsv,
+    classify: classifyFredSoniaObservation,
     warnLabel: "FRED SONIA Compounded Index CSV",
     returnFinalResponse: onDiagnostic != null,
     signal,
@@ -123,6 +118,7 @@ export async function tryAlfredSoniaCompoundedIndex(
     url: ALFRED_SONIA_COMPOUNDED_INDEX_CSV_URL,
     headers: { "User-Agent": ST_LOUIS_FED_USER_AGENT },
     parse: parseFredSoniaCompoundedIndexCsv,
+    classify: classifyFredSoniaObservation,
     warnLabel: "ALFRED SONIA Compounded Index CSV",
     returnFinalResponse: onDiagnostic != null,
     signal,

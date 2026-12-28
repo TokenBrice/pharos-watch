@@ -8,7 +8,8 @@ import {
   isValidBenchmarkRateForKey,
   parseRate,
 } from "./shared";
-import type { BenchmarkFetchResult } from "./shared";
+import type { BenchmarkFetchResult, BenchmarkRecordRejection } from "./shared";
+import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC, benchmarkRecordAgeSeconds } from "@shared/lib/yield-benchmark-freshness";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -40,6 +41,13 @@ export function parseNyFedEffrJson(json: string): BenchmarkFetchResult | null {
   return null;
 }
 
+/** A fixing outside the USD_EFFR record bound must fall through to the FRED DFF feed. */
+function classifyNyFedEffrObservation({ recordDate }: { recordDate: string }): BenchmarkRecordRejection | null {
+  const recordAgeSec = benchmarkRecordAgeSeconds(recordDate, Math.floor(Date.now() / 1000));
+  if (recordAgeSec != null && recordAgeSec < 0) return "future-record";
+  return recordAgeSec != null && recordAgeSec <= YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD_EFFR ? null : "stale-record";
+}
+
 export async function tryNyFedEffr(
   signal?: AbortSignal,
   onDiagnostic?: (diagnostic: BenchmarkResponseDiagnostic) => void,
@@ -48,6 +56,7 @@ export async function tryNyFedEffr(
     url: NYFED_EFFR_JSON_URL,
     headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
     parse: parseNyFedEffrJson,
+    classify: classifyNyFedEffrObservation,
     warnLabel: "NY Fed EFFR JSON",
     signal,
     onDiagnostic,
