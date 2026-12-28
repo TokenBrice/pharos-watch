@@ -15,7 +15,7 @@ import {
   MethodologySectionShell,
   WorkedExample,
 } from "../methodology-shared";
-import { PRICE_MARKET_CHECKS_EXPLANATION, PRICING_PIPELINE_SECTION_CONTENT } from "@/lib/methodology-content";
+import { PRICE_MARKET_CHECKS_EXPLANATION, PRICING_PIPELINE_SECTION_CONTENT, VERIFIED_SUPPLY_EXPLANATION } from "@/lib/methodology-content";
 import { METHODOLOGY_SECTION_ACCENT_CLASSES, CONFIDENCE_LEVEL_COLORS } from "@shared/lib/classification";
 import { getPricingSourceRegistryEntry, PRICING_SOURCE_REGISTRY, type PricingSourceKey } from "@shared/lib/pricing-source-registry";
 
@@ -274,6 +274,8 @@ export function PricingPipelineMethodologySection({
             <h3 className="text-foreground font-medium">CoinGecko Supply Gap-Fill Limits</h3>
             <p>DefiLlama list totals remain the canonical supply for DefiLlama-backed assets. For a few reviewed coins, Pharos adds a chain that DefiLlama does not list. Separately, when exactly one reviewed deployment is missing from DefiLlama&apos;s chain breakdown, a fresh CoinGecko market cap may raise the aggregate only while CoinGecko/DefiLlama stays inside a bounded band: a new fill needs a ratio above 1.05 and at most 1.45, an existing fill is kept above 1.02 (hysteresis), and no fill ever exceeds 1.50 at current or at any compared 1d/7d/30d point. Since v6.80, every fill, new or retained, also needs a reviewed asset/chain pair whose on-chain read shows stock on the missing chain of at least half the remainder; a reviewed refusal ends a fill from its dated clock. All admitted aggregate buckets come from one CoinGecko series, and the row exposes <code>supplyGapFill</code> provenance with the retained DefiLlama total. Since v6.47, each historical remainder is attributed to the missing chain only when every existing chain has an observed bucket and their sum matches the DefiLlama baseline within max($0.01, baseline &times; 1e-6). Otherwise that missing-chain bucket is null and <code>withheldHistoricalBuckets</code> names the unavailable window; observed chain values are never scaled and admitted aggregates are unchanged. Aggregate admission still fails closed for out-of-band, incomplete or ambiguous supplemental evidence.</p>
           </div>
+
+          <p>{VERIFIED_SUPPLY_EXPLANATION}</p>
 
           <div className="space-y-2">
             <h3 className="text-foreground font-medium">Enrichment Pipeline (6-pass fallback)</h3>

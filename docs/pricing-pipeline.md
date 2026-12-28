@@ -4,9 +4,9 @@
 
 Canonical reference for Pharos live-price selection, fallback enrichment, and source-specific normalization.
 
-Supply fallback admits only reviewed, fail-closed, double-count-safe observations; price recovery cannot manufacture supply. The [supply contract](https://github.com/TokenBrice/pharos-watch/blob/main/docs/supply-snapshot.md#supply-pipeline) owns admission/clocks; the [integrity index](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/pricing-pipeline-appendix.md#data-integrity-guardrails) routes cross-domain protections.
+Supply needs a [reviewed observation](supply-snapshot.md#supply-pipeline) without double counting. Price recovery cannot create supply. See [integrity checks](process/pricing-pipeline-appendix.md#data-integrity-guardrails).
 
-Eligible CoinGecko-detail supply may attach a banded on-chain share partition while retaining its total, source, clock and history. USTB and gtUSDCp cannot receive or carry these partitions. Reviewed native-stock preferences instead replace mismatched caps, failing closed on unreadable legs; NAV valuation still needs an admitted market/NAV price. The [supply contract](supply-snapshot.md#supply-data-source) owns the reconciled perimeters.
+CoinGecko detail totals may use a banded chain split without changing source, time or history. USTB and gtUSDCp cannot receive or carry it. Preferred native reads replace incomplete caps. Legacy sUSDC requires all five vaults. Movement USDCx requires Ethereum and Arc backing. NAV valuation needs an admitted price. See [supply reviews](process/supply-snapshot-appendix.md#native-supply-reviews).
 
 
 ---
@@ -50,9 +50,9 @@ CoinGecko gap fills share one two-publication carry allowance across omissions a
 
 ### Release obligations
 
-Before releasing a Pricing methodology change, converge the ADR-3 four targets: runtime version source and registry, structured Pricing history entry, this document, and the public Pricing section, together with current-version route-parity fixtures and generated methodology documentation blocks. Public changelog metadata and Markdown exports derive from the registry. Provisional activation dates in structured history must be re-dated at release; the generated version marker above is not edited by hand.
+For [ADR-3](architecture.md#adr-3), update the version, structured history, this page, public explanation and parity fixtures. Regenerate version blocks and confirm the activation time at release. The registry supplies changelog metadata and Markdown.
 
-Fixed-clock price/supply/valuation/coverage comparison remains a release prerequisite for the admitted-input and coverage changes. Fresh admitted producer observations and production resource evidence are separate acceptance gates, not conclusions established by a version bump or a passing local comparison. These obligations do not claim a completed replay or production-health observation.
+Before release, compare prices, supply, valuations and coverage at a fixed clock. Verify fresh observations and production resource use separately.
 
 
 ---
