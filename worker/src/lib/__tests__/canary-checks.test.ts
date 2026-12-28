@@ -455,13 +455,15 @@ describe("worker data invariant canaries", () => {
     expect(findCheck(await runNow(healthyD1({ usdRecordDateMissing: true })), "yield-usd-benchmark-current")).toMatchObject({ status: "degraded", error: expect.stringContaining("USD benchmark observation is stale") });
   });
 
-  it.each([-1, 0, 1])("uses shared 5-day GBP/USD record budget (offset=%s)", async (offset) => {
+  it.each([
+    ["usd", 5, -1], ["usd", 5, 0], ["usd", 5, 1], ["gbp", 7, -1], ["gbp", 7, 0], ["gbp", 7, 1],
+  ] as const)("uses the shared %s record budget of %s days (offset=%s)", async (currency, days, offset) => {
     const recordDate = new Date(NOW * 1000).toISOString().slice(0, 10);
-    const observedAt = Date.parse(`${recordDate}T00:00:00Z`) / 1000 + 5 * 86_400 + offset;
+    const observedAt = Date.parse(`${recordDate}T00:00:00Z`) / 1000 + days * 86_400 + offset;
     vi.useFakeTimers();
     vi.setSystemTime(new Date(observedAt * 1000));
     const s = await runCanaryChecks(mockD1([matchCacheLookup(gbpCanaryCacheRows({ recordDate, fetchedAt: observedAt }))]), { mode: "status", observedAt });
-    for (const c of ["gbp", "usd"]) expect(findCheck(s, `yield-${c}-benchmark-current`)).toMatchObject({ status: offset <= 0 ? "ok" : "degraded", executionStatus: "completed", metadata: { maxRecordAgeSec: 5 * 86_400, maxFetchAgeSec: 48 * 3600 } });
+    expect(findCheck(s, `yield-${currency}-benchmark-current`)).toMatchObject({ status: offset <= 0 ? "ok" : "degraded", executionStatus: "completed", metadata: { maxRecordAgeSec: days * 86_400, maxFetchAgeSec: 48 * 3600 } });
   });
 
   it.each(["{}", "{", '{"consecutiveFreshRuns":-1}', '{"consecutiveFreshRuns":1.5}'])("keeps malformed benchmark streak unknown (%s)", async (streakValue) => {
