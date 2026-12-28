@@ -63,7 +63,7 @@
         "url": "https://joinopenstandard.com/blog/ousd-is-live",
         "sourceKind": "issuer-disclosure",
         "sourceDate": "2026-09-30",
-        "accessedAt": "2026-12-28"
+        "accessedAt": "2026-10-07"
       },
       {
         "label": "Bridge Building Inc binding stablecoin terms: reserves and conditional redemption rights",
@@ -118,7 +118,7 @@
         "sourceDate": "2026-08-17"
       },
       {
-        "label": "EY Open USD reserve examination of the pre-launch August 31 book, signed October 1; one examination is not a monthly series",
+        "label": "EY Open USD examination covering the pre-launch August 31 book, signed October 1",
         "url": "https://reserves.bridge.xyz/attestations/ousd/2026/ousd_attestation_2026_08.pdf",
         "sourceKind": "auditor-report",
         "accessedAt": "2026-11-01",
@@ -128,7 +128,7 @@
         "label": "Bridge general reporting guide on optional quarterly independent attestations",
         "url": "https://apidocs.bridge.xyz/platform/issuance/reporting-and-transparency",
         "sourceKind": "issuer-disclosure",
-        "accessedAt": "2026-12-28"
+        "accessedAt": "2026-11-01"
       }
     ],
     "reviewer": "Pharos compliance research",

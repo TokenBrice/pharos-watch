@@ -54,7 +54,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/mechanism-review-overlays-v1.json",
-      "sha256": "8edd0924acc1f52d19d7d8129058b5a86d3f89a4296f12ffc84a7c7ed73c1382"
+      "sha256": "445d7c5e9544409deb0c195c54091eca40add8f07d1e9157d63dae591336220d"
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
@@ -90,11 +90,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "50d86c42ceca00333d924cd3a6500bb3de893091cc553cdbcad5fdf659a3f52c"
+      "sha256": "5ffb62fceda4e472f559989b2a69f119420203bd6770c95fc95ba704f93d185f"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "12d2663187fa1791e7e898f9f438c02a372ab8b6ed4ebc0fecb1df87b1166885"
+      "sha256": "eb78eb0d3198a03df76faca0c998a4d347935dcb9fd948157651ff031ce548ff"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -1503,7 +1503,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "afba86fd972977af36ed47c8f83439bcf9ace239408fd20f174ba493804dabdb"
+  "digest": "ef92f89c0ef512bdc46e4730c0ec7580ffc0f5f4bb4dde7c810bb58b3babd444"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

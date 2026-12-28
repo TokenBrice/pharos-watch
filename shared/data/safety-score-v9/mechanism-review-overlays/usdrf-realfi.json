@@ -78,7 +78,7 @@
         },
         "valuationCadence": {
           "applicability": "unavailable",
-          "rationale": "The December 23 review recorded a December 14 issuer NAV from the RealFi portal. The transparency endpoint returned 404 on December 28, so Pharos could not recheck it. That single unattested observation establishes no recurring valuation schedule. The attestation page names HT Digital. Weekly sUSDrf epochs distribute income.",
+          "rationale": "The issuer NAV reported in the December evidence review was dated December 14. The transparency endpoint returned 404 on December 28, so Pharos could not recheck it. That single unattested observation establishes no recurring valuation schedule. The attestation page names HT Digital. Weekly sUSDrf epochs distribute income.",
           "sourceUrl": "https://docs.realfi.co/resources/reserve-attestation"
         },
         "maturityAndLiquidity": {

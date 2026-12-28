@@ -47,7 +47,7 @@
           "url": "https://tempo.xyz/ousd/"
         },
         {
-          "label": "EY Open USD August 31 reserve examination, signed October 1; retrieved 2026-10-20 and reread 2026-11-01; examined only $40,690.16 of pre-launch supply against $40,741.77 reserves (0.0046% of the 2026-11-01 float), with no post-launch examination available",
+          "label": "EY Open USD August 31 reserve examination, signed October 1; retrieved 2026-10-20 and reread 2026-11-01; examined only $40,690.16 of pre-launch supply against $40,741.77 reserves (0.0046% of the 2026-11-01 float)",
           "url": "https://reserves.bridge.xyz/attestations/ousd/2026/ousd_attestation_2026_08.pdf"
         }
       ],
@@ -68,7 +68,7 @@
             "rationale": "The independent examination reviewed here is EY's August 31, 2026 report, which examined $40,690.16 of OUSD supply against $40,741.77 reserves, 30 days before the 2026-09-30 launch and 0.0046% of the $893,011,828.85 aggregate on-chain supply observed 2026-11-01. The dashboard now lists later reports, but their scope and conclusions remain unreviewed. The August examination cannot establish current whole-token assurance. The issuer's itemized transparency API reconciles $895,011,946.26 reserves against $893,011,828.85 aggregate on-chain supply and is corroborated by the reviewed four-deployment on-chain read, which supports limited (issuer-published structured data plus an external on-chain anchor), not adequate or strong.",
             "sources": [
               {
-                "label": "EY Open USD August 31 reserve examination, signed October 1; retrieved 2026-10-20 and reread 2026-11-01; examined only $40,690.16 of pre-launch supply against $40,741.77 reserves (0.0046% of the 2026-11-01 float), with no post-launch examination available",
+                "label": "EY Open USD August 31 reserve examination, signed October 1; retrieved 2026-10-20 and reread 2026-11-01; examined only $40,690.16 of pre-launch supply against $40,741.77 reserves (0.0046% of the 2026-11-01 float)",
                 "url": "https://reserves.bridge.xyz/attestations/ousd/2026/ousd_attestation_2026_08.pdf"
               },
               {
