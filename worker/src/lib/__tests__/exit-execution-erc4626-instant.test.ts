@@ -36,7 +36,7 @@ const state = vi.hoisted(() => ({ liquidity: 1_000_000_000_000_000n, idleLiquidi
   deferIlliquid: false, escrow: false, optimisticMax: false, corruptOnlyFunded: false, zeroPreviewAt: 0n, preview: "ok",
   totalSupply: 1_000_000_000_000_000n, totalSupplyReadFails: false, conversionFails: false, simulationFails: false, withdrawLimit: null as bigint | null, withdrawFault: null as { code: number; message: string } | null, dropped: "" as "" | "unexecuted" | "twice", rateBps: 10_000n, sharePricedAt: null as number | null,
   feeGetter: "feeRecipient", feeRecipient: 3n, feeGetterChanged: false, feeBalanceFails: false, holderBurnMismatch: false, inverseOffset: 0n, outputDust: 0n, previewDust: 0n,
-  blockTimestamp: null as number | null,
+  blockTimestamp: null as number | null, head: 102, lostRead: "" as "" | "eth_getCode" | "eth_getStorageAt",
   boundsFault: "", proofFault: "", expectedVault: "",
   urls: [] as (string | undefined)[], faults: {} as Record<string, "ignored-override" | { code: number; message: string } | undefined> }));
 const initialState = { ...state };
@@ -47,11 +47,13 @@ vi.mock("@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", () 
 vi.mock("../evm-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof EvmRpcModule>()),
   MULTICALL3_ADDRESS: "0xca11bde05977b3631167028862be2a173976ca11",
-  fetchEvmBlockNumber: async (_chain: string, options?: EvmRpcModule.EvmRpcOptions) => { state.urls.push(options?.onlyRpcUrl); return 100; },
-  fetchEvmBlockHeader: async () => state.unconfirmed && state.headers++ > 0 ? null : ({ number: 100, hash: state.reorg && state.headers++ > 0 ? `0x${"2".repeat(64)}` : HASH, timestamp: state.blockTimestamp ?? CLOCK }),
-  fetchEvmCodeStatusAtBlock: async (_chain: string, address: string) => state.code === "absent" ? { status: "absent" }
-    : state.code === "then-lost" && address !== VAULT ? { status: "unavailable" } : { status: "available", code: state.code ? "0x6001" : "0x6000" },
-  fetchEvmStorageAtBlock: async () => word(0n),
+  fetchEvmBlockNumber: async (_chain: string, options?: EvmRpcModule.EvmRpcOptions) => { state.urls.push(options?.onlyRpcUrl); return state.head; },
+  fetchEvmBlockHeader: async (_chain: string, number: number) => state.unconfirmed && state.headers++ > 0 ? null : ({ number, hash: state.reorg && state.headers++ > 0 ? `0x${"2".repeat(64)}` : HASH, timestamp: state.blockTimestamp ?? CLOCK }),
+  fetchEvmCodeStatusAtBlock: async (...read: Parameters<typeof EvmRpcModule.fetchEvmCodeStatusAtBlock>) => state.lostRead === "eth_getCode" && read[3]?.onlyRpcUrl?.includes("//a.")
+    ? (await importOriginal<typeof EvmRpcModule>()).fetchEvmCodeStatusAtBlock(...read) : state.code === "absent" ? { status: "absent" }
+    : state.code === "then-lost" && read[1] !== VAULT ? { status: "unavailable" } : { status: "available", code: state.code ? "0x6001" : "0x6000" },
+  fetchEvmStorageAtBlock: async (...read: Parameters<typeof EvmRpcModule.fetchEvmStorageAtBlock>) => state.lostRead === "eth_getStorageAt" && read[4]?.onlyRpcUrl?.includes("//a.")
+    ? (await importOriginal<typeof EvmRpcModule>()).fetchEvmStorageAtBlock(...read) : word(0n),
   fetchEvmRpcBatchDetailed: async (_chain: string, calls: { method: string; params: unknown[] }[], options?: EvmRpcModule.EvmRpcOptions) => {
     const results: unknown[] = []; const errors: { index: number }[] = [];
     let corruptProof = false;
@@ -277,6 +279,10 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
     state.realizedMismatch = true;
     await expectInconsistent();
   });
+  it.each([[100, undefined, 98], [1, undefined, 0], [100, 100, 100]])("pins two blocks behind head %s unless the caller names block %s", async (head, blockNumber, number) => {
+    state.head = head;
+    expect((await observeVault({ ...args, blockNumber })).source).toMatchObject({ number, hash: HASH });
+  });
   it("admits an exact receipt when conservative conversion rounding is not a one-unit inverse", async () => {
     state.inverseOffset = 846_920n;
     expect(await firstPoint()).toMatchObject({ certification: "exact-complete", executedRawInput: "100000000000", outputs: [{ rawUnits: "100000000000" }] });
@@ -397,6 +403,15 @@ describe("reviewed synchronous ERC4626 exact execution", () => {
       expect(await observe({ [a]: fault })).toEqual({
         outcome, failures: reason ? [{ provider: "a.example", reason, exhausted: false }] : [], providers: reason ? [a, b] : [a],
       });
+    });
+    it.each(["eth_getCode", "eth_getStorageAt"] as const)("keeps the provider's error code when it lost the pinned block of %s", async (method) => {
+      const fetchMock = vi.fn(async (_url: string, _init: { body: string }) => Response.json({ jsonrpc: "2.0", id: 1, error: { code: -32001, message: "block not found" } }));
+      vi.stubGlobal("fetch", fetchMock);
+      state.lostRead = method;
+      expect(await observe({})).toEqual({
+        outcome: "exact-complete", failures: [{ provider: "a.example", reason: "rpc-error:-32001", exhausted: false }], providers: [a, b],
+      });
+      expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toMatchObject({ method, params: expect.arrayContaining([{ blockHash: HASH, requireCanonical: true }]) });
     });
     it("stops after three providers, or at the caller's deadline", async () => {
       const faults = { [a]: missing, [b]: missing, [c]: missing };

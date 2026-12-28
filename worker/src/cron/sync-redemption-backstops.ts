@@ -89,6 +89,14 @@ const CAPABILITY_STRUCTURAL_KINDS = new Set<string>([
   "adapter-without-capacity-telemetry",
 ]);
 
+/** Adapter params that configure a live capacity read for the coin. */
+const REDEMPTION_CAPACITY_PARAM_KEYS = [
+  "redemption",
+  "redemptionCapacity",
+  "redemptionBridge",
+  "redemptionBridgeBasket",
+] as const;
+
 /**
  * Structural vs runtime missing capacity, derived only from published row
  * facts, the configured capacity model and registry capability declarations —
@@ -107,8 +115,9 @@ export function structuralMissingCapacityKind(entry: RedemptionBackstopEntry): s
   if (capacityModel?.kind === "reserve-sync-metadata") {
     const liveConfig = WORKER_TRACKED_META_BY_ID.get(entry.stablecoinId)?.liveReservesConfig;
     const telemetry = liveConfig ? getLiveReserveAdapterDefinition(liveConfig.adapter)?.redemptionTelemetry : null;
-    const paramsCarryRedemption = liveConfig?.params != null && typeof liveConfig.params === "object" &&
-      ("redemption" in liveConfig.params || "redemptionCapacity" in liveConfig.params);
+    const params = liveConfig?.params;
+    const paramsCarryRedemption = params != null && typeof params === "object" &&
+      REDEMPTION_CAPACITY_PARAM_KEYS.some((key) => key in params);
     if (telemetry && (telemetry.capacity === "none" || ("capacityParamsGated" in telemetry
       && telemetry.capacityParamsGated === true && !paramsCarryRedemption))) {
       return "adapter-without-capacity-telemetry";
@@ -454,15 +463,19 @@ export async function syncRedemptionBackstops(
   // Structural missing capacity is config/capability-derived; the coverage
   // floor grades only the runtime remainder. Both counts stay published.
   const structuralMissingCapacityBy: Record<string, number> = {};
+  const runtimeMissingCapacityIds: string[] = [];
   let structuralMissingCapacityCount = 0;
   for (const entry of snapshots) {
     if (entry.resolutionState !== "missing-capacity") continue;
     const kind = structuralMissingCapacityKind(entry);
-    if (kind == null) continue;
+    if (kind == null) {
+      runtimeMissingCapacityIds.push(entry.stablecoinId);
+      continue;
+    }
     structuralMissingCapacityCount += 1;
     structuralMissingCapacityBy[kind] = (structuralMissingCapacityBy[kind] ?? 0) + 1;
   }
-  const runtimeMissingCapacityCount = missingCapacityCount - structuralMissingCapacityCount;
+  const runtimeMissingCapacityCount = runtimeMissingCapacityIds.length;
   const familyMissingCapacityBy: Record<string, number> = {};
   const providerMissingCapacityBy: Record<string, number> = {};
   for (const entry of snapshots) {
@@ -557,6 +570,9 @@ export async function syncRedemptionBackstops(
       capacityRejectionReasonCounts,
       heldReadingCount: heldIds.length,
       ...cappedList("heldReadingIds", heldIds),
+      // Kept here because metadata compaction reduces unlisted top-level lists to counts.
+      runtimeMissingCapacityCount,
+      ...cappedList("runtimeMissingCapacityIds", runtimeMissingCapacityIds),
     },
     sourceFailures,
     ...(Object.keys(exitExecutionFailures).length > 0
