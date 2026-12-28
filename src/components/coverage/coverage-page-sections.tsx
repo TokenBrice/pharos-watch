@@ -20,7 +20,7 @@ import {
   type CoverageFilterKey,
   type CoverageSortKey,
 } from "@/lib/coverage-page-config";
-import { SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
+import { SOURCE_DEPTH_TARGET } from "@shared/lib/price-source-depth";
 import { cn } from "@/lib/utils";
 import { CoverageBadge } from "@/components/coverage/coverage-badge";
 import { CoverageCoinIdentity } from "@/components/coverage/coverage-coin-identity";

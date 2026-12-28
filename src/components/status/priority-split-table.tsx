@@ -8,15 +8,12 @@ interface PrioritySplitTableProps<T> {
   primaryRows: readonly T[];
   secondaryRows: readonly T[];
   columns: readonly DataTableColumn[];
-  idPrefix: string;
   primaryAriaLabel: string;
   secondaryAriaLabel: string;
   secondaryNoun: string;
   renderRow: (row: T) => ReactNode;
-  primaryEmpty?: ReactNode;
-  primaryTableId?: string;
-  secondaryTableId?: string;
-  headerClassName?: string;
+  primaryTableId: string;
+  secondaryTableId: string;
   headerRowClassName?: string;
   chrome?: "content" | "embedded";
 }
@@ -25,15 +22,12 @@ export function PrioritySplitTable<T>({
   primaryRows,
   secondaryRows,
   columns,
-  idPrefix,
   primaryAriaLabel,
   secondaryAriaLabel,
   secondaryNoun,
   renderRow,
-  primaryEmpty,
   primaryTableId,
   secondaryTableId,
-  headerClassName = "",
   headerRowClassName,
   chrome = "content",
 }: PrioritySplitTableProps<T>) {
@@ -45,7 +39,7 @@ export function PrioritySplitTable<T>({
       density="compact"
       containerClassName={containerClassName}
       tableProps={{ "aria-label": ariaLabel }}
-      headerClassName={headerClassName}
+      headerClassName=""
       headerRowClassName={headerRowClassName}
     >
       {rows.map(renderRow)}
@@ -55,8 +49,8 @@ export function PrioritySplitTable<T>({
   return (
     <>
       {primaryRows.length > 0
-        ? renderTable(primaryTableId ?? `${idPrefix}-primary`, primaryAriaLabel, primaryRows)
-        : (primaryEmpty ?? null)}
+        ? renderTable(primaryTableId, primaryAriaLabel, primaryRows)
+        : null}
       {secondaryRows.length > 0 ? (
         <LazyDetails
           className={cn("group/disclosure", primaryRows.length > 0 && "mt-4")}
@@ -75,7 +69,7 @@ export function PrioritySplitTable<T>({
             </summary>
           }
         >
-          {renderTable(secondaryTableId ?? `${idPrefix}-secondary`, secondaryAriaLabel, secondaryRows, "mt-2")}
+          {renderTable(secondaryTableId, secondaryAriaLabel, secondaryRows, "mt-2")}
         </LazyDetails>
       ) : null}
     </>

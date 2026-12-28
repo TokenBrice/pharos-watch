@@ -7,7 +7,6 @@ import { buildChainDirectoryJsonLd, buildChainProfileJsonLd } from "@/lib/chain-
 import { deploymentCountLabel } from "@/lib/chain-labels";
 import {
   getChainDirectoryEntries,
-  getChainTrackedDeploymentCount,
   getTrackedDeploymentsForChain,
 } from "./static-chain-content";
 import type { ChainSummary } from "@shared/types/chains";
@@ -20,6 +19,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { ChainTrackedDeployment } from "./static-chain-content";
 import { ChainContractTable } from "./[chain]/chain-contract-table";
+
+function getChainTrackedDeploymentCount(chainId: string): number {
+  return getTrackedDeploymentsForChain(chainId)
+    .filter((deployment) => !isTokenizedFundId(deployment.id))
+    .reduce((sum, deployment) => sum + deployment.contractCount, 0);
+}
 
 describe("getChainDirectoryEntries", () => {
   // The directory now derives per-chain deployment counts from a single

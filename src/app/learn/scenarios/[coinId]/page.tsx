@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
-  Circle,
   CircleCheck,
   CircleDashed,
   CircleMinus,
@@ -25,7 +24,6 @@ import type {
   FailureScenario,
   FailureScenarioDefenderVerdict,
   FailureScenarioFalsifier,
-  FailureScenarioFalsifierStatus,
 } from "@shared/types/failure-scenarios";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { CiteThisPage } from "@/components/cite-this-page";
@@ -38,6 +36,7 @@ import {
   CitationLinks,
   EvidenceGlyph,
   EvidenceMarker,
+  FALSIFIER_PRESENTATION,
   ScenarioFigureValue,
 } from "@/components/stablecoin-detail/failure-scenario/scenario-glyphs";
 import {
@@ -157,12 +156,6 @@ const VERDICT_TALLY_ORDER: readonly FailureScenarioDefenderVerdict[] = [
   "can-stop",
   "unverified",
 ];
-
-const FALSIFIER_PRESENTATION: Record<FailureScenarioFalsifierStatus, { icon: LucideIcon; tone: string }> = {
-  "not-met": { icon: Circle, tone: "text-muted-foreground" },
-  met: { icon: CircleCheck, tone: SEVERITY_TONE_CLASS.danger.text },
-  unverified: { icon: CircleDashed, tone: "text-muted-foreground" },
-};
 
 function figureColumnsClass(count: number): string {
   if (count === 5) return "sm:grid-cols-2 lg:grid-cols-5";

@@ -3,7 +3,7 @@
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import Link from "next/link";
 import { formatComparisonPrice, hasObservedDisplayPrice, resolveCurrentDeviation, resolveCurrentPeg } from "@/lib/current-peg";
-import { readPriceSources } from "@/lib/price-source-depth";
+import { readPriceSources } from "@shared/lib/price-source-depth";
 import { memo, useId, useMemo, type ReactNode } from "react";
 import {
   BACKING_LABELS_SHORT,

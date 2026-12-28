@@ -99,8 +99,8 @@ const buildHero = (ov: HeroOv = {}) => {
   });
 };
 const renderHero = (ov: HeroOv = {}) => { const m = buildHero(ov); return toHtml(<><HeroIdentityHeader model={m} onOpenFeedback={() => {}} /><HeroCard model={m} />{m.caseStudyCallout && <HeroCaseStudyCallout callout={m.caseStudyCallout} />}</>); };
-const renderPrice = (variant: "card" | "cell", opts: { coin?: StablecoinMeta; coinData?: Partial<StablecoinData>; price?: Partial<HeroPriceProps> } = {}) =>
-  toHtml(<HeroPriceMetric coin={opts.coin ?? coin} coinData={{ ...coinData, ...opts.coinData }} price={priceState(opts.price)} variant={variant} />);
+const renderPrice = (opts: { coin?: StablecoinMeta; coinData?: Partial<StablecoinData>; price?: Partial<HeroPriceProps> } = {}) =>
+  toHtml(<HeroPriceMetric coin={opts.coin ?? coin} coinData={{ ...coinData, ...opts.coinData }} price={priceState(opts.price)} />);
 const has = (html: string, ...parts: string[]) => { for (const p of parts) expect(html).toContain(p); };
 const lacks = (html: string, ...parts: string[]) => { for (const p of parts) expect(html).not.toContain(p); };
 
@@ -168,8 +168,8 @@ describe("HeroCard", () => {
     has(renderHero({ referenceNote: "Reference market closed", deviationBps: null, isNavToken: true }), "NAV token · no fixed peg");
   });
 
-  it.each(["card", "cell"] as const)("renders %s HeroPriceMetric for unavailable, inherited, frozen, and EUR/USD fallback prices", (variant) => {
-    const rp = (o: Parameters<typeof renderPrice>[1]) => renderPrice(variant, o);
+  it("renders HeroPriceMetric for unavailable, inherited, frozen, and EUR/USD fallback prices", () => {
+    const rp = renderPrice;
     const missing = rp({ coinData: { price: null, priceConfidence: null } });
     expect(missing).toMatch(/>Price<\/p>.*<p[^>]*>N\/A<\/p>/);
     lacks(missing, "$0.0000");

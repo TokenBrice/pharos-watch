@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, type MouseEvent } from "react";
 import {
-  Circle,
   CircleCheck,
   CircleDashed,
   CircleMinus,
@@ -14,7 +13,6 @@ import {
 import type {
   FailureScenario,
   FailureScenarioDefenderVerdict,
-  FailureScenarioFalsifierStatus,
 } from "@shared/types/failure-scenarios";
 import { IntentLink } from "@/components/intent-link";
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
@@ -27,7 +25,7 @@ import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 import { RouteMap } from "./route-map";
 import { ScenarioClock } from "./scenario-clock";
-import { CitationLinks, EvidenceGlyph, EvidenceMarker } from "./scenario-glyphs";
+import { CitationLinks, EvidenceGlyph, EvidenceMarker, FALSIFIER_PRESENTATION } from "./scenario-glyphs";
 import { ScenarioSteps } from "./scenario-steps";
 import {
   DEFENDER_VERDICT_LABEL,
@@ -63,12 +61,6 @@ const VERDICT_PRESENTATION: Record<FailureScenarioDefenderVerdict, { icon: Lucid
   "cannot-stop": { icon: CircleX, tone: SEVERITY_TONE_CLASS.danger.text },
   partial: { icon: CircleMinus, tone: "text-foreground/80" },
   "can-stop": { icon: CircleCheck, tone: SEVERITY_TONE_CLASS.ok.text },
-  unverified: { icon: CircleDashed, tone: "text-muted-foreground" },
-};
-
-const FALSIFIER_PRESENTATION: Record<FailureScenarioFalsifierStatus, { icon: LucideIcon; tone: string }> = {
-  "not-met": { icon: Circle, tone: "text-muted-foreground" },
-  met: { icon: CircleCheck, tone: SEVERITY_TONE_CLASS.danger.text },
   unverified: { icon: CircleDashed, tone: "text-muted-foreground" },
 };
 

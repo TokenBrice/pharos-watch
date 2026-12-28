@@ -23,7 +23,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { PRICE_TRANSPARENCY_SOURCE_KEYS, getPricingSourceLabel } from "@shared/lib/pricing-sources";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
-import { readPriceSources, SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
+import { readPriceSources, SOURCE_DEPTH_TARGET } from "@shared/lib/price-source-depth";
 import { CONFIDENCE_LEVEL_COLORS, ORACLE_BRAND_SWATCH_CLASSES } from "@shared/lib/classification";
 import { formatCurrency, formatDateTimeLocale, formatIsoTimestamp, formatUsdPriceAdaptive, timeAgo } from "@shared/lib/format";
 import { normalizePegType } from "@shared/lib/peg-rates";

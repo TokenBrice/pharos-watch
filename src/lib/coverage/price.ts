@@ -1,4 +1,4 @@
-import { readPriceSources, type PriceSourceQuote } from "@/lib/price-source-depth";
+import { readPriceSources, type PriceSourceQuote } from "@shared/lib/price-source-depth";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type {
   CoverageBreakdownItem,

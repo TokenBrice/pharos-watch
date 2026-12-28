@@ -1,19 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { TimeRangeOption } from "@/lib/chart-time-range";
+import { RANGE_MS, type TimeRangeOption } from "@/lib/chart-time-range";
 
 export type { TimeRangeOption } from "@/lib/chart-time-range";
 
 const DEFAULT_OPTIONS: TimeRangeOption[] = ["7d", "30d", "90d", "1y", "all"];
 const DEFAULT_RANGE: TimeRangeOption = "all";
-
-const RANGE_MS: Record<string, number> = {
-  "7d": 7 * 86400000,
-  "30d": 30 * 86400000,
-  "90d": 90 * 86400000,
-  "1y": 365 * 86400000,
-};
 
 export function isTimeRangeOption(value: string): value is TimeRangeOption {
   return DEFAULT_OPTIONS.includes(value as TimeRangeOption);

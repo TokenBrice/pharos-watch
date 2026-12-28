@@ -193,7 +193,6 @@ export function HeroCardMetricsSection({
       )}
     >
       <HeroMarketMetricGrid
-        variant="responsive"
         coin={coin}
         coinData={coinData}
         price={price}

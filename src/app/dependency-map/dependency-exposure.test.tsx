@@ -4,7 +4,7 @@ import { act, fireEvent, render, renderHook, screen, within } from "@testing-lib
 import { describe, expect, it, vi } from "vitest";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { computeDependencyExposure, useDependencyExposureMode } from "@/hooks/use-dependency-exposure-mode";
-import { readDependencyExposureUrl, resetDependencyExposureUrl, writeDependencyExposureUrl } from "@/lib/dependency-exposure-url";
+import { readDependencyExposureUrl, writeDependencyExposureUrl } from "@/lib/dependency-exposure-url";
 import { DependencyExposureResults } from "./dependency-exposure-results";
 import { DependencyExposureWorkspace, useDependencyExposureWorkspace } from "./dependency-exposure-workspace";
 import type { DependencyGraphResponse } from "@shared/types/dependency-graph";
@@ -89,11 +89,10 @@ describe("Exposure mode", () => {
     expectText(/No mapped downstream exposure found/);
     expectNoText("Choose one or more upstream coins to trace exposure");
   });
-  it("round-trips repeated roots and resets only owned URL keys", () => {
+  it("round-trips repeated roots and preserves unowned URL keys", () => {
     const search = "?focus=a&type=wrapper&limit=20&trace=b&campaign=keep";
     const written = writeDependencyExposureUrl(search, { mode: "exposure", roots: ["a", "b"] });
     expect(readDependencyExposureUrl(written)).toEqual({ mode: "exposure", roots: ["a", "b"] });
-    expect(new URLSearchParams(resetDependencyExposureUrl(written)).toString()).toBe(new URLSearchParams(search).toString());
     const params = new URLSearchParams(written);
     for (const [key, value] of new URLSearchParams(search)) expect(params.get(key)).toBe(value);
     expect(readDependencyExposureUrl(writeDependencyExposureUrl(written, { mode: "explore", roots: ["a", "b"] })).roots).toEqual(["a", "b"]);

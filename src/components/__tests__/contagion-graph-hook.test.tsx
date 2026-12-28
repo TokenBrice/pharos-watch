@@ -4,14 +4,9 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ContagionGraphCard } from "@/lib/contagion-layout";
 import type { ReportCardsV9DependencyEdge } from "@shared/types/report-cards-v9";
-import type * as ContagionLayout from "@/lib/contagion-layout";
 import { useContagionGraphModel } from "@/components/contagion-graph/use-contagion-graph-model";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/contagion-layout", async () => {
-  const actual = await vi.importActual<typeof ContagionLayout>("@/lib/contagion-layout");
-  return { ...actual, runSimulation: () => new Map() };
-});
 
 
 describe("full-graph supernode semantics", () => {

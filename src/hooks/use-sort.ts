@@ -11,7 +11,6 @@ export interface UseSortReturn<K extends string> {
   sortDirection: SortDirection;
   toggleSort: (key: K) => void;
   getAriaSortValue: (columnKey: string) => "ascending" | "descending" | "none";
-  handleSortKeyDown: (e: React.KeyboardEvent, key: K) => void;
 }
 
 export function getNextSortState<K extends string>(previous: SortState<K>, key: K): SortState<K> {
@@ -25,10 +24,6 @@ export function getNextSortState<K extends string>(previous: SortState<K>, key: 
     key,
     direction: "desc",
   };
-}
-
-export function shouldToggleSortOnKeyDown(key: string): boolean {
-  return key === "Enter" || key === " ";
 }
 
 export function useSort<K extends string>(defaultKey: K, defaultDir: SortDirection): UseSortReturn<K> {
@@ -52,17 +47,7 @@ export function useSort<K extends string>(defaultKey: K, defaultDir: SortDirecti
     [sortKey, sortDirection]
   );
 
-  const handleSortKeyDown = useCallback(
-    (e: React.KeyboardEvent, key: K) => {
-      if (shouldToggleSortOnKeyDown(e.key)) {
-        e.preventDefault();
-        toggleSort(key);
-      }
-    },
-    [toggleSort]
-  );
-
-  return { sortKey, sortDirection, toggleSort, getAriaSortValue, handleSortKeyDown };
+  return { sortKey, sortDirection, toggleSort, getAriaSortValue };
 }
 
 export function useUrlSort<K extends string>(
@@ -105,15 +90,5 @@ export function useUrlSort<K extends string>(
     [sortKey, sortDirection],
   );
 
-  const handleSortKeyDown = useCallback(
-    (e: React.KeyboardEvent, key: K) => {
-      if (shouldToggleSortOnKeyDown(e.key)) {
-        e.preventDefault();
-        toggleSort(key);
-      }
-    },
-    [toggleSort],
-  );
-
-  return { sortKey, sortDirection, toggleSort, getAriaSortValue, handleSortKeyDown };
+  return { sortKey, sortDirection, toggleSort, getAriaSortValue };
 }

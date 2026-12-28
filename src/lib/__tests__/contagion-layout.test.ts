@@ -4,7 +4,6 @@ import {
   buildGraphData,
   buildSupernodeState,
   contagionEdgeWeight,
-  runSimulation,
   runSimulationInChunks,
   WIDTH,
   HEIGHT,
@@ -206,9 +205,19 @@ describe("buildGraphData", () => {
   });
 });
 
-// runSimulation — O(n²) collision-pass bound
+// runSimulationInChunks — O(n²) collision-pass bound
 
-describe("runSimulation", () => {
+describe("runSimulationInChunks", () => {
+  function runChunkedSimulation(
+    nodes: GraphNode[],
+    links: GraphLink[],
+    state: ReturnType<typeof buildSupernodeState>,
+  ): Promise<Map<string, { x: number; y: number }>> {
+    return new Promise((resolve) => {
+      runSimulationInChunks(nodes, links, state, resolve);
+    });
+  }
+
   function makeRing(count: number): { nodes: GraphNode[]; links: GraphLink[] } {
     const nodes: GraphNode[] = Array.from({ length: count }, (_, i) => ({
       id: `n${i}`,
@@ -227,11 +236,11 @@ describe("runSimulation", () => {
     return { nodes, links };
   }
 
-  it("returns a position for every node even past the collision-pass cap", () => {
+  it("returns a position for every node even past the collision-pass cap", async () => {
     const count = MAX_COLLISION_PASS_NODES + 25;
     const { nodes, links } = makeRing(count);
     const state = buildSupernodeState(nodes, links);
-    const positions = runSimulation(nodes, links, state);
+    const positions = await runChunkedSimulation(nodes, links, state);
     expect(positions.size).toBe(count);
     for (const [, pos] of positions) {
       expect(Number.isFinite(pos.x)).toBe(true);
@@ -239,10 +248,10 @@ describe("runSimulation", () => {
     }
   });
 
-  it("keeps every node inside the padded canvas bounds", () => {
+  it("keeps every node inside the padded canvas bounds", async () => {
     const { nodes, links } = makeRing(MAX_COLLISION_PASS_NODES + 25);
     const state = buildSupernodeState(nodes, links);
-    const positions = runSimulation(nodes, links, state);
+    const positions = await runChunkedSimulation(nodes, links, state);
     for (const node of nodes) {
       const pos = positions.get(node.id)!;
       expect(pos.x).toBeGreaterThanOrEqual(PAD - node.r);

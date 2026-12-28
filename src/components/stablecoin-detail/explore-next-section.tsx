@@ -3,6 +3,7 @@ import { ArrowLeftRight, ArrowRight, Bell } from "lucide-react";
 import { DetailSectionTitle } from "@/components/stablecoin-detail/section-title";
 import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
 import { ExploreNextLink } from "@/components/stablecoin-detail/explore-next-link";
+import { GENERIC_NAME_WORDS } from "@/components/stablecoin-detail/static-seo-content";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import {
   HERO_CHIP_BACKING_LABELS,
@@ -60,31 +61,6 @@ const SHARED_TICKER_SYMBOLS: ReadonlySet<string> = (() => {
   );
 })();
 
-const GENERIC_CHIP_WORDS: ReadonlySet<string> = new Set([
-  "stablecoin",
-  "token",
-  "coin",
-  "dollar",
-  "usd",
-  "us",
-  "the",
-  "legacy",
-  "by",
-  "euro",
-  "eur",
-  "pound",
-  "gbp",
-  "franc",
-  "chf",
-  "peso",
-  "yen",
-  "real",
-  "savings",
-  "yield",
-  "protocol",
-  "finance",
-]);
-
 function extractOneLinerIssuer(meta: StablecoinMeta | undefined): string | null {
   if (!meta?.oneLiner) return null;
   const text = normalizeWhitespace(stripTermMarkup(meta.oneLiner));
@@ -111,7 +87,7 @@ function getSharedTickerIssuerQualifier(coin: { id: string; name: string; symbol
     .split(/\s+/)
     .filter((word) => {
       const clean = word.replace(/[()]/g, "").toLowerCase();
-      return clean && clean !== ticker && !GENERIC_CHIP_WORDS.has(clean);
+      return clean && clean !== ticker && !GENERIC_NAME_WORDS.has(clean);
     })
     .join(" ")
     .trim();

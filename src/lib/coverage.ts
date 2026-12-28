@@ -6,7 +6,7 @@ import {
 } from "@shared/lib/classification";
 import type { BlacklistStatus } from "@shared/lib/report-card-blacklist-matchers";
 import { COVERAGE_FEATURE_MODULES as modules } from "@/lib/coverage-feature-modules";
-import { SOURCE_DEPTH_TARGET, type PriceSourceQuote } from "@/lib/price-source-depth";
+import { SOURCE_DEPTH_TARGET, type PriceSourceQuote } from "@shared/lib/price-source-depth";
 import { DATA_UNAVAILABLE_KIND } from "@/lib/coverage/shared";
 import { COVERAGE_FEATURES, formatCoveragePercent } from "@/lib/coverage-features";
 import type {

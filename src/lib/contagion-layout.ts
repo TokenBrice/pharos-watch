@@ -596,17 +596,6 @@ function* simulationSteps(
   return posMap;
 }
 
-export function runSimulation(
-  nodes: GraphNode[],
-  links: GraphLink[],
-  supernodeState: SupernodeState,
-): Map<string, { x: number; y: number }> {
-  const steps = simulationSteps(nodes, links, supernodeState);
-  let result = steps.next();
-  while (!result.done) result = steps.next();
-  return result.value;
-}
-
 /** Same deterministic solver, with bounded work slices and cancellation between slices. */
 export function runSimulationInChunks(
   nodes: GraphNode[],

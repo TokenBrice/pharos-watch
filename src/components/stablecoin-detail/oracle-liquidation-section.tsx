@@ -5,7 +5,7 @@ import { oracleModuleSize } from "./oracle-module-size";
 import type { ReactNode } from "react";
 import { CircleCheck, CircleDashed, CircleSlash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ControlRoleTag } from "@/components/stablecoin-detail/control-role-tag";
+import { ControlRoleTag, SCORE_PILL_TONE_CLASS } from "@/components/stablecoin-detail/control-role-tag";
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
 import { EvidenceModule, type EvidenceModuleVariant } from "@/components/stablecoin-detail/evidence-module";
 import { FactGrid, type FactGridItem } from "@/components/stablecoin-detail/fact-grid";
@@ -13,7 +13,7 @@ import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosu
 import { RailArrow, RailStation, StationLabel } from "@/components/stablecoin-detail/rail-station";
 import { ScoreBandSpectrum } from "@/components/stablecoin-detail/score-band-spectrum";
 import { DETAIL_MODULE_TITLE_CLASS, SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
-import type { ControlComponentRoles, ControlStripComponent, PillarStripTone } from "@/lib/pillar-evidence-strips";
+import type { ControlComponentRoles, ControlStripComponent } from "@/lib/pillar-evidence-strips";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import {
   formatOraclePct,
@@ -36,13 +36,6 @@ const SOURCE_CHIP_LIMIT = 3;
 const CONSUMER_LABELS: Record<OracleRiskRole, string> = {
   "collateral-pricing": "Liquidation engine",
   "coin-price-feed": "Mint / redeem quote",
-};
-
-/** Restrained score-pill tint, as on the Control strip: neutral unless the input is the problem. */
-const SCORE_PILL_TONE_CLASS: Record<PillarStripTone, string> = {
-  neutral: SEVERITY_TONE_CLASS.neutral.pill,
-  warn: SEVERITY_TONE_CLASS.caution.pill,
-  critical: SEVERITY_TONE_CLASS.danger.pill,
 };
 
 /**

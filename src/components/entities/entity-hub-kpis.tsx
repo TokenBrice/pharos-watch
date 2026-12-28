@@ -7,16 +7,10 @@ import {
   buildSupplyObservationProvenance,
   classifySupplyAmountCoverage,
 } from "@shared/lib/supply-provenance";
-import { formatCurrency, formatDateTimeLocale } from "@shared/lib/format";
+import { formatCurrency } from "@shared/lib/format";
+import { formatRetainedTimestamp } from "./format-retained-timestamp";
 
 const NON_ADDITIVE_NOTE = "Non-additive across entities; not a custody share";
-
-function formatRetainedTimestamp(updatedAtMs: number | undefined): string | null {
-  if (typeof updatedAtMs !== "number" || !Number.isFinite(updatedAtMs) || updatedAtMs <= 0) {
-    return null;
-  }
-  return `${formatDateTimeLocale(Math.floor(updatedAtMs / 1000))} UTC`;
-}
 
 export interface EntityHubKpisProps {
   coinIds: readonly string[];

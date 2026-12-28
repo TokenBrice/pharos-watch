@@ -3,9 +3,9 @@ import { makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { NUMERIC_INPUT_STATES } from "@shared/test-utils/boundary-contract-vectors.test-support";
 import { projectV9TableCard } from "@shared/lib/report-cards-v9-projections";
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { resolveSafetyCardTopDriver } from "@/components/safety-scores/safety-card-helpers";
 import {
-  buildSafetyMcapMap,
   buildSafetyPegTypeMap,
   buildV9GradeCounts,
   buildV9HeadlineStats,
@@ -17,6 +17,18 @@ import {
   groupV9CardsByGrade,
   resolveSafetyCardMeta,
 } from "./v9-view-model";
+
+function buildSafetyMcapMap(
+  peggedAssets?: Array<{
+    id: string;
+    circulating?: Record<string, number> | null;
+  }>,
+): Map<string, number | null> {
+  if (!peggedAssets) return new Map();
+  return new Map(
+    peggedAssets.map((asset) => [asset.id, getCirculatingRawOrNull(asset)]),
+  );
+}
 
 describe("Safety Scores view model", () => {
   const cards = [

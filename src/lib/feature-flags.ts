@@ -48,39 +48,6 @@ export const FEATURE_FLAGS = {
     process.env.NEXT_PUBLIC_PHAROS_DEPEG_RESOLVER_REVIEWER !== "false",
 } as const;
 
-export type FeatureFlagLifecycle = {
-  readonly owner: "tokenbrice";
-  readonly expiresAt?: string;
-  readonly retirementCriterion: string;
-};
-
-export const FEATURE_FLAG_LIFECYCLE = {
-  siteSessionCheck: {
-    owner: "tokenbrice",
-    expiresAt: "2027-01-14",
-    retirementCriterion: "remove after browser-session rollout acceptance and enforced production stability",
-  },
-  heroVerdict: {
-    owner: "tokenbrice",
-    retirementCriterion: "keep permanently after the W3 launch; remove only if the hero verdict is retired",
-  },
-  quietDeviations: {
-    owner: "tokenbrice",
-    expiresAt: "2027-01-15",
-    retirementCriterion: "remove once human visual review passes on USDC, USDe, and an active depeg",
-  },
-  depegResolver: {
-    owner: "tokenbrice",
-    expiresAt: "2027-01-15",
-    retirementCriterion: "remove with DDRR after 30 deployed rollback-free days on the accepted baseline and populated reviewer evidence",
-  },
-  depegResolverReviewer: {
-    owner: "tokenbrice",
-    expiresAt: "2027-01-05",
-    retirementCriterion: "remove with DDR after 30 deployed rollback-free days on the accepted baseline and populated reviewer evidence",
-  },
-} satisfies Record<keyof typeof FEATURE_FLAGS, FeatureFlagLifecycle>;
-
 export function isSiteSessionCheckEnabled(): boolean {
   return FEATURE_FLAGS.siteSessionCheck && Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
 }

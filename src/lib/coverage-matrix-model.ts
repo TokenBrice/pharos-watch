@@ -39,7 +39,7 @@ import {
   type CoverageFeatureSummary,
 } from "@/lib/coverage";
 import { buildV9DependencyCoverageFacts } from "@/lib/dependency-coverage-facts";
-import { hasLiveFamilyAgreement, readPriceSources } from "@/lib/price-source-depth";
+import { hasLiveFamilyAgreement, readPriceSources } from "@shared/lib/price-source-depth";
 import { countsTowardPriceDepth } from "@/lib/coverage/price";
 
 type CoverageMica = NonNullable<CoverageCoinMeta["mica"]>;

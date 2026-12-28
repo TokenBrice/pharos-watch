@@ -15,7 +15,7 @@ import {
   type SupplyCoverage,
 } from "@shared/lib/supply-provenance";
 import { getReportCardGradeRank } from "@shared/lib/report-card-core";
-import { formatCurrency, formatDateTimeLocale } from "@shared/lib/format";
+import { formatCurrency } from "@shared/lib/format";
 import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import {
   GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES,
@@ -38,9 +38,11 @@ import {
   EntityTableSearch,
 } from "./entity-table-controls";
 import {
+  SURFACE_DISPLAY_ORDER,
   SURFACE_SHORT_LABELS,
   formatEntityShareLabel,
 } from "@/lib/entities/labels";
+import { formatRetainedTimestamp } from "./format-retained-timestamp";
 import type { EntityUnifiedCoinRow } from "@/lib/entities/hub-model";
 
 type ExposureSortKey = "coin" | "supply" | "grade" | "share";
@@ -51,18 +53,6 @@ interface SupplyRowObservation {
   isFrozenSnapshot: boolean;
   frozenAt: string | null;
 }
-
-const SURFACE_FILTER_ORDER: readonly AliasSurface[] = [
-  "custody-provider",
-  "mica-issuer",
-  "genius-issuer",
-  "reserve-obligor",
-  "reserve-intermediary",
-  "attestor",
-  "oracle-provider",
-  "bridge-protocol",
-  "infrastructure-tag",
-];
 
 function cmpText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
@@ -81,13 +71,6 @@ function getSurfaceLabel(surface: AliasSurface, entityRoles: readonly EntityRole
     return "Protocol rail";
   }
   return SURFACE_SHORT_LABELS[surface];
-}
-
-function formatRetainedTimestamp(updatedAtMs: number | undefined): string | null {
-  if (typeof updatedAtMs !== "number" || !Number.isFinite(updatedAtMs) || updatedAtMs <= 0) {
-    return null;
-  }
-  return `${formatDateTimeLocale(Math.floor(updatedAtMs / 1000))} UTC`;
 }
 
 export interface EntityExposuresTableProps {
@@ -187,7 +170,7 @@ export function EntityExposuresTable({
         counts.set(surface, (counts.get(surface) ?? 0) + 1);
       }
     }
-    return SURFACE_FILTER_ORDER.filter((surface) => counts.has(surface)).map((surface) => ({
+    return SURFACE_DISPLAY_ORDER.filter((surface) => counts.has(surface)).map((surface) => ({
       surface,
       count: counts.get(surface) ?? 0,
     }));
