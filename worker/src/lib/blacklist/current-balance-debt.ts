@@ -9,7 +9,7 @@ import { fetchEvmBlockHeader } from "../evm-rpc";
 import { batchExecute } from "../db";
 import { rethrowIfAborted } from "../abort";
 import { logWorkerEventArgs } from "../structured-log";
-import { runWithOverloadRetry } from "../d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry } from "../d1-overload-retry";
 import { fetchEvmTokenBalance } from "./balance-providers";
 import {
   CURRENT_BALANCE_DEBT_PREFIX,
@@ -117,7 +117,7 @@ async function refreshPostWipeBalances(db: D1Database, context: CurrentBalanceFe
     // Persist completed captures even on abort or later balance failure without
     // letting a secondary flush error mask the primary exception.
     if (writes.length > 0) {
-      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal, waitOutResourceWindow: true };
+      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal, ...boundedWindowWait(deadlineMs) };
       if (threw) {
         try {
           await batchExecute(db, writes, flushOptions);
@@ -176,9 +176,13 @@ export async function reconcileCurrentBalanceDebt(
 
 async function drainCurrentBalanceDebt(
   db: D1Database,
-  context: CurrentBalanceFetchContext,
+  callerContext: CurrentBalanceFetchContext,
   circuits: { tronGridAllowed: boolean },
 ): Promise<void> {
+  // The next maintenance stages own the time past this deadline, so no D1 window wait here may cross it.
+  const { deadlineMs } = callerContext.runBudget;
+  const context = { ...callerContext, runBudget: { ...callerContext.runBudget, windowWaitLimitMs: deadlineMs } };
+  const windowWait = boundedWindowWait(deadlineMs);
   const eligibleConfigKeys = CONTRACT_CONFIGS
     .filter((config) => config.chain.type !== "tron" || circuits.tronGridAllowed)
     .map((config) => config.configKey);
@@ -194,7 +198,7 @@ async function drainCurrentBalanceDebt(
       .bind(JSON.stringify(eligibleConfigKeys), MAX_DEBT_DRAIN_CAPTURES).all<BlacklistRow>(),
     3,
     context.signal,
-    { waitOutResourceWindow: true },
+    windowWait,
   );
   // Post-wipe refreshes use the slots a scan-sized debt batch leaves spare, plus a small reserve.
   const debt = candidates.results ?? [];
@@ -202,7 +206,7 @@ async function drainCurrentBalanceDebt(
   const postWipeAttempts = await refreshPostWipeBalances(db, context, postWipeLimit);
   // Each history read scans its config's events, so space them out; the provider call between two reads counts.
   const runHistoryRead = createPacedBlacklistStatementRunner({
-    idleUntilMs: context.runBudget.deadlineMs, signal: context.signal,
+    idleUntilMs: deadlineMs, signal: context.signal,
   });
   const seen = new Set<string>();
   const rotations: D1PreparedStatement[] = [];
@@ -217,15 +221,20 @@ async function drainCurrentBalanceDebt(
       if (!config) continue;
       const addressSpellings = await blacklistAddressSpellings(row.chain_id, row.address);
       const history = await runHistoryRead(() => runWithOverloadRetry(
-        () => db.prepare(`SELECT * FROM blacklist_events
+        // Pacing and retry waits may end on the deadline, where a read could no longer lead to a capture.
+        async () => blacklistRuntimeBudgetReached(context.runBudget) ? null : db.prepare(`SELECT * FROM blacklist_events
         WHERE config_key = ? AND (LOWER(address) IN (?, ?) OR address = ?) AND suppression_reason IS NULL
         ORDER BY ${blacklistEventOrderSql("ASC")}`)
           .bind(config.configKey, ...addressSpellings).all<BlacklistRow>(),
         3,
         context.signal,
-        { waitOutResourceWindow: true },
+        windowWait,
       ));
-      await syncCurrentBalanceCacheForRows(db, config, history.results ?? [], { ...context, reconcilingDebt: true });
+      if (!history) break;
+      const capture = await syncCurrentBalanceCacheForRows(db, config, history.results ?? [],
+        { ...context, reconcilingDebt: true });
+      // Rows the budget cut off were never tried: keep their age and their place at the head.
+      if (capture.budgetExhausted || capture.skippedDueBudget > 0) break;
       // Rotate unresolved/provider-failed work behind untouched debt. No TTL.
       // One read covers the address, so its sibling rows must not fill the next run's slots.
       const siblings = new Set([row.id, ...(history.results ?? []).map((event) => event.id)]);
@@ -240,7 +249,7 @@ async function drainCurrentBalanceDebt(
     // Persist completed rotations even on abort or later failure so head rows
     // do not starve the debt tail; never mask the primary exception.
     if (rotations.length > 0) {
-      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal, waitOutResourceWindow: true };
+      const flushOptions = context.signal?.aborted ? undefined : { signal: context.signal, ...windowWait };
       if (threw) {
         try {
           await batchExecute(db, rotations, flushOptions);

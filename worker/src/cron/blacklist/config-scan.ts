@@ -443,10 +443,14 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       onboarding: isBlacklistConfigOnboarding(configState),
     });
 
-    if (result.incomplete && !result.apiError && blacklistSubrequestBudgetReached(args.runBudget)
+    const { subrequestBudget: configRequests } = args.runBudget;
+    const tronBudgetStop = result.failureSamples.includes("tron-rpc-budget-exhausted");
+    // Tron reads keep one request back to date their boundary, and a cached or absent boundary leaves it unspent.
+    const configCapReached = blacklistSubrequestBudgetReached(args.runBudget) || (tronBudgetStop
+      && configRequests.limit < args.scanBudget.subrequestBudget.limit && configRequests.count === configRequests.limit - 1);
+    if (result.incomplete && !result.apiError && configCapReached
       && !blacklistBudgetStop(args.scanBudget)
-      && (result.localBudgetStop || result.failureSamples.some((reason) =>
-        reason === "subrequest-budget-exhausted" || reason === "tron-rpc-budget-exhausted"))) {
+      && (result.localBudgetStop || tronBudgetStop || result.failureSamples.includes("subrequest-budget-exhausted"))) {
       result.failureSamples.splice(3, Infinity, "config-subrequest-limit");
     }
 

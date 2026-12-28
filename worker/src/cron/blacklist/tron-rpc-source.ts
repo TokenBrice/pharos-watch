@@ -207,8 +207,7 @@ export async function fetchTronEventsWithRpc(options: {
       start = to + 1;
     }
     if (!complete) await dateCheckpoint();
-    // Reads stop one request early to keep that header; only a spent budget is exhaustion.
-    if (reason === "tron-rpc-budget-exhausted" && !blacklistBudgetStop(runBudget)) reason = "tron-rpc-range-budget";
+    // Reads that ran out stay exhausted even when a cached or absent boundary left the reserved request unspent.
     // The reserve and window caps are planned stops; an exhausted run must not read as one.
     if (reason === "tron-rpc-range-budget" && blacklistBudgetStop(runBudget)) reason = "tron-rpc-budget-exhausted";
     if (complete) await reader.getSolidHead();

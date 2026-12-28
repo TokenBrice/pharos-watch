@@ -116,8 +116,9 @@ const mockD1 = createMockD1Preset([
     "FROM blacklist_current_balances", "INSERT INTO blacklist_current_balances", "UPDATE blacklist_current_balances",
     "DELETE FROM blacklist_current_balances", "FROM blacklist_amount_repair_queue", "blacklist-amount-repair-queue-",
     "blacklist-amount-recovery-evm-candidates", "blacklist-tron-replay-candidates", "UPDATE blacklist_events",
-    "INSERT OR IGNORE INTO blacklist_events", "blacklist-summary-snapshot-write", "blacklist-gap-metrics-cache-write",
+    "INSERT OR IGNORE INTO blacklist_events", "blacklist-summary-snapshot-write",
   ].map(match => ({ match, rows: [] })),
+  { match: "blacklist-gap-metrics-cache-write", rows: [], runMeta: { changes: 1 } },
 ]);
 
 const testChainRpcs = new Map<string, ChainRpcConfig>([["base", baseChainRpcConfig()]]);

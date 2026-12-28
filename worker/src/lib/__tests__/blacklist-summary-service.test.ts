@@ -608,6 +608,7 @@ describe("blacklist summary freeze aggregates", () => {
 const fixtures = createLatestSchemaFixtureTracker();
 
 const gapTables = [
+  { match: "blacklist-gap-generation-capture", rows: [], first: null },
   {
     match: "blacklist-gap-aggregate",
     rows: [],
@@ -685,7 +686,7 @@ describe("queryBlacklistGapMetrics", () => {
   });
 
   it.each([true, false])("returns extended gap telemetry with distributions=%s and skips unrequested scans", async (includeDistributions) => {
-    const db = mockD1(gapTables);
+    const db = mockD1(gapTables.slice(1));
     const result = await queryBlacklistGapMetrics(db, 1_700_000_000,
       includeDistributions ? 86_400 : { recentWindowSec: 86_400, includeDistributions });
     expect(result).toEqual({
@@ -756,8 +757,63 @@ describe("queryBlacklistGapMetrics", () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it("starts no queued statement after an abort, even with no idle time left", async () => {
+    const controller = new AbortController();
+    const run = createPacedBlacklistStatementRunner({ idleUntilMs: 0, signal: controller.signal });
+    const second = vi.fn(async () => undefined);
+    const settled = await Promise.allSettled([run(async () => controller.abort(new Error("cancelled"))), run(second)]);
+    expect(settled.map(({ status }) => status)).toEqual(["fulfilled", "rejected"]);
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it.each([null, "captured"])("publishes no gap snapshot read before a repair rotated generation %s", async (generation) => {
+    const now = 1_800_000_000;
+    const { sqlite, db } = fixtures.open();
+    if (generation) insertRow(sqlite, "cache", { key: "blacklist:derived-generation", value: generation, updated_at: now });
+    insertEvent(sqlite, { id: "gap", timestamp: now, amount_status: "recoverable_pending" });
+    const snapshots = () => sqlite.prepare("SELECT key FROM cache WHERE key LIKE '%gap-metrics%'").all();
+    let reads = 0;
+    const repairAfterFirstRead = async <T>(statement: () => Promise<T>) => {
+      const result = await statement();
+      if (++reads === 1) {
+        await invalidateBlacklistDerivedCaches(db);
+        sqlite.exec("UPDATE blacklist_events SET amount_status = 'resolved'");
+      }
+      return result;
+    };
+    expect(await materializeBlacklistGapMetrics(db, now, undefined, now, repairAfterFirstRead))
+      .toMatchObject({ written: 0, metrics: { missingAmounts: 1 } });
+    expect(snapshots()).toEqual([]);
+    expect(await materializeBlacklistGapMetrics(db, now)).toMatchObject({ written: 2, metrics: { missingAmounts: 0 } });
+    expect(snapshots()).toHaveLength(2);
+  });
+
+  it.each([
+    ["blacklist-summary-quarterly-event-counts", 2], ["blacklist-reconciliation-status-latest", 7],
+  ])("runs producer reads one at a time and starts none after %s fails", async (failing, expectedReads) => {
+    const { db } = fixtures.open();
+    const gapMetrics = await queryBlacklistGapMetrics(db, 1_800_000_000);
+    let active = 0, overlapped = false, reads = 0;
+    const pacedRunner = createPacedBlacklistStatementRunner({ idleUntilMs: 0 });
+    const prepare = db.prepare.bind(db);
+    db.prepare = (sql) => {
+      if (sql.includes(failing)) throw new Error("read failed");
+      return prepare(sql);
+    };
+    const runStatement: typeof pacedRunner = (statement) => pacedRunner(async () => {
+      reads++;
+      overlapped ||= ++active > 1;
+      try { return await statement(); } finally { active--; }
+    });
+    const fence = await captureBlacklistSummaryFence(db);
+    await expect(buildSnapshot(db, 1_800_000_000, null, undefined, fence, undefined, { gapMetrics, runStatement }))
+      .rejects.toThrow("read failed");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect([reads, active, overlapped]).toEqual([expectedReads, 0, false]);
+  });
+
   it("materializes full and core producer snapshots from one live full query", async () => {
-    const db = mockD1([...gapTables, { match: "blacklist-gap-metrics-cache-write", rows: [] }]);
+    const db = mockD1([...gapTables, { match: "blacklist-gap-metrics-cache-write", rows: [], runMeta: { changes: 1 } }]);
     const result = await materializeBlacklistGapMetrics(db, 1_700_000_000, 86_400, 1_699_999_000);
     expect(result).toEqual({ written: 2, metrics: expect.objectContaining({ totalEvents: coreMetrics.totalEvents }) });
     const writes = db.getHistory().filter((entry) => entry.sql.includes("blacklist-gap-metrics-cache-write"));

@@ -296,6 +296,19 @@ describe("Tron freeze JSON-RPC scan", () => {
     expect(fetcher).toHaveBeenCalledTimes(14);
   });
 
+  it.each([
+    ["no proven boundary", 8, [], null],
+    ["a cached boundary header", 11, [rawLog(4, 2), rawLog(5)], 4],
+  ] as const)("reports exhaustion when a stop with %s leaves the reserved request unspent", async (_case, limit, logs, block) => {
+    const options = { limit, logs: [...logs] };
+    const h = harness(options);
+    expect(await h.scan()).toMatchObject({ incomplete: true, apiError: false, coverageOutcome: "incomplete",
+      scannedToTimestamp: block && blockTime(block) * 1000, failureSamples: ["tron-rpc-budget-exhausted"] });
+    expect(h.runBudget.subrequestBudget.count).toBe(limit - 1);
+    // Exhaustion, unlike a planned stop, may still try the event API with that request.
+    expect(await harness({ ...options, eventApiAllowed: true }).scan()).toMatchObject({ tronRpc: { eventApiCalls: 1 } });
+  });
+
   it("supports opt-in tronRpcBootstrap from startBlock and bootstrapWindows without Event API fallback", async () => {
     const { reader, fetcher, runBudget } = harness({ head: 8, eventApiAllowed: true, logs: [rawLog(4, 2)] });
     const boot = (cfg: typeof usdt, ts: number) => fetchTronEventsWithRpc({

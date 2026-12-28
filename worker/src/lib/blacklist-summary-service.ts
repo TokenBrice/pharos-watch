@@ -723,10 +723,11 @@ async function buildBlacklistSummaryPayload(
     runStatement(() => loadBlacklistCurrentBalanceMap(db)),
 
     runStatement(() => queryLatestEventTypeHistory(db, now)),
-    // Gap cache writers are unfenced; a delayed pre-invalidation upsert cannot be summary evidence.
+    // Request gap-cache writers are unfenced; a delayed pre-invalidation upsert cannot be summary evidence.
     producer?.gapMetrics
       ?? runWithOverloadRetry(() => queryBlacklistGapMetrics(db, now), 3, undefined, { waitOutResourceWindow: true }),
-    loadBlacklistReconciliationStatus(db),
+    // Every producer read shares the queue, so one failure refuses the rest before a retry starts.
+    runStatement(() => loadBlacklistReconciliationStatus(db)),
   ]);
   if (aggregateRow == null) throw new Error("blacklist-summary-aggregate-missing");
   const latestTs = aggregateRow.max_ts ?? now;

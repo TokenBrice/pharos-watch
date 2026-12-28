@@ -4,6 +4,7 @@ import { collectWeeklyBlacklistPeriods } from "../../weekly-recap/blacklist";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { computeBlacklistTrackedSummaryStats } from "@shared/lib/blacklist-active-records";
 import { CONTRACT_CONFIGS } from "../../../lib/blacklist-contracts";
 import { loadBlacklistCurrentBalanceMap } from "../../../lib/blacklist-current-balances";
@@ -87,6 +88,53 @@ describe("durable current snapshot reconciliation", () => {
     expect(sqlite.prepare("SELECT value FROM cache WHERE key GLOB ? AND updated_at > 1 ORDER BY value")
       .all(`${CURRENT_BALANCE_DEBT_PREFIX}*`)).toEqual([{ value: "a1" }, { value: "a2" }]);
   });
+
+  it.each([
+    ["pacing wakes on the deadline", 55_000, 1, ["a"]],
+    ["the history read outlives the budget", 61_000, 0, []],
+  ])("keeps unattempted debt aged when %s", async (_case, readMs, captures, rotated) => {
+    vi.useFakeTimers();
+    const { sqlite } = fixtures.open();
+    let historyReads = 0;
+    const db = createSqliteD1(sqlite, { onAll: (sql) => {
+      if (sql.includes("WHERE config_key = ? AND (LOWER(address)") && ++historyReads === 1) vi.advanceTimersByTime(readMs);
+    } });
+    const queuedAt = Math.floor(Date.now() / 1000) - 7 * 3600;
+    await insertBlacklistRows(db, ["a", "b"].map((id) => makeCacheRow({ id, address: `0x${id}`, config_key: ethereumConfig.configKey })));
+    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+    for (const id of ["a", "b"]) insert.run(`${CURRENT_BALANCE_DEBT_PREFIX}${id}`, id, queuedAt);
+    vi.mocked(fetchEvmTokenBalance).mockResolvedValueOnce(null);
+    const pending = retryDebt(db);
+    await vi.runAllTimersAsync();
+    expect(await pending).toEqual({ pending: 2, drained: 0, warning: "backlog-stale",
+      oldestAgeSec: Math.floor(Date.now() / 1000) - queuedAt });
+    expect([historyReads, vi.mocked(fetchEvmTokenBalance).mock.calls.length]).toEqual([1, captures]);
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key GLOB ? AND updated_at > ?")
+      .all(`${CURRENT_BALANCE_DEBT_PREFIX}*`, queuedAt).map((row) => row.value)).toEqual(rotated);
+    // Leave no queued provider answer for the next test.
+    vi.mocked(fetchEvmTokenBalance).mockReset().mockResolvedValue(125);
+  });
+
+  it.each(["JOIN blacklist_events AS events", "WHERE config_key = ? AND (LOWER(address)", "DELETE FROM cache", "UPDATE cache SET updated_at"])(
+    "never waits out a D1 window past the debt deadline for %s", async (match) => {
+      vi.useFakeTimers();
+      const { sqlite } = fixtures.open();
+      let refusals = 0;
+      const refuse = (sql: string) => {
+        if (sql.includes(match) && refusals++ === 0) throw new Error("D1 DB is overloaded: consumed within a 10 second window");
+      };
+      const db = createSqliteD1(sqlite, { onAll: refuse, onRun: refuse });
+      const row = makeCacheRow({ id: "debt", config_key: ethereumConfig.configKey });
+      await insertBlacklistRows(db, [row]);
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, 1)").run(`${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`, row.id);
+      const startedAt = Date.now();
+      const runBudget = createBlacklistRunBudget({ subrequestLimit: 100, runtimeBudgetMs: 10_000 });
+      const pending = reconcileCurrentBalanceDebt(db, { ...context(), runBudget }, { tronGridAllowed: true });
+      await vi.runAllTimersAsync();
+      expect(await pending).toMatchObject({ pending: 0, drained: 1 });
+      expect(refusals).toBeGreaterThan(1);
+      expect(Date.now() - startedAt).toBeLessThan(10_000);
+    });
 
   it("warns when more fresh debt waits than one drain can retry", async () => {
     const { sqlite, db } = fixtures.open();
