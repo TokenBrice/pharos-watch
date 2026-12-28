@@ -260,10 +260,13 @@ describe("registry drift", () => {
     }
     const delay = (reply: string) => readWith(["min-delay"], (_, data) => ({ result: data === "0xf27a0c92" ? reply : word("3") }));
     expect([await delay("0x"), await delay("0x12")]).toEqual([{ minDelay: 3 }, { minDelay: null }]);
-    const live = { mintAuthority: "2".repeat(43), freezeAuthority: null };
+    const live = { mintAuthority: "2".repeat(44), freezeAuthority: null };
     const minted = account("mint", { ...live, supply: "5", decimals: 6, isInitialized: true }, TOKEN_PROGRAM);
     const solana = (row: unknown, age = 0) => readWith(["mint-authority"], () => ({ result: solanaReply(row, Math.floor(Date.now() / 1000) - age) }));
     expect([await solana(minted), await solana(null), await solana(account("mint", live))]).toEqual([live, {}, {}]);
+    const leadingZeros = "1".repeat(31) + "2";
+    expect(await solana(account("mint", { ...minted.data.parsed.info, ...live, mintAuthority: leadingZeros }, TOKEN_PROGRAM)))
+      .toEqual({ mintAuthority: leadingZeros, freezeAuthority: null });
     await expect(solana(minted, 7200)).rejects.toThrow("stale");
   });
 
@@ -431,14 +434,14 @@ describe("registry drift", () => {
   });
 
   it("clears an earlier finding only on valid JSON-RPC envelopes", async () => {
-    const [id, key, now] = ["x", "2".repeat(43), Math.floor(Date.now() / 1000)];
+    const [id, key, now] = ["x", "2".repeat(44), Math.floor(Date.now() / 1000)];
     const header = { number: "0x12", hash: word("42"), timestamp: `0x${now.toString(16)}` };
     const info = { mintAuthority: key, freezeAuthority: null, supply: "5000000", decimals: 6, isInitialized: true };
     const mint = account("mint", info, TOKEN_PROGRAM);
     const answers: Record<string, unknown> = { eth_chainId: "0x1", eth_getStorageAt: word(""), "0x18160ddd": word("4c4b40"), "0x313ce567": word("6"), "0x8da5cb5b": word(addr("b")),
       eth_getBlockByNumber: header, getMultipleAccounts: solanaReply(mint, now) };
     const listed = published([{ id, supplySource: "coingecko-fallback", circulatingNative: 5, supplyObservedAt: now }]);
-    for (const [chain, address, holder, fact] of [["ethereum", addr("a"), addr("b"), "owner"], ["solana", "1".repeat(43), key, "mint-authority"]] as const) {
+    for (const [chain, address, holder, fact] of [["ethereum", addr("a"), addr("b"), "owner"], ["solana", "3".repeat(44), key, "mint-authority"]] as const) {
       const [ref, contracts, operatorsOf] = [`${chain}:${address}`, [{ chain, address, decimals: 6 }], async () => ["https://a.test", "https://b.test"]];
       const unread = async (over: object, second?: Record<string, unknown>) => {
         const fetcher = rpcFetch((method, [first], url) => ({ result: (url === "https://b.test" && second?.[method] != null)
@@ -453,6 +456,8 @@ describe("registry drift", () => {
           ...[word(""), word("").toUpperCase()].map((hash) => ({ ...header, hash }))]
         : [solanaReply(mint, now, -1), { ...solanaReply(mint, now), context: { slot: 2 } }, solanaReply(mint, now + 0.5),
           ...[{ ...mint, owner: [TOKEN_PROGRAM] }, { ...mint, owner: key }, { ...mint, executable: true },
+            ...["2".repeat(32), "2".repeat(43), "1".repeat(43), "z".repeat(44)].flatMap((bad) => ["mintAuthority", "freezeAuthority"]
+              .map((k) => account("mint", { ...info, [k]: bad }, TOKEN_PROGRAM))),
             account("mint", { ...info, isInitialized: false }, TOKEN_PROGRAM), account("mint", info, TOKEN_PROGRAM, "spl-token-2022")].map((row) => solanaReply(row, now))];
       for (const reply of bad) {
         expect(await unread({}, { [chain === "ethereum" ? "eth_getBlockByNumber" : "getMultipleAccounts"]: reply })).toEqual([true, true]);

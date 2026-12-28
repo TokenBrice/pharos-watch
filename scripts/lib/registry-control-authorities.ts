@@ -1,3 +1,4 @@
+import { isSolanaPublicKey } from "@shared/lib/solana-address";
 import { isRecord } from "@shared/lib/type-guards";
 import type { ControlledCoin, RecordedControl } from "./registry-control-drift";
 
@@ -136,7 +137,7 @@ export function parseSolanaMint(result: unknown) {
   // No mint is not proof of a revoked authority or a zero supply.
   if (!mint || mint.isInitialized !== true) return { timestamp, mint: null };
   const { mintAuthority, freezeAuthority, supply, decimals } = mint;
-  const authority = (value: unknown): value is string | null => value === null || (typeof value === "string" && SOLANA_ADDRESS.test(value));
+  const authority = (value: unknown): value is string | null => value === null || isSolanaPublicKey(value);
   if (!authority(mintAuthority) || !authority(freezeAuthority) ||
     typeof decimals !== "number" || !Number.isInteger(decimals) || decimals < 0 || decimals > 255 ||
     typeof supply !== "string" || !/^(?:0|[1-9]\d{0,19})$/.test(supply) || BigInt(supply) > 0xffff_ffff_ffff_ffffn) return { timestamp, mint: null };
