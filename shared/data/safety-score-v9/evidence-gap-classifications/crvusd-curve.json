@@ -2,98 +2,125 @@
   "entries": [
     {
       "_order": 1679,
-      "id": "rs006-crvusd-factory-admin-intermediary-executionscope-20261030",
+      "id": "crvusd-unified-owner-proxy-executionscope-20261227",
       "assetId": "crvusd-curve",
       "scope": {
         "pillar": "control",
-        "componentKey": "control:mint-meta:crvusd-curve:0fa773d32df8374a3b5e",
+        "componentKey": "control:mint-meta:crvusd-curve:f05374f8aca62edd8a43",
         "factorKey": "executionScope",
         "routeKey": null,
         "exposureId": null,
         "requiredDatum": "executionScope"
       },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-30T11:02:21Z",
-      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-12-27T23:54:17Z",
+      "reviewer": "Pharos #2817 crvUSD factory-admin re-trace 2026-12-27",
       "sourcesRefs": [
-        "source:b608148473a0e9f691bd54f7",
-        "source:6e10b0f2817f472181ac02a9",
-        "source:77cb763c9e0dcedcea5e6353"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:b1764d5915122f83c73e2111",
-        "surface:ac7bb8423e06a16d1004744f",
-        "surface:cd93d6480e921e5d3b364cb8",
-        "surface:b5e2bdc4bd74c31837676a99",
-        "surface:e1e25d7231773badf3b5e062"
-      ],
-      "rationale": "The cap-admin intermediary ethereum:0xeda020b067872717901916a3b8c724c21f6080d1 that holds ControllerFactory admin() is published only as bytecode: Blockscout returns no verified name, compiler version or source_code, and no verified source exists at the pin. Without issuer-published source the exact selector inventory, latent initialization, delegate/fallback reach and liability binding of this control cannot be certified, so its executionScope stays partial (fail-closed). The reviewed facts are retained unchanged: the constructor binds Curve DAO Agent 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 and emergency Safe 0x467947ee34af926cf1dcac093870f613c96b1e0c, the verified factory exposes set_debt_ceiling to an arbitrary recipient, and the pinned DAO-Agent-to-factory simulation stands. This records the issuer's non-publication of the intermediary's source; it makes no claim about its runtime behaviour, safety or absence of further entrypoints."
+        "source:161c59f36d02b1e2b2495912",
+        "source:b20583d1859c6e3dfe6d4320"
+      ]
+    },
+    {
+      "_order": 2438,
+      "id": "crvusd-emergency-multisig-executionscope-20261228",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:crvusd-curve:125e539d930ab631a5b8",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "ethereum:0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-12-28T07:40:00Z",
+      "reviewer": "Pharos #2817 crvUSD emergency-scope reconciliation 2026-12-28",
+      "sourcesRefs": [
+        "source:161c59f36d02b1e2b2495912"
+      ]
+    },
+    {
+      "_order": 2439,
+      "id": "crvusd-emergency-multisig-claimimpairment-20261228",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:crvusd-curve:125e539d930ab631a5b8",
+        "factorKey": "claimImpairment",
+        "routeKey": null,
+        "exposureId": "ethereum:0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+        "requiredDatum": "claimImpairment"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-12-28T10:17:24Z",
+      "reviewer": "Pharos #2817 crvUSD emergency-scope reconciliation 2026-12-28",
+      "sourcesRefs": [
+        "source:161c59f36d02b1e2b2495912",
+        "source:14da8c3b1b3584c86f554566"
+      ]
+    },
+    {
+      "_order": 2440,
+      "id": "crvusd-emergency-multisig-deployment-control-20261228",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:crvusd-curve:125e539d930ab631a5b8",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:crvusd-curve:125e539d930ab631a5b8"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-12-28T10:17:24Z",
+      "reviewer": "Pharos #2817 crvUSD emergency-scope reconciliation 2026-12-28",
+      "sourcesRefs": [
+        "source:161c59f36d02b1e2b2495912",
+        "source:14da8c3b1b3584c86f554566"
+      ]
     }
   ],
   "sourceObservations": [
     {
-      "_order": 2360,
-      "id": "source:b608148473a0e9f691bd54f7",
+      "_order": 3492,
+      "id": "source:161c59f36d02b1e2b2495912",
       "value": {
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xeda020b067872717901916a3b8c724c21f6080d1",
-        "observedAt": "2026-10-30T10:52:00Z",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xeda010c47aef0574fe98d02b0de3648f81daf149",
+        "observedAt": "2026-12-27T23:54:17Z",
         "datumAsOf": null,
-        "location": "Blockscout smart-contract API record",
-        "excerpt": "deployed_bytecode and creation_bytecode present; implementations=[]; proxy_type=null; no name, compiler_version or source_code field is returned",
-        "assertion": "Blockscout holds no verified source or verified contract name for the crvUSD factory-admin intermediary; only its creation and deployed bytecode are published."
+        "location": "Sourcify contract record: match, compilation and sources",
+        "excerpt": "match=exact_match; name=UnifiedOwnerProxy; compilerVersion=0.4.3+commit.bff19ea2; verifiedAt=2026-11-26T11:12:09Z",
+        "assertion": "The factory admin's complete source is published and matches its runtime exactly, so its callbacks, monetary-policy and pool-parameter calls can be traced; the loss those calls could cause has not been certified."
       }
     },
     {
-      "_order": 2361,
-      "id": "source:6e10b0f2817f472181ac02a9",
+      "_order": 3493,
+      "id": "source:b20583d1859c6e3dfe6d4320",
       "value": {
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc9332fdcb1c491dcc683bae86fe3cb70360738bc",
-        "observedAt": "2026-10-30T10:52:00Z",
+        "url": "https://sourcify.dev/server/v2/contract/1/0xc9332fdcb1c491dcc683bae86fe3cb70360738bc",
+        "observedAt": "2026-12-27T23:54:17Z",
         "datumAsOf": null,
-        "location": "Blockscout smart-contract API record",
-        "excerpt": "name=crvUSDControllerFactory; is_verified=true",
-        "assertion": "The ControllerFactory whose admin this intermediary holds is itself source-verified, so the missing element is the intermediary's own published source, not the factory's."
+        "location": "Sourcify contract record: match, compilation and sources",
+        "excerpt": "match=match; name=crvUSDControllerFactory; compilerVersion=0.3.7+commit.6020b8bb; verifiedAt=2025-03-09T21:09:35Z",
+        "assertion": "The ControllerFactory whose admin this control holds is source-verified, so its ceiling, market and admin checks are public."
       }
     },
     {
-      "_order": 2362,
-      "id": "source:77cb763c9e0dcedcea5e6353",
+      "_order": 3494,
+      "id": "source:14da8c3b1b3584c86f554566",
       "value": {
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40907540d8a6c65c637785e8f8b742ae6b0b9968",
-        "observedAt": "2026-10-30T10:52:00Z",
+        "url": "https://sourcify.dev/server/v2/contract/1/0x6095a220c5567360d459462a25b1ad5aead45204",
+        "observedAt": "2026-12-28T10:16:13Z",
         "datumAsOf": null,
-        "location": "Blockscout smart-contract API record",
-        "excerpt": "name=AppProxyUpgradeable; is_verified=true; proxy_type=basic_implementation",
-        "assertion": "The Curve DAO Agent that the intermediary's constructor binds as its DAO is a verified Aragon application proxy."
+        "location": "Sourcify contract record: match, compilation and sources",
+        "excerpt": "match=match; name=LT; compilerVersion=0.4.3+commit.bff19ea2; verifiedAt=2025-10-03T07:00:19Z",
+        "assertion": "The source of this YieldBasis LT contract, one of eleven the emergency Safe can act on, is published, including its kill switch and emergency withdrawal rules; the loss those calls could cause has not been certified."
       }
     }
   ],
-  "searchedSurfaceObservations": [
-    {
-      "_order": 3293,
-      "id": "surface:b1764d5915122f83c73e2111",
-      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xeda020b067872717901916a3b8c724c21f6080d1"
-    },
-    {
-      "_order": 3294,
-      "id": "surface:ac7bb8423e06a16d1004744f",
-      "value": "https://eth.blockscout.com/address/0xeda020b067872717901916a3b8c724c21f6080d1"
-    },
-    {
-      "_order": 3295,
-      "id": "surface:cd93d6480e921e5d3b364cb8",
-      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xc9332fdcb1c491dcc683bae86fe3cb70360738bc"
-    },
-    {
-      "_order": 3296,
-      "id": "surface:b5e2bdc4bd74c31837676a99",
-      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x40907540d8a6c65c637785e8f8b742ae6b0b9968"
-    },
-    {
-      "_order": 3297,
-      "id": "surface:e1e25d7231773badf3b5e062",
-      "value": "https://resources.curve.finance/"
-    }
-  ]
+  "searchedSurfaceObservations": []
 }

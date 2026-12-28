@@ -26,7 +26,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/evidence-gap-classifications-v1.json",
-      "sha256": "40227283173bb5df077d16a8c0e54f62067b85b382475febf7b72554894006bb"
+      "sha256": "6a2ba95ba012cc63ee8d84870ce2ef983be2ed505c2ec19b02d107e406eb6d2b"
     },
     {
       "path": "shared/data/safety-score-v9/exit-execution-model-reviews-v1.json",
@@ -90,11 +90,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "4f3bb34a38951c608e9bd2483a09799c47cb3102c326b4cf823482661a4e6773"
+      "sha256": "aeb6feec88c8884de0f81aab8fe4eb70474ed1174e3ea43c387905780053bb40"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "0c7507df80c14bc734ac66c3ff7bf044d4862a74fba11b4b8952742a32e041a6"
+      "sha256": "1e57fe03aef66e01a1f95a9ff05f359c4396b64696330fce4541512ce09fd95e"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -1503,7 +1503,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "57a89c36e340f22317201ea9c045c0e3c615b2e53c1b564ddff0d764b548e491"
+  "digest": "a2c745420bdc20365241dde30c1c5e69ca7d90177bfc590bf93121aab5971fe8"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
