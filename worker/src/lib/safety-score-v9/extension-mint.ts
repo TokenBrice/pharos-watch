@@ -920,6 +920,8 @@ function adaptMintControl(
       : { kind: "unknown", bound: null };
   })();
   const claimImpairment: ControlOverlay["claimImpairment"] = (() => {
+    // A mint path from a lapsed review cannot put this upgrade power under a mint cap.
+    if (!projection.reviewed && !coarseCapabilities.includes("mint") && coarseCapabilities.includes("upgrade")) return "unbounded";
     if (hasMint) {
       if (reviewedCap === "unbounded") return "unbounded";
       if (
@@ -935,15 +937,16 @@ function adaptMintControl(
     if (capabilities.includes("parameter-change")) return "bounded";
     return "none";
   })();
-  const economicSemantics = projection.reviewed && !projection.complete
-    ? partialControlScopeSemantics({ capSemantics, claimImpairment }, projection)
-    : { capSemantics, claimImpairment };
+  const economicsOn = (deployment?: string) => projection.complete
+    ? { capSemantics, claimImpairment }
+    : partialControlScopeSemantics({ capSemantics, claimImpairment }, projection, deployment);
+  const economicSemantics = economicsOn();
   // Unknown execution reach stays bounded without a redundant question record.
   // Independently established legacy adverse economics remain binding unless
   // the scoped review explicitly questions that economic reach.
+  // Lapsed reviews stay bounded too, but a question cannot soften them.
   const scopedMintReachUnresolved =
-    ((scopedQuestionFresh && !scopedQuestionIsCustodyOnly) || (capSemantics.kind !== "unbounded" && claimImpairment !== "unbounded")) &&
-    projection.reviewed &&
+    ((projection.reviewed && scopedQuestionFresh && !scopedQuestionIsCustodyOnly) || (capSemantics.kind !== "unbounded" && claimImpairment !== "unbounded")) &&
     !projection.complete &&
     projection.paths.some((path) =>
       path.activation !== "disabled-final" &&
@@ -1043,8 +1046,9 @@ function adaptMintControl(
     });
   }
   if (deploymentScopes === null) return [globalControl];
-  return deploymentScopes.map((deployment, index) => ({
+  return deploymentScopes.map((deployment) => ({ deployment, semantics: economicsOn(deployment.deploymentKey) })).map(({ deployment, semantics }, index) => ({
     ...globalControl,
+    ...semantics,
     controlKey:
       index === 0
         ? controlKey
@@ -1054,7 +1058,7 @@ function adaptMintControl(
           ).slice(0, 12)}`,
     deploymentKey: deployment.deploymentKey,
     scope: "deployment",
-    economicLossScope: economicSemantics.claimImpairment === "none" ? "access-only" : "deployment",
+    economicLossScope: semantics.claimImpairment === "none" ? "access-only" : "deployment",
     materialSupplyShare: deployment.materialSupplyShare,
   }));
 }

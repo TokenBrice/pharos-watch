@@ -26,6 +26,7 @@ import { CompiledV9FactSetV3Schema, V9AssetFactsV3Schema } from "../../types/saf
 import { V9WrapperFormSchema } from "../../types/safety-score-v9-wrapper";
 import { buildV9EvidenceGapQueue } from "../safety-score-v9/evidence-gap-queue";
 import { unknownQuality } from "../safety-score-v9/policy";
+import { boundedV9HoldingKey, resolveV9ScopedRisk } from "../safety-score-v9/scoped-risk";
 import { projectSafetyScoreV9Card } from "../safety-score-v9/public";
 import { computeV9UnknownPricedWeightShare } from "../../types/safety-score-v9-public-breakdowns";
 import * as backingArchetypes from "../safety-score-v9/archetypes";
@@ -1044,6 +1045,91 @@ describe("Safety Score v9 fact evaluation", () => {
       expect(run(gaps).score, JSON.stringify(gaps)).toBeLessThanOrEqual(cleared.score);
     }
     for (const route of [{ lapsedReview: true }, { upperBound: true }] as const) expect(run({}, route).basis).toBe("integration-missing");
+  });
+
+  describe("supply behind a lapsed bridge review", () => {
+    // The kind says what is known: a census ceiling, one of several routes behind Monad's unsplit row, an exact share
+    // whose row turns unresolved once retired, or a row nobody reviewed. Without a kind the share is exact.
+    type Copy = [id: string, share: number, kind?: "upper" | "split" | "retired" | "open", network?: string, minter?: true];
+    const traceOf = (copies: readonly Copy[], lapsed = 0, whole = false) => {
+      const input = coreFixture(), asset = factsAt(input), both = [asset, factsAt(input, 1)];
+      const routes = copies.flatMap(([id, share, kind, network = "net", minter], index) => {
+        if (kind === "open") return [];
+        const control = { ...bridgeControl(asset, id, kind === "upper" || kind === "split" ? null : share, network), deploymentKey: id, economicLossScope: "deployment" as const };
+        const mint = { ...control, controlKey: "control:shared-minter", controlKind: "mint" as const, capabilities: ["mint" as const],
+          authority: { ...control.authority!, authorityKey: "celo:minter" }, failureDomains: [{ kind: "mint-control" as const, key: "celo:minter" }] };
+        for (const { controls } of both) controls.push(control, ...(minter ? [mint] : []));
+        return [{ controlKey: control.controlKey, tier: "external-validated-network" as const, ...(index < lapsed && { lapsedReview: true as const }) }];
+      });
+      setBridgeReview(asset, whole ? [] : routes, whole ? { lapsedReview: true } : {});
+      const split = Math.max(0, ...copies.map(([, share, kind]) => kind === "split" ? share : 0));
+      const rows = copies.flatMap(([id, share, kind], index) => kind === "split" ? [] : [{
+        ...bridgeSupplyRow(id, share), ...(kind === "upper" && { evidenceKind: "upper-bound" as const }),
+        ...((kind === "open" || (kind === "retired" && index < lapsed)) && { reviewState: "selected-unresolved" as const }),
+      }]);
+      const total = (included: readonly { supplyShare: number }[]) => included.reduce((sum, row) => sum + row.supplyShare, 0);
+      const open = total(rows.filter((row) => row.reviewState === "selected-unresolved"));
+      setBridgeSupply(asset, [...rows, { ...bridgeSupplyRow("ambiguous-chain:alpha:monad", split), reviewState: "unmatched" },
+        { ...bridgeSupplyRow("ethereum:native", 1 - split - total(rows)), reviewedRouteKind: "native" }], 1 - split - open);
+      Object.assign(asset.supply, { unknownRouteSupplyShare: split, unreviewedRouteSupplyShare: open });
+      const chains = ["celo", "gnosis", "monad"].map((chainId) =>
+        ({ chainId, supplyShare: total(rows.filter((row) => row.deploymentRouteKey.startsWith(chainId))) + (chainId === "monad" ? split : 0) }));
+      asset.supply.chainDistribution!.chains = [...chains, { chainId: "ethereum", supplyShare: 1 - total(chains) }]
+        .map((chain) => ({ ...chain, supplyUsd: 1e7 * chain.supplyShare }));
+      // Monad failed its chain review.
+      for (const { supply } of both) supply.failureDomains.push({ kind: "chain", key: "monad" });
+      return evalInputAsset(input).trace;
+    };
+    const scoreOf = (...args: Parameters<typeof traceOf>) => traceOf(...args).preCapScore!;
+    const c: Copy = ["gnosis:c", 0.2], z: Copy = ["monad:z", 0.2], split: Copy = ["monad:a", 0.08, "split"];
+    const ten = (kind?: "upper") => Array.from({ length: 10 }, (_, index): Copy => [`celo:${index}`, 0.02, kind]);
+
+    it("charges a row that only bounds a route as often as a measured one", () => {
+      for (const [name, bounded, exact, lapsed] of [
+        ["shared network", [["gnosis:a", 0.08, "upper"], ["celo:b", 0.09, "upper"], c], [["gnosis:a", 0.08], ["celo:b", 0.09], c], 2],
+        ["another network's bound", [["gnosis:a", 0.12, "retired", "other"], c], [["gnosis:a", 0.12], c], 1],
+        ["failed chain", [["monad:a", 0.08, "upper", "other"], z], [["monad:a", 0.08, undefined, "other"], z], 1],
+        ["more than eight rows", [...ten("upper"), c], [...ten(), c], 10],
+      ] as [string, Copy[], Copy[], number][]) {
+        expect(scoreOf(bounded, lapsed), name).toBeCloseTo(scoreOf(exact, lapsed), 9);
+        expect(scoreOf(bounded, 0, true), name).toBeCloseTo(scoreOf(exact, 0, true), 9);
+      }
+      // One unsplit row bounds both routes, so the second lapse finds it charged.
+      expect(scoreOf([split, ["monad:b", 0.08, "split"], c], 2)).toBeCloseTo(scoreOf([split, c], 1), 9);
+      // The failed chain and the network overlap without a lapse too. The lapse adds its own loss once.
+      const lapseCost = (copies: Copy[]) => scoreOf(copies) - scoreOf(copies, 1);
+      for (const copies of [[["monad:a", 0.08, "upper"], z], [split, ["monad:z", 0.2, undefined, "other"]]] as Copy[][]) {
+        expect(lapseCost(copies)).toBeCloseTo(lapseCost([["monad:a", 0.08], z]), 9);
+      }
+      const charged = (...args: Parameters<typeof traceOf>) => traceOf(...args).deploymentAdjustments!.map((adjustment) => adjustment.exposureShare);
+      expect(charged([["monad:a", 0.08, "upper"], z], 0, true)).toEqual([expect.closeTo(0.28, 9), 0]);
+      // The minter's bound is all of Celo, which includes the lapsed row.
+      expect(charged([["celo:a", 0.09, "upper", "net", true], ["celo:d", 0.17, undefined, "other"]], 1)).toEqual([0.09, expect.closeTo(0.17, 9), 0.17]);
+      // The retired route's own network finds its row charged inside the other network's bound.
+      expect(charged([["gnosis:a", 0.12, "retired", "other"], c], 1)).toEqual([0.12, expect.closeTo(0.2, 9), 0]);
+      expect(traceOf([["gnosis:a", 0.08, "upper"], c], 1).deploymentAdjustments).toMatchObject([
+        { exposureShare: 0.08, allocation: { basis: "bounded-uncertainty", measuredExposureShare: null } },
+        { allocation: { measuredExposureShare: 0.2 }, reason: "20% measured at bridge-route:net, 28% upper bound including unattributed supply." },
+      ]);
+    });
+
+    it("never gains points from a lapse and keeps distinct unknown supply apart", () => {
+      for (const copies of [
+        // The unreviewed row stays within the network's reach after its first lapse.
+        [["gnosis:a", 0.02], c, ["celo:q", 0.17, "open"]], [["gnosis:a", 0.03, "retired"], ["monad:b", 0.08, "retired"], ["monad:q", 0.17, "open"]],
+        [split, ["monad:b", 0.08, "split"], z, ["celo:a", 0.05, "upper"]], [...ten("upper"), c],
+      ] as Copy[][]) {
+        const scores = copies.filter(([, , kind]) => kind !== "open").reduce((run, _, index) => [...run, scoreOf(copies, index + 1)], [scoreOf(copies)]);
+        scores.forEach((score, index) => expect(score, JSON.stringify([copies, index])).toBeLessThanOrEqual((scores[index - 1] ?? 100) + 1e-9));
+      }
+      const event = (key: string, exposureShare: number, slice: string, uncertainty = false) => ({ signalKey: key, exposureKey: uncertainty ? key : "pool", riskEventKey: key,
+        failureDomainKeys: [key], reason: key, exposedScore: 45, economicLossScope: "deployment" as const, exposureShare, uncertainty, holdingSlices: [{ key: slice, share: 0.08 }] });
+      const lapse = event("lapse", 0.08, boundedV9HoldingKey("row"), true), sameRow = event("a", 0.08, boundedV9HoldingKey("row"));
+      const otherRow = event("b", 0.1, boundedV9HoldingKey("elsewhere"));
+      expect(resolveV9ScopedRisk(95, [lapse, sameRow]).finalScore).toBeCloseTo(91, 9);
+      // The pool holds up to 10% elsewhere, whichever event fills it.
+      expect(resolveV9ScopedRisk(95, [lapse, sameRow, otherRow]).finalScore).toBeCloseTo(86, 9);
+    });
   });
 
   it("does not turn pillar or diagnostic reasons into a global limited-evidence cap", () => {

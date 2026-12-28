@@ -1285,7 +1285,9 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     expect(asset.gaps.some((gap) => gap.reasonCode === "scoped-control-question")).toBe(false);
   });
 
-  it.each(["reach", "activation", "economic-loss"] as const)("keeps partial unknown %s bounded without a redundant scoped question", (unknownField) => {
+  it.each([
+    ["reach", SCOPE_CLOCK], ["activation", SCOPE_CLOCK], ["economic-loss", SCOPE_CLOCK], ["reach", SCOPE_CLOCK + 30 * 86400],
+  ] as const)("keeps partial unknown %s bounded without a redundant scoped question at %i", (unknownField, clockSec) => {
     const metadata = scopedMintReachMeta();
     const profile = metadata.mintAuthority!;
     profile.controls = [profile.controls![0]!];
@@ -1297,7 +1299,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     path.activation = unknownField === "activation" ? "unknown" : "active";
     path.economicLossScope = unknownField === "economic-loss" ? "unknown" : "global-claim";
     path.affectedLiabilityIds = unknownField === "reach" ? [] : [metadata.id];
-    const { asset } = compileFixture(metadata, scopeAt);
+    const { asset } = compileFixture(metadata, { clockSec });
     const control = asset.controls[0]!;
     expect(control).toMatchObject({
       status: { observationState: "bounded-unknown" }, economicLossScope: "unknown",
@@ -1307,6 +1309,87 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     expect(mintPart(result)?.posture).toBe("unknown");
     expect(result.structuralFailures.some((failure) => failure.kind === "centralized-mint")).toBe(false);
     expect(result.reasons.map((reason) => reason.code)).toContain("unresolved-mint-authority");
+  });
+
+  const lapses = {
+    current: {}, expired: { expiresAt: "2026-10-01" }, future: { reviewedAt: "2026-10-03" },
+    changed: { observedState: { ...reviewedScope().pin, runtimeIdentity: "runtime-other" } },
+  } as const;
+
+  it.each([
+    { claims: ["bounded", "unknown"], lapse: "current", expected: "unknown" },
+    { claims: ["unbounded", "unknown"], lapse: "current", expected: "unbounded" },
+    { claims: ["unknown", "unbounded"], lapse: "current", expected: "unbounded" },
+    { claims: ["bounded", "unknown"], reach: "unknown", lapse: "current", expected: "bounded" },
+    { claims: ["bounded", "unknown"], lapse: "expired", expected: "unknown" },
+    { claims: ["unknown", "unbounded"], lapse: "expired", expected: "unbounded" },
+    { claims: ["bounded", "unknown"], lapse: "changed", expected: "unknown" },
+    { claims: ["bounded", "unbounded"], lapse: "future", expected: "unknown" },
+    { claims: ["bounded", "bounded"], lapse: "future", expected: "bounded" },
+  ] as const)("compiles partial $claims loss (reach $reach, lapse $lapse) as $expected", ({ claims, expected, reach, lapse }) => {
+    const metadata = scopedMintReachMeta({ unknownReach: false });
+    const profile = metadata.mintAuthority!;
+    const control = profile.controls![0]!;
+    const scope = Object.assign(control.executionScope!, lapses[lapse]);
+    profile.controls = [{ ...control, directMintAbility: "parameter-only" }];
+    delete profile.review.scopedQuestions;
+    scope.paths = claims.map((claimImpairment, index) => ({
+      ...scope.paths[0]!, id: `path-${index}`, capabilities: ["custody-transfer"], claimImpairment,
+      capSemantics: { kind: "not-applicable", bound: null }, reach: claimImpairment === "unknown" && reach || "root",
+      affectedLiabilityIds: claimImpairment === reach ? [] : [metadata.id],
+    }));
+    const compiled = compileFixture(metadata, scopeAt).asset.controls[0]!;
+    expect(compiled).toMatchObject({
+      claimImpairment: expected, status: { observationState: expected === "unknown" ? "bounded-unknown" : "known" },
+    });
+    expect(compiled.capabilities.includes("custody-transfer")).toBe(lapse !== "future");
+  });
+
+  it.each([
+    { lapse: "current", claim: "unknown", expected: ["unknown", "raiseable"] },
+    { lapse: "expired", claim: "unknown", expected: ["unknown", "raiseable"] },
+    { lapse: "changed", claim: "unbounded", expected: ["unbounded", "raiseable"] },
+    { lapse: "future", claim: "unbounded", expected: ["unknown", "bounded"] },
+    // An unknown issuance cap joined to a known sibling already reads as unbounded.
+    { lapse: "expired", claim: "bounded", cap: "unknown", expected: ["unbounded", "unbounded"] },
+  ] as const)("keeps a $lapse bridge review's $claim loss on its own route through aggregation", ({ lapse, claim, expected, cap = "raiseable" }) => {
+    const scope = Object.assign(bridgeExecutionScope(BASE_ROUTE), { inventory: "partial", confidence: "partial" }, lapses[lapse]);
+    Object.assign(scope.paths[0]!, { claimImpairment: claim, capSemantics: { kind: cap, bound: null } });
+    const fresh = { observedAt: "2026-10-01" };
+    const { asset } = compileFixture(bridgeMeta("alpha", [representationRoute(BASE_ROUTE, fresh), representationRoute(ARBITRUM_ROUTE, fresh)], {
+      reviewedAt: "2026-10-01",
+      controls: [bridgeControl({
+        routeRefs: [BASE_ROUTE, ARBITRUM_ROUTE], controllerChain: "ethereum", controllerAddress: addr("1"),
+        capabilities: ["bridge-mint"], canRaiseCap: false, executionScope: scope,
+      }), bridgeControl({ id: "sibling", routeRefs: [BASE_ROUTE], capabilities: ["pause"] })],
+    }), scopeAt);
+    const economics = (key: string) => {
+      const control = controlsFor(asset, "alpha", "bridge").find((row) => row.deploymentKey === key)!;
+      return [control.claimImpairment, control.capSemantics.kind];
+    };
+    expect(economics(BASE_ROUTE)).toEqual(expected);
+    expect(economics(ARBITRUM_ROUTE)).toEqual(["bounded", lapse === "current" ? "raiseable" : "bounded"]);
+  });
+
+  it.each([
+    { ability: "parameter-only", capability: "custody-transfer", expected: { [ARBITRUM_ROUTE]: "unknown", [BASE_ROUTE]: "bounded" } },
+    // The lapsed path adds a mint power, whose reviewed cap must not cover the upgrade.
+    { ability: "upgrade-only", capability: "mint", expected: { "asset:fixture-scoped-mint-reach": "unbounded" } },
+  ] as const)("keeps an expired local $capability hazard on its deployment for a $ability control", ({ ability, capability, expected }) => {
+    const metadata = scopedMintReachMeta({ unknownReach: false });
+    const profile = metadata.mintAuthority!;
+    const control = profile.controls![0]!;
+    const scope = Object.assign(control.executionScope!, lapses.expired);
+    Object.assign(scope.paths[0]!, {
+      capabilities: [capability], capSemantics: { kind: "not-applicable", bound: null }, claimImpairment: "unknown",
+      reach: "deployment", affectedLiabilityIds: [metadata.id], affectedDeployments: [ARBITRUM_ROUTE],
+    });
+    profile.controls = [{ ...control, directMintAbility: ability, deploymentRefs: [ARBITRUM_ROUTE, BASE_ROUTE] }];
+    profile.economicCapSemantics = "bounded";
+    delete profile.review.scopedQuestions;
+    metadata.bridgeRouteRisk = bridgeProfile([ETHEREUM_ROUTE, ARBITRUM_ROUTE, BASE_ROUTE].map((id) => route(id, { observedAt: "2026-10-01" })), { reviewedAt: "2026-10-01" });
+    const rows = controlsFor(compileFixture(metadata, scopeAt).asset, metadata.id, "mint");
+    expect(Object.fromEntries(rows.map((row) => [row.deploymentKey, row.claimImpairment]))).toEqual(expected);
   });
 
   it("keeps an investigated unknown mint reach bounded without erasing verified adverse mint power", () => {

@@ -3,6 +3,7 @@ import type { V9Severity } from "../../types/safety-score-v9";
 import { resolveChainId } from "../../types/chain-identity";
 import { isV9UncanonicalizedChainPoolRoute, unlocatedV9SupplyRow, V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX } from "./facts";
 import { uniqueSorted } from "./primitives";
+import { boundedV9HoldingKey } from "./scoped-risk";
 import {
   controlCanRepresent,
   isKnownRequired,
@@ -10,6 +11,12 @@ import {
   type V9BridgeTier,
   type V9EconomicControlAssetFacts,
 } from "./control-primitives";
+
+type V9SupplyFacts = Pick<V9EconomicControlAssetFacts, "supply">;
+type V9SupplyRow = V9EconomicControlAssetFacts["supply"]["selectedBridgeRoutes"][number];
+type V9HoldingSlice = { key: string; share: number };
+
+const sumShares = (slices: readonly V9HoldingSlice[]): number => slices.reduce((sum, slice) => sum + slice.share, 0);
 
 // The complete measured split of supply across deployment routes: aggregate
 // shares are produced and the rows sum back to each aggregate and to the
@@ -51,7 +58,7 @@ function reconciledSupplyPartition(
 /** Keep only identified supply units. A census ceiling cannot establish overlap. */
 export function deploymentHoldingSlices(
   facts: Pick<V9EconomicControlAssetFacts, "supply">,
-  includes: (row: V9EconomicControlAssetFacts["supply"]["selectedBridgeRoutes"][number]) => boolean,
+  includes: (row: V9SupplyRow) => boolean,
   share: number,
 ) {
   const rows = reconciledSupplyPartition(facts);
@@ -62,6 +69,88 @@ export function deploymentHoldingSlices(
   // A control can affect less than a whole deployment. Without a proved
   // sub-partition its amount alone cannot locate the affected units.
   return total <= share || bridgeSharesReconcile(total, share) ? slices : [];
+}
+
+/** Only a lapsed bridge review makes exposures name the rows inside their unlocated share. */
+export function hasLapsedV9BridgeReview(
+  bridge: { lapsedReview?: boolean; routes: readonly { lapsedReview?: boolean }[] },
+): boolean {
+  return bridge.lapsedReview === true || bridge.routes.some((route) => route.lapsedReview === true);
+}
+
+/** Place an unlocated share inside the rows that hold it. This locates no measured amount. */
+export function boundedHoldingSlices(rows: readonly V9HoldingSlice[], unlocatedShare: number): V9HoldingSlice[] {
+  const total = sumShares(rows);
+  // Several rows wider than the share leave open which of them holds it.
+  if (rows.length > 1 && total > unlocatedShare && !bridgeSharesReconcile(total, unlocatedShare)) return [];
+  let left = unlocatedShare;
+  return rows.flatMap(({ key, share }) => {
+    const inside = Math.min(share, left);
+    left -= inside;
+    return inside > 0 ? [{ key: boundedV9HoldingKey(key), share: inside }] : [];
+  });
+}
+
+/** Named slices, plus the included rows that only bound the rest of the share. */
+export function withBoundedHoldingSlices(
+  facts: V9SupplyFacts,
+  includes: (row: V9SupplyRow) => boolean,
+  named: readonly V9HoldingSlice[],
+  share: number,
+): V9HoldingSlice[] {
+  const rows = new Map<string, number>();
+  for (const row of reconciledSupplyPartition(facts) ?? []) {
+    const key = row.deploymentRouteKey;
+    if (includes(row) && !named.some((slice) => slice.key === key)) rows.set(key, (rows.get(key) ?? 0) + row.supplyShare);
+  }
+  return [...named, ...boundedHoldingSlices([...rows].map(([key, rowShare]) => ({ key, share: rowShare })), share - sumShares(named))];
+}
+
+/** Holding slices of a control's deployments. After a lapse they also name the rows that only bound one. */
+export function controlHoldingSlices(
+  facts: Pick<V9EconomicControlAssetFacts, "assetId" | "supply">,
+  deploymentKeys: readonly string[],
+  share: number,
+  lapsed: boolean,
+): V9HoldingSlice[] {
+  const named = deploymentHoldingSlices(facts, (row) => deploymentKeys.includes(row.deploymentRouteKey), share);
+  return lapsed ? withBoundedHoldingSlices(facts, holdsDeployment(facts, deploymentKeys), named, share) : named;
+}
+
+export function holdsDeployment(
+  facts: Pick<V9EconomicControlAssetFacts, "assetId" | "supply">,
+  deploymentKeys: readonly string[],
+): (row: V9SupplyRow) => boolean {
+  const rows = new Set(deploymentKeys.flatMap((key) =>
+    deploymentSupplyRows(facts.assetId, facts.supply.selectedBridgeRoutes, key)));
+  return (row) => rows.has(row);
+}
+
+/** After a lapse, split a chain's measured remainder into the bounded and unsplit rows it consists of. */
+export function chainRemainderSlices(
+  facts: V9SupplyFacts,
+  chain: string,
+  named: readonly V9HoldingSlice[],
+  remainder: number,
+): V9HoldingSlice[] {
+  const rows = (reconciledSupplyPartition(facts) ?? []).flatMap((row) => {
+    const key = row.deploymentRouteKey;
+    const label = row.reviewState === "unmatched" ? key.slice(key.lastIndexOf(":") + 1) : key.split(":")[0]!;
+    return resolveChainId(label) === chain && row.supplyShare > 0 && !named.some((slice) => slice.key === key)
+      ? [{ key, share: row.supplyShare }] : [];
+  });
+  const total = sumShares(rows);
+  return total <= remainder || bridgeSharesReconcile(total, remainder) ? rows : [];
+}
+
+/** Rows keyed by the exact deployment, otherwise its chain's unsplit ambiguous row. */
+function deploymentSupplyRows(assetId: string, rows: readonly V9SupplyRow[], deploymentKey: string): readonly V9SupplyRow[] {
+  const exactRows = rows.filter((route) => route.deploymentRouteKey === deploymentKey);
+  if (exactRows.length > 0) return exactRows;
+  const separator = deploymentKey.indexOf(":");
+  const chain = separator > 0 ? resolveChainId(deploymentKey.slice(0, separator)) : null;
+  const ambiguousChainKey = chain === null ? null : `${V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX}${assetId}:${chain}`;
+  return rows.filter((route) => route.deploymentRouteKey === ambiguousChainKey);
 }
 
 // Upper bound for a null-share deployment control's supply share, proven by a
@@ -77,17 +166,8 @@ export function provenNullShareDeploymentBound(
   if (control.economicLossScope !== "deployment" || control.materialSupplyShare !== null) return null;
   const rows = reconciledSupplyPartition(facts);
   if (rows === null) return null;
-  const exactRows = rows.filter((route) => route.deploymentRouteKey === control.deploymentKey);
-  if (exactRows.length > 0) return exactRows.reduce((sum, route) => sum + route.supplyShare, 0);
-  const separator = control.deploymentKey.indexOf(":");
-  const chain = separator > 0 ? resolveChainId(control.deploymentKey.slice(0, separator)) : null;
-  const ambiguousChainKey = chain === null ? null : `${V9_AMBIGUOUS_CHAIN_ROUTE_PREFIX}${facts.assetId}:${chain}`;
-  return rows.reduce(
-    (sum, route) =>
-      sum +
-      (route.deploymentRouteKey === ambiguousChainKey ? route.supplyShare : 0),
-    0,
-  );
+  return deploymentSupplyRows(facts.assetId, rows, control.deploymentKey)
+    .reduce((sum, route) => sum + route.supplyShare, 0);
 }
 
 function bridgeSharesReconcile(left: number, right: number): boolean {
