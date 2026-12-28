@@ -87,7 +87,7 @@ const credentials = [
   ["ops:watch-worker-cron ops:night-watch-worker", "CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET"],
   ["ops:worker-memory ops:worker-incidents ops:cron-delivery", "CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN CLOUDFLARE_ACCOUNT_ID"],
   ["geo:benchmark", "CLOUDFLARE_ZONE_ANALYTICS_READ"],
-  ["ops:d1 check:remote-d1-schema", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_D1_DATABASE_ID"],
+  ["ops:d1 check:remote-d1-schema", "CLOUDFLARE_ACCOUNT_ID"],
   ["ops:d1 check:remote-d1-schema ops:d1-insights ops:worker-incidents ops:cron-delivery check:remote-d1-baseline-ledger", "CLOUDFLARE_API_TOKEN"],
   ["publish:dataset-editions publish:social-previews", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY"],
   ["publish:daily-social", "CLOUDFLARE_ACCOUNT_ID SAFETY_MAP_KV_TOKEN KV_NAMESPACE_ID"],

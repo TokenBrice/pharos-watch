@@ -685,12 +685,34 @@ describe("deploy-cloudflare parallel acceptance and dependency-free canaries", (
       expectedPagesCommit: head,
       expectedPagesRunId: "200",
       expectedPagesRunAttempt: "1",
+      requirePagesRunIdentity: true,
       requirePagesRefreshComplete: true,
       sleep: noSleep,
       fetchJson: async () => pagesRelease({ payload: { commit: head, runId: "201", runAttempt: "1", refreshComplete: false } }),
     });
     expect(newerRun.acceptance.outcome).toBe("superseded");
     expect(newerRun.exitCode).toBe(0);
+
+    // Empty or missing expected release outputs fail closed under REQUIRE_PAGES_RUN_IDENTITY=true.
+    for (const badInputs of [
+      { expectedPagesRunId: "", expectedPagesRunAttempt: "1" },
+      { expectedPagesRunId: undefined, expectedPagesRunAttempt: "1" },
+      { expectedPagesRunId: "200", expectedPagesRunAttempt: "" },
+      { expectedPagesRunId: "200", expectedPagesRunAttempt: undefined },
+    ] as const) {
+      const res = await runPostDeployAcceptance({
+        pagesDeployed: true,
+        workerDeployed: false,
+        expectedPagesCommit: head,
+        ...badInputs,
+        requirePagesRunIdentity: true,
+        requirePagesRefreshComplete: true,
+        sleep: noSleep,
+        fetchJson: async () => pagesRelease({ payload: { commit: head, runId: "199", runAttempt: "1", refreshComplete: true } }),
+      });
+      expect(res.acceptance.outcome, JSON.stringify(badInputs)).toBe("failed");
+      expect(res.exitCode, JSON.stringify(badInputs)).toBe(1);
+    }
   });
 
   it("loads every acceptance and canary runtime module under plain Node strip-types without tsx", () => {

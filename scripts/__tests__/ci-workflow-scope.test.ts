@@ -476,8 +476,11 @@ describe("deploy safety and credential isolation", () => {
     expect(pagesProbesStep?.env).toMatchObject({
       EXPECTED_PAGES_RUN_ID: "${{ needs.pages-release.outputs.release_run_id }}",
       EXPECTED_PAGES_RUN_ATTEMPT: "${{ needs.pages-release.outputs.release_run_attempt }}",
+      REQUIRE_PAGES_RUN_IDENTITY: "true",
       REQUIRE_PAGES_REFRESH_COMPLETE: "${{ github.event_name == 'schedule' && 'true' || 'false' }}",
     });
+    const pagesVerdictStep = (deploy.jobs["pages-acceptance"].steps ?? []).find((step) => step.id === "verdict");
+    expect(pagesVerdictStep?.run).toBeTruthy();
 
     const deployIncident = deploy.jobs.incident;
     expect([deployIncident.needs].flat().sort()).toEqual(["pages-acceptance", "pages-prepare", "pages-release", "plan"]);
@@ -494,13 +497,33 @@ describe("deploy safety and credential isolation", () => {
       runbook: "docs/deployment-process.md",
     });
     expect(existsSync(String(deployUpsert?.with?.runbook ?? ""))).toBe(true);
+    const orderingFailStep = namedStep(deployIncident.steps, "Fail when rerun ordering could not be verified");
+    expect(orderingFailStep?.if).toBe("${{ !cancelled() && steps.classify-outcome.outputs.ordering_unavailable == 'true' }}");
 
-    // Execute the exact scheduled incident outcome classifier against real state combinations.
+    // Execute the exact Pages verdict step and scheduled incident outcome classifier against real state combinations.
     const tmpBin = mkdtempSync(join(tmpdir(), "deploy-incident-bin-"));
     try {
       const ghStub = join(tmpBin, "gh");
-      writeFileSync(ghStub, "#!/usr/bin/env bash\nprintf '%s' \"${STUB_RUNS_JSON:-{\\\"workflow_runs\\\":[]}}\"\n");
+      writeFileSync(
+        ghStub,
+        "#!/usr/bin/env bash\nif [[ \"${STUB_GH_EXIT:-0}\" != \"0\" ]]; then exit \"${STUB_GH_EXIT}\"; fi\nprintf '%s' \"${STUB_RUNS_JSON:-{\\\"workflow_runs\\\":[]}}\"\n",
+      );
       chmodSync(ghStub, 0o755);
+      const runVerdict = (envOverrides: Record<string, string>) => {
+        const outPath = join(tmpBin, `verdict-out-${Math.random().toString(36).slice(2)}`);
+        const summaryPath = join(tmpBin, `verdict-sum-${Math.random().toString(36).slice(2)}`);
+        const res = spawnSync("bash", ["-e", "-c", pagesVerdictStep!.run!], {
+          encoding: "utf8",
+          env: { ...process.env, GITHUB_OUTPUT: outPath, GITHUB_STEP_SUMMARY: summaryPath, ...envOverrides },
+        });
+        return { status: res.status, output: existsSync(outPath) ? readFileSync(outPath, "utf8").trim() : "" };
+      };
+      // Pages verdict step must fail closed on missing or unknown probe verdicts instead of defaulting to passed.
+      expect(runVerdict({ PAGES_PROBES_OUTCOME: "success", PAGES_PROBES_VERDICT: "passed" })).toEqual({ status: 0, output: "verdict=passed" });
+      expect(runVerdict({ PAGES_PROBES_OUTCOME: "success", PAGES_PROBES_VERDICT: "superseded" })).toEqual({ status: 0, output: "verdict=superseded" });
+      expect(runVerdict({ PAGES_PROBES_OUTCOME: "success", PAGES_PROBES_VERDICT: "" })).toEqual({ status: 1, output: "verdict=failed" });
+      expect(runVerdict({ PAGES_PROBES_OUTCOME: "success", PAGES_PROBES_VERDICT: "mystery" })).toEqual({ status: 1, output: "verdict=failed" });
+
       const runClassifier = (envOverrides: Record<string, string>) => {
         const outPath = join(tmpBin, `out-${Math.random().toString(36).slice(2)}`);
         const res = spawnSync("bash", ["-e", "-c", classifyOutcomeStep!.run!], {
@@ -510,25 +533,30 @@ describe("deploy safety and credential isolation", () => {
             PATH: `${tmpBin}${delimiter}${process.env.PATH ?? ""}`,
             GITHUB_OUTPUT: outPath,
             GITHUB_RUN_ID: "100",
+            GITHUB_RUN_ATTEMPT: "1",
             GH_TOKEN: "stub",
             GH_REPO: "TokenBrice/pharos-watch",
             ...envOverrides,
           },
         });
         expect(res.status, res.stderr).toBe(0);
-        return readFileSync(outPath, "utf8").trim();
+        return Object.fromEntries(readFileSync(outPath, "utf8").trim().split("\n").map((line) => line.split("=")));
       };
       // Freshness skip requires parity=false and all three leaves skipped.
-      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toBe("outcome=success");
-      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toBe("outcome=failure");
-      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "false", PREPARE_RESULT: "failure", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toBe("outcome=failure");
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "success", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "failure", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "false", PREPARE_RESULT: "failure", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "failure", ordering_unavailable: "false" });
       // Rebuild requires all three leaves succeeded AND acceptance verdict=passed; superseded/pending -> unavailable.
-      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toBe("outcome=success");
-      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "superseded" })).toBe("outcome=unavailable");
-      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "pending" })).toBe("outcome=unavailable");
-      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "true", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toBe("outcome=failure");
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "success", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "superseded" })).toEqual({ outcome: "unavailable", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "pending" })).toEqual({ outcome: "unavailable", ordering_unavailable: "false" });
+      expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "true", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "failure", ordering_unavailable: "false" });
       // Obsolete rerun stands down when a strictly newer non-cancelled scheduled run exists.
-      expect(runClassifier({ STUB_RUNS_JSON: '{"workflow_runs":[{"id":101,"conclusion":"failure"}]}', PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toBe("outcome=unavailable");
+      expect(runClassifier({ STUB_RUNS_JSON: '{"workflow_runs":[{"id":101,"conclusion":"failure"}]}', PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "false" });
+      // On reruns (attempt > 1), API failure or invalid/malformed JSON stands down (unavailable) and flags ordering_unavailable=true.
+      expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_GH_EXIT: "1", PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
+      expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_RUNS_JSON: "not-json", PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "failure", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
+      expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_RUNS_JSON: "{}", PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
     } finally {
       rmSync(tmpBin, { recursive: true, force: true });
     }

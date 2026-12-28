@@ -310,6 +310,7 @@ export async function runPostDeployAcceptance({
   expectedPagesCommit,
   expectedPagesRunId,
   expectedPagesRunAttempt,
+  requirePagesRunIdentity = false,
   requirePagesRefreshComplete = false,
   expectedWorkerVersion,
   observedWorkerVersion,
@@ -325,6 +326,7 @@ export async function runPostDeployAcceptance({
   expectedPagesCommit?: string;
   expectedPagesRunId?: string;
   expectedPagesRunAttempt?: string;
+  requirePagesRunIdentity?: boolean;
   requirePagesRefreshComplete?: boolean;
   expectedWorkerVersion?: string;
   observedWorkerVersion?: string;
@@ -351,9 +353,13 @@ export async function runPostDeployAcceptance({
     if (probe.id === "pages-shell") {
       const expectedRunIdNum = parsePositiveRunInt(expectedPagesRunId);
       const expectedRunAttemptNum = parsePositiveRunInt(expectedPagesRunAttempt);
-      const requireRunMatch = typeof expectedPagesRunId === "string" && expectedPagesRunId.trim().length > 0;
-      const requireAttemptMatch = typeof expectedPagesRunAttempt === "string" && expectedPagesRunAttempt.trim().length > 0;
-      const maxAttempts = requireRunMatch ? PAGES_SAME_SHA_POLL_ATTEMPTS : 1;
+      const requireRunMatch = requirePagesRunIdentity || expectedPagesRunId !== undefined || expectedPagesRunAttempt !== undefined;
+      const requireAttemptMatch = requirePagesRunIdentity || expectedPagesRunAttempt !== undefined;
+      const expectedIdentityValid = !requireRunMatch || (
+        expectedRunIdNum !== null
+        && (!requireAttemptMatch || expectedRunAttemptNum !== null)
+      );
+      const maxAttempts = requireRunMatch && expectedIdentityValid ? PAGES_SAME_SHA_POLL_ATTEMPTS : 1;
 
       let response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
       let releaseCommit: unknown;
@@ -404,7 +410,8 @@ export async function runPostDeployAcceptance({
         && releaseCommit === expectedPagesCommit;
       const newerCommit = response.ok && isSuccessorCommit(expectedPagesCommit, releaseCommit);
       const runIdentityMatches = !requireRunMatch || (
-        expectedRunIdNum !== null
+        expectedIdentityValid
+        && expectedRunIdNum !== null
         && parsePositiveRunInt(releaseRunId) === expectedRunIdNum
         && (!requireAttemptMatch || (expectedRunAttemptNum !== null && parsePositiveRunInt(releaseRunAttempt) === expectedRunAttemptNum))
       );
@@ -539,6 +546,7 @@ export async function runPostDeployAcceptanceCli(
     expectedPagesCommit: env.EXPECTED_PAGES_COMMIT,
     expectedPagesRunId: env.EXPECTED_PAGES_RUN_ID,
     expectedPagesRunAttempt: env.EXPECTED_PAGES_RUN_ATTEMPT,
+    requirePagesRunIdentity: env.REQUIRE_PAGES_RUN_IDENTITY === "true",
     requirePagesRefreshComplete: env.REQUIRE_PAGES_REFRESH_COMPLETE === "true",
     expectedWorkerVersion: env.EXPECTED_WORKER_VERSION,
     observedWorkerVersion: env.OBSERVED_WORKER_VERSION,
