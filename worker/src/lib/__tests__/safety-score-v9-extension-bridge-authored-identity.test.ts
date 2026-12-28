@@ -84,13 +84,21 @@ const REPRESENTATION_ROUTE = {
   issuanceModel: "bridge-representation", routeClass: "third-party", riskTier: "external-lock-mint", semantics: "lock-mint", scope: "peripheral",
 } as const;
 const PRODUCER_ROUTE_KEY = "unmatched-chain:fixture:producer-uuid-a";
-const unmatchedSupplyReview = (deploymentRouteKey: string): NonNullable<Parameters<typeof adaptBridgeReview>[1]> => ({
-  selectedBridgeRoutes: [{ deploymentRouteKey, supplyUsd: 2_000_000, supplyShare: 0.2, reviewState: "unmatched" }],
-  selectedRouteSupplyShare: 0, unknownRouteSupplyShare: 0.2, unreviewedRouteSupplyShare: 0, failureDomains: [],
+type SupplyReview = NonNullable<Parameters<typeof adaptBridgeReview>[1]>;
+const supplyReview = (row: SupplyReview["selectedBridgeRoutes"][number]): SupplyReview => ({
+  selectedBridgeRoutes: [row],
+  selectedRouteSupplyShare: 0, unknownRouteSupplyShare: row.supplyShare, unreviewedRouteSupplyShare: 0, failureDomains: [],
 });
+const unmatchedSupplyReview = (deploymentRouteKey: string) =>
+  supplyReview({ deploymentRouteKey, supplyUsd: 2_000_000, supplyShare: 0.2, reviewState: "unmatched" });
+const REVIEW_MAX_AGE_SEC = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec;
 
 function meta(overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
   return { id: ASSET_ID, mechanismArchetype: "fiat-cash", ...overrides };
+}
+
+function bridgeMeta(...profile: Parameters<typeof bridgeProfile>) {
+  return meta({ bridgeRouteRisk: bridgeProfile(...profile) });
 }
 
 function supplyByRoute(routes: readonly BridgeRouteDeployment[]) {
@@ -116,8 +124,8 @@ function compileFixture(metadata: V9ExtensionRegistryMeta, clockSec = CLOCK) {
   return { extension, compiled };
 }
 
-function adapt(metadata: V9ExtensionRegistryMeta, supplyReview: NonNullable<Parameters<typeof adaptBridgeReview>[1]> | null = null, inc: Parameters<typeof adaptBridgeReview>[7] = []) {
-  return adaptBridgeReview(metadata, supplyReview, 2, new ReviewEvidenceBuilder(metadata.id, CLOCK), CLOCK, undefined, [], inc);
+function adapt(metadata: V9ExtensionRegistryMeta, supply: SupplyReview | null = null, inc: Parameters<typeof adaptBridgeReview>[7] = [], clockSec = CLOCK) {
+  return adaptBridgeReview(metadata, supply, 2, new ReviewEvidenceBuilder(metadata.id, clockSec), clockSec, undefined, [], inc);
 }
 
 function laneControlKey(controlIds: string[]): string {
@@ -141,10 +149,10 @@ const NEGATIVE_REVIEW = V9NegativeIncidentReviewSchema.parse({
 
 describe("Safety Score v9 authored bridge-control identity", () => {
   it("keys a single-control lane by its authored id without touching the digest control key", () => {
-    const metadata = meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)], { controls: [bridgeControl({ outsiderReach: [{
+    const metadata = bridgeMeta([route(BASE_ROUTE)], { controls: [bridgeControl({ outsiderReach: [{
       kind: "mint-limit", capacityTokens: 1, refillTokensPerSec: 0, routeRef: BASE_ROUTE,
       observedAt: "2026-10-01", observedBlock: 1, evidence: "Fixture", sources: [SOURCE],
-    }] })] }) });
+    }] })] });
     const adapted = adapt(metadata);
     expect(adapted.controls).toHaveLength(1);
     const control = adapted.controls[0]!;
@@ -158,13 +166,11 @@ describe("Safety Score v9 authored bridge-control identity", () => {
   });
 
   it("keys a merged lane by `*` and publishes the canonical contributor set", () => {
-    const metadata = meta({
-      bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)], {
-        controls: [
-          bridgeControl({ id: "fixture-zeta-control" }),
-          bridgeControl({ id: "fixture-alpha-control", controllerAddress: "0xcccccccccccccccccccccccccccccccccccccccc" }),
-        ],
-      }),
+    const metadata = bridgeMeta([route(BASE_ROUTE)], {
+      controls: [
+        bridgeControl({ id: "fixture-zeta-control" }),
+        bridgeControl({ id: "fixture-alpha-control", controllerAddress: "0xcccccccccccccccccccccccccccccccccccccccc" }),
+      ],
     });
     const control = adapt(metadata).controls[0]!;
     expect(control.authoredControlId).toBe("*");
@@ -175,13 +181,13 @@ describe("Safety Score v9 authored bridge-control identity", () => {
   });
 
   it("leaves digest-only control forms without authored identity", () => {
-    const fallback = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE, REPRESENTATION_ROUTE)]) })).controls[0]!;
+    const fallback = adapt(bridgeMeta([route(BASE_ROUTE, REPRESENTATION_ROUTE)])).controls[0]!;
     expect(fallback.controlKey.startsWith("bridge-meta:")).toBe(true);
     expect(fallback.authoredControlId).toBeUndefined();
     expect(fallback.authoredControlIds).toBeUndefined();
 
     for (const key of [PRODUCER_ROUTE_KEY, "unmatched-chain-label-pool:fixture"]) {
-      const supplyControl = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)]) }), unmatchedSupplyReview(key))
+      const supplyControl = adapt(bridgeMeta([route(BASE_ROUTE)]), unmatchedSupplyReview(key))
         .controls.find((control) => control.controlKey.startsWith("bridge-supply:"));
       expect(supplyControl).toBeDefined();
       expect(supplyControl!.authoredControlId).toBeUndefined();
@@ -191,9 +197,7 @@ describe("Safety Score v9 authored bridge-control identity", () => {
 
   it("keeps authored ids stable across producer supply-key churn and compiles gap ids unchanged", () => {
     const build = (producerRouteKey: string) => {
-      const metadata = meta({
-        bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)], { controls: [bridgeControl()] }),
-      });
+      const metadata = bridgeMeta([route(BASE_ROUTE)], { controls: [bridgeControl()] });
       const adapted = adapt(metadata, unmatchedSupplyReview(producerRouteKey));
       const { compiled } = compileFixture(metadata);
       return {
@@ -215,7 +219,7 @@ describe("Safety Score v9 authored bridge-control identity", () => {
   });
 
   it("keeps negative incident review matching keyed on the digest control key", () => {
-    const { compiled } = compileFixture(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)], { controls: [bridgeControl()] }) }));
+    const { compiled } = compileFixture(bridgeMeta([route(BASE_ROUTE)], { controls: [bridgeControl()] }));
     const control = compiled.assets[0]!.controls.find((row) => row.controlKey.startsWith(`bridge-meta:${ASSET_ID}:`))!;
     expect(control.authoredControlId).toBe("fixture-bridge-control");
     const exact = V9NegativeIncidentReviewSchema.parse({ ...NEGATIVE_REVIEW, scope: { kind: "control", controlKey: control.controlKey } });
@@ -231,15 +235,10 @@ describe("Safety Score v9 authored bridge-control identity", () => {
 
   it("fails closed on census upper bounds that are unreviewed or at the documentation bar", () => {
     const representationRoute = route("base:0x4444444444444444444444444444444444444444", REPRESENTATION_ROUTE);
-    const metadata = meta({ bridgeRouteRisk: bridgeProfile([representationRoute]) });
-    type SupplyReview = NonNullable<Parameters<typeof adaptBridgeReview>[1]>;
-    const supplyReview = (row: SupplyReview["selectedBridgeRoutes"][number]): SupplyReview => ({
-      selectedBridgeRoutes: [row],
-      selectedRouteSupplyShare: 0,
-      unknownRouteSupplyShare: row.supplyShare,
-      unreviewedRouteSupplyShare: 0,
-      failureDomains: [],
-    });
+    const metadata = bridgeMeta([representationRoute]);
+    const adaptBound = (supplyUsd: number, supplyShare: number) => adapt(metadata, supplyReview({
+      deploymentRouteKey: representationRoute.id, supplyUsd, supplyShare, reviewState: "selected-reviewed", evidenceKind: "upper-bound",
+    }));
     // Only a selected-reviewed row can carry a bound. A lane that hands over any
     // other row fails the asset here instead of travelling as sub-material evidence.
     expect(() => adapt(metadata, supplyReview({
@@ -251,22 +250,10 @@ describe("Safety Score v9 authored bridge-control identity", () => {
     }))).toThrow(/is not a selected-reviewed row/);
     // At the materiality bar a bound is no proof of immateriality: the share
     // datum stays required, so the asset is rejected rather than admitted below bar.
-    expect(() => adapt(metadata, supplyReview({
-      deploymentRouteKey: representationRoute.id,
-      supplyUsd: 200_000,
-      supplyShare: DEPLOYMENT_SUPPLY_CENSUS_BOUND_SHARE,
-      reviewState: "selected-reviewed",
-      evidenceKind: "upper-bound",
-    }))).toThrow(/not below the 0\.1 documentation bar/);
+    expect(() => adaptBound(200_000, DEPLOYMENT_SUPPLY_CENSUS_BOUND_SHARE)).toThrow(/not below the 0\.1 documentation bar/);
     // Strictly below the bar the reviewed bound is admitted as a bound: the route
     // control keeps a missing exact share instead of a spot value.
-    const admitted = adapt(metadata, supplyReview({
-      deploymentRouteKey: representationRoute.id,
-      supplyUsd: 90_000,
-      supplyShare: DEPLOYMENT_SUPPLY_CENSUS_BOUND_SHARE / 2,
-      reviewState: "selected-reviewed",
-      evidenceKind: "upper-bound",
-    }));
+    const admitted = adaptBound(90_000, DEPLOYMENT_SUPPLY_CENSUS_BOUND_SHARE / 2);
     expect(admitted.controls).toEqual([
       expect.objectContaining({ deploymentKey: representationRoute.id, materialSupplyShare: null }),
     ]);
@@ -373,11 +360,10 @@ describe("reviewed bridge representation allocation identity", () => {
 
   it("admits a reviewed representation only while its observation is current", () => {
     const { meta } = fixture();
-    const maxAgeSec = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec;
     const admitsBridge = (clockSec: number) =>
       buildAllocationScopeIdentityReview(meta, clockSec).deployments.some((deployment) => deployment.chain === "base");
     // The route is observed at CLOCK and its identity 100 seconds earlier.
-    expect([CLOCK - 1, CLOCK, CLOCK - 100 + maxAgeSec, CLOCK - 99 + maxAgeSec].map(admitsBridge))
+    expect([CLOCK - 1, CLOCK, CLOCK - 100 + REVIEW_MAX_AGE_SEC, CLOCK - 99 + REVIEW_MAX_AGE_SEC].map(admitsBridge))
       .toEqual([false, true, true, false]);
   });
 
@@ -394,7 +380,7 @@ describe("reviewed bridge representation allocation identity", () => {
     const u = "unknown" as const, k = BASE_ROUTE, bp = bridgeProfile, ad = (br: typeof wp, i: Parameters<typeof adapt>[2] = []) => adapt(meta({ bridgeRouteRisk: br }), null, i);
     const rr = route(k, { issuanceModel: u, routeClass: u, riskTier: "opaque-or-unknown", semantics: u, scope: u, reviewDisposition: "retired", retiredReason: "Retired route", sources: undefined, observedAt: undefined });
     const wp = bp([rr], { retired: { reviewedAt: "2026-10-07", reviewer: "r", reason: "Retired profile" } }), st = ad(bp([route(k)], { reviewedAt: "2020-01-01", controls: [bridgeControl()] }));
-    const incidentRoute = route(k, { issuanceModel: "bridge-representation", routeClass: "third-party", riskTier: "external-lock-mint", semantics: "lock-mint", scope: "peripheral" });
+    const incidentRoute = route(k, REPRESENTATION_ROUTE);
     const incidents = [{ domain: "control", scope: { kind: "deployment", deploymentKey: k }, posture: { controlKinds: ["bridge"], incidentState: "active" } }] as unknown as Parameters<typeof adapt>[2];
     const ic = ad(bp([incidentRoute], { reviewedAt: "2020-01-01" }), incidents).controls[0];
     // Structured controls on a lapsed profile keep the incident but drop reviewed cap/claim semantics.
@@ -405,39 +391,39 @@ describe("reviewed bridge representation allocation identity", () => {
   });
 
   it("enforces per-route bridge observedAt clocks across controls, pooled groups, and native shortcuts", () => {
-    const pinSec = Date.parse("2026-10-08T10:41:35Z") / 1_000, staleSec = pinSec + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedResearchMaxAgeSec + 1;
+    const pinSec = Date.parse("2026-10-08T10:41:35Z") / 1_000, staleSec = pinSec + REVIEW_MAX_AGE_SEC + 1;
     const eth = "ethereum:0x1111111111111111111111111111111111111111";
     const nativeRoute = route(eth);
     const pinnedRoute = route(BASE_ROUTE, {
-      issuanceModel: "bridge-representation", routeClass: "canonical",
-      riskTier: "canonical-rollup-bridge", semantics: "lock-mint", scope: "peripheral",
+      ...REPRESENTATION_ROUTE, routeClass: "canonical", riskTier: "canonical-rollup-bridge",
       observedAt: "2026-10-08T10:41:35Z",
     });
     const ctrl = (asset: ReturnType<typeof compileFixture>["extension"]["assets"][number]) =>
       asset.controlReview && "controls" in asset.controlReview
         ? asset.controlReview.controls.find((c) => c.deploymentKey === BASE_ROUTE) : undefined;
+    const assetAt = (metadata: V9ExtensionRegistryMeta, clockSec: number) => compileFixture(metadata, clockSec).extension.assets[0]!;
     // 1. Ordinary bridge route: withhold before pin while preserving observed supply; admit at pin.
-    const md = meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, pinnedRoute]) });
+    const md = bridgeMeta([nativeRoute, pinnedRoute]);
     expect(BridgeRouteRiskProfileSchema.safeParse(md.bridgeRouteRisk).success).toBe(true);
-    const before = compileFixture(md, pinSec - 1).extension.assets[0]!, atPin = compileFixture(md, pinSec).extension.assets[0]!;
+    const before = assetAt(md, pinSec - 1), atPin = assetAt(md, pinSec);
     expect(before.supplyReview?.selectedBridgeRoutes.find((r) => r.deploymentRouteKey === BASE_ROUTE)).toMatchObject({ reviewState: "selected-unresolved", supplyShare: 0.5 });
     expect([ctrl(before)?.capSemantics.kind, ctrl(before)?.claimImpairment, ctrl(before)?.materialSupplyShare, before.economicControlReview?.bridge.routes.length]).toEqual(["unknown", "unknown", 0.5, 0]);
     expect(atPin.supplyReview?.selectedBridgeRoutes.find((r) => r.deploymentRouteKey === BASE_ROUTE)).toMatchObject({ reviewState: "selected-reviewed", supplyShare: 0.5 });
     expect([ctrl(atPin)?.capSemantics.kind, ctrl(atPin)?.claimImpairment, ctrl(atPin)?.materialSupplyShare, atPin.economicControlReview?.bridge.routes.length]).toEqual(["unbounded", "unbounded", 0.5, 1]);
     // 2. Structured bridge control: gate cap/claim on route clock (future + stale) while retaining controlKey/authoredControlId.
-    const smd = meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, pinnedRoute], { reviewedAt: "2026-10-08", controls: [bridgeControl()] }) });
-    const sBefore = compileFixture(smd, pinSec - 1).extension.assets[0]!, sAtPin = compileFixture(smd, pinSec).extension.assets[0]!;
-    const sStale = adaptBridgeReview(meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, { ...pinnedRoute, observedAt: "2024-01-01" }], { reviewedAt: "2026-10-08", controls: [bridgeControl()] }) }), null, 2, new ReviewEvidenceBuilder(ASSET_ID, pinSec), pinSec);
+    const smd = bridgeMeta([nativeRoute, pinnedRoute], { reviewedAt: "2026-10-08", controls: [bridgeControl()] });
+    const sBefore = assetAt(smd, pinSec - 1), sAtPin = assetAt(smd, pinSec);
+    const sStale = adapt(bridgeMeta([nativeRoute, { ...pinnedRoute, observedAt: "2024-01-01" }], { reviewedAt: "2026-10-08", controls: [bridgeControl()] }), null, [], pinSec);
     expect([ctrl(sBefore)?.controlKey, ctrl(sBefore)?.authoredControlId, ctrl(sBefore)?.capSemantics.kind, ctrl(sBefore)?.claimImpairment]).toEqual([ctrl(sAtPin)?.controlKey, "fixture-bridge-control", "unknown", "unknown"]);
     expect([ctrl(sAtPin)?.capSemantics.kind, ctrl(sAtPin)?.claimImpairment]).toEqual(["unbounded", "unbounded"]);
     expect([sStale.controls[0]?.authoredControlId, sStale.controls[0]?.capSemantics.kind, sStale.controls[0]?.claimImpairment, sStale.review.routes[0]]).toEqual(["fixture-bridge-control", "unknown", "unknown", { controlKey: sStale.controls[0]?.controlKey, tier: "opaque-or-unknown", lapsedReview: true }]);
     // 3. Pooled representation group retains lapsedReview: true when member observations expire.
-    const repRoute = route(BASE_ROUTE, { representationId: "pool-a", issuanceModel: "wrapped-representation", routeClass: "third-party", riskTier: "external-lock-mint", semantics: "lock-mint", scope: "peripheral", observedAt: "2026-10-08T10:41:35Z" });
+    const repRoute = route(BASE_ROUTE, { ...REPRESENTATION_ROUTE, representationId: "pool-a", issuanceModel: "wrapped-representation", observedAt: "2026-10-08T10:41:35Z" });
     const gSupply = { selectedBridgeRoutes: [{ deploymentRouteKey: `representation-group:${ASSET_ID}:pool-a`, supplyUsd: 50, supplyShare: 0.05, reviewState: "selected-reviewed" as const, reviewedRouteKind: "controlled" as const }], selectedRouteSupplyShare: 1, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 0, failureDomains: [] };
-    const gStale = adaptBridgeReview(meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, repRoute], { reviewedAt: new Date(staleSec * 1_000).toISOString().slice(0, 10) }) }), gSupply, 2, new ReviewEvidenceBuilder(ASSET_ID, staleSec), staleSec);
+    const gStale = adapt(bridgeMeta([nativeRoute, repRoute], { reviewedAt: new Date(staleSec * 1_000).toISOString().slice(0, 10) }), gSupply, [], staleSec);
     expect(gStale.review.routes).toEqual([{ controlKey: gStale.controls[0]!.controlKey, tier: "opaque-or-unknown", lapsedReview: true }]);
     // 4. Native-only shortcut requires current native evidence (future-pinned native route cannot get not-applicable).
-    const nBefore = compileFixture(meta({ bridgeRouteRisk: bridgeProfile([nativeRoute, route(BASE_ROUTE, { observedAt: "2026-10-08T10:41:35Z" })]) }), pinSec - 1).extension.assets[0]!;
+    const nBefore = assetAt(bridgeMeta([nativeRoute, route(BASE_ROUTE, { observedAt: "2026-10-08T10:41:35Z" })]), pinSec - 1);
     expect(nBefore.economicControlReview?.bridge.status).toMatchObject({ applicability: { state: "required" }, observationState: "bounded-unknown" });
   });
 });
@@ -557,13 +543,22 @@ function refuseWidePages(toBlock: number) {
   });
 }
 
-function target(emitters: readonly LaneAdminEventEmitter[], overrides: Partial<LaneAdminEventScreeningTarget> = {}): LaneAdminEventScreeningTarget {
-  return { subjectDeploymentKey: SUBJECT, fromBlock: 900, toBlock: FINALIZED_NUMBER, emitters, ...overrides };
-}
-
 function options(chainRpcs: Map<string, ChainRpcConfig> = makeChainRpcs([CHAIN]), observedAtSec = SCREENING_CLOCK + 60) {
   return { chainRpcs, observedAtSec };
 }
+
+function screen(
+  emitters: readonly LaneAdminEventEmitter[],
+  overrides: Partial<LaneAdminEventScreeningTarget> = {},
+  screeningOptions: Parameters<typeof screenLaneAdminEvents>[1] = options(),
+) {
+  return screenLaneAdminEvents(
+    { subjectDeploymentKey: SUBJECT, fromBlock: 900, toBlock: FINALIZED_NUMBER, emitters, ...overrides }, screeningOptions,
+  );
+}
+
+const PAUSED_OAPP = [emitter(OAPP, ["Paused"])];
+const OAPP_AND_ENDPOINT = [...PAUSED_OAPP, emitter(ENDPOINT, ["DelegateSet"])];
 
 function admitted(result: V9LaneIncidentScreeningResult) {
   if (result.outcome !== "admitted") throw new Error(`Expected an admitted certificate, got ${JSON.stringify(result)}`);
@@ -595,7 +590,7 @@ describe("pinned multi-emitter lane screening", () => {
     harness();
     const oapp = emitter(OAPP, ["Paused", "PeerSet"]);
 
-    const certificate = admitted(await screenLaneAdminEvents(target([oapp]), options()));
+    const certificate = admitted(await screen([oapp]));
 
     expect(certificate.finding).toBe("no-material-admin-event");
     expect(certificate.evidenceClass).toBe("explorer-events");
@@ -624,10 +619,10 @@ describe("pinned multi-emitter lane screening", () => {
   it("attributes a material event to its exact emitter across a multi-emitter lane", async () => {
     const log = laneLog(ENDPOINT, "DelegateSet", 950, 3);
     harness({ logs: [log] });
-    const emitters = [emitter(OAPP, ["Paused"]), emitter(ENDPOINT, ["DelegateSet", "SendLibrarySet"])];
+    const emitters = [...PAUSED_OAPP, emitter(ENDPOINT, ["DelegateSet", "SendLibrarySet"])];
 
-    const first = admitted(await screenLaneAdminEvents(target(emitters), options()));
-    const second = admitted(await screenLaneAdminEvents(target(emitters), options()));
+    const first = admitted(await screen(emitters));
+    const second = admitted(await screen(emitters));
 
     expect(first.finding).toBe("material-event");
     expect(first.eventCounts).toEqual({ DelegateSet: 1, Paused: 0, SendLibrarySet: 0 });
@@ -647,7 +642,7 @@ describe("pinned multi-emitter lane screening", () => {
   it("fails closed when any emitter's runtime code differs from its reviewed hash", async () => {
     const { logCalls } = harness({ codes: { [OAPP]: CODE_OAPP, [ENDPOINT]: "0x6009" } });
 
-    const result = await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"]), emitter(ENDPOINT, ["DelegateSet"])]), options());
+    const result = await screen(OAPP_AND_ENDPOINT);
 
     expect(result).toMatchObject({ outcome: "failed", failureReason: "code-hash-mismatch" });
     expect(result).not.toHaveProperty("certificate");
@@ -657,7 +652,7 @@ describe("pinned multi-emitter lane screening", () => {
   it("fails closed when an emitter has no runtime code", async () => {
     harness({ codes: { [OAPP]: "0x", [ENDPOINT]: CODE_ENDPOINT } });
 
-    expect(await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"]), emitter(ENDPOINT, ["DelegateSet"])]), options()))
+    expect(await screen(OAPP_AND_ENDPOINT))
       .toMatchObject({ outcome: "failed", failureReason: "missing-controller" });
   });
 
@@ -667,7 +662,7 @@ describe("pinned multi-emitter lane screening", () => {
       logsOverride: ({ fromBlock }) => (fromBlock <= 909 ? { results: [[]], errors: [] } : null),
     });
 
-    const result = await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"])], { fromBlock: 900, toBlock: 919 }), options(chainRpcs));
+    const result = await screen(PAUSED_OAPP, { fromBlock: 900, toBlock: 919 }, options(chainRpcs));
 
     expect(result).toMatchObject({ outcome: "failed", failureReason: "rpc-unavailable" });
     expect(result).not.toHaveProperty("certificate");
@@ -682,10 +677,7 @@ describe("pinned multi-emitter lane screening", () => {
     const toBlock = fromBlock + 216_000 - 1;
     const { logCalls } = refuseWidePages(toBlock);
 
-    const result = await screenLaneAdminEvents(
-      target([emitter(OAPP, ["Paused"])], { fromBlock, toBlock }),
-      options(chainRpcs, SCREENING_CLOCK + 300_000),
-    );
+    const result = await screen(PAUSED_OAPP, { fromBlock, toBlock }, options(chainRpcs, SCREENING_CLOCK + 300_000));
 
     expect(result).toMatchObject({ outcome: "failed", failureReason: "read-budget-exhausted" });
     expect(result).not.toHaveProperty("certificate");
@@ -701,10 +693,7 @@ describe("pinned multi-emitter lane screening", () => {
     const toBlock = fromBlock + 31 * 5_000 - 1;
     const { logCalls } = refuseWidePages(toBlock);
 
-    const certificate = admitted(await screenLaneAdminEvents(
-      target([emitter(OAPP, ["Paused"])], { fromBlock, toBlock }),
-      options(chainRpcs, SCREENING_CLOCK + 300_000),
-    ));
+    const certificate = admitted(await screen(PAUSED_OAPP, { fromBlock, toBlock }, options(chainRpcs, SCREENING_CLOCK + 300_000)));
 
     expect(certificate.toBlock).toBe(toBlock);
     expect(certificate.windowEndSec).toBe(headerAt(toBlock).timestamp);
@@ -716,8 +705,8 @@ describe("pinned multi-emitter lane screening", () => {
     const lagging = { ...headerAt(FINALIZED_NUMBER - 3) };
     vi.mocked(evmRpc.fetchEvmBlockHeader).mockResolvedValue(lagging);
 
-    const certificate = admitted(await screenLaneAdminEvents(
-      target([emitter(OAPP, ["Paused"])], { fromBlock: FINALIZED_NUMBER, toBlock: FINALIZED_NUMBER }),
+    const certificate = admitted(await screen(
+      PAUSED_OAPP, { fromBlock: FINALIZED_NUMBER, toBlock: FINALIZED_NUMBER },
       { ...options(), finalizedHead: headerAt(FINALIZED_NUMBER) },
     ));
 
@@ -730,7 +719,7 @@ describe("pinned multi-emitter lane screening", () => {
       logsOverride: () => ({ results: [undefined], errors: [{ index: 0, code: -32005, message: "block range is too wide" }] }),
     });
 
-    const result = await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"])], { fromBlock: 900, toBlock: 901 }), options());
+    const result = await screen(PAUSED_OAPP, { fromBlock: 900, toBlock: 901 });
 
     expect(result).toMatchObject({ outcome: "failed", failureReason: "pruned-range" });
     expect(result).not.toHaveProperty("certificate");
@@ -739,10 +728,7 @@ describe("pinned multi-emitter lane screening", () => {
   it("skips out-of-scope (address, family) logs in multi-emitter union filters (V05-B08)", async () => {
     harness({ logs: [laneLog(OAPP, "DelegateSet", 950)] });
 
-    const result = await screenLaneAdminEvents(
-      target([emitter(OAPP, ["Paused"]), emitter(ENDPOINT, ["DelegateSet"])]),
-      options(),
-    );
+    const result = await screen(OAPP_AND_ENDPOINT);
 
     expect(admitted(result).finding).toBe("no-material-admin-event");
     expect(admitted(result).eventCounts).toEqual({ DelegateSet: 0, Paused: 0 });
@@ -750,10 +736,10 @@ describe("pinned multi-emitter lane screening", () => {
 
   it("fails closed when the pinned range end is not finalized or is ahead of the producer clock", async () => {
     const { logCalls } = harness();
-    expect(await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"])], { toBlock: FINALIZED_NUMBER + 1 }), options()))
+    expect(await screen(PAUSED_OAPP, { toBlock: FINALIZED_NUMBER + 1 }))
       .toMatchObject({ outcome: "failed", failureReason: "non-finalized-head" });
     expect(logCalls).toHaveLength(0);
-    expect(await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"])]), options(makeChainRpcs([CHAIN]), SCREENING_CLOCK - 1)))
+    expect(await screen(PAUSED_OAPP, {}, options(makeChainRpcs([CHAIN]), SCREENING_CLOCK - 1)))
       .toMatchObject({
         outcome: "failed",
         failureReason: "non-finalized-head",
@@ -765,9 +751,9 @@ describe("pinned multi-emitter lane screening", () => {
     harness();
     const tron = new Map([[CHAIN, { ...makeChainRpcConfig({ chainId: CHAIN, rpcUrls: [`https://${CHAIN}.example`] }), type: "tron" as const }]]);
 
-    expect(await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"])]), options(tron)))
+    expect(await screen(PAUSED_OAPP, {}, options(tron)))
       .toMatchObject({ outcome: "failed", failureReason: "unsupported-chain" });
-    expect(await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"])]), options(new Map())))
+    expect(await screen(PAUSED_OAPP, {}, options(new Map())))
       .toMatchObject({ outcome: "failed", failureReason: "unsupported-chain" });
   });
 });
@@ -821,14 +807,14 @@ function chain(): V9LaneIncidentCertificate[] {
   ];
 }
 
+const contributorControlIds = ["fixture-owner"];
+
 function rows(...certificates: V9LaneIncidentCertificate[]) {
-  return certificates.map((certificate) => ({ certificate, contributorControlIds: ["fixture-owner"] }));
+  return certificates.map((certificate) => ({ certificate, contributorControlIds }));
 }
 
 function certificateTarget() {
-  return { deploymentKey: LANE, screeningSetId: laneIncidentCertificateScreeningSetId({
-    ...chain()[0], contributorControlIds: ["fixture-owner"],
-  }) };
+  return { deploymentKey: LANE, screeningSetId: laneIncidentCertificateScreeningSetId({ ...chain()[0], contributorControlIds }) };
 }
 
 async function loadOne(
@@ -849,11 +835,23 @@ function expectCurrent(read: LaneIncidentCertificateRead) {
   return read;
 }
 
+/** Two windows more than one group retains. */
+function overflowWindows(blockStep: number, secStep: number) {
+  return Array.from({ length: LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP + 2 }, (_, index) =>
+    certificate({
+      fromBlock: 100 + index * blockStep,
+      toBlock: 200 + index * blockStep,
+      windowStartSec: NOW - 10_000 + index * secStep,
+      windowEndSec: NOW - 9_000 + index * secStep,
+    }),
+  );
+}
+
 describe("lane incident certificate store", () => {
   afterEach(() => fixtures.closeAll());
 
   it("rejects invalid key components and clocks", async () => {
-    const input = { ...chain()[0], contributorControlIds: ["fixture-owner"] };
+    const input = { ...chain()[0], contributorControlIds };
     for (const fromBlock of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
       expect(() => laneIncidentCertificateCacheKey({ ...input, fromBlock })).toThrow("non-negative safe integer");
     }
@@ -870,7 +868,7 @@ describe("lane incident certificate store", () => {
   });
 
   it("fails closed when a scanned row disappears", async () => {
-    const key = laneIncidentCertificateCacheKey({ ...chain()[0], contributorControlIds: ["fixture-owner"] });
+    const key = laneIncidentCertificateCacheKey({ ...chain()[0], contributorControlIds });
     const db = mockD1([
       { match: "SELECT key FROM cache WHERE key >=", rows: [{ key }] },
       { match: "SELECT key, value, updated_at FROM cache WHERE key IN", rows: [] },
@@ -899,7 +897,7 @@ describe("lane incident certificate store", () => {
       value: string;
       updated_at: number;
     };
-    expect(row.key).toBe(laneIncidentCertificateCacheKey({ ...first, contributorControlIds: ["fixture-owner"] }));
+    expect(row.key).toBe(laneIncidentCertificateCacheKey({ ...first, contributorControlIds }));
     expect(row.updated_at).toBe(NOW);
     expect(JSON.parse(row.value)).toEqual(first);
 
@@ -965,7 +963,7 @@ describe("lane incident certificate store", () => {
   it("rejects malformed stored values", async () => {
     const { db, sqlite } = fixtures.open();
     const [only] = chain();
-    const key = laneIncidentCertificateCacheKey({ ...only, contributorControlIds: ["fixture-owner"] });
+    const key = laneIncidentCertificateCacheKey({ ...only, contributorControlIds });
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
 
     insert.run(key, JSON.stringify({ schemaVersion: 1 }), NOW);
@@ -1014,14 +1012,7 @@ describe("lane incident certificate store", () => {
 
   it("prunes oldest contiguous windows", async () => {
     const { db } = fixtures.open();
-    const windows = Array.from({ length: LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP + 2 }, (_, index) =>
-      certificate({
-        fromBlock: 100 + index * 100,
-        toBlock: 200 + index * 100,
-        windowStartSec: NOW - 10_000 + index * 1_000,
-        windowEndSec: NOW - 9_000 + index * 1_000,
-      }),
-    );
+    const windows = overflowWindows(100, 1_000);
     for (const [index, window] of windows.entries()) {
       const result = await persistLaneIncidentCertificates(db, rows(window), NOW);
       if (index >= LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP) expect(result.pruned).toBe(1);
@@ -1037,14 +1028,7 @@ describe("lane incident certificate store", () => {
     const { db, sqlite } = fixtures.open();
     // Producer chains fromBlock = prior.toBlock + 1 with strictly advancing
     // per-block timestamps (windowStartSec = prior.windowEndSec + 12).
-    const adjacent = Array.from({ length: LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP + 2 }, (_, index) =>
-      certificate({
-        fromBlock: 100 + index * 101,
-        toBlock: 200 + index * 101,
-        windowStartSec: NOW - 10_000 + index * 1_012,
-        windowEndSec: NOW - 9_000 + index * 1_012,
-      }),
-    );
+    const adjacent = overflowWindows(101, 1_012);
     for (const [index, window] of adjacent.entries()) {
       const result = await persistLaneIncidentCertificates(db, rows(window), NOW);
       expect(result.pruned).toBe(index >= LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP ? 1 : 0);

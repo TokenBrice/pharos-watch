@@ -70,8 +70,8 @@ function bridgeRow(routeId: string, controlKey: string): ControlOverlay {
   };
 }
 
-function unknownMintControl() {
-  return { ...control("mint-meta:fixture:controller"), incidentState: "unknown" as const };
+function unknownMintControl(controlKey = "mint-meta:fixture:controller") {
+  return { ...control(controlKey), incidentState: "unknown" as const };
 }
 
 function controlIncidentFixture() {
@@ -133,7 +133,7 @@ describe("Safety Score v9 independent negative incident routing", () => {
   it.each(["active", "mitigated", "resolved"] as const)("routes %s incidents only to their exact control", (status) => {
     const target = bridgeRow(ROUTE_A, "bridge-meta:fixture:target");
     const sibling = { ...target, controlKey: "bridge-meta:fixture:sibling" };
-    const root = { ...control("mint-meta:fixture:root"), incidentState: "unknown" as const };
+    const root = unknownMintControl("mint-meta:fixture:root");
     const wrongKind = { ...target, controlKey: "bridge-meta:fixture:upgrade", controlKind: "upgrade" as const };
     const original = controlIncidentFixture();
     const incident = V9ReviewedIncidentSchema.parse({
@@ -282,14 +282,13 @@ describe("Safety Score v9 authored incident-review identity", () => {
     } as unknown as ControlOverlay;
   }
 
+  function providerScope(assetId = "fixture", routeId = ROUTE_A) {
+    return { kind: "provider" as const, providerKey: "layerzero" as const, surface: "dvn-set" as const,
+      coveredRoutes: [{ assetId, routeId }] };
+  }
+
   function providerRow(overrides: { reviewId?: string; providerIncidents?: unknown[] } = {}) {
-    return runtimeReview(
-      {
-        kind: "provider", providerKey: "layerzero", surface: "dvn-set",
-        coveredRoutes: [{ assetId: "fixture", routeId: ROUTE_A }],
-      },
-      { reviewId: "provider-review", providerIncidents: [], ...overrides },
-    );
+    return runtimeReview(providerScope(), { reviewId: "provider-review", providerIncidents: [], ...overrides });
   }
 
   function issuerRow(routeIds: readonly string[] = [ROUTE_A]) {
@@ -382,6 +381,11 @@ describe("Safety Score v9 authored incident-review identity", () => {
     affectedRoutes: [], sourceUrls: ["https://example.com/status"], exemptions: [],
   };
 
+  const exemptionCreatedAt = (creationTimestampSec: number) => ({
+    assetId: "fixture", routeId: ROUTE_A, kind: "deployed-after-exposure" as const,
+    creationTxHash: `0x${"3".repeat(64)}`, creationBlock: 300, creationTimestampSec,
+  });
+
   const POLICY_DIGEST = LANE_ADMIN_EVENT_SCREENING_POLICY_DIGEST;
   const EMITTER = `0x${"e".repeat(40)}`;
 
@@ -435,6 +439,10 @@ describe("Safety Score v9 authored incident-review identity", () => {
     return new Map([[ROUTE_A, { screeningSetId: SET_ID, certificate: laneCertificate(overrides) }]]);
   }
 
+  function laneRoutes(overrides: Record<string, unknown> = {}) {
+    return new Map([[ROUTE_A, { rail: null, providerKeys: ["layerzero"], routeClass: "native", ...overrides }]]);
+  }
+
   function closureInputs(overrides: Partial<{
     descriptors: unknown[];
     certificates: Map<string, unknown>;
@@ -446,7 +454,7 @@ describe("Safety Score v9 authored incident-review identity", () => {
         authorityType: "validator-quorum" as const, failureDomainKeys: ["messaging:chainlink-ccip:fixture"] }],
       descriptors: (overrides.descriptors ?? [descriptor()]) as never,
       certificates: (overrides.certificates ?? certificateMap()) as never,
-      routes: (overrides.routes ?? new Map([[ROUTE_A, { rail: null, providerKeys: ["layerzero"], routeClass: "native" }]])) as never,
+      routes: (overrides.routes ?? laneRoutes()) as never,
     };
   }
 
@@ -495,8 +503,7 @@ describe("Safety Score v9 authored incident-review identity", () => {
     const disclosing = providerRow({ reviewId: "disclosing-review", providerIncidents: [disclosure] });
     const reviews = otherLane
       ? [provider, issuer, { ...disclosing, assetId: otherAsset ? "other-asset" : "fixture",
-        scope: { kind: "provider" as const, providerKey: "layerzero" as const, surface: "dvn-set" as const,
-        coveredRoutes: [{ assetId: otherAsset ? "other-asset" : "fixture", routeId: ROUTE_B }] } }]
+        scope: providerScope(otherAsset ? "other-asset" : "fixture", ROUTE_B) }]
       : [{ ...disclosing, windowEndSec }, issuer];
     expect(closeLane(target, reviews)).toBe(target);
     // A future exposure must not block an otherwise covered lane.
@@ -509,13 +516,11 @@ describe("Safety Score v9 authored incident-review identity", () => {
     const incident = { ...VERIFIER_COMPROMISE, incidentKey };
     const exempted = { ...incident, incidentKey: "earlier-exempted-compromise",
       exposureStartSec: NOW - 4, exposureEndSec: NOW - 3,
-      exemptions: [{ assetId: "fixture", routeId: ROUTE_A, kind: "deployed-after-exposure" as const,
-        creationTxHash: `0x${"3".repeat(64)}`, creationBlock: 300, creationTimestampSec: NOW - 2 }] };
+      exemptions: [exemptionCreatedAt(NOW - 2)] };
     const provider = providerRow({ providerIncidents: [exempted] });
     const foreign = { ...providerRow({ reviewId: "foreign-disclosure",
       providerIncidents: [incidentKey === exempted.incidentKey ? { ...exempted, exemptions: [] } : incident] }),
-      assetId: "other-asset", scope: { kind: "provider" as const, providerKey: "layerzero" as const,
-        surface: "dvn-set" as const, coveredRoutes: [{ assetId: "other-asset", routeId: ROUTE_B }] } };
+      assetId: "other-asset", scope: providerScope("other-asset", ROUTE_B) };
     const runtime = await vi.importActual<{ default: Record<string, unknown> }>(registryPath);
     vi.doMock(registryPath, () => ({
       default: { ...runtime.default, negativeReviews: [provider, issuerRow(), foreign,
@@ -564,8 +569,7 @@ describe("Safety Score v9 authored incident-review identity", () => {
     const routeId = meta.bridgeRouteRisk!.routes!.find((route) => route.id.startsWith("arbitrum:"))!.id;
     const siblingId = meta.bridgeRouteRisk!.routes![0]!.id;
     const contributors = meta.bridgeRouteRisk!.controls!.filter((row) => row.routeRefs.includes(routeId)).map((row) => row.id);
-    const provider = { ...providerRow(), assetId, scope: { kind: "provider" as const, providerKey,
-      surface: "dvn-set" as const, coveredRoutes: [{ assetId, routeId }] } };
+    const provider = { ...providerRow(), assetId, scope: { ...providerScope(assetId, routeId), providerKey } };
     const issuer = { ...issuerRow(), assetId, scope: { kind: "issuer-surface" as const, coveredRoutes: [routeId] } };
     const foreign = { ...provider, assetId: "other-asset", reviewId: "invalid-foreign-review", providerIncidents: undefined,
       scope: { ...provider.scope, coveredRoutes: [{ assetId: "other-asset", routeId: ROUTE_B }] } };
@@ -661,7 +665,7 @@ describe("Safety Score v9 authored incident-review identity", () => {
     const target = laneTarget(scope);
     const provider = providerRow();
     const issuer = issuerRow();
-    const routed = routeFixture([target], [provider, issuer], closureInputs({ routes: new Map([[ROUTE_A, { rail: null, providerKeys: ["layerzero"], routeClass }]]) }));
+    const routed = routeFixture([target], [provider, issuer], closureInputs({ routes: laneRoutes({ routeClass }) }));
     expect(routed[0]!.incidentState).toBe("none");
     expect(routed[0]!.incidentCoverage).toEqual({
       source: "provider-screening",
@@ -683,8 +687,6 @@ describe("Safety Score v9 authored incident-review identity", () => {
     const target = laneTarget(scope);
     const provider = providerRow();
     const issuer = issuerRow();
-    const route = (overrides: Record<string, unknown>) =>
-      new Map([[ROUTE_A, { rail: null, providerKeys: ["layerzero"], routeClass: "native", ...overrides }]]);
     const cases = [
       [closureInputs(), [issuer]],
       [closureInputs(), [provider]],
@@ -692,8 +694,8 @@ describe("Safety Score v9 authored incident-review identity", () => {
       [closureInputs(), [{ ...provider, windowEndSec: NOW - V9_REVIEW_EVIDENCE_MAX_AGE_SEC - 1 }, issuer]],
       [closureInputs(), [provider, issuerRow([ROUTE_B])]],
       [closureInputs(), [NegativeIncidentRuntimeSchema.parse({ ...provider, scope: { ...provider.scope, coveredRoutes: [{ assetId: "fixture", routeId: ROUTE_B }] } }), issuer]],
-      [closureInputs({ routes: route({ providerKeys: ["wormhole"] }) }), [provider, issuer]],
-      [closureInputs({ routes: route({ providerKeys: [] }) }), [provider, issuer]],
+      [closureInputs({ routes: laneRoutes({ providerKeys: ["wormhole"] }) }), [provider, issuer]],
+      [closureInputs({ routes: laneRoutes({ providerKeys: [] }) }), [provider, issuer]],
       [closureInputs({ certificates: certificateMap({ windowEndSec: NOW + 1, observedAtSec: NOW + 2 }) }), [provider, issuer]],
       [closureInputs({ certificates: certificateMap({ observedAtSec: NOW + 1 }) }), [provider, issuer]],
       [closureInputs({ descriptors: [] }), [provider, issuer]],
@@ -717,7 +719,7 @@ describe("Safety Score v9 authored incident-review identity", () => {
     }
     for (const routeClass of [undefined, "canonical", "third-party"]) {
       const ineligible = { ...target, scope: "global" as const };
-      expect(routeFixture([ineligible], [provider, issuer], closureInputs({ routes: route({ routeClass }) }))[0]).toBe(ineligible);
+      expect(routeFixture([ineligible], [provider, issuer], closureInputs({ routes: laneRoutes({ routeClass }) }))[0]).toBe(ineligible);
     }
     const sibling = { ...target, deploymentKey: ROUTE_B };
     const mint = { ...target, controlKind: "mint" as const };
@@ -763,11 +765,8 @@ describe("Safety Score v9 authored incident-review identity", () => {
       .toBe(target);
     const shifted = { ...exposed, windowStartSec: disclosure.exposureEndSec + 1 };
     expect(closeLane(target, [shifted, issuer])).toBe(target);
-    const exempted = providerRow({ providerIncidents: [{ ...disclosure, exemptions: [{
-      assetId: "fixture", routeId: ROUTE_A, kind: "deployed-after-exposure" as const,
-      creationTxHash: `0x${"3".repeat(64)}`, creationBlock: 300,
-      creationTimestampSec: Date.parse("2026-05-01T00:00:00Z") / 1_000,
-    }] }] });
+    const exempted = providerRow({ providerIncidents: [{ ...disclosure,
+      exemptions: [exemptionCreatedAt(Date.parse("2026-05-01T00:00:00Z") / 1_000)] }] });
     expect(closeLane(target, [exempted, issuer]).incidentState)
       .toBe("none");
     const invalidProof = {
@@ -783,8 +782,7 @@ describe("Safety Score v9 authored incident-review identity", () => {
     // The authored provider record refuses an unexempted exposed covered lane.
     const { assetId: _assetId, ...review } = NEGATIVE;
     expect(() => V9ProviderIncidentReviewSchema.parse({ ...review,
-      scope: { kind: "provider", providerKey: "layerzero", surface: "dvn-set",
-        coveredRoutes: [{ assetId: "fixture", routeId: ROUTE_A }] }, providerIncidents: [disclosure],
+      scope: providerScope(), providerIncidents: [disclosure],
     })).toThrow();
   });
 
@@ -803,8 +801,7 @@ describe("Safety Score v9 authored incident-review identity", () => {
     const issuer = issuerRow();
     const routes = new Map([[ROUTE_A, { rail: "issuer-operated" as const, providerKeys: [] }]]);
     const disclosure = { ...providerRow(), assetId: "other-asset",
-      scope: { kind: "provider" as const, providerKey: "chainlink-ccip" as const, surface: "rmn-set" as const,
-        coveredRoutes: [{ assetId: "other-asset", routeId: ROUTE_B }] },
+      scope: { ...providerScope("other-asset", ROUTE_B), providerKey: "chainlink-ccip" as const, surface: "rmn-set" as const },
       providerIncidents: [{ ...VERIFIER_COMPROMISE, surface: "rmn-set" as const }] };
     const clean = { ...disclosure, providerIncidents: [] };
     const closed = closeLane(target, [issuer, clean], closureInputs({ routes }));
@@ -860,10 +857,7 @@ describe("Safety Score v9 authored incident-review identity", () => {
 
   it("rejects removed and forbidden authored shapes", () => {
     // laneScreeningRefs no longer exists, and a provider row must disclose its search.
-    expect(() => runtimeReview({
-      kind: "provider", providerKey: "layerzero", surface: "dvn-set",
-      coveredRoutes: [{ assetId: "fixture", routeId: ROUTE_A }],
-    })).toThrow(/providerIncidents/);
+    expect(() => runtimeReview(providerScope())).toThrow(/providerIncidents/);
     expect(() => NegativeIncidentRuntimeSchema.parse({
       ...providerRow(),
       laneScreeningRefs: [{ assetId: "fixture", routeId: ROUTE_A, certificateId: "lane-cert" }],
@@ -874,15 +868,12 @@ describe("Safety Score v9 authored incident-review identity", () => {
 
   it("resolves asset-local mint identity only when the fact carries it", () => {
     const review = runtimeReview({ kind: "control", controlId: "Lido EarnUSD ShareManager" });
-    const labeled = authored(
-      { ...control("mint-meta:fixture:labeled"), incidentState: "unknown" as const },
-      { id: "Lido EarnUSD ShareManager" },
-    );
+    const labeled = authored(unknownMintControl("mint-meta:fixture:labeled"), { id: "Lido EarnUSD ShareManager" });
     expect(routeFixture([labeled], [review])[0]!.incidentState).toBe("none");
-    const unlabeled = { ...control("mint-meta:fixture:labeled"), incidentState: "unknown" as const };
+    const unlabeled = unknownMintControl("mint-meta:fixture:labeled");
     expect(routeFixture([unlabeled], [review])[0]).toBe(unlabeled);
     const anotherAsset = authored(
-      { ...control("mint-meta:other:labeled"), deploymentKey: "asset:other", incidentState: "unknown" as const },
+      { ...unknownMintControl("mint-meta:other:labeled"), deploymentKey: "asset:other" },
       { id: "Lido EarnUSD ShareManager" },
     );
     expect(routeFixture([anotherAsset], [review])[0]).toBe(anotherAsset);
