@@ -68,6 +68,7 @@ import { MANUAL_OPERATOR_SCRIPTS } from "../ci/check-script-entrypoints.ts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { ONE_SHOT_BACKFILL_RETENTION } from "../lib/one-shot-backfill-retention.mts";
 import { REGISTRY_DRIFT_ACCEPTED } from "../lib/registry-drift-accepted.ts";
+import { DEBT_MODULES } from "../lib/unused-code-allowlist.mts";
 
 const usage = "Usage: npm run digest:curation -- [--json] [--execute | --write] (archive Markdown locally)";
 export const TRACKER_QUERY = "is:issue is:open label:ops:tracker";
@@ -699,6 +700,12 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       entries: Object.entries(MANUAL_OPERATOR_SCRIPTS)
         .flatMap(([id, meta]) => "reviewBy" in meta ? [{ id, expiresAt: meta.reviewBy }] : []),
     },
+    {
+      registry: "Unused-code debt modules (DEBT_MODULES)",
+      ownerSkill: "review-registry-renewal",
+      entries: Object.entries(DEBT_MODULES)
+        .flatMap(([id, meta]) => "reviewBy" in meta ? [{ id, expiresAt: meta.reviewBy }] : []),
+    },
     scoreRegistry("shared/data/safety-score-v9/exit-execution-model-reviews-v1.json", "Exit execution model reviews"),
     scoreRegistry("shared/data/safety-score-v9/transfer-review-overlays-v1.json", "Transfer scope reviews"),
     scoreRegistry("shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json", "Wrapper allocation reviews"),
@@ -960,9 +967,16 @@ function formatBytes(bytes) {
 export function measureTrackedDirectorySizes(root = ROOT, topN = 10) {
   let tracked = "";
   try {
-    tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  } catch {
-    return { available: false, totalBytes: 0, totalFiles: 0, directories: [] };
+    tracked = execFileSync("git", ["ls-files", "-z"], {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (error) {
+    const stderr = typeof error?.stderr === "string" ? error.stderr.trim() : "";
+    const reason = stderr || (error instanceof Error ? error.message : String(error));
+    return { available: false, reason, totalBytes: 0, totalFiles: 0, directories: [] };
   }
   const buckets = new Map();
   let totalBytes = 0;
@@ -989,7 +1003,8 @@ export function measureTrackedDirectorySizes(root = ROOT, topN = 10) {
 export function renderTrackedDirectorySizes(report) {
   const lines = [`## Tracked directory sizes (top ${report.directories.length || 10})`, ""];
   if (!report.available) {
-    lines.push("Status: **UNAVAILABLE** — git tracked file index unavailable in this working directory.");
+    const detail = report.reason ? ` (${report.reason})` : "";
+    lines.push(`Status: **UNAVAILABLE** — git tracked file index unavailable in this working directory${detail}.`);
     lines.push("");
     return lines.join("\n");
   }

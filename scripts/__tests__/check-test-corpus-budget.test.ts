@@ -175,6 +175,44 @@ describe("PR slow-test-file duration guard", () => {
     expect(strictErr.text).toBe("");
     expect(strictOut.text).toContain("[large-new-blob] data/added-large.json:");
   });
+
+  it("ignores pure renames of existing >500 KiB blobs, rejects dash-prefixed refs, and treats blob-only lookup errors as advisory", () => {
+    const { root, git, write, commit } = createRepo();
+    const overLimit = "y".repeat(MAX_NEW_BLOB_BYTES + 1);
+    write("data/before-rename.json", overLimit);
+    write(OWNER, "base");
+    commit("base");
+
+    git("mv", "data/before-rename.json", "data/after-rename.json");
+    write(OWNER, "edited");
+    commit("rename-and-edit");
+
+    expect(collectLargeNewBlobs({ root, base: "HEAD~1" })).toEqual([]);
+    expect(() => collectLargeNewBlobs({ root, base: "-bad" })).toThrow(/Invalid git base ref/);
+    expect(() => collectLargeNewBlobs({ root, base: "HEAD~1", head: "--upload-pack=bad" })).toThrow(/Invalid git head ref/);
+    expect(() => check(root, ["--base=-bad"])).toThrow(/Invalid git base ref/);
+    expect(() => check(root, ["--base=HEAD~1", "--head=-bad"])).toThrow(/Invalid git head ref/);
+
+    const failBlobs = () => { throw new Error("ls-tree failed: missing promisor object"); };
+    const advisoryOut = capture();
+    expect(runTestCorpusBudgetCheck({
+      root, argv: ["--base=HEAD~1"], stdout: advisoryOut, stderr: advisoryOut, env: { NODE_ENV: "test" }, collectBlobs: failBlobs,
+    })).toBe(0);
+    expect(advisoryOut.text).toContain("large new blobs: unavailable — ls-tree failed: missing promisor object");
+
+    write(".tmp/test-timings.json", JSON.stringify({
+      version: 1,
+      generatedAt: new Date().toISOString(),
+      files: { [OWNER]: 15_000 },
+    }));
+    const strictOut = capture();
+    const strictErr = capture();
+    expect(runTestCorpusBudgetCheck({
+      root, argv: ["--base=HEAD~1", "--strict"], stdout: strictOut, stderr: strictErr, env: { NODE_ENV: "test" }, collectBlobs: failBlobs,
+    })).toBe(1);
+    expect(strictOut.text).toContain("large new blobs: unavailable");
+    expect(strictErr.text).toContain(`${OWNER}: 15000 ms`);
+  });
 });
 
 function tierViolations(files: Record<string, string>, nightlyFiles: string[], tests?: string[]) {

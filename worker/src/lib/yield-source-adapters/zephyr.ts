@@ -40,8 +40,8 @@ const OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS = 8_000;
  * `apy30d` is an unweighted mean over exactly those rows each duplicate moves the
  * public average. Floor the upstream success time to one stable hourly bucket so
  * repeated reads of the same upstream window collapse into one row on the
- * `(stablecoin_id, source_key, recorded_at)` primary key; the backfill route is
- * `INSERT OR IGNORE`, so the second write is a no-op instead of a new observation.
+ * `(stablecoin_id, source_key, recorded_at)` primary key so repeated writes
+ * within the same window do not add duplicate observations.
  */
 const ZEPHYR_OBSERVATION_BUCKET_SEC = ZEPHYR_YIELD_HISTORY_POLICY.observationBucketSec;
 /** Same five-minute future-skew ceiling as the sibling issuer-NAV adapters. */

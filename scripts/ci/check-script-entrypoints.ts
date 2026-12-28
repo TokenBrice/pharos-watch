@@ -222,7 +222,7 @@ export function collectScriptEntrypointErrors({
   manualOperatorScripts = resolve(root) === resolve(process.cwd()) ? MANUAL_OPERATOR_SCRIPTS : {},
 }: {
   root?: string;
-  manualOperatorScripts?: ReadonlySet<string> | Readonly<Record<string, ManualOperatorScriptEntry>>;
+  manualOperatorScripts?: Readonly<Record<string, ManualOperatorScriptEntry>>;
 } = {}): { errors: string[]; scannedFileCount: number } {
   const files = collectSourceFilesUnderRoots(SCAN_ROOTS, root, {
     extensions: SOURCE_EXTENSIONS,
@@ -270,9 +270,7 @@ export function collectScriptEntrypointErrors({
     .filter((file) => !isTestPath(file) && !REVERSE_REFERENCE_EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix)))
     .map((file) => ({ file, content: readFileSync(resolve(root, file), "utf8") }));
 
-  const manualEntries: Array<[string, ManualOperatorScriptEntry | null]> = manualOperatorScripts instanceof Set
-    ? [...manualOperatorScripts].map((script) => [script, null])
-    : Object.entries(manualOperatorScripts);
+  const manualEntries = Object.entries(manualOperatorScripts);
   const manualScriptSet = new Set(manualEntries.map(([script]) => script));
 
   const docContents = files
@@ -284,14 +282,12 @@ export function collectScriptEntrypointErrors({
     } else if (!docContents.some((content) => content.includes(manualScript))) {
       errors.push(`${manualScript}: listed in MANUAL_OPERATOR_SCRIPTS but not documented in docs/`);
     }
-    if (meta) {
-      if ("reviewBy" in meta) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.reviewBy) || !meta.reason.trim()) {
-          errors.push(`${manualScript}: MANUAL_OPERATOR_SCRIPTS reviewBy must be YYYY-MM-DD with a non-empty reason`);
-        }
-      } else if (!meta.permanentReason.trim()) {
-        errors.push(`${manualScript}: MANUAL_OPERATOR_SCRIPTS permanentReason must be non-empty`);
+    if ("reviewBy" in meta) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.reviewBy) || !meta.reason.trim()) {
+        errors.push(`${manualScript}: MANUAL_OPERATOR_SCRIPTS reviewBy must be YYYY-MM-DD with a non-empty reason`);
       }
+    } else if (!meta.permanentReason.trim()) {
+      errors.push(`${manualScript}: MANUAL_OPERATOR_SCRIPTS permanentReason must be non-empty`);
     }
   }
 

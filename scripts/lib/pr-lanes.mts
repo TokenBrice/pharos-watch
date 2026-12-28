@@ -116,11 +116,22 @@ export function prArtifactCheckArgs(changedFiles: readonly string[]): string[] {
   return [`--only=${ids.join(",")}`, ...(ids.includes("public-datasets") ? ["--integrity-only"] : [])];
 }
 
+/** Reject tracked files matching `.gitignore` (`git ls-files -ci --exclude-standard`). */
+export const GIT_IGNORED_TRACKED_COMMAND: PrLaneCommandDefinition = {
+  id: "git-ignored-tracked",
+  program: "node",
+  args: [
+    "-e",
+    "const { execFileSync } = require('node:child_process'); const out = execFileSync('git', ['ls-files', '-ci', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim(); if (out) { process.stderr.write(`Tracked files match .gitignore:\\n${out}\\n`); process.exit(1); }",
+  ],
+};
+
 export function selectInlineDocCommands(changedFiles: readonly string[]): readonly PrLaneCommandDefinition[] {
+  const base: PrLaneCommandDefinition[] = [...PR_DOC_COMMANDS, GIT_IGNORED_TRACKED_COMMAND];
   const args = prArtifactCheckArgs(changedFiles);
-  if (!args.length) return PR_DOC_COMMANDS;
+  if (!args.length) return base;
   return [
-    ...PR_DOC_COMMANDS,
+    ...base,
     { id: "doc-artifacts", program: "npm", args: ["run", "check:generated-artifacts", "--", ...args] },
   ];
 }

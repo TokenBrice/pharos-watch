@@ -1,7 +1,10 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { summarizeIssueHygiene } from "../maintenance/report-ci-weekly";
 import { describe, expect, it } from "vitest";
 import { CHAIN_MATURITY_REVIEWS_V1 } from "@shared/data/safety-score-v9/chain-maturity-reviews-v1";
+import { LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS } from "@shared/types/live-reserve-adapter-declarations";
 import { VENUE_RISK_SCORE_MAX_AGE_DAYS, YIELD_RISK_CONFIG } from "@shared/lib/yield-source-risk-registry";
 import { loadDigestModule, renderDigest } from "./weekly-curation-digest.test-support";
 
@@ -118,6 +121,7 @@ describe("weekly curation coverage", () => {
           { id: "unix-in", expiresAt: Date.parse("2026-07-10T12:00:00Z") / 1000 },
           { id: "iso-out", expiresAt: "2026-07-15T00:00:01Z" },
           { id: "bad-date", expiresAt: "not-a-date" },
+          { id: "staged-adapter", expiresAt: null, missingDateLabel: "missing nextReview date" },
         ],
       },
       {
@@ -127,19 +131,23 @@ describe("weekly curation coverage", () => {
     ], nowMs, EXPIRY_LOOKAHEAD_DAYS);
 
     expect(report.totalRegistries).toBe(3);
-    expect(report.totalEntries).toBe(5);
+    expect(report.totalEntries).toBe(6);
     expect(report.totalExpired).toBe(2);
     expect(report.totalInvalid).toBe(1);
+    expect(report.totalMissingDate).toBe(1);
     expect(report.groups.map((group) => group.registry)).toEqual(["Date-only registry", "Timestamp registry"]);
 
     const rendered = renderDatedReviewExpiries(report);
     expect(rendered).toContain("## Dated-review expiry lookahead (14d)");
+    expect(rendered).toContain("1 missing review date; 1 invalid date");
     expect(rendered).toContain("### Date-only registry");
     expect(rendered).toContain("- overdue — 2026-06-29 (expired 2d ago)");
     expect(rendered).toContain("- today — 2026-07-01 (expired today)");
     expect(rendered).toContain("- boundary-in — 2026-07-15 (in 14d)");
     expect(rendered).not.toContain("boundary-out");
     expect(rendered).toContain("- bad-date — (invalid) (invalid date)");
+    expect(rendered).toContain("- staged-adapter — (missing) (missing nextReview date)");
+    expect(rendered).not.toContain("staged-adapter — (invalid)");
     expect(rendered).toContain("- unix-in — 2026-07-10 (in 10d)");
     expect(rendered).not.toContain("iso-out");
     expect(rendered).not.toContain("Clean registry");
@@ -201,21 +209,29 @@ describe("weekly curation coverage", () => {
       "LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS",
       "ONE_SHOT_BACKFILL_RETENTION",
       "MANUAL_OPERATOR_SCRIPTS",
+      "DEBT_MODULES",
     ]) {
       const reg = wiredRegistries.find((r) => r.registry.includes(marker));
       expect(reg, marker).toBeDefined();
       if (reg?.entries.length) expect(coveredRegistries.has(reg.registry), marker).toBe(true);
     }
 
+    const expectedMissingStaged = Object.entries(LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS)
+      .filter(([, descriptor]) => {
+        const provenance = "provenance" in descriptor ? descriptor.provenance as { status?: string; nextReview?: string } : undefined;
+        return provenance?.status === "staged" && !provenance.nextReview;
+      })
+      .map(([id]) => id)
+      .sort();
     const stagedReport = collectDatedReviewExpiries(Date.parse("2026-12-28T00:00:00Z"));
-    const stagedGroup = stagedReport.groups.find((group) => group.registry.includes("LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS"));
-    expect(stagedGroup?.items.map((item) => [item.id, item.missingDateLabel])).toEqual([
-      ["megausd-custody", "missing nextReview date"],
-      ["myrc-independent-assurance", "missing nextReview date"],
-      ["sodax-sonic", "missing nextReview date"],
-    ]);
     expect(stagedReport.totalInvalid).toBe(0);
-    expect(stagedReport.totalMissingDate).toBe(3);
+    expect(stagedReport.totalMissingDate).toBe(expectedMissingStaged.length);
+    const stagedGroup = stagedReport.groups.find((group) => group.registry.includes("LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS"));
+    if (expectedMissingStaged.length > 0) {
+      expect(stagedGroup?.items.filter((item) => item.missingDateLabel).map((item) => [item.id, item.missingDateLabel])).toEqual(
+        expectedMissingStaged.map((id) => [id, "missing nextReview date"]),
+      );
+    }
 
     const cliReport = renderDigest({
       nowIso: new Date(boundary).toISOString(),
@@ -227,8 +243,11 @@ describe("weekly curation coverage", () => {
     expect(expirySection).toContain(`- paused — ${sampleChain.nextReviewAt} (in 14d)`);
     expect(expirySection).toContain("CHAIN_MATURITY_REVIEWS_V1");
     expect(expirySection).toContain(`- ${sampleChain.chainSlug} — ${sampleChain.nextReviewAt} (in 14d)`);
-    expect(expirySection).toContain("- myrc-independent-assurance — (missing) (missing nextReview date)");
-    expect(expirySection).not.toContain("myrc-independent-assurance — (invalid)");
+    if (expectedMissingStaged.length > 0) {
+      const sampleStaged = expectedMissingStaged[0]!;
+      expect(expirySection).toContain(`- ${sampleStaged} — (missing) (missing nextReview date)`);
+      expect(expirySection).not.toContain(`${sampleStaged} — (invalid)`);
+    }
 
     const { measureTrackedDirectorySizes, renderTrackedDirectorySizes } = await loadDigestModule();
     const dirSizes = measureTrackedDirectorySizes(process.cwd(), 5);
@@ -238,5 +257,15 @@ describe("weekly curation coverage", () => {
     const renderedSizes = renderTrackedDirectorySizes(dirSizes);
     expect(renderedSizes).toContain("## Tracked directory sizes (top 5)");
     expect(renderedSizes).toContain("| Directory | Size | Files | Share |");
+
+    const nonGitDir = mkdtempSync(join(tmpdir(), "pharos-digest-nogit-"));
+    try {
+      const unavailableSizes = measureTrackedDirectorySizes(nonGitDir, 5);
+      expect(unavailableSizes.available).toBe(false);
+      expect(unavailableSizes.reason).toBeTruthy();
+      expect(renderTrackedDirectorySizes(unavailableSizes)).toContain(unavailableSizes.reason);
+    } finally {
+      rmSync(nonGitDir, { recursive: true, force: true });
+    }
   });
 });

@@ -207,6 +207,10 @@ describe("ESLint config ratchets", () => {
     ]),
     ...probes("pharos/freshness-clock-hygiene", "worker/src/cron/__g2.ts", [
       ["G2 clamp/advisory/header + allow", 'const a=Math.max(0,nowSec-r.updatedAt),b=Math.max(0,observedAt-prevObservedAt),c=Math.max(0,Date.now()-startedAtMs),e=API_FRESHNESS_MAX_AGE_SEC.stablecoins,f=API_FRESHNESS_MAX_AGE_SEC["mintBurnEvents"];\n// pharos-allow-freshness-clamp: telemetry\nconst d=Math.max(0,nowSec-q.createdAt),g=API_FRESHNESS_MAX_AGE_SEC.mintBurnEvents,i=API_FRESHNESS_MAX_AGE_SEC["mintBurnEvents"],h={"X-Data-Freshness":"stale"};', 4],
+      ["G2 trailing waiver on prev line rejects clamp", "const prev = 1; // pharos-allow-freshness-clamp: telemetry display only\nconst age = Math.max(0, nowSec - row.updatedAt);", 1],
+      ["G2 trailing waiver on prev line rejects advisory", "const prev = 1; // pharos-allow-freshness-clamp: telemetry display only\nconst max = API_FRESHNESS_MAX_AGE_SEC.stablecoins;", 1],
+      ["G2 standalone leading waiver allows clamp", "const prev = 1;\n// pharos-allow-freshness-clamp: telemetry display only\nconst age = Math.max(0, nowSec - row.updatedAt);", 0],
+      ["G2 standalone leading waiver allows advisory", "const prev = 1;\n// pharos-allow-freshness-clamp: telemetry display only\nconst max = API_FRESHNESS_MAX_AGE_SEC.stablecoins;", 0],
       ["G2 header set/append", 'headers.set("X-Data-Freshness", "stale"); headers.append("x-data-freshness", "STALE");', 2],
       ["G2 frontend clamp", "export const age = Math.max(0, nowSec - row.updatedAt);", 1, "src/lib/__g2.ts"],
       ["G2 frontend advisory ok", "export const max = API_FRESHNESS_MAX_AGE_SEC.stablecoins;", 0, "src/lib/__g2.ts"],

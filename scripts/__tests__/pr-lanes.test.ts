@@ -8,7 +8,7 @@ import { z } from "zod";
 import { execFileSync, spawnSync } from "node:child_process";
 import { compactResults, laneLeaf } from "../lib/gate-lanes.mts";
 import { summarize } from "../ci/summarize-pr-failures.ts";
-import { PR_DOC_COMMANDS, PR_LANES, PR_PREPARE_BUDGET_SECONDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
+import { GIT_IGNORED_TRACKED_COMMAND, PR_DOC_COMMANDS, PR_LANES, PR_PREPARE_BUDGET_SECONDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { buildWorkerStablecoinCatalog } from "../build-data/generate-worker-stablecoin-catalog";
 import { buildPrWorkflowMatrix, computePrepareWorkspaceFlags, formatPrWorkflowOutputs } from "../maintenance/generate-pr-workflow-matrix.ts";
@@ -127,9 +127,10 @@ describe("PR lane manifest", () => {
       PR_LANE_ID: "docs-inline", PR_BASE_SHA: "${{ github.event.pull_request.base.sha }}",
       PR_HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
     });
-    expect(selectInlineDocCommands(["docs/testing.md"])).toEqual(PR_DOC_COMMANDS);
+    expect(selectInlineDocCommands(["docs/testing.md"])).toEqual([...PR_DOC_COMMANDS, GIT_IGNORED_TRACKED_COMMAND]);
     expect(selectInlineDocCommands(["docs/doc-ownership.json"])).toEqual([
       ...PR_DOC_COMMANDS,
+      GIT_IGNORED_TRACKED_COMMAND,
       { id: "doc-artifacts", program: "npm", args: ["run", "check:generated-artifacts", "--", "--only=runbook-index"] },
     ]);
     expect(PR_DOC_COMMANDS.map((command) => command.id)).toEqual([

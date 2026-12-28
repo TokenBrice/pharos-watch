@@ -163,6 +163,10 @@ function hasFreshnessClampAllowComment(target, sourceCode) {
   while (cur && cur.type !== "BlockStatement" && cur.type !== "Program") {
     for (const comment of sourceCode.getCommentsBefore(cur)) {
       if (comment.type !== "Line") continue;
+      // Exclude trailing comments on the preceding statement's line so they
+      // cannot silently waive the next statement.
+      const prevToken = sourceCode.getTokenBefore(comment);
+      if (prevToken && prevToken.loc.end.line === comment.loc.start.line) continue;
       const match = ALLOW_FRESHNESS_CLAMP_PATTERN.exec(comment.value);
       if (match && match[1].trim().length >= MIN_FRESHNESS_ESCAPE_REASON_LEN) {
         return true;

@@ -32,6 +32,7 @@ export interface DatedReviewExpiryReport {
 
 export interface TrackedDirectorySizeReport {
   available: boolean;
+  reason?: string;
   totalBytes: number;
   totalFiles: number;
   directories: { dir: string; bytes: number; files: number }[];

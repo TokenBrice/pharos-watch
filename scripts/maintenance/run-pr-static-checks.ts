@@ -28,7 +28,7 @@ import { PATH_FAMILIES, matchesOwnershipGlob } from "../lib/doc-ownership-regist
 import { hasStaticGuardBaselineEntry } from "../lib/static-guard-baseline.mjs";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { readPrTestPlan } from "../lib/pr-test-plan.mts";
-import { remainingDocCommands, prArtifactCheckArgs, type PrLaneCommandDefinition } from "../lib/pr-lanes.mts";
+import { GIT_IGNORED_TRACKED_COMMAND, remainingDocCommands, prArtifactCheckArgs, type PrLaneCommandDefinition } from "../lib/pr-lanes.mts";
 import { SENSITIVE_COPY_ROOTS } from "../ci/check-sensitive-page-copy.ts";
 import { isHomepageCopyPath } from "../ci/check-homepage-health-copy.ts";
 
@@ -137,7 +137,6 @@ const COMPILE_STATIC_CHECKS: Record<string, true> = {
   "lint:changed": true,
   typecheck: true,
   "typecheck:worker": true,
-  "typecheck:tests": true,
   "typecheck:tests:root": true,
   "typecheck:tests:worker": true,
   "typecheck:guards": true,
@@ -177,7 +176,6 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   ["check:env-contract", 25],
   ["lint:typed:changed", 35],
   ["typecheck", 20],
-  ["typecheck:tests", 18],
   ["typecheck:tests:root", 18],
   ["typecheck:tests:worker", 16],
   ["check:critical-coverage-completeness", 15],
@@ -314,10 +312,10 @@ export function selectsRootTypecheck(changedFiles: readonly string[], cwd = proc
 /**
  * Test typing (`tsconfig.test-typecheck.json`) compiles root/shared/functions/
  * scripts tests and their transitive imports (which exclude almost all of
- * `worker/`, covered independently by `typecheck:worker`). Skip `typecheck:tests`
- * only when every changed code file exists and is absent from that program;
- * missing/unreadable configs, deleted TS/JS files, and compiler/manifest edits
- * fail closed.
+ * `worker/`, covered independently by `typecheck:worker` and
+ * `typecheck:tests:worker`). Skip `typecheck:tests:root` only when every
+ * changed code file exists and is absent from that program; missing/unreadable
+ * configs, deleted TS/JS files, and compiler/manifest edits fail closed.
  */
 export function selectsTestTypecheck(changedFiles: readonly string[], cwd = process.cwd()): boolean {
   if (changedFiles.length === 0) return false;
@@ -397,10 +395,10 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   const hasProd = (pattern: RegExp) => prod.some((file) => pattern.test(file));
   const sharedGuardInfra = hasProd(/^scripts\/lib\/(?:source-files\.mts|report-violations\.mts|cli-args\.mjs)$/);
 
-  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-provider-resilience\.ts|lib\/provider-resilience-registry\.mjs)$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-provider-resilience\.ts|lib\/(?:provider-resilience-registry\.mjs|ts-ast\.mts))$/)) {
     selected.push({ name: "check:provider-resilience" });
   }
-  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/ci\/check-fetch-body-timeouts\.ts$/)) {
+  if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|shared\/lib)\/|^scripts\/(?:ci\/check-fetch-body-timeouts\.ts|lib\/ts-ast\.mts)$/)) {
     selected.push({ name: "check:fetch-body-timeouts" });
   }
   if (sharedGuardInfra || hasProd(/^(?:worker\/src|functions|src|shared)\/|^package\.json$|^worker\/wrangler|^scripts\/(?:ci\/check-runtime-reachability\.ts|lib\/(?:runtime-reachability-policies\.mts|ts-ast\.mts|package-imports\.mts|wrangler-toml\.mjs))$/)) {
@@ -417,7 +415,7 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   }
   if (
     sharedGuardInfra
-    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/editorial-content)/)
+    || hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions|stablecoins\/(?:registry|by-mechanism)|classification\/resolve-mechanism-archetype)|^shared\/types\/(?:editorial-content|stablecoin-taxonomy|date-primitives)|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/(?:editorial-content|ts-ast\.mts))/)
     || changedFiles.includes("scripts/fixtures/selector-editorial-examples.md")
   ) {
     selected.push({ name: "check:editorial-content" });
@@ -460,7 +458,8 @@ export function hasOwnedDocsImpact(changedFiles: readonly string[]): boolean {
 // 16 GB runner heap. In `static-compile`, `lint` / `lint:changed` already runs
 // concurrently on the sequential track, so cap the compiler pool at 1 active
 // typechecker (`typecheck:worker` peaks ~9.5 GiB; overlapping it with
-// `typecheck:tests` + ESLint OOM-kills 16 GiB hosted runners with exit 143).
+// `typecheck:tests:root` or `typecheck:tests:worker` + ESLint OOM-kills 16 GiB
+// hosted runners with exit 143).
 const COMPILE_MAX_PARALLEL = 1;
 
 export function resolvePrStaticMaxParallel(
@@ -529,7 +528,10 @@ export function buildPrStaticCheckPlan(
   if (
     classification.workerChanged
     || compilerChanged
-    || changedFiles.some((file) => file === "worker/tsconfig.json" || file === "worker/tsconfig.tests.json")
+    || changedFiles.some((file) =>
+      file === "worker/tsconfig.json"
+      || file === "worker/tsconfig.tests.json"
+      || file.startsWith("shared/test-utils/"))
   ) {
     commands.push({ name: "typecheck:tests:worker" });
   }
@@ -659,6 +661,7 @@ export function selectPrBaselineChecks(changedFiles: readonly string[], plannedT
   // The catalog guard also consumes Worker matcher definitions and canonical-chain pins (#2855).
   if (classification.pagesChanged || changedFiles.some(file =>
     file === "worker/scripts/lib/mint-burn-bridge-coverage.ts" ||
+    file === "scripts/lib/ts-ast.mts" ||
     /^worker\/src\/lib\/mint-burn-(?:contracts|canonical-chain|bridge-classifier)[\w-]*\.ts$/.test(file))) {
     commands.push({ name: "check:stablecoin-data" });
   }
@@ -724,10 +727,7 @@ export function createPrStaticLeafCommand(command: PrStaticCheckCommand, args: r
   if (command.name === "git:diff-check") return { ...createSpawnCommand("git", args), scriptName: command.name };
   if (command.name === "git:ignored-tracked") {
     return {
-      ...createSpawnCommand("node", [
-        "-e",
-        "const { execFileSync } = require('node:child_process'); const out = execFileSync('git', ['ls-files', '-ci', '--exclude-standard'], { encoding: 'utf8' }).trim(); if (out) { process.stderr.write(`Tracked files match .gitignore:\\n${out}\\n`); process.exit(1); }",
-      ]),
+      ...createSpawnCommand("node", GIT_IGNORED_TRACKED_COMMAND.args),
       scriptName: command.name,
     };
   }

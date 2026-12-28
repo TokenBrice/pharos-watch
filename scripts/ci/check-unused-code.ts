@@ -34,7 +34,6 @@ interface ModuleInfo {
   exports: Set<string>;
   typeExports: Set<string>;
   localTypeUsage: Set<string>;
-  localValueUsage: Set<string>;
   declaredExports: Set<string>;
   declaredTypeExports: Set<string>;
   dependencies: Dependency[];
@@ -91,6 +90,13 @@ let unusedExports: UnusedExport[] = [];
 let unusedModuleKeys = new Set<string>();
 let unusedExportKeys = new Set<string>();
 
+export interface UnusedCodeAllowlistOverride {
+  scannerBlindSpotModules?: Record<string, ScannerBlindSpotModuleEntry>;
+  debtModules?: Record<string, DebtModuleEntry>;
+  scannerBlindSpotExports?: Record<string, string>;
+  debtExports?: Record<string, string>;
+}
+
 export interface UnusedCodeScanOptions {
   /** Workspace root to scan; defaults to `process.cwd()`. */
   root?: string;
@@ -101,6 +107,8 @@ export interface UnusedCodeScanOptions {
     out: (text: string) => void;
     err: (text: string) => void;
   };
+  /** Optional allowlist overrides for fixture tests; defaults to the committed allowlist. */
+  allowlist?: UnusedCodeAllowlistOverride;
 }
 
 export interface UnusedCodeScanResult {
@@ -211,15 +219,16 @@ const withDebtModules = (
     {
       section: "DEBT",
       reason: meta.reason,
-      ...("reviewBy" in meta ? { reviewBy: meta.reviewBy } : { permanentDecision: meta.permanentDecision }),
+      ...("reviewBy" in meta ? { reviewBy: meta.reviewBy } : {}),
+      ...("permanentDecision" in meta ? { permanentDecision: meta.permanentDecision } : {}),
     },
   ]);
 
-const MODULE_ALLOWLIST = new Map([
+let MODULE_ALLOWLIST = new Map([
   ...withBlindSpotModules(SCANNER_BLIND_SPOT_MODULES),
   ...withDebtModules(DEBT_MODULES),
 ]);
-const EXPORT_ALLOWLIST = new Map([
+let EXPORT_ALLOWLIST = new Map([
   ...withSection(SCANNER_BLIND_SPOT_EXPORTS, "SCANNER_BLIND_SPOTS"),
   ...withSection(DEBT_EXPORTS, "DEBT"),
 ]);
@@ -261,6 +270,19 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
     output += text;
     if (!values.json) io.err(text);
   };
+
+  const activeBlindSpotModules = options.allowlist?.scannerBlindSpotModules ?? SCANNER_BLIND_SPOT_MODULES;
+  const activeDebtModules = options.allowlist?.debtModules ?? DEBT_MODULES;
+  const activeBlindSpotExports = options.allowlist?.scannerBlindSpotExports ?? SCANNER_BLIND_SPOT_EXPORTS;
+  const activeDebtExports = options.allowlist?.debtExports ?? DEBT_EXPORTS;
+  MODULE_ALLOWLIST = new Map([
+    ...withBlindSpotModules(activeBlindSpotModules),
+    ...withDebtModules(activeDebtModules),
+  ]);
+  EXPORT_ALLOWLIST = new Map([
+    ...withSection(activeBlindSpotExports, "SCANNER_BLIND_SPOTS"),
+    ...withSection(activeDebtExports, "DEBT"),
+  ]);
 
   VITEST_ALIASES = loadVitestAliases();
   WRANGLER_PRIVATE_TARGETS = loadWranglerPrivateTargets();
@@ -360,6 +382,15 @@ deadModules = [];
 unusedExports = [];
 const testOnlyExports: string[] = [];
 let zeroLocalUseTestOnlyCount = 0;
+const localValueUsageCache = new Map<string, Set<string>>();
+const getLocalValueUsage = (file: string): Set<string> => {
+  let cached = localValueUsageCache.get(file);
+  if (!cached) {
+    cached = collectLocalValueUsage(file);
+    localValueUsageCache.set(file, cached);
+  }
+  return cached;
+};
 unusedModuleKeys = new Set<string>();
 unusedExportKeys = new Set<string>();
 
@@ -401,7 +432,7 @@ for (const file of files) {
       // Credited by tests or test fixtures, never by production.
       if (!waived) {
         testOnlyExports.push(exportKey);
-        if (info.declaredExports.has(name) && !info.localValueUsage.has(name)) {
+        if (info.declaredExports.has(name) && !getLocalValueUsage(file).has(name)) {
           zeroLocalUseTestOnlyCount += 1;
         }
       }
@@ -472,7 +503,7 @@ if (AUDIT_ALLOWLIST) {
     }
   }
   for (const [mod, meta] of MODULE_ALLOWLIST) {
-    if (!meta.reason) {
+    if (!meta.reason?.trim()) {
       stale.push({ entry: mod, reason: `missing one-line reason in ${meta.section}` });
       continue;
     }
@@ -482,9 +513,16 @@ if (AUDIT_ALLOWLIST) {
         continue;
       }
     }
-    if (meta.section === "DEBT" && !meta.reviewBy?.trim() && !meta.permanentDecision?.trim()) {
-      stale.push({ entry: mod, reason: "missing reviewBy or permanentDecision in DEBT" });
-      continue;
+    if (meta.section === "DEBT") {
+      if (meta.reviewBy !== undefined) {
+        if (!isValidIsoDateOnly(meta.reviewBy.trim())) {
+          stale.push({ entry: mod, reason: `invalid reviewBy date in DEBT (expected YYYY-MM-DD): ${meta.reviewBy}` });
+          continue;
+        }
+      } else if (!meta.permanentDecision?.trim()) {
+        stale.push({ entry: mod, reason: "missing reviewBy or permanentDecision in DEBT" });
+        continue;
+      }
     }
     try {
       statSync(resolve(ROOT, mod));
@@ -503,8 +541,8 @@ if (AUDIT_ALLOWLIST) {
     }
     err(`\n${stale.length} stale entry/entries.\n`);
   } else {
-    const debtCount = Object.keys(DEBT_MODULES).length + Object.keys(DEBT_EXPORTS).length;
-    const blindSpotCount = Object.keys(SCANNER_BLIND_SPOT_MODULES).length + Object.keys(SCANNER_BLIND_SPOT_EXPORTS).length;
+    const debtCount = Object.keys(activeDebtModules).length + Object.keys(activeDebtExports).length;
+    const blindSpotCount = Object.keys(activeBlindSpotModules).length + Object.keys(activeBlindSpotExports).length;
     out(`Allowlist audit: all entries valid (${blindSpotCount} SCANNER_BLIND_SPOTS, ${debtCount} DEBT).\n`);
   }
 }
@@ -551,18 +589,12 @@ function analyzeModule(file: string): ModuleInfo {
   const declaredExports = new Set<string>();
   const declaredTypeExports = new Set<string>();
   const localTypeUsage = new Set<string>();
-  const localValueUsage = new Set<string>();
   const dependencies: Dependency[] = [];
   let hasWildcardExports = false;
   let namespaceChecker: ts.TypeChecker | undefined;
   const getNamespaceChecker = () => {
     if (!namespaceChecker) {
-      // Bind only this file: local symbols distinguish shadowed identifiers without
-      // loading dependencies or type-checking the workspace.
-      const options: ts.CompilerOptions = { noResolve: true, noLib: true, allowJs: true };
-      const host = ts.createCompilerHost(options);
-      host.getSourceFile = (name) => name === file ? sourceFile : undefined;
-      namespaceChecker = ts.createProgram([file], options, host).getTypeChecker();
+      namespaceChecker = createSingleFileTypeChecker(file, sourceFile);
     }
     return namespaceChecker;
   };
@@ -721,16 +753,11 @@ function analyzeModule(file: string): ModuleInfo {
 
   // A type export used inside its defining module is an implementation detail,
   // not a declaration-only public surface. Only unreferenced exported types
-  // should reach the unused-export gate. Also record local value usages of
-  // declared exports so test-only export summaries distinguish internal
-  // white-box seams from exports with 0 local uses.
+  // should reach the unused-export gate.
   visit(sourceFile, (node) => {
     if (!ts.isIdentifier(node)) return;
     if (typeExports.has(node.text) && !isTypeExportDeclarationName(node)) {
       localTypeUsage.add(node.text);
-    }
-    if (declaredExports.has(node.text) && !isValueExportDeclarationOrMemberName(node)) {
-      localValueUsage.add(node.text);
     }
   });
 
@@ -740,13 +767,112 @@ function analyzeModule(file: string): ModuleInfo {
     exports,
     typeExports,
     localTypeUsage,
-    localValueUsage,
     declaredExports,
     declaredTypeExports,
     dependencies,
     hasWildcardExports,
     hasSideEffectsOnly,
   };
+}
+
+function isValidIsoDateOnly(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function createSingleFileTypeChecker(file: string, sourceFile: ts.SourceFile): ts.TypeChecker {
+  // Bind only this file: local symbols distinguish shadowed identifiers without
+  // loading dependencies or type-checking the workspace.
+  const options: ts.CompilerOptions = { noResolve: true, noLib: true, allowJs: true };
+  const host = ts.createCompilerHost(options);
+  host.getSourceFile = (name) => name === file ? sourceFile : undefined;
+  return ts.createProgram([file], options, host).getTypeChecker();
+}
+
+function isInsideTypeOnlyNode(node: ts.Node): boolean {
+  let cur: ts.Node | undefined = node.parent;
+  while (cur && !ts.isSourceFile(cur)) {
+    if (ts.isTypeNode(cur) || ts.isTypeAliasDeclaration(cur) || ts.isInterfaceDeclaration(cur)) {
+      return true;
+    }
+    cur = cur.parent;
+  }
+  return false;
+}
+
+/**
+ * Resolve local runtime value references to declared exports using TypeScript
+ * symbol binding so aliases (`export { internal as seam }`) inherit local uses
+ * of `internal` while shadowed parameters/locals are never misattributed.
+ */
+function collectLocalValueUsage(file: string): Set<string> {
+  const { sourceFile } = parseSourceFile(file) as { sourceFile: ts.SourceFile };
+  const checker = createSingleFileTypeChecker(file, sourceFile);
+  const symbolToExportNames = new Map<ts.Symbol, Set<string>>();
+
+  const recordExportSymbol = (symbol: ts.Symbol | undefined, exportedName: string): void => {
+    if (!symbol || exportedName === "default") return;
+    const names = symbolToExportNames.get(symbol) ?? new Set<string>();
+    names.add(exportedName);
+    symbolToExportNames.set(symbol, names);
+  };
+  const recordBindingIdentifiers = (binding: ts.BindingName): void => {
+    if (ts.isIdentifier(binding)) {
+      recordExportSymbol(checker.getSymbolAtLocation(binding), binding.text);
+      return;
+    }
+    for (const element of binding.elements) {
+      if (ts.isBindingElement(element)) recordBindingIdentifiers(element.name);
+    }
+  };
+
+  for (const statement of sourceFile.statements) {
+    if (ts.isExportDeclaration(statement) && !statement.moduleSpecifier && !statement.isTypeOnly) {
+      if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
+        for (const element of statement.exportClause.elements) {
+          if (element.isTypeOnly) continue;
+          const localSymbol = checker.getExportSpecifierLocalTargetSymbol(element);
+          recordExportSymbol(localSymbol, element.name.text);
+        }
+      }
+      continue;
+    }
+    if (!hasExportModifier(statement)) continue;
+    if (ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)) {
+      continue;
+    }
+    if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement)) {
+      if (statement.name) recordExportSymbol(checker.getSymbolAtLocation(statement.name), statement.name.text);
+    } else if (ts.isVariableStatement(statement)) {
+      for (const decl of statement.declarationList.declarations) {
+        recordBindingIdentifiers(decl.name);
+      }
+    }
+  }
+
+  const used = new Set<string>();
+  if (symbolToExportNames.size === 0) return used;
+
+  const credit = (symbol: ts.Symbol | undefined): void => {
+    if (!symbol) return;
+    const names = symbolToExportNames.get(symbol);
+    if (!names) return;
+    for (const name of names) used.add(name);
+  };
+
+  visit(sourceFile, (node) => {
+    if (!ts.isIdentifier(node)) return;
+    if (ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node) {
+      credit(checker.getShorthandAssignmentValueSymbol(node.parent));
+      return;
+    }
+    if (isValueExportDeclarationOrMemberName(node)) return;
+    if (isInsideTypeOnlyNode(node)) return;
+    credit(checker.getSymbolAtLocation(node));
+  });
+  return used;
 }
 
 function propagateReExportUsage(usage: Map<string, Set<string>>, ambiguous: Set<string>): void {

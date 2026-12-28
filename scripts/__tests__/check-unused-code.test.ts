@@ -152,6 +152,94 @@ describe("check-unused-code production reachability", () => {
     expect(() => scan("--bogus")).toThrow();
   });
 
+  it("resolves local export aliases and ignores shadowed parameters/locals in zero-local-use counts", () => {
+    const root = writeFixture({
+      "src/app/page.ts": 'import { prod } from "@/lib/seams"; export const out = prod(1);',
+      "src/lib/seams.ts": [
+        "const internalUsed = 10;",
+        "const internalUnused = 20;",
+        "export { internalUsed as usedAlias, internalUnused as unusedAlias };",
+        "export const shadowedByParam = 30;",
+        "export const shadowedByLocal = 40;",
+        "export const shorthandUsed = 50;",
+        "export function prod(shadowedByParam: number) {",
+        "  const shadowedByLocal = shadowedByParam + 1;",
+        "  const obj = { shorthandUsed };",
+        "  return internalUsed + shadowedByLocal + obj.shorthandUsed;",
+        "}",
+      ].join("\n"),
+      "src/lib/__tests__/seams.test.ts":
+        'import { usedAlias, unusedAlias, shadowedByParam, shadowedByLocal, shorthandUsed } from "../seams";\n' +
+        "export const all = [usedAlias, unusedAlias, shadowedByParam, shadowedByLocal, shorthandUsed];\n",
+    }, minimalScaffold);
+
+    const result = scanForUnusedCode({
+      root,
+      argv: [...skipAudit, "--json"],
+      io: { out: vi.fn(), err: vi.fn() },
+    });
+    expect(JSON.parse(result.output)).toMatchObject({
+      status: 0,
+      testOnlyExportCount: 5,
+      // unusedAlias + shadowedByParam + shadowedByLocal have 0 genuine local uses;
+      // usedAlias (via internalUsed) and shorthandUsed (via `{ shorthandUsed }`) are used locally.
+      zeroLocalUseTestOnlyCount: 3,
+    });
+  });
+
+  it("fails allowlist audit on missing blind-spot consumers and invalid or missing DEBT_MODULES metadata", () => {
+    const root = writeFixture({
+      "src/app/page.ts": "export const live = 1;\n",
+      "src/lib/blind.ts": "export const blind = 1;\n",
+      "src/lib/debt-bad-date.ts": "export const a = 1;\n",
+      "src/lib/debt-missing-meta.ts": "export const b = 1;\n",
+      "src/lib/debt-ok.ts": "export const c = 1;\n",
+    }, minimalScaffold);
+
+    const failing = scanForUnusedCode({
+      root,
+      argv: [],
+      io: { out: vi.fn(), err: vi.fn() },
+      allowlist: {
+        scannerBlindSpotModules: {
+          "src/lib/blind.ts": { reason: "Dynamic consumer", consumer: "src/lib/nonexistent-consumer.ts" },
+        },
+        debtModules: {
+          "src/lib/debt-bad-date.ts": { reason: "Pending cleanup", reviewBy: "2027-02-30" },
+          "src/lib/debt-missing-meta.ts": { reason: "Missing date/decision", permanentDecision: "   " },
+          "src/lib/debt-ok.ts": { reason: "Bounded debt", reviewBy: "2027-06-30" },
+        },
+        scannerBlindSpotExports: {},
+        debtExports: {},
+      },
+    });
+    expect(failing.status).toBe(1);
+    expect(failing.output).toContain("src/lib/blind.ts — declared consumer does not exist: src/lib/nonexistent-consumer.ts");
+    expect(failing.output).toContain("src/lib/debt-bad-date.ts — invalid reviewBy date in DEBT (expected YYYY-MM-DD): 2027-02-30");
+    expect(failing.output).toContain("src/lib/debt-missing-meta.ts — missing reviewBy or permanentDecision in DEBT");
+    expect(failing.output).not.toContain("src/lib/debt-ok.ts");
+
+    const passing = scanForUnusedCode({
+      root,
+      argv: [],
+      io: { out: vi.fn(), err: vi.fn() },
+      allowlist: {
+        scannerBlindSpotModules: {
+          "src/lib/blind.ts": { reason: "Dynamic consumer", consumer: "src/app/page.ts" },
+        },
+        debtModules: {
+          "src/lib/debt-bad-date.ts": { reason: "Permanent waiver", permanentDecision: "DEC-20261228-1" },
+          "src/lib/debt-missing-meta.ts": { reason: "Bounded debt", reviewBy: "2027-03-01" },
+          "src/lib/debt-ok.ts": { reason: "Bounded debt", reviewBy: "2027-06-30" },
+        },
+        scannerBlindSpotExports: {},
+        debtExports: {},
+      },
+    });
+    expect(passing.status).toBe(0);
+    expect(passing.output).toContain("Allowlist audit: all entries valid");
+  });
+
   it("reports test-only modules and exports, narrowed opaque barrels and dead vendored UI", () => {
     // Tests are not consumers: a module whose only importers are test files is
     // dead product code, and a non-test barrel that only tests import must not
