@@ -2937,13 +2937,13 @@
   },
   "hyusd-hylo": {
     "title": "Hylo's Earn Pool absorbed the pricing loss",
-    "text": "Hylo issues hyUSD on Solana against separate collateral pools, led by ONYC and SOL liquid-staking tokens alongside cbBTC, HYPE, ZEC and a small USDC pool. In each volatile pool, leveraged xASSET tranches absorb initial price moves, while hyUSD deposited in the Earn Pool serves as a shared backstop that the protocol can burn to cover shortfalls. On December 11, 2026, an attacker exploited a gap between live and stored hyloSOL exchange rates, burning 9.86 million hyUSD from the Earn Pool. Hylo paused minting and redemption, and hyUSD traded well below its dollar target. The pause lifted on December 15 and collateral pools reopened by December 21, but the Earn Pool remained paused on December 22. Volatile pools redeem hyUSD only when the post-trade collateral ratio stays at or below 150%; with pools above that limit and the USDC pool empty, direct redemption stayed unavailable. A 3-of-5 Squads multisig can upgrade Hylo's programs after a six-hour timelock. The durable constraint is that remaining collateral values alone establish neither depositor recovery nor when direct redemption reopens.",
-    "updatedAt": "2026-12-25",
+    "text": "Hylo issues hyUSD on Solana against separate pools for ONYC, SOL liquid-staking tokens, cbBTC, HYPE, ZEC and USDC. In each volatile pool, leveraged xASSET tranches absorb initial price moves, while hyUSD deposited in the Earn Pool serves as a shared backstop that the protocol can burn to cover shortfalls. On December 11, 2026, an attacker exploited a gap between live and stored hyloSOL exchange rates, burning 9.86 million hyUSD from the Earn Pool. Hylo paused minting and redemption, and hyUSD traded well below its dollar target. The pause lifted on December 15 and collateral pools reopened by December 21, but the Earn Pool remained paused on December 22. Volatile pools redeem hyUSD only when the post-trade collateral ratio stays at or below 150%. With those pools above that limit and almost no USDC available, direct redemption remained unavailable. A 3-of-5 Squads multisig can upgrade Hylo's programs after a six-hour timelock. The durable constraint is that remaining collateral values alone establish neither depositor recovery nor when direct redemption reopens.",
+    "updatedAt": "2026-12-28",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
+    "model": "gpt-6.3-astra",
     "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-25",
-    "factsAsOf": "2026-12-25"
+    "reviewedAt": "2026-12-28",
+    "factsAsOf": "2026-12-28"
   },
   "meusd-mezo": {
     "title": "Liquity mechanics under a multisig owner",
@@ -3921,19 +3921,19 @@
   },
   "usdp-parallel": {
     "title": "Parallelizer basket dollar",
-    "text": "Parallel USDp is minted and burned at oracle value against a governed basket of other stablecoins through the Parallelizer, a licensed fork of Angle's Transmuter. Accepted collateral spans frxUSD, sfrxUSD, USDe, sUSDe, USDS, sUSDS, and USDC across four native Parallelizer chains (Ethereum, Base, Avalanche, and HyperEVM), with sPRL governance setting exposure limits and adaptive fees widening if collateral depegs. Pharos reads backing live on-chain, where the book has leaned on yield-bearing wrappers, led by sUSDe, stacking each upstream protocol's custody and strategy risk beneath USDp. Eight additional chains hold negligible LayerZero bridge copies as of December 24, 2026. Basket pricing draws on external Chainlink, RedStone, and DIA feeds without documented failover. On the {{grade}} card, economic control reflects team authority: Parallel's team Safes (4-of-6 on most chains, 5-of-8 on Fraxtal and Sei) administer minting and can modify mint-critical diamond logic without an execution delay, leaving proxy-level freeze and upgrade discretion in team hands.",
-    "updatedAt": "2026-12-25",
+    "text": "Parallel USDp is minted and burned at oracle value against a governed basket of other stablecoins through the Parallelizer, a licensed fork of Angle's Transmuter. Accepted collateral spans frxUSD, sfrxUSD, USDe, sUSDe, USDS, sUSDS, and USDC across four native Parallelizer chains (Ethereum, Base, Avalanche, and HyperEVM), with sPRL governance setting exposure limits and adaptive fees widening if collateral depegs. Pharos reads backing live on-chain, where the book has leaned on yield-bearing wrappers, led by sUSDe, stacking each upstream protocol's custody and strategy risk beneath USDp. Pharos confirmed LayerZero bridge copies on ten other chains, including Polygon and Linea. Basket pricing draws on external Chainlink, RedStone, and DIA feeds without documented failover. On the {{grade}} card, economic control reflects team authority: Parallel's team Safes (4-of-6 on most chains, 5-of-8 on Fraxtal and Sei) administer minting and can modify mint-critical diamond logic without an execution delay, leaving proxy-level freeze and upgrade discretion in team hands.",
+    "updatedAt": "2026-12-28",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
+    "model": "gpt-6.3-astra",
     "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-25",
-    "factsAsOf": "2026-12-25",
+    "reviewedAt": "2026-12-28",
+    "factsAsOf": "2026-12-28",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-25"
+        "factsAsOf": "2026-12-28"
       }
     ]
   },
@@ -4157,19 +4157,19 @@
   },
   "tryb-bilira": {
     "title": "Quarterly examined lira token",
-    "text": "TRYB is BiLira's Turkish lira stablecoin, issued by Bilira Kripto Varlık Alım Satım Platformu A.Ş., which operates on Turkey's temporary crypto-asset service provider list rather than as a licensed bank or e-money institution. BiLira issues TRYB directly on nine networks (including Ethereum, Solana, and Arc), while Polygon runs a PoS lock-mint bridge against Ethereum. Verified customers redeem 1:1 into Turkish lira subject to fees. Corpus Denetim's quarterly examination confirmed that lira balances exceeded outstanding TRYB on August 17, 2026, a snapshot now stale for current reserve scoring; management notes describing segregated Turkish bank accounts sit outside the auditor's opinion and name no banks or per-bank splits. Multichain governance is uneven: Ethereum separates a 2-of-3 owner Safe (which can seize any holder balance), a 3-of-7 masterMinter Safe, and a 2-of-3 upgrade multisig, while a single wallet mints across EVM chains, single wallets hold owner/admin roles on BNB Smart Chain and Avalanche, and 1-of-1 Safes control proxy upgrades on Base, Codex, and World Chain. Holding no public GENIUS authorization, TRYB carries a {{grade}} overall grade. The durable constraint is stale, unnamed-bank reserve reporting paired with uneven single-key chain controls.",
-    "updatedAt": "2026-12-25",
+    "text": "TRYB is BiLira's Turkish lira stablecoin, issued by Bilira Kripto Varlık Alım Satım Platformu A.Ş., which operates on Turkey's temporary crypto-asset service provider list rather than as a licensed bank or e-money institution. BiLira issues TRYB directly on nine networks (including Ethereum, Solana, and Arc), while Polygon runs a PoS lock-mint bridge against Ethereum. Verified customers redeem 1:1 into Turkish lira subject to fees. Corpus Denetim's quarterly examination confirmed that lira balances exceeded outstanding TRYB on August 17, 2026, a snapshot now stale for current reserve scoring; management notes describing segregated Turkish bank accounts sit outside the auditor's opinion and name no banks or per-bank splits. Multichain governance is uneven: Ethereum separates a 2-of-3 owner Safe (which can seize any holder balance), a 3-of-5 masterMinter Safe, and a 2-of-3 upgrade multisig, while a single wallet mints across EVM chains, single wallets hold owner/admin roles on BNB Smart Chain and Avalanche, and 1-of-1 Safes control proxy upgrades on Base, Codex, and World Chain. Holding no public GENIUS authorization, TRYB carries a {{grade}} overall grade. The durable constraint is stale, unnamed-bank reserve reporting paired with uneven single-key chain controls.",
+    "updatedAt": "2026-12-28",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
+    "model": "gpt-6.3-astra",
     "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-25",
-    "factsAsOf": "2026-12-22",
+    "reviewedAt": "2026-12-28",
+    "factsAsOf": "2026-12-28",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-25"
+        "factsAsOf": "2026-12-28"
       }
     ]
   },
@@ -5007,19 +5007,19 @@
   },
   "cngn-compliant-naira": {
     "title": "Naira settlement goes multichain",
-    "text": "cNGN is WrappedCBDC Limited's Nigerian naira stablecoin for local-currency settlement, minted directly across the nine networks Pharos tracks, including Monad and Arc added in December 2026, with negligible residual supply on Bantu, Stellar and ADI. Bala Isah Garba and Company's ISAE 3000 examination as of November 30, 2026 reports naira reserves above circulating cNGN, split 50% in CDS and FAAM money-market funds, 22% in bank deposits, 15% in fixed-term placements and 13% in Nigerian Treasury and OMO bills. Pharos cannot admit the report as dated whole-book assurance because its signatures are undated, it excludes frozen and test tokens without stating excluded amounts, and bank identities and redemption terms remain undisclosed. Regulatory standing rests on a conditional Nigerian SEC approval-in-principle under its Accelerated Regulatory Incubation Programme rather than a final licence. On the {{grade}} card, economic control reflects concentrated keys: a two-signature Safe approves uncapped mints on tracked EVM chains, one separate externally owned account can upgrade those token proxies immediately, and one key can upgrade the Solana mint program alongside a 2-of-2 freeze and permanent-delegate authority. A single-source quote pushed cNGN materially below par in July 2026; until examinations are dated and licensing is final, backing and legal standing remain provisional.",
-    "updatedAt": "2026-12-25",
+    "text": "cNGN is WrappedCBDC Limited's Nigerian naira stablecoin for local-currency settlement, minted directly across the nine networks Pharos tracks, including Monad and Arc added in December 2026, with negligible residual supply on Bantu, Stellar and ADI. Bala Isah Garba and Company's ISAE 3000 examination as of November 30, 2026 reports naira reserves above circulating cNGN, split 50% in CDS and FAAM money-market funds, 22% in bank deposits, 15% in fixed-term placements and 13% in Nigerian Treasury and OMO bills. Pharos cannot admit the report as dated whole-book assurance because its signatures are undated, it excludes frozen and test tokens without stating excluded amounts, and bank identities and redemption terms remain undisclosed. Regulatory standing rests on a conditional Nigerian SEC approval-in-principle under its Accelerated Regulatory Incubation Programme rather than a final licence. Pharos rates cNGN {{grade}}. Each mint on the eight tracked EVM networks needs two signatures, with no fixed ceiling. On Polygon and Monad, those signers can also upgrade the token. One wallet can upgrade the other six immediately. Solana has a single program upgrade key and a two-signature freeze authority. A single-source quote pushed cNGN materially below par in July 2026; until examinations are dated and licensing is final, backing and legal standing remain provisional.",
+    "updatedAt": "2026-12-28",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
+    "model": "gpt-6.3-astra",
     "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-25",
-    "factsAsOf": "2026-12-24",
+    "reviewedAt": "2026-12-28",
+    "factsAsOf": "2026-12-28",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-25"
+        "factsAsOf": "2026-12-28"
       }
     ]
   },
@@ -5243,19 +5243,19 @@
   },
   "suiusde-sui": {
     "title": "Sui Ethena-style synthetic dollar",
-    "text": "suiUSDe is Sui's Ethena-whitelabel synthetic dollar, issued by suiUSDe Ltd and backed predominantly by Ethena USDe (90.2%) alongside USDC (9.8%) held across custody wallets and a Sui mint-redeem balance. That reserve structure inherits USDe's liquid-cash, lending, and {{term:delta-neutral}}delta-neutral{{/term}} hedged crypto exposures, off-exchange {{term:custody}}custody{{/term}}, and exchange dependencies. On Sui, minting routes through a shared Treasury object where a single 4-of-8 multisig holds both AdminRole and the package UpgradeCap, allowing it to replace mint-critical logic, and address restrictions remain active. Primary minting and {{term:redemption}}redemption{{/term}} accept USDC only, require eligibility approval, and depend on a single Pyth USDC/USD feed with no alternate-feed failover. SUI Group's SEC-filed annual report warns that suiUSDe may not satisfy GENIUS Act criteria, leaving its U.S. regulatory applicability and authorization posture unresolved. The report card carries a {{grade}} overall grade. The durable constraint is concentrated USDe collateral behind a permissioned, single-oracle USDC exit on Sui.",
-    "updatedAt": "2026-12-25",
+    "text": "suiUSDe is Sui's Ethena-whitelabel synthetic dollar, issued by suiUSDe Ltd and backed mainly by Ethena USDe, with a smaller share in USDC. The assets sit in custody wallets and a Sui mint and redemption account. That reserve structure inherits USDe's liquid-cash, lending, and {{term:delta-neutral}}delta-neutral{{/term}} hedged crypto exposures, off-exchange {{term:custody}}custody{{/term}}, and exchange dependencies. On Sui, minting routes through a shared Treasury object where a single 4-of-8 multisig holds both AdminRole and the package UpgradeCap, allowing it to replace mint-critical logic, and address restrictions remain active. Primary minting and {{term:redemption}}redemption{{/term}} accept USDC only, require eligibility approval, and depend on a single Pyth USDC/USD feed with no alternate-feed failover. SUI Group's SEC-filed annual report warns that suiUSDe may not satisfy GENIUS Act criteria, leaving its U.S. regulatory applicability and authorization posture unresolved. The report card carries a {{grade}} overall grade. The durable constraint is concentrated USDe collateral behind a permissioned, single-oracle USDC exit on Sui.",
+    "updatedAt": "2026-12-28",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
+    "model": "gpt-6.3-astra",
     "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-25",
-    "factsAsOf": "2026-12-22",
+    "reviewedAt": "2026-12-28",
+    "factsAsOf": "2026-12-28",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-25"
+        "factsAsOf": "2026-12-28"
       }
     ]
   },
@@ -6743,19 +6743,19 @@
   },
   "kesm-mento": {
     "title": "Mento's reserve-backed shilling",
-    "text": "KESm is Mento's Kenyan shilling stablecoin on Celo, issued and retired through the USDm/KESm Broker: a swap burns the incoming token and mints the outgoing one at the oracle rate. Unlike Mento's GBPm, JPYm and CHFm USDm-collateral {{term:cdp}}CDPs{{/term}}, KESm has no borrower trove or {{term:liquidation}}liquidation{{/term}} path; its backing is the shared Mento Reserve. That December 2026 reserve basket holds roughly half Agora's AUSD alongside Frax's sfrxUSD, USDT, EUROP, CELO, EURC and smaller ETH and USDC positions, tying KESm to several upstream issuers, while no legal issuer owing fixed-fiat redemption is identified. Behind the {{grade}} report card, exit rests on a permissionless Broker swap into USDm, though Mento proposal MGP-18 (August 2026) placed V2 Broker pools in wind-down with trading limits capped at 110% of outstanding supply while keeping direct USDm redemption open. Celo Governance owns the token and can set an arbitrary minter without a collateral check or act via an un-delayed approver and Security Council hotfix, so Pharos scores issuance as unbounded. Pricing relies on an immutable Chainlink DON relayer (ten transmitters, six-minute expiry, 4% halt-only breaker). The durable constraint is dependence on a single FX feed and a shared reserve in V2 wind-down.",
-    "updatedAt": "2026-12-25",
+    "text": "KESm is Mento's Kenyan shilling stablecoin on Celo, issued and retired through the USDm/KESm Broker: a swap burns the incoming token and mints the outgoing one at the oracle rate. Unlike Mento's GBPm, JPYm and CHFm USDm-collateral {{term:cdp}}CDPs{{/term}}, KESm has no borrower trove or {{term:liquidation}}liquidation{{/term}} path; its backing is the shared Mento Reserve. The shared basket includes Agora's AUSD, Frax's sfrxUSD, USDT, EUROP, CELO, EURC, ETH and USDC. KESm therefore depends on several other issuers. Pharos has not identified a legal issuer that owes holders a fixed payment in shillings. Behind the {{grade}} report card, exit rests on a permissionless Broker swap into USDm, though Mento proposal MGP-18 (August 2026) placed V2 Broker pools in wind-down with trading limits capped at 110% of outstanding supply while keeping direct USDm redemption open. Celo Governance owns the token and can set an arbitrary minter without a collateral check or act via an un-delayed approver and Security Council hotfix, so Pharos scores issuance as unbounded. Pricing relies on an immutable Chainlink DON relayer (ten transmitters, six-minute expiry, 4% halt-only breaker). The durable constraint is dependence on a single FX feed and a shared reserve in V2 wind-down.",
+    "updatedAt": "2026-12-28",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
+    "model": "gpt-6.3-astra",
     "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-25",
-    "factsAsOf": "2026-12-25",
+    "reviewedAt": "2026-12-28",
+    "factsAsOf": "2026-12-28",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-25"
+        "factsAsOf": "2026-12-28"
       }
     ]
   },
@@ -6813,19 +6813,19 @@
   },
   "ghsm-mento": {
     "title": "Mento's cedi stable",
-    "text": "GHSm is Mento's Ghanaian cedi stablecoin on Celo, minted and burned through Mento V2's oracle-priced USDm/GHSm broker pool and backed by the shared Mento Reserve. That shared basket holds mostly AUSD alongside sfrxUSD, USDT, EUROP, CELO, EURC and smaller ETH and USDC slices rather than dedicated cedi deposits. Under MGP-18 (August 2026), Mento placed V2 Broker pools in wind-down with trading limits capped at 110% of outstanding supply while keeping direct redemption into USDm open with no sunset deadline. Pricing relies on an immutable permissionless Chainlink DON relayer with ten transmitters and a halt-only breaker rather than an independent failover. On the {{grade}} report card, exit rests on permissionless swaps back to USDm, while economic control sits with Celo Governance, which can upgrade the token and broker or act through an un-delayed hotfix path without a referendum. No legal issuer with a fixed-fiat redemption obligation is identified. The durable constraint is upstream exposure to the shared Mento Reserve basket, Chainlink FX pricing and V2 pool wind-down governance.",
-    "updatedAt": "2026-12-25",
+    "text": "GHSm is Mento's Ghanaian cedi stablecoin on Celo, minted and burned through Mento V2's oracle-priced USDm/GHSm broker pool and backed by the shared Mento Reserve. The shared reserve includes AUSD, sfrxUSD, USDT, EUROP, CELO, EURC, ETH and USDC. It has no dedicated pool of cedi deposits. Under MGP-18 (August 2026), Mento placed V2 Broker pools in wind-down with trading limits capped at 110% of outstanding supply while keeping direct redemption into USDm open with no sunset deadline. Pricing relies on an immutable permissionless Chainlink DON relayer with ten transmitters and a halt-only breaker rather than an independent failover. On the {{grade}} report card, exit rests on permissionless swaps back to USDm, while economic control sits with Celo Governance, which can upgrade the token and broker or act through an un-delayed hotfix path without a referendum. No legal issuer with a fixed-fiat redemption obligation is identified. The durable constraint is upstream exposure to the shared Mento Reserve basket, Chainlink FX pricing and V2 pool wind-down governance.",
+    "updatedAt": "2026-12-28",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
+    "model": "gpt-6.3-astra",
     "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-25",
-    "factsAsOf": "2026-12-25",
+    "reviewedAt": "2026-12-28",
+    "factsAsOf": "2026-12-28",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-25"
+        "factsAsOf": "2026-12-28"
       }
     ]
   },
@@ -7730,20 +7730,20 @@
     ]
   },
   "invusd-inverse-finance": {
-    "title": "Staked governance collateral with a USDS swap floor",
-    "text": "invUSD is Inverse Finance's dollar stablecoin deployed through its Monolith V1 factory on Ethereum, pairing a single-collateral sINV lending market with an in-contract USDS peg stability module and no legal issuer or fiat redemption obligation. Borrowers mint invUSD up to 65% of sINV value against an oracle multiplying the sINV vault rate by a single Curve INV/WETH pool EMA and Chainlink ETH/USD with a RedStone fallback. Roughly three-quarters of measured reserve value sits in Inverse Finance's own staked governance token, while the remainder sits in Sky's sUSDS vault funding permissionless, fee-free 1:1 USDS exits up to freePsmAssets. Coin and Lender bytecode are immutable with no blacklist or pause, yet a 3-of-6 manager multisig without a timelock can push the target free-debt band and interest half-life onto an unbounded accrual branch before the April 2030 immutability deadline. Collateral {{term:redemption}}redemption{{/term}} requires an opted-in borrower, reaches only interest-free debt and pays oracle price less a 2.5% fee, with no stability pool behind liquidation shortfalls. The report card carries a {{grade}} overall grade. The durable exit constraints are the sUSDS PSM buffer and secondary-market depth for sINV.",
-    "updatedAt": "2026-12-25",
+    "title": "Staked governance collateral and a limited USDS exit",
+    "text": "invUSD is Inverse Finance's dollar stablecoin deployed through its Monolith V1 factory on Ethereum, pairing a single-collateral sINV lending market with an in-contract USDS peg stability module and no legal issuer or fiat redemption obligation. Borrowers mint invUSD up to 65% of sINV value against an oracle multiplying the sINV vault rate by a single Curve INV/WETH pool EMA and Chainlink ETH/USD with a RedStone fallback. The collateral is Inverse Finance’s own staked governance token. Anyone can swap invUSD for USDS at par without a fee, but only while the module has enough available funds in Sky’s sUSDS vault. Coin and Lender bytecode are immutable with no blacklist or pause, yet a 3-of-6 manager multisig without a timelock can push the target free-debt band and interest half-life onto an unbounded accrual branch before the April 2030 immutability deadline. Collateral {{term:redemption}}redemption{{/term}} requires an opted-in borrower, reaches only interest-free debt and pays oracle price less a 2.5% fee, with no stability pool behind liquidation shortfalls. The report card carries a {{grade}} overall grade. The durable exit constraints are the sUSDS PSM buffer and secondary-market depth for sINV.",
+    "updatedAt": "2026-12-28",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
+    "model": "gpt-6.3-astra",
     "reviewedBy": "@TokenBrice",
-    "reviewedAt": "2026-12-25",
-    "factsAsOf": "2026-12-25",
+    "reviewedAt": "2026-12-28",
+    "factsAsOf": "2026-12-28",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-25"
+        "factsAsOf": "2026-12-28"
       }
     ]
   },

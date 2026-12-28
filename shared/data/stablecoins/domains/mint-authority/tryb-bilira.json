@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "TRYB is issued by BiLira using a FiatTokenProxy pattern on Ethereum. The ETH owner is a Gnosis Safe 1.3.0 (3 signers, 2-of-3, no modules) that can also move any holder balance with seize(); the masterMinter controlling minting allowances is a separate Gnosis Safe 1.3.0 (7 signers, 3-of-7, no modules). One BiLira wallet, 0x25e7862fa32d95bd0a8598248b450e1f6d613fd1, does the minting on Ethereum and holds a large allowance; it is also a minter on the other native EVM chains. The legacy proxy admin is a separate 2-of-3 multisig at 0xfa161fce6c543647cb5ce86d1ee7fa303eb951c4; zero EIP-1967 slots do not establish immutability for this custom proxy. Controls differ by chain: one wallet is both owner and masterMinter on BNB Smart Chain, single wallets are the owner and the proxy admin on Avalanche, the Worldchain owner and masterMinter Safe needs only one of three signatures, and 1-of-1 Safes control upgrades on Base, Codex and Worldchain. Solana minting needs two of three Squads members.",
+    "summary": "TRYB is issued by BiLira using a FiatTokenProxy pattern on Ethereum. The ETH owner is a Gnosis Safe 1.3.0 (3 signers, 2-of-3, no modules) that can also move any holder balance with seize(); the masterMinter controlling minting allowances is a separate Gnosis Safe 1.3.0 (5 signers, 3-of-5, no modules). One BiLira wallet, 0x25e7862fa32d95bd0a8598248b450e1f6d613fd1, does the minting on Ethereum and holds a large allowance; it is also a minter on the other native EVM chains. The legacy proxy admin is a separate 2-of-3 multisig at 0xfa161fce6c543647cb5ce86d1ee7fa303eb951c4; zero EIP-1967 slots do not establish immutability for this custom proxy. Controls differ by chain: one wallet is both owner and masterMinter on BNB Smart Chain, single wallets are the owner and the proxy admin on Avalanche, the Worldchain owner and masterMinter Safe needs two of four signatures, and 1-of-1 Safes control upgrades on Base, Codex and Worldchain. Solana minting needs two of three Squads members.",
     "controls": [
       {
         "deploymentRefs": [
@@ -71,7 +71,7 @@
         ]
       },
       {
-        "label": "TRYB ETH masterMinter Safe (3-of-7)",
+        "label": "TRYB ETH masterMinter Safe (3-of-5)",
         "role": "minter-admin",
         "authorityType": "safe",
         "address": "0x68193b59a8b188f04da07fa234888b1926384b8e",
@@ -82,17 +82,15 @@
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
         "threshold": 3,
-        "signerCount": 7,
+        "signerCount": 5,
         "modulesOrGuardsStatus": "none-detected",
-        "observedAt": "2026-12-22",
-        "observedBlock": 26689013,
+        "observedAt": "2026-12-28",
+        "observedBlock": 26726362,
         "safe": {
           "owners": [
-            "0x0587cf82699c19f5b6168da136fb68bf1e0883a4",
             "0x07913270b3b198b3854df9463d646ce145e02349",
             "0x0829ecef2378cef39dda61b8a9093d1c3e1264b0",
             "0x12fe663743e4604a4fe73393cf4502f2d75c4ea7",
-            "0x30941fe71ea3eb348dcf5643b2af570f6383981e",
             "0x6f36b2fcfa6f72d53bdd45dbb7652df6421cbfe4",
             "0xf819e9d028cf7a5eb43d7072dfe55dd62cb98fc6"
           ],
@@ -101,11 +99,11 @@
           "guard": null,
           "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
           "version": "1.3.0",
-          "observedBlock": 26689013,
-          "observedAt": "2026-12-22",
+          "observedBlock": 26726362,
+          "observedAt": "2026-12-28",
           "source": "onchain"
         },
-        "evidence": "At Ethereum block 26689013 on 2026-12-22, getThreshold() = 3, getOwners() returned the recorded seven owners, and getModulesPaginated() returned no enabled modules. masterMinter() returned this Safe at block 26689010, and isMinter(this Safe) returned false at block 26689145. The current verified FiatTokenV2 implementation restricts configureMinter(address,uint256) to onlyMasterMinter and lets it set minters[minter] and minterAllowed[minter]. This Safe administers and can raise mint allowances; it is not currently a direct minter.",
+        "evidence": "At Ethereum block 26726362 on 2026-12-28, getThreshold() = 3, getOwners() returned the recorded five owners, getModulesPaginated() returned no enabled modules and the guard slot was zero. At the same block, masterMinter() returned this Safe and isMinter(this Safe) returned false. The Safe had seven owners at block 26689013 on 2026-12-22; 0x30941fe71ea3eb348dcf5643b2af570f6383981e was removed at block 26706920 and 0x0587cf82699c19f5b6168da136fb68bf1e0883a4 at block 26707001, both on 2026-12-25. The verified FiatTokenV2 implementation, unchanged at block 26726362, restricts configureMinter(address,uint256) to onlyMasterMinter and lets it set minters[minter] and minterAllowed[minter]. This Safe administers and can raise mint allowances; it is not currently a direct minter.",
         "sources": [
           {
             "label": "TRYB ETH contract on Etherscan",
@@ -114,6 +112,10 @@
           {
             "label": "Current TRYB FiatTokenV2 configureMinter implementation",
             "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5f88d1a517b670a14ded5d0cf8b3d37e554d977b"
+          },
+          {
+            "label": "Ethereum RPC pinned control reads",
+            "url": "https://ethereum-rpc.publicnode.com"
           }
         ]
       },
@@ -351,25 +353,25 @@
           "owners": [
             "0x07913270b3b198b3854df9463d646ce145e02349",
             "0x0829ecef2378cef39dda61b8a9093d1c3e1264b0",
-            "0x30941fe71ea3eb348dcf5643b2af570f6383981e",
+            "0x6f36b2fcfa6f72d53bdd45dbb7652df6421cbfe4",
             "0xf819e9d028cf7a5eb43d7072dfe55dd62cb98fc6"
           ],
           "threshold": 2,
           "enabledModules": [],
           "guard": null,
-          "observedBlock": 103839093,
-          "observedAt": "2026-12-22",
+          "observedBlock": 104266646,
+          "observedAt": "2026-12-28",
           "source": "onchain"
         },
-        "observedBlock": 103839093,
+        "observedBlock": 104266646,
         "sources": [
           {
             "label": "Avalanche RPC pinned control reads",
-            "url": "https://api.avax.network/ext/bc/C/rpc"
+            "url": "https://avalanche-c-chain-rpc.publicnode.com"
           }
         ],
-        "evidence": "At Avalanche block 103839093 on 2026-12-22, this 2-of-4 Safe (no modules, no guard) was the masterMinter() returned by TRYB at block 103839067. It configures minters and their allowances with no enforced delay. The single-wallet owner can replace it.",
-        "observedAt": "2026-12-22"
+        "evidence": "At Avalanche block 104266646 on 2026-12-28, masterMinter() on TRYB returned this 2-of-4 Safe (no modules, no guard). It configures minters and their allowances with no enforced delay. The single-wallet owner can replace it. At block 104055197 on 2026-12-25, owner 0x6f36b2fcfa6f72d53bdd45dbb7652df6421cbfe4 replaced 0x30941fe71ea3eb348dcf5643b2af570f6383981e; the threshold did not change.",
+        "observedAt": "2026-12-28"
       },
       {
         "label": "TRYB Avalanche proxy upgrade admin (single wallet)",
@@ -393,7 +395,7 @@
         "observedAt": "2026-12-22"
       },
       {
-        "label": "TRYB Worldchain owner and masterMinter Safe (1-of-3)",
+        "label": "TRYB Worldchain owner and masterMinter Safe (2-of-4)",
         "chain": "worldchain",
         "role": "minter-admin",
         "authorityType": "safe",
@@ -403,32 +405,33 @@
         ],
         "directMintAbility": "can-authorize",
         "canRaiseCap": true,
-        "threshold": 1,
-        "signerCount": 3,
+        "threshold": 2,
+        "signerCount": 4,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "version": "1.4.1",
           "owners": [
             "0x07913270b3b198b3854df9463d646ce145e02349",
-            "0x30941fe71ea3eb348dcf5643b2af570f6383981e",
-            "0x8cb445f6bd3ab1513e43500ec41e01bd969f79ce"
+            "0x6f36b2fcfa6f72d53bdd45dbb7652df6421cbfe4",
+            "0x8cb445f6bd3ab1513e43500ec41e01bd969f79ce",
+            "0xf819e9d028cf7a5eb43d7072dfe55dd62cb98fc6"
           ],
-          "threshold": 1,
+          "threshold": 2,
           "enabledModules": [],
           "guard": null,
-          "observedBlock": 39321959,
-          "observedAt": "2026-12-22",
+          "observedBlock": 39547813,
+          "observedAt": "2026-12-28",
           "source": "onchain"
         },
-        "observedBlock": 39321959,
+        "observedBlock": 39547813,
         "sources": [
           {
             "label": "Worldchain RPC pinned control reads",
             "url": "https://worldchain-mainnet.g.alchemy.com/public"
           }
         ],
-        "evidence": "On 2026-12-22, owner(), masterMinter(), pauser() and blacklister() on TRYB returned this Safe at Worldchain block 39321962. At block 39321959 it had a threshold of 1, three owners and no modules. Any one of the three keys can configure minters and set their allowances with no enforced delay.",
-        "observedAt": "2026-12-22"
+        "evidence": "At Worldchain block 39547813 on 2026-12-28, owner(), masterMinter(), pauser() and blacklister() on TRYB all returned this 2-of-4 Safe (no modules, no guard). It can configure minters and set their allowances with no enforced delay. Until 2026-12-25 any one of three keys could do so: 0xf819e9d028cf7a5eb43d7072dfe55dd62cb98fc6 replaced 0x30941fe71ea3eb348dcf5643b2af570f6383981e at block 39430009, then 0x6f36b2fcfa6f72d53bdd45dbb7652df6421cbfe4 was added and the threshold rose from 1 to 2 at block 39430432.",
+        "observedAt": "2026-12-28"
       },
       {
         "label": "TRYB Base owner and masterMinter Safe (2-of-4)",
@@ -448,26 +451,26 @@
           "version": "1.4.1",
           "owners": [
             "0x07913270b3b198b3854df9463d646ce145e02349",
-            "0x30941fe71ea3eb348dcf5643b2af570f6383981e",
+            "0x6f36b2fcfa6f72d53bdd45dbb7652df6421cbfe4",
             "0x8cb445f6bd3ab1513e43500ec41e01bd969f79ce",
             "0xf819e9d028cf7a5eb43d7072dfe55dd62cb98fc6"
           ],
           "threshold": 2,
           "enabledModules": [],
           "guard": null,
-          "observedBlock": 73945935,
-          "observedAt": "2026-12-22",
+          "observedBlock": 76204809,
+          "observedAt": "2026-12-28",
           "source": "onchain"
         },
-        "observedBlock": 73945935,
+        "observedBlock": 76204809,
         "sources": [
           {
             "label": "Base RPC pinned control reads",
             "url": "https://mainnet.base.org"
           }
         ],
-        "evidence": "At Base block 73945935 on 2026-12-22, owner(), masterMinter(), pauser() and blacklister() on TRYB all returned this 2-of-4 Safe (no modules, no guard). It can configure minters and set their allowances with no enforced delay.",
-        "observedAt": "2026-12-22"
+        "evidence": "At Base block 76204809 on 2026-12-28, owner(), masterMinter(), pauser() and blacklister() on TRYB all returned this 2-of-4 Safe (no modules, no guard). It can configure minters and set their allowances with no enforced delay. At block 75027209 on 2026-12-25, owner 0x6f36b2fcfa6f72d53bdd45dbb7652df6421cbfe4 replaced 0x30941fe71ea3eb348dcf5643b2af570f6383981e; the threshold did not change.",
+        "observedAt": "2026-12-28"
       },
       {
         "label": "TRYB Base proxy upgrade admin Safe (1-of-1)",
@@ -523,26 +526,26 @@
           "version": "1.4.1",
           "owners": [
             "0x0829ecef2378cef39dda61b8a9093d1c3e1264b0",
-            "0x30941fe71ea3eb348dcf5643b2af570f6383981e",
+            "0x6f36b2fcfa6f72d53bdd45dbb7652df6421cbfe4",
             "0x8cb445f6bd3ab1513e43500ec41e01bd969f79ce",
             "0xf819e9d028cf7a5eb43d7072dfe55dd62cb98fc6"
           ],
           "threshold": 2,
           "enabledModules": [],
           "guard": null,
-          "observedBlock": 41003053,
-          "observedAt": "2026-12-22",
+          "observedBlock": 41454783,
+          "observedAt": "2026-12-28",
           "source": "onchain"
         },
-        "observedBlock": 41003053,
+        "observedBlock": 41454783,
         "sources": [
           {
             "label": "Plasma RPC pinned control reads",
             "url": "https://rpc.plasma.to"
           }
         ],
-        "evidence": "At Plasma block 41003053 on 2026-12-22, owner(), masterMinter(), pauser() and blacklister() on TRYB all returned this 2-of-4 Safe (no modules, no guard). It can configure minters and set their allowances with no enforced delay.",
-        "observedAt": "2026-12-22"
+        "evidence": "At Plasma block 41454783 on 2026-12-28, owner(), masterMinter(), pauser() and blacklister() on TRYB all returned this 2-of-4 Safe (no modules, no guard). It can configure minters and set their allowances with no enforced delay. At block 41218931 on 2026-12-25, owner 0x6f36b2fcfa6f72d53bdd45dbb7652df6421cbfe4 replaced 0x30941fe71ea3eb348dcf5643b2af570f6383981e; the threshold did not change.",
+        "observedAt": "2026-12-28"
       },
       {
         "label": "TRYB Plasma proxy upgrade admin Safe (2-of-3)",
