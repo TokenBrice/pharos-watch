@@ -244,8 +244,8 @@ export function parseDriftBlock(result: unknown) {
   if (!isRecord(result)) return;
   const { number, hash, timestamp } = result;
   if (!quantity(number) || !quantity(timestamp) || typeof hash !== "string" ||
-    !/^0x[0-9a-f]{64}$/i.test(hash) || hash === zeroHash) return;
-  return { number, hash, timestamp };
+    !/^0x[0-9a-f]{64}$/i.test(hash) || hash.toLowerCase() === zeroHash) return;
+  return { number: number.toLowerCase(), hash: hash.toLowerCase(), timestamp: timestamp.toLowerCase() };
 }
 
 /**
@@ -290,8 +290,9 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
     const value = method === "eth_getBlockByNumber" ? parseDriftBlock(result)?.timestamp : result;
     if (typeof value !== "string" || !/^0x[0-9a-f]*$/i.test(value)) return undefined;
     // An empty "0x" is an answer to a call. Every queried storage slot, including an empty one, must encode an address.
-    if (method === "eth_getStorageAt") return /^0x0{24}[0-9a-f]{40}$/i.test(value) ? value : undefined;
-    return method === "eth_call" && value.length % 2 !== 0 ? undefined : value;
+    if (method === "eth_getStorageAt" && !/^0x0{24}[0-9a-f]{40}$/i.test(value)) return undefined;
+    // Normalize the entire word so both 0x and 0X have the same empty-call and zero-role semantics.
+    return method === "eth_call" && value.length % 2 !== 0 ? undefined : value.toLowerCase();
   });
   const asWord = (word: string | null) => word && /^0x[0-9a-f]{64}$/i.test(word) ? word : null;
   const asAddress = (word: string | null, allowZero = false) => word && /^0x0{24}[0-9a-f]{40}$/i.test(word) ? canonicalEvmAddress(`0x${word.slice(-40)}`, { allowZero }) : null;

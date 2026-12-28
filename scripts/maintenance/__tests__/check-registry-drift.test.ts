@@ -254,7 +254,10 @@ describe("registry drift", () => {
     const words: Record<string, string> = { "0xd5391393": id, [`0x91d14854${(id + word(addr("b"))).replaceAll("0x", "")}`]: word("1"), "0xf27a0c92": word(""),
       // BURNER_ROLE() answers zero, which is the id of the default admin role.
       "0x282c51f3": word(""), [`0x91d14854${(word("") + word(addr("b"))).replaceAll("0x", "")}`]: word("1") };
-    expect(await readWith([role!, zeroRole!, "min-delay"], (_, data) => ({ result: words[data] ?? "0x" }))).toEqual({ minDelay: 0, roles: { [role!]: true, [zeroRole!]: null } });
+    for (const zero of [word(""), word("").toUpperCase()]) {
+      words["0x282c51f3"] = zero;
+      expect(await readWith([role!, zeroRole!, "min-delay"], (_, data) => ({ result: words[data] ?? "0x" }))).toEqual({ minDelay: 0, roles: { [role!]: true, [zeroRole!]: null } });
+    }
     const delay = (reply: string) => readWith(["min-delay"], (_, data) => ({ result: data === "0xf27a0c92" ? reply : word("3") }));
     expect([await delay("0x"), await delay("0x12")]).toEqual([{ minDelay: 3 }, { minDelay: null }]);
     const live = { mintAuthority: "2".repeat(43), freezeAuthority: null };
@@ -446,7 +449,8 @@ describe("registry drift", () => {
         return results.map((result, index) => result.unread!([supply, control][index][0].key));
       };
       expect(await unread({})).toEqual([false, false]);
-      const bad = chain === "ethereum" ? [header.timestamp, ...["0x", String(now), String(now + 0.5)].map((timestamp) => ({ ...header, timestamp }))]
+      const bad = chain === "ethereum" ? [header.timestamp, ...["0x", String(now), String(now + 0.5)].map((timestamp) => ({ ...header, timestamp })),
+          ...[word(""), word("").toUpperCase()].map((hash) => ({ ...header, hash }))]
         : [solanaReply(mint, now, -1), { ...solanaReply(mint, now), context: { slot: 2 } }, solanaReply(mint, now + 0.5),
           ...[{ ...mint, owner: [TOKEN_PROGRAM] }, { ...mint, owner: key }, { ...mint, executable: true },
             account("mint", { ...info, isInitialized: false }, TOKEN_PROGRAM), account("mint", info, TOKEN_PROGRAM, "spl-token-2022")].map((row) => solanaReply(row, now))];
