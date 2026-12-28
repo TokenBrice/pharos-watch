@@ -443,7 +443,7 @@ describe("V9 resource selection", () => {
 });
 
 describe("emitGithubOutputs", () => {
-  it("emits only the nine consumed workflow outputs while retaining classification fields", () => {
+  it("emits only the eight consumed workflow outputs while retaining classification fields", () => {
     const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     try {
       const classification = classifyChangedFiles(["package-lock.json"]);
@@ -454,7 +454,6 @@ describe("emitGithubOutputs", () => {
         "pages_critical_css_full_pass=true\n",
         "pages_deploy_required=true\n",
         "pages_og_render_check=true\n",
-        "playwright_firefox_required=false\n",
         "v9_contagion_required=true\n",
         "v9_resource_required=true\n",
         "worker_deploy_required=true\n",
@@ -555,13 +554,6 @@ describe("hasDeployImpact", () => {
 });
 
 describe("classifyDeployChanges", () => {
-  it.each([
-    "src/app/page.tsx", "scripts/maintenance/build-og-cemetery.ts", "src/lib/mechanism-explainer-registry.ts",
-    "src/components/stablecoin-detail/mechanism-diagrams/example.tsx", "worker/src/lib/auth.ts",
-  ])("keeps %s browser-free", file => {
-    expect(classifyChangedFiles([file]).playwrightFirefoxRequired).toBe(false);
-  });
-
   it.each([
     { eventName: "workflow_dispatch" },
     { eventName: "push", baseSha: "0".repeat(40), headSha: "a".repeat(40) },

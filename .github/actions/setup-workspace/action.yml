@@ -7,9 +7,9 @@ inputs:
     required: false
     default: "true"
   node-version:
-    description: Node.js version to install.
+    description: Node.js version to install (defaults to .nvmrc).
     required: false
-    default: "24.16.0"
+    default: ""
   cache-npm:
     description: Whether to enable setup-node npm cache.
     required: false
@@ -95,6 +95,19 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Resolve Node version
+      id: node-version
+      shell: bash
+      env:
+        INPUT_NODE_VERSION: ${{ inputs.node-version }}
+      run: |
+        version="${INPUT_NODE_VERSION:-$(tr -d '[:space:]' < .nvmrc)}"
+        if [[ -z "${version}" ]]; then
+          echo "::error::Unable to resolve Node version from input or .nvmrc."
+          exit 1
+        fi
+        echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
     - name: Restore installed dependencies
       id: node-modules-cache
       if: ${{ inputs.install-deps == 'true' && inputs.node-modules-cache == 'true' }}
@@ -110,25 +123,20 @@ runs:
         # manifest, Node version, platform or npm config must never be
         # restored. Generated outputs are deliberately absent so the bootstrap
         # drift guard keeps its meaning.
-        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ inputs.node-version }}-${{ hashFiles('package-lock.json', 'package.json', 'worker/package.json', 'shared/contracts/package.json', '.npmrc') }}
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.node-version.outputs.version }}-${{ hashFiles('package-lock.json', 'package.json', 'worker/package.json', 'shared/contracts/package.json', '.npmrc') }}
 
-    - if: ${{ inputs.setup-node == 'true' && inputs.cache-npm == 'true' && steps.node-modules-cache.outputs.cache-hit != 'true' }}
+    - if: ${{ inputs.setup-node == 'true' }}
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
-        node-version: ${{ inputs.node-version }}
-        cache: npm
-        cache-dependency-path: package-lock.json
-
-    - if: ${{ inputs.setup-node == 'true' && (inputs.cache-npm != 'true' || steps.node-modules-cache.outputs.cache-hit == 'true') }}
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-      with:
-        node-version: ${{ inputs.node-version }}
+        node-version: ${{ steps.node-version.outputs.version }}
+        cache: ${{ (inputs.cache-npm == 'true' && steps.node-modules-cache.outputs.cache-hit != 'true') && 'npm' || '' }}
+        cache-dependency-path: ${{ (inputs.cache-npm == 'true' && steps.node-modules-cache.outputs.cache-hit != 'true') && 'package-lock.json' || '' }}
 
     - name: Verify preinstalled Node version
       if: ${{ inputs.setup-node != 'true' }}
       shell: bash
       env:
-        EXPECTED_NODE_VERSION: ${{ inputs.node-version }}
+        EXPECTED_NODE_VERSION: ${{ steps.node-version.outputs.version }}
       run: |
         actual="$(node -v)"
         expected="${EXPECTED_NODE_VERSION#v}"
@@ -141,7 +149,7 @@ runs:
       id: cache-key
       shell: bash
       env:
-        RAW_NODE_VERSION: ${{ inputs.node-version }}
+        RAW_NODE_VERSION: ${{ steps.node-version.outputs.version }}
       run: |
         raw_node_version="${RAW_NODE_VERSION}"
         node_key="${raw_node_version}"
@@ -209,7 +217,7 @@ runs:
       shell: bash
       run: tar --zstd -xf "${RUNNER_TEMP}/pharos-workspace/workspace.tar.zst" --same-permissions
 
-    - if: ${{ inputs.install-deps == 'true' && inputs.node-modules-cache == 'true' && steps.node-modules-cache.outputs.cache-hit != 'true' }}
+    - if: ${{ inputs.install-deps == 'true' && (inputs.node-modules-cache != 'true' || steps.node-modules-cache.outputs.cache-hit != 'true') }}
       shell: bash
       run: npm ci
 
@@ -241,10 +249,6 @@ runs:
           echo "ready=false" >> "${GITHUB_OUTPUT}"
         fi
 
-    - if: ${{ inputs.install-deps == 'true' && inputs.node-modules-cache != 'true' }}
-      shell: bash
-      run: npm ci
-
     - if: ${{ inputs.install-deps == 'true' && inputs.bootstrap-generated == 'true' && inputs.bootstrap-history == 'true' }}
       shell: bash
       run: npm run bootstrap:generated:all
@@ -252,10 +256,6 @@ runs:
     - if: ${{ inputs.install-deps == 'true' && inputs.bootstrap-generated == 'true' && inputs.bootstrap-history != 'true' }}
       shell: bash
       run: npm run bootstrap:generated
-
-    - if: ${{ inputs.install-deps == 'true' && inputs.bootstrap-generated != 'true' && inputs.bootstrap-history == 'true' }}
-      shell: bash
-      run: npm run bootstrap:generated:history
 
     - name: Package required workspace
       id: package-workspace

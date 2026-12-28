@@ -14,9 +14,6 @@ export function redIssuePlan(
   url: string,
   summary: unknown,
   log = "",
-  runDate = new Date(),
-  event = "schedule",
-  ga4Configured = true,
 ) {
   const id = /^https:\/\/[^\s]+\/actions\/runs\/(\d+)$/.exec(url)?.[1];
   assertCliUsage(id && Number.isSafeInteger(Number(id)), "Invalid Actions run URL");
@@ -25,22 +22,13 @@ export function redIssuePlan(
   }
   const failures: string[] = [];
   const skipped: string[] = [];
-  const unconfigured: string[] = [];
   const cancelled: string[] = [];
   for (const [job, value] of Object.entries(summary)) {
     if (!/^[\w-]+$/.test(job) || !value || !["success", "failure", "skipped", "cancelled"].includes(value.result)) {
       throw new Error(`Invalid outcome for ${job}`);
     }
     if (value.result === "failure") failures.push(job);
-    // The weekly RUM window runs on UTC Mondays and manual dispatches when GA4 is configured.
-    if (value.result === "skipped") {
-      if (lane === "nightly" && job === "web-vitals") {
-        if (!ga4Configured) unconfigured.push(job);
-        else if (runDate.getUTCDay() === 1 || event === "workflow_dispatch") skipped.push(job);
-      } else {
-        skipped.push(job);
-      }
-    }
+    if (value.result === "skipped") skipped.push(job);
     if (value.result === "cancelled") cancelled.push(job);
   }
   const name = lane === "weekly" ? "Weekly" : "Nightly";
@@ -48,13 +36,12 @@ export function redIssuePlan(
   const missing = [
     ...(state === "cancelled" ? [`Cancelled jobs: ${cancelled.join(", ")}.`] : []),
     ...(skipped.length ? [`Skipped expected jobs (no validation evidence): ${skipped.join(", ")}.`] : []),
-    ...(unconfigured.length ? [`Optional jobs not configured: ${unconfigured.join(", ")}.`] : []),
   ];
   const marker = `<!-- pharos-red-lane:${lane} -->`;
   const body = [marker, `<!-- ${lane}-red-run: ${id} -->`, "",
     `${name} validation on main is ${state}. [Latest run](${url}).`, ...missing].join("\n");
   // The jobs API also returns advisory steps outside the issue writer's needs.
-  const blockingLog = log.replace(/^Failed: (?:Advisory invariants\b|Node 26 advisory typecheck compatibility \/|Weekly CI report \/).*$/gm, "");
+  const blockingLog = log.replace(/^Failed: Weekly GA4 Web Vitals \/.*$/gm, "");
   const errors = actionableLines(blockingLog).slice(0, 5).map((line) => "    " + line.slice(0, 300));
   const comment = [`[${name} validation](${url}) is ${state}.`, "", ...failures.map((job) => `- ${job}`), ...missing,
     "", ...(failures.length ? errors : [])].join("\n").trim();
@@ -108,9 +95,7 @@ runDirectCli(import.meta.url, () => {
   assertCliUsage(lane === "nightly" || lane === "weekly", "--lane must be nightly or weekly");
   const url = requireCliString(values["run-url"], "--run-url");
   const summary = JSON.parse(readFileSync(requireCliString(values["summary-file"], "--summary-file"), "utf8"));
-  const runDate = new Date();
-  const ga4Configured = process.env.GA4_CONFIGURED !== "false";
-  const buildPlan = (log: string) => redIssuePlan(lane, url, summary, log, runDate, process.env.GITHUB_EVENT_NAME, ga4Configured);
+  const buildPlan = (log: string) => redIssuePlan(lane, url, summary, log);
   let plan = buildPlan(values["failure-log"] ? readFileSync(String(values["failure-log"]), "utf8") : "");
   if (values.execute && !values["failure-log"] && plan.state === "red") {
     // The run is still open. Use finished step names, never republish raw

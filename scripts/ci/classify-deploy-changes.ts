@@ -60,7 +60,6 @@ export interface DeployClassification {
   pagesCriticalCssFullPass: boolean;
   pagesDeployRequired: boolean;
   pagesOgRenderCheck: boolean;
-  playwrightFirefoxRequired: boolean;
   reason: string;
   v9ContagionRequired: boolean;
   v9ResourceRequired: boolean;
@@ -402,9 +401,6 @@ export function classifyChangedFiles(
     pagesCriticalCssFullPass: hasCriticalCssPipelineImpact(normalizedFiles, deployImpactOptions),
     pagesDeployRequired,
     pagesOgRenderCheck: hasOgRenderImpact(normalizedFiles, deployImpactOptions),
-    playwrightFirefoxRequired: GENERATED_ARTIFACT_REGISTRY.some(
-      (artifact) => generatedArtifactIds.includes(artifact.id) && artifact.requiredBrowsers?.includes("firefox"),
-    ),
     v9ContagionRequired: hasV9ContagionImpact(normalizedFiles, { coinJsonDiff }),
     v9ResourceRequired: hasV9ResourceImpact(normalizedFiles, generatedArtifactIds, { coinJsonDiff }),
     reason:
@@ -435,7 +431,6 @@ export function classifyDeployChanges({
     pagesCriticalCssFullPass: true,
     pagesDeployRequired: true,
     pagesOgRenderCheck: true,
-    playwrightFirefoxRequired: true,
     reason,
     v9ContagionRequired: true,
     v9ResourceRequired: true,
@@ -485,10 +480,6 @@ export function emitGithubOutputs(classification: DeployClassification): void {
   writeGithubOutputLine("pages_critical_css_full_pass", classification.pagesCriticalCssFullPass ? "true" : "false");
   writeGithubOutputLine("pages_deploy_required", classification.pagesDeployRequired ? "true" : "false");
   writeGithubOutputLine("pages_og_render_check", classification.pagesOgRenderCheck ? "true" : "false");
-  writeGithubOutputLine(
-    "playwright_firefox_required",
-    classification.playwrightFirefoxRequired ? "true" : "false",
-  );
   writeGithubOutputLine("v9_contagion_required", classification.v9ContagionRequired ? "true" : "false");
   writeGithubOutputLine("v9_resource_required", classification.v9ResourceRequired ? "true" : "false");
   writeGithubOutputLine("worker_deploy_required", classification.workerDeployRequired ? "true" : "false");
@@ -564,7 +555,6 @@ export async function runCli(
   console.error(`[deploy-changes] pages_critical_css_full_pass=${classification.pagesCriticalCssFullPass}`);
   console.error(`[deploy-changes] pages_deploy_required=${classification.pagesDeployRequired}`);
   console.error(`[deploy-changes] pages_og_render_check=${classification.pagesOgRenderCheck}`);
-  console.error(`[deploy-changes] playwright_firefox_required=${classification.playwrightFirefoxRequired}`);
   console.error(`[deploy-changes] worker_changed=${classification.workerChanged}`);
   console.error(`[deploy-changes] worker_deploy_required=${classification.workerDeployRequired}`);
   console.error(`[deploy-changes] deploy_required=${classification.deployRequired}`);

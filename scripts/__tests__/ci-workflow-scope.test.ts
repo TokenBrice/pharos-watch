@@ -206,7 +206,7 @@ describe("CI security and action pinning", () => {
         if (local < 0) continue;
         localJobs++;
         expect(`${name}:${id}`).toMatch(/^pull-request-checks\.yml:/);
-        expect(Object.keys(workflow.on ?? {})).toEqual(["pull_request", "merge_group"]);
+        expect(Object.keys(workflow.on ?? {})).toEqual(["pull_request"]);
         const checkout = actionIndex(steps, checkoutRef);
         expect(checkout, id).toBeGreaterThanOrEqual(0);
         expect(checkout, id).toBeLessThan(local);
@@ -237,7 +237,7 @@ describe("CI security and action pinning", () => {
   it("snapshots trusted base gitleaks before PR checkout and scans unshallowed history", () => {
     const steps = prWorkflow().jobs.secrets.steps ?? [];
     const checkouts = steps.filter((step) => step.uses?.startsWith(checkoutRef));
-    expect(checkouts[0]?.with?.ref).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
+    expect(checkouts[0]?.with?.ref).toBe("${{ github.event.pull_request.base.sha }}");
     const snapshot = stepIdx(steps, '--snapshot-trusted="$RUNNER_TEMP/trusted-gitleaks"');
     const scanner = stepIdx(steps, 'run-gitleaks.ts" --range --tree --policy-root=');
     const candidate = stepByRun(steps, "--candidate-policy");
@@ -415,9 +415,17 @@ describe("deploy safety and credential isolation", () => {
       expect(red.permissions).toEqual({ actions: "read", contents: "read", issues: "write" });
       expect(red.if).toBe("${{ always() && github.ref == 'refs/heads/main' }}");
       expect([...(red.needs as string[])].sort()).toEqual(
-        Object.keys(jobs).filter((id) => !["node26-proof", "ci-report", "advisory-invariants", `${lane}-red`].includes(id)).sort(),
+        Object.keys(jobs).filter((id) => !["web-vitals", `${lane}-red`].includes(id)).sort(),
       );
     }
+
+    const auditSteps = weekly.jobs.audit.steps ?? [];
+    for (const frag of ["verify-dependency-audit.ts", "npm audit signatures", "check:html-fixture-age", "check:calendar-horizon"]) {
+      const step = stepByRun(auditSteps, frag);
+      expect(step?.if, `audit:${frag}`).toBe("${{ !cancelled() && steps.workspace.outcome == 'success' }}");
+    }
+    expect(weekly.jobs["web-vitals"].if).toBe("${{ github.ref == 'refs/heads/main' && vars.GA4_PROPERTY_ID != '' }}");
+    expect(weekly.jobs["weekly-red"].needs).not.toContain("web-vitals");
 
     for (const name of ["bcb-selic-relay", "dependency-scenarios-refresh", "ops-followups", "ddr-curation-watch", "rebuild-pages",
       "safety-map-refresh", "shock-coverage-refresh", "validation-archive-roll"]) {
@@ -548,13 +556,14 @@ describe("deploy safety and credential isolation", () => {
 });
 
 describe("red issue reconciliation and scheduler delivery monitor", () => {
-  it("reports missing weekly RUM only when due and excludes advisory jobs from red plans", () => {
-    const plan = (day: string, ga4 = true) => redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1", { "web-vitals": { result: "skipped" } }, "", new Date(day), "schedule", ga4);
-    expect([plan("2026-12-21").state, plan("2026-12-22").state, plan("2026-12-21", false).state]).toEqual(["red", "green", "green"]);
-    const log = `Failed: ${nightlyWorkflow().jobs["advisory-invariants"].name} / V9\nFailed: Tests / suite`;
-    const failed = redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1", { tests: { result: "failure" }, lint: { result: "cancelled" } }, log);
+  it("marks skipped blocking jobs red and excludes advisory jobs from red plans", () => {
+    const skipped = redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1", { tests: { result: "skipped" } });
+    expect(skipped.state).toBe("red");
+    const log = `Failed: ${weeklyWorkflow().jobs["web-vitals"].name} / Analyze last seven complete days\nFailed: Audit / Verify package signatures`;
+    const failed = redIssuePlan("weekly", "https://github.com/o/r/actions/runs/1", { audit: { result: "failure" }, gitleaks: { result: "cancelled" } }, log);
     expect(failed.state).toBe("red");
-    expect(failed.comment).not.toContain("Advisory invariants");
+    expect(failed.comment).not.toContain("Weekly GA4 Web Vitals");
+    expect(failed.comment).toContain("Audit / Verify package signatures");
   });
 
   it.each(["nightly", "weekly"] as const)("reconciles only current, complete %s results on bot-owned issues", (lane) => {

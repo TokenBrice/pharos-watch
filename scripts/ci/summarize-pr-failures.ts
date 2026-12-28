@@ -129,10 +129,13 @@ runDirectCli(import.meta.url, async () => {
     const failed = gh("run", "view", run, "--json", "jobs", "--jq",
       `def unsuccessful: .conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled";
        .jobs[] | select(unsuccessful) | [.name, ([.steps[]? | select(unsuccessful) | .name] | join(", ")), .conclusion] | @tsv`);
+    if (!failed) {
+      console.log(values.json ? "[]" : "All PR lanes passed (no failure artifacts).");
+      return;
+    }
     try {
       gh("run", "download", run, "--pattern", "lane-result-*", "--dir", dir);
-    } catch (error) {
-      if (!failed) throw error;
+    } catch {
       console.error("Lane artifacts unavailable. Showing failed jobs and steps.");
     }
     const results = readResults(dir);

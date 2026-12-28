@@ -124,7 +124,6 @@ function runClassify(env: NodeJS.ProcessEnv): number {
     pagesCriticalCssFullPass: boolean;
     pagesDeployRequired: boolean;
     pagesOgRenderCheck: boolean;
-    playwrightFirefoxRequired: boolean;
     v9ContagionRequired: boolean;
     v9ResourceRequired: boolean;
     workerDeployRequired: boolean;
@@ -147,7 +146,6 @@ function runClassify(env: NodeJS.ProcessEnv): number {
       `pages_critical_css_full_pass=${flag(parsed.pagesCriticalCssFullPass)}`,
       `pages_deploy_required=${flag(parsed.pagesDeployRequired)}`,
       `pages_og_render_check=${flag(parsed.pagesOgRenderCheck)}`,
-      `playwright_firefox_required=${flag(parsed.playwrightFirefoxRequired)}`,
       `v9_contagion_required=${flag(parsed.v9ContagionRequired)}`,
       `v9_resource_required=${flag(parsed.v9ResourceRequired)}`,
       `worker_deploy_required=${flag(parsed.workerDeployRequired)}`,
