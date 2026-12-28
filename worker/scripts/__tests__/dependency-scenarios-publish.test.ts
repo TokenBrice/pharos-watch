@@ -45,12 +45,6 @@ const markerKey = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}latest`;
 const artifactPrefix = `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}artifact:`;
 const readerVersion = "12345678-1234-4234-8234-123456789abc";
 
-const cached = (db: DatabaseSync, key: string) => db.prepare("SELECT value FROM cache WHERE key = ?").get(key)?.value;
-function withDb(fixture: { databasePath: string }, run: (db: DatabaseSync) => void): void {
-  const db = new DatabaseSync(fixture.databasePath);
-  try { run(db); } finally { db.close(); }
-}
-
 type ScenarioEnv = Partial<Record<"SCENARIO_TEST_FAIL_PRUNE" | "SCENARIO_TEST_MOVE_MARKER" | "SCENARIO_TEST_BAD_READBACK" | "SCENARIO_TEST_BAD_CHUNKS" | "SCENARIO_TEST_READER", string>>;
 function scenarioEvent(sql: string, params: readonly D1QueryParam[] = []): string {
   const firstParam = String(params[0] ?? "");
@@ -342,10 +336,11 @@ describe("dependency scenario accepted-publication verification stamp", () => {
     const publish = await fixture.run(["--mode", "publish", "--out-dir", fixture.directory]);
     expect(publish.status, publish.stderr).toBe(0);
     const publishedArtifactBytes = readFileSync(resolve(fixture.directory, "artifact.json"), "utf8");
-    withDb(fixture, (db) => {
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
       const marker = db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey) as { value: string } | undefined;
       expect(marker?.value).toBe(`${artifactPrefix}${createHash("sha256").update(publishedArtifactBytes).digest("hex")}`);
-    });
+    } finally { db.close(); }
   }, 60_000);
   it("fails plan explicitly on a legacy capture without a retained admission baseline", async () => {
     const fixture = copySupplyAttributionReplayFixture();
@@ -432,10 +427,11 @@ describe("dependency scenario accepted-publication verification stamp", () => {
     const publishedBytes = readFileSync(resolve(fixture.directory, "artifact.json"), "utf8");
     const publish = await fixture.invoke();
     expect(publish.status, publish.stderr).toBe(0);
-    withDb(fixture, (db) => {
-      const key = cached(db, markerKey);
-      expect(cached(db, key as string)).toBe(publishedBytes);
-    });
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      const key = db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value;
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(key as string)?.value).toBe(publishedBytes);
+    } finally { db.close(); }
   }, 30_000);
 
   it("projects tokenized-fund scenario rows as schema-valid ungraded NR both with and without --publication (NS-01)", async () => {
@@ -589,38 +585,41 @@ describe("dependency scenario publication retention", () => {
     const run = await fixture.invoke();
     expect(run.status, run.stderr).toBe(0);
     expect(fixture.events()).toEqual(["write-artifact", "read-artifact", "write-marker", "read-marker", "prune", "prune-chunks", "prune-writing"]);
-    withDb(fixture, (db) => {
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
       const rows = db.prepare("SELECT key FROM cache WHERE key GLOB ? ORDER BY updated_at DESC, key DESC").all(`${artifactPrefix}*`);
       expect(rows).toHaveLength(24);
       expect(rows[0]?.key).toBe(fixture.publishedKey);
-      expect(cached(db, markerKey)).toBe(fixture.publishedKey);
-      expect(cached(db, fixture.publishedKey)).toBe(fixture.bytes);
-      expect(cached(db, "report-cards:v9")).toBe("untouched-canonical");
-      expect(cached(db, `${artifactPrefix}old-16`)).toBeUndefined();
-      expect(cached(db, `${artifactPrefix}old-17`)).toBe("old-payload-17");
-    });
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(fixture.publishedKey);
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(fixture.publishedKey)?.value).toBe(fixture.bytes);
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get("report-cards:v9")?.value).toBe("untouched-canonical");
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(`${artifactPrefix}old-16`)).toBeUndefined();
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(`${artifactPrefix}old-17`)?.value).toBe("old-payload-17");
+    } finally { db.close(); }
   }, 30_000);
   it("protects the row the marker points to even when it changes to a row outside the retention window", async () => {
     const fixture = setup();
     const run = await fixture.invoke({ SCENARIO_TEST_MOVE_MARKER: `${artifactPrefix}old-00` });
     expect(run.status, run.stderr).toBe(0);
-    withDb(fixture, (db) => {
-      const marker = cached(db, markerKey);
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      const marker = db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value;
       expect(marker).toBe(`${artifactPrefix}old-00`);
-      expect(cached(db, marker as string)).toBe("old-payload-0");
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(marker as string)?.value).toBe("old-payload-0");
       expect(db.prepare("SELECT count(*) AS count FROM cache WHERE key GLOB ?").get(`${artifactPrefix}*`)?.count).toBe(25);
-    });
+    } finally { db.close(); }
   }, 30_000);
   it("logs pruning failure without failing or rolling back an already verified publication", async () => {
     const fixture = setup();
     const run = await fixture.invoke({ SCENARIO_TEST_FAIL_PRUNE: "1" });
     expect(run.status, run.stderr).toBe(0);
     expect(run.stderr).toContain("pruning failed; publication remains committed");
-    withDb(fixture, (db) => {
-      expect(cached(db, markerKey)).toBe(fixture.publishedKey);
-      expect(cached(db, fixture.publishedKey)).toBe(fixture.bytes);
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(fixture.publishedKey);
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(fixture.publishedKey)?.value).toBe(fixture.bytes);
       expect(db.prepare("SELECT count(*) AS count FROM cache WHERE key GLOB ?").get(`${artifactPrefix}*`)?.count).toBe(41);
-    });
+    } finally { db.close(); }
   }, 30_000);
   it("never prunes or advances the marker after a failed immutable payload readback", async () => {
     const fixture = setup();
@@ -628,9 +627,10 @@ describe("dependency scenario publication retention", () => {
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain("Readback mismatch");
     expect(fixture.events()).toEqual(["write-artifact", "read-artifact"]);
-    withDb(fixture, (db) => {
-      expect(cached(db, markerKey)).toBe(`${artifactPrefix}old-00`);
-    });
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(`${artifactPrefix}old-00`);
+    } finally { db.close(); }
   }, 30_000);
   it("retains manifest/latest/in-flight/recent sets and prunes aged orphan chunks", async () => {
     const fixture = setup();
@@ -651,13 +651,14 @@ describe("dependency scenario publication retention", () => {
     db.close();
     const run = await fixture.invoke({ SCENARIO_TEST_MOVE_MARKER: latest });
     expect(run.status, run.stderr).toBe(0);
-    withDb(fixture, (after) => {
+    const after = new DatabaseSync(fixture.databasePath);
+    try {
       const ids = after.prepare("SELECT DISTINCT payload_id FROM dependency_scenario_payload_chunks ORDER BY payload_id").all().map(row => row.payload_id);
       expect(ids).toEqual([inFlight, latest, retained, recent].sort());
       expect(after.prepare("SELECT count(*) AS count FROM dependency_scenario_payload_chunks WHERE payload_id = ?").get(recent)?.count).toBe(2);
-      expect(cached(after, `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}writing:live`)).toBe(inFlight);
-      expect(cached(after, `${DEPENDENCY_SCENARIOS_CACHE_PREFIX}writing:abandoned`)).toBeUndefined();
-    });
+      expect(after.prepare("SELECT value FROM cache WHERE key = ?").get(`${DEPENDENCY_SCENARIOS_CACHE_PREFIX}writing:live`)?.value).toBe(inFlight);
+      expect(after.prepare("SELECT value FROM cache WHERE key = ?").get(`${DEPENDENCY_SCENARIOS_CACHE_PREFIX}writing:abandoned`)).toBeUndefined();
+    } finally { after.close(); }
   }, 30_000);
   it("bounds each chunk drain to 500 aged rows and protects chunks within the grace period", async () => {
     const fixture = setup();
@@ -669,10 +670,11 @@ describe("dependency scenario publication retention", () => {
     db.close();
     const run = await fixture.invoke();
     expect(run.status, run.stderr).toBe(0);
-    withDb(fixture, (after) => {
+    const after = new DatabaseSync(fixture.databasePath);
+    try {
       expect(after.prepare("SELECT count(*) AS count FROM dependency_scenario_payload_chunks").get()?.count).toBe(101);
       expect(after.prepare("SELECT value FROM dependency_scenario_payload_chunks WHERE payload_id = ?").get(`${artifactPrefix}at-grace`)?.value).toBe("old");
-    });
+    } finally { after.close(); }
   }, 30_000);
 });
 
@@ -681,8 +683,9 @@ describe("dependency scenario chunk publication", () => {
     const fixture = setup(size);
     const run = await fixture.invoke();
     expect(run.status, run.stderr).toBe(0);
-    withDb(fixture, (db) => {
-      const stored = String(cached(db, fixture.publishedKey));
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      const stored = String(db.prepare("SELECT value FROM cache WHERE key = ?").get(fixture.publishedKey)?.value);
       if (size === DEPENDENCY_SCENARIO_CHUNK_BYTES) {
         expect(stored).toBe(fixture.bytes);
         expect(fixture.events()).not.toContain("write-chunk");
@@ -692,29 +695,32 @@ describe("dependency scenario chunk publication", () => {
         expect(reassembleDependencyScenarioPayload(JSON.parse(stored), chunks, fixture.publishedKey.slice(artifactPrefix.length))).toBe(fixture.bytes);
         expect(fixture.events()).toEqual(["read-capability", "probe-reader", "read-capability", "write-writing", "read-writing", "write-chunk", "write-chunk", "read-chunks", "read-capability", "probe-reader", "read-capability", "write-artifact", "read-artifact", "read-capability", "write-marker", "read-marker", "clear-writing", "prune", "prune-chunks", "prune-writing"]);
       }
-      expect(cached(db, markerKey)).toBe(fixture.publishedKey);
-    });
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(fixture.publishedKey);
+    } finally { db.close(); }
   }, 30_000);
   it.each(["missing", "hash", "whole-hash"])("never commits %s chunk readbacks", async defect => {
     const fixture = setup(DEPENDENCY_SCENARIO_CHUNK_BYTES + 1);
     const run = await fixture.invoke({ SCENARIO_TEST_BAD_CHUNKS: defect });
     expect(run.status).not.toBe(0);
     expect(fixture.events()).toEqual(["read-capability", "probe-reader", "read-capability", "write-writing", "read-writing", "write-chunk", "write-chunk", "read-chunks", "clear-writing"]);
-    withDb(fixture, (db) => {
-      expect(cached(db, markerKey)).toBe(`${artifactPrefix}old-00`);
-      expect(cached(db, fixture.publishedKey)).toBeUndefined();
-    });
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(`${artifactPrefix}old-00`);
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(fixture.publishedKey)).toBeUndefined();
+    } finally { db.close(); }
   }, 30_000);
   it("does not overwrite conflicting immutable chunks or move latest", async () => {
     const fixture = setup(DEPENDENCY_SCENARIO_CHUNK_BYTES + 1);
-    withDb(fixture, (db) => {
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
       db.prepare("INSERT INTO dependency_scenario_payload_chunks (payload_id,chunk_index,value,byte_length,sha256) VALUES (?,0,'bad',3,?)").run(fixture.publishedKey, "0".repeat(64));
-    });
+    } finally { db.close(); }
     expect((await fixture.invoke()).status).not.toBe(0);
-    withDb(fixture, (after) => {
+    const after = new DatabaseSync(fixture.databasePath);
+    try {
       expect(after.prepare("SELECT value FROM dependency_scenario_payload_chunks WHERE payload_id = ? AND chunk_index = 0").get(fixture.publishedKey)?.value).toBe("bad");
-      expect(cached(after, markerKey)).toBe(`${artifactPrefix}old-00`);
-    });
+      expect(after.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(`${artifactPrefix}old-00`);
+    } finally { after.close(); }
   }, 30_000);
 });
 
@@ -725,20 +731,22 @@ describe("dependency scenario reader activation gate", () => {
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain("dependency-scenarios-chunk-reader-unavailable");
     expect(fixture.events().filter(event => event.startsWith("write-"))).toEqual([]);
-    withDb(fixture, (db) => {
-      expect(cached(db, markerKey)).toBe(`${artifactPrefix}old-00`);
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(`${artifactPrefix}old-00`);
       expect(db.prepare("SELECT count(*) AS count FROM dependency_scenario_payload_chunks").get()?.count).toBe(0);
-      expect(cached(db, fixture.publishedKey)).toBeUndefined();
-    });
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(fixture.publishedKey)).toBeUndefined();
+    } finally { db.close(); }
   }, 30_000);
   it.each(["missing", "malformed", "wrong-role", "wrong-clock"])("rejects a %s deploy marker without a positive reader claim", async defect => {
     const fixture = setup(DEPENDENCY_SCENARIO_CHUNK_BYTES + 1);
-    withDb(fixture, (db) => {
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
       if (defect === "missing") db.prepare("DELETE FROM cache WHERE key = 'worker-active-version:public'").run();
       else if (defect === "malformed") db.prepare("UPDATE cache SET value = 'invalid' WHERE key = 'worker-active-version:public'").run();
       else if (defect === "wrong-role") db.prepare("UPDATE cache SET value = ? WHERE key = 'worker-active-version:public'").run(JSON.stringify({ worker: "heavy", scriptName: "stablecoin-heavy", workerVersion: readerVersion, activatedAt: 1000 }));
       else db.prepare("UPDATE cache SET updated_at = 1001 WHERE key = 'worker-active-version:public'").run();
-    });
+    } finally { db.close(); }
     const run = await fixture.invoke();
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain("dependency-scenarios-chunk-reader-unavailable");
@@ -749,10 +757,11 @@ describe("dependency scenario reader activation gate", () => {
     const run = await fixture.invoke({ SCENARIO_TEST_READER: "missing-capability" });
     expect(run.status, run.stderr).toBe(0);
     expect(fixture.events()).not.toContain("probe-reader");
-    withDb(fixture, (db) => {
-      expect(cached(db, fixture.publishedKey)).toBe(fixture.bytes);
-      expect(cached(db, markerKey)).toBe(fixture.publishedKey);
-    });
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(fixture.publishedKey)?.value).toBe(fixture.bytes);
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(fixture.publishedKey);
+    } finally { db.close(); }
   }, 30_000);
   it.each(["rollback", "expired"])("does not commit a staged payload after %s", async mode => {
     const fixture = setup(DEPENDENCY_SCENARIO_CHUNK_BYTES + 1);
@@ -761,10 +770,11 @@ describe("dependency scenario reader activation gate", () => {
     expect(fixture.events()).toContain("read-chunks");
     expect(fixture.events()).not.toContain("write-artifact");
     expect(fixture.events()).not.toContain("write-marker");
-    withDb(fixture, (db) => {
-      expect(cached(db, markerKey)).toBe(`${artifactPrefix}old-00`);
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(`${artifactPrefix}old-00`);
       expect(db.prepare("SELECT count(*) AS count FROM cache WHERE key GLOB ?").get(`${DEPENDENCY_SCENARIOS_CACHE_PREFIX}writing:*`)?.count).toBe(0);
-    });
+    } finally { db.close(); }
   }, 30_000);
 });
 
@@ -833,8 +843,9 @@ describe("dependency scenario D1 REST /query transport", () => {
     expect(urls.length).toBeGreaterThanOrEqual(4);
     expect(urls.every((url) => url.endsWith("/query") && !url.includes("/import"))).toBe(true);
     expect(existsSync(resolve(fixture.directory, "publish.sql"))).toBe(false);
-    withDb(fixture, (db) => {
-      expect(cached(db, markerKey)).toBe(fixture.publishedKey);
-    });
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      expect(db.prepare("SELECT value FROM cache WHERE key = ?").get(markerKey)?.value).toBe(fixture.publishedKey);
+    } finally { db.close(); }
   });
 });

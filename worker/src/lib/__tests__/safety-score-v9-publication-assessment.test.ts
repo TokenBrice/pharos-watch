@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { makeNoopD1 } from "../../test-helpers/noop-d1";
+import {
+  logPublicationGenerationDeltas, persistAlertEnvelopeBestEffort, persistFailedPublicationAttemptBestEffort, summarizeHoldReasons,
+} from "../safety-score-v9/publication-lifecycle-helpers";
 import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
 import { makeWorkerV9Card } from "../../test-helpers/report-cards-v9";
 import {
@@ -56,6 +60,36 @@ const currentInputHealth = (): V9PublicationInputHealth => ({
 const producerFailedCard = (id = "alpha") => makeWorkerV9Card({ id, score: null, grade: null, ratingStatus: "pipeline-gap" });
 
 describe("Safety Score V9 publication assessment", () => {
+  it.each([
+    ["info", 1_000_000, 500_001], ["warn", 1_000_000, 500_000], ["info", 99_999, 1],
+  ] as const)("logs %s when primary route capacity moves from %s to %s USD", (level, acceptedCapacityUsd, candidateCapacityUsd) => {
+    const card = makeWorkerV9Card();
+    Object.assign(card.breakdowns!.exit.primaryRoute!, { capacity: { executableUsd: candidateCapacityUsd } });
+    const pub = candidate(card), prior = buildBaseline(pub);
+    prior.cards[0]!.primaryRouteCapacityUsd = acceptedCapacityUsd;
+    const log = vi.spyOn(console, level).mockImplementation(() => {});
+    try {
+      logPublicationGenerationDeltas(pub, prior);
+      expect(JSON.parse(log.mock.calls[0]![0]).metadata).toMatchObject({ capacityChangesCount: 1, primaryRouteChurnCount: 0,
+        capacityChanges: [{ assetId: card.id, acceptedCapacityUsd, candidateCapacityUsd, deltaUsd: candidateCapacityUsd - acceptedCapacityUsd }] });
+    } finally { log.mockRestore(); }
+  });
+
+  it("preserves the hold summary and reports lost diagnostic writes without throwing", async () => {
+    expect(summarizeHoldReasons([{ code: "dex-stale" }, { code: "assessment-failed", detail: "boom" }])).toBe("dex-stale,assessment-failed:boom");
+    const db = makeNoopD1({ prepare() { throw new Error("offline"); } });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const pub = candidate(), attemptedAtSec = pub.publishedAtSec;
+      await persistAlertEnvelopeBestEffort(db, pub, attemptedAtSec);
+      await persistFailedPublicationAttemptBestEffort({ db, attemptedAtSec, failure: { stage: "publication-write", code: "failed", message: "write failed" } });
+      expect(warn.mock.calls.map(([line]) => JSON.parse(line))).toMatchObject([
+        { event: "safety_score_v9_alert_source_envelope_persist_failed", metadata: { error: "Error: offline" } },
+        { event: "safety_score_v9_failed_attempt_persist_failed", metadata: { attemptedAtSec, stage: "publication-write", message: "offline" } },
+      ]);
+    } finally { warn.mockRestore(); }
+  });
+
   function measuredHistoryFixture() {
     const clockSec = 1_700_000_000, fixedInput = makeV9FixedInput({ assetId: "alpha", clockSec });
     const observation = fixedInput.dexLiqMap.alpha!.exitRouteObservations![0]!;
