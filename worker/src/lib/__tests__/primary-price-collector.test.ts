@@ -47,6 +47,7 @@ describe("buildPrimarySourceCandidates", () => {
     [["solana:fake-pool"], false], [[`solana:${"Z".repeat(44)}`], false],
     [[`ethereum:${otherPool}`], true],
     [["solana:11111111111111111111111111111112"], true],
+    [["solana:" + "1".repeat(32)], false],
     [["sui:0x" + "2".repeat(64)], true], [["sui:0x2"], false],
     [[`tron:${otherPool}`], true],
     [["ethereum:0x" + "ab".repeat(32)], true], [["ethereum:0x" + "0".repeat(64)], false],

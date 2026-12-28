@@ -264,9 +264,10 @@ describe("registry drift", () => {
     const minted = account("mint", { ...live, supply: "5", decimals: 6, isInitialized: true }, TOKEN_PROGRAM);
     const solana = (row: unknown, age = 0) => readWith(["mint-authority"], () => ({ result: solanaReply(row, Math.floor(Date.now() / 1000) - age) }));
     expect([await solana(minted), await solana(null), await solana(account("mint", live))]).toEqual([live, {}, {}]);
-    const leadingZeros = "1".repeat(31) + "2";
-    expect(await solana(account("mint", { ...minted.data.parsed.info, ...live, mintAuthority: leadingZeros }, TOKEN_PROGRAM)))
-      .toEqual({ mintAuthority: leadingZeros, freezeAuthority: null });
+    for (const mintAuthority of ["1".repeat(31) + "2", "1".repeat(32)]) {
+      expect(await solana(account("mint", { ...minted.data.parsed.info, mintAuthority }, TOKEN_PROGRAM)))
+        .toEqual({ mintAuthority, freezeAuthority: null });
+    }
     await expect(solana(minted, 7200)).rejects.toThrow("stale");
   });
 
