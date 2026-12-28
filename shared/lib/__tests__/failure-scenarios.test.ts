@@ -6,6 +6,7 @@ import {
   FailureScenarioSchema,
   FailureScenariosByIdSchema,
   computeFailureScenarioContentHash,
+  groupFailureScenariosByEntry,
   selectFailureScenario,
 } from "../failure-scenarios";
 import { stableJsonStringifyV1 } from "../stable-json";
@@ -336,5 +337,6 @@ describe("failure scenario CI gate", () => {
     const dangling = fixture();
     dangling.stages[0]!.sourceIds = ["missing"];
     expect(checkFailureScenarios({ "crvusd-curve": dangling }, now)[0]).toContain("Unknown source id: missing");
+    expect(() => groupFailureScenariosByEntry([{ id: "unmapped-coin" }])).toThrow("unmapped-coin");
   });
 });
