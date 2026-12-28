@@ -60,16 +60,16 @@ const ethereumSupplyBlock = "https://etherscan.io/block/26713839";
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
   {
-    reviewedAt: DECEMBER_28_REBASELINE_AT,
-    expiresAt: JANUARY_11_EXPIRY_AT,
+    reviewedAt: DECEMBER_27_REBASELINE_AT,
+    expiresAt: JANUARY_10_EXPIRY_AT,
     stablecoinId: "sparkusdtbc-spark",
-    baselineUsd: 23_926_912.53,
+    baselineUsd: 24_799_555.99,
     evidenceUrls: [
-      "https://etherscan.io/block/26725123",
+      "https://etherscan.io/block/26720811",
       "https://etherscan.io/address/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
       "https://pharos.watch/stablecoin/sparkusdtbc-spark/",
     ],
-    reason: "DEC-20261228-9 supersedes the $24.80M Spark review. At Ethereum block 26725123 (Dec 28 00:03:35 UTC), PublicNode and Alchemy read 23,420,787.364529 shares and 23,939,208.582869 USDT. Since block 26720811, 49 mints and 39 burns reconcile the net reduction of 918,343.100232 shares. Pharos still flagged the $23.93M publication against the old $500K base.",
+    reason: "DEC-20261227-1. Verified real Ethereum Morpho vault inflows from ~$500k to ~$24.80M. At Ethereum block 26720811 (2026-12-27 09:36:11 UTC, 0x9b8fdf0ca98c82e70fafe4027fff77b8d3ca897bcdae6162ff868d0cdbb5a3ed), publicnode and mevblocker agree on totalSupply 24,339,130.464761 shares, totalAssets 24,877,147.093144 USDT, and convertToAssets(1e18) 1.022104 USDT; Pharos publishes $24.80M.",
   },
   {
     reviewedAt: DECEMBER_28_REBASELINE_AT,
