@@ -4,7 +4,9 @@ import {
 } from "@shared/types/measured-execution";
 import { makeMeasuredTarget } from "@shared/test-utils/measured-execution.test-support";
 import { encodeFunctionData, encodeFunctionResult, parseAbi } from "viem/utils";
-import { buildDexMeasuredExecutionProfile, type DexMeasuredRawQuotePoint } from "../profiles";
+import { getDexMeasuredExecutionDeployment } from "../registry";
+import { quoteQuoterV2Requests, resolveQuoterV2PoolBindings } from "../quoter-v2";
+import { type DexMeasuredExecutionRpcBudget, buildDexMeasuredExecutionProfile, type DexMeasuredRawQuotePoint } from "../profiles";
 import {
   CURVE_3POOL_STABLESWAP_POLICY,
   CURVE_STABLESWAP_ADAPTER_PROFILE_ID,
@@ -327,52 +329,37 @@ export function makeCurveQuoteRequests(
 }
 
 export function makeV3Target(options: Partial<Omit<DexMeasuredExecutionTarget, "targetId">> = {}): DexMeasuredExecutionTarget {
-  const chain = options.chain ?? "ethereum";
-  const input = {
-    schemaVersion: "dex-measured-target-v1" as const,
-    stablecoinId: "usdc-circle",
-    adapterProfileId: "uniswap-v3-quoter-v2",
-    protocol: "uniswap-v3",
-    chain,
-    poolId: `${chain}:0x3333333333333333333333333333333333333333`,
-    poolTokenAddresses: [
-      "0x1111111111111111111111111111111111111111",
-      "0x2222222222222222222222222222222222222222",
-    ] as [`0x${string}`, `0x${string}`],
-    tokenIn: {
-      address: "0x1111111111111111111111111111111111111111" as const,
-      symbol: "USDC",
-      decimals: 6,
-      referencePriceUsd: 1,
-      trackedAssetId: "usdc-circle",
-    },
-    tokenOut: {
-      address: "0x2222222222222222222222222222222222222222" as const,
-      symbol: "USDT",
-      decimals: 6,
-      referencePriceUsd: 1,
-      trackedAssetId: "usdt-tether",
-    },
-    feePips: 100,
-    retainedTvlUsd: 100_000,
-    retainedPoolPriceUsd: 1,
-    capturedAt: 1_000,
-    ...options,
-  };
+  const token = (id: string, symbol: string, digit: string) => ({
+    trackedAssetId: id, symbol, decimals: 6, referencePriceUsd: 1, address: "0x" + digit.repeat(40),
+  });
+  const input = makeMeasuredTarget({
+    tokenIn: token("usdc-circle", "USDC", "1"), tokenOut: token("usdt-tether", "USDT", "2"),
+    feePips: 100, retainedTvlUsd: 1e5, retainedPoolPriceUsd: 1, capturedAt: 1000, ...options,
+  });
+  return { ...input, targetId: buildDexMeasuredExecutionTargetId({
+    ...input, tokenInAddress: input.tokenIn.address, tokenOutAddress: input.tokenOut.address,
+  }) };
+}
+
+export function pinnedBlock(blockNumber: number) {
+  return { blockHash: `0x${"ab".repeat(32)}` as const, blockNumber, chainRpcs: new Map() };
+}
+
+export function pinnedReplay(target: DexMeasuredExecutionTarget, blockNumber: number) {
+  const deployment = getDexMeasuredExecutionDeployment(target.adapterProfileId, target.chain)!;
+  const { factoryAddress, expectedFactoryCodeHash: factoryCodeHash, endpointAddress } = deployment;
   return {
-    ...input,
-    targetId: buildDexMeasuredExecutionTargetId({
-      adapterProfileId: input.adapterProfileId,
-      stablecoinId: input.stablecoinId,
-      chain: input.chain,
-      protocol: input.protocol,
-      poolId: input.poolId,
-      tokenInAddress: input.tokenIn.address,
-      tokenOutAddress: input.tokenOut.address,
-      poolTokenAddresses: input.poolTokenAddresses,
-      feePips: input.feePips,
-      tickSpacing: input.tickSpacing,
+    target, deployment,
+    profile: (poolBindingProof: Parameters<typeof buildDexMeasuredExecutionProfile>[0]["poolBindingProof"],
+      points: Parameters<typeof buildDexMeasuredExecutionProfile>[0]["points"]) => buildDexMeasuredExecutionProfile({
+      ...pinnedBlock(blockNumber), target, targetGenerationId: "target-generation", quoteGenerationId: "quote-generation",
+      quotedAt: target.capturedAt + 60, endpointAddress, endpointCodeHash: deployment.expectedCodeHash, poolBindingProof, points,
     }),
+    bind: () => resolveQuoterV2PoolBindings({ ...pinnedBlock(blockNumber), requests: [{ target, factoryAddress, factoryCodeHash }] }),
+    quote: (notionals: readonly number[], rpcBudget?: DexMeasuredExecutionRpcBudget) =>
+      quoteQuoterV2Requests({
+        ...pinnedBlock(blockNumber), rpcBudget, requests: notionals.map(inputUsd => ({ target, inputUsd, endpointAddress })),
+      }),
   };
 }
 
@@ -381,6 +368,11 @@ const CURVE_PROOF_ABI = parseAbi([
   "function coins(uint256) view returns (address)",
   "function decimals() view returns (uint8)",
 ]);
+
+export function aeroTarget(options: Parameters<typeof makeV3Target>[0] = {}) {
+  return makeV3Target({ pricingFactoryAddress: "0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2", ...options,
+    adapterProfileId: "aero-slipstream-metaquoter", protocol: "aero-slipstream", feePips: undefined, tickSpacing: 10 });
+}
 
 export function factoryMembershipProof(index: number, pool: `0x${string}`) {
   return {

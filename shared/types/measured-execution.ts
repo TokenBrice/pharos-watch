@@ -146,6 +146,8 @@ export const DexMeasuredExecutionTargetSchema = /* @__PURE__ */ (() => z.object(
   feePips: z.number().int().min(0).max(1_000_000).optional(),
   tickSpacing: z.number().int().min(1).max(8_388_607).optional(),
   hookAddress: CanonicalEvmAddressSchema.optional(),
+  /** Pricing-only CL provenance. Absent from measured execution identities. */
+  pricingFactoryAddress: CanonicalEvmAddressSchema.optional(),
   retainedTvlUsd: z.number().finite().positive(),
   retainedPoolPriceUsd: z.number().finite().positive(),
   capturedAt: z.number().int().nonnegative(),
@@ -604,6 +606,7 @@ export function buildDexMeasuredExecutionTargetId(input: {
   feePips?: number;
   tickSpacing?: number;
   hookAddress?: string;
+  pricingFactoryAddress?: string;
 }): string {
   return [
     DEX_MEASURED_TARGET_SCHEMA_VERSION,
@@ -618,6 +621,7 @@ export function buildDexMeasuredExecutionTargetId(input: {
     input.feePips ?? "na",
     ...(input.tickSpacing != null ? [input.tickSpacing] : []),
     ...(input.hookAddress != null ? [canonicalExitRouteScopedId(input.chain, input.hookAddress)] : []),
+    ...(input.pricingFactoryAddress != null ? ["factory", canonicalExitRouteScopedId(input.chain, input.pricingFactoryAddress)] : []),
   ]
     .map((part) => String(part).trim())
     .join("|");

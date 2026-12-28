@@ -1,4 +1,4 @@
-import { decodeFunctionData, decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
+import { decodeAbiParameters, encodeAbiParameters, parseAbiParameters, toFunctionSelector, decodeFunctionData, decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
 
 import {
   type DexMeasuredExecutionProfile,
@@ -13,7 +13,8 @@ import {
 } from "./profiles";
 import { getDexMeasuredExecutionDeployment, isMetaquoterProfile, isTickSpacingQuoterV2Profile } from "./registry";
 import { canonicalEvmAddress, decodeAddressResult as decodeEvmAddressResult } from "./evm-codecs";
-import { MAX_UINT256 } from "./fixed-point";
+import { executeAdaptiveMulticall } from "./adaptive-multicall";
+import { MAX_UINT256, usdToRawAmount } from "./fixed-point";
 import {
   EVM_SINGLE_CALL_QUOTE_BATCH_SIZE as QUOTER_MULTICALL_BATCH_SIZE,
   EVM_SINGLE_CALL_QUOTE_GAS as QUOTER_MULTICALL_GAS,
@@ -128,7 +129,7 @@ function decodeQuoteResult(
   }) as readonly [bigint, bigint, number, bigint];
 }
 
-function decodePoint(request: EncodedEvmSingleCallQuoteRequest, result: EvmMulticall3Result): DexMeasuredRawQuotePoint | null {
+function decodePoint(request: Pick<EncodedEvmSingleCallQuoteRequest, "target" | "callData" | "amountInRaw">, result: EvmMulticall3Result): DexMeasuredRawQuotePoint | null {
   if (!result.success || result.returnData === "0x") return null;
   try {
     const [amountOutRaw, sqrtPriceX96After, initializedTicksCrossed, gasEstimate] =
@@ -202,6 +203,148 @@ function decodeV3FactoryGetPool(returnData: `0x${string}`): `0x${string}` | null
   return decodeEvmAddressResult({
     decode: () => decodeFunctionResult({ abi: V3_FACTORY_ABI, functionName: "getPool", data: returnData }),
   });
+}
+
+const AERO_MAX_SMALL_SELL_GAP_BPS = 35n;
+const Q192 = 1n << 192n;
+const SLOT0_CALL = toFunctionSelector("slot0()");
+const AERO_SLOT0 = parseAbiParameters(
+  "uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, bool unlocked",
+);
+const AERO_ROUTE_CALLS = 4;
+const aeroMulticall = createEvmQuotePlanMulticallExecutor({
+  gas: QUOTER_MULTICALL_GAS, splitOnExecutionBudgetError: true, atomicCallCount: AERO_ROUTE_CALLS,
+});
+
+function aeroSpot(result: EvmMulticall3Result) {
+  if (!result.success || result.returnData.length !== 2 + 6 * 64) return null;
+  try {
+    const words = decodeAbiParameters(AERO_SLOT0, result.returnData);
+    const [sqrt, tick, , , , unlocked] = words;
+    // Round-trip all six words to reject noncanonical padding and signed ticks.
+    if (!unlocked || Math.abs(tick) > 887_272 || sqrt < SLIPSTREAM_MIN_SQRT_RATIO ||
+        sqrt >= SLIPSTREAM_MAX_SQRT_RATIO || encodeAbiParameters(AERO_SLOT0, words) !== result.returnData.toLowerCase()) return null;
+    return sqrt;
+  } catch {
+    return null;
+  }
+}
+
+function aeroRoute(target: DexMeasuredExecutionTarget, endpoint: `0x${string}`, index: number) {
+  const pool = targetPoolAddress(target);
+  if (!pool || !target.pricingFactoryAddress || !target.poolTokenAddresses) return null;
+  const [token0, token1] = target.poolTokenAddresses.map(canonicalEvmAddress);
+  if (!token0 || !token1) return null;
+  const sell = (inputUsd: number) => {
+    const amountInRaw = usdToRawAmount(inputUsd, target.tokenIn.decimals, target.tokenIn.referencePriceUsd, { maxRawAmount: MAX_UINT256 });
+    return amountInRaw && { target, amountInRaw, callData: encodeQuoterV2ExactInputSingle(target, amountInRaw) };
+  };
+  const small = sell(1_000), depth = sell(10_000);
+  if (!small || !depth || depth.amountInRaw <= small.amountInRaw) return null;
+  const getPool = encodeFunctionData({
+    abi: SLIPSTREAM_FACTORY_ABI, functionName: "getPool", args: [token0, token1, target.tickSpacing!],
+  });
+  const call = (offset: number, target: string, callData: `0x${string}`) =>
+    ({ target, callData, label: `${index}:${offset}`, allowFailure: true });
+  return {
+    index, pool, small, depth, zeroForOne: target.tokenIn.address === token0,
+    calls: [call(0, target.pricingFactoryAddress, getPool), call(1, pool, SLOT0_CALL),
+      call(2, endpoint, small.callData), call(3, endpoint, depth.callData)],
+  };
+}
+
+type AeroRoute = NonNullable<ReturnType<typeof aeroRoute>>;
+type AeroResult = string | { small: DexMeasuredRawQuotePoint; depth: DexMeasuredRawQuotePoint };
+
+function decodeAeroRoute(route: AeroRoute, results: EvmMulticall3Result[]): AeroResult {
+  const [binding, state, first, second] = results;
+  if (!binding.success || !/^0x0{24}[0-9a-fA-F]{40}$/.test(binding.returnData)) return "factory-get-pool-failed";
+  if (decodeV3FactoryGetPool(binding.returnData) !== route.pool) return "factory-pool-mismatch";
+  const sqrt = aeroSpot(state);
+  if (!sqrt) return "aero-invalid-slot0";
+  const small = decodePoint(route.small, first), depth = decodePoint(route.depth, second);
+  if (!small || !depth || first.returnData.length !== 2 + 3 * 64 || second.returnData.length !== 2 + 3 * 64 ||
+      BigInt(depth.amountOutRaw) <= BigInt(small.amountOutRaw)) return "invalid-price-quote";
+  // Raw token units on both sides already include their respective decimals.
+  const [numerator, denominator] = route.zeroForOne ? [sqrt * sqrt, Q192] : [Q192, sqrt * sqrt];
+  for (const point of [small, depth]) {
+    const after = BigInt(String(point.adapterMetadata?.sqrtPriceX96After));
+    if (route.zeroForOne ? after >= sqrt : after <= sqrt) return "aero-wrong-direction";
+    const realized = BigInt(point.amountOutRaw) * denominator;
+    const expected = BigInt(point.amountInRaw) * numerator;
+    if (realized <= 0n) return "invalid-price-quote";
+    if (realized > expected) return "aero-execution-above-spot";
+    if (point === small && realized * 10_000n < expected * (10_000n - AERO_MAX_SMALL_SELL_GAP_BPS)) {
+      return "aero-small-sell-gap";
+    }
+  }
+  return { small, depth };
+}
+
+/** Adaptive splitting operates on routes. Flatten only at the physical RPC
+ * boundary so a guard can never be paired with another attempt's sells. */
+export async function quoteAeroPricingRoutes(
+  targets: DexMeasuredExecutionTarget[], endpoint: `0x${string}`,
+  pin: Required<Omit<EvmSingleCallQuoteBatchInput, "requests">>,
+) {
+  const outcomes: AeroResult[] = targets.map(() => "invalid-quote-input");
+  const routes = targets.flatMap((target, index) => aeroRoute(target, endpoint, index) ?? []);
+  const { rpcBudget, signal, blockNumber } = pin;
+  const width = QUOTER_MULTICALL_BATCH_SIZE / 2;
+  for (let offset = 0; offset < routes.length; offset += width) {
+    const batch = routes.slice(offset, offset + width);
+    const stop = rpcBudget.stopReason;
+    if (stop) {
+      for (const route of batch) outcomes[route.index] = stop;
+      continue;
+    }
+    try {
+      const { results } = await executeAdaptiveMulticall<AeroRoute, AeroResult>({
+        chain: targets[0].chain, blockNumber, signal, calls: batch, budget: rpcBudget,
+        deadlineMs: rpcBudget.deadlineMs, failedAttemptAccounting: "single-call", unattemptedResult: "failure-result",
+        getLabel: route => String(route.index),
+        failureResult: () => rpcBudget.stopReason ?? "quoter-rpc-unavailable",
+        execute: async ({ chain, calls, onBudgetStop }) => {
+          const execute = async (flat: AeroRoute["calls"]) => {
+            const rows = await aeroMulticall({ ...pin, chain, calls: flat, onBudgetStop });
+            return rows?.length === flat.length && rows.every((row, i) => row.label === flat[i].label) ? rows : null;
+          };
+          let rows: Awaited<ReturnType<typeof execute>>;
+          try {
+            rows = await execute(calls.flatMap(route => route.calls));
+          } catch (error) {
+            if (signal.aborted && !rpcBudget.stopReason) throw error;
+            if (rpcBudget.stopReason) onBudgetStop?.(rpcBudget.stopReason);
+            return null;
+          }
+          if (!rows) return null;
+          const decoded: AeroResult[] = [];
+          for (const [i, route] of calls.entries()) {
+            const slice = rows.slice(i * AERO_ROUTE_CALLS, (i + 1) * AERO_ROUTE_CALLS);
+            // A successful aggregate may still starve an inner swap. Replay the
+            // entire route serially, never combining receipts across attempts.
+            if (calls.length === 1 || slice.every(row => row.success)) {
+              decoded.push(decodeAeroRoute(route, slice));
+              continue;
+            }
+            try {
+              const retry = rpcBudget.stopReason ? null : await execute(route.calls);
+              decoded.push(retry ? decodeAeroRoute(route, retry) : rpcBudget.stopReason ?? "quoter-rpc-unavailable");
+            } catch (error) {
+              if (signal.aborted && !rpcBudget.stopReason) throw error;
+              decoded.push(rpcBudget.stopReason ?? "quoter-rpc-unavailable");
+            }
+          }
+          return decoded;
+        },
+      });
+      batch.forEach((route, i) => { outcomes[route.index] = results[i]; });
+    } catch (error) {
+      if (signal.aborted && !rpcBudget.stopReason) throw error;
+      for (const route of batch) outcomes[route.index] = rpcBudget.stopReason ?? "group-probe-failed";
+    }
+  }
+  return outcomes;
 }
 
 export interface QuoterV2PoolBindingOutcome {

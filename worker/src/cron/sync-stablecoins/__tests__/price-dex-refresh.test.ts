@@ -7,11 +7,11 @@ import { applyConsensusResults, createValidationContextResolver } from "../prici
 import { runDepegPipeline, runPostEnrichmentPricePipeline, type PostEnrichmentInput } from "../post-enrichment";
 import * as checks from "../single-source-price-checks";
 import { anchorBooksDisagree, freshMark, vetoedQuoteAssets } from "../quote-anchor";
-import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
-import { buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3ExecutionCandidateKey, createPricingOnlyCapture } from "../../measured-execution/inventory";
+import { aeroTarget as makeAeroTarget, makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
+import { buildAeroPricingProbeTargets, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3ExecutionCandidateKey, createPricingOnlyCapture } from "../../measured-execution/inventory";
 import { computeUniswapV4PoolId, UNISWAP_V4_HOOK_FREE_ADDRESS as hookAddress } from "../../measured-execution/uniswap-v4";
 import { processPoolMetrics } from "../../dex-liquidity/process-pools";
-import { loadPricingProbeTargets, rememberPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
+import { loadPricingProbeTargets, rememberPricingProbeTargets, rememberAeroPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
 import type * as AbortModule from "../../../lib/abort";
 import { buildSourceDepthDistributionFromAssets, hasLiveFamilyAgreement } from "@shared/lib/price-source-depth";
@@ -283,8 +283,6 @@ describe("DEX refresh continuity", () => {
     }
   });
 
-  const makeAeroTarget = (o: Parameters<typeof makeV3Target>[0] = {}) => makeV3Target({ ...o, adapterProfileId: "aero-slipstream-metaquoter", protocol: "aero-slipstream", feePips: undefined, tickSpacing: 10 });
-
   it("retains rotated Aero identities only in pricing on their original clock", async () => {
     const target = makeAeroTarget({ capturedAt: now });
     expect(probes.reversePriceProbeTarget(target)).toBeNull();
@@ -335,10 +333,13 @@ describe("DEX refresh continuity", () => {
           curvePoolMap: new Map(), uniV3PoolFees: new Map(), uniV3SymbolFees: new Map(), stablecoinPriceById: trusted,
           uniV3ExecutionCandidates: candidates as never, uniswapV4ExecutionCandidates: candidates as never,
           measuredTargetCapturedAt: now, volumeObservedAtSec: now, pricingOnly });
+      } else if (project === "aero-slipstream") {
+        const aeroPool = { ...basePool, factoryAddress: "0x9cb220581b91b0c83223012fe69688b92ad07a76", ratioObservedAtSec: now, tokens: [tokenIn, tokenOut] };
+        return [...buildAeroPricingProbeTargets({ pools: [aeroPool as never], chainAddressToId,
+          primaryPriceById: new Map([[id, .97]]), stablecoinPriceById: trusted, nowSec: now }).targets.values()];
       } else if (pricingOnly) {
         const build = project === "pancakeswap" ? buildPancakeMeasuredExecutionTargets : buildSlipstreamMeasuredExecutionTargets;
-        const adapterProfileId = project === "aero-slipstream" ? ("aero-slipstream-metaquoter" as const) : undefined;
-        pricingOnly.buildFromPools(build, { pools, chainAddressToId, symbolToChainScopedIds: new Map(), capturedAt: now, adapterProfileId })
+        pricingOnly.buildFromPools(build, { pools, chainAddressToId, symbolToChainScopedIds: new Map(), capturedAt: now })
           .forEach(target => pricingOnly.add(target));
       }
       return [...(pricingOnly?.targets.values() ?? [])];
@@ -351,7 +352,11 @@ describe("DEX refresh continuity", () => {
         [{ ...basePool, tvlUsd: 25_000 }])).toEqual([]);
     }
     const targets = collect(capture);
-    await rememberPricingProbeTargets(db, "liq", targets, now);
+    const aeroGen = "dex-liquidity-" + now;
+    if (project === "aero-slipstream") {
+      await db.prepare("INSERT INTO dex_liquidity_publication_generations(generation_id,started_at,state,expected_row_count,written_row_count,current_row_count,created_at,published_at) VALUES(?,?,'published',1,1,1,?,?)").bind(aeroGen, now, now, now).run();
+      await rememberAeroPricingProbeTargets(db, aeroGen, targets, now);
+    } else await rememberPricingProbeTargets(db, "liq", targets, now);
     expect(await db.prepare("SELECT 1 FROM dex_measured_execution_targets").first()).toBeNull();
     expect((await loadPricingProbeTargets(db, now)).telemetry.status).toBe("ok");
     quote.target = targets[0];
@@ -360,7 +365,7 @@ describe("DEX refresh continuity", () => {
     wave.krakenObservedAtBySymbol.set("USDC", now);
     const { quotes } = await checks.runPreConsensusAmmProbes({ db, chainRpcs: buildChainRpcs(), syncStartSec: now }, [cg(id, "DOLA", now)], wave);
     expect(probe.mock.calls[0][0].targets).toEqual(targets);
-    expect(quotes.get(id)).toMatchObject([{ poolKey: targets[0].poolId, generationId: "liq", tvlUsd: 150_000 }]);
+    expect(quotes.get(id)).toMatchObject([{ poolKey: targets[0].poolId, generationId: project === "aero-slipstream" ? aeroGen : "liq", tvlUsd: 150_000 }]);
     if (project === "uniswap-v3") {
       const unsized = createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map(), chainAddressToId });
       unsized.evict(id, targets[0].poolId);
@@ -530,6 +535,19 @@ describe("DEX refresh continuity", () => {
     expect((await run()).quotes.get(asset.id)).toMatchObject([{ source: "aero-dex" }]);
     await db.prepare("DELETE FROM dex_measured_execution_target_cohorts").run();
     await unchecked({ execution: { status: "read-error" } });
+    const gen = "dex-liquidity-" + now;
+    await db.prepare("INSERT INTO dex_liquidity_publication_generations(generation_id,started_at,state,expected_row_count,written_row_count,current_row_count,created_at,published_at) VALUES(?,?,'published',1,1,1,?,?)").bind(gen, now, now, now).run();
+    await rememberAeroPricingProbeTargets(db, gen, [target], now);
+    const partial = await run();
+    expect(partial.summary).toMatchObject({ status: "partial", generationId: gen, generationIds: [gen],
+      rejections: { "measured-active-read-error": 1, "measured-shadow-read-error": 1 } });
+    wave.bitstampPrices.set("USDC", 1); wave.bitstampObservedAtBySymbol.set("USDC", now);
+    const other = makeV3Target({ ...route, poolId: "ethereum:0x" + "5".repeat(40) });
+    const active = await publishDexMeasuredTargetInventory({ db, capturedAt: now + 1, targets: [other] });
+    vi.setSystemTime((now + 1) * 1000);
+    const { summary } = await run();
+    expect(summary.generationId).toBeUndefined();
+    expect(summary.generationIds?.sort()).toEqual([gen, active.generationId].sort());
   });
 
   it("counts an upstream Jupiter quote in the one-source status bucket", () => {

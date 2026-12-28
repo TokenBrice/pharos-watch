@@ -303,6 +303,7 @@
     "worker/src/lib/price-consensus.ts": 98.8,
     "worker/src/lib/price-depeg-voting-policy.ts": 100,
     "worker/src/lib/price-divergence.ts": 100,
+    "worker/src/lib/price-execution-sources.ts": 100,
     "worker/src/lib/price-publication-state.ts": 100,
     "worker/src/lib/price-publish-policy.ts": 99,
     "worker/src/lib/price-validation.ts": 94.6,

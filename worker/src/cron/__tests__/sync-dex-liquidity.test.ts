@@ -24,6 +24,7 @@ import * as v4Enrich from "../dex-liquidity/uniswap-v4-identity";
 import * as priceRef from "../dex-liquidity/price-refresh";
 import { CURVE_CHAINS } from "../dex-liquidity/constants";
 import { buildStagedPoolWriteback as buildWb } from "../dex-liquidity/staged-pool-writeback";
+import { aeroTarget } from "../measured-execution/__tests__/measured-execution.test-support";
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -55,7 +56,7 @@ vi.mock("../dex-liquidity/staging-merge", async () => {
   const { captureObservedPoolPrices: cap } = await import("../dex-liquidity/price-refresh");
   return { mergeStagedPools: vi.fn<typeof import("../dex-liquidity/staging-merge").mergeStagedPools>(async (_db, m, _k, now, _t, _r, _c, _cn, _s, obs) => ({ ...fx.current.stagedPools, stagedWriteback: wb(m, now), observedThisRun: cap({ metrics: m, priceObservations: obs }, now) })) };
 });
-vi.mock("../dex-liquidity/scoring", () => ({ loadCurrentDexScoringGenerationId: vi.fn(async () => null), computeStablecoinScores: vi.fn(async () => fx.current.scores), publishStablecoinScoreTargets: vi.fn(async () => {}), computeDexPrices: vi.fn(async () => {}) }));
+vi.mock("../dex-liquidity/scoring", () => ({ loadCurrentDexScoringGenerationId: vi.fn(async () => null), computeStablecoinScores: vi.fn(async () => fx.current.scores), publishStablecoinScoreTargets: vi.fn(async () => {}), computeDexPrices: vi.fn(async () => ({ publicationOutcome: "published" })) }));
 vi.mock("../dex-liquidity/persistence", () => ({ persistScores: vi.fn(async (_db, _m, _s, _g, nowSec: number) => ({ generationId: `dex-liquidity-${nowSec}` })), writeHistoricalSnapshots: vi.fn(async () => {}), buildDexLiquidityPublicationGenerationId: (s: number) => `dex-liquidity-${s}` }));
 
 const stageBuf = vi.hoisted(() => ({ chunks: [] as Array<{ payload: string; payloadBytes: number; recordCount: number }>, sourceSlotStartedAt: 0, syncStartSec: 0 }));
@@ -172,7 +173,7 @@ describe("dex liquidity scoring stage cycle", () => {
     vm(convGt).mockReturnValue(new Map()); vm(extObs).mockReturnValue(new Map()); vm(loadGenId).mockResolvedValue(null);
   });
 
-  it("overlaps only the independent serial CL capture families and settles them before staging", async () => {
+  it("drains independent CL captures before staging", async () => {
     const v4S = deferred<void>(), qEnd = deferred<void>(), order: string[] = [], ref = vi.spyOn(priceRef, "refreshPoolPrices");
     vi.spyOn(quoterEnrich, "enrichQuoterV2ExecutionTargets").mockImplementationOnce(async () => { order.push("quoter-start"); await v4S.promise; order.push("quoter-end"); qEnd.resolve(); return noProbe; });
     vi.spyOn(v4Enrich, "enrichUniswapV4ExecutionTargets").mockImplementationOnce(async () => { order.push("v4-start"); v4S.resolve(); await qEnd.promise; order.push("v4-end"); return []; });
@@ -182,7 +183,7 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(persistStage).toHaveBeenCalledOnce();
   });
 
-  it("evaluates late source-stage exact captures at the consumer clock without restamping registry volume", async () => {
+  it("uses consumer time without restamping registry volume", async () => {
     const srcClk = Date.parse("2026-10-11T12:10:00Z") / 1e3, consClk = srcClk + 360;
     fx.current.stagedPools.registryEvaluatedAtSec = srcClk + 180;
     const clock = vi.spyOn(Date, "now").mockReturnValue(srcClk * 1e3);
@@ -241,14 +242,14 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(persistScores).not.toHaveBeenCalled();
   });
 
-  it("forwards each exact Uniswap v4 pool id once per chain to the v4 subgraph", async () => {
+  it("deduplicates v4 subgraph IDs per chain", async () => {
     const id = `0x${"ab".repeat(32)}`, pool = llamaPool({ pool: id, project: "uniswap-v4", chain: "Ethereum", symbol: "USDC-USDT", tvlUsd: 1e6, underlyingTokens: [] });
     Object.assign(fx.current.primary, { pools: [pool, { ...pool }, { ...pool, pool: "not-an-exact-id" }, { ...pool, project: "uniswap-v3" }] });
     await stageSrc();
     expect(vm(fetchUniswapV4Data).mock.lastCall?.[1]).toEqual(new Map([["ethereum", [id]]]));
   });
 
-  it("throws on catastrophic source failure instead of silently returning", async () => {
+  it("throws on catastrophic failure", async () => {
     fx.reset({ primary: null });
     await expect(runCycle()).rejects.toThrow("catastrophic source failure");
   });
@@ -261,7 +262,7 @@ describe("dex liquidity scoring stage cycle", () => {
     await expect(runCycle()).rejects.toThrow(msg);
   });
 
-  it("returns degraded when non-catastrophic critical source family fails", async () => {
+  it("degrades on critical family failure", async () => {
     fx.reset({ primary: fx.primary({ dlProtocolsAvailable: false }) });
     const res = await runCycle(), m = readMeta(res);
     expect(res.status).toBe("degraded"); expect(m.failedSources).toContain("defillama-protocols"); expect(m.fallbackMode).toContain("dl-protocols-unavailable");
@@ -269,7 +270,7 @@ describe("dex liquidity scoring stage cycle", () => {
     for (const fn of [persistScores, pubTargets, compPrices, pubChall, writeHist]) expect(fn).not.toHaveBeenCalled();
   });
 
-  it("records the failed critical source as the stage degraded reason", async () => {
+  it("names the critical stage failure", async () => {
     fx.reset({ primary: fx.primary({ dlProtocolsAvailable: false }) });
     const res = await stageSrc();
     expect(res.status).toBe("degraded"); expect(readMeta(res).reason).toBe("defillama-protocols-unavailable");
@@ -314,7 +315,7 @@ describe("dex liquidity scoring stage cycle", () => {
     },
   );
 
-  it("degrades and skips persistence instead of tripping hard value guard when DL yields is unavailable", async () => {
+  it("skips persistence on unavailable DL yields", async () => {
     vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ dexProjects: new Set(["curve"]), curvePayloads: [{ data: { poolData: [] } }], dlYieldsAvailable: false }));
     vm(compScores).mockResolvedValueOnce(fx.scored({ scores: new Map([[USDT, { coverageClass: "primary", tvl: 2e9 }]]), globalAgg: { totalTvl: 2e9 }, diagnostics: fx.diagnostics() }) as unknown as Awaited<ReturnType<typeof compScores>>);
     const gdb = guardDb([
@@ -352,7 +353,7 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(vm(pubTargets).mock.invocationCallOrder[0]).toBeGreaterThan(vm(persistScores).mock.invocationCallOrder.slice(-1)[0]!);
   });
 
-  it("publishes successful source inputs without direct CEX depth traffic or metadata", async () => {
+  it("omits direct CEX depth traffic and metadata", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch"), res = await runCycle(), m = readMeta(res);
     expect(res.status).toBe("ok");
     expect(m).toMatchObject({ failedSources: [], stagedPoolsSkippedByExactIdentity: 0, stagedPoolsSkippedByUniqueDerivedIdentity: 0, sourceCoverage: { nearCoverageGuard: false, weakCoverageCoins: 0, qualityDriftSeverity: "none", qualityDriftFlags: [], coinsWithoutMeasuredBalances: 0, protocolTvlQuarantine: { tvlUsd: 0 } } });
@@ -360,7 +361,7 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(persistScores).toHaveBeenCalledWith(expect.objectContaining({ prepare: expect.any(Function), batch: expect.any(Function) }), expect.any(Map), fx.current.scores.scores, fx.current.scores.globalAgg, expect.any(Number), fx.current.scores.tvlStabilityMap, undefined, fx.current.scores.diagnostics.routeRemovalEvidence, fx.current.scores.retainedPoolsByStablecoin, undefined, undefined);
   });
 
-  it("carries partial-source telemetry through the stage into consumer metadata", async () => {
+  it("preserves partial-source telemetry", async () => {
     vm(fetchCake).mockResolvedValueOnce(apiRes([], { degraded: true, errors: ["bsc: The operation was aborted due to timeout"], degradedChains: ["bsc"] }));
     const sRes = await stageSrc(), sq = qualReasons(readMeta(sRes));
     expect(readMeta(sRes).directApiSourceSummary.sourceWarnings).toEqual(["pancakeswap-api: bsc: The operation was aborted due to timeout"]);
@@ -369,13 +370,13 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(m).toMatchObject({ degradedSources: ["pancakeswap-api:bsc"], failedSources: [] }); expect(qualReasons(m)).toEqual(sq);
   });
 
-  it("reports failed optional stage sources as findings without failing successful staging", async () => {
+  it("reports optional failures without failing staging", async () => {
     fx.reset({ uniswapV4: { uniswapV4ExecutionCandidates: new Map(), failedChains: ["ethereum", "arbitrum"], chainFailures: [], exactAnsweredPoolIdsByChain: new Map() } });
     const res = await stageSrc();
     expect(res.status).toBe("ok"); expect(qualReasons(readMeta(res))).toEqual(["source-failed:uniswap-v4-subgraph:ethereum", "source-failed:uniswap-v4-subgraph:arbitrum"]);
   });
 
-  it("loads the source slot derived from the registered stage and consumer offsets", async () => {
+  it("derives the registered source slot", async () => {
     await stageSrc();
     const atMs = Date.parse("2026-09-22T12:16:00Z"), cSlot = slotAt("halfHourlyChartsOffset", atMs), sSlot = slotAt("halfHourlyOffset", atMs);
     await consumeStageFn(db, undefined, undefined, cSlot);
@@ -383,12 +384,12 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(loadStageReady).toHaveBeenLastCalledWith(expect.objectContaining({ prepare: expect.any(Function), batch: expect.any(Function) }), expect.objectContaining({ expectedSourceSlotStartedAt: sSlot }), undefined);
   });
 
-  it("publishes active and shadow measured targets during the daily inventory cycle", async () => {
+  it("publishes daily active and shadow targets", async () => {
     await runCycle(db, GK, undefined, undefined, undefined, undefined, { publishShadowTargets: true });
     expect(vm(compScores).mock.lastCall?.[8]).toBe("active-and-shadow");
   });
 
-  it("accepts compacted production-scale primary rows while reporting raw counts", async () => {
+  it("reports raw counts after compaction", async () => {
     const rawPoolCount = 15_430, [tk] = buildSymbolLookups().chainAddressToId.keys(); expect(tk).toBeDefined();
     const sep = tk!.indexOf(":"), tracked = llamaPool({ pool: "tracked-pool", chain: tk!.slice(0, sep), project: "scale-dex", symbol: "TRACKED-QUOTE", tvlUsd: 1e6, volumeUsd1d: 5e4, volumeUsd7d: 3e5, underlyingTokens: [tk!.slice(sep + 1), "unknown-quote"] }), now = nowS();
     vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ pools: [tracked], rawPoolCount, dexProjects: new Set(["scale-dex"]), curvePayloads: [{ readStartedAtSec: now - 1, generatedTimeMs: (now - 10) * 1e3 }, { readStartedAtSec: now - 1, generatedTimeMs: (now + 3600) * 1e3 }] }));
@@ -400,7 +401,7 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(updates.find((u) => u.stage === "pool-processing")).toMatchObject({ itemsTotal: rawPoolCount, metadata: { countTotals: { primaryPools: rawPoolCount, primaryPoolsRetained: 1 } } });
   });
 
-  it("releases consumed source graphs before materializing staged pools", async () => {
+  it("releases graphs before loading staged pools", async () => {
     marks(nowS(), mkCoin(USDT, "USDT"), mkCoin(USDC, "USDC"));
     const ents = [...buildSymbolLookups().chainAddressToId], te = ents.find(([k, id]) => k.startsWith("ethereum:") && id === USDT), qe = ents.find(([k, id]) => k.startsWith("ethereum:") && id === USDC);
     expect(te).toBeDefined(); expect(qe).toBeDefined();
@@ -433,21 +434,21 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(m.directApiSourceSummary?.pagination).toContainEqual({ source: "fluid-dex-api", state: "partial", headRefreshed: true, pagesFetched: 5, cursor: "next-page", cycleCompleted: false });
   });
 
-  it("keeps the run ok when an optional direct API source is unavailable but coverage stays intact", async () => {
+  it("tolerates optional outages with intact coverage", async () => {
     vm(fetchRay).mockResolvedValueOnce(apiRes([], { ok: false, degraded: true, errors: ["query poolType type error"] }));
     const res = await runCycle(), m = readMeta(res);
     expect(res.status).toBe("ok"); expect(m.failedSources).toContain("raydium-api"); expect(m.fallbackMode).toContain("raydium-api-unavailable");
     expect(m.sourceCoverage?.sourceDegradedFamilies).toEqual([]); expect(persistScores).toHaveBeenCalled();
   });
 
-  it("carries BSC Uniswap V3 direct candidates into the shadow target accumulator", async () => {
+  it("stages BSC V3 shadow candidates", async () => {
     marks(nowS(), mkCoin(USDT, "USDT"), mkCoin("usd1-world-liberty-financial", "USD1"));
     vm(fetchBscSh).mockResolvedValueOnce(apiRes([bscPool("0xf150d29d92e7460a1531cbc9d1abeab33d6998e4")]));
     await runCycle();
     expect([...vm(compScores).mock.lastCall![7]!.values()]).toContainEqual(expect.objectContaining({ stablecoinId: USDT, adapterProfileId: "uniswap-v3-quoter-v2", chain: "bsc", poolId: "bsc:0xf150d29d92e7460a1531cbc9d1abeab33d6998e4", feePips: 100, retainedTvlUsd: 2e6 }));
   });
 
-  it("waits for direct API fetches before loading primary and subgraph sources", async () => {
+  it("drains direct APIs before primary and subgraphs", async () => {
     const gate = deferred<ReturnType<typeof directRes>>(), entered = deferred<void>();
     vm(fetchFluid).mockImplementationOnce(() => { entered.resolve(); return gate.promise; });
     const p = runCycle();
@@ -477,7 +478,7 @@ describe("dex liquidity scoring stage cycle", () => {
     expect([...(refresh.mock.calls[0]![0].observedThisRun ?? [])]).toEqual(paused ? [] : [js([USDC, `ethereum:${address}`, 1, now])]);
   });
 
-  it("threads tracked stablecoin cache prices into direct API conversion, observations and the scorer", async () => {
+  it("shares cached prices across conversion, observations and scoring", async () => {
     let conv: Map<string, number> | undefined, obs: Map<string, number> | undefined;
     marks(123, mkCoin(USDC, "USDC", 0.97), mkCoin(USDT, "USDT", 1.01), mkCoin("ignored-zero", "ZERO", 0));
     vm(fetchFluid).mockResolvedValueOnce(apiRes([apiPool({ poolType: "fluid-dex", tvlUsd: 5e5, volume24hUsd: 12e4, balances: [25e4, 25e4] })]));
@@ -508,7 +509,7 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(snap.pool?.price).toEqual(adm ? expect.closeTo(1) : undefined); expect(snap.pool?.priceObservedAt).toBe(adm ? obsAt : undefined); expect(snap.pool?.priceCounterparty).toEqual(adm ? cp : undefined);
   });
 
-  it("records drift and evidence telemetry when previous run metadata exists", async () => {
+  it("compares drift against prior metadata", async () => {
     vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ protocolTvlCaps: new Map([["curve", 50]]) }));
     vm(fetchFluid).mockResolvedValueOnce(apiRes([apiPool({ poolAddress: "0xfluid-pool", balances: [5e10, 5e10] })]));
     vm(extObs).mockReturnValueOnce(new Map([[USDC, [{ sourceFamily: "gecko_terminal", price: 1, tvl: 100, chain: "Ethereum", protocol: "curve" }]]]));
@@ -533,7 +534,7 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(m.sourceCoverage?.topAssetCoverageDeltas).toEqual([[USDC, -0.8], [USDT, null], ["dai-makerdao", null], ["usds-sky", null], ["usde-ethena", null]].map(([stablecoinId, poolCountPctDelta]) => expect.objectContaining({ stablecoinId, poolCountPctDelta })));
   });
 
-  it("vetoes unconfirmed DL Orca Solana pools with cg_onchain exemption and DB fail-open", async () => {
+  it("vetoes DL Orca with cg_onchain and DB exceptions", async () => {
     const ok = "9j7M8s9d5M5x6o8N9vQm3P4r5T6u7V8w9X1y2Z3a4Bc", ex = "3qZa8bvh111111111111111111111111111111111111", bad = "5ezUfGzm111111111111111111111111111111111111", u = "4f44c5d5-b1c2-4b1c-a111-123456789abc";
     const mk = (pool: string, tvlUsd = 25e3) => llamaPool({ pool, chain: "Solana", project: "orca-dex", symbol: "MYRC-USDC", tvlUsd, underlyingTokens: ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"] });
     const res = filterPrimaryPoolsByAuthoritativeOrcaCensus([mk(ok), mk(ex), mk(bad), mk(bad, 5e3), mk(u)], new Set([`solana:${ok}`]), new Set([`solana:${ex}`]));
@@ -575,9 +576,65 @@ describe("dex liquidity stage same-hour recovery", () => {
     h = mkSqlite(); openDbs.push(h.sqlite);
   });
 
-  it("consumes ready output once across both ticks and retries of :16", async () => {
+  const catalog = () => h.sqlite.prepare("SELECT value FROM cache WHERE key='dex-measured-aero-pricing-catalog:v1'").get();
+  it.each(["ok","degraded","legacy-stage-skipped","invalid","mismatch"])("publishes retained Aero targets (%s)", async mode => {
+    const poolType = "aero-slipstream-1bp", chain = "ethereum";
+    const pool = apiPool({ chain, poolType, balances: [5e4, 5e4], source: "aero-slipstream", tickSpacing: 1,
+      factoryAddress: "0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2", ratioObservedAtSec: nowS() });
+    marks(nowS(), mkCoin(USDC, "USDC"), mkCoin(USDT, "USDT"));
+    const retained = [5e4, 49999, 1e5, 1e5].map((tvlUsd, i) => ({
+      poolId: chain + ":" + pool.poolAddress.slice(0,-1) + i, project: "aero", tvlUsd, poolType,
+      source: i === 2 ? "dl" : "direct_api",
+    }));
+    const drained = pool.poolAddress.slice(0, -1) + "d", unseen = pool.poolAddress.slice(0, -1) + "e";
+    if (mode === "degraded") {
+      const priorAt = nowS() - 3600, priorGen = "dex-liquidity-" + priorAt;
+      h.sqlite.prepare("INSERT INTO dex_liquidity_publication_generations(generation_id,started_at,state,expected_row_count,written_row_count,current_row_count,created_at,published_at) VALUES(?,?,'published',1,1,1,?,?)").run(priorGen, priorAt, priorAt, priorAt);
+      const t = (addr: string) => aeroTarget({ poolId: chain + ":" + addr, capturedAt: priorAt, retainedTvlUsd: 150000 });
+      h.sqlite.prepare("INSERT INTO cache(key,value,updated_at) VALUES('dex-measured-aero-pricing-catalog:v1',?,?)")
+        .run(js({ generationId: priorGen, targets: [{ target: t(drained), generationId: priorGen }, { target: t(unseen), generationId: priorGen }] }), priorAt);
+    }
+    vm(fetchAero).mockResolvedValueOnce(apiRes(retained.map(r => ({ ...pool, poolAddress: r.poolId.split(":")[1] })),
+      mode === "degraded" ? { degraded: true, degradedChains: [chain], errors: ["eth:warn"],
+        confirmedPricingOnlyInvalidations: [{ source: "aero-slipstream", chain, poolAddress: drained as `0x${string}`, tokenAddresses: [pool.tokens[0].address, pool.tokens[1].address] }] } : {}));
+    fx.current.poolMetrics.metrics.set(USDC, { stablecoinId: USDC, symbol: "USDC",
+      pools: retained.map(r => ({ ...r, chain, symbol: "USDC-USDT", volumeUsd1d: null })) });
+    fx.current.scores.retainedPoolsByStablecoin.set(USDC, retained.slice(0,3));
+    await stageHr();
+    if (mode !== "ok" && mode !== "degraded") {
+      const key = mode === "mismatch" ? "|" + retained[3].poolId + "|" : mode === "invalid" ? '"pricingTarget":{"schemaVersion"' : '"pricingTargetsTransported"';
+      h.sqlite.prepare("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json=replace(payload_json,?,?)")
+        .run(key, key.slice(0,-2) + "X" + key.at(-1));
+      const meta = readMeta(await consume());
+      if (mode === "mismatch") {
+        expect(meta.invalidPricingTargetCount).toBe(1);
+        expect(jp(String(catalog()?.value)).targets).toHaveLength(1);
+      } else if (mode === "invalid") expect(meta).toMatchObject({ invalidPricingTargetCount: 3,
+        quality: { reasons: expect.arrayContaining(["pricing-catalog-invalid-target"]) } });
+      else { expect(meta.pricingCatalog).toBe(mode); expect(catalog()).toBeUndefined(); }
+      return;
+    }
+    if (mode === "degraded") {
+      await consume();
+      expect(jp(String(catalog()?.value)).targets.map((x: { target: { poolId: string } }) => x.target.poolId).sort())
+        .toEqual([retained[0].poolId, chain + ":" + unseen].sort());
+      return;
+    }
+    vm(compPrices).mockRejectedValueOnce(Error("cutover"));
+    await expect(consume()).rejects.toThrow("cutover");
+    expect(catalog()).toBeUndefined();
+    await consume();
+    expect(jp(String(catalog()?.value)).targets).toMatchObject([{ target: { poolId: retained[0].poolId, retainedTvlUsd: 5e4 } }]);
+    expect(vm(compScores).mock.calls[0][7]).toEqual(new Map());
+    expect(vm(pubTargets).mock.calls[0][1]).toMatchObject({ active: [], shadow: [] });
+  });
+
+  it("consumes once across ticks and retries", async () => {
     const ref = vi.spyOn(priceRef, "refreshPoolPrices");
+    vm(compPrices).mockResolvedValueOnce({ publicationOutcome: "already-published",
+      rejectedObservationCount: 0, rejectedByStablecoin: [], truncatedStablecoins: 0 });
     await stageHr(); await consume();
+    expect(catalog()).toBeUndefined();
     vm(loadGenId).mockResolvedValue(`dex-liquidity-${Math.floor(schedMs / 1e3)}`);
     for (const slot of [cSlot, hSlot]) { const r = await consume(undefined, slot); expect(r.status).toBe("skipped_neutral"); expect(readMeta(r).reason).toBe("liquidity-cadence-reuse"); }
     expect(persistScores).toHaveBeenCalledOnce(); expect(markConsumed).toHaveBeenCalledOnce(); expect(ref).toHaveBeenCalledOnce();
@@ -591,13 +648,13 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect([res.status, readMeta(res).persistence.skippedReason]).toEqual([status, reason]);
   });
 
-  it("reuses accepted output when the consumed marker failed without rescoring", async () => {
+  it("reuses output after failed consumed marker", async () => {
     await stageHr(); vm(markConsumed).mockRejectedValueOnce(new Error("marker unavailable")); await consume();
     vm(loadGenId).mockResolvedValue(`dex-liquidity-${Math.floor(schedMs / 1e3)}`);
     expect((await consume(undefined, hSlot)).status).toBe("skipped_neutral"); expect(persistScores).toHaveBeenCalledOnce();
   });
 
-  it("skips the preceding v17 stage before publication", async () => {
+  it("skips v17 before publication", async () => {
     await stageHr();
     h.sqlite.exec("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json = replace(payload_json, '\"schemaVersion\":18', '\"schemaVersion\":17') WHERE chunk_index = 0;");
     const res = await consume();
@@ -606,9 +663,10 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect(persistScores).not.toHaveBeenCalled(); expect(markConsumed).not.toHaveBeenCalled();
   });
 
-  it("leaves a source ready when a candidate is rejected by source guards", async () => {
+  it("leaves rejected candidates ready", async () => {
     vm(fetchSrcs).mockResolvedValueOnce({ ...fx.current.primary, dlProtocolsAvailable: false });
     await stageHr(); await consume();
+    expect(catalog()).toBeUndefined();
     expect(markConsumed).not.toHaveBeenCalled(); expect(stgState()).toEqual({ state: "ready" });
   });
 
@@ -633,7 +691,7 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect(dl.eventEntryMs).not.toBe(sSlot * 1e3);
   });
 
-  it("re-runs an errored source stage inline and publishes with recovery metadata", async () => {
+  it("reports inline recovery of errored stages", async () => {
     recErr();
     const res = await consume(recoveryOptions(schedMs + 9e4, GK));
     expect(res.status).toBe("ok");
@@ -642,13 +700,13 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect(h.sqlite.prepare("SELECT lease_until FROM cron_leases WHERE job = 'sync-dex-liquidity-stage'").get()).toBeUndefined();
   });
 
-  it("re-runs a failed stage generation inline instead of waiting out the deadline", async () => {
+  it("recovers failed stages immediately", async () => {
     await stageHr(); h.sqlite.prepare("UPDATE dex_liquidity_scoring_stages SET state = 'failed' WHERE source_slot_started_at = ?").run(sSlot);
     const res = await consume(recoveryOptions(schedMs + 9e4, GK));
     expect(res.status).toBe("ok"); expect(readMeta(res).stageRecovery).toMatchObject({ reason: "stage-generation-failed", sourceSlotStartedAt: sSlot });
   });
 
-  it("recovers a never-started stage once the readiness deadline has passed", async () => {
+  it("recovers missing stages after deadline", async () => {
     const res = await consume(recoveryOptions(schedMs - 1, GK));
     expect(res.status).toBe("ok"); expect(readMeta(res).stageRecovery).toMatchObject({ reason: "stage-missing", sourceSlotStartedAt: sSlot });
   });
@@ -667,26 +725,26 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect(readMeta(res)).toMatchObject({ poolRejections: [], poolRejectionMateriality: { rejectedPoolCount: 1, rejectedPoolTvlUsd: tvlUsd, material: tvlUsd >= 1e4 ? null : false } });
   });
 
-  it("consumes a ready source stage without requiring recovery credentials", async () => {
+  it("consumes ready stages without credentials", async () => {
     await stageHr(); vm(fetchSrcs).mockClear();
     const res = await consume(recoveryOptions(schedMs - 1, null));
     expect(res.status).toBe("ok"); expect(fetchSrcs).not.toHaveBeenCalled(); expect(pubTargets).toHaveBeenCalledOnce(); expect(stgState()).toEqual({ state: "consumed" });
   });
 
-  it("recovers inline with heavy's configured Graph key at the half-hour tick", async () => {
+  it("uses heavy Graph key for :46 recovery", async () => {
     recErr(); vi.setSystemTime(hSlot * 1e3);
     const res = await consume({ stageRecovery: { graphApiKey: "heavy-graph-key" } }, hSlot);
     expect(res.status).toBe("ok"); expect(fetchSrcs).toHaveBeenCalled(); expect(pubTargets).toHaveBeenCalledOnce();
     expect(readMeta(res).stageRecovery).toMatchObject({ reason: "stage-run-errored" }); expect(stgState()).toEqual({ state: "consumed" });
   });
 
-  it("fails fast with a machine-readable reason when a terminal stage has no recovery", async () => {
+  it("names terminal failure without recovery", async () => {
     recErr();
     await expect(consume({ stageReadyDeadlineMs: schedMs + 9e4 })).rejects.toThrow(`DEX liquidity scoring stage run errored for source slot ${sSlot}`);
     expect(cntTbl("dex_liquidity_scoring_stages")).toEqual({ count: 0 });
   });
 
-  it("returns a nonproductive producer-running neutral at the unchanged readiness deadline", async () => {
+  it("waits neutrally at producer deadline", async () => {
     usePoll(); recLease(); let done = false;
     const pend = consume(recoveryOptions(schedMs + 9e4, null)).then((r) => { done = true; return r; });
     await vi.advanceTimersByTimeAsync(89_999); expect(done).toBe(false);
@@ -724,17 +782,22 @@ describe("dex liquidity stage same-hour recovery", () => {
     });
     vm(compPrices).mockRejectedValueOnce(new Error("cutover failed"));
     await expect(consume()).rejects.toThrow("cutover failed"); expect(catalog()).toEqual([now - 60, [drained]]);
-    vm(compPrices).mockImplementationOnce(async () => { expect(catalog()[0]).toBe(now - 60); vi.setSystemTime((now + 60) * 1e3); return undefined as never; });
+    const publish = vm(compPrices).getMockImplementation()!;
+    vm(compPrices).mockImplementationOnce(async (...args) => {
+      expect(catalog()[0]).toBe(now - 60);
+      vi.setSystemTime((now + 60) * 1e3);
+      return publish(...args);
+    });
     await consume(); expect(catalog()).toEqual([now + 30, [base, late]]);
   });
 
-  it("keeps producer probe failures as errors instead of neutral waits", async () => {
+  it("propagates producer probe failures", async () => {
     h.sqlite.exec("DROP TABLE cron_leases");
     await expect(consume({ stageReadyDeadlineMs: schedMs - 1 })).rejects.toThrow("no such table: cron_leases");
     expect(fetchSrcs).not.toHaveBeenCalled(); expect(persistScores).not.toHaveBeenCalled();
   });
 
-  it("propagates cancellation during a live producer wait without publishing", async () => {
+  it("cancels producer wait without publishing", async () => {
     usePoll(); recLease(); const ctrl = new AbortController(), fail = new Error("slot budget exhausted");
     const rej = expect(consume(recoveryOptions(schedMs + 9e4, GK), cSlot, ctrl.signal)).rejects.toBe(fail);
     await vi.advanceTimersByTimeAsync(1e4); ctrl.abort(fail); await rej;
@@ -742,7 +805,7 @@ describe("dex liquidity stage same-hour recovery", () => {
     for (const fn of [fetchSrcs, persistScores, markConsumed]) expect(fn).not.toHaveBeenCalled();
   });
 
-  it("publishes the same late exact stage at :46 after a producer-running :16 wait", async () => {
+  it("consumes late stage at :46 after :16 wait", async () => {
     recLease();
     const w = await consume(recoveryOptions(schedMs - 1, null));
     expect(w.status).toBe("skipped_neutral"); expect(readMeta(w).reason).toBe("scoring-stage-producer-running");
@@ -755,14 +818,14 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect(stgState()).toEqual({ state: "consumed" });
   });
 
-  it("still skips neutral at the half-hour tick when the hour's stage was consumed", async () => {
+  it("skips consumed stages at :46", async () => {
     await stageHr(); h.sqlite.prepare("UPDATE dex_liquidity_scoring_stages SET state = 'consumed' WHERE source_slot_started_at = ?").run(sSlot);
     vm(loadGenId).mockResolvedValue("dex-liquidity-current"); vi.setSystemTime(Date.parse("2026-09-23T15:46:00Z"));
     const res = await consume({ stageRecovery: { graphApiKey: GK } }, hSlot);
     expect(res.status).toBe("skipped_neutral"); expect(readMeta(res)).toMatchObject({ cadenceReuse: true, persistence: { generationId: "dex-liquidity-current" } });
   });
 
-  it("surfaces Curve identity R4 telemetry and Option F2 <2h hold", async () => {
+  it("reports Curve R4 and F2 <2h hold", async () => {
     const now = Math.floor(schedMs / 1e3), src = "defillama-curve-identities";
     for (const [status, n, id, age, prev, hold] of [["ok", 4, "", 0, "", false], ["partial", 3, "", 0, "", false], ["unavailable", 0, "g1", 3600, "ok", true], ["unavailable", 0, "g2", 7200, "ok", false], ["unavailable", 0, "g3", 1800, "unavailable", false], ["unavailable", 0, "g4", 1800, "old", false]] as const) {
       h.sqlite.exec("DELETE FROM dex_liquidity_publication_generations;DELETE FROM dex_liquidity_scoring_stage_chunks;DELETE FROM dex_liquidity_scoring_stages;");
@@ -795,12 +858,12 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
 
   const dedup = (derived: number) => ({ skippedByExactIdentity: 0, skippedByUniqueDerivedIdentity: derived, skippedByOptionalWildcardIdentity: 0 });
 
-  it("does not let an absurd direct-API pool suppress a healthy primary pool", () => {
+  it("ignores absurd direct pools", () => {
     const r = filterPools([llamaPool({ pool: "0xpool", chain: "Fantom", project: "balancer-stable", symbol: "USDC-USDT", tvlUsd: 2.5e6, volumeUsd1d: 25e4, volumeUsd7d: 1.5e6, stablecoin: true, underlyingTokens: ["0xusdc", "0xusdt"], count: 2 })], [apiPool({ source: "balancer", chain: "Fantom", poolAddress: "0xpool", poolType: "balancer-stable", tokens: [{ address: "0xusdc", symbol: "USDC", decimals: 6 }, { address: "0xusdt", symbol: "USDT", decimals: 6 }], tvlUsd: 337e9, volume24hUsd: 1e5, balances: [1e6, 1e6] })]);
     expect(r).toMatchObject(dedup(0)); expect(r.filteredPools).toHaveLength(1);
   });
 
-  it("deduplicates an Orca DL pool via unique derived identity when fee metadata is missing", () => {
+  it("deduplicates Orca without fee metadata", () => {
     const { primary, direct } = makeOrcaPair();
     expect(filterPools([primary], [direct])).toMatchObject({ filteredPools: [], ...dedup(1) });
   });
@@ -808,24 +871,24 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
   const raydiumPrimary = (tvlUsd: number, poolMeta?: string) => llamaPool({ pool: "5b6c56a9-3b81-48ee-bee7-3f0dcd862e4d", chain: "Solana", project: "raydium-amm", symbol: "USDS-USDC", tvlUsd, volumeUsd1d: 1_034_471, stablecoin: true, underlyingTokens: [USDS_MINT, USDC_MINT], ...(poolMeta ? { poolMeta } : {}) });
   const raydiumTokens = () => [{ address: USDS_MINT, symbol: "USDS", decimals: 6 }, { address: USDC_MINT, symbol: "USDC", decimals: 6 }];
 
-  it("deduplicates a DL raydium-amm stable pair against the direct Raydium pool via the tracked-pair stability hint", () => {
+  it("matches Raydium by stable pair hint", () => {
     const pools = [raydiumPrimary(9_101_152)], mkRay = (poolAddress: string, tvlUsd: number): DexApiPool => ({ source: "raydium", chain: "solana", poolAddress, poolType: "raydium-amm", tokens: raydiumTokens(), price: 1, tvlUsd, volume24hUsd: tvlUsd / 9, feeRate: 0.0025, balances: [tvlUsd / 2, tvlUsd / 2] });
     const single = [mkRay("AS5MV3ib4bfudpsb65yfmyQwrB9nRbY4rEqMSpjwbAcT", 9_101_153)];
     expect(filterPools(pools, single, solMap)).toMatchObject({ filteredPools: [], skippedByUniqueDerivedIdentity: 1 });
     expect(filterPools(pools, [...single, mkRay("7kJb5ZQF2jWc5m9R8t2xVb4nD6yPeHhTQ3sLuNvAaBbC", 56_127)], solMap).filteredPools).toHaveLength(1);
   });
 
-  it("deduplicates a DL Concentrated raydium-amm pool against the identical direct Raydium CLMM pool", () => {
+  it("matches DL Concentrated to Raydium CLMM", () => {
     expect(filterPools([raydiumPrimary(3_234_788, "Concentrated - 0.01%")], [apiPool({ source: "raydium", chain: "solana", poolAddress: "AS5MV3ib4bfudpsb65yfmyQwrB9nRbY4rEqMSpjwbAcT", poolType: "raydium-clmm", tokens: raydiumTokens(), tvlUsd: 3_234_790, volume24hUsd: 1_034_500, balances: [1_617_000, 1_617_500] })], solMap)).toMatchObject({ filteredPools: [], skippedByUniqueDerivedIdentity: 1 });
   });
 
-  it("does not use optional wildcard dedup when multiple direct API Orca pools share the same pair", () => {
+  it("blocks ambiguous Orca wildcards", () => {
     const { primary, direct } = makeOrcaPair();
     const r = filterPools([primary], [direct, { ...direct, poolAddress: "8k6N7m5b4V3c2X1z9Y8w7u6T5r4e3W2q1P9o8i7u6Y5", tvlUsd: 5e5, volume24hUsd: 5e4, feeRate: 0.0005, balances: [1e4, 2e4] }]);
     expect(r.filteredPools).toHaveLength(1); expect(r.skippedByOptionalWildcardIdentity).toBe(0);
   });
 
-  it("uses optional wildcard matching for a stable pair without a direct stability hint", () => {
+  it("matches stable wildcard without hint", () => {
     const { primary, direct } = makeOrcaPair();
     Object.assign(primary, { underlyingTokens: [USDS_MINT, direct.tokens[0].address], symbol: "USDS-USDC", stablecoin: true });
     direct.tokens[1] = { address: USDS_MINT, symbol: "USDS", decimals: 6 }; direct.price = 1;
@@ -834,7 +897,7 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
     expect(r).toMatchObject({ skippedByOptionalWildcardIdentity: 1, skippedByUniqueDerivedIdentity: 0, skippedByExactIdentity: 0 });
   });
 
-  it("prefers a healthy exact-address direct pool", () => {
+  it("prefers healthy exact addresses", () => {
     const { primary, direct } = makeOrcaPair();
     expect(filterPools([{ ...primary, pool: direct.poolAddress }], [direct])).toMatchObject({ filteredPools: [], skippedByExactIdentity: 1, skippedByUniqueDerivedIdentity: 0, skippedByOptionalWildcardIdentity: 0 });
     const wider = { ...primary, pool: direct.poolAddress, underlyingTokens: [...primary.underlyingTokens!, USDS_MINT] };
@@ -844,7 +907,7 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
     expect(filterPools([wider], [bounded], solMap)).toMatchObject({ filteredPools: [], skippedByExactIdentity: 1 });
   });
 
-  it("retains both primary pools when their derived identity is ambiguous", () => {
+  it("keeps ambiguous primary identities", () => {
     const { primary, direct } = makeOrcaPair(), r = filterPools([primary, { ...primary, pool: "second-primary" }], [direct]);
     expect(r.filteredPools.map((p) => p.pool)).toEqual([primary.pool, "second-primary"]);
     expect(r).toMatchObject({ skippedByUniqueDerivedIdentity: 0, skippedByOptionalWildcardIdentity: 0 });
