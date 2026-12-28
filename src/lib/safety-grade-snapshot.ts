@@ -190,7 +190,7 @@ const ASSESSMENT_BY_STABLECOIN_ID = buildAssessmentIndex();
 /**
  * Safety Score grade from the committed `scores-latest` public dataset mirror.
  * Production Pages builds refresh that mirror from the live API before every
- * release (daily via rebuild-pages), so a rendered page carries the grade from
+ * release (daily via `deploy-cloudflare.yml`), so a rendered page carries the grade from
  * the release's snapshot; coins without a rated grade return null.
  */
 export function getSnapshotSafetyAssessment(stablecoinId: string): SnapshotSafetyAssessment | null {

@@ -122,7 +122,7 @@ export function overlayPagesReleaseData(repoRoot: string, archivePath: string, s
   }
 }
 
-const TRUSTED_WORKFLOW_FILES = ["deploy-cloudflare.yml", "rebuild-pages.yml"] as const;
+const TRUSTED_WORKFLOW_FILES = ["deploy-cloudflare.yml"] as const;
 const TRUSTED_WORKFLOW_PATHS: readonly string[] = TRUSTED_WORKFLOW_FILES.map((file) => `.github/workflows/${file}`);
 type TrustedWorkflowFile = typeof TRUSTED_WORKFLOW_FILES[number];
 type PartialRunListingReason = `partial-run-listing:${TrustedWorkflowFile}`;

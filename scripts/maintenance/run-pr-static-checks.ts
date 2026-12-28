@@ -60,7 +60,7 @@ const FULL_LINT_TRIGGER_PATHS = new Set([
 // `check:worker-config` also pins the workflow origin literals it cannot import
 // to `runtime-origins.json`, so those inputs select it outside Worker changes.
 const WORKER_CONFIG_TRIGGER_PATHS = new Set([
-  ".github/workflows/pages-release.yml",
+  ".github/workflows/deploy-cloudflare.yml",
   ".github/workflows/production-canaries.yml",
   "shared/lib/runtime-origins.json",
   "shared/lib/runtime-origins.ts",

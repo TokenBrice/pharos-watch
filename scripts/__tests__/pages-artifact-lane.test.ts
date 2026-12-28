@@ -405,7 +405,7 @@ describe("Pages artifact input profile", () => {
 
   it("queries trusted workflow runs newest-first, skips missing/expired artifacts, and fails closed", () => {
     const REPO = "TokenBrice/pharos-watch", API = `repos/${REPO}/actions`;
-    const DEPLOY = ".github/workflows/deploy-cloudflare.yml", REBUILD = ".github/workflows/rebuild-pages.yml";
+    const DEPLOY = ".github/workflows/deploy-cloudflare.yml";
     const sA = "a".repeat(40), sB = "b".repeat(40), sC = "c".repeat(40);
     const art = (id: number, runId: number, sha: string, extra = {}) => ({
       id, name: `pages-release-data-${sha}`, expired: false, created_at: "2026-10-07T00:00:00Z",
@@ -423,7 +423,7 @@ describe("Pages artifact input profile", () => {
     expect(selectPagesReleaseRuns([
       run(10, sA, { created_at: "2026-10-07T01:00:00Z", updated_at: "2026-10-08T09:00:00Z" }),
       run(10, sA, { created_at: "2026-10-07T01:00:00Z" }),
-      run(11, sB, { path: REBUILD, event: "schedule", created_at: "2026-10-07T02:00:00Z", updated_at: "2026-10-07T02:05:00Z" }),
+      run(11, sB, { path: DEPLOY, event: "schedule", created_at: "2026-10-07T02:00:00Z", updated_at: "2026-10-07T02:05:00Z" }),
       run(12, sA, { status: "in_progress" }), run(13, sA, { conclusion: "failure" }), run(14, sA, { head_branch: "candidate" }),
       run(15, "short"), run(16, sA, { event: "pull_request" }), run(17, sA, { path: ".github/workflows/other.yml" }),
       run(18, sA, { head_repository: { full_name: "fork/pharos-watch" } }), run(19, sA, { head_repository: undefined }),
@@ -436,19 +436,23 @@ describe("Pages artifact input profile", () => {
       ["push", undefined, DEPLOY, false], ["push", REPO, ".github/workflows/other.yml", false],
       ...["push", "schedule", "workflow_dispatch"].map((e) => [e, REPO, DEPLOY, true] as const),
     ] as const) {
-      gh.mockReturnValueOnce(buf({ workflow_runs: [run(10, sA, { event, path, head_repository: repo ? { full_name: repo } : undefined })] }))
-        .mockReturnValueOnce(buf({ workflow_runs: [] }));
+      gh.mockReturnValueOnce(buf({ workflow_runs: [run(10, sA, { event, path, head_repository: repo ? { full_name: repo } : undefined })] }));
       if (ok) {
         gh.mockReturnValueOnce(buf({ artifacts: [a1] })).mockImplementationOnce(() => { throw new Error("pages-artifact-data-invalid: download reached"); });
         expect(() => acquire()).toThrow("download reached");
       } else expect(acquire().dataStatus).toBe("degraded-data");
-      expect(gh).toHaveBeenCalledTimes(ok ? 4 : 2);
+      expect(gh).toHaveBeenCalledTimes(ok ? 3 : 1);
       gh.mockClear();
     }
 
-    // Newest deploy lacks artifact, rebuild has expired/mismatched artifacts, third run wins; single-workflow fault stays isolated.
-    gh.mockReturnValueOnce(buf({ workflow_runs: [run(30, sC, { created_at: "2026-10-08T03:00:00Z" }), run(10, sA, { created_at: "2026-10-08T01:00:00Z" })] }))
-      .mockReturnValueOnce(buf({ workflow_runs: [run(20, sB, { path: REBUILD, event: "schedule", created_at: "2026-10-08T02:00:00Z" })] }))
+    // Newest deploy lacks artifact, scheduled rebuild has expired/mismatched artifacts, third run wins.
+    gh.mockReturnValueOnce(buf({
+      workflow_runs: [
+        run(30, sC, { created_at: "2026-10-08T03:00:00Z" }),
+        run(20, sB, { event: "schedule", created_at: "2026-10-08T02:00:00Z" }),
+        run(10, sA, { created_at: "2026-10-08T01:00:00Z" }),
+      ],
+    }))
       .mockReturnValueOnce(buf({ artifacts: [] }))
       .mockReturnValueOnce(buf({ artifacts: [art(2, 20, sB, { expired: true }), art(3, 99, sB)] }))
       .mockReturnValueOnce(buf({ artifacts: [a1] }))
@@ -456,28 +460,25 @@ describe("Pages artifact input profile", () => {
     expect(() => acquire()).toThrow("zip 1");
     expect(gh.mock.calls.map((c) => (c[1] as string[]).at(-1))).toEqual([
       `${API}/workflows/deploy-cloudflare.yml/runs?branch=main&status=success&per_page=30`,
-      `${API}/workflows/rebuild-pages.yml/runs?branch=main&status=success&per_page=30`,
       `${API}/runs/30/artifacts?name=pages-release-data-${sC}&per_page=100`,
       `${API}/runs/20/artifacts?name=pages-release-data-${sB}&per_page=100`,
       `${API}/runs/10/artifacts?name=pages-release-data-${sA}&per_page=100`,
       `${API}/artifacts/1/zip`,
     ]);
-    // A failed listing can hide the newest trusted run: degrade with its reason instead of replaying the survivor.
-    for (const [failing, fault] of [
-      ["deploy-cloudflare.yml", () => { throw new Error("API 500"); }],
-      ["deploy-cloudflare.yml", () => buf({})], ["rebuild-pages.yml", () => buf({ workflow_runs: [{}] })],
-    ] as const) {
-      const listed = () => buf({ workflow_runs: [run(10, sA)] });
-      gh.mockClear().mockImplementation(() => { throw new Error("pages-artifact-data-invalid: replayed survivor"); })
-        .mockImplementationOnce(failing === "deploy-cloudflare.yml" ? fault : listed)
-        .mockImplementationOnce(failing === "rebuild-pages.yml" ? fault : listed);
-      expect(acquire()).toEqual({ schemaVersion: 1, dataStatus: "degraded-data", reason: `partial-run-listing:${failing}` });
-      expect(gh).toHaveBeenCalledTimes(2);
+    // Failed or malformed run listing fails closed to degraded-data.
+    for (const fault of [
+      () => { throw new Error("API 500"); },
+      () => buf({}),
+      () => buf({ workflow_runs: [{}] }),
+    ]) {
+      gh.mockClear().mockImplementationOnce(fault);
+      expect(acquire()).toEqual({ schemaVersion: 1, dataStatus: "degraded-data", reason: "pages-artifact-data-unavailable" });
+      expect(gh).toHaveBeenCalledTimes(1);
     }
     gh.mockClear().mockReturnValueOnce(buf({ workflow_runs: [run(10, sA), run(20, sB)] }))
-      .mockReturnValueOnce(buf({ workflow_runs: [] })).mockReturnValueOnce(buf({ artifacts: null }));
+      .mockReturnValueOnce(buf({ artifacts: null }));
     expect(acquire().dataStatus).toBe("degraded-data");
-    expect(gh).toHaveBeenCalledTimes(3);
+    expect(gh).toHaveBeenCalledTimes(2);
     gh.mockClear().mockImplementation(() => { throw new Error("gh network down"); });
     expect(acquire().dataStatus).toBe("degraded-data");
     gh.mockReset();

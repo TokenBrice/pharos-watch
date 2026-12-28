@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   activatedWorkerBase,
+  checkLivePagesReleaseFreshness,
   classifyChangedFiles,
   classifyDeployChanges,
   classifyDomainChanges,
@@ -443,7 +444,7 @@ describe("V9 resource selection", () => {
 });
 
 describe("emitGithubOutputs", () => {
-  it("emits only the eight consumed workflow outputs while retaining classification fields", () => {
+  it("emits only the nine consumed workflow outputs while retaining classification fields", () => {
     const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     try {
       const classification = classifyChangedFiles(["package-lock.json"]);
@@ -457,6 +458,7 @@ describe("emitGithubOutputs", () => {
         "v9_contagion_required=true\n",
         "v9_resource_required=true\n",
         "worker_deploy_required=true\n",
+        "worker_parity_failed=false\n",
       ]);
       expect(classification).toMatchObject({ deployRequired: true, docsChanged: false, pagesChanged: true, workerChanged: true });
     } finally {
@@ -507,12 +509,12 @@ describe("hasPagesDeployImpact", () => {
     for (const file of [
       "src/app/page.tsx", "src/lib/api.ts", "src/hooks/use-stablecoins.ts", "functions/api/admin/[[path]].ts",
       "shared/data/stablecoins/coins/usdc-circle.json", ".github/workflows/deploy-cloudflare.yml",
-      ".github/workflows/pages-release.yml", ".github/workflows/pages-prepare.yml", ".github/workflows/rebuild-pages.yml",
       "scripts/maintenance/generate-llms-txt.ts", "scripts/maintenance/generate-docs-metadata.ts",
       "scripts/maintenance/build-world-map-svg.ts", "scripts/maintenance/generate-markdown-exports.ts",
       "scripts/maintenance/generate-openapi-spec.ts", "scripts/maintenance/generate-postman-collection.ts",
       "scripts/maintenance/wait-pages-release-marker.ts", "scripts/maintenance/mark-export-scripts.ts",
     ]) expect(hasPagesDeployImpact([file]), file).toBe(true);
+    expect(hasPagesArtifactImpact([".github/workflows/deploy-cloudflare.yml"])).toBe(true);
   });
 
   it("validates tests without treating them as publishable Pages changes", () => {
@@ -568,7 +570,6 @@ describe("classifyDeployChanges", () => {
     [["src/app/page.tsx", "docs/testing.md"], false, true], [["worker/src/api/health.ts", "docs/testing.md"], true, false],
     [["src/app/page.tsx", "shared/lib/classification.ts"], true, true],
     [["package.json", "package-lock.json", "public/_redirects", "scripts/maintenance/run-pr-static-checks.ts", "scripts/maintenance/smoke-ui.mjs", "shared/lib/public-docs.ts", "src/app/pharosville/page.tsx"], true, true],
-    [[".github/workflows/pages-release.yml"], false, true], [[".github/workflows/pages-prepare.yml"], false, true],
     [["docs/testing.md", "docs/process/notes.md"], false, false, false, true], [["src/components/__tests__/header.test.tsx"], false, true, false],
     [["src/components/header.tsx", "src/components/__tests__/header.test.tsx"], false, true], [["src/NOT-AGENTS.md"], false, true],
   ] as const)("routes push %j with or without agent guides", (files, worker, pages, publish: boolean = pages, docsOnly: boolean = false) => {
@@ -647,6 +648,153 @@ describe("classifyDeployChanges", () => {
         fetchImpl.mockClear();
         expect((await runCli({ ...cfEnv, DEPLOY_COMPARE_ACTIVE_WORKERS: "false" }, true, { fetchImpl, execFile })).workerDeployRequired).toBe(false);
         expect(fetchImpl).not.toHaveBeenCalled();
+      } finally { errSpy.mockRestore(); logSpy.mockRestore(); }
+    });
+  });
+
+  describe("scheduled Pages freshness & Worker parity planning", () => {
+    const activeSha = "2".repeat(40), headSha = "4".repeat(40);
+    const tuesdayMs = Date.parse("2026-12-29T08:50:00Z"); // UTC Tuesday: today=2026-12-29, yesterday=2026-12-28
+    const mondayMs = Date.parse("2026-12-28T08:50:00Z"); // UTC Monday: today=2026-12-28, yesterday=2026-12-27
+    const cfResponse = (deployments: unknown[]) => new Response(JSON.stringify({ success: true, result: { deployments } }), { status: 200 });
+    const activeDeploy = (sha: string) => ({ annotations: { "workers/message": `GitHub Actions deploy ${sha}` }, versions: [{ version_id: "v1", percentage: 100 }] });
+    const freshMarker = (overrides: Record<string, unknown> = {}) => ({
+      commit: headSha,
+      refreshComplete: true,
+      datasetEditionDate: "2026-12-28",
+      latestDailyDigestDate: "2026-12-29",
+      latestWeeklyDigestDate: "2026-12-28-weekly",
+      ...overrides,
+    });
+    const scheduleEnv: NodeJS.ProcessEnv = {
+      NODE_ENV: "test",
+      CLOUDFLARE_ACCOUNT_ID: "acct-1",
+      CLOUDFLARE_API_TOKEN: "tok-1",
+      DEPLOY_EVENT_NAME: "schedule",
+      DEPLOY_HEAD_SHA: headSha,
+    };
+
+    it("checks all live Pages release marker freshness conditions fail-closed across weekdays and Mondays", async () => {
+      const okFetch = (body: unknown) => vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
+      expect((await checkLivePagesReleaseFreshness({ headSha, fetchImpl: okFetch(freshMarker()), now: () => tuesdayMs })).fresh).toBe(true);
+      expect((await checkLivePagesReleaseFreshness({
+        headSha,
+        fetchImpl: okFetch(freshMarker({ datasetEditionDate: "2026-12-27", latestDailyDigestDate: "2026-12-28", latestWeeklyDigestDate: "2026-12-28-weekly" })),
+        now: () => mondayMs,
+      })).fresh).toBe(true);
+
+      // Monday requires today's weekly recap; weekday ignores weekly digest.
+      expect((await checkLivePagesReleaseFreshness({
+        headSha,
+        fetchImpl: okFetch(freshMarker({ datasetEditionDate: "2026-12-27", latestDailyDigestDate: "2026-12-28", latestWeeklyDigestDate: "2026-12-21-weekly" })),
+        now: () => mondayMs,
+      })).fresh).toBe(false);
+      expect((await checkLivePagesReleaseFreshness({
+        headSha,
+        fetchImpl: okFetch(freshMarker({ latestWeeklyDigestDate: null })),
+        now: () => tuesdayMs,
+      })).fresh).toBe(true);
+
+      for (const badPatch of [
+        { commit: activeSha },
+        { refreshComplete: false },
+        { refreshComplete: "true" },
+        { datasetEditionDate: "2026-12-27" },
+        { latestDailyDigestDate: "2026-12-28" },
+      ]) {
+        expect((await checkLivePagesReleaseFreshness({
+          headSha,
+          fetchImpl: okFetch(freshMarker(badPatch)),
+          now: () => tuesdayMs,
+        })).fresh, JSON.stringify(badPatch)).toBe(false);
+      }
+
+      expect((await checkLivePagesReleaseFreshness({ headSha, fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(new Response("err", { status: 503 })), now: () => tuesdayMs })).fresh).toBe(false);
+      expect((await checkLivePagesReleaseFreshness({ headSha, fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(new Response("{bad", { status: 200 })), now: () => tuesdayMs })).fresh).toBe(false);
+      expect((await checkLivePagesReleaseFreshness({ headSha, fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(new Response("[]", { status: 200 })), now: () => tuesdayMs })).fresh).toBe(false);
+      expect((await checkLivePagesReleaseFreshness({ headSha, fetchImpl: vi.fn<typeof fetch>().mockRejectedValue(new Error("timeout")), now: () => tuesdayMs })).fresh).toBe(false);
+      expect((await checkLivePagesReleaseFreshness({ headSha: "", fetchImpl: okFetch(freshMarker()), now: () => tuesdayMs })).fresh).toBe(false);
+    });
+
+    it("fails closed with workerParityFailed=true when active Workers cannot be verified or lag with Worker changes", async () => {
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {}), logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        const missingCreds = await runCli({ ...scheduleEnv, CLOUDFLARE_API_TOKEN: "" }, true, { now: () => tuesdayMs });
+        expect([missingCreds.workerDeployRequired, missingCreds.pagesDeployRequired, missingCreds.workerParityFailed]).toEqual([false, false, true]);
+        expect(errSpy).toHaveBeenCalledWith(expect.stringContaining("::error::"));
+
+        errSpy.mockClear();
+        const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => cfResponse([activeDeploy(activeSha)]));
+        const execFile = vi.fn((_cmd: string, args: readonly string[]) => args[0] === "merge-base" ? "" : "worker/src/api/health.ts\0");
+        const laggingWorker = await runCli(scheduleEnv, true, { fetchImpl, execFile, now: () => tuesdayMs });
+        expect([laggingWorker.workerDeployRequired, laggingWorker.pagesDeployRequired, laggingWorker.workerParityFailed]).toEqual([false, false, true]);
+        expect(errSpy).toHaveBeenCalledWith(expect.stringContaining("::error::"));
+      } finally { errSpy.mockRestore(); logSpy.mockRestore(); }
+    });
+
+    it("allows harmless non-Worker commits on schedule and skips Pages only when live marker is fresh", async () => {
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {}), logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        const makeFetch = (marker: unknown) => vi.fn<typeof fetch>().mockImplementation(async (input) =>
+          String(input).includes("__pharos_release.json")
+            ? new Response(JSON.stringify(marker), { status: 200 })
+            : cfResponse([activeDeploy(activeSha)]));
+        const execFile = vi.fn((_cmd: string, args: readonly string[]) => args[0] === "merge-base" ? "" : "docs/testing.md\0src/app/page.tsx\0");
+
+        const skipped = await runCli(scheduleEnv, true, { fetchImpl: makeFetch(freshMarker()), execFile, now: () => tuesdayMs });
+        expect([skipped.workerDeployRequired, skipped.pagesDeployRequired, skipped.workerParityFailed]).toEqual([false, false, false]);
+
+        const rebuilt = await runCli(scheduleEnv, true, { fetchImpl: makeFetch(freshMarker({ refreshComplete: false })), execFile, now: () => tuesdayMs });
+        expect([rebuilt.workerDeployRequired, rebuilt.pagesDeployRequired, rebuilt.workerParityFailed]).toEqual([false, true, false]);
+
+        const mondayStaleWeekly = await runCli(scheduleEnv, true, {
+          fetchImpl: makeFetch(freshMarker({ datasetEditionDate: "2026-12-27", latestDailyDigestDate: "2026-12-28", latestWeeklyDigestDate: "2026-12-21-weekly" })),
+          execFile,
+          now: () => mondayMs,
+        });
+        expect([mondayStaleWeekly.workerDeployRequired, mondayStaleWeekly.pagesDeployRequired, mondayStaleWeekly.workerParityFailed]).toEqual([false, true, false]);
+      } finally { errSpy.mockRestore(); logSpy.mockRestore(); }
+    });
+
+    it("handles all workflow_dispatch surface modes and force_pages_rebuild", async () => {
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {}), logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      try {
+        const baseDispatch: NodeJS.ProcessEnv = { ...scheduleEnv, DEPLOY_EVENT_NAME: "workflow_dispatch" };
+        for (const [surface, worker, pages] of [["both", true, true], ["worker", true, false], ["pages", false, true]] as const) {
+          const result = await runCli({ ...baseDispatch, MANUAL_SURFACE: surface }, true);
+          expect([result.workerDeployRequired, result.pagesDeployRequired, result.workerParityFailed], surface).toEqual([worker, pages, false]);
+        }
+        await expect(runCli({ ...baseDispatch, MANUAL_SURFACE: "invalid" }, true)).rejects.toThrow("Unsupported manual surface");
+
+        const makeFetch = (marker: unknown) => vi.fn<typeof fetch>().mockImplementation(async (input) =>
+          String(input).includes("__pharos_release.json")
+            ? new Response(JSON.stringify(marker), { status: 200 })
+            : cfResponse([activeDeploy(activeSha)]));
+        const docsOnlyExec = vi.fn((_cmd: string, args: readonly string[]) => args[0] === "merge-base" ? "" : "docs/testing.md\0");
+        const workerExec = vi.fn((_cmd: string, args: readonly string[]) => args[0] === "merge-base" ? "" : "worker/src/api/health.ts\0");
+
+        // surface=auto: fresh Pages + current Workers -> skip both; force_pages_rebuild=true -> rebuild Pages only.
+        const autoFresh = await runCli({ ...baseDispatch, MANUAL_SURFACE: "auto", FORCE_PAGES_REBUILD: "false" }, true, {
+          fetchImpl: makeFetch(freshMarker()), execFile: docsOnlyExec, now: () => tuesdayMs,
+        });
+        expect([autoFresh.workerDeployRequired, autoFresh.pagesDeployRequired, autoFresh.workerParityFailed]).toEqual([false, false, false]);
+
+        const autoForced = await runCli({ ...baseDispatch, MANUAL_SURFACE: "auto", FORCE_PAGES_REBUILD: "true" }, true, {
+          fetchImpl: makeFetch(freshMarker()), execFile: docsOnlyExec, now: () => tuesdayMs,
+        });
+        expect([autoForced.workerDeployRequired, autoForced.pagesDeployRequired, autoForced.workerParityFailed]).toEqual([false, true, false]);
+
+        // surface=auto: stale Pages + current Workers -> Pages only.
+        const autoStalePages = await runCli({ ...baseDispatch, MANUAL_SURFACE: "auto" }, true, {
+          fetchImpl: makeFetch(freshMarker({ latestDailyDigestDate: "2026-12-28" })), execFile: docsOnlyExec, now: () => tuesdayMs,
+        });
+        expect([autoStalePages.workerDeployRequired, autoStalePages.pagesDeployRequired, autoStalePages.workerParityFailed]).toEqual([false, true, false]);
+
+        // surface=auto: lagging Workers -> deploys both Worker and Pages.
+        const autoLaggingWorker = await runCli({ ...baseDispatch, MANUAL_SURFACE: "auto" }, true, {
+          fetchImpl: makeFetch(freshMarker()), execFile: workerExec, now: () => tuesdayMs,
+        });
+        expect([autoLaggingWorker.workerDeployRequired, autoLaggingWorker.pagesDeployRequired, autoLaggingWorker.workerParityFailed]).toEqual([true, true, false]);
       } finally { errSpy.mockRestore(); logSpy.mockRestore(); }
     });
   });

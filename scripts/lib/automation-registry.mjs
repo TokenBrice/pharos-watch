@@ -98,11 +98,7 @@ export const DEPLOY_IMPACT_REGISTRY = {
       ]);
     },
     prefixes: [SOCIAL_CARD_FONT_PREFIX, "data/", "functions/", "public/", "shared/", "src/", "scripts/build-data/", "scripts/lib/seo-static/", "next.config.", "postcss.config."],
-    workflowOnlyExactPaths: [
-      ".github/workflows/pages-prepare.yml",
-      ".github/workflows/pages-release.yml",
-      ".github/workflows/rebuild-pages.yml",
-    ],
+    workflowOnlyExactPaths: [],
   },
   worker: {
     exactPaths: ["shared/data/funding/donations.json"],

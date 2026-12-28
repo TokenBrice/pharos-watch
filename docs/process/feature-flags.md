@@ -93,22 +93,22 @@ After acceptance, remove each flag, getter, alternate branch and matching Pages 
 ## Production Rollout
 
 `NEXT_PUBLIC_PHAROS_*` values are non-sensitive GitHub repository Variables.
-`.github/workflows/pages-release.yml`
-pass them to the Next.js build; changing a Cloudflare Pages runtime variable
+The `pages-release` job in `.github/workflows/deploy-cloudflare.yml`
+passes them to the Next.js build; changing a Cloudflare Pages runtime variable
 does not change the static bundle.
 
-`.github/workflows/pages-release.yml` also passes non-flag `NEXT_PUBLIC_*`
+The `pages-release` job in `.github/workflows/deploy-cloudflare.yml` also passes non-flag `NEXT_PUBLIC_*`
 build inputs that this inventory does not govern. One of them,
 `NEXT_PUBLIC_FORCE_SITE_DATA_PROXY`, is hardcoded to `true` in that
 workflow rather than read from a Variable, so `gh variable set` cannot
 flip it; see [Frontend Runtime And SEO](../frontend-runtime-and-seo.md#runtime-host-and-env-rules) for what it switches.
 
-Set or roll back one flag at a time, then trigger the manual `Rebuild Pages`
-workflow so the new value is built, checked, and published:
+Set or roll back one flag at a time, then trigger a manual Pages-only
+`Deploy to Cloudflare` run so the new value is built, checked, and published:
 
 ```bash
 gh variable set NEXT_PUBLIC_PHAROS_<NAME> --body true
-gh workflow run "Rebuild Pages" --ref main
+gh workflow run "Deploy to Cloudflare" --ref main -f surface=pages
 gh run watch
 ```
 
@@ -117,17 +117,17 @@ lowercase value `false`. Default-on flags require an explicit `false`; deleting
 their variable enables them again. A variable change alone does not start a
 build.
 
-After release, verify the relevant UI and the `Rebuild Pages` result. The
+After release, verify the relevant UI and the `Deploy to Cloudflare` result. The
 release path runs `check:feature-flag-inlining` against the built bundle.
 Adding, renaming, or removing a flag also requires updating
 `src/lib/feature-flags.ts`, `shared/lib/env-contract/registry.ts` (which
-generates `.env.example`), the env block in
-`.github/workflows/pages-release.yml`, this inventory, and the
+generates `.env.example`), the `pages-release` env block in
+`.github/workflows/deploy-cloudflare.yml`, this inventory, and the
 inlining check as applicable.
 
 ## Spec source
 
-`src/lib/feature-flags.ts` is the source of truth for flag names, defaults, and `expiresAt`. This page is the durable reference for what each flag gates, its flip-readiness gate, the rollout procedure, and the retention rationale. Build-workflow propagation lives in `.github/workflows/pages-release.yml` (the production deploy workflow calls it for Pages builds).
+`src/lib/feature-flags.ts` is the source of truth for flag names, defaults, and `expiresAt`. This page is the durable reference for what each flag gates, its flip-readiness gate, the rollout procedure, and the retention rationale. Build-workflow propagation lives in the `pages-release` job of `.github/workflows/deploy-cloudflare.yml`.
 
 ## 2026-08-23 lifecycle review
 
