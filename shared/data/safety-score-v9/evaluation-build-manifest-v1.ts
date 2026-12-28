@@ -846,7 +846,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/supply-perimeter-changes.ts",
-      "sha256": "39d64a373da42f81e0f4e8adf05d46281497266634b9371b207eca6e72a553b5"
+      "sha256": "87de85ca4085871f007d66db222ec49ebca6ab4021a1de8204559bdc33e39ea1"
     },
     {
       "path": "shared/lib/supply.ts",
@@ -1503,7 +1503,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "02ea22decfea0d36f2585d9a18fc0a167a59898d8556810a6936be4e2030f5ab"
+  "digest": "afba86fd972977af36ed47c8f83439bcf9ace239408fd20f174ba493804dabdb"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

@@ -3,7 +3,7 @@
     "version": "7.80",
     "title": "USDS adds its main Uniswap pool, and DOLA, sDOLA, sUSDai and sUSDat add Curve pools",
     "date": "2026-12-28",
-    "effectiveAt": 1798450200,
+    "effectiveAt": 1798449339,
     "summary": "Sky USDS now checks its main Ethereum USDT/USDS Uniswap v4 pool alongside exchange feeds. DOLA, sDOLA, sUSDai and sUSDat add Curve price checks. Pharos withholds the DOLA quote if sUSDe’s market price differs from its vault value by more than 1%.",
     "impact": [
       "Pharos converts the Ethereum USDT/USDS Uniswap v4 quote to dollars using Bitstamp’s USDT/USD price. The pool must hold at least one million tokens on each side and at least $1 million in total. Pharos withholds the quote if the spread or the price impact of selling 100,000 USDS exceeds 1%, or if the contract checks fail. The same pool cannot provide its own independent price check.",

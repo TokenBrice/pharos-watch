@@ -761,10 +761,10 @@ export const SUPPLY_PERIMETER_CHANGES = [
     marketWide: false,
   },
   // Legacy sUSDC counts the five independently backed Spark vaults on every read (#2813).
-  // Provisional until the first published five-vault observation after cutover.
+  // The 09:15:39 UTC generation first published this five-vault total.
   {
     stablecoinId: "susdc-spark-v1",
-    changedAt: Date.parse("2026-12-28T09:30:00Z") / 1000,
+    changedAt: Date.parse("2026-12-28T09:15:39Z") / 1000,
     chainIds: ["ethereum", "arbitrum", "base", "optimism", "unichain"],
     evidenceUrl: "https://github.com/sparkdotfi/spark-address-registry",
     marketWide: false,
