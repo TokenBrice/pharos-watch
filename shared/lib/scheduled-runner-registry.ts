@@ -205,17 +205,10 @@ const SCHEDULED_SLOT_PLAN_INPUTS = {
     // Serially ordered on purpose: the opportunistic supplemental catch-up and
     // the benchmark-registry retry both publish evidence that sync-yield-data
     // reads in the same slot, so they must land first. One serial chain keeps
-    // the trigger's declared peak at max(3, 1, 2) instead of summing the three
-    // jobs' budgets.
-    //
-    // `observe-rpc-provider-parity` is a second, independent chain: it shares
-    // the one invocation per two hours the yield publication already pays for, is
-    // strictly serial (one connection), and reads no yield output, so it must
-    // neither delay the publication nor inherit its chain's stop-on-failure.
-    // Declared peak: max(3, 1, 2) + 1 = 4/6, including catch-up Royco fanout.
+    // the trigger's declared peak at max(3, 1, 3) = 3/6 instead of summing the
+    // three jobs' budgets.
     jobChains: [
       ["sync-yield-supplemental", "fetch-tbill-rate", "sync-yield-data"],
-      ["observe-rpc-provider-parity"],
     ],
     taskPolicies: {
       "sync-yield-supplemental": { ...YIELD_SUPPLEMENTAL_TASK_POLICY, due: "conditional-admission" },

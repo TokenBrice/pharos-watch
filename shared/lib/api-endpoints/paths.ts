@@ -220,7 +220,6 @@ export const API_PATHS = {
   adminActionLog: () => "/api/admin-action-log",
   resetBlacklistSync: () => "/api/reset-blacklist-sync",
   debugSyncState: () => "/api/debug-sync-state",
-  rpcProviderTrial: () => "/api/rpc-provider-trial",
   remediateBlacklistAmountGaps: () => "/api/remediate-blacklist-amount-gaps",
   backfillDews: () => "/api/backfill-dews",
   adminTelegramBroadcast: () => "/api/admin-telegram-broadcast",

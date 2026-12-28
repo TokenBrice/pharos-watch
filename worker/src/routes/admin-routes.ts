@@ -1,4 +1,4 @@
-import { makeAdminRoute, makeConditionalIdempotentAdminRoute, makeIdempotentAdminRoute } from "../lib/route-wrappers";
+import { makeConditionalIdempotentAdminRoute, makeIdempotentAdminRoute } from "../lib/route-wrappers";
 import {
   defineLazyStaticRoute,
   defineStaticRoute,
@@ -35,24 +35,6 @@ function defineConditionalIdempotentAdminRoute<K extends EndpointKey>(
   );
 }
 
-/**
- * Read-only admin route: `makeAdminRoute` owns auth and no-store, and the module
- * is only imported after the admin check passes, so an unauthorized request
- * never loads the endpoint implementation.
- */
-function defineReadOnlyAdminRoute<K extends EndpointKey>(
-  key: K,
-  loadHandler: StaticRouteHandlerLoader<K>,
-): StaticRouteDefinition {
-  return defineStaticRoute(
-    key,
-    makeAdminRoute(key, async (context) => {
-      const handler = await loadHandler();
-      return handler(context);
-    }),
-  );
-}
-
 export const ADMIN_STATIC_ROUTES = [
   defineConditionalIdempotentAdminRoute(
     "backfill-dews",
@@ -66,8 +48,5 @@ export const ADMIN_STATIC_ROUTES = [
   ),
   defineLazyStaticRoute("admin-telegram-broadcast", () =>
     import("../telegram/admin/admin-telegram-broadcast").then(({ handleAdminTelegramBroadcast }) => handleAdminTelegramBroadcast),
-  ),
-  defineReadOnlyAdminRoute("rpc-provider-trial", () =>
-    import("../api/rpc-provider-trial").then(({ handleRpcProviderTrialReport }) => handleRpcProviderTrialReport),
   ),
 ] as const satisfies readonly StaticRouteDefinition[];

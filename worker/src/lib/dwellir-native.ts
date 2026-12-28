@@ -3,6 +3,11 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { isTronJsonRpcRead, tronRpcResponseByteLimit } from "@shared/lib/tron-jsonrpc";
 import { jsonRequestExecutor, type JsonRequestExecutor } from "./json-request";
 import { recordDwellirCredits } from "./rpc-provider-budget";
+import {
+  admitDwellirTransportRequest,
+  classifyDwellirRpcError,
+  recordDwellirTransportOutcome,
+} from "./dwellir-circuit";
 import { isResponseBodyTooLargeError } from "./response-body";
 
 /** Opaque transport capability, issued only after scheduled-runtime admission. */
@@ -45,6 +50,9 @@ export function createDwellirNativeCapability(
       if (!isMoveRead && !isTronRead && !isStarknetRead) {
         throw new Error("Dwellir native read is outside the admitted state-read surface");
       }
+      if (!(await admitDwellirTransportRequest(signal))) {
+        throw new Error("Dwellir circuit is open");
+      }
       const url = `${endpoint.baseUrl}${path}`;
       const options = {
         headers: { "X-Api-Key": apiKey },
@@ -67,11 +75,27 @@ export function createDwellirNativeCapability(
               typeof rpcError.message === "string") {
             rpcError.message = rpcError.message.split(apiKey).join("[redacted]");
           }
+          const rpcErrObj = rpcError !== null && typeof rpcError === "object"
+            ? {
+              code: "code" in rpcError && typeof rpcError.code === "number" ? rpcError.code : undefined,
+              message: "message" in rpcError && typeof rpcError.message === "string" ? rpcError.message : undefined,
+            }
+            : {};
+          recordDwellirTransportOutcome(classifyDwellirRpcError(rpcErrObj));
+        } else {
+          recordDwellirTransportOutcome("success");
         }
         return result;
       } catch (error) {
-        if (signal.aborted) throw signal.reason;
-        if (isResponseBodyTooLargeError(error)) throw error;
+        if (signal.aborted) {
+          recordDwellirTransportOutcome("neutral");
+          throw signal.reason;
+        }
+        if (isResponseBodyTooLargeError(error)) {
+          recordDwellirTransportOutcome("neutral");
+          throw error;
+        }
+        recordDwellirTransportOutcome("failure");
         // A provider's malformed JSON/error body must not echo a credential.
         throw new Error(toErrorMessage(error).split(apiKey).join("[redacted]"));
       }

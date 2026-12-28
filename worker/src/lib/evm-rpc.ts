@@ -8,6 +8,7 @@ import {
   type RpcEndpoint,
 } from "./chain-registry";
 import { recordDwellirCredits } from "./rpc-provider-budget";
+import { admitDwellirTransportRequest, observeDwellirJsonRpcOutcome } from "./dwellir-circuit";
 import { getRpcRequestObserver } from "./rpc-request-observer";
 import { ETHERSCAN_V2_BASE } from "./constants";
 import { decodeUint256Word } from "./evm-abi-codec";
@@ -637,11 +638,18 @@ export async function requestJsonRpcAtUrl(
   },
 ): Promise<JsonRpcTransportOutcome> {
   const observer = getRpcRequestObserver();
+  const dwellirRequest = isDwellirRpcUrl(rpcUrl);
   let attempted = false;
   const finish = (outcome: JsonRpcTransportOutcome): JsonRpcTransportOutcome => {
-    if (attempted && !options.signal?.aborted) observer?.onOutcome(rpcUrl, outcome);
+    if (attempted && !options.signal?.aborted) {
+      observer?.onOutcome(rpcUrl, outcome);
+      if (dwellirRequest) observeDwellirJsonRpcOutcome(outcome);
+    }
     return outcome;
   };
+  if (dwellirRequest && !(await admitDwellirTransportRequest(options.signal))) {
+    return { status: "control-error", error: new FetchRequestNotStartedError("admission-denied", 0) };
+  }
   const received: { response: Response | null } = { response: null };
   try {
     const fetched = await fetchTextWithRetry(
@@ -771,6 +779,11 @@ async function fetchJsonRpcOutcome<T>(
       break;
     }
     try {
+      if (isDwellirRpcUrl(rpcUrl) && !(await admitDwellirTransportRequest(options?.signal))) {
+        demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
+        failures.push(`${rpcUrl}: dwellir circuit open`);
+        continue;
+      }
       const result = await requestJsonRpcAtUrl(rpcUrl, { jsonrpc: "2.0", id: 1, method, params }, {
         signal: options?.signal,
         maxRetries,
@@ -946,6 +959,10 @@ async function runEvmRpcBatch<Value>(
     let used = false;
 
     try {
+      if (isDwellirRpcUrl(rpcUrl) && !(await admitDwellirTransportRequest(options?.signal))) {
+        demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
+        continue endpoints;
+      }
       for (let requestIndex = 0; requestIndex < requestCount; requestIndex += 1) {
         const remainingMs = options?.deadlineMs == null ? configuredTimeoutMs : options.deadlineMs - Date.now();
         if (remainingMs <= 0) return null;

@@ -10,7 +10,6 @@ import {
 import type { AuthenticatedApiKey } from "../lib/api-key-core";
 import type { CloudflareD1StatusBindings } from "../lib/env";
 import type { ChainRpcConfig } from "../lib/chain-registry";
-import type { RpcProviderTrialEnv } from "../lib/rpc-provider-parity/report";
 import type { FeedbackEnv } from "../api/feedback";
 import type { WorkerCanaryMode } from "../lib/canary-checks";
 import type { InternalRouteProbe } from "../lib/catalog-action-audit";
@@ -48,15 +47,6 @@ export interface FeedbackRouteFields {
   feedbackEnv: FeedbackEnv;
 }
 
-/**
- * Read-only env subset for the Dwellir supplemental-RPC trial report. Hydrating
- * it never enables Dwellir on the request path: it only carries the secret
- * presence, monthly cap and per-chain routing rollback into the report loader.
- */
-export interface DwellirBudgetRouteFields {
-  dwellirBudgetEnv: RpcProviderTrialEnv;
-}
-
 export interface ApiKeysRouteFields {
   apiKeyHashPepper: string | undefined;
 }
@@ -88,7 +78,6 @@ export interface RouteDependencyFieldMap {
   cloudflareD1StatusConfig: CloudflareD1StatusRouteFields;
   chainRpcs: ChainRpcRouteFields;
   coingeckoApiKey: CoingeckoRouteFields;
-  dwellirBudgetEnv: DwellirBudgetRouteFields;
   donorKeyClaimRateLimit: DonorKeyClaimRouteFields;
   keyPickupRateLimit: { keyPickupRateLimit: RateLimit | undefined };
   emailSender: { emailSender: SendEmail | undefined; emailDeliveryDisabled: boolean };

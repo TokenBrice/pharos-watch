@@ -97,7 +97,6 @@ function setupTakeoverFault(
 function expectStaleReconciled(db: LeaseDb, now: number) {
   expect(db.sqlite.prepare("SELECT degraded_reason FROM cron_runs ORDER BY id").all()).toEqual([
     { degraded_reason: "stale-slot-reconciled" },
-    { degraded_reason: "stale-slot-reconciled" },
   ]);
   for (const run of db.getRuns()) {
     expect(JSON.parse(run.metadata ?? "{}")).toMatchObject({ reason: "stale-slot-reconciled", reconciledAt: now });
@@ -294,7 +293,6 @@ describe("runScheduledSlotWithFence", () => {
     expect(result.status).toBe("ok");
     expect(fn).toHaveBeenCalledTimes(1);
     expect(db.getRuns()).toEqual([
-      expect.objectContaining({ job: "observe-rpc-provider-parity", status: "error", slot_started_at: slotStartedAt }),
       expect.objectContaining({
         job: "sync-yield-data", status: "error", slot_started_at: slotStartedAt, started_at: slotStartedAt + 20,
         duration_ms: 1_780_000, error: "scheduled slot heartbeat stale; child job progress abandoned [stale-slot-reconciled]",
@@ -312,7 +310,7 @@ describe("runScheduledSlotWithFence", () => {
       staleSlotTakeover: {
         previousOwner: "slot-owner-a", previousStartedAt: slotStartedAt, previousUpdatedAt: now - 1800,
         reconciliation: {
-          syntheticCronRuns: 2, progressRowsCleared: 1, leasesCleared: 1, notStartedCronRuns: 0,
+          syntheticCronRuns: 1, progressRowsCleared: 1, leasesCleared: 1, notStartedCronRuns: 0,
           abandonedJobs: [{ job: "sync-yield-data", progressStage: "publication", leaseOwner: "yield-owner-a", leaseUntil: now - 60 }],
         },
       },
@@ -413,7 +411,7 @@ describe("runScheduledSlotWithFence", () => {
     const summary = await sweepAt(db, now);
 
     expect(summary).toMatchObject({
-      candidateSlots: 1, slotsReconciled: 1, syntheticCronRuns: 2, progressRowsCleared: 1, leasesCleared: 1,
+      candidateSlots: 1, slotsReconciled: 1, syntheticCronRuns: 1, progressRowsCleared: 1, leasesCleared: 1,
     });
     expect(summary.abandonedSlots).toEqual([
       expect.objectContaining({
@@ -422,11 +420,6 @@ describe("runScheduledSlotWithFence", () => {
       }),
     ]);
     expect(db.getRuns()).toEqual([
-      expect.objectContaining({
-        job: "observe-rpc-provider-parity", status: "error", slot_started_at: staleSlotStartedAt,
-        started_at: staleSlotStartedAt, duration_ms: 0,
-        error: "scheduled slot abandoned; child execution unknown [stale-slot-reconciled]",
-      }),
       expect.objectContaining({
         job: "sync-yield-data", status: "error", slot_started_at: staleSlotStartedAt, started_at: staleSlotStartedAt + 20,
         error: "scheduled slot heartbeat stale; child job progress abandoned [stale-slot-reconciled]",
@@ -444,7 +437,7 @@ describe("runScheduledSlotWithFence", () => {
     expect(parseMeta(staleSlot?.metadata)).toMatchObject({
       error: "scheduled slot heartbeat stale; marked expired by later invocation",
       staleSlotReconciliation: {
-        syntheticCronRuns: 2, progressRowsCleared: 1, leasesCleared: 1, notStartedCronRuns: 0,
+        syntheticCronRuns: 1, progressRowsCleared: 1, leasesCleared: 1, notStartedCronRuns: 0,
         abandonedJobs: [{ job: "sync-yield-data", progressStage: "evaluation", leaseOwner: "yield-owner-a", leaseUntil: now - 60 }],
       },
     });
@@ -486,12 +479,11 @@ describe("runScheduledSlotWithFence", () => {
     const db = yieldSlotDb(now, staleSlotStartedAt);
 
     expect(await sweepAt(db, now)).toMatchObject({
-      slotsReconciled: 1, syntheticCronRuns: 2, notStartedCronRuns: 0, progressRowsCleared: 0, leasesCleared: 0,
+      slotsReconciled: 1, syntheticCronRuns: 1, notStartedCronRuns: 0, progressRowsCleared: 0, leasesCleared: 0,
     });
-    expect(db.getRuns().map((run) => run.job)).toEqual(["sync-yield-data", "observe-rpc-provider-parity"]);
+    expect(db.getRuns().map((run) => run.job)).toEqual(["sync-yield-data"]);
     expect(db.getRuns()).toEqual([
       expect.objectContaining({ job: "sync-yield-data", status: "error", slot_started_at: staleSlotStartedAt }),
-      expect.objectContaining({ job: "observe-rpc-provider-parity", status: "error", slot_started_at: staleSlotStartedAt }),
     ]);
     expect(slotMeta(db, "hourlyYieldSync", staleSlotStartedAt)).toMatchObject({
       staleSlotReconciliation: { notStartedCronRuns: 0, abandonedJobs: [] },
@@ -504,10 +496,10 @@ describe("runScheduledSlotWithFence", () => {
     const db = yieldSlotDb(now, staleSlotStartedAt, { progress: [null, "started", now - 1790, 5] });
 
     expect(await sweepAt(db, now)).toMatchObject({
-      slotsReconciled: 1, syntheticCronRuns: 2, notStartedCronRuns: 0, progressRowsCleared: 1, leasesCleared: 0,
+      slotsReconciled: 1, syntheticCronRuns: 1, notStartedCronRuns: 0, progressRowsCleared: 1, leasesCleared: 0,
     });
     expect(db.getProgress("sync-yield-data")).toBeUndefined();
-    expect(db.getRuns().map((run) => run.job)).toEqual(["observe-rpc-provider-parity", "sync-yield-data"]);
+    expect(db.getRuns().map((run) => run.job)).toEqual(["sync-yield-data"]);
     expect(slotMeta(db, "hourlyYieldSync", staleSlotStartedAt)).toMatchObject({
       staleSlotReconciliation: {
         progressRowsCleared: 1,
@@ -548,13 +540,12 @@ describe("runScheduledSlotWithFence", () => {
     const missingLeaseDb = yieldSlotDb(now, staleSlotStartedAt, { progress: ["yield-owner-a", "publication"] });
 
     expect(await sweepAt(missingLeaseDb, now)).toMatchObject({
-      candidateSlots: 1, slotsReconciled: 1, syntheticCronRuns: 2,
+      candidateSlots: 1, slotsReconciled: 1, syntheticCronRuns: 1,
       notStartedCronRuns: 0, progressRowsCleared: 1, leasesCleared: 0,
     });
     expect(missingLeaseDb.getProgress("sync-yield-data")).toBeUndefined();
-    expect(missingLeaseDb.getRuns().map((run) => run.job)).toEqual(["observe-rpc-provider-parity", "sync-yield-data"]);
+    expect(missingLeaseDb.getRuns().map((run) => run.job)).toEqual(["sync-yield-data"]);
     expect(missingLeaseDb.getRuns()).toEqual([
-      expect.objectContaining({ job: "observe-rpc-provider-parity", status: "error", slot_started_at: staleSlotStartedAt }),
       expect.objectContaining({ job: "sync-yield-data", status: "error", slot_started_at: staleSlotStartedAt }),
     ]);
     expect(runMeta(missingLeaseDb, "sync-yield-data")).toMatchObject({ leaseOwner: "yield-owner-a", leaseUntil: null });
@@ -562,14 +553,14 @@ describe("runScheduledSlotWithFence", () => {
     await expect(sweepAt(missingLeaseDb, now + 60)).resolves.toMatchObject({
       candidateSlots: 0, slotsReconciled: 0, syntheticCronRuns: 0,
     });
-    expect(missingLeaseDb.getRuns()).toHaveLength(2);
+    expect(missingLeaseDb.getRuns()).toHaveLength(1);
 
     const newerLeaseDb = yieldSlotDb(now, staleSlotStartedAt, {
       lease: ["yield-owner-new", now + 300, now - 60],
       progress: ["yield-owner-old", "publication"],
     });
     expect(await sweepAt(newerLeaseDb, now)).toMatchObject({
-      slotsReconciled: 1, syntheticCronRuns: 2, notStartedCronRuns: 0, progressRowsCleared: 1, leasesCleared: 0,
+      slotsReconciled: 1, syntheticCronRuns: 1, notStartedCronRuns: 0, progressRowsCleared: 1, leasesCleared: 0,
     });
     expect(newerLeaseDb.getProgress("sync-yield-data")).toBeUndefined();
     expect(newerLeaseDb.getLease("sync-yield-data")).toMatchObject({ lease_owner: "yield-owner-new", lease_until: now + 300 });

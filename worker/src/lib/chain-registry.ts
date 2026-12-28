@@ -106,8 +106,7 @@ const CCIP_ARCHIVE_ALCHEMY_CHAINS: Readonly<Record<string, { slug: string; verif
 };
 
 /**
- * Keyless near-head fallbacks for the Dwellir-only chains with no other endpoint. Each URL is also
- * the chain's parity comparator pin, which the parity lane calls directly rather than through routing.
+ * Keyless near-head fallbacks for the Dwellir-only chains with no other endpoint.
  * Admitted 2026-12-25: 159/159 checked state reads matched Dwellir over 2026-12-21..25 (one Cronos 503),
  * plus three serial numbered totalSupply reads per chain.
  */
@@ -283,22 +282,20 @@ function publicRegistryEndpoints(...urls: readonly (string | undefined)[]): RpcE
 // `plume`, `monad`, `mantle`, `morph-l2`, `abcore`, and `xlayer` are public-only
 // EVM chains required for usd1-bundle-oracle's multichain totalSupply() supply
 // aggregation.
-// `arc` is public-only for the Dwellir provider-parity observation lane
-// (`observe-rpc-provider-parity`), which compares Dwellir against the chain's
-// first registry operator.
+// `arc` retains public-only RPC capability.
 // Hemi retains public-only RPC capability for historical contract research;
 // registry capability does not authorize collection for delisted assets.
 const PUBLIC_ONLY_EVM_CHAINS = ["tempo", "plasma", "plume", "monad", "mantle", "morph-l2", "abcore", "xlayer", "sonic", "etherlink", "arc", "hemi", "robinhood"] as const;
 const PUBLIC_ONLY_OTHER_CHAINS = ["movement"] as const;
 const SOLANA_PUBLIC_RPC_CHAIN_ID = "solana";
 
-/** Owner-reviewed 2026-10-28 seven-day parity passes, plus chiliz and viction from the
+/** Owner-reviewed 2026-10-28 seven-day qualification passes, plus chiliz and viction from the
  * 2026-11-06 gate (#1723); capability alone is not admission.
  * Membership survives missing keys, ledger/circuit denial and routing rollback.
- * Re-admission requires a fresh passing seven-day gate (including freshness),
+ * Re-admission requires reviewed live/pinned verification evidence (including freshness),
  * resolution of the recorded failure, and a reviewed edit here. Short-window
- * parity does not prove long-span log completeness; scanners own that frontier.
- * Excluded: hyperevm (stale latest), xdc (freshness deficit); elysium stays supplemental pending parity.
+ * checks do not prove long-span log completeness; scanners own that frontier.
+ * Excluded: hyperevm (stale latest), xdc (freshness deficit); elysium stays supplemental pending review.
  * Incumbent-registry chains (including xlayer via Alchemy/public registry) attach Dwellir without this set.
  * Blast halted 2026-11-04. Flow re-admitted state-only 2026-12-21: 28/28 runs,
  * 27/27 matching states, 25 discriminating sentinels, p95 lag 6 <= 6 (finalized tag verified).

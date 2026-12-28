@@ -299,8 +299,8 @@ export async function getCircuitRecordsForSources(
  * recorded outcome for two probe intervals reverts to open.
  *
  * `allowHalfOpenProbe: false` is for consumers that never record an outcome
- * (Dwellir routing admission): they only pass a closed circuit and never move
- * open -> half-open, so recovery stays with the independent outcome writer.
+ * (e.g. Sui shadow gRPC): they only pass a closed circuit and never move
+ * open -> half-open, so recovery stays with live Dwellir traffic.
  * "preview" checks eligibility without reserving a new probe. A planner
  * must repeat normal admission once the dependencies for a real read exist.
  * Corrupt records and abandoned probes still receive the usual repairs.

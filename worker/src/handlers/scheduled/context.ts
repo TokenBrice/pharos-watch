@@ -18,8 +18,14 @@ import {
 import { logCronRun, type CronProgressReporter, type CronResult } from "../../lib/cron-logger";
 import { normalizeCgApiKey } from "../../lib/coingecko";
 import { buildChainRpcs, type ChainRpcConfig } from "../../lib/chain-registry";
-import { CIRCUIT_SOURCE } from "../../lib/constants";
-import { shouldAttemptFetch } from "../../lib/circuit-breaker";
+import {
+  admitDwellirRuntime,
+  createDwellirCircuitScope,
+  flushDwellirCircuitScope,
+  runWithDwellirCircuitScope,
+  type DwellirCircuitScope,
+  type DwellirRuntimeAdmission,
+} from "../../lib/dwellir-circuit";
 import { flushDwellirCredits, loadDwellirBudgetState } from "../../lib/rpc-provider-budget";
 import { settleAfterAbort, retainUntilDeadline, CRON_ABORT_GRACE_MS, CRON_ABORT_OBSERVATION_MARGIN_MS } from "../../lib/cron-abort-settlement";
 import { retainCommittedCronResultAfterAbort } from "../../lib/cron-result";
@@ -58,16 +64,18 @@ const CRON_SENTINEL_LEASE_POLL_MS = 2_500;
  * at most once. Unreadable ledger, exhausted budget, unavailable circuit, or
  * unexpected errors leave the original endpoint map unchanged.
  */
-const dwellirEnablementByChainRpcs = new WeakMap<Map<string, ChainRpcConfig>, Promise<void>>();
+const dwellirEnablementByChainRpcs = new WeakMap<Map<string, ChainRpcConfig>, Promise<DwellirRuntimeAdmission>>();
 
-async function applyDwellirEndpoints(runtime: ScheduledRuntimeContext): Promise<void> {
+async function applyDwellirEndpoints(runtime: ScheduledRuntimeContext): Promise<DwellirRuntimeAdmission> {
   const apiKey = runtime.env.DWELLIR_API_KEY;
-  if (!apiKey?.trim()) return;
+  if (!apiKey?.trim()) return { admitted: false, needsProbeClaim: false };
   const budget = await loadDwellirBudgetState(runtime.db, runtime.env, Math.floor(Date.now() / 1000));
-  if (!budget.usable) return;
-  // Only the parity job records dwellir-evm outcomes, so routing admission
-  // never claims a half-open probe that would admit every scheduled job.
-  if (!(await shouldAttemptFetch(runtime.db, CIRCUIT_SOURCE.DWELLIR_EVM, { allowHalfOpenProbe: false }))) return;
+  if (!budget.usable) return { admitted: false, needsProbeClaim: false };
+  // Preview-admit live Dwellir routing: jobs that actually issue Dwellir calls
+  // lazily claim open -> half-open probes and record the settled breaker verdict,
+  // while non-Dwellir jobs never waste a probe or write to D1.
+  const admission = await admitDwellirRuntime(runtime.db);
+  if (!admission.admitted) return admission;
 
   const disabledChains = parseDwellirRoutingDisabledChains(runtime.env.DWELLIR_ROUTING_DISABLED_CHAINS);
   const keyedChainRpcs = buildChainRpcs(runtime.env.ALCHEMY_API_KEY, runtime.env.DRPC_API_KEY, {
@@ -80,14 +88,15 @@ async function applyDwellirEndpoints(runtime: ScheduledRuntimeContext): Promise<
   }
   // Native readers share this exact admission decision; no second authority.
   runtime.dwellirNative = createDwellirNativeCapability(apiKey, disabledChains);
+  return admission;
 }
 
-function ensureDwellirEndpointsEnabled(runtime: ScheduledRuntimeContext): Promise<void> {
+function ensureDwellirEndpointsEnabled(runtime: ScheduledRuntimeContext): Promise<DwellirRuntimeAdmission> {
   const chainRpcs = runtime.chainRpcs;
   const pending = dwellirEnablementByChainRpcs.get(chainRpcs);
   if (pending) return pending;
 
-  const enablement = applyDwellirEndpoints(runtime).catch((error: unknown) => {
+  const enablement = applyDwellirEndpoints(runtime).catch((error: unknown): DwellirRuntimeAdmission => {
     logWorkerEvent({
       scope: "handler",
       level: "warn",
@@ -96,6 +105,7 @@ function ensureDwellirEndpointsEnabled(runtime: ScheduledRuntimeContext): Promis
       provider: "dwellir",
       error,
     });
+    return { admitted: false, needsProbeClaim: false };
   });
   dwellirEnablementByChainRpcs.set(chainRpcs, enablement);
   return enablement;
@@ -286,14 +296,17 @@ export function createScheduledRuntimeContext(
       const pending = fetchBudget.run(descriptor.maxConnections, combinedSlotSignal, async () => {
         // Contract C: opt this runtime into the Dwellir supplemental endpoints
         // (memoized, fail-closed) before the job body can read chainRpcs.
-        await ensureDwellirEndpointsEnabled(runtime);
+        const dwellirAdmission = await ensureDwellirEndpointsEnabled(runtime);
+        const dwellirScope: DwellirCircuitScope | null = dwellirAdmission.admitted
+          ? createDwellirCircuitScope(db, dwellirAdmission)
+          : null;
         // Only bounded tails need this pre-logger cancellation fence. Ordinary
         // exhausted jobs must retain logCronRun's controlled timeout accounting.
         if (bounded) assertSlotDeadline(deadline, combinedSlotSignal);
         const timeoutBudget = resolveCronTimeoutBudget(job, { deadline });
         const timeoutBudgetMetadata = getCronTimeoutBudgetMetadata(timeoutBudget);
         try {
-          return await logCronRun(db, job, async (signal, reportProgress, deadlineMs): Promise<CronResult> => {
+          const runLogged = () => logCronRun(db, job, async (signal, reportProgress, deadlineMs): Promise<CronResult> => {
             const slotMeta = {
               slotStartedAt: scheduled.slotStartedAt,
               scheduleKey: scheduled.scheduleKey,
@@ -433,11 +446,15 @@ export function createScheduledRuntimeContext(
               ...getRuntimeProducerIdentity(runtime, job),
             },
           });
+          return await (dwellirScope ? runWithDwellirCircuitScope(dwellirScope, runLogged) : runLogged());
         } finally {
-          // Contract C: drain this isolate's Dwellir credits after the job body
-          // settles; flushing never throws, so it cannot change the job result.
+          // Contract C: drain this isolate's Dwellir credits and live circuit
+          // verdict after the job body settles; neither throws or alters the result.
           await settleAfterAbort(
-            () => flushDwellirCredits(db, Math.floor(Date.now() / 1000)),
+            async () => {
+              await flushDwellirCircuitScope(dwellirScope);
+              await flushDwellirCredits(db, Math.floor(Date.now() / 1000));
+            },
             combinedSlotSignal
               ? AbortSignal.any([combinedSlotSignal, AbortSignal.timeout(deadline.remainingMs())])
               : AbortSignal.timeout(deadline.remainingMs()),

@@ -1,5 +1,4 @@
 import { fetchTbillRate } from "../../cron/fetch-tbill-rate";
-import { syncRpcProviderParity } from "../../cron/rpc-provider-parity";
 import { syncYieldData } from "../../cron/sync-yield-data";
 import { syncYieldSupplemental } from "../../cron/sync-yield-supplemental";
 import { INDEPENDENT_SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../cron/yield-sync/family-registry";
@@ -19,10 +18,8 @@ function buildHourlyYieldSlotGroups(runtime: ScheduledRuntimeContext) {
   let supplementalCatchUpRan = false;
   // Serially ordered on purpose: the catch-up and the benchmark refresh both
   // publish evidence the publication reads in the same slot.
-  // The independent one-connection parity chain is included in the registry's
-  // parallel-chain sum: catch-up 3 + parity 1 = 4 connections at peak.
   return bindScheduledSlotPlan("hourlyYieldSync", {
-    chainLabels: ["post-V9 yield publication", "dwellir parity observation"],
+    chainLabels: ["post-V9 yield publication"],
     implementations: {
       "sync-yield-supplemental": async (signal, reportProgress) => {
         const result = await syncYieldSupplemental(runtime.db, signal, runtime.chainRpcs, reportProgress, {
@@ -48,8 +45,6 @@ function buildHourlyYieldSlotGroups(runtime: ScheduledRuntimeContext) {
           runtime.env.ETHERSCAN_API_KEY ?? null,
           reportProgress,
         ),
-      "observe-rpc-provider-parity": (signal, reportProgress) =>
-        syncRpcProviderParity(runtime.db, runtime.env, signal, reportProgress),
     },
   });
 }
