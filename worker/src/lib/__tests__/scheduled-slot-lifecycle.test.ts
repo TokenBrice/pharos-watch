@@ -100,6 +100,28 @@ describe("event-entry scheduled lifecycle", () => {
     });
   });
 
+  it("rejects stale takeover before admission when ownership is lost before metadata write", async () => {
+    const now = Date.now() / 1000;
+    const slotStartedAt = now - 3600;
+    const db = makeLeaseDb({ slots: [makeRunningSlot("halfHourlyOffset", slotStartedAt, "dead", now - 1800)] });
+    const stalled = stallStatement(db, (sql) => sql.includes("SET metadata = ?") && sql.includes("execution_generation = ?"));
+    const body = vi.fn(async () => successfulSummary);
+    const run = runScheduledSlotWithFence(db, "halfHourlyOffset", body, {
+      owner: "claimant", slotStartedAt, deadline: createSlotDeadline(Date.now()),
+    });
+    const failure = expect(run).rejects.toThrow("ownership lost");
+    await vi.waitFor(() => expect(stalled.entered).toHaveBeenCalledTimes(1));
+    db.sqlite.prepare("UPDATE cron_slot_executions SET execution_owner = 'rival', execution_generation = 3 WHERE slot_key = ? AND slot_started_at = ?")
+      .run("halfHourlyOffset", slotStartedAt);
+    stalled.release();
+    await failure;
+    expect(body).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('"disposition":"delivered-not-admitted"'));
+    expect(db.getSlot("halfHourlyOffset", slotStartedAt)).toMatchObject({
+      state: "running", execution_owner: "rival", execution_generation: 3,
+    });
+  });
+
   it("bounds settlement with a stalled heartbeat and ignores its late write after takeover", async () => {
     const db = makeLeaseDb();
     const entryMs = Date.now();

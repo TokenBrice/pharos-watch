@@ -4,6 +4,7 @@ import type { ScheduledWorkerRole } from "@shared/lib/scheduled-runner-registry"
 import { logWorkerEvent, logWorkerEventArgs } from "./structured-log";
 import { createLeaseOwner } from "./cron-lease-primitives";
 import { boundedWindowWait, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
+import { runFencedBestEffort } from "./db";
 import { runVerifiedCas } from "./fenced-atomic-publish";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
@@ -591,7 +592,7 @@ async function claimScheduledSlotExecution(
       );
       checkpoint();
       staleSlotTakeover.reconciliation = reconciliation;
-      await runWithOverloadRetry(() =>
+      const updated = await runWithOverloadRetry(() =>
         db
           .prepare(
             `UPDATE cron_slot_executions
@@ -607,6 +608,9 @@ async function claimScheduledSlotExecution(
         3, undefined, windowWait(),
       );
       checkpoint();
+      if ((updated.meta.changes ?? 0) !== 1) {
+        throw new ScheduledSlotOwnershipLostError(slotKey, slotStartedAt);
+      }
       return {
         status: "claimed",
         executionGeneration: existing.execution_generation + 1,
@@ -1069,7 +1073,7 @@ export async function runScheduledSlotWithFence(
       // Replay-safe despite the increment: the first commit leaves state
       // 'running', which this owner alone can never re-enter. An admitted
       // generation is pinned; before admission only the unique owner is known.
-      await runWithOverloadRetry(() => db.prepare(
+      await runWithOverloadRetry(() => runFencedBestEffort(db.prepare(
         `UPDATE cron_slot_executions
             SET state = 'finished', result_status = 'error', finished_at = ?, updated_at = ?,
                 execution_generation = execution_generation + 1,
@@ -1080,7 +1084,7 @@ export async function runScheduledSlotWithFence(
               WHERE execution_schedule_key = cron_slot_executions.slot_key
                 AND execution_slot_started_at = cron_slot_executions.slot_started_at AND terminal_token IS NULL)`,
       ).bind(failedAt, failedAt, failedMetadata, failedMetadata,
-        slotKey, opts.slotStartedAt, owner, admittedGeneration).run(),
+        slotKey, opts.slotStartedAt, owner, admittedGeneration), "failure-marking"),
       3, undefined, boundedWindowWait(deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS)).catch((cleanupError: unknown) => {
           logWorkerEventArgs("lib", "warn", "[cron-slot] Fenced late-result cleanup failed:", cleanupError);
         });

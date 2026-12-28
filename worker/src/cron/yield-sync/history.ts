@@ -23,6 +23,9 @@ import {
   runWithOverloadRetry,
 } from "../../lib/d1-overload-retry";
 import {
+  runFencedBestEffort,
+} from "../../lib/db";
+import {
   logWorkerEvent,
 } from "../../lib/structured-log";
 import {
@@ -572,43 +575,45 @@ async function pruneYieldTablesOnce(
     const generationCutoffSec =
       startSec - YIELD_PUBLICATION_GENERATION_RETENTION_DAYS * DAY_SECONDS;
     await runWithOverloadRetry(
-      () => db
-        .prepare(
-          `/* pharos:yield-sync:publication-generation-retention-delete */
-           WITH protected_generations AS (
-             SELECT generation_id
-               FROM (
-                 SELECT generation_id
-                   FROM yield_publication_generations
-                  ORDER BY started_at DESC
-                  LIMIT 1
-               )
-             UNION
-             SELECT generation_id
-               FROM (
-                 SELECT generation_id
-                   FROM yield_publication_generations
-                  WHERE state = 'published'
-                  ORDER BY COALESCE(published_at, started_at) DESC, started_at DESC
-                  LIMIT 1
-               )
-             UNION
-             SELECT generation_id
-               FROM (
-                 SELECT generation_id
-                   FROM yield_publication_generations
-                  WHERE state = 'failed'
-                  ORDER BY COALESCE(failed_at, started_at) DESC, started_at DESC
-                  LIMIT 1
-               )
-           )
-           DELETE FROM yield_publication_generations
-            WHERE state IN ('published', 'failed')
-              AND COALESCE(published_at, failed_at, started_at) < ?
-              AND generation_id NOT IN (SELECT generation_id FROM protected_generations)`,
-        )
-        .bind(generationCutoffSec)
-        .run(),
+      () => runFencedBestEffort(
+        db
+          .prepare(
+            `/* pharos:yield-sync:publication-generation-retention-delete */
+             WITH protected_generations AS (
+               SELECT generation_id
+                 FROM (
+                   SELECT generation_id
+                     FROM yield_publication_generations
+                    ORDER BY started_at DESC
+                    LIMIT 1
+                 )
+               UNION
+               SELECT generation_id
+                 FROM (
+                   SELECT generation_id
+                     FROM yield_publication_generations
+                    WHERE state = 'published'
+                    ORDER BY COALESCE(published_at, started_at) DESC, started_at DESC
+                    LIMIT 1
+                 )
+               UNION
+               SELECT generation_id
+                 FROM (
+                   SELECT generation_id
+                     FROM yield_publication_generations
+                    WHERE state = 'failed'
+                    ORDER BY COALESCE(failed_at, started_at) DESC, started_at DESC
+                    LIMIT 1
+                 )
+             )
+             DELETE FROM yield_publication_generations
+              WHERE state IN ('published', 'failed')
+                AND COALESCE(published_at, failed_at, started_at) < ?
+                AND generation_id NOT IN (SELECT generation_id FROM protected_generations)`,
+          )
+          .bind(generationCutoffSec),
+        "loser-is-noop",
+      ),
       3,
       signal,
       PRUNE_RETRY_OPTIONS,

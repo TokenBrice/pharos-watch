@@ -3,6 +3,7 @@ import {
   TELEGRAM_PROCESSED_UPDATE_RETENTION_SEC,
   TELEGRAM_PROCESSING_STALE_SEC,
 } from "../common/constants";
+import { logTelegramEvent } from "../common/log";
 import { d1ChangeCount } from "../delivery/operation-batch";
 import { unixNowSec as unixNow } from "@shared/lib/time-constants";
 
@@ -82,8 +83,8 @@ export interface TelegramProcessedUpdateClaimRef {
 export async function markTelegramProcessedUpdateProcessed(
   db: D1Database,
   input: TelegramProcessedUpdateClaimRef & { nowSec: number; errorClass?: string | null },
-): Promise<void> {
-  await db
+): Promise<boolean> {
+  const result = await db
     .prepare(
       `UPDATE telegram_processed_updates
           SET status = 'processed', processed_at = ?, error_class = ?
@@ -91,6 +92,16 @@ export async function markTelegramProcessedUpdateProcessed(
     )
     .bind(input.nowSec, input.errorClass ?? null, input.updateId, input.claimedAt)
     .run();
+  const marked = d1ChangeCount(result) > 0;
+  if (!marked) {
+    logTelegramEvent({
+      level: "warn",
+      message: "telegram processed-update claim lost before completion",
+      action: "processed-update-dedupe",
+      reason: "claim-superseded",
+    });
+  }
+  return marked;
 }
 
 /** Drops this request's unfinished claim so Telegram's redelivery of the update is processed. */

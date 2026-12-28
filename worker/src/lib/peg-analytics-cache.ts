@@ -1,6 +1,7 @@
 import { logWorkerEvent, logWorkerEventArgs } from "./structured-log";
 import { getCache, setCacheIfNewer, type CacheWriteResult } from "./db-cache";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { runFencedBestEffort } from "./db";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -60,10 +61,12 @@ async function deleteInspectedPegAnalyticsCache(
   db: D1Database,
   row: { value: string; updatedAt: number },
 ): Promise<void> {
-  await runWithOverloadRetry(() => db
-    .prepare("DELETE FROM cache WHERE key = ? AND value = ? AND updated_at = ?")
-    .bind(PEG_ANALYTICS_CACHE_KEY, row.value, row.updatedAt)
-    .run());
+  await runWithOverloadRetry(() => runFencedBestEffort(
+    db
+      .prepare("DELETE FROM cache WHERE key = ? AND value = ? AND updated_at = ?")
+      .bind(PEG_ANALYTICS_CACHE_KEY, row.value, row.updatedAt),
+    "loser-is-noop",
+  ));
 }
 
 async function writePegAnalyticsCache(

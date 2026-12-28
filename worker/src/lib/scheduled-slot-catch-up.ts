@@ -12,6 +12,7 @@ import {
 } from "@shared/types/slot-catch-up";
 import type { ScheduledEnv } from "./env";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { runFencedBestEffort } from "./db";
 import { STALE_SLOT_ERROR } from "./scheduled-slot-reconciliation";
 import { sweepStaleScheduledSlotExecutions } from "./scheduled-slot-fence";
 import { resolveScheduledSlotPolicy } from "./scheduled-slot-policy";
@@ -22,7 +23,7 @@ export async function recordSlotCatchUpDisposition(
   db: D1Database, message: SlotCatchUpMessage, disposition: SlotCatchUpStatus["disposition"],
 ): Promise<void> {
   try {
-    await runWithOverloadRetry(() => db.prepare(
+    await runWithOverloadRetry(() => runFencedBestEffort(db.prepare(
       `UPDATE cache SET value = json_set(value, '$.disposition', ?), updated_at = unixepoch()
        WHERE key = ? AND json_valid(value)
          AND json_extract(value, '$.slotStartedAt') = ?
@@ -30,7 +31,7 @@ export async function recordSlotCatchUpDisposition(
          AND json_extract(value, '$.armedByInvocationId') = ?
          AND json_extract(value, '$.disposition') IS NOT 'expired'`,
     ).bind(disposition, getSlotCatchUpCacheKey(message.scheduleKey), message.slotStartedAt,
-      message.armedAt, message.armedByInvocationId).run());
+      message.armedAt, message.armedByInvocationId), "loser-is-noop"));
   } catch (error) {
     logWorkerEvent({ scope: "handler", level: "warn", event: "scheduled-slot-catch-up-record-failed",
       message: "Could not persist catch-up disposition", error,
