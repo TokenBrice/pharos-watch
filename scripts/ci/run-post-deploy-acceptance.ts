@@ -354,11 +354,7 @@ export async function runPostDeployAcceptance({
       const expectedRunIdNum = parsePositiveRunInt(expectedPagesRunId);
       const expectedRunAttemptNum = parsePositiveRunInt(expectedPagesRunAttempt);
       const requireRunMatch = requirePagesRunIdentity || expectedPagesRunId !== undefined || expectedPagesRunAttempt !== undefined;
-      const requireAttemptMatch = requirePagesRunIdentity || expectedPagesRunAttempt !== undefined;
-      const expectedIdentityValid = !requireRunMatch || (
-        expectedRunIdNum !== null
-        && (!requireAttemptMatch || expectedRunAttemptNum !== null)
-      );
+      const expectedIdentityValid = !requireRunMatch || (expectedRunIdNum !== null && expectedRunAttemptNum !== null);
       const maxAttempts = requireRunMatch && expectedIdentityValid ? PAGES_SAME_SHA_POLL_ATTEMPTS : 1;
 
       let response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
@@ -381,17 +377,17 @@ export async function runPostDeployAcceptance({
         sameShaOlder = false;
         sameShaNewer = false;
 
-        if (!response.ok || !expectedPagesCommit || releaseCommit !== expectedPagesCommit || !requireRunMatch) {
+        if (!response.ok || !expectedPagesCommit || releaseCommit !== expectedPagesCommit || !requireRunMatch || !expectedIdentityValid) {
           return;
         }
         const liveRunIdNum = parsePositiveRunInt(releaseRunId);
         const liveRunAttemptNum = parsePositiveRunInt(releaseRunAttempt);
-        if (expectedRunIdNum !== null && liveRunIdNum !== null) {
+        if (expectedRunIdNum !== null && expectedRunAttemptNum !== null && liveRunIdNum !== null) {
           if (liveRunIdNum > expectedRunIdNum) {
             sameShaNewer = true;
           } else if (liveRunIdNum < expectedRunIdNum) {
             sameShaOlder = true;
-          } else if (expectedRunAttemptNum !== null && liveRunAttemptNum !== null) {
+          } else if (liveRunAttemptNum !== null) {
             if (liveRunAttemptNum > expectedRunAttemptNum) sameShaNewer = true;
             else if (liveRunAttemptNum < expectedRunAttemptNum) sameShaOlder = true;
           }
@@ -408,17 +404,21 @@ export async function runPostDeployAcceptance({
       const commitMatches = typeof expectedPagesCommit === "string"
         && expectedPagesCommit.length > 0
         && releaseCommit === expectedPagesCommit;
-      const newerCommit = response.ok && isSuccessorCommit(expectedPagesCommit, releaseCommit);
+      const newerCommit = expectedIdentityValid && response.ok && isSuccessorCommit(expectedPagesCommit, releaseCommit);
       const runIdentityMatches = !requireRunMatch || (
         expectedIdentityValid
         && expectedRunIdNum !== null
+        && expectedRunAttemptNum !== null
         && parsePositiveRunInt(releaseRunId) === expectedRunIdNum
-        && (!requireAttemptMatch || (expectedRunAttemptNum !== null && parsePositiveRunInt(releaseRunAttempt) === expectedRunAttemptNum))
+        && parsePositiveRunInt(releaseRunAttempt) === expectedRunAttemptNum
       );
       const refreshSatisfied = !requirePagesRefreshComplete || releaseRefreshComplete === true;
 
       let outcome: PostDeployAcceptanceOutcome;
-      if (newerCommit) {
+      if (!expectedIdentityValid) {
+        identityFailures.push("pages-shell expected release identity");
+        outcome = "failed";
+      } else if (newerCommit) {
         superseded.add(`Pages by ${String(releaseCommit)}`);
         outcome = "superseded";
       } else if (sameShaNewer) {

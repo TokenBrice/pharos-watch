@@ -506,7 +506,7 @@ describe("deploy safety and credential isolation", () => {
       const ghStub = join(tmpBin, "gh");
       writeFileSync(
         ghStub,
-        "#!/usr/bin/env bash\nif [[ \"${STUB_GH_EXIT:-0}\" != \"0\" ]]; then exit \"${STUB_GH_EXIT}\"; fi\nprintf '%s' \"${STUB_RUNS_JSON:-{\\\"workflow_runs\\\":[]}}\"\n",
+        "#!/usr/bin/env bash\nif [[ \"${STUB_GH_EXIT:-0}\" != \"0\" ]]; then exit \"${STUB_GH_EXIT}\"; fi\nprintf '%s' \"$STUB_RUNS_JSON\"\n",
       );
       chmodSync(ghStub, 0o755);
       const runVerdict = (envOverrides: Record<string, string>) => {
@@ -536,6 +536,7 @@ describe("deploy safety and credential isolation", () => {
             GITHUB_RUN_ATTEMPT: "1",
             GH_TOKEN: "stub",
             GH_REPO: "TokenBrice/pharos-watch",
+            STUB_RUNS_JSON: '{"workflow_runs":[]}',
             ...envOverrides,
           },
         });
@@ -553,10 +554,11 @@ describe("deploy safety and credential isolation", () => {
       expect(runClassifier({ PLAN_RESULT: "success", WORKER_PARITY_FAILED: "true", PAGES_REQUIRED: "false", PREPARE_RESULT: "skipped", RELEASE_RESULT: "skipped", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "failure", ordering_unavailable: "false" });
       // Obsolete rerun stands down when a strictly newer non-cancelled scheduled run exists.
       expect(runClassifier({ STUB_RUNS_JSON: '{"workflow_runs":[{"id":101,"conclusion":"failure"}]}', PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "false" });
-      // On reruns (attempt > 1), API failure or invalid/malformed JSON stands down (unavailable) and flags ordering_unavailable=true.
+      // On reruns (attempt > 1), API failure or invalid/malformed JSON or non-integer run IDs stand down (unavailable) and flag ordering_unavailable=true.
       expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_GH_EXIT: "1", PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
       expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_RUNS_JSON: "not-json", PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "failure", ACCEPTANCE_RESULT: "skipped", ACCEPTANCE_VERDICT: "" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
       expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_RUNS_JSON: "{}", PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
+      expect(runClassifier({ GITHUB_RUN_ATTEMPT: "2", STUB_RUNS_JSON: '{"workflow_runs":[{"id":"101","conclusion":"failure"}]}', PLAN_RESULT: "success", WORKER_PARITY_FAILED: "false", PAGES_REQUIRED: "true", PREPARE_RESULT: "success", RELEASE_RESULT: "success", ACCEPTANCE_RESULT: "success", ACCEPTANCE_VERDICT: "passed" })).toEqual({ outcome: "unavailable", ordering_unavailable: "true" });
     } finally {
       rmSync(tmpBin, { recursive: true, force: true });
     }

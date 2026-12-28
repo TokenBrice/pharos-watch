@@ -693,25 +693,26 @@ describe("deploy-cloudflare parallel acceptance and dependency-free canaries", (
     expect(newerRun.acceptance.outcome).toBe("superseded");
     expect(newerRun.exitCode).toBe(0);
 
-    // Empty or missing expected release outputs fail closed under REQUIRE_PAGES_RUN_IDENTITY=true.
-    for (const badInputs of [
-      { expectedPagesRunId: "", expectedPagesRunAttempt: "1" },
-      { expectedPagesRunId: undefined, expectedPagesRunAttempt: "1" },
-      { expectedPagesRunId: "200", expectedPagesRunAttempt: "" },
-      { expectedPagesRunId: "200", expectedPagesRunAttempt: undefined },
+    // Empty or missing expected release outputs fail closed even when a newer run or successor commit is live,
+    // and supplying only expectedPagesRunId without expectedPagesRunAttempt also fails closed.
+    const ancestor = spawnSync("git", ["rev-parse", "HEAD~1"], { encoding: "utf8" }).stdout.trim();
+    for (const [label, opts, livePayload] of [
+      ["empty runId", { expectedPagesCommit: head, expectedPagesRunId: "", expectedPagesRunAttempt: "1", requirePagesRunIdentity: true }, { commit: head, runId: "201", runAttempt: "1", refreshComplete: true }],
+      ["missing runId", { expectedPagesCommit: head, expectedPagesRunId: undefined, expectedPagesRunAttempt: "1", requirePagesRunIdentity: true }, { commit: head, runId: "201", runAttempt: "1", refreshComplete: true }],
+      ["empty attempt vs newer run", { expectedPagesCommit: head, expectedPagesRunId: "200", expectedPagesRunAttempt: "", requirePagesRunIdentity: true }, { commit: head, runId: "201", runAttempt: "1", refreshComplete: true }],
+      ["missing attempt vs successor commit", { expectedPagesCommit: ancestor, expectedPagesRunId: "200", expectedPagesRunAttempt: undefined, requirePagesRunIdentity: true }, { commit: head, runId: "201", runAttempt: "1", refreshComplete: true }],
+      ["runId alone without flag", { expectedPagesCommit: head, expectedPagesRunId: "200", expectedPagesRunAttempt: undefined, requirePagesRunIdentity: false }, { commit: head, runId: "200", runAttempt: "1", refreshComplete: true }],
     ] as const) {
       const res = await runPostDeployAcceptance({
         pagesDeployed: true,
         workerDeployed: false,
-        expectedPagesCommit: head,
-        ...badInputs,
-        requirePagesRunIdentity: true,
+        ...opts,
         requirePagesRefreshComplete: true,
         sleep: noSleep,
-        fetchJson: async () => pagesRelease({ payload: { commit: head, runId: "199", runAttempt: "1", refreshComplete: true } }),
+        fetchJson: async () => pagesRelease({ payload: livePayload }),
       });
-      expect(res.acceptance.outcome, JSON.stringify(badInputs)).toBe("failed");
-      expect(res.exitCode, JSON.stringify(badInputs)).toBe(1);
+      expect(res.acceptance.outcome, label).toBe("failed");
+      expect(res.exitCode, label).toBe(1);
     }
   });
 
