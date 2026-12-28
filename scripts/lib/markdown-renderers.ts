@@ -25,6 +25,7 @@ import {
   failureScenarioDossierDescription,
   failureScenarioDossierPath,
   failureScenarioDossierTitle,
+  groupFailureScenariosByEntry,
   partitionFailureScenarioDossiers,
 } from "@shared/lib/failure-scenarios";
 import { GENIUS_REGIME_STATE } from "@shared/lib/compliance-regime-state";
@@ -1249,12 +1250,22 @@ export function renderScenariosHubMarkdown(now?: Date): string {
       ...(latest ? { dateModified: latest.slice(0, 10) } : {}),
     }),
     "# How stablecoins could break",
-    "Curated hypothetical stress analyses for selected stablecoins. A maintainer approves each scenario's exact text; none is a prediction, an observed compromise, or a Safety Score input.",
+    "Curated hypothetical stress analyses grouped by what gives way first. A maintainer approves each scenario's exact text; none is a prediction, an observed compromise, or a Safety Score input.",
     scenarios.length === 0
       ? "None published. Approved failure scenarios appear here once maintainer review passes."
-      : scenarios.map(({ coin, scenario, reviewedAt }) =>
-        `- ${mdLink(`${coin.symbol}: ${scenario.title}`, failureScenarioDossierPath(coin.id))} (content approved ${reviewedAt.slice(0, 10)}; ${mdLink("on the profile", `${buildStablecoinUrl(coin.id)}#how-it-breaks`)}): ${cleanProse(scenario.thesis)}`,
-      ).join("\n"),
+      : groupFailureScenariosByEntry(scenarios)
+          .map(({ group, entries }) =>
+            [
+              `## ${group.label} (${entries.length})`,
+              group.description,
+              entries
+                .map(({ coin, scenario, reviewedAt }) =>
+                  `- ${mdLink(`${coin.symbol}: ${scenario.title}`, failureScenarioDossierPath(coin.id))} (evidence pinned ${scenario.evidencePin.observedAt.slice(0, 10)}; content approved ${reviewedAt.slice(0, 10)}; ${mdLink("on the profile", `${buildStablecoinUrl(coin.id)}#how-it-breaks`)}): ${cleanProse(scenario.thesis)}`,
+                )
+                .join("\n"),
+            ].join("\n\n"),
+          )
+          .join("\n\n"),
   ]);
 }
 

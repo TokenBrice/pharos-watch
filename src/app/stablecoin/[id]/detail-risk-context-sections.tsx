@@ -8,7 +8,9 @@ import { NoticeStack, placeCoinNotices } from "@/components/coin-notice";
 import { AccessPosturePanel } from "@/components/stablecoin-detail/access-posture-panel";
 import { CustodyModule } from "@/components/stablecoin-detail/custody-card";
 import { EvidenceStateStrip } from "@/components/stablecoin-detail/evidence-module";
+import { FailureScenarioPreviewCard } from "@/components/stablecoin-detail/failure-scenario/failure-scenario-preview-card";
 import type { FailureScenarioSelection } from "@/components/stablecoin-detail/failure-scenario/scenario-model";
+import type { FailureScenarioPreview } from "@/components/stablecoin-detail/failure-scenario/scenario-preview";
 import { DependencyContextShell } from "@/components/stablecoin-detail/dependency-context-shell";
 import { NoHolderRouteSection } from "@/components/stablecoin-detail/redemption-route-evidence";
 import { RegulatoryStandingCard } from "@/components/stablecoin-detail/regulatory-standing-card";
@@ -65,37 +67,8 @@ export function FailureScenarioDossierLink({ coinId, id }: { coinId: string; id?
   );
 }
 
-/** What an approved scenario's profile teaser shows; the published dossier owns the full record. */
-export interface FailureScenarioTeaser {
-  isDraft: false;
-  title: string;
-  thesis: string;
-  stepCount: number;
-  /** UTC day (YYYY-MM-DD) of the content approval. */
-  reviewedOn: string;
-}
-
-/** An unpublished draft (development only) has no dossier to link, so it carries the full record. */
-export type DetailFailureScenario = FailureScenarioTeaser | (FailureScenarioSelection & { isDraft: true });
-
-function FailureScenarioTeaserCard({ coinId, teaser }: { coinId: string; teaser: FailureScenarioTeaser }) {
-  return (
-    <section id="failure-scenario" aria-labelledby="failure-scenario-title" className={cn("pharos-card-shell space-y-3 p-4 sm:p-5", SECTION_SCROLL_MT)}>
-      <p className="text-xs text-muted-foreground">Hypothetical scenario · not a prediction · not a Safety Score input</p>
-      <h3 id="failure-scenario-title" className={DETAIL_MODULE_TITLE_CLASS}>{teaser.title}</h3>
-      <p className="max-w-3xl text-sm leading-relaxed text-foreground/90 text-pretty">{teaser.thesis}</p>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          <span className="pharos-numeric">{teaser.stepCount}</span> steps · Last reviewed{" "}
-          <time dateTime={teaser.reviewedOn}>{teaser.reviewedOn}</time>
-        </p>
-        <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
-          <IntentLink href={`/learn/scenarios/${coinId}/`}>Read the full failure scenario &rarr;</IntentLink>
-        </Button>
-      </div>
-    </section>
-  );
-}
+/** An approved profile preview carries the graph and key figures; an unpublished draft (dev only) carries the full record. */
+export type DetailFailureScenario = FailureScenarioPreview | (FailureScenarioSelection & { isDraft: true });
 
 /** Beyond this many reviewed slices Reserves outgrows the Safety Score card, so the two stack. */
 const PAIRED_RESERVES_MAX_SLICES = 5;
@@ -713,12 +686,12 @@ export function DetailRiskContextSections({
             icon={Unlink}
             active={activeBannerId === "how-it-breaks"}
           />
-          {/* The published dossier (`/learn/scenarios/<id>/`, the path
-              `failureScenarioDossierPath` owns) holds the stages, figures and
-              sources; inlining them added over 110 KB to these profiles. */}
+          {/* The published profile renders the visual path and key figures
+              synchronously, keeping stage narratives, defenders, falsifiers and
+              sources on `/learn/scenarios/<id>/`. */}
           {failureScenario.isDraft
             ? <FailureScenarioModule selection={failureScenario} />
-            : <FailureScenarioTeaserCard coinId={viewModel.id} teaser={failureScenario} />}
+            : <FailureScenarioPreviewCard coinId={viewModel.id} preview={failureScenario} />}
         </div>
       ) : null}
 
