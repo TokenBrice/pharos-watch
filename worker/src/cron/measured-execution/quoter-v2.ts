@@ -324,7 +324,7 @@ export async function quoteAeroPricingRoutes(
               const retry = rpcBudget.stopReason ? null : await execute(route.calls);
               decoded.push(retry ? decodeAeroRoute(route, retry) : rpcBudget.stopReason ?? "quoter-rpc-unavailable");
             } catch (error) {
-              if (signal.aborted) throw error;
+              if (signal.aborted && !rpcBudget.stopReason) throw error;
               decoded.push(rpcBudget.stopReason ?? "quoter-rpc-unavailable");
             }
           }
@@ -332,7 +332,8 @@ export async function quoteAeroPricingRoutes(
         },
       });
       batch.forEach((route, i) => { outcomes[route.index] = results[i]; });
-    } catch {
+    } catch (error) {
+      if (signal.aborted && !rpcBudget.stopReason) throw error;
       for (const route of batch) outcomes[route.index] = rpcBudget.stopReason ?? "group-probe-failed";
     }
   }

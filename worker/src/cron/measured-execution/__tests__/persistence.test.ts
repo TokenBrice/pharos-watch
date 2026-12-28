@@ -128,6 +128,9 @@ describe("measured execution publication", () => {
 });
 
 describe("measured execution durable publication", () => {
+  const pubGen = (db: D1Database, id: string, at: number) =>
+    db.prepare("INSERT INTO dex_liquidity_publication_generations(generation_id,started_at,state,expected_row_count,written_row_count,current_row_count,created_at,published_at) VALUES(?,?,'published',1,1,1,?,?)").bind(id, at, at, at).run();
+
   it("preserves Slipstream generation and expiry on carry", async () => {
     const { db } = databases.open();
     const target = aeroTarget({ chain: "base", pricingFactoryAddress: "0x9cb220581b91b0c83223012fe69688b92ad07a76" });
@@ -139,37 +142,38 @@ describe("measured execution durable publication", () => {
     expect(rows.targets).toEqual([target]);
     expect(rows.generationByTargetId.get(target.targetId)).toBe(generationId);
     expect((await loadProbes(db, expiry + 1)).targets).toEqual([]);
-    const write = (targets: MeasuredTarget[]) => rememberPricingProbeTargets(db, "dex-liquidity-2000", targets, 2000);
+    const write = (t: MeasuredTarget[]) => rememberPricingProbeTargets(db, "dex-liquidity-2000", t, 2000);
     const read = () => loadProbes(db, 5000, undefined, new Set(["usdt-tether"]));
     const valid = aeroTarget();
     expect(await write([valid, { ...valid, tickSpacing: 32768 }, { ...valid, protocol: "aero" },
       aeroTarget({ pricingFactoryAddress: valid.tokenIn.address })])).toBe("invalid-descriptor");
+    expect((await read()).telemetry).toMatchObject({ status: "ok", pricingOnly: "missing-generation" });
+    expect((await loadPricingCarry(db, ["aero-slipstream-api"], 5000))?.entries).toEqual([]);
+    await pubGen(db, "dex-liquidity-2000", 2000);
     expect((await read()).generationByTargetId.get(valid.targetId)).toBe("dex-liquidity-2000");
     await db.prepare("UPDATE cache SET value='!' WHERE key='dex-measured-pricing-only-catalog:v1'").run();
-    expect((await read()).telemetry).toMatchObject({ status: "ok", pricingOnly: "read-error" });
+    expect((await read()).telemetry).toMatchObject({ status: "partial", pricingOnly: "read-error" });
     await db.prepare("DROP TABLE cache").run();
     expect(await write([])).toBe("write-error");
   });
 
   it("carries failed chains and fences withdrawn pools", async () => {
     const { db, sqlite } = databases.open(), eth = aeroTarget(), source = "aero-slipstream-api";
+    const eth2 = aeroTarget({ poolId: "ethereum:0x" + "9".repeat(40) });
     const base = aeroTarget({ chain: "base", pricingFactoryAddress: "0x9cb220581b91b0c83223012fe69688b92ad07a76" });
     const id = (n: number) => "dex-liquidity-" + n;
     const publish = async (at: number, targets: MeasuredTarget[], failure = "") => {
       const prior = await loadPricingCarry(db, [failure], at);
-      sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
-        (generation_id,started_at,state,expected_row_count,written_row_count,current_row_count,created_at,published_at)
-        VALUES (?,?,'published',1,1,1,?,?)`).run(id(at), at, at, at);
+      await pubGen(db, id(at), at);
       return rememberPricingProbeTargets(db, id(at), targets, at, undefined, prior);
     };
     const read = (at = 5000) => loadProbes(db, at);
-    await publish(1000, [eth, base]);
+    await publish(1000, [eth, eth2, base]);
     expect(await publish(2000, [], source)).toBe("source-unavailable");
-    expect((await read()).targets).toEqual([eth, base]);
-    const next = { ...base, capturedAt: 3000 };
-    expect(await publish(3000, [next, { ...eth, capturedAt: 3000 }], source + ":ethereum")).toBe("partial");
-    expect(await read()).toMatchObject({ targets: [{ capturedAt: 3000 }, { capturedAt: 1000 }],
-      generationByTargetId: new Map([[eth.targetId, id(1000)], [base.targetId, id(3000)]]) });
+    expect((await read()).targets).toEqual([eth, eth2, base]);
+    expect(await publish(3000, [{ ...base, capturedAt: 3000 }, { ...eth2, capturedAt: 3000 }], source + ":ethereum")).toBe("partial");
+    expect(await read()).toMatchObject({ targets: [{ capturedAt: 3000 }, { capturedAt: 3000 }, { capturedAt: 1000 }],
+      generationByTargetId: new Map([[eth.targetId, id(1000)], [eth2.targetId, id(3000)], [base.targetId, id(3000)]]) });
     expect((await read(88000)).telemetry).toMatchObject({ expired: 1, invalid: 0 });
     sqlite.exec(`UPDATE cache SET value=json_insert(value,'$.targets[#]',0)`);
     expect((await read(88000)).telemetry).toMatchObject({ expired: 1, invalid: 1, pricingOnly: "invalid-descriptor" });
@@ -243,40 +247,30 @@ describe("measured execution durable publication", () => {
   });
 
   it("records supplemental active quote ownership", async () => {
-    const { db, sqlite, target, inventory: targetGeneration } = await stageEthereum();
-    await publishGeneration({
-      db, targetGeneration, outcomes: [fail(target)], generationId: "supplemental-quotes", quotedAt: 1_060,
-      producerScheduleKey: "halfHourlyMeasuredExecutionSupplemental",
-    });
-    expect(sqlite.prepare(
-      `SELECT surface, producer_schedule_key, producer_job, producer_path, state FROM ${ledger} WHERE generation_id = ?`,
-    ).get("supplemental-quotes")).toEqual({
-      surface: "dex-measured-execution-quotes",
-      producer_schedule_key: "halfHourlyMeasuredExecutionSupplemental",
-      producer_job: "sync-cl-exit-depth",
-      producer_path: "halfHourlyMeasuredExecutionSupplemental",
-      state: "published",
+    const { db, sqlite, target, inventory: gen } = await stageEthereum();
+    await publishGeneration({ db, targetGeneration: gen, outcomes: [fail(target)], generationId: "supplemental-quotes",
+      quotedAt: 1_060, producerScheduleKey: "halfHourlyMeasuredExecutionSupplemental" });
+    expect(sqlite.prepare(`SELECT surface, producer_schedule_key, producer_job, producer_path, state FROM ${ledger} WHERE generation_id = ?`)
+      .get("supplemental-quotes")).toEqual({
+      surface: "dex-measured-execution-quotes", producer_schedule_key: "halfHourlyMeasuredExecutionSupplemental",
+      producer_job: "sync-cl-exit-depth", producer_path: "halfHourlyMeasuredExecutionSupplemental", state: "published",
     });
   });
 
   it("keeps empty-read time until non-empty", async () => {
-    const { db, sqlite, target, inventory: targetGeneration } = await stageEthereum();
-    const quarantine = (scope: "active" | "shadow" = "active", id = target.targetId) =>
-      quarantines(db, scope, [id]);
+    const { db, sqlite, target, inventory: gen } = await stageEthereum();
+    const quarantine = (scope: "active" | "shadow" = "active", id = target.targetId) => quarantines(db, scope, [id]);
     const proof = emptyProof(target, "empty-first", "11", 1_060, 123, "10");
-    await publishQuotes(db, "empty-first", targetGeneration, 1_060, [fail(target, "pool-uninitialized-or-empty", proof)]);
-    const first = await quarantine();
-    expect(first.get(target.targetId)).toEqual(proof);
+    await publishQuotes(db, "empty-first", gen, 1_060, [fail(target, "pool-uninitialized-or-empty", proof)]);
+    expect((await quarantine()).get(target.targetId)).toEqual(proof);
     expect(await quarantine("shadow")).toEqual(new Map());
     expect(await quarantine("active", "not-current")).toEqual(new Map());
-    await publishQuotes(db, "empty-reused", targetGeneration, 1_800, [{
+    await publishQuotes(db, "empty-reused", gen, 1_800, [{
       ...fail(target, "pool-uninitialized-or-empty", { ...proof, reused: true }), observedThisRun: false,
     }]);
     expect((await quarantine()).get(target.targetId)?.emptyPoolObservation.observedAtSec).toBe(1_060);
     expect(quoteRecords(sqlite, "empty-reused")[0]?.quotedAt).toBeNull();
-    await publishQuotes(db, "refilled", targetGeneration, 2_000, [
-      measured(target, targetGeneration.generationId, "refilled", 2_000),
-    ]);
+    await publishQuotes(db, "refilled", gen, 2_000, [measured(target, gen.generationId, "refilled", 2_000)]);
     expect(await quarantine()).toEqual(new Map());
     expect(readPositiveEmptyPoolProof({ ...proof, reprobeEligibleAtSec: proof.reprobeEligibleAtSec + 1 })).toBeNull();
     expect(readPositiveEmptyPoolProof({ ...proof, emptyPoolObservation: { ...proof.emptyPoolObservation, liquidity: "malformed" } })).toBeNull();

@@ -468,57 +468,47 @@ describe("Aero Slipstream Metaquoter shadow profile", () => {
     } finally { verify.mockRestore(); }
   });
 
-  it("encodes a pool-addressed quote and a tick-spacing factory membership call", () => {
+  it("encodes Metaquoter quote and factory calls", () => {
     const target = makeMetaquoterTarget();
     const call = decodeFunctionData({ abi: METAQUOTER_ABI, data: encodeQuoterV2ExactInputSingle(target, 1_000_000_000n) });
     expect(call.functionName).toBe("quoteExactInputSingleV3");
-    expect(call.args.map((arg) => (typeof arg === "string" ? arg.toLowerCase() : arg))).toEqual([POOL, USDC, 1_000_000_000n, 0n]);
+    expect(call.args.map(a => typeof a === "string" ? a.toLowerCase() : a)).toEqual([POOL, USDC, 1_000_000_000n, 0n]);
     const getPool = decodeFunctionData({
-      abi: parseAbi(["function getPool(address tokenA,address tokenB,int24 tickSpacing) view returns (address pool)"]),
+      abi: parseAbi(["function getPool(address,address,int24) view returns (address)"]),
       data: encodeV3FactoryGetPool(target),
     });
     expect(getPool.args).toEqual([expect.stringMatching(/^0x/i), expect.stringMatching(/^0x/i), 1]);
   });
 
-  it("decodes the three-word live vector, binds the pool and validates the proof", async () => {
-    const target = makeMetaquoterTarget();
-    const { deployment, bind, quote, profile: build } = pinnedReplay(target, BLOCK);
-    multicall.mockImplementation(
-      async (_chain: string, calls: Array<{ label: string; target: string }>) =>
-        calls.map((call) => ({
-          label: call.label, success: true,
-          returnData: call.target.toLowerCase() === deployment.factoryAddress ? FACTORY_RETURN : QUOTE_RETURN,
-        })),
-    );
+  it("decodes live vector, binds pool and validates proof", async () => {
+    const target = makeMetaquoterTarget(), { deployment, bind, quote, profile: build } = pinnedReplay(target, BLOCK);
+    multicall.mockImplementation(async (_c: string, calls: Array<{ label: string; target: string }>) => calls.map(c => ({
+      label: c.label, success: true, returnData: c.target.toLowerCase() === deployment.factoryAddress ? FACTORY_RETURN : QUOTE_RETURN,
+    })));
     const [result] = await quote([1_000]);
     expect(result!.point).toMatchObject({
       amountInRaw: "1000000000", amountOutRaw: "1001631879",
       adapterMetadata: { sqrtPriceX96After: "79293075119371399442079918019", initializedTicksCrossed: 1 },
     });
     expect(result!.point!.adapterMetadata).not.toHaveProperty("gasEstimate");
-
     const [binding] = await bind();
     expect(binding!.proof?.resolvedPoolAddress).toBe(POOL);
-
     const profile = build(binding!.proof!, [result!.point!]);
     expect(validateQuoterV2ProfileProof(profile)).toEqual([]);
-
     const tampered = structuredClone(profile);
     tampered.quoteProof[0]!.callData = encodeQuoterV2ExactInputSingle(
-      { ...target, poolId: "base:0x0000000000000000000000000000000000000001" }, 1_000_000_000n,
-    ).toLowerCase();
+      { ...target, poolId: "base:0x" + "0".repeat(39) + "1" }, 1_000_000_000n).toLowerCase();
     expect(validateQuoterV2ProfileProof(tampered)).toContain("call-data-mismatch");
   });
 });
 
 describe("Metaquoter partial fills", () => {
-  const low = "0x0000000000000000000000000000000000000001";
-  const high = "0x0000000000000000000000000000000000000002";
-  it("treats a swap stopped at the directional price extreme as liquidity exhaustion", () => {
+  const low = "0x" + "0".repeat(39) + "1", high = "0x" + "0".repeat(39) + "2";
+  it("flags directional price extremes as partial fills", () => {
     expect(isMetaquoterPartialFill(low, high, 4_295_128_740n)).toBe(true);
     expect(isMetaquoterPartialFill(high, low, 1_461_446_703_485_210_103_287_273_052_203_988_822_378_723_970_341n)).toBe(true);
   });
-  it("accepts an in-range final price in either direction", () => {
+  it("accepts in-range final prices", () => {
     expect(isMetaquoterPartialFill(low, high, 1n << 96n)).toBe(false);
     expect(isMetaquoterPartialFill(high, low, 1n << 96n)).toBe(false);
   });

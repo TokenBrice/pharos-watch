@@ -520,7 +520,8 @@ async function readPricingOnlyCatalog(db: D1Database, nowSec: number, signal?: A
     if (!data || data.generationId !== `dex-liquidity-${row.updated_at}` || !Array.isArray(data.targets)) {
       return outcome("read-error");
     }
-    if (row.published != null && data.generationId !== row.published) return outcome("stale-generation");
+    if (row.published == null) return outcome("missing-generation");
+    if (data.generationId !== row.published) return outcome("stale-generation");
     if (row.updated_at > nowSec || nowSec - row.updated_at > PRICING_CATALOG_TTL_SEC) return outcome("expired");
     for (const raw of data.targets) {
       const entry = readRecord(raw);
@@ -563,13 +564,14 @@ export async function rememberPricingProbeTargets(
   carry?: Awaited<ReturnType<typeof loadPricingCarry>>,
 ) {
   try {
-    const observed = targets.filter(target => !carry?.affected(target));
-    const admitted = observed.filter(validPricingIdentity).map(target => ({ target, generationId }));
-    const value = JSON.stringify({ generationId, targets: [...admitted, ...(carry?.entries ?? [])] });
+    const admitted = targets.filter(validPricingIdentity).map(target => ({ target, generationId }));
+    const seen = new Set(admitted.map(entry => catalogKey(entry.target)));
+    const carried = (carry?.entries ?? []).filter(entry => !seen.has(catalogKey(entry.target)));
+    const value = JSON.stringify({ generationId, targets: [...admitted, ...carried] });
     if (new TextEncoder().encode(value).length > PRICING_CATALOG_MAX_BYTES) return "inventory-limit";
     const result = await setCacheIfNewer(db, PRICING_ONLY_CATALOG, value, capturedAt, signal);
     if (!result.written) return "superseded";
-    return carry?.status ?? (admitted.length === observed.length ? "ok" : "invalid-descriptor");
+    return carry?.status ?? (admitted.length === targets.length ? "ok" : "invalid-descriptor");
   } catch {
     throwIfAborted(signal);
     return "write-error";
@@ -639,7 +641,7 @@ export async function loadPricingProbeTargets(
     status === "read-error" || status === "inventory-limit" ? [`measured-${lane}-${status}`] : []);
   const outcomes = [...Object.values(lanes), catalog.status];
   const failure = (["read-error", "inventory-limit"] as const).find(value => outcomes.includes(value));
-  const status = entries.size ? (laneFailures.length ? "partial" : "ok")
+  const status = entries.size ? (laneFailures.length || failure ? "partial" : "ok")
     : failure ?? (Object.values(lanes).includes("ok") ? "ok" : "missing-generation");
   const rows = [...entries.values()];
   return {

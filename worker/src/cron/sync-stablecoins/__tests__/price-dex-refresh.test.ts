@@ -640,6 +640,7 @@ describe("DEX refresh continuity", () => {
     await db.prepare("DELETE FROM dex_measured_execution_target_cohorts").run();
     await unchecked({ execution: { status: "read-error" } });
     const gen = "dex-liquidity-" + now;
+    await db.prepare("INSERT INTO dex_liquidity_publication_generations(generation_id,started_at,state,expected_row_count,written_row_count,current_row_count,created_at,published_at) VALUES(?,?,'published',1,1,1,?,?)").bind(gen, now, now, now).run();
     await inventory.rememberPricingProbeTargets(db, gen, [target], now);
     const partial = await run();
     expect(partial.summary).toMatchObject({ status: "partial", generationId: gen, generationIds: [gen],
