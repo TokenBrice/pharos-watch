@@ -1012,6 +1012,8 @@ interface CompactionJournal {
 
 const PIN_CONSTANT_PATTERN =
   /^(export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n\s*)"([0-9a-f]{64})";$/m;
+const SCRIPT_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const CANONICAL_DEFAULT_LEDGER_PATH = resolve(SCRIPT_REPO_ROOT, CURATION_LEDGER_PATH);
 
 function canonicalLedgerPath(path: string): string {
   const abs = resolve(path);
@@ -1034,13 +1036,7 @@ function ledgerCompactionJournalPath(targetAbs: string): string {
   return join(dirname(targetAbs), `.${basename(targetAbs)}.compact.journal.json`);
 }
 
-function isDeadLocalLock(lockPath: string): boolean {
-  let raw: string;
-  try {
-    raw = readFileSync(lockPath, "utf8");
-  } catch {
-    return false;
-  }
+function isDeadLocalLockPayload(raw: string): boolean {
   if (!raw.trim()) return false;
   let parsed: unknown;
   try {
@@ -1057,6 +1053,50 @@ function isDeadLocalLock(lockPath: string): boolean {
     return false;
   } catch (error) {
     return (error as NodeJS.ErrnoException)?.code === "ESRCH";
+  }
+}
+
+function tryReclaimDeadLocalLock(lockPath: string): boolean {
+  let observed: string;
+  try {
+    observed = readFileSync(lockPath, "utf8");
+  } catch (error) {
+    return (error as NodeJS.ErrnoException)?.code === "ENOENT";
+  }
+  if (!isDeadLocalLockPayload(observed)) return false;
+  const reclaimPath = `${lockPath}.reclaim`;
+  let reclaimFd: number;
+  try {
+    reclaimFd = fs.openSync(reclaimPath, "wx");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "EEXIST") return false;
+    throw error;
+  }
+  try {
+    let current: string;
+    try {
+      current = readFileSync(lockPath, "utf8");
+    } catch (error) {
+      return (error as NodeJS.ErrnoException)?.code === "ENOENT";
+    }
+    if (current !== observed || !isDeadLocalLockPayload(current)) return false;
+    try {
+      unlinkSync(lockPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+    }
+    return true;
+  } finally {
+    try {
+      fs.closeSync(reclaimFd);
+    } catch {
+      // Ignore close error on cleanup.
+    }
+    try {
+      unlinkSync(reclaimPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+    }
   }
 }
 
@@ -1092,10 +1132,29 @@ function reconcileCompactionJournalUnderLock(targetAbs: string): "none" | "rolle
     return "rolled-back";
   }
 
-  // Crash after rename(stage -> dir): finish pin update if needed and clean backup.
   if (hasTarget) {
     const live0000 = join(targetAbs, "0000.json");
     const liveSha = statOrNull(live0000)?.isFile() ? sha256Hex(readFileSync(live0000)) : null;
+
+    // Crash between journal publication and rename 1 (or interrupted rollback):
+    // prior generation is still live with no backup -> verify pin and clean abandoned stage/journal.
+    if (!hasBackup && liveSha === journal.prevSha) {
+      if (journal.pinSourcePath !== null) {
+        const pinText = readFileSync(journal.pinSourcePath, "utf8");
+        const match = PIN_CONSTANT_PATTERN.exec(pinText);
+        if (!match || match[2] !== journal.prevSha) {
+          throw new LedgerAppendError(
+            "ledger-changed",
+            `compaction recovery pin mismatch in ${journal.pinSourcePath} (expected ${journal.prevSha})`,
+          );
+        }
+      }
+      if (hasStage) rmSync(journal.stageDir, { recursive: true, force: true });
+      unlinkSync(journalPath);
+      return "rolled-back";
+    }
+
+    // Crash after rename(stage -> dir): finish pin update if needed and clean backup.
     if (liveSha === journal.nextSha) {
       if (journal.pinSourcePath !== null) {
         const pinText = readFileSync(journal.pinSourcePath, "utf8");
@@ -1140,8 +1199,12 @@ function reconcileCompactionJournalUnderLock(targetAbs: string): "none" | "rolle
   );
 }
 
-function withCurationLedgerLock<T>(targetAbs: string, fn: () => T): T {
+function withCurationLedgerLock<T>(
+  targetAbs: string,
+  fn: (recovery: "none" | "rolled-back" | "completed") => T,
+): T {
   const lockPath = ledgerLockPath(targetAbs);
+  const lockPayload = `${JSON.stringify({ pid: process.pid, host: hostname(), token: randomUUID() })}\n`;
   let lockFd: number | null = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -1149,12 +1212,7 @@ function withCurationLedgerLock<T>(targetAbs: string, fn: () => T): T {
       break;
     } catch (error) {
       if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") throw error;
-      if (attempt === 0 && isDeadLocalLock(lockPath)) {
-        try {
-          unlinkSync(lockPath);
-        } catch (unlinkError) {
-          if ((unlinkError as NodeJS.ErrnoException)?.code !== "ENOENT") throw unlinkError;
-        }
+      if (attempt === 0 && tryReclaimDeadLocalLock(lockPath)) {
         continue;
       }
       throw new LedgerAppendError(
@@ -1167,9 +1225,9 @@ function withCurationLedgerLock<T>(targetAbs: string, fn: () => T): T {
     throw new LedgerAppendError("ledger-changed", `could not acquire ledger lock ${lockPath}`);
   }
   try {
-    fs.writeSync(lockFd, `${JSON.stringify({ pid: process.pid, host: hostname() })}\n`);
-    reconcileCompactionJournalUnderLock(targetAbs);
-    return fn();
+    fs.writeSync(lockFd, lockPayload);
+    const recovery = reconcileCompactionJournalUnderLock(targetAbs);
+    return fn(recovery);
   } finally {
     try {
       fs.closeSync(lockFd);
@@ -1177,7 +1235,9 @@ function withCurationLedgerLock<T>(targetAbs: string, fn: () => T): T {
       // Ignore close error on cleanup.
     }
     try {
-      unlinkSync(lockPath);
+      if (readFileSync(lockPath, "utf8") === lockPayload) {
+        unlinkSync(lockPath);
+      }
     } catch (error) {
       if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
     }
@@ -1186,49 +1246,10 @@ function withCurationLedgerLock<T>(targetAbs: string, fn: () => T): T {
 
 /**
  * Recover a ledger directory whose compaction was interrupted (e.g. SIGKILL
- * mid-swap or before pin write) and reclaim any proven-dead local lockfile.
+ * before rename 1, mid-swap, or before pin write) and reclaim any proven-dead local lockfile.
  */
 export function recoverInterruptedCompaction(path: string = CURATION_LEDGER_PATH): "none" | "rolled-back" | "completed" {
-  const targetAbs = resolveLockTargetAbs(path);
-  let outcome: "none" | "rolled-back" | "completed" = "none";
-  const lockPath = ledgerLockPath(targetAbs);
-  let lockFd: number | null = null;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      lockFd = fs.openSync(lockPath, "wx");
-      break;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") throw error;
-      if (attempt === 0 && isDeadLocalLock(lockPath)) {
-        try {
-          unlinkSync(lockPath);
-        } catch (unlinkError) {
-          if ((unlinkError as NodeJS.ErrnoException)?.code !== "ENOENT") throw unlinkError;
-        }
-        continue;
-      }
-      throw new LedgerAppendError("ledger-changed", `ledger lock ${lockPath} is already held by another writer`);
-    }
-  }
-  if (lockFd === null) {
-    throw new LedgerAppendError("ledger-changed", `could not acquire ledger lock ${lockPath}`);
-  }
-  try {
-    fs.writeSync(lockFd, `${JSON.stringify({ pid: process.pid, host: hostname() })}\n`);
-    outcome = reconcileCompactionJournalUnderLock(targetAbs);
-    return outcome;
-  } finally {
-    try {
-      fs.closeSync(lockFd);
-    } catch {
-      // Ignore close error on cleanup.
-    }
-    try {
-      unlinkSync(lockPath);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
-    }
-  }
+  return withCurationLedgerLock(resolveLockTargetAbs(path), (recovery) => recovery);
 }
 
 /**
@@ -1585,13 +1606,16 @@ export function parseLedgerSentinel(sentinel: unknown): ParsedLedgerSentinel {
 const USAGE = `Usage:
   npx tsx scripts/maintenance/ledger-append.ts --decisions <path> [options]
   npx tsx scripts/maintenance/ledger-append.ts --compact [options]
+  npx tsx scripts/maintenance/ledger-append.ts --recover [--ledger <path>]
 
 Validate new Safety Score v9 curation ledger decisions and append them to the
-reviewed ledger, or compact segments into a current-state snapshot per claimGroupId.
+reviewed ledger, compact segments into a current-state snapshot per claimGroupId,
+or recover an interrupted compaction journal before re-running.
 
 Options:
   --decisions <path>       JSON file holding one decision object or an array (append mode)
   --compact                Compact ledger to one current-state row per claimGroupId (conflicts with --decisions)
+  --recover                Reconcile an interrupted compaction journal and dead local lockfile before reading
   --compacted-at <iso>     Compaction date/timestamp for --compact (default: today UTC YYYY-MM-DD)
   --source-commit <sha>    Git commit SHA recorded in compactedFrom metadata (--compact only)
   --update-pin             Co-update CURATION_LEDGER_SEGMENT_0000_SHA256 in ledger-append.ts (--compact --write)
@@ -1651,10 +1675,19 @@ export function runLedgerAppendCli(
       ["compact", "decisions"],
       ["compact", "trigger-fired"],
       ["update-pin", "decisions"],
+      ["recover", "decisions"],
+      ["recover", "compact"],
+      ["recover", "write"],
+      ["recover", "dry-run"],
+      ["recover", "trigger-fired"],
+      ["recover", "update-pin"],
+      ["recover", "compacted-at"],
+      ["recover", "source-commit"],
     ],
     options: {
       decisions: { type: "string" },
       compact: { type: "boolean" },
+      recover: { type: "boolean" },
       "compacted-at": { type: "string" },
       "source-commit": { type: "string" },
       "update-pin": { type: "boolean" },
@@ -1666,13 +1699,23 @@ export function runLedgerAppendCli(
   });
   if (writeCliHelpIfRequested(values, USAGE, io.stdout)) return 0;
   const ledgerPath = typeof values.ledger === "string" ? values.ledger : CURATION_LEDGER_PATH;
+  if (values.recover === true) {
+    const recovery = recoverInterruptedCompaction(ledgerPath);
+    const note = recovery === "completed"
+      ? "Run a fresh CLI invocation so Node reloads any updated segment 0000 pin."
+      : recovery === "rolled-back"
+        ? "Original pre-compaction ledger restored."
+        : "No interrupted compaction journal found.";
+    io.stdout.write(`Compaction recovery (${ledgerPath}): ${recovery}. ${note}\n`);
+    return 0;
+  }
   const write = values.write === true;
   if (values.compact === true) {
     const updatePin = values["update-pin"] === true;
     const source = resolveCurationLedgerLayout(ledgerPath);
     const isDefaultPinnedLedger =
       source.layout === "segmented"
-      && canonicalLedgerPath(source.directory) === canonicalLedgerPath(CURATION_LEDGER_PATH);
+      && canonicalLedgerPath(source.directory) === canonicalLedgerPath(CANONICAL_DEFAULT_LEDGER_PATH);
     if (updatePin && !isDefaultPinnedLedger) {
       assertCliUsage(
         false,

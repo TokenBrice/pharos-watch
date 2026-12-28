@@ -527,7 +527,8 @@ git history at `7a57a0eb4e`) and whose later
 `NNNN.json` v2 segments each hold one write's appends in the current work-type and
 resolution-mode vocabulary, read in segment order. Future compactions run via
 `npx tsx scripts/maintenance/ledger-append.ts --compact --write --update-pin` (atomically
-staging the new snapshot and updating the pinned `0000.json` SHA-256). The default path is that directory, and a legacy
+staging the new snapshot and updating the pinned `0000.json` SHA-256; if a compaction is
+interrupted mid-swap, run `--recover` before retrying in a fresh process). The default path is that directory, and a legacy
 `safety-score-missing-data-reviewed-ledger.json` path resolves to it; a normal append only
 creates the next segment (a full sibling temporary hard-linked into place, never replacing a
 racing segment), and a modified `0000`, a `--ledger` naming one

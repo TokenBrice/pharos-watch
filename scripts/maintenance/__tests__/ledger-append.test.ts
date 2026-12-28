@@ -581,13 +581,99 @@ describe("curation ledger append", () => {
     expect(readCurationLedger(crashDir, { segment0000Sha256: nextCrashSha }).ledger.decisions).toHaveLength(2);
     expect(fs.existsSync(crashBackup)).toBe(false);
 
-    // CLI refuses --update-pin against a non-canonical copy directory or single file.
+    // Crash recovery: SIGKILL between journal publication and rename 1 (prevSha live, no backup) cleans stage & journal.
+    const preRenameDir = join(directory, "crash-pre-rename");
+    const preRenameStage = join(directory, ".crash-pre-rename.compact-stage-dead");
+    const preRenameBackup = join(directory, ".crash-pre-rename.compact-prev-dead");
+    mkdirSync(preRenameDir);
+    mkdirSync(preRenameStage);
+    writeFileSync(join(preRenameDir, "0000.json"), baseSerialized);
+    writeFileSync(join(preRenameStage, "0000.json"), nextSerialized);
+    const preRenamePin = join(directory, "pre-rename-pin.ts");
+    writeFileSync(preRenamePin, `export const CURATION_LEDGER_SEGMENT_0000_SHA256 =\n  "${baseSha}";\n`);
+    writeFileSync(join(directory, ".crash-pre-rename.lock"), JSON.stringify({ pid: 999_999_999, host: hostname(), token: "dead-1" }));
+    writeFileSync(
+      join(directory, ".crash-pre-rename.compact.journal.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        targetAbs: preRenameDir,
+        stageDir: preRenameStage,
+        backupDir: preRenameBackup,
+        prevSha: baseSha,
+        nextSha: nextCrashSha,
+        pinSourcePath: preRenamePin,
+      }),
+    );
+    expect(recoverInterruptedCompaction(preRenameDir)).toBe("rolled-back");
+    expect(readCurationLedger(preRenameDir, { segment0000Sha256: baseSha }).ledger.decisions).toHaveLength(2);
+    expect(fs.existsSync(preRenameStage)).toBe(false);
+    expect(fs.existsSync(join(directory, ".crash-pre-rename.compact.journal.json"))).toBe(false);
+    expect(recoverInterruptedCompaction(preRenameDir)).toBe("none");
+
+    // Competing dead-PID reclaimers: if another process already replaced the dead lock with a live lock,
+    // stale takeover refuses to unlink the new live owner's lockfile.
+    const lockPath = join(directory, ".crash-pre-rename.lock");
+    const reclaimPath = `${lockPath}.reclaim`;
+    writeFileSync(lockPath, JSON.stringify({ pid: 999_999_999, host: hostname(), token: "dead-2" }));
+    writeFileSync(reclaimPath, "held-by-contender");
+    expectAppendReason(() => recoverInterruptedCompaction(preRenameDir), "ledger-changed");
+    expect(fs.existsSync(lockPath)).toBe(true);
+    rmSync(reclaimPath);
+    // Replace dead lock with live lock mid-check (simulating contender acquiring between read and reclaim).
+    const livePayload = `${JSON.stringify({ pid: process.pid, host: hostname(), token: "live-winner" })}\n`;
+    const realOpen = fs.openSync.bind(fs);
+    const openSpy = vi.spyOn(fs, "openSync").mockImplementation((p, flags, ...rest) => {
+      const fd = realOpen(p, flags, ...(rest as []));
+      if (String(p) === reclaimPath) writeFileSync(lockPath, livePayload);
+      return fd;
+    });
+    try {
+      expectAppendReason(() => recoverInterruptedCompaction(preRenameDir), "ledger-changed");
+      expect(readFileSync(lockPath, "utf8")).toBe(livePayload);
+    } finally {
+      openSpy.mockRestore();
+      rmSync(lockPath, { force: true });
+    }
+
+    // Explicit CLI --recover reconciles an interrupted swap before any ledger read.
+    renameSync(crashDir, crashBackup);
+    writeFileSync(join(directory, ".crash-between-renames.lock"), JSON.stringify({ pid: 999_999_999, host: hostname(), token: "dead-3" }));
+    writeFileSync(
+      join(directory, ".crash-between-renames.compact.journal.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        targetAbs: crashDir,
+        stageDir: crashStage,
+        backupDir: crashBackup,
+        prevSha: nextCrashSha,
+        nextSha: nextCrashSha,
+        pinSourcePath: null,
+      }),
+    );
+    const recoverLines: string[] = [];
+    expect(runLedgerAppendCli(["--recover", "--ledger", crashDir], { stdout: { write: (t) => recoverLines.push(t) } })).toBe(0);
+    expect(recoverLines.join("")).toContain("rolled-back");
+    expect(readCurationLedger(crashDir, { segment0000Sha256: nextCrashSha }).ledger.decisions).toHaveLength(2);
+
+    // CLI refuses --update-pin against a non-canonical copy directory or cross-worktree cwd ledger.
     const copyDir = join(directory, "copy-ledger");
     mkdirSync(copyDir);
     writeFileSync(join(copyDir, "0000.json"), baseSerialized);
     const out = { write: () => true };
     expect(() => runLedgerAppendCli(["--compact", "--write", "--update-pin", "--ledger", copyDir], { stdout: out }))
       .toThrow(/canonical default ledger directory/);
+    const fakeCheckout = join(directory, "other-checkout");
+    const fakeDefault = join(fakeCheckout, ".github/artifacts/safety-score-missing-data-reviewed-ledger");
+    mkdirSync(fakeDefault, { recursive: true });
+    writeFileSync(join(fakeDefault, "0000.json"), baseSerialized);
+    const prevCwd = process.cwd();
+    process.chdir(fakeCheckout);
+    try {
+      expect(() => runLedgerAppendCli(["--compact", "--write", "--update-pin"], { stdout: out }))
+        .toThrow(/canonical default ledger directory/);
+    } finally {
+      process.chdir(prevCwd);
+    }
   });
 
   it("supports --compact preview and --write on a single-file ledger", () => {
