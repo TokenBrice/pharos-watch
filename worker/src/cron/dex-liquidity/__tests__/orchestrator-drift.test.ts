@@ -337,6 +337,14 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
     expect(confirmed.qualityDriftSeverity).toBe("high");
   });
 
+  it("opens no chain candidate while the baseline is held, then adopts the next settled one", () => {
+    const base = { flag: "chain-tvl-drop:base", consecutiveRuns: 1, baselineValue: 1e7, observedValue: 5e6 };
+    const held = drift({ previousCandidates: [base], previousChainTvl: null, currentChainTvl: { base: 5e6, ethereum: 5e6 } });
+    expect(held.qualityDriftCandidates).toEqual([{ ...base, consecutiveRuns: 2 }]);
+    const next = drift({ previousCandidates: readCandidates(held), previousChainTvl: { base: 5e6, ethereum: 5e6 }, currentChainTvl: { base: 5e6, ethereum: 4e6 } });
+    expect(next.qualityDriftCandidates.map(({ flag, baselineValue }) => [flag, baselineValue])).toEqual([["chain-tvl-drop:base", 1e7], ["chain-tvl-drop:ethereum", 5e6]]);
+  });
+
   it("keeps a lasting chain loss flagged instead of rebaselining it", () => {
     const first = drift({ previousChainTvl: { base: 5e6 }, currentChainTvl: { base: 3e6 } });
     let previousCandidates = first.qualityDriftCandidates;

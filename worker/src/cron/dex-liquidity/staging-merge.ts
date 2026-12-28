@@ -61,6 +61,7 @@ import {
   getHorizonValuationAt, getRegistryCurveOverlap, getRegistryPriceObservedAt, isCurveWriteback, isPancakeV3Writeback,
 } from "./registry-writeback-evidence";
 import { DEX_VOLUME_TRADE_VERIFIED_ZERO_SOURCES } from "./constants";
+import { retainedPoolVolumeSanityRejection } from "./pool-volume-sanity";
 import { isDeadPool } from "./scoring-helpers";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC, classifyDexPoolVolumeObservation } from "@shared/lib/dex-volume-availability";
@@ -103,6 +104,7 @@ export type StagedPoolSkipReason =
   | "below_reserve_floor"
   | "invalid_price"
   | "stale_confidence_zero"
+  | "large_pool_low_volume"
   | "legacy_lowercase_identity_superseded"
   | "authoritative_confirmation_missing"
   | "duplicate_exact_identity"
@@ -1236,6 +1238,17 @@ export async function mergeStagedPools(
         stagedPool,
         { conflict: dedupReason },
       );
+      continue;
+    }
+    // Scoring applies the large-pool volume floor to decayed TVL, so an aging row
+    // would escape it just by shrinking under the size bound. Judge the observed
+    // TVL with the reading scoring will admit. Duplicates were handled above, so a
+    // live pool still gets this row's volume. The turnover limit stays with
+    // scoring: decay only raises that ratio.
+    const admittedVolumeUsd = isMeasuredReading(registryReading, registryEvaluatedAtSec) ? registryReading.volume24hUsd : null;
+    if (retainedPoolVolumeSanityRejection(stagedPool.tvlUsd ?? 0, admittedVolumeUsd) === "large-pool-low-volume") {
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "large_pool_low_volume", stagedPool);
       continue;
     }
     registerKnownPoolIdentity(

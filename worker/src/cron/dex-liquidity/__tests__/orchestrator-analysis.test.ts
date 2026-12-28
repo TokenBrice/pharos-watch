@@ -268,6 +268,34 @@ describe("analyzeDexLiquidityPostScoring", () => {
     }
   });
 
+  it.each([[0, null], [null, null], [191, "previous-run-pool-identity-deferred"], ["unreadable", "previous-run-pool-identity-read-failed"]] as const)("adopts chain baselines only from a run with settled identities: %s deferred", async (deferred, held) => {
+    const fixtures = createLatestSchemaFixtureTracker(), { sqlite, db } = fixtures.open(), at = 1_700_000_000;
+    try {
+      sqlite.prepare(`INSERT INTO dex_liquidity (stablecoin_id, symbol, total_tvl_usd, chain_tvl_json, methodology_version, updated_at, publication_state, publication_generation_id)
+        VALUES ('__global__', 'ALL', 4e7, '{"base":2e7,"ethereum":2e7}', ?, ?, 'published', 'published-run')`).run(LIQUIDITY_METHODOLOGY_VERSION, at);
+      sqlite.prepare("INSERT INTO dex_liquidity_publication_generations (generation_id, started_at, state, expected_row_count, created_at) VALUES ('published-run', ?, 'published', 1, ?)").run(at, at);
+      const addRun = (startedAt: number, generationId: string | null, count: number | string | null) => {
+        const metadata = JSON.parse(makeCronMetadata({ dlProtocolsAvailable: true, currentGlobalTvl: 4e7, currentCoverage: 1,
+          stagedPoolsMerged: 0, stagedPoolsSkipped: 0, priceObservationCoins: 0, measuredBalanceCoveragePct: 0, weakCoverageCoins: 0 }));
+        metadata.sourceCoverage.qualityDriftCandidates = [{ flag: "chain-tvl-drop:base", consecutiveRuns: 1, baselineValue: 3e7, observedValue: 2e7 }];
+        sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-dex-liquidity', ?, 100, 'ok', ?)")
+          .run(startedAt, JSON.stringify({ ...metadata, methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, persistence: { skipped: generationId == null, generationId },
+            ...(count == null ? {} : { poolIdentity: { deferred: count } }) }));
+      };
+      addRun(at + 341, "published-run", deferred);
+      // A later held run published nothing, so its cold cache says nothing about the baseline.
+      addRun(at + 3_941, null, 493);
+      const prepare = db.prepare.bind(db);
+      if (deferred === "unreadable") vi.spyOn(db, "prepare").mockImplementation((sql) => { if (sql.includes("$.poolIdentity.deferred")) throw new Error("read failed"); return prepare(sql); });
+      const { sourceCoverage } = await analyze({ db, globalAgg: { ...BASE_GLOBAL_AGG, chainTvl: { base: 1e7, ethereum: 1e7 } } });
+      expect(sourceCoverage.chainTvlBaselineHeldReason).toBe(held);
+      expect(sourceCoverage.qualityDriftCandidates.map(({ flag, baselineValue, consecutiveRuns }) => [flag, baselineValue, consecutiveRuns]))
+        .toEqual([["chain-tvl-drop:base", 3e7, 2], ...(held ? [] : [["chain-tvl-drop:ethereum", 2e7, 1]])]);
+    } finally {
+      fixtures.closeAll();
+    }
+  });
+
   it("excludes archived rows before selecting coverage baselines while retaining missing active assets", async () => {
     const fixtures = createLatestSchemaFixtureTracker();
     const { sqlite, db } = fixtures.open();

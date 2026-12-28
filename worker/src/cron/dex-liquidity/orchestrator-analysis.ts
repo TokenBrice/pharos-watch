@@ -170,6 +170,34 @@ function parsePreviousChainTvl(value: string | null | undefined): Record<string,
   }
 }
 
+type ChainTvlBaselineHeldReason = "previous-run-pool-identity-deferred" | "previous-run-pool-identity-read-failed";
+
+/** Reads the identity deferrals of the run that published the previous global row, which need not be the newest run. */
+async function readChainTvlBaselineHold(
+  db: D1Database,
+  published: { publication_generation_id?: string | null; updated_at: number | null } | null,
+): Promise<ChainTvlBaselineHeldReason | null> {
+  if (!published?.publication_generation_id || published.updated_at == null) return null;
+  let reason: ChainTvlBaselineHeldReason | null = null;
+  let detail: string | number = 0;
+  try {
+    const run = await db.prepare(
+      `SELECT json_extract(metadata, '$.poolIdentity.deferred') AS deferred
+       FROM cron_runs
+       WHERE job = 'sync-dex-liquidity' AND status IN ('ok', 'degraded') AND started_at >= ?
+         AND json_extract(CASE WHEN json_valid(metadata) THEN metadata ELSE '{}' END, '$.persistence.generationId') = ?
+       ORDER BY started_at DESC LIMIT 1`,
+    ).bind(published.updated_at - 60, published.publication_generation_id).first<{ deferred: number | null }>();
+    detail = run?.deferred ?? 0;
+    if (detail !== 0) reason = "previous-run-pool-identity-deferred";
+  } catch (err) {
+    detail = toErrorMessage(err);
+    reason = "previous-run-pool-identity-read-failed";
+  }
+  if (reason) logWorkerEventArgs("handler", "warn", `[dex-liquidity] chain TVL baseline held: ${reason}:`, detail);
+  return reason;
+}
+
 /** Trailing window (productive published runs) used for the coverage/value guard baselines. */
 const GUARD_BASELINE_RUNS = 6;
 
@@ -317,6 +345,8 @@ export interface DexLiquidityPostScoreAnalysis {
     currentCoverageClasses: CoverageClasses;
     previousCoverageClasses: CoverageClasses | null;
     baselineReadFailures: DexLiquidityBaselineReadFailure[];
+    /** Why the previous chain TVL was not adopted as a new drift baseline; null when it was eligible. */
+    chainTvlBaselineHeldReason: ChainTvlBaselineHeldReason | null;
     priceObservationCoins: number;
     weakCoverageCoins: number;
     measuredBalanceCoveragePct: number;
@@ -381,13 +411,14 @@ export async function analyzeDexLiquidityPostScoring(params: {
       .first<{ cnt: number }>(),
     params.db
       .prepare(
-        `SELECT total_tvl_usd, updated_at, chain_tvl_json, methodology_version FROM dex_liquidity WHERE stablecoin_id = '__global__' AND ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}`,
+        `SELECT total_tvl_usd, updated_at, chain_tvl_json, methodology_version, publication_generation_id FROM dex_liquidity WHERE stablecoin_id = '__global__' AND ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}`,
       )
       .first<{
         total_tvl_usd: number | null;
         chain_tvl_json: string | null;
         updated_at: number | null;
         methodology_version: string | null;
+        publication_generation_id?: string | null;
       }>(),
     params.db
       .prepare(
@@ -477,6 +508,10 @@ export async function analyzeDexLiquidityPostScoring(params: {
   const previousOnCurrentBasis = previousGlobalRow == null || isCurrentTvlBasis(previousGlobalRow.methodology_version);
   const cohortsComparable = previousOnCurrentBasis &&
     parsedPreviousCronRows.every((row) => isCurrentTvlBasis(row.metadata.methodologyVersion));
+  // Pools whose DefiLlama identity was deferred can be counted twice, so that run's chain TVL opens no new
+  // comparison. Carried candidates keep their own baselines. Runs without the telemetry are compared as before.
+  const chainTvlBaselineHeldReason = cohortsComparable
+    ? await readChainTvlBaselineHold(params.db, previousGlobalRow) : null;
   const previousWatchlistRows = previousOnCurrentBasis && watchlistRead.status === "fulfilled"
     ? watchlistRead.value.results : [];
   const publishedCoinTvlRows = coinTvlRead.status === "fulfilled" ? coinTvlRead.value.results : [];
@@ -915,7 +950,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
       [...(previousOnCurrentBasis ? previousTopCoverageRows ?? [] : []), ...previousCoinTvlRows]
         .map((row) => [row.stablecoin_id, row.total_tvl_usd]),
     ),
-    previousChainTvl: cohortsComparable ? parsePreviousChainTvl(previousGlobalRow?.chain_tvl_json) : null,
+    previousChainTvl: cohortsComparable && !chainTvlBaselineHeldReason ? parsePreviousChainTvl(previousGlobalRow?.chain_tvl_json) : null,
     currentChainTvl: params.globalAgg.chainTvl,
     previousSourceFamilyPools: cohortsComparable
       ? previousDriftBaseline.summary?.retainedPoolCountBySourceFamily ?? null : null,
@@ -981,6 +1016,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
       currentCoverageClasses,
       previousCoverageClasses,
       baselineReadFailures,
+      chainTvlBaselineHeldReason,
       priceObservationCoins: params.priceObservations.size,
       weakCoverageCoins: params.weakCoverageCoinsBeforeFallback,
       measuredBalanceCoveragePct,
