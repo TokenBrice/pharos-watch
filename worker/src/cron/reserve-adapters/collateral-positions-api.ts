@@ -18,6 +18,7 @@ import {
   parseBoundedDecimals,
   requireJsonInput,
   reserveDegradedWarning,
+  sourceKeySlug,
   valueUsdFromBigIntPrice,
 } from "./helpers";
 import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
@@ -340,7 +341,7 @@ export function adaptCollateralPositions(
       name: `${entry.symbol}${entry.name && entry.name !== entry.symbol ? ` (${entry.name})` : ""}`,
       usd: usdValue,
       risk,
-      sourceKey: `collateral-positions-api:${entry.symbol.toLowerCase()}`,
+      sourceKey: `collateral-positions-api:${sourceKeySlug(entry.symbol)}`,
       coinId: inferCoinId(entry.symbol),
       depType: inferDepType(entry.symbol),
       ...(unknown ? { unknown: true } : {}),

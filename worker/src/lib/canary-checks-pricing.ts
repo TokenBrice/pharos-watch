@@ -85,11 +85,12 @@ function isValidReviewedStatusSet(statuses: readonly number[]): boolean {
 
 /**
  * A review covers a block only when every host's status is known and approved.
- * A set that disagrees with the unanimous status is contradictory, so unknown.
+ * A set that disagrees with the yield status or the unanimous status, or sits
+ * beside an unreadable unanimous status, is contradictory, so unknown.
  */
 function matchesReviewedBlock(cur: ParsedProviderYield, review: PricingProviderKnownOutageReview): boolean {
   const observed = cur.blockedStatuses;
-  if (!cur.blocked || cur.resolved !== 0 || observed == null || observed.length === 0) return false;
+  if (!cur.blocked || cur.status !== "blocked" || cur.blockedStatusMalformed || cur.resolved !== 0 || observed == null || observed.length === 0) return false;
   if ((observed.length === 1 ? observed[0] : null) !== cur.blockedStatus) return false;
   return observed.every((status) => review.blockedStatuses.includes(status));
 }
@@ -551,6 +552,8 @@ interface ParsedProviderYield {
   resolved: number;
   blocked: boolean;
   blockedStatus: number | null;
+  /** The producer sent a unanimous status that is not a status integer; absent (null) is not malformed. */
+  blockedStatusMalformed: boolean;
   /** Null when the producer could not name every host's block status. */
   blockedStatuses: number[] | null;
   errorClasses: string[];
@@ -580,12 +583,14 @@ function parseProviderYieldMap(
     const attempted = entry.attempted === null ? null : integerOrNull(entry.attempted);
     const resolved = integerOrNull(entry.resolved);
     if (configured == null || (entry.attempted !== null && attempted == null) || resolved == null) continue;
+    const blockedStatus = integerOrNull(entry.blockedStatus);
     parsed[provider] = {
       configured,
       attempted,
       resolved,
       blocked: entry.blocked === true,
-      blockedStatus: integerOrNull(entry.blockedStatus),
+      blockedStatus,
+      blockedStatusMalformed: entry.blockedStatus != null && blockedStatus == null,
       blockedStatuses: parseBlockedStatuses(entry.blockedStatuses),
       errorClasses: Array.isArray(entry.errorClasses)
         ? entry.errorClasses.filter((errorClass): errorClass is string => typeof errorClass === "string") : [],
@@ -670,6 +675,7 @@ async function checkPricingProviderZeroYield(
         resolved: cur.resolved,
         status: cur.status,
         ...(cur.blocked ? { blocked: true, blockedStatus: cur.blockedStatus, blockedStatuses: cur.blockedStatuses } : {}),
+        ...(cur.blockedStatusMalformed ? { blockedStatusMalformed: true } : {}),
         ...(cur.errorClasses.length > 0 ? { errorClasses: cur.errorClasses } : {}),
         ...(cur.acknowledgedCohort != null ? { acknowledgedCohort: cur.acknowledgedCohort } : {}),
         ...(cur.consecutiveBlocked != null ? { consecutiveBlocked: cur.consecutiveBlocked } : {}),

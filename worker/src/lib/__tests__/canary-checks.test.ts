@@ -775,6 +775,16 @@ describe("pricing canaries", () => {
       { ...hosts(403, 451), blocked: undefined }, { ...hosts(403, 451), resolved: 3 }, { ...hosts(403, 451), blockedStatuses: [403, "451"] },
       hosts(429), hosts(503), hosts(200, 403), hosts(403, 500), hosts(403, 429, 451)])
       expect((await fixture(entry)).status).toBe("degraded");
+    // A present scalar that cannot be read is contradictory evidence, not an absent one.
+    for (const blockedStatus of ["500", "403", "", -1, 1.5, {}, false]) {
+      const malformed = await fixture({ ...hosts(403, 451), blockedStatus });
+      expect(malformed, JSON.stringify(blockedStatus)).toMatchObject({ status: "degraded", metadata: { providers: { binance: { blockedStatusMalformed: true } } } });
+      expect(malformed.metadata).not.toHaveProperty("acknowledgedProviders");
+    }
+    for (const status of ["ok", "zero", "partial", "BLOCKED", undefined])
+      expect((await fixture({ ...hosts(403, 451), status })).status, String(status)).toBe("degraded");
+    expect(await fixture({ ...hosts(403, 451), status: "not-run" })).not.toHaveProperty("metadata.acknowledgedProviders");
+    expect(await fixture({ ...hosts(403, 451), blockedStatus: null, status: "blocked" })).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
     expect((await fixture(hosts(403), undefined, undefined, [403])).status).toBe("ok");
     expect(await fixture(hosts(403, 451), undefined, undefined, [403])).toMatchObject({
       status: "degraded", error: expect.stringContaining("statuses=403/451"), metadata: { providers: { binance: { blockedStatus: null, blockedStatuses: [403, 451] } } } });
