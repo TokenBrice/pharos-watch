@@ -1,32 +1,31 @@
 # Pre-Cliff Baseline Sealed Run Log
 
-Unhashed operational log for recording immutable validation archive seals produced under [Pre-Cliff MiCA / GENIUS Baseline & Rolling Validation Archive](./pre-cliff-baseline.md). Keeping sealed run receipts out of `docs/process/pre-cliff-baseline.md` ensures recording a manifest SHA never invalidates the pre-registered `designSha256`.
+The [registered design](./pre-cliff-baseline.md) is hashed separately from this log. The [hosted rehearsal](https://github.com/TokenBrice/pharos-watch/actions/runs/52253780842) passed after the December 28 public snapshot. With Operator approval DEC-20261228-2 and three independent reviews, the [production workflow](https://github.com/TokenBrice/pharos-watch/actions/runs/52255519741) sealed and verified the December baseline for [#2403](https://github.com/TokenBrice/pharos-watch/issues/2403).
 
-## Sealed Baseline Summary (Pending December 2026 Seal)
+## Sealed Baseline Summary
 
 | Field | Value at seal |
 | --- | --- |
-| `capturedAt` | _pending December 2026 seal_ |
+| `capturedAt` | `2026-12-28T08:21:20.612Z` |
 | `apiBase` | `https://api.pharos.watch` |
-| `capturedDate` / `baselineDate` | _pending_ |
-| `gitSha` | _pending_ |
-| `designSha256` (`git show <gitSha>:docs/process/pre-cliff-baseline.md \| sha256sum`) | _pending_ |
+| `capturedDate` and `baselineDate` | `2026-12-28` |
+| `gitSha` | `a5985e78f6be6bdc4e376df61c98c43154edfaf2` |
+| `designSha256` | `d519014f305a2c211d74b147f21a846900f7a53b8fb2901e8023e6e3946063af` |
 | Manifest `r2Key` | `pinned/validation/pre-cliff-2026-12/manifest.json` |
-| Manifest SHA-256 | _pending_ |
-| `partial` | _pending (`false` required for canonical seal)_ |
-| Archived object count | _pending_ |
-| Active MiCA cohorts (`auth / pend / non-comp / oos / unass`) | _pending (`c4ec79a08`: 14 / 1 / 34 / 177 / 117)_ |
-| Active GENIUS cohorts (`intent / no-auth / n-a / unk / unass`) | _pending (`c4ec79a08`: 19 / 138 / 122 / 6 / 58)_ |
-| `verify` pass timestamp | _pending_ |
+| Manifest SHA-256 | `a2d4afa2d53dfb98f0b9f7d3fe83d6b1bb8cb68e3d4e278cf0a80ca216f43a18` |
+| `partial` | `false`, no skipped inputs |
+| Archived objects | 20 verified, including 14 daily snapshots from December 15 through 28 |
+| Active MiCA cohorts (363) | 14 authorized, 1 pending, 35 non-compliant, 200 out of scope, 113 unassessed |
+| Active GENIUS cohorts (363) | 1 official application pending (USDA), 20 announced intent, 139 no public authorization found, 138 not applicable, 7 unknown, 58 unassessed |
+| Hosted verification complete by | `2026-12-28T08:22:22Z` |
+| Independent readback completed | `2026-12-28T08:23:15.125Z` |
+
+All 17 markets returned readings. Three of four regional notices were archived. Coinbase EEA returned HTTP 403 and is marked unavailable. Its eligibility cannot be inferred from this result.
+
+The independent readback matched the manifest hash and every object’s size and SHA-256. The decompressed December 28 snapshot matched the producer digest `9cf98e27e1bf0af6c8a3785cc1e74f641055535e9734363b62276894a915c44c`.
 
 ## Scheduled Rolling Archive
 
-[`validation-archive-roll.yml`](../../.github/workflows/validation-archive-roll.yml) rolls the previous UTC day at `00:30 UTC` and retries at `02:30 UTC`. The retry skips a day that is already sealed. Every sealed or already-sealed day in a run is verified even if another day in a catch-up range fails. Scheduled rolls cover archived days `2026-12-08..2027-04-18`. Check the first runs on `2026-12-10`, `2026-12-11` and `2026-12-13`. On a red run, inspect the manifest and verify output before assuming data loss: a verify read can fail after a successful manifest PUT, a fresh manual one-day dispatch can still collect live evidence before the next UTC midnight, and after midnight the CLI can recover a previously uploaded complete markets/eligibility bundle.
+[The daily workflow](../../.github/workflows/validation-archive-roll.yml) rolls the previous UTC day at 00:30 UTC and retries at 02:30 UTC. The schedule covers December 8, 2026 through April 18, 2027. We verified 19 daily manifests and all 133 payloads for December 9–27, including [the December 27 roll](https://github.com/TokenBrice/pharos-watch/actions/runs/52246119949).
 
-Before the first scheduled run, dispatch it on `main` with the default `dry_run: true`. That runs `roll --dry-run` with the GitHub credentials and does not authenticate through a local wrangler login (confirm the dry-run JSON includes both `regional-eligibility:kraken-eea-offerings` and `regional-eligibility:coinbase-eea-mica` object roles):
-
-```bash
-gh workflow run validation-archive-roll.yml --ref main -f mode=roll -f dry_run=true
-```
-
-On `2026-12-28` after `08:00 UTC`, run `-f mode=baseline -f date=2026-12-28` first with `dry_run=true`, then with `dry_run=false`. The second run seals the baseline and verifies it. Record its summary above.
+A retry checks sealed days without rewriting them. A failed verification can follow a successful upload. Inspect the manifest before retrying a rolling day. Before UTC midnight a one-day dispatch can still collect live evidence. After midnight the CLI can recover a complete market and eligibility bundle already uploaded for that day. Keep the December baseline intact.
