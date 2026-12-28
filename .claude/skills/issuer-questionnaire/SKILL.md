@@ -1,1 +1,0 @@
-../../../.agents/skills/issuer-questionnaire/SKILL.md

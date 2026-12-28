@@ -4,23 +4,23 @@
 
 ## Classification entry
 
-For catalog flags, read [Type](#type-governance-field-internally), [Backing](#backing), [Peg Currency](#peg-currency), and [Listing Class And Lifecycle](#listing-class-and-lifecycle). Catalog authors then use the [registry editing rules](https://github.com/TokenBrice/pharos-watch/blob/main/docs/stablecoin-data.md#editing-rules), not a second field glossary.
+For catalog flags, read [Type](#type-governance-field-internally), [Backing](#backing), [Peg Currency](#peg-currency), and [Listing Class And Lifecycle](#listing-class-and-lifecycle). Catalog authors follow Pharos's stablecoin registry editing rules rather than maintaining a second field glossary here.
 
 Reviewed controls: [FreezeWatch](https://github.com/TokenBrice/pharos-watch/blob/main/docs/blacklist-tracker.md#freezewatch-decision-procedure), [Mint Authority](#mint-authority-taxonomy), [age](#implementation-age-policy), [infrastructure](#infrastructure-tagging). Prices: [non-USD](#non-usd-peg-handling), [commodities](#commodity--non-defillama-stablecoins).
 
-Display taxonomies live in `shared/lib/classification.ts` and its typed children: PYS/peg-score text and gauges share one ladder each, `classification/freeze.ts` owns freeze wording, badges/runway bars share labels, mint/redemption descriptors keep compact and coverage variants; PSI chart colors, text classes and animation timings share one descriptor; methodology tables use its text styles.
+Display taxonomies share a single canonical classification registry: PYS/peg-score text and gauges share one ladder each, freeze wording is centrally governed, badges and runway bars share labels, mint/redemption descriptors keep compact and coverage variants, PSI chart colors, text classes, and animation timings share one descriptor, and methodology tables reuse the same text styles.
 
-Depeg closure display lives in `classification/depeg.ts`; see [route shape](./depeg-page.md#route-shape).
+Depeg closure display shares the same depeg label vocabulary used on the [Depeg Tracker](https://pharos.watch/depeg/).
 
 Proof-of-reserves labels resolve, not store: `getProofOfReservesStyle()` (`classification/badges.ts`) names a reviewed `latestReport.assuranceMethod` only for `examination` or `audit`, else `Independent Report`. Without a verified attestor it returns `null` and `getProofOfReservesLabel()` states the absence. Raw `independent-audit` never renders as an audit; stored fields and scoring eligibility stay unchanged.
 
-Pre-launch phase, milestone, date-drift, Horizon and tracker labels live in `classification/pre-launch.ts`. Reserve-risk labels, tile fills and accent hues live in `classification/reserve-risk.ts`; infrastructure names in `classification/domain.ts`; derived verdict names in `classification/verdict.ts`. Tape severity presentation lives in the Zod-free `classification/tape.ts`, imported directly by eager homepage code; wire vocabulary and rank remain in `shared/types/tape-event-constants.ts`. Standalone severity labels and inclusive severity floors are distinct; only non-maximum floors carry trailing `+`.
+Pre-launch phase, milestone, date-drift, Horizon, and tracker labels, reserve-risk labels, tile fills, accent hues, infrastructure names, derived verdict names, and Tape severity presentation are all governed centrally from shared classification vocabularies (with wire severity vocabulary and rank kept aligned). Standalone severity labels and inclusive severity floors are distinct; only non-maximum floors carry trailing `+`.
 
 DEX concentration bands admit finite HHI in `[0, 1]`; nullish, non-finite and out-of-range values are unscored (`Crowding not scored` / unknown), never the favorable broad-diversity band. Boundaries stay Medium at `0.18` and High at `0.35`, inclusive.
 
 ## Stablecoin Classification System
 
-Each tracked stablecoin is defined in the checked-in per-coin data assets under `shared/data/stablecoins/coins/*.json`, loaded through `shared/lib/stablecoins/registry.ts` from the generated `shared/data/stablecoins/coins.generated.json` aggregate, and validated by `shared/lib/stablecoins/schema.ts` at generation/test time. Import stablecoin helpers from their explicit submodules; use the registry module for the complete catalog and explicit lifecycle splits. Each entry carries these flags:
+Each tracked stablecoin is defined as a structured per-coin catalog record validated against the Pharos stablecoin schema. Each entry carries these flags:
 
 ### Type (governance field internally)
 
@@ -32,7 +32,7 @@ Three-tier system reflecting actual dependency on centralized infrastructure:
 | `centralized-dependent` | CeFi-Dep | Decentralized governance/mechanics but depends on centralized custody, off-chain collateral, or centralized exchanges | DAI, USDS, USDe, GHO, FRAX, crvUSD, sUSD |
 | `decentralized`         | DeFi     | Fully on-chain collateral, no centralized custody dependency                                                          | LUSD, BOLD                               |
 
-The key distinction for `centralized-dependent`: these protocols may have on-chain governance and smart contract mechanics, but ultimately rely on off-chain assets, centralized exchange positions, custodial collateral or centralized stablecoins. Current crvUSD collateral and PegKeeper counter-assets are recorded in `shared/data/stablecoins/coins/crvusd-curve.json`; sUSD's Synthetix V3 collateral is recorded in `shared/data/stablecoins/coins/susd-synthetix.json`.
+The key distinction for `centralized-dependent`: these protocols may have on-chain governance and smart contract mechanics, but ultimately rely on off-chain assets, centralized exchange positions, custodial collateral or centralized stablecoins. Current crvUSD collateral and PegKeeper counter-assets, as well as sUSD's Synthetix V3 collateral, are maintained in their respective per-asset catalog records.
 
 ### Backing
 
@@ -48,7 +48,7 @@ Active Pharos taxonomy no longer exposes `algorithmic` as a standalone backing b
 
 Use a variable reference and neutral Variable labeling for VAR. Active non-NAV OTHER promotions require a supported independent peg unit. A lone asset supplies no reference for itself.
 
-`PEG_CURRENCY_VALUES` in `shared/types/core.ts` is the runtime authority. It covers the tracked fiat pegs (including COP, CLP, GHS, KES, PEN, CZK, PLN, AED, and NZD), `GOLD`, `SILVER`, `VAR` (variable/CPI-linked), and `OTHER`; do not maintain a second literal enum here. Czech koruna, Polish zloty, UAE dirham, and New Zealand dollar assets use `CZK`, `PLN`, `AED`, and `NZD` rather than `OTHER`.
+`PEG_CURRENCY_VALUES` is the runtime authority. It covers the tracked fiat pegs (including COP, CLP, GHS, KES, PEN, CZK, PLN, AED, and NZD), `GOLD`, `SILVER`, `VAR` (variable/CPI-linked), and `OTHER`; do not maintain a second literal enum here. Czech koruna, Polish zloty, UAE dirham, and New Zealand dollar assets use `CZK`, `PLN`, `AED`, and `NZD` rather than `OTHER`.
 
 ### Boolean Flags
 
@@ -58,7 +58,7 @@ Use a variable reference and neutral Variable labeling for VAR. Active non-NAV O
 
 ### Listing Class And Lifecycle
 
-`shared/data/stablecoins/listing-decisions.json` assigns exactly one listing class to every catalog ID, and the compact ledger stores only that class mapping. Listing class is separate from lifecycle, which stays on the per-coin catalog row. Aggregate helpers include active `core-stablecoin` rows only, exclude `stablecoin-variant` rows from parent-inclusive totals (tracked variants carry `variantOf`, `pegReferenceId`, and `variantKind` in `pure-wrapper`, `savings-passthrough`, `senior-tranche`, `strategy-vault`, `bond-maturity`, or `risk-absorption`, with `wrapperOperator` reserved for `risk-absorption`), and keep `tokenized-fund` and `review-hold` rows outside core monetary aggregates.
+The Pharos listing-decisions ledger assigns exactly one listing class to every catalog ID and stores only that class mapping. Listing class is separate from lifecycle, which stays on the per-coin catalog row. Aggregate helpers include active `core-stablecoin` rows only, exclude `stablecoin-variant` rows from parent-inclusive totals (tracked variants carry `variantOf`, `pegReferenceId`, and `variantKind` in `pure-wrapper`, `savings-passthrough`, `senior-tranche`, `strategy-vault`, `bond-maturity`, or `risk-absorption`, with `wrapperOperator` reserved for `risk-absorption`), and keep `tokenized-fund` and `review-hold` rows outside core monetary aggregates.
 
 [Stablecoin Listing Policy](https://pharos.watch/docs/listing-policy/) owns class tests, precedence, lifecycle, eligibility and review rules.
 
@@ -70,9 +70,9 @@ Classification describes what a token represents, how its peg is maintained, and
 
 Browser variant archetypes use the shared `resolveMechanismArchetype` resolver: an explicit override uses the child's archetype; otherwise an existing parent supplies its archetype, including an unresolved result. Only a missing parent falls back to the child's own value. Unresolved results are omitted from compact JSON, not replaced with a guessed child classification. The compact list stores this resolved value and drops `archetypeOverride`, so its readers (Screener, Guided Picker, related coins) read `mechanismArchetype` directly (`listMechanismArchetype`) instead of re-resolving, which would re-inherit the parent's archetype.
 
-See the public [mechanism guides](https://pharos.watch/learn/mechanisms/) for the conceptual families. Catalog authors use the [registry editing rules](https://github.com/TokenBrice/pharos-watch/blob/main/docs/stablecoin-data.md#editing-rules) and [metadata schema](https://github.com/TokenBrice/pharos-watch/blob/main/shared/types/stablecoin-meta-schemas.ts) for field shape, provenance and validation. Labels, compact variants, confidence vocabulary and display styles are owned by `shared/lib/classification.ts`, not this page; unknown values must retain each domain's explicit unavailable fallback.
+See the public [mechanism guides](https://pharos.watch/learn/mechanisms/) for the conceptual families. Field shape, provenance, and validation follow Pharos's stablecoin metadata schemas; labels, compact variants, confidence vocabulary, and display styles are governed centrally so unknown values always retain each domain's explicit unavailable fallback.
 
-Cross-domain reviewed incidents are not a `StablecoinMeta` classification field; `shared/data/safety-score-v9/incident-reviews-v1.json` owns them, and the [catalog authoring rules](https://github.com/TokenBrice/pharos-watch/blob/main/docs/stablecoin-data.md#mint-authority-review) own their domains, scopes and routing. Domain-native evidence such as `mintAuthority.mintIncidents` stays in its sidecar and is never duplicated.
+Cross-domain reviewed incidents are not a `StablecoinMeta` classification field; they live in the dedicated reviewed-incident registry rather than duplicating domain-native evidence such as `mintAuthority.mintIncidents`.
 
 ### Native mechanism families
 
@@ -87,8 +87,7 @@ Cross-domain reviewed incidents are not a `StablecoinMeta` classification field;
   direct fiat ownership or necessarily borrower debt. Not all members are bridged. Parent
   reserve quality does not erase local conservation, position custody, allocation and recovery.
 
-Family admission and component grading are owned by the
-[mechanism-overlay evidence standard](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/mechanism-overlay-evidence-standard.md#native-family-admission-and-grading).
+Family admission and component grading follow Pharos's mechanism-overlay evidence standard.
 Missing claim identity remains NR; unknown or undisclosed protections after admission remain
 priced bounded facts. This code capability does not author catalog members, change reserve
 percentages, grant new oracle tiers or add supply overrides.
@@ -99,19 +98,19 @@ percentages, grant new oracle tiers or add supply overrides.
 
 For `YYYY`, `YYYY-MM`, `YYYY-Qn`, and `YYYY-Hn`, track-record age uses the inclusive end of that period. When the period end is later than the fixed scoring `asOf` date, the `asOf` date is used, yielding zero claimed age for the unresolved part of the period. Tracked variants resolve effective implementation age from the newest required layer across the child and parent chain, with cycle detection; they do not blindly inherit either endpoint.
 
-`resolveEffectiveImplementationLaunchDate` in `shared/lib/classification/resolve-implementation-launch-date.ts` owns this resolution; Safety Score compilation uses the same fixed-clock result for track-record facts.
+The effective implementation launch-date resolver applies this rule consistently, and Safety Score compilation uses the same fixed-clock result for track-record facts.
 
 ### Mint Authority Taxonomy
 
 Mint Authority is a reviewed native-issuance taxonomy. It covers canonical deployment(s) and controls that can create durable native liabilities or expand, relax, or replace their issuance constraints: direct minters, minter admins, proxy/cap admins, facilitators, off-chain signer systems, governance, and wrapper-local or inherited issuance. Bridge Risk owns representations and cross-chain machinery, including bridge mint/burn, adapters, lockboxes, messaging, limits, upgrades, and administrators. The same controller may appear in both modules when it exercises distinct powers, but a bridge capability is never compiled as global Mint Authority risk. Since safety `9.1` the taxonomy has no score of its own: Safety Score V9 compiles the reviewed native controls into the Economic Control pillar's mint component, and that component is the mint score every surface shows. Missing data produces explicit V9 evidence gaps and an `NR` mint state; it never implies safety.
 
-Bridge vocabulary is not valid in active Mint Authority data, and an asset with no local native issuance carries the reviewed `mintAuthority.review.noLocalIssuance` exception instead of an invented native route. The [registry authoring boundary](https://github.com/TokenBrice/pharos-watch/blob/main/docs/stablecoin-data.md#mint-authority-and-bridge-risk-ownership) owns deployment identity and forbidden active values.
+Bridge vocabulary is not valid in active Mint Authority data, and an asset with no local native issuance carries the reviewed `mintAuthority.review.noLocalIssuance` exception instead of an invented native route. Deployment identity and active-value boundaries separate mint authority from bridge-route risk.
 
-Compact `mintAuthoritySummary` projections in coverage and market tables carry review-route labels, not scores. The browser list generator and runtime display share `resolveMintAuthorityStatusKind` in `shared/lib/classification/mint-authority.ts`. An `unknown` native mint path stays `Unknown` regardless of review confidence or competing controls; it never defaults to `Governed`. A missing profile remains omitted from compact JSON. Outside `issuer-direct-mint` and `offchain-attested-minter`, direct mint ability held by a protocol contract, DAO governor, or timelock projects as `Governed`; the `Issuer` badge is reserved for EOA, issuer-backend, custodian, and validator-quorum parties. The adjacent mint score and band come from the published V9 mint component.
+Compact `mintAuthoritySummary` projections in coverage and market tables carry review-route labels, not scores. Catalog projection and runtime display share the same status-kind resolver. An `unknown` native mint path stays `Unknown` regardless of review confidence or competing controls; it never defaults to `Governed`. A missing profile remains omitted from compact JSON. Outside `issuer-direct-mint` and `offchain-attested-minter`, direct mint ability held by a protocol contract, DAO governor, or timelock projects as `Governed`; the `Issuer` badge is reserved for EOA, issuer-backend, custodian, and validator-quorum parties. The adjacent mint score and band come from the published V9 mint component.
 
-Mint paths distinguish permissionless collateralized issuance from issuer-operated, permissioned, off-chain-attested, facilitator, hybrid and inherited issuance. A route's reviewed controls, not its display label, determine mint risk. Literal path/posture labels and tones belong to `shared/lib/classification.ts`; posture bands are descriptive, not report-card grades.
+Mint paths distinguish permissionless collateralized issuance from issuer-operated, permissioned, off-chain-attested, facilitator, hybrid and inherited issuance. A route's reviewed controls, not its display label, determine mint risk. Literal path and posture labels are governed centrally; posture bands are descriptive, not report-card grades.
 
-Reconciled or prudentially supervised unbounded minting requires independently established process evidence; reconciliation and supervision are distinct facts. Known adverse authority is unbounded power without a qualifying process, not proof of measured non-reconciliation or an active incident. Governance delays, minority vetoes and operational governance do not make issuance economically bounded or remove severe-surge eligibility. The [live mint posture ladder](https://github.com/TokenBrice/pharos-watch/blob/main/docs/mint-authority-scoring.md#mint-posture-derivation-and-quality-ladder-932) owns process admission, bands, caps, precedence and seasoning; `shared/lib/safety-score-v9/mint-posture.ts` owns shared resolver sets. Unknown reconciliation grants no new R1 anchor.
+Reconciled or prudentially supervised unbounded minting requires independently established process evidence; reconciliation and supervision are distinct facts. Known adverse authority is unbounded power without a qualifying process, not proof of measured non-reconciliation or an active incident. Governance delays, minority vetoes and operational governance do not make issuance economically bounded or remove severe-surge eligibility. Pharos's mint-posture quality ladder governs process admission, bands, caps, precedence, and seasoning. Unknown reconciliation grants no new R1 anchor.
 
 `none-resolved` and `none-resolved-mint` are two scopes of one finding:
 
@@ -163,9 +162,9 @@ The `infrastructures` field is an array because a coin could in principle belong
 
 ## Non-USD Peg Handling
 
-Peg deviation for non-USD stablecoins requires the peg currency's USD value. `shared/lib/peg-rates.ts` prefers usable `fxFallbackRates` from `sync-fx-rates.ts` for fiat pegs regardless of peer count; without FX it uses the same-`pegType` median. Peers must have an observed, positive finite price and at least $1M circulating USD. Commodity prices use `commodityOunces` for normalization by default. XAGm requires a Matrixdock `ozPerToken` entitlement observed on the same UTC day at or before the quote and bound to its timestamp. Without it, XAGm contributes no median price and has no peg reference. `COMMODITY_MEDIAN_EXCLUDES` removes reviewed outliers. Gold and silver prefer the qualifying median at three or more contributors. Clocked fiat and bullion medians require three distinct eligible contributors. Thinner groups use an available fallback or remain unavailable. Legacy unclocked groups can retain a thinner median without a fallback. `PegRatesResult` contains `rates`, per-currency `sources`, and qualifying-contributor `counts`. Deviation is `((price / pegRef) - 1) * 10000` basis points.
+Peg deviation for non-USD stablecoins requires the peg currency's USD value. Peg-rate derivation prefers usable `fxFallbackRates` from `sync-fx-rates` for fiat pegs regardless of peer count; without FX it uses the same-`pegType` median. Peers must have an observed, positive finite price and at least $1M circulating USD. Commodity prices use `commodityOunces` for normalization by default. XAGm requires a Matrixdock `ozPerToken` entitlement observed on the same UTC day at or before the quote and bound to its timestamp. Without it, XAGm contributes no median price and has no peg reference. `COMMODITY_MEDIAN_EXCLUDES` removes reviewed outliers. Gold and silver prefer the qualifying median at three or more contributors. Clocked fiat and bullion medians require three distinct eligible contributors. Thinner groups use an available fallback or remain unavailable. Legacy unclocked groups can retain a thinner median without a fallback. `PegRatesResult` contains `rates`, per-currency `sources`, and qualifying-contributor `counts`. Deviation is `((price / pegRef) - 1) * 10000` basis points.
 
-Those `fxFallbackRates` are produced by `sync-fx-rates`. Provider cadence and fallback behavior are documented in the [pricing pipeline](https://pharos.watch/docs/pricing-pipeline/); `worker/src/lib/fx-config.ts` owns the primary and secondary fiat-source sets.
+Those `fxFallbackRates` are produced by `sync-fx-rates`. Provider cadence, primary/secondary fiat source sets, and fallback behavior are documented in the [pricing pipeline](https://pharos.watch/docs/pricing-pipeline/).
 
 CZK, PLN, and NZD use the primary ECB/Frankfurter business-daily source; AED uses the secondary calendar-daily currency API because ECB does not publish AED. The shared taxonomy owns the canonical DefiLlama peg types, display symbols, and FX/price-validation bounds for all four currencies. RAKBank's pre-launch dirham asset (`aed-rakbank`) uses `AED`. ILS and GEL assets remain unchanged; adding these currencies does not establish ILS or GEL support.
 

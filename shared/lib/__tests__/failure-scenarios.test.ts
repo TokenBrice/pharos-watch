@@ -94,6 +94,17 @@ describe("failure scenario publication", () => {
     expect(select(scenario, false, new Date("2036-10-07T12:00:00.000Z"))).toEqual({ scenario, isDraft: false });
   });
 
+  it("accepts a validated GitHub approvalUrl without altering contentSha256 and rejects non-GitHub URLs", () => {
+    const scenario = approvedFixture();
+    const baseHash = computeFailureScenarioContentHash(scenario);
+    if (scenario.review.status !== "approved") throw new Error("expected approved fixture");
+    scenario.review.approvalUrl = "https://github.com/TokenBrice/pharos-watch/issues/2815#issuecomment-123456";
+    expect(FailureScenarioSchema.safeParse(scenario).success).toBe(true);
+    expect(computeFailureScenarioContentHash(scenario)).toBe(baseHash);
+    expect(select(scenario)).toEqual({ scenario, isDraft: false });
+    expectInvalidScenario({ ...scenario, review: { ...scenario.review, approvalUrl: "https://example.com/issues/2815" } });
+  });
+
   it.each([
     { label: "thesis", edit: (scenario: FailureScenario) => { scenario.thesis = "An edited thesis."; } },
     { label: "stage", edit: (scenario: FailureScenario) => { scenario.stages[0]!.explanation = "An edited claim."; } },

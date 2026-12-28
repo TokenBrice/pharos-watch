@@ -7,9 +7,9 @@ Two-stage depeg detection in `sync-stablecoins` (every 15m). Stage 1 writes admi
 ## Methodology Versioning
 
 - **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-detection -->`v6.65`<!-- GENERATED-END: methodology-version-depeg-detection -->
-- **Runtime/version source:** `shared/lib/methodology-versions/registry.ts`
+- **Runtime/version source:** Pharos methodology version registry
 - **Public changelog route:** `/methodology/depeg-changelog/`
-- **Structured changelog:** `shared/data/methodology-changelogs/depeg-dews/`
+- **Structured changelog:** maintained in Pharos's Depeg and DEWS methodology changelog archive
 
 DEWS v6.45–v6.46 cover isolated outflows and Mento Broker caps ([DEWS](./dews.md)). v6.55–v6.60 cover NZD bands, 30-day re-escalation (`0323`), duplicate-repair holds, and daily DEWS `observed_at` (`0325`). v6.65 (`0333_depeg_pending_quarantine_and_clock_columns.sql`) makes upstream `coingecko+kraken` clocked-depth authoritative (`OP-08`), separates primary vs DEX/native recovery clocks across two-clock continuity (`B-06`/`B-07`), quarantines withheld `>50%` single-source crashes (`pending_class='withheld-severe'`, `OP-09`), adds 780s slot-based Stage 2 persistence, episode-aligned (`>= firstSeenAt`) votes, in-run/on-demand confirmation (`pending-depeg-ondemand.ts`, `OP-11`: CG + 1 fresh `>=$100K` executable pool over 2 slots), raises `MAX_OPEN_DEPEG_EVENTS` to `500`, fails closed on weak/missing tracked USD quote-token DEX marks, and wires `recovery_confirmed_first_in_band_at` into `admittedDepegRecoveryAt`.
 
@@ -55,9 +55,9 @@ Confirmed events feed DDR's canonical incidents and immutable public forecasts o
 
 `getDepegThresholdBps(pegType)` returns 100 for `peggedUSD`, 150 for all other peg types.
 
-`MIN_PEER_MEDIAN_CONTRIBUTORS` in `shared/lib/peg-reference-trust.ts` is the single quorum authority for peer-median references: non-USD fiat medians and commodity medians both require at least 3 live contributors, while a direct spot/FX reference does not need peers.
+`MIN_PEER_MEDIAN_CONTRIBUTORS` is the single quorum authority for peer-median references: non-USD fiat medians and commodity medians both require at least 3 live contributors, while a direct spot/FX reference does not need peers.
 
-Runtime-neutral deviation and directional-signal primitives live in `shared/lib/depeg-signals.ts`. The shared calculation normalizes floating-point error at integer-bps boundaries before threshold comparisons and retains distinct fractional-bps moves.
+Runtime-neutral deviation and directional-signal primitives normalize floating-point error at integer-bps boundaries before threshold comparisons and retain distinct fractional-bps moves.
 
 ### Reference admission and calibration
 
@@ -130,7 +130,7 @@ Validation gates (skip if any fail):
 - FX and bullion lifecycle decisions follow [reference admission and calibration](#reference-admission-and-calibration). A held quote supplies no onset, peak, direction or recovery update. Candidate and open-event canaries can exempt a matching scheduled hold during its evidence budget. A candidate already stalled, or an event already blind at closure onset, remains actionable.
 - Floating `VAR`/`OTHER` pegs have no authoritative reference — their peer median is another coin's level, not a peg — so signal derivation fails closed and they cannot open or mutate live depeg state
 - Supported non-USD fiat pegs with reliable CoinGecko native pairs also consult a fresh native-currency quote before mutating live state; a native quote inside the recovery band or pointing the other way vetoes the derived USD/FX onset for that cycle, while a threshold-crossing native quote can initiate a pending candidate when the primary USD-vs-reference path is still inside threshold
-- Every live native-currency quote passes one plausibility bound against its own par (`classifyNativeQuoteImplausibility()` in `worker/src/lib/native-quote-plausibility.ts`, built on the primary price-validation reference band and `DEPEG_EXTREME_MOVE_BPS`). A quote outside that bound is withheld unless an independent source family (trusted DEX protocol groups in Stage 1, the normalized canonical family at confirmation) shows its own implausible move in the same direction. A withheld sample is unavailable evidence with a machine-readable reason: it cannot open a pending candidate, suppress the primary path, deepen a peak, or recover an event
+- Every live native-currency quote passes one plausibility bound against its own par (built on the primary price-validation reference band and `DEPEG_EXTREME_MOVE_BPS`). A quote outside that bound is withheld unless an independent source family (trusted DEX protocol groups in Stage 1, the normalized canonical family at confirmation) shows its own implausible move in the same direction. A withheld sample is unavailable evidence with a machine-readable reason: it cannot open a pending candidate, suppress the primary path, deepen a peak, or recover an event
 
 Every completed run records a `depegObservation` census over the non-NAV PSI-eligible universe (eligible, observed, unavailable and below-floor counts with per-reason counts). The `depeg-observation-coverage` canary compares the latest census with the previous generation and degrades when unacknowledged unavailable assets increase (naming their reason deltas), so a peg-reference source losing authority, which skips each affected asset as `non-authoritative-reference`, reaches a machine-readable status cause instead of only a log line. A held stage (`depegObservation: null` plus `depegObservationUnavailableReason`) is named; a missing census is a failed read, not healthy coverage.
 
@@ -142,7 +142,7 @@ A dated `no-parity-quote-by-design` review acknowledges Solayer sUSD's `primary-
 
 Primary-price trust gates:
 
-- `authoritative`: fresh observed `single-source` with exactly one policy-admitted authoritative source, or `high` with at least two authoritative sources or one upstream-capable authoritative source (`classifyPrimaryDepegTrust()` in `worker/src/lib/depeg-trust-policy.ts`)
+- `authoritative`: fresh observed `single-source` with exactly one policy-admitted authoritative source, or `high` with at least two authoritative sources or one upstream-capable authoritative source
 - `confirm_required`: cached, fallback, low-confidence (including display quotes published via `pricePublicationReason: "open-confirmed-depeg-continuity"`), stale, or otherwise source-policy-ineligible primary prices. Continuity display quotes require an already open confirmed `depeg_events` row (`depeg_pending` does not qualify) and cannot open, close, deepen peaks, flip direction, extend trusted coverage, or confirm pending rows
 - `unusable`: invalid/missing/non-finite price, or a non-observed price (`priceObservedAtMode: "nominal_reference"`, an unsupported mode, or any `protocol-par` source component). Since pricing v6.38 the nominal par routes publish par this way whenever no trusted market quote is admitted, so par can neither open, confirm nor recover an event; an open row stays open (tracked coins are never orphan-closed) until observed price evidence decides it, while a trusted market discount on those assets is evaluated like any other primary price
 
@@ -178,12 +178,12 @@ Threshold decisions use `abs(rawBps)` so a value that merely rounds to the bound
 
 ## Long-Running Re-Escalation
 
-Open incidents older than 30 days (`DEPEG_LONG_RUNNING_AGE_SEC`) classify into the `long_running` display bucket unless a confirmed re-escalation promotes them back into `Recent` (`Escalating`) for 7 days (`DEPEG_REESCALATION_WINDOW_SEC`). Re-escalation state lives on `depeg_events` (`peak_escalated_at`, `peak_escalation_anchor_bps`, `peak_escalation_candidate_at`, `peak_escalation_candidate_seen_at`, migration `0323_depeg_event_peak_escalation.sql`) and is evaluated through a dedicated `update-escalation` command in `worker/src/cron/depeg-detection/escalation.ts`, completely decoupled from `update-peak` and duplicate repair (`repair.ts`):
+Open incidents older than 30 days (`DEPEG_LONG_RUNNING_AGE_SEC`) classify into the `long_running` display bucket unless a confirmed re-escalation promotes them back into `Recent` (`Escalating`) for 7 days (`DEPEG_REESCALATION_WINDOW_SEC`). Re-escalation state lives on `depeg_events` (`peak_escalated_at`, `peak_escalation_anchor_bps`, `peak_escalation_candidate_at`, `peak_escalation_candidate_seen_at`) and is evaluated through a dedicated `update-escalation` command, completely decoupled from `update-peak` and duplicate repair:
 
 - **Day-30 gate & fresh-incident reset:** Re-escalation never arms or fires while canonical incident age is `<= 30d`, and seeding/advancing requires the admitted observation clock itself to be strictly past `incidentStartedAt + 30d`. A fresh pre-Day-30 clock clears an armed candidate; a replayed one (at or before the recorded trusted clock) is a no-op like any other replay (v6.57). If DDR later assigns a reopened row to a fresh `<= 30d` incident, hydration detects the fresh onset and resets all four columns to `NULL`. When enriched metadata hydration falls back to the base open-event query, detection preserves stored anchor and confirmed escalation, clears transient candidate clocks on newer observations, and defers seeding, arming, confirmation, and unverified duplicate repair until metadata hydration succeeds.
 - **Trusted same-direction observation & deadband seeding:** USD-domain events require an authoritative primary quote with an admitted `quoteObservedAt` timestamp (never a `now` fallback, DEX-only, `confirm_required`, peer-relative, or closed-session reading, and never contradicted by an at-par native quote). Native-domain events require a fresh admitted same-direction native quote. On the first qualifying post-Day-30 observation (including same-direction deadband readings between the recovery band and opening threshold), `peak_escalation_anchor_bps` seeds at `max(|bps|, pegThreshold)` and keeps both candidate clocks `NULL`. Stored or carried anchors below `pegThreshold` are rejected and reseeded rather than lowering the target.
 - **Two-sample confirmation & continuity:** Once seeded, target magnitude is `anchor + clamp(250, 1500, round(anchor * 25%))` (capping the step at `1500 bps` keeps downside anchors under `8500 bps` reachable below `10000 bps`). The first qualifying observation at or above target arms `peak_escalation_candidate_at = observedAt` and `peak_escalation_candidate_seen_at = observedAt`. Each consecutive distinct qualifying observation within the 20-minute continuity budget (`DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC`, requiring gap-free `trusted-off-peg` prior coverage, no active reference hold, and exact `priorLastTrusted === peak_escalation_candidate_seen_at`) either advances `peak_escalation_candidate_seen_at = observedAt` while keeping `peak_escalation_candidate_at` anchored when `observedAt < candidate_at + 15m`, or confirms `peak_escalated_at = observedAt` once `observedAt >= candidate_at + 15m` (`DEPEG_REESCALATION_CONFIRM_MIN_AGE_SEC`), ratcheting `peak_escalation_anchor_bps` upward only (`max(anchor, |bps|)`) and clearing both candidate clocks. Re-evaluating an unchanged observation clock is a no-op. Any intervening escalation-ineligible tick (non-authoritative, missing clock, closed session, peer move, native veto, deadband/recovery, or below-target reversion) clears both candidate clocks immediately, and any gap exceeding 20 minutes or unaccounted coverage advance (`priorLastTrusted !== peak_escalation_candidate_seen_at`, e.g. from a rolled-back writer) restarts the candidate window rather than confirming across it.
-- **Reopen & family carry-forward:** Open-event hydration, pending promotion (`confirm-pending-depegs.ts` fail-open wrapper), analytics sidecar derivation (`worker/src/lib/peg-analytics.ts`), and OG briefing (`worker/src/api/og-depeg.ts`) share indexed lookup helpers (`worker/src/lib/depeg-escalation-metadata.ts`) that resolve canonical onset and the maximum clean `peak_escalation_anchor_bps` / `peak_escalated_at` across linked active DDR incident families (including superseded aliases) and eligible non-disputed `<= 6h` same-direction predecessors. Inheritance is withheld whenever a sealed DDR prediction triggers a regime-escalation split (`>= 1000 bps` and `>= 4x` lock-time peak) or has indeterminate/unreadable frozen peak evidence.
+- **Reopen & family carry-forward:** Open-event hydration, pending promotion, analytics sidecar derivation, and OG briefing share indexed escalation lookup helpers that resolve canonical onset and the maximum clean `peak_escalation_anchor_bps` / `peak_escalated_at` across linked active DDR incident families (including superseded aliases) and eligible non-disputed `<= 6h` same-direction predecessors. Inheritance is withheld whenever a sealed DDR prediction triggers a regime-escalation split (`>= 1000 bps` and `>= 4x` lock-time peak) or has indeterminate/unreadable frozen peak evidence.
 
 **Path B -- Deviation beyond the trigger threshold AND no event open**
 
@@ -376,7 +376,7 @@ Cache: producer-backed profile (`s-maxage=300`, `max-age=60`, `stale-while-reval
 
 ## Peg Stability Metrics (`peg-stability.ts`)
 
-`computePegStability()` in `src/lib/peg-stability.ts` supports detail-history
+Peg stability calculation supports detail-history
 streak/current-event metrics over full available history. It does not use
 PegScore's four-year clamp; do not present its full-history occupancy/span as
 the scored window.
@@ -404,7 +404,7 @@ the caveat as its accessible description.
 PegScore uses recorded admitted intervals for incident duration and excludes scheduled blind time from the observed denominator. Legacy fallback can accept a confirmed in-session onset with unknown duration. Recent statistics require evidence in their own window. A point at the scoring boundary can establish an incident with zero elapsed duration. A valid declared hold matches the effective fragment’s last trusted observation and peak. The active penalty continues to use the incident’s grouped peak. The recorded detector onset remains visible alongside the first admissible observation.
 
 The [public PegScore methodology](https://pharos.watch/methodology/#pegscore-dews-methodology)
-owns the formula and components; `shared/lib/peg-score.ts` owns execution.
+owns the formula and components, executed by Pharos's shared PegScore engine.
 `derivePegAnalyticsSnapshot()` resolves tracking coverage through `coinTrackingStart()`
 and passes its explicit scoring clock to `computePegScore()`. NAV admission stays
 at that caller: NAV rows are omitted by default or included with a null PegScore.

@@ -429,7 +429,7 @@ reviewed authoring pass; this capability does not manufacture evidence closure.
 A curated negative incident review is a separate claim kind from a mechanism-overlay
 quality claim: it resolves a control's `incidentState`, not a component quality. Its
 authoring contract stays in
-[Incident-Review Authoring And Research](report-cards-appendix.md#incident-review-authoring-and-research);
+incident-review authoring and sharded registry rules (`shared/lib/safety-score-v9/reviewed-registry.ts`);
 this section tracks current closure rules; authored identity admission began in v10.38.
 
 - `conclusion: "no-known-incident"` asserts **no known control-domain incident on the

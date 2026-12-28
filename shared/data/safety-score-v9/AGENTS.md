@@ -1,6 +1,6 @@
 # Safety Score V9 evidence
 
-Route the affected source through `npm run agent:route` for the procedures in `docs/doc-ownership.json`. Policy lives in `shared/data/safety-score-v9/methodology-policy-candidate-v1.json`.
+Use `npm run agent:route -- --file <path>` to look up matching checks and declared tests in `docs/doc-ownership.json`. Policy lives in `shared/data/safety-score-v9/methodology-policy-candidate-v1.json`.
 
 - Author incident reviews, evidence gaps and mechanism overlays in their per-asset directories. Keep shared observations and provider reviews in the global shard. Preserve `_order` on replacement. Run `node --import tsx scripts/maintenance/v9-evidence-upsert.ts --help` for scoped updates and `node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts` before rebuilding derived inputs. Never edit the three compiled aggregates.
 - Never fabricate, extrapolate or date-bump evidence. Share only identical observations, never scopes, dates, windows or conclusions. URL equality alone proves nothing. Keep file-local observation tables immutable. Add a record and rebind only intended ordered source or searched-surface refs.

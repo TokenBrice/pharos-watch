@@ -20,7 +20,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** researches and proposes slices, provenance and labels; edits the reserves sidecar only when approved.
 - **Cross-model review:** adapter, schema and label-vocabulary changes.
 - **Operator:** approves edits, above all score-affecting `collateralQuality`, `custodyModel` or slice changes, with grades before and after.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
@@ -34,7 +33,7 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - Read `shared/lib/methodology-versions/current-version.json`, `docs/process/stablecoin-research-sidecars.md`, `docs/report-cards.md`, the coin's base/merged entry, and its reserves sidecar. `shared/lib/stablecoins/schema.ts`, `shared/types/reserves.ts` and `shared/types/stablecoin-meta-primitives.ts` own shapes and tolerances; [Editing Rules](../../../docs/stablecoin-data.md#editing-rules) owns lockstep, observation and custody authoring rules.
 - Write scope when approved: `reserves`, `reserveReview` and `custodyProfile` only in `shared/data/stablecoins/domains/reserves/<id>.json` (create when absent); `collateralQuality`, `custodyModel` and a lockstep `proofOfReserves.latestReport` in the base coin file. Preserve every other field.
 - Primary evidence first: transparency dashboards, attestations, issuer/protocol docs, legal filings and fund facts. Secondary sources only fill or corroborate gaps. Never fabricate a percentage or date-bump a review.
-- Read on-chain balances through pinned RPC under [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence), never from an explorer UI or API.
+- Read on-chain balances through pinned RPC under [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md), never from an explorer UI or API.
 - Gated sources fail closed: never bypass a login, anti-bot or CAPTCHA gate. When no newer primary report is reachable, let the evidence lapse and report the exact portal or filing that would unblock it.
 - Unknown structure stays explicit. A slice without `assetClass` or `coinId` is bounded unknown, not safe. A one-coin data update is not a methodology change.
 

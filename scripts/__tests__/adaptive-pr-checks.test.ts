@@ -38,11 +38,8 @@ describe("adaptive PR checks", () => {
       expect(staticNames([f]), f).not.toContain("check:homepage-health-copy");
 
     const origLen = PATH_FAMILIES.length;
-    const fam = { id: "selector-only", label: "Selector-only owner", risk: "low" as const, sourceGlobs: ["reading-owner.fixture"], tier: "specific" as const, docs: [], background: [], checks: [], hardRules: [], scopedContext: [] };
-    PATH_FAMILIES.push({ ...fam, reading: [{ sources: ["reading-owner.fixture"], contract: [{ path: "docs/testing.md", anchor: "ci-pipeline" }] }] });
+    PATH_FAMILIES.push({ id: "custom-owner", label: "Custom owner", risk: "low", sourceGlobs: ["reading-owner.fixture"], tier: "specific", checks: [] });
     try {
-      expect(staticNames(["reading-owner.fixture"])).toContain("check:doc-sync");
-      PATH_FAMILIES.splice(origLen, 1, { ...fam, required: [{ path: "docs/testing.md", anchor: "ci-pipeline" }] });
       expect(staticNames(["reading-owner.fixture"])).toContain("check:doc-sync");
     } finally { PATH_FAMILIES.splice(origLen); }
 

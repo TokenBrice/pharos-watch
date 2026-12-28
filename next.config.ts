@@ -50,7 +50,6 @@ const SERVER_ONLY_SHARED_BUILD_ID_EXCLUSIONS = [
   "shared/data/methodology-changelogs/safety-score",
   "shared/data/methodology-changelogs/stability-index",
   "shared/data/methodology-changelogs/yield-methodology",
-  "shared/data/owner-rulings.json",
   "shared/data/safety-score-v9/AGENTS.md",
   "shared/data/safety-score-v9/access-lookthrough-reviews-v1.json",
   "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts",

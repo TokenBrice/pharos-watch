@@ -18,7 +18,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** re-reads pinned facts and source fingerprints and reports drift; never edits or approves.
 - **Cross-model review:** verifier tooling changes.
 - **Operator:** owns content-bound scenario approval; drift reports go to them.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 

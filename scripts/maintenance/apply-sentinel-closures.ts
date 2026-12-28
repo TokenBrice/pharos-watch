@@ -1285,8 +1285,8 @@ export function runApplySentinelClosuresCli(
       `${resolutionsPath} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  // Segment-aware: a segmented ledger is read in segment order (the same reader
-  // the sentinel checker uses) and a write only creates its next segment.
+  // Segment-aware: reads the compacted base `0000.json` plus any append segments
+  // in order (matching the sentinel checker); `--write` creates only the next segment.
   const existing = readCurationLedger(ledgerPath, io.ledgerReadOptions);
   let result: ApplySentinelClosuresResult;
   try {

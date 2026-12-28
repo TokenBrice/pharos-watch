@@ -6,6 +6,7 @@ import {
   LedgerAppendError,
   appendCurationLedgerDecisions,
   assertCurationLedgerAppendOnly,
+  compactCurationLedger,
   curationLedgerParkState,
   indexLatestCurationDecisions,
   parseCurationLedger,
@@ -309,5 +310,83 @@ describe("curation ledger append", () => {
     const latest = indexLatestCurationDecisions(ledger.decisions);
     expect(latest.get(FIXTURE_GROUP)).toMatchObject({ index: 0 });
     expect(latest.get(otherGroup)).toMatchObject({ index: 3 });
+  });
+
+  it("compacts to one row per claimGroupId while preserving trailingOutcomeCount and park state", () => {
+    const parkedGroup = FIXTURE_GROUP;
+    const twoRunGroup = "MINT_AUTHORITY:two-run";
+    const unparkedGroup = "ORACLE_PROFILE:unparked";
+    const singleGroup = "ACCESS_REVIEW:single";
+    const full = makeLedger([
+      datedDecision(1, { claimGroupId: parkedGroup }),
+      datedDecision(2, { claimGroupId: parkedGroup }),
+      datedDecision(3, { claimGroupId: parkedGroup }),
+      datedDecision(1, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" }),
+      datedDecision(2, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" }),
+      datedDecision(1, { claimGroupId: unparkedGroup, workType: "ORACLE_PROFILE" }),
+      datedDecision(2, { claimGroupId: unparkedGroup, workType: "ORACLE_PROFILE" }),
+      datedDecision(3, { claimGroupId: unparkedGroup, workType: "ORACLE_PROFILE" }),
+      datedDecision(4, {
+        claimGroupId: unparkedGroup,
+        workType: "ORACLE_PROFILE",
+        unpark: { rationale: "Fresh source", evidence: ["source 4 fresh"] },
+      }),
+      datedDecision(1, { claimGroupId: singleGroup, workType: "ACCESS_REVIEW" }),
+      datedDecision(2, { claimGroupId: singleGroup, workType: "ACCESS_REVIEW", decision: "promote", factsClosed: 1 }),
+    ]);
+
+    const compacted = compactCurationLedger(full, {
+      compactedAt: "2026-12-28",
+      sourceCommit: "7a57a0eb4e",
+      sourceSegments: ["0000.json", "0001.json"],
+    });
+    expect(compacted.decisions).toHaveLength(4);
+    expect(compacted.compactedFrom).toEqual({
+      compactedAt: "2026-12-28",
+      sourceCommit: "7a57a0eb4e",
+      sourceSegments: ["0000.json", "0001.json"],
+      sourceDecisionCount: 11,
+      retainedClaimGroupCount: 4,
+      supersededDecisionCount: 7,
+    });
+    expect(curationLedgerParkState(compacted.decisions)).toEqual(curationLedgerParkState(full.decisions));
+    expect(compacted.decisions.find((d) => d.claimGroupId === parkedGroup)?.trailingOutcomeCount).toBe(3);
+    expect(compacted.decisions.find((d) => d.claimGroupId === twoRunGroup)?.trailingOutcomeCount).toBe(2);
+    expect(compacted.decisions.find((d) => d.claimGroupId === unparkedGroup)?.trailingOutcomeCount).toBe(4);
+    expect(compacted.decisions.find((d) => d.claimGroupId === singleGroup)?.trailingOutcomeCount).toBeUndefined();
+
+    // Churn parking still refuses a 4th identical outcome on the compacted parked group.
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: compacted, decisions: [datedDecision(4, { claimGroupId: parkedGroup })] }),
+      "parked-repeated-outcome",
+    );
+    // Appending a 3rd defer to a compacted 2-run group transitions it to parked.
+    const withThird = appendCurationLedgerDecisions({
+      ledger: compacted,
+      decisions: [datedDecision(3, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" })],
+    }).ledger;
+    expect(curationLedgerParkState(withThird.decisions).get(twoRunGroup)).toBe("parked");
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({ ledger: withThird, decisions: [datedDecision(4, { claimGroupId: twoRunGroup, workType: "MINT_AUTHORITY" })] }),
+      "parked-repeated-outcome",
+    );
+    // Re-compacting preserves the summed streak (2 + 1 = 3) and round-trips through serialization.
+    const recompacted = parseCurationLedger(JSON.parse(serializeCurationLedger(compactCurationLedger(withThird, { compactedAt: "2026-12-29" }))));
+    expect(recompacted.decisions.find((d) => d.claimGroupId === twoRunGroup)?.trailingOutcomeCount).toBe(3);
+    expect(curationLedgerParkState(recompacted.decisions).get(twoRunGroup)).toBe("parked");
+  });
+
+  it("supports --compact preview and --write on a single-file ledger", () => {
+    const directory = temporaryDirectory();
+    const ledgerPath = join(directory, "ledger.json");
+    writeFileSync(ledgerPath, serializeCurationLedger(makeLedger([datedDecision(1), datedDecision(2), datedDecision(3)])));
+    const output = { lines: [] as string[], write(text: string) { this.lines.push(text); return true; } };
+    expect(runLedgerAppendCli(["--compact", "--compacted-at", "2026-12-28", "--ledger", ledgerPath], { stdout: output })).toBe(1);
+    expect(readCurationLedger(ledgerPath).ledger.decisions).toHaveLength(3);
+    expect(runLedgerAppendCli(["--compact", "--compacted-at", "2026-12-28", "--ledger", ledgerPath, "--write"], { stdout: output })).toBe(1);
+    const after = readCurationLedger(ledgerPath).ledger;
+    expect(after.decisions).toHaveLength(1);
+    expect(after.decisions[0]?.trailingOutcomeCount).toBe(3);
+    expect(curationLedgerParkState(after.decisions).get(FIXTURE_GROUP)).toBe("parked");
   });
 });

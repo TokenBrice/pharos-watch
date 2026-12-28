@@ -16,7 +16,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** diagnoses every failed leaf and fixes the causes on the branch it was given.
 - **Cross-model review:** test-budget justifications, lane, tier or gate changes and any guard weakening.
 - **Operator:** only when a fix would change methodology, grades, listings or public copy; never for CI mechanics.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 

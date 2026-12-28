@@ -1,1 +1,0 @@
-../../../.agents/skills/write-ai-summaries/SKILL.md

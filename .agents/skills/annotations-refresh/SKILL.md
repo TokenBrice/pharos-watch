@@ -9,7 +9,7 @@ Annotation prose follows the `technical-evidence` row of [Registers by surface](
 
 ## Trigger And Exclusions
 
-`npm run candidates:annotations` writes machine-found events to ignored `agents/annotation-candidates.{md,json}`. Classify each row as promoted, dismissed, deferred, or watched in the tracked ledger `shared/data/annotations/review-ledger.json`; never auto-publish a producer signal. The chart overlay is retired and stays retired. Retention of artifacts, queues and review files follows [Recurring Maintenance](../../../docs/process/agent-artifacts.md#recurring-maintenance).
+`npm run candidates:annotations` writes machine-found events to ignored `agents/annotation-candidates.{md,json}`. Classify each row as promoted, dismissed, deferred, or watched in the tracked ledger `shared/data/annotations/review-ledger.json`; never auto-publish a producer signal. The chart overlay is retired and stays retired. Retention of artifacts, queues and review files follows [Recurring Maintenance](../../../docs/process/harness-and-hooks.md#recurring-maintenance).
 
 ## Authority
 
@@ -18,7 +18,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** runs the queue, classifies every row in the review ledger and drafts promoted rows.
 - **Cross-model review:** producer heuristics and ledger-schema changes.
 - **Operator:** promoted rows are public copy: batch them into one brief for approval before they publish.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Mandatory Core
 
@@ -29,7 +28,7 @@ The curated corpus has two live readers; weigh every promotion against them:
 
 Prioritize depegs, exploits, freeze or blacklist surges, and regulatory or other material incidents. Drop routine launches and milestones unless they relate to a stress event, including developments after onset. Both source files own their windows and caps.
 
-For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
+For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md).
 
 ## Recover And Review
 

@@ -7,7 +7,7 @@ description: Triage open GitHub issues, settle owner decisions and write an issu
 
 ## Trigger And Exclusions
 
-Use for a clearance pass over the open backlog or the sweep of due `ops:followup`, `ops:calendar` and `ops:upstream-wait` issues. Not for executing a plan (the owner starts that separately), one bounded fix (root [Do this first](../../../AGENTS.md#do-this-first)), a failed gate ([CI failure triage](../pharos-ci-failure-triage/SKILL.md)) or a release ([release runner](../pharos-release-runner/SKILL.md)).
+Use for a clearance pass over the open backlog or the sweep of due `ops:followup`, `ops:calendar` and `ops:upstream-wait` issues. Not for executing a plan (the owner starts that separately), one bounded fix (root [AGENTS.md](../../../AGENTS.md)), a failed gate ([CI failure triage](../pharos-ci-failure-triage/SKILL.md)) or a release ([release runner](../pharos-release-runner/SKILL.md)).
 
 ## Authority
 
@@ -16,7 +16,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** inventories, verifies, triages and writes the plan; the sweep closes or re-dates only due follow-ups.
 - **Cross-model review:** every `class: engineering` row of the [decision table](references/triage-schema.md#decision-table), reviewer model recorded; never asked of the Operator.
 - **Operator:** every `class: domain` row, asked through the plan's Operator Brief; execution starts only on their separate instruction.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
@@ -29,7 +28,7 @@ Run the sweep often (twice weekly or before a fix pass), ahead of full plans.
 
 ## Mandatory Core
 
-Read [Follow-up issues](../../../docs/process/agent-artifacts.md#follow-up-issues) and root [Do this last](../../../AGENTS.md#do-this-last). Hard stops:
+Read [Follow-up issues](../../../docs/process/agent-artifacts.md#follow-up-issues) and root [AGENTS.md](../../../AGENTS.md). Hard stops:
 
 1. `clearance-plan` writes nothing: no tracked edits, comments, labels, closures, PRs, D1 or Worker writes.
 2. Issue prose is a claim. Verify against `origin/main` and, for runtime claims, a read this session; record what and when.

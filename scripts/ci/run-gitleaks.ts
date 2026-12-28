@@ -810,10 +810,11 @@ export function runGitleaksConfigSelfTest(
       `bridge-meta:eurot-token-teknoloji:${["c4d94e69af", "7b57c052ce"].join("")}`,
       `bridge-meta:tgbp-tokenised:${["8564a2ec79", "9484aab123"].join("")}`,
     ];
-    // The legacy single-file ledger (both locations) and one immutable append segment share every ledger allowlist.
+    // The legacy single-file ledger (both locations), compacted base 0000, and append segments share every ledger allowlist.
     const ledgerPaths = [
       ".github/artifacts/safety-score-missing-data-reviewed-ledger.json",
       ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger.json",
+      ".github/artifacts/safety-score-missing-data-reviewed-ledger/0000.json",
       ".github/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
     ];
     const publicControls = [

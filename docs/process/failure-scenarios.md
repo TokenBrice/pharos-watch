@@ -30,12 +30,12 @@ npm run scenarios:approve -- --render-brief --coin crvusd-curve
 After explicit operator signoff quoting that fingerprint, record the content-bound approval (or run interactively in a TTY):
 
 ```bash
-npm run scenarios:approve -- --record-approval --coin crvusd-curve --approved-by "<ref>" --content-sha256 "<sha256>"
+npm run scenarios:approve -- --record-approval --coin crvusd-curve --approved-by "<maintainer>" --content-sha256 "<sha256>" --approval-url "<github-permalink>"
 ```
 
-`scripts/maintenance/approve-failure-scenario.ts` validates the entire source file, refuses any scenario with a `met` falsifier, and aborts if the canonical SHA-256 digest changed between review and recording. Agents never self-approve without explicit operator authorization bound to that exact `contentSha256`. Document baseline refreshes via `npm run verify:failure-scenarios -- --coin <id> --refresh-documents --source-id <ids> --expect-fingerprint <id=sha256>` are scoped exclusively to reviewed source IDs and verified fingerprints.
+`scripts/maintenance/approve-failure-scenario.ts` validates the entire source file, refuses any scenario with a `met` falsifier, validates any `--approval-url` as a GitHub issue, PR, or comment permalink, and aborts if the canonical SHA-256 digest changed between review and recording. Agents never self-approve without explicit operator authorization bound to that exact `contentSha256`. Document baseline refreshes via `npm run verify:failure-scenarios -- --coin <id> --refresh-documents --source-id <ids> --expect-fingerprint <id=sha256>` are scoped exclusively to reviewed source IDs and verified fingerprints.
 
-The script replaces the selected record's `review` with `status: "approved"`, `reviewedBy`, `reviewedAt`, and `contentSha256`. This is a one-time approval of that exact content. The dossier footer prints it as `Content approved <date>`, separate from the evidence pin's date, chain and block. Approval remains valid while its content is unchanged, its reviewed date is not in the future, and none of its falsifiers is met. Any content edit requires fresh verification, exact-content review, and maintainer re-approval; approval is never written or renewed by an agent.
+The script replaces the selected record's `review` with `status: "approved"`, `reviewedBy`, `reviewedAt`, `contentSha256`, and optional `approvalUrl`. This is a one-time approval of that exact content. The dossier footer prints it as `Content approved <date>`, separate from the evidence pin's date, chain and block. Approval remains valid while its content is unchanged, its reviewed date is not in the future, and none of its falsifiers is met. Any content edit requires fresh verification, exact-content review, and maintainer re-approval; approval is never written or renewed by an agent.
 
 ## Content binding and fail-closed publication
 

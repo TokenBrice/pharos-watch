@@ -18,7 +18,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** drafts and refreshes summaries with actual authorship fields.
 - **Cross-model review:** claim-token and scanner changes.
 - **Operator:** summaries are public copy: a named reviewer approves the exact text before `reviewedBy` and `reviewedAt` are set.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Editorial Contract
 

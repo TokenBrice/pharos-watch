@@ -1,1 +1,0 @@
-../../../.agents/skills/frontend-visual-qa/SKILL.md

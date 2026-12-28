@@ -24,7 +24,7 @@ import {
   type GateReport,
   type OutputWriter,
 } from "../lib/report-violations.mts";
-import { PATH_FAMILIES, enumerateDocReferences, matchesOwnershipGlob } from "../lib/doc-ownership-registry.mts";
+import { PATH_FAMILIES, matchesOwnershipGlob } from "../lib/doc-ownership-registry.mts";
 import { hasStaticGuardBaselineEntry } from "../lib/static-guard-baseline.mjs";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { readPrTestPlan } from "../lib/pr-test-plan.mts";
@@ -448,10 +448,7 @@ function formatNpmFailure(result: ExecutionResult): string {
 export function hasOwnedDocsImpact(changedFiles: readonly string[]): boolean {
   return changedFiles.some((file) => {
     if (file.startsWith("docs/") || file === "README.md" || file === "CLAUDE.md") return false;
-    return PATH_FAMILIES.some(
-      (family) => enumerateDocReferences(family, { includeBackground: false }).length > 0 &&
-        family.sourceGlobs.some((glob) => matchesOwnershipGlob(file, glob)),
-    );
+    return PATH_FAMILIES.some((family) => family.sourceGlobs.some((glob) => matchesOwnershipGlob(file, glob)));
   });
 }
 

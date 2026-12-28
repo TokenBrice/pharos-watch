@@ -1365,9 +1365,9 @@ const DOCS_BASE = "https://github.com/TokenBrice/pharos-watch/blob/main/docs";
 const RUNBOOK_BASE = `${DOCS_BASE}/runbooks`;
 
 const RUNBOOK_BY_CODE = {
-  fx_cached_fallback: `${DOCS_BASE}/process/worker-infrastructure-appendix.md#fx-and-metals-references`,
-  fx_source_stale: `${DOCS_BASE}/process/worker-infrastructure-appendix.md#fx-and-metals-references`,
-  fx_source_degraded: `${DOCS_BASE}/process/worker-infrastructure-appendix.md#fx-and-metals-references`,
+  fx_cached_fallback: `${DOCS_BASE}/worker-infrastructure.md#fx-and-metals-references`,
+  fx_source_stale: `${DOCS_BASE}/worker-infrastructure.md#fx-and-metals-references`,
+  fx_source_degraded: `${DOCS_BASE}/worker-infrastructure.md#fx-and-metals-references`,
   dex_pricing_bridge_stale: `${DOCS_BASE}/status-dashboard.md#cron-error-escalation`,
   dews_downstream_of_dex_liquidity: `${DOCS_BASE}/status-dashboard.md#cron-error-escalation`,
   circuit_query_failed: `${RUNBOOK_BASE}/lease-and-breaker-recovery.md#clear-an-open-circuit-breaker`,

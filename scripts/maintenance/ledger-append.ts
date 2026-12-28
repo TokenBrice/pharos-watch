@@ -29,10 +29,13 @@ import {
  * work-type/resolution-mode vocabularies and the churn rules.
  *
  * The committed ledger uses the segmented layout (`<ledger>/NNNN.json`):
- * segment `0000` is the former single-file ledger moved verbatim (a v1 envelope
- * whose SHA-256 is pinned below) and each later segment is a v2 envelope
- * holding only the decisions appended by one write. Readers see the ordered
- * concatenation; writers only ever create the next segment. The legacy
+ * segment `0000` is the compacted per-group current-state snapshot (a v1
+ * envelope whose SHA-256 is pinned below; full pre-compaction history lives in
+ * git history and the archived release bundle) and each later segment is a v2
+ * envelope holding only the decisions appended by one write. Compacted rows
+ * with repeated trailing outcomes retain `trailingOutcomeCount` so churn
+ * parking stays identical to uncompacted history. Readers see the ordered
+ * concatenation; normal writes only ever create the next segment. The legacy
  * single-file layout stays readable for fixtures and old `--ledger` flags.
  */
 
@@ -41,12 +44,14 @@ export const CURATION_LEDGER_PATH =
 export const CURATION_LEDGER_SCHEMA_VERSION = 1;
 export const CURATION_LEDGER_SEGMENT_SCHEMA_VERSION = 2;
 /**
- * SHA-256 of segment `0000`: the 19,672,026-byte single-file ledger at
- * `da10af6d6`, moved verbatim to `0000.json` at the segment cutover; any change
- * to it rewrites history.
+ * SHA-256 of segment `0000`: compacted per-group current-state snapshot (2,372
+ * claim groups from 9,298 decisions across segments 0000..0002 at `7a57a0eb4e`,
+ * replacing the uncompacted 19.67 MB `0000.json` digest
+ * `afcae0f569ae1f255aaf4ab15b106ee9cfed9ed6654b4a9e2f152704ef7d16bc`).
+ * Any unauthorized change to `0000.json` fails closed.
  */
 export const CURATION_LEDGER_SEGMENT_0000_SHA256 =
-  "afcae0f569ae1f255aaf4ab15b106ee9cfed9ed6654b4a9e2f152704ef7d16bc";
+  "ace0705bec519aa6708d9a45e8f40c1314489040c162f88017d3c7f18447196a";
 /**
  * Historical work-type spellings frozen in segment `0000` (decisions 6007/6008
  * record `DEPLOYMENT_CONTROL` on `DEPLOYMENT_CONTROLS:` groups). Documented in
@@ -121,10 +126,20 @@ export interface NewCurationLedgerDecision {
   unpark?: LedgerUnpark;
 }
 
+export interface CurationLedgerCompactedFrom {
+  compactedAt: string;
+  sourceCommit?: string;
+  sourceSegment0000Sha256?: string;
+  sourceSegments: readonly string[];
+  sourceDecisionCount: number;
+  retainedClaimGroupCount: number;
+  supersededDecisionCount: number;
+}
+
 /**
- * Historical row shape. Extra keys (`family`, legacy variants) are retained so
- * a read/append/write cycle reproduces the stored bytes instead of rewriting
- * history into the current schema.
+ * Historical row shape. Extra keys (`family`, legacy variants, or compaction
+ * `trailingOutcomeCount`) are retained so a read/append/write cycle reproduces
+ * stored bytes instead of rewriting history into the current schema.
  */
 export interface CurationLedgerDecision {
   claimGroupId: string;
@@ -141,6 +156,7 @@ export interface CurationLedgerDecision {
   sentinels: unknown;
   nextReviewTrigger: string;
   factsClosed: number;
+  trailingOutcomeCount?: number;
   [key: string]: unknown;
 }
 
@@ -149,6 +165,7 @@ export interface CurationLedger {
   description: string;
   decisionFields: readonly string[];
   allowedDecisions: readonly CurationDecision[];
+  compactedFrom?: CurationLedgerCompactedFrom;
   decisions: readonly CurationLedgerDecision[];
 }
 
@@ -301,8 +318,21 @@ const HistoricalDecisionSchema = z
     sentinels: z.unknown(),
     nextReviewTrigger: z.string(),
     factsClosed: z.number().int(),
+    trailingOutcomeCount: z.number().int().min(1).optional(),
   })
   .passthrough();
+
+const CompactedFromSchema = z
+  .object({
+    compactedAt: z.string().refine((value) => parseLedgerInstant(value) !== null, "invalid compactedAt"),
+    sourceCommit: z.string().regex(/^[0-9a-f]{7,40}$/, "expected git commit sha").optional(),
+    sourceSegment0000Sha256: z.string().regex(/^[0-9a-f]{64}$/, "expected sha256").optional(),
+    sourceSegments: z.array(nonEmptyText).min(1),
+    sourceDecisionCount: z.number().int().min(0),
+    retainedClaimGroupCount: z.number().int().min(0),
+    supersededDecisionCount: z.number().int().min(0),
+  })
+  .strict();
 
 const EnvelopeSchema = z
   .object({
@@ -310,6 +340,7 @@ const EnvelopeSchema = z
     description: nonEmptyText,
     decisionFields: z.array(nonEmptyText).min(1),
     allowedDecisions: z.array(z.enum(CURATION_DECISIONS)).min(1),
+    compactedFrom: CompactedFromSchema.optional(),
     decisions: z.array(z.unknown()),
   })
   .strict();
@@ -424,12 +455,21 @@ export function parseCurationLedger(value: unknown): CurationLedger {
     description: head.description,
     decisionFields: head.decisionFields,
     allowedDecisions: head.allowedDecisions,
+    ...(head.compactedFrom === undefined ? {} : { compactedFrom: head.compactedFrom }),
     decisions: decisions as CurationLedgerDecision[],
   };
 }
 
 export function serializeCurationLedger(ledger: CurationLedger): string {
-  return `${JSON.stringify(ledger, null, 2)}\n`;
+  const payload = {
+    schemaVersion: ledger.schemaVersion,
+    description: ledger.description,
+    decisionFields: ledger.decisionFields,
+    allowedDecisions: ledger.allowedDecisions,
+    ...(ledger.compactedFrom === undefined ? {} : { compactedFrom: ledger.compactedFrom }),
+    decisions: ledger.decisions,
+  };
+  return `${JSON.stringify(payload, null, 2)}\n`;
 }
 
 export function sha256Hex(contents: string | Uint8Array): string {
@@ -445,7 +485,7 @@ export function serializeCurationLedgerSegment(
   return `${JSON.stringify({
     schemaVersion: CURATION_LEDGER_SEGMENT_SCHEMA_VERSION,
     segment: index,
-    description: `${head.description} Append segment ${index}; segment 0000 holds the frozen v1 history.`,
+    description: `${head.description} Append segment ${index}; segment 0000 holds the frozen v1 snapshot.`,
     decisionFields: head.decisionFields,
     allowedDecisions: head.allowedDecisions,
     historicalWorkTypeAliases: CURATION_LEDGER_HISTORICAL_WORK_TYPE_ALIASES,
@@ -611,6 +651,7 @@ function envelopeFingerprint(ledger: CurationLedger): string {
     description: ledger.description,
     decisionFields: ledger.decisionFields,
     allowedDecisions: ledger.allowedDecisions,
+    ...(ledger.compactedFrom === undefined ? {} : { compactedFrom: ledger.compactedFrom }),
   });
 }
 
@@ -670,6 +711,11 @@ export function validateNewCurationLedgerDecision(
   return decision;
 }
 
+function decisionRunWeight(decision: CurationLedgerDecision | NewCurationLedgerDecision): number {
+  const count = (decision as CurationLedgerDecision).trailingOutcomeCount;
+  return typeof count === "number" && Number.isInteger(count) && count >= 1 ? count : 1;
+}
+
 function trailingOutcomeRun(
   decisions: readonly (CurationLedgerDecision | NewCurationLedgerDecision)[],
   claimGroupId: string,
@@ -680,9 +726,59 @@ function trailingOutcomeRun(
     const decision = decisions[index]!;
     if (decision.claimGroupId !== claimGroupId) continue;
     if (decision.decision !== outcome) break;
-    run += 1;
+    run += decisionRunWeight(decision);
   }
   return run;
+}
+
+export interface CompactCurationLedgerOptions {
+  compactedAt: string;
+  description?: string;
+  sourceCommit?: string;
+  sourceSegment0000Sha256?: string;
+  sourceSegments?: readonly string[];
+}
+
+/**
+ * Compact a ledger to one current-state decision per `claimGroupId` (selected by
+ * `indexLatestCurationDecisions`, ordered deterministically by code units).
+ * Groups with a trailing outcome streak > 1 retain `trailingOutcomeCount` so
+ * churn parking and future appends remain invariant across compactions.
+ */
+export function compactCurationLedger(
+  ledger: CurationLedger,
+  options: CompactCurationLedgerOptions,
+): CurationLedger {
+  const latest = indexLatestCurationDecisions(ledger.decisions);
+  const groupIds = [...latest.keys()].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
+  const compactedDecisions: CurationLedgerDecision[] = [];
+  for (const claimGroupId of groupIds) {
+    const { decision } = latest.get(claimGroupId)!;
+    const run = trailingOutcomeRun(ledger.decisions, claimGroupId, decision.decision);
+    const copy: CurationLedgerDecision = { ...decision };
+    if (run > 1) copy.trailingOutcomeCount = run;
+    else delete copy.trailingOutcomeCount;
+    compactedDecisions.push(copy);
+  }
+  const sourceDecisionCount = ledger.decisions.length;
+  const retainedClaimGroupCount = compactedDecisions.length;
+  const compactedFrom: CurationLedgerCompactedFrom = {
+    compactedAt: options.compactedAt,
+    ...(options.sourceCommit === undefined ? {} : { sourceCommit: options.sourceCommit }),
+    ...(options.sourceSegment0000Sha256 === undefined ? {} : { sourceSegment0000Sha256: options.sourceSegment0000Sha256 }),
+    sourceSegments: options.sourceSegments && options.sourceSegments.length > 0 ? [...options.sourceSegments] : ["0000.json"],
+    sourceDecisionCount,
+    retainedClaimGroupCount,
+    supersededDecisionCount: sourceDecisionCount - retainedClaimGroupCount,
+  };
+  return parseCurationLedger({
+    schemaVersion: CURATION_LEDGER_SCHEMA_VERSION,
+    description: options.description ?? ledger.description,
+    decisionFields: [...ledger.decisionFields],
+    allowedDecisions: [...ledger.allowedDecisions],
+    compactedFrom,
+    decisions: compactedDecisions,
+  });
 }
 
 export interface AppendCurationLedgerInput {
@@ -983,23 +1079,28 @@ export function parseLedgerSentinel(sentinel: unknown): ParsedLedgerSentinel {
   return result;
 }
 
-const USAGE = `Usage: npx tsx scripts/maintenance/ledger-append.ts --decisions <path> [options]
+const USAGE = `Usage:
+  npx tsx scripts/maintenance/ledger-append.ts --decisions <path> [options]
+  npx tsx scripts/maintenance/ledger-append.ts --compact [options]
 
 Validate new Safety Score v9 curation ledger decisions and append them to the
-append-only reviewed ledger.
+reviewed ledger, or compact segments into a current-state snapshot per claimGroupId.
 
 Options:
-  --decisions <path>       JSON file holding one decision object or an array (required)
+  --decisions <path>       JSON file holding one decision object or an array (append mode)
+  --compact                Compact ledger to one current-state row per claimGroupId (conflicts with --decisions)
+  --compacted-at <iso>     Compaction date/timestamp for --compact (default: today UTC YYYY-MM-DD)
+  --source-commit <sha>    Git commit SHA recorded in compactedFrom metadata (--compact only)
   --ledger <path>          Ledger segment directory or legacy file (default ${CURATION_LEDGER_PATH})
   --trigger-fired <group>  Claim group whose recorded trigger demonstrably fired;
                            repeatable. Without it a 4th identical outcome needs unpark evidence.
-  --write                  Append to the ledger; without it the run is a preview
+  --write                  Write to the ledger; without it the run is a preview
   --dry-run                Explicit preview; conflicts with --write
   -h, --help               Show this help
 
 A decision must use the ledger's decisionFields roster, name a current work type
 and resolution mode, and include evidence. Defer decisions must carry at least
-one sentinel. Identical decisions are rejected, and history is never rewritten.`;
+one sentinel. Identical decisions are rejected, and normal appends never rewrite history.`;
 
 interface AppendCliOutput {
   write(text: string): unknown;
@@ -1041,9 +1142,16 @@ export function runLedgerAppendCli(
   io: LedgerAppendIo = { stdout: process.stdout },
 ): number {
   const { values } = parseStrictCliArgs(argv, {
-    conflicts: [["write", "dry-run"]],
+    conflicts: [
+      ["write", "dry-run"],
+      ["compact", "decisions"],
+      ["compact", "trigger-fired"],
+    ],
     options: {
       decisions: { type: "string" },
+      compact: { type: "boolean" },
+      "compacted-at": { type: "string" },
+      "source-commit": { type: "string" },
       ledger: { type: "string" },
       "trigger-fired": { type: "string", multiple: true },
       write: { type: "boolean" },
@@ -1051,8 +1159,51 @@ export function runLedgerAppendCli(
     },
   });
   if (writeCliHelpIfRequested(values, USAGE, io.stdout)) return 0;
-  const decisionsPath = requireCliString(values.decisions, "--decisions");
   const ledgerPath = typeof values.ledger === "string" ? values.ledger : CURATION_LEDGER_PATH;
+  const write = values.write === true;
+  if (values.compact === true) {
+    const existing = readCurationLedger(ledgerPath);
+    const compactedAt = typeof values["compacted-at"] === "string"
+      ? values["compacted-at"]
+      : new Date().toISOString().slice(0, 10);
+    const sourceCommit = typeof values["source-commit"] === "string" ? values["source-commit"] : undefined;
+    const compacted = compactCurationLedger(existing.ledger, {
+      compactedAt,
+      description:
+        "Durable current-state reviewed outcomes for Safety Score V9 missing-data registry claim groups " +
+        "(compacted per claimGroupId; full pre-compaction history preserved in git history" +
+        `${sourceCommit ? ` at ${sourceCommit}` : ""}). Registry regeneration never deletes this state.`,
+      ...(sourceCommit === undefined ? {} : { sourceCommit }),
+      ...(existing.segments?.[0] === undefined ? {} : { sourceSegment0000Sha256: existing.segments[0].sha256 }),
+      ...(existing.segments === undefined
+        ? {}
+        : { sourceSegments: existing.segments.map((segment) => basename(segment.path)) }),
+    });
+    const serialized = serializeCurationLedger(compacted);
+    const nextSha = sha256Hex(serialized);
+    if (write) {
+      const source = resolveCurationLedgerLayout(ledgerPath);
+      if (source.layout === "segmented") {
+        const segment0000Path = join(source.directory, "0000.json");
+        atomicWriteFileSync(segment0000Path, serialized);
+        for (const segment of existing.segments?.slice(1) ?? []) unlinkSync(segment.path);
+      } else {
+        atomicWriteFileSync(source.path, serialized);
+      }
+    }
+    const lines = [
+      `${write ? "Compacted ledger" : "Ledger compaction preview (dry run)"}: ${existing.ledger.decisions.length} -> ${compacted.decisions.length} decisions (${compacted.compactedFrom?.supersededDecisionCount ?? 0} superseded removed)`,
+      `Segment 0000 SHA-256: ${nextSha}`,
+      write ? `Wrote compacted snapshot to ${ledgerPath}` : "Dry run: pass --write to compact.",
+    ];
+    io.stdout.write(`${lines.join("\n")}\n`);
+    return compacted.decisions.length;
+  }
+  assertCliUsage(
+    values["compacted-at"] === undefined && values["source-commit"] === undefined,
+    "--compacted-at and --source-commit belong to --compact",
+  );
+  const decisionsPath = requireCliString(values.decisions, "--decisions");
   const triggerFired = values["trigger-fired"];
   const triggerFiredGroups =
     typeof triggerFired === "string"
@@ -1069,7 +1220,6 @@ export function runLedgerAppendCli(
     decisions: candidates,
     triggerFiredGroups,
   });
-  const write = values.write === true;
   if (write) {
     writeCurationLedger({ path: ledgerPath, ledger, expectedSha256: existing.sha256 });
   }

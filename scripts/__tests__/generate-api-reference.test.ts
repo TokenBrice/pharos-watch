@@ -22,7 +22,7 @@ import {
   TASK_START_MARKER,
   TASK_END_MARKER,
 } from "../maintenance/generate-cron-doc-view";
-import type { DocOwnershipRegistry, DocReference } from "../lib/doc-ownership-registry.mts";
+import type { DocOwnershipRegistry, RunbookEntry } from "../lib/doc-ownership-registry.mts";
 import {
   END_MARKER as RUNBOOK_END_MARKER,
   collectRunbookIndex,
@@ -340,30 +340,27 @@ describe("generate-cron-doc-view", () => {
 
 const roots = createTempRepoTracker("runbook-index");
 
-function registryWith(...references: DocReference[]): DocOwnershipRegistry {
-  return { mappings: [{ id: "existing-owner", label: "Existing owner", risk: "low", sources: ["docs/runbooks/**"], docs: references }] };
+function registryWith(...runbooks: RunbookEntry[]): DocOwnershipRegistry {
+  return { runbooks };
 }
 
-const procedure: DocReference = {
+const procedure: RunbookEntry = {
   path: "docs/runbooks/opaque-name.md",
-  runbook: { label: "Reviewed operator task", kind: "procedure" },
+  label: "Reviewed operator task",
+  kind: "procedure",
 };
 
 describe("runbook index generator", () => {
   afterEach(() => { roots.cleanup(); vi.restoreAllMocks(); });
 
-  it("renders selector and required runbook metadata once across repeated reading modes", () => {
-    const registry = registryWith();
-    const mapping = registry.mappings![0];
-    mapping.reading = [{ sources: ["worker/**"], local: [procedure], contract: [procedure],
-      required: [{ ...procedure, path: "docs/runbooks/required.md", runbook: { label: "Required recovery", kind: "symptom" } }] }];
-    mapping.required = [procedure];
-    const entries = collectRunbookIndex(registry);
+  it("deduplicates identical runbook entries and rejects conflicting metadata", () => {
+    const symptom: RunbookEntry = { path: "docs/runbooks/required.md", label: "Required recovery", kind: "symptom" };
+    const entries = collectRunbookIndex(registryWith(procedure, procedure, symptom));
     expect(entries).toHaveLength(2);
     expect(renderRunbookIndex(entries)).toContain("| procedure | [Reviewed operator task](./runbooks/opaque-name.md) |");
     expect(renderRunbookIndex(entries)).toContain("| symptom | [Required recovery](./runbooks/required.md) |");
-    mapping.reading[0].contract = [{ ...procedure, runbook: { label: "Conflicting label", kind: "procedure" } }];
-    expect(() => collectRunbookIndex(registry)).toThrow("Duplicate runbook index metadata");
+    expect(() => collectRunbookIndex(registryWith(procedure, { ...procedure, label: "Conflicting label" })))
+      .toThrow("Duplicate runbook index metadata");
   });
 
   it("writes its owned output and check mode detects drift without rewriting", () => {

@@ -9,7 +9,7 @@ Choose one mode: `verify`, `populate`, or `discover`. Read the coin’s base fil
 
 Not for the price and supply admission proof ([stablecoin-runtime-price-marketcap-gate](../stablecoin-runtime-price-marketcap-gate/SKILL.md)), the listing class ([Listing Classes](../../../docs/listing-policy.md#listing-classes)), Mint Authority or Bridge Risk authoring, or adding chain support.
 
-For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
+For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md).
 
 ## Authority
 
@@ -18,7 +18,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** verifies identities and deployments and populates verified contracts on request.
 - **Cross-model review:** catalog-ownership and collision-rule changes.
 - **Operator:** identity conflicts that change which asset a listing denotes.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Order In An Addition
 

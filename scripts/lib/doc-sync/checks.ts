@@ -27,7 +27,7 @@ function checkGeneratedDocContractBlocks(failures: Failure[], readDocument: type
 
 function checkWorkerInfrastructureIsolateStateDoc(failures: Failure[], readDocument: typeof read): void {
   for (const drift of findDocContractDrift(readDocument, [{
-    file: "docs/process/worker-infrastructure-appendix.md",
+    file: "docs/worker-infrastructure.md",
     id: "isolate-local state registry",
     startMarker: ISOLATE_LOCAL_STATE_DOC_START,
     endMarker: ISOLATE_LOCAL_STATE_DOC_END,

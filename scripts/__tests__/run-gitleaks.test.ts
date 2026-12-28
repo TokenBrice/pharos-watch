@@ -284,6 +284,7 @@ describe("run-gitleaks", () => {
       expect(reports[2]).toContainEqual({ File, StartLine: 1, RuleID: "generic-api-key" });
     }
     expect(reports.flat().some((f) => f.File.endsWith("meteora-dlmm-pinned.json"))).toBe(false);
+    expect(fixtures[0].some(({ File }) => File.endsWith("ledger/0000.json"))).toBe(true);
     expect(fixtures[0].some(({ File }) => File.endsWith("ledger/0001.json"))).toBe(true);
   });
 

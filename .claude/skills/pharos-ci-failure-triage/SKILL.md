@@ -1,1 +1,0 @@
-../../../.agents/skills/pharos-ci-failure-triage/SKILL.md

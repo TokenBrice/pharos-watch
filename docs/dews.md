@@ -6,11 +6,11 @@ Per-coin, forward-looking stress score (0-100) for depeg stress. It is not a cal
 
 ## Methodology Versioning
 
-DEWS shares its methodology versioning with the Depeg Tracker pipeline. Both resolve their published version and changelog through `shared/lib/methodology-versions/registry.ts`.
+DEWS shares its methodology versioning with the Depeg Tracker pipeline; both resolve their published version and changelog through Pharos's shared methodology version registry.
 
 - **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-dews -->`v6.65`<!-- GENERATED-END: methodology-version-depeg-dews -->
 - **Public changelog page:** `/methodology/depeg-changelog/`
-- **Canonical constants:** `shared/lib/methodology-versions/constants.ts`
+- **Canonical constants:** shared methodology version constants
 
 Each API response includes the shared `methodology` envelope with `version`, `versionLabel`, `currentVersion`, `currentVersionLabel`, `changelogPath`, `asOf`, and `isCurrent` fields.
 
@@ -34,7 +34,7 @@ Only signals where `available = true` participate. Weights are redistributed pro
 **Minimum signal requirement:** At least 2 available signal sources (total weight >= 0.30). If weight is below 0.30, `computeDEWS()` returns `null` (insufficient data) instead of emitting `0/CALM`.
 
 **Evidence-quality WATCH cap:** After the amplifier formula, `computeDEWS()` caps preliminary scores above `WATCH_MAX_SCORE = 35` back to WATCH when the evidence set has neither market-price evidence nor DEX-liquidity evidence and there is no severe issuer-control signal. Severe issuer-control evidence is a blacklist sub-signal at or above the configured severe threshold, so a real freeze/blacklist surge can exceed WATCH even without market or DEX corroboration. Capped rows carry `insufficientEvidenceReason = "data_quality_only"` when the price-confidence stress score is at least 50 and there is no other non-systemic evidence (only data quality plus systemic backdrop), or `"missing_market_or_liquidity_evidence"` when other non-market evidence exists, or the data-quality stress is below 50, while market/DEX corroboration is missing.
-The gate constants live in `shared/lib/dews-config.ts`. Market-price evidence requires available divergence stress ≥ `EVIDENCE_STRESS_THRESHOLD` (10); DEX-liquidity evidence requires available pool-balance or liquidity-erosion stress ≥ 10. Severe issuer-control evidence requires available blacklist stress ≥ `SEVERE_ISSUER_CONTROL_THRESHOLD` (55). Source availability alone never bypasses the cap. Final DEWS is the preliminary score when either bypass qualifies, otherwise `min(preliminaryScore, WATCH_MAX_SCORE)`.
+Market-price evidence requires available divergence stress ≥ `EVIDENCE_STRESS_THRESHOLD` (10); DEX-liquidity evidence requires available pool-balance or liquidity-erosion stress ≥ 10. Severe issuer-control evidence requires available blacklist stress ≥ `SEVERE_ISSUER_CONTROL_THRESHOLD` (55). Source availability alone never bypasses the cap. Final DEWS is the preliminary score when either bypass qualifies, otherwise `min(preliminaryScore, WATCH_MAX_SCORE)`.
 
 The market-price gate uses the divergence score after whole-bps derivation, curve interpolation and non-USD dampening. Scheduled-reference scoring tests the unsmoothed `currentDivergenceValue`. Legacy scoring tests the final divergence sub-signal after eligible previous-reading smoothing. Since v6.46, a lone `mento-broker` observation is the source-wide exception: Broker spread cannot by itself establish market-price escalation evidence. Cached primary source and agreeing-source provenance identify the leg; a registered independent observed agreeing family restores normal evidence admission. Correlated Mento observations, cached/search/nominal references and protocol overrides do not count as independent confirmation. Otherwise only an individually identified, stressed DEX protocol mark from a registered non-Mento family may establish market-price evidence. Its original clock and TVL must pass the existing protocol/source and aggregate admission gates; the opaque aggregate cannot prove independence. This mark is evaluated with the existing curve/damper/threshold without borrowing the Broker primary, cross-spread or previous mixed divergence. An at-par DEX is insufficient. The raw published price, deviation, divergence sub-signal and preliminary score remain unchanged; the same `WATCH_MAX_SCORE` mechanism applies unless other qualifying market/liquidity or severe issuer-control evidence releases it. A lone Broker without other qualifying evidence persists this evidence limit even when its preliminary score is already at or below WATCH; its score remains unchanged in that case. Telegram honors the producer's serialized `insufficientEvidenceReason` cap before exit hysteresis, for every capped source class: a capped WATCH35 cannot inherit a prior ALERT and complete a pending escalation. Uncapped rows keep ordinary hysteresis and persistence. No coin-ID list or new numeric cap is introduced.
 
@@ -77,7 +77,7 @@ Weights sum to 1.15 but only available signals participate, so redistribution no
 
 ### S_supply — Supply Velocity
 
-Velocity compares each lookback in one unit. When the current stock and its lookback both have native counts and stock clocks, it compares token counts. A lookback that predates native observations uses current and historical USD stock. A rejected native checkpoint or a change in supply perimeter withholds the affected leg. A non-USD stock without a stock clock withholds both legs: its published lookbacks are dated dollar caps, so an FX or metal move would read as a redemption. Reviewed non-USD assets promoted to `REVIEWED_ONCHAIN_SUPPLY_PLANS` with `preferMcap: true` and `requireStateClock: true` (Wave 1: EURCV, BRLA, ZCHF and EURI; D5: EURC; Wave 2, Pricing v7.2: CADD, KRWQ, XOFm, ZARm, tGBP and CADC; D3, Pricing v7.63: JPYm) emit clocked native counts directly into `supply_history`, enabling 1d/7d native supply velocity after their perimeter cutover without FX deflation or scoring-formula changes. [Coverage Decisions](supply-snapshot.md#dews-native-supply-velocity-coverage) owns the assets that stay unavailable (JPYC, A7A5, EUROP and the infeasible or below-$5M tail). A non-USD stock carried through a chain quarantine publishes its native quantity as unavailable, which withholds both legs the same way while its dated market-cap comparison stays available. The size damper uses USD capitalization. Historical reconstruction requires admitted native counts and stock clocks at both ends of each non-USD lookback. Changes in historical dollar caps can reflect FX or metal repricing.
+Velocity compares each lookback in one unit. When the current stock and its lookback both have native counts and stock clocks, it compares token counts. A lookback that predates native observations uses current and historical USD stock. A rejected native checkpoint or a change in supply perimeter withholds the affected leg. A non-USD stock without a stock clock withholds both legs: its published lookbacks are dated dollar caps, so an FX or metal move would read as a redemption. Reviewed non-USD assets promoted to `REVIEWED_ONCHAIN_SUPPLY_PLANS` with `preferMcap: true` and `requireStateClock: true` (Wave 1: EURCV, BRLA, ZCHF and EURI; D5: EURC; Wave 2, Pricing v7.2: CADD, KRWQ, XOFm, ZARm, tGBP and CADC; D3, Pricing v7.63: JPYm) emit clocked native counts directly into `supply_history`, enabling 1d/7d native supply velocity after their perimeter cutover without FX deflation or scoring-formula changes. Assets without reviewed on-chain native-supply coverage (JPYC, A7A5, EUROP, and the infeasible or below-$5M tail) remain unavailable for native supply velocity until admitted. A non-USD stock carried through a chain quarantine publishes its native quantity as unavailable, which withholds both legs the same way while its dated market-cap comparison stays available. The size damper uses USD capitalization. Historical reconstruction requires admitted native counts and stock clocks at both ends of each non-USD lookback. Changes in historical dollar caps can reflect FX or metal repricing.
 
 Measures supply contraction rate. Only negative changes contribute stress.
 
@@ -190,7 +190,7 @@ Available for yield-bearing coins with warning signals in `yield_data` rows of t
 | `reward-heavy`     | 20     |
 | `zero-yield`       | 0      |
 
-`YIELD_WARNING_SIGNAL_KEYS` in `shared/types/yield.ts` is the single authority for this vocabulary: `detectWarningSignals()` is typed to it and a test pins that every key it can emit has a reviewed score here. `zero-yield` is an APY-collapse editorial flag rather than a depeg-stress driver, so it is recognised and scored zero.
+The yield warning-signal vocabulary (`YIELD_WARNING_SIGNAL_KEYS`) is the single authority for this table: every warning key emitted by yield detection has a reviewed score here. `zero-yield` is an APY-collapse editorial flag rather than a depeg-stress driver, so it is recognised and scored zero.
 
 Score = `min(100, sum of active signal points)`. When the active warnings sum to no scored stress — an unrecognised key, or `zero-yield` alone — the sub-signal is marked **unavailable** (`yield-warnings-unscored`) and its weight is redistributed, rather than publishing a zero that reads as a measured clean yield.
 
@@ -240,7 +240,7 @@ Foundational stablecoin inputs must pass canonical timestamp checks and the prod
 
 PSI amplification requires a valid sample within two PSI producer intervals (inclusive). Missing, stale, future-dated or invalid retained samples leave that optional backdrop unavailable without holding publication; otherwise DEWS and PSI could deadlock after a missed slot. A failed PSI read is a source failure and does hold publication. Previous-reading smoothing uses only accepted-generation evidence within its maximum age; an unreadable or invalid pointer omits smoothing without a hold, because only a publication can rewrite the pointer.
 
-Storage, retention, exact publication proofs and machine-readable run diagnostics are owned by the [data-flow reference](https://github.com/TokenBrice/pharos-watch/blob/main/docs/data-flow-map.md#dews-internal-publication-contract). The separate DEWS/PSI invocation prevents a DEX source-stage overrun from blocking its scheduled slot.
+Storage, retention, exact publication proofs, and machine-readable run diagnostics follow Pharos's internal DEWS publication contract. The separate DEWS/PSI invocation prevents a DEX source-stage overrun from blocking its scheduled slot.
 
 ---
 
@@ -260,7 +260,7 @@ Historical missing/unavailable sub-signals are gaps (`null`) without numeric too
 
 **Cache:** standard (s-maxage=300, max-age=60) for a current response; `no-store` with `Warning: 199` when it carries no current data (single-coin `current: null` or aggregate `updatedAt: 0`).
 
-Calibration and repair are operator-only tools, not public scoring inputs. Their command, authorization and historical-reconstruction limits are documented in the [operator API reference](https://github.com/TokenBrice/pharos-watch/blob/main/docs/api-reference-admin.md#get-apibackfill-dews).
+Calibration and repair are operator-only administrative tools, not public scoring inputs, governed by strict authorization and historical-reconstruction limits.
 
 Calibration requires complete daily observation coverage for each curated anchor and negative-control window. Missing or partial windows retain `detected=null` with observed/expected days and a machine-readable reason; even a partial window containing an alert is excluded from scored recall. Fully observed calm windows remain real misses, not unavailable outcomes. Without fully observed negative-control exposure, precision and false-positive days are null, never perfect precision or measured zero. The precision ratio mixes incident anchors with control alert-days, so it is diagnostic only. Calm controls are a frozen, versioned cohort. Live scoring is unaffected.
 
@@ -268,11 +268,11 @@ Calibration requires complete daily observation coverage for each curated anchor
 
 ## Frontend Integration
 
-DEWS is visible in the [depeg outlook](https://pharos.watch/depeg/) and stablecoin detail pages. Missing current data is unavailable, not CALM; missing historical sub-signals remain chart gaps with no numeric tooltip. An explicit zero stays measured zero. Literal threat labels and styles are owned by `shared/lib/classification.ts`.
+DEWS is visible in the [depeg outlook](https://pharos.watch/depeg/) and stablecoin detail pages. Missing current data is unavailable, not CALM; missing historical sub-signals remain chart gaps with no numeric tooltip. An explicit zero stays measured zero. Literal threat labels and styles follow Pharos's shared classification palette.
 
 ### Radar Layout (`DEWSRadarPanel`)
 
-The radar is center-is-danger: higher threat bands occupy inner rings and CALM coins form the peripheral ambient field. Geometry is presentation only, never another score input; `src/lib/dews-radar-utils.ts` owns the layout constants. Panel composition, mark sizing, the confirmed-incident halo and unavailable-supply rendering are owned by the [depeg outlook page contract](https://github.com/TokenBrice/pharos-watch/blob/main/docs/depeg-page.md#hero-contract).
+The radar is center-is-danger: higher threat bands occupy inner rings and CALM coins form the peripheral ambient field. Geometry, panel composition, mark sizing, the confirmed-incident halo, and unavailable-supply rendering are presentation only, never another score input.
 
 ---
 

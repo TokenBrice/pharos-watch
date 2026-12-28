@@ -1,1 +1,0 @@
-../../../.agents/skills/dependency-coverage-drain/SKILL.md

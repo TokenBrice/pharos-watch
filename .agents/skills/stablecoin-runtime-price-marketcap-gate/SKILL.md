@@ -7,7 +7,7 @@ description: Prove a proposed active stablecoin has a fetchable price and market
 
 This skill executes the hard pre-edit gate in [Phase 1a](../../../docs/process/adding-a-stablecoin.md#1a-hard-runtime-data-gate-for-active-assets), which owns the acceptance criteria and the pre-launch exemption. It adds only fetch mechanics, rejection traps and source pointers.
 
-For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
+For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md).
 
 ## Scope And Exclusions
 
@@ -23,7 +23,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** runs the read-only gate and reports PASS or FAIL with evidence.
 - **Cross-model review:** none; the gate edits nothing.
 - **Operator:** decides the path after a FAIL (keep pre-launch, defer or decline); never force an active listing.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Inputs
 

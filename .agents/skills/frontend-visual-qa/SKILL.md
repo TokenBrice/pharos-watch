@@ -16,7 +16,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** builds previews, captures sheets, fixes regressions it introduced (overflow, contrast, touch targets, broken charts) and reruns until clean.
 - **Cross-model review:** none by default; a shared design-system or token refactor gets an independent diff review.
 - **Operator:** owns UX posture, layout and any reader-visible change; they approve from screenshots, never from a diff.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Mandatory Core
 

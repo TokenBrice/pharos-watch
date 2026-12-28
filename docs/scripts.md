@@ -74,7 +74,7 @@ Baseline runs after daily-0800. Seal only on the UTC capture day through 2026-12
 
 ## Safety Score Capture-Time Replay
 
-The [attribution probes](process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting) take a fresh clock and report partial reads, source identities and blockers. An exit code of zero means the report was produced. Only the scheduled producer can submit a scoring packet. A probe never edits a capture, publishes evidence, or changes circulating supply.
+The attribution probes (`worker/src/lib/safety-score-v9/supply-attribution-contract.ts`) take a fresh clock and report partial reads, source identities and blockers. An exit code of zero means the report was produced. Only the scheduled producer can submit a scoring packet. A probe never edits a capture, publishes evidence, or changes circulating supply.
 
 `npm run report-cards:capture-fixed-input -- --exact-cache-export <path> --output <path>`
 exports a registry-bound wrapper with normalized `fixedInput` and a verified `registrySnapshot`.
@@ -150,7 +150,6 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [smoke and operations](#smoke-and-operations) | local-write | remote | execute | `dev`, `preview:agent` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | execute | `dev:next`, `qa:a11y`, `qa:visual` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | execute | `dev:proxy`, `serve:static-export`, `start` |
-| [operator cli contract](#operator-cli-contract) | local-write | none | dry-run | `doc-ownership:edit` |
 | [operator cli contract](#operator-cli-contract) | read-only | none | check | `editorial:prompt`, `editorial:scan`, `validate:sidecar-candidate` |
 | [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports`, `refresh:bridge-outsider-reach` |
 | [geo citation benchmark](#geo-citation-benchmark) | local-write | remote | check | `geo:benchmark` |
@@ -174,7 +173,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 
 ## Validation Command Index
 
-See [testing commands](./testing.md#commands) and [focused selection](./testing.md#smallest-adequate-check-per-area). Use `agent:route` for required reading and `check:focused -- --plan-only` for checks. Resolve unmapped production paths before relying on a plan.
+See [testing commands](./testing.md#commands) and [focused selection](./testing.md#smallest-adequate-check-per-area). Use `agent:route` for optional test/check/runbook lookup and `check:focused -- --plan-only` to preview checks.
 
 ### Build And Generated Artifacts
 

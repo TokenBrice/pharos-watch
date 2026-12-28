@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-/** Projects curated labels from existing ownership references; never derives incident semantics from filenames. */
+/** Projects curated labels from docs/doc-ownership.json#runbooks; never derives incident semantics from filenames. */
 import { readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { getVerifiedDocFiles } from "../lib/doc-files.mts";
-import { enumerateDocReferences, type DocOwnershipRegistry, type DocReference } from "../lib/doc-ownership-registry.mts";
+import type { DocOwnershipRegistry, RunbookEntry } from "../lib/doc-ownership-registry.mts";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const START_MARKER = "<!-- GENERATED-START: runbook-index -->";
 export const END_MARKER = "<!-- GENERATED-END: runbook-index -->";
 const KINDS = ["symptom", "procedure", "reference"] as const;
-export type RunbookIndexEntry = DocReference & { runbook: NonNullable<DocReference["runbook"]> };
+export type RunbookIndexEntry = RunbookEntry;
 
 export function isRunbookPath(path: string): boolean {
   return /^docs\/(?:runbooks|incident-response)\/.+\.md$/.test(path);
@@ -20,25 +20,20 @@ export function isRunbookPath(path: string): boolean {
 
 export function collectRunbookIndex(registry: DocOwnershipRegistry): RunbookIndexEntry[] {
   const entries = new Map<string, RunbookIndexEntry>();
-  for (const mapping of registry.mappings ?? []) {
-    for (const reference of enumerateDocReferences(mapping)) {
-      if (!reference.runbook) continue;
-      const { label, kind } = reference.runbook;
-      if (!isRunbookPath(reference.path) || typeof label !== "string" || !label.trim() ||
-          !KINDS.includes(kind)) {
-        throw new Error(`Invalid runbook index metadata: ${mapping.id}: ${reference.path}`);
-      }
-      const previous = entries.get(reference.path);
-      if (previous) {
-        if (previous.anchor === reference.anchor && previous.runbook.label === label.trim() &&
-            previous.runbook.kind === kind) continue;
-        throw new Error(`Duplicate runbook index metadata: ${reference.path}`);
-      }
-      entries.set(reference.path, { ...reference, runbook: { label: label.trim(), kind } });
+  for (const entry of registry.runbooks ?? []) {
+    const label = typeof entry.label === "string" ? entry.label.trim() : "";
+    if (!isRunbookPath(entry.path) || !label || !KINDS.includes(entry.kind)) {
+      throw new Error(`Invalid runbook index metadata: ${entry.path}`);
     }
+    const previous = entries.get(entry.path);
+    if (previous) {
+      if (previous.anchor === entry.anchor && previous.label === label && previous.kind === entry.kind) continue;
+      throw new Error(`Duplicate runbook index metadata: ${entry.path}`);
+    }
+    entries.set(entry.path, { ...entry, label });
   }
   return [...entries.values()].sort((a, b) =>
-    KINDS.indexOf(a.runbook.kind) - KINDS.indexOf(b.runbook.kind) ||
+    KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) ||
     (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
@@ -62,8 +57,8 @@ export function renderRunbookIndex(entries: readonly RunbookIndexEntry[]): strin
     "| Applicability | Runbook |",
     "| --- | --- |",
     ...entries.map((entry) => {
-      const label = entry.runbook.label.replace(/([\\[\]|])/g, "\\$1").replace(/[\r\n]+/g, " ");
-      return `| ${entry.runbook.kind} | [${label}](./${entry.path.slice(5)}${entry.anchor ? `#${entry.anchor}` : ""}) |`;
+      const label = entry.label.replace(/([\\[\]|])/g, "\\$1").replace(/[\r\n]+/g, " ");
+      return `| ${entry.kind} | [${label}](./${entry.path.slice(5)}${entry.anchor ? `#${entry.anchor}` : ""}) |`;
     }),
     "",
     END_MARKER,

@@ -187,7 +187,7 @@ describe("Curve CryptoSwap hash-bound kill-proof acquisition", () => {afterEach(
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const result = await verifyCurveCryptoSwapDeployment({policy: { ...completePinnedPolicy(), transferSemanticsReviewed: true }, blockNumber: ETHEREUM_BLOCK, blockHash: HASH_A, chainRpcs,});
     // Exact `0x` code is semantic absence, never last-known-good; only an
-    // unavailable RPC is operational (docs/process/dex-liquidity-appendix.md).
+    // unavailable RPC is operational (docs/dex-liquidity.md).
     expect(result).toEqual({ ok: false, reason: "runtime-code-absent" });
     expect(isOperationalDexMeasuredFailure("runtime-code-absent")).toBe(false);});
   it("keeps a dependency-address read outage operational", async () => {const chainRpcs = alchemyOnlyRpcs();

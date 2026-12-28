@@ -18,7 +18,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** sweeps, renews within cap and runs equivalence tests.
 - **Cross-model review:** scorer, overlay-schema and archetype-mechanics changes.
 - **Operator:** every grade or score move, new overlay or rating-changing archetype review and waiver, with `npm run curation:impact` grades before and after.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
@@ -26,7 +25,7 @@ Select evidence curation, weekly expiry sweep, pre-boundary renewal, archetype c
 
 ## Mandatory Core
 
-- `shared/data/safety-score-v9/AGENTS.md`; [Active model](../../../docs/report-cards.md#v10-model), [Canonical Publication](../../../docs/process/report-cards-appendix.md#canonical-publication), and [equivalence gate selection](../../../docs/process/safety-score-equivalence-harness.md#when-to-use-it).
+- `shared/data/safety-score-v9/AGENTS.md`; [Active model](../../../docs/report-cards.md#v10-model), [Publication journal](../../../docs/report-cards.md#publication-journal-and-movement-attribution), and [equivalence gate selection](../../../docs/process/safety-score-equivalence-harness.md#when-to-use-it).
 - Inspect `shared/data/safety-score-v9/methodology-policy-candidate-v1.json` for policy and `scripts/lib/automation-registry.mjs` for artifact ownership.
 - Never invent, extrapolate, or date-bump evidence. Missing evidence stays bounded/open. Preserve fail-closed publication: global holds retain accepted ratings; asset-local defects may publish technical pipeline gaps only within `assessV9Publication`'s partial-publication allowance in `worker/src/lib/safety-score-v9/publication-assessment.ts`.
 - Attribute code and curation separately; never silence unexplained replay drift or declare unexpected movers acceptable. Never hand-edit `shared/data/safety-score-v9/evaluation-build-manifest-v1.ts`.
@@ -40,7 +39,7 @@ Select evidence curation, weekly expiry sweep, pre-boundary renewal, archetype c
 - **Shock producer:** read [workflow](../../../docs/process/shock-coverage-refresh.md#what-the-workflow-does) and [load-bearing attestations](../../../docs/process/shock-coverage-refresh.md#replay-attestations-are-load-bearing); require evidence-backed overlays and shock attestations.
 - **Protocol producer:** read [artifact contract](../../../docs/process/protocol-api-mechanism-refresh.md#artifact-contract). Keep protocol-API automation non-publishing; strict replay requires original-byte canonical V2 or the exact hash-verified normalized-only V1, never summary recognition or an unavailable body. Network-free replay requires local originals/cache; otherwise signed R2 reads and verified cache writes occur.
 - **DDR:** for calibration read [commands](../../../docs/process/ddrr-calibration.md#commands) and [guardrails](../../../docs/process/ddrr-calibration.md#guardrails); results are advisory. Follow-up issues opened by `.github/workflows/ddr-curation-watch.yml` ask for sourced `windDownAnnouncedAt` and lifecycle curation in the base coin file, not a resolver change.
-- **Pinned on-chain research:** use `npm run research:dwellir-rpc --` under [pinned-evidence rules](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence). Cite the keyless URL, block and timestamp provenance, never `latest`.
+- **Pinned on-chain research:** use `npm run research:dwellir-rpc --` under [pinned-evidence rules](../../../docs/process/pinned-onchain-evidence.md). Cite the keyless URL, block and timestamp provenance, never `latest`.
 - **Replay/equivalence (any score-affecting change):** read the [replay and equivalence companion](references/replay-equivalence.md) before capturing: pinned clocks, redemption handling, accepted-publication exports, local-registry mover comparisons, independent-capture spacing and the mover rules that stop a release.
 - **Methodology:** follow [ADR-3](../../../docs/architecture.md#adr-3), numeric-decimal versions and all four update targets, not semver minor.
 

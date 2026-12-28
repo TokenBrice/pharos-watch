@@ -13,10 +13,9 @@ Use for an observed production symptom: stale or missing publications, failing o
 
 Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
 
-- **Agent:** read-only diagnosis, evidence capture, runbook routing and a proposed bounded fix; any code or data fix goes through the normal reviewed branch and release path.
+- **Agent:** read-only diagnosis, evidence capture (delegated evidence collectors get a no-write brief), runbook routing and a proposed bounded fix; any code or data fix goes through the normal reviewed branch and release path.
 - **Cross-model review:** engineering root-cause memos and fixes to guards, lanes or monitors.
 - **Operator:** every production mutation (Worker or Pages rollback, lease or breaker reset, writer pause, D1 restore, secret rotation, cache purge, re-run of a deploy), any public notice or status copy, and holding or publishing reader-visible data. Ask with the brief below; an owning runbook step marked operator-only stays operator-only.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema; evidence collectors get a no-write brief. The parent integrates and owns every remote mutation.
 
 ## Mandatory Core
 

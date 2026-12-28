@@ -398,7 +398,7 @@ retained.
 
 ## Secrets and Bindings
 
-The complete binding contract is [Worker Env](./worker-infrastructure.md#env-interface) and its [generated binding inventory](./process/worker-infrastructure-appendix.md#binding-inventory). Do not mirror the inventory here. [Operational notes](./telegram-alerts.md#operational-notes) owns token absence, registration and audience/operator credential separation.
+The complete binding contract is [Worker Env](./worker-infrastructure.md#env-interface) and its [generated binding inventory](./worker-infrastructure.md#binding-inventory). Do not mirror the inventory here. [Operational notes](./telegram-alerts.md#operational-notes) owns token absence, registration and audience/operator credential separation.
 
 Webhook reconciliation uses the configured public webhook URL and **current** secret, with allowed updates derived from `shared/lib/telegram-bot-registration.ts`. The five-minute lane reconciles webhook, commands, profile and menu; cache/rate-limit skips and failures are distinct outcomes. Manual recovery uses `npm run register:telegram -- --execute --action webhook` (or `commands` / `profile`).
 

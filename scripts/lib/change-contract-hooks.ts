@@ -13,14 +13,8 @@ export type HookRuleId =
   | "git-destructive"
   | "malformed-hook-input"
   | "migration-sql"
-  | "opaque-shell"
   | "protected-write"
-  | "shell-indirection";
-
-export interface CommandOptionValue {
-  found: boolean;
-  value: string | null;
-}
+  | "rm-critical";
 
 export interface HookInputResult {
   input: UnknownRecord;

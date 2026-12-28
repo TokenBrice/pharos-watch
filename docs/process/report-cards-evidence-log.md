@@ -1,6 +1,6 @@
 # Safety Score Review Evidence Log
 
-> **Agent navigation** — Historical review context only, not scoring input or a second methodology authority. [Dependency rulings](#dependency-rulings) · [Exit rulings](#exit-rulings) · [Supply identity review](#supply-identity-review) · [Publication calibration and cleanup](#publication-calibration-and-cleanup). Current contracts remain in the [implementation appendix](report-cards-appendix.md).
+> **Agent navigation** — Historical review context only, not scoring input or a second methodology authority. [Dependency rulings](#dependency-rulings) · [Exit rulings](#exit-rulings) · [Supply identity review](#supply-identity-review) · [Publication calibration and cleanup](#publication-calibration-and-cleanup). Current contracts live in [Safety Scores](../report-cards.md).
 
 ## Reading historical reviews
 
@@ -42,7 +42,7 @@ The 12:18:04 UTC accepted input identified the expiring records. The following o
 - **Reserve evidence.** BRL1's December 2 report itemizes the holdings but gives no withdrawal horizon for the bank balance. The November cNGN report has undated signatures. Its asset breakdown cannot establish the report's publication date. The October MYRC examination and tGBP agreed-upon procedures support different assurance levels. Neither review renews another component.
 - **Saturn.** Ethereum block 26613876, BNB Chain block 138906700, Monad block 130142856 and X Layer block 78306140 gave 2,229,489.677640668574638818 sUSDat in the Ethereum LockBox and the same quantity across the three remote contracts. The asynchronous comparison supports the incident investigation only. On November 25 the X Layer representation administrator [increased its delay](https://www.oklink.com/x-layer/evm/tx/0xf0548062c2c7ca1b7dfba3eee7be32d552f07817882f1f663046fe35a3def40c) to five days. The Ethereum vault's parameter controls have a separate delay.
 - **Bridge controls.** The [Gnosis validator rotations](https://docs.gnosis.io/bridges/management/decisions) apply to the shared mediator serving USDT and EURS. Their resolved control history makes no claim of holder loss. [Scroll's gateway registry](https://docs.scroll.io/en/developers/scroll-contracts/) and pinned routing reads distinguish USDT from USDC. Ripio operator changes require fresh contributor checks even when the token contract is unchanged. A current peer or verifier configuration cannot establish historical exclusion from the [Kelp exposure](https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report).
-- **Supply.** USDai's inventory now includes Ink and X Layer. Their proxies and the [independent Solana burn](https://solscan.io/tx/2UmK52qSEqCxa7aJXatJBwcw6J5SaaTHAuBY2cuNBXrEG5Qfqs1Qyo8J2cyi9VKBkjhzbZa4JCx38MGqtVrENwdD) support the reviewed roster. A new complete observation is required for route weights. The [three economic attribution probes](report-cards-appendix.md#supply-attribution-and-in-flight-accounting) retain unresolved coverage, timing and settlement evidence under [#2328](https://github.com/TokenBrice/pharos-watch/issues/2328).
+- **Supply.** USDai's inventory now includes Ink and X Layer. Their proxies and the [independent Solana burn](https://solscan.io/tx/2UmK52qSEqCxa7aJXatJBwcw6J5SaaTHAuBY2cuNBXrEG5Qfqs1Qyo8J2cyi9VKBkjhzbZa4JCx38MGqtVrENwdD) support the reviewed roster. A new complete observation is required for route weights. The three economic attribution probes (`worker/src/lib/safety-score-v9/supply-attribution-contract.ts`) retain unresolved coverage, timing and settlement evidence under [#2328](https://github.com/TokenBrice/pharos-watch/issues/2328).
 
 ## Initia iUSD USDC.inj Wrapper Review — 2026-11-29
 
@@ -343,7 +343,7 @@ Ethereum block **26118754** placed Convex VoterProxy at approximately 54.1% of p
 
 ## Dependency Rulings
 
-Current owner: [Dependency Coverage](report-cards-appendix.md#dependency-coverage).
+Current owner: [Safety Scores](../report-cards.md) and `shared/lib/safety-score-v9/`.
 
 ### ctUSD
 
@@ -363,7 +363,7 @@ The retained `susd1plus-lorenzo` review uses dated primary-source-backed withhol
 
 ## Exit Rulings
 
-Current owner: [Exit Route Evidence](report-cards-appendix.md#exit-route-evidence).
+Current owner: [Redemption Backstops](../redemption-backstops.md) and [Safety Scores](../report-cards.md).
 
 ### NUSD
 
@@ -383,7 +383,7 @@ The retained record names CGO's physical-exit reader boundary and unavailable re
 
 ## Supply Identity Review
 
-Current owner: [Supply Attribution And In-Flight Accounting](report-cards-appendix.md#supply-attribution-and-in-flight-accounting). Durable supply-pipeline decisions remain in [Supply Data Source](../supply-snapshot.md#supply-data-source).
+Current owner: [Safety Scores](../report-cards.md) and `worker/src/lib/safety-score-v9/supply-attribution-contract.ts`. Durable supply-pipeline decisions remain in [Supply Data Source](../supply-snapshot.md#supply-data-source).
 
 ### Spiko added native registers — 2026-10-26
 
@@ -406,9 +406,150 @@ The pinned [adapter resolver](https://raw.githubusercontent.com/DefiLlama/pegged
 
 The repair requires matching provider asset ID and contract identity, preserves captured raw rows, quantities and denominator, and does not rename genuine HyperCore USDC or infer HyperCore balances for FEUSD/USDXL. Competing HyperEVM routes remain ambiguous; other unproved chain labels keep their gaps. This is attribution identity correction, not a materiality threshold, exhaustive liability census or supply override. The source paragraph recorded these immutable pins, not a dated calibration capture.
 
+
+### JTRSY Pharos identity evidence
+
+These original runtime observations retain their original pin and clock. The later route review below supplements them with the exact Spoke/pool/share-class binding; it does not redate these reads. The runtime identity is admitted only when each new capture matches its reviewed code and Spoke ward under the Pharos pinning rules.
+
+| Pinned fact | Observation |
+| --- | --- |
+| Chain / token | Pharos mainnet (1672), `0xc18e6f730896971a79d748e8dea61067a9bc6040` |
+| Keyless endpoint | `https://rpc.pharos.xyz` |
+| Observed at | `2026-11-04T20:29:46.061999Z` |
+| Observed head / pin | 22,124,698 / 22,124,683 (`0x151988b`), 15-block lag |
+| Pin hash | `0x82e135d6fdc7411cb8038c5eefbee37a3a3885d3023a1d3d3d0b93e1fa65d757` |
+| Pin timestamp | `2026-11-04T20:29:30Z` (1793824170) |
+| Token runtime SHA-256 | `a0dcca3d830ffd0f877005e7018f67f691629ab600bb65809818057c0a76b3a6` |
+| Spoke authorization | `wards(0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab) = 1` |
+| Issued share units | `totalSupply() = 3419937985239`, `decimals() = 6`: 3,419,937.985239 shares |
+| Implementation slot | EIP-1967 implementation storage word was zero |
+| Header bracket | Number, hash and timestamp matched before and after the hexadecimal-number state reads |
+
+### JTRSY Pharos route review 20261104
+
+Review `jtrsy-pharos-route-20261104` admits the exact Pharos route as `bridge-representation` / `burn-mint`, `third-party`, `external-validated-network`, `peripheral`, with the Ethereum hub and Pharos Spoke bound by the lead-supplied block 22133080 reads. This supports complete deployment-unit attribution with positive Pharos supply under the existing freshness, inventory and conservation gates. `jtrsy-pharos-runtime-admission-20261104` adopts the separately pinned runtime identity above; future captures still reread it.
+
+The [deployment registry](https://docs.centrifuge.io/developer/protocol/deployments/) identifies the two observed addresses as the **LayerZero Adapter** and **Chainlink Adapter**. The [pinned Chainlink adapter](https://github.com/centrifuge/protocol/blob/6b9d36eabee48728486f377ea2766a5cd233c555/src/adapters/ChainlinkAdapter.sol) identifies CCIP. Following the ACRDX Monad route precedent, omit `rail: "issuer-operated"` and author `providerKeys: ["layerzero", "chainlink-ccip"]`: Centrifuge owns protocol messaging contracts, while third-party transports verify the cross-chain messages. This schema's issuer-operated exception means the issuer is the provider, not merely that the issuer authorizes minting.
+
+The [pinned Spoke](https://github.com/centrifuge/protocol/blob/6b9d36eabee48728486f377ea2766a5cd233c555/src/core/spoke/Spoke.sol) burns source shares and mints destination shares through the exact mapped token. [HubHandler](https://github.com/centrifuge/protocol/blob/6b9d36eabee48728486f377ea2766a5cd233c555/src/core/hub/HubHandler.sol) increases target-chain issuance and decreases origin-chain issuance by the same amount before forwarding the transfer. This is the existing Centrifuge protocol-burn/mint accounting family, not a lock/mint claim backed by duplicated escrow balances, a new circulation override or proof of settled in-flight transfers.
+
+`quorum(1,poolId)=2` and the adapter enumeration prove two configured adapters. The [pinned MultiAdapter](https://github.com/centrifuge/protocol/blob/6b9d36eabee48728486f377ea2766a5cd233c555/src/core/messaging/MultiAdapter.sol) uses a separate `threshold` value to admit messages; **2-of-2 confirmation is not established by the supplied reads**. Threshold, recovery index, detailed transport security configuration, signer independence, cap authority and incident state remain unresolved. Provider reviews, issuer-surface review and the matching screening certificate are required for incident clearance, not for this supply-partition admission. No negative incident review or provider clearance is authored here, and no sibling review date is renewed.
+
+The route schema retains inline source links rather than incident-review IDs. These new review IDs and content-addressed observation records provide immutable provenance without introducing another runtime schema. IDs are `source:` plus the first 24 hex characters of SHA-256 over recursively key-sorted compact JSON of `value`. A changed observation must receive a new ID; preserve existing cited values. Exact clocks omitted by the lead stay null rather than being reconstructed from the block height.
+
+```json
+{
+  "reviewIds": [
+    "jtrsy-pharos-route-20261104",
+    "jtrsy-pharos-runtime-admission-20261104"
+  ],
+  "assetId": "jtrsy-anemoy",
+  "routeId": "pharos:0xc18e6f730896971a79d748e8dea61067a9bc6040",
+  "reviewDate": "2026-11-04",
+  "reviewer": "Codex route review using lead-supplied pinned RPC results and retrieved primary source",
+  "sourceRefs": [
+    "source:baa2cb8d0e6ee8d8cc92b5e6",
+    "source:3df61c28982ee3dce6edf6b3",
+    "source:11403f1b15fc3d9a25e82a6b"
+  ],
+  "sourceObservations": [
+    {
+      "id": "source:baa2cb8d0e6ee8d8cc92b5e6",
+      "value": {
+        "kind": "onchain-runtime-observation",
+        "url": "https://rpc.pharos.xyz",
+        "observedAt": "2026-11-04T20:29:46.061999+00:00",
+        "head": 22124698,
+        "block": {
+          "number": 22124683,
+          "hash": "0x82e135d6fdc7411cb8038c5eefbee37a3a3885d3023a1d3d3d0b93e1fa65d757",
+          "timestamp": 1793824170
+        },
+        "closingBlock": {
+          "number": 22124683,
+          "hash": "0x82e135d6fdc7411cb8038c5eefbee37a3a3885d3023a1d3d3d0b93e1fa65d757",
+          "timestamp": 1793824170
+        },
+        "token": "0xc18e6f730896971a79d748e8dea61067a9bc6040",
+        "runtimeCodeSha256": "a0dcca3d830ffd0f877005e7018f67f691629ab600bb65809818057c0a76b3a6",
+        "rawSupply": "3419937985239",
+        "decimals": 6,
+        "spokeWard": "1",
+        "implementationStorageWord": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "source:3df61c28982ee3dce6edf6b3",
+      "value": {
+        "kind": "lead-supplied-onchain-observation",
+        "url": "https://rpc.pharos.xyz",
+        "observationDate": "2026-11-04",
+        "observedAt": null,
+        "blockTimeSec": null,
+        "chainId": 1672,
+        "blockNumber": 22133080,
+        "blockSelector": "0x151b958",
+        "blockHash": "0x6e2fb16cbc6eb5fb1a58737eaaef3678a1623491b298e3018aae4f3d46ced03a",
+        "headerBracketMatched": true,
+        "provenance": "Decoded read-only RPC results supplied by the lead in this task; exact observation clock and block timestamp were not supplied. Not independently refetched by this sandbox.",
+        "spoke": {
+          "address": "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab",
+          "shareTokenDetails": {
+            "token": "0xc18e6f730896971a79d748e8dea61067a9bc6040",
+            "poolId": "0x0001000000000006",
+            "shareClassId": "0x00010000000000060000000000000001"
+          },
+          "reverseShareToken": "0xc18e6f730896971a79d748e8dea61067a9bc6040",
+          "gateway": "0x19a524d03aa94ecee41a80341537bcfcb47d3172",
+          "sender": "0xf837a22883e004f705e0d7e1dee08e295df30b27",
+          "poolEscrowFactory": "0x5187a505c485e22f0b8a5fbdf69ef1c29c478ce3",
+          "hubCall": "reverted; no exposed getter"
+        },
+        "gatewayAdapter": "0x35c837f0a54b715a23d193e1476bfc9bc30073be",
+        "multiAdapter": {
+          "localCentrifugeId": 12,
+          "remoteCentrifugeId": 1,
+          "poolId": "0x0001000000000006",
+          "quorum": 2,
+          "adapters": [
+            "0xd517bc7ba17271a8d87be7355b2523bf5c750295",
+            "0x39cf679eb0ac9075cfb5f94930a367ba1557d955"
+          ],
+          "adapterIndex2": "reverted",
+          "threshold": null,
+          "recoveryIndex": null,
+          "globalPoolSameAdaptersAndQuorum": true
+        }
+      }
+    },
+    {
+      "id": "source:11403f1b15fc3d9a25e82a6b",
+      "value": {
+        "kind": "primary-document-and-source-review",
+        "accessDate": "2026-11-04",
+        "releaseCommit": "6b9d36eabee48728486f377ea2766a5cd233c555",
+        "deploymentUrl": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "providerAddressBindings": {
+          "0xd517bc7ba17271a8d87be7355b2523bf5c750295": "layerzero",
+          "0x39cf679eb0ac9075cfb5f94930a367ba1557d955": "chainlink-ccip"
+        },
+        "sourceLocations": {
+          "Spoke.sol": "src/core/spoke/Spoke.sol: crosschainTransferShares, executeTransferShares, shareTokenDetails, shareToken",
+          "HubHandler.sol": "src/core/hub/HubHandler.sol: initiateTransferShares moves the same amount from origin issuance to target issuance",
+          "PoolId.sol": "src/core/types/PoolId.sol: centrifugeId = poolId >> 48",
+          "MultiAdapter.sol": "src/core/messaging/MultiAdapter.sol: quorum is adapter count; threshold is a separate getter and admission field",
+          "ChainlinkAdapter.sol": "src/adapters/ChainlinkAdapter.sol: Chainlink CCIP routing adapter"
+        },
+        "assertion": "The supplied exact pool/token binding supports the documented burn/mint accounting family. Provider identities are LayerZero and Chainlink CCIP; no confirmation threshold, signer independence or incident clearance is inferred."
+      }
+    }
+  ]
+}
+```
+
 ## Publication Calibration And Cleanup
 
-Current owner: [Canonical Publication](report-cards-appendix.md#canonical-publication).
+Current owner: [Safety Scores](../report-cards.md) and [Worker Infrastructure](../worker-infrastructure.md).
 
 ### Live-reserve coverage floor — 2026-09-17
 
@@ -420,7 +561,7 @@ The September 21 decision retained an absolute `V9_MINIMUM_RATEABLE_ASSETS = 271
 
 ### Workflow experiment — terminal no-go 2026-10-08
 
-The Workflow execution experiment received a terminal no-go decision on October 8. It was never a third authoritative stage. The paired cutover removed the drained heavy class/binding/implementation and observer-only suites; cron no longer triggered instances or neutral observer rows, and mode/status obligations were removed. Canonical publication and accepted replay were unchanged; the shadow-only replay-retention override was removed. Status and resource-deletion receipts remain in the [ordered operator sunset record](worker-infrastructure-appendix.md#safety-score-v9-workflow-shadow-pilot).
+The Workflow execution experiment received a terminal no-go decision on October 8. It was never a third authoritative stage. The paired cutover removed the drained heavy class/binding/implementation and observer-only suites; cron no longer triggered instances or neutral observer rows, and mode/status obligations were removed. Canonical publication and accepted replay were unchanged; the shadow-only replay-retention override was removed. Status and resource-deletion receipts remain in git history and [Worker Infrastructure](../worker-infrastructure.md#env-interface).
 
 ### Old publication keys and tables — October 7 inspection
 

@@ -16,6 +16,31 @@ const BlockSchema = z.number().int().nonnegative();
 const ChainIdSchema = z.number().int().positive();
 const SourceIdsSchema = z.array(CanonicalTextSchema);
 
+const GITHUB_APPROVAL_PATH_PATTERN =
+  /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/(?:issues|pull)\/[1-9]\d*$/u;
+const GITHUB_APPROVAL_HASH_PATTERN =
+  /^#(?:issuecomment-\d+|pullrequestreview-\d+|discussion_r\d+)$/u;
+
+function isGitHubApprovalPermalink(value: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+  return parsed.href === value &&
+    parsed.protocol === "https:" &&
+    parsed.hostname === "github.com" &&
+    parsed.search === "" &&
+    GITHUB_APPROVAL_PATH_PATTERN.test(parsed.pathname) &&
+    (parsed.hash === "" || GITHUB_APPROVAL_HASH_PATTERN.test(parsed.hash));
+}
+
+export const FailureScenarioApprovalUrlSchema = CanonicalTextSchema.refine(
+  isGitHubApprovalPermalink,
+  "Expected a GitHub issue, pull request, or comment permalink URL",
+).transform((value) => value as `https://github.com/${string}`);
+
 export const FailureScenarioStageSchema = z.object({
   id: CanonicalTextSchema,
   kind: z.enum([
@@ -110,6 +135,7 @@ export const FailureScenarioStructuralSchema = z.object({
       reviewedBy: CanonicalTextSchema,
       reviewedAt: TimestampSchema,
       contentSha256: Sha256Schema,
+      approvalUrl: FailureScenarioApprovalUrlSchema.optional(),
     }).strict(),
   ]),
 }).strict();
