@@ -200,7 +200,7 @@ describe("generated-artifact runner lifecycle selection", () => {
 
 describe("evaluation manifest scheduling", () => {
   const id = "safety-score-v9-evaluation-build", only = `--only=${id}`;
-  it.each([["", 0, 9], ["--check", 0, 9], ["--dry-run", 0, 0], ["--check", 1, 8]] as const)(
+  it.each([["", 0, 10], ["--check", 0, 10], ["--dry-run", 0, 0], ["--check", 1, 9]] as const)(
     "forwards mode %s with prerequisite status %s", async (mode, failure, count) => {
       expect(pkg.scripts[`generate:${id}`]).toBe(`node --import tsx scripts/maintenance/run-generated-artifacts.ts ${only}`);
       const child = vi.fn(async (cmd: string) => {
@@ -303,7 +303,7 @@ describe("generated artifact lifecycle", () => {
 
   it("materializes ignored compile and serve inputs during bootstrap and their Pages phases", () => {
     const pages = ["case-study-client-index", "changelog-registry"];
-    const postRefresh = ["llms-txt", "social-preview-images"];
+    const postRefresh = ["llms-txt", "social-preview-images", "compact-logos"];
     expect(selectedIds({ bootstrap: true })).toEqual(expect.arrayContaining([...pages, ...postRefresh]));
     expect(selectedIds({ buildLifecycles: ["compile-input"] })).toEqual(expect.arrayContaining(pages));
     expect(selectedIds({ buildLifecycles: ["post-refresh"] })).toEqual(expect.arrayContaining(postRefresh));
@@ -315,6 +315,12 @@ describe("generated artifact lifecycle", () => {
     expect(command({ bootstrap: true })).toMatch(/build-og-evergreen\.ts --map-only$/);
     expect(command({ bootstrap: true, includeHistory: true })).toMatch(/build-og-evergreen\.ts --map-only$/);
     expect(command({ buildLifecycles: ["post-refresh"] })).toMatch(/build-og-evergreen\.ts$/);
+    const compact = registry.find((a) => a.id === "compact-logos")!;
+    expect(compact.outputPaths).toEqual(["src/lib/logo-variants.generated.json"]);
+    const compactCommand = (options: Record<string, unknown>) => phases(options).flatMap((p) => p.artifacts).find((a) => a.id === compact.id)?.command;
+    expect(compactCommand({ bootstrap: true })).toMatch(/generate-compact-logos\.ts --map-only$/);
+    expect(compactCommand({ check: true, only: ["compact-logos"] })).toMatch(/generate-compact-logos\.ts --check --map-only$/);
+    expect(compactCommand({ buildLifecycles: ["post-refresh"] })).toMatch(/generate-compact-logos\.ts$/);
     expect(selectedIds({ bootstrap: true, includeHistory: true }).sort())
       .toEqual([...selectedIds({ bootstrap: true }), "docs-metadata", "sitemap-dates"].sort());
     expect(() => phases({ includeHistory: true })).toThrow(/--include-history requires --bootstrap/);
@@ -325,19 +331,22 @@ describe("generated artifact lifecycle", () => {
 describe("check-mode artifact selection", () => {
   it("excludes bootstrap projections only from automatic drift plans, not explicit checks", () => {
     const projections = [
-      catalog, "postman", "openapi", "world-map", "report-card-registry-fingerprint",
+      catalog, "postman", "openapi", "world-map", "mint-burn-conservation-runtime",
+      "safety-score-v9-sharded-registries", "safety-score-v9-shock-coverage-measurements",
+      "report-card-registry-fingerprint",
       "legacy-stablecoin-redirects", "stablecoin-client-registry", "entity-client-registry",
       "loan-collateral-exposure-index", "stablecoin-worker-full-catalog",
-      projection, "depeg-event-search-data",
-      "case-study-client-index", "llms-txt", "changelog-registry", "social-preview-images",
+      projection, "depeg-event-search-data", "cemetery-dataset",
+      "case-study-client-index", "llms-txt", "changelog-registry", "editorial-style",
+      "social-preview-images", "compact-logos",
       "safety-score-v9-shock-coverage-runtime", "safety-score-v9-custody-entities",
       "safety-score-v9-incident-runtime", "safety-score-v9-lane-emitter-descriptors",
       manifest,
     ];
     expect(registry.filter((a) => a.ciDriftCheck === false).map((a) => a.id).sort())
       .toEqual([...projections].sort());
-    expect(selectCheckableArtifactIds([...projections, "runbook-index", "safety-score-v9-evaluation-inputs", "safety-score-v9-shock-coverage-measurements"]))
-      .toEqual(["runbook-index", "safety-score-v9-shock-coverage-measurements", "safety-score-v9-evaluation-inputs"]);
+    expect(selectCheckableArtifactIds([...projections, "runbook-index", "safety-score-v9-evaluation-inputs"]))
+      .toEqual(["runbook-index", "safety-score-v9-evaluation-inputs"]);
     for (const id of projections) {
       expect(registry.find((a) => a.id === id)).toMatchObject({ bootstrap: true, checkable: true });
       expect(selectedIds({ check: true, only: [id] })).toContain(id);
@@ -539,20 +548,28 @@ describe("stablecoin artifact bootstrap", () => {
     }));
 });
 
-it("keeps every bootstrap generated output untracked, gitignored, and non-maintenance", () => {
+it("keeps every bootstrap and compile-input generated output untracked and gitignored", () => {
   const bootstrapArtifacts = automationRegistry.selectGeneratedArtifacts({ bootstrap: true, check: true }) as Artifact[];
   expect(bootstrapArtifacts.length).toBeGreaterThan(0);
   for (const artifact of bootstrapArtifacts) {
     expect(["compile-input", "post-refresh"]).toContain(artifact.buildLifecycle);
   }
-  const outputs = [...new Set(bootstrapArtifacts.flatMap((artifact) => artifact.outputPaths))].sort();
+  const compileInputArtifacts = registry.filter((artifact) => artifact.buildLifecycle === "compile-input");
+  expect(compileInputArtifacts.length).toBeGreaterThan(0);
+  for (const artifact of compileInputArtifacts) {
+    if (artifact.requiresGitHistory !== true) {
+      expect(artifact.bootstrap, `${artifact.id} compile-input must be bootstrap: true`).toBe(true);
+      expect(artifact.ciDriftCheck, `${artifact.id} compile-input must be ciDriftCheck: false`).toBe(false);
+    }
+  }
+  const outputs = [...new Set([...bootstrapArtifacts, ...compileInputArtifacts].flatMap((artifact) => artifact.outputPaths))].sort();
   const tracked = execFileSync("git", ["ls-files", "--", ...outputs], { encoding: "utf8" }).trim();
   expect(tracked).toBe("");
   for (const output of outputs) {
     const checkIgnore = spawnSync("git", ["check-ignore", "--quiet", "--", output], { encoding: "utf8" });
     expect(checkIgnore.status, `${output} must be gitignored`).toBe(0);
   }
-  // Tracked maintenance artifacts stay outside bootstrap while preserving changed-input selection.
+  // Changed-input selection still maps inputs to both compile-input and tracked maintenance artifacts.
   expect(selectChangedGeneratedArtifactIds([
     "shared/data/safety-score-v9/mechanism-measurements/nested/fixture.summary.json",
   ])).toEqual(expect.arrayContaining([

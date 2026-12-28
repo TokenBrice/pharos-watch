@@ -1,16 +1,18 @@
 /** Compile the canonical policy into runtime-neutral data after validating every rule. */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { EditorialPolicy, EditorialSeverity } from "@shared/lib/editorial-style";
-import { EDITORIAL_POLICY as GENERATED_EDITORIAL_POLICY } from "@shared/lib/editorial-style.generated";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const POLICY_PATH = join(__dirname, "../../shared/data/editorial-policy.json");
-const OUTPUT = join(__dirname, "../../shared/lib/editorial-style.generated.ts");
+const REPO_ROOT = join(__dirname, "../..");
+const POLICY_REL_PATH = "shared/data/editorial-policy.json";
+const POLICY_PATH = join(REPO_ROOT, POLICY_REL_PATH);
+const OUTPUT = join(REPO_ROOT, "shared/lib/editorial-style.generated.ts");
 const USAGE = "Usage: node --import tsx scripts/maintenance/generate-editorial-style.ts [--check] [--json]";
 
 const REGISTER_GROUPS: Record<string, true> = { editorial: true, technical: true, product: true };
@@ -202,13 +204,63 @@ export function renderModule(policy: EditorialPolicy): string {
   ].join("\n");
 }
 
+export function loadBaselinePolicyFromGit(
+  repoRoot = REPO_ROOT,
+  {
+    explicitBase = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA,
+    execGit = execFileSync,
+  }: { explicitBase?: string; execGit?: typeof execFileSync } = {},
+): EditorialPolicy | null {
+  const baseRef = explicitBase || "HEAD";
+  const isExplicit = Boolean(explicitBase);
+  if (!existsSync(join(repoRoot, ".git"))) {
+    if (isExplicit) {
+      throw new Error(`[editorial-style] Cannot read base policy at ${baseRef}: ${repoRoot} is not a git checkout.`);
+    }
+    return null;
+  }
+
+  let listed: string;
+  try {
+    listed = execGit(
+      "git",
+      ["ls-tree", "--name-only", "--end-of-options", baseRef, "--", POLICY_REL_PATH],
+      { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    ).trim();
+  } catch (error) {
+    const stderr =
+      typeof error === "object" && error !== null && "stderr" in error && error.stderr != null
+        ? String(error.stderr)
+        : "";
+    const detail = `${error instanceof Error ? error.message : String(error)}\n${stderr}`;
+    if (!isExplicit && /Not a valid object name HEAD/i.test(detail)) {
+      return null;
+    }
+    throw new Error(`[editorial-style] Failed to inspect ${POLICY_REL_PATH} at ${baseRef}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!listed) return null;
+
+  let raw: string;
+  try {
+    raw = execGit("git", ["show", "--end-of-options", `${baseRef}:${POLICY_REL_PATH}`], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (error) {
+    throw new Error(`[editorial-style] Failed to read ${POLICY_REL_PATH} at ${baseRef}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return validatePolicy(raw);
+}
+
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
     options: { check: { type: "boolean" }, json: { type: "boolean" } },
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
   const policy = validatePolicy(readFileSync(POLICY_PATH, "utf8"));
-  assertMonotonicPolicyVersion(GENERATED_EDITORIAL_POLICY, policy);
+  const baseline = loadBaselinePolicyFromGit();
+  if (baseline) assertMonotonicPolicyVersion(baseline, policy);
   const message = (status: string, text: string) =>
     values.json ? JSON.stringify({ status, version: policy.version, hash: policyHash(policy) }) : text;
   syncGeneratedArtifacts({

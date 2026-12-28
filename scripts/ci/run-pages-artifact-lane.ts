@@ -10,7 +10,7 @@ import { collectGitPaths, splitNullDelimited } from "../lib/changed-files.mts";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { PAGES_RELEASE_DATA_ARCHIVE, PAGES_RELEASE_DATA_PATHS, preparePagesReleaseData, overlayPagesReleaseData, replayPagesDetailSnapshots, type PagesReleaseDataAcquisitionResult } from "../lib/pages-release-data.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
-import { DEPEG_LEDGER_CAPTURE_RELATIVE_PATH, depegLedgerCaptureId } from "../lib/depeg-ledger-capture.ts";
+import { DEPEG_LEDGER_CAPTURE_RELATIVE_PATH, depegLedgerCaptureId, serializeDepegJsonArray } from "../lib/depeg-ledger-capture.ts";
 import { classifyDomainChanges, type DomainChangeTier } from "./classify-deploy-changes.ts";
 import {
   diffPagesDomManifestFiles,
@@ -112,7 +112,7 @@ export function dropRetiredDepegEventEntries(repoRoot: string): string[] {
     if (kept.length === entries.length) continue;
     if (name !== "index.json") ledgerChanged = true;
     for (const entry of entries as { slug?: string }[]) if (entry.slug && retired.has(entry.slug)) dropped.add(entry.slug);
-    writeFileSync(join(dataDir, name), `${JSON.stringify(kept, null, 2)}\n`);
+    writeFileSync(join(dataDir, name), serializeDepegJsonArray(kept));
   }
   if (ledgerChanged) {
     const capturePath = join(dataDir, DEPEG_LEDGER_CAPTURE_RELATIVE_PATH);

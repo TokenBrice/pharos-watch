@@ -7,13 +7,18 @@
  * The generated map records each canonical source's available pixel sizes.
  *
  * Registered as the `compact-logos` generated artifact in
- * scripts/lib/automation-registry.mjs. Default mode regenerates every output,
- * prunes compact assets whose source logo is gone, and refuses basename
- * collisions (two source logos compacting to the same .webp name).
- * `--check` verifies the committed outputs byte-for-byte without writing.
+ * scripts/lib/automation-registry.mjs. Both the WebP outputs under
+ * `public/{logos,chains}/compact/` and `src/lib/logo-variants.generated.json`
+ * are gitignored build outputs: `--map-only` writes or checks only the
+ * variant map (used during `npm run bootstrap:generated`), while default mode
+ * regenerates every WebP and map output, prunes compact assets whose source
+ * logo is gone, and refuses basename collisions (two source logos compacting
+ * to the same .webp name). `--check` verifies the outputs on disk without
+ * writing (`--check --map-only` verifies only the variant map).
  *
  * Manual invocation:  npm run logos:compact
- * Freshness check:    npm run check:generated-artifacts -- --only=compact-logos
+ * Map-only bootstrap: npm run logos:compact -- --map-only
+ * Full local check:   npm run logos:compact -- --check
  */
 import sharp from "sharp";
 import {
@@ -35,6 +40,25 @@ const REPO_ROOT = resolve(__dirname, "../..");
 const SIZE_THRESHOLD = 64;   // px — either dimension exceeding this triggers generation
 const BYTES_THRESHOLD = 2500; // bytes — file must also exceed this
 const ALLOWED_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
+const RENDER_CONCURRENCY = 8;
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const run = async () => {
+    while (nextIndex < items.length) {
+      const current = nextIndex;
+      nextIndex += 1;
+      results[current] = await worker(items[current]!, current);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, run));
+  return results;
+}
 
 export interface CompactLogoPaths {
   logosDir: string;
@@ -113,13 +137,17 @@ async function buildCompactLogoPlan(paths: CompactLogoPaths): Promise<CompactLog
       .filter((entry) => entry.isFile() && ALLOWED_EXTS.has(extname(entry.name).toLowerCase()))
       .map((entry) => entry.name)
       .sort();
-    for (const name of entries) {
+    const qualifies = await mapWithConcurrency(entries, RENDER_CONCURRENCY, async (name) => {
       const sourcePath = resolve(collection.sourceDir, name);
-      if (collection.gated) {
-        if (statSync(sourcePath).size <= BYTES_THRESHOLD) continue;
-        const { width = 0, height = 0 } = await sharp(sourcePath).metadata();
-        if (width <= SIZE_THRESHOLD && height <= SIZE_THRESHOLD) continue;
-      }
+      if (!collection.gated) return true;
+      if (statSync(sourcePath).size <= BYTES_THRESHOLD) return false;
+      const { width = 0, height = 0 } = await sharp(sourcePath).metadata();
+      return width > SIZE_THRESHOLD || height > SIZE_THRESHOLD;
+    });
+    for (let index = 0; index < entries.length; index += 1) {
+      if (!qualifies[index]) continue;
+      const name = entries[index]!;
+      const sourcePath = resolve(collection.sourceDir, name);
       const baseName = basename(name, extname(name));
       for (const size of collection.sizes) {
         const outName = `${baseName}${size === 100 ? "-100" : ""}.webp`;
@@ -185,6 +213,7 @@ function findOrphanOutputs(compactDir: string, expectedNames: ReadonlySet<string
 
 export async function generateCompactLogos(
   paths: CompactLogoPaths = defaultCompactLogoPaths(),
+  options: { mapOnly?: boolean } = {},
 ): Promise<GenerateCompactLogosResult> {
   const plan = await buildCompactLogoPlan(paths);
   const collisionProblems: CompactLogoProblem[] = plan.collisions.map((message) => ({
@@ -203,26 +232,30 @@ export async function generateCompactLogos(
     };
   }
 
+  if (options.mapOnly) {
+    writeFileSync(paths.mapPath, renderVariantMap(plan.variants));
+    return { ok: true, problems: [], generated: 0, pruned: [], bytesOriginal: 0, bytesCompact: 0 };
+  }
+
   for (const outputDir of plan.outputDirs) mkdirSync(outputDir, { recursive: true });
 
-  let generated = 0;
+  const renderedSizes = await mapWithConcurrency(plan.variants, RENDER_CONCURRENCY, async (variant) => {
+    const outPath = resolve(variant.outputDir, variant.outName);
+    const buffer = await renderCompactVariant(variant.sourcePath, variant.size);
+    writeFileSync(outPath, buffer);
+    return buffer.length;
+  });
+
   let bytesOriginal = 0;
   let bytesCompact = 0;
   const countedSources = new Set<string>();
-
-  for (const variant of plan.variants) {
-    const srcPath = variant.sourcePath;
-    const outPath = resolve(variant.outputDir, variant.outName);
-
-    const buffer = await renderCompactVariant(srcPath, variant.size);
-    writeFileSync(outPath, buffer);
-
+  for (let index = 0; index < plan.variants.length; index += 1) {
+    const srcPath = plan.variants[index]!.sourcePath;
     if (!countedSources.has(srcPath)) {
       bytesOriginal += statSync(srcPath).size;
       countedSources.add(srcPath);
     }
-    bytesCompact += buffer.length;
-    generated += 1;
+    bytesCompact += renderedSizes[index]!;
   }
 
   writeFileSync(paths.mapPath, renderVariantMap(plan.variants));
@@ -236,11 +269,12 @@ export async function generateCompactLogos(
     }
   }
 
-  return { ok: true, problems: [], generated, pruned, bytesOriginal, bytesCompact };
+  return { ok: true, problems: [], generated: plan.variants.length, pruned, bytesOriginal, bytesCompact };
 }
 
 export async function checkCompactLogos(
   paths: CompactLogoPaths = defaultCompactLogoPaths(),
+  options: { mapOnly?: boolean } = {},
 ): Promise<CheckCompactLogosResult> {
   const plan = await buildCompactLogoPlan(paths);
   const collisionProblems: CompactLogoProblem[] = plan.collisions.map((message) => ({
@@ -255,28 +289,33 @@ export async function checkCompactLogos(
   }
 
   const problems: CompactLogoProblem[] = [];
-  for (const outputDir of plan.outputDirs) {
-    const expectedNames = new Set(plan.variants.filter((variant) => variant.outputDir === outputDir).map((variant) => variant.outName));
-    for (const orphan of findOrphanOutputs(outputDir, expectedNames)) {
-      problems.push({
-        kind: "orphan-output",
-        message: `${resolve(outputDir, orphan)} has no qualifying source logo`,
-      });
+  if (!options.mapOnly) {
+    for (const outputDir of plan.outputDirs) {
+      const expectedNames = new Set(plan.variants.filter((variant) => variant.outputDir === outputDir).map((variant) => variant.outName));
+      for (const orphan of findOrphanOutputs(outputDir, expectedNames)) {
+        problems.push({
+          kind: "orphan-output",
+          message: `${resolve(outputDir, orphan)} has no qualifying source logo`,
+        });
+      }
     }
-  }
 
-  for (const variant of plan.variants) {
-    const outPath = resolve(variant.outputDir, variant.outName);
-    if (!existsSync(outPath)) {
-      problems.push({ kind: "missing-output", message: `${variant.outName} is missing` });
-      continue;
-    }
-    const expected = await renderCompactVariant(variant.sourcePath, variant.size);
-    if (!readFileSync(outPath).equals(expected)) {
-      problems.push({
-        kind: "stale-output",
-        message: `${variant.outName} does not match a fresh render of ${variant.sourceName}`,
-      });
+    const variantProblems = await mapWithConcurrency(plan.variants, RENDER_CONCURRENCY, async (variant): Promise<CompactLogoProblem | null> => {
+      const outPath = resolve(variant.outputDir, variant.outName);
+      if (!existsSync(outPath)) {
+        return { kind: "missing-output", message: `${variant.outName} is missing` };
+      }
+      const expected = await renderCompactVariant(variant.sourcePath, variant.size);
+      if (!readFileSync(outPath).equals(expected)) {
+        return {
+          kind: "stale-output",
+          message: `${variant.outName} does not match a fresh render of ${variant.sourceName}`,
+        };
+      }
+      return null;
+    });
+    for (const problem of variantProblems) {
+      if (problem) problems.push(problem);
     }
   }
 
@@ -292,31 +331,44 @@ export async function checkCompactLogos(
 }
 
 async function main(): Promise<void> {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { check: { type: "boolean" } } });
-  if (writeCliHelpIfRequested(values, "Usage: npm run logos:compact -- [--check]")) return;
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: { check: { type: "boolean" }, "map-only": { type: "boolean" } },
+  });
+  if (writeCliHelpIfRequested(values, "Usage: npm run logos:compact -- [--check] [--map-only]")) return;
   const paths = defaultCompactLogoPaths();
+  const mapOnly = values["map-only"] === true;
 
   if (values.check) {
-    const result = await checkCompactLogos(paths);
+    const result = await checkCompactLogos(paths, { mapOnly });
     if (!result.ok) {
       for (const problem of result.problems) {
         console.error(`[compact-logos] ${problem.kind}: ${problem.message}`);
       }
+      const repair = mapOnly ? "npm run logos:compact -- --map-only" : "npm run logos:compact";
       console.error(
-        `Compact logos are stale (${result.problems.length} problem(s)). Run \`npm run logos:compact\`.`,
+        `Compact logos are stale (${result.problems.length} problem(s)). Run \`${repair}\`.`,
       );
       process.exit(1);
     }
-    console.log(`Compact logos are current (${result.variantCount} variants).`);
+    console.log(
+      mapOnly
+        ? `Compact logo map is current (${result.variantCount} planned variants).`
+        : `Compact logos are current (${result.variantCount} variants).`,
+    );
     return;
   }
 
-  const result = await generateCompactLogos(paths);
+  const result = await generateCompactLogos(paths, { mapOnly });
   if (!result.ok) {
     for (const problem of result.problems) {
       console.error(`[compact-logos] ${problem.kind}: ${problem.message}`);
     }
     process.exit(1);
+  }
+
+  if (mapOnly) {
+    console.log(`Map written to: ${paths.mapPath}`);
+    return;
   }
 
   const savedKB = ((result.bytesOriginal - result.bytesCompact) / 1024).toFixed(1);

@@ -1,7 +1,9 @@
+import { execFileSync } from "node:child_process";
+import { rmSync, writeFileSync } from "node:fs";
 import { CliUsageError } from "../lib/cli-args.mjs";
 import { EDITORIAL_POLICY } from "@shared/lib/editorial-style";
 import { compactEditorialPrompt, runEditorialCli } from "../maintenance/editorial-cli";
-import { renderModule, validatePolicy } from "../maintenance/generate-editorial-style";
+import { assertMonotonicPolicyVersion, loadBaselinePolicyFromGit, renderModule, validatePolicy } from "../maintenance/generate-editorial-style";
 import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { CaseStudyContentSchema, MethodologyContentSchema, WeeklyContentSchema } from "@shared/types/editorial-content";
@@ -9,7 +11,7 @@ import type { CaseStudy, MethodologyChangelogDetailBlock, SummaryHref } from "@s
 import { buildPrStaticCheckPlan, STRUCTURAL_CHECKS } from "../maintenance/run-pr-static-checks";
 import { validateMethodologyVersion } from "../lib/editorial-content";
 import { buildMethodologyVersionArtifacts, deriveMethodologyVersions } from "../build-data/generate-methodology-versions";
-import { checkEditorialContent } from "../ci/check-editorial-content";
+import { checkEditorialContent, editorialPolicyMonotonicityIssues } from "../ci/check-editorial-content";
 import * as geo from "../maintenance/run-geo-citation-benchmark";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { withTempRepo } from "./helpers/test-state";
@@ -74,6 +76,89 @@ describe("editorial authoring", () => {
       expect(lastJson()).toMatchObject({ hard: 1, findings: [{ field: "draft.—[0].title", ruleId: "no-clause-dash" }] });
       expect(scan("b.md")).toBe(0);
       expect(lastJson().advisory).toBeGreaterThan(0);
+    });
+  });
+
+  it("enforces fail-closed policy version monotonicity against PR_BASE_SHA and isolates non-git fixtures", () => {
+    const basePolicyRaw = readFileSync("shared/data/editorial-policy.json", "utf8");
+    const basePolicy = validatePolicy(basePolicyRaw);
+    const bumpedVersion = `${Math.floor(Number(basePolicy.version)) + 1}.0`;
+    const unbumpedEdit = JSON.stringify({ ...basePolicy, oneLineDirective: `${basePolicy.oneLineDirective} (edited)` }, null, 2);
+    const bumpedEdit = JSON.stringify({ ...basePolicy, version: bumpedVersion, oneLineDirective: `${basePolicy.oneLineDirective} (edited)` }, null, 2);
+
+    // Non-git temp fixture without editorial-policy.json is skipped cleanly even when PR_BASE_SHA is set.
+    withTempRepo("editorial-policy-nongit", { "README.md": "fixture\n" }, (dir) => {
+      expect(editorialPolicyMonotonicityIssues(dir, "deadbeef")).toEqual([]);
+      expect(loadBaselinePolicyFromGit(dir, { explicitBase: "" })).toBeNull();
+      expect(() => loadBaselinePolicyFromGit(dir, { explicitBase: "deadbeef" })).toThrow(/not a git checkout/);
+    });
+
+    // Newly initialized git repo with unborn HEAD or absent policy returns null for implicit HEAD.
+    withTempRepo("editorial-policy-unborn", { "README.md": "fixture\n" }, (dir) => {
+      const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: "pipe" });
+      git("init", "-q", "-b", "main");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.test");
+      expect(loadBaselinePolicyFromGit(dir, { explicitBase: "" })).toBeNull();
+      git("add", "README.md");
+      git("commit", "-qm", "no policy yet");
+      expect(loadBaselinePolicyFromGit(dir, { explicitBase: "" })).toBeNull();
+    });
+
+    withTempRepo("editorial-policy-git", {
+      "shared/data/editorial-policy.json": basePolicyRaw,
+    }, (dir) => {
+      const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: "pipe" });
+      git("init", "-q", "-b", "main");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.test");
+      git("add", "shared/data/editorial-policy.json");
+      git("commit", "-qm", "base");
+      const baseSha = git("rev-parse", "HEAD").trim();
+
+      // 1. Unbumped semantic edit against PR_BASE_SHA fails closed.
+      writeFileSync(join(dir, "shared/data/editorial-policy.json"), unbumpedEdit);
+      const unbumpedIssues = editorialPolicyMonotonicityIssues(dir, baseSha);
+      expect(unbumpedIssues).toEqual([expect.stringContaining("[editorial-policy-version]")]);
+      const loadedBase = loadBaselinePolicyFromGit(dir, { explicitBase: baseSha });
+      expect(loadedBase).toEqual(basePolicy);
+      expect(() => assertMonotonicPolicyVersion(loadedBase!, validatePolicy(unbumpedEdit))).toThrow(/require a version above/);
+
+      // 2. Bumped semantic edit against PR_BASE_SHA passes.
+      writeFileSync(join(dir, "shared/data/editorial-policy.json"), bumpedEdit);
+      expect(editorialPolicyMonotonicityIssues(dir, baseSha)).toEqual([]);
+      expect(() => assertMonotonicPolicyVersion(loadedBase!, validatePolicy(bumpedEdit))).not.toThrow();
+
+      // 3. Unreadable base policy blob or git inspection error fails closed for both explicit base and implicit HEAD.
+      const failingShow = vi.fn((cmd: string, args: readonly string[], options?: unknown) => {
+        if (args[0] === "ls-tree") return "shared/data/editorial-policy.json\n";
+        if (args[0] === "show") throw new Error("blob missing in shallow clone");
+        return execFileSync(cmd, args, options as Parameters<typeof execFileSync>[2]);
+      }) as unknown as typeof execFileSync;
+      const failingLsTree = vi.fn(() => {
+        throw new Error("corrupt git object database");
+      }) as unknown as typeof execFileSync;
+      expect(editorialPolicyMonotonicityIssues(dir, baseSha, failingShow)).toEqual([
+        expect.stringMatching(/\[editorial-policy-version\].*Unable to read base policy/),
+      ]);
+      expect(() => loadBaselinePolicyFromGit(dir, { explicitBase: baseSha, execGit: failingShow })).toThrow(
+        /Failed to read shared\/data\/editorial-policy\.json/,
+      );
+      expect(() => loadBaselinePolicyFromGit(dir, { explicitBase: "", execGit: failingShow })).toThrow(
+        /Failed to read shared\/data\/editorial-policy\.json/,
+      );
+      expect(() => loadBaselinePolicyFromGit(dir, { explicitBase: "", execGit: failingLsTree })).toThrow(
+        /Failed to inspect shared\/data\/editorial-policy\.json/,
+      );
+      expect(editorialPolicyMonotonicityIssues(dir, "0".repeat(40))).toEqual([
+        expect.stringMatching(/\[editorial-policy-version\].*Unable to inspect base policy/),
+      ]);
+
+      // 4. Deleting editorial-policy.json when base has it fails closed.
+      rmSync(join(dir, "shared/data/editorial-policy.json"));
+      expect(editorialPolicyMonotonicityIssues(dir, baseSha)).toEqual([
+        expect.stringMatching(/\[editorial-policy-version\].*missing in HEAD/),
+      ]);
     });
   });
 });

@@ -21,6 +21,11 @@ export type DepegLedgerCapture = z.infer<typeof DepegLedgerCaptureSchema>;
 
 export const DEPEG_LEDGER_CAPTURE_RELATIVE_PATH = "metadata/capture.json";
 
+export function serializeDepegJsonArray(items: readonly unknown[]): string {
+  if (items.length === 0) return "[]\n";
+  return `[\n${items.map((item) => JSON.stringify(item)).join(",\n")}\n]\n`;
+}
+
 export function depegLedgerCaptureId(dataDir: string): string {
   const hash = createHash("sha256");
   for (const name of readdirSync(dataDir).filter((name) => /^\d{4}\.json$/.test(name)).sort()) {

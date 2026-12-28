@@ -60,6 +60,11 @@ const PAGES_EXTRA_EXACT_PATHS = [
 
 const PUBLIC_DOC_SOURCE_PATHS = PUBLIC_DOC_SOURCE_FILES.map((source) => `docs/${source}`);
 
+const SHOCK_MEASUREMENT_HELPER_PATHS = [
+  "scripts/lib/mechanism-measurement/capture-summary.ts",
+  "scripts/lib/mechanism-measurement/shock-schema.ts",
+];
+
 export const SOCIAL_CARD_FONT_PREFIX = "worker/assets/fonts/social-card/";
 
 export const PAGES_RUNTIME_REPLAY_PREFIXES = [
@@ -101,7 +106,13 @@ export const DEPLOY_IMPACT_REGISTRY = {
     workflowOnlyExactPaths: [],
   },
   worker: {
-    exactPaths: ["shared/data/funding/donations.json"],
+    exactPaths: [
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
+      "scripts/maintenance/generate-editorial-style.ts",
+      "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
+      "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
+      "shared/data/funding/donations.json",
+    ],
     prefixes: ["worker/"],
     sharedExcludedPaths: [
       "shared/lib/pharosville-api-contract.ts",
@@ -122,6 +133,10 @@ export const DEPLOY_IMPACT_REGISTRY = {
     exactPaths: [
       "package-lock.json",
       "package.json",
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
+      "scripts/maintenance/generate-editorial-style.ts",
+      "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
+      "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
       "shared/data/funding/donations.json",
       "worker/package.json",
       "worker/tsconfig.json",
@@ -351,8 +366,10 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "mint-burn-conservation-runtime",
     buildLifecycle: "compile-input",
+    ciDriftCheck: false,
     checkCommand: "node --import tsx scripts/maintenance/generate-mint-burn-conservation-runtime.ts --check",
     command: "node --import tsx scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
+    bootstrap: true,
     outputPaths: ["worker/src/lib/mint-burn-conservation-runtime.generated.json"],
     phase: 0,
     script: "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
@@ -361,6 +378,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   generatedArtifact({
     id: "safety-score-v9-sharded-registries",
     buildLifecycle: "compile-input",
+    ciDriftCheck: false,
     checkCommand: "node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts --check",
     command: "node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts",
     bootstrap: true,
@@ -398,9 +416,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "safety-score-v9-shock-coverage-measurements",
-    buildLifecycle: "maintenance-only",
+    buildLifecycle: "compile-input",
+    ciDriftCheck: false,
     checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --measurements-only --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --measurements-only",
+    bootstrap: true,
     dependsOn: [],
     outputPaths: [
       "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
@@ -408,6 +428,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     phase: 0,
     script: "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
     sourcePaths: [
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
       "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
       "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json",
     ],
@@ -426,6 +447,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     phase: 0,
     script: "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
     sourcePaths: [
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
       "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
       "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json",
     ],
@@ -475,15 +497,12 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only",
     bootstrap: true,
-    importExceptions: [{
-      outputPath: "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
-      reason: "Hashes the committed shock-coverage measurements registry; safety-score-v9-shock-coverage-measurements checks it independently without running during bootstrap.",
-    }],
     // The packed score-input bytes must exist before their identity is hashed.
     dependsOn: [
       "safety-score-v9-sharded-registries", "safety-score-v9-custody-entities",
       "stablecoin-worker-full-catalog", "safety-score-v9-incident-runtime", "stablecoin-client-registry",
-      "safety-score-v9-shock-coverage-runtime", "safety-score-v9-lane-emitter-descriptors",
+      "safety-score-v9-shock-coverage-measurements", "safety-score-v9-shock-coverage-runtime",
+      "safety-score-v9-lane-emitter-descriptors",
     ],
     outputPaths: [
       "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts",
@@ -496,8 +515,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "scripts/lib/safety-score-v9-evaluation-data.mts",
       "scripts/lib/package-imports.mts",
       "package.json",
-      "scripts/lib/mechanism-measurement/capture-summary.ts",
-      "scripts/lib/mechanism-measurement/shock-schema.ts",
+      ...SHOCK_MEASUREMENT_HELPER_PATHS,
       "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
     ],
   }),
@@ -755,9 +773,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "cemetery-dataset",
-    buildLifecycle: "maintenance-only",
+    buildLifecycle: "compile-input",
+    ciDriftCheck: false,
     checkCommand: "node --import tsx scripts/maintenance/generate-cemetery-dataset.ts --check",
     command: "node --import tsx scripts/maintenance/generate-cemetery-dataset.ts",
+    bootstrap: true,
     dependsOn: ["report-card-registry-fingerprint", "stablecoin-client-registry"],
     outputPaths: ["public/datasets/stablecoin-cemetery.csv", "public/datasets/stablecoin-cemetery.json"],
     phase: 2,
@@ -996,13 +1016,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "editorial-style",
-    importExceptions: [{
-      outputPath: "shared/lib/editorial-style.generated.ts",
-      reason: "Deliberately reads its committed policy to validate generation and check mode.",
-    }],
     buildLifecycle: "compile-input",
+    ciDriftCheck: false,
     checkCommand: "node --import tsx scripts/maintenance/generate-editorial-style.ts --check",
     command: "node --import tsx scripts/maintenance/generate-editorial-style.ts",
+    bootstrap: true,
     outputPaths: ["shared/lib/editorial-style.generated.ts"],
     phase: 2,
     script: "scripts/maintenance/generate-editorial-style.ts",
@@ -1131,10 +1149,16 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "compact-logos",
-    buildLifecycle: "maintenance-only",
-    checkCommand: "node --import tsx scripts/maintenance/generate-compact-logos.ts --check",
+    buildLifecycle: "post-refresh",
+    // Outputs are ignored and bootstrap validates the map on every job, so PRs need no separate drift check.
+    ciDriftCheck: false,
+    checkCommand: "node --import tsx scripts/maintenance/generate-compact-logos.ts --check --map-only",
+    // Bootstrap writes only the variant map; the post-refresh Pages build renders the WebPs.
+    bootstrapCommand: "node --import tsx scripts/maintenance/generate-compact-logos.ts --map-only",
     command: "node --import tsx scripts/maintenance/generate-compact-logos.ts",
-    outputPaths: ["public/logos/compact/**", "public/chains/compact/**", "src/lib/logo-variants.generated.json"],
+    bootstrap: true,
+    // WebPs render into ignored public/{logos,chains}/compact/ build products (like public/og/v2/).
+    outputPaths: ["src/lib/logo-variants.generated.json"],
     phase: 3,
     script: "scripts/maintenance/generate-compact-logos.ts",
     sourcePaths: ["public/logos/*.{png,jpg,jpeg,webp}", "public/chains/*.{png,jpg,jpeg,webp}"],

@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { FailureScenariosByIdSchema } from "@shared/lib/failure-scenarios";
 import * as scenarioRegistry from "@shared/lib/failure-scenario-checks";
@@ -9,7 +11,15 @@ import {
 import type {
   ScenarioCheckContext, ScenarioDocument, ScenarioReadClient,
 } from "@shared/lib/failure-scenario-checks/context";
-import { assertScenarioRegistry, pinScenarioChain, documentText, parseDocumentRefreshSelection, planDocumentRefresh } from "../verify-failure-scenarios";
+import {
+  assertScenarioRegistry,
+  pinScenarioChain,
+  documentText,
+  parseDocumentRefreshSelection,
+  planDocumentRefresh,
+  readScenarioDocumentBaselines,
+  serializeScenarioDocumentBaselines,
+} from "../verify-failure-scenarios";
 import {
   assertApprovalUrl, buildScenarioBrief, findApprovedBaseline, recordScenarioApproval, renderScenarioBrief,
 } from "../approve-failure-scenario";
@@ -365,7 +375,7 @@ describe("Sky shared collateral book parser", () => {
   });
 });
 
-const reviewedBaselines = JSON.parse(readFileSync("shared/data/failure-scenario-documents.json", "utf8")) as ScenarioDocumentBaselines;
+const reviewedBaselines = readScenarioDocumentBaselines();
 const eurcWatches = Object.entries(reviewedBaselines["eurc-circle"]!);
 const hashOf = (label: string) => createHash("sha256").update(label).digest("hex");
 const refetch = (overrides: Record<string, string | null> = {}) => eurcWatches.map(([checkId, documents]) => ({
@@ -425,6 +435,77 @@ describe("explicit document baseline refresh", () => {
   ])("rejects %s as a usage error", (_name, options, message) => {
     const watched = new Set(eurcWatches.flatMap(([, documents]) => documents.map((entry) => entry.sourceId)));
     expect(() => parseDocumentRefreshSelection(options, watched)).toThrow(expect.objectContaining({ exitCode: 2, message: expect.stringMatching(message) }));
+  });
+
+  it("round-trips deduplicated scenario document baselines losslessly and fails closed on corruption", () => {
+    const raw = readFileSync("shared/data/failure-scenario-documents.json", "utf8");
+    const parsed = JSON.parse(raw) as { texts: Record<string, string>; baselines: ScenarioDocumentBaselines };
+    const textKeys = Object.keys(parsed.texts);
+    expect(textKeys).toEqual([...textKeys].sort());
+    const docs = Object.values(reviewedBaselines).flatMap((checks) => Object.values(checks).flat());
+    expect(docs.length).toBeGreaterThan(0);
+    const expectedTextKeys = [...new Set(docs.map((entry) => entry.fingerprint?.contentHash).filter((hash): hash is string => Boolean(hash)))].sort();
+    expect(textKeys).toEqual(expectedTextKeys);
+    for (const entry of docs) {
+      expect(entry.normalizedText).toBeTypeOf("string");
+      expect(createHash("sha256").update(entry.normalizedText!, "utf8").digest("hex")).toBe(entry.fingerprint?.contentHash);
+    }
+    expect(serializeScenarioDocumentBaselines(reviewedBaselines)).toBe(raw);
+
+    const dir = mkdtempSync(join(tmpdir(), "scenario-docs-roundtrip-"));
+    try {
+      const roundTripPath = join(dir, "docs.json");
+      writeFileSync(roundTripPath, serializeScenarioDocumentBaselines(reviewedBaselines));
+      expect(readScenarioDocumentBaselines(roundTripPath)).toEqual(reviewedBaselines);
+
+      const danglingPath = join(dir, "dangling.json");
+      writeFileSync(danglingPath, JSON.stringify({ texts: {}, baselines: parsed.baselines }));
+      expect(() => readScenarioDocumentBaselines(danglingPath)).toThrow(/Missing deduplicated text/);
+
+      // Tampered text under an existing contentHash must fail closed on read.
+      const tamperedHash = textKeys[0]!;
+      const tamperedPath = join(dir, "tampered.json");
+      writeFileSync(tamperedPath, JSON.stringify({
+        texts: { ...parsed.texts, [tamperedHash]: `${parsed.texts[tamperedHash]!} tampered` },
+        baselines: parsed.baselines,
+      }));
+      expect(() => readScenarioDocumentBaselines(tamperedPath)).toThrow(/Text hash mismatch/);
+
+      // Orphan/unreferenced text key must fail closed on read.
+      const orphanText = "unreferenced orphan document text";
+      const orphanHash = createHash("sha256").update(orphanText, "utf8").digest("hex");
+      const orphanPath = join(dir, "orphan.json");
+      writeFileSync(orphanPath, JSON.stringify({
+        texts: { ...parsed.texts, [orphanHash]: orphanText },
+        baselines: parsed.baselines,
+      }));
+      expect(() => readScenarioDocumentBaselines(orphanPath)).toThrow(/Orphan deduplicated text/);
+
+      // Inline normalizedText on disk must be rejected instead of bypassing `texts`.
+      const inlineBaselines = structuredClone(parsed.baselines);
+      const firstCoin = Object.keys(inlineBaselines)[0]!;
+      const firstCheck = Object.keys(inlineBaselines[firstCoin]!)[0]!;
+      const firstDoc = inlineBaselines[firstCoin]![firstCheck]![0]!;
+      firstDoc.normalizedText = parsed.texts[firstDoc.fingerprint!.contentHash]!;
+      const inlinePath = join(dir, "inline.json");
+      writeFileSync(inlinePath, JSON.stringify({ texts: parsed.texts, baselines: inlineBaselines }));
+      expect(() => readScenarioDocumentBaselines(inlinePath)).toThrow(/Inline normalizedText is not allowed/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+
+    // Tampered text under an old hash must fail closed on serialize.
+    const mismatchedHash = "a".repeat(64);
+    const mismatchedDoc = document(html("one"), { contentHash: mismatchedHash });
+    expect(() => serializeScenarioDocumentBaselines({
+      coinA: { check1: [{ ...mismatchedDoc, normalizedText: "tampered text" }] },
+    })).toThrow(/Content hash mismatch/);
+
+    // Fingerprinted entry without normalizedText must fail closed on serialize.
+    const { normalizedText: _dropped, ...withoutText } = document(html("two"));
+    expect(() => serializeScenarioDocumentBaselines({
+      coinA: { check1: [withoutText] },
+    })).toThrow(/Missing normalizedText/);
   });
 });
 

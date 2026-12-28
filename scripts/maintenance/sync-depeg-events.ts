@@ -31,7 +31,7 @@ import { hasDedicatedDepegEventPage, selectStaticDepegEventPages } from "@/lib/d
 import { hasReviewedDepegEvent, readDepegEventIndex, readDepegEventSnapshot, resolveRetainedDepegEventPage } from "@/lib/depeg-event-snapshot";
 
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { DEPEG_LEDGER_CAPTURE_RELATIVE_PATH, depegLedgerCaptureId, type DepegLedgerCapture } from "../lib/depeg-ledger-capture";
+import { DEPEG_LEDGER_CAPTURE_RELATIVE_PATH, depegLedgerCaptureId, serializeDepegJsonArray, type DepegLedgerCapture } from "../lib/depeg-ledger-capture";
 import {
   apiFetchHeaders,
   fetchWithRetry,
@@ -250,7 +250,7 @@ function writeDepegEventLedger(
   for (const year of [...shards.keys()].sort()) {
     const name = `${year}.json`;
     expectedShardNames.add(name);
-    writeFileSync(`${paths.dataDir}/${name}`, `${JSON.stringify(shards.get(year), null, 2)}\n`);
+    writeFileSync(`${paths.dataDir}/${name}`, serializeDepegJsonArray(shards.get(year) ?? []));
   }
   for (const name of readdirSync(paths.dataDir)) {
     if (/^\d{4}\.json$/.test(name) && !expectedShardNames.has(name)) {
@@ -258,7 +258,7 @@ function writeDepegEventLedger(
     }
   }
 
-  writeFileSync(paths.indexFile, `${JSON.stringify(buildDepegEventIndex(pages, entries), null, 2)}\n`);
+  writeFileSync(paths.indexFile, serializeDepegJsonArray(buildDepegEventIndex(pages, entries)));
   return { shardCount: shards.size };
 }
 

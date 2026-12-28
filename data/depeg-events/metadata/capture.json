@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "shardSource": "fetched-ledger",
-  "captureId": "sha256:4bc5790dea5b2ff09dc96d04842815e2b1e6688e2ac91f783aaee22e0b07137b",
+  "captureId": "sha256:2c8abcff10adc91e6b5ba80fdfbb93ef51955fae0fdcb7b923f9a85d875e3732",
   "observationStartedAtISO": "2026-12-25T20:43:54.268Z",
   "observedAtISO": "2026-12-25T20:43:56.528Z",
   "sourceUrl": "https://pharos.watch/_site-data/depeg-events",

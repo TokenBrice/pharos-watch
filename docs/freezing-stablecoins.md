@@ -75,13 +75,13 @@ and commit affected outputs only after registry and logo edits are complete.
 
 ### 4. Validate
 
-Run generation once, after all source and logo changes. Bootstrap refreshes registry
-projections and fingerprints; the dataset and logo atlas are maintenance-only and
-must be generated explicitly. Commit affected tracked outputs; never edit them by hand.
+Run generation once, after all source and logo changes. Bootstrap refreshes gitignored
+registry projections, fingerprints, and `cemetery-dataset` exports; the logo atlas and
+OG card are tracked maintenance-only artifacts and must be generated explicitly. Commit
+affected tracked outputs; never edit them by hand.
 
 ```bash
 npm run bootstrap:generated
-npx --no-install tsx scripts/maintenance/generate-cemetery-dataset.ts
 npm run generated:write -- --only=cemetery-logo-atlas
 npm run build:og-cemetery
 npm run check:generated-artifacts

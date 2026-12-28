@@ -1,10 +1,12 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { EventEmitter, once } from "node:events";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { networkInterfaces } from "node:os";
-import { resolve } from "node:path";
+import { networkInterfaces, tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { allocatePort } from "../lib/smoke-runtime.mjs";
+import { ensureCompactLogosForDev } from "../maintenance/dev";
 
 const nonLoopbackAddress = Object.values(networkInterfaces()).flat()
   .find((address) => address?.family === "IPv4" && !address.internal)?.address;
@@ -57,6 +59,9 @@ describe("dev-api-proxy", () => {
     const close = vi.fn();
     vi.resetModules();
     vi.doMock("node:child_process", () => ({ spawn: spawnNext }));
+    vi.doMock("../maintenance/generate-compact-logos", () => ({
+      generateCompactLogos: vi.fn(async () => ({ ok: true, problems: [], generated: 0, pruned: [], bytesOriginal: 0, bytesCompact: 0 })),
+    }));
     vi.doMock("../maintenance/preview-agent", () => ({
       startReplay: async () => ({ port: 4321, origin: "http://127.0.0.1:4321", close }),
     }));
@@ -72,6 +77,7 @@ describe("dev-api-proxy", () => {
       expect(child.kill).toHaveBeenCalledWith("SIGINT");
     } finally {
       vi.doUnmock("../maintenance/preview-agent");
+      vi.doUnmock("../maintenance/generate-compact-logos");
       vi.doUnmock("node:child_process");
       vi.restoreAllMocks();
       vi.resetModules();
@@ -83,6 +89,9 @@ describe("dev-api-proxy", () => {
     const stopped = new Error("supervisor exited");
     vi.resetModules();
     vi.doMock("node:child_process", () => ({ spawn: vi.fn().mockReturnValueOnce(children[0]).mockReturnValueOnce(children[1]) }));
+    vi.doMock("../maintenance/generate-compact-logos", () => ({
+      generateCompactLogos: vi.fn(async () => ({ ok: true, problems: [], generated: 0, pruned: [], bytesOriginal: 0, bytesCompact: 0 })),
+    }));
     vi.spyOn(process, "on").mockReturnValue(process);
     vi.spyOn(console, "error").mockImplementation(() => {});
     const exit = vi.spyOn(process, "exit").mockImplementation(() => {
@@ -103,9 +112,82 @@ describe("dev-api-proxy", () => {
       expect(() => children[failed].emit("error", new Error("spawn unavailable"))).toThrow(stopped);
       expect(exit).toHaveBeenCalledExactlyOnceWith(1);
     } finally {
+      vi.doUnmock("../maintenance/generate-compact-logos");
       vi.doUnmock("node:child_process");
       vi.restoreAllMocks();
       vi.resetModules();
+    }
+  });
+
+  it("regenerates compact logos when a variant is missing, a source is newer, or the map is missing, and skips when fresh", async () => {
+    const root = mkdtempSync(join(tmpdir(), "dev-compact-logos-"));
+    const paths = {
+      logosDir: join(root, "public/logos"),
+      compactDir: join(root, "public/logos/compact"),
+      chainsDir: join(root, "public/chains"),
+      compactChainsDir: join(root, "public/chains/compact"),
+      mapPath: join(root, "src/lib/logo-variants.generated.json"),
+    };
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      mkdirSync(paths.compactDir, { recursive: true });
+      mkdirSync(paths.compactChainsDir, { recursive: true });
+      mkdirSync(join(root, "src/lib"), { recursive: true });
+
+      const tSource = new Date("2026-12-01T00:00:00.000Z");
+      const tOutput = new Date("2026-12-02T00:00:00.000Z");
+      const tNewer = new Date("2026-12-03T00:00:00.000Z");
+
+      const writeTimed = (filePath: string, content: string, time: Date) => {
+        writeFileSync(filePath, content);
+        utimesSync(filePath, time, time);
+      };
+
+      const seedFresh = () => {
+        writeTimed(join(paths.logosDir, "usdc.png"), "logo", tSource);
+        writeTimed(join(paths.chainsDir, "ethereum.png"), "chain", tSource);
+        writeTimed(join(paths.compactDir, "usdc.webp"), "w32", tOutput);
+        writeTimed(join(paths.compactDir, "usdc-100.webp"), "w100", tOutput);
+        writeTimed(join(paths.compactChainsDir, "ethereum.webp"), "c56", tOutput);
+        writeTimed(join(paths.compactChainsDir, "ethereum-100.webp"), "c100", tOutput);
+        writeTimed(paths.mapPath, JSON.stringify({
+          "/chains": { sizes: [56, 100], sources: ["ethereum.png"] },
+          "/logos": { sizes: [32, 100], sources: ["usdc.png"] },
+        }), tOutput);
+      };
+
+      const generate = vi.fn(async () => ({
+        ok: true, problems: [], generated: 4, pruned: [], bytesOriginal: 100, bytesCompact: 40,
+      }));
+
+      // Fresh populated dirs + map: skip regeneration.
+      seedFresh();
+      expect(await ensureCompactLogosForDev(paths, generate)).toBe(false);
+      expect(generate).not.toHaveBeenCalled();
+
+      // (a) Populated dirs with one missing mapped variant: must regenerate.
+      rmSync(join(paths.compactDir, "usdc-100.webp"));
+      expect(await ensureCompactLogosForDev(paths, generate)).toBe(true);
+      expect(generate).toHaveBeenCalledTimes(1);
+
+      // (b) Populated dirs with a changed/newer source logo: must regenerate.
+      seedFresh();
+      writeTimed(join(paths.logosDir, "usdc.png"), "updated-logo", tNewer);
+      expect(await ensureCompactLogosForDev(paths, generate)).toBe(true);
+      expect(generate).toHaveBeenCalledTimes(2);
+
+      // (c) Populated dirs with missing logo-variants.generated.json map: must regenerate.
+      seedFresh();
+      rmSync(paths.mapPath);
+      expect(await ensureCompactLogosForDev(paths, generate)).toBe(true);
+      expect(generate).toHaveBeenCalledTimes(3);
+
+      // Verify dev:next invokes compact-logo ensure before starting Next.
+      const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../package.json"), "utf8")) as { scripts: Record<string, string> };
+      expect(pkg.scripts["dev:next"]).toContain("scripts/maintenance/dev.ts --ensure-compact-logos");
+    } finally {
+      logSpy.mockRestore();
+      rmSync(root, { recursive: true, force: true });
     }
   });
 

@@ -22,7 +22,7 @@
   ],
   "scripts": {
     "dev": "node --import tsx scripts/maintenance/dev.ts",
-    "dev:next": "next dev --webpack",
+    "dev:next": "node --import tsx scripts/maintenance/dev.ts --ensure-compact-logos && next dev --webpack",
     "dev:proxy": "node --import tsx scripts/maintenance/dev-api-proxy.ts",
     "preview:agent": "node --import tsx scripts/maintenance/preview-agent.ts",
     "qa:a11y": "node --import tsx scripts/maintenance/qa-a11y.ts",
@@ -32,7 +32,7 @@
     "bootstrap:generated": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --bootstrap",
     "bootstrap:generated:all": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --bootstrap --include-history",
     "bootstrap:generated:history": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --only=docs-metadata,sitemap-dates",
-    "bootstrap:generated:worker": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --only=report-card-registry-fingerprint,safety-score-v9-evaluation-build",
+    "bootstrap:generated:worker": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --only=editorial-style,mint-burn-conservation-runtime,report-card-registry-fingerprint,safety-score-v9-evaluation-build",
     "generated:compile-input": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --build-lifecycle=compile-input",
     "generated:post-refresh": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --build-lifecycle=post-refresh",
     "verify:coingecko-ids": "python3 scripts/maintenance/verify-coingecko-ids.py",

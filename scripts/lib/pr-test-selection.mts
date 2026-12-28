@@ -6,7 +6,12 @@ import { ALWAYS_RUN_TEST_FILES } from "./critical-test-files.mts";
 import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
 import { DECLARED_TEST_OWNERSHIP, matchesOwnershipGlob } from "./doc-ownership-registry.mts";
 import { isNightlyTestFile } from "./nightly-test-tier.mts";
-import { buildPrImportGraph, selectImportGraphTests, type PrImportGraph } from "./pr-import-graph.mts";
+import {
+  buildPrImportGraph,
+  expandGeneratedArtifactOutputs,
+  selectImportGraphTests,
+  type PrImportGraph,
+} from "./pr-import-graph.mts";
 import { PR_DOC_OWNER_TEST_FILES } from "./pr-lanes.mts";
 import { collectSourceFilesUnderRoots } from "./source-files.mts";
 export { ALWAYS_RUN_TEST_FILES };
@@ -16,6 +21,7 @@ const RESERVE_TESTS = "worker/src/cron/reserve-adapters/__tests__";
 const CORPUS_OWNERS = [`${RESERVE_TESTS}/adapter-corpus.test.ts`, `${RESERVE_TESTS}/makina-strategy.test.ts`];
 const FILESYSTEM_OWNERS: Readonly<Record<string, string[]>> = {
   ".gitignore": ["scripts/__tests__/run-generated-artifacts.test.ts"],
+  "shared/data/failure-scenario-documents.json": ["scripts/maintenance/__tests__/verify-failure-scenarios.test.ts"],
   "worker/src/cron/reserve-adapters/falcon.ts": ["scripts/__tests__/check-stablecoin-data.test.ts"],
   "worker/src/lib/mint-burn-conservation-reviewed.json": [
     "worker/scripts/__tests__/audit-mint-burn-conservation-admission.test.ts",
@@ -165,7 +171,11 @@ export function selectPrTestFiles(
     throw new Error(`Nightly-tier test cannot be an always-run PR contract: ${nightlyCritical.join(", ")}`);
   }
   const selected = new Set([...criticalFiles, ...changedTestFiles.filter((file) => exists(file))]);
-  for (const test of collectOwningTests(changedSourceFiles, ownership)) {
+  const expandedSourceFiles = [...new Set([
+    ...changedSourceFiles,
+    ...expandGeneratedArtifactOutputs(changedSourceFiles),
+  ])];
+  for (const test of collectOwningTests(expandedSourceFiles, ownership)) {
     if (exists(test)) selected.add(test);
   }
   for (const file of changedSourceFiles.map(normalizeOwnershipPath)) {
