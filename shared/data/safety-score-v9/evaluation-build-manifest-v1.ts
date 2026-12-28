@@ -90,15 +90,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "80e9bde281e09786dc6c83502744c85733465b863e93bbf0fc979186e5df3e04"
+      "sha256": "bc3ea9ae3013d0b372930c52c533859d66651bf84b18fa7d879f7806775e20df"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "534b9216a3aa821b61fd26d1458a3740463556200d2bb99562510d30d9c8f3ad"
+      "sha256": "cc9441c7a39b3a09290d0ba1156d4e0626868961443c6aca28ce0e8a93275fec"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "ae9402d02b1958e5d544c587f667f45aa4e8c0172c6ce88dd1d00fc727349e25"
+      "sha256": "06ac6e3abcbaf7f4f9c1be599f56aecd2c914ba25a4d1c39f84470b987b2484f"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -290,7 +290,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/onchain-supply-probe.ts",
-      "sha256": "bf56895fd568df2cfc2f4e7b912e4550884ebcfa724f857f9d960fe85669d174"
+      "sha256": "baec6d854f55c5b38d67e8c33e7966748ef337454277178bccc6b839623414d1"
     },
     {
       "path": "shared/lib/p4-exit-route-amm-simulation.ts",
@@ -846,7 +846,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/supply-perimeter-changes.ts",
-      "sha256": "d47724b5649323dd0f3ffe6188b285a19a1dd13bd882443c61ba3f6a8a037395"
+      "sha256": "2fa32de8a6f4200408a9ce3943fe6457d0908b6b1d97d7468e10cdee0d6b76a5"
     },
     {
       "path": "shared/lib/supply.ts",
@@ -1242,7 +1242,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/yield-vocabulary.ts",
-      "sha256": "8f188311728f6d9eba013d7406d693543ba2526dba157c594a346d4f5d2f263d"
+      "sha256": "7c321983f48d3b879d6df539e27c1578bc3b2c3fd399d9f6a42d224e5b4f9c49"
     },
     {
       "path": "worker/src/lib/abort.ts",
@@ -1503,7 +1503,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-28-block-26728712-shock-coverage.json.gz"
     }
   ],
-  "digest": "8c3389f8f0e21c933524be2636f756287d9aa02e2c6ddc1fb59d43e11de6b736"
+  "digest": "2a4c3e8dc6760a14b3f199cebab54f49f8b37408d8f9b008b379d368d8dc0cf8"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
