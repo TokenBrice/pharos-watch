@@ -313,6 +313,21 @@ describe("curation sweep workflow wiring and runner contract", () => {
     const ghOut = join(dir, "gh-out");
     const bodyOut = join(dir, "issue-body.md");
     mkdirSync(sweepDir, { recursive: true });
+    mkdirSync(queuesDir, { recursive: true });
+    // Pre-existing files in queuesDir (including stale summaries) must survive a packing failure
+    // untouched and must never leak into the rendered #945 body.
+    const staleQueueJson = JSON.stringify({
+      snapshot: {},
+      summary: { openItemCount: 999, claimGroupCount: 99, compiledFactItemCount: 99, supplementalScoreItemCount: 0, affectedStablecoinCount: 9 },
+      coins: [{ assetId: "stale-coin", domains: { exit: 1 } }],
+    });
+    const staleSentinelJson = JSON.stringify({
+      summary: { verdictCounts: { closed: 9, "still-open": 0, "replaced-adversely": 0, unverifiable: 0 }, admissionCounts: { verified: 0, failed: 0, unverifiable: 0 }, closure: { groupsWithOpenItems: 0, derivedFactsClosed: 0 } },
+      inputs: { registry: { missingDataRegistryFingerprint: "stale-fp" }, closureEvidence: "stale" },
+    });
+    writeFileSync(join(queuesDir, "keep.txt"), "do-not-delete");
+    writeFileSync(join(queuesDir, "missing-data-queue.json"), staleQueueJson);
+    writeFileSync(join(queuesDir, "sentinel-summary.json"), staleSentinelJson);
     writeFileSync(join(sweepDir, "capture.json"), JSON.stringify({ clockSec: 1_790_000_000 }));
     const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -326,12 +341,17 @@ describe("curation sweep workflow wiring and runner contract", () => {
         runExpiryViews: () => ({ queue: 0, renewals: 0, calendar: 0 }),
         packQueues: (_src, dst) => {
           mkdirSync(dst, { recursive: true });
-          writeFileSync(join(dst, "missing-data-queue.json"), "{}");
+          writeFileSync(join(dst, "partial-queue.json"), "{}");
           throw new Error("compact queues exceed 1950000 byte budget");
         },
       });
-      expect(existsSync(queuesDir)).toBe(false);
+      expect(readFileSync(join(queuesDir, "keep.txt"), "utf8")).toBe("do-not-delete");
+      expect(readFileSync(join(queuesDir, "missing-data-queue.json"), "utf8")).toBe(staleQueueJson);
+      expect(readFileSync(join(queuesDir, "sentinel-summary.json"), "utf8")).toBe(staleSentinelJson);
+      expect(existsSync(join(queuesDir, "partial-queue.json"))).toBe(false);
       expect(readFileSync(ghOut, "utf8")).toContain("queues_ready=false");
+      const workflowYaml = readFileSync(join(root, ".github/workflows/curation-weekly.yml"), "utf8");
+      expect(workflowYaml).toContain("steps.generate.outputs.queues_ready == 'true'");
       const rendered = runCurationExpirySweepRender({
         sweepDir,
         queuesDir,
@@ -340,12 +360,32 @@ describe("curation sweep workflow wiring and runner contract", () => {
         githubOutputPath: ghOut,
       });
       expect(rendered.failed).toBe(true);
+      expect(readFileSync(ghOut, "utf8")).toContain("body_ready=true");
       expect(rendered.body).toContain("Compact queue packing failed: compact queues exceed 1950000 byte budget");
+      expect(rendered.body).toContain("Registry summary unavailable.");
+      expect(rendered.body).toContain("Sentinel summary unavailable.");
+      expect(rendered.body).not.toContain("stale-coin");
+      expect(rendered.body).not.toContain("stale-fp");
       expect(existsSync(bodyOut)).toBe(true);
     } finally {
       stderrSpy.mockRestore();
       logSpy.mockRestore();
     }
+
+    // Direct buildCompactReviewQueues stages in isolation so pre-existing large files in queuesDir
+    // neither trigger false budget failures nor get deleted.
+    const isolatedDir = tempDir();
+    const isolatedSweep = join(isolatedDir, "sweep");
+    const isolatedQueues = join(isolatedDir, "queues");
+    mkdirSync(isolatedSweep, { recursive: true });
+    mkdirSync(isolatedQueues, { recursive: true });
+    const unrelatedFixture = Buffer.alloc(2_000_000, 0x61);
+    writeFileSync(join(isolatedQueues, "unrelated-2mb.bin"), unrelatedFixture);
+    writeFileSync(join(isolatedSweep, "worklist.md"), "# Worklist\n");
+    buildCompactReviewQueues(isolatedSweep, isolatedQueues);
+    expect(readFileSync(join(isolatedQueues, "unrelated-2mb.bin")).equals(unrelatedFixture)).toBe(true);
+    expect(readFileSync(join(isolatedSweep, "worklist.md"), "utf8")).toBe("# Worklist\n");
+    expect(readFileSync(join(isolatedQueues, "worklist.md"), "utf8")).toBe("# Worklist\n");
   });
 
   const RUN_URL = "https://github.com/example/pharos/actions/runs/1";

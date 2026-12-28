@@ -155,8 +155,13 @@ describe("retained annotation replay", () => {
     expect(downloadedRunIds).toEqual(["2", "4"]);
     const afterFetch = readFileSync(queue, "utf8");
     expect([afterFetch.includes("event 179"), afterFetch.includes("deferred: await postmortem")]).toEqual([true, true]);
-    // Legacy 404 is tolerated only after retirement; non-404 API errors (e.g. 403/503) must propagate loudly.
-    for (const apiErr of ["gh: Forbidden (HTTP 403)", "gh: Service Unavailable (HTTP 503)"]) {
+    // Legacy 404 is tolerated only after retirement; non-404 API/network errors (including misleading "not found" text) must propagate loudly.
+    for (const apiErr of [
+      "gh: Forbidden (HTTP 403)",
+      "gh: Service Unavailable (HTTP 503)",
+      "gh: upstream not found (HTTP 503)",
+      "lookup api.github.com: host not found",
+    ]) {
       const failingLegacyGh = vi.fn((args: string[]) => {
         if (args[0] === "api" && (args[4] ?? "").includes("agent-maintenance-candidates.yml/runs")) {
           throw new Error(apiErr);

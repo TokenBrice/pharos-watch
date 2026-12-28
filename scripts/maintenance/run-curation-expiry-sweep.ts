@@ -1,6 +1,18 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import {
   buildCurationExpiryReport,
@@ -288,57 +300,66 @@ export function generateInProcessExpiryViews(
 }
 
 export function buildCompactReviewQueues(sweepDir: string, queuesDir: string): void {
-  mkdirSync(queuesDir, { recursive: true });
-  const registryPath = join(sweepDir, "missing-data-registry.json");
-  if (existsSync(registryPath)) {
-    const data = JSON.parse(readFileSync(registryPath, "utf8")) as {
-      snapshot: unknown;
-      summary: unknown;
-      stablecoins: Array<{ assetId: string; missingItems: Array<{ ownerDomain: string }> }>;
-    };
-    const coins = data.stablecoins
-      .filter((coin) => coin.missingItems.length > 0)
-      .map((coin) => {
-        const domains: Record<string, number> = {};
-        for (const row of coin.missingItems) {
-          domains[row.ownerDomain] = (domains[row.ownerDomain] ?? 0) + 1;
-        }
-        return { assetId: coin.assetId, domains };
-      });
-    const queue = { snapshot: data.snapshot, summary: data.summary, coins };
-    writeFileSync(join(queuesDir, "missing-data-queue.json"), JSON.stringify(queue), "utf8");
-  }
-
-  const sentinelsPath = join(sweepDir, "sentinel-resolutions.json");
-  if (existsSync(sentinelsPath)) {
-    const data = JSON.parse(readFileSync(sentinelsPath, "utf8")) as { inputs: unknown; summary: unknown };
-    const summary = { inputs: data.inputs, summary: data.summary };
-    writeFileSync(join(queuesDir, "sentinel-summary.json"), JSON.stringify(summary), "utf8");
-  }
-
-  // Short reports leave more room for larger ones. Reserve 50 KB for ZIP overhead.
-  const existingBytes = readdirSync(queuesDir).reduce((sum, name) => sum + statSync(join(queuesDir, name)).size, 0);
-  let remaining = COMPACT_QUEUE_BUDGET_BYTES - existingBytes;
-  const reports = readdirSync(sweepDir)
-    .filter((name) => name.endsWith(".md"))
-    .map((name) => ({ name, path: join(sweepDir, name), size: statSync(join(sweepDir, name)).size }))
-    .sort((left, right) => left.size - right.size || left.name.localeCompare(right.name));
-
-  const noteBytes = Buffer.from(EXCERPT_NOTE, "utf8");
-  if (remaining < reports.length * noteBytes.length) {
-    throw new Error("Compact queue JSON exceeds the artifact budget");
-  }
-
-  for (let index = 0; index < reports.length; index += 1) {
-    const report = reports[index]!;
-    const limit = Math.floor(remaining / (reports.length - index));
-    let content = readFileSync(report.path);
-    if (content.length > limit) {
-      const sliced = sliceUtf8Safe(content, limit - noteBytes.length);
-      content = Buffer.concat([sliced, noteBytes]);
+  const stagingDir = mkdtempSync(join(tmpdir(), "pharos-curation-queues-"));
+  try {
+    const registryPath = join(sweepDir, "missing-data-registry.json");
+    if (existsSync(registryPath)) {
+      const data = JSON.parse(readFileSync(registryPath, "utf8")) as {
+        snapshot: unknown;
+        summary: unknown;
+        stablecoins: Array<{ assetId: string; missingItems: Array<{ ownerDomain: string }> }>;
+      };
+      const coins = data.stablecoins
+        .filter((coin) => coin.missingItems.length > 0)
+        .map((coin) => {
+          const domains: Record<string, number> = {};
+          for (const row of coin.missingItems) {
+            domains[row.ownerDomain] = (domains[row.ownerDomain] ?? 0) + 1;
+          }
+          return { assetId: coin.assetId, domains };
+        });
+      const queue = { snapshot: data.snapshot, summary: data.summary, coins };
+      writeFileSync(join(stagingDir, "missing-data-queue.json"), JSON.stringify(queue), "utf8");
     }
-    writeFileSync(join(queuesDir, report.name), content);
-    remaining -= content.length;
+
+    const sentinelsPath = join(sweepDir, "sentinel-resolutions.json");
+    if (existsSync(sentinelsPath)) {
+      const data = JSON.parse(readFileSync(sentinelsPath, "utf8")) as { inputs: unknown; summary: unknown };
+      const summary = { inputs: data.inputs, summary: data.summary };
+      writeFileSync(join(stagingDir, "sentinel-summary.json"), JSON.stringify(summary), "utf8");
+    }
+
+    // Short reports leave more room for larger ones. Reserve 50 KB for ZIP overhead.
+    const existingBytes = readdirSync(stagingDir).reduce((sum, name) => sum + statSync(join(stagingDir, name)).size, 0);
+    let remaining = COMPACT_QUEUE_BUDGET_BYTES - existingBytes;
+    const reports = readdirSync(sweepDir)
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => ({ name, path: join(sweepDir, name), size: statSync(join(sweepDir, name)).size }))
+      .sort((left, right) => left.size - right.size || left.name.localeCompare(right.name));
+
+    const noteBytes = Buffer.from(EXCERPT_NOTE, "utf8");
+    if (remaining < reports.length * noteBytes.length) {
+      throw new Error("Compact queue JSON exceeds the artifact budget");
+    }
+
+    for (let index = 0; index < reports.length; index += 1) {
+      const report = reports[index]!;
+      const limit = Math.floor(remaining / (reports.length - index));
+      let content = readFileSync(report.path);
+      if (content.length > limit) {
+        const sliced = sliceUtf8Safe(content, limit - noteBytes.length);
+        content = Buffer.concat([sliced, noteBytes]);
+      }
+      writeFileSync(join(stagingDir, report.name), content);
+      remaining -= content.length;
+    }
+
+    mkdirSync(queuesDir, { recursive: true });
+    for (const name of readdirSync(stagingDir)) {
+      copyFileSync(join(stagingDir, name), join(queuesDir, name));
+    }
+  } finally {
+    rmSync(stagingDir, { recursive: true, force: true });
   }
 }
 
@@ -511,7 +532,7 @@ export function renderSweepIssueBody({
     };
     coins: Array<{ assetId: string; domains: Record<string, number> }>;
   } | null = null;
-  if (existsSync(queueJsonPath)) {
+  if (!packingError && existsSync(queueJsonPath)) {
     queueData = JSON.parse(readFileSync(queueJsonPath, "utf8"));
   }
   if (queueData) {
@@ -558,7 +579,7 @@ export function renderSweepIssueBody({
   lines.push("```", "", "## Ledger sentinel check", "");
 
   const sentinelSummaryPath = join(queuesDir, "sentinel-summary.json");
-  if (existsSync(sentinelSummaryPath)) {
+  if (!packingError && existsSync(sentinelSummaryPath)) {
     const sentinelData = JSON.parse(readFileSync(sentinelSummaryPath, "utf8")) as {
       summary: {
         verdictCounts: Record<string, number>;
@@ -810,15 +831,21 @@ export function runCurationExpirySweepGenerate({
   };
   let queuesReady = true;
   let packingError: string | null = null;
+  const stagingQueuesDir = mkdtempSync(join(tmpdir(), "pharos-curation-queues-stage-"));
   try {
-    packQueues(sweepDir, queuesDir);
+    packQueues(sweepDir, stagingQueuesDir);
+    mkdirSync(queuesDir, { recursive: true });
+    for (const name of readdirSync(stagingQueuesDir)) {
+      copyFileSync(join(stagingQueuesDir, name), join(queuesDir, name));
+    }
   } catch (error) {
-    // Clean up any partial queue files so no incomplete curation-queues artifact can be uploaded,
-    // while recording the failure in statuses.json so #945 still publishes and the render phase fails the job.
-    rmSync(queuesDir, { recursive: true, force: true });
+    // Discard only the owned staging directory so pre-existing caller files in queuesDir
+    // survive intact while recording the failure in statuses.json for #945 publication.
     queuesReady = false;
     packingError = error instanceof Error ? error.message : String(error);
     process.stderr.write(`::error::Compact review queue packing failed: ${packingError}\n`);
+  } finally {
+    rmSync(stagingQueuesDir, { recursive: true, force: true });
   }
   const statusRecord = {
     ...statuses,

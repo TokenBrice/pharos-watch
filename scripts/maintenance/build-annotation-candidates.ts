@@ -992,7 +992,7 @@ function recordReview(ledgerPath: string, ledger: ReviewLedger, values: Readonly
 
 function isWorkflowNotFoundError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
-  return /\b404\b|not found/i.test(message);
+  return /\(HTTP 404\)|\bHTTP\s+404\b/i.test(message);
 }
 
 function listWorkflowRunIds(
