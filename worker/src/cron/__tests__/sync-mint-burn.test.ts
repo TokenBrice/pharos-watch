@@ -166,11 +166,29 @@ function makeReceiptLog(txHash: string, topics: string[]) {
 
 const mockUsdtBlockTimestamp = () => vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[22_000_000, 1_718_650_752]]));
 
-async function runMintBurn(db: D1Database) {
-  const result = await syncMintBurn(db, "alchemy-key");
+async function runMintBurn(db: D1Database, options?: Parameters<typeof syncMintBurn>[2]) {
+  const result = await syncMintBurn(db, "alchemy-key", options);
   const meta = JSON.parse(result.metadata);
   return { meta, result };
 }
+
+const usdtSample = (meta: { configSamples: unknown }) =>
+  (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
+
+type FixtureSqlite = ReturnType<typeof sqliteFixtures.open>["sqlite"];
+type HistoryDb = ReturnType<typeof makeDb> & { getHistory(): Array<{ sql: string; binds: unknown[] }> };
+
+function openAdmittedDb() {
+  const opened = sqliteFixtures.open();
+  seedMintBurnAdmissions(opened.sqlite, MINT_BURN_CONFIGS);
+  return opened;
+}
+
+const seedUsdtCursor = (sqlite: FixtureSqlite, lastBlock: number) =>
+  sqlite.prepare("INSERT INTO mint_burn_sync_state (config_key, last_block) VALUES (?, ?)").run(USDT_CONFIG_KEY, lastBlock);
+const seedTapeCursor = (sqlite: FixtureSqlite, nowSec: number) =>
+  sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('tape-projector:cursor:mint_burn.large_flow', ?, ?)")
+    .run(String(nowSec), nowSec);
 
 /** Answers the next log scans in this order. */
 const mockScans = (...scans: Parameters<typeof mintBurnScanResult>[]) =>
@@ -217,11 +235,8 @@ describe("syncMintBurn", () => {
   it("applies disabled symbols and reports configsDisabled", async () => {
     const db = makeDb();
 
-    const result = await syncMintBurn(db, "alchemy-key", {
-      disabledSymbols: ["USDC"],
-    });
+    const { meta } = await runMintBurn(db, { disabledSymbols: ["USDC"] });
 
-    const meta = JSON.parse(result.metadata);
     expect(meta.configsDisabled).toBe(1);
     expect(meta.sourceCoverage.contractsEnabled).toBe(1);
   });
@@ -248,8 +263,7 @@ describe("syncMintBurn", () => {
     { disabledSymbols: ["USDT"], disabledConfigIds: ["usdc-circle"], protectedRows: 0 },
     { disabledSymbols: ["USDT"], disabledConfigIds: ["ethereum-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"], protectedRows: 0 },
   ])("applies all-lane runtime enablement to critical retention: %j", async (scenario) => {
-    const { sqlite, db } = sqliteFixtures.open();
-    seedMintBurnAdmissions(sqlite, MINT_BURN_CONFIGS);
+    const { sqlite, db } = openAdmittedDb();
     const nowSec = Math.floor(Date.now() / 1000);
     const timestamp = nowSec - 10 * 86_400;
     sqlite.prepare(`INSERT INTO mint_burn_events
@@ -258,8 +272,7 @@ describe("syncMintBurn", () => {
       .run(timestamp);
     sqlite.prepare("INSERT INTO mint_burn_hourly (stablecoin_id, chain_id, hour_ts) VALUES ('usdc-circle', 'ethereum', ?)")
       .run(Math.floor(timestamp / 3600) * 3600);
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('tape-projector:cursor:mint_burn.large_flow', ?, ?)")
-      .run(String(nowSec), nowSec);
+    seedTapeCursor(sqlite, nowSec);
 
     const result = await syncMintBurn(db, "alchemy-key", { lane: "critical", ...scenario });
     const metadata = JSON.parse(result.metadata);
@@ -370,7 +383,7 @@ describe("syncMintBurn", () => {
           ...(kind === "same-observation" ? { observation: 1_718_650_752 } : {}) }),
         updated_at: 1_718_650_000,
       }],
-    }) as ReturnType<typeof makeDb> & { getHistory(): Array<{ sql: string; binds: unknown[] }> };
+    }) as HistoryDb;
     if (kind === "write-failure") {
       const prepare = db.prepare.bind(db);
       vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
@@ -411,8 +424,7 @@ describe("syncMintBurn", () => {
     const failedLog = makeMintLog({ blockNumber: 21_960_000 });
     const retryKey = `mint-burn:decode-retry:${USDT_CONFIG_KEY}:${failedLog.blockNumber}:${failedLog.transactionHash}:${failedLog.logIndex}`;
     const db = makeDb({ cacheRows: [{ key: retryKey, updated_at: 0,
-      value: JSON.stringify({ attempts: 2, quarantined: false, reason: "amount-decode-retry" }) }] }) as
-      ReturnType<typeof makeDb> & { getHistory(): Array<{ sql: string; binds: unknown[] }> };
+      value: JSON.stringify({ attempts: 2, quarantined: false, reason: "amount-decode-retry" }) }] }) as HistoryDb;
     vi.mocked(decodeUint256AtSlotOrNull).mockReturnValue(null);
     vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, address, topics, from, to) =>
       mintBurnScanResult(to, address.toLowerCase() === USDT_CONTRACT && topics.some((topic) => topic.index === 1)
@@ -429,11 +441,8 @@ describe("syncMintBurn", () => {
   });
 
   it("holds the durable sync-state frontier through a config-phase rejection and advances it on the retry run", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
-    seedMintBurnAdmissions(sqlite, MINT_BURN_CONFIGS);
-    sqlite
-      .prepare("INSERT INTO mint_burn_sync_state (config_key, last_block) VALUES (?, ?)")
-      .run(USDT_CONFIG_KEY, 21_950_000);
+    const { sqlite, db } = openAdmittedDb();
+    seedUsdtCursor(sqlite, 21_950_000);
     const readFrontier = (): number | null => {
       const row = sqlite
         .prepare("SELECT last_block FROM mint_burn_sync_state WHERE config_key = ?")
@@ -448,8 +457,7 @@ describe("syncMintBurn", () => {
     expect(readFrontier()).toBe(21_950_000);
 
     const retry = await syncMintBurn(db, "alchemy-key");
-    const retryUsdt = (JSON.parse(retry.metadata).configSamples as Array<Record<string, unknown>>)
-      .find((row) => row.symbol === "USDT");
+    const retryUsdt = usdtSample(JSON.parse(retry.metadata));
 
     expect(retry.status).toBe("ok");
     expect(retryUsdt?.scanFrom).toBe(21_950_001);
@@ -459,8 +467,7 @@ describe("syncMintBurn", () => {
   });
 
   it("holds a cursor after recalc failure, protects retained inputs, and rebuilds a complete bucket on duplicate replay", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
-    seedMintBurnAdmissions(sqlite, MINT_BURN_CONFIGS);
+    const { sqlite, db } = openAdmittedDb();
     const actualDb = await vi.importActual<typeof DbModule>("../../lib/db");
     const actualPersistence = await vi.importActual<typeof PersistenceModule>(
       "../../lib/mint-burn-pipeline/persistence",
@@ -469,8 +476,7 @@ describe("syncMintBurn", () => {
     vi.spyOn(mintBurnConservation, "fetchConservationBoundaries").mockResolvedValue(new Map());
     const timestamp = Math.floor((Date.now() / 1000 - 10 * 86_400) / 3600) * 3600 + 60;
     const hourTs = Math.floor(timestamp / 3600) * 3600;
-    sqlite.prepare("INSERT INTO mint_burn_sync_state (config_key, last_block) VALUES (?, ?)")
-      .run(USDT_CONFIG_KEY, 21_950_000);
+    seedUsdtCursor(sqlite, 21_950_000);
     sqlite.prepare(`INSERT INTO mint_burn_events
       (id, stablecoin_id, symbol, chain_id, direction, amount, amount_usd, tx_hash, block_number, timestamp, explorer_tx_url)
       VALUES ('prior-event', 'usdt-tether', 'USDT', 'ethereum', 'mint', 50000, 50000, '0xprior', 21950000, ?, 'https://etherscan.io/tx/0xprior')`)
@@ -480,8 +486,7 @@ describe("syncMintBurn", () => {
     sqlite.prepare(`INSERT INTO supply_history
       (stablecoin_id, snapshot_date, circulating_usd, price, price_observed_at)
       VALUES ('usdt-tether', ?, 1000000, 1, ?)`).run(Math.floor(timestamp / 86_400) * 86_400, timestamp);
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('tape-projector:cursor:mint_burn.large_flow', ?, ?)")
-      .run(String(Math.floor(Date.now() / 1000)), Math.floor(Date.now() / 1000));
+    seedTapeCursor(sqlite, Math.floor(Date.now() / 1000));
     const scanStarts: number[] = [];
     vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, _contract, topics, fromBlock) => {
       scanStarts.push(fromBlock);
@@ -526,8 +531,7 @@ describe("syncMintBurn", () => {
     sqlite.prepare(`INSERT INTO mint_burn_publication_policy (id, disabled_keys, paused_keys, updated_at)
       VALUES (1, '[]', ?, ?)`)
       .run(JSON.stringify([USDT_CONFIG_KEY]), nowSec - 86_400);
-    sqlite.prepare("INSERT INTO mint_burn_sync_state (config_key, last_block) VALUES (?, ?)")
-      .run(USDT_CONFIG_KEY, cursorBlock);
+    seedUsdtCursor(sqlite, cursorBlock);
     // The catch-up cursor stopped mid-hour: the scanned prefix is priced and
     // materialized while the rest of this >8-day-old hour is still unscanned.
     sqlite.prepare(`INSERT INTO mint_burn_scan_coverage
@@ -545,8 +549,7 @@ describe("syncMintBurn", () => {
     sqlite.prepare(`INSERT INTO mint_burn_hourly
       (stablecoin_id, chain_id, hour_ts, mint_count, mint_volume_usd, mint_unpriced_event_count)
       VALUES ('usdt-tether', 'ethereum', ?, 1, 12.5, 0)`).run(hourTs);
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run("tape-projector:cursor:mint_burn.large_flow", String(nowSec), nowSec);
+    seedTapeCursor(sqlite, nowSec);
     // No finalized head, so this run cannot re-scan the leg and can only prune.
     vi.mocked(getMintBurnFinalizedHead).mockResolvedValue(null);
 
@@ -602,7 +605,7 @@ describe("syncMintBurn", () => {
     mockUsdtBlockTimestamp();
 
     const { meta } = await runMintBurn(db);
-    const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
+    const usdt = usdtSample(meta);
 
     expect(usdt?.failedEventDefs).toBeTruthy();
     expect(usdt?.advancedTo).toBe(21_975_000);
@@ -618,7 +621,7 @@ describe("syncMintBurn", () => {
     mockUsdtBlockTimestamp();
 
     const { meta } = await runMintBurn(db);
-    const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
+    const usdt = usdtSample(meta);
 
     expect(usdt?.advancedTo).toBe(21_960_000);
     expect(usdt?.coverageFrontier).toBe(21_960_000);
@@ -636,7 +639,7 @@ describe("syncMintBurn", () => {
     mockUsdtBlockTimestamp();
 
     const { meta } = await runMintBurn(db);
-    const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
+    const usdt = usdtSample(meta);
 
     expect(usdt?.missingTimestampCount).toBe(1);
     expect(usdt?.earliestMissingTimestampBlock).toBe(21_950_002);
@@ -651,9 +654,8 @@ describe("syncMintBurn", () => {
     vi.mocked(decodeUint256AtSlotOrNull).mockReturnValue(1);
     mockScans([22_000_000, [{ ...makeMintLog({ blockNumber: 21_950_001 }), data: `0x${(1_000_000n).toString(16).padStart(64, "0")}` }]], [22_000_000, [{ ...makeBurnLog({ blockNumber: 21_950_002 }), data: `0x${(1_000_000n).toString(16).padStart(64, "0")}` }]]);
 
-    const result = await syncMintBurn(db, "alchemy-key", { lane: "critical" });
-    const meta = JSON.parse(result.metadata);
-    const usdt = (meta.configSamples as Array<Record<string, unknown>>).find((row) => row.symbol === "USDT");
+    const { meta } = await runMintBurn(db, { lane: "critical" });
+    const usdt = usdtSample(meta);
 
     expect(vi.mocked(resolveBlockTimestamps).mock.calls[0]?.[1]).toEqual([21_950_001, 21_950_002]);
     expect(usdt?.missingTimestampCount).toBe(0);
@@ -691,8 +693,7 @@ describe("syncMintBurn", () => {
       },
     }) as D1Database;
 
-    const result = await syncMintBurn(db, "alchemy-key", { lane: "critical" });
-    const meta = JSON.parse(result.metadata);
+    const { meta, result } = await runMintBurn(db, { lane: "critical" });
 
     expect(result.status).toBe("degraded");
     expect(meta.retention.error).toContain("eventRows: retention write failed");
@@ -762,7 +763,7 @@ describe("syncMintBurn", () => {
     vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValueOnce(new Map());
 
     const { meta, result } = await runMintBurn(db);
-    const usdt = meta.configSamples.find((entry: { symbol: string }) => entry.symbol === "USDT");
+    const usdt = usdtSample(meta);
 
     expect(result.status).toBe("ok");
     expect(result.itemCount).toBe(0);
@@ -858,7 +859,7 @@ describe("syncMintBurn", () => {
     vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[21_960_000, 1_718_650_752]]));
 
     const { meta } = await runMintBurn(db);
-    const usdt = meta.configSamples.find((entry: { symbol: string }) => entry.symbol === "USDT");
+    const usdt = usdtSample(meta);
 
     expect(usdt?.requestBudgetLimit).toBe(150);
     expect(usdt?.txContextShortfalls).toBe(0);
@@ -877,7 +878,7 @@ describe("syncMintBurn", () => {
     const result = await syncMintBurn(db, "alchemy-key");
 
     expect(result.status).toBe("ok");
-    const history = (db as ReturnType<typeof makeDb> & { getHistory(): Array<{ sql: string; binds: unknown[] }> }).getHistory();
+    const history = (db as HistoryDb).getHistory();
     const invalidation = history.find(
       (entry) =>
         entry.sql.includes("DELETE FROM cache")
@@ -888,8 +889,7 @@ describe("syncMintBurn", () => {
   });
 
   it("keeps the published aggregate gauge cache row when the extended lane invalidates", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
-    seedMintBurnAdmissions(sqlite, MINT_BURN_CONFIGS);
+    const { sqlite, db } = openAdmittedDb();
     const aggregateKey = "mint-burn-flows:v8:aggregate:24";
     const coinKey = "mint-burn-flows:v8:coin:usdt-tether:24";
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, '{}', ?)");
@@ -910,8 +910,7 @@ describe("syncMintBurn", () => {
     });
     for (const [lane, hole, proof] of [["extended", false, false], ["extended", false, true],
       ["extended", true, true], ["critical", true, true]] as const) {
-      const { sqlite, db } = sqliteFixtures.open();
-      seedMintBurnAdmissions(sqlite, MINT_BURN_CONFIGS);
+      const { db } = openAdmittedDb();
       const config = MINT_BURN_CONFIGS[1]!, proofConfig = { ...config, contractAddress: "0x" + "01".repeat(20) };
       const fromBlock = 21_999_999, toBlock = 22_000_000;
       vi.spyOn(coverageRepair, "loadMintBurnCoverageGaps").mockResolvedValue(hole ? [{ config, fromBlock, toBlock }] : []);
@@ -1018,8 +1017,7 @@ describe("syncMintBurn", () => {
   });
 
   it("bounds diagnostic-only supply_history reads while keeping scanned configs unbounded", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
-    seedMintBurnAdmissions(sqlite, MINT_BURN_CONFIGS);
+    const { sqlite, db } = openAdmittedDb();
     vi.mocked(batchExecute).mockImplementation((await vi.importActual<typeof DbModule>("../../lib/db")).batchExecute);
     const nowSec = Math.floor(Date.now() / 1000), today = Math.floor(nowSec / 86_400) * 86_400, oldDay = today - 30 * 86_400;
     const ins = sqlite.prepare("INSERT INTO supply_history (stablecoin_id,snapshot_date,circulating_usd,price,price_observed_at) VALUES (?,?,1e6,?,?)");
