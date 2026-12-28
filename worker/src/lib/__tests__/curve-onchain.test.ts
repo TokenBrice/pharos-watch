@@ -66,7 +66,10 @@ function decodeCallIndices(callData: string): [number, number] {
   return [Number(BigInt(`0x${callData.slice(10, 74)}`)), Number(BigInt(`0x${callData.slice(74, 138)}`))];
 }
 
-interface PoolState { buyPrice?: number; buyOut?: bigint; sellSmallPrice?: number; sellImpactPrice?: number; quoteBal?: bigint | `0x${string}`; inputBal?: bigint }
+interface PoolState {
+  buyPrice?: number; buyOut?: bigint; sellSmallPrice?: number; sellImpactPrice?: number;
+  sellRaw?: readonly [bigint, bigint]; quoteBal?: bigint | `0x${string}`; inputBal?: bigint;
+}
 
 function mockHealthyMulticall(
   configs: readonly CurvePoolConfig[],
@@ -111,6 +114,7 @@ function mockHealthyMulticall(
         return word(call, Math.round(outFloat * 10 ** cfg.outputDecimals));
       }
       const isImpact = call.label.startsWith("sellImpact:");
+      if (custom?.sellRaw) return word(call, custom.sellRaw[isImpact ? 1 : 0]);
       const sellPrice = (isImpact ? custom?.sellImpactPrice : custom?.sellSmallPrice) ?? custom?.buyPrice ?? 1;
       const sellTokens = Number(dx) / 10 ** cfg.outputDecimals;
       const outQuote = sellTokens * sellPrice;
@@ -185,6 +189,22 @@ describe("fetchCurveOnchainPrices", () => {
     expect(outcome.value.sellGuardRejections).toEqual(
       reason ? [expect.objectContaining({ stablecoinId: "default-guarded", reason })] : [],
     );
+  });
+
+  it("accepts exactly 5% on fixed Curve sells and rejects one raw unit outside", async () => {
+    const saturn = configOf("susdat-saturn");
+    for (const route of [saturn, { ...saturn, inputDecimals: 18 }]) {
+      const unit = 10n ** BigInt(route.inputDecimals);
+      for (const sign of [-1n, 1n]) for (const extra of [0n, sign]) {
+        const edge = (100n + sign * 5n) * unit;
+        for (const sellRaw of [[edge + extra, edge * 500n], [100n * unit, edge * 500n + extra]] as const) {
+          mockHealthyMulticall([route], [{ sellRaw }]);
+          const { value } = await priceAtPar([route]);
+          expect(value.prices.has(route.stablecoinId), String(sellRaw)).toBe(extra === 0n);
+          expect(value.sellGuardRejections!.map(r => r.reason)).toEqual(extra === 0n ? [] : ["impact"]);
+        }
+      }
+    }
   });
 
   it("scales default sellGuard probes cleanly for gold assets (xaut-tether) without BigInt overflow", async () => {
@@ -373,6 +393,12 @@ describe("fetchCurveOnchainPrices", () => {
     expect([ok.routeTypeByCoinId.get(dola.stablecoinId), ok.hopDepthByCoinId.get(dola.stablecoinId), ok.pricePoolKeysByCoinId.get(dola.stablecoinId)])
       .toEqual(["trusted-wrapper", 1, [dola, usde].map((c) => `ethereum:${c.poolAddress.toLowerCase()}`)]);
     const mark = (price: number, age = 30) => new Map([["susde-ethena", { price, observedAt: NOW / 1000 - age }]]);
+    for (const [raw, delta] of [[U18 / 2n, -1n], [5n * U18, 1n]] as const) {
+      const atLimit = mark(Number(raw) / 1e18);
+      expect((await read(atLimit, { "0x07a2d13a": raw })).value.prices.has(dola.stablecoinId)).toBe(true);
+      const outside = await read(atLimit, { "0x07a2d13a": raw + delta });
+      expect(outside.value.sellGuardRejections!.map(r => r.reason)).toEqual(["wrapper-nav"]);
+    }
     // Literal -1% and +1% marks, each paired with the adjacent double outside the limit.
     for (const [usd, rate, low, belowLow, high, aboveHigh] of [
       [1, 1_263n, 1.25037, 1.2503699999999998, 1.27563, 1.2756300000000003],

@@ -17,7 +17,6 @@ import type {
 } from "@shared/lib/curve-pool-configs";
 import { CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC } from "@shared/lib/pricing-source-policy";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
 import { median, weightedMedian } from "@shared/lib/stats";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import type { ChainRpcConfig } from "./chain-registry";
@@ -34,6 +33,7 @@ import type { FetcherOutcome } from "./fetcher-result";
 import {
   buildPass1ChainCalls,
   CURVE_CHAIN_CONCURRENCY,
+  curveDecimal,
   decodePass1ChainReadings,
   encodeGetDy,
   meetsTokenFloor,
@@ -58,6 +58,12 @@ export const CURVE_ORACLE_MAX_STALENESS_SEC = 300;
 export const CURVE_ORACLE_MAX_FUTURE_SKEW_SEC = 30;
 export const CURVE_MAX_QUOTE_IMPACT_RATIO = 0.05;
 const CURVE_MAX_VALID_PRICE_USD = 100_000;
+
+function withinQuoteImpact(numerator: bigint, denominator: bigint): boolean {
+  const gap = numerator - denominator;
+  const { units, scale } = curveDecimal(CURVE_MAX_QUOTE_IMPACT_RATIO);
+  return (gap < 0n ? -gap : gap) * scale <= denominator * units;
+}
 
 export interface CurveSellGuardRejection {
   stablecoinId: string;
@@ -283,6 +289,8 @@ export async function fetchCurveOnchainPrices(
   interface PendingSellProbe {
     reading: Pass1RouteReading;
     guard: CurveSellGuardConfig;
+    smallDx: bigint;
+    impactDx: bigint;
     quoteBalanceRaw: bigint;
     quoteDepthTokens: number;
     inputBalanceTokens: number;
@@ -360,6 +368,8 @@ export async function fetchCurveOnchainPrices(
     plan.probes.push({
       reading,
       guard,
+      smallDx,
+      impactDx,
       quoteBalanceRaw: reading.quoteBalanceRaw,
       quoteDepthTokens,
       inputBalanceTokens,
@@ -411,7 +421,7 @@ export async function fetchCurveOnchainPrices(
     }
 
     for (const probe of probes) {
-      const { reading, guard, quoteBalanceRaw, quoteDepthTokens, inputBalanceTokens, smallIdx, impactIdx } = probe;
+      const { reading, guard, smallDx, impactDx, quoteBalanceRaw, quoteDepthTokens, inputBalanceTokens, smallIdx, impactIdx } = probe;
       const { config, buyPrice } = reading;
       const smallRes = sellBatch.results[smallIdx]!;
       const impactRes = sellBatch.results[impactIdx]!;
@@ -425,13 +435,21 @@ export async function fetchCurveOnchainPrices(
       const inputScale = 10 ** config.inputDecimals;
       const smallPrice = Number(smallOutputRaw) / inputScale / guard.smallQuoteTokens;
       const impactPrice = Number(impactOutputRaw) / inputScale / guard.impactQuoteTokens;
+      // The four fixed-token routes can compare both sells exactly at the inclusive limit.
+      // USD-sized probes keep their original continuous token quantities.
+      const withinLimit = config.sellGuard
+        ? withinQuoteImpact(
+            smallOutputRaw * 10n ** BigInt(config.outputDecimals) * reading.buyRatio.denominator,
+            smallDx * 10n ** BigInt(config.inputDecimals) * reading.buyRatio.numerator,
+          ) && withinQuoteImpact(impactOutputRaw * smallDx, smallOutputRaw * impactDx)
+        : Math.abs(smallPrice / buyPrice - 1) <= CURVE_MAX_QUOTE_IMPACT_RATIO &&
+          Math.abs(impactPrice / smallPrice - 1) <= CURVE_MAX_QUOTE_IMPACT_RATIO;
       const impactPassed =
         smallOutputRaw <= quoteBalanceRaw &&
         impactOutputRaw <= quoteBalanceRaw &&
         Number.isFinite(smallPrice) && smallPrice > 0 &&
         Number.isFinite(impactPrice) && impactPrice > 0 &&
-        Math.abs(smallPrice / buyPrice - 1) <= CURVE_MAX_QUOTE_IMPACT_RATIO &&
-        Math.abs(impactPrice / smallPrice - 1) <= CURVE_MAX_QUOTE_IMPACT_RATIO;
+        withinLimit;
 
       if (!impactPassed) {
         recordRejection(sellGuardRejections, config, "impact", quoteDepthTokens, inputBalanceTokens);
@@ -602,13 +620,12 @@ function isWithinNavDeviation(
   underlyingDecimals: number,
   maxBps: number,
 ): boolean {
-  const decimals = [markPrice, anchorPrice, maxBps].map((value) => canonicalizeDecimal(String(value)).split("."));
-  const places = Math.max(...decimals.map(([, fraction = ""]) => fraction.length));
-  const [mark, anchor, limit] = decimals.map(([whole, fraction = ""]) => BigInt(whole + fraction.padEnd(places, "0")));
-  // Both sides carry the common decimal scale and buyRatio.denominator * 10^underlyingDecimals.
-  const nav = anchor! * buyRatio.numerator * assetsRaw;
-  const gap = mark! * buyRatio.denominator * 10n ** BigInt(underlyingDecimals) - nav;
-  return (gap < 0n ? -gap : gap) * 10_000n * 10n ** BigInt(places) <= nav * limit!;
+  const mark = curveDecimal(markPrice);
+  const anchor = curveDecimal(anchorPrice);
+  const limit = curveDecimal(maxBps);
+  const nav = anchor.units * mark.scale * buyRatio.numerator * assetsRaw;
+  const gap = mark.units * anchor.scale * buyRatio.denominator * 10n ** BigInt(underlyingDecimals) - nav;
+  return (gap < 0n ? -gap : gap) * 10_000n * limit.scale <= nav * limit.units;
 }
 
 /** Withhold a wrapped route unless a fresh market quote for the wrapper supports its on-chain NAV. */
@@ -629,7 +646,7 @@ function checkWrapperMarketMark(
   // Without the parent's raw ratio the NAV cannot be proven, so the route is withheld.
   if (!parentUsd) return "wrapper-nav";
   const maxBps = wrapper.maxMarketNavDeviationBps ?? -1;
-  return maxBps >= 0 && isWithinNavDeviation(mark.price, parentUsd, assetsRaw, wrapper.underlyingDecimals, maxBps)
+  return Number.isFinite(maxBps) && maxBps >= 0 && isWithinNavDeviation(mark.price, parentUsd, assetsRaw, wrapper.underlyingDecimals, maxBps)
     ? null : "wrapper-nav-divergence";
 }
 

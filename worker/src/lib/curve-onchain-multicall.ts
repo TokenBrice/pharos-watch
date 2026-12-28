@@ -8,6 +8,7 @@ import type {
   CurvePoolConfig,
   CurveSellGuardConfig,
 } from "@shared/lib/curve-pool-configs";
+import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
 import type { ChainRpcConfig } from "./chain-registry";
 import { mapWithConcurrency } from "./concurrency";
 import {
@@ -73,6 +74,12 @@ export interface Pass1CallMeta {
 export interface CurveBuyRatio {
   numerator: bigint;
   denominator: bigint;
+}
+
+/** Preserve the exact decimal input when comparing a configured limit or USD price with base units. */
+export function curveDecimal(value: number) {
+  const [whole, fraction = ""] = canonicalizeDecimal(String(value)).split(".");
+  return { units: BigInt(whole + fraction), scale: 10n ** BigInt(fraction.length) };
 }
 
 export interface CurveWrapperRate {
@@ -204,10 +211,12 @@ function decodeWrapperRate(
   if (asset == null || decimals == null || assets == null || !totalAssets || !totalSupply) return null;
   if (asset !== BigInt(wrapper.expectedUnderlyingAddress)) return null;
   if (decimals !== BigInt(wrapper.shareDecimals)) return null;
-  const rate = Number(assets) / 10 ** wrapper.underlyingDecimals;
-  return wrapper.minAssetsPerShare > 0 && rate >= wrapper.minAssetsPerShare && rate <= wrapper.maxAssetsPerShare
-    ? { assetsPerShare: rate, assetsRaw: assets }
-    : null;
+  if (!Number.isFinite(wrapper.minAssetsPerShare) || wrapper.minAssetsPerShare <= 0 || !Number.isFinite(wrapper.maxAssetsPerShare)) return null;
+  const low = curveDecimal(wrapper.minAssetsPerShare);
+  const high = curveDecimal(wrapper.maxAssetsPerShare);
+  const scale = 10n ** BigInt(wrapper.underlyingDecimals);
+  if (assets * low.scale < low.units * scale || assets * high.scale > high.units * scale) return null;
+  return { assetsPerShare: Number(assets) / Number(scale), assetsRaw: assets };
 }
 
 function getDySelector(config: CurvePoolConfig): string {
