@@ -74,6 +74,8 @@ export interface ValidateAndCacheInput extends StablecoinsFxSelection {
   validationContext: "main" | "fallback";
   /** Validated guard state (`serializeChainDropoutState`), committed with the supply generation it describes. */
   chainDropoutState?: string;
+  /** Called once, as soon as the atomic batch commits this generation and before any companion work. */
+  onCommitted?: () => void;
 }
 
 type PublicationAdmission =
@@ -378,6 +380,7 @@ export async function validateAndWriteStablecoinsCache(
         metadata: JSON.stringify({ reason: "buidl-bootstrap-predecessor-unavailable" }) },
     };
   }
+  if (written) input.onCommitted?.();
   const cacheResult = { written, skippedBecauseNewer: !written };
   let responseReadyCacheError: string | null = null;
   if (cacheResult.written) {
@@ -397,7 +400,8 @@ export async function validateAndWriteStablecoinsCache(
       state: fxState, decisionAt: now, contributors: pegRates.contributors,
       pegs: input.fxReferenceObservations === undefined ? undefined : legacyFxPegSet,
     };
-    await recordFxAdmissionCoverage(db, coverageAssets, syncStartSec, coverageGeneration, legacy).catch((error: unknown) => {
+    // A stopped run leaves coverage continuity unknown for this generation rather than risk its settlement.
+    if (!signal?.aborted) await recordFxAdmissionCoverage(db, coverageAssets, syncStartSec, coverageGeneration, legacy).catch((error: unknown) => {
       logWorkerEventArgs("handler", "warn", "[sync-stablecoins] FX admission coverage write failed:", error);
     });
     try {

@@ -439,7 +439,10 @@ describe("stablecoins pricing metadata", () => {
     expect(metadataOf(fb)).toMatchObject({ priceSourceHealth: { totalAssets: assets.length }, pricingYield: { providers: { binance: { blocked: true, status: "blocked" } }, dex: { dexGenerationAt: null } }, nonNavSourceDepth: expect.any(Object) });
 
     for (const runMetadata of [persisted.metadata, terminal]) {
-      const report = await loadSupplyIntegrityReport(mockD1([{ match: "WHERE job = 'sync-stablecoins'", rows: [{ started_at: 1_777_000_000, status: "ok", metadata: runMetadata }] }]), 1_777_000_000);
+      // The runner stamps the generation clock that the served cache must match.
+      const recorded = JSON.stringify({ ...JSON.parse(runMetadata!), outputPublishedAt: 1_777_000_000 });
+      const report = await loadSupplyIntegrityReport(mockD1([{ match: "WHERE job = 'sync-stablecoins'", rows: [
+        { started_at: 1_777_000_000, status: "ok", metadata: recorded, served_generation: 1_777_000_000, served_run_in_flight: 0 }] }]), 1_777_000_000);
       expect(report.availability).toMatchObject({ status: "ok", reason: null, observedCount: coverage.observedCount, unavailableCount: coverage.unavailableCount });
     }
   });

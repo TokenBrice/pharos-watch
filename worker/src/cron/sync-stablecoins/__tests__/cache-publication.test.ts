@@ -597,6 +597,22 @@ describe("validateAndWriteStablecoinsCache", () => {
     });
   });
 
+  it("signals the commit before companion work, which a stopped run then skips", async () => {
+    const { db } = fixtures.open();
+    const controller = new AbortController();
+    const onCommitted = vi.fn(() => controller.abort(new DOMException("soft deadline", "TimeoutError")));
+    expect(await publish({ assets: [], db, signal: controller.signal, onCommitted }))
+      .toMatchObject({ written: true, responseReadyCacheError: "TimeoutError" });
+    expect(onCommitted).toHaveBeenCalledOnce();
+    expect((await getCache(db, "stablecoins"))?.updatedAt).toBe(syncStartSec);
+    expect(await getCache(db, companionKey)).toBeNull();
+    expect(await getCache(db, "fx-reference-admission-coverage:v1")).toBeNull();
+
+    const superseded = vi.fn();
+    expect(await publish({ assets: [], db, syncStartSec: syncStartSec - 1, onCommitted: superseded })).toMatchObject({ written: false });
+    expect(superseded).not.toHaveBeenCalled();
+  });
+
   it("quarantines a post-enrichment schema-invalid row per asset and publishes the healthy cohort", async () => {
     const { db, sqlite } = fixtures.open();
     const publishable = (id: string, overrides: Partial<PeggedAsset> = {}) => makePeggedAsset({

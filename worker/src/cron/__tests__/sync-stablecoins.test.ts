@@ -199,6 +199,21 @@ describe("syncStablecoins", () => {
     expect(confirmPendingDepegs).not.toHaveBeenCalled();
   });
 
+  it.each(["main", "fallback"])("keeps a %s publication committed after the soft deadline and starts no post-publication work", async (path) => {
+    if (path === "fallback") vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== CIRCUIT_SOURCE.DL_STABLECOINS);
+    mockFetchWithRetry(defaultSyncRoutes(makeDlResponse(60), path === "fallback" ? fallbackCoinGeckoData() : {}));
+    const db = makeSyncDb(); const writes = trackCacheWrites(db); const stages: unknown[] = [];
+    const result = await syncStablecoins(db, new AbortController().signal, {
+      deadlineMs: Date.now() + 10_000, reportProgress: async (update) => { stages.push(update.stage); },
+    });
+    expect(writes.some((write) => write.key === "stablecoins")).toBe(true);
+    expect(result).toMatchObject({ status: "degraded", productivity: { productive: true }, abortResultPolicy: "preserve-committed-publication" });
+    expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "aborted-after-publication", stage: "post-publication",
+      detail: "sync-stablecoins post-publication deadline", cacheWriteMode: "published", capabilities: { stablecoinsCache: true, depegPipeline: false } });
+    expect(stages).not.toContain(path === "main" ? "cache-write" : "fallback-cache-write");
+    expect(detectDepegEvents).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["main", true, true], ["fallback", true, true],
     ["main", false, true], ["fallback", false, true],

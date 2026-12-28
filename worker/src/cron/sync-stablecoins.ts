@@ -8,6 +8,7 @@ import { logWorkerEventArgs } from "../lib/structured-log";
 import {
   loadStablecoinsPublicationContinuity,
   runStablecoinsPostIntakePublication,
+  type StablecoinsRunReporter,
 } from "./sync-stablecoins/publication";
 import {
   returnIfAborted,
@@ -41,37 +42,44 @@ export interface SyncStablecoinsOptions {
   dwellirNative?: DwellirNativeCapability;
   reportProgress?: CronProgressReporter;
   jupiterApiKey?: string | null;
+  /** Absolute instant the runner stops this run; standalone calls fall back to the configured timeout from now. */
+  deadlineMs?: number;
 }
 
 /**
- * Settlement window before the hard cron timeout. The hard abort allows about one
+ * Settlement window before the run's hard stop. The hard abort allows about one
  * second to settle, after which the runner records an abandoned run and discards a
  * generation readers are already served.
  */
 const POST_PUBLICATION_SETTLEMENT_MS = 20_000;
-const POST_PUBLICATION_DEADLINE_MS = CRON_TIMEOUT_MS["sync-stablecoins"] - POST_PUBLICATION_SETTLEMENT_MS;
 
-/** Progress stages that open a timed phase; other stages stay inside the phase that reported them. */
+/**
+ * Progress stages that open a timed phase; other stages stay inside the phase that
+ * reported them. The commit signal, not a stage, opens `postPublication`.
+ */
 const STAGE_TIMING_PHASES: Readonly<Record<string, string>> = {
   "fallback-intake": "fallbackIntake",
   "price-enrichment": "pricing",
   "fallback-price-enrichment": "pricing",
   "price-validation": "publication",
   "fallback-price-validation": "publication",
-  "cache-write": "postPublication",
-  "fallback-cache-write": "postPublication",
   "depeg-pipeline": "depegPipeline",
   "fallback-depeg-pipeline": "depegPipeline",
 };
 
 /**
- * Times the run by phase and stops post-publication work at the soft deadline.
- * Both publication paths report `cache-write` only after the cache commit, so that
- * stage is the commit evidence. An uncommitted run keeps its full hard timeout:
- * stopping it early could only lose a publication.
+ * Times the run by phase and stops post-publication work at the soft deadline,
+ * reserved against the caller's absolute deadline: lease acquisition or a short
+ * slot has already spent part of the configured timeout. An uncommitted run keeps
+ * its full hard timeout: stopping it early could only lose a publication.
  */
-function superviseRun(parentSignal: AbortSignal | undefined, reportProgress: CronProgressReporter | undefined) {
+function superviseRun(
+  parentSignal: AbortSignal | undefined,
+  reportProgress: CronProgressReporter | undefined,
+  deadlineMs: number | undefined,
+) {
   const startedAtMs = Date.now();
+  const softDeadlineMs = (deadlineMs ?? startedAtMs + CRON_TIMEOUT_MS["sync-stablecoins"]) - POST_PUBLICATION_SETTLEMENT_MS;
   const stageTimingsMs: Record<string, number> = {};
   let phase = "intake";
   let phaseStartedAtMs = startedAtMs;
@@ -80,29 +88,31 @@ function superviseRun(parentSignal: AbortSignal | undefined, reportProgress: Cro
     stageTimingsMs[phase] = (stageTimingsMs[phase] ?? 0) + nowMs - phaseStartedAtMs;
     phaseStartedAtMs = nowMs;
   };
+  const enterPhase = (nextPhase: string) => {
+    if (nextPhase === phase) return;
+    closePhase(Date.now());
+    phase = nextPhase;
+  };
 
   const postPublication = new AbortController();
-  const deadline = createTimeoutSignal({
-    timeoutMs: POST_PUBLICATION_DEADLINE_MS,
-    timeoutReason: new DOMException("sync-stablecoins post-publication deadline", "TimeoutError"),
-  });
+  const stopReason = new DOMException("sync-stablecoins post-publication deadline", "TimeoutError");
+  const deadline = createTimeoutSignal({ timeoutMs: Math.max(0, softDeadlineMs - startedAtMs), timeoutReason: stopReason });
+  // The clock also decides: synchronous work can commit past the deadline before its timer runs.
   const stopCommittedRun = () => {
-    if (committed && deadline.signal.aborted) postPublication.abort(deadline.signal.reason);
+    if (committed && (deadline.signal.aborted || Date.now() >= softDeadlineMs)) postPublication.abort(stopReason);
   };
   deadline.signal.addEventListener("abort", stopCommittedRun, { once: true });
   const merged = mergeAbortSignals([parentSignal, postPublication.signal]);
 
-  const report: CronProgressReporter = async (update) => {
+  const report: StablecoinsRunReporter = async (update) => {
     const nextPhase = update.stage == null ? undefined : STAGE_TIMING_PHASES[update.stage];
-    if (nextPhase !== undefined && nextPhase !== phase) {
-      closePhase(Date.now());
-      phase = nextPhase;
-      if (phase === "postPublication") {
-        committed = true;
-        stopCommittedRun();
-      }
-    }
+    if (nextPhase !== undefined) enterPhase(nextPhase);
     await reportProgress?.(update);
+  };
+  report.publicationCommitted = () => {
+    enterPhase("postPublication");
+    committed = true;
+    stopCommittedRun();
   };
   return {
     signal: merged.signal,
@@ -149,7 +159,7 @@ export async function syncStablecoins(
   signal?: AbortSignal,
   options: SyncStablecoinsOptions = {},
 ): Promise<CronResult> {
-  const supervision = superviseRun(signal, options.reportProgress);
+  const supervision = superviseRun(signal, options.reportProgress, options.deadlineMs);
   try {
     return await runStablecoinsSync(
       db, supervision.signal, { ...options, reportProgress: supervision.reportProgress }, supervision.snapshotTimings,

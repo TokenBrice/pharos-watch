@@ -128,7 +128,8 @@ function database(options: {
     ], ...(options.cacheThrows ? { throwError: new Error("D1_ERROR") } : {}) },
     { match: "supply-integrity-previous-rows", rows: options.assets.flatMap(historyRows),
       ...(options.historyThrows ? { throwError: new Error("D1_ERROR") } : {}) },
-    { match: "WHERE job = 'sync-stablecoins'", rows: options.syncRuns ?? [] },
+    { match: "WHERE job = 'sync-stablecoins'", rows: (options.syncRuns ?? []).map((run, _i, runs) => ({
+      ...run, served_generation: runs[0].started_at + 5, served_run_in_flight: 0 })) },
     { match: "WHERE job = 'sync-stablecoin-charts'", rows: [] },
     { match: "SELECT COUNT(*) AS count FROM supply_history", rows: [], first: {
       count: options.persistedRows ?? (Array.isArray(options.marker?.ownedRowIds) ? options.marker.ownedRowIds.length : 0),
@@ -358,27 +359,46 @@ describe("supply integrity", () => {
     }
   });
 
-  it("grades the served publication behind failed attempts, never an unrecorded or stale one", async () => {
+  it("grades only the served generation its own published run recorded", async () => {
     const { db, sqlite } = fixtures.open();
     const failed = (age: number, metadata: unknown = { reason: "abandoned" }) =>
       ({ started_at: NOW - age, status: "error", metadata: metadata === null ? null : JSON.stringify(metadata) });
     const published = supplyRun(2, 98, NOW - 1200), older = supplyRun(2, 98, NOW - 2100);
-    const uncovered = { ...published, metadata: JSON.stringify({ cacheWriteMode: "published", outputPublishedAt: NOW - 1195 }) };
-    const clock = NOW - 1195;
-    for (const [runs, served, expected] of [
-      [[failed(300), published, failed(1500, null), older], clock, { status: "ok", consecutiveGenerations: 2, latestRunStartedAt: NOW - 1200 }],
-      [[published], NOW - 295, { status: "ok", latestRunStartedAt: NOW - 1200 }], // the next run committed and is still finishing
-      [[failed(600), published], NOW - 595, { status: "unknown", reason: "sync-stablecoins-served-generation-unrecorded" }],
-      [[uncovered, older], clock, { status: "unknown", reason: "sync-stablecoins-supply-coverage-unavailable" }],
-      [[failed(900), older], NOW - 2095, { status: "unknown", reason: "sync-stablecoins-publication-stale" }],
-      [[failed(900)], clock, { status: "unknown", reason: "sync-stablecoins-publication-unavailable" }],
-    ] as const) {
-      sqlite.exec("DELETE FROM cron_runs; DELETE FROM cache");
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', '{}', ?)").run(served);
+    const clock = NOW - 1195, newer = NOW - 295;
+    const withMetadata = (value: object) => ({ ...published, metadata: JSON.stringify({ cacheWriteMode: "published", ...value }) });
+    const served = (reason: string) => `served-generation-${reason}`;
+    // [case, runs, served clock (null: no cache row), expected reason (null: graded), lease seconds left of a run started at NOW - 300, heartbeat age]
+    for (const [name, runs, servedAt, reason, leaseLeftSec, heartbeatAgeSec = 30] of [
+      ["exact match behind failed attempts", [failed(300), published, failed(1500, null), older], clock, null],
+      ["missing clock", [published, older], null, served("unavailable")],
+      ["invalid clock", [published, older], 0, served("unavailable")],
+      ["older clock", [published, older], clock - 1, served("older")],
+      ["future clock", [published, older], NOW + 1, served("future")],
+      ["newer, recorded abandoned inside the timeout", [failed(300), published], newer, served("unrecorded"), 60],
+      ["newer, no run evidence", [published], newer, served("unrecorded")],
+      ["newer, killed run with an expired lease", [published], newer, served("unrecorded"), -1],
+      ["newer, killed run whose lease has gone silent", [published], newer, served("unrecorded"), 300, 300],
+      ["newer, run still in flight", [published], newer, served("recording"), 60],
+      ["older than the in-flight run", [published], NOW - 301, served("unrecorded"), 60],
+      ["publication without a clock", [withMetadata({ outputPublishedAt: null })], clock, "publication-clock-unavailable"],
+      ["publication without coverage", [withMetadata({ outputPublishedAt: clock }), older], clock, "supply-coverage-unavailable"],
+      ["stale", [failed(900), older], NOW - 2095, "publication-stale"],
+      ["no publication", [failed(900)], clock, "publication-unavailable"],
+    ] as ReadonlyArray<[string, Array<{ started_at: number; status: string; metadata: string | null }>, number | null, string | null, number?, number?]>) {
+      sqlite.exec("DELETE FROM cron_runs; DELETE FROM cache; DELETE FROM cron_run_progress; DELETE FROM cron_leases");
+      if (servedAt != null) sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', '{}', ?)").run(servedAt);
       for (const run of runs) sqlite.prepare(
         "INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-stablecoins', ?, 0, ?, ?)",
       ).run(run.started_at, run.status, run.metadata);
-      expect((await loadSupplyIntegrityReport(db, NOW)).availability).toMatchObject(expected);
+      if (leaseLeftSec !== undefined) {
+        sqlite.prepare("INSERT INTO cron_run_progress (job, started_at, updated_at, lease_owner) VALUES ('sync-stablecoins', ?, ?, 'owner')")
+          .run(NOW - 300, NOW - 30);
+        sqlite.prepare("INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at) VALUES ('sync-stablecoins', 'owner', ?, ?, ?)")
+          .run(NOW + leaseLeftSec, NOW - heartbeatAgeSec, NOW - heartbeatAgeSec);
+      }
+      expect((await loadSupplyIntegrityReport(db, NOW)).availability, name).toMatchObject(reason == null
+        ? { status: "ok", reason: null, consecutiveGenerations: 2, latestRunStartedAt: clock }
+        : { status: "unknown", reason: `sync-stablecoins-${reason}`, share: null, latestRunStartedAt: null });
     }
   });
 

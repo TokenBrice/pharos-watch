@@ -9,8 +9,8 @@ import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
 import { readRecord } from "@shared/lib/type-guards";
-import { CRON_TIMEOUT_MS } from "./cron-timeouts";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { DEFAULT_SCHEDULED_SLOT_POLICY } from "./scheduled-slot-policy";
 import { getCache, setCache } from "./db-cache";
 import {
   STABLECOIN_PUBLICATION_GAP_ROUTINE_MAX_SHARE,
@@ -33,8 +33,6 @@ const CHARTS_PUBLICATION_MAX_AGE_SEC = 2 * CRON_INTERVALS["sync-stablecoin-chart
 const MAX_HELD_DRIFT_BASELINES = 50;
 /** Seek bound that still reaches the prior published generation across a few failed attempts. */
 const PUBLISHED_RUN_LOOKBACK_SEC = 4 * STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC;
-/** A generation is committed before its run row; past the hard timeout that row can no longer arrive. */
-const RUN_RECORDING_WINDOW_SEC = CRON_TIMEOUT_MS["sync-stablecoins"] / 1000;
 /** Reviewed levels move daily inside this band; anything wider is an ordinary finding. */
 const REVIEWED_REBASELINE_TOLERANCE = 0.02;
 
@@ -282,6 +280,7 @@ export interface SupplyAvailabilityIntegrityReport {
   unavailableCount: number | null;
   share: number | null;
   consecutiveGenerations: number;
+  /** Clock of the graded generation: the served cache's `updated_at`, matched to the run that published it. */
   latestRunStartedAt: number | null;
   charts: {
     status: "ok" | "unknown" | "truncated";
@@ -332,6 +331,8 @@ interface SyncStablecoinsRunRow {
   metadata: string | null;
   /** `updated_at` of the served stablecoins cache, read in the same statement. */
   served_generation: number | null;
+  /** 1 only when an unrecorded run with a live, heartbeating lease started at or before the served generation. */
+  served_run_in_flight: number | null;
 }
 
 interface ChartsRunRow {
@@ -760,10 +761,12 @@ function publishedGenerationOf(row: SyncStablecoinsRunRow): { clock: number | nu
 
 /**
  * Read the last two published `sync-stablecoins` generations and grade the
- * active supply-unavailable share. Two consecutive generations above the
- * routine band are required before this is an operator condition. Failed and
- * no-write attempts are not generations; they neither supply coverage nor hide
- * the publication readers are still served.
+ * active supply-unavailable share. Only the served generation is graded: the
+ * served cache clock must equal the newest published run's own clock, and any
+ * other pairing is unknown with the reason it could not be matched. Two
+ * consecutive generations above the routine band are required before this is an
+ * operator condition. Failed and no-write attempts are not generations; they
+ * neither supply coverage nor hide the publication readers are still served.
  */
 async function loadSupplyAvailabilityIntegrity(
   db: D1Database,
@@ -776,16 +779,32 @@ async function loadSupplyAvailabilityIntegrity(
       db
         .prepare(
           `SELECT started_at, status, metadata,
-                  (SELECT updated_at FROM cache WHERE key = 'stablecoins') AS served_generation
+                  (SELECT updated_at FROM cache WHERE key = 'stablecoins') AS served_generation,
+                  EXISTS (
+                    SELECT 1
+                      FROM cron_run_progress AS progress
+                      JOIN cron_leases AS lease
+                        ON lease.job = progress.job
+                       AND lease.lease_owner = progress.lease_owner
+                       AND lease.lease_until >= ?
+                       AND lease.heartbeat_at > ?
+                     WHERE progress.job = 'sync-stablecoins'
+                       AND progress.started_at <= (SELECT updated_at FROM cache WHERE key = 'stablecoins')
+                       AND NOT EXISTS (
+                         SELECT 1 FROM cron_runs AS recorded
+                          WHERE recorded.job = progress.job AND recorded.started_at = progress.started_at
+                       )
+                  ) AS served_run_in_flight
              FROM cron_runs
             WHERE job = 'sync-stablecoins'
               AND started_at >= ?
+              AND status IN ('ok', 'degraded')
               AND CASE WHEN json_valid(metadata)
                     THEN json_extract(metadata, '$.cacheWriteMode') END = 'published'
             ORDER BY started_at DESC, id DESC
             LIMIT 2`,
         )
-        .bind(nowSec - PUBLISHED_RUN_LOOKBACK_SEC)
+        .bind(nowSec, nowSec - DEFAULT_SCHEDULED_SLOT_POLICY.childSilenceSec, nowSec - PUBLISHED_RUN_LOOKBACK_SEC)
         .all<SyncStablecoinsRunRow>(),
     ).catch(() => null),
     runWithOverloadRetry(() =>
@@ -810,16 +829,22 @@ async function loadSupplyAvailabilityIntegrity(
   const latest = runs[0];
   const generation = latest ? publishedGenerationOf(latest) : null;
   if (!latest || !generation) return unavailable("sync-stablecoins-publication-unavailable");
-  if (latest.started_at > nowSec || nowSec - latest.started_at > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC) {
+  const served = latest.served_generation;
+  if (served == null || !Number.isSafeInteger(served) || served <= 0) {
+    return unavailable("sync-stablecoins-served-generation-unavailable");
+  }
+  // The clock is a run's own start time, so even small future skew is not a served generation.
+  if (served > nowSec) return unavailable("sync-stablecoins-served-generation-future");
+  if (nowSec - served > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC) {
     return unavailable("sync-stablecoins-publication-stale");
   }
-  // A newer cache generation without a published row is either still finishing
-  // its run or lost its evidence (an abandoned run). Only the first may lean on
-  // the prior generation, which `latestRunStartedAt` names.
-  const served = latest.served_generation ?? null;
-  if (served != null && (generation.clock == null || served > generation.clock)
-    && nowSec - served > RUN_RECORDING_WINDOW_SEC) {
-    return unavailable("sync-stablecoins-served-generation-unrecorded");
+  if (generation.clock == null) return unavailable("sync-stablecoins-publication-clock-unavailable");
+  if (served < generation.clock) return unavailable("sync-stablecoins-served-generation-older");
+  if (served > generation.clock) {
+    // Elapsed time cannot tell a finishing run from an abandoned one; its live lease can.
+    return unavailable(latest.served_run_in_flight === 1
+      ? "sync-stablecoins-served-generation-recording"
+      : "sync-stablecoins-served-generation-unrecorded");
   }
   const latestCoverage = parseActiveSupplyCoverage(latest.metadata);
   if (!latestCoverage || latestCoverage.observed + latestCoverage.unavailable <= 0) {
@@ -844,7 +869,7 @@ async function loadSupplyAvailabilityIntegrity(
     unavailableCount: latestCoverage.unavailable,
     share,
     consecutiveGenerations,
-    latestRunStartedAt: latest.started_at,
+    latestRunStartedAt: served,
     charts,
   };
 }

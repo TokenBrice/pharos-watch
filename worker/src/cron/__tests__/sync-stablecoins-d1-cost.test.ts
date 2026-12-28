@@ -68,15 +68,36 @@ describe("syncStablecoins D1 cost metadata", () => {
     expect(stages.publish).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["standalone", undefined, POST_PUBLICATION_DEADLINE_MS],
+    ["after a 21 s lease wait", CRON_TIMEOUT_MS["sync-stablecoins"] - 21_000, POST_PUBLICATION_DEADLINE_MS - 21_000],
+    ["in a shortened slot", 60_000, 40_000],
+    ["inside the settlement window", 10_000, 0],
+  ] as const)("reserves settlement against the absolute child deadline %s", async (_case, remainingMs, softMs) => {
+    vi.useFakeTimers();
+    stages.publish.mockImplementationOnce(async ({ signal, reportProgress }) => {
+      await reportProgress({ stage: "cache-write" });
+      vi.advanceTimersByTime(Math.max(0, softMs - 1));
+      expect(signal.aborted).toBe(false); // a progress stage is not commit evidence
+      reportProgress.publicationCommitted();
+      expect(signal.aborted).toBe(softMs === 0);
+      vi.advanceTimersByTime(1);
+      expect(signal.reason).toMatchObject({ name: "TimeoutError" });
+      return { status: "degraded", itemCount: 1, metadata: "{}" };
+    });
+    await syncStablecoins(mockD1(), undefined, remainingMs === undefined ? {} : { deadlineMs: Date.now() + remainingMs });
+    expect(stages.publish).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("spares uncommitted work at the soft deadline, stops it on a late commit and times only reached phases", async () => {
     vi.useFakeTimers();
-    expect(POST_PUBLICATION_DEADLINE_MS).toBe(CRON_TIMEOUT_MS["sync-stablecoins"] - 20_000);
     const reportProgress = vi.fn(async () => {});
     stages.publish.mockImplementationOnce(async ({ signal, reportProgress: report }) => {
       await report({ stage: "price-validation" });
       vi.advanceTimersByTime(POST_PUBLICATION_DEADLINE_MS + 5_000);
       expect(signal.aborted).toBe(false);
-      await report({ stage: "cache-write" });
+      report.publicationCommitted();
       expect(signal.reason).toMatchObject({ name: "TimeoutError" });
       return { status: "degraded", itemCount: 1, metadata: "{}" };
     });
@@ -84,7 +105,7 @@ describe("syncStablecoins D1 cost metadata", () => {
     expect(JSON.parse(result.metadata!).stageTimingsMs).toEqual({
       intake: 0, publication: POST_PUBLICATION_DEADLINE_MS + 5_000, postPublication: 0, total: POST_PUBLICATION_DEADLINE_MS + 5_000,
     });
-    expect(reportProgress).toHaveBeenCalledTimes(2);
+    expect(reportProgress).toHaveBeenCalledTimes(1);
     expect(vi.getTimerCount()).toBe(0);
   });
 

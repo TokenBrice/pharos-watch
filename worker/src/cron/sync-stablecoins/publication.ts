@@ -168,6 +168,14 @@ function publicationLabels(path: "main" | "fallback"): StablecoinsPublicationLab
     };
 }
 
+/**
+ * The run's progress reporter, which also carries the commit signal so both the
+ * main and fallback paths deliver it. Progress stages are never commit evidence.
+ */
+export interface StablecoinsRunReporter extends CronProgressReporter {
+  publicationCommitted?: () => void;
+}
+
 interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection, Omit<InRunDepegEvidence, "pendingPriceChecks"> {
   publishFxReferenceEvidence?: boolean;
   db: D1Database;
@@ -177,7 +185,7 @@ interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection, O
   previousActivePriceCoverage: PreviousStablecoinActivePriceCoverage | null;
   syncStartSec: number;
   signal?: AbortSignal;
-  reportProgress?: CronProgressReporter;
+  reportProgress?: StablecoinsRunReporter;
   coingeckoApiKey?: string | null;
   priceCacheEntries: PriceCacheWriteEntry[];
   providerDiagnostics: PricingProviderAttemptDiagnostic[];
@@ -292,6 +300,7 @@ export async function runStablecoinsPostIntakePublication(
     syncStartSec: input.syncStartSec,
     signal: input.signal,
     validationContext: input.metadata.path,
+    onCommitted: input.reportProgress?.publicationCommitted,
   }, (stablecoinsCacheAgeSec, observedAdmittedCount) => buildBlockedInvalidPayloadResult({
     observedAdmittedCount,
     rowsRead, rowsDropped, sourceCoverage, fallbackMode,
