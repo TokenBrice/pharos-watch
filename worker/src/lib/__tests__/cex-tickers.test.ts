@@ -126,7 +126,7 @@ describe("fetchBinancePricesForRun", () => {
     expect([p === c, fetchMock.mock.calls.length]).toEqual([true, 1]);
 
     const ttlFetch = mockFetch([], strict);
-    const ttl = await fetchBinancePricesForRun(makeAvailabilityDb({ availability: "blocked", blocked_status: 451, next_probe_at: 2_000 }).db, createBinanceFetchSession(), undefined, 1_000);
+    const ttl = await fetchBinancePricesForRun(makeAvailabilityDb({ availability: "blocked", blocked_status: 451, blocked_statuses: "[451]", next_probe_at: 2_000 }).db, createBinanceFetchSession(), undefined, 1_000);
     expect([ttl.kind, ttlFetch.mock.calls.length]).toEqual(["blocked", 0]);
     expect(ttl.value.diagnostics[0]).toMatchObject({ endpoint: "binance:environment-ttl", status: 451, errorClass: "environment-blocked" });
 
@@ -143,7 +143,16 @@ describe("fetchBinancePricesForRun", () => {
     const mixedDb = makeNoopD1({ prepare: vi.fn(() => ({ bind: mixedBind })) });
     mockFetch([{ match: matchAll, respond: (req) => new Response("blocked", { status: req.url.includes("data-api.binance.vision") ? 403 : 451 }) }]);
     expect((await fetchBinancePricesForRun(mixedDb, createBinanceFetchSession(), undefined, 1_000)).kind).toBe("blocked");
-    expect(mixedBind.mock.calls.find((c) => c[0] === "binance" && c.length > 1)?.[1]).toBeNull();
+    expect(mixedBind.mock.calls.find((c) => c[0] === "binance" && c.length > 1)?.slice(1, 3)).toEqual([null, "[403,451]"]);
+    // A legacy scalar without a matching set stays out of `status`, which reviews read as evidence.
+    for (const [blocked_status, blocked_statuses, statuses] of [[null, "[403,451]", [403, 451]], [null, null, [null]],
+      [403, null, [null]], [403, "{", [null]], [403, "[403,451]", [null]],
+      [200, "[200]", [null]], [null, "[200,403]", [null]]] as const) {
+      const row = { availability: "blocked", blocked_status, blocked_statuses, next_probe_at: 2_000 };
+      const deferred = await fetchBinancePricesForRun(makeAvailabilityDb(row).db, createBinanceFetchSession(), undefined, 1_000);
+      expect(deferred.value.diagnostics.map((d) => [d.endpoint, d.status])).toEqual(statuses.map((status) => ["binance:environment-ttl", status]));
+      if (blocked_status != null) expect(deferred.value.diagnostics[0]!.errorMessage).toContain(`last recorded ${blocked_status}`);
+    }
     mockFetch([{ match: matchAll, respond: (req) => new Response("err", { status: req.url.includes("data-api.binance.vision") ? 403 : 503 }) }]);
     expect((await fetchBinancePricesForRun(makeAvailabilityDb(null).db, createBinanceFetchSession(), undefined, 1_000)).kind).toBe("upstream-error");
   });

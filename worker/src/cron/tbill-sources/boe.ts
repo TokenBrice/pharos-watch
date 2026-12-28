@@ -1,6 +1,7 @@
 import { BOE_SONIA_CSV_BASE_URL } from "./shared";
 import { USER_AGENT } from "../../lib/constants";
 import { DAY_MS } from "@shared/lib/time-constants";
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import {
   addDays,
   type BenchmarkResponseDiagnostic,
@@ -47,22 +48,28 @@ function deriveSoniaCompoundedRate(
   return { recordDate: latest.recordDate, rate };
 }
 
+/**
+ * Rows without a positive index (header, ".", "ND") are missing values and drop
+ * out. The last row that carries one is the latest print, so an unreadable date
+ * there rejects the file instead of letting an older observation stand in.
+ * Date.parse rolls 2026-02-30 into March, so check the calendar date itself.
+ */
 export function parseSoniaCompoundedIndexCsv(csv: string, parseDate: (date: string) => string | null): { recordDate: string; rate: number } | null {
-  const observations = csv
+  const indexRows = csv
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
     .flatMap((line) => {
       const [dateRaw, indexRaw] = line.split(",");
-      const recordDate = dateRaw ? parseDate(dateRaw) : null;
       const indexValue = parseRate(indexRaw);
-      const timestampMs = recordDate ? parseIsoDateMs(recordDate) : Number.NaN;
-      return recordDate && Number.isFinite(timestampMs) && Number.isFinite(indexValue) && indexValue > 0
-        ? [{ recordDate, indexValue, timestampMs }]
-        : [];
+      if (!Number.isFinite(indexValue) || indexValue <= 0) return [];
+      const recordDate = dateRaw ? parseDate(dateRaw) : null;
+      return [{ recordDate: recordDate && isValidIsoDateOnly(recordDate) ? recordDate : null, indexValue }];
     });
+  if (indexRows.at(-1)?.recordDate == null) return null;
 
-  return deriveSoniaCompoundedRate(observations);
+  return deriveSoniaCompoundedRate(indexRows.flatMap(({ recordDate, indexValue }) =>
+    recordDate ? [{ recordDate, indexValue, timestampMs: parseIsoDateMs(recordDate) }] : []));
 }
 
 export function parseBoeSoniaCompoundedIndexCsv(csv: string) {

@@ -226,6 +226,23 @@ describe("Tron native scan admission", () => {
     expectFinalized({ nextCursor: 200, outcome });
   });
 
+  it.each([["config cap", 1, true], ["shared scan cap", 0, false]] as const)("attributes a Tron stop one request short to its %s", async (_cap, queued, planned) => {
+    const onboarding = CONTRACT_CONFIGS.filter((config) => config.chain.chainId === "robinhood").slice(0, queued)
+      .map((config) => makeState(config, { cursorValue: 0, lastAttemptedAt: 2 }));
+    const state = makeState(TRON_CONFIG, { lastAttemptedAt: 1 });
+    loadOnlyConfigState(state, ...onboarding);
+    const { runBudget } = scanArgs();
+    runBudget.subrequestBudget.limit = 1_000;
+    mocks.fetchTronEventsWithRpc.mockImplementationOnce(async ({ runBudget: { subrequestBudget: cap } }) => {
+      cap.count = cap.limit - 1;
+      return { ...result, safeHead: 300, incomplete: true, failureSamples: ["tron-rpc-budget-exhausted"] };
+    });
+    const summary = await scan({ runBudget, dwellirNative });
+    expect(summary.runtimeBudgetHit).toBe(!planned);
+    expect(summary.coverageFailureConfigs[0]).toMatchObject({ configKey: state.configKey,
+      samples: ["tron-rpc-budget-exhausted", ...(planned ? ["config-subrequest-limit"] : [])] });
+  });
+
   it("keeps a stale solid-head failure unavailable without advancing its cursor or success clock", async () => {
     const desiredSafeHead = 1_793_196_000_000, cursorValue = desiredSafeHead - 6 * 60 * 60_000, lastSucceededAt = Math.floor(cursorValue / 1000);
     const state = makeState(TRON_CONFIG, { cursorValue, lastSucceededAt });

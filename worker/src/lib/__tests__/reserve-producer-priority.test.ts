@@ -13,8 +13,9 @@ import {
   resolveReserveProducerAdmission,
 } from "../reserve-producer-priority";
 import { runCronWithLease } from "../cron-lease-primitives";
+import { boundedWindowWait } from "../d1-overload-retry";
 import { beginLiveReserveCheckpoint, claimNextLiveReserveCheckpointRecovery } from "../reserve-checkpoint";
-import { SCHEDULED_SLOT_JOB_BUDGET_MS } from "../cron-timeouts";
+import { createSlotDeadline, resolveCronTimeoutBudget, SCHEDULED_SLOT_JOB_BUDGET_MS } from "../cron-timeouts";
 import { resolveScheduledSlotPolicy } from "../scheduled-slot-policy";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 
@@ -57,6 +58,21 @@ function insertRunningSlot(
   fixture.sqlite.prepare(`INSERT INTO cron_slot_executions
     (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
     VALUES (?, ?, 'running', ?, 1, ?, ?)`).run(slotKey, slotStartedAt, owner, startedAt, updatedAt);
+}
+
+/** Refuses statements starting with `prefix` for 9 s once `armed`, recording every slot-table read. */
+function overloadedDb(inner: ReturnType<typeof createSqliteD1>, prefix = "SELECT state, finished_at", armed = () => true) {
+  let clearsAtMs = 0;
+  const reads: string[] = [];
+  const db = { ...inner, prepare: (sql: string) => {
+    if (sql.includes("FROM cron_slot_executions") && sql.startsWith("SELECT")) reads.push(sql);
+    if (sql.startsWith(prefix) && armed()) {
+      clearsAtMs ||= Date.now() + 9_000;
+      if (Date.now() < clearsAtMs) throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+    }
+    return inner.prepare(sql);
+  } };
+  return { db, reads };
 }
 
 describe("reserve recovery admission", () => {
@@ -260,6 +276,118 @@ describe("reserve recovery admission", () => {
     expect(fixture.sqlite.prepare("SELECT lease_owner, lease_until FROM cron_leases").get())
       .toEqual({ lease_owner: "live-continuation", lease_until: fixture.now + 900 });
     expect(resolveScheduledSlotPolicy("fiveMinuteReserveRecovery").hardDeadSec).toBeGreaterThan(300);
+  });
+
+  it.each([[60_000, true], [5_000, false], [null, false]] as const)(
+    "waits out one D1 resource window only inside the caller deadline (%s ms left)", async (leftMs, admitted) => {
+      const fixture = admittedFixture();
+      const { db } = overloadedDb(fixture.db);
+      const direct = resolveReserveProducerAdmission(db, undefined, boundedWindowWait(leftMs && Date.now() + leftMs))
+        .then(({ priority }) => priority === null, () => false);
+      const work = publishWork();
+      const leased = runCronWithLease(db, "sync-live-reserves", work, {
+        admissionPolicy: reserveRecoveryLeaseAdmission,
+        ...(leftMs == null ? {} : { deadline: createSlotDeadline(Date.now(), Date.now() + leftMs) }),
+      }).then(({ status }) => status === "ok", () => false);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect([await direct, await leased, work.mock.calls.length]).toEqual([admitted, admitted, admitted ? 1 : 0]);
+    },
+  );
+
+  it.each([[false, "current-slot-unfinished"], [true, "producer-slot-live"]] as const)(
+    "judges the producer heartbeat on the clock after an overload wait unless pinned (%s)", async (pinned, condition) => {
+      const fixture = admittedFixture();
+      const now = fixture.current + 600;
+      vi.setSystemTime(now * 1000);
+      fixture.sqlite.prepare("UPDATE cron_slot_executions SET state = 'running', finished_at = NULL, updated_at = ?")
+        .run(now - resolveScheduledSlotPolicy("fourHourlyReserveSync").slotSilenceSec + 2);
+      const pending = getReserveProducerPriority(overloadedDb(fixture.db).db, pinned ? now : undefined, boundedWindowWait(Date.now() + 60_000));
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(await pending).toMatchObject({ condition });
+    },
+  );
+
+  it("sees a conflicting slot that started during the overload wait", async () => {
+    const fixture = admittedFixture();
+    const { db, reads } = overloadedDb(fixture.db, "SELECT slot_key, slot_started_at");
+    const pending = getReserveProducerPriority(db, undefined, boundedWindowWait(Date.now() + 60_000));
+    await vi.advanceTimersByTimeAsync(5_000);
+    insertRunningSlot(fixture, "fourHourlyReserveSync", "late", fixture.now + 5, fixture.now + 5);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await pending).toMatchObject({ condition: "same-role-slot-running", slotStartedAt: fixture.now + 5 });
+    // The whole decision repeats, not just the refused read.
+    expect(reads.filter((sql) => sql.startsWith("SELECT state"))).toHaveLength(2);
+  });
+
+  it("re-keys the current slot when the overload wait crosses into the next one", async () => {
+    const fixture = admittedFixture();
+    const next = fixture.current + CRON_SCHEDULE_CADENCES.fourHourlyReserveSync.intervalSec;
+    vi.setSystemTime((next - 5) * 1000);
+    const pending = getReserveProducerPriority(overloadedDb(fixture.db).db, undefined, boundedWindowWait(Date.now() + 60_000));
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await pending).toMatchObject({ condition: "current-slot-unfinished", slotStartedAt: next });
+  });
+
+  it("spends one window wait across both admission reads", async () => {
+    const { db } = overloadedDb(admittedFixture().db, "SELECT s");
+    // Refuse again right after the first window clears: only the short backoff remains.
+    let refusedAgain = false;
+    const relapsing: D1Database = { ...db, prepare: (sql) => {
+      if (sql.startsWith("SELECT slot_key") && !refusedAgain) {
+        refusedAgain = true;
+        throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+      }
+      return db.prepare(sql);
+    } };
+    const startedAtMs = Date.now();
+    const pending = getReserveProducerPriority(relapsing, undefined, boundedWindowWait(startedAtMs + 60_000))
+      .then((priority) => ({ priority, waitedMs: Date.now() - startedAtMs }));
+    await vi.advanceTimersByTimeAsync(30_000);
+    const outcome = await pending;
+    expect(outcome.priority).toBeNull();
+    expect(outcome.waitedMs).toBeLessThan(12_000);
+  });
+
+  it("wakes an aborted admission wait at once without another read", async () => {
+    const { db, reads } = overloadedDb(admittedFixture().db), controller = new AbortController();
+    const pending = resolveReserveProducerAdmission(db, undefined, boundedWindowWait(Date.now() + 60_000), controller.signal)
+      .catch((error: Error) => error.message);
+    await vi.advanceTimersByTimeAsync(1_000);
+    controller.abort(new Error("lease lost"));
+    expect(await pending).toBe("lease lost");
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(reads).toHaveLength(1);
+  });
+
+  it.each([["before", 1], ["after", 2]] as const)(
+    "wakes a lease acquisition aborted during the priority read %s its write", async (when, slotReads) => {
+      const fixture = admittedFixture();
+      if (when === "after") seedBlocker(fixture);
+      let written = false;
+      const inner = createSqliteD1(fixture.sqlite, { onRun: (sql) => { written ||= sql.includes("INSERT INTO cron_leases"); } });
+      const { db, reads } = overloadedDb(inner, "SELECT state, finished_at", () => when === "before" || written);
+      const work = publishWork(), controller = new AbortController();
+      const pending = runCronWithLease(db, "sync-live-reserves", work, {
+        admissionPolicy: reserveRecoveryLeaseAdmission, abortSignal: controller.signal,
+        deadline: createSlotDeadline(Date.now(), Date.now() + 60_000),
+      }).catch((error: Error) => error.message);
+      await vi.advanceTimersByTimeAsync(1_000);
+      controller.abort(new Error("slot lost"));
+      expect(await pending).toBe("slot lost");
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect([reads.filter((sql) => sql.startsWith("SELECT state")).length, written, work.mock.calls.length])
+        .toEqual([slotReads, when === "after", 0]);
+    },
+  );
+
+  it("does not start a window wait the child timeout cannot outlast", async () => {
+    const { db } = overloadedDb(admittedFixture().db);
+    const leased = runCronWithLease(db, "sync-live-reserves", publishWork(), {
+      admissionPolicy: reserveRecoveryLeaseAdmission, deadline: createSlotDeadline(Date.now(), Date.now() + 60_000),
+      timeoutBudget: { ...resolveCronTimeoutBudget("sync-live-reserves"), effectiveTimeoutMs: 5_000 },
+    }).then(({ status }) => status, (error: Error) => error.message);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await leased).toContain("D1 DB is overloaded");
   });
 
   it("propagates failed slot reads instead of admitting work", async () => {

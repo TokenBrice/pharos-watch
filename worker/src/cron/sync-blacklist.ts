@@ -1,5 +1,5 @@
 import { logWorkerEventArgs } from "../lib/structured-log";
-import { materializeBlacklistGapMetrics } from "../lib/blacklist-gaps";
+import { createPacedBlacklistStatementRunner, materializeBlacklistGapMetrics, type BlacklistGapMetrics } from "../lib/blacklist-gaps";
 import { materializeBlacklistSummarySnapshot } from "../lib/blacklist-summary-service";
 import { captureBlacklistSummaryFence } from "../lib/blacklist-cache-invalidation";
 import { type RateLimitedFetch, createRateLimiter } from "../lib/evm-logs";
@@ -35,7 +35,8 @@ import { DEFAULT_BLACKLIST_SHARD_COUNT } from "../lib/blacklist/sharding";
 import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS, blockedEtherscanFetch, scanBlacklistConfigs } from "./blacklist/config-scan";
 import type { DwellirNativeCapability } from "../lib/dwellir-native";
 import { refreshBlacklistAmountRepairQueue } from "../lib/blacklist/amount-repair-queue";
-import { reconcileCurrentBalanceDebt, type CurrentBalanceDebtProgress } from "../lib/blacklist/current-balance-debt";
+import { reconcileBlacklistIdentities } from "../lib/blacklist/identity-reconciliation";
+import { MAX_DEBT_DRAIN_CAPTURES, reconcileCurrentBalanceDebt, type CurrentBalanceDebtProgress } from "../lib/blacklist/current-balance-debt";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { BLACKLIST_CONFIG_STALE_AGE_SEC } from "./operator-watch-blacklist";
 
@@ -53,6 +54,8 @@ const SYNC_BLACKLIST_SCAN_SUBREQUEST_LIMIT =
 const SYNC_BLACKLIST_POST_EVM_SUBREQUEST_RESERVE = 400;
 const SYNC_BLACKLIST_EVM_REPAIR_SUBREQUEST_LIMIT =
   SYNC_BLACKLIST_SUBREQUEST_LIMIT - SYNC_BLACKLIST_POST_EVM_SUBREQUEST_RESERVE;
+// The debt drain may use the rest of the tail but leaves these for coverage publication's header reads.
+const SYNC_BLACKLIST_PUBLICATION_SUBREQUEST_RESERVE = 100;
 const SYNC_BLACKLIST_RUNTIME_BUDGET_MS = 10 * 60_000;
 const SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS = 10 * 60_000 + 45_000;
 const SYNC_BLACKLIST_MIN_CONFIG_WINDOW_MS = 60_000;
@@ -313,13 +316,22 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
       logWorkerEventArgs("handler", "warn", "[sync-blacklist] TronGrid circuit open, skipping Tron amount replay");
     }
   }
-  if (!blacklistRuntimeBudgetReached(maintenanceRunBudget) && !blacklistSubrequestBudgetReached(maintenanceRunBudget)) {
+  // Stop before the historical-USD pass and publication lose their windows.
+  const debtRunBudget: BlacklistRunBudget = {
+    ...maintenanceRunBudget,
+    deadlineMs: maintenanceRunBudget.deadlineMs - 3 * BLACKLIST_PRODUCER_SNAPSHOT_MIN_WINDOW_MS,
+    subrequestBudget: createCappedBlacklistSubrequestBudget(
+      maintenanceRunBudget.subrequestBudget,
+      SYNC_BLACKLIST_SUBREQUEST_LIMIT - SYNC_BLACKLIST_PUBLICATION_SUBREQUEST_RESERVE,
+    ),
+  };
+  if (!blacklistRuntimeBudgetReached(debtRunBudget) && !blacklistSubrequestBudgetReached(debtRunBudget)) {
     try {
       balanceDebt = await reconcileCurrentBalanceDebt(db, {
         etherscanApiKey: etherscanCircuitAllowed ? etherscanApiKey : null,
         etherscanLimiter: etherscanCircuitAllowed ? etherscanLimiter : blockedEtherscanFetch,
         drpcApiKey, trongridApiKey, tronLimiter,
-        runBudget: maintenanceRunBudget, signal, chainRpcs,
+        runBudget: debtRunBudget, signal, chainRpcs,
       }, { tronGridAllowed: tronGridCircuitAllowed });
     } catch (err) {
       debtRepair = { outcome: "failed", reason: REPAIR_EXCEPTION_REASON };
@@ -327,7 +339,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     }
   } else {
     debtRepair = skippedRepair(
-      blacklistRuntimeBudgetReached(maintenanceRunBudget)
+      blacklistRuntimeBudgetReached(debtRunBudget)
         ? "maintenance-budget-exhausted"
         : "subrequest-budget-exhausted",
     );
@@ -415,6 +427,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         lastSucceededAt: state.lastSucceededAt,
       }));
     let publicationFailure: { error: unknown } | undefined;
+    let gapMetrics: BlacklistGapMetrics | undefined;
     try {
       const failed = await runWithOverloadRetry(async () => {
         if (producerSnapshotAttempts > 0 &&
@@ -423,14 +436,24 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         }
         producerSnapshotAttempts++;
         operation = "materializeBlacklistGapMetrics";
+        const runStatement = createPacedBlacklistStatementRunner({
+          idleUntilMs: maintenanceRunBudget.deadlineMs - BLACKLIST_PRODUCER_SNAPSHOT_MIN_WINDOW_MS, signal,
+        });
         try {
-          if (oldestSuccessAt != null) {
-            const gapSnapshot = await materializeBlacklistGapMetrics(db, snapshotNow, undefined, oldestSuccessAt);
+          if (!gapMetrics) {
+            // One gap scan serves both snapshots. It follows this run's repairs and duplicate folding, and the
+            // summary fence predates it, so a foreign repair after it supersedes the summary.
+            await reconcileBlacklistIdentities(db, signal);
+            const gapSnapshot = await materializeBlacklistGapMetrics(
+              db, snapshotNow, undefined, oldestSuccessAt, runStatement,
+            );
             producerGapMetricSnapshots = gapSnapshot.written;
+            gapMetrics = gapSnapshot.metrics;
           }
           operation = "materializeBlacklistSummarySnapshot";
           const summarySnapshot = await materializeBlacklistSummarySnapshot(
             db, snapshotNow, oldestSuccessAt, behindConfigs, summaryFence, onboardingConfigCount,
+            { gapMetrics, runStatement },
           );
           producerSummarySnapshot = summarySnapshot.written;
           producerSnapshotReason = summarySnapshot.reason ?? null;
@@ -616,6 +639,8 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         currentBalanceDebtPending: balanceDebt?.pending ?? null,
         currentBalanceDebtDrained: balanceDebt?.drained ?? null,
         currentBalanceDebtOldestAgeSec: balanceDebt?.oldestAgeSec ?? null,
+        currentBalanceDebtCaptureLimit: MAX_DEBT_DRAIN_CAPTURES,
+        currentBalanceDebtWarning: balanceDebt?.warning ?? null,
         historicalUsdRepairOutcome: historicalUsdRepair.outcome,
         historicalUsdRepairReason: historicalUsdRepair.reason,
         historicalUsdUpdated: historicalUsdBackfill?.updated ?? null,

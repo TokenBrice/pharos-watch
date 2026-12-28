@@ -4,6 +4,7 @@ import type { ContractEventConfig } from "../../../lib/blacklist-contracts";
 import { createBlacklistConfigBudget, type BlacklistRunBudget } from "../../../lib/blacklist/run-budget";
 import { ethereumConfig, makeCacheRow } from "./balance.test-support";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 
 vi.mock("../../../lib/blacklist-current-balances", () => ({
   upsertBlacklistCurrentBalance: vi.fn(),
@@ -210,10 +211,43 @@ describe("syncCurrentBalanceCacheForRows", () => {
     });
   });
 
+  it.each(["INSERT OR IGNORE INTO cache", "DELETE FROM cache"])(
+    "wakes %s from a D1 window wait when the run aborts", async (match) => {
+      vi.useFakeTimers();
+      try {
+        let attempts = 0;
+        const db = createSqliteD1(fixtures.open().sqlite, { onRun: (sql) => {
+          if (!sql.includes(match)) return;
+          attempts++;
+          throw new Error("D1 DB is overloaded: consumed within a 10 second window");
+        } });
+        const run = new AbortController();
+        const startedAt = Date.now();
+        setTimeout(() => run.abort(new Error("run cancelled")), 1_000);
+        const rows = ["1", "2"].map((id) => makeCacheRow({ id, event_type: "unblacklist", config_key: ethereumConfig.configKey }));
+        const settled = syncCurrentBalanceCacheForRows(db, ethereumConfig, rows, { ...makeContext(), signal: run.signal })
+          .then(() => null, (error: Error) => [error.message, Date.now() - startedAt]);
+        await vi.runAllTimersAsync();
+        expect(await settled).toEqual(["run cancelled", 1_000]);
+        expect(attempts).toBe(1);
+      } finally { vi.useRealTimers(); }
+    });
+
   it("allocates the last request even with two configs queued", () => {
     const { runBudget } = makeContext();
     runBudget.subrequestBudget.count = 9;
-    expect(createBlacklistConfigBudget(runBudget, 2, true).subrequestBudget.limit).toBe(10);
+    expect(createBlacklistConfigBudget(runBudget, { established: 1, onboarding: 0 }, true).subrequestBudget.limit).toBe(10);
+  });
+
+  it.each([
+    [{ established: 10, onboarding: 6 }, false, 1_000 - 10 * 10 - 6 * 101],
+    [{ established: 0, onboarding: 0 }, false, 1_000],
+    [{ established: 0, onboarding: 19 }, false, 50],
+    [{ established: 0, onboarding: 4 }, true, 200],
+  ])("reserves the %j queue by config kind (onboarding=%s)", (queued, onboarding, allowance) => {
+    const { runBudget } = makeContext();
+    runBudget.subrequestBudget = createBudget(1_000);
+    expect(createBlacklistConfigBudget(runBudget, queued, onboarding).subrequestBudget.limit).toBe(allowance);
   });
 
   it.each(["capture", "request", "mid-failover"] as const)("retains debt beyond the config %s cap", async (cap) => {
@@ -231,7 +265,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
     }));
     const result = await syncCurrentBalanceCacheForRows(db, ethereumConfig, rows, {
       ...context, scanBudget: context.runBudget,
-      runBudget: createBlacklistConfigBudget(context.runBudget, cap === "capture" ? 1 : 2, true),
+      runBudget: createBlacklistConfigBudget(context.runBudget, { established: cap === "capture" ? 0 : 1, onboarding: 0 }, true),
       captureLimit: cap === "capture" ? limit : undefined,
     });
     const d = cap === "mid-failover" ? 7 : 6;

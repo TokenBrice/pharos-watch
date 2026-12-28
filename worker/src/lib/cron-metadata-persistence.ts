@@ -200,13 +200,18 @@ export function compactCronMetadataForPersistence(
     // collections and oversized strings move into the existing diagnostics envelope.
     for (const [key, value] of entries) {
       if (job === "sync-blacklist" && key === "coverageFailureConfigs" && Array.isArray(value)) {
-        // The last sample is the stop reason. Keep attribution even when the full lag map is discarded.
-        retained[key] = value.filter(isRecord).slice(0, BLACKLIST_COVERAGE_FAILURE_CONFIG_LIMIT).map((entry) => ({
-          configKey: typeof entry.configKey === "string" ? blacklistErrorCode(entry.configKey) : null,
-          outcome: typeof entry.outcome === "string" ? blacklistErrorCode(entry.outcome) : null,
-          samples: Array.isArray(entry.samples) ? entry.samples.filter((v): v is string => typeof v === "string")
-            .slice(-1).map(blacklistErrorCode) : [],
-        }));
+        // The first sample is the provider's failure and the last is the stop reason. Lag survives here because
+        // the full lag map is discarded.
+        retained[key] = value.filter(isRecord).slice(0, BLACKLIST_COVERAGE_FAILURE_CONFIG_LIMIT).map((entry) => {
+          const samples = Array.isArray(entry.samples)
+            ? entry.samples.filter((v): v is string => typeof v === "string") : [];
+          return {
+            configKey: typeof entry.configKey === "string" ? blacklistErrorCode(entry.configKey) : null,
+            outcome: typeof entry.outcome === "string" ? blacklistErrorCode(entry.outcome) : null,
+            lag: typeof entry.lag === "number" && Number.isFinite(entry.lag) ? entry.lag : null,
+            samples: (samples.length > 1 ? [samples[0]!, samples[samples.length - 1]!] : samples).map(blacklistErrorCode),
+          };
+        });
         continue;
       }
       if (CONSUMER_METADATA_KEYS[key] || key.startsWith("mxLedger")

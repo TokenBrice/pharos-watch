@@ -755,7 +755,7 @@ describe("pricing canaries", () => {
     [a, b].flatMap(startedAt => stablecoinsRunRows({ ...o, startedAt }));
 
   it("requires an exact, current environment block review", async () => {
-    const blocked = py(8, 0, { blocked: true, blockedStatus: 403, status: "blocked", consecutiveBlocked: 8, blockedAgeSec: 7200 });
+    const blocked = py(8, 0, { blocked: true, blockedStatus: 403, blockedStatuses: [403], status: "blocked", consecutiveBlocked: 8, blockedAgeSec: 7200 });
     const rows = (binance: unknown, at: number, kraken?: unknown) => two({ pricingYield: { providers: { binance, kraken } } }, at - 60, at - 960);
     const early = await runPricingCheck("pricing-provider-zero-yield", rows(blocked, NOW, py(30, 10, { attempted: null })));
     expect(early?.error).toMatch(/binance blocked.*kraken resolved 10\/30/);
@@ -766,14 +766,24 @@ describe("pricing canaries", () => {
       provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt, expiresAt,
     }] });
     expect(await fixture(blocked)).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
-    for (const entry of [py(8, 0), py(8, 3), { ...blocked, blockedStatus: 451 }, { ...blocked, blockedStatus: undefined }, { ...blocked, resolved: 3 }])
+    for (const entry of [py(8, 0), py(8, 3), { ...blocked, blockedStatus: 451 }, { ...blocked, blockedStatus: undefined }, { ...blocked, resolved: 3 },
+      { ...blocked, blockedStatuses: undefined }, { ...blocked, blockedStatuses: null }, { ...blocked, blockedStatuses: [] }, { ...blocked, blockedStatuses: [403, 451] }])
       expect((await fixture(entry)).status).toBe("degraded");
+    expect(await fixture({ ...blocked, blockedStatus: undefined, blockedStatuses: [403, 451] })).toMatchObject({
+      error: expect.stringContaining("statuses=403/451"), metadata: { providers: { binance: { blockedStatus: null, blockedStatuses: [403, 451] } } } });
+    expect((await fixture({ ...blocked, blockedStatus: undefined, blockedStatuses: undefined })).error).toContain("statuses=unknown");
     expect(await fixture(blocked, NOW)).toMatchObject({ status: "degraded", metadata: { expiredKnownOutages: ["binance"] } });
     expect(await fixture(blocked, NOW + 3600, NOW + 60)).toMatchObject({ status: "degraded", metadata: { invalidKnownOutages: ["binance"] } });
     if (authored) {
       expect(await zeroYield.run(pricingDb(rows(blocked, authored.reviewedAt)), authored.reviewedAt, {})).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
       expect((await zeroYield.run(pricingDb(rows({ ...blocked, blockedStatus: undefined }, authored.reviewedAt)), authored.reviewedAt, {})).status).toBe("degraded");
     }
+  });
+
+  it("names DexScreener error classes on a sustained zero yield", async () => {
+    const rows = two({ pricingYield: { providers: { "dexscreener-exact": py(2, 0, { status: "zero", errorClasses: ["http-error", "timeout"] }) } } });
+    expect(await runPricingCheck("pricing-provider-zero-yield", rows)).toMatchObject({ status: "degraded",
+      error: "dexscreener-exact resolved 0/2 across 2 published generations (errors: http-error, timeout)" });
   });
 
   it.each([false, true])("clears the DexScreener latch only for confirmed idle work (%s)", async confirmedNoWork => {

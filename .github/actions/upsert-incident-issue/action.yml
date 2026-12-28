@@ -1,5 +1,5 @@
 name: Reconcile monitored incident
-description: Call from a serialized workflow. Keep one bot-owned incident per marker.
+description: Call from a serialized workflow. Keep one bot-owned incident or report issue per marker.
 inputs:
   key:
     required: true
@@ -9,7 +9,11 @@ inputs:
     description: Issue title
   outcome:
     required: true
-    description: success or failure
+    description: success, failure, cancelled, or unavailable
+  policy:
+    required: false
+    default: incident
+    description: incident (close on success) or report (upsert on success and failure)
   body-file:
     description: Optional prepared issue Markdown
     required: false
@@ -25,65 +29,44 @@ inputs:
 runs:
   using: composite
   steps:
-    - shell: bash
+    - name: Check Node 24 availability
+      id: node-check
+      shell: bash
+      run: |
+        if command -v node >/dev/null 2>&1 && [[ "$(node -p 'Number(process.versions.node.split(".")[0]) >= 24')" == "true" ]]; then
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Setup Node 24
+      if: ${{ steps.node-check.outputs.ready != 'true' }}
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+    - name: Reconcile incident issue
+      shell: bash
       env:
         GH_REPO: ${{ github.repository }}
         GH_TOKEN: ${{ github.token }}
         KEY: ${{ inputs.key }}
         TITLE: ${{ inputs.title }}
         OUTCOME: ${{ inputs.outcome }}
+        POLICY: ${{ inputs.policy }}
         BODY_FILE: ${{ inputs.body-file }}
         LABEL: ${{ inputs.label }}
         RECOVERY_FILE: ${{ inputs.recovery-comment-file }}
         RUNBOOK: ${{ inputs.runbook }}
       run: |
         set -euo pipefail
-        [[ "$KEY" =~ ^[a-z0-9-]+$ && "$OUTCOME" =~ ^(success|failure)$ ]]
-        marker="<!-- pharos-incident:$KEY -->"
-        url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
-        rendered_body_file=$(mktemp)
-        trap 'rm -f "$rendered_body_file"' EXIT
-        if [[ "$OUTCOME" == failure ]]; then
-          if [[ -n "$BODY_FILE" ]]; then
-            [[ -f "$BODY_FILE" && -n "$(tr -d '[:space:]' < "$BODY_FILE")" ]]
-            { printf '%s\n' "$marker"; cat "$BODY_FILE"; } > "$rendered_body_file"
-          else
-            [[ -n "${RUNBOOK//[[:space:]]/}" ]]
-            printf '%s\n\n[Monitor run](%s) failed. [Runbook](%s/%s/blob/main/%s)\n' \
-              "$marker" "$url" "$GITHUB_SERVER_URL" "$GH_REPO" "$RUNBOOK" > "$rendered_body_file"
-          fi
-        fi
-        create_labels=()
-        edit_labels=()
-        if [[ -n "$LABEL" ]]; then
-          create_labels=(--label "$LABEL")
-          edit_labels=(--add-label "$LABEL")
-        fi
-        lookup() {
-          gh api --paginate --slurp "repos/$GH_REPO/issues?state=open&per_page=100" |
-            jq -r --arg marker "$marker" --arg title "$TITLE" '[.[][] | select(.pull_request == null and .user.login == "github-actions[bot]" and
-              (((.body // "") | startswith($marker)) or (.title == $title and ((.body // "") | contains("<!-- pharos-incident:") | not)))) | .number] | sort | .[]'
-        }
-        numbers=$(lookup)
-        if [[ "$OUTCOME" == success ]]; then
-          recovery="Recovered in $url"
-          if [[ -n "$RECOVERY_FILE" ]]; then
-            recovery=$(cat "$RECOVERY_FILE")
-            [[ -n "${recovery//[[:space:]]/}" ]]
-          fi
-          for n in $numbers; do gh issue close "$n" --reason completed --comment "$recovery"; done
-          exit 0
-        fi
-        if [[ -z "$numbers" ]]; then
-          created=$(gh issue create "${create_labels[@]}" --title "$TITLE" --body-file "$rendered_body_file")
-          echo "$created"
-          # The list can lag behind the new issue, and a concurrent retry may have created a duplicate. Keep the oldest.
-          numbers=$(lookup)
-          numbers=$(printf '%s\n' "${created##*/}" $numbers | sort -nu)
-        fi
-        primary=${numbers%%$'\n'*}
-        [[ "$primary" =~ ^[0-9]+$ ]]
-        gh issue edit "$primary" "${edit_labels[@]}" --body-file "$rendered_body_file"
-        for n in $numbers; do
-          if [[ "$n" != "$primary" ]]; then gh issue close "$n" --comment "Duplicate of #$primary"; fi
-        done
+        args=(
+          --execute
+          --key "$KEY"
+          --title "$TITLE"
+          --outcome "$OUTCOME"
+        )
+        if [[ -n "$POLICY" ]]; then args+=(--policy "$POLICY"); fi
+        if [[ -n "$BODY_FILE" ]]; then args+=(--body-file "$BODY_FILE"); fi
+        if [[ -n "$LABEL" ]]; then args+=(--label "$LABEL"); fi
+        if [[ -n "$RECOVERY_FILE" ]]; then args+=(--recovery-comment-file "$RECOVERY_FILE"); fi
+        if [[ -n "$RUNBOOK" ]]; then args+=(--runbook "$RUNBOOK"); fi
+        node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/upsert-incident-issue.ts "${args[@]}"

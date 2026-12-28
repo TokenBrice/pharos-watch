@@ -443,10 +443,14 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       onboarding: isBlacklistConfigOnboarding(configState),
     });
 
-    if (result.incomplete && !result.apiError && blacklistSubrequestBudgetReached(args.runBudget)
+    const { subrequestBudget: configRequests } = args.runBudget;
+    const tronBudgetStop = result.failureSamples.includes("tron-rpc-budget-exhausted");
+    // Tron reads keep one request back to date their boundary, and a cached or absent boundary leaves it unspent.
+    const configCapReached = blacklistSubrequestBudgetReached(args.runBudget) || (tronBudgetStop
+      && configRequests.limit < args.scanBudget.subrequestBudget.limit && configRequests.count === configRequests.limit - 1);
+    if (result.incomplete && !result.apiError && configCapReached
       && !blacklistBudgetStop(args.scanBudget)
-      && (result.localBudgetStop || result.failureSamples.some((reason) =>
-        reason === "subrequest-budget-exhausted" || reason === "tron-rpc-budget-exhausted"))) {
+      && (result.localBudgetStop || tronBudgetStop || result.failureSamples.includes("subrequest-budget-exhausted"))) {
       result.failureSamples.splice(3, Infinity, "config-subrequest-limit");
     }
 
@@ -702,8 +706,12 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     configState.lastOutcome = "running";
 
     const tronGridAllowed = config.chain.type === "tron" && await shouldAttemptFetch(args.db, CIRCUIT_SOURCE.TRONGRID);
+    const queuedStates = orderedConfigStates.slice(ci + 1);
+    const queuedOnboarding = queuedStates.filter(isBlacklistConfigOnboarding).length;
     const runBudget = shardSelection.onboardingSelectedCount > 0
-      ? createBlacklistConfigBudget(args.runBudget, orderedConfigStates.length - ci, isBlacklistConfigOnboarding(configState))
+      ? createBlacklistConfigBudget(args.runBudget,
+        { established: queuedStates.length - queuedOnboarding, onboarding: queuedOnboarding },
+        isBlacklistConfigOnboarding(configState))
       : args.runBudget;
     if (config.chain.type === "tron" && tronReader) {
       // Carry the verified head and header cache forward when rebinding the request cap.

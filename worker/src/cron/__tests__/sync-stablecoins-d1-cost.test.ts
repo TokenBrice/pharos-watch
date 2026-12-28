@@ -13,7 +13,10 @@ vi.mock("../sync-stablecoins/publication", () => ({
   runStablecoinsPostIntakePublication: stages.publish,
 }));
 
+import { CRON_TIMEOUT_MS } from "../../lib/cron-timeouts";
 import { syncStablecoins } from "../sync-stablecoins";
+
+const POST_PUBLICATION_DEADLINE_MS = CRON_TIMEOUT_MS["sync-stablecoins"] - 20_000;
 
 const replay = new Map();
 const tradedPairNativeQuotes = new Map([["brz", {}]]);
@@ -25,7 +28,7 @@ beforeEach(() => {
   stages.pricing.mockReset().mockResolvedValue({ metadata: {}, priceCacheEntries: [], providerDiagnostics: [], tradedPairNativeQuotes });
   stages.publish.mockReset();
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("syncStablecoins D1 cost metadata", () => {
   it("snapshots after publication SQL settles without changing its rows or result", async () => {
@@ -65,6 +68,47 @@ describe("syncStablecoins D1 cost metadata", () => {
     expect(stages.publish).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["standalone", undefined, POST_PUBLICATION_DEADLINE_MS],
+    ["after a 21 s lease wait", CRON_TIMEOUT_MS["sync-stablecoins"] - 21_000, POST_PUBLICATION_DEADLINE_MS - 21_000],
+    ["in a shortened slot", 60_000, 40_000],
+    ["inside the settlement window", 10_000, 0],
+  ] as const)("reserves settlement against the absolute child deadline %s", async (_case, remainingMs, softMs) => {
+    vi.useFakeTimers();
+    stages.publish.mockImplementationOnce(async ({ signal, reportProgress }) => {
+      await reportProgress({ stage: "cache-write" });
+      vi.advanceTimersByTime(Math.max(0, softMs - 1));
+      expect(signal.aborted).toBe(false); // a progress stage is not commit evidence
+      reportProgress.publicationCommitted();
+      expect(signal.aborted).toBe(softMs === 0);
+      vi.advanceTimersByTime(1);
+      expect(signal.reason).toMatchObject({ name: "TimeoutError" });
+      return { status: "degraded", itemCount: 1, metadata: "{}" };
+    });
+    await syncStablecoins(mockD1(), undefined, remainingMs === undefined ? {} : { deadlineMs: Date.now() + remainingMs });
+    expect(stages.publish).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("spares uncommitted work at the soft deadline, stops it on a late commit and times only reached phases", async () => {
+    vi.useFakeTimers();
+    const reportProgress = vi.fn(async () => {});
+    stages.publish.mockImplementationOnce(async ({ signal, reportProgress: report }) => {
+      await report({ stage: "price-validation" });
+      vi.advanceTimersByTime(POST_PUBLICATION_DEADLINE_MS + 5_000);
+      expect(signal.aborted).toBe(false);
+      report.publicationCommitted();
+      expect(signal.reason).toMatchObject({ name: "TimeoutError" });
+      return { status: "degraded", itemCount: 1, metadata: "{}" };
+    });
+    const result = await syncStablecoins(mockD1(), undefined, { reportProgress });
+    expect(JSON.parse(result.metadata!).stageTimingsMs).toEqual({
+      intake: 0, publication: POST_PUBLICATION_DEADLINE_MS + 5_000, postPublication: 0, total: POST_PUBLICATION_DEADLINE_MS + 5_000,
+    });
+    expect(reportProgress).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("retains the outer insufficient-fallback error decision", async () => {
     stages.intake.mockResolvedValueOnce({ kind: "fallback", result: { metadata: "{}" }, errorMessage: "fallback insufficient" });
     await expect(syncStablecoins(mockD1())).rejects.toThrow("fallback insufficient");
@@ -97,9 +141,43 @@ describe("syncStablecoins D1 cost metadata", () => {
       return JSON.parse((await syncStablecoins(db)).metadata!).pricingYield.providers.binance;
     };
     expect(await run({ status: "zero", resolved: 0 })).toEqual({ status: "zero", resolved: 0 });
-    const mixed = await run({ status: "blocked", blocked: true, resolved: 0 });
-    expect(mixed).toMatchObject({ status: "blocked", blocked: true, consecutiveBlocked: 5 });
+    const mixed = await run({ status: "blocked", blocked: true, blockedStatuses: [403, 451], resolved: 0 });
+    expect(mixed).toMatchObject({ status: "blocked", blocked: true, blockedStatuses: [403, 451], consecutiveBlocked: 5 });
     expect(mixed.blockedStatus).toBeUndefined();
+  });
+
+  it.each([
+    ["main", "late commit"], ["fallback", "late commit"], ["main", "stalled read"], ["fallback", "stalled read"],
+  ] as const)("settles a committed %s publication without optional block history on a %s", async (path, stop) => {
+    vi.useFakeTimers();
+    const db = mockD1();
+    const historyRead = vi.fn(() => new Promise<never>(() => {}));
+    const prepare = db.prepare.bind(db);
+    db.prepare = ((sql: string) => sql.includes("pricing_provider_runtime_state")
+      ? { ...prepare(sql), first: historyRead } : prepare(sql)) as typeof db.prepare;
+    const binance = { status: "blocked", blocked: true, resolved: 0 };
+    const committed = { status: "ok", itemCount: 1, abortResultPolicy: "preserve-committed-publication",
+      metadata: JSON.stringify({ cacheWriteMode: "published", pricingYield: { providers: { binance } } }) };
+    const publish = async ({ reportProgress }: { reportProgress: { publicationCommitted: () => void } }) => {
+      if (stop === "late commit") vi.advanceTimersByTime(POST_PUBLICATION_DEADLINE_MS + 5_000);
+      reportProgress.publicationCommitted();
+      return committed;
+    };
+    if (path === "main") stages.publish.mockImplementationOnce(publish);
+    else stages.intake.mockImplementationOnce(async (input) => ({ kind: "fallback", result: await publish(input) }));
+
+    let result: CronResult | undefined;
+    void syncStablecoins(db).then((settled) => { result = settled; });
+    await vi.advanceTimersByTimeAsync(0);
+    if (stop === "stalled read") {
+      expect(result).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(POST_PUBLICATION_DEADLINE_MS);
+    }
+    expect(historyRead).toHaveBeenCalledTimes(stop === "late commit" ? 0 : 1);
+    expect(result).toMatchObject({ status: "ok", itemCount: 1, abortResultPolicy: "preserve-committed-publication" });
+    expect(JSON.parse(result!.metadata!)).toMatchObject({ cacheWriteMode: "published" });
+    expect(JSON.parse(result!.metadata!).pricingYield.providers.binance).toEqual(binance);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it.each([["no such table: pricing_provider_runtime_state", 0], ["D1 down", 1]])("publishes without block history on %s", async (message, warnings) => {

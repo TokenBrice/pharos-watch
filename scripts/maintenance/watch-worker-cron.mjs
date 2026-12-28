@@ -110,6 +110,22 @@ function errorMessage(error) {
   return String(error).slice(0, 1000);
 }
 
+/** Fixed labels only: raw Wrangler output can carry account IDs, SQL and local paths. */
+const D1_ERROR_CLASSES = [
+  ["overloaded", /D1 DB is overloaded|Requests queued for too long|consumed within a 10 second window|long-running import/i],
+  ["missing-schema", /no such (?:table|column)/i],
+  ["authentication", /authentication error|not logged in|unauthorized|forbidden|CLOUDFLARE_API_TOKEN/i],
+  ["timeout", /timed? ?out|ETIMEDOUT|exceeded timeout/i],
+  ["network", /network connection lost|fetch failed|ECONN|ENOTFOUND|EAI_AGAIN/i],
+  ["invalid-response", /d1-(?:envelope|result)-|unexpected (?:token|end of JSON)/i],
+];
+
+function d1ErrorClass(error) {
+  const streams = error && typeof error === "object" ? [error.code, error.stderr, error.stdout] : [];
+  const text = [error instanceof Error ? error.message : error, ...streams].filter((part) => part != null).map(String).join("\n");
+  return D1_ERROR_CLASSES.find(([, pattern]) => pattern.test(text))?.[0] ?? "unclassified";
+}
+
 function isMissingTableMessage(message, table) {
   const normalized = String(message).toLowerCase();
   return normalized.includes("no such table") && normalized.includes(String(table).toLowerCase());
@@ -301,7 +317,7 @@ export async function collectWorkerCronSnapshot(args, {
   }
   async function requiredRows(table, sql) {
     try { return await select(args, sql); }
-    catch { throw new Error(`D1 read unavailable for ${table}`); }
+    catch (cause) { throw new Error(`D1 read unavailable for ${table} (${d1ErrorClass(cause)})`, { cause }); }
   }
   // SAFETY: sinceSec/limit/metadataBytes are positive integers derived from validated CLI numeric options.
   const recentRuns = bounded("recentRuns", await requiredRows("cron_runs", `
@@ -480,6 +496,6 @@ runDirectCli(import.meta.url, async () => {
     process.exitCode = await runCli();
   } catch (error) {
     if (error?.exitCode === 2) throw error;
-    throw new Error("Worker evidence collection failed: " + (error?.message?.startsWith("D1 ") ? error.message : "required D1 or API read unavailable"));
+    throw new Error("Worker evidence collection failed: " + (error?.message?.startsWith("D1 ") ? error.message : "required D1 or API read unavailable"), { cause: error });
   }
 });

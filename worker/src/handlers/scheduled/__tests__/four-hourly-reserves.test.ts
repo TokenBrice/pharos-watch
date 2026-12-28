@@ -227,6 +227,20 @@ describe("runFourHourlyReserveSyncSlot", () => {
     },
   );
 
+  it.each([
+    ["released", "recovery-owner-2", 1], ["release fails", "recovery-owner-2", 1], ["foreign claim", "foreign-invocation", 0],
+  ] as const)("frees its unstarted claim when the second guard aborts, keeping the abort (%s)", async (mode, invocationId, releases) => {
+    const aborted = new Error("lease lost");
+    vi.mocked(getReserveProducerPriority).mockRejectedValueOnce(aborted);
+    if (mode === "release fails") vi.mocked(releaseUnstartedLiveReserveRecoveryClaim).mockRejectedValueOnce(new Error("release failed"));
+    const checkpoint = recoveryCheckpoint(), runtime = buildRuntime(checkpoint);
+    runtime.invocationId = invocationId;
+    await expect(runReserveSlot(runtime)).rejects.toBe(aborted);
+    expect(vi.mocked(releaseUnstartedLiveReserveRecoveryClaim).mock.calls).toEqual(Array(releases).fill([runtime.db, checkpoint]));
+    expect(runLeasedCron).not.toHaveBeenCalled();
+    expect(setLiveReserveCheckpointChildDisposition).not.toHaveBeenCalled();
+  });
+
   it.each([undefined, "foreign-invocation"])("does not release another invocation's checkpoint (%s)", async (invocationId) => {
     mockSlotCoTenancy();
     const runtime = buildRuntime(recoveryCheckpoint());

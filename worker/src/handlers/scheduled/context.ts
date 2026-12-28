@@ -139,7 +139,8 @@ export interface ScheduledRuntimeContext {
   dwellirNative?: DwellirNativeCapability;
   runLeasedCron: (
     job: string,
-    fn: (signal: AbortSignal, reportProgress: CronProgressReporter) => Promise<CronResult | void>,
+    /** `deadlineMs` is the absolute instant the run is stopped, lease acquisition included. */
+    fn: (signal: AbortSignal, reportProgress: CronProgressReporter, deadlineMs?: number) => Promise<CronResult | void>,
     bounded?: ScheduledChildDeadline,
   ) => Promise<CronResult | void>;
   runBudgetOnlyTask?: <T>(
@@ -292,7 +293,7 @@ export function createScheduledRuntimeContext(
         const timeoutBudget = resolveCronTimeoutBudget(job, { deadline });
         const timeoutBudgetMetadata = getCronTimeoutBudgetMetadata(timeoutBudget);
         try {
-          return await logCronRun(db, job, async (signal, reportProgress): Promise<CronResult> => {
+          return await logCronRun(db, job, async (signal, reportProgress, deadlineMs): Promise<CronResult> => {
             const slotMeta = {
               slotStartedAt: scheduled.slotStartedAt,
               scheduleKey: scheduled.scheduleKey,
@@ -373,7 +374,7 @@ export function createScheduledRuntimeContext(
                 stage: "lease-acquired", message: `Lease acquired for ${job}`, leaseOwner: acquiredOwner, metadata: slotMeta,
               });
               assertSlotDeadline(deadline, leaseSignal);
-              childWork = fn(leaseSignal, reportProgress);
+              childWork = fn(leaseSignal, reportProgress, deadlineMs);
               return childWork;
             }, leaseOptions);
 

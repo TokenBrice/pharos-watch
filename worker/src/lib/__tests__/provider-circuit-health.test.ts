@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CIRCUIT_SOURCE } from "../constants";
 import { loadProviderCircuitHealth } from "../provider-circuit-health";
 import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
-import type { CircuitRecord } from "@shared/types/status";
+import type { CircuitRecord } from "../circuit-breaker";
 
 function circuit(overrides: Partial<CircuitRecord>): CircuitRecord {
   return {
@@ -61,7 +61,7 @@ describe("provider-circuit-health", () => {
     expect(db.getHistory()[0]?.sql).not.toContain("LIKE 'circuit:%'");
   });
 
-  it("degrades when tracked circuits are half-open but none are open", async () => {
+  it("ages a half-open circuit from the outage start and passes over its restamped openedAt", async () => {
     const now = 2_000;
     const db = mockD1([
       matchRows("FROM cache WHERE key IN", [
@@ -72,6 +72,7 @@ describe("provider-circuit-health", () => {
             consecutiveFailures: 1,
             lastFailureAt: 1_900,
             openedAt: 1_850,
+            firstOpenedAt: 500,
           })),
           updated_at: 1_900,
         },
@@ -83,6 +84,7 @@ describe("provider-circuit-health", () => {
     expect(health.status).toBe("degraded");
     expect(health.openCount).toBe(0);
     expect(health.halfOpenCount).toBe(1);
+    expect(health.openProviders).toMatchObject([{ openedAt: 1_850, openAgeSec: 1_500 }]);
   });
 
   it("distinguishes malformed stored evidence from absent initial closed state", async () => {

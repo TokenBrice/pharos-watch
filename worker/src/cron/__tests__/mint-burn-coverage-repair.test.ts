@@ -286,6 +286,20 @@ describe("bounded scanner coverage repair", () => {
     expect(sqlite.prepare("SELECT last_block FROM mint_burn_sync_state").get()).toEqual({ last_block: 8200 });
     expect(await loadGaps(db, [config], new Map([[key, 8200]]), now + 9 * 86_400)).toEqual([]);
   });
+  it.each([false, true])("reads unresolved burns through the review-required index (ANALYZE=%s)", async (analyze) => {
+    const { db, sqlite } = fixtures.open();
+    if (analyze) {
+      sqlite.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+        INSERT INTO mint_burn_events (id, stablecoin_id, symbol, chain_id, direction, amount, burn_type, tx_hash, block_number, timestamp, explorer_tx_url)
+        SELECT i, 'coin' || (i % 20), 'X', 'ethereum', 'burn', 1, iif(i % 40, 'effective_burn', 'review_required'), i, i, i, 'u' FROM n; ANALYZE;`);
+    }
+    const queries: string[] = [];
+    const observed: D1Database = { ...db, prepare: (sql) => { queries.push(sql); return db.prepare(sql); } };
+    await loadSupplyRepairs(observed, [supplyConfig], new Map(), now);
+    const query = queries.find((sql) => sql.includes("pharos:mint-burn-supply-proof-unresolved"))!;
+    expect(sqlite.prepare(`EXPLAIN QUERY PLAN ${query}`).all("[]", 0).map((step) => String(step.detail)))
+      .toContain("SEARCH mint_burn_events USING INDEX idx_mint_burn_events_review_required (flow_type=? AND stablecoin_id=? AND chain_id=? AND timestamp>?)");
+  });
   it("bounds forward supply replay to retained hours", async () => {
     const { db, sqlite } = fixtures.open();
     const retainedHour = Math.ceil((now - 8 * 86_400) / 3600) * 3600;

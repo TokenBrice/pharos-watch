@@ -1,4 +1,4 @@
-import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC, benchmarkRecordAgeSeconds } from "@shared/lib/yield-benchmark-freshness";
+import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC } from "@shared/lib/yield-benchmark-freshness";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import type { YieldBenchmarkKey } from "@shared/types/yield";
 import { YIELD_BENCHMARK_DEFINITIONS, YIELD_BENCHMARK_KEY_VALUES } from "@shared/types/yield-vocabulary";
@@ -33,12 +33,7 @@ async function tryUsdEffrBenchmark(
   onDiagnostic?: (diagnostic: BenchmarkResponseDiagnostic & { provider?: string }) => void,
 ): Promise<BenchmarkFetchResult | null> {
   const nyFed = await tryNyFedEffr(signal, diagnostic => onDiagnostic?.({ ...diagnostic, provider: "nyfed-effr" }));
-  if (nyFed) {
-    const recordAgeSec = benchmarkRecordAgeSeconds(nyFed.recordDate, Math.floor(Date.now() / 1000));
-    if (recordAgeSec != null && recordAgeSec >= 0 && recordAgeSec <= YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD_EFFR) {
-      return nyFed;
-    }
-  }
+  if (nyFed) return nyFed;
 
   const fred = await tryFredCsv(FRED_EFFR_CSV_URL, signal, USD_EFFR_FRED_MAX_OBSERVATION_AGE_DAYS,
     diagnostic => onDiagnostic?.({ ...diagnostic, provider: "fred-dff" }));

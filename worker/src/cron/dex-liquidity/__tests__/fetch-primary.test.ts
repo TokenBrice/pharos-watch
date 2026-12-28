@@ -162,6 +162,35 @@ describe("fetchDataSources", () => {
     expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false);
   });
 
+  it.each<[string, () => unknown]>([
+    ["http-503", () => null],
+    ["timeout", () => { throw new DOMException("fetch timed out after 30000ms", "TimeoutError"); }],
+    ["body-over-cap", () => { throw Object.assign(new Error("too large"), { name: "ResponseBodyTooLargeError" }); }],
+    ["error:TypeError", () => { throw new TypeError("https://api.llama.fi/protocols refused"); }],
+    ["invalid-payload", () => ({ protocols: [] })],
+    ["no-active-dex-projects", () => []],
+  ])("names a failed Protocols read as %s without accepting it", async (reason, answer) => {
+    const feeds = vi.mocked(fetchJsonWithRetry).getMockImplementation()!;
+    vi.mocked(fetchJsonWithRetry).mockImplementation(async (url, opts, retries, options) => {
+      if (!url.includes("api.llama.fi/protocols")) return feeds(url, opts, retries, options);
+      options?.onResponse?.(new Response("", { status: 503 }));
+      const body = answer();
+      return body === null ? null : { response: new Response(""), body };
+    });
+    expect(await fetchPrimary()).toMatchObject({ dlProtocolsAvailable: false, dlProtocolsFailureReason: reason, protocolTvlCaps: new Map() });
+    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_PROTOCOLS, false);
+  });
+
+  it("names an open Protocols circuit, gives a loaded index no reason and rethrows the caller's abort", async () => {
+    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, source) => source !== CIRCUIT_SOURCE.DL_PROTOCOLS);
+    expect(await fetchPrimary()).toMatchObject({ dlProtocolsAvailable: false, dlProtocolsFailureReason: "circuit-open" });
+    vi.mocked(shouldAttemptFetch).mockResolvedValue(true);
+    mockPrimaryFeeds({ protocols: [{ slug: "curve-dex", category: "Dexs" }] });
+    expect(await fetchPrimary()).not.toHaveProperty("dlProtocolsFailureReason");
+    vi.mocked(fetchJsonWithRetry).mockRejectedValue(new DOMException("aborted", "AbortError"));
+    await expect(fetchDataSources(null, makeNoopD1(), PRIMARY_POOL_LOOKUPS, AbortSignal.abort())).rejects.toThrow("aborted");
+  });
+
   it("compacts raw yields before Curve while preserving raw cache, fallback, and count semantics", async () => {
     const t = hex("1");
     const mk = (o: Partial<LlamaPool>): LlamaPool => ({ ...FAKE_DL_POOLS[0], pool: "untracked", chain: "ethereum", project: "untracked-project", symbol: "UNKNOWN-QUOTE", volumeUsd1d: 10_000, volumeUsd7d: 70_000, stablecoin: false, underlyingTokens: [hex("2")], apyBase: null, apyReward: null, apy: 0, sigma: 0, exposure: "single", count: 20, ...o });

@@ -261,6 +261,8 @@ export function planDexRefresh(
     allBatchCount: missingBatches.length + refreshBatches.length,
     missingBatchCount: missingBatches.length,
     unsupportedAssets,
+    /** Missing-price assets with a supported deployment, scheduled or deferred. */
+    missingTargetIds: entriesByTier.missing.map(({ entry }) => entry.asset.id),
     acknowledgedGapsSkipped,
     start,
     rotationTier,
@@ -401,9 +403,8 @@ export async function runPriceDexRefresh(params: {
   if (cacheState.state !== "ok") throw new Error("DEX refresh requires valid published stablecoins cache");
   const previous = await readState(params.db, params.signal);
   const fxRates = await loadFxRatesForPriceBounds(params.db);
-  const reviewedGapIds = new Set(
-    resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], params.syncStartSec).deferredById.keys(),
-  );
+  const gapReviews = resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], params.syncStartSec);
+  const reviewedGapIds = new Set(gapReviews.deferredById.keys());
   const plan = planDexRefresh(
     [...previousAssetsById.values()],
     previous.targets,
@@ -591,6 +592,11 @@ export async function runPriceDexRefresh(params: {
     [...addressObservations, ...shortLived.observations, ...observations.map(toV1PriceObservation)],
     params.syncStartSec,
   );
+  // Alert-only reviews keep their probes, so an expected miss must not read as
+  // lost provider yield. A resolved or already-priced asset is never excluded.
+  const resolvedIds = new Set(observations.map((observation) => observation.id));
+  const acknowledgedIds = new Set(plan.missingTargetIds
+    .filter((id) => gapReviews.activeById.has(id) && !resolvedIds.has(id)));
   const written = await setCacheIfNewer(params.db, DEX_REFRESH_CACHE_KEY, JSON.stringify({
     dexScreenerSummary: {
       cohortSize: Math.max(0, summary.cohortSize - summary.unsupportedAssets),
@@ -598,6 +604,10 @@ export async function runPriceDexRefresh(params: {
       resolved: summary.resolved,
       // A denied DexScreener probe records "circuit-open" in errorClasses.
       failed: summary.errorClasses.length > 0 || summary.timedOut,
+      acknowledgedCohort: acknowledgedIds.size,
+      acknowledgedBatches: plan.batches.slice(0, summary.attemptedBatches)
+        .filter((batch) => batch.every(({ entry }) => acknowledgedIds.has(entry.asset.id))).length,
+      errorClasses: summary.errorClasses,
     },
     jupiterChecks: shortLived.jupiterChecks,
     observations: stageableObservations,

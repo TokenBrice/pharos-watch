@@ -1,7 +1,7 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { batchExecute, D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
 import { throwIfAborted } from "../../lib/abort";
-import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import { runWithOverloadRetry, type OverloadRetryOptions } from "../../lib/d1-overload-retry";
 import { runCappedPruneFamily } from "../shared/capped-delete";
 import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { HOUR_SECONDS } from "@shared/lib/time-constants";
@@ -410,12 +410,14 @@ export async function cleanupStaging(
   db: D1Database,
   nowSec: number,
   signal?: AbortSignal,
+  retry?: OverloadRetryOptions,
 ): Promise<DexPoolStagingRetentionResult> {
   const rowCutoff = nowSec - STAGING_DELETE_TTL_SEC;
   const rawJsonCutoff = nowSec - STAGING_RAW_JSON_TTL_SEC;
   const family = await runCappedPruneFamily({
     db,
     signal,
+    retry,
     statements: {
       rows: {
         sql: `DELETE FROM dex_pool_registry

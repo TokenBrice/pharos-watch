@@ -70,7 +70,7 @@ Run `node --import tsx scripts/maintenance/freeze-validation-archive.ts --help` 
 
 Baseline runs after daily-0800. Seal only on the UTC capture day through 2026-12-31 with canonical API origin, all 14 snapshots and three live endpoints admitted and tracked design inputs matching HEAD. Roll waits 15 minutes after day end, respects 30-day D1 retention and forces a preview for local or alternate databases. Preserve live observation dates separately from the D1 day. Verify completeness, object hashes and design at the recorded Git SHA. Partial evidence requires explicit `--allow-partial`.
 
-[Daily roll](../.github/workflows/validation-archive-roll.yml) covers the previous UTC day at 00:30 and 02:30 on main, 2026-12-09 through 2027-04-19. Skip sealed days, verify the manifest and retry missed days. Dispatch defaults to dry-run. Scope D1 credentials to roll, API credentials to baseline and R2 keys to their owning steps.
+[Daily roll](../.github/workflows/validation-archive-roll.yml) covers the previous UTC day at 00:30 and 02:30 on main, 2026-12-09 through 2027-04-19. Skip sealed days, verify the manifest and retry missed days. Dispatch defaults to dry-run. Scope D1 and R2 credentials to the roll step.
 
 ## Safety Score Capture-Time Replay
 
