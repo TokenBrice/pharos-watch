@@ -1,3 +1,4 @@
+import { EXECUTION_SOURCES } from "./price-execution-sources";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { isMentoMarketClosed } from "@shared/lib/reference-market-hours";
@@ -46,12 +47,7 @@ const CORE_PRICING_YIELD_PROVIDERS = [
 
 type CorePricingYieldProvider = (typeof CORE_PRICING_YIELD_PROVIDERS)[number];
 
-const ACTIVE_EXECUTION_ADAPTERS = [
-  "aerodrome-dex",
-  "uniswap-v3-dex",
-  "uniswap-v4-dex",
-  "pancakeswap-dex",
-] as const;
+const ACTIVE_EXECUTION_ADAPTERS = [...EXECUTION_SOURCES.values()];
 
 export interface PricingProviderKnownOutageReview {
   provider: CorePricingYieldProvider;

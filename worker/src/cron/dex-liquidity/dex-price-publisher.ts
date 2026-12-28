@@ -41,7 +41,7 @@ import {
   type CurveNavQuoteScoringRejectionReason,
 } from "./scoring-helpers";
 import { DEX_LIQUIDITY_SCORING_BATCH_SIZE, flushScoringStatements, pruneExpiredDexPriceStages, type DexPriceStageRetentionResult } from "./dex-scoring-stage-store";
-import { commitDexLiquidityPublication, markDexLiquidityGenerationFailed } from "./persistence";
+import { type DexPublicationCommitResult, commitDexLiquidityPublication, markDexLiquidityGenerationFailed } from "./persistence";
 
 const PRIMARY_PRICE_OUTLIER_MAX_DEVIATION_RATIO = 2.5;
 const DISPLAY_PRICE_RATIO_MIN = 0.5,
@@ -89,6 +89,7 @@ function projectProtocolSources(
 
 /** Publish retained-pool prices plus independent, zero-TVL exchange price evidence. */
 export interface DexPricePersistenceDiagnostics {
+  publicationOutcome: DexPublicationCommitResult["outcome"] | "skipped";
   contributorAdmissionByStablecoin?: Array<{
     stablecoinId: string;
     inBudgetContributorCount: number;
@@ -709,6 +710,7 @@ async function stageAndCommitDexPrices({
     );
   }
   return {
+    publicationOutcome: publication.outcome,
     ...(contributorAdmissionByStablecoin.length > 0 ? { contributorAdmissionByStablecoin } : {}),
     ...(Object.keys(priceLaneLineage.observationsByLineage).length > 0 ? { priceLaneLineage } : {}),
     rejectedObservationCount,

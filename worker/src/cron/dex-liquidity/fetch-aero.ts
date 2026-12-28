@@ -238,6 +238,7 @@ async function fetchAeroSlipstreamChain(
         source: "aero-slipstream",
         chain,
         poolAddress: pool.candidate.poolAddress,
+        factoryAddress: factory,
         poolType: classifyClPoolType("aero-slipstream", feeBps),
         tokens: pool.tokens.map((token) => ({
           ...token,

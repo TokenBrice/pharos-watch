@@ -794,6 +794,7 @@ describe("pricing canaries", () => {
     expect(db.getHistory().some(h => h.binds.includes(key))).toBe(false);
     expect((await run([pair(dex)[0]!, legacy[1]!])).metadata).toMatchObject({ priorTotal: null, totalBaseline: 32 });
     expect(await run(pair(bad), wm)).toMatchObject({ status: "degraded", error: expect.stringMatching(/aerodrome-dex resolved 0.*outside_co_leg_budget\(12\)/) });
+    expect((await run(pair(bad), { ...wm, adapters: { "aero-dex": wm.adapters["aerodrome-dex"] } })).error).toContain("aero-dex resolved 0");
     const timed = (a: number | null, b: number | null) => run([a, b].map((dexGenerationAt, i) => pair({ ...bad, dexGenerationAt })[i]!), wm);
     expect((await timed(NOW - 1800, NOW - 5400)).status).toBe("degraded");
     const noPrior = { status: "ok", metadata: { priorHourlyRunStartedAt: null } };

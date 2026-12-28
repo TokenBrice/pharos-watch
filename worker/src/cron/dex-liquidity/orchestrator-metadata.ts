@@ -87,7 +87,7 @@ export function buildDexLiquidityCronMetadata(params: {
     "stagedSkippedByAuthoritativeProtocolCount" | "stagedSkipDimensions" |
     "registryRowsRead" | "registryMultiSourcePools" |
     "registryFamilyBySource" | "stagedWritebackRows" | "stagedWritebackSkippedUntrustedIds" |
-    "poolRejections" | "deadPoolUnindexedChainSkips" | "priceRefresh"> & {
+    "aeroPricing" | "poolRejections" | "deadPoolUnindexedChainSkips" | "priceRefresh"> & {
     registryEvaluatedAtSec?: number;
     directApiIntegration: Pick<DexLiquidityPoolState["directApiIntegration"],
       "acceptedByProtocolChain" | "excludedByReason">;
@@ -106,6 +106,8 @@ export function buildDexLiquidityCronMetadata(params: {
   persistenceState: {
     persistence: PersistScoresResult;
     challengerPublication: { publishedStablecoins: number; skippedStablecoins: number };
+    pricingCatalog?: string;
+    pricingCarryRead?: string;
     dexPriceDiagnostics: DexPricePersistenceDiagnostics;
     historicalSnapshot: HistoricalSnapshotWriteResult;
   };
@@ -122,6 +124,8 @@ export function buildDexLiquidityCronMetadata(params: {
     ...sourceFamilyDriftFlags,
     ...(scoreState.analysis.sourceCoverage.qualityDriftFlags ?? []),
     ...getDexLiquiditySourceQualityReasons(sourceState),
+    ...(poolState.aeroPricing?.invalidPricingTargetCount ? ["pricing-catalog-invalid-target"] : []),
+    ...(poolState.aeroPricing?.carryDisabled ? ["pricing-catalog-carry-disabled"] : []),
   ])];
   return {
     ...(persistence.skippedReason === "required-baseline-read-failed"
@@ -171,6 +175,9 @@ export function buildDexLiquidityCronMetadata(params: {
     poolIdentity: sourceState.poolIdentity,
     ...(sourceState.curveIdentityAttachment ? { curveIdentityAttachment: sourceState.curveIdentityAttachment } : {}),
     dexPriceDiagnostics,
+    pricingCatalog: params.persistenceState.pricingCatalog,
+    pricingCarryRead: params.persistenceState.pricingCarryRead,
+    invalidPricingTargetCount: poolState.aeroPricing?.invalidPricingTargetCount,
     fallbackMode: [...new Set(sourceState.fallbackSignals)],
     fallbackCounters: scoreState.diagnostics.fallbackCounters,
     retainedDeadPoolExclusions: scoreState.diagnostics.deadPoolExclusions,

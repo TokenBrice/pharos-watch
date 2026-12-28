@@ -3,7 +3,7 @@ import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
 import { DEPEG_PENDING_SLOT_MIN_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { classifyDirectionalSignal, deriveDepegSignal } from "@shared/lib/depeg-signals";
-import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { EXECUTION_SOURCES, matchesExecutionToken } from "../lib/price-execution-sources";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import { toTokenUnits } from "@shared/lib/math";
@@ -56,13 +56,6 @@ function readExecutionReceipt(json: string | null | undefined) {
   } catch {
     return null;
   }
-}
-
-function matchesToken(chain: string, token: PriceQuote["target"]["tokenIn"]) {
-  const meta = token.trackedAssetId && WORKER_ACTIVE_META_BY_ID.get(token.trackedAssetId);
-  return !!meta && !!canonicalEvmAddress(token.address, { allowZero: false }) &&
-    [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])].some((entry) =>
-      entry.chain === chain && canonicalEvmAddress(entry.address) === token.address && entry.decimals === token.decimals);
 }
 
 function executionRate({ target, small, depth }: PriceQuote) {
@@ -251,23 +244,36 @@ export async function collectOnDemandConfirmationEvidence(
         evidence.sustainedSingleSourceDexUnreadable || evidence.opposingSources.length || !reserve(0)) return [];
     const quotes = new Set(["usdc-circle", "usdt-tether"]);
     const pricingCatalog = await loadPricingProbeTargets(db, now, window.signal, new Set([id]));
-    const usePricingCatalog = pricingCatalog.telemetry.status === "ok";
-    const activeInventory = usePricingCatalog
-      ? null
-      : await loadActivePriceTargets(db, new Set([id]), quotes, now, window.signal);
-    if (!usePricingCatalog && (!activeInventory || activeInventory.publishedAt > now || now - activeInventory.publishedAt >= DEX_FRESHNESS_SEC)) return [];
-    const catalogTargets = usePricingCatalog ? pricingCatalog.targets : activeInventory!.targets;
-    const targetMaxAgeSec = usePricingCatalog ? PRICING_CATALOG_TTL_SEC : DEX_FRESHNESS_SEC;
-    const routes = catalogTargets.flatMap((entry) => {
-      const target = entry.stablecoinId === id ? entry : reversePriceProbeTarget(entry, usePricingCatalog);
+    const { lanes, laneFailures, aeroPricing, pricingOnly } = pricingCatalog.telemetry;
+    for (const reason of laneFailures) addSource(evidence.unavailableSources, "on-demand:" + reason);
+    if (aeroPricing !== "ok") addSource(evidence.unavailableSources, "on-demand:aero-pricing-catalog-" + aeroPricing);
+    if (pricingOnly !== "ok") addSource(evidence.unavailableSources, "on-demand:pricing-catalog-" + pricingOnly);
+    const usePricingCatalog = pricingCatalog.telemetry.status === "ok" || pricingCatalog.telemetry.status === "partial";
+    const candidates = pricingCatalog.targets.map(entry => ({
+      entry, generation: pricingCatalog.generationByTargetId.get(entry.targetId), catalog: true,
+    }));
+    if (!usePricingCatalog || lanes.active === "read-error" || lanes.active === "inventory-limit") {
+      try {
+        const active = await loadActivePriceTargets(db, new Set([id]), quotes, now, window.signal);
+        if (active && active.publishedAt <= now && now - active.publishedAt < DEX_FRESHNESS_SEC) {
+          for (const entry of active.targets) candidates.push({ entry, generation: active.generationId, catalog: false });
+        }
+      } catch (error) {
+        if (window.signal.aborted) throw error;
+        addSource(evidence.unavailableSources, "on-demand:active-inventory-read-error");
+      }
+    }
+    const routes = candidates.flatMap(({ entry, generation, catalog }) => {
+      const targetMaxAgeSec = catalog ? PRICING_CATALOG_TTL_SEC : DEX_FRESHNESS_SEC;
+      const target = entry.stablecoinId === id ? entry : reversePriceProbeTarget(entry, catalog);
       const quoteId = target?.tokenOut.trackedAssetId;
       return target && target.stablecoinId === id && target.tokenIn.trackedAssetId === id && quoteId && quotes.has(quoteId) &&
-        matchesToken(target.chain, target.tokenIn) && matchesToken(target.chain, target.tokenOut) &&
+        matchesExecutionToken(id, target.chain, target.tokenIn) && matchesExecutionToken(quoteId, target.chain, target.tokenOut) &&
         target.poolId.startsWith(target.chain + ":") && isCanonicalPricePoolKey(target.poolId) &&
         quoteId !== id && target.retainedTvlUsd >= POOL_CHALLENGE_MIN_TVL && !target.carriedFromSnapshot &&
         target.capturedAt <= now && now - target.capturedAt < targetMaxAgeSec &&
-        (usePricingCatalog || isDexMeasuredExecutionTargetScoreEligible(target))
-        ? [{ target, generation: usePricingCatalog ? pricingCatalog.generationByTargetId.get(entry.targetId) : activeInventory!.generationId }]
+        (catalog || isDexMeasuredExecutionTargetScoreEligible(target))
+        ? [{ target, generation }]
         : [];
     });
     const samples: { pool: string; venue: string; price: number; block: number; at: number }[] = [];
@@ -276,6 +282,7 @@ export async function collectOnDemandConfirmationEvidence(
       if (vetoed.has(check.quoteAssetId) || check.checkedAt > now || vote(check.priceUsd, check.observedAt) === "insufficient" ||
           !independentOfCg(check.poolKey, venue) || (!fusedSource && !independent([check.poolKey, venue], executionClaims)) ||
           !routes.some(({ target, generation }) => target.poolId === check.poolKey &&
+            EXECUTION_SOURCES.get(target.adapterProfileId) === check.source &&
             target.tokenOut.trackedAssetId === check.quoteAssetId && generation === check.generationId &&
             target.feePips == check.feeTierPips)) continue;
       // Even a non-winning route can contradict the execution move.
@@ -289,7 +296,8 @@ export async function collectOnDemandConfirmationEvidence(
       }
       samples.push({ pool: check.poolKey, venue, price: check.priceUsd, block: check.blockTimestamp, at: check.observedAt });
     }
-    const targets = routes.map(({ target }) => target).filter(target =>
+    const distinctPools = new Map(routes.map(({ target }) => [target.poolId, target]));
+    const targets = [...distinctPools.values()].filter(target =>
       !samples.some(sample => sample.pool === target.poolId) &&
       independent([target.poolId], executionClaims) && conversion(target.tokenOut.trackedAssetId!, executionClaims))
       .sort((a,b) => b.retainedTvlUsd - a.retainedTvlUsd).slice(0, 2);

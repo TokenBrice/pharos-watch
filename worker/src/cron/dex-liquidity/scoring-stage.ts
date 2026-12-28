@@ -1,3 +1,5 @@
+import { validPricingIdentity } from "../measured-execution/registry";
+import { buildMeasuredPoolDirectionKey } from "../measured-execution/inventory";
 import { DexRetiredSolidlyLegacyModelSchema } from "@shared/types/dex-execution-legacy";
 import {
   DexMeasuredExecutionTargetSchema,
@@ -101,6 +103,7 @@ type EncodedSourceHeader = SourceHeader & {
 
 type PoolHeader = Omit<
   DexLiquidityPoolState,
+  | "aeroPricing"
   | "metrics"
   | "pancakeMeasuredExecutionTargets"
   | "slipstreamMeasuredExecutionTargets"
@@ -121,6 +124,9 @@ type ScoringStageChunkInsertRow = [
 type ScoringStageRecord =
   | {
       kind: "header";
+      pricingTargetsTransported?: true;
+      pricingObservedPoolIds?: string[];
+      pricingCarryDisabled?: true;
       schemaVersion: typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
       source: EncodedSourceHeader;
       pool: PoolHeader;
@@ -131,7 +137,7 @@ type ScoringStageRecord =
   | { kind: "source-number"; map: "stablecoinMcapById" | "protocolTvlCaps"; key: string; value: number }
   | { kind: "price-observation-set"; stablecoinId: string }
   | { kind: "price-observation"; stablecoinId: string; observation: DexPriceObs }
-  // `pricingOnlyTargets` and `evictedPricingOnlyKeys` are additive v18 fields; older decoders ignore them.
+  // `pricingOnlyTargets`, `evictedPricingOnlyKeys`, and `pricingTarget` are additive v18 fields; older decoders ignore them.
   | {
       kind: "metric";
       stablecoinId: string;
@@ -139,7 +145,7 @@ type ScoringStageRecord =
       pricingOnlyTargets?: DexMeasuredExecutionTarget[];
       evictedPricingOnlyKeys?: string[];
     }
-  | { kind: "pool"; stablecoinId: string; pool: PoolEntry }
+  | { kind: "pool"; stablecoinId: string; pool: PoolEntry; pricingTarget?: DexMeasuredExecutionTarget }
   | {
       kind: "target";
       lane: TargetLane;
@@ -249,6 +255,11 @@ interface ScoringStageDecoder {
   }>;
   metrics: Map<string, SourcePoolGraph>;
   pancakeMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
+  pricingTargetsTransported?: true;
+  pricingObservedPoolIds?: string[];
+  pricingCarryDisabled?: true;
+  invalidPricingTargetCount: number;
+  pricingTargets: Map<string, DexMeasuredExecutionTarget>;
   slipstreamMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
   pricingOnlyTargets: DexMeasuredExecutionTarget[];
   evictedPricingOnlyKeys: string[];
@@ -312,6 +323,7 @@ function requirePoolVolumeReading(value: unknown): void {
 function buildPoolHeader(poolState: DexLiquidityPoolState): PoolHeader {
   assertTimestamp("registryEvaluatedAtSec", poolState.registryEvaluatedAtSec);
   const {
+    aeroPricing: _aeroPricing,
     metrics: _metrics,
     pancakeMeasuredExecutionTargets: _pancakeMeasuredExecutionTargets,
     slipstreamMeasuredExecutionTargets: _slipstreamMeasuredExecutionTargets,
@@ -326,6 +338,7 @@ function* iterateScoringStageRecords(
   consumeInput: boolean,
   pricingOnlyTargets: readonly DexMeasuredExecutionTarget[],
   evictedPricingOnlyKeys: readonly string[],
+  maxChunkBytes: number,
 ): Generator<ScoringStageRecord> {
   let stablecoinPriceById: Map<string, number> | null = sourceState.stablecoinPriceById;
   let stablecoinMcapById: Map<string, number> | null = sourceState.stablecoinMcapById;
@@ -410,8 +423,9 @@ function* iterateScoringStageRecords(
     });
   }
 
-  yield {
+  const baseHeader: Extract<ScoringStageRecord, { kind: "header" }> = {
     kind: "header",
+    pricingTargetsTransported: true,
     schemaVersion: DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION,
     source: {
       ...source,
@@ -422,6 +436,23 @@ function* iterateScoringStageRecords(
     ...(orphanPricingOnly.length > 0 ? { pricingOnlyTargets: orphanPricingOnly } : {}),
     ...(evictedKeys.length > 0 ? { evictedPricingOnlyKeys: evictedKeys } : {}),
   };
+  const rawObserved = poolState.aeroPricing?.observedPoolIds;
+  const observedBytes = rawObserved?.length ? textEncoder.encode(JSON.stringify(rawObserved)).byteLength : 0;
+  const baseHeaderBytes = rawObserved?.length
+    ? textEncoder.encode(stringifyScoringStageRecord(baseHeader)).byteLength
+    : 0;
+  // Cap observed IDs against both 64 KiB and remaining header headroom; on overflow omit them and disable carry.
+  const maxObservedBytes = Math.min(64 * 1024, Math.max(0, maxChunkBytes - baseHeaderBytes - 64));
+  const carryDisabled = poolState.aeroPricing?.carryDisabled === true || observedBytes > maxObservedBytes;
+  const pricingObservedPoolIds = !carryDisabled && rawObserved?.length ? rawObserved : undefined;
+  yield {
+    ...baseHeader,
+    ...(pricingObservedPoolIds ? { pricingObservedPoolIds } : {}),
+    ...(carryDisabled ? { pricingCarryDisabled: true as const } : {}),
+  };
+  if (consumeInput && poolState.aeroPricing?.observedPoolIds) {
+    poolState.aeroPricing.observedPoolIds = [];
+  }
   if (consumeInput) {
     stablecoinPriceById.clear();
     sourceState.stablecoinPriceById = new Map();
@@ -499,7 +530,10 @@ function* iterateScoringStageRecords(
     };
     for (let index = 0; index < pools.length; index++) {
       const poolEntry = pools[index]!;
-      yield { kind: "pool", stablecoinId, pool: poolEntry };
+      const pricingTarget = poolEntry.project === "aero" && poolEntry.source === "direct_api"
+        ? poolState.aeroPricing?.targets.get(buildMeasuredPoolDirectionKey(stablecoinId, poolEntry.poolId))
+        : undefined;
+      yield { kind: "pool", stablecoinId, pool: poolEntry, pricingTarget };
       if (consumeInput) pools[index] = undefined;
     }
     if (consumeInput) {
@@ -508,6 +542,7 @@ function* iterateScoringStageRecords(
     }
   }
   if (consumeInput) {
+    poolState.aeroPricing?.targets.clear();
     metrics.clear();
     poolState.metrics = new Map();
     metrics = null;
@@ -529,7 +564,7 @@ export function* encodeDexLiquidityScoringStageChunks(
   const buffer = new Uint8Array(maxChunkBytes);
   let payloadBytes = 0;
   let recordCount = 0;
-  for (const record of iterateScoringStageRecords(sourceState, poolState, consumeInput, pricingOnlyTargets, evictedPricingOnlyKeys)) {
+  for (const record of iterateScoringStageRecords(sourceState, poolState, consumeInput, pricingOnlyTargets, evictedPricingOnlyKeys, maxChunkBytes)) {
     const line = stringifyScoringStageRecord(record);
     const separatorBytes = recordCount === 0 ? 0 : 1;
     const encoded = textEncoder.encodeInto(
@@ -591,6 +626,8 @@ function createScoringStageDecoder(): ScoringStageDecoder {
     curveNavStageRejections: [],
     metrics: new Map(),
     pancakeMeasuredExecutionTargets: new Map(),
+    invalidPricingTargetCount: 0,
+    pricingTargets: new Map(),
     slipstreamMeasuredExecutionTargets: new Map(),
     pricingOnlyTargets: [],
     evictedPricingOnlyKeys: [],
@@ -633,8 +670,18 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       if (assessedAt !== undefined && (!Number.isSafeInteger(assessedAt) || assessedAt <= 0)) {
         throw new Error("DEX liquidity scoring stage contains an invalid closure valuation assessment clock");
       }
+      const observed = record.pricingObservedPoolIds;
+      if (observed !== undefined && (!Array.isArray(observed) || observed.some(id => typeof id !== "string" || !id))) {
+        throw new Error("DEX liquidity scoring stage contains invalid pricing observed pool IDs");
+      }
+      if (record.pricingCarryDisabled !== undefined && record.pricingCarryDisabled !== true) {
+        throw new Error("DEX liquidity scoring stage contains invalid pricing carry flag");
+      }
       decoder.sourceHeader = record.source;
       decoder.poolHeader = record.pool;
+      decoder.pricingTargetsTransported = record.pricingTargetsTransported;
+      decoder.pricingCarryDisabled = record.pricingCarryDisabled;
+      decoder.pricingObservedPoolIds = record.pricingCarryDisabled ? undefined : observed;
       if (Array.isArray(record.pricingOnlyTargets)) {
         for (const target of record.pricingOnlyTargets) {
           const parsed = DexMeasuredExecutionTargetSchema.safeParse(target);
@@ -824,6 +871,13 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
         delete record.pool.extra.curveNavSpotQuoteCandidate;
         record.pool.extra.curveNavSpotQuoteRejectedReason = "invalid-policy";
       }
+      if (decoder.pricingTargetsTransported === true && record.pricingTarget !== undefined) {
+        const target = DexMeasuredExecutionTargetSchema.safeParse(record.pricingTarget).data;
+        if (target && record.pool.project === "aero" && record.pool.source === "direct_api" &&
+            target.stablecoinId === record.stablecoinId && target.poolId === record.pool.poolId && validPricingIdentity(target)) {
+          decoder.pricingTargets.set(buildMeasuredPoolDirectionKey(target.stablecoinId, target.poolId), target);
+        } else decoder.invalidPricingTargetCount++;
+      }
       metric.pools.push(record.pool);
       return;
     }
@@ -948,6 +1002,12 @@ function finishScoringStageDecode(decoder: ScoringStageDecoder): {
     },
     poolState: {
       ...decoder.poolHeader,
+      aeroPricing: decoder.pricingTargetsTransported === true ? {
+        targets: decoder.pricingTargets,
+        ...(decoder.pricingObservedPoolIds ? { observedPoolIds: decoder.pricingObservedPoolIds } : {}),
+        ...(decoder.pricingCarryDisabled ? { carryDisabled: true as const } : {}),
+        ...(decoder.invalidPricingTargetCount && { invalidPricingTargetCount: decoder.invalidPricingTargetCount }),
+      } : undefined,
       poolRejections,
       ...(legacyRejectionScopes ? { legacyRejectionScopes: true } : {}),
       metrics: decoder.metrics,

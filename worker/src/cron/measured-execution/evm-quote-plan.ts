@@ -293,6 +293,8 @@ export function createEvmQuotePlanMulticallExecutor(options: {
   maxBatchSize?: number;
   /** Split reviewed multi-call quote aggregates on deterministic OOG; singleton failover is unchanged. */
   splitOnExecutionBudgetError?: boolean;
+  /** All calls for one route must fail over together. */
+  atomicCallCount?: number;
 }): (input: EvmQuotePlanBatchInput) => Promise<EvmMulticall3Result[] | null> {
   return ({ chain, calls, blockNumber, blockHash, chainRpcs, signal, rpcBudget, onBudgetStop }) =>
     fetchEvmMulticall3Aggregate3AtBlock(chain, calls, blockNumber, {
@@ -309,7 +311,7 @@ export function createEvmQuotePlanMulticallExecutor(options: {
         return consumed;
       } } : {}),
       maxRetries: 0,
-      stopOnExecutionBudgetError: options.splitOnExecutionBudgetError === true && calls.length > 1,
+      stopOnExecutionBudgetError: options.splitOnExecutionBudgetError === true && calls.length > (options.atomicCallCount ?? 1),
       ...(options.gas ? { gas: options.gas } : {}),
       multicallBatchSize: options.maxBatchSize == null
         ? calls.length

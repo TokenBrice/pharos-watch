@@ -34,6 +34,8 @@ import {
   buildKnownPoolAddresses,
   type PrimaryPoolCompactionResult,
 } from "./fetch-primary";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
+import { loadAeroPricingCarry, rememberAeroPricingProbeTargets, rememberPricingProbeTargets } from "../measured-execution/persistence";
 import { publishDexPriceChallengerSnapshots } from "./challenger-publish";
 import {
   assessPoolRejectionCoverage,
@@ -95,13 +97,13 @@ import {
 } from "./orchestrator-metadata";
 import {
   buildFluidMeasuredExecutionTargets,
+  buildAeroPricingProbeTargets,
   buildPancakeMeasuredExecutionTargets,
   buildSlipstreamMeasuredExecutionTargets,
   buildUniV3DirectMeasuredExecutionTargets,
   createPricingOnlyCapture,
   type PricingOnlyCapture,
 } from "../measured-execution/inventory";
-import { rememberPricingProbeTargets } from "../measured-execution/persistence";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import { enrichEvmV2ExecutionModels, refreshUsdaV2Price } from "./constant-product-v2";
 import { hasTempoPathUsdCandidate, refreshTempoPathUsdPrice } from "./tempo-price";
@@ -592,6 +594,7 @@ interface DexLiquiditySourceState {
   directApiPhase: DexLiquidityDirectApiPhase;
   pendingPaginationUpdates: PendingDexSourcePaginationUpdate[];
   directApiPools: DexApiPool[];
+  aeroPricing: DexLiquidityPoolState["aeroPricing"];
   pancakeMeasuredExecutionTargets: ReturnType<typeof buildPancakeMeasuredExecutionTargets>;
   slipstreamMeasuredExecutionTargets: ReturnType<typeof buildSlipstreamMeasuredExecutionTargets>;
   pricingOnly: PricingOnlyCapture;
@@ -617,6 +620,8 @@ interface DexLiquidityScoreState {
 interface DexLiquidityPersistenceState {
   persistence: DexLiquidityPersistence;
   challengerPublication: Awaited<ReturnType<typeof publishDexPriceChallengerSnapshots>>;
+  pricingCatalog?: string;
+  pricingCarryRead?: string;
   dexPriceDiagnostics: Awaited<ReturnType<typeof computeDexPrices>>;
   historicalSnapshot: DexLiquidityHistoricalSnapshot;
 }
@@ -771,6 +776,24 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     stablecoinPriceById,
     capturedAt: ctx.syncStartSec,
   };
+  const aeroSource = CIRCUIT_SOURCE.AERO_SLIPSTREAM_API;
+  const aeroFailures = [...directApiPhase.failedSources, ...directApiPhase.degradedSources];
+  const aeroWhole = aeroFailures.includes(aeroSource);
+  const aeroDegradedChains = new Set(aeroFailures.filter(k => k.startsWith(aeroSource + ":")).map(k => k.slice(aeroSource.length + 1)));
+  const builtPricing = buildAeroPricingProbeTargets({
+    pools: directApiPhase.pools, chainAddressToId: lookups.chainAddressToId,
+    primaryPriceById, stablecoinPriceById, nowSec: Math.floor(Date.now() / 1000),
+  });
+  const observedCandidates = [...new Set([
+    ...builtPricing.observedPoolIds,
+    ...(directApiPhase.confirmedPricingOnlyInvalidations ?? []).flatMap(inv =>
+      inv.source === "aero-slipstream" ? [canonicalExitRouteAssetKey(inv.chain, inv.poolAddress)] : []),
+  ])];
+  const aeroPricing = {
+    targets: builtPricing.targets,
+    observedPoolIds: aeroWhole ? observedCandidates
+      : aeroDegradedChains.size ? observedCandidates.filter(id => aeroDegradedChains.has(id.split(":", 1)[0]!)) : [],
+  };
   const pancakeMeasuredExecutionTargets = buildPancakeMeasuredExecutionTargets(directTargetInput);
   const slipstreamMeasuredExecutionTargets = buildSlipstreamMeasuredExecutionTargets(directTargetInput);
   const uniswapV3BscShadowTargets = buildUniV3DirectMeasuredExecutionTargets(directTargetInput);
@@ -793,9 +816,6 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   for (const target of [
     ...pricingOnly.buildFromPools(buildPancakeMeasuredExecutionTargets, directTargetInput).values(),
     ...pricingOnly.buildFromPools(buildSlipstreamMeasuredExecutionTargets, directTargetInput).values(),
-    ...pricingOnly.buildFromPools(buildSlipstreamMeasuredExecutionTargets, {
-      ...directTargetInput, adapterProfileId: "aero-slipstream-metaquoter" as const,
-    }).values(),
     ...pricingOnly.buildFromPools(buildUniV3DirectMeasuredExecutionTargets, directTargetInput).values(),
   ]) pricingOnly.add(target, target.retainedTvlUsd, { authoritative: !valueBoundedPoolIds.has(target.poolId) });
   const fluidDirectResult = directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result;
@@ -993,6 +1013,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     directApiPhase,
     pendingPaginationUpdates,
     directApiPools: directApiPhase.pools,
+    aeroPricing,
     pancakeMeasuredExecutionTargets,
     slipstreamMeasuredExecutionTargets,
     pricingOnly,
@@ -1437,6 +1458,7 @@ async function buildDexLiquidityPoolState(
     metrics,
     poolRejections,
     pancakeMeasuredExecutionTargets: sourceState.pancakeMeasuredExecutionTargets,
+    aeroPricing: sourceState.aeroPricing,
     slipstreamMeasuredExecutionTargets: sourceState.slipstreamMeasuredExecutionTargets,
     stagedMergedCount: staged.mergedCount,
     stagedSkippedCount: staged.skippedCount,
@@ -1631,6 +1653,7 @@ async function persistDexLiquidityScoreState(
         skippedStablecoins: scoreState.retainedPoolsByStablecoin.size,
       },
       dexPriceDiagnostics: {
+        publicationOutcome: "skipped",
         rejectedObservationCount: 0,
         rejectedByStablecoin: [],
         truncatedStablecoins: 0,
@@ -1698,6 +1721,9 @@ async function persistDexLiquidityScoreState(
     providerFamily: "d1", done: persistence.candidateRowsWritten ?? 0, total: persistence.expectedRowCount ?? scoreState.scoreResults.size,
     metadata: { generationId: persistence.generationId },
   });
+  const carryDisabled = poolState.aeroPricing?.carryDisabled === true;
+  const carry = poolState.aeroPricing && !carryDisabled ? await loadAeroPricingCarry(ctx.db,
+    [...sourceState.failedSources, ...(sourceState.degradedSources ?? [])], Math.floor(Date.now() / 1000), ctx.signal) : null;
   const dexPriceDiagnostics = await computeDexPrices({
     db: ctx.db,
     retainedPoolsByStablecoin: scoreState.retainedPoolsByStablecoin,
@@ -1712,6 +1738,18 @@ async function persistDexLiquidityScoreState(
   });
   // The cutover publishes every staged row or nothing, so the candidate count is now live.
   persistence.currentGenerationRows = persistence.candidateRowsWritten;
+  // Only direct CL rows surviving deduplication and final TVL caps can seed Aero pricing.
+  const pricingTargets = [...(poolState.aeroPricing?.targets.values() ?? [])].flatMap(target => {
+    const retained = scoreState.retainedPoolsByStablecoin.get(target.stablecoinId)?.find(pool =>
+      pool.poolId === target.poolId && pool.source === "direct_api" && pool.project === "aero" &&
+      pool.poolType.startsWith("aero-slipstream-"));
+    return retained && Number.isFinite(retained.tvlUsd) && retained.tvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD
+      ? [{ ...target, retainedTvlUsd: retained.tvlUsd }] : [];
+  });
+  const pricingCatalog = dexPriceDiagnostics.publicationOutcome !== "published" ? "already-published"
+    : !poolState.aeroPricing ? "legacy-stage-skipped"
+    : await rememberAeroPricingProbeTargets(ctx.db, publicationGenerationId, pricingTargets, ctx.syncStartSec,
+      ctx.signal, carry, poolState.aeroPricing.observedPoolIds, carryDisabled);
   const catalogNowSec = Math.floor(Date.now() / 1000);
   const admissiblePricingOnlyTargets = pricingOnlyTargets.filter((target) => target.capturedAt <= catalogNowSec);
   if (admissiblePricingOnlyTargets.length > 0 || evictedPricingOnlyKeys.length > 0) {
@@ -1785,6 +1823,8 @@ async function persistDexLiquidityScoreState(
     persistence,
     challengerPublication,
     dexPriceDiagnostics,
+    pricingCatalog,
+    pricingCarryRead: carry?.priorStatus,
     historicalSnapshot,
   };
 }

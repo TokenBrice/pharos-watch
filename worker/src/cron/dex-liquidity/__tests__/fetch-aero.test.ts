@@ -105,7 +105,7 @@ describe("fetchAeroSlipstreamPools", () => {
     expect(result.pools[0]).toMatchObject({
       source: "aero-slipstream",
       chain,
-      poolAddress: CL_POOL,
+      poolAddress: CL_POOL, factoryAddress: factory,
       poolType: "aero-slipstream-1bp",
       ratioObservedAtSec: 1,
       feeRate: 0.0001,

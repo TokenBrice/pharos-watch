@@ -394,14 +394,22 @@ describe("critical publication provider collection", () => {
   });
 
   it("separates AMM route exclusions from unsupported quote assets and RPC failures", async () => {
-    const db = mockD1([]), plan = await buildPlan([TEST_ASSET], db);
+    const db = mockD1([]), plan = await buildPlan([TEST_ASSET], db), poolKey = "ethereum:0x" + "1".repeat(40);
     vi.spyOn(checks, "runPreConsensusAmmProbes").mockResolvedValueOnce({
-      quotes: new Map(), vetoedQuoteAssetIds: new Set(), summary: { status: "partial", rejections: { "chain-probe-failed": 2 } },
-      rejects: { "unsupported-route": 80, "duplicate-route": 3, "quote-asset": 1, identity: 4, "target-age": 5, "quote-age": 6 },
+      quotes: new Map([[TEST_ASSET.id, [{ kind: "dex-execution", source: "uniswap-v3-dex", price: 1, priceUsd: 1,
+        checkedAt: 1e9, observedAt: 1e9, freshnessBudgetSec: 300, chain: "ethereum", poolKey, quoteAssetId: "usdc-circle",
+        quoteSource: "kraken", quoteObservedAt: 1e9, blockNumber: 1, blockHash: "0x" + "a".repeat(64), blockTimestamp: 1e9, generationId: "g1",
+        tvlUsd: 1e5, impactBps: 1, upstreamKeys: [poolKey, "venue:kraken"], executableDepthVerified: true }]]]),
+      vetoedQuoteAssetIds: new Set(),
+      summary: { status: "partial", rejections: { "chain-probe-failed": 2, "measured-active-read-error": 1, "measured-shadow-inventory-limit": 1 } },
+      rejects: { "pricing-catalog-missing-generation": 1, "pricing-catalog-read-error": 1, "pricing-catalog-inventory-limit": 1,
+        "unsupported-route": 80, "duplicate-route": 3, "quote-asset": 1, identity: 4, "target-age": 5, "quote-age": 6 },
     });
     const { providerDiagnostics } = await collectQuotes({ db, plan, chainRpcs });
-    expect(providerDiagnostics.find(d => d.source === "protocol-dex")?.rejectionReasonCounts).toEqual({
-      "unsupported-derivation": 80, blocked: 3, "unsupported-quote": 1, "invalid-shape": 4, stale: 11, "upstream-error": 2 });
+    expect(providerDiagnostics.find(d => d.source === "protocol-dex")).toMatchObject({ ok: true, rejectionReasonCounts: {
+      "missing-provider": 1, "measured-active-read-error": 1, "measured-shadow-inventory-limit": 1,
+      "pricing-catalog-read-error": 1, "pricing-catalog-inventory-limit": 1,
+      "unsupported-derivation": 80, blocked: 3, "unsupported-quote": 1, "invalid-shape": 4, stale: 11, "upstream-error": 2 } });
   });
 
   it("vetoes USDT before AMM probes and expires Polygon conversions at decision time", async () => {

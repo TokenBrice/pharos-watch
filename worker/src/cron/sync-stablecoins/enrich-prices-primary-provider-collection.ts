@@ -518,21 +518,36 @@ export async function buildPrimaryPricePlan(
 
 function ammRejectionReason(reason: string): PricingProviderRejectionReason {
   switch (reason) {
+    case "measured-active-read-error":
+    case "measured-shadow-read-error":
+    case "measured-active-inventory-limit":
+    case "measured-shadow-inventory-limit":
+    case "pricing-catalog-read-error":
+    case "pricing-catalog-inventory-limit": return reason;
     case "quote-asset": return "unsupported-quote";
     case "unsupported-route":
     case "ineligible-target": return "unsupported-derivation";
     case "duplicate-route":
     case "request-budget-exhausted": return "blocked";
+    case "aero-invalid-slot0":
+    case "pricing-catalog-invalid-descriptor":
+    case "factory-pool-mismatch":
     case "identity":
     case "unknown-route":
     case "invalid-quote": return "invalid-shape";
     case "liquidity": return "missing-liquidity";
+    case "pricing-catalog-missing-generation":
     case "usd-conversion": return "missing-provider";
+    case "pricing-catalog-stale-generation":
     case "quote-age":
+    case "pricing-catalog-expired":
     case "target-age":
     case "stale-pinned-block":
     case "future-pinned-block": return "stale";
     case "runtime-deadline-exceeded": return "timeout";
+    case "aero-execution-above-spot":
+    case "aero-small-sell-gap":
+    case "aero-wrong-direction":
     case "sell-depth":
     case "invalid-price-quote": return "price-rejected";
     default: return reason.endsWith("-venue-disagreement") ? "price-rejected" : "upstream-error";
