@@ -45,6 +45,25 @@ function recorder(answer: (url: string, call: Call) => object) {
   vi.stubGlobal("fetch", fetcher);
   return fetcher;
 }
+const sentCalls = (fetcher: ReturnType<typeof recorder>, method?: string, url?: string) => fetcher.mock.calls
+  .filter(([sentUrl]) => url === undefined || sentUrl === url)
+  .map(([, options]) => JSON.parse(String(options.body)) as Call)
+  .filter((call) => method === undefined || call.method === method);
+const logPages = (fetcher: ReturnType<typeof recorder>, url?: string) => sentCalls(fetcher, "eth_getLogs", url).map(logRange);
+const blockHeader = (number: unknown, hash = word(12)) => ({ number, timestamp: RECENT_TIMESTAMP_HEX, hash });
+const configFor = (stablecoinId: string) => MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === stablecoinId)!;
+function baseConservation() {
+  const original = configFor("gusd-gemini");
+  return {
+    config: { ...original, chain: { ...original.chain, chainId: "base" } },
+    entry: { ...getMintBurnConservationRuntimeEntry(original)!, chainId: "base" },
+  };
+}
+function boundaryAnswer(call: Call) {
+  if (call.method !== "eth_getBlockByNumber") return { result: word(100) };
+  const opening = call.params[0] === "0x64";
+  return { result: { number: opening ? "0x64" : "0x66", timestamp: opening ? "0x3e8" : "0x400", hash: word(opening ? 10 : 12) } };
+}
 function admitted(chainId = "base"): readonly RpcEndpoint[] {
   return mintBurnRpcEndpoints(chainId, "alchemy-test", buildChainRpcs("alchemy-test", undefined, { dwellirApiKey: "dwellir-test" }));
 }
@@ -69,7 +88,7 @@ function baseSyncInput(overrides: Partial<Parameters<typeof syncMintBurnConfig>[
 describe("mint/burn EVM response identity", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-  const config = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "dai-makerdao")!;
+  const config = configFor("dai-makerdao");
   const mint = config.events.find((event) => event.direction === "mint")!;
   const topics = [{ index: 0, value: mint.topicHash }, mint.filterTopic!];
   const endpoints = mintBurnRpcEndpoints("ethereum", "alchemy-test");
@@ -97,7 +116,7 @@ describe("mint/burn EVM response identity", () => {
           const filter = call.params[0] as { topics: (string | null)[] };
           return { result: filter.topics[1] === word(0) ? corrupted ? logs : [validLog()] : [] };
         }
-        return { result: { number: call.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: word(12) } };
+        return { result: blockHeader(call.params[0]) };
       });
       const input = baseSyncInput({
         db: mockD1([{ match: "cache", rows: [] }, { match: "mint_burn_events", rows: [] },
@@ -164,8 +183,7 @@ describe("mint/burn ordered RPC fallback", () => {
     const budget = createBudget(20);
     expect(await fetchMintBurnLogs(endpoints, "0xabc", [], 1, 50_000, budget))
       .toMatchObject({ complete: true, scannedToBlock: 50_000, calls: 2 });
-    const pages = fetcher.mock.calls.map(([, options]) => JSON.parse(String(options.body)) as Call)
-      .filter((call) => call.method === "eth_getLogs").map(logRange);
+    const pages = logPages(fetcher);
     expect(pages.map((page) => Number(page.toBlock) - Number(page.fromBlock) + 1)).toEqual([10_000, 50_000]);
     expect(budget.count).toBe(4);
     expect(meter.mock.calls).toEqual([[1], [1]]);
@@ -187,17 +205,17 @@ describe("mint/burn ordered RPC fallback", () => {
     const eth = admitted("ethereum"), ethHeads = new Map<string, number>(), b1 = createBudget(1000);
     const f1 = recorder((_, c) => ({ result: c.method === "eth_blockNumber" ? "0xc350" : [] }));
     for (let i = 0; i < 130; i++) expect(await fetchMintBurnLogs(eth, "0xabc", [], 1, 50_000, b1, undefined, { endpointHeads: ethHeads })).toMatchObject({ complete: true, scannedToBlock: 50_000 });
-    expect([b1.count, f1.mock.calls.filter(([, o]) => (JSON.parse(String(o.body)) as Call).method === "eth_blockNumber").length, f1.mock.calls.every(([u]) => u === eth[0].url)]).toEqual([651, 1, true]);
+    expect([b1.count, sentCalls(f1, "eth_blockNumber").length, f1.mock.calls.every(([u]) => u === eth[0].url)]).toEqual([651, 1, true]);
 
     const base = admitted(), baseHeads = new Map<string, number>([[base[0].url, 50_000]]);
     const f2 = recorder((u, c) => c.method === "eth_blockNumber" ? { result: "0xc2ec" } : u === base[0].url ? unavailable : { result: [] });
     const b2 = createBudget(25);
     for (let i = 0; i < 2; i++) expect(await fetchMintBurnLogs(base, "0xabc", [], 49_000, 50_000, b2, undefined, { endpointHeads: baseHeads })).toMatchObject({ complete: false, scannedToBlock: 49_900, failureReason: "provider-head-lag" });
-    expect([baseHeads.get(base[0].url), baseHeads.get(base[1].url), f2.mock.calls.filter(([, o]) => (JSON.parse(String(o.body)) as Call).method === "eth_blockNumber").length]).toEqual([50_000, 49_900, 1]);
+    expect([baseHeads.get(base[0].url), baseHeads.get(base[1].url), sentCalls(f2, "eth_blockNumber").length]).toEqual([50_000, 49_900, 1]);
 
     const f3 = recorder((u, c) => c.method === "eth_blockNumber" ? { result: "0xc350" } : u === base[0].url && Number(logRange(c).fromBlock) === 1 ? { result: [] } : unavailable);
     expect(await fetchMintBurnLogs(base, "0xabc", [], 1, 50_000, createBudget(20))).toMatchObject({ complete: false, scannedToBlock: 10_000 });
-    expect(f3.mock.calls.map(([, o]) => JSON.parse(String(o.body)) as Call).filter((c) => c.method === "eth_getLogs").map((c) => Number(logRange(c).fromBlock))).toEqual([1, 10_001, 10_001]);
+    expect(logPages(f3).map((page) => Number(page.fromBlock))).toEqual([1, 10_001, 10_001]);
   });
 
   it.each(["ethereum", "arbitrum", "base"])("does not advance %s's finalized scan cursor past a lagging fallback head", async (chain) => {
@@ -208,7 +226,7 @@ describe("mint/burn ordered RPC fallback", () => {
         return { result: `0x${(url === endpoints[0].url ? 50_000 : fallbackHead).toString(16)}` };
       }
       if (call.method === "eth_getBlockByNumber" && url === endpoints[1].url) {
-        return { result: { number: call.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: word(12) } };
+        return { result: blockHeader(call.params[0]) };
       }
       // This provider would silently accept a future toBlock and return empty logs.
       return url === endpoints[0].url ? unavailable : { result: [] };
@@ -229,13 +247,12 @@ describe("mint/burn ordered RPC fallback", () => {
     const retry = await syncMintBurnConfig({ ...input, scanTo: fallbackHead });
     expect(retry.newLastBlock).toBe(fallbackHead);
     expect(retry.scanCoverage).toMatchObject({ fromBlock: 1, toBlock: fallbackHead, fromTimestamp: RECENT_TIMESTAMP, toTimestamp: RECENT_TIMESTAMP });
-    const fallbackPages = fetcher.mock.calls.filter(([url]) => url === endpoints[1].url)
-      .map(([, options]) => JSON.parse(String(options.body)) as Call).filter((call) => call.method === "eth_getLogs");
-    expect(fallbackPages.every((call) => Number(logRange(call).toBlock) <= fallbackHead)).toBe(true);
+    const fallbackPages = logPages(fetcher, endpoints[1].url);
+    expect(fallbackPages.every((page) => Number(page.toBlock) <= fallbackHead)).toBe(true);
   });
 
   it("resolves supply-proof boundary and event timestamps in ascending block order so budget-capped scans keep a retryable frontier", async () => {
-    const swan = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "swanusd-swan")!;
+    const swan = configFor("swanusd-swan");
     const fromBlock = swan.startBlock, scanTo = fromBlock + 100;
     const mintLogs = Array.from({ length: 60 }, (_, idx) => makeMintLog(swan.contractAddress, swan.decimals, fromBlock + 10 + idx, idx, 100, 1000));
     const timestampBatches: number[][] = [];
@@ -246,7 +263,7 @@ describe("mint/burn ordered RPC fallback", () => {
       }
       if (call.method === "eth_getBlockByNumber") {
         const idx = Number(call.params[0]) - (fromBlock + 10);
-        return { result: { number: call.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: idx >= 0 && idx < 60 ? word(100 + idx) : word(12) } };
+        return { result: blockHeader(call.params[0], idx >= 0 && idx < 60 ? word(100 + idx) : word(12)) };
       }
       return { result: null };
     });
@@ -270,7 +287,7 @@ describe("mint/burn ordered RPC fallback", () => {
   });
 
   it("certifies a shortened partial-frontier prefix for a paged pending config under the 25-request extended cap", async () => {
-    const swan = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "swanusd-swan")!;
+    const swan = configFor("swanusd-swan");
     const key = mintBurnConfigKey(swan), fromBlock = swan.startBlock, chainHead = fromBlock + 100_000, dwellir = admitted("ethereum")[0]!;
     const allMintLogs = Array.from({ length: 550 }, (_, idx) => makeMintLog(swan.contractAddress, swan.decimals, fromBlock + 100 + idx * 65, idx, 200, 2000));
     const hashByBlock = new Map(allMintLogs.map((log) => [Number(log.blockNumber), log.blockHash]));
@@ -280,7 +297,7 @@ describe("mint/burn ordered RPC fallback", () => {
         const lo = Number(f.fromBlock), hi = Number(f.toBlock);
         return { result: Array.isArray(f.topics) && f.topics[1] === word(0) ? allMintLogs.filter((l) => Number(l.blockNumber) >= lo && Number(l.blockNumber) <= hi) : [] };
       }
-      if (call.method === "eth_getBlockByNumber") return { result: { number: call.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: hashByBlock.get(Number(call.params[0])) ?? word(12) } };
+      if (call.method === "eth_getBlockByNumber") return { result: blockHeader(call.params[0], hashByBlock.get(Number(call.params[0])) ?? word(12)) };
       if (call.method === "eth_call") return { result: Number(call.params[1]) < fromBlock ? "0x" : word(10_000) };
       return { result: null };
     });
@@ -332,7 +349,7 @@ describe("mint/burn ordered RPC fallback", () => {
     const meter = vi.spyOn(credits, "recordDwellirCredits");
     recorder((url, call) => {
       if (url === endpoints[0].url) return unavailable;
-      return { result: call.method === "eth_blockNumber" ? "0x66" : { number: "0x66", timestamp: RECENT_TIMESTAMP_HEX, hash: word(12) } };
+      return { result: call.method === "eth_blockNumber" ? "0x66" : blockHeader("0x66") };
     });
     expect(await getMintBurnFinalizedHead("base", endpoints, createBudget(20))).toMatchObject({ number: 102 });
     expect(await resolveMintBurnBlockTimestamps(endpoints, [102], createBudget(20), { blockHashes: new Map([[102, word(12)]]) })).toEqual(new Map([[102, RECENT_TIMESTAMP]]));
@@ -358,17 +375,11 @@ describe("mint/burn ordered RPC fallback", () => {
 
   it("uses the ordered fallback for pinned conservation boundaries", async () => {
     const endpoints = admitted();
-    const original = MINT_BURN_CONFIGS.find((config) => config.stablecoinId === "gusd-gemini")!;
-    const config = { ...original, chain: { ...original.chain, chainId: "base" } };
-    const entry = { ...getMintBurnConservationRuntimeEntry(original)!, chainId: "base" };
+    const { config, entry } = baseConservation();
     const meter = vi.spyOn(credits, "recordDwellirCredits");
     const fetcher = recorder((url, call) => {
       if (url === endpoints[0].url) return unavailable;
-      if (call.method === "eth_getBlockByNumber") {
-        const opening = call.params[0] === "0x64";
-        return { result: { number: opening ? "0x64" : "0x66", timestamp: opening ? "0x3e8" : "0x400", hash: word(opening ? 10 : 12) } };
-      }
-      return { result: word(100) };
+      return boundaryAnswer(call);
     });
     const budget = createBudget(20);
     const result = await fetchConservationBoundaries({ requests: [{ key: "one", config, fromBlock: 101, toBlock: 102 }],
@@ -383,17 +394,8 @@ describe("mint/burn ordered RPC fallback", () => {
     expect(admitted("bsc")[0]).toMatchObject({ operator: "dwellir", stateHistory: "archive", logsHistory: "full" });
     const baseEndpoints = admitted("base");
     const endpoints: RpcEndpoint[] = [{ ...baseEndpoints[0], stateHistory: "recent" }, ...baseEndpoints.slice(1)];
-    const original = MINT_BURN_CONFIGS.find(config => config.stablecoinId === "gusd-gemini")!;
-    const config = { ...original, chain: { ...original.chain, chainId: "base" } };
-    const entry = { ...getMintBurnConservationRuntimeEntry(original)!, chainId: "base" };
-    const fetcher = recorder((_, call) => {
-      if (call.method === "eth_getBlockByNumber") {
-        const opening = call.params[0] === "0x64";
-        return { result: { number: opening ? "0x64" : "0x66", timestamp: opening ? "0x3e8" : "0x400",
-          hash: word(opening ? 10 : 12) } };
-      }
-      return { result: word(100) };
-    });
+    const { config, entry } = baseConservation();
+    const fetcher = recorder((_, call) => boundaryAnswer(call));
     const result = await fetchConservationBoundaries({ requests: [{ key: "recent", config, fromBlock: 101, toBlock: 102 }],
       rpcEndpointsByChain: new Map([["base", endpoints]]), budget: createBudget(20), checkedAt: 1100, lawFor: () => entry });
     expect(result.get("recent")).toMatchObject({ status: "ready" });
@@ -407,9 +409,7 @@ describe("mint/burn ordered RPC fallback", () => {
 
   it.each(["budget", "deadline"])("preserves the conservation %s reason when fallback cannot start", async (kind) => {
     const endpoints = admitted();
-    const original = MINT_BURN_CONFIGS.find((config) => config.stablecoinId === "gusd-gemini")!;
-    const config = { ...original, chain: { ...original.chain, chainId: "base" } };
-    const entry = { ...getMintBurnConservationRuntimeEntry(original)!, chainId: "base" };
+    const { config, entry } = baseConservation();
     const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
     const fetcher = recorder(() => {
       if (kind === "deadline") clock.mockReturnValue(1100);
@@ -478,11 +478,11 @@ describe("mint/burn ordered RPC fallback", () => {
     ("uses %s's validated finalized header, not its raw tip or a common block margin", async (chain) => {
       const endpoints = admitted(chain);
       const fetcher = recorder((_url, call) => ({ result: call.method === "eth_blockNumber" ? "0xffff"
-        : { number: "0x1234", timestamp: RECENT_TIMESTAMP_HEX, hash: word(12) } }));
+        : blockHeader("0x1234") }));
       expect(await getMintBurnFinalizedHead(chain, endpoints, createBudget(20))).toEqual({
         number: 4660, timestamp: RECENT_TIMESTAMP, hash: word(12),
       });
-      const calls = fetcher.mock.calls.map(([, options]) => JSON.parse(String(options.body)) as Call);
+      const calls = sentCalls(fetcher);
       expect(calls.every(call => call.method === "eth_getBlockByNumber" && call.params[0] === "finalized")).toBe(true);
     });
 
@@ -495,7 +495,7 @@ describe("mint/burn ordered RPC fallback", () => {
     expect(await getMintBurnFinalizedHead("base", admitted("base"), createBudget(20))).toMatchObject({ number: 102 });
 
     const eps = admitted().map((e, i) => i === 0 ? { ...e, finalizedTagUnsupported: true } : e);
-    const f2 = recorder(() => ({ result: { number: "0x66", timestamp: RECENT_TIMESTAMP_HEX, hash: word(12) } }));
+    const f2 = recorder(() => ({ result: blockHeader("0x66") }));
     expect([await getMintBurnFinalizedHead("base", eps, createBudget(20)), f2.mock.calls.map(([u]) => u)]).toEqual([expect.objectContaining({ number: 102 }), [eps[1]!.url]]);
     f2.mockClear();
     expect([await getMintBurnFinalizedHead("base", eps.map((e) => ({ ...e, finalizedTagUnsupported: true })), createBudget(20)), f2.mock.calls.length]).toEqual([null, 0]);
@@ -503,7 +503,7 @@ describe("mint/burn ordered RPC fallback", () => {
     for (const header of [null, { number: "0x66", timestamp: "0x400", hash: "0xbad" }, { number: "0x20000000000000", timestamp: "0x400", hash: word(12) }]) {
       const f3 = recorder(() => ({ result: header }));
       expect(await getMintBurnFinalizedHead("base", admitted(), createBudget(20))).toBeNull();
-      expect(f3.mock.calls.every(([, o]) => { const c = JSON.parse(String(o.body)) as Call; return c.method === "eth_getBlockByNumber" && c.params[0] === "finalized"; })).toBe(true);
+      expect(sentCalls(f3).every((c) => c.method === "eth_getBlockByNumber" && c.params[0] === "finalized")).toBe(true);
     }
   });
 });
@@ -649,13 +649,13 @@ describe("Dwellir-archive admission and prefetch", () => {
     const xl = mintBurnRpcEndpoints("xlayer", "alchemy-test", rpcs);
     const f = recorder((u, call) => call.method === "eth_blockNumber" ? { result: "0x61a8" } : u === xl[0].url ? unavailable : { result: [] });
     expect(await fetchMintBurnLogs(xl, "0xabc", [], 1, 25_000, createBudget(20))).toMatchObject({ complete: true, scannedToBlock: 25_000 });
-    expect(f.mock.calls.filter(([u]) => u === xl[1].url).map(([, o]) => JSON.parse(String(o.body)) as Call).filter((c) => c.method === "eth_getLogs").map((c) => Number(logRange(c).toBlock) - Number(logRange(c).fromBlock) + 1)).toEqual([10_000, 10_000, 5_000]);
+    expect(logPages(f, xl[1].url).map((page) => Number(page.toBlock) - Number(page.fromBlock) + 1)).toEqual([10_000, 10_000, 5_000]);
     recorder(() => ({ result: [] }));
     expect(await fetchMintBurnLogs(mintBurnRpcEndpoints("astar", "", rpcs), "0xabc", [], 1, 2_048, createBudget(10))).toMatchObject({ complete: true, calls: 2 });
-    const astarEp = mintBurnRpcEndpoints("astar", "", rpcs), daiCfg = MINT_BURN_CONFIGS.find((e) => e.stablecoinId === "dai-makerdao")!;
+    const astarEp = mintBurnRpcEndpoints("astar", "", rpcs), daiCfg = configFor("dai-makerdao");
     recorder((_u, c) => c.method === "eth_getLogs"
       ? { result: [makeMintLog(daiCfg.contractAddress, daiCfg.decimals, 50, 0, 10, 20)] }
-      : { result: { number: c.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: word(10) } });
+      : { result: blockHeader(c.params[0], word(10)) });
     const repRes = await syncMintBurnConfig(baseSyncInput({ db: mockD1([{ match: "cache", rows: [] }, { match: "mint_burn", rows: [] }]), config: daiCfg, key: "dai-repeat-page", fromBlock: 1, scanTo: 2_048, chainHead: 2_048, rpcEndpoints: astarEp }));
     expect([repRes.newLastBlock, repRes.scanCoverage, repRes.summary.sourceFailureReason]).toEqual([null, undefined, "invalid-raw-log"]);
     const [a, b] = [`0x${"a1".padStart(40, "0")}`, `0x${"b2".padStart(40, "0")}`], v = createMintBurnLogIdentityValidator(), h = new Map<string, number>(), eps = admitted("ethereum");
@@ -663,9 +663,9 @@ describe("Dwellir-archive admission and prefetch", () => {
     recorder((_u, c) => c.method === "eth_blockNumber" ? { result: "0x66" } : { result: [(c.params[0] as { topics: (string | null)[] }).topics[1] === word(0) ? mk(a, word(11), true, 0) : mk(b, word(12), false, 1)] });
     expect((await fetchMintBurnLogsMultiAddress(eps, [a, b], [{ index: 0, value: MINT_BURN_TRANSFER_TOPIC }, { index: 1, value: word(0) }], 100, 102, createBudget(20), undefined, { endpointHeads: h, validator: v, maxCalls: 10 })).resultsByAddress.get(a)?.logs).toHaveLength(1);
     expect(await fetchMintBurnLogsMultiAddress(eps, [a, b], [{ index: 0, value: MINT_BURN_TRANSFER_TOPIC }, { index: 2, value: word(0) }], 100, 102, createBudget(20), undefined, { endpointHeads: h, validator: v, maxCalls: 10 })).toMatchObject({ forkConflict: true, resultsByAddress: new Map() });
-    const dai = MINT_BURN_CONFIGS.find((e) => e.stablecoinId === "dai-makerdao")!, calls: Array<{ fromBlock: string; toBlock: string }> = [];
+    const dai = configFor("dai-makerdao"), calls: Array<{ fromBlock: string; toBlock: string }> = [];
     let failTop = true;
-    recorder((_u, c) => c.method === "eth_getLogs" ? (calls.push(logRange(c)), { result: [] }) : failTop && Number(c.params[0]) > 103 ? { result: null } : { result: { number: c.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: word(12) } });
+    recorder((_u, c) => c.method === "eth_getLogs" ? (calls.push(logRange(c)), { result: [] }) : failTop && Number(c.params[0]) > 103 ? { result: null } : { result: blockHeader(c.params[0]) });
     const base = baseSyncInput({
       db: mockD1([{ match: "cache", rows: [] }, { match: "mint_burn", rows: [] }]), config: dai, key: "dai-pf",
       tier: "extended", fromBlock: 101, scanTo: 104, chainHead: 104, rpcEndpoints: mintBurnRpcEndpoints("ethereum", "alchemy-test"), configBudgetLimit: 25,
@@ -680,7 +680,7 @@ describe("Dwellir-archive admission and prefetch", () => {
 
   it.each(["ok", "receipt-hash", "log-hash", "removed", "reverted"] as const)(
     "enforces single-endpoint receipt hash and log identity (%s)", async (mode) => {
-      const cfg = MINT_BURN_CONFIGS.find((e) => e.stablecoinId === "usdai-usd-ai")!;
+      const cfg = configFor("usdai-usd-ai");
       const eps = [mintBurnRpcEndpoints("arbitrum", "alchemy-test")[0]!];
       expect(eps).toHaveLength(1);
       const tx = word(99), bHash = word(42), log = {
@@ -689,7 +689,7 @@ describe("Dwellir-archive admission and prefetch", () => {
       };
       recorder((_u, call) => {
         if (call.method === "eth_getLogs") return { result: (call.params[0] as { topics: (string | null)[] }).topics[1] === word(0) ? [log] : [] };
-        if (call.method === "eth_getBlockByNumber") return { result: { number: call.params[0], timestamp: RECENT_TIMESTAMP_HEX, hash: bHash } };
+        if (call.method === "eth_getBlockByNumber") return { result: blockHeader(call.params[0], bHash) };
         if (call.method === "eth_getTransactionByHash") return { result: { hash: tx, to: null, input: "0x", blockHash: mode === "receipt-hash" ? word(43) : bHash } };
         return { result: { transactionHash: tx, to: null, status: mode === "reverted" ? "0x0" : "0x1", blockHash: mode === "receipt-hash" ? word(43) : bHash,
           logs: [{ ...log, blockHash: mode === "log-hash" ? word(43) : bHash, removed: mode === "removed" }] } };
