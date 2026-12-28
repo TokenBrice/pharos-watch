@@ -172,8 +172,13 @@ export type ClientMintAuthorityStatus =
   | "inherited-authority"
   | "unknown";
 
-/** A state-bearing curated notice in the list projection; its message and sources stay in the detail projection. */
-export type StablecoinClientAlert = Pick<CoinNotice, "type" | "title" | "kind" | "deadline" | "asOf" | "chains" | "chainPagesOnly">;
+/** A state-bearing curated notice in the list projection; message and sources are projected only for `chainPagesOnly` alerts whose dossier omits them. */
+export type StablecoinClientAlert = Pick<
+  CoinNotice,
+  "type" | "title" | "kind" | "deadline" | "asOf" | "chains" | "chainPagesOnly" | "sources"
+> & {
+  message?: CoinNotice["message"];
+};
 
 export type StablecoinClientListMeta = Pick<StablecoinMeta, (typeof STABLECOIN_CLIENT_LIST_FIELDS)[number]> & {
   /** Chain IDs are derived from contracts and tradedContracts at build time. */
@@ -191,7 +196,7 @@ export type StablecoinClientListMeta = Pick<StablecoinMeta, (typeof STABLECOIN_C
   hasCuratedReserves?: boolean;
   /** Compact yield taxonomy badge; source-specific yield configuration stays in detail. */
   yieldType?: NonNullable<StablecoinMeta["yieldConfig"]>["yieldType"];
-  /** Danger, paused, deadline and other chain-scoped notices in authored order (never resolved history), for cross-coin state chips and chain pages; messages and sources stay in detail. */
+  /** Danger, paused, deadline and other chain-scoped notices in authored order (never resolved history), for cross-coin state chips and chain pages; message and sources are included only for `chainPagesOnly` alerts. */
   alerts?: StablecoinClientAlert[];
 };
 

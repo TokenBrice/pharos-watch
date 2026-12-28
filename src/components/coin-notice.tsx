@@ -223,7 +223,7 @@ function NoticeFooter({ notice }: { notice: DisplayNotice }) {
   );
 }
 
-function NoticeBody({ notice, dateLine }: { notice: DisplayNotice; dateLine?: ReactNode }) {
+export function NoticeBody({ notice, dateLine }: { notice: DisplayNotice; dateLine?: ReactNode }) {
   return (
     <>
       {dateLine}

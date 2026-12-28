@@ -8,7 +8,7 @@ import { daysUntilIsoDate, isSpentDeadline, type CoinState } from "@shared/lib/c
 import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import type { StablecoinClientAlert } from "@shared/types/stablecoin-client-meta";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { formatNoticeDeadline } from "@/components/coin-notice";
+import { formatNoticeDeadline, NoticeBody } from "@/components/coin-notice";
 import { CoinStateChip } from "@/components/coin-state-chip";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
@@ -35,8 +35,10 @@ type ScopedNoticeGroup = {
  * Notices tracked coins scope to this chain (a chain-only cutoff, a bridge
  * sunset), read from the curated list projection so they show whatever the
  * chain read says and however far off the date is. Coins sharing one event
- * (same type, title and date) share one row. Resolved history never shows; a
- * spent deadline drops once the visitor's clock is known.
+ * (same type, title, date, and chain-only body) share one row. `chainPagesOnly`
+ * alerts render their message and sources inline because coin dossiers omit
+ * them. Resolved history never shows; a spent deadline drops once the
+ * visitor's clock is known.
  */
 function ChainScopedNotices({ chainId, chainName }: { chainId: string; chainName: string }) {
   const nowMs = useUtcDayNowMs();
@@ -47,7 +49,7 @@ function ChainScopedNotices({ chainId, chainName }: { chainId: string; chainName
       for (const alert of coin.alerts ?? []) {
         if (!alert.chains?.includes(chainId) || alert.kind === "history") continue;
         if (nowSec !== null && isSpentDeadline(alert, nowSec)) continue;
-        const key = [alert.type, alert.title, alert.deadline ?? ""].join("|");
+        const key = [alert.type, alert.title, alert.deadline ?? "", alert.chainPagesOnly ? alert.message ?? "" : ""].join("|");
         const group = byKey.get(key);
         if (!group) byKey.set(key, { key, alert, coins: [coin] });
         else if (!group.coins.includes(coin)) group.coins.push(coin);
@@ -70,30 +72,35 @@ function ChainScopedNotices({ chainId, chainName }: { chainId: string; chainName
         <h2 id="chain-scoped-notices-heading" className="text-sm font-semibold text-foreground">
           {groups.length === 1 ? "Holder notice" : "Holder notices"} for {chainName}
         </h2>
-        <ul className="mt-1 space-y-1 text-sm">
+        <ul className="mt-1.5 space-y-2 text-sm">
           {groups.map(({ key, alert, coins }) => (
-            <li key={key} className="flex flex-wrap items-baseline gap-x-2">
-              <span>
-                {coins.map((coin, index) => (
-                  <Fragment key={coin.id}>
-                    {index > 0 ? ", " : null}
-                    <Link
-                      href={buildStablecoinUrl(coin.id)}
-                      prefetch={false}
-                      className="pharos-focus-ring rounded-sm font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
-                    >
-                      {coin.symbol}
-                    </Link>
-                  </Fragment>
-                ))}
-                : <span className="font-normal text-foreground/80">{alert.title}</span>
-              </span>
-              {/* Flex gaps drop whitespace visually; the space keeps "closes Jan 12" in the text and accessible name. */}
-              {" "}
-              {alert.deadline ? (
-                <span className="text-xs font-medium text-muted-foreground" data-notice-deadline={alert.deadline}>
-                  {formatNoticeDeadline(alert.deadline, daysUntilIsoDate(alert.deadline, nowSec))}
+            <li key={key}>
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <span>
+                  {coins.map((coin, index) => (
+                    <Fragment key={coin.id}>
+                      {index > 0 ? ", " : null}
+                      <Link
+                        href={buildStablecoinUrl(coin.id)}
+                        prefetch={false}
+                        className="pharos-focus-ring rounded-sm font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
+                      >
+                        {coin.symbol}
+                      </Link>
+                    </Fragment>
+                  ))}
+                  : <span className="font-normal text-foreground/80">{alert.title}</span>
                 </span>
+                {/* Flex gaps drop whitespace visually; the space keeps "closes Jan 12" in the text and accessible name. */}
+                {" "}
+                {alert.deadline ? (
+                  <span className="text-xs font-medium text-muted-foreground" data-notice-deadline={alert.deadline}>
+                    {formatNoticeDeadline(alert.deadline, daysUntilIsoDate(alert.deadline, nowSec))}
+                  </span>
+                ) : null}
+              </div>
+              {alert.chainPagesOnly && (alert.message || alert.sources?.length) ? (
+                <NoticeBody notice={alert} />
               ) : null}
             </li>
           ))}

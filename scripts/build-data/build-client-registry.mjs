@@ -225,13 +225,15 @@ export function projectLiveReserveAdapter(coin) {
  * State-bearing notices for cross-coin surfaces: every danger notice plus paused
  * and deadline notices, and any other chain-scoped notice (for its chain page),
  * never resolved history, with any chain scope. Messages and sources stay in the
- * detail projection; undefined when none apply.
+ * detail projection except on `chainPagesOnly` notices, whose dossier omits them;
+ * undefined when none apply.
  */
 export function projectAlerts(coin) {
   const alerts = [];
   for (const notice of coin?.notices ?? []) {
     if (notice?.kind === "history") continue;
     if (notice?.type !== "danger" && notice?.kind !== "paused" && notice?.kind !== "deadline" && !notice?.chains?.length) continue;
+    const chainOnlySources = notice.chainPagesOnly ? projectLinks(notice.sources) : undefined;
     alerts.push({
       type: notice.type,
       title: notice.title,
@@ -239,7 +241,11 @@ export function projectAlerts(coin) {
       ...(notice.deadline ? { deadline: notice.deadline } : {}),
       ...(notice.asOf ? { asOf: notice.asOf } : {}),
       ...(notice.chains?.length ? { chains: [...notice.chains] } : {}),
-      ...(notice.chainPagesOnly ? { chainPagesOnly: true } : {}),
+      ...(notice.chainPagesOnly ? {
+        chainPagesOnly: true,
+        ...(typeof notice.message === "string" && notice.message.length > 0 ? { message: notice.message } : {}),
+        ...(chainOnlySources?.length ? { sources: chainOnlySources } : {}),
+      } : {}),
     });
   }
   return alerts.length > 0 ? alerts : undefined;

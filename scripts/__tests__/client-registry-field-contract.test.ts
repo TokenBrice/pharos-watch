@@ -68,7 +68,7 @@ describe("client registry field contract", () => {
     expect(projectListCoin({ id: "alerts-test", notices }, LIST_F, "core-stablecoin")).toHaveProperty("alerts", [
       { type: "danger", title: "Halted", kind: "paused", asOf: "2026-10-30" },
       { type: "info", title: "Wind-down", kind: "deadline", deadline: "2027-01-31" },
-      { type: "warning", title: "Noble route closes", kind: "deadline", deadline: "2027-01-12", chains: ["noble"], chainPagesOnly: true },
+      { type: "warning", title: "Noble route closes", kind: "deadline", deadline: "2027-01-12", chains: ["noble"], chainPagesOnly: true, message: "M", sources: [{ label: "Noble docs", url: "https://example.com/noble" }] },
       { type: "warning", title: "Noble bridge caveat", chains: ["noble"] },
       { type: "info", title: "Abstract note", asOf: "2026-11-20", chains: ["abstract"] },
     ]);
