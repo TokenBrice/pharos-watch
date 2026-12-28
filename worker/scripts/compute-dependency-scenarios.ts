@@ -266,7 +266,7 @@ async function requireChunkReader(queryD1: DependencyScenarioD1Query, expectedVe
 }
 export async function main(
   argv: readonly string[] = process.argv.slice(2),
-  options: { queryD1?: DependencyScenarioD1Query; env?: NodeJS.ProcessEnv; fetchImpl?: typeof fetch } = {},
+  options: { queryD1?: DependencyScenarioD1Query; env?: NodeJS.ProcessEnv; fetchImpl?: typeof fetch; cwd?: string } = {},
 ): Promise<void> {
   const env = options.env ?? process.env;
   const { values } = parseStrictCliArgs(argv, { options: { mode: { type: "string" }, "out-dir": { type: "string" }, input: { type: "string" }, publication: { type: "string" }, "trusted-ref": { type: "string" } } });
@@ -312,13 +312,27 @@ export async function main(
     }
     let provenance: SafetyScoreV9PublicationProvenance | null = null;
     if (provenanceRow !== undefined) {
-      provenance = parseSafetyScoreV9PublicationProvenance(provenanceRow.value, { requireCanonical: true });
+      const parsedProvenance = parseSafetyScoreV9PublicationProvenance(provenanceRow.value, { requireCanonical: true });
+      if (provenanceRow.updated_at !== parsedProvenance.publishedAtSec) {
+        throw new Error("accepted-publication-provenance-mismatch");
+      }
       if (
-        provenanceRow.updated_at !== publication.publishedAtSec ||
-        provenance.publishedAtSec !== publication.publishedAtSec ||
-        provenance.publicationGenerationId !== publication.publicationGenerationId ||
-        provenance.evaluationBuildDigest !== publication.evaluationBuildDigest
+        parsedProvenance.publishedAtSec === publication.publishedAtSec &&
+        parsedProvenance.publicationGenerationId === publication.publicationGenerationId &&
+        parsedProvenance.evaluationBuildDigest === publication.evaluationBuildDigest
       ) {
+        provenance = parsedProvenance;
+      } else if (
+        parsedProvenance.publishedAtSec < publication.publishedAtSec &&
+        parsedProvenance.publicationGenerationId !== publication.publicationGenerationId
+      ) {
+        // A rolled-back pre-cutover Worker can accept a newer publication without
+        // clearing HEAD's older provenance sidecar. Treat only a canonical,
+        // clock-consistent, strictly older prior-generation sidecar as stale so
+        // resolve-source can attempt the historical committed-manifest fallback
+        // (which still fails closed with provenance-missing if unprovable).
+        provenance = null;
+      } else {
         throw new Error("accepted-publication-provenance-mismatch");
       }
     }
@@ -354,7 +368,7 @@ export async function main(
     if (typeof captureRegistryFingerprint !== "string") throw new Error("dependency-scenario-source-capture-registry-unavailable");
     const provenance = readOptionalProvenanceForSource(directory, source);
     const resolved = resolveDependencyScenarioEvaluatorSource({
-      cwd: process.cwd(),
+      cwd: options.cwd ?? process.cwd(),
       trustedRef: values["trusted-ref"] as string,
       evaluationBuildDigest: source.safetyScoreIdentity.evaluationBuildDigest,
       captureRegistryFingerprint,

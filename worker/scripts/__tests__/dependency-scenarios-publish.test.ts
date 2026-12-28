@@ -30,6 +30,7 @@ import { applySafetyScoreV9GradeHysteresis } from "@shared/lib/safety-score-v9/g
 import { scoreToGrade } from "@shared/types/safety-score-v9-grade";
 import { sha256Hex } from "@shared/lib/sha256";
 import { buildSafetyScoreV9AcceptedPublicationBaseline, type SafetyScoreV9AcceptedPublicationBaseline } from "../../src/lib/safety-score-v9/publication-assessment";
+import { DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH } from "../lib/dependency-scenario-source";
 import { verifyAcceptedPublicationCards, main, createCloudflareD1Query, resolveD1DatabaseId, type D1QueryParam, type DependencyScenarioD1Query } from "../compute-dependency-scenarios";
 import { runSafetyScoreV9ReplayCli } from "../replay-safety-score-v9";
 import { runReportCardsFixedInputCaptureCli } from "../capture-report-cards-fixed-input";
@@ -556,6 +557,166 @@ describe("dependency scenario accepted-publication verification stamp", () => {
     }
     const publish = await fixture.run(["--mode", "publish", "--out-dir", fixture.directory]);
     expect(publish.status, publish.stderr).toBe(0);
+  }, 60_000);
+
+  it("recovers from rollback to a pre-cutover Worker leaving HEAD's older provenance sidecar, while failing closed on same-clock, future, malformed, or unprovable cases", async () => {
+    const headCommitSha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+    const fixture = copySupplyAttributionReplayFixture();
+    const provenancePath = resolve(fixture.directory, "provenance.json");
+    const olderSec = fixture.candidate.publishedAtSec - 3_600;
+    const olderSidecar = stableJsonStringifyV1({
+      schemaVersion: 1,
+      publicationGenerationId: `report-cards:v9:v1:${"1".repeat(64)}`,
+      evaluationBuildDigest: "2".repeat(64),
+      evaluatorCommitSha: headCommitSha,
+      publishedAtSec: olderSec,
+    });
+
+    // Helper: create a two-commit git repo where commit 1 (pre-cutover) commits
+    // a valid evaluation-build-manifest-v1.ts and commit 2 (HEAD) untracks it.
+    const makeRollbackRepo = (matchActualManifest: boolean) => {
+      const repoDir = makeTempDirectory();
+      const git = (args: readonly string[]) => {
+        const res = spawnSync("git", args, {
+          cwd: repoDir,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            GIT_AUTHOR_NAME: "Test",
+            GIT_AUTHOR_EMAIL: "test@example.com",
+            GIT_COMMITTER_NAME: "Test",
+            GIT_COMMITTER_EMAIL: "test@example.com",
+          },
+        });
+        expect(res.status, res.stderr).toBe(0);
+        return res.stdout.trim();
+      };
+      git(["init", "-b", "main"]);
+      const manifestAbs = resolve(repoDir, DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH);
+      mkdirSync(resolve(manifestAbs, ".."), { recursive: true });
+      if (matchActualManifest) {
+        const actualManifestText = readFileSync(resolve(process.cwd(), DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH), "utf8");
+        writeFileSync(manifestAbs, actualManifestText);
+      } else {
+        const payload = {
+          schemaVersion: 1 as const,
+          domain: "safety-score-v9.evaluation-build.v2" as const,
+          files: [{ path: "shared/lib/safety-score-v9/policy.ts", sha256: "3".repeat(64) }],
+        };
+        const digest = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+        writeFileSync(manifestAbs, `export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = ${JSON.stringify({ ...payload, digest })} as const;\n`);
+      }
+      git(["add", DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]);
+      git(["commit", "-m", "pre-cutover committed manifest"]);
+      const preCutoverSha = git(["rev-parse", "HEAD"]);
+      git(["rm", DEPENDENCY_SCENARIO_EVALUATOR_MANIFEST_PATH]);
+      writeFileSync(resolve(repoDir, "README.md"), "post-cutover untracked manifest\n");
+      git(["add", "README.md"]);
+      git(["commit", "-m", "post-cutover untrack manifest"]);
+      return { repoDir, preCutoverSha };
+    };
+
+    // 1. HEAD wrote olderSidecar@T-3600; rolled-back b03fb309ab accepted newer publication@T.
+    // Plan ignores the strictly older canonical sidecar (removing stale provenance.json),
+    // and resolve-source resolves the pre-cutover commit via historical manifest fallback.
+    writeFileSync(provenancePath, "stale-provenance");
+    const db = new DatabaseSync(fixture.databasePath);
+    try {
+      db.prepare("INSERT OR REPLACE INTO cache VALUES (?, ?, ?)").run(
+        SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+        olderSidecar,
+        olderSec,
+      );
+    } finally { db.close(); }
+    const rollbackPlan = await fixture.plan();
+    expect(rollbackPlan.status, rollbackPlan.stderr).toBe(0);
+    expect(existsSync(provenancePath)).toBe(false);
+
+    const { repoDir: provableRepo, preCutoverSha } = makeRollbackRepo(true);
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await main(["--mode", "resolve-source", "--out-dir", fixture.directory, "--trusted-ref", "HEAD"], { cwd: provableRepo });
+    } finally { logSpy.mockRestore(); }
+    const resolved = JSON.parse(readFileSync(resolve(fixture.directory, "source.json"), "utf8"));
+    expect(resolved.commitSha).toBe(preCutoverSha);
+    expect(resolved.evaluationBuildDigest).toBe(fixture.candidate.evaluationBuildDigest);
+
+    // 2. Same rollback state, but newer digest is NOT provable by any historical committed manifest -> fails closed.
+    const { repoDir: unprovableRepo } = makeRollbackRepo(false);
+    await expect(
+      main(["--mode", "resolve-source", "--out-dir", fixture.directory, "--trusted-ref", "HEAD"], { cwd: unprovableRepo }),
+    ).rejects.toThrow("dependency-scenario-source-provenance-missing");
+
+    // 3. Same-clock mismatch, future-clock, older same-generation, clock-inconsistent older, and malformed/non-canonical older all fail closed in plan.
+    const failClosedCases: Array<[string, string, number, RegExp]> = [
+      [
+        "same-clock-mismatch",
+        stableJsonStringifyV1({
+          schemaVersion: 1,
+          publicationGenerationId: `report-cards:v9:v1:${"4".repeat(64)}`,
+          evaluationBuildDigest: fixture.candidate.evaluationBuildDigest,
+          evaluatorCommitSha: headCommitSha,
+          publishedAtSec: fixture.candidate.publishedAtSec,
+        }),
+        fixture.candidate.publishedAtSec,
+        /accepted-publication-provenance-mismatch/i,
+      ],
+      [
+        "future-clock",
+        stableJsonStringifyV1({
+          schemaVersion: 1,
+          publicationGenerationId: `report-cards:v9:v1:${"5".repeat(64)}`,
+          evaluationBuildDigest: "6".repeat(64),
+          evaluatorCommitSha: headCommitSha,
+          publishedAtSec: fixture.candidate.publishedAtSec + 60,
+        }),
+        fixture.candidate.publishedAtSec + 60,
+        /accepted-publication-provenance-mismatch/i,
+      ],
+      [
+        "older-same-generation",
+        stableJsonStringifyV1({
+          schemaVersion: 1,
+          publicationGenerationId: fixture.candidate.publicationGenerationId,
+          evaluationBuildDigest: fixture.candidate.evaluationBuildDigest,
+          evaluatorCommitSha: headCommitSha,
+          publishedAtSec: olderSec,
+        }),
+        olderSec,
+        /accepted-publication-provenance-mismatch/i,
+      ],
+      [
+        "older-inconsistent-row-clock",
+        olderSidecar,
+        olderSec + 1,
+        /accepted-publication-provenance-mismatch/i,
+      ],
+      [
+        "older-non-canonical",
+        `${olderSidecar}\n`,
+        olderSec,
+        /canonical/i,
+      ],
+      [
+        "older-malformed",
+        "{not-json",
+        olderSec,
+        /JSON/i,
+      ],
+    ];
+    for (const [label, value, updatedAt, expectedError] of failClosedCases) {
+      const caseDb = new DatabaseSync(fixture.databasePath);
+      try {
+        caseDb.prepare("INSERT OR REPLACE INTO cache VALUES (?, ?, ?)").run(
+          SAFETY_SCORE_V9_PUBLICATION_PROVENANCE_CACHE_KEY,
+          value,
+          updatedAt,
+        );
+      } finally { caseDb.close(); }
+      const rejected = await fixture.plan();
+      expect(rejected.status, label).not.toBe(0);
+      expect(rejected.stderr, label).toMatch(expectedError);
+    }
   }, 60_000);
 
   it("projects tokenized-fund scenario rows as schema-valid ungraded NR both with and without --publication (NS-01)", async () => {
