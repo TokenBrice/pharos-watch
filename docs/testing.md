@@ -422,7 +422,7 @@ The Git index owns tracked corpus volume; ignored worktrees and generated copies
 
 ### Test corpus budget
 
-`npm run check:test-corpus-budget` is the per-file runtime guard for added or modified PR-tier test files (`>10 s` recorded assertion duration in the newest nightly `test-timings` artifact, excluding `*.nightly.test.*` files and `nightly`-tagged cases). Byte/file corpus ceilings and the `test-budget-override` label are retired; slow suites belong in the [nightly tier](#nightly-test-tier) or split/optimized in place. It runs directly in `prepare` against the frozen `PR_BASE_SHA` and fails the job if a touched PR test exceeds 10 s; direct authoring feedback uses `npm run check:test-corpus-budget -- --base=origin/main`.
+`npm run check:test-corpus-budget` is the per-file runtime advisory for added or modified PR-tier test files (`>10 s` recorded assertion duration in the newest nightly `test-timings` artifact, excluding `*.nightly.test.*` files and `nightly`-tagged cases). Byte/file corpus ceilings and the `test-budget-override` label are retired; slow suites belong in the [nightly tier](#nightly-test-tier) or split/optimized in place. Because nightly timings come from `main` before the PR's tests run, `prepare` emits GitHub Actions warnings without deadlocking PRs that edit or speed up an already-slow file; pass `--strict` for a nonzero exit during local audits (`npm run check:test-corpus-budget -- --base=origin/main --strict`).
 
 ## Conventions
 

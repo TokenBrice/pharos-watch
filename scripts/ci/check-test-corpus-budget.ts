@@ -1,10 +1,12 @@
 #!/usr/bin/env tsx
 /**
- * Per-file runtime guard for touched PR tests.
+ * Per-file runtime advisory for touched PR tests.
  *
- * Rejects added or modified PR-tier test files whose recorded nightly duration
- * exceeds SLOW_TEST_FILE_SECONDS (10 s). Byte/file corpus ceilings were retired;
- * slow suites belong in `*.nightly.test.ts` or split/optimized in place.
+ * Flags added or modified PR-tier test files whose recorded nightly duration
+ * exceeds SLOW_TEST_FILE_SECONDS (10 s). Because nightly timings come from
+ * `main` before the PR's tests execute, this check is advisory by default
+ * (emits GitHub Actions warnings without deadlocking PRs that edit or speed up
+ * an already-slow file); pass `--strict` to exit nonzero on violations.
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -24,18 +26,20 @@ export const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 
 const USAGE = `Usage: npm run check:test-corpus-budget -- [options]
 
-Per-file runtime guard for touched PR test files (limit ${MAX_TEST_DURATION_MS} ms).
+Per-file runtime advisory for touched PR test files (limit ${MAX_TEST_DURATION_MS} ms).
 
 Options:
       --base=<ref>      Frozen PR base for touched test discovery (default: PR_BASE_SHA, GITHUB_BASE_SHA)
       --head=<ref>      Head under test (default: PR_HEAD_SHA, GITHUB_HEAD_SHA, HEAD)
       --timings=<path>  Nightly timings for touched PR tests (default: .tmp/test-timings.json if present, then .ci/test-timings.json)
+      --strict          Exit 1 when any touched PR test file exceeds ${MAX_TEST_DURATION_MS} ms (default: advisory warning)
   -h, --help            Show this help
 
-Exit codes: 0 within limit, 1 slow-test-file violation, 2 usage error.`;
+Exit codes: 0 advisory/within limit, 1 slow-test-file violation under --strict, 2 usage error.`;
 
 export interface TestCorpusFinding {
   readonly code: "slow-test-file";
+  readonly file: string;
   readonly detail: string;
 }
 
@@ -92,6 +96,7 @@ function checkTestDurations(
     if (duration <= MAX_TEST_DURATION_MS) continue;
     findings.push({
       code: "slow-test-file",
+      file,
       detail: `${file}: ${duration} ms > ${MAX_TEST_DURATION_MS} ms. Split or optimize the test, or move slow cases to .nightly.test.ts.`,
     });
   }
@@ -100,8 +105,9 @@ function checkTestDurations(
 }
 
 /**
- * CLI entry. Returns the process exit code: 0 within limit, 1 violation,
- * 2 usage error (thrown as `CliUsageError` for the shared wrapper).
+ * CLI entry. Returns 0 by default (advisory warnings for slow files recorded
+ * on main before this PR ran), 1 under `--strict`, or throws `CliUsageError`
+ * (exit 2) on invalid flags / missing PR base.
  */
 export function runTestCorpusBudgetCheck({
   argv = process.argv.slice(2),
@@ -115,12 +121,14 @@ export function runTestCorpusBudgetCheck({
       base: { type: "string" },
       head: { type: "string" },
       timings: { type: "string" },
+      strict: { type: "boolean" },
     },
   });
   if (writeCliHelpIfRequested(values, USAGE, stdout)) return 0;
 
   const optionBase = typeof values.base === "string" ? values.base : undefined;
   const optionHead = typeof values.head === "string" ? values.head : undefined;
+  const strict = values.strict === true;
   const base = optionBase ?? env.PR_BASE_SHA ?? env.GITHUB_BASE_SHA;
   const head = optionHead ?? env.PR_HEAD_SHA ?? env.GITHUB_HEAD_SHA ?? "HEAD";
   if (base === undefined || base.trim() === "") {
@@ -141,10 +149,16 @@ export function runTestCorpusBudgetCheck({
     stdout.write("test durations: OK\n");
     return 0;
   }
-  stderr.write("Slow PR test file violations:\n\n");
-  for (const finding of findings) stderr.write(`  - [${finding.code}] ${finding.detail}\n`);
-  stderr.write(`\n${findings.length} violation(s) found.\n`);
-  return 1;
+  const sink = strict ? stderr : stdout;
+  sink.write(strict ? "Slow PR test file violations:\n\n" : "Slow PR test file warnings (advisory; nightly main baseline):\n\n");
+  for (const finding of findings) {
+    if (!strict && env.GITHUB_ACTIONS === "true") {
+      sink.write(`::warning file=${finding.file}::[${finding.code}] ${finding.detail}\n`);
+    }
+    sink.write(`  - [${finding.code}] ${finding.detail}\n`);
+  }
+  sink.write(`\n${findings.length} ${strict ? "violation(s)" : "warning(s)"} found.\n`);
+  return strict ? 1 : 0;
 }
 
 runDirectCli(

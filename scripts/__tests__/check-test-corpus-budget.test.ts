@@ -73,20 +73,24 @@ describe("PR slow-test-file duration guard", () => {
     const args = ["--base=HEAD~1"];
     const record = (prFiles?: Record<string, number>) => write(".tmp/test-timings.json", JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), files, prFiles }));
     record();
-    const out = checked(root, args, 1);
+    // Default mode is advisory so stale nightly main timings warn without deadlocking PRs optimizing slow suites.
+    const advisory = checked(root, args, 0);
+    expect(advisory).toContain(`${OWNER}: 10001 ms`);
+    expect(advisory).toContain("new.test.ts: 12000 ms");
+    expect(advisory).toContain("tag.test.ts: PR-tier duration unavailable");
+    expect(advisory).not.toContain("same.test.ts");
+    expect(advisory).not.toContain("corpus-sweep.nightly.test.ts");
+    // `--strict` exits 1 for explicit strict audits.
+    const out = checked(root, [...args, "--strict"], 1);
     expect(out).toContain(`${OWNER}: 10001 ms`);
-    expect(out).toContain("new.test.ts: 12000 ms");
-    expect(out).toContain("tag.test.ts: PR-tier duration unavailable");
-    expect(out).not.toContain("same.test.ts");
-    expect(out).not.toContain("corpus-sweep.nightly.test.ts");
 
     files[OWNER] = 10000;
     files[testFile("new")] = 10000;
     record({ [testFile("tag")]: 10_000 });
-    expect(check(root, args)).toBe(0);
+    expect(check(root, [...args, "--strict"])).toBe(0);
 
     record({ [testFile("tag")]: 10_001 });
-    const mixed = checked(root, args, 1);
+    const mixed = checked(root, [...args, "--strict"], 1);
     expect(mixed).toContain("tag.test.ts: 10001 ms");
   });
 
