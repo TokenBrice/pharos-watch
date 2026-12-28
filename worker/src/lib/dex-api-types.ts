@@ -92,8 +92,17 @@ export interface FluidPoolTokenMeta {
   token1Decimals: number;
 }
 
+export interface DexApiPricingOnlyInvalidation {
+  source: DexApiPool["source"];
+  chain: string;
+  poolAddress: `0x${string}`;
+  tokenAddresses: readonly [string, string];
+}
+
 export interface DexApiFetchResult {
   pools: DexApiPool[];
+  /** Confirmed on-chain pool disqualifications or verified sub-floor drops for pricing-only catalog eviction. */
+  confirmedPricingOnlyInvalidations?: DexApiPricingOnlyInvalidation[];
   fluidSwapStatuses?: Map<string, { observation: FluidSwapStatus; fingerprint: string | null }>;
   fluidTokenMetaByPool?: Map<string, FluidPoolTokenMeta>;
   ok: boolean;

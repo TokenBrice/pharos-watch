@@ -53,7 +53,6 @@ import { buildDexLiquidityPublicationGenerationId, persistScores, writeHistorica
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import { canonicalExitRouteAssetKey, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
-import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { isPreferredDirectApiPool } from "../../lib/dex-api-pool-shaping";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { buildFxReferenceClosureMarks, getClosedReferenceDexValuation } from "../../lib/dex-api-token-pricing";
@@ -780,6 +779,11 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     pricingOnlySizingPriceById: primaryPriceById,
     chainAddressToId: lookups.chainAddressToId,
   });
+  const valueBoundedPoolIds = new Set(
+    directTargetInput.pools
+      .filter((pool) => pool.valueBounded)
+      .map((pool) => canonicalExitRouteAssetKey(pool.chain, pool.poolAddress)),
+  );
   for (const target of [
     ...pricingOnly.buildFromPools(buildPancakeMeasuredExecutionTargets, directTargetInput).values(),
     ...pricingOnly.buildFromPools(buildSlipstreamMeasuredExecutionTargets, directTargetInput).values(),
@@ -787,14 +791,12 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
       ...directTargetInput, adapterProfileId: "aero-slipstream-metaquoter" as const,
     }).values(),
     ...pricingOnly.buildFromPools(buildUniV3DirectMeasuredExecutionTargets, directTargetInput).values(),
-  ]) pricingOnly.add(target, target.retainedTvlUsd, { authoritative: true });
+  ]) pricingOnly.add(target, target.retainedTvlUsd, { authoritative: !valueBoundedPoolIds.has(target.poolId) });
   for (const pool of directTargetInput.pools) {
-    if (pool.tvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD) continue;
-    const poolId = canonicalExitRouteAssetKey(pool.chain, pool.poolAddress);
-    for (const token of pool.tokens) {
-      const coinId = lookups.chainAddressToId.get(canonicalExitRouteAssetKey(pool.chain, token.address));
-      if (coinId) pricingOnly.evict(coinId, poolId);
-    }
+    pricingOnly.evictDirectSubFloorPool(pool);
+  }
+  for (const invalidation of directApiPhase.confirmedPricingOnlyInvalidations ?? []) {
+    pricingOnly.evictDirectInvalidation(invalidation);
   }
   const fluidDirectResult = directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result;
   const fluidMeasuredExecutionTargets = buildFluidMeasuredExecutionTargets({
@@ -818,11 +820,14 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   // Keep the compact direct pool list needed for preference and integration,
   // but release provider-owned graphs before loading the larger primary sources.
   directApiPhase.measuredExecutionPools.length = 0;
+  if (directApiPhase.confirmedPricingOnlyInvalidations) directApiPhase.confirmedPricingOnlyInvalidations.length = 0;
   for (const entry of directApiPhase.results) {
     entry.result.pools = [];
+    entry.result.confirmedPricingOnlyInvalidations = undefined;
     entry.authoritativeExactPoolKeys?.clear();
     delete entry.authoritativeExactPoolKeys;
     entry.measuredExecutionPools = [];
+    entry.confirmedPricingOnlyInvalidations = undefined;
   }
   directApiFetchers.length = 0;
 

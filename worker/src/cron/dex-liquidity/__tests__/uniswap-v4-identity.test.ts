@@ -276,6 +276,13 @@ describe("retained V4 target recovery", () => {
       await enrich({ ...f.input, includeShadowDeployments: false, pricingOnly });
       expect(pricingOnly.evictedKeys.has(dir), `${chain}:${mode}`).toBe(want);
     }
+    const sub = fixture("ethereum"), sid = "usd0-usual";
+    sub.input.metrics = new Map([[sid, { ...initSourcePoolGraph(sid, "USD0"), pools: [{ ...sub.pool, tvlUsd: 25_000 }] }]]);
+    sub.input.chainAddressToId = new Map([[`ethereum:${TOKEN0}`, sid], [`ethereum:${TOKEN1}`, "usdc-circle"]]);
+    sub.input.stablecoinPriceById = new Map([["usdc-circle", 1]]);
+    const subPo = createPricingOnlyCapture({ trustedPriceById: sub.input.stablecoinPriceById, pricingOnlySizingPriceById: new Map([[sid, 0.99]]), chainAddressToId: sub.input.chainAddressToId });
+    attachSubgraphUniswapV4ExecutionTargets({ ...sub.input, uniswapV4ExecutionCandidates: new Map([["k", [mkCand("ethereum")]]]), capturedAt: sub.timestamp, pricingOnly: subPo });
+    expect(subPo.evictedKeys.size).toBe(0);
   });
 
   it("caches verified PoolKeys, skips hooked pools at 0 RPC, ignores tampered rows, and prioritizes pairs", async () => {

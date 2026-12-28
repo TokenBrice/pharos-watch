@@ -237,19 +237,21 @@ describe("retained discovered rows enter actual target production", () => {
     await enrich([low, mid, top], { includeShadowDeployments: false, metrics: new Map([["usd0-usual", { pools: [low, mid, top] } as SourcePoolGraph]]), chainAddressToId: monadMap, stablecoinPriceById: trusted, pricingOnly: po });
     const readAddrs = multicall.mock.calls.flatMap(([, calls]) => calls.filter((c: { label: string }) => c.label.endsWith("-factory")).map((c: { target: string }) => c.target));
     expect(readAddrs).toEqual([addr(603), addr(602)]);
-    // Unsized coin + verified $25K or [0n,0n] drains evict; missing counterparty price or failed subcall retains.
+    // Unsized coin + verified $25K or [0n,0n] drains evict; missing quote price, failed subcall, non-quote pair, or stale display TVL retains.
     const ethMap = new Map([[`ethereum:${TOKEN0}`, "dola-inverse-finance"], [`ethereum:${TOKEN1}`, "usdc-circle"]]);
     const ePool = { ...row("uniswap-v3", "ethereum"), tvlUsd: 150_000 }, eDir = `dola-inverse-finance|ethereum:${POOL}`;
-    for (const [mode, wantEvict] of [["unsized-low", true], ["drained", true], ["no-quote-price", false], ["bad-subcall", false]] as const) {
+    for (const [mode, wantEvict] of [["unsized-low", true], ["drained", true], ["no-quote-price", false], ["bad-subcall", false], ["non-quote-low", false], ["stale-display-low", false]] as const) {
       const { binding } = answers("uniswap-v3-quoter-v2", "ethereum", 100);
-      if (mode === "unsized-low") { binding[3] = receipt("cl-0-token-0-balance", "balanceOf", 12_500n * 10n ** 6n); binding[4] = receipt("cl-0-token-1-balance", "balanceOf", 12_500n * 10n ** 6n); }
+      if (mode === "unsized-low" || mode === "non-quote-low") { binding[3] = receipt("cl-0-token-0-balance", "balanceOf", 12_500n * 10n ** 6n); binding[4] = receipt("cl-0-token-1-balance", "balanceOf", 12_500n * 10n ** 6n); }
       if (mode === "drained") { binding[3] = receipt("cl-0-token-0-balance", "balanceOf", 0n); binding[4] = receipt("cl-0-token-1-balance", "balanceOf", 0n); }
       if (mode === "bad-subcall") binding[4] = { label: "cl-0-token-1-balance", success: false, returnData: "0x" };
-      const tPrices = mode === "no-quote-price" ? new Map([["usdt-tether", 1]]) : trusted;
+      const tPrices = mode === "no-quote-price" ? new Map([["usdt-tether", 1]]) : mode === "non-quote-low" ? new Map([["dola-inverse-finance", 1]]) : trusted;
+      const addrMap = mode === "non-quote-low" ? new Map([[`ethereum:${TOKEN0}`, "dola-inverse-finance"]]) : ethMap;
       const sizing = mode === "unsized-low" ? new Map<string, number>() : new Map([["dola-inverse-finance", 0.99]]);
-      const pCapture = createPricingOnlyCapture({ trustedPriceById: tPrices, pricingOnlySizingPriceById: sizing, chainAddressToId: ethMap });
-      await enrich([ePool], { metrics: new Map([["dola-inverse-finance", { pools: [ePool] } as SourcePoolGraph]]), chainAddressToId: ethMap, stablecoinPriceById: tPrices, pricingOnly: pCapture });
-      expect(pCapture.evictedKeys.has(eDir)).toBe(wantEvict);
+      const pRow = mode === "stale-display-low" ? { ...ePool, tvlUsd: 25_000 } : ePool;
+      const pCapture = createPricingOnlyCapture({ trustedPriceById: tPrices, pricingOnlySizingPriceById: sizing, chainAddressToId: addrMap });
+      await enrich([pRow], { metrics: new Map([["dola-inverse-finance", { pools: [pRow] } as SourcePoolGraph]]), chainAddressToId: addrMap, stablecoinPriceById: tPrices, pricingOnly: pCapture });
+      expect(pCapture.evictedKeys.has(eDir), mode).toBe(wantEvict);
     }
   });
 });

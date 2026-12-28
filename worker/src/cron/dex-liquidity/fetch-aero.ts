@@ -1,6 +1,6 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { encodeFunctionData, parseAbi } from "viem/utils";
-import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
+import type { DexApiFetchResult, DexApiPool, DexApiPricingOnlyInvalidation } from "../../lib/dex-api-types";
 import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { throwIfAborted } from "../../lib/abort";
 import {
@@ -175,6 +175,7 @@ async function fetchAeroSlipstreamChain(
   input: AeroFetchInput,
   deployment: (typeof AERO_DEPLOYMENTS)[number],
   warnings: string[],
+  confirmedInvalidations: DexApiPricingOnlyInvalidation[],
 ): Promise<DexApiPool[]> {
   const { chain } = deployment;
   const options = rpcOptions(input);
@@ -214,6 +215,12 @@ async function fetchAeroSlipstreamChain(
       trackedStablecoinPrices: input.trackedStablecoinPrices,
       options,
     });
+    for (const address of capture.disqualifiedAddresses) {
+      const pair = tokens.get(address);
+      if (pair && pair[0] && pair[1] && pair[0] !== pair[1]) {
+        confirmedInvalidations.push({ source: "aero-slipstream", chain, poolAddress: address, tokenAddresses: [pair[0], pair[1]] });
+      }
+    }
     if (capture.pools.length === 0) continue;
     // The tier and symbol reads must observe the same confirmed state as the
     // pool/balance capture; a numeric block tag can resolve a reorged view.
@@ -366,6 +373,7 @@ async function fetchAeroPools(
   input: AeroFetchInput,
 ): Promise<DexApiFetchResult> {
   const pools: DexApiPool[] = [];
+  const confirmedInvalidations: DexApiPricingOnlyInvalidation[] = [];
   const errors: string[] = [];
   const degradedChains: string[] = [];
   let succeededChains = 0;
@@ -382,9 +390,9 @@ async function fetchAeroPools(
       const budget = AbortSignal.timeout(remainingMs);
       const signal = input.signal ? AbortSignal.any([input.signal, budget]) : budget;
       try {
-        pools.push(...await (source === "aero-slipstream" ? fetchAeroSlipstreamChain : fetchAeroBasicChain)(
-          { ...input, signal }, deployment, warnings,
-        ));
+        pools.push(...await (source === "aero-slipstream"
+          ? fetchAeroSlipstreamChain({ ...input, signal }, deployment, warnings, confirmedInvalidations)
+          : fetchAeroBasicChain({ ...input, signal }, deployment, warnings)));
         if (warnings.length === 0) succeededChains++;
       } catch (error) {
         if (input.signal?.aborted) throw error;
@@ -404,6 +412,7 @@ async function fetchAeroPools(
     degraded: errors.length > 0,
     errors,
     ...(degradedChains.length > 0 ? { degradedChains } : {}),
+    ...(confirmedInvalidations.length > 0 ? { confirmedPricingOnlyInvalidations: confirmedInvalidations } : {}),
   });
 }
 

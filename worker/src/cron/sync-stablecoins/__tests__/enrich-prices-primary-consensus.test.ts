@@ -35,15 +35,7 @@ function activeFluidPool(poolAddress: string, checkedAtSec: number) {
     poolAddress, checkedAtSec, maxAgeSec: FLUID_SWAP_STATUS_MAX_AGE_SEC } } as const;
 }
 
-function createStats(): PriceValidationStats {
-  return {
-    attempted: 0,
-    high: 0,
-    singleSource: 0,
-    cgOnly: 0,
-    low: 0,
-  };
-}
+function createStats(): PriceValidationStats { return { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 }; }
 
 type ConsensusOptions = Pick<Parameters<typeof buildPrimaryConsensusResults>[0],
   "references" | "dexRows" | "dexPriceSources" | "nowSec">;
@@ -269,29 +261,16 @@ describe("buildPrimaryConsensusResults", () => {
   });
 
   it("preserves the oldest clock and weakest clock mode in Kraken composites and never re-clocks stale Depth books", () => {
-    const now = 1_800_000_000;
-    const asset = { id: "paxg-paxos", name: "PAX Gold", symbol: "PAXG", geckoId: "pax-gold", pegType: "peggedGOLD" };
-    const quotes = emptyQuotes();
-    quotes.krakenPrices.set("PAXG", 3_000);
-    quotes.krakenObservedAtBySymbol.set("PAXG", now - 100);
-    quotes.krakenQuoteBasisBySymbol.set("PAXG", "bid-ask-midpoint");
+    const now = 1_800_000_000, asset = { id: "paxg-paxos", name: "PAX Gold", symbol: "PAXG", geckoId: "pax-gold", pegType: "peggedGOLD" }, quotes = emptyQuotes();
+    quotes.krakenPrices.set("PAXG", 3_000); quotes.krakenObservedAtBySymbol.set("PAXG", now - 100); quotes.krakenQuoteBasisBySymbol.set("PAXG", "bid-ask-midpoint");
     quotes.cgQuotes.set("pax-gold", { price: 3_001, observedAt: now - 20, observedAtMode: "upstream" });
-    expect(consensusFor(asset, quotes)).toMatchObject({
-      source: "coingecko+kraken", confidence: "high", observedAt: now - 100, observedAtMode: "upstream",
-    });
+    expect(consensusFor(asset, quotes)).toMatchObject({ source: "coingecko+kraken", confidence: "high", observedAt: now - 100, observedAtMode: "upstream" });
     expect(consensusFor(asset, quotes)).not.toHaveProperty("upstreamKeys");
-    quotes.krakenObservedAt = now - 5;
-    quotes.krakenObservedAtBySymbol.set("PAXG", now - 601);
-    expect(consensusFor(asset, quotes)).toMatchObject({
-      source: "coingecko", confidence: "single-source", observedAt: now - 20, observedAtMode: "upstream",
-    });
+    quotes.krakenObservedAt = now - 5; quotes.krakenObservedAtBySymbol.set("PAXG", now - 601);
+    expect(consensusFor(asset, quotes)).toMatchObject({ source: "coingecko", confidence: "single-source", observedAt: now - 20, observedAtMode: "upstream" });
     quotes.krakenObservedAtBySymbol.clear();
-    expect(consensusFor(asset, quotes)).toMatchObject({
-      source: "coingecko+kraken", confidence: "high", observedAt: now - 20, observedAtMode: "local_fetch",
-    });
-    expect(getPricingSourceRegistryEntry("kraken")).toMatchObject({
-      defaultObservedAtMode: "local_fetch", supportsUpstreamObservedAt: false, depegSourceFamily: "market:kraken",
-    });
+    expect(consensusFor(asset, quotes)).toMatchObject({ source: "coingecko+kraken", confidence: "high", observedAt: now - 20, observedAtMode: "local_fetch" });
+    expect(getPricingSourceRegistryEntry("kraken")).toMatchObject({ defaultObservedAtMode: "local_fetch", supportsUpstreamObservedAt: false, depegSourceFamily: "market:kraken" });
   });
 
   it.each([
@@ -346,53 +325,34 @@ describe("buildPrimaryConsensusResults", () => {
   );
 
   it("selects the dated QCAD mirror when Kraken supplies an undated trade", () => {
-    const nowSec = 1_800_000_000;
-    const id = "qcad-stablecorp";
-    const geckoId = "stablecorp-qcad";
-    const quoteMaps = emptyQuotes();
-    quoteMaps.krakenPrices.set("QCAD", 0.695);
-    quoteMaps.krakenObservedAt = nowSec;
-    quoteMaps.krakenQuoteBasisBySymbol.set("QCAD", "last-trade");
+    const nowSec = 1_800_000_000, id = "qcad-stablecorp", geckoId = "stablecorp-qcad", quoteMaps = emptyQuotes();
+    quoteMaps.krakenPrices.set("QCAD", 0.695); quoteMaps.krakenObservedAt = nowSec; quoteMaps.krakenQuoteBasisBySymbol.set("QCAD", "last-trade");
     quoteMaps.cgQuotes.set(geckoId, { price: 0.72, observedAt: nowSec - 10, observedAtMode: "upstream" });
     const result = consensusFor({ id, name: "QCAD", symbol: "QCAD", geckoId, pegType: "peggedCAD" }, quoteMaps);
-    expect(result).toMatchObject({
-      price: 0.72, source: "coingecko", observedAt: nowSec - 10, observedAtMode: "upstream",
-      agreeSources: ["coingecko"], allPrices: { coingecko: 0.72 }, diagnosticPrices: { kraken: 0.695 },
-    });
+    expect(result).toMatchObject({ price: 0.72, source: "coingecko", observedAt: nowSec - 10, observedAtMode: "upstream", agreeSources: ["coingecko"], allPrices: { coingecko: 0.72 }, diagnosticPrices: { kraken: 0.695 } });
     expect(result?.allPrices).not.toHaveProperty("kraken");
   });
 
   it("admits a five-day issuer NAV round and expires it one second after the configured budget", () => {
-    const id = "mf-one-midas";
-    const meta = TRACKED_META_BY_ID.get(id)!;
-    const fingerprint = computeLiveReserveConfigFingerprint(meta.liveReservesConfig!);
-    const observedAt = 1_790_000_000;
-    const fetchedAt = observedAt + 5 * 86400;
+    const id = "mf-one-midas", meta = TRACKED_META_BY_ID.get(id)!, fingerprint = computeLiveReserveConfigFingerprint(meta.liveReservesConfig!);
+    const observedAt = 1_790_000_000, fetchedAt = observedAt + 5 * 86400;
     const quote = decodeCurrentReserveNavPrice({
-      source: "chainlink-nav", fetched_at: fetchedAt,
-      metadata: JSON.stringify({ navPerToken: 1.23, sourceTimestamp: observedAt }),
-      attempt_id: "success", last_success_at: fetchedAt, last_success_attempt_id: "success",
-      config_fingerprint: fingerprint, state_config_fingerprint: fingerprint,
-      last_attempt_id: "success", pending_attempt_id: null,
+      source: "chainlink-nav", fetched_at: fetchedAt, metadata: JSON.stringify({ navPerToken: 1.23, sourceTimestamp: observedAt }),
+      attempt_id: "success", last_success_at: fetchedAt, last_success_attempt_id: "success", config_fingerprint: fingerprint, state_config_fingerprint: fingerprint, last_attempt_id: "success", pending_attempt_id: null,
     }, meta, fetchedAt)!;
-    const quoteMaps = emptyQuotes();
-    quoteMaps.navPrices.set(id, quote);
-    const asset = { id, name: meta.name, symbol: meta.symbol, pegType: "peggedUSD", navToken: true };
-    const build = (nowSec: number) => consensusFor(asset, quoteMaps, { nowSec });
+    const quoteMaps = emptyQuotes(); quoteMaps.navPrices.set(id, quote);
+    const build = (nowSec: number) => consensusFor({ id, name: meta.name, symbol: meta.symbol, pegType: "peggedUSD", navToken: true }, quoteMaps, { nowSec });
     expect(build(observedAt + quote.maxAgeSec! + 1)).toBeUndefined();
     expect(build(fetchedAt)).toMatchObject({ source: "chainlink-nav", price: 1.23, observedAt, observedAtMode: "upstream" });
   });
 
   it("keeps the valid native candidate through family collapse and final peg validation, only for HBD", () => {
-    const nowSec = 1_800_000_000;
-    const quoteMaps = emptyQuotes();
+    const nowSec = 1_800_000_000, quoteMaps = emptyQuotes(), results = new Map<string, PrimaryPriceResult>();
     quoteMaps.cgQuotes.set("hive_dollar", { price: 2.25, observedAt: nowSec, observedAtMode: "upstream" });
     quoteMaps.hiveNativeQuote = { price: 0.98662, observedAt: nowSec - 4, observedAtMode: "local_fetch" };
-    const results = new Map<string, PrimaryPriceResult>();
     buildPrimaryConsensusResults({
       candidates: [{ id: "hbd-hive", name: "HBD", symbol: "HBD", geckoId: "hive_dollar", pegType: "peggedUSD" }, { id: "test-usd", name: "Other", symbol: "OTHER", pegType: "peggedUSD" }],
-      quoteMaps, dexRows: new Map(), dexPriceSources: new Map(), nowSec,
-      resolveDlListQuote: () => undefined, results, stats: createStats(),
+      quoteMaps, dexRows: new Map(), dexPriceSources: new Map(), nowSec, resolveDlListQuote: () => undefined, results, stats: createStats(),
     });
     expect(results.get("hbd-hive")).toMatchObject({ source: "hive-native-cg", price: 0.98662, confidence: "single-source", observedAt: nowSec - 4, observedAtMode: "local_fetch" });
     expect(results.has("test-usd")).toBe(false);

@@ -307,14 +307,17 @@ describe("ReportCardsV9Client", () => {
     const flush = container.innerHTML;
     await act(() => import("./v9-client"));
     expect(mocks.useReportCardsV9).toHaveBeenCalled();
-    expect([container.innerHTML, document.activeElement, container.querySelector("img")]).toEqual([flush, link, image]);
+    expect(container.innerHTML).toBe(flush);
+    expect(document.activeElement).toBe(link);
+    expect(container.querySelector("img")).toBe(image);
     expectPreviewFacts();
     expect(screen.getByRole("group", { name: "Ecosystem safety overview" }).textContent).not.toMatch(/[0-9]/);
     image.closest("a")!.focus();
     mockCards([makeV9Card({ id: "asset-a", grade: "C", score: 55 })], { updatedAt: PREVIEW_PUBLISHED_AT_SEC });
     rerender(page());
-    expect([screen.getByRole("link", { name: "Find a coin" }).getAttribute("href"), document.activeElement, container.querySelector("img")?.getAttribute("src"), getMatrixRows().length])
-      .toEqual([previewJump, screen.getByRole("link", { name: "Open the Safety Score Map" }), "/safety-scores/map.png", 1]);
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Open the Safety Score Map" }));
+    expect([screen.getByRole("link", { name: "Find a coin" }).getAttribute("href"), container.querySelector("img")?.getAttribute("src"), getMatrixRows().length])
+      .toEqual([previewJump, "/safety-scores/map.png", 1]);
     expectNoText("Grades as of 2026-10-27");
   });
 

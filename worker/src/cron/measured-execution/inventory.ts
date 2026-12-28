@@ -7,7 +7,7 @@ import {
 } from "@shared/types/measured-execution";
 import { SolanaDexNativeTargetSchema, type SolanaDexNativeTarget, type SolanaDexShadowTarget } from "@shared/types/solana-dex-bank";
 import { buildPriceValidationContext, type PriceValidationReferences } from "../../lib/price-validation";
-import type { DexApiPool, FluidPoolTokenMeta } from "../../lib/dex-api-types";
+import type { DexApiPool, DexApiPricingOnlyInvalidation, FluidPoolTokenMeta } from "../../lib/dex-api-types";
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import type { FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
@@ -39,6 +39,24 @@ import {
 /** Rejects broken spots only; symmetric bounds keep both agreeing and opposing pools visible to probes. */
 const PRICING_ONLY_MIN_OUTPUT_VALUE_RATIO = 0.5;
 const PRICING_ONLY_MAX_OUTPUT_VALUE_RATIO = 2.0;
+const PRICING_QUOTE_IDS: ReadonlySet<string> = new Set(["usdc-circle", "usdt-tether"]);
+
+function isSupportedDirectPricingVenue(source: DexApiPool["source"], chain: string): boolean {
+  if (source === "pancakeswap") {
+    return isPricingProbeQuoterDeployment("pancakeswap", chain, "pancakeswap-v3-quoter-v2", true) &&
+      getDexMeasuredExecutionDeployment("pancakeswap-v3-quoter-v2", chain) != null;
+  }
+  if (source === "aerodrome-slipstream") {
+    return getDexMeasuredExecutionDeployment("aerodrome-slipstream-quoter-v2", chain) != null;
+  }
+  if (source === "aero-slipstream") {
+    return getDexMeasuredExecutionDeployment("aero-slipstream-metaquoter", chain) != null;
+  }
+  if (source === "uniswap-v3-shadow") {
+    return getDexMeasuredExecutionDeployment("uniswap-v3-quoter-v2", chain) != null;
+  }
+  return false;
+}
 
 /**
  * Collects descriptors for USD coins whose only current price is not trusted
@@ -87,6 +105,37 @@ export function createPricingOnlyCapture(input: {
     targets.delete(key);
     evictedKeys.add(key);
   };
+  /** Evict only directions admissible in PRICING_ONLY_CATALOG (distinct USDC/USDT counterparty). */
+  const evictSubFloorPool = (
+    chain: string,
+    poolId: string,
+    tokens: readonly { address: string }[],
+    onlyStablecoinId?: string,
+  ): void => {
+    if (tokens.length !== 2) return;
+    const id0 = input.chainAddressToId.get(buildChainAddressKey(chain, tokens[0]!.address));
+    const id1 = input.chainAddressToId.get(buildChainAddressKey(chain, tokens[1]!.address));
+    if (!id0 || !id1 || id0 === id1) return;
+    if (PRICING_QUOTE_IDS.has(id1) && (!onlyStablecoinId || onlyStablecoinId === id0)) evict(id0, poolId);
+    if (PRICING_QUOTE_IDS.has(id0) && (!onlyStablecoinId || onlyStablecoinId === id1)) evict(id1, poolId);
+  };
+  /** Evict a verified direct-API pool below $50K only when not valuation-capped and on a supported probe venue. */
+  const evictDirectSubFloorPool = (
+    pool: Pick<DexApiPool, "source" | "chain" | "poolAddress" | "tokens" | "tvlUsd" | "valueBounded">,
+  ): void => {
+    if (pool.valueBounded || !Number.isFinite(pool.tvlUsd) || pool.tvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD) return;
+    if (!isSupportedDirectPricingVenue(pool.source, pool.chain)) return;
+    evictSubFloorPool(pool.chain, canonicalExitRouteAssetKey(pool.chain, pool.poolAddress), pool.tokens);
+  };
+  /** Evict a confirmed direct-API disqualification or verified sub-$10K drop on a supported probe venue. */
+  const evictDirectInvalidation = (invalidation: DexApiPricingOnlyInvalidation): void => {
+    if (!isSupportedDirectPricingVenue(invalidation.source, invalidation.chain)) return;
+    evictSubFloorPool(
+      invalidation.chain,
+      canonicalExitRouteAssetKey(invalidation.chain, invalidation.poolAddress),
+      invalidation.tokenAddresses.map((address) => ({ address })),
+    );
+  };
   return {
     targets,
     evictedKeys,
@@ -94,6 +143,9 @@ export function createPricingOnlyCapture(input: {
     hasSizedCoin: (id: string) => quoteIds.size > 0 && sizedIds.has(id),
     resolveInputId,
     evict,
+    evictSubFloorPool,
+    evictDirectSubFloorPool,
+    evictDirectInvalidation,
     buildFromPools<T extends { pools: readonly DexApiPool[] }>(
       build: (poolInput: T & typeof builderPrices) => Map<string, DexMeasuredExecutionTarget>,
       poolInput: T,

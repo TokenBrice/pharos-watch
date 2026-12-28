@@ -473,6 +473,16 @@ describe("DEX refresh continuity", () => {
       const after = await checks.runPreConsensusAmmProbes({ db, chainRpcs: buildChainRpcs(), syncStartSec: now + 60 }, [cg(id, "DOLA", now + 60)], wave);
       expect([probe.mock.calls.length, after.quotes.has(id)]).toEqual([1, false]);
     }
+    if (project === "aerodrome-slipstream") {
+      const ev = createPricingOnlyCapture({ trustedPriceById: trusted, pricingOnlySizingPriceById: new Map(), chainAddressToId: new Map([...chainAddressToId, [`bsc:${pair[0]}`, id], [`bsc:${pair[1]}`, "usdc-circle"]]) });
+      ev.evictDirectSubFloorPool({ source: "aerodrome-slipstream", chain, poolAddress: basePool.poolAddress, tokens: [tokenIn, tokenOut], tvlUsd: 0, valueBounded: true });
+      ev.evictDirectSubFloorPool({ source: "fluid", chain, poolAddress: basePool.poolAddress, tokens: [tokenIn, tokenOut], tvlUsd: 25_000 });
+      ev.evictDirectSubFloorPool({ source: "aerodrome-slipstream", chain, poolAddress: basePool.poolAddress, tokens: [tokenOut, { ...tokenIn, address: "0x000000000000000000000000000000000000dead" }], tvlUsd: 5_000 });
+      expect(ev.evictedKeys.size).toBe(0);
+      ev.evictDirectSubFloorPool({ source: "aerodrome-slipstream", chain, poolAddress: basePool.poolAddress, tokens: [tokenIn, tokenOut], tvlUsd: 25_000 });
+      ev.evictDirectInvalidation({ source: "uniswap-v3-shadow", chain: "bsc", poolAddress: basePool.poolAddress as `0x${string}`, tokenAddresses: [pair[0]!, pair[1]!] });
+      expect([...ev.evictedKeys].sort()).toEqual([`${id}|${chain}:${basePool.poolAddress}`, `${id}|bsc:${basePool.poolAddress}`]);
+    }
   });
 
   it.each(["forward", "reverse", "plain", "Jupiter", "opposed", "veto", "direct", "USDC", "USDT"])("hands off two execution slots (%s)", async mode => {

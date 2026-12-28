@@ -375,13 +375,13 @@ export function attachSubgraphUniswapV4ExecutionTargets(input: {
       };
       if (shadowSkippedForScoring) {
         const pricingTarget = input.pricingOnly?.buildV4(targetInput);
-        if (pricingTarget) input.pricingOnly?.add(pricingTarget, pricingTarget.retainedTvlUsd, { authoritative: true });
+        if (pricingTarget) input.pricingOnly?.add(pricingTarget, pricingTarget.retainedTvlUsd);
         continue;
       }
       const target = buildUniswapV4MeasuredExecutionTarget(targetInput);
       if (!target) {
         const pricingTarget = input.pricingOnly?.buildV4(targetInput);
-        if (pricingTarget) input.pricingOnly?.add(pricingTarget, pricingTarget.retainedTvlUsd, { authoritative: true });
+        if (pricingTarget) input.pricingOnly?.add(pricingTarget, pricingTarget.retainedTvlUsd);
         continue;
       }
       pool.extra ??= {};
@@ -562,10 +562,13 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       };
       const pending: { pool: PoolEntry; target: DexMeasuredExecutionTarget }[] = [];
       const pendingPricingOnly: DexMeasuredExecutionTarget[] = [];
-      const pendingPricingOnlyEvictions: Array<{ stablecoinId: string; poolId: string }> = [];
+      const pendingPricingOnlyEvictions: Array<{ stablecoinId: string; poolId: string; tokenAddresses?: readonly [string, string] }> = [];
       const newlyResolvedKeys = new Map<string, PoolKey>();
       const recordProbeCandidate = (probe: PoolProbe, candidate: UniswapV4ExecutionCandidate | null, confirmedEmpty = false) => {
         const physicalId = canonicalExitRouteAssetKey(chain, probe.poolId);
+        const cachedTokenAddresses: readonly [string, string] | undefined = probe.cachedKey
+          ? [probe.cachedKey.currency0, probe.cachedKey.currency1]
+          : undefined;
         for (const { stablecoinId, pool, pricingOnlyOnly } of probe.references) {
           const targetInput = candidate && {
             candidate, stablecoinId, chainAddressToId: input.chainAddressToId,
@@ -577,7 +580,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
           if (pricingOnlyOnly) {
             const pricingOnlyTarget = targetInput && input.pricingOnly?.buildV4(targetInput);
             if (pricingOnlyTarget) pendingPricingOnly.push(pricingOnlyTarget);
-            else if (confirmedEmpty) pendingPricingOnlyEvictions.push({ stablecoinId, poolId: physicalId });
+            else if (confirmedEmpty) pendingPricingOnlyEvictions.push({ stablecoinId, poolId: physicalId, tokenAddresses: cachedTokenAddresses });
             continue;
           }
           const target = targetInput && buildUniswapV4MeasuredExecutionTarget(targetInput);
@@ -585,7 +588,7 @@ export async function enrichUniswapV4ExecutionTargets(input: {
           else {
             const pricingOnlyTarget = targetInput && input.pricingOnly?.buildV4(targetInput);
             if (pricingOnlyTarget) pendingPricingOnly.push(pricingOnlyTarget);
-            else if (confirmedEmpty) pendingPricingOnlyEvictions.push({ stablecoinId, poolId: physicalId });
+            else if (confirmedEmpty) pendingPricingOnlyEvictions.push({ stablecoinId, poolId: physicalId, tokenAddresses: cachedTokenAddresses });
             pool.extra!.measuredExecutionDiagnostic = { adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, detail: "initialize-or-state-unresolved" };
             incrementReason(entryForChain(chain).dropReasons, "initialize-or-state-unresolved");
           }
@@ -770,9 +773,22 @@ export async function enrichUniswapV4ExecutionTargets(input: {
       const finalHeader = await deps.header(chain, header.number, rpcOptions);
       if (!finalHeader || finalHeader.hash !== header.hash) { mark(budget.stopReason ?? "identity-block-reorg-or-unavailable"); continue; }
       for (const eviction of pendingPricingOnlyEvictions) {
-        input.pricingOnly?.evict(eviction.stablecoinId, eviction.poolId);
+        if (eviction.tokenAddresses) {
+          input.pricingOnly?.evictSubFloorPool(
+            chain,
+            eviction.poolId,
+            eviction.tokenAddresses.map((address) => ({ address })),
+            eviction.stablecoinId,
+          );
+        } else {
+          input.pricingOnly?.evict(eviction.stablecoinId, eviction.poolId);
+        }
       }
-      for (const target of pendingPricingOnly) input.pricingOnly?.add(target, target.retainedTvlUsd, { authoritative: true });
+      for (const target of pendingPricingOnly) {
+        input.pricingOnly?.add(target, target.retainedTvlUsd, {
+          authoritative: target.retainedTvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD,
+        });
+      }
       for (const { pool, target } of pending) {
         pool.extra!.measuredExecutionTarget = target;
         delete pool.extra!.executionCapabilityGate;

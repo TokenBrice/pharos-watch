@@ -394,9 +394,14 @@ export async function enrichQuoterV2ExecutionTargets(input: {
         if (reference.pricingOnlyOnly) {
           const pricingTarget = pricingOnlyTargets?.get(directionKey);
           if (pricingTarget) {
-            input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd), { authoritative: true });
-          } else if (confirmedDisqualified || confirmedSubFloor) {
+            const effectiveTvl = Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd);
+            input.pricingOnly?.add(pricingTarget, effectiveTvl, {
+              authoritative: confirmedSubFloor || effectiveTvl >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD,
+            });
+          } else if (confirmedDisqualified) {
             input.pricingOnly?.evict(reference.stablecoinId, physicalId);
+          } else if (confirmedSubFloor) {
+            input.pricingOnly?.evictSubFloorPool(group.chain, physicalId, capturedPool.tokens, reference.stablecoinId);
           }
           continue;
         }
@@ -405,14 +410,21 @@ export async function enrichQuoterV2ExecutionTargets(input: {
         if (!target) {
           const pricingTarget = pricingOnlyTargets?.get(directionKey);
           if (pricingTarget) {
-            input.pricingOnly?.add(pricingTarget, Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd), { authoritative: true });
-          } else if (confirmedDisqualified || confirmedSubFloor) {
+            const effectiveTvl = Math.min(pricingTarget.retainedTvlUsd, reference.pool.tvlUsd);
+            input.pricingOnly?.add(pricingTarget, effectiveTvl, {
+              authoritative: confirmedSubFloor || effectiveTvl >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD,
+            });
+          } else if (confirmedDisqualified) {
             input.pricingOnly?.evict(reference.stablecoinId, physicalId);
+          } else if (confirmedSubFloor) {
+            input.pricingOnly?.evictSubFloorPool(group.chain, physicalId, capturedPool.tokens, reference.stablecoinId);
           }
           if (groupTelemetry) incrementReason(groupTelemetry.dropReasons, "descriptor-builder-unresolved");
           continue;
         }
-        if (confirmedSubFloor) input.pricingOnly?.evict(reference.stablecoinId, physicalId);
+        if (confirmedSubFloor) {
+          input.pricingOnly?.evictSubFloorPool(group.chain, physicalId, capturedPool.tokens, reference.stablecoinId);
+        }
         const retainedTarget = { ...target, retainedTvlUsd: reference.pool.tvlUsd };
         const extra = { ...(reference.pool.extra ?? {}) };
         // Factory membership has now proved the exact CL family; a preexisting

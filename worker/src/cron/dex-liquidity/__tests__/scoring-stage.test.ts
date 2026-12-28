@@ -170,18 +170,11 @@ afterEach(() => {
 
 describe("DEX liquidity scoring stage", () => {
   it("passes the scoring assessment clock independently of the measured publication ceiling", async () => {
-    const { db } = openDatabase();
-    const loadEvidence = vi.spyOn(measuredExecutionJoin, "loadDexMeasuredExecutionJoinEvidence").mockResolvedValue(null);
-    const signal = new AbortController().signal;
+    const { db } = openDatabase(), loadEvidence = vi.spyOn(measuredExecutionJoin, "loadDexMeasuredExecutionJoinEvidence").mockResolvedValue(null), signal = new AbortController().signal;
     try {
       await computeStablecoinScores(db, new Map(), new Map(), new Map(), 20_999.75, new Map(), signal, new Map(), "none", 1_000);
-      expect(loadEvidence).toHaveBeenCalledWith(db, 20_999, signal, {
-        publishedAtCeilingSec: 20_999,
-        getClosedSessionStartSec: expect.any(Function),
-      });
-    } finally {
-      loadEvidence.mockRestore();
-    }
+      expect(loadEvidence).toHaveBeenCalledWith(db, 20_999, signal, { publishedAtCeilingSec: 20_999, getClosedSessionStartSec: expect.any(Function) });
+    } finally { loadEvidence.mockRestore(); }
   });
 
   it("vetoes carry on revert or drift", async () => {
@@ -250,20 +243,16 @@ describe("DEX liquidity scoring stage", () => {
   });
 
   it("preserves carried identity and independent output valuation through the source-stage handoff", () => {
-    const usdc = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-    const eurc = "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c";
+    const usdc = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", eurc = "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c";
     const candidates = new Map<string, UniV3ExecutionCandidate[]>();
     mergeUniV3CandidateSnapshot(candidates, [{
-      chain: "ethereum", poolAddress: "0x95dbb3c7546f22bce375900abfdd64a4e5bd73d6",
-      feePips: 500, tvlUsd: 5_000_000, token0Price: 1.25, token1Price: 1 / 1.25,
+      chain: "ethereum", poolAddress: "0x95dbb3c7546f22bce375900abfdd64a4e5bd73d6", feePips: 500, tvlUsd: 5_000_000, token0Price: 1.25, token1Price: 1 / 1.25,
       tokens: [{ address: usdc, symbol: "USDC", decimals: 6 }, { address: eurc, symbol: "EURC", decimals: 6 }],
     }]);
     const candidate = [...candidates.values()][0]![0]!;
     const input = {
-      stablecoinId: "usdc-circle", candidate,
-      chainAddressToId: new Map([[`ethereum:${usdc}`, "usdc-circle"], [`ethereum:${eurc}`, "eurc-circle"]]),
-      stablecoinPriceById: new Map([["usdc-circle", 1]]),
-      retainedTvlUsd: 4_000_000, capturedAt: Date.parse("2026-11-16T13:00:00Z") / 1000,
+      stablecoinId: "usdc-circle", candidate, chainAddressToId: new Map([[`ethereum:${usdc}`, "usdc-circle"], [`ethereum:${eurc}`, "eurc-circle"]]),
+      stablecoinPriceById: new Map([["usdc-circle", 1]]), retainedTvlUsd: 4_000_000, capturedAt: Date.parse("2026-11-16T13:00:00Z") / 1000,
     };
     expect(buildUniV3MeasuredExecutionTarget(input)).toBeNull();
     input.stablecoinPriceById.set("eurc-circle", 1.08);
@@ -275,38 +264,30 @@ describe("DEX liquidity scoring stage", () => {
     const staged = DexMeasuredExecutionTargetSchema.parse(decoded.poolState.metrics.get("major")!.pools[0]!.extra!.measuredExecutionTarget);
     expect(staged.carriedFromSnapshot).toBe(true);
     expect(staged.tokenOut.referencePriceUsd).toBe(1.08);
-    // The real QuoterV2 plan's USD materializer values raw EURC output using
-    // the independently admitted reference, never the stored candidate spot.
+    // The real QuoterV2 plan's USD materializer values raw EURC output using the independently admitted reference, never the stored candidate spot.
     const point = materializeEvmQuotePoint({
-      amountInRaw: 1_080_000_000n, amountOutRaw: 1_000_000_000n,
-      callData: encodeQuoterV2ExactInputSingle(staged, 1_080_000_000n), returnData: "0x",
+      amountInRaw: 1_080_000_000n, amountOutRaw: 1_000_000_000n, callData: encodeQuoterV2ExactInputSingle(staged, 1_080_000_000n), returnData: "0x",
       tokenIn: staged.tokenIn, tokenOut: staged.tokenOut, adapterMetadata: {},
     });
     expect(point).toMatchObject({ inputUsd: 1_080, outputUsd: 1_080, costBps: 0 });
   });
 
   it("round-trips the production-shaped 7,402-pool graph in bounded ordered chunks", () => {
-    const source = sourceState();
-    const pool = poolState();
+    const source = sourceState(), pool = poolState();
     pool.priceRefresh = {
-      sourceStartedAtSec: 1, freshnessBudgetSec: 4500,
-      demand: { networks: [], pools: 0, requests: 0, unsupportedAttributions: 0, observedThisRun: 0 },
+      sourceStartedAtSec: 1, freshnessBudgetSec: 4500, demand: { networks: [], pools: 0, requests: 0, unsupportedAttributions: 0, observedThisRun: 0 },
       requests: 0, tradeRequests: 0, secondProtocolTradeRequests: 0, breakerWrites: 0, refreshed: 0, unchangedByReason: { "not-returned": 1 },
-      elapsedMs: 0, stopReason: "completed", byCoin: {}, byCoinOmitted: 0,
-      batchFailures: {}, batchSplits: 0, failures: [], failuresOmitted: 0,
+      elapsedMs: 0, stopReason: "completed", byCoin: {}, byCoinOmitted: 0, batchFailures: {}, batchSplits: 0, failures: [], failuresOmitted: 0,
     };
     const opaquePool = pool.metrics.get("major")!.pools[0]!;
     opaquePool.poolId = "ethereum:defillama:10000000-0000-4000-8000-000000000000";
     opaquePool.candidateFingerprint = "fp:ethereum:uniswap-v3:token-a:token-b";
     const chunks = encode(source, pool);
-    const metricHeaders = chunks.flatMap((chunk) => chunk.payload.split("\n").map((line) => JSON.parse(line)))
-      .filter((record) => record.kind === "metric");
-    expect(metricHeaders.map((record) => Object.keys(record.metric))).toEqual([["stablecoinId", "symbol"], ["stablecoinId", "symbol"]]);
-
+    const metricHeaders = chunks.flatMap((c) => c.payload.split("\n").map((l) => JSON.parse(l))).filter((r) => r.kind === "metric");
+    expect(metricHeaders.map((r) => Object.keys(r.metric))).toEqual([["stablecoinId", "symbol"], ["stablecoinId", "symbol"]]);
     expect(chunks.length).toBeGreaterThan(10);
-    expect(chunks.every((chunk) => chunk.payloadBytes <= MAX_CHUNK_BYTES)).toBe(true);
-    expect(chunks.every((chunk) => textEncoder.encode(chunk.payload).byteLength === chunk.payloadBytes)).toBe(true);
-
+    expect(chunks.every((c) => c.payloadBytes <= MAX_CHUNK_BYTES)).toBe(true);
+    expect(chunks.every((c) => textEncoder.encode(c.payload).byteLength === c.payloadBytes)).toBe(true);
     const decoded = decode(chunks);
     expect([...decoded.sourceState.stablecoinPriceById]).toEqual([...source.stablecoinPriceById]);
     expect(decoded.sourceState.primaryPriceById).toEqual(source.primaryPriceById);
@@ -318,50 +299,34 @@ describe("DEX liquidity scoring stage", () => {
     expect(decoded.poolState.targetEnrichment).toEqual(pool.targetEnrichment);
     expect(decoded.poolState.priceRefresh).toEqual(pool.priceRefresh);
     expect(decoded.poolState.graphApiKeyConfigured).toBe(true);
-
-    const originalMajor = pool.metrics.get("major")!;
-    const decodedMajor = decoded.poolState.metrics.get("major")!;
+    const originalMajor = pool.metrics.get("major")!, decodedMajor = decoded.poolState.metrics.get("major")!;
     expect(decodedMajor.pools).toHaveLength(6_181);
-    expect(decodedMajor.pools.every((entry, index) => entry.poolId === originalMajor.pools[index]?.poolId)).toBe(true);
+    expect(decodedMajor.pools.every((e, i) => e.poolId === originalMajor.pools[i]?.poolId)).toBe(true);
     expect(decodedMajor.pools[0]?.candidateFingerprint).toBe(opaquePool.candidateFingerprint);
     expect(Object.keys(decodedMajor)).toEqual(["stablecoinId", "symbol", "pools"]);
     expectTypeOf<SourcePoolGraph>().toEqualTypeOf<{ stablecoinId: string; symbol: string; pools: PoolEntry[] }>();
-
-    const decodedPools = [...decoded.poolState.metrics.values()].flatMap((metric) => metric.pools);
+    const decodedPools = [...decoded.poolState.metrics.values()].flatMap((m) => m.pools);
     expect(decodedPools).toHaveLength(7_402);
-    expect(decodedPools.filter((entry) => entry.source === "dl")).toHaveLength(3_565);
-    expect(decodedPools.filter((entry) => entry.source === "direct_api")).toHaveLength(1_486);
-    expect(decodedPools.filter((entry) => entry.source === "cg_onchain")).toHaveLength(2_351);
-    // The consumer scores the dead-pool floor from signatures the staged merge wrote.
-    const signedIds = (pools: readonly PoolEntry[]) =>
-      pools.filter((entry) => entry.volumeReading?.deadPoolSignature === true).map((entry) => entry.poolId);
-    const originalPools = [...pool.metrics.values()].flatMap((metric) => metric.pools);
+    expect(decodedPools.filter((e) => e.source === "dl")).toHaveLength(3_565);
+    expect(decodedPools.filter((e) => e.source === "direct_api")).toHaveLength(1_486);
+    expect(decodedPools.filter((e) => e.source === "cg_onchain")).toHaveLength(2_351);
+    const signedIds = (ps: readonly PoolEntry[]) => ps.filter((e) => e.volumeReading?.deadPoolSignature === true).map((e) => e.poolId);
+    const originalPools = [...pool.metrics.values()].flatMap((m) => m.pools);
     expect(signedIds(decodedPools)).toHaveLength(470);
     expect(signedIds(decodedPools)).toEqual(signedIds(originalPools));
   });
 
   it("preserves multibyte records across a partial encodeInto boundary and enforces exact byte caps", () => {
-    const source = sourceState();
-    source.stablecoinMcapById = new Map([["boundary-😀-asset", 123]]);
-    const pool = poolState(3);
-    const wideChunks = encode(source, pool, MAX_CHUNK_BYTES);
-    const lines = wideChunks.flatMap((chunk) => chunk.payload.split("\n"));
-    const header = lines[0]!;
-    const unicodeLine = lines.find((line) => line.includes("😀"))!;
-    const unicodeIndex = unicodeLine.indexOf("😀");
-    const boundaryBytes =
-      textEncoder.encode(header).byteLength
-      + 1
-      + textEncoder.encode(unicodeLine.slice(0, unicodeIndex)).byteLength
-      + 1;
-
+    const source = sourceState(); source.stablecoinMcapById = new Map([["boundary-😀-asset", 123]]);
+    const pool = poolState(3), lines = encode(source, pool, MAX_CHUNK_BYTES).flatMap((c) => c.payload.split("\n"));
+    const header = lines[0]!, unicodeLine = lines.find((l) => l.includes("😀"))!;
+    const boundaryBytes = textEncoder.encode(header).byteLength + 1 + textEncoder.encode(unicodeLine.slice(0, unicodeLine.indexOf("😀"))).byteLength + 1;
     expect(boundaryBytes).toBeGreaterThan(textEncoder.encode(unicodeLine).byteLength);
     const boundaryChunks = encode(source, pool, boundaryBytes);
     expect(boundaryChunks[0]?.payload).toBe(header);
-    expect(boundaryChunks.every((chunk) => chunk.payloadBytes <= boundaryBytes)).toBe(true);
+    expect(boundaryChunks.every((c) => c.payloadBytes <= boundaryBytes)).toBe(true);
     expect(decode(boundaryChunks).sourceState.stablecoinMcapById.get("boundary-😀-asset")).toBe(123);
-
-    const maxRecordBytes = Math.max(...lines.map((line) => textEncoder.encode(line).byteLength));
+    const maxRecordBytes = Math.max(...lines.map((l) => textEncoder.encode(l).byteLength));
     expect(() => encode(source, pool, maxRecordBytes)).not.toThrow();
     expect(() => encode(source, pool, maxRecordBytes - 1)).toThrow(`record exceeds ${maxRecordBytes - 1} bytes`);
   });
@@ -385,80 +350,45 @@ describe("DEX liquidity scoring stage", () => {
   });
 
   it("persists bounded single-row chunks and loads only the exact preferred slot", async () => {
-    const harness = openDatabase();
-    const source = sourceState();
-    const pool = poolState(40);
-    const pricingOnlyTargets = [
-      makeV3Target({ stablecoinId: "shadow-only", poolId: "bsc:0x2222222222222222222222222222222222222222", chain: "bsc" }),
-      makeV3Target({ stablecoinId: "major" }),
-    ];
-    const expectedMajorPoolIds = pool.metrics.get("major")?.pools.map((entry) => entry.poolId);
-    const sourceSlotStartedAt = 10_000;
-    const previousSlotStartedAt = sourceSlotStartedAt - 30 * 60;
-    const onChunkBatchPersisted = vi.fn(async (_progress: { chunkCount: number; recordCount: number; payloadBytes: number; }) => {});
-
+    const harness = openDatabase(), source = sourceState(), pool = poolState(40), sourceSlotStartedAt = 10_000;
+    const pricingOnlyTargets = [makeV3Target({ stablecoinId: "shadow-only", poolId: "bsc:0x2222222222222222222222222222222222222222", chain: "bsc" }), makeV3Target({ stablecoinId: "major" })];
+    const expectedMajorPoolIds = pool.metrics.get("major")?.pools.map((e) => e.poolId);
+    const onChunkBatchPersisted = vi.fn(async (_p: { chunkCount: number; recordCount: number; payloadBytes: number; }) => {});
     const evictedPricingOnlyKeys = ["usd0-usual|ethereum:0x1111111111111111111111111111111111111111"];
-    const previous = await persistAt(harness.db, previousSlotStartedAt, 40);
+    const previous = await persistAt(harness.db, sourceSlotStartedAt - 30 * 60, 40);
     const stored = await persistAt(harness.db, sourceSlotStartedAt, 40, { sourceState: source, poolState: pool, onChunkBatchPersisted, pricingOnlyTargets, evictedPricingOnlyKeys });
     expect(stored.chunkCount).toBeGreaterThan(0);
-    expect(onChunkBatchPersisted).toHaveBeenLastCalledWith({
-      chunkCount: stored.chunkCount,
-      recordCount: stored.recordCount,
-      payloadBytes: stored.payloadBytes,
-    });
-    let previousProgress = { chunkCount: 0, recordCount: 0, payloadBytes: 0 };
-    for (const [progress] of onChunkBatchPersisted.mock.calls) {
-      for (const key of ["chunkCount", "recordCount", "payloadBytes"] as const) {
-        expect(progress[key]).toBeGreaterThan(previousProgress[key]);
-        expect(progress[key]).toBeLessThanOrEqual(stored[key]);
-      }
-      previousProgress = progress;
+    expect(onChunkBatchPersisted).toHaveBeenLastCalledWith({ chunkCount: stored.chunkCount, recordCount: stored.recordCount, payloadBytes: stored.payloadBytes });
+    let prevProg = { chunkCount: 0, recordCount: 0, payloadBytes: 0 };
+    for (const [p] of onChunkBatchPersisted.mock.calls) {
+      for (const k of ["chunkCount", "recordCount", "payloadBytes"] as const) { expect(p[k]).toBeGreaterThan(prevProg[k]); expect(p[k]).toBeLessThanOrEqual(stored[k]); }
+      prevProg = p;
     }
-
     const loaded = await loadAt(harness.db, sourceSlotStartedAt);
     expect(loaded.generationId).toBe(stored.generationId);
     expect(loaded.syncStartSec).toBe(sourceSlotStartedAt + 10);
     expect(loaded.pricingOnlyTargets).toEqual(pricingOnlyTargets);
     expect(loaded.evictedPricingOnlyKeys).toEqual(evictedPricingOnlyKeys);
     expect(JSON.stringify([...loaded.poolState.metrics])).not.toContain(pricingOnlyTargets[0].targetId);
-    expect(loaded.sourceState.validationReferences).toMatchObject({
-      updatedAtByPeg: { peggedEUR: 1_000 },
-      sourceModeByPeg: { peggedEUR: "cached" },
-      sourceCadenceByPeg: { peggedEUR: "business-daily" },
-      sourceDateByPeg: { peggedEUR: "1970-01-01" },
-      maxAgeSec: 21_600,
-    });
-    expect(loaded.poolState.metrics.get("major")?.pools.map((entry) => entry.poolId)).toEqual(expectedMajorPoolIds);
-
+    expect(loaded.sourceState.validationReferences).toMatchObject({ updatedAtByPeg: { peggedEUR: 1_000 }, sourceModeByPeg: { peggedEUR: "cached" }, sourceCadenceByPeg: { peggedEUR: "business-daily" }, sourceDateByPeg: { peggedEUR: "1970-01-01" }, maxAgeSec: 21_600 });
+    expect(loaded.poolState.metrics.get("major")?.pools.map((e) => e.poolId)).toEqual(expectedMajorPoolIds);
     setStageState(harness.sqlite, stored.generationId, "consumed");
     const retried = await loadAt(harness.db, sourceSlotStartedAt);
     expect(retried.generationId).toBe(stored.generationId);
     expect(retried.sourceSlotStartedAt).toBe(sourceSlotStartedAt);
-
     await expect(loadAt(harness.db, sourceSlotStartedAt, sourceSlotStartedAt + 56 * 60)).rejects.toThrow("stale");
-
     setStageState(harness.sqlite, stored.generationId, "writing");
     await expect(loadAt(harness.db, sourceSlotStartedAt)).rejects.toBeInstanceOf(MissingStageError);
     expect(previous.generationId).not.toBe(stored.generationId);
   });
 
   it("batches bounded chunks without changing decoded output or generation totals", async () => {
-    const harness = openDatabase();
-    const widths: number[] = [];
-    const db = makeNoopD1({
-      prepare: harness.db.prepare.bind(harness.db),
-      batch: async <T>(statements: D1PreparedStatement[]) => {
-        widths.push(statements.length);
-        return harness.db.batch<T>(statements);
-      },
-    });
-    const expected = decode(encode(sourceState(), poolState(6_800)));
-    const stored = await persistAt(db, 11_000, 6_800);
-    // Count durable chunks using manifest totals; all write batches are bounded,
-    // including the initial two-statement manifest transaction.
+    const harness = openDatabase(), widths: number[] = [];
+    const db = makeNoopD1({ prepare: harness.db.prepare.bind(harness.db), batch: async <T>(s: D1PreparedStatement[]) => { widths.push(s.length); return harness.db.batch<T>(s); } });
+    const expected = decode(encode(sourceState(), poolState(6_800))), stored = await persistAt(db, 11_000, 6_800);
     expect(stored.chunkCount).toBeGreaterThan(WRITE_BATCH_SIZE);
-    expect(widths.every((width) => width <= WRITE_BATCH_SIZE)).toBe(true);
-    expect(widths.filter((width) => width === WRITE_BATCH_SIZE).length).toBe(Math.floor(stored.chunkCount / WRITE_BATCH_SIZE));
+    expect(widths.every((w) => w <= WRITE_BATCH_SIZE)).toBe(true);
+    expect(widths.filter((w) => w === WRITE_BATCH_SIZE).length).toBe(Math.floor(stored.chunkCount / WRITE_BATCH_SIZE));
     expect(widths.length).toBeLessThan(stored.chunkCount);
     const loaded = await loadAt(harness.db, 11_000);
     expect(loaded.sourceState).toEqual(expected.sourceState);
@@ -560,43 +490,26 @@ describe("DEX liquidity scoring stage", () => {
   });
 
   it("rejects missing chunks, unknown records and lanes, and non-finite values", async () => {
-    const harness = openDatabase();
-    const stored = await persistAt(harness.db, 20_000);
-    harness.sqlite.prepare(
-      `DELETE FROM dex_liquidity_scoring_stage_chunks
-        WHERE generation_id = ?
-          AND chunk_index = 0`,
-    ).run(stored.generationId);
+    const harness = openDatabase(), stored = await persistAt(harness.db, 20_000);
+    harness.sqlite.prepare("DELETE FROM dex_liquidity_scoring_stage_chunks WHERE generation_id = ? AND chunk_index = 0").run(stored.generationId);
     await expect(loadAt(harness.db, 20_000, 20_360)).rejects.toThrow("missing chunk");
-
     const base = encode(sourceState(), poolState(0));
     expect(base).toHaveLength(1);
     expect(() => decode([withPayload(`${base[0]!.payload}\n${JSON.stringify({ kind: "garbage" })}`)])).toThrow("unknown record kind");
-    expect(() =>
-      decode([withPayload(`${base[0]!.payload}\n${JSON.stringify({ kind: "target", lane: "bogus", key: "bad", target: { bad: true } })}`)])
-    ).toThrow("unknown target lane");
-    // Old payloads lack the current volume, registry, provider identity or
-    // carried-reference/raw-TVL admission basis; never relabel their evidence.
-    const [header, ...rest] = base[0]!.payload.split("\n");
-    const legacyHeader = JSON.parse(header!);
+    expect(() => decode([withPayload(`${base[0]!.payload}\n${JSON.stringify({ kind: "target", lane: "bogus", key: "bad", target: { bad: true } })}`)])).toThrow("unknown target lane");
+    const [header, ...rest] = base[0]!.payload.split("\n"), legacyHeader = JSON.parse(header!);
     delete legacyHeader.source.primaryPrices;
-    expect(decode([withPayload([JSON.stringify(legacyHeader),...rest].join("\n"))]).sourceState.primaryPriceById).toBeUndefined();
+    expect(decode([withPayload([JSON.stringify(legacyHeader), ...rest].join("\n"))]).sourceState.primaryPriceById).toBeUndefined();
     for (const primaryPrices of [null, {}, [["bad", 0]], [["bad", -1]], [["bad"]], [["same", 1], ["same", 2]]]) {
-      const invalidHeader = JSON.parse(header!);
-      invalidHeader.source.primaryPrices = primaryPrices;
-      expect(() => decode([withPayload([JSON.stringify(invalidHeader),...rest].join("\n"))])).toThrow(/primary price/);
+      const invalidHeader = JSON.parse(header!); invalidHeader.source.primaryPrices = primaryPrices;
+      expect(() => decode([withPayload([JSON.stringify(invalidHeader), ...rest].join("\n"))])).toThrow(/primary price/);
     }
     for (const schemaVersion of [1, 2, 3, 4, 5, 6, 12, 13, 14, 15]) {
-      expect(() =>
-        decode([withPayload([JSON.stringify({...JSON.parse(header!), schemaVersion }),...rest].join("\n"))])
-      ).toThrow(`payload version ${schemaVersion}`);
+      expect(() => decode([withPayload([JSON.stringify({ ...JSON.parse(header!), schemaVersion }), ...rest].join("\n"))])).toThrow(`payload version ${schemaVersion}`);
     }
-    const missingClockHeader = JSON.parse(header!);
-    delete missingClockHeader.pool.registryEvaluatedAtSec;
-    expect(() => decode([withPayload([JSON.stringify(missingClockHeader),...rest].join("\n"))])).toThrow("registryEvaluatedAtSec");
-
-    const invalidPool = poolState(1);
-    invalidPool.metrics.get("major")!.pools[0]!.tvlUsd = Number.NaN;
+    const missingClockHeader = JSON.parse(header!); delete missingClockHeader.pool.registryEvaluatedAtSec;
+    expect(() => decode([withPayload([JSON.stringify(missingClockHeader), ...rest].join("\n"))])).toThrow("registryEvaluatedAtSec");
+    const invalidPool = poolState(1); invalidPool.metrics.get("major")!.pools[0]!.tvlUsd = Number.NaN;
     expect(() => encode(sourceState(), invalidPool)).toThrow("non-finite");
   });
 
@@ -644,6 +557,20 @@ describe("DEX liquidity scoring stage", () => {
     expect(decoded.sourceState.priceObservations.get("stusds-sky")).toEqual([]);
     expect(decoded.sourceState.priceObservations.get("usdc-circle")).toHaveLength(1);
     expect(decoded.sourceState.curveNavStageRejections).toEqual([{ stablecoinId: "stusds-sky", poolKey: "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae", chain: "ethereum", reason: "invalid-clock" }]);
+  });
+
+  it("preserves later-coin evictions across >512 noisy keys via per-metric slots and round-robin orphans", () => {
+    const drain = "usde-ethena|ethereum:0x" + "aa".repeat(32);
+    const flood = [...Array.from({ length: 520 }, (_, i) => `usdc-circle|base:0x${i.toString(16).padStart(40, "0")}`), drain];
+    const orphanOut = decode([...encodeChunks(sourceState(), poolState(0), MAX_CHUNK_BYTES, false, [], flood)]);
+    expect(orphanOut.evictedPricingOnlyKeys).toContain(drain);
+    expect(orphanOut.evictedPricingOnlyKeys.length).toBe(512);
+    const withMetrics = poolState(0);
+    withMetrics.metrics.set("usdc-circle", { stablecoinId: "usdc-circle", symbol: "USDC", pools: [] });
+    withMetrics.metrics.set("usde-ethena", { stablecoinId: "usde-ethena", symbol: "USDe", pools: [] });
+    const metricOut = decode([...encodeChunks(sourceState(), withMetrics, MAX_CHUNK_BYTES, false, [], flood)]);
+    expect(metricOut.evictedPricingOnlyKeys).toContain(drain);
+    expect(metricOut.evictedPricingOnlyKeys.length).toBe(65);
   });
 
   it("waits out a 10-second resource window and paces slow chunk batches in flushChunks", async () => {

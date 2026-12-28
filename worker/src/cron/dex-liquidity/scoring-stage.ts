@@ -8,6 +8,7 @@ import { executeAtomicBatch } from "../../lib/db";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { parseJson } from "../../lib/json-parse";
+import { logWorkerEvent } from "../../lib/structured-log";
 import { createDexGenerationStore } from "./generation-store";
 import {
   DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC,
@@ -56,7 +57,9 @@ export const DEX_LIQUIDITY_SCORING_STAGE_PROGRESS_CHUNK_INTERVAL = 24;
 const MAX_PRICING_ONLY_TARGETS_PER_COIN = 16;
 /** Caps target-only coins absent from `metrics` (e.g., BSC shadow pools) on the header record. */
 const MAX_HEADER_ORPHAN_PRICING_ONLY_TARGETS = 64;
-/** Caps confirmed sub-floor/drained pricing-only direction evictions carried on the header record. */
+/** Caps confirmed pricing-only direction evictions attached to each coin's metric record. */
+const MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN = 64;
+/** Caps orphan confirmed pricing-only direction evictions carried on the header record (round-robin across coins). */
 const MAX_HEADER_EVICTED_PRICING_ONLY_KEYS = 512;
 const DEX_LIQUIDITY_SCORING_STAGE_READ_PAGE_SIZE = 4;
 // Bound retained payloads to the same four-chunk envelope as the reader.
@@ -128,8 +131,14 @@ type ScoringStageRecord =
   | { kind: "source-number"; map: "stablecoinMcapById" | "protocolTvlCaps"; key: string; value: number }
   | { kind: "price-observation-set"; stablecoinId: string }
   | { kind: "price-observation"; stablecoinId: string; observation: DexPriceObs }
-  // `pricingOnlyTargets` is an additive v18 field; older decoders ignore it.
-  | { kind: "metric"; stablecoinId: string; metric: MetricHeader; pricingOnlyTargets?: DexMeasuredExecutionTarget[] }
+  // `pricingOnlyTargets` and `evictedPricingOnlyKeys` are additive v18 fields; older decoders ignore them.
+  | {
+      kind: "metric";
+      stablecoinId: string;
+      metric: MetricHeader;
+      pricingOnlyTargets?: DexMeasuredExecutionTarget[];
+      evictedPricingOnlyKeys?: string[];
+    }
   | { kind: "pool"; stablecoinId: string; pool: PoolEntry }
   | {
       kind: "target";
@@ -356,9 +365,50 @@ function* iterateScoringStageRecords(
     .sort((a, b) => b.retainedTvlUsd - a.retainedTvlUsd)
     .slice(0, MAX_HEADER_ORPHAN_PRICING_ONLY_TARGETS);
 
-  const evictedKeys = [...new Set(evictedPricingOnlyKeys.filter((key) => typeof key === "string" && key.length > 0))]
-    .sort()
-    .slice(0, MAX_HEADER_EVICTED_PRICING_ONLY_KEYS);
+  const uniqueEvicted = [...new Set(evictedPricingOnlyKeys.filter((key) => typeof key === "string" && key.length > 0))].sort();
+  const metricEvictedByCoin = new Map<string, string[]>();
+  const orphanEvictedByCoin = new Map<string, string[]>();
+  for (const key of uniqueEvicted) {
+    const sep = key.indexOf("|");
+    const coinId = sep > 0 ? key.slice(0, sep) : "";
+    const bucketMap = coinId && metrics.has(coinId) ? metricEvictedByCoin : orphanEvictedByCoin;
+    const list = bucketMap.get(coinId) ?? [];
+    list.push(key);
+    bucketMap.set(coinId, list);
+  }
+  let omittedMetricEvictions = 0;
+  for (const [coinId, list] of metricEvictedByCoin) {
+    if (list.length > MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN) {
+      omittedMetricEvictions += list.length - MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN;
+      metricEvictedByCoin.set(coinId, list.slice(0, MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN));
+    }
+  }
+  // Round-robin orphan evictions across coins so a noisy coin cannot starve later coins.
+  const orphanBuckets = [...orphanEvictedByCoin.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, list]) => list);
+  const totalOrphanEvictions = orphanBuckets.reduce((sum, list) => sum + list.length, 0);
+  const evictedKeys: string[] = [];
+  for (let round = 0; evictedKeys.length < MAX_HEADER_EVICTED_PRICING_ONLY_KEYS; round++) {
+    let addedInRound = false;
+    for (const bucket of orphanBuckets) {
+      if (round < bucket.length) {
+        evictedKeys.push(bucket[round]!);
+        addedInRound = true;
+        if (evictedKeys.length >= MAX_HEADER_EVICTED_PRICING_ONLY_KEYS) break;
+      }
+    }
+    if (!addedInRound) break;
+  }
+  const omittedOrphanEvictions = totalOrphanEvictions - evictedKeys.length;
+  if (omittedMetricEvictions > 0 || omittedOrphanEvictions > 0) {
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "dex_liquidity_evicted_pricing_only_keys_truncated",
+      job: "sync-dex-liquidity",
+      message: "Truncated pricing-only catalog eviction keys while encoding scoring stage",
+      metadata: { omittedMetricEvictions, omittedOrphanEvictions, totalEvictions: uniqueEvicted.length },
+    });
+  }
 
   yield {
     kind: "header",
@@ -439,11 +489,13 @@ function* iterateScoringStageRecords(
     const { pools }: { pools: (PoolEntry | undefined)[] } = metric;
     const pricingOnly = pricingOnlyTargets.filter((target) => target.stablecoinId === stablecoinId)
       .sort((a, b) => b.retainedTvlUsd - a.retainedTvlUsd).slice(0, MAX_PRICING_ONLY_TARGETS_PER_COIN);
+    const metricEvictions = metricEvictedByCoin.get(stablecoinId);
     yield {
       kind: "metric",
       stablecoinId,
       metric: { stablecoinId: metric.stablecoinId, symbol: metric.symbol },
       ...(pricingOnly.length > 0 ? { pricingOnlyTargets: pricingOnly } : {}),
+      ...(metricEvictions?.length ? { evictedPricingOnlyKeys: metricEvictions } : {}),
     };
     for (let index = 0; index < pools.length; index++) {
       const poolEntry = pools[index]!;
@@ -696,6 +748,15 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
           if (parsed.success) decoder.pricingOnlyTargets.push(parsed.data);
         }
       }
+      if (Array.isArray(record.evictedPricingOnlyKeys)) {
+        let added = 0;
+        for (const key of record.evictedPricingOnlyKeys) {
+          if (typeof key === "string" && key.length > 0 && added < MAX_EVICTED_PRICING_ONLY_KEYS_PER_COIN) {
+            decoder.evictedPricingOnlyKeys.push(key);
+            added++;
+          }
+        }
+      }
       return;
     }
     case "pool": {
@@ -894,7 +955,7 @@ function finishScoringStageDecode(decoder: ScoringStageDecoder): {
       slipstreamMeasuredExecutionTargets: decoder.slipstreamMeasuredExecutionTargets,
     },
     pricingOnlyTargets: decoder.pricingOnlyTargets,
-    evictedPricingOnlyKeys: decoder.evictedPricingOnlyKeys,
+    evictedPricingOnlyKeys: [...new Set(decoder.evictedPricingOnlyKeys)],
     recordCount: decoder.recordCount,
   };
 }
