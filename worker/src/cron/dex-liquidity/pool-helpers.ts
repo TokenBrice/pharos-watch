@@ -87,6 +87,7 @@ export function classifyPoolType(project: string, poolMeta?: string | null): str
   const proj = project.toLowerCase();
   if (proj.includes("aerodrome-slipstream")) return "aerodrome-slipstream-5bp";
   if (proj.includes("velodrome-slipstream")) return "velodrome-slipstream-5bp";
+  // poolMeta names only a tick spacing ("CL100 - dynamic fee"), never a fee tier (checked 2026-12-28).
   if (proj.startsWith("aero-slipstream")) return "aero-slipstream-5bp";
   if (proj.startsWith("aero-basic")) return "aero-volatile"; // no stable/volatile label upstream, as for Aerodrome classic
   if (proj.includes("curve")) return "curve-stableswap"; // refined later via registryId

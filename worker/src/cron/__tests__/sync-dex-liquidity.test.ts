@@ -96,6 +96,8 @@ import { buildCurveLookups as buildCurve, fetchDataSources as fetchSrcs, buildKn
 import { fetchUniV3Data as fetchV3, fetchUniswapV4Data } from "../dex-liquidity/subgraph-source-families";
 import { fetchFluidPools as fetchFluid } from "../dex-liquidity/fetch-fluid";
 import { fetchRaydiumPools as fetchRay } from "../dex-liquidity/fetch-raydium";
+import { fetchAeroSlipstreamPools as fetchAero } from "../dex-liquidity/fetch-aero";
+import { attachDefiLlamaPoolIdentities } from "../dex-liquidity/defillama-v4-identity";
 import { fetchOrcaPools as fetchOrca } from "../dex-liquidity/fetch-orca";
 import { fetchMeteoraPools as fetchMet } from "../dex-liquidity/fetch-meteora";
 import { fetchPancakeSwapPools as fetchCake } from "../dex-liquidity/fetch-pancakeswap";
@@ -578,10 +580,10 @@ describe("dex liquidity stage same-hour recovery", () => {
     expect(persistScores).toHaveBeenCalledOnce(); expect(markConsumed).toHaveBeenCalledOnce(); expect(ref).toHaveBeenCalledOnce();
   });
 
-  it.each([["old", "degraded", "raydium-api-unavailable"], ["old", "degraded", "raydium-api-unavailable", true], ["direct-pool-v2", "ok", null]])("holds the accepted generation when Raydium fails and its remembered rows are all %s", async (identityReviewVersion, status, reason, ok = false) => {
-    const refreshedAt = sSlot - 7200;
-    await regPersist.upsertStagedPools(h.db, [stagedPool({ poolId: "solana:pool", source: "direct_api", chain: "solana", poolType: "raydium-clmm", rawJson: js({ identityReviewVersion }), refreshedAt })]);
-    vm(fetchRay).mockResolvedValueOnce(apiRes([], { ok, degraded: true, errors: ["down"] }));
+  it.each([["old", "degraded", "raydium-api-unavailable", false, false], ["old", "degraded", "raydium-api-unavailable", false, true], ["old", "degraded", "aero-slipstream-api-unavailable", true, true], ["direct-pool-v2", "ok", null, false, false]])("holds the accepted generation when a direct source fails and its remembered rows are all %s", async (identityReviewVersion, status, reason, aero, ok) => {
+    const chain = aero ? "ink" : "solana", refreshedAt = sSlot - 7200;
+    await regPersist.upsertStagedPools(h.db, [stagedPool({ poolId: `${chain}:pool`, source: "direct_api", chain, poolType: aero ? "aero-slipstream-1bp" : "raydium-clmm", rawJson: js({ identityReviewVersion }), refreshedAt })]);
+    vm(aero ? fetchAero : fetchRay).mockResolvedValueOnce(apiRes([], { ok, degraded: true, errors: ["down"], ...(aero && { degradedChains: [chain] }) }));
     await stageHr(); const res = await consume();
     expect([res.status, readMeta(res).persistence.skippedReason]).toEqual([status, reason]);
   });
@@ -823,5 +825,15 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
     const { primary, direct } = makeOrcaPair(), r = filterPools([primary, { ...primary, pool: "second-primary" }], [direct]);
     expect(r.filteredPools.map((p) => p.pool)).toEqual([primary.pool, "second-primary"]);
     expect(r).toMatchObject({ skippedByUniqueDerivedIdentity: 0, skippedByOptionalWildcardIdentity: 0 });
+
+    // Same-pair volume-less Aero pools match only by `pool_old` address.
+    const proj = "aero-slipstream", ut = apiPool({ balances: [] }).tokens.map((t) => t.address), m = new Map(ut.map((a) => [`base:${a}`, USDC]));
+    const twins = [1, 5].map((bp) => apiPool({ source: proj, chain: "base", poolAddress: `0x${String(bp).repeat(40)}`, poolType: `${proj}-${bp}bp`, feeRate: bp / 1e4, volume24hUsd: null, balances: [5, 5] }));
+    const rows = twins.map((_, i) => llamaPool({ pool: `u${i}`, chain: "Base", project: proj, symbol: "USDC-USDT", tvlUsd: 1e5, underlyingTokens: ut }));
+    expect(filterPools(rows, twins, m).filteredPools).toHaveLength(2);
+    attachDefiLlamaPoolIdentities(rows, proj, { data: [{ ...rows[0]!, pool_old: `${twins[0]!.poolAddress}-base` }] });
+    expect(filterPools(rows, twins, m)).toMatchObject({ filteredPools: [rows[1]], skippedByExactIdentity: 1 });
+    attachDefiLlamaPoolIdentities(rows, proj, { data: rows.map((row, i) => ({ ...row, pool_old: `${twins[i]!.poolAddress}-base` })) });
+    expect(filterPools(rows, twins, m)).toMatchObject({ filteredPools: [], skippedByExactIdentity: 2 });
   });
 });

@@ -81,6 +81,7 @@ describe("normalizeProtocol and classifyPoolType", () => {
       ["aerodrome", undefined, "aerodrome-volatile"],
       ["aero-slipstream", undefined, "aero-slipstream-5bp"],
       ["aero-slipstream-ethereum", undefined, "aero-slipstream-5bp"],
+      ["aero-slipstream", "CL100 - dynamic fee", "aero-slipstream-5bp"],
       ["aero-basic", undefined, "aero-volatile"],
       ["curve", undefined, "curve-stableswap"],
       ["fluid-dex", undefined, "fluid-dex"],
