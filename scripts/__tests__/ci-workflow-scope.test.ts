@@ -79,9 +79,26 @@ describe("CI workflow scope", () => {
     const check = (body: string, enforce = true) => reviewVerdict([".github/actions/x/action.yml"], { body, enforce }).status;
     expect(check("- Cross-model review: claude-opus-4 (author: gpt-6) — APPROVE_WITH_FIXES")).toBe("verified");
     const line = "Cross-Model-Review: carbon (author: sol)";
-    expect(check(line + " -> PASS")).toBe("verified");
-    for (const body of [line, line + " -> REQUEST_CHANGES", line.replace("sol", "gemini-3") + " -> APPROVE"]) {
-      expect(check(body)).toBe("failed");
+    const record = (reviewer: string, author: string, verdict = "APPROVE") => `Cross-Model-Review: ${reviewer} (${author}) -> ${verdict}`;
+    for (const body of [
+      line + " -> PASS",
+      record("gpt-6.3-astra", "author: Claude Opus 5.6", "APPROVE_WITH_FIXES"),
+      record("GPT-6.3 Astra", "author: Gemini 4 Neon"),
+      record("claude-opus-5-6 + gpt-6.3-astra", "author: gemini-4-neon"),
+      record("gpt-6.3-astra", "author: Claude Opus 5.6", "APPROVE (98fe82c78, no blocking findings)"),
+      "- **Cross-Model-Review:** claude-opus-5-6 (high, author: gemini-4-neon) -> APPROVE (0 blockers, 0 majors, 1 non-blocking minor)",
+    ]) expect(check(body), body).toBe("verified");
+    for (const body of [
+      line, line + " -> REQUEST_CHANGES", line.replace("sol", "gemini-3") + " -> APPROVE",
+      "Cross-Model-Review: opus -> APPROVE", record("opus", "high"), record("", "author: sol"),
+      ...["opus or neon", "opus, neon", "opus/neon", "opus neon", "opus + sol", "opus +", "opus + someone", "opus requested", "not opus"]
+        .map((reviewer) => record(reviewer, "author: sol")),
+      ...["sol + neon", "sol or neon", "the sol team"].map((author) => record("opus", `author: ${author}`)),
+      ...["APPROVE (withdrawn)", "APPROVE (2 blockers)", "APPROVE once fixed", "APPROVE | REJECT", "REJECT (98fe82c78)", "pending"]
+        .map((verdict) => record("opus", "author: sol", verdict)),
+      `${record("opus", "author: sol")}\n**Cross-Model-Review:** neon (author: sol) -> REQUEST_CHANGES`,
+    ]) {
+      expect(check(body), body).toBe("failed");
       expect(check(body, false)).toBe("advisory");
     }
   });

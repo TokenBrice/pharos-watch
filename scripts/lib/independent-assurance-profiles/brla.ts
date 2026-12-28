@@ -4,6 +4,9 @@ export const PROFILE: CompilerProfile = {
   product: "BRLA",
   profile: "brla-v1",
   officialIndexUrl: "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a",
+  // Attachment identity, not a download link: Notion answers HTTP 400 without a short-lived signature.
+  // Unsigned public link that redirects to a freshly signed copy of these bytes:
+  // https://brladigital.notion.site/signed/attachment%3A5f03eeae-db0f-459d-9ba4-1a871d77a170%3AAvenia_-_Transparency_Report_-_20261130_(Audit_Attestation).pdf?table=block&id=43e7f28f-0ae4-81de-bd97-db568807e754
   reportUrl: "https://file.notion.com/f/f/7cc5d753-b4f1-4267-9ad1-3e6bd0141d8d/5f03eeae-db0f-459d-9ba4-1a871d77a170/Avenia_-_Transparency_Report_-_20261130_(Audit_Attestation).pdf",
   reportDate: "2026-11-30",
   reportAsOf: "2026-11-30T21:00:00-03:00",

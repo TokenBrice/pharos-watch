@@ -76,12 +76,22 @@ describe("PR lane manifest", () => {
     expect(reviewVerdict(files, {}).status).toBe("advisory");
     expect(reviewVerdict(files, { enforce: true }).status).toBe("failed");
     expect(reviewVerdict(["README.md"], { enforce: true }).status).toBe("not-required");
-    for (const reviewer of ["codex", "unknown", "anthropic"]) {
-      expect(reviewVerdict(files, { body: `Cross-Model-Review: ${reviewer} (author: astra) -> APPROVE`, enforce: true }).status)
-        .toBe(reviewer === "anthropic" ? "verified" : "failed");
+    const line = (reviewer: string, verdict = "APPROVE") => `Cross-Model-Review: ${reviewer} (author: astra) -> ${verdict}`;
+    expect(reviewVerdict(files, { body: line("codex"), enforce: true }).status).toBe("failed");
+    for (const [status, models] of Object.entries({
+      verified: ["anthropic", "anthropic/claude-opus-5-6", "Claude Opus 5.6 xhigh", "glm-5.3-flash", "deepseek-v3"],
+      failed: ["unknown", "Claude Opus/TBD", "neon/unknown", "opus/neon", "opus/", "opus-not-reviewed", "opus-highest"],
+    })) for (const model of models) {
+      for (const input of [{ body: line(model) }, { reviews: { reviewerModel: model, authorModel: "astra", verdict: "approved" } },
+        { reviews: { reviewerModel: "grok", authorModel: model, verdict: "approved" } }]) {
+        expect(reviewVerdict(files, { ...input, enforce: true }).status, JSON.stringify(input)).toBe(status);
+      }
     }
-    expect(reviewVerdict(files, { body: "- Cross-model review: claude-opus-5-5 (author: gpt-6.3-astra) -> APPROVE", enforce: true }).status).toBe("verified");
-    expect(reviewVerdict(files, { body: "Cross-Model-Review: opus (author: astra) -> REQUEST_CHANGES", enforce: true }).status).toBe("failed");
+    for (const format of ["### $", "> $", "1. $", "- [x] $", "`$`", "__$__", "<b>$</b>"]) {
+      const check = (verdict: string) => reviewVerdict(files, { body: `${line("opus")}\n${format.replace("$", line("neon", verdict))}`, enforce: true });
+      expect(check("REJECT").status, format).toBe("failed");
+      expect(check("APPROVE"), format).toMatchObject({ status: "verified", reviewers: ["anthropic"] });
+    }
     expect(reviewVerdict(files, { body: "Cross-Model-Review: invalid", enforce: false }).status).toBe("advisory");
     expect(reviewVerdict([".github/workflows/pull-request-checks.yml"], { enforce: true }).status).toBe("failed");
     expect(reviewVerdict(files, { author: "neon", reviews: [{ reviewerModel: "opus", verdict: "approved" }], enforce: true }).status).toBe("verified");
