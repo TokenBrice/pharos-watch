@@ -50,8 +50,7 @@ export const PUBLIC_RPC_URLS: Readonly<Record<string, string>> = {
   // Consumed by the youves-tezos reserve adapter through the tzkt.ts bounded
   // reader.
   tezos: "https://api.tzkt.io",
-  // Arc (Circle's L1) — required by the Dwellir provider-parity observation
-  // lane, which reads the chain's first registry operator as its baseline.
+  // Arc (Circle's L1) — primary public registry operator for Arc EVM reads.
   arc: "https://rpc.mainnet.arc.io",
   // Hemi — retained for read-only historical contract research after VCRED's
   // scope delisting; dRPC remains an independent second operator below.

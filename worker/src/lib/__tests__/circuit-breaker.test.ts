@@ -4,8 +4,9 @@ import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { filterD1HistoryEntries, matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import type { CircuitRecord } from "../circuit-breaker";
 import {
+  claimCircuitProbe,
   getCircuitRecord,
-  shouldAttemptFetch,
+  recordFencedOutcomeDecision,
   recordOutcome,
   recordOutcomeDecision,
   settleHalfOpenNeutral,
@@ -16,6 +17,7 @@ import {
   filterInactiveCircuitStates,
   mapCronStatusToCircuitOutcome,
   resetCircuitBreakerStateForTests,
+  shouldAttemptFetch,
 } from "../circuit-breaker";
 import { CIRCUIT_SOURCE } from "../constants";
 import { boundedWindowWait } from "../d1-overload-retry";
@@ -630,6 +632,71 @@ describe("circuit-breaker", () => {
       expect(writes).toHaveLength(1);
       expect(writes[0]?.binds[0]).toBe("circuit:src");
       expect(JSON.parse(String(writes[0]?.binds[1]))).toMatchObject({ state: "open", lastSuccessAt: null });
+    });
+  });
+
+  describe("claimCircuitProbe and recordFencedOutcomeDecision", () => {
+    it("prevents a delayed closed-era success from closing a newly opened circuit", async () => {
+      const { db } = fixtures.open();
+      for (let i = 0; i < CIRCUIT_OPEN_THRESHOLD; i++) {
+        await recordOutcome(db, "dwellir-evm", false);
+      }
+      expect((await getCircuitRecord(db, "dwellir-evm")).state).toBe("open");
+
+      const rejected = await recordFencedOutcomeDecision(db, "dwellir-evm", "success", { kind: "closed-era" });
+      expect(rejected).toBeNull();
+      expect((await getCircuitRecord(db, "dwellir-evm")).state).toBe("open");
+    });
+
+    it("prevents a stale half-open probe generation from settling a newer generation even within the same second", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const { db, sqlite } = fixtures.open();
+      seedCircuitRow(sqlite, "dwellir-evm", {
+        state: "open",
+        consecutiveFailures: CIRCUIT_OPEN_THRESHOLD,
+        openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 10,
+      }, now - CIRCUIT_PROBE_INTERVAL_SEC - 10);
+
+      const gen1 = await claimCircuitProbe(db, "dwellir-evm");
+      expect(gen1.admitted).toBe(true);
+      expect(gen1.claimedHalfOpen).toBe(true);
+      expect(gen1.probe?.stateToken).toBeTruthy();
+
+      // Re-open and create a second half-open generation without advancing wall-clock seconds.
+      await recordOutcome(db, "dwellir-evm", false);
+      const reopened = await getCircuitRecord(db, "dwellir-evm");
+      sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'circuit:dwellir-evm'").run(JSON.stringify({
+        ...reopened,
+        openedAt: now - CIRCUIT_PROBE_INTERVAL_SEC - 5,
+      }));
+      resetCircuitBreakerStateForTests();
+
+      const gen2 = await claimCircuitProbe(db, "dwellir-evm");
+      expect(gen2.admitted).toBe(true);
+      expect(gen2.probe?.stateToken).toBeTruthy();
+      expect(gen2.probe?.stateToken).not.toBe(gen1.probe?.stateToken);
+
+      // Stale generation-1 settlements (success, failure, neutral) all fail the fence.
+      expect(await recordFencedOutcomeDecision(db, "dwellir-evm", "success", {
+        kind: "half-open-probe",
+        probe: gen1.probe!,
+      })).toBeNull();
+      expect(await recordFencedOutcomeDecision(db, "dwellir-evm", "failure", {
+        kind: "half-open-probe",
+        probe: gen1.probe!,
+      })).toBeNull();
+      expect(await recordFencedOutcomeDecision(db, "dwellir-evm", "neutral", {
+        kind: "half-open-probe",
+        probe: gen1.probe!,
+      })).toBeNull();
+      expect((await getCircuitRecord(db, "dwellir-evm")).state).toBe("half-open");
+
+      // Matching generation-2 success closes cleanly.
+      const closed = await recordFencedOutcomeDecision(db, "dwellir-evm", "success", {
+        kind: "half-open-probe",
+        probe: gen2.probe!,
+      });
+      expect(closed?.after).toMatchObject({ state: "closed", consecutiveFailures: 0, openedAt: null });
     });
   });
 });

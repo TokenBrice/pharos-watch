@@ -649,7 +649,7 @@ const CRON_JOB_DEFINITIONS_BASE: readonly CronJobDefinitionInput[] = [
     group: "multi-hourly",
     scheduleKey: "fourHourlyYieldSupplemental",
     triggerMode: "isolated",
-    maxConnections: 3, // Serial families: Beefy, Royco details and Aave RPC each peak at 3; hourly parity adds 1 in its separate chain.
+    maxConnections: 3, // Serial families: Beefy, Royco details and Aave RPC each peak at 3.
   },
   {
     // Runs on the quarter-hourly trigger after a safe stablecoins cache write.

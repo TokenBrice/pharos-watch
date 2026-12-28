@@ -1,11 +1,18 @@
-import { DWELLIR_NATIVE_ENDPOINTS, type DwellirNativeNetwork } from "@shared/lib/dwellir-native-endpoints";
+import {
+  DWELLIR_NATIVE_ENDPOINTS,
+  type DwellirNativeEndpoint,
+  type DwellirNativeNetwork,
+} from "@shared/lib/dwellir-native-endpoints";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { isTronJsonRpcRead, tronRpcResponseByteLimit } from "@shared/lib/tron-jsonrpc";
+import { isRecord } from "@shared/lib/type-guards";
 import { jsonRequestExecutor, type JsonRequestExecutor } from "./json-request";
 import { recordDwellirCredits } from "./rpc-provider-budget";
+import type { CircuitOutcomeDecision } from "./circuit-breaker";
 import {
   admitDwellirTransportRequest,
   classifyDwellirRpcError,
+  isNeutralDwellirHttp4xx,
   recordDwellirTransportOutcome,
 } from "./dwellir-circuit";
 import { isResponseBodyTooLargeError } from "./response-body";
@@ -21,6 +28,115 @@ export interface DwellirNativeCapability {
     body?: unknown,
     timeoutMs?: number,
   ): Promise<T>;
+}
+
+const NON_NEGATIVE_INT_RE = /^[0-9]+$/;
+const HEX_64_RE = /^[0-9a-f]{64}$/i;
+const HEX_EVEN_OR_NONEMPTY_RE = /^[0-9a-f]+$/i;
+const STARKNET_FELT_RE = /^0x[0-9a-fA-F]{1,64}$/;
+const HTTP_STATUS_ERROR_RE = /^HTTP (\d{3})\b/;
+
+function parseHttpErrorStatus(error: unknown): number | null {
+  const match = HTTP_STATUS_ERROR_RE.exec(toErrorMessage(error));
+  if (!match) return null;
+  const parsed = Number(match[1]);
+  return Number.isInteger(parsed) ? parsed : null;
+}
+
+function classifyDwellirNativeEnvelope(
+  endpoint: DwellirNativeEndpoint,
+  path: string,
+  body: unknown,
+  result: unknown,
+): CircuitOutcomeDecision {
+  if (!isRecord(result)) return "failure";
+
+  if (endpoint.protocol === "aptos-rest") {
+    if (path === "") {
+      const validVersion = typeof result.ledger_version === "string" && NON_NEGATIVE_INT_RE.test(result.ledger_version);
+      const validChainId = !("chain_id" in result) || typeof result.chain_id === "number";
+      return validVersion && validChainId ? "success" : "failure";
+    }
+    if (path.startsWith("/blocks/by_version/")) {
+      const valid = typeof result.first_version === "string" && NON_NEGATIVE_INT_RE.test(result.first_version)
+        && typeof result.last_version === "string" && NON_NEGATIVE_INT_RE.test(result.last_version)
+        && typeof result.block_timestamp === "string" && NON_NEGATIVE_INT_RE.test(result.block_timestamp);
+      return valid ? "success" : "failure";
+    }
+    if (path.startsWith("/accounts/")) {
+      return typeof result.type === "string" && result.type.length > 0 && isRecord(result.data)
+        ? "success"
+        : "failure";
+    }
+    return "failure";
+  }
+
+  if (endpoint.protocol === "tron-http") {
+    if (path === endpoint.jsonRpcPath) {
+      if (result.jsonrpc !== "2.0" || !isRecord(body) || result.id !== body.id) {
+        return "failure";
+      }
+      if ("error" in result && result.error !== undefined) {
+        if (!isRecord(result.error)) return "failure";
+        return classifyDwellirRpcError({
+          code: typeof result.error.code === "number" ? result.error.code : undefined,
+          message: typeof result.error.message === "string" ? result.error.message : undefined,
+        });
+      }
+      if (!("result" in result)) return "failure";
+      if (result.result == null) return "neutral";
+      return "success";
+    }
+    if (path === endpoint.solidHeadPath) {
+      const rawData = isRecord(result.block_header) && isRecord(result.block_header.raw_data)
+        ? result.block_header.raw_data
+        : null;
+      const valid = typeof result.blockID === "string" && HEX_64_RE.test(result.blockID)
+        && rawData !== null
+        && Number.isSafeInteger(rawData.number) && Number(rawData.number) >= 0
+        && Number.isSafeInteger(rawData.timestamp) && Number(rawData.timestamp) >= 0;
+      return valid ? "success" : "failure";
+    }
+    if (path === endpoint.allowedPath) {
+      if (!isRecord(result.result) || typeof result.result.result !== "boolean") {
+        return "failure";
+      }
+      const retFailed = isRecord(result.transaction)
+        && Array.isArray(result.transaction.ret)
+        && isRecord(result.transaction.ret[0])
+        && result.transaction.ret[0].ret === "FAILED";
+      if (!result.result.result || retFailed) {
+        return "neutral";
+      }
+      if (Array.isArray(result.constant_result)) {
+        if (result.constant_result.length === 0) return "neutral";
+        const first = result.constant_result[0];
+        return typeof first === "string" && HEX_EVEN_OR_NONEMPTY_RE.test(first) ? "success" : "failure";
+      }
+      return "failure";
+    }
+    return "failure";
+  }
+
+  // starknet-jsonrpc
+  if ("jsonrpc" in result && result.jsonrpc !== "2.0") return "failure";
+  if (isRecord(body) && "id" in body && "id" in result && result.id !== body.id) return "failure";
+  if ("error" in result && result.error !== undefined) {
+    if (!isRecord(result.error)) return "failure";
+    return classifyDwellirRpcError({
+      code: typeof result.error.code === "number" ? result.error.code : undefined,
+      message: typeof result.error.message === "string" ? result.error.message : undefined,
+    });
+  }
+  if (!("result" in result)) return "failure";
+  if (result.result == null) return "neutral";
+  if (Array.isArray(result.result)) {
+    if (result.result.length === 0) return "neutral";
+    return result.result.every((felt) => typeof felt === "string" && STARKNET_FELT_RE.test(felt))
+      ? "success"
+      : "failure";
+  }
+  return "failure";
 }
 
 /** The caller owns admission; this transport never reads budget/circuit state. */
@@ -54,6 +170,7 @@ export function createDwellirNativeCapability(
         throw new Error("Dwellir circuit is open");
       }
       const url = `${endpoint.baseUrl}${path}`;
+      let responseStatus: number | null = null;
       const options = {
         headers: { "X-Api-Key": apiKey },
         // Workers has no redirect: "error"; manual keeps the credential on
@@ -61,7 +178,10 @@ export function createDwellirNativeCapability(
         redirect: "manual" as const,
         maxResponseBytes: network === "tron" ? tronRpcResponseByteLimit(path, body) : 128 * 1024,
         maxRetries: 0,
-        onResponse: () => recordDwellirCredits(1),
+        onResponse: (response: Response) => {
+          responseStatus = response.status;
+          recordDwellirCredits(1);
+        },
       };
       try {
         const result = body === undefined
@@ -69,22 +189,11 @@ export function createDwellirNativeCapability(
           : await (ctx ?? jsonRequestExecutor).post<T>(url, body, signal, timeoutMs, options);
         // Keep the reader's RPC-error parser, but redact any credential echoed
         // by the provider before that parser constructs a diagnostic.
-        if ((network === "starknet" || network === "tron") && result !== null && typeof result === "object" && "error" in result) {
-          const rpcError = result.error;
-          if (rpcError !== null && typeof rpcError === "object" && "message" in rpcError &&
-              typeof rpcError.message === "string") {
-            rpcError.message = rpcError.message.split(apiKey).join("[redacted]");
-          }
-          const rpcErrObj = rpcError !== null && typeof rpcError === "object"
-            ? {
-              code: "code" in rpcError && typeof rpcError.code === "number" ? rpcError.code : undefined,
-              message: "message" in rpcError && typeof rpcError.message === "string" ? rpcError.message : undefined,
-            }
-            : {};
-          recordDwellirTransportOutcome(classifyDwellirRpcError(rpcErrObj));
-        } else {
-          recordDwellirTransportOutcome("success");
+        if ((network === "starknet" || network === "tron") && isRecord(result) && isRecord(result.error)
+            && typeof result.error.message === "string") {
+          result.error.message = result.error.message.split(apiKey).join("[redacted]");
         }
+        recordDwellirTransportOutcome(classifyDwellirNativeEnvelope(endpoint, path, body, result));
         return result;
       } catch (error) {
         if (signal.aborted) {
@@ -95,7 +204,10 @@ export function createDwellirNativeCapability(
           recordDwellirTransportOutcome("neutral");
           throw error;
         }
-        recordDwellirTransportOutcome("failure");
+        const status = responseStatus ?? parseHttpErrorStatus(error);
+        recordDwellirTransportOutcome(
+          status !== null && isNeutralDwellirHttp4xx(status) ? "neutral" : "failure",
+        );
         // A provider's malformed JSON/error body must not echo a credential.
         throw new Error(toErrorMessage(error).split(apiKey).join("[redacted]"));
       }

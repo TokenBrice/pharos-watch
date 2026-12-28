@@ -2177,10 +2177,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // its Plasma+Monad platform sum to the wei (it does not index Ethereum) and
   // therefore double counts Monad; conserving the canonical total restates the
   // published supply by -15.82% (krwq-iq double-count precedent). Monad is in
-  // buildChainRpcs() as a public-only chain (added for the Dwellir
-  // provider-parity lane) and Plasma entered it for the reviewed Curve factory
-  // capture, so both legs still pin reviewed public endpoints here and stay
-  // independent of that registry.
+  // buildChainRpcs() as a public-only chain and Plasma entered it for the
+  // reviewed Curve factory capture, so both legs still pin reviewed public
+  // endpoints here and stay independent of that registry.
   // The reviewed Aptos CCIP BurnMint representation joins this same canonical
   // partition (2026-10-01); its pinned-ledger reader is distinct from Movement.
   "syzusd-yuzu": {

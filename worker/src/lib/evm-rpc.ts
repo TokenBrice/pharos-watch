@@ -16,7 +16,19 @@ import { encodeAddress, encodeUint256 } from "./evm-selectors";
 import { fetchJsonWithRetry, fetchTextWithRetry } from "./fetch-retry";
 import type { BodyReadObserver } from "./response-body";
 import { parseQuantityHex } from "./bigint";
-import { FetchRequestNotStartedError, rethrowIfAborted } from "./abort";
+import { FetchRequestNotStartedError, rethrowIfAborted, throwIfAborted } from "./abort";
+import {
+  classifySplittableLogError,
+  isSplittableLogRangeError,
+  type LogRangeErrorSignal,
+  type SplittableLogErrorKind,
+} from "./evm-rpc-errors";
+export {
+  classifySplittableLogError,
+  isSplittableLogRangeError,
+  type LogRangeErrorSignal,
+  type SplittableLogErrorKind,
+};
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { isTronRpcUrl, requiresHistoricalEvmState } from "@shared/lib/tron-rpc";
 import { supportsEvmRpcBlockSelectors } from "@shared/lib/evm-rpc-capabilities";
@@ -122,59 +134,6 @@ export interface EvmRpcBatchDetailedResult {
 
 const RPC_RATE_LIMIT_PATTERN = /rate[ -]?limit|too many requests|quota|throttl|requests? per (?:second|minute)|compute units?/i;
 const RPC_BATCH_NOT_EXECUTED_PATTERN = /\bbatch (?:did |was |has )?not (?:been )?execut|\bbatch (?:was )?(?:aborted|rejected)/i;
-const RPC_CONNECTION_TIMEOUT_PATTERN = /\b(?:connection|connect|upstream|gateway|proxy|dial|socket|tls|network|handshake)\b.*\btimed? ?out\b|\btimed? ?out\b.*\b(?:connecting|dialing|upstream|gateway|socket)\b/i;
-const BLOCK_RANGE_LIMIT_PATTERNS: readonly RegExp[] = [
-  /blocks? (?:range|span) (?:is )?(?:too (?:large|wide|big)|exceed|limit|over|above)/i,
-  /(?:max(?:imum)?|exceeds?|over|above) (?:allowed )?blocks? (?:range|span)/i,
-  /range (?:of \d+ blocks?|(?:is )?too (?:large|wide|big)|exceed|limit)/i,
-  /\d+[- ]blocks? (?:limit|range|max)/i,
-  /(?:more|greater) than \d+ blocks/i,
-  /exceeds? max(?:imum)? blocks?/i,
-];
-const RESULT_SIZE_OR_TIMEOUT_PATTERNS: readonly RegExp[] = [
-  /too many (?:logs|results|events)/i,
-  /(?:more|greater) than \d+ (?:logs|results|events)/i,
-  /exceeds? max(?:imum)? (?:results?|logs?|events?)/i,
-  /max(?:imum)? (?:results?|logs?|events?) exceeded/i,
-  /(?:log|result|response|payload)s? (?:set |size |count )?(?:is )?(?:too large|too big|exceed|limit)/i,
-  /(?:query|execution|request|rpc|logs?) (?:timeout|timed out)/i,
-  /log limit/i,
-];
-
-export type SplittableLogErrorKind = "block-range" | "result-size";
-
-export interface LogRangeErrorSignal {
-  status?: number;
-  code?: number | null;
-  message?: string | null;
-  transientHttpError?: boolean;
-}
-
-/**
- * Classifies explicit eth_getLogs rejections that can be resolved by subdividing
- * the query: `"block-range"` must split the block span first; `"result-size"`
- * (log-count, payload size, or query timeout) can split addresses first on
- * multi-address queries. HTTP 408/429/5xx, transport/connection faults, rate
- * limits and batch non-execution return null so callers fail over instead.
- */
-export function classifySplittableLogError(signal: LogRangeErrorSignal): SplittableLogErrorKind | null {
-  if (signal.transientHttpError) return null;
-  const status = signal.status;
-  if (status != null && (status === 408 || status === 429 || status >= 500)) return null;
-  const message = signal.message ?? "";
-  if (
-    RPC_RATE_LIMIT_PATTERN.test(message)
-    || RPC_BATCH_NOT_EXECUTED_PATTERN.test(message)
-    || RPC_CONNECTION_TIMEOUT_PATTERN.test(message)
-  ) return null;
-  if (BLOCK_RANGE_LIMIT_PATTERNS.some((pattern) => pattern.test(message))) return "block-range";
-  if (RESULT_SIZE_OR_TIMEOUT_PATTERNS.some((pattern) => pattern.test(message))) return "result-size";
-  return null;
-}
-
-export function isSplittableLogRangeError(signal: LogRangeErrorSignal): boolean {
-  return classifySplittableLogError(signal) !== null;
-}
 
 export function isRpcExecutionRevertError(error: { code?: number; message?: string }): boolean {
   return error.code === 3 || /\brevert/i.test(error.message ?? "");
@@ -617,10 +576,22 @@ interface JsonRpcRequest {
 
 export type JsonRpcTransportOutcome =
   | { status: "response" | "http-error" | "rpc-error" | "invalid-envelope"; response: Response;
-      body: unknown; rows: ReadonlyMap<number, JsonRpcEnvelope<unknown>>; invalidRows: number }
+      body: unknown; rows: ReadonlyMap<number, JsonRpcEnvelope<unknown>>; invalidRows: number;
+      expectedCount?: number }
   | { status: "parse-error"; response: Response; error: unknown }
   | { status: "transport-error"; error: unknown | null; responseReceived?: true }
   | { status: "control-error"; error: unknown };
+
+class DwellirCircuitOpenError extends FetchRequestNotStartedError {
+  constructor() {
+    super("admission-denied", 0);
+    this.name = "DwellirCircuitOpenError";
+  }
+}
+
+function isDwellirCircuitOpenError(error: unknown): boolean {
+  return error instanceof DwellirCircuitOpenError;
+}
 
 /**
  * One URL only: shared POST/auth, bounded intake and response identity checks.
@@ -633,6 +604,7 @@ export async function requestJsonRpcAtUrl(
   payload: JsonRpcRequest | JsonRpcRequest[],
   options: Pick<EvmRpcOptions, "signal" | "timeoutMs" | "deadlineMs" | "maxResponseBytes" | "maxRetries"> & {
     beforeRequest?: () => boolean;
+    onAttemptStart?: () => void;
     responseMode?: "text";
     onBodyRead?: BodyReadObserver;
   },
@@ -647,11 +619,28 @@ export async function requestJsonRpcAtUrl(
     }
     return outcome;
   };
-  if (dwellirRequest && !(await admitDwellirTransportRequest(options.signal))) {
-    return { status: "control-error", error: new FetchRequestNotStartedError("admission-denied", 0) };
-  }
   const received: { response: Response | null } = { response: null };
   try {
+    throwIfAborted(options.signal);
+    if (options.deadlineMs != null && options.deadlineMs - Date.now() <= 0) {
+      throw new FetchRequestNotStartedError("deadline-exceeded", 0);
+    }
+    let firstAttemptPreAdmitted = false;
+    if (dwellirRequest) {
+      // Perform local admission checks before claiming a Dwellir half-open probe
+      // so expired deadlines or caller denials never claim a probe with zero fetches.
+      if (options.beforeRequest?.() === false || observer?.beforeRequest(rpcUrl) === false) {
+        throw new FetchRequestNotStartedError("admission-denied", 0);
+      }
+      if (!(await admitDwellirTransportRequest(options.signal))) {
+        throw new DwellirCircuitOpenError();
+      }
+      throwIfAborted(options.signal);
+      if (options.deadlineMs != null && options.deadlineMs - Date.now() <= 0) {
+        throw new FetchRequestNotStartedError("deadline-exceeded", 0);
+      }
+      firstAttemptPreAdmitted = true;
+    }
     const fetched = await fetchTextWithRetry(
       rpcUrl,
       { method: "POST", headers: buildJsonRpcHeaders(rpcUrl), signal: options.signal, body: JSON.stringify(payload) },
@@ -663,7 +652,12 @@ export async function requestJsonRpcAtUrl(
           received.response = response;
         },
         beforeRequest: () => {
-          if (observer?.beforeRequest(rpcUrl) === false || options.beforeRequest?.() === false) return false;
+          if (firstAttemptPreAdmitted) {
+            firstAttemptPreAdmitted = false;
+          } else if (observer?.beforeRequest(rpcUrl) === false || options.beforeRequest?.() === false) {
+            return false;
+          }
+          options.onAttemptStart?.();
           attempted = true;
           return true;
         },
@@ -723,7 +717,14 @@ export async function requestJsonRpcAtUrl(
     const status = !fetched.response.ok ? "http-error"
       : (batch ? !Array.isArray(body) : invalidRows > 0) ? "invalid-envelope"
       : !batch && rows.get(payload.id)?.error ? "rpc-error" : "response";
-    return finish({ status, response: fetched.response, body, rows, invalidRows });
+    return finish({
+      status,
+      response: fetched.response,
+      body,
+      rows,
+      invalidRows,
+      expectedCount: expectedIds.size,
+    });
   } catch (error) {
     return finish({ status: error instanceof FetchRequestNotStartedError || options.signal?.aborted
       ? "control-error" : "transport-error", error });
@@ -779,11 +780,6 @@ async function fetchJsonRpcOutcome<T>(
       break;
     }
     try {
-      if (isDwellirRpcUrl(rpcUrl) && !(await admitDwellirTransportRequest(options?.signal))) {
-        demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
-        failures.push(`${rpcUrl}: dwellir circuit open`);
-        continue;
-      }
       const result = await requestJsonRpcAtUrl(rpcUrl, { jsonrpc: "2.0", id: 1, method, params }, {
         signal: options?.signal,
         maxRetries,
@@ -793,11 +789,18 @@ async function fetchJsonRpcOutcome<T>(
         beforeRequest: () => {
           if (requirement?.kind === "recent-pinned-state" && !validRecentPin(requirement.pin, chainId)) return false;
           if (options?.beforeRequest?.(rpcUrl) === false) return false;
-          meterDwellirRpcRequest(rpcUrl, 1);
-          onRpcRequest?.({ providerOrigin: new URL(rpcUrl).origin, method, rpcCalls: 1, signal: options?.signal });
           return true;
         },
+        onAttemptStart: () => {
+          meterDwellirRpcRequest(rpcUrl, 1);
+          onRpcRequest?.({ providerOrigin: new URL(rpcUrl).origin, method, rpcCalls: 1, signal: options?.signal });
+        },
       });
+      if (result.status === "control-error" && isDwellirCircuitOpenError(result.error)) {
+        demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
+        failures.push(`${rpcUrl}: dwellir circuit open`);
+        continue;
+      }
       if (result.status === "control-error" || result.status === "transport-error") {
         if (result.error != null) throw result.error;
         const responseReceived = result.status === "transport-error" && result.responseReceived === true;
@@ -959,10 +962,6 @@ async function runEvmRpcBatch<Value>(
     let used = false;
 
     try {
-      if (isDwellirRpcUrl(rpcUrl) && !(await admitDwellirTransportRequest(options?.signal))) {
-        demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
-        continue endpoints;
-      }
       for (let requestIndex = 0; requestIndex < requestCount; requestIndex += 1) {
         const remainingMs = options?.deadlineMs == null ? configuredTimeoutMs : options.deadlineMs - Date.now();
         if (remainingMs <= 0) return null;
@@ -984,13 +983,19 @@ async function runEvmRpcBatch<Value>(
             if (requirements.some(requirement => requirement.kind === "recent-pinned-state" &&
               !validRecentPin(requirement.pin, chainId))) return false;
             if (options?.beforeRequest?.(rpcUrl) === false) return false;
+            return true;
+          },
+          onAttemptStart: () => {
             meterDwellirRpcRequest(rpcUrl, noBatch ? 1 : calls.length);
             onRpcRequest?.({ providerOrigin: new URL(rpcUrl).origin,
               method: noBatch ? calls[requestIndex]!.method : calls.length === 1 ? calls[0]!.method : "batch",
               rpcCalls: noBatch ? 1 : calls.length, signal: options?.signal });
-            return true;
           },
         });
+        if (result.status === "control-error" && isDwellirCircuitOpenError(result.error)) {
+          demoteFailedDwellirAttempt(options?.chainRpcs, rpcUrl);
+          continue endpoints;
+        }
         if (result.status === "control-error" || result.status === "transport-error") {
           if (result.error != null) throw result.error;
           // Same verdict rule as fetchJsonRpcOutcome: a local body/deadline
