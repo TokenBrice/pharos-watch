@@ -442,9 +442,10 @@ describe("DEX refresh continuity", () => {
     },
   );
 
+  const makeAeroTarget = (o: Parameters<typeof makeV3Target>[0] = {}) => makeV3Target({ ...o, adapterProfileId: "aero-slipstream-metaquoter", protocol: "aero-slipstream", feePips: undefined, tickSpacing: 10 });
+
   it("retains rotated Aero identities only in pricing on their original clock", async () => {
-    const target = makeV3Target({ capturedAt: now, adapterProfileId: "aero-slipstream-metaquoter",
-      protocol: "aero-slipstream", feePips: undefined, tickSpacing: 10 });
+    const target = makeAeroTarget({ capturedAt: now });
     expect(probes.reversePriceProbeTarget(target)).toBeNull();
     expect(probes.reversePriceProbeTarget(target, true)).toBeTruthy();
     const write = (at: number, targets = [target]) => publishDexShadowMeasuredTargetInventory({ db, capturedAt: at, targets });
@@ -678,6 +679,11 @@ describe("DEX refresh continuity", () => {
     });
     await unchecked({}, conflict.vetoedQuoteAssetIds);
     expect(probe).toHaveBeenCalledTimes(6);
+    const target = makeAeroTarget(route);
+    await publishDexShadowMeasuredTargetInventory({ db, capturedAt: now, targets: [target] });
+    probe.mockResolvedValueOnce({ quotes: [{ ...quote, target }], requestsUsed: 6, rejections: {} });
+    wave.coinbasePrices.clear();
+    expect((await run()).quotes.get(asset.id)).toMatchObject([{ source: "aero-dex" }]);
     await db.prepare("DELETE FROM dex_measured_execution_target_cohorts").run();
     await unchecked({ execution: { status: "read-error" } });
   });

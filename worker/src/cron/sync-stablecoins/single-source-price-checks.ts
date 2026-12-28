@@ -63,7 +63,7 @@ const EXECUTION_SOURCES = new Map<string, ExecutionCheck["source"]>([
   [UNISWAP_V4_ADAPTER_PROFILE_ID, "uniswap-v4-dex"],
   ["pancakeswap-v3-quoter-v2", "pancakeswap-dex"],
   ["aerodrome-slipstream-quoter-v2", "aerodrome-dex"],
-  ["aero-slipstream-metaquoter", "aerodrome-dex"],
+  ["aero-slipstream-metaquoter", "aero-dex"],
 ]);
 
 type Incumbent = PeggedAsset & { price: number; priceSource: string; priceObservedAt: number };

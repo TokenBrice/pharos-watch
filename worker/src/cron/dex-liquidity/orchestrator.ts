@@ -959,7 +959,11 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   // Preserve the established primary/subgraph/direct diagnostic ordering even
   // though direct sources now execute first to bound peak memory.
   failedSources.push(...directApiPhase.failedSources);
-  for (const source of [...directApiPhase.failedSources, ...directApiPhase.degradedSources]) {
+  // A chain-scoped partial (`aero-slipstream-api:elysium`) is still its source's partial.
+  const incompleteDirectSources = new Set(
+    [...directApiPhase.failedSources, ...directApiPhase.degradedSources].map((source) => source.split(":", 1)[0]!),
+  );
+  for (const source of incompleteDirectSources) {
     if (await hasOnlyUnvaluedDirectRows(ctx.db, source, ctx.syncStartSec)) criticalSourceFailures.push(source);
   }
   fallbackSignals.push(...directApiPhase.fallbackSignals);

@@ -16,7 +16,7 @@ const checkFields = {
 export const PriceCheckSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("dex-execution"),
-    source: z.enum(["uniswap-v3-dex", "uniswap-v4-dex", "pancakeswap-dex", "aerodrome-dex"]),
+    source: z.enum(["uniswap-v3-dex", "uniswap-v4-dex", "pancakeswap-dex", "aerodrome-dex", "aero-dex"]),
     ...checkFields,
     poolKey: z.string().regex(/^[a-z0-9][a-z0-9-]*:0x(?:[a-f0-9]{40}|[a-f0-9]{64})$/),
     feeTierPips: z.number().int().min(0).max(999_999).optional(),
