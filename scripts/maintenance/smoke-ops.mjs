@@ -119,9 +119,12 @@ export function assertStaticCspHtml(response, body, label, { requireExternalized
 
 // Probe the same immutable deployment as the verified release marker. Redirects
 // could otherwise send the probe to an older deployment on the public host.
-// Retry transient 404/5xx on 200-expected routes right after Cloudflare Pages
+// Retry transient 404/5xx on 200-expected routes, transient 5xx on any route,
+// and pre-propagation headerless 404s on /404 right after Cloudflare Pages
 // upload completes, as patiently as the release marker step: in run 51619748950
-// all six attempts (3 s apart) answered 404.
+// all six attempts (3 s apart) answered 404, and in runs 52264401626,
+// 52267947198, and 52269833583 /404 momentarily served a Cloudflare 404 without
+// Content-Security-Policy before propagation settled.
 export async function verifyPagesDeploymentCsp(
   origin,
   fetchImpl = fetch,
@@ -134,8 +137,15 @@ export async function verifyPagesDeploymentCsp(
     for (let attempt = 1; attempt <= attempts; attempt++) {
       const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
       const body = await response.text();
-      const retryableStatus = status === 200 && (response.status === 404 || response.status >= 500);
+      const cspHeader = response.headers.get("Content-Security-Policy");
+      const retryableStatus =
+        response.status >= 500
+        || (status === 200 && response.status === 404)
+        || (status === 404 && response.status === 404 && !cspHeader?.trim());
       if (retryableStatus && attempt < attempts) {
+        console.log(
+          `[pages-csp] waiting ${url} (${attempt}/${attempts}): HTTP ${response.status}, content-type=${response.headers.get("content-type") ?? "(missing)"}, csp=${cspHeader?.trim() ? "present" : "missing"}`,
+        );
         await sleepImpl(delayMs);
         continue;
       }
@@ -155,6 +165,9 @@ export async function verifyPagesDeploymentCsp(
     await response.body?.cancel();
     const retryableStatus = response.status === 404 || response.status >= 500;
     if (retryableStatus && attempt < attempts) {
+      console.log(
+        `[pages-csp] waiting ${assetUrl} (${attempt}/${attempts}): HTTP ${response.status}, content-type=${response.headers.get("content-type") ?? "(missing)"}`,
+      );
       await sleepImpl(delayMs);
       continue;
     }
