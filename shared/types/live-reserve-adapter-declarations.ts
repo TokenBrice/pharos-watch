@@ -2856,7 +2856,7 @@ const ADAPTER_DECLARATIONS = {
     preferredFreshnessMode: "verified",
     provenance: {
       status: "staged",
-      rationale: "Bound to pre-launch kusd-kerne; retained through 2027-03-09 pending reviewed Pharos active transition with runtime-price PASS and separately proven exhaustive PSM assets/native liabilities/legal-book scope. Signature verification and selected holdings do not establish independent whole-book coverage.",
+      rationale: "Staged for pre-launch kusd-kerne through 2027-03-09. If retained at listing review, recheck the issuer's 2026-11-12 signer rotation and test the new pin with the signed unix_timestamp field before activation (#2816). The adapter expects timestamp and still pins the previous signer. Activation also requires runtime-price PASS and separate proof of all PSM assets, native liabilities and legal-book scope. A signature and selected holdings alone cannot establish full coverage.",
       parkedSince: "2026-09-09",
       nextReview: "2027-03-09",
     },
