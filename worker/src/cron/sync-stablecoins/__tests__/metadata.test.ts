@@ -355,13 +355,19 @@ describe("stablecoins pricing metadata", () => {
     expect(dex.priceChecksByProtocol).not.toHaveProperty("chainlink-market");
     expect(dex.exclusionReasons).not.toHaveProperty("chainlink-suspect-frozen");
     expect(providers[ds].confirmedNoWork).toBeUndefined();
-    const refresh = (cohortSize: number, attemptedBatches: number, resolved = 0, failed = false) =>
+    const refresh = (cohortSize: number, attemptedBatches: number, resolved = 0, failed = false, extra = {}) =>
       mainMetadata({ ...syncInput(assets), priceObservationEffectiveness: { ...observationEffectiveness,
-        dexScreenerSummary: { cohortSize, attemptedBatches, resolved, failed } } }).pricingYield.providers[ds];
+        dexScreenerSummary: { cohortSize, attemptedBatches, resolved, failed, ...extra } } }).pricingYield.providers[ds];
     expect(refresh(0, 0).confirmedNoWork).toBe(true);
     expect(refresh(0, 0, 0, true).status).toBe("zero");
     expect(refresh(3, 1)).toMatchObject({ configured: 3, attempted: 1, resolved: 0, status: "zero" });
     expect(refresh(3, 1, 2)).toMatchObject({ resolved: 2, status: "ok" });
+    const reviewed = { acknowledgedCohort: 1, acknowledgedBatches: 1 };
+    expect(refresh(1, 1, 0, false, reviewed)).toEqual({ configured: 0, attempted: 0, resolved: 0, status: "not-run", confirmedNoWork: true, acknowledgedCohort: 1 });
+    expect(refresh(3, 2, 0, false, reviewed)).toMatchObject({ configured: 2, attempted: 1, resolved: 0, status: "zero" });
+    const failedRefresh = refresh(1, 1, 0, true, { ...reviewed, errorClasses: ["rate-limited"] });
+    expect(failedRefresh).toMatchObject({ status: "zero", errorClasses: ["rate-limited"] });
+    expect(failedRefresh.confirmedNoWork).toBeUndefined();
     const dsDiag = (d: Record<string, unknown>, fail = false) =>
       mainMetadata({ ...syncInput(assets), ...(fail ? { priceObservationEffectiveness: { ...observationEffectiveness, dexScreenerSummary: { cohortSize: 0, attemptedBatches: 0, resolved: 0, failed: true } } } : {}), providerDiagnostics: [{ source: ds, stage: "fallback", endpoint: ds, status: null, ok: true, success: true, resolvedCount: 0, ...d }] }).pricingYield.providers[ds];
     expect(dsDiag({ status: 200, candidateCount: 5 })).toMatchObject({ configured: 5, attempted: 5, resolved: 0, status: "zero" });
@@ -369,12 +375,16 @@ describe("stablecoins pricing metadata", () => {
     expect(dsDiag({ status: 500, ok: false, success: false, candidateCount: 3 })).toMatchObject({ configured: 3, attempted: 3, resolved: 0, status: "zero" });
     a1!.priceSource = ds;
     expect(mainMetadata(syncInput(assets)).pricingYield.providers[ds]).toMatchObject({ configured: 1, resolved: 1, status: "ok" });
-    const binanceFor = (...statuses: number[]) => mainMetadata({
+    const binanceFor = (...statuses: (number | null)[]) => mainMetadata({
       ...syncInput(assets),
-      providerDiagnostics: statuses.map((status, i) => ({ source: "binance" as const, stage: "primary" as const, endpoint: `h${i}`, status, ok: false, success: false })),
+      providerDiagnostics: statuses.map((status, i) => ({ source: "binance" as const, stage: "primary" as const, endpoint: `h${i}`, status, ok: false, success: false, ...(status == null ? { errorClass: "environment-blocked" } : {}) })),
     }).pricingYield.providers.binance;
-    expect(binanceFor(403, 403)).toMatchObject({ blocked: true, blockedStatus: 403, status: "blocked" });
-    expect(binanceFor(403, 451)).toMatchObject({ blocked: true, status: "blocked" });
+    expect(binanceFor(403, 403)).toMatchObject({ blocked: true, blockedStatus: 403, blockedStatuses: [403], status: "blocked" });
+    expect(binanceFor(451, 403)).toMatchObject({ blocked: true, blockedStatuses: [403, 451], status: "blocked" });
+    for (const statuses of [[null], [403, null]]) {
+      expect(binanceFor(...statuses).blocked).toBe(true);
+      expect(binanceFor(...statuses)).not.toHaveProperty("blockedStatuses");
+    }
     expect(binanceFor(403, 451).blockedStatus).toBeUndefined();
     expect(binanceFor(403, 503)).toMatchObject({ status: "zero" });
     expect(binanceFor(403, 503).blocked).toBeUndefined();

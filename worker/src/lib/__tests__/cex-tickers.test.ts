@@ -143,7 +143,12 @@ describe("fetchBinancePricesForRun", () => {
     const mixedDb = makeNoopD1({ prepare: vi.fn(() => ({ bind: mixedBind })) });
     mockFetch([{ match: matchAll, respond: (req) => new Response("blocked", { status: req.url.includes("data-api.binance.vision") ? 403 : 451 }) }]);
     expect((await fetchBinancePricesForRun(mixedDb, createBinanceFetchSession(), undefined, 1_000)).kind).toBe("blocked");
-    expect(mixedBind.mock.calls.find((c) => c[0] === "binance" && c.length > 1)?.[1]).toBeNull();
+    expect(mixedBind.mock.calls.find((c) => c[0] === "binance" && c.length > 1)?.slice(1, 3)).toEqual([null, "[403,451]"]);
+    for (const [blocked_statuses, statuses] of [["[403,451]", [403, 451]], [null, [null]]] as const) {
+      const row = { availability: "blocked", blocked_status: null, blocked_statuses, next_probe_at: 2_000 };
+      const deferred = await fetchBinancePricesForRun(makeAvailabilityDb(row).db, createBinanceFetchSession(), undefined, 1_000);
+      expect(deferred.value.diagnostics.map((d) => [d.endpoint, d.status])).toEqual(statuses.map((status) => ["binance:environment-ttl", status]));
+    }
     mockFetch([{ match: matchAll, respond: (req) => new Response("err", { status: req.url.includes("data-api.binance.vision") ? 403 : 503 }) }]);
     expect((await fetchBinancePricesForRun(makeAvailabilityDb(null).db, createBinanceFetchSession(), undefined, 1_000)).kind).toBe("upstream-error");
   });

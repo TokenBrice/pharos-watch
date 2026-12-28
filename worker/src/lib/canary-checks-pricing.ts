@@ -534,10 +534,20 @@ interface ParsedProviderYield {
   resolved: number;
   blocked: boolean;
   blockedStatus: number | null;
+  /** Null when the producer could not name every host's block status. */
+  blockedStatuses: number[] | null;
+  errorClasses: string[];
+  acknowledgedCohort: number | null;
   confirmedNoWork: boolean;
   consecutiveBlocked: number | null;
   blockedAgeSec: number | null;
   status: string;
+}
+
+function parseBlockedStatuses(value: unknown): number[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const statuses = value.map(integerOrNull).filter((status) => status != null);
+  return statuses.length === value.length ? [...new Set(statuses)].sort((a, b) => a - b) : null;
 }
 
 function parseProviderYieldMap(
@@ -559,6 +569,10 @@ function parseProviderYieldMap(
       resolved,
       blocked: entry.blocked === true,
       blockedStatus: integerOrNull(entry.blockedStatus),
+      blockedStatuses: parseBlockedStatuses(entry.blockedStatuses),
+      errorClasses: Array.isArray(entry.errorClasses)
+        ? entry.errorClasses.filter((errorClass): errorClass is string => typeof errorClass === "string") : [],
+      acknowledgedCohort: integerOrNull(entry.acknowledgedCohort),
       confirmedNoWork: entry.confirmedNoWork === true && configured === 0 && attempted === 0 && resolved === 0,
       consecutiveBlocked: integerOrNull(entry.consecutiveBlocked),
       blockedAgeSec: integerOrNull(entry.blockedAgeSec),
@@ -638,7 +652,9 @@ async function checkPricingProviderZeroYield(
         configured: cur.configured,
         resolved: cur.resolved,
         status: cur.status,
-        ...(cur.blocked ? { blocked: true, blockedStatus: cur.blockedStatus } : {}),
+        ...(cur.blocked ? { blocked: true, blockedStatus: cur.blockedStatus, blockedStatuses: cur.blockedStatuses } : {}),
+        ...(cur.errorClasses.length > 0 ? { errorClasses: cur.errorClasses } : {}),
+        ...(cur.acknowledgedCohort != null ? { acknowledgedCohort: cur.acknowledgedCohort } : {}),
         ...(cur.consecutiveBlocked != null ? { consecutiveBlocked: cur.consecutiveBlocked } : {}),
         ...(cur.blockedAgeSec != null ? { blockedAgeSec: cur.blockedAgeSec } : {}),
         baseline,
@@ -647,21 +663,25 @@ async function checkPricingProviderZeroYield(
       if (active) {
         nextWatermarks[provider] = { baseline, active: true };
         const review = outages.activeByProvider.get(provider);
-        if (review && curZero && cur.blocked && cur.blockedStatus === review.blockedStatus) {
+        // Mixed or unknown host statuses never match a single-status review.
+        if (review && curZero && cur.blocked && cur.blockedStatus === review.blockedStatus &&
+            cur.blockedStatuses?.length === 1 && cur.blockedStatuses[0] === review.blockedStatus) {
           acknowledgedProviders.push(provider);
           continue;
         }
+        const errors = cur.errorClasses.length > 0 ? ` (errors: ${cur.errorClasses.join(", ")})` : "";
         if (cur.blocked) {
           const details = [
             `${cur.resolved}/${cur.configured}`,
+            `statuses=${cur.blockedStatuses?.join("/") ?? cur.blockedStatus ?? "unknown"}`,
             ...(cur.consecutiveBlocked != null ? [`consecutive_blocked=${cur.consecutiveBlocked}`] : []),
             ...(cur.blockedAgeSec != null ? [`age=${cur.blockedAgeSec}s`] : []),
           ].join(", ");
           issues.push(`${provider} blocked (${details})`);
         } else if (zeroActive) {
-          issues.push(`${provider} resolved 0/${cur.configured} across 2 published generations`);
+          issues.push(`${provider} resolved 0/${cur.configured} across 2 published generations${errors}`);
         } else {
-          issues.push(`${provider} resolved ${cur.resolved}/${cur.configured} (<50% configured) across 2 published generations`);
+          issues.push(`${provider} resolved ${cur.resolved}/${cur.configured} (<50% configured) across 2 published generations${errors}`);
         }
       } else {
         nextWatermarks[provider] = { baseline: Math.max(baseline, cur.resolved), active: false };

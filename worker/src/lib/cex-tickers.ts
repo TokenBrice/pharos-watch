@@ -423,19 +423,21 @@ export async function fetchBinancePricesDetailed(
   return { kind: "upstream-error", value: { prices: emptyPrices, diagnostics }, reason };
 }
 
+/** One row per remembered block status, so mixed hosts stay distinguishable while probes are deferred. */
 function suppressedBinanceOutcome(decision: {
   blockedStatus: number | null;
+  blockedStatuses: number[] | null;
   nextProbeAt: number | null;
 }): BinancePriceOutcome {
   return {
     kind: "blocked",
     value: {
       prices: new Map(),
-      diagnostics: [{
+      diagnostics: (decision.blockedStatuses ?? [decision.blockedStatus]).map((status) => ({
         source: "binance",
         stage: "health-probe",
         endpoint: "binance:environment-ttl",
-        status: decision.blockedStatus,
+        status,
         ok: false,
         success: false,
         errorClass: "environment-blocked",
@@ -443,7 +445,7 @@ function suppressedBinanceOutcome(decision: {
           ? "Binance unavailable from this runtime environment"
           : `Binance environment probe deferred until ${decision.nextProbeAt}`,
         rejectionReasonCounts: { blocked: 1 },
-      }],
+      })),
     },
   };
 }
@@ -470,10 +472,9 @@ export function fetchBinancePricesForRun(
     // host never permanently locks out a healthy secondary host.
     const outcome = await fetchBinancePricesDetailed(signal);
     if (outcome.kind === "blocked") {
-      const statuses = new Set(outcome.value.diagnostics.map((diagnostic) => diagnostic.status));
-      const unanimousStatus = statuses.size === 1 ? [...statuses][0] : null;
-      const blockedStatus = unanimousStatus === 403 || unanimousStatus === 451 ? unanimousStatus : null;
-      await recordProviderEnvironmentBlocked(db, "binance", blockedStatus, nowSec);
+      // A blocked outcome means every host answered 403 or 451.
+      const statuses = outcome.value.diagnostics.flatMap((diagnostic) => diagnostic.status ?? []);
+      await recordProviderEnvironmentBlocked(db, "binance", statuses, nowSec);
     } else if (outcome.kind === "ok" || outcome.kind === "no-data") {
       await recordProviderEnvironmentAvailable(db, "binance", nowSec);
     }

@@ -576,11 +576,29 @@ describe("DEX refresh continuity", () => {
     expect(fetch).toHaveBeenCalledOnce();
     expect(summary).toMatchObject({ attemptedBatches: 1, timedOut: false, errorClasses: ["rate-limited"] });
     expect(summary.deferredBatches).toBeGreaterThanOrEqual(9);
-    expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ cohortSize: summary.cohortSize - summary.unsupportedAssets, attemptedBatches: 1, resolved: 0, failed: true });
+    expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ cohortSize: summary.cohortSize - summary.unsupportedAssets, attemptedBatches: 1, resolved: 0, failed: true, acknowledgedCohort: 0, acknowledgedBatches: 0, errorClasses: ["rate-limited"] });
     expect((await loadAt(900)).summary.dexScreenerSummary).toBeUndefined();
     await seedCache(DEX_REFRESH_CACHE_KEY, { observations: [], dexScreenerSummary: { failed: false } }, now + 1);
     expect((await loadAt(360)).summary.dexScreenerSummary).toBeUndefined();
     for (const fn of [lifecycle.isProviderCircuitAllowed, lifecycle.recordProviderOutcomeSafe]) expect(fn).toHaveBeenCalledWith(expect.objectContaining({ circuitSource: dexCircuit }));
+  });
+
+  it("acknowledges only unresolved missing prices under an active gap review", async () => {
+    const at = reviewedUsdn.reviewedAt + 60, usdn = missingAsset("usdn-smardex", "USDN"), usdc = missingUsdc(), resolveReviews = coverage.resolveStablecoinPriceGapReviews;
+    vi.spyOn(dexscreener, "dsRateLimit").mockResolvedValue(undefined);
+    vi.spyOn(coverage, "resolveStablecoinPriceGapReviews").mockImplementation((ids, nowSec) => resolveReviews(ids, nowSec, [{ ...reviewedUsdn, alertOnly: true }]));
+    const summarize = async (syncStartSec: number, pass: typeof dex.runDexScreenerPass, ...assets: PeggedAsset[]) => {
+      prepareRefresh(...assets).mockImplementation(pass);
+      await runRefresh({ syncStartSec });
+      return (await loadPriceCorroborationObservations(db, syncStartSec + 1)).summary.dexScreenerSummary;
+    };
+    const miss = resolveOnly("none", 1), covered = { cohortSize: 1, attemptedBatches: 1, resolved: 0, failed: false, acknowledgedCohort: 1, acknowledgedBatches: 1, errorClasses: [] };
+    expect(await summarize(at, miss, usdn)).toEqual(covered);
+    expect(await summarize(at + 1, miss, usdn, usdc)).toMatchObject({ cohortSize: 2, acknowledgedCohort: 1 });
+    expect(await summarize(at + 2, resolveOnly("usdn-smardex", 1, at), usdn)).toMatchObject({ resolved: 1, acknowledgedCohort: 0, acknowledgedBatches: 0 });
+    expect(await summarize(at + 3, miss, makePeggedAsset({ ...usdn, ...dexQuote(1) }))).toMatchObject({ cohortSize: 1, acknowledgedCohort: 0 });
+    expect(await summarize(at + 4, async () => ({ ...noQuotes, diagnostics: [dexDiagnostic(429, "rate-limited")] }), usdn)).toMatchObject({ failed: true, errorClasses: ["rate-limited"] });
+    expect(await summarize(reviewedUsdn.expiresAt, miss, usdn)).toMatchObject({ cohortSize: 1, acknowledgedCohort: 0, acknowledgedBatches: 0 });
   });
 
   it("recovers an open refresh breaker without a probe on an empty cohort and stays a no-op when closed", async () => {
@@ -589,7 +607,7 @@ describe("DEX refresh continuity", () => {
     for (const [asset, syncStartSec, expected] of [[primary(id, "USDaf", 0.99), now, empty], [missingAsset("hbd-hive", "HBD"), now + 30, { cohortSize: 1, unsupportedAssets: 1, attemptedBatches: 0 }]] as const) {
       prepareRefresh(asset);
       expect(await runRefresh({ syncStartSec })).toMatchObject(expected);
-      expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ ...idle, failed: false });
+      expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ ...idle, failed: false, acknowledgedCohort: 0, acknowledgedBatches: 0, errorClasses: [] });
     }
     expect(recordOutcome).not.toHaveBeenCalled();
     prepareRefresh(primary(id, "USDaf", 0.99));

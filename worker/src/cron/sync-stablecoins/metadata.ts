@@ -101,6 +101,11 @@ export interface PricingProviderYieldEntry {
   confirmedNoWork?: true;
   blocked?: boolean;
   blockedStatus?: number | null;
+  /** Every distinct HTTP block status, sorted. Absent when any host's status is unknown. */
+  blockedStatuses?: number[];
+  /** Reviewed price gaps left out of configured and attempted. */
+  acknowledgedCohort?: number;
+  errorClasses?: string[];
   consecutiveBlocked?: number;
   blockedAgeSec?: number | null;
   status: "ok" | "degraded" | "blocked" | "zero" | "not-run";
@@ -681,12 +686,14 @@ function buildPricingYieldSummary(input: {
       const suppressed = diags.every((d) => d.endpoint === `${source}:environment-ttl`);
       const statuses = new Set(diags.map((d) => d.status));
       const unanimousStatus = statuses.size === 1 ? [...statuses][0] : null;
+      const knownStatuses = [...statuses].filter((status) => status != null).sort((a, b) => a - b);
       return {
         configured,
         attempted: suppressed ? 0 : diagAttempted,
         resolved,
         blocked: true,
         ...(typeof unanimousStatus === "number" ? { blockedStatus: unanimousStatus } : {}),
+        ...(knownStatuses.length === statuses.size ? { blockedStatuses: knownStatuses } : {}),
         status: "blocked",
       };
     }
@@ -721,6 +728,14 @@ function buildPricingYieldSummary(input: {
   const dsResolvedSum = dsDiags.reduce((sum, d) => sum + (d.resolvedCount ?? d.matchedCount ?? 0), 0);
   const dsResolved = Math.max(activeSourceCounts.get("dexscreener-exact") ?? 0, dsResolvedSum);
   const refresh = input.priceObservationEffectiveness?.dexScreenerSummary;
+  // A reviewed gap explains a missing market, never a provider failure: failed refreshes stay zero.
+  const refreshAcknowledged = refresh?.acknowledgedCohort ?? 0;
+  const refreshCohort = (refresh?.cohortSize ?? 0) - refreshAcknowledged;
+  const refreshAttempted = (refresh?.attemptedBatches ?? 0) - (refresh?.acknowledgedBatches ?? 0);
+  const dsErrorClasses = [...new Set([
+    ...dsDiags.filter((d) => !d.ok || !d.success).flatMap((d) => d.errorClass ?? []),
+    ...(refresh?.errorClasses ?? []),
+  ])].sort();
   let dsEntry: PricingProviderYieldEntry;
   if (dsDiags.length) {
     const dsZero = dsCandidateSum > 0 || refresh?.failed === true || dsDiags.some((d) => !d.ok || !d.success);
@@ -736,11 +751,11 @@ function buildPricingYieldSummary(input: {
       ...(dsBlockedDiag ? { blocked: true } : {}),
       ...(dsBlockedDiag?.status != null ? { blockedStatus: dsBlockedDiag.status } : {}),
     };
-  } else if (refresh && (refresh.cohortSize > 0 || refresh.attemptedBatches > 0 || refresh.failed)) {
+  } else if (refresh && (refreshCohort > 0 || refreshAttempted > 0 || refresh.failed)) {
     const resolved = Math.max(dsResolved, refresh.resolved);
     dsEntry = {
-      configured: Math.max(refresh.cohortSize, dsResolved),
-      attempted: refresh.attemptedBatches,
+      configured: Math.max(refreshCohort, dsResolved),
+      attempted: refreshAttempted,
       resolved,
       status: resolved > 0 ? "ok" : "zero",
     };
@@ -752,6 +767,8 @@ function buildPricingYieldSummary(input: {
       ...(refresh ? { confirmedNoWork: true } : {}),
     };
   }
+  if (!dsDiags.length && refreshAcknowledged > 0) dsEntry.acknowledgedCohort = refreshAcknowledged;
+  if (dsErrorClasses.length > 0) dsEntry.errorClasses = dsErrorClasses;
 
   const protocolDexDiags = diagsBySource.get("protocol-dex") ?? [];
   const protocolDexCandidateDiags = protocolDexDiags.filter(

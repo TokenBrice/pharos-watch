@@ -13,7 +13,9 @@ import * as progress from "../enrich-prices-progress";
 import * as lifecycle from "../../../lib/pricing-provider-lifecycle";
 import * as addressProviders from "../../../lib/address-price-providers";
 import { runPriceDexRefresh } from "../price-dex-refresh";
+import { setCacheIfNewer } from "../../../lib/db-cache";
 import {
+  DEX_REFRESH_CACHE_KEY,
   PRICE_CORROBORATION_OBSERVATIONS_KEY,
   filterStageablePriceObservations,
   loadPriceCorroborationObservations,
@@ -122,6 +124,17 @@ describe("hourly price corroboration", () => {
         expect((await loadPriceCorroborationObservations(db, now + 60)).summary.discarded.unknownTime).toBe(1);
       }
     } finally { sqlite.close(); }
+  });
+
+  it("reads legacy DexScreener summaries and rejects impossible acknowledgements", async () => {
+    const { sqlite, db } = openCacheDb(), legacy = { cohortSize: 1, attemptedBatches: 1, resolved: 0, failed: false };
+    for (const [index, [extra, accepted]] of ([[{}, true], [{ acknowledgedCohort: 1, acknowledgedBatches: 1, errorClasses: ["timeout"] }, true],
+      [{ acknowledgedCohort: 2 }, false], [{ acknowledgedBatches: 2 }, false]] as const).entries()) {
+      const at = 1_800_000_000 + index, row = { ...legacy, ...extra };
+      await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ observations: [], dexScreenerSummary: row }), at);
+      expect((await loadPriceCorroborationObservations(db, at + 1)).summary.dexScreenerSummary).toEqual(accepted ? row : undefined);
+    }
+    sqlite.close();
   });
 
   it("does not over-claim :09 coverage for fallback assets outside its cohort or failed batches", async () => {

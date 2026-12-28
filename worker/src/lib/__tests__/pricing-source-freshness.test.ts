@@ -287,29 +287,49 @@ describe("pricing provider runtime state", () => {
       shouldFetch: true,
       probeOnly: false,
       blockedStatus: null,
+      blockedStatuses: null,
       nextProbeAt: null,
     });
   });
 
   it("persists blocking, TTL probing and recovery independently per provider", async () => {
     const { db } = fixtures.open();
-    const available = { shouldFetch: true, probeOnly: false, blockedStatus: null, nextProbeAt: null };
+    const available = { shouldFetch: true, probeOnly: false, blockedStatus: null, blockedStatuses: null, nextProbeAt: null };
     await recordProviderEnvironmentAvailable(db, "binance", 900);
     expect(await readProviderAvailability(db, "binance", 900)).toEqual(available);
     await recordProviderEnvironmentBlocked(db, "binance", 403, 1_000);
     await recordProviderEnvironmentBlocked(db, "coinbase", 451, 1_001);
     const probeAt = 1_000 + BINANCE_ENVIRONMENT_BLOCK_TTL_SEC;
     expect(await readProviderAvailability(db, "binance", probeAt - 1)).toEqual({
-      shouldFetch: false, probeOnly: false, blockedStatus: 403, nextProbeAt: probeAt,
+      shouldFetch: false, probeOnly: false, blockedStatus: 403, blockedStatuses: [403], nextProbeAt: probeAt,
     });
     expect(await readProviderAvailability(db, "binance", probeAt)).toEqual({
-      shouldFetch: true, probeOnly: true, blockedStatus: 403, nextProbeAt: probeAt,
+      shouldFetch: true, probeOnly: true, blockedStatus: 403, blockedStatuses: [403], nextProbeAt: probeAt,
     });
     await recordProviderEnvironmentAvailable(db, "binance", probeAt);
     expect(await readProviderAvailability(db, "binance", probeAt)).toEqual(available);
     expect(await readProviderAvailability(db, "coinbase", probeAt)).toEqual({
-      shouldFetch: false, probeOnly: false, blockedStatus: 451, nextProbeAt: probeAt + 1,
+      shouldFetch: false, probeOnly: false, blockedStatus: 451, blockedStatuses: [451], nextProbeAt: probeAt + 1,
     });
+  });
+
+  it("keeps mixed host statuses and discards a set that a pre-0334 writer left stale", async () => {
+    const { db } = fixtures.open(), read = () => readProviderAvailability(db, "binance", 1_001);
+    await recordProviderEnvironmentBlocked(db, "binance", [451, 403, 451], 1_000);
+    expect(await read()).toMatchObject({ shouldFetch: false, blockedStatus: null, blockedStatuses: [403, 451] });
+    for (const [status, statuses] of [[403, "[403,451]"], [null, "[403]"], [403, null], [403, "[]"], [403, "{"], [403, '["403"]']] as const) {
+      await db.prepare("UPDATE pricing_provider_runtime_state SET blocked_status = ?, blocked_statuses = ?").bind(status, statuses).run();
+      expect(await read()).toMatchObject({ shouldFetch: false, blockedStatus: status, blockedStatuses: null });
+    }
+  });
+
+  it("keeps block suppression before migration 0334", async () => {
+    const { db } = fixtures.open(), warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await db.prepare("ALTER TABLE pricing_provider_runtime_state DROP COLUMN blocked_statuses").run();
+    await recordProviderEnvironmentBlocked(db, "binance", [403], 1_000);
+    expect(await readProviderAvailability(db, "binance", 1_001)).toMatchObject({ shouldFetch: false, blockedStatus: 403, blockedStatuses: null });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
 

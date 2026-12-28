@@ -118,8 +118,8 @@ describe("syncStablecoins D1 cost metadata", () => {
       return JSON.parse((await syncStablecoins(db)).metadata!).pricingYield.providers.binance;
     };
     expect(await run({ status: "zero", resolved: 0 })).toEqual({ status: "zero", resolved: 0 });
-    const mixed = await run({ status: "blocked", blocked: true, resolved: 0 });
-    expect(mixed).toMatchObject({ status: "blocked", blocked: true, consecutiveBlocked: 5 });
+    const mixed = await run({ status: "blocked", blocked: true, blockedStatuses: [403, 451], resolved: 0 });
+    expect(mixed).toMatchObject({ status: "blocked", blocked: true, blockedStatuses: [403, 451], consecutiveBlocked: 5 });
     expect(mixed.blockedStatus).toBeUndefined();
   });
 
