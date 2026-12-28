@@ -217,6 +217,26 @@ describe("fetchEvmBranchBalancesReserves", () => {
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
   });
 
+  it("values HONEY's BYUSD through Ethereum PYUSD while factory capacity stays at par", async () => {
+    const { branches } = readBranchBalanceParams(TRACKED_META_BY_ID.get("honey-berachain")!.liveReservesConfig!, "evm-branch-balances");
+    const byusd = branches.find((branch) => branch.coinId === "pyusd-paypal")!;
+    const pyusd = assetKey("ethereum", "0x6c3ea9036406852006290770bedfcaba0e23a0e8");
+    expect(byusd.priceToken).toEqual({ chain: "ethereum", address: pyusd.split(":")[1] });
+    const network = honeyNetwork({ assetAddresses: [byusd.token.address], vaultAddresses: [byusd.holder] });
+    // Only PYUSD is quoted: a lookup of the unquoted Berachain address would hit an unrouted URL.
+    const { result } = await runBranches(
+      makeHoneyConfig({ branches: [byusd], stableAssets: [{ address: byusd.token.address, decimals: 6 }] }),
+      { ...network, json: priceJson({ [pyusd]: 0.99 }) },
+    );
+    expect(result.warnings).toBeUndefined();
+    expect(result.slices).toEqual([expectedSlice(`evm-branch-balances:${assetKey("berachain", byusd.token.address)}`, byusd.name, 100, "low", "pyusd-paypal", "collateral")]);
+    expect(result.metadata).toMatchObject({
+      valuationComplete: true,
+      details: { knownReserveValueUsd: expect.closeTo(7.92, 8), branchObservations: [expect.objectContaining({ priceUsd: 0.99, priceObservation: expect.objectContaining({ sourceLookup: pyusd }) })] },
+      redemption: { capacityUsd: 8, routeStatus: "open" },
+    });
+  });
+
   it("publishes observed HoneyFactory closure and guard degradation", async () => {
     const config = makeHoneyConfig();
     expect((await runHoneyVault({ factoryPaused: true }, config)).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "HoneyFactory paused() returned true" });

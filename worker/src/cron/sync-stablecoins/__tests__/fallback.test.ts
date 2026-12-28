@@ -24,6 +24,10 @@ import { makePeggedAsset } from "./_fixtures";
 import { FIAT_CG_METAS } from "../supplemental-assets/fiat-cg";
 import * as transport from "../../../lib/fetch-retry";
 import * as circuit from "../../../lib/circuit-breaker";
+import { CIRCUIT_SOURCE } from "../../../lib/constants";
+import { writeVaultRateCache } from "../../../lib/authoritative-price-sources/rate-cache";
+import * as evmRpc from "../../../lib/evm-rpc";
+import { encodeUint256 } from "../../../lib/evm-selectors";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type * as enrichment from "../enrich-prices";
 import type * as completion from "../post-enrichment";
@@ -79,7 +83,7 @@ const subPhaseMocks = vi.hoisted(() => ({
     responseReadyCacheError: null,
     quarantinedAssets: [],
   })),
-  commitReplayPriceCache: vi.fn(async () => null),
+  commitReplayPriceCache: vi.fn(async (_input: { entries: { id: string; price: number; source?: string | null }[] }) => null),
   runDepegPipeline: vi.fn(async () => ({
     depegErrorCount: 0,
     depegErrors: [] as string[],
@@ -386,6 +390,128 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     for (const call of subPhaseMocks.fetchAuthoritativeLivePriceOverrides.mock.calls) {
       expect(call[3]?.chainRpcs).toBe(chainRpcs);
     }
+  });
+
+  describe("contract-NAV-only Lorenzo sUSD1+", () => {
+    const ID = "susd1plus-lorenzo", USD1 = "usd1-world-liberty-financial";
+    const NAV_RAW = 1_035_593_290_000_000_000n;
+    const run = async (quote: number, nav: bigint | "skipped", trustedUsd1: boolean) => {
+      const post = await vi.importActual<typeof completion>("../post-enrichment");
+      const actual = await vi.importActual<typeof authoritative>("../../../lib/authoritative-price-sources");
+      vi.spyOn(evmRpc, "fetchEvmCallHexAtBlock").mockImplementation(async () => `0x${encodeUint256(nav === "skipped" ? 0n : nav)}`);
+      subPhaseMocks.runSharedPriceCompletion.mockImplementationOnce(post.runSharedPriceCompletion);
+      subPhaseMocks.fetchAuthoritativeLivePriceOverrides.mockImplementationOnce(async (assets, signal, references, options) => {
+        if (nav === "skipped") {
+          options!.stats!.skippedBudget += 1;
+          return new Map();
+        }
+        // Only the two rows under test: the rest of the roster would read other contracts.
+        const rows = assets.filter(({ id }) => id === ID || id === USD1).map((asset) => asset.id === USD1 && trustedUsd1
+          ? { ...asset, priceSource: "binance+coingecko", priceConfidence: "high" as const } : asset);
+        return actual.fetchAuthoritativeLivePriceOverrides(rows, signal, references, options);
+      });
+      const cgData = buildRealCgData(Infinity);
+      const fromDex = quote === 1.0656;
+      cgData[ACTIVE_META_BY_ID.get(ID)!.geckoId!] = { usd: fromDex ? 0 : quote, usd_market_cap: 78_048_119, last_updated_at: NOW_SEC };
+      if (fromDex) subPhaseMocks.enrichMissingPrices.mockImplementationOnce(async (assets) => {
+        Object.assign(assets.find(({ id }) => id === ID)!, { price: quote, priceSource: "dexscreener-exact", priceConfidence: "single-source",
+          priceObservedAt: NOW_SEC - 60, priceObservedAtMode: "upstream", agreeSources: ["dexscreener-exact"], consensusSources: ["dexscreener-exact"] });
+        return { totalMissing: 1, pass1: 0, pass1b: 0, passCmc: 0, passJupiter: 0, passDex: 1, passCgLowVolume: 0, finalMissing: 0, failedPasses: [] };
+      });
+      await syncViaCoingeckoFallback(fixtures.open().db, cgData, undefined, NOW_SEC);
+      const { entries } = subPhaseMocks.commitReplayPriceCache.mock.calls[0]![0];
+      expect(entries.some(({ id }) => id === USD1)).toBe(true);
+      return { row: firstWrite().assets.find(({ id }) => id === ID)!, cached: entries.filter(({ id }) => id === ID) };
+    };
+
+    it.each([1.009, 1.0656].flatMap((quote) => ([
+      [quote, "single-source USD1", NAV_RAW, false],
+      [quote, "a zero NAV", 0n, true],
+      [quote, "an out-of-bounds NAV", 10_000_001_000_000_000_000n, true],
+      [quote, "a skipped override", "skipped", true],
+    ] as const)))("withholds a $%s market quote on %s", async (quote, _case, nav, trustedUsd1) => {
+      const { row, cached } = await run(quote, nav, trustedUsd1);
+      expect(row).toMatchObject({ price: null, supplySource: "onchain-supply-withheld" });
+      expect(cached).toEqual([]);
+    });
+
+    it("publishes and caches the live NAV product", async () => {
+      const { row, cached } = await run(1.009, NAV_RAW, true);
+      expect(row).toMatchObject({ price: 1.03559329, priceSource: "protocol-redeem" });
+      expect(cached).toMatchObject([{ price: 1.03559329, source: "protocol-redeem" }]);
+    });
+
+    it("clears carried NAV prices when omitted from fallback intake across tombstone and open-circuit runs", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const post = await vi.importActual<typeof completion>("../post-enrichment");
+      const actual = await vi.importActual<typeof authoritative>("../../../lib/authoritative-price-sources");
+      const prevLorenzo = makePeggedAsset({
+        id: ID, name: "sUSD1+", symbol: "sUSD1+", navToken: true,
+        supplySource: "onchain-total-supply", supplyObservedAt: now - 840, supplyObservedAtKind: "pinned-state",
+        circulating: { peggedUSD: 79_970_000 },
+        chainCirculating: {
+          BSC: { chainId: "bsc", current: 79_969_850 },
+          Ethereum: { chainId: "ethereum", current: 140 },
+          Plume: { chainId: "plume", current: 10 },
+        },
+        chains: ["BSC", "Ethereum", "Plume"],
+        price: 1.035, priceSource: "protocol-redeem", priceConfidence: "high",
+        priceObservedAt: now - 840, priceObservedAtMode: "upstream",
+        agreeSources: ["protocol-redeem"], consensusSources: ["protocol-redeem"],
+      });
+
+      const runOmitted = async (mode: "tombstone" | "open-circuit-cached-rate") => {
+        circuit.resetCircuitBreakerStateForTests();
+        subPhaseMocks.validateAndWriteStablecoinsCache.mockClear();
+        subPhaseMocks.commitReplayPriceCache.mockClear();
+        subPhaseMocks.loadPreviousStablecoinsById.mockResolvedValueOnce({
+          previousAssetsById: new Map([[ID, prevLorenzo]]),
+          cacheState: { state: "ok" },
+        });
+        subPhaseMocks.runSharedPriceCompletion.mockImplementationOnce(post.runSharedPriceCompletion);
+        subPhaseMocks.fetchAuthoritativeLivePriceOverrides.mockImplementationOnce(async (assets, signal, references, options) => {
+          const rows = assets.filter(({ id }) => id === ID || id === USD1).map((asset) => asset.id === USD1
+            ? { ...asset, price: 0.98, priceSource: "binance+coingecko", priceConfidence: "high" as const, priceObservedAt: now - 30 } : asset);
+          return actual.fetchAuthoritativeLivePriceOverrides(rows, signal, references, options);
+        });
+        const read = vi.spyOn(evmRpc, "fetchEvmCallHexAtBlock").mockImplementation(async () => `0x${encodeUint256(0n)}`);
+        const { db, sqlite } = fixtures.open();
+        try {
+          if (mode === "tombstone") {
+            await writeVaultRateCache(db, new Map([[ID, { rate: 0, observedAt: now - 60 }]]), now);
+          } else {
+            await writeVaultRateCache(db, new Map([[ID, { rate: 1.035, observedAt: now - 300 }]]), now);
+            sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+              `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`,
+              JSON.stringify({ state: "open", consecutiveFailures: 5, lastFailureAt: now - 30, lastSuccessAt: null, openedAt: now - 30 }),
+              now - 30,
+            );
+          }
+          const cgData = buildRealCgData(Infinity);
+          delete cgData[ACTIVE_META_BY_ID.get(ID)!.geckoId!];
+          cgData[ACTIVE_META_BY_ID.get(USD1)!.geckoId!] = { usd: 0.98, usd_market_cap: 2_000_000_000, last_updated_at: now };
+          await syncViaCoingeckoFallback(db, cgData, undefined, now);
+          const { entries } = subPhaseMocks.commitReplayPriceCache.mock.calls[0]![0];
+          return { row: firstWrite().assets.find(({ id }) => id === ID)!, cached: entries.filter(({ id }) => id === ID) };
+        } finally {
+          read.mockRestore();
+          circuit.resetCircuitBreakerStateForTests();
+        }
+      };
+
+      const tomb = await runOmitted("tombstone");
+      expect(tomb.row).toMatchObject({ supplyRestored: true, circulating: { peggedUSD: 79_970_000 }, price: null });
+      expect(tomb.cached).toEqual([]);
+
+      const rescued = await runOmitted("open-circuit-cached-rate");
+      expect(rescued.row).toMatchObject({
+        supplyRestored: true,
+        price: 1.035 * 0.98,
+        priceSource: "protocol-redeem-cached-rate",
+        priceConfidence: "low",
+      });
+      expect(rescued.cached).toEqual([]);
+    });
   });
 
   it("aborts at fallback-enrich-prices after the enrichment progress boundary without writing", async () => {

@@ -173,7 +173,8 @@ export function LiquidityPoolMatchingDetails() {
         </p>
         <p>
           Large retained pools must clear the minimum 24h volume floor with an admitted reading; an unmeasured,
-          missing, or stale reading does not clear it. After bad pools are filtered and secondary-source TVL caps are
+          missing, or stale reading does not clear it. Since v7.75 a remembered pool is judged at its last read size,
+          not the smaller size it counts for as it ages. After bad pools are filtered and secondary-source TVL caps are
           applied, every exported aggregate and score input is rebuilt from the retained pool set.
         </p>
         <p>

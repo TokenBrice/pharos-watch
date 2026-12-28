@@ -1,6 +1,12 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import * as replayCache from "../../lib/price-cache";
-import { loadReplayPriceCacheForTrustedContinuity as loadReplay } from "../sync-stablecoins/shared";
+import * as evmRpc from "../../lib/evm-rpc";
+import { encodeUint256 } from "../../lib/evm-selectors";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { loadReplayPriceCacheForTrustedContinuity as loadReplay, restoreMissingTrackedAssets } from "../sync-stablecoins/shared";
+import { writeVaultRateCache } from "../../lib/authoritative-price-sources/rate-cache";
+import { CIRCUIT_SOURCE } from "../../lib/constants";
+import { resetCircuitBreakerStateForTests } from "../../lib/circuit-breaker";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
 
@@ -65,6 +71,7 @@ vi.mock("../../lib/authoritative-price-sources", async () => ({
     skippedCircuitOpen: 0,
     skippedBudget: 0,
     timedOut: false,
+    assetAttempts: [],
   })),
   fetchAuthoritativeLivePriceOverrides: pricingStageMocks.fetchAuthoritativeLivePriceOverrides,
 }));
@@ -179,6 +186,149 @@ describe("sync-stablecoins stage helpers", () => {
       priceConfidence: "high",
       priceObservedAt: syncStartSec - 15,
       priceObservedAtMode: "upstream",
+    });
+  });
+
+  describe("primary path for contract-NAV-only Lorenzo sUSD1+", () => {
+    const ID = "susd1plus-lorenzo", USD1 = "usd1-world-liberty-financial";
+    const NAV_RAW = 1_035_593_290_000_000_000n;
+    const run = async (quote: { price: number; source: string }, nav: bigint | "skipped", usd1 = "binance+coingecko") => {
+      const now = Math.floor(Date.now() / 1000);
+      const actual = await vi.importActual<typeof import("../../lib/authoritative-price-sources")>("../../lib/authoritative-price-sources");
+      const read = vi.spyOn(evmRpc, "fetchEvmCallHexAtBlock").mockImplementation(async () => `0x${encodeUint256(nav === "skipped" ? 0n : nav)}`);
+      pricingStageMocks.fetchAuthoritativeLivePriceOverrides.mockImplementation(async (...args: Parameters<typeof actual.fetchAuthoritativeLivePriceOverrides>) => {
+        if (nav !== "skipped") return actual.fetchAuthoritativeLivePriceOverrides(...args);
+        const stats = args[3]?.stats;
+        if (stats) stats.skippedBudget += 1;
+        return new Map();
+      });
+      const result = (price: number, source: string) => makePrimaryPriceResultFixture({
+        price, source, selectedSource: source.split("+")[0], confidence: source.includes("+") ? "high" : "single-source",
+        candidateSources: source.split("+"), agreeSources: source.split("+"),
+        allPrices: Object.fromEntries(source.split("+").map((key) => [key, price])), observedAt: now - 30,
+      });
+      pricingStageMocks.fetchPrimaryPrices.mockResolvedValue({
+        results: new Map([[USD1, result(0.9994, usd1)], [ID, result(quote.price, quote.source)]]), stats: {}, providerDiagnostics: [],
+      });
+      const row = (id: string, symbol: string): PeggedAsset => ({ ...makePricedAsset(), id, name: symbol, symbol, navToken: id === ID });
+      const lorenzo = row(ID, "sUSD1+");
+      const { db, sqlite } = createLatestSchemaSqlite();
+      try {
+        const stage = await runStablecoinsPricingStage({ db, assets: [row(USD1, "USD1"), lorenzo], previousAssetsById: new Map(), syncStartSec: now, ...noFx });
+        if (!("priceCacheEntries" in stage)) throw new Error("Expected a completed pricing stage");
+        return { lorenzo, cached: stage.priceCacheEntries.filter(({ id }) => id === ID), usd1Cached: stage.priceCacheEntries.some(({ id }) => id === USD1),
+          stats: stage.metadata.authoritativeOverrideStats };
+      } finally { sqlite.close(); read.mockRestore(); }
+    };
+
+    const quotes = [{ price: 1.009, source: "coingecko" }, { price: 1.0656, source: "dexscreener-exact" }];
+    it.each(quotes.flatMap((quote) => ([
+      ["single-source USD1", quote, NAV_RAW, "coingecko"],
+      ["a zero NAV", quote, 0n, undefined],
+      ["an out-of-bounds NAV", quote, 10_000_001_000_000_000_000n, undefined],
+      ["a skipped override", quote, "skipped", undefined],
+    ] as const)))("withholds the price on %s with market quote %j", async (_case, quote, nav, usd1) => {
+      const { lorenzo, cached, usd1Cached } = await run(quote, nav, usd1);
+      expect(lorenzo.price).toBeNull();
+      expect(cached).toEqual([]);
+      expect(usd1Cached).toBe(true);
+    });
+
+    it.each(quotes)("publishes the live NAV product and keeps the $source quote as a comparison", async (quote) => {
+      const { lorenzo, cached, stats } = await run(quote, NAV_RAW);
+      expect(lorenzo).toMatchObject({ price: 1.03559329 * 0.9994, priceSource: "protocol-redeem" });
+      expect(cached).toMatchObject([{ price: 1.03559329 * 0.9994, source: "protocol-redeem" }]);
+      expect(stats.displacedMarketComparisons).toMatchObject([{ assetId: ID, marketPrice: quote.price, marketSource: quote.source }]);
+    });
+
+    it("clears carried NAV prices on restored primary rows so tombstones withhold and open circuits revalue at fresh USD1", async () => {
+      const now = Math.floor(Date.now() / 1000);
+      const actual = await vi.importActual<typeof import("../../lib/authoritative-price-sources")>("../../lib/authoritative-price-sources");
+      const nativeSupply = {
+        supplySource: "onchain-total-supply" as const,
+        supplyObservedAtKind: "pinned-state" as const,
+        circulating: { peggedUSD: 79_970_000 },
+        chainCirculating: {
+          BSC: { chainId: "bsc", current: 79_969_850 },
+          Ethereum: { chainId: "ethereum", current: 140 },
+          Plume: { chainId: "plume", current: 10 },
+        },
+        chains: ["BSC", "Ethereum", "Plume"],
+      };
+      const result = (price: number, source: string) => makePrimaryPriceResultFixture({
+        price, source, selectedSource: source.split("+")[0], confidence: "high",
+        candidateSources: source.split("+"), agreeSources: source.split("+"),
+        allPrices: Object.fromEntries(source.split("+").map((key) => [key, price])), observedAt: now - 30,
+      });
+
+      const runRestored = async (
+        priorPrice: { price: number; priceSource: string; priceConfidence: "high" | "low"; ageSec: number },
+        mode: "tombstone" | "open-circuit-cached-rate",
+      ) => {
+        resetCircuitBreakerStateForTests();
+        const prevLorenzo: PeggedAsset = {
+          ...makePricedAsset(), id: ID, name: "sUSD1+", symbol: "sUSD1+", navToken: true, ...nativeSupply,
+          supplyObservedAt: now - priorPrice.ageSec,
+          price: priorPrice.price, priceSource: priorPrice.priceSource, priceConfidence: priorPrice.priceConfidence,
+          priceObservedAt: now - priorPrice.ageSec, priceObservedAtMode: "upstream",
+          agreeSources: [priorPrice.priceSource], consensusSources: [priorPrice.priceSource],
+        };
+        const restoredLorenzo = restoreMissingTrackedAssets([], new Map([[ID, prevLorenzo]]), now).assets.find(({ id }) => id === ID)!;
+        const usd1: PeggedAsset = { ...makePricedAsset(), id: USD1, name: "USD1", symbol: "USD1" };
+        pricingStageMocks.fetchPrimaryPrices.mockResolvedValue({
+          results: new Map([[USD1, result(0.98, "binance+coingecko")]]), stats: {}, providerDiagnostics: [],
+        });
+        pricingStageMocks.fetchAuthoritativeLivePriceOverrides.mockImplementation(
+          async (...args: Parameters<typeof actual.fetchAuthoritativeLivePriceOverrides>) => actual.fetchAuthoritativeLivePriceOverrides(...args),
+        );
+        const read = vi.spyOn(evmRpc, "fetchEvmCallHexAtBlock").mockImplementation(async () => `0x${encodeUint256(0n)}`);
+        const { db, sqlite } = createLatestSchemaSqlite();
+        try {
+          if (mode === "tombstone") {
+            await writeVaultRateCache(db, new Map([[ID, { rate: 0, observedAt: now - 60 }]]), now);
+          } else {
+            await writeVaultRateCache(db, new Map([[ID, { rate: 1.035, observedAt: now - 300 }]]), now);
+            sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+              `circuit:${CIRCUIT_SOURCE.PROTOCOL_REDEEM}`,
+              JSON.stringify({ state: "open", consecutiveFailures: 5, lastFailureAt: now - 30, lastSuccessAt: null, openedAt: now - 30 }),
+              now - 30,
+            );
+          }
+          const stage = await runStablecoinsPricingStage({
+            db, assets: [usd1, restoredLorenzo], previousAssetsById: new Map([[ID, prevLorenzo]]), syncStartSec: now, ...noFx,
+          });
+          if (!("priceCacheEntries" in stage)) throw new Error("Expected a completed pricing stage");
+          return { lorenzo: restoredLorenzo, cached: stage.priceCacheEntries.filter(({ id }) => id === ID) };
+        } finally {
+          sqlite.close();
+          read.mockRestore();
+          resetCircuitBreakerStateForTests();
+        }
+      };
+
+      // Tombstone blocks carried 14m live and 3h cached-rate NAV prices from surviving or re-entering price_cache.
+      for (const prior of [
+        { price: 1.035, priceSource: "protocol-redeem", priceConfidence: "high" as const, ageSec: 840 },
+        { price: 1.035, priceSource: "protocol-redeem-cached-rate", priceConfidence: "low" as const, ageSec: 10_800 },
+      ]) {
+        const res = await runRestored(prior, "tombstone");
+        expect(res.lorenzo, prior.priceSource).toMatchObject({ supplyRestored: true, circulating: { peggedUSD: 79_970_000 }, price: null });
+        expect(res.cached, prior.priceSource).toEqual([]);
+      }
+
+      // Open circuit with cached 1.035 rate and fresh USD1 at $0.98 revalues to $1.0143 instead of keeping old $1.035.
+      const openCircuit = await runRestored(
+        { price: 1.035, priceSource: "protocol-redeem", priceConfidence: "high", ageSec: 840 },
+        "open-circuit-cached-rate",
+      );
+      expect(openCircuit.lorenzo).toMatchObject({
+        supplyRestored: true,
+        circulating: { peggedUSD: 79_970_000 },
+        price: 1.035 * 0.98,
+        priceSource: "protocol-redeem-cached-rate",
+        priceConfidence: "low",
+      });
+      expect(openCircuit.cached).toEqual([]);
     });
   });
 

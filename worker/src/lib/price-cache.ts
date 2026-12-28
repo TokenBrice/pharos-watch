@@ -24,8 +24,8 @@ export function priceCacheObservationClock(entry: Pick<PriceCacheEntry, "observe
 function parseStoredSources(value: string | null, assetId: string, column: string): string[] | undefined {
   if (!value) return [];
   const parsed = parseJson(value, `price_cache.${column}:${assetId}`);
-  return parsed.ok && Array.isArray(parsed.value)
-    ? parsed.value.filter((entry): entry is string => typeof entry === "string") : undefined;
+  return parsed.ok && Array.isArray(parsed.value) && parsed.value.every((entry): entry is string => typeof entry === "string")
+    ? parsed.value : undefined;
 }
 
 export async function getPriceCache(db: D1Database): Promise<Map<string, PriceCacheEntry>> {

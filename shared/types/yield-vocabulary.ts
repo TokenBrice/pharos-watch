@@ -30,11 +30,13 @@ export const YIELD_BENCHMARK_DEFINITIONS = {
     degradationOrder: 0,
     includeInCache: true,
   },
+  // NY Fed publishes EFFR at 14:00 UTC on the next business day. Across a Christmas or New Year holiday weekend the
+  // newest print reaches 5 days and 14 hours (2026-12-23 to 12-28). DEC-20261228-23.
   USD_EFFR: {
     label: "USD effective federal funds rate",
     currency: "USD",
     isProxy: false,
-    recordMaxAgeDays: 5,
+    recordMaxAgeDays: 6,
     maxRelativeChange: 0.3,
     nativePeg: false,
     metadataPrefix: "usdEffr",
@@ -68,11 +70,13 @@ export const YIELD_BENCHMARK_DEFINITIONS = {
     includeInCache: true,
   },
   // Bank of England IADB IUDZOS2 SONIA Compounded Index, annualized over a trailing 3M window.
+  // Prints appear on the next business day. Christmas, Boxing Day and New Year bank holidays, with a weekend, leave
+  // the newest one more than 6 days old (2026-12-23 to 12-29). DEC-20261228-23.
   GBP: {
     label: "GBP 3M compounded SONIA",
     currency: "GBP",
     isProxy: false,
-    recordMaxAgeDays: 5,
+    recordMaxAgeDays: 7,
     maxRelativeChange: 0.3,
     nativePeg: true,
     metadataPrefix: "gbp",
@@ -81,11 +85,14 @@ export const YIELD_BENCHMARK_DEFINITIONS = {
     includeInCache: true,
   },
   // Bank of Japan STRDCLUCON uncollateralized overnight call rate (TONA-equivalent proxy).
+  // The BoJ closes from Dec 31 to Jan 3 and publishes at least one business day late, so the newest print is more than
+  // 6 days old on Jan 4 (2026-12-29 to 2027-01-04). A two-business-day delay (the 2026-12-25 print was absent on
+  // 12-28) or a Jan 4 on a weekend can still exceed 7 days. DEC-20261228-23.
   JPY: {
     label: "JPY overnight call (TONA proxy)",
     currency: "JPY",
     isProxy: true,
-    recordMaxAgeDays: 5,
+    recordMaxAgeDays: 7,
     maxRelativeChange: 0.3,
     nativePeg: true,
     metadataPrefix: "jpy",
@@ -119,12 +126,13 @@ export const YIELD_BENCHMARK_DEFINITIONS = {
     degradationOrder: 7,
     includeInCache: true,
   },
-  // Reserve Bank of Australia F1 cash-rate target.
+  // Reserve Bank of Australia F1 cash-rate target. RBA closures for Christmas, Boxing Day and New Year, with a weekend
+  // and next-business-day publication, leave the newest row more than 6 days old (2026-12-23 to 12-29). DEC-20261228-23.
   AUD: {
     label: "AUD cash-rate target",
     currency: "AUD",
     isProxy: false,
-    recordMaxAgeDays: 5,
+    recordMaxAgeDays: 7,
     maxRelativeChange: 0.3,
     nativePeg: true,
     metadataPrefix: "aud",

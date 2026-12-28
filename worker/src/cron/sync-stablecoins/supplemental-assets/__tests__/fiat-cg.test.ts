@@ -157,6 +157,34 @@ describe("fetchFiatCoinGeckoTokens", () => {
     expect(row).toMatchObject(unavailable);
   });
 
+  it.each([1.0349854, null])("values Lorenzo sUSD1+ at its contract NAV %s, never at CoinGecko's cap or quote", async (nav) => {
+    const lorenzo = WORKER_TRACKED_META_BY_ID.get("susd1plus-lorenzo")!;
+    FIAT_CG_METAS.push(lorenzo);
+    try {
+      fetchWithRetryMock.mockImplementation(emptyPrices);
+      vi.mocked(evmRpc.fetchEvmUint256AtBlock).mockImplementation(async (chain) =>
+        ({ bsc: 100n, ethereum: 10n, plume: 5n })[chain as string]! * 10n ** 18n);
+      resolveVaultNavSupplyPriceMock.mockImplementation(async (id) =>
+        id === lorenzo.id && nav ? { price: nav, observedAt: observedAt - 9, source: "protocol-redeem" } : null);
+      const unavailable = { circulating: {}, supplySource: "onchain-supply-withheld" };
+      // A fresh quote stays the coin's own market price; a days-old one is not published. Neither values the stock.
+      for (const quotedAt of [observedAt, nowSec - 5 * 86_400]) {
+        resolveVaultNavSupplyPriceMock.mockClear();
+        const row = (await fetchFiatTokens({
+          [lorenzo.geckoId!]: { usd: 1.009, usd_market_cap: 78_048_119, last_updated_at: quotedAt },
+        })).find(({ id }) => id === lorenzo.id)!;
+        expect(row).toMatchObject(nav ? {
+          circulating: { peggedUSD: expect.closeTo(115 * nav, 9) }, circulatingNative: 115,
+          valuationPriceUsd: nav, valuationObservedAtSec: observedAt - 9,
+          supplySource: "onchain-total-supply", supplyObservedAt: observedAt, supplyObservedAtKind: "pinned-state",
+          chainCirculating: { BSC: { chainId: "bsc" }, Ethereum: { chainId: "ethereum" }, Plume: { chainId: "plume" } },
+        } : unavailable);
+        expect(row.price).toBe(quotedAt === observedAt ? 1.009 : null);
+        expect(resolveVaultNavSupplyPriceMock.mock.calls.filter(([id]) => id === lorenzo.id)).toHaveLength(1);
+      }
+    } finally { FIAT_CG_METAS.pop(); }
+  });
+
   async function readHbd(supply: number | null, previous?: object) {
     fetchHiveHbdProtocolSupplyMock.mockImplementation(async () => {
       if (supply == null) throw new Error("nodes disagree");

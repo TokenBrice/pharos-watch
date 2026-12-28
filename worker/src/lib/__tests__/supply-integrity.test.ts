@@ -198,17 +198,18 @@ describe("supply integrity", () => {
     vi.useRealTimers();
   });
 
-  it.each([
-    ["susd1plus-lorenzo", Date.UTC(2026, 11, 23, 6, 47, 13) / 1000, Date.UTC(2026, 11, 30, 6, 47, 13) / 1000],
-    ["stt-silvertimes", Date.UTC(2026, 11, 25, 18, 35, 43) / 1000, Date.UTC(2027, 0, 1, 18, 35, 43) / 1000],
-  ] as const)("only acknowledges the renewed %s observation through its 7d carry ceiling", async (id, expectedClock, expiry) => {
+  it("only acknowledges the renewed stt-silvertimes observation through its 7d carry ceiling", async () => {
     const start = Date.UTC(2026, 11, 27, 9, 45) / 1000;
-    const read = async (now: number, clock = expectedClock) =>
+    const expectedClock = Date.UTC(2026, 11, 25, 18, 35, 43) / 1000;
+    const expiry = Date.UTC(2027, 0, 1, 18, 35, 43) / 1000;
+    const read = async (now: number, clock = expectedClock, id = "stt-silvertimes") =>
       (await loadReport({ assets: [{ id, current: 10, previous: 10, supplyRestored: true,
         currentSource: "coingecko-fallback", supplyObservedAt: clock }] }, now)).value.acknowledgedCarryReviews;
-    expect(await read(start)).toMatchObject([{ stablecoinId: id, supplyObservedAt: expectedClock, expiresAt: expiry }]);
+    expect(await read(start)).toMatchObject([{ stablecoinId: "stt-silvertimes", supplyObservedAt: expectedClock, expiresAt: expiry }]);
     expect(await read(expiry)).toEqual([]);
     expect(await read(start, expectedClock + 1)).toEqual([]);
+    // Retired by DEC-20261228-22: native on-chain supply replaces the CoinGecko cap carry.
+    expect(await read(start, Date.UTC(2026, 11, 23, 6, 47, 13) / 1000, "susd1plus-lorenzo")).toEqual([]);
   });
 
   const carryReview = (stablecoinId: string, reason: "defillama-list-fill-default-carry" | "nav-parent-price-gap" | "coingecko-cap-carry") => ({
@@ -653,6 +654,7 @@ describe("supply integrity", () => {
   });
 
   it("honours reviewed re-baselines", async () => {
+    expect(REVIEWED_SUPPLY_VALUE_REBASELINES.map(({ stablecoinId }) => stablecoinId)).not.toContain("usdcx-movement");
     const start = Date.parse("2026-11-23T12:54:00Z") / 1000;
     const review = (stablecoinId: string, baselineUsd: number) =>
       ({ stablecoinId, baselineUsd, reviewedAt: start, expiresAt: start + 7 * 86400, evidenceUrls: [], reason: "fixture" });
@@ -665,16 +667,23 @@ describe("supply integrity", () => {
       confirmState: { "value-drift": { signature: "x", runs: 2, held: { "ethenausdc-steakhouse": 44_945_335, "usdglo-glo": 2_900_000 } } },
     }, start, reviews);
     expect(r.value).toMatchObject({ driftFindings: [], heldDriftFindings: [{ stablecoinId: "usdglo-glo" }] });
-    const [id, current, previous] = ["sparkusdc-spark", 3_574_943.02, 164_420_938.01] as const;
-    for (const [now, value, accepted, rebaselines] of [
-      [start - 1, current, false, reviews], [start, current, true, reviews], [start, current, false, undefined],
-      [start, current * 0.97, false, reviews], [start + 7 * 86400 + 1, current, false, reviews],
+    const [reviewed, current, previous] = ["sparkusdc-spark", 3_574_943.02, 164_420_938.01] as const;
+    const expiry = start + 7 * 86400;
+    for (const [now, value, accepted, rebaselines, id] of [
+      [start - 1, current, false, reviews, reviewed], [start, current, true, reviews, reviewed], [start, current, false, undefined, reviewed],
+      // An active review accepts the ordinary 0.5-2x band around its own level, and nothing wider.
+      [start, current * 0.5, true, reviews, reviewed], [start, current * 2, true, reviews, reviewed],
+      [start, current * 0.49, false, reviews, reviewed], [start, current * 2.01, false, reviews, reviewed],
+      [expiry - 1, current * 0.9, true, reviews, reviewed], [expiry, current, false, reviews, reviewed],
+      // Unreviewed on purpose (DEC-20261228-14): another asset's review never covers it.
+      [start, current, false, reviews, "usdcx-movement"],
     ] as const) {
       const report = await loadReport({
         assets: [{ id, current: value, previous }],
         confirmState: { "value-drift": { signature: "x", runs: 2, held: { [id]: previous } } },
       }, now, rebaselines);
-      expect(report.value.driftFindings.length + report.value.heldDriftFindings.length).toBe(accepted ? 0 : 1);
+      expect(report.value.driftFindings.map((finding) => finding.stablecoinId)).toEqual(accepted ? [] : [id]);
+      expect(report.value.heldDriftFindings).toEqual([]);
       expect(report.value.heldDriftBaselines[id]).toBe(accepted ? undefined : previous);
     }
   });

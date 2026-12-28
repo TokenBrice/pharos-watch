@@ -20,6 +20,7 @@ import type { PeggedAsset } from "../enrich-prices";
 import { buildZephyrProtocolPeggedAsset, fetchZephyrProtocolStats } from "../zephyr-zsd";
 import { fetchHiveHbdProtocolSupply } from "../../reserve-adapters/hive-hbd-protocol";
 import { getFreshSingleSourceNavParentId, resolveVaultNavSupplyPrice } from "../../../lib/authoritative-price-sources";
+import { SUSD1PLUS_LORENZO_ID } from "../../../lib/authoritative-price-sources/lorenzo-nav";
 import { fetchSusdSolayerNavPrice } from "../../../lib/authoritative-price-sources/susd-solayer";
 import { buildPriceReasonablenessOptions, buildPriceValidationContext, isReasonablePrice, type PriceValidationReferences } from "../../../lib/price-validation";
 import { resolveContractFillLineageGroup, validatePublishedAssetPrice } from "../../../lib/price-publish-policy";
@@ -42,6 +43,7 @@ import {
   resolveSupplementalCoinGeckoMcap,
   resolveSupplementalPrice,
   toPositiveFiniteNumber,
+  valuesSupplyAtContractRate,
   type CoinGeckoMcapData,
   type SupplementalPriceResolution,
 } from "./shared";
@@ -293,12 +295,12 @@ export async function fetchFiatCoinGeckoTokens(
           : null;
         const priceQuote = { priceResolution, priceConfidence };
         // A quote that publication would reject never values native stock. Without the price cache that is unknown, since
-        // pricing reads it again and may then refuse, so nothing is valued, not even at par. Solayer sUSD uses its payout.
+        // pricing reads it again and may then refuse, so nothing is valued, not even at par. Solayer sUSD and Lorenzo sUSD1+ use a contract value.
         // BUIDL, msUSD, AUSD, MAI and M need a dated quote: without one the last chain-read supply stands. M has none of
         // its own, so mUSD's quote values its supply through the 1:1 route that also prices M.
         const mQuote = meta.id === "m-m0" && !supplyPriceResolution
           ? await resolveVaultNavSupplyPrice(meta.id, previousAssetsById ?? new Map(), db, signal, chainRpcs, previousAssetsById) : null;
-        if ((needsDatedQuote && !mQuote) || ((supplyPriceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && meta.id !== "susd-solayer")) {
+        if ((needsDatedQuote && !mQuote) || ((supplyPriceResolution || replaySnapshot === null) && prefersReviewedNativeFiatSupply(meta) && !valuesSupplyAtContractRate(meta.id))) {
           const validationAsset = buildSupplementalAsset({
             meta,
             priceResolution: supplyPriceResolution,
@@ -337,7 +339,7 @@ export async function fetchFiatCoinGeckoTokens(
             if (meta.flags.pegCurrency === "USD") navSupplyObservedAt = reserveNav.observedAt;
           }
         }
-        if (navLikeAsset && !supplyPriceResolution && navSupplyPrice == null) {
+        if (navLikeAsset && !supplyPriceResolution && navSupplyPrice == null && !valuesSupplyAtContractRate(meta.id)) {
           // A same-run single-source quote must not displace a trusted composite for stricter vaults.
           const navParents = getFreshSingleSourceNavParentId(meta.id) ? navParentAssetsById : previousAssetsById ?? new Map();
           const navOverride = await resolveVaultNavSupplyPrice(meta.id, navParents, db, signal, chainRpcs, previousAssetsById);
@@ -352,15 +354,19 @@ export async function fetchFiatCoinGeckoTokens(
           }
         }
         // Solayer pays a fixed USDC amount per raw token; market quotes are per displayed token and count the
-        // accrual again. Without the payout the row is restored or withheld, never valued at a quote.
-        const payout = meta.id === "susd-solayer"
-          ? await fetchSusdSolayerNavPrice({ assetsById: new Map(), chainRpcs }, signal) : undefined;
+        // accrual again. Lorenzo sUSD1+ is worth its contract NAV in USD1; CoinGecko's quote for it follows a pool
+        // without volume. Without the contract value the row is restored or withheld, never valued at a quote.
+        const contractValue = meta.id === "susd-solayer"
+          ? await fetchSusdSolayerNavPrice({ assetsById: new Map(), chainRpcs }, signal)
+          : meta.id === SUSD1PLUS_LORENZO_ID
+            ? await resolveVaultNavSupplyPrice(meta.id, previousAssetsById ?? new Map(), db, signal, chainRpcs, previousAssetsById)
+            : undefined;
         const rejectedFx = !navLikeAsset && meta.flags.pegCurrency !== "USD" && supplyPriceResolution &&
           !admitsSupplementalValuation(meta, {
             price: supplyPriceResolution.price, priceSource: supplyPriceResolution.source,
             priceConfidence: lowVolumeSupplyQuote ? "fallback" : "single-source",
           }, validationReferences, previousTrustedPrices.get(meta.id));
-        const priceForSupply = rejectedFx ? null : payout !== undefined ? payout?.price : navLikeAsset
+        const priceForSupply = rejectedFx ? null : contractValue !== undefined ? contractValue?.price : navLikeAsset
           ? supplyPriceResolution?.price ?? navSupplyPrice
           : supplyPriceResolution?.price ?? navSupplyPrice ?? pegReferencePrice ?? usdPegDefault;
 
@@ -496,7 +502,7 @@ export async function fetchFiatCoinGeckoTokens(
           circulatingNative,
           valuationPriceUsd: circulatingNative == null ? null : supplyValuationPrice,
           valuationObservedAtSec: circulatingNative == null ? null
-            : payout ? payout.observedAt : supplyPriceResolution ? supplyPriceResolution.observedAt : navSupplyObservedAt,
+            : contractValue ? contractValue.observedAt : supplyPriceResolution ? supplyPriceResolution.observedAt : navSupplyObservedAt,
           ...(supplySource === "coingecko-fallback" ? getCoinGeckoCapQuantity(meta, cgData[meta.geckoId!], mcap,
             supplyObservedAt, validationReferences, previousTrustedPrices.get(meta.id)) : {}),
           circulatingPrevDay: null,

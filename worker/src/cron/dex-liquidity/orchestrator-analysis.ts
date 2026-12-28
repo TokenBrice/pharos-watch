@@ -10,6 +10,7 @@ import { round4 } from "@shared/lib/math";
 import { median } from "@shared/lib/stats";
 import {
   DRIFT_WATCHLIST,
+  REVIEWED_CHAIN_TVL_DISPOSITIONS,
   computeDexLiquidityDriftSummary,
   readPreviousDexLiquidityDriftCandidates,
   readPreviousDexLiquiditySummary,
@@ -986,7 +987,9 @@ export async function analyzeDexLiquidityPostScoring(params: {
   const summarizeDrift = (
     previousCandidates: DexLiquidityDriftCandidate[],
     currentChainTvl: Record<string, number>,
+    chainTvlDispositions = REVIEWED_CHAIN_TVL_DISPOSITIONS,
   ) => computeDexLiquidityDriftSummary({
+    chainTvlDispositions,
     previousSummary: previousDriftBaseline.summary,
     previousCandidates,
     priceObservations: params.priceObservations,
@@ -1016,11 +1019,13 @@ export async function analyzeDexLiquidityPostScoring(params: {
     ![...driftSummary.qualityDriftCandidates, ...driftSummary.qualityDriftRebaselined].some((entry) => entry.flag === flag));
   if (heldRecoveries.length > 0) {
     // Double-counted pools can fake a recovery. Replay the last observation without counting this run as another one.
+    // A review accepts only a level this run observed, so a replayed value never matches one.
     driftSummary = summarizeDrift(
       previousDriftBaseline.candidates.map((candidate) => heldRecoveries.includes(candidate)
         ? { ...candidate, consecutiveRuns: candidate.consecutiveRuns - 1 } : candidate),
       { ...params.globalAgg.chainTvl, ...Object.fromEntries(heldRecoveries.map(({ flag, observedValue }) =>
         [flag.slice(CHAIN_TVL_DROP_FLAG_PREFIX.length), observedValue])) },
+      REVIEWED_CHAIN_TVL_DISPOSITIONS.filter((review) => !heldRecoveries.some(({ flag }) => flag === review.flag)),
     );
   }
   // A settled run becomes the newest baseline; any other hands on the one it was compared with.

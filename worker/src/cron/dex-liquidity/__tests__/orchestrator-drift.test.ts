@@ -3,10 +3,12 @@ import { DexLiquidityCronMetadataSchema } from "../../../lib/schemas";
 import {
   computeDexLiquidityDriftSummary,
   DRIFT_REBASELINE_RUNS,
+  REVIEWED_CHAIN_TVL_DISPOSITIONS,
   REVIEWED_SOURCE_FAMILY_DISPOSITIONS,
   readPreviousDexLiquidityDriftCandidates,
   type DexLiquidityDriftCandidate,
   type DexLiquidityDriftSummary,
+  type ReviewedSourceFamilyRebaseline,
 } from "../orchestrator-drift";
 import type { FullScoreResult } from "../types";
 import { makeCompleteVolumeAvailability } from "../../__tests__/dex-liquidity-persistence.test-support";
@@ -307,6 +309,21 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
     expect(run(observedValue * 0.8, observedValue * 0.8, drop.qualityDriftCandidates).cohortDriftFlags).toEqual(reopens ? [flag] : []);
   });
 
+  it("accepts every registered chain review once, within its cap", () => {
+    const flags = REVIEWED_CHAIN_TVL_DISPOSITIONS.map((review) => review.flag);
+    expect(new Set(flags).size).toBe(flags.length);
+    for (const { flag, baselineValue, observedValue, reviewedAt, expiresAt, evidenceUrls } of REVIEWED_CHAIN_TVL_DISPOSITIONS) {
+      const [start, end] = [reviewedAt, expiresAt].map((date) => Date.parse(date) / 1000);
+      expect(end - start).toBeGreaterThan(0);
+      expect(end - start).toBeLessThanOrEqual(14 * 86400);
+      expect(evidenceUrls.every((url) => url.startsWith("https://"))).toBe(true);
+      const run = (nowSec: number) => drift({ nowSec, previousCandidates: [{ flag, baselineValue, observedValue, consecutiveRuns: 9 }],
+        currentChainTvl: { [flag.slice("chain-tvl-drop:".length)]: observedValue } });
+      expect(run(start)).toMatchObject({ cohortDriftFlags: [], qualityDriftCandidates: [], qualityDriftRebaselined: [{ flag, acceptedValue: observedValue }] });
+      expect(run(end).cohortDriftFlags).toEqual([flag]);
+    }
+  });
+
   it.each([null, 0, Number.NaN, -1, 1])("only rebaselines reviewed zero Blast TVL (%s)", (level) => {
     const review = { ...accepts("blast", 9_232_068.94230654, 0), retiredStablecoinId: "usdb-blast" };
     const currentChainTvl: Record<string, number> = { ethereum: 1e7 };
@@ -430,8 +447,11 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
     const start = Date.parse("2026-12-26T10:12:00Z") / 1000;
     const evidence = { explanation: "evaluated", baselineTvlUsd: 133410897.06883772,
       currentTvlUsd: 33177425.11017774, unexplainedLossUsd: 98374372.60023195 } as const;
+    const { explanation: _, ...loss } = evidence;
+    const sourceFamilyRebaselines: ReviewedSourceFamilyRebaseline[] = [{ acceptedValue: 111, ...loss, review: { flag, baselineValue: 180,
+      reviewedAt: "2026-12-26T10:12:00Z", expiresAt: "2026-12-28T10:12:00Z", evidenceUrls: ["https://example.com"], reason: "fixture" } }];
     const run = (nowSec = start, pools = 111, tvl = 32e6, sourceFamilyTvlEvidence: DexLiquidityDriftCandidate["sourceFamilyTvlEvidence"] = evidence, baselineValue = 180, observedValue = 111) => drift({
-      nowSec, currentSourceFamilyPools: { dexscreener: pools },
+      nowSec, sourceFamilyRebaselines, currentSourceFamilyPools: { dexscreener: pools },
       previousCandidates: [{ flag, baselineValue, observedValue, consecutiveRuns: 10, sourceFamilyTvlEvidence }],
       scoreResults: new Map([["usd1", { ...scoreResult(tvl), sourceMix: mix(tvl) }]]),
     });
@@ -447,12 +467,12 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
       expect(changed.qualityDriftAccepted).toEqual([]);
     }
     const drop1 = drift({
-      nowSec: start + 3600, previousSourceFamilyPools: { dexscreener: 110 }, currentSourceFamilyPools: { dexscreener: 99 },
+      nowSec: start + 3600, sourceFamilyRebaselines, previousSourceFamilyPools: { dexscreener: 110 }, currentSourceFamilyPools: { dexscreener: 99 },
       previousSourceMixById: new Map([["usd1", mix(32e6)]]), scoreResults: new Map([["usd1", { ...scoreResult(25e6), sourceMix: mix(25e6) }]]),
     });
     expect(drop1.qualityDriftCandidates).toMatchObject([{ flag, baselineValue: 111, observedValue: 99, consecutiveRuns: 1 }]);
     const drop2 = drift({
-      nowSec: start + 7200, previousCandidates: drop1.qualityDriftCandidates, previousSourceFamilyPools: { dexscreener: 99 },
+      nowSec: start + 7200, sourceFamilyRebaselines, previousCandidates: drop1.qualityDriftCandidates, previousSourceFamilyPools: { dexscreener: 99 },
       currentSourceFamilyPools: { dexscreener: 99 }, scoreResults: new Map([["usd1", { ...scoreResult(25e6), sourceMix: mix(25e6) }]]),
     });
     expect(drop2.cohortDriftFlags).toEqual([flag]);

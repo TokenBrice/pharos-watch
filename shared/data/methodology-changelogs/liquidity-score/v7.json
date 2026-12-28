@@ -1,5 +1,20 @@
 [
   {
+    "version": "7.75",
+    "title": "Fake large pools no longer count as they age, and NEAR's DAI pool is back",
+    "date": "2026-12-28",
+    "effectiveAt": 1798488000,
+    "summary": "A pool above $100M must show at least $50K of trading in 24 hours. Pharos now checks this against the pool's size when it was last read. It also reads Ref Finance pools with three or more tokens on NEAR correctly, which restores about $1.30M of DAI liquidity.",
+    "impact": [
+      "A remembered pool counts for less each day it is not read again. Before, the $100M check used that reduced size, so a fake pool could pass just by getting old. AMEX/USDT on Solana, last read at $2.0B with $0.02 of trading, would have started counting on December 30 at 02:32 UTC. The check still needs a volume reading at most 72 hours old. No pool counted at release was removed by this change (DEC-20261228-21).",
+      "A real pool above $100M is also held back once it has gone 72 hours without a volume reading, until it is read again. Before, it could return once its reduced size fell below $100M.",
+      "Ref Finance lists a pool of three or more tokens once per token pair, but CoinGecko gives every pair the balances of the pool's first two tokens. The DAI balance of the USDT.e, USDC.e and DAI pool therefore looked empty, and the pool was dropped. Pharos now treats these pairs as parts of one larger pool. The largest pair counts, about $1.30M, which is less than the roughly $2.19M the pool holds onchain (DEC-20261228-27).",
+      "Pools of two tokens keep the same check for drained balances. Score weights are unchanged, TVL trends continue without a break and past history is not rewritten. The DAI Liquidity Score stays at 79 on the inputs published before release."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.74",
     "title": "Aero pools report their own 24-hour volume",
     "date": "2026-12-28",

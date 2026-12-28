@@ -6,7 +6,7 @@ Canonical reference for Pharos live-price selection, fallback enrichment, and so
 
 Pharos counts only reviewed supply observations and excludes duplicate claims. Recovering a price cannot fill a missing supply figure.
 
-Where the measured chain shares reconcile within tolerance, Pharos can split a CoinGecko total across chains while preserving its source, time and history. USTB and gtUSDCp cannot use or retain that split. Reviewed on-chain totals can replace incomplete market caps. Legacy Spark sUSDC requires all five vaults. Movement USDCx requires backing checks on both Ethereum and Arc. NAV valuation requires an accepted price.
+Where the measured chain shares reconcile within tolerance, Pharos can split a CoinGecko total across chains while preserving its source, time and history. USTB and gtUSDCp cannot use or retain that split. Reviewed on-chain totals can replace incomplete market caps. Legacy Spark sUSDC requires all five vaults. Movement USDCx requires backing checks on both Ethereum and Arc. Lorenzo sUSD1+ sums its BNB Chain, Ethereum and Plume supply. NAV valuation requires an accepted price.
 
 
 ---
@@ -39,7 +39,7 @@ USDFC is included in the reviewed CoinGecko low-volume fallback cohort. Its exac
 
 ## Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.80`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.81`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
 - **Canonical version source:** Pharos methodology version registry
 - **Public changelog route:** `/methodology/pricing-pipeline-changelog/`
 - **Longform methodology section:** `/methodology/#pricing-pipeline-methodology`
@@ -246,6 +246,8 @@ Each winning scheduled stablecoins publication records internal FX admission cov
 - high-confidence cluster labels can name multiple agreeing sources even when the published price is the cluster median rather than any constituent price
 
 Inherited protocol/NAV prices retain the parent's admitted source observation clock. A recent `priceSyncedAt` never rescues stale composite provenance. Pre-intake supply NAV valuation may use an admitted same-run direct CoinGecko parent, including BOLD for the reviewed sBOLD/yBOLD vaults and USN for sUSN. The syzUSD intake route can also use the admitted exact Plasma `defillama-contract` quote for yzUSD when the direct quote fails admission. Without an admissible parent the child's NAV valuation remains unavailable. A published parent-derived quote carries optional `priceDerivation` (parent ID, source, confidence, clock, replay safety, plus `navMethod` for a successful live vault read or `cachedVaultRate` with its original `rateObservedAt`); it is attribution only, travels with that quote through list, detail, live-summary and integration-summary projections, and is cleared whenever the quote is replaced, nominal or unavailable. The Price Transparency card does not render it. Date-only FX observations must name a real ISO calendar day no later than the run's UTC day. Today's daily payload remains valid before its nominal publication hour; a future day cannot gain freshness by clamping its synthetic timestamp to the run clock. Injected frozen-coin rows keep the captured row's own provenance: freshness uses `priceObservedAt`, then `priceUpdatedAt`, falling back to `capturedAt` with mode `unknown` only when both are absent, and a captured price outside its source's freshness budget is cleared instead of being republished as a this-run DefiLlama quote.
+
+Lorenzo sUSD1+ is priced at `getCurrentUnitNav()` on its BNB Chain vault times an accepted USD1 price. The vault is not ERC-4626. Lorenzo alone posts this NAV and last did so on November 6, 2026. The contract gives no date with the value, so the price's observation time is that of the USD1 quote, not of the NAV. The usual vault limits (0.5 to 10), USD1 trust checks and 24-hour cached-rate rescue apply. The same product values the on-chain supply. Without an eligible contract NAV and fresh trusted USD1 price, sUSD1+ stays unpriced rather than falling back to a market quote, because the coin's pools have almost no volume.
 
 Zephyr Scanner distinguishes genuinely absent clocks from present-but-invalid, stale or excessively future-skewed clocks: a rejected scanner clock withholds its price rather than becoming an undated or local-fetch quote, and ZYS's dependent NAV supply valuation is withheld too. ZSD keeps its separate official-circulation supply policy, and an independently admitted preferred market quote keeps its own observation clock. Absent scanner clocks retain the existing undated-price behavior.
 

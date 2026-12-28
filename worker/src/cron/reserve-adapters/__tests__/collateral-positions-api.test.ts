@@ -5,6 +5,8 @@ import { fxRatesCacheRows } from "../../../lib/__tests__/fx-rate-state.test-supp
 
 import { adaptCollateralPositions } from "../collateral-positions-api";
 import type { AdapterResult } from "../types";
+import { validateAdapterOutput } from "../validate";
+import { ReserveSliceSchema } from "@shared/types/reserves";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { readRedemptionBackstopLiveMetadata } from "../../../lib/redemption-backstop/live-metadata";
 import { liveSnapshot } from "../../../lib/__tests__/redemption-backstop-sources.test-support";
@@ -81,17 +83,21 @@ describe("adaptCollateralPositions", () => {
     expect(result.slices).toContainEqual(expectedSlice("collateral-positions-api:ysybold", "ysyBOLD (Staked yBOLD)", expect.closeTo(0.14977533699450823, 8), "medium", "ybold-yearn", "collateral"));
   });
 
-  // SGG: issuer-linked contract; wXAUH holds its whole supply in XAUH; SPCXx is Backed's verified xStocks proxy.
+  // SGG: issuer-linked contract; wXAUH holds its whole supply in XAUH; SPCXx is Backed's verified xStocks proxy;
+  // PGNGI+: Asseto's tokenized Partners Group infrastructure asset (DEC-20261228-26).
   it.each([
-    ["SGG", "SWISSGRAMS GOLD", 6, "1000000"],
-    ["wXAUH", "Wrapped Herculis Gold Coin", 18, "100000000000000000000"],
-    ["SPCXx", "SpaceX xStock", 18, "100000000000000000000"],
-  ] as const)("identifies %s (%s) at the high tier without a tracked dependency", (symbol, name, decimals, collateralBalance) => {
+    ["SGG", "SWISSGRAMS GOLD", 6, "1000000", "sgg"],
+    ["wXAUH", "Wrapped Herculis Gold Coin", 18, "100000000000000000000", "wxauh"],
+    ["SPCXx", "SpaceX xStock", 18, "100000000000000000000", "spcxx"],
+    ["PGNGI+", "PGNGIPlus", 18, "10000000000000000000", "pgngi-"],
+  ] as const)("identifies %s (%s) at the high tier without a tracked dependency", (symbol, name, decimals, collateralBalance, slug) => {
     const address = `0x${symbol.toLowerCase()}`;
     const result = adaptCollateralPositions({
       [address]: positionAsset(address, name, symbol, decimals, [{ collateralBalance, minted: "0", zchfDecimals: 18 }]),
     }, { [address]: { price: { usd: 100 } } }, 0);
-    expect(result.slices).toContainEqual(expectedSlice(`collateral-positions-api:${symbol.toLowerCase()}`, `${symbol} (${name})`, 100, "high"));
+    expect(result.slices).toContainEqual(expectedSlice(`collateral-positions-api:${slug}`, `${symbol} (${name})`, 100, "high"));
+    for (const slice of result.slices) expect(ReserveSliceSchema.safeParse(slice).success, slice.sourceKey).toBe(true);
+    expect(validateAdapterOutput(result).valid).toBe(true);
     expect(result.warnings?.some((warning) => warning.code === "unknown-asset")).not.toBe(true);
   });
 
@@ -520,6 +526,26 @@ describe("collateral positions liability admission through fetch and validation"
     expect(result.warnings).toBeUndefined();
     expect(result.metadata).toMatchObject({ totalReserveUsd: 1.2, totalLiabilitiesUsd: 1.2, collateralizationRatio: 1 });
   });
+});
+
+it("admits a ZCHF book holding PGNGI+ through the registered fetch and persisted slice schema", async () => {
+  const PGNGI = "0x00000000000000000000000000000000000000b1";
+  const { result, report } = await runAdapter("collateral-positions-api", "zchf-frankencoin", {
+    nowSec: BRIDGE_NOW, validate: false, network: {
+      json: {
+        [POSITIONS_URL.replace("deuro", "frankencoin")]: {
+          ...POSITIONS_PAYLOAD,
+          pgngi: positionAsset(PGNGI, "PGNGIPlus", "PGNGI+", 18, [{ collateralBalance: "10000000000000000000", minted: "0", zchfDecimals: 18 }]),
+        },
+        [PRICES_URL.replace("deuro", "frankencoin")]: { ...BASE_PRICES, [PGNGI]: { price: { usd: 100 }, timestamp: BRIDGE_NOW },
+          "0x79d4f0232a66c4c91b89c76362016a1707cfbf4f": { price: { usd: 1 }, timestamp: BRIDGE_NOW } },
+      },
+      rpc: { "0x70a08231": 1_000_000n },
+    },
+  });
+  expect(result.slices.map((slice) => slice.sourceKey)).toEqual(["collateral-positions-api:wbtc", "collateral-positions-api:pgngi-"]);
+  for (const slice of result.slices) expect(ReserveSliceSchema.safeParse(slice).success, slice.sourceKey).toBe(true);
+  expect(report.valid).toBe(true);
 });
 
 describe("collateral book completeness", () => {

@@ -695,6 +695,7 @@ describe("curation-expanded complete supply rosters", () => {
     { id: "mxne-real-mxn", supplies: { base: 100, celo: 20, polygon: 5, solana: 10, stellar: 0 } },
     { id: "strusd-tori", canonical: "ethereum", supplies: { ethereum: 100, monad: 10, pharos: 5, arbitrum: 0, solana: 0 } },
     { id: "yusd-yieldfi", canonical: "ethereum", supplies: { ethereum: 100, arbitrum: 5, base: 5, optimism: 5, sonic: 5, plume: 5, katana: 5, bsc: 5, avalanche: 5, plasma: 5 } },
+    { id: "susd1plus-lorenzo", supplies: { bsc: 100, ethereum: 10, plume: 5 } },
   ];
 
   beforeEach(() => {
@@ -870,6 +871,18 @@ describe("curation-expanded complete supply rosters", () => {
       const result = await fetchChainMcap(meta, 1.25, buildChainRpcs());
       expect(result?.mcap).toBe(Object.values(supplies).reduce((sum, units) => sum + units, 0) * 1.25);
       expect(Object.values(result?.chainCirculating ?? {}).find((row) => row.chainId === chain)?.current).toBe(0);
+    },
+  );
+
+  it.each([["bsc", false], ["ethereum", true], ["plume", true]] as const)(
+    "reads an empty sUSD1+ register on %s (admitted: %s)",
+    async (chain, admitted) => {
+      const meta = tracked("susd1plus-lorenzo");
+      installSupplyReads(meta, { bsc: 100, ethereum: 10, plume: 5, [chain]: 0 });
+      const result = await fetchChainMcap(meta, 1.25, buildChainRpcs());
+      if (!admitted) return expect(result).toBeNull();
+      expect(result).toMatchObject({ mcap: (chain === "ethereum" ? 105 : 110) * 1.25, observedAtKind: "pinned-state" });
+      expect(Object.values(result!.chainCirculating!).find((row) => row.chainId === chain)?.current).toBe(0);
     },
   );
 
