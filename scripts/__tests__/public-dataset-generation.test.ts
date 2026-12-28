@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -30,7 +30,7 @@ beforeEach(() => {
   ));
 });
 
-const { buildPublicDatasetCurrentModule, buildPublicDatasetRedirectBlock, checkTopic, checkAllTopics, validateDepegHistorySourceShard, validateTopicRowFloor } = testExports;
+const { buildPublicDatasetCurrentModule, buildPublicDatasetRedirectBlock, checkTopic, checkAllTopics, pruneOldSnapshots, validateDepegHistorySourceShard, validateTopicRowFloor } = testExports;
 const DATE = "2026-05-16";
 const AS_OF = "2026-05-16T10:00:00.000Z";
 const SNAPSHOT_URL = "https://api.example.test/api/snapshots/2026-05-16.json";
@@ -978,5 +978,31 @@ describe("PR mirror integrity mode", () => {
       await expect(runGenerator(root, [...args], env)).rejects.toMatchObject({ code: 1, stderr: expect.stringMatching(reason) });
       expect(await datasetBytes(root)).toEqual(before);
     }
+  });
+
+  it("prunes stale dated editions only when repointCurrent is true and preserves non-dated files", async () => {
+    const root = await makeRoot();
+    const topicDir = path.join(root, "public/datasets/top-stablecoins");
+    await mkdir(topicDir, { recursive: true });
+    for (const file of [
+      "2026-11-03.csv", "2026-11-03.json", "2026-11-03.ndjson",
+      "2026-11-07.csv", "2026-11-07.json", "2026-11-07.ndjson",
+      "README.txt",
+    ]) {
+      await writeFile(path.join(topicDir, file), file);
+    }
+
+    expect(pruneOldSnapshots(topicDir, "2026-11-03", { repointCurrent: false })).toBe(0);
+    expect((await readdir(topicDir)).sort()).toEqual([
+      "2026-11-03.csv", "2026-11-03.json", "2026-11-03.ndjson",
+      "2026-11-07.csv", "2026-11-07.json", "2026-11-07.ndjson",
+      "README.txt",
+    ]);
+
+    expect(pruneOldSnapshots(topicDir, "2026-11-07", { repointCurrent: true })).toBe(3);
+    expect((await readdir(topicDir)).sort()).toEqual([
+      "2026-11-07.csv", "2026-11-07.json", "2026-11-07.ndjson",
+      "README.txt",
+    ]);
   });
 });
