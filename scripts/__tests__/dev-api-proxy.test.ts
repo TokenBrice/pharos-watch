@@ -57,6 +57,9 @@ describe("dev-api-proxy", () => {
     const close = vi.fn();
     vi.resetModules();
     vi.doMock("node:child_process", () => ({ spawn: spawnNext }));
+    vi.doMock("../maintenance/generate-compact-logos", () => ({
+      generateCompactLogos: vi.fn(async () => ({ ok: true, problems: [], generated: 0, pruned: [], bytesOriginal: 0, bytesCompact: 0 })),
+    }));
     vi.doMock("../maintenance/preview-agent", () => ({
       startReplay: async () => ({ port: 4321, origin: "http://127.0.0.1:4321", close }),
     }));
@@ -72,6 +75,7 @@ describe("dev-api-proxy", () => {
       expect(child.kill).toHaveBeenCalledWith("SIGINT");
     } finally {
       vi.doUnmock("../maintenance/preview-agent");
+      vi.doUnmock("../maintenance/generate-compact-logos");
       vi.doUnmock("node:child_process");
       vi.restoreAllMocks();
       vi.resetModules();
@@ -83,6 +87,9 @@ describe("dev-api-proxy", () => {
     const stopped = new Error("supervisor exited");
     vi.resetModules();
     vi.doMock("node:child_process", () => ({ spawn: vi.fn().mockReturnValueOnce(children[0]).mockReturnValueOnce(children[1]) }));
+    vi.doMock("../maintenance/generate-compact-logos", () => ({
+      generateCompactLogos: vi.fn(async () => ({ ok: true, problems: [], generated: 0, pruned: [], bytesOriginal: 0, bytesCompact: 0 })),
+    }));
     vi.spyOn(process, "on").mockReturnValue(process);
     vi.spyOn(console, "error").mockImplementation(() => {});
     const exit = vi.spyOn(process, "exit").mockImplementation(() => {
@@ -103,6 +110,7 @@ describe("dev-api-proxy", () => {
       expect(() => children[failed].emit("error", new Error("spawn unavailable"))).toThrow(stopped);
       expect(exit).toHaveBeenCalledExactlyOnceWith(1);
     } finally {
+      vi.doUnmock("../maintenance/generate-compact-logos");
       vi.doUnmock("node:child_process");
       vi.restoreAllMocks();
       vi.resetModules();

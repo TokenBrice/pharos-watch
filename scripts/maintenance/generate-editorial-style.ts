@@ -1,16 +1,18 @@
 /** Compile the canonical policy into runtime-neutral data after validating every rule. */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { EditorialPolicy, EditorialSeverity } from "@shared/lib/editorial-style";
-import { EDITORIAL_POLICY as GENERATED_EDITORIAL_POLICY } from "@shared/lib/editorial-style.generated";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const POLICY_PATH = join(__dirname, "../../shared/data/editorial-policy.json");
-const OUTPUT = join(__dirname, "../../shared/lib/editorial-style.generated.ts");
+const REPO_ROOT = join(__dirname, "../..");
+const POLICY_REL_PATH = "shared/data/editorial-policy.json";
+const POLICY_PATH = join(REPO_ROOT, POLICY_REL_PATH);
+const OUTPUT = join(REPO_ROOT, "shared/lib/editorial-style.generated.ts");
 const USAGE = "Usage: node --import tsx scripts/maintenance/generate-editorial-style.ts [--check] [--json]";
 
 const REGISTER_GROUPS: Record<string, true> = { editorial: true, technical: true, product: true };
@@ -202,13 +204,29 @@ export function renderModule(policy: EditorialPolicy): string {
   ].join("\n");
 }
 
+function loadBaselinePolicyFromGit(repoRoot = REPO_ROOT): EditorialPolicy | null {
+  const baseRef = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA || "HEAD";
+  try {
+    const raw = execFileSync("git", ["show", "--end-of-options", `${baseRef}:${POLICY_REL_PATH}`], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return validatePolicy(raw);
+  } catch {
+    // Cold bootstrap or shallow checkout without the base ref: skip baseline comparison.
+    return null;
+  }
+}
+
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
     options: { check: { type: "boolean" }, json: { type: "boolean" } },
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
   const policy = validatePolicy(readFileSync(POLICY_PATH, "utf8"));
-  assertMonotonicPolicyVersion(GENERATED_EDITORIAL_POLICY, policy);
+  const baseline = loadBaselinePolicyFromGit();
+  if (baseline) assertMonotonicPolicyVersion(baseline, policy);
   const message = (status: string, text: string) =>
     values.json ? JSON.stringify({ status, version: policy.version, hash: policyHash(policy) }) : text;
   syncGeneratedArtifacts({

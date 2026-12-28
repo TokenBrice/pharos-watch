@@ -1,8 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 
 const DETAIL_SNAPSHOT_DIR = "data/generated/stablecoin-detail-snapshots";
+const EXCLUDED_PAGES_RELEASE_DATA_PATHS = [
+  "public/datasets/stablecoin-cemetery.csv",
+  "public/datasets/stablecoin-cemetery.json",
+] as const;
+const EXCLUDED_PAGES_RELEASE_DATA_SET = new Set<string>(EXCLUDED_PAGES_RELEASE_DATA_PATHS);
 
 export const PAGES_RELEASE_DATA_PATHS = [
   "data/digests.json",
@@ -29,6 +34,7 @@ const DATASET_ALIAS_END = "# END GENERATED PUBLIC DATASET ALIASES";
 /** Explicit public inputs only: never archive a workspace, .env, or credentials. */
 export function createPagesReleaseDataArchive(repoRoot: string, archivePath: string): void {
   const validate = (path: string) => {
+    if (EXCLUDED_PAGES_RELEASE_DATA_SET.has(path)) return;
     const stat = lstatSync(join(repoRoot, path));
     if (!isPagesReleaseDataMember(path) || (!stat.isFile() && !stat.isDirectory())) {
       throw new Error(`pages-artifact-data-invalid: refusing to archive ${path}`);
@@ -37,7 +43,17 @@ export function createPagesReleaseDataArchive(repoRoot: string, archivePath: str
   };
   for (const path of PAGES_RELEASE_DATA_PATHS) validate(path);
   mkdirSync(dirname(archivePath), { recursive: true });
-  execFileSync("tar", ["--use-compress-program=zstd -T0 -3", "-cf", archivePath, ...PAGES_RELEASE_DATA_PATHS], { cwd: repoRoot, stdio: "inherit" });
+  execFileSync(
+    "tar",
+    [
+      "--use-compress-program=zstd -T0 -3",
+      ...EXCLUDED_PAGES_RELEASE_DATA_PATHS.map((path) => `--exclude=${path}`),
+      "-cf",
+      archivePath,
+      ...PAGES_RELEASE_DATA_PATHS,
+    ],
+    { cwd: repoRoot, stdio: "inherit" },
+  );
 }
 
 export function isPagesReleaseDataMember(member: string): boolean {
@@ -117,7 +133,10 @@ export function overlayPagesReleaseData(repoRoot: string, archivePath: string, s
     } else if (path === DETAIL_SNAPSHOT_DIR) {
       if (replayDetails) replayPagesDetailSnapshots(repoRoot, staging);
     } else {
-      cpSync(join(staging, path), join(repoRoot, path), { recursive: true });
+      cpSync(join(staging, path), join(repoRoot, path), {
+        recursive: true,
+        filter: (src) => !EXCLUDED_PAGES_RELEASE_DATA_SET.has(relative(staging, src).replaceAll("\\", "/")),
+      });
     }
   }
 }

@@ -45,7 +45,7 @@ const findCall = (t: string) => spawn.mock.calls.find((c) => c[1].includes(t));
 const callsWith = (t: string) => spawn.mock.calls.filter((c) => c[1].some((a: string) => a.includes(t)));
 const SNAP = "data/generated/stablecoin-detail-snapshots", POST = "generated:post-refresh", COMP = "generated:compile-input";
 const SMOKE = "smoke:static-export-ui";
-const RERUN_IDS = ["editorial-style", "legacy-stablecoin-redirects", "mint-burn-conservation-runtime"];
+const RERUN_IDS = ["legacy-stablecoin-redirects"];
 
 function preparedCompileInputOutputs(root: string): void {
   for (const a of GENERATED_ARTIFACT_REGISTRY as { id: string; buildLifecycle: string; outputPaths: string[] }[]) {
@@ -502,6 +502,37 @@ describe("Pages release data archive", () => {
     expect(() => read(cand, `${SNAP}/removed.json`)).toThrow();
     expect(read(cand, "data/digests.json")).toBe('{"release":true}');
     expect(read(cand, "data/depeg-events/metadata/capture.json")).toBe('{"release":true}');
+  });
+
+  it("excludes candidate-owned cemetery exports from new archives while ignoring them from legacy archives on overlay", () => {
+    const r = makeRoot(), rel = join(r, "release"), cand = join(r, "candidate");
+    dataFixture(rel); dataFixture(cand);
+    write(rel, "public/datasets/stablecoin-cemetery.json", '{"rows":[{"id":"release"}]}');
+    write(rel, "public/datasets/stablecoin-cemetery.csv", "id\nrelease\n");
+    write(cand, "public/datasets/stablecoin-cemetery.json", '{"rows":[{"id":"candidate"}]}');
+    write(cand, "public/datasets/stablecoin-cemetery.csv", "id\ncandidate\n");
+
+    // New archives never carry stablecoin-cemetery.{csv,json}.
+    const freshArchive = join(r, "fresh.tar.zst");
+    createPagesReleaseDataArchive(rel, freshArchive);
+    const freshMembers = execFileSync("tar", ["--zstd", "-tf", freshArchive], { encoding: "utf8" }).trim().split("\n");
+    expect(freshMembers).not.toContain("public/datasets/stablecoin-cemetery.json");
+    expect(freshMembers).not.toContain("public/datasets/stablecoin-cemetery.csv");
+
+    // Legacy archives carrying them remain valid during the 14-day retention window,
+    // and overlay skips them so candidate-generated cemetery exports stay intact.
+    expect(isPagesReleaseDataMember("public/datasets/stablecoin-cemetery.json")).toBe(true);
+    expect(isPagesReleaseDataMember("public/datasets/stablecoin-cemetery.csv")).toBe(true);
+    const legacyArchive = join(r, "legacy.tar.zst");
+    execFileSync("tar", [
+      "--use-compress-program=zstd -T0 -3", "-cf", legacyArchive,
+      "data/digests.json", "data/depeg-events", "public/datasets", "public/_redirects",
+      "src/lib/datasets/public-dataset-current.ts", SNAP,
+    ], { cwd: rel });
+    overlayPagesReleaseData(cand, legacyArchive, join(r, "legacy-staging"));
+    expect(read(cand, "public/datasets/stablecoin-cemetery.json")).toBe('{"rows":[{"id":"candidate"}]}');
+    expect(read(cand, "public/datasets/stablecoin-cemetery.csv")).toBe("id\ncandidate\n");
+    expect(read(cand, "public/datasets/topic/2026-10-07.json")).toBe('{"release":true}');
   });
 
   it("refuses to publish unexpected files or links inside allowed data directories", () => {

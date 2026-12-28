@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import collections from "../logo-variants.generated.json";
 import { compactLogoVariants, resolveCompactLogoSrc, resolveCompactLogoSrcSet } from "../logo-variants";
@@ -7,10 +7,26 @@ const registry = Object.fromEntries(Object.entries(collections).flatMap(([prefix
   sources.map((name) => [`${prefix}/${name}`, compactLogoVariants(`${prefix}/${name}`)!])));
 
 describe("resolveCompactLogoSrc", () => {
-  it("derives only variant paths the generator wrote", () => {
-    const paths = Object.values(registry).flatMap((sizes) => Object.values(sizes));
-    expect(paths.length).toBeGreaterThan(0);
-    expect(paths.filter((path) => !existsSync(`public${path}`))).toEqual([]);
+  it("maps only existing public source assets with canonical compact naming and validates rendered WebPs when present", () => {
+    const entries = Object.entries(collections);
+    expect(entries.length).toBeGreaterThan(0);
+    for (const [prefix, { sizes, sources }] of entries) {
+      expect(sources.length).toBeGreaterThan(0);
+      expect(sources.filter((name) => !existsSync(`public${prefix}/${name}`))).toEqual([]);
+      const compactDir = `public${prefix}/compact`;
+      const checkRendered = existsSync(compactDir) && readdirSync(compactDir).length > 0;
+      for (const name of sources) {
+        const variants = compactLogoVariants(`${prefix}/${name}`);
+        expect(variants).toBeDefined();
+        expect(Object.keys(variants!).map(Number).sort((a, b) => a - b)).toEqual([...sizes].sort((a, b) => a - b));
+        const base = name.slice(0, name.lastIndexOf("."));
+        for (const size of sizes) {
+          const expectedPath = `${prefix}/compact/${base}${size === 100 ? "-100" : ""}.webp`;
+          expect(variants![size as 32 | 56 | 100]).toBe(expectedPath);
+          if (checkRendered) expect(existsSync(`public${expectedPath}`), expectedPath).toBe(true);
+        }
+      }
+    }
   });
 
   it("selects small and header variants by rendered diameter, retaining originals for larger slots", () => {

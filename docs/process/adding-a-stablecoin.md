@@ -213,7 +213,7 @@ The `new-asset-gate-override` owner label (`--override`) bypasses only the open-
 
 ### 6a. Logos
 
-Add `public/logos/<id>.<ext>` and a canonical-ID `data/logos.json` entry such as `"ausd-acme": "/logos/ausd-acme.png"`; local entries win over provider images. Ship a real logo or record the skip. Oversized logos (over 64px and over 2500 bytes) need compact derivatives from `npm run logos:compact`, committed with the source and checked by `npm run check:generated-artifacts -- --only=compact-logos`.
+Add `public/logos/<id>.<ext>` and a canonical-ID `data/logos.json` entry such as `"ausd-acme": "/logos/ausd-acme.png"`; local entries win over provider images. Ship a real logo or record the skip. Compact derivatives for oversized logos (over 64px and over 2500 bytes) and `src/lib/logo-variants.generated.json` are gitignored build outputs: `npm run bootstrap:generated` writes the variant map (`--map-only`), `npm run generated:post-refresh` / `npm run prebuild` / `npm run dev` render the WebPs automatically, and `npm run logos:compact -- --check` verifies the full render locally.
 
 ### 6b. Editorial summary
 

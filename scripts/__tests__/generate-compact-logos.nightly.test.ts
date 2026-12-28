@@ -203,4 +203,29 @@ describe("checkCompactLogos", () => {
     expect(result.ok).toBe(false);
     expect(result.problems.map((problem) => problem.kind)).toEqual(["collision", "collision"]);
   });
+
+  it("supports --map-only generation and verification without requiring rendered WebPs", async () => {
+    const { paths } = makePaths();
+    await writeNoiseLogo(paths.logosDir, "alpha.png", 100);
+
+    const generated = await generateCompactLogos(paths, { mapOnly: true });
+    expect(generated.ok).toBe(true);
+    expect(generated.generated).toBe(0);
+    expect(existsSync(paths.compactDir)).toBe(false);
+    expect(JSON.parse(readFileSync(paths.mapPath, "utf8"))).toEqual({
+      "/logos": { sizes: [32, 100], sources: ["alpha.png"] },
+    });
+
+    expect((await checkCompactLogos(paths, { mapOnly: true })).ok).toBe(true);
+    // Full check still requires the rendered WebPs.
+    expect((await checkCompactLogos(paths)).problems.map((problem) => problem.kind)).toEqual([
+      "missing-output",
+      "missing-output",
+    ]);
+
+    writeFileSync(paths.mapPath, "{}\n");
+    expect((await checkCompactLogos(paths, { mapOnly: true })).problems.map((problem) => problem.kind)).toEqual([
+      "stale-map",
+    ]);
+  });
 });

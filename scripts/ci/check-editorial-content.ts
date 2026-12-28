@@ -13,6 +13,7 @@ import { EDITORIAL_POLICY, scanEditorialText } from "@shared/lib/editorial-style
 import { PUBLIC_ROUTE_PATHS } from "../../src/lib/public-route-inventory";
 import { CaseStudyContentSchema, DependencyExposureContentSchema, DependencyMapContentSchema, MethodologyContentSchema, WeeklyContentSchema } from "@shared/types/editorial-content";
 import { editorialReferenceIssues, validateMethodologyVersion } from "../lib/editorial-content";
+import { assertMonotonicPolicyVersion, validatePolicy } from "../maintenance/generate-editorial-style";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { collectSourceFiles } from "../lib/source-files.mts";
 import { unwrapExpression } from "../lib/ts-ast.mts";
@@ -611,7 +612,7 @@ function proseGuard(issues: string[]) {
     } catch (error) { issues.push(`${comparePath}: ${String(error)}`); }
   }
 
-  function finish() {
+  function finish(repoRoot: string) {
     const base = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA;
     if (base) {
       const prior = execFileSync("git", ["show", "--end-of-options", `${base}:scripts/ci/check-editorial-content.ts`], { encoding: "utf8" });
@@ -621,6 +622,30 @@ function proseGuard(issues: string[]) {
         if (!prior.includes(`const ${name} = [`)) continue;
         for (const fingerprint of fingerprints) {
           if (!prior.includes(`"${fingerprint}"`)) issues.push(`[new-editorial-allowance] Remove ${fingerprint}`);
+        }
+      }
+      const policyPath = join(repoRoot, "shared/data/editorial-policy.json");
+      if (existsSync(policyPath)) {
+        let priorPolicyRaw: string | null = null;
+        try {
+          priorPolicyRaw = execFileSync(
+            "git",
+            ["show", "--end-of-options", `${base}:shared/data/editorial-policy.json`],
+            {
+              cwd: existsSync(join(repoRoot, ".git")) ? repoRoot : process.cwd(),
+              encoding: "utf8",
+              stdio: ["ignore", "pipe", "pipe"],
+            },
+          );
+        } catch {
+          priorPolicyRaw = null;
+        }
+        if (priorPolicyRaw !== null) {
+          try {
+            assertMonotonicPolicyVersion(validatePolicy(priorPolicyRaw), validatePolicy(readFileSync(policyPath, "utf8")));
+          } catch (error) {
+            issues.push(`shared/data/editorial-policy.json [editorial-policy-version] ${error instanceof Error ? error.message : String(error)}`);
+          }
         }
       }
     }
@@ -687,7 +712,7 @@ export function checkEditorialContent(repoRoot = process.cwd()): string[] {
       }
     }
   }
-  guard.finish();
+  guard.finish(repoRoot);
   for (const [path, schema] of [
     ["src/app/dependency-map/content.json", DependencyMapContentSchema],
     ["src/lib/dependency-exposure-content.json", DependencyExposureContentSchema],
