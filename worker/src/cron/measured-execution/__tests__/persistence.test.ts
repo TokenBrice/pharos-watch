@@ -1,4 +1,3 @@
-import { aeroTarget } from "./measured-execution.test-support";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
@@ -31,11 +30,11 @@ import {
 } from "../cohort-store";
 import {
   publishDexMeasuredQuoteGeneration as publishGeneration, publishDexMeasuredTargetInventory, pruneDexMeasuredExecutionGenerations as pruneGenerations,
-  rememberPricingProbeTargets, loadLatestPublishedDexMeasuredTargets as latestTargets, loadPricingProbeTargets as loadProbes, PRICING_CATALOG_TTL_SEC,
+  loadPricingCarry, rememberPricingProbeTargets, loadLatestPublishedDexMeasuredTargets as latestTargets, loadPricingProbeTargets as loadProbes, PRICING_CATALOG_TTL_SEC,
   loadPositiveEmptyPoolQuarantines as quarantines, readPositiveEmptyPoolProof, DEX_MEASURED_EMPTY_POOL_REPROBE_SEC,
 } from "../persistence";
 import { buildDexMeasuredExecutionProfile } from "../profiles";
-import { makeV3Target } from "./measured-execution.test-support";
+import { aeroTarget, makeV3Target } from "./measured-execution.test-support";
 import { makeJoinPool, makeObservationHistory } from "./join.test-support";
 import {
   databases, evidenceDb, failedQuote, fixtureProfile, fixtureTarget, lkgProfile, loadEvidenceAt2010 as read2010,
@@ -150,6 +149,36 @@ describe("measured execution durable publication", () => {
     expect((await read()).telemetry).toMatchObject({ status: "ok", pricingOnly: "read-error" });
     await db.prepare("DROP TABLE cache").run();
     expect(await write([])).toBe("write-error");
+  });
+
+  it("carries failed chains and fences withdrawn pools", async () => {
+    const { db, sqlite } = databases.open(), eth = aeroTarget(), source = "aero-slipstream-api";
+    const base = aeroTarget({ chain: "base", pricingFactoryAddress: "0x9cb220581b91b0c83223012fe69688b92ad07a76" });
+    const id = (n: number) => "dex-liquidity-" + n;
+    const publish = async (at: number, targets: MeasuredTarget[], failure = "") => {
+      const prior = await loadPricingCarry(db, [failure], at);
+      sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
+        (generation_id,started_at,state,expected_row_count,written_row_count,current_row_count,created_at,published_at)
+        VALUES (?,?,'published',1,1,1,?,?)`).run(id(at), at, at, at);
+      return rememberPricingProbeTargets(db, id(at), targets, at, undefined, prior);
+    };
+    const read = (at = 5000) => loadProbes(db, at);
+    await publish(1000, [eth, base]);
+    expect(await publish(2000, [], source)).toBe("source-unavailable");
+    expect((await read()).targets).toEqual([eth, base]);
+    const next = { ...base, capturedAt: 3000 };
+    expect(await publish(3000, [next, { ...eth, capturedAt: 3000 }], source + ":ethereum")).toBe("partial");
+    expect(await read()).toMatchObject({ targets: [{ capturedAt: 3000 }, { capturedAt: 1000 }],
+      generationByTargetId: new Map([[eth.targetId, id(1000)], [base.targetId, id(3000)]]) });
+    expect((await read(88000)).telemetry).toMatchObject({ expired: 1, invalid: 0 });
+    sqlite.exec(`UPDATE cache SET value=json_insert(value,'$.targets[#]',0)`);
+    expect((await read(88000)).telemetry).toMatchObject({ expired: 1, invalid: 1, pricingOnly: "invalid-descriptor" });
+    sqlite.exec("CREATE TRIGGER fail BEFORE UPDATE ON cache BEGIN SELECT raise(FAIL,'down'); END");
+    expect(await publish(4000, [])).toBe("write-error");
+    expect(await read()).toMatchObject({ targets: [], telemetry: { pricingOnly: "stale-generation" } });
+    sqlite.exec("DROP TRIGGER fail");
+    expect(await publish(5000, [])).toBe("ok");
+    expect(await read()).toMatchObject({ targets: [], telemetry: { pricingOnly: "ok" } });
   });
 
   it("joins closed-session history before scoring", async () => {

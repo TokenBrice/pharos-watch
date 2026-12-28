@@ -1,6 +1,6 @@
 import { DexMeasuredExecutionTargetSchema } from "@shared/types/measured-execution";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
-import { aeroTarget } from "../../measured-execution/__tests__/measured-execution.test-support";
+import { aeroTarget, makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import type { DexLiquidityPoolState as PoolState, DexLiquidityScoringSourceState as SourceState } from "../scoring-stage-contract";
 import { initSourcePoolGraph } from "../pool-helpers";
@@ -23,7 +23,6 @@ import { buildUniV3MeasuredExecutionTarget, type UniV3ExecutionCandidate } from 
 import { materializeEvmQuotePoint } from "../../measured-execution/evm-quote-plan";
 import { encodeQuoterV2ExactInputSingle } from "../../measured-execution/quoter-v2";
 import { decideDexLiquiditySourceSlot, dexLiquidityStageSourceSlotForConsumerSlot } from "../lifecycle/source-slot";
-import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
 import { makeDexRouteHoldFixture } from "../../__tests__/dex-liquidity-persistence.test-support";
 
 const openDatabases: ReturnType<typeof createLatestSchemaSqlite>["sqlite"][] = [];
@@ -181,7 +180,7 @@ function populateMeasuredTargets(state: PoolState): void {
 
   const row = state.metrics.get("major")!.pools[1];
   Object.assign(row, { project: "aero", source: "direct_api" });
-  const target = aeroTarget({ stablecoinId: "major", poolId: row.poolId });
+  const target = aeroTarget({ stablecoinId: "major", poolId: row.poolId, tokenIn: { ...makeV3Target().tokenIn, trackedAssetId: "major" } });
   state.pricingOnly = { targets: new Map([["major|" + row.poolId, target]]) };
   const pancake = evmTarget("pancake", 1);
   const slipstream = evmTarget("slipstream", 3);

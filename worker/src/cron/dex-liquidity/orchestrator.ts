@@ -35,7 +35,7 @@ import {
   type PrimaryPoolCompactionResult,
 } from "./fetch-primary";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
-import { rememberPricingProbeTargets } from "../measured-execution/persistence";
+import { loadPricingCarry, rememberPricingProbeTargets } from "../measured-execution/persistence";
 import { publishDexPriceChallengerSnapshots } from "./challenger-publish";
 import {
   assessPoolRejectionCoverage,
@@ -609,6 +609,7 @@ interface DexLiquidityPersistenceState {
   persistence: DexLiquidityPersistence;
   challengerPublication: Awaited<ReturnType<typeof publishDexPriceChallengerSnapshots>>;
   pricingCatalog?: string;
+  pricingCarryRead?: string;
   dexPriceDiagnostics: Awaited<ReturnType<typeof computeDexPrices>>;
   historicalSnapshot: DexLiquidityHistoricalSnapshot;
 }
@@ -1656,6 +1657,8 @@ async function persistDexLiquidityScoreState(
     providerFamily: "d1", done: persistence.candidateRowsWritten ?? 0, total: persistence.expectedRowCount ?? scoreState.scoreResults.size,
     metadata: { generationId: persistence.generationId },
   });
+  const carry = poolState.pricingOnly ? await loadPricingCarry(ctx.db,
+    [...sourceState.failedSources, ...(sourceState.degradedSources ?? [])], Math.floor(Date.now() / 1000), ctx.signal) : null;
   const dexPriceDiagnostics = await computeDexPrices({
     db: ctx.db,
     retainedPoolsByStablecoin: scoreState.retainedPoolsByStablecoin,
@@ -1678,9 +1681,9 @@ async function persistDexLiquidityScoreState(
     return retained && Number.isFinite(retained.tvlUsd) && retained.tvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD
       ? [{ ...target, retainedTvlUsd: retained.tvlUsd }] : [];
   });
-  const pricingCatalog = dexPriceDiagnostics.publicationOutcome === "published"
-    ? await rememberPricingProbeTargets(ctx.db, publicationGenerationId, pricingTargets, ctx.syncStartSec, ctx.signal)
-    : "already-published";
+  const pricingCatalog = dexPriceDiagnostics.publicationOutcome !== "published" ? "already-published"
+    : !poolState.pricingOnly ? "legacy-stage-skipped"
+    : await rememberPricingProbeTargets(ctx.db, publicationGenerationId, pricingTargets, ctx.syncStartSec, ctx.signal, carry);
   sourceState.stablecoinPriceById.clear();
   sourceState.primaryPriceById?.clear();
   sourceState.priceObservations.clear();
@@ -1743,6 +1746,7 @@ async function persistDexLiquidityScoreState(
     challengerPublication,
     dexPriceDiagnostics,
     pricingCatalog,
+    pricingCarryRead: carry?.priorStatus,
     historicalSnapshot,
   };
 }

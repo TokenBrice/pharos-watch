@@ -1,5 +1,6 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
-import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
+import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
+import { buildDexMeasuredExecutionTargetId, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import { AERO_DEPLOYMENTS } from "@shared/lib/dex-aero-deployments";
 import { SLIPSTREAM_COLLECTION_DEPLOYMENTS } from "@shared/lib/dex-slipstream-deployments";
 import { keccak256 } from "viem/utils";
@@ -278,6 +279,18 @@ export function resolveAeroPricingDeployment(target: DexMeasuredExecutionTarget)
       !validAeroTickSpacing(target.tickSpacing) || target.feePips != null || target.hookAddress != null ||
       target.carriedFromSnapshot) return null;
   return getAeroPricingDeployment(target.adapterProfileId, target.chain, target.pricingFactoryAddress);
+}
+
+export function validPricingIdentity(target: DexMeasuredExecutionTarget) {
+  const { tokenIn, tokenOut, poolTokenAddresses: tokens } = target;
+  return resolveAeroPricingDeployment(target) != null && target.retainedTvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD &&
+    target.capturedAt > 0 && target.stablecoinId === tokenIn.trackedAssetId && !tokenIn.marketMark &&
+    (tokenOut.trackedAssetId === "usdc-circle" || tokenOut.trackedAssetId === "usdt-tether") &&
+    tokenIn.trackedAssetId !== tokenOut.trackedAssetId && tokenIn.address !== tokenOut.address &&
+    tokens?.length === 2 && tokens[0] < tokens[1] && tokens.includes(tokenIn.address) && tokens.includes(tokenOut.address) &&
+    target.targetId === buildDexMeasuredExecutionTargetId({
+      ...target, tokenInAddress: tokenIn.address, tokenOutAddress: tokenOut.address,
+    });
 }
 
 export function isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId: string, chain: string): boolean {

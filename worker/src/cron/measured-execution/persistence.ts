@@ -1,16 +1,15 @@
 import {
-  buildDexMeasuredExecutionTargetId,
   DexMeasuredExecutionProfileSchema,
   DexMeasuredExecutionTargetSchema,
   type DexMeasuredExecutionProfile,
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
+import { CIRCUIT_SOURCE } from "@shared/lib/circuit-sources";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { readRecord } from "@shared/lib/type-guards";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
-import { isMetaquoterProfile, resolveAeroPricingDeployment } from "./registry";
+import { isMetaquoterProfile, validPricingIdentity } from "./registry";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
@@ -495,66 +494,85 @@ async function rememberSlipstreamTargets(
 
 const PRICING_ONLY_CATALOG = "dex-measured-pricing-only-catalog:v1";
 
-function validPricingIdentity(target: DexMeasuredExecutionTarget) {
-  const { tokenIn, tokenOut, poolTokenAddresses: tokens } = target;
-  return resolveAeroPricingDeployment(target) != null && target.retainedTvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD &&
-    target.capturedAt > 0 && target.stablecoinId === tokenIn.trackedAssetId && !tokenIn.marketMark &&
-    (tokenOut.trackedAssetId === "usdc-circle" || tokenOut.trackedAssetId === "usdt-tether") &&
-    tokenIn.trackedAssetId !== tokenOut.trackedAssetId && tokenIn.address !== tokenOut.address &&
-    tokens?.length === 2 && tokens[0] < tokens[1] && tokens.includes(tokenIn.address) && tokens.includes(tokenOut.address) &&
-    target.targetId === buildDexMeasuredExecutionTargetId({
-      ...target, tokenInAddress: tokenIn.address, tokenOutAddress: tokenOut.address,
-    });
+function validPricingGeneration(id: unknown, acceptedAt: number): id is string {
+  const match = typeof id === "string" && /^dex-liquidity-([1-9]\d*)$/.exec(id);
+  return !!match && Number(match[1]) <= acceptedAt;
 }
 
-// Replace the complete accepted snapshot, including an empty one. A skipped
-// or failed cutover must leave the previous catalog on its original clocks.
-export async function rememberPricingProbeTargets(
-  db: D1Database, generationId: string, targets: DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
-) {
+// Read the manifest and cache in the same snapshot. A missed cache write
+// after cutover must not resurrect a withdrawn pool, even on later carry.
+async function readPricingOnlyCatalog(db: D1Database, nowSec: number, signal?: AbortSignal) {
+  const entries: CatalogEntry[] = [];
+  let invalid = 0, expired = 0;
+  const outcome = <T extends string>(status: T) => ({ status, entries, invalid, expired });
   try {
-    const admitted = targets.filter(validPricingIdentity);
-    const value = JSON.stringify({ generationId, targets: admitted });
-    if (new TextEncoder().encode(value).length > PRICING_CATALOG_MAX_BYTES) return "inventory-limit";
-    const result = await setCacheIfNewer(db, PRICING_ONLY_CATALOG, value, capturedAt, signal);
-    if (!result.written) return "superseded";
-    return admitted.length === targets.length ? "ok" : "invalid-descriptor";
+    throwIfAborted(signal);
+    const row = await runWithOverloadRetry(() => db.prepare(
+      `SELECT value, updated_at,
+         (SELECT generation_id FROM dex_liquidity_publication_generations
+          WHERE state = 'published' ORDER BY published_at DESC, started_at DESC LIMIT 1) AS published
+       FROM cache WHERE key = ?`,
+    ).bind(PRICING_ONLY_CATALOG).first<{ value: string; updated_at: number; published: string | null }>(), 3, signal);
+    throwIfAborted(signal);
+    if (!row) return outcome("missing-generation");
+    if (new TextEncoder().encode(row.value).length > PRICING_CATALOG_MAX_BYTES) return outcome("inventory-limit");
+    const data = readRecord(parsePersistedJson(row.value, "pricing catalog"));
+    if (!data || data.generationId !== `dex-liquidity-${row.updated_at}` || !Array.isArray(data.targets)) {
+      return outcome("read-error");
+    }
+    if (row.published != null && data.generationId !== row.published) return outcome("stale-generation");
+    if (row.updated_at > nowSec || nowSec - row.updated_at > PRICING_CATALOG_TTL_SEC) return outcome("expired");
+    for (const raw of data.targets) {
+      const entry = readRecord(raw);
+      const target = DexMeasuredExecutionTargetSchema.safeParse(entry?.target).data;
+      const generationId = entry?.generationId;
+      if (!target || !validPricingIdentity(target) || !validPricingGeneration(generationId, row.updated_at)) {
+        invalid++;
+      } else if (!freshDescriptor(target, nowSec)) {
+        expired++;
+      } else {
+        entries.push({ target, generationId });
+      }
+    }
+    return outcome(invalid ? "invalid-descriptor" : "ok");
   } catch {
     throwIfAborted(signal);
-    return "write-error";
+    entries.length = 0;
+    return outcome("read-error");
   }
 }
 
-async function readPricingOnlyCatalog(
-  db: D1Database, entries: Map<string, CatalogEntry>, stablecoinIds: ReadonlySet<string>,
-  nowSec: number, signal?: AbortSignal,
+// Snapshot only affected chains while the prior DEX generation is still live.
+export async function loadPricingCarry(
+  db: D1Database, failures: readonly string[], nowSec: number, signal?: AbortSignal,
+) {
+  const source = CIRCUIT_SOURCE.AERO_SLIPSTREAM_API;
+  const whole = failures.includes(source);
+  const chains = new Set(failures.filter(key => key.startsWith(source + ":")).map(key => key.slice(source.length + 1)));
+  if (!whole && !chains.size) return null;
+  const affected = (target: DexMeasuredExecutionTarget) => whole || chains.has(target.chain);
+  const prior = await readPricingOnlyCatalog(db, nowSec, signal);
+  return {
+    affected, entries: prior.entries.filter(entry => affected(entry.target)),
+    status: whole ? "source-unavailable" : "partial", priorStatus: prior.status,
+  } as const;
+}
+
+export async function rememberPricingProbeTargets(
+  db: D1Database, generationId: string, targets: DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
+  carry?: Awaited<ReturnType<typeof loadPricingCarry>>,
 ) {
   try {
-    const row = await getCache(db, PRICING_ONLY_CATALOG, signal);
-    if (!row) return "missing-generation";
-    if (row.updatedAt > nowSec || nowSec - row.updatedAt > PRICING_CATALOG_TTL_SEC) return "expired";
-    if (new TextEncoder().encode(row.value).length > PRICING_CATALOG_MAX_BYTES) return "inventory-limit";
-    const data = readRecord(parsePersistedJson(row.value, "pricing catalog"));
-    const generationId = data?.generationId;
-    if (typeof generationId !== "string" || generationId !== `dex-liquidity-${row.updatedAt}` ||
-        !Array.isArray(data?.targets)) return "read-error";
-    let invalid = false;
-    for (const raw of data.targets) {
-      const target = DexMeasuredExecutionTargetSchema.safeParse(raw).data;
-      if (!target || !validPricingIdentity(target) || !freshDescriptor(target, nowSec)) {
-        invalid = true;
-        continue;
-      }
-      if (stablecoinIds.has(target.stablecoinId) ||
-          ((target.stablecoinId === "usdc-circle" || target.stablecoinId === "usdt-tether") &&
-            stablecoinIds.has(target.tokenOut.trackedAssetId!))) {
-        entries.set(catalogKey(target), { generationId, target });
-      }
-    }
-    return invalid ? "invalid-descriptor" : "ok";
+    const observed = targets.filter(target => !carry?.affected(target));
+    const admitted = observed.filter(validPricingIdentity).map(target => ({ target, generationId }));
+    const value = JSON.stringify({ generationId, targets: [...admitted, ...(carry?.entries ?? [])] });
+    if (new TextEncoder().encode(value).length > PRICING_CATALOG_MAX_BYTES) return "inventory-limit";
+    const result = await setCacheIfNewer(db, PRICING_ONLY_CATALOG, value, capturedAt, signal);
+    if (!result.written) return "superseded";
+    return carry?.status ?? (admitted.length === observed.length ? "ok" : "invalid-descriptor");
   } catch {
     throwIfAborted(signal);
-    return "read-error";
+    return "write-error";
   }
 }
 
@@ -608,16 +626,27 @@ export async function loadPricingProbeTargets(
   for (const [key, { target }] of entries) {
     if (isMetaquoterProfile(target.adapterProfileId) && !validPricingIdentity(target)) entries.delete(key);
   }
-  const pricingOnly = await readPricingOnlyCatalog(db, entries, stablecoinIds, nowSec, signal);
-  const outcomes = Object.values(lanes);
-  if (entries.size) outcomes.push("ok");
-  else if (pricingOnly === "read-error" || pricingOnly === "inventory-limit") outcomes.push(pricingOnly);
-  const status = (["ok", "read-error", "inventory-limit"] as const).find(value => outcomes.includes(value)) ?? "missing-generation";
+  const catalog = await readPricingOnlyCatalog(db, nowSec, signal);
+  for (const entry of catalog.entries) {
+    const { target } = entry;
+    if (stablecoinIds.has(target.stablecoinId) ||
+        ((target.stablecoinId === "usdc-circle" || target.stablecoinId === "usdt-tether") &&
+          stablecoinIds.has(target.tokenOut.trackedAssetId!))) {
+      entries.set(catalogKey(target), entry);
+    }
+  }
+  const laneFailures = Object.entries(lanes).flatMap(([lane, status]) =>
+    status === "read-error" || status === "inventory-limit" ? [`measured-${lane}-${status}`] : []);
+  const outcomes = [...Object.values(lanes), catalog.status];
+  const failure = (["read-error", "inventory-limit"] as const).find(value => outcomes.includes(value));
+  const status = entries.size ? (laneFailures.length ? "partial" : "ok")
+    : failure ?? (Object.values(lanes).includes("ok") ? "ok" : "missing-generation");
   const rows = [...entries.values()];
   return {
     targets: rows.map(row => row.target),
     generationByTargetId: new Map(rows.map(row => [row.target.targetId, row.generationId])),
-    telemetry: { status, lanes, pricingOnly, generations, expired } as const,
+    telemetry: { status, lanes, laneFailures, pricingOnly: catalog.status, generations,
+      invalid: catalog.invalid, expired: expired + catalog.expired } as const,
   };
 }
 

@@ -573,7 +573,7 @@ describe("dex liquidity stage same-hour recovery", () => {
   });
 
   const catalog = () => h.sqlite.prepare("SELECT value FROM cache WHERE key='dex-measured-pricing-only-catalog:v1'").get();
-  it("publishes only retained direct Aero targets after cutover, outside measured inventory", async () => {
+  it.each(["ok","legacy-stage-skipped","invalid","mismatch"])("publishes retained Aero targets (%s)", async mode => {
     const poolType = "aero-slipstream-1bp", chain = "ethereum";
     const pool = apiPool({ chain, poolType, balances: [5e4, 5e4], source: "aero-slipstream", tickSpacing: 1,
       factoryAddress: "0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2", ratioObservedAtSec: nowS() });
@@ -587,11 +587,24 @@ describe("dex liquidity stage same-hour recovery", () => {
       pools: retained.map(r => ({ ...r, chain, symbol: "USDC-USDT", volumeUsd1d: null })) });
     fx.current.scores.retainedPoolsByStablecoin.set(USDC, retained.slice(0,3));
     await stageHr();
+    if (mode !== "ok") {
+      const key = mode === "mismatch" ? "|" + retained[3].poolId + "|" : mode === "invalid" ? '"pricingTarget":{"schemaVersion"' : '"pricingTargetsTransported"';
+      h.sqlite.prepare("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json=replace(payload_json,?,?)")
+        .run(key, key.slice(0,-2) + "X" + key.at(-1));
+      const meta = readMeta(await consume());
+      if (mode === "mismatch") {
+        expect(meta.invalidPricingTargetCount).toBe(1);
+        expect(jp(String(catalog()?.value)).targets).toHaveLength(1);
+      } else if (mode === "invalid") expect(meta).toMatchObject({ invalidPricingTargetCount: 3,
+        quality: { reasons: expect.arrayContaining(["pricing-catalog-invalid-target"]) } });
+      else { expect(meta.pricingCatalog).toBe(mode); expect(catalog()).toBeUndefined(); }
+      return;
+    }
     vm(compPrices).mockRejectedValueOnce(Error("cutover"));
     await expect(consume()).rejects.toThrow("cutover");
     expect(catalog()).toBeUndefined();
     await consume();
-    expect(jp(String(catalog()?.value)).targets).toMatchObject([{ poolId: retained[0].poolId, retainedTvlUsd: 5e4 }]);
+    expect(jp(String(catalog()?.value)).targets).toMatchObject([{ target: { poolId: retained[0].poolId, retainedTvlUsd: 5e4 } }]);
     expect(vm(compScores).mock.calls[0][7]).toEqual(new Map());
     expect(vm(pubTargets).mock.calls[0][1]).toMatchObject({ active: [], shadow: [] });
   });

@@ -1,3 +1,4 @@
+import { validPricingIdentity } from "../measured-execution/registry";
 import { buildMeasuredPoolDirectionKey } from "../measured-execution/inventory";
 import { DexRetiredSolidlyLegacyModelSchema } from "@shared/types/dex-execution-legacy";
 import {
@@ -114,6 +115,7 @@ type ScoringStageChunkInsertRow = [
 type ScoringStageRecord =
   | {
       kind: "header";
+      pricingTargetsTransported?: true;
       schemaVersion: typeof DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION;
       source: EncodedSourceHeader;
       pool: PoolHeader;
@@ -228,6 +230,8 @@ interface ScoringStageDecoder {
   }>;
   metrics: Map<string, SourcePoolGraph>;
   pancakeMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
+  pricingTargetsTransported?: true;
+  invalidPricingTargetCount: number;
   pricingTargets: Map<string, DexMeasuredExecutionTarget>;
   slipstreamMeasuredExecutionTargets: Map<string, DexMeasuredExecutionTarget>;
   recordCount: number;
@@ -333,6 +337,7 @@ function* iterateScoringStageRecords(
 
   yield {
     kind: "header",
+    pricingTargetsTransported: true,
     schemaVersion: DEX_LIQUIDITY_SCORING_STAGE_PAYLOAD_VERSION,
     source: {
       ...source,
@@ -507,6 +512,7 @@ function createScoringStageDecoder(): ScoringStageDecoder {
     curveNavStageRejections: [],
     metrics: new Map(),
     pancakeMeasuredExecutionTargets: new Map(),
+    invalidPricingTargetCount: 0,
     pricingTargets: new Map(),
     slipstreamMeasuredExecutionTargets: new Map(),
     recordCount: 0,
@@ -550,6 +556,7 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       }
       decoder.sourceHeader = record.source;
       decoder.poolHeader = record.pool;
+      decoder.pricingTargetsTransported = record.pricingTargetsTransported;
       return;
     case "source-number": {
       const target = record.map === "stablecoinMcapById"
@@ -710,11 +717,12 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
         delete record.pool.extra.curveNavSpotQuoteCandidate;
         record.pool.extra.curveNavSpotQuoteRejectedReason = "invalid-policy";
       }
-      if (record.pricingTarget !== undefined) {
+      if (decoder.pricingTargetsTransported === true && record.pricingTarget !== undefined) {
         const target = DexMeasuredExecutionTargetSchema.safeParse(record.pricingTarget).data;
-        if (target && target.stablecoinId === record.stablecoinId && target.poolId === record.pool.poolId) {
+        if (target && record.pool.project === "aero" && record.pool.source === "direct_api" &&
+            target.stablecoinId === record.stablecoinId && target.poolId === record.pool.poolId && validPricingIdentity(target)) {
           decoder.pricingTargets.set(buildMeasuredPoolDirectionKey(target.stablecoinId, target.poolId), target);
-        }
+        } else decoder.invalidPricingTargetCount++;
       }
       metric.pools.push(record.pool);
       return;
@@ -838,7 +846,10 @@ function finishScoringStageDecode(decoder: ScoringStageDecoder): {
     },
     poolState: {
       ...decoder.poolHeader,
-      pricingOnly: { targets: decoder.pricingTargets },
+      pricingOnly: decoder.pricingTargetsTransported === true ? {
+        targets: decoder.pricingTargets,
+        ...(decoder.invalidPricingTargetCount && { invalidPricingTargetCount: decoder.invalidPricingTargetCount }),
+      } : undefined,
       poolRejections,
       ...(legacyRejectionScopes ? { legacyRejectionScopes: true } : {}),
       metrics: decoder.metrics,

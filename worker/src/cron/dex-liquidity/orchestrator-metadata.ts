@@ -87,7 +87,7 @@ export function buildDexLiquidityCronMetadata(params: {
     "stagedSkippedByAuthoritativeProtocolCount" | "stagedSkipDimensions" |
     "registryRowsRead" | "registryMultiSourcePools" |
     "registryFamilyBySource" | "stagedWritebackRows" | "stagedWritebackSkippedUntrustedIds" |
-    "poolRejections" | "deadPoolUnindexedChainSkips" | "priceRefresh"> & {
+    "pricingOnly" | "poolRejections" | "deadPoolUnindexedChainSkips" | "priceRefresh"> & {
     registryEvaluatedAtSec?: number;
     directApiIntegration: Pick<DexLiquidityPoolState["directApiIntegration"],
       "acceptedByProtocolChain" | "excludedByReason">;
@@ -107,6 +107,7 @@ export function buildDexLiquidityCronMetadata(params: {
     persistence: PersistScoresResult;
     challengerPublication: { publishedStablecoins: number; skippedStablecoins: number };
     pricingCatalog?: string;
+    pricingCarryRead?: string;
     dexPriceDiagnostics: DexPricePersistenceDiagnostics;
     historicalSnapshot: HistoricalSnapshotWriteResult;
   };
@@ -123,6 +124,7 @@ export function buildDexLiquidityCronMetadata(params: {
     ...sourceFamilyDriftFlags,
     ...(scoreState.analysis.sourceCoverage.qualityDriftFlags ?? []),
     ...getDexLiquiditySourceQualityReasons(sourceState),
+    ...(poolState.pricingOnly?.invalidPricingTargetCount ? ["pricing-catalog-invalid-target"] : []),
   ])];
   return {
     ...(persistence.skippedReason === "required-baseline-read-failed"
@@ -173,6 +175,8 @@ export function buildDexLiquidityCronMetadata(params: {
     ...(sourceState.curveIdentityAttachment ? { curveIdentityAttachment: sourceState.curveIdentityAttachment } : {}),
     dexPriceDiagnostics,
     pricingCatalog: params.persistenceState.pricingCatalog,
+    pricingCarryRead: params.persistenceState.pricingCarryRead,
+    invalidPricingTargetCount: poolState.pricingOnly?.invalidPricingTargetCount,
     fallbackMode: [...new Set(sourceState.fallbackSignals)],
     fallbackCounters: scoreState.diagnostics.fallbackCounters,
     retainedDeadPoolExclusions: scoreState.diagnostics.deadPoolExclusions,
