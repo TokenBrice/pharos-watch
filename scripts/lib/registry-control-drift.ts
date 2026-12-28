@@ -2,13 +2,18 @@ import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { EXTRA_FALLBACK_RPC_URLS, PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
 import { canonicalEvmAddress, isEvmAddress } from "@shared/lib/evm-address";
+import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
 import { isRecord } from "@shared/lib/type-guards";
 import { CHAIN_META } from "@shared/types/chain-identity";
+import { toFunctionSelector, zeroHash } from "viem";
 import type { Comparison, Finding } from "../maintenance/check-registry-drift";
 import { resolvePinnedProvider } from "./pinned-rpc-providers.mjs";
+import {
+  parseSolanaMint, recordedMinDelay, recordedRoles, SOLANA_CLOCK, SOLANA_OPERATORS, solanaAuthorities, type RoleFact, type SolanaFact,
+} from "./registry-control-authorities";
 
 const TIME_LIMIT_MS = 10 * 60_000;
-/** About three times what a full run needs (5,200 requests on 2026-12-24). */
+/** Limit each audit independently, including retries. */
 const REQUEST_LIMIT = 15_000;
 const WORKERS_PER_CHAIN = 4;
 /** An operator whose latest block is older shows past controls. Working chains were at most two minutes behind on 2026-12-24. */
@@ -34,9 +39,12 @@ const IMPLEMENTATION_SLOTS = ["0x360894a13ba1a3210667c828492db98dca3e2076cc3735a
 const ADMIN_SLOTS = ["0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103", "0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b"];
 const BEACON_SLOT = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
 const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
-const SELECTORS = { getOwners: "0xa0e67e2b", getThreshold: "0xe75235b8", implementation: "0x5c60da1b", owner: "0x8da5cb5b" } as const;
+const SELECTORS = { delay: "0x6a42b8f8", getMinDelay: "0xf27a0c92", getOwners: "0xa0e67e2b", getThreshold: "0xe75235b8", implementation: "0x5c60da1b", owner: "0x8da5cb5b" } as const;
 
-interface RecordedControl {
+export interface RecordedControl {
+  label?: string;
+  evidence?: string;
+  timelockDelaySec?: number;
   chain?: string;
   address?: string;
   controllerChain?: string;
@@ -50,6 +58,7 @@ interface RecordedControl {
 }
 export interface ControlledCoin {
   id: string;
+  symbol?: string;
   contracts?: readonly { chain: string; address: string }[];
   mintAuthority?: {
     controls?: readonly RecordedControl[];
@@ -58,14 +67,21 @@ export interface ControlledCoin {
   bridgeRouteRisk?: { controls?: readonly RecordedControl[] };
 }
 
-type ControlFact = "safe" | "implementation" | "admin" | "admin-owner" | "owner";
+export type ControlFact = "safe" | "implementation" | "admin" | "admin-owner" | "owner" | "min-delay" | RoleFact | SolanaFact;
 export interface ContractState {
   safe?: { threshold: number; owners: readonly string[] } | null;
   implementation?: string | null;
   admin?: string | null;
   adminOwner?: string | null;
   owner?: string | null;
+  /** Seconds. Zero is a reading; null means the contract has no such getter. */
+  minDelay?: number | null;
+  roles?: Partial<Record<RoleFact, boolean | null>>;
+  /** Undefined when the account is not a token mint, null when the authority is revoked. */
+  mintAuthority?: string | null;
+  freezeAuthority?: string | null;
 }
+const isRoleFact = (fact: ControlFact): fact is RoleFact => fact.startsWith("role-");
 /**
  * Compares one recorded value: true when it holds, a text when it differs, false when the record names it only elsewhere,
  * null when the contract has none, and an empty text when a value that should exist reads as empty or zero.
@@ -77,11 +93,12 @@ type ControlReader = (url: string, address: string, facts: ReadonlySet<ControlFa
 const evmAddresses = (values: readonly string[] | undefined) => (values ?? []).filter(isEvmAddress).map((value) => value.toLowerCase());
 const listed = (values: readonly string[]) => `${values.slice(0, 3).join(", ")}${values.length > 3 ? ` and ${values.length - 3} more` : ""}`;
 
-function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; withoutChain: number; withoutOwner: number; ambiguous: number } {
+function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; withoutChain: number; withoutOwner: number; ambiguous: number; withoutDelay: number; unclearRoles: number; withoutAuthority: number; unclearAuthorities: number } {
   const claims = new Map<string, Claim>();
   let ambiguous = 0;
   let withoutChain = 0;
   let withoutOwner = 0;
+  let [withoutDelay, unclearRoles, withoutAuthority, unclearAuthorities] = [0, 0, 0, 0];
   for (const coin of coins) {
     const claim = (contract: string, fact: ControlFact, judge: Claim["judge"]) => {
       const [chain, address] = contract.split(":") as [string, string];
@@ -103,7 +120,26 @@ function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; wit
       const on = stated && stated !== "multichain" ? [stated] : [...new Set(refs.map((ref) => ref.split(":")[0]!))];
       return address ? [{ control, address, refs, on }] : [];
     });
-    for (const { control, address, on } of controls) {
+    const solana = solanaAuthorities(coin);
+    withoutAuthority += solana.unrecorded;
+    unclearAuthorities += solana.unclear;
+    for (const { mint, fact, judge } of solana.claims) {
+      claim(`solana:${mint}`, fact, (state) => judge(fact === "mint-authority" ? state.mintAuthority : state.freezeAuthority));
+    }
+    for (const { control, address, refs, on } of controls) {
+      // A delay on another kind of control belongs to a contract that the record names only in prose.
+      if (control.authorityType === "timelock") {
+        const recorded = recordedMinDelay(control);
+        if (recorded == null) withoutDelay += on.length;
+        else for (const chain of on) claim(`${chain}:${address}`, "min-delay", ({ minDelay }) => minDelay == null ? null
+          : minDelay === recorded || `minimum delay is ${minDelay} s, recorded ${recorded} s`);
+      }
+      const { roles, unclear } = recordedRoles(control, address, refs, on, coin.symbol);
+      unclearRoles += unclear;
+      for (const { contract, fact } of roles) claim(contract, fact, (state) => {
+        const held = state.roles?.[fact];
+        return held == null ? null : held || `${address} no longer holds ${fact.slice(5, -43)}`;
+      });
       const threshold = control.threshold ?? control.safe?.threshold;
       const signers = control.signerCount ?? control.safe?.owners?.length;
       const recordedOwners = evmAddresses(control.safe?.owners);
@@ -178,11 +214,12 @@ function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; wit
       claim(contract, "admin-owner", ({ adminOwner }) => judgeOwner("proxy admin owner()", adminOwner));
     }
   }
-  return { claims: [...claims.values()], withoutChain, withoutOwner, ambiguous };
+  return { claims: [...claims.values()], withoutChain, withoutOwner, ambiguous, withoutDelay, unclearRoles, withoutAuthority, unclearAuthorities };
 }
 
 /** Keyless endpoints of different operators, in registry order. */
-async function publicOperators(chain: string): Promise<string[]> {
+export async function publicOperators(chain: string): Promise<string[]> {
+  if (chain === "solana") return [...SOLANA_OPERATORS];
   if (CHAIN_META[chain]?.type !== "evm") return [];
   const supply = (SUPPLY_RPC_DEFAULTS as Readonly<Record<string, { rpcUrl: string; fallbackRpcUrl?: string }>>)[chain];
   const research = await Promise.all(["public", "drpc"].map((provider) => resolvePinnedProvider(chain, provider)));
@@ -191,11 +228,23 @@ async function publicOperators(chain: string): Promise<string[]> {
   return [...Map.groupBy(urls, (url) => new URL(url).host.split(".").slice(-2).join(".")).values()].map(([first]) => first!);
 }
 
-export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs = TIME_LIMIT_MS, retryDelayMs = 1_000): ControlReader {
+export function isCurrentObservation(seconds: number, now = Date.now()): boolean {
+  const age = now - seconds * 1000;
+  return Number.isFinite(age) && age >= -STATUS_ALLOWED_FUTURE_SKEW_SEC * 1000 && age < MAX_BLOCK_AGE_MS;
+}
+
+/**
+ * How operators word a contract's own refusal: the revert forms were read from public endpoints on 2026-12-28, the opcode
+ * and "VM execution error" forms were accepted before. Any other error says nothing about the contract.
+ */
+const REVERT = /^(?:(?:evm: )?(?:execution reverted|invalid opcode)\b|VM Exception while processing transaction: (?:transaction )?revert|VM execution error\b|message execution failed \(exit=\[33\]|opcode 0x[0-9a-f]+ not defined)/i;
+
+/** Public JSON-RPC transport for the scheduled control and supply comparisons. */
+export function createDriftRpc(fetchImpl: typeof fetch, retryDelayMs: number, timeLimitMs = TIME_LIMIT_MS) {
   const limit = AbortSignal.timeout(timeLimitMs);
   let requests = 0;
   /** Null when the contract rejects the call. */
-  const rpc = async (url: string, method: string, params: unknown[]): Promise<string | null> => {
+  return async <T>(url: string, method: string, params: unknown[], parse: (result: unknown) => T | undefined): Promise<T | null> => {
     for (let attempt = 1; ; attempt++) {
       if (limit.aborted || ++requests > REQUEST_LIMIT) throw new Error("control-read-limit");
       const answer: unknown = await fetchImpl(url, {
@@ -206,22 +255,41 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
         await response.body?.cancel();
         return null;
       }).catch(() => null);
-      const { result, error } = isRecord(answer) ? answer : {};
-      // A block is read only for its time.
-      const value = isRecord(result) ? result.timestamp : result;
-      // An answer with both a result and an error proves neither.
-      if (typeof value === "string" && error == null) return value;
-      if (result == null && isRecord(error) && /revert|execution error|opcode/i.test(String(error.message))) return null;
+      const body = isRecord(answer) && answer.jsonrpc === "2.0" && answer.id === 1 ? answer : {};
+      const { result, error } = body;
+      // An answer with both members proves neither, even when one is null.
+      if (!Object.hasOwn(body, "error")) {
+        const value = Object.hasOwn(body, "result") ? parse(result) : undefined;
+        if (value !== undefined) return value;
+      } else if (method === "eth_call" && !Object.hasOwn(body, "result") && isRecord(error) && Number.isSafeInteger(error.code)
+        && typeof error.message === "string" && REVERT.test(error.message)) return null;
       if (attempt === 3) throw new Error("control-read-failed");
       await delay(attempt * retryDelayMs);
     }
   };
+}
+
+export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs = TIME_LIMIT_MS, retryDelayMs = 1_000): ControlReader {
+  const request = createDriftRpc(fetchImpl, retryDelayMs, timeLimitMs);
+  const rpc = (url: string, method: string, params: unknown[]) => request(url, method, params, (result) => {
+    const value = method === "eth_getBlockByNumber" && isRecord(result) ? result.timestamp : result;
+    if (typeof value !== "string" || !/^0x[0-9a-f]*$/i.test(value)) return undefined;
+    // An empty "0x" is a real answer to a call, but no storage word. An empty block time fails the age check.
+    return (method === "eth_call" ? value.length % 2 === 0 : method !== "eth_getStorageAt" || value.length === 66) ? value : undefined;
+  });
+  const asWord = (word: string | null) => word && /^0x[0-9a-f]{64}$/i.test(word) ? word : null;
   const asAddress = (word: string | null, allowZero = false) => word && /^0x0{24}[0-9a-f]{40}$/i.test(word) ? canonicalEvmAddress(`0x${word.slice(-40)}`, { allowZero }) : null;
   const blockTimes = new Map<string, ReturnType<typeof rpc>>();
   return async (url, address, facts) => {
+    if (facts.has("mint-authority") || facts.has("freeze-authority")) {
+      const answer = await request(url, "getMultipleAccounts", [[SOLANA_CLOCK, address], { encoding: "jsonParsed", commitment: "finalized" }], parseSolanaMint);
+      if (!answer || !isCurrentObservation(answer.timestamp)) throw new Error("control-read-stale");
+      return answer.mint ?? {};
+    }
     if (!blockTimes.has(url)) blockTimes.set(url, rpc(url, "eth_getBlockByNumber", ["latest", false]));
-    if (!(Math.abs(Date.now() - Number(await blockTimes.get(url)) * 1000) < MAX_BLOCK_AGE_MS)) throw new Error("control-read-stale");
-    const call = (to: string, selector: keyof typeof SELECTORS) => rpc(url, "eth_call", [{ to, data: SELECTORS[selector] }, "latest"]);
+    if (!isCurrentObservation(Number(await blockTimes.get(url)))) throw new Error("control-read-stale");
+    const ask = (to: string, data: string) => rpc(url, "eth_call", [{ to, data }, "latest"]);
+    const call = (to: string, selector: keyof typeof SELECTORS) => ask(to, SELECTORS[selector]);
     const slot = async (position: string) => asAddress(await rpc(url, "eth_getStorageAt", [address, position, "latest"]));
     const state: ContractState = {};
     if (facts.has("safe")) {
@@ -239,6 +307,18 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
       state.adminOwner = state.admin && asAddress(await call(state.admin, "owner"), true);
     }
     if (facts.has("owner")) state.owner = asAddress(await call(address, "owner"), true);
+    if (facts.has("min-delay")) {
+      const seconds = Number(asWord(await call(address, "getMinDelay")) ?? asWord(await call(address, "delay")) ?? NaN);
+      state.minDelay = Number.isSafeInteger(seconds) ? seconds : null;
+    }
+    for (const fact of [...facts].filter(isRoleFact)) {
+      const [role, holder] = [fact.slice(5, -43), fact.slice(-40)];
+      // The contract states its own role id. Hashing the name here would guess it.
+      const id = role === "DEFAULT_ADMIN_ROLE" ? zeroHash : asWord(await ask(address, toFunctionSelector(`${role}()`)));
+      // Only DEFAULT_ADMIN_ROLE is zero. A zero from another getter would ask about the admin instead.
+      const held = id && (id !== zeroHash || role === "DEFAULT_ADMIN_ROLE") && asWord(await ask(address, `0x91d14854${id.slice(2)}${holder.padStart(64, "0")}`));
+      (state.roles ??= {})[fact] = held && BigInt(held) <= 1n ? BigInt(held) === 1n : null;
+    }
     return state;
   };
 }
@@ -247,9 +327,12 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
 export const differenceKey = (subject: string, difference: string) => `${subject}#${createHash("sha256").update(difference).digest("hex").slice(0, 8)}`;
 const claimOf = (findingKey: string) => findingKey.split("#")[0]!;
 
+/** An operator that does not see the mint has not seen a revoked authority. */
+const solanaValue = (authority: string | null | undefined) => authority === undefined ? "no mint" : authority;
 /** What the operator showed. Two values may both be in the record, so verdicts alone cannot confirm each other. */
-const observed = (fact: ControlFact, { safe, implementation, admin, adminOwner, owner }: ContractState) => JSON.stringify({
+const observed = (fact: ControlFact, { safe, implementation, admin, adminOwner, owner, minDelay, roles, mintAuthority, freezeAuthority }: ContractState) => JSON.stringify(isRoleFact(fact) ? roles?.[fact] ?? null : {
   safe: safe && [safe.threshold, ...safe.owners.toSorted()], implementation, admin: [admin, adminOwner], "admin-owner": adminOwner, owner,
+  "min-delay": minDelay, "mint-authority": solanaValue(mintAuthority), "freeze-authority": solanaValue(freezeAuthority),
 }[fact] ?? null);
 
 /**
@@ -260,7 +343,7 @@ export async function compareControls(
   coins: readonly ControlledCoin[], earlier: readonly Finding[] = [], read: ControlReader = createControlReader(),
   operatorsOf: (chain: string) => Promise<string[]> = publicOperators,
 ): Promise<Comparison> {
-  const { claims, withoutChain, withoutOwner, ambiguous } = controlClaims(coins);
+  const { claims, withoutChain, withoutOwner, ambiguous, withoutDelay, unclearRoles, withoutAuthority, unclearAuthorities } = controlClaims(coins);
   const inIssue = new Set(earlier.map(({ key }) => claimOf(key)));
   const findings: Finding[] = [];
   const unread = new Map<string, string>();
@@ -293,17 +376,22 @@ export async function compareControls(
   };
   await Promise.all([...Map.groupBy(claims, (row) => row.chain)].map(async ([chain, rows]) => {
     const operators = await operatorsOf(chain);
-    const queue = [...Map.groupBy(rows, (row) => row.address).values()];
+    // A failed role or delay read must not take the proxy and owner reads of the same contract with it.
+    const queue = [...Map.groupBy(rows, (row) => `${row.address}:${isRoleFact(row.fact) || row.fact === "min-delay"}`).values()];
     await Promise.all(Array.from({ length: WORKERS_PER_CHAIN }, async () => {
       for (let next = queue.pop(); next; next = queue.pop()) await judge(next, operators);
     }));
   }));
   const notes = [
     unread.size ? `${unread.size} recorded values were not read (${[...new Set(unread.values())].sort().join(", ")})` : "",
-    nothing ? `${nothing} have nothing to compare on chain, for example no owner() or proxy admin` : "",
-    elsewhere ? `${elsewhere} owners are named only elsewhere in the record` : "",
+    nothing ? `${nothing} have nothing to compare on chain, for example no owner(), proxy admin or role getter` : "",
+    elsewhere ? `${elsewhere} owners or authorities are named only elsewhere in the record` : "",
     withoutOwner ? `${withoutOwner} contracts have no recorded owner on their chain` : "",
     ambiguous ? `${ambiguous} upgrade values have no unambiguous deployment` : "",
+    withoutDelay ? `${withoutDelay} timelocks have no single recorded delay` : "",
+    unclearRoles ? `${unclearRoles} recorded role reads name no exact holder or contract` : "",
+    withoutAuthority ? `${withoutAuthority} Solana mint or freeze authorities are not recorded` : "",
+    unclearAuthorities ? `${unclearAuthorities} Solana mint or freeze authorities have no single recorded address` : "",
     withoutChain ? `${withoutChain} proxies are recorded without a chain` : "",
   ].filter(Boolean);
   return {

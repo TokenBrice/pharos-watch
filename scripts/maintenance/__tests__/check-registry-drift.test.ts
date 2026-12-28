@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   checkLinks, compareDeployments, compareSupply, compareYieldSources, driftStatus, findUntrackedSupply, parseDriftFindings, probeLink,
   readPublishedCoins, renderDriftReport, runSection, type Finding, type RegistryCoin,
 } from "../check-registry-drift";
-import { compareControls, createControlReader, type ContractState, type ControlledCoin } from "../../lib/registry-control-drift";
+import { compareControls, createControlReader, type ContractState, type ControlFact, type ControlledCoin } from "../../lib/registry-control-drift";
+import { recordedMinDelay } from "../../lib/registry-control-authorities";
+import { compareDeploymentChains } from "../../lib/registry-deployment-drift";
+import { compareListedSupply, createTokenReader } from "../../lib/registry-supply-drift";
 
 const NOW = Date.parse("2026-12-24");
 const keys = (result: { findings: { key: string }[] }) => result.findings.map((finding) => finding.key);
@@ -11,6 +14,18 @@ const coin = (id: string, extra: Partial<RegistryCoin> = {}): RegistryCoin => ({
 const addr = (digit: string) => `0x${digit.repeat(40)}`;
 const published = (rows: object[], status = "fresh") => readPublishedCoins({ _meta: { status },
   peggedAssets: rows.map((row) => ({ circulating: { peggedUSD: 0 }, supplySource: "onchain-total-supply", ...row })) });
+
+const word = (value: string) => `0x${value.replace("0x", "").padStart(64, "0")}`;
+const rpcFetch = (answer: (method: string, params: ReturnType<JSON["parse"]>, url: string) => object, status = 200): typeof fetch => async (url, init) => {
+  const { method, params } = JSON.parse(String(init!.body));
+  return Response.json({ jsonrpc: "2.0", id: 1, ...answer(method, params, String(url)) }, { status });
+};
+const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const account = (type: string, info: object, owner?: string, program = "spl-token") => ({ owner, data: { program, parsed: { type, info } } });
+type Answer = (method: string, target: string) => object;
+const readWith = (facts: ControlFact[], answer: Answer, ageHours = 0, status = 200) => createControlReader(rpcFetch((method, params) =>
+  method === "eth_getBlockByNumber" ? { result: { timestamp: `0x${Math.floor(Date.now() / 1000 - ageHours * 3600).toString(16)}` } }
+    : answer(method, method === "eth_getStorageAt" ? params[1].slice(0, 6) : params[0].data), status), 60_000, 0)("https://rpc.test", addr("a"), new Set(facts));
 
 describe("registry drift", () => {
   it("finds missing contracts and unifies XRPL, Stellar and XDC spellings", () => {
@@ -149,12 +164,7 @@ describe("registry drift", () => {
   });
 
   it("reads old proxy slots and never takes a failed call for an empty one", async () => {
-    const word = (address: string) => `0x${address.slice(2).padStart(64, "0")}`;
-    const read = (answer: (method: string, target: string) => object, blockAgeHours = 0, status = 200) => createControlReader(async (_, init) => {
-      const { method, params } = JSON.parse(String(init!.body));
-      if (method === "eth_getBlockByNumber") return Response.json({ result: { timestamp: `0x${Math.floor(Date.now() / 1000 - blockAgeHours * 3600).toString(16)}` } });
-      return Response.json(answer(method, method === "eth_call" ? params[0].data : params[1].slice(0, 6)), { status });
-    }, 60_000, 0)("https://rpc.test", addr("a"), new Set(["implementation", "owner"]));
+    const read = (answer: Answer, age = 0, status = 200) => readWith(["implementation", "owner"], answer, age, status);
     const old: Record<string, string> = { "0x7050": addr("d"), "0x10d6": addr("b") };
     expect(await read((method, target) => method === "eth_call" ? { error: { code: 3, message: "execution reverted" } } : { result: word(old[target] ?? "0x0") }))
       .toEqual({ implementation: addr("d"), admin: addr("b"), adminOwner: null, owner: null });
@@ -162,7 +172,77 @@ describe("registry drift", () => {
     for (const [answer, status] of [[{ error }, 200], [{ result }, 503], [{ result, error }, 200]] as const) {
       await expect(read(() => answer, 0, status)).rejects.toThrow("control-read-failed");
     }
+    const call = (answer: object) => read((method) => method === "eth_call" ? answer : { result: word("0x0") });
+    const [code, message] = [3, "execution reverted"];
+    for (const answer of [{ result: "oops" }, { result: "0x123" }, { error: { code, message }, result: null }, { error: { message } }, { error: { code, message: "upstream execution error" } }]) {
+      await expect(call(answer)).rejects.toThrow("control-read-failed");
+    }
+    for (const refusal of [`evm: ${message}`, `${message}: 0x`, "VM Exception while processing transaction: revert", "message execution failed (exit=[33], "]) {
+      expect(await call({ error: { code, message: refusal } })).toMatchObject({ owner: null });
+    }
     for (const hours of [2, -2]) await expect(read(() => ({ result: word("0x0") }), hours)).rejects.toThrow("control-read-stale");
+  });
+
+  it("compares delays, roles and Solana authorities only where the record states them", async () => {
+    const [mint, key, other, stray] = ["1", "2", "3", "4"].map((digit) => digit.repeat(43));
+    const [token, holder, lock, portal] = ["a", "b", "c", "d"].map(addr);
+    const [minter, admin, burner] = ["MINTER", "ADMIN", "BURNER"].map((name) => `role-${name}_ROLE-${holder}`);
+    const control = (address: string, evidence: string, authorityType = "timelock") => ({ address, deploymentRefs: [`base:${token}`], evidence, authorityType, timelockDelaySec: 0 });
+    const coins: ControlledCoin[] = [{ id: "x", symbol: "X+", contracts: [{ chain: "solana", address: mint }], mintAuthority: { controls: [
+      control(holder, `token hasRole(MINTER_ROLE, ${holder}) = true; hasRole(ADMIN_ROLE, this address) was true on Portal ${portal}. hasRole(BURNER_ROLE, ${holder}) = true on X+, twice. hasRole(OTHER_ROLE, ${holder}) = true on X+ Portal. hasRole(PAUSER_ROLE, Safe) was true.`, "safe"),
+      // A bypass sets the second floor to zero; that contract itself reported three hours.
+      control(lock, ""), control(portal, "getMinDelay() is 10,800 seconds"),
+      { address: key, deploymentRefs: [`solana:${mint}`], label: "mint and freeze authority" }, { address: other, deploymentRefs: [`solana:${mint}`] },
+    ] } }];
+    const state = (minDelay: number | null, held: boolean, mintAuthority?: string, freezeAuthority?: string | null): ContractState =>
+      ({ minDelay, roles: { [minter]: held, [admin]: true, [burner]: true }, mintAuthority, freezeAuthority });
+    const check = (...answers: ContractState[]) => compareControls(coins, [], async (url) => answers[Number(url)]!, async () => ["0", "1"]);
+    const [recorded, changed, unnamed] = [state(0, true, key, key), state(60, false, other, null), state(0, true, key, stray)];
+    const [same, differs, split, strange] = await Promise.all([[recorded, recorded], [changed, changed], [changed, recorded], [unnamed, unnamed]].map((pair) => check(...pair)));
+    expect(same).toMatchObject({ compared: 7, findings: [{ text: "minimum delay is 0 s, recorded 10800 s" }], note: expect.stringMatching(/^2 recorded role/) });
+    expect(differs.findings.map(({ text }) => text)).toEqual([`${holder} no longer holds MINTER_ROLE`, ...[0, 10800].map((was) => `minimum delay is 60 s, recorded ${was} s`),
+      `freeze authority is revoked, recorded ${key}`, `mint authority is ${other}, recorded ${key}`]);
+    expect(strange.findings[1].text).toBe(`freeze authority is ${stray}, not named in the record`);
+    // A missing getter or mint, and two answers that disagree, are no change.
+    const missing = await check({ minDelay: null }, { minDelay: null });
+    expect([split, missing].map(({ findings, mostlyUnread }) => [findings, mostlyUnread])).toEqual([[[], true], [[], true]]);
+  });
+
+  it("binds each Solana authority to its mint and kind", async () => {
+    const [mint, a, b, vault] = ["1", "2", "3", "4"].map((digit) => digit.repeat(43));
+    const check = async (evidence: string, label: string, ...answers: ContractState[]) => {
+      const earlier = ["mint", "freeze"].map((kind) => ({ key: `x:solana:${mint}:${kind}-authority#0`, text: "" }));
+      const coin = { id: "x", contracts: [{ chain: "solana", address: mint }], mintAuthority: { controls: [{ address: a, deploymentRefs: [`solana:${mint}`], label, evidence }] } };
+      const result = await compareControls([coin], earlier, async (url) => answers[Number(url)]!, async () => ["0", "1"]);
+      return [result.compared, result.findings.map(({ text }) => text), earlier.map(({ key }) => result.unread!(key))];
+    };
+    const state = (mintAuthority: string | null, freezeAuthority: string | null) => ({ mintAuthority, freezeAuthority });
+    const stated = `Token-2022 mint authority ${a}, freeze authority ${b}, delegate ${vault}.`;
+    const [live, swapped, revoked] = [state(a, b), state(b, a), state(null, null)];
+    const open = [0, [], [true, true]];
+    expect(await check(stated, "", live, live)).toEqual([2, [], [false, false]]);
+    expect(await check(stated, "", swapped, swapped)).toEqual([2, [`freeze authority is ${a}, recorded ${b}`, `mint authority is ${b}, recorded ${a}`], [false, false]]);
+    expect(await check(stated, "", revoked, revoked)).toEqual([2, [`freeze authority is revoked, recorded ${b}`, `mint authority is revoked, recorded ${a}`], [false, false]]);
+    // An absent mint is no revoked authority. A name alone, or two stated values, settle nothing.
+    for (const answers of [[revoked, {}], [{}, {}]]) expect(await check(stated, "", ...answers)).toEqual(open);
+    expect(await check(`mint authority and freeze authority were read near ${b}.`, "", swapped, swapped)).toEqual([0, [], [true, true]]);
+    expect(await check(`${stated} mintAuthority = ${b}; freezeAuthority = ${a}`, "", swapped, swapped)).toEqual(open);
+    // The control is the multisig; its own evidence names the vault that holds the authority.
+    expect(await check(`mint freezeAuthority, State.owner, and State.admin all resolved to off-curve address ${vault}. mintAuthority is None.`, "freeze-authority multisig", state(null, vault), state(null, vault)))
+      .toEqual([2, [], [false, false]]);
+    expect(["86400s", "86,400 seconds", "24 hours"].map((delay) => recordedMinDelay({ evidence: `getMinDelay() = ${delay}` }))).toEqual([86400, 86400, null]);
+  });
+
+  it("reads zero delays, role ids and Solana mints from the contract", async () => {
+    const id = word("77"), [role, zeroRole] = (["MINTER", "BURNER"] as const).map((name) => `role-${name}_ROLE-0x${"b".repeat(40)}` as const);
+    const words: Record<string, string> = { "0xd5391393": id, [`0x91d14854${(id + word(addr("b"))).replaceAll("0x", "")}`]: word("1"), "0xf27a0c92": word(""),
+      // BURNER_ROLE() answers zero, which is the id of the default admin role.
+      "0x282c51f3": word(""), [`0x91d14854${(word("") + word(addr("b"))).replaceAll("0x", "")}`]: word("1") };
+    expect(await readWith([role!, zeroRole!, "min-delay"], (_, data) => ({ result: words[data] ?? "0x" }))).toEqual({ minDelay: 0, roles: { [role!]: true, [zeroRole!]: null } });
+    const live = { mintAuthority: "2".repeat(43), freezeAuthority: null }, minted = account("mint", live, TOKEN_PROGRAM);
+    const solana = (row: unknown, age = 0) => readWith(["mint-authority"], () => ({ result: { value: [account("clock", { unixTimestamp: Date.now() / 1000 - age }), row] } }));
+    expect([await solana(minted), await solana(null), await solana(account("mint", live))]).toEqual([live, {}, {}]);
+    await expect(solana(minted, 7200)).rejects.toThrow("stale");
   });
 
   it("hides an accepted row until it expires and lets a failed read neither open nor close the issue", async () => {
@@ -197,5 +277,147 @@ describe("registry drift", () => {
     const next = await runSection("links", () => checkLinks([coin("a", { links: urls.map((url) => ({ url })) })], async (url) => url === urls[1] ? "live" : "unverified"), NOW, [], links);
     expect(next.findings).toEqual([{ key: urls[0], text: "a ::error:: @x", kept: true }]);
     expect((await runSection("links", () => Promise.reject(), NOW, [], links)).findings).toHaveLength(2);
+  });
+
+  it("finds a chain with issued tokens, not bridged copies, issuer stock or an unreadable feed", async () => {
+    const compare = ({ circulating = 20e6, minted = 20e6 as number | null, unreleased = 0, over = {}, label = "Ink", known = ["ethereum"],
+      covered = ["Ethereum"], absent = [] as string[], pegType = "peggedEUR", current = { [pegType]: 21.6e6 } as object | null } = {}) => {
+      const bucket = (peggedEUR: number | null) => ({ peggedEUR });
+      const tokens = [{ date: NOW / 1000, circulating: bucket(circulating), minted: bucket(minted), unreleased: bucket(unreleased), bridgedTo: bucket(0), ...over }];
+      const balances = [...covered, label];
+      return compareDeploymentChains([coin("eurc", { llamaId: "50", contracts: known.map((chain) => ({ chain, address: addr("a") })) })],
+        { peggedAssets: [{ id: "50", pegType, chains: [...balances, ...absent], chainCirculating: Object.fromEntries(balances.map((name) => [name, { current: name === label ? current : { [pegType]: 21.6e6 } }])) }] },
+        async () => ({ id: "50", pegType: "peggedEUR", chainBalances: { [label]: { tokens } } }), NOW);
+    };
+    const check = async ({ key = "eurc:ink", ...row }: Parameters<typeof compare>[0] & { key?: string } = {}) => {
+      const result = await compare(row);
+      return [keys(result), result.unread!(key), result.mostlyUnread];
+    };
+    expect(await check()).toEqual([["eurc:ink"], false, false]);
+    // One label covers both Hyperliquid chains, so either contract settles the finding, also after the label is gone.
+    for (const label of ["Hyperliquid L1", "Ethereum"]) {
+      expect(await check({ label, known: ["ethereum", "hyperevm"], covered: [], key: "eurc:hyperliquid" })).toEqual([[], false, false]);
+    }
+    for (const row of [{ minted: 0 }, { unreleased: 20e6 }, { over: { bridgedTo: { peggedEUR: 20e6 } } }]) expect(await check(row)).toEqual([[], false, false]);
+    // Four covered chains must not outweigh the failed issuance check, nor one balance a list of four chains.
+    const covered = ["Ethereum", "Base", "Polygon", "Arbitrum"];
+    for (const row of [{ minted: null }, { circulating: 0, minted: 0 }, { label: "Anubis" }, { pegType: "peggedUSD" },
+      { minted: null, covered, known: covered.map((name) => name.toLowerCase()) }, { label: "Ethereum", covered: [], absent: covered.slice(1) },
+      ...[-3, 1].map((days) => ({ over: { date: NOW / 1000 + days * 86_400 } })),
+      ...[null, {}, { peggedUSD: 21.6e6 }].map((current) => ({ current, covered, known: covered.map((name) => name.toLowerCase()) }))]) {
+      expect(await check(row)).toEqual([[], true, true]);
+    }
+    // A label that names none of our chains asks for no issuance check.
+    expect(await check({ label: "Anubis", covered, known: covered.map((name) => name.toLowerCase()) })).toEqual([[], true, false]);
+    // Base has no balance, so no coin is complete. The verified lead and the unread one both stay, and nothing reads as clean.
+    const section = (accepted: Parameters<typeof runSection>[3]) => runSection("deployment-chains", () => compare({ absent: ["Base"] }), NOW, accepted,
+      [{ key: "eurc:base", text: "earlier" }]);
+    const partial = await section([]);
+    expect([partial.compared, partial.unavailable, keys(partial), partial.findings.map(({ kept }) => kept)])
+      .toEqual([0, "no-complete-comparison", ["eurc:ink", "eurc:base"], [undefined, true]]);
+    expect(renderDriftReport([partial], "")).toContain("Partial read below the coverage floor. 0 compared, 2 to review");
+    const reviewed = ["ink", "base"].map((chain) => ({ check: "deployment-chains" as const, key: `eurc:${chain}`, reason: "", reviewedAt: "", expiresAt: "2026-12-25" }));
+    expect(driftStatus([await section(reviewed)])).toBe("unavailable");
+  });
+
+  it("keeps identifiable issuance checks in the floor even when their list row is malformed", async () => {
+    const ids = ["a", "b", "c", "d"], pegType = "peggedUSD", balance = { current: { [pegType]: 5 } };
+    const coins = ids.map((id) => coin(id, { llamaId: id, contracts: [{ chain: "ethereum", address: addr("a") }] }));
+    const covered = ids.slice(0, 3).map((id) => ({ id, pegType, chains: ["Ethereum"], chainCirculating: { Ethereum: balance } }));
+    const ink = { id: "d", pegType, chains: ["Ink"], chainCirculating: { Ink: balance } };
+    const read = vi.fn(async () => null);
+    for (const bad of [{ chainCirculating: null }, { pegType: undefined }, { chains: null }]) {
+      const result = await compareDeploymentChains(coins, { peggedAssets: [...covered, { ...ink, ...bad }] }, read);
+      expect([result.compared, result.mostlyUnread, result.unread!("d:ink")]).toEqual([3, true, true]);
+      expect(result.note).toContain("1 with unknown issuance");
+    }
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("checks CoinGecko's published total only against a complete, agreeing chain read", async () => {
+    const asset = (id: string, contracts: string[]) => ({ id, symbol: id, contracts: contracts.map((chain) => ({ chain, address: addr("a"), decimals: 18 })) });
+    const now = Math.floor(Date.now() / 1000);
+    const check = async (native: number, reads: Record<string, number>, contracts = ["ethereum"], id = "x", row = {}, earlier: Finding[] = []) => {
+      const listed = published([{ id, supplySource: "coingecko-fallback", circulatingNative: native, supplyObservedAt: now, ...row }]);
+      const result = await compareListedSupply([asset(id, contracts)], listed, { band: 0.1, earlier, operatorsOf: async () => ["a", "b"],
+        read: async (url, { chain }) => reads[`${chain}:${url}`] ?? reads[url] ?? Promise.reject(new Error("down")) });
+      return [result.findings.map(({ ratio, text }) => [ratio, text.endsWith("(one operator)")]), result.unread!(id), result.mostlyUnread];
+    };
+    expect([await check(105, { a: 100 }), await check(200, { a: 100, b: 100 }), await check(200, { b: 100 })])
+      .toEqual([[[], false, false], [[[2, false]], false, false], [[[2, true]], false, false]]);
+    for (const row of [{ supplyRestored: true }, { supplyObservedAt: undefined }, { supplyObservedAt: now - 7200 }]) {
+      expect(await check(200, { a: 100, b: 100 }, ["ethereum"], "x", row)).toEqual([[], true, true]);
+    }
+    const open = (reads: Record<string, number>) => check(105, reads, ["ethereum"], "x", {}, [{ key: "x", text: "prior" }]);
+    expect([await open({ a: 100 }), await open({ a: 100, b: 100 })]).toEqual([[[], true, true], [[], false, false]]);
+    for (const reads of [{ a: 100, b: 199 }, { a: 100, b: 150 }, { a: 0, b: 0 }, {}] as Record<string, number>[]) expect(await check(200, reads)).toEqual([[], true, true]);
+    // Neither a coin without a reviewed plan nor a Kinesis wrapper has a total. A plan with its own reader or a missing contract cannot be added up.
+    for (const [contracts, id, expected] of [[["ethereum", "base"], "x", false], [["ethereum"], "kau-kinesis", false], [["gnosis"], "xdai-gnosis", true],
+      [["ethereum"], "scrvusd-curve", true], [["base", "ethereum"], "yousd-yield-optimizer", true]] as const) {
+      expect(await check(200, { a: 100, b: 100 }, [...contracts], id)).toEqual([[], true, expected]);
+    }
+    const curve = ["ethereum", "optimism", "base", "fraxtal", "fantom", "bsc", "avalanche", "xdc", "sonic", "etherlink"];
+    expect(await check(100, { "ethereum:a": 100, a: 50 }, curve, "scrvusd-curve")).toEqual([[], false, false]);
+  });
+
+  it("reads a listed supply only at a recent block that the operator honours", async () => {
+    let [now, height, asked, pruned] = [Date.now(), 0x12, [] as string[], false];
+    const rpc = "https://rpc.test";
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    const leg = { chain: "ethereum", address: addr("a"), decimals: 6, mayBeZero: false };
+    const reader = (decimals = 6, chainId = 1, changed = false) => createTokenReader(rpcFetch((method, params, url) => {
+      asked.push(params[0] === "latest" ? "head" : url);
+      if (method === "eth_chainId") return { result: "0x" + chainId.toString(16) };
+      if (method === "eth_call") return { result: !pruned && params[1] === `0x${height.toString(16)}` && word((params[0].data === "0x18160ddd" ? 5e6 : decimals).toString(16)) };
+      return { result: { number: `0x${height.toString(16)}`, hash: word(changed && params[0] !== "latest" ? "11" : "42"), timestamp: `0x${Math.floor(now / 1000).toString(16)}` } };
+    }), 0);
+    const heads = () => asked.filter((call) => call === "head").length;
+    try {
+      for (const bad of [reader(18), reader(6, 10), reader(6, 1, true)]) await expect(bad(rpc, leg)).rejects.toThrow(/^supply-read-/);
+      const [read, down] = [reader(), reader(6, 10)];
+      asked = [];
+      expect([await read(rpc, leg), await read(rpc, leg), heads()]).toEqual([5, 5, 1]);
+      [now, height] = [now + 15_000, 0x13];
+      expect([await read(rpc, leg), heads()]).toEqual([5, 2]);
+      pruned = true;
+      await expect(read(rpc, leg)).rejects.toThrow("supply-read-invalid");
+      pruned = false;
+      expect([await read(rpc, leg), heads()]).toEqual([5, 3]);
+      asked = [];
+      for (let i = 0; i < 5; i++) await expect(down(rpc, leg)).rejects.toThrow(/^supply-read-/);
+      expect(asked).toHaveLength(3);
+      // HyperEVM's own endpoint ignores the block, so only the second operator is asked.
+      asked = [];
+      const listed = published([{ id: "x", supplySource: "coingecko-fallback", circulatingNative: 5, supplyObservedAt: Math.floor(now / 1000) }]);
+      expect(await compareListedSupply([{ id: "x", symbol: "X", contracts: [{ ...leg, chain: "hyperevm" }] }], listed,
+        { band: 0.1, operatorsOf: async () => ["https://rpc.hyperliquid.xyz/evm", rpc], read: reader(6, 999) })).toMatchObject({ compared: 1, findings: [] });
+      expect(asked.filter((call) => call.includes("hyperliquid"))).toEqual([]);
+      const solana = (decimals: number, age = 0, program = "spl-token") => createTokenReader(rpcFetch((method, [accounts]) => ({ result: method === "getMultipleAccounts" && accounts[1] === leg.address
+        && { value: [account("clock", { unixTimestamp: now / 1000 - age }), account("mint", { supply: "5000000", decimals, isInitialized: true }, undefined, program)] } })), 0)(rpc, { ...leg, chain: "solana" });
+      expect(await solana(6)).toBe(5);
+      for (const bad of [() => solana(9), () => solana(6, 7200), () => solana(6, 0, "stake")]) await expect(bad()).rejects.toThrow(/^supply-read-/);
+    } finally { clock.mockRestore(); }
+  });
+
+  it("clears an earlier finding only on valid JSON-RPC envelopes", async () => {
+    const [id, key, now] = ["x", "2".repeat(43), Math.floor(Date.now() / 1000)];
+    const answers: Record<string, unknown> = { eth_chainId: "0x1", eth_getStorageAt: word(""), "0x18160ddd": word("4c4b40"), "0x313ce567": word("6"), "0x8da5cb5b": word(addr("b")),
+      eth_getBlockByNumber: { number: "0x12", hash: word("42"), timestamp: `0x${now.toString(16)}` }, getMultipleAccounts: { context: { slot: 1 }, value: [
+        account("clock", { unixTimestamp: now }), account("mint", { mintAuthority: key, freezeAuthority: null, supply: "5000000", decimals: 6, isInitialized: true }, TOKEN_PROGRAM)] } };
+    const listed = published([{ id, supplySource: "coingecko-fallback", circulatingNative: 5, supplyObservedAt: now }]);
+    for (const [chain, address, holder, fact] of [["ethereum", addr("a"), addr("b"), "owner"], ["solana", "1".repeat(43), key, "mint-authority"]] as const) {
+      const [ref, contracts, operatorsOf] = [`${chain}:${address}`, [{ chain, address, decimals: 6 }], async () => ["https://a.test", "https://b.test"]];
+      const unread = async (over: object) => {
+        const fetcher = rpcFetch((method, [first]) => ({ result: answers[method] ?? answers[first.data], ...over }));
+        const [supply, control] = [id, `x:${ref}:${fact}#0`].map((key) => [{ key, text: "" }]);
+        const results = [await compareListedSupply([{ id, symbol: id, contracts }], listed, { band: 0.1, earlier: supply, operatorsOf, read: createTokenReader(fetcher, 0) }),
+          await compareControls([{ id, contracts, mintAuthority: { controls: [{ address: holder, deploymentRefs: [ref], label: "mint authority" }] } }], control, createControlReader(fetcher, 60_000, 0), operatorsOf)];
+        return results.map((result, index) => result.unread!([supply, control][index][0].key));
+      };
+      expect(await unread({})).toEqual([false, false]);
+      for (const over of [{ jsonrpc: "1.0" }, { jsonrpc: undefined }, { id: undefined }, { id: "1" }, { id: 2 }, { error: null }, { error: false }, { result: undefined }, { result: null }]) {
+        expect(await unread(over)).toEqual([true, true]);
+      }
+    }
   });
 });
