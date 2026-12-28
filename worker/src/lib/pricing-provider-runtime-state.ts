@@ -4,6 +4,11 @@ import { isMissingTableError } from "./db";
 
 export const BINANCE_ENVIRONMENT_BLOCK_TTL_SEC = 6 * 60 * 60;
 
+/** The only statuses that prove a host refused this runtime environment, live or persisted. */
+export function isEnvironmentBlockHttpStatus(status: unknown): status is 403 | 451 {
+  return status === 403 || status === 451;
+}
+
 export interface ProviderAvailabilityDecision {
   shouldFetch: boolean;
   probeOnly: boolean;
@@ -45,13 +50,14 @@ async function withStatusesColumnFallback<T>(run: (hasStatuses: boolean) => Prom
 /**
  * A pre-0334 writer updates `blocked_status` and leaves the set behind, so a
  * set that disagrees with the unanimous status is stale and reads as unknown.
+ * So does a set with any status the live probe would not accept as a block.
  */
 function parseBlockedStatuses(raw: string | null | undefined, blockedStatus: number | null): number[] | null {
   if (!raw) return null;
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
-  if (!Array.isArray(parsed) || parsed.length === 0 || !parsed.every((status) => Number.isSafeInteger(status))) return null;
-  const statuses = [...new Set(parsed as number[])].sort((a, b) => a - b);
+  if (!Array.isArray(parsed) || parsed.length === 0 || !parsed.every(isEnvironmentBlockHttpStatus)) return null;
+  const statuses = [...new Set<number>(parsed)].sort((a, b) => a - b);
   return (statuses.length === 1 ? statuses[0] : null) === blockedStatus ? statuses : null;
 }
 

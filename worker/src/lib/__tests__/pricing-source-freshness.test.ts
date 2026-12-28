@@ -317,7 +317,8 @@ describe("pricing provider runtime state", () => {
     const { db } = fixtures.open(), read = () => readProviderAvailability(db, "binance", 1_001);
     await recordProviderEnvironmentBlocked(db, "binance", [451, 403, 451], 1_000);
     expect(await read()).toMatchObject({ shouldFetch: false, blockedStatus: null, blockedStatuses: [403, 451] });
-    for (const [status, statuses] of [[403, "[403,451]"], [null, "[403]"], [403, null], [403, "[]"], [403, "{"], [403, '["403"]']] as const) {
+    for (const [status, statuses] of [[403, "[403,451]"], [null, "[403]"], [403, null], [403, "[]"], [403, "{"], [403, '["403"]'],
+      [200, "[200]"], [null, "[200,403]"], [null, "[-2,700]"]] as const) {
       await db.prepare("UPDATE pricing_provider_runtime_state SET blocked_status = ?, blocked_statuses = ?").bind(status, statuses).run();
       expect(await read()).toMatchObject({ shouldFetch: false, blockedStatus: status, blockedStatuses: null });
     }

@@ -28,6 +28,7 @@ import {
 } from "./pricing-provider-diagnostics";
 import type { FetcherOutcome } from "./fetcher-result";
 import {
+  isEnvironmentBlockHttpStatus,
   readProviderAvailability,
   recordProviderEnvironmentAvailable,
   recordProviderEnvironmentBlocked,
@@ -113,9 +114,7 @@ export const COINBASE_KNOWN_SYMBOLS: readonly string[] = [
 ].sort();
 
 function isBinanceProviderBlocked(diagnostics: readonly PricingProviderAttemptDiagnostic[]): boolean {
-  return (
-    diagnostics.length > 0 && diagnostics.every((diagnostic) => diagnostic.status === 403 || diagnostic.status === 451)
-  );
+  return diagnostics.length > 0 && diagnostics.every((diagnostic) => isEnvironmentBlockHttpStatus(diagnostic.status));
 }
 
 /** A book's top bid and ask as published, before any binary rounding. */

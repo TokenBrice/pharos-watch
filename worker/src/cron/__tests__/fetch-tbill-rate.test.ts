@@ -46,13 +46,13 @@ vi.mock("../../lib/circuit-breaker", () => ({
 import { fetchTbillRate } from "../fetch-tbill-rate";
 import { parseBanxicoSeries } from "../tbill-sources/banxico";
 import { parseBcbSelicSeries, parseBcbSelicAnnualizedSeries } from "../tbill-sources/bcb";
-import { parseBoeSoniaCompoundedIndexCsv } from "../tbill-sources/boe";
+import { parseBoeSoniaCompoundedIndexCsv, tryBoeSoniaCompoundedIndex } from "../tbill-sources/boe";
 import { parseBojCallRateJson } from "../tbill-sources/boj";
 import { parseBocValetSeries } from "../tbill-sources/boc";
 import { parseCbrKeyRateXml } from "../tbill-sources/cbr";
 import { parseCbrtEvdsSeries } from "../tbill-sources/cbrt";
 import { parseEcbCompoundedEstrCsv } from "../tbill-sources/ecb";
-import { parseFredLatest, tryFredCsv, tryFredSoniaCompoundedIndex } from "../tbill-sources/fred";
+import { parseFredLatest, tryAlfredSoniaCompoundedIndex, tryFredCsv, tryFredSoniaCompoundedIndex } from "../tbill-sources/fred";
 import { parseNyFedEffrJson, tryNyFedEffr } from "../tbill-sources/nyfed";
 import { parseRbaF1MoneyMarketCsv } from "../tbill-sources/rba";
 import { parseSixSar3mcCsv, trySixSar3mcCsv } from "../tbill-sources/six";
@@ -1570,17 +1570,22 @@ describe("tbill-sources parsers", () => {
       expect(observe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status: 200, parsed: true, recordDate, failure }));
     });
 
-    it.each(["FRED", "FRED SONIA", "NY Fed"] as const)("%s reports 2026-02-30 as parse-failed, not as an aged record", async (publisher) => {
+    it.each(["FRED", "FRED SONIA", "ALFRED SONIA", "BoE SONIA", "NY Fed"] as const)("%s reports 2026-02-30 as parse-failed, not as an aged record", async (publisher) => {
       // Rolled over to 2 March, this date would be inside every age bound.
       vi.setSystemTime(new Date("2026-03-03T00:00:00Z"));
       mockFeeds({
         "id=DFF": new Response("DATE,DFF\n2026-02-27,4.31\n2026-02-30,4.33\n"),
-        [FRED_URL]: new Response("DATE,IUDZOS2\n2025-11-20,100\n2026-02-30,101\n"),
+        // The older rows derive a rate alone, so skipping the tail would hide the rejection.
+        [FRED_URL]: new Response("DATE,IUDZOS2\n2025-11-20,100\n2026-02-27,101\n2026-02-30,102.5\n2026-03-02,.\n"),
+        [ALFRED_URL]: new Response("DATE,IUDZOS2_20260302\n2025-11-20,100\n2026-02-27,101\n2026-02-30,102.5\n"),
+        "bankofengland.co.uk": new Response("DATE,IUDZOS2\n20 Nov 2025,100\n27 Feb 2026,101\n30 Feb 2026,102.5\n"),
         [NY_FED_HOST]: Response.json({ refRates: [{ type: "EFFR", effectiveDate: "2026-02-30", percentRate: 4.33 }] }),
       });
       const observe = vi.fn();
       expect(publisher === "FRED" ? await tryFredCsv(FRED_EFFR_CSV_URL, undefined, 5, observe)
         : publisher === "FRED SONIA" ? await tryFredSoniaCompoundedIndex(undefined, observe)
+        : publisher === "ALFRED SONIA" ? await tryAlfredSoniaCompoundedIndex(undefined, observe)
+        : publisher === "BoE SONIA" ? await tryBoeSoniaCompoundedIndex(undefined, observe)
         : await tryNyFedEffr(undefined, observe)).toBeNull();
       expect(observe).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ status: 200, parsed: false, recordDate: null, failure: "parse-failed" }));

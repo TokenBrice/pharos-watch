@@ -81,12 +81,12 @@ export async function tryFredCsv(
 }
 
 // The St. Louis Fed graph CSV mirrors for IUDZOS2 expose the BoE SONIA
-// Compounded Index with ISO dates (`YYYY-MM-DD,<index>`); the header and
-// missing-value (".") rows fail the finite/positive checks and drop out. The
+// Compounded Index with ISO dates (`YYYY-MM-DD,<index>`), which the shared
+// parser validates; the header and missing-value (".") rows drop out there. The
 // derived rate is identical to the BoE source because it is the same index
 // series and derivation window.
 function parseFredSoniaCompoundedIndexCsv(csv: string): { recordDate: string; rate: number } | null {
-  return parseSoniaCompoundedIndexCsv(csv, (date) => isValidIsoDateOnly(date) ? date : null);
+  return parseSoniaCompoundedIndexCsv(csv, (date) => date);
 }
 
 // The St. Louis Fed graph endpoints are unbounded historical CSVs; a stale or

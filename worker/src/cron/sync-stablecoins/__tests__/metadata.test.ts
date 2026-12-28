@@ -395,18 +395,21 @@ describe("stablecoins pricing metadata", () => {
   });
 
   it.each([
-    ["a missing set", null, false, "degraded"],
-    ["a malformed set", "{", false, "degraded"],
-    ["a contradictory set", "[403,451]", false, "degraded"],
-    ["a proven set", "[403]", false, "ok"],
-    ["a missing set that a live probe proves", null, true, "ok"],
-  ])("carries %s from D1 through to the Binance outage review", async (_label, blockedStatuses, probeDue, expected) => {
+    ["a missing set", 403, null, false, "degraded"],
+    ["a malformed set", 403, "{", false, "degraded"],
+    ["a contradictory set", 403, "[403,451]", false, "degraded"],
+    ["an unsupported status", 200, "[200]", false, "degraded"],
+    ["a partly unsupported set", null, "[200,403]", false, "degraded"],
+    ["an unsupported set", null, "[-2,700]", false, "degraded"],
+    ["a proven set", 403, "[403]", false, "ok"],
+    ["a missing set that a live probe proves", 403, null, true, "ok"],
+  ])("carries %s from D1 through to the Binance outage review", async (_label, blockedStatus, blockedStatuses, probeDue, expected) => {
     const fixtures = createLatestSchemaFixtureTracker(), now = 1_777_000_000;
     try {
       const { db } = fixtures.open();
       await db.prepare(`INSERT INTO pricing_provider_runtime_state
         (provider_id, availability, blocked_status, blocked_statuses, blocked_at, next_probe_at, updated_at)
-        VALUES ('binance', 'blocked', 403, ?, ?, ?, ?)`).bind(blockedStatuses, now - 3_600, probeDue ? now : now + 3_600, now - 3_600).run();
+        VALUES ('binance', 'blocked', ?, ?, ?, ?, ?)`).bind(blockedStatus, blockedStatuses, now - 3_600, probeDue ? now : now + 3_600, now - 3_600).run();
       const fetchMock = mockFetch([{ match: () => true, body: "blocked", status: 403 }]);
       const outcome = await fetchBinancePricesForRun(db, createBinanceFetchSession(), undefined, now);
       expect(fetchMock.mock.calls).toHaveLength(probeDue ? 2 : 0);
