@@ -355,11 +355,7 @@ export async function fetchSlipstreamPools(
   const confirmedInvalidations: DexApiPricingOnlyInvalidation[] = [];
   try {
     const clPools = await fetchSugarPools(protocol, config, chainAddressToId, chainRpcs, signal);
-    const tokenAddresses = Array.from(new Set(
-      clPools.flatMap((pool) => [normalizeAddress(pool.token0), normalizeAddress(pool.token1)]),
-    ));
-    const tokenMap = await fetchSugarTokens(config.chain, config.sugarAddress, tokenAddresses, chainRpcs, signal);
-
+    const activeClPools: SugarPool[] = [];
     for (const pool of clPools) {
       const tickSpacing = Number(pool.type);
       if (!Number.isInteger(tickSpacing) || tickSpacing <= 0 || tickSpacing > 8_388_607) continue;
@@ -372,6 +368,15 @@ export async function fetchSlipstreamPools(
         }
         continue;
       }
+      activeClPools.push(pool);
+    }
+    const tokenAddresses = Array.from(new Set(
+      activeClPools.flatMap((pool) => [normalizeAddress(pool.token0), normalizeAddress(pool.token1)]),
+    ));
+    const tokenMap = await fetchSugarTokens(config.chain, config.sugarAddress, tokenAddresses, chainRpcs, signal);
+
+    for (const pool of activeClPools) {
+      const tickSpacing = Number(pool.type);
       const token0 = tokenMap.get(normalizeAddress(pool.token0));
       const token1 = tokenMap.get(normalizeAddress(pool.token1));
       if (!token0 || !token1) continue;
@@ -489,16 +494,19 @@ export async function fetchSlipstreamPools(
       warnings.push(recovery.error);
       logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, recovery.error);
     } else {
-      const known = new Set(pools.map((pool) => pool.poolAddress.toLowerCase()));
-      for (const pool of recovery.pools) {
-        if (!known.has(pool.poolAddress.toLowerCase())) {
-          pools.push(pool);
-          known.add(pool.poolAddress.toLowerCase());
-        }
+      const supersededAddresses = new Set<string>([
+        ...recovery.pools.map((pool) => pool.poolAddress.toLowerCase()),
+        ...recovery.confirmedInvalidations.map((invalidation) => invalidation.poolAddress.toLowerCase()),
+      ]);
+      // Confirmed pinned recovery supersedes unpinned Sugar evidence in either direction.
+      for (let i = pools.length - 1; i >= 0; i--) {
+        if (supersededAddresses.has(pools[i]!.poolAddress.toLowerCase())) pools.splice(i, 1);
       }
-      for (const invalidation of recovery.confirmedInvalidations) {
-        if (!known.has(invalidation.poolAddress.toLowerCase())) confirmedInvalidations.push(invalidation);
+      pools.push(...recovery.pools);
+      for (let i = confirmedInvalidations.length - 1; i >= 0; i--) {
+        if (supersededAddresses.has(confirmedInvalidations[i]!.poolAddress.toLowerCase())) confirmedInvalidations.splice(i, 1);
       }
+      confirmedInvalidations.push(...recovery.confirmedInvalidations);
       if (recovery.pools.length > 0) {
         logWorkerEvent({
           scope: "lib",

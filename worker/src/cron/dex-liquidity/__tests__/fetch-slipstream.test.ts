@@ -86,24 +86,19 @@ describe("fetchSlipstreamPools", () => {
     vi.restoreAllMocks();
   });
 
-  function mockSugarPage(poolFee: bigint, reserve = 50n) {
-    const z = "0x0000000000000000000000000000000000000000";
+  function sugarRow(lp: string, poolFee: bigint, reserve: bigint) {
+    const z = "0x0000000000000000000000000000000000000000", t0 = "0x00000000000000000000000000000000000000bb", t1 = "0x00000000000000000000000000000000000000cc";
+    return { lp, symbol: "CL1-USDC/DAI", decimals: 18, liquidity: 1n, type: 1, tick: 0, sqrt_ratio: (1n << 96n) / 1_000_000n, token0: t0, reserve0: reserve * 10n ** 18n, staked0: 0n, token1: t1, reserve1: reserve * 10n ** 6n, staked1: 0n, gauge: z, gauge_liquidity: 0n, gauge_alive: false, fee: z, bribe: z, factory: "0x5e7BB104d84c7CB9B682AaC2F3d509f5F406809A", emissions: 0n, emissions_token: z, emissions_cap: 0n, pool_fee: poolFee, unstaked_fee: 0n, token0_fees: 0n, token1_fees: 0n, locked: 0n, emerging: 0n, created_at: 0, nfpm: z, alm: z, root: z };
+  }
+  function mockSugarPage(poolFee: bigint, reserve = 50n, opts?: { extra?: ReturnType<typeof sugarRow>[]; tokensFail?: boolean }) {
     const t0 = "0x00000000000000000000000000000000000000bb", t1 = "0x00000000000000000000000000000000000000cc";
-    const enc = (functionName: "allPoolsLength" | "all" | "tokens", result: unknown) =>
-      encodeFunctionResult({ abi: ABI, functionName, result: result as never });
+    const enc = (fn: "allPoolsLength" | "all" | "tokens", result: unknown) => encodeFunctionResult({ abi: ABI, functionName: fn, result: result as never });
+    const rows = [sugarRow("0x00000000000000000000000000000000000000aa", poolFee, reserve), ...(opts?.extra ?? [])];
     vi.mocked(fetchEvmCallHexAtBlock)
       .mockResolvedValueOnce(enc("allPoolsLength", 10n))
-      .mockResolvedValueOnce(enc("allPoolsLength", 1n))
-      .mockResolvedValueOnce(enc("all", [{
-        lp: "0x00000000000000000000000000000000000000aa", symbol: "CL1-USDC/DAI", decimals: 18, liquidity: 1n, type: 1, tick: 0,
-        // A human 1:1 price for token0(18 decimals) / token1(6 decimals) has a tiny raw ratio that used to truncate to zero.
-        sqrt_ratio: (1n << 96n) / 1_000_000n, token0: t0, reserve0: reserve * 10n ** 18n, staked0: 0n,
-        token1: t1, reserve1: reserve * 10n ** 6n, staked1: 0n, gauge: z, gauge_liquidity: 0n, gauge_alive: false,
-        fee: z, bribe: z, factory: "0x5e7BB104d84c7CB9B682AaC2F3d509f5F406809A", emissions: 0n, emissions_token: z,
-        emissions_cap: 0n, pool_fee: poolFee, unstaked_fee: 0n, token0_fees: 0n, token1_fees: 0n, locked: 0n,
-        emerging: 0n, created_at: 0, nfpm: z, alm: z, root: z,
-      }]))
-      .mockResolvedValueOnce(enc("tokens", [
+      .mockResolvedValueOnce(enc("allPoolsLength", BigInt(rows.length)))
+      .mockResolvedValueOnce(enc("all", rows))
+      .mockResolvedValueOnce(opts?.tokensFail ? null : enc("tokens", [
         { token_address: t0, symbol: "CADC", decimals: 18, account_balance: 0n, listed: true, emerging: false },
         { token_address: t1, symbol: "USDC", decimals: 6, account_balance: 0n, listed: true, emerging: false },
       ]));
@@ -151,6 +146,38 @@ describe("fetchSlipstreamPools", () => {
     const result = await fetchBaseSlipstreamPools();
     expect(result.pools).toHaveLength(1);
     expect(result.pools[0]).toMatchObject({ poolType: "aerodrome-slipstream-unknown-fee", feeRate: null });
+  });
+
+  it("reconciles Sugar against pinned recovery in both directions and keeps Sugar drains on token-batch failure", async () => {
+    const lp = "0x00000000000000000000000000000000000000aa", t0 = "0x00000000000000000000000000000000000000bb", t1 = "0x00000000000000000000000000000000000000cc";
+    const enc = (fn: string, val: unknown) => encodeFunctionResult({ abi: RECOVERY_ABI, functionName: fn as never, result: val as never });
+    const ids = new Map([[`base:${t0}`, "cadc-cad-coin"], [`base:${t1}`, "usdc-circle"]]), prices = new Map([["cadc-cad-coin", 1], ["usdc-circle", 1]]);
+    const db = makeNoopD1({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ pool_id: `base:${lp}`, base_token: t0, quote_token: t1, fee_tier: 1 }] }) }) }) });
+    const mockPinned = (bal: bigint) => {
+      vi.mocked(fetchEvmMulticall3Aggregate3AtBlock)
+        .mockResolvedValueOnce([
+          { label: "cl-0-factory", success: true, returnData: enc("factory", "0x5e7BB104d84c7CB9B682AaC2F3d509f5F406809A") },
+          { label: "cl-0-token0", success: true, returnData: enc("token0", t0) }, { label: "cl-0-token1", success: true, returnData: enc("token1", t1) },
+          { label: "cl-0-tickSpacing", success: true, returnData: enc("tickSpacing", 1) },
+          { label: "cl-0-slot0", success: true, returnData: enc("slot0", [(1n << 96n) / 1_000_000n, 0, 0, 0, 0, true]) },
+          { label: "cl-0-token-0-decimals", success: true, returnData: enc("decimals", 18) }, { label: "cl-0-token-0-balance", success: true, returnData: enc("balanceOf", bal * 10n ** 18n) },
+          { label: "cl-0-token-1-decimals", success: true, returnData: enc("decimals", 6) }, { label: "cl-0-token-1-balance", success: true, returnData: enc("balanceOf", bal * 10n ** 6n) },
+        ])
+        .mockResolvedValueOnce([{ label: "cl-0-membership", success: true, returnData: enc("getPool", lp) }]);
+    };
+    mockSugarPage(1n, 75_000n); mockPinned(0n);
+    const r1 = await fetchSlipstreamPools("aerodrome-slipstream", ids, new Map(), prices, undefined, undefined, db);
+    expect([r1.pools.length, r1.confirmedPricingOnlyInvalidations?.length]).toEqual([0, 1]);
+    mockSugarPage(1n, 0n); mockPinned(75_000n);
+    const r2 = await fetchSlipstreamPools("aerodrome-slipstream", ids, new Map(), prices, undefined, undefined, db);
+    expect([r2.pools.length, r2.pools[0]?.tvlUsd, r2.confirmedPricingOnlyInvalidations]).toEqual([1, 150_000, undefined]);
+    mockSugarPage(1n, 75_000n); mockPinned(12_500n);
+    const r3 = await fetchSlipstreamPools("aerodrome-slipstream", ids, new Map(), prices, undefined, undefined, db);
+    expect([r3.pools.length, r3.pools[0]?.tvlUsd]).toEqual([1, 25_000]);
+    vi.mocked(fetchEvmCallHexAtBlock).mockReset();
+    mockSugarPage(1n, 0n, { extra: [sugarRow("0x00000000000000000000000000000000000000ab", 1n, 50n)], tokensFail: true });
+    const r4 = await fetchSlipstreamPools("aerodrome-slipstream", ids, new Map(), prices);
+    expect([r4.degraded, r4.confirmedPricingOnlyInvalidations?.map((i) => i.poolAddress)]).toEqual([true, [lp]]);
   });
 
   it.each(["registered", "unregistered", "malformed", "unavailable"])("requires official factory membership for staged Slipstream recovery: %s", async (membership) => {

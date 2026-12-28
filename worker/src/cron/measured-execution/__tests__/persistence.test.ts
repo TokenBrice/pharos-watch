@@ -10,107 +10,53 @@ import { captureNativeDexPublisherFence, publishNativeDexGeneration, pruneNative
 import { joinDexMeasuredExecutionEvidence } from "../join";
 import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, encodeCurveCryptoSwapGetDy } from "../curve-cryptoswap";
 
-import {
-  DEX_MEASURED_FRESHNESS_MAX_SEC,
-  validateDexMeasuredExecutionProfile,
-  type DexMeasuredExecutionTarget as MeasuredTarget,
-} from "@shared/types/measured-execution";
-import {
-  isOperationalDexMeasuredFailure,
-  loadLatestPublishedDexMeasuredQuoteEvidence,
-  materializeDexMeasuredQuoteProfile,
-} from "../evidence-reader";
-import {
-  DEX_MEASURED_COHORT_MAX_PAYLOAD_BYTES,
-  DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES,
-  streamTargetCohortRows,
-  packMeasuredCohortParts,
-  utf8ByteLength,
-  type PersistedMeasuredQuoteCohortRecord,
-} from "../cohort-store";
-import {
-  publishDexMeasuredQuoteGeneration, publishDexMeasuredTargetInventory, pruneDexMeasuredExecutionGenerations,
-  loadLatestPublishedDexMeasuredTargets, loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC, rememberPricingProbeTargets,
-  loadPositiveEmptyPoolQuarantines, readPositiveEmptyPoolProof, DEX_MEASURED_EMPTY_POOL_REPROBE_SEC,
-} from "../persistence";
+import { DEX_MEASURED_FRESHNESS_MAX_SEC, validateDexMeasuredExecutionProfile, type DexMeasuredExecutionTarget as MeasuredTarget } from "@shared/types/measured-execution";
+import { isOperationalDexMeasuredFailure, loadLatestPublishedDexMeasuredQuoteEvidence, materializeDexMeasuredQuoteProfile } from "../evidence-reader";
+import { DEX_MEASURED_COHORT_MAX_PAYLOAD_BYTES, DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES, streamTargetCohortRows, packMeasuredCohortParts, utf8ByteLength, type PersistedMeasuredQuoteCohortRecord } from "../cohort-store";
+import { publishDexMeasuredQuoteGeneration, publishDexMeasuredTargetInventory, pruneDexMeasuredExecutionGenerations, loadLatestPublishedDexMeasuredTargets, loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC, rememberPricingProbeTargets, loadPositiveEmptyPoolQuarantines, readPositiveEmptyPoolProof, DEX_MEASURED_EMPTY_POOL_REPROBE_SEC } from "../persistence";
 import { buildDexMeasuredExecutionProfile } from "../profiles";
 import { makeV3Target } from "./measured-execution.test-support";
 import { makeJoinPool, makeObservationHistory } from "./join.test-support";
-import {
-  databases, evidenceDb, failedQuote, fixtureProfile, fixtureTarget, lkgProfile, loadEvidenceAt2010,
-  readNativePublication, makeNativeGenerationFixture as generation, NATIVE_TEST_PROFILE as PROFILE, patchQuoteCohorts,
-  quoteIdentity, seedGeneration, seedMeasuredProducerAttempt, seedTargetCandidate,
-} from "./persistence.test-support";
+import { databases, evidenceDb, failedQuote, fixtureProfile, fixtureTarget, lkgProfile, loadEvidenceAt2010, readNativePublication, makeNativeGenerationFixture as generation, NATIVE_TEST_PROFILE as PROFILE, patchQuoteCohorts, quoteIdentity, seedGeneration, seedMeasuredProducerAttempt, seedTargetCandidate } from "./persistence.test-support";
 
 afterEach(() => databases.closeAll());
 
-const quoteCohorts = "dex_measured_execution_quote_cohorts";
-const targetCohorts = "dex_measured_execution_target_cohorts";
-const ledger = "surface_publication_generations";
-
-const cycles = (completeProducerCycleCount: number, successfulObservationCount: number) =>
-  ({ completeProducerCycleCount, successfulObservationCount });
-const latestFailure = { status: "failed", resolution: "latest" };
-const latestQuoteId = "quote-generation-latest";
-const lastGood = { status: "measured", resolution: "last-known-good" };
-const iso = (s: string) => Date.parse(s) / 1000;
-const CLOSED_AT = iso("2026-11-14T01:00:00Z");
-const CLOSED_EUR = "eurc-circle";
-const CLOSED_CK = "coingecko+kraken";
+const quoteCohorts = "dex_measured_execution_quote_cohorts", targetCohorts = "dex_measured_execution_target_cohorts", ledger = "surface_publication_generations";
+const cycles = (completeProducerCycleCount: number, successfulObservationCount: number) => ({ completeProducerCycleCount, successfulObservationCount });
+const latestFailure = { status: "failed", resolution: "latest" }, latestQuoteId = "quote-generation-latest", lastGood = { status: "measured", resolution: "last-known-good" };
+const iso = (s: string) => Date.parse(s) / 1000, CLOSED_AT = iso("2026-11-14T01:00:00Z"), CLOSED_EUR = "eurc-circle", CLOSED_CK = "coingecko+kraken";
 type Mark = NonNullable<MeasuredTarget["tokenIn"]["marketMark"]>;
-const closedMark = (source = CLOSED_CK, id = CLOSED_EUR, priceUsd = 1): Mark =>
-  ({ stablecoinId: id, priceUsd, observedAtSec: CLOSED_AT - 60, source, observedAtMode: "upstream" });
-const closedAdmission = (now: number, xs: Array<[string, Mark]>) =>
-  createDexMeasuredValuationAdmission(now, new Set(), new Map(xs));
+const closedMark = (source = CLOSED_CK, id = CLOSED_EUR, priceUsd = 1): Mark => ({ stablecoinId: id, priceUsd, observedAtSec: CLOSED_AT - 60, source, observedAtMode: "upstream" });
+const closedAdmission = (now: number, xs: Array<[string, Mark]>) => createDexMeasuredValuationAdmission(now, new Set(), new Map(xs));
 
 type QuoteInput = Parameters<typeof publishDexMeasuredQuoteGeneration>[0];
-const readEvidence = (db: D1Database, clock: number, options?: Parameters<typeof loadLatestPublishedDexMeasuredQuoteEvidence>[3]) =>
-  loadLatestPublishedDexMeasuredQuoteEvidence(db, clock, undefined, options);
-const entryFor = (evidence: Awaited<ReturnType<typeof readEvidence>>, target: MeasuredTarget) =>
-  evidence?.byTargetId.get(target.targetId);
+const readEvidence = (db: D1Database, clock: number, options?: Parameters<typeof loadLatestPublishedDexMeasuredQuoteEvidence>[3]) => loadLatestPublishedDexMeasuredQuoteEvidence(db, clock, undefined, options);
+const entryFor = (evidence: Awaited<ReturnType<typeof readEvidence>>, target: MeasuredTarget) => evidence?.byTargetId.get(target.targetId);
 const latestEntry = async (db: D1Database, target: MeasuredTarget) => entryFor(await loadEvidenceAt2010(db), target);
-const ethereumTarget = () => fixtureTarget("ethereum");
-const openEthereum = () => ({ ...databases.open(), target: ethereumTarget() });
-const publishTargets = (db: D1Database, targets: MeasuredTarget[], capturedAt = 1_000) =>
-  publishDexMeasuredTargetInventory({ db, targets, capturedAt });
-async function stageTargets(db: D1Database, targets: MeasuredTarget[], capturedAt = 1_000) {
-  const { generationId } = await publishTargets(db, targets, capturedAt);
-  return { generationId, targets, publishedAt: capturedAt };
-}
-async function stageEthereum(capturedAt = 1_000) {
-  const fixture = openEthereum();
-  return { ...fixture, inventory: await stageTargets(fixture.db, [fixture.target], capturedAt) };
-}
-const fail = (target: MeasuredTarget, failureReason = "pool-revert", rawPayload?: unknown) =>
-  ({ target, status: "failed" as const, failureReason, ...(rawPayload === undefined ? {} : { rawPayload }) });
-const profileRow = (target: MeasuredTarget, inventoryId: string, generationId: string, quotedAt: number) =>
-  ({ target, profile: fixtureProfile(target, quoteIdentity(inventoryId, generationId, quotedAt)) });
+const ethereumTarget = () => fixtureTarget("ethereum"), openEthereum = () => ({ ...databases.open(), target: ethereumTarget() });
+const publishTargets = (db: D1Database, targets: MeasuredTarget[], capturedAt = 1_000) => publishDexMeasuredTargetInventory({ db, targets, capturedAt });
+async function stageTargets(db: D1Database, targets: MeasuredTarget[], capturedAt = 1_000) { const { generationId } = await publishTargets(db, targets, capturedAt); return { generationId, targets, publishedAt: capturedAt }; }
+async function stageEthereum(capturedAt = 1_000) { const fixture = openEthereum(); return { ...fixture, inventory: await stageTargets(fixture.db, [fixture.target], capturedAt) }; }
+const fail = (target: MeasuredTarget, failureReason = "pool-revert", rawPayload?: unknown) => ({ target, status: "failed" as const, failureReason, ...(rawPayload === undefined ? {} : { rawPayload }) });
+const profileRow = (target: MeasuredTarget, inventoryId: string, generationId: string, quotedAt: number) => ({ target, profile: fixtureProfile(target, quoteIdentity(inventoryId, generationId, quotedAt)) });
 const measured = (...args: Parameters<typeof profileRow>) => ({ ...profileRow(...args), status: "measured" as const });
-const latestMeasured = (target: MeasuredTarget) =>
-  ({ status: "measured" as const, failureReason: null, profile: fixtureProfile(target, quoteIdentity("target-generation-latest", latestQuoteId, 2_000)) });
+const latestMeasured = (target: MeasuredTarget) => ({ status: "measured" as const, failureReason: null, profile: fixtureProfile(target, quoteIdentity("target-generation-latest", latestQuoteId, 2_000)) });
 const lastKnownGood = (target: MeasuredTarget) => [{ target, profile: lkgProfile(target) }];
-const failureDb = (target: MeasuredTarget, reason: string, historical: Parameters<typeof evidenceDb>[0]["historical"]) =>
-  evidenceDb({ target, latest: failedQuote(reason), historical }).db;
+const failureDb = (target: MeasuredTarget, reason: string, historical: Parameters<typeof evidenceDb>[0]["historical"]) => evidenceDb({ target, latest: failedQuote(reason), historical }).db;
 const priorRevert = () => { const target = ethereumTarget(); return { ...evidenceDb({ target, latest: failedQuote("pool-revert") }), target }; };
 const targetCoins = (...targets: MeasuredTarget[]) => new Map(targets.map((target) => [target.targetId, target.stablecoinId]));
 const targetBatch = (prefix: string, length: number) => Array.from({ length }, (_, index) => fixtureTarget(`${prefix}-${index}`));
-const publishQuotes = (db: D1Database, generationId: string, targetGeneration: QuoteInput["targetGeneration"], quotedAt: number, outcomes: QuoteInput["outcomes"]) =>
-  publishDexMeasuredQuoteGeneration({ db, generationId, targetGeneration, quotedAt, outcomes });
+const publishQuotes = (db: D1Database, generationId: string, targetGeneration: QuoteInput["targetGeneration"], quotedAt: number, outcomes: QuoteInput["outcomes"]) => publishDexMeasuredQuoteGeneration({ db, generationId, targetGeneration, quotedAt, outcomes });
 const emptyProof = (target: MeasuredTarget, sourceQuoteGenerationId: string, fill = "22", observedAtSec = 1_700, blockNumber = 12, sqrtPriceX96 = "1") => ({
   adapterProfileId: target.adapterProfileId, targetId: target.targetId,
   emptyPoolObservation: { observedAtSec, sourceQuoteGenerationId, blockNumber, poolId: `0x${fill.repeat(32)}`, liquidity: "0", sqrtPriceX96 },
   reprobeEligibleAtSec: observedAtSec + DEX_MEASURED_EMPTY_POOL_REPROBE_SEC, reused: false,
 });
-const quoteRecords = (sqlite: DatabaseSync, generationId: string) =>
-  (sqlite.prepare(`SELECT payload_json FROM ${quoteCohorts} WHERE generation_id = ?`).all(generationId) as Array<{ payload_json: string }>)
-    .flatMap((row) => JSON.parse(row.payload_json) as PersistedMeasuredQuoteCohortRecord[]);
-const cohortCount = (sqlite: DatabaseSync, kind: "quote" | "target") =>
-  sqlite.prepare(`SELECT COUNT(*) AS count FROM dex_measured_execution_${kind}_cohorts`).get()!.count;
-const expectRowCount = (sqlite: DatabaseSync, table: string, n: number, where = "") =>
-  expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table} ${where}`).get(), table).toEqual({ n });
+const quoteRecords = (sqlite: DatabaseSync, generationId: string) => (sqlite.prepare(`SELECT payload_json FROM ${quoteCohorts} WHERE generation_id = ?`).all(generationId) as Array<{ payload_json: string }>).flatMap((row) => JSON.parse(row.payload_json) as PersistedMeasuredQuoteCohortRecord[]);
+const cohortCount = (sqlite: DatabaseSync, kind: "quote" | "target") => sqlite.prepare(`SELECT COUNT(*) AS count FROM dex_measured_execution_${kind}_cohorts`).get()!.count;
+const expectRowCount = (sqlite: DatabaseSync, table: string, n: number, where = "") => expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table} ${where}`).get(), table).toEqual({ n });
 const prunedTargets = (deletedTargetRows: number, deletedGenerationRows: number) => ({ deletedTargetRows, deletedGenerationRows, error: null });
-const prunedRows = (deletedQuoteRows: number, deletedTargetRows: number, deletedGenerationRows: number) =>
-  ({ deletedQuoteRows, ...prunedTargets(deletedTargetRows, deletedGenerationRows) });
+const prunedRows = (deletedQuoteRows: number, deletedTargetRows: number, deletedGenerationRows: number) => ({ deletedQuoteRows, ...prunedTargets(deletedTargetRows, deletedGenerationRows) });
 
 describe("measured execution publication", () => {
   it("classifies StableSwap transport outages as operational but not semantic drift", () => {
@@ -150,62 +96,38 @@ describe("measured execution durable publication", () => {
   });
 
   it("matches a closed-session leg from inventory through published quote history before scoring", async () => {
-    const { db } = databases.open();
-    const at = CLOSED_AT, mark = closedMark();
-    const { stablecoinId: _stablecoinId, ...rawMark } = mark;
-    const marketMarks = new Map([[CLOSED_EUR, rawMark]]);
-    const base = ethereumTarget();
-    const target = buildMeasuredExecutionTargetValue({ ...base, capturedAt: at,
-      tokenOut: { ...base.tokenOut, trackedAssetId: CLOSED_EUR, symbol: "EURC" },
-    }, { tokenOut: Object.assign(new Map([[CLOSED_EUR, 1]]), { marketMarks }) });
+    const { db } = databases.open(), at = CLOSED_AT, mark = closedMark(), { stablecoinId: _stablecoinId, ...rawMark } = mark;
+    const marketMarks = new Map([[CLOSED_EUR, rawMark]]), base = ethereumTarget();
+    const target = buildMeasuredExecutionTargetValue({ ...base, capturedAt: at, tokenOut: { ...base.tokenOut, trackedAssetId: CLOSED_EUR, symbol: "EURC" } }, { tokenOut: Object.assign(new Map([[CLOSED_EUR, 1]]), { marketMarks }) });
     await publishTargets(db, [target], at);
-    const inventory = (await loadLatestPublishedDexMeasuredTargets(db))!;
-    const [quotedTarget] = inventory.targets;
-    const identity = quoteIdentity(inventory.generationId, "closed-quote", at + 60);
-    await publishQuotes(db, identity.quoteGenerationId, inventory, identity.quotedAt, [
-      { target: quotedTarget!, status: "measured", profile: fixtureProfile(quotedTarget!, identity) },
-    ]);
+    const inventory = (await loadLatestPublishedDexMeasuredTargets(db))!, [quotedTarget] = inventory.targets, identity = quoteIdentity(inventory.generationId, "closed-quote", at + 60);
+    await publishQuotes(db, identity.quoteGenerationId, inventory, identity.quotedAt, [{ target: quotedTarget!, status: "measured", profile: fixtureProfile(quotedTarget!, identity) }]);
     const entry = entryFor(await readEvidence(db, at + 90), target)!;
-    expect(entry.observationHistory?.valuationObservations).toEqual([{
-      quoteGenerationId: identity.quoteGenerationId, quotedAt: identity.quotedAt, targetCapturedAt: at, tokenOut: mark,
-    }]);
+    expect(entry.observationHistory?.valuationObservations).toEqual([{ quoteGenerationId: identity.quoteGenerationId, quotedAt: identity.quotedAt, targetCapturedAt: at, tokenOut: mark }]);
     const admission = closedAdmission(at + 90, [[CLOSED_EUR, mark]]);
     expect(admission.rejectsQuotedTarget(entry.quotedTarget, entry.observationHistory)).toBe(false);
     const olderMark = { ...mark, observedAtMode: undefined }, history = entry.observationHistory!;
     expect(admission.rejectsQuotedTarget({ ...quotedTarget!, tokenOut: { ...quotedTarget!.tokenOut, marketMark: olderMark } }, history)).toBe(true);
     expect(admission.rejectsQuotedTarget(entry.quotedTarget, { ...history, valuationObservations: history.valuationObservations!.map((row) => ({ ...row, tokenOut: olderMark })) })).toBe(true);
     expect(admission.rejectsQuotedTarget(entry.quotedTarget)).toBe(true);
-    const revised = closedAdmission(at + 90, [[CLOSED_EUR, { ...mark, observedAtSec: at }]]);
-    const rejectsHistory = revised.rejectsQuotedTarget.bind(revised, entry.quotedTarget);
+    const revised = closedAdmission(at + 90, [[CLOSED_EUR, { ...mark, observedAtSec: at }]]), rejectsHistory = revised.rejectsQuotedTarget.bind(revised, entry.quotedTarget);
     expect(rejectsHistory(history)).toBe(false);
-    const prior = { ...history.valuationObservations![0]!, quoteGenerationId: "prior", quotedAt: at - 900, targetCapturedAt: at - 3000,
-      tokenOut: { ...mark, observedAtSec: at - 3060, priceUsd: 1.002 } };
+    const prior = { ...history.valuationObservations![0]!, quoteGenerationId: "prior", quotedAt: at - 900, targetCapturedAt: at - 3000, tokenOut: { ...mark, observedAtSec: at - 3060, priceUsd: 1.002 } };
     type StoredMark = Omit<typeof prior.tokenOut, "observedAtMode"> & { observedAtMode?: "upstream"; corroboration?: "multi-source" };
-    const historyWith = (tokenOut: StoredMark) => ({
-      ...history, ...cycles(2, 2), consecutiveSuccessCount: 2,
-      valuationObservations: [...history.valuationObservations!, { ...prior, tokenOut }],
-    });
+    const historyWith = (tokenOut: StoredMark) => ({ ...history, ...cycles(2, 2), consecutiveSuccessCount: 2, valuationObservations: [...history.valuationObservations!, { ...prior, tokenOut }] });
     expect(rejectsHistory(historyWith(prior.tokenOut))).toBe(false);
     const { observedAtMode: _mode, ...fetchedClock } = prior.tokenOut;
     expect(rejectsHistory(historyWith({ ...fetchedClock, corroboration: "multi-source" }))).toBe(false);
     expect(rejectsHistory(historyWith(fetchedClock))).toBe(true);
-    // An untracked-price leg keeps its open-session FX basis through the closure (v7.53).
     const fixing = iso("2026-11-13T13:10:00Z");
-    const fxMarks = buildFxReferenceClosureMarks(new Map(), { rates: { peggedEUR: 1.09 }, type: "fresh", updatedAt: fixing,
-      updatedAtByPeg: { peggedEUR: fixing }, typeByPeg: { peggedEUR: "fresh" }, sourceModeByPeg: { peggedEUR: "live" },
-      sourceCadenceByPeg: { peggedEUR: "business-daily" }, sourceDateByPeg: { peggedEUR: "2026-11-13" } }, at, ["eurcv-societe-generale-forge"]);
-    const fxTarget = buildMeasuredExecutionTargetValue({ ...base, capturedAt: at, tokenOut: { ...base.tokenOut,
-      trackedAssetId: "eurcv-societe-generale-forge", symbol: "EURCV", referencePriceUsd: 1.09 } },
-    { tokenOut: Object.assign(new Map<string, number>(), { marketMarks: fxMarks }) });
+    const fxMarks = buildFxReferenceClosureMarks(new Map(), { rates: { peggedEUR: 1.09 }, type: "fresh", updatedAt: fixing, updatedAtByPeg: { peggedEUR: fixing }, typeByPeg: { peggedEUR: "fresh" }, sourceModeByPeg: { peggedEUR: "live" }, sourceCadenceByPeg: { peggedEUR: "business-daily" }, sourceDateByPeg: { peggedEUR: "2026-11-13" } }, at, ["eurcv-societe-generale-forge"]);
+    const fxTarget = buildMeasuredExecutionTargetValue({ ...base, capturedAt: at, tokenOut: { ...base.tokenOut, trackedAssetId: "eurcv-societe-generale-forge", symbol: "EURCV", referencePriceUsd: 1.09 } }, { tokenOut: Object.assign(new Map<string, number>(), { marketMarks: fxMarks }) });
     expect(fxTarget.tokenOut.marketMark).toMatchObject({ source: "fx-reference:peggedEUR" });
     expect(createDexMeasuredValuationAdmission(at + 90, new Set(), fxMarks).rejectsStagedTarget(fxTarget)).toBe(false);
     const quoteBeforeTarget = historyWith(prior.tokenOut);
     quoteBeforeTarget.valuationObservations[1]!.quotedAt = prior.targetCapturedAt - 1;
     expect(rejectsHistory(quoteBeforeTarget)).toBe(true);
-    for (const overrides of [
-      { source: "other" }, { stablecoinId: "other" }, { observedAtSec: at - 899 },
-      { observedAtSec: iso("2026-11-13T21:59:59Z") },
-    ]) {
+    for (const overrides of [{ source: "other" }, { stablecoinId: "other" }, { observedAtSec: at - 899 }, { observedAtSec: iso("2026-11-13T21:59:59Z") }]) {
       expect(rejectsHistory(historyWith({ ...prior.tokenOut, ...overrides }))).toBe(true);
     }
   });
@@ -343,51 +265,28 @@ describe("measured execution durable publication", () => {
   });
 
   it("rejects duplicate, missing and foreign quote outcomes without replacing prior evidence", async () => {
-    const { db } = priorRevert();
-    const targets = [ethereumTarget(), fixtureTarget("base")];
-
-    for (const outcomes of [
-      [fail(targets[0]!), fail(targets[0]!)],
-      [fail(targets[0]!)],
-      [fail(targets[0]!), fail(fixtureTarget("polygon"))],
-    ]) {
-      await expect(publishDexMeasuredQuoteGeneration({ db, targetGeneration: { generationId: "candidate-targets", targets, publishedAt: 2_100 }, outcomes, quotedAt: 2_200 }))
-        .rejects.toThrow("exactly cover");
+    const { db } = priorRevert(), targets = [ethereumTarget(), fixtureTarget("base")];
+    for (const outcomes of [[fail(targets[0]!), fail(targets[0]!)], [fail(targets[0]!)], [fail(targets[0]!), fail(fixtureTarget("polygon"))]]) {
+      await expect(publishDexMeasuredQuoteGeneration({ db, targetGeneration: { generationId: "candidate-targets", targets, publishedAt: 2_100 }, outcomes, quotedAt: 2_200 })).rejects.toThrow("exactly cover");
       expect((await loadEvidenceAt2010(db))?.quoteGenerationId).toBe(latestQuoteId);
     }
   });
 
-  async function expectRejectedOutcome(
-    db: D1Database,
-    target: MeasuredTarget,
-    outcome: QuoteInput["outcomes"][number],
-    error: string,
-  ) {
-    const candidate = { generationId: "target-generation", targets: [target], publishedAt: 2_100 };
-    await expect(publishQuotes(db, "quote-generation", candidate, 2_200, [outcome])).rejects.toThrow(error);
+  async function expectRejectedOutcome(db: D1Database, target: MeasuredTarget, outcome: QuoteInput["outcomes"][number], error: string) {
+    await expect(publishQuotes(db, "quote-generation", { generationId: "target-generation", targets: [target], publishedAt: 2_100 }, 2_200, [outcome])).rejects.toThrow(error);
     expect((await loadEvidenceAt2010(db))?.quoteGenerationId).toBe(latestQuoteId);
   }
 
   it("rejects incoherent terminal states without replacing prior evidence", async () => {
-    const { db, target } = priorRevert();
-    const profile = fixtureProfile(target);
-    for (const outcome of [
-      { target, status: "measured" as const },
-      { target, status: "measured" as const, profile, failureReason: "pool-revert" },
-      { target, status: "failed" as const, profile, failureReason: "pool-revert" },
-      { target, status: "failed" as const, failureReason: "   " },
-    ]) {
+    const { db, target } = priorRevert(), profile = fixtureProfile(target);
+    for (const outcome of [{ target, status: "measured" as const }, { target, status: "measured" as const, profile, failureReason: "pool-revert" }, { target, status: "failed" as const, profile, failureReason: "pool-revert" }, { target, status: "failed" as const, failureReason: "   " }]) {
       await expectRejectedOutcome(db, target, outcome, "invalid terminal state");
     }
   });
 
   it("rejects profile target and generation identity disagreement", async () => {
     const { db, target } = priorRevert();
-    for (const profile of [
-      fixtureProfile(fixtureTarget("base")),
-      fixtureProfile(target, { targetGenerationId: "foreign-targets" }),
-      fixtureProfile(target, { quoteGenerationId: "foreign-quotes" }),
-    ]) {
+    for (const profile of [fixtureProfile(fixtureTarget("base")), fixtureProfile(target, { targetGenerationId: "foreign-targets" }), fixtureProfile(target, { quoteGenerationId: "foreign-quotes" })]) {
       await expectRejectedOutcome(db, target, { target, status: "measured", profile }, "mismatched generation identity");
     }
   });
@@ -649,42 +548,22 @@ describe("closed-session valuation", () => {
 });
 
 describe("measured execution last-known-good selection", () => {
-  it.each([
-    ["crvusd-curve", "cjpy-yamato", "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0"],
-    ["frxusd-frax", "krwq-iq", "0x26d85588b9ed20aba4fa8fb9b3c8977c4aad133c"],
-  ] as const)("scores both %s/%s directions after hourly mark-age misses", async (usdId, fiatId, address) => {
-    const { db, sqlite } = databases.open();
-    const capturedAt = Date.parse("2026-11-27T12:16:00Z") / 1000;
-    const reason = DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE;
+  it.each([["crvusd-curve", "cjpy-yamato", "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0"], ["frxusd-frax", "krwq-iq", "0x26d85588b9ed20aba4fa8fb9b3c8977c4aad133c"]] as const)("scores both %s/%s directions after hourly mark-age misses", async (usdId, fiatId, address) => {
+    const { db, sqlite } = databases.open(), capturedAt = Date.parse("2026-11-27T12:16:00Z") / 1000, reason = DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE;
     const { targetId: _baseTargetId, ...base } = ethereumTarget();
-    const prices = Object.assign(new Map([[fiatId, 0.01]]), { marketMarks: new Map([[fiatId, {
-      priceUsd: 0.01, source: "coingecko", observedAtSec: capturedAt - 360, observedAtMode: "upstream" as const,
-      upstreamKeys: ["ethereum:0x1111111111111111111111111111111111111111"],
-    }]]) });
-    const usd = { ...base.tokenIn, trackedAssetId: usdId };
-    const fiat = { ...base.tokenOut, trackedAssetId: fiatId, referencePriceUsd: 0.02 };
-    const descriptors = [false, true].map((reverse) => ({
-      ...base, poolId: `ethereum:${address}`, protocol: "curve", feePips: undefined,
-      adapterProfileId: CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, capturedAt,
-      stablecoinId: reverse ? fiatId : usdId, tokenIn: reverse ? fiat : usd, tokenOut: reverse ? usd : fiat,
-      retainedPoolPriceUsd: reverse ? fiat.referencePriceUsd : usd.referencePriceUsd,
-    }));
-    const targets = descriptors.map((descriptor) =>
-      buildMeasuredExecutionTargetValue(descriptor, { tokenIn: prices, tokenOut: prices }));
+    const prices = Object.assign(new Map([[fiatId, 0.01]]), { marketMarks: new Map([[fiatId, { priceUsd: 0.01, source: "coingecko", observedAtSec: capturedAt - 360, observedAtMode: "upstream" as const, upstreamKeys: ["ethereum:0x1111111111111111111111111111111111111111"] }]]) });
+    const usd = { ...base.tokenIn, trackedAssetId: usdId }, fiat = { ...base.tokenOut, trackedAssetId: fiatId, referencePriceUsd: 0.02 };
+    const descriptors = [false, true].map((reverse) => ({ ...base, poolId: `ethereum:${address}`, protocol: "curve", feePips: undefined, adapterProfileId: CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, capturedAt, stablecoinId: reverse ? fiatId : usdId, tokenIn: reverse ? fiat : usd, tokenOut: reverse ? usd : fiat, retainedPoolPriceUsd: reverse ? fiat.referencePriceUsd : usd.referencePriceUsd }));
+    const targets = descriptors.map((d) => buildMeasuredExecutionTargetValue(d, { tokenIn: prices, tokenOut: prices }));
     for (const minute of [4, 19, 34, 49]) {
-      const quotedAt = capturedAt + minute * 60;
-      const quoteGenerationId = `quotes-${minute}`;
+      const quotedAt = capturedAt + minute * 60, quoteGenerationId = `quotes-${minute}`;
       const rows = targets.map((target, inputIndex) => {
         const admitted = hasCurveFiatMarketValuation(target, capturedAt, quotedAt);
         expect(admitted).toBe(minute <= 19);
         if (!admitted) return { target, status: "failed" as const, failureReason: reason };
         const points = [1_000, 100_000].map((notional) => {
           const amountInRaw = BigInt(notional * (inputIndex === 0 ? 1e6 : 1e8)), amountOutRaw = BigInt(notional * (inputIndex === 0 ? 1e8 : 1e6));
-          return {
-            amountInRaw: String(amountInRaw), amountOutRaw: String(amountOutRaw),
-            callData: encodeCurveCryptoSwapGetDy({ inputIndex: inputIndex as 0 | 1, outputIndex: inputIndex === 0 ? 1 : 0, amountInRaw }),
-            returnData: `0x${amountOutRaw.toString(16).padStart(64, "0")}`, inputUsd: notional, outputUsd: notional, costBps: 0, passesCostBound: true,
-          };
+          return { amountInRaw: String(amountInRaw), amountOutRaw: String(amountOutRaw), callData: encodeCurveCryptoSwapGetDy({ inputIndex: inputIndex as 0 | 1, outputIndex: inputIndex === 0 ? 1 : 0, amountInRaw }), returnData: `0x${amountOutRaw.toString(16).padStart(64, "0")}`, inputUsd: notional, outputUsd: notional, costBps: 0, passesCostBound: true };
         });
         return { target, profile: buildDexMeasuredExecutionProfile({ target, quotedAt, quoteGenerationId, targetGenerationId: "targets-16", points, blockNumber: 1, blockHash: `0x${"ab".repeat(32)}`, endpointAddress: address, endpointCodeHash: `0x${"cd".repeat(32)}` }) };
       });
@@ -713,46 +592,29 @@ describe("measured execution last-known-good selection", () => {
       return { ...record, profile: p as typeof record.profile };
     });
     const evidence = await readEvidence(db, capturedAt + 3600);
-    for (const target of targets) {
-      expect(entryFor(evidence, target)).toMatchObject({
-        quoteGenerationId: "quotes-4", observationHistory: { successfulObservationCount: 1 },
-      });
-    }
+    for (const target of targets) expect(entryFor(evidence, target)).toMatchObject({ quoteGenerationId: "quotes-4", observationHistory: { successfulObservationCount: 1 } });
   });
 
   it.each([false, true])("refuses retained number-only JSON without renewing it (deferred=%s)", async (deferProfiles) => {
-    const target = ethereumTarget();
-    const latest = latestMeasured(target);
-    const { db, sqlite } = evidenceDb({ target, latest });
+    const target = ethereumTarget(), latest = latestMeasured(target), { db, sqlite } = evidenceDb({ target, latest });
     const { blockHash: _blockHash, ...legacy } = latest.profile;
     const [retainedJson] = patchQuoteCohorts(sqlite, latestQuoteId, (r) => ({ ...r, profile: legacy as unknown as typeof r.profile }));
-    await expect(readEvidence(db, 2_010, { deferProfiles }))
-      .rejects.toThrow(/blockHash/);
-    expect(sqlite.prepare(`SELECT payload_json FROM ${quoteCohorts} WHERE generation_id = ?`)
-      .get(latestQuoteId)).toEqual({ payload_json: retainedJson });
+    await expect(readEvidence(db, 2_010, { deferProfiles })).rejects.toThrow(/blockHash/);
+    expect(sqlite.prepare(`SELECT payload_json FROM ${quoteCohorts} WHERE generation_id = ?`).get(latestQuoteId)).toEqual({ payload_json: retainedJson });
   });
 
   it("selects only complete superseded history inside the inclusive lookback", async () => {
     const { db, sqlite, target } = openEthereum();
-    seedGeneration(sqlite, { generationId: "latest", targetGenerationId: "latest-targets",
-      publishedAt: 20_000, state: "published", rows: [fail(target)] });
-    const candidates = ["complete", "cutoff", "old", "failed", "candidate", "missing-row", "wrong-count"];
-    for (const name of candidates) {
-      const historicalTarget = fixtureTarget(name);
-      const publishedAt = name === "cutoff" ? 9_200 : name === "old" ? 9_199 : 19_000;
-      seedGeneration(sqlite, { generationId: name, targetGenerationId: `targets-${name}`, publishedAt,
-        state: name === "failed" || name === "candidate" ? name : "superseded",
-        rows: [profileRow(historicalTarget, `targets-${name}`, name, publishedAt)] });
+    seedGeneration(sqlite, { generationId: "latest", targetGenerationId: "latest-targets", publishedAt: 20_000, state: "published", rows: [fail(target)] });
+    for (const name of ["complete", "cutoff", "old", "failed", "candidate", "missing-row", "wrong-count"]) {
+      const historicalTarget = fixtureTarget(name), publishedAt = name === "cutoff" ? 9_200 : name === "old" ? 9_199 : 19_000;
+      seedGeneration(sqlite, { generationId: name, targetGenerationId: `targets-${name}`, publishedAt, state: name === "failed" || name === "candidate" ? name : "superseded", rows: [profileRow(historicalTarget, `targets-${name}`, name, publishedAt)] });
     }
     sqlite.exec(`DELETE FROM ${quoteCohorts} WHERE generation_id = 'missing-row'`);
     sqlite.exec(`UPDATE ${ledger} SET published_rows = 2 WHERE generation_id = 'wrong-count'`);
     const evidence = await readEvidence(db, 20_000);
-    expect([...evidence!.byTargetId.keys()].sort()).toEqual([
-      target.targetId, fixtureTarget("complete").targetId, fixtureTarget("cutoff").targetId,
-    ].sort());
-    expect(evidence?.byTargetId.get(fixtureTarget("cutoff").targetId)).toMatchObject({
-      quoteGenerationId: "cutoff", resolution: "last-known-good",
-    });
+    expect([...evidence!.byTargetId.keys()].sort()).toEqual([target.targetId, fixtureTarget("complete").targetId, fixtureTarget("cutoff").targetId].sort());
+    expect(evidence?.byTargetId.get(fixtureTarget("cutoff").targetId)).toMatchObject({ quoteGenerationId: "cutoff", resolution: "last-known-good" });
   });
   it("retains original source time across a latest request-budget-exhausted operational failure", async () => {
     const target = ethereumTarget(), db = failureDb(target, "request-budget-exhausted", lastKnownGood(target));

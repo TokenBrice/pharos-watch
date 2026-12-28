@@ -383,6 +383,8 @@ export async function enrichQuoterV2ExecutionTargets(input: {
         }
       }
     }
+    const deployment = getDexMeasuredExecutionDeployment(group.adapterProfileId, group.chain);
+    const canEvictPricingOnly = deployment != null && isPricingProbeQuoterDeployment(deployment.protocol, group.chain, group.adapterProfileId, true);
     for (const address of selected) {
       let attached = false;
       const capturedPool = verifiedPoolByAddress.get(address);
@@ -398,9 +400,9 @@ export async function enrichQuoterV2ExecutionTargets(input: {
             input.pricingOnly?.add(pricingTarget, effectiveTvl, {
               authoritative: confirmedSubFloor || effectiveTvl >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD,
             });
-          } else if (confirmedDisqualified) {
+          } else if (canEvictPricingOnly && confirmedDisqualified) {
             input.pricingOnly?.evict(reference.stablecoinId, physicalId);
-          } else if (confirmedSubFloor) {
+          } else if (canEvictPricingOnly && confirmedSubFloor) {
             input.pricingOnly?.evictSubFloorPool(group.chain, physicalId, capturedPool.tokens, reference.stablecoinId);
           }
           continue;
@@ -414,15 +416,15 @@ export async function enrichQuoterV2ExecutionTargets(input: {
             input.pricingOnly?.add(pricingTarget, effectiveTvl, {
               authoritative: confirmedSubFloor || effectiveTvl >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD,
             });
-          } else if (confirmedDisqualified) {
+          } else if (canEvictPricingOnly && confirmedDisqualified) {
             input.pricingOnly?.evict(reference.stablecoinId, physicalId);
-          } else if (confirmedSubFloor) {
+          } else if (canEvictPricingOnly && confirmedSubFloor) {
             input.pricingOnly?.evictSubFloorPool(group.chain, physicalId, capturedPool.tokens, reference.stablecoinId);
           }
           if (groupTelemetry) incrementReason(groupTelemetry.dropReasons, "descriptor-builder-unresolved");
           continue;
         }
-        if (confirmedSubFloor) {
+        if (canEvictPricingOnly && confirmedSubFloor) {
           input.pricingOnly?.evictSubFloorPool(group.chain, physicalId, capturedPool.tokens, reference.stablecoinId);
         }
         const retainedTarget = { ...target, retainedTvlUsd: reference.pool.tvlUsd };

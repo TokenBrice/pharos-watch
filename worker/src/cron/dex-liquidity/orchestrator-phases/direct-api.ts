@@ -462,6 +462,7 @@ export async function runDirectApiFetchPhase(
         }, lookups, withheld),
       });
 
+      let fetchedInvalidations: DexApiPricingOnlyInvalidation[] | undefined;
       try {
         const execution = await executeDirectApiProvider(db, {
           name, circuitKey,
@@ -475,6 +476,7 @@ export async function runDirectApiFetchPhase(
           },
         }, signal);
         const result = execution.value;
+        fetchedInvalidations = result.confirmedPricingOnlyInvalidations;
         const event = directApiCircuitEventFromOutcome(circuitKey, execution.circuitOutcome);
         if (event) circuitEvents.push(event);
         const wasDegraded = result.degraded;
@@ -534,6 +536,7 @@ export async function runDirectApiFetchPhase(
         sourceWarnings.push(`${circuitKey}: ${reason}`);
         return finish(makeDexApiFetchResult([], {
           ok: false, degraded: true, errors: [reason],
+          ...(fetchedInvalidations?.length ? { confirmedPricingOnlyInvalidations: fetchedInvalidations } : {}),
         }), "bounded-sample");
       }
     },

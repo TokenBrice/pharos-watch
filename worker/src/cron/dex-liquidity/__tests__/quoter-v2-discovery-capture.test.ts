@@ -82,53 +82,42 @@ describe("address-bound discovered QuoterV2 capture", () => {
     answers();
     if (failure === "unavailable") rpc.fetchEvmBlockHeader.mockResolvedValueOnce(null);
     else rpc.fetchEvmBlockHeader.mockResolvedValueOnce(header()).mockResolvedValueOnce(header("22"));
-    expect(await captureQuoterV2Pools(input())).toMatchObject({
-      pools: [], ok: false, degraded: true,
-      errors: [`cl-capture-header-${failure}`],
-    });
+    expect(await captureQuoterV2Pools(input())).toMatchObject({ pools: [], ok: false, degraded: true, errors: [`cl-capture-header-${failure}`] });
     if (failure === "unavailable") expect(multicall).not.toHaveBeenCalled();
   });
   it("accepts one-sided CL balances without pretending balance is unavailable", async () => {
     const { state, binding } = answers();
-    multicall.mockReset().mockResolvedValueOnce(state).mockResolvedValueOnce(binding.map((entry) => entry.label.endsWith("0-balance") ? receipt(entry.label, "balanceOf", 0n) : entry));
+    multicall.mockReset().mockResolvedValueOnce(state).mockResolvedValueOnce(binding.map((e) => e.label.endsWith("0-balance") ? receipt(e.label, "balanceOf", 0n) : e));
     expect((await captureQuoterV2Pools(input())).pools[0]?.balances).toEqual([0, 1_000_000]);
   });
   it("uses the signed tickSpacing factory selector, not a fee tier, for Slipstream", async () => {
     answers("aerodrome-slipstream-quoter-v2", "base", 200);
     const result = await captureQuoterV2Pools(input("aerodrome-slipstream-quoter-v2", "base"));
     expect(result.pools[0]).toMatchObject({ tickSpacing: 200, feeRate: null, source: "aerodrome-slipstream" });
-    const membership = multicall.mock.calls[1]![1][0];
-    expect(decodeFunctionData({ abi: SLIP_ABI, data: membership.callData }).args).toEqual([expect.any(String), expect.any(String), 200]);
+    expect(decodeFunctionData({ abi: SLIP_ABI, data: multicall.mock.calls[1]![1][0].callData }).args).toEqual([expect.any(String), expect.any(String), 200]);
   });
-  it.each([["unverified-v3-quoter-v2", "hyperevm"], ["hybra-v3-quoter-v2", "hyperevm"], ["velodrome-slipstream-quoter-v2", "optimism"], ["xswap-v3-quoter-v2", "xdc"]])(
-    "refuses unreviewed %s capture before transport", async (profile, chain) => {
-      expect(await captureQuoterV2Pools(input(profile, chain))).toMatchObject({ ok: false, errors: ["quoter-v2-deployment-unreviewed"], pools: [] });
-      expect(rpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
-      expect(isDexMeasuredExecutionDeploymentScoreEligible(profile, chain)).toBe(false);
-    },
-  );
+  it.each([["unverified-v3-quoter-v2", "hyperevm"], ["hybra-v3-quoter-v2", "hyperevm"], ["velodrome-slipstream-quoter-v2", "optimism"], ["xswap-v3-quoter-v2", "xdc"]])("refuses unreviewed %s capture before transport", async (profile, chain) => {
+    expect(await captureQuoterV2Pools(input(profile, chain))).toMatchObject({ ok: false, errors: ["quoter-v2-deployment-unreviewed"], pools: [] });
+    expect(rpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
+    expect(isDexMeasuredExecutionDeploymentScoreEligible(profile, chain)).toBe(false);
+  });
 });
 
 describe("retained discovered rows enter actual target production", () => {
   it("does not let a large first deployment starve another chain or fabricate execution on failure", async () => {
     rpc.fetchEvmBlockNumber.mockResolvedValue(null);
-    const ethereum = listed(129);
-    const bsc = row("pancakeswap", "bsc");
-    const result = await enrich([...ethereum, bsc]);
+    const ethereum = listed(129), bsc = row("pancakeswap", "bsc"), result = await enrich([...ethereum, bsc]);
     expect(result).toMatchObject({ exactPoolCount: 0, exactCapableAssets: [] });
-    expect(result.telemetry.find((entry) => entry.chain === "bsc")).toMatchObject({ attempted: 1, enriched: 0 });
-    expect(result.telemetry.find((entry) => entry.chain === "ethereum")).toMatchObject({
-      attempted: 127, enriched: 0, dropReasons: { "enrichment-cap": 2, "source-failure": 127 },
-    });
-    expect([...ethereum, bsc].every((pool) => pool.extra?.measuredExecutionTarget === undefined)).toBe(true);
-    expect([...ethereum, bsc].every((pool) => pool.extra?.measuredExecutionTargetDeferred)).toBe(true);
+    expect(result.telemetry.find((e) => e.chain === "bsc")).toMatchObject({ attempted: 1, enriched: 0 });
+    expect(result.telemetry.find((e) => e.chain === "ethereum")).toMatchObject({ attempted: 127, enriched: 0, dropReasons: { "enrichment-cap": 2, "source-failure": 127 } });
+    expect([...ethereum, bsc].every((p) => p.extra?.measuredExecutionTarget === undefined)).toBe(true);
+    expect([...ethereum, bsc].every((p) => p.extra?.measuredExecutionTargetDeferred)).toBe(true);
   });
   it("does not defer pools of a group too large to come round while a quote lasts", async () => {
     rpc.fetchEvmBlockNumber.mockResolvedValue(null);
-    const ethereum = listed(257);
-    const bsc = row("pancakeswap", "bsc");
+    const ethereum = listed(257), bsc = row("pancakeswap", "bsc");
     await enrich([...ethereum, bsc]);
-    expect(ethereum.some((pool) => pool.extra?.measuredExecutionTargetDeferred)).toBe(false);
+    expect(ethereum.some((p) => p.extra?.measuredExecutionTargetDeferred)).toBe(false);
     expect(bsc.extra?.measuredExecutionTargetDeferred).toBe(true);
   });
   it("does not call a pool deferred once the factory has refused it", async () => {
@@ -138,47 +127,36 @@ describe("retained discovered rows enter actual target production", () => {
     expect(pool.extra?.measuredExecutionTargetDeferred).toBeUndefined();
   });
   it("clips capture to the original event deadline after a readiness wait", async () => {
-    const deadline = createSlotDeadline(Date.now());
-    const clock = vi.spyOn(Date, "now").mockReturnValue(deadline.platformDeadlineMs - 10_000);
-    try {
-      answers();
-      await enrich([row("uniswap-v3", "ethereum")], deadline);
-      expect(multicall.mock.calls[0]![3].deadlineMs).toBe(deadline.platformDeadlineMs);
-    } finally {
-      clock.mockRestore();
-    }
+    const deadline = createSlotDeadline(Date.now()), clock = vi.spyOn(Date, "now").mockReturnValue(deadline.platformDeadlineMs - 10_000);
+    try { answers(); await enrich([row("uniswap-v3", "ethereum")], deadline); expect(multicall.mock.calls[0]![3].deadlineMs).toBe(deadline.platformDeadlineMs); }
+    finally { clock.mockRestore(); }
   });
   it("does not issue capture requests after the executing event expires", async () => {
     const deadline = createSlotDeadline(Date.now() - 3_600_000);
-    expect(await enrich([row("uniswap-v3", "ethereum")], deadline))
-      .toMatchObject({ exactPoolCount: 0, exactCapableAssets: [], telemetry: [{ candidates: 1, attempted: 0, enriched: 0, dropReasons: { "deadline-exhausted": 1 } }] });
+    expect(await enrich([row("uniswap-v3", "ethereum")], deadline)).toMatchObject({ exactPoolCount: 0, exactCapableAssets: [], telemetry: [{ candidates: 1, attempted: 0, enriched: 0, dropReasons: { "deadline-exhausted": 1 } }] });
     expect(rpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
   });
-
   it.each(["cg-concentrated", "cg-cl-1bp", "cg-cl-5bp"])("resolves Pancake %s using factory identity, not display fee", async (poolType) => {
     answers("pancakeswap-v3-quoter-v2", "bsc", 2500);
     const pool = row("pancakeswap", "bsc", poolType);
     expect(await enrich([pool])).toMatchObject({ exactPoolCount: 1, exactCapableAssets: ["usdc-circle"], telemetry: [BSC_ENRICHED] });
     expect(pool.extra?.measuredExecutionTarget).toMatchObject({ adapterProfileId: "pancakeswap-v3-quoter-v2", feePips: 2500, retainedTvlUsd: 500_000 });
   });
-  it.each([["uniswap-v3-quoter-v2", "uniswap-v3", "base"], ["uniswap-v3-quoter-v2", "uniswap-v3", "xlayer"], ["uniswap-v3-quoter-v2", "uniswap-v3", "monad"],
-    ["hyperswap-v3-quoter-v2", "hyperswap-v3", "hyperevm"], ["kodiak-v3-quoter-v2", "kodiak-v3", "berachain"], ["pancakeswap-v3-quoter-v2", "pancakeswap", "monad"]])(
-    "collects shadow %s (%s/%s) without scoring admission", async (profile, project, chain) => {
-      answers(profile, chain, 100);
-      const pool = row(project, chain);
-      expect(await enrich([pool])).toMatchObject({ exactPoolCount: 1, exactCapableAssets: [] });
-      const target = pool.extra?.measuredExecutionTarget;
-      expect(target).toMatchObject({ adapterProfileId: profile, protocol: project, chain });
-      expect(isDexMeasuredExecutionDeploymentScoreEligible(profile, chain)).toBe(false);
-      if (profile === "hyperswap-v3-quoter-v2") {
-        expect(target?.feePips).toBe(100);
-        expect(target?.tickSpacing).toBeUndefined();
-        expect(decodeFunctionData({ abi: ABI, data: encodeV3FactoryGetPool(target!) }).args?.[2]).toBe(100);
-        const quoteAbi = parseAbi(["function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,uint24 fee,uint160 sqrtPriceLimitX96) params) returns (uint256,uint160,uint32,uint256)"]);
-        expect(decodeFunctionData({ abi: quoteAbi, data: encodeQuoterV2ExactInputSingle(target!, 1_000_000n) }).args?.[0]).toMatchObject({ fee: 100 });
-      }
-    },
-  );
+  it.each([["uniswap-v3-quoter-v2", "uniswap-v3", "base"], ["uniswap-v3-quoter-v2", "uniswap-v3", "xlayer"], ["uniswap-v3-quoter-v2", "uniswap-v3", "monad"], ["hyperswap-v3-quoter-v2", "hyperswap-v3", "hyperevm"], ["kodiak-v3-quoter-v2", "kodiak-v3", "berachain"], ["pancakeswap-v3-quoter-v2", "pancakeswap", "monad"]])("collects shadow %s (%s/%s) without scoring admission", async (profile, project, chain) => {
+    answers(profile, chain, 100);
+    const pool = row(project, chain);
+    expect(await enrich([pool])).toMatchObject({ exactPoolCount: 1, exactCapableAssets: [] });
+    const target = pool.extra?.measuredExecutionTarget;
+    expect(target).toMatchObject({ adapterProfileId: profile, protocol: project, chain });
+    expect(isDexMeasuredExecutionDeploymentScoreEligible(profile, chain)).toBe(false);
+    if (profile === "hyperswap-v3-quoter-v2") {
+      expect(target?.feePips).toBe(100);
+      expect(target?.tickSpacing).toBeUndefined();
+      expect(decodeFunctionData({ abi: ABI, data: encodeV3FactoryGetPool(target!) }).args?.[2]).toBe(100);
+      const quoteAbi = parseAbi(["function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,uint24 fee,uint160 sqrtPriceLimitX96) params) returns (uint256,uint160,uint32,uint256)"]);
+      expect(decodeFunctionData({ abi: quoteAbi, data: encodeQuoterV2ExactInputSingle(target!, 1_000_000n) }).args?.[0]).toMatchObject({ fee: 100 });
+    }
+  });
   it("keeps a fingerprint with multiple possible physical pools unresolved", async () => {
     const pool = row("uniswap-v3", "ethereum", "cg-concentrated", `fp:ethereum:uniswap-v3:${TOKEN0}:${TOKEN1}`);
     expect(await enrich([pool])).toEqual({ exactPoolCount: 0, exactCapableAssets: [], telemetry: [], positionUpdates: [] });
@@ -258,56 +236,38 @@ describe("retained discovered rows enter actual target production", () => {
 
 describe("bounded quote identity rotation", () => {
   const fixtures = setupSqliteFixtures(afterEach);
-  /** One hourly run with a durable stage; returns the pools it read. */
   async function probe(db: D1Database, hour: number, pools: PoolEntry[]) {
     multicall.mockReset().mockResolvedValue([]);
     const { positionUpdates } = await enrich(pools, { db, capturedAt: hour * 3600 });
     await acknowledgeDexSourcePagination(db, positionUpdates);
-    return multicall.mock.calls.flatMap(([, calls]) =>
-      calls.filter((call: { label: string }) => call.label.endsWith("-factory")).map((call: { target: string }) => call.target));
+    return multicall.mock.calls.flatMap(([, calls]) => calls.filter((c: { label: string }) => c.label.endsWith("-factory")).map((c: { target: string }) => c.target));
   }
 
   it("reaches every listed pool within the same number of runs while the pool count changes", async () => {
-    const { db } = fixtures.open();
-    // 340 pools at 128 a run come round in three runs. The first 260 are listed throughout.
-    const lastRead = new Map(Array.from({ length: 260 }, (_, index) => [addr(index + 1), -1]));
+    const { db } = fixtures.open(), lastRead = new Map(Array.from({ length: 260 }, (_, i) => [addr(i + 1), -1]));
     for (const [hour, count] of [300, 290, 330, 301, 299, 340, 310, 260, 335, 300].entries()) {
-      const pools = listed(count);
-      const read = await probe(db, hour, hour % 2 ? pools.reverse() : pools);
+      const pools = listed(count), read = await probe(db, hour, hour % 2 ? pools.reverse() : pools);
       expect(read).toHaveLength(128);
-      for (const address of read) if (lastRead.has(address)) lastRead.set(address, hour);
+      for (const a of read) if (lastRead.has(a)) lastRead.set(a, hour);
       expect(Math.min(...lastRead.values())).toBeGreaterThanOrEqual(hour - 2);
     }
   });
 
   it("resumes after a pool that left the list, and retries a failed read once", async () => {
-    const { db } = fixtures.open();
-    const position = async () => (await readDexSourcePaginationState(db, "quoter-v2-enrichment:uniswap-v3-quoter-v2:ethereum")).cursor;
+    const { db } = fixtures.open(), position = async () => (await readDexSourcePaginationState(db, "quoter-v2-enrichment:uniswap-v3-quoter-v2:ethereum")).cursor;
     await probe(db, 0, listed(300));
     expect(await position()).toBe(addr(128));
-    const rest = listed(300).filter((pool) => !pool.poolId.endsWith(addr(128)));
-    for (const [hour, at] of [[1, 128], [2, 256], [3, 256]] as const) {
-      rpc.fetchEvmBlockNumber.mockResolvedValueOnce(null);
-      await probe(db, hour, rest);
-      expect(await position()).toBe(addr(at));
-    }
+    const rest = listed(300).filter((p) => !p.poolId.endsWith(addr(128)));
+    for (const [hour, at] of [[1, 128], [2, 256], [3, 256]] as const) { rpc.fetchEvmBlockNumber.mockResolvedValueOnce(null); await probe(db, hour, rest); expect(await position()).toBe(addr(at)); }
     expect((await probe(db, 4, rest))[0]).toBe(addr(257));
   });
 
   it("leads with the scored group a stopped run missed or cut short, shadow last", async () => {
-    const { db } = fixtures.open();
-    const pools = [...["bsc", "monad"].map((chain) => row("pancakeswap", chain)), ...listed(2)];
-    const answered: string[] = [];
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    const { db } = fixtures.open(), pools = [...["bsc", "monad"].map((c) => row("pancakeswap", c)), ...listed(2)], answered: string[] = [];
+    let now = Date.now(); const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
     for (const [hour, seconds] of [91, 50, 50, 50, 1].entries()) {
       const end = now + 90_000;
-      rpc.fetchEvmBlockNumber.mockImplementation(async (chain) => {
-        now += seconds * 1000;
-        if (now >= end) return null;
-        answered.push(`${hour} ${chain}`);
-        return 25_000_000;
-      });
+      rpc.fetchEvmBlockNumber.mockImplementation(async (chain) => { now += seconds * 1000; if (now >= end) return null; answered.push(`${hour} ${chain}`); return 25_000_000; });
       await probe(db, hour + 1, pools);
     }
     clock.mockRestore();

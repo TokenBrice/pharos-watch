@@ -779,6 +779,12 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     pricingOnlySizingPriceById: primaryPriceById,
     chainAddressToId: lookups.chainAddressToId,
   });
+  for (const invalidation of directApiPhase.confirmedPricingOnlyInvalidations ?? []) {
+    pricingOnly.evictDirectInvalidation(invalidation);
+  }
+  for (const pool of directTargetInput.pools) {
+    pricingOnly.evictDirectSubFloorPool(pool);
+  }
   const valueBoundedPoolIds = new Set(
     directTargetInput.pools
       .filter((pool) => pool.valueBounded)
@@ -792,12 +798,6 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     }).values(),
     ...pricingOnly.buildFromPools(buildUniV3DirectMeasuredExecutionTargets, directTargetInput).values(),
   ]) pricingOnly.add(target, target.retainedTvlUsd, { authoritative: !valueBoundedPoolIds.has(target.poolId) });
-  for (const pool of directTargetInput.pools) {
-    pricingOnly.evictDirectSubFloorPool(pool);
-  }
-  for (const invalidation of directApiPhase.confirmedPricingOnlyInvalidations ?? []) {
-    pricingOnly.evictDirectInvalidation(invalidation);
-  }
   const fluidDirectResult = directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result;
   const fluidMeasuredExecutionTargets = buildFluidMeasuredExecutionTargets({
     ...directTargetInput,
