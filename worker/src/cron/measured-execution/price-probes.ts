@@ -13,7 +13,7 @@ import { isDexMeasuredExecutionTargetScoreEligible, resolveTargetDeployment, typ
 import { EVM_SINGLE_CALL_QUOTE_BATCH_SIZE, type EvmSingleCallQuoteBatchInput, type EvmSingleCallQuoteOutcome } from "./evm-quote-plan";
 import { createDexMeasuredExecutionRpcBudget, type DexMeasuredExecutionRpcBudget, type DexMeasuredRawQuotePoint } from "./profiles";
 import { quoteAeroPricingRoutes, isMetaquoterPartialFill, quoteQuoterV2Requests, resolveQuoterV2PoolBindings } from "./quoter-v2";
-import { isMetaquoterProfile, resolveAeroPricingDeployment, isTickSpacingQuoterV2Profile, verifyDexMeasuredExecutionDeployment } from "./registry";
+import { isMetaquoterProfile, isPricingProbeQuoterDeployment, resolveAeroPricingDeployment, isTickSpacingQuoterV2Profile, verifyDexMeasuredExecutionDeployment } from "./registry";
 import {
   computeUniswapV4SpotBoundAmountOut,
   quoteUniswapV4Requests,
@@ -54,9 +54,7 @@ function probeDeployment(target: DexMeasuredExecutionTarget, allowPricingTargets
 
   // V4 validates the complete hook-free PoolKey against the pool id during binding.
   if (deployment.kind === "quoter-v2") {
-    if (protocol !== "uniswap-v3" && protocol !== "pancakeswap" &&
-      !(protocol === "aerodrome-slipstream" && chain === "base") &&
-      !aero) return null;
+    if (!isPricingProbeQuoterDeployment(protocol, chain, adapterProfileId, allowPricingTargets)) return null;
     const validKey = isTickSpacingQuoterV2Profile(adapterProfileId)
       ? target.tickSpacing != null && target.feePips == null
       : target.feePips != null && target.tickSpacing == null;

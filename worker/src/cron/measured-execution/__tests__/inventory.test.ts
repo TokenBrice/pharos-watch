@@ -1,148 +1,118 @@
-import { matchesExecutionToken } from "../../../lib/price-execution-sources";
 import { describe, expect, it, vi } from "vitest";
+import { matchesExecutionToken } from "../../../lib/price-execution-sources";
 
 const logWorkerEventMock = vi.hoisted(() => vi.fn());
 
-vi.mock("../../../lib/structured-log", () => ({ logWorkerEvent: logWorkerEventMock }));
+vi.mock("../../../lib/structured-log", () => ({
+  logWorkerEvent: logWorkerEventMock,
+}));
 
 import type { DexApiPool } from "../../../lib/dex-api-types";
-import { buildPriceValidationContext as priceContext, getFreshReferencePriceForContext as freshPrice, type PriceValidationReferences } from "../../../lib/price-validation";
-import { getTokenReferenceUsdPrice as tokenPrice } from "../../../lib/dex-api-token-pricing";
+import { buildPriceValidationContext, getFreshReferencePriceForContext, type PriceValidationReferences } from "../../../lib/price-validation";
+import { getTokenReferenceUsdPrice } from "../../../lib/dex-api-token-pricing";
 import { computeUniswapV4PoolId, UNISWAP_V4_HOOK_FREE_ADDRESS } from "../uniswap-v4";
-import {
-  buildAeroPricingProbeTargets, buildNativeDexExecutionTarget as nativeTarget, buildMeasuredPoolDirectionKey as directionKey,
-  buildPancakeMeasuredExecutionTargets as cakeTargets, buildSlipstreamMeasuredExecutionTarget as slipTarget, buildSlipstreamMeasuredExecutionTargets,
-  buildUniV3MeasuredExecutionTarget as v3Target, buildUniswapV4MeasuredExecutionTarget as v4Target, parseUniV3FeePips,
-  type SlipstreamExecutionCandidate, type UniV3ExecutionCandidate,
-} from "../inventory";
+import { buildAeroPricingProbeTargets, buildNativeDexExecutionTarget, buildMeasuredPoolDirectionKey, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTarget, buildSlipstreamMeasuredExecutionTargets, buildUniV3MeasuredExecutionTarget, buildUniswapV4MeasuredExecutionTarget, parseUniV3FeePips, type SlipstreamExecutionCandidate, type UniV3ExecutionCandidate } from "../inventory";
 
-const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
-const POOL = "0x3333333333333333333333333333333333333333";
-const BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
-const BASE_USDBC = "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca";
-
-function addressMap(entries: Array<[string, string]>, chain = "ethereum") {
-  return new Map(entries.map(([address, stablecoinId]) => [`${chain}:${address}`, stablecoinId]));
-}
-
-const usd = { address: USDC, symbol: "USDC", decimals: 6 };
-const tether = { address: USDT, symbol: "USDT", decimals: 6 };
-const ethIds = () => addressMap([[USDC, "usdc-circle"], [USDT, "usdt-tether"]]);
-const baseIds = () => addressMap([[BASE_USDC, "usdc-circle"], [BASE_USDBC, "usdbc-bridged"]], "base");
-const basePair = [{ ...usd, address: BASE_USDC }, { address: BASE_USDBC, symbol: "USDbC", decimals: 6 }] as const;
-const clock = 1_752_560_000;
-function directPool(source: "pancakeswap" | "aerodrome-slipstream", tokens: DexApiPool["tokens"] = [usd, tether]): DexApiPool {
-  const cake = source === "pancakeswap";
-  return {
-    source, chain: "ethereum", poolAddress: POOL, poolType: cake ? "pancakeswap-v3" : "aerodrome-slipstream-1bp", tokens, price: .98, tvlUsd: 4e6, volume24hUsd: 1e5, feeRate: cake ? .0001 : .00005, balances: [2e6, 2e6],
-  };
-}
-const sugar = (prices?: number[], price = .98) => ({
-  ...directPool("aerodrome-slipstream", basePair.map((token,i) => prices ? { ...token, priceUsd: prices[i] } : token)),
-  chain: "base", tickSpacing: 50, price,
+const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+const POOL = "0x3333333333333333333333333333333333333333", BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", BASE_USDBC = "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca";
+const AT = 1_752_560_000, WETH = "0x4444444444444444444444444444444444444444";
+const addressMap = (entries: Array<[string, string]>, chain = "ethereum") => new Map(entries.map(([a, id]) => [`${chain}:${a}`, id]));
+const directPool = (source: "pancakeswap" | "aerodrome-slipstream", tokens: DexApiPool["tokens"] = [
+  { address: USDC, symbol: "USDC", decimals: 6 }, { address: USDT, symbol: "USDT", decimals: 6 },
+]): DexApiPool => ({
+  source, chain: "ethereum", poolAddress: POOL, poolType: source === "aerodrome-slipstream" ? "aerodrome-slipstream-1bp" : "pancakeswap-v3",
+  tokens, price: 0.98, tvlUsd: 4_000_000, volume24hUsd: 100_000, feeRate: source === "pancakeswap" ? 0.0001 : 0.00005, balances: [2_000_000, 2_000_000],
 });
-const baseMarks = (a: number, b: number) => new Map([["usdc-circle", a], ["usdbc-bridged", b]]);
-const v3Pool = (token0Price: number, token1Price: number): UniV3ExecutionCandidate => ({
-  chain: "ethereum", poolAddress: POOL, feePips: 100, tvlUsd: 4e6, token0Price, token1Price, tokens: [usd, tether],
+const sugarPool = (usdcPrice?: number, usdbcPrice?: number): DexApiPool => ({
+  ...directPool("aerodrome-slipstream", [
+    { address: BASE_USDC, symbol: "USDC", decimals: 6, ...(usdcPrice && { priceUsd: usdcPrice }) },
+    { address: BASE_USDBC, symbol: "USDbC", decimals: 6, ...(usdbcPrice && { priceUsd: usdbcPrice }) },
+  ]), chain: "base", tickSpacing: 50,
 });
-
-const uniV3Target = (candidate: UniV3ExecutionCandidate, usdcPrice: number, usdtPrice: number) => v3Target({
-  stablecoinId: "usdc-circle", candidate,
-  stablecoinPriceById: new Map([["usdc-circle", usdcPrice], ["usdt-tether", usdtPrice]]),
-  chainAddressToId: ethIds(), retainedTvlUsd: 3e6, capturedAt: clock,
+const v3Pool = (token0Price: number, token1Price: number, output = { address: USDT, symbol: "USDT", decimals: 6 }): UniV3ExecutionCandidate => ({
+  chain: "ethereum", poolAddress: POOL, feePips: 100, tvlUsd: 4_000_000, token0Price, token1Price,
+  tokens: [{ address: USDC, symbol: "USDC", decimals: 6 }, output],
 });
-
-const slipstreamTargets = (pool: DexApiPool, a: number, b: number) => buildSlipstreamMeasuredExecutionTargets({
-  pools: [pool], chainAddressToId: baseIds(), symbolToChainScopedIds: new Map(), stablecoinPriceById: baseMarks(a, b), capturedAt: clock,
+const uniV3Target = (candidate: UniV3ExecutionCandidate, usdcPrice: number, usdtPrice: number) => buildUniV3MeasuredExecutionTarget({
+  stablecoinId: "usdc-circle", candidate, stablecoinPriceById: new Map([["usdc-circle", usdcPrice], ["usdt-tether", usdtPrice]]),
+  chainAddressToId: addressMap([[USDC, "usdc-circle"], [USDT, "usdt-tether"]]), retainedTvlUsd: 3_000_000, capturedAt: AT,
+});
+const slipstreamTargets = (pool: DexApiPool, usdcPrice: number, usdbcPrice: number) => buildSlipstreamMeasuredExecutionTargets({
+  pools: [pool], chainAddressToId: addressMap([[BASE_USDC, "usdc-circle"], [BASE_USDBC, "usdbc-bridged"]], "base"),
+  symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map([["usdc-circle", usdcPrice], ["usdbc-bridged", usdbcPrice]]), capturedAt: AT,
 });
 
 describe("measured execution target inventory", () => {
-  it("preserves native key case", () => {
-    const key = (pool: string, id = "usdc-circle") => directionKey(id, pool);
-    expect(key("Solana:AbCd", " USDC-CIRCLE ")).toBe("usdc-circle|solana:AbCd");
-    expect(key("solana:AbCd")).not.toBe(key("solana:abcd"));
-    expect(key("ethereum:0xABCD")).toBe("usdc-circle|ethereum:0xabcd");
-    expect(key("sui:0xAB")).toBe(key("sui:0xab"));
+  it("keeps native physical-pool direction keys case-correct", () => {
+    expect(buildMeasuredPoolDirectionKey(" USDC-CIRCLE ", "Solana:AbCd")).toBe("usdc-circle|solana:AbCd");
+    expect(buildMeasuredPoolDirectionKey("usdc-circle", "solana:AbCd")).not.toBe(buildMeasuredPoolDirectionKey("usdc-circle", "solana:abcd"));
+    expect(buildMeasuredPoolDirectionKey("usdc-circle", "ethereum:0xABCD")).toBe("usdc-circle|ethereum:0xabcd");
+    expect(buildMeasuredPoolDirectionKey("usdc-circle", "sui:0xAB")).toBe(buildMeasuredPoolDirectionKey("usdc-circle", "sui:0xab"));
   });
 
-  it("checks native profiles and Base58 case", () => {
-    const input = { chain: "solana" as const, profileId: "orca-whirlpool-exact-v1" as const, poolAddress: "AbCd".repeat(8), stablecoinId: "usdc-circle", tokenMintIn: "A".repeat(32), tokenMintOut: "B".repeat(32) };
-    const native = nativeTarget(input);
+  it("builds a native-only direction with exact Base58 case and excludes unsupported profiles", () => {
+    const input = { chain: "solana" as const, profileId: "orca-whirlpool-exact-v1" as const,
+      poolAddress: "AbCd".repeat(8), stablecoinId: "usdc-circle",
+      tokenMintIn: "A".repeat(32), tokenMintOut: "B".repeat(32) };
+    const native = buildNativeDexExecutionTarget(input);
     expect(native.targetId).toContain(input.poolAddress);
     expect(native).not.toHaveProperty("blockNumber");
     expect(native).not.toHaveProperty("executionEndpoint");
-    expect(nativeTarget({ ...input, poolAddress: input.poolAddress.toLowerCase() }).targetId).not.toBe(native.targetId);
-    expect(() => nativeTarget({ ...input, tokenMintOut: input.tokenMintIn })).toThrow();
-    expect(() => nativeTarget(Object.assign({}, input, { profileId: "cetus-clmm-exact-v1" }))).toThrow();
+    expect(buildNativeDexExecutionTarget({ ...input, poolAddress: input.poolAddress.toLowerCase() }).targetId).not.toBe(native.targetId);
+    expect(() => buildNativeDexExecutionTarget({ ...input, tokenMintOut: input.tokenMintIn })).toThrow();
+    expect(() => buildNativeDexExecutionTarget(Object.assign({}, input, { profileId: "cetus-clmm-exact-v1" }))).toThrow();
   });
 
-  it("requires a single v3 percentage", () => {
+  it("parses exactly one Uniswap v3 percent fee and rejects ambiguous metadata", () => {
     expect(parseUniV3FeePips("Uniswap V3 0.01%")).toBe(100);
-    for (const value of ["fees 0.01% and 0.05%", "Uniswap V3 1.2.3%", "Uniswap V3 .01%", "Uniswap V3"])
-      expect(parseUniV3FeePips(value)).toBeNull();
+    expect(parseUniV3FeePips("fees 0.01% and 0.05%")).toBeNull();
+    expect(parseUniV3FeePips("Uniswap V3 1.2.3%")).toBeNull();
+    expect(parseUniV3FeePips("Uniswap V3 .01%")).toBeNull();
+    expect(parseUniV3FeePips("Uniswap V3")).toBeNull();
   });
 
-  it.each(["pancake", "univ3", "slipstream", "v4"] as const)("gates FX fallback for %s", family => {
-    const capturedAt = 1_792_000_000, eurc = "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c";
-    const chain = family === "slipstream" ? "base" : "ethereum";
-    const tokens: UniV3ExecutionCandidate["tokens"] = [{ address: eurc, symbol: "EURC", decimals: 6 }, usd];
-    const common = {
-      stablecoinId: "eurc-circle", capturedAt, retainedTvlUsd: 4e6, stablecoinPriceById: new Map([["usdc-circle", 1]]),
-      chainAddressToId: addressMap([[eurc, "eurc-circle"], [USDC, "usdc-circle"]], chain),
-      symbolToChainScopedIds: new Map<string, Map<string, string[]>>(),
-    };
-    const candidate = { chain, poolAddress: POOL, feePips: 100, tickSpacing: 50, tvlUsd: 4e6, token0Price: 1 / 1.08,
-      token1Price: 1.08, tokens, ...(family === "univ3" ? { carriedFromSnapshot: true as const } : {}) };
-    const fresh: PriceValidationReferences = {
-      rates: { peggedEUR: 1.08 }, type: "stale", updatedAt: capturedAt - 86_400, typeByPeg: { peggedEUR: "fresh" },
-      updatedAtByPeg: { peggedEUR: capturedAt - 60 }, sourceModeByPeg: { peggedEUR: "live" }, sourceCadenceByPeg: { peggedEUR: "intraday" },
-    };
-    const build = (validationReferences: PriceValidationReferences, stablecoinId = common.stablecoinId) => {
+  it.each(["pancake", "univ3", "slipstream", "v4"] as const)("admits fresh per-peg FX and withholds stale/future/unproven input fallback for %s", (family) => {
+    const capturedAt = 1_792_000_000, eurc = "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c", chain = family === "slipstream" ? "base" : "ethereum";
+    const tokens: UniV3ExecutionCandidate["tokens"] = [{ address: eurc, symbol: "EURC", decimals: 6 }, { address: USDC, symbol: "USDC", decimals: 6 }];
+    const common = { stablecoinId: "eurc-circle", capturedAt, retainedTvlUsd: 4_000_000, stablecoinPriceById: new Map([["usdc-circle", 1]]), chainAddressToId: addressMap([[eurc, "eurc-circle"], [USDC, "usdc-circle"]], chain), symbolToChainScopedIds: new Map<string, Map<string, string[]>>() };
+    const candidate = { chain, poolAddress: POOL, feePips: 100, tickSpacing: 50, tvlUsd: 4_000_000, token0Price: 1 / 1.08, token1Price: 1.08, tokens, ...(family === "univ3" ? { carriedFromSnapshot: true as const } : {}) };
+    const fresh: PriceValidationReferences = { rates: { peggedEUR: 1.08 }, type: "stale", updatedAt: capturedAt - 86_400, typeByPeg: { peggedEUR: "fresh" }, updatedAtByPeg: { peggedEUR: capturedAt - 60 }, sourceModeByPeg: { peggedEUR: "live" }, sourceCadenceByPeg: { peggedEUR: "intraday" } };
+    function build(validationReferences: PriceValidationReferences, stablecoinId = common.stablecoinId) {
       const input = { ...common, stablecoinId, candidate, validationReferences };
-      if (family === "univ3") return v3Target(input);
-      if (family === "slipstream") return slipTarget(input);
-      if (family === "v4") return v4Target({ ...input, identityMatch: "exact-pool-id", candidate: { ...candidate,
-        poolId: computeUniswapV4PoolId({ currency0: eurc, currency1: USDC, feePips: 100, tickSpacing: 50, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS }),
-        hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS, activeLiquidity: "1000000" } });
-      return cakeTargets({ ...input, pools: [{ ...directPool("pancakeswap", [...tokens]), price: 1.08 }] }).get(`${stablecoinId}|ethereum:${POOL}`) ?? null;
-    };
+      if (family === "univ3") return buildUniV3MeasuredExecutionTarget(input);
+      if (family === "slipstream") return buildSlipstreamMeasuredExecutionTarget(input);
+      if (family === "v4") {
+        const poolId = computeUniswapV4PoolId({ currency0: eurc, currency1: USDC, feePips: 100, tickSpacing: 50, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS });
+        return buildUniswapV4MeasuredExecutionTarget({ ...input, identityMatch: "exact-pool-id", candidate: { ...candidate, poolId, hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS, activeLiquidity: "1000000" } });
+      }
+      const pool = { ...directPool("pancakeswap", [...tokens]), price: 1.08 };
+      return buildPancakeMeasuredExecutionTargets({ ...input, pools: [pool] }).get(`${stablecoinId}|ethereum:${POOL}`) ?? null;
+    }
     expect(build(fresh)).toMatchObject({ tokenIn: { referencePriceUsd: 1.08 }, tokenOut: { referencePriceUsd: 1 }, retainedPoolPriceUsd: 1.08, capturedAt });
-    for (const o of [{ typeByPeg: { peggedEUR: "stale" } }, { updatedAtByPeg: { peggedEUR: capturedAt + 1 } },
-      { updatedAtByPeg: { peggedEUR: capturedAt - 8 * 3600 } }, { updatedAtByPeg: {} }] as Partial<PriceValidationReferences>[]) {
-      expect(build({ ...fresh, ...o })).toBeNull();
+    for (const override of [{ typeByPeg: { peggedEUR: "stale" } }, { updatedAtByPeg: { peggedEUR: capturedAt + 1 } }, { updatedAtByPeg: { peggedEUR: capturedAt - 8 * 3600 } }, { updatedAtByPeg: {} }] as Partial<PriceValidationReferences>[]) {
+      expect(build({ ...fresh, ...override })).toBeNull();
     }
     const stale = { ...fresh, typeByPeg: { peggedEUR: "stale" as const } };
     expect(build(fresh, "usdc-circle")?.tokenOut.referencePriceUsd).toBe(1.08);
     expect(build(stale, "usdc-circle")).toBeNull();
-    expect(tokenPrice(tokens[0], chain, common.chainAddressToId, common.symbolToChainScopedIds, stale)).toBe(1.08);
+    expect(getTokenReferenceUsdPrice(tokens[0], chain, common.chainAddressToId, common.symbolToChainScopedIds, stale)).toBe(1.08);
   });
 
-  it.each([null, -120, 0, 60] as const)("requires in-closure EURC mark (%s)", quoteOffset => {
-    const closureStart = Date.parse("2026-11-13T22:00:00Z") / 1e3, capturedAt = closureStart + 120;
-    const fridayFixing = Date.parse("2026-11-13T15:00:00Z") / 1e3, eurc = "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c";
-    const candidate: UniV3ExecutionCandidate = { chain: "ethereum", poolAddress: POOL, feePips: 500, tvlUsd: 4e6,
-      token0Price: 1 / 1.13, token1Price: 1.13, tokens: [{ address: eurc, symbol: "EURC", decimals: 6 }, usd] };
-    const validationReferences: PriceValidationReferences = { type: "fresh", rates: { peggedEUR: 1.1 }, updatedAt: fridayFixing,
-      typeByPeg: { peggedEUR: "fresh" }, updatedAtByPeg: { peggedEUR: fridayFixing }, sourceModeByPeg: { peggedEUR: "live" },
-      sourceCadenceByPeg: { peggedEUR: "business-daily" }, sourceDateByPeg: { peggedEUR: "2026-11-13" } };
-    expect(freshPrice(priceContext({ stablecoinId: "eurc-circle" }), validationReferences, capturedAt)).toBe(1.1);
-    const prices: [string, number][] = [["usdc-circle", 1], ...(quoteOffset != null ? [["eurc-circle", 1.13] as [string, number]] : [])];
-    const stablecoinPriceById = Object.assign(new Map(prices), {
-      closureValuationRejectedAssetIds: new Set<string>(),
-      marketMarks: new Map(quoteOffset == null ? [] : [["eurc-circle", {
-        priceUsd: 1.13, source: "kraken+coinbase", observedAtSec: closureStart + quoteOffset, observedAtMode: "upstream" as const,
-      }]]),
-    });
-    const build = (stablecoinId: string) => v3Target({ candidate, capturedAt, stablecoinId, stablecoinPriceById,
-      validationReferences, retainedTvlUsd: candidate.tvlUsd, chainAddressToId: addressMap([[eurc, "eurc-circle"], [USDC, "usdc-circle"]]) });
+  it.each([null, -120, 0, 60] as const)("requires an in-closure market mark in both EURC/USDC directions (%s)", (quoteOffset) => {
+    const closureStart = Date.parse("2026-11-13T22:00:00Z") / 1000, capturedAt = closureStart + 120, fridayFixing = Date.parse("2026-11-13T15:00:00Z") / 1000;
+    const eurc = "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c";
+    const candidate: UniV3ExecutionCandidate = { chain: "ethereum", poolAddress: POOL, feePips: 500, tvlUsd: 4_000_000, token0Price: 1 / 1.13, token1Price: 1.13, tokens: [{ address: eurc, symbol: "EURC", decimals: 6 }, { address: USDC, symbol: "USDC", decimals: 6 }] };
+    const validationReferences: PriceValidationReferences = { type: "fresh", rates: { peggedEUR: 1.10 }, updatedAt: fridayFixing, typeByPeg: { peggedEUR: "fresh" }, updatedAtByPeg: { peggedEUR: fridayFixing }, sourceModeByPeg: { peggedEUR: "live" }, sourceCadenceByPeg: { peggedEUR: "business-daily" }, sourceDateByPeg: { peggedEUR: "2026-11-13" } };
+    expect(getFreshReferencePriceForContext(buildPriceValidationContext({ stablecoinId: "eurc-circle" }), validationReferences, capturedAt)).toBe(1.10);
+    const prices: [string, number][] = [["usdc-circle", 1]];
+    if (quoteOffset != null) prices.push(["eurc-circle", 1.13]);
+    const stablecoinPriceById = Object.assign(new Map(prices), { closureValuationRejectedAssetIds: new Set<string>(), marketMarks: new Map(quoteOffset == null ? [] : [["eurc-circle", { priceUsd: 1.13, source: "kraken+coinbase", observedAtSec: closureStart + quoteOffset, observedAtMode: "upstream" as const }]]) });
+    const build = (stablecoinId: string) => buildUniV3MeasuredExecutionTarget({ candidate, capturedAt, stablecoinId, stablecoinPriceById, validationReferences, retainedTvlUsd: candidate.tvlUsd, chainAddressToId: addressMap([[eurc, "eurc-circle"], [USDC, "usdc-circle"]]) });
     logWorkerEventMock.mockClear();
     if (quoteOffset == null || quoteOffset < 0) {
       expect([build("eurc-circle"), build("usdc-circle")]).toEqual([null, null]);
       expect(stablecoinPriceById.closureValuationRejectedAssetIds).toEqual(new Set(["eurc-circle"]));
-      expect(logWorkerEventMock).toHaveBeenCalledWith(expect.objectContaining({
-        event: "dex_measured_valuation_unavailable", metadata: expect.objectContaining({ reason: "reference-market-closed-without-current-token-mark" }),
-      }));
+      expect(logWorkerEventMock).toHaveBeenCalledWith(expect.objectContaining({ event: "dex_measured_valuation_unavailable", metadata: expect.objectContaining({ reason: "reference-market-closed-without-current-token-mark" }) }));
     } else {
       const mark = { stablecoinId: "eurc-circle", ...stablecoinPriceById.marketMarks.get("eurc-circle")! };
       expect(build("eurc-circle")?.tokenIn).toMatchObject({ referencePriceUsd: 1.13, marketMark: mark });
@@ -151,29 +121,83 @@ describe("measured execution target inventory", () => {
     }
   });
 
-  it("binds Base shadow tick spacing", () => {
-    const candidate: SlipstreamExecutionCandidate = {
-      chain: "base", poolAddress: POOL, tickSpacing: 50, tvlUsd: 4e6, token0Price: 1, token1Price: 1, tokens: [...basePair],
-    };
-    const target = slipTarget({
-      stablecoinId: "usdc-circle", candidate, stablecoinPriceById: baseMarks(1,1), chainAddressToId: baseIds(), retainedTvlUsd: 3e6, capturedAt: clock,
-    });
-
-    expect(target).toMatchObject({
-      adapterProfileId: "aerodrome-slipstream-quoter-v2", protocol: "aerodrome-slipstream", chain: "base",
-      poolId: `base:${POOL}`, tickSpacing: 50,
-    });
+  it("builds a Base Slipstream shadow target with tick-spacing identity", () => {
+    const candidate: SlipstreamExecutionCandidate = { chain: "base", poolAddress: POOL, tickSpacing: 50, tvlUsd: 4_000_000, token0Price: 1, token1Price: 1, tokens: [{ address: BASE_USDC, symbol: "USDC", decimals: 6 }, { address: BASE_USDBC, symbol: "USDbC", decimals: 6 }] };
+    const target = buildSlipstreamMeasuredExecutionTarget({ stablecoinId: "usdc-circle", candidate, stablecoinPriceById: new Map([["usdc-circle", 1], ["usdbc-bridged", 1]]), chainAddressToId: addressMap([[BASE_USDC, "usdc-circle"], [BASE_USDBC, "usdbc-bridged"]], "base"), retainedTvlUsd: 3_000_000, capturedAt: AT });
+    expect(target).toMatchObject({ adapterProfileId: "aerodrome-slipstream-quoter-v2", protocol: "aerodrome-slipstream", chain: "base", poolId: `base:${POOL}`, tickSpacing: 50 });
     expect(target?.targetId).toContain("|na|50");
+  });
+
+  it("builds Slipstream targets from exact Sugar pool metadata", () => {
+    const targets = slipstreamTargets(sugarPool(0.99, 1.01), 0.99, 1.01);
+    expect(targets.size).toBe(2);
+    expect(targets.get(`usdc-circle|base:${POOL}`)).toMatchObject({ adapterProfileId: "aerodrome-slipstream-quoter-v2", poolId: `base:${POOL}`, tickSpacing: 50, tokenIn: { address: BASE_USDC, referencePriceUsd: 0.99 }, tokenOut: { address: BASE_USDBC, referencePriceUsd: 1.01 } });
+    expect(slipstreamTargets(sugarPool(), 0.99, 1.01).size).toBe(2);
+  });
+
+  it("uses Sugar spot for Slipstream target coherence instead of token reference ratios", () => {
+    const targets = slipstreamTargets({ ...sugarPool(1, 1), price: 1.1 }, 1, 1);
+    expect(targets.get(`usdc-circle|base:${POOL}`)).toBeUndefined();
+    expect(targets.get(`usdbc-bridged|base:${POOL}`)).toMatchObject({ tokenIn: { address: BASE_USDBC }, tokenOut: { address: BASE_USDC } });
+  });
+
+  it.each([false, true])("uses independent tracked references for a uniquely joined Uniswap v3 target (carried: %s)", (carried) => {
+    const candidate = { ...v3Pool(999, 0.001), ...(carried ? { carriedFromSnapshot: true as const } : {}) }, target = uniV3Target(candidate, 0.99, 1.01);
+    expect(target).toMatchObject({ adapterProfileId: "uniswap-v3-quoter-v2", poolId: `ethereum:${POOL}`, poolTokenAddresses: [USDC, USDT], tokenIn: { referencePriceUsd: 0.99, trackedAssetId: "usdc-circle" }, tokenOut: { referencePriceUsd: 1.01, trackedAssetId: "usdt-tether" }, retainedPoolPriceUsd: 0.99 });
+    expect(target?.tokenIn.referencePriceUsd).not.toBe(candidate.token0Price);
+    expect(target?.tokenOut.referencePriceUsd).not.toBe(candidate.token1Price);
+    expect(target?.carriedFromSnapshot).toBe(carried ? true : undefined);
+  });
+
+  it("rejects CL targets whose independent output reference is too favorable for the source spot", () => { expect(uniV3Target(v3Pool(0.95, 1 / 0.95), 1, 1)).toBeNull(); });
+
+  const wethPool = (token0Price: number, token1Price: number) => v3Pool(token0Price, token1Price, { address: WETH, symbol: "WETH", decimals: 18 });
+  const usdcOnlyTarget = (candidate: UniV3ExecutionCandidate) => buildUniV3MeasuredExecutionTarget({ stablecoinId: "usdc-circle", candidate, stablecoinPriceById: new Map([["usdc-circle", 1]]), chainAddressToId: addressMap([[USDC, "usdc-circle"]]), retainedTvlUsd: 3_000_000, capturedAt: AT });
+
+  it("repairs an untracked output reference from the candidate spot price", () => {
+    const candidate = wethPool(1_862.48, 0.0005369182777454345), forward = usdcOnlyTarget(candidate);
+    expect(forward?.tokenOut.referencePriceUsd).toBeCloseTo(1_862.48, 6);
+    expect(forward?.tokenOut.trackedAssetId).toBeUndefined();
+    expect(usdcOnlyTarget({ ...candidate, carriedFromSnapshot: true })).toBeNull();
+    const reversed = usdcOnlyTarget({ ...candidate, token0Price: 0.0005369182777454345, token1Price: 1_862.48, tokens: [{ address: WETH, symbol: "WETH", decimals: 18 }, { address: USDC, symbol: "USDC", decimals: 6 }] });
+    expect(reversed?.tokenOut.referencePriceUsd).toBeCloseTo(1_862.48, 6);
+  });
+
+  it("still fails closed when the output has neither a direct reference nor a usable spot", () => {
+    const candidate = wethPool(1, 1);
+    expect(usdcOnlyTarget(candidate)).not.toBeNull();
+    for (const broken of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(usdcOnlyTarget({ ...candidate, token0Price: broken })).toBeNull();
+  });
+
+  it("rejects pool-implied references below measured-execution price precision", () => {
+    const baseCandidate = { ...wethPool(2.9386629316549423e-27, 3.402908008205777e26), feePips: 10_000, tvlUsd: 20_000 };
+    const base = { stablecoinId: "usdc-circle", stablecoinPriceById: new Map([["usdc-circle", 1]]), chainAddressToId: addressMap([[USDC, "usdc-circle"]]), retainedTvlUsd: 20_000, capturedAt: AT };
+    expect(buildUniV3MeasuredExecutionTarget({ ...base, candidate: baseCandidate })).toBeNull();
+    expect(logWorkerEventMock).toHaveBeenCalledWith(expect.objectContaining({ event: "univ3_implied_reference_rejected", metadata: expect.objectContaining({ token0Price: baseCandidate.token0Price, token1Price: baseCandidate.token1Price, impliedOutputPrice: baseCandidate.token0Price }) }));
+    expect(buildUniV3MeasuredExecutionTarget({ ...base, candidate: { ...baseCandidate, token0Price: 2.818366306216791e-9 } })).toBeNull();
+  });
+
+  it("builds exact two-token Pancake targets but rejects self-output pools", () => {
+    const common = { chainAddressToId: addressMap([[USDC, "usdc-circle"], [USDT, "usdt-tether"]]), symbolToChainScopedIds: new Map<string, Map<string, string[]>>(), stablecoinPriceById: new Map([["usdc-circle", 0.99], ["usdt-tether", 1.01]]), capturedAt: AT };
+    const pancake = buildPancakeMeasuredExecutionTargets({ pools: [directPool("pancakeswap")], ...common });
+    expect(pancake.get(buildMeasuredPoolDirectionKey("usdc-circle", `ethereum:${POOL}`))).toMatchObject({ adapterProfileId: "pancakeswap-v3-quoter-v2", feePips: 100, tokenIn: { referencePriceUsd: 0.99 }, tokenOut: { referencePriceUsd: 1.01 } });
+    expect(buildPancakeMeasuredExecutionTargets({ pools: [directPool("pancakeswap")], ...common, chainAddressToId: addressMap([[USDC, "usdc-circle"], [USDT, "usdc-circle"]]) }).size).toBe(0);
+  });
+
+  it("excludes a Pancake direction whose retained spot price is implausibly favorable", () => {
+    const pool = { ...directPool("pancakeswap", [{ address: USDT, symbol: "USDT", decimals: 18 }, { address: WETH, symbol: "IDRX", decimals: 18 }]), price: 1_250 };
+    const targets = buildPancakeMeasuredExecutionTargets({ pools: [pool], chainAddressToId: addressMap([[USDT, "usdt-tether"], [WETH, "idrx-idrx"]]), symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map([["usdt-tether", 1], ["idrx-idrx", 1 / 18_000]]), capturedAt: AT });
+    expect(targets.has(buildMeasuredPoolDirectionKey("idrx-idrx", `ethereum:${POOL}`))).toBe(false);
+    expect(targets.has(buildMeasuredPoolDirectionKey("usdt-tether", `ethereum:${POOL}`))).toBe(true);
   });
 
   it("sizes registered Aero sells independently of spot", () => {
     const factoryAddress = "0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2";
     const pool: DexApiPool = { ...directPool("pancakeswap"), source: "aero-slipstream", factoryAddress, tickSpacing: 32767, tvlUsd: 5e4, price: 5, ratioObservedAtSec: 99 };
-    const [a, b] = pool.tokens, ids = ethIds();
+    const [a, b] = pool.tokens, ids = addressMap([[USDC, "usdc-circle"], [USDT, "usdt-tether"]]);
     const marks = new Map([["usdc-circle", .8], ["usdt-tether", 1]]);
     const run = (patch: Partial<DexApiPool> = {}) => buildAeroPricingProbeTargets({
-      pools: [{ ...pool, ...patch }], primaryPriceById: marks, stablecoinPriceById: marks, nowSec: 100,
-      chainAddressToId: ids,
+      pools: [{ ...pool, ...patch }], primaryPriceById: marks, stablecoinPriceById: marks, nowSec: 100, chainAddressToId: ids,
     });
     const build = (patch: Partial<DexApiPool> = {}) => [...run(patch).targets.values()];
     const [target] = build();
@@ -187,112 +211,9 @@ describe("measured execution target inventory", () => {
       { tvlUsd: Infinity }, { poolAddress: "0x" + "0".repeat(40) }, { ratioObservedAtSec: 101 }]) expect(build(patch)).toEqual([]);
     for (const [id, address] of [["frxusd-frax", "0xcacd6fd266af91b8aed52accc382b4e165586e29"],
       ["susds-sky", "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd"]]) {
-      ids.set("ethereum:" + address, id);
-      marks.set(id, 1);
-      expect(build({ tokens: [a, { ...b, address, decimals: 18 }] }).map(t => t.stablecoinId))
-        .toEqual(id === "frxusd-frax" ? [id] : []);
+      ids.set("ethereum:" + address, id); marks.set(id, 1);
+      expect(build({ tokens: [a, { ...b, address, decimals: 18 }] }).map(t => t.stablecoinId)).toEqual(id === "frxusd-frax" ? [id] : []);
     }
-    marks.clear();
-    expect(build()).toEqual([]);
-  });
-
-  it("binds exact Sugar metadata", () => {
-    const targets = slipstreamTargets(sugar([.99,1.01]), .99, 1.01);
-    expect(targets.size).toBe(2);
-    expect(targets.get(`usdc-circle|base:${POOL}`)).toMatchObject({
-      adapterProfileId: "aerodrome-slipstream-quoter-v2", poolId: `base:${POOL}`, tickSpacing: 50,
-      tokenIn: { address: BASE_USDC, referencePriceUsd: 0.99 }, tokenOut: { address: BASE_USDBC, referencePriceUsd: 1.01 },
-    });
-
-    // Direct Sugar pools omit per-token priceUsd; target builder must not require them.
-    expect(slipstreamTargets(sugar(), .99, 1.01).size).toBe(2);
-  });
-
-  it("checks coherence against Sugar spot", () => {
-    const targets = slipstreamTargets(sugar([1,1], 1.1), 1, 1);
-    expect(targets.get(`usdc-circle|base:${POOL}`)).toBeUndefined();
-    expect(targets.get(`usdbc-bridged|base:${POOL}`)).toMatchObject({
-      tokenIn: { address: BASE_USDBC }, tokenOut: { address: BASE_USDC },
-    });
-  });
-
-  it.each([false, true])("uses independent tracked references for a uniquely joined Uniswap v3 target (carried: %s)", (carried) => {
-    const candidate = { ...v3Pool(999, .001), ...(carried ? { carriedFromSnapshot: true as const } : {}) };
-    const target = uniV3Target(candidate, 0.99, 1.01);
-
-    expect(target).toMatchObject({
-      adapterProfileId: "uniswap-v3-quoter-v2", poolId: `ethereum:${POOL}`, poolTokenAddresses: [USDC, USDT],
-      tokenIn: { referencePriceUsd: 0.99, trackedAssetId: "usdc-circle" },
-      tokenOut: { referencePriceUsd: 1.01, trackedAssetId: "usdt-tether" }, retainedPoolPriceUsd: 0.99,
-    });
-    expect(target?.tokenIn.referencePriceUsd).not.toBe(candidate.token0Price);
-    expect(target?.tokenOut.referencePriceUsd).not.toBe(candidate.token1Price);
-    expect(target?.carriedFromSnapshot).toBe(carried ? true : undefined);
-  });
-
-  it("rejects overly favorable output references", () => {
-    expect(uniV3Target(v3Pool(.95, 1/.95), 1, 1)).toBeNull();
-  });
-
-  function wethPool(token0Price: number, token1Price: number): UniV3ExecutionCandidate {
-    return {
-      ...v3Pool(token0Price, token1Price),
-      tokens: [usd, { address: "0x4444444444444444444444444444444444444444", symbol: "WETH", decimals: 18 }],
-    };
-  }
-
-  function usdcOnlyTarget(candidate: UniV3ExecutionCandidate) {
-    return v3Target({
-      stablecoinId: "usdc-circle", candidate, stablecoinPriceById: new Map([["usdc-circle", 1]]),
-      chainAddressToId: addressMap([[USDC, "usdc-circle"]]), retainedTvlUsd: 3_000_000, capturedAt: clock,
-    });
-  }
-
-  it("uses spot for untracked outputs", () => {
-    const candidate = wethPool(1_862.48, 0.0005369182777454345);
-    const forward = usdcOnlyTarget(candidate);
-    expect(forward?.tokenOut.referencePriceUsd).toBeCloseTo(1_862.48, 6);
-    expect(forward?.tokenOut.trackedAssetId).toBeUndefined();
-    expect(usdcOnlyTarget({ ...candidate, carriedFromSnapshot: true })).toBeNull();
-    expect(usdcOnlyTarget({ ...candidate, token0Price: 0.0005369182777454345, token1Price: 1_862.48, tokens: [candidate.tokens[1], usd] })?.tokenOut.referencePriceUsd).toBeCloseTo(1_862.48, 6);
-  });
-
-  it("requires direct or spot output", () => {
-    const candidate = wethPool(1, 1);
-    expect(usdcOnlyTarget(candidate)).not.toBeNull();
-    for (const broken of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(usdcOnlyTarget({ ...candidate, token0Price: broken })).toBeNull();
-  });
-
-  it("enforces implied price precision", () => {
-    const baseCandidate: UniV3ExecutionCandidate = {
-      chain: "ethereum", poolAddress: POOL, feePips: 10_000, tvlUsd: 20_000, token0Price: 2.9386629316549423e-27,
-      token1Price: 3.402908008205777e26, tokens: [usd, { address: "0x" + "4".repeat(40), symbol: "ENS", decimals: 18 }],
-    };
-    const base = { stablecoinId: "usdc-circle", stablecoinPriceById: new Map([["usdc-circle", 1]]),
-      chainAddressToId: addressMap([[USDC, "usdc-circle"]]), retainedTvlUsd: 20_000, capturedAt: clock };
-    expect(v3Target({ ...base, candidate: baseCandidate })).toBeNull();
-    expect(logWorkerEventMock).toHaveBeenCalledWith(expect.objectContaining({
-      event: "univ3_implied_reference_rejected",
-      metadata: expect.objectContaining({ token0Price: baseCandidate.token0Price, token1Price: baseCandidate.token1Price, impliedOutputPrice: baseCandidate.token0Price }),
-    }));
-    expect(v3Target({ ...base, candidate: { ...baseCandidate, token0Price: 2.818366306216791e-9 } })).toBeNull();
-  });
-
-  it("excludes Pancake self-outputs", () => {
-    const common = { chainAddressToId: ethIds(), symbolToChainScopedIds: new Map<string, Map<string, string[]>>(),
-      stablecoinPriceById: new Map([["usdc-circle", .99], ["usdt-tether", 1.01]]), capturedAt: clock };
-    expect(cakeTargets({ pools: [directPool("pancakeswap")], ...common }).get(directionKey("usdc-circle", `ethereum:${POOL}`))).toMatchObject({
-      adapterProfileId: "pancakeswap-v3-quoter-v2", feePips: 100, tokenIn: { referencePriceUsd: .99 }, tokenOut: { referencePriceUsd: 1.01 },
-    });
-    expect(cakeTargets({ pools: [directPool("pancakeswap")], ...common, chainAddressToId: addressMap([[USDC, "usdc-circle"], [USDT, "usdc-circle"]]) }).size).toBe(0);
-  });
-
-  it("rejects favorable Pancake spot", () => {
-    const idrx = "0x" + "4".repeat(40), pool = directPool("pancakeswap", [{ address: USDT, symbol: "USDT", decimals: 18 }, { address: idrx, symbol: "IDRX", decimals: 18 }]);
-    pool.price = 1_250;
-    const targets = cakeTargets({ pools: [pool], chainAddressToId: addressMap([[USDT, "usdt-tether"], [idrx, "idrx-idrx"]]),
-      symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map([["usdt-tether", 1], ["idrx-idrx", 1 / 18_000]]), capturedAt: clock });
-    expect(targets.has(directionKey("idrx-idrx", `ethereum:${POOL}`))).toBe(false);
-    expect(targets.has(directionKey("usdt-tether", `ethereum:${POOL}`))).toBe(true);
+    marks.clear(); expect(build()).toEqual([]);
   });
 });

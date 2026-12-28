@@ -229,7 +229,7 @@ interface ApplyPrimaryCandidateInput {
   syncStartSec: number;
 }
 
-export type PrimaryPriceWithFiatPremiumEvidence = PrimaryPriceResult;
+export type PrimaryPriceWithFiatPremiumEvidence = PrimaryPriceResult & Pick<PeggedAsset, "independentMarketMark">;
 
 function applyPrimaryCandidate(input: ApplyPrimaryCandidateInput): string | null {
   const {
@@ -286,6 +286,7 @@ function applyPrimaryCandidate(input: ApplyPrimaryCandidateInput): string | null
   if (candidate.priceQuoteBasis) asset.priceQuoteBasis = candidate.priceQuoteBasis;
   if (candidate.upstreamKeys) asset.upstreamKeys = candidate.upstreamKeys;
   if (candidate.pricePoolKeys) asset.pricePoolKeys = candidate.pricePoolKeys;
+  if (candidate.independentMarketMark) asset.independentMarketMark = candidate.independentMarketMark;
   return null;
 }
 
@@ -618,6 +619,7 @@ function publishNominalPriceReference(asset: PeggedAsset, reference: NominalPric
   delete asset.priceDerivation;
   delete asset.pricePublicationReason;
   delete asset.priceListFillDefault;
+  delete asset.independentMarketMark;
 }
 
 /**

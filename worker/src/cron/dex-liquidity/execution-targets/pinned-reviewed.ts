@@ -1,7 +1,11 @@
 import { QUOTER_V2_REVIEWED_RETAINED_POOLS } from "@shared/lib/measured-execution-deployment-policies";
-import { buildDexMeasuredExecutionTargetId, DEX_MEASURED_TARGET_SCHEMA_VERSION } from "@shared/types/measured-execution";
+import type { PriceValidationReferences } from "../../../lib/price-validation";
+import { getMeasuredTokenReferenceUsdPrice, type DexValuationPrices } from "../../../lib/dex-api-token-pricing";
 import type { SourcePoolGraph } from "../types";
+import { buildMeasuredExecutionTargetValue } from "../../measured-execution/inventory";
 import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible } from "../../measured-execution/registry";
+
+const EMPTY_SYMBOL_MAP = new Map<string, Map<string, string[]>>();
 
 // Static identity recovery only. Quote-time factory membership, bytecode,
 // ordered tokens, decimals and fees remain mandatory; prices are run-local.
@@ -27,8 +31,9 @@ const PINNED_REVIEWED_POOLS = [
 
 export function attachPinnedReviewedExecutionTargets(input: {
   metrics: Map<string, SourcePoolGraph>;
-  stablecoinPriceById: Map<string, number>;
+  stablecoinPriceById: DexValuationPrices;
   chainAddressToId: Map<string, string>;
+  validationReferences?: PriceValidationReferences;
   capturedAt: number;
 }): void {
   for (const policy of PINNED_REVIEWED_POOLS) {
@@ -38,29 +43,25 @@ export function attachPinnedReviewedExecutionTargets(input: {
     if (!pool || pool.extra?.measuredExecutionTarget) continue;
     if (!Number.isFinite(pool.tvlUsd) || pool.tvlUsd <= 0 ||
         pool.extra?.measurement?.synthetic || pool.extra?.measurement?.decayed) continue;
+    if (policy.poolTokens.some((token) => input.chainAddressToId.get(`${policy.chain}:${token.address}`) !== token.trackedAssetId)) continue;
     const tokenIn = policy.poolTokens[policy.inputIndex]!;
     const tokenOut = policy.poolTokens[policy.outputIndex]!;
-    const inputPrice = input.stablecoinPriceById.get(tokenIn.trackedAssetId);
-    const outputPrice = input.stablecoinPriceById.get(tokenOut.trackedAssetId);
+    const inputPrice = getMeasuredTokenReferenceUsdPrice(
+      input.capturedAt, tokenIn, policy.chain, input.chainAddressToId, EMPTY_SYMBOL_MAP, input.validationReferences, input.stablecoinPriceById,
+    );
+    const outputPrice = getMeasuredTokenReferenceUsdPrice(
+      input.capturedAt, tokenOut, policy.chain, input.chainAddressToId, EMPTY_SYMBOL_MAP, input.validationReferences, input.stablecoinPriceById,
+    );
     if (!inputPrice || !outputPrice || !Number.isFinite(inputPrice) || !Number.isFinite(outputPrice) || inputPrice <= 0 || outputPrice <= 0) continue;
-    if (policy.poolTokens.some((token) => input.chainAddressToId.get(`${policy.chain}:${token.address}`) !== token.trackedAssetId)) continue;
-    const identity = {
+    const target = buildMeasuredExecutionTargetValue({
       adapterProfileId: policy.adapterProfileId, stablecoinId: policy.stablecoinId,
       chain: policy.chain, protocol: policy.protocol, poolId,
-      tokenInAddress: tokenIn.address, tokenOutAddress: tokenOut.address,
       poolTokenAddresses: policy.poolTokens.map((token) => token.address),
-      ...(policy.feePips != null ? { feePips: policy.feePips } : {}),
-    };
-    pool.extra = { ...pool.extra, measuredExecutionTarget: {
-      schemaVersion: DEX_MEASURED_TARGET_SCHEMA_VERSION,
-      targetId: buildDexMeasuredExecutionTargetId(identity),
-      adapterProfileId: identity.adapterProfileId, stablecoinId: identity.stablecoinId,
-      chain: identity.chain, protocol: identity.protocol, poolId,
-      poolTokenAddresses: identity.poolTokenAddresses,
       ...(policy.feePips != null ? { feePips: policy.feePips } : {}),
       tokenIn: { ...tokenIn, referencePriceUsd: inputPrice },
       tokenOut: { ...tokenOut, referencePriceUsd: outputPrice },
       retainedTvlUsd: pool.tvlUsd, retainedPoolPriceUsd: inputPrice, capturedAt: input.capturedAt,
-    }, measuredExecutionPhysicalPoolId: poolId };
+    }, { tokenIn: input.stablecoinPriceById, tokenOut: input.stablecoinPriceById });
+    pool.extra = { ...pool.extra, measuredExecutionTarget: target, measuredExecutionPhysicalPoolId: poolId };
   }
 }

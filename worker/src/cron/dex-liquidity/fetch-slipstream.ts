@@ -2,7 +2,7 @@ import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
 import { SLIPSTREAM_COLLECTION_DEPLOYMENTS as SLIPSTREAM_CONFIG } from "@shared/lib/dex-slipstream-deployments";
 import { logWorkerEventArgs, logWorkerEvent } from "../../lib/structured-log";
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
-import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
+import type { DexApiFetchResult, DexApiPool, DexApiPricingOnlyInvalidation } from "../../lib/dex-api-types";
 import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { throwIfAborted } from "../../lib/abort";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
@@ -58,7 +58,7 @@ async function recoverSlipstreamPoolsFromStaging(input: {
   trackedStablecoinPrices: Map<string, number>;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
-}): Promise<{ ok: true; pools: DexApiPool[] } | { ok: false; error: string }> {
+}): Promise<{ ok: true; pools: DexApiPool[]; confirmedInvalidations: DexApiPricingOnlyInvalidation[] } | { ok: false; error: string }> {
   const config = SLIPSTREAM_CONFIG[input.protocol];
   let rows: StagedPoolRecoveryRowWithFeeTier[];
   try {
@@ -93,7 +93,7 @@ async function recoverSlipstreamPoolsFromStaging(input: {
       : null;
     return [{ poolAddress, expectedTokens: new Set<string>([baseToken, quoteToken]), feeBps }];
   });
-  if (candidates.length === 0) return { ok: true, pools: [] };
+  if (candidates.length === 0) return { ok: true, pools: [], confirmedInvalidations: [] };
 
   try {
     const capture = await captureClSourcePools({
@@ -101,7 +101,7 @@ async function recoverSlipstreamPoolsFromStaging(input: {
       factoryAddress: config.clFactoryAddress,
       parameterName: "tickSpacing",
       maxParameter: 32_767,
-      valuation: "tracked-positive",
+      valuation: "pool-implied",
       candidates,
       chainAddressToId: input.chainAddressToId,
       trackedStablecoinPrices: input.trackedStablecoinPrices,
@@ -112,23 +112,40 @@ async function recoverSlipstreamPoolsFromStaging(input: {
         multicallBatchSize: 60,
       },
     });
+    const candidateTokens = new Map<`0x${string}`, readonly [string, string]>(
+      candidates.map((candidate) => {
+        const [t0, t1] = [...candidate.expectedTokens];
+        return [candidate.poolAddress, [t0!, t1!] as const];
+      }),
+    );
+    const confirmedInvalidations: DexApiPricingOnlyInvalidation[] = [];
+    for (const address of capture.disqualifiedAddresses) {
+      const tokenAddresses = candidateTokens.get(address);
+      if (tokenAddresses) {
+        confirmedInvalidations.push({ source: input.protocol, chain: config.chain, poolAddress: address, tokenAddresses });
+      }
+    }
     return {
       ok: true,
-      pools: capture.pools.map((pool) => ({
-        source: input.protocol,
-        chain: config.chain,
-        poolAddress: pool.candidate.poolAddress,
-        poolType: classifyClPoolType(input.protocol, pool.candidate.feeBps),
-        tokens: pool.tokens,
-        price: pool.price,
-        ratioObservedAtSec: capture.blockTimestamp,
-        tvlUsd: pool.tvlUsd,
-        // On-chain state carries no trailing volume: no observation, not zero.
-        volume24hUsd: null,
-        feeRate: normalizeFeeRateFromBps(pool.candidate.feeBps),
-        tickSpacing: pool.parameter,
-        balances: pool.balances,
-      })),
+      confirmedInvalidations,
+      pools: capture.pools
+        .filter((pool) => pool.balances.length === 2 && pool.balances.every((balance) => Number.isFinite(balance) && balance > 0))
+        .map((pool) => ({
+          source: input.protocol,
+          chain: config.chain,
+          poolAddress: pool.candidate.poolAddress,
+          poolType: classifyClPoolType(input.protocol, pool.candidate.feeBps),
+          // Both legs are tracked coins; leave priceUsd unset so price evidence comes from the ratio and counterparty mark.
+          tokens: pool.tokens.map((token) => ({ ...token, priceUsd: undefined })),
+          price: pool.price,
+          ratioObservedAtSec: capture.blockTimestamp,
+          tvlUsd: pool.tvlUsd,
+          // On-chain state carries no trailing volume: no observation, not zero.
+          volume24hUsd: null,
+          feeRate: normalizeFeeRateFromBps(pool.candidate.feeBps),
+          tickSpacing: pool.parameter,
+          balances: pool.balances,
+        })),
     };
   } catch (error) {
     if (input.signal?.aborted) throw error;
@@ -335,16 +352,31 @@ export async function fetchSlipstreamPools(
   const config = SLIPSTREAM_CONFIG[protocol];
   const errors: string[] = [];
   const pools: DexApiPool[] = [];
+  const confirmedInvalidations: DexApiPricingOnlyInvalidation[] = [];
   try {
     const clPools = await fetchSugarPools(protocol, config, chainAddressToId, chainRpcs, signal);
-    const tokenAddresses = Array.from(new Set(
-      clPools.flatMap((pool) => [normalizeAddress(pool.token0), normalizeAddress(pool.token1)]),
-    ));
-    const tokenMap = await fetchSugarTokens(config.chain, config.sugarAddress, tokenAddresses, chainRpcs, signal);
-
+    const activeClPools: SugarPool[] = [];
     for (const pool of clPools) {
       const tickSpacing = Number(pool.type);
       if (!Number.isInteger(tickSpacing) || tickSpacing <= 0 || tickSpacing > 8_388_607) continue;
+      if ((pool.reserve0 === 0n && pool.reserve1 === 0n) || pool.sqrt_ratio === 0n) {
+        const lp = canonicalEvmAddress(pool.lp);
+        const t0 = canonicalEvmAddress(pool.token0);
+        const t1 = canonicalEvmAddress(pool.token1);
+        if (lp && t0 && t1 && t0 !== t1) {
+          confirmedInvalidations.push({ source: protocol, chain: config.chain, poolAddress: lp, tokenAddresses: [t0, t1] });
+        }
+        continue;
+      }
+      activeClPools.push(pool);
+    }
+    const tokenAddresses = Array.from(new Set(
+      activeClPools.flatMap((pool) => [normalizeAddress(pool.token0), normalizeAddress(pool.token1)]),
+    ));
+    const tokenMap = await fetchSugarTokens(config.chain, config.sugarAddress, tokenAddresses, chainRpcs, signal);
+
+    for (const pool of activeClPools) {
+      const tickSpacing = Number(pool.type);
       const token0 = tokenMap.get(normalizeAddress(pool.token0));
       const token1 = tokenMap.get(normalizeAddress(pool.token1));
       if (!token0 || !token1) continue;
@@ -462,10 +494,38 @@ export async function fetchSlipstreamPools(
       warnings.push(recovery.error);
       logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, recovery.error);
     } else {
-      const known = new Set(pools.map((pool) => pool.poolAddress.toLowerCase()));
-      for (const pool of recovery.pools) {
-        if (!known.has(pool.poolAddress.toLowerCase())) pools.push(pool);
+      const sugarByAddress = new Map(pools.map((pool) => [pool.poolAddress.toLowerCase(), pool]));
+      const supersededAddresses = new Set<string>([
+        ...recovery.pools.map((pool) => pool.poolAddress.toLowerCase()),
+        ...recovery.confirmedInvalidations.map((invalidation) => invalidation.poolAddress.toLowerCase()),
+      ]);
+      // Confirmed pinned recovery supersedes unpinned Sugar state in either direction,
+      // while retaining Sugar's live fee tier and ERC-20 symbols when both observe the same pool.
+      for (let i = pools.length - 1; i >= 0; i--) {
+        if (supersededAddresses.has(pools[i]!.poolAddress.toLowerCase())) pools.splice(i, 1);
       }
+      for (const pinned of recovery.pools) {
+        const sugar = sugarByAddress.get(pinned.poolAddress.toLowerCase());
+        const sugarTokensByAddress = sugar
+          ? new Map(sugar.tokens.map((token) => [normalizeAddress(token.address), token]))
+          : null;
+        const sameTokens = sugarTokensByAddress != null &&
+          pinned.tokens.length === sugar!.tokens.length &&
+          pinned.tokens.every((token) => sugarTokensByAddress.has(normalizeAddress(token.address)));
+        pools.push(sugar && sameTokens ? {
+          ...pinned,
+          poolType: sugar.poolType,
+          feeRate: sugar.feeRate,
+          tokens: pinned.tokens.map((token) => {
+            const sugarToken = sugarTokensByAddress.get(normalizeAddress(token.address));
+            return sugarToken ? { ...token, symbol: sugarToken.symbol } : token;
+          }),
+        } : pinned);
+      }
+      for (let i = confirmedInvalidations.length - 1; i >= 0; i--) {
+        if (supersededAddresses.has(confirmedInvalidations[i]!.poolAddress.toLowerCase())) confirmedInvalidations.splice(i, 1);
+      }
+      confirmedInvalidations.push(...recovery.confirmedInvalidations);
       if (recovery.pools.length > 0) {
         logWorkerEvent({
           scope: "lib",
@@ -484,5 +544,6 @@ export async function fetchSlipstreamPools(
     degraded: errors.length > 0,
     errors,
     ...(warnings.length > 0 ? { warnings } : {}),
+    ...(confirmedInvalidations.length > 0 ? { confirmedPricingOnlyInvalidations: confirmedInvalidations } : {}),
   });
 }

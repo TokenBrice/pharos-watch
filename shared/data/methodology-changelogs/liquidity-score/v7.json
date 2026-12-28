@@ -1,5 +1,21 @@
 [
   {
+    "version": "7.73",
+    "title": "Keep non-DEX closed-session marks and guarded FX fallback without weakening DEX price lineage",
+    "date": "2026-12-27",
+    "effectiveAt": 1798412400,
+    "summary": "Liquidity v7.73 preserves closed-session measured exit valuation when a non-USD or gold asset's live consensus mixes exchange quotes with a DEX leg, adds a depeg-vetoed FX reference fallback for tracked non-USD assets without an independent market mark, and keeps pricing-only pool descriptors for single-source USD coins separate from scored exit routes.",
+    "impact": [
+      "When a high-confidence consensus combines eligible non-DEX market venues with a Curve or DEX leg, closed-session valuation re-proves the independent non-DEX subset (at least two independent non-DEX families including one hard market, observed within 30 minutes and within 50 bps of the published price) in an isolated closure-only map so it never enters DEX price derivation or weakens pool lineage.",
+      "Non-USD assets without an independent market mark now retain a fresh FX reference basis during reference-market closures even when a tracked primary price exists, unless any fresh trusted or primary price sits at or beyond the peg's depeg threshold from that FX reference. Pinned reviewed execution routes resolve the same closure-aware marks on both legs.",
+      "USD coins without a trusted primary mark continue to receive no scored execution targets (preserving the strict no-par valuation guard). Their admitted, non-conflicting USDC and USDT pools on probe-supported venues are staged separately and written to a bounded 24-hour pricing-only catalog only after atomic liquidity and price publication succeeds, exclusively to seed live pricing checks.",
+      "Staged Slipstream recovery matches direct Sugar valuation by deriving an unpriced tracked leg from the pinned spot ratio and trusted counterparty price while retaining both-tracked-token, positive-balance, and unset tracked-token priceUsd requirements (no retained-TVL epoch break is needed because it only restores parity with the primary Sugar path during Sugar outages).",
+      "Component weights, freshness budgets and the retained-TVL comparison epoch are unchanged; historical rows are not rewritten."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.72",
     "title": "Close 24h DEX volume coverage gaps without relaxing completeness rules",
     "date": "2026-12-25",

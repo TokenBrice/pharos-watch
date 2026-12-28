@@ -8,7 +8,6 @@ import {
   type DataTableSortControls,
 } from "@/components/data-table-shell";
 import { TableCell, TableRow } from "@/components/table";
-import { TablePagination, type TablePaginationProps } from "@/components/table-pagination";
 import { Button } from "@/components/ui/button";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { SafetyGradeQualifierLabels } from "@/components/safety-scores/safety-grade-qualifier-labels";
@@ -274,7 +273,6 @@ export interface SafetyScoresMatrixTableProps {
   logos?: Record<string, string>;
   sort: DataTableSortControls<V9SortKey>;
   density: TableDensity;
-  pagination: TablePaginationProps;
   selectedCompareIds: readonly string[];
   onToggleCompare: (coinId: string) => void;
   toolbar?: React.ReactNode;
@@ -286,7 +284,6 @@ export function SafetyScoresMatrixTable({
   logos,
   sort,
   density,
-  pagination,
   selectedCompareIds,
   onToggleCompare,
   toolbar,
@@ -309,7 +306,6 @@ export function SafetyScoresMatrixTable({
           density={density}
           mobileScrollHint={false}
           topSlot={toolbar}
-          pagination={pagination}
           refreshingQueryKeys={MATRIX_REFRESH_QUERY_KEYS}
           isPending={false}
         >
@@ -503,9 +499,6 @@ export function SafetyScoresMatrixTable({
             );
           })}
         </ul>
-        <div className="pharos-card-shell overflow-hidden">
-          <TablePagination {...pagination} bordered={false} />
-        </div>
       </div>
     </div>
   );

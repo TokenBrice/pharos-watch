@@ -19,7 +19,7 @@ export const producerSupplyBaselines = Symbol("producer-supply-baselines");
 export const pendingPriceChecks = Symbol("pending-price-checks");
 
 export interface PeggedAsset extends Pick<StablecoinData, "chainPartition" | "nativeChainPartition" | "circulatingNative" | "valuationPriceUsd" | "valuationObservedAtSec" |
-  "priceQuoteBasis" | "upstreamKeys" | "pricePoolKeys" | "commodityEntitlement" | "parityQuoteUnit" | "supplyObservedAtKind"> {
+  "priceQuoteBasis" | "upstreamKeys" | "pricePoolKeys" | "independentMarketMark" | "commodityEntitlement" | "parityQuoteUnit" | "supplyObservedAtKind"> {
   id: string;
   name: string;
   symbol: string;

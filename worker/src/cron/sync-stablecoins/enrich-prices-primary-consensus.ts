@@ -15,6 +15,7 @@ import {
   type PriceValidationReferences,
 } from "../../lib/price-validation";
 import { getDexAggregateRejectionReason } from "../../lib/depeg-trust-policy";
+import { hasIndependentMarketFamilies, isEligibleDexMarketMarkSource } from "../../lib/dex-api-token-pricing";
 import { computePriceConsensus, type SourcePrice } from "../../lib/price-consensus";
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import {
@@ -65,6 +66,27 @@ function isPrimaryPublicationDexAggregateEligible(
     })}`,
   );
   return reason == null;
+}
+
+/** Re-runs a DEX-backed fixed-peg consensus on its agreeing non-DEX market quotes alone, keeping their own clock. */
+function independentMarketMark(
+  sources: readonly SourcePrice[],
+  agreeSources: readonly string[],
+  pegRef: number | null,
+): PrimaryPriceWithFiatPremiumEvidence["independentMarketMark"] {
+  if (agreeSources.every(isEligibleDexMarketMarkSource)) return undefined;
+  const subset = computePriceConsensus(sources.filter((quote) => !quote.nonVotingReason && agreeSources.includes(quote.source) &&
+    isEligibleDexMarketMarkSource(quote.source) && !quote.upstreamKeys?.some(isCanonicalPricePoolKey)),
+  pegRef, DIVERGENCE_THRESHOLD_BPS, { mode: "fixed" });
+  if (subset?.confidence !== "high" || !hasIndependentMarketFamilies(subset.agreeSources)) return undefined;
+  const { observedAt, observedAtMode } = subset;
+  if (!Number.isSafeInteger(observedAt) || observedAt! <= 0 ||
+    (observedAtMode !== "upstream" && observedAtMode !== "local_fetch")) return undefined;
+  const keys = subset.agreeSources.map((source) => subset.upstreamKeysBySource?.[source] ?? []);
+  return {
+    priceUsd: subset.price, observedAtSec: observedAt!, observedAtMode, source: subset.source,
+    ...(keys.every((row) => row.length > 0) ? { upstreamKeys: [...new Set(keys.flat())].sort() } : {}),
+  };
 }
 
 export function buildPrimaryConsensusResults(params: {
@@ -397,6 +419,10 @@ export function buildPrimaryConsensusResults(params: {
         result.fiatPremiumEvidence = Object.fromEntries(resolvedRows.filter((row) => row.premiumEligible)
           .map(({ source, priceUsd, observedAtSec, upstreamKeys }) => [source, { priceUsd, observedAtSec, upstreamKeys }]));
       }
+    }
+    if (!context.navToken && consensus.confidence === "high") {
+      const mark = independentMarketMark(sources, consensus.agreeSources, pegRef);
+      if (mark) result.independentMarketMark = mark;
     }
     params.results.set(asset.id, result);
 

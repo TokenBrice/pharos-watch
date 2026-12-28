@@ -11,7 +11,6 @@ import { FilterSearchInput } from "@/components/filter-search-input";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
 import { SafetyPublicationNotice } from "@/components/safety-scores/publication-notice";
 import { useSafetyScoreFreshness } from "@/hooks/use-safety-score-freshness";
-import { TablePagination } from "@/components/table-pagination";
 import { TableToolbar } from "@/components/table-toolbar";
 import {
   SafetyCompareSelectionBar,
@@ -20,7 +19,6 @@ import {
 import { useReportCardsV9Table } from "@/hooks/api-hooks";
 import { useIsMobile } from "@/hooks/use-is-mobile";
 import { useStablecoinMcaps } from "@/hooks/use-stablecoins";
-import { useTablePagination } from "@/hooks/use-table-pagination";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import type { TableDensity } from "@/hooks/use-table-density";
 import { SiteSessionRequiredError } from "@/lib/api";
@@ -66,8 +64,6 @@ import {
 const ReportCardMiniV9 = dynamic(() => import("@/components/safety-scores/report-card-mini-v9").then((m) => m.ReportCardMiniV9), {
   loading: () => <Skeleton className="h-[274px] w-full rounded-xl" aria-label="Loading safety card" />,
 });
-
-const SAFETY_SCORES_PAGE_SIZE = 48;
 
 const SORT_OPTIONS: ReadonlyArray<{ key: V9SortKey; label: string }> = [
   { key: "overall", label: "Overall" },
@@ -449,16 +445,9 @@ export function ReportCardsV9Client({
     [cards, gradeFilter, mcapMap, pegFilter, pegTypeMap, searchQuery, sortDirection, sortKey],
   );
 
-  const pagination = useTablePagination(filteredCards, {
-    pageSize: SAFETY_SCORES_PAGE_SIZE,
-    resetPageOnTotalChange: true,
-  });
-  const { onPageChange } = pagination;
-
-  const groupedPageCards = useMemo(
-    () => groupV9CardsByGrade(pagination.paginatedRows),
-    [pagination.paginatedRows],
-  );
+  // Published grade band first, then the score order of filteredCards: a held
+  // grade stays in its band even when its raw score falls below that band.
+  const groupedCards = useMemo(() => groupV9CardsByGrade(filteredCards), [filteredCards]);
   const showGroupedCards =
     gradeFilter === "all"
     && sortKey === "overall"
@@ -468,38 +457,34 @@ export function ReportCardsV9Client({
   const handleSearchChange = useCallback(
     (value: string) => {
       setParam("q", value);
-      onPageChange(0);
     },
-    [onPageChange, setParam],
+    [setParam],
   );
 
   const handleGradeFilterChange = useCallback(
     (grade: GradeFilter) => {
       setParam("grade", grade);
-      onPageChange(0);
     },
-    [onPageChange, setParam],
+    [setParam],
   );
 
   const handleDistributionGradeSelect = useCallback(
     (grade: ReportCardGradeRange) => {
       const nextGrade: GradeFilter = gradeFilter === grade ? "all" : grade;
       setParam("grade", nextGrade);
-      onPageChange(0);
       const dataSection = document.getElementById("data");
       if (dataSection && typeof dataSection.scrollIntoView === "function") {
         dataSection.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     },
-    [gradeFilter, onPageChange, setParam],
+    [gradeFilter, setParam],
   );
 
   const handlePegFilterChange = useCallback(
     (peg: PegFilter) => {
       setParam("peg", peg);
-      onPageChange(0);
     },
-    [onPageChange, setParam],
+    [setParam],
   );
 
   const handleToggleSort = useCallback(
@@ -516,9 +501,8 @@ export function ReportCardsV9Client({
         sort: key === "overall" ? "" : key,
         dir: nextDirection === "desc" ? "" : nextDirection,
       });
-      onPageChange(0);
     },
-    [onPageChange, setParams, sortDirection, sortKey],
+    [setParams, sortDirection, sortKey],
   );
 
   const handleSortButtonChange = useCallback(
@@ -527,9 +511,8 @@ export function ReportCardsV9Client({
         sort: key === "overall" ? "" : key,
         dir: "",
       });
-      onPageChange(0);
     },
-    [onPageChange, setParams],
+    [setParams],
   );
 
   const handleViewModeChange = useCallback(
@@ -548,8 +531,7 @@ export function ReportCardsV9Client({
 
   const handleClearFilters = useCallback(() => {
     setParams({ q: "", grade: "all", peg: "all" });
-    onPageChange(0);
-  }, [onPageChange, setParams]);
+  }, [setParams]);
 
   const handleToggleCompare = useCallback((coinId: string) => {
     const next = selectedCompareIds.includes(coinId)
@@ -685,18 +667,6 @@ export function ReportCardsV9Client({
       }
     : undefined;
 
-  const paginationProps = {
-    page: pagination.effectivePage,
-    totalPages: pagination.totalPages,
-    rangeStart: pagination.rangeStart,
-    rangeEnd: pagination.rangeEnd,
-    total: pagination.totalRows,
-    onPrevious: pagination.onPreviousPage,
-    onNext: pagination.onNextPage,
-    noun: "stablecoins",
-    showControls: pagination.totalPages > 1,
-  };
-
   const showDensityToggle = viewMode === "table" && isDesktopTable;
   const toolbarNode = (
     <TableToolbar<V9ConsumerCard>
@@ -831,7 +801,7 @@ export function ReportCardsV9Client({
           </div>
         ) : viewMode === "table" ? (
           <SafetyScoresMatrixTable
-            cards={pagination.paginatedRows}
+            cards={filteredCards}
             mcapMap={mcapMap}
             logos={logos}
             sort={{
@@ -841,7 +811,6 @@ export function ReportCardsV9Client({
               getAriaSortValue,
             }}
             density={density}
-            pagination={paginationProps}
             selectedCompareIds={selectedCompareIds}
             onToggleCompare={handleToggleCompare}
             toolbar={toolbarNode}
@@ -851,16 +820,13 @@ export function ReportCardsV9Client({
             <div className="pharos-card-shell overflow-hidden">{toolbarNode}</div>
             <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {showGroupedCards
-                ? groupedPageCards.map((group) => (
+                ? groupedCards.map((group) => (
                     <Fragment key={group.grade}>
                       <GradeSectionHeader grade={group.grade} count={group.cards.length} />
                       {group.cards.map(renderCard)}
                     </Fragment>
                   ))
-                : pagination.paginatedRows.map(renderCard)}
-            </div>
-            <div className="pharos-card-shell overflow-hidden">
-              <TablePagination {...paginationProps} bordered={false} />
+                : filteredCards.map(renderCard)}
             </div>
           </div>
         )}

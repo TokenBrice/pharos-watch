@@ -326,6 +326,18 @@ export function isMetaquoterProfile(adapterProfileId: string): boolean {
   return adapterProfileId === AERO_PRICING_PROFILE;
 }
 
+/** QuoterV2/Slipstream adapters that live price probes can bind and quote. */
+export function isPricingProbeQuoterDeployment(
+  protocol: string,
+  chain: string,
+  adapterProfileId: string,
+  allowPricingTargets = false,
+): boolean {
+  return protocol === "uniswap-v3" || protocol === "pancakeswap" ||
+    (protocol === "aerodrome-slipstream" && chain === "base") ||
+    (allowPricingTargets && protocol === "aero-slipstream" && isMetaquoterProfile(adapterProfileId));
+}
+
 export async function verifyDexMeasuredExecutionDeployment(input: {
   deployment: DexMeasuredExecutionDeployment;
   blockNumber: number;

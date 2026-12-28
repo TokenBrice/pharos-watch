@@ -71,7 +71,7 @@ export interface DexLiquidityScoringSourceState {
 
 export interface DexLiquidityPoolState {
   /** Optional for pre-pricing stages. Never used as measured scoring input. */
-  pricingOnly?: {
+  aeroPricing?: {
     targets: Map<string, DexMeasuredExecutionTarget>;
     observedPoolIds?: string[];
     carryDisabled?: true;

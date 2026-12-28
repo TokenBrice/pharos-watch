@@ -572,8 +572,8 @@ describe("dex liquidity stage same-hour recovery", () => {
     h = mkSqlite(); openDbs.push(h.sqlite);
   });
 
-  const catalog = () => h.sqlite.prepare("SELECT value FROM cache WHERE key='dex-measured-pricing-only-catalog:v1'").get();
-  it.each(["ok","legacy-stage-skipped","invalid","mismatch"])("publishes retained Aero targets (%s)", async mode => {
+  const catalog = () => h.sqlite.prepare("SELECT value FROM cache WHERE key='dex-measured-aero-pricing-catalog:v1'").get();
+  it.each(["ok","degraded","legacy-stage-skipped","invalid","mismatch"])("publishes retained Aero targets (%s)", async mode => {
     const poolType = "aero-slipstream-1bp", chain = "ethereum";
     const pool = apiPool({ chain, poolType, balances: [5e4, 5e4], source: "aero-slipstream", tickSpacing: 1,
       factoryAddress: "0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2", ratioObservedAtSec: nowS() });
@@ -582,12 +582,13 @@ describe("dex liquidity stage same-hour recovery", () => {
       poolId: chain + ":" + pool.poolAddress.slice(0,-1) + i, project: "aero", tvlUsd, poolType,
       source: i === 2 ? "dl" : "direct_api",
     }));
-    vm(fetchAero).mockResolvedValueOnce(apiRes(retained.map(r => ({ ...pool, poolAddress: r.poolId.split(":")[1] }))));
+    vm(fetchAero).mockResolvedValueOnce(apiRes(retained.map(r => ({ ...pool, poolAddress: r.poolId.split(":")[1] })),
+      mode === "degraded" ? { degraded: true, degradedChains: [chain], errors: ["eth:warn"] } : {}));
     fx.current.poolMetrics.metrics.set(USDC, { stablecoinId: USDC, symbol: "USDC",
       pools: retained.map(r => ({ ...r, chain, symbol: "USDC-USDT", volumeUsd1d: null })) });
     fx.current.scores.retainedPoolsByStablecoin.set(USDC, retained.slice(0,3));
     await stageHr();
-    if (mode !== "ok") {
+    if (mode !== "ok" && mode !== "degraded") {
       const key = mode === "mismatch" ? "|" + retained[3].poolId + "|" : mode === "invalid" ? '"pricingTarget":{"schemaVersion"' : '"pricingTargetsTransported"';
       h.sqlite.prepare("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json=replace(payload_json,?,?)")
         .run(key, key.slice(0,-2) + "X" + key.at(-1));

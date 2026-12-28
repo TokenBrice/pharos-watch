@@ -12,7 +12,7 @@ import {
   type CircuitState,
 } from "../../../lib/circuit-breaker";
 import { abortError, throwIfAborted } from "../../../lib/abort";
-import type { DexApiPool } from "../../../lib/dex-api-types";
+import type { DexApiPool, DexApiPricingOnlyInvalidation } from "../../../lib/dex-api-types";
 import { DIRECT_API_POOL_MIN_TVL_USD, convertToGtNewPools, extractPriceObservations, hydrateDirectApiPoolMetadata, isEligibleDirectApiPool, makeDexApiFetchResult, normalizeDexApiPoolsForMerge } from "../../../lib/dex-api-pool-shaping";
 import { resolveStablecoinIdForDexApiToken } from "../../../lib/dex-api-token-pricing";
 import { fetchFluidPools } from "../fetch-fluid";
@@ -96,12 +96,14 @@ export interface DirectApiFetchPhaseEntry {
   authoritativeExactPoolKeys?: Set<string>;
   counts: DirectApiPoolCompactionCounts;
   measuredExecutionPools: DexApiPool[];
+  confirmedPricingOnlyInvalidations?: DexApiPricingOnlyInvalidation[];
 }
 
 export interface DirectApiFetchPhaseResult {
   results: DirectApiFetchPhaseEntry[];
   pools: DexApiPool[];
   measuredExecutionPools: DexApiPool[];
+  confirmedPricingOnlyInvalidations?: DexApiPricingOnlyInvalidation[];
   counts: DirectApiPoolCompactionCounts;
   failedSources: string[];
   /**
@@ -229,6 +231,7 @@ function compactDirectApiProviderEntry(
       (rawPool.source === "pancakeswap" ||
         rawPool.source === "uniswap-v3-shadow" ||
         rawPool.source === "aerodrome-slipstream" ||
+        rawPool.source === "aero-slipstream" ||
         rawPool.source === "fluid") &&
       hasTrackedDirectApiToken(rawPool, lookups)
     ) {
@@ -256,10 +259,12 @@ function compactDirectApiProviderEntry(
 
   // The fetch result owns this array. Replacing it here drops the raw provider
   // graph before the serialized phase advances to the next provider.
+  const confirmedPricingOnlyInvalidations = entry.result.confirmedPricingOnlyInvalidations;
   entry.result.pools = retainedPools;
   return {
     ...entry,
     ...(authoritativeExactPoolKeys ? { authoritativeExactPoolKeys } : {}),
+    ...(confirmedPricingOnlyInvalidations?.length ? { confirmedPricingOnlyInvalidations } : {}),
     counts: {
       rawPoolCount: rawPools.length,
       retainedPoolCount: retainedPools.length,
@@ -457,6 +462,7 @@ export async function runDirectApiFetchPhase(
         }, lookups, withheld),
       });
 
+      let fetchedInvalidations: DexApiPricingOnlyInvalidation[] | undefined;
       try {
         const execution = await executeDirectApiProvider(db, {
           name, circuitKey,
@@ -470,6 +476,7 @@ export async function runDirectApiFetchPhase(
           },
         }, signal);
         const result = execution.value;
+        fetchedInvalidations = result.confirmedPricingOnlyInvalidations;
         const event = directApiCircuitEventFromOutcome(circuitKey, execution.circuitOutcome);
         if (event) circuitEvents.push(event);
         const wasDegraded = result.degraded;
@@ -529,6 +536,7 @@ export async function runDirectApiFetchPhase(
         sourceWarnings.push(`${circuitKey}: ${reason}`);
         return finish(makeDexApiFetchResult([], {
           ok: false, degraded: true, errors: [reason],
+          ...(fetchedInvalidations?.length ? { confirmedPricingOnlyInvalidations: fetchedInvalidations } : {}),
         }), "bounded-sample");
       }
     },
@@ -543,6 +551,7 @@ export async function runDirectApiFetchPhase(
 
   const pools: DexApiPool[] = [];
   const measuredExecutionPools: DexApiPool[] = [];
+  const confirmedPricingOnlyInvalidations: DexApiPricingOnlyInvalidation[] = [];
   const counts: DirectApiPoolCompactionCounts = {
     rawPoolCount: 0, retainedPoolCount: 0, skippedInvalidUnitCount: 0, skippedUntrackedCount: 0,
   };
@@ -553,6 +562,9 @@ export async function runDirectApiFetchPhase(
     counts.skippedUntrackedCount += entry.counts.skippedUntrackedCount;
     pools.push(...entry.result.pools);
     measuredExecutionPools.push(...entry.measuredExecutionPools);
+    if (entry.confirmedPricingOnlyInvalidations?.length) {
+      confirmedPricingOnlyInvalidations.push(...entry.confirmedPricingOnlyInvalidations);
+    }
   }
   // Target-only copies bypass scoring normalization and need their own metadata.
   hydrateDirectApiPoolMetadata(measuredExecutionPools, lookups.contractMetaByChainAddress);
@@ -561,6 +573,7 @@ export async function runDirectApiFetchPhase(
     results: entries.map((entry) => entry.entry),
     pools,
     measuredExecutionPools,
+    ...(confirmedPricingOnlyInvalidations.length > 0 ? { confirmedPricingOnlyInvalidations } : {}),
     counts,
     failedSources: entries.flatMap((entry) => entry.failedSources),
     degradedSources: entries.flatMap((entry) => entry.degradedSources),

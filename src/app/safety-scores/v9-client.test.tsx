@@ -29,20 +29,11 @@ const query = (data: unknown, extra: Record<string, unknown> = {}) => ({
 
 const PREVIEW_PUBLISHED_AT_SEC = Date.parse("2026-10-27T08:00:00Z") / 1000;
 function expectMediaScopedMapPreloads(html: string) {
-  const links = html.match(/<link\b[^>]*rel="preload"[^>]*>/gi) ?? [];
-  const mapLinks = links.filter((tag) => tag.includes("/safety-scores/map.webp"));
+  const mapLinks = (html.match(/<link\b[^>]*rel="preload"[^>]*>/gi) ?? []).filter((tag) => tag.includes("/safety-scores/map.webp"));
   expect(mapLinks).toHaveLength(2);
-  expect(mapLinks.some((tag) =>
-    tag.includes('href="/safety-scores/map.webp?w=400"')
-    && tag.includes('media="(max-width: 639px)"')
-    && /fetchPriority="high"/i.test(tag),
-  )).toBe(true);
-  expect(mapLinks.some((tag) =>
-    tag.includes('href="/safety-scores/map.webp"')
-    && tag.includes('media="(min-width: 640px)"')
-    && /fetchPriority="high"/i.test(tag),
-  )).toBe(true);
-  expect(mapLinks.every((tag) => tag.includes('media="'))).toBe(true);
+  expect(mapLinks.some((t) => t.includes('href="/safety-scores/map.webp?w=400"') && t.includes('media="(max-width: 639px)"') && /fetchPriority="high"/i.test(t))).toBe(true);
+  expect(mapLinks.some((t) => t.includes('href="/safety-scores/map.webp"') && t.includes('media="(min-width: 640px)"') && /fetchPriority="high"/i.test(t))).toBe(true);
+  expect(mapLinks.every((t) => t.includes('media="'))).toBe(true);
 }
 
 function makePreview(overrides: Partial<SafetyScoresPreview> = {}): SafetyScoresPreview {
@@ -124,7 +115,7 @@ describe("ReportCardsV9Client", () => {
   it("defaults to the sortable Matrix Table with all columns and toggles to Grid view", async () => {
     await renderClient();
     const table = screen.getByTestId("safety-scores-matrix-table");
-    expect(within(table).getAllByTestId("safety-matrix-row")).toHaveLength(2);
+    expect(getMatrixRows()).toHaveLength(2);
     for (const col of [/Coin/, /Grade \/ Score/, /Backing/, /Exit/, /Control/, /Top Driver \/ Cap/, /MCap/, /Peg/]) {
       expect(within(table).getByRole("columnheader", { name: col })).toBeTruthy();
     }
@@ -141,33 +132,20 @@ describe("ReportCardsV9Client", () => {
   });
 
   it("supports inline search, URL filter sync, column sorting, and compare selection", async () => {
-    await renderWithCards([
-      usdcCard(),
-      usdtCard(),
-      makeV9Card({ id: "eurs-stasis", grade: "C", score: 60 }),
-    ]);
-
-    const searchInput = screen.getByLabelText(/Search safety scores/);
-    const jump = screen.getByRole("link", { name: "Find a coin" });
+    await renderWithCards([usdcCard(), usdtCard(), makeV9Card({ id: "eurs-stasis", grade: "C", score: 60 })]);
+    const searchInput = screen.getByLabelText(/Search safety scores/), jump = screen.getByRole("link", { name: "Find a coin" });
     expect(searchInput.closest(jump.getAttribute("href")!)?.getAttribute("tabindex")).toBe("-1");
     fireEvent.change(searchInput, { target: { value: "tether" } });
-    expect(window.location.search).toContain("q=tether");
-    expect(getMatrixRows()).toHaveLength(1);
-    expect(getMatrixRows()[0].textContent).toContain("USDT");
-
+    expect([window.location.search.includes("q=tether"), getMatrixRows().length, getMatrixRows()[0].textContent?.includes("USDT")]).toEqual([true, 1, true]);
     fireEvent.change(searchInput, { target: { value: "" } });
     expect(getMatrixRows()).toHaveLength(3);
-
     const table = screen.getByTestId("safety-scores-matrix-table");
     fireEvent.click(within(table).getByLabelText(/Select USD Coin \(USDC\) to compare/));
     fireEvent.click(within(table).getByLabelText(/Select Tether \(USDT\) to compare/));
     expect(window.location.search).toContain("compare=usdc-circle");
-    expect(within(screen.getByTestId("safety-compare-bar")).getByRole("link", { name: /Compare 2 coins/ }).getAttribute("href"))
-      .toBe("/compare/?coins=usdc-circle,usdt-tether");
-
+    expect(within(screen.getByTestId("safety-compare-bar")).getByRole("link", { name: /Compare 2 coins/ }).getAttribute("href")).toBe("/compare/?coins=usdc-circle,usdt-tether");
     fireEvent.click(within(table).getByRole("button", { name: "Sort by Grade / Score" }));
-    expect(window.location.search).toContain("dir=asc");
-    expect(getMatrixRows()[0].textContent).toContain("EURS");
+    expect([window.location.search.includes("dir=asc"), getMatrixRows()[0].textContent?.includes("EURS")]).toEqual([true, true]);
   });
 
   it("hydrates active grade, peg, sort, search, density, compare, and view state from URL query params", async () => {
@@ -192,14 +170,15 @@ describe("ReportCardsV9Client", () => {
     expect(getMatrixRows()).toHaveLength(2);
   });
 
-  it("paginates large sets and displays Page X of Y controls", async () => {
-    await renderWithCards(Array.from({ length: 55 }, (_, i) => makeV9Card({ id: `coin-${String(i).padStart(3, "0")}`, grade: "B", score: 75 - (i % 10) })));
-    expect(getMatrixRows()).toHaveLength(48);
-    expect(screen.getAllByText("Page 1 of 2").length).toBeGreaterThan(0);
-
-    fireEvent.click(screen.getAllByRole("button", { name: "Go to next page" })[0]);
-    expect(getMatrixRows()).toHaveLength(7);
-    expect(screen.getAllByText("Page 2 of 2").length).toBeGreaterThan(0);
+  it("renders every coin in both views and keeps a held A- in the A band", async () => {
+    await renderWithCards([usdtCard(), makeV9Card({ id: "held", grade: "A-", score: 70, gradeHold: { rawGrade: "B", heldFromGenerationId: "g" } }),
+      ...Array.from({ length: 53 }, (_, i) => makeV9Card({ id: `c${i}`, grade: "C", score: 60 }))]);
+    expect(getMatrixRows()).toHaveLength(55);
+    fireEvent.click(screen.getAllByRole("button", { name: "Grid" })[0]);
+    const cards = await screen.findAllByTestId("v9-card");
+    expect(cards).toHaveLength(55);
+    expect(cards[0].textContent).toBe("held");
+    expect(screen.getAllByText(/^\d+ coins?$/).map((el) => el.textContent)).toEqual(["1 coin", "1 coin", "53 coins"]);
   });
 
   it("never leaks raw (A) or (B) cause codes in the scoring note and uses Control for compact pillar sort", async () => {
@@ -244,63 +223,43 @@ describe("ReportCardsV9Client", () => {
 
   it("keeps the high-priority PNG preview when the WebP derivative is missing or fails", async () => {
     await renderClient();
-    const preview = screen.getByRole("link", { name: "Open the Safety Score Map" });
-    const image = preview.querySelector("img")!;
-    expect([image.getAttribute("src"), image.getAttribute("fetchPriority")]).toEqual(["/safety-scores/map.webp", "high"]);
+    const preview = screen.getByRole("link", { name: "Open the Safety Score Map" }), image = preview.querySelector("img")!;
+    expect([image.getAttribute("src"), image.getAttribute("fetchPriority"), preview.querySelectorAll("img").length]).toEqual(["/safety-scores/map.webp", "high", 1]);
     expect(preview.querySelector('picture > source[srcset="/safety-scores/map.webp?w=400"]')).not.toBeNull();
-    expect(preview.querySelectorAll("img")).toHaveLength(1);
-
     fireEvent.error(image);
-    expect([image.getAttribute("src"), image.getAttribute("fetchPriority"), image.getAttribute("alt")]).toEqual(["/safety-scores/map.png", "high", ""]);
-    expect(preview.querySelector("picture > source")).toBeNull();
-    expect(preview.querySelectorAll("img")).toHaveLength(1);
+    expect([image.getAttribute("src"), image.getAttribute("fetchPriority"), image.getAttribute("alt"), preview.querySelector("picture > source"), preview.querySelectorAll("img").length]).toEqual(["/safety-scores/map.png", "high", "", null, 1]);
     expect(preview.textContent).not.toContain("Full market map");
-
     fireEvent.error(image);
-    expect(preview.querySelector("img")).toBeNull();
-    expect(preview.textContent).toContain("Full market map");
+    expect([preview.querySelector("img"), preview.textContent?.includes("Full market map")]).toEqual([null, true]);
   });
 
   it.each(["held", "current"] as const)("distinguishes a %s publication from its age while retaining ratings", async (status) => {
     vi.useFakeTimers({ now: 1_800_000_000_000 });
-    const nowSec = Math.floor(Date.now() / 1000);
-    const response = mockCards([usdcCard()], { updatedAt: nowSec - 7_200 }, { dataUpdatedAt: nowSec * 1000 });
-    if (status === "held") Object.assign(response.publicationHealth, {
-      status, heldSinceSec: nowSec - 60, attemptedAtSec: nowSec,
-      reasons: [{ code: "assessment-failed", detail: "internal assessment detail" }],
-    });
+    const nowSec = Math.floor(Date.now() / 1000), response = mockCards([usdcCard()], { updatedAt: nowSec - 7_200 }, { dataUpdatedAt: nowSec * 1000 });
+    if (status === "held") Object.assign(response.publicationHealth, { status, heldSinceSec: nowSec - 60, attemptedAtSec: nowSec, reasons: [{ code: "assessment-failed", detail: "internal assessment detail" }] });
     await renderClient();
     act(() => vi.advanceTimersByTime(50)); // Hydrate before the age crossing.
     expect(Boolean(screen.queryByText(/Ratings are held/))).toBe(status === "held");
     expect(document.body.textContent).not.toMatch(/assessment-failed|internal assessment detail|Safety Scores as of/i);
     act(() => vi.advanceTimersByTime(950));
     expectText(/Safety Scores as of .*UTC/);
-    expect(Boolean(screen.queryByText(/Ratings are held/))).toBe(status === "held");
-    expect(getMatrixRows()[0].textContent).toContain("USDC");
+    expect([Boolean(screen.queryByText(/Ratings are held/)), getMatrixRows()[0].textContent?.includes("USDC")]).toEqual([status === "held", true]);
   });
 
   it("filters technical gaps separately from NR while retaining rated partial cards", async () => {
-    await renderWithCards([
-      makeReportCardsV9PartialCard("exit", "B", { id: "partial", score: 75 }),
-      makeReportCardsV9PipelineGapCard("control", "A", { id: "gap" }),
-      makeV9Card({ id: "nr", score: null, grade: "NR" }),
-    ]);
+    await renderWithCards([makeReportCardsV9PartialCard("exit", "B", { id: "partial", score: 75 }), makeReportCardsV9PipelineGapCard("control", "A", { id: "gap" }), makeV9Card({ id: "nr", score: null, grade: "NR" })]);
     for (const [label, expected] of [["Pipeline gap (1)", "gap"], ["NR (1)", "nr"], ["B (1)", "partial"]] as const) {
       fireEvent.click(screen.getAllByRole("button", { name: label })[0]);
-      expect(getMatrixRows()).toHaveLength(1);
-      expect(getMatrixRows()[0].textContent).toContain(expected);
+      expect([getMatrixRows().length, getMatrixRows()[0].textContent?.includes(expected)]).toEqual([1, true]);
     }
   });
 
   it("labels non-USD non-commodity pegs as other pegs and keeps peg filter usable without supply", async () => {
     const { unmount } = await renderWithCards([usdcCard(), makeV9Card({ id: "eurs-stasis", grade: "B", score: 75 })]);
     fireEvent.click(screen.getAllByRole("button", { name: "Other pegs" })[0]);
-    expect(getMatrixRows()).toHaveLength(1);
-    expect(getMatrixRows()[0].textContent).toContain("EURS");
+    expect([getMatrixRows().length, getMatrixRows()[0].textContent?.includes("EURS")]).toEqual([1, true]);
     expectText(/· other peg/);
-    unmount();
-
-    noSupply();
+    unmount(); noSupply();
     await renderWithCards([usdcCard(), usdtCard()]);
     fireEvent.click(screen.getAllByRole("button", { name: "USD" })[0]);
     expect(getMatrixRows()).toHaveLength(2);
@@ -317,54 +276,34 @@ describe("ReportCardsV9Client", () => {
   });
 
   it.each(["loading", "failed"])("keeps ratings visible when the independent supply query is %s", async (state) => {
-    mocks.useStablecoins.mockReturnValue(query(undefined, {
-      isLoading: state === "loading", isPending: state === "loading", error: state === "failed" ? new Error("Supply unavailable") : null,
-    }));
+    mocks.useStablecoins.mockReturnValue(query(undefined, { isLoading: state === "loading", isPending: state === "loading", error: state === "failed" ? new Error("Supply unavailable") : null }));
     await renderClient();
-    expect(getMatrixRows()).toHaveLength(2);
-    expect(screen.getAllByText("Supply unavailable")).toHaveLength(2);
-    expectNoRole("img", { name: /by supply/ });
-    expectNoText("0%");
-    expectNoText("$0.00");
+    expect([getMatrixRows().length, screen.getAllByText("Supply unavailable").length]).toEqual([2, 2]);
+    expectNoRole("img", { name: /by supply/ }); expectNoText("0%"); expectNoText("$0.00");
   });
 
   it("labels partial supply headlines and renders observed zero dollars without zero-denominator %", async () => {
     mocks.useStablecoins.mockReturnValue(query({ mcaps: { "asset-a": 100, "asset-b": null }, updatedAt: 1 }));
     const { unmount } = await renderClient();
     expect(getMatrixRows()).toHaveLength(2);
-    expectText("Known supply in A/B");
-    expectText(/1\/2 rated assets observed/);
-    expectNoText("Supply in A/B");
-    expectText("By known supply");
-    expectText("$100.00 · 1 of 2 rated");
-    expectText(/Supply unavailable for 1 rated asset: excluded, not counted as zero/);
+    expectText("Known supply in A/B"); expectText(/1\/2 rated assets observed/); expectNoText("Supply in A/B");
+    expectText("By known supply"); expectText("$100.00 · 1 of 2 rated"); expectText(/Supply unavailable for 1 rated asset: excluded, not counted as zero/);
     unmount();
-
     mocks.useStablecoins.mockReturnValue(query({ mcaps: { "asset-a": 0, "asset-b": 0 }, updatedAt: 1 }));
     await renderClient();
-    expectText("$0.00");
-    expectNoText("0%");
-    expect(getMatrixRows()).toHaveLength(2);
+    expectText("$0.00"); expectNoText("0%"); expect(getMatrixRows()).toHaveLength(2);
   });
 
   it("preserves focus and map fallback through live handoff", async () => {
-    holdPreviewClock();
-    mocks.useReportCardsV9.mockReturnValue(query(undefined, { isLoading: true }));
-    noSupply();
-    const preview = makePreview();
-    const page = () => <Island initialPreview={preview}><Loading preview={preview} /></Island>;
-
+    holdPreviewClock(); mocks.useReportCardsV9.mockReturnValue(query(undefined, { isLoading: true })); noSupply();
+    const preview = makePreview(), page = () => <Island initialPreview={preview}><Loading preview={preview} /></Island>;
     const html = renderToStaticMarkup(page());
     expectMediaScopedMapPreloads(html);
-    expect(html).toContain("Grades as of 2026-10-27");
-    expect(html).toContain('href="/stablecoin/asset-a/"');
+    expect(html).toContain("Grades as of 2026-10-27"); expect(html).toContain('href="/stablecoin/asset-a/"');
     mocks.useReportCardsV9.mockClear();
     const { container, rerender } = renderWithQueryClient(page(), new QueryClient());
-    const previewJump = screen.getByRole("link", { name: "View grades" }).getAttribute("href");
-    const link = screen.getByText("Asset A").closest("a")!;
-    const image = container.querySelector("img")!;
-    fireEvent.error(image);
-    link.focus();
+    const previewJump = screen.getByRole("link", { name: "View grades" }).getAttribute("href"), link = screen.getByText("Asset A").closest("a")!, image = container.querySelector("img")!;
+    fireEvent.error(image); link.focus();
     const flush = container.innerHTML;
     await act(() => import("./v9-client"));
     expect(mocks.useReportCardsV9).toHaveBeenCalled();
@@ -373,23 +312,19 @@ describe("ReportCardsV9Client", () => {
     expect(container.querySelector("img")).toBe(image);
     expectPreviewFacts();
     expect(screen.getByRole("group", { name: "Ecosystem safety overview" }).textContent).not.toMatch(/[0-9]/);
-
     image.closest("a")!.focus();
     mockCards([makeV9Card({ id: "asset-a", grade: "C", score: 55 })], { updatedAt: PREVIEW_PUBLISHED_AT_SEC });
     rerender(page());
-    expect(screen.getByRole("link", { name: "Find a coin" }).getAttribute("href")).toBe(previewJump);
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "Open the Safety Score Map" }));
-    expect(container.querySelector("img")?.getAttribute("src")).toBe("/safety-scores/map.png");
+    expect([screen.getByRole("link", { name: "Find a coin" }).getAttribute("href"), container.querySelector("img")?.getAttribute("src"), getMatrixRows().length])
+      .toEqual([previewJump, "/safety-scores/map.png", 1]);
     expectNoText("Grades as of 2026-10-27");
-    expect(getMatrixRows()).toHaveLength(1);
   });
 
   it("keeps focus on the preview coin link when a paused ratings request resumes", async () => {
-    holdPreviewClock();
-    const preview = makePreview();
+    holdPreviewClock(); const preview = makePreview();
     mocks.useReportCardsV9.mockReturnValue(query(undefined, { isPending: true, fetchStatus: "paused" }));
-    const { rerender } = await renderClient(preview);
-    const link = screen.getByText("Asset A").closest("a")!;
+    const { rerender } = await renderClient(preview), link = screen.getByText("Asset A").closest("a")!;
     link.focus();
     mocks.useReportCardsV9.mockReturnValue(query(undefined, { isPending: true, isLoading: true, fetchStatus: "fetching" }));
     rerender(<ReportCardsV9Client initialPreview={preview} />);
@@ -398,12 +333,9 @@ describe("ReportCardsV9Client", () => {
 
   it.each([new SiteSessionRequiredError("/ratings", 401, null), new ApiFetchError("/ratings", 401, null), new Error("Ratings unavailable")])(
     "retains the preview on %s", async (error) => {
-      mocks.freshnessNotices.mockClear();
-      holdPreviewClock();
+      mocks.freshnessNotices.mockClear(); holdPreviewClock();
       mocks.useReportCardsV9.mockReturnValue(query(undefined, { error }));
-      await renderPreview();
-      expectPreviewFacts();
-      expectNoRole("alert");
+      await renderPreview(); expectPreviewFacts(); expectNoRole("alert");
       if (error instanceof SiteSessionRequiredError) expect(mocks.freshnessNotices).not.toHaveBeenCalled();
       else expect(mocks.freshnessNotices).toHaveBeenCalledWith(expect.objectContaining({ error, onRetry: expect.any(Function) }));
     },
@@ -414,11 +346,8 @@ describe("ReportCardsV9Client", () => {
     ["admitted live downgrade", [makeV9Card({ id: "asset-a", grade: "F", score: 30 })], PREVIEW_PUBLISHED_AT_SEC + 600, {}, false],
     ["refetch failure with accepted live data", [makeV9Card({ id: "asset-a", grade: "C", score: 55 })], PREVIEW_PUBLISHED_AT_SEC + 600, { error: new Error("Refetch failed") }, false],
   ] as const)("supersedes the build preview on %s", async (_label, cards, updatedAt, queryExtra, expectEmpty) => {
-    mockCards([...cards], { updatedAt }, queryExtra);
-    await renderPreview();
-    expectNoText("Grades as of 2026-10-27");
-    if (expectEmpty) expectText(/No coins match this filter/);
-    else expect(getMatrixRows()).toHaveLength(1);
+    mockCards([...cards], { updatedAt }, queryExtra); await renderPreview(); expectNoText("Grades as of 2026-10-27");
+    if (expectEmpty) expectText(/No coins match this filter/); else expect(getMatrixRows()).toHaveLength(1);
   });
 
   it("keeps the grade qualifiers when live data replaces the preview", async () => {
@@ -429,75 +358,46 @@ describe("ReportCardsV9Client", () => {
   it("keeps the dated preview when the live publication is older, and lets a changed methodology win", async () => {
     holdPreviewClock();
     const older = mockCards([makeV9Card({ id: "asset-a", grade: "C", score: 55 })], { updatedAt: PREVIEW_PUBLISHED_AT_SEC - 600 });
-    const { unmount } = await renderPreview();
-    expectPreviewFacts();
-    unmount();
-
-    mocks.useReportCardsV9.mockReturnValue(query({
-      ...older,
-      safetyScoreIdentity: { ...older.safetyScoreIdentity, methodologyVersion: "9.1" },
-      methodology: { ...older.methodology, version: "9.1" },
-    }));
-    await renderPreview();
-    expectNoText(/Grades as of 2026-10-27/);
-    expect(getMatrixRows()).toHaveLength(1);
+    const { unmount } = await renderPreview(); expectPreviewFacts(); unmount();
+    mocks.useReportCardsV9.mockReturnValue(query({ ...older, safetyScoreIdentity: { ...older.safetyScoreIdentity, methodologyVersion: "9.1" }, methodology: { ...older.methodology, version: "9.1" } }));
+    await renderPreview(); expectNoText(/Grades as of 2026-10-27/); expect(getMatrixRows()).toHaveLength(1);
   });
 
-  it.each([
-    ["loading", 1000], ["paused", 1000], ["failed", 1000], ["failed", 2_147_484_647],
-  ] as const)("expires a mounted preview while ratings remain %s (%i ms before expiry)", async (state, delay) => {
-    vi.useFakeTimers();
-    const timeout = vi.spyOn(globalThis, "setTimeout");
-    const preview = makePreview();
-    vi.setSystemTime(new Date(preview.expiresAtSec * 1000 - delay));
-    mocks.useReportCardsV9.mockReturnValue(query(undefined, {
-      isLoading: state === "loading", isPending: state !== "failed", error: state === "failed" ? new Error("Ratings unavailable") : null,
-    }));
-    noSupply();
-    await renderClient(preview);
-    act(() => vi.advanceTimersByTime(0));
-    expect(timeout).toHaveBeenCalledWith(expect.any(Function), Math.min(delay, 2_147_483_647));
-    act(() => vi.advanceTimersByTime(delay - 1));
-    expectPreviewFacts();
-    act(() => vi.advanceTimersByTime(1));
-    expectNoText(/Grades as of 2026-10-27/);
-    if (state !== "loading") expect(screen.getByRole("alert").textContent).toContain("Legacy ratings are not used as a fallback");
-    vi.useRealTimers();
-  });
+  it.each([["loading", 1000], ["paused", 1000], ["failed", 1000], ["failed", 2_147_484_647]] as const)(
+    "expires a mounted preview while ratings remain %s (%i ms before expiry)", async (state, delay) => {
+      vi.useFakeTimers(); const timeout = vi.spyOn(globalThis, "setTimeout"), preview = makePreview();
+      vi.setSystemTime(new Date(preview.expiresAtSec * 1000 - delay));
+      mocks.useReportCardsV9.mockReturnValue(query(undefined, { isLoading: state === "loading", isPending: state !== "failed", error: state === "failed" ? new Error("Ratings unavailable") : null }));
+      noSupply(); await renderClient(preview); act(() => vi.advanceTimersByTime(0));
+      expect(timeout).toHaveBeenCalledWith(expect.any(Function), Math.min(delay, 2_147_483_647));
+      act(() => vi.advanceTimersByTime(delay - 1)); expectPreviewFacts();
+      act(() => vi.advanceTimersByTime(1)); expectNoText(/Grades as of 2026-10-27/);
+      if (state !== "loading") expect(screen.getByRole("alert").textContent).toContain("Legacy ratings are not used as a fallback");
+    },
+  );
 
   it("drops an expired preview after hydration and falls back to the neutral unavailable state", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-31T00:00:00Z"));
-    mocks.useReportCardsV9.mockReturnValue(query(undefined));
-    noSupply();
-    await renderPreview();
-    act(() => { vi.advanceTimersByTime(0); });
+    vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-31T00:00:00Z"));
+    mocks.useReportCardsV9.mockReturnValue(query(undefined)); noSupply();
+    await renderPreview(); act(() => { vi.advanceTimersByTime(0); });
     expectNoText(/Grades as of 2026-10-27/);
     expect(screen.getByRole("alert").textContent).toContain("Legacy ratings are not used as a fallback");
-    vi.useRealTimers();
   });
 
   it("gates the Compact/Spacious density toggle to desktop table view (>= 1024px)", async () => {
+    const controls = [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const;
     installMatchMediaMock(false);
     const { unmount } = await renderClient();
-    for (const [role, name] of [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const) {
-      expect(screen.getAllByRole(role, { name }).length).toBeGreaterThan(0);
-    }
+    for (const [role, name] of controls) expect(screen.getAllByRole(role, { name }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("radio", { name: "Spacious rows" })[0]);
     expect(window.location.search).toContain("density=spacious");
-    unmount();
-
-    installMatchMediaMock(true);
+    unmount(); installMatchMediaMock(true);
     await renderClient();
-    for (const [role, name] of [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const) {
-      expectNoRole(role, { name });
-    }
+    for (const [role, name] of controls) expectNoRole(role, { name });
     mocks.useReportCardsV9.mockReturnValue(query(undefined, { error: new Error("Ratings unavailable") }));
-    mocks.freshnessNotices.mockClear();
-    holdPreviewClock();
+    mocks.freshnessNotices.mockClear(); holdPreviewClock();
     await renderPreview();
     expect(mocks.freshnessNotices).toHaveBeenCalledWith(expect.objectContaining({ hasData: false }));
-    vi.useRealTimers();
   });
 
   it("filters untracked compare URL IDs before applying the compare slot cap", async () => {

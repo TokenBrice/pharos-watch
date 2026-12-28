@@ -1,14 +1,27 @@
 [
   {
-    "version": "7.78",
+    "version": "7.79",
     "title": "Aero Slipstream executable prices and dynamic fee checks",
     "date": "2026-12-28",
-    "effectiveAt": 1798416000,
-    "summary": "Wave B checks live Aero V3 sells against the same pool’s starting spot price. This catches a high fee even when the small and large trades agree.",
+    "effectiveAt": 1798419600,
+    "summary": "Wave B checks live Aero V3 sells against the same pool’s starting spot price via a generation-fenced Aero pricing catalog. This catches a high dynamic fee even when the small and large trades agree.",
     "impact": [
-      "Only retained direct pools with verified factory membership and registered token decimals qualify. Pricing covers Base, Ethereum, OP Mainnet, Arbitrum, Ink and both Arc factories. Robinhood is configured and awaits a registered USDC or USDT counterparty. Exit scoring stays unchanged.",
+      "Only retained direct Aero Slipstream pools with verified factory membership and registered token decimals qualify in the separate Aero catalog. Pricing covers Base, Ethereum, OP Mainnet, Arbitrum, Ink and both Arc factories. Robinhood is configured and awaits a registered USDC or USDT counterparty. Exit scoring stays unchanged.",
       "Both sells must move the pool price in the expected direction and return no more than spot. The $1,000 sell may trail spot by at most 35 basis points. The $10,000 depth check retains the 200 basis point limit. Pharos uses the actual proceeds after fees.",
       "A separate USDC or USDT dollar quote converts proceeds. Checks require $50,000 in retained liquidity and consensus votes require $100,000. A confirmation receipt must match the selected adapter."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "7.78",
+    "title": "Preserve non-DEX consensus marks for closures and keep single-source USD AMM checks fed",
+    "date": "2026-12-27",
+    "effectiveAt": 1798412400,
+    "summary": "Pricing v7.78 records the independent non-DEX market subset alongside mixed DEX-backed consensus prices for closed-session valuation and reads the separate 24-hour pricing-only pool catalog so single-source USD coins keep independent on-chain AMM corroboration without relaxing the no-par valuation rule.",
+    "impact": [
+      "High-confidence non-NAV consensus prices that mix eligible non-DEX venues with a DEX or Curve leg now also retain the re-proven non-DEX market subset (at least two independent non-DEX families including one hard market, excluding non-voting quotes and cleared on nominal resets) on its own clock for closed-session exit valuation without changing price selection or DEX lineage.",
+      "Pre-consensus executable AMM probes and single-source market checks now merge the bounded 24-hour pricing-only catalog behind active and shadow scored inventories (without masking scored-lane read errors), restoring live $50K and $100K USDC and USDT pool corroboration on Uniswap V3, Uniswap V4, PancakeSwap V3, Aerodrome Slipstream and reviewed Aero Metaquoter deployments while keeping single-source USD coins out of scored liquidity targets."
     ],
     "commits": [],
     "reconstructed": false

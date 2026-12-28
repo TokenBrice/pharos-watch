@@ -87,7 +87,7 @@ export function buildDexLiquidityCronMetadata(params: {
     "stagedSkippedByAuthoritativeProtocolCount" | "stagedSkipDimensions" |
     "registryRowsRead" | "registryMultiSourcePools" |
     "registryFamilyBySource" | "stagedWritebackRows" | "stagedWritebackSkippedUntrustedIds" |
-    "pricingOnly" | "poolRejections" | "deadPoolUnindexedChainSkips" | "priceRefresh"> & {
+    "aeroPricing" | "poolRejections" | "deadPoolUnindexedChainSkips" | "priceRefresh"> & {
     registryEvaluatedAtSec?: number;
     directApiIntegration: Pick<DexLiquidityPoolState["directApiIntegration"],
       "acceptedByProtocolChain" | "excludedByReason">;
@@ -124,8 +124,8 @@ export function buildDexLiquidityCronMetadata(params: {
     ...sourceFamilyDriftFlags,
     ...(scoreState.analysis.sourceCoverage.qualityDriftFlags ?? []),
     ...getDexLiquiditySourceQualityReasons(sourceState),
-    ...(poolState.pricingOnly?.invalidPricingTargetCount ? ["pricing-catalog-invalid-target"] : []),
-    ...(poolState.pricingOnly?.carryDisabled ? ["pricing-catalog-carry-disabled"] : []),
+    ...(poolState.aeroPricing?.invalidPricingTargetCount ? ["pricing-catalog-invalid-target"] : []),
+    ...(poolState.aeroPricing?.carryDisabled ? ["pricing-catalog-carry-disabled"] : []),
   ])];
   return {
     ...(persistence.skippedReason === "required-baseline-read-failed"
@@ -177,7 +177,7 @@ export function buildDexLiquidityCronMetadata(params: {
     dexPriceDiagnostics,
     pricingCatalog: params.persistenceState.pricingCatalog,
     pricingCarryRead: params.persistenceState.pricingCarryRead,
-    invalidPricingTargetCount: poolState.pricingOnly?.invalidPricingTargetCount,
+    invalidPricingTargetCount: poolState.aeroPricing?.invalidPricingTargetCount,
     fallbackMode: [...new Set(sourceState.fallbackSignals)],
     fallbackCounters: scoreState.diagnostics.fallbackCounters,
     retainedDeadPoolExclusions: scoreState.diagnostics.deadPoolExclusions,
