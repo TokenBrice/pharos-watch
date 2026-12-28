@@ -15,6 +15,7 @@ export interface DatedReviewExpiryItem {
   expiryMs: number;
   expired: boolean;
   invalid: boolean;
+  missingDateLabel?: string;
   daysDelta: number | null;
 }
 
@@ -25,23 +26,39 @@ export interface DatedReviewExpiryReport {
   totalEntries: number;
   totalExpired: number;
   totalInvalid: number;
+  totalMissingDate: number;
   groups: { registry: string; items: DatedReviewExpiryItem[] }[];
+}
+
+export interface TrackedDirectorySizeReport {
+  available: boolean;
+  totalBytes: number;
+  totalFiles: number;
+  directories: { dir: string; bytes: number; files: number }[];
 }
 
 export interface WeeklyCurationDigestModule {
   EXPIRY_LOOKAHEAD_DAYS: number;
   analyzeDatedReviewExpiries: (
-    registries: readonly { registry: string; entries: readonly { id: string; expiresAt: string | number | null | undefined }[] }[],
+    registries: readonly {
+      registry: string;
+      entries: readonly { id: string; expiresAt: string | number | null | undefined; missingDateLabel?: string }[];
+    }[],
     nowMs?: number,
     lookaheadDays?: number,
   ) => DatedReviewExpiryReport;
   buildDatedReviewRegistries: (
     horizonMs: number,
-  ) => readonly { registry: string; entries: readonly { id: string; expiresAt: string | number | null | undefined }[] }[];
+  ) => readonly {
+    registry: string;
+    entries: readonly { id: string; expiresAt: string | number | null | undefined; missingDateLabel?: string }[];
+  }[];
   collectDatedReviewExpiries: (nowMs?: number, lookaheadDays?: number) => DatedReviewExpiryReport;
   renderDatedReviewExpiries: (report: DatedReviewExpiryReport) => string;
   analyzeAnnotationQueue: (queueText: string, curatedTimestamps: number[], generation: object, nowMs: number) => unknown;
   renderQueueHealth: (report: unknown) => string;
+  measureTrackedDirectorySizes: (root?: string, topN?: number) => TrackedDirectorySizeReport;
+  renderTrackedDirectorySizes: (report: TrackedDirectorySizeReport) => string;
 }
 
 export async function loadDigestModule(): Promise<WeeklyCurationDigestModule> {

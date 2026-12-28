@@ -343,7 +343,7 @@ For shared test-only fixtures, harness setup, and builders, use a sibling `*.tes
 
 The V9 resource family separates the measured `safety-score-v9-resource-probe.test-support.ts` entry from `safety-score-v9-resource-fixture.test-support.ts` setup/correctness inspection, while keeping the diagnostic-only `heavy-warm` wrapper in `worker/scripts/lib/v9-resource-heavy-warm-probe.ts` outside the `*.test-support.ts` corpus and PR compute closure. `safety-score-v9-resource-budget.test-support.ts` owns production-config-derived bundling, fail-closed AST phase instrumentation, child isolation, Queue LPT scheduling and diagnostic reports. Fixture generation and migration code must never enter the measured module graph; full correctness decoding runs in parallel only after both `live` and `hard-cap` children exit.
 
-The resource diagnostic CLI's failure-mode tests live in [`worker/scripts/__tests__/measure-v9-resource.test.ts`](../worker/scripts/__tests__/measure-v9-resource.test.ts), alongside the Worker tooling entry rather than in cross-boundary root scripts.
+The resource diagnostic CLI's failure-mode tests live in [`worker/scripts/__tests__/measure-v9-resource.test.ts`](../worker/scripts/__tests__/measure-v9-resource.test.ts), alongside the Worker tooling entry rather than in cross-boundary root scripts. Offline heavy-worker memory qualification diagnostics run via `node scripts/maintenance/qualify-worker-memory.mjs --out-dir <new-directory> [--runs 5]` (read-only offline probe of cold heavy entry, charts loader, warm compute/store/archive, and accepted readers; no remote calls).
 
 Helpers used across test families live in the shared homes instead:
 

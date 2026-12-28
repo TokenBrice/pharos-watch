@@ -15,6 +15,7 @@ export { ALWAYS_RUN_TEST_FILES };
 const RESERVE_TESTS = "worker/src/cron/reserve-adapters/__tests__";
 const CORPUS_OWNERS = [`${RESERVE_TESTS}/adapter-corpus.test.ts`, `${RESERVE_TESTS}/makina-strategy.test.ts`];
 const FILESYSTEM_OWNERS: Readonly<Record<string, string[]>> = {
+  ".gitignore": ["scripts/__tests__/run-generated-artifacts.test.ts"],
   "worker/src/cron/reserve-adapters/falcon.ts": ["scripts/__tests__/check-stablecoin-data.test.ts"],
   [`${RESERVE_TESTS}/fixtures/jpmorgan-nav.html`]: [...CORPUS_OWNERS, "worker/src/cron/__tests__/yield-optional-rpc-pacing.test.ts"],
   [`${RESERVE_TESTS}/fixtures/makina-strategy.json`]: [...CORPUS_OWNERS, "worker/src/cron/__tests__/sync-live-reserves.test.ts"],

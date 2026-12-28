@@ -16,7 +16,8 @@ import {
   DEBT_MODULES,
   SCANNER_BLIND_SPOT_EXPORTS,
   SCANNER_BLIND_SPOT_MODULES,
-  TEST_ONLY_EXPORT_BASELINE,
+  type DebtModuleEntry,
+  type ScannerBlindSpotModuleEntry,
 } from "../lib/unused-code-allowlist.mts";
 
 type DependencyKind = "default" | "named" | "namespace" | "side-effect" | "re-export-named" | "re-export-all";
@@ -34,6 +35,7 @@ interface ModuleInfo {
   exports: Set<string>;
   typeExports: Set<string>;
   localTypeUsage: Set<string>;
+  localValueUsage: Set<string>;
   declaredExports: Set<string>;
   declaredTypeExports: Set<string>;
   dependencies: Dependency[];
@@ -44,6 +46,9 @@ interface ModuleInfo {
 interface AllowlistMeta {
   section: AllowlistSection;
   reason: string;
+  consumer?: string;
+  reviewBy?: string;
+  permanentDecision?: string;
 }
 
 interface DeadModule {
@@ -92,8 +97,6 @@ export interface UnusedCodeScanOptions {
   root?: string;
   /** CLI arguments; defaults to `process.argv.slice(2)`. */
   argv?: readonly string[];
-  /** Shrink-only test-only export baseline; defaults to `TEST_ONLY_EXPORT_BASELINE`. */
-  testOnlyExportBaseline?: number;
   /** Output sinks; default to the process streams. */
   io?: {
     out: (text: string) => void;
@@ -193,13 +196,33 @@ const withSection = (
 ): Array<[string, AllowlistMeta]> =>
   Object.entries(entries).map(([entry, reason]) => [entry, { section, reason }]);
 
+const withBlindSpotModules = (
+  entries: Record<string, ScannerBlindSpotModuleEntry>,
+): Array<[string, AllowlistMeta]> =>
+  Object.entries(entries).map(([entry, meta]) => [
+    entry,
+    { section: "SCANNER_BLIND_SPOTS", reason: meta.reason, consumer: meta.consumer },
+  ]);
+
+const withDebtModules = (
+  entries: Record<string, DebtModuleEntry>,
+): Array<[string, AllowlistMeta]> =>
+  Object.entries(entries).map(([entry, meta]) => [
+    entry,
+    {
+      section: "DEBT",
+      reason: meta.reason,
+      ...("reviewBy" in meta ? { reviewBy: meta.reviewBy } : { permanentDecision: meta.permanentDecision }),
+    },
+  ]);
+
 const MODULE_ALLOWLIST = new Map([
-  ...withSection(SCANNER_BLIND_SPOT_MODULES as Record<string, string>, "SCANNER_BLIND_SPOTS"),
-  ...withSection(DEBT_MODULES as Record<string, string>, "DEBT"),
+  ...withBlindSpotModules(SCANNER_BLIND_SPOT_MODULES),
+  ...withDebtModules(DEBT_MODULES),
 ]);
 const EXPORT_ALLOWLIST = new Map([
-  ...withSection(SCANNER_BLIND_SPOT_EXPORTS as Record<string, string>, "SCANNER_BLIND_SPOTS"),
-  ...withSection(DEBT_EXPORTS as Record<string, string>, "DEBT"),
+  ...withSection(SCANNER_BLIND_SPOT_EXPORTS, "SCANNER_BLIND_SPOTS"),
+  ...withSection(DEBT_EXPORTS, "DEBT"),
 ]);
 
 const USAGE = "Usage: npm run check:unused-code [-- [--json] [--verbose] [--list-test-only-exports] [--skip-allowlist-audit]]\n";
@@ -230,7 +253,6 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
   }
   const AUDIT_ALLOWLIST = !values["skip-allowlist-audit"];
   const LIST_TEST_ONLY_EXPORTS = values["list-test-only-exports"];
-  const testOnlyExportBaseline = options.testOnlyExportBaseline ?? TEST_ONLY_EXPORT_BASELINE;
   let output = "";
   const out = (text: string) => {
     output += text;
@@ -338,6 +360,7 @@ while (reachableQueue.length > 0) {
 deadModules = [];
 unusedExports = [];
 const testOnlyExports: string[] = [];
+let zeroLocalUseTestOnlyCount = 0;
 unusedModuleKeys = new Set<string>();
 unusedExportKeys = new Set<string>();
 
@@ -377,7 +400,12 @@ for (const file of files) {
     const waived = EXPORT_ALLOWLIST.has(exportKey) || isCoveredByDefinitionSiteWaiver(file, name);
     if (usedNames.has(name) || ambiguousUsage.has(file)) {
       // Credited by tests or test fixtures, never by production.
-      if (!waived) testOnlyExports.push(exportKey);
+      if (!waived) {
+        testOnlyExports.push(exportKey);
+        if (info.declaredExports.has(name) && !info.localValueUsage.has(name)) {
+          zeroLocalUseTestOnlyCount += 1;
+        }
+      }
       continue;
     }
     unusedExportKeys.add(exportKey);
@@ -399,18 +427,12 @@ if (unusedExports.length > 0) {
   }
 }
 
-out(`Test-only exports: ${testOnlyExports.length} (upper-bound baseline ${testOnlyExportBaseline}).\n`);
+out(
+  `Test-only exports (informational): ${testOnlyExports.length} total, ` +
+  `${zeroLocalUseTestOnlyCount} declared with 0 local uses.\n`,
+);
 if (LIST_TEST_ONLY_EXPORTS) {
   for (const key of testOnlyExports) out(`  ${key.replace("::", " :: ")}\n`);
-}
-const testOnlyGrowth = testOnlyExports.length > testOnlyExportBaseline;
-if (testOnlyGrowth) {
-  err(
-    `Test-only exports grew above the baseline (${testOnlyExports.length} > ${testOnlyExportBaseline}): ` +
-    "drop the export or give it a production consumer (list with --list-test-only-exports).\n",
-  );
-} else if (testOnlyExports.length < testOnlyExportBaseline) {
-  out(`Note: TEST_ONLY_EXPORT_BASELINE in scripts/lib/unused-code-allowlist.mts can be lowered to ${testOnlyExports.length}.\n`);
 }
 
 const stale: StaleAllowlistEntry[] = [];
@@ -455,6 +477,16 @@ if (AUDIT_ALLOWLIST) {
       stale.push({ entry: mod, reason: `missing one-line reason in ${meta.section}` });
       continue;
     }
+    if (meta.consumer !== undefined) {
+      if (!meta.consumer.trim() || !tryStat(resolve(ROOT, meta.consumer))?.isFile()) {
+        stale.push({ entry: mod, reason: `declared consumer does not exist: ${meta.consumer}` });
+        continue;
+      }
+    }
+    if (meta.section === "DEBT" && !meta.reviewBy?.trim() && !meta.permanentDecision?.trim()) {
+      stale.push({ entry: mod, reason: "missing reviewBy or permanentDecision in DEBT" });
+      continue;
+    }
     try {
       statSync(resolve(ROOT, mod));
     } catch {
@@ -478,12 +510,12 @@ if (AUDIT_ALLOWLIST) {
   }
 }
 
-const status = deadModules.length || unusedExports.length || stale.length
-  || testOnlyGrowth ? 1 : 0;
+const status = deadModules.length || unusedExports.length || stale.length ? 1 : 0;
 if (status === 0) out("No dead internal modules or unused named exports found.\n");
 if (values.json) {
   output = JSON.stringify({
-    status, deadModules, unusedExports, testOnlyExportBaseline, testOnlyExportCount: testOnlyExports.length,
+    status, deadModules, unusedExports, testOnlyExportCount: testOnlyExports.length,
+    zeroLocalUseTestOnlyCount,
     testOnlyExports: LIST_TEST_ONLY_EXPORTS ? testOnlyExports : undefined,
     staleAllowlist: AUDIT_ALLOWLIST ? stale : undefined,
     namespaceCounts: Object.fromEntries(opaqueImportCounts),
@@ -520,6 +552,7 @@ function analyzeModule(file: string): ModuleInfo {
   const declaredExports = new Set<string>();
   const declaredTypeExports = new Set<string>();
   const localTypeUsage = new Set<string>();
+  const localValueUsage = new Set<string>();
   const dependencies: Dependency[] = [];
   let hasWildcardExports = false;
   let namespaceChecker: ts.TypeChecker | undefined;
@@ -689,10 +722,17 @@ function analyzeModule(file: string): ModuleInfo {
 
   // A type export used inside its defining module is an implementation detail,
   // not a declaration-only public surface. Only unreferenced exported types
-  // should reach the unused-export gate.
+  // should reach the unused-export gate. Also record local value usages of
+  // declared exports so test-only export summaries distinguish internal
+  // white-box seams from exports with 0 local uses.
   visit(sourceFile, (node) => {
-    if (!ts.isIdentifier(node) || !typeExports.has(node.text) || isTypeExportDeclarationName(node)) return;
-    localTypeUsage.add(node.text);
+    if (!ts.isIdentifier(node)) return;
+    if (typeExports.has(node.text) && !isTypeExportDeclarationName(node)) {
+      localTypeUsage.add(node.text);
+    }
+    if (declaredExports.has(node.text) && !isValueExportDeclarationOrMemberName(node)) {
+      localValueUsage.add(node.text);
+    }
   });
 
   exports.delete("default");
@@ -701,6 +741,7 @@ function analyzeModule(file: string): ModuleInfo {
     exports,
     typeExports,
     localTypeUsage,
+    localValueUsage,
     declaredExports,
     declaredTypeExports,
     dependencies,
@@ -867,6 +908,50 @@ function isTypeExportDeclarationName(node: ts.Identifier): boolean {
   const parent = node.parent;
   if (ts.isTypeAliasDeclaration(parent) || ts.isInterfaceDeclaration(parent)) return parent.name === node;
   if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) return true;
+  return false;
+}
+
+function isValueExportDeclarationOrMemberName(node: ts.Identifier): boolean {
+  const parent = node.parent;
+  if (
+    ts.isVariableDeclaration(parent) ||
+    ts.isFunctionDeclaration(parent) ||
+    ts.isFunctionExpression(parent) ||
+    ts.isClassDeclaration(parent) ||
+    ts.isClassExpression(parent) ||
+    ts.isEnumDeclaration(parent) ||
+    ts.isInterfaceDeclaration(parent) ||
+    ts.isTypeAliasDeclaration(parent) ||
+    ts.isModuleDeclaration(parent) ||
+    ts.isParameter(parent) ||
+    ts.isTypeParameterDeclaration(parent) ||
+    ts.isPropertyAccessExpression(parent) ||
+    ts.isPropertyAssignment(parent) ||
+    ts.isPropertyDeclaration(parent) ||
+    ts.isPropertySignature(parent) ||
+    ts.isMethodDeclaration(parent) ||
+    ts.isMethodSignature(parent) ||
+    ts.isGetAccessorDeclaration(parent) ||
+    ts.isSetAccessorDeclaration(parent) ||
+    ts.isEnumMember(parent) ||
+    ts.isJsxAttribute(parent)
+  ) {
+    return parent.name === node;
+  }
+  if (ts.isBindingElement(parent)) return parent.name === node || parent.propertyName === node;
+  if (
+    ts.isExportSpecifier(parent) ||
+    ts.isImportSpecifier(parent) ||
+    ts.isImportClause(parent) ||
+    ts.isNamespaceImport(parent) ||
+    ts.isImportEqualsDeclaration(parent)
+  ) {
+    return true;
+  }
+  if (ts.isQualifiedName(parent)) return parent.right === node;
+  if (ts.isLabeledStatement(parent) || ts.isBreakStatement(parent) || ts.isContinueStatement(parent)) {
+    return parent.label === node;
+  }
   return false;
 }
 

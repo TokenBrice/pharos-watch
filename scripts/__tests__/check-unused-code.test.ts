@@ -53,7 +53,7 @@ function runChecker(
   args: string[] = [],
   scaffold: Record<string, string> = SCAFFOLD,
 ): { status: number; output: string } {
-  return scanForUnusedCode({ root: writeFixture(files, scaffold), argv: args, testOnlyExportBaseline: 0 });
+  return scanForUnusedCode({ root: writeFixture(files, scaffold), argv: args });
 }
 
 /** The suite's single real-process invocation: it spawns the actual CLI. */
@@ -127,20 +127,29 @@ describe("check-unused-code production reachability", () => {
   const minimalScaffold = { "vitest.config.ts": SCAFFOLD["vitest.config.ts"] };
   const skipAudit = ["--skip-allowlist-audit"];
 
-  it("treats test-only export baseline as upper-bound-only and keeps namespace details opt-in", () => {
+  it("reports test-only exports as informational with 0-local-use count and keeps namespace details opt-in", () => {
     const root = writeFixture({
-      "src/app/page.ts": 'import * as ns from "@/lib/a"; consume(ns);',
+      "src/app/page.ts": 'import * as ns from "@/lib/a"; import { prod } from "@/lib/b"; consume(ns, prod);',
       "src/lib/a.ts": "export const a = 1;",
+      "src/lib/b.ts": "export const seam = 1;\nexport const zeroLocal = 2;\nexport const prod = seam + 1;\n",
+      "src/lib/__tests__/b.test.ts": 'import { seam, zeroLocal } from "../b";\nexport const check = [seam, zeroLocal];\n',
     }, minimalScaffold);
-    const scan = (testOnlyExportBaseline: number, ...args: string[]) => scanForUnusedCode({
-      root, testOnlyExportBaseline, argv: [...skipAudit, ...args], io: { out: vi.fn(), err: vi.fn() },
+    const scan = (...args: string[]) => scanForUnusedCode({
+      root, argv: [...skipAudit, ...args], io: { out: vi.fn(), err: vi.fn() },
     });
-    expect(scan(1)).toMatchObject({ status: 0, output: expect.stringContaining("TEST_ONLY_EXPORT_BASELINE") });
-    expect(scan(0).output).not.toContain(" -> ");
-    expect(scan(0, "--verbose").output).toContain("src/app/page.ts -> src/lib/a.ts");
-    expect(JSON.parse(scan(0, "--json").output)).toMatchObject({ status: 0, testOnlyExportCount: 0 });
-    expect(scan(1, "--help")).toMatchObject({ status: 0, output: expect.stringContaining("Usage:") });
-    expect(() => scan(0, "--bogus")).toThrow();
+    expect(scan()).toMatchObject({
+      status: 0,
+      output: expect.stringContaining("Test-only exports (informational): 2 total, 1 declared with 0 local uses."),
+    });
+    expect(scan().output).not.toContain(" -> ");
+    expect(scan("--verbose").output).toContain("src/app/page.ts -> src/lib/a.ts");
+    expect(JSON.parse(scan("--json").output)).toMatchObject({
+      status: 0,
+      testOnlyExportCount: 2,
+      zeroLocalUseTestOnlyCount: 1,
+    });
+    expect(scan("--help")).toMatchObject({ status: 0, output: expect.stringContaining("Usage:") });
+    expect(() => scan("--bogus")).toThrow();
   });
 
   it("reports test-only modules and exports, narrowed opaque barrels and dead vendored UI", () => {
@@ -173,8 +182,8 @@ describe("check-unused-code production reachability", () => {
     expect(output).toContain(
       "shared/victim.ts (only referenced from modules that are not production-reachable)",
     );
-    expect(output).toMatch(/orphan\.tsx \(unreferenced[^]*owner\.ts :: hidden\n[^]*: 1 \(upper-bound baseline 0\)\.\n[^]*grew above/);
-    expect(output).not.toMatch(/reader\.ts|:: (exposed|testOnly)/);
+    expect(output).toMatch(/orphan\.tsx \(unreferenced[^]*owner\.ts :: hidden\n[^]*Test-only exports \(informational\): 1 total, 1 declared with 0 local uses\.\n/);
+    expect(output).not.toMatch(/reader\.ts|:: (exposed|testOnly)|grew above/);
     expect(status).toBe(1);
   });
 

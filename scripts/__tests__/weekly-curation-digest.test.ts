@@ -198,11 +198,24 @@ describe("weekly curation coverage", () => {
       "YIELD_DEPENDENCY_CONCENTRATION",
       "REVIEWED_CHAIN_TVL_DISPOSITIONS",
       "YIELD_OPPORTUNITY_EXCLUSIONS",
+      "LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS",
+      "ONE_SHOT_BACKFILL_RETENTION",
+      "MANUAL_OPERATOR_SCRIPTS",
     ]) {
       const reg = wiredRegistries.find((r) => r.registry.includes(marker));
       expect(reg, marker).toBeDefined();
       if (reg?.entries.length) expect(coveredRegistries.has(reg.registry), marker).toBe(true);
     }
+
+    const stagedReport = collectDatedReviewExpiries(Date.parse("2026-12-28T00:00:00Z"));
+    const stagedGroup = stagedReport.groups.find((group) => group.registry.includes("LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS"));
+    expect(stagedGroup?.items.map((item) => [item.id, item.missingDateLabel])).toEqual([
+      ["megausd-custody", "missing nextReview date"],
+      ["myrc-independent-assurance", "missing nextReview date"],
+      ["sodax-sonic", "missing nextReview date"],
+    ]);
+    expect(stagedReport.totalInvalid).toBe(0);
+    expect(stagedReport.totalMissingDate).toBe(3);
 
     const cliReport = renderDigest({
       nowIso: new Date(boundary).toISOString(),
@@ -214,5 +227,16 @@ describe("weekly curation coverage", () => {
     expect(expirySection).toContain(`- paused — ${sampleChain.nextReviewAt} (in 14d)`);
     expect(expirySection).toContain("CHAIN_MATURITY_REVIEWS_V1");
     expect(expirySection).toContain(`- ${sampleChain.chainSlug} — ${sampleChain.nextReviewAt} (in 14d)`);
+    expect(expirySection).toContain("- myrc-independent-assurance — (missing) (missing nextReview date)");
+    expect(expirySection).not.toContain("myrc-independent-assurance — (invalid)");
+
+    const { measureTrackedDirectorySizes, renderTrackedDirectorySizes } = await loadDigestModule();
+    const dirSizes = measureTrackedDirectorySizes(process.cwd(), 5);
+    expect(dirSizes.available).toBe(true);
+    expect(dirSizes.totalBytes).toBeGreaterThan(0);
+    expect(dirSizes.directories).toHaveLength(5);
+    const renderedSizes = renderTrackedDirectorySizes(dirSizes);
+    expect(renderedSizes).toContain("## Tracked directory sizes (top 5)");
+    expect(renderedSizes).toContain("| Directory | Size | Files | Share |");
   });
 });

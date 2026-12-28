@@ -9,6 +9,7 @@
  * an already-slow file); pass `--strict` to exit nonzero on violations.
  */
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +22,8 @@ import { SLOW_TEST_FILE_SECONDS } from "../maintenance/report-ci-weekly.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const MAX_TEST_DURATION_MS = SLOW_TEST_FILE_SECONDS * 1000;
+export const MAX_NEW_BLOB_BYTES = 500 * 1024;
+const MEDIA_BLOB_PATTERN = /\.(?:png|jpe?g|webp|gif|avif|ico|svg|woff2?|ttf|otf|eot|mp4|webm|mp3|wav|ogg|pdf)$/iu;
 
 /** Executable test files: the same pattern `critical-ownership.mts` selects with. */
 export const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
@@ -39,7 +42,7 @@ Options:
 Exit codes: 0 advisory/within limit, 1 slow-test-file violation under --strict, 2 usage error.`;
 
 export interface TestCorpusFinding {
-  readonly code: "slow-test-file";
+  readonly code: "slow-test-file" | "large-new-blob";
   readonly file: string;
   readonly detail: string;
 }
@@ -64,6 +67,35 @@ export function collectTouchedPrTestFiles({
 }: { root?: string; base: string; head?: string }): string[] {
   return collectGitPaths({ kind: "range", base, head, noRenames: true, diffFilter: "AM" }, { cwd: root })
     .filter((file) => TEST_FILE_PATTERN.test(file) && !isNightlyTestFile(file));
+}
+
+/** Newly added (`--diff-filter=A`) non-media blobs exceeding MAX_NEW_BLOB_BYTES. */
+export function collectLargeNewBlobs({
+  root = ROOT,
+  base,
+  head = "HEAD",
+}: { root?: string; base: string; head?: string }): TestCorpusFinding[] {
+  const added = collectGitPaths({ kind: "range", base, head, noRenames: true, diffFilter: "A" }, { cwd: root })
+    .filter((file) => !MEDIA_BLOB_PATTERN.test(file));
+  if (added.length === 0) return [];
+  const raw = execFileSync("git", ["ls-tree", "-r", "-l", "-z", head, "--", ...added], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  const findings: TestCorpusFinding[] = [];
+  for (const entry of raw.split("\0")) {
+    const tab = entry.indexOf("\t");
+    if (tab === -1) continue;
+    const size = Number(entry.slice(0, tab).trim().split(/\s+/)[3]);
+    const file = entry.slice(tab + 1);
+    if (!Number.isFinite(size) || size <= MAX_NEW_BLOB_BYTES) continue;
+    findings.push({
+      code: "large-new-blob",
+      file,
+      detail: `${file}: ${(size / 1024).toFixed(1)} KiB > ${MAX_NEW_BLOB_BYTES / 1024} KiB (newly added non-media blob).`,
+    });
+  }
+  return findings.sort((a, b) => a.file.localeCompare(b.file));
 }
 
 function checkTestDurations(
@@ -139,19 +171,34 @@ export function runTestCorpusBudgetCheck({
   }
 
   const touched = collectTouchedPrTestFiles({ root, base, head });
+  const blobFindings = collectLargeNewBlobs({ root, base, head });
   const timingsPath = typeof values.timings === "string"
     ? values.timings
     : existsSync(resolve(root, ".tmp/test-timings.json"))
       ? ".tmp/test-timings.json"
       : ".ci/test-timings.json";
   const findings = checkTestDurations(root, timingsPath, touched, stdout);
+  const singleLine = (text: string) => text.replace(/[\r\n]+/g, " ");
+
+  if (blobFindings.length > 0) {
+    stdout.write("Large newly added non-media blob warnings (advisory; always exit 0):\n\n");
+    for (const finding of blobFindings) {
+      if (!strict && env.GITHUB_ACTIONS === "true") {
+        const escapedFile = escapeGithubCommandProperty(finding.file);
+        const escapedMessage = escapeGithubCommandData(`[${finding.code}] ${finding.detail}`);
+        stdout.write(`::warning file=${escapedFile}::${escapedMessage}\n`);
+      } else {
+        stdout.write(`  - [${finding.code}] ${singleLine(finding.detail)}\n`);
+      }
+    }
+    stdout.write(`\n${blobFindings.length} large new blob warning(s) found.\n`);
+  }
 
   if (findings.length === 0) {
     stdout.write("test durations: OK\n");
     return 0;
   }
   const sink = strict ? stderr : stdout;
-  const singleLine = (text: string) => text.replace(/[\r\n]+/g, " ");
   sink.write(strict ? "Slow PR test file violations:\n\n" : "Slow PR test file warnings (advisory; nightly main baseline):\n\n");
   for (const finding of findings) {
     if (!strict && env.GITHUB_ACTIONS === "true") {

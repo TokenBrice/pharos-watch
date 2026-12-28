@@ -54,7 +54,6 @@
 /shared/data/safety-score-v9/evidence-gap-classifications-v1.json
 /shared/data/safety-score-v9/mechanism-review-overlays-v1.json
 /shared/data/safety-score-v9/shock-coverage-runtime.generated.json
-/src/app/learn/case-studies/content/client-index.ts
 
 # production
 /build

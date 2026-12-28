@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  MAX_NEW_BLOB_BYTES,
+  collectLargeNewBlobs,
   collectTouchedPrTestFiles,
   runTestCorpusBudgetCheck,
 } from "../ci/check-test-corpus-budget";
@@ -139,6 +141,39 @@ describe("PR slow-test-file duration guard", () => {
     write(testFile("added"), "export {};\n");
     commit("add test without timings");
     expect(checked(root, ["--base=HEAD~1"], 0)).toContain("unavailable for 1 touched file(s)");
+  });
+
+  it("warns on newly added non-media blobs >500 KiB only, always exits 0, and omits ::warning under --strict", () => {
+    const { root, write, commit } = createRepo();
+    const overLimit = "x".repeat(MAX_NEW_BLOB_BYTES + 1);
+    const atLimit = "x".repeat(MAX_NEW_BLOB_BYTES);
+    write("data/existing.json", overLimit);
+    commit("base");
+
+    write("data/existing.json", `${overLimit}!`);
+    write("data/added-large.json", overLimit);
+    write("data/added-exact.json", atLimit);
+    write("public/logos/large-icon.png", overLimit);
+    commit("head");
+
+    expect(collectLargeNewBlobs({ root, base: "HEAD~1" })).toEqual([
+      expect.objectContaining({ code: "large-new-blob", file: "data/added-large.json" }),
+    ]);
+
+    const ghOut = capture();
+    const ghErr = capture();
+    expect(check(root, ["--base=HEAD~1"], ghOut, ghErr, { NODE_ENV: "test", GITHUB_ACTIONS: "true" })).toBe(0);
+    expect(ghErr.text).toBe("");
+    const warningLines = ghOut.text.split("\n").filter((line) => line.startsWith("::warning "));
+    expect(warningLines).toHaveLength(1);
+    expect(warningLines[0]).toContain("file=data/added-large.json::[large-new-blob] ");
+
+    const strictOut = capture();
+    const strictErr = capture();
+    expect(check(root, ["--base=HEAD~1", "--strict"], strictOut, strictErr, { NODE_ENV: "test", GITHUB_ACTIONS: "true" })).toBe(0);
+    expect(strictOut.text).not.toContain("::warning");
+    expect(strictErr.text).toBe("");
+    expect(strictOut.text).toContain("[large-new-blob] data/added-large.json:");
   });
 });
 
