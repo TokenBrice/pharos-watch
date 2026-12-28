@@ -153,7 +153,7 @@ describe("CI security and action pinning", () => {
     expect(tokenSteps[0]?.run).toContain("gh pr view");
     expect(steps.indexOf(tokenSteps[0]!)).toBeLessThan(steps.findIndex((step) => step.uses === localWorkspaceAction));
 
-    for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
+    for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor", "dex-drift-monitor"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
       const lookup = workflow.includes("uses: $/.github/actions/upsert-incident-issue")
         ? readRepoFile(".github/actions/upsert-incident-issue/action.yml")
@@ -229,10 +229,19 @@ describe("deploy safety and credential isolation", () => {
     }
 
     const packStep = stepByRun(prepareWorkflow().jobs["pages-prepare"].steps, "tar -I")!;
-    const packedPaths = packStep.env?.WORKSPACE_PATHS?.trim().split("\n") ?? [];
+    expect(packStep.run).toContain("GENERATED_ARTIFACT_REGISTRY");
+    const nodeScript = packStep.run!.match(/node --input-type=module -e '([\s\S]*?)'/)?.[1];
+    expect(nodeScript).toBeTruthy();
+    const derived = spawnSync(process.execPath, ["--input-type=module", "-e", nodeScript!], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+    expect(derived.status, derived.stderr).toBe(0);
+    const packedPaths = derived.stdout.trim().split("\n").filter(Boolean);
     const compileInputOutputs = (GENERATED_ARTIFACT_REGISTRY as Array<{ buildLifecycle: string; outputPaths: string[] }>)
       .filter((a) => a.buildLifecycle === "compile-input")
-      .flatMap((a) => a.outputPaths);
+      .flatMap((a) => a.outputPaths)
+      .map((path) => path.replace(/\/\*\*$/, ""));
     expect(packedPaths).toEqual(expect.arrayContaining(["node_modules", ...compileInputOutputs]));
   });
 

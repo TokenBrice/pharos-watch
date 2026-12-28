@@ -75,6 +75,9 @@ export const DEPLOY_IMPACT_REGISTRY = {
       "scripts/lib/deploy-impact.mts",
     ],
     prefixes: [],
+    // Root package.json is exempted from Worker/Pages deploy impact ONLY when
+    // a structural JSON diff proves `"scripts"` is the sole changed top-level key.
+    scriptsOnlyExemptPaths: ["package.json"],
   },
   fullDeployGuardrails: {
     exactPaths: [],
@@ -126,6 +129,7 @@ export const DEPLOY_IMPACT_REGISTRY = {
       "worker/wrangler.toml",
       "worker/wrangler.heavy.toml",
     ],
+    scriptsOnlyExemptPaths: ["package.json"],
     prefixes: ["worker/assets/", "worker/migrations/", "worker/src/"],
     sharedExcludedPaths: [
       "shared/lib/pharosville-api-contract.ts",

@@ -108,7 +108,7 @@ Until a matching review is active, unreviewed non-USD drift is quarantined (`cha
 
 ### DEX chain-TVL dispositions
 
-The daily [Worker Memory Monitor](../../.github/workflows/worker-memory-monitor.yml) keeps one issue, `DEX liquidity drops without a review`, listing each confirmed `chain-tvl-drop` or `source-family-drop` flag of the latest measured run that no current disposition covers. It closes the issue once each has recovered or been reviewed. A new retained-TVL epoch discards the baselines, so a listed drop then stays as `no longer compared, not reviewed`: check its pools against an independent source and close the issue by hand. A failed, stale or malformed read fails the run and leaves the issue unchanged.
+The daily [DEX Drift Monitor](../../.github/workflows/dex-drift-monitor.yml) keeps one issue, `DEX liquidity drops without a review`, listing each confirmed `chain-tvl-drop` or `source-family-drop` flag of the latest measured run that no current disposition covers. It closes the issue once each has recovered or been reviewed. A new retained-TVL epoch discards the baselines, so a listed drop then stays as `no longer compared, not reviewed`: check its pools against an independent source and close the issue by hand. A failed, stale or malformed read fails the run and leaves the issue unchanged.
 
 For an evaluated source-family loss compare the affected pools against an independent source. After approval, pin the reviewed counts and original TVL evidence in `REVIEWED_SOURCE_FAMILY_REBASELINES` with the decision, evidence links and an expiry. Check the [matching rules](../dex-liquidity.md#data-quality-filters) against the next measured run. Check outstanding chain drops separately.
 

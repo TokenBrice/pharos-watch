@@ -29,10 +29,11 @@ import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfReques
 import { collectGitPaths } from "../lib/changed-files.mts";
 import { localBin } from "../lib/local-bin.mts";
 import { isNightlyTestFile } from "../lib/nightly-test-tier.mts";
-import { buildPrImportGraph, collectExecutableTestFiles, planPrTestSelection, type PrTestSelectionMode, type PrTestSelectionResult } from "../lib/pr-import-graph.mts";
+import { buildPrImportGraph, collectExecutableTestFiles, isStablecoinCatalogDataOnly, planPrTestSelection, type PrTestSelectionMode, type PrTestSelectionResult } from "../lib/pr-import-graph.mts";
 import { parseVitestFileList } from "../lib/pr-test-selection.mts";
 
 const DEFAULT_COMMITS = 5;
+const DEFAULT_LOOKBACK_COMMITS = 25;
 const WORK_DIR = ".tmp/test-plan-parity";
 /**
  * The changed set travels as a file in the temporary tree, read relative to the
@@ -231,6 +232,25 @@ function materializeTree(commit: string, root: string, cwd: string): string {
 export function checkCommitParity(commit: string, { root = process.cwd(), workDir = WORK_DIR }: { root?: string; workDir?: string } = {}): CommitParity {
   const parent = parentOf(commit);
   const changed = collectGitPaths({ kind: "range", base: parent, head: commit, noRenames: true }, { cwd: root, execFile: (_file, args) => git(args, root) });
+  if (isStablecoinCatalogDataOnly(changed)) {
+    // C8 pure-catalog commits intentionally bypass transitive closure and never
+    // touch executable tests; skip tree materialization so consecutive data-only
+    // bursts can be scanned quickly to reach the nearest comparable commit.
+    return {
+      commit,
+      parent,
+      changed: changed.length,
+      mode: "data-only",
+      staticCount: 0,
+      viteCount: 0,
+      skipped: "data-only",
+      missing: [],
+      staticOnly: 0,
+      vacuous: false,
+      comparable: false,
+      unproven: false,
+    };
+  }
   const tree = materializeTree(commit, join(root, workDir), root);
   try {
     const graph = buildPrImportGraph({ cwd: tree, testFiles: collectExecutableTestFiles(tree) });
@@ -269,24 +289,53 @@ export function checkCommitParity(commit: string, { root = process.cwd(), workDi
   }
 }
 
+/**
+ * Evaluate the primary `commits` window and, when every commit in that window
+ * was data-only or non-comparable (for example a weekend burst of pure coin
+ * curation PRs), automatically extend the first-parent scan up to `maxLookback`
+ * commits until at least one real comparable commit is verified.
+ */
+export function collectParityWindow(
+  candidateCommits: readonly string[],
+  primaryCount: number,
+  evaluate: (commit: string) => CommitParity,
+  onResult?: (result: CommitParity) => void,
+): CommitParity[] {
+  const results: CommitParity[] = [];
+  for (let index = 0; index < candidateCommits.length; index++) {
+    const commit = candidateCommits[index]!;
+    const result = evaluate(commit);
+    results.push(result);
+    onResult?.(result);
+    if (index + 1 >= primaryCount && results.some((entry) => entry.comparable)) {
+      break;
+    }
+  }
+  return results;
+}
+
 export function main(argv: readonly string[] = processArgv.slice(2)): number {
   const { values } = parseStrictCliArgs(argv, { options: { commits: { type: "string", default: String(DEFAULT_COMMITS) } } });
   if (writeCliHelpIfRequested(values, "Usage: node --import tsx scripts/ci/check-test-plan-parity.ts [--commits=N]")) return 0;
   const commits = parseCliInteger(values.commits, { name: "--commits", min: 1, max: 50 });
+  const maxLookback = Math.max(commits, DEFAULT_LOOKBACK_COMMITS);
   const root = process.cwd();
-  const results: CommitParity[] = [];
-  for (const commit of listFirstParentCommits(commits)) {
-    const result = checkCommitParity(commit, { root });
-    results.push(result);
-    process.stdout.write(
-      `[test-plan-parity] ${result.commit.slice(0, 12)} vs ${result.parent.slice(0, 12)}: ${result.changed} changed, mode ${result.mode}`
-        + `${result.skipped ? ` (skipped: ${result.skipped})` : ""}, static ${result.staticCount}, vite ${result.viteCount}, `
-        + `missing ${result.missing.length}, static-only ${result.staticOnly}${result.vacuous ? ", VACUOUS" : ""}`
-        + `${result.unproven ? ", UNPROVEN" : ""}`
-        + `${result.fallback ? `, NOT COMPARABLE (${result.fallback})` : ""}\n`,
-    );
-    for (const file of result.missing.slice(0, 10)) process.stdout.write(`  missing: ${file}\n`);
-  }
+  const candidates = listFirstParentCommits(maxLookback);
+  const results = collectParityWindow(
+    candidates,
+    commits,
+    (commit) => checkCommitParity(commit, { root }),
+    (result) => {
+      process.stdout.write(
+        `[test-plan-parity] ${result.commit.slice(0, 12)} vs ${result.parent.slice(0, 12)}: ${result.changed} changed, mode ${result.mode}`
+          + `${result.skipped ? ` (skipped: ${result.skipped})` : ""}, static ${result.staticCount}, vite ${result.viteCount}, `
+          + `missing ${result.missing.length}, static-only ${result.staticOnly}${result.vacuous ? ", VACUOUS" : ""}`
+          + `${result.unproven ? ", UNPROVEN" : ""}`
+          + `${result.fallback ? `, NOT COMPARABLE (${result.fallback})` : ""}\n`,
+      );
+      for (const file of result.missing.slice(0, 10)) process.stdout.write(`  missing: ${file}\n`);
+    },
+  );
   const failures = summarizeParityFailures(results);
   if (failures.length > 0) {
     for (const failure of failures) process.stderr.write(`[test-plan-parity] FAIL: ${failure}\n`);

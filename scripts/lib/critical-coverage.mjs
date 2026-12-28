@@ -56,20 +56,22 @@ const HIGH_STAKES_COVERAGE_CANDIDATE_PATTERNS = [
   /^functions\/lib\/[^/]*proxy[^/]*\.ts$/,
 ];
 
-// Named reliability minima also enroll their sources in discovery and measurement.
+// Fixed reliability line minima for core invariant modules. Named floors also
+// enroll their sources in discovery and measurement; every other enrolled
+// critical source defaults to `DEFAULT_CRITICAL_COVERAGE_THRESHOLD` (75%).
 /** @type {Record<string, number>} */
 export const CRITICAL_COVERAGE_LINE_FLOORS = {
-  "worker/src/lib/stablecoins-cache.ts": 50,
-  "worker/src/lib/auth.ts": 70,
-  "worker/src/lib/evm-rpc.ts": 70,
-  "worker/src/lib/safety-scores.ts": 40,
-  "worker/src/handlers/scheduled.ts": 40,
-  "worker/src/cron/daily-digest.ts": 40,
-  "worker/src/api/stablecoin-detail.ts": 30,
-  "worker/src/api/health.ts": 60,
-  "worker/src/api/status.ts": 40,
-  "worker/src/cron/dex-liquidity/orchestrator.ts": 55,
-  "worker/src/lib/api-pagination.ts": 70,
+  "worker/src/lib/stablecoins-cache.ts": 80,
+  "worker/src/lib/auth.ts": 85,
+  "worker/src/lib/evm-rpc.ts": 85,
+  "worker/src/lib/safety-scores.ts": 80,
+  "worker/src/handlers/scheduled.ts": 75,
+  "worker/src/cron/daily-digest.ts": 75,
+  "worker/src/api/stablecoin-detail.ts": 75,
+  "worker/src/api/health.ts": 75,
+  "worker/src/api/status.ts": 75,
+  "worker/src/cron/dex-liquidity/orchestrator.ts": 75,
+  "worker/src/lib/api-pagination.ts": 80,
 };
 
 // Reviewed denominator exclusions, not a backlog of substantive untested logic.
@@ -274,30 +276,6 @@ export function findCoverageFor(file, map) {
     if (key.endsWith(file)) return { key, ...value };
   }
   return null;
-}
-
-/**
- * @param {Record<string, unknown>} baseline
- * @param {readonly string[]} criticalFiles
- * @param {(file: string) => number} thresholdForFile
- */
-export function validateCriticalCoverageBaseline(baseline, criticalFiles, thresholdForFile) {
-  const errors = [];
-  const enrolled = new Set(criticalFiles);
-  for (const file of Object.keys(baseline)) {
-    // A deleted or unenrolled source drops its key in the same change.
-    if (!enrolled.has(file)) errors.push(`${file}: orphan baseline key; source is deleted or no longer enrolled`);
-  }
-  for (const file of criticalFiles) {
-    const value = baseline[file];
-    const threshold = thresholdForFile(file);
-    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100) {
-      errors.push(`${file}: baseline must be a finite number between 0 and 100`);
-    } else if (value < threshold) {
-      errors.push(`${file}: baseline ${value.toFixed(1)}% is below enforced floor ${threshold.toFixed(1)}%`);
-    }
-  }
-  return errors;
 }
 
 export function collectCriticalCoverageCandidates({

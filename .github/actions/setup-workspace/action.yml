@@ -30,6 +30,20 @@ inputs:
     description: Exact producer-owned workspace artifact name (required for restore).
     required: false
     default: ""
+  workspace-include-node-modules:
+    description: >-
+      Whether a published workspace archive includes installed node_modules
+      trees. Set to false only on cache-warm non-lockfile PRs where downstream
+      jobs restore node_modules via actions/cache.
+    required: false
+    default: "true"
+  workspace-include-history:
+    description: >-
+      Whether a published workspace archive includes git-history-derived
+      generated outputs (docs-metadata, sitemap-dates). Set to false only when
+      bootstrap:generated:history was intentionally skipped.
+    required: false
+    default: "true"
   install-deps:
     description: Whether to run npm ci after setup.
     required: false
@@ -62,9 +76,15 @@ inputs:
     default: "false"
 
 outputs:
+  node-modules-cache-ready:
+    description: Whether an exact-key node_modules cache entry was restored or saved without error.
+    value: ${{ steps.node-modules-cache-state.outputs.ready == 'true' && 'true' || 'false' }}
   workspace-artifact-name:
     description: Published workspace artifact name, including the producer attempt and stablecoin digest.
     value: ${{ steps.workspace-artifact-name.outputs.name }}
+  workspace-has-node-modules:
+    description: Whether the published workspace archive includes node_modules trees.
+    value: ${{ steps.package-workspace.outputs.has-node-modules == 'false' && 'false' || 'true' }}
   stablecoin-workspace-digest:
     description: Validated stablecoin digest for a same-attempt restore, otherwise empty.
     value: ${{ steps.workspace-artifact-name.outputs.digest }}
@@ -194,6 +214,7 @@ runs:
       run: npm ci
 
     - name: Save installed dependencies
+      id: save-node-modules-cache
       if: ${{ inputs.install-deps == 'true' && inputs.node-modules-cache == 'true' && steps.node-modules-cache.outputs.cache-hit != 'true' }}
       # The cache is an optimization: a rejected save must not fail the job.
       continue-on-error: true
@@ -204,6 +225,21 @@ runs:
           worker/node_modules
           shared/contracts/node_modules
         key: ${{ steps.node-modules-cache.outputs.cache-primary-key }}
+
+    - name: Record dependency cache readiness
+      id: node-modules-cache-state
+      if: ${{ inputs.install-deps == 'true' && inputs.node-modules-cache == 'true' }}
+      shell: bash
+      env:
+        RESTORE_OUTCOME: ${{ steps.node-modules-cache.outcome }}
+        CACHE_HIT: ${{ steps.node-modules-cache.outputs.cache-hit }}
+        SAVE_OUTCOME: ${{ steps.save-node-modules-cache.outcome }}
+      run: |
+        if [[ ("${RESTORE_OUTCOME}" == "success" && "${CACHE_HIT}" == "true") || "${SAVE_OUTCOME}" == "success" ]]; then
+          echo "ready=true" >> "${GITHUB_OUTPUT}"
+        else
+          echo "ready=false" >> "${GITHUB_OUTPUT}"
+        fi
 
     - if: ${{ inputs.install-deps == 'true' && inputs.node-modules-cache != 'true' }}
       shell: bash
@@ -227,42 +263,37 @@ runs:
       run: node --input-type=module -e 'import { assertBootstrapTrackedOutputsUnchanged } from "./scripts/lib/bootstrap-tracked-outputs.mts"; assertBootstrapTrackedOutputsUnchanged();'
 
     - name: Package required workspace
+      id: package-workspace
       if: ${{ inputs.workspace-artifact == 'publish' }}
       shell: bash
       env:
-        WORKSPACE_PATHS: |
-          node_modules
-          src/generated
-          data/generated/stablecoin-detail-snapshots
-          src/lib/case-study-client-index.ts
-          src/data/changelogs/index.ts
-          public/llms.txt
-          public/openapi.json
-          public/postman
-          public/maps/world-countries.svg
-          shared/data/entities/entities.client.generated.json
-          shared/data/loan-collateral-exposure/index.generated.json
-          shared/data/stablecoins/coins.generated.json
-          shared/data/stablecoins/coins.client.detail
-          shared/data/stablecoins/coins.client.list.generated.json
-          shared/data/stablecoins/coins.compliance.generated.json
-          shared/data/stablecoins/coins.telegram-mini-app.generated.json
-          shared/data/stablecoins/coins.worker-runtime.generated.json
-          shared/data/stablecoins/coins.worker-full.generated.json
-          worker/.generated/catalog.jsonl.gz
-          shared/data/stablecoins/report-card-registry-fingerprint.generated.ts
-          shared/data/stablecoins/legacy-llama-redirects.generated.json
-          shared/data/safety-score-v9/evidence-gap-classifications-v1.json
-          shared/data/safety-score-v9/incident-reviews-v1.json
-          shared/data/safety-score-v9/mechanism-review-overlays-v1.json
-          shared/data/safety-score-v9/shock-coverage-measurements-v1.json
-          shared/data/safety-score-v9/shock-coverage-runtime.generated.json
-          shared/data/safety-score-v9/evaluation-build-manifest-v1.ts
+        WORKSPACE_INCLUDE_NODE_MODULES: ${{ inputs.workspace-include-node-modules }}
+        WORKSPACE_INCLUDE_HISTORY: ${{ inputs.workspace-include-history }}
       run: |
         mkdir -p "${RUNNER_TEMP}/pharos-workspace"
-        mapfile -t paths <<< "${WORKSPACE_PATHS%$'\n'}"
-        if [ -d worker/node_modules ]; then paths+=(worker/node_modules); fi
-        if [ -d shared/contracts/node_modules ]; then paths+=(shared/contracts/node_modules); fi
+        mapfile -t paths < <(node --input-type=module -e '
+          import { GENERATED_ARTIFACT_REGISTRY } from "./scripts/lib/automation-registry.mjs";
+          const includeHistory = process.env.WORKSPACE_INCLUDE_HISTORY !== "false";
+          const includeNodeModules = process.env.WORKSPACE_INCLUDE_NODE_MODULES !== "false";
+          const outputs = new Set(
+            GENERATED_ARTIFACT_REGISTRY
+              .filter((artifact) => artifact.bootstrap === true || (includeHistory && artifact.requiresGitHistory === true))
+              .flatMap((artifact) => artifact.outputPaths)
+              .map((path) => path.replace(/\/\*\*$/, "")),
+          );
+          const list = [
+            ...(includeNodeModules ? ["node_modules"] : []),
+            ...[...outputs].sort(),
+          ];
+          process.stdout.write(`${list.join("\n")}\n`);
+        ')
+        if [ "${WORKSPACE_INCLUDE_NODE_MODULES}" != "false" ]; then
+          if [ -d worker/node_modules ]; then paths+=(worker/node_modules); fi
+          if [ -d shared/contracts/node_modules ]; then paths+=(shared/contracts/node_modules); fi
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "has-node-modules=true" >> "${GITHUB_OUTPUT}"; fi
+        else
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "has-node-modules=false" >> "${GITHUB_OUTPUT}"; fi
+        fi
         if [ -f .tmp/pr-test-plan.json ]; then paths+=(.tmp/pr-test-plan.json); fi
         # zstd is preinstalled on ubuntu-latest: https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md#tools
         tar -I 'zstd -T0 -3' -cf "${RUNNER_TEMP}/pharos-workspace/workspace.tar.zst" "${paths[@]}"

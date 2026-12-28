@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 import { evaluateDexDriftOwner as evaluate, renderDexDriftOwner as render } from "../ci/check-dex-drift-owner";
 
 const nowSec = Date.parse("2026-12-24T12:00:00Z") / 1000;
@@ -41,5 +43,30 @@ describe("DEX drift owner", () => {
     ["run-identity-invalid", [row(clear, -1)]], ["coverage-unreadable", [row(clear), row({ ...clear, qualityDriftAccepted: [null] })]],
   ])("never reads %s as clear", (reason, rows, body: string | null = "") => {
     expect(evaluate(rows, body, nowSec)).toMatchObject({ status: "unavailable", reason });
+  });
+
+  it("runs in its own dex-drift-monitor workflow, decoupled from worker-memory-monitor", () => {
+    const memoryWorkflow = readFileSync(".github/workflows/worker-memory-monitor.yml", "utf8");
+    expect(memoryWorkflow).not.toContain("check-dex-drift-owner");
+    expect(memoryWorkflow).not.toContain("dex-liquidity-drift");
+
+    const dexWorkflowRaw = readFileSync(".github/workflows/dex-drift-monitor.yml", "utf8");
+    const dexWorkflow = parseYaml(dexWorkflowRaw) as {
+      permissions?: Record<string, string>;
+      concurrency?: { group?: string; "cancel-in-progress"?: boolean };
+      jobs: Record<string, {
+        if?: string;
+        permissions?: Record<string, string>;
+        steps?: Array<{ run?: string; env?: Record<string, string>; with?: Record<string, string> }>;
+      }>;
+    };
+    expect(dexWorkflow.permissions).toEqual({ contents: "read" });
+    expect(dexWorkflow.concurrency).toEqual({ group: "dex-drift-monitor", "cancel-in-progress": false });
+    const job = dexWorkflow.jobs["dex-drift"];
+    expect(job.if).toContain("github.ref == 'refs/heads/main'");
+    expect(job.permissions).toEqual({ contents: "read", issues: "write" });
+    expect(job.steps?.some((step) => step.run?.includes("scripts/ci/check-dex-drift-owner.ts"))).toBe(true);
+    expect(job.steps?.some((step) => step.with?.key === "dex-liquidity-drift")).toBe(true);
+    expect(dexWorkflowRaw).toContain('.user.login == "github-actions[bot]"');
   });
 });

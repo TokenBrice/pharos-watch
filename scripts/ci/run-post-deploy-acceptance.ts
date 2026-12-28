@@ -457,6 +457,7 @@ export async function runPostDeployAcceptanceCli(
   });
 
   console.log(JSON.stringify({ probes: run.probes, acceptance: run.acceptance }, null, 2));
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `outcome=${run.acceptance.outcome}\n`);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, run.summary);
   return run.exitCode;
 }

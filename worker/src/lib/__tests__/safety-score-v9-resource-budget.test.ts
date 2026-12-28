@@ -152,8 +152,11 @@ describe.skipIf(process.env.PHAROS_V9_RESOURCE_LANE !== "1")("Safety Score V9 co
   });
 
   describe.skipIf(RESOURCE_PART === "guard")("Queue stage resource and canonical parity gates", { timeout: QUEUE_DESCRIBE_TIMEOUT_MS }, () => {
-    const queueCohorts = ([[343, "commit-expiry", "default"], [560, "none", "default"], [343, "eval", "default"], [450, "none", "640"], [343, "none", "default"]] as const)
-      .filter(([, , catalog]) => catalog === "default" || process.env.PHAROS_V9_RESOURCE_EXTENDED !== "0");
+    const prQueueCohorts = [[343, "commit-expiry", "default"], [560, "none", "default"]] as const;
+    const nightlyQueueCohorts = [[343, "eval", "default"], [450, "none", "640"], [343, "none", "default"]] as const;
+    const queueCohorts = process.env.PHAROS_V9_RESOURCE_EXTENDED === "0"
+      ? prQueueCohorts
+      : [...prQueueCohorts, ...nightlyQueueCohorts];
     it.concurrent.each(queueCohorts)(
       "bounds Queue stage resources and matches canonical publication at %i assets (escalation=%s, catalog=%s)",
       async (count, escalation, catalog) => {

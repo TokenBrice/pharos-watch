@@ -95,7 +95,8 @@ describe("isolated V9 resource execution", () => {
     expect(() => assertRequiredResourceCases({ testResults: [] })).toThrow(contagion);
     const prPassed = pass([contagion, ...PR_QUEUE_CASES]);
     expect(() => assertRequiredResourceCases(report(prPassed), true, false)).not.toThrow();
-    expect(() => assertRequiredResourceCases(report(prPassed))).toThrow(QUEUE_CASES.at(-1));
+    const firstNightlyOnlyQueueCase = QUEUE_CASES.find((title) => !PR_QUEUE_CASES.includes(title))!;
+    expect(() => assertRequiredResourceCases(report(prPassed))).toThrow(firstNightlyOnlyQueueCase);
     expect(() => assertRequiredResourceCases(report([...passed, passed[0]]))).toThrow(contagion);
     expect(() => assertRequiredResourceCases(report(pass([contagion])), true, false, false)).not.toThrow();
     expect(() => assertRequiredResourceCases(report(passed), false, false, false)).toThrow("No required V9 resource cases selected");
@@ -245,7 +246,7 @@ describe("isolated V9 resource execution", () => {
         cmds.push([...c.args]); envs.push(e);
         if (mode === "crash") throw new Error("queue crash");
         writeFileSync(resolve(dir, "vitest.json"), JSON.stringify(report(pass(PR_QUEUE_CASES))));
-        const cs = mode === "ok" ? ["343-none-default", "560-none-default", "343-eval-default", "343-commit-expiry-default"] : ["343-none-default"];
+        const cs = mode === "ok" ? ["343-commit-expiry-default", "560-none-default"] : ["343-commit-expiry-default"];
         const lines = cs.map((cohort) => JSON.stringify({ cohort, queueMs: 1200, parityMs: 600, shaMatch: true, peaks: { seed: { combined: 100 * 1048576, sampleCount: 12 } } }));
         if (mode === "missing") lines.push(JSON.stringify({ cohort: "560-none-default", shaMatch: false, missingTelemetry: true }), "{bad");
         writeFileSync(resolve(dir, "queue-telemetry.jsonl"), lines.join("\n"));

@@ -175,6 +175,62 @@ export function collectWorkerSharedTestFiles(cwd = process.cwd()): string[] {
 
 export const WORKER_SHARED_TEST_FILES = collectWorkerSharedTestFiles();
 
+const SRC_NODE_TS_TEST_PATTERN = /\.(?:test|spec)\.[cm]?ts$/;
+const SRC_NODE_INELIGIBLE_DOM_PATTERNS = [
+  /@vitest-environment\s+(?:jsdom|happy-dom)/,
+  /@testing-library\//,
+  /["']react-dom(?:\/|["'])/,
+  /["']@\/test-utils\/frontend["']/,
+  /(?<!\.)\b(?:document|window|navigator)\s*(?:\.|\[|\?\.)/,
+  /\btypeof\s+(?:window|document|navigator|localStorage|sessionStorage|Storage)\b/,
+  /\b(?:HTMLElement|SVGElement|HTMLInputElement|HTMLButtonElement|DOMParser|localStorage|sessionStorage|matchMedia|ResizeObserver|IntersectionObserver|MutationObserver|CustomEvent|MouseEvent|KeyboardEvent|PointerEvent|Storage\.prototype)\b/,
+] as const;
+
+/**
+ * Pure `.ts` `src/` suites that fail shuffled shared-process execution stay in
+ * the isolated `src` project here (value names the observed failure).
+ */
+export const SRC_NODE_ISOLATED_OVERRIDES: Readonly<Record<string, string>> = {};
+
+/**
+ * True when a `.ts` `src/` test source uses no jsdom/DOM/Testing-Library APIs,
+ * no hoisted module mocks, no `process.env` writes, and restores any global/
+ * env/timer stubs so it can run safely in the non-isolated `src-node` project
+ * without loading `src/test/setup.ts`.
+ */
+export function isSrcNodeTestEligible(source: string): boolean {
+  if (SRC_NODE_INELIGIBLE_DOM_PATTERNS.some((pattern) => pattern.test(source))) return false;
+  if (!isWorkerSharedTestEligible(source)) return false;
+  if (/vi\.useFakeTimers\s*\(/.test(source) && !/vi\.useRealTimers\s*\(/.test(source)) return false;
+  if (/vi\.setSystemTime\s*\(/.test(source) && !/vi\.useRealTimers\s*\(/.test(source)) return false;
+  return true;
+}
+
+/** Classify pure `.ts` `src/` suites eligible for the non-isolated `src-node` project. */
+export function collectSrcNodeTestFiles(cwd = process.cwd()): string[] {
+  const helperImports = new Map<string, string[]>();
+  return collectSourceFilesUnderRoots(["src"], cwd, {
+    extensions: new Set([".ts", ".mts", ".cts"]),
+    excludedDirs: ["node_modules", "dist"],
+    skipDotEntries: true,
+  })
+    .filter((file) => SRC_NODE_TS_TEST_PATTERN.test(file))
+    .filter((file) => !isNightlyTestFile(file))
+    .filter((file) => !Object.hasOwn(SRC_NODE_ISOLATED_OVERRIDES, file))
+    .filter((file) => {
+      try {
+        const source = readFileSync(resolve(cwd, file), "utf8");
+        return isSrcNodeTestEligible(source)
+          && findUnresetMutableSupportImports(file, source, cwd, ownershipFs, helperImports).length === 0;
+      } catch {
+        return false;
+      }
+    })
+    .sort();
+}
+
+export const SRC_NODE_TEST_FILES = collectSrcNodeTestFiles();
+
 export const EXECUTABLE_TEST_PROJECTS = [
   { name: "node", include: ["{functions,scripts,shared}/**/*.{test,spec}.?(c|m)[jt]s?(x)"], exclude: ISOLATED_NODE_TESTS },
   { name: "node-isolated", include: ISOLATED_NODE_TESTS, exclude: [] },
@@ -183,7 +239,10 @@ export const EXECUTABLE_TEST_PROJECTS = [
     ? [{ name: "worker-shared", include: WORKER_SHARED_TEST_FILES, exclude: [] }]
     : []),
   { name: "worker-threads", include: THREADED_WORKER_TESTS, exclude: [] },
-  { name: "src", include: ["src/**/*.{test,spec}.?(c|m)[jt]s?(x)"], exclude: [] },
+  { name: "src", include: ["src/**/*.{test,spec}.?(c|m)[jt]s?(x)"], exclude: SRC_NODE_TEST_FILES },
+  ...(SRC_NODE_TEST_FILES.length > 0
+    ? [{ name: "src-node", include: SRC_NODE_TEST_FILES, exclude: [] }]
+    : []),
 ];
 
 interface CompiledTestProject {

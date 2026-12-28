@@ -10,6 +10,14 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 import { getScriptKind, parseSourceFile } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { HOMEPAGE_COPY_GLOBS, HOMEPAGE_COPY_IGNORES } from "../lib/homepage-copy-policy.mjs";
+import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
+
+const HISTORY_DERIVED_JSON_OUTPUTS: ReadonlySet<string> = new Set(
+  (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ requiresGitHistory?: boolean; outputPaths: readonly string[] }>)
+    .filter((artifact) => artifact.requiresGitHistory === true)
+    .flatMap((artifact) => artifact.outputPaths)
+    .filter((path) => path.endsWith(".json")),
+);
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const ADAPTERS = "worker/src/cron/reserve-adapters/";
@@ -202,6 +210,10 @@ class DependencyGraph {
     if (file.startsWith("package:")) return result;
     const absolute = resolve(this.root, file);
     if (!existsSync(absolute)) {
+      // Git-history-derived JSON projections (`sitemap-dates`, `docs-metadata`,
+      // `case-study-content-dates`) are zero-dependency leaf JSON files omitted
+      // when Worker/scripts-only PRs skip `bootstrap:generated:history`.
+      if (HISTORY_DERIVED_JSON_OUTPUTS.has(file)) return result;
       result.errors.push("missing module");
       return result;
     }
@@ -254,7 +266,16 @@ class DependencyGraph {
           ? `package:${specifier}` : repoPath(this.root, realpathSync(resolvedFile)));
       } catch {
         const asset = resolve(dirname(absolute), specifier);
-        if (specifier.startsWith(".") && existsSync(asset) && !SOURCE_EXTENSIONS.has(extname(asset))) {
+        const historyLeaf = specifier.startsWith("@/")
+          ? `src/${specifier.slice(2)}`
+          : specifier.startsWith("@shared/")
+            ? `shared/${specifier.slice("@shared/".length)}`
+            : specifier.startsWith(".")
+              ? repoPath(this.root, asset)
+              : null;
+        if (historyLeaf && HISTORY_DERIVED_JSON_OUTPUTS.has(historyLeaf)) {
+          result.dependencies.push(historyLeaf);
+        } else if (specifier.startsWith(".") && existsSync(asset) && !SOURCE_EXTENSIONS.has(extname(asset))) {
           result.dependencies.push(repoPath(this.root, realpathSync(asset)));
         } else if (specifier === "server-only") {
           // Provided by the Next.js compiler (next/dist/compiled/server-only); not an installed package.

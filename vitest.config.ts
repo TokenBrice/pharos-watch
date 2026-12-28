@@ -5,6 +5,7 @@ import path from "path";
 import {
   EXECUTABLE_TEST_PROJECTS,
   ISOLATED_NODE_TESTS,
+  SRC_NODE_TEST_FILES,
   THREADED_WORKER_TESTS,
   WORKER_SHARED_TEST_FILES,
 } from "./scripts/lib/critical-ownership.mts";
@@ -55,6 +56,11 @@ const threadBackedWorkerTests = THREADED_WORKER_TESTS;
 // `critical-ownership.mts` classifies as state-safe share one module cache per
 // fork; everything else stays in the isolated `worker` project.
 const workerSharedTests = WORKER_SHARED_TEST_FILES;
+
+// Non-isolated pure `.ts` `src/` project: suites without DOM/jsdom, hoisted
+// mocks, or unrestored globals share one Node worker cache without loading
+// `src/test/setup.ts` (Testing Library).
+const srcNodeTests = SRC_NODE_TEST_FILES;
 
 export default defineConfig({
   plugins: [wasmStubPlugin()],
@@ -160,9 +166,21 @@ export default defineConfig({
         test: {
           name: "src",
           include: EXECUTABLE_TEST_PROJECTS.find((project) => project.name === "src")!.include,
+          exclude: [...baseTestExcludes, ...srcNodeTests],
           setupFiles: VITEST_PROJECT_SETUP_FILES.src.map((file) => path.resolve(__dirname, file)),
         },
       },
+      ...(srcNodeTests.length > 0
+        ? [{
+            extends: true as const,
+            test: {
+              name: "src-node",
+              include: srcNodeTests,
+              isolate: false,
+              environment: "node" as const,
+            },
+          }]
+        : []),
     ],
     coverage: {
       provider: "v8",

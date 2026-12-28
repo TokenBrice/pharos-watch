@@ -1,7 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parse as parseYaml } from "yaml";
 import {
   PAGES_SHELL_URL,
   type PostDeployAcceptanceDependencies,
@@ -400,7 +402,7 @@ describe("run-post-deploy-acceptance CLI", () => {
     }
   });
 
-  it("returns a failing exit code and summarizes failed probes without writing Actions outputs", async () => {
+  it("returns a failing exit code, writes outcome=failed to GITHUB_OUTPUT, and summarizes failed probes", async () => {
     const workDir = summaryDir();
     vi.spyOn(console, "log").mockImplementation(() => {});
     const outputPath = join(workDir, "github-output.txt");
@@ -412,7 +414,7 @@ describe("run-post-deploy-acceptance CLI", () => {
       dependencies({ health: workerHealth({ ok: false, payload: null, status: 502 }) }),
     );
     expect(exitCode).toBe(1);
-    expect(existsSync(outputPath)).toBe(false);
+    expect(readFileSync(outputPath, "utf8")).toBe("outcome=failed\n");
     const summary = readFileSync(summaryPath, "utf8");
     for (const token of ["- Outcome: failed", "activated; operational acceptance failed", "worker-health", "unreadable", "502", "| Probe | Surface | Outcome | Evidence |"]) {
       expect(summary).toContain(token);
@@ -537,5 +539,104 @@ describe("worker HTTP probes", () => {
       .resolves.toMatchObject({ status: 503, ok: false, payload: { error: "unavailable" }, retryAfterSec: 5 });
     await expect(mockHealthFetch({ respond: () => new Response(null, { status: 204 }) }))
       .resolves.toMatchObject({ status: 204, ok: true, payload: null, retryAfterSec: null });
+  });
+});
+
+describe("deploy-cloudflare parallel acceptance and dependency-free canaries", () => {
+  it("runs worker-acceptance and pages-acceptance in parallel with folded dependency-free canaries and explicit surface verdicts", () => {
+    type WorkflowJob = {
+      needs?: string | string[];
+      if?: string;
+      outputs?: Record<string, string>;
+      steps?: Array<{ id?: string; name?: string; uses?: string; run?: string; if?: string }>;
+    };
+    const workflow = parseYaml(readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8")) as {
+      jobs: Record<string, WorkflowJob>;
+    };
+    expect(workflow.jobs["post-deploy-acceptance"]).toBeUndefined();
+    expect(workflow.jobs["worker-canaries"]).toBeUndefined();
+
+    const workerAcc = workflow.jobs["worker-acceptance"];
+    const pagesAcc = workflow.jobs["pages-acceptance"];
+    expect(workerAcc).toBeDefined();
+    expect(pagesAcc).toBeDefined();
+    expect(workerAcc.needs).toEqual(["plan", "deploy-worker"]);
+    expect(pagesAcc.needs).toEqual(["plan", "pages-release"]);
+    expect(workerAcc.outputs?.verdict).toBe("${{ steps.verdict.outputs.verdict }}");
+    expect(pagesAcc.outputs?.verdict).toBe("${{ steps.verdict.outputs.verdict }}");
+
+    for (const [label, job] of [["worker-acceptance", workerAcc], ["pages-acceptance", pagesAcc]] as const) {
+      const steps = job.steps ?? [];
+      expect(steps.some((step) => step.uses?.includes("setup-workspace")), label).toBe(false);
+      expect(steps.some((step) => step.uses?.startsWith("actions/cache")), label).toBe(false);
+      expect(steps.some((step) => /\b(npm\s+ci|tsx)\b/.test(step.run ?? "")), label).toBe(false);
+    }
+
+    const workerSteps = workerAcc.steps ?? [];
+    expect(workerSteps.map((step) => step.id).filter(Boolean)).toEqual([
+      "node",
+      "verify-worker-identity",
+      "verify-heavy-identity",
+      "worker-probes",
+      "ops-canary",
+      "site-api-canary",
+      "verdict",
+    ]);
+    // Identity rechecks and operational probes run unconditionally even if an earlier identity check fails.
+    for (const id of ["verify-heavy-identity", "worker-probes", "ops-canary", "site-api-canary"]) {
+      expect(workerSteps.find((step) => step.id === id)?.if).toContain("always()");
+    }
+    expect(workerSteps.find((step) => step.id === "ops-canary")?.run).toContain("node scripts/maintenance/smoke-ops.mjs");
+    expect(workerSteps.find((step) => step.id === "site-api-canary")?.run).toContain("--experimental-strip-types");
+    expect(workerSteps.find((step) => step.id === "site-api-canary")?.run).toContain("./shared/lib/site-session-token.ts");
+    const pagesVerdict = (pagesAcc.steps ?? []).find((step) => step.id === "verdict");
+    expect(pagesVerdict?.run).toContain("PAGES_PROBES_VERDICT");
+  });
+
+  it("writes the structured acceptance outcome (including superseded) to GITHUB_OUTPUT", async () => {
+    const output = join(summaryDir(), "github-output");
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const ancestor = spawnSync("git", ["rev-parse", "HEAD~1"], { encoding: "utf8" }).stdout.trim();
+    const head = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim();
+    try {
+      const code = await runPostDeployAcceptanceCli(
+        {
+          NODE_ENV: "test",
+          PAGES_DEPLOYED: "true",
+          WORKER_DEPLOYED: "false",
+          EXPECTED_PAGES_COMMIT: ancestor,
+          GITHUB_OUTPUT: output,
+        },
+        dependencies({
+          shell: pagesRelease({ payload: { commit: head } }),
+        }),
+      );
+      expect(code).toBe(0);
+      expect(readFileSync(output, "utf8")).toContain("outcome=superseded\n");
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+
+  it("loads every acceptance and canary runtime module under plain Node strip-types without tsx", () => {
+    const check = spawnSync(
+      process.execPath,
+      [
+        "--experimental-strip-types",
+        "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+        "--input-type=module",
+        "-e",
+        [
+          'await import("./scripts/ci/verify-worker-deployment.ts");',
+          'await import("./scripts/ci/run-post-deploy-acceptance.ts");',
+          'await import("./scripts/maintenance/smoke-ops.mjs");',
+          'const s = await import("./shared/lib/site-session-token.ts");',
+          'const t = await s.mintSiteSessionToken({ key: "k", kind: "automation", nowSec: 1800000000 });',
+          'if (!t || !s.SITE_DATA_PROXY_SECRET_HEADER || !s.SITE_SESSION_HEADER) process.exit(1);',
+        ].join(" "),
+      ],
+      { encoding: "utf8" },
+    );
+    expect(check.status, check.stderr).toBe(0);
   });
 });

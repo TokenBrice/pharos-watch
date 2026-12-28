@@ -3,7 +3,7 @@
  * wrappers. Depends only on Web Platform APIs available in both runtimes.
  */
 
-import { bytesToBase64 } from "./base64";
+import { bytesToBase64 } from "./base64.ts";
 
 export function bytesToBase64Url(bytes: Uint8Array): string {
   return bytesToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");

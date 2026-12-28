@@ -45,45 +45,18 @@ jobs:
           fi
           echo "name=${WORKSPACE_ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
       - name: Package prepared production workspace
-        env:
-          WORKSPACE_PATHS: |
-            node_modules
-            public/maps/world-countries.svg
-            public/openapi.json
-            public/postman/pharos-api.postman_collection.json
-            public/postman/pharos-api.postman_environment.json
-            shared/data/entities/entities.client.generated.json
-            shared/data/loan-collateral-exposure/index.generated.json
-            shared/data/safety-score-v9/custody-entities.generated.json
-            shared/data/safety-score-v9/evidence-gap-classifications-v1.json
-            shared/data/safety-score-v9/incident-reviews-v1.json
-            shared/data/safety-score-v9/incident-runtime-v1.generated.json
-            shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json
-            shared/data/safety-score-v9/mechanism-review-overlays-v1.json
-            shared/data/stablecoins/coins.client.detail
-            shared/data/stablecoins/coins.client.list.generated.json
-            shared/data/stablecoins/coins.compliance.generated.json
-            shared/data/stablecoins/coins.generated.json
-            shared/data/stablecoins/coins.telegram-mini-app.generated.json
-            shared/data/stablecoins/coins.worker-full.generated.json
-            worker/.generated/catalog.jsonl.gz
-            shared/data/stablecoins/coins.worker-runtime.generated.json
-            shared/data/stablecoins/legacy-llama-redirects.generated.json
-            shared/data/stablecoins/report-card-registry-fingerprint.generated.ts
-            shared/lib/editorial-style.generated.ts
-            src/data/changelogs/index.ts
-            src/generated/command-palette-search-data.ts
-            src/generated/docs-metadata.json
-            src/generated/docs-metadata.json.d.ts
-            src/generated/case-study-content-dates.json
-            src/generated/sitemap-dates.json
-            src/generated/sitemap-dates.json.d.ts
-            src/generated/stablecoin-static-data.ts
-            src/lib/case-study-client-index.ts
-            worker/src/lib/mint-burn-conservation-runtime.generated.json
         run: |
           mkdir -p "${RUNNER_TEMP}/pharos-pages-workspace"
-          mapfile -t paths <<< "${WORKSPACE_PATHS%$'\n'}"
+          mapfile -t paths < <(node --input-type=module -e '
+            import { GENERATED_ARTIFACT_REGISTRY } from "./scripts/lib/automation-registry.mjs";
+            const outputs = new Set(
+              GENERATED_ARTIFACT_REGISTRY
+                .filter((artifact) => artifact.buildLifecycle === "compile-input")
+                .flatMap((artifact) => artifact.outputPaths)
+                .map((path) => path.replace(/\/\*\*$/, "")),
+            );
+            process.stdout.write(`${["node_modules", ...[...outputs].sort()].join("\n")}\n`);
+          ')
           if [ -d worker/node_modules ]; then paths+=(worker/node_modules); fi
           if [ -d shared/contracts/node_modules ]; then paths+=(shared/contracts/node_modules); fi
           # Transfer only installed dependencies and the compile-input output

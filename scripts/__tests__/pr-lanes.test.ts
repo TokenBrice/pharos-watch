@@ -11,7 +11,7 @@ import { summarize } from "../ci/summarize-pr-failures.ts";
 import { PR_DOC_COMMANDS, PR_LANES, PR_PREPARE_BUDGET_SECONDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { buildWorkerStablecoinCatalog } from "../build-data/generate-worker-stablecoin-catalog";
-import { buildPrWorkflowMatrix, formatPrWorkflowOutputs } from "../maintenance/generate-pr-workflow-matrix.ts";
+import { buildPrWorkflowMatrix, computePrepareWorkspaceFlags, formatPrWorkflowOutputs } from "../maintenance/generate-pr-workflow-matrix.ts";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 
 const stepSchema = z.object({
@@ -70,7 +70,7 @@ describe("PR lane manifest", () => {
 
   it("is the workflow matrix source of truth", () => {
     expect(PR_LANES.map((lane) => lane.id)).toEqual([
-      "preflight", "v9-resource-guard", "v9-resource-queue", "static-guards", "og-render-check", "tests", "static-compile", "pages-artifact", "gate",
+      "preflight", "v9-resource-guard", "v9-resource-queue", "static-guards", "static-typed-lint", "og-render-check", "tests", "static-compile", "pages-artifact", "gate",
     ]);
     const prepare = WORKFLOW.jobs.prepare;
     const validation = WORKFLOW.jobs.validation;
@@ -84,7 +84,8 @@ describe("PR lane manifest", () => {
     expect(WORKFLOW.jobs["pr-gate"].needs).toEqual(["secrets", "prepare", "validation", "pages-artifact"]);
     expect(Object.keys(prepare.outputs ?? {})).toEqual([
       "docs_only", "docs_inline_succeeded", "matrix", "pages_critical_css_full_pass",
-      "playwright_firefox_required", "pages_artifact_required", "v9_contagion_required", "workspace_artifact_name",
+      "playwright_firefox_required", "pages_artifact_required", "v9_contagion_required",
+      "workspace_artifact_name", "workspace_has_node_modules",
     ]);
     expect(validation.needs).toBe("prepare");
     expect(validation.strategy?.matrix).toBe("${{ fromJSON(needs.prepare.outputs.matrix) }}");
@@ -136,12 +137,14 @@ describe("PR lane manifest", () => {
       { lane: "v9-resource-guard", timeout: 8 },
       { lane: "v9-resource-queue", timeout: 8 },
     ]);
-    // max-parallel: 15 starts matrix jobs in order. Both resource lanes must be
-    // inside the first fifteen; the shortest lane absorbs any queued slot.
-    expect(matrix.slice(0, 3).map((entry) => entry.lane)).toEqual(["v9-resource-guard", "v9-resource-queue", "static-guards"]);
+    // max-parallel: 16 starts matrix jobs in order. Resource, guard, and
+    // typed-lint lanes stay ahead of the test shards; static-compile lands last.
+    expect(matrix.slice(0, 4).map((entry) => entry.lane)).toEqual([
+      "v9-resource-guard", "v9-resource-queue", "static-guards", "static-typed-lint",
+    ]);
     expect(matrix.at(-1)).toEqual({ lane: "static-compile", timeout: 20 });
     expect(matrix.map((entry) => entry.lane)).not.toContain("docs");
-    expect(matrix).toHaveLength(testShards + 4);
+    expect(matrix).toHaveLength(testShards + 5);
     expect(buildPrWorkflowMatrix({ ...classifyChangedFiles(["README.md", "src/app/page.tsx"]), testShards }).include
       .map((entry) => entry.lane)).not.toContain("docs");
     const outputs = Object.fromEntries(formatPrWorkflowOutputs(selection).trim().split("\n").map((line) => {
@@ -169,13 +172,14 @@ describe("PR lane manifest", () => {
       "v9-resource-guard": 180,
       "v9-resource-queue": 200,
       "static-guards": 120,
+      "static-typed-lint": 120,
       "og-render-check": 120,
       tests: 200,
       "static-compile": 140,
       "pages-artifact": 200,
       gate: null,
     });
-    expect(PR_LANES.map((lane) => lane.timeoutMinutes)).toEqual([15, 8, 8, 20, 10, 15, 20, 20, 5]);
+    expect(PR_LANES.map((lane) => lane.timeoutMinutes)).toEqual([15, 8, 8, 20, 20, 10, 15, 20, 20, 5]);
     for (const [lane, job] of [["preflight", "secrets"], ["pages-artifact", "pages-artifact"], ["gate", "pr-gate"]] as const) {
       expect(getPrLane(lane).timeoutMinutes).toBe(WORKFLOW.jobs[job]["timeout-minutes"]);
     }
@@ -203,6 +207,9 @@ describe("PR lane manifest", () => {
     // npm swallows bare `--base=` flags; the separator is what delivers them.
     expect(buildPrLaneCommandArgs(getPrLane("static-compile").commands[0], { base: "base", head: "HEAD" })).toEqual([
       "run", "check:pr:static", "--", "--group=compile", "--base=base", "--head=HEAD",
+    ]);
+    expect(buildPrLaneCommandArgs(getPrLane("static-typed-lint").commands[0], { base: "base", head: "HEAD" })).toEqual([
+      "run", "check:pr:static", "--", "--group=typed-lint", "--base=base", "--head=HEAD",
     ]);
     expect(buildPrLaneCommandArgs(getPrLane("v9-resource-guard").commands[0])).toEqual(["run", "test:v9-resource", "--", "--part=guard"]);
     expect(buildPrLaneCommandArgs(getPrLane("v9-resource-queue").commands[0])).toEqual(["run", "test:v9-resource", "--", "--part=queue"]);
@@ -244,10 +251,45 @@ describe("PR lane manifest", () => {
     expect(() => run({ ...code, PAGES_ARTIFACT_RESULT: "success" })).toThrow();
   });
 
-  it("transports every ignored bootstrap output through the required archive, not optional caches", () => {
+  it("computes prepare lockfile and history bootstrap flags fail-closed", () => {
+    expect(computePrepareWorkspaceFlags([], { pagesChanged: false, pagesArtifactRequired: false })).toEqual({
+      lockfileChanged: true, bootstrapHistoryRequired: true,
+    });
+    expect(computePrepareWorkspaceFlags(["worker/src/api/health.ts"], { pagesChanged: false, pagesArtifactRequired: false })).toEqual({
+      lockfileChanged: false, bootstrapHistoryRequired: false,
+    });
+    expect(computePrepareWorkspaceFlags(["src/app/page.tsx"], { pagesChanged: true, pagesArtifactRequired: true })).toEqual({
+      lockfileChanged: false, bootstrapHistoryRequired: true,
+    });
+    expect(computePrepareWorkspaceFlags(["scripts/ci/check-env-contract.ts"], { pagesChanged: false, pagesArtifactRequired: false })).toEqual({
+      lockfileChanged: false, bootstrapHistoryRequired: true,
+    });
+    for (const manifest of ["package.json", "package-lock.json", "worker/package.json", "shared/contracts/package.json", ".npmrc"]) {
+      expect(computePrepareWorkspaceFlags([manifest], { pagesChanged: false, pagesArtifactRequired: false }).lockfileChanged, manifest).toBe(true);
+    }
+  });
+
+  it("derives required archive paths dynamically from GENERATED_ARTIFACT_REGISTRY", () => {
     const steps = SETUP_WORKSPACE.runs.steps;
-    const packaging = steps.find((step) => step.name === "Package required workspace");
-    const cachedPaths = packaging!.env.WORKSPACE_PATHS.trim().split("\n");
+    const packaging = steps.find((step) => step.name === "Package required workspace")!;
+    expect(packaging.run).toContain("GENERATED_ARTIFACT_REGISTRY");
+    const nodeScript = packaging.run!.match(/node --input-type=module -e '([\s\S]*?)'/)?.[1];
+    expect(nodeScript).toBeTruthy();
+    const derivePaths = (envOverrides: Record<string, string>) => {
+      const result = spawnSync(process.execPath, ["--input-type=module", "-e", nodeScript!], {
+        cwd: REPO_ROOT,
+        encoding: "utf8",
+        env: { ...process.env, ...envOverrides },
+      });
+      expect(result.status, result.stderr).toBe(0);
+      return result.stdout.trim().split("\n").filter(Boolean);
+    };
+    const fullPaths = derivePaths({ WORKSPACE_INCLUDE_NODE_MODULES: "true", WORKSPACE_INCLUDE_HISTORY: "true" });
+    const cacheWarmPaths = derivePaths({ WORKSPACE_INCLUDE_NODE_MODULES: "false", WORKSPACE_INCLUDE_HISTORY: "false" });
+    expect(fullPaths).toContain("node_modules");
+    expect(cacheWarmPaths).not.toContain("node_modules");
+    expect(fullPaths).toContain("src/generated/sitemap-dates.json");
+    expect(cacheWarmPaths).not.toContain("src/generated/sitemap-dates.json");
     const bootstrapOutputs = GENERATED_ARTIFACT_REGISTRY
       .filter((artifact) => artifact.bootstrap)
       .flatMap((artifact) => artifact.outputPaths)
@@ -257,12 +299,12 @@ describe("PR lane manifest", () => {
       encoding: "utf8",
     }).split("\n").filter(Boolean);
     const uncached = ignored.filter((output) =>
-      !cachedPaths.some((cached) => output === cached || output.startsWith(`${cached}/`)),
+      !fullPaths.some((cached) => output === cached || output.startsWith(`${cached}/`)),
     );
     expect(uncached).toEqual([]);
   });
 
-  it.skipIf(missingWorkspaceTools.length > 0)(`roundtrips executable dependencies without caches and fails on missing transport${
+  it.skipIf(missingWorkspaceTools.length > 0)(`roundtrips executable dependencies with and without node_modules and fails on missing transport${
     missingWorkspaceTools.length ? ` (missing ${missingWorkspaceTools.join(", ")})` : ""
   }`, () => {
     const root = mkdtempSync(join(tmpdir(), "pharos-workspace-transport-"));
@@ -273,11 +315,25 @@ describe("PR lane manifest", () => {
       mkdirSync(destination);
       const packaging = SETUP_WORKSPACE.runs.steps.find((step) => step.name === "Package required workspace")!;
       const restoring = SETUP_WORKSPACE.runs.steps.find((step) => step.run?.startsWith("tar --zstd -xf"))!;
-      const paths = packaging.env.WORKSPACE_PATHS.trim().split("\n");
+      const nodeScriptMatch = packaging.run!.match(/node --input-type=module -e '([\s\S]*?)'/);
+      expect(nodeScriptMatch?.[1]).toBeTruthy();
+      const nodeScript = nodeScriptMatch![1];
+      const paths = execFileSync(process.execPath, ["--input-type=module", "-e", nodeScript], {
+        cwd: REPO_ROOT,
+        encoding: "utf8",
+        env: { ...process.env, WORKSPACE_INCLUDE_NODE_MODULES: "true", WORKSPACE_INCLUDE_HISTORY: "true" },
+      }).trim().split("\n").filter(Boolean);
       const packedPath = GENERATED_ARTIFACT_REGISTRY.find((artifact) => artifact.id === "stablecoin-worker-full-catalog")!.outputPaths[0];
       expect(paths).toContain(packedPath);
+      // Link scripts + public-doc manifest so the dynamic registry import resolves inside source.
+      mkdirSync(join(source, "shared/lib"), { recursive: true });
+      mkdirSync(join(source, "scripts/maintenance"), { recursive: true });
+      symlinkSync(resolve(REPO_ROOT, "scripts/lib"), join(source, "scripts/lib"), "dir");
+      symlinkSync(resolve(REPO_ROOT, "scripts/maintenance/state"), join(source, "scripts/maintenance/state"), "dir");
+      symlinkSync(resolve(REPO_ROOT, "shared/lib/public-doc-manifest.json"), join(source, "shared/lib/public-doc-manifest.json"), "file");
       const packedBytes = JSON.stringify(buildWorkerStablecoinCatalog([{ id: "ci-transport-fixture", evidence: { controls: ["preserved"] } }]));
-      for (const file of paths) {
+      const regularPaths = paths.filter((file) => !file.startsWith("scripts/"));
+      for (const file of regularPaths) {
         mkdirSync(dirname(join(source, file)), { recursive: true });
         if (file === "node_modules") mkdirSync(join(source, file));
         else writeFileSync(join(source, file), file);
@@ -289,21 +345,41 @@ describe("PR lane manifest", () => {
       const plan = '{"version":1,"base":"base","fileCount":0,"shardCount":4,"shards":[[],[],[],[]]}';
       mkdirSync(join(source, ".tmp"));
       writeFileSync(join(source, ".tmp/pr-test-plan.json"), plan);
-      const env = { ...process.env, RUNNER_TEMP: root, ...packaging.env };
+      const githubOutput = join(root, "github-output");
+      const env = {
+        ...process.env,
+        RUNNER_TEMP: root,
+        GITHUB_OUTPUT: githubOutput,
+        WORKSPACE_INCLUDE_NODE_MODULES: "true",
+        WORKSPACE_INCLUDE_HISTORY: "true",
+      };
       execFileSync("bash", ["-e", "-c", packaging.run!], { cwd: source, env, stdio: "pipe" });
       execFileSync("bash", ["-e", "-c", restoring.run!], { cwd: destination, env, stdio: "pipe" });
+      expect(readFileSync(githubOutput, "utf8")).toContain("has-node-modules=true");
       expect(readFileSync(join(destination, packedPath), "utf8")).toBe(packedBytes);
-      expect(readFileSync(join(destination, paths[1]), "utf8")).toBe(paths[1]);
       expect(statSync(join(destination, "node_modules/tool")).mode & 0o777).toBe(0o755);
       expect(readlinkSync(join(destination, "node_modules/link"))).toBe("tool");
       expect(readFileSync(join(destination, ".tmp/pr-test-plan.json"), "utf8")).toBe(plan);
+
+      // Cache-warm non-lockfile mode omits node_modules and records has-node-modules=false.
+      const cacheWarmDest = join(root, "cache-warm-dest");
+      mkdirSync(cacheWarmDest);
+      const cacheWarmOut = join(root, "github-output-warm");
+      execFileSync("bash", ["-e", "-c", packaging.run!], {
+        cwd: source,
+        env: { ...env, GITHUB_OUTPUT: cacheWarmOut, WORKSPACE_INCLUDE_NODE_MODULES: "false", WORKSPACE_INCLUDE_HISTORY: "false" },
+        stdio: "pipe",
+      });
+      execFileSync("bash", ["-e", "-c", restoring.run!], { cwd: cacheWarmDest, env, stdio: "pipe" });
+      expect(readFileSync(cacheWarmOut, "utf8")).toContain("has-node-modules=false");
+      expect(readFileSync(join(cacheWarmDest, packedPath), "utf8")).toBe(packedBytes);
+      expect(() => statSync(join(cacheWarmDest, "node_modules"))).toThrow();
+
       rmSync(join(source, packedPath));
       expect(() => execFileSync("bash", ["-e", "-c", packaging.run!], { cwd: source, env, stdio: "pipe" })).toThrow();
       writeFileSync(join(source, packedPath), packedBytes);
       rmSync(join(root, "pharos-workspace/workspace.tar.zst"));
       expect(() => execFileSync("bash", ["-e", "-c", restoring.run!], { cwd: destination, env, stdio: "pipe" })).toThrow();
-      rmSync(join(source, paths[1]));
-      expect(() => execFileSync("bash", ["-e", "-c", packaging.run!], { cwd: source, env, stdio: "pipe" })).toThrow();
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

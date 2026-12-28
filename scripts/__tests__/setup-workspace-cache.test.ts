@@ -131,6 +131,37 @@ describe("setup-workspace caches", () => {
     expect(steps[save].with.key).toBe("${{ steps.node-modules-cache.outputs.cache-primary-key }}");
     expect(steps.some((step) => step.run === "npm ci"
       && step.if === "${{ inputs.install-deps == 'true' && inputs.node-modules-cache != 'true' }}")).toBe(true);
+
+    expect(inputs["workspace-include-node-modules"].default).toBe("true");
+    expect(inputs["workspace-include-history"].default).toBe("true");
+    expect(outputs["node-modules-cache-ready"].value).toBe(
+      "${{ steps.node-modules-cache-state.outputs.ready == 'true' && 'true' || 'false' }}",
+    );
+    expect(outputs["workspace-has-node-modules"].value).toBe(
+      "${{ steps.package-workspace.outputs.has-node-modules == 'false' && 'false' || 'true' }}",
+    );
+    const cacheState = steps.find((step) => step.id === "node-modules-cache-state")!;
+    expect(steps.indexOf(cacheState)).toBeGreaterThan(save);
+    withTempRepo("cache-state", {}, (root) => {
+      const probe = (restoreOutcome: string, cacheHit: string, saveOutcome: string) => {
+        const out = join(root, `${restoreOutcome}-${cacheHit}-${saveOutcome}`);
+        const res = spawnSync("bash", ["-ec", cacheState.run!], {
+          env: {
+            ...process.env,
+            GITHUB_OUTPUT: out,
+            RESTORE_OUTCOME: restoreOutcome,
+            CACHE_HIT: cacheHit,
+            SAVE_OUTCOME: saveOutcome,
+          },
+        });
+        expect(res.status).toBe(0);
+        return readFileSync(out, "utf8").trim();
+      };
+      expect(probe("success", "true", "skipped")).toBe("ready=true");
+      expect(probe("success", "false", "success")).toBe("ready=true");
+      expect(probe("success", "false", "failure")).toBe("ready=false");
+      expect(probe("failure", "", "failure")).toBe("ready=false");
+    });
   });
 
   it("publishes validated lint and compiler state before unrelated nightly guards can fail", () => {

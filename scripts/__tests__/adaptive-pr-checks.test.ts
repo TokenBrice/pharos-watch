@@ -50,6 +50,7 @@ describe("adaptive PR checks", () => {
     expect(selectPrTestFiles(listed, ["src/critical.test.ts"], [], new Map(), () => true)).toEqual(["src/a.test.ts", "src/critical.test.ts", "worker/a.spec.ts"]);
     expect(selectPrTestFiles(["src/components/unrelated-source.test.ts"], undefined, [], undefined, () => true))
       .toEqual(expect.arrayContaining(["src/lib/__tests__/reserve-coinid-validation.test.ts", "scripts/ci/check-architecture-boundaries.test.ts", "src/components/unrelated-source.test.ts"]));
+    expect(ALWAYS_RUN_TEST_FILES).toHaveLength(10);
     expect(new Set(ALWAYS_RUN_TEST_FILES).size).toBe(ALWAYS_RUN_TEST_FILES.length);
     for (const s of ["worker/package.json", "package-lock.json", "worker/src/api/og.tsx"])
       expect(selectPrTestFiles([], undefined, [s])).toEqual(expect.arrayContaining(["scripts/__tests__/og-worker-runtime.test.ts", "src/lib/__tests__/reserve-coinid-validation.test.ts", "scripts/ci/check-architecture-boundaries.test.ts"]));
@@ -89,27 +90,33 @@ describe("adaptive PR checks", () => {
     ["src/app/page.tsx", "shared/lib/classification.ts"], ["worker/src/lib/safety-score-v9/extension.ts"],
     ["worker/src/cron/__tests__/x.test.ts"], ["worker/src/cron/x.ts", "worker/src/cron/__tests__/x.test.ts"],
     ["scripts/ci/check-provider-resilience.ts"],
-  ].map((changedFiles) => ({ changedFiles })))("partitions static plan for $changedFiles into disjoint compile and guards groups", ({ changedFiles }) => {
-    const full = buildPrStaticCheckPlan(changedFiles), compile = buildPrStaticCheckPlan(changedFiles, { group: "compile" }), guards = buildPrStaticCheckPlan(changedFiles, { group: "guards" });
-    expect([...compile.commands, ...guards.commands].sort((a, b) => a.name.localeCompare(b.name))).toEqual([...full.commands].sort((a, b) => a.name.localeCompare(b.name)));
-    expect([compile.classification, guards.classification, guards.commands.some((g) => compile.commands.some((c) => c.name === g.name))]).toEqual([full.classification, full.classification, false]);
+  ].map((changedFiles) => ({ changedFiles })))("partitions static plan for $changedFiles into disjoint compile, typed-lint, and guards groups", ({ changedFiles }) => {
+    const full = buildPrStaticCheckPlan(changedFiles);
+    const compile = buildPrStaticCheckPlan(changedFiles, { group: "compile" });
+    const typedLint = buildPrStaticCheckPlan(changedFiles, { group: "typed-lint" });
+    const guards = buildPrStaticCheckPlan(changedFiles, { group: "guards" });
+    const combined = [...compile.commands, ...typedLint.commands, ...guards.commands];
+    expect(combined.sort((a, b) => a.name.localeCompare(b.name))).toEqual([...full.commands].sort((a, b) => a.name.localeCompare(b.name)));
+    expect(new Set(combined.map((c) => c.name)).size).toBe(combined.length);
+    expect([compile.classification, typedLint.classification, guards.classification]).toEqual([full.classification, full.classification, full.classification]);
   });
 
-  it("groups compilers, schedules guards in LPT order, and handles mixed docs/deps", () => {
+  it("groups compilers, typed-lint, and schedules guards in LPT order", () => {
     const cf = ["worker/src/lib/safety-score-v9/extension.ts", "src/lib/classification.ts", "shared/data/editorial-policy.json"];
     const compile = buildPrStaticCheckPlan(cf, { group: "compile" }), part = partitionPrStaticCheckPlan(compile.commands);
-    expect([names(compile.commands), names(part.parallel), names(part.sequential)]).toEqual([
-      ["lint:changed", "lint:typed:changed", "typecheck", "typecheck:tests", "typecheck:worker"],
-      ["lint:typed:changed", "typecheck", "typecheck:tests", "typecheck:worker"], ["lint:changed"],
+    const typedLint = buildPrStaticCheckPlan(cf, { group: "typed-lint" });
+    expect([names(compile.commands), names(part.parallel), names(part.sequential), names(typedLint.commands)]).toEqual([
+      ["lint:changed", "typecheck", "typecheck:tests", "typecheck:worker"],
+      ["typecheck", "typecheck:tests", "typecheck:worker"], ["lint:changed"], ["lint:typed:changed"],
     ]);
-    const fullTyped = buildPrStaticCheckPlan(["package-lock.json", "worker/src/cron/x.ts"], { group: "compile" });
-    expect([3, 2, 1].map((c) => resolvePrStaticMaxParallel(part.parallel, c, "compile"))).toEqual([1, 1, 1]);
+    const fullTyped = buildPrStaticCheckPlan(["package-lock.json", "worker/src/cron/x.ts"], { group: "typed-lint" });
+    expect(names(fullTyped.commands)).toEqual(["lint:typed"]);
+    expect([4, 3, 2, 1].map((c) => resolvePrStaticMaxParallel(part.parallel, c, "compile"))).toEqual([2, 2, 2, 1]);
     expect([
-      resolvePrStaticMaxParallel(partitionPrStaticCheckPlan(fullTyped.commands).parallel, 3, "compile"),
-      resolvePrStaticMaxParallel(part.parallel.filter((c) => !c.name.startsWith("lint:typed")), 3, "compile"),
+      resolvePrStaticMaxParallel([...part.parallel, { name: "lint:typed" }], 3, "compile"),
       resolvePrStaticMaxParallel(part.parallel, 3),
       names(partitionPrStaticCheckPlan(buildPrStaticCheckPlan(["eslint.config.mjs", "worker/src/cron/x.ts"], { group: "compile" }).commands).sequential),
-    ]).toEqual([1, 3, 3, ["lint"]]);
+    ]).toEqual([1, 3, ["lint"]]);
 
     const guards = buildPrStaticCheckPlan(cf, { group: "guards" }), gPart = partitionPrStaticCheckPlan(guards.commands);
     expect(names(guards.commands)).toEqual(expect.arrayContaining([
@@ -156,24 +163,26 @@ describe("adaptive PR checks", () => {
     expect(report.lanes).toMatchObject(names(expected).map((id) => ({ id, status: failures.includes(id) ? "failed" : "passed" })));
   });
 
-  it.each(["compile", "guards"] as const)("executes only the %s group with unchanged range arguments", async (group) => {
+  it.each(["compile", "typed-lint", "guards"] as const)("executes only the %s group with unchanged range arguments", async (group) => {
     const stdout = { write: vi.fn<(chunk: string) => unknown>() }, stderr = { write: vi.fn<(chunk: string) => unknown>() };
     const runCommandImpl = vi.fn(async (_c: { scriptName: string }, _e?: Record<string, string>) => ({ status: 0, aborted: false, output: "" }));
     await expect(runPrStaticChecks({ argv: ["--json", `--group=${group}`, "--base=HEAD", "--head=HEAD"], env: process.env, runCommandImpl, stderr, stdout })).resolves.toBe(0);
     const expected = buildPrStaticCheckPlan([], { group }).commands;
     expect(runCommandImpl.mock.calls.map(([c]) => c.scriptName).sort()).toEqual(names(expected).sort());
     expect(JSON.parse(stdout.write.mock.calls.map(([c]) => c).join("")).lanes.map((l: { id: string }) => l.id)).toEqual(names(expected));
-    expect(runCommandImpl).toHaveBeenCalledWith(
-      expect.objectContaining(group === "compile" ? { scriptName: "lint:changed", args: ["run", "lint:changed", "--", "--base=HEAD", "--head=HEAD"] } : { scriptName: "check:critical-coverage-completeness" }),
-      { ...process.env, PR_BASE_SHA: "HEAD", PR_HEAD_SHA: "HEAD" },
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    );
+    if (group !== "typed-lint") {
+      expect(runCommandImpl).toHaveBeenCalledWith(
+        expect.objectContaining(group === "compile" ? { scriptName: "lint:changed", args: ["run", "lint:changed", "--", "--base=HEAD", "--head=HEAD"] } : { scriptName: "check:critical-coverage-completeness" }),
+        { ...process.env, PR_BASE_SHA: "HEAD", PR_HEAD_SHA: "HEAD" },
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
+    }
   });
 
   it("rejects bad --group values, moves mixed-PR docs checks into guards, and selects structural/copy/unused-code/evaluation checks", async () => {
     for (const g of ["", "all", "typo"]) {
       const r = vi.fn(async () => ({ status: 0, aborted: false }));
-      await expect(runPrStaticChecks({ argv: [`--group=${g}`, "--base=HEAD", "--head=HEAD"], runCommandImpl: r })).rejects.toThrow(g ? /Unknown --group value.*Expected compile or guards/ : /--group requires a non-empty value/);
+      await expect(runPrStaticChecks({ argv: [`--group=${g}`, "--base=HEAD", "--head=HEAD"], runCommandImpl: r })).rejects.toThrow(g ? /Unknown --group value.*Expected compile, guards, or typed-lint/ : /--group requires a non-empty value/);
       expect(r).not.toHaveBeenCalled();
     }
     const files = ["README.md", "src/app/page.tsx"], guards = buildPrStaticCheckPlan(files, { group: "guards" }).commands;
@@ -267,13 +276,14 @@ describe("adaptive PR checks", () => {
   );
 
   it("selects typed lint, compiler/domain/owner guards, and excludes test-only structural checks", async () => {
-    const typed = (...f: string[]) => staticNames(f, { group: "compile" }).filter((n) => n.startsWith("lint:typed"));
+    const typed = (...f: string[]) => staticNames(f, { group: "typed-lint" }).filter((n) => n.startsWith("lint:typed"));
     expect(typed("eslint.typed.config.mjs", "worker/src/lib/auth.ts")).toEqual(["lint:typed"]);
     expect(typed("worker/tsconfig.json")).toEqual(["lint:typed"]);
     for (const i of ["package.json", "package-lock.json", "shared/contracts/package.json"]) expect(typed(i), i).toEqual(["lint:typed"]);
     expect(typed("shared/lib/supply.ts", "worker/src/lib/__tests__/auth.test.ts")).toEqual(["lint:typed:changed"]);
     expect(typed("shared/types/status.ts")).toEqual(["lint:typed:changed"]);
     expect(typed("src/components/x.tsx", "worker/src/lib/deleted.ts")).toEqual([]);
+    expect(staticNames(["shared/lib/supply.ts"], { group: "compile" })).not.toContain("lint:typed:changed");
     expect(prStaticLeafArgs({ name: "lint:typed:changed" }, { base: "B", head: "H" })).toEqual(["--base=B", "--head=H"]);
 
     await withTempRepo("typed-importers", {
@@ -289,6 +299,7 @@ describe("adaptive PR checks", () => {
     expect(staticNames(["scripts/lib/static-guard-baseline.mjs"], compile)).toContain("lint");
     expect(staticNames(["scripts/lib/eslint-rules/rule.mjs"], compile)).toEqual(expect.arrayContaining(["lint", "typecheck:guards"]));
     expect(staticNames(["scripts/a.test.ts"], compile)).toContain("typecheck:tests");
+    expect(staticNames(["worker/src/api/health.ts"], compile)).not.toContain("typecheck:tests");
     expect(staticNames(["shared/contracts/api-meta.ts"], compile)).toContain("typecheck:contracts");
     const audit = (f: string) => buildPrStaticCheckPlan([f]).commands.find((c) => c.name === "audit:coverage")?.args;
     expect(audit("shared/data/stablecoins/coins/usdc.json")).toEqual(["--domain=oracle-risk", "--domain=mechanism-archetype", "--domain=redemption-backstops"]);

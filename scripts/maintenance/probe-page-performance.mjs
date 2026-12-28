@@ -401,32 +401,50 @@ export async function capture(browser, origin, route, viewport, dwellMs, confirm
   return { ...result, violations: violations(result) };
 }
 
-runDirectCli(import.meta.url, async () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
+export function parseProbeCliOptions(argv = process.argv.slice(2)) {
+  const { values } = parseStrictCliArgs(argv, { options: {
     url: { type: "string", default: "https://pharos.watch" }, out: { type: "string", default: ".tmp/page-performance.json" },
-    "dwell-seconds": { type: "string" }, advisory: { type: "boolean" }, "allow-analytics": { type: "boolean" },
+    "dwell-seconds": { type: "string" }, "dwell-only": { type: "boolean" }, advisory: { type: "boolean" }, "allow-analytics": { type: "boolean" },
   } });
-  if (values.help) { console.log("Usage: node scripts/maintenance/probe-page-performance.mjs [--url URL] [--out FILE] [--dwell-seconds 1800] [--advisory] [--allow-analytics]\nGoogle Analytics requests are blocked unless --allow-analytics is set. Cold no-scroll home/detail captures, plus mobile depeg/safety-scores/stablecoins and warm mobile homepage repeats; one confirm re-capture for non-home mobile CLS breaches; optional single wide-home dwell capture."); return; }
-  const blockAnalytics = !values["allow-analytics"];
+  if (values.help) return { help: true };
   const origin = new URL(String(values.url));
   if (!["http:", "https:"].includes(origin.protocol)) throw new Error("--url must use HTTP(S)");
   const dwellMs = values["dwell-seconds"] === undefined ? undefined
     : parseCliInteger(values["dwell-seconds"], { name: "--dwell-seconds", min: 60, max: 3600 }) * 1000;
+  const dwellOnly = values["dwell-only"] === true;
+  if (dwellOnly && dwellMs === undefined) throw new Error("--dwell-only requires --dwell-seconds");
+  return {
+    help: false,
+    origin,
+    out: String(values.out),
+    dwellMs,
+    dwellOnly,
+    advisory: values.advisory === true,
+    blockAnalytics: !values["allow-analytics"],
+  };
+}
+
+runDirectCli(import.meta.url, async () => {
+  const parsed = parseProbeCliOptions();
+  if (parsed.help) { console.log("Usage: node scripts/maintenance/probe-page-performance.mjs [--url URL] [--out FILE] [--dwell-seconds 1800] [--dwell-only] [--advisory] [--allow-analytics]\nGoogle Analytics requests are blocked unless --allow-analytics is set. Cold no-scroll home/detail captures, plus mobile depeg/safety-scores/stablecoins and warm mobile homepage repeats; one confirm re-capture for non-home mobile CLS breaches; optional single wide-home dwell capture (or --dwell-only with --dwell-seconds)."); return; }
+  const { origin, out, dwellMs, dwellOnly, advisory, blockAnalytics } = parsed;
   const browser = await chromium.launch({ headless: true });
   const rows = [];
   try {
-    for (const viewport of VIEWPORTS) for (const route of viewport.width === 412
-      ? ["/"] : ["/", "/stablecoin/usdt-tether/", ...(viewport.width < 500 ? MOBILE_ONLY_ROUTES : [])]) {
-      const homeMobile = route === "/" && viewport.width < 500;
-      const { warmRepeat, ...cold } = await capture(browser, origin, route, viewport, 30_000, !homeMobile, blockAnalytics, homeMobile);
-      rows.push(cold);
-      if (warmRepeat) rows.push(warmRepeat);
+    if (!dwellOnly) {
+      for (const viewport of VIEWPORTS) for (const route of viewport.width === 412
+        ? ["/"] : ["/", "/stablecoin/usdt-tether/", ...(viewport.width < 500 ? MOBILE_ONLY_ROUTES : [])]) {
+        const homeMobile = route === "/" && viewport.width < 500;
+        const { warmRepeat, ...cold } = await capture(browser, origin, route, viewport, 30_000, !homeMobile, blockAnalytics, homeMobile);
+        rows.push(cold);
+        if (warmRepeat) rows.push(warmRepeat);
+      }
     }
     if (dwellMs !== undefined) rows.push(await capture(browser, origin, "/", LONG_DWELL_VIEWPORT, dwellMs, true, blockAnalytics));
   } finally { await browser.close(); }
-  writeFileResolved(String(values.out), JSON.stringify({ capturedAt: new Date().toISOString(), release: captureReleaseIdentity(), budgets: BUDGETS, rows }, null, 2));
+  writeFileResolved(out, JSON.stringify({ capturedAt: new Date().toISOString(), release: captureReleaseIdentity(), budgets: BUDGETS, rows }, null, 2));
   const summary = ["## Production page performance", "Decoded JSON is browser-delivered CDP body bytes (not heap); V9 wait is request→headers. Missing V9/banner timings mean not observed, never zero/fresh. Banner disappearance is not proof all data is fresh. CLS is the maximum 5-second session window.",
-    `Regression budgets: ${JSON.stringify(BUDGETS)}. ${values.advisory ? "Advisory" : "Blocking"}.`,
+    `Regression budgets: ${JSON.stringify(BUDGETS)}. ${advisory ? "Advisory" : "Blocking"}.`,
     "Dwell captures over 60 seconds omit only cumulative JSON-byte/request-count ceilings; failed JSON, banner, CLS and per-request timing checks remain blocking.",
     `Both mobile homepage visits must meet CLS < ${BUDGETS.clsMobile}; the canary target is < ${HOME_MOBILE_CLS_TARGET}. Other mobile routes confirm breaches in a fresh context. A visible data-health banner fails producer health; re-capture correctness failures remain blocking. A 200 net::ERR_ABORTED after an earlier completed same-URL request in the visit is a background revalidation: it is counted as ignored, not failed.`,
     `Failed same-origin scoped responses retain endpoint, validated registry coin ID, status, whitelisted JSON reason, Retry-After, served generation/clock headers and response time (at most ${MAX_DIAGNOSTIC_ERRORS} per capture, error bodies only, at most ${MAX_DIAGNOSTIC_BODY_BYTES} bytes). Missing evidence is not an empty result; omitted/truncated/read-failed diagnostics are recorded explicitly.`,
@@ -435,5 +453,5 @@ runDirectCli(import.meta.url, async () => {
     ...rows.map((r) => `| ${r.route} | ${r.viewport.width}×${r.viewport.height}@${r.viewport.dpr} | ${r.visit} | ${r.servedPagesCommit ?? r.releaseTransition} | ${r.dwellMs / 1000} | ${r.jsonBytes} | ${r.requests}${r.ignoredAbortedRequests ? ` (${r.ignoredAbortedRequests} aborted revalidations ignored)` : ""} | ${r.v9WaitMs?.toFixed(0) ?? "not observed"} | ${r.bannerClearMs?.toFixed(0) ?? "not observed"} | ${r.cls.toFixed(4)}${r.route === "/" && r.viewport.width < 500 && !r.bannerVisible && r.cls >= HOME_MOBILE_CLS_TARGET ? " (missed target)" : ""} | ${r.clsConfirmation?.cls.toFixed(4) ?? "not needed"} | ${r.heapBytes ?? "unknown"} | ${r.violations.join("; ") || "within observed budgets"} |`), ""].join("\n");
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-  if (!values.advisory && rows.some((r) => r.violations.length)) throw new Error("Production performance budgets exceeded; inspect JSON artifact and producer health.");
+  if (!advisory && rows.some((r) => r.violations.length)) throw new Error("Production performance budgets exceeded; inspect JSON artifact and producer health.");
 });

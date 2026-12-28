@@ -32,44 +32,23 @@ export const CRITICAL_CONTRACT_TEST_FILES: string[] = [
   "worker/src/api/__tests__/events.test.ts",
 ];
 
-// Always-on contracts protect the public response and schema boundary.
-const USER_FACING_CONTRACT_TEST_FILES: string[] = [
+// Always-run PR floor: 8 fast cross-runtime boundary contracts plus the real
+// workerd OG render check and Next.js release-data isolation check. Domain
+// endpoint suites stay in CRITICAL_CONTRACT_TEST_FILES and are selected by the
+// static import graph whenever their sources change.
+export const ALWAYS_RUN_TEST_FILES: string[] = [
+  "src/lib/__tests__/api-fetch-contracts.test.ts",
+  "src/lib/__tests__/api-endpoints.test.ts",
+  ...GLOBAL_INVARIANT_TEST_FILES,
+  "worker/src/__tests__/index.fetch.test.ts",
+  "worker/src/api/__tests__/router-contract.test.ts",
+  "worker/src/handlers/http/__tests__/gates.test.ts",
+  "worker/src/lib/__tests__/auth.test.ts",
   // Real workerd PNG rendering catches dependency failures hidden by Node mocks.
   "scripts/__tests__/og-worker-runtime.test.ts",
-  // Public API response serialization must not drift between endpoint modes.
-  "worker/src/lib/__tests__/api-response.test.ts",
-  // Public API schemas are the compatibility contract for generated clients.
-  "worker/src/lib/__tests__/api-schema.test.ts",
-  // Access and origin gates are the first authorization boundary.
-  "worker/src/handlers/http/__tests__/gates.test.ts",
-  // Admin/site-proxy credential acceptance must remain fail-closed.
-  "worker/src/lib/__tests__/auth.test.ts",
-  // Scheduled dispatch must continue selecting the registered runner.
-  "worker/src/__tests__/index.scheduled.test.ts",
-  // Supply attribution is a user-facing input to Safety Score publication.
-  "worker/src/lib/__tests__/safety-score-v9-supply-attribution-contract.test.ts",
-  // The 15-minute cron sync is the source of the public market snapshot.
-  "worker/src/cron/__tests__/sync-stablecoins.test.ts",
-  // Public health's freshness/degraded response is an operator and user contract.
-  "worker/src/lib/__tests__/public-health-assessment.test.ts",
-  // Reserve endpoint response and availability are public detail-page data.
-  "worker/src/api/__tests__/stablecoin-reserves.test.ts",
-  // Pagination metadata is consumed by public API clients and pages.
-  "worker/src/lib/__tests__/api-pagination.test.ts",
-  // API parameter normalization is part of the public request contract.
-  "worker/src/lib/__tests__/api-params.test.ts",
-  // Freshness headers tell clients whether a public snapshot is trustworthy.
-  "worker/src/lib/__tests__/api-freshness.test.ts",
   // The exported build ID must rotate exactly with client-bundle inputs, and no
   // client module may import a release-refreshed data path.
   "scripts/__tests__/next-config-release-typecheck.test.ts",
-];
-
-export const ALWAYS_RUN_TEST_FILES: string[] = [
-  ...new Set([
-    ...CRITICAL_CONTRACT_TEST_FILES,
-    ...USER_FACING_CONTRACT_TEST_FILES,
-  ]),
 ];
 
 export const CRITICAL_TEST_FILES: string[] = collectOwningTests(CRITICAL_FILES, CRITICAL_OWNERSHIP);
@@ -150,37 +129,6 @@ function buildCriticalCoverageOptions(criticalFiles: readonly string[], maxWorke
     // rest of the loaded module graph — the heaviest part of this invocation.
     ...criticalFiles.map((file) => `--coverage.include=${escapeCoverageIncludeGlob(file)}`),
   ];
-}
-
-/** Pair direct owners across revisions, including suites that dropped an import.
- * A source or owner present on just one side has no comparable measurement. */
-export function buildTouchedCoverageArgs(
-  sources: readonly string[],
-  { ownership = CRITICAL_OWNERSHIP, baseOwnership, onBoth, maxWorkers }: {
-    ownership?: CriticalOwnership;
-    baseOwnership: CriticalOwnership;
-    onBoth: (path: string) => boolean;
-    maxWorkers?: number;
-  },
-) {
-  const paired = new Map<string, string[]>();
-  const excluded = new Set<string>();
-  for (const source of sources) {
-    const owners = new Set([...(ownership.get(source) ?? []), ...(baseOwnership.get(source) ?? [])]);
-    const common = [...owners].filter((test) => {
-      if (onBoth(test)) return true;
-      excluded.add(test);
-      return false;
-    });
-    if (common.length && onBoth(source)) paired.set(source, common);
-    else excluded.add(source);
-  }
-  const files = [...paired.keys()];
-  const tests = collectOwningTests(files, paired);
-  if (tests.length) assertExecutableTestFiles(tests, { exists: onBoth });
-  // Coverage instrumentation can push the full queue case past 20s. Override both revisions' configs.
-  const args = tests.length ? ["run", "--testTimeout=60000", ...buildCriticalCoverageOptions(files, maxWorkers), ...tests] : [];
-  return { files, tests, args, excluded: [...excluded] };
 }
 
 export function buildCriticalContractTestArgs(extraArgs: readonly string[] = []): string[] {

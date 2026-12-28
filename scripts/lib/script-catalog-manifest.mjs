@@ -21,7 +21,7 @@ const groups = [
   ["local-write", "none", "check", "curation-audits", "check:addition"],
   ["local-write", "remote", "dry-run", "curation-audits", "funding:reconcile refresh:bridge-outsider-reach"],
   ["local-write", "none", "dry-run", "curation-audits", "changelog:collect scaffold:pre-launch-stub"],
-  ["local-write", "none", "dry-run", "operator-cli-contract", "tests:retire doc-ownership:edit"],
+  ["local-write", "none", "dry-run", "operator-cli-contract", "doc-ownership:edit"],
   ["local-write", "remote", "dry-run", "curation-audits", "refresh:assurance-reports"],
   ["local-write", "local", "execute", "smoke-and-operations", "dev:next qa:a11y qa:visual"],
   ["local-write", "remote", "execute", "smoke-and-operations", "dev preview:agent"],
@@ -35,8 +35,7 @@ const groups = [
     test:v9-resource test:profile test:critical-contracts coverage:critical check:test-plan-parity`],
   ["read-only", "none", "check", "pr-and-release-gates", "lint:advisory"],
   ["local-write", "none", "write", "pr-and-release-gates", `
-    test-timings:build measure:v9-resource qualify:worker-memory calibrate:v9-resource
-    coverage:critical:update-baseline`],
+    test-timings:build measure:v9-resource qualify:worker-memory calibrate:v9-resource`],
   ["local-write", "none", "write", "local-workspace-preparation", "agent:setup prepare"],
   ["local-write", "none", "write", "build-and-generated-artifacts", `
     bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker
@@ -139,7 +138,7 @@ const supports = [
   ["funding:reconcile", "--execute"],
   ["scaffold:pre-launch-stub", "--write"],
   ["doc-ownership:edit sync:digests freeze-stablecoin ops:d1-insights ops:night-watch-worker ops:benchmark-worker-compatibility", "--dry-run"],
-  ["doc-ownership:edit digest:curation tests:retire refresh:assurance-reports check:site-csp-sync", "--write"],
+  ["doc-ownership:edit digest:curation refresh:assurance-reports check:site-csp-sync", "--write"],
   ["sync:digests generate:public-datasets generate:wrangler-crons build:world-map logos:compact logos:cemetery-atlas subset:fonts build:og-cemetery build:og-evergreen", "--check"],
   [`agent:route check:focused check:pr check:pr:static check:script-entrypoints check:unused-code
     check:architecture-boundaries check:agent-guides check:env-contract

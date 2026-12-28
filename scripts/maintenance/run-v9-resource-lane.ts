@@ -18,9 +18,11 @@ const vitestReportSchema = z.object({ testResults: z.array(z.object({
   name: z.string(), assertionResults: z.array(z.object({ title: z.string(), status: z.string(), duration: z.number().optional() })),
 })) });
 const PR_QUEUE_COHORTS = [
-  [343, "none", "default"], [560, "none", "default"], [343, "eval", "default"], [343, "commit-expiry", "default"],
+  [343, "commit-expiry", "default"], [560, "none", "default"],
 ] as const;
-const EXTENDED_QUEUE_COHORTS = [...PR_QUEUE_COHORTS, [450, "none", "640"]] as const;
+const EXTENDED_QUEUE_COHORTS = [
+  ...PR_QUEUE_COHORTS, [343, "eval", "default"], [343, "none", "default"], [450, "none", "640"],
+] as const;
 const cohortKey = ([assets, escalation, catalog]: readonly [number, string, string]) => `${assets}-${escalation}-${catalog}`;
 const queueCaseTitle = ([assets, escalation, catalog]: readonly (number | string)[]) =>
   `bounds Queue stage resources and matches canonical publication at ${assets} assets (escalation=${escalation}, catalog=${catalog})`;
