@@ -6,6 +6,7 @@ import { CG_ONCHAIN_MIN_RESERVE_USD, cgPoolVolume24hReading, type CgPool } from 
 import { fetchEvmMulticall3Aggregate3AtBlock } from "../../lib/evm-rpc";
 import { rethrowIfAborted } from "../../lib/abort";
 import { isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
+import { resolvePairViewPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { parseStrictFiniteDecimal } from "../dex-liquidity/direct-api-json";
 import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
 import type { ParsedPool } from "../dex-liquidity/geckoterminal-shared";
@@ -124,7 +125,13 @@ export function isCgPoolRetirement(pool: Pick<StagedPool, "source" | "tvlUsd">):
   return pool.source === "cg_onchain" && pool.tvlUsd != null && pool.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD;
 }
 
-/** Two nulls denote three or more assets only where the venue supports them. */
+/**
+ * Two nulls denote three or more assets only where the venue supports them. So
+ * does a Ref Finance pair view (`refv1-N:k`): each view carries the pool's first
+ * two balances under its own pair's decimals (2026-12-28: `refv1-1910:1` read
+ * 0.00000045 DAI for 452,178 USDC.e), so they are not that pair's amounts. Ref's
+ * `refv2-tokenA:tokenB:fee` ids are ordinary two-token pools and stay decoded.
+ */
 export function cgPoolComposition({ attributes, relationships }: CgPool): readonly [number, number] | "multi" | null {
   const { base_token_balance: base, quote_token_balance: quote } = attributes;
   if (base === null && quote === null) {
@@ -133,7 +140,8 @@ export function cgPoolComposition({ attributes, relationships }: CgPool): readon
       ? null : "multi";
   }
   const amounts = [cgTokenBalance(base), cgTokenBalance(quote)] as const;
-  return amounts.every(Number.isFinite) ? amounts : null;
+  if (!amounts.every(Number.isFinite)) return null;
+  return resolvePairViewPoolId("near", attributes.address, null, null) ? "multi" : amounts;
 }
 
 /** A low reserve needs the tracked side's support. For zero, both sides must agree. */
