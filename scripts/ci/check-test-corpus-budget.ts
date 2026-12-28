@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectGitPaths, normalizeRepoPaths, splitNullDelimited } from "../lib/changed-files.mts";
+import { collectGitPaths, splitNullDelimited } from "../lib/changed-files.mts";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { declaresNightlyTag, isNightlyTestFile } from "../lib/nightly-test-tier.mts";
 import { readTestTimings } from "../lib/pr-test-plan.mts";
@@ -95,7 +95,7 @@ export function collectLargeNewBlobs({
     ["--literal-pathspecs", "diff", "-M", "--name-only", "--diff-filter=A", "-z", `${safeBase}...${safeHead}`, "--"],
     { cwd: root, encoding: "utf8", maxBuffer: GIT_MAX_BUFFER_BYTES },
   );
-  const added = [...new Set(normalizeRepoPaths(splitNullDelimited(addedRaw)))]
+  const added = [...new Set(splitNullDelimited(addedRaw).filter((file) => file.length > 0))]
     .filter((file) => !MEDIA_BLOB_PATTERN.test(file))
     .sort();
   if (added.length === 0) return [];

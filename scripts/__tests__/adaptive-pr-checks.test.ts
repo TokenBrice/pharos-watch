@@ -247,6 +247,7 @@ describe("adaptive PR checks", () => {
         "check:architecture-boundaries",
         "check:editorial-content",
         "check:stablecoin-data",
+        "check:cron-connections",
       ]),
     );
     expect(staticNames([".codex/skills/worker-cron-change/SKILL.md"])).toContain("check:agent-skills");

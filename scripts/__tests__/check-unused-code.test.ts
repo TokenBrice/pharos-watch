@@ -154,23 +154,29 @@ describe("check-unused-code production reachability", () => {
 
   it("resolves local export aliases and ignores shadowed parameters/locals in zero-local-use counts", () => {
     const root = writeFixture({
-      "src/app/page.ts": 'import { prod } from "@/lib/seams"; export const out = prod(1);',
+      "src/app/page.ts": 'import { prod, ProdChild, ExprChild, type RuntimeSchemaType } from "@/lib/seams"; export const out = [prod(1), ProdChild, ExprChild]; export type OutType = RuntimeSchemaType;',
       "src/lib/seams.ts": [
         "const internalUsed = 10;",
         "const internalUnused = 20;",
-        "export { internalUsed as usedAlias, internalUnused as unusedAlias };",
+        "class InternalBase {}",
+        "export { internalUsed as usedAlias, internalUnused as unusedAlias, InternalBase as BaseAlias };",
+        "export class DirectBase {}",
+        "export class ProdChild extends DirectBase {}",
+        "export const ExprChild = class extends InternalBase {};",
+        "export const RuntimeSchema = { parse: (v: unknown) => v };",
+        "export type RuntimeSchemaType = typeof RuntimeSchema;",
         "export const shadowedByParam = 30;",
         "export const shadowedByLocal = 40;",
         "export const shorthandUsed = 50;",
         "export function prod(shadowedByParam: number) {",
         "  const shadowedByLocal = shadowedByParam + 1;",
         "  const obj = { shorthandUsed };",
-        "  return internalUsed + shadowedByLocal + obj.shorthandUsed;",
+        "  return internalUsed + shadowedByLocal + obj.shorthandUsed + Number(new ProdChild() instanceof ExprChild);",
         "}",
       ].join("\n"),
       "src/lib/__tests__/seams.test.ts":
-        'import { usedAlias, unusedAlias, shadowedByParam, shadowedByLocal, shorthandUsed } from "../seams";\n' +
-        "export const all = [usedAlias, unusedAlias, shadowedByParam, shadowedByLocal, shorthandUsed];\n",
+        'import { usedAlias, unusedAlias, BaseAlias, DirectBase, RuntimeSchema, shadowedByParam, shadowedByLocal, shorthandUsed } from "../seams";\n' +
+        "export const all = [usedAlias, unusedAlias, BaseAlias, DirectBase, RuntimeSchema, shadowedByParam, shadowedByLocal, shorthandUsed];\n",
     }, minimalScaffold);
 
     const result = scanForUnusedCode({
@@ -180,9 +186,9 @@ describe("check-unused-code production reachability", () => {
     });
     expect(JSON.parse(result.output)).toMatchObject({
       status: 0,
-      testOnlyExportCount: 5,
+      testOnlyExportCount: 8,
       // unusedAlias + shadowedByParam + shadowedByLocal have 0 genuine local uses;
-      // usedAlias (via internalUsed) and shorthandUsed (via `{ shorthandUsed }`) are used locally.
+      // usedAlias, shorthandUsed, DirectBase/BaseAlias (class extends), and RuntimeSchema (typeof query) are used locally.
       zeroLocalUseTestOnlyCount: 3,
     });
   });
@@ -192,6 +198,7 @@ describe("check-unused-code production reachability", () => {
       "src/app/page.ts": "export const live = 1;\n",
       "src/lib/blind.ts": "export const blind = 1;\n",
       "src/lib/debt-bad-date.ts": "export const a = 1;\n",
+      "src/lib/debt-padded-date.ts": "export const d = 1;\n",
       "src/lib/debt-missing-meta.ts": "export const b = 1;\n",
       "src/lib/debt-ok.ts": "export const c = 1;\n",
     }, minimalScaffold);
@@ -206,6 +213,7 @@ describe("check-unused-code production reachability", () => {
         },
         debtModules: {
           "src/lib/debt-bad-date.ts": { reason: "Pending cleanup", reviewBy: "2027-02-30" },
+          "src/lib/debt-padded-date.ts": { reason: "Padded date", reviewBy: " 2027-01-01 " },
           "src/lib/debt-missing-meta.ts": { reason: "Missing date/decision", permanentDecision: "   " },
           "src/lib/debt-ok.ts": { reason: "Bounded debt", reviewBy: "2027-06-30" },
         },
@@ -216,6 +224,7 @@ describe("check-unused-code production reachability", () => {
     expect(failing.status).toBe(1);
     expect(failing.output).toContain("src/lib/blind.ts — declared consumer does not exist: src/lib/nonexistent-consumer.ts");
     expect(failing.output).toContain("src/lib/debt-bad-date.ts — invalid reviewBy date in DEBT (expected YYYY-MM-DD): 2027-02-30");
+    expect(failing.output).toContain("src/lib/debt-padded-date.ts — invalid reviewBy date in DEBT (expected YYYY-MM-DD):  2027-01-01 ");
     expect(failing.output).toContain("src/lib/debt-missing-meta.ts — missing reviewBy or permanentDecision in DEBT");
     expect(failing.output).not.toContain("src/lib/debt-ok.ts");
 
@@ -229,6 +238,7 @@ describe("check-unused-code production reachability", () => {
         },
         debtModules: {
           "src/lib/debt-bad-date.ts": { reason: "Permanent waiver", permanentDecision: "DEC-20261228-1" },
+          "src/lib/debt-padded-date.ts": { reason: "Normalized date", reviewBy: "2027-01-01" },
           "src/lib/debt-missing-meta.ts": { reason: "Bounded debt", reviewBy: "2027-03-01" },
           "src/lib/debt-ok.ts": { reason: "Bounded debt", reviewBy: "2027-06-30" },
         },

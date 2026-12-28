@@ -10,6 +10,7 @@ import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import { collectScriptEntrypoints } from "./check-script-entrypoints";
 import { parse as parseYaml } from "yaml";
+import { isValidIsoDateOnly } from "../../shared/types/date-primitives";
 import {
   DEBT_EXPORTS,
   DEBT_MODULES,
@@ -515,7 +516,7 @@ if (AUDIT_ALLOWLIST) {
     }
     if (meta.section === "DEBT") {
       if (meta.reviewBy !== undefined) {
-        if (!isValidIsoDateOnly(meta.reviewBy.trim())) {
+        if (!isValidIsoDateOnly(meta.reviewBy)) {
           stale.push({ entry: mod, reason: `invalid reviewBy date in DEBT (expected YYYY-MM-DD): ${meta.reviewBy}` });
           continue;
         }
@@ -775,13 +776,6 @@ function analyzeModule(file: string): ModuleInfo {
   };
 }
 
-function isValidIsoDateOnly(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
-
 function createSingleFileTypeChecker(file: string, sourceFile: ts.SourceFile): ts.TypeChecker {
   // Bind only this file: local symbols distinguish shadowed identifiers without
   // loading dependencies or type-checking the workspace.
@@ -792,12 +786,27 @@ function createSingleFileTypeChecker(file: string, sourceFile: ts.SourceFile): t
 }
 
 function isInsideTypeOnlyNode(node: ts.Node): boolean {
-  let cur: ts.Node | undefined = node.parent;
-  while (cur && !ts.isSourceFile(cur)) {
-    if (ts.isTypeNode(cur) || ts.isTypeAliasDeclaration(cur) || ts.isInterfaceDeclaration(cur)) {
+  let cur: ts.Node = node;
+  while (cur.parent && !ts.isSourceFile(cur.parent)) {
+    const parent = cur.parent;
+    if (ts.isTypeQueryNode(parent) && parent.exprName === cur) {
+      // `typeof Foo` references the runtime value binding `Foo` (e.g. `z.infer<typeof Schema>`).
+      return false;
+    }
+    if (
+      ts.isExpressionWithTypeArguments(parent)
+      && parent.expression === cur
+      && ts.isHeritageClause(parent.parent)
+      && parent.parent.token === ts.SyntaxKind.ExtendsKeyword
+      && (ts.isClassDeclaration(parent.parent.parent) || ts.isClassExpression(parent.parent.parent))
+    ) {
+      // `class Sub extends Base` evaluates `Base` at runtime; type arguments, implements, and interfaces stay type-only.
+      return false;
+    }
+    if (ts.isTypeNode(parent) || ts.isTypeAliasDeclaration(parent) || ts.isInterfaceDeclaration(parent)) {
       return true;
     }
-    cur = cur.parent;
+    cur = parent;
   }
   return false;
 }

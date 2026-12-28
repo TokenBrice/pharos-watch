@@ -212,6 +212,11 @@ describe("PR slow-test-file duration guard", () => {
     })).toBe(1);
     expect(strictOut.text).toContain("large new blobs: unavailable");
     expect(strictErr.text).toContain(`${OWNER}: 15000 ms`);
+
+    const unusual = [" leading-space.json", "trailing-space.json ", "dir/literal\\slash.json", ":(glob)meta.json"];
+    for (const name of unusual) write(name, overLimit);
+    commit("unusual-filenames");
+    expect(collectLargeNewBlobs({ root, base: "HEAD~1" }).map((f) => f.file)).toEqual([...unusual].sort((a, b) => a.localeCompare(b)));
   });
 });
 

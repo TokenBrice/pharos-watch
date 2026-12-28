@@ -597,7 +597,8 @@ export function buildPrStaticCheckPlan(
   }
   const hasCronGuardScriptTrigger = changedFiles.some((file) =>
     file === "scripts/ci/check-cron-schedule-sync.ts"
-    || file === "scripts/ci/check-cron-connection-budget.ts",
+    || file === "scripts/ci/check-cron-connection-budget.ts"
+    || file === "scripts/lib/ts-ast.mts",
   );
   if (hasCronGuardScriptTrigger && !baselineChecks.some((command) => command.name === "check:cron-connections")) {
     commands.push({ name: "check:cron-connections" });
