@@ -548,6 +548,12 @@ export function convertToGtNewPools(
       validationReferences,
       trackedStablecoinPrices,
     );
+    // A stated window end is kept as is: its source can be read after the run
+    // clock, and scoring judges it at the later registry clock. Aero volume is a
+    // pinned onchain window, so the run clock never stands in for a missing end.
+    const readingClock = pool.source === "aero-slipstream" || pool.source === "aero-basic"
+      ? pool.volumeObservedAtSec ?? null
+      : pool.volumeObservedAtSec ?? volumeObservedAtSec;
     const balanceMetrics = derivePoolBalanceMetrics(
       pool,
       chainAddressToId,
@@ -589,9 +595,7 @@ export function convertToGtNewPools(
         name: `${pool.source}:${symbolStr}`,
         tvlUsd: pool.tvlUsd,
         volume24hUsd,
-        // A source window can end behind the fetch clock, never ahead of it.
-        ...(volumeObservedAtSec != null
-          ? { volumeObservedAtSec: Math.min(volumeObservedAtSec, pool.volumeObservedAtSec ?? volumeObservedAtSec) } : {}),
+        ...(readingClock !== undefined ? { volumeObservedAtSec: readingClock } : {}),
         qualityMultiplier,
         maturityDays: 30,
         price: admittedPrice?.price ?? 0,

@@ -95,7 +95,7 @@ export function resolveRegistryPools(rows: StagedPool[], nowSec: number): Regist
     const volumeRows = group.flatMap((row) => {
       if (row.volume24h == null || !Number.isFinite(row.volume24h) || row.volume24h < 0) return [];
       const observedAt = getRegistryVolumeObservedAt(row);
-      return observedAt == null ? [] : [{ row, observedAt }];
+      return observedAt == null || observedAt > nowSec ? [] : [{ row, observedAt }];
     });
     const compareVolumeFreshness = (a: typeof volumeRows[number], b: typeof volumeRows[number]) =>
       b.observedAt - a.observedAt || compareText(a.row.source, b.row.source);

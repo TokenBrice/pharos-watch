@@ -1,5 +1,5 @@
 import { BPS_PER_UNIT } from "@shared/lib/math";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
 import type { DexDiscoveryProvider } from "@shared/lib/dex-deployment-coverage";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 
@@ -11,6 +11,11 @@ export const TEZOS_POOL_IDENTITY_REVIEW_VERSION = "tezos-reviewed-v1";
  */
 export const DIRECT_POOL_REVIEW_VERSION = "direct-pool-v2";
 export const REVIEWED_DIRECT_POOL_TYPE_PATTERN = /slipstream|^raydium-|^aero-/;
+/**
+ * Rows are stamped with the run's start, and the Aero sweep reads its block
+ * later in the same run, so a window end can follow `refreshedAt` by up to a run.
+ */
+export const AERO_WINDOW_END_MAX_LEAD_SEC = HOUR_SECONDS;
 /** Reviewed large CoinGecko reserves and corroborated sub-floor retirement readings. */
 export const CG_POOL_REVIEW_VERSION = "cg-pool-v1";
 

@@ -66,9 +66,9 @@ import {
 /**
  * Stale-first registry refresh. Coin-cohort discovery revisits most footprints
  * weekly, so a retained CoinGecko-onchain row outlives its 24h volume reading
- * long before its coin is crawled again, and the Sugar-backed Aerodrome
- * Slipstream rows and factory-read Aero rows carry no 24h volume. This pass re-reads those
- * exact pools by address through CoinGecko's `/pools/multi` endpoint (same
+ * long before its coin is crawled again. Sugar-backed Aerodrome Slipstream rows
+ * carry no 24h volume, and Aero rows carry it only when the pool's onchain
+ * window proves it. This pass re-reads those exact pools by address through CoinGecko's `/pools/multi` endpoint (same
  * provider, key, circuit and pacing as the discovery CG stage) and writes fresh
  * `cg_onchain` rows through the crawl's own admission policy and upsert path.
  */
@@ -186,8 +186,9 @@ interface StalePoolRefreshBackoffEntry {
 }
 
 /**
- * Direct-API families that publish no 24h volume. Their exact pool ids are
+ * Direct-API families that can lack a 24h volume. Their exact pool ids are
  * refreshed through CoinGecko onchain so a same-id `cg_onchain` reading exists.
+ * Aero rows whose own onchain window is still fresh are skipped.
  */
 const SLIPSTREAM_REFRESH_SCOPES = [
   ...Object.entries(SLIPSTREAM_COLLECTION_DEPLOYMENTS).map(([poolTypePrefix, deployment]) => ({
@@ -204,8 +205,11 @@ const SLIPSTREAM_SCOPE_SQL = SLIPSTREAM_REFRESH_SCOPES
 const REMEMBERED_DIRECT_API_SCOPE_SQL =
   "(r.protocol IN ('meteora', 'pancakeswap') OR r.pool_type = 'orca-whirlpool' OR r.pool_type LIKE 'meteora-%' OR r.pool_type LIKE 'pancakeswap-%')";
 
+const FRESH_AERO_VOLUME_SQL = `(r.pool_type GLOB 'aero-*' AND r.volume_24h IS NOT NULL
+         AND COALESCE(CASE WHEN json_valid(r.raw_json) THEN json_extract(r.raw_json, '$.aeroVolumeWindowEndSec') END, 0) >= ?)`;
+
 // One row per stablecoin attribution whose CG-family reading is due, retained
-// Slipstream/Aero rows lacking a fresh same-id CG-family reading, or remembered
+// Slipstream/Aero rows lacking a fresh native or same-id CG-family reading, or remembered
 // dexscreener/dl/direct_api (meteora, pancakeswap, orca-whirlpool) rows older
 // than 24h (or lacking volume) without a fresh <24h cg_onchain sibling. The
 // NOT EXISTS probes ride the (stablecoin_id, pool_id, source) primary key.
@@ -215,7 +219,7 @@ const SELECT_REFRESH_CANDIDATES_SQL = `SELECT r.pool_id, r.stablecoin_id, r.sour
    AND (
      (
        (r.source IN ('cg_onchain', 'gecko_terminal')
-         OR (r.source = 'direct_api' AND (${SLIPSTREAM_SCOPE_SQL})))
+         OR (r.source = 'direct_api' AND (${SLIPSTREAM_SCOPE_SQL}) AND NOT ${FRESH_AERO_VOLUME_SQL}))
        AND NOT EXISTS (
          SELECT 1 FROM dex_pool_registry f
           WHERE f.stablecoin_id = r.stablecoin_id
@@ -800,6 +804,7 @@ export async function refreshStaleRegistryPools({
       .bind(
         nowSec - policy.horizonSec,
         ...SLIPSTREAM_REFRESH_SCOPES.flatMap((scope) => [scope.chain, scope.poolTypePrefix]),
+        nowSec - policy.dueAgeSec,
         nowSec - policy.dueAgeSec,
         staleCutoff,
         staleCutoff,
