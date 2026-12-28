@@ -1378,6 +1378,7 @@
         "scripts/maintenance/__tests__/fixtures/worker-memory/**",
         "scripts/maintenance/cron-delivery.mjs",
         ".github/workflows/worker-memory-monitor.yml",
+        ".github/workflows/dex-drift-monitor.yml",
         "scripts/maintenance/night-watch-worker.mjs",
         "scripts/maintenance/watch-worker-cron.mjs",
         "scripts/maintenance/worker-evidence-report.mjs",

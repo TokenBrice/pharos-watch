@@ -13,7 +13,9 @@ import {
   hasWorkerDeployImpact,
   hasWorkerReleaseImpact,
   isMalformedRepoPath,
+  isRootPackageJsonScriptsOnlyInGitRange,
   normalizeRepoPath,
+  type DeployImpactOptions,
 } from "../lib/deploy-impact.mts";
 import { fetchWorkerDeployments, verifyActiveWorkerDeployment } from "./verify-worker-deployment.ts";
 import { collectGitPaths } from "../lib/changed-files.mts";
@@ -273,27 +275,35 @@ export function hasV9ResourceImpact(
 
 export function classifyChangedFiles(
   changedFiles: readonly string[],
-  { reason, coinJsonDiff }: { reason?: string; coinJsonDiff?: CoinJsonDiffContext } = {},
+  {
+    reason,
+    coinJsonDiff,
+    deployImpactOptions,
+  }: {
+    reason?: string;
+    coinJsonDiff?: CoinJsonDiffContext;
+    deployImpactOptions?: DeployImpactOptions;
+  } = {},
 ): DeployClassification {
   const normalizedFiles = [...new Set(changedFiles.map((file) => normalizeRepoPath(file)))].sort();
-  const pagesChanged = hasPagesDeployImpact(normalizedFiles);
+  const pagesChanged = hasPagesDeployImpact(normalizedFiles, deployImpactOptions);
   // Publishable Pages changes still drive the deploy; the PR artifact lane
   // builds only for the export's import closure or one of its declared inputs.
-  const pagesDeployRequired = hasPagesPublishImpact(normalizedFiles);
+  const pagesDeployRequired = hasPagesPublishImpact(normalizedFiles, deployImpactOptions);
   const pagesArtifactRequired = hasPagesArtifactImpact(normalizedFiles, { coinJsonDiff });
-  const workerChanged = hasWorkerDeployImpact(normalizedFiles);
-  const workerDeployRequired = hasWorkerReleaseImpact(normalizedFiles);
+  const workerChanged = hasWorkerDeployImpact(normalizedFiles, deployImpactOptions);
+  const workerDeployRequired = hasWorkerReleaseImpact(normalizedFiles, deployImpactOptions);
   const generatedArtifactIds = selectChangedGeneratedArtifactIds(normalizedFiles);
   return {
     changedFiles: normalizedFiles,
-    deployRequired: hasDeployImpact(normalizedFiles),
+    deployRequired: hasDeployImpact(normalizedFiles, deployImpactOptions),
     docsChanged: normalizedFiles.some((file) => hasOnlyInternalDocsImpact([file])),
     docsOnly: hasOnlyInternalDocsImpact(normalizedFiles),
     pagesArtifactRequired,
     pagesChanged,
-    pagesCriticalCssFullPass: hasCriticalCssPipelineImpact(normalizedFiles),
+    pagesCriticalCssFullPass: hasCriticalCssPipelineImpact(normalizedFiles, deployImpactOptions),
     pagesDeployRequired,
-    pagesOgRenderCheck: hasOgRenderImpact(normalizedFiles),
+    pagesOgRenderCheck: hasOgRenderImpact(normalizedFiles, deployImpactOptions),
     playwrightFirefoxRequired: GENERATED_ARTIFACT_REGISTRY.some(
       (artifact) => generatedArtifactIds.includes(artifact.id) && artifact.requiredBrowsers?.includes("firefox"),
     ),
@@ -350,8 +360,14 @@ export function classifyDeployChanges({
     return fullDeploy(`Failed to diff ${baseSha}...${headSha}; falling back to full deploy path`);
   }
 
+  const normalizedChanged = changedFiles.map((file) => normalizeRepoPath(file));
+  const deployImpactOptions: DeployImpactOptions | undefined = normalizedChanged.includes("package.json")
+    ? { rootPackageJsonScriptsOnly: isRootPackageJsonScriptsOnlyInGitRange({ baseSha, headSha, execFile }) }
+    : undefined;
+
   return classifyChangedFiles(changedFiles, {
     coinJsonDiff: { baseSha, headSha, execFile },
+    deployImpactOptions,
     reason:
       changedFiles.length > 0
         ? `Detected ${changedFiles.length} changed file(s) in push range`

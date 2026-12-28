@@ -498,6 +498,28 @@ describe("classifyDeployChanges", () => {
     expect(received).toEqual([["git", ["diff", "--name-only", "--no-renames", "-z", "aaa; touch /tmp/should-not-run...bbb && echo injected"]]]);
   });
 
+  it("skips deploy in classifyDeployChanges when root package.json only edits scripts, failing closed otherwise", () => {
+    const baseSha = "a".repeat(40), headSha = "b".repeat(40), mergeBase = "c".repeat(40);
+    const makeExec = (basePkg: string, headPkg: string) => (_cmd: string, args: readonly string[]) => {
+      if (args[0] === "diff") return "package.json\0";
+      if (args[0] === "merge-base") return `${mergeBase}\n`;
+      if (args[0] === "show" && args[1] === `${mergeBase}:package.json`) return basePkg;
+      if (args[0] === "show" && args[1] === `${headSha}:package.json`) return headPkg;
+      return "";
+    };
+    const scriptsOnly = classifyDeployChanges({
+      eventName: "push", baseSha, headSha,
+      execFile: makeExec(JSON.stringify({ name: "p", scripts: { a: "1" }, dependencies: { x: "1" } }), JSON.stringify({ name: "p", scripts: { a: "2" }, dependencies: { x: "1" } })),
+    });
+    expect([scriptsOnly.deployRequired, scriptsOnly.workerDeployRequired, scriptsOnly.pagesDeployRequired, scriptsOnly.pagesCriticalCssFullPass, scriptsOnly.pagesOgRenderCheck]).toEqual([false, false, false, false, false]);
+
+    const depBump = classifyDeployChanges({
+      eventName: "push", baseSha, headSha,
+      execFile: makeExec(JSON.stringify({ name: "p", scripts: { a: "1" }, dependencies: { x: "1" } }), JSON.stringify({ name: "p", scripts: { a: "1" }, dependencies: { x: "2" } })),
+    });
+    expect([depBump.deployRequired, depBump.workerDeployRequired, depBump.pagesDeployRequired]).toEqual([true, true, true]);
+  });
+
   describe("DEPLOY_COMPARE_ACTIVE_WORKERS active Worker comparison", () => {
     const baseSha = "1".repeat(40), activeSha = "2".repeat(40), otherSha = "3".repeat(40), headSha = "4".repeat(40);
     const cfEnv: NodeJS.ProcessEnv = { NODE_ENV: "test", CLOUDFLARE_ACCOUNT_ID: "acct-1", CLOUDFLARE_API_TOKEN: "tok-1", DEPLOY_EVENT_NAME: "push", DEPLOY_BASE_SHA: baseSha, DEPLOY_HEAD_SHA: headSha, DEPLOY_COMPARE_ACTIVE_WORKERS: "true" };

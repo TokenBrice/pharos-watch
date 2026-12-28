@@ -153,7 +153,7 @@ describe("CI security and action pinning", () => {
     expect(tokenSteps[0]?.run).toContain("gh pr view");
     expect(steps.indexOf(tokenSteps[0]!)).toBeLessThan(steps.findIndex((step) => step.uses === localWorkspaceAction));
 
-    for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
+    for (const name of ["assurance-report-discovery", "scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor", "dex-drift-monitor"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
       const lookup = workflow.includes("uses: $/.github/actions/upsert-incident-issue")
         ? readRepoFile(".github/actions/upsert-incident-issue/action.yml")
