@@ -56,19 +56,33 @@ vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-v1.json", () 
   } }], searchedSurfaceObservations: [{ id: "issuer-report", value: "https://example.com/issuer-report" }] },
 }));
 
-function previousReviewDay(clockSec: number) {
-  return new Date((clockSec - 86400) * 1000).toISOString().slice(0, 10);
+/** Scope reviewed and observed on the day before the scoring clock. */
+function previousDayScope(clockSec: number, overrides: Parameters<typeof reviewedScope>[0] = {}) {
+  const date = new Date((clockSec - 86400) * 1000).toISOString().slice(0, 10);
+  return reviewedScope({ reviewedAt: date, observedAt: date, ...overrides });
 }
 
 function extensionFor(fixed: ReturnType<typeof exactFixedInput>, ...metadata: Parameters<typeof metaMap>) {
   return buildExtension(fixed, { metaById: metaMap(...metadata) });
 }
 
+function compileAsset(fixed: ReturnType<typeof exactFixedInput>, ...metadata: Parameters<typeof metaMap>) {
+  return compileFacts(fixed, extensionFor(fixed, ...metadata)).assets[0]!;
+}
+
+function compileIsolated(fixed: ReturnType<typeof exactFixedInput>, extension: ReturnType<typeof buildExtension>) {
+  return compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixed, materializeSafetyScoreV9FactSetExtension(fixed, extension));
+}
+
+function evaluateAsset({ fixed, extension }: Pick<ReturnType<typeof unmatchedFixture>, "fixed" | "extension">) {
+  return evaluateV9FactSet(compileFacts(fixed, extension), V9_POLICY).assets[0]!;
+}
+
 /** Compiles the capped-minter fixture after re-parsing its authored mint profile with the given scoped questions. */
 function compileScopedMinter(metadata: ReturnType<typeof cappedMinterMeta>) {
   metadata.mintAuthority = MintAuthorityProfileSchema.parse(metadata.mintAuthority);
   const fixed = exactFixedInput();
-  const asset = compileFacts(fixed, extensionFor(fixed, metadata)).assets[0]!;
+  const asset = compileAsset(fixed, metadata);
   return { fixed, asset, control: asset.controls.find((row) => row.authority?.authorityKey === SCOPE_CONTROLLER)! };
 }
 
@@ -81,8 +95,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
   it("keeps each authority's scope admission independent on one deployment", () => {
     const fixed = exactFixedInput();
     const reviewed = reviewedUpgradeExtension();
-    const date = previousReviewDay(fixed.clockSec);
-    const scope = reviewedScope({ reviewedAt: date, observedAt: date });
+    const scope = previousDayScope(fixed.clockSec);
     const known = localControl({ controlKey: "mint:friendly", controlKind: "mint", capabilities: ["mint"], authority: { authorityKey: SCOPE_CONTROLLER, model: "contract", threshold: null }, executionScope: scope, executionScopeComplete: true });
     const unresolved = localControl({ controlKey: "mint:unreviewed", controlKind: "mint", capabilities: ["mint"], authority: null, capSemantics: { kind: "unknown", bound: null }, claimImpairment: "unknown", economicLossScope: "unknown" });
     reviewed.assets[0]!.controlReview = { state: "partially-reviewed-controls", rationale: "A friendly certificate leaves an independent issuer authority unresolved.", controls: [known, unresolved] };
@@ -98,8 +111,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
   it("rejects a merged bridge's favorable certificate when another contributor was not reviewed", () => {
     const fixed = exactFixedInput();
     const reviewed = reviewedUpgradeExtension();
-    const date = previousReviewDay(fixed.clockSec);
-    const scope = reviewedScope({ reviewedAt: date, observedAt: date });
+    const scope = previousDayScope(fixed.clockSec);
     reviewed.assets[0]!.controlReview = { state: "partially-reviewed-controls", rationale: "One route contributor remains unreviewed.", controls: [localControl({ controlKey: "bridge:merged", controlKind: "bridge", capabilities: ["bridge-mint"], authority: null, capSemantics: { kind: "unknown", bound: null }, claimImpairment: "unknown", executionScopeContributors: [{ authorityKey: SCOPE_CONTROLLER, scope }, { authorityKey: "ethereum:0x2222222222222222222222222222222222222222" }], executionScopeComplete: true, moduleImpact: "verified-noninterfering", modulesOrGuards: "present" })] };
     reviewed.assets[0]!.economicControlReview!.mint.controlKey = null;
     reviewed.assets[0]!.economicControlReview!.mint.upgrade = { state: "unknown", controlKey: null };
@@ -110,7 +122,6 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
 
   it("preserves a compiler process failure while rechecking a fresh individual scope", () => {
     const fixed = exactFixedInput(), reviewed = reviewedUpgradeExtension();
-    const date = previousReviewDay(fixed.clockSec);
     const diagnostic = { code: "graph-cycle-unclosed" as const, gate: "shared" as const, controlRef: SCOPE_CONTROLLER,
       pathId: "issuance", classId: null, memberRef: null, field: "authorityGraph.nodes.cycle", evidenceRefIds: ["process-proof"] };
     const governance = { coverage: "incomplete" as const, incompleteReasons: ["graph-cycle-unclosed"], governorAuthorityKey: SCOPE_CONTROLLER,
@@ -119,7 +130,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const process = makeOperationalIssuanceProcess({ coverage: "incomplete", authorityCoverage: "incomplete", diagnostics: [diagnostic] });
     reviewed.assets[0]!.controlReview = { state: "partially-reviewed-controls", rationale: "A source-bound graph cycle denies favorable native process credit.",
       controls: [localControl({ controlKey: "mint:process", controlKind: "mint", capabilities: ["mint"], authority: { authorityKey: SCOPE_CONTROLLER, model: "governance", threshold: null }, capSemantics: { kind: "unbounded", bound: null },
-        claimImpairment: "unbounded", economicLossScope: "global-claim", executionScope: reviewedScope({ reviewedAt: date, observedAt: date }),
+        claimImpairment: "unbounded", economicLossScope: "global-claim", executionScope: previousDayScope(fixed.clockSec),
         executionScopeComplete: false, scopeDiagnostics: ["graph-cycle-unclosed"], issuanceGovernance: governance, issuanceProcess: process, processDiagnostics: [diagnostic] })] };
     reviewed.assets[0]!.economicControlReview!.mint.controlKey = "mint:process";
     reviewed.assets[0]!.economicControlReview!.mint.upgrade = { state: "immutable", controlKey: null };
@@ -137,10 +148,9 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const review = withScope.assets[0]!.controlReview!;
     if (review.state === "no-privileged-controls") throw new Error("Expected control inventory");
     const control = review.controls.find((row) => row.controlKey === "upgrade:reviewed")!;
-    const date = previousReviewDay(fixed.clockSec);
-    control.executionScope = reviewedScope({ controllerDeployment: control.authority!.authorityKey, reviewedAt: date, observedAt: date, inventory: "partial", confidence: "partial" });
-    const before = evaluateV9FactSet(compileFacts(fixed, legacy), V9_POLICY).assets[0]!;
-    const after = evaluateV9FactSet(compileFacts(fixed, withScope), V9_POLICY).assets[0]!;
+    control.executionScope = previousDayScope(fixed.clockSec, { controllerDeployment: control.authority!.authorityKey, inventory: "partial", confidence: "partial" });
+    const before = evaluateAsset({ fixed, extension: legacy });
+    const after = evaluateAsset({ fixed, extension: withScope });
     expect(after.control.score).toBe(before.control.score);
     expect(after.control.reasons).toEqual(before.control.reasons);
     expect(after.trace.finalScore).toBe(before.trace.finalScore);
@@ -148,8 +158,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
 
   it.each(["native", "bridge"] as const)("preserves partial %s facts and prices a verified adverse path without granting absence", (kind) => {
     const fixed = exactFixedInput();
-    const date = previousReviewDay(fixed.clockSec);
-    const scope = reviewedScope({ reviewedAt: date, observedAt: date, inventory: "partial", confidence: "partial" });
+    const scope = previousDayScope(fixed.clockSec, { inventory: "partial", confidence: "partial" });
     const route = reviewedLockMintRoute(SCOPE_CONTROLLER);
     const meta = kind === "native" ? cappedMinterMeta() : bridgeMeta([route], {
       controls: [{ id: "bridge-admin", label: "Bridge administrator", controllerChain: "ethereum", controllerAddress: SCOPE_CONTROLLER.split(":")[1]!, authorityType: "multisig", threshold: 2, signerCount: 6, routeRefs: [route.id], capabilities: ["bridge-mint"], canRaiseCap: true, sources: [reviewSource("Pinned bridge", "https://example.com/bridge")] }],
@@ -157,23 +166,23 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const source = kind === "native" ? meta.mintAuthority!.controls![0]! : meta.bridgeRouteRisk!.controls![0]!;
     scope.paths[0]!.capabilities = kind === "native" ? ["mint"] : ["bridge-mint"];
     scope.paths[0]!.capSemantics = { kind: "raiseable", bound: null };
-    const legacy = compileFacts(fixed, extensionFor(fixed, meta)).assets[0]!;
+    const legacy = compileAsset(fixed, meta);
     source.executionScope = scope;
-    const partial = compileFacts(fixed, extensionFor(fixed, meta)).assets[0]!;
+    const partial = compileAsset(fixed, meta);
     expect(partial.controls.map((row) => [row.capSemantics, row.claimImpairment, row.status.observationState, row.status.applicability.state])).toEqual(legacy.controls.map((row) => [row.capSemantics, row.claimImpairment, row.status.observationState, row.status.applicability.state]));
     scope.paths[0]!.capSemantics = { kind: "unbounded", bound: null };
     scope.paths[0]!.claimImpairment = "unbounded";
-    const adverse = compileFacts(fixed, extensionFor(fixed, meta)).assets[0]!;
+    const adverse = compileAsset(fixed, meta);
     expect(adverse.controls[0]).toMatchObject({ capSemantics: { kind: "unbounded" }, claimImpairment: "unbounded" });
     scope.paths[0]!.activation = "disabled-final";
     scope.inventory = "complete"; scope.confidence = "verified";
-    const closed = compileFacts(fixed, extensionFor(fixed, meta)).assets[0]!;
+    const closed = compileAsset(fixed, meta);
     expect(closed.controls[0]).toMatchObject({ capabilities: [], claimImpairment: "none" });
   });
 
   it("maps explicit oracle branches and remains NR without a mechanism review", () => {
     const fixed = exactFixedInput();
-    const baseline = buildExtension(fixed, { metaById: metaMap(reviewedOracleMeta()) });
+    const baseline = extensionFor(fixed, reviewedOracleMeta());
     const compiled = compileFacts(fixed, baseline);
     const oracle = compiled.assets[0]!.economicControlReview.oracle;
     expect(oracle).toMatchObject({ tier: "redundant-with-failover" });
@@ -182,19 +191,19 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     ]);
     expect(oracle.branches.every((branch) => branch.mechanismKey !== null && branch.controlKey === null)).toBe(true);
     expect(evaluateV9FactSet(compiled, V9_POLICY).assets[0]!.trace.finalGrade).not.toBe("NR");
-    expect(buildExtension(fixed, { metaById: metaMap(alphaMeta({ mechanismArchetype: "cdp" })) }).assets[0]!.economicControlReview).toBeNull();
+    expect(extensionFor(fixed, alphaMeta({ mechanismArchetype: "cdp" })).assets[0]!.economicControlReview).toBeNull();
   });
 
   it("compiles a reviewed top-level internal price without liquidation branches", () => {
     const fixed = exactFixedInput();
     const meta = internalPriceMeta();
-    const oracle = compileFacts(fixed, extensionFor(fixed, meta)).assets[0]!.economicControlReview.oracle;
+    const oracle = compileAsset(fixed, meta).economicControlReview.oracle;
     expect(oracle).toMatchObject({ tier: "privileged-internal-pricing", liquidationBranchesApplicable: false, branches: [], status: { observationState: "known" } });
   });
 
   it("retains a reviewed mint path when inventory remains unresolved", () => {
     const fixed = exactFixedInput();
-    const unresolved = buildExtension(fixed, { metaById: metaMap(unresolvedMintMeta()) });
+    const unresolved = extensionFor(fixed, unresolvedMintMeta());
     expect(unresolved.assets[0]!.controlReview).toMatchObject({ state: "partially-reviewed-controls" });
     const compiled = compileFacts(fixed, unresolved);
     const control = compiled.assets[0]!.controls[0]!;
@@ -234,7 +243,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
   it("joins a capped minter only to a same-chain cap governor", () => {
     for (const [chain, state, capKind] of [["ethereum", "reviewed-controls", "raiseable"], ["arbitrum", "partially-reviewed-controls", "unknown"]] as const) {
       const fixed = exactFixedInput();
-      const baseline = buildExtension(fixed, { metaById: metaMap(cappedMinterMeta(chain as "ethereum" | "arbitrum")) });
+      const baseline = extensionFor(fixed, cappedMinterMeta(chain as "ethereum" | "arbitrum"));
       expect(baseline.assets[0]!.controlReview).toMatchObject({ state });
       expect(controlsOf(baseline.assets[0]!)[0]).toMatchObject({ capSemantics: { kind: capKind } });
     }
@@ -242,7 +251,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
 
   it("does not infer upgradeability from an immutable mint path", () => {
     const fixed = exactFixedInput();
-    const baseline = buildExtension(fixed, { metaById: metaMap(immutableMintMeta()) });
+    const baseline = extensionFor(fixed, immutableMintMeta());
     expect(baseline.assets[0]!.economicControlReview?.mint.upgrade).toEqual({ state: "unknown", controlKey: null });
   });
 
@@ -250,27 +259,25 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const native = { ...bridgeRoute("ethereum:0x1111111111111111111111111111111111111111", "reviewed"), canonicalChain: "ethereum" };
     const lockMint = { ...bridgeRoute("base:0x3333333333333333333333333333333333333333", "reviewed"), sourceChain: "ethereum", canonicalChain: "ethereum", issuanceModel: "bridge-representation" as const, routeClass: "third-party" as const, riskTier: "external-lock-mint" as const, semantics: "lock-mint" as const, scope: "peripheral" as const };
     const fixed = exactFixedInput();
-    const zero = buildExtension(fixed, { metaById: metaMap(bridgeMeta([native, lockMint])) });
+    const zero = extensionFor(fixed, bridgeMeta([native, lockMint]));
     expect(zero.assets[0]!.economicControlReview?.bridge.status.observationState).toBe("known");
     // SAFETY-SCORE-V9-25 L-08: absent route attribution is unknown, not measured zero.
     expect(controlsOf(zero.assets[0]!)[0]).toMatchObject({ materialSupplyShare: null, capSemantics: { kind: "unbounded" } });
-    const empty = buildExtension(fixed, { metaById: metaMap(bridgeMeta([], { tier: "opaque-or-unknown" })) });
+    const empty = extensionFor(fixed, bridgeMeta([], { tier: "opaque-or-unknown" }));
     expect(empty.assets[0]!.economicControlReview?.bridge.status.observationState).toBe("bounded-unknown");
     expect(empty.assets[0]!.controlReview).toMatchObject({ state: "partially-reviewed-controls", controls: [expect.objectContaining({ materialSupplyShare: 1 })] });
   });
 
   it("rejects a bridge tier whose exact research source was not registered", () => {
     const fixed = exactFixedInput();
-    const extension = structuredClone(buildExtension(fixed, {
-      metaById: metaMap(bridgeMeta([reviewedLockMintRoute("base:0x3333333333333333333333333333333333333333")])),
-    }));
+    const extension = structuredClone(
+      extensionFor(fixed, bridgeMeta([reviewedLockMintRoute("base:0x3333333333333333333333333333333333333333")])),
+    );
     const route = extension.assets[0]!.economicControlReview!.bridge.routes[0]!;
     route.factorStatuses = {
       tier: { ...v9Status("known", "v9.control.tier"), evidenceRefIds: ["unregistered-tier-source"] },
     };
-    const compiled = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
-      fixed, materializeSafetyScoreV9FactSetExtension(fixed, extension),
-    );
+    const compiled = compileIsolated(fixed, extension);
     expect(compiled.quarantines).toEqual([{
       assetId: "alpha", code: "fact-build-failed",
       message: `Bridge factor alpha:${route.controlKey} has unknown research evidence unregistered-tier-source`,
@@ -285,11 +292,11 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const below = materialityFixture(threshold - 0.001);
     expect(below.asset.controlReview).toMatchObject({ state: "reviewed-controls" });
     expect(controlsOf(below.asset).find((control) => control.deploymentKey.startsWith("polygon:"))).toMatchObject({ materialSupplyShare: threshold - 0.001, capSemantics: { kind: "unknown" } });
-    expect(evaluateV9FactSet(compileFacts(below.fixed, below.extension), V9_POLICY).assets[0]!.control.reasons.some((reason) => reason.path.includes("polygon:"))).toBe(false);
+    expect(evaluateAsset(below).control.reasons.some((reason) => reason.path.includes("polygon:"))).toBe(false);
     for (const share of [threshold, threshold + 0.01, null]) {
       const fixture = materialityFixture(share);
       expect(fixture.asset.controlReview).toMatchObject({ state: "partially-reviewed-controls" });
-      expect(evaluateV9FactSet(compileFacts(fixture.fixed, fixture.extension), V9_POLICY).assets[0]!.control.reasons.some((reason) => reason.code === "unresolved-control-identity")).toBe(true);
+      expect(evaluateAsset(fixture).control.reasons.some((reason) => reason.code === "unresolved-control-identity")).toBe(true);
     }
   });
 
@@ -297,10 +304,10 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const independent = unmatchedFixture({ ethereum: 0.9505, base: 0.0099, polygon: 0.0099, arbitrum: 0.0099, optimism: 0.0099, avalanche: 0.0099 }, []);
     expect(independent.asset.economicControlReview?.bridge.status.observationState).toBe("known");
     expect(controlsOf(independent.asset)).toHaveLength(0);
-    const independentEvaluation = evaluateV9FactSet(compileFacts(independent.fixed, independent.extension), V9_POLICY).assets[0]!;
+    const independentEvaluation = evaluateAsset(independent);
     expect(independentEvaluation.control.reasons.some((reason) => reason.code === "material-bridge-supply-unmatched")).toBe(false);
     const aggregate = unmatchedFixture({ ethereum: 0.5005, base: 0.0999, polygon: 0.0999, arbitrum: 0.0999, optimism: 0.0999, avalanche: 0.0999 }, []);
-    expect(evaluateV9FactSet(compileFacts(aggregate.fixed, aggregate.extension), V9_POLICY).assets[0]!.control.reasons.some((reason) => reason.code === "material-bridge-supply-unmatched")).toBe(true);
+    expect(evaluateAsset(aggregate).control.reasons.some((reason) => reason.code === "material-bridge-supply-unmatched")).toBe(true);
     const usdtShape = unmatchedFixture({ ethereum: 0.85, base: 0.1, Starknet: 0.05 }, [{ ...bridgeRoute("base:0x2222222222222222222222222222222222222222", "reviewed"), sourceChain: "ethereum", canonicalChain: "ethereum", issuanceModel: "bridge-representation", routeClass: "canonical", riskTier: "canonical-rollup-bridge", semantics: "lock-mint", scope: "peripheral" }]);
     expect(controlsOf(usdtShape.asset).find((control) => control.deploymentKey.startsWith("base:"))).toBeDefined();
     expect(unmatchedFixture({ ethereum: 0.9, base: 0.1 }).asset.economicControlReview?.bridge.status.observationState).toBe("bounded-unknown");
@@ -323,7 +330,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
       return {
         rows: fixture.asset.supplyReview?.selectedBridgeRoutes,
         state: fixture.asset.economicControlReview?.bridge.status.observationState,
-        reasons: evaluateV9FactSet(compileFacts(fixture.fixed, fixture.extension), V9_POLICY).assets[0]!.control.reasons.map((reason) => reason.code),
+        reasons: evaluateAsset(fixture).control.reasons.map((reason) => reason.code),
       };
     };
     const reviewed = ambiguousOutcome(0.0002, true);
@@ -359,7 +366,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
 
   it("keeps access-only controls known without an unresolved identity gap", () => {
     const fixed = exactFixedInput();
-    const baseline = buildExtension(fixed, { metaById: metaMap(accessOnlyMeta()) });
+    const baseline = extensionFor(fixed, accessOnlyMeta());
     expect(baseline.assets[0]!.controlReview).toMatchObject({ state: "reviewed-controls", controls: [expect.objectContaining({ economicLossScope: "access-only", authority: null })] });
     const compiled = compileFacts(fixed, baseline);
     expect(compiled.assets[0]!.controls[0]!.status).toMatchObject({ observationState: "known", gapIds: [] });
@@ -375,13 +382,13 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     expect(() => buildExtension(fixed, { registryFingerprint: "f".repeat(64), metaById: metaMap(alphaMeta()) })).toThrow(/registry fingerprint/);
     // The future-review guard still refuses the review; the refusal is an
     // asset-local admission quarantine naming the field, not a cohort abort.
-    const futureReview = buildExtension(fixed, { metaById: metaMap(alphaMeta({ blacklistabilityReview: { reviewedStatus: true, sourceFreeRationale: "Fixture-only review.", evidence: "Future review.", reviewer: "Fixture reviewer", reviewedAt: "2026-07-14" } })) });
+    const futureReview = extensionFor(fixed, alphaMeta({ blacklistabilityReview: { reviewedStatus: true, sourceFreeRationale: "Fixture-only review.", evidence: "Future review.", reviewer: "Fixture reviewer", reviewedAt: "2026-07-14" } }));
     expect(futureReview.assets[0]).toMatchObject({
       assetId: "alpha",
       accessReview: null,
       admissionQuarantine: { code: "fact-build-failed", path: "accessReview", message: expect.stringMatching(/later than the scoring clock/) },
     });
-    const futureCompiled = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixed, materializeSafetyScoreV9FactSetExtension(fixed, futureReview));
+    const futureCompiled = compileIsolated(fixed, futureReview);
     expect(futureCompiled.quarantines).toEqual([{
       assetId: "alpha",
       code: "fact-build-failed",
@@ -391,8 +398,7 @@ describe("Safety Score v9 exact base fact-set adapter — control and wrapper di
     const stale = strategyVaultExtension();
     stale.assets[0]!.researchEvidence = [{ evidenceKey: "stale-control-review", sourceId: "fixture.stale-control-review", observedAtSec: 8_000, publishedAtSec: null, url: "https://example.com/stale", contentSha256: "a".repeat(64), confidence: "verified", maxAgeSec: 500 }];
     stale.assets[0]!.componentEvidence = [{ componentKey: "control", evidenceKeys: ["stale-control-review"] }];
-    const materialized = materializeSafetyScoreV9FactSetExtension(fixed, stale);
-    expect(compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(fixed, materialized).quarantines).toEqual([{
+    expect(compileIsolated(fixed, stale).quarantines).toEqual([{
       assetId: "alpha",
       code: "fact-build-failed",
       message: "Safety Score v9 component alpha:control cannot be known with stale evidence alpha:research:stale-control-review",
@@ -636,8 +642,7 @@ describe("v10.08 weighted topology and reviewer-scoped control questions", () =>
         rationale: "Exact issuer account keys are documented as hardware-wallet stored, without independent-human or HSM policy certification.",
         sources: [reviewSource("Exact account storage disclosure", "https://example.com/custody")],
       };
-      const extension = extensionFor(fixed, metadata);
-      const asset = compileFacts(fixed, extension).assets[0]!;
+      const asset = compileAsset(fixed, metadata);
       const control = asset.controls.find(row => row.authority?.authorityKey === SCOPE_CONTROLLER)!;
       expect(control.keyCustody).toBe(expected);
       expect(control.factorStatuses?.keyCustody?.observationState).toBe(expected === "unknown" ? "missing" : undefined);
@@ -723,8 +728,7 @@ describe("v10.08 weighted topology and reviewer-scoped control questions", () =>
     metadata.mintAuthority!.review.scopedQuestions = [
       { ...question, subject: "key-custody-independence" }, question,
     ];
-    const extension = extensionFor(fixed, metadata);
-    const control = compileFacts(fixed, extension).assets[0]!.controls
+    const control = compileAsset(fixed, metadata).controls
       .find((row) => row.authority?.authorityKey === SCOPE_CONTROLLER)!;
     expect(control.status.observationState).toBe("bounded-unknown");
     expect(control.scopedQuestionSubject).not.toBe("key-custody-independence");
@@ -744,8 +748,7 @@ describe("v10.08 weighted topology and reviewer-scoped control questions", () =>
         question: "Which custody provider protects the controller keys?", reviewedAt: "1970-01-01", reviewer: "Fixture reviewer" }],
     });
     metadata.bridgeRouteRisk = BridgeRouteRiskProfileSchema.parse(metadata.bridgeRouteRisk);
-    const extension = extensionFor(fixed, metadata);
-    const asset = compileFacts(fixed, extension).assets[0]!;
+    const asset = compileAsset(fixed, metadata);
     const control = asset.controls.find((row) => row.controlKind === "bridge")!;
     // Custody-only uncertainty does not erase route semantics; the independent
     // incident disposition still needs its own exact negative review.

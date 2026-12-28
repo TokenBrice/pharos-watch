@@ -57,6 +57,23 @@ const scoringInput = (overrides: Partial<V9ScoringInput> = {}): V9ScoringInput =
   makeV9ScoringInput({ assetId: "asset", pillars: { backing: 80, exit: 80, control: 80 }, trackRecordMonths: 48, ...overrides });
 const scoreIn = (overrides: Partial<V9ScoringInput> = {}, ...rest: ScoreInExtra) => scoreV9Input(scoringInput(overrides), POLICY, ...rest);
 
+type ParentInput = V9ProductionScoreInput["parent"];
+const requiredParent = (score: number | null, extra: Partial<ParentInput> = {}): ParentInput =>
+  ({ required: true, score, propagatedReasons: [], ...extra });
+const excludedPillar = (gapId: string, cause: "A" | "B", excludedComponentKeys: readonly string[], extra: Parameters<typeof pillar>[1] = {}) =>
+  pillar(null, {
+    aggregationDisposition: "excluded-a-b", supportedComponentKeys: [], causeGapIds: [gapId],
+    excludedCauseGapIds: [gapId], excludedCauses: [cause], excludedComponentKeys, ...extra,
+  });
+const limitedPillar = (score: number, cause: "C" | "D" | "U", gapId: string) =>
+  pillar(score, { evidenceLevel: "limited", limitedEvidenceCauses: [cause], causeGapIds: [gapId] });
+const unsafeBackingPillar = (score: number, reason: string, failureDomainKey: string) => pillar(score, {
+  structuralSignals: [{
+    kind: "unsafe-backing", severity: "moderate", reason, responsibility: "measured-adverse",
+    pricedInPillar: "backing", failureDomainKeys: [failureDomainKey], evidence: [],
+  }],
+});
+
 const ROOT_ADVERSE: V9AdverseAttribution = {
   source: "structural-signal", path: "structural:active-control-incident:critical",
   message: "A measured control incident drives the root score.", responsibility: "measured-adverse",
@@ -101,7 +118,7 @@ describe("scoreV9EvaluatedAsset", () => {
   });
 
   it("rejects an unavailable included pillar without A/B admission proof", () => {
-    expect(() => scoreEval({ pillars: { backing: pillar(100), exit: pillar(null), control: pillar(100) } }))
+    expect(() => scoreEval({ pillars: { ...pillars3(100), exit: pillar(null) } }))
       .toThrow(/included exit pillar/);
   });
 
@@ -123,13 +140,7 @@ describe("scoreV9EvaluatedAsset", () => {
   it.each(["A", "B"] as const)("preserves whole-pillar partial evidence exclusions (%s)", (cause) => {
     const gapId = "gap:excluded-exit";
     const trace = scoreEval({
-      pillars: {
-        backing: pillar(95), control: pillar(95),
-        exit: pillar(null, {
-          aggregationDisposition: "excluded-a-b", supportedComponentKeys: [], causeGapIds: [gapId],
-          excludedCauseGapIds: [gapId], excludedCauses: [cause], excludedComponentKeys: [],
-        }),
-      },
+      pillars: { ...pillars3(95), exit: excludedPillar(gapId, cause, []) },
     });
     expect(trace.ratingStatus).toBe("rated");
     expect(trace.partialEvidence).toMatchObject({ excludedPillars: ["exit"], causeGapIds: [gapId], causes: [cause] });
@@ -173,7 +184,7 @@ describe("scoreV9EvaluatedAsset", () => {
   });
 
   it("does not let a raw insufficient-evidence label manufacture NR", () => {
-    const trace = scoreEval({ pillars: { backing: pillar(80, { evidenceLevel: "insufficient" }), exit: pillar(80), control: pillar(80) } });
+    const trace = scoreEval({ pillars: { ...pillars3(80), backing: pillar(80, { evidenceLevel: "insufficient" }) } });
     expect(trace).toMatchObject({ ratingStatus: "rated", finalScore: 80, finalGrade: "A-", nrReasons: [] });
   });
 
@@ -207,8 +218,8 @@ describe("scoreV9EvaluatedAsset", () => {
     const baseReason = { code: "bounded-mechanism-review" as const, path: "backing:mechanism:custody", message: "Custody evidence is unresolved." };
     expect(() => scoreEval({
       pillars: {
+        ...pillars3(95),
         backing: pillar(70, { reasons: [{ ...baseReason, responsibility: "issuer-undisclosed" }, { ...baseReason, responsibility: "producer-failed" }] }),
-        exit: pillar(95), control: pillar(95),
       },
     })).toThrow(/multiple causal owners/);
   });
@@ -216,13 +227,8 @@ describe("scoreV9EvaluatedAsset", () => {
   it("applies continuous weakest-path aggregation without a hard cap", () => {
     const trace = scoreEval({
       pillars: {
-        backing: pillar(30, {
-          structuralSignals: [{
-            kind: "unsafe-backing", severity: "moderate", reason: "A known backing failure drives the weak path.",
-            responsibility: "measured-adverse", pricedInPillar: "backing", failureDomainKeys: ["reserve-issuer:fixture"], evidence: [],
-          }],
-        }),
-        exit: pillar(100), control: pillar(100),
+        ...pillars3(100),
+        backing: unsafeBackingPillar(30, "A known backing failure drives the weak path.", "reserve-issuer:fixture"),
       },
     });
     expect(trace.finalScore).toBe(49);
@@ -233,16 +239,16 @@ describe("scoreV9EvaluatedAsset", () => {
   it("bounds C/U facts without legacy critical NR or missingness ceilings", () => {
     const critical = scoreEval({
       pillars: {
+        ...pillars3(90),
         backing: pillar(90, { reasons: [{ code: "missing-pillar-evidence", path: "reserve", message: "Missing review", responsibility: "integration-missing" }] }),
-        exit: pillar(90), control: pillar(90),
       },
     });
     expect(critical.finalGrade).toBe("A+");
 
     const bounded = scoreEval({
       pillars: {
+        ...pillars3(90),
         backing: pillar(90, { reasons: [{ code: "material-unknown-reserve-exposure", path: "reserve:slice", message: "Bounded unknown", responsibility: "issuer-undisclosed" }] }),
-        exit: pillar(90), control: pillar(90),
       },
     });
     expect(bounded.finalScore).toBe(90);
@@ -255,7 +261,7 @@ describe("scoreV9EvaluatedAsset", () => {
     }]);
     const trace = scoreEval({
       assetId: "child",
-      parent: { required: true, score: 45, propagatedReasons: [], propagatedBoundedUncertaintyAttribution: propagated },
+      parent: requiredParent(45, { propagatedBoundedUncertaintyAttribution: propagated }),
     });
     expect(trace).toMatchObject({ finalScore: 45, finalGrade: "D", adverseAttribution: [] });
     expect(trace.bindingCap?.source).toBe("parent");
@@ -278,7 +284,7 @@ describe("scoreV9EvaluatedAsset", () => {
     }]);
     const trace = scoreEval({
       assetId: "serial-child",
-      parent: { required: true, score: 60, propagatedReasons: [], propagatedBoundedUncertaintyAttribution: propagated },
+      parent: requiredParent(60, { propagatedBoundedUncertaintyAttribution: propagated }),
     });
     expect(trace.finalScore).toBe(60);
     expect(trace.bindingCap).toMatchObject({ source: "parent", limit: 60 });
@@ -292,14 +298,14 @@ describe("scoreV9EvaluatedAsset", () => {
   it("propagates nested wrapper attribution once per serial edge", () => {
     const middle = scoreEval({
       assetId: "middle",
-      parent: { required: true, score: 45, propagatedReasons: [], propagatedAdverseAttribution: propagateV9SerialParentAdverseAttribution("root", [ROOT_ADVERSE]) },
+      parent: requiredParent(45, { propagatedAdverseAttribution: propagateV9SerialParentAdverseAttribution("root", [ROOT_ADVERSE]) }),
     });
     const childAttribution = resolveV9SerialParentAdverseAttribution(45, [{
       upstreamAssetId: "middle", score: 45, blocked: false, adverseAttribution: middle.adverseAttribution,
     }]);
     const child = scoreEval({
       assetId: "child",
-      parent: { required: true, score: 45, propagatedReasons: [], propagatedAdverseAttribution: childAttribution },
+      parent: requiredParent(45, { propagatedAdverseAttribution: childAttribution }),
     });
     expect(child.finalGrade).toBe("D");
     expect(child.adverseAttribution).toHaveLength(1);
@@ -316,22 +322,17 @@ describe("scoreV9EvaluatedAsset", () => {
       },
     });
     const unattributed = scoreEval({
-      parent: { required: true, score: 45, propagatedReasons: [], propagatedAdverseAttribution: [] },
+      parent: requiredParent(45, { propagatedAdverseAttribution: [] }),
     });
     const nonbinding = resolveV9SerialParentAdverseAttribution(45, [{
       upstreamAssetId: "higher-parent", score: 50, blocked: false, adverseAttribution: [ROOT_ADVERSE],
     }]);
     const childLowerThanParent = scoreEval({
       pillars: {
-        backing: pillar(45, {
-          structuralSignals: [{
-            kind: "unsafe-backing", severity: "moderate", reason: "A measured local backing weakness drives the child score.",
-            responsibility: "measured-adverse", pricedInPillar: "backing", failureDomainKeys: ["reserve-issuer:child"], evidence: [],
-          }],
-        }),
-        exit: pillar(45), control: pillar(45),
+        ...pillars3(45),
+        backing: unsafeBackingPillar(45, "A measured local backing weakness drives the child score.", "reserve-issuer:child"),
       },
-      parent: { required: true, score: 50, propagatedReasons: [], propagatedAdverseAttribution: propagateV9SerialParentAdverseAttribution("root", [ROOT_ADVERSE]) },
+      parent: requiredParent(50, { propagatedAdverseAttribution: propagateV9SerialParentAdverseAttribution("root", [ROOT_ADVERSE]) }),
     });
 
     expect(unavailable).toMatchObject({ finalGrade: "NR", adverseAttribution: [] });
@@ -345,11 +346,10 @@ describe("scoreV9EvaluatedAsset", () => {
   it("does not invent attribution from a blocked matching parent", () => {
     const parents = [{ upstreamAssetId: "blocked", score: 45, blocked: true, adverseAttribution: [ROOT_ADVERSE], boundedUncertaintyAttribution: [ROOT_BOUNDED_UNCERTAINTY] }];
     const trace = scoreEval({
-      parent: {
-        required: true, score: 45, propagatedReasons: [],
+      parent: requiredParent(45, {
         propagatedAdverseAttribution: resolveV9SerialParentAdverseAttribution(45, parents),
         propagatedBoundedUncertaintyAttribution: resolveV9SerialParentBoundedUncertaintyAttribution(45, parents),
-      },
+      }),
     });
     expect(trace).toMatchObject({ finalGrade: "D", adverseAttribution: [], boundedUncertaintyAttribution: [] });
   });
@@ -361,11 +361,10 @@ describe("scoreV9EvaluatedAsset", () => {
     }));
     for (const ordered of [parents, [...parents].reverse(), [...parents, ...parents]]) {
       const trace = scoreEval({
-        parent: {
-          required: true, score: 45, propagatedReasons: [],
+        parent: requiredParent(45, {
           propagatedAdverseAttribution: resolveV9SerialParentAdverseAttribution(45, ordered),
           propagatedBoundedUncertaintyAttribution: resolveV9SerialParentBoundedUncertaintyAttribution(45, ordered),
-        },
+        }),
       });
       expect(trace).toMatchObject({ finalGrade: "D", finalScore: 45 });
       expect(trace.adverseAttribution).toEqual(["alpha", "beta"].map((id) => ({
@@ -400,7 +399,7 @@ describe("simplified score limits", () => {
   });
 
   it("keeps nearest-integer own rounding when a fractional ceiling is nonbinding", () => {
-    const trace = scoreEval({ pillars: pillars3(74.5), parent: { required: true, score: 75.9, propagatedReasons: [] } });
+    const trace = scoreEval({ pillars: pillars3(74.5), parent: requiredParent(75.9) });
     expect(trace).toMatchObject({ finalScore: 75, bindingCap: null });
     expect(trace.caps[0].limit).toBe(75);
   });
@@ -409,14 +408,14 @@ describe("simplified score limits", () => {
     const parent = scoreEval({
       assetId: "evidenced-parent",
       pillars: {
-        backing: pillar(49.43, { evidenceLevel: "limited", limitedEvidenceCauses: ["U"], causeGapIds: ["gap:backing"] }),
-        exit: pillar(48.82, { evidenceLevel: "limited", limitedEvidenceCauses: ["C"], causeGapIds: ["gap:exit"] }),
+        backing: limitedPillar(49.43, "U", "gap:backing"),
+        exit: limitedPillar(48.82, "C", "gap:exit"),
         control: pillar(70),
       },
     });
     expect(parent.ratingStatus).toBe("rated");
     expect(parent.finalScore).not.toBeNull();
-    const child = scoreEval({ assetId: "evidenced-child", parent: { required: true, score: parent.inheritableScore, propagatedReasons: [] } });
+    const child = scoreEval({ assetId: "evidenced-child", parent: requiredParent(parent.inheritableScore) });
     expect(child.finalScore).toBe(parent.finalScore);
   });
 });
@@ -550,10 +549,7 @@ describe("genuinely unavailable pillars", () => {
     "bounds pricedUnknownPillars Exit score for EUROT-like %s Exit with priorVerifiedEmptyExitCeiling (v10.50)",
     (disposition) => {
       const exitBase = disposition === "excluded-a-b"
-        ? pillar(null, {
-            aggregationDisposition: "excluded-a-b", supportedComponentKeys: [], causeGapIds: ["eurot:gap:dex"],
-            excludedCauseGapIds: ["eurot:gap:dex"], excludedCauses: ["A"], excludedComponentKeys: ["exit-routes"],
-          })
+        ? excludedPillar("eurot:gap:dex", "A", ["exit-routes"])
         : pillar(null, { aggregationDisposition: "unavailable", supportedComponentKeys: [] });
       const uncapped = scoreEval({ pillars: { backing: pillar(38), exit: exitBase, control: pillar(50) } });
       expect(uncapped.finalScore).toBe(45);
@@ -567,35 +563,35 @@ describe("genuinely unavailable pillars", () => {
 });
 
 describe("V9 cap limits are quantized into the published score space", () => {
-  const scoreQuant = (overrides: Partial<V9ScoringInput> = {}) =>
-    scoreIn({ assetId: "quantization-probe", trackRecordMonths: 120, ...overrides });
+  const scoreQuant = (parentScore: number, overrides: Partial<V9ScoringInput> = {}) =>
+    scoreIn({ assetId: "quantization-probe", trackRecordMonths: 120, parentRequired: true, parentScore, ...overrides });
 
   it("floors a fractional parent limit to a whole published point", () => {
-    const trace = scoreQuant({ parentRequired: true, parentScore: 49.55 });
+    const trace = scoreQuant(49.55);
     expect(trace.caps.find((cap) => cap.source === "parent")?.limit).toBe(49);
     expect(trace.bindingCap?.limit).toBe(49);
   });
 
   it("never raises a ceiling: the floored limit is at or below the measured limit", () => {
     for (const measured of [43.45, 49.55, 52.2, 61.9, 65.55, 78.5, 81.8]) {
-      const parentCap = scoreQuant({ parentRequired: true, parentScore: measured }).caps.find((cap) => cap.source === "parent");
+      const parentCap = scoreQuant(measured).caps.find((cap) => cap.source === "parent");
       expect(parentCap?.limit).toBeLessThanOrEqual(measured);
       expect(measured - parentCap!.limit).toBeLessThan(1);
     }
   });
 
   it("emits only integer ceilings", () => {
-    const trace = scoreQuant({ parentRequired: true, parentScore: 61.9, evidenceLevel: "limited", trackRecordMonths: 12 });
+    const trace = scoreQuant(61.9, { evidenceLevel: "limited", trackRecordMonths: 12 });
     for (const cap of trace.caps) expect(Number.isInteger(cap.limit)).toBe(true);
   });
 
   it("leaves an already-integral limit untouched", () => {
-    expect(scoreQuant({ parentRequired: true, parentScore: 74 }).caps.find((cap) => cap.source === "parent")?.limit).toBe(74);
+    expect(scoreQuant(74).caps.find((cap) => cap.source === "parent")?.limit).toBe(74);
   });
 
   it("keeps the published score unchanged when flooring a fractional limit", () => {
-    const fractional = scoreQuant({ parentRequired: true, parentScore: 49.55 });
-    const integral = scoreQuant({ parentRequired: true, parentScore: 49 });
+    const fractional = scoreQuant(49.55);
+    const integral = scoreQuant(49);
     expect(fractional.finalScore).toBe(integral.finalScore);
     expect(fractional.finalGrade).toBe(integral.finalGrade);
   });
@@ -603,6 +599,7 @@ describe("V9 cap limits are quantized into the published score space", () => {
 
 const compositeSignal = (overrides: Partial<V9StructuralSignal> = {}) => makeV9Signal({ exposedScore: 40, ...overrides });
 const scoreComp = (overrides: Partial<V9ScoringInput> = {}) => scoreIn({ assetId: "composite-integration", ...overrides });
+const scoreSignal = (overrides: Partial<V9StructuralSignal> = {}) => scoreComp({ structuralSignals: [compositeSignal(overrides)] });
 
 describe("Safety Score v9 continuous composite and scoped risk integration", () => {
   it("does not fall when the identity of the weakest pillar crosses", () => {
@@ -627,7 +624,7 @@ describe("Safety Score v9 continuous composite and scoped risk integration", () 
   });
 
   it("prices known deployment exposure proportionally instead of hard-capping the whole asset", () => {
-    const trace = scoreComp({ structuralSignals: [compositeSignal()] });
+    const trace = scoreSignal();
     expect(trace).toMatchObject({ baseAssetScore: 80, deploymentAdjustedScore: 60, finalScore: 60, bindingCap: null });
     expect(trace.deploymentAdjustments).toEqual([
       expect.objectContaining({ failureDomainKey: "chain:bounded", exposureShare: 0.5, exposedScore: 40, adjustmentPoints: 20 }),
@@ -635,12 +632,12 @@ describe("Safety Score v9 continuous composite and scoped risk integration", () 
   });
 
   it("does not charge a deployment fact already priced in a pillar", () => {
-    const trace = scoreComp({ structuralSignals: [compositeSignal({ pricedInPillar: "control" })] });
+    const trace = scoreSignal({ pricedInPillar: "control" });
     expect(trace).toMatchObject({ finalScore: 80, deploymentAdjustments: [], caps: [] });
   });
 
   it("keeps unknown deployment exposure as an evidence limitation without a whole-asset cap", () => {
-    const trace = scoreComp({ structuralSignals: [compositeSignal({ materialSharePct: undefined, responsibility: "integration-missing" })] });
+    const trace = scoreSignal({ materialSharePct: undefined, responsibility: "integration-missing" });
     expect(trace).toMatchObject({ finalScore: 80, bindingCap: null, caps: [], adverseAttribution: [] });
     expect(trace.unresolvedDeploymentSignals).toEqual([expect.objectContaining({ failureDomainKeys: ["chain:bounded"], exposureShare: null })]);
   });
@@ -648,14 +645,14 @@ describe("Safety Score v9 continuous composite and scoped risk integration", () 
   it.each(["producer-failed", "integration-missing", "method-unsupported", "issuer-undisclosed"] as const)(
     "does not price known-share %s evidence as measured deployment loss",
     (responsibility) => {
-      const trace = scoreComp({ structuralSignals: [compositeSignal({ materialSharePct: 50, responsibility })] });
+      const trace = scoreSignal({ materialSharePct: 50, responsibility });
       expect(trace).toMatchObject({ finalScore: 80, deploymentAdjustments: [], unresolvedDeploymentSignals: [], caps: [], adverseAttribution: [] });
     },
   );
 
   it("leaves access and global authority signals in their owning pillars, without composite caps", () => {
-    const access = scoreComp({ structuralSignals: [compositeSignal({ economicLossScope: "access-only", failureDomainKeys: ["dex-protocol:venue"] })] });
-    const global = scoreComp({ structuralSignals: [compositeSignal({ economicLossScope: "global-claim", materialSharePct: 100, failureDomainKeys: ["mint-control:issuer"] })] });
+    const access = scoreSignal({ economicLossScope: "access-only", failureDomainKeys: ["dex-protocol:venue"] });
+    const global = scoreSignal({ economicLossScope: "global-claim", materialSharePct: 100, failureDomainKeys: ["mint-control:issuer"] });
     expect(access).toMatchObject({ finalScore: 80, caps: [] });
     expect(global).toMatchObject({ finalScore: 80, bindingCap: null });
   });
@@ -663,17 +660,13 @@ describe("Safety Score v9 continuous composite and scoped risk integration", () 
   it.each(["producer-failed", "integration-missing", "method-unsupported", "issuer-undisclosed"] as const)(
     "does not turn %s global evidence into a measured structural cap",
     (responsibility) => {
-      const trace = scoreComp({
-        structuralSignals: [compositeSignal({ economicLossScope: "global-claim", materialSharePct: 100, responsibility, failureDomainKeys: [`global:${responsibility}`] })],
-      });
+      const trace = scoreSignal({ economicLossScope: "global-claim", materialSharePct: 100, responsibility, failureDomainKeys: [`global:${responsibility}`] });
       expect(trace).toMatchObject({ finalScore: 80, caps: [], adverseAttribution: [] });
     },
   );
 
   it("does not hard-cap a reserve slice already owned by backing", () => {
-    const trace = scoreComp({
-      structuralSignals: [compositeSignal({ kind: "unsafe-backing", economicLossScope: "reserve-claim", pricedInPillar: "backing", failureDomainKeys: ["reserve-custodian:bank"] })],
-    });
+    const trace = scoreSignal({ kind: "unsafe-backing", economicLossScope: "reserve-claim", pricedInPillar: "backing", failureDomainKeys: ["reserve-custodian:bank"] });
     expect(trace).toMatchObject({ finalScore: 80, caps: [], deploymentAdjustments: [] });
   });
 
@@ -743,9 +736,7 @@ describe("cause-aware fixed-H20 aggregation", () => {
     });
 
     it(`publishes the correct availability state for mask ${mask}`, () => {
-      const evalPillar = (key: typeof PILLARS[number]) => included.includes(key) ? pillar(90) : pillar(null, {
-        aggregationDisposition: "excluded-a-b", supportedComponentKeys: [], causeGapIds: [`gap:${key}`],
-        excludedCauseGapIds: [`gap:${key}`], excludedCauses: ["A"], excludedComponentKeys: [`${key}:unavailable`],
+      const evalPillar = (key: typeof PILLARS[number]) => included.includes(key) ? pillar(90) : excludedPillar(`gap:${key}`, "A", [`${key}:unavailable`], {
         evidenceLevel: "insufficient",
         reasons: [{ code: "missing-pillar-evidence", path: key, message: "Captured reader failure", responsibility: "producer-failed", cause: "A", causeGapIds: [`gap:${key}`] }],
       });
@@ -806,8 +797,8 @@ describe("evidence availability without grade or limited-pillar gates", () => {
     (backingCause, exitCause) => {
       const trace = scoreAsset({
         pillars: {
-          backing: pillar(50, { evidenceLevel: "limited", limitedEvidenceCauses: [backingCause], causeGapIds: ["gap:backing"] }),
-          exit: pillar(50, { evidenceLevel: "limited", limitedEvidenceCauses: [exitCause], causeGapIds: ["gap:exit"] }),
+          backing: limitedPillar(50, backingCause, "gap:backing"),
+          exit: limitedPillar(50, exitCause, "gap:exit"),
           control: pillar(60),
         },
       });
@@ -970,7 +961,7 @@ describe("Safety Score V9 USDT market-anchor premium", () => {
 
   it("adds the restored twelve-point premium without guaranteeing a grade band", () => {
     const h = healthyInput();
-    h.pillars = { backing: pillar(56, { evidenceLevel: "limited" }), exit: pillar(75), control: pillar(75) };
+    h.pillars = { ...pillars3(75), backing: pillar(56, { evidenceLevel: "limited" }) };
     const trace = scoreAsset(h);
     expect(trace).toMatchObject({
       finalScore: 78, finalGrade: "B+", inheritableScore: 66,
@@ -995,18 +986,18 @@ describe("Safety Score V9 USDT market-anchor premium", () => {
     expect(computeV9ResultDigest([{ ...trace, inheritableScore: trace.finalScore }])).not.toBe(digest);
   });
 
-  it.each([
-    ["not market rank one", (i: V9ProductionScoreInput) => { i.marketRank = 2; }],
-    ["less than ten years old", (i: V9ProductionScoreInput) => { i.trackRecordMonths = 119; }],
-    ["a degraded 45-point exit", (i: V9ProductionScoreInput) => { i.pillars.exit = pillar(45); }],
-    ["insufficient pillar evidence", (i: V9ProductionScoreInput) => { i.pillars.backing = pillar(95, { evidenceLevel: "insufficient" }); }],
-    ["an unresolved peg reason", (i: V9ProductionScoreInput) => {
+  it.each<[string, (i: V9ProductionScoreInput) => void]>([
+    ["not market rank one", (i) => { i.marketRank = 2; }],
+    ["less than ten years old", (i) => { i.trackRecordMonths = 119; }],
+    ["a degraded 45-point exit", (i) => { i.pillars.exit = pillar(45); }],
+    ["insufficient pillar evidence", (i) => { i.pillars.backing = pillar(95, { evidenceLevel: "insufficient" }); }],
+    ["an unresolved peg reason", (i) => {
       i.peg.reasons = [{ code: "missing-peg-input", path: "peg:history", message: "The peg history is unresolved.", responsibility: "integration-missing" }];
     }],
-    ["historically dangerous peg performance", (i: V9ProductionScoreInput) => { i.peg.score = 70; }],
-    ["an active depeg", (i: V9ProductionScoreInput) => { i.peg.activeDepegBps = 100; }],
-    ["a serial parent", (i: V9ProductionScoreInput) => { i.parent = { required: true, score: 83, propagatedReasons: [] }; }],
-    ["a different asset", (i: V9ProductionScoreInput) => { i.assetId = "non-premium-fixture"; }],
+    ["historically dangerous peg performance", (i) => { i.peg.score = 70; }],
+    ["an active depeg", (i) => { i.peg.activeDepegBps = 100; }],
+    ["a serial parent", (i) => { i.parent = requiredParent(83); }],
+    ["a different asset", (i) => { i.assetId = "non-premium-fixture"; }],
   ])("withholds the premium for %s", (_name, mutate) => {
     const h = healthyInput();
     mutate(h);

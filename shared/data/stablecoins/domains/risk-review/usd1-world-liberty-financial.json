@@ -636,6 +636,344 @@
             ]
           }
         ]
+      },
+      {
+        "id": "usd1-plume-ccip-pool",
+        "label": "USD1 Plume CCIP burn and mint pool",
+        "routeRefs": [
+          "plume:0x111111d2bf19e43c34263401e0cad979ed1cdb61"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit"
+        ],
+        "controllerChain": "plume",
+        "controllerAddress": "0x770318D51052871DeF5Eb5c452F4fd28B7960C4e",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:plume:0x770318d51052871def5eb5c452f4fd28b7960c4e",
+          "timelock:plume:0xca85e89e09468abbce625ac5b937dc6519274851"
+        ],
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x4620b49bCb60A9A9719B43ac1782f125E2c0754C holds the bypass role. The three-hour delay is not assured.",
+          "0x0cFf501CdB93E72221231cA5b6b1A3321a338b14 holds the bypass role. The three-hour delay is not assured."
+        ],
+        "routeChecks": {
+          "rateLimits": "getRateLimitAdmin() returned the zero address. The pool owner can change rate limits. No separate limit administrator or fixed overall cap was established.",
+          "pausersAdminsUpgraders": "owner() returned 0xcA85e89E09468aBbce625Ac5B937dC6519274851. getMinDelay() returned 10,800 seconds. ADMIN: 0xcA85e89E09468aBbce625Ac5B937dC6519274851. PROPOSER: 0xE4a0145208b0A64E3fA056da896Fbbfa43b19d49, 0x7244a2743ea8D04A0A83624597fFf0a8C7E98a44. EXECUTOR: 0xa390731D4758c6944A3c2322479685dCc6d51714. CANCELLER: 0x0cFf501CdB93E72221231cA5b6b1A3321a338b14, 0x4620b49bCb60A9A9719B43ac1782f125E2c0754C, 0xE4a0145208b0A64E3fA056da896Fbbfa43b19d49, 0x0c43bb1A15A1FF1CbDdFF2B8F9518C1B0d3B17E2, 0x7244a2743ea8D04A0A83624597fFf0a8C7E98a44, 0xD9757aA52907798d1aF2FDa7A6C0cC733E5aCf7e. BYPASSER: 0x4620b49bCb60A9A9719B43ac1782f125E2c0754C, 0x0cFf501CdB93E72221231cA5b6b1A3321a338b14."
+        },
+        "observedAt": "2026-12-27",
+        "observedBlock": 115199414,
+        "evidence": "BurnMintWithExternalMinterTokenPool 1.6.0 on Plume at block 115199414 (0xcf8f7587f276bd8ef4ad1456b6138a79e568a68602d08db8327eb1e4a3be00be, 2026-12-27T23:48:52Z). getToken() returned 0x111111d2bf19e43C34263401e0CAd979eD1cdb61. getMinter() returned 0x51a6150400ed9F0Ae240F5D1b15E3b45Fc4339C7. The pool uses router 0x5C4f4622AD0EC4a47e04840db7E9EcA8354109af and lists the Ethereum selector 5009297550715157269. The reads cover the pool and owner roles, without establishing independent signers or a cap on issuance.",
+        "sources": [
+          {
+            "label": "Chainlink USD1 CCIP directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1"
+          },
+          {
+            "label": "Plume pool and owner at block 115199414 via rpc.plume.org",
+            "url": "https://rpc.plume.org"
+          },
+          {
+            "label": "Plume pool and owner at block 115199414 via plume.drpc.org",
+            "url": "https://plume.drpc.org"
+          }
+        ]
+      },
+      {
+        "id": "usd1-monad-ccip-pool",
+        "label": "USD1 Monad CCIP burn and mint pool",
+        "routeRefs": [
+          "monad:0x111111d2bf19e43c34263401e0cad979ed1cdb61"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit"
+        ],
+        "controllerChain": "monad",
+        "controllerAddress": "0x5258D5BEB800DF857D8A4e808EE0C8c7bF567e0E",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:monad:0x5258d5beb800df857d8a4e808ee0c8c7bf567e0e",
+          "timelock:monad:0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2"
+        ],
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0xFb8C97bd8a6bC3646A478BA9b8dba5c923A0f225 holds the bypass role. The three-hour delay is not assured.",
+          "0xfa546248C54939AA6C48279CdC1EAf9A1125c411 holds the bypass role. The three-hour delay is not assured."
+        ],
+        "routeChecks": {
+          "rateLimits": "getRateLimitAdmin() returned the zero address. The pool owner can change rate limits. No separate limit administrator or fixed overall cap was established.",
+          "pausersAdminsUpgraders": "owner() returned 0x0c43bb1A15A1FF1CbDdFF2B8F9518C1B0d3B17E2. getMinDelay() returned 10,800 seconds. ADMIN: 0x0c43bb1A15A1FF1CbDdFF2B8F9518C1B0d3B17E2. PROPOSER: 0x4620b49bCb60A9A9719B43ac1782f125E2c0754C, 0x1F128F883bb9f8FAcfEeE04674a35Fa96Fa3af52. EXECUTOR: 0xffC1f98FDbaa26a647Da6FC4cc110FA3E0BD9300. CANCELLER: 0xfa546248C54939AA6C48279CdC1EAf9A1125c411, 0xFb8C97bd8a6bC3646A478BA9b8dba5c923A0f225, 0x4620b49bCb60A9A9719B43ac1782f125E2c0754C, 0xE4a0145208b0A64E3fA056da896Fbbfa43b19d49, 0x1F128F883bb9f8FAcfEeE04674a35Fa96Fa3af52, 0x1912C3cFafE8A76A32a92861d815aC2837F237Ca. BYPASSER: 0xFb8C97bd8a6bC3646A478BA9b8dba5c923A0f225, 0xfa546248C54939AA6C48279CdC1EAf9A1125c411."
+        },
+        "observedAt": "2026-12-27",
+        "observedBlock": 134580345,
+        "evidence": "BurnMintWithExternalMinterTokenPool 1.6.0 on Monad at block 134580345 (0x358073cc4b8ac2b8545fe83d8456711d111d2897abc69919d86ca4ed1094047e, 2026-12-27T23:48:58Z). getToken() returned 0x111111d2bf19e43C34263401e0CAd979eD1cdb61. getMinter() returned 0xF4a53C1F548B8A1DE318e9Cc33eAfCD8fa17b99d. The pool uses router 0x33566fE5976AAa420F3d5C64996641Fc3858CaDB and lists the Ethereum selector 5009297550715157269. The reads cover the pool and owner roles, without establishing independent signers or a cap on issuance.",
+        "sources": [
+          {
+            "label": "Chainlink USD1 CCIP directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1"
+          },
+          {
+            "label": "Monad pool and owner at block 134580345 via monad-mainnet.drpc.org",
+            "url": "https://monad-mainnet.drpc.org"
+          },
+          {
+            "label": "Monad pool and owner at block 134580345 via rpc1.monad.xyz",
+            "url": "https://rpc1.monad.xyz"
+          },
+          {
+            "label": "Monad pool and owner at block 134580345 via rpc.monad.xyz",
+            "url": "https://rpc.monad.xyz"
+          }
+        ]
+      },
+      {
+        "id": "usd1-mantle-ccip-pool",
+        "label": "USD1 Mantle CCIP burn and mint pool",
+        "routeRefs": [
+          "mantle:0x111111d2bf19e43c34263401e0cad979ed1cdb61"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit"
+        ],
+        "controllerChain": "mantle",
+        "controllerAddress": "0xf58A2e303e519f6A1b772137995871967e30391a",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:mantle:0xf58a2e303e519f6a1b772137995871967e30391a",
+          "timelock:mantle:0x618699516a02f25ad4a90511dad36cb9f272ac20"
+        ],
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0xf793b4ad07041a5A8C17e17b4B8dF841982DA446 holds the bypass role. The three-hour delay is not assured.",
+          "0x3237c0D7B58BEc8Dc17F00103B784Bd6678f789E holds the bypass role. The three-hour delay is not assured."
+        ],
+        "routeChecks": {
+          "rateLimits": "getRateLimitAdmin() returned the zero address. The pool owner can change rate limits. No separate limit administrator or fixed overall cap was established.",
+          "pausersAdminsUpgraders": "owner() returned 0x618699516a02F25Ad4a90511dad36cb9f272AC20. getMinDelay() returned 10,800 seconds. ADMIN: 0x618699516a02F25Ad4a90511dad36cb9f272AC20. PROPOSER: 0xF65ff5c4A95348387bAD74ABEa70cdfC98f63Ae7, 0x26d3681DfC9E4c8C79cfbf461adec8A21d5d73C5. EXECUTOR: 0x68a86767885C2AC58a7107479b4e7d691C695147. CANCELLER: 0x3237c0D7B58BEc8Dc17F00103B784Bd6678f789E, 0xf793b4ad07041a5A8C17e17b4B8dF841982DA446, 0xF65ff5c4A95348387bAD74ABEa70cdfC98f63Ae7, 0x8Fd5b714533A80aE549d408B8ee5fbC48c5611Da, 0x26d3681DfC9E4c8C79cfbf461adec8A21d5d73C5, 0x06fC836cf9839B1cd891C440A0a45242DA6Ae1c9. BYPASSER: 0xf793b4ad07041a5A8C17e17b4B8dF841982DA446, 0x3237c0D7B58BEc8Dc17F00103B784Bd6678f789E."
+        },
+        "observedAt": "2026-12-27",
+        "observedBlock": 105142461,
+        "evidence": "BurnMintWithExternalMinterTokenPool 1.6.0 on Mantle at block 105142461 (0x994edde71411737b75ced8af333665f9e4927ba9678ebc815eec50d8974a2b03, 2026-12-27T23:47:14Z). getToken() returned 0x111111d2bf19e43C34263401e0CAd979eD1cdb61. getMinter() returned 0xe94e3B78be62E7Fb7A388884C1f9000f6818037a. The pool uses router 0x670052635a9850bb45882Cb2eCcF66bCff0F41B7 and lists the Ethereum selector 5009297550715157269. The reads cover the pool and owner roles, without establishing independent signers or a cap on issuance.",
+        "sources": [
+          {
+            "label": "Chainlink USD1 CCIP directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1"
+          },
+          {
+            "label": "Mantle pool and owner at block 105142461 via mantle-rpc.publicnode.com",
+            "url": "https://mantle-rpc.publicnode.com"
+          },
+          {
+            "label": "Mantle pool and owner at block 105142461 via rpc.mantle.xyz",
+            "url": "https://rpc.mantle.xyz"
+          },
+          {
+            "label": "Mantle pool and owner at block 105142461 via mantle.drpc.org",
+            "url": "https://mantle.drpc.org"
+          }
+        ]
+      },
+      {
+        "id": "usd1-morph-l2-ccip-pool",
+        "label": "USD1 Morph CCIP burn and mint pool",
+        "routeRefs": [
+          "morph-l2:0x111111d2bf19e43c34263401e0cad979ed1cdb61"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit"
+        ],
+        "controllerChain": "morph-l2",
+        "controllerAddress": "0x258Fc917b8de98b4aA0d38776E95dcce9e7EC8aC",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:morph-l2:0x258fc917b8de98b4aa0d38776e95dcce9e7ec8ac",
+          "timelock:morph-l2:0x3ec62564f66874f619640cbb7fd42a157f21a442"
+        ],
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x0cFf501CdB93E72221231cA5b6b1A3321a338b14 holds the bypass role. The three-hour delay is not assured."
+        ],
+        "routeChecks": {
+          "rateLimits": "getRateLimitAdmin() returned the zero address. The pool owner can change rate limits. No separate limit administrator or fixed overall cap was established.",
+          "pausersAdminsUpgraders": "owner() returned 0x3eC62564F66874f619640cBb7Fd42A157f21A442. getMinDelay() returned 10,800 seconds. ADMIN: 0x3eC62564F66874f619640cBb7Fd42A157f21A442. PROPOSER: 0x7244a2743ea8D04A0A83624597fFf0a8C7E98a44. EXECUTOR: 0xe3657564C57c81E19466c2Dd4397F1b61e98b87B. CANCELLER: 0xD9757aA52907798d1aF2FDa7A6C0cC733E5aCf7e, 0x7244a2743ea8D04A0A83624597fFf0a8C7E98a44, 0x0cFf501CdB93E72221231cA5b6b1A3321a338b14. BYPASSER: 0x0cFf501CdB93E72221231cA5b6b1A3321a338b14."
+        },
+        "observedAt": "2026-12-27",
+        "observedBlock": 32069759,
+        "evidence": "BurnMintWithExternalMinterTokenPool 1.6.0 on Morph at block 32069759 (0xb209e085ba0b1c2f553f2a6265b62b4d62149ba6c322003f4e8c86e7009eb48c, 2026-12-27T23:51:05Z). getToken() returned 0x111111d2bf19e43C34263401e0CAd979eD1cdb61. getMinter() returned 0x36293c0fbF1872Be5b6cBc65704fB22d41405388. The pool uses router 0x3201a20D2a33820C0DaC8Bc93C4819755C2a8c7F and lists the Ethereum selector 5009297550715157269. The reads cover the pool and owner roles, without establishing independent signers or a cap on issuance.",
+        "sources": [
+          {
+            "label": "Chainlink USD1 CCIP directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1"
+          },
+          {
+            "label": "Morph pool and owner at block 32069759 via morph.drpc.org",
+            "url": "https://morph.drpc.org"
+          },
+          {
+            "label": "Morph pool and owner at block 32069759 via rpc.morphl2.io",
+            "url": "https://rpc.morphl2.io"
+          }
+        ]
+      },
+      {
+        "id": "usd1-abcore-ccip-pool",
+        "label": "USD1 AB Chain CCIP burn and mint pool",
+        "routeRefs": [
+          "abcore:0x111111d2bf19e43c34263401e0cad979ed1cdb61"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit"
+        ],
+        "controllerChain": "abcore",
+        "controllerAddress": "0xEC1276CA704c612A28cb2C873dEdCEba97F65cED",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:abcore:0xec1276ca704c612a28cb2c873dedceba97f65ced",
+          "timelock:abcore:0x3ec62564f66874f619640cbb7fd42a157f21a442"
+        ],
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x0cFf501CdB93E72221231cA5b6b1A3321a338b14 holds the bypass role. The three-hour delay is not assured."
+        ],
+        "routeChecks": {
+          "rateLimits": "getRateLimitAdmin() returned the zero address. The pool owner can change rate limits. No separate limit administrator or fixed overall cap was established.",
+          "pausersAdminsUpgraders": "owner() returned 0x3eC62564F66874f619640cBb7Fd42A157f21A442. getMinDelay() returned 10,800 seconds. ADMIN: 0x3eC62564F66874f619640cBb7Fd42A157f21A442. PROPOSER: 0x7244a2743ea8D04A0A83624597fFf0a8C7E98a44. EXECUTOR: 0xc592Cc694D7Da71a29936f6DE8B121f441848770. CANCELLER: 0xD9757aA52907798d1aF2FDa7A6C0cC733E5aCf7e, 0x7244a2743ea8D04A0A83624597fFf0a8C7E98a44, 0x0cFf501CdB93E72221231cA5b6b1A3321a338b14. BYPASSER: 0x0cFf501CdB93E72221231cA5b6b1A3321a338b14."
+        },
+        "observedAt": "2026-12-27",
+        "observedBlock": 17901859,
+        "evidence": "BurnMintWithExternalMinterTokenPool 1.6.0 on AB Chain at block 17901859 (0x5bde7cf3789c8c3fe6a7658ab6dcee334692ff2cc5bff36448995fb37bb63481, 2026-12-27T23:49:46Z). getToken() returned 0x111111d2bf19e43C34263401e0CAd979eD1cdb61. getMinter() returned 0x4e52dD94e9BCfeFE3C78153bDfB0AB1d30687297. The pool uses router 0x492641F648a4986844848E0beFE66D14817bCE34 and lists the Ethereum selector 5009297550715157269. The reads cover the pool and owner roles, without establishing independent signers or a cap on issuance.",
+        "sources": [
+          {
+            "label": "Chainlink USD1 CCIP directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1"
+          },
+          {
+            "label": "AB Chain pool and owner at block 17901859 via abcore.drpc.org",
+            "url": "https://abcore.drpc.org"
+          },
+          {
+            "label": "AB Chain pool and owner at block 17901859 via rpc.core.ab.org",
+            "url": "https://rpc.core.ab.org"
+          }
+        ]
+      },
+      {
+        "id": "usd1-tempo-ccip-pool",
+        "label": "USD1 Tempo CCIP burn and mint pool",
+        "routeRefs": [
+          "tempo:0x20c000000000000000000000111111111e910f0f"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0x891f30e80b0809800bbab14633f9ece8fc210024",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:tempo:0x891f30e80b0809800bbab14633f9ece8fc210024",
+          "timelock:tempo:0xd31db306e5d79f0018ac92e08492284201493ea1"
+        ],
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x7f0252830b6946152152c37bD0d02Dd5158d9D71 holds the bypass role. The three-hour delay is not assured."
+        ],
+        "routeChecks": {
+          "rateLimits": "getRateLimitAdmin() returned the zero address. The pool owner can change rate limits. No separate limit administrator or fixed overall cap was established.",
+          "pausersAdminsUpgraders": "owner() returned 0xd31dB306E5D79F0018Ac92e08492284201493EA1. getMinDelay() returned 10,800 seconds. ADMIN: 0xd31dB306E5D79F0018Ac92e08492284201493EA1. PROPOSER: 0xD3F31950e5Ec340b021D0d27454F44Edb7304C18. EXECUTOR: 0x1560304ce794C67302580895f4d6a36C03E14AD3. CANCELLER: 0xf58A2e303e519f6A1b772137995871967e30391a, 0xD3F31950e5Ec340b021D0d27454F44Edb7304C18, 0x7f0252830b6946152152c37bD0d02Dd5158d9D71. BYPASSER: 0x7f0252830b6946152152c37bD0d02Dd5158d9D71."
+        },
+        "observedAt": "2026-12-27",
+        "observedBlock": 55976613,
+        "evidence": "BurnMintTokenPool 1.6.1 on Tempo at block 55976613 (0x88649c4572449611ba12f5a10222e61c3ec637d6757fec700f0daf4938d9f5b6, 2026-12-27T23:48:44Z). getToken() returned 0x20C000000000000000000000111111111E910F0f. The pool uses router 0xa132F089492CcE5f1D79483a9e4552f37266ed01 and lists the Ethereum selector 5009297550715157269. The reads cover the pool and owner roles, without establishing independent signers or a cap on issuance.",
+        "sources": [
+          {
+            "label": "Chainlink USD1 CCIP directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1"
+          },
+          {
+            "label": "Tempo pool and owner at block 55976613 via tempo-mainnet.drpc.org",
+            "url": "https://tempo-mainnet.drpc.org"
+          },
+          {
+            "label": "Tempo pool and owner at block 55976613 via rpc.tempo.xyz",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ]
+      },
+      {
+        "id": "usd1-xlayer-ccip-pool",
+        "label": "USD1 X Layer CCIP burn and mint pool",
+        "routeRefs": [
+          "xlayer:0x111111d2bf19e43c34263401e0cad979ed1cdb61"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit"
+        ],
+        "controllerChain": "xlayer",
+        "controllerAddress": "0x500e140ccb4ca279acf585cc53c4613a7d7bcf27",
+        "failureDomainKeys": [
+          "protocol:chainlink-ccip",
+          "contract:xlayer:0x500e140ccb4ca279acf585cc53c4613a7d7bcf27",
+          "timelock:xlayer:0x17826aeeadda9e5f15917fdfe7f05dcba931ae61"
+        ],
+        "authorityType": "contract",
+        "canRaiseCap": true,
+        "bypassSurfaces": [
+          "0x587d19DDF735D6B536aAdB1a2A92938eB23B8d5C holds the bypass role. The three-hour delay is not assured.",
+          "0x3237c0D7B58BEc8Dc17F00103B784Bd6678f789E holds the bypass role. The three-hour delay is not assured."
+        ],
+        "routeChecks": {
+          "rateLimits": "getRateLimitAdmin() returned the zero address. The pool owner can change rate limits. No separate limit administrator or fixed overall cap was established.",
+          "pausersAdminsUpgraders": "owner() returned 0x17826AeEAddA9E5f15917FDfE7f05DcbA931Ae61. getMinDelay() returned 10,800 seconds. ADMIN: 0x17826AeEAddA9E5f15917FDfE7f05DcbA931Ae61. PROPOSER: 0xcFF725eF6F1D8cc391f0A94a1AAc7656142A65cD, 0x26d3681DfC9E4c8C79cfbf461adec8A21d5d73C5. EXECUTOR: 0xf40496285392aba02c14979A43CD426e87338D0E. CANCELLER: 0x3237c0D7B58BEc8Dc17F00103B784Bd6678f789E, 0x587d19DDF735D6B536aAdB1a2A92938eB23B8d5C, 0xcFF725eF6F1D8cc391f0A94a1AAc7656142A65cD, 0xd6A6ba37fAaC229B9665E86739ca501401f5a940, 0x26d3681DfC9E4c8C79cfbf461adec8A21d5d73C5, 0x06fC836cf9839B1cd891C440A0a45242DA6Ae1c9. BYPASSER: 0x587d19DDF735D6B536aAdB1a2A92938eB23B8d5C, 0x3237c0D7B58BEc8Dc17F00103B784Bd6678f789E."
+        },
+        "observedAt": "2026-12-27",
+        "observedBlock": 79646260,
+        "evidence": "BurnMintWithExternalMinterTokenPool 1.6.0 on X Layer at block 79646260 (0x02833376c78ef98728aef66de5f824391355bb04073c6c6a571c61f9fb71a629, 2026-12-27T23:48:16Z). getToken() returned 0x111111d2bf19e43C34263401e0CAd979eD1cdb61. getMinter() returned 0x966519C334D895121B61584CAdeBc15571b62983. The pool uses router 0xF2b6Cb7867EB5502C3249dD37D7bc1Cc148e5232 and lists the Ethereum selector 5009297550715157269. The reads cover the pool and owner roles, without establishing independent signers or a cap on issuance.",
+        "sources": [
+          {
+            "label": "Chainlink USD1 CCIP directory",
+            "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1"
+          },
+          {
+            "label": "X Layer pool and owner at block 79646260 via xlayer.drpc.org",
+            "url": "https://xlayer.drpc.org"
+          },
+          {
+            "label": "X Layer pool and owner at block 79646260 via xlayerrpc.okx.com",
+            "url": "https://xlayerrpc.okx.com"
+          },
+          {
+            "label": "X Layer pool and owner at block 79646260 via rpc.xlayer.tech",
+            "url": "https://rpc.xlayer.tech"
+          }
+        ]
       }
     ]
   }

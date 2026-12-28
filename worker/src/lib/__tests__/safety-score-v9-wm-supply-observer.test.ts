@@ -144,6 +144,8 @@ function dependencies() {
   };
 }
 
+const rejection = (rejectionCode: string, failedRouteId: string | null) => ({ status: "rejected", rejectionCode, failedRouteId });
+
 type WmAttemptInput = Parameters<typeof observeWmReviewedDeploymentUnitPartitionAttempt>[0];
 const observeAttempt = (deps = dependencies(), extra: Partial<WmAttemptInput> = {}) =>
   observeWmReviewedDeploymentUnitPartitionAttempt({ ...CAPTURE, chainRpcs: chainRpcs(BASE_CHAINS), ...extra }, deps);
@@ -209,9 +211,7 @@ async function withLineaSkew(
 function makeSolanaRpc(opts: {
   slot: number;
   contractAddress: string;
-  controllerAddress: string;
-  programOwner: string;
-  controllerProgramOwner: string;
+  identity: Record<"controllerAddress" | "programOwner" | "controllerProgramOwner", string>;
   executable: boolean;
   info: () => Record<string, unknown>;
   blocks: () => number[];
@@ -223,13 +223,13 @@ function makeSolanaRpc(opts: {
   return vi.fn(async (method: string, params: unknown[]) => {
     if (method === "getMultipleAccounts") {
       if (opts.assertParams) {
-        expect(params).toEqual([[opts.contractAddress, opts.controllerAddress], { commitment: "finalized", encoding: "jsonParsed" }]);
+        expect(params).toEqual([[opts.contractAddress, opts.identity.controllerAddress], { commitment: "finalized", encoding: "jsonParsed" }]);
       }
       return {
         context: { slot: opts.slot },
         value: [
-          { owner: opts.programOwner, data: { parsed: { info: opts.info() } } },
-          { owner: opts.controllerProgramOwner, executable: opts.executable },
+          { owner: opts.identity.programOwner, data: { parsed: { info: opts.info() } } },
+          { owner: opts.identity.controllerProgramOwner, executable: opts.executable },
         ],
       };
     }
@@ -276,7 +276,7 @@ describe("wM reviewed deployment observer", () => {
       expect(new Set(headers.map(([, block]) => block)).size).toBe(headers.length);
       if (!interval) {
         if (interval === 0) expect(headers[headers.length - 1]![1]).toBe(872);
-        expect(attempt).toEqual({ status: "rejected", rejectionCode: "safe-block-unavailable", failedRouteId: LINEA_ROUTE });
+        expect(attempt).toEqual(rejection("safe-block-unavailable", LINEA_ROUTE));
         expect(deps.fetchEvmMulticall3Aggregate3AtBlock.mock.calls.some(([chain]) => chain === "linea")).toBe(false);
         return;
       }
@@ -295,9 +295,7 @@ describe("wM reviewed deployment observer", () => {
       const validCode = deps.fetchEvmCodeAtBlock.getMockImplementation()!;
       deps.fetchEvmCodeAtBlock.mockImplementation(async (chain, address, block) =>
         chain === "monad" && address.toLowerCase() === WM_ADDR ? "0x6000" : validCode(chain, address, block));
-      await expect(liveAttempt(deps)).resolves.toEqual({
-        status: "rejected", rejectionCode: "deployment-identity-mismatch", failedRouteId: `monad:${WM_ADDR}`,
-      });
+      await expect(liveAttempt(deps)).resolves.toEqual(rejection("deployment-identity-mismatch", `monad:${WM_ADDR}`));
     } finally {
       metaById.set("wm-m0", reviewed);
       vi.useRealTimers();
@@ -332,9 +330,7 @@ describe("wM reviewed deployment observer", () => {
     const deps = dependencies();
     const solana = solanaObservation();
     deps.fetchSolanaObservation.mockResolvedValue({ ...solana, blockTimeSec: CLOCK_SEC + 121 });
-    await expect(observeAttempt(deps)).resolves.toEqual({
-      status: "rejected", rejectionCode: "deployment-observation-skew", failedRouteId: solana.routeId,
-    });
+    await expect(observeAttempt(deps)).resolves.toEqual(rejection("deployment-observation-skew", solana.routeId));
   });
 
   it("waits for the Solana-bound deficit and rewinds newer EVM peers without changing the capture clock", () =>
@@ -384,7 +380,7 @@ describe("wM reviewed deployment observer", () => {
     withLineaSkew(CLOCK_SEC - 154, async (f) => {
       const pending = liveAttempt(f.deps, { executionWindow: lineaExecutionWindow() });
       await vi.advanceTimersByTimeAsync(46_000);
-      expect(await pending).toEqual({ status: "rejected", rejectionCode: "deployment-observation-skew", failedRouteId: LINEA_ROUTE });
+      expect(await pending).toEqual(rejection("deployment-observation-skew", LINEA_ROUTE));
     }));
 
   it("reserves sixty seconds of the slot by bounding the wait at 120s and refusing larger maturity deficits", () =>
@@ -400,7 +396,7 @@ describe("wM reviewed deployment observer", () => {
       expect(await liveAttempt(
         { ...f.deps, fetchSolanaObservation: async () => ({ ...solanaObservation(), blockTimeSec: CLOCK_SEC - 9 }) },
         { executionWindow: lineaExecutionWindow() },
-      )).toEqual({ status: "rejected", rejectionCode: "deployment-observation-window-insufficient", failedRouteId: LINEA_ROUTE });
+      )).toEqual(rejection("deployment-observation-window-insufficient", LINEA_ROUTE));
     }, CLOCK_SEC - 236));
 
   it.each([
@@ -414,7 +410,7 @@ describe("wM reviewed deployment observer", () => {
         executionWindow: remainingMs === undefined ? undefined : lineaExecutionWindow(startedAtMs, remainingMs),
         ...(assetBudgetMs === undefined ? {} : { assetDeadlineMs: startedAtMs + assetBudgetMs }),
       });
-      expect(attempt).toEqual({ status: "rejected", rejectionCode: "deployment-observation-window-insufficient", failedRouteId: LINEA_ROUTE });
+      expect(attempt).toEqual(rejection("deployment-observation-window-insufficient", LINEA_ROUTE));
       expect(Date.now()).toBe(startedAtMs);
     }));
 
@@ -493,9 +489,7 @@ describe("wM reviewed deployment observer", () => {
   it("returns bounded route-specific rejection provenance", async () => {
     const unavailable = dependencies();
     unavailable.fetchEvmCodeAtBlock.mockImplementation(async (chainId, address) => chainId === "base" ? null : evmCodeAtBlock(chainId, address));
-    await expect(observeAttempt(unavailable)).resolves.toEqual({
-      status: "rejected", rejectionCode: "deployment-state-unavailable", failedRouteId: `base:${WM_ADDR}`,
-    });
+    await expect(observeAttempt(unavailable)).resolves.toEqual(rejection("deployment-state-unavailable", `base:${WM_ADDR}`));
   });
 
   it("rejects a runtime-code or controller identity change", async () => {
@@ -534,29 +528,26 @@ describe("wM reviewed deployment observer", () => {
         const impl = chainId === migratedChain ? "0x813b926b1d096e117721bd1eb017fba122302da0" : evmImplementationAddress(chainId);
         return impl ? addressWord(impl) : null;
       });
-      await expect(observeAttempt(outdated)).resolves.toEqual({
-        status: "rejected", rejectionCode: "deployment-identity-mismatch", failedRouteId: `${migratedChain}:${WM_ADDR}`,
-      });
+      await expect(observeAttempt(outdated)).resolves.toEqual(rejection("deployment-identity-mismatch", `${migratedChain}:${WM_ADDR}`));
     }
   });
 
-  function wmSolanaRoute() {
+  function wmSolanaFixture(blocks: () => number[], assertRequests = false) {
     const route = buildReviewedDeploymentRouteInventory("wm-m0")!.routes.find((c) => c.chainId === "solana")!;
     const identity = expectedWmDeploymentIdentity(route.routeId);
     if (!identity || identity.runtime !== "solana") throw new Error("Missing Solana identity");
-    return { route, identity };
+    const rpc = makeSolanaRpc({
+      slot: 434_885_841, contractAddress: route.contractAddress, identity, executable: true,
+      info: () => ({ decimals: route.decimals, supply: "247794997129", mintAuthority: identity.mintAuthority }),
+      blocks, blockhash: "B".repeat(44), blockTime: 1_784_881_315, assertParams: assertRequests, assertGetBlockParams: assertRequests,
+    });
+    const fetch = () => fetchSolanaWmDeploymentObservation(route.routeId, route.contractAddress, undefined, rpc as unknown as SolanaRpcFetcher);
+    return { identity, rpc, fetch };
   }
 
   it("reads Solana mint and controller from one finalized context and binds its block hash", async () => {
-    const { route, identity } = wmSolanaRoute();
-    const rpc = makeSolanaRpc({
-      slot: 434_885_841, contractAddress: route.contractAddress, controllerAddress: identity.controllerAddress,
-      programOwner: identity.programOwner, controllerProgramOwner: identity.controllerProgramOwner, executable: true,
-      info: () => ({ decimals: route.decimals, supply: "247794997129", mintAuthority: identity.mintAuthority }),
-      blocks: () => [434_885_839, 434_885_841], blockhash: "B".repeat(44), blockTime: 1_784_881_315,
-      assertParams: true, assertGetBlockParams: true,
-    });
-    await expect(fetchSolanaWmDeploymentObservation(route.routeId, route.contractAddress, undefined, rpc as unknown as SolanaRpcFetcher))
+    const { identity, rpc, fetch } = wmSolanaFixture(() => [434_885_839, 434_885_841], true);
+    await expect(fetch())
       .resolves.toMatchObject({
         blockNumberOrSlot: "434885841", blockTimeSec: 1_784_881_315,
         blockHash: "B".repeat(44), controllerProgramOwner: identity.controllerProgramOwner,
@@ -565,16 +556,9 @@ describe("wM reviewed deployment observer", () => {
   });
 
   it("anchors a skipped Solana context slot to the latest produced finalized block", async () => {
-    const { route, identity } = wmSolanaRoute();
     const contextSlot = 434_885_841, producedBlockSlot = contextSlot - 1;
     let producedBlockSlots = [contextSlot - 3, producedBlockSlot];
-    const rpc = makeSolanaRpc({
-      slot: contextSlot, contractAddress: route.contractAddress, controllerAddress: identity.controllerAddress,
-      programOwner: identity.programOwner, controllerProgramOwner: identity.controllerProgramOwner, executable: true,
-      info: () => ({ decimals: route.decimals, supply: "247794997129", mintAuthority: identity.mintAuthority }),
-      blocks: () => producedBlockSlots, blockhash: "B".repeat(44), blockTime: 1_784_881_315,
-    });
-    const fetch = () => fetchSolanaWmDeploymentObservation(route.routeId, route.contractAddress, undefined, rpc as unknown as SolanaRpcFetcher);
+    const { rpc, fetch } = wmSolanaFixture(() => producedBlockSlots);
     await expect(fetch()).resolves.toMatchObject({ blockNumberOrSlot: producedBlockSlot.toString(), blockTimeSec: 1_784_881_315 });
     expect(rpc).toHaveBeenNthCalledWith(3, "getBlock", [
       producedBlockSlot, { commitment: "finalized", transactionDetails: "none", rewards: false, maxSupportedTransactionVersion: 0 },
@@ -594,7 +578,6 @@ describe("Centrifuge reviewed deployment observer", () => {
   const ASSET_ID = "jtrsy-anemoy";
   const AGGREGATE_SUPPLY_USD = 51_033_069.79770032;
   const CLOCK_SEC = 1_784_904_600;
-  const REGISTRY_FINGERPRINT = "a".repeat(64);
   const EVM_CHAINS = ["ethereum", "arbitrum", "avalanche", "base", "bsc", "plume", "monad", "pharos", "xlayer", "arc"] as const;
 
   // Live V3.3 wards; the old Spoke has none.
@@ -759,16 +742,14 @@ describe("Centrifuge reviewed deployment observer", () => {
     if (label === "solana") deps.fetchSolanaObservation.mockResolvedValue(null);
     deps.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(async (chainId, calls) =>
       (await read(chainId, calls))!.map(r => chainId === failed && r.label === label ? { ...r, returnData: uint256(0n) } : r));
-    expect(await observeAttempt(deps)).toEqual({ status: "rejected", rejectionCode, failedRouteId: routeForChain(failed).routeId });
+    expect(await observeAttempt(deps)).toEqual(rejection(rejectionCode, routeForChain(failed).routeId));
   });
 
   it("fails closed if a supposedly immutable share token becomes a proxy", async () => {
     const proxyDrift = dependencies();
     proxyDrift.fetchEvmStorageAtBlock.mockImplementation(async (chainId) =>
       chainId === "base" ? (`0x${"1".padStart(64, "0")}` as const) : (`0x${"0".repeat(64)}` as const));
-    await expect(observeAttempt(proxyDrift)).resolves.toEqual({
-      status: "rejected", rejectionCode: "deployment-state-invalid", failedRouteId: routeForChain("base").routeId,
-    });
+    await expect(observeAttempt(proxyDrift)).resolves.toEqual(rejection("deployment-state-invalid", routeForChain("base").routeId));
   });
 
   it.each(["jtrsy-anemoy"])("reads the rotated Token-2022 authority for %s and rejects its predecessor", async (assetId) => {
@@ -782,8 +763,7 @@ describe("Centrifuge reviewed deployment observer", () => {
     });
     let observedAuthority = authority;
     const rpc = makeSolanaRpc({
-      slot: 465_239_190, contractAddress: route.contractAddress, controllerAddress: identity.controllerAddress,
-      programOwner: identity.programOwner, controllerProgramOwner: identity.controllerProgramOwner, executable: false,
+      slot: 465_239_190, contractAddress: route.contractAddress, identity, executable: false,
       info: () => ({ decimals: 6, supply: "0", mintAuthority: observedAuthority, freezeAuthority: observedAuthority }),
       blocks: () => [465_239_190], blockhash: "8CyVUSfa6dgiAgAFNQY261sEMYrCSktpSfdsq1UwbMAD", blockTime: 1_793_781_842,
       assertParams: true,

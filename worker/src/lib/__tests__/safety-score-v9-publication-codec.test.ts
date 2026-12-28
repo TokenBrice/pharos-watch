@@ -2,9 +2,9 @@ import { bytesToBase64 } from "@shared/lib/base64";
 import { stableJsonStringifyV1 as stableJson } from "@shared/lib/stable-json";
 import {
   SAFETY_SCORE_V9_PUBLICATION_MAX_READ_COMPRESSED_BYTES as MAX_READ_COMPRESSED_BYTES,
-  SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_COMPRESSED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_COMPRESSED_BYTES as MAX_WRITE_COMPRESSED_BYTES,
   SAFETY_SCORE_V9_PUBLICATION_MAX_READ_UNCOMPRESSED_BYTES as MAX_READ_UNCOMPRESSED_BYTES,
-  SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES,
+  SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES as MAX_WRITE_UNCOMPRESSED_BYTES,
   SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES as MAX_READ_STORED_BYTES,
 } from "@shared/lib/safety-score-v9-publication-limits";
 import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
@@ -30,11 +30,20 @@ import {
 import { shardSafetyScoreV9PublicationStoredValue, reassembleSafetyScoreV9PublicationStoredValue,
   SAFETY_SCORE_V9_PUBLICATION_CHUNK_MAX_BYTES } from "../safety-score-v9/publication-chunks";
 
+const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+const admitsMetadata = (metadata: unknown) => SafetyScoreV9StorageMetadataSchema.safeParse(metadata).success;
+const storedEnvelope = async (publication = makePublication()) => JSON.parse(await serializePublication(publication));
+
+/** Overrides fields of a stored envelope and requires the reader to refuse the result. */
+async function expectRejected(envelope: Record<string, unknown>, changes: Record<string, unknown>, error: RegExp | string) {
+  await expect(parsePublication(stableJson({ ...envelope, ...changes }))).rejects.toThrow(error);
+}
+
 async function authenticatedPayload(
   publication: SafetyScoreV9CurrentResponse,
   mutate: (payload: SafetyScoreV9CurrentResponse) => unknown,
 ) {
-  const envelope = JSON.parse(await serializePublication(publication));
+  const envelope = await storedEnvelope(publication);
   return authenticatedBytes(envelope, Buffer.from(stableJson(mutate(structuredClone(publication)))));
 }
 
@@ -43,7 +52,7 @@ function authenticatedBytes(envelope: Record<string, unknown>, payload: Buffer) 
   const packed = Buffer.concat([Buffer.from("[]\n"), payload]);
   const compressed = gzipSync(packed);
   return stableJson({
-    ...envelope, payloadSha256: createHash("sha256").update(payload).digest("hex"),
+    ...envelope, payloadSha256: sha256(payload),
     uncompressedBytes: payload.byteLength, packedBytes: packed.byteLength,
     compressedBytes: compressed.byteLength,
     payload: bytesToBase64(new Uint8Array(compressed)),
@@ -89,37 +98,29 @@ describe("Safety Score V9 publication codec", () => {
     expect(packed).toMatchObject({
       kind: "safety-score-v9-publication",
       storageSchemaVersion: 2, encoding: "gzip-json-dictionary-base64-v1",
-      payloadSha256: createHash("sha256").update(canonical).digest("hex"), uncompressedBytes: canonical.byteLength,
+      payloadSha256: sha256(canonical), uncompressedBytes: canonical.byteLength,
     });
     expect(packed.packedBytes).toBeLessThan(canonical.byteLength);
     const { payload: _payload, ...metadata } = packed;
-    expect(SafetyScoreV9StorageMetadataSchema.safeParse(metadata).success).toBe(true);
-    expect(SafetyScoreV9StorageMetadataSchema.safeParse({ ...metadata, storageSchemaVersion: 1 }).success).toBe(false);
-    expect(SafetyScoreV9StorageMetadataSchema.safeParse({ ...metadata, packedBytes: undefined }).success).toBe(false);
-    expect(SafetyScoreV9StorageMetadataSchema.safeParse({ ...metadata, packedBytes: PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES + 1 }).success).toBe(false);
+    expect(admitsMetadata(metadata)).toBe(true);
+    expect(admitsMetadata({ ...metadata, storageSchemaVersion: 1 })).toBe(false);
+    expect(admitsMetadata({ ...metadata, packedBytes: undefined })).toBe(false);
+    expect(admitsMetadata({ ...metadata, packedBytes: PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES + 1 })).toBe(false);
     const decoded = await parsePublication(dictionary);
     expect(Buffer.from(stableJson(decoded))).toEqual(canonical);
     expect(decoded.cards[0]).not.toBe(decoded.cards[1]);
-    await expect(parsePublication(stableJson({
-      ...packed, payloadSha256: "f".repeat(64),
-    }))).rejects.toThrow(/checksum mismatch/);
-    await expect(parsePublication(stableJson({
-      ...packed, packedBytes: packed.packedBytes - 1,
-    }))).rejects.toThrow(/declared uncompressed byte length/);
+    await expectRejected(packed, { payloadSha256: "f".repeat(64) }, /checksum mismatch/);
+    await expectRejected(packed, { packedBytes: packed.packedBytes - 1 }, /declared uncompressed byte length/);
     // "QR==" and "QQ==" decode to the same byte; only the second is the canonical spelling.
-    await expect(parsePublication(stableJson({
-      ...packed, payload: "QR==",
-    }))).rejects.toThrow(/base64 payload is not canonical/);
-    await expect(parsePublication(stableJson({
-      ...packed, payload: "!",
-    }))).rejects.toThrow(/Malformed Safety Score v9 publication base64 payload/);
+    await expectRejected(packed, { payload: "QR==" }, /base64 payload is not canonical/);
+    await expectRejected(packed, { payload: "!" }, /Malformed Safety Score v9 publication base64 payload/);
     const noncanonical = Buffer.from(JSON.stringify(publication));
     const transport = gzipSync(Buffer.concat([Buffer.from("[]\n"), noncanonical]));
-    await expect(parsePublication(stableJson({
-      ...packed, payload: bytesToBase64(transport), compressedBytes: transport.length,
+    await expectRejected(packed, {
+      payload: bytesToBase64(transport), compressedBytes: transport.length,
       packedBytes: noncanonical.length + 3, uncompressedBytes: noncanonical.length,
-      payloadSha256: createHash("sha256").update(noncanonical).digest("hex"),
-    }))).rejects.toThrow(/not canonical/);
+      payloadSha256: sha256(noncanonical),
+    }, /not canonical/);
     // The pre-dictionary gzip envelope (storage schema 1) is refused, never coerced to the current shape.
     const { packedBytes: _packedBytes, ...legacyEnvelope } = packed;
     const legacyCompressed = gzipSync(canonical);
@@ -127,7 +128,7 @@ describe("Safety Score V9 publication codec", () => {
       ...legacyEnvelope, storageSchemaVersion: 1, encoding: "gzip-base64", compressedBytes: legacyCompressed.byteLength,
       payload: bytesToBase64(new Uint8Array(legacyCompressed)),
     });
-    expect(SafetyScoreV9StorageMetadataSchema.safeParse(JSON.parse(legacyStored)).success).toBe(false);
+    expect(admitsMetadata(JSON.parse(legacyStored))).toBe(false);
     await expect(parsePublication(legacyStored)).rejects.toThrow(/storageSchemaVersion/);
   });
 
@@ -144,7 +145,7 @@ describe("Safety Score V9 publication codec", () => {
     expect(canonical.byteLength).toBeGreaterThan(64 * 1_024);
     const decoded = Buffer.from(decodePublicationDictionary(Buffer.from(packed), canonical.byteLength));
     expect(Buffer.compare(decoded, canonical)).toBe(0);
-    expect(encoded.contentSha256).toBe(createHash("sha256").update(canonical).digest("hex"));
+    expect(encoded.contentSha256).toBe(sha256(canonical));
     expect(Buffer.byteLength(packed)).toBeLessThan(canonical.byteLength / 2);
   });
 
@@ -184,7 +185,7 @@ describe("Safety Score V9 publication codec", () => {
     expect(Object.isFrozen(admitted.cards)).toBe(true);
     const envelope = JSON.parse(stored);
     const raw = Buffer.from(stableJson(publication));
-    expect(envelope.payloadSha256).toBe(createHash("sha256").update(raw).digest("hex"));
+    expect(envelope.payloadSha256).toBe(sha256(raw));
     const packed = Buffer.from([...encodePublicationDictionary(publication).chunks].join(""));
     expect(envelope.payload).toBe(bytesToBase64(gzipSync(packed)));
   });
@@ -241,41 +242,37 @@ describe("Safety Score V9 publication codec", () => {
     const stored = await serializePublication(publication);
     await expect(parsePublication(stored)).resolves.toEqual(publication);
     const envelope = JSON.parse(stored);
-    await expect(parsePublication(stableJson({
-      ...envelope, payloadSha256: "f".repeat(64),
-    }))).rejects.toThrow(/checksum mismatch/);
-    await expect(parsePublication(stableJson({
-      ...envelope, identity: { ...envelope.identity, publicationGenerationId: "another-publication" },
-    }))).rejects.toThrow(/identity mismatch/);
+    await expectRejected(envelope, { payloadSha256: "f".repeat(64) }, /checksum mismatch/);
+    await expectRejected(envelope, { identity: { ...envelope.identity, publicationGenerationId: "another-publication" } }, /identity mismatch/);
   });
 
   it("rejects independent compressed and inflated length corruption", async () => {
-    const envelope = JSON.parse(await serializePublication(makePublication()));
+    const envelope = await storedEnvelope();
     for (const [changes, error] of [
       [{ compressedBytes: envelope.compressedBytes + 1 }, /compressed byte length mismatch/],
       [{ uncompressedBytes: envelope.uncompressedBytes + 1 }, /raw byte length mismatch/],
       [{ uncompressedBytes: envelope.uncompressedBytes - 1 }, /exceeds declared raw byte length/],
       [{ packedBytes: envelope.packedBytes + 1 }, /payload length mismatch/],
     ] as const) {
-      await expect(parsePublication(stableJson({ ...envelope, ...changes }))).rejects.toThrow(error);
+      await expectRejected(envelope, changes, error);
     }
   });
 
   it("enforces declared size limits at the exact boundary and one byte beyond", async () => {
-    const envelope = JSON.parse(await serializePublication(makePublication()));
+    const envelope = await storedEnvelope();
     for (const [field, limit, mismatch, exceeded] of [
       ["compressedBytes", MAX_READ_COMPRESSED_BYTES, /compressed byte length mismatch/, `exceeds ${MAX_READ_COMPRESSED_BYTES} compressed bytes`],
       ["uncompressedBytes", MAX_READ_UNCOMPRESSED_BYTES, /raw byte length mismatch/, `exceeds ${MAX_READ_UNCOMPRESSED_BYTES} uncompressed bytes`],
     ] as const) {
-      await expect(parsePublication(stableJson({ ...envelope, [field]: limit }))).rejects.toThrow(mismatch);
-      await expect(parsePublication(stableJson({ ...envelope, [field]: limit + 1 }))).rejects.toThrow(exceeded);
+      await expectRejected(envelope, { [field]: limit }, mismatch);
+      await expectRejected(envelope, { [field]: limit + 1 }, exceeded);
     }
     await expect(parsePublication(" ".repeat(MAX_READ_STORED_BYTES))).rejects.toThrow(/Malformed.*JSON/);
     await expect(parsePublication(" ".repeat(MAX_READ_STORED_BYTES + 1))).rejects.toThrow(`exceeds ${MAX_READ_STORED_BYTES} stored bytes`);
   });
 
   it("fits a maximum read payload within stored admission and bounded chunk rows", async () => {
-    const envelope = JSON.parse(await serializePublication(makePublication()));
+    const envelope = await storedEnvelope();
     // Base64 expansion depends only on byte length, not gzip contents. Keep the
     // real codec's identity/fields and maximize both declared size digit counts.
     const payload = bytesToBase64(new Uint8Array(MAX_READ_COMPRESSED_BYTES));
@@ -286,10 +283,10 @@ describe("Safety Score V9 publication codec", () => {
       payload,
     };
     const { payload: _payload, ...metadata } = maximumEnvelope;
-    expect(SafetyScoreV9StorageMetadataSchema.safeParse(metadata).success).toBe(true);
-    expect(SafetyScoreV9StorageMetadataSchema.safeParse({
+    expect(admitsMetadata(metadata)).toBe(true);
+    expect(admitsMetadata({
       ...metadata, compressedBytes: MAX_READ_COMPRESSED_BYTES + 1,
-    }).success).toBe(false);
+    })).toBe(false);
     const base64Bytes = Math.ceil(MAX_READ_COMPRESSED_BYTES / 3) * 4;
     expect(Buffer.byteLength(payload, "utf8")).toBe(base64Bytes);
     const storedBytes = Buffer.byteLength(stableJson(maximumEnvelope), "utf8");
@@ -308,7 +305,7 @@ describe("Safety Score V9 publication codec", () => {
   });
 
   it("reads real gzip near the independent reader ceiling", async () => {
-    const envelope = JSON.parse(await serializePublication(makePublication()));
+    const envelope = await storedEnvelope();
     const entropyBytes = Math.floor(MAX_READ_COMPRESSED_BYTES * 0.97);
     const publication = compressionBudgetPublication(entropyBytes);
     const stored = authenticatedBytes(envelope, Buffer.from(stableJson(publication)));
@@ -319,11 +316,11 @@ describe("Safety Score V9 publication codec", () => {
   });
 
   it("rejects real gzip output above the independent writer ceiling", async () => {
-    const publication = compressionBudgetPublication(SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_COMPRESSED_BYTES);
+    const publication = compressionBudgetPublication(MAX_WRITE_COMPRESSED_BYTES);
     const raw = Buffer.from(stableJson(publication));
-    expect(gzipSync(raw).byteLength).toBeGreaterThan(SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_COMPRESSED_BYTES);
+    expect(gzipSync(raw).byteLength).toBeGreaterThan(MAX_WRITE_COMPRESSED_BYTES);
     await expect(admitAndSerializeSafetyScoreV9Publication(publication)).rejects.toThrow(
-      `compressed byte limit; maximum is ${SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_COMPRESSED_BYTES}`,
+      `compressed byte limit; maximum is ${MAX_WRITE_COMPRESSED_BYTES}`,
     );
   });
 
@@ -331,17 +328,17 @@ describe("Safety Score V9 publication codec", () => {
     const publication = makePublication();
     publication.sourceGenerations.byteBudgetFixture = "";
     const initialBytes = Buffer.byteLength(stableJson(publication), "utf8");
-    publication.sourceGenerations.byteBudgetFixture = "x".repeat(SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES - initialBytes);
+    publication.sourceGenerations.byteBudgetFixture = "x".repeat(MAX_WRITE_UNCOMPRESSED_BYTES - initialBytes);
     const stored = await serializePublication(publication);
-    expect(JSON.parse(stored).uncompressedBytes).toBe(SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES);
+    expect(JSON.parse(stored).uncompressedBytes).toBe(MAX_WRITE_UNCOMPRESSED_BYTES);
     await expect(parsePublication(stored)).resolves.toEqual(publication);
     publication.sourceGenerations.byteBudgetFixture += "x";
-    await expect(serializePublication(publication)).rejects.toThrow(`uncompressed byte limit; maximum is ${SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES}`);
+    await expect(serializePublication(publication)).rejects.toThrow(`uncompressed byte limit; maximum is ${MAX_WRITE_UNCOMPRESSED_BYTES}`);
   });
 
   it.each([0, 1] as const)("checks authenticated bytes at the raw reader ceiling (+%i byte)", async (extraBytes) => {
     const publication = makePublication();
-    const envelope = JSON.parse(await serializePublication(publication));
+    const envelope = await storedEnvelope(publication);
     publication.sourceGenerations.byteBudgetFixture = "";
     publication.sourceGenerations.byteBudgetFixture = "x".repeat(
       MAX_READ_UNCOMPRESSED_BYTES + extraBytes - Buffer.byteLength(stableJson(publication)));
@@ -349,7 +346,7 @@ describe("Safety Score V9 publication codec", () => {
     expect(raw.byteLength).toBe(MAX_READ_UNCOMPRESSED_BYTES + extraBytes);
     const stored = authenticatedBytes(envelope, raw);
     const { payload: _payload, ...metadata } = JSON.parse(stored);
-    expect(SafetyScoreV9StorageMetadataSchema.safeParse(metadata).success).toBe(extraBytes === 0);
+    expect(admitsMetadata(metadata)).toBe(extraBytes === 0);
     if (extraBytes === 0) await expect(parsePublication(stored)).resolves.toEqual(publication);
     else await expect(parsePublication(stored)).rejects.toThrow(
       `exceeds ${MAX_READ_UNCOMPRESSED_BYTES} uncompressed bytes`,
@@ -357,7 +354,7 @@ describe("Safety Score V9 publication codec", () => {
   });
 
   it("rejects invalid UTF-8 with authenticated transport metadata", async () => {
-    const envelope = JSON.parse(await serializePublication(makePublication()));
+    const envelope = await storedEnvelope();
     const stored = authenticatedBytes(envelope, Buffer.from([0xc3, 0x28]));
     await expect(parsePublication(stored)).rejects.toThrow(/not valid UTF-8/);
   });

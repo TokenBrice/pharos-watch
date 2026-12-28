@@ -5428,6 +5428,19 @@
       "evidenceNote": "Canonical oracle-provider mapping for chainlink"
     },
     {
+      "raw": "Chainlink BTC/USD bound",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "entityId": "chainlink",
+      "exposureLayer": "direct",
+      "scopeCoinIds": [
+        "crvusd-curve"
+      ],
+      "confidence": "verified",
+      "evidenceNote": "Curve uses Chainlink answers to limit the price reported by the collateral oracle."
+    },
+    {
       "raw": "Chainlink BTC/USD canonical clamp",
       "surfaces": [
         "oracle-provider"
@@ -5786,6 +5799,32 @@
       "exposureLayer": "direct",
       "confidence": "verified",
       "evidenceNote": "Canonical oracle-provider mapping for chainlink"
+    },
+    {
+      "raw": "Chainlink ETH/USD and stETH/ETH bounds",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "entityId": "chainlink",
+      "exposureLayer": "direct",
+      "scopeCoinIds": [
+        "crvusd-curve"
+      ],
+      "confidence": "verified",
+      "evidenceNote": "Curve uses Chainlink answers to limit the price reported by the collateral oracle."
+    },
+    {
+      "raw": "Chainlink ETH/USD bound",
+      "surfaces": [
+        "oracle-provider"
+      ],
+      "entityId": "chainlink",
+      "exposureLayer": "direct",
+      "scopeCoinIds": [
+        "crvusd-curve"
+      ],
+      "confidence": "verified",
+      "evidenceNote": "Curve uses Chainlink answers to limit the price reported by the collateral oracle."
     },
     {
       "raw": "Chainlink GNO/USD (Gnosis)",

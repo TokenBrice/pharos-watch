@@ -38,7 +38,12 @@
         "source:4dcc627432c8d9bba07cb57b",
         "source:cf73b70ea12e58a75fec435d",
         "source:c1751f831083910aaf998a68"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-28",
+        "reviewer": "Pharos USD1 control review",
+        "reason": "The Monad route now names the pool and its administrator. The earlier route review did not check these control identities or bypass roles."
+      }
     },
     {
       "_order": 587,
@@ -75,7 +80,12 @@
         "source:62910b2278b4558339a86424",
         "source:cf73b70ea12e58a75fec435d",
         "source:c1751f831083910aaf998a68"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-28",
+        "reviewer": "Pharos USD1 control review",
+        "reason": "The Morph route now names the pool and its administrator. The earlier route review did not check these control identities or bypass roles."
+      }
     },
     {
       "_order": 588,
@@ -112,7 +122,12 @@
         "source:3afe89e0fcb83eab8c33ee8e",
         "source:cf73b70ea12e58a75fec435d",
         "source:c1751f831083910aaf998a68"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-28",
+        "reviewer": "Pharos USD1 control review",
+        "reason": "The Mantle route now names the pool and its administrator. The earlier route review did not check these control identities or bypass roles."
+      }
     },
     {
       "_order": 589,
@@ -149,7 +164,12 @@
         "source:073212fea249787688ed1dde",
         "source:cf73b70ea12e58a75fec435d",
         "source:c1751f831083910aaf998a68"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-28",
+        "reviewer": "Pharos USD1 control review",
+        "reason": "The Plume route now names the pool and its administrator. The earlier route review did not check these control identities or bypass roles."
+      }
     },
     {
       "_order": 723,
@@ -244,7 +264,12 @@
         "source:22c2093918ad78ba1dca9444",
         "source:84646d19ff61a813e3403dcf",
         "source:1cc850545998f646331e8820"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-28",
+        "reviewer": "Pharos USD1 control review",
+        "reason": "The X Layer route now names the pool and its administrator. The earlier route review did not check these control identities or bypass roles."
+      }
     },
     {
       "_order": 726,
@@ -275,7 +300,12 @@
         "source:22c2093918ad78ba1dca9444",
         "source:84646d19ff61a813e3403dcf",
         "source:93d539a6a18f911e20fb8d2b"
-      ]
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-28",
+        "reviewer": "Pharos USD1 control review",
+        "reason": "The AB Chain route now names the pool and its administrator. The earlier route review did not check these control identities or bypass roles."
+      }
     }
   ],
   "sourceObservations": [

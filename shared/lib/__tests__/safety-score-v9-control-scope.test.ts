@@ -22,6 +22,17 @@ import { reviewedScope, suiWeightedQuorum, weightedQuorum, SCOPE_CLOCK, SCOPE_CO
 import type { V9DeploymentControlFactV2 } from "../../types/safety-score-v9-facts";
 import { V9ControlCapabilitySchema } from "../../types/safety-score-v9-fact-input-primitives";
 
+type ScopeModule = NonNullable<V9ControlExecutionScope["extensions"]>["entries"][number];
+type MintReview = ReturnType<typeof makeReviewedMintInput>;
+const OTHER_DEPLOYMENT = "ethereum:0x2222222222222222222222222222222222222222";
+const mintControl = (overrides: Partial<V9DeploymentControlFactV2>) => makeDeploymentControl("mint", "mint", overrides);
+const contractAuthority = (): V9DeploymentControlFactV2["authority"] => ({ authorityKey: SCOPE_CONTROLLER, model: "contract", threshold: null });
+const partialScope = () => reviewedScope({ inventory: "partial", confidence: "partial" });
+const moduleEntry = (pathRefs: string[], mutableReachClosed: boolean, deployment = OTHER_DEPLOYMENT, runtimeIdentity = "module-runtime"): ScopeModule =>
+  ({ deployment, runtimeIdentity, kind: "module", pathRefs, mutableReachClosed });
+const evaluateMint = (controls: readonly V9DeploymentControlFactV2[], mint: MintReview) =>
+  evaluateV9EconomicControl(makeEconomicControlArgs({ facts: makeEconomicControlFacts(controls), mint }));
+const mintPosture = (control: V9DeploymentControlFactV2, mint: MintReview) => deriveV9MintPosture(control, mint, false, V9_POLICY.policy.semantic);
 const authorityQuality = (control: V9DeploymentControlFactV2) =>
   gradeEconomicControlAuthority(control, makeReviewedMintInput(control.controlKey), V9_POLICY.policy.semantic);
 const compile = (scope = reviewedScope(), controller = SCOPE_CONTROLLER, clock = SCOPE_CLOCK) => compileReviewedControlScope(scope, controller, "alpha", clock, 90 * 86400);
@@ -42,7 +53,7 @@ describe("V10 exact authority scope", () => {
   });
 
   it("strictly admits a scope batch with shared equal subtrees and rejects any invalid unbranded root", () => {
-    const first = reviewedScope(), second = reviewedScope({ controllerDeployment: "ethereum:0x2222222222222222222222222222222222222222" });
+    const first = reviewedScope(), second = reviewedScope({ controllerDeployment: OTHER_DEPLOYMENT });
     const [a, b, duplicate] = admitV9ControlExecutionScopeBatch([first, second, structuredClone(first)]);
     expect(a).not.toBe(first);
     expect(a).not.toBe(b);
@@ -89,21 +100,21 @@ describe("V10 exact authority scope", () => {
   });
 
   it("preserves legacy posture for partial equivalent facts and retains newly verified adverse reach", () => {
-    const scope = reviewedScope({ inventory: "partial", confidence: "partial" });
-    const legacy = makeDeploymentControl("mint", "mint", { capSemantics: scope.paths[0]!.capSemantics, claimImpairment: "bounded", authority: { authorityKey: SCOPE_CONTROLLER, model: "contract", threshold: null } });
+    const scope = partialScope();
+    const legacy = mintControl({ capSemantics: scope.paths[0]!.capSemantics, claimImpairment: "bounded", authority: contractAuthority() });
     const mint = makeReviewedMintInput(legacy.controlKey);
     const partial = { ...legacy, executionScope: scope, executionScopeComplete: false, ...partialControlScopeSemantics(legacy, compile(scope)) };
-    const evaluate = (control: typeof legacy) => evaluateV9EconomicControl(makeEconomicControlArgs({ facts: makeEconomicControlFacts([control]), mint }));
+    const evaluate = (control: typeof legacy) => evaluateMint([control], mint);
     expect(evaluate(partial).score).toBe(evaluate(legacy).score);
     expect(evaluate(partial).reasons).toEqual(evaluate(legacy).reasons);
     scope.paths[0]!.capSemantics = { kind: "unbounded", bound: null };
     scope.paths[0]!.claimImpairment = "unbounded";
     const adverse = { ...partial, ...partialControlScopeSemantics(legacy, compile(scope)) };
-    expect(deriveV9MintPosture(adverse, mint, false, V9_POLICY.policy.semantic)).toBe("unbounded-adverse");
+    expect(mintPosture(adverse, mint)).toBe("unbounded-adverse");
     expect(adverse.capSemantics.kind).toBe("unbounded");
     scope.paths[0]!.activation = "disabled-final";
     const disabledPartial = { ...partial, ...partialControlScopeSemantics(legacy, compile(scope)) };
-    expect(deriveV9MintPosture(disabledPartial, mint, false, V9_POLICY.policy.semantic)).toBe("unbounded-adverse");
+    expect(mintPosture(disabledPartial, mint)).toBe("unbounded-adverse");
     expect(evaluate(disabledPartial).score).toBe(evaluate(adverse).score);
     scope.inventory = "complete"; scope.confidence = "verified";
     expect(reviewedControlScopeSemantics(compile(scope).paths).claimImpairment).toBe("none");
@@ -123,7 +134,7 @@ describe("V10 exact authority scope", () => {
   it("requires fixed counterfactual initialization while retaining latent mint", () => {
     const scope = reviewedScope(); const path = scope.paths[0]!;
     path.activation = "counterfactual";
-    path.counterfactual = { factoryDeployment: "ethereum:0x2222222222222222222222222222222222222222", factoryRuntimeIdentity: "factory-runtime", runtimeIdentity: "safe-runtime", create2Address: SCOPE_CONTROLLER, create2Salt: `0x${"00".repeat(32)}`, initializerCalldata: "0x1234", initializationIdentity: "fixed-init", fixedInitialization: true, owners: ["0x3333333333333333333333333333333333333333", "0x4444444444444444444444444444444444444444", "0x5555555555555555555555555555555555555555"], threshold: 2, modules: [], fallbackHandler: null, accountStatePin: scope.pin };
+    path.counterfactual = { factoryDeployment: OTHER_DEPLOYMENT, factoryRuntimeIdentity: "factory-runtime", runtimeIdentity: "safe-runtime", create2Address: SCOPE_CONTROLLER, create2Salt: `0x${"00".repeat(32)}`, initializerCalldata: "0x1234", initializationIdentity: "fixed-init", fixedInitialization: true, owners: ["0x3333333333333333333333333333333333333333", "0x4444444444444444444444444444444444444444", "0x5555555555555555555555555555555555555555"], threshold: 2, modules: [], fallbackHandler: null, accountStatePin: scope.pin };
     expect(compile(ScopeSchema.parse(scope)).paths[0]!.capabilities).toContain("mint");
     expect(ScopeSchema.safeParse({ ...scope, paths: [{ ...path, counterfactual: { ...path.counterfactual, fixedInitialization: false } }] }).success).toBe(false);
     path.counterfactual.factoryDeployment = path.counterfactual.factoryDeployment.replace("ethereum", "base");
@@ -134,9 +145,9 @@ describe("V10 exact authority scope", () => {
     const scope = reviewedScope();
     const other: V9ControlExecutionScope["paths"][number] = { ...scope.paths[0]!, id: "other-product", reach: "other-liability", affectedLiabilityIds: ["beta"] };
     scope.paths.push(other);
-    scope.extensions!.entries = [{ deployment: "ethereum:0x2222222222222222222222222222222222222222", runtimeIdentity: "module-runtime", kind: "module", pathRefs: [other.id], mutableReachClosed: true }];
+    scope.extensions!.entries = [moduleEntry([other.id], true)];
     const proof = compile(scope);
-    const control = makeDeploymentControl("mint", "mint", { executionScope: scope, executionScopeComplete: proof.complete, moduleImpact: proof.moduleImpact, modulesOrGuards: "present", authority: { authorityKey: SCOPE_CONTROLLER, model: "contract", threshold: null } });
+    const control = mintControl({ executionScope: scope, executionScopeComplete: proof.complete, moduleImpact: proof.moduleImpact, modulesOrGuards: "present", authority: contractAuthority() });
     expect(proof.moduleImpact).toBe("verified-noninterfering");
     expect(authorityQuality(control)).toBe(authorityQuality({ ...control, modulesOrGuards: "none-detected" }));
     other.reach = "root"; other.affectedLiabilityIds = ["alpha"];
@@ -147,19 +158,19 @@ describe("V10 exact authority scope", () => {
   });
 
   it("recognizes proven module reach before partial inventory and mutable-closure guards", () => {
-    const scope = reviewedScope({ inventory: "partial", confidence: "partial" });
+    const scope = partialScope();
     scope.closure.mutableTargets = false;
     scope.extensions = {
       exhaustive: false, paginationEnd: null, sourceRuntimeCorrespondence: false,
       entries: [
-        { deployment: "ethereum:0x2222222222222222222222222222222222222222", runtimeIdentity: "unsearched-module-runtime", kind: "module", pathRefs: [], mutableReachClosed: false },
-        { deployment: "ethereum:0x3333333333333333333333333333333333333333", runtimeIdentity: "proven-module-runtime", kind: "module", pathRefs: ["issuance"], mutableReachClosed: false },
+        moduleEntry([], false, OTHER_DEPLOYMENT, "unsearched-module-runtime"),
+        moduleEntry(["issuance"], false, "ethereum:0x3333333333333333333333333333333333333333", "proven-module-runtime"),
       ],
     };
     const proof = compile(scope);
     expect(proof.complete).toBe(false);
     expect(proof.moduleImpact).toBe("relevant");
-    const control = makeDeploymentControl("mint", "mint", { executionScope: scope, executionScopeComplete: proof.complete, moduleImpact: proof.moduleImpact, modulesOrGuards: "present" });
+    const control = mintControl({ executionScope: scope, executionScopeComplete: proof.complete, moduleImpact: proof.moduleImpact, modulesOrGuards: "present" });
     expect(authorityQuality(control)).toBe(authorityQuality({ ...control, modulesOrGuards: "unknown" }));
     expect(authorityQuality(control)).toBe(authorityQuality({ ...control, moduleImpact: "unresolved" }));
     expect(compile(scope, SCOPE_CONTROLLER, Date.parse("2026-11-01") / 1000).moduleImpact).toBe("unresolved");
@@ -171,14 +182,14 @@ describe("V10 exact authority scope", () => {
   });
 
   it("keeps partial inventories without positively proven module reach unresolved and score-neutral", () => {
-    const scope = reviewedScope({ inventory: "partial", confidence: "partial" });
-    scope.extensions!.entries = [{ deployment: "ethereum:0x2222222222222222222222222222222222222222", runtimeIdentity: "module-runtime", kind: "module", pathRefs: ["issuance"], mutableReachClosed: false }];
+    const scope = partialScope();
+    scope.extensions!.entries = [moduleEntry(["issuance"], false)];
     const path = scope.paths[0]!;
     for (const reach of ["unknown", "other-liability"] as const) {
       path.reach = reach; path.affectedLiabilityIds = ["beta"];
       const proof = compile(scope);
       expect(proof.moduleImpact).toBe("unresolved");
-      const legacy = makeDeploymentControl("mint", "mint", { modulesOrGuards: "unknown" });
+      const legacy = mintControl({ modulesOrGuards: "unknown" });
       expect(authorityQuality({ ...legacy, executionScope: scope, executionScopeComplete: proof.complete, moduleImpact: proof.moduleImpact })).toBe(authorityQuality(legacy));
     }
     path.reach = "root"; path.activation = "unknown";
@@ -192,10 +203,10 @@ describe("V10 exact authority scope", () => {
   });
 
   it("does not mistake unknown transitive reach for positive module proof", () => {
-    const scope = reviewedScope({ inventory: "partial", confidence: "partial" });
+    const scope = partialScope();
     const other = { ...scope.paths[0]!, id: "other-product", reach: "other-liability" as const, affectedLiabilityIds: ["beta"], upgradeRefs: ["issuance"] };
     scope.paths.push(other);
-    scope.extensions!.entries = [{ deployment: "ethereum:0x2222222222222222222222222222222222222222", runtimeIdentity: "module-runtime", kind: "module", pathRefs: [other.id], mutableReachClosed: false }];
+    scope.extensions!.entries = [moduleEntry([other.id], false)];
     scope.paths[0]!.reach = "unknown";
     expect(compile(scope).moduleImpact).toBe("unresolved");
     scope.paths[0]!.reach = "root";
@@ -206,9 +217,9 @@ describe("V10 exact authority scope", () => {
     const scope = reviewedScope();
     scope.paths[0]!.reach = "deployment";
     scope.paths[0]!.affectedLiabilityIds = ["beta"];
-    scope.extensions!.entries = [{ deployment: SCOPE_CONTROLLER, runtimeIdentity: "module-runtime", kind: "module", pathRefs: ["issuance"], mutableReachClosed: true }];
+    scope.extensions!.entries = [moduleEntry(["issuance"], true, SCOPE_CONTROLLER)];
     const proof = compile(ScopeSchema.parse(scope));
-    const control = makeDeploymentControl("mint", "mint", { executionScope: scope, executionScopeComplete: proof.complete, modulesOrGuards: "present", moduleImpact: proof.moduleImpact });
+    const control = mintControl({ executionScope: scope, executionScopeComplete: proof.complete, modulesOrGuards: "present", moduleImpact: proof.moduleImpact });
     expect(proof.paths).toEqual([]);
     expect(proof.moduleImpact).toBe("verified-noninterfering");
     expect(authorityQuality(control)).toBeGreaterThan(0);
@@ -221,39 +232,37 @@ describe("V10 exact authority scope", () => {
   });
 
   it.each(["cap", "claim"] as const)("retains independently proved unbounded %s beside adjacent uncertainty", (adverseField) => {
-    const known = makeDeploymentControl("mint", "mint", {
-      authority: { authorityKey: SCOPE_CONTROLLER, model: "contract", threshold: null },
+    const known = mintControl({
+      authority: contractAuthority(),
       capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unbounded",
     });
     const adjacentUnknown = { ...known, status: boundedUnknown(),
       ...(adverseField === "cap" ? { claimImpairment: "unknown" as const } : { capSemantics: { kind: "unknown" as const, bound: null } }),
     };
     const mint = makeReviewedMintInput(known.controlKey);
-    const evaluate = (control: typeof known, review = mint) => evaluateV9EconomicControl(makeEconomicControlArgs({ facts: makeEconomicControlFacts([control]), mint: review }));
+    const evaluate = (control: typeof known, review = mint) => evaluateMint([control], review);
     const baseline = evaluate(known);
     for (const review of [mint, { ...mint, status: boundedUnknown() }]) {
       const result = evaluate(adjacentUnknown, review);
-      expect(deriveV9MintPosture(adjacentUnknown, review, false, V9_POLICY.policy.semantic)).toBe("unbounded-adverse");
+      expect(mintPosture(adjacentUnknown, review)).toBe("unbounded-adverse");
       expect(result.structuralFailures).toContainEqual(expect.objectContaining({ kind: "centralized-mint", severity: "high" }));
       expect(result.score).toBe(baseline.score);
       expect(result.reasons.map((reason) => reason.code)).toContain(adverseField === "cap" ? "unknown-control-mint-ability" : "unknown-control-cap-authority");
     }
-    expect(deriveV9MintPosture({ ...adjacentUnknown, economicLossScope: "unknown" }, mint, false, V9_POLICY.policy.semantic)).toBe("unknown");
+    expect(mintPosture({ ...adjacentUnknown, economicLossScope: "unknown" }, mint)).toBe("unknown");
   });
 
   it("retains reconciled but unsupervised adverse mint evidence without clearing aggregate uncertainty", () => {
-    const control = makeDeploymentControl("mint", "mint", {
+    const control = mintControl({
       capSemantics: { kind: "unbounded", bound: null }, claimImpairment: "unknown",
       status: boundedUnknown(), authority: { authorityKey: SCOPE_CONTROLLER, model: "eoa", threshold: null },
     });
     const mint = { ...makeReviewedMintInput(control.controlKey), reconciliation: "continuous" as const, status: boundedUnknown() };
-    const result = evaluateV9EconomicControl(makeEconomicControlArgs({ facts: makeEconomicControlFacts([control]), mint }));
+    const result = evaluateMint([control], mint);
     expect(result.structuralFailures).toContainEqual(expect.objectContaining({ kind: "centralized-mint", severity: "high" }));
     expect(result.reasons.map((reason) => reason.code)).toContain("unknown-control-mint-ability");
     const reconciliationUnknown = { ...mint, reconciliation: "unknown" as const };
-    const unknownResult = evaluateV9EconomicControl(makeEconomicControlArgs({
-      facts: makeEconomicControlFacts([control]), mint: reconciliationUnknown,
-    }));
+    const unknownResult = evaluateMint([control], reconciliationUnknown);
     expect(unknownResult.score).toBe(50);
     expect(unknownResult.components).toContainEqual(expect.objectContaining({
       kind: "mint", posture: "unbounded-adverse", score: 50,
@@ -267,20 +276,21 @@ describe("V10 exact authority scope", () => {
     const friendly = makeDeploymentControl("mint:friendly", "mint");
     const unknown = makeDeploymentControl("mint:unreviewed", "mint", { authority: null, capSemantics: { kind: "unknown", bound: null }, claimImpairment: "unknown", economicLossScope: "unknown" });
     const mint = makeReviewedMintInput(friendly.controlKey);
-    expect(deriveV9MintPosture(unknown, mint, false, V9_POLICY.policy.semantic)).toBe("unknown");
-    const result = evaluateV9EconomicControl(makeEconomicControlArgs({ facts: makeEconomicControlFacts([friendly, unknown]), mint }));
+    expect(mintPosture(unknown, mint)).toBe("unknown");
+    const result = evaluateMint([friendly, unknown], mint);
     expect(result.components.some((component) => component.posture === "unknown" && component.controlKeys.includes(unknown.controlKey))).toBe(true);
   });
 
   it("removes only completely excluded no-risk controls from the common-mode census", () => {
     const asset = minimalAsset("alpha");
     const scope = reviewedScope();
-    const control = makeDeploymentControl("mint", "mint", { executionScope: scope, executionScopeComplete: true, capabilities: [], claimImpairment: "none", economicLossScope: "access-only", failureDomains: [{ kind: "mint-control", key: SCOPE_CONTROLLER }] });
+    const control = mintControl({ executionScope: scope, executionScopeComplete: true, capabilities: [], claimImpairment: "none", economicLossScope: "access-only", failureDomains: [{ kind: "mint-control", key: SCOPE_CONTROLLER }] });
     const pair = [ { ...asset, assetId: "alpha", controls: [control] }, { ...asset, assetId: "beta", controls: [{ ...control, controlKey: "mint:beta", executionScopeComplete: false }] } ];
-    expect(buildV9DependencyEvaluationPlan({ activeAssetIds: ["alpha", "beta"], assets: pair }).commonModeGroups.some((group) => group.failureDomain.key === SCOPE_CONTROLLER)).toBe(false);
+    const sharesController = () => buildV9DependencyEvaluationPlan({ activeAssetIds: ["alpha", "beta"], assets: pair }).commonModeGroups.some((group) => group.failureDomain.key === SCOPE_CONTROLLER);
+    expect(sharesController()).toBe(false);
     for (const capabilities of [[], ["mint"], ["upgrade"]] as const) {
       pair[0]!.controls = [{ ...control, executionScopeComplete: capabilities.length > 0, capabilities: [...capabilities] }];
-      expect(buildV9DependencyEvaluationPlan({ activeAssetIds: ["alpha", "beta"], assets: pair }).commonModeGroups.some((group) => group.failureDomain.key === SCOPE_CONTROLLER)).toBe(true);
+      expect(sharesController()).toBe(true);
     }
   });
 });
@@ -320,7 +330,7 @@ describe("V10 weighted cryptographic quorum", () => {
     const row = weightedQuorum([1, 1, 1, 1, 1, 1], 4);
     expect(V9WeightedQuorumSchema.safeParse({ ...row, signers: [row.signers[0], row.signers[0]] }).success).toBe(false);
     expect(V9WeightedQuorumSchema.safeParse({ ...row, quorum: 7 }).success).toBe(false);
-    const control = makeDeploymentControl("mint", "mint", { delaySec: 0, modulesOrGuards: "unknown", authority: { authorityKey: row.deployment, model: "multisig", threshold: null, weightedQuorum: row } });
+    const control = mintControl({ delaySec: 0, modulesOrGuards: "unknown", authority: { authorityKey: row.deployment, model: "multisig", threshold: null, weightedQuorum: row } });
     expect(authorityQuality(control)).toBe(65);
     expect(authorityQuality({ ...control, authority: { ...control.authority!, weightedQuorum: weightedQuorum() } })).toBe(50);
   });
@@ -352,7 +362,7 @@ describe("v10.05 direct compact runtime variant admission", () => {
   const blockHash: `0x${string}` = `0x${"ab".repeat(32)}`;
   const codeHash: `0x${string}` = `0x${"cd".repeat(32)}`;
   const implementationHash: `0x${string}` = `0x${"ef".repeat(32)}`;
-  const implementation = "ethereum:0x2222222222222222222222222222222222222222";
+  const implementation = OTHER_DEPLOYMENT;
   const pin = { chain: "ethereum", position: "100", hash: blockHash, timestamp: "2026-10-01T12:00:00Z" };
   const review = { observedAt: "2026-10-01", reviewedAt: "2026-10-01", expiresAt: "2026-10-31", reviewer: "Modeled compact runtime fixture", pin };
   const source = { label: "Modeled compact class source", url: "https://example.com/compact-runtime" };
@@ -410,6 +420,8 @@ describe("v10.05 direct compact runtime variant admission", () => {
     };
   }
 
+  const compileProfile = (profile: MintAuthorityProfile) => compileReviewedMintControlScopes(profile, "alpha", SCOPE_CLOCK, 90 * 86400);
+
   it("keeps proof closure reuse pin-local and invocation-local", () => {
     const profile = structuredClone(compactProfile());
     const certificates = profile.executionCertificates!;
@@ -418,14 +430,14 @@ describe("v10.05 direct compact runtime variant admission", () => {
       ...klass, id: "different-pin", memberRefs: [], compactMembers: [],
       review: { ...klass.review, pin: { ...klass.review.pin, hash: `0x${"00".repeat(32)}` } },
     });
-    const projections = compileReviewedMintControlScopes(profile, "alpha", SCOPE_CLOCK, 90 * 86400);
+    const projections = compileProfile(profile);
     expect(projections[0]!.processDiagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "execution-class-unmatched", classId: "different-pin", field: "compactMembers.sourcePathRefs" }),
     ]));
     certificates.classes.pop();
-    expect(compileReviewedMintControlScopes(profile, "alpha", SCOPE_CLOCK, 90 * 86400)[0]!.processDiagnostics).toEqual([]);
+    expect(compileProfile(profile)[0]!.processDiagnostics).toEqual([]);
     certificates.evidence.find(row => row.id === "source")!.artificial = true;
-    expect(compileReviewedMintControlScopes(profile, "alpha", SCOPE_CLOCK, 90 * 86400)[0]!.processDiagnostics)
+    expect(compileProfile(profile)[0]!.processDiagnostics)
       .toEqual(expect.arrayContaining([expect.objectContaining({ code: "runtime-unmatched" })]));
   });
 
@@ -433,7 +445,7 @@ describe("v10.05 direct compact runtime variant admission", () => {
     "denies only the runtime admission gate for %s",
     (failure) => {
       const profile = compactProfile(failure === "missing-implementation-hash" ? "eip1967" : "none");
-      const positive = compileReviewedMintControlScopes(profile, "alpha", SCOPE_CLOCK, 90 * 86400)[0]!;
+      const positive = compileProfile(profile)[0]!;
       expect(positive.complete).toBe(true);
       expect(positive.processDiagnostics).toEqual([]);
       const certificates = profile.executionCertificates!, runtime = certificates.classes[0]!.runtimeVariants[0]!;
@@ -442,7 +454,7 @@ describe("v10.05 direct compact runtime variant admission", () => {
       else if (failure === "missing-implementation-hash") runtime.implementationRuntimeHash = null;
       else runtime.matchProofRef = "code-only";
       expect(v1005ProofIsClosed(certificates, runtime.matchProofRef, pin)).toBe(true);
-      const denied = compileReviewedMintControlScopes(profile, "alpha", SCOPE_CLOCK, 90 * 86400)[0]!;
+      const denied = compileProfile(profile)[0]!;
       expect(denied.processDiagnostics).toEqual([{
         code: runtime.proxyKind === "none" ? "runtime-unmatched" : "implementation-unmatched", gate: "shared",
         field: runtime.proxyKind === "none" ? "compactMembers.codeHash" : "compactMembers.implementation",
@@ -537,7 +549,7 @@ describe("conservative maximal execution reach", () => {
   it("accepts a separately runtime-bound EIP-7702 implementation without conflating it with the root account", () => {
     const scope = maximalScope();
     const domain = scope.paths[0]!.downstreamCallDomain!;
-    domain.sourceDeployment = "ethereum:0x2222222222222222222222222222222222222222";
+    domain.sourceDeployment = OTHER_DEPLOYMENT;
     domain.sourceRuntimeIdentity = domain.observedSourceRuntimeIdentity = "implementation-runtime";
     expect(compileMaximalScope(ScopeSchema.parse(scope)).complete).toBe(true);
     domain.observedSourceRuntimeIdentity = "changed-implementation";
@@ -551,7 +563,7 @@ describe("conservative maximal execution reach", () => {
     expect(result.complete).toBe(false);
     expect(result.provenPaths).toHaveLength(1);
     expect(result.provenPaths[0]!.claimImpairment).toBe("unbounded");
-    scope.extensions!.entries = [{ deployment: SCOPE_CONTROLLER, runtimeIdentity: "extension-runtime", kind: "module", pathRefs: ["issuance"], mutableReachClosed: false }];
+    scope.extensions!.entries = [moduleEntry(["issuance"], false, SCOPE_CONTROLLER, "extension-runtime")];
     scope.confidence = "unknown";
     expect(compileMaximalScope(ScopeSchema.parse(scope)).moduleImpact).toBe("unresolved");
     expect(compileReviewedControlScope(maximalScope(), SCOPE_CONTROLLER, "alpha", Date.parse("2026-11-01") / 1000, 90 * 86400).complete).toBe(false);
@@ -561,17 +573,17 @@ describe("conservative maximal execution reach", () => {
     const scope = maximalScope();
     const benign = { ...reviewedScope().paths[0]!, id: "benign", reach: "other-liability" as const, affectedLiabilityIds: ["beta"], claimImpairment: "none" as const, unavoidableDelaySec: 86400 };
     scope.paths.push(benign);
-    scope.extensions!.entries = [{ deployment: SCOPE_CONTROLLER, runtimeIdentity: "extension-runtime", kind: "module", pathRefs: ["benign"], mutableReachClosed: true }];
+    scope.extensions!.entries = [moduleEntry(["benign"], true, SCOPE_CONTROLLER, "extension-runtime")];
     const result = compileMaximalScope(ScopeSchema.parse(scope));
     expect(result.complete).toBe(true);
     expect(result.paths.map((path) => path.id)).toEqual(["issuance"]);
     expect(result.moduleImpact).toBe("relevant");
     expect(reviewedControlScopeSemantics(result.paths).claimImpairment).toBe("unbounded");
-    const unknown = makeDeploymentControl("mint", "mint", { capSemantics: { kind: "unknown", bound: null }, claimImpairment: "unknown", authority: { authorityKey: SCOPE_CONTROLLER, model: "contract", threshold: null } });
+    const unknown = mintControl({ capSemantics: { kind: "unknown", bound: null }, claimImpairment: "unknown", authority: contractAuthority() });
     const mint = makeReviewedMintInput(unknown.controlKey);
     const adverse = { ...unknown, executionScope: scope, executionScopeComplete: true, capabilities: result.paths[0]!.capabilities, ...reviewedControlScopeSemantics(result.paths) };
-    const adverseScore = evaluateV9EconomicControl(makeEconomicControlArgs({ facts: makeEconomicControlFacts([adverse]), mint })).score;
-    const unknownScore = evaluateV9EconomicControl(makeEconomicControlArgs({ facts: makeEconomicControlFacts([unknown]), mint })).score;
+    const adverseScore = evaluateMint([adverse], mint).score;
+    const unknownScore = evaluateMint([unknown], mint).score;
     expect(adverseScore).toBeLessThanOrEqual(unknownScore!);
   });
 });

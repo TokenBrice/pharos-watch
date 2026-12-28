@@ -24,7 +24,9 @@ import { stableJsonStringifyChunksV1 } from "../stable-json";
 import { isV9MaterialShare, v9StructuralSignalSharePct } from "./backing-primitives";
 import { bridgeNetworkKey, countedBridgeShare } from "./bridge-outsider-reach";
 import { assertV9FactSetCompiledInProcess } from "./compile";
-import { deploymentHoldingSlices } from "./control-bridge-join";
+import {
+  boundedHoldingSlices, chainRemainderSlices, controlHoldingSlices, deploymentHoldingSlices, hasLapsedV9BridgeReview,
+} from "./control-bridge-join";
 import { isKnownRequired } from "./control-primitives";
 import {
   buildV9DependencyEvaluationPlan,
@@ -70,7 +72,7 @@ import {
 import { compareText, domainKey, uniqueSorted } from "./primitives";
 import { deepFreeze } from "../../types/safety-score-v9-immutable";
 import { projectV9DependencyScore } from "./score";
-import { unlocatedV9ExposureShare } from "./scoped-risk";
+import { isBoundedV9HoldingKey, lapsedV9HoldingKey, unlocatedV9ExposureShare } from "./scoped-risk";
 import { computeV9CompactResultDigest } from "./trace";
 
 export {
@@ -175,7 +177,7 @@ export type V9PlanningFacts = Pick<V9AssetFactsV3, "assetId" | "assetIssuerKey" 
     failureDomains: readonly V9FailureDomainRef[];
   };
   peg: Pick<V9AssetFactsV3["peg"], "failureDomains" | "status">;
-  bridge: Pick<V9PlanningBridge, "status"> & {
+  bridge: Pick<V9PlanningBridge, "status" | "lapsedReview"> & {
     routes: readonly Pick<V9PlanningBridge["routes"][number], "controlKey" | "tier" | "lapsedReview">[];
   };
   dexExposureByDomain: ReadonlyMap<string, V9ConservativeShareBounds>;
@@ -232,6 +234,7 @@ export function projectPlanningFacts(asset: V9AssetFactsV3, envelope: V9Validate
     supply: { ...asset.supply, failureDomains: withBridgeNetworkKeys(asset.supply.failureDomains) },
     bridge: {
       status: asset.economicControlReview.bridge.status,
+      ...(asset.economicControlReview.bridge.lapsedReview && { lapsedReview: true as const }),
       routes: asset.economicControlReview.bridge.routes.map(({ controlKey, tier, lapsedReview }) => ({ controlKey, tier, lapsedReview })),
     },
     dexExposureByDomain: summarizeDexDomainExposure(asset, envelope),
@@ -291,9 +294,14 @@ export interface V9ConservativeShareBounds {
 
 export interface V9BridgeDomainExposure {
   shareBounds: V9ConservativeShareBounds;
-  /** Supply without a chain row. An open network can reach it. */
+  /**
+   * Supply outside the counted rows that an open network can reach: the part
+   * without a chain row. If only a lapse opened it, every unresolved row.
+   */
   unlocatedShare: number;
   holdingSlices?: V9StructuralSignal["holdingSlices"];
+  /** After a lapse: the rows inside the share that no slice measures. */
+  boundedRows?: NonNullable<V9StructuralSignal["holdingSlices"]>;
   reviewedTiers: readonly V9BridgeRouteTier[];
   reviewedTiersComplete: boolean;
 }
@@ -648,10 +656,22 @@ function summarizeBridgeDomainExposure(
   );
   const lowerByDomain = new Map<string, number>();
   const holdingsByDomain = new Map<string, NonNullable<V9StructuralSignal["holdingSlices"]>>();
+  const boundedByDomain = new Map<string, Map<string, number>>();
+  const retiredByDomain = new Map<string, Set<string>>();
+  const anyLapse = hasLapsedV9BridgeReview(asset.bridge);
   const count = (key: string, selected: V9PlanningFacts["supply"]["selectedBridgeRoutes"][number], share: number) => {
     lowerByDomain.set(key, (lowerByDomain.get(key) ?? 0) + share);
-    if (selected.evidenceKind === "upper-bound" || share === 0) return;
-    holdingsByDomain.set(key, [...(holdingsByDomain.get(key) ?? []), { key: selected.deploymentRouteKey, share }]);
+    const row = selected.deploymentRouteKey;
+    // Only a lapsed route counts here without a reviewed row. Other networks still hold that row as unresolved.
+    const retired = selected.reviewState !== "selected-reviewed";
+    if (retired) retiredByDomain.set(key, (retiredByDomain.get(key) ?? new Set<string>()).add(row));
+    if (share === 0) return;
+    if (selected.evidenceKind === "upper-bound") {
+      const bounded = boundedByDomain.get(key) ?? new Map<string, number>();
+      boundedByDomain.set(key, bounded.set(row, Math.max(bounded.get(row) ?? 0, share)));
+      return;
+    }
+    holdingsByDomain.set(key, [...(holdingsByDomain.get(key) ?? []), { key: retired ? lapsedV9HoldingKey(row) : row, share }]);
   };
   const tiersByDomain = new Map<string, Set<V9BridgeRouteTier>>();
   const validJoinedDeployments = new Set<string>();
@@ -660,6 +680,9 @@ function summarizeBridgeDomainExposure(
   const joinedDomainDeployments = new Set<string>();
   const reviewedNativeRails = new Set<string>();
   const unresolvedDomains = new Set<string>();
+  // Domains and joins that were open before any review lapsed.
+  const openDomains = new Set<string>();
+  const openedByLapse = new Set<string>();
   const supplyBridgeDomainKeys: ReadonlySet<string> = new Set(
     asset.supply.failureDomains.filter((domain) => domain.kind === "bridge-route").map(domainKey),
   );
@@ -669,17 +692,18 @@ function summarizeBridgeDomainExposure(
     (asset.bridge.status.applicability.state === "not-applicable" && asset.bridge.status.observationState === "known");
   const supplyConsistent = bridgeSupplyIsConsistent(asset.supply);
   let unresolvedJoin = !bridgeReviewKnown || !supplyConsistent;
+  let openJoin = !supplyConsistent;
 
   for (const review of asset.bridge.routes) {
     const control = controlsByKey.get(review.controlKey);
     if (!control) {
-      unresolvedJoin = true;
+      unresolvedJoin = openJoin = true;
       continue;
     }
     if (review.lapsedReview === true) lapsedBridgeDeployments.add(control.deploymentKey);
     const bridgeDomains = control.failureDomains.filter((domain) => domain.kind === "bridge-route");
     if (bridgeDomains.length === 0) {
-      unresolvedJoin = true;
+      unresolvedJoin = openJoin = true;
       continue;
     }
     if (review.lapsedReview === true) attributedLapsedDeployments.add(control.deploymentKey);
@@ -725,12 +749,19 @@ function summarizeBridgeDomainExposure(
       selected?.reviewState === "selected-reviewed" &&
       materialShareConsistent;
     if (validJoin) validJoinedDeployments.add(control.deploymentKey);
+    // The lapse alone opens a join whose supply share is still exact.
+    if (anyLapse && (materialShareConsistent || (selected === undefined && control.materialSupplyShare === 0)) &&
+      (review.lapsedReview === true ||
+        (validControl && (selected === undefined || selected.reviewState === "selected-reviewed")))) {
+      openedByLapse.add(control.deploymentKey);
+    }
     for (const domain of bridgeDomains) {
       const key = domainKey(domain);
       domainKeys.add(key);
       if (knownZeroExposure) continue;
       if (!validJoin) {
         unresolvedDomains.add(key);
+        if (!openedByLapse.has(control.deploymentKey)) openDomains.add(key);
         // The chain's supply is known, so an open, lapsed or retired review does not make its share smaller.
         if (selected === undefined || (selected.reviewState !== "selected-reviewed" && review.lapsedReview !== true)) continue;
       }
@@ -778,27 +809,43 @@ function summarizeBridgeDomainExposure(
     const attributableDomain = `bridge-route:${route.deploymentRouteKey}`;
     if (supplyBridgeDomainKeys.has(attributableDomain)) {
       unresolvedDomains.add(attributableDomain);
+      if (!openedByLapse.has(route.deploymentRouteKey)) openDomains.add(attributableDomain);
     } else if (!attributedLapsedDeployments.has(route.deploymentRouteKey)) {
       // A lapsed route is unresolved only for the shared domains it names, handled above.
       unresolvedJoin = true;
+      if (!openedByLapse.has(route.deploymentRouteKey)) openJoin = true;
     }
   }
   const unresolvedShare = supplyConsistent
     ? clampShare(asset.supply.unreviewedRouteSupplyShare! + asset.supply.unknownRouteSupplyShare!)
     : 1;
+  const unlocatedRow = unlocatedV9SupplyRow(asset.supply.selectedBridgeRoutes);
+  const unresolvedRows = asset.supply.selectedBridgeRoutes.filter((row) =>
+    row.reviewState !== "selected-reviewed" && row !== unlocatedRow);
 
   return new Map(
     [...domainKeys].sort(compareText).map((key) => {
       const lower = clampShare(lowerByDomain.get(key) ?? 0);
-      const upper = unresolvedJoin || unresolvedDomains.has(key) ? 1 : clampShare(lower + unresolvedShare);
+      const complete = !unresolvedJoin && !unresolvedDomains.has(key);
+      const upper = complete ? clampShare(lower + unresolvedShare) : 1;
+      // A lapse must not drop the unresolved rows that the network could reach before it.
+      const reachesUnresolved = complete || (anyLapse && !openJoin && !openDomains.has(key));
+      const isCounted = (row: { deploymentRouteKey: string }) => retiredByDomain.get(key)?.has(row.deploymentRouteKey) === true;
       return [
         key,
         {
           shareBounds: { lower, upper },
-          unlocatedShare: unlocatedV9SupplyRow(asset.supply.selectedBridgeRoutes)?.supplyShare ?? 0,
+          unlocatedShare: !complete && reachesUnresolved
+            ? Math.max(0, unresolvedRows.filter(isCounted).reduce((left, row) => left - row.supplyShare, unresolvedShare))
+            : unlocatedRow?.supplyShare ?? 0,
           holdingSlices: holdingsByDomain.get(key),
+          ...(anyLapse && { boundedRows: [
+            ...[...(boundedByDomain.get(key) ?? [])].map(([row, share]) => ({ key: row, share })),
+            ...(reachesUnresolved ? unresolvedRows.filter((row) => !isCounted(row))
+              .map((row) => ({ key: row.deploymentRouteKey, share: row.supplyShare })) : []),
+          ] }),
           reviewedTiers: [...(tiersByDomain.get(key) ?? [])].sort(compareText),
-          reviewedTiersComplete: !unresolvedJoin && !unresolvedDomains.has(key),
+          reviewedTiersComplete: complete,
         },
       ] as const;
     }),
@@ -886,17 +933,26 @@ function commonModeHoldings(
 ) {
   if (!asset) return [];
   if (domain.kind === "bridge-route") {
-    return context.bridgeExposureByDomain.get(domainKey(domain))?.holdingSlices ?? [];
+    const exposure = context.bridgeExposureByDomain.get(domainKey(domain));
+    const named = exposure?.holdingSlices ?? [];
+    if (!exposure?.boundedRows) return named;
+    const unlocatedRowShare = unlocatedV9SupplyRow(asset.supply.selectedBridgeRoutes)?.supplyShare ?? 0;
+    return [...named, ...boundedHoldingSlices(exposure.boundedRows,
+      named.reduce((left, slice) => left - slice.share, share - unlocatedRowShare))];
   }
-  if (domain.kind !== "chain") {
-    return deploymentHoldingSlices(asset, (row) => deploymentKeys.includes(row.deploymentRouteKey), share);
-  }
+  const lapsed = hasLapsedV9BridgeReview(asset.bridge);
+  if (domain.kind !== "chain") return controlHoldingSlices(asset, deploymentKeys, share, lapsed);
   const chain = resolveChainId(domain.key) ?? domain.key.toLowerCase();
   // A conservative unattributed addon is not a measured holding on this chain.
   const chainShare = context.supplyExposure.shareBySlug.get(chain) ?? 0;
   const slices = deploymentHoldingSlices(asset, (row) =>
     resolveChainId(row.deploymentRouteKey.split(":")[0]!) === chain, chainShare);
-  const remainder = chainShare - slices.reduce((sum, slice) => sum + slice.share, 0);
+  let remainder = chainShare - slices.reduce((sum, slice) => sum + slice.share, 0);
+  if (lapsed) {
+    const rows = chainRemainderSlices(asset, chain, slices, remainder);
+    slices.push(...rows);
+    remainder -= rows.reduce((sum, slice) => sum + slice.share, 0);
+  }
   if (remainder > 0) slices.push({ key: `chain-remainder:${chain}`, share: remainder });
   return slices;
 }
@@ -1246,7 +1302,7 @@ export function commonModeSignalsByAsset(
       const holdingSlices = economicLossScope === "deployment" && ownShare !== null
         ? commonModeHoldings(assetsById.get(assetId), group.failureDomain, context, localDeploymentKeys, ownShare)
         : undefined;
-      const located = holdingSlices?.reduce((sum, slice) => sum + slice.share, 0) ?? 0;
+      const located = holdingSlices?.reduce((sum, slice) => isBoundedV9HoldingKey(slice.key) ? sum : sum + slice.share, 0) ?? 0;
       // Bridge domains share the unresolved route pool. Chains independently
       // share the unattributed chain pool. Each event retains its domain key.
       const pooled = (group.failureDomain.kind === "bridge-route" || group.failureDomain.kind === "chain") &&

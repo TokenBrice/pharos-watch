@@ -788,6 +788,20 @@
         "data/ai-summaries.json"
       ],
       "origin": "https://github.com/TokenBrice/pharos-watch/issues/2787#issuecomment-8142377238"
+    },
+    {
+      "id": "DEC-20261228-20",
+      "date": "2026-12-28",
+      "domain": "data-accuracy",
+      "question": "May a verified correction change Safety Scores?",
+      "decision": "It's okay if the safety scores change, as long as the change is coming from a truth, from a correction, from something that we are not reporting accurately. In case of doubt, what you see onchain is the absolute truth.",
+      "bindsTo": [
+        "shared/data/stablecoins/domains/mint-authority/crvusd-curve.json",
+        "shared/data/stablecoins/domains/risk-review/crvusd-curve.json",
+        "shared/data/stablecoins/domains/risk-review/scrvusd-curve.json",
+        "shared/data/stablecoins/domains/risk-review/usd1-world-liberty-financial.json"
+      ],
+      "origin": "https://github.com/TokenBrice/pharos-watch/issues/2817#issuecomment-8143464976"
     }
   ]
 }
