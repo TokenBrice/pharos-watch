@@ -161,11 +161,16 @@ describe("durable current snapshot reconciliation", () => {
     for (const id of ids) insert.run(`${CURRENT_BALANCE_DEBT_PREFIX}${id}`, id);
     // The first address stays unresolved, so only its rotation is completed work.
     vi.mocked(fetchEvmTokenBalance).mockResolvedValueOnce(null);
-    const settled = reconcileCurrentBalanceDebt(db, { ...context(), signal: caller.signal }, { tronGridAllowed: true })
-      .then((value) => ({ value, elapsedMs: Date.now() - startedAt }), (error: Error) => ({ error, elapsedMs: Date.now() - startedAt }));
-    await vi.runAllTimersAsync();
-    const outcome = await settled;
-    vi.mocked(Math.random).mockRestore();
+    let outcome: { value?: unknown; error?: Error; elapsedMs: number };
+    try {
+      const settled = reconcileCurrentBalanceDebt(db, { ...context(), signal: caller.signal }, { tronGridAllowed: true })
+        .then((value) => ({ value, elapsedMs: Date.now() - startedAt }), (error: Error) => ({ error, elapsedMs: Date.now() - startedAt }));
+      await vi.runAllTimersAsync();
+      outcome = await settled;
+    } finally {
+      vi.mocked(Math.random).mockRestore();
+      vi.mocked(fetchEvmTokenBalance).mockReset().mockResolvedValue(125);
+    }
     const rotated = sqlite.prepare("SELECT value FROM cache WHERE key GLOB ? AND updated_at > 1 ORDER BY value")
       .all(`${CURRENT_BALANCE_DEBT_PREFIX}*`).map((row) => row.value);
     return { ...outcome, attempts: attempts.length, rotated };
@@ -216,6 +221,7 @@ describe("durable current snapshot reconciliation", () => {
     }, { tronGridAllowed: true });
     await vi.runAllTimersAsync();
     expect(await pending).toMatchObject({ pending: 0, drained: 0 });
+    expect(fetchEvmBlockHeader).toHaveBeenCalledTimes(1);
   });
 
   it("skips flush retries when a late history read finishes past the deadline grace window", async () => {
