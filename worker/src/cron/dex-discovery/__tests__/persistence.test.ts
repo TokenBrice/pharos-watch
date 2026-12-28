@@ -21,6 +21,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { stagedPool } from "./discovery.test-support";
 import { mergeStagedPools } from "../../dex-liquidity/staging-merge";
 import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
+import { boundedWindowWait } from "../../../lib/d1-overload-retry";
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); vi.useRealTimers(); });
@@ -285,6 +286,20 @@ describe("discovery persistence D1 retry coverage", () => {
       .toEqual([{ pool_id: "ethereum:2001" }, { pool_id: "ethereum:2002" }]);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM dex_pool_registry").get()).toEqual({ n: 1003 });
   });
+
+  it.each([[60_000, null], [5_000, "10 second window"], [null, "10 second window"]] as const)(
+    "waits out a D1 resource window during cleanup only with deadline headroom (%s ms left)", async (leftMs, error) => {
+      vi.useFakeTimers();
+      const { sqlite } = fixtures.open();
+      const clearsAtMs = Date.now() + 9_000;
+      const db = createSqliteD1(sqlite, { onRun: () => {
+        if (Date.now() < clearsAtMs) throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+      } });
+      const pending = cleanupStaging(db, 1_710_000_000, undefined, boundedWindowWait(leftMs && Date.now() + leftMs));
+      await vi.runAllTimersAsync();
+      expect((await pending).error).toEqual(error && expect.stringContaining(error));
+    },
+  );
 
   it("keeps staging rows one hour inside the delete TTL and deletes rows one hour past it", async () => {
     const { sqlite, db } = fixtures.open();

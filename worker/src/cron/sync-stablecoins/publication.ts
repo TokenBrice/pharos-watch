@@ -168,6 +168,14 @@ function publicationLabels(path: "main" | "fallback"): StablecoinsPublicationLab
     };
 }
 
+/**
+ * The run's progress reporter, which also carries the commit signal so both the
+ * main and fallback paths deliver it. Progress stages are never commit evidence.
+ */
+export interface StablecoinsRunReporter extends CronProgressReporter {
+  publicationCommitted?: () => void;
+}
+
 interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection, Omit<InRunDepegEvidence, "pendingPriceChecks"> {
   publishFxReferenceEvidence?: boolean;
   db: D1Database;
@@ -177,7 +185,7 @@ interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection, O
   previousActivePriceCoverage: PreviousStablecoinActivePriceCoverage | null;
   syncStartSec: number;
   signal?: AbortSignal;
-  reportProgress?: CronProgressReporter;
+  reportProgress?: StablecoinsRunReporter;
   coingeckoApiKey?: string | null;
   priceCacheEntries: PriceCacheWriteEntry[];
   providerDiagnostics: PricingProviderAttemptDiagnostic[];
@@ -292,6 +300,7 @@ export async function runStablecoinsPostIntakePublication(
     syncStartSec: input.syncStartSec,
     signal: input.signal,
     validationContext: input.metadata.path,
+    onCommitted: input.reportProgress?.publicationCommitted,
   }, (stablecoinsCacheAgeSec, observedAdmittedCount) => buildBlockedInvalidPayloadResult({
     observedAdmittedCount,
     rowsRead, rowsDropped, sourceCoverage, fallbackMode,
@@ -299,7 +308,7 @@ export async function runStablecoinsPostIntakePublication(
   }));
   if (isAbortResult(cacheResult)) return cacheResult;
   if (!cacheResult.written) {
-    if (main) await recordOutcome(input.db, CIRCUIT_SOURCE.DL_STABLECOINS, true);
+    if (main && !input.signal?.aborted) await recordOutcome(input.db, CIRCUIT_SOURCE.DL_STABLECOINS, true);
     if (!cacheResult.skippedBecauseNewer) return cacheResult.blockedResult!;
     return buildSkippedNewerCacheResult({
       rowsRead, rowsDropped, sourceCoverage, fallbackMode,

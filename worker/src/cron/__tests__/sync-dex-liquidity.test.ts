@@ -90,6 +90,9 @@ import { consumeDexLiquidityScoringStage as consumeStageFn, filterPrimaryPoolsPr
 import { filterPrimaryPoolsByAuthoritativeOrcaCensus } from "../dex-liquidity/orchestrator-phases/authoritative";
 import { MissingDexLiquidityScoringStageError as MissingStageErr, loadDexLiquidityScoringStage as loadStage, loadDexLiquidityScoringStageWhenReady as loadStageReady, markDexLiquidityScoringStageConsumed as markConsumed, persistDexLiquidityScoringStage as persistStage } from "../dex-liquidity/scoring-stage";
 import { loadStablecoinsCache as loadCache } from "../../lib/stablecoins-cache";
+import * as directApiPhase from "../dex-liquidity/orchestrator-phases/direct-api";
+import { runHourlyDexSourceSlot } from "../../handlers/scheduled/hourly-dex-source";
+import { makeScheduledRuntime } from "../../test-helpers/scheduled-runtime.test-support";
 import { convertToGtNewPools as convGt, extractPriceObservations as extObs } from "../../lib/dex-api-pool-shaping";
 import { buildCurveLookups as buildCurve, fetchDataSources as fetchSrcs, buildKnownPoolAddresses as buildKnown } from "../dex-liquidity/fetch-primary";
 import { fetchUniV3Data as fetchV3, fetchUniswapV4Data } from "../dex-liquidity/subgraph-source-families";
@@ -165,6 +168,14 @@ describe("dex liquidity scoring stage cycle", () => {
     expect(persistStage).toHaveBeenCalledOnce();
   });
 
+  it("bounds circuit window waits by the runner's exact deadline, and a recovered stage by its own", async () => {
+    const phase = vi.spyOn(directApiPhase, "runDirectApiFetchPhase"), runDeadlineMs = Date.now() + 123_456, runtime = makeScheduledRuntime({ db, scheduleKey: "halfHourlyOffset" });
+    const waitLimit = () => phase.mock.lastCall?.[4]?.windowWaitLimitMs;
+    runtime.runLeasedCron = async (_job, fn) => fn(new AbortController().signal, vi.fn(), runDeadlineMs);
+    await runHourlyDexSourceSlot(runtime); expect(waitLimit()).toBe(runDeadlineMs); expect(runDeadlineMs).toBeLessThan(runtime.deadline.platformDeadlineMs);
+    await stageFn(db, GK, undefined, undefined, undefined, undefined, undefined, runtime.deadline); expect(waitLimit()).toBe(runtime.deadline.platformDeadlineMs);
+  });
+
   it("uses consumer time without restamping registry volume", async () => {
     const srcClk = Date.parse("2026-10-11T12:10:00Z") / 1e3, consClk = srcClk + 360; fx.current.stagedPools.registryEvaluatedAtSec = srcClk + 180; const clock = vi.spyOn(Date, "now").mockReturnValue(srcClk * 1e3);
     try {
@@ -222,7 +233,7 @@ describe("dex liquidity scoring stage cycle", () => {
   });
 
   it("names the critical stage failure", async () => {
-    fx.reset({ primary: fx.primary({ dlProtocolsAvailable: false }) }); const res = await stageSrc(); expect(res.status).toBe("degraded"); expect(readMeta(res).reason).toBe("defillama-protocols-unavailable"); const h = mkSqlite();
+    fx.reset({ primary: fx.primary({ dlProtocolsAvailable: false, dlProtocolsFailureReason: "http-503" }) }); const res = await stageSrc(); expect(res.status).toBe("degraded"); expect(readMeta(res).dlProtocolsFailureReason).toBe("http-503"); expect(readMeta(res).reason).toBe("defillama-protocols-unavailable"); const h = mkSqlite();
     try {
       await logCronRun(h.db, STG_JOB, async () => res); expect(h.sqlite.prepare("SELECT status, degraded_reason FROM cron_runs WHERE job = ?").get(STG_JOB)).toEqual({ status: "degraded", degraded_reason: "defillama-protocols-unavailable" });
     } finally { h.sqlite.close(); }

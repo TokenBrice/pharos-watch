@@ -36,6 +36,8 @@ export interface DexLiquidityScoringSourceState {
   priceObservations: Map<string, DexPriceObs[]>;
   dlYieldsAvailable: boolean;
   dlProtocolsAvailable: boolean;
+  /** Why the Protocols index is unavailable; source-stage telemetry only. */
+  dlProtocolsFailureReason?: string;
   primaryRawPoolCount: number;
   failedSources: string[];
   criticalSourceFailures: string[];

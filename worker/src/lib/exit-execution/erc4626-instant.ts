@@ -5,6 +5,7 @@ import { requestedExitRawInput, exitRawUsd, exitUsdBoundary } from "@shared/lib/
 import { sha256Hex } from "@shared/lib/sha256";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeStatusAtBlock, fetchEvmStorageAtBlock, fetchEvmRpcBatchDetailed, evmRpcUrlsForCalls, isRpcExecutionRevertError, MULTICALL3_ADDRESS, type EvmRpcBatchError, type EvmRpcOptions } from "../evm-rpc";
+import { getRpcRequestObserver, withRpcRequestObserver } from "../rpc-request-observer";
 
 const ABI = parseAbi([
   "function asset() view returns (address)", "function decimals() view returns (uint8)",
@@ -66,18 +67,43 @@ export class Erc4626ProviderReadError extends Error {
   }
 }
 
-function available<T>(value: T | null, method: string): T {
-  if (value === null) throw new Erc4626ProviderReadError(`erc4626-read-unavailable:${method}`, "no-answer");
+function available<T>(value: T | null, method: string, providerReason = "no-answer"): T {
+  if (value === null) throw new Erc4626ProviderReadError(`erc4626-read-unavailable:${method}`, providerReason);
   return value;
+}
+
+/** The code is untrusted provider JSON and ends up in a telemetry key, so only an integer passes. */
+function rpcErrorReason(error: { code?: unknown } | undefined): string {
+  const code = error?.code;
+  return `rpc-error:${typeof code === "number" && Number.isSafeInteger(code) ? code : "unknown"}`;
+}
+
+/** Runs one single-call read, whose helper returns null for any failure, and keeps the JSON-RPC error code the provider sent. */
+async function readSingle<T>(method: string, read: () => Promise<T | null>): Promise<T> {
+  const parent = getRpcRequestObserver();
+  let providerReason: string | undefined;
+  const value = await withRpcRequestObserver({
+    ...parent,
+    beforeRequest: (url) => parent?.beforeRequest(url) ?? true,
+    onOutcome: (url, outcome, scope) => {
+      parent?.onOutcome(url, outcome, scope);
+      const error = "rows" in outcome ? outcome.rows.get(1)?.error : undefined;
+      providerReason = error ? rpcErrorReason(error) : undefined;
+    },
+  }, read);
+  return available(value, method, providerReason);
 }
 
 /** A revert is the contract's answer and wins over a failed sibling row; every other row error is the provider's. */
 function rowError(errors: readonly EvmRpcBatchError[], unavailable: string, reverted: string): Error {
   return errors.some(isRpcExecutionRevertError) ? new Error(reverted)
-    : new Erc4626ProviderReadError(unavailable, `rpc-error:${errors[0]?.code ?? "unknown"}`);
+    : new Erc4626ProviderReadError(unavailable, rpcErrorReason(errors[0]));
 }
 
 const MAX_PROVIDER_ATTEMPTS = 3;
+
+/** A load-balanced provider can announce a head that its other nodes lack, and they answer a read pinned to that hash with -32001. */
+const DEFAULT_EXIT_SIMULATION_HEAD_LAG_BLOCKS = 2;
 
 /** DEC-20261228-10: when only this vault's `maxWithdraw` reverts, a full redemption proven at the same block still counts. */
 const WITHDRAW_REVERT_EXCEPTION = { assetId: "autousd-auto-finance", endpoint: "ethereum:0xa7569a44f348d3d70d8ad5889e50f78e33d80d35" };
@@ -175,15 +201,18 @@ async function observeOnOneProvider(args: {
   if ((!args.inputReference && !args.refreshInputFromOutput) || (args.refreshInputFromOutput && externalShares)) {
     throw new Error("erc4626-input-reference-unavailable");
   }
-  const block = args.blockNumber ?? available(await fetchEvmBlockNumber(config.chain, args.rpcOptions), "eth_blockNumber");
-  const header = available(await fetchEvmBlockHeader(config.chain, block, args.rpcOptions), "eth_getBlockByNumber");
+  const block = args.blockNumber ?? Math.max(0,
+    await readSingle("eth_blockNumber", () => fetchEvmBlockNumber(config.chain, args.rpcOptions)) - DEFAULT_EXIT_SIMULATION_HEAD_LAG_BLOCKS);
+  const header = await readSingle("eth_getBlockByNumber", () => fetchEvmBlockHeader(config.chain, block, args.rpcOptions));
   const options = { ...args.rpcOptions, stateBlockHash: header.hash };
   const pin = { blockHash: header.hash, requireCanonical: true };
-  const readStorage = async (address: string, slot: string) => available(await fetchEvmStorageAtBlock(config.chain, address, slot, block, options), "eth_getStorageAt");
+  const readStorage = (address: string, slot: string) => readSingle("eth_getStorageAt", () => fetchEvmStorageAtBlock(config.chain, address, slot, block, options));
   // Each identity is compared before the next read, so a provider that fails later cannot turn a seen change into an outage.
   const checkCode = async (address: string, codeSha256: string, mismatch: string) => {
-    const read = await fetchEvmCodeStatusAtBlock(config.chain, address, block, options);
-    if (read.status === "unavailable") throw new Erc4626ProviderReadError("erc4626-read-unavailable:eth_getCode", "no-answer");
+    const read = await readSingle("eth_getCode", async () => {
+      const status = await fetchEvmCodeStatusAtBlock(config.chain, address, block, options);
+      return status.status === "unavailable" ? null : status;
+    });
     if (read.status === "absent" || sha256Hex(read.code) !== codeSha256) throw new Error(mismatch);
     return read.code;
   };
@@ -693,7 +722,7 @@ async function observeOnOneProvider(args: {
       canonicalAttempt });
     if (!aboveBudget && amount > provenShares) provenShares = amount;
   }
-  const confirmed = available(await fetchEvmBlockHeader(config.chain, block, options), "eth_getBlockByNumber");
+  const confirmed = await readSingle("eth_getBlockByNumber", () => fetchEvmBlockHeader(config.chain, block, options));
   if (confirmed.hash !== header.hash) throw new Error("erc4626-source-reorg");
   return { points, inputReference, nativeReference, source: { kind: "block" as const, number: block, hash: header.hash, timestamp: header.timestamp, complete: true, truncated: false }, paused };
 }

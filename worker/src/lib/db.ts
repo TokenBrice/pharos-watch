@@ -18,6 +18,12 @@ export interface AtomicBatchExecuteOptions extends OverloadRetryOptions {
 export interface AtomicBatchExecuteResultOptions extends OverloadRetryOptions {
   signal?: AbortSignal;
   returnResults: true;
+  /**
+   * Return a batch that settled even if `signal` aborted while it was pending, so
+   * an acknowledged commit is not reported as cancelled. Cancellation still stops
+   * every attempt and retry that has not started.
+   */
+  keepSettledResults?: true;
 }
 
 function d1ErrorMessage(error: unknown): string {
@@ -55,7 +61,8 @@ export async function executeAtomicBatch(
     }
     return batch.length ? db.batch(batch) : [];
   }, 3, signal, options);
-  if (signal?.aborted) throw signal.reason ?? new Error("aborted");
+  const keepSettled = options.returnResults === true && options.keepSettledResults === true;
+  if (signal?.aborted && !keepSettled) throw signal.reason ?? new Error("aborted");
   if (options.returnResults) return result;
   return result.reduce((changes, row) => changes + Number(row?.meta?.changes ?? 0), 0);
 }

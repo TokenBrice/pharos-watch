@@ -400,12 +400,13 @@ async function clearCronProgress(
 /**
  * Wraps a cron job function with execution logging and an AbortController timeout.
  * Logs start time, duration, status, and optional item count to cron_runs table.
+ * `fn` receives the absolute instant this run is stopped, so a job can settle before it.
  * TTL pruning for cron_runs is owned by the daily `prune-cron-history` cron.
  */
 export async function logCronRun(
   db: D1Database,
   job: string,
-  fn: (signal: AbortSignal, reportProgress: CronProgressReporter) => Promise<CronResult | void>,
+  fn: (signal: AbortSignal, reportProgress: CronProgressReporter, deadlineMs: number) => Promise<CronResult | void>,
   options?: CronRunLoggerOptions,
 ): Promise<CronResult | void> {
   const startMs = Date.now();
@@ -572,8 +573,10 @@ export async function logCronRun(
     }
 
     timeoutHandle = setTimeout(() => ac.abort(timeoutError), timeoutMs);
+    // The budget was resolved before admission bookkeeping, so the slot may now end first.
+    const deadlineMs = Math.min(Date.now() + timeoutMs, options?.deadline?.platformDeadlineMs ?? Infinity);
     const outcome = await settleAfterAbort(async () => {
-      resolvedResult = await fn(operationSignal, reportProgress);
+      resolvedResult = await fn(operationSignal, reportProgress, deadlineMs);
       return resolvedResult;
     }, operationSignal, {
       observer: true,

@@ -172,6 +172,13 @@ describe("Aero Sugar sweep", () => {
     }
   });
 
+  it("bounds each unretried read below the chain budget and names the read that spent it", async () => {
+    const budget = new AbortController(), sweep = world([cl()]); vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(budget.signal);
+    mock.fetchEvmCallHexAtBlock.mockImplementation(async () => { vi.spyOn(Date, "now").mockReturnValue(NOW * 1000 + 20_003); budget.abort(); throw budget.signal.reason; });
+    const { pools, errors } = await read(sweep); const reason = "base:chain-budget-exhausted:sugar-page-0:20003ms"; expect([pools, errors]).toEqual([[], [[reason], [reason]]]);
+    const options = [mock.fetchEvmBlockHeaderAtTag, mock.fetchEvmCodeAtBlock, mock.fetchEvmMulticall3Aggregate3AtBlock, mock.fetchEvmCallHexAtBlock].map((fn) => (fn.mock.calls[0] as unknown[]).at(-1)); for (const option of options) expect(option).toMatchObject({ timeoutMs: 5_000, maxRetries: 0 });
+  });
+
   it("names skipped chains and does not keep one caller's abort", async () => {
     const now = vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValue(10 * 60_000); const spent = await fetchAeroSlipstreamPools(world([])); now.mockReturnValue(NOW * 1000); expect(spent).toMatchObject({ ok: false, degradedChains: AERO_CHAINS, errors: AERO_CHAINS.map((chain) => `${chain}:run-budget-exhausted`) });
     expect(rpc.fetchEvmBlockHeaderAtTag).not.toHaveBeenCalled(); const sweep = world([stable()]); await expect(fetchAeroSlipstreamPools(sweep, AbortSignal.abort())).rejects.toThrow(); expect((await fetchAeroBasicPools(sweep)).pools).toHaveLength(1);

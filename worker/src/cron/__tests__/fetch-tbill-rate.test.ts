@@ -46,17 +46,18 @@ vi.mock("../../lib/circuit-breaker", () => ({
 import { fetchTbillRate } from "../fetch-tbill-rate";
 import { parseBanxicoSeries } from "../tbill-sources/banxico";
 import { parseBcbSelicSeries, parseBcbSelicAnnualizedSeries } from "../tbill-sources/bcb";
-import { parseBoeSoniaCompoundedIndexCsv } from "../tbill-sources/boe";
+import { parseBoeSoniaCompoundedIndexCsv, tryBoeSoniaCompoundedIndex } from "../tbill-sources/boe";
 import { parseBojCallRateJson } from "../tbill-sources/boj";
 import { parseBocValetSeries } from "../tbill-sources/boc";
 import { parseCbrKeyRateXml } from "../tbill-sources/cbr";
 import { parseCbrtEvdsSeries } from "../tbill-sources/cbrt";
 import { parseEcbCompoundedEstrCsv } from "../tbill-sources/ecb";
-import { parseFredLatest } from "../tbill-sources/fred";
-import { parseNyFedEffrJson } from "../tbill-sources/nyfed";
+import { parseFredLatest, tryAlfredSoniaCompoundedIndex, tryFredCsv, tryFredSoniaCompoundedIndex } from "../tbill-sources/fred";
+import { parseNyFedEffrJson, tryNyFedEffr } from "../tbill-sources/nyfed";
 import { parseRbaF1MoneyMarketCsv } from "../tbill-sources/rba";
 import { parseSixSar3mcCsv, trySixSar3mcCsv } from "../tbill-sources/six";
 import { parseTreasuryYieldXml } from "../tbill-sources/treasury";
+import { FRED_EFFR_CSV_URL } from "../tbill-sources/shared";
 
 import { type ParsedYieldBenchmarkMeta, buildHardcodedUsdBenchmark, getBenchmarkKeyForPegCurrency, resolveBenchmarkForStablecoin, toYieldBenchmarkRegistry, withYieldBenchmarkStaticMeta } from "../yield-sync/benchmarks";
 import { classifyYieldBenchmarkFreshness, YIELD_BENCHMARK_RECORD_MAX_AGE_SEC } from "@shared/lib/yield-benchmark-freshness";
@@ -216,7 +217,9 @@ const ALFRED_URL = "alfred.stlouisfed.org/graph/alfredgraph.csv?id=IUDZOS2";
 
 function soniaFailures(future: boolean) {
   return [FRED_SONIA, ALFRED_SONIA].map(provider =>
-    expect.objectContaining({ provider, failure: future ? "parse-failed" : "transport-failed" }));
+    expect.objectContaining(future
+      ? { provider, parsed: true, failure: "future-record", recordDate: "2099-04-01" }
+      : { provider, parsed: false, failure: "transport-failed", recordDate: null }));
 }
 
 function mockSoniaOutage() {
@@ -368,8 +371,10 @@ describe("fetchTbillRate", () => {
       expect(request, part).toBeDefined();
       return request![1];
     };
-    expect(new Headers(requestOptions("id=DGS3MO")?.headers).get("User-Agent"))
-      .toBe("Pharos/1.0 (+https://pharos.watch)");
+    for (const publisher of ["id=DGS3MO", "rba.gov.au"]) {
+      expect(new Headers(requestOptions(publisher)?.headers).get("User-Agent"))
+        .toBe("Pharos/1.0 (+https://pharos.watch)");
+    }
     expect(new Headers(requestOptions("banxico.org.mx")?.headers).get("Bmx-Token")).toBe("test-token");
     expect(requestOptions("DailyInfoWebServ")?.method).toBe("POST");
     expect(String(requestOptions("DailyInfoWebServ")?.body)).toContain("KeyRateXML");
@@ -480,10 +485,10 @@ describe("fetchTbillRate", () => {
   });
 
   it.each([
-    ["unreachable", null, "2026-06-24"],
-    ["stale", "observation_date,IUDZOS2\n2000-01-01,100\n2000-04-01,101\n", "2026-06-24"],
-    ["frozen 36 days", "observation_date,IUDZOS2\n2026-02-15,100\n2026-05-20,101\n", "2026-06-23"],
-  ] as const)("falls through %s FRED SONIA evidence to current ALFRED", async (_kind, fredCsv, recordDate) => {
+    ["unreachable", null, "2026-06-24", null],
+    ["stale", "observation_date,IUDZOS2\n2000-01-01,100\n2000-04-01,101\n", "2026-06-24", "2000-04-01"],
+    ["frozen 36 days", "observation_date,IUDZOS2\n2026-02-15,100\n2026-05-20,101\n", "2026-06-23", "2026-05-20"],
+  ] as const)("falls through %s FRED SONIA evidence to current ALFRED", async (_kind, fredCsv, recordDate, staleDate) => {
     mockFeeds({
       [FRED_URL]: fredCsv == null ? null : new Response(fredCsv),
       [ALFRED_URL]: (_url, opts) => {
@@ -499,7 +504,7 @@ describe("fetchTbillRate", () => {
     expect(metadata.gbpRate).toBeCloseTo(4.05556, 5);
     expect(metadata.gbpResponseAttempts).toEqual([
       expect.objectContaining({ provider: FRED_SONIA, status: fredCsv == null ? null : 200,
-        parsed: false, failure: fredCsv == null ? "transport-failed" : "parse-failed" }),
+        parsed: fredCsv != null, failure: fredCsv == null ? "transport-failed" : "stale-record", recordDate: staleDate }),
       expect.objectContaining({ provider: ALFRED_SONIA, status: 200, parsed: true, failure: null }),
     ]);
     expectRate("GBP", { source: ALFRED_SONIA, recordDate,
@@ -982,8 +987,9 @@ describe("fetchTbillRate", () => {
 
     const metadata = await expectRun("degraded");
     expect(metadata.fallbackMode).toBe(failureModes(retained));
-    const diagnostic = { status: 503, failure: "http-status" as const,
-      contentType: "x".repeat(100), bodyBytes: 1000000, parsed: false, recordDate: null };
+    // Date rejections are the widest attempt rows: they alone persist a record date.
+    const diagnostic = { status: 200, failure: "future-record" as const,
+      contentType: "x".repeat(100), bodyBytes: 1000000, parsed: true, recordDate: FRED_DATE };
     const bounded = buildFailedBenchmarkResponseDiagnostics(YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "SGD").map(key => ({
       key, parsed: null, meta: null, failureMode: BENCHMARK_RESOLUTION_POLICIES[key].failureMode + (retained ? "-retained" : ""),
       responseDiagnostics: Array(4).fill({ ...diagnostic, provider: BENCHMARK_RESOLUTION_POLICIES[key].orderedProviders[0].source }),
@@ -1202,6 +1208,11 @@ describe("fetchTbillRate", () => {
 
     expect(metadata.usdEffrRate).toBe(4.31);
     expect(String(metadata.fallbackMode)).toContain("usd_effr:usd-effr-sources-failed-retained");
+    expect(metadata.failedBenchmarkResponseAttempts).toEqual([expect.objectContaining({
+      key: "USD_EFFR",
+      attempts: ["nyfed-effr", "fred-dff"].map(provider =>
+        ({ provider, status: 200, failure: "stale-record", recordDate: "2026-03-01" })),
+    })]);
     expectRate("USD_EFFR", { rate: 4.31, isFallback: true, fallbackMode: "usd-effr-sources-failed-retained",
       recordDate: "2026-03-01", lastMarketFetchedAt: retainedEpochSec });
   });
@@ -1493,6 +1504,7 @@ describe("tbill-sources parsers", () => {
     ["ECB 3M compounded €STR latest row", () => parseEcbCompoundedEstrCsv(ECB_ESTR_3M_CSV_SNIPPET), { rate: 1.9358, recordDate: "2026-03-26" }],
     ["NY Fed EFFR latest", () => parseNyFedEffrJson(nyFed(4.33)), { rate: 4.33, recordDate: "2026-03-02", source: "nyfed-effr" }],
     ["NY Fed EFFR skips invalid trailing", () => parseNyFedEffrJson(nyFed(".")), { rate: 4.31, recordDate: "2026-03-01", source: "nyfed-effr" }],
+    ["NY Fed EFFR does not reach past an impossible tail date", () => parseNyFedEffrJson(nyFed(4.33).replace("2026-03-02", "2026-02-30")), null],
     ["NY Fed EFFR malformed JSON", () => parseNyFedEffrJson("not json"), null],
     ["BoJ call-rate latest", () => parseBojCallRateJson(JSON.stringify({ RESULTSET: [{ SERIES_CODE: "STRDCLUCON", VALUES: { SURVEY_DATES: [20260601, 20260602, 20260603], VALUES: [0.726, 0.727, 0.728] } }] })), { rate: 0.728, recordDate: "2026-06-03" }],
     ["BoJ malformed JSON", () => parseBojCallRateJson("not json"), null],
@@ -1527,10 +1539,56 @@ describe("tbill-sources parsers", () => {
     freezeClock();
     it.each([
       ["latest valid DGS3MO inside window", "DATE,DGS3MO\n2026-06-23,3.72\n2026-06-24,3.71\n", { recordDate: "2026-06-24", rate: 3.71 }],
-      ["skips missing row and rejects stale usable observation", "DATE,DFF\n2026-03-02,4.33\n2026-06-25,.\n", null],
-      ["skips missing row and accepts fresh usable observation", "DATE,DFF\n2026-06-24,4.33\n2026-06-25,.\n", { recordDate: "2026-06-24", rate: 4.33 }],
+      ["skips missing row and returns the latest usable observation", "DATE,DFF\n2026-06-24,4.33\n2026-06-25,.\n", { recordDate: "2026-06-24", rate: 4.33 }],
+      ["does not reach past an unreadable tail date", "DATE,DFF\n2026-06-24,4.33\n2026-13-45,4.33\n", null],
+      ["does not roll an impossible tail date into the next month", "DATE,DFF\n2026-02-27,4.33\n2026-02-30,4.33\n", null],
     ] as const)("%s", (_, csv, expected) => {
-      expect(parseFredLatest(csv, 5)).toEqual(expected);
+      expect(parseFredLatest(csv)).toEqual(expected);
+    });
+  });
+
+  describe("observation date classification", () => {
+    freezeClock();
+    beforeEach(resetFetch);
+    // Midnight puts the five-day bound and FRED's one-day future allowance exactly on a record date.
+    it.each([
+      ["FRED", "2026-06-20", null], ["FRED", "2026-06-19", "stale-record"],
+      ["FRED", "2026-06-26", null], ["FRED", "2026-06-27", "future-record"],
+      ["NY Fed", "2026-06-20", null], ["NY Fed", "2026-06-19", "stale-record"],
+      ["NY Fed", "2026-06-25", null], ["NY Fed", "2026-06-26", "future-record"],
+    ] as const)("%s observation dated %s reports %s", async (publisher, recordDate, failure) => {
+      vi.setSystemTime(new Date("2026-06-25T00:00:00Z"));
+      mockFeeds({
+        "id=DFF": new Response(`DATE,DFF\n2026-06-18,4.31\n${recordDate},4.33\n`),
+        [NY_FED_HOST]: Response.json({ refRates: [{ type: "EFFR", effectiveDate: recordDate, percentRate: 4.33 }] }),
+      });
+      const observe = vi.fn();
+      const result = publisher === "FRED"
+        ? await tryFredCsv(FRED_EFFR_CSV_URL, undefined, 5, observe) : await tryNyFedEffr(undefined, observe);
+      if (failure) expect(result).toBeNull();
+      else expect(result).toMatchObject({ rate: 4.33, recordDate });
+      expect(observe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status: 200, parsed: true, recordDate, failure }));
+    });
+
+    it.each(["FRED", "FRED SONIA", "ALFRED SONIA", "BoE SONIA", "NY Fed"] as const)("%s reports 2026-02-30 as parse-failed, not as an aged record", async (publisher) => {
+      // Rolled over to 2 March, this date would be inside every age bound.
+      vi.setSystemTime(new Date("2026-03-03T00:00:00Z"));
+      mockFeeds({
+        "id=DFF": new Response("DATE,DFF\n2026-02-27,4.31\n2026-02-30,4.33\n"),
+        // The older rows derive a rate alone, so skipping the tail would hide the rejection.
+        [FRED_URL]: new Response("DATE,IUDZOS2\n2025-11-20,100\n2026-02-27,101\n2026-02-30,102.5\n2026-03-02,.\n"),
+        [ALFRED_URL]: new Response("DATE,IUDZOS2_20260302\n2025-11-20,100\n2026-02-27,101\n2026-02-30,102.5\n"),
+        "bankofengland.co.uk": new Response("DATE,IUDZOS2\n20 Nov 2025,100\n27 Feb 2026,101\n30 Feb 2026,102.5\n"),
+        [NY_FED_HOST]: Response.json({ refRates: [{ type: "EFFR", effectiveDate: "2026-02-30", percentRate: 4.33 }] }),
+      });
+      const observe = vi.fn();
+      expect(publisher === "FRED" ? await tryFredCsv(FRED_EFFR_CSV_URL, undefined, 5, observe)
+        : publisher === "FRED SONIA" ? await tryFredSoniaCompoundedIndex(undefined, observe)
+        : publisher === "ALFRED SONIA" ? await tryAlfredSoniaCompoundedIndex(undefined, observe)
+        : publisher === "BoE SONIA" ? await tryBoeSoniaCompoundedIndex(undefined, observe)
+        : await tryNyFedEffr(undefined, observe)).toBeNull();
+      expect(observe).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ status: 200, parsed: false, recordDate: null, failure: "parse-failed" }));
     });
   });
 

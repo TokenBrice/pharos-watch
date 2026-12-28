@@ -101,6 +101,14 @@ describe("runQuarterHourlySlot", () => {
 
   afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
+  it("forwards the runner's absolute child deadline to sync-stablecoins", async () => {
+    mockSyncResult("degraded", 0, false);
+    const value = runtime([]);
+    value.runLeasedCron = vi.fn(async (_job, fn) => fn(new AbortController().signal, vi.fn(), 1_234));
+    await runQuarterHourlySlot(value);
+    expect(mocks.syncStablecoins.mock.calls[0]?.[2]?.deadlineMs).toBe(1_234);
+  });
+
   it.each([true, false])("forwards native capability into supply only when admitted: %s", async admitted => {
     mockSyncResult("degraded", 0, false);
     const value = runtime([]);

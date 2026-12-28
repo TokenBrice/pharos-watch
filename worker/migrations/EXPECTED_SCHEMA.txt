@@ -141,6 +141,7 @@ index	idx_mbsp_config_lifecycle
 index	idx_mbsp_config_range
 index	idx_mbsp_retention_range_end
 index	idx_mbsr_day
+index	idx_mint_burn_events_review_required
 index	idx_mint_burn_writer_epoch_hours_hour
 index	idx_mint_burn_writer_epoch_invalidation
 index	idx_onchain_supply_updated

@@ -264,7 +264,7 @@ describe("EVM blacklist contiguous coverage", () => {
 
     it.each([[0, 97], [101, 95]])("batches Linea topics without an explorer head and dates %i blocks", async (n, pages) => {
       serve("linea", [dwellirEp("https://linea.invalid")], 20_000_000);
-      const b = createBlacklistConfigBudget(makeBudget(600), 6, true);
+      const b = createBlacklistConfigBudget(makeBudget(600), { established: 0, onboarding: 5 }, true);
       mBlk.mockImplementationOnce(async (_, budget) => { budget.count++; return 20_000_000; });
       const logs = Array.from({ length: n }, (_, i) => ({
         ...mkLog(), blockNumber: "0x" + (i + 1).toString(16), transactionHash: "0x" + String(i).padStart(64, "0"),
@@ -285,6 +285,47 @@ describe("EVM blacklist contiguous coverage", () => {
       expect(result.rows).toHaveLength(n);
       expect(mAlc.mock.calls[0][2]).toEqual([{ index: 0, value: BOTH }]);
     });
+    it("starts only Robinhood onboarding at the official RPC's 100k window and never reads the recent-only node", async () => {
+      const official = "https://rpc.mainnet.chain.robinhood.com", archive = "https://robinhood.n.dwellir.com";
+      serve("robinhood", [pubEp("https://robinhood-rpc.publicnode.com"), pubEp(official), dwellirEp(archive)], 1_000_000);
+      const firstPage = () => { const [url, , , from, to] = mAlc.mock.calls[0]; return [url, to - from + 1]; };
+      const config = makeConfig("robinhood", BOTH, 4663);
+
+      expect(await scanRpc(config, undefined, undefined, true)).toMatchObject({ coverageOutcome: "quiet" });
+      expect(firstPage()).toEqual([official, 100_000]);
+      expect(mAlc.mock.calls.every(([url]) => url === official)).toBe(true);
+
+      mAlc.mockClear();
+      await scanRpc(config);
+      expect(firstPage()).toEqual([archive, 10_000]);
+
+      for (const failure of ["head", "logs"]) {
+        mAlc.mockClear(); mBlk.mockClear();
+        mBlk.mockImplementation(async (url) => failure === "head" && url === official ? null : 1_000_000);
+        mAlc.mockImplementation(async (url, _a, _t, from, to) => url === official ? gapPage(from - 1, "rpc-error") : emptyPage(to));
+        expect(await scanRpc(config, undefined, undefined, true)).toMatchObject({ apiError: false, coveredTopicCount: 2 });
+        const pages = mAlc.mock.calls.filter(([url]) => url === archive);
+        expect(pages.length).toBeGreaterThan(0);
+        expect(pages.every(([, , , from, to]) => to - from < 10_000)).toBe(true);
+        expect([...mAlc.mock.calls, ...mBlk.mock.calls].some(([url]) => url.includes("publicnode"))).toBe(false);
+      }
+    });
+
+    it("reports an onboarding config's planned paging deadline as backlog and a spent run as exhausted", async () => {
+      const config = setup();
+      for (const [spent, label] of [[false, "behind-safe-head"], [true, "runtime-budget"]] as const) {
+        const run = makeBudget(), budget = createBlacklistConfigBudget(run, { established: 0, onboarding: 0 }, true);
+        mAlc.mockImplementationOnce(async (_r, _a, _t, _f, to) => {
+          // The last config's paging deadline and the run's 60 s config window are the same instant.
+          budget.deadlineMs = Date.now() + (spent ? -1 : 59_000);
+          budget.catchUpDeadlineMs = Date.now() - 1;
+          return emptyPage(to);
+        });
+        expect(await scanRpc(config, undefined, budget, true)).toMatchObject({
+          scannedToBlock: 9_000, coverageOutcome: "incomplete", apiError: false, failureSamples: [label] });
+      }
+    });
+
     it("enforces 600-page cap, reserve stops, budget boundaries, mid-loop failures, and final short page", async () => {
       const config = setup();
       expect(await scanRpc(config, undefined, makeBudget(2_000))).toMatchObject({ scannedToBlock: 5_400_000, safeHead: 20_000_000, coverageOutcome: "incomplete", providerCalls: 600, coveredTopicCount: 2 });

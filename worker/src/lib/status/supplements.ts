@@ -430,8 +430,16 @@ export async function loadStatusSupplements(
 
   let priceSourceHealth: PriceSourceHealth | null = null;
   // The self-check probe path calls this before any cron map exists; absence is not an error.
-  const priceSourceHealthMetadata: unknown = crons?.["sync-stablecoins"]?.runs[0]?.metadata?.priceSourceHealth;
-  if (priceSourceHealthMetadata != null) {
+  const latestStablecoinsRun = crons?.["sync-stablecoins"]?.runs[0];
+  const priceSourceHealthMetadata: unknown = latestStablecoinsRun?.metadata?.priceSourceHealth;
+  if (latestStablecoinsRun && priceSourceHealthMetadata == null) {
+    // An abandoned, failed or skipped attempt measured nothing. Name the gap; an
+    // older run's distribution would misdate the evidence.
+    sectionErrors.priceSourceHealth = {
+      code: "price_source_health_latest_run_unavailable",
+      message: "The latest sync-stablecoins run recorded no price source health.",
+    };
+  } else if (priceSourceHealthMetadata != null) {
     const parsedPriceSourceHealth = PriceSourceHealthSchema.safeParse(priceSourceHealthMetadata);
     if (!parsedPriceSourceHealth.success) {
       logStatusSupplementWarning(

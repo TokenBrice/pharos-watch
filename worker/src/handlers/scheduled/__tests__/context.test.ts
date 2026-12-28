@@ -129,6 +129,31 @@ describe("scheduled runtime context", () => {
     },
   );
 
+  it.each([["full", 0, 480_000], ["shortened", 800_000, 40_000]] as const)(
+    "passes the %s slot's absolute child deadline unchanged by a slow lease acquisition", async (_slot, elapsedMs, budgetMs) => {
+      vi.useFakeTimers({ now: 1_800_000_000_000 });
+      const startedAtMs = Date.now();
+      const { db } = fixtures.open();
+      const prepare = db.prepare.bind(db);
+      let waited = false;
+      vi.spyOn(db, "prepare").mockImplementation((sql) => {
+        if (!waited && sql.includes("INSERT INTO cron_leases")) { waited = true; vi.advanceTimersByTime(21_000); }
+        return prepare(sql);
+      });
+      const runtime = createScheduledRuntimeContext(makeScheduledEnv({ DB: db }), EXEC, {
+        cron: "*/15 * * * *", scheduleKey: "quarterHourly", scheduledTimeMs: null,
+        slotStartedAt: startedAtMs / 1000, slotBudgetStartedAtMs: startedAtMs - elapsedMs,
+      });
+      let received: number | undefined;
+      let admittedAtMs: number | undefined;
+      await runtime.runLeasedCron("sync-stablecoins", async (_signal, _report, deadlineMs) => {
+        received = deadlineMs; admittedAtMs = Date.now();
+        return { itemCount: 1 };
+      });
+      expect(admittedAtMs).toBe(startedAtMs + 21_000);
+      expect(received).toBe(startedAtMs + budgetMs);
+    });
+
   it("writes one initial progress row after acquiring the job lease", async () => {
     const calls: DbCall[] = [];
     const db = makeCaptureDb(calls);

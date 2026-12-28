@@ -768,12 +768,25 @@ describe("syncRedemptionBackstops", () => {
     const meta = await runWithStatus("ok");
     expect(meta).toMatchObject({
       resolved: 98, unresolved: 3, unresolvedMissingCapacity: 3, unresolvedCritical: 0, missingCapacityOkThreshold: 2,
-      capacityTelemetry: { capacityRejectionReasonCounts: { "redeemable-capacity-unobserved": 3 } },
+      capacityTelemetry: {
+        capacityRejectionReasonCounts: { "redeemable-capacity-unobserved": 3 }, runtimeMissingCapacityCount: 3,
+        runtimeMissingCapacityIds: ["coin-1", "coin-2", "coin-3"], runtimeMissingCapacityIdsTruncated: false,
+      },
       familyMissingCapacityBy: { "basket-redeem": 3 }, providerMissingCapacityBy: { "reserve-sync-metadata": 3 },
       quality: { reason: "capacity-coverage-floor", unresolvedMissingCapacity: 3, structuralMissingCapacity: 0, runtimeMissingCapacity: 3, missingCapacityOkThreshold: 2 },
     });
     const compact = compactCronMetadataForPersistence(JSON.stringify({ ...meta, extra: "x".repeat(10_000) }));
     expect(JSON.parse(compact.metadata!).capacityTelemetry).toEqual(meta.capacityTelemetry);
+  });
+
+  it("caps the runtime missing-capacity ids but not their count", async () => {
+    const now = nowSecs();
+    mockLargeCensus(now);
+    resolveEntries((asset) => Promise.resolve(Number(asset.id.slice(5)) <= 26
+      ? makeMissingCapacitySnapshot(asset.id, now) : makeResolvedSnapshot(asset.id, now)));
+    const { capacityTelemetry } = await runWithStatus("ok");
+    expect(capacityTelemetry).toMatchObject({ runtimeMissingCapacityCount: 26, runtimeMissingCapacityIdsTruncated: true });
+    expect(capacityTelemetry.runtimeMissingCapacityIds).toEqual(configuredIdsMock.slice(0, 25));
   });
 
   it("excludes structural missing capacity from the coverage floor while publishing its census", async () => {
@@ -797,6 +810,7 @@ describe("syncRedemptionBackstops", () => {
       providerMissingCapacityBy: { "reserve-sync-metadata": 2, "unquantified-model": 5 },
     });
     expect(meta.quality).toBeUndefined();
+    expect(meta.capacityTelemetry.runtimeMissingCapacityIds).toEqual(["coin-1"]);
     // Owner reopened D8 (#2480, 2026-12-18): sfrxUSD restores reserve-sync-metadata, so
     // provider-only missing capacity is non-structural unless settlement remains unproven.
     const { REDEMPTION_BACKSTOP_CONFIGS } = await import("@shared/lib/redemption-backstops");
@@ -806,7 +820,9 @@ describe("syncRedemptionBackstops", () => {
     expect(structuralMissingCapacityKind({ provider } as BackstopEntry)).toBeNull();
     expect(structuralMissingCapacityKind({ provider, capacityRejectionReason: "settlement-bound-unproven" } as BackstopEntry)).toBe("settlement-bound-unproven");
     // A failed read is an outage when the coin's params configure one, and a structural gap when they do not.
-    expect(structuralMissingCapacityKind({ provider, stablecoinId: "usdon-ondo" } as BackstopEntry)).toBeNull();
+    for (const stablecoinId of ["usdon-ondo", "zchf-frankencoin", "deuro-deuro"]) {
+      expect(structuralMissingCapacityKind({ provider, stablecoinId } as BackstopEntry)).toBeNull();
+    }
     expect(structuralMissingCapacityKind({ provider, stablecoinId: "dllr-sovryn" } as BackstopEntry)).toBe("adapter-without-capacity-telemetry");
   });
 

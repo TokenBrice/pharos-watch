@@ -2,6 +2,7 @@ import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { recordCronFailure, type CronProgressReporter, type CronResult } from "../../lib/cron-logger";
 import { rethrowIfAborted, throwIfAborted, yieldToEventLoop } from "../../lib/abort";
+import { boundedWindowWait } from "../../lib/d1-overload-retry";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { isCensusProviderSetSupersededByRegistry } from "@shared/lib/dex-deployment-coverage";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -741,7 +742,9 @@ export async function syncDexDiscovery(
     // A busy continuation can use the entire crawl window. Prune expired
     // staging after refresh while the optional coin crawl still has headroom.
     if (hasDiscoveryFinalizationWindow(deadlineMs)) {
-      cleanup = await cleanupStaging(db, nowSec, signal);
+      // An overload may wait out one D1 window, never the finalization tail.
+      cleanup = await cleanupStaging(db, nowSec, signal,
+        boundedWindowWait(deadlineMs - DEX_DISCOVERY_FINALIZATION_TAIL_BUDGET_MS));
     } else {
       cleanupSkippedForBudget = true;
       budgetExhausted = true;

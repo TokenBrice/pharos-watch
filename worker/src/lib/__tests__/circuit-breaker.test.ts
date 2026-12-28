@@ -18,6 +18,7 @@ import {
   resetCircuitBreakerStateForTests,
 } from "../circuit-breaker";
 import { CIRCUIT_SOURCE } from "../constants";
+import { boundedWindowWait } from "../d1-overload-retry";
 import { CIRCUIT_OPEN_THRESHOLD, CIRCUIT_PROBE_INTERVAL_SEC } from "@shared/lib/ops-limits";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { countPublicImpactOpenCircuits, getCircuitImpactStatus } from "@shared/lib/public-health";
@@ -236,6 +237,102 @@ describe("circuit-breaker", () => {
 
 
   describe("shouldAttemptFetch", () => {
+    /** Every statement is refused for 9 s; `prepare` counts all attempts. */
+    function overloadedDb(record?: Partial<CircuitRecord>) {
+      const { db: inner, sqlite } = fixtures.open();
+      if (record) seedCircuitRow(sqlite, "src", record, 100);
+      const clearsAtMs = Date.now() + 9_000;
+      const prepare = vi.fn((sql: string) => {
+        if (Date.now() < clearsAtMs) throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+        return inner.prepare(sql);
+      });
+      const stored = () => JSON.parse((sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:src'").get() as { value: string }).value);
+      return { db: { ...inner, prepare } as D1Database, prepare, stored };
+    }
+    const probeReady = () => makeRecord({ state: "open", consecutiveFailures: 3, openedAt: Math.floor(Date.now() / 1000) - CIRCUIT_PROBE_INTERVAL_SEC - 1 });
+
+    it("wakes an aborted overload wait at once, without a second read or a half-open write", async () => {
+      const record = probeReady(), { db, prepare, stored } = overloadedDb(record), controller = new AbortController();
+      const settled = vi.fn();
+      const outcome = shouldAttemptFetch(db, "src", { retry: boundedWindowWait(Date.now() + 60_000), signal: controller.signal })
+        .then(() => settled("admitted"), (error: Error) => settled(error.message));
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(settled).not.toHaveBeenCalled();
+      controller.abort(new Error("lease lost"));
+      await outcome;
+      expect(settled).toHaveBeenCalledWith("lease lost");
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(prepare).toHaveBeenCalledTimes(1);
+      expect(stored()).toEqual(record);
+    });
+
+    it("keeps one caller's abort from cancelling another caller's concurrent read", async () => {
+      const { db } = overloadedDb({ state: "closed" }), first = new AbortController(), second = new AbortController();
+      const retry = boundedWindowWait(Date.now() + 60_000);
+      const aborted = shouldAttemptFetch(db, "src", { retry, signal: first.signal }).catch((error: Error) => error.message);
+      const live = shouldAttemptFetch(db, "src", { retry, signal: second.signal });
+      await vi.advanceTimersByTimeAsync(1_000);
+      first.abort(new Error("lease lost"));
+      expect(await aborted).toBe("lease lost");
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(await live).toBe(true);
+    });
+
+    it.each(["directly", "after its overload retry"])("keeps a newer open record when an older closed read of another scope settles last (%s)", async (order) => {
+      const { db: inner, sqlite } = fixtures.open();
+      seedCircuitRow(sqlite, "src", { state: "closed" }, 100);
+      const retried = order !== "directly";
+      let attempts = 0, releaseClosed!: () => void;
+      const gate = new Promise<void>((resolve) => { releaseClosed = resolve; });
+      // The read that sees `closed` is held; when retried, it belongs to the caller that started last.
+      const db = { ...inner, prepare: (sql: string) => {
+        const attempt = ++attempts;
+        if (retried && attempt === 1) throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
+        if (attempt !== (retried ? 2 : 1)) return inner.prepare(sql);
+        return { bind: (...args: unknown[]) => ({ first: async () => {
+          const closed = await inner.prepare(sql).bind(...args).first();
+          await gate;
+          return closed;
+        } }) };
+      } } as D1Database;
+      const retry = boundedWindowWait(Date.now() + 60_000);
+      const read = () => shouldAttemptFetch(db, "src", { retry, signal: new AbortController().signal });
+      const openExternally = () => sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'circuit:src'").run(JSON.stringify(
+        makeRecord({ state: "open", consecutiveFailures: 3, openedAt: Math.floor(Date.now() / 1000) })));
+      const first = read();
+      await vi.advanceTimersByTimeAsync(1);
+      if (!retried) openExternally();
+      const second = read();
+      await vi.advanceTimersByTimeAsync(1);
+      if (retried) openExternally();
+      await vi.advanceTimersByTimeAsync(retried ? 12_000 : 1);
+      expect(await (retried ? first : second)).toBe(false);
+      releaseClosed();
+      expect(await (retried ? second : first)).toBe(true);
+      const issued = attempts;
+      expect(await read()).toBe(false);
+      expect(attempts).toBe(issued);
+    });
+
+    it.each(["memoized probe-ready", "corrupt"])("writes nothing when the caller aborts by the time a %s record is read", async (kind) => {
+      const { db, sqlite } = fixtures.open(), controller = new AbortController(), memoized = kind !== "corrupt";
+      seedCircuitRow(sqlite, "src", memoized ? probeReady() : "not-json", 100);
+      if (memoized) await getCircuitRecord(db, "src");
+      const before = sqlite.prepare("SELECT value, updated_at FROM cache").all();
+      const outcome = shouldAttemptFetch(db, "src", { signal: controller.signal });
+      controller.abort(new Error("lease lost"));
+      await expect(outcome).rejects.toThrow("lease lost");
+      expect(sqlite.prepare("SELECT value, updated_at FROM cache").all()).toEqual(before);
+    });
+
+    it.each([[true, true], [false, false]])("waits out a D1 resource window only when the caller passes a bound (%s)", async (bounded, admitted) => {
+      const { db } = overloadedDb();
+      const outcome = shouldAttemptFetch(db, "src", bounded ? { retry: boundedWindowWait(Date.now() + 60_000) } : {})
+        .catch(() => false);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(await outcome).toBe(admitted);
+    });
+
     it("allows fetch when circuit is closed", async () => {
       const db = mockDbWithCircuit("src", makeRecord({ state: "closed" }));
       expect(await shouldAttemptFetch(db, "src")).toBe(true);

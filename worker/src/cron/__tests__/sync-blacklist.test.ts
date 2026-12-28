@@ -116,8 +116,9 @@ const mockD1 = createMockD1Preset([
     "FROM blacklist_current_balances", "INSERT INTO blacklist_current_balances", "UPDATE blacklist_current_balances",
     "DELETE FROM blacklist_current_balances", "FROM blacklist_amount_repair_queue", "blacklist-amount-repair-queue-",
     "blacklist-amount-recovery-evm-candidates", "blacklist-tron-replay-candidates", "UPDATE blacklist_events",
-    "INSERT OR IGNORE INTO blacklist_events", "blacklist-summary-snapshot-write", "blacklist-gap-metrics-cache-write",
+    "INSERT OR IGNORE INTO blacklist_events", "blacklist-summary-snapshot-write",
   ].map(match => ({ match, rows: [] })),
+  { match: "blacklist-gap-metrics-cache-write", rows: [], runMeta: { changes: 1 } },
 ]);
 
 const testChainRpcs = new Map<string, ChainRpcConfig>([["base", baseChainRpcConfig()]]);
@@ -379,7 +380,8 @@ describe("syncBlacklist", () => {
     expect(mBackfill).toHaveBeenCalledWith(db, null, blockedEtherscanFetch, expect.anything(), undefined,
       expect.objectContaining({ explorerAllowed: false }));
     expect(meta).toMatchObject({ amountRepairOutcome: "partial", amountRepairReason: "provider-circuit-open", amountRepairAttempted: 0,
-      currentBalanceDebtOutcome: "ok", currentBalanceDebtPending: 0, currentBalanceDebtDrained: 0, currentBalanceDebtOldestAgeSec: null });
+      currentBalanceDebtOutcome: "ok", currentBalanceDebtPending: 0, currentBalanceDebtDrained: 0, currentBalanceDebtOldestAgeSec: null,
+      currentBalanceDebtCaptureLimit: 72, currentBalanceDebtWarning: null });
     expect(reads.some((sql) => sql.includes("FROM cache AS debt"))).toBe(true);
     expect(sqlite.prepare("SELECT id, amount_attempt_count, amount_status FROM blacklist_events ORDER BY id").all()).toEqual([
       { id: "legacy", amount_attempt_count: 2, amount_status: "resolved" },
@@ -662,7 +664,9 @@ describe("syncBlacklist", () => {
     if (mode === "once") {
       expect(result.status).toBe("ok");
       expect(meta.producerSummarySnapshot).toBe(true);
-      expect(materializeBlacklistGapMetrics).toHaveBeenCalledTimes(2);
+      // Neither the summary build nor the retry repeats the gap scan.
+      expect(materializeBlacklistGapMetrics).toHaveBeenCalledTimes(1);
+      expect(db.getHistory().filter((entry) => entry.sql.includes("blacklist-gap-aggregate"))).toHaveLength(1);
       expect(Date.now() - startedAt).toBeGreaterThanOrEqual(10_000);
       expect(ran(db, "blacklist-summary-snapshot-write")?.binds[2]).toBe(startedAt / 1000);
     }

@@ -1,4 +1,5 @@
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import {
   STATUS_SUPPLY_VALUE_THRESHOLDS,
@@ -9,6 +10,7 @@ import { parseSupplyObservationProvenance } from "@shared/lib/supply-provenance"
 import { startOfUtcDaySec } from "@shared/lib/time-buckets";
 import { readRecord } from "@shared/lib/type-guards";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { DEFAULT_SCHEDULED_SLOT_POLICY } from "./scheduled-slot-policy";
 import { getCache, setCache } from "./db-cache";
 import {
   STABLECOIN_PUBLICATION_GAP_ROUTINE_MAX_SHARE,
@@ -29,6 +31,8 @@ const SUPPLY_CARRY_CONFIRM_RUNS = 3;
 const MAX_REPORTED_IDS = 20;
 const CHARTS_PUBLICATION_MAX_AGE_SEC = 2 * CRON_INTERVALS["sync-stablecoin-charts"];
 const MAX_HELD_DRIFT_BASELINES = 50;
+/** Seek bound that still reaches the prior published generation across a few failed attempts. */
+const PUBLISHED_RUN_LOOKBACK_SEC = 4 * STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC;
 /** Reviewed levels move daily inside this band; anything wider is an ordinary finding. */
 const REVIEWED_REBASELINE_TOLERANCE = 0.02;
 
@@ -222,11 +226,19 @@ function isReviewedValueRebaseline(
     && Math.abs(currentUsd - review.baselineUsd) <= review.baselineUsd * REVIEWED_REBASELINE_TOLERANCE);
 }
 
+/**
+ * What `previousUsd` is: the latest daily row, the median of its comparable
+ * predecessors (used when that row is itself an outlier), or the baseline held
+ * since the drift was first raised.
+ */
+export type SupplyValueBaselineKind = "previous-row" | "established-median" | "held";
+
 export interface SupplyValueDriftFinding {
   stablecoinId: string;
   currentUsd: number;
   previousUsd: number;
   ratio: number;
+  baselineKind: SupplyValueBaselineKind;
 }
 
 export interface SupplyValueIntegrityReport {
@@ -268,7 +280,14 @@ export interface SupplyAvailabilityIntegrityReport {
   unavailableCount: number | null;
   share: number | null;
   consecutiveGenerations: number;
+  /** Why the prior generation could not confirm or rule out a streak; null when it could, or when nothing was graded. */
+  previousGenerationReason: string | null;
+  /** Clock of the graded generation: the served cache's `updated_at`, matched to the run that published it. */
   latestRunStartedAt: number | null;
+  /** Observed `updated_at` of the served cache, graded or not; null only when no valid clock was read. */
+  servedGeneration: number | null;
+  /** Age budget applied to `servedGeneration`. */
+  maxAgeSec: number;
   charts: {
     status: "ok" | "unknown" | "truncated";
     reason: string | null;
@@ -316,6 +335,10 @@ interface SyncStablecoinsRunRow {
   started_at: number;
   status: string;
   metadata: string | null;
+  /** `updated_at` of the served stablecoins cache, read in the same statement. */
+  served_generation: number | null;
+  /** 1 only when an unrecorded run with a live, heartbeating lease started at or before the served generation. */
+  served_run_in_flight: number | null;
 }
 
 interface ChartsRunRow {
@@ -422,7 +445,10 @@ function unknownAvailabilityIntegrity(reason: string): SupplyAvailabilityIntegri
     unavailableCount: null,
     share: null,
     consecutiveGenerations: 0,
+    previousGenerationReason: null,
     latestRunStartedAt: null,
+    servedGeneration: null,
+    maxAgeSec: STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC,
     charts: { status: "unknown", reason: null, runStartedAt: null, codes: [], maxAgeSec: CHARTS_PUBLICATION_MAX_AGE_SEC },
   };
 }
@@ -602,12 +628,13 @@ async function loadSupplyValueIntegrity(
       .map((row) => comparableHistoryUsd(row, supplySource))
       .filter((value): value is number => value != null);
     const establishedUsd = predecessorUsd.length > 0 ? medianOf(predecessorUsd) : null;
-    const baselineUsd = establishedUsd != null && !isWithinValueBand(previousUsd / establishedUsd)
-      ? establishedUsd
-      : previousUsd;
+    const [baselineUsd, baselineKind]: [number, SupplyValueBaselineKind] =
+      establishedUsd != null && !isWithinValueBand(previousUsd / establishedUsd)
+        ? [establishedUsd, "established-median"]
+        : [previousUsd, "previous-row"];
     const ratio = currentUsd / baselineUsd;
     if (!isWithinValueBand(ratio) && !isReviewedValueRebaseline(asset.id, currentUsd, nowSec, rebaselines)) {
-      driftFindings.push({ stablecoinId: asset.id, currentUsd, previousUsd: baselineUsd, ratio });
+      driftFindings.push({ stablecoinId: asset.id, currentUsd, previousUsd: baselineUsd, ratio, baselineKind });
     }
   }
 
@@ -643,7 +670,7 @@ async function loadSupplyValueIntegrity(
         || ratio > STATUS_SUPPLY_VALUE_THRESHOLDS.perAssetRatioCeiling) {
         heldDriftBaselines[stablecoinId] = baselineUsd;
         if (!freshIds.has(stablecoinId)) {
-          heldDriftFindings.push({ stablecoinId, currentUsd, previousUsd: baselineUsd, ratio });
+          heldDriftFindings.push({ stablecoinId, currentUsd, previousUsd: baselineUsd, ratio, baselineKind: "held" });
         }
       } else {
         // The value returned to the pre-rollover level: this run's move back
@@ -729,10 +756,55 @@ function parseActiveSupplyCoverage(metadata: string | null): { observed: number;
   };
 }
 
+const isGenerationClock = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) > 0;
+
+/** The publication clock of a run that wrote the cache (its cache `updated_at`), or null for any other attempt. */
+function publishedGenerationOf(row: SyncStablecoinsRunRow): { clock: number | null } | null {
+  let metadata: Record<string, unknown> | null | undefined;
+  try {
+    metadata = readRecord(JSON.parse(row.metadata ?? "null"));
+  } catch {
+    return null;
+  }
+  if (metadata?.cacheWriteMode !== "published") return null;
+  return { clock: isGenerationClock(metadata.outputPublishedAt) ? metadata.outputPublishedAt : null };
+}
+
+/**
+ * Unavailable-supply share of the generation before `served`. Only a clock
+ * strictly older than the served one proves a second generation; an unclocked,
+ * duplicate or reversed run is unavailable evidence, never a confirmation.
+ */
+function gradePreviousGeneration(
+  previous: SyncStablecoinsRunRow | undefined,
+  served: number,
+): { share: number; reason: null } | { share: null; reason: string } {
+  const unavailable = (reason: string) => ({ share: null, reason: `sync-stablecoins-previous-publication-${reason}` });
+  const generation = previous ? publishedGenerationOf(previous) : null;
+  if (!previous || !generation) return unavailable("unavailable");
+  if (generation.clock == null) return unavailable("clock-unavailable");
+  if (generation.clock >= served) return unavailable("clock-not-older");
+  const coverage = parseActiveSupplyCoverage(previous.metadata);
+  const total = coverage ? coverage.observed + coverage.unavailable : 0;
+  if (!coverage || total <= 0) return unavailable("supply-coverage-unavailable");
+  return { share: coverage.unavailable / total, reason: null };
+}
+
+/** The served generation breaches the budget, but its predecessor cannot say whether that is a streak. */
+export function isSupplyStreakUnknown(availability: SupplyAvailabilityIntegrityReport): boolean {
+  return availability.status === "ok" && availability.previousGenerationReason != null
+    && availability.share != null && availability.share >= STATUS_SUPPLY_VALUE_THRESHOLDS.activeSupplyShareThreshold;
+}
+
 /**
  * Read the last two published `sync-stablecoins` generations and grade the
- * active supply-unavailable share. Two consecutive generations above the
- * routine band are required before this is an operator condition.
+ * active supply-unavailable share. Only the served generation is graded: the
+ * served cache clock must equal the newest published run's own clock, and any
+ * other pairing is unknown with the reason it could not be matched. Two
+ * generations above the routine band, the earlier on a strictly older clock, are
+ * required before this is an operator condition. Failed and no-write attempts
+ * are not generations; they neither supply coverage nor hide the publication
+ * readers are still served.
  */
 async function loadSupplyAvailabilityIntegrity(
   db: D1Database,
@@ -744,12 +816,33 @@ async function loadSupplyAvailabilityIntegrity(
     runWithOverloadRetry(() =>
       db
         .prepare(
-          `SELECT started_at, status, metadata
+          `SELECT started_at, status, metadata,
+                  (SELECT updated_at FROM cache WHERE key = 'stablecoins') AS served_generation,
+                  EXISTS (
+                    SELECT 1
+                      FROM cron_run_progress AS progress
+                      JOIN cron_leases AS lease
+                        ON lease.job = progress.job
+                       AND lease.lease_owner = progress.lease_owner
+                       AND lease.lease_until >= ?
+                       AND lease.heartbeat_at > ?
+                     WHERE progress.job = 'sync-stablecoins'
+                       AND progress.started_at <= (SELECT updated_at FROM cache WHERE key = 'stablecoins')
+                       AND NOT EXISTS (
+                         SELECT 1 FROM cron_runs AS recorded
+                          WHERE recorded.job = progress.job AND recorded.started_at = progress.started_at
+                       )
+                  ) AS served_run_in_flight
              FROM cron_runs
             WHERE job = 'sync-stablecoins'
+              AND started_at >= ?
+              AND status IN ('ok', 'degraded')
+              AND CASE WHEN json_valid(metadata)
+                    THEN json_extract(metadata, '$.cacheWriteMode') END = 'published'
             ORDER BY started_at DESC, id DESC
             LIMIT 2`,
         )
+        .bind(nowSec, nowSec - DEFAULT_SCHEDULED_SLOT_POLICY.childSilenceSec, nowSec - PUBLISHED_RUN_LOOKBACK_SEC)
         .all<SyncStablecoinsRunRow>(),
     ).catch(() => null),
     runWithOverloadRetry(() =>
@@ -771,22 +864,36 @@ async function loadSupplyAvailabilityIntegrity(
   if (rows == null) return { ...unknownAvailabilityIntegrity("sync-stablecoins-runs-read-failed"), charts };
   const runs = rows.results ?? [];
   const latest = runs[0];
-  if (!latest) return { ...unknownAvailabilityIntegrity("sync-stablecoins-runs-unavailable"), charts };
+  // An ungraded verdict still names the clock it judged and the budget it used (ADR-30).
+  const servedGeneration = isGenerationClock(latest?.served_generation) ? latest.served_generation : null;
+  const unavailable = (reason: string) => ({ ...unknownAvailabilityIntegrity(reason), servedGeneration, charts });
+  const generation = latest ? publishedGenerationOf(latest) : null;
+  if (!latest || !generation) return unavailable("sync-stablecoins-publication-unavailable");
+  if (servedGeneration == null) return unavailable("sync-stablecoins-served-generation-unavailable");
+  // The clock is a run's own start time, so even small future skew is not a served generation.
+  if (servedGeneration > nowSec) return unavailable("sync-stablecoins-served-generation-future");
+  if (nowSec - servedGeneration > STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC) {
+    return unavailable("sync-stablecoins-publication-stale");
+  }
+  if (generation.clock == null) return unavailable("sync-stablecoins-publication-clock-unavailable");
+  if (servedGeneration < generation.clock) return unavailable("sync-stablecoins-served-generation-older");
+  if (servedGeneration > generation.clock) {
+    // Elapsed time cannot tell a finishing run from an abandoned one; its live lease can.
+    return unavailable(latest.served_run_in_flight === 1
+      ? "sync-stablecoins-served-generation-recording"
+      : "sync-stablecoins-served-generation-unrecorded");
+  }
   const latestCoverage = parseActiveSupplyCoverage(latest.metadata);
   if (!latestCoverage || latestCoverage.observed + latestCoverage.unavailable <= 0) {
-    return { ...unknownAvailabilityIntegrity("sync-stablecoins-supply-coverage-unavailable"), charts };
+    return unavailable("sync-stablecoins-supply-coverage-unavailable");
   }
   const total = latestCoverage.observed + latestCoverage.unavailable;
   const share = latestCoverage.unavailable / total;
-  const previous = runs[1];
-  const previousCoverage = previous ? parseActiveSupplyCoverage(previous.metadata) : null;
-  const previousShare = previousCoverage && previousCoverage.observed + previousCoverage.unavailable > 0
-    ? previousCoverage.unavailable / (previousCoverage.observed + previousCoverage.unavailable)
-    : null;
+  const previous = gradePreviousGeneration(runs[1], servedGeneration);
   const threshold = STATUS_SUPPLY_VALUE_THRESHOLDS.activeSupplyShareThreshold;
   const consecutiveGenerations = share < threshold
     ? 0
-    : previousShare != null && previousShare >= threshold ? 2 : 1;
+    : previous.share != null && previous.share >= threshold ? 2 : 1;
   return {
     status: "ok",
     reason: null,
@@ -794,7 +901,10 @@ async function loadSupplyAvailabilityIntegrity(
     unavailableCount: latestCoverage.unavailable,
     share,
     consecutiveGenerations,
-    latestRunStartedAt: latest.started_at,
+    previousGenerationReason: previous.reason,
+    latestRunStartedAt: servedGeneration,
+    servedGeneration,
+    maxAgeSec: STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC,
     charts,
   };
 }
@@ -1050,7 +1160,8 @@ export function buildSupplyIntegrityConditions(report: SupplyIntegrityReport): S
       id: "availability",
       label: availabilityLabel,
       active: availabilityActive,
-      unknown: availability.status === "unknown",
+      // A breach whose predecessor is unavailable neither confirms nor clears a standing streak.
+      unknown: availability.status === "unknown" || isSupplyStreakUnknown(availability),
       signature: "unavailable-supply",
     },
     {
@@ -1218,7 +1329,10 @@ export function compactSupplyIntegrityReport(report: SupplyIntegrityReport): Rec
       unavailableCount: report.availability.unavailableCount,
       share: report.availability.share,
       consecutiveGenerations: report.availability.consecutiveGenerations,
+      previousGenerationReason: report.availability.previousGenerationReason,
       latestRunStartedAt: report.availability.latestRunStartedAt,
+      servedGeneration: report.availability.servedGeneration,
+      maxAgeSec: report.availability.maxAgeSec,
       charts: report.availability.charts,
     },
     snapshot: {

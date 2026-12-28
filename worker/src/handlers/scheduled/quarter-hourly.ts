@@ -107,7 +107,7 @@ export async function runQuarterHourlySlot(runtime: ScheduledRuntimeContext) {
     runtime,
     "quarter-hour slot",
     "sync-stablecoins",
-    (signal, reportProgress) => syncStablecoins(
+    (signal, reportProgress, deadlineMs) => syncStablecoins(
       runtime.db,
       signal,
       {
@@ -117,6 +117,7 @@ export async function runQuarterHourlySlot(runtime: ScheduledRuntimeContext) {
         dwellirNative: runtime.dwellirNative,
         reportProgress,
         jupiterApiKey: runtime.env.JUPITER_API_KEY,
+        deadlineMs,
       },
     ),
   );
