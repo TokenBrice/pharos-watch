@@ -1,23 +1,19 @@
 #!/usr/bin/env node
 import type * as FocusedChecks from "../maintenance/run-focused-checks.ts";
 import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
-import { type RouteContextDocumentCache, type ChangeSource, normalizeExplicitFiles, readChangedFiles, ExplicitPathError, classifyChangedFilesWithSource, buildRouteContext } from "../lib/change-contract-routing.ts";
+import { type ChangeSource, normalizeExplicitFiles, readChangedFiles, ExplicitPathError, classifyChangedFilesWithSource } from "../lib/change-contract-routing.ts";
 import { readHookInput, type HookViolation, withHookRule, appendHookDiagnostic, type HookMode, buildPermissionRequestDenyOutput, buildToolDenyOutput, findPreToolUseViolation, findPermissionRequestViolation } from "../lib/change-contract-hooks.ts";
 import { buildSessionStartHookOutput, formatContract } from "../lib/change-contract-render.ts";
 import { require } from "../lib/change-contract-common.ts";
-export { type ChangeContract, ROUTE_CONTEXT_CEILINGS, type RouteClass, classifyRouteContext, normalizeChangedFiles, normalizeExplicitFiles, classifyChangedFiles, type RouteContext, type RouteContextDocumentCache, buildRouteContext, readChangedFiles } from "../lib/change-contract-routing.ts";
+export { type ChangeContract, normalizeChangedFiles, normalizeExplicitFiles, classifyChangedFiles, readChangedFiles } from "../lib/change-contract-routing.ts";
 export { findShellCommandViolation, findPreToolUseViolation, findPermissionRequestViolation, type HookInputResult, type HookInputDeps, getHookHarness, readHookInput, buildPreToolUseHookOutput, buildPermissionRequestHookOutput } from "../lib/change-contract-hooks.ts";
 export { formatContract, buildSessionStartContext, buildSessionStartHookOutput } from "../lib/change-contract-render.ts";
-
-
 
 interface CliOptions {
   allowMissing: boolean;
   baseRef?: string;
   diagnostics: boolean;
-  explain: boolean;
   noChecks: boolean;
-  context: "auto" | "contract";
   format: "json" | "text";
   headRef?: string;
   help: boolean;
@@ -28,10 +24,8 @@ interface CliOptions {
 function parseArgs(argv: readonly string[]): { explicitFiles: string[]; options: CliOptions } {
   const { values } = parseStrictCliArgs(argv, { conflicts: [["base", "base-ref"], ["head", "head-ref"]], options: {
     json: { type: "boolean" },
-    explain: { type: "boolean" },
     "no-checks": { type: "boolean" },
     diagnostics: { type: "boolean" },
-    context: { type: "string" },
     "new-file": { type: "boolean", multiple: true },
     staged: { type: "boolean" },
     hook: { type: "string" },
@@ -45,17 +39,13 @@ function parseArgs(argv: readonly string[]): { explicitFiles: string[]; options:
   if (hook && !["session-start", "pre-tool-use", "permission-request"].includes(hook)) {
     throw new CliUsageError(`Unknown hook mode: ${hook}`);
   }
-  const context = values.context ?? "auto";
-  if (context !== "auto" && context !== "contract") throw new CliUsageError(`Invalid --context: ${context}; expected auto or contract`);
   return {
     explicitFiles: (values.file ?? []) as string[],
     options: {
       allowMissing: Array.isArray(values["new-file"]) && values["new-file"].some(Boolean),
-      context,
       baseRef: (values.base ?? values["base-ref"]) as string | undefined ?? process.env.PHAROS_CHANGE_CONTRACT_BASE_REF,
       headRef: (values.head ?? values["head-ref"]) as string | undefined ?? process.env.PHAROS_CHANGE_CONTRACT_HEAD_REF,
       diagnostics: values.diagnostics === true,
-      explain: values.explain === true,
       noChecks: values["no-checks"] === true,
       format: values.json === true ? "json" : "text",
       help: values.help === true,
@@ -67,23 +57,20 @@ function parseArgs(argv: readonly string[]): { explicitFiles: string[]; options:
 
 function normalizeHookMode(hook: string | null): string | null {
   if (!hook) return null;
-  const normalized = String(hook)
+  return String(hook)
     .replace(/([a-z])([A-Z])/g, "$1-$2")
     .toLowerCase();
-  return normalized;
 }
 
 function printHelp(): void {
   console.log(`Usage: node --import tsx scripts/ci/pharos-change-contract.ts [options]
 
-Classify the current Pharos diff into docs, checks, and agent guardrails.
+Lightweight lookup for matching checks, declared tests, scoped guides, and runbooks.
 
 Options:
-  --json                  Emit the complete contract and expanded check plan as JSON
-  --context=auto|contract  Select reading context (default auto; local is internal only)
-  --explain               Show the family, selector or automatic ADR behind each read
+  --json                  Emit lookup result and expanded check plan as JSON
   --no-checks             Skip check planning and command output
-  --diagnostics            Append safe per-hook diagnostics when a hook is selected
+  --diagnostics           Append safe per-hook diagnostics when a hook is selected
   --staged                Classify staged files only
   --new-file              Suppress missing explicit-file warnings (repeatable)
   --base, --base-ref <ref> Classify git diff base...head
@@ -98,8 +85,6 @@ Options:
 
 export interface RunCliDeps {
   readStdin?: () => string;
-  /** Reuse one immutable Markdown snapshot when a caller runs several routes in one process. */
-  documents?: RouteContextDocumentCache;
 }
 
 export function runCli(argv: readonly string[] = process.argv.slice(2), deps: RunCliDeps = {}): void {
@@ -184,7 +169,7 @@ export function runCli(argv: readonly string[] = process.argv.slice(2), deps: Ru
     }
   } catch (error) {
     if (hookMode === "session-start" && !(error instanceof ExplicitPathError)) {
-      const message = "Pharos change selection unavailable; run agent:route with explicit files before editing.";
+      const message = "Pharos change selection unavailable; pass explicit files (--file) if needed.";
       console.error(message);
       console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: message } }));
       return;
@@ -197,9 +182,8 @@ export function runCli(argv: readonly string[] = process.argv.slice(2), deps: Ru
     throw error;
   }
 
-  const contract = classifyChangedFilesWithSource(changedFiles, source, options.context, options.explain);
+  const contract = classifyChangedFilesWithSource(changedFiles, source);
   if (options.noChecks) contract.checks = [];
-  if (contract.unmappedPaths.length > 0) process.exitCode = 1;
 
   if (hookMode === "session-start") {
     if (options.diagnostics || process.env.PHAROS_HOOK_DIAGNOSTICS === "1") {
@@ -208,10 +192,8 @@ export function runCli(argv: readonly string[] = process.argv.slice(2), deps: Ru
     console.log(JSON.stringify(buildSessionStartHookOutput(contract)));
     return;
   }
-  if (!options.noChecks && !contract.unmappedPaths.length && contract.mappings.length) {
-    // Expand the shared baseline for guides, batches and JSON. Other single-file
-    // text routes avoid loading the import graph until the focused runner starts.
-    const guidesOnly = contract.mappings.every(({ id }) => id === "agent-guides");
+  if (!options.noChecks && changedFiles.length > 0) {
+    const guidesOnly = contract.mappings.length > 0 && contract.mappings.every(({ id }) => id === "agent-guides");
     if (!guidesOnly && options.format === "text" && source === "explicit files" && changedFiles.length === 1) {
       const quoted = "'" + changedFiles[0].replaceAll("'", "'\\''") + "'";
       contract.checks = ["npm run check:focused -- --file " + quoted];
@@ -220,13 +202,12 @@ export function runCli(argv: readonly string[] = process.argv.slice(2), deps: Ru
       contract.checks = buildFocusedCheckPlan(changedFiles).checks.map((check) => check.command);
     }
   }
-  const context = buildRouteContext(contract, deps.documents ? { documents: deps.documents } : {});
   if (options.format === "json") {
-    console.log(JSON.stringify({ ...contract, context }, null, 2));
+    console.log(JSON.stringify(contract, null, 2));
     return;
   }
 
-  console.log(formatContract(contract, { context }));
+  console.log(formatContract(contract));
 }
 
 runDirectCli(import.meta.url, () => runCli(), { label: "pharos-change-contract" });

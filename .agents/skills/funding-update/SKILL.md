@@ -9,7 +9,7 @@ Maintain `shared/data/funding/donations.json` for the `pharos-watch.eth` Safe at
 
 Never edit `shared/data/funding/costs.json` or historical donation rows without explicit approval. When an approved correction leaves an address below `DONOR_API_KEY_MIN_USD` in counted donations, the operator must also deactivate the `donor` API key issued to that address (`POST /api/api-keys/:id/deactivate`, `docs/api-reference-admin.md`): eligibility is checked only at claim time, so the ledger edit revokes nothing by itself. Preserve its claim row to prevent reissuance. Later Safety Score changes alone do not revoke issued keys.
 
-For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
+For pinned RPC reads and provenance, follow [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md).
 
 ## Authority
 
@@ -18,7 +18,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** reconciles, prices and proposes rows; never auto-approves.
 - **Cross-model review:** schema, pricing-rule and eligibility-logic changes.
 - **Operator:** approves every appended row, unclear `revenue` classifications, historical corrections and the `donor` key deactivation they trigger.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Safety And Inputs
 

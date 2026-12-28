@@ -13,10 +13,9 @@ Use whenever work needs an Operator ruling: methodology, score or grade moves, l
 
 Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
 
-- **Agent:** prepares evidence, impact tables and previews, recommends a default, records the ruling verbatim.
+- **Agent:** prepares evidence, impact tables and previews, recommends a default, records the ruling verbatim; in delegated work, the parent sends the card.
 - **Cross-model review:** settles every engineering question before the card is written, so the card asks only domain questions.
 - **Operator:** the stablecoin domain expert decides; they read no code. Silence is not approval for anything that ships.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema; the parent sends the card. The parent integrates and owns every remote mutation.
 
 ## Mandatory Core
 

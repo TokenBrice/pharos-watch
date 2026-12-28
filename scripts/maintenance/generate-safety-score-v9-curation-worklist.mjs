@@ -444,8 +444,8 @@ async function collectParkedClaimGroups(ledgerPath) {
       `Rebase before regenerating worklists. Cause: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  // Segment-aware: the default path is the segment directory, a legacy
-  // `<ledger>.json` resolves to it, and a `--ledger` naming one segment fails closed.
+  // Segment-aware (compacted base `0000.json` + append segments): `curationLedgerParkState`
+  // honors `trailingOutcomeCount` so compacted snapshots preserve exact park state.
   const { ledger } = ledgerTooling.readCurationLedger(ledgerPath ?? ledgerTooling.CURATION_LEDGER_PATH);
   const parked = new Set();
   for (const [claimGroupId, state] of ledgerTooling.curationLedgerParkState(ledger.decisions)) {

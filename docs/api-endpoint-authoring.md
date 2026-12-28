@@ -25,7 +25,7 @@ For `/api/` and `/api/reference/`, see [API pages](./api-page.md).
 | Public OpenAPI/Postman artifact metadata | `scripts/lib/public-api-artifact-catalog.ts` |
 | Public response wire schemas | `scripts/lib/public-api-response-schemas.ts` composes body contracts with typed freshness from `shared/contracts/api-meta.ts` (`@pharos/contracts/api-meta`); map responses reserve `_meta` separately from asset values. Frontend schemas validate after metadata extraction in `src/lib/api.ts`. |
 
-Use the shared definitions and dynamic descriptors for endpoint inventories, path builders for construction, and Worker bindings for dispatch. The [Worker appendix](./process/worker-infrastructure-appendix.md#http-request-handling) retains CORS, auth, maintenance and action-lifecycle semantics, not a second endpoint inventory.
+Use the shared definitions and dynamic descriptors for endpoint inventories, path builders for construction, and Worker bindings for dispatch. [Worker Infrastructure](./worker-infrastructure.md#http-request-handling) and `worker/src/handlers/http/` retain CORS, auth, maintenance and action-lifecycle semantics, not a second endpoint inventory.
 
 Route dependencies hydrate only fields consumed by HTTP handlers; queued actions do not hydrate their scheduled executor's credentials. The digest trigger only persists intent, while scheduled digest builders retain generation and delivery credentials. Mint/burn freshness settings are not threaded through route contexts or status probes.
 
@@ -52,7 +52,7 @@ Read the affected endpoint's section in [API Reference](./api-reference.md#publi
 
 Use the [surface split](./api-reference.md#surface-split) and [public API auth](./api-reference.md#public-api-auth) contracts for external versus website reads; do not expose an internal transport by copying a public default.
 
-- Internal site-only GET transports set `publicApiAccess: "site-only"`. Browser-facing transports retain `siteDataAccess: "allowed"`, while build-only `/api/stablecoin-detail-snapshot-inputs` sets `siteDataAccess: "denied"`. The public host returns `404` even with an API key. Use the existing credentialed site/preview gates, omit public/admin/manual probe metadata, and do not enroll these routes in public OpenAPI/Postman artifacts. See [Internal Detail Snapshot Inputs](process/worker-infrastructure-appendix.md#internal-detail-snapshot-inputs).
+- Internal site-only GET transports set `publicApiAccess: "site-only"`. Browser-facing transports retain `siteDataAccess: "allowed"`, while build-only `/api/stablecoin-detail-snapshot-inputs` sets `siteDataAccess: "denied"`. The public host returns `404` even with an API key. Use the existing credentialed site/preview gates, omit public/admin/manual probe metadata, and do not enroll these routes in public OpenAPI/Postman artifacts. See [Compact website transports](./worker-infrastructure.md#compact-website-transports).
 
 Admin route authentication follows [Admin Auth And Idempotency](./api-reference-admin.md#admin-auth-and-idempotency).
 

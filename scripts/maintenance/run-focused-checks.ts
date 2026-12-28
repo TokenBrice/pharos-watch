@@ -81,8 +81,7 @@ export interface FocusedCheckReport {
   fallbackOnlyPaths: number;
   lanes: GateLaneReport[];
   planOnly: boolean;
-  unmappedPaths: string[];
-  status: "failed" | "passed" | "planned" | "routing-incomplete" | "intentional-no-check";
+  status: "failed" | "passed" | "planned" | "intentional-no-check";
 }
 
 export interface RunFocusedChecksOptions {
@@ -225,7 +224,7 @@ export function buildFocusedCheckPlan(
       checks.push({ command, source: family.id });
     }
   }
-  if (files.length && !classification.unmappedPaths.length) {
+  if (files.length) {
     const tests = selectFocusedTests(files, explicitTests, deploy.docsChanged).filter((file) => !baselineTests.has(file));
     if (tests.length) {
       add(["npx", "vitest", "run", ...tests, ...PR_TIER_VITEST_ARGS], "pr-test-selection");
@@ -296,16 +295,15 @@ export async function runFocusedChecks({
   if (writeCliHelpIfRequested(args, USAGE, stdout)) return 0;
 
   const plan = buildFocusedCheckPlan(selectFocusedFiles(args), args);
-  const routingIncomplete = plan.classification.unmappedPaths.length > 0;
   if (args.json) {
     writeLine(stderr, "[check:focused] " + plan.checks.length + " focused check(s) selected.");
-  } else if (args.planOnly || args.verbose || routingIncomplete) {
+  } else if (args.planOnly || args.verbose) {
     writeLine(stdout, formatPlan(plan));
   }
 
   const startedAt = now();
   const plannedLanes = plan.checks.map(makeLane);
-  if (routingIncomplete || args.planOnly || plan.checks.length === 0) {
+  if (args.planOnly || plan.checks.length === 0) {
     const report: FocusedCheckReport = {
       changedFiles: plan.changedFiles,
       checks: plan.checks,
@@ -314,14 +312,11 @@ export async function runFocusedChecks({
       fallbackOnlyPaths: plan.fallbackOnlyPaths,
       lanes: plannedLanes,
       planOnly: args.planOnly,
-      unmappedPaths: plan.classification.unmappedPaths,
-      status: routingIncomplete ? "routing-incomplete" : plan.checks.length === 0 ? "intentional-no-check" : "planned",
+      status: plan.checks.length === 0 ? "intentional-no-check" : "planned",
     };
     if (args.json) writeJsonReport(report, stdout);
-    else writeLine(routingIncomplete ? stderr : stdout, routingIncomplete
-      ? `[check:focused] routing-incomplete: no ownership mapping for ${report.unmappedPaths.join(", ")}. Route these paths before running focused checks.`
-      : `[check:focused] ${report.status}`);
-    return routingIncomplete ? 1 : 0;
+    else writeLine(stdout, `[check:focused] ${report.status}`);
+    return 0;
   }
 
   const lanes = await runGateLanes(plan.checks, {
@@ -361,7 +356,6 @@ export async function runFocusedChecks({
     fallbackOnlyPaths: plan.fallbackOnlyPaths,
     lanes,
     planOnly: false,
-    unmappedPaths: plan.classification.unmappedPaths,
     status: failed ? "failed" : "passed",
   };
   if (args.json) writeJsonReport(report, stdout);

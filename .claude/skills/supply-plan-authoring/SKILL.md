@@ -1,1 +1,0 @@
-../../../.agents/skills/supply-plan-authoring/SKILL.md

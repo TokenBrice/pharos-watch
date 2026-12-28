@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import {
@@ -8,18 +8,16 @@ import {
   computeFailureScenarioContentHash,
 } from "@shared/lib/failure-scenarios";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import type { FailureScenario } from "@shared/types/failure-scenarios";
-import { OwnerRulingIdSchema, OwnerRulingsRegistrySchema } from "@shared/types/owner-rulings";
+import { FailureScenarioApprovalUrlSchema, type FailureScenario } from "@shared/types/failure-scenarios";
 import {
   assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested,
 } from "../lib/cli-args.mjs";
 
 const SCENARIO_PATH = "data/failure-scenarios.json";
-const OWNER_RULINGS_PATH = "shared/data/owner-rulings.json";
 const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
 const USAGE = `Usage:
   npm run scenarios:approve -- --render-brief --coin <id> [--json]
-  npm run scenarios:approve -- --record-approval --coin <id> --approved-by <ref> --content-sha256 <sha256> [--json]
+  npm run scenarios:approve -- --record-approval --coin <id> --approved-by <ref> --content-sha256 <sha256> [--approval-url <github-permalink>] [--json]
   npm run scenarios:approve -- <coinId> --reviewer <name> [--yes]
 
 --render-brief prints a read-only, plain-English approval card: the coin, the
@@ -27,9 +25,9 @@ const USAGE = `Usage:
   approved version, the recommended decision and the exact contentSha256.
 --record-approval records an approval the maintainer gave for exactly that
   contentSha256. A fingerprint that does not match the current content is
-  refused (exit 1) and nothing is written. --approved-by names the maintainer,
-  or an owner ruling id (DEC-YYYYMMDD-N) from ${OWNER_RULINGS_PATH} whose
-  decision says "Approve <coinId> content <sha256>." Never originate or infer an approval.
+  refused (exit 1) and nothing is written. --approved-by names the maintainer
+  (or ruling reference); pass --approval-url with a GitHub issue, PR, or comment
+  permalink to record direct approval provenance. Never originate or infer an approval.
 <coinId> --reviewer is the interactive maintainer prompt (requires a TTY;
   --yes skips only the confirmation).
 Exit 0: brief printed or approval recorded; 1: refused or runtime error; 2: usage error.`;
@@ -252,7 +250,7 @@ export function renderScenarioBrief(brief: ScenarioBrief): string {
   if (brief.recommendation.decision === "approve-if-confirmed") {
     lines.push(
       "An approval binds only this fingerprint; any later edit needs a new brief. To record it:",
-      `  npm run scenarios:approve -- --record-approval --coin ${brief.coinId} --approved-by "<maintainer or DEC id>" --content-sha256 ${brief.contentSha256}`,
+      `  npm run scenarios:approve -- --record-approval --coin ${brief.coinId} --approved-by "<maintainer>" --content-sha256 ${brief.contentSha256} --approval-url "<github-permalink>"`,
     );
   }
   return lines.join("\n");
@@ -297,30 +295,17 @@ function gitBaseline(scenario: FailureScenario): ScenarioBaseline | { unavailabl
   }), commits);
 }
 
-/** A DEC reference must name a recorded owner ruling that quotes the exact fingerprint. */
-export function assertApprovalReference(approvedBy: string, coinId: string, contentSha256: string, rulingsJson: string | null): void {
-  if (!/^DEC-/u.test(approvedBy)) return;
-  assertCliUsage(OwnerRulingIdSchema.safeParse(approvedBy).success, `--approved-by ${approvedBy} is not a DEC-YYYYMMDD-N ruling id`);
-  if (rulingsJson === null) throw new Error(`Owner ruling ${approvedBy} cannot be checked: ${OWNER_RULINGS_PATH} is missing`);
-  const ruling = OwnerRulingsRegistrySchema.parse(JSON.parse(rulingsJson)).rulings.find((entry) => entry.id === approvedBy);
-  if (!ruling) throw new Error(`Owner ruling ${approvedBy} is not recorded in ${OWNER_RULINGS_PATH}`);
-  if (!ruling.decision.includes(contentSha256)) {
-    throw new Error(`Owner ruling ${approvedBy} does not quote contentSha256 ${contentSha256}; refusing to record approval`);
-  }
-  // Require the entire disposition to be affirmative. A quoted approval in a
-  // rejection or a subsequent hold must never count as an approval.
-  const [action, subject, ...content] = ruling.decision.replace(/\.$/u, "").split(/[\s:=]+/u);
-  const fingerprint = content.pop();
-  if (!/^approved?$/iu.test(action) || subject !== coinId || fingerprint !== contentSha256 ||
-      (content.length && !/^content(?:Sha256)?$/iu.test(content.join(" ")))) {
-    throw new Error(`Owner ruling ${approvedBy} must explicitly approve ${coinId} content ${contentSha256}`);
-  }
+/** Validate an optional GitHub issue, pull request, or comment permalink URL. */
+export function assertApprovalUrl(approvalUrl: string): `https://github.com/${string}` {
+  const parsed = FailureScenarioApprovalUrlSchema.safeParse(approvalUrl);
+  assertCliUsage(parsed.success, "--approval-url must be a GitHub issue, pull request, or comment permalink URL");
+  return parsed.data;
 }
 
 /** Verify the fingerprint against current content and return the updated file text, or throw. */
 export function recordScenarioApproval(
   source: string,
-  options: { coinId: string; approvedBy: string; contentSha256: string; now: Date },
+  options: { coinId: string; approvedBy: string; contentSha256: string; now: Date; approvalUrl?: string },
 ): { next: string; scenario: FailureScenario } {
   const all = FailureScenariosByIdSchema.parse(JSON.parse(source));
   assertCliUsage(Object.hasOwn(all, options.coinId), `No scenario for ${options.coinId}`);
@@ -332,11 +317,14 @@ export function recordScenarioApproval(
   if (current !== options.contentSha256) {
     throw new Error(`contentSha256 mismatch for ${options.coinId}: approval quotes ${options.contentSha256} but the current content is ${current}. The scenario changed after the brief; render a new brief and obtain a fresh approval. No file changed.`);
   }
-  if (options.approvedBy.startsWith("DEC-")) {
-    assertApprovalReference(options.approvedBy, options.coinId, current,
-      existsSync(OWNER_RULINGS_PATH) ? readFileSync(OWNER_RULINGS_PATH, "utf8") : null);
-  }
-  scenario.review = { status: "approved", reviewedBy: options.approvedBy, reviewedAt: options.now.toISOString(), contentSha256: current };
+  const validatedUrl = options.approvalUrl !== undefined ? assertApprovalUrl(options.approvalUrl) : undefined;
+  scenario.review = {
+    status: "approved",
+    reviewedBy: options.approvedBy,
+    reviewedAt: options.now.toISOString(),
+    contentSha256: current,
+    ...(validatedUrl !== undefined ? { approvalUrl: validatedUrl } : {}),
+  };
   return { next: `${JSON.stringify(all, null, 2)}\n`, scenario };
 }
 
@@ -377,18 +365,18 @@ async function interactiveApproval(coinId: string, reviewer: string, yes: boolea
 runDirectCli(import.meta.url, async () => {
   const { values, positionals } = parseStrictCliArgs(process.argv.slice(2), {
     allowPositionals: true,
-    conflicts: [["render-brief", "record-approval"], ["render-brief", "reviewer"], ["record-approval", "reviewer"], ["render-brief", "yes"], ["record-approval", "yes"]],
+    conflicts: [["render-brief", "record-approval"], ["render-brief", "reviewer"], ["record-approval", "reviewer"], ["render-brief", "yes"], ["record-approval", "yes"], ["render-brief", "approval-url"]],
     options: {
       reviewer: { type: "string" }, yes: { type: "boolean" },
       "render-brief": { type: "boolean" }, "record-approval": { type: "boolean" },
-      coin: { type: "string" }, "approved-by": { type: "string" }, "content-sha256": { type: "string" }, json: { type: "boolean" },
+      coin: { type: "string" }, "approved-by": { type: "string" }, "content-sha256": { type: "string" }, "approval-url": { type: "string" }, json: { type: "boolean" },
     },
   });
   if (writeCliHelpIfRequested(values, USAGE)) return;
   const mode = values["render-brief"] === true ? "brief" : values["record-approval"] === true ? "record" : "interactive";
   if (mode === "interactive") {
-    assertCliUsage(values.coin === undefined && values["approved-by"] === undefined && values["content-sha256"] === undefined && values.json === undefined,
-      "--coin, --approved-by, --content-sha256 and --json need --render-brief or --record-approval");
+    assertCliUsage(values.coin === undefined && values["approved-by"] === undefined && values["content-sha256"] === undefined && values["approval-url"] === undefined && values.json === undefined,
+      "--coin, --approved-by, --content-sha256, --approval-url and --json need --render-brief or --record-approval");
     assertCliUsage(positionals.length === 1, "Exactly one coinId is required");
     const reviewer = requireCliString(values.reviewer, "--reviewer");
     assertCliUsage(reviewer === reviewer.trim(), "Reviewer must not have surrounding whitespace");
@@ -400,7 +388,10 @@ runDirectCli(import.meta.url, async () => {
   const path = resolve(SCENARIO_PATH);
   const source = readFileSync(path, "utf8");
   if (mode === "brief") {
-    assertCliUsage(values["approved-by"] === undefined && values["content-sha256"] === undefined, "--approved-by and --content-sha256 belong to --record-approval");
+    assertCliUsage(
+      values["approved-by"] === undefined && values["content-sha256"] === undefined && values["approval-url"] === undefined,
+      "--approved-by, --content-sha256, and --approval-url belong to --record-approval",
+    );
     const all = FailureScenariosByIdSchema.parse(JSON.parse(source));
     assertCliUsage(Object.hasOwn(all, coinId), `No scenario for ${coinId}`);
     const brief = buildScenarioBrief(all[coinId]!, gitBaseline(all[coinId]!));
@@ -411,9 +402,19 @@ runDirectCli(import.meta.url, async () => {
   assertCliUsage(approvedBy === approvedBy.trim(), "--approved-by must not have surrounding whitespace");
   const contentSha256 = requireCliString(values["content-sha256"], "--content-sha256");
   assertCliUsage(SHA256_PATTERN.test(contentSha256), "--content-sha256 must be 64 lowercase hex characters");
-  const { next, scenario } = recordScenarioApproval(source, { coinId, approvedBy, contentSha256, now: new Date() });
+  const approvalUrl = values["approval-url"] !== undefined
+    ? assertApprovalUrl(requireCliString(values["approval-url"], "--approval-url"))
+    : undefined;
+  const { next, scenario } = recordScenarioApproval(source, {
+    coinId, approvedBy, contentSha256, now: new Date(),
+    ...(approvalUrl !== undefined ? { approvalUrl } : {}),
+  });
   if (readFileSync(path, "utf8") !== source) throw new Error("Scenario file changed while recording; render a new brief and run approval again");
   writeFileSync(path, next);
-  const result = { coinId, approvedBy, contentSha256, reviewedAt: scenario.review.status === "approved" ? scenario.review.reviewedAt : null };
+  const result = {
+    coinId, approvedBy, contentSha256,
+    approvalUrl: scenario.review.status === "approved" ? scenario.review.approvalUrl ?? null : null,
+    reviewedAt: scenario.review.status === "approved" ? scenario.review.reviewedAt : null,
+  };
   console.log(values.json === true ? JSON.stringify(result, null, 2) : `Approved ${coinId} (${contentSha256}) for ${approvedBy}; reviewed at ${result.reviewedAt}.`);
 }, { label: "scenarios:approve", usage: USAGE });

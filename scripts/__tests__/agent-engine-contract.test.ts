@@ -33,17 +33,17 @@ describe("agent engine integration", () => {
     expect(findPreToolUseViolation(shell(command))).toBeNull();
   });
 
-  it.each(["sh -c 'cd scripts'; touch dist/marker", "cd scripts | cat; touch dist/marker", "/usr/bin/env -C .. touch dist/marker", "env -C.. touch dist/marker", "cd definitely-missing-agent-dir; touch dist/x", "cd scripts extra && touch dist/x", "cd missing && echo ok; touch dist/x"])("rejects unresolved nested/pipeline/wrapper write cwd: %s", (command) => {
-    expect(findPreToolUseViolation(shell(command, resolve("scripts")))?.rule).toBe("opaque-shell");
+  it.each(["cd scripts | cat; touch dist/marker", "/usr/bin/env -C .. touch dist/marker", "env -C.. touch dist/marker", "cd definitely-missing-agent-dir; touch dist/x", "cd scripts extra && touch dist/x", "cd missing && echo ok; touch dist/x"])("rejects unresolved pipeline/wrapper/missing-cd write cwd: %s", (command) => {
+    expect(findPreToolUseViolation(shell(command, resolve("scripts")))?.rule).toBe("protected-write");
   });
 
-  it.each(["sh -c 'cd scripts';", "cd scripts | cat;", "/usr/bin/env -C ..", "env -C.."])("does not inspect SQL under an inferred ambiguous cwd: %s", (prefix) => {
+  it.each(["cd scripts | cat;", "/usr/bin/env -C ..", "env -C.."])("does not inspect SQL under an inferred ambiguous cwd: %s", (prefix) => {
     const dir = mkdtempSync(join(tmpdir(), "pharos-hook-ambiguous-sql-"));
     try {
       mkdirSync(join(dir, "scripts"));
       writeFileSync(join(dir, "query.sql"), "SELECT 1;");
       writeFileSync(join(dir, "scripts/query.sql"), "SELECT 2;");
-      expect(["d1-remote-mutation", "opaque-shell"]).toContain(findPreToolUseViolation(shell(`${prefix} npx wrangler d1 execute stablecoin-db --remote --file query.sql`, dir))?.rule);
+      expect(findPreToolUseViolation(shell(`${prefix} npx wrangler d1 execute stablecoin-db --remote --file query.sql`, dir))?.rule).toBe("d1-remote-mutation");
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 

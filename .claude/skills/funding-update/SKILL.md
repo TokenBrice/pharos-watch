@@ -1,1 +1,0 @@
-../../../.agents/skills/funding-update/SKILL.md

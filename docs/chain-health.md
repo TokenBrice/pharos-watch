@@ -3,12 +3,12 @@
 Chain Health Score is the 0-100 composite used by `GET /api/chains`, `/chains/`, and `/chains/[chain]/` to summarize the quality and concentration of stablecoin supply on each supported chain.
 
 - **Current methodology version:** <!-- GENERATED-START: methodology-version-chain-health -->`v1.92`<!-- GENERATED-END: methodology-version-chain-health -->
-- **Runtime source:** `shared/lib/chains/health.ts` (the canonical implementation; no compatibility shim is retained)
-- **Version source:** `shared/lib/methodology-versions/registry.ts` (shared constants: `shared/lib/methodology-versions/constants.ts`)
-- **API source:** `worker/src/api/chains.ts`
+- **Runtime implementation:** shared Chain Health scoring engine
+- **Version source:** Pharos methodology version registry
+- **API surface:** `GET /api/chains`
 - **Product route:** [Chain Health](https://pharos.watch/chains/)
 - **Public changelog route:** `/methodology/chain-health-changelog/`
-- **Structured changelog:** `shared/data/methodology-changelogs/chain-health/`
+- **Structured changelog:** maintained in the Pharos Chain Health changelog archive
 
 ## Inputs
 
@@ -16,13 +16,13 @@ Chain Health Score is the 0-100 composite used by `GET /api/chains`, `/chains/`,
 
 The expected roster follows the supply generation, including dated entries and exits. `supplyCoverage.missingAssetIds` lists absent core members. They count as exclusions and carry no invented chain balances. Cached results expire at the earliest applicable supply, quote, reference, trading session or Safety evidence boundary.
 
-The Chain Environment factor reads the static L2BEAT chain-risk snapshot in `shared/lib/chains/l2beat-risk.ts` before using the legacy Pharos resilience tier. The snapshot is sourced from `https://l2beat.com/api/scaling/summary` and is not fetched live at request time.
+The Chain Environment factor reads a static L2BEAT chain-risk snapshot before using the legacy Pharos resilience tier. The snapshot is sourced from `https://l2beat.com/api/scaling/summary` and is not fetched live at request time.
 
 The response reports the V9 dependency as degraded, stale, or unavailable as appropriate and switches to `no-store`; it never carries stale or held ratings into Chain Health.
 
 The frontend chain profile reads `GET /api/chains?chain=<chainId>` through `useChainDetail()`. Its summary, composition, backing breakdown, and stablecoin table use that single Worker-owned generation; it does not fetch or reconcile a separate `/api/stablecoins` snapshot.
 
-`chain_supply_history` is an internal forward-only baseline, not an `/api/chains` input; [Supply Snapshot](./supply-snapshot.md#chain_supply_history) owns collection and the public-activation gate, including approval of an explicit UTC baseline strictly after 2026-04-08. Since v1.92 that history labels each row `complete` or `partial` (with named missing contributors); readers admit only complete or legacy `NULL` rows, and the live score is unchanged.
+`chain_supply_history` is an internal forward-only baseline, not an `/api/chains` input; public activation requires an approved UTC baseline strictly after 2026-04-08. That history labels each row `complete` or `partial` (with named missing contributors); readers admit only complete or legacy `NULL` rows, and the live score is unchanged.
 
 ## Formula
 
@@ -43,7 +43,7 @@ The weighted total is rounded to the nearest integer only after the [quality](#n
 | Factor             | Weight | Source                                                                   | Semantics                                                                                                                                                                                                                                                                |
 | ------------------ | -----: | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `quality` | 30% | fresh accepted Safety Score publication | Supply-weighted average over rated supply only; [Not-Rated Policy](#not-rated-policy) owns admission. |
-| `chainEnvironment` |    20% | L2BEAT snapshot first, then `shared/lib/chains/index.ts` resilience tier | Matched L2BEAT scaling projects use `40%` stage score plus `60%` average risk sentiment across Sequencer Failure, State Validation, Data Availability, Exit Window, and Proposer Failure. Unmatched chains fall back to tier `1 -> 100`, tier `2 -> 60`, tier `3 -> 20`. |
+| `chainEnvironment` |    20% | L2BEAT snapshot first, then Pharos chain resilience tier | Matched L2BEAT scaling projects use `40%` stage score plus `60%` average risk sentiment across Sequencer Failure, State Validation, Data Availability, Exit Window, and Proposer Failure. Unmatched chains fall back to tier `1 -> 100`, tier `2 -> 60`, tier `3 -> 20`. |
 | `concentration`    |    20% | chain supply shares                                                      | `100 * (1 - HHI)`. A single dominant coin scores `0`; an even N-way split approaches `100 * (1 - 1/N)`.                                                                                                                                                                  |
 | `pegStability` | 20% | cached prices + peg rates | Observed-supply-weighted proximity from `deriveDepegSignal(...)`; flagged NAV tokens are excluded; [Peg Coverage](#peg-coverage) owns denominator and composite admission. |
 | `backingDiversity` |    10% | active stablecoin backing flags                                          | Normalized Shannon entropy across the two active backing cohorts: `rwa-backed` and `crypto-backed`. Coins without backing metadata are excluded.                                                                                                                         |
@@ -58,7 +58,7 @@ Eligible supply includes held, stale and otherwise unpriced comparisons. When FX
 
 A published current peg projection must match the quote clock for a scheduled peg. Fixed USD uses the dollar identity even when the quote is unavailable, so that supply counts in `noUsablePriceSupplyUsd`. A legacy reading uses the unrounded observed price and eligible reference for supply weighting. An explicit unavailable reading keeps the allocation in eligible supply and withholds its contribution to observed supply.
 
-Every chain row carries `pegStabilityCoverage`, computed by `assessPegStability(...)` in `shared/lib/chains/health.ts` against the chain's **positive supply excluding flagged NAV tokens** (every other coin on the chain, including coins with no peg reference, so missing-reference supply cannot inflate coverage):
+Every chain row carries `pegStabilityCoverage`, computed against the chain's **positive supply excluding flagged NAV tokens** (every other coin on the chain, including coins with no peg reference, so missing-reference supply cannot inflate coverage):
 
 | Field                     | Meaning                                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -87,7 +87,7 @@ Activation requires observed nullable-compatible Worker/Pages readiness; rollbac
 
 ## L2BEAT Snapshot
 
-L2BEAT is a static methodology input, not a live dependency. `resolveL2BeatProjectId()` in `shared/lib/chains/l2beat-risk.ts` owns explicit Pharos-to-project aliases; public slugs are not inferred project IDs.
+L2BEAT is a static methodology input, not a live dependency. Explicit Pharos-to-project aliases map tracked networks to L2BEAT project IDs; public slugs are not inferred project IDs.
 
 Stage scores are `Stage 2 -> 100`, `Stage 1 -> 80`, `Stage 0 -> 55`, and `Not applicable` / `Under review -> 50`. Risk sentiments score as `good -> 100`, `warning -> 60`, `bad -> 20`, and neutral/under-review values as `50`.
 
@@ -104,13 +104,13 @@ These are available manual maintenance tools; unscheduled does not mean disabled
 
 ## Update Contract
 
-When Chain Health behavior changes, update these files together:
+When Chain Health behavior changes, update these surfaces together:
 
-1. `shared/lib/chains/health.ts`, `shared/lib/chains/l2beat-risk.ts`, and `shared/lib/depeg-signals.ts` (shared peg-deviation primitive) if exports change
-2. `shared/lib/methodology-versions/registry.ts` and `shared/lib/methodology-versions/constants.ts` if exports change
-3. `docs/chain-health.md`
-4. `shared/data/methodology-changelogs/chain-health/`
-5. `docs/chains-page.md`
-6. `docs/api-reference.md` (`GET /api/chains`; generated from `scripts/maintenance/generate-api-reference.ts`)
+1. Chain Health scoring, L2BEAT risk mapping, and shared peg-deviation primitives when logic changes
+2. Methodology version registry and canonical version constants when versions bump
+3. This specification
+4. Structured Chain Health changelog archive
+5. Chains overview and per-chain page documentation
+6. Public API reference (`GET /api/chains`) when response shape changes
 7. `/methodology` Chain Health copy and changelog route when user-facing methodology text changes
-8. `src/app/chains/page.tsx` and `src/app/chains/[chain]/client.tsx` if any user-facing factor labels or weights change
+8. `/chains/` overview and `/chains/[chain]/` detail UI surfaces if any user-facing factor labels or weights change

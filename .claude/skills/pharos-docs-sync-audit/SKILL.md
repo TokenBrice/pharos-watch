@@ -1,1 +1,0 @@
-../../../.agents/skills/pharos-docs-sync-audit/SKILL.md

@@ -24,7 +24,7 @@ import {
   type GateReport,
   type OutputWriter,
 } from "../lib/report-violations.mts";
-import { PATH_FAMILIES, enumerateDocReferences, matchesOwnershipGlob } from "../lib/doc-ownership-registry.mts";
+import { PATH_FAMILIES, matchesOwnershipGlob } from "../lib/doc-ownership-registry.mts";
 import { hasStaticGuardBaselineEntry } from "../lib/static-guard-baseline.mjs";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { readPrTestPlan } from "../lib/pr-test-plan.mts";
@@ -448,30 +448,24 @@ function formatNpmFailure(result: ExecutionResult): string {
 export function hasOwnedDocsImpact(changedFiles: readonly string[]): boolean {
   return changedFiles.some((file) => {
     if (file.startsWith("docs/") || file === "README.md" || file === "CLAUDE.md") return false;
-    return PATH_FAMILIES.some(
-      (family) => enumerateDocReferences(family, { includeBackground: false }).length > 0 &&
-        family.sourceGlobs.some((glob) => matchesOwnershipGlob(file, glob)),
-    );
+    return PATH_FAMILIES.some((family) => family.sourceGlobs.some((glob) => matchesOwnershipGlob(file, glob)));
   });
 }
 
 // Typed lint runs in its own matrix lane (`static-typed-lint`) with a full
-// 16 GB runner heap. In `static-compile`, cap the compiler pool at 2 concurrent
-// typecheckers (or 1 if a typed-lint leaf is ever scheduled alongside them) so
-// `typecheck:worker` (~9.5 GiB peak) + sibling typechecks stay inside runner RAM.
-const COMPILE_MAX_PARALLEL = 2;
-const TYPED_LINT_COMPILE_MAX_PARALLEL = 1;
+// 16 GB runner heap. In `static-compile`, `lint` / `lint:changed` already runs
+// concurrently on the sequential track, so cap the compiler pool at 1 active
+// typechecker (`typecheck:worker` peaks ~9.5 GiB; overlapping it with
+// `typecheck:tests` + ESLint OOM-kills 16 GiB hosted runners with exit 143).
+const COMPILE_MAX_PARALLEL = 1;
 
 export function resolvePrStaticMaxParallel(
-  parallel: readonly PrStaticCheckCommand[],
+  _parallel: readonly PrStaticCheckCommand[],
   configured: number,
   group?: PrStaticCheckGroup,
 ): number {
   if (group === "compile") {
-    const cap = parallel.some((command) => Boolean(TYPED_LINT_STATIC_CHECKS[command.name]))
-      ? TYPED_LINT_COMPILE_MAX_PARALLEL
-      : COMPILE_MAX_PARALLEL;
-    return Math.min(configured, cap);
+    return Math.min(configured, COMPILE_MAX_PARALLEL);
   }
   return configured;
 }

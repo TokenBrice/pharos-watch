@@ -22,7 +22,7 @@ import { parseJson } from "../json-parse";
  *
  * One row per (subject lane, screening set, pinned block window). The row family
  * lives in the generic `cache` table, whose schema is owned by the baseline
- * migration (`docs/process/worker-infrastructure-appendix.md#cache-table`), so a
+ * migration (`docs/worker-infrastructure.md#cache-table`), so a
  * new key family needs no migration.
  *
  * The pinned `windowEndSec` is the freshness witness (R3), never the producer or

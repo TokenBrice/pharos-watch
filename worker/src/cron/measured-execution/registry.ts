@@ -86,9 +86,9 @@ const DEX_MEASURED_EXECUTION_DEPLOYMENTS: readonly DexMeasuredExecutionDeploymen
     factoryAddress: "0xafe208a311b21f13ef87e33a90049fc17a7acdec",
     expectedFactoryCodeHash: "0x5960f2f785dd273f0eeb9624f32a9f93bd1560dc1335171d22411d48296d79b3",
   },
-  // Official Uniswap Monad deployment registry; collection only.
-  // Runtime/factory linkage pinned 2026-10-21 at Monad 115358664:
-  // docs/process/dex-liquidity-appendix.md#monad-uniswap-v3-shadow-enrollment
+  // Official Uniswap Monad deployment list (https://docs.uniswap.org/contracts/v3/reference/deployments/monad-deployments);
+  // collection only via shadowChains (absent from ACTIVE_QUOTER_V2_DEPLOYMENT_KEYS).
+  // Runtime/factory linkage pinned 2026-10-21 at Monad 115358664.
   {
     adapterProfileId: "uniswap-v3-quoter-v2",
     protocol: "uniswap-v3",
@@ -163,8 +163,9 @@ const DEX_MEASURED_EXECUTION_DEPLOYMENTS: readonly DexMeasuredExecutionDeploymen
     factoryAddress: "0x4b2ab38dbf28d31d467aa8993f6c2585981d6804",
     expectedFactoryCodeHash: "0x98cde3564f540d7529feb2c697e2d79b85e3bc864d088ebe09fd5dcfc60a5c0e",
   },
-  // Official address provenance and collection/admission boundary:
-  // docs/process/dex-liquidity-appendix.md#wave-4-reviewed-v3-fork-shadow-collection-2026-10-05
+  // Wave 4 reviewed V3-fork shadow collection (2026-10-05); collection only in daily EVM shadow.
+  // Official provenance: HyperSwap (https://docs.hyperswap.exchange/docs/amm/contracts/hyper-evm/v3/)
+  // and Kodiak (https://documentation.kodiak.finance/overview/kodiak-contracts).
   {
     adapterProfileId: "hyperswap-v3-quoter-v2",
     protocol: "hyperswap-v3",
@@ -184,8 +185,8 @@ const DEX_MEASURED_EXECUTION_DEPLOYMENTS: readonly DexMeasuredExecutionDeploymen
     expectedFactoryCodeHash: "0x890bf10c470ed585d15232302989f948304f2b2dac33807ed242746faab9eac3",
   },
   // Aero (dromos-labs/metadex-slipstream-public deployment-addresses/cl-*.json);
-  // collection only. Runtime pins 2026-10-23 at base 52996232, ethereum 26257261, optimism 158591517, arbitrum 517619170, robinhood 96164301, arc 27499592:
-  // docs/process/dex-liquidity-appendix.md#aero-slipstream-metaquoter-shadow-enrollment-2026-10-23
+  // collection only (2026-10-23 shadow enrollment; enrichment excludes Aero to preserve P4 coverage).
+  // Runtime pins 2026-10-23 at base 52996232, ethereum 26257261, optimism 158591517, arbitrum 517619170, robinhood 96164301, arc 27499592.
   {
     adapterProfileId: "aero-slipstream-metaquoter",
     protocol: "aero-slipstream",

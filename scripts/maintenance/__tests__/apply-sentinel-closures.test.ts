@@ -9,6 +9,7 @@ import {
 } from "../../../worker/scripts/check-safety-score-v9-ledger-sentinels";
 import {
   CURATION_LEDGER_DECISION_FIELDS,
+  compactCurationLedger,
   parseCurationLedger,
   serializeCurationLedger,
   serializeCurationLedgerSegment,
@@ -576,6 +577,25 @@ describe("sentinel closure applier", () => {
       writeFileSync(at("l.json"), segs[0]!);
       expect(() => runBoth(at("l.json"))).toThrow("both exist");
       expect(() => runBoth(at("l"))).toThrow("both exist");
+
+      // Compacted base 0000.json -> sentinel check -> closure apply writes 0001.json cleanly.
+      mkdirSync(at("c"));
+      const full = makeLedger([
+        fixtureDecision({ reviewedAt: "2026-09-01", evidence: ["s1"] }),
+        fixtureDecision({ reviewedAt: "2026-09-15", evidence: ["s2"] }),
+        fixtureDecision({ reviewedAt: "2026-10-01", evidence: ["s3"] }),
+      ]);
+      const compactedBytes = serializeCurationLedger(compactCurationLedger(full, { compactedAt: "2026-12-28" }));
+      writeFileSync(at("c/0000.json"), compactedBytes);
+      const compactedOpts = { segment0000Sha256: sha256Hex(compactedBytes) };
+      runV9LedgerSentinelCheckCli([...reg, at("c"), "--replay", at("replay.json"), "--output", at("out-c.json")], {
+        readJson: (path) => ({ value: JSON.parse(read(path)), sha256: sha256Hex(read(path)) }),
+        writeText: writeFileSync, stdout: output, stderr: output, ledgerReadOptions: compactedOpts,
+      });
+      expect(runApplySentinelClosuresCli(["--resolutions", at("out-c.json"), ...reg, at("c"), "--write"], {
+        stdout: output, ledgerReadOptions: compactedOpts,
+      })).toMatchObject({ booked: 1, ledgerDecisions: 2, dryRun: false });
+      expect(readdirSync(at("c"))).toEqual(["0000.json", "0001.json"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

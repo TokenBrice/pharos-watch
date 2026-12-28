@@ -1,1 +1,0 @@
-../../../.agents/skills/stablecoin-runtime-price-marketcap-gate/SKILL.md

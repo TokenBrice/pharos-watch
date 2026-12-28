@@ -1,6 +1,6 @@
 # Morpho Lender Collateral-Book Observations
 
-Introduced in Safety Score v10.19. Reserve sync context: [live-reserves appendix](live-reserves-appendix.md#snapshot-metadata-and-warning-effects).
+Introduced in Safety Score v10.19. Reserve sync context: [Live Reserves](../live-reserves.md).
 
 ## Observation contract
 
@@ -10,7 +10,7 @@ Deployment census identity is canonical `chain:vault`: distinct vaults on one ch
 
 Every deployment/token/code/selector pin, acquisition/block clock, generation and digest is frozen. Idle + included claims must equal `realAssetsRaw ?? totalAssetsRaw` exactly with the same allocation denominator; no dust plug/tolerance. Off-list source-excluded positions are not added, without declaring zero economic value.
 
-MetaMorpho V1/V1.1 excludes donated skimmable cash from NAV: wallet reads remain required, only proven nonborrowable idle-market claims count. Capacity uses validated API liquidity, never donated-wallet floor/uplift/fallback. VaultV2 includes root cash and independently verifies rate-capped distributed NAV; real-minus-distributed assets are a buffer, not unexplained residual. See [V1](https://github.com/morpho-org/metamorpho/blob/main/src/MetaMorpho.sol) and [V2](https://github.com/morpho-org/vault-v2/blob/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol#L609-L633). Exact smoke values live in `worker/src/cron/reserve-adapters/__tests__/morpho-lender-book.test.ts` (`SMOKE_PIN` 26192161); Steakhouse USDG's distinct `rpc-unavailable` observation is in [retained evidence](live-reserves-appendix.md#retained-adverse-evidence).
+MetaMorpho V1/V1.1 excludes donated skimmable cash from NAV: wallet reads remain required, only proven nonborrowable idle-market claims count. Capacity uses validated API liquidity, never donated-wallet floor/uplift/fallback. VaultV2 includes root cash and independently verifies rate-capped distributed NAV; real-minus-distributed assets are a buffer, not unexplained residual. See [V1](https://github.com/morpho-org/metamorpho/blob/main/src/MetaMorpho.sol) and [V2](https://github.com/morpho-org/vault-v2/blob/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol#L609-L633). Exact smoke values live in `worker/src/cron/reserve-adapters/__tests__/morpho-lender-book.test.ts` (`SMOKE_PIN` 26192161).
 
 Serial acquisition follows ordinary reads: earlier of start+20 seconds or authoritative deadline−250 ms. No allowance means unavailable without I/O. One request at a time, ≤32 calls/batch, ≤16 adapters/128 markets/deployment, finalized-hash recheck/no latest preserves connection peaks. Freshness is older acquisition/block time, inclusive 28,800 seconds/zero future. Unavailable has no partial scoring deployments and identifies reason/failed deployment; legacy absence is not empty/all-idle success.
 

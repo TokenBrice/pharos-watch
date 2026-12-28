@@ -136,7 +136,6 @@
     "check:cron-sync": "node --import tsx scripts/ci/check-cron-schedule-sync.ts",
     "check:worker-config": "node --import tsx scripts/ci/check-worker-wrangler-config.ts",
     "agent:route": "node --import tsx scripts/ci/pharos-change-contract.ts",
-    "doc-ownership:edit": "node --import tsx scripts/maintenance/doc-ownership-edit.ts",
     "agent:worktree": "node --import tsx scripts/maintenance/agent-worktree.ts",
     "agent:setup": "node --import tsx scripts/maintenance/setup-agent-hooks.ts",
     "check:frozen-invariants": "node --import tsx scripts/ci/check-frozen-invariants.ts",

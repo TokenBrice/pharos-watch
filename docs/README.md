@@ -5,7 +5,8 @@ Pharos documentation entry point. Code, schemas, registries and checked runtime 
 ## Start Here
 
 - [../README.md](../README.md) - repository overview, local setup, and contribution/security pointers
-- [process/agent-start-here.md](./process/agent-start-here.md) - canonical routing, harness workflow, and handoff guidance
+- [../AGENTS.md](../AGENTS.md) - repository map, non-lintable invariants, Operator stop rule, and verification flow
+- [process/harness-and-hooks.md](./process/harness-and-hooks.md) - agent skills layout, harness configuration, and local PreToolUse hooks
 - [architecture.md](./architecture.md) - runtime boundaries, host model, and architectural decisions
 - [frontend-runtime-and-seo.md](./frontend-runtime-and-seo.md) - frontend chrome/loading, runtime host and env rules, metadata/crawl ownership, Pages Function endpoints and static feeds
 - [data-flow-map.md](./data-flow-map.md) - source-to-cron-to-API-to-page flow map
@@ -26,7 +27,7 @@ Public and internal material can share a source file only when the public text r
 
 ## Engineering Entry Points
 
-Use [Agent Start Here](./process/agent-start-here.md), the canonical source-to-document routing guide for engineering changes. The [Audiences](#audiences) section above provides the audience-level entry points.
+Use [AGENTS.md](../AGENTS.md) and the nearest scoped `AGENTS.md` for repository rules, and the [Audiences](#audiences) table above to locate documentation. Optional `npm run agent:route -- --file <path>` lists matching checks, declared tests, and runbooks.
 
 Route-specific contracts use descriptive filenames such as `homepage.md`, `*-page.md`, `stablecoin-detail-page.md`, and `status-dashboard.md`. Find the owning route doc from Agent Start Here or with:
 
@@ -88,7 +89,7 @@ Complete coverage of `docs/runbooks/` and `docs/incident-response/`. Labels and 
 
 <!-- GENERATED-END: runbook-index -->
 
-Repeatable operating policies live under `docs/process/`; [route a task](./process/agent-start-here.md#2-route-a-task) to select the owner rather than a parallel process/skill inventory.
+Repeatable operating policies live under `docs/process/`; use `rg` across `docs/process/` or check [Harness and Hooks](./process/harness-and-hooks.md) for skills and hooks.
 
 ## Methodology History
 
@@ -100,16 +101,15 @@ Historical Markdown timeline files are intentionally not maintained.
 
 - **R1 — Keep contracts timeless.** Put dated history in changelogs, immutable git pins or sidecars.
 - **R2 — State semantics, not copies.** Generated blocks are the only sanctioned copies of source-owned values.
-- **R3 — Give each contract one authority.** Route any live appendix contract through the ownership registry.
+- **R3 — Give each contract one authority.** Keep one owning document per runtime or pipeline contract and link instead of duplicating.
 - **R4 — Keep public docs self-contained.** Link only to public-manifest sources or absolute URLs.
 - **R5 — State status and acceptance once.** Link every other mention to that authority.
-- `check:verified-doc-links` checks new version headings and “Since” notes outside changelogs and appendices (R1), new internal links and paths in raw public docs (R4), ADR metadata (R5) and inline path citations. Use `--audit-public` to list all R4 findings.
+- `check:verified-doc-links` checks new version headings and “Since” notes outside changelogs and appendices (R1), new internal links and paths in raw public docs (R4), local links/anchors, and inline path citations. Use `--audit-public` to list all R4 findings.
 - Explain durable behavior and non-obvious invariants. Skip obvious component trees and implementation order. Link to or generate volatile inventories.
-- At 50 KiB or 400 lines, add a top `Agent navigation` block with headings and grep hints for section reads. Public HTML hides it and Markdown keeps it. Keep [API reference](./api-reference.md) near 1,500 lines.
+- At 50 KiB or 400 lines, add a top `Agent navigation` block with live headings for section reads. Public HTML hides it and Markdown keeps it. Keep [API reference](./api-reference.md) near 1,500 lines.
 - Keep temporary audits, calibration captures, screenshots, and handoffs under ignored `/agents/` paths.
 - Put repeatable operating policy in `docs/process/` and incident remediation in `docs/runbooks/`.
-- Label each incident page in [doc-ownership.json](./doc-ownership.json) with `runbook` applicability (`symptom`, `procedure` or `reference`). Run `node --import tsx scripts/maintenance/generate-runbook-index.ts`. It deduplicates matching references across mappings and selectors and rejects conflicts or incomplete coverage.
-- [Route A Task](./process/agent-start-here.md#2-route-a-task) owns reading selectors, `--context` and the six-ref cap. Router warnings preserve required refs and the full check plan.
+- Label each incident page in [doc-ownership.json](./doc-ownership.json) (`runbooks`) with applicability (`symptom`, `procedure` or `reference`). Run `node --import tsx scripts/maintenance/generate-runbook-index.ts` to regenerate the index above.
 - Add a new document only when no existing owner can hold the durable material cleanly.
 
 ## Validation

@@ -1,8 +1,6 @@
-import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { PR_PREPARE_BUDGET_SECONDS, PR_LANES } from "../../lib/pr-lanes.mts";
 import {
@@ -280,17 +278,11 @@ describe("weekly CI report", () => {
       addedTestLog: addedLog,
       addedTestSizes: { "scripts/__tests__/new.test.ts": 2_048 },
       codeBytes: summarizeCodeBytes([{ path: "src/a.ts", bytes: 1_000 }, { path: "src/a.test.ts", bytes: 910 }]),
-      routeBudgets: [
-        { file: "worker/src/api/a.ts", mode: "auto", class: "worker-api", status: "over-budget", bytes: 76_001 },
-        { file: "src/components/a.tsx", mode: "contract", class: "local-frontend", status: "over-budget", bytes: 24_200 },
-        { file: "worker/src/api/b.ts", mode: "contract", class: "worker-api", status: "within-budget", bytes: 76_000 },
-      ],
       issues: sampleIssues,
     }));
     expectMarkdown(markdown, "Source run: https://example.test/run/1", "1 file(s) exceed the 10 s per-file budget", "| `scripts/__tests__/slow.test.ts` | 25.0 s |");
     expectMarkdown(markdown, "3 test file(s) added.", "2 added file(s) could not be measured", "Census is commit-dated:");
-    expectMarkdown(markdown, "ratio 0.91", "2 of 3 tracked single-file route signatures", "| worker-api | 76000 | 1 | 2 |");
-    expect(markdown).toMatch(/src\/components\/a.tsx[^\n]+200 B over ceiling\.[\s\S]+worker\/src\/api\/a.ts[^\n]+1 B over ceiling\./);
+    expect(markdown).toContain("ratio 0.91");
     expectMarkdown(markdown, "## Issue hygiene (7d)", "Opened 2, closed 3 (currently closed, latest closure in window; net -1); 13 open total (3 actionable, 8 standing tracker(s), 1 calendar >7d, 1 upstream-wait).", "| `ops:followup` | 2 |");
     expectMarkdown(markdown, "| `ops:calendar` | 3 |", "| `ops:upstream-wait` | 2 |", "| `ops:decision` | 1 |");
     expect(markdown).toContain("| `bug` | 1 |");
@@ -321,7 +313,6 @@ describe("weekly CI report", () => {
       expect(missingMd).toContain("`test-timings:not-supplied`");
       expect(missingMd).toContain("`added-test-files:not-supplied`");
       expect(missingMd).toContain("`tracked-files:unavailable:");
-      expect(missingMd).toContain("`route-context:unavailable:checkout-mismatch`");
       expect(missingMd).toContain("`issues:not-supplied`");
 
       const issuesPath = join(root, "issues.json");
@@ -342,47 +333,6 @@ describe("weekly CI report", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
-
-  it("measures the reporting checkout and publishes through parser failures", async () => {
-    const execFileAsync = promisify(execFile);
-    const root = mkdtempSync(join(tmpdir(), "pharos-ci-weekly-"));
-    const input = join(root, "empty.json");
-    const args = ["--experimental-strip-types", "scripts/maintenance/report-ci-weekly.ts",
-      "--runs", input, "--jobs", input, "--since", "2026-10-26T00:00:00Z"];
-    const run = async (extra: Record<string, string> = {}) => (await execFileAsync(process.execPath, args, {
-      encoding: "utf8", env: { ...process.env, ROUTE_PARSER_INSTALL_OUTCOME: "", ...extra },
-    })).stdout;
-    try {
-      writeFileSync(input, "[]");
-      const without = (name: string) => `--import=data:text/javascript,${encodeURIComponent(`import { registerHooks } from 'node:module';
-        registerHooks({ resolve(specifier, context, next) {
-          if (specifier === '${name}') throw Object.assign(new Error('Missing ${name}'), { code: 'ERR_MODULE_NOT_FOUND' });
-          return next(specifier, context);
-        } });`)}`;
-      const withoutYaml = { NODE_OPTIONS: without("yaml") };
-      const stalledMeasurement = `import childProcess from 'node:child_process';
-        import { syncBuiltinESMExports } from 'node:module';
-        if (process.argv.includes('--measure-route-budgets')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10_000);
-        const { spawnSync } = childProcess;
-        childProcess.spawnSync = (command, args, options) => {
-          if (options.timeout !== 60_000 || options.killSignal !== 'SIGKILL') throw new Error('Missing measurement deadline');
-          return spawnSync(command, args, { ...options, timeout: 50 });
-        };
-        syncBuiltinESMExports();`;
-      const [measured, installFailed, missingGfm, timedOut] = await Promise.all([
-        run(withoutYaml),
-        run({ ...withoutYaml, ROUTE_PARSER_INSTALL_OUTCOME: "failure" }),
-        run({ NODE_OPTIONS: without("./doc-markdown.mts") }),
-        run({ NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(stalledMeasurement)}` }),
-      ]);
-      expect(measured).toMatch(/\d+ of [1-9]\d* tracked single-file route signatures[\s\S]+\| worker-api \| 76000 \| \d+ \| [1-9]\d* \|/);
-      expect(installFailed).toContain("`route-context:unavailable:parser-install-failed`");
-      expect(missingGfm).toContain("`route-context:unavailable:measurement-failed`");
-      expect(timedOut).toContain("`route-context:unavailable:measurement-timeout`");
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  }, 70_000);
 });
 
 function run(id: number, branch: string, conclusion: string | null, attempt = 1): Run {

@@ -1,1 +1,0 @@
-../../../.agents/skills/review-registry-renewal/SKILL.md

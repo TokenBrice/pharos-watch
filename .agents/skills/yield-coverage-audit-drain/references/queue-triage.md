@@ -28,7 +28,7 @@ Retired protocol-native sources are owned by [Tier 2.5](../../../../docs/yield-i
 3. Use existing Pharos chain IDs from `shared/types/chain-identity.ts`; never invent a chain identifier.
 4. When a live pool is valid but belongs to a different tracked asset, add a guard to `AUTO_LENDING_COLLISION_BLOCKLIST`.
 5. A safety-bypass candidate needs a code comment saying why the bypass is limited and why that exact pool is acceptable.
-6. Reviewing or adding an on-chain reader follows [Pinned On-Chain Evidence](../../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence).
+6. Reviewing or adding an on-chain reader follows [Pinned On-Chain Evidence](../../../../docs/process/pinned-onchain-evidence.md).
 
 ## Authored Config Targets
 

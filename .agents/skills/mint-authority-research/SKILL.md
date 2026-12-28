@@ -25,7 +25,6 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 - **Agent:** researches with pinned reads and authors the profile and coupled Bridge Risk controls inside the approved scope.
 - **Cross-model review:** scorer, schema and reader changes.
 - **Operator:** approves score-affecting profile or control changes, with grades before and after.
-- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
@@ -38,7 +37,7 @@ Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contra
 
 - Read [5f. Mint Authority review](../../../docs/process/adding-a-stablecoin.md#5f-mint-authority-review), [Mint Authority and Bridge Risk ownership](../../../docs/stablecoin-data.md#mint-authority-and-bridge-risk-ownership), [Mint Authority Review](../../../docs/stablecoin-data.md#mint-authority-review), and [Current V9 scope](../../../docs/mint-authority-scoring.md#current-v9-scope) with the posture or process sections it applies. `shared/types/stablecoin-meta-control-schemas.ts` owns the shape; the source file wins.
 - Write only `mintAuthority` in `shared/data/stablecoins/domains/mint-authority/<id>.json` and, for bridge coupling, `bridgeRouteRisk` in `shared/data/stablecoins/domains/risk-review/<id>.json`. Never author these fields in the base coin file ([domain ownership](../../../docs/process/stablecoin-research-sidecars.md#domain-ownership)).
-- Evidence is primary sources plus pinned reads under [Pinned On-Chain Evidence](../../../docs/process/agent-artifacts.md#pinned-on-chain-evidence): the exact native mint path, every role holder, proxy, implementation and admin, caps and who can raise them, Safe threshold, owners, modules and guards, timelock delay and exercise clock, key custody, incidents. The audits check breadth and ownership; they discover no facts.
+- Evidence is primary sources plus pinned reads under [Pinned On-Chain Evidence](../../../docs/process/pinned-onchain-evidence.md): the exact native mint path, every role holder, proxy, implementation and admin, caps and who can raise them, Safe threshold, owners, modules and guards, timelock delay and exercise clock, key custody, incidents. The audits check breadth and ownership; they discover no facts.
 - Unknown is not reviewed absence, and a failed read proves neither. Record what stays unknown as a scoped question on the exact control.
 - Route by capability: native issuance belongs to Mint Authority, representations and transfer machinery to Bridge Risk. Never author the same capability in both, invent a native route, or copy a parent's or sibling's qualification.
 - Never target a grade, add relief the evidence does not show, or refresh a review date without re-reading the evidence.

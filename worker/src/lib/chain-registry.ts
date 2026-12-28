@@ -302,7 +302,7 @@ const SOLANA_PUBLIC_RPC_CHAIN_ID = "solana";
  * Incumbent-registry chains (including xlayer via Alchemy/public registry) attach Dwellir without this set.
  * Blast halted 2026-11-04. Flow re-admitted state-only 2026-12-21: 28/28 runs,
  * 27/27 matching states, 25 discriminating sentinels, p95 lag 6 <= 6 (finalized tag verified).
- * See worker-infrastructure-appendix routing. */
+ * See docs/worker-infrastructure.md#module-initialization for RPC routing boundaries. */
 export const DWELLIR_ONLY_REGISTRY_CHAINS: ReadonlySet<string> = new Set([
   "linea", "zksync", "stable", "megaeth", "worldchain", "scroll", "unichain",
   "flow", "manta", "cronos", "pulsechain", "immutable-zkevm", "boba", "astar", "taiko",
