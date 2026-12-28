@@ -821,6 +821,21 @@ describe("pricing canaries", () => {
         expect(writtenProviders.binance, `${label} (${generations}g) watermark preserved`).toEqual({ baseline: 8, active: true });
       }
     }
+    // A malformed prior row must not count as a prior zero/half generation toward a single-generation current zero or reviewed block.
+    for (const [label, curEntry] of [
+      ["unreviewed 0/8 after null prior", py(8, 0, { status: "zero" })],
+      ["reviewed block after null prior", hosts(403, 451)],
+    ] as const) {
+      const curRow = stablecoinsRunRows({ startedAt: NOW - 60, pricingYield: { providers: { ...YIELD_OK.providers, binance: curEntry } } })[0]!;
+      const prevRow = stablecoinsRunRows({ startedAt: NOW - 960, pricingYield: { providers: { ...YIELD_OK.providers, binance: null } } })[0]!;
+      const db = pricingDb([curRow, prevRow]);
+      const outcome = await zeroYield.run(db, NOW, binanceOutageCtx);
+      expect(outcome.status, label).toBe("ok");
+      expect(outcome.metadata, label).not.toHaveProperty("acknowledgedProviders");
+      const wmWrite = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+      const written = wmWrite ? (JSON.parse(String(wmWrite.binds[1])) as { providers: Record<string, { baseline: number; active: boolean }> }).providers : {};
+      expect(written.binance?.active ?? false, `${label} watermark inactive`).toBe(false);
+    }
     // Coherent fallback skip (no work attempted, no block metadata) stays healthy without being acknowledged.
     const coherentSkip = await fixture({ configured: 8, attempted: 0, resolved: 0, status: "not-run" });
     expect(coherentSkip.status).toBe("ok");

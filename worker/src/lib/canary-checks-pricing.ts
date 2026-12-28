@@ -682,7 +682,7 @@ async function checkPricingProviderZeroYield(
         continue;
       }
       const prev = previousMap?.[provider];
-      const prevRan = prev != null && !isCoherentNotRunProviderYield(prev);
+      const prevRan = prev != null && !prev.countersMalformed && !isCoherentNotRunProviderYield(prev);
       const stored = priorWatermarks[provider];
       const baseline = stored?.baseline ?? Math.max(cur.resolved, prevRan ? prev.resolved : 0);
 
