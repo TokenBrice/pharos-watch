@@ -1,3 +1,4 @@
+import { matchesExecutionToken } from "../../../lib/price-execution-sources";
 import { describe, expect, it, vi } from "vitest";
 
 const logWorkerEventMock = vi.hoisted(() => vi.fn());
@@ -199,18 +200,27 @@ describe("measured execution target inventory", () => {
   it("sizes registered Aero sells independently of spot", () => {
     const factoryAddress = "0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2";
     const pool: DexApiPool = { ...directPool("pancakeswap"), source: "aero-slipstream", factoryAddress, tickSpacing: 32767, tvlUsd: 5e4, price: 5, ratioObservedAtSec: 99 };
-    const [a, b] = pool.tokens;
+    const [a, b] = pool.tokens, ids = ethIds();
     const marks = new Map([["usdc-circle", .8], ["usdt-tether", 1]]);
     const build = (patch: Partial<DexApiPool> = {}) => [...buildAeroPricingProbeTargets({
       pools: [{ ...pool, ...patch }], primaryPriceById: marks, stablecoinPriceById: marks, nowSec: 100,
-      chainAddressToId: ethIds(),
+      chainAddressToId: ids,
     }).values()];
     const [target] = build();
+    expect(matchesExecutionToken("usdc-circle", "ethereum", target.tokenIn)).toBe(true);
+    expect(matchesExecutionToken("usdt-tether", "ethereum", target.tokenIn)).toBe(false);
     expect(build()).toMatchObject([{ capturedAt: 99, pricingFactoryAddress: factoryAddress, tokenIn: { referencePriceUsd: .8 }, tokenOut: { referencePriceUsd: 1 } }]);
     for (const v of [target.tokenIn.marketMark, target.hookAddress, target.feePips, target.carriedFromSnapshot]) expect(v).toBeUndefined();
     for (const patch of [{ factoryAddress: POOL }, { tickSpacing: 32768 }, { tickSpacing: 0 }, { tickSpacing: 1.5 },
       { tokens: [b, a] }, { tokens: [a, a] }, { tokens: [{ ...a, decimals: 18 }, b] }, { tvlUsd: 49999 },
       { tvlUsd: Infinity }, { poolAddress: "0x" + "0".repeat(40) }, { ratioObservedAtSec: 101 }]) expect(build(patch)).toEqual([]);
+    for (const [id, address] of [["frxusd-frax", "0xcacd6fd266af91b8aed52accc382b4e165586e29"],
+      ["susds-sky", "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd"]]) {
+      ids.set("ethereum:" + address, id);
+      marks.set(id, 1);
+      expect(build({ tokens: [a, { ...b, address, decimals: 18 }] }).map(t => t.stablecoinId))
+        .toEqual(id === "frxusd-frax" ? [id] : []);
+    }
     marks.clear();
     expect(build()).toEqual([]);
   });
