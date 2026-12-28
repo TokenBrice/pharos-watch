@@ -66,7 +66,7 @@ function decodeCallIndices(callData: string): [number, number] {
   return [Number(BigInt(`0x${callData.slice(10, 74)}`)), Number(BigInt(`0x${callData.slice(74, 138)}`))];
 }
 
-interface PoolState { buyPrice?: number; sellSmallPrice?: number; sellImpactPrice?: number; quoteBal?: bigint | `0x${string}`; inputBal?: bigint }
+interface PoolState { buyPrice?: number; buyOut?: bigint; sellSmallPrice?: number; sellImpactPrice?: number; quoteBal?: bigint | `0x${string}`; inputBal?: bigint }
 
 function mockHealthyMulticall(
   configs: readonly CurvePoolConfig[],
@@ -104,6 +104,7 @@ function mockHealthyMulticall(
       const custom = stateByPool.get(target);
       const isBuy = i === cfg.inputIndex && j === cfg.outputIndex;
       if (isBuy) {
+        if (custom?.buyOut != null) return word(call, custom.buyOut);
         const price = custom?.buyPrice ?? 1;
         const inputFloat = Number(dx) / 10 ** cfg.inputDecimals;
         const outFloat = inputFloat / price;
@@ -363,9 +364,9 @@ describe("fetchCurveOnchainPrices", () => {
 
   it("prices DOLA through a verified sUSDe NAV and withholds it when any wrapper guard fails", async () => {
     const [dola, usde] = [configOf("dola-inverse-finance"), configOf("usde-ethena")];
-    const read = (marks: Parameters<typeof fetchCurveOnchainPrices>[5] = SUSDE_MARKS, wrapper: Record<string, bigint | null> = {}, route = dola, usd = 1) => {
-      mockHealthyMulticall([route, usde], [{ buyPrice: 0.99 * 1.2654149104204664 }], wrapper);
-      return fetchCurveOnchainPrices([route, usde], { ...PAR_MARK, price: usd }, undefined, undefined, undefined, marks);
+    const read = (marks: Parameters<typeof fetchCurveOnchainPrices>[5] = SUSDE_MARKS, wrapper: Record<string, bigint | null> = {}, route = dola, usd = 1, buyOut = U18, parents = [usde]) => {
+      mockHealthyMulticall([route, ...parents], [{ buyPrice: 0.99 * 1.2654149104204664 }, { buyOut }], wrapper);
+      return fetchCurveOnchainPrices([route, ...parents], { ...PAR_MARK, price: usd }, undefined, undefined, undefined, marks);
     };
     const ok = (await read()).value;
     expect(ok.prices.get(dola.stablecoinId)).toBeCloseTo(0.99 * 1.2654149104204664 ** 2, 10);
@@ -382,6 +383,21 @@ describe("fetchCurveOnchainPrices", () => {
       const admitted = price === low || price === high;
       expect([price, value.prices.has(dola.stablecoinId), value.sellGuardRejections!.map((r) => r.reason)])
         .toEqual([price, admitted, admitted ? [] : ["wrapper-nav-divergence"]]);
+    }
+    // Exact +1% and -1% marks, then one raw unit of vault assets or USDe output to either side of the limit.
+    for (const [usd, out] of [[1, U18], [0.9999, 9_999n * 10n ** 14n]] as const)
+      for (const [price, inward] of [[1.27563, 1n], [1.25037, -1n]] as const)
+        for (const [assets, usdeOut] of [[0n, 0n], [1n, 0n], [-1n, 0n], [0n, 1n], [0n, -1n]] as const) {
+          const { value } = await read(mark(price), { "0x07a2d13a": 1_263n * 10n ** 15n + inward * assets }, dola, usd, out - inward * usdeOut);
+          const admitted = assets + usdeOut >= 0n;
+          expect([usd, price, assets, usdeOut, value.prices.has(dola.stablecoinId), value.sellGuardRejections!.map((r) => r.reason)])
+            .toEqual([usd, price, assets, usdeOut, admitted, admitted ? [] : ["wrapper-nav-divergence"]]);
+          expect(() => JSON.stringify(Object.values(value).map((field) => field instanceof Map ? [...field] : field))).not.toThrow();
+        }
+    // A midpoint or median parent has no single raw ratio, so the NAV stays unproven.
+    for (const parents of [[{ ...usde, indexAbi: "uint256" as const }], [usde, { ...usde, poolAddress: addr(5) }]]) {
+      const { value } = await read(SUSDE_MARKS, {}, dola, 1, U18, parents);
+      expect([[...value.prices.keys()], value.sellGuardRejections!.map((r) => r.reason)]).toEqual([["usde-ethena"], ["wrapper-nav"]]);
     }
     const invalidVault: Record<string, bigint | null>[] = [
       { "0x38d52e0f": 1n }, { "0x313ce567": 6n }, { "0x07a2d13a": 6n * U18 }, { "0x01e1d114": 0n }, { "0x18160ddd": null },

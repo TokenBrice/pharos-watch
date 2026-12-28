@@ -69,14 +69,27 @@ export interface Pass1CallMeta {
   wrapperIdx?: number;
 }
 
+/** Exact quote tokens per target token from the raw buy quote. Internal only: never serialize. */
+export interface CurveBuyRatio {
+  numerator: bigint;
+  denominator: bigint;
+}
+
+export interface CurveWrapperRate {
+  assetsPerShare: number;
+  /** Decoded `convertToAssets(1 share)` in underlying base units. */
+  assetsRaw: bigint;
+}
+
 export interface Pass1RouteReading {
   config: CurvePoolConfig;
   selector: string;
   buyPrice: number;
+  buyRatio: CurveBuyRatio;
   quoteBalanceRaw?: bigint;
   inputBalanceRaw?: bigint;
   /** Underlying assets per share. Null means the wrapper check failed and the route must be withheld. */
-  wrapperAssetsPerShare?: number | null;
+  wrapperRate?: CurveWrapperRate | null;
 }
 
 export function buildPass1ChainCalls(chainConfigs: readonly CurvePoolConfig[]): {
@@ -147,7 +160,11 @@ export function decodePass1ChainReadings(
     const buyPrice = inputFloat / outputFloat;
     if (!Number.isFinite(buyPrice) || buyPrice <= 0 || buyPrice >= maxValidPriceUsd) continue;
 
-    const reading: Pass1RouteReading = { config: meta.config, selector: meta.selector, buyPrice };
+    const buyRatio: CurveBuyRatio = {
+      numerator: buyDx * 10n ** BigInt(meta.config.outputDecimals),
+      denominator: buyOutRaw * 10n ** BigInt(meta.config.inputDecimals),
+    };
+    const reading: Pass1RouteReading = { config: meta.config, selector: meta.selector, buyPrice, buyRatio };
     if (meta.quoteBalIdx != null && meta.inputBalIdx != null) {
       const qRes = results[meta.quoteBalIdx]!;
       const iRes = results[meta.inputBalIdx]!;
@@ -158,7 +175,7 @@ export function decodePass1ChainReadings(
     }
     const wrapper = meta.config.hop?.wrapper;
     if (wrapper) {
-      reading.wrapperAssetsPerShare = meta.wrapperIdx == null
+      reading.wrapperRate = meta.wrapperIdx == null
         ? null
         : decodeWrapperRate(wrapper, results.slice(meta.wrapperIdx, meta.wrapperIdx + WRAPPER_CALL_COUNT));
     }
@@ -181,7 +198,7 @@ function encodeWrapperReads(wrapper: CurveErc4626WrapperConfig): string[] {
 function decodeWrapperRate(
   wrapper: CurveErc4626WrapperConfig,
   results: readonly EvmMulticall3Result[],
-): number | null {
+): CurveWrapperRate | null {
   const words = results.map((result) => result.success ? parseFirstUint256Word(result.returnData) : null);
   const [asset, decimals, assets, totalAssets, totalSupply] = words;
   if (asset == null || decimals == null || assets == null || !totalAssets || !totalSupply) return null;
@@ -189,7 +206,7 @@ function decodeWrapperRate(
   if (decimals !== BigInt(wrapper.shareDecimals)) return null;
   const rate = Number(assets) / 10 ** wrapper.underlyingDecimals;
   return wrapper.minAssetsPerShare > 0 && rate >= wrapper.minAssetsPerShare && rate <= wrapper.maxAssetsPerShare
-    ? rate
+    ? { assetsPerShare: rate, assetsRaw: assets }
     : null;
 }
 

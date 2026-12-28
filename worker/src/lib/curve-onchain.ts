@@ -43,6 +43,8 @@ import {
   runChainMulticall,
   scaleTokensToRaw,
   verifyClosingChainBlock,
+  type CurveBuyRatio,
+  type CurveWrapperRate,
   type Pass1RouteReading,
   type PinnedCurveChainBlock,
 } from "./curve-onchain-multicall";
@@ -97,7 +99,9 @@ export interface CurveWrapperMarketMark {
 
 interface RawCurveRouteQuote {
   impliedPrice: number;
-  wrapperAssetsPerShare?: number;
+  /** Raw form of `impliedPrice`. Absent when that price is a buy/sell midpoint. */
+  buyRatio?: CurveBuyRatio;
+  wrapperRate?: CurveWrapperRate;
   quoteDepthTokens?: number;
 }
 
@@ -136,7 +140,7 @@ function buildValidAnchorMarks(
 }
 
 function estimatePass1QuoteUsdPrice(
-  { config, wrapperAssetsPerShare = 1 }: Pass1RouteReading,
+  { config, wrapperRate }: Pass1RouteReading,
   pass1ByCoinId: ReadonlyMap<string, Pass1RouteReading[]>,
   validAnchors: CurveAnchorMarks,
   visiting: Set<string>,
@@ -144,7 +148,7 @@ function estimatePass1QuoteUsdPrice(
   if (!config.hop) {
     return validAnchors[config.terminalQuoteAsset]?.price ?? null;
   }
-  if (wrapperAssetsPerShare == null) return null;
+  if (wrapperRate === null) return null;
   const viaId = config.hop.viaStablecoinId;
   if (visiting.has(viaId)) return null;
   const parentReadings = pass1ByCoinId.get(viaId);
@@ -162,7 +166,7 @@ function estimatePass1QuoteUsdPrice(
   }
   visiting.delete(viaId);
   const parentUsdPrice = median(parentUsdPrices);
-  return parentUsdPrice == null ? null : parentUsdPrice * wrapperAssetsPerShare;
+  return parentUsdPrice == null ? null : parentUsdPrice * (wrapperRate?.assetsPerShare ?? 1);
 }
 
 function recordRejection(
@@ -294,14 +298,14 @@ export async function fetchCurveOnchainPrices(
   for (const reading of pass1Readings.values()) {
     const { config } = reading;
     if (!blockByChain.has(config.chain)) continue;
-    if (reading.wrapperAssetsPerShare === null) {
+    if (reading.wrapperRate === null) {
       recordRejection(sellGuardRejections, config, "wrapper-nav");
       continue;
     }
     // Metapools using get_dy_underlying cannot assume underlying coin indices map
     // to metapool balances(i), so skip LP-index balance/sellGuard assumptions here.
     if (config.useUnderlying) {
-      rawQuotes.set(config, { impliedPrice: reading.buyPrice });
+      rawQuotes.set(config, { impliedPrice: reading.buyPrice, buyRatio: reading.buyRatio });
       continue;
     }
 
@@ -441,7 +445,8 @@ export async function fetchCurveOnchainPrices(
       rawQuotes.set(config, {
         impliedPrice,
         quoteDepthTokens,
-        ...(reading.wrapperAssetsPerShare != null ? { wrapperAssetsPerShare: reading.wrapperAssetsPerShare } : {}),
+        ...(config.indexAbi === "uint256" ? {} : { buyRatio: reading.buyRatio }),
+        ...(reading.wrapperRate != null ? { wrapperRate: reading.wrapperRate } : {}),
       });
     }
   }
@@ -506,6 +511,12 @@ export async function fetchCurveOnchainPrices(
   return { kind: "ok", value };
 }
 
+/** A direct route's USD price as its decimal anchor times the raw pool ratio. */
+interface CurveExactUsd {
+  anchorPrice: number;
+  buyRatio: CurveBuyRatio;
+}
+
 interface CurveResolvedPrice {
   price: number;
   observedAt: number;
@@ -513,6 +524,8 @@ interface CurveResolvedPrice {
   hopDepth: number;
   pricePoolKeys: readonly string[] | null;
   anchorVenueKeys: readonly string[];
+  /** Present only when `price` comes from one direct buy quote, not a median, midpoint or hop. */
+  exactUsd?: CurveExactUsd;
 }
 
 interface CurveResolvedRoute extends CurveResolvedPrice {
@@ -581,22 +594,28 @@ function resolveAnchorVenueKeys(anchor: CurveAnchorMark): readonly string[] {
   return keys.length > 0 ? [...new Set(keys)] : [CURVE_USDC_USD_VENUE_KEY];
 }
 
-/** Inclusive |mark / (parentUsd * rate) - 1| <= maxBps on the decimal values, free of binary rounding. */
-function isWithinNavDeviation(markPrice: number, parentUsd: number, rate: number, maxBps: number): boolean {
-  const decimals = [markPrice, parentUsd, rate, maxBps].map((value) => canonicalizeDecimal(String(value)).split("."));
+/** Inclusive |mark / NAV - 1| <= maxBps, with NAV = anchor * raw parent ratio * raw vault assets, free of binary rounding. */
+function isWithinNavDeviation(
+  markPrice: number,
+  { anchorPrice, buyRatio }: CurveExactUsd,
+  assetsRaw: bigint,
+  underlyingDecimals: number,
+  maxBps: number,
+): boolean {
+  const decimals = [markPrice, anchorPrice, maxBps].map((value) => canonicalizeDecimal(String(value)).split("."));
   const places = Math.max(...decimals.map(([, fraction = ""]) => fraction.length));
-  const [mark, parent, share, limit] = decimals.map(([whole, fraction = ""]) => BigInt(whole + fraction.padEnd(places, "0")));
-  const scale = 10n ** BigInt(places);
-  const nav = parent! * share!;
-  const gap = mark! * scale - nav;
-  return (gap < 0n ? -gap : gap) * 10_000n * scale <= nav * limit!;
+  const [mark, anchor, limit] = decimals.map(([whole, fraction = ""]) => BigInt(whole + fraction.padEnd(places, "0")));
+  // Both sides carry the common decimal scale and buyRatio.denominator * 10^underlyingDecimals.
+  const nav = anchor! * buyRatio.numerator * assetsRaw;
+  const gap = mark! * buyRatio.denominator * 10n ** BigInt(underlyingDecimals) - nav;
+  return (gap < 0n ? -gap : gap) * 10_000n * 10n ** BigInt(places) <= nav * limit!;
 }
 
 /** Withhold a wrapped route unless a fresh market quote for the wrapper supports its on-chain NAV. */
 function checkWrapperMarketMark(
   wrapper: CurveErc4626WrapperConfig,
-  parentUsd: number,
-  assetsPerShare: number,
+  parentUsd: CurveExactUsd | undefined,
+  assetsRaw: bigint,
   context: CurveResolutionContext,
 ): CurveSellGuardRejectionReason | null {
   if (!wrapper.wrapperStablecoinId) return null;
@@ -607,8 +626,10 @@ function checkWrapperMarketMark(
     !Number.isInteger(mark.observedAt) || mark.observedAt <= 0 ||
     mark.observedAt > context.nowSec || context.readCompletedAtSec - mark.observedAt > maxAgeSec
   ) return "wrapper-mark-unavailable";
+  // Without the parent's raw ratio the NAV cannot be proven, so the route is withheld.
+  if (!parentUsd) return "wrapper-nav";
   const maxBps = wrapper.maxMarketNavDeviationBps ?? -1;
-  return maxBps >= 0 && isWithinNavDeviation(mark.price, parentUsd, assetsPerShare, maxBps)
+  return maxBps >= 0 && isWithinNavDeviation(mark.price, parentUsd, assetsRaw, wrapper.underlyingDecimals, maxBps)
     ? null : "wrapper-nav-divergence";
 }
 
@@ -639,7 +660,7 @@ function resolveSingleCurveConfig(
     if (!anchor) return null;
     const quoteAssetUsdPrice = anchor.price;
     const quoteDepthUsd = raw.quoteDepthTokens != null ? raw.quoteDepthTokens * quoteAssetUsdPrice : undefined;
-    return normalizeResolvedCurveRoute(
+    const route = normalizeResolvedCurveRoute(
       raw.impliedPrice * quoteAssetUsdPrice,
       Math.min(block.blockTimestamp, anchor.observedAt),
       routeType,
@@ -648,6 +669,9 @@ function resolveSingleCurveConfig(
       resolveAnchorVenueKeys(anchor),
       quoteDepthUsd,
     );
+    return route && raw.buyRatio
+      ? { ...route, exactUsd: { anchorPrice: quoteAssetUsdPrice, buyRatio: raw.buyRatio } }
+      : route;
   }
 
   if (!context.configsById.has(config.hop.viaStablecoinId)) {
@@ -666,10 +690,11 @@ function resolveSingleCurveConfig(
   }
 
   const { wrapper } = config.hop;
-  if (wrapper && raw.wrapperAssetsPerShare == null) return null;
-  const assetsPerShare = raw.wrapperAssetsPerShare ?? 1;
-  const quoteAssetUsdPrice = via.price * assetsPerShare;
-  const wrapperRejection = wrapper ? checkWrapperMarketMark(wrapper, via.price, assetsPerShare, context) : null;
+  const { wrapperRate } = raw;
+  if (wrapper && !wrapperRate) return null;
+  const quoteAssetUsdPrice = via.price * (wrapperRate?.assetsPerShare ?? 1);
+  const wrapperRejection = wrapper && wrapperRate
+    ? checkWrapperMarketMark(wrapper, via.exactUsd, wrapperRate.assetsRaw, context) : null;
   if (wrapperRejection) {
     recordRejection(context.sellGuardRejections, config, wrapperRejection, raw.quoteDepthTokens);
     return null;
@@ -700,6 +725,7 @@ function combineResolvedCurveRoutes(passing: readonly CurveResolvedRoute[]): Cur
       hopDepth: only.hopDepth,
       pricePoolKeys: only.pricePoolKeys,
       anchorVenueKeys: only.anchorVenueKeys,
+      exactUsd: only.exactUsd,
     };
   }
 
