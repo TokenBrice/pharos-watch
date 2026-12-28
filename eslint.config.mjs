@@ -161,9 +161,11 @@ const eslintConfig = defineConfig([
   },
   {
     // Require a justification (>= 8 chars) on eslint-disable, // pharos-allow-*,
-    // and // SAFETY: comments in production code.
+    // and // SAFETY: comments in production code. The processor runs post-filtering
+    // so blanket or self-targeted eslint-disable directives cannot suppress the rule.
     files: ["{src,worker/src,worker/scripts,shared,functions,scripts}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
     ignores: ESCAPE_REASON_IGNORES,
+    processor: pharos.processors["escape-comments"],
     rules: { "pharos/require-escape-reason": "error" },
   },
   {

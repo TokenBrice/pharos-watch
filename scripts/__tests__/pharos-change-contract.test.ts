@@ -1328,14 +1328,22 @@ describe("W2.7 protected command writes", () => {
 
   it("canonicalizes an innocuous symlink before checking a missing child write", () => {
     const root = mkdtempSync(join(process.cwd(), ".pharos-policy-"));
+    const external = mkdtempSync(join(tmpdir(), "pharos-ext-link-"));
     try {
       // The alias reaches the repository root, whose missing build child is protected.
       symlinkSync(process.cwd(), join(root, "innocuous"), "dir");
       const input = { cwd: root, tool_input: { command: "touch innocuous/build/audit-missing/file.js" } };
       expect(buildPreToolUseHookOutput(input)).toMatchObject(BLOCKED);
       expect(buildPreToolUseHookOutput({ cwd: root, tool_input: { command: "touch innocuous/agents/audit-missing/file.js" } })).toEqual({});
+      // An absolute path lexically outside REPO_ROOT that resolves back inside REPO_ROOT via symlink stays protected.
+      const extLink = join(external, "repo-link");
+      symlinkSync(process.cwd(), extLink, "dir");
+      expect(buildPreToolUseHookOutput({ tool_input: { command: `touch ${extLink}/.env.local` } })).toMatchObject(BLOCKED);
+      expect(buildPreToolUseHookOutput({ tool_input: { command: `echo bad >& ${extLink}/.env.local` } })).toMatchObject(BLOCKED);
+      expect(buildPreToolUseHookOutput({ tool_input: { command: `echo ok > ${external}/outside.txt` } })).toEqual({});
     } finally {
       rmSync(root, { recursive: true, force: true });
+      rmSync(external, { recursive: true, force: true });
     }
   });
   it.each([
@@ -1591,7 +1599,8 @@ describe("plain Node enforcement", () => {
       "gh pr -R o/r merge -ds", "gh pr --repo o/r merge -dr", "CMD=gh; $CMD pr merge 123 -s",
       "gh pr merge --squash=true", "gh pr merge --rebase=true",
       "gh pr merge --squash", "gh pr merge --rebase", "git -C worker restore -- .", "echo 'git push -f' | sh",
-      "rm -rf .next/file", "rm -rf out .env.local", "touch .env.example.local", "echo x > out/file"]),
+      "rm -rf .next/file", "rm -rf out .env.local", "touch .env.example.local", "echo x > out/file",
+      "echo bad >& .env", "echo bad >&.env", "echo bad &> .env", "echo bad &>> .env"]),
     patch("DELETE FROM t;", marker), patch(`${marker}\n+DROP TABLE t;`, ""),
     patch(marker, "DELETE FROM t;", "worker/migrations/other.sql"),
     patch(`/*\n+${marker}\n+*/\n+DELETE FROM t;`, ""),

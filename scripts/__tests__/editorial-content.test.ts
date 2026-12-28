@@ -198,8 +198,18 @@ describe("authored editorial JSON", () => {
     expect(packageJson.scripts["check:structural"]).toBe("node --import tsx scripts/maintenance/run-pr-static-checks.ts --structural");
     expect(STRUCTURAL_CHECKS).toContain("check:editorial-content");
     expect(packageJson.scripts["check:editorial-content"]).toContain("scripts/ci/check-editorial-content.ts");
-    for (const path of ["shared/data/methodology-changelogs/safety-score/v10.json", "src/data/changelogs/2026-08-02.json", "src/lib/case-studies/usdc-svb-2023.json", "src/app/dependency-map/content.json"]) {
-      expect(buildPrStaticCheckPlan([path], { group: "guards" }).commands.map((command) => command.name)).toContain("check:structural");
+    for (const path of [
+      "shared/data/methodology-changelogs/safety-score/v10.json",
+      "src/data/changelogs/2026-08-02.json",
+      "src/lib/case-studies/usdc-svb-2023.json",
+      "src/app/dependency-map/content.json",
+      "src/lib/mechanism-explainers/fiat-backed.ts",
+      "shared/lib/selector/why-keys.ts",
+      "src/app/screener/picker/page.tsx",
+      "src/components/selector/selector-wizard.tsx",
+      "scripts/fixtures/selector-editorial-examples.md",
+    ]) {
+      expect(buildPrStaticCheckPlan([path], { group: "guards" }).commands.map((command) => command.name), path).toContain("check:editorial-content");
     }
   });
 

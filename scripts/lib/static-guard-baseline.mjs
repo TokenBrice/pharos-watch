@@ -199,6 +199,26 @@ export function getFileBaselineRules(guardId, relPath, cwd = process.cwd(), { re
   return numericRules(doc.guards[guardId]?.[normalizeBaselineFilePath(relPath)] ?? {});
 }
 
+export function applyFailOpenBaselineToFindings(
+  relPath,
+  rule,
+  findings,
+  lines,
+  { cwd = process.cwd(), required = false } = {},
+) {
+  const doc = readBaselineDocument(cwd, { required });
+  const entry = doc.guards["g1-fail-open-reads"]?.[normalizeBaselineFilePath(relPath)]?.[rule];
+  if (!entry) return findings;
+  if (entry.fingerprints) {
+    return unmatchedSites(
+      entry.fingerprints,
+      findings,
+      (finding) => failOpenSiteFingerprint(rule, lines, (finding.node?.loc?.start?.line ?? finding.line ?? 1) - 1),
+    );
+  }
+  return findings.slice(countOf(entry));
+}
+
 export function applyGuardBaselineToViolations(
   guardId,
   violations,
@@ -295,15 +315,6 @@ export function verifyStaticGuardBaselineRatchet({
         errors.push(
           `${STATIC_GUARD_BASELINE_PATH}: [${guardId}] references deleted or missing file "${file}"; remove its baseline entry.`,
         );
-      } else if (guardId === "g1-fail-open-reads") {
-        const lines = readFileSync(resolve(cwd, file), "utf8").split("\n");
-        for (const [rule, entry] of Object.entries(currentDoc.guards[guardId][file])) {
-          if (!entry.fingerprints) continue;
-          const actual = lines.map((_, index) => failOpenSiteFingerprint(rule, lines, index));
-          if (unmatchedSites(actual, entry.fingerprints, (value) => value).length) {
-            errors.push(`${STATIC_GUARD_BASELINE_PATH}: [${guardId}] ${file} (${rule}) missing baselined site fingerprint. Remove fixed sites, do not replace them.`);
-          }
-        }
       }
     }
   }

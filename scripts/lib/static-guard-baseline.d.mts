@@ -62,6 +62,13 @@ export function getFileBaselineRules(
   cwd?: string,
   options?: { required?: boolean },
 ): Record<string, number>;
+export function applyFailOpenBaselineToFindings<T extends { line?: number; node?: { loc?: { start?: { line: number } } } }>(
+  relPath: string,
+  rule: string,
+  findings: readonly T[],
+  lines: readonly string[],
+  options?: { cwd?: string; required?: boolean },
+): T[];
 export function applyGuardBaselineToViolations<T extends { file: string; line: number; rule: string; text: string }>(
   guardId: StaticGuardId,
   violations: readonly T[],

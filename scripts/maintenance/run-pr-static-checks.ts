@@ -368,10 +368,13 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   if (hasProd(/^(?:scripts|worker\/scripts|\.github|docs)\/|^(?:worker\/)?package\.json$|^(?:\.agents|\.codex)\/skills\//)) {
     selected.push({ name: "check:script-entrypoints" });
   }
-  if (hasProd(/^shared\/data\/(?:stablecoins|coverage-dispositions)\/|^shared\/lib\/(?:stablecoins|dependency|live-reserve|redemption)|^worker\/src\/(?:cron\/reserve-adapters|lib\/live-reserves)\/|^scripts\/(?:ci\/check-dependency-review-gaps\.ts|lib\/dependency-coverage-audit\.ts)$/)) {
+  if (hasProd(/^shared\/data\/(?:stablecoins|coverage-dispositions)\/|^shared\/lib\/(?:stablecoins|dependency|live-reserve|redemption|reserve-symbol-matchers|chains\/l2beat-audit|methodology-versions\/constants)|^shared\/types\/(?:dependency|reserves|stablecoin-meta)|^worker\/src\/(?:cron\/reserve-adapters|lib\/live-reserves)\/|^scripts\/(?:ci\/check-dependency-review-gaps\.ts|lib\/dependency-coverage-audit\.ts)$/)) {
     selected.push({ name: "check:dependency-review-gaps" });
   }
-  if (hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector)|^scripts\/ci\/check-editorial-content\.ts$/)) {
+  if (
+    hasProd(/^(?:data|shared\/data|src\/data|src\/content|public\/datasets)\/|^src\/lib\/(?:compare|selector|case-studies|mechanism-explainers|dependency-exposure-content\.json|public-route-inventory)|^src\/app\/(?:dependency-map\/content\.json|screener\/picker\/)|^src\/components\/selector\/|^shared\/lib\/(?:selector|editorial-style|methodology-versions)|^shared\/types\/editorial-content|^scripts\/(?:ci\/check-editorial-content\.ts|lib\/editorial-content)/)
+    || changedFiles.includes("scripts/fixtures/selector-editorial-examples.md")
+  ) {
     selected.push({ name: "check:editorial-content" });
   }
   if (hasProd(/^(?:\.agents|\.claude|\.codex)\/|^scripts\/(?:maintenance\/sync-agent-skills\.mjs|ci\/check-verified-doc-links\.ts)$|^package\.json$/)) {
@@ -380,10 +383,10 @@ function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticChec
   if (hasProd(/(?:^|\/)AGENTS\.md$|^(?:CLAUDE|CONTRIBUTING)\.md$|^scripts\/ci\/check-agent-guides\.ts$/)) {
     selected.push({ name: "check:agent-guides" });
   }
-  if (hasProd(/^shared\/(?:data\/(?:safety-score-v9|stablecoins)|lib\/safety-score-v9|types\/safety-score-v9)|^scripts\/ci\/check-safety-score-v9-data\.ts$/)) {
+  if (hasProd(/^shared\/(?:data\/(?:safety-score-v9|stablecoins)|lib\/(?:safety-score-v9|stablecoin-id)|types\/(?:safety-score-v9|date-primitives))|^scripts\/(?:ci\/check-safety-score-v9-data\.ts|build-data\/build-safety-score-v9-sharded-registries\.ts|lib\/(?:safety-score-v9-[^/]+|cdp-collateralization-drift)\.ts)$/)) {
     selected.push({ name: "check:safety-score-v9-data" });
   }
-  if (hasProd(/^shared\/(?:data\/(?:entities|loan-collateral-exposure|stablecoins)|lib\/entity|types\/entity)|^scripts\/(?:ci\/check-entity-registry\.ts|build-data\/build-(?:entity-registry|loan-collateral-exposure)\.ts)$/)) {
+  if (hasProd(/^shared\/(?:data\/(?:entities|loan-collateral-exposure|stablecoins|safety-score-v9\/lender-collateral-classes-v1\.json)|lib\/(?:entit(?:y|ies)|stablecoins\/status)|types\/(?:entit(?:y|ies)|loan-collateral-exposure|safety-score-v9-lender-book))|^scripts\/(?:ci\/check-entity-registry\.ts|build-data\/build-(?:entity-registry|loan-collateral-exposure)\.ts)$/)) {
     selected.push({ name: "check:entity-registry" });
   }
   if (hasProd(/^(?:shared|worker\/src)\/|^scripts\/(?:maintenance\/weekly-curation-digest\.mjs|ci\/check-review-registry-wiring\.ts)$/)) {

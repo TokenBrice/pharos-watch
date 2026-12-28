@@ -97,13 +97,17 @@ jobs:
         run: |
           set -u
           timings=".tmp/test-timings.json"
-          rm -f "${timings}" .tmp/pr-labels.txt
+          rm -f "${timings}"
           mkdir -p .tmp
+          new_asset_gate_override="false"
           if [[ "${GITHUB_EVENT_NAME}" == "pull_request" && -n "${PR_NUMBER}" ]]; then
             if labels="$(gh pr view "${PR_NUMBER}" --repo "${GH_REPO}" --json labels --jq '.labels[].name' 2>/dev/null)"; then
-              printf '%s\n' "${labels}" > .tmp/pr-labels.txt
+              if printf '%s\n' "${labels}" | grep -qxF 'new-asset-gate-override'; then
+                new_asset_gate_override="true"
+              fi
             fi
           fi
+          echo "new_asset_gate_override=${new_asset_gate_override}" >> "$GITHUB_OUTPUT"
           work="$(mktemp -d "${RUNNER_TEMP}/test-timings.XXXXXX")"
           trap 'rm -rf "${work}"' EXIT
           cutoff="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)"
@@ -175,7 +179,7 @@ jobs:
           DOCS_ONLY: ${{ steps.classify.outputs.docs_only }}
           GIT_OPTIONAL_LOCKS: "0"
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          NEW_ASSET_GATE_OVERRIDE: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}
+          NEW_ASSET_GATE_OVERRIDE: ${{ steps.test-timings.outputs.new_asset_gate_override == 'true' }}
         run: |
           mkdir -p .tmp
           start=$(date +%s%3N)
@@ -202,16 +206,8 @@ jobs:
             npm run check:test-corpus-budget -- --timings=.tmp/test-timings.json > .tmp/test-corpus-budget.log 2>&1 &
             budget_pid=$!
 
-            new_asset_override="${NEW_ASSET_GATE_OVERRIDE}"
-            if [[ -f .tmp/pr-labels.txt ]]; then
-              if grep -qxF 'new-asset-gate-override' .tmp/pr-labels.txt; then
-                new_asset_override="true"
-              else
-                new_asset_override="false"
-              fi
-            fi
             new_asset_args=()
-            if [[ "${new_asset_override}" == "true" ]]; then new_asset_args+=(--override); fi
+            if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi
             npm run check:new-asset-evidence-packet -- "${new_asset_args[@]}" > .tmp/new-asset-evidence-packet.log 2>&1 &
             new_asset_pid=$!
           fi

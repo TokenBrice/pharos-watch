@@ -11,7 +11,7 @@ import {
 
 import { parseD1WriteFencingRules, runD1WriteFencingCli, scanD1WriteFencing, scanD1WriteFencingSource } from "../ci/check-d1-write-fencing.ts";
 import {
-  applyGuardBaselineToViolations, compareBaselineRatchet, failOpenSiteFingerprint, guardSiteFingerprint, loadStaticGuardBaselines,
+  applyFailOpenBaselineToFindings, applyGuardBaselineToViolations, compareBaselineRatchet, failOpenSiteFingerprint, guardSiteFingerprint, loadStaticGuardBaselines,
   STATIC_GUARD_IDS, STATIC_GUARD_BASELINE_PATH, validateStaticGuardBaselineDocument, verifyStaticGuardBaselineRatchet,
 } from "../lib/static-guard-baseline.mjs";
 import { withTempRepo } from "./helpers/test-state";
@@ -181,16 +181,21 @@ describe("static guard site ratchet", () => {
     expect(applyGuardBaselineToViolations(guard, [site, site, site, other], { baseline }).violations).toEqual([site]);
   });
 
-  it("detects replaced G1 source sites while ESLint still consumes numeric counts", () => {
+  it("allows removing fixed G1 sites while still rejecting replaced fail-open sites", () => {
     const rule = "catchFailOpenReturn";
     const src = ["try { read(); } catch {", "  return [];", "}"];
+    const replaced = ["try { other(); } catch {", "  return [];", "}"];
     const guards = Object.fromEntries(STATIC_GUARD_IDS.map((id) => [id, {}]));
     guards["g1-fail-open-reads"] = { "a.ts": { [rule]: entry([failOpenSiteFingerprint(rule, src, 1)]) } };
-    const verify = (source: string) => withTempRepo("g1", {
-      "a.ts": source, [STATIC_GUARD_BASELINE_PATH]: JSON.stringify({ schemaVersion: 2, guards }),
-    }, (cwd) => verifyStaticGuardBaselineRatchet({ cwd, baseRef: "" }));
-    expect(verify("\n" + src.join("\n"))).toEqual([]);
-    expect(verify(src.join("\n").replace("read()", "other()"))).toEqual([expect.stringContaining("fingerprint")]);
+    withTempRepo("g1", {
+      "a.ts": "export const clean = 1;\n", [STATIC_GUARD_BASELINE_PATH]: JSON.stringify({ schemaVersion: 2, guards }),
+    }, (cwd) => {
+      // Fixing the site without pruning the baseline must not fail the ratchet.
+      expect(verifyStaticGuardBaselineRatchet({ cwd, baseRef: "" })).toEqual([]);
+      // Existing baselined site matches (even when shifted down a line); a replaced site is flagged.
+      expect(applyFailOpenBaselineToFindings("a.ts", rule, [{ line: 3 }], ["", ...src], { cwd })).toEqual([]);
+      expect(applyFailOpenBaselineToFindings("a.ts", rule, [{ line: 2 }], replaced, { cwd })).toEqual([{ line: 2 }]);
+    });
   });
 
   it("tolerates retired guard keys on PR_BASE_SHA while rejecting unknown keys and bad fingerprints in head", () => {

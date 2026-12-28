@@ -7,7 +7,7 @@ import { supplyRules } from "./supply.mjs";
 import { helperRules } from "./local-helpers.mjs";
 import { readRules } from "./fail-open.mjs";
 import { hardRules } from "./hard-rules.mjs";
-import { escapeCommentRules } from "./escape-comments.mjs";
+import { escapeCommentProcessors, escapeCommentRules } from "./escape-comments.mjs";
 
 // ESLint's content cache cannot see plugin implementation or allowlist edits.
 const version = createHash("sha256");
@@ -16,5 +16,6 @@ for (const file of readdirSync(import.meta.dirname).filter((file) => file.endsWi
 }
 export const pharos = {
   meta: { name: "pharos", version: version.digest("hex").slice(0, 16) },
+  processors: { ...escapeCommentProcessors },
   rules: { ...architectureBoundaryRules, ...moduleRules, ...frontendRules, ...supplyRules, ...helperRules, ...readRules, ...hardRules, ...escapeCommentRules },
 };

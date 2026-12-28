@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import { repoRoot } from "./architecture.mjs";
-import { getFileBaselineRules } from "../static-guard-baseline.mjs";
+import { applyFailOpenBaselineToFindings } from "../static-guard-baseline.mjs";
 
 export const readRules = {
   "no-fail-open-reads": {
@@ -275,13 +275,16 @@ export const readRules = {
           }
         },
         "Program:exit"() {
-          const baselineRules = getFileBaselineRules("g1-fail-open-reads", relPath, repoRoot);
           for (const [messageId, list] of findingsByRule) {
-            const allowed = baselineRules[messageId] ?? 0;
-            if (list.length > allowed) {
-              for (const finding of list.slice(allowed)) {
-                context.report({ node: finding.node, messageId, data: finding.data });
-              }
+            const remaining = applyFailOpenBaselineToFindings(
+              relPath,
+              messageId,
+              list,
+              sourceCode.lines,
+              { cwd: repoRoot },
+            );
+            for (const finding of remaining) {
+              context.report({ node: finding.node, messageId, data: finding.data });
             }
           }
         },

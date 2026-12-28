@@ -203,7 +203,17 @@ describe("adaptive PR checks", () => {
     expect(staticNames(["worker/src/cron/sync-stablecoins.ts"])).toEqual(expect.arrayContaining(["check:provider-resilience", "check:fetch-body-timeouts", "check:d1-write-fencing"]));
     expect(staticNames(["functions/api/admin/[[path]].ts"])).toContain("check:d1-write-fencing");
     expect(staticNames(["shared/data/stablecoins/coins/usdc-circle.json"])).toContain("check:dependency-review-gaps");
+    expect(staticNames(["shared/lib/reserve-symbol-matchers.ts"])).toContain("check:dependency-review-gaps");
     expect(staticNames(["src/app/page.tsx"])).not.toContain("check:dependency-review-gaps");
+    expect(staticNames(["scripts/lib/safety-score-v9-mint-assurance-guard.ts"])).toContain("check:safety-score-v9-data");
+    expect(staticNames(["scripts/build-data/build-safety-score-v9-sharded-registries.ts"])).toContain("check:safety-score-v9-data");
+    expect(staticNames(["shared/lib/entities/normalize.ts"])).toContain("check:entity-registry");
+    expect(staticNames(["shared/data/safety-score-v9/lender-collateral-classes-v1.json"])).toContain("check:entity-registry");
+    expect(staticNames(["shared/types/loan-collateral-exposure.ts"])).toContain("check:entity-registry");
+    expect(staticNames(["src/lib/case-studies/usdc-svb-2023.json"])).toContain("check:editorial-content");
+    expect(staticNames(["src/app/dependency-map/content.json"])).toContain("check:editorial-content");
+    expect(staticNames(["src/lib/mechanism-explainers/fiat-backed.ts"])).toContain("check:editorial-content");
+    expect(staticNames(["shared/lib/selector/why-keys.ts"])).toContain("check:editorial-content");
     expect(staticNames([".codex/skills/worker-cron-change/SKILL.md"])).toContain("check:agent-skills");
     expect(staticNames([".claude/skills/example/SKILL.md", "src/lib/feature-flags.ts"])).toContain("check:agent-skills");
     const cron = staticNames(["worker/src/cron/sync-stablecoins.ts"]);

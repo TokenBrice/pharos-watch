@@ -1,6 +1,18 @@
 import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+import security from "eslint-plugin-security";
 import tsParser from "@typescript-eslint/parser";
 import { pharos } from "./scripts/lib/eslint-rules/index.mjs";
+
+// Register the main config's plugins (without enabling their rules) so inline
+// `eslint-disable` comments for blocking rules in `src/` resolve cleanly here.
+const sharedPlugins = Object.assign(
+  {},
+  ...nextVitals.map((config) => config.plugins ?? {}),
+  ...nextTs.map((config) => config.plugins ?? {}),
+  { security, pharos },
+);
 
 const DESIGN_TEST_IGNORES = ["**/__tests__/**", "**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"];
 const EDITORIAL_DESIGN_MODES = [
@@ -40,12 +52,12 @@ export default defineConfig([
   globalIgnores([".next/**", "out/**", "build/**", "coverage/**", ".cache/**", ".tmp/**", ".worktrees/**", "worktrees/**", "agents/**"]),
   {
     files: ["src/**/*.{ts,tsx,mts,cts}"],
-    linterOptions: { noInlineConfig: true },
+    linterOptions: { reportUnusedDisableDirectives: "off" },
     languageOptions: {
       parser: tsParser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
-    plugins: { pharos },
+    plugins: sharedPlugins,
   },
   {
     files: ["src/components/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}"],
