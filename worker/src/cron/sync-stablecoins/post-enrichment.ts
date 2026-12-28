@@ -46,6 +46,7 @@ import {
 import type { PeggedAsset } from "./enrich-prices";
 import {
   getFreshReferencePriceForContext,
+  getReferencePriceForContext,
   type PriceValidationContext,
   type PriceValidationReferences,
 } from "../../lib/price-validation";
@@ -65,6 +66,7 @@ import {
   chainlinkNavAgeForAsset,
   clearPriceMetadata,
   hasExpiredLowVolumePrice,
+  isContractRefreshSource,
   isRetiredQuote,
   validateAssetPricingSourceFreshness,
   type CronResult,
@@ -288,14 +290,14 @@ export async function runPostEnrichmentPricePipeline(
   }
   const assetsById = new Map(assets.map((asset) => [asset.id, asset]));
   const pending = stillMissing.map((asset) => ({ asset, candidates: staged.get(asset.id) ?? [] }));
-  const reviewedGaps = resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], now).activeById;
+  const reviewedGaps = resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], now).deferredById;
   for (const [id, observations] of staged) {
     const asset = assetsById.get(id);
     if (!asset) priceObservationEffectiveness.publication.assetAbsent += observations.length;
     else if (!hasMissingPrice(asset)) {
-      // Keep the incumbent unless the sole eligible replacement passes every fallback gate.
+      // Both labels use the same transport. Only the newest contract quote can replace an undated list mark.
       const contract = canRecoverUndatedListPrice(asset) && !reviewedGaps.has(id)
-        ? observations.find((row) => row.source === "defillama-contract")
+        ? observations.find((row) => isContractRefreshSource(row.source))
         : undefined;
       if (contract) pending.push({ asset, candidates: [contract] });
       // A V3 recovery quote can also carry a separate, mint-verified
@@ -343,10 +345,12 @@ export async function runPostEnrichmentPricePipeline(
       return cached;
     };
     const contractQuoteRows: { id: string; price: number; lineageGroup: string; tokenKey?: string }[] = [];
+    // Mirrors reveal placeholders for list recovery without changing admission of missing prices.
+    const mirrorQuoteRows: typeof contractQuoteRows = [];
     for (const [id, observations] of staged) {
       for (const observation of observations) {
-        if (observation.source !== "defillama-contract") continue;
-        contractQuoteRows.push({
+        if (!isContractRefreshSource(observation.source)) continue;
+        (observation.source === "defillama-contract" ? contractQuoteRows : mirrorQuoteRows).push({
           id,
           price: observation.price,
           lineageGroup: resolveContractFillLineageGroup(id),
@@ -355,13 +359,14 @@ export async function runPostEnrichmentPricePipeline(
       }
     }
     for (const asset of assets) {
+      const sources = splitCompositePriceSource(asset.priceSource ?? "");
       if (
         typeof asset.price === "number" &&
         Number.isFinite(asset.price) &&
         asset.price > 0 &&
-        splitCompositePriceSource(asset.priceSource ?? "").includes("defillama-contract")
+        sources.some(isContractRefreshSource)
       ) {
-        contractQuoteRows.push({
+        (sources.includes("defillama-contract") ? contractQuoteRows : mirrorQuoteRows).push({
           id: asset.id,
           price: asset.price,
           lineageGroup: resolveContractFillLineageGroup(asset.id),
@@ -371,8 +376,8 @@ export async function runPostEnrichmentPricePipeline(
     }
     for (const asset of stillMissing) {
       const cached = replayableQuote(asset.id);
-      if (cached?.source === "defillama-contract" && typeof cached.price === "number" && cached.price > 0) {
-        contractQuoteRows.push({
+      if (cached?.source && isContractRefreshSource(cached.source) && typeof cached.price === "number" && cached.price > 0) {
+        (cached.source === "defillama-contract" ? contractQuoteRows : mirrorQuoteRows).push({
           id: asset.id,
           price: cached.price,
           lineageGroup: resolveContractFillLineageGroup(asset.id),
@@ -381,6 +386,9 @@ export async function runPostEnrichmentPricePipeline(
       }
     }
     const stagedContractFillDefaults = detectDefiLlamaContractFillDefaultPrices(contractQuoteRows);
+    const listRecoveryFillDefaults = mirrorQuoteRows.length
+      ? detectDefiLlamaContractFillDefaultPrices([...contractQuoteRows, ...mirrorQuoteRows])
+      : stagedContractFillDefaults;
 
     for (const { asset, candidates: stagedCandidates } of pending) {
       // A vetoed quote cannot corroborate a different source, even if that source sorts first.
@@ -396,8 +404,12 @@ export async function runPostEnrichmentPricePipeline(
       for (const [candidateIndex, candidate] of candidates.entries()) {
         const validationContext = validationContexts.get(asset);
         if (replacingList && (
-          candidate.observedAt == null || now - candidate.observedAt > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC ||
+          candidate.observedAt == null || candidate.observedAtMode !== "upstream" ||
+          now - candidate.observedAt > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC ||
           !pricesAgreeWithinBps(asset.price!, candidate.price, DIVERGENCE_THRESHOLD_BPS) ||
+          // The shared placeholder checks exempt the CoinGecko family, which a mirror label carries.
+          listRecoveryFillDefaults.has(candidate.price) || candidate.price === asset.priceListFillDefault?.value ||
+          candidate.price === getReferencePriceForContext(validationContext, validationReferences) ||
           ((validationContext.pegClass === "fiat_fx" || validationContext.pegClass === "commodity") &&
             getFreshReferencePriceForContext(validationContext, validationReferences, now) == null)
         )) {

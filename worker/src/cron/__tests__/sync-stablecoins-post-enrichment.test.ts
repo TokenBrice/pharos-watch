@@ -11,6 +11,7 @@ import {
 } from "../sync-stablecoins/price-corroboration-observations";
 import * as detection from "../detect-depegs";
 import * as confirmation from "../confirm-pending-depegs";
+import * as coverage from "../../lib/stablecoin-publication-coverage";
 import * as exclusions from "../../lib/defillama-contract-quote-exclusions";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
 import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
@@ -227,33 +228,60 @@ describe("runPostEnrichmentPricePipeline", () => {
       const list = (id: string, pegType = "peggedUSD", price = 0.999) => makeAsset({
         id, pegType, price, priceSource: "defillama", priceObservedAt: null, priceObservedAtMode: "unknown", priceSyncedAt: now,
       });
-      const recovered = list("alusdb-alchemix");
-      const rejected: [PeggedAsset, number, number?][] = [
+      const recovered = list("alusdb-alchemix"), mirrored = list("tbrl-tenbin", "peggedREAL", 0.17700838);
+      const deferred = list("pyusd-paypal");
+      const review = { owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt: now, expiresAt: now + 60 };
+      const reviews = coverage.resolveStablecoinPriceGapReviews([recovered.id, deferred.id], now, [
+        { ...review, stablecoinId: recovered.id, alertOnly: true }, { ...review, stablecoinId: deferred.id },
+      ]);
+      vi.spyOn(coverage, "resolveStablecoinPriceGapReviews").mockReturnValueOnce(reviews);
+      const mirror = "coingecko-mirror", validationReferences = { rates: { peggedREAL: 0.17695 }, type: "fresh" as const,
+        updatedAt: now, typeByPeg: { peggedREAL: "fresh" as const }, updatedAtByPeg: { peggedREAL: now },
+        sourceModeByPeg: { peggedREAL: "live" as const } };
+      // Published and cached mirrors block recovery at their price, not a missing asset's own contract quote.
+      const published = [0.999746, 0.9981].map((price, i) => makeAsset({
+        id: ["usdt-tether", "usds-sky"][i], pegType: "peggedUSD", price, priceSource: mirror, priceConfidence: "fallback", priceObservedAt: now - 60 }));
+      const priceCache = new Map([[assets[0].id, { price: 0.9982, source: mirror, updatedAt: 1 }]]);
+      const listFill = { ...list("usdm-moneta"), priceListFillDefault: { value: 0.9983, upstreamSource: null } };
+      const rejected: [PeggedAsset, number, number?, string?, "local_fetch"?][] = [
         [list("fpi-frax"), 0.9988], // A frozen contract quote cannot veto the active recovery at this price.
         [list("rcusd-r25"), 0.9987, 1801], [list("rusd-reservoir"), 0.98],
         [list("usdso-somnia"), 1], [list("usdnr-nerona"), 0.99987355779],
         [list("itry-brix", "peggedTRY", 0.0195), 0.01951], [list("iusd-indigo-protocol"), 0.9995],
+        [list("usdo-openeden"), 0.99987355779, 120, mirror], [list("cgusd-cygnus-finance"), 0.98, 120, mirror],
+        [list("brz-transfero", "peggedREAL", 0.177), 0.17695, 120, mirror],
+        [list("frxusd-frax"), 0.9984, 120, mirror, "local_fetch"], [listFill, 0.9983, 120, mirror],
+        [list("gho-aave"), 0.9981, 120, mirror], [list("lusd-liquity"), 0.9982, 120, mirror],
       ];
-      const retained = rejected.map(([asset]) => asset);
+      const retained = [...rejected.map(([asset]) => asset), deferred];
       const before = structuredClone(retained);
-      const contract = (asset: PeggedAsset, price: number, age = 120) => ({
-        ...observation(asset.id, price), source: "defillama-contract", observedAt: now - age,
+      const contract = (asset: PeggedAsset, price: number, age = 120, source = "defillama-contract", observedAtMode: "upstream" | "local_fetch" = "upstream") => ({
+        ...observation(asset.id, price), source, observedAt: now - age, observedAtMode,
       });
       await writePriceCorroborationObservations(db, [
         ...assets.map((asset, i) => contract(asset, i < 2 ? 0.99987355779 : 0.999746)),
-        contract(recovered, 0.9988, 1800), ...rejected.map((row) => contract(...row)), observation(recovered.id),
+        contract(recovered, 0.9988, 1800), contract(mirrored, 0.1769, 1200), contract(mirrored, 0.17700838, 818, mirror),
+        ...rejected.map((row) => contract(...row)), observation(recovered.id), contract(deferred, 0.9991),
       ], now - 10);
       const fillResult = await runPostEnrichmentPricePipeline({
-        ...pipelineInput(recovered, db), assets: [...assets, recovered, ...retained], syncStartSec: now,
+        ...pipelineInput(recovered, db), assets: [...assets, recovered, mirrored, ...published, ...retained], syncStartSec: now, validationReferences, priceCache,
       }, "");
       expect(assets.map((asset) => asset.price)).toEqual([null, null, 0.999746, 0.999746]);
       expect(retained).toEqual(before);
       expect(recovered).toMatchObject({ price: 0.9988, priceObservedAt: now - 1800, priceUpdatedAt: now - 1800,
         priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAtMode: "upstream",
         agreeSources: ["defillama-contract"], consensusSources: ["defillama-contract"] });
+      // A CoinGecko re-export recovers on its own label and clock; the older contract row adds no vote.
+      expect(mirrored).toMatchObject({ price: 0.17700838, priceObservedAt: now - 818, priceSource: mirror,
+        priceConfidence: "fallback", agreeSources: [mirror], consensusSources: [mirror] });
       expect(fillResult).toMatchObject({ priceCacheEntries: [], priceObservationEffectiveness: { publication: {
-        alreadyPriced: 1, assetAbsent: 0, policyRejected: 9, selected: 3, notNeededAfterSelection: 0,
+        alreadyPriced: 3, assetAbsent: 0, policyRejected: 16, selected: 4, notNeededAfterSelection: 0,
       } } });
+      // Alone, so the repeated-price guard cannot mask the exact-peg one.
+      const exact = list("dola-inverse-finance");
+      await writePriceCorroborationObservations(db, [contract(exact, 1, 120, mirror)], now - 5);
+      await runPostEnrichmentPricePipeline({ ...pipelineInput(exact, db), syncStartSec: now }, "");
+      expect(exact).toEqual(list("dola-inverse-finance"));
     } finally {
       guard.mockRestore();
       clock.mockRestore();

@@ -33,14 +33,19 @@ function makePriceResult(overrides: Partial<PrimaryPriceResult> = {}): PrimaryPr
   };
 }
 
+function applyPrimary(assets: PeggedAsset[], candidates: Array<[string, PrimaryPriceResult]> = [],
+  extra: Partial<Parameters<typeof applyConsensusResults>[0]> = {}) {
+  applyConsensusResults({ assets, primaryPriceResults: new Map(candidates), validationContexts: createValidationContextResolver(),
+    syncStartSec: 1_800_000_000, reason: "primary", ...extra });
+}
+
 describe("DefiLlama list quote origin", () => {
   it("keeps an undated incumbent undated through repeated sync and publication", () => {
     const asset = makeAsset({ id: "usdt-tether", price: 1, priceSource: "defillama", priceObservedAt: null,
       priceUpdatedAt: 1_700_000_000, priceObservedAtMode: "unknown" });
     for (const syncStartSec of [1_700_000_060, 1_700_000_120]) {
       expect(buildDlListPrices([asset]).get(asset.id)?.observedAt).toBeNull();
-      applyConsensusResults({ assets: [asset], primaryPriceResults: new Map(),
-        validationContexts: createValidationContextResolver(), syncStartSec, reason: "primary" });
+      applyPrimary([asset], [], { syncStartSec });
       expect(normalizeStablecoinsPayload({ peggedAssets: [asset] }).peggedAssets[0]).toMatchObject({
         price: 1, priceObservedAt: null, priceUpdatedAt: null, priceSyncedAt: syncStartSec,
       });
@@ -74,12 +79,7 @@ describe("pricing application helpers", () => {
   });
 
   it("applies primary consensus candidate and stamps metadata", () => {
-    const assets = [
-      makeAsset({
-        id: "usdt-tether",
-        supplySource: undefined,
-      }),
-    ];
+    const assets = [makeAsset({ id: "usdt-tether", supplySource: undefined })];
     const archives = [makeAsset({ id: "fpi-frax", price: 1.14 }), makeAsset({ id: "archive", frozen: true, price: 1 })];
     expect(buildDlListPrices(archives).size).toBe(0);
     const before = archives.map(asset => ({ ...asset, supplySource: "defillama" }));
@@ -90,24 +90,14 @@ describe("pricing application helpers", () => {
       candidateSources: ["coingecko", "pyth", "defillama-list"],
       agreeSources: ["coingecko", "pyth"],
     });
-    applyConsensusResults({
-      assets: [...assets, ...archives],
-      primaryPriceResults: new Map([["usdt-tether", candidate], ["fpi-frax", candidate]]),
-      validationContexts: createValidationContextResolver(),
-      syncStartSec: 1_800_000_000,
-      reason: "primary",
-    });
+    applyPrimary([...assets, ...archives], [["usdt-tether", candidate], ["fpi-frax", candidate]]);
 
     expect(archives).toEqual(before);
-    expect(assets[0].price).toBe(1.003);
-    expect(assets[0].priceSource).toBe("coingecko+pyth");
-    expect(assets[0].priceSelectedSource).toBe("pyth");
-    expect(assets[0].consensusSources).toEqual(["coingecko", "pyth", "defillama-list"]);
-    expect(assets[0].agreeSources).toEqual(["coingecko", "pyth"]);
-    expect(assets[0].priceObservedAt).toBe(1_700_000_000);
-    expect(assets[0].priceObservedAtMode).toBe("upstream");
-    expect(assets[0].priceSyncedAt).toBe(1_800_000_000);
-    expect(assets[0].priceConfidence).toBe("high");
+    expect(assets[0]).toMatchObject({
+      price: 1.003, priceSource: "coingecko+pyth", priceSelectedSource: "pyth", priceConfidence: "high",
+      consensusSources: ["coingecko", "pyth", "defillama-list"], agreeSources: ["coingecko", "pyth"],
+      priceObservedAt: 1_700_000_000, priceObservedAtMode: "upstream", priceSyncedAt: 1_800_000_000,
+    });
   });
 
   it.each([
@@ -116,10 +106,7 @@ describe("pricing application helpers", () => {
   ] as const)("preserves retained %s confidence and original observation clock", (id, source, confidence, observedAt) => {
     const asset = makeAsset({ id, price: 0.9979, priceSource: source, priceConfidence: confidence,
       priceObservedAt: observedAt, priceUpdatedAt: observedAt, priceObservedAtMode: "upstream" });
-    applyConsensusResults({
-      assets: [asset], primaryPriceResults: new Map(), validationContexts: createValidationContextResolver(),
-      syncStartSec: 1791304218, reason: "primary",
-    });
+    applyPrimary([asset], [], { syncStartSec: 1791304218 });
     expect(asset).toMatchObject({ price: 0.9979, priceSource: source, priceConfidence: confidence,
       priceObservedAt: observedAt, priceObservedAtMode: "upstream", priceSyncedAt: 1791304218 });
   });
@@ -129,8 +116,7 @@ describe("pricing application helpers", () => {
       priceSource: "coingecko-low-volume", priceConfidence: "single-source",
       priceObservedAt: 1790853290, priceUpdatedAt: 1790853290, priceObservedAtMode: "upstream",
       supplyRestored: true });
-    applyConsensusResults({ assets: [asset], primaryPriceResults: new Map(),
-      validationContexts: createValidationContextResolver(), syncStartSec: 1791309661, reason: "primary" });
+    applyPrimary([asset], [], { syncStartSec: 1791309661 });
     expect(asset).toMatchObject({ price: 0.9979057499084988, priceSource: "coingecko-low-volume",
       priceConfidence: "fallback", priceObservedAt: 1790853290, priceObservedAtMode: "upstream",
       priceSyncedAt: 1791309661, supplyRestored: true });
@@ -147,13 +133,7 @@ describe("pricing application helpers", () => {
       }),
     ];
 
-    applyConsensusResults({
-      assets,
-      primaryPriceResults: new Map<string, PrimaryPriceResult>(),
-      validationContexts: createValidationContextResolver(),
-      syncStartSec: 1_800_000_000,
-      reason: "primary",
-    });
+    applyPrimary(assets);
 
     expect(assets[0].price).toBe(age <= 900 ? 0.999 : null);
     expect(normalizeStablecoinsPayload({ peggedAssets: assets }).peggedAssets[0].priceSource)
@@ -161,14 +141,13 @@ describe("pricing application helpers", () => {
     expect(assets[0].priceObservedAt).toBe(age <= 900 ? 1_800_000_000 - age : null);
   });
 
-  it("clears CoinGecko-family intake prices when primary rejected CG, but retains DefiLlama intake", () => {
+  it.each([false, true])("clears CoinGecko-family intake prices when primary rejected CG, but retains DefiLlama intake (rejected candidate: %s)", (hasCandidate) => {
+    validatePrimaryPriceCandidateMock.mockReturnValue({ accepted: false, reason: "temporal-jump-quarantine" });
     const assets = [
       makeAsset({ id: "hbd-hive", price: 1.13, priceSource: "coingecko-mirror", priceObservedAt: 1_800_000_000 - 30, priceObservedAtMode: "upstream" }),
       makeAsset({ id: "usdt-tether", price: 1.0, priceSource: "defillama", priceObservedAt: 1_800_000_000 - 30, priceObservedAtMode: "upstream" }),
     ];
-    applyConsensusResults({
-      assets, primaryPriceResults: new Map(), validationContexts: createValidationContextResolver(),
-      syncStartSec: 1_800_000_000, reason: "primary",
+    applyPrimary(assets, hasCandidate ? assets.map(({ id }) => [id, makePriceResult()]) : [], {
       rejectedCgReasons: new Map([["hbd-hive", "hive_market_divergence_veto"], ["usdt-tether", "coingecko_micro_volume_outlier"]]),
     });
     expect(assets[0].price).toBeNull();
@@ -185,25 +164,11 @@ describe("pricing application helpers", () => {
         priceObservedAt: 1_800_000_000 - age,
       }),
     ];
-    const candidate = makePriceResult({
-      price: 1.08,
-      source: "coingecko",
-      confidence: "single-source",
-    });
-
-    validatePrimaryPriceCandidateMock.mockReturnValue({
-      accepted: false,
-      reason: "temporal-jump-quarantine",
-    });
+    const candidate = makePriceResult({ price: 1.08, source: "coingecko", confidence: "single-source" });
+    validatePrimaryPriceCandidateMock.mockReturnValue({ accepted: false, reason: "temporal-jump-quarantine" });
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    applyConsensusResults({
-      assets,
-      primaryPriceResults: new Map([["usdt-tether", candidate]]),
-      validationContexts: createValidationContextResolver(),
-      syncStartSec: 1_800_000_000,
-      reason: "primary",
-    });
+    applyPrimary(assets, [["usdt-tether", candidate]]);
 
     expect(assets[0].price).toBe(age <= 900 ? 1.001 : null);
     expect(normalizeStablecoinsPayload({ peggedAssets: assets }).peggedAssets[0].priceSource)
@@ -213,19 +178,8 @@ describe("pricing application helpers", () => {
   });
 
   it("primary pass defaults supply source", () => {
-    const primaryOnly = [
-      makeAsset({
-        id: "usdt-tether",
-      }),
-    ];
-
-    applyConsensusResults({
-      assets: primaryOnly,
-      primaryPriceResults: new Map([["usdt-tether", makePriceResult({ price: 1.0 })]]),
-      validationContexts: createValidationContextResolver(),
-      syncStartSec: 1_800_000_000,
-      reason: "primary",
-    });
+    const primaryOnly = [makeAsset({ id: "usdt-tether" })];
+    applyPrimary(primaryOnly, [["usdt-tether", makePriceResult({ price: 1.0 })]]);
 
     expect(primaryOnly[0].supplySource).toBe("defillama");
   });
