@@ -459,22 +459,30 @@ describe("redemption same-notional route observations", () => {
     expect(observation!.capacityCurve!.every((point) => point.executableUsd > 0)).toBe(true);
   });
 
-  it("uses fresh direct telemetry as high-confidence route evidence", () => {
+  it.each([
+    { label: "run clock", nowOffset: 60, readOffset: undefined, age: 60 },
+    { label: "read finished after a block newer than the run clock", nowOffset: -14, readOffset: 6, age: 6 },
+    { label: "read finished in the block's own second", nowOffset: -14, readOffset: 0, age: 0 },
+    { label: "block newer than its own read", nowOffset: -20, readOffset: -1, age: null },
+    { label: "block newer than the run clock without a read clock", nowOffset: -14, readOffset: undefined, age: null },
+  ])("dates fresh direct telemetry against its evidence clock: $label", ({ nowOffset, readOffset, age }) => {
     const observedAt = Date.UTC(2026, 6, 13, 10) / 1_000;
+    const now = observedAt + nowOffset;
     const observation = build({
       sourceMode: "dynamic",
       capacityConfidence: "live-direct",
       capacityKind: "live-direct-bounded",
       freshnessKind: "same-run-onchain",
       evidenceObservedAt: observedAt,
-      now: observedAt + 60,
+      now,
+      ...(readOffset === undefined ? {} : { evidenceClockSec: observedAt + readOffset }),
     });
     expect(observation).toMatchObject({
       evidenceKind: "onchain-contract-state",
       confidence: "high",
-      observedAt,
-      freshnessSeconds: 60,
-      scoreEligible: true,
+      observedAt: age === null ? 0 : observedAt,
+      freshnessSeconds: age ?? observedAt + (readOffset ?? nowOffset),
+      scoreEligible: age !== null,
     });
   });
 
@@ -1107,7 +1115,7 @@ describe("live queue/proxy capacity-method tier", () => {
   it.each([
     { capacityConfidence: "documented-bound" as const, capacityKind: "documented-bound" as const },
     { capacityConfidence: "live-direct" as const, capacityKind: "live-direct" as const },
-  ])("never publishes a $capacityKind observation clock later than the run clock", ({ capacityConfidence, capacityKind }) => {
+  ])("rejects $capacityConfidence clocks after the cutoff", ({ capacityConfidence, capacityKind }) => {
     const now = Date.UTC(2026, 9, 2, 12) / 1000;
     const admitted = build({
       capacityConfidence, capacityKind, freshnessKind: "same-run-onchain", evidenceObservedAt: now - 60, now,
@@ -1123,6 +1131,14 @@ describe("live queue/proxy capacity-method tier", () => {
       expect(future.observedAt).toBeLessThanOrEqual(now);
       expect(future.freshnessSeconds).toBe(now - future.observedAt);
     }
+  });
+
+  it("withholds a future heuristic clock when there is no review to fall back on", () => {
+    const now = Date.UTC(2026, 9, 2, 12) / 1000;
+    expect(build({
+      config: { ...config, reviewedAt: undefined }, capacityConfidence: "heuristic",
+      freshnessKind: "same-run-onchain", evidenceObservedAt: now + 1, now,
+    })).toMatchObject({ observedAt: 0, freshnessSeconds: now, scoreEligible: false });
   });
 
   it("keeps live-reserve provenance for live proxy capacity without an admitted evidence clock", async () => {

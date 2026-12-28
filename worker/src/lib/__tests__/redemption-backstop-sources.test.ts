@@ -77,6 +77,11 @@ describe("buildRedemptionBackstopEntry", () => {
     routeStatusReason: "Pinned controller", holderEligibility: "any-holder", feeBps: 0, allInFeeBps: 1, settlementDelaySec: 0,
     blockNumber: 26_143_056, sourceTimestamp: now, sourceUrls: ["https://www.usdfr.com/"], diagnostics: {}, ...ov,
   });
+  /** A live direct read that starts on the run clock and finishes `tookSec` later. */
+  const mockLiveRead = (observation: ExecObs, tookSec = 0) => {
+    vi.useFakeTimers({ now: now * 1e3, toFake: ["Date"] });
+    mObs.mockImplementation(async () => { vi.setSystemTime((now + tookSec) * 1e3); return observation; });
+  };
   const liveDirectCases = [
     { d: "LUSD Liquity v1 system debt", id: LUSD, sup: 1e8, dex: null,
       md: { freshnessMode: "not-applicable", redemption: { capacityUsd: 84e6, ...bounded, feeBps: 50 } },
@@ -107,6 +112,7 @@ describe("buildRedemptionBackstopEntry", () => {
     resolveEnt = m.resolveRedemptionBackstopEntry; applyOut = m.applyOutputDependencyResolution;
   });
   beforeEach(() => { mSync.mockReset().mockResolvedValue(null); mLatest.mockReset().mockResolvedValue(null); mObs.mockReset(); });
+  afterEach(() => { vi.useRealTimers(); });
 
   const infinifiQueue = (capacityUsd: number, routeStatus: "open" | "paused", settlementDelaySec?: number) => ({
     freshnessMode: "verified", sourceTimestamp: now,
@@ -285,13 +291,13 @@ describe("buildRedemptionBackstopEntry", () => {
   );
 
   it.each([null, 0, 1e8])("publishes earnUSD fee/status diagnostics without inventing capacity from supply %s", async (sup) => {
-    mObs.mockResolvedValue({
+    mockLiveRead({
       capacityRaw: 129641670774n, capacitySource: "lido-earnusd-unquantified-queue", capacityState: "unquantified", outputAssetKeys: [USDC],
       settlementBoundUnproven: true, underlyingDecimals: 6, ...bounded,
       routeStatusSource: "onchain", routeStatus: "open", routeStatusReason: "Exact async requests open, no guaranteed completion maximum",
       feeBps: 27, holderEligibility: "any-holder", blockNumber: 26122344, sourceTimestamp: now,
       sourceUrls: ["https://docs.lido.fi/earn/deployment-contracts"], diagnostics: { syncLiquidAssetsRaw: "129641670774", capacityQuantified: false },
-    } satisfies ExecObs);
+    });
     const reserveInput = riFor("earnusd-lido", now - 120, "test");
     const e = await runCfg("earnusd-lido", sup, { rpcOptions: { chainRpcs: buildChainRpcs(), beforeRequest: vi.fn(() => true) }, signal: new AbortController().signal, reserveInput });
     expect(e.reserveInput).toBeUndefined();
@@ -421,6 +427,41 @@ describe("buildRedemptionBackstopEntry", () => {
       expect(e.capacityRejectionReason).toBe(ok ? undefined : "output-valuation-unobserved");
       expect(e.reserveInput).toBeUndefined();
     } finally { spy.mockRestore(); }
+  });
+
+  it.each([
+    ["live", 14, 500, true], ["live", 20, 500, true], ["live", 21, null, "future-source-timestamp"],
+    ["live", -580, 500, true], ["live", -581, null, "stale-source-timestamp"],
+    ["injected", 14, 500, false], ["injected", -600, 500, true], ["injected", -601, null, "stale-source-timestamp"],
+  ] as const)("judges a %s block %ss from the run clock at read completion (capacity=%s, %s)", async (mode, lead, usd, exit) => {
+    const live = mode === "live", sourceTimestamp = now + lead, observation = directObs({ sourceTimestamp, feeBps: 10 });
+    const rejected = live && usd === null, onDirectObserverExecution = vi.fn();
+    mockLiveRead(observation, 20);
+    if (!live) vi.setSystemTime((now + 20) * 1e3);
+    const e = await runCfg(USDFR, 1e6, {
+      executableObserverValuation: { outputAssetKey: USDC, priceUsd: 1, observedAt: now }, onDirectObserverExecution,
+      ...(live ? {} : { executableRedemptionObservation: observation }),
+    });
+    expect(mObs).toHaveBeenCalledTimes(live ? 1 : 0);
+    expect(e).toMatchObject({ updatedAt: now, immediateCapacityUsd: usd, feeBps: rejected ? 0 : 10, ...(rejected ? { ...MISS_CAP, routeStatus: "unknown", routeStatusSource: "static-config" } : openChain) });
+    expect([e.sourceTimestamp, e.freshnessKind, e.sourceUrls]).toEqual(rejected ? [undefined, undefined, undefined] : [sourceTimestamp, "same-run-onchain", observation.sourceUrls]);
+    expect(e.feeDescription?.includes("Fresh live") ?? false).toBe(!rejected);
+    expect(e.notes?.some((note) => note.includes("observation block")) ?? false).toBe(!rejected);
+    expect(onDirectObserverExecution.mock.calls.flat()).toEqual([...(live ? ["attempted"] : []), ...(rejected ? [] : ["consumed"])]);
+    expect(e.capacityRejectionReason).toBe(usd === null ? exit : undefined);
+    const observed = e.capacityProfile?.exitRouteObservations?.[0];
+    if (exit === true) expect(observed).toMatchObject({ observedAt: sourceTimestamp, freshnessSeconds: (live ? 20 : 0) - lead, scoreEligible: true });
+    else expect(observed?.scoreEligible ?? false).toBe(false);
+    if (exit === false) expect(observed).toMatchObject({ observedAt: 0 });
+  });
+
+  it.each([[-601, "adverse-status-stale", "stale-source-timestamp"], [1, "Pinned controller pause", "future-source-timestamp"]] as const)("keeps a pause from a live read rejected at %ss without consuming it", async (lead, routeStatusReason, capacityRejectionReason) => {
+    const onDirectObserverExecution = vi.fn();
+    mockLiveRead(directObs({ ...pausedChain, routeStatusReason: "Pinned controller pause", sourceTimestamp: now + lead, feeBps: 10 }));
+    const e = await runCfg(USDFR, 1e6, { onDirectObserverExecution });
+    expect(e).toMatchObject({ ...pausedChain, routeStatusReason, capacityRejectionReason, resolutionState: "impaired", score: null, immediateCapacityUsd: null, feeBps: 0 });
+    expect(e.sourceTimestamp).toBeUndefined();
+    expect(onDirectObserverExecution.mock.calls).toEqual([["attempted"]]);
   });
 
   it("fails closed when the registered USDfr direct observation is unavailable", async () => {

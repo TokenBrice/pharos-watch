@@ -74,6 +74,8 @@ interface BuildRedemptionExitRouteObservationInput {
   capacityValueBasis?: ExitRouteObservation["capacityValueBasis"];
   sharedResourceKey?: ExitRouteObservation["sharedResourceKey"];
   now: number;
+  /** When this pass finished reading the evidence. Dates evidence admission and age only; defaults to `now`. */
+  evidenceClockSec?: number;
 }
 
 function floorTimestampSec(timestamp: number | undefined): number | null {
@@ -100,9 +102,10 @@ function resolveRouteEvidence(input: BuildRedemptionExitRouteObservationInput): 
     input.freshnessKind === "same-run-onchain" ||
     input.freshnessKind === "same-run-api";
   const observedAt = floorTimestampSec(input.evidenceObservedAt);
-  const now = floorTimestampSec(input.now);
-  // An evidence clock later than the run clock is not an observation time: the
-  // V9 fact builder rejects it, and publishing it would also fabricate a zero age.
+  const now = floorTimestampSec(input.evidenceClockSec ?? input.now);
+  // Evidence dated after its own read (or after the run clock, when it was not
+  // read in this pass) is not an observation time: the V9 fact builder rejects
+  // it, and publishing it would also fabricate a zero age.
   const admittedObservedAt = observedAt !== null && now !== null && observedAt <= now ? observedAt : null;
   const freshClock = admittedObservedAt !== null && now !== null &&
     now - admittedObservedAt <= LIVE_RESERVE_FRESHNESS_SEC;
@@ -154,7 +157,7 @@ function resolveRouteEvidence(input: BuildRedemptionExitRouteObservationInput): 
     evidenceKind: hasReviewedTerms ? "documented-terms" : "manual-review",
     confidence: input.capacityConfidence === "heuristic" ? "low" : "unknown",
     capacityEvidenceTier: input.capacityConfidence === "heuristic" ? "heuristic" : "unknown",
-    observedAt: reviewTimestamp ?? floorTimestampSec(input.evidenceObservedAt) ?? 0,
+    observedAt: reviewTimestamp ?? admittedObservedAt ?? 0,
     supportsScoring: false,
   };
 }
@@ -472,7 +475,7 @@ export function buildRedemptionExitRouteObservation(
     confidence: evidence.confidence,
     scoreEligible,
     observedAt: evidence.observedAt,
-    freshnessSeconds: Math.max(0, (floorTimestampSec(input.now) ?? 0) - evidence.observedAt),
+    freshnessSeconds: Math.max(0, (floorTimestampSec(input.evidenceClockSec ?? input.now) ?? 0) - evidence.observedAt),
     commonModeKeys,
     ...(input.capacityValueBasis ? { capacityValueBasis: input.capacityValueBasis } : {}),
     ...(input.sharedResourceKey ? { sharedResourceKey: input.sharedResourceKey } : {}),

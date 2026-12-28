@@ -10,6 +10,7 @@ import {
 } from "../evm-rpc";
 import { encodeAddress } from "../evm-selectors";
 import {
+  CENTRIFUGE_V3_SPOKE_ADDRESS,
   expectedCentrifugeDeploymentIdentity,
   reviewedDeploymentIdentityValidationError,
 } from "./supply-attribution-contract";
@@ -75,13 +76,16 @@ async function observeCentrifugeEvmDeployment(
     },
     safeBlockLag: (identity) => identity.safeBlockLag,
     extraRpcUrls: (identity) => identity.extraRpcUrls,
-    protocolCalls: (identity) => [{
-      label: "spoke-ward", target: contractAddress,
-      callData: `${WARDS_SELECTOR}${encodeAddress(identity.controllerAddress)}` as `0x${string}`,
-      allowFailure: false,
-    }],
+    // The Spoke's authority over the token has two links, and both must hold at the pinned block.
+    protocolCalls: (identity) => [
+      { label: "registrar-ward", target: contractAddress, ward: identity.controllerAddress },
+      { label: "spoke-ward", target: identity.controllerAddress, ward: CENTRIFUGE_V3_SPOKE_ADDRESS },
+    ].map(({ label, target, ward }) => ({
+      label, target, callData: `${WARDS_SELECTOR}${encodeAddress(ward)}` as `0x${string}`, allowFailure: false,
+    })),
     decodeProtocolObservation: ({ identity, results, implementationSlot }) =>
       decodeEvmUint256(results[2]) !== 1n ||
+      decodeEvmUint256(results[3]) !== 1n ||
       implementationSlot.toLowerCase() !== ZERO_STORAGE_WORD
         ? { status: "rejected", rejectionCode: "deployment-state-invalid" }
         : { status: "accepted",

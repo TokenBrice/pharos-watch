@@ -379,13 +379,13 @@
         "routeRefs": [
           "fraxtal:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
         ],
-        "label": "Fraxtal USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "label": "Fraxtal USDp ParallelAccessManager & LayerZero bridge control (5-of-8 Safe)",
         "controllerChain": "fraxtal",
         "controllerAddress": "0xfd28f108e95f4d41daae9dbfff707d677985998e",
         "failureDomainKeys": [
           "protocol:layerzero-v2",
           "contract:fraxtal:0x9e79ec4bc3574f2865636aecff44b60a723a9ee7",
-          "safe:fraxtal:0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95"
+          "safe:fraxtal:0xf6cd93af204947c9aaf55b15d907f8f4d08b91a3"
         ],
         "authorityType": "contract",
         "capabilities": [
@@ -397,9 +397,9 @@
         ],
         "canRaiseCap": true,
         "timelockDelaySec": 0,
-        "observedAt": "2026-12-24",
-        "observedBlock": 45649955,
-        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and flash-loan module; Parallel 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
+        "observedAt": "2026-12-27",
+        "observedBlock": 45801583,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and flash-loan module 0x46b053ce47f16390574bb8f54caccd04c1e3faf2. At Fraxtal block 45801583 (2026-12-27T23:24:37Z) Parallel Safe 0xf6cd93af204947c9aaf55b15d907f8f4d08b91a3 held ADMIN_ROLE, which administers role 110, with zero delay. It returned threshold 5, eight owners, no modules and no guard. The 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 used on other chains has no code on Fraxtal and held neither ADMIN_ROLE nor role 10. Four public RPC operators returned the same values."
       },
       {
         "id": "parallel-hemi-oft-access-manager",

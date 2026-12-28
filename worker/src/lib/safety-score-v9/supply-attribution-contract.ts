@@ -266,8 +266,10 @@ const WM_DEPLOYMENT_IDENTITIES: Readonly<Record<string, WmDeploymentIdentity>> =
   },
 };
 
-const CENTRIFUGE_V3_SPOKE_ADDRESS =
-  "0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab";
+// V3.3 removed the old Spoke's token ward: the Spoke now mints and burns through the registrar.
+// All ten EVM deployments re-read 2026-12-27 (Ethereum block 26724986).
+const CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS = "0x40528a15450a9347e4459cdce8fa79ef08eed4b4";
+export const CENTRIFUGE_V3_SPOKE_ADDRESS = "0xfd45a51c54d9a5c96019a61664ad69480c52ee97";
 export const PHAROS_REVIEWED_DEPLOYMENT_MIN_BLOCK_LAG = 15;
 // Issuer rotation: JTRSY slot 462868190; reverified finalized at slot 465239190.
 const CENTRIFUGE_SOLANA_MINT_AUTHORITY =
@@ -285,7 +287,7 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "8a1922fd0a610c5408c2fedcf59694120a00c71e2fe0cc411b398a6088aa22c4",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 2,
     },
     "base:0x8c213ee79581ff4984583c6a801e5263418c4b86": {
@@ -293,7 +295,7 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "7215d5b91d33b4e1d1d40a5e57a665d79e83bc1d059dbbf6ad23ae031b472af8",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 12,
     },
     "arbitrum:0x8c213ee79581ff4984583c6a801e5263418c4b86": {
@@ -301,7 +303,7 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "37692f6a0b36e15fbd2dad86bba1b2e64c2967ebbb4257fe39587c6ee47d5abd",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 96,
     },
     "avalanche:0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b": {
@@ -309,7 +311,7 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "2a7fd349137bf64fdc2d0c295a48dcaf728539a3a98cd99a4143f28acb2afe47",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 10,
     },
     "plume:0xa5d465251fbcc907f5dd6bb2145488dfc6a2627b": {
@@ -317,7 +319,7 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "390adf7418ac002dcb256005648f81dced42b36976d93d0007112fe75b17ea0b",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 24,
       extraRpcUrls: SUPPLY_ATTRIBUTION_RPC_URLS.plume,
     },
@@ -326,7 +328,7 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "3350d2cf5af41a41e141d5becfb2f0e6b3aa3fdb29947f222c00e728d4b72396",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 30,
     },
     "monad:0xc18e6f730896971a79d748e8dea61067a9bc6040": {
@@ -334,7 +336,7 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "48d61022deeca312150f0a1fcf585e5e0fcb55d0e6c620c1880a7bcccd56173f",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 10,
       extraRpcUrls: SUPPLY_ATTRIBUTION_RPC_URLS.monad,
     },
@@ -344,7 +346,7 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "a0dcca3d830ffd0f877005e7018f67f691629ab600bb65809818057c0a76b3a6",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: PHAROS_REVIEWED_DEPLOYMENT_MIN_BLOCK_LAG,
       extraRpcUrls: SUPPLY_ATTRIBUTION_RPC_URLS.pharos,
     },
@@ -356,13 +358,13 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       controllerAddress: CENTRIFUGE_SOLANA_MINT_AUTHORITY,
       controllerProgramOwner: SOLANA_SYSTEM_PROGRAM,
     },
-    // Reviewed pins: X Layer 75356629, Arc 30150643; exact JTRSY pool/share class and Spoke ward.
+    // Reviewed pins: X Layer 75356629, Arc 30150643; exact JTRSY pool/share class.
     "xlayer:0xc18e6f730896971a79d748e8dea61067a9bc6040": {
       runtime: "evm",
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "9fcdeadc7475bc4a9b66a1674420773f281fa54a73437744a0dc56b1b3ab4408",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 12,
     },
     "arc:0xc18e6f730896971a79d748e8dea61067a9bc6040": {
@@ -370,7 +372,7 @@ const CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES: Readonly<
       liabilityModel: "protocol-burn-mint",
       runtimeCodeSha256:
         "cc94a8560b293e9d6b9a6b460240b51b9d842dcb074dd8e682b6f863c74d5efc",
-      controllerAddress: CENTRIFUGE_V3_SPOKE_ADDRESS,
+      controllerAddress: CENTRIFUGE_SHARE_TOKEN_REGISTRAR_ADDRESS,
       safeBlockLag: 2,
     },
   },

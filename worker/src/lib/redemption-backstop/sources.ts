@@ -4,6 +4,7 @@ import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getExecutableRedemptionObserver, observeExecutableRedemptionRoute } from "../redemption-backstop-capacity/observers/executable-redemption-observers";
+import { rejectObservationSource } from "../redemption-backstop-capacity/executable-observer";
 import { createStacksReadClient } from "../redemption-backstop-capacity/observers/stacks-read-client";
 import { resolveCoinContractAddress } from "../reserve-observation/evm";
 import { decimalNumberFromBigInt } from "../bigint";
@@ -38,6 +39,7 @@ import {
 import { hasUnusedLiveRedemptionTelemetry } from "@shared/lib/redemption-backstop-configs/policies";
 import { resolveMoreConservativeRedemptionSettlement } from "@shared/lib/redemption-backstop-configs/settlement";
 import { resolveDefaultHolderEligibility } from "@shared/lib/redemption-backstop-configs/shared";
+import { ADVERSE_ROUTE_STATUS_STALE_REASON } from "@shared/lib/classification/redemption";
 import { resolveReviewedRouteSuspension } from "@shared/lib/redemption-route-suspension";
 import { REDEMPTION_BACKSTOP_PROVIDER_IDS } from "@shared/lib/redemption-backstop-providers";
 import { REDEMPTION_BACKSTOP_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
@@ -220,19 +222,22 @@ export async function buildRedemptionBackstopEntry(
   if (descriptor && (!contractAddress || contractAddress.toLowerCase() !== descriptor.inputContract.toLowerCase())) {
     throw new Error(`${stablecoinId} executable observer tracked contract mismatch`);
   }
-  if (descriptor && contractAddress && !options.executableRedemptionObservation) {
+  let quotedObservation = descriptor && contractAddress ? options.executableRedemptionObservation ?? null : null;
+  let evidenceClockSec: number | undefined;
+  if (descriptor && contractAddress && !quotedObservation) {
     options.onDirectObserverExecution?.("attempted");
+    quotedObservation = await observeExecutableRedemptionRoute(
+      stablecoinId, contractAddress, options.signal ?? new AbortController().signal,
+      options.adapterContext, {
+        rpcOptions: options.rpcOptions, nowSec: now,
+        // Bound here, not in the observer module: reserve adapters import that module and may only reach vetted transports.
+        ...(descriptor.chain === "stacks" ? { client: createStacksReadClient() } : {}),
+      }, descriptor.observerId,
+    );
+    // Routes are read long after the run clock is fixed, so a truthful block can postdate it.
+    // Judge the block against when this read finished; injected observations keep the run clock.
+    evidenceClockSec = Math.max(now, Math.floor(Date.now() / 1000));
   }
-  const quotedObservation = descriptor && contractAddress
-    ? options.executableRedemptionObservation ?? await observeExecutableRedemptionRoute(
-        stablecoinId, contractAddress, options.signal ?? new AbortController().signal,
-        options.adapterContext, {
-          rpcOptions: options.rpcOptions, nowSec: now,
-          // Bound here, not in the observer module: reserve adapters import that module and may only reach vetted transports.
-          ...(descriptor.chain === "stacks" ? { client: createStacksReadClient() } : {}),
-        }, descriptor.observerId,
-      )
-    : null;
   if (observerModel && !quotedObservation) throw new Error(`${stablecoinId} executable observer unavailable`);
   const cache = options.stablecoinsCache;
   const outputKey = observerModel?.requiredOutputAssetKeys.length === 1 ? observerModel.requiredOutputAssetKeys[0] : null;
@@ -255,19 +260,28 @@ export async function buildRedemptionBackstopEntry(
   const directObservation = quotedObservation && affordableSale
     ? { ...quotedObservation, ...affordableSale, diagnostics: { ...quotedObservation.diagnostics, ...affordableSale.diagnostics } }
     : quotedObservation;
+  const liveReadRejection = directObservation && evidenceClockSec !== undefined
+    ? rejectObservationSource(directObservation, now, evidenceClockSec) : null;
+  // Capacity names the rejection. No other term, clock or success event may come from a rejected live read.
+  const admittedObservation = liveReadRejection ? null : directObservation;
   const reserveEvidence = resolveRedemptionReserveEvidence(stablecoinId, reserveSnapshotMetadata, now,
     observerModel ? undefined : options.reserveEvidence);
   let observedLiveMetadata = reserveEvidence.live;
   if (directObservation) {
+    const feeBps = admittedObservation?.feeBps ?? null;
+    const { routeStatus } = directObservation;
+    // As for reserve telemetry, rejection withdraws an open status but never clears a pause or restriction.
+    const keepStatus = admittedObservation != null || routeStatus !== "open";
+    const expiredAdverse = liveReadRejection === "stale-source-timestamp" && (routeStatus === "paused" || routeStatus === "degraded");
     observedLiveMetadata = {
       ...observedLiveMetadata,
-      canUseFee: directObservation.feeBps != null,
-      feeReason: directObservation.feeBps == null ? "redemption-fee-unavailable" : null,
-      redemptionFeeBps: directObservation.feeBps,
-      routeStatus: directObservation.routeStatus,
-      routeStatusSource: directObservation.routeStatusSource,
-      routeStatusReason: directObservation.routeStatusReason,
-      liveHolderEligibility: directObservation.holderEligibility,
+      canUseFee: feeBps != null,
+      feeReason: feeBps == null ? "redemption-fee-unavailable" : null,
+      redemptionFeeBps: feeBps,
+      routeStatus: keepStatus ? routeStatus : null,
+      routeStatusSource: keepStatus ? directObservation.routeStatusSource : null,
+      routeStatusReason: expiredAdverse ? ADVERSE_ROUTE_STATUS_STALE_REASON : keepStatus ? directObservation.routeStatusReason : null,
+      liveHolderEligibility: admittedObservation?.holderEligibility ?? null,
       outputAssetKeys: directObservation.outputAssetKeys,
     };
   }
@@ -292,6 +306,7 @@ export async function buildRedemptionBackstopEntry(
     reserveEvidence,
     executableRedemptionObservation: directObservation,
     executableObserverValuation,
+    evidenceClockSec,
   });
   const capacityScoring = computeCapacityScore({
     immediateCapacityUsd: capacity.scoringCapacityUsd,
@@ -435,8 +450,8 @@ export async function buildRedemptionBackstopEntry(
     : undefined;
   // Every observer pays a dollar coin and is valued at that coin's price. The exit lane charges
   // the payout discount itself, so its curve needs the coins paid, up to all issued coins.
-  const grossObservedCapacityUsd = directObservation && capacity.scoringCapacityUsd != null
-    ? Math.min(decimalNumberFromBigInt(directObservation.capacityRaw, directObservation.underlyingDecimals), supplyUsd ?? Infinity) : null;
+  const grossObservedCapacityUsd = admittedObservation && capacity.scoringCapacityUsd != null
+    ? Math.min(decimalNumberFromBigInt(admittedObservation.capacityRaw, admittedObservation.underlyingDecimals), supplyUsd ?? Infinity) : null;
   const exitRouteObservation = liveMetadata.v9SfrxusdCrosschainRouteState
     ? buildSfrxusdCrosschainV9ExitRouteObservation({
         state: liveMetadata.v9SfrxusdCrosschainRouteState,
@@ -474,9 +489,10 @@ export async function buildRedemptionBackstopEntry(
           ? { capacityValueBasis: liveMetadata.capacityValueBasis } : {}),
         ...(grossObservedCapacityUsd != null ? { capacityValueBasis: "gross-input" as const } : {}),
         ...(capacity.sharedResourceKey ? { sharedResourceKey: capacity.sharedResourceKey } : {}),
-        resolvedFeeBps: observerModel ? (outputBound ? directObservation?.allInFeeBps ?? null : null) : staticFields.feeBps,
+        resolvedFeeBps: observerModel ? (outputBound ? admittedObservation?.allInFeeBps ?? null : null) : staticFields.feeBps,
         fiatReferences,
         now,
+        evidenceClockSec,
       });
   const capacityProfile = baseCapacityProfile
     ? {
@@ -504,10 +520,10 @@ export async function buildRedemptionBackstopEntry(
     ...capacity.notes,
     ...staticFields.notes,
     ...mergedRouteStatus.notes,
-    ...(directObservation
+    ...(admittedObservation
       ? [
-          `${descriptor!.observerId} observation block ${directObservation.blockNumber}; native capacity state ${directObservation.capacityState}`,
-          `${descriptor!.observerId} diagnostics: ${JSON.stringify(directObservation.diagnostics)}`,
+          `${descriptor!.observerId} observation block ${admittedObservation.blockNumber}; native capacity state ${admittedObservation.capacityState}`,
+          `${descriptor!.observerId} diagnostics: ${JSON.stringify(admittedObservation.diagnostics)}`,
         ]
       : []),
   ]);
@@ -581,10 +597,10 @@ export async function buildRedemptionBackstopEntry(
     queueEnabled: staticFields.queueEnabled || cooldownQueue,
     methodologyVersion: REDEMPTION_BACKSTOP_METHODOLOGY_VERSION,
     updatedAt: now,
-    ...(directObservation && outputBound ? {
-      sourceTimestamp: directObservation.sourceTimestamp,
-      sourceUrls: directObservation.sourceUrls,
-      freshnessKind: directObservation.freshnessKind,
+    ...(admittedObservation && outputBound ? {
+      sourceTimestamp: admittedObservation.sourceTimestamp,
+      sourceUrls: admittedObservation.sourceUrls,
+      freshnessKind: admittedObservation.freshnessKind,
     } : {}),
     ...(staticFields.docs ? { docs: staticFields.docs } : {}),
     notes,
@@ -666,8 +682,8 @@ export async function buildRedemptionBackstopEntry(
     });
     finalizedEntry.exitRouteObservationCoverage = { unsupportedReasons };
   }
-  if (directObservation && finalizedEntry.routeStatusSource === directObservation.routeStatusSource &&
-      finalizedEntry.routeStatus === directObservation.routeStatus) {
+  if (admittedObservation && finalizedEntry.routeStatusSource === admittedObservation.routeStatusSource &&
+      finalizedEntry.routeStatus === admittedObservation.routeStatus) {
     options.onDirectObserverExecution?.("consumed");
   }
   return finalizedEntry;
