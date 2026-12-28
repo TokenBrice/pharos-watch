@@ -20,24 +20,12 @@ import { hasRegisteredDexExecutionTargetOutput } from "../execution-target-regis
 import { buildUniV3ExecutionCandidateKey } from "../../measured-execution/inventory";
 
 const SOLANA_POOL_ADDRESS = "11111111111111111111111111111112";
+const SOLANA_POOL_KEY = `solana:${SOLANA_POOL_ADDRESS}`;
 const SOLANA_USDC_MINT = "UsdcMint";
 const SOLANA_USDT_MINT = "UsdtMint";
 
 function makeSolanaDirectPool(overrides: Partial<DexApiPool> = {}): DexApiPool {
-  return {
-    source: "raydium",
-    chain: "solana",
-    poolAddress: SOLANA_POOL_ADDRESS,
-    poolType: "raydium-amm",
-    tokens: [{ address: SOLANA_USDC_MINT, symbol: "USDC", decimals: 6, priceUsd: 1 }, { address: SOLANA_USDT_MINT, symbol: "USDT", decimals: 6, priceUsd: 1 }],
-    price: 1,
-    tvlUsd: 4_000_000,
-    volume24hUsd: 100_000,
-    feeRate: 0.0025,
-    balances: [2_000_000, 2_000_000],
-    balancesNormalized: true,
-    ...overrides,
-  };
+  return { source: "raydium", chain: "solana", poolAddress: SOLANA_POOL_ADDRESS, poolType: "raydium-amm", tokens: [{ address: SOLANA_USDC_MINT, symbol: "USDC", decimals: 6, priceUsd: 1 }, { address: SOLANA_USDT_MINT, symbol: "USDT", decimals: 6, priceUsd: 1 }], price: 1, tvlUsd: 4_000_000, volume24hUsd: 100_000, feeRate: 0.0025, balances: [2_000_000, 2_000_000], balancesNormalized: true, ...overrides };
 }
 
 type DirectApiScenarioOverrides = Partial<Parameters<typeof integrateDirectApiLiquidityPhase>[0]>;
@@ -56,10 +44,7 @@ async function runDirectApiScenario(overrides: DirectApiScenarioOverrides = {}) 
     stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]),
     ...overrides,
   };
-  const phase = await fetchDirectApiFixture([{
-    name: "fixture", circuitKey: "fixture", normalizedProtocol: "fixture", supportedChains: [],
-    censusScope: "bounded-sample", result: makeDexApiFetchResult(params.directApiPools, { ok: true, degraded: false, errors: [] }),
-  }], params);
+  const phase = await fetchDirectApiFixture([{ name: "fixture", circuitKey: "fixture", normalizedProtocol: "fixture", supportedChains: [], censusScope: "bounded-sample", result: makeDexApiFetchResult(params.directApiPools, { ok: true, degraded: false, errors: [] }) }], params);
   return integrateDirectApiLiquidityPhase({ ...params, directApiPools: phase.pools, preprocessedPoolCounts: phase.counts });
 }
 
@@ -109,14 +94,14 @@ describe("integrateDirectApiLiquidityPhase", () => {
 
   it("enriches an exact primary duplicate with supported execution evidence without double counting", async () => {
     const knownPoolIndex = createKnownPoolIdentityIndex(), usdcMetrics = initSourcePoolGraph("usdc-circle", "USDC");
-    knownPoolIndex.exactKeys.add(`solana:${SOLANA_POOL_ADDRESS}`);
-    usdcMetrics.pools.push({ poolId: `solana:${SOLANA_POOL_ADDRESS}`, project: "raydium", chain: "Solana", tvlUsd: 4_000_000, symbol: "USDT-USDC", volumeUsd1d: null, volumeReading: { volume24hUsd: null, volume7dUsd: 238.24268, observedAtSec: 1_797_984_632 }, poolType: "raydium-amm", source: "dl" });
+    knownPoolIndex.exactKeys.add(SOLANA_POOL_KEY);
+    usdcMetrics.pools.push({ poolId: SOLANA_POOL_KEY, project: "raydium", chain: "Solana", tvlUsd: 4_000_000, symbol: "USDT-USDC", volumeUsd1d: null, volumeReading: { volume24hUsd: null, volume7dUsd: 238.24268, observedAtSec: 1_797_984_632 }, poolType: "raydium-amm", source: "dl" });
     const metrics = new Map([["usdc-circle", usdcMetrics]]), priceObservations = new Map();
     const result = await runDirectApiScenario({ knownPoolIndex, metrics, priceObservations });
     expect([result.directApiDedupSkippedByAddress, usdcMetrics.pools.map((p) => [p.source, p.tvlUsd]), metrics.get("usdt-tether")?.pools.map((p) => [p.source, p.tvlUsd])]).toEqual([1, [["dl", 4_000_000]], [["direct_api", 4_000_000]]]);
     expect(usdcMetrics.pools[0]?.volumeReading).toMatchObject({ volume24hUsd: 100_000, volume7dUsd: 238.24268 });
     expect(usdcMetrics.pools[0]?.extra?.ammExecutionModel).toMatchObject({ invariant: "constant-product", trackedTokenIndex: 0 });
-    expect(priceObservations.get("usdc-circle")).toEqual([expect.objectContaining({ price: 1, tvl: 4_000_000, poolKey: `solana:${SOLANA_POOL_ADDRESS}`, identityConfidence: "exact", sourceFamily: "direct_api" })]);
+    expect(priceObservations.get("usdc-circle")).toEqual([expect.objectContaining({ price: 1, tvl: 4_000_000, poolKey: SOLANA_POOL_KEY, identityConfidence: "exact", sourceFamily: "direct_api" })]);
   });
 
   it.each([
@@ -131,7 +116,6 @@ describe("integrateDirectApiLiquidityPhase", () => {
   ] as const)("admits a ratio through retention and publication only with both clocks and compatible identity (%s, %s, %s)", async (mode, ratioOffset, markOffset, admitted) => {
     const nowSec = 1_790_000_000;
     vi.spyOn(Date, "now").mockReturnValue(nowSec * 1000);
-    const poolKey = `solana:${SOLANA_POOL_ADDRESS}`;
     const ratioObservedAtSec = ratioOffset == null ? undefined : nowSec + ratioOffset;
     const mark = markOffset == null ? undefined : { priceUsd: 0.87, observedAtSec: nowSec + markOffset, source: "coinbase+kraken" };
     const pool = makeSolanaDirectPool({ price: 1 / 0.87, ratioObservedAtSec });
@@ -142,15 +126,15 @@ describe("integrateDirectApiLiquidityPhase", () => {
     const metrics = new Map([["usdc-circle", metric]]);
     const priceObservations = new Map();
     if (mode !== "new") {
-      knownPoolIndex.exactKeys.add(poolKey);
-      metric.pools.push({ poolId: poolKey, project: mode === "exact" ? "raydium" : "orca", chain: "solana", tvlUsd: 5_000_000, symbol: "USDT / USDC", volumeUsd1d: 100_000, poolType: "raydium-amm", source: "dl" });
+      knownPoolIndex.exactKeys.add(SOLANA_POOL_KEY);
+      metric.pools.push({ poolId: SOLANA_POOL_KEY, project: mode === "exact" ? "raydium" : "orca", chain: "solana", tvlUsd: 5_000_000, symbol: "USDT / USDC", volumeUsd1d: 100_000, poolType: "raydium-amm", source: "dl" });
     }
     await runDirectApiScenario({ knownPoolIndex, metrics, priceObservations, directApiPools: [pool], stablecoinPriceById });
     const retained = filterRetainedPools(metric.pools);
     const observedAt = admitted ? Math.min(ratioObservedAtSec!, mark!.observedAtSec) : undefined;
-    expect(retained).toEqual([expect.objectContaining({ poolId: poolKey, source: mode === "new" ? "direct_api" : "dl", tvlUsd: mode === "new" ? 4_000_000 : 5_000_000 })]);
+    expect(retained).toEqual([expect.objectContaining({ poolId: SOLANA_POOL_KEY, source: mode === "new" ? "direct_api" : "dl", tvlUsd: mode === "new" ? 4_000_000 : 5_000_000 })]);
     const counterpartyPrice = { ...mark, stablecoinId: "usdt-tether" };
-    const observation = expect.objectContaining({ price: expect.closeTo(1), observedAt, poolKey, identityConfidence: "exact", sourceFamily: "direct_api", counterpartyPrice });
+    const observation = expect.objectContaining({ price: expect.closeTo(1), observedAt, poolKey: SOLANA_POOL_KEY, identityConfidence: "exact", sourceFamily: "direct_api", counterpartyPrice });
     expect(retained[0]?.price).toEqual(admitted ? expect.closeTo(1) : undefined);
     expect(retained[0]?.priceObservedAt).toBe(observedAt);
     expect(retained[0]?.priceCounterparty).toEqual(admitted ? counterpartyPrice : undefined);
@@ -164,7 +148,7 @@ describe("integrateDirectApiLiquidityPhase", () => {
       expect(rows).toEqual(admitted ? [expect.objectContaining({ stablecoin_id: "usdc-circle", dex_price_usd: expect.closeTo(1), source_pool_count: 1, source_total_tvl: 4_000_000 })] : []);
       if (admitted) expect(JSON.parse(rows[0]!.price_sources_json!).displaySources).toEqual([expect.objectContaining({
         protocol: "raydium", observedAt, aggregateObservedAt: null, displayAggregateObservedAt: observedAt,
-        upstreamKeys: [poolKey, "venue:coinbase", "venue:kraken"], sourceFamily: "direct_api",
+        upstreamKeys: [SOLANA_POOL_KEY, "venue:coinbase", "venue:kraken"], sourceFamily: "direct_api",
       })]);
     } finally {
       sqlite.close();
@@ -173,8 +157,8 @@ describe("integrateDirectApiLiquidityPhase", () => {
 
   it("does not overwrite retained exact-pool evidence when protocol compatibility fails", async () => {
     const knownPoolIndex = createKnownPoolIdentityIndex(), usdcMetrics = initSourcePoolGraph("usdc-circle", "USDC");
-    knownPoolIndex.exactKeys.add(`solana:${SOLANA_POOL_ADDRESS}`);
-    usdcMetrics.pools.push({ poolId: `solana:${SOLANA_POOL_ADDRESS}`, project: "retained-primary-protocol", chain: "Solana", tvlUsd: 4_000_000, symbol: "USDC / USDT", volumeUsd1d: 100_000, poolType: "primary-stable", source: "dl", extra: { ammExecutionModel: { source: "balancer", invariant: "stableswap", trackedTokenIndex: 0, feeRate: 0.0001, tokens: makeSolanaDirectPool().tokens.map(({ address, symbol }) => ({ address, symbol, decimals: 6, balance: 2_000_000, referencePriceUsd: 1, referencePriceSource: "tracked-market" as const })) } } });
+    knownPoolIndex.exactKeys.add(SOLANA_POOL_KEY);
+    usdcMetrics.pools.push({ poolId: SOLANA_POOL_KEY, project: "retained-primary-protocol", chain: "Solana", tvlUsd: 4_000_000, symbol: "USDC / USDT", volumeUsd1d: 100_000, poolType: "primary-stable", source: "dl", extra: { ammExecutionModel: { source: "balancer", invariant: "stableswap", trackedTokenIndex: 0, feeRate: 0.0001, tokens: makeSolanaDirectPool().tokens.map(({ address, symbol }) => ({ address, symbol, decimals: 6, balance: 2_000_000, referencePriceUsd: 1, referencePriceSource: "tracked-market" as const })) } } });
     await runDirectApiScenario({ knownPoolIndex, metrics: new Map([["usdc-circle", usdcMetrics]]), priceObservations: new Map() });
     expect([usdcMetrics.pools.reduce((t, p) => t + p.tvlUsd, 0), usdcMetrics.pools.length]).toEqual([4_000_000, 1]);
     expect(usdcMetrics.pools[0]?.extra?.ammExecutionModel).toMatchObject({ source: "balancer", invariant: "stableswap", feeRate: 0.0001 });
@@ -209,24 +193,14 @@ const ETHEREUM_POOL_KEY = "ethereum:0x4ba45fb7de134bcb24a6053bbe21c3a4be9f85ea";
 describe("buildAuthoritativeStagedPoolConfirmationIndex", () => {
   type AuthEntry = Parameters<typeof buildPoolIndex>[0][number];
   function makeAuthEntry(overrides: Partial<AuthEntry> = {}): AuthEntry {
-    return {
-      name: "Balancer",
-      circuitKey: "balancer-api",
-      normalizedProtocol: "balancer",
-      supportedChains: ["ethereum"],
-      censusScope: "exhaustive",
-      authoritativeExactPoolKeys: new Set([ETHEREUM_POOL_KEY]),
-      result: { pools: [], ok: true, degraded: false, errors: [] },
-      ...overrides,
-    };
+    return { name: "Balancer", circuitKey: "balancer-api", normalizedProtocol: "balancer", supportedChains: ["ethereum"], censusScope: "exhaustive", authoritativeExactPoolKeys: new Set([ETHEREUM_POOL_KEY]), result: { pools: [], ok: true, degraded: false, errors: [] }, ...overrides };
   }
 
   it("requires positive exhaustive authority even when raw identities and a healthy result exist", () => {
     const entry = makeAuthEntry({ name: "Undeclared", circuitKey: "undeclared-api", normalizedProtocol: "undeclared" });
     Reflect.deleteProperty(entry, "censusScope");
     const index = buildPoolIndex([entry]);
-    expect(index.enforcedChainsByProtocol.size).toBe(0);
-    expect(index.confirmedExactKeysByProtocol.size).toBe(0);
+    expect([index.enforcedChainsByProtocol.size, index.confirmedExactKeysByProtocol.size]).toEqual([0, 0]);
   });
 
   it.each([
@@ -276,11 +250,7 @@ describe("direct API census scope declarations", () => {
         result: {
           pools: [], ok: true, degraded: scan === "later-page-failure", errors: [],
           physicalPoolCensus: { exactPoolKeys: [`${chain}:pool`], incompleteChains: scan === "malformed-identity" ? [chain] : [] },
-          pagination: {
-            state: scan === "exhausted" || scan === "malformed-identity" ? "complete" : "partial",
-            headRefreshed: true, pagesFetched: 1, cursor: scan === "exhausted" ? null : "tail",
-            cycleCompleted: scan === "exhausted" || scan === "malformed-identity" || scan === "resumed-tail",
-          },
+          pagination: { state: scan === "exhausted" || scan === "malformed-identity" ? "complete" : "partial", headRefreshed: true, pagesFetched: 1, cursor: scan === "exhausted" ? null : "tail", cycleCompleted: scan === "exhausted" || scan === "malformed-identity" || scan === "resumed-tail" },
         },
       }]);
       expect(index.enforcedChainsByProtocol.get(fetcher.normalizedProtocol)?.has(chain) ?? false, `${name}: ${scan}`).toBe(censusScope === "exhaustive" && scan === "exhausted");
@@ -301,10 +271,7 @@ describe("direct API execution-target registry hook", () => {
   }
 
   async function runAdmittedScenario(params: Parameters<typeof integrateDirectApiLiquidityPhase>[0] | Omit<Parameters<typeof integrateDirectApiLiquidityPhase>[0], "preprocessedPoolCounts">) {
-    const phase = await fetchDirectApiFixture([{
-      name: "fixture", circuitKey: "fixture", normalizedProtocol: "fixture", supportedChains: [],
-      censusScope: "bounded-sample", result: makeDexApiFetchResult(params.directApiPools, { ok: true, degraded: false, errors: [] }),
-    }], params);
+    const phase = await fetchDirectApiFixture([{ name: "fixture", circuitKey: "fixture", normalizedProtocol: "fixture", supportedChains: [], censusScope: "bounded-sample", result: makeDexApiFetchResult(params.directApiPools, { ok: true, degraded: false, errors: [] }) }], params);
     if (params.directApiPools.some((pool) => pool.source === "uniswap-v3-shadow")) {
       expect(phase.measuredExecutionPools).toHaveLength(1);
       expect(phase.pools).toHaveLength(0);

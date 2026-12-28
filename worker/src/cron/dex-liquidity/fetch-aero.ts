@@ -1,24 +1,23 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { encodeFunctionData, parseAbi } from "viem/utils";
+import { encodeFunctionData, keccak256, parseAbi } from "viem/utils";
 import type { DexApiFetchResult, DexApiPool, DexApiPricingOnlyInvalidation } from "../../lib/dex-api-types";
 import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { throwIfAborted } from "../../lib/abort";
 import {
-  fetchEvmBlockNumber,
+  fetchEvmBlockHeader,
+  fetchEvmBlockHeaderAtTag,
+  fetchEvmCallHexAtBlock,
+  fetchEvmCodeAtBlock,
   fetchEvmMulticall3Aggregate3AtBlock,
   type EvmMulticall3Call,
   type EvmRpcOptions,
 } from "../../lib/evm-rpc";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
+import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
 import { classifyClPoolType, normalizeFeeRateFromBps } from "./direct-source-helpers";
 import { DIRECT_API_PROVIDER_TIMEOUT_MS, DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
-import {
-  captureClSourcePools,
-  decodeStagedMulticallResult,
-  mapStagedMulticallResults,
-  rawAmountToDecimal,
-} from "./staged-pool-recovery";
+import { decodeStagedMulticallResult, mapStagedMulticallResults, rawAmountToDecimal } from "./staged-pool-recovery";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 
@@ -26,124 +25,97 @@ import { AERO_DEPLOYMENTS } from "@shared/lib/dex-aero-deployments";
 
 export { AERO_CHAINS, AERO_DEPLOYMENTS } from "@shared/lib/dex-aero-deployments";
 
-/**
- * Per-run read bound. A larger factory reads its oldest pools (where the
- * long-lived liquidity sits) and reports the chain degraded with a named
- * `pool-count-cap` reason instead of truncating silently (#1630).
- */
-const MAX_POOLS_PER_FACTORY = 5_000;
+/** Per-chain read bound; a larger census fails the chain with a named `pool-count-cap` reason (#1630). */
+const MAX_POOLS_PER_CHAIN = 5_000;
+const SUGAR_PAGE_SIZE = 150;
 const MULTICALL_BATCH_SIZE = 150;
+const VOLUME_WINDOW_SEC = 86_400;
+const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
 /**
  * Serial chain reads stop with headroom before the outer provider timeout, so
  * a slow late chain degrades by name instead of discarding earlier chains.
  */
 const AERO_RUN_BUDGET_MS = DIRECT_API_PROVIDER_TIMEOUT_MS - 15_000;
+const AERO_CHAIN_BUDGET_MS = 20_000;
 
+/**
+ * Interface fragments only; field order is the deployed tuple layout.
+ * @internal Exported for focused fixture encoding.
+ */
+export const SUGAR_ABI = parseAbi([
+  "struct Lp { address lp; string symbol; uint8 decimals; uint256 liquidity; int24 poolType; int24 tick; uint160 sqrtRatio; address token0; uint256 reserve0; uint256 staked0; address token1; uint256 reserve1; uint256 staked1; address gauge; uint256 gaugeLiquidity; bool gaugeAlive; address rewardsManager; address factory; uint256 emissions; address emissionsToken; uint128 emissionsCap; uint256 poolFee; uint256 unstakedFee; uint256 token0Fees; uint256 token1Fees; uint48 createdAt; address nfpm; uint48 windowStart; uint48 windowEnd; int24 windowOpenTick; int24 windowCloseTick; uint256 windowSwapCount; uint256 windowVolume0; uint256 windowVolume1; uint256 windowFee0; uint256 windowFee1; uint256 windowMevVolume0; uint256 windowMevVolume1; uint256 windowMevFee0; uint256 windowMevFee1; }",
+  "function count() view returns (uint256)",
+  "function all(uint256 _limit, uint256 _offset, uint48 _window, uint8 _filter) view returns (Lp[])",
+]);
 const FACTORY_ABI = parseAbi([
   "function allPoolsLength() view returns (uint256)",
-  "function allPools(uint256 index) view returns (address)",
   "function tickSpacingToFee(int24 tickSpacing) view returns (uint24)",
-  "function getPool(address tokenA, address tokenB) view returns (address)",
+  "function poolTape() view returns (address)",
+  "function clPoolTape() view returns (address)",
+  "function allowedCaller(address pool) view returns (address)",
 ]);
-const POOL_ABI = parseAbi([
-  "function token0() view returns (address)",
-  "function token1() view returns (address)",
-  "function factory() view returns (address)",
-  "function metadata() view returns (uint256 dec0, uint256 dec1, uint256 r0, uint256 r1, address t0, address t1)",
+// Slipstream's trailing slot0 fields vary; only the first word is read.
+const CL_POOL_ABI = parseAbi(["function slot0() view returns (uint160 sqrtPriceX96)"]);
+const ERC20_ABI = parseAbi([
+  "function decimals() view returns (uint8)",
+  "function symbol() view returns (string)",
+  "function balanceOf(address account) view returns (uint256)",
 ]);
-const SYMBOL_ABI = parseAbi(["function symbol() view returns (string)"]);
 
-interface AeroFetchInput {
+type AeroSource = "aero-slipstream" | "aero-basic";
+type PoolKind = "cl" | "stable" | "volatile";
+
+/** The fields of a Sugar row that Pharos reads. */
+interface SugarPool {
+  lp: `0x${string}`;
+  poolType: number;
+  tick: number;
+  sqrtRatio: bigint;
+  token0: `0x${string}`;
+  reserve0: bigint;
+  token1: `0x${string}`;
+  reserve1: bigint;
+  factory: `0x${string}`;
+  windowStart: number;
+  windowEnd: number;
+  windowCloseTick: number;
+  windowSwapCount: bigint;
+  windowVolume0: bigint;
+  windowVolume1: bigint;
+}
+
+interface AeroSweepInput {
   chainAddressToId: Map<string, string>;
   trackedStablecoinPrices: Map<string, number>;
-  signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
 }
 
-function rpcOptions(input: AeroFetchInput): EvmRpcOptions {
-  return {
-    signal: input.signal,
-    timeoutMs: DIRECT_API_REQUEST_TIMEOUT_MS,
-    chainRpcs: input.chainRpcs,
-    multicallBatchSize: MULTICALL_BATCH_SIZE,
-  };
+interface AeroChainSweep {
+  chain: string;
+  pools: DexApiPool[];
+  /** CL pools whose pinned reads prove them drained or unpriced; missing evidence never lands here. */
+  confirmedInvalidations: DexApiPricingOnlyInvalidation[];
+  /** Lost evidence that degrades the chain; without a source it applies to both. */
+  failures: { reason: string; source?: AeroSource }[];
+  /** Lost volume evidence: the pools stay complete and publish no volume. */
+  tapeUnreadable: Record<AeroSource, number>;
 }
 
-async function multicallAtBlock(
-  chain: string,
-  calls: readonly EvmMulticall3Call[],
-  block: number,
-  options: EvmRpcOptions,
-  stage: string,
-) {
-  const results = await fetchEvmMulticall3Aggregate3AtBlock(chain, calls, block, options);
-  if (!results) throw new Error(`${stage}-unavailable`);
-  return mapStagedMulticallResults(results);
+export type AeroSugarSweep = (signal?: AbortSignal) => Promise<readonly AeroChainSweep[]>;
+
+function sourceOf(kind: PoolKind): AeroSource {
+  return kind === "cl" ? "aero-slipstream" : "aero-basic";
 }
 
-function isTracked(input: AeroFetchInput, chain: string, address: string | null): boolean {
-  return address != null && input.chainAddressToId.has(buildChainAddressKey(chain, address));
+function matchesPoolKind(poolType: number, kind: PoolKind): boolean {
+  if (kind === "cl") return poolType > 0 && poolType <= 32_767;
+  return poolType === (kind === "stable" ? 0 : -1);
 }
 
-function trackedPrice(input: AeroFetchInput, chain: string, address: string): number | null {
+function trackedPrice(input: AeroSweepInput, chain: string, address: string): number | null {
   const id = input.chainAddressToId.get(buildChainAddressKey(chain, address));
   const price = id ? input.trackedStablecoinPrices.get(id) : undefined;
   return price != null && Number.isFinite(price) && price > 0 ? price : null;
-}
-
-async function readFactoryPools(
-  chain: string,
-  factories: readonly `0x${string}`[],
-  block: number,
-  options: EvmRpcOptions,
-  warnings: string[],
-): Promise<{ factory: `0x${string}`; pool: `0x${string}` }[]> {
-  const counts = await multicallAtBlock(chain, factories.map((factory, index) => ({
-    label: `count-${index}`,
-    target: factory,
-    callData: encodeFunctionData({ abi: FACTORY_ABI, functionName: "allPoolsLength" }),
-  })), block, options, "pool-count");
-  const calls: EvmMulticall3Call[] = [];
-  factories.forEach((factory, index) => {
-    const count = decodeStagedMulticallResult<bigint>(counts.get(`count-${index}`), FACTORY_ABI, "allPoolsLength");
-    if (count == null) throw new Error(`pool-count-unavailable:${factory}`);
-    if (count > BigInt(MAX_POOLS_PER_FACTORY)) warnings.push(`pool-count-cap:${factory}:${count}`);
-    const readCount = count > BigInt(MAX_POOLS_PER_FACTORY) ? MAX_POOLS_PER_FACTORY : Number(count);
-    for (let i = 0; i < readCount; i++) {
-      calls.push({
-        label: `${factory}-${i}`,
-        target: factory,
-        callData: encodeFunctionData({ abi: FACTORY_ABI, functionName: "allPools", args: [BigInt(i)] }),
-      });
-    }
-  });
-  const pools = await multicallAtBlock(chain, calls, block, options, "pool-list");
-  return calls.map((call) => {
-    const pool = canonicalEvmAddress(decodeStagedMulticallResult<string>(pools.get(call.label), FACTORY_ABI, "allPools"));
-    if (!pool) throw new Error(`pool-list-incomplete:${call.label}`);
-    return { factory: call.target as `0x${string}`, pool: pool as `0x${string}` };
-  });
-}
-
-async function readSymbols(
-  chain: string,
-  addresses: readonly string[],
-  block: number,
-  options: EvmRpcOptions,
-): Promise<Map<string, string>> {
-  const unique = [...new Set(addresses)];
-  const results = await multicallAtBlock(chain, unique.map((address) => ({
-    label: `${address}-symbol`,
-    target: address,
-    callData: encodeFunctionData({ abi: SYMBOL_ABI, functionName: "symbol" }),
-  })), block, options, "token-symbols");
-  const symbols = new Map<string, string>();
-  for (const address of unique) {
-    const symbol = decodeStagedMulticallResult<string>(results.get(`${address}-symbol`), SYMBOL_ABI, "symbol")?.trim();
-    // bytes32-symbol tokens fail the string decode; the address stays the label.
-    symbols.set(address, symbol || address);
-  }
-  return symbols;
 }
 
 /** Tick spacing's base fee in basis points; the swap hook's live per-swap fee is not a tier. */
@@ -171,256 +143,317 @@ function aeroBasicSpotPrice(reserve0: number, reserve1: number, stable: boolean)
   return Number.isFinite(spot) && spot > 0 ? spot : null;
 }
 
-async function fetchAeroSlipstreamChain(
-  input: AeroFetchInput,
-  deployment: (typeof AERO_DEPLOYMENTS)[number],
-  warnings: string[],
-  confirmedInvalidations: DexApiPricingOnlyInvalidation[],
-): Promise<DexApiPool[]> {
-  const { chain } = deployment;
-  const options = rpcOptions(input);
-  const block = await fetchEvmBlockNumber(chain, options);
-  if (block == null) throw new Error("block-unavailable");
-  const listed = await readFactoryPools(chain, deployment.clFactories, block, options, warnings);
-  if (listed.length === 0) return [];
-
-  const tokenState = await multicallAtBlock(chain, listed.flatMap(({ pool }) => (["token0", "token1"] as const).map((fn) => ({
-    label: `${pool}-${fn}`,
-    target: pool,
-    callData: encodeFunctionData({ abi: POOL_ABI, functionName: fn }),
-  }))), block, options, "pool-tokens");
-  const tokens = new Map(listed.map(({ pool }) => [pool, (["token0", "token1"] as const).map((fn) =>
-    canonicalEvmAddress(decodeStagedMulticallResult<string>(tokenState.get(`${pool}-${fn}`), POOL_ABI, fn)))]));
-  // An unreadable pool is missing evidence, not a proven non-stablecoin pool.
-  const unreadable = [...tokens.values()].filter((pair) => pair.some((token) => token == null)).length;
-  if (unreadable > 0) warnings.push(`pool-tokens-unreadable:${unreadable}`);
-  const pools: DexApiPool[] = [];
-  for (const factory of deployment.clFactories) {
-    throwIfAborted(input.signal);
-    const candidates = listed.filter((row) => row.factory === factory &&
-      tokens.get(row.pool)!.some((token) => isTracked(input, chain, token)),
-    ).map((row) => ({ poolAddress: row.pool }));
-    if (candidates.length === 0) continue;
-
-    // Factory binding, exact getPool membership, balances and sqrt price are
-    // read at one pinned block hash; pools failing any proof are dropped.
-    const capture = await captureClSourcePools({
-      chain,
-      factoryAddress: factory,
-      parameterName: "tickSpacing",
-      maxParameter: 32_767,
-      valuation: "pool-implied",
-      candidates,
-      chainAddressToId: input.chainAddressToId,
-      trackedStablecoinPrices: input.trackedStablecoinPrices,
-      options,
-    });
-    for (const address of capture.disqualifiedAddresses) {
-      const pair = tokens.get(address);
-      if (pair && pair[0] && pair[1] && pair[0] !== pair[1]) {
-        confirmedInvalidations.push({ source: "aero-slipstream", chain, poolAddress: address, tokenAddresses: [pair[0], pair[1]] });
-      }
-    }
-    if (capture.pools.length === 0) continue;
-    // The tier and symbol reads must observe the same confirmed state as the
-    // pool/balance capture; a numeric block tag can resolve a reorged view.
-    const pinnedOptions = { ...options, stateBlockHash: capture.stateBlockHash };
-    const tickSpacings = [...new Set(capture.pools.map((pool) => pool.parameter))];
-    const fees = await multicallAtBlock(chain, tickSpacings.map((tickSpacing) => ({
-      label: `fee-${tickSpacing}`,
-      target: factory,
-      callData: encodeFunctionData({ abi: FACTORY_ABI, functionName: "tickSpacingToFee", args: [tickSpacing] }),
-    })), capture.blockNumber, pinnedOptions, "tick-spacing-fees");
-    const symbols = await readSymbols(chain, capture.pools.flatMap((pool) => pool.tokens.map((token) => token.address)), capture.blockNumber, pinnedOptions);
-    for (const pool of capture.pools) {
-      const feeBps = aeroBaseFeeBps(decodeStagedMulticallResult<number>(fees.get(`fee-${pool.parameter}`), FACTORY_ABI, "tickSpacingToFee"));
-      pools.push({
-        source: "aero-slipstream",
-        chain,
-        poolAddress: pool.candidate.poolAddress,
-        factoryAddress: factory,
-        poolType: classifyClPoolType("aero-slipstream", feeBps),
-        tokens: pool.tokens.map((token) => ({
-          ...token,
-          symbol: symbols.get(token.address) ?? token.symbol,
-          // A tracked side's USD value is a reference, not an observation of
-          // this pool; leave it unset so price evidence comes from the pool.
-          priceUsd: isTracked(input, chain, token.address) ? undefined : token.priceUsd,
-        })),
-        price: pool.price,
-        ratioObservedAtSec: capture.blockTimestamp,
-        tvlUsd: pool.tvlUsd,
-        // Pool state carries no trailing volume: no observation, not zero.
-        volume24hUsd: null,
-        feeRate: normalizeFeeRateFromBps(feeBps),
-        tickSpacing: pool.parameter,
-        balances: pool.balances,
-      });
-    }
-  }
-  return pools;
+/**
+ * Trailing 24h USD volume from the pool's tape window, or null when the tape
+ * does not prove it: an unenrolled pool reports an empty window whatever it
+ * trades. Each window side already counts both swap legs and MEV flow, so the
+ * priced sides are averaged, never added.
+ */
+function aeroVolume24hUsd(
+  row: SugarPool,
+  headerTimestamp: number,
+  tapeCaller: string | null,
+  decimals: readonly [number, number],
+  trackedPrices: readonly [number | null, number | null],
+): number | null {
+  const isCl = row.poolType > 0;
+  const enrolled = tapeCaller != null && (isCl ? tapeCaller !== ZERO_ADDRESS : tapeCaller === row.factory);
+  const fullWindow = row.windowEnd === headerTimestamp && row.windowEnd - row.windowStart === VOLUME_WINDOW_SEC;
+  const tapeCurrent = !isCl || row.windowCloseTick === row.tick;
+  if (!enrolled || !fullWindow || !tapeCurrent) return null;
+  if (row.windowVolume0 === 0n && row.windowVolume1 === 0n) return row.windowSwapCount === 0n ? 0 : null;
+  if (row.windowVolume0 === 0n || row.windowVolume1 === 0n) return null;
+  const sides = [row.windowVolume0, row.windowVolume1].flatMap((volume, index) => {
+    const price = trackedPrices[index];
+    return price == null ? [] : [rawAmountToDecimal(volume, decimals[index]!) * price];
+  });
+  const volume = sides.reduce((sum, side) => sum + side, 0) / sides.length;
+  return Number.isFinite(volume) ? volume : null;
 }
 
-async function fetchAeroBasicChain(
-  input: AeroFetchInput,
+/**
+ * One chain's complete pool census and state at a single pinned block hash.
+ * Any gap in that authority throws: there is no factory-enumeration fallback.
+ */
+async function sweepAeroChain(
+  input: AeroSweepInput,
   deployment: (typeof AERO_DEPLOYMENTS)[number],
-  warnings: string[],
-): Promise<DexApiPool[]> {
-  const { chain } = deployment;
-  const options = rpcOptions(input);
-  const block = await fetchEvmBlockNumber(chain, options);
-  if (block == null) throw new Error("block-unavailable");
-  const stableFactories = new Set<string>(deployment.stableFactories);
-  const listed = await readFactoryPools(chain, [...deployment.stableFactories, ...deployment.volatileFactories], block, options, warnings);
-  if (listed.length === 0) return [];
+  signal: AbortSignal,
+  sweep: AeroChainSweep,
+): Promise<void> {
+  const { chain, sugarAddress } = deployment;
+  const options: EvmRpcOptions = {
+    signal,
+    timeoutMs: DIRECT_API_REQUEST_TIMEOUT_MS,
+    chainRpcs: input.chainRpcs,
+    multicallBatchSize: MULTICALL_BATCH_SIZE,
+    // Keep the pinned reads on the endpoint that served the head.
+    rpcAffinity: {},
+  };
+  const header = await fetchEvmBlockHeaderAtTag(chain, "latest", options);
+  if (!header) throw new Error("block-unavailable");
+  const block = header.number;
+  const pinned: EvmRpcOptions = { ...options, stateBlockHash: header.hash };
+  const code = await fetchEvmCodeAtBlock(chain, sugarAddress, block, pinned);
+  if (!code) throw new Error("sugar-code-unavailable");
+  if (keccak256(code) !== deployment.sugarCodeHash) throw new Error("sugar-code-hash-mismatch");
+  const readPinned = async (calls: readonly EvmMulticall3Call[], stage: string) => {
+    const results = await fetchEvmMulticall3Aggregate3AtBlock(chain, calls, block, pinned);
+    if (!results) throw new Error(`${stage}-unavailable`);
+    return mapStagedMulticallResults(results);
+  };
 
-  const state = await multicallAtBlock(chain, listed.flatMap(({ pool }) => (["factory", "metadata"] as const).map((fn) => ({
-    label: `${pool}-${fn}`,
-    target: pool,
-    callData: encodeFunctionData({ abi: POOL_ABI, functionName: fn }),
-  }))), block, options, "pool-state");
-  let unreadable = 0;
-  const decoded = listed.flatMap((row) => {
-    const factory = canonicalEvmAddress(decodeStagedMulticallResult<string>(state.get(`${row.pool}-factory`), POOL_ABI, "factory"));
-    const meta = decodeStagedMulticallResult<readonly [bigint, bigint, bigint, bigint, string, string]>(
-      state.get(`${row.pool}-metadata`), POOL_ABI, "metadata",
+  const factories = new Map<string, PoolKind>([
+    ...deployment.clFactories.map((factory) => [factory, "cl"] as const),
+    ...deployment.stableFactories.map((factory) => [factory, "stable"] as const),
+    ...deployment.volatileFactories.map((factory) => [factory, "volatile"] as const),
+  ]);
+  const tapeFunction = (kind: PoolKind) => (kind === "cl" ? "clPoolTape" : "poolTape");
+  const authority = await readPinned([
+    { label: "count", target: sugarAddress, callData: encodeFunctionData({ abi: SUGAR_ABI, functionName: "count" }) },
+    ...[...factories].flatMap(([factory, kind]) => [
+      { label: `${factory}-pools`, target: factory, callData: encodeFunctionData({ abi: FACTORY_ABI, functionName: "allPoolsLength" }) },
+      { label: `${factory}-tape`, target: factory, callData: encodeFunctionData({ abi: FACTORY_ABI, functionName: tapeFunction(kind) }) },
+    ]),
+  ], "sugar-authority");
+  const count = decodeStagedMulticallResult<bigint>(authority.get("count"), SUGAR_ABI, "count");
+  if (count == null) throw new Error("sugar-count-unavailable");
+  if (count > BigInt(MAX_POOLS_PER_CHAIN)) throw new Error(`pool-count-cap:${sugarAddress}:${count}`);
+  const tapes = new Map<string, string | null>();
+  const expectedRows = new Map<string, bigint>();
+  for (const [factory, kind] of factories) {
+    const pools = decodeStagedMulticallResult<bigint>(authority.get(`${factory}-pools`), FACTORY_ABI, "allPoolsLength");
+    if (pools == null) throw new Error(`pool-count-unavailable:${factory}`);
+    if (pools > BigInt(MAX_POOLS_PER_CHAIN)) throw new Error(`pool-count-cap:${factory}:${pools}`);
+    expectedRows.set(factory, pools);
+    tapes.set(factory, canonicalEvmAddress(
+      decodeStagedMulticallResult<string>(authority.get(`${factory}-tape`), FACTORY_ABI, tapeFunction(kind)), { allowZero: false },
+    ));
+  }
+
+  const isTracked = (address: string) => input.chainAddressToId.has(buildChainAddressKey(chain, address));
+  const seen = new Set<string>();
+  const rowsByFactory = new Map<string, number>();
+  const mistyped = { "aero-slipstream": 0, "aero-basic": 0 };
+  const candidates: (SugarPool & { kind: PoolKind })[] = [];
+  let rowCount = 0;
+  for (let offset = 0; offset < Number(count); offset += SUGAR_PAGE_SIZE) {
+    throwIfAborted(signal);
+    const data = await fetchEvmCallHexAtBlock(chain, sugarAddress, encodeFunctionData({
+      abi: SUGAR_ABI,
+      functionName: "all",
+      // `_filter` selects listed tokens, not a pool family: always read every pool.
+      args: [BigInt(SUGAR_PAGE_SIZE), BigInt(offset), VOLUME_WINDOW_SEC, 0],
+    }), block, pinned);
+    const page = data && decodeStagedMulticallResult<readonly SugarPool[]>(
+      { label: "page", success: true, returnData: data }, SUGAR_ABI, "all",
     );
-    if (!meta || factory == null) {
-      unreadable++;
-      return [];
+    if (!page) throw new Error(`sugar-page-unavailable:${offset}`);
+    rowCount += page.length;
+    for (const row of page) {
+      const lp = canonicalEvmAddress(row.lp)!;
+      const factory = canonicalEvmAddress(row.factory)!;
+      seen.add(lp);
+      rowsByFactory.set(factory, (rowsByFactory.get(factory) ?? 0) + 1);
+      const kind = factories.get(factory);
+      const token0 = canonicalEvmAddress(row.token0, { allowZero: false });
+      const token1 = canonicalEvmAddress(row.token1, { allowZero: false });
+      if (!kind || !token0 || !token1 || token0 === token1 || (!isTracked(token0) && !isTracked(token1))) continue;
+      if (matchesPoolKind(row.poolType, kind)) candidates.push({ ...row, kind, lp, factory, token0, token1 });
+      else mistyped[sourceOf(kind)]++;
     }
-    const token0 = canonicalEvmAddress(meta[4]);
-    const token1 = canonicalEvmAddress(meta[5]);
-    if (factory !== row.factory || !token0 || !token1 || token0 === token1) return [];
-    if (!isTracked(input, chain, token0) && !isTracked(input, chain, token1)) return [];
-    // metadata() returns decimals as 10**decimals multipliers.
-    const decimals = [meta[0], meta[1]].map((multiplier) => {
-      const digits = multiplier.toString().length - 1;
-      return multiplier === 10n ** BigInt(digits) ? digits : null;
-    });
-    if (decimals[0] == null || decimals[1] == null) return [];
-    return [{
-      ...row, token0, token1, decimals0: decimals[0], decimals1: decimals[1],
-      reserve0: rawAmountToDecimal(meta[2], decimals[0]), reserve1: rawAmountToDecimal(meta[3], decimals[1]),
-    }];
-  });
-  // An unreadable pool is missing evidence, not a proven non-stablecoin pool.
-  if (unreadable > 0) warnings.push(`pool-state-unreadable:${unreadable}`);
-  if (decoded.length === 0) return [];
+  }
+  if (rowCount !== Number(count) || seen.size !== rowCount) {
+    throw new Error(`sugar-count-mismatch:${seen.size}/${rowCount}/${count}`);
+  }
+  for (const [factory, pools] of expectedRows) {
+    const rows = rowsByFactory.get(factory) ?? 0;
+    if (BigInt(rows) !== pools) throw new Error(`sugar-count-mismatch:${factory}:${rows}/${pools}`);
+  }
+  for (const [factory, rows] of rowsByFactory) {
+    if (!factories.has(factory)) sweep.failures.push({ reason: `sugar-unreviewed-factory:${factory}:${rows}` });
+  }
+  for (const source of ["aero-slipstream", "aero-basic"] as const) {
+    if (mistyped[source] > 0) sweep.failures.push({ reason: `sugar-pool-type-mismatch:${mistyped[source]}`, source });
+  }
 
-  const membership = await multicallAtBlock(chain, decoded.map((row) => ({
-    label: row.pool,
-    target: row.factory,
-    callData: encodeFunctionData({ abi: FACTORY_ABI, functionName: "getPool", args: [row.token0 as `0x${string}`, row.token1 as `0x${string}`] }),
-  })), block, options, "pool-membership");
-  const symbols = await readSymbols(chain, decoded.flatMap((row) => [row.token0, row.token1]), block, options);
+  const tokens = [...new Set(candidates.flatMap((row) => [row.token0, row.token1]))];
+  const tiers = new Map(candidates.filter((row) => row.kind === "cl").map((row) => [`${row.factory}-fee-${row.poolType}`, row]));
+  const state = await readPinned([
+    ...tokens.flatMap((token) => (["decimals", "symbol"] as const).map((functionName) => ({
+      label: `${token}-${functionName}`, target: token, callData: encodeFunctionData({ abi: ERC20_ABI, functionName }),
+    }))),
+    // Sugar's own pool fee is the live dynamic fee; the tier is the factory's base fee.
+    ...[...tiers].map(([label, row]) => ({
+      label, target: row.factory,
+      callData: encodeFunctionData({ abi: FACTORY_ABI, functionName: "tickSpacingToFee", args: [row.poolType] }),
+    })),
+    ...candidates.flatMap((row) => {
+      const tape = tapes.get(row.factory);
+      return [
+        ...(tape ? [{ label: `${row.lp}-caller`, target: tape,
+          callData: encodeFunctionData({ abi: FACTORY_ABI, functionName: "allowedCaller", args: [row.lp] }) }] : []),
+        // Sugar reports a reverted CL balance read as zero, so a zero needs its own read.
+        ...(row.kind === "cl" ? [[row.token0, row.reserve0], [row.token1, row.reserve1]] as const : [])
+          .filter(([, reserve]) => reserve === 0n)
+          .map(([token]) => ({ label: `${row.lp}-${token}-balance`, target: token,
+            callData: encodeFunctionData({ abi: ERC20_ABI, functionName: "balanceOf", args: [row.lp] }) })),
+        // A zero price evicts the pool from the pricing catalog, so it needs its own read too.
+        ...(row.kind === "cl" && row.sqrtRatio === 0n ? [{ label: `${row.lp}-slot0`, target: row.lp,
+          callData: encodeFunctionData({ abi: CL_POOL_ABI, functionName: "slot0" }) }] : []),
+      ];
+    }),
+  ], "pool-state");
+  const closing = await fetchEvmBlockHeader(chain, block, options);
+  if (closing?.number !== header.number || closing.hash !== header.hash) throw new Error("sugar-block-changed");
 
-  const pools: DexApiPool[] = [];
-  let membershipUnreadable = 0;
-  for (const row of decoded) {
-    const member = canonicalEvmAddress(decodeStagedMulticallResult<string>(membership.get(row.pool), FACTORY_ABI, "getPool"));
-    if (member == null) {
-      membershipUnreadable++;
+  const unreadable = { "aero-slipstream": 0, "aero-basic": 0 };
+  for (const row of candidates) {
+    const source = sourceOf(row.kind);
+    const isCl = row.kind === "cl";
+    const legs = ([[row.token0, row.reserve0], [row.token1, row.reserve1]] as const).map(([address, reserve]) => ({
+      address,
+      decimals: decodeStagedMulticallResult<number>(state.get(`${address}-decimals`), ERC20_ABI, "decimals"),
+      reserve: isCl && reserve === 0n
+        ? decodeStagedMulticallResult<bigint>(state.get(`${row.lp}-${address}-balance`), ERC20_ABI, "balanceOf")
+        : reserve,
+      reference: trackedPrice(input, chain, address),
+    }));
+    const [leg0, leg1] = [legs[0]!, legs[1]!];
+    const feePips = isCl
+      ? decodeStagedMulticallResult<number>(state.get(`${row.factory}-fee-${row.poolType}`), FACTORY_ABI, "tickSpacingToFee")
+      : null;
+    const sqrtRatio = isCl && row.sqrtRatio === 0n
+      ? decodeStagedMulticallResult<bigint>(state.get(`${row.lp}-slot0`), CL_POOL_ABI, "slot0")
+      : row.sqrtRatio;
+    // An unreadable pool is missing evidence, not a proven non-stablecoin or empty pool.
+    if (leg0.decimals == null || leg1.decimals == null || leg0.reserve == null || leg1.reserve == null || sqrtRatio == null) {
+      unreadable[source]++;
       continue;
     }
-    if (member !== row.pool) continue;
-    // Explicit zero reserves are observations; only the ratio needs both sides.
-    if (!(row.reserve0 >= 0) || !(row.reserve1 >= 0)) continue;
-    const stable = stableFactories.has(row.factory);
-    let price0 = trackedPrice(input, chain, row.token0);
-    let price1 = trackedPrice(input, chain, row.token1);
-    // Volatile pools use x*y=k (y/x); stable pools use Solidly x^3*y + x*y^3 = k
-    // marginal spot (token1 per token0) on already decimal-adjusted reserves.
-    const spot = aeroBasicSpotPrice(row.reserve0, row.reserve1, stable);
-    if (price0 == null && price1 != null && spot != null) price0 = spot * price1;
-    if (price1 == null && price0 != null && spot != null) price1 = price0 / spot;
-    if (
-      price0 == null ||
-      price1 == null ||
-      !Number.isFinite(price0) ||
-      !Number.isFinite(price1) ||
-      price0 <= 0 ||
-      price1 <= 0
-    ) {
+    if (isCl && (sqrtRatio === 0n || (leg0.reserve === 0n && leg1.reserve === 0n))) {
+      sweep.confirmedInvalidations.push({ source: "aero-slipstream", chain, poolAddress: row.lp, tokenAddresses: [row.token0, row.token1] });
       continue;
     }
-    const tvlUsd = row.reserve0 * price0 + row.reserve1 * price1;
+    if (isCl && feePips == null) unreadable[source]++;
+    const balances = [rawAmountToDecimal(leg0.reserve, leg0.decimals), rawAmountToDecimal(leg1.reserve, leg1.decimals)] as const;
+    const spot = isCl
+      ? sqrtRatioToSpotPrice(sqrtRatio, leg0.decimals, leg1.decimals)
+      : aeroBasicSpotPrice(balances[0], balances[1], row.kind === "stable");
+    if (isCl && !(spot != null && Number.isFinite(spot) && spot > 0)) continue;
+    // Explicit zero reserves are observations; only the basic ratio needs both sides.
+    const price0 = leg0.reference ?? (leg1.reference != null && spot != null ? spot * leg1.reference : null);
+    const price1 = leg1.reference ?? (leg0.reference != null && spot != null ? leg0.reference / spot : null);
+    if (price0 == null || price1 == null || !Number.isFinite(price0) || !Number.isFinite(price1) || price0 <= 0 || price1 <= 0) continue;
+    const tvlUsd = balances[0] * price0 + balances[1] * price1;
     if (!Number.isFinite(tvlUsd) || tvlUsd <= 0) continue;
-    pools.push({
-      source: "aero-basic",
+    const tapeCaller = canonicalEvmAddress(
+      decodeStagedMulticallResult<string>(state.get(`${row.lp}-caller`), FACTORY_ABI, "allowedCaller"),
+    );
+    if (tapeCaller == null) sweep.tapeUnreadable[source]++;
+    const volume24hUsd = aeroVolume24hUsd(
+      row, header.timestamp, tapeCaller, [leg0.decimals, leg1.decimals], [leg0.reference, leg1.reference],
+    );
+    const feeBps = aeroBaseFeeBps(feePips);
+    const token = (address: string, decimals: number, priceUsd: number) => ({
+      address,
+      // bytes32-symbol tokens fail the string decode; the address stays the label.
+      symbol: decodeStagedMulticallResult<string>(state.get(`${address}-symbol`), ERC20_ABI, "symbol")?.trim() || address,
+      decimals,
+      // A tracked side's USD value is a reference, not an observation of this
+      // pool; leave it unset so price evidence comes from the pool.
+      priceUsd: isTracked(address) ? undefined : priceUsd,
+    });
+    sweep.pools.push({
+      source,
       chain,
-      poolAddress: row.pool,
-      poolType: stable ? "aero-stable" : "aero-volatile",
-      // Only an untracked side carries its pool-implied USD value; tracked
-      // sides stay references so they never re-emit as pool price evidence.
-      tokens: [
-        { address: row.token0, symbol: symbols.get(row.token0) ?? row.token0, decimals: row.decimals0, priceUsd: isTracked(input, chain, row.token0) ? undefined : price0 },
-        { address: row.token1, symbol: symbols.get(row.token1) ?? row.token1, decimals: row.decimals1, priceUsd: isTracked(input, chain, row.token1) ? undefined : price1 },
-      ],
+      poolAddress: row.lp,
+      ...(isCl ? { factoryAddress: row.factory, ratioObservedAtSec: header.timestamp, tickSpacing: row.poolType } : {}),
+      poolType: isCl ? classifyClPoolType("aero-slipstream", feeBps) : `aero-${row.kind}`,
+      tokens: [token(leg0.address, leg0.decimals, price0), token(leg1.address, leg1.decimals, price1)],
       price: spot,
       tvlUsd,
-      volume24hUsd: null,
-      // Fees are set per pool by fee modules; no tier claim is made.
-      feeRate: null,
-      balances: [row.reserve0, row.reserve1],
+      volume24hUsd,
+      ...(volume24hUsd != null ? { volumeObservedAtSec: header.timestamp } : {}),
+      // Basic fees are set per pool by fee modules; no tier claim is made.
+      feeRate: normalizeFeeRateFromBps(feeBps),
+      balances: [...balances],
     });
   }
-  if (membershipUnreadable > 0) warnings.push(`pool-membership-unreadable:${membershipUnreadable}`);
-  return pools;
+  for (const source of ["aero-slipstream", "aero-basic"] as const) {
+    if (unreadable[source] > 0) sweep.failures.push({ reason: `pool-state-unreadable:${unreadable[source]}`, source });
+  }
 }
 
-async function fetchAeroPools(
-  source: "aero-slipstream" | "aero-basic",
-  input: AeroFetchInput,
-): Promise<DexApiFetchResult> {
-  const pools: DexApiPool[] = [];
-  const confirmedInvalidations: DexApiPricingOnlyInvalidation[] = [];
-  const errors: string[] = [];
-  const degradedChains: string[] = [];
-  let succeededChains = 0;
-  // Chains are read serially so the adapter never holds more than one RPC
-  // connection open at a time.
-  const deadline = Date.now() + AERO_RUN_BUDGET_MS;
-  for (const deployment of AERO_DEPLOYMENTS) {
-    throwIfAborted(input.signal);
-    const warnings: string[] = [];
-    const remainingMs = deadline - Date.now();
-    if (remainingMs <= 0) {
-      warnings.push("run-budget-exhausted");
-    } else {
-      const budget = AbortSignal.timeout(remainingMs);
-      const signal = input.signal ? AbortSignal.any([input.signal, budget]) : budget;
+/**
+ * One Sugar census per run, shared by the Slipstream and basic adapters. Chains
+ * are read serially so it never holds more than one RPC connection open. Only a
+ * caller's own abort rejects it, and that is not kept for the next caller.
+ */
+export function createAeroSugarSweep(input: AeroSweepInput): AeroSugarSweep {
+  const sweepAll = async (parentSignal?: AbortSignal) => {
+    const sweeps: AeroChainSweep[] = [];
+    const deadline = Date.now() + AERO_RUN_BUDGET_MS;
+    for (const deployment of AERO_DEPLOYMENTS) {
+      throwIfAborted(parentSignal);
+      const sweep: AeroChainSweep = {
+        chain: deployment.chain, pools: [], confirmedInvalidations: [], failures: [], tapeUnreadable: { "aero-slipstream": 0, "aero-basic": 0 },
+      };
+      sweeps.push(sweep);
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 0) {
+        sweep.failures.push({ reason: "run-budget-exhausted" });
+        continue;
+      }
+      const budget = AbortSignal.timeout(Math.min(remainingMs, AERO_CHAIN_BUDGET_MS));
       try {
-        pools.push(...await (source === "aero-slipstream"
-          ? fetchAeroSlipstreamChain({ ...input, signal }, deployment, warnings, confirmedInvalidations)
-          : fetchAeroBasicChain({ ...input, signal }, deployment, warnings)));
-        if (warnings.length === 0) succeededChains++;
+        await sweepAeroChain(input, deployment, parentSignal ? AbortSignal.any([parentSignal, budget]) : budget, sweep);
       } catch (error) {
-        if (input.signal?.aborted) throw error;
-        warnings.push(budget.aborted ? "run-budget-exhausted" : toErrorMessage(error));
+        if (parentSignal?.aborted) throw error;
+        sweep.failures.push({ reason: !budget.aborted ? toErrorMessage(error)
+          : remainingMs > AERO_CHAIN_BUDGET_MS ? "chain-budget-exhausted" : "run-budget-exhausted" });
       }
     }
-    if (warnings.length > 0) degradedChains.push(deployment.chain);
-    for (const warning of warnings) {
-      const message = `${deployment.chain}:${warning}`;
-      errors.push(message);
-      logWorkerEventArgs("handler", "warn", `[fetch-aero] ${source}`, message);
-    }
+    return sweeps;
+  };
+  let shared: ReturnType<AeroSugarSweep> | undefined;
+  return (signal) => shared ??= sweepAll(signal).catch((error) => {
+    shared = undefined;
+    throw error;
+  });
+}
+
+async function fetchAeroPools(source: AeroSource, sweep: AeroSugarSweep, signal?: AbortSignal): Promise<DexApiFetchResult> {
+  const pools: DexApiPool[] = [];
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const degradedChains: string[] = [];
+  const confirmedInvalidations: DexApiPricingOnlyInvalidation[] = [];
+  const sweeps = await sweep(signal);
+  for (const { chain, ...result } of sweeps) {
+    pools.push(...result.pools.filter((pool) => pool.source === source));
+    confirmedInvalidations.push(...result.confirmedInvalidations.filter((invalidation) => invalidation.source === source));
+    const failures = result.failures.filter((failure) => failure.source == null || failure.source === source);
+    if (failures.length > 0) degradedChains.push(chain);
+    errors.push(...failures.map(({ reason }) => `${chain}:${reason}`));
+    if (result.tapeUnreadable[source] > 0) warnings.push(`${chain}:pool-tape-unreadable:${result.tapeUnreadable[source]}`);
   }
+  for (const message of [...errors, ...warnings]) logWorkerEventArgs("handler", "warn", `[fetch-aero] ${source}`, message);
   if (pools.length > 0) logWorkerEventArgs("handler", "info", `[fetch-aero] ${source} fetched ${pools.length} pools`);
   return makeDexApiFetchResult(pools, {
-    ok: pools.length > 0 || succeededChains > 0 || errors.length === 0,
+    ok: pools.length > 0 || degradedChains.length < sweeps.length,
     degraded: errors.length > 0,
     errors,
+    warnings,
     ...(degradedChains.length > 0 ? { degradedChains } : {}),
     ...(confirmedInvalidations.length > 0 ? { confirmedPricingOnlyInvalidations: confirmedInvalidations } : {}),
   });
 }
 
-export function fetchAeroSlipstreamPools(input: AeroFetchInput): Promise<DexApiFetchResult> {
-  return fetchAeroPools("aero-slipstream", input);
+export function fetchAeroSlipstreamPools(sweep: AeroSugarSweep, signal?: AbortSignal): Promise<DexApiFetchResult> {
+  return fetchAeroPools("aero-slipstream", sweep, signal);
 }
 
-export function fetchAeroBasicPools(input: AeroFetchInput): Promise<DexApiFetchResult> {
-  return fetchAeroPools("aero-basic", input);
+export function fetchAeroBasicPools(sweep: AeroSugarSweep, signal?: AbortSignal): Promise<DexApiFetchResult> {
+  return fetchAeroPools("aero-basic", sweep, signal);
 }

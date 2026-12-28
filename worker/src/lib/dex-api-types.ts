@@ -53,6 +53,8 @@ export interface DexApiPool {
   valueBounded?: true;
   /** Provider 24h USD volume; null when the source publishes none (pool-state-only sources). */
   volume24hUsd: number | null;
+  /** End of the 24h volume window when the source states it; bounds the run's fetch clock. */
+  volumeObservedAtSec?: number;
   feeRate: number | null;
   /** Concentrated-liquidity tick spacing when the source exposes it directly. */
   tickSpacing?: number;

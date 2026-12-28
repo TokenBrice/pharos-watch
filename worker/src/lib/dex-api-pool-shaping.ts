@@ -589,7 +589,9 @@ export function convertToGtNewPools(
         name: `${pool.source}:${symbolStr}`,
         tvlUsd: pool.tvlUsd,
         volume24hUsd,
-        ...(volumeObservedAtSec != null ? { volumeObservedAtSec } : {}),
+        // A source window can end behind the fetch clock, never ahead of it.
+        ...(volumeObservedAtSec != null
+          ? { volumeObservedAtSec: Math.min(volumeObservedAtSec, pool.volumeObservedAtSec ?? volumeObservedAtSec) } : {}),
         qualityMultiplier,
         maturityDays: 30,
         price: admittedPrice?.price ?? 0,
