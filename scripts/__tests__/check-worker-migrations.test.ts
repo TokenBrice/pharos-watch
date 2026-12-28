@@ -26,6 +26,7 @@ import {
   stripSqlComments,
 } from "../ci/check-worker-migrations.ts";
 
+vi.hoisted(() => { vi.resetModules(); });
 vi.mock("node:fs", async (importOriginal) => {
   const fs = await importOriginal<typeof NodeFs>();
   return { ...fs, mkdtempSync: vi.fn(fs.mkdtempSync) };
