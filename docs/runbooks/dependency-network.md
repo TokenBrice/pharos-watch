@@ -76,12 +76,12 @@ This is a separate hypothetical lane, not Worker cron or canonical score publica
 
 ## Scenario artifact storage and retention
 
-`.github/workflows/dependency-scenarios-refresh.yml` runs daily at 02:17 UTC, serializes non-canceling writers, and has a 30-minute job timeout; publish keeps its own 15-minute write deadline. `shared/types/dependency-scenarios.ts` owns its daily producer interval and two-day freshness budget; hooks derive their one-day stale/two-day refetch windows from that interval. A newer accepted Safety publication still marks the artifact `earlier-generation`, even within that age budget. `worker/scripts/compute-dependency-scenarios.ts` uses the existing `stablecoin-db` D1 database and publication-bound replay rows; no new Cloudflare resource, namespace, binding or secret is required.
+The `dependency-scenarios` job in `.github/workflows/data-refresh.yml` runs daily at 02:17 UTC, serializes non-canceling writers, and has a 30-minute job timeout; publish keeps its own 15-minute write deadline. `shared/types/dependency-scenarios.ts` owns its daily producer interval and two-day freshness budget; hooks derive their one-day stale/two-day refetch windows from that interval. A newer accepted Safety publication still marks the artifact `earlier-generation`, even within that age budget. `worker/scripts/compute-dependency-scenarios.ts` uses the existing `stablecoin-db` D1 database and publication-bound replay rows; no new Cloudflare resource, namespace, binding or secret is required.
 
 For an authorized production refresh, dispatch the workflow on `main`:
 
 ```bash
-gh workflow run dependency-scenarios-refresh.yml --ref main
+gh workflow run data-refresh.yml --ref main -f target=dependency-scenarios
 ```
 
 The workflow job runs in the protected `production` environment and uses `CLOUDFLARE_D1_WRITE_API_TOKEN` (account D1: Edit only; it falls back to `CLOUDFLARE_API_TOKEN` until provisioned) and `CLOUDFLARE_ACCOUNT_ID` for D1 access. Plan captures the accepted publication directly from D1; it needs no `PHAROS_API_KEY`. To reproduce its stages from the repository root, use an ignored output directory:

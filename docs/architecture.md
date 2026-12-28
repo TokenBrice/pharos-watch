@@ -203,7 +203,7 @@ Jump to a record: [ADR-1](#adr-1) · [ADR-2](#adr-2) · [ADR-3](#adr-3) · [ADR-
 
 #### ADR-36
 
-**Enforcement:** `.github/workflows/dependency-scenarios-refresh.yml`, `src/app/dependency-map/dependency-scenario-view.test.tsx`, `shared/types/dependency-scenarios.ts`
+**Enforcement:** `.github/workflows/data-refresh.yml`, `src/app/dependency-map/dependency-scenario-view.test.tsx`, `shared/types/dependency-scenarios.ts`
 
 - **Offline, generation-bound dependency scenario artifacts.** `worker/scripts/compute-dependency-scenarios.ts` computes the bounded hypothetical cohort in GitHub Actions Node, never in Worker publication or request-time compute; canonical cards and journals never consume these artifacts. Offline compute reproduces the accepted generation's baseline through the same compiler and binds source identities, methodology and payload hash, stored content-addressed in D1 behind a commit marker. Consumers suppress numbers for `stale`/`unavailable` and the uncached route uses `no-store`. See [scenario artifact storage](./runbooks/dependency-network.md#scenario-artifact-storage-and-retention).
 

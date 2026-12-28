@@ -4,7 +4,7 @@
 
 Use this runbook for failed GitHub Actions validation, deployment, and scheduled automation runs. Workflow YAML defines required jobs, advisory jobs, and intentionally skipped surfaces; the owning producer or deployment runbook defines operational acceptance.
 
-Nightly and weekly validation each upsert and close one red issue (`ci:nightly-red`, `ci:weekly-red`), and the weekly run replaces one `ci:weekly-report` report issue in place. Scheduled refreshes and reminders keep one incident issue each through [`upsert-incident-issue.yml`](../../.github/workflows/upsert-incident-issue.yml), and [`security.yml`](../../.github/workflows/security.yml) reconciles CodeQL scan, open CodeQL alert, and Zizmor audit issues through the shared incident action; the next good run closes them. Close a validation-archive issue by hand once its day is sealed. [Registry drift](#registry-drift), [assurance report age](#assurance-report-age), scheduled-delivery, curation and agent-maintenance issues keep their own owners.
+Nightly and weekly validation each upsert and close one red issue (`ci:nightly-red`, `ci:weekly-red`). Scheduled refreshes, monitors, curation jobs, and daily ops reminders keep one bot-owned issue per marker through the shared incident action (`.github/actions/upsert-incident-issue`, with legacy callers still invoking [`upsert-incident-issue.yml`](../../.github/workflows/upsert-incident-issue.yml)); the next good run closes incident issues while report issues (`#945`, `#1302`) update in place. Close a validation-archive issue by hand once its day is sealed. [Registry drift](#registry-drift), [assurance report age](#assurance-report-age), scheduled-delivery, curation and agent-maintenance issues keep their own owners.
 
 ## Notification channel
 
@@ -12,15 +12,15 @@ Failures surface as red GitHub Actions runs and GitHub notifications. Job logs, 
 
 ## Scheduled start delay
 
-GitHub starts this repository's `schedule` runs hours after their cron time, consistently. Measured over 2026-10-12 → 2026-11-09 (#1949): `weekly-validation` (Mon 06:17 UTC) started 6.5–9.5 h late, `agent-maintenance-candidates` (Mon 07:15) 7–9.5 h, `ops-followups` (then Mon 07:30, daily since 2026-11-18) 7–10 h, `ddr-curation-watch` (daily 09:27) 6–8 h and `curation-expiry-sweep` (Tue 05:45) 4.5–7 h. The cron minute is a not-before time, never a delivery time.
+GitHub starts this repository's `schedule` runs hours after their cron time, consistently. Measured over 2026-10-12 → 2026-11-09 (#1949): `weekly-validation` (Mon 06:17 UTC) started 6.5–9.5 h late, the weekly maintenance candidates / expiry sweep jobs (now consolidated in `curation-weekly.yml`, Tue 05:45 UTC) started 4.5–9.5 h late, and daily follow-ups / DDR curation watch (now consolidated in `ops-daily.yml`, daily 07:30 UTC) started 6–10 h late. The cron minute is a not-before time, never a delivery time.
 
-- Expect follow-up reminders, the weekly CI report and DDR follow-ups in the afternoon or evening UTC. A scheduled run that has not started by its cron time plus 12 h is the incident threshold; an earlier absence is the normal delay.
+- Expect follow-up reminders and DDR follow-ups in the afternoon or evening UTC. A scheduled run that has not started by its cron time plus 12 h is the incident threshold; an earlier absence is the normal delay.
 - Acceptance of a workflow change cannot rely on the same-day scheduled run. Where supported, verify a manual `workflow_dispatch` on `main` at the merged SHA (including `security.yml` with `tool=zizmor`, `codeql`, or `all`). In either case, confirm the next scheduled run when it arrives.
 - Do not move a cron earlier to compensate: reports and overdue reminders are computed at run time, so an earlier nominal time changes their window whenever GitHub does start on time.
 
 ## Registry drift
 
-`registry-drift.yml` runs Wednesdays at 05:41 UTC and maintains one issue, “Registry differs from outside sources”. It also checks yield size, links and DefiLlama’s $5M list against the registry and cemetery.
+The `registry-drift` job in `curation-weekly.yml` runs Tuesdays at 05:45 UTC (plus `workflow_dispatch` with `task=registry-drift`) and maintains one issue, “Registry differs from outside sources”. It also checks yield size, links and DefiLlama’s $5M list against the registry and cemetery.
 
 - Confirm leads at the primary source. Fix the record or document the reason and expiry in `scripts/lib/registry-drift-accepted.ts`. The suffix after `#` identifies one address or difference. Supply acceptances cover only the reviewed ratio. The weekly digest lists expiring rows. The Operator decides listings.
 - Only HTTP 404, HTTP 410 or a name that does not resolve counts as a dead link. A refusal such as 403 or 429 proves nothing.
@@ -32,7 +32,7 @@ GitHub starts this repository's `schedule` runs hours after their cron time, con
 
 ## Assurance report age
 
-`assurance-report-discovery.yml` runs `npm run check:assurance-freshness -- --probe-indexes` daily (07:15 UTC) and keeps one issue for reviewed reports within 21 days of their live reserve or Safety Score age limit.
+The `assurance-discovery` job in `curation-weekly.yml` runs `npm run check:assurance-freshness -- --probe-indexes` weekly on Tuesdays (05:45 UTC, plus `workflow_dispatch` with `task=assurance-discovery`) and keeps one issue for reviewed reports within 21 days of their live reserve or Safety Score age limit.
 
 - `newer-report-published`: review it under [report-backed registration](../live-reserves.md#adding-a-new-adapter).
 - `period-desync`: renew the coin's `latestReport`, reserve composition and custody review together.
@@ -49,7 +49,7 @@ GitHub starts this repository's `schedule` runs hours after their cron time, con
    ```
 
 2. Collect **every failed leaf job and step**, its exact command, and the first actionable error. Expand matrix and reusable-workflow failures rather than stopping at their failed parent. If logs are unavailable or expired, record that limitation and preserve available summaries/artifacts; do not invent an error.
-3. Interpret skipped jobs and steps through the workflow's classifier and dependencies. An unselected deploy surface may skip intentionally; the single Safety Map job intentionally skips browser setup and render/publish steps when planning finds today's map already published. Cancellation and unexpected dependency skips are not successful execution. Weekly's Node 26 compatibility job is advisory.
+3. Interpret skipped jobs and steps through the workflow's classifier and dependencies. An unselected deploy surface may skip intentionally; the single Safety Map job intentionally skips browser setup and render/publish steps when planning finds today's map already published. Cancellation and unexpected dependency skips are not successful execution. Weekly's GA4 Web Vitals job is advisory.
 4. Follow [CI failure triage](../testing.md#ci-pipeline) and the owning producer/deployment runbook. Reproduce narrowly, fix all causal failed-leaf defects in one revision, and run the smallest targeted checks. Provider or infrastructure failures do not justify unrelated code changes.
 5. Before an authorized replacement push, run focused authoring checks; `npm run check:pr` is optional broader feedback under [Pre-push readiness](../testing.md#pre-push-readiness). Hosted CI owns readiness; local receipts are optional diagnostics. For production failures, [deployment acceptance](../deployment-process.md#operational-acceptance) distinguishes activation proof from live operational health.
 

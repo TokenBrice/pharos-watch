@@ -17,15 +17,20 @@ upserts the ${BCB_SELIC_RELAY_CACHE_KEY} D1 cache row and verifies it by readbac
 --dry-run fetches, parses and validates only; it never touches D1.
 `;
 
+export const BCB_SELIC_RELAY_RETRY_DELAYS_MS: readonly number[] = [3_000, 10_000];
+
 type SelicFetcher = typeof tryBcbSelic;
 type Dependencies = {
   client?: { query<T>(sql: string): T[] };
   fetchers?: ReadonlyArray<readonly [BcbSelicRelayPayload["upstreamSeries"], SelicFetcher]>;
   nowSec?: () => number;
+  retryDelaysMs?: readonly number[];
+  sleep?: (ms: number) => Promise<void>;
   stdout?: { write(text: string): unknown };
 };
 
 const DEFAULT_FETCHERS = [["bcb-selic", tryBcbSelic], ["bcb-selic-1178", tryBcbSelicAnnualized]] as const;
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export async function runBcbSelicRelay(argv: readonly string[], dependencies: Dependencies = {}): Promise<void> {
   const { values } = parseStrictCliArgs(argv, { options: {
@@ -39,10 +44,20 @@ export async function runBcbSelicRelay(argv: readonly string[], dependencies: De
     throw new CliUsageError("--workflow-run-id must be a positive integer");
   }
 
+  const retryDelaysMs = dependencies.retryDelaysMs ?? BCB_SELIC_RELAY_RETRY_DELAYS_MS;
+  const sleep = dependencies.sleep ?? defaultSleep;
   const attempts: Array<BenchmarkResponseDiagnostic & { provider: string }> = [];
   let payload: BcbSelicRelayPayload | null = null;
   for (const [upstreamSeries, fetchSeries] of dependencies.fetchers ?? DEFAULT_FETCHERS) {
-    const parsed = await fetchSeries(undefined, diagnostic => attempts.push({ provider: upstreamSeries, ...diagnostic }));
+    let parsed: Awaited<ReturnType<SelicFetcher>> = null;
+    for (let attemptIndex = 0; attemptIndex <= retryDelaysMs.length; attemptIndex += 1) {
+      parsed = await fetchSeries(undefined, diagnostic => attempts.push({ provider: upstreamSeries, ...diagnostic }));
+      if (parsed) break;
+      const delayMs = retryDelaysMs[attemptIndex];
+      if (delayMs !== undefined) {
+        await sleep(delayMs);
+      }
+    }
     if (!parsed) continue;
     const fetchedAtSec = Math.floor(dependencies.nowSec?.() ?? Date.now() / 1000);
     const failure = classifyBcbSelicObservation(parsed.recordDate, fetchedAtSec);

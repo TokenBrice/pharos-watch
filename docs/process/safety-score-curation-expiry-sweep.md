@@ -11,11 +11,13 @@ composition-age threshold.
 Run every command from the repository root. Use one fresh production capture for the
 entire sweep; do not combine worklists or dates from different producer cycles.
 
-The sweep is automated: `.github/workflows/curation-expiry-sweep.yml` runs this
-procedure every Tuesday at 05:45 UTC and on manual dispatch from `main` with the
-deploy pipeline's Cloudflare credentials. The `sweep` job requires
+The sweep is automated: the `expiry-sweep` job in `.github/workflows/curation-weekly.yml`
+runs this procedure via `scripts/maintenance/run-curation-expiry-sweep.ts` every Tuesday
+at 05:45 UTC and on manual dispatch from `main` (`task=expiry-sweep` or `all`) with the
+read-only Cloudflare monitor credentials. The `expiry-sweep` job requires
 `refs/heads/main` before checkout or credential use, so a feature-branch dispatch
-skips it. It updates or creates the "Safety Score curation expiry sweep" issue
+skips it, and holds no `issues: write` permission; the workflow's shared `publish` job
+updates or creates the "Safety Score curation expiry sweep" issue (`policy: report`)
 with registry counts, both artifact links and all nine check statuses on its
 `Command status` and `Process status` lines. The issue groups open tasks by asset
 and owner domain, then summarizes 14-day renewals by UTC week, asset and family

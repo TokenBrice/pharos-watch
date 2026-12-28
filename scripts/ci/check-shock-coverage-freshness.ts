@@ -12,8 +12,13 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { V9CdpStressCoverageFactSchema } from "../../shared/types/safety-score-v9-backing";
+import { parseCliInteger, parseStrictCliArgs, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { SHOCK_COVERAGE_TARGET_IDS } from "../lib/mechanism-measurement/shock-targets";
+
+const USAGE = `Usage: node --import tsx scripts/ci/check-shock-coverage-freshness.ts [--max-age-hours <hours>]
+Checks that every canonical CDP shock-coverage target has a fresh, complete, replay-attested measurement.
+  --max-age-hours <hours>  Override the default 36h refresh budget (must be a positive integer).`;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const REGISTRY_PATH = "shared/data/safety-score-v9/shock-coverage-measurements-v1.json";
@@ -143,11 +148,13 @@ function readPolicyMaxAgeSec() {
 export function evaluateShockCoverageFreshness({
   registry,
   maxAgeSec,
+  budgetSec = maxAgeSec * MAX_AGE_FRACTION,
   nowSec,
   requiredAssetIds,
 }: {
   registry: unknown;
   maxAgeSec: number;
+  budgetSec?: number;
   nowSec: number;
   requiredAssetIds: readonly string[];
 }) {
@@ -188,10 +195,10 @@ export function evaluateShockCoverageFreshness({
       failures.push(`${assetId}: newest measurement is future-dated at ${context}`);
       continue;
     }
-    if (ageSec > maxAgeSec * MAX_AGE_FRACTION) {
+    if (ageSec > budgetSec) {
       failures.push(
         `${assetId}: newest measurement is ${Math.round(ageSec / 3600)}h old, over the ` +
-          `${Math.round((maxAgeSec * MAX_AGE_FRACTION) / 3600)}h refresh budget (policy bound ${Math.round(maxAgeSec / 3600)}h) at ${context}`,
+          `${Math.round(budgetSec / 3600)}h refresh budget (policy bound ${Math.round(maxAgeSec / 3600)}h) at ${context}`,
       );
       continue;
     }
@@ -202,11 +209,23 @@ export function evaluateShockCoverageFreshness({
   return { failures, successes };
 }
 
-function main() {
+function main(argv: readonly string[] = process.argv.slice(2)) {
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      "max-age-hours": { type: "string" },
+    },
+  });
+  if (writeCliHelpIfRequested(values, USAGE)) return;
+  const maxAgeSec = readPolicyMaxAgeSec();
+  const budgetSec =
+    values["max-age-hours"] === undefined
+      ? maxAgeSec * MAX_AGE_FRACTION
+      : parseCliInteger(String(values["max-age-hours"]), { name: "--max-age-hours", min: 1 }) * 3600;
   const requiredAssetIds = readRequiredAssetIds(readJson(TARGETS_PATH) as ShockCoverageTargetCatalog);
   const result = evaluateShockCoverageFreshness({
     registry: readJson(REGISTRY_PATH),
-    maxAgeSec: readPolicyMaxAgeSec(),
+    maxAgeSec,
+    budgetSec,
     nowSec: Math.floor(Date.now() / 1000),
     requiredAssetIds,
   });

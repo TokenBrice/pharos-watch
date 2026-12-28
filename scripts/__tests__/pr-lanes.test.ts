@@ -16,7 +16,7 @@ import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 
 const stepSchema = z.object({
   name: z.string().optional(), id: z.string().optional(), uses: z.string().optional(), run: z.string().optional(),
-  "continue-on-error": z.boolean().optional(),
+  if: z.string().optional(), "continue-on-error": z.boolean().optional(),
   with: z.record(z.string(), z.unknown()).default({}), env: z.record(z.string(), z.string()).default({}),
 });
 const workflowSchema = z.object({ jobs: z.record(z.string(), z.object({
@@ -65,6 +65,18 @@ describe("PR lane manifest", () => {
       expect(JSON.parse(json)).toMatchObject([{ lane: "tests-2", status: "failed", leaves: [
         { exitCode: 7, cmd: "npm run test:pr -- --shard=2/3", failedTests: ["Example > broken"] },
       ] }]);
+
+      // Green runs upload no lane-result-* artifacts; --run checks completed status and exits cleanly without downloading.
+      writeFileSync(join(dir, "gh"), "#!/bin/sh\nif [ \"$1\" = \"run\" ] && [ \"$2\" = \"view\" ]; then printf '{\"status\":\"completed\",\"conclusion\":\"success\",\"jobs\":[]}'; exit 0; fi\nexit 1\n", { mode: 0o755 });
+      const greenEnv = { ...process.env, PATH: `${dir}:${process.env.PATH}` };
+      expect(execFileSync(process.execPath, ["scripts/ci/summarize-pr-failures.ts", "--run", "42"], { encoding: "utf8", env: greenEnv }).trim())
+        .toBe("All PR lanes passed (no failure artifacts).");
+      expect(execFileSync(process.execPath, ["scripts/ci/summarize-pr-failures.ts", "--run", "42", "--json"], { encoding: "utf8", env: greenEnv }).trim())
+        .toBe("[]");
+      // In-progress runs must not be mislabeled as passed.
+      writeFileSync(join(dir, "gh"), "#!/bin/sh\nif [ \"$1\" = \"run\" ] && [ \"$2\" = \"view\" ]; then printf '{\"status\":\"in_progress\",\"conclusion\":null,\"jobs\":[]}'; exit 0; fi\nexit 1\n", { mode: 0o755 });
+      expect(execFileSync(process.execPath, ["scripts/ci/summarize-pr-failures.ts", "--run", "42"], { encoding: "utf8", env: greenEnv }).trim())
+        .toBe("Workflow run 42 is in_progress (no failed jobs yet).");
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -84,7 +96,7 @@ describe("PR lane manifest", () => {
     expect(WORKFLOW.jobs["pr-gate"].needs).toEqual(["secrets", "prepare", "validation", "pages-artifact"]);
     expect(Object.keys(prepare.outputs ?? {})).toEqual([
       "docs_only", "docs_inline_succeeded", "domain_tier", "matrix", "pages_critical_css_full_pass",
-      "playwright_firefox_required", "pages_artifact_required", "v9_contagion_required",
+      "pages_artifact_required", "v9_contagion_required",
       "workspace_artifact_name", "workspace_has_node_modules",
     ]);
     expect(validation.needs).toBe("prepare");
@@ -92,8 +104,17 @@ describe("PR lane manifest", () => {
     const runner = validation.steps.find((step) => step.env.PR_LANE_ID === "${{ matrix.lane }}");
     expect(runner?.run).toContain("generate-pr-workflow-matrix.ts --run");
     expect(runner?.run).toContain("summarize-pr-failures.ts --record");
-    expect(validation.steps.some((step) => String(step.with.name).startsWith("lane-result-"))).toBe(true);
-    expect(WORKFLOW.jobs["pr-gate"].steps.some((step) => step.run?.includes("summarize-pr-failures.ts --dir"))).toBe(true);
+    const validationUpload = validation.steps.find((step) => String(step.with.name).startsWith("lane-result-"));
+    expect(validationUpload?.if).toBe("${{ failure() }}");
+    const gateSteps = WORKFLOW.jobs["pr-gate"].steps;
+    expect(gateSteps[0]?.if).toBeUndefined();
+    for (const diagnostic of gateSteps.slice(1)) {
+      expect(diagnostic.if).toBe("${{ failure() }}");
+      expect(diagnostic["continue-on-error"]).toBe(true);
+    }
+    expect(gateSteps.some((step) => step.run?.includes("summarize-pr-failures.ts --dir"))).toBe(true);
+    expect(prepare.steps.find((step) => step.id === "bootstrap-history")?.if).toBe("${{ steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true' }}");
+    expect(prepare.steps.find((step) => step.id === "publish-workspace")?.if).toBe("${{ steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true' }}");
     expect(runner?.env.PR_LANE_SHARD).toBe("${{ matrix.shard }}");
     expect(runner?.env.PR_LANE_SHARD_COUNT).toBe("${{ matrix.shardCount }}");
     expect(runner?.env.V9_CONTAGION_REQUIRED).toBe("${{ needs.prepare.outputs.v9_contagion_required }}");
@@ -103,8 +124,8 @@ describe("PR lane manifest", () => {
     expect(buildPrWorkflowMatrix({ docsOnly: true }).include).toEqual([]);
     const docs = WORKFLOW.jobs.prepare.steps.find((step) => step.id === "docs");
     expect(docs?.env).toMatchObject({
-      PR_LANE_ID: "docs-inline", PR_BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}",
-      PR_HEAD_SHA: "${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}",
+      PR_LANE_ID: "docs-inline", PR_BASE_SHA: "${{ github.event.pull_request.base.sha }}",
+      PR_HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
     });
     expect(selectInlineDocCommands(["docs/testing.md"])).toEqual(PR_DOC_COMMANDS);
     expect(selectInlineDocCommands(["docs/doc-ownership.json"])).toEqual([

@@ -126,22 +126,36 @@ runDirectCli(import.meta.url, async () => {
   try {
     // Jobs can fail during setup, before a writer ever starts. Include those
     // failures and the trusted scanner without downloading raw job logs.
-    const failed = gh("run", "view", run, "--json", "jobs", "--jq",
-      `def unsuccessful: .conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled";
-       .jobs[] | select(unsuccessful) | [.name, ([.steps[]? | select(unsuccessful) | .name] | join(", ")), .conclusion] | @tsv`);
+    const view = JSON.parse(gh("run", "view", run, "--json", "status,conclusion,jobs")) as {
+      status?: string;
+      conclusion?: string | null;
+      jobs?: Array<{ name: string; conclusion?: string | null; steps?: Array<{ name: string; conclusion?: string | null }> }>;
+    };
+    const isUnsuccessful = (c?: string | null) => c === "failure" || c === "timed_out" || c === "cancelled";
+    const failedJobs = (view.jobs ?? []).filter((job) => isUnsuccessful(job.conclusion));
+    if (failedJobs.length === 0) {
+      if (view.status === "completed" && view.conclusion === "success") {
+        console.log(values.json ? "[]" : "All PR lanes passed (no failure artifacts).");
+      } else if (view.status !== "completed") {
+        console.log(values.json ? "[]" : `Workflow run ${run} is ${view.status ?? "in_progress"} (no failed jobs yet).`);
+      } else {
+        console.log(values.json ? "[]" : `Workflow run ${run} finished with conclusion ${view.conclusion ?? "unknown"} (no failed jobs).`);
+      }
+      return;
+    }
     try {
       gh("run", "download", run, "--pattern", "lane-result-*", "--dir", dir);
-    } catch (error) {
-      if (!failed) throw error;
+    } catch {
       console.error("Lane artifacts unavailable. Showing failed jobs and steps.");
     }
     const results = readResults(dir);
-    for (const line of failed.split("\n").filter(Boolean)) {
-      const [job, step, conclusion] = line.split("\t");
-      const lane = job.replace(/^tests \((\d+)\/\d+\)$/, "tests-$1").replace("Pages artifact", "pages-artifact");
+    for (const jobEntry of failedJobs) {
+      const step = (jobEntry.steps ?? []).filter((s) => isUnsuccessful(s.conclusion)).map((s) => s.name).join(", ");
+      const conclusion = jobEntry.conclusion ?? "failure";
+      const lane = jobEntry.name.replace(/^tests \((\d+)\/\d+\)$/, "tests-$1").replace("Pages artifact", "pages-artifact");
       if (results.some((result) => result.lane === lane && result.status === "failed")) continue;
       if (lane === "PR gate" && step === "Require the manifest-selected validation path" && results.some((result) => result.status === "failed")) continue;
-      results.push({ lane, status: "failed", durationMs: 0, leaves: [laneLeaf(step || job, "See job log", 1, step || conclusion)] });
+      results.push({ lane, status: "failed", durationMs: 0, leaves: [laneLeaf(step || jobEntry.name, "See job log", 1, step || conclusion)] });
     }
     console.log(summarize(results, !!values.json));
   } finally {

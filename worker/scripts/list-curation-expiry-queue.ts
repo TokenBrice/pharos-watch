@@ -81,7 +81,7 @@ import {
 
 const USAGE = `Usage: npm run safety-score-v9:expiry-queue -- --replay <path> [--days <n> | --horizon <YYYY-MM-DD>] [--by-week] [--output <path>]`;
 
-const ReplaySchema = z
+export const ReplaySchema = z
   .object({
     pipeline: z
       .object({

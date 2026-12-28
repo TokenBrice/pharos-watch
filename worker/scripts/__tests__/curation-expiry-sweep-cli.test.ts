@@ -1,22 +1,42 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { parse } from "yaml";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import {
+  buildCompactReviewQueues,
+  generateInProcessExpiryViews,
+  GENERATOR_TIMEOUTS_MS,
+  renderSweepIssueBody,
+  resolveRenewalHorizon,
+  runCurationExpirySweepGenerate,
+  runCurationExpirySweepRender,
+  runLiveReserveRatiosStep,
+  SENTINEL_HEAP_NODE_OPTIONS,
+  SWEEP_GENERATOR_IDS,
+  type CommandInvocation,
+  type SweepStatuses,
+} from "../../../scripts/maintenance/run-curation-expiry-sweep";
 import { overlaysInForce } from "../check-live-reserve-ratios";
 
-type Step = { id?: string; name?: string; uses?: string; with?: Record<string, string | number>; run?: string; env?: Record<string, string>; if?: string; "continue-on-error"?: boolean; "timeout-minutes"?: number };
-const root = resolve(import.meta.dirname, "../../..");
-const workflow = parse(readFileSync(resolve(root, ".github/workflows/curation-expiry-sweep.yml"), "utf8"));
-const steps: Step[] = workflow.jobs.sweep.steps;
-const GENERATORS: Record<string, string> = {
-  replay: "replay", worklist: "curation-worklist", queue: "expiry-queue", registry: "missing-data-registry",
-  renewals: "expiry-queue", calendar: "expiry-queue", live_withheld: "live-withheld",
+type Step = {
+  id?: string;
+  name?: string;
+  uses?: string;
+  with?: Record<string, string | number>;
+  run?: string;
+  env?: Record<string, string>;
+  if?: string;
+  "continue-on-error"?: boolean;
+  "timeout-minutes"?: number;
 };
-const REPORTS = [...Object.keys(GENERATORS), "sentinels", "ratios"];
+const root = resolve(import.meta.dirname, "../../..");
+const workflow = parse(readFileSync(resolve(root, ".github/workflows/curation-weekly.yml"), "utf8"));
+const sweepSteps: Step[] = workflow.jobs["expiry-sweep"].steps;
+const publishSteps: Step[] = workflow.jobs.publish.steps;
 
 function tempDir(): string {
   const dir = mkdtempSync(join(tmpdir(), "curation-sweep-"));
@@ -24,74 +44,171 @@ function tempDir(): string {
   return dir;
 }
 
-function findStep(id: string): Step {
+function findStep(steps: Step[], id: string): Step {
   const found = steps.find((s) => s.id === id);
   if (!found) throw new Error(`Missing curation workflow step: ${id}`);
   return found;
 }
 
-function stepRun(id: string): string {
-  const run = findStep(id).run;
-  if (!run) throw new Error(`Missing curation workflow run step: ${id}`);
-  return run;
-}
+describe("curation sweep workflow wiring and runner contract", () => {
+  it("wires curation-weekly.yml expiry-sweep read-only and reconciles #945 in publish with policy report", () => {
+    const job = workflow.jobs["expiry-sweep"];
+    expect(job["timeout-minutes"]).toBe(40);
+    expect(job.permissions).toEqual({ contents: "read" });
+    expect(job.if).toContain("github.ref == 'refs/heads/main'");
+    expect(job.if).toContain("github.event.schedule == '45 5 * * 2'");
+    const setup = sweepSteps.find((s) => s.uses === "$/.github/actions/setup-workspace");
+    expect(setup?.with?.["node-modules-cache"]).toBe("false");
 
-function runStep(id: string, cwd: string, env?: NodeJS.ProcessEnv) {
-  return spawnSync("bash", ["-c", stepRun(id)], { cwd, encoding: "utf8", ...(env ? { env } : {}) });
-}
-
-describe("curation sweep executable workflow contract", () => {
-  it("isolates every generator and retains failure status after a timed-out report", () => {
-    const collect = findStep("generate");
-    expect(workflow.jobs.sweep["timeout-minutes"]).toBe(40);
-    expect(findStep("live_withheld")["timeout-minutes"]).toBe(25);
-    expect(stepRun("live_withheld")).toContain("--workers 3");
-    expect(steps.indexOf(findStep("registry"))).toBeLessThan(steps.indexOf(findStep("live_withheld")));
-    for (const [id, command] of Object.entries(GENERATORS)) expect(stepRun(id)).toContain(`npm run safety-score-v9:${command} --`);
-    for (const id of REPORTS) {
-      expect(findStep(id)["continue-on-error"]).toBe(true);
-      expect(collect.env?.[`${id}_status`]).toBe(`\${{ steps.${id}.outputs.status || '1' }}`);
-      expect(collect.run).toContain(`echo "${id}_status=$${id}_status" >> "$GITHUB_OUTPUT"`);
+    const capture = findStep(sweepSteps, "capture");
+    expect(capture["continue-on-error"]).toBeUndefined();
+    for (const token of [
+      "--exact-cache-export agents/sweep/capture.raw.json",
+      "--normalized-only --require-current",
+      "set -euo pipefail",
+      "SELECT value FROM cache",
+    ]) {
+      expect(capture.run).toContain(token);
     }
-    expect(collect.if).toContain("!cancelled()");
-    const sentinels = findStep("sentinels");
-    expect(sentinels["timeout-minutes"]).toBe(10);
-    expect(sentinels.env?.NODE_OPTIONS).toBe("--max-old-space-size=12288");
-    // A sentinel verdict on a missing or unbound registry is not a closure claim.
-    expect(sentinels.if).toContain("steps.registry.outcome == 'success'");
-    for (const flag of [
-      "worker/scripts/check-safety-score-v9-ledger-sentinels.ts",
-      "--registry agents/sweep/missing-data-registry.json",
-      "--ledger .github/artifacts/safety-score-missing-data-reviewed-ledger/",
-      "--replay agents/sweep/replay.json",
-      "--output agents/sweep/sentinel-resolutions.json",
-      "--markdown agents/sweep/sentinel-resolutions.md",
-    ]) expect(sentinels.run).toContain(flag);
-    const issue = findStep("publication");
-    const upsert = steps.find((step) => step.uses === "$/.github/actions/upsert-incident-issue")!;
-    expect(issue.run).toContain("Curation sweep incomplete");
-    expect(upsert.with).toMatchObject({ key: "curation-expiry-sweep", "body-file": "${{ steps.publication.outputs.body }}" });
-    // The sweep is process-only: a green run never writes the ledger or the repo.
-    expect(issue.run).not.toContain("git push");
-    expect(issue.run).not.toContain("gh pr merge");
+
+    const generate = findStep(sweepSteps, "generate");
+    expect(generate.if).toContain("!cancelled() && steps.capture.outcome == 'success'");
+    expect(generate.env?.RENEWAL_HORIZON).toBe("${{ inputs.renewal_horizon || '45' }}");
+    expect(generate.run).toContain("scripts/maintenance/run-curation-expiry-sweep.ts");
+    expect(generate.run).toContain("--phase generate");
+
+    const snapshots = findStep(sweepSteps, "snapshots");
+    const raw = findStep(sweepSteps, "raw");
+    const render = findStep(sweepSteps, "render");
+    expect(snapshots.with).toMatchObject({ name: "curation-queues", path: "agents/curation-queues/", "if-no-files-found": "error", overwrite: true, "retention-days": 30 });
+    expect(raw.with).toMatchObject({ name: "curation-replay-raw", path: "agents/curation-replay-raw.tar.gz", "compression-level": 0, overwrite: true, "retention-days": 7 });
+    for (const step of [snapshots, raw, render]) expect(step.if).toContain("always()");
+    expect(sweepSteps.indexOf(snapshots)).toBeLessThan(sweepSteps.indexOf(render));
+    expect(sweepSteps.indexOf(raw)).toBeLessThan(sweepSteps.indexOf(render));
+    expect(render.env).toMatchObject({
+      SNAPSHOT_URL: "${{ steps.snapshots.outputs.artifact-url }}",
+      SNAPSHOT_STATUS: "${{ steps.snapshots.outcome }}",
+      RAW_URL: "${{ steps.raw.outputs.artifact-url }}",
+      RAW_STATUS: "${{ steps.raw.outcome }}",
+    });
+
+    const bodyUpload = sweepSteps.find((s) => s.name === "Upload sweep issue body");
+    expect(bodyUpload?.with).toMatchObject({
+      name: "curation-expiry-sweep-body-${{ github.run_id }}",
+      overwrite: true,
+    });
+    expect(bodyUpload?.if).toContain("steps.render.outputs.body_ready == 'true'");
+
+    const upsert = publishSteps.find((s) => s.with?.key === "curation-expiry-sweep");
+    expect(upsert?.uses).toBe("$/.github/actions/upsert-incident-issue");
+    expect(upsert?.with).toMatchObject({
+      key: "curation-expiry-sweep",
+      title: "Safety Score curation expiry sweep",
+      policy: "report",
+      "body-file": "${{ runner.temp }}/curation-expiry-sweep/curation-expiry-sweep.md",
+    });
+    expect(upsert?.if).toContain("!cancelled()");
+    expect(upsert?.if).toContain("needs.expiry-sweep.outputs.body_ready == 'true'");
   });
 
-  it.each(Object.keys(GENERATORS))(
-    "preserves %s failure through the successful tee", (id) => {
-      const dir = tempDir();
-      mkdirSync(join(dir, "agents/sweep"), { recursive: true });
-      const npmPath = join(dir, "npm");
-      writeFileSync(npmPath, "#!/bin/bash\necho generator-failed\nexit 17\n");
-      chmodSync(npmPath, 0o755);
-      const output = join(dir, "outputs");
-      const result = runStep(id, dir, { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: output, CLOCK_SEC: "1" });
-      expect(result.status).toBe(17);
-      expect(readFileSync(output, "utf8")).toBe("status=17\n");
-      expect(result.stdout).toContain("generator-failed");
-    },
-  );
+  it("isolates every generator, enforces registry-before-live-withheld, 12GB sentinel heap, and scrubs Cloudflare secrets from non-ratio commands", () => {
+    const dir = tempDir();
+    const sweepDir = join(dir, "agents/sweep");
+    const queuesDir = join(dir, "agents/curation-queues");
+    mkdirSync(sweepDir, { recursive: true });
+    writeFileSync(join(sweepDir, "capture.json"), JSON.stringify({ clockSec: 1_793_059_200 }));
 
-  // Runs the real step and check; only the Wrangler read is a stub.
+    const invocations: CommandInvocation[] = [];
+    const statuses = runCurationExpirySweepGenerate({
+      sweepDir,
+      queuesDir,
+      repoRoot: dir,
+      renewalHorizon: "45",
+      env: {
+        ...process.env,
+        CLOUDFLARE_API_TOKEN: "secret-cf-token",
+        CLOUDFLARE_ACCOUNT_ID: "secret-cf-account",
+      },
+      runner: (inv) => {
+        invocations.push(inv);
+        return { status: 0, stdout: "ok\n", stderr: "" };
+      },
+      runExpiryViews: () => ({ queue: 0, renewals: 0, calendar: 0 }),
+    });
+
+    expect(statuses).toEqual(Object.fromEntries(SWEEP_GENERATOR_IDS.map((id) => [id, 0])));
+    expect(GENERATOR_TIMEOUTS_MS.live_withheld).toBe(25 * 60_000);
+    expect(GENERATOR_TIMEOUTS_MS.sentinels).toBe(10 * 60_000);
+
+    const findInv = (needle: string) => invocations.find((inv) => inv.args.join(" ").includes(needle));
+    const registryIdx = invocations.findIndex((inv) => inv.args.includes("safety-score-v9:missing-data-registry"));
+    const sentinelsIdx = invocations.findIndex((inv) => inv.args.some((a) => a.includes("check-safety-score-v9-ledger-sentinels.ts")));
+    const liveWithheldIdx = invocations.findIndex((inv) => inv.args.includes("safety-score-v9:live-withheld"));
+    expect(registryIdx).toBeGreaterThan(-1);
+    expect(sentinelsIdx).toBeGreaterThan(registryIdx);
+    expect(registryIdx).toBeLessThan(liveWithheldIdx);
+
+    const sentinels = invocations[sentinelsIdx]!;
+    expect(sentinels.env.NODE_OPTIONS).toBe(SENTINEL_HEAP_NODE_OPTIONS);
+    expect(sentinels.timeoutMs).toBe(10 * 60_000);
+    for (const flag of [
+      "worker/scripts/check-safety-score-v9-ledger-sentinels.ts",
+      "--ledger .github/artifacts/safety-score-missing-data-reviewed-ledger/",
+    ]) {
+      expect(sentinels.args.join(" ")).toContain(flag);
+    }
+
+    const liveWithheld = invocations[liveWithheldIdx]!;
+    expect(liveWithheld.args.join(" ")).toContain("--workers 3");
+    expect(liveWithheld.timeoutMs).toBe(25 * 60_000);
+
+    // Only the wrangler D1 ratios read receives CLOUDFLARE_API_TOKEN.
+    const wranglerInv = findInv("wrangler d1 execute");
+    expect(wranglerInv?.env.CLOUDFLARE_API_TOKEN).toBe("secret-cf-token");
+    for (const inv of invocations) {
+      if (inv === wranglerInv) continue;
+      expect(inv.env.CLOUDFLARE_API_TOKEN, inv.args.join(" ")).toBeUndefined();
+      expect(inv.env.CLOUDFLARE_ACCOUNT_ID, inv.args.join(" ")).toBeUndefined();
+    }
+  });
+
+  it("skips ledger sentinels and records status=1 when missing-data registry fails", () => {
+    const dir = tempDir();
+    const sweepDir = join(dir, "agents/sweep");
+    const queuesDir = join(dir, "agents/curation-queues");
+    mkdirSync(sweepDir, { recursive: true });
+    writeFileSync(join(sweepDir, "capture.json"), JSON.stringify({ clockSec: 1_793_059_200 }));
+
+    const seen: string[] = [];
+    const statuses = runCurationExpirySweepGenerate({
+      sweepDir,
+      queuesDir,
+      repoRoot: dir,
+      runner: (inv) => {
+        seen.push(inv.args.join(" "));
+        if (inv.args.includes("safety-score-v9:missing-data-registry")) {
+          return { status: 17, stdout: "", stderr: "registry boom\n" };
+        }
+        return { status: 0, stdout: "ok\n", stderr: "" };
+      },
+      runExpiryViews: () => ({ queue: 0, renewals: 0, calendar: 0 }),
+    });
+
+    expect(statuses.registry).toBe(17);
+    expect(statuses.sentinels).toBe(1);
+    expect(seen.some((cmd) => cmd.includes("check-safety-score-v9-ledger-sentinels.ts"))).toBe(false);
+    expect(readFileSync(join(sweepDir, "sentinel-resolutions-command.log"), "utf8")).toContain("Skipped ledger sentinel check");
+  });
+
+  it("resolves renewal horizons from both day offsets and explicit UTC dates", () => {
+    const nowMs = Date.UTC(2026, 11, 1); // 2026-12-01
+    expect(resolveRenewalHorizon(undefined, nowMs).date).toBe("2027-01-15");
+    expect(resolveRenewalHorizon("45", nowMs).date).toBe("2027-01-15");
+    expect(resolveRenewalHorizon("2027-02-01", nowMs).date).toBe("2027-02-01");
+    expect(() => resolveRenewalHorizon("2027-02-30", nowMs)).toThrow();
+  });
+
+  // Runs the real check-live-reserve-ratios.ts CLI; only the Wrangler read is stubbed.
   const UNAVAIL = "live-ratios-unavailable";
   it.each([
     ["lists nothing for a clean set", [1], 0, 0, "1 current ratios checked, 0 below-1 to review"],
@@ -103,86 +220,187 @@ describe("curation sweep executable workflow contract", () => {
     ["fails on a row without columns", [undefined], 0, 1, UNAVAIL],
   ])("live reserve ratios: %s", (_, ratios, ageDays, status, report, coinId = "usdc-circle") => {
     const dir = tempDir();
-    for (const path of ["agents/sweep", "worker"]) mkdirSync(join(dir, path), { recursive: true });
+    const sweepDir = join(dir, "agents/sweep");
+    mkdirSync(sweepDir, { recursive: true });
     const config = WORKER_TRACKED_META_BY_ID.get(coinId)!.liveReservesConfig!;
     const at = Math.floor(Date.now() / 1_000) - ageDays * 86_400;
-    const results = ratios.map((collateralizationRatio) => collateralizationRatio === undefined ? {} : ({
-      stablecoin_id: coinId, source: config.adapter, config_fingerprint: computeLiveReserveConfigFingerprint(config),
-      fetched_at: at, last_success_at: at, attempt_id: "a", last_success_attempt_id: "a", slices: collateralizationRatio === true ? "[]" : '[{"name":"Cash","pct":100,"risk":"low"}]',
-      metadata: JSON.stringify({ freshnessMode: coinId === "bold-liquity" ? "not-applicable" : "verified", sourceTimestamp: at, collateralizationRatio }),
-    }));
-    writeFileSync(join(dir, "npx"), `#!/bin/bash
-[ "$2" = wrangler ] && { echo '${JSON.stringify([{ success: true, results }])}'; exit; }
-args=("\${@/#agents/$PWD/agents}"); cd "$ROOT"; export PATH="$REAL_PATH"; exec npx "\${args[@]}"\n`, { mode: 0o755 });
-    const output = join(dir, "outputs");
-    const result = runStep("ratios", dir, { ...process.env, ROOT: root, REAL_PATH: process.env.PATH, PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: output });
-    expect(result.status, result.stdout + result.stderr).toBe(status);
-    expect(readFileSync(output, "utf8")).toBe(`status=${status}\n`);
-    const md = readFileSync(join(dir, "agents/sweep/live-ratios.md"), "utf8");
+    const results = ratios.map((collateralizationRatio) =>
+      collateralizationRatio === undefined
+        ? {}
+        : {
+            stablecoin_id: coinId,
+            source: config.adapter,
+            config_fingerprint: computeLiveReserveConfigFingerprint(config),
+            fetched_at: at,
+            last_success_at: at,
+            attempt_id: "a",
+            last_success_attempt_id: "a",
+            slices: collateralizationRatio === true ? "[]" : '[{"name":"Cash","pct":100,"risk":"low"}]',
+            metadata: JSON.stringify({
+              freshnessMode: coinId === "bold-liquity" ? "not-applicable" : "verified",
+              sourceTimestamp: at,
+              collateralizationRatio,
+            }),
+          },
+    );
+
+    const exitCode = runLiveReserveRatiosStep(sweepDir, root, process.env, (inv) => {
+      if (inv.args.includes("wrangler")) {
+        return { status: 0, stdout: JSON.stringify([{ success: true, results }]), stderr: "" };
+      }
+      const res = spawnSync(inv.command, inv.args, { cwd: inv.cwd, env: inv.env, encoding: "utf8" });
+      return { status: res.status ?? 1, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+    });
+
+    expect(exitCode).toBe(status);
+    const md = readFileSync(join(sweepDir, "live-ratios.md"), "utf8");
     if (typeof report === "string") expect(md).toContain(report);
     else expect(md).toMatch(report);
   }, 60_000);
+
+  it("never leaks raw wrangler D1 errors or Cloudflare account IDs into live-ratios.md", () => {
+    const dir = tempDir();
+    const sweepDir = join(dir, "agents/sweep");
+    mkdirSync(sweepDir, { recursive: true });
+    const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      const exitCode = runLiveReserveRatiosStep(sweepDir, root, process.env, () => ({
+        status: 1,
+        stdout: "",
+        stderr: "A request to the Cloudflare API (/accounts/acct-secret-999/d1/database/db-1/query) failed.",
+      }));
+      expect(exitCode).toBe(1);
+      const md = readFileSync(join(sweepDir, "live-ratios.md"), "utf8");
+      expect(md).toBe("D1 read failed; see run log.\n");
+      expect(md).not.toContain("acct-secret-999");
+      expect(stderrSpy.mock.calls.map(([chunk]) => String(chunk)).join("")).toContain("acct-secret-999");
+    } finally {
+      stderrSpy.mockRestore();
+    }
+  });
 
   it("ignores expired reviews and haircuts when it checks live ratios", () => {
     const overlay = (reviewedAt: string, measuredAt: string) => ({ reviewedAt, collateralizationMeasurement: { measuredAt } });
     const [current, old] = ["2026-12-01", "2024-12-01"];
     const inForce = overlaysInForce(
-      [overlay(current, current), overlay(current, old), overlay(old, old)] as never, Date.UTC(2026, 11, 24) / 1_000);
+      [overlay(current, current), overlay(current, old), overlay(old, old)] as never,
+      Date.UTC(2026, 11, 24) / 1_000,
+    );
     expect(inForce.map((row) => row.collateralizationMeasurement?.measuredAt)).toEqual([current, undefined]);
   });
 
-  it("opts the scheduled capture into the current-input guard before emitting the replay clock", () => {
-    const run = stepRun("capture");
-    for (const token of ["--exact-cache-export agents/sweep/capture.raw.json", "--normalized-only --require-current", "set -euo pipefail", "SELECT value FROM cache"])
-      expect(run).toContain(token);
-    expect(run.indexOf("--require-current")).toBeLessThan(run.indexOf("clock_sec="));
-    // Acquisition failure stops the job before any report publication, and the
-    // replay keeps the capture's original clock as the published-at pin.
-    expect(findStep("capture")["continue-on-error"]).toBeUndefined();
-    expect(findStep("replay").env?.CLOCK_SEC).toBe("${{ steps.capture.outputs.clock_sec }}");
-    expect(stepRun("replay")).toContain('--published-at "$CLOCK_SEC"');
-  });
-
-  it("retains every report and command log even when a generator fails", () => {
-    const upload = findStep("snapshots"), raw = findStep("raw"), issue = findStep("publication");
-    const upsert = steps.find((step) => step.uses === "$/.github/actions/upsert-incident-issue")!;
-    expect(upload.with).toMatchObject({ name: "curation-queues", path: "agents/curation-queues/", "if-no-files-found": "error", "retention-days": 30 });
-    expect(raw.with).toMatchObject({ name: "curation-replay-raw", path: "agents/curation-replay-raw.tar.gz", "compression-level": 0, "retention-days": 7 });
-    for (const step of [upload, raw]) expect(step.if).toContain("always()");
-    expect(steps.indexOf(upload)).toBeLessThan(steps.indexOf(issue));
-    expect(steps.indexOf(issue)).toBeLessThan(steps.indexOf(upsert));
-    expect(issue.if).toBe("always() && steps.generate.outcome == 'success'");
-    expect(upsert.if).toBe("always() && steps.publication.outputs.body != ''");
-    expect(issue.env).toMatchObject({
-      SNAPSHOT_URL: "${{ steps.snapshots.outputs.artifact-url }}",
-      SNAPSHOT_STATUS: "${{ steps.snapshots.outcome }}",
-      RAW_URL: "${{ steps.raw.outputs.artifact-url }}",
-    });
-    const cwd = tempDir(), source = join(cwd, "agents/sweep"), queues = join(cwd, "agents/curation-queues");
+  it("compacts huge multibyte reports cleanly under the 2MB compact queue budget", () => {
+    const cwd = tempDir();
+    const source = join(cwd, "agents/sweep");
+    const queues = join(cwd, "agents/curation-queues");
     mkdirSync(source, { recursive: true });
     writeFileSync(join(source, "worklist.md"), "🪙".repeat(510_000));
     writeFileSync(join(source, "replay.json"), "{}");
     writeFileSync(join(source, "queue-command.log"), "diagnostic");
-    for (const step of ["compact", "archive"]) {
-      const result = runStep(step, cwd);
-      expect(result.status, result.stderr).toBe(0);
-    }
+
+    buildCompactReviewQueues(source, queues);
     expect(readdirSync(queues)).toEqual(["worklist.md"]);
     expect(statSync(join(queues, "worklist.md")).size).toBeLessThan(2_000_000);
-    expect(readFileSync(join(queues, "worklist.md"), "utf8")).toContain("Excerpt only");
-    const files = spawnSync("tar", ["-tzf", raw.with!.path as string], { cwd, encoding: "utf8" }).stdout;
-    for (const file of readdirSync(source)) expect(files).toContain(file);
+    const content = readFileSync(join(queues, "worklist.md"), "utf8");
+    expect(content).toContain("Excerpt only");
+    expect(content).not.toContain("\uFFFD");
   });
 
-  const RUN_URL = "https://github.com/example/pharos/actions/runs/1", SPK = "susdc-spark";
+  it("cleans partial compact queues, skips upload, still publishes #945, and fails render when packing throws", () => {
+    const dir = tempDir();
+    const sweepDir = join(dir, "agents/sweep");
+    const queuesDir = join(dir, "agents/curation-queues");
+    const ghOut = join(dir, "gh-out");
+    const bodyOut = join(dir, "issue-body.md");
+    mkdirSync(sweepDir, { recursive: true });
+    mkdirSync(queuesDir, { recursive: true });
+    // Pre-existing files in queuesDir (including stale summaries) must survive a packing failure
+    // untouched and must never leak into the rendered #945 body.
+    const staleQueueJson = JSON.stringify({
+      snapshot: {},
+      summary: { openItemCount: 999, claimGroupCount: 99, compiledFactItemCount: 99, supplementalScoreItemCount: 0, affectedStablecoinCount: 9 },
+      coins: [{ assetId: "stale-coin", domains: { exit: 1 } }],
+    });
+    const staleSentinelJson = JSON.stringify({
+      summary: { verdictCounts: { closed: 9, "still-open": 0, "replaced-adversely": 0, unverifiable: 0 }, admissionCounts: { verified: 0, failed: 0, unverifiable: 0 }, closure: { groupsWithOpenItems: 0, derivedFactsClosed: 0 } },
+      inputs: { registry: { missingDataRegistryFingerprint: "stale-fp" }, closureEvidence: "stale" },
+    });
+    writeFileSync(join(queuesDir, "keep.txt"), "do-not-delete");
+    writeFileSync(join(queuesDir, "missing-data-queue.json"), staleQueueJson);
+    writeFileSync(join(queuesDir, "sentinel-summary.json"), staleSentinelJson);
+    writeFileSync(join(sweepDir, "capture.json"), JSON.stringify({ clockSec: 1_790_000_000 }));
+    const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      runCurationExpirySweepGenerate({
+        sweepDir,
+        queuesDir,
+        repoRoot: root,
+        githubOutputPath: ghOut,
+        runner: () => ({ status: 0, stdout: "[]", stderr: "" }),
+        runExpiryViews: () => ({ queue: 0, renewals: 0, calendar: 0 }),
+        packQueues: (_src, dst) => {
+          mkdirSync(dst, { recursive: true });
+          writeFileSync(join(dst, "partial-queue.json"), "{}");
+          throw new Error("compact queues exceed 1950000 byte budget");
+        },
+      });
+      expect(readFileSync(join(queuesDir, "keep.txt"), "utf8")).toBe("do-not-delete");
+      expect(readFileSync(join(queuesDir, "missing-data-queue.json"), "utf8")).toBe(staleQueueJson);
+      expect(readFileSync(join(queuesDir, "sentinel-summary.json"), "utf8")).toBe(staleSentinelJson);
+      expect(existsSync(join(queuesDir, "partial-queue.json"))).toBe(false);
+      expect(readFileSync(ghOut, "utf8")).toContain("queues_ready=false");
+      const workflowYaml = readFileSync(join(root, ".github/workflows/curation-weekly.yml"), "utf8");
+      expect(workflowYaml).toContain("steps.generate.outputs.queues_ready == 'true'");
+      const rendered = runCurationExpirySweepRender({
+        sweepDir,
+        queuesDir,
+        bodyOut,
+        env: { GITHUB_SHA: "abc", GITHUB_RUN_ID: "1" },
+        githubOutputPath: ghOut,
+      });
+      expect(rendered.failed).toBe(true);
+      expect(readFileSync(ghOut, "utf8")).toContain("body_ready=true");
+      expect(rendered.body).toContain("Compact queue packing failed: compact queues exceed 1950000 byte budget");
+      expect(rendered.body).toContain("Registry summary unavailable.");
+      expect(rendered.body).toContain("Sentinel summary unavailable.");
+      expect(rendered.body).not.toContain("stale-coin");
+      expect(rendered.body).not.toContain("stale-fp");
+      expect(existsSync(bodyOut)).toBe(true);
+    } finally {
+      stderrSpy.mockRestore();
+      logSpy.mockRestore();
+    }
 
-  function publishIssue(report: string, failedStatus?: string): { status: number | null; body: string } {
-    const dir = tempDir(), sweep = join(dir, "agents/sweep");
+    // Direct buildCompactReviewQueues stages in isolation so pre-existing large files in queuesDir
+    // neither trigger false budget failures nor get deleted.
+    const isolatedDir = tempDir();
+    const isolatedSweep = join(isolatedDir, "sweep");
+    const isolatedQueues = join(isolatedDir, "queues");
+    mkdirSync(isolatedSweep, { recursive: true });
+    mkdirSync(isolatedQueues, { recursive: true });
+    const unrelatedFixture = Buffer.alloc(2_000_000, 0x61);
+    writeFileSync(join(isolatedQueues, "unrelated-2mb.bin"), unrelatedFixture);
+    writeFileSync(join(isolatedSweep, "worklist.md"), "# Worklist\n");
+    buildCompactReviewQueues(isolatedSweep, isolatedQueues);
+    expect(readFileSync(join(isolatedQueues, "unrelated-2mb.bin")).equals(unrelatedFixture)).toBe(true);
+    expect(readFileSync(join(isolatedSweep, "worklist.md"), "utf8")).toBe("# Worklist\n");
+    expect(readFileSync(join(isolatedQueues, "worklist.md"), "utf8")).toBe("# Worklist\n");
+  });
+
+  const RUN_URL = "https://github.com/example/pharos/actions/runs/1";
+  const SPK = "susdc-spark";
+
+  function publishIssue(report: string, failedStatus?: (typeof SWEEP_GENERATOR_IDS)[number]): { failed: boolean; body: string } {
+    const dir = tempDir();
+    const sweep = join(dir, "agents/sweep");
+    const queues = join(dir, "agents/curation-queues");
     mkdirSync(sweep, { recursive: true });
     const writeSweep = (name: string, content: string) => writeFileSync(join(sweep, name), content);
     for (const file of ["live-withheld.md", "expiry-queue.md", "worklist.md"]) writeSweep(file, report);
     writeSweep("missing-data-registry.json", JSON.stringify({
-      snapshot: {}, stablecoins: [{ assetId: SPK, missingItems: [{ ownerDomain: "exit" }, { ownerDomain: "exit" }] }],
+      snapshot: {},
+      stablecoins: [{ assetId: SPK, missingItems: [{ ownerDomain: "exit" }, { ownerDomain: "exit" }] }],
       summary: { openItemCount: 42, claimGroupCount: 8, compiledFactItemCount: 35, supplementalScoreItemCount: 7, affectedStablecoinCount: 6 },
     }));
     writeSweep("renewals-next-14-days.md", [
@@ -200,30 +418,43 @@ args=("\${@/#agents/$PWD/agents}"); cd "$ROOT"; export PATH="$REAL_PATH"; exec n
       inputs: { registry: { missingDataRegistryFingerprint: "abc123", binding: { asOfIso: "2026-10-29T17:17:24.000Z" } }, closureEvidence: "replay-verified" },
     }));
     writeSweep("sentinel-resolutions.md", "Verdicts: closed 3 · still-open 5.\n");
-    for (const name of ["replay", "worklist", "queue", "live-withheld", "missing-data-registry", "renewals", "calendar", "sentinel-resolutions"])
+    for (const name of ["replay", "worklist", "queue", "live-withheld", "missing-data-registry", "renewals", "calendar", "sentinel-resolutions"]) {
       writeSweep(`${name}-command.log`, `${name} diagnostic`);
+    }
     writeSweep("live-ratios.md", "live ratio diagnostic");
-    const compact = runStep("compact", dir);
-    expect(compact.status, compact.stderr).toBe(0);
+
+    const statuses = Object.fromEntries(
+      SWEEP_GENERATOR_IDS.map((id) => [id, id === failedStatus ? 7 : 0]),
+    ) as SweepStatuses;
+    writeSweep("statuses.json", JSON.stringify(statuses));
+    buildCompactReviewQueues(sweep, queues);
+
     const outputPath = join(dir, "github-output");
-    const result = runStep("publication", dir, {
-      ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: outputPath,
-      GITHUB_SHA: "test-sha", GITHUB_RUN_ID: "1", GITHUB_RUN_ATTEMPT: "1",
-      GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "example/pharos",
-      SNAPSHOT_URL: `${RUN_URL}/artifacts/2`, SNAPSHOT_STATUS: "success",
-      RAW_URL: `${RUN_URL}/artifacts/3`, RAW_STATUS: "success",
-      ...Object.fromEntries(REPORTS.map((id) => [`${id.toUpperCase()}_STATUS`, "0"])),
-      ...(failedStatus ? { [`${failedStatus.toUpperCase()}_STATUS`]: "7" } : {}),
+    const bodyOut = join(dir, "body.md");
+    const result = runCurationExpirySweepRender({
+      sweepDir: sweep,
+      queuesDir: queues,
+      bodyOut,
+      githubOutputPath: outputPath,
+      todayUtc: "2026-12-28",
+      env: {
+        GITHUB_SHA: "test-sha",
+        GITHUB_RUN_ID: "1",
+        GITHUB_SERVER_URL: "https://github.com",
+        GITHUB_REPOSITORY: "example/pharos",
+        SNAPSHOT_URL: `${RUN_URL}/artifacts/2`,
+        SNAPSHOT_STATUS: "success",
+        RAW_URL: `${RUN_URL}/artifacts/3`,
+        RAW_STATUS: "success",
+      },
     });
-    expect(result.stderr).toBe("");
-    const bodyFile = readFileSync(outputPath, "utf8").split("\n").find((line) => line.startsWith("body="))?.slice(5);
-    if (!bodyFile) throw new Error("Missing body output from publication step");
-    try { return { status: result.status, body: readFileSync(bodyFile, "utf8") }; } finally { rmSync(bodyFile, { force: true }); }
+    expect(readFileSync(outputPath, "utf8")).toContain("body_ready=true");
+    return { failed: result.failed, body: readFileSync(bodyOut, "utf8") };
   }
 
   it("caps a huge single-line multibyte report at 60,000 UTF-8 bytes including its footer", () => {
-    const { status, body } = publishIssue(`## Dependencies\n${"🪙".repeat(40_000)}`);
-    expect(status).toBe(0);
+    const { failed, body } = publishIssue(`## Dependencies\n${"🪙".repeat(40_000)}`);
+    expect(failed).toBe(false);
     expect(Buffer.byteLength(body, "utf8")).toBeLessThanOrEqual(60_000);
     expect(body).not.toContain("\uFFFD");
     for (const text of [
@@ -240,44 +471,66 @@ args=("\${@/#agents/$PWD/agents}"); cd "$ROOT"; export PATH="$REAL_PATH"; exec n
       "## Ledger sentinel check",
       "Closure-bookable claim groups: **3**",
       "Missing-data registry fingerprint: abc123",
-    ]) expect(body).toContain(text);
+    ]) {
+      expect(body).toContain(text);
+    }
     const sections = ["Open task rows", "Command status:", "Full downloadable reports", "## Renewals due next 14 days", "## Live-withheld"];
-    for (let i = 1; i < sections.length; i++) expect(body.indexOf(sections[i - 1]!)).toBeLessThan(body.indexOf(sections[i]!));
+    for (let i = 1; i < sections.length; i++) {
+      expect(body.indexOf(sections[i - 1]!)).toBeLessThan(body.indexOf(sections[i]!));
+    }
     expect(body.endsWith(`Run: ${RUN_URL}\n`)).toBe(true);
   });
 
   it.each([["inside", ""], ["outside", "```\n"]])("keeps the truncation note and footer outside code when cut %s a fence", (_, prefix) => {
-    const { status, body } = publishIssue(`${prefix}## Dependencies\n${"x".repeat(80_000)}`);
-    expect(status).toBe(0);
+    const { failed, body } = publishIssue(`${prefix}## Dependencies\n${"x".repeat(80_000)}`);
+    expect(failed).toBe(false);
     expect(Buffer.byteLength(body, "utf8")).toBeLessThanOrEqual(60_000);
-    // Complete excerpts before the cut keep their fences paired; a cut inside a
-    // fence is closed before the marker, so the marker and footer stay outside code.
     expect((body.match(/^```/gm) ?? []).length % 2).toBe(0);
     expect(body).toContain("\n... output truncated to fit the 60,000-byte issue body budget; download the full artifact ...\n");
     expect(body.endsWith(`Run: ${RUN_URL}\n`)).toBe(true);
   });
 
-  it.each(REPORTS)("publishes diagnostics and fails the run when %s failed", (statusName) => {
-    const { status, body } = publishIssue("small report", statusName);
-    expect(status).toBe(1);
-    for (const text of ["## Generation failures", "(status 7)", "diagnostic"]) expect(body).toContain(text);
+  it.each(SWEEP_GENERATOR_IDS)("publishes diagnostics and fails the run when %s failed", (statusName) => {
+    const { failed, body } = publishIssue("small report", statusName);
+    expect(failed).toBe(true);
+    for (const text of ["## Generation failures", "(status 7)", "diagnostic"]) {
+      expect(body).toContain(text);
+    }
   });
 
-  it("writes a labelled partial queue and exits nonzero when a required replay join is missing", () => {
+  it("derives 10d, 14d, and horizon views in-process from one replay and writes labelled partial queues on missing joins", () => {
     const dir = tempDir();
-    const replayPath = join(dir, "replay.json");
-    const outputPath = join(dir, "expiry-queue.md");
-    writeFileSync(replayPath, JSON.stringify({
-      pipeline: { fixedInput: { clockSec: 1_793_059_200, liveReserveMap: {}, liveToFallbackCoins: [] }, evaluatedSet: { assets: [] } },
+    const sweepDir = join(dir, "agents/sweep");
+    mkdirSync(sweepDir, { recursive: true });
+    writeFileSync(join(sweepDir, "replay.json"), JSON.stringify({
+      pipeline: {
+        fixedInput: { clockSec: 1_793_059_200, liveReserveMap: {}, liveToFallbackCoins: [] },
+        evaluatedSet: { assets: [] },
+      },
     }));
-    const result = spawnSync(process.execPath,
-      ["--import", "tsx", "worker/scripts/list-curation-expiry-queue.ts", "--replay", replayPath, "--output", outputPath],
-      { cwd: root, encoding: "utf8" });
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("replay-field-missing:pipeline.compiledFacts.assets");
-    expect(existsSync(outputPath)).toBe(true);
-    const markdown = readFileSync(outputPath, "utf8");
-    expect(markdown).toContain("Report status: **partial**");
-    expect(markdown).toContain("## Census diagnostics");
-  }, 120_000);
+    const result = generateInProcessExpiryViews(sweepDir, "45", 1_793_059_200 * 1_000);
+    expect(result).toEqual({ queue: 1, renewals: 1, calendar: 1 });
+    for (const file of ["expiry-queue.md", "renewals-next-14-days.md", "expiry-queue-calendar.md"]) {
+      const path = join(sweepDir, file);
+      expect(existsSync(path)).toBe(true);
+      const md = readFileSync(path, "utf8");
+      expect(md).toContain("Report status: **partial**");
+      expect(md).toContain("## Census diagnostics");
+    }
+    expect(readFileSync(join(sweepDir, "queue-command.log"), "utf8")).toContain("replay-field-missing:pipeline.compiledFacts.assets");
+  });
+
+  it("renders unavailable placeholders cleanly when optional reports are absent", () => {
+    const dir = tempDir();
+    const body = renderSweepIssueBody({
+      sweepDir: dir,
+      queuesDir: dir,
+      statuses: Object.fromEntries(SWEEP_GENERATOR_IDS.map((id) => [id, 0])) as SweepStatuses,
+      env: { GITHUB_SHA: "abc", GITHUB_RUN_ID: "9", GITHUB_REPOSITORY: "example/pharos" },
+      todayUtc: "2026-12-28",
+    });
+    expect(body).toContain("Registry summary unavailable.");
+    expect(body).toContain("Renewal view unavailable.");
+    expect(body).toContain("Sentinel summary unavailable.");
+  });
 });

@@ -954,13 +954,26 @@ describe("fetchTbillRate", () => {
     expect([brl.source, brl.ageSeconds, classifyYieldBenchmarkFreshness(brl, { recordDate: brl.recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.BRL })]).toEqual(["bcb-selic-1178-relay", nowSec - clampedFetched, "healthy"]);
   });
 
-  it("relays only admissible SGS into the row the Worker admits", async () => {
+  it("relays only admissible SGS into the row the Worker admits and retries transient null fetches with bounded backoff", async () => {
+    const delays: number[] = [];
     const run = (recordDate: string) => runBcbSelicRelay(["--workflow-run-id", "42"], {
       client: { query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[] },
       stdout: { write: () => true }, nowSec: () => relayAt,
+      sleep: async (ms) => { delays.push(ms); },
       fetchers: [["bcb-selic", async () => null], [SGS1178, async () => ({ rate: 13.65, recordDate })]],
     });
     await expect(run("2026-06-10")).rejects.toThrow("bcb-selic-relay-no-admissible-observation");
+    // Transient null on SGS11 retried twice ([3000, 10000]); stale SGS1178 did not retry.
+    expect(delays).toEqual([3_000, 10_000]);
+    delays.length = 0;
+    let sgs11Calls = 0;
+    await runBcbSelicRelay(["--workflow-run-id", "42"], {
+      client: { query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[] },
+      stdout: { write: () => true }, nowSec: () => relayAt,
+      sleep: async (ms) => { delays.push(ms); },
+      fetchers: [["bcb-selic", async () => (++sgs11Calls < 2 ? null : { rate: 13.65, recordDate: "2026-06-24" })]],
+    });
+    expect([sgs11Calls, delays]).toEqual([2, [3_000]]);
     await run("2026-06-24");
     expect(sqlite.prepare("SELECT key, value, updated_at FROM cache").all())
       .toEqual([{ key: "risk_free_rate_relay:bcb_selic", value: JSON.stringify(relayRow()), updated_at: relayAt }]);

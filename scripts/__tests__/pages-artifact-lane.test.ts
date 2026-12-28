@@ -225,7 +225,6 @@ describe("Pages artifact input profile", () => {
     expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "pull_request" })).toBe("auto");
     expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "push" })).toBe("off");
     expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "workflow_dispatch" })).toBe("off");
-    expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "merge_group" })).toBe("off");
     expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "schedule" })).toBe("off");
     expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto", GITHUB_ACTIONS: "true" })).toBe("off");
     expect(resolveVisualQaMode({ PHAROS_VISUAL_QA: "auto" })).toBe("auto"); // local opt-in preserved

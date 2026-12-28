@@ -32,7 +32,7 @@ type CompositeAction = {
 };
 type Workflow = {
   on?: Record<string, unknown>; permissions?: string | Record<string, string>;
-  concurrency?: { group?: string; "cancel-in-progress"?: boolean };
+  concurrency?: { group?: string; "cancel-in-progress"?: boolean; queue?: string };
   env?: Record<string, string>; jobs: Record<string, WorkflowJob>;
 };
 
@@ -193,7 +193,8 @@ describe("CI security and action pinning", () => {
         }
       }
     }
-    expect((readWorkflow("dependency-scenarios-refresh.yml") as Workflow).jobs.scenarios.environment).toBe("production");
+    expect((readWorkflow("data-refresh.yml") as Workflow).jobs["dependency-scenarios"].environment).toBe("production");
+    expect((readWorkflow("data-refresh.yml") as Workflow).jobs["bcb-selic"].environment).toBe("production");
   });
 
   it("resolves local action references only in pull-request-checks after workflow-commit checkout", () => {
@@ -206,7 +207,7 @@ describe("CI security and action pinning", () => {
         if (local < 0) continue;
         localJobs++;
         expect(`${name}:${id}`).toMatch(/^pull-request-checks\.yml:/);
-        expect(Object.keys(workflow.on ?? {})).toEqual(["pull_request", "merge_group"]);
+        expect(Object.keys(workflow.on ?? {})).toEqual(["pull_request"]);
         const checkout = actionIndex(steps, checkoutRef);
         expect(checkout, id).toBeGreaterThanOrEqual(0);
         expect(checkout, id).toBeLessThan(local);
@@ -237,7 +238,7 @@ describe("CI security and action pinning", () => {
   it("snapshots trusted base gitleaks before PR checkout and scans unshallowed history", () => {
     const steps = prWorkflow().jobs.secrets.steps ?? [];
     const checkouts = steps.filter((step) => step.uses?.startsWith(checkoutRef));
-    expect(checkouts[0]?.with?.ref).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
+    expect(checkouts[0]?.with?.ref).toBe("${{ github.event.pull_request.base.sha }}");
     const snapshot = stepIdx(steps, '--snapshot-trusted="$RUNNER_TEMP/trusted-gitleaks"');
     const scanner = stepIdx(steps, 'run-gitleaks.ts" --range --tree --policy-root=');
     const candidate = stepByRun(steps, "--candidate-policy");
@@ -292,7 +293,7 @@ describe("CI security and action pinning", () => {
     expect(baselineUpload?.with?.name).toBe("pages-dom-manifest-${{ github.sha }}");
     expect(readRepoFile(".github/workflows/pages-release.yml")).not.toContain("pages-dom-manifest");
 
-    for (const name of ["assurance-report-discovery", "scenario-verification", "cron-liveness", "production-canaries", "agent-maintenance-candidates", "curation-expiry-sweep", "worker-memory-monitor", "security"]) {
+    for (const name of ["curation-weekly", "ops-daily", "data-refresh", "safety-map-refresh", "shock-coverage-refresh", "cron-liveness", "production-canaries", "worker-memory-monitor", "security"]) {
       const workflow = readRepoFile(`.github/workflows/${name}.yml`);
       if (workflow.includes("uses: $/.github/actions/upsert-incident-issue")) {
         const cli = readRepoFile("scripts/ci/upsert-incident-issue.ts");
@@ -333,10 +334,14 @@ describe("deploy safety and credential isolation", () => {
     expect(steps[publicVerify]?.env?.VERIFY_WORKER_VERSION_TAG).toBe("true");
     expect(steps[markers]?.run).toContain("WHERE excluded.updated_at >= cache.updated_at");
     expect(steps[markers]?.run).not.toContain("exit 0");
-    const scenarioSteps = (readWorkflow("dependency-scenarios-refresh.yml") as Workflow).jobs.scenarios.steps ?? [];
+    const scenarioSteps = (readWorkflow("data-refresh.yml") as Workflow).jobs["dependency-scenarios"].steps ?? [];
     expect(scenarioSteps.some((s) =>
       s.run?.includes("SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST") &&
       s.run?.includes("EXPECTED_EVALUATION_BUILD_DIGEST"),
+    )).toBe(true);
+    expect(scenarioSteps.some((s) =>
+      s.run?.includes("git worktree add") &&
+      s.if?.includes("needs_worktree == 'true'"),
     )).toBe(true);
   });
 
@@ -415,18 +420,112 @@ describe("deploy safety and credential isolation", () => {
       expect(red.permissions).toEqual({ actions: "read", contents: "read", issues: "write" });
       expect(red.if).toBe("${{ always() && github.ref == 'refs/heads/main' }}");
       expect([...(red.needs as string[])].sort()).toEqual(
-        Object.keys(jobs).filter((id) => !["node26-proof", "ci-report", "advisory-invariants", `${lane}-red`].includes(id)).sort(),
+        Object.keys(jobs).filter((id) => !["web-vitals", `${lane}-red`].includes(id)).sort(),
       );
     }
 
-    for (const name of ["bcb-selic-relay", "dependency-scenarios-refresh", "ops-followups", "ddr-curation-watch", "rebuild-pages",
-      "safety-map-refresh", "shock-coverage-refresh", "validation-archive-roll"]) {
+    const auditSteps = weekly.jobs.audit.steps ?? [];
+    for (const frag of ["verify-dependency-audit.ts", "npm audit signatures", "check:html-fixture-age", "check:calendar-horizon"]) {
+      const step = stepByRun(auditSteps, frag);
+      expect(step?.if, `audit:${frag}`).toBe("${{ !cancelled() && steps.workspace.outcome == 'success' }}");
+    }
+    expect(weekly.jobs["web-vitals"].if).toBe("${{ github.ref == 'refs/heads/main' && vars.GA4_PROPERTY_ID != '' }}");
+    expect(weekly.jobs["weekly-red"].needs).not.toContain("web-vitals");
+
+    for (const name of ["rebuild-pages", "validation-archive-roll"]) {
       const { incident, ...work } = (readWorkflow(`${name}.yml`) as Workflow).jobs;
       expect([incident.needs].flat().sort()).toEqual(Object.keys(work).sort());
       expect(incident.if).toContain("!cancelled() && github.ref == 'refs/heads/main'");
       expect(incident).toMatchObject({ uses: "$/.github/workflows/upsert-incident-issue.yml", permissions: { contents: "read", issues: "write" } });
       expect(existsSync(String(incident.with?.runbook ?? "docs/runbooks/workflow-incidents.md"))).toBe(true);
     }
+
+    // Consolidated curation, daily ops, and data-producer workflows reconcile directly via the shared action.
+    for (const [name, reconcileJob, expectedKeys] of [
+      ["curation-weekly", "publish", ["agent-maintenance-candidates", "assurance-report-discovery", "curation-expiry-sweep", "registry-drift", "scenario-verification"]],
+      ["ops-daily", "incident", ["ddr-curation-watch", "ops-followups", "ops-stale-decisions"]],
+      ["data-refresh", "incident", ["bcb-selic-relay", "dependency-scenarios-refresh"]],
+      ["safety-map-refresh", "incident", ["safety-map-refresh"]],
+      ["shock-coverage-refresh", "incident", ["shock-coverage-refresh"]],
+    ] as const) {
+      const workflow = readWorkflow(`${name}.yml`) as Workflow;
+      const { [reconcileJob]: sink, ...work } = workflow.jobs;
+      expect([sink.needs].flat().sort(), name).toEqual(Object.keys(work).sort());
+      expect(sink.if, name).toContain("always() && !cancelled() && github.ref == 'refs/heads/main'");
+      expect(sink.permissions, name).toEqual({ contents: "read", issues: "write" });
+      expect(sink.concurrency?.["cancel-in-progress"], name).toBe(false);
+      const upserts = (sink.steps ?? []).filter((step) => step.uses === "$/.github/actions/upsert-incident-issue");
+      expect(upserts.map((step) => step.with?.key).sort(), name).toEqual([...expectedKeys].sort());
+      for (const step of upserts) {
+        expect(step.if, `${name}:${step.with?.key}`).toContain("!cancelled()");
+        if (step.with?.runbook) expect(existsSync(String(step.with.runbook)), `${name}:${step.with?.key}`).toBe(true);
+      }
+    }
+    const curationWeekly = readWorkflow("curation-weekly.yml") as Workflow;
+    expect(curationWeekly.concurrency).toEqual({ group: "curation-weekly-${{ github.ref }}", "cancel-in-progress": false, queue: "max" });
+    for (const [jobId, job] of Object.entries(curationWeekly.jobs)) {
+      if (jobId === "publish") continue;
+      expect((job.permissions as Record<string, string> | undefined)?.issues, `curation-weekly:${jobId}`).not.toBe("write");
+    }
+    // Verify assurance-discovery keeps findings-based classification for expiring-soon (exit 0 with `### `) while rejecting missing report headers.
+    const assuranceStep = namedStep(curationWeekly.jobs["assurance-discovery"].steps, "Compare reviewed reports with official indexes");
+    expect(assuranceStep?.run).toBeTruthy();
+    const assuranceRoot = mkdtempSync(join(tmpdir(), "assurance-step-test-"));
+    try {
+      const binDir = join(assuranceRoot, "bin");
+      const tempDir = join(assuranceRoot, "runner-temp");
+      const outFile = join(assuranceRoot, "gh-out");
+      const summaryFile = join(assuranceRoot, "gh-summary");
+      for (const [mode, expectedExit, expectedOutcome] of [
+        ["clean", 0, "success"],
+        ["expiring-soon", 0, "failure"],
+        ["overdue", 0, "failure"],
+        ["crash", 1, "unavailable"],
+      ] as const) {
+        rmSync(tempDir, { recursive: true, force: true });
+        rmSync(binDir, { recursive: true, force: true });
+        spawnSync("mkdir", ["-p", binDir, tempDir]);
+        writeFileSync(outFile, "");
+        writeFileSync(summaryFile, "");
+        const script = mode === "clean"
+          ? "#!/usr/bin/env bash\necho '12 reviewed assurance reports checked, 21-day lead. Official indexes: 12 of 12 probes succeeded, 0 unavailable.'\nexit 0\n"
+          : mode === "expiring-soon"
+            ? "#!/usr/bin/env bash\nprintf '12 reviewed assurance reports checked, 21-day lead. Official indexes: 12 of 12 probes succeeded, 0 unavailable.\\n\\n### expiring-soon-live-reserve\\n\\n- RLUSD (rlusd-ripple): 11d left\\n'\nexit 0\n"
+            : mode === "overdue"
+              ? "#!/usr/bin/env bash\nprintf '12 reviewed assurance reports checked, 21-day lead. Official indexes: 12 of 12 probes succeeded, 0 unavailable.\\n\\n### overdue\\n\\n- USYC (usyc-hashnote): past limit\\n'\nexit 1\n"
+              : "#!/usr/bin/env bash\necho 'Error: tsx crashed' >&2\nexit 1\n";
+        writeFileSync(join(binDir, "npm"), script);
+        chmodSync(join(binDir, "npm"), 0o755);
+        const res = spawnSync("bash", ["-e", "-c", assuranceStep!.run!], {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: `${binDir}${delimiter}${process.env.PATH ?? ""}`,
+            RUNNER_TEMP: tempDir,
+            GITHUB_OUTPUT: outFile,
+            GITHUB_STEP_SUMMARY: summaryFile,
+            GITHUB_RUN_ID: "42",
+            GITHUB_SERVER_URL: "https://github.com",
+            GITHUB_REPOSITORY: "TokenBrice/pharos-watch",
+            LEAD_DAYS: "21",
+          },
+        });
+        expect(res.status, mode).toBe(expectedExit);
+        expect(readFileSync(outFile, "utf8"), mode).toContain(`outcome=${expectedOutcome}`);
+      }
+    } finally {
+      rmSync(assuranceRoot, { recursive: true, force: true });
+    }
+
+    // Prepare must still materialize history + publish workspace whenever pages-artifact is required, even on docs-only PRs.
+    const prepareSteps = prWorkflow().jobs.prepare.steps ?? [];
+    expect(prepareSteps.find((s) => s.id === "bootstrap-history")?.if).toContain("steps.classify.outputs.pages_artifact_required == 'true'");
+    expect(prepareSteps.find((s) => s.id === "publish-workspace")?.if).toContain("steps.classify.outputs.pages_artifact_required == 'true'");
+
+    const opsDaily = readWorkflow("ops-daily.yml") as Workflow;
+    expect(opsDaily.concurrency).toEqual({ group: "ops-daily-${{ github.ref }}", "cancel-in-progress": false, queue: "max" });
+    expect(opsDaily.jobs["ddr-watch"].steps?.[0]?.run).toContain("Due: $(date -u -d '+1 day' +%F)");
+    expect(opsDaily.jobs["ddr-watch"].steps?.[0]?.run).toContain("Origin: .github/workflows/ops-daily.yml (DDRv5)");
 
     const security = readWorkflow("security.yml") as Workflow;
     expect(security.permissions).toEqual({});
@@ -548,13 +647,14 @@ describe("deploy safety and credential isolation", () => {
 });
 
 describe("red issue reconciliation and scheduler delivery monitor", () => {
-  it("reports missing weekly RUM only when due and excludes advisory jobs from red plans", () => {
-    const plan = (day: string, ga4 = true) => redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1", { "web-vitals": { result: "skipped" } }, "", new Date(day), "schedule", ga4);
-    expect([plan("2026-12-21").state, plan("2026-12-22").state, plan("2026-12-21", false).state]).toEqual(["red", "green", "green"]);
-    const log = `Failed: ${nightlyWorkflow().jobs["advisory-invariants"].name} / V9\nFailed: Tests / suite`;
-    const failed = redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1", { tests: { result: "failure" }, lint: { result: "cancelled" } }, log);
+  it("marks skipped blocking jobs red and excludes advisory jobs from red plans", () => {
+    const skipped = redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1", { tests: { result: "skipped" } });
+    expect(skipped.state).toBe("red");
+    const log = `Failed: ${weeklyWorkflow().jobs["web-vitals"].name} / Analyze last seven complete days\nFailed: Audit / Verify package signatures`;
+    const failed = redIssuePlan("weekly", "https://github.com/o/r/actions/runs/1", { audit: { result: "failure" }, gitleaks: { result: "cancelled" } }, log);
     expect(failed.state).toBe("red");
-    expect(failed.comment).not.toContain("Advisory invariants");
+    expect(failed.comment).not.toContain("Weekly GA4 Web Vitals");
+    expect(failed.comment).toContain("Audit / Verify package signatures");
   });
 
   it.each(["nightly", "weekly"] as const)("reconciles only current, complete %s results on bot-owned issues", (lane) => {

@@ -27,12 +27,14 @@ describe("setup-workspace caches", () => {
     const pack = names.indexOf("Package required workspace");
     expect(pack).toBeGreaterThan(-1);
     for (const input of [
-      steps.findIndex((s) => s.run === "npm run bootstrap:generated:history"),
+      steps.findIndex((s) => s.run === "npm run bootstrap:generated:all"),
+      steps.findIndex((s) => s.run === "npm run bootstrap:generated"),
       steps.findIndex((s) => s.run?.startsWith("tar --zstd -xf")),
     ]) {
       expect(input).toBeGreaterThan(-1);
       expect(input).toBeLessThan(pack);
     }
+    expect(steps.some((s) => s.run === "npm run bootstrap:generated:history")).toBe(false);
     expect(steps.findIndex((s) => s.uses?.startsWith("actions/upload-artifact@"))).toBeGreaterThan(pack);
     expect(steps.some((s) => s.run?.includes("assertBootstrapTrackedOutputsUnchanged"))).toBe(false);
   });
@@ -105,12 +107,35 @@ describe("setup-workspace caches", () => {
   });
 
   it("restores an exact-key dependency cache without generated outputs", () => {
+    expect(inputs["node-version"].default).toBe("");
+    const nodeVersion = steps.find((step) => step.id === "node-version")!;
+    expect(steps.indexOf(nodeVersion)).toBe(0);
+    expect(nodeVersion.env.INPUT_NODE_VERSION).toBe("${{ inputs.node-version }}");
+    expect(nodeVersion.run).not.toContain("${{");
+    withTempRepo("node-version", { ".nvmrc": "24.16.0\n" }, (root) => {
+      const probe = (inputVersion: string) => {
+        const out = join(root, `out-${inputVersion || "nvmrc"}`);
+        const res = spawnSync("bash", ["-ec", nodeVersion.run!], {
+          cwd: root,
+          env: { ...process.env, GITHUB_OUTPUT: out, INPUT_NODE_VERSION: inputVersion },
+        });
+        expect(res.status).toBe(0);
+        return readFileSync(out, "utf8").trim();
+      };
+      expect(probe("")).toBe("version=24.16.0");
+      expect(probe("24.99.0")).toBe("version=24.99.0");
+    });
+
+    const setupNodeSteps = steps.filter((step) => step.uses?.startsWith("actions/setup-node@"));
+    expect(setupNodeSteps).toHaveLength(1);
+    expect(setupNodeSteps[0]?.with["node-version"]).toBe("${{ steps.node-version.outputs.version }}");
+
     expect(inputs["node-modules-cache"].default).toBe("false");
     const restore = steps.find((step) => step.id === "node-modules-cache")!;
     expect(restore.uses).toMatch(/^actions\/cache\/restore@[0-9a-f]{40}$/);
     expect(restore.if).toBe("${{ inputs.install-deps == 'true' && inputs.node-modules-cache == 'true' }}");
     expect(restore.with.key).toBe(
-      "node-modules-${{ runner.os }}-${{ runner.arch }}-${{ inputs.node-version }}-${{ hashFiles('package-lock.json', 'package.json', 'worker/package.json', 'shared/contracts/package.json', '.npmrc') }}",
+      "node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.node-version.outputs.version }}-${{ hashFiles('package-lock.json', 'package.json', 'worker/package.json', 'shared/contracts/package.json', '.npmrc') }}",
     );
     expect(restore.with["restore-keys"]).toBeUndefined();
     expect(restore["continue-on-error"]).toBe(true);
@@ -119,7 +144,12 @@ describe("setup-workspace caches", () => {
     expect(paths.some((path) => /generated|public|shared\/data/.test(path))).toBe(false);
 
     const miss = "steps.node-modules-cache.outputs.cache-hit != 'true'";
-    const install = steps.findIndex((step) => step.run === "npm ci" && step.if?.includes(miss));
+    const installSteps = steps.filter((step) => step.run === "npm ci");
+    expect(installSteps).toHaveLength(1);
+    const install = steps.indexOf(installSteps[0]!);
+    expect(installSteps[0]?.if).toBe(
+      "${{ inputs.install-deps == 'true' && (inputs.node-modules-cache != 'true' || steps.node-modules-cache.outputs.cache-hit != 'true') }}",
+    );
     const save = steps.findIndex((step) => step.name === "Save installed dependencies");
     expect(install).toBeGreaterThan(steps.indexOf(restore));
     expect(save).toBeGreaterThan(install);
@@ -127,8 +157,6 @@ describe("setup-workspace caches", () => {
     expect(steps[save].if).toContain(miss);
     expect(steps[save]["continue-on-error"]).toBe(true);
     expect(steps[save].with.key).toBe("${{ steps.node-modules-cache.outputs.cache-primary-key }}");
-    expect(steps.some((step) => step.run === "npm ci"
-      && step.if === "${{ inputs.install-deps == 'true' && inputs.node-modules-cache != 'true' }}")).toBe(true);
 
     expect(inputs["workspace-include-node-modules"].default).toBe("true");
     expect(inputs["workspace-include-history"].default).toBe("true");

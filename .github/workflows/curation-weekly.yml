@@ -1,0 +1,603 @@
+name: Curation Weekly
+
+# Scheduled curation queues and read-only evidence verification:
+# - Weekly Tuesday 05:45 UTC: expiry-sweep (#945), maintenance-candidates (#1302),
+#   registry-drift, and assurance-discovery (#2869).
+# - Monthly 1st 06:15 UTC: scenario-verification.
+# All work jobs are read-only against GitHub issues; `publish` is the sole
+# `issues: write` job so untrusted web/PDF/API reads never hold write scope.
+
+on:
+  schedule:
+    - cron: "45 5 * * 2" # Weekly Tuesday: expiry-sweep, maintenance-candidates, registry-drift, assurance-discovery
+    - cron: "15 6 1 * *" # Monthly 1st: scenario-verification
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Curation task to run"
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - expiry-sweep
+          - maintenance-candidates
+          - registry-drift
+          - assurance-discovery
+          - scenario-verification
+      renewal_horizon:
+        description: "Exclusive UTC date (YYYY-MM-DD) or days ahead for expiry-sweep renewal calendar"
+        required: false
+        default: "45"
+        type: string
+      lead_days:
+        description: "Warn this many days before an assurance report age limit"
+        required: false
+        default: "21"
+        type: string
+
+permissions: {}
+
+# Serialize complete workflow runs so a slower scheduled Tuesday run can never
+# publish stale findings after a newer targeted manual dispatch finishes.
+concurrency:
+  group: curation-weekly-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  expiry-sweep:
+    # Main-only before checkout or credential use.
+    if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '45 5 * * 2') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'expiry-sweep'))) }}
+    concurrency:
+      group: curation-weekly-expiry-sweep
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      body_ready: ${{ steps.render.outputs.body_ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        with:
+          node-modules-cache: "false"
+      - name: Export and normalize the production compiler input
+        id: capture
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p agents/sweep
+          (cd worker && npx --no-install wrangler d1 execute stablecoin-db --remote --json \
+            --command "SELECT value FROM cache WHERE key = 'report-cards:fixed-input:exact'") \
+            > agents/sweep/capture.raw.json
+          npm run report-cards:capture-fixed-input -- \
+            --exact-cache-export agents/sweep/capture.raw.json \
+            --output agents/sweep/capture.json --normalized-only --require-current
+      - name: Run curation expiry sweep generators and build compact queues
+        id: generate
+        if: ${{ !cancelled() && steps.capture.outcome == 'success' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RENEWAL_HORIZON: ${{ inputs.renewal_horizon || '45' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx scripts/maintenance/run-curation-expiry-sweep.ts \
+            --phase generate \
+            --renewal-horizon "$RENEWAL_HORIZON"
+      - name: Retain compact queues and summaries
+        id: snapshots
+        if: ${{ always() && steps.generate.outcome == 'success' && steps.generate.outputs.queues_ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: curation-queues
+          path: agents/curation-queues/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+      - name: Compress complete reports, capture, replay and logs
+        id: archive
+        if: ${{ always() && steps.capture.outcome == 'success' }}
+        shell: bash
+        run: tar -czf agents/curation-replay-raw.tar.gz -C agents/sweep .
+      - name: Retain raw replay archive
+        id: raw
+        if: ${{ always() && steps.archive.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: curation-replay-raw
+          path: agents/curation-replay-raw.tar.gz
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+          retention-days: 7
+      - name: Render sweep issue body
+        id: render
+        if: ${{ always() && !cancelled() && steps.generate.outcome == 'success' }}
+        env:
+          SNAPSHOT_URL: ${{ steps.snapshots.outputs.artifact-url }}
+          SNAPSHOT_STATUS: ${{ steps.snapshots.outcome }}
+          RAW_URL: ${{ steps.raw.outputs.artifact-url }}
+          RAW_STATUS: ${{ steps.raw.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          code=0
+          node --import tsx scripts/maintenance/run-curation-expiry-sweep.ts \
+            --phase render \
+            --body-out "$RUNNER_TEMP/curation-expiry-sweep.md" || code=$?
+          echo "failed=$([[ "$code" -ne 0 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Upload sweep issue body
+        if: ${{ always() && !cancelled() && steps.render.outputs.body_ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: curation-expiry-sweep-body-${{ github.run_id }}
+          path: ${{ runner.temp }}/curation-expiry-sweep.md
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - name: Propagate sweep failure
+        if: ${{ !cancelled() && steps.render.outputs.failed == 'true' }}
+        shell: bash
+        run: exit 1
+
+  maintenance-candidates:
+    if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '45 5 * * 2') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'maintenance-candidates'))) }}
+    concurrency:
+      group: curation-weekly-maintenance-candidates
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PHAROS_API_BASE: https://api.pharos.watch
+    outputs:
+      body_ready: ${{ steps.publication.outputs.body_ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        with:
+          node-modules-cache: "false"
+      - name: Generate review queues
+        id: generate
+        env:
+          PHAROS_API_KEY: ${{ secrets.PHAROS_API_KEY }}
+        shell: bash
+        run: |
+          set +e
+          mkdir -p agents
+          npm run candidates:annotations 2>&1 | tee agents/annotation-command.log
+          annotation_status=${PIPESTATUS[0]}
+          annotation_collection=unavailable
+          if [ -f agents/annotation-candidates.json ]; then
+            annotation_collection=$(jq -r '.collection.status // "unknown"' agents/annotation-candidates.json 2>/dev/null) || annotation_collection=invalid
+          fi
+          npm run candidates:ai-summaries 2>&1 | tee agents/ai-summary-command.log
+          summary_status=${PIPESTATUS[0]}
+          npm run digest:curation -- --write 2>&1 | tee agents/curation-digest-command.log
+          digest_status=${PIPESTATUS[0]}
+          echo "annotation_status=$annotation_status" >> "$GITHUB_OUTPUT"
+          echo "annotation_collection=$annotation_collection" >> "$GITHUB_OUTPUT"
+          echo "summary_status=$summary_status" >> "$GITHUB_OUTPUT"
+          echo "digest_status=$digest_status" >> "$GITHUB_OUTPUT"
+      - name: Retain complete review snapshots
+        if: ${{ always() }}
+        id: snapshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-maintenance-candidates-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            agents/annotation-candidates.md
+            agents/annotation-candidates.json
+            agents/ai-summary-candidates.md
+            agents/ai-summary-candidates.json
+            agents/curation-digest-*.md
+            agents/*-command.log
+          overwrite: true
+          retention-days: 90
+          if-no-files-found: error
+      - name: Prepare review issue body
+        id: publication
+        if: ${{ always() && !cancelled() && steps.generate.outcome == 'success' }}
+        env:
+          ANNOTATION_STATUS: ${{ steps.generate.outputs.annotation_status }}
+          ANNOTATION_COLLECTION: ${{ steps.generate.outputs.annotation_collection }}
+          DIGEST_STATUS: ${{ steps.generate.outputs.digest_status }}
+          SUMMARY_STATUS: ${{ steps.generate.outputs.summary_status }}
+          SNAPSHOT_URL: ${{ steps.snapshots.outputs.artifact-url }}
+          SNAPSHOT_STATUS: ${{ steps.snapshots.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/agent-maintenance-candidates.md"
+          {
+            echo "<!-- agent-maintenance-candidates -->"
+            echo "# Agent maintenance candidates"
+            echo
+            echo "Generated from commit \`${GITHUB_SHA}\` on $(date -u +%F). These are review queues only; no product data was changed."
+            echo
+            echo "Command status: annotations=${ANNOTATION_STATUS}, AI summaries=${SUMMARY_STATUS}, curation digest=${DIGEST_STATUS}."
+            echo "Annotation collection: ${ANNOTATION_COLLECTION}."
+            echo
+            if [ "$ANNOTATION_COLLECTION" != complete ]; then
+              echo "## Annotation collection ${ANNOTATION_COLLECTION}"
+              echo "Collected rows are preserved below, but the queue is not the full backlog: every unresolved window or missing source is unreviewed coverage."
+              echo '```text'
+              jq -r '((.collection.unresolvedGaps // [])[] | "unresolved window: \(.source) \(.since) through \(.until); \(.pages) page(s); \(.note // "no note")"), ((.collection.missingSources // [])[] | "missing source: \(.)")' agents/annotation-candidates.json 2>/dev/null || echo "Snapshot unavailable."
+              echo '```'
+              echo
+            fi
+            echo "Full downloadable queues, source coverage, digest, and logs: ${SNAPSHOT_URL:-artifact upload unavailable}. Retained for 90 days; the excerpts below are not the backlog."
+            echo "Snapshot upload: ${SNAPSHOT_STATUS}. Replay retained annotation snapshots using the annotations-refresh skill before reviewing; record reviewer decisions in the tracked shared/data/annotations/review-ledger.json."
+            echo "Run history: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/curation-weekly.yml"
+            echo
+            echo "## Curation digest"
+            echo '```text'
+            digest_file=""
+            if [ -d agents ]; then digest_file=$(find agents -maxdepth 1 -name 'curation-digest-*.md' -print | sort | tail -1); fi
+            if [ -n "$digest_file" ]; then sed -n '1,180p' "$digest_file"; else echo "Digest unavailable."; fi
+            echo '```'
+            echo
+            echo "## Annotation queue"
+            echo '```text'
+            if [ -f agents/annotation-candidates.md ]; then sed -n '1,140p' agents/annotation-candidates.md; else echo "Queue unavailable."; fi
+            echo '```'
+            echo
+            echo "## AI-summary queue"
+            echo '```text'
+            if [ -f agents/ai-summary-candidates.md ]; then sed -n '1,140p' agents/ai-summary-candidates.md; else echo "Queue unavailable."; fi
+            echo '```'
+            echo
+            if [ "$ANNOTATION_STATUS" != 0 ] || [ "$SUMMARY_STATUS" != 0 ] || [ "$DIGEST_STATUS" != 0 ]; then
+              echo "## Generation failures"
+              for spec in \
+                "annotations:$ANNOTATION_STATUS:agents/annotation-command.log" \
+                "AI summaries:$SUMMARY_STATUS:agents/ai-summary-command.log" \
+                "curation digest:$DIGEST_STATUS:agents/curation-digest-command.log"; do
+                IFS=: read -r label status log_file <<< "$spec"
+                if [ "$status" != 0 ]; then
+                  echo "### $label (status $status)"
+                  echo '```text'
+                  tail -30 "$log_file"
+                  echo '```'
+                fi
+              done
+              echo
+            fi
+            echo "Pre-launch and funding research remain manual because they require external-source verification and explicit review."
+          } > "$body"
+          echo "body_ready=true" >> "$GITHUB_OUTPUT"
+          failed=false
+          if [ "$ANNOTATION_STATUS" != 0 ] || [ "$SUMMARY_STATUS" != 0 ] || [ "$DIGEST_STATUS" != 0 ]; then
+            echo "::error title=Candidate generation incomplete::See the maintenance issue for command status and available output."
+            failed=true
+          fi
+          if [ "$ANNOTATION_COLLECTION" != complete ]; then
+            echo "::error title=Annotation collection ${ANNOTATION_COLLECTION}::Collected rows were published; unresolved source windows are listed in the maintenance issue."
+            failed=true
+          fi
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+      - name: Upload maintenance candidates issue body
+        if: ${{ always() && !cancelled() && steps.publication.outputs.body_ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: curation-weekly-candidates-body-${{ github.run_id }}
+          path: ${{ runner.temp }}/agent-maintenance-candidates.md
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - name: Propagate candidate generation failure
+        if: ${{ !cancelled() && steps.publication.outputs.failed == 'true' }}
+        shell: bash
+        run: exit 1
+
+  registry-drift:
+    if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '45 5 * * 2') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'registry-drift'))) }}
+    concurrency:
+      group: curation-weekly-registry-drift
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      outcome: ${{ steps.verdict.outputs.outcome }}
+      body_ready: ${{ steps.verdict.outputs.body_ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        with:
+          node-modules-cache: "false"
+      - name: Read the open registry drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" |
+            jq -r '[.[][] | select(.pull_request == null and .user.login == "github-actions[bot]" and ((.body // "") | startswith("<!-- pharos-incident:registry-drift -->"))) | .body][0] // ""' > "$RUNNER_TEMP/registry-drift-open.md"
+      - name: Compare the registry with outside sources
+        env:
+          PHAROS_API_KEY: ${{ secrets.PHAROS_API_KEY }}
+        shell: bash
+        run: npm run check:registry-drift -- --open-issue "$RUNNER_TEMP/registry-drift-open.md" --report "$RUNNER_TEMP/registry-drift.json" --body "$RUNNER_TEMP/registry-drift.md"
+      - name: Classify the report
+        id: verdict
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat "$RUNNER_TEMP/registry-drift.md" >> "$GITHUB_STEP_SUMMARY"
+          # An unread section with no findings leaves the issue as it is.
+          case "$(jq -r .status "$RUNNER_TEMP/registry-drift.json")" in
+            clean)
+              echo "outcome=success" >> "$GITHUB_OUTPUT"
+              echo "body_ready=$([[ -s "$RUNNER_TEMP/registry-drift.md" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+              ;;
+            findings)
+              echo "outcome=failure" >> "$GITHUB_OUTPUT"
+              echo "body_ready=$([[ -s "$RUNNER_TEMP/registry-drift.md" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "outcome=unavailable" >> "$GITHUB_OUTPUT"
+              echo "body_ready=false" >> "$GITHUB_OUTPUT"
+              exit 1
+              ;;
+          esac
+      - name: Upload registry drift report
+        if: ${{ !cancelled() && steps.verdict.outputs.body_ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: registry-drift-${{ github.run_id }}
+          path: ${{ runner.temp }}/registry-drift.md
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  assurance-discovery:
+    if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '45 5 * * 2') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'assurance-discovery'))) }}
+    concurrency:
+      group: curation-weekly-assurance-discovery
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      outcome: ${{ steps.read.outputs.outcome }}
+      body_ready: ${{ steps.read.outputs.body_ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        with:
+          node-modules-cache: "true"
+      - name: Compare reviewed reports with official indexes
+        id: read
+        env:
+          LEAD_DAYS: ${{ inputs.lead_days || '21' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/assurance-reports.md"
+          code=0
+          npm run --silent check:assurance-freshness -- --probe-indexes --lead-days "$LEAD_DAYS" > "$report" || code=$?
+          # Exit 0 = clean or only expiring-soon; 1 = actionable findings. Both print the report header.
+          # Any other exit or missing header means the check failed / was unavailable -> leave #2869 untouched.
+          if [[ ( "$code" -ne 0 && "$code" -ne 1 ) ]] || ! grep -qE '^[0-9]+ reviewed assurance reports checked,' "$report"; then
+            echo "outcome=unavailable" >> "$GITHUB_OUTPUT"
+            echo "body_ready=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          # Keep findings-based classification so expiring-soon reports (which exit 0) still alert 21d early.
+          if grep -q '^### ' "$report"; then
+            outcome=failure
+          else
+            outcome=success
+          fi
+          printf '\n[Run](%s). [What to do](%s).\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/runbooks/workflow-incidents.md#assurance-report-age" >> "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
+          echo "body_ready=true" >> "$GITHUB_OUTPUT"
+      - name: Upload assurance report
+        if: ${{ !cancelled() && steps.read.outputs.body_ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assurance-reports-${{ github.run_id }}
+          path: ${{ runner.temp }}/assurance-reports.md
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  scenario-verification:
+    if: ${{ github.ref == 'refs/heads/main' && ((github.event_name == 'schedule' && github.event.schedule == '15 6 1 * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'all' || inputs.task == 'scenario-verification'))) }}
+    concurrency:
+      group: curation-weekly-scenario-verification
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      outcome: ${{ steps.publication.outputs.outcome }}
+      body_ready: ${{ steps.publication.outputs.body_ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        with:
+          node-modules-cache: "false"
+      - name: Read pinned facts and document fingerprints
+        id: verify
+        env:
+          ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }}
+        shell: bash
+        run: |
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          npm run --silent verify:failure-scenarios -- --json > "$RUNNER_TEMP/report.json"
+      - name: Report drift and unavailable evidence
+        id: publication
+        if: ${{ always() && !cancelled() }}
+        env:
+          OUTCOME: ${{ steps.verify.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/report.json"
+          body="$RUNNER_TEMP/scenario-verification.md"
+          echo '<!-- scenario-verification -->' > "$body"
+          echo "Review the [monthly verification]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). No approval or record changed." >> "$body"
+          if [[ -f "$report" ]] && jq -e '.summary and (.coins | length > 0)' "$report" >/dev/null; then
+            jq '.summary' "$report" >> "$GITHUB_STEP_SUMMARY"
+            jq -r '.coins[] as $coin | ($coin.falsifiers[], $coin.figures[], $coin.observations[], $coin.documents[]) |
+              select(.verdict != "holds") | "- \($coin.coinId) (\($coin.reviewStatus)) / \(.id) — \(.verdict)"' "$report" > "$RUNNER_TEMP/findings"
+            if [[ ! -s "$RUNNER_TEMP/findings" && "$OUTCOME" == success ]]; then
+              echo "outcome=success" >> "$GITHUB_OUTPUT"
+              echo "body_ready=true" >> "$GITHUB_OUTPUT"
+              echo "failed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/findings" >> "$body"
+          else
+            echo "Verification report unavailable. Inspect the failed run." >> "$body"
+          fi
+          cat "$body" >> "$GITHUB_STEP_SUMMARY"
+          echo "outcome=failure" >> "$GITHUB_OUTPUT"
+          echo "body_ready=true" >> "$GITHUB_OUTPUT"
+          if [[ "$OUTCOME" == success && -s "$RUNNER_TEMP/findings" ]]; then
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload scenario verification report
+        if: ${{ always() && !cancelled() && steps.publication.outputs.body_ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scenario-verification-${{ github.run_id }}
+          path: ${{ runner.temp }}/scenario-verification.md
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - name: Propagate verification failure
+        if: ${{ !cancelled() && steps.publication.outputs.failed == 'true' }}
+        shell: bash
+        run: exit 1
+
+  # Sole `issues: write` job; never reads untrusted external sources or holds API secrets.
+  publish:
+    needs: [expiry-sweep, maintenance-candidates, registry-drift, assurance-discovery, scenario-verification]
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: curation-weekly-publish
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download curation expiry sweep issue body
+        if: ${{ !cancelled() && (needs.expiry-sweep.result == 'success' || needs.expiry-sweep.result == 'failure') && needs.expiry-sweep.outputs.body_ready == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: curation-expiry-sweep-body-${{ github.run_id }}
+          path: ${{ runner.temp }}/curation-expiry-sweep
+      - name: Reconcile Safety Score curation expiry sweep issue
+        if: ${{ !cancelled() && (needs.expiry-sweep.result == 'success' || needs.expiry-sweep.result == 'failure') && needs.expiry-sweep.outputs.body_ready == 'true' }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: curation-expiry-sweep
+          title: Safety Score curation expiry sweep
+          policy: report
+          outcome: ${{ needs.expiry-sweep.result == 'success' && 'success' || 'failure' }}
+          body-file: ${{ runner.temp }}/curation-expiry-sweep/curation-expiry-sweep.md
+
+      - name: Download maintenance candidates issue body
+        if: ${{ !cancelled() && (needs.maintenance-candidates.result == 'success' || needs.maintenance-candidates.result == 'failure') && needs.maintenance-candidates.outputs.body_ready == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: curation-weekly-candidates-body-${{ github.run_id }}
+          path: ${{ runner.temp }}/agent-maintenance-candidates
+      - name: Reconcile Agent maintenance candidates issue
+        if: ${{ !cancelled() && (needs.maintenance-candidates.result == 'success' || needs.maintenance-candidates.result == 'failure') && needs.maintenance-candidates.outputs.body_ready == 'true' }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: agent-maintenance-candidates
+          title: Agent maintenance candidates
+          policy: report
+          outcome: ${{ needs.maintenance-candidates.result == 'success' && 'success' || 'failure' }}
+          body-file: ${{ runner.temp }}/agent-maintenance-candidates/agent-maintenance-candidates.md
+
+      - name: Download registry drift report
+        if: ${{ !cancelled() && (needs.registry-drift.result == 'success' || needs.registry-drift.result == 'failure') && needs.registry-drift.outputs.body_ready == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: registry-drift-${{ github.run_id }}
+          path: ${{ runner.temp }}/registry-drift
+      - name: Reconcile registry drift issue
+        if: ${{ !cancelled() && (needs.registry-drift.result == 'success' || needs.registry-drift.result == 'failure') && (needs.registry-drift.outputs.outcome == 'success' || needs.registry-drift.outputs.outcome == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: registry-drift
+          title: Registry differs from outside sources
+          policy: incident
+          outcome: ${{ needs.registry-drift.outputs.outcome }}
+          body-file: ${{ needs.registry-drift.outputs.body_ready == 'true' && format('{0}/registry-drift/registry-drift.md', runner.temp) || '' }}
+          runbook: docs/runbooks/workflow-incidents.md
+
+      - name: Download assurance report
+        if: ${{ !cancelled() && (needs.assurance-discovery.result == 'success' || needs.assurance-discovery.result == 'failure') && needs.assurance-discovery.outputs.body_ready == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assurance-reports-${{ github.run_id }}
+          path: ${{ runner.temp }}/assurance-reports
+      - name: Reconcile assurance report issue
+        if: ${{ !cancelled() && (needs.assurance-discovery.result == 'success' || needs.assurance-discovery.result == 'failure') && (needs.assurance-discovery.outputs.outcome == 'success' || needs.assurance-discovery.outputs.outcome == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: assurance-report-discovery
+          title: Assurance report discovery & freshness watch
+          policy: incident
+          outcome: ${{ needs.assurance-discovery.outputs.outcome }}
+          body-file: ${{ needs.assurance-discovery.outputs.body_ready == 'true' && format('{0}/assurance-reports/assurance-reports.md', runner.temp) || '' }}
+          runbook: docs/runbooks/workflow-incidents.md
+
+      - name: Download scenario verification report
+        if: ${{ !cancelled() && (needs.scenario-verification.result == 'success' || needs.scenario-verification.result == 'failure') && needs.scenario-verification.outputs.body_ready == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scenario-verification-${{ github.run_id }}
+          path: ${{ runner.temp }}/scenario-verification
+      - name: Reconcile Failure scenario verification issue
+        if: ${{ !cancelled() && (needs.scenario-verification.result == 'success' || needs.scenario-verification.result == 'failure') && (needs.scenario-verification.outputs.outcome == 'success' || needs.scenario-verification.outputs.outcome == 'failure') }}
+        uses: $/.github/actions/upsert-incident-issue
+        with:
+          key: scenario-verification
+          title: Failure scenario verification
+          policy: incident
+          outcome: ${{ needs.scenario-verification.outputs.outcome }}
+          body-file: ${{ needs.scenario-verification.outputs.body_ready == 'true' && format('{0}/scenario-verification/scenario-verification.md', runner.temp) || '' }}
+          runbook: docs/runbooks/workflow-incidents.md

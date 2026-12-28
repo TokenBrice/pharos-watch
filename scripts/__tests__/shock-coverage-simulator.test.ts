@@ -371,15 +371,31 @@ describe("shock coverage registry admission", () => {
 
 describe("shock coverage refresh workflow cadence", () => {
   const workflow = readFileSync(resolve(__dirname, "../../.github/workflows/shock-coverage-refresh.yml"), "utf8");
-  it("acquires daily, checks freshness daily, and rejects 48h-old rows", () => {
-    for (const s of ['- cron: "41 3 * * *"', "github.event.schedule == '41 3 * * *'", '- cron: "11 9 * * *"', "github.event.schedule == '11 9 * * *'", "workflow_dispatch:"]) {
+  it("acquires daily with a 36h pre-run missed-day guard, checks 36h post-measure freshness, and rejects stale rows", () => {
+    for (const s of [
+      '- cron: "41 3 * * *"',
+      "workflow_dispatch:",
+      "check-shock-coverage-freshness.ts --max-age-hours 36",
+      "measure-cdp-shock-coverage.ts",
+      "pre_run_stale=true",
+      "pre_run_error=true",
+    ]) {
       expect(workflow).toContain(s);
     }
+    expect(workflow).not.toContain("11 9 * * *");
     expect(workflow).not.toContain("*/2");
     expect(evaluateShockCoverageFreshness({
       registry: { measurements: [measurement("bd-basedollar")] },
       maxAgeSec: 72 * 60 * 60, nowSec: NOW_SEC + 48 * 60 * 60, requiredAssetIds: ["bd-basedollar"],
     }).failures).toEqual([expect.stringContaining("over the 36h refresh budget")]);
+    expect(evaluateShockCoverageFreshness({
+      registry: { measurements: [measurement("bd-basedollar")] },
+      maxAgeSec: 72 * 60 * 60, budgetSec: 48 * 60 * 60, nowSec: NOW_SEC + 47 * 60 * 60, requiredAssetIds: ["bd-basedollar"],
+    }).failures).toEqual([]);
+    expect(evaluateShockCoverageFreshness({
+      registry: { measurements: [measurement("bd-basedollar")] },
+      maxAgeSec: 72 * 60 * 60, budgetSec: 48 * 60 * 60, nowSec: NOW_SEC + 49 * 60 * 60, requiredAssetIds: ["bd-basedollar"],
+    }).failures).toEqual([expect.stringContaining("over the 48h refresh budget")]);
   });
 });
 

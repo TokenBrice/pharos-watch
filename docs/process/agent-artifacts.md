@@ -42,4 +42,4 @@ Done when: closing condition
 Evidence: PR, run, issue-comment permalink or verified doc anchor
 ```
 
-For follow-ups, calendar entries and upstream waits, put the next check date alone on the Due line. The [daily reminder](../../.github/workflows/ops-followups.yml) reads the first matching date, includes today UTC and ignores trailing text. Close with the PR (`Closes #N`) or an evidence comment after recording durable facts.
+For follow-ups, calendar entries and upstream waits, put the next check date alone on the Due line. The [daily reminder](../../.github/workflows/ops-daily.yml) reads the first matching date, includes today UTC and ignores trailing text. Close with the PR (`Closes #N`) or an evidence comment after recording durable facts.
