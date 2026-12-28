@@ -230,8 +230,28 @@ const publicRpc = (chainId: string, chainName: string, type: ChainRpcConfig["typ
   chainId, chainName, type, endpoints: [{ url, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full" }], explorerUrl }];
 const movementChainRpcs = () => new Map<string, ChainRpcConfig>([
   publicRpc("movement", "Movement", "other", "https://mainnet.movementnetwork.xyz/v1", "https://explorer.movementnetwork.xyz"),
-  publicRpc("ethereum", "Ethereum", "evm", "https://ethereum-rpc.publicnode.com", "https://etherscan.io"),
 ]);
+/** The 2026-12-28 01:46Z readings; ages are seconds before the clock. */
+const MOVEMENT_READINGS = { supply: 242_798_028_722n, ethereum: 242_709_080_804n as bigint | null, arc: 136_947_918n as bigint | null,
+  ledgerAge: 3 as number | undefined, ethereumAge: 14, arcAge: 0, arcDomain: 26n, arcToken: BigInt("0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e"),
+  arcDecimals: 6n, arcReorg: false };
+function mockMovement(override: Partial<typeof MOVEMENT_READINGS> = {}) {
+  const at = { ...MOVEMENT_READINGS, ...override };
+  fetchMoveFungibleAssetSupplyMock.mockReset().mockResolvedValue({ rawSupply: at.supply, decimals: 6, ledgerVersion: "246754554",
+    ledgerTimestampSec: at.ledgerAge === undefined ? undefined : clockSec() - at.ledgerAge });
+  let arcHeaders = 0;
+  evmHeader().mockImplementation(async (chain) => ({ number: 123, timestamp: clockSec() - (chain === "arc" ? at.arcAge : at.ethereumAge),
+    hash: chain === "arc" && arcHeaders++ > 0 && at.arcReorg ? `0x${"2".repeat(64)}` : BLOCK_HASH }));
+  const usdc = { ethereum: "a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", arc: "3600000000000000000000000000000000000000" };
+  evmUint256().mockReset().mockImplementation(async (chain, contract, data) => {
+    const arc = chain === "arc", token = usdc[chain as keyof typeof usdc].padStart(64, "0"), domain = "2715".padStart(64, "0");
+    if (contract === `0x${token.slice(24)}` && data === "0x313ce567") return arc ? at.arcDecimals : 6n;
+    if (contract !== "0x8888888199b2Df864bf678259607d6D5EBb4e3Ce") return null;
+    if (data === "0xc2fb26a6") return arc ? at.arcDomain : 0n;
+    if (data === `0xb3467549${domain}${token}`) return arc ? at.arcToken : MOVEMENT_READINGS.arcToken;
+    return data === `0xc47cf5ef${token}${domain}` ? (arc ? at.arc : at.ethereum) : null;
+  });
+}
 
 const makeSkyMeta = () => makeMeta({ id: "susds-sky", name: "Savings USDS", symbol: "sUSDS", flags: YIELD_NAV_FLAGS,
   contracts: ["ethereum", "base", "optimism", "arbitrum", "unichain"].map((chain, i) => ({ chain, address: `0x${String(i + 1).padStart(40, "0")}`, decimals: 18 })) });
@@ -271,7 +291,7 @@ describe("fetchOnChainMcap", () => {
   });
 
   it("withholds Movement stock whose ledger decimals do not match the tracked deployment", async () => {
-    fetchMoveFungibleAssetSupplyMock.mockResolvedValue({ rawSupply: 1_000_000n, decimals: 8, ledgerVersion: "199722477" });
+    fetchMoveFungibleAssetSupplyMock.mockResolvedValue({ rawSupply: 1_000_000n, decimals: 8, ledgerVersion: "199722477", ledgerTimestampSec: clockSec() });
     await expectOnChainFailure(makeMovementMeta(), "partition-invalid", movementChainRpcs());
   });
 
@@ -309,47 +329,46 @@ describe("fetchOnChainMcap", () => {
 });
 
 describe("fetchCuratedAggregateOnChainMcap", () => {
-  it("admits Movement USDCx only when its pinned-ledger supply reconciles to xReserve", async () => {
-    fetchMoveFungibleAssetSupplyMock.mockResolvedValue({ rawSupply: 1_739_632_096_715n, decimals: 6, ledgerVersion: "199722477" });
-    fetchOnchainUint256Mock.mockResolvedValue(1_739_679_096_715n);
-    await expect(fetchChainMcap(makeMovementMeta(), 1, movementChainRpcs())).resolves.toMatchObject({
-      mcap: 1_739_632.096715, supplySource: "onchain-total-supply", chainCirculating: { Movement: { current: 1_739_632.096715, chainId: "movement" } },
-    });
-  });
-
-  it("threads admitted native transport into Movement without changing xReserve reconciliation", async () => {
-    const dwellirNative = createDwellirNativeCapability("native-test-key-placeholder");
-    fetchMoveFungibleAssetSupplyMock.mockResolvedValue({ rawSupply: 100_000_000n, decimals: 6, ledgerVersion: "199722477" });
-    fetchOnchainUint256Mock.mockResolvedValue(100_000_000n);
-    const result = await fetchChainMcap(makeMovementMeta(), 1, movementChainRpcs(), undefined, dwellirNative);
-    expect(result?.mcap).toBe(100);
+  it.each([
+    ["live Ethereum plus Arc collateral", {}, 14],
+    ["an observed zero on Arc", { ethereum: 242_798_028_722n, arc: 0n }, 14],
+    ["exactly 500 bps of excess", { supply: 10_000n, ethereum: 10_000n, arc: 500n }, 14],
+    ["a ledger older than both reserve blocks", { ledgerAge: 300 }, 300],
+  ])("admits Movement USDCx against %s, dated by its oldest clock", async (_label, readings, age) => {
+    const dwellirNative = createDwellirNativeCapability("native-test-key-placeholder"), chainRpcs = movementChainRpcs();
+    mockMovement(readings);
+    const current = Number({ ...MOVEMENT_READINGS, ...readings }.supply) / 1e6;
+    await expect(fetchChainMcap(makeMovementMeta(), 1, chainRpcs, undefined, dwellirNative)).resolves.toEqual(expect.objectContaining({
+      mcap: current, supplySource: "onchain-total-supply", observedAt: clockSec() - age, chainCirculating: { Movement: { current, chainId: "movement" } },
+    }));
     expect(fetchMoveFungibleAssetSupplyMock.mock.calls[0]?.[3]).toEqual({ dwellirNative });
-    expect(fetchOnchainUint256Mock).toHaveBeenCalled();
+    expect(evmUint256().mock.calls.map(([chain]) => chain)).toEqual([...Array(4).fill("ethereum"), ...Array(4).fill("arc")]);
+    for (const [, , , , options] of evmUint256().mock.calls) expect(options).toMatchObject({ chainRpcs, stateBlockHash: BLOCK_HASH, deadlineMs: Date.now() + 20_000 });
   });
 
-  it("applies asymmetric Movement xReserve bounds (0 bps deficit fail-closed, 500 bps excess) and forwards chainRpcs", async () => {
-    const chainRpcs = movementChainRpcs();
-    fetchMoveFungibleAssetSupplyMock.mockResolvedValue({ rawSupply: 562_714_444_846n, decimals: 6, ledgerVersion: "240627708" });
-    // Live 2026-11-22 excess backing (+101.19 bps) must be admitted with ctx.chainRpcs forwarded.
-    fetchOnchainUint256Mock.mockResolvedValueOnce(568_408_465_646n);
-    const admitted = await fetchChainMcap(makeMovementMeta(), 1, chainRpcs);
-    expect(admitted?.mcap).toBeCloseTo(562_714.444846, 6);
-    expect(fetchOnchainUint256Mock.mock.calls[0]?.[0]?.ctx).toEqual({ chainRpcs });
-
-    // Under-collateralization (-1 raw unit) must fail closed.
-    fetchOnchainUint256Mock.mockResolvedValueOnce(562_714_444_845n);
-    await expectNoMcap(makeMovementMeta(), 1, chainRpcs);
-
-    // Excess above 500 bps (+501 bps) must fail closed.
-    fetchOnchainUint256Mock.mockResolvedValueOnce(590_906_438_533n);
-    await expectNoMcap(makeMovementMeta(), 1, chainRpcs);
+  it.each([
+    ["Ethereum collateral is unreadable", { ethereum: null, arc: 242_798_028_722n }, "legs-unreadable"],
+    ["Arc collateral is unreadable", { ethereum: 242_798_028_722n, arc: null }, "legs-unreadable"],
+    ["the ledger clock is missing", { ledgerAge: undefined }, "legs-unreadable"],
+    ["the ledger clock is in the future", { ledgerAge: -1 }, "partition-invalid"],
+    ["the ledger clock is stale", { ledgerAge: 301 }, "partition-invalid"],
+    ["the Ethereum block is stale", { ethereumAge: 301 }, "partition-invalid"],
+    ["the Arc block is in the future", { arcAge: -1 }, "partition-invalid"],
+    ["the Arc block is replaced", { arcReorg: true }, "partition-invalid"],
+    ["Arc reports another Circle domain", { arcDomain: 0n }, "partition-invalid"],
+    ["Arc maps domain 10005 to no token", { arcToken: 0n }, "partition-invalid"],
+    ["Arc USDC reports native 18 decimals", { arcDecimals: 18n }, "partition-invalid"],
+    ["both chains are one unit short", { arc: 88_947_917n }, "partition-invalid"],
+    ["excess passes 500 bps", { supply: 10_000n, ethereum: 10_000n, arc: 501n }, "partition-invalid"],
+  ])("withholds Movement USDCx when %s", async (_label, readings, failure) => {
+    mockMovement(readings);
+    await expectOnChainFailure(makeMovementMeta(), failure, movementChainRpcs());
   });
 
   it("fails Movement USDCx closed when its ledger observation is unavailable", async () => {
     fetchMoveFungibleAssetSupplyMock.mockResolvedValue(null);
-
     await expectNoMcap(makeMovementMeta(), 1, movementChainRpcs());
-    expect(fetchOnchainUint256Mock).not.toHaveBeenCalled();
+    expect(evmUint256()).not.toHaveBeenCalled();
   });
   beforeEach(() => {
     fetchErc20TotalSupplyMock.mockReset();
